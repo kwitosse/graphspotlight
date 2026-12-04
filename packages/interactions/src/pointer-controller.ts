@@ -330,7 +330,17 @@ export function createGraphInputController<N, E>(
     release?.()
   }
   const beginGestureMotion = (reason: string): void => {
-    releaseGesture ??= host.acquireMotion?.(reason)
+    if (releaseGesture) return
+    const owner = gestureOwnerToken
+    const release = host.acquireMotion?.(reason)
+    if (
+      disposed ||
+      pointers.size === 0 ||
+      owner !== gestureOwnerToken ||
+      releaseGesture
+    )
+      release?.()
+    else releaseGesture = release
   }
   const viewportChanged = (next: ViewportState): boolean => {
     const previous = host.getViewport()
@@ -479,7 +489,9 @@ export function createGraphInputController<N, E>(
   const sync = (state: Partial<InteractionRenderState>) =>
     host.setInteractionState({ ...host.getInteractionState(), ...state })
   const viewport = (next: ViewportState, reason = 'pan'): void => {
+    const owner = gestureOwnerToken
     if (viewportChanged(next)) beginGestureMotion(reason)
+    if (disposed || pointers.size === 0 || owner !== gestureOwnerToken) return
     host.setViewport(next)
     options.onViewportChange?.(host.getViewport())
   }
@@ -1787,29 +1799,40 @@ export function createGraphInputController<N, E>(
       const p = policy(),
         wasPinch = pinch !== null
       const endPan = takePanEnd()
-      endGestureMotion()
-      pointers.delete(input.pointerId)
-      options.onCapture?.(input.pointerId, false)
-      clearTimer()
-      if (wasPinch) {
-        pinch = null
-        suppressClick = true
-        const remaining = [...pointers.values()][0]
-        if (remaining !== undefined && p.pan) beginPan(remaining)
-        start = remaining?.point ?? null
-        return true
+      let click: boolean
+      let revision: number
+      let operation: typeof modifiedClickSelection
+      try {
+        endGestureMotion()
+        pointers.delete(input.pointerId)
+        options.onCapture?.(input.pointerId, false)
+        clearTimer()
+        if (wasPinch) {
+          pinch = null
+          suppressClick = true
+          const remaining = [...pointers.values()][0]
+          if (remaining !== undefined && p.pan) beginPan(remaining)
+          start = remaining?.point ?? null
+          return true
+        }
+        click =
+          !suppressClick &&
+          start !== null &&
+          Math.hypot(start.x - input.point.x, start.y - input.point.y) <=
+            p.dragThresholdPx
+        pan = DEFAULT_PAN_STATE
+        start = null
+        revision = gestureRevision
+        operation = modifiedClickSelection
+        endDrag(input)
+      } finally {
+        if (endPan && pointers.size === 0) {
+          clearTimer()
+          pan = DEFAULT_PAN_STATE
+          start = null
+        }
+        endPan?.()
       }
-      const click =
-        !suppressClick &&
-        start !== null &&
-        Math.hypot(start.x - input.point.x, start.y - input.point.y) <=
-          p.dragThresholdPx
-      pan = DEFAULT_PAN_STATE
-      start = null
-      const revision = gestureRevision
-      const operation = modifiedClickSelection
-      endDrag(input)
-      endPan?.()
       if (click) commitClick(input, p, operation, revision)
       return true
     },

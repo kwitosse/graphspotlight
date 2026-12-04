@@ -163,20 +163,39 @@ export function attachGraphInput<N, E>(
   let keyboardMenu = false
   let pointerOverItem = false
   let panning = false
-  let cursorBefore = ''
-  let ownedCursor: string | null = null
+  type InlineCursor = { value: string; priority: string }
+  let cursor: { before: InlineCursor; written: InlineCursor } | undefined
+  let cursorYielded = false
   const setCursor = (next: string | null) => {
     if (!options.cursorFeedback) return
+    const current = {
+      value: surface.style.getPropertyValue('cursor'),
+      priority: surface.style.getPropertyPriority('cursor')
+    }
+    if (
+      cursor &&
+      (cursor.written.value !== current.value ||
+        cursor.written.priority !== current.priority)
+    ) {
+      cursor = undefined
+      cursorYielded = true
+    }
     if (next === null) {
-      if (ownedCursor !== null && surface.style.cursor === ownedCursor)
-        surface.style.cursor = cursorBefore
-      ownedCursor = null
+      if (cursor)
+        surface.style.setProperty(
+          'cursor',
+          cursor.before.value,
+          cursor.before.priority
+        )
+      cursor = undefined
+      cursorYielded = false
       return
     }
-    if (ownedCursor === null || ownedCursor !== surface.style.cursor)
-      cursorBefore = surface.style.cursor
-    ownedCursor = next
-    surface.style.cursor = next
+    if (cursorYielded) return
+    const before = cursor?.before ?? current
+    const written = { value: next, priority: before.priority }
+    surface.style.setProperty('cursor', written.value, written.priority)
+    cursor = { before, written }
   }
   const updateCursor = () =>
     setCursor(panning ? 'grabbing' : pointerOverItem ? 'pointer' : null)
@@ -285,18 +304,31 @@ export function attachGraphInput<N, E>(
       outside ||
       press.pan !== undefined ||
       press.menu !== undefined
-    try {
-      press.releaseMotion?.()
-    } finally {
-      if (surface.hasPointerCapture?.(press.id))
-        surface.releasePointerCapture(press.id)
+    const errors: unknown[] = []
+    for (const cleanup of [
+      press.releaseMotion,
+      () => {
+        if (surface.hasPointerCapture?.(press.id))
+          surface.releasePointerCapture(press.id)
+      },
+      () => {
+        if (press.pan !== undefined)
+          publishPan(
+            reason === undefined
+              ? { phase: 'completed' }
+              : { phase: 'cancelled', reason }
+          )
+      }
+    ]) {
+      try {
+        cleanup?.()
+      } catch (error) {
+        errors.push(error)
+      }
     }
-    if (press.pan !== undefined)
-      publishPan(
-        reason === undefined
-          ? { phase: 'completed' }
-          : { phase: 'cancelled', reason }
-      )
+    if (errors.length === 1) throw errors[0]
+    if (errors.length > 1)
+      throw new AggregateError(errors, 'Secondary pan cleanup failed.')
     if (
       reason === undefined &&
       !outside &&
@@ -318,7 +350,7 @@ export function attachGraphInput<N, E>(
         return
       host.setViewport(host.getViewport())
       if (rightPress !== press) return
-      press.pan = startPan({
+      const initialPan = startPan({
         pointerId: press.id,
         screenPoint: press.point,
         viewport: host.getViewport()
@@ -329,6 +361,7 @@ export function attachGraphInput<N, E>(
         return
       }
       press.releaseMotion = release
+      press.pan = initialPan
       publishPan({ phase: 'started' })
       if (rightPress !== press) return
     }
