@@ -208,6 +208,50 @@ afterEach(() => {
 })
 
 describe('CanvasGraphRenderer', () => {
+  it('anchors visible paint in CSS pixels and drops anchors for a stale camera', () => {
+    const base = createSnapshot()
+    const viewport = createViewport({ width: 300, height: 200, zoom: 2 })
+    for (const ratio of [1, 2]) {
+      const renderer = new CanvasGraphRenderer({ pixelRatio: () => ratio })
+      const canvas = new FakeCanvas(new FakeCanvasContext())
+      renderer.mount(new FakeContainer(canvas) as unknown as HTMLElement)
+      renderer.resize(viewport)
+      const node = base.nodes[0]
+      const target = { type: 'node' as const, id: node.id }
+      expect(renderer.getItemAnchor(target)).toBeUndefined()
+      renderer.render({
+        ...base,
+        viewport,
+        nodes: [
+          {
+            ...node,
+            position: { x: 0, y: 0 },
+            size: { width: 70, height: 40 },
+            boundary: 'rectangle',
+            style: { ...node.style, strokeWidth: 4 }
+          }
+        ],
+        edges: [],
+        labels: []
+      })
+      expect(canvas.width).toBe(300 * ratio)
+      const anchor = renderer.getItemAnchor(target, viewport)
+      expect(anchor?.type).toBe('node')
+      if (anchor?.type !== 'node') throw new Error('Missing node anchor')
+      expect(anchor.bounds).toEqual({
+        left: 78,
+        right: 222,
+        top: 58,
+        bottom: 142
+      })
+      expect(
+        renderer.getItemAnchor(target, { ...viewport, zoom: 1 })
+      ).toBeUndefined()
+      renderer.unmount()
+      expect(renderer.getItemAnchor(target)).toBeUndefined()
+    }
+  })
+
   it('keeps all differently identified labels of a selected edge by owner key', () => {
     const base = createSnapshot(),
       label = base.labels.find((label) => label.ownerType === 'edge')!
@@ -1450,6 +1494,7 @@ describe('layout route rendering', () => {
         layoutCenter: { x: 70, y: 40 }
       }))
     }
+    renderer.resize(snapshot.viewport)
     renderer.render(snapshot)
     expect(context.commands).toEqual(
       expect.arrayContaining([
@@ -1471,6 +1516,12 @@ describe('layout route rendering', () => {
       arrowFrom: { x: 350, y: 200 },
       label: { x: 250, y: 200 }
     })
+    const anchor = renderer.getItemAnchor({ type: 'edge', id: 'ab' })
+    expect(anchor?.type).toBe('edge')
+    if (anchor?.type !== 'edge') throw new Error('Missing edge anchor')
+    expect(anchor.source).toEqual({ x: 150, y: 120 })
+    expect(anchor.target).toEqual({ x: 300, y: 200 })
+    expect(anchor.midpoint).toEqual({ x: 185, y: 200 })
     expect(renderer.exportImage().dataUrl).toContain('data:image/png')
     expect(context.textBaseline).toBe('middle')
     // Collision policy still applies at accepted layout centers.

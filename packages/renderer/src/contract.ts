@@ -34,6 +34,11 @@ export interface GraphRenderer<NodeData = unknown, EdgeData = unknown> {
     point: ScreenPoint,
     snapshot?: RenderSnapshot<NodeData, EdgeData>
   ): PickResult<NodeData, EdgeData> | null
+  /** Visible native item geometry from the latest complete paint, in CSS pixels. */
+  getItemAnchor?(
+    item: GraphItemRef,
+    viewport?: ViewportState
+  ): GraphItemAnchor | undefined
   /** Custom node footprints in CSS screen space; absent entries use body bounds. */
   getCustomNodeBounds?(
     snapshot: RenderSnapshot<NodeData, EdgeData>
@@ -303,6 +308,29 @@ export interface ResolvedLabelStyle {
   readonly fontWeight: string
   readonly visible: boolean
 }
+
+export interface GraphItemRef {
+  readonly type: RenderItemKind
+  readonly id: GraphId
+}
+
+/** A menu or tooltip landmark in visible viewport CSS pixels. */
+export type GraphItemAnchor =
+  | {
+      readonly type: 'node'
+      readonly bounds: {
+        readonly left: number
+        readonly top: number
+        readonly right: number
+        readonly bottom: number
+      }
+    }
+  | {
+      readonly type: 'edge'
+      readonly source: ScreenPoint
+      readonly target: ScreenPoint
+      readonly midpoint: ScreenPoint
+    }
 
 export type PickResult<NodeData = unknown, EdgeData = unknown> =
   | NodePickResult<NodeData>

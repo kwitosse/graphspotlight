@@ -108,6 +108,8 @@ export type {
   GraphImageExportOptions,
   GraphImageExportType,
   GraphRenderer,
+  GraphItemRef,
+  GraphItemAnchor,
   GraphRenderFrame,
   GraphRendererFrameCapability,
   InteractionRenderState,

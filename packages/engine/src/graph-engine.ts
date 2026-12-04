@@ -30,6 +30,8 @@ import {
   createViewport,
   worldToScreen,
   type PickResult,
+  type GraphItemRef,
+  screenToWorld,
   resolveRenderTheme,
   mergeInteractionRenderState,
   resolveInteractionStyles,
@@ -494,18 +496,32 @@ export class GraphEngine<
     return pick(this.state, point)
   }
 
-  /** Visible keyboard focus, independent of pointer hit-testing and overlap. */
-  pickFocused(fallback?: {
-    readonly type: 'node' | 'edge'
-    readonly id: GraphId
-  }): PickResult<NodeData, EdgeData> | null {
+  /** Visible keyboard focus independent of pointer hit-testing. Opt into painted centers with the second argument. */
+  pickFocused(
+    fallback?: GraphItemRef,
+    useRenderedAnchor = false
+  ): PickResult<NodeData, EdgeData> | null {
     if (this.getViewState().status === 'stale') return null
     const { focusedNodeId, focusedEdgeId } = this.getInteractionState()
     if (focusedNodeId === null && focusedEdgeId === null && !fallback)
       return null
     const snapshot = createRenderSnapshot(this.state)
-    const locate = (worldPoint: Point) => {
-      const screenPoint = worldToScreen(snapshot.viewport, worldPoint)
+    const locate = (item: GraphItemRef, world: Point) => {
+      const anchor = useRenderedAnchor
+        ? this.state.renderer?.getItemAnchor?.(item, snapshot.viewport)
+        : undefined
+      const screenPoint =
+        anchor?.type === 'edge'
+          ? anchor.midpoint
+          : anchor?.type === 'node'
+            ? {
+                x: (anchor.bounds.left + anchor.bounds.right) / 2,
+                y: (anchor.bounds.top + anchor.bounds.bottom) / 2
+              }
+            : worldToScreen(snapshot.viewport, world)
+      const worldPoint = anchor
+        ? screenToWorld(snapshot.viewport, screenPoint)
+        : world
       return screenPoint.x >= 0 &&
         screenPoint.x < snapshot.viewport.width &&
         screenPoint.y >= 0 &&
@@ -520,7 +536,7 @@ export class GraphEngine<
           candidate.style.visible &&
           candidate.style.opacity > 0
       )
-      const point = node && locate(node.position)
+      const point = node && locate({ type: 'node', id }, node.position)
       return node && point
         ? { type: 'node' as const, nodeId: node.id, node, ...point }
         : null
@@ -535,10 +551,13 @@ export class GraphEngine<
       if (!edge) return null
       const from = edge.sourceAnchor ?? edge.sourcePoint
       const to = edge.targetAnchor ?? edge.targetPoint
-      const point = locate({
-        x: from.x / 2 + to.x / 2,
-        y: from.y / 2 + to.y / 2
-      })
+      const point = locate(
+        { type: 'edge', id },
+        {
+          x: from.x / 2 + to.x / 2,
+          y: from.y / 2 + to.y / 2
+        }
+      )
       return point
         ? { type: 'edge' as const, edgeId: edge.id, edge, ...point }
         : null

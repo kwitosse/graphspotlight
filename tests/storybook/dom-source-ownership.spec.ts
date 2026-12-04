@@ -95,10 +95,16 @@ test('DOM input ownership defers live refresh, preserves drag and passes overlay
     bounds.y + current.screenPoint.y,
     { button: 'right' }
   )
-  expect((await data()).contextMenu).toEqual({
+  expect((await data()).contextMenu).toMatchObject({
     type: 'node:context-menu',
-    trigger: 'pointer'
+    trigger: 'pointer',
+    anchor: {
+      type: 'node',
+      bounds: { left: expect.any(Number), right: expect.any(Number) }
+    }
   })
+  const tooltipAnchor = (await data()).tooltipAnchor
+  expect(tooltipAnchor).toEqual((await data()).contextMenu.anchor)
   await surface.press('Shift+F10')
   expect((await data()).contextMenu?.trigger).toBe('keyboard')
   const center = (await data()).viewport.center

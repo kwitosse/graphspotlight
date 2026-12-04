@@ -207,6 +207,33 @@ single-touch and enabled secondary panning, and retains the existing
 with screen point, world point, viewport, trigger, and delay metadata. Apps own
 the tooltip DOM, async content, focus behavior, and dismissal.
 
+Set `includeItemAnchor: true` on the Vanilla DOM input to include visible
+renderer geometry in context menu events. It defaults to false. For tooltips,
+read the same geometry and pass it to the existing event helper.
+
+```ts
+const viewport = engine.getViewport()
+const hit = engine.pick(pointer)
+if (hit?.type === 'node') {
+  const anchor = renderer.getItemAnchor(
+    { type: 'node', id: hit.nodeId },
+    viewport
+  )
+  const event = tooltipEventFromPick(hit, viewport, { anchor })
+  showTooltip(event)
+}
+```
+
+`screenPoint` and `anchor` use CSS pixels relative to the graph surface,
+independent of Canvas device pixel ratio. To place an overlay in the document,
+add the surface's client rectangle origin and the window's scroll offset.
+Node anchors contain the visible body bounds, including its native stroke.
+Edge anchors follow the viewport-visible centerline after clipping to the
+endpoint bodies. They contain the visible source, target, and length midpoint.
+The renderer omits anchors when a full current paint is unavailable or the
+visible geometry cannot be determined, such as for custom drawing, dashed
+strokes, or locally altered paths at crossings.
+
 Tooltip content should not be the only way to access critical graph
 information. See `accessibility-and-input.md` for the current accessibility and
 input-mode quality bar.

@@ -87,6 +87,8 @@ export interface GraphDomInputOptions<
       readonly nativeEvent: MouseEvent | KeyboardEvent
     }
   ) => unknown
+  /** Include visible renderer geometry in menu requests. Default false. */
+  readonly includeItemAnchor?: boolean
   /** Suppress graph menu requests during a host-owned gesture. */
   readonly contextMenuBlocked?: () => boolean
   /** Pan with the right mouse button after the drag threshold. Default false. */
@@ -140,7 +142,7 @@ function hasGraphSource<N, E>(
 export function attachGraphInput<N, E>(
   surface: HTMLElement,
   host: GraphInputHost<N, E>,
-  renderer: Pick<GraphRenderer<N, E>, 'pick'>,
+  renderer: Pick<GraphRenderer<N, E>, 'pick' | 'getItemAnchor'>,
   options: GraphDomInputOptions<N, E> = {}
 ): GraphDomInputHandle<N, E> {
   const resolvePolicy = () =>
@@ -228,8 +230,21 @@ export function attachGraphInput<N, E>(
     trigger: 'pointer' | 'keyboard'
   ): boolean => {
     if (!options.onContextMenu || menuBlocked()) return false
-    const event = contextMenuEventFromPick(picked, host.getViewport(), {
-      trigger
+    const viewport = host.getViewport()
+    const anchor =
+      options.includeItemAnchor &&
+      (picked?.type === 'node' || picked?.type === 'edge')
+        ? renderer.getItemAnchor?.(
+            {
+              type: picked.type,
+              id: picked.type === 'node' ? picked.nodeId : picked.edgeId
+            },
+            viewport
+          )
+        : undefined
+    const event = contextMenuEventFromPick(picked, viewport, {
+      trigger,
+      anchor
     })
     if (!event || options.onContextMenu({ ...event, nativeEvent }) === false)
       return false
@@ -523,7 +538,7 @@ export function attachGraphInput<N, E>(
           : selectedEdgeIds.length > 0
             ? { type: 'edge' as const, id: selectedEdgeIds.at(-1)! }
             : undefined
-    const focused = host.pickFocused?.(lastSelection)
+    const focused = host.pickFocused?.(lastSelection, true)
     if (focused?.type === 'node' || focused?.type === 'edge') {
       keyboardMenu = publishMenu(focused, event, 'keyboard')
       return

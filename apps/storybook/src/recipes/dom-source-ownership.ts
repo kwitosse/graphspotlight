@@ -4,6 +4,8 @@ import {
   isGraphGestureEscape,
   isGraphInputTarget,
   isGraphWheelTarget,
+  tooltipEventFromPick,
+  type GraphTooltipEvent,
   type GraphDomInputHandle,
   type GraphDomInputOptions,
   type GraphInputHost,
@@ -14,6 +16,9 @@ import {
 import {
   CanvasGraphRenderer,
   worldToScreen,
+  type GraphItemAnchor,
+  type GraphItemRef,
+  type GraphRenderer,
   type HtmlGraphLayer
 } from '@graphspotlight/renderer'
 import type { RawGraph } from '@graphspotlight/core'
@@ -36,7 +41,10 @@ export function mountDomSourceOwnership(
   const renderer = new CanvasGraphRenderer()
   const engine = createGraphEngine({ graph: initialGraph, renderer })
   const inputHost: GraphInputHost = engine
-  let contextMenu: { type: string; trigger: string } | undefined
+  const geometry: GraphRenderer = renderer
+  let contextMenu:
+    { type: string; trigger: string; anchor?: GraphItemAnchor } | undefined
+  let tooltip: GraphTooltipEvent | null = null
   let activity = 'ready'
   let updateResult: GraphSourceUpdateResult | undefined
   let dragStatus: string | undefined
@@ -71,6 +79,7 @@ export function mountDomSourceOwnership(
       focused: host.ownerDocument.activeElement === host,
       focusedTarget: inputHost.pickFocused?.()?.type,
       contextMenu,
+      tooltipAnchor: tooltip?.anchor,
       zoomPhases: zoomPhases.slice(-4)
     })
   }
@@ -107,6 +116,7 @@ export function mountDomSourceOwnership(
     initialGraph,
     focusOnPointerDown: true,
     rightButtonPan: true,
+    includeItemAnchor: true,
     contextMenuBlocked: () => dragStatus === 'started',
     cursorFeedback: true,
     onPanLifecycle(event: GraphInputPanLifecycleEvent) {
@@ -126,8 +136,23 @@ export function mountDomSourceOwnership(
       report()
     },
     onContextMenu(event) {
-      event.nativeEvent.preventDefault()
-      contextMenu = { type: event.type, trigger: event.trigger }
+      contextMenu = {
+        type: event.type,
+        trigger: event.trigger,
+        anchor: event.anchor
+      }
+      report()
+    },
+    onHoverChange(picked) {
+      const viewport = engine.getViewport()
+      const target: GraphItemRef | undefined =
+        picked?.type === 'node'
+          ? { type: 'node', id: picked.nodeId }
+          : picked?.type === 'edge'
+            ? { type: 'edge', id: picked.edgeId }
+            : undefined
+      const anchor = target && geometry.getItemAnchor?.(target, viewport)
+      tooltip = tooltipEventFromPick(picked, viewport, { anchor })
       report()
     },
     onDeferredGraphUpdateError(error) {
