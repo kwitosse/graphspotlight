@@ -190,7 +190,7 @@ describe('renderer style resolution', () => {
     })
   })
 
-  it('reuses identical frozen label styles and reads current mutable label attributes', () => {
+  it('reuses SDK theme labels and reads current mutable label attributes', () => {
     const theme = resolveRenderTheme({ label: { fontSize: 19 } })
     const first = resolveLabelStyle({ ownerType: 'node', ownerId: 'a', theme })
     expect(resolveLabelStyle({ ownerType: 'node', ownerId: 'b', theme })).toBe(
@@ -232,6 +232,51 @@ describe('renderer style resolution', () => {
     expect(resolveLabelStyle(input).fontSize).toBe(27)
   })
 
+  it.each(['style', 'baseStyle', 'attributes', 'interactionStyles'] as const)(
+    'reads dynamic optional label sizes through a frozen proxy supplied as %s',
+    (source) => {
+      let size = 13
+      const proxy = new Proxy(Object.freeze({ fill: '#123456' }), {
+        get(target, key, receiver) {
+          return key === 'fontSize' ? size : Reflect.get(target, key, receiver)
+        }
+      })
+      const input = { ownerType: 'node' as const, ownerId: 'a' }
+      const resolve = () => {
+        if (source === 'style' || source === 'baseStyle')
+          return resolveLabelStyle({ ...input, [source]: proxy })
+        if (source === 'attributes')
+          return resolveLabelStyle({
+            ...input,
+            attributes: { [GRAPHORA_STYLE_ATTRIBUTE]: { label: proxy } }
+          })
+        const palette = resolveInteractionStyles()
+        return resolveLabelStyle({
+          ...input,
+          interaction: mergeInteractionRenderState({ selectedNodeIds: ['a'] }),
+          interactionStyles: { ...palette, selection: { label: proxy } }
+        })
+      }
+
+      expect(resolve()).toMatchObject({ fill: '#123456', fontSize: 13 })
+      size = 27
+      expect(resolve()).toMatchObject({ fill: '#123456', fontSize: 27 })
+    }
+  )
+
+  it('reads an own frozen getter in normal merge order', () => {
+    let size = 13
+    const style = Object.freeze({
+      get fontSize() {
+        return size
+      }
+    })
+    const input = { ownerType: 'node' as const, ownerId: 'a', style }
+    expect(resolveLabelStyle(input).fontSize).toBe(13)
+    size = 27
+    expect(resolveLabelStyle(input).fontSize).toBe(27)
+  })
+
   it('ignores extra frozen label metadata without reading into it', () => {
     const metadata: { parent?: object } = {}
     const style = Object.freeze({ fontSize: 21, metadata })
@@ -244,7 +289,7 @@ describe('renderer style resolution', () => {
     expect(resolveLabelStyle(input)).not.toBe(resolved)
   })
 
-  it('reuses resolved labels for validated frozen base, attribute and overlay styles', () => {
+  it('evaluates supplied frozen overrides with a resolved interaction palette', () => {
     const baseStyle = Object.freeze({ fontSize: 21, direction: 'rtl' as const })
     const label = Object.freeze({ maxLines: 2 })
     const attributes = { [GRAPHORA_STYLE_ATTRIBUTE]: { label } }
@@ -265,7 +310,7 @@ describe('renderer style resolution', () => {
       interactionStyles
     }
     const resolved = resolveLabelStyle(input)
-    expect(resolveLabelStyle({ ...input, ownerId: 'b' })).toBe(resolved)
+    expect(resolveLabelStyle({ ...input, ownerId: 'b' })).toEqual(resolved)
     expect(resolved).toMatchObject({
       fontSize: 21,
       direction: 'rtl',
@@ -274,6 +319,38 @@ describe('renderer style resolution', () => {
       visible: true,
       fill: '#c43320'
     })
+  })
+
+  it('reuses resolved SDK style merges and treats proxies over the same tokens as external', () => {
+    const theme = resolveRenderTheme({ label: { fontSize: 19 } })
+    const interaction = mergeInteractionRenderState({
+      selectedNodeIds: ['a', 'b']
+    })
+    const palette = resolveInteractionStyles({
+      selection: { label: { fill: '#123456' } }
+    })
+    const input = {
+      ownerType: 'node' as const,
+      ownerId: 'a',
+      theme,
+      interaction
+    }
+    const first = resolveLabelStyle({ ...input, interactionStyles: palette })
+    expect(first).toMatchObject({ fill: '#123456', fontSize: 19 })
+    expect(
+      resolveLabelStyle({ ...input, ownerId: 'b', interactionStyles: palette })
+    ).toBe(first)
+
+    let size = 13
+    const label = new Proxy(palette.selection.label!, {
+      get(target, key, receiver) {
+        return key === 'fontSize' ? size : Reflect.get(target, key, receiver)
+      }
+    })
+    const interactionStyles = { ...palette, selection: { label } }
+    expect(resolveLabelStyle({ ...input, interactionStyles }).fontSize).toBe(13)
+    size = 27
+    expect(resolveLabelStyle({ ...input, interactionStyles }).fontSize).toBe(27)
   })
 
   it('dims context while preserving highlighted and selected emphasis', () => {

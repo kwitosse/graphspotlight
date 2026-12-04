@@ -115,16 +115,38 @@ export interface ResolveLabelStyleInput {
   readonly interactionStyles?: ResolvedInteractionStyleSet
 }
 
+// Identity is only a proof for label records constructed and frozen here.
+const ownedLabelStyles = new WeakSet<object>([DEFAULT_RENDER_THEME.label])
+const labelStyleMerges = new WeakMap<
+  ResolvedLabelStyle,
+  WeakMap<LabelStyleInput, ResolvedLabelStyle>
+>()
+
+function rememberLabelTokens<T extends LabelStyleInput>(tokens: T): T {
+  if (
+    Object.values(tokens).every(
+      (value) =>
+        typeof value === 'string' ||
+        typeof value === 'boolean' ||
+        (typeof value === 'number' && Number.isFinite(value))
+    )
+  ) {
+    Object.freeze(tokens)
+    ownedLabelStyles.add(tokens)
+  }
+  return tokens
+}
+
 const DEFAULT_INTERACTION_STYLES: ResolvedInteractionStyleSet = deepFreeze({
   dimmed: {
     node: { opacity: 0.2 },
     edge: { opacity: 0.12 },
-    label: { fill: '#8a8a82' }
+    label: rememberLabelTokens({ fill: '#8a8a82' })
   },
   highlight: {
     node: { stroke: '#0f766e', strokeWidth: 4, opacity: 1 },
     edge: { stroke: '#0f766e', strokeWidth: 4, opacity: 1 },
-    label: { fill: '#134e4a', fontWeight: '700' }
+    label: rememberLabelTokens({ fill: '#134e4a', fontWeight: '700' })
   },
   hover: {
     node: { stroke: '#0284c7', strokeWidth: 2.5 },
@@ -133,7 +155,7 @@ const DEFAULT_INTERACTION_STYLES: ResolvedInteractionStyleSet = deepFreeze({
   focus: {
     node: { stroke: '#ad680e', strokeWidth: 4 },
     edge: { stroke: '#ad680e', strokeWidth: 4 },
-    label: { fontWeight: '700' }
+    label: rememberLabelTokens({ fontWeight: '700' })
   },
   selection: {
     node: { stroke: '#7c3aed', strokeWidth: 3 },
@@ -168,7 +190,9 @@ export function resolveRenderTheme(input?: RenderThemeInput): ResolvedTheme {
       : {}),
     node: mergeNodeStyle(DEFAULT_RENDER_THEME.node, input?.node),
     edge: mergeEdgeStyle(DEFAULT_RENDER_THEME.edge, input?.edge),
-    label: mergeLabelStyle(DEFAULT_RENDER_THEME.label, input?.label)
+    label: rememberLabelTokens(
+      mergeLabelStyle(DEFAULT_RENDER_THEME.label, input?.label)
+    )
   })
 }
 
@@ -303,18 +327,16 @@ interface StyleMemoEntry {
 const ABSENT_STYLE_INPUT = Object.freeze({})
 const nodeStyleMemo: StyleMemoEntry = { next: new WeakMap() }
 const edgeStyleMemo: StyleMemoEntry = { next: new WeakMap() }
-const labelStyleMemo: StyleMemoEntry = { next: new WeakMap() }
 const deeplyFrozenStyleInputs = new WeakSet<object>()
 
 function styleMemoEntry(
   root: StyleMemoEntry,
-  keys: readonly (object | undefined)[],
-  isStableInput: (value: object) => boolean = isDeeplyFrozenData
+  keys: readonly (object | undefined)[]
 ): StyleMemoEntry | undefined {
   let entry = root
   for (const candidate of keys) {
     const key = candidate ?? ABSENT_STYLE_INPUT
-    if (!isStableInput(key)) return undefined
+    if (!isDeeplyFrozenData(key)) return undefined
     let child = entry.next.get(key)
     if (child === undefined) {
       child = { next: new WeakMap() }
@@ -345,82 +367,51 @@ function isDeeplyFrozenData(value: object): boolean {
   return true
 }
 
-const labelTokenTypes = {
-  maxWidth: 'number',
-  maxLines: 'number',
-  lineHeight: 'number',
-  ellipsis: 'string',
-  direction: 'direction',
-  backgroundStroke: 'string',
-  backgroundStrokeWidth: 'number',
-  backgroundFill: 'string',
-  backgroundPadding: 'number',
-  fill: 'string',
-  fontFamily: 'string',
-  fontSize: 'number',
-  fontWeight: 'string',
-  visible: 'boolean'
-} satisfies Record<
-  keyof ResolvedLabelStyle,
-  'number' | 'string' | 'boolean' | 'direction'
->
-const stableLabelInputs = new WeakSet<object>()
+function mergeRenderLabelStyle(
+  base: ResolvedLabelStyle,
+  input: LabelStyleInput | undefined
+): ResolvedLabelStyle {
+  if (
+    !ownedLabelStyles.has(base) ||
+    (input !== undefined && !ownedLabelStyles.has(input))
+  )
+    return mergeLabelStyle(base, input)
+  if (input === undefined) return base
 
-function isStableLabelInput(input: object): boolean {
-  if (stableLabelInputs.has(input)) return true
-  if (!Object.isFrozen(input)) return false
-  const prototype = Object.getPrototypeOf(input)
-  if (prototype !== null && prototype !== Object.prototype) return false
-  for (const key of Reflect.ownKeys(input)) {
-    if (!Object.hasOwn(labelTokenTypes, key)) return false
-    const descriptor = Object.getOwnPropertyDescriptor(input, key)
-    if (
-      descriptor === undefined ||
-      !descriptor.enumerable ||
-      !('value' in descriptor)
-    )
-      return false
-    const type = labelTokenTypes[key as keyof typeof labelTokenTypes]
-    const value: unknown = descriptor.value
-    if (
-      type === 'direction'
-        ? value !== 'ltr' && value !== 'rtl'
-        : typeof value !== type
-    )
-      return false
-    if (type === 'number' && !Number.isFinite(value)) return false
+  let byOverlay = labelStyleMerges.get(base)
+  if (byOverlay === undefined) {
+    byOverlay = new WeakMap()
+    labelStyleMerges.set(base, byOverlay)
   }
-  stableLabelInputs.add(input)
-  return true
+  let resolved = byOverlay.get(input)
+  if (resolved === undefined) {
+    resolved = Object.freeze(mergeLabelStyle(base, input))
+    ownedLabelStyles.add(resolved)
+    byOverlay.set(input, resolved)
+  }
+  return resolved
 }
 
 export function resolveLabelStyle(
   input: ResolveLabelStyleInput
 ): ResolvedLabelStyle {
   const theme = input.theme ?? DEFAULT_RENDER_THEME
+  let style = mergeRenderLabelStyle(theme.label, input.baseStyle)
   const attribute = styleAttributeObject(input.attributes)?.label
-  const attributeStyle = isRecord(attribute) ? attribute : undefined
-  const overlays = labelInteractionOverlays(input)
-  const memo = styleMemoEntry(
-    labelStyleMemo,
-    [theme.label, input.baseStyle, attributeStyle, input.style, ...overlays],
-    isStableLabelInput
+  style = mergeRenderLabelStyle(
+    style,
+    isRecord(attribute) ? attribute : undefined
   )
-  if (memo?.value !== undefined) return memo.value as ResolvedLabelStyle
-  let style = mergeLabelStyle(
-    mergeLabelStyle(theme.label, input.baseStyle),
-    attributeStyle
-  )
-  style = mergeLabelStyle(style, input.style)
+  style = mergeRenderLabelStyle(style, input.style)
   const visible = style.visible
 
-  for (const overlay of overlays) {
-    style = mergeLabelStyle(style, overlay)
+  for (const overlay of labelInteractionOverlays(input)) {
+    style = mergeRenderLabelStyle(style, overlay)
   }
 
-  const resolved = Object.freeze(visible ? style : { ...style, visible: false })
-  if (memo !== undefined) memo.value = resolved
-  return resolved
+  if (!visible && style.visible)
+    return Object.freeze({ ...style, visible: false })
+  return ownedLabelStyles.has(style) ? style : Object.freeze(style)
 }
 
 function mergeInteractionItemStyle(
@@ -464,7 +455,7 @@ function mergeOptionalLabelStyle(
     return undefined
   }
 
-  return mergeLabelStyle(base ?? {}, input)
+  return rememberLabelTokens(mergeLabelStyle(base ?? {}, input))
 }
 
 function mergeNodeStyle<TBase extends NodeStyleInput>(
