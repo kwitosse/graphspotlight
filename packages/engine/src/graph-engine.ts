@@ -109,6 +109,7 @@ import {
   setViewport,
   setViewportConstraints,
   zoomToRectangle,
+  getFitViewport,
   fitToView,
   resize
 } from './engine-camera.js'
@@ -675,6 +676,11 @@ export class GraphEngine<
   /** Frame the current scene; see {@link GraphEngineFitOptions}. */
   fitToView(options: GraphEngineFitOptions = {}): ViewportState {
     return fitToView(this.state, options)
+  }
+
+  /** Compute a render-aware camera target without changing the viewport or starting an animation. */
+  getFitViewport(options: GraphEngineFitOptions = {}): ViewportState {
+    return getFitViewport(this.state, options)
   }
 
   setInteractionState(

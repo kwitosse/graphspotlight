@@ -1,14 +1,12 @@
 import { createGraphEngine } from '@graphspotlight/engine'
 import {
   CanvasGraphRenderer,
-  fitSceneExtents,
   panBy,
   screenToWorld,
   worldToScreen,
   zoomAt,
   type GraphRenderFrame,
   type RenderSnapshot,
-  type SceneExtentItem,
   type ViewportEvent,
   type ViewportEventBase,
   type ViewportPadding
@@ -59,12 +57,6 @@ export function mountViewportReadout(
   host: HTMLElement,
   publish: (result: unknown) => void
 ) {
-  const textMetrics = host.ownerDocument
-    .createElement('canvas')
-    .getContext('2d')
-  if (!textMetrics)
-    throw new Error('A Canvas context is needed to measure labels.')
-  textMetrics.font = '14px system-ui'
   const renderer = new ExtentCanvas()
   const engine = createGraphEngine({
     graph: {
@@ -127,19 +119,8 @@ export function mountViewportReadout(
           previousViewport
         }
       } else if (action === 'fit rendered') {
-        const scene: SceneExtentItem[] =
-          renderer.latest?.nodes.map((node) => ({
-            center: node.position,
-            halfWidth: node.size.width / 2,
-            halfHeight: node.size.height / 2,
-            labelBelow: {
-              width: textMetrics.measureText(node.label ?? '').width,
-              height: 22
-            }
-          })) ?? []
-        const viewport = engine.setViewport(
-          fitSceneExtents(previousViewport, scene, { padding })
-        )
+        const target = engine.getFitViewport({ padding })
+        const viewport = engine.setViewport(target)
         event = {
           type: 'viewport:fit',
           bounds: engine.store.getBounds(),
