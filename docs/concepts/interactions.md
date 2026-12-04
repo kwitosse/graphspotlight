@@ -109,6 +109,17 @@ event is the intended step. Pixel-mode and page-mode wheel events and
 browser-reported Ctrl+wheel pinch continue to use continuous input. Custom
 listeners should read `deltaMode` before `deltaY` for Firefox's wheel units.
 
+Edge auto-pan is opt-in for node dragging and region selection. Its speed ramps
+up within the edge zone. To cap it at 120 CSS pixels per second, configure:
+
+```ts
+const detach = attachGraphInput(container, engine, renderer, {
+  policy: { edgeAutoPan: { edgeZonePx: 24, speedPxPerSecond: 120 } }
+})
+```
+
+When enabled without a speed override, its maximum is 720 CSS pixels per second.
+
 See the dependency explorer for searchable DOM alternatives to canvas selection,
 neighbor details, filters, layout switching, and keyboard viewport controls.
 
