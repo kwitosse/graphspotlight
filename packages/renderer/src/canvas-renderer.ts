@@ -1500,16 +1500,22 @@ export class CanvasGraphRenderer<
       return snapshot
     const cached = this.nativeSnapshots.get(snapshot)
     if (cached?.visuals === visuals) return cached.snapshot
+    const zoom = snapshot.viewport.zoom
+    const styles = new Map<
+      RenderEdge<EdgeData>['style'],
+      RenderEdge<EdgeData>['style']
+    >()
     const edges = snapshot.edges.map((edge) => {
       const width = edge.style.strokeWidth
       if (width <= 0 || visuals?.edges.has(edge.key)) return edge
-      const strokeWidth = Math.max(minimum, width * snapshot.viewport.zoom)
-      return strokeWidth === width
-        ? edge
-        : {
-            ...edge,
-            style: { ...edge.style, strokeWidth }
-          }
+      const strokeWidth = Math.max(minimum, width * zoom)
+      if (strokeWidth === width) return edge
+      let style = styles.get(edge.style)
+      if (style === undefined) {
+        style = { ...edge.style, strokeWidth }
+        styles.set(edge.style, style)
+      }
+      return { ...edge, style }
     })
     const native = { ...snapshot, edges }
     if (isPreparedRenderSnapshot(snapshot))

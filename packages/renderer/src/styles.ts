@@ -305,6 +305,7 @@ interface StyleMemoEntry {
 const ABSENT_STYLE_INPUT = Object.freeze({})
 const nodeStyleMemo: StyleMemoEntry = { next: new WeakMap() }
 const edgeStyleMemo: StyleMemoEntry = { next: new WeakMap() }
+const labelStyleMemo: StyleMemoEntry = { next: new WeakMap() }
 const deeplyFrozenStyleInputs = new WeakSet<object>()
 
 function styleMemoEntry(
@@ -349,18 +350,31 @@ export function resolveLabelStyle(
   input: ResolveLabelStyleInput
 ): ResolvedLabelStyle {
   const theme = input.theme ?? DEFAULT_RENDER_THEME
+  const attribute = styleAttributeObject(input.attributes)?.label
+  const attributeStyle = isRecord(attribute) ? attribute : undefined
+  const overlays = labelInteractionOverlays(input)
+  const memo = styleMemoEntry(labelStyleMemo, [
+    theme.label,
+    input.baseStyle,
+    attributeStyle,
+    input.style,
+    ...overlays
+  ])
+  if (memo?.value !== undefined) return memo.value as ResolvedLabelStyle
   let style = mergeLabelStyle(
     mergeLabelStyle(theme.label, input.baseStyle),
-    labelStyleFromAttributes(input.attributes)
+    attributeStyle
   )
   style = mergeLabelStyle(style, input.style)
   const visible = style.visible
 
-  for (const overlay of labelInteractionOverlays(input)) {
+  for (const overlay of overlays) {
     style = mergeLabelStyle(style, overlay)
   }
 
-  return Object.freeze(visible ? style : { ...style, visible: false })
+  const resolved = Object.freeze(visible ? style : { ...style, visible: false })
+  if (memo !== undefined) memo.value = resolved
+  return resolved
 }
 
 function mergeInteractionItemStyle(
@@ -533,19 +547,6 @@ function edgeStyleFromAttributes(
   }
 
   return mergeEdgeStyle({}, value)
-}
-
-function labelStyleFromAttributes(
-  attributes: Readonly<GraphAttributes> | undefined
-): LabelStyleInput | undefined {
-  const value = styleAttributeObject(attributes)
-  const label = value?.label
-
-  if (!isRecord(label)) {
-    return undefined
-  }
-
-  return mergeLabelStyle({}, label)
 }
 
 function styleAttributeObject(
