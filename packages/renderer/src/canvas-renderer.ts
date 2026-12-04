@@ -1194,6 +1194,27 @@ export class CanvasGraphRenderer<
         viewport,
         displayDetail: undefined
       })
+      const affineZoomRange = { minZoom: 0, maxZoom: Infinity }
+      const fontCap = this.labelOptions.worldSize?.maxPixels
+      const trackFontCap =
+        fontCap === undefined
+          ? undefined
+          : (label: PositionedRenderLabel) => {
+              const capZoom =
+                fontCap / (label.authoredFontSize ?? label.style.fontSize)
+              // The affine model samples zooms 1 and 2. Its limits come from
+              // the labels included in fit, which can include hidden live labels.
+              if (capZoom <= 1)
+                affineZoomRange.minZoom = Math.max(
+                  affineZoomRange.minZoom,
+                  capZoom
+                )
+              else
+                affineZoomRange.maxZoom = Math.min(
+                  affineZoomRange.maxZoom,
+                  capZoom
+                )
+            }
       const boxesAt = (zoom: number) =>
         this.imageExportBoxes(
           at({
@@ -1204,13 +1225,17 @@ export class CanvasGraphRenderer<
             maxZoom: Math.max(snapshot.viewport.maxZoom, zoom)
           }),
           metrics,
-          true
+          true,
+          zoom === 1 ? trackFontCap : undefined
         )
       let affine: ReturnType<typeof fitAffineBounds>
       if (this.hasAffineFitGeometry(snapshot)) {
-        affine = fitAffineBounds(boxesAt(1), boxesAt(2))
-        if (affine && !verifyAffineBounds(affine, boxesAt(1.5), 1.5))
-          affine = undefined
+        const first = boxesAt(1)
+        if (affineZoomRange.maxZoom >= 2) {
+          affine = fitAffineBounds(first, boxesAt(2))
+          if (affine && !verifyAffineBounds(affine, boxesAt(1.5), 1.5))
+            affine = undefined
+        }
       }
       return fitMeasuredScene(
         snapshot.viewport,
@@ -1218,7 +1243,8 @@ export class CanvasGraphRenderer<
         (viewport) => this.imageExportBounds(at(viewport), metrics, true),
         origin,
         panExtent,
-        affine
+        affine,
+        affineZoomRange
       )
     } finally {
       releaseScratchCanvas(scratch)
@@ -1287,7 +1313,8 @@ export class CanvasGraphRenderer<
   private imageExportBoxes(
     snapshot: RenderSnapshot<NodeData, EdgeData>,
     metrics: CanvasLabelMetricsCache,
-    includeLabelHalo: boolean
+    includeLabelHalo: boolean,
+    observeLabel?: (label: PositionedRenderLabel) => void
   ): readonly ScreenBounds[] {
     const geometries = resolveEdgeGeometries(snapshot),
       visuals = this.visuals.prepare(snapshot, geometries)
@@ -1341,6 +1368,7 @@ export class CanvasGraphRenderer<
       geometries,
       scene.labelContext
     ).labels) {
+      observeLabel?.(label)
       const extent = label.screenExtent ?? label.textLayout
       const halo = includeLabelHalo ? (label.haloWidth ?? 0) / 2 : 0
       const halfWidth = extent.width / 2 + halo,
