@@ -268,9 +268,70 @@ try {
     restarted: true
   }
 
+  const rejectedGroupings = []
+  await page.setViewportSize({ width: 1280, height: 900 })
+  for (const [fault, diagnostic] of [
+    ['identity', 'Synthetic group ID collides with source identity.'],
+    ['member', 'Invalid group member ID in routing-relays.']
+  ]) {
+    await page.goto(origin + '/?groupingFault=' + fault)
+    await expect(state).toHaveText('force-in-group-regions · 12 nodes')
+    for (const mode of ['force', 'hierarchical']) {
+      await page.getByLabel('Layout', { exact: true }).selectOption(mode)
+      await arrange.click()
+      await expect(state).toHaveText(mode + '-in-group-regions · 12 nodes')
+      await groupButton('Edge').press('Enter')
+      await expect(selection).toHaveText('Group Edge')
+      const old = await read()
+      const pixels = await canvas.screenshot()
+      await nestedControl.check()
+      await arrange.focus()
+      await page.keyboard.press('Enter')
+      await expect(state).toHaveText(diagnostic)
+      await expect(arrange).toBeFocused()
+      await expect(nestedControl).not.toBeChecked()
+      await expect(groupButton('Routing relays')).toHaveCount(0)
+      await expect(groupButton('Edge')).toHaveAttribute('aria-pressed', 'true')
+      await expect(selection).toHaveText('Group Edge')
+      await expect(reopen).toBeEnabled()
+      assert.deepEqual(
+        await read(),
+        old,
+        'Rejected group view published changes'
+      )
+      assert.deepEqual(
+        await canvas.screenshot(),
+        pixels,
+        'Rejection changed Canvas pixels'
+      )
+      await reopen.click()
+      await expect(state).toHaveText(
+        'Reopened edge · known-positions-preserved'
+      )
+      assert.deepEqual(await read(), old)
+      await arrange.click()
+      await expect(state).toHaveText(mode + '-in-group-regions · 12 nodes')
+      rejectedGroupings.push({
+        fault,
+        mode,
+        diagnostic,
+        sourceVersion: old.sourceVersion,
+        pixelsUnchanged: true,
+        focusRetained: true,
+        reopened: true,
+        restarted: true
+      })
+    }
+  }
+
   assert.deepEqual(errors, [])
   assert.deepEqual(external, [])
-  const report = { chromium: browser.version(), results, rejectedWideCards }
+  const report = {
+    chromium: browser.version(),
+    results,
+    rejectedWideCards,
+    rejectedGroupings
+  }
   if (evidenceDir)
     await writeFile(
       path.join(evidenceDir, 'browser.json'),

@@ -1,12 +1,14 @@
 import {
   getSourceNodeSize,
+  snapshotToRawGraph,
   type GraphBounds,
   type RawGraph
 } from '@graphspotlight/core'
-import type {
-  GraphEngine,
-  GraphViewGroup,
-  LocalGroupLayoutPolicy
+import {
+  createGraphEngine,
+  type GraphEngine,
+  type GraphViewGroup,
+  type LocalGroupLayoutPolicy
 } from '@graphspotlight/engine'
 import {
   createForceLayout,
@@ -167,14 +169,35 @@ export async function applyGroupScene(
   scenario: GroupScene,
   useRegions: boolean
 ) {
-  const result = await engine.startLayout(
-    makeLayout(mode, scenario, useRegions),
-    {
-      measureNodes: {},
-      fitToView: { padding: 65 }
+  const layout = makeLayout(mode, scenario, useRegions)
+  const grouping = { groups: scenario.groups }
+  const source = engine.snapshot()
+  const nodeKeys = new Set(source.nodes.map(({ key }) => key))
+  for (const group of grouping.groups) {
+    for (const id of group.nodeIds ?? []) {
+      if (typeof id === 'number' && !Number.isFinite(id))
+        throw new Error(`Invalid group member ID in ${group.id}.`)
+      if (!nodeKeys.has(String(id)))
+        throw new Error(`Unknown group member ${id} in ${group.id}.`)
     }
-  ).finished
-  const view = engine.setViewGroups({ groups: scenario.groups })
+  }
+
+  // The example owns a flat source graph and an expanded group-only view.
+  // Reuse the Engine's grouping rules in a disposable store before starting
+  // work on the live engine, including the source-identity collision check.
+  const probe = createGraphEngine({ graph: snapshotToRawGraph(source) })
+  try {
+    const preview = probe.setViewGroups(grouping)
+    if (!preview.ok) throw preview.error
+  } finally {
+    probe.destroy()
+  }
+
+  const result = await engine.startLayout(layout, {
+    measureNodes: {},
+    fitToView: { padding: 65 }
+  }).finished
+  const view = engine.setViewGroups(grouping)
   if (!view.ok) throw view.error
   return result
 }

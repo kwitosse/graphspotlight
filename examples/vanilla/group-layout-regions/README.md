@@ -30,6 +30,10 @@ inside the app's assigned world-space region and validates the full node
 bodies before the Engine publishes the positions. The region preflight
 rejects identical or overlapping sibling rectangles and child rectangles
 outside their parents. The parent also reserves a slot for its nested child.
+Before starting the live Engine layout, the demo also validates candidate
+membership against source node IDs and applies the proposed grouping to a
+disposable Engine built from the source snapshot. That catches SDK identity
+collisions without publishing positions or group changes to the live graph.
 The last committed view, group selection, and reopen handle stay available
 if a layout is rejected. Cross-group edges stay in the live graph.
 
@@ -51,6 +55,10 @@ The browser checks both layouts with flat and nested regions at 390, 768 and
 activation, and nested containment. The `?wideCards=1` fixture uses
 230-world-unit node widths to exercise a rejected nested layout, preservation
 of the selected group, resize, reopen and a subsequent successful flat run.
+The `?groupingFault=identity` and `?groupingFault=member` fixtures cover a
+colliding source edge ID and an invalid nested member. For both layouts the
+browser verifies the error message, keyboard focus, group selection and reopen,
+and compares committed coordinates, source version and Canvas pixels.
 
 ## Direct ELK pilot
 

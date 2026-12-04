@@ -1,7 +1,8 @@
 import {
   createGraphEngine,
   createGroupBackgroundLayer,
-  createLocalGroupLayoutController
+  createLocalGroupLayoutController,
+  groupViewNodeId
 } from '@graphspotlight/engine'
 import { attachGraphInput } from '@graphspotlight/interactions'
 import {
@@ -34,21 +35,30 @@ const arrange = byId<HTMLButtonElement>('arrange')
 const compare = byId<HTMLButtonElement>('compare')
 const mode = byId<HTMLSelectElement>('mode')
 const nested = byId<HTMLInputElement>('nested')
-const wideCards = new URLSearchParams(location.search).get('wideCards') === '1'
+const fixtureOptions = new URLSearchParams(location.search)
+const wideCards = fixtureOptions.get('wideCards') === '1'
+const groupingFault = fixtureOptions.get('groupingFault')
 const renderer = new CanvasGraphRenderer()
 const engine = createGraphEngine({
-  graph: wideCards
-    ? {
-        ...graph,
-        nodes: graph.nodes.map((node) => ({
+  graph: {
+    nodes: wideCards
+      ? graph.nodes.map((node) => ({
           ...node,
           attributes: {
             ...node.attributes,
             'graphora:nodeSize': { width: 230, height: 34 }
           }
         }))
-      }
-    : graph,
+      : graph.nodes,
+    edges:
+      groupingFault === 'identity'
+        ? graph.edges?.map((edge, index) =>
+            index === 0
+              ? { ...edge, id: groupViewNodeId('routing-relays') }
+              : edge
+          )
+        : graph.edges
+  },
   renderer,
   theme: { backgroundColor: '#f7fbff', node: { fill: '#176784' } }
 })
@@ -274,11 +284,20 @@ function showFrames(scenario: GroupScene) {
 }
 
 async function apply(useRegions: boolean) {
+  const focused = document.activeElement
+  let rejected = false
   busy = true
   updateControls()
   try {
     const next = { mode: mode.value as LayoutMode, nested: nested.checked }
     const scenario = groupScene(next.nested)
+    if (next.nested && groupingFault === 'member') {
+      scenario.groups = scenario.groups.map((group) =>
+        group.id === 'routing-relays'
+          ? { ...group, nodeIds: [...(group.nodeIds ?? []), Number.NaN] }
+          : group
+      )
+    }
     const result = await applyGroupScene(
       engine,
       next.mode,
@@ -293,6 +312,7 @@ async function apply(useRegions: boolean) {
     engine.render()
     status.textContent = `${result.layoutName} · ${result.appliedNodeCount} nodes`
   } catch (error) {
+    rejected = true
     if (committed) {
       mode.value = committed.mode
       nested.checked = committed.nested
@@ -301,6 +321,13 @@ async function apply(useRegions: boolean) {
   } finally {
     busy = false
     updateControls()
+    if (
+      rejected &&
+      focused instanceof HTMLElement &&
+      focused.isConnected &&
+      document.activeElement === document.body
+    )
+      focused.focus({ preventScroll: true })
   }
 }
 
