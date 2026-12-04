@@ -184,8 +184,9 @@ const detach = attachGraphInput(surface, engine, renderer, {
 
 Return `true` synchronously or call `event.nativeEvent.preventDefault()` when
 the host opens a menu. With `contextMenuTiming: 'native'`, an observer callback
-or a handler that returns `false` leaves the browser default available. Keyboard requests and long presses
-report once per gesture. Active graph drags, regions and edge editing
+or a handler that returns `false` leaves the browser default available. For
+long press, return `true` after opening the menu. Each keyboard request or
+long press is reported once. Active graph drags, regions and edge editing
 connections suspend host menu requests. Use `contextMenuBlocked` for
 application-owned gestures.
 
