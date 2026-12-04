@@ -5,16 +5,81 @@ import {
   DEFAULT_INTERACTION_RENDER_STATE,
   DEFAULT_RENDER_THEME,
   createViewport,
+  createCanvasImageVisual,
   createCanvasRingVisual,
   exportGraphSvg,
   resolveEdgeGeometries,
   resolveRenderLabelLayouts,
   resolveRenderTheme,
+  type CanvasImageAsset,
+  type CanvasImageVisualOptions,
   type RenderSnapshot
 } from '@graphspotlight/renderer'
 
 const png =
   'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4z8DwHwAFgAI/ScLbtAAAAABJRU5ErkJggg=='
+const loadingAsset: CanvasImageAsset = {
+  url: 'icon.svg',
+  getState: () => ({ status: 'loading', url: 'icon.svg', exportReady: false }),
+  subscribe: () => () => {},
+  retry() {},
+  cancel() {},
+  dispose() {}
+}
+
+it('uses a managed image vector companion independently of bitmap loading', () => {
+  const { renderer } = mounted()
+  const symbol = { type: 'circle' as const, cx: 0, cy: 0, r: 3, fill: '#f73' }
+  const options = { width: 16, height: 16, background: 'transparent' }
+  const visual = createCanvasImageVisual(loadingAsset, {
+    ...options,
+    svgPrimitives: [symbol]
+  })
+  symbol.r = 5
+  renderer.setVisuals({
+    node: (node) =>
+      node.id === 'a' ? visual : createCanvasImageVisual(loadingAsset, options)
+  })
+  renderer.render(fixture())
+  const vector = renderer.exportSvg({
+    scope: 'selection',
+    nodeIds: ['a'],
+    edgeIds: [],
+    unsupportedVisuals: 'error'
+  })
+  expect(vector.svg).toContain(
+    '<circle cx="0" cy="0" r="3" fill="#f73" stroke="none"'
+  )
+  expect(vector.containsRasterImages).toBe(false)
+  const raster = renderer.exportSvg({
+    scope: 'selection',
+    nodeIds: ['b'],
+    edgeIds: [],
+    unsupportedVisuals: 'raster'
+  })
+  expect(raster.rasterVisualIds).toEqual([{ ownerType: 'node', ownerId: 'b' }])
+  expect(raster.containsRasterImages).toBe(true)
+  expect(() =>
+    createCanvasImageVisual(loadingAsset, {
+      ...options,
+      svgPrimitives: [
+        { type: 'image', x: 0, y: 0, width: 4, height: 4, href: png }
+      ] as unknown as CanvasImageVisualOptions['svgPrimitives']
+    })
+  ).toThrow('require vector primitives')
+  renderer.setVisuals({
+    node: () =>
+      createCanvasImageVisual(loadingAsset, {
+        ...options,
+        svgPrimitives: [{ ...symbol, fill: 'url(https://example.invalid/a)' }]
+      })
+  })
+  renderer.render(fixture())
+  expect(() => renderer.exportSvg()).toThrow(
+    'SVG paints must be plain CSS colors'
+  )
+  renderer.destroy()
+})
 function fixture(): RenderSnapshot {
   const node = (
     id: string,

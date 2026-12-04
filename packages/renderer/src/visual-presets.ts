@@ -1,5 +1,6 @@
 import type { RenderNode } from './contract.js'
 import type { CanvasImageAsset } from './image-assets.js'
+import type { GraphSvgPrimitive } from './svg-primitives.js'
 import type {
   CanvasNodeVisual,
   CanvasNodeVisualContext,
@@ -276,6 +277,11 @@ export interface CanvasImageVisualOptions {
   readonly height: number
   readonly fit?: 'contain' | 'cover'
   readonly background?: string
+  /** App-authored vector companion in final node-local coordinates for SVG export. */
+  readonly svgPrimitives?: readonly Exclude<
+    GraphSvgPrimitive,
+    { type: 'image' }
+  >[]
 }
 
 /** Paint only export-approved ready assets; otherwise draw a deterministic icon. */
@@ -290,12 +296,51 @@ export function createCanvasImageVisual<N = unknown, E = unknown>(
   if (fit !== 'contain' && fit !== 'cover')
     throw new TypeError('Image fit must be contain or cover.')
   const background = options.background ?? '#e2e8f0'
+  const vectors: readonly GraphSvgPrimitive[] | undefined =
+    options.svgPrimitives === undefined
+      ? undefined
+      : structuredClone(options.svgPrimitives)
+  if (
+    vectors !== undefined &&
+    (!Array.isArray(vectors) ||
+      vectors.some((primitive) => !primitive || primitive.type === 'image'))
+  )
+    throw new TypeError('Image SVG companions require vector primitives.')
+  const box = {
+    type: 'rect' as const,
+    x: bounds.minX,
+    y: bounds.minY,
+    width,
+    height
+  }
   const fallback = createCanvasIconVisual<N, E>({
     size: Math.min(width, height),
     icon: 'image'
   })
   return Object.freeze<CanvasNodeVisual<N, E>>({
     bounds: () => bounds,
+    ...(vectors && {
+      svg(visual: CanvasNodeVisualContext<N, E>) {
+        const { style } = visual.node
+        return [
+          { ...box, fill: background, stroke: 'none' },
+          ...vectors.map((primitive) => ({
+            ...primitive,
+            stroke: primitive.stroke ?? 'none'
+          })),
+          ...(style.strokeWidth > 0
+            ? [
+                {
+                  ...box,
+                  fill: 'none',
+                  stroke: style.stroke,
+                  strokeWidth: style.strokeWidth / visual.snapshot.viewport.zoom
+                }
+              ]
+            : [])
+        ]
+      }
+    }),
     draw(context, visual) {
       context.fillStyle = background
       context.fillRect(bounds.minX, bounds.minY, width, height)

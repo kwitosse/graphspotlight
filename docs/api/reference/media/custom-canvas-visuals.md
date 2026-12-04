@@ -43,7 +43,13 @@ On those explicitly rectangular nodes, custom Canvas visuals decorate the solid
 base body; rectangle picking/culling and edge attachments remain authoritative.
 Unmeasured custom visuals keep the replacement and custom hit-test behavior above.
 
-For unmeasured custom visuals, optionally return
+Set `measuredBody: 'replace'` on a custom visual to opt into replacement
+painting and point picking on a measured rectangle. The measured rectangle
+continues to define layout sizes, edge attachments and default region selection.
+Canvas, bitmap export and SVG omit the built-in body for this visual. Supply
+an `svg` hook for vector export or select the raster export policy.
+
+For replacement visuals, optionally return
 `selectionBounds(node)` alongside `bounds(node)` to exclude decorative padding
 from rectangle or lasso selections using `nodeBounds: 'visual'`. These bounds
 are also finite rectangles in node-local world units and must fit the measured

@@ -136,6 +136,30 @@ image by default. Return `{ ...visual, measuredBody: 'replace' }` from the
 renderer resolver to show just the image visual and keep the measured geometry.
 This also opts into [custom point picking](custom-canvas-visuals.md).
 
+### Vector symbols in SVG exports
+
+Supply `svgPrimitives` when you have an app-authored vector representation
+of the image. Coordinates are centered on the node and use the final
+world size of the visual. Include any contain or cover positioning in these
+coordinates. For example, this adds a circle companion to a 32 × 32 icon.
+
+```ts
+const visual = createCanvasImageVisual(asset, {
+  width: 32,
+  height: 32,
+  background: 'transparent',
+  svgPrimitives: [{ type: 'circle', cx: 0, cy: 0, r: 8, fill: '#0f766e' }]
+})
+```
+
+SVG uses the supplied primitives even while the bitmap is loading. Canvas
+and bitmap export continue to use the managed image and its usual fallback.
+The SVG writer accepts bounded declarative shapes and text with plain paints.
+Raw SVG markup, embedded images, external resources and CSS references are
+outside this option. Keep the companion in sync with the artwork yourself.
+Without a companion, `unsupportedVisuals: 'raster'` exports the Canvas visual
+as a PNG. The `omit` and `error` policies continue to apply to that case.
+
 ## Reusable presets
 
 - `createCanvasRingVisual({ radius, innerRadius })` paints an annulus with a
