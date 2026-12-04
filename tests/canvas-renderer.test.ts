@@ -252,6 +252,57 @@ describe('CanvasGraphRenderer', () => {
     }
   })
 
+  it('anchors a clipped self-loop fallback on the actual arc rather than its label', () => {
+    const renderer = new CanvasGraphRenderer({ pixelRatio: () => 1 })
+    const base = createSnapshot()
+    const context = new FakeCanvasContext()
+    const node = { ...base.nodes[0], position: { x: 0, y: 20 } }
+    const snapshot = {
+      ...base,
+      viewport: createViewport({ width: 400, height: 320 }),
+      nodes: [node],
+      edges: [
+        {
+          ...base.edges[0],
+          targetId: node.id,
+          targetKey: node.key,
+          sourcePoint: node.position,
+          targetPoint: node.position,
+          route: [node.position, { x: 2, y: 20 }, node.position]
+        }
+      ],
+      labels: []
+    }
+    renderer.mount(
+      new FakeContainer(new FakeCanvas(context)) as unknown as HTMLElement
+    )
+    renderer.resize(snapshot.viewport)
+    renderer.render(snapshot)
+    const loop = resolveEdgeGeometries(snapshot).get('ab')
+    const anchor = renderer.getItemAnchor({ type: 'edge', id: 'ab' })
+    if (loop?.kind !== 'loop' || anchor?.type !== 'edge')
+      throw new Error('Expected a painted loop fallback')
+    expect(context.commands).toContainEqual({
+      type: 'arc',
+      x: loop.center.x,
+      y: loop.center.y,
+      radius: loop.radius
+    })
+    expect(anchor.source.x).toBeCloseTo(
+      loop.center.x + loop.radius * Math.cos(loop.startAngle),
+      8
+    )
+    expect(anchor.source.y).toBeCloseTo(
+      loop.center.y + loop.radius * Math.sin(loop.startAngle),
+      8
+    )
+    expect(anchor.target).toEqual(loop.target)
+    expect(anchor.midpoint.x).toBeCloseTo(loop.center.x, 8)
+    expect(anchor.midpoint.y).toBeCloseTo(loop.center.y - loop.radius, 8)
+    expect(anchor.midpoint.y - loop.label.y).toBeCloseTo(6, 8)
+    renderer.unmount()
+  })
+
   it('keeps all differently identified labels of a selected edge by owner key', () => {
     const base = createSnapshot(),
       label = base.labels.find((label) => label.ownerType === 'edge')!
@@ -1532,6 +1583,44 @@ describe('layout route rendering', () => {
         edgeMinZoom: 0
       })
     ).toHaveLength(1)
+  })
+})
+
+describe('visible route anchors', () => {
+  it('measures a 60-by-20 path by distance along the route', () => {
+    const base = createSnapshot()
+    const viewport = createViewport({ width: 200, height: 120, zoom: 1 })
+    const sourcePoint = { x: 0, y: 0 }
+    const targetPoint = { x: 60, y: 20 }
+    const snapshot = {
+      ...base,
+      viewport,
+      nodes: [],
+      labels: [],
+      edges: [
+        {
+          ...base.edges[0],
+          directed: false,
+          sourcePoint,
+          targetPoint,
+          route: [sourcePoint, { x: 60, y: 0 }, targetPoint]
+        }
+      ]
+    }
+    const renderer = new CanvasGraphRenderer()
+    renderer.mount(
+      new FakeContainer(
+        new FakeCanvas(new FakeCanvasContext())
+      ) as unknown as HTMLElement
+    )
+    renderer.resize(viewport)
+    renderer.render(snapshot)
+    expect(renderer.getItemAnchor({ type: 'edge', id: 'ab' })).toEqual({
+      type: 'edge',
+      source: { x: 100, y: 60 },
+      target: { x: 160, y: 80 },
+      midpoint: { x: 140, y: 60 }
+    })
   })
 })
 

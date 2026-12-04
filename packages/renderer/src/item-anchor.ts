@@ -37,11 +37,84 @@ function visibleSegment(
   }
 }
 
+// Split the actual Canvas arc at its intersections with the viewport.
+// The remaining intervals have constant radius, so their angle lengths
+// give the exact half-distance without interpolating across a chord.
+function visibleLoopAnchor(
+  loop: Extract<EdgePathGeometry, { kind: 'loop' }>,
+  view: ViewportSize
+): GraphItemAnchor | undefined {
+  const { center, radius, startAngle, endAngle, counterclockwise } = loop
+  const rawSweep = endAngle - startAngle
+  if (!Number.isFinite(rawSweep) || !Number.isFinite(radius) || radius <= 0)
+    return undefined
+  const turn = Math.PI * 2
+  const direction = counterclockwise ? -1 : 1
+  const modulo = (angle: number) => ((angle % turn) + turn) % turn
+  const sweep = Math.abs(rawSweep) >= turn ? turn : modulo(direction * rawSweep)
+  if (sweep === 0) return undefined
+  const cuts = [0, sweep]
+  const addCut = (angle: number) => {
+    const offset = modulo(direction * (angle - startAngle))
+    if (offset > 0 && offset < sweep) cuts.push(offset)
+  }
+  for (const x of [0, view.width]) {
+    const relative = (x - center.x) / radius
+    if (Math.abs(relative) > 1) continue
+    const angle = Math.acos(relative)
+    addCut(angle)
+    addCut(-angle)
+  }
+  for (const y of [0, view.height]) {
+    const relative = (y - center.y) / radius
+    if (Math.abs(relative) > 1) continue
+    const angle = Math.asin(relative)
+    addCut(angle)
+    addCut(Math.PI - angle)
+  }
+  cuts.sort((a, b) => a - b)
+  const at = (offset: number) => {
+    const angle = startAngle + direction * offset
+    return {
+      x: center.x + radius * Math.cos(angle),
+      y: center.y + radius * Math.sin(angle)
+    }
+  }
+  const visible: { from: number; to: number }[] = []
+  let total = 0
+  for (let index = 1; index < cuts.length; index++) {
+    const from = cuts[index - 1],
+      to = cuts[index]
+    if (to <= from) continue
+    const middle = at((from + to) / 2)
+    if (
+      middle.x >= 0 &&
+      middle.x <= view.width &&
+      middle.y >= 0 &&
+      middle.y <= view.height
+    ) {
+      visible.push({ from, to })
+      total += to - from
+    }
+  }
+  let remaining = total / 2
+  for (const { from, to } of visible) {
+    if (remaining <= to - from) {
+      const source = at(visible[0].from)
+      const target = at(visible[visible.length - 1].to)
+      return { type: 'edge', source, target, midpoint: at(from + remaining) }
+    }
+    remaining -= to - from
+  }
+  return undefined
+}
+
 /** Walk the viewport-clipped centerline in source-to-target order. */
 export function visibleEdgeAnchor(
   geometry: EdgePathGeometry,
   viewport: ViewportSize
 ): GraphItemAnchor | undefined {
+  if (geometry.kind === 'loop') return visibleLoopAnchor(geometry, viewport)
   const path = flattenEdgePath(geometry, 512)
   if (!path) return undefined
   const segments = []
