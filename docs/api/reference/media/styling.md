@@ -396,6 +396,23 @@ companion buttons in the
 Registry storage scales with full input text; multiline layout retains its own
 per-label work/output bounds.
 
+## Export after changing style rules
+
+Canvas PNG and SVG exports use the renderer's most recently presented scene.
+After applying rules to a mounted engine, call `engine.render()` before a
+same-turn export, or wait for the next successful `render:after` event.
+
+```ts
+engine.setStyleRules(rules)
+engine.render()
+const png = renderer.exportImage()
+const svg = renderer.exportSvg()
+```
+
+With native color transitions enabled, the export captures the colors sampled
+for that paint. See the transition controls below to complete the animation
+before capture.
+
 ## Optional native color transitions
 
 ```ts
