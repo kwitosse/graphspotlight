@@ -260,7 +260,20 @@ test('the packed Vue 2.7 example selects, updates and remounts its canvas', asyn
   await expect(example.getByLabel('Selection', { exact: true })).toHaveText(
     'source'
   )
+  const companion = example.getByRole('region', {
+    name: 'Relationship graph items'
+  })
+  const navigation = example.getByRole('group', {
+    name: 'Relationship overview navigation'
+  })
+  await expect(
+    companion.getByRole('checkbox', { name: 'Select node Source' })
+  ).toBeChecked()
+  await expect(navigation).toHaveAttribute('data-node-count', '2')
   await example.getByRole('button', { name: 'Update graph' }).click()
+  await expect(
+    companion.getByRole('button', { name: 'Focus node Target 1' })
+  ).toBeVisible()
   await example.getByRole('button', { name: 'Wider view' }).click()
   await expect(
     example.getByRole('button', { name: 'Closer view' })
@@ -268,8 +281,11 @@ test('the packed Vue 2.7 example selects, updates and remounts its canvas', asyn
   await expect(canvas).toHaveCount(1)
   await example.getByRole('button', { name: 'Unmount graph' }).click()
   await expect(canvas).toHaveCount(0)
+  await expect(navigation).toHaveCount(0)
+  await expect(companion).toHaveCount(0)
   await example.getByRole('button', { name: 'Mount graph' }).click()
   await expect(canvas).toHaveCount(1)
+  await expect(navigation).toHaveAttribute('data-node-count', '2')
   expect(errors).toEqual([])
   expect(external).toEqual([])
 })
