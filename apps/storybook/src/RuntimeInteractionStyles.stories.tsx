@@ -8,10 +8,8 @@ export default {
   id: 'runtime-interaction-styles'
 }
 
-const storyTitle = 'Switch an active interaction palette'
-
 export const SwitchPalette = {
-  name: storyTitle,
+  name: 'Switch an active interaction palette',
   render: function RuntimeInteractionStyles() {
     const surface = useRef<HTMLDivElement>(null)
     const demo = useRef<ReturnType<
@@ -39,7 +37,7 @@ export const SwitchPalette = {
 
     return (
       <Chrome>
-        <h1>{storyTitle}</h1>
+        <h1>Switch an active interaction palette</h1>
         <div role="group" aria-label="Interaction palette">
           <button type="button" onClick={() => select('merge')}>
             Merge palette with defaults

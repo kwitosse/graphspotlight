@@ -8,10 +8,8 @@ export default {
   id: 'native-world-strokes'
 }
 
-const storyTitle = 'Compare native stroke widths on Canvas and WebGL'
-
 export const CompareRenderers = {
-  name: storyTitle,
+  name: 'Compare native stroke widths on Canvas and WebGL',
   render: function NativeWorldStrokes() {
     const surface = useRef<HTMLDivElement>(null)
     const demo = useRef<ReturnType<typeof mountNativeWorldStrokes> | null>(null)
@@ -41,7 +39,7 @@ export const CompareRenderers = {
 
     return (
       <Chrome>
-        <h1>{storyTitle}</h1>
+        <h1>Compare native stroke widths on Canvas and WebGL</h1>
         <label>
           Renderer{' '}
           <select
