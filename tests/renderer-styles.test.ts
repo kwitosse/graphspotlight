@@ -218,6 +218,64 @@ describe('renderer style resolution', () => {
     expect(first.fontSize).toBe(19)
   })
 
+  it('reads inherited label getters from a frozen class on every resolution', () => {
+    let size = 13
+    class DynamicLabelStyle {
+      get fontSize() {
+        return size
+      }
+    }
+    const style = Object.freeze(new DynamicLabelStyle())
+    const input = { ownerType: 'node' as const, ownerId: 'a', style }
+    expect(resolveLabelStyle(input).fontSize).toBe(13)
+    size = 27
+    expect(resolveLabelStyle(input).fontSize).toBe(27)
+  })
+
+  it('ignores extra frozen label metadata without reading into it', () => {
+    const metadata: { parent?: object } = {}
+    const style = Object.freeze({ fontSize: 21, metadata })
+    metadata.parent = style
+    Object.freeze(metadata)
+    const input = { ownerType: 'node' as const, ownerId: 'a', style }
+    const resolved = resolveLabelStyle(input)
+    expect(resolved.fontSize).toBe(21)
+    expect(resolved).not.toHaveProperty('metadata')
+    expect(resolveLabelStyle(input)).not.toBe(resolved)
+  })
+
+  it('reuses resolved labels for validated frozen base, attribute and overlay styles', () => {
+    const baseStyle = Object.freeze({ fontSize: 21, direction: 'rtl' as const })
+    const label = Object.freeze({ maxLines: 2 })
+    const attributes = { [GRAPHORA_STYLE_ATTRIBUTE]: { label } }
+    const style = Object.freeze({ backgroundStrokeWidth: 0, visible: true })
+    const interaction = mergeInteractionRenderState({
+      selectedNodeIds: ['a', 'b']
+    })
+    const interactionStyles = resolveInteractionStyles({
+      selection: { label: { fill: '#c43320' } }
+    })
+    const input = {
+      ownerType: 'node' as const,
+      ownerId: 'a',
+      baseStyle,
+      attributes,
+      style,
+      interaction,
+      interactionStyles
+    }
+    const resolved = resolveLabelStyle(input)
+    expect(resolveLabelStyle({ ...input, ownerId: 'b' })).toBe(resolved)
+    expect(resolved).toMatchObject({
+      fontSize: 21,
+      direction: 'rtl',
+      maxLines: 2,
+      backgroundStrokeWidth: 0,
+      visible: true,
+      fill: '#c43320'
+    })
+  })
+
   it('dims context while preserving highlighted and selected emphasis', () => {
     const interaction = mergeInteractionRenderState({
       highlightedNodeIds: ['path'],

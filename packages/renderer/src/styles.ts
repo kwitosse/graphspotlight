@@ -294,9 +294,7 @@ export function resolveEdgeStyle(
   return resolved
 }
 
-// Resolution is a pure function of its style inputs. When every input is a
-// deeply frozen plain object, identical inputs (by reference) reuse the
-// previous frozen result, so frames that only move nodes skip re-merging.
+// Immutable style inputs can reuse the previous frozen result by reference.
 interface StyleMemoEntry {
   readonly next: WeakMap<object, StyleMemoEntry>
   value?: object
@@ -310,12 +308,13 @@ const deeplyFrozenStyleInputs = new WeakSet<object>()
 
 function styleMemoEntry(
   root: StyleMemoEntry,
-  keys: readonly (object | undefined)[]
+  keys: readonly (object | undefined)[],
+  isStableInput: (value: object) => boolean = isDeeplyFrozenData
 ): StyleMemoEntry | undefined {
   let entry = root
   for (const candidate of keys) {
     const key = candidate ?? ABSENT_STYLE_INPUT
-    if (!isDeeplyFrozenData(key)) return undefined
+    if (!isStableInput(key)) return undefined
     let child = entry.next.get(key)
     if (child === undefined) {
       child = { next: new WeakMap() }
@@ -346,6 +345,55 @@ function isDeeplyFrozenData(value: object): boolean {
   return true
 }
 
+const labelTokenTypes = {
+  maxWidth: 'number',
+  maxLines: 'number',
+  lineHeight: 'number',
+  ellipsis: 'string',
+  direction: 'direction',
+  backgroundStroke: 'string',
+  backgroundStrokeWidth: 'number',
+  backgroundFill: 'string',
+  backgroundPadding: 'number',
+  fill: 'string',
+  fontFamily: 'string',
+  fontSize: 'number',
+  fontWeight: 'string',
+  visible: 'boolean'
+} satisfies Record<
+  keyof ResolvedLabelStyle,
+  'number' | 'string' | 'boolean' | 'direction'
+>
+const stableLabelInputs = new WeakSet<object>()
+
+function isStableLabelInput(input: object): boolean {
+  if (stableLabelInputs.has(input)) return true
+  if (!Object.isFrozen(input)) return false
+  const prototype = Object.getPrototypeOf(input)
+  if (prototype !== null && prototype !== Object.prototype) return false
+  for (const key of Reflect.ownKeys(input)) {
+    if (!Object.hasOwn(labelTokenTypes, key)) return false
+    const descriptor = Object.getOwnPropertyDescriptor(input, key)
+    if (
+      descriptor === undefined ||
+      !descriptor.enumerable ||
+      !('value' in descriptor)
+    )
+      return false
+    const type = labelTokenTypes[key as keyof typeof labelTokenTypes]
+    const value: unknown = descriptor.value
+    if (
+      type === 'direction'
+        ? value !== 'ltr' && value !== 'rtl'
+        : typeof value !== type
+    )
+      return false
+    if (type === 'number' && !Number.isFinite(value)) return false
+  }
+  stableLabelInputs.add(input)
+  return true
+}
+
 export function resolveLabelStyle(
   input: ResolveLabelStyleInput
 ): ResolvedLabelStyle {
@@ -353,13 +401,11 @@ export function resolveLabelStyle(
   const attribute = styleAttributeObject(input.attributes)?.label
   const attributeStyle = isRecord(attribute) ? attribute : undefined
   const overlays = labelInteractionOverlays(input)
-  const memo = styleMemoEntry(labelStyleMemo, [
-    theme.label,
-    input.baseStyle,
-    attributeStyle,
-    input.style,
-    ...overlays
-  ])
+  const memo = styleMemoEntry(
+    labelStyleMemo,
+    [theme.label, input.baseStyle, attributeStyle, input.style, ...overlays],
+    isStableLabelInput
+  )
   if (memo?.value !== undefined) return memo.value as ResolvedLabelStyle
   let style = mergeLabelStyle(
     mergeLabelStyle(theme.label, input.baseStyle),
