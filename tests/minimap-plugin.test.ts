@@ -141,16 +141,19 @@ function dispatch(
   target.dispatchEvent(event)
   return event
 }
-function setup(external = false, appearance?: MinimapAppearance) {
-  const document = new DocumentMock(),
+function setup(
+  external: boolean | Element = false,
+  appearance?: MinimapAppearance
+) {
+  const document =
+      external instanceof Element ? external.ownerDocument : new DocumentMock(),
     host = document.createElement('div')
   const invalidated = vi.fn()
   const runtime = new CanvasLayerRuntime(invalidated)
-  const externalContainer = external
-    ? document.createElement('aside')
-    : undefined
+  const externalContainer =
+    external === true ? document.createElement('aside') : external || undefined
   const preserved = document.createElement('span')
-  externalContainer?.append(preserved)
+  if (external === true) externalContainer?.append(preserved)
   const renderer: GraphEngineRenderer = {
     mount(container) {
       runtime.mount(container)
@@ -225,6 +228,46 @@ function setup(external = false, appearance?: MinimapAppearance) {
   }
 }
 describe('scoped minimap plugin', () => {
+  it('disposes the old handle and attaches a new engine in the same app container', () => {
+    const old = setup(true)
+    const container = old.externalContainer!
+    const retiredCanvas = old.canvas()
+    let current: ReturnType<typeof setup> | undefined
+    try {
+      retiredCanvas.focus()
+      expect(container.ownerDocument.activeElement).toBe(retiredCanvas)
+      old.handle.dispose()
+      expect(container.children).toEqual([old.preserved])
+      // The app owns focus transfer while selecting another graph.
+      old.preserved.focus()
+      current = setup(container)
+      const nextCanvas = current.canvas()
+      expect(nextCanvas).not.toBe(retiredCanvas)
+      expect(container.ownerDocument.activeElement).toBe(old.preserved)
+      expect(
+        all(container).filter((entry) => entry.tagName === 'canvas')
+      ).toEqual([nextCanvas])
+
+      const oldCenter = old.engine.getViewport().center
+      const newCenter = current.engine.getViewport().center
+      expect(
+        dispatch(retiredCanvas, 'keydown', { key: 'ArrowRight' })
+          .defaultPrevented
+      ).toBe(false)
+      expect(current.engine.getViewport().center).toEqual(newCenter)
+      expect(
+        dispatch(nextCanvas, 'keydown', { key: 'ArrowRight' }).defaultPrevented
+      ).toBe(true)
+      expect(current.engine.getViewport().center.x).toBeGreaterThan(newCenter.x)
+      expect(old.engine.getViewport().center).toEqual(oldCenter)
+      current.handle.dispose()
+      expect(container.children).toEqual([old.preserved])
+    } finally {
+      current?.engine.destroy()
+      old.engine.destroy()
+    }
+  })
+
   it('retains the default point size, colors and edge/viewport widths', () => {
     const { engine, canvas } = setup()
     const surface = canvas()
