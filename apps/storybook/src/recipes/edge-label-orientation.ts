@@ -3,6 +3,7 @@ import {
   CanvasGraphRenderer,
   createViewport,
   resolveRenderLabelLayouts,
+  type LabelPlacementOptions,
   type ResolvedLabelStyle,
   type RenderSnapshot
 } from '@graphspotlight/renderer'
@@ -19,24 +20,40 @@ const pathStyle = {
 export function mountEdgeLabelOrientation(
   surface: HTMLElement,
   follow: boolean,
-  reportFootprint: (footprint: string) => void
+  reportFootprint: (footprint: string) => void,
+  nativeOverlap = false
 ) {
   const width = surface.clientWidth
   const height = surface.clientHeight
   const span = Math.min(width / 3, 130)
+  const labels = nativeOverlap
+    ? ({
+        edgeOrientation: 'along-path',
+        pathLabelOverlap: 'allow'
+      } satisfies LabelPlacementOptions)
+    : {}
+  const labelOptions = {
+    ...labels,
+    ...(nativeOverlap ? { mode: 'automatic' as const } : {})
+  }
   const meter = document.createElement('canvas').getContext('2d')
   class InspectLabels extends CanvasGraphRenderer {
     override render(snapshot: RenderSnapshot) {
       super.render(snapshot)
       if (!meter) return
-      const label = resolveRenderLabelLayouts(snapshot, (text, item) => {
-        meter.font = `${item.style.fontWeight} ${item.style.fontSize}px ${item.style.fontFamily}`
-        return meter.measureText(text)
-      }).labels.find((item) => item.ownerType === 'edge')
+      const edgeLabels = resolveRenderLabelLayouts(
+        snapshot,
+        (text, item) => {
+          meter.font = `${item.style.fontWeight} ${item.style.fontSize}px ${item.style.fontFamily}`
+          return meter.measureText(text)
+        },
+        labelOptions
+      ).labels.filter((item) => item.ownerType === 'edge')
+      const label = edgeLabels[0]
       if (!label) return
       const box = label.screenExtent ?? label.textLayout
       reportFootprint(
-        `${Math.round(((label.rotation ?? 0) * 180) / Math.PI)}° · ${Math.ceil(box.width)} × ${Math.ceil(box.height)} CSS px`
+        `${Math.round(((label.rotation ?? 0) * 180) / Math.PI)}° · ${Math.ceil(box.width)} × ${Math.ceil(box.height)} CSS px${nativeOverlap ? ' · ' + edgeLabels.length + ' path labels' : ''}`
       )
     }
   }
@@ -52,7 +69,7 @@ export function mountEdgeLabelOrientation(
           source: 'ui',
           target: 'api',
           label: 'requests',
-          ...(follow
+          ...(follow && !nativeOverlap
             ? {
                 attributes: {
                   'graphora:style': {
@@ -64,7 +81,17 @@ export function mountEdgeLabelOrientation(
         }
       ]
     },
-    renderer: new InspectLabels(),
+    additionalLabels: nativeOverlap
+      ? [
+          {
+            id: 'response',
+            ownerType: 'edge',
+            ownerId: 'requests',
+            text: 'responses'
+          }
+        ]
+      : undefined,
+    renderer: new InspectLabels({ labels: labelOptions }),
     viewport: createViewport({ width, height }),
     theme: {
       label: {

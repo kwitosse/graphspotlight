@@ -3,6 +3,8 @@ import {
   readAppNodeSize
 } from '@graphspotlight/core'
 import {
+  type LegacyRectangleResizeOptions,
+  type RectangleResizeHandle,
   type RectangleResizeOptions,
   type ResizeCorner,
   createDiagramTools,
@@ -244,8 +246,17 @@ export function mountConnectionWorkbench(
     minWidth: 40,
     maxWidth: 160,
     minHeight: 20,
-    maxHeight: 80
+    maxHeight: 80,
+    aspectRatio: 'initial'
   } satisfies RectangleResizeOptions
+  const { aspectRatio, ...nativeLimits } = rectangleLimits
+  const legacyLimits: LegacyRectangleResizeOptions = {
+    minWidth: nativeLimits.minWidth,
+    maxWidth: nativeLimits.maxWidth,
+    minHeight: nativeLimits.minHeight,
+    maxHeight: nativeLimits.maxHeight,
+    aspectRatio
+  }
   const diagram = createDiagramTools({
     renderer,
     container: host,
@@ -254,8 +265,8 @@ export function mountConnectionWorkbench(
     history,
     tools: { labels: true, bends: true, resize: true },
     ...(legacyRectangle
-      ? { resizeRectangles: rectangleLimits }
-      : { rectangles: rectangleLimits }),
+      ? { resizeRectangles: legacyLimits }
+      : { rectangles: nativeLimits }),
     minRadius: 14,
     maxRadius: 56,
     grid: () => 10,
@@ -513,8 +524,9 @@ export function mountConnectionWorkbench(
       if (legacyRectangle) {
         const node = engine.store.getNode('backup')
         const size = node && readAppNodeSize(node.attributes)
+        const handle: RectangleResizeHandle = 'south-east'
         if (size)
-          diagram.resizeRectangle('backup', 'south-east', {
+          diagram.resizeRectangle('backup', handle, {
             x: 120 - size.width,
             y: 60 - size.height
           })

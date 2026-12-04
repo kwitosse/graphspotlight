@@ -31,4 +31,10 @@ test('path-midpoint toggles the painted dependency label', async ({ page }) => {
   await expect.poll(pixels).not.toBe(diagonal)
   await toggle.check()
   await expect.poll(pixels).toBe(diagonal)
+  await page
+    .getByRole('checkbox', { name: 'Allow overlapping native path labels' })
+    .check()
+  await expect(
+    page.getByLabel('Edge label orientation and bounds')
+  ).toContainText('2 path labels')
 })
