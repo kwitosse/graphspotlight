@@ -68,7 +68,7 @@ rules or a competing source, view or position update. In those cases
 `animation.finished` resolves with `{ status: 'cancelled' }` and the old layout
 target is discarded. Paint-only updates and unchanged measurements can continue.
 
-See the [layout transaction example](/storybook/?path=/story/layout-presentation--layout-transaction)
+See the <a href="../../storybook/?path=/story/layout-presentation--layout-transaction" target="_self">layout transaction example</a>
 for a step-by-step comparison.
 
 For an expand transition, first configure the expanded group view, calculate its
