@@ -143,6 +143,32 @@ test('DOM input ownership defers live refresh, preserves drag and passes overlay
     anchor: edgeAnchor
   })
 
+  await action('Use native menu timing')
+  await page.evaluate(() => {
+    document.addEventListener('contextmenu', (event) => {
+      document.body.dataset.menuPrevented = String(event.defaultPrevented)
+    })
+  })
+  await page.mouse.click(
+    bounds.x + bounds.width / 2,
+    bounds.y + bounds.height - 45,
+    { button: 'right' }
+  )
+  await expect(page.locator('body')).toHaveAttribute(
+    'data-menu-prevented',
+    'false'
+  )
+  expect((await data()).contextMenu.type).toBe('edge:context-menu')
+  const nativeTarget = (await data()).screenPoint
+  await page.mouse.click(bounds.x + nativeTarget.x, bounds.y + nativeTarget.y, {
+    button: 'right'
+  })
+  await expect(page.locator('body')).toHaveAttribute(
+    'data-menu-prevented',
+    'true'
+  )
+  expect((await data()).contextMenu.type).toBe('node:context-menu')
+
   await action('Replace the graph')
   expect(await data()).toMatchObject({
     updateResult: 'applied',

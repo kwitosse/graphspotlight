@@ -16,6 +16,7 @@ const controls: [DomSourceAction, string][] = [
   ['preserve', 'Refresh and preserve'],
   ['replace', 'Replace the graph'],
   ['reset camera', 'Reset the camera'],
+  ['native menus', 'Use native menu timing'],
   ['detach', 'Detach input'],
   ['attach', 'Attach input']
 ]

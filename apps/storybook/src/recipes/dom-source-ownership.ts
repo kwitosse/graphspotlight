@@ -27,7 +27,13 @@ import {
 import type { RawGraph } from '@graphspotlight/core'
 
 export type DomSourceAction =
-  'read' | 'preserve' | 'replace' | 'detach' | 'attach' | 'reset camera'
+  | 'read'
+  | 'preserve'
+  | 'replace'
+  | 'detach'
+  | 'attach'
+  | 'reset camera'
+  | 'native menus'
 
 const initialGraph: RawGraph = {
   nodes: [
@@ -86,6 +92,7 @@ export function mountDomSourceOwnership(
     | undefined
   let hovered: PickResult | null = null
   let activity = 'ready'
+  let nativeMenuTiming = false
   let updateResult: GraphSourceUpdateResult | undefined
   let dragStatus: string | undefined
   let panEnded: string | undefined
@@ -173,6 +180,7 @@ export function mountDomSourceOwnership(
     initialGraph,
     focusOnPointerDown: true,
     rightButtonPan: true,
+    contextMenuTiming: nativeMenuTiming ? 'native' : 'after-secondary-press',
     includeItemAnchor: true,
     contextMenuBlocked: () => dragStatus === 'started',
     cursorFeedback: true,
@@ -193,6 +201,7 @@ export function mountDomSourceOwnership(
       report()
     },
     onContextMenu(event) {
+      if (nativeMenuTiming && event.type === 'canvas:context-menu') return false
       contextMenu = {
         type: event.type,
         trigger: event.trigger,
@@ -290,6 +299,10 @@ export function mountDomSourceOwnership(
           pointer: isGraphInputTarget(host, layerControl ?? null),
           wheel: isGraphWheelTarget(host, layerControl ?? null)
         }
+      } else if (action === 'native menus') {
+        nativeMenuTiming = true
+        detach?.()
+        attach()
       } else if (action === 'detach' && detach) {
         retired = detach
         detach()
