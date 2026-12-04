@@ -15,6 +15,7 @@ import {
 } from '@graphspotlight/interactions'
 import {
   CanvasGraphRenderer,
+  resolveGraphItemAnchor,
   worldToScreen,
   type GraphItemAnchor,
   type GraphItemAnchorResult,
@@ -98,6 +99,10 @@ export function mountDomSourceOwnership(
   const engine = createGraphEngine({ graph: initialGraph, renderer })
   const inputHost: GraphInputHost = engine
   const geometry: GraphRenderer = renderer
+  const inputRenderer = {
+    pick: geometry.pick.bind(geometry),
+    getItemAnchorResult: geometry.getItemAnchorResult?.bind(geometry)
+  }
   let contextMenu:
     | {
         type: string
@@ -131,13 +136,10 @@ export function mountDomSourceOwnership(
         : hovered?.type === 'edge'
           ? { type: 'edge', id: hovered.edgeId }
           : undefined
-    const pickedAnchor = target && geometry.getItemAnchorResult?.(target)
+    const pickedAnchor =
+      target && resolveGraphItemAnchor(geometry, target, viewport)
     const anchor =
-      pickedAnchor?.status === 'visible'
-        ? pickedAnchor.anchor
-        : pickedAnchor?.status !== 'hidden' && target
-          ? geometry.getItemAnchor?.(target, viewport)
-          : undefined
+      pickedAnchor?.status === 'visible' ? pickedAnchor.anchor : undefined
     const tooltip: GraphTooltipEvent | null = tooltipEventFromPick(
       hovered,
       viewport,
@@ -145,7 +147,7 @@ export function mountDomSourceOwnership(
     )
     const edge: GraphItemRef = { type: 'edge', id: 'send' }
     const edgeAnchor = reportEdgeAnchor(
-      renderer.getItemAnchorResult(edge),
+      renderer.getItemAnchorResult(edge, undefined, viewport),
       () => renderer.getItemAnchor(edge, viewport)
     )
     publish({
@@ -169,6 +171,9 @@ export function mountDomSourceOwnership(
       tooltipAnchor: describeAnchor(tooltip?.anchor),
       edgeAnchorStatus: edgeAnchor.status,
       edgeAnchor: edgeAnchor.anchor,
+      legacyEdgeAnchor: describeAnchor(
+        geometry.getItemAnchor?.(edge, viewport)
+      ),
       zoomPhases: zoomPhases.slice(-4)
     })
   }
@@ -278,7 +283,7 @@ export function mountDomSourceOwnership(
   let detach: GraphDomInputHandle | undefined
   let retired: GraphDomInputHandle | undefined
   function attach() {
-    detach = attachGraphInput(host, engine, renderer, getOptions())
+    detach = attachGraphInput(host, engine, inputRenderer, getOptions())
     report()
   }
   function refresh(policy: GraphSourceUpdatePolicy) {

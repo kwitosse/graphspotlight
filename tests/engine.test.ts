@@ -197,16 +197,25 @@ describe('GraphEngine', () => {
   })
 
   it('skips known hidden focus and keeps the logical fallback for unknown visibility', () => {
-    let status: 'hidden' | 'unknown' = 'hidden'
+    let status: 'hidden' | 'unknown' | 'visible' = 'hidden'
+    const edgeAnchor = {
+      type: 'edge' as const,
+      source: { x: 150, y: 120 },
+      target: { x: 200, y: 120 },
+      midpoint: { x: 175, y: 120 }
+    }
     const renderer: GraphEngineRenderer = {
       mount: vi.fn(),
       unmount: vi.fn(),
       resize: vi.fn(),
       render: vi.fn(),
       pick: () => null,
-      getItemAnchorResult: (item) => ({
-        status: item.id === 'box' ? 'unknown' : status
-      })
+      getItemAnchorResult: (item) => {
+        if (item.id === 'box') return { status: 'unknown' }
+        return status === 'visible'
+          ? { status, anchor: edgeAnchor }
+          : { status }
+      }
     }
     const engine = createGraphEngine({
       graph: {
@@ -233,18 +242,26 @@ describe('GraphEngine', () => {
     expect(engine.pickFocused(fallback, true)).toMatchObject({ nodeId: 'box' })
     status = 'unknown'
     expect(engine.pickFocused(fallback, true)).toMatchObject({ edgeId: 'edge' })
+    status = 'visible'
+    expect(engine.pickFocused(fallback, true)).toMatchObject({
+      edgeId: 'edge',
+      screenPoint: { x: 175, y: 120 }
+    })
     renderer.getItemAnchor = (item) =>
       item.type === 'edge'
         ? {
-            type: 'edge',
-            source: { x: 150, y: 120 },
-            target: { x: 200, y: 120 },
-            midpoint: { x: 175, y: 120 }
+            ...edgeAnchor,
+            midpoint: { x: 185, y: 120 }
           }
         : undefined
     expect(engine.pickFocused(fallback, true)).toMatchObject({
       edgeId: 'edge',
       screenPoint: { x: 175, y: 120 }
+    })
+    status = 'unknown'
+    expect(engine.pickFocused(fallback, true)).toMatchObject({
+      edgeId: 'edge',
+      screenPoint: { x: 185, y: 120 }
     })
     status = 'hidden'
     expect(engine.pickFocused(fallback, true)).toMatchObject({ nodeId: 'box' })

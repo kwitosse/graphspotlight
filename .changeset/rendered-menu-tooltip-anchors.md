@@ -10,3 +10,8 @@ anchors when the painted body and stroke miss the viewport.
 
 Canvas also exposes optional anchor visibility evidence. Keyboard menus skip
 an item confirmed hidden and retain the logical fallback when visibility is unknown.
+
+Resolve anchors consistently for keyboard focus, pointer menus and tooltips.
+Canvas subclasses can keep providing custom geometry through their existing
+`getItemAnchor()` override. Renderers can also provide anchors solely through
+`getItemAnchorResult()`.

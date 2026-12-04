@@ -15,6 +15,9 @@ import {
   resolveVisibleLabelIds,
   resolveRenderLabelLayouts,
   resolveDisplayDetail,
+  resolveGraphItemAnchor,
+  type GraphItemAnchor,
+  type GraphItemAnchorResult,
   type GraphRenderer,
   type RenderSnapshot
 } from '@graphspotlight/renderer'
@@ -247,8 +250,67 @@ describe('CanvasGraphRenderer', () => {
       expect(
         renderer.getItemAnchor(target, { ...viewport, zoom: 1 })
       ).toBeUndefined()
+      expect(resolveGraphItemAnchor(renderer, target, viewport)).toEqual({
+        status: 'visible',
+        anchor
+      })
+      expect(
+        resolveGraphItemAnchor(renderer, target, { ...viewport, zoom: 1 })
+      ).toEqual({ status: 'unknown' })
       renderer.unmount()
       expect(renderer.getItemAnchor(target)).toBeUndefined()
+    }
+  })
+
+  it('keeps a legacy subclass override unless the subclass supplies its own evidence', () => {
+    const anchor: GraphItemAnchor = {
+      type: 'node',
+      bounds: { left: 168, top: 98, right: 232, bottom: 132 }
+    }
+    const viewport = createViewport({ width: 400, height: 240 })
+    const base = createSnapshot()
+    const node = { ...base.nodes[0], position: { x: -20, y: -5 } }
+    const frame = { ...base, viewport, nodes: [node], edges: [], labels: [] }
+    const item = { id: node.id, type: 'node' as const }
+    class ExtendedCanvas extends CanvasGraphRenderer {
+      override getItemAnchor = vi.fn(() => anchor)
+    }
+    class InheritedCanvas extends ExtendedCanvas {}
+    class ExplicitCanvas extends ExtendedCanvas {
+      override getItemAnchorResult(): GraphItemAnchorResult {
+        return { status: 'hidden' }
+      }
+    }
+
+    for (const renderer of [new InheritedCanvas(), new ExplicitCanvas()]) {
+      renderer.mount(
+        new FakeContainer(
+          new FakeCanvas(new FakeCanvasContext())
+        ) as unknown as HTMLElement
+      )
+      renderer.resize(viewport)
+      renderer.render(frame)
+      if (renderer instanceof ExplicitCanvas) {
+        expect(resolveGraphItemAnchor(renderer, item, viewport, frame)).toEqual(
+          {
+            status: 'hidden'
+          }
+        )
+        expect(renderer.getItemAnchor).not.toHaveBeenCalled()
+      } else {
+        expect(renderer.getItemAnchorResult(item, frame)).toEqual({
+          status: 'unknown'
+        })
+        expect(resolveGraphItemAnchor(renderer, item, viewport, frame)).toEqual(
+          {
+            status: 'visible',
+            anchor
+          }
+        )
+        expect(renderer.getItemAnchor).toHaveBeenCalledTimes(1)
+        expect(renderer.getItemAnchor).toHaveBeenCalledWith(item, viewport)
+      }
+      renderer.unmount()
     }
   })
 

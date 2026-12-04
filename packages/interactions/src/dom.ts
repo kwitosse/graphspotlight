@@ -1,5 +1,6 @@
 import type { GraphId, RawGraph } from '@graphspotlight/core'
 import {
+  resolveGraphItemAnchor,
   screenToWorld,
   type GraphRenderer,
   type PickResult,
@@ -149,7 +150,10 @@ function hasGraphSource<N, E>(
 export function attachGraphInput<N, E>(
   surface: HTMLElement,
   host: GraphInputHost<N, E>,
-  renderer: Pick<GraphRenderer<N, E>, 'pick' | 'getItemAnchor'>,
+  renderer: Pick<
+    GraphRenderer<N, E>,
+    'pick' | 'getItemAnchor' | 'getItemAnchorResult'
+  >,
   options: GraphDomInputOptions<N, E> = {}
 ): GraphDomInputHandle<N, E> {
   const resolvePolicy = () =>
@@ -243,10 +247,11 @@ export function attachGraphInput<N, E>(
   ): boolean => {
     if (!options.onContextMenu || menuBlocked()) return false
     const viewport = host.getViewport()
-    const anchor =
+    const placement =
       options.includeItemAnchor &&
       (picked?.type === 'node' || picked?.type === 'edge')
-        ? renderer.getItemAnchor?.(
+        ? resolveGraphItemAnchor(
+            renderer,
             {
               type: picked.type,
               id: picked.type === 'node' ? picked.nodeId : picked.edgeId
@@ -256,7 +261,7 @@ export function attachGraphInput<N, E>(
         : undefined
     const event = contextMenuEventFromPick(picked, viewport, {
       trigger,
-      anchor
+      anchor: placement?.status === 'visible' ? placement.anchor : undefined
     })
     if (!event) return false
     const wasPrevented = nativeEvent.defaultPrevented

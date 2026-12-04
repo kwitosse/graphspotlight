@@ -39,10 +39,11 @@ export interface GraphRenderer<NodeData = unknown, EdgeData = unknown> {
     item: GraphItemRef,
     viewport?: ViewportState
   ): GraphItemAnchor | undefined
-  /** Painted anchor or visibility evidence. A snapshot can require the exact rendered frame. */
+  /** Painted anchor or visibility evidence. A snapshot requires the exact frame. Without one, a viewport can require matching camera geometry. */
   getItemAnchorResult?(
     item: GraphItemRef,
-    snapshot?: RenderSnapshot<NodeData, EdgeData>
+    snapshot?: RenderSnapshot<NodeData, EdgeData>,
+    viewport?: ViewportState
   ): GraphItemAnchorResult
   /** Custom node footprints in CSS screen space; absent entries use body bounds. */
   getCustomNodeBounds?(
@@ -342,6 +343,28 @@ export type GraphItemAnchorResult =
   | { readonly status: 'visible'; readonly anchor: GraphItemAnchor }
   | { readonly status: 'hidden' }
   | { readonly status: 'unknown' }
+
+/** Resolve an item anchor from either renderer capability in CSS viewport pixels. */
+export function resolveGraphItemAnchor<NodeData, EdgeData>(
+  renderer: Pick<
+    GraphRenderer<NodeData, EdgeData>,
+    'getItemAnchorResult' | 'getItemAnchor'
+  >,
+  item: GraphItemRef,
+  viewport: ViewportState,
+  snapshot?: RenderSnapshot<NodeData, EdgeData>
+): GraphItemAnchorResult {
+  const result = renderer.getItemAnchorResult?.(item, snapshot, viewport)
+  if (
+    result?.status === 'hidden' ||
+    (result?.status === 'visible' && result.anchor.type === item.type)
+  )
+    return result
+  const anchor = renderer.getItemAnchor?.(item, viewport)
+  return anchor?.type === item.type
+    ? { status: 'visible', anchor }
+    : { status: 'unknown' }
+}
 
 export type PickResult<NodeData = unknown, EdgeData = unknown> =
   | NodePickResult<NodeData>

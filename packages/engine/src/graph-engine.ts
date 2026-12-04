@@ -29,6 +29,7 @@ import {
   createViewportConstraints,
   createViewport,
   worldToScreen,
+  resolveGraphItemAnchor,
   type PickResult,
   type GraphItemRef,
   screenToWorld,
@@ -511,11 +512,11 @@ export class GraphEngine<
       ? createPresentationSnapshot(this.state)
       : createRenderSnapshot(this.state)
     const locate = (item: GraphItemRef, world: Point) => {
-      const result = renderer?.getItemAnchorResult?.(item, snapshot)
+      const result =
+        renderer &&
+        resolveGraphItemAnchor(renderer, item, snapshot.viewport, snapshot)
       if (result?.status === 'hidden') return null
-      const anchor =
-        (result?.status === 'visible' ? result.anchor : undefined) ??
-        renderer?.getItemAnchor?.(item, snapshot.viewport)
+      const anchor = result?.status === 'visible' ? result.anchor : undefined
       const screenPoint =
         anchor?.type === 'edge'
           ? anchor.midpoint

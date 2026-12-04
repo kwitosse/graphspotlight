@@ -218,14 +218,19 @@ renderer geometry in context menu events. It defaults to false. For tooltips,
 read the same geometry and pass it to the existing event helper.
 
 ```ts
+import { resolveGraphItemAnchor } from '@graphspotlight/renderer'
+
 const viewport = engine.getViewport()
 const hit = engine.pick(pointer)
 if (hit?.type === 'node') {
-  const anchor = renderer.getItemAnchor(
+  const result = resolveGraphItemAnchor(
+    renderer,
     { type: 'node', id: hit.nodeId },
     viewport
   )
-  const event = tooltipEventFromPick(hit, viewport, { anchor })
+  const event = tooltipEventFromPick(hit, viewport, {
+    anchor: result.status === 'visible' ? result.anchor : undefined
+  })
   showTooltip(event)
 }
 ```
@@ -240,15 +245,23 @@ The renderer omits anchors when a full current paint is unavailable or the
 visible geometry cannot be determined, such as for custom drawing, dashed
 strokes, or locally altered paths at crossings.
 
-Renderers can implement `getItemAnchorResult(item, snapshot?)` to distinguish
-`visible` with an anchor, `hidden` for confirmed absence from the painted
-viewport, and `unknown` for custom geometry or an unavailable matching paint.
-When a painted label remains but body geometry cannot anchor the item, Canvas
-reports `unknown`. Keyboard menus skip `hidden` items and try the visible
-selection. For `unknown` and for renderers without this capability, keyboard
-menus use the existing viewport anchor when available and otherwise try the
-logical position. `getItemAnchor()` continues to return an anchor or
-`undefined`.
+Renderers can implement `getItemAnchorResult(item, snapshot?, viewport?)` to
+distinguish `visible` with an anchor, `hidden` for confirmed absence from the
+painted viewport, and `unknown` for custom geometry or an unavailable matching
+paint. A supplied snapshot identifies the exact paint. Callers with only a
+viewport can request matching camera geometry. Canvas reports `unknown` when
+a painted label remains but body geometry cannot anchor the item.
+
+`resolveGraphItemAnchor()` uses a `visible` or `hidden` result directly and
+consults `getItemAnchor()` when the result is `unknown` or the renderer only
+supports that method. A Canvas subclass that overrides only `getItemAnchor()`
+keeps its override for focus, menus and tooltips. The inherited Canvas
+`getItemAnchorResult()` reports `unknown` for such subclasses, which can
+implement their own visibility evidence by overriding it explicitly.
+Keyboard menus skip `hidden` items and try the visible selection. When
+visibility remains `unknown`, keyboard menus can fall back to the logical
+position. Pointer menus and tooltips keep the pointer's `screenPoint` and omit
+the `anchor` when geometry is unavailable.
 
 Tooltip content should not be the only way to access critical graph
 information. See `accessibility-and-input.md` for the current accessibility and

@@ -1253,11 +1253,21 @@ export class CanvasGraphRenderer<
     return result.status === 'visible' ? result.anchor : undefined
   }
 
+  /** Subclasses that override only getItemAnchor retain that geometry for consumers. */
   getItemAnchorResult(
     item: GraphItemRef,
-    snapshot?: RenderSnapshot<NodeData, EdgeData>
+    snapshot?: RenderSnapshot<NodeData, EdgeData>,
+    viewport?: ViewportState
   ): GraphItemAnchorResult {
-    return this.resolvePaintedItemAnchor(item, snapshot?.viewport, snapshot)
+    // A subclass's legacy override may describe paint outside the native body.
+    // Defer to it once via the shared resolver without making a visibility claim.
+    if (this.getItemAnchor !== CanvasGraphRenderer.prototype.getItemAnchor)
+      return UNKNOWN_ANCHOR
+    return this.resolvePaintedItemAnchor(
+      item,
+      snapshot?.viewport ?? viewport,
+      snapshot
+    )
   }
 
   private resolvePaintedItemAnchor(

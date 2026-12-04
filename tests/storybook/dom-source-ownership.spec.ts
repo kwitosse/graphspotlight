@@ -120,7 +120,10 @@ test('DOM input ownership defers live refresh, preserves drag and passes overlay
   const tooltipAnchor = (await data()).tooltipAnchor
   expect(tooltipAnchor).toEqual((await data()).contextMenu.anchor)
   await surface.press('Shift+F10')
-  expect((await data()).contextMenu?.trigger).toBe('keyboard')
+  expect((await data()).contextMenu).toMatchObject({
+    trigger: 'keyboard',
+    anchor: tooltipAnchor
+  })
   const center = (await data()).viewport.center
   await page.mouse.down({ button: 'right' })
   await page.mouse.move(
@@ -135,6 +138,7 @@ test('DOM input ownership defers live refresh, preserves drag and passes overlay
   await expect.poll(async () => (await data()).edgeAnchor?.type).toBe('edge')
   expect((await data()).edgeAnchorStatus).toBe('visible')
   const edgeAnchor = (await data()).edgeAnchor
+  expect((await data()).legacyEdgeAnchor).toEqual(edgeAnchor)
   await page.mouse.click(
     currentBounds.x + edgeAnchor.midpoint.x,
     currentBounds.y + edgeAnchor.midpoint.y,
@@ -183,6 +187,7 @@ test('DOM input ownership defers live refresh, preserves drag and passes overlay
   await action('Toggle edge paint')
   await expect.poll(async () => (await data()).edgeAnchorStatus).toBe('hidden')
   expect((await data()).edgeAnchor).toBeUndefined()
+  expect((await data()).legacyEdgeAnchor).toBeUndefined()
   await action('Toggle edge paint')
   await expect.poll(async () => (await data()).edgeAnchorStatus).toBe('visible')
   expect((await data()).edgeAnchor?.type).toBe('edge')
