@@ -659,8 +659,9 @@ targets.push({
     task: 'visuals',
     title: 'Follow a dependency edge',
     description:
-      'Toggle a centered dependency label between horizontal and upright path alignment.',
-    search: 'edge labels rotation orientation path midpoint tangent border',
+      'Toggle a centered dependency label between horizontal and upright per-label path alignment.',
+    search:
+      'edge labels rotation orientation path midpoint tangent pathLabelOverlap backgroundStrokeWidth border',
     test: 'edge-label-orientation.spec.ts#path-midpoint'
   })
 })
@@ -1006,7 +1007,7 @@ targets.push({
     task: 'edit',
     title: 'Check which ports can connect',
     description:
-      'Drive the public connection editor with native controls and inspect port capacities, edit plans, protected edges and four resize handles on an app-owned rectangle.',
+      'Drive the public connection editor with native controls and inspect port capacities, edit plans, protected edges and four native corners or eight Alpha.2 resize handles on an app-owned rectangle.',
     search:
       'editing port capacity controller connection accessible keyboard programmatic read only handles history',
     test: 'catalog.spec.ts#connection-workbench'

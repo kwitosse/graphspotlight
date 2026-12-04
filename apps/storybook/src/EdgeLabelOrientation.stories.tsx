@@ -13,10 +13,16 @@ export const PathMidpoint = {
     const surface = useRef<HTMLDivElement>(null)
     const [follow, setFollow] = useState(true)
     const [footprint, setFootprint] = useState('')
+    const [nativeOverlap, setNativeOverlap] = useState(false)
     useEffect(() => {
       if (!surface.current) return
-      return mountEdgeLabelOrientation(surface.current, follow, setFootprint)
-    }, [follow])
+      return mountEdgeLabelOrientation(
+        surface.current,
+        follow,
+        setFootprint,
+        nativeOverlap
+      )
+    }, [follow, nativeOverlap])
     return (
       <Chrome>
         <h1>Follow a dependency edge</h1>
@@ -24,9 +30,18 @@ export const PathMidpoint = {
           <input
             type="checkbox"
             checked={follow}
+            disabled={nativeOverlap}
             onChange={(event) => setFollow(event.target.checked)}
           />{' '}
           Align the label with the edge
+        </label>
+        <label>
+          <input
+            type="checkbox"
+            checked={nativeOverlap}
+            onChange={(event) => setNativeOverlap(event.target.checked)}
+          />{' '}
+          Allow overlapping native path labels
         </label>
         <output aria-label="Edge label orientation and bounds">
           {footprint}

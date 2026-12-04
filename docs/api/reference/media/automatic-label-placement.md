@@ -43,12 +43,42 @@ several centers along each ordinary edge's visible route. Node labels are
 placed first. Edge label boxes avoid node bodies, placed node names, arrow
 markers and supplied obstacles. They may overlap other edge labels and cross
 strokes. Explicit path anchors, screen offsets and layout centers retain their
-placement rules. With `edgeOrientation: 'along-path'`, text still follows the
-route direction at its midpoint.
+placement rules. `edgeOrientation: 'along-path'` and
+`label.rotation: 'along-edge'` supply an exact first candidate and the upright
+tangent at the midpoint. If that position is blocked, the route search can
+move an ordinary label along the route while retaining that angle. Placement
+still avoids node bodies and placed node names. An explicit per-label
+`pathLabelOverlap: 'avoid'` also avoids earlier edge labels in this mode.
 
 The default is `'around-path'`. A route may have no fitting tested position at
 the current camera. The placement report marks that label as `conflict`, or
 `budget` if the search runs out of checks or time.
+
+## Rotate labels and control overlap
+
+The renderer-wide `labels.edgeOrientation: 'along-path'` uses the path midpoint
+and an upright tangent for ordinary edge labels. Exactly vertical paths use
++90°. Authored path anchors, screen offsets and layout centers keep their
+positioning rules. Renderer-wide `labels.pathLabelOverlap: 'allow'` lets
+eligible native path labels overlap and pass over other eligible paths.
+
+Set these options in each label's style to use the NetExplorer pilot controls.
+
+- `label.rotation: 'along-edge'` uses the geometry's exact midpoint in the
+  default placement policy, including when an authored anchor also exists.
+  Exactly vertical labels use +90° so
+  text reads from top to bottom in either edge direction.
+  `label.rotation: 'none'` keeps that label horizontal.
+- `label.pathLabelOverlap: 'allow'` lets this along-edge label pass over
+  earlier label boxes under the default placement policy, which also checks
+  unrelated paths, node bodies, markers, obstacles, clipping and budgets.
+  Its box still participates in later collision checks. The default
+  per-label policy is `'avoid'` in `'around-path'` placement.
+- `label.backgroundStrokeWidth` sets a centered backing stroke in CSS pixels
+  when `label.backgroundStroke` supplies the color. Zero hides the stroke.
+  A label using an Alpha.2 style option gets a centered one-pixel default.
+  Centered borders extend half the stroke beyond the backing rectangle, and
+  contribute to picking, collision bounds and export extents.
 
 ## Inspect and reuse results
 

@@ -497,6 +497,18 @@ function mergeLabelStyle<TBase extends LabelStyleInput>(
     ...stringProp(input, 'ellipsis'),
     ...stringProp(input, 'backgroundStroke'),
     ...stringProp(input, 'backgroundFill'),
+    ...(input?.rotation === 'along-edge' || input?.rotation === 'none'
+      ? { rotation: input.rotation }
+      : {}),
+    ...(input?.pathLabelOverlap === 'allow' ||
+    input?.pathLabelOverlap === 'avoid'
+      ? { pathLabelOverlap: input.pathLabelOverlap }
+      : {}),
+    ...(typeof input?.backgroundStrokeWidth === 'number' &&
+    Number.isFinite(input.backgroundStrokeWidth) &&
+    input.backgroundStrokeWidth >= 0
+      ? { backgroundStrokeWidth: input.backgroundStrokeWidth }
+      : {}),
     ...(input?.direction === 'ltr' || input?.direction === 'rtl'
       ? { direction: input.direction }
       : {}),
