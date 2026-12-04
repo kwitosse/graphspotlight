@@ -1,3 +1,4 @@
+import { fitAffineBounds, verifyAffineBounds } from './fit-affine.js'
 import type { GraphRegionNode } from './region-contract.js'
 import {
   CanvasLayerRuntime,
@@ -98,8 +99,12 @@ import type {
   RenderSnapshot
 } from './contract.js'
 import {
+  fitMeasuredScene,
   screenToWorld,
   worldToScreen,
+  type FitBoundsOptions,
+  type ViewportState,
+  type WorldRectangle,
   type ScreenPoint,
   type ViewportSize
 } from './viewport.js'
@@ -1138,10 +1143,121 @@ export class CanvasGraphRenderer<
     }
   }
 
+  /** Measure uncut scene content with detached text metrics at candidate zooms. */
+  getRenderedFitViewport(
+    snapshot: RenderSnapshot<NodeData, EdgeData>,
+    options: FitBoundsOptions = {},
+    panExtent?: WorldRectangle
+  ) {
+    this.assertActive()
+    if (!this.container || !this.canvas) return undefined
+    const scratch = createCanvas(this.container)
+    if (scratch === this.canvas) return undefined
+    try {
+      const context = scratch.getContext('2d')
+      if (!context) return undefined
+      const metrics = new CanvasLabelMetricsCache(context, scratch)
+      const origin = snapshot.nodes[0]?.position ?? snapshot.viewport.center
+      const at = (viewport: ViewportState) => ({
+        ...snapshot,
+        viewport,
+        displayDetail: undefined
+      })
+      const boxesAt = (zoom: number) =>
+        this.imageExportBoxes(
+          at({
+            ...snapshot.viewport,
+            center: origin,
+            zoom,
+            minZoom: Math.min(snapshot.viewport.minZoom, zoom),
+            maxZoom: Math.max(snapshot.viewport.maxZoom, zoom)
+          }),
+          metrics,
+          true
+        )
+      let affine: ReturnType<typeof fitAffineBounds>
+      if (this.hasAffineFitGeometry(snapshot)) {
+        affine = fitAffineBounds(boxesAt(1), boxesAt(2))
+        if (affine && !verifyAffineBounds(affine, boxesAt(1.5), 1.5))
+          affine = undefined
+      }
+      return fitMeasuredScene(
+        snapshot.viewport,
+        options,
+        (viewport) => this.imageExportBounds(at(viewport), metrics, true),
+        origin,
+        panExtent,
+        affine
+      )
+    } finally {
+      releaseScratchCanvas(scratch)
+    }
+  }
+
+  private hasAffineFitGeometry(
+    snapshot: RenderSnapshot<NodeData, EdgeData>
+  ): boolean {
+    // These native bodies, labels and straight paths have affine CSS-pixel sides.
+    // Custom marks and zoom-dependent path, crossing and label effects use the
+    // bounded measured search instead.
+    if (
+      this.visuals.hasResolvers() ||
+      this.labelOptions.sizeToNode ||
+      (snapshot.edges.length > 0 && this.crossingOptions.enabled) ||
+      snapshot.labels.some(
+        (label) => label.ownerType === 'edge' && label.pathAnchor
+      )
+    )
+      return false
+    const pairs = new Set<string>()
+    for (const edge of snapshot.edges) {
+      if (
+        edge.sourceKey === edge.targetKey ||
+        edge.route ||
+        edge.sourceAnchor ||
+        edge.targetAnchor ||
+        edge.style.curved ||
+        edge.style.shape === 'curve' ||
+        edge.style.startMarker ||
+        edge.style.endMarker ||
+        (edge.directed && edge.style.arrow.end)
+      )
+        return false
+      const key = JSON.stringify([edge.sourceKey, edge.targetKey].sort())
+      if (pairs.has(key)) return false
+      pairs.add(key)
+    }
+    return true
+  }
+
   private imageExportBounds(
     snapshot: RenderSnapshot<NodeData, EdgeData>,
-    metrics: CanvasLabelMetricsCache
+    metrics: CanvasLabelMetricsCache,
+    includeLabelHalo = false
   ): ScreenBounds | null {
+    const boxes = this.imageExportBoxes(snapshot, metrics, includeLabelHalo)
+    if (boxes.length === 0) return null
+    let minX = Infinity,
+      minY = Infinity,
+      maxX = -Infinity,
+      maxY = -Infinity
+    for (const box of boxes) {
+      minX = Math.min(minX, box.minX)
+      minY = Math.min(minY, box.minY)
+      maxX = Math.max(maxX, box.maxX)
+      maxY = Math.max(maxY, box.maxY)
+    }
+    if (![minX, minY, maxX, maxY].every(Number.isFinite)) {
+      throw new Error('Bitmap export geometry has non-finite bounds.')
+    }
+    return { minX, minY, maxX, maxY }
+  }
+
+  private imageExportBoxes(
+    snapshot: RenderSnapshot<NodeData, EdgeData>,
+    metrics: CanvasLabelMetricsCache,
+    includeLabelHalo: boolean
+  ): readonly ScreenBounds[] {
     const geometries = resolveEdgeGeometries(snapshot),
       visuals = this.visuals.prepare(snapshot, geometries)
     const scene = createSpatialScene(snapshot, {
@@ -1194,8 +1310,9 @@ export class CanvasGraphRenderer<
       scene.labelContext
     ).labels) {
       const extent = label.screenExtent ?? label.textLayout
-      const halfWidth = extent.width / 2,
-        height = extent.height
+      const halo = includeLabelHalo ? (label.haloWidth ?? 0) / 2 : 0
+      const halfWidth = extent.width / 2 + halo,
+        height = extent.height + halo * 2
       boxes.push({
         minX: label.screenPoint.x - halfWidth,
         maxX: label.screenPoint.x + halfWidth,
@@ -1204,26 +1321,17 @@ export class CanvasGraphRenderer<
       })
       labelEnvelope = Math.max(labelEnvelope, halfWidth * 2, height)
     }
-    if (boxes.length === 0) return null
+    if (this.labelOptions.mode !== 'placement') return boxes
     const extra =
-      this.labelOptions.mode === 'placement'
-        ? labelEnvelope * 1.5 +
-          (this.labelOptions.placementGap ?? 4) +
-          this.labelOptions.collisionPadding * 2
-        : 0
-    let minX = Infinity,
-      minY = Infinity,
-      maxX = -Infinity,
-      maxY = -Infinity
-    for (const box of boxes) {
-      minX = Math.min(minX, box.minX - extra)
-      minY = Math.min(minY, box.minY - extra)
-      maxX = Math.max(maxX, box.maxX + extra)
-      maxY = Math.max(maxY, box.maxY + extra)
-    }
-    if (![minX, minY, maxX, maxY].every(Number.isFinite))
-      throw new Error('Bitmap export geometry has non-finite bounds.')
-    return { minX, minY, maxX, maxY }
+      labelEnvelope * 1.5 +
+      (this.labelOptions.placementGap ?? 4) +
+      this.labelOptions.collisionPadding * 2
+    return boxes.map((box) => ({
+      minX: box.minX - extra,
+      minY: box.minY - extra,
+      maxX: box.maxX + extra,
+      maxY: box.maxY + extra
+    }))
   }
 
   getCustomNodeBounds(
