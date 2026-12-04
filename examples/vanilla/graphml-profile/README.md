@@ -8,9 +8,11 @@ continues to accept its existing flat GraphML subset.
 ## Flat profile and migration
 
 The profile uses standard GraphML `key` and `data` elements with stable key
-IDs and typed scalar values. Only the following IDs are reserved by the
-example. Other scalars, their declarations and effective defaults roundtrip
-as opaque application data.
+IDs and typed scalar values. The reserved IDs are exactly the keys in the
+table and the three legacy aliases below. Other scalar keys roundtrip as
+opaque application data, including IDs with the `gs_tpl_` prefix such as
+`gs_tpl_customer`. Their declarations, values and effective defaults survive
+both legacy migration and current-profile import and export.
 
 | Key ID                                    | Domain and type | Meaning                                                                     |
 | ----------------------------------------- | --------------- | --------------------------------------------------------------------------- |

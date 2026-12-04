@@ -55,6 +55,7 @@ const fields: Record<1 | 2, readonly GraphMlKey[]> = {
     { id: nodeHeight, domain: 'node', type: 'double' }
   ]
 }
+const reservedKeys = new Set([...fields[1], ...fields[2]].map(({ id }) => id))
 
 export class TemplateError extends Error {
   constructor(
@@ -97,7 +98,7 @@ function validateProfile(document: GraphMlDocument, version: 1 | 2) {
   const supported = new Map(fields[version].map((key) => [key.id, key]))
   const keys = new Map(document.keys.map((key) => [key.id, key]))
   for (const actual of document.keys) {
-    if (!actual.id.startsWith('gs_tpl_')) continue
+    if (!reservedKeys.has(actual.id)) continue
     const expected = supported.get(actual.id)
     if (
       !expected ||
@@ -106,7 +107,7 @@ function validateProfile(document: GraphMlDocument, version: 1 | 2) {
     )
       throw new TemplateError(
         'PROFILE_KEY',
-        `Unexpected key ${actual.id} for template profile ${version}.`
+        `Reserved key ${actual.id} has an incompatible declaration for template profile ${version}.`
       )
     if (actual.defaultValue !== undefined)
       validateValue(actual.id, actual.defaultValue)

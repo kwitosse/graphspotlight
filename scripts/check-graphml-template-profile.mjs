@@ -52,6 +52,18 @@ try {
   const accepted = page.locator('#accepted')
   const open = () => button('Open template').click()
   const save = () => button('Export opened template').click()
+  const addCustomer = (xml, value) =>
+    xml
+      .replace(
+        '<graph id=',
+        '<key id="gs_tpl_customer" for="graph" attr.type="string"/><key id="customer" for="graph" attr.type="string"/><graph id='
+      )
+      .replace(
+        '<data key="gs_tpl_version">',
+        '<data key="gs_tpl_customer">' +
+          value +
+          '</data><data key="customer">unprefixed</data><data key="gs_tpl_version">'
+      )
 
   await open()
   await expect(status).toHaveText('Migrated profile 1 to 2. 3 nodes, 4 edges.')
@@ -66,6 +78,31 @@ try {
   assert.deepEqual(JSON.parse(await accepted.textContent()), JSON.parse(flat))
   await save()
   await expect(graphOutput).toHaveValue(flatXml)
+
+  await button('Load legacy example').click()
+  const legacyXml = await input.inputValue()
+  for (const [source, value, message] of [
+    [legacyXml, 'opaque-v1', 'Migrated profile 1 to 2. 3 nodes, 4 edges.'],
+    [flatXml, 'opaque-v2', 'Opened profile 2. 3 nodes, 4 edges.']
+  ]) {
+    await input.fill(addCustomer(source, value))
+    await open()
+    await expect(status).toHaveText(message)
+    const readCustomer = async () =>
+      JSON.parse(await accepted.textContent()).graphData
+    assert.equal((await readCustomer()).gs_tpl_customer, value)
+    assert.equal((await readCustomer()).customer, 'unprefixed')
+    await save()
+    const written = await graphOutput.inputValue()
+    assert.ok(
+      written.includes('<data key="gs_tpl_customer">' + value + '</data>')
+    )
+    await input.fill(written)
+    await open()
+    await expect(status).toHaveText('Opened profile 2. 3 nodes, 4 edges.')
+    assert.equal((await readCustomer()).gs_tpl_customer, value)
+    assert.equal((await readCustomer()).customer, 'unprefixed')
+  }
 
   await button('Load nested example').click()
   await expect(status).toHaveText('Nested example ready to open.')
@@ -114,6 +151,7 @@ try {
     installed: Boolean(installed),
     passed: [
       'explicit legacy migration and idempotent flat output',
+      'opaque prefixed and unprefixed keys survive profile 1 migration and direct profile 2 import',
       'nested sidecar and directed parallel and loop ports',
       'missing partner, mismatched graph, and invalid port retain the last accepted pair'
     ],

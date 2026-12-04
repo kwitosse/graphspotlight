@@ -15,6 +15,63 @@ import {
 } from '../examples/vanilla/graphml-profile/src/sidecar.js'
 
 describe('versioned GraphML template example', () => {
+  it.each([1, 2])(
+    'preserves nonreserved keys and defaults in profile %i regardless of prefix',
+    async (version) => {
+      const base =
+        version === 1
+          ? legacyFixture
+          : (await writeTemplate(await openTemplate(legacyFixture))).xml
+      const xml = base
+        .replace(
+          '<graph id=',
+          '<key id="gs_tpl_customer" attr.name="Customer" for="all" attr.type="string"><default>opaque</default></key><key id="customer" for="graph" attr.type="string"/><graph id='
+        )
+        .replace(
+          '<data key="gs_tpl_version">',
+          '<data key="customer">unprefixed</data><data key="gs_tpl_version">'
+        )
+        .replace(
+          '<node id="001">',
+          '<node id="001"><data key="gs_tpl_customer">override</data>'
+        )
+      const opened = await openTemplate(xml)
+      const exported = await writeTemplate(opened)
+      const { document } = await openTemplate(exported.xml)
+      expect(opened.migratedFrom).toBe(version === 1 ? 1 : null)
+      expect(document).toEqual(opened.document)
+      expect(document.keys.find(({ id }) => id === 'gs_tpl_customer')).toEqual({
+        id: 'gs_tpl_customer',
+        name: 'Customer',
+        domain: 'all',
+        type: 'string',
+        defaultValue: 'opaque'
+      })
+      expect(document.graphData).toMatchObject({
+        gs_tpl_customer: 'opaque',
+        customer: 'unprefixed'
+      })
+      expect(document.graph.nodes[0].data?.gs_tpl_customer).toBe('override')
+      expect(document.graph.nodes[1].data?.gs_tpl_customer).toBe('opaque')
+      expect(document.graph.edges?.[0].data?.gs_tpl_customer).toBe('opaque')
+    }
+  )
+
+  it('rejects a legacy reserved alias in current profile before publishing it', async () => {
+    const { xml } = await writeTemplate(await openTemplate(legacyFixture))
+    await expect(
+      openTemplate(
+        xml.replace(
+          '<graph id=',
+          '<key id="gs_tpl_title" for="node" attr.type="string"/><graph id='
+        )
+      )
+    ).rejects.toMatchObject({
+      code: 'PROFILE_KEY',
+      message: expect.stringContaining('Reserved key gs_tpl_title')
+    })
+  })
+
   it('migrates a synthetic legacy file and retains the flat graph, styles, sizes, and unrelated scalars', async () => {
     const old = await openTemplate(legacyFixture)
     const first = await writeTemplate(old)
