@@ -17,6 +17,7 @@ import {
 } from './contract.js'
 
 import { isBuiltInNodeShape, isBuiltInEdgeShape } from './node-shapes.js'
+import { normalizeLabelInsets } from './label-layout.js'
 
 import { normalizeStrokeDash, normalizeEdgeMarker } from './edge-decorations.js'
 
@@ -535,6 +536,7 @@ function mergeLabelStyle<TBase extends LabelStyleInput>(
   base: TBase,
   input?: LabelStyleInput
 ): TBase & LabelStyleInput {
+  const insets = input?.backgroundInsets
   return {
     ...base,
     ...stringProp(input, 'fill'),
@@ -545,6 +547,14 @@ function mergeLabelStyle<TBase extends LabelStyleInput>(
     ...numberProp(input, 'maxLines'),
     ...numberProp(input, 'lineHeight'),
     ...numberProp(input, 'backgroundPadding'),
+    ...(insets === undefined
+      ? {}
+      : {
+          backgroundInsets: normalizeLabelInsets({
+            ...base.backgroundInsets,
+            ...normalizeLabelInsets(insets)
+          })
+        }),
     ...numberProp(input, 'backgroundStrokeWidth'),
     ...stringProp(input, 'ellipsis'),
     ...stringProp(input, 'backgroundStroke'),
