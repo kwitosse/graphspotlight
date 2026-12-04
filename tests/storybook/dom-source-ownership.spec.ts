@@ -89,10 +89,13 @@ test('DOM input ownership defers live refresh, preserves drag and passes overlay
   await page.mouse.up({ button: 'middle' })
 
   await action('Reset the camera')
+  await surface.scrollIntoViewIfNeeded()
+  const currentBounds = await surface.boundingBox()
+  if (!currentBounds) throw new Error('The graph surface is not visible.')
   const current = await data()
   await page.mouse.move(
-    bounds.x + current.screenPoint.x,
-    bounds.y + current.screenPoint.y
+    currentBounds.x + current.screenPoint.x,
+    currentBounds.y + current.screenPoint.y
   )
   // Compare menu and tooltip from the frame that includes the hover style.
   await page.evaluate(
@@ -102,8 +105,8 @@ test('DOM input ownership defers live refresh, preserves drag and passes overlay
       })
   )
   await page.mouse.click(
-    bounds.x + current.screenPoint.x,
-    bounds.y + current.screenPoint.y,
+    currentBounds.x + current.screenPoint.x,
+    currentBounds.y + current.screenPoint.y,
     { button: 'right' }
   )
   expect((await data()).contextMenu).toMatchObject({
@@ -121,8 +124,8 @@ test('DOM input ownership defers live refresh, preserves drag and passes overlay
   const center = (await data()).viewport.center
   await page.mouse.down({ button: 'right' })
   await page.mouse.move(
-    bounds.x + current.screenPoint.x + 45,
-    bounds.y + current.screenPoint.y,
+    currentBounds.x + current.screenPoint.x + 45,
+    currentBounds.y + current.screenPoint.y,
     { steps: 4 }
   )
   await page.mouse.up({ button: 'right' })
@@ -132,8 +135,8 @@ test('DOM input ownership defers live refresh, preserves drag and passes overlay
   await expect.poll(async () => (await data()).edgeAnchor?.type).toBe('edge')
   const edgeAnchor = (await data()).edgeAnchor
   await page.mouse.click(
-    bounds.x + edgeAnchor.midpoint.x,
-    bounds.y + edgeAnchor.midpoint.y,
+    currentBounds.x + edgeAnchor.midpoint.x,
+    currentBounds.y + edgeAnchor.midpoint.y,
     { button: 'right' }
   )
   expect((await data()).contextMenu).toMatchObject({
@@ -144,14 +147,17 @@ test('DOM input ownership defers live refresh, preserves drag and passes overlay
   })
 
   await action('Use native menu timing')
+  await surface.scrollIntoViewIfNeeded()
+  const nativeBounds = await surface.boundingBox()
+  if (!nativeBounds) throw new Error('The graph surface is not visible.')
   await page.evaluate(() => {
     document.addEventListener('contextmenu', (event) => {
       document.body.dataset.menuPrevented = String(event.defaultPrevented)
     })
   })
   await page.mouse.click(
-    bounds.x + bounds.width / 2,
-    bounds.y + bounds.height - 45,
+    nativeBounds.x + nativeBounds.width / 2,
+    nativeBounds.y + nativeBounds.height - 45,
     { button: 'right' }
   )
   await expect(page.locator('body')).toHaveAttribute(
@@ -160,9 +166,13 @@ test('DOM input ownership defers live refresh, preserves drag and passes overlay
   )
   expect((await data()).contextMenu.type).toBe('edge:context-menu')
   const nativeTarget = (await data()).screenPoint
-  await page.mouse.click(bounds.x + nativeTarget.x, bounds.y + nativeTarget.y, {
-    button: 'right'
-  })
+  await page.mouse.click(
+    nativeBounds.x + nativeTarget.x,
+    nativeBounds.y + nativeTarget.y,
+    {
+      button: 'right'
+    }
+  )
   await expect(page.locator('body')).toHaveAttribute(
     'data-menu-prevented',
     'true'
