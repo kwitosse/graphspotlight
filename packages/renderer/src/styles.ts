@@ -453,7 +453,11 @@ function mergeOptionalLabelStyle(
     return undefined
   }
 
-  const label = nonemptyOverlay(mergeLabelStyle(base ?? {}, input))
+  const { backgroundInsets, ...style } = mergeLabelStyle(base ?? {}, input)
+  const insets = backgroundInsets && nonemptyOverlay(backgroundInsets)
+  const label = nonemptyOverlay(
+    insets ? { ...style, backgroundInsets: insets } : style
+  )
   return label === undefined ? undefined : rememberLabelTokens(label)
 }
 

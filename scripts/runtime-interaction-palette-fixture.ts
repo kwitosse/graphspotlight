@@ -11,6 +11,7 @@ import {
 
 const emptyOverlays = {
   label: { selection: { label: {} } },
+  labelInsets: { selection: { label: { backgroundInsets: {} } } },
   node: { selection: { node: {} } },
   edge: { selection: { edge: {} } },
   arrow: { selection: { edge: { arrow: {} } } },

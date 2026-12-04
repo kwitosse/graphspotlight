@@ -165,6 +165,12 @@ describe('renderer style resolution', () => {
       expect(resolveInteractionStyles(empty, mode)).toEqual(
         resolveInteractionStyles({}, mode)
       )
+      expect(
+        resolveInteractionStyles(
+          { selection: { label: { backgroundInsets: {} } } },
+          mode
+        )
+      ).toEqual(resolveInteractionStyles({}, mode))
     }
     expect(
       resolveInteractionStyles(
@@ -172,7 +178,10 @@ describe('renderer style resolution', () => {
           selection: {
             node: { visible: false, strokeWidth: 0 },
             edge: { arrow: { end: false }, strokeDash: [], endMarker: {} },
-            label: { fontWeight: '700' }
+            label: {
+              fontWeight: '700',
+              backgroundInsets: { left: 0, right: 9 }
+            }
           }
         },
         'replace'
@@ -184,7 +193,7 @@ describe('renderer style resolution', () => {
         strokeDash: [],
         endMarker: { shape: 'triangle', size: 8 }
       },
-      label: { fontWeight: '700' }
+      label: { fontWeight: '700', backgroundInsets: { left: 0, right: 9 } }
     })
   })
 
