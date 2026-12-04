@@ -282,8 +282,7 @@ export class CanvasVisualRuntime<N, E> {
         definition,
         context: Object.freeze({ node, snapshot, bounds, invalidate }),
         replacesBody:
-          node.boundary !== 'rectangle' ||
-          definition.measuredBody === 'replace',
+          node.boundary !== 'rectangle' || chosen.measuredBody === 'replace',
         screenBounds: Object.freeze({
           minX: center.x + bounds.minX * zoom,
           minY: center.y + bounds.minY * zoom,

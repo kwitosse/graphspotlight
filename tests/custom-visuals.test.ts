@@ -400,8 +400,16 @@ describe('custom Canvas visuals', () => {
 
   it('lets a measured replacement control painting and point picking without moving its edge boundary', () => {
     const draw = vi.fn()
+    class MeasuredReplacement implements CanvasNodeVisual {
+      get measuredBody() {
+        return 'replace' as const
+      }
+      bounds = donut.bounds
+      hitTest = donut.hitTest
+      draw = draw
+    }
     const renderer = new CanvasGraphRenderer({
-      visuals: { node: () => ({ ...donut, measuredBody: 'replace', draw }) }
+      visuals: { node: () => new MeasuredReplacement() }
     })
     const context = mounted(renderer)
     const snapshot = freezeRenderSnapshot({
