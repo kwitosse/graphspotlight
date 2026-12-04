@@ -91,6 +91,7 @@ export class EngineState<NodeData, EdgeData> {
   animation: GraphAnimationHandle | null = null
   cameraAnimationActive = false
   cameraAnimationContinuesOnGraphUpdates = false
+  layoutCameraTakeover: ((generation: number) => void) | null = null
 
   positionWorkCancellation = 0
 

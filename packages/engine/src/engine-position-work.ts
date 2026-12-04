@@ -70,6 +70,12 @@ export function animateLayoutResult<NodeData, EdgeData>(
   options: GraphEngineLayoutAnimationOptions = {}
 ): GraphAnimationHandle {
   assertActive(runtime)
+  if (
+    options.cameraUpdates !== undefined &&
+    options.cameraUpdates !== 'cancel' &&
+    options.cameraUpdates !== 'continue-layout'
+  )
+    throw new TypeError('Invalid layout animation cameraUpdates policy.')
   const target = structuredClone(result)
   validateLayoutResultForView(target, runtime.engine.viewSnapshot())
   validateLayoutArtifacts(
@@ -120,7 +126,10 @@ export function startAnimation<NodeData, EdgeData>(
   options: GraphEngineLayoutAnimationOptions,
   continueOnGraphUpdates = false
 ): GraphAnimationHandle {
-  const cameraIntent = ++runtime.viewportGeneration
+  let cameraIntent = ++runtime.viewportGeneration
+  let ownsCamera = true
+  const continueLayout =
+    target !== null && options.cameraUpdates === 'continue-layout'
   viewport = constrainCamera(runtime, viewport)
   const owner =
     target === null
@@ -136,6 +145,17 @@ export function startAnimation<NodeData, EdgeData>(
   )
     throw new Error('Animation start was superseded reentrantly.')
   const source = runtime.engine.viewSnapshot()
+  const geometryGeneration = runtime.layoutGeometryGeneration
+  const positionWorkCurrent = () => {
+    const view = runtime.viewRuntime.getState()
+    return (
+      owner === runtime.positionOwnerSequence &&
+      geometryGeneration === runtime.layoutGeometryGeneration &&
+      runtime.engine.store.getVersion() === source.sourceVersion &&
+      view.status === 'current' &&
+      sameViewIdentity(view.snapshot.view, source.view)
+    )
+  }
   const initialViewport = runtime.viewport
   const starts = new Map(
     source.nodes.map((node) => [node.key, node.position ?? { x: 0, y: 0 }])
@@ -158,6 +178,7 @@ export function startAnimation<NodeData, EdgeData>(
     releaseMotion = undefined
     if (runtime.animation !== controller) return
     runtime.animation = null
+    runtime.layoutCameraTakeover = null
     runtime.cameraAnimationActive = false
     runtime.cameraAnimationContinuesOnGraphUpdates = false
     runtime.animationPositions = null
@@ -173,6 +194,7 @@ export function startAnimation<NodeData, EdgeData>(
         runtime.destroyed ||
         runtime.animation !== controller ||
         cameraIntent !== runtime.viewportGeneration ||
+        (continueLayout && !positionWorkCurrent()) ||
         state.status !== 'current' ||
         (!continueOnGraphUpdates &&
           (state.snapshot.sourceVersion !== source.sourceVersion ||
@@ -187,7 +209,8 @@ export function startAnimation<NodeData, EdgeData>(
         )
       if (
         runtime.animation !== controller ||
-        cameraIntent !== runtime.viewportGeneration
+        cameraIntent !== runtime.viewportGeneration ||
+        (continueLayout && !positionWorkCurrent())
       ) {
         const release = releaseMotion
         releaseMotion = undefined
@@ -211,35 +234,50 @@ export function startAnimation<NodeData, EdgeData>(
           })
         )
       }
-      runtime.viewport = constrainCamera(
-        runtime,
-        updateViewport(runtime.viewport, {
-          center: {
-            x: interpolate(
-              initialViewport.center.x,
-              viewport.center.x,
-              progress
-            ),
-            y: interpolate(
-              initialViewport.center.y,
-              viewport.center.y,
-              progress
-            )
-          },
-          zoom: interpolate(initialViewport.zoom, viewport.zoom, progress)
-        })
-      )
+      if (ownsCamera)
+        runtime.viewport = constrainCamera(
+          runtime,
+          updateViewport(runtime.viewport, {
+            center: {
+              x: interpolate(
+                initialViewport.center.x,
+                viewport.center.x,
+                progress
+              ),
+              y: interpolate(
+                initialViewport.center.y,
+                viewport.center.y,
+                progress
+              )
+            },
+            zoom: interpolate(initialViewport.zoom, viewport.zoom, progress)
+          })
+        )
       runtime.renderSnapshotCache = null
       invalidateRegion(runtime, 'position-frame')
       if (runtime.mounted) runtime.engine.render()
     },
-    complete: () => {
+    complete: (): void | false => {
       clear(false)
+      if (
+        continueLayout &&
+        (runtime.destroyed ||
+          runtime.animation !== null ||
+          !positionWorkCurrent() ||
+          cameraIntent !== runtime.viewportGeneration)
+      )
+        return false
       if (target !== null) runtime.engine.applyLayoutResult(target)
     },
     cancel: () => clear()
   })
   runtime.animation = controller
+  runtime.layoutCameraTakeover = continueLayout
+    ? (generation) => {
+        cameraIntent = generation
+        ownsCamera = false
+      }
+    : null
   runtime.cameraAnimationActive = target === null
   runtime.cameraAnimationContinuesOnGraphUpdates = continueOnGraphUpdates
   controller.start()

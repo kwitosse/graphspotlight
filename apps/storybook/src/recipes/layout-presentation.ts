@@ -5,8 +5,13 @@ import {
   type GraphAnimationHandle,
   type GraphAnimationScheduler,
   type GraphEngineLayoutRun,
+  type GraphEngineLayoutAnimationOptions,
   type GraphLayoutPreviewHandle
 } from '@graphspotlight/engine'
+import {
+  attachGraphInput,
+  type GraphInputHost
+} from '@graphspotlight/interactions'
 import { createGridLayout } from '@graphspotlight/layouts'
 import { CanvasGraphRenderer, worldToScreen } from '@graphspotlight/renderer'
 
@@ -19,6 +24,9 @@ type PreviewAction =
   | 'outdated revision'
 type MotionAction =
   | 'layout animation'
+  | 'layout with manual zoom and fit'
+  | 'fit now'
+  | 'zoom now'
   | 'camera animation'
   | 'reduced motion'
   | 'advance'
@@ -108,6 +116,8 @@ export function mountLayoutPresentation(
   let updates = 0
   const off = engine.on('graph:changed', () => publications++)
   engine.mount(host)
+  const inputHost: GraphInputHost = engine
+  const detachInput = attachGraphInput(host, inputHost, renderer)
 
   function report(action: string, details?: unknown) {
     if (!active) return
@@ -219,6 +229,15 @@ export function mountLayoutPresentation(
       report(action)
       return
     }
+    if (action === 'fit now' || action === 'zoom now') {
+      if (action === 'fit now') engine.fitToView()
+      else
+        engine.setZoomViewport({
+          zoom: engine.getViewport().zoom * 1.25
+        })
+      report(action)
+      return
+    }
     if (action === 'cancel animation') {
       motion?.cancel()
       report(action)
@@ -230,16 +249,22 @@ export function mountLayoutPresentation(
       scheduler: time.scheduler,
       reducedMotion: action === 'reduced motion'
     }
-    if (action === 'layout animation') {
+    if (
+      action === 'layout animation' ||
+      action === 'layout with manual zoom and fit'
+    ) {
       const candidate = layout.run(engine.viewSnapshot())
       const first = candidate.positions[0]
-      motion = engine.animateLayoutResult(candidate, {
+      const allowTakeover = action === 'layout with manual zoom and fit'
+      const layoutOptions: GraphEngineLayoutAnimationOptions = {
         ...settings,
+        cameraUpdates: allowTakeover ? 'continue-layout' : 'cancel',
         fromPositions: [
           { id: first.id, key: first.key, position: { x: -65, y: -90 } }
         ],
-        fitToView: false
-      })
+        fitToView: allowTakeover
+      }
+      motion = engine.animateLayoutResult(candidate, layoutOptions)
     } else {
       motion = engine.animateViewport(
         { center: { x: 12, y: 20 }, zoom: 2 },
@@ -263,11 +288,13 @@ export function mountLayoutPresentation(
   }
   report('source graph')
   return {
+    engine,
     runPreview,
     runMotion,
     destroy() {
       active = false
       off()
+      detachInput()
       engine.destroy()
     }
   }

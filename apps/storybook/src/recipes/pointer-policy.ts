@@ -167,6 +167,10 @@ export function mountPointerPolicy(
   const interactive: GraphInputHost<Service> = {
     getViewport: () => engine.getViewport(),
     setViewport: (viewport) => engine.setViewport(viewport),
+    setZoomViewport: (viewport) => {
+      if (native.setZoomViewport) return native.setZoomViewport(viewport)
+      return native.setViewport(viewport)
+    },
     getInteractionState: () => engine.getInteractionState(),
     setInteractionState: (state) => engine.setInteractionState(state),
     canDragNode: (id) => engine.canDragNode(id),

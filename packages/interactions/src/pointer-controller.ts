@@ -114,6 +114,8 @@ export interface GraphPointerInput {
 export interface GraphInputHost<N = unknown, E = unknown> {
   getViewport(): ViewportState
   setViewport(viewport: ViewportState): unknown
+  /** Apply a zoom gesture, even when the resulting zoom was clamped. */
+  setZoomViewport?(viewport: ViewportState): unknown
   animateViewport?(
     target: Pick<ViewportState, 'center' | 'zoom'>,
     options: {
@@ -458,6 +460,10 @@ export function createGraphInputController<N, E>(
     host.pick === undefined ? renderer.pick(point) : host.pick(point)
   const sync = (state: Partial<InteractionRenderState>) =>
     host.setInteractionState({ ...host.getInteractionState(), ...state })
+  const zoomViewport = (next: ViewportState) => {
+    if (host.setZoomViewport) host.setZoomViewport(next)
+    else host.setViewport(next)
+  }
   const viewport = (next: ViewportState, reason = 'pan'): void => {
     if (viewportChanged(next)) beginGestureMotion(reason)
     host.setViewport(next)
@@ -1897,7 +1903,7 @@ export function createGraphInputController<N, E>(
         wheelIdle = setTimeout(endWheelMotion, 120)
       }
       const revision = gestureRevision
-      host.setViewport(next)
+      zoomViewport(next)
       const applied = host.getViewport()
       if (
         held &&
@@ -1927,7 +1933,7 @@ export function createGraphInputController<N, E>(
         current.zoom * (shift ? 1 / p.doubleClickZoom : p.doubleClickZoom)
       const next = zoomAt(current, point, zoom)
       if (!viewportChanged(next)) {
-        host.setViewport(next)
+        zoomViewport(next)
         options.onViewportChange?.(host.getViewport())
         return true
       }
@@ -1962,7 +1968,7 @@ export function createGraphInputController<N, E>(
             }
           )
         } else {
-          host.setViewport(next)
+          zoomViewport(next)
           if (zoomTransition !== transition || disposed) return true
           const applied = host.getViewport()
           settleZoom(transition, 'completed', applied)

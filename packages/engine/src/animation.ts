@@ -26,7 +26,7 @@ export function createAnimationController(
   options: GraphAnimationOptions,
   callbacks: {
     frame(progress: number): void
-    complete(): void
+    complete(): void | false
     cancel(): void
   }
 ): GraphAnimationController {
@@ -130,9 +130,10 @@ export function createAnimationController(
       if (terminal) return
       if (raw === 1) {
         terminal = true
-        callbacks.complete()
+        const status =
+          callbacks.complete() === false ? 'cancelled' : 'completed'
         settled = true
-        resolve(Object.freeze({ status: 'completed' }))
+        resolve(Object.freeze({ status }))
       } else request()
     } catch (error) {
       fail(error)
