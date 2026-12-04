@@ -1,6 +1,7 @@
 import type { GraphId } from '@graphspotlight/core'
 import type {
   GraphImageExportOptions,
+  RenderEdge,
   RenderLabel,
   RenderSnapshot
 } from './contract.js'
@@ -86,9 +87,13 @@ export interface SvgResolvedLabel extends RenderLabel {
   readonly rotation?: number
   readonly screenPoint: ScreenPoint
   readonly haloWidth?: number
+  readonly backgroundBorderWidth?: number
+  readonly backgroundStrokeWidth?: number
+  readonly authoredFontSize?: number
   readonly textLayout: {
     readonly lines: readonly {
       readonly text: string
+      readonly x: number
       readonly baseline: number
       readonly width: number
     }[]
@@ -144,6 +149,8 @@ export function svgSnapshotAtScale<N, E>(
 
 export function paintSvgSnapshot<N, E>(input: {
   snapshot: RenderSnapshot<N, E>
+  nativeNodes: RenderSnapshot<N, E>['nodes']
+  edges: readonly RenderEdge<E>[]
   width: number
   height: number
   offset: number
@@ -232,7 +239,7 @@ export function paintSvgSnapshot<N, E>(input: {
     raster.push(Object.freeze(reference))
   }
   layer('background')
-  for (const edge of snapshot.edges) {
+  for (const edge of input.edges) {
     if (!edge.style.visible || edge.style.opacity <= 0) continue
     const geometry = geometries.get(edge.key)
     if (!geometry) continue
@@ -371,7 +378,7 @@ export function paintSvgSnapshot<N, E>(input: {
     writer.append('</g>', 0)
   }
   layer('underlay')
-  for (const node of snapshot.nodes) {
+  for (const [index, node] of snapshot.nodes.entries()) {
     if (!node.style.visible || node.style.opacity <= 0) continue
     const custom = visuals?.nodes.get(node.key),
       center = worldToScreen(view, node.position)
@@ -390,14 +397,10 @@ export function paintSvgSnapshot<N, E>(input: {
         commands: path.commands,
         fill: paint?.fill ?? node.style.fill,
         stroke: paint?.stroke ?? node.style.stroke,
-        strokeWidth: node.style.strokeWidth,
+        strokeWidth: input.nativeNodes[index].style.strokeWidth,
         opacity: node.style.opacity
       } as const
-      if (
-        managedVector &&
-        node.style.opacity < 1 &&
-        node.style.strokeWidth > 0
-      ) {
+      if (managedVector && node.style.opacity < 1 && base.strokeWidth > 0) {
         writer.primitives([
           { ...base, stroke: 'none' },
           { ...base, fill: 'none' }
@@ -460,25 +463,33 @@ export function paintSvgSnapshot<N, E>(input: {
           fill: style.backgroundFill
         }
       ])
-    if (style.backgroundStroke && layout.width >= 1 && layout.height >= 1)
+    const borderWidth =
+      label.backgroundBorderWidth ?? label.backgroundStrokeWidth ?? 0
+    const inset =
+      label.backgroundBorderWidth === undefined ? borderWidth / 2 : 0
+    if (borderWidth > 0 && style.backgroundStroke)
       writer.primitives([
         {
           type: 'rect',
-          x: label.screenPoint.x - layout.width / 2 + 0.5,
-          y: label.screenPoint.y - layout.height / 2 + 0.5,
-          width: layout.width - 1,
-          height: layout.height - 1,
+          x: label.screenPoint.x - layout.width / 2 + inset,
+          y: label.screenPoint.y - layout.height / 2 + inset,
+          width: layout.width - 2 * inset,
+          height: layout.height - 2 * inset,
           fill: 'none',
           stroke: style.backgroundStroke,
-          strokeWidth: 1
+          strokeWidth: borderWidth
         }
       ])
+    const fontSize = label.authoredFontSize ?? style.fontSize
+    const scale = style.fontSize / fontSize
+    const x = num(label.screenPoint.x / scale)
+    const transform = scale === 1 ? '' : ` transform="scale(${num(scale)})"`
     writer.append(
-      `<text x="${num(label.screenPoint.x)}" xml:space="preserve" text-anchor="middle" direction="${layout.direction}" unicode-bidi="plaintext" font-family="${escapeSvg(style.fontFamily)}" font-size="${num(style.fontSize)}" font-weight="${escapeSvg(String(style.fontWeight))}" fill="${svgPaint(style.fill)}" stroke="${svgPaint(style.backgroundFill ?? snapshot.theme.backgroundColor)}" stroke-width="${num(label.haloWidth ?? resolveLabelHaloWidth(label))}" stroke-linejoin="round" paint-order="stroke fill">`
+      `<text${transform} x="${x}" xml:space="preserve" text-anchor="middle" direction="${layout.direction}" unicode-bidi="plaintext" font-family="${escapeSvg(style.fontFamily)}" font-size="${num(fontSize)}" font-weight="${escapeSvg(String(style.fontWeight))}" fill="${svgPaint(style.fill)}" stroke="${svgPaint(style.backgroundFill ?? snapshot.theme.backgroundColor)}" stroke-width="${num((label.haloWidth ?? resolveLabelHaloWidth(label)) / scale)}" stroke-linejoin="round" paint-order="stroke fill">`
     )
     for (const line of layout.lines)
       writer.append(
-        `<tspan x="${num(label.screenPoint.x)}" y="${num(label.screenPoint.y + line.baseline)}">${escapeSvg(line.text)}</tspan>`
+        `<tspan x="${num((label.screenPoint.x + line.x) / scale)}" y="${num((label.screenPoint.y + line.baseline) / scale)}">${escapeSvg(line.text)}</tspan>`
       )
     writer.append('</text>', 0)
     if (label.rotation) writer.append('</g>', 0)

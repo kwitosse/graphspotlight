@@ -1,7 +1,7 @@
 import type { GraphId, RawGraph } from '@graphspotlight/core'
 import {
+  resolveGraphItemAnchor,
   screenToWorld,
-  worldToScreen,
   type GraphRenderer,
   type PickResult,
   type ScreenPoint
@@ -82,12 +82,23 @@ export interface GraphDomInputOptions<
   /** Original host data, before an optional layout or local source edits. */
   readonly initialGraph?: RawGraph<N, E>
   readonly onDeferredGraphUpdateError?: (error: unknown) => void
-  /** Host-owned pointer, keyboard and graph-touch actions. The native event can prevent the browser menu. */
+  /** Return true or prevent the native event when the host opens a menu. */
   readonly onContextMenu?: (
     event: GraphContextMenuEvent<N, E> & {
       readonly nativeEvent: MouseEvent | KeyboardEvent
     }
-  ) => void
+  ) => unknown
+  /**
+   * 'native' lets the host decide synchronously when the browser requests a
+   * menu. 'after-secondary-press' gives opted-in right-button pan priority
+   * and can reserve the early native menu. Defaults to the latter only
+   * when rightButtonPan is enabled.
+   */
+  readonly contextMenuTiming?: 'native' | 'after-secondary-press'
+  /** Include visible renderer geometry in menu requests. Default false. */
+  readonly includeItemAnchor?: boolean
+  /** Suppress graph menu requests during a host-owned gesture. */
+  readonly contextMenuBlocked?: () => boolean
   /** Pan with the right mouse button after the drag threshold. Default false. */
   readonly rightButtonPan?: boolean
   /** Show a pointer over graph items and a grabbing cursor while panning. Default false. */
@@ -155,7 +166,10 @@ function hasGraphSource<N, E>(
 export function attachGraphInput<N, E>(
   surface: HTMLElement,
   host: GraphInputHost<N, E>,
-  renderer: Pick<GraphRenderer<N, E>, 'pick'>,
+  renderer: Pick<
+    GraphRenderer<N, E>,
+    'pick' | 'getItemAnchor' | 'getItemAnchorResult'
+  >,
   options: GraphDomInputOptions<N, E> = {}
 ): GraphDomInputHandle<N, E> {
   const resolvePolicy = () =>
@@ -168,15 +182,15 @@ export function attachGraphInput<N, E>(
       ? 'auto'
       : 'none'
   const captured = new Set<number>()
-  let anchor: {
-    type: 'node' | 'edge'
-    id: GraphId
-    point: ScreenPoint
-  } | null = null
+  let lastItem: { type: 'node' | 'edge'; id: GraphId } | null = null
   let graphTouchMenu = false
   let disposed = false
   let suppressRightMenu = false
-  let keyboardMenu = false
+  let preventLateRightMenu = false
+  const deferSecondaryMenu =
+    options.rightButtonPan === true && options.contextMenuTiming !== 'native'
+
+  let keyboardMenu: 'accepted' | 'declined' | undefined
   let pointerOverItem = false
   let panning = false
   type InlineCursor = { value: string; priority: string }
@@ -223,21 +237,57 @@ export function attachGraphInput<N, E>(
   let rightPress: {
     readonly id: number
     readonly point: ScreenPoint
+    readonly panEnabled: boolean
+    moved?: boolean
     pan?: PanState
     releaseMotion?: () => void
     menu?: MouseEvent
+    handledMenu?: 'accepted' | 'declined'
   } | null = null
   const pick = (point: ScreenPoint) =>
     host.pick === undefined ? renderer.pick(point) : host.pick(point)
+  const connectionOwners = Symbol.for('graphspotlight.editing.connectionOwners')
+  const menuBlocked = () => {
+    if (disposed || options.contextMenuBlocked?.() === true) return true
+    const owners = Reflect.get(surface, connectionOwners) as
+      Set<() => boolean> | undefined
+    for (const ownsConnection of owners ?? []) {
+      if (ownsConnection()) return true
+    }
+    return false
+  }
   const publishMenu = (
     picked: PickResult<N, E> | null,
     nativeEvent: MouseEvent | KeyboardEvent,
     trigger: 'pointer' | 'keyboard'
-  ) => {
-    const event = contextMenuEventFromPick(picked, host.getViewport(), {
-      trigger
+  ): boolean => {
+    if (!options.onContextMenu || menuBlocked()) return false
+    const viewport = host.getViewport()
+    const placement =
+      options.includeItemAnchor &&
+      (picked?.type === 'node' || picked?.type === 'edge')
+        ? resolveGraphItemAnchor(
+            renderer,
+            {
+              type: picked.type,
+              id: picked.type === 'node' ? picked.nodeId : picked.edgeId
+            },
+            viewport
+          )
+        : undefined
+    const event = contextMenuEventFromPick(picked, viewport, {
+      trigger,
+      anchor: placement?.status === 'visible' ? placement.anchor : undefined
     })
-    if (event) options.onContextMenu?.({ ...event, nativeEvent })
+    if (!event) return false
+    const wasPrevented = nativeEvent.defaultPrevented
+    const handled = options.onContextMenu({ ...event, nativeEvent })
+    const accepted =
+      handled === true ||
+      (handled !== false && !wasPrevented && nativeEvent.defaultPrevented)
+    if (accepted && nativeEvent.type !== 'pointerdown')
+      nativeEvent.preventDefault()
+    return accepted
   }
   const controller = createGraphInputController(host, renderer, {
     ...options,
@@ -249,12 +299,11 @@ export function attachGraphInput<N, E>(
       options.onHoverChange?.(picked)
     },
     onClick(picked, input) {
-      anchor =
+      lastItem =
         picked?.type === 'node' || picked?.type === 'edge'
           ? {
               type: picked.type,
-              id: picked.type === 'node' ? picked.nodeId : picked.edgeId,
-              point: picked.worldPoint
+              id: picked.type === 'node' ? picked.nodeId : picked.edgeId
             }
           : null
       options.onClick?.(picked, input)
@@ -263,10 +312,8 @@ export function attachGraphInput<N, E>(
       options.onLongPress || options.onContextMenu
         ? (picked, input) => {
             options.onLongPress?.(picked, input)
-            if (!disposed && options.onContextMenu && input.nativeEvent) {
-              graphTouchMenu = true
-              publishMenu(picked, input.nativeEvent, 'pointer')
-            }
+            if (!disposed && input.nativeEvent)
+              graphTouchMenu = publishMenu(picked, input.nativeEvent, 'pointer')
           }
         : undefined,
     onCapture(id, active) {
@@ -318,8 +365,13 @@ export function attachGraphInput<N, E>(
     suppressRightMenu =
       reason !== undefined ||
       outside ||
+      press.moved === true ||
       press.pan !== undefined ||
-      press.menu !== undefined
+      press.menu !== undefined ||
+      press.handledMenu !== undefined
+    preventLateRightMenu =
+      press.handledMenu === 'accepted' ||
+      (deferSecondaryMenu && press.panEnabled)
     const errors: unknown[] = []
     for (const cleanup of [
       press.releaseMotion,
@@ -348,15 +400,22 @@ export function attachGraphInput<N, E>(
     if (
       reason === undefined &&
       !outside &&
+      !press.moved &&
       press.pan === undefined &&
+      !menuBlocked() &&
       press.menu
     )
       publishMenu(pick(point(press.menu)), press.menu, 'pointer')
   }
   const moveRight = (at: ScreenPoint) => {
     const press = rightPress
-    if (!press) return
+    if (!press || press.handledMenu === 'accepted') return
     const policy = resolvePolicy()
+    if (!press.panEnabled) {
+      if (!isClickWithinDragThreshold(press.point, at, policy.dragThresholdPx))
+        press.moved = true
+      return
+    }
     if (policy.pan === false) {
       finishRight('policy-changed')
       return
@@ -394,11 +453,13 @@ export function attachGraphInput<N, E>(
   const down = (event: PointerEvent) => {
     if (rightPress) return
     suppressRightMenu = false
+    preventLateRightMenu = false
     graphTouchMenu = false
-    keyboardMenu = false
+    keyboardMenu = undefined
+    const panEnabled = !!options.rightButtonPan && resolvePolicy().pan !== false
     if (
-      options.rightButtonPan &&
-      resolvePolicy().pan !== false &&
+      (panEnabled || options.onContextMenu) &&
+      !menuBlocked() &&
       captured.size === 0 &&
       !event.defaultPrevented &&
       event.isPrimary !== false &&
@@ -406,7 +467,8 @@ export function attachGraphInput<N, E>(
       event.button === 2 &&
       isGraphInputTarget(surface, event.target)
     ) {
-      rightPress = { id: event.pointerId, point: point(event) }
+      rightPress = { id: event.pointerId, point: point(event), panEnabled }
+      if (!panEnabled) return
       try {
         surface.setPointerCapture?.(event.pointerId)
       } catch {
@@ -461,32 +523,58 @@ export function attachGraphInput<N, E>(
     if (event.defaultPrevented || !isGraphInputTarget(surface, event.target))
       return
     if (keyboardMenu && event.button !== 2 && !event.ctrlKey) {
-      keyboardMenu = false
+      if (keyboardMenu === 'accepted') event.preventDefault()
+      keyboardMenu = undefined
       return
     }
     if ('pointerType' in event && event.pointerType === 'touch') {
       if (
         options.onContextMenu &&
-        (graphTouchMenu || captured.size > 0) &&
+        graphTouchMenu &&
         resolvePolicy().touchOwnership !== 'page'
       )
         event.preventDefault()
       return
     }
-    if (event.button === 2 && (rightPress || suppressRightMenu)) {
-      event.preventDefault()
-      if (rightPress && !rightPress.pan) rightPress.menu = event
-      else suppressRightMenu = false
+    if (event.button === 2 && suppressRightMenu) {
+      if (preventLateRightMenu) event.preventDefault()
+      suppressRightMenu = false
+      preventLateRightMenu = false
       return
     }
-    if (options.onContextMenu) publishMenu(pick(point(event)), event, 'pointer')
+    if (menuBlocked() || captured.size > 0) return
+    const at = point(event)
+    if (event.button === 2 && rightPress) {
+      const press = rightPress
+      if (deferSecondaryMenu && press.panEnabled) {
+        event.preventDefault()
+        if (!press.pan && !press.moved) press.menu = event
+      } else if (press.handledMenu === 'accepted') event.preventDefault()
+      else if (
+        press.handledMenu === undefined &&
+        !press.pan &&
+        !press.moved &&
+        inside(at)
+      ) {
+        // The browser decides now. A handler that opens a menu owns the
+        // press; a handler that declines leaves the native action available.
+        press.handledMenu = publishMenu(pick(at), event, 'pointer')
+          ? 'accepted'
+          : 'declined'
+      }
+      return
+    }
+    if (inside(at)) publishMenu(pick(at), event, 'pointer')
   }
   const menuKey = (event: KeyboardEvent) => {
-    keyboardMenu = false
+    keyboardMenu = undefined
     if (
       event.target !== surface ||
       event.defaultPrevented ||
       event.repeat ||
+      rightPress !== null ||
+      captured.size > 0 ||
+      menuBlocked() ||
       event.isComposing ||
       event.altKey ||
       event.ctrlKey ||
@@ -494,35 +582,31 @@ export function attachGraphInput<N, E>(
       (event.key !== 'ContextMenu' && !(event.shiftKey && event.key === 'F10'))
     )
       return
-    keyboardMenu = true
-    const focused = host.pickFocused?.()
-    if (focused && focused.type !== 'miss') {
-      publishMenu(focused, event, 'keyboard')
+    const { selectedNodeIds, selectedEdgeIds } = host.getInteractionState()
+    const lastSelection =
+      lastItem &&
+      (lastItem.type === 'node' ? selectedNodeIds : selectedEdgeIds).includes(
+        lastItem.id
+      )
+        ? lastItem
+        : selectedNodeIds.length > 0
+          ? { type: 'node' as const, id: selectedNodeIds.at(-1)! }
+          : selectedEdgeIds.length > 0
+            ? { type: 'edge' as const, id: selectedEdgeIds.at(-1)! }
+            : undefined
+    const focused = host.pickFocused?.(lastSelection, true)
+    if (focused?.type === 'node' || focused?.type === 'edge') {
+      keyboardMenu = publishMenu(focused, event, 'keyboard')
+        ? 'accepted'
+        : 'declined'
       return
     }
     const view = host.getViewport()
-    if (anchor) {
-      const at = worldToScreen(view, anchor.point)
-      if (inside(at)) {
-        const candidate = pick(at)
-        if (
-          (candidate?.type === 'node' &&
-            anchor.type === 'node' &&
-            candidate.nodeId === anchor.id) ||
-          (candidate?.type === 'edge' &&
-            anchor.type === 'edge' &&
-            candidate.edgeId === anchor.id)
-        ) {
-          publishMenu(candidate, event, 'keyboard')
-          return
-        }
-      }
-    }
     const fallback = {
       x: Math.min(16, view.width / 2),
       y: Math.min(16, view.height / 2)
     }
-    publishMenu(
+    keyboardMenu = publishMenu(
       {
         type: 'canvas',
         screenPoint: fallback,
@@ -531,8 +615,13 @@ export function attachGraphInput<N, E>(
       event,
       'keyboard'
     )
+      ? 'accepted'
+      : 'declined'
   }
-  const leave = () => controller.pointerLeave()
+  const leave = () => {
+    if (rightPress && !rightPress.panEnabled) finishRight('pointer-left')
+    controller.pointerLeave()
+  }
   const escape = (event: KeyboardEvent) => {
     if (!isGraphGestureEscape(event)) return
     if (rightPress) finishRight('escape')

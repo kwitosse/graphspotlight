@@ -120,6 +120,18 @@ export interface SpatialScene {
   readonly edges: ScreenIndex
 }
 
+const MIN_EDGE_BOUNDS_PADDING = 6
+const EDGE_BOUNDS_PADDING_PER_STROKE = 5
+
+export function worldEdgeBoundsZoomBreak(width: number, minimum: number) {
+  return (
+    Math.max(
+      minimum,
+      MIN_EDGE_BOUNDS_PADDING / EDGE_BOUNDS_PADDING_PER_STROKE
+    ) / width
+  )
+}
+
 export function createSpatialScene<NodeData, EdgeData>(
   snapshot: RenderSnapshot<NodeData, EdgeData>,
   overrides: {
@@ -151,7 +163,11 @@ export function createSpatialScene<NodeData, EdgeData>(
     const custom = overrides.edgeBounds?.get(edge.key)
     if (custom) return custom
     const geometry = geometries.get(edge.key)!
-    const padding = Math.max(6, edge.style.strokeWidth * 5) + 1
+    const padding =
+      Math.max(
+        MIN_EDGE_BOUNDS_PADDING,
+        edge.style.strokeWidth * EDGE_BOUNDS_PADDING_PER_STROKE
+      ) + 1
     const markers = resolveEdgeMarkerGeometries(
       edge,
       geometry,

@@ -1,4 +1,8 @@
 import { corePackageName, type PackageInfo } from '@graphspotlight/core'
+export {
+  GRAPHORA_NODE_SIZE_ATTRIBUTE,
+  readAppNodeSize
+} from '@graphspotlight/core'
 
 export const rendererPackageName = '@graphspotlight/renderer'
 export { createEdgeAutoPan, type EdgeAutoPanOptions } from './edge-auto-pan.js'
@@ -60,7 +64,8 @@ export const rendererPackageDependencies = [corePackageName] as const
 export {
   DEFAULT_INTERACTION_RENDER_STATE,
   DEFAULT_RENDER_THEME,
-  exportGraphImage
+  exportGraphImage,
+  resolveGraphItemAnchor
 } from './contract.js'
 export { exportGraphSvg } from './contract.js'
 export type {
@@ -108,6 +113,9 @@ export type {
   GraphImageExportOptions,
   GraphImageExportType,
   GraphRenderer,
+  GraphItemRef,
+  GraphItemAnchor,
+  GraphItemAnchorResult,
   GraphRenderFrame,
   GraphRendererFrameCapability,
   InteractionRenderState,
@@ -138,6 +146,7 @@ export type {
   InteractionItemStyleInput,
   InteractionRenderStateInput,
   InteractionStyleInput,
+  InteractionStyleMode,
   LabelStyleInput,
   NodeStyleInput,
   RenderThemeInput,
@@ -308,6 +317,7 @@ export {
 export type {
   NodeLabelPresentationOptions,
   NodeLabelSizeOptions,
+  WorldLabelSizeOptions,
   PositionedRenderLabel,
   RenderLabelLayouts,
   RenderLabelLayoutOptions
@@ -386,3 +396,8 @@ export type {
   StyleTransitionPaint,
   StyleTransitionReport
 } from './style-transitions.js'
+
+export {
+  createWorldStrokeScaler,
+  type WorldStrokeOptions
+} from './world-strokes.js'

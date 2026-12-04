@@ -55,12 +55,19 @@ export interface GraphEngineLayoutOptions {
 export interface GraphEngineViewportAnimationOptions extends GraphAnimationOptions {
   /** Continue a camera-only animation across valid source and group updates. Defaults to cancel. */
   readonly graphUpdates?: 'cancel' | 'continue'
+  /** Adopt an explicit target zoom range. A target from this engine’s getFitViewport opts in automatically. */
+  readonly useTargetZoomLimits?: boolean
 }
 
 export interface GraphEngineLayoutAnimationOptions
   extends GraphAnimationOptions, GraphEngineLayoutOptions {
   /** Explicit starts for newly visible members, e.g. their former group center. */
   readonly fromPositions?: readonly LayoutNodePosition[]
+  /**
+   * Allow an immediate zoom or fit to take over the camera while positions
+   * keep animating. Defaults to cancelling the layout.
+   */
+  readonly cameraUpdates?: 'cancel' | 'continue-layout'
 }
 
 export interface GraphEngineLayoutApplication {

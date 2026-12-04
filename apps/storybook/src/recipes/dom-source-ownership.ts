@@ -4,6 +4,8 @@ import {
   isGraphGestureEscape,
   isGraphInputTarget,
   isGraphWheelTarget,
+  tooltipEventFromPick,
+  type GraphTooltipEvent,
   type GraphDomInputHandle,
   type GraphDomInputOptions,
   type GraphInputHost,
@@ -13,13 +15,28 @@ import {
 } from '@graphspotlight/interactions'
 import {
   CanvasGraphRenderer,
+  resolveGraphItemAnchor,
   worldToScreen,
-  type HtmlGraphLayer
+  type GraphItemAnchor,
+  type GraphItemAnchorResult,
+  type GraphItemRef,
+  type GraphRenderer,
+  type GraphRenderFrame,
+  type RenderSnapshot,
+  type HtmlGraphLayer,
+  type PickResult
 } from '@graphspotlight/renderer'
 import type { RawGraph } from '@graphspotlight/core'
 
 export type DomSourceAction =
-  'read' | 'preserve' | 'replace' | 'detach' | 'attach' | 'reset camera'
+  | 'read'
+  | 'preserve'
+  | 'replace'
+  | 'detach'
+  | 'attach'
+  | 'reset camera'
+  | 'native menus'
+  | 'toggle edge paint'
 
 const initialGraph: RawGraph = {
   nodes: [
@@ -29,15 +46,75 @@ const initialGraph: RawGraph = {
   edges: [{ id: 'send', source: 'gateway', target: 'storage' }]
 }
 
+function describeAnchor(anchor: GraphItemAnchor | undefined) {
+  if (anchor?.type === 'node') {
+    const bounds = anchor.bounds
+    return {
+      type: anchor.type,
+      bounds: {
+        left: bounds.left,
+        top: bounds.top,
+        right: bounds.right,
+        bottom: bounds.bottom
+      }
+    }
+  }
+  if (anchor?.type === 'edge')
+    return {
+      type: anchor.type,
+      source: anchor.source,
+      target: anchor.target,
+      midpoint: anchor.midpoint
+    }
+}
+
+function reportEdgeAnchor(
+  result: GraphItemAnchorResult,
+  legacyAnchor: () => GraphItemAnchor | undefined
+) {
+  switch (result.status) {
+    case 'visible':
+      return { status: result.status, anchor: describeAnchor(result.anchor) }
+    case 'hidden':
+      return { status: result.status }
+    case 'unknown':
+      return { status: result.status, anchor: describeAnchor(legacyAnchor()) }
+  }
+}
+
+class ReportingCanvas extends CanvasGraphRenderer {
+  onPaint?: () => void
+
+  override render(snapshot: RenderSnapshot, frame?: GraphRenderFrame) {
+    super.render(snapshot, frame)
+    this.onPaint?.()
+  }
+}
+
 export function mountDomSourceOwnership(
   host: HTMLElement,
   publish: (value: unknown) => void
 ) {
-  const renderer = new CanvasGraphRenderer()
+  const renderer = new ReportingCanvas()
   const engine = createGraphEngine({ graph: initialGraph, renderer })
   const inputHost: GraphInputHost = engine
-  let contextMenu: { type: string; trigger: string } | undefined
+  const geometry: GraphRenderer = renderer
+  const inputRenderer = {
+    pick: geometry.pick.bind(geometry),
+    getItemAnchorResult: geometry.getItemAnchorResult?.bind(geometry)
+  }
+  let contextMenu:
+    | {
+        type: string
+        trigger: string
+        nativeType: string
+        anchor?: ReturnType<typeof describeAnchor>
+      }
+    | undefined
+  let hovered: PickResult | null = null
   let activity = 'ready'
+  let nativeMenuTiming = false
+  let edgePaintHidden = false
   let updateResult: GraphSourceUpdateResult | undefined
   let dragStatus: string | undefined
   let panEnded: string | undefined
@@ -53,6 +130,26 @@ export function mountDomSourceOwnership(
     const node = engine.store.getNode('gateway')
     const viewport = engine.getViewport()
     const state = engine.getInteractionState()
+    const target: GraphItemRef | undefined =
+      hovered?.type === 'node'
+        ? { type: 'node', id: hovered.nodeId }
+        : hovered?.type === 'edge'
+          ? { type: 'edge', id: hovered.edgeId }
+          : undefined
+    const pickedAnchor =
+      target && resolveGraphItemAnchor(geometry, target, viewport)
+    const anchor =
+      pickedAnchor?.status === 'visible' ? pickedAnchor.anchor : undefined
+    const tooltip: GraphTooltipEvent | null = tooltipEventFromPick(
+      hovered,
+      viewport,
+      { anchor }
+    )
+    const edge: GraphItemRef = { type: 'edge', id: 'send' }
+    const edgeAnchor = reportEdgeAnchor(
+      renderer.getItemAnchorResult(edge, undefined, viewport),
+      () => renderer.getItemAnchor(edge, viewport)
+    )
     publish({
       activity,
       updateResult,
@@ -71,9 +168,17 @@ export function mountDomSourceOwnership(
       focused: host.ownerDocument.activeElement === host,
       focusedTarget: inputHost.pickFocused?.()?.type,
       contextMenu,
+      tooltipAnchor: describeAnchor(tooltip?.anchor),
+      edgeAnchorStatus: edgeAnchor.status,
+      edgeAnchor: edgeAnchor.anchor,
+      legacyEdgeAnchor: describeAnchor(
+        geometry.getItemAnchor?.(edge, viewport)
+      ),
       zoomPhases: zoomPhases.slice(-4)
     })
   }
+
+  renderer.onPaint = report
 
   const layer: HtmlGraphLayer = {
     id: 'activity-controls',
@@ -107,6 +212,9 @@ export function mountDomSourceOwnership(
     initialGraph,
     focusOnPointerDown: true,
     rightButtonPan: true,
+    contextMenuTiming: nativeMenuTiming ? 'native' : 'after-secondary-press',
+    includeItemAnchor: true,
+    contextMenuBlocked: () => dragStatus === 'started',
     cursorFeedback: true,
     onPanLifecycle(event: GraphInputPanLifecycleEvent) {
       switch (event.phase) {
@@ -125,8 +233,18 @@ export function mountDomSourceOwnership(
       report()
     },
     onContextMenu(event) {
-      event.nativeEvent.preventDefault()
-      contextMenu = { type: event.type, trigger: event.trigger }
+      if (nativeMenuTiming && event.type === 'canvas:context-menu') return false
+      contextMenu = {
+        type: event.type,
+        trigger: event.trigger,
+        nativeType: event.nativeEvent.type,
+        anchor: describeAnchor(event.anchor)
+      }
+      report()
+      return true
+    },
+    onHoverChange(picked) {
+      hovered = picked
       report()
     },
     onDeferredGraphUpdateError(error) {
@@ -165,7 +283,7 @@ export function mountDomSourceOwnership(
   let detach: GraphDomInputHandle | undefined
   let retired: GraphDomInputHandle | undefined
   function attach() {
-    detach = attachGraphInput(host, engine, renderer, getOptions())
+    detach = attachGraphInput(host, engine, inputRenderer, getOptions())
     report()
   }
   function refresh(policy: GraphSourceUpdatePolicy) {
@@ -214,6 +332,18 @@ export function mountDomSourceOwnership(
           pointer: isGraphInputTarget(host, layerControl ?? null),
           wheel: isGraphWheelTarget(host, layerControl ?? null)
         }
+      } else if (action === 'native menus') {
+        nativeMenuTiming = true
+        detach?.()
+        attach()
+      } else if (action === 'toggle edge paint') {
+        edgePaintHidden = !edgePaintHidden
+        engine.setStyleRules({
+          edges: edgePaintHidden
+            ? [{ id: 'hide-send', appearance: { edge: { opacity: 0 } } }]
+            : []
+        })
+        engine.render()
       } else if (action === 'detach' && detach) {
         retired = detach
         detach()
@@ -222,10 +352,12 @@ export function mountDomSourceOwnership(
       else if (action === 'reset camera') {
         detach?.controller.cancelGesture('reset')
         engine.setViewport({ center: { x: 0, y: 0 }, zoom: 1 })
+        engine.render()
       }
       report()
     },
     destroy() {
+      renderer.onPaint = undefined
       detach?.()
       unsubscribe()
       host.removeEventListener('keydown', observeKey, true)

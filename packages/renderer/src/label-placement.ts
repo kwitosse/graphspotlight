@@ -1,3 +1,4 @@
+import { legacyLabelBorderWidth } from './label-box.js'
 import { displayDetailAllowsLabel } from './display-detail.js'
 import type { GraphId } from '@graphspotlight/core'
 import type {
@@ -25,7 +26,11 @@ export interface LabelPlacementOptions {
   readonly edgeOrientation?: 'horizontal' | 'along-path'
   /** Slide ordinary edge labels along their own routes and allow their label boxes to overlap. */
   readonly edgeLabelPlacement?: 'around-path' | 'on-path'
+  /** Keep eligible along-path labels at the midpoint when they overlap each other. */
+  readonly pathLabelOverlap?: 'allow'
+  /** Node label threshold for automatic/placement policies. Ignored in all mode. */
   readonly minZoom?: number
+  /** Edge label threshold for automatic/placement policies. Ignored in all mode. */
   readonly edgeMinZoom?: number
   readonly showEdgeLabels?: boolean
   readonly collisionPadding?: number
@@ -92,7 +97,8 @@ export function placeLabelsWithGeometry<NodeData, EdgeData>(
   geometries: ReadonlyMap<string, EdgePathGeometry>,
   measure: LabelBoundsMeasurer,
   options: LabelPlacementOptions = {},
-  context: LabelPlacementContext = {}
+  context: LabelPlacementContext = {},
+  centeredBorderWidth = legacyLabelBorderWidth
 ): LabelPlacementReport {
   const maxChecks = options.maxPlacementChecks ?? 10000
   const routeLabels = options.edgeLabelPlacement === 'on-path'
@@ -167,6 +173,7 @@ export function placeLabelsWithGeometry<NodeData, EdgeData>(
         edge.style.strokeWidth > 0
     )
     .map((edge) => ({
+      key: edge.key,
       geometry: geometries.get(edge.key)!,
       padding: edge.style.strokeWidth * 5 + tolerance
     }))
@@ -193,8 +200,27 @@ export function placeLabelsWithGeometry<NodeData, EdgeData>(
   }
   const occupied: LabelRectangle[] = []
   const occupiedNodeLabels: LabelRectangle[] = []
-  const placements: RenderLabelPlacement[] = []
   const priorityOf = createLabelPriority(snapshot.interaction)
+  const overlappingPathLabels =
+    options.pathLabelOverlap === 'allow' && options.showEdgeLabels !== false
+      ? new Set(
+          snapshot.labels
+            .filter(
+              (label) =>
+                usesEdgeLabelFrame(label, options) &&
+                label.style.rotation !== 'along-edge' &&
+                label.style.pathLabelOverlap === undefined &&
+                label.style.visible &&
+                label.text &&
+                displayDetailAllowsLabel(snapshot, label) &&
+                (snapshot.viewport.zoom >= (options.edgeMinZoom ?? 1) ||
+                  priorityOf(label) > 0)
+            )
+            .map((label) => label.ownerKey)
+        )
+      : undefined
+  const pathBoxes = overlappingPathLabels && new Set<LabelRectangle>()
+  const placements: RenderLabelPlacement[] = []
   const ordered = snapshot.labels
     .map((label, index) => ({
       label,
@@ -280,26 +306,41 @@ export function placeLabelsWithGeometry<NodeData, EdgeData>(
       return true
     }
     const frame = edgeLabelFrame(label, options, geometries, allowCheck)
-    const size = rotatedLabelSize(measured, frame?.angle ?? 0)
+    const allowPathOverlap =
+      frame !== undefined &&
+      label.style.rotation !== 'along-edge' &&
+      label.style.pathLabelOverlap === undefined &&
+      overlappingPathLabels?.has(label.ownerKey)
+    const allowLegacyOverlap =
+      frame !== undefined &&
+      label.style.rotation === 'along-edge' &&
+      label.style.pathLabelOverlap === 'allow'
+    const border = centeredBorderWidth(label.style) ?? 0
+    const size = rotatedLabelSize(
+      { width: measured.width + border, height: measured.height + border },
+      frame?.angle ?? 0
+    )
     const edgeGap = () =>
       gap +
       padding +
       edges.get(label.ownerKey)!.style.strokeWidth * 5 +
       tolerance
     const anchored =
+      !frame &&
       !label.layoutCenter &&
       label.ownerType === 'edge' &&
       label.pathAnchor !== undefined
+    const routeEdge = routeLabels && label.ownerType === 'edge'
     const followRoute =
-      routeLabels &&
-      label.ownerType === 'edge' &&
+      routeEdge &&
       label.layoutCenter === undefined &&
       label.screenOffset === undefined &&
-      !anchored
+      label.pathAnchor === undefined
     const generated = followRoute
       ? routeLabelCandidates(
           sampled(geometries.get(label.ownerKey)!),
-          allowCheck
+          allowCheck,
+          frame?.point
         )
       : frame
         ? [frame.point]
@@ -354,7 +395,7 @@ export function placeLabelsWithGeometry<NodeData, EdgeData>(
         center,
         measured,
         frame?.angle ?? 0,
-        padding
+        padding + border / 2
       )
       if (
         context.clipToViewport !== false &&
@@ -369,11 +410,17 @@ export function placeLabelsWithGeometry<NodeData, EdgeData>(
         nodeBoxes.values(),
         markerBoxes,
         obstacles,
-        routeLabels && label.ownerType === 'edge'
+        routeEdge && label.style.pathLabelOverlap !== 'avoid'
           ? occupiedNodeLabels
           : occupied
       ]) {
         for (const box of group) {
+          if (
+            group === occupied &&
+            !routeEdge &&
+            (allowLegacyOverlap || (allowPathOverlap && pathBoxes?.has(box)))
+          )
+            continue
           if (!checkBudget()) {
             blocked = true
             break
@@ -389,6 +436,7 @@ export function placeLabelsWithGeometry<NodeData, EdgeData>(
       if (blocked) continue
       for (const path of followRoute || onPath?.has(center) ? [] : paths) {
         if (frame && path.geometry === geometries.get(label.ownerKey)) continue
+        if (allowPathOverlap && overlappingPathLabels?.has(path.key)) continue
         if (!checkBudget()) {
           blocked = true
           break
@@ -415,6 +463,7 @@ export function placeLabelsWithGeometry<NodeData, EdgeData>(
         occupied.push(bounds)
         if (routeLabels && label.ownerType === 'node')
           occupiedNodeLabels.push(bounds)
+        if (allowPathOverlap) pathBoxes?.add(bounds)
         placed = true
         break
       }
@@ -562,16 +611,19 @@ function pathLengths(
 
 function routeLabelCandidates(
   points: readonly ScreenPoint[],
-  allowCheck: () => boolean
+  allowCheck: () => boolean,
+  exactMidpoint?: ScreenPoint
 ): readonly ScreenPoint[] {
+  const candidates: ScreenPoint[] = exactMidpoint ? [exactMidpoint] : []
   const cumulative = pathLengths(points, allowCheck)
-  if (cumulative === null) return []
+  if (cumulative === null) return candidates
   const total = cumulative[cumulative.length - 1]
-  if (total <= 0) return []
-  // Try the middle, then alternate along the visible route, leaving the ends to nodes and markers.
+  if (total <= 0) return candidates
+  // A rotation frame supplies the exact midpoint. Then use the same search
+  // as the unrotated case, leaving the ends to nodes and markers.
   const offsets = [8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15]
-  const candidates: ScreenPoint[] = []
   for (const step of offsets) {
+    if (step === 8 && exactMidpoint) continue
     if (!allowCheck()) break
     const { x, y } = pathFrame(points, cumulative, (total * step) / 16)
     candidates.push({ x, y })
@@ -800,23 +852,56 @@ export function rotatedLabelSize(size: RenderSize, angle: number): RenderSize {
   }
 }
 
+function usesEdgeLabelFrame(
+  label: RenderLabel,
+  options: LabelPlacementOptions
+) {
+  if (label.ownerType !== 'edge') return false
+  if (label.style.rotation !== undefined)
+    return label.style.rotation === 'along-edge'
+  return (
+    options.edgeOrientation === 'along-path' &&
+    !label.pathAnchor &&
+    !label.screenOffset &&
+    !label.layoutCenter
+  )
+}
+
 export function edgeLabelFrame(
   label: RenderLabel,
   options: LabelPlacementOptions,
   geometries: ReadonlyMap<string, EdgePathGeometry>,
   allowCheck?: () => boolean
 ) {
-  if (
-    options.edgeOrientation !== 'along-path' ||
-    label.ownerType !== 'edge' ||
-    label.pathAnchor ||
-    label.screenOffset ||
-    label.layoutCenter
-  )
-    return undefined
+  if (!usesEdgeLabelFrame(label, options)) return undefined
   const geometry = geometries.get(label.ownerKey)
   if (!geometry) return undefined
-  const points = samplePath(geometry)
+  const legacy = label.style.rotation === 'along-edge'
+  if (legacy && geometry.kind === 'loop') {
+    const sweep = loopSweep(geometry)
+    const theta = geometry.startAngle + sweep / 2
+    return {
+      point: {
+        x: geometry.center.x + geometry.radius * Math.cos(theta),
+        y: geometry.center.y + geometry.radius * Math.sin(theta)
+      },
+      angle:
+        geometry.radius > 0 && sweep !== 0
+          ? midpointUprightAngle(-Math.sin(theta), Math.cos(theta))
+          : 0
+    }
+  }
+  if (legacy && geometry.kind === 'line') {
+    const { source, target } = geometry
+    return {
+      point: { x: (source.x + target.x) / 2, y: (source.y + target.y) / 2 },
+      angle: midpointUprightAngle(target.x - source.x, target.y - source.y)
+    }
+  }
+  const points =
+    legacy && geometry.kind === 'quadratic'
+      ? sampleCurvedPath(geometry, 64)
+      : samplePath(geometry)
   const cumulative = [0]
   for (let i = 1; i < points.length; i++) {
     if (allowCheck && !allowCheck()) return undefined
@@ -834,7 +919,10 @@ export function edgeLabelFrame(
   if (geometry.kind === 'loop') {
     tx = geometry.center.y - y
     ty = x - geometry.center.x
-  } else if (geometry.kind === 'quadratic') {
+  } else if (
+    geometry.kind === 'quadratic' &&
+    (!legacy || cumulative[cumulative.length - 1] > 0)
+  ) {
     // Sample lengths locate the half-length parameter; evaluate the original
     // Bézier there so the tangent does not depend on which chord ended first.
     const t = frame.parameter
@@ -848,10 +936,18 @@ export function edgeLabelFrame(
     tx = bx - ax
     ty = by - ay
   }
+  if (legacy) return { point: { x, y }, angle: midpointUprightAngle(tx, ty) }
   let angle = Math.atan2(ty, tx)
   if (angle > Math.PI / 2) angle -= Math.PI
   if (angle <= -Math.PI / 2) angle += Math.PI
   return { point: { x, y }, angle }
+}
+
+function midpointUprightAngle(x: number, y: number) {
+  if (x === 0 && y === 0) return 0
+  // Vertical labels read top to bottom in either edge direction.
+  if (Math.abs(x) <= 1e-12 * Math.abs(y)) return Math.PI / 2
+  return x < 0 ? Math.atan2(-y, -x) : Math.atan2(y, x)
 }
 
 // Keep orientation on accepted bounds during owner-fallback placement without
@@ -939,16 +1035,23 @@ export function labelBoxesOverlap(a: CollisionBox, b: CollisionBox): boolean {
 export function samplePath(geometry: EdgePathGeometry): readonly ScreenPoint[] {
   if (geometry.kind === 'polyline') return geometry.points
   if (geometry.kind === 'line') return [geometry.source, geometry.target]
-  return Array.from({ length: 33 }, (_, index) => {
-    const t = index / 32
+  return sampleCurvedPath(geometry, 32)
+}
+type CurvedPath = Extract<EdgePathGeometry, { kind: 'loop' | 'quadratic' }>
+function loopSweep(geometry: Extract<CurvedPath, { kind: 'loop' }>) {
+  const full = Math.PI * 2
+  return geometry.counterclockwise
+    ? -((geometry.startAngle - geometry.endAngle + full) % full)
+    : (geometry.endAngle - geometry.startAngle + full) % full
+}
+function sampleCurvedPath(
+  geometry: CurvedPath,
+  subdivisions: number
+): readonly ScreenPoint[] {
+  return Array.from({ length: subdivisions + 1 }, (_, index) => {
+    const t = index / subdivisions
     if (geometry.kind === 'loop') {
-      const sweep = geometry.counterclockwise
-        ? -(
-            (geometry.startAngle - geometry.endAngle + Math.PI * 2) %
-            (Math.PI * 2)
-          )
-        : (geometry.endAngle - geometry.startAngle + Math.PI * 2) %
-          (Math.PI * 2)
+      const sweep = loopSweep(geometry)
       const angle = geometry.startAngle + sweep * t
       return {
         x: geometry.center.x + Math.cos(angle) * geometry.radius,

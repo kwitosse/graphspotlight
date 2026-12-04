@@ -160,27 +160,44 @@ Keyboard-triggered menus should provide the screen point where the menu should
 open, such as the focused item center or viewport center, and pass
 `{ trigger: 'keyboard' }`.
 
-On a focusable Vanilla surface, `attachGraphInput` can send the same intents
-through `onContextMenu`. Menu and Shift+F10 prefer the focused item, then the
-last clicked item if it is still under its anchor. A graph-owned touch
-long press uses the existing `policy.longPressMs` timer. Overlays and
-page-owned touches keep their own input.
+On a focusable Vanilla surface, opt into menu requests with `onContextMenu`.
+Pointer and label hits follow the viewer pick policy. Menu and Shift+F10
+prefer visible focus, then the last selected click target that is still
+selected. When selection comes entirely from the application, the adapter
+uses the last selected node, or the last selected edge if there is no node
+selection. Otherwise it requests a canvas menu. A graph-owned touch long
+press uses the existing `policy.longPressMs` timer and can also call
+`onLongPress`. Overlays and page-owned touches keep their own input.
 
 ```ts
 const detach = attachGraphInput(surface, engine, renderer, {
-  rightButtonPan: true,
+  contextMenuTiming: 'native',
+  includeItemAnchor: true,
+  contextMenuBlocked: () => appGestureActive,
   onContextMenu(event) {
-    event.nativeEvent.preventDefault()
+    if (!canOpenMenu(event)) return false
     openMenu(event)
+    return true
   }
 })
 ```
 
-`rightButtonPan` defaults to false and respects `policy.pan` and
-`policy.dragThresholdPx`. A short right click requests a menu. Crossing the
-threshold pans without selecting a node, dragging it or opening its menu.
-When browsers emit the native menu on button-down, the opt-in defers the
-graph action until release and suppresses that early browser menu.
+Return `true` synchronously or call `event.nativeEvent.preventDefault()` when
+the host opens a menu. With `contextMenuTiming: 'native'`, an observer callback
+or a handler that returns `false` leaves the browser default available. For
+long press, return `true` after opening the menu. Each keyboard request or
+long press is reported once. Active graph drags, regions and edge editing
+connections suspend host menu requests. Use `contextMenuBlocked` for
+application-owned gestures.
+
+`rightButtonPan` defaults to false. When enabled it respects `policy.pan`
+and `policy.dragThresholdPx` and defaults to
+`contextMenuTiming: 'after-secondary-press'`. This mode reserves early browser
+menus so a press can become a pan, and only short presses request a host menu.
+Some browsers send `contextmenu` before the mouse moves. Choose `'native'`
+to decide immediately in the native event. If the host opens that menu,
+the same press is consumed and cannot start a pan. If a pan is already active,
+the host does not receive a menu request.
 
 Set `cursorFeedback: true` on `attachGraphInput` to show `pointer` over
 graph items and `grabbing` during a pan. The adapter restores the prior
@@ -195,6 +212,56 @@ single-touch and enabled secondary panning, and retains the existing
 `tooltipEventFromPick` creates node, edge, or canvas tooltip intent payloads
 with screen point, world point, viewport, trigger, and delay metadata. Apps own
 the tooltip DOM, async content, focus behavior, and dismissal.
+
+Set `includeItemAnchor: true` on the Vanilla DOM input to include visible
+renderer geometry in context menu events. It defaults to false. For tooltips,
+read the same geometry and pass it to the existing event helper.
+
+```ts
+import { resolveGraphItemAnchor } from '@graphspotlight/renderer'
+
+const viewport = engine.getViewport()
+const hit = engine.pick(pointer)
+if (hit?.type === 'node') {
+  const result = resolveGraphItemAnchor(
+    renderer,
+    { type: 'node', id: hit.nodeId },
+    viewport
+  )
+  const event = tooltipEventFromPick(hit, viewport, {
+    anchor: result.status === 'visible' ? result.anchor : undefined
+  })
+  showTooltip(event)
+}
+```
+
+`screenPoint` and `anchor` use CSS pixels relative to the graph surface,
+independent of Canvas device pixel ratio. To place an overlay in the document,
+add the surface's client rectangle origin and the window's scroll offset.
+Node anchors contain the visible body bounds, including its native stroke.
+Edge anchors follow the viewport-visible centerline after clipping to the
+endpoint bodies. They contain the visible source, target, and length midpoint.
+The renderer omits anchors when a full current paint is unavailable or the
+visible geometry cannot be determined, such as for custom drawing, dashed
+strokes, or locally altered paths at crossings.
+
+Renderers can implement `getItemAnchorResult(item, snapshot?, viewport?)` to
+distinguish `visible` with an anchor, `hidden` for confirmed absence from the
+painted viewport, and `unknown` for custom geometry or an unavailable matching
+paint. A supplied snapshot identifies the exact paint. Callers with only a
+viewport can request matching camera geometry. Canvas reports `unknown` when
+a painted label remains but body geometry cannot anchor the item.
+
+`resolveGraphItemAnchor()` uses a `visible` or `hidden` result directly and
+consults `getItemAnchor()` when the result is `unknown` or the renderer only
+supports that method. A Canvas subclass that overrides only `getItemAnchor()`
+keeps its override for focus, menus and tooltips. The inherited Canvas
+`getItemAnchorResult()` reports `unknown` for such subclasses, which can
+implement their own visibility evidence by overriding it explicitly.
+Keyboard menus skip `hidden` items and try the visible selection. When
+visibility remains `unknown`, keyboard menus can fall back to the logical
+position. Pointer menus and tooltips keep the pointer's `screenPoint` and omit
+the `anchor` when geometry is unavailable.
 
 Tooltip content should not be the only way to access critical graph
 information. See `accessibility-and-input.md` for the current accessibility and

@@ -103,6 +103,31 @@ The diagram tools resize nodes, edit edge labels and add or move bend points.
 The palette drops new nodes onto the canvas. Each gesture is one undo step, and
 Escape cancels it.
 
+For an app-owned rectangle, store positive world dimensions under
+`GRAPHORA_NODE_SIZE_ATTRIBUTE` (`graphora:nodeSize`). Core exports
+`getSourceNodeSize` and `readAppNodeSize`. The Alpha.2 imports
+`GRAPHORA_NODE_SIZE_ATTRIBUTE` and `readAppNodeSize` from
+`@graphspotlight/renderer` also work.
+
+- `rectangles: {}` enables four short corner names (`nw`, `ne`, `se`, `sw`).
+  Call `tools.resizeRectangle(id, { width, height }, 'ne')` with absolute world
+  dimensions. The default limits per axis are 1 to infinity.
+- `resizeRectangles: true` enables the eight Alpha.2 side and corner handles,
+  exposed as `handle.resizeHandle`. Call
+  `tools.resizeRectangle(id, 'east', { x: 24, y: 0 })` with a world-unit
+  delta. The default limits per axis are 16 to 4096. To constrain a ratio,
+  use `resizeRectangles: { aspectRatio: 'initial' }` or a positive number.
+
+Supply one option. The factory returns `DiagramToolsController` for the
+modern option and `LegacyDiagramToolsController` for the Alpha.2 option.
+Their `resizeRectangle` parameter tuples match the calls above. If the source
+changes during a resize, the modern cancellation reason is `source-change`
+and the Alpha.2 reason is `graph-updated`. Use `DiagramToolsOptions` or
+`LegacyDiagramToolsOptions` for a typed configuration.
+
+Both apply size and center together as one undo step. A rectangle sized only
+through DOM measurement remains ineligible.
+
 ## Align and distribute selected nodes
 
 <a href="../../storybook/?path=/story/node-arrangement--arrange-selected-nodes" target="_self">Run the arrangement story and copy its Canvas guide and keyboard controls</a>.

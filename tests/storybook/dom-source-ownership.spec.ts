@@ -89,28 +89,112 @@ test('DOM input ownership defers live refresh, preserves drag and passes overlay
   await page.mouse.up({ button: 'middle' })
 
   await action('Reset the camera')
+  await surface.scrollIntoViewIfNeeded()
+  const currentBounds = await surface.boundingBox()
+  if (!currentBounds) throw new Error('The graph surface is not visible.')
   const current = await data()
+  await page.mouse.move(
+    currentBounds.x + current.screenPoint.x,
+    currentBounds.y + current.screenPoint.y
+  )
+  // Select the same target for the keyboard menu and wait for its painted style.
   await page.mouse.click(
-    bounds.x + current.screenPoint.x,
-    bounds.y + current.screenPoint.y,
+    currentBounds.x + current.screenPoint.x,
+    currentBounds.y + current.screenPoint.y
+  )
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) => {
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
+      })
+  )
+  await page.mouse.click(
+    currentBounds.x + current.screenPoint.x,
+    currentBounds.y + current.screenPoint.y,
     { button: 'right' }
   )
-  expect((await data()).contextMenu).toEqual({
+  expect((await data()).contextMenu).toMatchObject({
     type: 'node:context-menu',
-    trigger: 'pointer'
+    trigger: 'pointer',
+    anchor: {
+      type: 'node',
+      bounds: { left: expect.any(Number), right: expect.any(Number) }
+    }
   })
+  const tooltipAnchor = (await data()).tooltipAnchor
+  expect(tooltipAnchor).toEqual((await data()).contextMenu.anchor)
   await surface.press('Shift+F10')
-  expect((await data()).contextMenu?.trigger).toBe('keyboard')
+  expect((await data()).contextMenu).toMatchObject({
+    trigger: 'keyboard',
+    anchor: tooltipAnchor
+  })
   const center = (await data()).viewport.center
   await page.mouse.down({ button: 'right' })
   await page.mouse.move(
-    bounds.x + current.screenPoint.x + 45,
-    bounds.y + current.screenPoint.y,
+    currentBounds.x + current.screenPoint.x + 45,
+    currentBounds.y + current.screenPoint.y,
     { steps: 4 }
   )
   await page.mouse.up({ button: 'right' })
   expect((await data()).viewport.center.x).toBeCloseTo(center.x - 45)
   expect((await data()).contextMenu?.trigger).toBe('keyboard')
+
+  await expect.poll(async () => (await data()).edgeAnchor?.type).toBe('edge')
+  expect((await data()).edgeAnchorStatus).toBe('visible')
+  const edgeAnchor = (await data()).edgeAnchor
+  expect((await data()).legacyEdgeAnchor).toEqual(edgeAnchor)
+  await page.mouse.click(
+    currentBounds.x + edgeAnchor.midpoint.x,
+    currentBounds.y + edgeAnchor.midpoint.y,
+    { button: 'right' }
+  )
+  expect((await data()).contextMenu).toMatchObject({
+    type: 'edge:context-menu',
+    trigger: 'pointer',
+    nativeType: 'contextmenu',
+    anchor: edgeAnchor
+  })
+
+  await action('Use native menu timing')
+  await surface.scrollIntoViewIfNeeded()
+  const nativeBounds = await surface.boundingBox()
+  if (!nativeBounds) throw new Error('The graph surface is not visible.')
+  await page.evaluate(() => {
+    document.addEventListener('contextmenu', (event) => {
+      document.body.dataset.menuPrevented = String(event.defaultPrevented)
+    })
+  })
+  await page.mouse.click(
+    nativeBounds.x + nativeBounds.width / 2,
+    nativeBounds.y + nativeBounds.height - 45,
+    { button: 'right' }
+  )
+  await expect(page.locator('body')).toHaveAttribute(
+    'data-menu-prevented',
+    'false'
+  )
+  expect((await data()).contextMenu.type).toBe('edge:context-menu')
+  const nativeTarget = (await data()).screenPoint
+  await page.mouse.click(
+    nativeBounds.x + nativeTarget.x,
+    nativeBounds.y + nativeTarget.y,
+    {
+      button: 'right'
+    }
+  )
+  await expect(page.locator('body')).toHaveAttribute(
+    'data-menu-prevented',
+    'true'
+  )
+  expect((await data()).contextMenu.type).toBe('node:context-menu')
+
+  await action('Toggle edge paint')
+  await expect.poll(async () => (await data()).edgeAnchorStatus).toBe('hidden')
+  expect((await data()).edgeAnchor).toBeUndefined()
+  expect((await data()).legacyEdgeAnchor).toBeUndefined()
+  await action('Toggle edge paint')
+  await expect.poll(async () => (await data()).edgeAnchorStatus).toBe('visible')
+  expect((await data()).edgeAnchor?.type).toBe('edge')
 
   await action('Replace the graph')
   expect(await data()).toMatchObject({

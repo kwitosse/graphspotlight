@@ -5,7 +5,8 @@ import type {
   NodeStyleInput,
   RenderEdge,
   RenderEdgeSource,
-  RenderNode
+  RenderNode,
+  ResolvedInteractionStyleSet
 } from '@graphspotlight/renderer'
 import type { GraphNodeMeasurement } from './node-measurements.js'
 import type { GraphViewProvenance } from './view.js'
@@ -23,6 +24,7 @@ export class RenderRecordCache<N, E> {
       record: RenderNode<N>
       baseStyle: NodeStyleInput | undefined
       interaction: InteractionRenderState
+      interactionStyles: ResolvedInteractionStyleSet
       measurement: Pick<GraphNodeMeasurement, 'width' | 'height'> | undefined
     }
   >()
@@ -32,6 +34,7 @@ export class RenderRecordCache<N, E> {
       record: RenderEdge<E>
       baseStyle: EdgeStyleInput | undefined
       interaction: InteractionRenderState
+      interactionStyles: ResolvedInteractionStyleSet
     }
   >()
 

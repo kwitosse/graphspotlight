@@ -94,3 +94,39 @@ test('app-owned rectangle exposes four corners and accepts pointer and keyboard 
     .poll(async () => (await read()).backupSize)
     .toEqual({ width: 120, height: 60 })
 })
+
+test('Alpha.2 opts into eight named handles and resizes through the delta control', async ({
+  page
+}) => {
+  await page.goto(
+    '/storybook/iframe.html?id=connection-workbench--verify-ports&viewMode=story'
+  )
+  await page
+    .getByRole('checkbox', { name: 'Use Alpha.2 rectangle handles' })
+    .check()
+  await page
+    .getByRole('button', { name: 'Select backup for diagram tools' })
+    .click()
+  const report = page.getByRole('status')
+  const read = async () => JSON.parse((await report.textContent()) ?? '{}')
+  await expect
+    .poll(async () =>
+      (await read()).diagram?.map(
+        (handle: { resizeHandle?: string }) => handle.resizeHandle
+      )
+    )
+    .toEqual([
+      'north-west',
+      'north',
+      'north-east',
+      'east',
+      'south-east',
+      'south',
+      'south-west',
+      'west'
+    ])
+  await page.getByRole('button', { name: 'Resize backup to 120 × 60' }).click()
+  await expect
+    .poll(async () => (await read()).backupSize)
+    .toEqual({ width: 120, height: 60 })
+})
