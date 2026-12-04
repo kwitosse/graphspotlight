@@ -308,6 +308,64 @@ describe('CanvasGraphRenderer', () => {
     renderer.unmount()
   })
 
+  it('distinguishes confirmed hidden paint, unknown visibility and a visible ring', () => {
+    const renderer = new CanvasGraphRenderer()
+    const base = createSnapshot()
+    const viewport = createViewport({ width: 400, height: 240 })
+    const ring = {
+      ...base.nodes[0],
+      radius: 300,
+      size: { width: 600, height: 600 },
+      style: {
+        ...base.nodes[0].style,
+        shape: 'circle' as const,
+        fill: 'transparent',
+        stroke: '#d00',
+        strokeWidth: 2
+      }
+    }
+    const frame = { ...base, viewport, edges: [], labels: [], nodes: [ring] }
+    const item = { id: ring.id, type: 'node' as const }
+    renderer.mount(
+      new FakeContainer(
+        new FakeCanvas(new FakeCanvasContext())
+      ) as unknown as HTMLElement
+    )
+    renderer.resize(viewport)
+    expect(renderer.getItemAnchorResult(item)).toEqual({ status: 'unknown' })
+    renderer.render(frame)
+    expect(renderer.getItemAnchorResult(item, frame)).toEqual({
+      status: 'hidden'
+    })
+    expect(renderer.getItemAnchor(item, viewport)).toBeUndefined()
+    expect(renderer.getItemAnchorResult(item, { ...frame })).toEqual({
+      status: 'unknown'
+    })
+
+    const labeled = {
+      ...frame,
+      labels: base.labels
+        .filter((label) => label.ownerType === 'node')
+        .map((label) => ({ ...label, layoutCenter: { x: 0, y: 0 } }))
+    }
+    renderer.render(labeled)
+    expect(renderer.getItemAnchorResult(item, labeled)).toEqual({
+      status: 'unknown'
+    })
+
+    const visible = { ...frame, nodes: [{ ...ring, radius: 229 }] }
+    renderer.render(visible)
+    expect(renderer.getItemAnchorResult(item, visible)).toMatchObject({
+      status: 'visible',
+      anchor: { type: 'node' }
+    })
+    renderer.resize(viewport)
+    expect(renderer.getItemAnchorResult(item, visible)).toEqual({
+      status: 'unknown'
+    })
+    renderer.unmount()
+  })
+
   it('keeps a visible loop midpoint on the clipped viewport boundary', () => {
     const renderer = new CanvasGraphRenderer()
     const base = createSnapshot()

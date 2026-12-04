@@ -1,4 +1,3 @@
-import type { ViewportState } from './viewport.js'
 import type { GraphRegionNode } from './region-contract.js'
 import {
   CanvasLayerRuntime,
@@ -96,6 +95,7 @@ import type {
   GraphRenderer,
   GraphItemRef,
   GraphItemAnchor,
+  GraphItemAnchorResult,
   PickResult,
   LabelPickResult,
   RenderEdge,
@@ -106,7 +106,8 @@ import {
   screenToWorld,
   worldToScreen,
   type ScreenPoint,
-  type ViewportSize
+  type ViewportSize,
+  type ViewportState
 } from './viewport.js'
 import {
   distanceToEdgePath,
@@ -116,6 +117,26 @@ import {
 } from './edge-geometry.js'
 
 const DEFAULT_SIZE: ViewportSize = Object.freeze({ width: 1, height: 1 })
+const UNKNOWN_ANCHOR = Object.freeze({ status: 'unknown' } as const)
+const HIDDEN_ANCHOR = Object.freeze({ status: 'hidden' } as const)
+
+function labelInViewport(
+  label: PositionedRenderLabel,
+  width: number,
+  height: number
+) {
+  const extent = label.screenExtent ?? label.textLayout
+  return inViewport(
+    {
+      minX: label.screenPoint.x - extent.width / 2,
+      maxX: label.screenPoint.x + extent.width / 2,
+      minY: label.screenPoint.y - extent.height / 2,
+      maxY: label.screenPoint.y + extent.height / 2
+    },
+    width,
+    height
+  )
+}
 
 export class CanvasGraphRenderer<
   NodeData = unknown,
@@ -146,6 +167,9 @@ export class CanvasGraphRenderer<
     snapshot: RenderSnapshot<NodeData, EdgeData>
     scene: SpatialScene | null
     visuals: ResolvedCanvasVisuals<NodeData, EdgeData> | null
+    labels: readonly PositionedRenderLabel[]
+    styles: StylePaintSample | null
+    flow: EdgeFlowReport | null
     rasterEligible: boolean
   } | null = null
   get frame(): GraphRendererFrameCapability | undefined {
@@ -611,6 +635,9 @@ export class CanvasGraphRenderer<
       snapshot,
       scene: painted.scene,
       visuals: painted.visuals,
+      labels: painted.labels,
+      styles: painted.styles,
+      flow: painted.flow,
       rasterEligible
     }
     let styleSample = painted.styles
@@ -766,22 +793,9 @@ export class CanvasGraphRenderer<
       )
       report = resolved.placementReport
       paintedLabels = resolved.labels
-      for (const label of resolved.labels) {
-        const extent = label.screenExtent ?? label.textLayout
-        if (
-          inViewport(
-            {
-              minX: label.screenPoint.x - extent.width / 2,
-              maxX: label.screenPoint.x + extent.width / 2,
-              minY: label.screenPoint.y - extent.height / 2,
-              maxY: label.screenPoint.y + extent.height / 2
-            },
-            width,
-            height
-          )
-        )
+      for (const label of resolved.labels)
+        if (labelInViewport(label, width, height))
           this.drawLabel(context, label, snapshot.theme.backgroundColor)
-      }
       this.layers.drawCanvas('overlay', context, snapshot, options.layerIds)
       if (options.includeHtml) this.layers.drawHtml(snapshot)
       return {
@@ -1235,9 +1249,30 @@ export class CanvasGraphRenderer<
     item: GraphItemRef,
     viewport?: ViewportState
   ): GraphItemAnchor | undefined {
+    const result = this.resolvePaintedItemAnchor(item, viewport)
+    return result.status === 'visible' ? result.anchor : undefined
+  }
+
+  getItemAnchorResult(
+    item: GraphItemRef,
+    snapshot?: RenderSnapshot<NodeData, EdgeData>
+  ): GraphItemAnchorResult {
+    return this.resolvePaintedItemAnchor(item, snapshot?.viewport, snapshot)
+  }
+
+  private resolvePaintedItemAnchor(
+    item: GraphItemRef,
+    viewport?: ViewportState,
+    expectedSnapshot?: RenderSnapshot<NodeData, EdgeData>
+  ): GraphItemAnchorResult {
     const paint = this.lastNativePaint
-    if (!paint || paint.snapshot !== this.lastSnapshot || !this.canvas)
-      return undefined
+    if (
+      !paint ||
+      paint.snapshot !== this.lastSnapshot ||
+      !this.canvas ||
+      (expectedSnapshot && expectedSnapshot !== paint.snapshot)
+    )
+      return UNKNOWN_ANCHOR
     const { snapshot, scene, visuals } = paint
     const view = snapshot.viewport
     if (
@@ -1250,35 +1285,70 @@ export class CanvasGraphRenderer<
           viewport.center.x !== view.center.x ||
           viewport.center.y !== view.center.y))
     )
-      return undefined
+      return UNKNOWN_ANCHOR
 
     const key = String(item.id)
+    const hiddenBody = () =>
+      paint.labels.some(
+        (label) =>
+          label.ownerType === item.type &&
+          label.ownerKey === key &&
+          label.style.visible &&
+          label.text.length > 0 &&
+          labelInViewport(label, view.width, view.height)
+      )
+        ? UNKNOWN_ANCHOR
+        : HIDDEN_ANCHOR
+
     if (item.type === 'node') {
       const node = snapshot.nodes.find((candidate) => candidate.key === key)
-      if (
-        !node?.style.visible ||
-        node.style.opacity <= 0 ||
-        visuals?.nodes.has(key)
-      )
-        return undefined
-      return visibleNodeAnchor(node, view)
+      if (!node?.style.visible || node.style.opacity <= 0) return hiddenBody()
+      if (visuals?.nodes.has(key)) return UNKNOWN_ANCHOR
+      const anchor = visibleNodeAnchor(node, view, paint.styles?.nodes.get(key))
+      return anchor
+        ? { status: 'visible', anchor }
+        : anchor === null
+          ? hiddenBody()
+          : UNKNOWN_ANCHOR
     }
 
-    const edge = snapshot.edges.find((candidate) => candidate.key === key)
+    const index = snapshot.edges.findIndex((candidate) => candidate.key === key)
+    const edge = snapshot.edges[index]
+    if (!edge?.style.visible || edge.style.opacity <= 0) return hiddenBody()
+    if (visuals?.edges.has(key) || scene?.crossingDisplays.has(key))
+      return UNKNOWN_ANCHOR
     if (
-      !edge?.style.visible ||
-      edge.style.opacity <= 0 ||
-      edge.style.strokeWidth <= 0 ||
-      isTransparentEdgePaint(edge.style.stroke) ||
-      edge.style.strokeDash?.length ||
-      visuals?.edges.has(key) ||
-      scene?.crossingDisplays.has(key)
+      scene &&
+      !paint.flow &&
+      !inViewport(scene.edgeBounds[index], view.width, view.height)
     )
-      return undefined
+      return hiddenBody()
+
+    const stroke = paint.styles?.edges.get(key)?.stroke ?? edge.style.stroke
+    if (isTransparentEdgePaint(stroke)) {
+      return paint.flow?.dots.some((dot) => dot.edgeKey === key)
+        ? UNKNOWN_ANCHOR
+        : hiddenBody()
+    }
     const geometry = (scene?.geometries ?? resolveEdgeGeometries(snapshot)).get(
       key
     )
-    return geometry && visibleEdgeAnchor(geometry, view)
+    if (!geometry) return UNKNOWN_ANCHOR
+    if (edge.style.strokeWidth <= 0) {
+      const markers =
+        scene?.edgeMarkers.get(key) ??
+        resolveEdgeMarkerGeometries(
+          edge,
+          geometry,
+          snapshot.displayDetail?.arrows ?? true
+        )
+      return markers.length ? UNKNOWN_ANCHOR : hiddenBody()
+    }
+    if (edge.style.strokeDash?.length) return UNKNOWN_ANCHOR
+    // A clipped centerline can miss while its stroke or an endpoint marker
+    // still paints the viewport. An absent centerline is not absence of paint.
+    const anchor = visibleEdgeAnchor(geometry, view)
+    return anchor ? { status: 'visible', anchor } : UNKNOWN_ANCHOR
   }
 
   getCustomNodeBounds(
@@ -1763,6 +1833,7 @@ export class CanvasGraphRenderer<
     ) {
       // Reassigning an unchanged canvas dimension clears its backing store.
       this.invalidateViewportRaster()
+      this.lastNativePaint = null
       this.canvas.width = width
       this.canvas.height = height
     }

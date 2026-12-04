@@ -196,6 +196,46 @@ describe('GraphEngine', () => {
     engine.destroy()
   })
 
+  it('skips known hidden focus and keeps the logical fallback for unknown visibility', () => {
+    let status: 'hidden' | 'unknown' = 'hidden'
+    const renderer: GraphEngineRenderer = {
+      mount: vi.fn(),
+      unmount: vi.fn(),
+      resize: vi.fn(),
+      render: vi.fn(),
+      pick: () => null,
+      getItemAnchorResult: (item) => ({
+        status: item.id === 'box' ? 'unknown' : status
+      })
+    }
+    const engine = createGraphEngine({
+      graph: {
+        nodes: [
+          { id: 'box', position: { x: -60, y: 0 } },
+          { id: 'ring', position: { x: 0, y: 0 } }
+        ],
+        edges: [{ id: 'edge', source: 'box', target: 'ring' }]
+      },
+      renderer,
+      resizeObserverFactory: null
+    })
+    engine.mount(testContainer({ width: 400, height: 240 }))
+    const fallback = { type: 'node' as const, id: 'box' }
+    engine.setInteractionState({ focusedNodeId: 'ring' })
+    expect(engine.pickFocused(fallback, true)).toMatchObject({ nodeId: 'box' })
+    expect(engine.pickFocused(undefined, true)).toBeNull()
+    expect(engine.pickFocused(fallback)).toMatchObject({ nodeId: 'ring' })
+    status = 'unknown'
+    expect(engine.pickFocused(fallback, true)).toMatchObject({ nodeId: 'ring' })
+
+    engine.setInteractionState({ focusedNodeId: null, focusedEdgeId: 'edge' })
+    status = 'hidden'
+    expect(engine.pickFocused(fallback, true)).toMatchObject({ nodeId: 'box' })
+    status = 'unknown'
+    expect(engine.pickFocused(fallback, true)).toMatchObject({ edgeId: 'edge' })
+    engine.destroy()
+  })
+
   it('constructs with an existing GraphStore', () => {
     const store = createGraphStore({
       nodes: [{ id: 1 }, { id: 2 }],

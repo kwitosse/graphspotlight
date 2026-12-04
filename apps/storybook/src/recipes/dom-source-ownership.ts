@@ -17,6 +17,7 @@ import {
   CanvasGraphRenderer,
   worldToScreen,
   type GraphItemAnchor,
+  type GraphItemAnchorResult,
   type GraphItemRef,
   type GraphRenderer,
   type GraphRenderFrame,
@@ -120,6 +121,10 @@ export function mountDomSourceOwnership(
       viewport,
       { anchor }
     )
+    const edgeAnchorResult: GraphItemAnchorResult =
+      geometry.getItemAnchorResult?.({ type: 'edge', id: 'send' }) ?? {
+        status: 'unknown'
+      }
     publish({
       activity,
       updateResult,
@@ -139,6 +144,7 @@ export function mountDomSourceOwnership(
       focusedTarget: inputHost.pickFocused?.()?.type,
       contextMenu,
       tooltipAnchor: describeAnchor(tooltip?.anchor),
+      edgeAnchorStatus: edgeAnchorResult.status,
       edgeAnchor: describeAnchor(
         renderer.getItemAnchor({ type: 'edge', id: 'send' }, viewport)
       ),

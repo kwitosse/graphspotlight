@@ -42,28 +42,29 @@ function halfSpan(
   return along - corner + corner * Math.sqrt(Math.max(0, 1 - ratio * ratio))
 }
 
-/** Intersect a native node body and its Canvas stroke with the viewport. */
+/** A null result certifies that the native body and stroke miss the viewport. */
 export function visibleNodeAnchor(
   node: RenderNode,
-  view: ViewportState
-): GraphItemAnchor | undefined {
+  view: ViewportState,
+  paint?: Readonly<{ fill?: string; stroke?: string }>
+): GraphItemAnchor | null | undefined {
   const center = worldToScreen(view, node.position)
   const extent = nodeExtent(node)
   const width = extent.x * view.zoom
   const height = extent.y * view.zoom
-  const stroke = isTransparentEdgePaint(node.style.stroke)
+  const stroke = isTransparentEdgePaint(paint?.stroke ?? node.style.stroke)
     ? 0
     : Math.max(0, node.style.strokeWidth / 2)
-  const hasFill = !isTransparentEdgePaint(node.style.fill)
+  const hasFill = !isTransparentEdgePaint(paint?.fill ?? node.style.fill)
   if (
     width <= 0 ||
     height <= 0 ||
     view.width <= 0 ||
     view.height <= 0 ||
-    ![center.x, center.y, width, height, stroke].every(Number.isFinite) ||
-    (!hasFill && stroke === 0)
+    ![center.x, center.y, width, height, stroke].every(Number.isFinite)
   )
     return undefined
+  if (!hasFill && stroke === 0) return null
 
   const shape = node.boundary === 'rectangle' ? 'square' : node.style.shape
   const diamond = shape === 'diamond'
@@ -114,7 +115,7 @@ export function visibleNodeAnchor(
   }
   const horizontal = clipAxis(width, height, x, y)
   const vertical = clipAxis(height, width, y, x)
-  if (!horizontal || !vertical) return undefined
+  if (!horizontal || !vertical) return null
   const topLeft = clippedPoint(
     { x: center.x + horizontal[0], y: center.y + vertical[0] },
     view

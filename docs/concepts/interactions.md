@@ -240,6 +240,15 @@ The renderer omits anchors when a full current paint is unavailable or the
 visible geometry cannot be determined, such as for custom drawing, dashed
 strokes, or locally altered paths at crossings.
 
+Renderers can implement `getItemAnchorResult(item, snapshot?)` to distinguish
+`visible` with an anchor, `hidden` for confirmed absence from the painted
+viewport, and `unknown` for custom geometry or an unavailable matching paint.
+When a painted label remains but body geometry cannot anchor the item, Canvas
+reports `unknown`. Keyboard menus skip `hidden` items and try the visible
+selection. For `unknown` and for renderers without this capability, a logical
+position in the viewport remains eligible. The existing `getItemAnchor()`
+continues to return an anchor or `undefined`.
+
 Tooltip content should not be the only way to access critical graph
 information. See `accessibility-and-input.md` for the current accessibility and
 input-mode quality bar.

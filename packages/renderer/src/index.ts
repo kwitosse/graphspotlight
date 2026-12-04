@@ -110,6 +110,7 @@ export type {
   GraphRenderer,
   GraphItemRef,
   GraphItemAnchor,
+  GraphItemAnchorResult,
   GraphRenderFrame,
   GraphRendererFrameCapability,
   InteractionRenderState,

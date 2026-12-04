@@ -160,6 +160,7 @@ import {
 } from './local-artifact-repair.js'
 import {
   createArtifactRepairSnapshot,
+  createPresentationSnapshot,
   createRenderSnapshot
 } from './engine-render-snapshot.js'
 import type { GraphLayoutArtifacts } from './layout-artifacts.js'
@@ -505,11 +506,18 @@ export class GraphEngine<
     const { focusedNodeId, focusedEdgeId } = this.getInteractionState()
     if (focusedNodeId === null && focusedEdgeId === null && !fallback)
       return null
-    const snapshot = createRenderSnapshot(this.state)
+    const renderer = useRenderedAnchor ? this.state.renderer : undefined
+    const snapshot = renderer?.getItemAnchorResult
+      ? createPresentationSnapshot(this.state)
+      : createRenderSnapshot(this.state)
     const locate = (item: GraphItemRef, world: Point) => {
-      const anchor = useRenderedAnchor
-        ? this.state.renderer?.getItemAnchor?.(item, snapshot.viewport)
-        : undefined
+      const result = renderer?.getItemAnchorResult?.(item, snapshot)
+      if (result?.status === 'hidden') return null
+      const anchor = result
+        ? result.status === 'visible'
+          ? result.anchor
+          : undefined
+        : renderer?.getItemAnchor?.(item, snapshot.viewport)
       const screenPoint =
         anchor?.type === 'edge'
           ? anchor.midpoint

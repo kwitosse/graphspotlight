@@ -39,6 +39,11 @@ export interface GraphRenderer<NodeData = unknown, EdgeData = unknown> {
     item: GraphItemRef,
     viewport?: ViewportState
   ): GraphItemAnchor | undefined
+  /** Painted anchor or visibility evidence. A snapshot can require the exact rendered frame. */
+  getItemAnchorResult?(
+    item: GraphItemRef,
+    snapshot?: RenderSnapshot<NodeData, EdgeData>
+  ): GraphItemAnchorResult
   /** Custom node footprints in CSS screen space; absent entries use body bounds. */
   getCustomNodeBounds?(
     snapshot: RenderSnapshot<NodeData, EdgeData>
@@ -331,6 +336,12 @@ export type GraphItemAnchor =
       readonly target: ScreenPoint
       readonly midpoint: ScreenPoint
     }
+
+/** The painted anchor, a proven absence of paint, or an unavailable determination. */
+export type GraphItemAnchorResult =
+  | { readonly status: 'visible'; readonly anchor: GraphItemAnchor }
+  | { readonly status: 'hidden' }
+  | { readonly status: 'unknown' }
 
 export type PickResult<NodeData = unknown, EdgeData = unknown> =
   | NodePickResult<NodeData>
