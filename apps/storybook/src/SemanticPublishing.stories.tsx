@@ -1,6 +1,9 @@
 import { useState } from 'react'
 import { Chrome, Source } from './Chrome'
-import { inspectSemanticPublication } from './recipes/semantic-publishing'
+import {
+  inspectSemanticPublication,
+  publicationModes
+} from './recipes/semantic-publishing'
 import source from './recipes/semantic-publishing?raw'
 
 export default {
@@ -11,9 +14,11 @@ export default {
 export const InspectProvenance = {
   name: 'Trace a summary edge back to its source',
   render: function SemanticPublishing() {
-    const [mode, setMode] = useState<'projection' | 'aggregation'>('projection')
+    const [mode, setMode] =
+      useState<(typeof publicationModes)[number]>('projection')
     const [testFailure, setTestFailure] = useState(false)
-    const report = inspectSemanticPublication(mode, testFailure)
+    const [showGroupLabel, setShowGroupLabel] = useState(true)
+    const report = inspectSemanticPublication(mode, testFailure, showGroupLabel)
     return (
       <Chrome>
         <h1>Trace a summary edge back to its source</h1>
@@ -26,18 +31,28 @@ export const InspectProvenance = {
             View edges{' '}
             <select
               value={mode}
-              onChange={(event) =>
-                setMode(
-                  event.target.value === 'aggregation'
-                    ? 'aggregation'
-                    : 'projection'
+              onChange={(event) => {
+                const next = publicationModes.find(
+                  (value) => value === event.target.value
                 )
-              }
+                if (next) setMode(next)
+              }}
             >
               <option value="projection">Shortest authorized witness</option>
               <option value="aggregation">Parallel service traffic</option>
+              <option value="grouped">Traffic between collapsed groups</option>
             </select>
           </label>
+          {mode === 'grouped' && (
+            <label>
+              <input
+                type="checkbox"
+                checked={showGroupLabel}
+                onChange={(event) => setShowGroupLabel(event.target.checked)}
+              />{' '}
+              Show group edge label
+            </label>
+          )}
           <label>
             <input
               type="checkbox"

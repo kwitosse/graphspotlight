@@ -531,7 +531,10 @@ function createRenderLabels<NodeData, EdgeData>(
         ownerId: label.ownerId,
         theme,
         baseStyle: base,
-        style: label.style,
+        style:
+          label.ownerType === 'edge'
+            ? { visible: theme.label.visible, ...label.style }
+            : label.style,
         attributes: owner.attributes,
         interaction,
         interactionStyles

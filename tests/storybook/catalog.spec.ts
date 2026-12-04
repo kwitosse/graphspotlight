@@ -971,6 +971,14 @@ test('semantic publication proves witnesses, contribution weights and rejected r
   await expect(report).toContainText('GraphViewAggregationError')
   await expect(report).toContainText('"field": "weight"')
   await expect(report).toContainText('"sourceUnaffected": true')
+  await page.getByLabel('View edges').selectOption('grouped')
+  await expect(report).toContainText('"count": 2')
+  await expect(report).toContainText('"sum": 40')
+  await expect(report).toContainText('"label": "Requests: 40"')
+  await expect(report).toContainText('"retainedPublishedView": true')
+  await page.getByLabel('Show group edge label').uncheck()
+  await expect(report).not.toContainText('Requests: 40')
+  await expect(report).toContainText('"sum": 40')
 })
 
 test('annotation ledger edits text, navigates owners and distinguishes rejection from committed observer failure', async ({

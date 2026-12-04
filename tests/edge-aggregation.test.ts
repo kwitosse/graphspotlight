@@ -404,10 +404,9 @@ describe('semantic original-edge aggregation', () => {
       fixture(config({ key: (edge) => [edge.key], maxIdentityCharacters: 150 }))
     ).toThrow(/retained-identity/)
   })
-  it('rejects grouping/projection combinations atomically and preserves config through legacy combined calls', () => {
+  it('rejects projection combinations atomically and preserves config through legacy combined calls', () => {
     const engine = fixture(),
       before = engine.viewSnapshot()
-    expect(engine.setViewGroups({ groups: [] }).ok).toBe(false)
     expect(
       engine.setViewProjection({
         id: 'none',
@@ -421,6 +420,37 @@ describe('semantic original-edge aggregation', () => {
     expect(proofs(engine)).toHaveLength(3)
     engine.setViewConfiguration([], undefined, null, null)
     expect(proofs(engine)).toEqual([])
+    engine.destroy()
+  })
+
+  it('formats a semantic summary or suppresses its primary label', () => {
+    const engine = fixture(
+      config({ label: (summary) => `Summe: ${summary.sum}` })
+    )
+    const [proof] = proofs(engine)
+    const edge = () =>
+      engine.viewSnapshot().edges.find((e) => e.key === proof.visibleKey)
+    expect(edge()?.label).toBe(`Summe: ${proof.aggregation.sum}`)
+    expect(engine.setViewEdgeAggregation(config({ label: false })).ok).toBe(
+      true
+    )
+    expect(edge()?.label).toBeUndefined()
+    expect(edge()?.attributes['graphora:aggregation']).toMatchObject({
+      sum: proof.aggregation.sum
+    })
+    const before = engine.viewSnapshot()
+    const failed = engine.setViewEdgeAggregation(
+      config({
+        label: () => {
+          throw new Error('formatter failed')
+        }
+      })
+    )
+    expect(failed).toMatchObject({
+      ok: false,
+      error: { kind: 'callback', field: 'label' }
+    })
+    expect(engine.viewSnapshot()).toBe(before)
     engine.destroy()
   })
   it('short-circuits stale callback work after source mutations and supports explicit recovery', () => {

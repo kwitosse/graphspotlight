@@ -600,13 +600,10 @@ export class GraphViewRuntime<NodeData = unknown, EdgeData = unknown> {
       const aggregation = Object.hasOwn(options, 'edgeAggregation')
         ? options.edgeAggregation
         : this.edgeAggregation
-      if (
-        aggregation !== undefined &&
-        (grouping !== undefined || projection !== undefined)
-      )
+      if (aggregation !== undefined && projection !== undefined)
         throw new GraphViewAggregationError(
           'unsupported',
-          'Semantic aggregation cannot combine with grouping or projection in this slice.'
+          'Edge aggregation cannot combine with projection.'
         )
       const aggregationGuard = () => {
         if (
@@ -620,7 +617,7 @@ export class GraphViewRuntime<NodeData = unknown, EdgeData = unknown> {
           )
       }
       const aggregated =
-        aggregation === undefined
+        aggregation === undefined || grouping !== undefined
           ? undefined
           : evaluateEdgeAggregation(
               options.source,
@@ -648,12 +645,22 @@ export class GraphViewRuntime<NodeData = unknown, EdgeData = unknown> {
               nodes,
               edges,
               grouping,
-              this.syntheticPositions
+              this.syntheticPositions,
+              aggregation === undefined
+                ? undefined
+                : {
+                    config: aggregation,
+                    guard: aggregationGuard
+                  }
             )
       if (grouped !== undefined) {
         nodes = grouped.nodes
         edges = grouped.edges
       }
+      const summary =
+        grouped?.aggregationReport === undefined
+          ? aggregated
+          : { report: grouped.aggregationReport }
       const previousSnapshot = this.requireCurrentSnapshot()
       const projectionChanged =
         (projected !== undefined ||
@@ -672,15 +679,16 @@ export class GraphViewRuntime<NodeData = unknown, EdgeData = unknown> {
           JSON.stringify(grouped.provenance) !==
             JSON.stringify(previousSnapshot.provenance)) ||
         projectionChanged ||
-        ((aggregated !== undefined ||
+        ((summary !== undefined ||
           previousSnapshot.edgeAggregationReport !== undefined) &&
-          (JSON.stringify(aggregated?.provenance ?? []) !==
-            JSON.stringify(
-              previousSnapshot.provenance.edges.filter(
-                (p) => p.kind === 'aggregate' && p.aggregation !== undefined
-              )
-            ) ||
-            JSON.stringify(aggregated?.report) !==
+          ((aggregated !== undefined &&
+            JSON.stringify(aggregated.provenance) !==
+              JSON.stringify(
+                previousSnapshot.provenance.edges.filter(
+                  (p) => p.kind === 'aggregate' && p.aggregation !== undefined
+                )
+              )) ||
+            JSON.stringify(summary?.report) !==
               JSON.stringify(previousSnapshot.edgeAggregationReport)))
       const hasView =
         enabledFilters.length > 0 ||
@@ -707,7 +715,7 @@ export class GraphViewRuntime<NodeData = unknown, EdgeData = unknown> {
         grouped?.provenance,
         grouped?.groups,
         projected,
-        aggregated,
+        summary,
         previousSnapshot
       )
 
@@ -871,7 +879,7 @@ function createViewSnapshot<NodeData, EdgeData>(
     readonly report: GraphViewProjectionReport
   },
   aggregated?: {
-    readonly provenance: readonly SemanticAggregateProvenance[]
+    readonly provenance?: readonly SemanticAggregateProvenance[]
     readonly report: EdgeAggregationReport
   },
   previous?: GraphViewSnapshot<NodeData, EdgeData>
@@ -904,7 +912,7 @@ function createViewSnapshot<NodeData, EdgeData>(
       ? undefined
       : new Map(projected.provenance.map((p) => [p.visibleKey, p]))
   const aggregatedByKey =
-    aggregated === undefined
+    aggregated?.provenance === undefined
       ? undefined
       : new Map(aggregated.provenance.map((p) => [p.visibleKey, p]))
   // Plain source provenance depends only on the visible key, so entries of a
