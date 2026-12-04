@@ -32,6 +32,98 @@ const edge: RenderEdge<{ utilization: number }> = {
 }
 
 it.each([
+  [
+    'source-to-target',
+    [
+      ['M', 20, 25],
+      ['L', 40, 25],
+      ['L', 40, 35]
+    ]
+  ],
+  [
+    'target-to-source',
+    [
+      ['M', 40, 65],
+      ['L', 40, 35]
+    ]
+  ]
+] as const)(
+  'shares %s fill geometry and colors between Canvas and SVG',
+  (fillDirection, commands) => {
+    const used = { ...edge, data: { utilization: 50 } }
+    const path: EdgePathGeometry = {
+      kind: 'polyline',
+      source: { x: 20, y: 25 },
+      target: { x: 40, y: 65 },
+      label: { x: 40, y: 35 },
+      arrowFrom: { x: 40, y: 25 },
+      points: [
+        { x: 20, y: 25 },
+        { x: 40, y: 25 },
+        { x: 40, y: 65 }
+      ]
+    }
+    const snapshot: RenderSnapshot<unknown, { utilization: number }> = {
+      viewport: createViewport({ zoom: 2 }),
+      theme: DEFAULT_RENDER_THEME,
+      interaction: DEFAULT_INTERACTION_RENDER_STATE,
+      nodes: [],
+      edges: [used],
+      labels: []
+    }
+    const visual = createWaterpipeEdgeVisual<unknown, { utilization: number }>({
+      utilization: 'utilization',
+      getWidth: () => 20,
+      widthUnit: 'world',
+      trackColor: (_entry, value) => (value === null ? '#808080' : '#0d2638'),
+      fillColor: '#ed1010',
+      fillDirection
+    })(used, snapshot)!
+    const state = { edge: used, snapshot, geometry: path, invalidate() {} }
+    let points: (string | number)[][] = []
+    const strokes: unknown[] = []
+    const context = {
+      lineWidth: 0,
+      strokeStyle: used.style.stroke,
+      beginPath() {
+        points = []
+      },
+      moveTo(x: number, y: number) {
+        points.push(['M', x, y])
+      },
+      lineTo(x: number, y: number) {
+        points.push(['L', x, y])
+      },
+      stroke() {
+        strokes.push({
+          commands: points,
+          stroke: this.strokeStyle,
+          strokeWidth: this.lineWidth
+        })
+      }
+    }
+    visual.draw(context as unknown as CanvasRenderingContext2D, state)
+    expect(strokes.at(-1)).toEqual({
+      commands,
+      stroke: '#ed1010',
+      strokeWidth: 40 * 0.76
+    })
+    const svg = visual.svg!(state)
+    expect(svg).toHaveLength(3)
+    expect(svg.at(-1)).toMatchObject(strokes.at(-1) as object)
+    expect(
+      visual.svg!({ ...state, edge: { ...used, data: undefined } })
+    ).toHaveLength(2)
+    expect(
+      visual.svg!({ ...state, edge: { ...used, data: undefined } }).at(-1)
+    ).toMatchObject({ stroke: '#808080' })
+    expect(visual.svg!({ ...state, edge }).at(-1)).toMatchObject({
+      stroke: '#0d2638'
+    })
+  }
+)
+
+it.each([
   [undefined, 0.5, 20],
   [undefined, 2, 20],
   ['world', 0.5, 10],

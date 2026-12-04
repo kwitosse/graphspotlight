@@ -81,6 +81,12 @@ test('waterpipe-capacity recomputes and repaints with keyboard input and resets'
   const initialNodes = await nodePixels()
   const initial = await paint()
 
+  const direction = page.getByRole('checkbox', { name: 'Show flow direction' })
+  await direction.check()
+  await expect.poll(paint).not.toBe(initial)
+  await direction.uncheck()
+  await expect.poll(paint).toBe(initial)
+
   await link.focus()
   await page.keyboard.press('Tab')
   await expect(slider).toBeFocused()

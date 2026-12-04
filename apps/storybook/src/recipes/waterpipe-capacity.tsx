@@ -79,11 +79,6 @@ export function computeCapacityScene(overrides: CapacityOverrides = {}) {
   }
 }
 
-const resolvePipe = createWaterpipeEdgeVisual<unknown, PipeData>({
-  utilization: 'utilization',
-  width: 16
-})
-
 function pipeArrows({
   edge,
   geometry
@@ -93,42 +88,60 @@ function pipeArrows({
   )
 }
 
-export const waterpipeCapacityVisuals = {
-  edge(edge, snapshot) {
-    const pipe = resolvePipe(edge, snapshot)
-    if (!pipe) return pipe
-    const directedPipe: CanvasEdgeVisual<unknown, PipeData> = {
-      ...pipe,
-      draw(context, entry) {
-        pipe.draw(context, entry)
-        // Custom strokes own their marker paint. Reuse the renderer's clipped
-        // arrow geometry so the direction stays visible even at zero flow.
-        context.fillStyle = arrowColor
-        for (const {
-          points: [tip, left, right]
-        } of pipeArrows(entry)) {
-          context.beginPath()
-          context.moveTo(tip.x, tip.y)
-          context.lineTo(left.x, left.y)
-          context.lineTo(right.x, right.y)
-          context.closePath()
-          context.fill()
+function capacityVisuals(
+  directional = false
+): CanvasVisualsOptions<unknown, PipeData> {
+  const resolvePipe = createWaterpipeEdgeVisual<unknown, PipeData>({
+    utilization: 'utilization',
+    width: 16,
+    ...(directional
+      ? {
+          fillDirection: 'source-to-target',
+          trackColor: (_edge, value) =>
+            value === null ? '#67788b' : '#0d2638',
+          fillColor: (_edge, value) => (value >= 90 ? '#ffb66e' : '#22d3ee')
         }
-      },
-      svg(entry) {
-        return [
-          ...(pipe.svg?.(entry) ?? []),
-          ...pipeArrows(entry).map(({ points }) => ({
-            type: 'polygon' as const,
-            points: points.map(({ x, y }) => [x, y] as const),
-            fill: arrowColor
-          }))
-        ]
+      : {})
+  })
+  return {
+    edge(edge, snapshot) {
+      const pipe = resolvePipe(edge, snapshot)
+      if (!pipe) return pipe
+      const directedPipe: CanvasEdgeVisual<unknown, PipeData> = {
+        ...pipe,
+        draw(context, entry) {
+          pipe.draw(context, entry)
+          // Custom strokes own their marker paint. Reuse the renderer's clipped
+          // arrow geometry so the direction stays visible even at zero flow.
+          context.fillStyle = arrowColor
+          for (const {
+            points: [tip, left, right]
+          } of pipeArrows(entry)) {
+            context.beginPath()
+            context.moveTo(tip.x, tip.y)
+            context.lineTo(left.x, left.y)
+            context.lineTo(right.x, right.y)
+            context.closePath()
+            context.fill()
+          }
+        },
+        svg(entry) {
+          return [
+            ...(pipe.svg?.(entry) ?? []),
+            ...pipeArrows(entry).map(({ points }) => ({
+              type: 'polygon' as const,
+              points: points.map(({ x, y }) => [x, y] as const),
+              fill: arrowColor
+            }))
+          ]
+        }
       }
+      return { ...directedPipe, simplified: directedPipe }
     }
-    return { ...directedPipe, simplified: directedPipe }
   }
-} satisfies CanvasVisualsOptions<unknown, PipeData>
+}
+
+export const waterpipeCapacityVisuals = capacityVisuals()
 
 const rendererFactory = () =>
   new CanvasGraphRenderer({
@@ -146,6 +159,8 @@ const theme: RenderThemeInput = {
 export function WaterpipeCapacity() {
   const [selected, setSelected] = useState<LinkId>('sa')
   const [overrides, setOverrides] = useState<CapacityOverrides>({})
+  const [directional, setDirectional] = useState(false)
+  const visuals = useMemo(() => capacityVisuals(directional), [directional])
   const scene = useMemo(() => computeCapacityScene(overrides), [overrides])
   const graph = useMemo(
     () => ({
@@ -251,6 +266,14 @@ export function WaterpipeCapacity() {
         >
           Reset capacities
         </button>
+        <label>
+          <input
+            type="checkbox"
+            checked={directional}
+            onChange={(event) => setDirectional(event.currentTarget.checked)}
+          />{' '}
+          Show flow direction
+        </label>
       </div>
       <p role="status">
         <strong>Maximum flow from S to T is {scene.totalFlow}</strong> units.
@@ -264,6 +287,7 @@ export function WaterpipeCapacity() {
         graphUpdatePolicy="preserve"
         theme={theme}
         rendererFactory={rendererFactory}
+        visuals={visuals}
         ariaLabel="Directed capacity network from S to T"
         interactive={{
           selection: false,
