@@ -13,6 +13,7 @@ import {
   resolveEdgeGeometries,
   resolveRenderLabelLayouts,
   samplePath,
+  screenToWorld,
   type EdgeLabelPathAnchor,
   type RenderSnapshot,
   type ScreenPoint
@@ -153,6 +154,36 @@ describe('path-anchored edge labels', () => {
       }
     }
   )
+
+  it('exposes the visible routed midpoint in screen and world coordinates', () => {
+    const input = frame({
+      graph: {
+        ...graph,
+        edges: [
+          { id: 'call', source: 'api', target: 'db', label: 'Dependency' }
+        ]
+      },
+      additionalLabels: []
+    })
+    const routed = {
+      ...input,
+      edges: [
+        {
+          ...input.edges[0],
+          route: [
+            { x: -120, y: 0 },
+            { x: -120, y: 60 },
+            { x: 120, y: 60 },
+            { x: 120, y: 0 }
+          ]
+        }
+      ]
+    }
+    const midpoint = resolveEdgeGeometries(routed).get('call')!.label
+    expect(screenToWorld(input.viewport, midpoint)).toEqual({ x: 0, y: 60 })
+    const [label] = resolveRenderLabelLayouts(routed, measure).labels
+    expect(label.screenPoint).toEqual(midpoint)
+  })
 
   it('shows the midpoint ambiguity and resolves it at the measured ends', () => {
     const plain = frame({
