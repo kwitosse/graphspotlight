@@ -17,7 +17,11 @@ export const corePackageInfo: PackageInfo = {
   area: 'core'
 }
 
-export { getSourceNodeSize } from './node-size.js'
+export {
+  getSourceNodeSize,
+  GRAPHORA_NODE_SIZE_ATTRIBUTE,
+  readAppNodeSize
+} from './node-size.js'
 export { GraphError } from './errors.js'
 export { createGraphStore, GraphStore } from './graph-store.js'
 export { validateRawGraph } from './validate.js'

@@ -1,5 +1,9 @@
 import { expect, it, vi } from 'vitest'
 import {
+  GRAPHORA_NODE_SIZE_ATTRIBUTE,
+  readAppNodeSize
+} from '@graphspotlight/core'
+import {
   createGraphEngine,
   installGraphExtension
 } from '@graphspotlight/engine'
@@ -15,7 +19,10 @@ import {
   type RenderSnapshot
 } from '@graphspotlight/renderer'
 
-function fixture(rectangles: RectangleResizeOptions = {}) {
+function fixture(
+  rectangles: RectangleResizeOptions = {},
+  option: 'rectangles' | 'resizeRectangles' = 'rectangles'
+) {
   const size = { width: 200, height: 40 }
   const viewport = createViewport({ width: 800, height: 400, zoom: 2 })
   const surface = Object.assign(new EventTarget(), {
@@ -30,7 +37,7 @@ function fixture(rectangles: RectangleResizeOptions = {}) {
         {
           id: 'card',
           position: { x: 10, y: 20 },
-          attributes: { 'graphora:nodeSize': size, other: 'kept' }
+          attributes: { [GRAPHORA_NODE_SIZE_ATTRIBUTE]: size, other: 'kept' }
         },
         { id: 'dom', position: { x: 0, y: 0 } }
       ]
@@ -66,7 +73,7 @@ function fixture(rectangles: RectangleResizeOptions = {}) {
     history,
     container: surface as unknown as HTMLElement,
     grid: () => 10,
-    rectangles,
+    [option]: rectangles,
     onCancel
   })
   const installed = installGraphExtension(engine, tools)
@@ -185,24 +192,43 @@ it.each([
   f.close()
 })
 
-it('uses the same world grid, limits and source aspect ratio from an accessible control', () => {
-  const f = fixture({
-    minWidth: 100,
-    maxWidth: 300,
-    minHeight: 10,
-    maxHeight: 50,
-    preserveAspectRatio: true
-  })
-  expect(f.tools.resizeRectangle('dom', { width: 80, height: 20 })).toBe(false)
-  expect(
-    f.tools.resizeRectangle('card', { width: 340, height: 44 }, 'ne')
-  ).toBe(true)
-  expect(f.node()).toMatchObject({
-    position: { x: 35, y: 15 },
-    attributes: { 'graphora:nodeSize': { width: 250, height: 50 } }
-  })
-  f.close()
-})
+it.each(['rectangles', 'resizeRectangles'] as const)(
+  'uses world grid, limits and source ratio from an accessible control with %s',
+  (option) => {
+    const f = fixture(
+      {
+        minWidth: 100,
+        maxWidth: 300,
+        minHeight: 10,
+        maxHeight: 50,
+        preserveAspectRatio: true
+      },
+      option
+    )
+    expect(f.tools.resizeRectangle('dom', { width: 80, height: 20 })).toBe(
+      false
+    )
+    expect(
+      f.tools.resizeRectangle('card', { width: 340, height: 44 }, 'ne')
+    ).toBe(true)
+    expect(f.node()).toMatchObject({
+      position: { x: 35, y: 15 },
+      attributes: { 'graphora:nodeSize': { width: 250, height: 50 } }
+    })
+    expect(readAppNodeSize(f.node().attributes)).toEqual({
+      width: 250,
+      height: 50
+    })
+    expect(f.history.getState().undoCount).toBe(1)
+    expect(f.history.undo().ok).toBe(true)
+    expect(readAppNodeSize(f.node().attributes)).toEqual({
+      width: 200,
+      height: 40
+    })
+    expect(f.history.redo().ok).toBe(true)
+    f.close()
+  }
+)
 
 it.each([
   ['nw', 0, 10],

@@ -1,4 +1,7 @@
-import { getSourceNodeSize } from '@graphspotlight/core'
+import {
+  GRAPHORA_NODE_SIZE_ATTRIBUTE,
+  readAppNodeSize
+} from '@graphspotlight/core'
 import {
   type RectangleResizeOptions,
   type ResizeCorner,
@@ -175,7 +178,7 @@ export function mountConnectionWorkbench(
           label: 'Backup',
           position: { x: 110, y: 55 },
           attributes: {
-            'graphora:nodeSize': { width: 80, height: 40 },
+            [GRAPHORA_NODE_SIZE_ATTRIBUTE]: { width: 80, height: 40 },
             jacks: [
               {
                 id: 'in',
@@ -243,7 +246,7 @@ export function mountConnectionWorkbench(
     ports,
     history,
     tools: { labels: true, bends: true, resize: true },
-    rectangles: {
+    resizeRectangles: {
       minWidth: 40,
       maxWidth: 160,
       minHeight: 20,
@@ -326,7 +329,7 @@ export function mountConnectionWorkbench(
 
   function inspect() {
     engine.render()
-    const backupSize = getSourceNodeSize(
+    const backupSize = readAppNodeSize(
       engine.store.getNode('backup')!.attributes
     )
     publish({

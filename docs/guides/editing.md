@@ -88,6 +88,15 @@ The diagram tools resize nodes, edit edge labels and add or move bend points.
 The palette drops new nodes onto the canvas. Each gesture is one undo step, and
 Escape cancels it.
 
+For an app-owned rectangle, store its positive world dimensions under
+`GRAPHORA_NODE_SIZE_ATTRIBUTE` from `@graphspotlight/core`. The constant names
+the existing `graphora:nodeSize` attribute. `getSourceNodeSize` and its
+compatibility alias `readAppNodeSize` read the same value. Opt in with
+`createDiagramTools({ ..., rectangles: { ... } })` or its compatibility spelling
+`resizeRectangles`. Supply one rectangle option. Four corner handles and
+`tools.resizeRectangle()` share the same snap, limits and fixed opposite corner.
+Each committed resize updates size and center in one undo step.
+
 ## Align and distribute selected nodes
 
 <a href="../../storybook/?path=/story/node-arrangement--arrange-selected-nodes" target="_self">Run the arrangement story and copy its Canvas guide and keyboard controls</a>.

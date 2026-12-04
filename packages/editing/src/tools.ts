@@ -1,4 +1,8 @@
-import { getSourceNodeSize, type GraphNode } from '@graphspotlight/core'
+import {
+  getSourceNodeSize,
+  GRAPHORA_NODE_SIZE_ATTRIBUTE,
+  type GraphNode
+} from '@graphspotlight/core'
 import {
   resizeCorners,
   signs,
@@ -66,6 +70,8 @@ export interface DiagramToolsOptions<N = unknown, E = unknown> {
   }
   /** Enable corner handles for rectangles declared by the application. */
   readonly rectangles?: RectangleResizeOptions
+  /** Compatibility spelling for rectangles. Supply only one option. */
+  readonly resizeRectangles?: RectangleResizeOptions
   /** World radius limits for resizing. Default 8..240. */
   readonly minRadius?: number
   readonly maxRadius?: number
@@ -146,7 +152,13 @@ export function createDiagramTools<N = unknown, E = unknown>(
   let history: EditHistory<N, E> | null = null
   let handles: readonly DiagramToolHandle[] = []
   let gesture: ToolGesture | null = null
-  const limits = options.rectangles && rectangleLimits(options.rectangles)
+  if (
+    options.rectangles !== undefined &&
+    options.resizeRectangles !== undefined
+  )
+    throw new TypeError('Supply only one of rectangles and resizeRectangles.')
+  const rectangles = options.rectangles ?? options.resizeRectangles
+  const limits = rectangles && rectangleLimits(rectangles)
   let rectangle: {
     pointerId: number
     source: GraphNode<N>
@@ -353,7 +365,7 @@ export function createDiagramTools<N = unknown, E = unknown>(
         type: 'update-node-attributes',
         id: source.id,
         attributes: {
-          'graphora:nodeSize': {
+          [GRAPHORA_NODE_SIZE_ATTRIBUTE]: {
             ...size,
             width: next.width,
             height: next.height
