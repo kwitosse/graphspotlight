@@ -1430,6 +1430,7 @@ test('connection workbench commits a valid connection and rejects full and prote
     .getByRole('button', { name: 'Try editing the protected link' })
     .click()
   await expect(report).toContainText('"rejected": "read-only"')
+  await expect(report).toContainText('"endpoints": []')
   await page
     .getByRole('button', { name: 'Start and cancel a connection' })
     .click()

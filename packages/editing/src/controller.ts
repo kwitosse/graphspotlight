@@ -344,6 +344,7 @@ export function createEdgeEditing<N = unknown, E = unknown>(
   let connection: ProgrammaticConnection | null = null
   let portHandles: readonly PortHandle[] = []
   let endpointHandles: readonly EndpointHandle[] = []
+  let protectedEndpoints: readonly EndpointHandle[] = []
   let hovered: PortHandle | EndpointHandle | null = null
   let cursorOwned = false
   let previousCursor = ''
@@ -723,11 +724,12 @@ export function createEdgeEditing<N = unknown, E = unknown>(
       return
     const at = point(event)
     let next: Gesture | null = null
+    let protectedHandle = false
     if (gestures.reconnect) {
       const handle = nearest(endpointHandles, at, hitRadius)
       if (handle) {
         const edge = engine.store.getEdge(handle.edgeId)
-        if (edge && (!options.isEdgeEditable || options.isEdgeEditable(edge))) {
+        if (edge && (rules.isEdgeEditable?.(edge) ?? true)) {
           const ports = model.getEdgePorts(edge)
           const fixedEnd: EdgeEnd =
             handle.end === 'source' ? 'target' : 'source'
@@ -753,7 +755,7 @@ export function createEdgeEditing<N = unknown, E = unknown>(
             validity: new Map(),
             status: 'dragging'
           }
-        }
+        } else protectedHandle = true
       }
     }
     if (next === null && gestures.create) {
@@ -777,7 +779,16 @@ export function createEdgeEditing<N = unknown, E = unknown>(
         }
       }
     }
-    if (next === null) return
+    if (next === null) {
+      // A clipped edge endpoint can also hit the adjacent node at its outline.
+      // Keep that exact spot inert without reserving an invisible handle-sized
+      // area over the ordinary draggable node body.
+      if (protectedHandle || nearest(protectedEndpoints, at, 1)) {
+        event.stopImmediatePropagation()
+        event.preventDefault()
+      }
+      return
+    }
     // The editing gesture owns this pointer: node drag, pan and selection
     // never see it.
     event.stopImmediatePropagation()
@@ -903,6 +914,7 @@ export function createEdgeEditing<N = unknown, E = unknown>(
     if (!handlesActive(snapshot.viewport.zoom)) {
       portHandles = Object.freeze([])
       endpointHandles = Object.freeze([])
+      protectedEndpoints = Object.freeze([])
       hovered = null
       setCursor(null)
       return
@@ -928,19 +940,37 @@ export function createEdgeEditing<N = unknown, E = unknown>(
       wanted.add(interaction.hoveredEdgeId)
     if (gesture?.edgeId !== undefined) wanted.add(gesture.edgeId)
     const endpoints: EndpointHandle[] = []
+    const protectedEnds: EndpointHandle[] = []
     if (wanted.size > 0) {
       const geometries = resolveEdgeGeometries(snapshot)
       for (const edge of snapshot.edges) {
         if (!wanted.has(edge.id) || edge.provenance !== undefined) continue
         const geometry = geometries.get(edge.key)
         if (geometry === undefined || geometry.kind === 'loop') continue
-        endpoints.push(
+        const source = engine?.store.getEdge(edge.id)
+        if (!source) continue
+        const handles =
+          (rules.isEdgeEditable?.(source) ?? true) ? endpoints : protectedEnds
+        handles.push(
           { edgeId: edge.id, end: 'source', point: geometry.source },
           { edgeId: edge.id, end: 'target', point: geometry.target }
         )
       }
     }
     endpointHandles = Object.freeze(endpoints)
+    protectedEndpoints = Object.freeze(protectedEnds)
+    const previousHover = hovered
+    if (
+      previousHover &&
+      'end' in previousHover &&
+      !endpoints.some(
+        ({ edgeId, end }) =>
+          edgeId === previousHover.edgeId && end === previousHover.end
+      )
+    ) {
+      hovered = null
+      setCursor(null)
+    }
   }
 
   const circle = (
@@ -1116,6 +1146,7 @@ export function createEdgeEditing<N = unknown, E = unknown>(
         hovered = null
         portHandles = Object.freeze([])
         endpointHandles = Object.freeze([])
+        protectedEndpoints = Object.freeze([])
         layer.dispose()
         try {
           if (

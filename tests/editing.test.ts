@@ -616,9 +616,13 @@ describe('edge editing extension lifecycle', () => {
     engine.destroy()
   })
 
-  it.each([true, false])(
-    'draws and exposes only enabled reconnect handles (reconnect: %s)',
-    (reconnect) => {
+  it.each([
+    [true, true],
+    [true, false],
+    [false, true]
+  ])(
+    'draws and exposes reconnect handles only when enabled (%s) and editable (%s)',
+    (reconnect, editable) => {
       const renderer = new CanvasGraphRenderer()
       const pick = vi.spyOn(renderer, 'pick')
       const addLayer = vi.spyOn(renderer, 'addLayer')
@@ -628,6 +632,7 @@ describe('edge editing extension lifecycle', () => {
         renderer,
         container: container as never,
         gestures: { reconnect },
+        isEdgeEditable: () => editable,
         colors: { endpoint: '#ff0000', portFill: '#ffffff' }
       })
       installGraphExtension(engine, editing)
@@ -669,9 +674,10 @@ describe('edge editing extension lifecycle', () => {
 
       engine.setInteractionState({ hoveredEdgeId: 'ab' })
       draw()
-      expect(editing.getEndpointHandles()).toHaveLength(reconnect ? 2 : 0)
+      const hasHandles = reconnect && editable
+      expect(editing.getEndpointHandles()).toHaveLength(hasHandles ? 2 : 0)
       expect(fills.filter((fill) => fill === '#ff0000')).toHaveLength(
-        reconnect ? 2 : 0
+        hasHandles ? 2 : 0
       )
 
       engine.setInteractionState({
@@ -681,9 +687,9 @@ describe('edge editing extension lifecycle', () => {
       draw()
       expect(
         editing.getEndpointHandles().map((handle) => handle.edgeId)
-      ).toEqual(reconnect ? ['ab', 'ab'] : [])
+      ).toEqual(hasHandles ? ['ab', 'ab'] : [])
       expect(fills.filter((fill) => fill === '#ff0000')).toHaveLength(
-        reconnect ? 2 : 0
+        hasHandles ? 2 : 0
       )
 
       engine.setInteractionState({

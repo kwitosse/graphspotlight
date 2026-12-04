@@ -46,6 +46,10 @@ programmatic connection APIs remain available at every zoom. Set `edgeAutoPan`
 to pan during pointer connection and reconnect gestures near the edge. It
 accepts the same `edgeZonePx` and `speedPxPerSecond` settings as graph input.
 
+`isEdgeEditable` also controls which selected or hovered edges expose reconnect
+handles. A read-only edge reserves only its endpoint on the node outline during
+selection or hover, so dragging the node body still works.
+
 ## Host-owned edits
 
 Supply `onProposal` to receive validated, version-bound plans. The controller
