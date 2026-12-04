@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
+import { reactive, readonly } from 'vue'
 import { createGroupBackgroundLayer } from '@graphspotlight/engine'
 import {
   CanvasGraphRenderer,
@@ -26,6 +27,73 @@ const loadingAsset: CanvasImageAsset = {
   cancel() {},
   dispose() {}
 }
+
+it('snapshots reactive SVG companions through the vector schema', () => {
+  const draft = reactive({
+    width: 20,
+    height: 20,
+    svgPrimitives: [
+      {
+        type: 'polyline' as const,
+        points: [
+          [-8, 0],
+          [0, 3],
+          [8, 0]
+        ] as [number, number][],
+        stroke: '#987',
+        strokeDash: [2, 4],
+        get appState(): never {
+          throw new Error('Non-SVG properties must never be read')
+        }
+      }
+    ]
+  })
+  const visuals = [draft, readonly(draft)].map((options) =>
+    createCanvasImageVisual(loadingAsset, options)
+  )
+  draft.svgPrimitives[0]!.points[0]![0] = 12
+  draft.svgPrimitives[0]!.strokeDash[0] = 9
+  const { renderer } = mounted()
+  for (const visual of visuals) {
+    renderer.setVisuals({ node: () => visual })
+    renderer.render(fixture())
+    const { svg } = renderer.exportSvg({ unsupportedVisuals: 'error' })
+    expect(svg).toContain('points="-8,0 0,3 8,0"')
+    expect(svg).toContain('stroke-dasharray="2 4"')
+  }
+  renderer.destroy()
+  expect(() =>
+    createCanvasImageVisual(loadingAsset, {
+      width: 32,
+      height: 32,
+      svgPrimitives: [{ type: 'polygon', points: Array(10001) }]
+    })
+  ).toThrow(/limit/)
+})
+
+it('applies node opacity independently to a managed vector background and artwork', () => {
+  const { renderer } = mounted()
+  const visual = createCanvasImageVisual(loadingAsset, {
+    width: 16,
+    height: 16,
+    background: '#bcd',
+    svgPrimitives: [{ type: 'circle', cx: 0, cy: 0, r: 3, fill: '#f74' }]
+  })
+  renderer.setVisuals({ node: () => ({ ...visual }) })
+  const snapshot = fixture()
+  renderer.render({
+    ...snapshot,
+    nodes: snapshot.nodes.map((node) => ({
+      ...node,
+      style: { ...node.style, opacity: 0.5, strokeWidth: 0 }
+    }))
+  })
+  const { svg } = renderer.exportSvg({ unsupportedVisuals: 'error' })
+  expect(svg).toContain(
+    'fill="#bcd" stroke="none" opacity="0.5"></rect><g opacity="0.5"><circle'
+  )
+  renderer.destroy()
+})
 
 it('uses a managed image vector companion independently of bitmap loading', () => {
   const { renderer } = mounted()

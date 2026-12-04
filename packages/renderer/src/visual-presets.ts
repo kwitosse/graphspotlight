@@ -1,10 +1,12 @@
 import type { RenderNode } from './contract.js'
 import type { CanvasImageAsset } from './image-assets.js'
-import type { GraphSvgPrimitive } from './svg-primitives.js'
-import type {
-  CanvasNodeVisual,
-  CanvasNodeVisualContext,
-  CanvasVisualBounds
+import { snapshotSvgVectors, type GraphSvgPrimitive } from './svg-primitives.js'
+import {
+  imageVisualSvgLayers,
+  type CanvasNodeVisual,
+  type CanvasNodeVisualContext,
+  type CanvasVisualBounds,
+  type ImageVisualSvgLayers
 } from './custom-visuals.js'
 
 export interface CanvasRingVisualOptions {
@@ -296,16 +298,13 @@ export function createCanvasImageVisual<N = unknown, E = unknown>(
   if (fit !== 'contain' && fit !== 'cover')
     throw new TypeError('Image fit must be contain or cover.')
   const background = options.background ?? '#e2e8f0'
-  const vectors: readonly GraphSvgPrimitive[] | undefined =
-    options.svgPrimitives === undefined
+  const sourceVectors = options.svgPrimitives
+  const vectors =
+    sourceVectors === undefined
       ? undefined
-      : structuredClone(options.svgPrimitives)
-  if (
-    vectors !== undefined &&
-    (!Array.isArray(vectors) ||
-      vectors.some((primitive) => !primitive || primitive.type === 'image'))
-  )
-    throw new TypeError('Image SVG companions require vector primitives.')
+      : snapshotSvgVectors(sourceVectors).map((primitive) =>
+          Object.freeze({ ...primitive, stroke: primitive.stroke ?? 'none' })
+        )
   const box = {
     type: 'rect' as const,
     x: bounds.minX,
@@ -317,29 +316,35 @@ export function createCanvasImageVisual<N = unknown, E = unknown>(
     size: Math.min(width, height),
     icon: 'image'
   })
+  const svgLayers =
+    vectors &&
+    ((visual: CanvasNodeVisualContext<N, E>): ImageVisualSvgLayers => {
+      const { style } = visual.node
+      const backgroundRect = { ...box, fill: background, stroke: 'none' }
+      if (style.strokeWidth <= 0) return [backgroundRect, vectors]
+      return [
+        backgroundRect,
+        vectors,
+        {
+          ...box,
+          fill: 'none',
+          stroke: style.stroke,
+          strokeWidth: style.strokeWidth / visual.snapshot.viewport.zoom
+        }
+      ]
+    })
   return Object.freeze<CanvasNodeVisual<N, E>>({
     bounds: () => bounds,
-    ...(vectors && {
-      svg(visual: CanvasNodeVisualContext<N, E>) {
-        const { style } = visual.node
-        return [
-          { ...box, fill: background, stroke: 'none' },
-          ...vectors.map((primitive) => ({
-            ...primitive,
-            stroke: primitive.stroke ?? 'none'
-          })),
-          ...(style.strokeWidth > 0
-            ? [
-                {
-                  ...box,
-                  fill: 'none',
-                  stroke: style.stroke,
-                  strokeWidth: style.strokeWidth / visual.snapshot.viewport.zoom
-                }
-              ]
-            : [])
-        ]
-      }
+    ...(svgLayers && {
+      svg: Object.assign(
+        (visual: CanvasNodeVisualContext<N, E>) => {
+          const [background, artwork, outline] = svgLayers(visual)
+          return outline
+            ? [background, ...artwork, outline]
+            : [background, ...artwork]
+        },
+        { [imageVisualSvgLayers]: svgLayers }
+      )
     }),
     draw(context, visual) {
       context.fillStyle = background
