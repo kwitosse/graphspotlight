@@ -14,6 +14,7 @@ import {
   createAnimationController
 } from './animation.js'
 import {
+  applyLayoutResult,
   validateLayoutResultForView,
   validateResultProvenance,
   validateGeometryAwareBounds,
@@ -146,11 +147,13 @@ export function startAnimation<NodeData, EdgeData>(
     throw new Error('Animation start was superseded reentrantly.')
   const source = runtime.engine.viewSnapshot()
   const geometryGeneration = runtime.layoutGeometryGeneration
+  const styleGeometryRevision = runtime.styleGeometryRevision
   const positionWorkCurrent = () => {
     const view = runtime.viewRuntime.getState()
     return (
       owner === runtime.positionOwnerSequence &&
       geometryGeneration === runtime.layoutGeometryGeneration &&
+      styleGeometryRevision === runtime.styleGeometryRevision &&
       runtime.engine.store.getVersion() === source.sourceVersion &&
       view.status === 'current' &&
       sameViewIdentity(view.snapshot.view, source.view)
@@ -173,22 +176,29 @@ export function startAnimation<NodeData, EdgeData>(
       const start = starts.get(position.key)!
       return start.x !== position.position.x || start.y !== position.position.y
     }) === true
-  const clear = (schedule = true): void => {
-    releaseMotion?.()
+  const releaseAnimationMotion = (): void => {
+    const release = releaseMotion
     releaseMotion = undefined
-    if (runtime.animation !== controller) return
+    release?.()
+  }
+  const detach = (): void => {
     runtime.animation = null
     runtime.layoutCameraTakeover = null
     runtime.cameraAnimationActive = false
     runtime.cameraAnimationContinuesOnGraphUpdates = false
     runtime.animationPositions = null
     runtime.renderSnapshotCache = null
+  }
+  const clear = (schedule = true): void => {
+    releaseAnimationMotion()
+    if (runtime.animation !== controller) return
+    detach()
     invalidateRegion(runtime, 'positions-changed')
     if (!runtime.destroyed && schedule)
       scheduleRenderIfMounted(runtime, 'layout')
   }
   const controller = createAnimationController(options, {
-    frame: (progress) => {
+    frame: (progress, final) => {
       const state = runtime.viewRuntime.getState()
       if (
         runtime.destroyed ||
@@ -201,6 +211,11 @@ export function startAnimation<NodeData, EdgeData>(
             !sameViewIdentity(state.snapshot.view, source.view)))
       ) {
         controller.cancel()
+        return
+      }
+      // Publish the opted-in end position and camera together, after cleanup.
+      if (continueLayout && final) {
+        if (runtime.mounted) runtime.engine.render()
         return
       }
       if (hasMovement && progress > 0 && progress < 1 && !releaseMotion)
@@ -257,17 +272,40 @@ export function startAnimation<NodeData, EdgeData>(
       invalidateRegion(runtime, 'position-frame')
       if (runtime.mounted) runtime.engine.render()
     },
-    complete: (): void | false => {
-      clear(false)
+    complete: (seal): void | false => {
+      if (!continueLayout) {
+        seal()
+        clear(false)
+        if (target !== null) runtime.engine.applyLayoutResult(target)
+        return
+      }
+      const mountOwner = runtime.mountOwner
+      const publicationCurrent = () =>
+        !runtime.destroyed &&
+        runtime.animation === controller &&
+        runtime.mountOwner === mountOwner &&
+        cameraIntent === runtime.viewportGeneration &&
+        positionWorkCurrent()
+      releaseAnimationMotion()
+      if (!publicationCurrent()) return false
+      invalidateRegion(runtime, 'positions-changed')
+      if (!publicationCurrent()) return false
       if (
-        continueLayout &&
-        (runtime.destroyed ||
-          runtime.animation !== null ||
-          !positionWorkCurrent() ||
-          cameraIntent !== runtime.viewportGeneration)
+        applyLayoutResult(
+          runtime,
+          target,
+          {},
+          {
+            current: publicationCurrent,
+            commit: () => {
+              seal()
+              detach()
+              return ownsCamera ? viewport : runtime.viewport
+            }
+          }
+        ) === null
       )
         return false
-      if (target !== null) runtime.engine.applyLayoutResult(target)
     },
     cancel: () => clear()
   })

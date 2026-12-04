@@ -360,6 +360,67 @@ describe('engine layout and camera animation', () => {
     engine.destroy()
   })
 
+  it.each(['unmount', 'cancel', 'radius', 'font size'] as const)(
+    'does not publish the final layout or camera after reentrant %s',
+    async (change) => {
+      const { engine } = setup()
+      const time = clock()
+      const publication = vi.fn()
+      engine.on('node:positions-updated', publication)
+      const animation = engine.animateLayoutResult(
+        {
+          ...target,
+          bounds: {
+            minX: 0,
+            minY: 0,
+            maxX: 200,
+            maxY: 100,
+            width: 200,
+            height: 100
+          }
+        },
+        {
+          cameraUpdates: 'continue-layout',
+          durationMs: 100,
+          fitToView: true,
+          scheduler: time.scheduler
+        }
+      )
+      time.advance(25)
+      const unfinishedCamera = engine.getViewport()
+      const invalidate = vi.fn(() => {
+        if (change === 'unmount') engine.unmount()
+        else if (change === 'cancel') animation.cancel()
+        else
+          engine.setStyleRules({
+            nodes: [
+              {
+                id: 'geometry',
+                appearance:
+                  change === 'radius'
+                    ? { node: { radius: 29 } }
+                    : { label: { fontSize: 25 } }
+              }
+            ]
+          })
+      })
+      const off = engine.onLifecycle('render:scheduled', ({ reason }) => {
+        if (reason !== 'manual') return
+        off()
+        invalidate()
+        expect(engine.store.getNode('a')?.position).toEqual({ x: 0, y: 0 })
+      })
+      time.advance(75)
+      expect(invalidate).toHaveBeenCalledTimes(1)
+      expect(await animation.finished).toEqual({ status: 'cancelled' })
+      expect(engine.store.getNode('a')?.position).toEqual({ x: 0, y: 0 })
+      expect(engine.getViewport()).toEqual(unfinishedCamera)
+      expect(publication).not.toHaveBeenCalled()
+      expect(time.pending()).toBe(0)
+      engine.destroy()
+    }
+  )
+
   it('keeps paint-only rules and unchanged measurements during an opted-in layout', async () => {
     const { engine, drawing } = setup()
     const time = clock()
