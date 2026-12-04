@@ -72,6 +72,8 @@ export interface DiagramToolsOptions<N = unknown, E = unknown> {
   /** Optional world grid for resize and bend placement. */
   readonly grid?: () => number | null
   readonly hitRadius?: number
+  /** Focus the graph container when a pointer gesture starts on a tool handle. Default false. */
+  readonly focusOnPointerDown?: boolean
   readonly onEdit?: (event: DiagramToolEvent) => void
   readonly onCancel?: (event: {
     readonly kind: DiagramToolKind
@@ -437,6 +439,7 @@ export function createDiagramTools<N = unknown, E = unknown>(
       } catch {
         /* synthetic input */
       }
+      if (options.focusOnPointerDown) container.focus({ preventScroll: true })
       return
     }
     const kind =
@@ -472,6 +475,7 @@ export function createDiagramTools<N = unknown, E = unknown>(
     } catch {
       // Synthetic pointers cannot be captured.
     }
+    if (options.focusOnPointerDown) container.focus({ preventScroll: true })
   }
 
   const previewRectangle = (event: PointerEvent) => {

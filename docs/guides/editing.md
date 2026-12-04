@@ -39,6 +39,12 @@ editing.enable()
   selected edges.
 - Escape, pointer cancel, the empty canvas or an invalid target change nothing.
 
+For a node that declares no ports, use
+`gestures: { createFromNode: (_node, event) => event.shiftKey }` to opt into
+Shift-drag as a connection gesture. Unmodified node-body drags keep their
+configured viewer behavior. Port handles keep priority, and existing connection
+rules still validate the new edge.
+
 Every gesture is checked against the port rules before it changes the store.
 The same checks run headless: `validateConnection`, `planReconnect`,
 `planCreateEdge` and `planDeleteEdges` return a plan, and `commitEdgeEdit`
@@ -71,6 +77,11 @@ for the system clipboard. `planPasteSubgraph` pastes with fresh ids as one undo
 step. `snapToGrid` rounds world positions, for example when a node is dropped.
 
 ## Resize, bend points, labels and palette
+
+With `focusOnPointerDown: true` on `createDiagramTools`, an accepted resize or
+bend gesture focuses the graph container without scrolling it. Set `tabIndex`
+on the container so keyboard undo bound with `bindHistoryKeys` works after the
+gesture. Leaving the option unset preserves the application's focus behavior.
 
 ```ts
 import { attachNodePalette, createDiagramTools } from '@graphspotlight/editing'

@@ -1,4 +1,4 @@
-import type { GraphId } from '@graphspotlight/core'
+import type { GraphId, GraphNode } from '@graphspotlight/core'
 import type {
   GraphEdgeAnchorResolver,
   GraphEngine,
@@ -176,6 +176,9 @@ export interface EdgeEditingOptions<N = unknown, E = unknown> extends Omit<
   readonly gestures?: {
     readonly reconnect?: boolean
     readonly create?: boolean
+    /** Also start a connection drag on a portless node body. Default false. */
+    readonly createFromNode?:
+      boolean | ((node: GraphNode<N>, event: PointerEvent) => boolean)
     /** Delete/Backspace removes selected edges. */
     readonly delete?: boolean
   }
@@ -249,6 +252,7 @@ interface ProgrammaticConnection extends ConnectionEdit {
 interface Gesture extends ConnectionEdit {
   readonly pointerId: number
   readonly fixedPoint: ScreenPoint
+  readonly bodyStart?: ScreenPoint
   fixedWorld?: ScreenPoint
   pointer: ScreenPoint
   target: ConnectionEndpoint | null
@@ -321,6 +325,7 @@ export function createEdgeEditing<N = unknown, E = unknown>(
   const gestures = {
     reconnect: options.gestures?.reconnect ?? true,
     create: options.gestures?.create ?? true,
+    createFromNode: options.gestures?.createFromNode ?? false,
     delete: options.gestures?.delete ?? true
   }
   const handleRadius = nonNegative(options.handleRadius, 5, 'handleRadius')
@@ -758,15 +763,36 @@ export function createEdgeEditing<N = unknown, E = unknown>(
     }
     if (next === null && gestures.create) {
       const port = nearest(portHandles, at, hitRadius)
-      if (port) {
+      const currentEngine = engine
+      const picked =
+        !port && gestures.createFromNode ? currentEngine.pick(at) : null
+      const node =
+        picked?.type === 'node'
+          ? currentEngine.store.getNode(picked.nodeId)
+          : undefined
+      const fromBody =
+        node !== undefined &&
+        model.getPorts(node).length === 0 &&
+        (gestures.createFromNode === true ||
+          (typeof gestures.createFromNode === 'function' &&
+            gestures.createFromNode(node, event)))
+      if (engine !== currentEngine || gesture || connection || pendingEdit)
+        return
+      const fixed = port
+        ? { nodeId: port.nodeId, portId: port.portId }
+        : fromBody && currentEngine.store.getNode(node.id) === node
+          ? { nodeId: node.id }
+          : null
+      if (fixed) {
         // Dragging from an input-only port draws the source end.
-        const moving: EdgeEnd = port.direction === 'in' ? 'source' : 'target'
+        const moving: EdgeEnd = port?.direction === 'in' ? 'source' : 'target'
         next = {
           pointerId: event.pointerId,
           gesture: 'create',
           end: moving,
-          fixed: { nodeId: port.nodeId, portId: port.portId },
-          fixedPoint: port.point,
+          fixed,
+          fixedPoint: port?.point ?? at,
+          ...(port ? {} : { bodyStart: at }),
           pointer: at,
           target: null,
           targetPoint: null,
@@ -840,8 +866,13 @@ export function createEdgeEditing<N = unknown, E = unknown>(
     event.preventDefault()
     if (current.status !== 'dragging') return
     autoPan.stop()
-    updateTarget(current, point(event))
+    const at = point(event)
     setCursor(null)
+    if (current.bodyStart && distance(at, current.bodyStart) < 4) {
+      end('empty-target')
+      return
+    }
+    updateTarget(current, at)
     finish(current)
   }
 
