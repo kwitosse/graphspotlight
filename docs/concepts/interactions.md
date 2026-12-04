@@ -160,27 +160,38 @@ Keyboard-triggered menus should provide the screen point where the menu should
 open, such as the focused item center or viewport center, and pass
 `{ trigger: 'keyboard' }`.
 
-On a focusable Vanilla surface, `attachGraphInput` can send the same intents
-through `onContextMenu`. Menu and Shift+F10 prefer the focused item, then the
-last clicked item if it is still under its anchor. A graph-owned touch
-long press uses the existing `policy.longPressMs` timer. Overlays and
-page-owned touches keep their own input.
+On a focusable Vanilla surface, opt into menu requests with `onContextMenu`.
+Pointer and label hits follow the viewer pick policy. Menu and Shift+F10
+prefer visible focus, then the last selected click target that is still
+selected. When selection comes entirely from the application, the adapter
+uses the last selected node, or the last selected edge if there is no node
+selection. Otherwise it requests a canvas menu. A graph-owned touch long
+press uses the existing `policy.longPressMs` timer and can also call
+`onLongPress`. Overlays and page-owned touches keep their own input.
 
 ```ts
 const detach = attachGraphInput(surface, engine, renderer, {
   rightButtonPan: true,
+  contextMenuBlocked: () => appGestureActive,
   onContextMenu(event) {
-    event.nativeEvent.preventDefault()
+    if (!canOpenMenu(event)) return false
     openMenu(event)
   }
 })
 ```
 
+A handler owns an eligible request unless it returns `false`. For an
+unreserved mouse or keyboard action, returning false leaves the native default
+available. Some browsers report the native mouse menu on button-down. An
+opted-in adapter reserves that press to distinguish a click from a later drag,
+so the early browser menu is already suppressed when the handler runs on
+release. Graph-owned touch can also reserve the native menu while waiting for
+long press. Active graph drags, regions and edge editing connections suppress
+graph menu requests. Use `contextMenuBlocked` for application-owned gestures.
+
 `rightButtonPan` defaults to false and respects `policy.pan` and
-`policy.dragThresholdPx`. A short right click requests a menu. Crossing the
-threshold pans without selecting a node, dragging it or opening its menu.
-When browsers emit the native menu on button-down, the opt-in defers the
-graph action until release and suppresses that early browser menu.
+`policy.dragThresholdPx`. Crossing the threshold pans without selecting a
+node or opening its menu.
 
 Set `cursorFeedback: true` on `attachGraphInput` to show `pointer` over
 graph items and `grabbing` during a pan. The adapter restores the prior

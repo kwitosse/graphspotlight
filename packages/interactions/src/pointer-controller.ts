@@ -130,7 +130,10 @@ export interface GraphInputHost<N = unknown, E = unknown> {
   setInteractionState(state: InteractionRenderState): unknown
   pick?(point: Readonly<Point>): PickResult<N, E> | null
   /** Focused node or edge used by keyboard context actions on a DOM surface. */
-  pickFocused?(): PickResult<N, E> | null
+  pickFocused?(fallback?: {
+    readonly type: 'node' | 'edge'
+    readonly id: GraphId
+  }): PickResult<N, E> | null
   canDragNode?(id: GraphId): boolean
   startNodeDragGroup?(
     options: GraphNodeDragGroupOptions

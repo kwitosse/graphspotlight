@@ -107,6 +107,7 @@ export function mountDomSourceOwnership(
     initialGraph,
     focusOnPointerDown: true,
     rightButtonPan: true,
+    contextMenuBlocked: () => dragStatus === 'started',
     cursorFeedback: true,
     onPanLifecycle(event: GraphInputPanLifecycleEvent) {
       switch (event.phase) {

@@ -104,6 +104,67 @@ describe('DOM graph input lifecycle', () => {
     }
   })
 
+  it('reserves an early secondary menu and emits only a short press', () => {
+    const menu = vi.fn()
+    const input = setup({ onContextMenu: menu })
+    const secondary = { button: 2, pointerType: 'mouse', buttons: 2 }
+    try {
+      input.send('pointerdown', secondary)
+      expect(input.send('contextmenu', secondary).defaultPrevented).toBe(true)
+      expect(menu).not.toHaveBeenCalled()
+      input.send('pointerup', { ...secondary, buttons: 0 })
+      expect(menu).toHaveBeenCalledOnce()
+      expect(menu.mock.calls[0][0]).toMatchObject({
+        type: 'canvas:context-menu',
+        trigger: 'pointer'
+      })
+      input.send('pointerdown', secondary)
+      input.send('contextmenu', secondary)
+      input.send('pointermove', { ...secondary, clientX: 124 })
+      input.send('pointerup', { ...secondary, buttons: 0 })
+      expect(menu).toHaveBeenCalledOnce()
+    } finally {
+      input.dispose()
+    }
+  })
+
+  it('only suppresses an unreserved native menu when the host accepts it', () => {
+    const menu = vi.fn<() => boolean | void>(() => false)
+    let blocked = false
+    const input = setup({
+      onContextMenu: menu,
+      contextMenuBlocked: () => blocked
+    })
+    const unconfigured = setup()
+    try {
+      expect(
+        unconfigured.send('contextmenu', { button: 2 }).defaultPrevented
+      ).toBe(false)
+      expect(input.send('contextmenu', { button: 2 }).defaultPrevented).toBe(
+        false
+      )
+      expect(menu).toHaveBeenCalledOnce()
+      blocked = true
+      expect(input.send('contextmenu', { button: 2 }).defaultPrevented).toBe(
+        false
+      )
+      expect(menu).toHaveBeenCalledOnce()
+      blocked = false
+      input.send('pointerdown', { pointerType: 'mouse' })
+      input.send('keydown', { key: 'ContextMenu' })
+      input.send('contextmenu', { button: 2 })
+      expect(menu).toHaveBeenCalledOnce()
+      input.send('pointercancel')
+      menu.mockImplementation(() => undefined)
+      expect(input.send('contextmenu', { button: 2 }).defaultPrevented).toBe(
+        true
+      )
+    } finally {
+      input.dispose()
+      unconfigured.dispose()
+    }
+  })
+
   it('accepts direct HTML canvases by DOM ownership and rejects overlays', async () => {
     const owner = new Window()
     try {

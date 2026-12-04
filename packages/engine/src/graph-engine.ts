@@ -495,10 +495,14 @@ export class GraphEngine<
   }
 
   /** Visible keyboard focus, independent of pointer hit-testing and overlap. */
-  pickFocused(): PickResult<NodeData, EdgeData> | null {
+  pickFocused(fallback?: {
+    readonly type: 'node' | 'edge'
+    readonly id: GraphId
+  }): PickResult<NodeData, EdgeData> | null {
     if (this.getViewState().status === 'stale') return null
     const { focusedNodeId, focusedEdgeId } = this.getInteractionState()
-    if (focusedNodeId === null && focusedEdgeId === null) return null
+    if (focusedNodeId === null && focusedEdgeId === null && !fallback)
+      return null
     const snapshot = createRenderSnapshot(this.state)
     const locate = (worldPoint: Point) => {
       const screenPoint = worldToScreen(snapshot.viewport, worldPoint)
@@ -509,38 +513,45 @@ export class GraphEngine<
         ? { worldPoint, screenPoint }
         : null
     }
-    const node =
-      focusedNodeId === null
-        ? undefined
-        : snapshot.nodes.find(
-            (candidate) =>
-              candidate.key === String(focusedNodeId) &&
-              candidate.style.visible &&
-              candidate.style.opacity > 0
-          )
-    if (node) {
-      const point = locate(node.position)
-      if (point) return { type: 'node', nodeId: node.id, node, ...point }
+    const locateNode = (id: GraphId) => {
+      const node = snapshot.nodes.find(
+        (candidate) =>
+          candidate.key === String(id) &&
+          candidate.style.visible &&
+          candidate.style.opacity > 0
+      )
+      const point = node && locate(node.position)
+      return node && point
+        ? { type: 'node' as const, nodeId: node.id, node, ...point }
+        : null
     }
-    const edge =
-      focusedEdgeId === null
-        ? undefined
-        : snapshot.edges.find(
-            (candidate) =>
-              candidate.key === String(focusedEdgeId) &&
-              candidate.style.visible &&
-              candidate.style.opacity > 0
-          )
-    if (edge) {
+    const locateEdge = (id: GraphId) => {
+      const edge = snapshot.edges.find(
+        (candidate) =>
+          candidate.key === String(id) &&
+          candidate.style.visible &&
+          candidate.style.opacity > 0
+      )
+      if (!edge) return null
       const from = edge.sourceAnchor ?? edge.sourcePoint
       const to = edge.targetAnchor ?? edge.targetPoint
       const point = locate({
         x: from.x / 2 + to.x / 2,
         y: from.y / 2 + to.y / 2
       })
-      if (point) return { type: 'edge', edgeId: edge.id, edge, ...point }
+      return point
+        ? { type: 'edge' as const, edgeId: edge.id, edge, ...point }
+        : null
     }
-    return null
+    return (
+      (focusedNodeId === null ? null : locateNode(focusedNodeId)) ??
+      (focusedEdgeId === null ? null : locateEdge(focusedEdgeId)) ??
+      (fallback?.type === 'node'
+        ? locateNode(fallback.id)
+        : fallback?.type === 'edge'
+          ? locateEdge(fallback.id)
+          : null)
+    )
   }
 
   getStyleRules(): ResolvedGraphStyleRules<NodeData, EdgeData> {
