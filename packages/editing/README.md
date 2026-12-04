@@ -125,9 +125,17 @@ attachNodePalette(paletteElement, {
   engine,
   container: host,
   history,
-  createNode: (key, position) => ({ id: key, position, attributes: {} })
+  createNode: (key, { x, y }) => ({
+    id: key,
+    position: { x: Math.round(x / 25) * 25, y: Math.round(y / 25) * 25 }
+  })
 })
 ```
+
+The palette places the node at the world position returned by `createNode`.
+Omit that property to use the pointer drop point or the viewport center for
+Enter and Space. Duplicate IDs still receive a suffix and a history-backed
+insertion is one undo step.
 
 For a resizable rectangle, give the source node a world-space center and
 `attributes: { 'graphora:nodeSize': { width: 200, height: 40 } }`. Positive,

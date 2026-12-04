@@ -844,7 +844,7 @@ targets.push({
     task: 'edit',
     title: 'Add services from a palette and undo safely',
     description:
-      'Add a service by keyboard or pointer, inspect node dimensions, undo through the public history binding and compare Canvas label hit metadata.',
+      'Add a service by keyboard or pointer, snap its position in the node factory, inspect node dimensions and undo through the public history binding.',
     search:
       'node palette history keyboard undo redo editing placement pointer label hit geometry',
     test: 'catalog.spec.ts#palette-history'

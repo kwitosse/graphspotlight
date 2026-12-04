@@ -1089,6 +1089,27 @@ test('palette history handles keyboard placement and undo, and compares real lab
   await graph.press('Control+Shift+z')
   await expect(result).toContainText('"action": "redo"')
   await expect(result).toContainText('"id": "relay"')
+  const relay = page.getByRole('button', { name: 'Place monitoring relay' })
+  await relay.press('Space')
+  await expect(result).toContainText('added relay-2')
+  const [item, surface] = await Promise.all([
+    relay.boundingBox(),
+    graph.boundingBox()
+  ])
+  if (!item || !surface) throw new Error('The palette or graph is unavailable.')
+  await page.mouse.move(item.x + item.width / 2, item.y + item.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(
+    surface.x + surface.width / 2 + 38,
+    surface.y + surface.height / 2 + 17,
+    { steps: 6 }
+  )
+  await page.mouse.up()
+  await expect(result).toContainText('added relay-3')
+  const positioned = JSON.parse((await result.textContent())!).nodes.find(
+    (node: { id: string }) => node.id === 'relay-3'
+  )
+  expect(positioned.position).toEqual({ x: 50, y: 25 })
   await page
     .getByRole('button', { name: 'Rename and compare gateway label' })
     .click()
