@@ -1,4 +1,35 @@
 import type { ResolvedLabelStyle } from './contract.js'
+import type { ViewportPadding } from './viewport.js'
+
+const insetSides = ['top', 'right', 'bottom', 'left'] as const
+
+export function normalizeLabelInsets(
+  input: Partial<ViewportPadding>
+): Partial<ViewportPadding> {
+  if (
+    !input ||
+    typeof input !== 'object' ||
+    ![Object.prototype, null].includes(Object.getPrototypeOf(input)) ||
+    Object.keys(input).some(
+      (key) => !(insetSides as readonly string[]).includes(key)
+    )
+  ) {
+    throw new TypeError(
+      'Label background insets require top, right, bottom or left values.'
+    )
+  }
+  const result: Partial<Record<keyof ViewportPadding, number>> = {}
+  for (const side of insetSides) {
+    const value = input[side]
+    if (value === undefined) continue
+    if (!Number.isFinite(value) || value < 0)
+      throw new RangeError(
+        'Label background insets must be finite and nonnegative.'
+      )
+    result[side] = value
+  }
+  return Object.freeze(result)
+}
 
 export interface LabelTextMetrics {
   readonly width: number
@@ -46,6 +77,12 @@ export function layoutScaledLabelText(
   const maxLines = style.maxLines ?? 64
   const lineHeight = style.lineHeight ?? style.fontSize * 1.2
   const padding = style.backgroundPadding ?? 0
+  const insets =
+    style.backgroundInsets && normalizeLabelInsets(style.backgroundInsets)
+  const left = insets?.left ?? padding,
+    right = insets?.right ?? padding,
+    top = insets?.top ?? padding,
+    bottom = insets?.bottom ?? padding
   if (
     (style.maxWidth !== undefined && !Number.isFinite(maxWidth)) ||
     maxWidth <= 0 ||
@@ -206,11 +243,9 @@ export function layoutScaledLabelText(
     )
   })
   const textHeight = halfHeight * 2
-  if (
-    ![halfWidth * 2 + padding * 2 + 3, textHeight + padding * 2 + 3].every(
-      Number.isFinite
-    )
-  )
+  const width = halfWidth * 2 + (left + right) + 3
+  const height = textHeight + (top + bottom) + 3
+  if (![width, height].every(Number.isFinite))
     throw new RangeError('Label layout dimensions overflowed.')
   return Object.freeze({
     fullText: text,
@@ -219,13 +254,13 @@ export function layoutScaledLabelText(
         Object.freeze({
           text: line,
           width: measured[index].width * metricScale,
-          x: 0,
-          baseline: baseline + index * lineHeight
+          x: (left - right) / 2,
+          baseline: baseline + index * lineHeight + (top - bottom) / 2
         })
       )
     ),
-    width: halfWidth * 2 + padding * 2 + 3,
-    height: textHeight + padding * 2 + 3,
+    width,
+    height,
     nodeAnchorOffset: -firstCenter + (fontAscent + fontDescent) / 2,
     direction: style.direction ?? 'ltr',
     truncated

@@ -28,6 +28,7 @@ import {
 } from './label-placement.js'
 import {
   layoutScaledLabelText,
+  normalizeLabelInsets,
   type LabelTextLayout,
   type LabelTextMetrics
 } from './label-layout.js'
@@ -258,6 +259,13 @@ function worldSizedLabels<NodeData, EdgeData>(
                   style.backgroundPadding === undefined
                     ? undefined
                     : style.backgroundPadding * scale,
+                backgroundInsets:
+                  style.backgroundInsets &&
+                  Object.fromEntries(
+                    Object.entries(
+                      normalizeLabelInsets(style.backgroundInsets)
+                    ).map(([side, inset]) => [side, inset * scale])
+                  ),
                 backgroundStrokeWidth: scaledBorder
               }
         styles.set(style, resolved)
