@@ -308,6 +308,7 @@ export {
 export type {
   NodeLabelPresentationOptions,
   NodeLabelSizeOptions,
+  WorldLabelSizeOptions,
   PositionedRenderLabel,
   RenderLabelLayouts,
   RenderLabelLayoutOptions
@@ -386,3 +387,8 @@ export type {
   StyleTransitionPaint,
   StyleTransitionReport
 } from './style-transitions.js'
+
+export {
+  createWorldStrokeScaler,
+  type WorldStrokeOptions
+} from './world-strokes.js'

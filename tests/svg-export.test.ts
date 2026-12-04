@@ -261,6 +261,24 @@ function mounted(placement = false) {
   renderer.resize({ width: 300, height: 200 })
   return { renderer, commands, canvases }
 }
+
+it('keeps the SVG label backing centered and offsets its text for asymmetric insets', () => {
+  const { renderer } = mounted()
+  const snapshot = fixture()
+  const label = snapshot.labels[0]!
+  renderer.render({
+    ...snapshot,
+    labels: [
+      {
+        ...label,
+        style: { ...label.style, backgroundInsets: { left: 14, right: 2 } }
+      }
+    ]
+  })
+  const { svg } = renderer.exportSvg({ scope: 'viewport' })
+  expect(svg).toContain('<tspan x="76"')
+  renderer.destroy()
+})
 describe('standalone vector export', () => {
   it('keeps explicit paths and the neighboring curves when a bundle has a route or port', () => {
     const base = fixture()

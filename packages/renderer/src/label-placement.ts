@@ -25,7 +25,9 @@ export interface LabelPlacementOptions {
   readonly edgeOrientation?: 'horizontal' | 'along-path'
   /** Slide ordinary edge labels along their own routes and allow their label boxes to overlap. */
   readonly edgeLabelPlacement?: 'around-path' | 'on-path'
+  /** Node label threshold for automatic/placement policies. Ignored in all mode. */
   readonly minZoom?: number
+  /** Edge label threshold for automatic/placement policies. Ignored in all mode. */
   readonly edgeMinZoom?: number
   readonly showEdgeLabels?: boolean
   readonly collisionPadding?: number

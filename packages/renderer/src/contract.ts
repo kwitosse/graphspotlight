@@ -12,6 +12,7 @@ import type {
 import type {
   ScreenPoint,
   ViewportSize,
+  ViewportPadding,
   ViewportState,
   WorldPoint
 } from './viewport.js'
@@ -293,10 +294,14 @@ export interface ResolvedLabelStyle {
   readonly lineHeight?: number
   readonly ellipsis?: string
   readonly direction?: 'ltr' | 'rtl'
-  /** One CSS-pixel border drawn inside the measured label block. */
+  /** Border color drawn inside the measured label block. */
   readonly backgroundStroke?: string
+  /** Background border width. Defaults to 1. Use 0 to hide the border. */
+  readonly backgroundStrokeWidth?: number
   readonly backgroundFill?: string
   readonly backgroundPadding?: number
+  /** Insets for individual sides of the label backing. Omitted sides use backgroundPadding. */
+  readonly backgroundInsets?: Partial<ViewportPadding>
   readonly fill: string
   readonly fontFamily: string
   readonly fontSize: number
