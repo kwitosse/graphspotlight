@@ -27,7 +27,7 @@ import {
   type LabelPlacementReport
 } from './label-placement.js'
 import {
-  layoutLabelText,
+  layoutScaledLabelText,
   type LabelTextLayout,
   type LabelTextMetrics
 } from './label-layout.js'
@@ -53,6 +53,15 @@ export interface NodeLabelSizeOptions {
   /** Largest font scale. Default 1.6. */
   readonly max?: number
 }
+/** CSS-pixel limits on labels authored in world units. */
+export interface WorldLabelSizeOptions {
+  /** Minimum font size. By default it follows zoom without a minimum. */
+  readonly minPixels?: number
+  /** Maximum font size. By default it follows zoom without a maximum. */
+  readonly maxPixels?: number
+  /** Minimum background border width, limited by the measured label box. */
+  readonly minBackgroundStrokePixels?: number
+}
 /** Readability of node labels against edges, node outlines and rings. */
 export interface NodeLabelPresentationOptions {
   /**
@@ -75,6 +84,8 @@ export interface RenderLabelLayoutOptions
   extends LabelPlacementOptions, NodeLabelPresentationOptions {
   readonly mode?: 'all' | 'automatic' | 'placement'
   readonly pickable?: boolean
+  /** Scale native node and edge labels with zoom. Takes precedence over sizeToNode. */
+  readonly worldSize?: WorldLabelSizeOptions
 }
 export interface PositionedRenderLabel extends RenderLabel {
   /** Center of the complete measured block, including halo/backing padding. */
@@ -86,6 +97,27 @@ export interface PositionedRenderLabel extends RenderLabel {
   readonly textLayout: LabelTextLayout
   /** Resolved halo stroke width in CSS pixels shared by Canvas and SVG. */
   readonly haloWidth?: number
+  /** Background border width in CSS pixels, drawn inside the measured block. */
+  readonly backgroundStrokeWidth?: number
+  /** Font size before the drawing transform for a world-sized label. */
+  readonly authoredFontSize?: number
+}
+
+// Keep authored font metrics reusable while the CSS-pixel geometry varies.
+const AUTHORED_LABEL = Symbol('authoredLabel')
+type WorldSizedRenderLabel = RenderLabel & {
+  readonly [AUTHORED_LABEL]?: RenderLabel
+}
+
+function backgroundStrokeWidth(
+  label: RenderLabel,
+  layout: LabelTextLayout
+): number {
+  if (!label.style.backgroundStroke) return 0
+  const width = label.style.backgroundStrokeWidth ?? 1
+  const limit = Math.min(layout.width, layout.height)
+  if (label.style.backgroundStrokeWidth === undefined && limit < width) return 0
+  return Math.min(width, limit)
 }
 
 /** Halo stroke width for a label; explicit option wins over the size default. */
@@ -163,6 +195,83 @@ function sizeNodeLabels<NodeData, EdgeData>(
   })
   return changed ? { ...snapshot, labels } : snapshot
 }
+
+function worldSizedLabels<NodeData, EdgeData>(
+  snapshot: RenderSnapshot<NodeData, EdgeData>,
+  options: WorldLabelSizeOptions
+): RenderSnapshot<NodeData, EdgeData> {
+  const { minPixels, maxPixels, minBackgroundStrokePixels } = options
+  for (const value of [minPixels, maxPixels, minBackgroundStrokePixels])
+    if (value !== undefined && (!Number.isFinite(value) || value < 0))
+      throw new RangeError(
+        'Label world size limits must be finite and nonnegative.'
+      )
+  if (
+    maxPixels !== undefined &&
+    (maxPixels <= 0 || maxPixels < (minPixels ?? 0))
+  )
+    throw new RangeError(
+      'Label world size requires a positive maximum at least as large as the minimum.'
+    )
+  const zoom = snapshot.viewport.zoom
+  if (
+    zoom === 1 &&
+    minPixels === undefined &&
+    maxPixels === undefined &&
+    minBackgroundStrokePixels === undefined
+  )
+    return snapshot
+  const minimum = minPixels ?? 0
+  const maximum = maxPixels ?? Infinity
+  const minimumBorder = minBackgroundStrokePixels ?? 0
+  const styles = new Map<RenderLabel['style'], RenderLabel['style']>()
+  return {
+    ...snapshot,
+    labels: snapshot.labels.map((label) => {
+      const style = label.style
+      if (!style.visible || !label.text) return label
+      let resolved = styles.get(style)
+      if (resolved === undefined) {
+        const fontSize = Math.min(
+          maximum,
+          Math.max(minimum, style.fontSize * zoom)
+        )
+        const scale = fontSize / style.fontSize
+        const border = style.backgroundStrokeWidth ?? 1
+        const scaledBorder =
+          border > 0 ? Math.max(minimumBorder, border * scale) : border
+        resolved =
+          scale === 1 && scaledBorder === border
+            ? style
+            : {
+                ...style,
+                fontSize,
+                lineHeight:
+                  style.lineHeight === undefined
+                    ? undefined
+                    : style.lineHeight * scale,
+                maxWidth:
+                  style.maxWidth === undefined
+                    ? undefined
+                    : style.maxWidth * scale,
+                backgroundPadding:
+                  style.backgroundPadding === undefined
+                    ? undefined
+                    : style.backgroundPadding * scale,
+                backgroundStrokeWidth: scaledBorder
+              }
+        styles.set(style, resolved)
+      }
+      if (resolved === style) return label
+      return {
+        ...label,
+        [AUTHORED_LABEL]: label,
+        authoredFontSize: style.fontSize,
+        style: resolved
+      }
+    })
+  }
+}
 export interface RenderLabelLayouts {
   readonly labels: readonly PositionedRenderLabel[]
   readonly placementReport: LabelPlacementReport | null
@@ -173,7 +282,11 @@ const EMPTY_LABEL_LAYOUTS: RenderLabelLayouts = Object.freeze({
   placementReport: null
 })
 
-/** One measured label pipeline for Canvas, collision policy and vector export. */
+/**
+ * One measured label pipeline for drawing, collision policy and vector export.
+ * For world-sized labels, measure the supplied authored font. Layout scales its
+ * advances and extents to CSS pixels before computing the label bounds.
+ */
 export function resolveRenderLabelLayouts<NodeData, EdgeData>(
   snapshot: RenderSnapshot<NodeData, EdgeData>,
   measure: (text: string, label: RenderLabel) => LabelTextMetrics,
@@ -186,8 +299,12 @@ export function resolveRenderLabelLayouts<NodeData, EdgeData>(
   const mode = options.mode ?? 'automatic'
   if (mode !== 'placement' && snapshot.labels.length === 0)
     return EMPTY_LABEL_LAYOUTS
-  const nodeSize = resolveNodeLabelSize(options.sizeToNode)
-  if (nodeSize !== null) snapshot = sizeNodeLabels(snapshot, nodeSize)
+  if (options.worldSize !== undefined)
+    snapshot = worldSizedLabels(snapshot, options.worldSize)
+  else {
+    const nodeSize = resolveNodeLabelSize(options.sizeToNode)
+    if (nodeSize !== null) snapshot = sizeNodeLabels(snapshot, nodeSize)
+  }
   const haloWidth = (label: RenderLabel) =>
     resolveLabelHaloWidth(label, options.haloWidth)
   if (
@@ -219,14 +336,20 @@ export function resolveRenderLabelLayouts<NodeData, EdgeData>(
     (label.screenOffset !== undefined ||
       label.pathAnchor !== undefined ||
       label.layoutCenter !== undefined)
-  const layouts = new Map<RenderLabel, LabelTextLayout>()
-  const layout = (label: RenderLabel) => {
-    let result = layouts.get(label)
+  const layouts =
+    mode === 'placement' ? new Map<RenderLabel, LabelTextLayout>() : undefined
+  const layout = (label: WorldSizedRenderLabel) => {
+    let result = layouts?.get(label)
     if (!result) {
-      result = layoutLabelText(label.text, label.style, (text) =>
-        measure(text, label)
+      const authored = label[AUTHORED_LABEL] ?? label
+      const scale = label.style.fontSize / authored.style.fontSize
+      result = layoutScaledLabelText(
+        label.text,
+        label.style,
+        (text) => measure(text, authored),
+        scale
       )
-      layouts.set(label, result)
+      layouts?.set(label, result)
     }
     return result
   }
@@ -296,7 +419,8 @@ export function resolveRenderLabelLayouts<NodeData, EdgeData>(
                 edgeLabelFrame(placedLabel, options, geometries)?.angle
               ),
               textLayout: layout(label),
-              haloWidth: haloWidth(label)
+              haloWidth: haloWidth(label),
+              backgroundStrokeWidth: backgroundStrokeWidth(label, layout(label))
             })
           })
       ),
@@ -383,60 +507,81 @@ export function resolveRenderLabelLayouts<NodeData, EdgeData>(
       }
     return point
   }
-  const candidates = snapshot.labels
-    .filter((label) => eligible(label, mode === 'automatic'))
-    .map((label) => {
-      const block = layout(label)
-      const frame = edgeLabelFrame(label, options, geometries)
-      const point = frame?.point ?? anchor(label, block)
-      return Object.freeze({
-        ...label,
-        screenPoint: Object.freeze(point),
-        ...orientation(block, frame?.angle),
-        textLayout: block,
-        haloWidth: haloWidth(label)
-      })
+  const position = (label: RenderLabel) => {
+    const block = layout(label)
+    const frame = edgeLabelFrame(label, options, geometries)
+    const point = frame?.point ?? anchor(label, block)
+    return {
+      label,
+      block,
+      point,
+      halo: haloWidth(label),
+      ...orientation(block, frame?.angle)
+    }
+  }
+  const positioned = ({
+    label,
+    block,
+    point,
+    halo,
+    rotation,
+    screenExtent
+  }: ReturnType<typeof position>): PositionedRenderLabel =>
+    Object.freeze({
+      ...label,
+      screenPoint: Object.freeze(point),
+      ...(rotation === undefined ? {} : { rotation, screenExtent }),
+      textLayout: block,
+      haloWidth: halo,
+      backgroundStrokeWidth: backgroundStrokeWidth(label, block)
     })
   if (mode !== 'automatic')
     return Object.freeze({
-      labels: Object.freeze(candidates),
+      labels: Object.freeze(
+        snapshot.labels
+          .filter((label) => eligible(label, false))
+          .map((label) => positioned(position(label)))
+      ),
       placementReport: null
     })
 
-  candidates.sort((a, b) => priorityOf(b) - priorityOf(a))
   const { width, height } = snapshot.viewport
+  const candidates: (ReturnType<typeof position> & { priority: number })[] = []
+  for (const label of snapshot.labels) {
+    if (!eligible(label, true)) continue
+    const candidate = position(label)
+    const extent = candidate.screenExtent ?? candidate.block
+    const { x, y } = candidate.point
+    if (
+      x + extent.width / 2 < 0 ||
+      x - extent.width / 2 > width ||
+      y + extent.height / 2 < 0 ||
+      y - extent.height / 2 > height
+    )
+      continue
+    candidates.push({ ...candidate, priority: priorityOf(label) })
+  }
+  candidates.sort((a, b) => b.priority - a.priority)
   const rowHeight = 32
   const occupied = new Map<number, LabelRectangle[]>()
-  const labels = candidates.filter((label) => {
-    const padding = options.collisionPadding ?? 3
-    const extent = label.screenExtent ?? label.textLayout
-    const halfWidth = extent.width / 2
-    const halfHeight = extent.height / 2
-    const x = label.screenPoint.x
-    const y = label.screenPoint.y
-    if (
-      x + halfWidth < 0 ||
-      x - halfWidth > width ||
-      y + halfHeight < 0 ||
-      y - halfHeight > height
-    )
-      return false
-
+  const padding = options.collisionPadding ?? 3
+  const labels: PositionedRenderLabel[] = []
+  candidate: for (const entry of candidates) {
     const bounds = labelCollisionBox(
-      label.screenPoint,
-      label.textLayout,
-      label.rotation ?? 0,
+      entry.point,
+      entry.block,
+      entry.rotation ?? 0,
       padding
     )
     const firstRow = Math.floor(Math.max(0, bounds.top) / rowHeight)
     const lastRow = Math.floor(Math.min(height, bounds.bottom) / rowHeight)
     // Only compare labels within overlapping viewport rows.
-    if (priorityOf(label) === 0 && !isAuthored(label)) {
+    if (entry.priority === 0 && !isAuthored(entry.label)) {
       for (let row = firstRow; row <= lastRow; row++) {
         if (
           occupied.get(row)?.some((other) => labelBoxesOverlap(bounds, other))
         )
-          return false
+          continue candidate
       }
     }
     for (let row = firstRow; row <= lastRow; row++) {
@@ -444,8 +589,8 @@ export function resolveRenderLabelLayouts<NodeData, EdgeData>(
       if (entries) entries.push(bounds)
       else occupied.set(row, [bounds])
     }
-    return true
-  })
+    labels.push(positioned(entry))
+  }
   return Object.freeze({ labels: Object.freeze(labels), placementReport: null })
 }
 

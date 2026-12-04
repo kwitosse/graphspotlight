@@ -124,6 +124,7 @@ const fields = {
     'ellipsis',
     'direction',
     'backgroundStroke',
+    'backgroundStrokeWidth',
     'backgroundFill',
     'backgroundPadding'
   ],
@@ -166,7 +167,13 @@ function tokens(
     if (
       key === 'direction' ||
       key === 'ellipsis' ||
-      ['maxWidth', 'maxLines', 'lineHeight', 'backgroundPadding'].includes(key)
+      [
+        'maxWidth',
+        'maxLines',
+        'lineHeight',
+        'backgroundPadding',
+        'backgroundStrokeWidth'
+      ].includes(key)
     ) {
       const valid =
         key === 'direction'
@@ -175,7 +182,9 @@ function tokens(
             ? typeof value === 'string'
             : typeof value === 'number' &&
               Number.isFinite(value) &&
-              (key === 'backgroundPadding' ? value >= 0 : value > 0) &&
+              (key === 'backgroundPadding' || key === 'backgroundStrokeWidth'
+                ? value >= 0
+                : value > 0) &&
               (key !== 'maxLines' ||
                 (Number.isSafeInteger(value) && value <= 256))
       if (!valid) throw new TypeError(`Invalid ${kind} token: ${key}.`)

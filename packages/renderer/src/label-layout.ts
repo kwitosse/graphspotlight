@@ -33,6 +33,15 @@ export function layoutLabelText(
   style: ResolvedLabelStyle,
   measure: (text: string) => LabelTextMetrics
 ): LabelTextLayout {
+  return layoutScaledLabelText(text, style, measure, 1)
+}
+
+export function layoutScaledLabelText(
+  text: string,
+  style: ResolvedLabelStyle,
+  measure: (text: string) => LabelTextMetrics,
+  metricScale: number
+): LabelTextLayout {
   const maxWidth = style.maxWidth ?? Number.POSITIVE_INFINITY
   const maxLines = style.maxLines ?? 64
   const lineHeight = style.lineHeight ?? style.fontSize * 1.2
@@ -46,6 +55,9 @@ export function layoutLabelText(
     style.fontSize <= 0 ||
     !Number.isFinite(padding) ||
     padding < 0 ||
+    (style.backgroundStrokeWidth !== undefined &&
+      (!Number.isFinite(style.backgroundStrokeWidth) ||
+        style.backgroundStrokeWidth < 0)) ||
     !Number.isSafeInteger(maxLines) ||
     maxLines < 1 ||
     maxLines > 256 ||
@@ -56,7 +68,8 @@ export function layoutLabelText(
     throw new RangeError('Invalid label layout dimensions or direction.')
   const metrics = (value: string) => {
     const result = measure(value)
-    if (!Number.isFinite(result.width) || result.width < 0)
+    const width = metricScale === 1 ? result.width : result.width * metricScale
+    if (!Number.isFinite(width) || width < 0)
       throw new RangeError(
         'Label metrics width must be finite and nonnegative.'
       )
@@ -81,11 +94,17 @@ export function layoutLabelText(
   ) => {
     let low = 0
     let high = parts.length
-    if ((measuredWidth ?? metrics(parts.join('') + suffix).width) <= maxWidth)
+    if (
+      (measuredWidth ?? metrics(parts.join('') + suffix).width * metricScale) <=
+      maxWidth
+    )
       return high
     while (low < high) {
       const middle = Math.ceil((low + high) / 2)
-      if (metrics(parts.slice(0, middle).join('') + suffix).width <= maxWidth)
+      if (
+        metrics(parts.slice(0, middle).join('') + suffix).width * metricScale <=
+        maxWidth
+      )
         low = middle
       else high = middle - 1
     }
@@ -110,7 +129,7 @@ export function layoutLabelText(
     }
     // Test the raw paragraph before paying for segmentation; preserve the prior
     // measurement sequence when wrapping by reusing this first full-width value.
-    const paragraphWidth = metrics(paragraph).width
+    const paragraphWidth = metrics(paragraph).width * metricScale
     if (paragraphWidth <= maxWidth) {
       lines.push(paragraph.trimEnd())
       continue
@@ -161,14 +180,17 @@ export function layoutLabelText(
     const value = metrics(line)
     halfWidth = Math.max(
       halfWidth,
-      value.width / 2,
-      finiteExtent(value.actualBoundingBoxLeft),
-      finiteExtent(value.actualBoundingBoxRight)
+      (value.width * metricScale) / 2,
+      finiteExtent(value.actualBoundingBoxLeft, metricScale),
+      finiteExtent(value.actualBoundingBoxRight, metricScale)
     )
-    fontAscent = Math.max(fontAscent, finiteExtent(value.fontBoundingBoxAscent))
+    fontAscent = Math.max(
+      fontAscent,
+      finiteExtent(value.fontBoundingBoxAscent, metricScale)
+    )
     fontDescent = Math.max(
       fontDescent,
-      finiteExtent(value.fontBoundingBoxDescent)
+      finiteExtent(value.fontBoundingBoxDescent, metricScale)
     )
     return value
   })
@@ -179,8 +201,8 @@ export function layoutLabelText(
     const y = baseline + index * lineHeight
     halfHeight = Math.max(
       halfHeight,
-      finiteExtent(value.actualBoundingBoxAscent) - y,
-      finiteExtent(value.actualBoundingBoxDescent) + y
+      finiteExtent(value.actualBoundingBoxAscent, metricScale) - y,
+      finiteExtent(value.actualBoundingBoxDescent, metricScale) + y
     )
   })
   const textHeight = halfHeight * 2
@@ -196,7 +218,7 @@ export function layoutLabelText(
       lines.map((line, index) =>
         Object.freeze({
           text: line,
-          width: measured[index].width,
+          width: measured[index].width * metricScale,
           x: 0,
           baseline: baseline + index * lineHeight
         })
@@ -210,9 +232,10 @@ export function layoutLabelText(
   })
 }
 
-function finiteExtent(value: number | undefined): number {
+function finiteExtent(value: number | undefined, scale: number): number {
   if (value === undefined) return 0
-  if (!Number.isFinite(value))
+  const scaled = scale === 1 ? value : value * scale
+  if (!Number.isFinite(scaled))
     throw new RangeError('Label glyph extents must be finite.')
-  return Math.abs(value)
+  return Math.abs(scaled)
 }

@@ -12,7 +12,7 @@
 <li><a href="" aria-current="page">LabelPlacementOptions</a></li></ul>
 <h1>Interface LabelPlacementOptions</h1></div>
 <div class="tsd-signature"><span class="tsd-signature-keyword">interface</span> <span class="tsd-kind-interface">LabelPlacementOptions</span> <span class="tsd-signature-symbol">{</span><br/>    <a class="tsd-kind-property" href="#collisionpadding">collisionPadding</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#edgeminzoom">edgeMinZoom</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#edgeorientation">edgeOrientation</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">&quot;horizontal&quot;</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">&quot;along-path&quot;</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#maxplacementchecks">maxPlacementChecks</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#maxplacementms">maxPlacementMs</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#minzoom">minZoom</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#placementgap">placementGap</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#showedgelabels">showEdgeLabels</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">boolean</span><span class="tsd-signature-symbol">;</span><br/><span class="tsd-signature-symbol">}</span></div>
-<section class="tsd-panel tsd-hierarchy" data-refl="16384">
+<section class="tsd-panel tsd-hierarchy" data-refl="16470">
 <h4>Hierarchy (<a href="../hierarchy.html#@graphspotlight/renderer.LabelPlacementOptions">View Summary</a>)</h4>
 <ul class="tsd-hierarchy">
 <li class="tsd-hierarchy-item"><span class="tsd-hierarchy-target">LabelPlacementOptions</span>
@@ -43,7 +43,9 @@
 <div class="tsd-signature"><span class="tsd-kind-property">collisionPadding</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span></div></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="edgeminzoom"><code class="tsd-tag">Optional</code> <code class="tsd-tag">Readonly</code><span>edge<wbr/>Min<wbr/>Zoom</span><a href="#edgeminzoom" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
-<div class="tsd-signature"><span class="tsd-kind-property">edgeMinZoom</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span></div></section>
+<div class="tsd-signature"><span class="tsd-kind-property">edgeMinZoom</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span></div>
+<div class="tsd-comment tsd-typography"><p>Edge label threshold for automatic/placement policies. Ignored in all mode.</p>
+</div></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="edgeorientation"><code class="tsd-tag">Optional</code> <code class="tsd-tag">Readonly</code><span>edge<wbr/>Orientation</span><a href="#edgeorientation" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">edgeOrientation</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">&quot;horizontal&quot;</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">&quot;along-path&quot;</span></div>
@@ -57,7 +59,9 @@
 <div class="tsd-signature"><span class="tsd-kind-property">maxPlacementMs</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span></div></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="minzoom"><code class="tsd-tag">Optional</code> <code class="tsd-tag">Readonly</code><span>min<wbr/>Zoom</span><a href="#minzoom" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
-<div class="tsd-signature"><span class="tsd-kind-property">minZoom</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span></div></section>
+<div class="tsd-signature"><span class="tsd-kind-property">minZoom</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span></div>
+<div class="tsd-comment tsd-typography"><p>Node label threshold for automatic/placement policies. Ignored in all mode.</p>
+</div></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="placementgap"><code class="tsd-tag">Optional</code> <code class="tsd-tag">Readonly</code><span>placement<wbr/>Gap</span><a href="#placementgap" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">placementGap</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span></div></section>
