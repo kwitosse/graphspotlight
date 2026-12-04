@@ -69,6 +69,15 @@ async function drag(page: Page, from: Point, to: Point, release = true) {
   if (release) await page.mouse.up()
 }
 
+async function nodePoint(page: Page, id: string): Promise<Point> {
+  const box = (await page.locator('#graph').boundingBox())!
+  const center = await page.evaluate(
+    (id) => window.__GRAPHORA_EDITING__!.nodeScreen(id)!,
+    id
+  )
+  return { x: box.x + center.x, y: box.y + center.y }
+}
+
 const edges = (page: Page) =>
   page.evaluate(() => window.__GRAPHORA_EDITING__!.edges())
 
@@ -244,6 +253,45 @@ test('creates an edge from a port, deletes it, and keeps viewer mode default', a
   expect(
     await page.evaluate(() => window.__GRAPHORA_EDITING__!.ports())
   ).toEqual([])
+  expect(errors).toEqual([])
+})
+
+test('shift-drag starts an undoable connection from a portless node body', async ({
+  page
+}) => {
+  const errors = await open(page)
+  await enableEditing(page)
+  const position = await page.evaluate(
+    () => window.__GRAPHORA_EDITING__!.node('monitor')!.position
+  )
+  const from = await nodePoint(page, 'monitor')
+  const target = await port(page, 'firewall', 'mgmt')
+  await page.keyboard.down('Shift')
+  try {
+    await drag(page, from, target)
+  } finally {
+    await page.keyboard.up('Shift')
+  }
+  await expect(page.locator('#status')).toContainText('Created')
+  expect(await edges(page)).toContainEqual(
+    expect.objectContaining({
+      source: 'monitor',
+      target: 'firewall',
+      sourcePort: null,
+      targetPort: 'mgmt'
+    })
+  )
+  expect(
+    await page.evaluate(
+      () => window.__GRAPHORA_EDITING__!.node('monitor')!.position
+    )
+  ).toEqual(position)
+  await page.getByRole('button', { name: /^Undo/ }).click()
+  expect(
+    (await edges(page)).some(
+      (edge) => edge.source === 'monitor' && edge.target === 'firewall'
+    )
+  ).toBe(false)
   expect(errors).toEqual([])
 })
 
@@ -428,6 +476,7 @@ test('resizes nodes, edits bends and labels, and adds nodes from the palette', a
     page.evaluate((e) => window.__GRAPHORA_EDITING__!.edge(e), id)
 
   // Resize: drag the corner of the selected Server node outward.
+  await page.locator('#mode').focus()
   await page.evaluate(() =>
     window.__GRAPHORA_EDITING__!.selectNodes(['server'])
   )
@@ -437,7 +486,7 @@ test('resizes nodes, edits bends and labels, and adds nodes from the palette', a
   expect(await info('server')).toMatchObject({
     attributes: { 'graphora:style': { radius: 50 } }
   })
-  await page.locator('#graph').focus()
+  await expect(page.locator('#graph')).toBeFocused()
   await page.keyboard.press('Control+Z')
   await expect
     .poll(async () => (await info('server'))!.attributes)
@@ -479,8 +528,8 @@ test('resizes nodes, edits bends and labels, and adds nodes from the palette', a
 
   // Label: double-click the Firewall node and type a new name.
   await page.evaluate(() => window.__GRAPHORA_EDITING__!.selectNodes([]))
-  const firewallIn = await port(page, 'firewall', 'in')
-  await page.mouse.dblclick(firewallIn.x + 30, firewallIn.y)
+  const firewall = await nodePoint(page, 'firewall')
+  await page.mouse.dblclick(firewall.x, firewall.y)
   const input = page.getByRole('textbox', { name: 'Node label for firewall' })
   await expect(input).toBeFocused()
   await input.fill('Edge firewall')
@@ -488,7 +537,9 @@ test('resizes nodes, edits bends and labels, and adds nodes from the palette', a
   await expect(page.locator('#status')).toHaveText('Renamed firewall.')
   expect((await info('firewall'))!.label).toBe('Edge firewall')
   // Escape keeps the old label.
-  await page.mouse.dblclick(firewallIn.x + 30, firewallIn.y)
+  await expect(input).toHaveCount(0)
+  const renamedFirewall = await nodePoint(page, 'firewall')
+  await page.mouse.dblclick(renamedFirewall.x, renamedFirewall.y)
   await input.fill('Discard me')
   await input.press('Escape')
   expect((await info('firewall'))!.label).toBe('Edge firewall')

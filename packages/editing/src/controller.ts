@@ -1,4 +1,4 @@
-import type { GraphId } from '@graphspotlight/core'
+import type { GraphId, GraphNode } from '@graphspotlight/core'
 import type {
   GraphEdgeAnchorResolver,
   GraphEngine,
@@ -40,6 +40,7 @@ import {
   type PortDirection,
   type PortModel
 } from './ports.js'
+import { hasResizeHit } from './resize-handle-claims.js'
 
 /** Layer registration surface; a `CanvasGraphRenderer` satisfies it. */
 export interface EdgeEditingLayerRegistrar<N = unknown, E = unknown> {
@@ -176,6 +177,9 @@ export interface EdgeEditingOptions<N = unknown, E = unknown> extends Omit<
   readonly gestures?: {
     readonly reconnect?: boolean
     readonly create?: boolean
+    /** Also start a connection drag on a portless node body. Default false. */
+    readonly createFromNode?:
+      boolean | ((node: GraphNode<N>, event: PointerEvent) => boolean)
     /** Delete/Backspace removes selected edges. */
     readonly delete?: boolean
   }
@@ -263,6 +267,18 @@ interface Gesture extends ConnectionEdit {
 
 type ConnectionOwner = Gesture | ProgrammaticConnection
 
+interface NodeBodyPress<N> {
+  readonly pointerId: number
+  readonly point: ScreenPoint
+  readonly node: GraphNode<N>
+  releaseViewerPress?: () => void
+}
+
+// The shared DOM input adapter supplies the release callback on the same
+// native press. It can deliver an ordinary click until editing takes over.
+const nodeBodyPressKey = Symbol.for('graphspotlight.editing.nodeBodyPress')
+const nodeBodyDragThreshold = 4
+
 const editFailure = (
   reason: EdgeConnectionFailure['reason'],
   message: string
@@ -321,6 +337,7 @@ export function createEdgeEditing<N = unknown, E = unknown>(
   const gestures = {
     reconnect: options.gestures?.reconnect ?? true,
     create: options.gestures?.create ?? true,
+    createFromNode: options.gestures?.createFromNode ?? false,
     delete: options.gestures?.delete ?? true
   }
   const handleRadius = nonNegative(options.handleRadius, 5, 'handleRadius')
@@ -341,6 +358,7 @@ export function createEdgeEditing<N = unknown, E = unknown>(
   let pendingEdit: { owner: ConnectionOwner | null; applying: boolean } | null =
     null
   let gesture: Gesture | null = null
+  let nodeBodyPress: NodeBodyPress<N> | null = null
   let connection: ProgrammaticConnection | null = null
   let portHandles: readonly PortHandle[] = []
   let endpointHandles: readonly EndpointHandle[] = []
@@ -727,6 +745,37 @@ export function createEdgeEditing<N = unknown, E = unknown>(
 
   // --- DOM input -----------------------------------------------------------
 
+  const clearBodyPress = () => {
+    if (nodeBodyPress === null) return
+    nodeBodyPress = null
+    detachWindow()
+  }
+
+  const cancelBodyPress = () => {
+    const press = nodeBodyPress
+    clearBodyPress()
+    press?.releaseViewerPress?.()
+  }
+
+  const startPointerEdit = (next: Gesture, event: PointerEvent) => {
+    if (engine === null) return
+    event.stopImmediatePropagation()
+    event.preventDefault()
+    if (options.edgeAutoPan)
+      next.fixedWorld = screenToWorld(engine.getViewport(), next.fixedPoint)
+    gesture = next
+    try {
+      container.setPointerCapture?.(event.pointerId)
+    } catch {
+      // Synthetic or already released pointers cannot be captured.
+    }
+    attachWindow()
+    updateTarget(next, next.pointer)
+    setCursor('grabbing')
+    publish()
+    invalidate()
+  }
+
   const onPointerDown = (event: PointerEvent) => {
     if (engine === null) return
     if (connection !== null) {
@@ -739,6 +788,7 @@ export function createEdgeEditing<N = unknown, E = unknown>(
       event.stopImmediatePropagation()
       return
     }
+    clearBodyPress()
     if (!event.isPrimary || event.button !== 0) return
     if (
       !allowedTarget(event.target) ||
@@ -785,11 +835,10 @@ export function createEdgeEditing<N = unknown, E = unknown>(
       const port = nearest(portHandles, at, hitRadius)
       if (port) {
         // Dragging from an input-only port draws the source end.
-        const moving: EdgeEnd = port.direction === 'in' ? 'source' : 'target'
         next = {
           pointerId: event.pointerId,
           gesture: 'create',
-          end: moving,
+          end: port.direction === 'in' ? 'source' : 'target',
           fixed: { nodeId: port.nodeId, portId: port.portId },
           fixedPoint: port.point,
           pointer: at,
@@ -802,46 +851,107 @@ export function createEdgeEditing<N = unknown, E = unknown>(
         }
       }
     }
-    if (next === null) {
-      // A clipped edge endpoint can also hit the adjacent node at its outline.
-      // Keep that exact spot inert without reserving an invisible handle-sized
-      // area over the ordinary draggable node body.
-      const endpoint = nearest(protectedEndpoints, at, 1)
-      const interaction = engine.getInteractionState()
-      const edge =
-        endpoint &&
-        (interaction.selectedEdgeIds.includes(endpoint.edgeId) ||
-          interaction.hoveredEdgeId === endpoint.edgeId ||
-          hoverApproach?.edgeId === endpoint.edgeId)
-          ? engine.store.getEdge(endpoint.edgeId)
-          : undefined
-      if (protectedHandle || (edge && rules.isEdgeEditable?.(edge) === false)) {
-        event.stopImmediatePropagation()
-        event.preventDefault()
-      }
+    if (next) {
+      startPointerEdit(next, event)
       return
     }
-    // The editing gesture owns this pointer: node drag, pan and selection
-    // never see it.
-    event.stopImmediatePropagation()
-    event.preventDefault()
-    if (options.edgeAutoPan)
-      next.fixedWorld = screenToWorld(engine.getViewport(), next.fixedPoint)
-    gesture = next
-    try {
-      container.setPointerCapture?.(event.pointerId)
-    } catch {
-      // Synthetic or already released pointers cannot be captured.
+    // A clipped edge endpoint can also hit the adjacent node at its outline.
+    // Keep that exact spot inert without reserving an invisible handle-sized
+    // area over the ordinary draggable node body.
+    const endpoint = nearest(protectedEndpoints, at, 1)
+    const interaction = engine.getInteractionState()
+    const edge =
+      endpoint &&
+      (interaction.selectedEdgeIds.includes(endpoint.edgeId) ||
+        interaction.hoveredEdgeId === endpoint.edgeId ||
+        hoverApproach?.edgeId === endpoint.edgeId)
+        ? engine.store.getEdge(endpoint.edgeId)
+        : undefined
+    if (protectedHandle || (edge && rules.isEdgeEditable?.(edge) === false)) {
+      event.stopImmediatePropagation()
+      event.preventDefault()
+      return
     }
-    attachWindow()
-    updateTarget(next, at)
-    setCursor('grabbing')
-    publish()
-    invalidate()
+    if (
+      gestures.create &&
+      gestures.createFromNode &&
+      !hasResizeHit(container, at)
+    ) {
+      const currentEngine = engine
+      const picked = currentEngine.pick(at)
+      const node =
+        picked?.type === 'node'
+          ? currentEngine.store.getNode(picked.nodeId)
+          : undefined
+      if (
+        node &&
+        model.getPorts(node).length === 0 &&
+        (gestures.createFromNode === true ||
+          gestures.createFromNode(node, event)) &&
+        engine === currentEngine &&
+        gesture === null &&
+        connection === null &&
+        pendingEdit === null &&
+        currentEngine.store.getNode(node.id) === node
+      ) {
+        nodeBodyPress = { pointerId: event.pointerId, point: at, node }
+        Reflect.set(event, nodeBodyPressKey, nodeBodyPress)
+        attachWindow()
+      }
+    }
   }
 
   const onPointerMove = (event: PointerEvent) => {
     if (engine === null) return
+    const press = nodeBodyPress
+    if (press?.pointerId === event.pointerId) {
+      const at = point(event)
+      const currentEngine = engine
+      const currentActivation = activation
+      if (
+        event.buttons === 0 ||
+        currentEngine.store.getNode(press.node.id) !== press.node
+      ) {
+        clearBodyPress()
+        return
+      }
+      if (distance(at, press.point) <= nodeBodyDragThreshold) {
+        // A viewer with a smaller threshold must not move the node while
+        // the editor still reserves this press as a possible connection.
+        event.stopImmediatePropagation()
+        return
+      }
+      clearBodyPress()
+      press.releaseViewerPress?.()
+      if (
+        engine !== currentEngine ||
+        activation !== currentActivation ||
+        gesture !== null ||
+        connection !== null ||
+        pendingEdit !== null ||
+        currentEngine.store.getNode(press.node.id) !== press.node
+      )
+        return
+      startPointerEdit(
+        {
+          pointerId: press.pointerId,
+          gesture: 'create',
+          end: 'target',
+          fixed: { nodeId: press.node.id },
+          fixedPoint: press.point,
+          pointer: at,
+          target: null,
+          targetPoint: null,
+          validation: null,
+          version: currentEngine.store.getVersion(),
+          validity: new Map(),
+          status: 'dragging'
+        },
+        event
+      )
+      if (gesture) autoPan.update(at, options.edgeAutoPan ?? false)
+      return
+    }
     const current = gesture
     if (current !== null) {
       if (event.pointerId !== current.pointerId) return
@@ -890,18 +1000,21 @@ export function createEdgeEditing<N = unknown, E = unknown>(
   }
 
   const onPointerUp = (event: PointerEvent) => {
+    if (nodeBodyPress?.pointerId === event.pointerId) clearBodyPress()
     const current = gesture
     if (current === null || event.pointerId !== current.pointerId) return
     event.stopImmediatePropagation()
     event.preventDefault()
     if (current.status !== 'dragging') return
     autoPan.stop()
-    updateTarget(current, point(event))
+    const at = point(event)
     setCursor(null)
+    updateTarget(current, at)
     finish(current)
   }
 
   const onPointerCancel = (event: PointerEvent) => {
+    if (nodeBodyPress?.pointerId === event.pointerId) clearBodyPress()
     const current = gesture
     if (current === null || event.pointerId !== current.pointerId) return
     event.stopImmediatePropagation()
@@ -912,6 +1025,7 @@ export function createEdgeEditing<N = unknown, E = unknown>(
   }
 
   const onKeyDown = (event: KeyboardEvent) => {
+    if (event.key === 'Escape') cancelBodyPress()
     if (event.key === 'Escape' && gesture !== null) {
       event.preventDefault()
       event.stopImmediatePropagation()
@@ -940,13 +1054,24 @@ export function createEdgeEditing<N = unknown, E = unknown>(
     void controller.deleteEdges(selected)
   }
 
+  const onWindowPointerEnd = (event: PointerEvent) => {
+    if (nodeBodyPress?.pointerId === event.pointerId) clearBodyPress()
+  }
   let windowTarget: Window | null = null
   const attachWindow = () => {
     windowTarget = container.ownerDocument?.defaultView ?? null
     windowTarget?.addEventListener('keydown', onKeyDown, true)
+    if (nodeBodyPress) {
+      windowTarget?.addEventListener('blur', cancelBodyPress)
+      windowTarget?.addEventListener('pointerup', onWindowPointerEnd, true)
+      windowTarget?.addEventListener('pointercancel', onWindowPointerEnd, true)
+    }
   }
   const detachWindow = () => {
     windowTarget?.removeEventListener('keydown', onKeyDown, true)
+    windowTarget?.removeEventListener('blur', cancelBodyPress)
+    windowTarget?.removeEventListener('pointerup', onWindowPointerEnd, true)
+    windowTarget?.removeEventListener('pointercancel', onWindowPointerEnd, true)
     windowTarget = null
   }
 
@@ -1196,6 +1321,7 @@ export function createEdgeEditing<N = unknown, E = unknown>(
       scope.onCleanup(() => {
         activation = null
         pendingEdit = null
+        cancelBodyPress()
         offGraph()
         end('disabled')
         if (connection) endConnection(connection, 'disabled')
@@ -1338,6 +1464,7 @@ export function createEdgeEditing<N = unknown, E = unknown>(
     getPortHandles: () => portHandles,
     getEndpointHandles: () => endpointHandles,
     cancel(reason = 'api') {
+      cancelBodyPress()
       if (connection !== null) return endConnection(connection, reason)
       if (gesture === null) return false
       setCursor(null)
