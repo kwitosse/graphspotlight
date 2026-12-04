@@ -81,7 +81,7 @@ export interface GraphDomInputOptions<
   /** Original host data, before an optional layout or local source edits. */
   readonly initialGraph?: RawGraph<N, E>
   readonly onDeferredGraphUpdateError?: (error: unknown) => void
-  /** Handle a graph menu request. Return false when the host leaves it unopened. */
+  /** Return true or prevent the native event when the host opens a menu. */
   readonly onContextMenu?: (
     event: GraphContextMenuEvent<N, E> & {
       readonly nativeEvent: MouseEvent | KeyboardEvent
@@ -258,10 +258,15 @@ export function attachGraphInput<N, E>(
       trigger,
       anchor
     })
-    if (!event || options.onContextMenu({ ...event, nativeEvent }) === false)
-      return false
-    if (nativeEvent.type !== 'pointerdown') nativeEvent.preventDefault()
-    return true
+    if (!event) return false
+    const wasPrevented = nativeEvent.defaultPrevented
+    const handled = options.onContextMenu({ ...event, nativeEvent })
+    const accepted =
+      handled === true ||
+      (handled !== false && !wasPrevented && nativeEvent.defaultPrevented)
+    if (accepted && nativeEvent.type !== 'pointerdown')
+      nativeEvent.preventDefault()
+    return accepted
   }
   const controller = createGraphInputController(host, renderer, {
     ...options,

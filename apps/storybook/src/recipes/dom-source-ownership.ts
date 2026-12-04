@@ -209,6 +209,7 @@ export function mountDomSourceOwnership(
         anchor: describeAnchor(event.anchor)
       }
       report()
+      return true
     },
     onHoverChange(picked) {
       hovered = picked

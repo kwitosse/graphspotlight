@@ -237,11 +237,31 @@ describe('DOM graph input lifecycle', () => {
       input.send('pointercancel')
       menu.mockImplementation(() => undefined)
       expect(input.send('contextmenu', { button: 2 }).defaultPrevented).toBe(
+        false
+      )
+      menu.mockImplementation(() => true)
+      expect(input.send('contextmenu', { button: 2 }).defaultPrevented).toBe(
         true
       )
     } finally {
       input.dispose()
       unconfigured.dispose()
+    }
+  })
+
+  it('honors hosts that explicitly prevent the event without a return value', () => {
+    const input = setup({
+      onContextMenu: ({ nativeEvent }) => nativeEvent.preventDefault()
+    })
+    try {
+      expect(input.send('contextmenu', { button: 2 }).defaultPrevented).toBe(
+        true
+      )
+      expect(
+        input.send('keydown', { key: 'ContextMenu' }).defaultPrevented
+      ).toBe(true)
+    } finally {
+      input.dispose()
     }
   })
 
