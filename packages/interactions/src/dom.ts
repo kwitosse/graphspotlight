@@ -81,12 +81,19 @@ export interface GraphDomInputOptions<
   /** Original host data, before an optional layout or local source edits. */
   readonly initialGraph?: RawGraph<N, E>
   readonly onDeferredGraphUpdateError?: (error: unknown) => void
-  /** Handle a graph menu request. Return false to decline an unreserved native action. */
+  /** Handle a graph menu request. Return false when the host leaves it unopened. */
   readonly onContextMenu?: (
     event: GraphContextMenuEvent<N, E> & {
       readonly nativeEvent: MouseEvent | KeyboardEvent
     }
   ) => unknown
+  /**
+   * 'native' lets the host decide synchronously when the browser requests a
+   * menu. 'after-secondary-press' gives opted-in right-button pan priority
+   * and can reserve the early native menu. Defaults to the latter only
+   * when rightButtonPan is enabled.
+   */
+  readonly contextMenuTiming?: 'native' | 'after-secondary-press'
   /** Include visible renderer geometry in menu requests. Default false. */
   readonly includeItemAnchor?: boolean
   /** Suppress graph menu requests during a host-owned gesture. */
@@ -159,7 +166,11 @@ export function attachGraphInput<N, E>(
   let graphTouchMenu = false
   let disposed = false
   let suppressRightMenu = false
-  let keyboardMenu = false
+  let preventLateRightMenu = false
+  const deferSecondaryMenu =
+    options.rightButtonPan === true && options.contextMenuTiming !== 'native'
+
+  let keyboardMenu: 'accepted' | 'declined' | undefined
   let pointerOverItem = false
   let panning = false
   type InlineCursor = { value: string; priority: string }
@@ -211,6 +222,7 @@ export function attachGraphInput<N, E>(
     pan?: PanState
     releaseMotion?: () => void
     menu?: MouseEvent
+    handledMenu?: 'accepted' | 'declined'
   } | null = null
   const pick = (point: ScreenPoint) =>
     host.pick === undefined ? renderer.pick(point) : host.pick(point)
@@ -329,7 +341,11 @@ export function attachGraphInput<N, E>(
       outside ||
       press.moved === true ||
       press.pan !== undefined ||
-      press.menu !== undefined
+      press.menu !== undefined ||
+      press.handledMenu !== undefined
+    preventLateRightMenu =
+      press.handledMenu === 'accepted' ||
+      (deferSecondaryMenu && press.panEnabled)
     const errors: unknown[] = []
     for (const cleanup of [
       press.releaseMotion,
@@ -363,11 +379,11 @@ export function attachGraphInput<N, E>(
       !menuBlocked() &&
       press.menu
     )
-      publishMenu(pick(at ?? point(press.menu)), press.menu, 'pointer')
+      publishMenu(pick(point(press.menu)), press.menu, 'pointer')
   }
   const moveRight = (at: ScreenPoint) => {
     const press = rightPress
-    if (!press) return
+    if (!press || press.handledMenu === 'accepted') return
     const policy = resolvePolicy()
     if (!press.panEnabled) {
       if (!isClickWithinDragThreshold(press.point, at, policy.dragThresholdPx))
@@ -411,8 +427,9 @@ export function attachGraphInput<N, E>(
   const down = (event: PointerEvent) => {
     if (rightPress) return
     suppressRightMenu = false
+    preventLateRightMenu = false
     graphTouchMenu = false
-    keyboardMenu = false
+    keyboardMenu = undefined
     const panEnabled = !!options.rightButtonPan && resolvePolicy().pan !== false
     if (
       (panEnabled || options.onContextMenu) &&
@@ -480,38 +497,51 @@ export function attachGraphInput<N, E>(
     if (event.defaultPrevented || !isGraphInputTarget(surface, event.target))
       return
     if (keyboardMenu && event.button !== 2 && !event.ctrlKey) {
-      keyboardMenu = false
-      event.preventDefault()
+      if (keyboardMenu === 'accepted') event.preventDefault()
+      keyboardMenu = undefined
       return
     }
     if ('pointerType' in event && event.pointerType === 'touch') {
       if (
         options.onContextMenu &&
-        (graphTouchMenu || captured.size > 0) &&
+        graphTouchMenu &&
         resolvePolicy().touchOwnership !== 'page'
       )
         event.preventDefault()
       return
     }
     if (event.button === 2 && suppressRightMenu) {
-      event.preventDefault()
+      if (preventLateRightMenu) event.preventDefault()
       suppressRightMenu = false
+      preventLateRightMenu = false
       return
     }
     if (menuBlocked() || captured.size > 0) return
+    const at = point(event)
     if (event.button === 2 && rightPress) {
-      // Native menus may arrive on button-down. Reserve the tracked press
-      // synchronously and publish only after it qualifies as a short click.
-      if (!rightPress.panEnabled && !options.onContextMenu) return
-      event.preventDefault()
-      if (!rightPress.pan && !rightPress.moved) rightPress.menu = event
+      const press = rightPress
+      if (deferSecondaryMenu && press.panEnabled) {
+        event.preventDefault()
+        if (!press.pan && !press.moved) press.menu = event
+      } else if (press.handledMenu === 'accepted') event.preventDefault()
+      else if (
+        press.handledMenu === undefined &&
+        !press.pan &&
+        !press.moved &&
+        inside(at)
+      ) {
+        // The browser decides now. A handler that opens a menu owns the
+        // press; a handler that declines leaves the native action available.
+        press.handledMenu = publishMenu(pick(at), event, 'pointer')
+          ? 'accepted'
+          : 'declined'
+      }
       return
     }
-    const at = point(event)
     if (inside(at)) publishMenu(pick(at), event, 'pointer')
   }
   const menuKey = (event: KeyboardEvent) => {
-    keyboardMenu = false
+    keyboardMenu = undefined
     if (
       event.target !== surface ||
       event.defaultPrevented ||
@@ -541,6 +571,8 @@ export function attachGraphInput<N, E>(
     const focused = host.pickFocused?.(lastSelection, true)
     if (focused?.type === 'node' || focused?.type === 'edge') {
       keyboardMenu = publishMenu(focused, event, 'keyboard')
+        ? 'accepted'
+        : 'declined'
       return
     }
     const view = host.getViewport()
@@ -557,6 +589,8 @@ export function attachGraphInput<N, E>(
       event,
       'keyboard'
     )
+      ? 'accepted'
+      : 'declined'
   }
   const leave = () => {
     if (rightPress && !rightPress.panEnabled) finishRight('pointer-left')

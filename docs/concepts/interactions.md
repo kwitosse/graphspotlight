@@ -171,7 +171,8 @@ press uses the existing `policy.longPressMs` timer and can also call
 
 ```ts
 const detach = attachGraphInput(surface, engine, renderer, {
-  rightButtonPan: true,
+  contextMenuTiming: 'native',
+  includeItemAnchor: true,
   contextMenuBlocked: () => appGestureActive,
   onContextMenu(event) {
     if (!canOpenMenu(event)) return false
@@ -180,18 +181,21 @@ const detach = attachGraphInput(surface, engine, renderer, {
 })
 ```
 
-A handler owns an eligible request unless it returns `false`. For an
-unreserved mouse or keyboard action, returning false leaves the native default
-available. Some browsers report the native mouse menu on button-down. An
-opted-in adapter reserves that press to distinguish a click from a later drag,
-so the early browser menu is already suppressed when the handler runs on
-release. Graph-owned touch can also reserve the native menu while waiting for
-long press. Active graph drags, regions and edge editing connections suppress
-graph menu requests. Use `contextMenuBlocked` for application-owned gestures.
+Return `false` synchronously if the host leaves the menu unopened.
+With `contextMenuTiming: 'native'`, the browser default is suppressed only
+after the handler accepts the request. Keyboard requests and long presses
+report once per gesture. Active graph drags, regions and edge editing
+connections suspend host menu requests. Use `contextMenuBlocked` for
+application-owned gestures.
 
-`rightButtonPan` defaults to false and respects `policy.pan` and
-`policy.dragThresholdPx`. Crossing the threshold pans without selecting a
-node or opening its menu.
+`rightButtonPan` defaults to false. When enabled it respects `policy.pan`
+and `policy.dragThresholdPx` and defaults to
+`contextMenuTiming: 'after-secondary-press'`. This mode reserves early browser
+menus so a press can become a pan, and only short presses request a host menu.
+Some browsers send `contextmenu` before the mouse moves. Choose `'native'`
+to decide immediately in the native event. If the host opens that menu,
+the same press is consumed and cannot start a pan. If a pan is already active,
+the host does not receive a menu request.
 
 Set `cursorFeedback: true` on `attachGraphInput` to show `pointer` over
 graph items and `grabbing` during a pan. The adapter restores the prior
