@@ -16,6 +16,8 @@ export type AffineBounds = Readonly<Record<keyof Bounds, Line>>
 export interface AffineFitGeometry {
   readonly zoomBreaks: ReadonlySet<number>
   readonly boxesAt: (zoom: number) => readonly Bounds[]
+  /** Guaranteed world-space span of bodies included in every measured scene. */
+  readonly nodeBodySpan?: ViewportSize
 }
 
 /** Convert two measured sides into CSS-pixel equations. */

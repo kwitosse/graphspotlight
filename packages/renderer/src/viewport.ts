@@ -472,6 +472,10 @@ export function fitSceneExtents(
   })
 }
 
+const SEGMENTED_FIT_MEASUREMENT_LIMIT = 64
+const FIT_ROUNDING_TOLERANCE = 1e-8
+const segmentedFitBudgetExhausted = Symbol('segmented fit measurement budget')
+
 /** Fit CSS bounds that are remeasured at each candidate zoom. */
 export function fitMeasuredScene(
   viewport: ViewportState,
@@ -489,9 +493,44 @@ export function fitMeasuredScene(
   const padding = normalizePadding(options.padding)
   validateAvailableArea(viewport, padding)
   fitZoomFloor(viewport, viewport.minZoom, options)
+  const floor = measuredFitFloor(viewport.minZoom, options)
+  const span = affineGeometry?.nodeBodySpan
+  // Every camera translation preserves width and height. Any pan constraint
+  // can only narrow the set of translations that fit this uncut subset.
+  // Allow the same rounding tolerance on each side as the fit check below,
+  // plus rounding at the scale of the viewport coordinates.
+  const bodyLimit = (
+    size: number,
+    before: number,
+    after: number,
+    world: number
+  ) =>
+    (size -
+      before -
+      after +
+      2 * FIT_ROUNDING_TOLERANCE +
+      16 * Number.EPSILON * size) /
+    world
+  const ceiling = span
+    ? Math.max(
+        floor,
+        Math.min(
+          viewport.maxZoom,
+          bodyLimit(viewport.width, padding.left, padding.right, span.width),
+          bodyLimit(viewport.height, padding.top, padding.bottom, span.height)
+        )
+      )
+    : viewport.maxZoom
+  let remaining = affineGeometry?.zoomBreaks.size
+    ? SEGMENTED_FIT_MEASUREMENT_LIMIT
+    : Infinity
+  const chargeMeasurement = () => {
+    if (remaining-- <= 0) throw segmentedFitBudgetExhausted
+  }
   const measurements = new Map<number, ReturnType<typeof measure>>()
   const at = (zoom: number) => {
-    if (!measurements.has(zoom))
+    if (!measurements.has(zoom)) {
+      chargeMeasurement()
       measurements.set(
         zoom,
         measure({
@@ -501,9 +540,10 @@ export function fitMeasuredScene(
           zoom
         })
       )
+    }
     return measurements.get(zoom)!
   }
-  if (at(viewport.maxZoom) === null) return viewport
+  if (at(ceiling) === null) return viewport
   const cameraAt = (
     zoom: number,
     bounds: NonNullable<ReturnType<typeof measure>>
@@ -547,23 +587,52 @@ export function fitMeasuredScene(
       bounds.maxY - y - viewport.height + padding.bottom
     )
   }
-  const zoom = affineGeometry
-    ? (fitAffineZoom(
-        affineGeometry,
-        viewport,
-        padding,
-        [measuredFitFloor(viewport.minZoom, options), viewport.maxZoom],
-        origin,
-        panExtent,
-        (zoom) => overflow(zoom) <= 1e-8,
-        (low, high) => {
-          const fits = (zoom: number) => overflow(zoom) <= 0
-          if (fits(high)) return high
-          if (fits(low)) return lastFittingZoom(low, high, fits, 24)
-          return searchFitInterior(low, high, fits, overflow)
-        }
-      ) ?? viewport.minZoom)
-    : searchMeasuredFitZoom(viewport, options, overflow)
+  const fits = (zoom: number) => overflow(zoom) <= 0
+  let zoom = viewport.minZoom
+  if (affineGeometry) {
+    try {
+      zoom =
+        fitAffineZoom(
+          {
+            ...affineGeometry,
+            boxesAt: (zoom) => {
+              chargeMeasurement()
+              return affineGeometry.boxesAt(zoom)
+            }
+          },
+          viewport,
+          padding,
+          [floor, ceiling],
+          origin,
+          panExtent,
+          (zoom) => overflow(zoom) <= FIT_ROUNDING_TOLERANCE,
+          (low, high) => {
+            if (fits(high)) return high
+            if (fits(low)) return lastFittingZoom(low, high, fits, 24)
+            return searchFitInterior(low, high, fits, overflow)
+          }
+        ) ?? viewport.minZoom
+    } catch (error) {
+      if (error !== segmentedFitBudgetExhausted) throw error
+      remaining = Infinity
+      // Only refine a measured fitting witness. Bisection can miss a higher
+      // disjoint interval here, but every returned lower endpoint is measured.
+      let witness: number | undefined
+      for (const measured of measurements.keys())
+        if ((witness === undefined || measured > witness) && fits(measured))
+          witness = measured
+      if (
+        witness === undefined &&
+        viewport.minZoom <= ceiling &&
+        fits(viewport.minZoom)
+      )
+        witness = viewport.minZoom
+      if (witness === undefined && fits(floor)) witness = floor
+      if (witness !== undefined)
+        zoom = lastFittingZoom(witness, ceiling, fits, 24)
+    }
+  } else zoom = searchMeasuredFitZoom(viewport, options, overflow)
+  remaining = Infinity
   const bounds = at(zoom)
   return bounds ? cameraAt(zoom, bounds) : viewport
 }

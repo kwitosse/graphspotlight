@@ -37,8 +37,15 @@ For native geometry the fit checks zoom intervals from highest to lowest.
 World-size limits, minimum label gaps and halos, stroke limits and changes
 in pan constraints define the interval boundaries. Within each interval the
 affine solver checks the full range of feasible camera translations, so a gap
-between fitting intervals does not hide a higher fit. The number of interval
-checks depends on the number of distinct limits.
+between fitting intervals does not hide a higher fit. Before measuring
+segments, the fit drops zooms where the uncut visible node bodies alone are
+wider or taller than the padded viewport. Camera translation and pan limits
+cannot reduce that span.
+When native size limits create many segments, the exact search uses up to 64
+full-scene measurements. After that, it refines a measured fitting zoom
+with up to 26 further measurements. This fallback can miss a higher disjoint
+fit. If it finds no fitting zoom, the camera uses the existing best-effort
+minimum-zoom frame, which may clip content.
 Custom geometry and zoom-dependent effects such as crossings and curved or
 decorated routes use a bounded measured search. If the search yields no fit,
 the camera uses the existing minimum zoom and respects the pan extent. The

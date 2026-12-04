@@ -184,7 +184,7 @@ describe('measured CSS extent search', () => {
 
   it('reuses boundary measurements across many distinct native segments', () => {
     const zoomBreaks = new Set(
-      Array.from({ length: 64 }, (_, index) => 1 + index / 64)
+      Array.from({ length: 12 }, (_, index) => 1 + index / 64)
     )
     const box = { minX: 0, maxX: 1000, minY: 0, maxY: 1000 }
     let samples = 0
@@ -206,6 +206,69 @@ describe('measured CSS extent search', () => {
     // One upper-bound sample, then just the lower bound and midpoint per piece.
     expect(samples).toBe(1 + 2 * (zoomBreaks.size + 1))
   })
+
+  it('prunes native scenes above the necessary body span with asymmetric padding', () => {
+    const view = { ...viewport, width: 300, maxZoom: 8 }
+    const samples: number[] = []
+    const boxAt = (zoom: number) => {
+      samples.push(zoom)
+      return { minX: 0, maxX: 160 * zoom + 20, minY: 0, maxY: 120 }
+    }
+    const target = fitMeasuredScene(
+      view,
+      { padding: { left: 13, right: 47 } },
+      ({ zoom }) => boxAt(zoom),
+      view.center,
+      undefined,
+      {
+        zoomBreaks: new Set(
+          Array.from({ length: 100 }, (_, index) => 2 + index / 100)
+        ),
+        nodeBodySpan: { width: 160, height: 0 },
+        boxesAt: (zoom) => [boxAt(zoom)]
+      }
+    )
+    expect(target.zoom).toBeCloseTo(220 / 160, 12)
+    expect(target.maxZoom).toBe(view.maxZoom)
+    expect(Math.max(...samples)).toBeLessThan(1.500000001)
+    expect(samples).toHaveLength(5)
+  })
+
+  it.each([true, false])(
+    'bounds pathological segment work with a fitting floor (%s)',
+    (fitsAtFloor) => {
+      let samples = 0
+      const fittingZoom = 1.4
+      const boxAt = (zoom: number) => {
+        samples++
+        return {
+          minX: 0,
+          maxX: fitsAtFloor ? 340 + 100 * (zoom - fittingZoom) : 1000,
+          minY: 0,
+          maxY: 100
+        }
+      }
+      const target = fitMeasuredScene(
+        viewport,
+        { padding: 30, belowMinZoom: 'clamp' },
+        ({ zoom }) => boxAt(zoom),
+        viewport.center,
+        undefined,
+        {
+          zoomBreaks: new Set(
+            Array.from({ length: 200 }, (_, index) => 2 + index / 100)
+          ),
+          boxesAt: (zoom) => [boxAt(zoom)]
+        }
+      )
+      expect(samples).toBeGreaterThan(64)
+      expect(samples).toBeLessThanOrEqual(90)
+      if (fitsAtFloor) {
+        expect(target.zoom).toBeLessThanOrEqual(fittingZoom)
+        expect(target.zoom).toBeCloseTo(fittingZoom, 6)
+      } else expect(target.zoom).toBe(viewport.minZoom)
+    }
+  )
 
   it.each(['clamp', 'extend'] as const)(
     'finds an interior fit only 1e-8 wide and bounds probe cost (%s)',

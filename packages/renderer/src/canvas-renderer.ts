@@ -85,7 +85,7 @@ import {
   worldEdgeBoundsZoomBreak,
   type SpatialScene
 } from './spatial-scene.js'
-import { nodeContains, traceNodeShape } from './node-shapes.js'
+import { nodeContains, nodeExtent, traceNodeShape } from './node-shapes.js'
 import {
   resolveImageExportOptions,
   selectImageExportSnapshot,
@@ -110,6 +110,7 @@ import {
   worldToScreen,
   type FitBoundsOptions,
   type ViewportState,
+  type WorldPoint,
   type WorldRectangle,
   type ScreenPoint,
   type ViewportSize
@@ -1193,10 +1194,7 @@ export class CanvasGraphRenderer<
         viewport,
         displayDetail: undefined
       })
-      const boxesAt = (
-        zoom: number,
-        observeLabel?: (label: PositionedRenderLabel) => void
-      ) =>
+      const boxesAt = (zoom: number) =>
         this.imageExportBoxes(
           at({
             ...snapshot.viewport,
@@ -1206,18 +1204,13 @@ export class CanvasGraphRenderer<
             maxZoom: Math.max(snapshot.viewport.maxZoom, zoom)
           }),
           metrics,
-          true,
-          observeLabel
+          true
         )
       const native = this.hasAffineFitGeometry(snapshot)
       const zoomBreaks = new Set<number>()
       if (native) {
         this.addFitStrokeZoomBreaks(snapshot, zoomBreaks)
-        // Collect limits from labels included in fit, including those hidden live.
-        if (this.labelOptions.worldSize && snapshot.labels.length)
-          boxesAt(1, (label) =>
-            addWorldLabelFitZoomBreaks(label, this.labelOptions, zoomBreaks)
-          )
+        addWorldLabelFitZoomBreaks(snapshot, this.labelOptions, zoomBreaks)
       }
       return fitMeasuredScene(
         snapshot.viewport,
@@ -1225,7 +1218,15 @@ export class CanvasGraphRenderer<
         (viewport) => this.imageExportBounds(at(viewport), metrics, true),
         origin,
         panExtent,
-        native ? { boxesAt, zoomBreaks } : undefined
+        native
+          ? {
+              boxesAt,
+              zoomBreaks,
+              ...(zoomBreaks.size
+                ? { nodeBodySpan: fitNodeBodySpan(snapshot, origin) }
+                : {})
+            }
+          : undefined
       )
     } finally {
       releaseScratchCanvas(scratch)
@@ -1318,8 +1319,7 @@ export class CanvasGraphRenderer<
   private imageExportBoxes(
     snapshot: RenderSnapshot<NodeData, EdgeData>,
     metrics: CanvasLabelMetricsCache,
-    includeLabelHalo: boolean,
-    observeLabel?: (label: PositionedRenderLabel) => void
+    includeLabelHalo: boolean
   ): readonly ScreenBounds[] {
     const geometries = resolveEdgeGeometries(snapshot),
       visuals = this.visuals.prepare(snapshot, geometries)
@@ -1373,7 +1373,6 @@ export class CanvasGraphRenderer<
       geometries,
       scene.labelContext
     ).labels) {
-      observeLabel?.(label)
       const extent = label.screenExtent ?? label.textLayout
       const halo = includeLabelHalo ? (label.haloWidth ?? 0) / 2 : 0
       const halfWidth = extent.width / 2 + halo,
@@ -1978,6 +1977,37 @@ function interactionStrokeNodeIds(interaction: RenderSnapshot['interaction']) {
     interaction.focusedNodeId,
     interaction.draggingNodeId
   ])
+}
+
+function fitNodeBodySpan(
+  snapshot: RenderSnapshot,
+  origin: WorldPoint
+): ViewportSize {
+  let minX = Infinity,
+    minY = Infinity,
+    maxX = -Infinity,
+    maxY = -Infinity
+  for (const node of snapshot.nodes) {
+    if (!(node.style.visible && node.style.opacity > 0)) continue
+    const { x, y } = nodeExtent(node)
+    const dx = node.position.x - origin.x
+    const dy = node.position.y - origin.y
+    minX = Math.min(minX, dx - x)
+    minY = Math.min(minY, dy - y)
+    maxX = Math.max(maxX, dx + x)
+    maxY = Math.max(maxY, dy + y)
+  }
+  const lowerSpan = (min: number, max: number) => {
+    const span = max - min
+    if (!Number.isFinite(span)) return 0
+    // Round the necessary span down, allowing for the floating-point
+    // operations in the world-to-screen bounds measured later.
+    return Math.max(
+      0,
+      span - 16 * Number.EPSILON * Math.max(Math.abs(min), Math.abs(max))
+    )
+  }
+  return { width: lowerSpan(minX, maxX), height: lowerSpan(minY, maxY) }
 }
 
 export interface CanvasGraphRendererOptions<

@@ -35,6 +35,7 @@ async function checkInstalled(consumer) {
   })
   const browser = await chromium.launch()
   const cases = []
+  let fitWork
   const cappedFont = { minPixels: 8, maxPixels: 44 }
   const scenarios = [
     { name: 'css' },
@@ -90,9 +91,38 @@ async function checkInstalled(consumer) {
         await page.close()
       }
     }
+    const workPage = await browser.newPage()
+    try {
+      await workPage.setContent(
+        '<main style="width:540px;height:360px"></main>'
+      )
+      await workPage.addScriptTag({ content: outputFiles[0].text })
+      fitWork = await workPage.evaluate(probeFitWork)
+    } finally {
+      await workPage.close()
+    }
     process.stdout.write(
-      JSON.stringify({ chromium: browser.version(), cases }, null, 2) + '\n'
+      JSON.stringify({ chromium: browser.version(), cases, fitWork }, null, 2) +
+        '\n'
     )
+    for (const sample of fitWork) {
+      assert.deepEqual(sample.before, sample.after, sample.name)
+      assert.ok(
+        sample.measurements <= sample.budget,
+        `${sample.name} measured ${sample.measurements} scenes (budget ${sample.budget})`
+      )
+      assert.ok(
+        Math.abs(sample.fit.zoom - sample.reference.zoom) < 1e-6,
+        sample.name
+      )
+    }
+    const identical = fitWork.find(
+      (sample) => sample.name === '192 identical world fonts'
+    )
+    const invisibleOutliers = fitWork.find(
+      (sample) => sample.name === '192 world fonts with invisible outliers'
+    )
+    assert.ok(Math.abs(identical.fit.zoom - invisibleOutliers.fit.zoom) < 1e-8)
     for (const sample of cases) {
       const {
         configured,
@@ -177,6 +207,174 @@ async function checkInstalled(consumer) {
   } finally {
     await browser.close()
   }
+}
+
+function probeFitWork() {
+  const { document, sdk } = globalThis
+  const surface = document.querySelector('main')
+  return [
+    {
+      name: '192 distinct world fonts',
+      count: 192,
+      columns: 16,
+      distinct: true,
+      world: true,
+      budget: 63
+    },
+    {
+      name: '1000 distinct world fonts',
+      count: 1000,
+      columns: 40,
+      distinct: true,
+      world: true,
+      budget: 12
+    },
+    {
+      name: '1000 tightly spaced font limits on 192 nodes',
+      count: 192,
+      labelCount: 1000,
+      fontStep: 0.001,
+      columns: 16,
+      distinct: true,
+      world: true,
+      budget: 90
+    },
+    {
+      name: '192 identical world fonts',
+      count: 192,
+      columns: 16,
+      distinct: false,
+      world: true,
+      budget: 12
+    },
+    {
+      name: '192 world fonts with invisible outliers',
+      count: 192,
+      columns: 16,
+      distinct: false,
+      world: true,
+      outliers: true,
+      budget: 12
+    },
+    {
+      name: '192 distinct CSS fonts',
+      count: 192,
+      columns: 16,
+      distinct: true,
+      world: false,
+      budget: 5
+    }
+  ].map(
+    ({
+      name,
+      count,
+      labelCount = count,
+      fontStep = 0.015,
+      columns,
+      distinct,
+      world,
+      budget,
+      outliers
+    }) => {
+      const renderer = new sdk.CanvasGraphRenderer({
+        labels: {
+          mode: 'all',
+          ...(world ? { worldSize: { minPixels: 8, maxPixels: 44 } } : {})
+        }
+      })
+      const nodes = Array.from({ length: count }, (_, index) => ({
+        id: `node-${index}`,
+        position: {
+          x: (index % columns) * 48,
+          y: Math.floor(index / columns) * 38
+        }
+      }))
+      const invisible = outliers
+        ? [
+            {
+              id: 'hidden',
+              label: 'X',
+              position: { x: -1e6, y: 1e6 }
+            },
+            {
+              id: 'transparent',
+              label: 'X',
+              position: { x: 1e6, y: -1e6 }
+            }
+          ]
+        : []
+      const engine = sdk.createGraphEngine({
+        graph: { nodes: [...invisible, ...nodes], edges: [] },
+        ...(outliers
+          ? {
+              styleRules: {
+                nodes: [
+                  {
+                    id: 'hide-outlier',
+                    when: (node) => node.key === 'hidden',
+                    appearance: { node: { visible: false } }
+                  },
+                  {
+                    id: 'transparent-outlier',
+                    when: (node) => node.key === 'transparent',
+                    appearance: { node: { opacity: 0 } }
+                  }
+                ]
+              }
+            }
+          : {}),
+        additionalLabels: Array.from({ length: labelCount }, (_, index) => ({
+          id: `label-${index}`,
+          ownerType: 'node',
+          ownerId: nodes[index % count].id,
+          text: 'X',
+          style: { fontSize: distinct ? 16 + fontStep * index : 16 }
+        })),
+        viewport: {
+          width: 540,
+          height: 360,
+          center: { x: 0, y: 0 },
+          zoom: 1,
+          minZoom: 0.01,
+          maxZoom: 8
+        },
+        renderer
+      })
+      try {
+        engine.mount(surface)
+        engine.render()
+        const before = engine.getViewport()
+        const measure = renderer.imageExportBoxes.bind(renderer)
+        let measurements = 0
+        renderer.imageExportBoxes = (...args) => {
+          measurements++
+          return measure(...args)
+        }
+        const options = {
+          extent: 'rendered',
+          padding: 30,
+          belowMinZoom: 'clamp'
+        }
+        const fit = engine.getFitViewport(options)
+        const after = engine.getViewport()
+        // The neutral resolver selects the old measured path as a reference.
+        renderer.imageExportBoxes = measure
+        renderer.setVisuals({ node: () => undefined })
+        const reference = engine.getFitViewport(options)
+        return {
+          name,
+          measurements,
+          budget,
+          fit,
+          reference,
+          before,
+          after
+        }
+      } finally {
+        engine.destroy()
+      }
+    }
+  )
 }
 
 async function probe({

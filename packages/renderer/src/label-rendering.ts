@@ -125,31 +125,63 @@ const NODE_LABEL_HALO = { minimum: 2, divisor: 5 }
 const EDGE_LABEL_HALO = { minimum: 3, divisor: 3 }
 const NODE_LABEL_GAP = { minimum: 5, fontScale: 0.4 }
 
+function isVisibleLabel(
+  label: RenderLabel,
+  owner: RenderNode | RenderEdge | undefined,
+  options: RenderLabelLayoutOptions
+): boolean {
+  return (
+    label.style.visible &&
+    Boolean(label.text) &&
+    !(
+      owner !== undefined &&
+      (!owner.style.visible || owner.style.opacity <= 0)
+    ) &&
+    (label.ownerType !== 'edge' || options.showEdgeLabels !== false)
+  )
+}
+
 export function addWorldLabelFitZoomBreaks(
-  label: PositionedRenderLabel,
+  snapshot: RenderSnapshot,
   options: RenderLabelLayoutOptions,
   breaks: Set<number>
 ): void {
   const { worldSize, haloWidth, nodeGap } = options
-  if (!worldSize) return
+  if (!worldSize || !snapshot.labels.length) return
   const { minPixels: floor = 0, maxPixels: cap = Infinity } = worldSize
   if (floor === cap) return
-  const fontSize = label.authoredFontSize ?? label.style.fontSize
-  breaks.add(floor / fontSize)
-  breaks.add(cap / fontSize)
-  const addInsideFontClamp = (pixels: number) => {
-    if (floor < pixels && pixels < cap) breaks.add(pixels / fontSize)
+  const owners = {
+    node: new Map(snapshot.nodes.map((node) => [node.key, node])),
+    edge: new Map(snapshot.edges.map((edge) => [edge.key, edge]))
   }
-  if (haloWidth === undefined) {
-    const halo = label.ownerType === 'node' ? NODE_LABEL_HALO : EDGE_LABEL_HALO
-    addInsideFontClamp(halo.minimum * halo.divisor)
+  // Fit uses all visible labels regardless of live LOD, zoom or collisions.
+  for (const label of snapshot.labels) {
+    if (
+      !isVisibleLabel(
+        label,
+        owners[label.ownerType].get(label.ownerKey),
+        options
+      )
+    )
+      continue
+    const { fontSize } = label.style
+    if (floor > 0) breaks.add(floor / fontSize)
+    if (Number.isFinite(cap)) breaks.add(cap / fontSize)
+    const addInsideFontClamp = (pixels: number) => {
+      if (floor < pixels && pixels < cap) breaks.add(pixels / fontSize)
+    }
+    if (haloWidth === undefined) {
+      const halo =
+        label.ownerType === 'node' ? NODE_LABEL_HALO : EDGE_LABEL_HALO
+      addInsideFontClamp(halo.minimum * halo.divisor)
+    }
+    if (
+      nodeGap === undefined &&
+      label.ownerType === 'node' &&
+      label.layoutCenter === undefined
+    )
+      addInsideFontClamp(NODE_LABEL_GAP.minimum / NODE_LABEL_GAP.fontScale)
   }
-  if (
-    nodeGap === undefined &&
-    label.ownerType === 'node' &&
-    label.layoutCenter === undefined
-  )
-    addInsideFontClamp(NODE_LABEL_GAP.minimum / NODE_LABEL_GAP.fontScale)
 }
 
 /** Halo stroke width for a label; explicit option wins over the size default. */
@@ -472,11 +504,7 @@ export function resolveRenderLabelLayouts<NodeData, EdgeData>(
         : edgeOwner(label.ownerKey)
     if (
       !displayDetailAllowsLabel(snapshot, label) ||
-      !label.style.visible ||
-      !label.text ||
-      (owner !== undefined &&
-        (!owner.style.visible || owner.style.opacity <= 0)) ||
-      (label.ownerType === 'edge' && options.showEdgeLabels === false)
+      !isVisibleLabel(label, owner, options)
     )
       return false
     return (
