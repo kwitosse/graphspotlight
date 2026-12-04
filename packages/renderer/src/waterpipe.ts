@@ -97,6 +97,7 @@ export function createWaterpipeEdgeVisual<
           : null
       const track = outer * 0.76
       const fraction = (percent ?? 0) / 100
+      const fill = centered ? track * fraction : track
       return {
         outer,
         track,
@@ -105,12 +106,12 @@ export function createWaterpipeEdgeVisual<
             ? svgPaint(trackPaint(visual.edge, percent))
             : trackPaint,
         fillPaint:
-          percent !== null && percent > 0
+          percent !== null && fraction > 0 && Number.isFinite(fill) && fill > 0
             ? typeof fillPaint === 'function'
               ? svgPaint(fillPaint(visual.edge, percent))
               : fillPaint
             : undefined,
-        fill: centered ? track * fraction : track,
+        fill,
         fraction
       }
     }

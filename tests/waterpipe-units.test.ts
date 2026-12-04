@@ -31,6 +31,53 @@ const edge: RenderEdge<{ utilization: number }> = {
   data: { utilization: 0 }
 }
 
+it.each(['center', 'source-to-target', 'target-to-source'] as const)(
+  'does not paint an underflowed %s fill',
+  (fillDirection) => {
+    const snapshot: RenderSnapshot<unknown, { utilization: number }> = {
+      viewport: createViewport(),
+      theme: DEFAULT_RENDER_THEME,
+      interaction: DEFAULT_INTERACTION_RENDER_STATE,
+      nodes: [],
+      edges: [edge],
+      labels: []
+    }
+    const visual = createWaterpipeEdgeVisual<unknown, { utilization: number }>({
+      utilization: 'utilization',
+      fillDirection
+    })(edge, snapshot)!
+    for (const [utilization, count] of [
+      [0, 2],
+      [Number.MIN_VALUE, 2],
+      [1, 3],
+      [100, 3]
+    ]) {
+      const strokes: number[] = []
+      const context = {
+        lineWidth: 0,
+        beginPath() {},
+        moveTo() {},
+        lineTo() {},
+        stroke() {
+          strokes.push(this.lineWidth)
+        }
+      } as unknown as CanvasRenderingContext2D
+      const state = {
+        edge: { ...edge, data: { utilization } },
+        snapshot,
+        geometry,
+        invalidate() {}
+      }
+      visual.draw(context, state)
+      expect(strokes).toHaveLength(count)
+      expect(
+        strokes.every((width) => Number.isFinite(width) && width > 0)
+      ).toBe(true)
+      expect(visual.svg!(state)).toHaveLength(count)
+    }
+  }
+)
+
 it.each([
   [
     'source-to-target',
