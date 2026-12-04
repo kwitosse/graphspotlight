@@ -13,17 +13,24 @@ const sides = ['minX', 'minY', 'maxX', 'maxY'] as const
 
 export type AffineBounds = Readonly<Record<keyof Bounds, Line>>
 
-/** Convert measured zoom-1 and zoom-2 sides into CSS pixel equations. */
+export interface AffineFitGeometry {
+  readonly zoomBreaks: ReadonlySet<number>
+  readonly boxesAt: (zoom: number) => readonly Bounds[]
+}
+
+/** Convert two measured sides into CSS-pixel equations. */
 export function fitAffineBounds(
   one: readonly Bounds[],
-  two: readonly Bounds[]
+  two: readonly Bounds[],
+  firstZoom = 1,
+  secondZoom = 2
 ): readonly AffineBounds[] | undefined {
   if (one.length !== two.length) return undefined
   return one.map((box, index) => {
-    const line = (side: keyof Bounds): Line => ({
-      slope: two[index][side] - box[side],
-      intercept: 2 * box[side] - two[index][side]
-    })
+    const line = (side: keyof Bounds): Line => {
+      const slope = (two[index][side] - box[side]) / (secondZoom - firstZoom)
+      return { slope, intercept: box[side] - slope * firstZoom }
+    }
     return {
       minX: line('minX'),
       minY: line('minY'),
@@ -31,6 +38,75 @@ export function fitAffineBounds(
       maxY: line('maxY')
     }
   })
+}
+
+function panZoomBreaks(viewport: ViewportSize, panExtent?: WorldRectangle) {
+  return panExtent
+    ? [
+        viewport.width / (panExtent.maxX - panExtent.minX),
+        viewport.height / (panExtent.maxY - panExtent.minY)
+      ]
+    : []
+}
+
+/** Within each piece, the painted sides and the pan limits are affine. */
+export function fitAffineZoom(
+  geometry: AffineFitGeometry,
+  viewport: ViewportSize,
+  padding: ViewportPadding,
+  range: readonly [number, number],
+  origin: WorldPoint,
+  panExtent: WorldRectangle | undefined,
+  fits: (zoom: number) => boolean,
+  measureFit: (low: number, high: number) => number | undefined
+): number | undefined {
+  const [floor, ceiling] = range
+  if (fits(ceiling)) return ceiling
+  const breaks = new Set([
+    ...geometry.zoomBreaks,
+    ...panZoomBreaks(viewport, panExtent)
+  ])
+  const ends = [
+    ...[...breaks]
+      .filter((zoom) => zoom > floor && zoom < ceiling)
+      .sort((a, b) => b - a),
+    floor
+  ]
+  let high = ceiling
+  let highBoxes = geometry.boxesAt(high)
+  for (const low of ends) {
+    if (low === high) break
+    const lowBoxes = geometry.boxesAt(low)
+    const boxes = fitAffineBounds(lowBoxes, highBoxes, low, high)
+    const middle = low / 2 + high / 2
+    if (
+      boxes?.length &&
+      verifyAffineBounds(boxes, geometry.boxesAt(middle), middle)
+    ) {
+      const interval = highestAffineFit(
+        boxes,
+        viewport,
+        padding,
+        [low, high],
+        origin,
+        panExtent
+      )
+      if (interval) {
+        const last = interval[1]
+        // Recheck the detached geometry to account for floating-point cancellation.
+        const zoom = fits(last) ? last : measureFit(low, high)
+        if (zoom !== undefined) return zoom
+      }
+    } else {
+      // Keep the search inside this piece if effects outside the model, such
+      // as a changing placement envelope, prevent an affine solution.
+      const zoom = measureFit(low, high)
+      if (zoom !== undefined) return zoom
+    }
+    high = low
+    highBoxes = lowBoxes
+  }
+  return undefined
 }
 
 export function verifyAffineBounds(
@@ -138,14 +214,9 @@ export function highestAffineFit(
   panExtent?: WorldRectangle
 ): readonly [number, number] | undefined {
   const [minZoom, maxZoom] = range
-  const breaks = panExtent
-    ? [
-        viewport.width / (panExtent.maxX - panExtent.minX),
-        viewport.height / (panExtent.maxY - panExtent.minY)
-      ]
-        .filter((zoom) => zoom > minZoom && zoom < maxZoom)
-        .sort((a, b) => b - a)
-    : []
+  const breaks = panZoomBreaks(viewport, panExtent)
+    .filter((zoom) => zoom > minZoom && zoom < maxZoom)
+    .sort((a, b) => b - a)
   const ends = [maxZoom, ...breaks, minZoom]
   for (let piece = 1; piece < ends.length; piece++) {
     const high = ends[piece - 1]

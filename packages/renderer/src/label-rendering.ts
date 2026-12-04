@@ -121,6 +121,37 @@ function backgroundStrokeWidth(
   return Math.min(width, limit)
 }
 
+const NODE_LABEL_HALO = { minimum: 2, divisor: 5 }
+const EDGE_LABEL_HALO = { minimum: 3, divisor: 3 }
+const NODE_LABEL_GAP = { minimum: 5, fontScale: 0.4 }
+
+export function addWorldLabelFitZoomBreaks(
+  label: PositionedRenderLabel,
+  options: RenderLabelLayoutOptions,
+  breaks: Set<number>
+): void {
+  const { worldSize, haloWidth, nodeGap } = options
+  if (!worldSize) return
+  const { minPixels: floor = 0, maxPixels: cap = Infinity } = worldSize
+  if (floor === cap) return
+  const fontSize = label.authoredFontSize ?? label.style.fontSize
+  breaks.add(floor / fontSize)
+  breaks.add(cap / fontSize)
+  const addInsideFontClamp = (pixels: number) => {
+    if (floor < pixels && pixels < cap) breaks.add(pixels / fontSize)
+  }
+  if (haloWidth === undefined) {
+    const halo = label.ownerType === 'node' ? NODE_LABEL_HALO : EDGE_LABEL_HALO
+    addInsideFontClamp(halo.minimum * halo.divisor)
+  }
+  if (
+    nodeGap === undefined &&
+    label.ownerType === 'node' &&
+    label.layoutCenter === undefined
+  )
+    addInsideFontClamp(NODE_LABEL_GAP.minimum / NODE_LABEL_GAP.fontScale)
+}
+
 /** Halo stroke width for a label; explicit option wins over the size default. */
 export function resolveLabelHaloWidth(
   label: Pick<RenderLabel, 'style' | 'ownerType'>,
@@ -131,9 +162,8 @@ export function resolveLabelHaloWidth(
       throw new RangeError('Label halo width must be finite and nonnegative.')
     return haloWidth
   }
-  return label.ownerType === 'node'
-    ? Math.max(2, label.style.fontSize / 5)
-    : Math.max(3, label.style.fontSize / 3)
+  const halo = label.ownerType === 'node' ? NODE_LABEL_HALO : EDGE_LABEL_HALO
+  return Math.max(halo.minimum, label.style.fontSize / halo.divisor)
 }
 
 /** Validated `sizeToNode` options, or null when disabled. */
@@ -504,7 +534,11 @@ export function resolveRenderLabelLayouts<NodeData, EdgeData>(
             ? nodeExtent(node).y * snapshot.viewport.zoom +
               Math.max(0, node.style.strokeWidth) / 2
             : 0) +
-          (options.nodeGap ?? Math.max(5, label.style.fontSize * 0.4)) +
+          (options.nodeGap ??
+            Math.max(
+              NODE_LABEL_GAP.minimum,
+              label.style.fontSize * NODE_LABEL_GAP.fontScale
+            )) +
           block.nodeAnchorOffset
       }
     }

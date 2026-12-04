@@ -62,7 +62,16 @@ async function checkInstalled(consumer) {
       worldEdges: true,
       nodeDistance: 80
     },
-    { name: 'below lower cap', worldSize: cappedFont, nodeDistance: 620 }
+    { name: 'below lower cap', worldSize: cappedFont, nodeDistance: 620 },
+    {
+      name: 'two feasible pan regimes',
+      worldSize: { minPixels: 40, maxPixels: 44 },
+      worldEdges: true,
+      nodeDistance: 110,
+      panX: 200,
+      fontSize: 21,
+      witnessZoom: 1.50458
+    }
   ]
   try {
     for (const dpr of [1, 2]) {
@@ -94,7 +103,10 @@ async function checkInstalled(consumer) {
         name,
         worldSize,
         hiddenLive = false,
-        minZoom
+        minZoom,
+        fontSize = 20,
+        witnessZoom,
+        witness
       } = sample
       const context = `${name} at DPR ${dpr}`
       assert.equal(samePaintAtConfiguredTarget, true, context)
@@ -108,24 +120,41 @@ async function checkInstalled(consumer) {
         assert.equal(result.painted.labelInk, true, context)
         assert.deepEqual(result.before, result.afterRead, context)
         assert.deepEqual(result.applied, result.target, context)
-        const fontSize = worldSize
+        const resolvedSize = worldSize
           ? Math.max(
               worldSize.minPixels,
-              Math.min(worldSize.maxPixels, 20 * result.target.zoom)
+              Math.min(worldSize.maxPixels, fontSize * result.target.zoom)
             )
-          : 20
-        assert.ok(Math.abs(result.labelPixels - fontSize) < 1e-8, context)
+          : fontSize
+        assert.ok(Math.abs(result.labelPixels - resolvedSize) < 1e-8, context)
         assert.ok(
           Object.values(result.remaining).every((value) => value >= -1 / dpr),
           context
         )
       }
-      assert.ok(
-        Math.abs(configured.target.zoom - measured.target.zoom) < 1e-6,
-        `${context} selected ${configured.target.zoom}, measured fit gives ${measured.target.zoom}`
-      )
-      if (worldSize)
-        assert.deepEqual(configured.painted, measured.painted, context)
+      if (witnessZoom === undefined) {
+        assert.ok(
+          Math.abs(configured.target.zoom - measured.target.zoom) < 1e-6,
+          `${context} selected ${configured.target.zoom}, measured fit gives ${measured.target.zoom}`
+        )
+        if (worldSize)
+          assert.deepEqual(configured.painted, measured.painted, context)
+      } else {
+        assert.equal(witness.target.zoom, witnessZoom, context)
+        assert.deepEqual(witness.fitLabels, ['MMMM'], context)
+        assert.ok(witness.samePaintAtFullLimits, context)
+        assert.ok(witness.painted.labelInk, context)
+        assert.ok(
+          Object.values(witness.remaining).every((value) => value >= 0),
+          context
+        )
+        assert.ok(
+          configured.target.zoom >= witnessZoom,
+          `${context} selected ${configured.target.zoom}, but ${witnessZoom} paints ${JSON.stringify(witness.painted)} inside padding`
+        )
+        assert.ok(configured.target.zoom < 1.5046, context)
+        assert.deepEqual(configured.painted, witness.painted, context)
+      }
       if (name.startsWith('upper cap'))
         assert.ok(configured.target.zoom > worldSize.maxPixels / 20, context)
       if (name === 'above lower cap') {
@@ -155,7 +184,10 @@ async function probe({
   worldEdges = false,
   hiddenLive = false,
   minZoom = 0.1,
-  nodeDistance = 28
+  nodeDistance = 28,
+  panX = Math.max(200, nodeDistance * 3),
+  fontSize = 20,
+  witnessZoom
 }) {
   const {
     document,
@@ -198,7 +230,6 @@ async function probe({
     { id: 'label', label: 'MMMM', position: { x: -nodeDistance, y: 9 } },
     { id: 'other', position: { x: nodeDistance, y: -9 } }
   ]
-  const panX = Math.max(200, nodeDistance * 3)
   const padding = { top: 37, right: 61, bottom: 23, left: 19 }
   const engine = sdk.createGraphEngine({
     graph: { nodes, edges: [{ id: 'edge', source: 'label', target: 'other' }] },
@@ -220,7 +251,7 @@ async function probe({
       edge: { stroke: '#387d7f', strokeWidth: 5, arrow: { end: false } },
       label: {
         fontFamily: 'Arial',
-        fontSize: 20,
+        fontSize,
         fill: '#002215',
         backgroundFill: '#faebc8',
         backgroundStroke: '#703219',
@@ -327,6 +358,22 @@ async function probe({
       sameFitPaint: fitCanvas().toDataURL() === originalFitPaint
     }
     observedMotion = undefined
+    let witness
+    if (witnessZoom !== undefined) {
+      engine.setViewport({ ...configured.before, maxZoom: witnessZoom })
+      const limited = measureFit()
+      const limitedPaint = canvas().toDataURL()
+      engine.setViewport({
+        ...limited.target,
+        maxZoom: configured.before.maxZoom
+      })
+      engine.render()
+      witness = {
+        ...limited,
+        samePaintAtFullLimits: limitedPaint === canvas().toDataURL()
+      }
+      engine.setViewport(configured.target)
+    }
     // A resolver with no marks disables the affine shortcut for the reference fit.
     renderer.setVisuals({ node: () => undefined })
     engine.render()
@@ -336,6 +383,7 @@ async function probe({
       configured,
       measured: measureFit(),
       native,
+      witness,
       samePaintAtConfiguredTarget
     }
   } finally {

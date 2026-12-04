@@ -121,9 +121,9 @@ describe('fitSceneExtents', () => {
 
 describe('measured CSS extent search', () => {
   it.each([
-    { name: 'CSS labels', segment: undefined },
-    { name: 'capped world labels', segment: { minZoom: 1, maxZoom: 2.2 } }
-  ])('keeps the affine lookup on a single segment ($name)', ({ segment }) => {
+    { name: 'CSS labels', breaks: [], expectedSamples: 3 },
+    { name: 'capped world labels', breaks: [1, 2.2], expectedSamples: 5 }
+  ])('keeps a bounded affine lookup ($name)', ({ breaks, expectedSamples }) => {
     const view = { ...viewport, width: 300, maxZoom: 8 }
     const box = (zoom: number) => ({
       minX: 150 - zoom * 80,
@@ -131,8 +131,8 @@ describe('measured CSS extent search', () => {
       minY: 100,
       maxY: 130
     })
-    const affine = fitAffineBounds([box(1)], [box(2)])!
     const probes: number[] = []
+    const samples: number[] = []
     const target = fitMeasuredScene(
       view,
       { padding: 30 },
@@ -142,11 +142,69 @@ describe('measured CSS extent search', () => {
       },
       viewport.center,
       undefined,
-      affine,
-      segment
+      {
+        zoomBreaks: new Set(breaks),
+        boxesAt: (zoom) => {
+          samples.push(zoom)
+          return [box(zoom)]
+        }
+      }
     )
-    expect(target.zoom).toBe(1.5)
-    expect(probes).toEqual([8, 1.5])
+    expect(target.zoom).toBeCloseTo(1.5, 12)
+    expect(probes).toHaveLength(2)
+    expect(samples).toHaveLength(expectedSamples)
+  })
+
+  it('finds the highest fitting interval across both pan and size transitions', () => {
+    const view = { ...viewport, width: 300, maxZoom: 8 }
+    const pan = { minX: -100, maxX: 100, minY: -1000, maxY: 1000 }
+    const box = (zoom: number) => ({
+      minX: 110 - zoom * 80,
+      maxX: 150 + zoom * 30 + Math.min(10, Math.max(0, 100 * (zoom - 2.1))),
+      minY: 100,
+      maxY: 130
+    })
+    const zoomBreaks = new Set([2.1, 2.2])
+    const geometry = { zoomBreaks, boxesAt: (zoom: number) => [box(zoom)] }
+    for (const belowMinZoom of ['clamp', 'extend'] as const) {
+      const target = fitMeasuredScene(
+        view,
+        { belowMinZoom },
+        ({ zoom }) => box(zoom),
+        viewport.center,
+        pan,
+        geometry
+      )
+      // The fixed pan center fits below 1.375. The free center starts
+      // fitting again at 2, up to the box width reaching 300 CSS pixels.
+      expect(target.zoom).toBeCloseTo(250 / 110, 12)
+      expect(target.minZoom).toBe(view.minZoom)
+    }
+  })
+
+  it('reuses boundary measurements across many distinct native segments', () => {
+    const zoomBreaks = new Set(
+      Array.from({ length: 64 }, (_, index) => 1 + index / 64)
+    )
+    const box = { minX: 0, maxX: 1000, minY: 0, maxY: 1000 }
+    let samples = 0
+    const target = fitMeasuredScene(
+      viewport,
+      { padding: 30 },
+      () => box,
+      viewport.center,
+      undefined,
+      {
+        zoomBreaks,
+        boxesAt: () => {
+          samples++
+          return [box]
+        }
+      }
+    )
+    expect(target.zoom).toBe(viewport.minZoom)
+    // One upper-bound sample, then just the lower bound and midpoint per piece.
+    expect(samples).toBe(1 + 2 * (zoomBreaks.size + 1))
   })
 
   it.each(['clamp', 'extend'] as const)(
@@ -173,6 +231,31 @@ describe('measured CSS extent search', () => {
       expect(probes).toBeLessThanOrEqual(77)
     }
   )
+
+  it('solves an equally narrow native interval between non-fitting segment ends', () => {
+    const low = 2.3713
+    const high = low + 1e-8
+    const boxesAt = (zoom: number) =>
+      [240 + (low - zoom) * 20, 240 + (zoom - high) * 30].map((maxX) => ({
+        minX: 0,
+        maxX,
+        minY: 0,
+        maxY: 120
+      }))
+    const target = fitMeasuredScene(
+      { ...viewport, width: 300, maxZoom: 8 },
+      { padding: 30 },
+      ({ zoom }) => {
+        const [left, right] = boxesAt(zoom)
+        return { ...left, maxX: Math.max(left.maxX, right.maxX) }
+      },
+      viewport.center,
+      undefined,
+      { zoomBreaks: new Set([1, 2, 4]), boxesAt }
+    )
+    expect(target.zoom).toBeGreaterThanOrEqual(low)
+    expect(target.zoom).toBeCloseTo(high, 12)
+  })
 
   it('solves many affine bounds including separate pan-extent regimes', () => {
     const boxesAt = (zoom: number) =>

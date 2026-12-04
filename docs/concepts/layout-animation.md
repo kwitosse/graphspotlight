@@ -33,10 +33,12 @@ Mounted Canvas measures node and edge footprints and labels, including fixed
 screen offsets and the engine's `panExtent`. For native node bodies, CSS labels
 and eligible straight edges, the fit solves the CSS bounds over the zoom
 interval, including narrow fitting windows between two infeasible limits.
-For world-sized labels, the affine samples and their candidate target must
-share the same segment between font-size limits for each label in the fit.
-Crossing a minimum or maximum font size switches to the detached measurement
-search.
+For native geometry the fit checks zoom intervals from highest to lowest.
+World-size limits, minimum label gaps and halos, stroke limits and changes
+in pan constraints define the interval boundaries. Within each interval the
+affine solver checks the full range of feasible camera translations, so a gap
+between fitting intervals does not hide a higher fit. The number of interval
+checks depends on the number of distinct limits.
 Custom geometry and zoom-dependent effects such as crossings and curved or
 decorated routes use a bounded measured search. If the search yields no fit,
 the camera uses the existing minimum zoom and respects the pan extent. The

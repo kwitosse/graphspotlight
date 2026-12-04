@@ -1,4 +1,3 @@
-import { fitAffineBounds, verifyAffineBounds } from './fit-affine.js'
 import type { GraphRegionNode } from './region-contract.js'
 import {
   CanvasLayerRuntime,
@@ -18,6 +17,7 @@ import {
   type GraphSvgExportOptions
 } from './svg-export.js'
 import {
+  addWorldLabelFitZoomBreaks,
   resolveRenderLabelLayouts,
   estimateLabelTextMetrics,
   resolveLabelHaloWidth,
@@ -82,6 +82,7 @@ import {
 import {
   createSpatialScene,
   inViewport,
+  worldEdgeBoundsZoomBreak,
   type SpatialScene
 } from './spatial-scene.js'
 import { nodeContains, traceNodeShape } from './node-shapes.js'
@@ -135,10 +136,8 @@ export class CanvasGraphRenderer<
   private canvasPixelRatio: number | null = null
   private stopObservingPixelRatio: (() => void) | null = null
   private readonly labelOptions: ResolvedAutomaticLabelOptions
-  private readonly scaleNativeEdges: ReturnType<typeof createWorldStrokeScaler>
-  private readonly scaleInteractionNodes: ReturnType<
-    typeof createWorldStrokeScaler
-  >
+  private readonly nativeEdgeStroke: ReturnType<typeof canvasWorldStroke>
+  private readonly interactionNodeStroke: ReturnType<typeof canvasWorldStroke>
   private readonly nativeSnapshots = new WeakMap<
     RenderSnapshot<NodeData, EdgeData>,
     {
@@ -235,11 +234,11 @@ export class CanvasGraphRenderer<
   constructor(options: CanvasGraphRendererOptions<NodeData, EdgeData> = {}) {
     this.pixelRatio = options.pixelRatio
     this.labelOptions = resolveLabelOptions(options.labels)
-    this.scaleNativeEdges = createWorldStrokeScaler(
+    this.nativeEdgeStroke = canvasWorldStroke(
       options.worldEdgeStroke,
       'worldEdgeStroke'
     )
-    this.scaleInteractionNodes = createWorldStrokeScaler(
+    this.interactionNodeStroke = canvasWorldStroke(
       options.worldInteractionNodeStroke,
       'worldInteractionNodeStroke'
     )
@@ -580,8 +579,8 @@ export class CanvasGraphRenderer<
       !capability &&
       !this.crossingOptions.enabled &&
       this.labelOptions.worldSize === undefined &&
-      this.scaleNativeEdges === undefined &&
-      this.scaleInteractionNodes === undefined &&
+      this.nativeEdgeStroke === undefined &&
+      this.interactionNodeStroke === undefined &&
       !this.layers.hasEnabledLayers() &&
       !this.visuals.hasResolvers() &&
       isPreparedRenderSnapshot(snapshot)
@@ -1194,33 +1193,10 @@ export class CanvasGraphRenderer<
         viewport,
         displayDetail: undefined
       })
-      const affineZoomRange = { minZoom: 0, maxZoom: Infinity }
-      const { minPixels: fontFloor = 0, maxPixels: fontCap = Infinity } =
-        this.labelOptions.worldSize ?? {}
-      const trackFontLimits =
-        fontFloor === fontCap || (fontFloor === 0 && fontCap === Infinity)
-          ? undefined
-          : (label: PositionedRenderLabel) => {
-              const fontSize = label.authoredFontSize ?? label.style.fontSize
-              // Intersect the segments that start at or contain the first
-              // sample (zoom 1), including labels hidden in the live view.
-              for (const limitZoom of [
-                fontFloor / fontSize,
-                fontCap / fontSize
-              ]) {
-                if (limitZoom <= 1)
-                  affineZoomRange.minZoom = Math.max(
-                    affineZoomRange.minZoom,
-                    limitZoom
-                  )
-                else
-                  affineZoomRange.maxZoom = Math.min(
-                    affineZoomRange.maxZoom,
-                    limitZoom
-                  )
-              }
-            }
-      const boxesAt = (zoom: number) =>
+      const boxesAt = (
+        zoom: number,
+        observeLabel?: (label: PositionedRenderLabel) => void
+      ) =>
         this.imageExportBoxes(
           at({
             ...snapshot.viewport,
@@ -1231,16 +1207,17 @@ export class CanvasGraphRenderer<
           }),
           metrics,
           true,
-          zoom === 1 ? trackFontLimits : undefined
+          observeLabel
         )
-      let affine: ReturnType<typeof fitAffineBounds>
-      if (this.hasAffineFitGeometry(snapshot)) {
-        const first = boxesAt(1)
-        if (affineZoomRange.maxZoom >= 2) {
-          affine = fitAffineBounds(first, boxesAt(2))
-          if (affine && !verifyAffineBounds(affine, boxesAt(1.5), 1.5))
-            affine = undefined
-        }
+      const native = this.hasAffineFitGeometry(snapshot)
+      const zoomBreaks = new Set<number>()
+      if (native) {
+        this.addFitStrokeZoomBreaks(snapshot, zoomBreaks)
+        // Collect limits from labels included in fit, including those hidden live.
+        if (this.labelOptions.worldSize && snapshot.labels.length)
+          boxesAt(1, (label) =>
+            addWorldLabelFitZoomBreaks(label, this.labelOptions, zoomBreaks)
+          )
       }
       return fitMeasuredScene(
         snapshot.viewport,
@@ -1248,11 +1225,34 @@ export class CanvasGraphRenderer<
         (viewport) => this.imageExportBounds(at(viewport), metrics, true),
         origin,
         panExtent,
-        affine,
-        affineZoomRange
+        native ? { boxesAt, zoomBreaks } : undefined
       )
     } finally {
       releaseScratchCanvas(scratch)
+    }
+  }
+
+  private addFitStrokeZoomBreaks(
+    snapshot: RenderSnapshot<NodeData, EdgeData>,
+    breaks: Set<number>
+  ): void {
+    if (this.nativeEdgeStroke) {
+      const { minimum } = this.nativeEdgeStroke
+      for (const { style } of snapshot.edges)
+        if (style.visible && style.opacity > 0 && style.strokeWidth > 0)
+          breaks.add(worldEdgeBoundsZoomBreak(style.strokeWidth, minimum))
+    }
+    if (this.interactionNodeStroke?.minimum) {
+      const { minimum } = this.interactionNodeStroke
+      const active = interactionStrokeNodeIds(snapshot.interaction)
+      for (const { id, style } of snapshot.nodes)
+        if (
+          active.has(id) &&
+          style.visible &&
+          style.opacity > 0 &&
+          style.strokeWidth > 0
+        )
+          breaks.add(minimum / style.strokeWidth)
     }
   }
 
@@ -1637,27 +1637,20 @@ export class CanvasGraphRenderer<
     snapshot: RenderSnapshot<NodeData, EdgeData>,
     visuals: ResolvedCanvasVisuals<NodeData, EdgeData> | null
   ): RenderSnapshot<NodeData, EdgeData> {
-    if (!this.scaleNativeEdges && !this.scaleInteractionNodes) return snapshot
+    if (!this.nativeEdgeStroke && !this.interactionNodeStroke) return snapshot
     const cached = this.nativeSnapshots.get(snapshot)
     if (cached?.visuals === visuals) return cached.snapshot
     const zoom = snapshot.viewport.zoom
     const edges =
-      this.scaleNativeEdges?.(
+      this.nativeEdgeStroke?.scale(
         snapshot.edges,
         zoom,
         (edge) => visuals?.edges.has(edge.key) ?? false
       ) ?? snapshot.edges
     let nodes = snapshot.nodes
-    if (this.scaleInteractionNodes) {
-      const interaction = snapshot.interaction
-      const active = new Set([
-        ...interaction.selectedNodeIds,
-        ...interaction.highlightedNodeIds,
-        interaction.hoveredNodeId,
-        interaction.focusedNodeId,
-        interaction.draggingNodeId
-      ])
-      nodes = this.scaleInteractionNodes(
+    if (this.interactionNodeStroke) {
+      const active = interactionStrokeNodeIds(snapshot.interaction)
+      nodes = this.interactionNodeStroke.scale(
         nodes,
         zoom,
         (node) =>
@@ -1962,6 +1955,29 @@ export class CanvasGraphRenderer<
       throw new Error('CanvasGraphRenderer has been destroyed.')
     }
   }
+}
+
+function canvasWorldStroke(
+  options: WorldStrokeOptions | undefined,
+  name: string
+) {
+  if (options === undefined) return undefined
+  const suppliedMinimum = options.minPixels
+  const minimum = suppliedMinimum === undefined ? 0 : suppliedMinimum
+  return {
+    minimum,
+    scale: createWorldStrokeScaler({ minPixels: minimum }, name)!
+  }
+}
+
+function interactionStrokeNodeIds(interaction: RenderSnapshot['interaction']) {
+  return new Set([
+    ...interaction.selectedNodeIds,
+    ...interaction.highlightedNodeIds,
+    interaction.hoveredNodeId,
+    interaction.focusedNodeId,
+    interaction.draggingNodeId
+  ])
 }
 
 export interface CanvasGraphRendererOptions<

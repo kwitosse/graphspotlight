@@ -1,5 +1,5 @@
 import type { GraphBounds } from '@graphspotlight/core'
-import { highestAffineFit, type AffineBounds } from './fit-affine.js'
+import { fitAffineZoom, type AffineFitGeometry } from './fit-affine.js'
 
 export interface ScreenPoint {
   readonly x: number
@@ -484,8 +484,7 @@ export function fitMeasuredScene(
   } | null,
   origin: WorldPoint = viewport.center,
   panExtent?: WorldRectangle,
-  affine?: readonly AffineBounds[],
-  affineZoomRange?: { readonly minZoom: number; readonly maxZoom: number }
+  affineGeometry?: AffineFitGeometry
 ): ViewportState {
   const padding = normalizePadding(options.padding)
   validateAvailableArea(viewport, padding)
@@ -548,34 +547,23 @@ export function fitMeasuredScene(
       bounds.maxY - y - viewport.height + padding.bottom
     )
   }
-  let zoom = viewport.minZoom
-  if (affine?.length) {
-    const fitFloor = measuredFitFloor(viewport.minZoom, options)
-    const inAffineRange = (candidate: number) =>
-      affineZoomRange === undefined ||
-      (candidate >= affineZoomRange.minZoom &&
-        candidate <= affineZoomRange.maxZoom)
-    const interval = highestAffineFit(
-      affine,
-      viewport,
-      padding,
-      [fitFloor, viewport.maxZoom],
-      origin,
-      panExtent
-    )
-    if (interval) {
-      const [low, high] = interval
-      const middle = low / 2 + high / 2
-      // Check the actual detached measurement as well as the analytic model.
-      // At a tight boundary, cancellation in camera translation can add a few ulps.
-      if (!inAffineRange(high))
-        zoom = searchMeasuredFitZoom(viewport, options, overflow)
-      else if (overflow(high) <= 1e-8) zoom = high
-      else if (inAffineRange(middle) && overflow(middle) <= 1e-8) zoom = middle
-      else zoom = searchMeasuredFitZoom(viewport, options, overflow)
-    } else if (!inAffineRange(fitFloor) || !inAffineRange(viewport.maxZoom))
-      zoom = searchMeasuredFitZoom(viewport, options, overflow)
-  } else zoom = searchMeasuredFitZoom(viewport, options, overflow)
+  const zoom = affineGeometry
+    ? (fitAffineZoom(
+        affineGeometry,
+        viewport,
+        padding,
+        [measuredFitFloor(viewport.minZoom, options), viewport.maxZoom],
+        origin,
+        panExtent,
+        (zoom) => overflow(zoom) <= 1e-8,
+        (low, high) => {
+          const fits = (zoom: number) => overflow(zoom) <= 0
+          if (fits(high)) return high
+          if (fits(low)) return lastFittingZoom(low, high, fits, 24)
+          return searchFitInterior(low, high, fits, overflow)
+        }
+      ) ?? viewport.minZoom)
+    : searchMeasuredFitZoom(viewport, options, overflow)
   const bounds = at(zoom)
   return bounds ? cameraAt(zoom, bounds) : viewport
 }
@@ -614,6 +602,15 @@ function searchMeasuredFitZoom(
     )
   }
 
+  return searchFitInterior(floor, maxZoom, fits, overflow) ?? minZoom
+}
+
+function searchFitInterior(
+  floor: number,
+  maxZoom: number,
+  fits: (zoom: number) => boolean,
+  overflow: (zoom: number) => number
+): number | undefined {
   // Fixed-size CSS bounds can move toward each other as their world anchors
   // separate. Their affine sides form a convex overflow envelope, whose
   // minimum can lie between two non-fitting ends. Narrow toward it instead
@@ -644,7 +641,7 @@ function searchMeasuredFitZoom(
       secondOverflow = overflow(second)
     }
   }
-  return minZoom
+  return undefined
 }
 
 function searchFitZoom(
