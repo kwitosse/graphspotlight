@@ -1,4 +1,8 @@
 import { corePackageName, type PackageInfo } from '@graphspotlight/core'
+export {
+  GRAPHORA_NODE_SIZE_ATTRIBUTE,
+  readAppNodeSize
+} from '@graphspotlight/core'
 
 export const rendererPackageName = '@graphspotlight/renderer'
 export { createEdgeAutoPan, type EdgeAutoPanOptions } from './edge-auto-pan.js'

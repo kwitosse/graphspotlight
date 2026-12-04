@@ -293,8 +293,14 @@ export interface ResolvedLabelStyle {
   readonly lineHeight?: number
   readonly ellipsis?: string
   readonly direction?: 'ltr' | 'rtl'
-  /** One CSS-pixel border drawn inside the measured label block. */
+  /** Per-edge orientation. Along-edge uses the midpoint and +90° on vertical paths. */
+  readonly rotation?: 'none' | 'along-edge'
+  /** Alpha.2 per-label policy for an along-edge label crossing other labels. */
+  readonly pathLabelOverlap?: 'avoid' | 'allow'
+  /** Color of the backing border. */
   readonly backgroundStroke?: string
+  /** Opt into a centered backing border in CSS pixels. Zero suppresses it. */
+  readonly backgroundStrokeWidth?: number
   readonly backgroundFill?: string
   readonly backgroundPadding?: number
   readonly fill: string

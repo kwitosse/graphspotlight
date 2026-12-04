@@ -26,9 +26,11 @@ export function pickRenderLabel<NodeData, EdgeData>(
     const sine = angle ? Math.sin(angle) : 0
     const localX = dx * cosine + dy * sine
     const localY = -dx * sine + dy * cosine
+    const outset = (item.backgroundBorderWidth ?? 0) / 2
+    const tolerance = item.backgroundBorderWidth === undefined ? 0 : 1e-9
     if (
-      Math.abs(localX) > item.textLayout.width / 2 ||
-      Math.abs(localY) > item.textLayout.height / 2
+      Math.abs(localX) > item.textLayout.width / 2 + outset + tolerance ||
+      Math.abs(localY) > item.textLayout.height / 2 + outset + tolerance
     )
       continue
     const extent = item.screenExtent ?? rotatedLabelSize(item.textLayout, angle)

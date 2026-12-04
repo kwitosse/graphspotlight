@@ -10,6 +10,8 @@ export interface RectangleResizeOptions {
   readonly maxWidth?: number
   readonly minHeight?: number
   readonly maxHeight?: number
+  /** Alpha.2 fixed aspect ratio, available through resizeRectangles. */
+  readonly aspectRatio?: number | 'initial'
   /** Retain the source aspect ratio; grid snaps the dominant axis. */
   readonly preserveAspectRatio?: boolean
 }

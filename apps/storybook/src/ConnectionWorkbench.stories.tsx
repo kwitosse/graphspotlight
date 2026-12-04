@@ -14,15 +14,20 @@ export const VerifyPorts = {
     const host = useRef<HTMLDivElement>(null)
     const controls = useRef<ReturnType<typeof mountConnectionWorkbench>>()
     const [report, setReport] = useState<unknown>()
+    const [legacyRectangle, setLegacyRectangle] = useState(false)
     useEffect(() => {
       if (!host.current) return
-      const mounted = mountConnectionWorkbench(host.current, setReport)
+      const mounted = mountConnectionWorkbench(
+        host.current,
+        setReport,
+        legacyRectangle
+      )
       controls.current = mounted
       return () => {
         controls.current = undefined
         mounted.dispose()
       }
-    }, [])
+    }, [legacyRectangle])
     return (
       <Chrome>
         <h1>Check which ports can connect</h1>
@@ -31,6 +36,14 @@ export const VerifyPorts = {
           inspect a protected link. Select a node to view its editing handles.
         </p>
         <div className="catalog-controls">
+          <label>
+            <input
+              type="checkbox"
+              checked={legacyRectangle}
+              onChange={(event) => setLegacyRectangle(event.target.checked)}
+            />{' '}
+            Use Alpha.2 rectangle handles
+          </label>
           <button
             type="button"
             onClick={() => void controls.current?.connect('backup')}

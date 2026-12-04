@@ -123,7 +123,10 @@ const fields = {
     'lineHeight',
     'ellipsis',
     'direction',
+    'rotation',
+    'pathLabelOverlap',
     'backgroundStroke',
+    'backgroundStrokeWidth',
     'backgroundFill',
     'backgroundPadding'
   ],
@@ -163,6 +166,15 @@ function tokens(
       result.arrow = tokens(value, 'arrow')
       continue
     }
+    if (key === 'rotation' || key === 'pathLabelOverlap') {
+      const valid =
+        key === 'rotation'
+          ? value === 'none' || value === 'along-edge'
+          : value === 'avoid' || value === 'allow'
+      if (!valid) throw new TypeError(`Invalid label token: ${key}.`)
+      result[key] = value
+      continue
+    }
     if (
       key === 'direction' ||
       key === 'ellipsis' ||
@@ -189,9 +201,14 @@ function tokens(
           : isBuiltInEdgeShape(value)
         : ['visible', 'curved', 'end'].includes(key)
           ? typeof value === 'boolean'
-          : ['radius', 'strokeWidth', 'fontSize', 'size', 'opacity'].includes(
-                key
-              )
+          : [
+                'radius',
+                'strokeWidth',
+                'backgroundStrokeWidth',
+                'fontSize',
+                'size',
+                'opacity'
+              ].includes(key)
             ? typeof value === 'number' &&
               Number.isFinite(value) &&
               value >= 0 &&
