@@ -98,8 +98,10 @@ import type {
   RenderSnapshot
 } from './contract.js'
 import {
+  fitMeasuredScene,
   screenToWorld,
   worldToScreen,
+  type FitBoundsOptions,
   type ScreenPoint,
   type ViewportSize
 } from './viewport.js'
@@ -1138,9 +1140,39 @@ export class CanvasGraphRenderer<
     }
   }
 
+  /** Measure uncut scene content with detached text metrics at candidate zooms. */
+  getRenderedFitViewport(
+    snapshot: RenderSnapshot<NodeData, EdgeData>,
+    options: FitBoundsOptions = {}
+  ) {
+    this.assertActive()
+    if (!this.container || !this.canvas) return undefined
+    const scratch = createCanvas(this.container)
+    if (scratch === this.canvas) return undefined
+    try {
+      const context = scratch.getContext('2d')
+      if (!context) return undefined
+      const metrics = new CanvasLabelMetricsCache(context, scratch)
+      return fitMeasuredScene(
+        snapshot.viewport,
+        options,
+        (viewport) =>
+          this.imageExportBounds(
+            { ...snapshot, viewport, displayDetail: undefined },
+            metrics,
+            true
+          ),
+        snapshot.nodes[0]?.position
+      )
+    } finally {
+      releaseScratchCanvas(scratch)
+    }
+  }
+
   private imageExportBounds(
     snapshot: RenderSnapshot<NodeData, EdgeData>,
-    metrics: CanvasLabelMetricsCache
+    metrics: CanvasLabelMetricsCache,
+    includeLabelHalo = false
   ): ScreenBounds | null {
     const geometries = resolveEdgeGeometries(snapshot),
       visuals = this.visuals.prepare(snapshot, geometries)
@@ -1196,8 +1228,9 @@ export class CanvasGraphRenderer<
       scene.labelContext
     ).labels) {
       const extent = label.screenExtent ?? label.textLayout
-      const halfWidth = extent.width / 2,
-        height = extent.height
+      const halo = includeLabelHalo ? (label.haloWidth ?? 0) / 2 : 0
+      const halfWidth = extent.width / 2 + halo,
+        height = extent.height + halo * 2
       boxes.push({
         minX: label.screenPoint.x - halfWidth,
         maxX: label.screenPoint.x + halfWidth,

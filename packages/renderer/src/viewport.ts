@@ -456,39 +456,7 @@ export function fitSceneExtents(
       extent.bottom - extent.top <= availableHeight
     )
   }
-  let zoom = validViewport.minZoom
-  if (fits(validViewport.maxZoom)) zoom = validViewport.maxZoom
-  else if (fits(validViewport.minZoom)) {
-    // Each span is a maximum of linear functions of zoom (convex), so the
-    // feasible zooms form one interval that contains minZoom here.
-    let low = validViewport.minZoom
-    let high = validViewport.maxZoom
-    for (let step = 0; step < 48; step += 1) {
-      const middle = (low + high) / 2
-      if (fits(middle)) low = middle
-      else high = middle
-    }
-    zoom = low
-  } else if ((options.belowMinZoom ?? 'extend') === 'extend') {
-    // The scene needs less than minZoom: find a fitting zoom below the floor
-    // (labels keep their screen size, so a fit may not exist at all).
-    let high = validViewport.minZoom
-    let low = high / 2
-    let steps = 0
-    while (!fits(low) && steps < 40) {
-      high = low
-      low /= 2
-      steps += 1
-    }
-    if (fits(low)) {
-      for (let step = 0; step < 48; step += 1) {
-        const middle = (low + high) / 2
-        if (fits(middle)) low = middle
-        else high = middle
-      }
-      zoom = low
-    }
-  }
+  const zoom = searchFitZoom(validViewport, options, fits, 48)
   const extent = span(zoom)
   // Shift the frame so uneven padding keeps the drawing inside the padded area.
   const offsetX = (padding.left - padding.right) / 2
@@ -501,6 +469,99 @@ export function fitSceneExtents(
     zoom,
     ...fitZoomFloor(validViewport, zoom, options)
   })
+}
+
+/** Fit CSS bounds that are remeasured at each candidate zoom. */
+export function fitMeasuredScene(
+  viewport: ViewportState,
+  options: FitBoundsOptions,
+  measure: (viewport: ViewportState) => {
+    readonly minX: number
+    readonly minY: number
+    readonly maxX: number
+    readonly maxY: number
+  } | null,
+  origin: WorldPoint = viewport.center
+): ViewportState {
+  const padding = normalizePadding(options.padding)
+  validateAvailableArea(viewport, padding)
+  const availableWidth = viewport.width - padding.left - padding.right
+  const availableHeight = viewport.height - padding.top - padding.bottom
+  const at = (zoom: number) =>
+    measure({
+      ...viewport,
+      center: origin,
+      minZoom: Math.min(viewport.minZoom, zoom),
+      zoom
+    })
+  const largest = at(viewport.maxZoom)
+  if (largest === null) return viewport
+  const zoom = searchFitZoom(
+    viewport,
+    options,
+    (zoom) => {
+      const bounds = zoom === viewport.maxZoom ? largest : at(zoom)
+      return (
+        bounds === null ||
+        (bounds.maxX - bounds.minX <= availableWidth &&
+          bounds.maxY - bounds.minY <= availableHeight)
+      )
+    },
+    24
+  )
+  const bounds = zoom === viewport.maxZoom ? largest : at(zoom)
+  if (!bounds) return viewport
+  return setViewport(viewport, {
+    zoom,
+    ...fitZoomFloor(viewport, zoom, options),
+    center: {
+      x:
+        origin.x +
+        (bounds.minX +
+          bounds.maxX -
+          viewport.width -
+          padding.left +
+          padding.right) /
+          2 /
+          zoom,
+      y:
+        origin.y +
+        (bounds.minY +
+          bounds.maxY -
+          viewport.height -
+          padding.top +
+          padding.bottom) /
+          2 /
+          zoom
+    }
+  })
+}
+
+function searchFitZoom(
+  viewport: ViewportState,
+  options: FitBoundsOptions,
+  fits: (zoom: number) => boolean,
+  iterations: number
+): number {
+  if (fits(viewport.maxZoom)) return viewport.maxZoom
+  let low = viewport.minZoom
+  let high = viewport.maxZoom
+  if (!fits(low)) {
+    if ((options.belowMinZoom ?? 'extend') !== 'extend') return low
+    // Fixed-pixel footprints may be too large to fit at any zoom.
+    for (let step = 0; step <= 40; step++) {
+      high = low
+      low /= 2
+      if (fits(low)) break
+      if (step === 40 || low === 0) return viewport.minZoom
+    }
+  }
+  for (let step = 0; step < iterations; step++) {
+    const middle = (low + high) / 2
+    if (fits(middle)) low = middle
+    else high = middle
+  }
+  return low
 }
 
 function fitZoomFloor(

@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { createGraphEngine } from '@graphspotlight/engine'
 import {
   resolveImageExportOptions,
   selectImageExportSnapshot
@@ -208,6 +209,85 @@ afterEach(() => {
 })
 
 describe('CanvasGraphRenderer', () => {
+  it('fits fixed CSS label offsets at the target zoom without publishing a frame', async () => {
+    const context = new FakeCanvasContext()
+    const renderer = new CanvasGraphRenderer({ labels: { haloWidth: 0 } })
+    const schedule = vi.fn(() => 1)
+    const engine = createGraphEngine({
+      graph: {
+        nodes: [
+          { id: 'left', position: { x: -50, y: 0 } },
+          { id: 'right', position: { x: 50, y: 0 } }
+        ]
+      },
+      renderer,
+      viewport: createViewport({ width: 300, height: 220 }),
+      theme: { node: { radius: 1, strokeWidth: 0 } },
+      resizeObserverFactory: null,
+      renderScheduler: { schedule, cancel: vi.fn() }
+    })
+    engine.setAdditionalLabels([
+      {
+        id: 'left-label',
+        ownerType: 'node',
+        ownerId: 'left',
+        text: 'L',
+        screenOffset: { x: -23.5, y: 0 }
+      },
+      {
+        id: 'right-label',
+        ownerType: 'node',
+        ownerId: 'right',
+        text: 'R',
+        screenOffset: { x: 23.5, y: 0 }
+      }
+    ])
+    const container = Object.assign(
+      new FakeContainer(new FakeCanvas(context)),
+      {
+        clientWidth: 300,
+        clientHeight: 220
+      }
+    ) as unknown as HTMLElement
+    engine.mount(container)
+    const lifecycle = vi.fn()
+    const source = vi.fn()
+    engine.onAnyLifecycle(lifecycle)
+    engine.onAny(source)
+    const targets = [0.5, 1.8].map((zoom) => {
+      engine.setViewport({ zoom, center: { x: zoom * 200, y: -30 } })
+      engine.render()
+      lifecycle.mockClear()
+      source.mockClear()
+      schedule.mockClear()
+      const camera = engine.getViewport()
+      const paintCount = context.commands.length
+      const target = engine.getFitViewport({ padding: 20 })
+      expect(engine.getViewport()).toBe(camera)
+      expect(context.commands).toHaveLength(paintCount)
+      expect(lifecycle).not.toHaveBeenCalled()
+      expect(source).not.toHaveBeenCalled()
+      expect(schedule).not.toHaveBeenCalled()
+      return target
+    })
+    expect(targets[0]).toEqual(targets[1])
+    const target = targets[0]!
+    expect(target.zoom).toBeCloseTo(2, 5)
+    await engine.animateViewport(target, { reducedMotion: true }).finished
+    engine.render()
+    for (const x of [26.5, 273.5]) {
+      let hit = null
+      for (let y = 20; y < 200 && !hit; y++) hit = renderer.pickLabel({ x, y })
+      expect(hit).not.toBeNull()
+      const box = hit!.label.bounds
+      expect(box.left).toBeGreaterThanOrEqual(20 - 1e-4)
+      expect(box.right).toBeLessThanOrEqual(280 + 1e-4)
+      expect(box.top).toBeGreaterThanOrEqual(20 - 1e-4)
+      expect(box.bottom).toBeLessThanOrEqual(200 + 1e-4)
+    }
+    engine.destroy()
+  })
+
   it('keeps all differently identified labels of a selected edge by owner key', () => {
     const base = createSnapshot(),
       label = base.labels.find((label) => label.ownerType === 'edge')!

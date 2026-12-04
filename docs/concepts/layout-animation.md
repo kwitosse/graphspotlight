@@ -27,6 +27,24 @@ immediately, or provide an explicit application preference. Easing defaults to
 `ease-in-out`; `linear` and injectable `scheduler` are available for integrations
 and deterministic tests.
 
+Use `engine.getFitViewport()` to calculate a camera target for the current
+scene. It leaves the live camera, motion and render scheduling untouched.
+Mounted Canvas remeasures node and edge footprints and labels at candidate
+zooms, including fixed screen offsets. It reserves space for labels that
+automatic zoom or collision rules might hide. Arbitrary overlay layers stay
+outside this calculation. Without a renderer that supplies measured bounds,
+the engine uses its existing rendered-extent estimate. Use `extent: 'positions'`
+to frame node centers.
+
+```ts
+const target = engine.getFitViewport({ padding: 24, belowMinZoom: 'clamp' })
+await engine.animateViewport(target, { durationMs: 250 }).finished
+```
+
+Animation keeps the current camera limits. For an immediate fit that extends
+`minZoom`, pass the full target to `engine.setViewport(target)`. Pan constraints
+and labels wider than the available area can still limit the visible fit.
+
 Call `animation.cancel()` to restore canonical layout coordinates and freeze
 the camera at its current frame. A newer animation/layout, source/filter/group
 change, geometry change, resize, unmount or destroy cancels pending movement.
