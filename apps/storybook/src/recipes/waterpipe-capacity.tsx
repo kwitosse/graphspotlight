@@ -1,4 +1,4 @@
-import { useId, useMemo, useState } from 'react'
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { maximumFlow } from '@graphspotlight/analytics'
 import { createGraphStore } from '@graphspotlight/core'
 import { Graph } from '@graphspotlight/react'
@@ -143,12 +143,6 @@ function capacityVisuals(
 
 export const waterpipeCapacityVisuals = capacityVisuals()
 
-const rendererFactory = () =>
-  new CanvasGraphRenderer({
-    visuals: waterpipeCapacityVisuals,
-    labels: { mode: 'all' }
-  })
-
 const theme: RenderThemeInput = {
   backgroundColor: '#142130',
   node: { radius: 17, fill: '#233c50', stroke: '#9ab9ca', strokeWidth: 1.5 },
@@ -161,6 +155,16 @@ export function WaterpipeCapacity() {
   const [overrides, setOverrides] = useState<CapacityOverrides>({})
   const [directional, setDirectional] = useState(false)
   const visuals = useMemo(() => capacityVisuals(directional), [directional])
+  const renderer = useRef<CanvasGraphRenderer<unknown, PipeData> | null>(null)
+  const rendererFactory = useCallback(() => {
+    const canvas = new CanvasGraphRenderer({
+      visuals: waterpipeCapacityVisuals,
+      labels: { mode: 'all' }
+    })
+    renderer.current = canvas
+    return canvas
+  }, [])
+  useEffect(() => renderer.current?.setVisuals(visuals), [visuals])
   const scene = useMemo(() => computeCapacityScene(overrides), [overrides])
   const graph = useMemo(
     () => ({
@@ -287,7 +291,6 @@ export function WaterpipeCapacity() {
         graphUpdatePolicy="preserve"
         theme={theme}
         rendererFactory={rendererFactory}
-        visuals={visuals}
         ariaLabel="Directed capacity network from S to T"
         interactive={{
           selection: false,
