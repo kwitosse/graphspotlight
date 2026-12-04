@@ -9,6 +9,16 @@ import {
   type RenderSnapshot
 } from '@graphspotlight/renderer'
 
+const emptyOverlays = {
+  label: { selection: { label: {} } },
+  node: { selection: { node: {} } },
+  edge: { selection: { edge: {} } },
+  arrow: { selection: { edge: { arrow: {} } } },
+  dragEdge: { drag: { edge: {} } }
+} satisfies Record<string, InteractionStyleInput>
+
+type Update = 'merge' | 'replace' | 'reset' | 'geometry' | 'invalid'
+
 export function mountRegionPalette(surface: HTMLElement) {
   class RecordingRenderer extends CanvasGraphRenderer {
     edgeStyle: RenderSnapshot['edges'][number]['style'] | undefined
@@ -49,35 +59,42 @@ export function mountRegionPalette(surface: HTMLElement) {
       }
     }) satisfies InteractionStyleInput
   return {
-    prepare(
-      mode: 'merge' | 'replace' | 'reset' | 'geometry',
-      emptyLabel = false
-    ) {
+    prepare(mode: Update, overlay?: keyof typeof emptyOverlays) {
       engine.setInteractionState({ selectedNodeIds: ['0'] })
       if (mode === 'reset')
-        engine.setInteractionStyles(
-          emptyLabel ? { selection: { label: {} } } : {}
-        )
+        engine.setInteractionStyles(overlay ? emptyOverlays[overlay] : {})
       else
         engine.setInteractionStyles(
-          palette(),
+          overlay && overlay !== 'label' ? {} : palette(),
           mode === 'replace' ? 'replace' : 'merge'
         )
       region = undefined
     },
-    repeat(
-      mode: 'merge' | 'replace' | 'reset' | 'geometry',
-      emptyLabel = false
-    ) {
+    repeat(mode: Update, overlay?: keyof typeof emptyOverlays) {
       const previous = engine.getInteractionStyles()
+      let rejected = false
       if (mode === 'reset') {
         engine.resetInteractionStyles()
-        if (emptyLabel)
-          engine.setInteractionStyles({ selection: { label: {} } })
+        if (overlay) engine.setInteractionStyles(emptyOverlays[overlay])
       } else if (mode === 'geometry')
         engine.setInteractionStyles({ selection: { node: { radius: 28 } } })
-      else engine.setInteractionStyles(palette(emptyLabel), mode)
-      return engine.getInteractionStyles() === previous
+      else if (mode === 'invalid') {
+        try {
+          engine.setInteractionStyles({
+            selection: { node: { radius: 28 }, edge: { arrow: { size: NaN } } }
+          })
+        } catch (error) {
+          if (!(error instanceof TypeError)) throw error
+          rejected = true
+        }
+      } else
+        engine.setInteractionStyles(
+          overlay && overlay !== 'label'
+            ? emptyOverlays[overlay]
+            : palette(overlay === 'label'),
+          mode
+        )
+      return { unchanged: engine.getInteractionStyles() === previous, rejected }
     },
     paintCount: () => renderer.paints,
     regionResult: () => ({
@@ -103,7 +120,13 @@ export function mountRegionPalette(surface: HTMLElement) {
       } satisfies InteractionStyleInput
       engine.setInteractionStyles(shapeOnly, 'replace')
       engine.render()
-      return { theme, size, shape: renderer.edgeStyle?.endMarker }
+      const shape = renderer.edgeStyle?.endMarker
+      engine.setInteractionStyles(
+        { selection: { edge: { endMarker: {} } } },
+        'replace'
+      )
+      engine.render()
+      return { theme, size, shape, empty: renderer.edgeStyle?.endMarker }
     },
     destroy() {
       detach()

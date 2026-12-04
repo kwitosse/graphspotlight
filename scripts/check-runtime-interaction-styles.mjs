@@ -260,19 +260,25 @@ async function checkRegions(page) {
   const surface = await page.locator('main').boundingBox()
   assert.ok(surface)
   const cases = []
-  for (const [mode, emptyLabel] of [
-    ['merge', false],
-    ['replace', false],
-    ['reset', false],
-    ['geometry', false],
-    ['merge', true],
-    ['replace', true],
-    ['reset', true]
+  for (const [mode, overlay] of [
+    ['merge'],
+    ['replace'],
+    ['reset'],
+    ['geometry'],
+    ['invalid'],
+    ['merge', 'label'],
+    ['replace', 'label'],
+    ['reset', 'label'],
+    ['replace', 'node'],
+    ['replace', 'edge'],
+    ['replace', 'arrow'],
+    ['merge', 'dragEdge'],
+    ['reset', 'dragEdge']
   ]) {
+    const context = `${mode}/${overlay ?? 'plain'}`
     await page.evaluate(
-      ([mode, emptyLabel]) =>
-        globalThis.paletteFixture.prepare(mode, emptyLabel),
-      [mode, emptyLabel]
+      ([mode, overlay]) => globalThis.paletteFixture.prepare(mode, overlay),
+      [mode, overlay]
     )
     await page.keyboard.down('Shift')
     await page.mouse.move(surface.x + 110, surface.y + 65)
@@ -284,8 +290,8 @@ async function checkRegions(page) {
       ),
       'updated'
     )
-    const { unchanged, paints } = await page.evaluate(
-      async ([mode, emptyLabel]) => {
+    const { updates, paints } = await page.evaluate(
+      async ([mode, overlay]) => {
         const frames = () =>
           new Promise((resolve) =>
             globalThis.requestAnimationFrame(() =>
@@ -294,17 +300,17 @@ async function checkRegions(page) {
           )
         await frames()
         const before = globalThis.paletteFixture.paintCount()
-        const unchanged = [
-          globalThis.paletteFixture.repeat(mode, emptyLabel),
-          globalThis.paletteFixture.repeat(mode, emptyLabel)
+        const updates = [
+          globalThis.paletteFixture.repeat(mode, overlay),
+          globalThis.paletteFixture.repeat(mode, overlay)
         ]
         await frames()
         return {
-          unchanged,
+          updates,
           paints: globalThis.paletteFixture.paintCount() - before
         }
       },
-      [mode, emptyLabel]
+      [mode, overlay]
     )
     await page.mouse.up()
     await page.keyboard.up('Shift')
@@ -312,19 +318,23 @@ async function checkRegions(page) {
       globalThis.paletteFixture.regionResult()
     )
     if (mode === 'geometry') {
-      assert.equal(unchanged[0], false)
+      assert.equal(updates[0].unchanged, false)
       assert.ok(paints > 0)
       assert.equal(region.phase, 'cancelled')
       assert.equal(region.reason, 'styles-changed')
       assert.deepEqual(nodes, ['0'])
     } else {
-      assert.deepEqual(unchanged, [true, true])
-      assert.equal(paints, 0)
-      assert.equal(region.phase, 'applied')
-      assert.equal(region.nodeHits, 6)
-      assert.deepEqual(nodes, ['0', '1', '2', '3', '4', '5'])
+      assert.equal(region.phase, 'applied', `${context}, paints=${paints}`)
+      assert.equal(paints, 0, context)
+      assert.deepEqual(
+        updates,
+        Array(2).fill({ unchanged: true, rejected: mode === 'invalid' }),
+        context
+      )
+      assert.equal(region.nodeHits, 6, context)
+      assert.deepEqual(nodes, ['0', '1', '2', '3', '4', '5'], context)
     }
-    cases.push({ mode, emptyLabel, paints, phase: region.phase, nodes })
+    cases.push({ mode, overlay, paints, phase: region.phase, nodes, updates })
   }
   const markers = await page.evaluate(() => {
     const result = globalThis.paletteFixture.markers()
@@ -334,7 +344,8 @@ async function checkRegions(page) {
   assert.deepEqual(markers, {
     theme: { shape: 'diamond', size: 23 },
     size: { shape: 'triangle', size: 17 },
-    shape: { shape: 'bar', size: 8 }
+    shape: { shape: 'bar', size: 8 },
+    empty: { shape: 'triangle', size: 8 }
   })
   return { regions: cases, markers }
 }
