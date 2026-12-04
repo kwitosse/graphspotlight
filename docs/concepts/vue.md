@@ -120,6 +120,22 @@ The example in `examples/vue/standalone-2.7/` uses Vue render functions. Its
 outside Vue's reactive data and stores the displayed selection in reactive
 state. When the source changes, the example calls `updateGraph(nextGraph)` on the
 DOM input handle.
+Node and edge `data` retain the application payload by reference. When the
+source comes from Vue-observed state, build fresh graph records and map the data
+fields the graph needs. Copy nested fields that need to be independent too:
+
+```ts
+const graph = {
+  nodes: records.map(({ id, title, meta }) => ({
+    id,
+    label: title,
+    data: { severity: meta.severity }
+  })),
+  edges: []
+}
+input.updateGraph(graph)
+```
+
 Camera controls call `engine.setViewport`, and `beforeDestroy` detaches input
 before destroying the engine.
 

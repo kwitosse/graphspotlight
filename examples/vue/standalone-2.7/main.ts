@@ -7,6 +7,7 @@ import {
 } from '@graphspotlight/interactions'
 import { CanvasGraphRenderer, createViewport } from '@graphspotlight/renderer'
 
+// Map reactive input to fresh graph records and independent data payloads here.
 function graphAt(revision: number): RawGraph {
   return {
     nodes: [
