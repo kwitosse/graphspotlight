@@ -36,21 +36,26 @@ are suppressed. Node/edge picking and source graph membership remain unchanged.
 The default `all` mode and existing `automatic` suppression mode remain available.
 `placement` is a separate opt-in policy for diagrams that need alternatives.
 
-For an ordinary edge label, `label.rotation: 'along-edge'` in its style opts
-that label into the same path midpoint and upright tangent as
-`labels.edgeOrientation: 'along-path'`. Other labels follow the renderer's
-existing orientation policy. Exactly vertical paths use the renderer's
-positive 90-degree orientation. Explicit path anchors, screen offsets and
-layout centers keep their own positioning rules.
+The renderer-wide `labels.edgeOrientation: 'along-path'` uses the path midpoint
+and an upright tangent for ordinary edge labels. Exactly vertical paths use
++90°. Authored path anchors, screen offsets and layout centers keep their
+positioning rules. Renderer-wide `labels.pathLabelOverlap: 'allow'` lets
+eligible native path labels overlap and pass over other eligible paths.
 
-`labels.pathLabelOverlap: 'allow'` lets eligible along-path labels overlap
-one another at their midpoints. In placement mode, paths carrying those
-eligible labels also pass beneath their label boxes. Unrelated labels, node
-bodies, markers, viewport constraints and placement budgets keep their normal
-checks. With `label.backgroundStroke` present, `label.backgroundStrokeWidth`
-specifies the inside border in CSS pixels. The default is one pixel and zero
-hides the stroke. The renderer fits an explicit stroke inside the backing box
-and uses the same inset in Canvas, PNG and SVG.
+To retain the Alpha.2 behavior, set options in each label's style.
+
+- `label.rotation: 'along-edge'` centers that label on the geometry, including
+  when an authored anchor also exists. Exactly vertical labels use −90° in
+  either edge direction. `label.rotation: 'none'` keeps that label horizontal.
+- `label.pathLabelOverlap: 'allow'` lets this along-edge label pass over
+  earlier label boxes. Its box still participates in later collision checks.
+  Placement still checks unrelated paths, nodes, markers, obstacles, clipping
+  and budgets. The default per-label policy is `'avoid'`.
+- `label.backgroundStrokeWidth` sets a centered backing stroke in CSS pixels
+  when `label.backgroundStroke` supplies the color. Zero hides the stroke.
+  A label using an Alpha.2 style option gets a centered one-pixel default.
+  Centered borders extend half the stroke beyond the backing rectangle, and
+  contribute to picking, collision bounds and export extents.
 
 ## Inspect and reuse results
 
