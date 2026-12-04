@@ -300,6 +300,34 @@ describe('CanvasGraphRenderer', () => {
     expect(anchor.midpoint.x).toBeCloseTo(loop.center.x, 8)
     expect(anchor.midpoint.y).toBeCloseTo(loop.center.y - loop.radius, 8)
     expect(anchor.midpoint.y - loop.label.y).toBeCloseTo(6, 8)
+    const nearTop = { ...node, position: { x: 0, y: -125 } }
+    const cropped = {
+      ...snapshot,
+      nodes: [nearTop],
+      edges: [
+        {
+          ...snapshot.edges[0],
+          sourcePoint: nearTop.position,
+          targetPoint: nearTop.position,
+          route: [nearTop.position, { x: 2, y: -125 }, nearTop.position]
+        }
+      ]
+    }
+    renderer.render(cropped)
+    const croppedLoop = resolveEdgeGeometries(cropped).get('ab')
+    const croppedAnchor = renderer.getItemAnchor({ type: 'edge', id: 'ab' })
+    if (croppedLoop?.kind !== 'loop' || croppedAnchor?.type !== 'edge')
+      throw new Error('Expected the partially visible loop')
+    expect(croppedLoop.center.y - croppedLoop.radius).toBeLessThan(0)
+    expect(croppedAnchor.midpoint.y).toBeCloseTo(0, 8)
+    expect(
+      Math.hypot(
+        croppedAnchor.midpoint.x - croppedLoop.center.x,
+        croppedAnchor.midpoint.y - croppedLoop.center.y
+      )
+    ).toBeCloseTo(croppedLoop.radius, 8)
+    expect(croppedAnchor.source.y).toBeGreaterThan(0)
+    expect(croppedAnchor.target.y).toBeGreaterThan(0)
     renderer.unmount()
   })
 
