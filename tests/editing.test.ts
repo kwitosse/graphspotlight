@@ -21,6 +21,7 @@ import {
   type CanvasGraphLayer,
   type RenderSnapshot
 } from '@graphspotlight/renderer'
+import { attachGraphInput } from '@graphspotlight/interactions'
 import {
   commitEdgeEdit,
   countPortConnections,
@@ -517,6 +518,87 @@ describe('edge editing extension lifecycle', () => {
       getBoundingClientRect: () => ({ left: 0, top: 0 })
     }
   }
+
+  it('lets a portless press select before claiming an actual connection drag', () => {
+    const renderer = new CanvasGraphRenderer()
+    const engine = createGraphEngine({
+      renderer,
+      graph: {
+        nodes: [
+          { id: 'left', position: { x: -60, y: 0 } },
+          { id: 'right', position: { x: 60, y: 0 } }
+        ]
+      },
+      viewport: createViewport({ width: 300, height: 200 })
+    })
+    const container = fakeContainer()
+    const surface = container as unknown as HTMLElement
+    const cancelled = vi.fn()
+    const editing = createEdgeEditing({
+      renderer,
+      container: surface,
+      gestures: { createFromNode: true },
+      onCancel: cancelled
+    })
+    installGraphExtension(engine, editing)
+    const capture = vi.fn()
+    const detach = attachGraphInput(surface, engine, renderer, {
+      focusOnPointerDown: false,
+      onCapture: capture
+    })
+    const fire = (type: string, x: number) => {
+      let stopped = false
+      const event = {
+        target: surface,
+        pointerId: 1,
+        pointerType: 'mouse',
+        isPrimary: true,
+        button: type === 'pointermove' ? -1 : 0,
+        buttons: type === 'pointerup' ? 0 : 1,
+        clientX: x,
+        clientY: 100,
+        stopImmediatePropagation: () => {
+          stopped = true
+        },
+        preventDefault() {}
+      }
+      for (const listener of container.listeners.get(type) ?? []) {
+        const notify = listener as (event: unknown) => void
+        notify(event)
+        if (stopped) break
+      }
+    }
+    try {
+      fire('pointerdown', 90)
+      fire('pointermove', 94)
+      expect(editing.getState()).toEqual({ status: 'idle' })
+      fire('pointerup', 94)
+      expect(engine.getInteractionState().selectedNodeIds).toEqual(['left'])
+      expect(cancelled).not.toHaveBeenCalled()
+
+      fire('pointerdown', 90)
+      fire('pointermove', 210)
+      expect(editing.getState()).toMatchObject({
+        status: 'dragging',
+        gesture: 'create'
+      })
+      expect(engine.getInteractionState().draggingNodeId).toBeNull()
+      fire('pointerup', 210)
+      expect(engine.store.getNode('left')!.position).toEqual({ x: -60, y: 0 })
+      expect(engine.store.getEdges()).toMatchObject([
+        { source: 'left', target: 'right' }
+      ])
+      expect(capture.mock.calls).toEqual([
+        [1, true],
+        [1, false],
+        [1, true],
+        [1, false]
+      ])
+    } finally {
+      detach()
+      engine.destroy()
+    }
+  })
 
   it('applies the same minimum zoom to visible, hittable and snappable editing handles', () => {
     const renderer = new CanvasGraphRenderer()

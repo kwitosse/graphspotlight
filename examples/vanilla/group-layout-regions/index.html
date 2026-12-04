@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Lay out graph groups in regions</title>
+    <style>
+      body {
+        max-width: 80rem;
+        margin: 1.5rem auto;
+        padding: 0 1rem;
+        font:
+          1rem system-ui,
+          sans-serif;
+        color: #152a3c;
+      }
+      .controls {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.75rem;
+        align-items: center;
+      }
+      button,
+      select {
+        font: inherit;
+      }
+      #graph {
+        position: relative;
+        height: 570px;
+        border: 1px solid #8ba2b6;
+        overflow: hidden;
+        background: #f7fbff;
+      }
+      .group-headers {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        margin-bottom: 0.5rem;
+      }
+      .group-headers button {
+        min-height: 2.25rem;
+        padding: 0.25rem 0.65rem;
+        color: #16364d;
+        background: #eef5fa;
+        border: 1px solid #547b93;
+        border-radius: 3px;
+        cursor: pointer;
+      }
+      .group-headers button[data-nested='true'] {
+        background: #e4eef9;
+        border-color: #526c9b;
+      }
+      .group-headers button[aria-pressed='true'] {
+        color: #fff;
+        background: #16364d;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Lay out graph groups in regions</h1>
+    <div class="controls">
+      <label for="mode">Layout</label>
+      <select id="mode">
+        <option value="force">Force</option>
+        <option value="hierarchical">Hierarchical</option>
+      </select>
+      <label
+        ><input id="nested" type="checkbox" /> Nest the routing relays</label
+      >
+      <button id="arrange" type="button">Apply in regions</button>
+      <button id="compare" type="button">Layout whole graph</button>
+      <button id="reopen" type="button" disabled>Reopen selected group</button>
+    </div>
+    <p id="layout-status" role="status"></p>
+    <div
+      id="group-headers"
+      class="group-headers"
+      role="group"
+      aria-label="Graph groups"
+    ></div>
+    <div id="graph" role="region" aria-label="Service graph"></div>
+    <p id="selection" role="status">No selection</p>
+    <details>
+      <summary>Layout measurements</summary>
+      <pre id="evidence"></pre>
+    </details>
+    <script type="module" src="./src/main.ts"></script>
+  </body>
+</html>

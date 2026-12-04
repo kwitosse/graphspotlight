@@ -3,6 +3,7 @@ import type { RawGraph } from '@graphspotlight/core'
 import { createGraphEngine } from '@graphspotlight/engine'
 import {
   createViewport,
+  distanceToEdgePath,
   placeRenderLabels,
   resolveEdgeGeometries,
   worldToScreen,
@@ -16,12 +17,13 @@ function snapshot(
       { id: 'a', label: 'API', position: { x: 0, y: 0 } },
       { id: 'b', label: 'Blocker', position: { x: 0, y: 40 } }
     ]
-  }
+  },
+  width = 640
 ): RenderSnapshot {
   let rendered!: RenderSnapshot
   const engine = createGraphEngine({
     graph,
-    viewport: createViewport({ width: 640, height: 360 }),
+    viewport: createViewport({ width, height: 360 }),
     theme: { node: { radius: 16 } },
     renderer: {
       mount() {},
@@ -46,6 +48,131 @@ function overlap(a: LabelRectangle, b: LabelRectangle) {
 }
 
 describe('measured label placement', () => {
+  it('slides labels along 11 routes without covering the 12 nodes or their names', () => {
+    const coordinates = [
+      [-350, -40],
+      [-30, -40],
+      [-190, -40],
+      [-190, 65],
+      [-30, 65],
+      [120, 65],
+      [120, -40],
+      [270, -40],
+      [270, 65],
+      [420, 65],
+      [420, -40],
+      [410, -140]
+    ]
+    const input = snapshot(
+      {
+        nodes: coordinates.map(([x, y], index) => ({
+          id: 'n' + index,
+          position: { x, y },
+          label: 'Node ' + index
+        })),
+        edges: coordinates.slice(1).map((_, index) => ({
+          id: 'e' + index,
+          source: 'n' + index,
+          target: 'n' + (index + 1),
+          label: 'Link ' + index
+        }))
+      },
+      1020
+    )
+    const geometries = resolveEdgeGeometries(input)
+    const report = placeRenderLabels(input, measure, {
+      ...options,
+      edgeLabelPlacement: 'on-path'
+    })
+    expect(report.exhausted).toBeNull()
+    const nodeLabels = report.placements.filter(
+      (label) => label.ownerType === 'node'
+    )
+    const edgeLabels = report.placements.filter(
+      (label) => label.ownerType === 'edge'
+    )
+    expect(nodeLabels).toHaveLength(12)
+    expect(edgeLabels).toHaveLength(11)
+    expect(
+      report.placements
+        .filter((label) => label.status !== 'placed')
+        .map((label) => [label.id, label.status])
+    ).toEqual([])
+    const nodeBoxes = input.nodes.map((node) => {
+      const center = worldToScreen(input.viewport, node.position)
+      const extent =
+        node.radius * input.viewport.zoom + node.style.strokeWidth / 2
+      return {
+        left: center.x - extent,
+        right: center.x + extent,
+        top: center.y - extent,
+        bottom: center.y + extent
+      }
+    })
+    const obstacles = [
+      ...nodeBoxes,
+      ...nodeLabels.map((label) => label.bounds!)
+    ]
+    for (const label of edgeLabels) {
+      expect(
+        distanceToEdgePath(
+          label.screenCenter!,
+          geometries.get(String(label.ownerId))!
+        )
+      ).toBeLessThan(0.01)
+      expect(obstacles.some((box) => overlap(label.bounds!, box))).toBe(false)
+    }
+    expect(edgeLabels[0].screenCenter).not.toEqual(geometries.get('e0')!.label)
+    expect(placeRenderLabels(input, measure, options)).toEqual(
+      placeRenderLabels(input, measure, {
+        ...options,
+        edgeLabelPlacement: 'around-path'
+      })
+    )
+  })
+
+  it('allows peer edge labels to overlap and reports a route without a fitting box', () => {
+    const input = snapshot({
+      nodes: [
+        { id: 'a', label: 'Left', position: { x: -100, y: 0 } },
+        { id: 'b', label: 'Right', position: { x: 100, y: 0 } }
+      ],
+      edges: [
+        { id: 'one', source: 'a', target: 'b', label: 'One' },
+        { id: 'two', source: 'a', target: 'b', label: 'Two' }
+      ]
+    })
+    const routed = {
+      ...input,
+      edges: input.edges.map((edge) => ({
+        ...edge,
+        route: [
+          { x: -100, y: 0 },
+          { x: 100, y: 0 }
+        ]
+      }))
+    }
+    const optIn = { ...options, edgeLabelPlacement: 'on-path' as const }
+    const labels = placeRenderLabels(routed, measure, optIn).placements.filter(
+      (label) => label.ownerType === 'edge'
+    )
+    expect(labels).toHaveLength(2)
+    expect(labels.every((label) => label.status === 'placed')).toBe(true)
+    expect(overlap(labels[0].bounds!, labels[1].bounds!)).toBe(true)
+    const blocked = placeRenderLabels(
+      routed,
+      (label) =>
+        label.ownerType === 'edge' ? { width: 900, height: 18 } : measure(),
+      optIn
+    )
+    expect(blocked.exhausted).toBeNull()
+    expect(
+      blocked.placements
+        .filter((label) => label.ownerType === 'edge')
+        .map((label) => label.status)
+    ).toEqual(['conflict', 'conflict'])
+  })
+
   it('tries alternatives around bodies and keeps labels separated', () => {
     const input = snapshot()
     const report = placeRenderLabels(input, measure, options)
