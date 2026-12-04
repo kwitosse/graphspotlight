@@ -23,6 +23,8 @@ import {
 export interface LabelPlacementOptions {
   /** Rotate ordinary edge labels at the rendered path's arc-length midpoint. */
   readonly edgeOrientation?: 'horizontal' | 'along-path'
+  /** Slide ordinary edge labels along their own routes and allow their label boxes to overlap. */
+  readonly edgeLabelPlacement?: 'around-path' | 'on-path'
   readonly minZoom?: number
   readonly edgeMinZoom?: number
   readonly showEdgeLabels?: boolean
@@ -93,6 +95,7 @@ export function placeLabelsWithGeometry<NodeData, EdgeData>(
   context: LabelPlacementContext = {}
 ): LabelPlacementReport {
   const maxChecks = options.maxPlacementChecks ?? 10000
+  const routeLabels = options.edgeLabelPlacement === 'on-path'
   const maxMs = options.maxPlacementMs ?? 12
   const gap = options.placementGap ?? 4
   const padding = options.collisionPadding ?? 3
@@ -189,6 +192,7 @@ export function placeLabelsWithGeometry<NodeData, EdgeData>(
     return points
   }
   const occupied: LabelRectangle[] = []
+  const occupiedNodeLabels: LabelRectangle[] = []
   const placements: RenderLabelPlacement[] = []
   const priorityOf = createLabelPriority(snapshot.interaction)
   const ordered = snapshot.labels
@@ -197,16 +201,20 @@ export function placeLabelsWithGeometry<NodeData, EdgeData>(
       index,
       priority: priorityOf(label)
     }))
-    .sort(
-      (a, b) =>
-        b.priority - a.priority ||
-        (a.label.ownerType === b.label.ownerType
+    .sort((a, b) => {
+      const byOwner =
+        a.label.ownerType === b.label.ownerType
           ? 0
           : a.label.ownerType === 'node'
             ? -1
-            : 1) ||
+            : 1
+      return (
+        (routeLabels ? byOwner : 0) ||
+        b.priority - a.priority ||
+        byOwner ||
         a.index - b.index
-    )
+      )
+    })
   for (const { label, priority } of ordered) {
     const owner =
       label.ownerType === 'node'
@@ -282,27 +290,42 @@ export function placeLabelsWithGeometry<NodeData, EdgeData>(
       !label.layoutCenter &&
       label.ownerType === 'edge' &&
       label.pathAnchor !== undefined
-    const generated = frame
-      ? [frame.point]
-      : label.layoutCenter
-        ? [worldToScreen(snapshot.viewport, label.layoutCenter)]
-        : label.ownerType === 'node'
-          ? nodeCandidates(nodeBoxes.get(label.ownerKey)!, size, gap + padding)
-          : anchored
-            ? pathAnchorCandidates(
-                sampled(geometries.get(label.ownerKey)!),
+    const followRoute =
+      routeLabels &&
+      label.ownerType === 'edge' &&
+      label.layoutCenter === undefined &&
+      label.screenOffset === undefined &&
+      !anchored
+    const generated = followRoute
+      ? routeLabelCandidates(
+          sampled(geometries.get(label.ownerKey)!),
+          allowCheck
+        )
+      : frame
+        ? [frame.point]
+        : label.layoutCenter
+          ? [worldToScreen(snapshot.viewport, label.layoutCenter)]
+          : label.ownerType === 'node'
+            ? nodeCandidates(
+                nodeBoxes.get(label.ownerKey)!,
                 size,
-                edgeGap(),
-                label.pathAnchor!,
-                allowCheck,
-                loopCenter(geometries.get(label.ownerKey)!)
+                gap + padding
               )
-            : edgeCandidates(
-                sampled(geometries.get(label.ownerKey)!),
-                size,
-                edgeGap(),
-                allowCheck
-              )
+            : anchored
+              ? pathAnchorCandidates(
+                  sampled(geometries.get(label.ownerKey)!),
+                  size,
+                  edgeGap(),
+                  label.pathAnchor!,
+                  allowCheck,
+                  loopCenter(geometries.get(label.ownerKey)!)
+                )
+              : edgeCandidates(
+                  sampled(geometries.get(label.ownerKey)!),
+                  size,
+                  edgeGap(),
+                  allowCheck
+                )
     const preferred = context.preferredCenters?.get(label.id)
     if (preferred && ![preferred.x, preferred.y].every(Number.isFinite))
       throw new RangeError('Preferred label centers must be finite.')
@@ -319,7 +342,7 @@ export function placeLabelsWithGeometry<NodeData, EdgeData>(
         )
       : null
     const candidates =
-      preferred && !frame && !label.layoutCenter && !anchored
+      preferred && !followRoute && !frame && !label.layoutCenter && !anchored
         ? [worldToScreen(snapshot.viewport, preferred), ...generated]
         : onPath
           ? [...generated, ...onPath]
@@ -346,7 +369,9 @@ export function placeLabelsWithGeometry<NodeData, EdgeData>(
         nodeBoxes.values(),
         markerBoxes,
         obstacles,
-        occupied
+        routeLabels && label.ownerType === 'edge'
+          ? occupiedNodeLabels
+          : occupied
       ]) {
         for (const box of group) {
           if (!checkBudget()) {
@@ -362,7 +387,7 @@ export function placeLabelsWithGeometry<NodeData, EdgeData>(
         if (blocked) break
       }
       if (blocked) continue
-      for (const path of onPath?.has(center) ? [] : paths) {
+      for (const path of followRoute || onPath?.has(center) ? [] : paths) {
         if (frame && path.geometry === geometries.get(label.ownerKey)) continue
         if (!checkBudget()) {
           blocked = true
@@ -388,6 +413,8 @@ export function placeLabelsWithGeometry<NodeData, EdgeData>(
       if (!blocked) {
         record('placed', center, bounds)
         occupied.push(bounds)
+        if (routeLabels && label.ownerType === 'node')
+          occupiedNodeLabels.push(bounds)
         placed = true
         break
       }
@@ -482,17 +509,8 @@ function edgeCandidates(
   gap: number,
   allowCheck: () => boolean
 ): readonly ScreenPoint[] {
-  const cumulative = [0]
-  for (let index = 1; index < points.length; index++) {
-    if (!allowCheck()) return []
-    cumulative.push(
-      cumulative[index - 1] +
-        Math.hypot(
-          points[index].x - points[index - 1].x,
-          points[index].y - points[index - 1].y
-        )
-    )
-  }
+  const cumulative = pathLengths(points, allowCheck)
+  if (cumulative === null) return []
   const candidates: ScreenPoint[] = []
   for (const fraction of [0.5, 0.25, 0.75]) {
     const target = cumulative[cumulative.length - 1] * fraction
@@ -522,6 +540,41 @@ function edgeCandidates(
       { x: x + nx * offset, y: y + ny * offset },
       { x: x - nx * offset, y: y - ny * offset }
     )
+  }
+  return candidates
+}
+
+function pathLengths(
+  points: readonly ScreenPoint[],
+  allowCheck: () => boolean
+): number[] | null {
+  const cumulative = [0]
+  for (let index = 1; index < points.length; index++) {
+    if (!allowCheck()) return null
+    const from = points[index - 1],
+      to = points[index]
+    cumulative.push(
+      cumulative[index - 1] + Math.hypot(to.x - from.x, to.y - from.y)
+    )
+  }
+  return cumulative
+}
+
+function routeLabelCandidates(
+  points: readonly ScreenPoint[],
+  allowCheck: () => boolean
+): readonly ScreenPoint[] {
+  const cumulative = pathLengths(points, allowCheck)
+  if (cumulative === null) return []
+  const total = cumulative[cumulative.length - 1]
+  if (total <= 0) return []
+  // Try the middle, then alternate along the visible route, leaving the ends to nodes and markers.
+  const offsets = [8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15]
+  const candidates: ScreenPoint[] = []
+  for (const step of offsets) {
+    if (!allowCheck()) break
+    const { x, y } = pathFrame(points, cumulative, (total * step) / 16)
+    candidates.push({ x, y })
   }
   return candidates
 }
@@ -642,17 +695,8 @@ function pathAnchorOffsets(
   allowCheck: () => boolean
 ): { cumulative: readonly number[]; offsets: readonly number[] } | null {
   validatePathAnchor(anchor)
-  const cumulative = [0]
-  for (let index = 1; index < points.length; index++) {
-    if (!allowCheck()) return null
-    cumulative.push(
-      cumulative[index - 1] +
-        Math.hypot(
-          points[index].x - points[index - 1].x,
-          points[index].y - points[index - 1].y
-        )
-    )
-  }
+  const cumulative = pathLengths(points, allowCheck)
+  if (cumulative === null) return null
   const total = cumulative[cumulative.length - 1]
   const along = (frame: PathFrame) =>
     (Math.abs(frame.tx) * size.width) / 2 +
