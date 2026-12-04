@@ -25,6 +25,10 @@ import {
   type PositionedRenderLabel,
   type WorldLabelSizeOptions
 } from './label-rendering.js'
+import {
+  createWorldStrokeScaler,
+  type WorldStrokeOptions
+} from './world-strokes.js'
 import { pickRenderLabel } from './label-picking.js'
 import { PresentationEnvironment } from './presentation-environment.js'
 import { observeDevicePixelRatio } from './pixel-ratio.js'
@@ -126,7 +130,10 @@ export class CanvasGraphRenderer<
   private canvasPixelRatio: number | null = null
   private stopObservingPixelRatio: (() => void) | null = null
   private readonly labelOptions: ResolvedAutomaticLabelOptions
-  private readonly worldEdgeStrokeMinimum: number | undefined
+  private readonly scaleNativeEdges: ReturnType<typeof createWorldStrokeScaler>
+  private readonly scaleInteractionNodes: ReturnType<
+    typeof createWorldStrokeScaler
+  >
   private readonly nativeSnapshots = new WeakMap<
     RenderSnapshot<NodeData, EdgeData>,
     {
@@ -223,13 +230,14 @@ export class CanvasGraphRenderer<
   constructor(options: CanvasGraphRendererOptions<NodeData, EdgeData> = {}) {
     this.pixelRatio = options.pixelRatio
     this.labelOptions = resolveLabelOptions(options.labels)
-    this.worldEdgeStrokeMinimum =
-      options.worldEdgeStroke === undefined
-        ? undefined
-        : (optionalNonNegative(
-            options.worldEdgeStroke.minPixels,
-            'worldEdgeStroke.minPixels'
-          ) ?? 0)
+    this.scaleNativeEdges = createWorldStrokeScaler(
+      options.worldEdgeStroke,
+      'worldEdgeStroke'
+    )
+    this.scaleInteractionNodes = createWorldStrokeScaler(
+      options.worldInteractionNodeStroke,
+      'worldInteractionNodeStroke'
+    )
     this.crossingOptions = normalizeEdgeCrossingOptions(options.crossings)
     if (options.edgeFlow !== undefined)
       this.edgeFlow = new EdgeFlowRuntime(
@@ -567,7 +575,8 @@ export class CanvasGraphRenderer<
       !capability &&
       !this.crossingOptions.enabled &&
       this.labelOptions.worldSize === undefined &&
-      this.worldEdgeStrokeMinimum === undefined &&
+      this.scaleNativeEdges === undefined &&
+      this.scaleInteractionNodes === undefined &&
       !this.layers.hasEnabledLayers() &&
       !this.visuals.hasResolvers() &&
       isPreparedRenderSnapshot(snapshot)
@@ -756,7 +765,7 @@ export class CanvasGraphRenderer<
       })
 
       this.layers.drawCanvas('underlay', context, snapshot, options.layerIds)
-      snapshot.nodes.forEach((node, index) => {
+      native.nodes.forEach((node, index) => {
         if (
           scene === null ||
           inViewport(scene.nodeBounds[index], width, height)
@@ -1087,6 +1096,7 @@ export class CanvasGraphRenderer<
       )
       return paintSvgSnapshot({
         snapshot,
+        nativeNodes: native.nodes,
         edges: native.edges,
         width: plan.displayWidth,
         height: plan.displayHeight,
@@ -1492,32 +1502,39 @@ export class CanvasGraphRenderer<
     snapshot: RenderSnapshot<NodeData, EdgeData>,
     visuals: ResolvedCanvasVisuals<NodeData, EdgeData> | null
   ): RenderSnapshot<NodeData, EdgeData> {
-    const minimum = this.worldEdgeStrokeMinimum
-    if (
-      minimum === undefined ||
-      (minimum === 0 && snapshot.viewport.zoom === 1)
-    )
-      return snapshot
+    if (!this.scaleNativeEdges && !this.scaleInteractionNodes) return snapshot
     const cached = this.nativeSnapshots.get(snapshot)
     if (cached?.visuals === visuals) return cached.snapshot
     const zoom = snapshot.viewport.zoom
-    const styles = new Map<
-      RenderEdge<EdgeData>['style'],
-      RenderEdge<EdgeData>['style']
-    >()
-    const edges = snapshot.edges.map((edge) => {
-      const width = edge.style.strokeWidth
-      if (width <= 0 || visuals?.edges.has(edge.key)) return edge
-      const strokeWidth = Math.max(minimum, width * zoom)
-      if (strokeWidth === width) return edge
-      let style = styles.get(edge.style)
-      if (style === undefined) {
-        style = { ...edge.style, strokeWidth }
-        styles.set(edge.style, style)
-      }
-      return { ...edge, style }
-    })
-    const native = { ...snapshot, edges }
+    const edges =
+      this.scaleNativeEdges?.(
+        snapshot.edges,
+        zoom,
+        (edge) => visuals?.edges.has(edge.key) ?? false
+      ) ?? snapshot.edges
+    let nodes = snapshot.nodes
+    if (this.scaleInteractionNodes) {
+      const interaction = snapshot.interaction
+      const active = new Set([
+        ...interaction.selectedNodeIds,
+        ...interaction.highlightedNodeIds,
+        interaction.hoveredNodeId,
+        interaction.focusedNodeId,
+        interaction.draggingNodeId
+      ])
+      nodes = this.scaleInteractionNodes(
+        nodes,
+        zoom,
+        (node) =>
+          !active.has(node.id) ||
+          (node.boundary !== 'rectangle' &&
+            (visuals?.nodes.has(node.key) ?? false))
+      )
+    }
+    const native =
+      edges === snapshot.edges && nodes === snapshot.nodes
+        ? snapshot
+        : { ...snapshot, edges, nodes }
     if (isPreparedRenderSnapshot(snapshot))
       this.nativeSnapshots.set(snapshot, { visuals, snapshot: native })
     return native
@@ -1819,9 +1836,9 @@ export interface CanvasGraphRendererOptions<
   readonly pixelRatio?: () => number
   readonly labels?: AutomaticLabelOptions
   /** Interpret native edge stroke widths as world units, with an optional CSS-pixel floor. */
-  readonly worldEdgeStroke?: {
-    readonly minPixels?: number
-  }
+  readonly worldEdgeStroke?: WorldStrokeOptions
+  /** Interpret native outlines of selected, highlighted, hovered, focused and dragged nodes as world units. */
+  readonly worldInteractionNodeStroke?: WorldStrokeOptions
   readonly visuals?: CanvasVisualsOptions<NodeData, EdgeData>
   readonly crossings?: EdgeCrossingOptions
   readonly edgeFlow?: EdgeFlowOptions

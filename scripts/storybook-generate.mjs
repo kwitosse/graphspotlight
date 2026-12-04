@@ -666,6 +666,20 @@ targets.push({
   })
 })
 targets.push({
+  relative: 'apps/storybook/src/recipes/native-world-strokes.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'native-world-strokes--compare-renderers',
+    kind: 'recipe',
+    task: 'visuals',
+    title: 'Compare native stroke widths on Canvas and WebGL',
+    description:
+      'Zoom native edge strokes and Canvas interaction outlines, and trigger the Canvas fallback with a dashed edge.',
+    search: 'native world stroke WebGL Canvas fallback interaction outline',
+    test: 'native-world-strokes.spec.ts#compare-renderers'
+  })
+})
+targets.push({
   relative: 'apps/storybook/src/recipes/edge-label-orientation.ts',
   verifyTypeEvidence: true,
   story: claim({

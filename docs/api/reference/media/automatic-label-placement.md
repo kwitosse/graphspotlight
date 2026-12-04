@@ -113,7 +113,7 @@ new CanvasGraphRenderer({
 })
 ```
 
-## World units for labels and edge strokes
+## World units for labels, edge strokes and interaction outlines
 
 Use world units when labels and native edge widths should grow with the
 diagram. A floor keeps the overview legible and a font ceiling limits how
@@ -124,7 +124,8 @@ const renderer = new CanvasGraphRenderer({
   labels: {
     worldSize: { minPixels: 8, maxPixels: 44, minBackgroundStrokePixels: 0.75 }
   },
-  worldEdgeStroke: { minPixels: 2 }
+  worldEdgeStroke: { minPixels: 2 },
+  worldInteractionNodeStroke: { minPixels: 3 }
 })
 ```
 
@@ -144,8 +145,27 @@ bitmap resolution. SVG graph or selection exports with an explicit `scale`
 resolve sizes at that scale. Supply label size tokens once through the graph
 style or theme and change the camera as usual.
 
-`worldEdgeStroke` is a separate Canvas option. For positive native stroke
-widths it uses `max(strokeWidth × zoom, minPixels)`, with a default floor of
-zero. A zero-width stroke stays hidden. Dashes, explicit markers, and sizing
-in custom edge painters such as Waterpipe keep their existing contracts.
-Omit both options to use CSS-pixel sizes.
+`worldEdgeStroke` applies to native edges in Canvas and WebGL, including
+WebGL's Canvas fallback. Set it on either renderer constructor or on
+`createGraphRenderer()`. For a positive stroke the width is
+`max(strokeWidth × zoom, minPixels)` in CSS pixels. The minimum defaults to
+zero. Zero-width strokes stay hidden. The rendered width also informs edge
+picking. Node body clipping, dash lengths, explicit markers and custom edge
+painters such as Waterpipe retain their existing contracts.
+
+Canvas exposes `worldInteractionNodeStroke` for native outlines on selected,
+highlighted, hovered, focused and dragged nodes. It scales the effective
+outline after style resolution. Idle outlines keep their CSS-pixel widths.
+Node picking and connection endpoints follow the node body, and label
+placement and export bounds account for the visible outline. The option
+belongs to `CanvasGraphRenderer`. WebGL node outlines use CSS pixels on both
+its GPU and fallback paths. The GPU uses a signed-distance outline, which
+blends polygon corners differently from the Canvas path and its miter joins.
+
+PNG and SVG use the same widths as the native Canvas paint at the output
+scale. For a graph or selection export with an explicit `scale`, the renderer
+recomputes stroke widths at that scale. The pixel ratio changes bitmap
+resolution independently of CSS widths. Omitting the world options keeps
+the CSS-pixel defaults.
+
+<a href="../../storybook/?path=/story/native-world-strokes--compare-renderers" target="_self">Compare native strokes and trigger the WebGL Canvas fallback in Storybook</a>.
