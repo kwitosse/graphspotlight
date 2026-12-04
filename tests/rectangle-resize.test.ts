@@ -277,3 +277,14 @@ it('ignores a click without motion and an impossible ratio constraint', () => {
   expect(f.history.getState().undoCount).toBe(0)
   f.close()
 })
+
+it('rejects providing both rectangle option spellings', () => {
+  expect(() =>
+    createDiagramTools({
+      renderer: { addLayer: vi.fn() },
+      container: new EventTarget() as HTMLElement,
+      rectangles: {},
+      resizeRectangles: {}
+    })
+  ).toThrow('Supply only one')
+})

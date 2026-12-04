@@ -115,18 +115,20 @@ export class CanvasLabelPainter {
       )
       context.fillStyle = label.style.fill
     }
+    const borderWidth = label.backgroundBorderWidth ?? 1
     if (
       label.style.backgroundStroke &&
+      borderWidth > 0 &&
       label.textLayout.width >= 1 &&
       label.textLayout.height >= 1
     ) {
       context.strokeStyle = label.style.backgroundStroke
-      context.lineWidth = 1
+      context.lineWidth = borderWidth
       context.strokeRect(
-        label.screenPoint.x - label.textLayout.width / 2 + 0.5,
-        label.screenPoint.y - label.textLayout.height / 2 + 0.5,
-        label.textLayout.width - 1,
-        label.textLayout.height - 1
+        label.screenPoint.x - label.textLayout.width / 2 + borderWidth / 2,
+        label.screenPoint.y - label.textLayout.height / 2 + borderWidth / 2,
+        label.textLayout.width - borderWidth,
+        label.textLayout.height - borderWidth
       )
     }
     context.strokeStyle = label.style.backgroundFill ?? backgroundColor

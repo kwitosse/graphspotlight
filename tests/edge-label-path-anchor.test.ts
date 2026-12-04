@@ -51,6 +51,11 @@ const endLabels = (
   }
 ]
 const measure = (text: string) => ({ width: Array.from(text).length * 7 })
+const pilotLabelStyle = {
+  'graphora:style': {
+    label: { rotation: 'along-edge', backgroundStrokeWidth: 6 }
+  }
+} as const
 
 function frame(options: Partial<GraphEngineOptions> = {}): RenderSnapshot {
   let rendered!: RenderSnapshot
@@ -781,5 +786,72 @@ describe('path-anchored edge labels', () => {
       expect(engine.getAdditionalLabels()).toBe(saved)
     }
     engine.destroy()
+  })
+})
+
+describe('pilot edge label compatibility', () => {
+  it('honors a per-label opt-in and keeps native vertical orientation', () => {
+    const result = frame({
+      graph: {
+        nodes: [
+          { id: 'a', position: { x: -100, y: 80 } },
+          { id: 'b', position: { x: -100, y: -80 } },
+          { id: 'c', position: { x: 100, y: -80 } },
+          { id: 'd', position: { x: 100, y: 80 } }
+        ],
+        edges: [
+          {
+            id: 'vertical',
+            label: 'vertical',
+            source: 'a',
+            target: 'b',
+            attributes: pilotLabelStyle
+          },
+          { id: 'plain', label: 'plain', source: 'c', target: 'd' }
+        ]
+      },
+      additionalLabels: []
+    })
+    const { labels } = resolveRenderLabelLayouts(result, measure, {
+      mode: 'all'
+    })
+    expect(labels.map(({ ownerId, rotation }) => [ownerId, rotation])).toEqual([
+      ['vertical', Math.PI / 2],
+      ['plain', undefined]
+    ])
+    expect(labels[0].backgroundBorderWidth).toBe(6)
+    expect(labels[1].backgroundBorderWidth).toBeUndefined()
+  })
+
+  it('allows overlap only between opted-in path labels under automatic placement', () => {
+    const result = frame({
+      graph: {
+        nodes: ['a', 'b', 'c'].flatMap((id) => [
+          { id: id + '1', position: { x: -120, y: -70 } },
+          { id: id + '2', position: { x: 120, y: 70 } }
+        ]),
+        edges: ['a', 'b', 'c'].map((id) => ({
+          id,
+          label: 'route ' + id,
+          source: id + '1',
+          target: id + '2',
+          ...(id === 'c' ? {} : { attributes: pilotLabelStyle })
+        }))
+      },
+      additionalLabels: []
+    })
+    expect(
+      resolveRenderLabelLayouts(result, measure).labels.map(
+        ({ ownerId }) => ownerId
+      )
+    ).toEqual(['a'])
+    const { labels } = resolveRenderLabelLayouts(result, measure, {
+      pathLabelOverlap: 'allow'
+    })
+    expect(labels.map(({ ownerId }) => ownerId)).toEqual(['a', 'b'])
+    expect(labels[0].screenPoint).toEqual(labels[1].screenPoint)
+    expect(
+      pickRenderLabel(labels[0].screenPoint, result, labels)?.label.ownerId
+    ).toBe('b')
   })
 })

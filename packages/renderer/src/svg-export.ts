@@ -87,6 +87,7 @@ export interface SvgResolvedLabel extends RenderLabel {
   readonly rotation?: number
   readonly screenPoint: ScreenPoint
   readonly haloWidth?: number
+  readonly backgroundBorderWidth?: number
   readonly textLayout: {
     readonly lines: readonly {
       readonly text: string
@@ -452,17 +453,23 @@ export function paintSvgSnapshot<N, E>(input: {
           fill: style.backgroundFill
         }
       ])
-    if (style.backgroundStroke && layout.width >= 1 && layout.height >= 1)
+    const borderWidth = label.backgroundBorderWidth ?? 1
+    if (
+      style.backgroundStroke &&
+      borderWidth > 0 &&
+      layout.width >= 1 &&
+      layout.height >= 1
+    )
       writer.primitives([
         {
           type: 'rect',
-          x: label.screenPoint.x - layout.width / 2 + 0.5,
-          y: label.screenPoint.y - layout.height / 2 + 0.5,
-          width: layout.width - 1,
-          height: layout.height - 1,
+          x: label.screenPoint.x - layout.width / 2 + borderWidth / 2,
+          y: label.screenPoint.y - layout.height / 2 + borderWidth / 2,
+          width: layout.width - borderWidth,
+          height: layout.height - borderWidth,
           fill: 'none',
           stroke: style.backgroundStroke,
-          strokeWidth: 1
+          strokeWidth: borderWidth
         }
       ])
     writer.append(

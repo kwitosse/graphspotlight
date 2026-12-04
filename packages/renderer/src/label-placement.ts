@@ -23,6 +23,8 @@ import {
 export interface LabelPlacementOptions {
   /** Rotate ordinary edge labels at the rendered path's arc-length midpoint. */
   readonly edgeOrientation?: 'horizontal' | 'along-path'
+  /** Keep eligible along-path labels at the midpoint when they overlap each other. */
+  readonly pathLabelOverlap?: 'allow'
   readonly minZoom?: number
   readonly edgeMinZoom?: number
   readonly showEdgeLabels?: boolean
@@ -164,6 +166,7 @@ export function placeLabelsWithGeometry<NodeData, EdgeData>(
         edge.style.strokeWidth > 0
     )
     .map((edge) => ({
+      key: edge.key,
       geometry: geometries.get(edge.key)!,
       padding: edge.style.strokeWidth * 5 + tolerance
     }))
@@ -189,8 +192,25 @@ export function placeLabelsWithGeometry<NodeData, EdgeData>(
     return points
   }
   const occupied: LabelRectangle[] = []
-  const placements: RenderLabelPlacement[] = []
   const priorityOf = createLabelPriority(snapshot.interaction)
+  const overlappingPathLabels =
+    options.pathLabelOverlap === 'allow' && options.showEdgeLabels !== false
+      ? new Set(
+          snapshot.labels
+            .filter(
+              (label) =>
+                usesEdgeLabelFrame(label, options) &&
+                label.style.visible &&
+                label.text &&
+                displayDetailAllowsLabel(snapshot, label) &&
+                (snapshot.viewport.zoom >= (options.edgeMinZoom ?? 1) ||
+                  priorityOf(label) > 0)
+            )
+            .map((label) => label.ownerKey)
+        )
+      : undefined
+  const pathBoxes = overlappingPathLabels && new Set<LabelRectangle>()
+  const placements: RenderLabelPlacement[] = []
   const ordered = snapshot.labels
     .map((label, index) => ({
       label,
@@ -272,6 +292,8 @@ export function placeLabelsWithGeometry<NodeData, EdgeData>(
       return true
     }
     const frame = edgeLabelFrame(label, options, geometries, allowCheck)
+    const allowPathOverlap =
+      frame !== undefined && overlappingPathLabels?.has(label.ownerKey)
     const size = rotatedLabelSize(measured, frame?.angle ?? 0)
     const edgeGap = () =>
       gap +
@@ -349,6 +371,8 @@ export function placeLabelsWithGeometry<NodeData, EdgeData>(
         occupied
       ]) {
         for (const box of group) {
+          if (allowPathOverlap && group === occupied && pathBoxes?.has(box))
+            continue
           if (!checkBudget()) {
             blocked = true
             break
@@ -364,6 +388,7 @@ export function placeLabelsWithGeometry<NodeData, EdgeData>(
       if (blocked) continue
       for (const path of onPath?.has(center) ? [] : paths) {
         if (frame && path.geometry === geometries.get(label.ownerKey)) continue
+        if (allowPathOverlap && overlappingPathLabels?.has(path.key)) continue
         if (!checkBudget()) {
           blocked = true
           break
@@ -388,6 +413,7 @@ export function placeLabelsWithGeometry<NodeData, EdgeData>(
       if (!blocked) {
         record('placed', center, bounds)
         occupied.push(bounds)
+        if (allowPathOverlap) pathBoxes?.add(bounds)
         placed = true
         break
       }
@@ -756,20 +782,27 @@ export function rotatedLabelSize(size: RenderSize, angle: number): RenderSize {
   }
 }
 
+function usesEdgeLabelFrame(
+  label: RenderLabel,
+  options: LabelPlacementOptions
+) {
+  return (
+    label.ownerType === 'edge' &&
+    (label.style.rotation === 'along-edge' ||
+      options.edgeOrientation === 'along-path') &&
+    !label.pathAnchor &&
+    !label.screenOffset &&
+    !label.layoutCenter
+  )
+}
+
 export function edgeLabelFrame(
   label: RenderLabel,
   options: LabelPlacementOptions,
   geometries: ReadonlyMap<string, EdgePathGeometry>,
   allowCheck?: () => boolean
 ) {
-  if (
-    options.edgeOrientation !== 'along-path' ||
-    label.ownerType !== 'edge' ||
-    label.pathAnchor ||
-    label.screenOffset ||
-    label.layoutCenter
-  )
-    return undefined
+  if (!usesEdgeLabelFrame(label, options)) return undefined
   const geometry = geometries.get(label.ownerKey)
   if (!geometry) return undefined
   const points = samplePath(geometry)

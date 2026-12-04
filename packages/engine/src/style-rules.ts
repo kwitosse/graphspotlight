@@ -123,7 +123,9 @@ const fields = {
     'lineHeight',
     'ellipsis',
     'direction',
+    'rotation',
     'backgroundStroke',
+    'backgroundStrokeWidth',
     'backgroundFill',
     'backgroundPadding'
   ],
@@ -163,6 +165,12 @@ function tokens(
       result.arrow = tokens(value, 'arrow')
       continue
     }
+    if (key === 'rotation') {
+      if (value !== 'along-edge')
+        throw new TypeError('Invalid label token: rotation.')
+      result[key] = value
+      continue
+    }
     if (
       key === 'direction' ||
       key === 'ellipsis' ||
@@ -189,9 +197,14 @@ function tokens(
           : isBuiltInEdgeShape(value)
         : ['visible', 'curved', 'end'].includes(key)
           ? typeof value === 'boolean'
-          : ['radius', 'strokeWidth', 'fontSize', 'size', 'opacity'].includes(
-                key
-              )
+          : [
+                'radius',
+                'strokeWidth',
+                'backgroundStrokeWidth',
+                'fontSize',
+                'size',
+                'opacity'
+              ].includes(key)
             ? typeof value === 'number' &&
               Number.isFinite(value) &&
               value >= 0 &&

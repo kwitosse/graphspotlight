@@ -1,10 +1,12 @@
 import {
+  GRAPHORA_NODE_SIZE_ATTRIBUTE,
+  readAppNodeSize,
   parseRawGraphJson,
   serializeRawGraph,
   snapshotToRawGraph,
   type RawGraph
 } from '@graphspotlight/core'
-import { createEditHistory } from '@graphspotlight/editing'
+import { createDiagramTools, createEditHistory } from '@graphspotlight/editing'
 import {
   createGraphEngine,
   installGraphExtension
@@ -14,20 +16,16 @@ import {
   exportGraphSvg,
   type AutomaticLabelOptions
 } from '@graphspotlight/renderer'
-import {
-  createCompatibleDiagramTools,
-  GRAPHORA_NODE_SIZE_ATTRIBUTE,
-  readAppNodeSize
-} from './rectangles.js'
-
-const host = document.querySelector<HTMLElement>('#graph')!
-const status = document.querySelector('#result')!
-
 function check(condition: unknown, message: string): asserts condition {
   if (!condition) throw new Error(message)
 }
 
-function mount(graph: RawGraph, labels?: AutomaticLabelOptions, dpr = 1) {
+function mount(
+  host: HTMLElement,
+  graph: RawGraph,
+  labels?: AutomaticLabelOptions,
+  dpr = 1
+) {
   const renderer = new CanvasGraphRenderer({ labels, pixelRatio: () => dpr })
   const engine = createGraphEngine({ graph, renderer })
   engine.mount(host)
@@ -35,8 +33,8 @@ function mount(graph: RawGraph, labels?: AutomaticLabelOptions, dpr = 1) {
   return { engine, renderer }
 }
 
-function resizeProbe() {
-  const { engine, renderer } = mount({
+function resizeProbe(host: HTMLElement) {
+  const { engine, renderer } = mount(host, {
     nodes: [
       {
         id: 'tile',
@@ -53,7 +51,7 @@ function resizeProbe() {
   try {
     engine.updateNodeMeasurements([{ id: 'measured', width: 200, height: 40 }])
     const config = { renderer, history, container: host }
-    const defaultController = createCompatibleDiagramTools(config)
+    const defaultController = createDiagramTools(config)
     const defaultInstallation = installGraphExtension(engine, defaultController)
     try {
       check(
@@ -63,7 +61,7 @@ function resizeProbe() {
     } finally {
       defaultInstallation.dispose()
     }
-    const tools = createCompatibleDiagramTools({
+    const tools = createDiagramTools({
       ...config,
       resizeRectangles: { minWidth: 100, maxWidth: 240, minHeight: 30 }
     })
@@ -122,7 +120,7 @@ function resizeProbe() {
       )
       let conflict = false
       try {
-        createCompatibleDiagramTools({
+        createDiagramTools({
           ...config,
           rectangles: {},
           resizeRectangles: {}
@@ -188,11 +186,12 @@ function labelGraph(
 }
 
 function labelsProbe(
+  host: HTMLElement,
   graph: RawGraph,
   options: AutomaticLabelOptions,
   dpr: number
 ) {
-  const { engine, renderer } = mount(graph, options, dpr)
+  const { engine, renderer } = mount(host, graph, options, dpr)
   try {
     engine.render()
     const { svg } = exportGraphSvg(renderer)
@@ -214,15 +213,18 @@ function labelsProbe(
     const main = rendered.find(({ text }) => text === 'Legacy route')
     const border = document.querySelector(`rect[stroke="${stroke}"]`)
     if (main) {
-      check(border, 'The legacy label should have a colored border')
-      const attr = (name: string) => Number(border.getAttribute(name))
+      const backing = document.querySelector('rect[fill="#efeef2"]')
+      check(backing, 'The legacy label should have a painted backing')
+      const attr = (name: string) => Number(backing.getAttribute(name))
       const pick = renderer.pickLabel({
         x: attr('x') + attr('width') / 2,
         y: attr('y') + attr('height') / 2
       })
       check(
-        pick?.label.ownerId === 'legacy',
-        'Expected a hit in the visible label border'
+        pick?.label.ownerId === 'legacy' ||
+          (options.pathLabelOverlap === 'allow' &&
+            pick?.label.ownerId === 'neighbor'),
+        'Expected a hit in the visible path label'
       )
     }
     const png = renderer.exportImage({ pixelRatio: dpr })
@@ -237,11 +239,14 @@ function labelsProbe(
   }
 }
 
-function runLabelCases(dpr: number) {
+function runLabelCases(host: HTMLElement, dpr: number) {
   const all = { mode: 'all', pickable: true } as const
-  const ordinary = labelsProbe(labelGraph(false, 1, false), all, dpr)
-  const legacy = labelsProbe(labelGraph(true, 6, false), all, dpr)
+  const ordinary = labelsProbe(host, labelGraph(false, 1, false), all, dpr)
+  const legacy = labelsProbe(host, labelGraph(true, 6, false), all, dpr)
+  const thin = labelsProbe(host, labelGraph(true, 1, false), all, dpr)
+  const noBorder = labelsProbe(host, labelGraph(true, 0, false), all, dpr)
   const global = labelsProbe(
+    host,
     labelGraph(true, 6, false),
     { ...all, edgeOrientation: 'along-path' },
     dpr
@@ -250,37 +255,50 @@ function runLabelCases(dpr: number) {
     probe.rendered.map(({ rotation }) => rotation)
   check(JSON.stringify(angles(ordinary)) === '[0,0]', 'Ordinary labels changed')
   check(
-    JSON.stringify(angles(legacy)) === '[0,0]',
-    'Expected old per-label option gap on the pinned SDK'
+    JSON.stringify(angles(legacy)) === '[45,0]',
+    'Per-label rotation changed the neighbor'
   )
   check(
     JSON.stringify(angles(global)) === '[45,45]',
     'Native orientation should apply renderer-wide'
   )
   check(
-    legacy.borderWidth === 1 && ordinary.png === legacy.png,
-    'Expected the requested border width to be ignored by SVG and PNG'
+    legacy.borderWidth === 6 &&
+      thin.borderWidth === 1 &&
+      legacy.png !== thin.png,
+    'Expected the explicit border width in SVG and PNG'
   )
+  check(noBorder.borderWidth === null, 'A zero-width border should be hidden')
   check(legacy.physicalWidth === 720 * dpr, 'PNG backing size differs from DPR')
 
-  const automatic = {
-    mode: 'automatic',
-    pickable: true,
-    edgeOrientation: 'along-path'
-  } as const
-  const legacyOverlap = { ...automatic, pathLabelOverlap: 'allow' } as const
   const overlapGraph = labelGraph(false, 1, true)
-  const vanilla = labelsProbe(overlapGraph, automatic, dpr)
-  const requestedOverlap = labelsProbe(overlapGraph, legacyOverlap, dpr)
-  check(
-    vanilla.rendered.length === 1,
-    'The overlap control must cull one label'
-  )
-  check(
-    JSON.stringify(requestedOverlap.rendered) ===
-      JSON.stringify(vanilla.rendered),
-    'Expected pathLabelOverlap to have no effect on the pinned SDK'
-  )
+  const counts = (['automatic', 'placement'] as const).map((mode) => {
+    const options = {
+      mode,
+      pickable: true,
+      edgeOrientation: 'along-path',
+      maxPlacementMs: 1000
+    } as const
+    const vanilla = labelsProbe(host, overlapGraph, options, dpr)
+    const requested = labelsProbe(
+      host,
+      overlapGraph,
+      { ...options, pathLabelOverlap: 'allow' },
+      dpr
+    )
+    check(vanilla.rendered.length < 2, 'The default collision policy changed')
+    check(requested.rendered.length === 2, 'Expected both opted-in path labels')
+    check(
+      JSON.stringify(requested.rendered[0].center) ===
+        JSON.stringify(requested.rendered[1].center),
+      'The overlapping labels did not share a midpoint'
+    )
+    return {
+      mode,
+      ordinary: vanilla.rendered.length,
+      allowed: requested.rendered.length
+    }
+  })
   return {
     dpr,
     angles: {
@@ -291,18 +309,26 @@ function runLabelCases(dpr: number) {
     borderWidth: {
       requested: 6,
       svg: legacy.borderWidth,
-      samePngAsOnePixel: true
+      differentPngFromOnePixel: true,
+      zeroHidden: true
     },
-    visibleOverlapping: {
-      ordinary: vanilla.rendered.length,
-      pilotAlias: requestedOverlap.rendered.length
-    },
+    visibleOverlapping: counts,
     pngBackingWidth: legacy.physicalWidth
   }
 }
 
-status.textContent = JSON.stringify(
-  { rectangles: resizeProbe(), labels: [runLabelCases(1), runLabelCases(2)] },
-  null,
-  2
-)
+export function runNetExplorerProbe(host: HTMLElement) {
+  return {
+    rectangles: resizeProbe(host),
+    labels: [runLabelCases(host, 1), runLabelCases(host, 2)]
+  }
+}
+
+const standalone = document.querySelector<HTMLElement>('#graph')
+if (standalone) {
+  document.querySelector('#result')!.textContent = JSON.stringify(
+    runNetExplorerProbe(standalone),
+    null,
+    2
+  )
+}

@@ -86,6 +86,17 @@ export interface PositionedRenderLabel extends RenderLabel {
   readonly textLayout: LabelTextLayout
   /** Resolved halo stroke width in CSS pixels shared by Canvas and SVG. */
   readonly haloWidth?: number
+  /** Explicit border width fitted inside the measured backing block. */
+  readonly backgroundBorderWidth?: number
+}
+
+function labelBorder(label: RenderLabel, size: RenderSize) {
+  const width = label.style.backgroundStrokeWidth
+  return width === undefined
+    ? {}
+    : {
+        backgroundBorderWidth: Math.min(width, size.width / 2, size.height / 2)
+      }
 }
 
 /** Halo stroke width for a label; explicit option wins over the size default. */
@@ -287,15 +298,17 @@ export function resolveRenderLabelLayouts<NodeData, EdgeData>(
               item.fallback === 'owner'
                 ? { ...label, layoutCenter: undefined }
                 : label
+            const block = layout(label)
             return Object.freeze({
               ...label,
               screenPoint: item.screenCenter!,
               layoutCenter: item.worldCenter!,
               ...orientation(
-                layout(label),
+                block,
                 edgeLabelFrame(placedLabel, options, geometries)?.angle
               ),
-              textLayout: layout(label),
+              ...labelBorder(label, block),
+              textLayout: block,
               haloWidth: haloWidth(label)
             })
           })
@@ -393,6 +406,7 @@ export function resolveRenderLabelLayouts<NodeData, EdgeData>(
         ...label,
         screenPoint: Object.freeze(point),
         ...orientation(block, frame?.angle),
+        ...labelBorder(label, block),
         textLayout: block,
         haloWidth: haloWidth(label)
       })
@@ -407,6 +421,8 @@ export function resolveRenderLabelLayouts<NodeData, EdgeData>(
   const { width, height } = snapshot.viewport
   const rowHeight = 32
   const occupied = new Map<number, LabelRectangle[]>()
+  const pathBoxes =
+    options.pathLabelOverlap === 'allow' && new Set<LabelRectangle>()
   const labels = candidates.filter((label) => {
     const padding = options.collisionPadding ?? 3
     const extent = label.screenExtent ?? label.textLayout
@@ -428,17 +444,25 @@ export function resolveRenderLabelLayouts<NodeData, EdgeData>(
       label.rotation ?? 0,
       padding
     )
+    const allowPathOverlap = pathBoxes !== false && label.rotation !== undefined
     const firstRow = Math.floor(Math.max(0, bounds.top) / rowHeight)
     const lastRow = Math.floor(Math.min(height, bounds.bottom) / rowHeight)
     // Only compare labels within overlapping viewport rows.
     if (priorityOf(label) === 0 && !isAuthored(label)) {
       for (let row = firstRow; row <= lastRow; row++) {
         if (
-          occupied.get(row)?.some((other) => labelBoxesOverlap(bounds, other))
+          occupied
+            .get(row)
+            ?.some(
+              (other) =>
+                !(allowPathOverlap && pathBoxes.has(other)) &&
+                labelBoxesOverlap(bounds, other)
+            )
         )
           return false
       }
     }
+    if (allowPathOverlap) pathBoxes.add(bounds)
     for (let row = firstRow; row <= lastRow; row++) {
       const entries = occupied.get(row)
       if (entries) entries.push(bounds)

@@ -5,7 +5,7 @@ test('path-midpoint toggles the painted dependency label', async ({ page }) => {
     const original = CanvasRenderingContext2D.prototype.strokeRect
     CanvasRenderingContext2D.prototype.strokeRect = function (...rect) {
       const rotated = Math.abs(this.getTransform().b) > 0.01
-      if (rotated && this.strokeStyle === '#64748b' && this.lineWidth === 1)
+      if (rotated && this.strokeStyle === '#64748b' && this.lineWidth === 3)
         this.canvas.dataset.paintedEdgeLabelBorder = 'true'
       return original.apply(this, rect)
     }
@@ -24,6 +24,10 @@ test('path-midpoint toggles the painted dependency label', async ({ page }) => {
   await expect(canvas).toHaveAttribute('data-painted-edge-label-border', 'true')
   const diagonal = await pixels()
   await toggle.uncheck()
+  await expect(canvas).not.toHaveAttribute(
+    'data-painted-edge-label-border',
+    'true'
+  )
   await expect.poll(pixels).not.toBe(diagonal)
   await toggle.check()
   await expect.poll(pixels).toBe(diagonal)

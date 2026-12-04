@@ -293,8 +293,12 @@ export interface ResolvedLabelStyle {
   readonly lineHeight?: number
   readonly ellipsis?: string
   readonly direction?: 'ltr' | 'rtl'
-  /** One CSS-pixel border drawn inside the measured label block. */
+  /** Opt-in orientation for ordinary edge labels. */
+  readonly rotation?: 'along-edge'
+  /** Border drawn inside the measured label block. */
   readonly backgroundStroke?: string
+  /** CSS pixels. Omit for one pixel, or set zero to suppress the border. */
+  readonly backgroundStrokeWidth?: number
   readonly backgroundFill?: string
   readonly backgroundPadding?: number
   readonly fill: string

@@ -3,8 +3,14 @@ import {
   CanvasGraphRenderer,
   createViewport,
   resolveRenderLabelLayouts,
+  type ResolvedLabelStyle,
   type RenderSnapshot
 } from '@graphspotlight/renderer'
+
+const pathStyle = {
+  rotation: 'along-edge',
+  backgroundStrokeWidth: 3
+} satisfies Pick<ResolvedLabelStyle, 'rotation' | 'backgroundStrokeWidth'>
 
 export function mountEdgeLabelOrientation(
   surface: HTMLElement,
@@ -14,9 +20,7 @@ export function mountEdgeLabelOrientation(
   const width = surface.clientWidth
   const height = surface.clientHeight
   const span = Math.min(width / 3, 130)
-  const labels = {
-    edgeOrientation: follow ? ('along-path' as const) : ('horizontal' as const)
-  }
+  const labels = follow ? { pathLabelOverlap: 'allow' as const } : {}
   const meter = document.createElement('canvas').getContext('2d')
   class InspectLabels extends CanvasGraphRenderer {
     override render(snapshot: RenderSnapshot) {
@@ -44,7 +48,21 @@ export function mountEdgeLabelOrientation(
         { id: 'api', label: 'API', position: { x: span, y: 70 } }
       ],
       edges: [
-        { id: 'requests', source: 'ui', target: 'api', label: 'requests' }
+        {
+          id: 'requests',
+          source: 'ui',
+          target: 'api',
+          label: 'requests',
+          ...(follow
+            ? {
+                attributes: {
+                  'graphora:style': {
+                    label: pathStyle
+                  }
+                }
+              }
+            : {})
+        }
       ]
     },
     renderer: new InspectLabels({ labels }),

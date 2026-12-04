@@ -497,6 +497,12 @@ function mergeLabelStyle<TBase extends LabelStyleInput>(
     ...stringProp(input, 'ellipsis'),
     ...stringProp(input, 'backgroundStroke'),
     ...stringProp(input, 'backgroundFill'),
+    ...(input?.rotation === 'along-edge' ? { rotation: input.rotation } : {}),
+    ...(typeof input?.backgroundStrokeWidth === 'number' &&
+    Number.isFinite(input.backgroundStrokeWidth) &&
+    input.backgroundStrokeWidth >= 0
+      ? { backgroundStrokeWidth: input.backgroundStrokeWidth }
+      : {}),
     ...(input?.direction === 'ltr' || input?.direction === 'rtl'
       ? { direction: input.direction }
       : {}),
