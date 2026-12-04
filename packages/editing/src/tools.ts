@@ -775,7 +775,7 @@ export interface NodePaletteOptions<N = unknown, E = unknown> {
   /** Graph host; a drop inside it adds the node. */
   readonly container: HTMLElement
   readonly history?: EditHistory<N, E>
-  /** Build the node for a palette item key at a world position. */
+  /** Build the node. An omitted position falls back to the drop or keyboard point. */
   readonly createNode: (key: string, position: WorldPoint) => RawNode<N>
   readonly onAdd?: (nodeId: GraphId) => void
   readonly onCancel?: (reason: 'outside' | 'escape' | 'pointer-cancel') => void
@@ -784,7 +784,8 @@ export interface NodePaletteOptions<N = unknown, E = unknown> {
 /**
  * Palette drag-and-drop: drag an element marked `data-graphora-palette-item`
  * onto the graph to add a node there; dropping outside or Escape cancels.
- * Keyboard activation (Enter/Space) adds the node at the viewport center.
+ * The factory receives the drop point or, for Enter/Space, the viewport center.
+ * A position returned by the factory takes precedence.
  */
 export function attachNodePalette<N = unknown, E = unknown>(
   palette: HTMLElement,
@@ -806,7 +807,11 @@ export function attachNodePalette<N = unknown, E = unknown>(
     const id = freshId(node.id)
     const operation = {
       type: 'add-node' as const,
-      node: { ...node, id, position }
+      node: {
+        ...node,
+        id,
+        position: node.position === undefined ? position : node.position
+      }
     }
     if (options.history) options.history.apply('Add node', [operation])
     else engine.store.applyBatch([operation])
