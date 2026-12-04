@@ -363,6 +363,10 @@ function mergeInteractionItemStyle(
   }
 }
 
+function nonemptyOverlay<T extends object>(overlay: T): T | undefined {
+  return Object.keys(overlay).length === 0 ? undefined : overlay
+}
+
 function mergeOptionalNodeStyle(
   base?: NodeStyleInput,
   input?: NodeStyleInput
@@ -371,7 +375,7 @@ function mergeOptionalNodeStyle(
     return undefined
   }
 
-  return mergeNodeStyle(base ?? {}, input)
+  return nonemptyOverlay(mergeNodeStyle(base ?? {}, input))
 }
 
 function mergeOptionalEdgeStyle(
@@ -382,7 +386,11 @@ function mergeOptionalEdgeStyle(
     return undefined
   }
 
-  return mergeEdgeStyle(base ?? {}, input)
+  // Legacy arrows are partial overrides. Endpoint markers, in contrast,
+  // already carry their resolved geometry even when authored as {}.
+  const { arrow, ...edge } = mergeEdgeStyle(base ?? {}, input)
+  const arrowOverlay = arrow && nonemptyOverlay(arrow)
+  return nonemptyOverlay(arrowOverlay ? { ...edge, arrow: arrowOverlay } : edge)
 }
 
 function mergeOptionalLabelStyle(
@@ -393,8 +401,7 @@ function mergeOptionalLabelStyle(
     return undefined
   }
 
-  const label = mergeLabelStyle(base ?? {}, input)
-  return Object.keys(label).length === 0 ? undefined : label
+  return nonemptyOverlay(mergeLabelStyle(base ?? {}, input))
 }
 
 function mergeNodeStyle<TBase extends NodeStyleInput>(
