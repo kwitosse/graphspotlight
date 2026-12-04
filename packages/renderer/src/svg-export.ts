@@ -454,19 +454,19 @@ export function paintSvgSnapshot<N, E>(input: {
         }
       ])
     const borderWidth = label.backgroundBorderWidth ?? 1
+    const inset = label.backgroundBorderWidth === undefined ? 0.5 : 0
     if (
       style.backgroundStroke &&
       borderWidth > 0 &&
-      layout.width >= 1 &&
-      layout.height >= 1
+      (inset === 0 || (layout.width >= 1 && layout.height >= 1))
     )
       writer.primitives([
         {
           type: 'rect',
-          x: label.screenPoint.x - layout.width / 2 + borderWidth / 2,
-          y: label.screenPoint.y - layout.height / 2 + borderWidth / 2,
-          width: layout.width - borderWidth,
-          height: layout.height - borderWidth,
+          x: label.screenPoint.x - layout.width / 2 + inset,
+          y: label.screenPoint.y - layout.height / 2 + inset,
+          width: layout.width - 2 * inset,
+          height: layout.height - 2 * inset,
           fill: 'none',
           stroke: style.backgroundStroke,
           strokeWidth: borderWidth

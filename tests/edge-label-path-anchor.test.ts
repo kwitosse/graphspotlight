@@ -53,7 +53,11 @@ const endLabels = (
 const measure = (text: string) => ({ width: Array.from(text).length * 7 })
 const pilotLabelStyle = {
   'graphora:style': {
-    label: { rotation: 'along-edge', backgroundStrokeWidth: 6 }
+    label: {
+      rotation: 'along-edge',
+      backgroundStroke: '#f00',
+      backgroundStrokeWidth: 6
+    }
   }
 } as const
 
@@ -816,14 +820,68 @@ describe('pilot edge label compatibility', () => {
       mode: 'all'
     })
     expect(labels.map(({ ownerId, rotation }) => [ownerId, rotation])).toEqual([
-      ['vertical', Math.PI / 2],
+      ['vertical', -Math.PI / 2],
       ['plain', undefined]
     ])
     expect(labels[0].backgroundBorderWidth).toBe(6)
     expect(labels[1].backgroundBorderWidth).toBeUndefined()
+    const native = resolveRenderLabelLayouts(result, measure, {
+      mode: 'all',
+      edgeOrientation: 'along-path'
+    }).labels
+    expect(native.map((label) => label.rotation)).toEqual([
+      -Math.PI / 2,
+      Math.PI / 2
+    ])
+    const pilot = labels[0]
+    const borderOnly = {
+      x: pilot.screenPoint.x + pilot.textLayout.height / 2 + 2,
+      y: pilot.screenPoint.y
+    }
+    expect(pickRenderLabel(borderOnly, result, labels)?.label.ownerId).toBe(
+      'vertical'
+    )
+    expect(
+      pickRenderLabel({ ...borderOnly, x: borderOnly.x + 2 }, result, labels)
+    ).toBeNull()
   })
 
-  it('allows overlap only between opted-in path labels under automatic placement', () => {
+  it('gives the pilot midpoint and explicit horizontal opt-out precedence over native orientation', () => {
+    const result = frame({
+      additionalLabels: [
+        {
+          id: 'pilot',
+          ownerType: 'edge',
+          ownerId: 'call',
+          text: 'Pilot',
+          style: { rotation: 'along-edge' },
+          pathAnchor: { position: 'source' }
+        },
+        {
+          id: 'none',
+          ownerType: 'edge',
+          ownerId: 'call',
+          text: 'Horizontal',
+          style: { rotation: 'none' },
+          screenOffset: { x: 20, y: 16 }
+        }
+      ]
+    })
+    const { labels } = resolveRenderLabelLayouts(result, measure, {
+      mode: 'all',
+      edgeOrientation: 'along-path'
+    })
+    expect(labels.find(({ id }) => id === 'pilot')).toMatchObject({
+      rotation: 0,
+      screenPoint: { x: 300, y: 200 }
+    })
+    expect(labels.find(({ id }) => id === 'none')).toMatchObject({
+      screenPoint: { x: 320, y: 216 }
+    })
+    expect(labels.find(({ id }) => id === 'none')?.rotation).toBeUndefined()
+  })
+
+  it('lets a pilot label cross an earlier ordinary box and still block a later avoidance label', () => {
     const result = frame({
       graph: {
         nodes: ['a', 'b', 'c'].flatMap((id) => [
@@ -835,19 +893,32 @@ describe('pilot edge label compatibility', () => {
           label: 'route ' + id,
           source: id + '1',
           target: id + '2',
-          ...(id === 'c' ? {} : { attributes: pilotLabelStyle })
+          ...(id === 'a'
+            ? {}
+            : {
+                attributes: {
+                  'graphora:style': {
+                    label: {
+                      ...pilotLabelStyle['graphora:style'].label,
+                      pathLabelOverlap: id === 'b' ? 'allow' : 'avoid'
+                    }
+                  }
+                }
+              })
         }))
       },
       additionalLabels: []
     })
-    expect(
-      resolveRenderLabelLayouts(result, measure).labels.map(
-        ({ ownerId }) => ownerId
-      )
-    ).toEqual(['a'])
-    const { labels } = resolveRenderLabelLayouts(result, measure, {
-      pathLabelOverlap: 'allow'
+    const { labels } = resolveRenderLabelLayouts(result, measure)
+    // A separate edge's stroke still counts as an obstacle in placement mode.
+    const placed = resolveRenderLabelLayouts(result, measure, {
+      mode: 'placement',
+      maxPlacementMs: 1000
     })
+    expect(
+      placed.placementReport?.placements.find(({ ownerId }) => ownerId === 'b')
+        ?.status
+    ).not.toBe('placed')
     expect(labels.map(({ ownerId }) => ownerId)).toEqual(['a', 'b'])
     expect(labels[0].screenPoint).toEqual(labels[1].screenPoint)
     expect(

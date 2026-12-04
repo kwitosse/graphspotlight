@@ -1,6 +1,4 @@
 import {
-  GRAPHORA_NODE_SIZE_ATTRIBUTE,
-  readAppNodeSize,
   parseRawGraphJson,
   serializeRawGraph,
   snapshotToRawGraph,
@@ -9,10 +7,13 @@ import {
 import { createDiagramTools, createEditHistory } from '@graphspotlight/editing'
 import {
   createGraphEngine,
-  installGraphExtension
+  installGraphExtension,
+  type AdditionalLabel
 } from '@graphspotlight/engine'
 import {
   CanvasGraphRenderer,
+  GRAPHORA_NODE_SIZE_ATTRIBUTE,
+  readAppNodeSize,
   exportGraphSvg,
   type AutomaticLabelOptions
 } from '@graphspotlight/renderer'
@@ -24,10 +25,11 @@ function mount(
   host: HTMLElement,
   graph: RawGraph,
   labels?: AutomaticLabelOptions,
-  dpr = 1
+  dpr = 1,
+  additionalLabels?: readonly AdditionalLabel[]
 ) {
   const renderer = new CanvasGraphRenderer({ labels, pixelRatio: () => dpr })
-  const engine = createGraphEngine({ graph, renderer })
+  const engine = createGraphEngine({ graph, renderer, additionalLabels })
   engine.mount(host)
   engine.resize({ width: 720, height: 400 })
   return { engine, renderer }
@@ -63,32 +65,39 @@ function resizeProbe(host: HTMLElement) {
     }
     const tools = createDiagramTools({
       ...config,
-      resizeRectangles: { minWidth: 100, maxWidth: 240, minHeight: 30 }
+      resizeRectangles: true
     })
     const installed = installGraphExtension(engine, tools)
     try {
       engine.setInteractionState({ selectedNodeIds: ['tile', 'measured'] })
       engine.render()
-      const handles = tools.getHandles().map(({ id, corner }) => [id, corner])
+      const handles = tools
+        .getHandles()
+        .map(({ id, resizeHandle }) => [id, resizeHandle])
       check(
         JSON.stringify(handles) ===
-          JSON.stringify([
-            ['tile', 'nw'],
-            ['tile', 'ne'],
-            ['tile', 'se'],
-            ['tile', 'sw']
-          ]),
-        'Expected exactly four owned rectangle corners: ' +
-          JSON.stringify(handles)
+          JSON.stringify(
+            [
+              'north-west',
+              'north',
+              'north-east',
+              'east',
+              'south-east',
+              'south',
+              'south-west',
+              'west'
+            ].map((name) => ['tile', name])
+          ),
+        'Expected eight app-owned rectangle handles: ' + JSON.stringify(handles)
       )
       const raw = () => serializeRawGraph(snapshotToRawGraph(engine.snapshot()))
       const initial = raw()
       check(
-        !tools.resizeRectangle('measured', { width: 240, height: 50 }),
+        !tools.resizeRectangle('measured', 'east', { x: 40, y: 0 }),
         'Measured rectangle must stay read-only'
       )
       check(
-        tools.resizeRectangle('tile', { width: 260, height: 60 }, 'ne'),
+        tools.resizeRectangle('tile', 'north-east', { x: 40, y: -20 }),
         'Legacy opt-in failed'
       )
       const tile = engine.store.getNode('tile')!
@@ -153,15 +162,16 @@ const stroke = '#c03454'
 function labelGraph(
   marked: boolean,
   width: number,
-  overlap: boolean
+  overlap: boolean,
+  vertical = false
 ): RawGraph {
   const secondX = overlap ? -220 : 100
   return {
     nodes: [
       { id: 'a', position: { x: -220, y: -80 } },
-      { id: 'b', position: { x: -60, y: 80 } },
+      { id: 'b', position: { x: vertical ? -220 : -60, y: 80 } },
       { id: 'c', position: { x: secondX, y: -80 } },
-      { id: 'd', position: { x: secondX + 160, y: 80 } }
+      { id: 'd', position: { x: secondX + (vertical ? 0 : 160), y: 80 } }
     ],
     edges: [
       {
@@ -189,9 +199,16 @@ function labelsProbe(
   host: HTMLElement,
   graph: RawGraph,
   options: AutomaticLabelOptions,
-  dpr: number
+  dpr: number,
+  additionalLabels?: readonly AdditionalLabel[]
 ) {
-  const { engine, renderer } = mount(host, graph, options, dpr)
+  const { engine, renderer } = mount(
+    host,
+    graph,
+    options,
+    dpr,
+    additionalLabels
+  )
   try {
     engine.render()
     const { svg } = exportGraphSvg(renderer)
@@ -222,10 +239,32 @@ function labelsProbe(
       })
       check(
         pick?.label.ownerId === 'legacy' ||
-          (options.pathLabelOverlap === 'allow' &&
+          ((options.pathLabelOverlap === 'allow' ||
+            graph.edges?.some(
+              (edge) => edge.id === 'neighbor' && edge.attributes
+            )) &&
             pick?.label.ownerId === 'neighbor'),
         'Expected a hit in the visible path label'
       )
+      if (border && Number(border.getAttribute('stroke-width')) === 6) {
+        for (const name of ['x', 'y', 'width', 'height'])
+          check(
+            border.getAttribute(name) === backing.getAttribute(name),
+            'Border was inset'
+          )
+        const angle = (main.rotation * Math.PI) / 180
+        const x = attr('x') + attr('width') / 2
+        const y = attr('y') + attr('height') / 2
+        const hit = (gap: number) =>
+          renderer.pickLabel({
+            x: x - Math.sin(angle) * (attr('height') / 2 + gap),
+            y: y + Math.cos(angle) * (attr('height') / 2 + gap)
+          })
+        check(
+          hit(2)?.label.ownerId === 'legacy' && hit(4) === null,
+          'Centered border pick bounds mismatch'
+        )
+      }
     }
     const png = renderer.exportImage({ pixelRatio: dpr })
     return {
@@ -251,6 +290,12 @@ function runLabelCases(host: HTMLElement, dpr: number) {
     { ...all, edgeOrientation: 'along-path' },
     dpr
   )
+  const vertical = labelsProbe(
+    host,
+    labelGraph(true, 6, false, true),
+    { ...all, edgeOrientation: 'along-path' },
+    dpr
+  )
   const angles = (probe: typeof ordinary) =>
     probe.rendered.map(({ rotation }) => rotation)
   check(JSON.stringify(angles(ordinary)) === '[0,0]', 'Ordinary labels changed')
@@ -268,10 +313,38 @@ function runLabelCases(host: HTMLElement, dpr: number) {
       legacy.png !== thin.png,
     'Expected the explicit border width in SVG and PNG'
   )
+  check(
+    JSON.stringify(angles(vertical)) === '[-90,90]',
+    'Vertical compatibility sign changed'
+  )
   check(noBorder.borderWidth === null, 'A zero-width border should be hidden')
   check(legacy.physicalWidth === 720 * dpr, 'PNG backing size differs from DPR')
 
   const overlapGraph = labelGraph(false, 1, true)
+  const perLabel = labelsProbe(
+    host,
+    {
+      ...overlapGraph,
+      edges: overlapGraph.edges!.map((edge) =>
+        edge.id !== 'neighbor'
+          ? edge
+          : {
+              ...edge,
+              attributes: {
+                'graphora:style': {
+                  label: { rotation: 'along-edge', pathLabelOverlap: 'allow' }
+                }
+              }
+            }
+      )
+    },
+    { mode: 'automatic', pickable: true },
+    dpr
+  )
+  check(
+    perLabel.rendered.length === 2,
+    'Second label did not honor its own overlap opt-in'
+  )
   const counts = (['automatic', 'placement'] as const).map((mode) => {
     const options = {
       mode,
@@ -299,20 +372,59 @@ function runLabelCases(host: HTMLElement, dpr: number) {
       allowed: requested.rendered.length
     }
   })
+  const sameEdge = labelGraph(false, 0, false)
+  const graph = {
+    ...sameEdge,
+    edges: [{ id: 'shared', source: 'a', target: 'b' }]
+  }
+  const legacyOverlap = (['automatic', 'placement'] as const).map((mode) => {
+    const run = (pathLabelOverlap: 'allow' | 'avoid') => {
+      const labels: AdditionalLabel[] = ['First', 'Second'].map(
+        (text, index) => ({
+          id: text,
+          text,
+          ownerType: 'edge',
+          ownerId: 'shared',
+          style: {
+            rotation: 'along-edge',
+            pathLabelOverlap: index ? pathLabelOverlap : 'avoid'
+          }
+        })
+      )
+      return labelsProbe(
+        host,
+        graph,
+        { mode, maxPlacementMs: 1000 },
+        dpr,
+        labels
+      ).rendered.length
+    }
+    const avoid = run('avoid')
+    const allow = run('allow')
+    check(
+      avoid === 1 && allow === 2,
+      'Alpha.2 allow/avoid policy differs in ' + mode
+    )
+    return { mode, avoid, allow }
+  })
   return {
     dpr,
     angles: {
       ordinary: angles(ordinary),
       pilotAlias: angles(legacy),
-      rendererWide: angles(global)
+      rendererWide: angles(global),
+      verticalLegacyAndNative: angles(vertical)
     },
     borderWidth: {
       requested: 6,
       svg: legacy.borderWidth,
       differentPngFromOnePixel: true,
-      zeroHidden: true
+      zeroHidden: true,
+      centeredAndPickable: true
     },
     visibleOverlapping: counts,
+    perLabelOverlap: perLabel.rendered.length,
+    legacyOverlap,
     pngBackingWidth: legacy.physicalWidth
   }
 }

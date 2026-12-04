@@ -124,6 +124,7 @@ const fields = {
     'ellipsis',
     'direction',
     'rotation',
+    'pathLabelOverlap',
     'backgroundStroke',
     'backgroundStrokeWidth',
     'backgroundFill',
@@ -165,9 +166,12 @@ function tokens(
       result.arrow = tokens(value, 'arrow')
       continue
     }
-    if (key === 'rotation') {
-      if (value !== 'along-edge')
-        throw new TypeError('Invalid label token: rotation.')
+    if (key === 'rotation' || key === 'pathLabelOverlap') {
+      const valid =
+        key === 'rotation'
+          ? value === 'none' || value === 'along-edge'
+          : value === 'avoid' || value === 'allow'
+      if (!valid) throw new TypeError(`Invalid label token: ${key}.`)
       result[key] = value
       continue
     }

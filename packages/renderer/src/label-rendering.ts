@@ -6,6 +6,7 @@ import type {
   RenderSnapshot,
   RenderSize
 } from './contract.js'
+import { legacyLabelBorderWidth } from './label-box.js'
 import { displayDetailAllowsLabel } from './display-detail.js'
 import {
   resolveEdgeGeometries,
@@ -86,17 +87,31 @@ export interface PositionedRenderLabel extends RenderLabel {
   readonly textLayout: LabelTextLayout
   /** Resolved halo stroke width in CSS pixels shared by Canvas and SVG. */
   readonly haloWidth?: number
-  /** Explicit border width fitted inside the measured backing block. */
+  /** Explicit centered backing width in CSS pixels. */
   readonly backgroundBorderWidth?: number
 }
 
-function labelBorder(label: RenderLabel, size: RenderSize) {
-  const width = label.style.backgroundStrokeWidth
-  return width === undefined
-    ? {}
-    : {
-        backgroundBorderWidth: Math.min(width, size.width / 2, size.height / 2)
-      }
+function orientationAndBorder(
+  label: RenderLabel,
+  block: RenderSize,
+  angle: number | undefined
+) {
+  const width = legacyLabelBorderWidth(label.style)
+  return {
+    ...(angle === undefined ? {} : { rotation: angle }),
+    ...(width === undefined ? {} : { backgroundBorderWidth: width }),
+    ...(angle === undefined && !width
+      ? {}
+      : {
+          screenExtent: rotatedLabelSize(
+            {
+              width: block.width + (width ?? 0),
+              height: block.height + (width ?? 0)
+            },
+            angle ?? 0
+          )
+        })
+  }
 }
 
 /** Halo stroke width for a label; explicit option wins over the size default. */
@@ -241,10 +256,6 @@ export function resolveRenderLabelLayouts<NodeData, EdgeData>(
     }
     return result
   }
-  const orientation = (size: RenderSize, angle: number | undefined) =>
-    angle === undefined
-      ? {}
-      : { rotation: angle, screenExtent: rotatedLabelSize(size, angle) }
   if (mode === 'placement') {
     const byId = new Map(snapshot.labels.map((label) => [label.id, label]))
     const fixedOffset = (label: RenderLabel) =>
@@ -303,11 +314,11 @@ export function resolveRenderLabelLayouts<NodeData, EdgeData>(
               ...label,
               screenPoint: item.screenCenter!,
               layoutCenter: item.worldCenter!,
-              ...orientation(
+              ...orientationAndBorder(
+                label,
                 block,
                 edgeLabelFrame(placedLabel, options, geometries)?.angle
               ),
-              ...labelBorder(label, block),
               textLayout: block,
               haloWidth: haloWidth(label)
             })
@@ -405,8 +416,7 @@ export function resolveRenderLabelLayouts<NodeData, EdgeData>(
       return Object.freeze({
         ...label,
         screenPoint: Object.freeze(point),
-        ...orientation(block, frame?.angle),
-        ...labelBorder(label, block),
+        ...orientationAndBorder(label, block, frame?.angle),
         textLayout: block,
         haloWidth: haloWidth(label)
       })
@@ -442,13 +452,21 @@ export function resolveRenderLabelLayouts<NodeData, EdgeData>(
       label.screenPoint,
       label.textLayout,
       label.rotation ?? 0,
-      padding
+      padding + (label.backgroundBorderWidth ?? 0) / 2
     )
-    const allowPathOverlap = pathBoxes !== false && label.rotation !== undefined
+    const allowLegacyOverlap =
+      label.rotation !== undefined &&
+      label.style.rotation === 'along-edge' &&
+      label.style.pathLabelOverlap === 'allow'
+    const allowPathOverlap =
+      pathBoxes !== false &&
+      label.rotation !== undefined &&
+      label.style.rotation !== 'along-edge' &&
+      label.style.pathLabelOverlap === undefined
     const firstRow = Math.floor(Math.max(0, bounds.top) / rowHeight)
     const lastRow = Math.floor(Math.min(height, bounds.bottom) / rowHeight)
     // Only compare labels within overlapping viewport rows.
-    if (priorityOf(label) === 0 && !isAuthored(label)) {
+    if (!allowLegacyOverlap && priorityOf(label) === 0 && !isAuthored(label)) {
       for (let row = firstRow; row <= lastRow; row++) {
         if (
           occupied

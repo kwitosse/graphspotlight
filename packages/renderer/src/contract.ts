@@ -293,11 +293,13 @@ export interface ResolvedLabelStyle {
   readonly lineHeight?: number
   readonly ellipsis?: string
   readonly direction?: 'ltr' | 'rtl'
-  /** Opt-in orientation for ordinary edge labels. */
-  readonly rotation?: 'along-edge'
-  /** Border drawn inside the measured label block. */
+  /** Alpha.2 per-edge orientation. Along-edge uses the geometric midpoint. */
+  readonly rotation?: 'none' | 'along-edge'
+  /** Alpha.2 per-label policy for an along-edge label crossing other labels. */
+  readonly pathLabelOverlap?: 'avoid' | 'allow'
+  /** Color of the backing border. */
   readonly backgroundStroke?: string
-  /** CSS pixels. Omit for one pixel, or set zero to suppress the border. */
+  /** Opt into a centered backing border in CSS pixels. Zero suppresses it. */
   readonly backgroundStrokeWidth?: number
   readonly backgroundFill?: string
   readonly backgroundPadding?: number

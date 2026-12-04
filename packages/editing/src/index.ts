@@ -91,6 +91,11 @@ export type {
   RectangleResizeOptions
 } from './rectangle-resize.js'
 
+export type {
+  LegacyRectangleResizeOptions,
+  RectangleResizeHandle
+} from './legacy-rectangle-resize.js'
+
 export {
   commitNodeArrangement,
   planNodeArrangement

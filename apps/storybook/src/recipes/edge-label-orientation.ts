@@ -9,8 +9,12 @@ import {
 
 const pathStyle = {
   rotation: 'along-edge',
+  pathLabelOverlap: 'allow',
   backgroundStrokeWidth: 3
-} satisfies Pick<ResolvedLabelStyle, 'rotation' | 'backgroundStrokeWidth'>
+} satisfies Pick<
+  ResolvedLabelStyle,
+  'rotation' | 'pathLabelOverlap' | 'backgroundStrokeWidth'
+>
 
 export function mountEdgeLabelOrientation(
   surface: HTMLElement,
@@ -20,20 +24,15 @@ export function mountEdgeLabelOrientation(
   const width = surface.clientWidth
   const height = surface.clientHeight
   const span = Math.min(width / 3, 130)
-  const labels = follow ? { pathLabelOverlap: 'allow' as const } : {}
   const meter = document.createElement('canvas').getContext('2d')
   class InspectLabels extends CanvasGraphRenderer {
     override render(snapshot: RenderSnapshot) {
       super.render(snapshot)
       if (!meter) return
-      const label = resolveRenderLabelLayouts(
-        snapshot,
-        (text, item) => {
-          meter.font = `${item.style.fontWeight} ${item.style.fontSize}px ${item.style.fontFamily}`
-          return meter.measureText(text)
-        },
-        labels
-      ).labels.find((item) => item.ownerType === 'edge')
+      const label = resolveRenderLabelLayouts(snapshot, (text, item) => {
+        meter.font = `${item.style.fontWeight} ${item.style.fontSize}px ${item.style.fontFamily}`
+        return meter.measureText(text)
+      }).labels.find((item) => item.ownerType === 'edge')
       if (!label) return
       const box = label.screenExtent ?? label.textLayout
       reportFootprint(
@@ -65,7 +64,7 @@ export function mountEdgeLabelOrientation(
         }
       ]
     },
-    renderer: new InspectLabels({ labels }),
+    renderer: new InspectLabels(),
     viewport: createViewport({ width, height }),
     theme: {
       label: {

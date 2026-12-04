@@ -119,7 +119,8 @@ function inspectEditingState(state: EdgeEditingState): EdgeEditingState {
 
 export function mountConnectionWorkbench(
   host: HTMLElement,
-  publish: (value: unknown) => void
+  publish: (value: unknown) => void,
+  legacyRectangle = false
 ) {
   const fromAttributes = createPortModel<ServiceData>({
     nodeAttribute: 'jacks'
@@ -239,6 +240,12 @@ export function mountConnectionWorkbench(
     const { ok, reason, message } = failure
     return { ok, reason, message }
   }
+  const rectangleLimits = {
+    minWidth: 40,
+    maxWidth: 160,
+    minHeight: 20,
+    maxHeight: 80
+  } satisfies RectangleResizeOptions
   const diagram = createDiagramTools({
     renderer,
     container: host,
@@ -246,13 +253,9 @@ export function mountConnectionWorkbench(
     ports,
     history,
     tools: { labels: true, bends: true, resize: true },
-    resizeRectangles: {
-      minWidth: 40,
-      maxWidth: 160,
-      minHeight: 20,
-      maxHeight: 80,
-      preserveAspectRatio: false
-    } satisfies RectangleResizeOptions,
+    ...(legacyRectangle
+      ? { resizeRectangles: rectangleLimits }
+      : { rectangles: rectangleLimits }),
     minRadius: 14,
     maxRadius: 56,
     grid: () => 10,
@@ -360,8 +363,9 @@ export function mountConnectionWorkbench(
       },
       diagram: diagram
         .getHandles()
-        .map(({ id, kind, itemType, index, point, corner }) => ({
+        .map(({ id, kind, itemType, index, point, corner, resizeHandle }) => ({
           corner,
+          resizeHandle,
           id,
           kind,
           itemType,
@@ -506,7 +510,16 @@ export function mountConnectionWorkbench(
       inspect()
     },
     resizeBackup(corner: ResizeCorner = 'se') {
-      diagram.resizeRectangle('backup', { width: 120, height: 60 }, corner)
+      if (legacyRectangle) {
+        const node = engine.store.getNode('backup')
+        const size = node && readAppNodeSize(node.attributes)
+        if (size)
+          diagram.resizeRectangle('backup', 'south-east', {
+            x: 120 - size.width,
+            y: 60 - size.height
+          })
+      } else
+        diagram.resizeRectangle('backup', { width: 120, height: 60 }, corner)
       inspect()
     },
     openLabel() {

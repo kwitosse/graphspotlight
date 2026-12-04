@@ -1,3 +1,4 @@
+import { legacyLabelBorderWidth } from './label-box.js'
 import { displayDetailAllowsLabel } from './display-detail.js'
 import type { GraphId } from '@graphspotlight/core'
 import type {
@@ -200,6 +201,8 @@ export function placeLabelsWithGeometry<NodeData, EdgeData>(
             .filter(
               (label) =>
                 usesEdgeLabelFrame(label, options) &&
+                label.style.rotation !== 'along-edge' &&
+                label.style.pathLabelOverlap === undefined &&
                 label.style.visible &&
                 label.text &&
                 displayDetailAllowsLabel(snapshot, label) &&
@@ -293,14 +296,26 @@ export function placeLabelsWithGeometry<NodeData, EdgeData>(
     }
     const frame = edgeLabelFrame(label, options, geometries, allowCheck)
     const allowPathOverlap =
-      frame !== undefined && overlappingPathLabels?.has(label.ownerKey)
-    const size = rotatedLabelSize(measured, frame?.angle ?? 0)
+      frame !== undefined &&
+      label.style.rotation !== 'along-edge' &&
+      label.style.pathLabelOverlap === undefined &&
+      overlappingPathLabels?.has(label.ownerKey)
+    const allowLegacyOverlap =
+      frame !== undefined &&
+      label.style.rotation === 'along-edge' &&
+      label.style.pathLabelOverlap === 'allow'
+    const border = legacyLabelBorderWidth(label.style) ?? 0
+    const size = rotatedLabelSize(
+      { width: measured.width + border, height: measured.height + border },
+      frame?.angle ?? 0
+    )
     const edgeGap = () =>
       gap +
       padding +
       edges.get(label.ownerKey)!.style.strokeWidth * 5 +
       tolerance
     const anchored =
+      !frame &&
       !label.layoutCenter &&
       label.ownerType === 'edge' &&
       label.pathAnchor !== undefined
@@ -353,7 +368,7 @@ export function placeLabelsWithGeometry<NodeData, EdgeData>(
         center,
         measured,
         frame?.angle ?? 0,
-        padding
+        padding + border / 2
       )
       if (
         context.clipToViewport !== false &&
@@ -371,7 +386,10 @@ export function placeLabelsWithGeometry<NodeData, EdgeData>(
         occupied
       ]) {
         for (const box of group) {
-          if (allowPathOverlap && group === occupied && pathBoxes?.has(box))
+          if (
+            group === occupied &&
+            (allowLegacyOverlap || (allowPathOverlap && pathBoxes?.has(box)))
+          )
             continue
           if (!checkBudget()) {
             blocked = true
@@ -786,10 +804,11 @@ function usesEdgeLabelFrame(
   label: RenderLabel,
   options: LabelPlacementOptions
 ) {
+  if (label.ownerType !== 'edge') return false
+  if (label.style.rotation !== undefined)
+    return label.style.rotation === 'along-edge'
   return (
-    label.ownerType === 'edge' &&
-    (label.style.rotation === 'along-edge' ||
-      options.edgeOrientation === 'along-path') &&
+    options.edgeOrientation === 'along-path' &&
     !label.pathAnchor &&
     !label.screenOffset &&
     !label.layoutCenter
@@ -805,7 +824,32 @@ export function edgeLabelFrame(
   if (!usesEdgeLabelFrame(label, options)) return undefined
   const geometry = geometries.get(label.ownerKey)
   if (!geometry) return undefined
-  const points = samplePath(geometry)
+  const legacy = label.style.rotation === 'along-edge'
+  if (legacy && geometry.kind === 'loop') {
+    const sweep = loopSweep(geometry)
+    const theta = geometry.startAngle + sweep / 2
+    return {
+      point: {
+        x: geometry.center.x + geometry.radius * Math.cos(theta),
+        y: geometry.center.y + geometry.radius * Math.sin(theta)
+      },
+      angle:
+        geometry.radius > 0 && sweep !== 0
+          ? legacyUprightAngle(-Math.sin(theta), Math.cos(theta))
+          : 0
+    }
+  }
+  if (legacy && geometry.kind === 'line') {
+    const { source, target } = geometry
+    return {
+      point: { x: (source.x + target.x) / 2, y: (source.y + target.y) / 2 },
+      angle: legacyUprightAngle(target.x - source.x, target.y - source.y)
+    }
+  }
+  const points =
+    legacy && geometry.kind === 'quadratic'
+      ? sampleCurvedPath(geometry, 64)
+      : samplePath(geometry)
   const cumulative = [0]
   for (let i = 1; i < points.length; i++) {
     if (allowCheck && !allowCheck()) return undefined
@@ -823,7 +867,10 @@ export function edgeLabelFrame(
   if (geometry.kind === 'loop') {
     tx = geometry.center.y - y
     ty = x - geometry.center.x
-  } else if (geometry.kind === 'quadratic') {
+  } else if (
+    geometry.kind === 'quadratic' &&
+    (!legacy || cumulative[cumulative.length - 1] > 0)
+  ) {
     // Sample lengths locate the half-length parameter; evaluate the original
     // Bézier there so the tangent does not depend on which chord ended first.
     const t = frame.parameter
@@ -837,10 +884,17 @@ export function edgeLabelFrame(
     tx = bx - ax
     ty = by - ay
   }
+  if (legacy) return { point: { x, y }, angle: legacyUprightAngle(tx, ty) }
   let angle = Math.atan2(ty, tx)
   if (angle > Math.PI / 2) angle -= Math.PI
   if (angle <= -Math.PI / 2) angle += Math.PI
   return { point: { x, y }, angle }
+}
+
+function legacyUprightAngle(x: number, y: number) {
+  if (x === 0 && y === 0) return 0
+  if (Math.abs(x) <= 1e-12 * Math.abs(y)) return -Math.PI / 2
+  return x < 0 ? Math.atan2(-y, -x) : Math.atan2(y, x)
 }
 
 // Keep orientation on accepted bounds during owner-fallback placement without
@@ -928,16 +982,23 @@ export function labelBoxesOverlap(a: CollisionBox, b: CollisionBox): boolean {
 export function samplePath(geometry: EdgePathGeometry): readonly ScreenPoint[] {
   if (geometry.kind === 'polyline') return geometry.points
   if (geometry.kind === 'line') return [geometry.source, geometry.target]
-  return Array.from({ length: 33 }, (_, index) => {
-    const t = index / 32
+  return sampleCurvedPath(geometry, 32)
+}
+type CurvedPath = Extract<EdgePathGeometry, { kind: 'loop' | 'quadratic' }>
+function loopSweep(geometry: Extract<CurvedPath, { kind: 'loop' }>) {
+  const full = Math.PI * 2
+  return geometry.counterclockwise
+    ? -((geometry.startAngle - geometry.endAngle + full) % full)
+    : (geometry.endAngle - geometry.startAngle + full) % full
+}
+function sampleCurvedPath(
+  geometry: CurvedPath,
+  subdivisions: number
+): readonly ScreenPoint[] {
+  return Array.from({ length: subdivisions + 1 }, (_, index) => {
+    const t = index / subdivisions
     if (geometry.kind === 'loop') {
-      const sweep = geometry.counterclockwise
-        ? -(
-            (geometry.startAngle - geometry.endAngle + Math.PI * 2) %
-            (Math.PI * 2)
-          )
-        : (geometry.endAngle - geometry.startAngle + Math.PI * 2) %
-          (Math.PI * 2)
+      const sweep = loopSweep(geometry)
       const angle = geometry.startAngle + sweep * t
       return {
         x: geometry.center.x + Math.cos(angle) * geometry.radius,
