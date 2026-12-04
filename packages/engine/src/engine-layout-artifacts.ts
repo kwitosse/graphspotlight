@@ -315,6 +315,7 @@ export function invalidateNodeMeasurementGeometry<NodeData, EdgeData>(
   runtime.layoutGeometry = null
   runtime.layoutGeometryGeneration++
   clearLayoutArtifacts(runtime)
+  if (runtime.layoutCameraTakeover !== null) runtime.animation?.cancel()
   invalidateActiveLayoutsForGeometryChange(runtime)
   scheduleRenderIfMounted(runtime, 'manual')
 }

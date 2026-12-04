@@ -35,11 +35,41 @@ in-flight layout animation. Geometry changes from style rules, such as node
 radius or label font size, cancel it.
 World-sized renderer labels and strokes resolve from the viewport without
 setting new style rules on a zoom step. Manual camera input, including wheel
-zoom and a direct fit, still interrupts a running layout animation.
+zoom and a direct fit, interrupts a running layout animation by default.
 An old target never overwrites new source data. Drag is a deliberate exception:
 the engine commits current interpolated positions once before drag starts, so
 the grabbed node stays under the pointer instead of snapping to its old source
 position. The interrupted final target is discarded.
+
+## Let manual zoom or fit take over the camera
+
+Opt in per layout animation when a viewer should be able to reframe the graph
+while nodes finish moving:
+
+```ts
+const animation = engine.animateLayoutResult(result, {
+  fitToView: { padding: 40 },
+  cameraUpdates: 'continue-layout'
+})
+```
+
+A wheel zoom, immediate fit or rectangle zoom takes ownership of the camera,
+even when the zoom is already at a limit. The animation keeps interpolating
+positions through to a single publication. It leaves the new camera where the
+user put it, including when the animation originally included a fit. Hosts
+with their own zoom controls can call `engine.setZoomViewport({ zoom, center })`
+to identify a zoom request explicitly. A change in zoom through `setViewport`
+works too. A neutral `setViewport` call retains the existing interruption
+behavior.
+
+Pan, resize, a change to zoom limits or new camera animation can still cancel
+the layout. The opt-in also cancels on changed node measurements, geometry
+rules or a competing source, view or position update. In those cases
+`animation.finished` resolves with `{ status: 'cancelled' }` and the old layout
+target is discarded. Paint-only updates and unchanged measurements can continue.
+
+See the [layout transaction example](/storybook/?path=/story/layout-presentation--layout-transaction)
+for a step-by-step comparison.
 
 For an expand transition, first configure the expanded group view, calculate its
 layout and supply `fromPositions` for visible members using the former group

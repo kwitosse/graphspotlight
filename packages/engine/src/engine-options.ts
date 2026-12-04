@@ -61,6 +61,11 @@ export interface GraphEngineLayoutAnimationOptions
   extends GraphAnimationOptions, GraphEngineLayoutOptions {
   /** Explicit starts for newly visible members, e.g. their former group center. */
   readonly fromPositions?: readonly LayoutNodePosition[]
+  /**
+   * Allow an immediate zoom or fit to take over the camera while positions
+   * keep animating. Defaults to cancelling the layout.
+   */
+  readonly cameraUpdates?: 'cancel' | 'continue-layout'
 }
 
 export interface GraphEngineLayoutApplication {

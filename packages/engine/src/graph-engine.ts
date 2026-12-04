@@ -654,6 +654,13 @@ export class GraphEngine<
     return setViewport(this.state, viewport)
   }
 
+  /** Apply an immediate zoom, including a gesture clamped to the current zoom. */
+  setZoomViewport(viewport: ViewportPartial): ViewportState {
+    return this.state.layoutCameraTakeover === null
+      ? this.setViewport(viewport)
+      : setViewport(this.state, viewport, true)
+  }
+
   getViewportConstraints(): Readonly<ViewportConstraints> | undefined {
     assertActive(this.state)
     return this.state.viewportConstraints
