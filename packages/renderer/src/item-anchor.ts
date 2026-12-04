@@ -1,7 +1,145 @@
-import type { GraphItemAnchor } from './contract.js'
-import { flattenEdgePath } from './edge-crossings.js'
+import type { GraphItemAnchor, RenderNode } from './contract.js'
+import { flattenEdgePath, isTransparentEdgePaint } from './edge-crossings.js'
 import type { EdgePathGeometry } from './edge-geometry.js'
-import type { ScreenPoint, ViewportSize } from './viewport.js'
+import { nodeExtent } from './node-shapes.js'
+import {
+  worldToScreen,
+  type ScreenPoint,
+  type ViewportSize,
+  type ViewportState
+} from './viewport.js'
+
+// Correct roundoff only after geometric clipping has found a visible span.
+function clippedPoint(
+  point: ScreenPoint,
+  viewport: ViewportSize
+): ScreenPoint | undefined {
+  const tolerance = 1e-9
+  if (!(
+    point.x >= -tolerance &&
+    point.x <= viewport.width + tolerance &&
+    point.y >= -tolerance &&
+    point.y <= viewport.height + tolerance
+  ))
+    return undefined
+  return {
+    x: Math.min(viewport.width, Math.max(0, point.x)),
+    y: Math.min(viewport.height, Math.max(0, point.y))
+  }
+}
+
+function halfSpan(
+  along: number,
+  across: number,
+  corner: number,
+  diamond: boolean,
+  offset: number
+): number {
+  if (offset >= across) return 0
+  if (diamond) return along * (1 - offset / across)
+  if (corner === 0 || offset <= across - corner) return along
+  const ratio = (offset - (across - corner)) / corner
+  return along - corner + corner * Math.sqrt(Math.max(0, 1 - ratio * ratio))
+}
+
+/** Intersect a native node body and its Canvas stroke with the viewport. */
+export function visibleNodeAnchor(
+  node: RenderNode,
+  view: ViewportState
+): GraphItemAnchor | undefined {
+  const center = worldToScreen(view, node.position)
+  const extent = nodeExtent(node)
+  const width = extent.x * view.zoom
+  const height = extent.y * view.zoom
+  const stroke = isTransparentEdgePaint(node.style.stroke)
+    ? 0
+    : Math.max(0, node.style.strokeWidth / 2)
+  const hasFill = !isTransparentEdgePaint(node.style.fill)
+  if (
+    width <= 0 ||
+    height <= 0 ||
+    view.width <= 0 ||
+    view.height <= 0 ||
+    ![center.x, center.y, width, height, stroke].every(Number.isFinite) ||
+    (!hasFill && stroke === 0)
+  )
+    return undefined
+
+  const shape = node.boundary === 'rectangle' ? 'square' : node.style.shape
+  const diamond = shape === 'diamond'
+  const padding = diamond ? stroke * Math.SQRT2 : stroke
+  const corner =
+    shape === 'circle'
+      ? width
+      : shape === 'rounded-rect'
+        ? Math.min(width, height) / 4
+        : 0
+  const x = [-center.x, view.width - center.x] as const
+  const y = [-center.y, view.height - center.y] as const
+  const clipAxis = (
+    along: number,
+    across: number,
+    axis: typeof x,
+    cross: typeof y
+  ) => {
+    // The widest slice of the outer contour is the one nearest its center.
+    const nearest = Math.max(0, cross[0], -cross[1])
+    const outer = halfSpan(
+      along + padding,
+      across + padding,
+      corner > 0 ? corner + stroke : 0,
+      diamond,
+      nearest
+    )
+    let min = Math.max(axis[0], -outer)
+    let max = Math.min(axis[1], outer)
+    if (!hasFill && along > padding && across > padding) {
+      // A slice wholly inside the transparent interior cannot contribute to
+      // the anchor. The farthest cross coordinate is the last to leave it.
+      const farthest = Math.max(-cross[0], cross[1])
+      const inner = halfSpan(
+        along - padding,
+        across - padding,
+        Math.max(0, corner - stroke),
+        diamond,
+        farthest
+      )
+      const beforeInterior = min < -inner
+      const afterInterior = max > inner
+      if (!beforeInterior && !afterInterior) return null
+      if (!beforeInterior) min = Math.max(min, inner)
+      if (!afterInterior) max = Math.min(max, -inner)
+    }
+    return min < max ? ([min, max] as const) : null
+  }
+  const horizontal = clipAxis(width, height, x, y)
+  const vertical = clipAxis(height, width, y, x)
+  if (!horizontal || !vertical) return undefined
+  const topLeft = clippedPoint(
+    { x: center.x + horizontal[0], y: center.y + vertical[0] },
+    view
+  )
+  const bottomRight = clippedPoint(
+    { x: center.x + horizontal[1], y: center.y + vertical[1] },
+    view
+  )
+  if (
+    !topLeft ||
+    !bottomRight ||
+    topLeft.x >= bottomRight.x ||
+    topLeft.y >= bottomRight.y
+  )
+    return undefined
+  return {
+    type: 'node',
+    bounds: {
+      left: topLeft.x,
+      top: topLeft.y,
+      right: bottomRight.x,
+      bottom: bottomRight.y
+    }
+  }
+}
 
 function visibleSegment(
   start: ScreenPoint,
@@ -30,11 +168,15 @@ function visibleSegment(
   }
   const length = Math.hypot(dx, dy) * (to - from)
   if (!Number.isFinite(length) || length <= 0) return null
-  return {
-    source: { x: start.x + dx * from, y: start.y + dy * from },
-    target: { x: start.x + dx * to, y: start.y + dy * to },
-    length
-  }
+  const source = clippedPoint(
+    { x: start.x + dx * from, y: start.y + dy * from },
+    viewport
+  )
+  const target = clippedPoint(
+    { x: start.x + dx * to, y: start.y + dy * to },
+    viewport
+  )
+  return source && target ? { source, target, length } : null
 }
 
 // Split the actual Canvas arc at its intersections with the viewport.
@@ -100,9 +242,12 @@ function visibleLoopAnchor(
   let remaining = total / 2
   for (const { from, to } of visible) {
     if (remaining <= to - from) {
-      const source = at(visible[0].from)
-      const target = at(visible[visible.length - 1].to)
-      return { type: 'edge', source, target, midpoint: at(from + remaining) }
+      const source = clippedPoint(at(visible[0].from), view)
+      const target = clippedPoint(at(visible[visible.length - 1].to), view)
+      const midpoint = clippedPoint(at(from + remaining), view)
+      return source && target && midpoint
+        ? { type: 'edge', source, target, midpoint }
+        : undefined
     }
     remaining -= to - from
   }

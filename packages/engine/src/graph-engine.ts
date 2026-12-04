@@ -522,10 +522,14 @@ export class GraphEngine<
       const worldPoint = anchor
         ? screenToWorld(snapshot.viewport, screenPoint)
         : world
+      const { width, height } = snapshot.viewport
+      // Painted anchors can lie on a clip boundary. Logical points retain
+      // the same half-open viewport as ordinary pointer coordinates.
       return screenPoint.x >= 0 &&
-        screenPoint.x < snapshot.viewport.width &&
         screenPoint.y >= 0 &&
-        screenPoint.y < snapshot.viewport.height
+        (anchor
+          ? screenPoint.x <= width && screenPoint.y <= height
+          : screenPoint.x < width && screenPoint.y < height)
         ? { worldPoint, screenPoint }
         : null
     }

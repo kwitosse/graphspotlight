@@ -252,6 +252,104 @@ describe('CanvasGraphRenderer', () => {
     }
   })
 
+  it('clips actual native node paint rather than the corners of its bounding box', () => {
+    const renderer = new CanvasGraphRenderer()
+    const base = createSnapshot()
+    const viewport = createViewport({ width: 400, height: 240 })
+    renderer.mount(
+      new FakeContainer(
+        new FakeCanvas(new FakeCanvasContext())
+      ) as unknown as HTMLElement
+    )
+    renderer.resize(viewport)
+    const anchorFor = (
+      x: number,
+      y: number,
+      shape: 'circle' | 'diamond' | 'rounded-rect',
+      strokeWidth = 2,
+      fill = '#d00',
+      radius = 20
+    ) => {
+      const node = base.nodes[0]
+      renderer.render({
+        ...base,
+        viewport,
+        edges: [],
+        labels: [],
+        nodes: [
+          {
+            ...node,
+            radius,
+            size: { width: radius * 2, height: radius * 2 },
+            position: { x: x - 200, y: y - 120 },
+            style: { ...node.style, fill, shape, stroke: '#d00', strokeWidth }
+          }
+        ]
+      })
+      return renderer.getItemAnchor({ type: 'node', id: node.id }, viewport)
+    }
+    expect(anchorFor(-16, -16, 'circle')).toBeUndefined()
+    expect(anchorFor(-16, -16, 'circle', 4)).toBeUndefined()
+    const circle = anchorFor(-14, -14, 'circle', 2, 'transparent')
+    expect(circle).toMatchObject({ type: 'node', bounds: { left: 0, top: 0 } })
+    if (circle?.type !== 'node') throw new Error('Missing circular stroke')
+    expect(circle.bounds.right).toBeCloseTo(Math.sqrt(21 ** 2 - 14 ** 2) - 14)
+    expect(circle.bounds.bottom).toBeCloseTo(circle.bounds.right)
+    expect(anchorFor(200, 120, 'circle', 2, 'transparent', 300)).toBeUndefined()
+    expect(anchorFor(-19.5, -19.5, 'rounded-rect')).toBeUndefined()
+    expect(anchorFor(-19, -19, 'rounded-rect')).toBeDefined()
+    expect(anchorFor(-16, -16, 'diamond')).toBeUndefined()
+    const miter = anchorFor(-23, 60, 'diamond', 6, 'transparent')
+    if (miter?.type !== 'node') throw new Error('Missing diamond miter')
+    const tip = 20 + 3 * Math.SQRT2 - 23
+    expect(miter.bounds.right).toBeCloseTo(tip)
+    expect(miter.bounds.top).toBeCloseTo(60 - tip)
+    expect(miter.bounds.bottom).toBeCloseTo(60 + tip)
+    renderer.unmount()
+  })
+
+  it('keeps a visible loop midpoint on the clipped viewport boundary', () => {
+    const renderer = new CanvasGraphRenderer()
+    const base = createSnapshot()
+    const viewport = createViewport({
+      width: 400,
+      height: 240,
+      center: { x: 0, y: -8 }
+    })
+    const node = {
+      ...base.nodes[0],
+      radius: 20,
+      size: { width: 40, height: 40 },
+      position: { x: 100, y: -87 }
+    }
+    renderer.mount(
+      new FakeContainer(
+        new FakeCanvas(new FakeCanvasContext())
+      ) as unknown as HTMLElement
+    )
+    renderer.resize(viewport)
+    renderer.render({
+      ...base,
+      viewport,
+      nodes: [node],
+      labels: [],
+      edges: [
+        {
+          ...base.edges[0],
+          targetKey: node.key,
+          targetId: node.id,
+          sourcePoint: node.position,
+          targetPoint: node.position
+        }
+      ]
+    })
+    const anchor = renderer.getItemAnchor({ type: 'edge', id: 'ab' }, viewport)
+    if (anchor?.type !== 'edge') throw new Error('Missing clipped loop anchor')
+    expect(anchor.midpoint.y).toBe(0)
+    expect(anchor.midpoint.x).toBeCloseTo(300 + Math.sqrt(23 ** 2 - 7 ** 2))
+    renderer.unmount()
+  })
+
   it('anchors a clipped self-loop fallback on the actual arc rather than its label', () => {
     const renderer = new CanvasGraphRenderer({ pixelRatio: () => 1 })
     const base = createSnapshot()

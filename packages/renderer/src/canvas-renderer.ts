@@ -80,8 +80,8 @@ import {
   inViewport,
   type SpatialScene
 } from './spatial-scene.js'
-import { visibleEdgeAnchor } from './item-anchor.js'
-import { nodeContains, nodeExtent, traceNodeShape } from './node-shapes.js'
+import { visibleEdgeAnchor, visibleNodeAnchor } from './item-anchor.js'
+import { nodeContains, traceNodeShape } from './node-shapes.js'
 import {
   resolveImageExportOptions,
   selectImageExportSnapshot,
@@ -1261,28 +1261,7 @@ export class CanvasGraphRenderer<
         visuals?.nodes.has(key)
       )
         return undefined
-      const stroke = isTransparentEdgePaint(node.style.stroke)
-        ? 0
-        : node.style.strokeWidth / 2
-      if (stroke <= 0 && isTransparentEdgePaint(node.style.fill))
-        return undefined
-      const padding =
-        node.boundary !== 'rectangle' && node.style.shape === 'diamond'
-          ? stroke * Math.SQRT2
-          : stroke
-      const center = worldToScreen(view, node.position)
-      const extent = nodeExtent(node)
-      const halfWidth = extent.x * view.zoom + padding
-      const halfHeight = extent.y * view.zoom + padding
-      const bounds = {
-        left: Math.max(0, center.x - halfWidth),
-        top: Math.max(0, center.y - halfHeight),
-        right: Math.min(view.width, center.x + halfWidth),
-        bottom: Math.min(view.height, center.y + halfHeight)
-      }
-      if (bounds.left < bounds.right && bounds.top < bounds.bottom)
-        return { type: 'node', bounds }
-      return undefined
+      return visibleNodeAnchor(node, view)
     }
 
     const edge = snapshot.edges.find((candidate) => candidate.key === key)

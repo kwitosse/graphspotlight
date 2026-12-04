@@ -147,6 +147,55 @@ describe('GraphEngine', () => {
     })
   })
 
+  it('allows a rendered focus anchor on a clip boundary and rejects points beyond it', () => {
+    let anchorX = 400
+    const renderer: GraphEngineRenderer = {
+      mount: vi.fn(),
+      unmount: vi.fn(),
+      resize: vi.fn(),
+      render: vi.fn(),
+      pick: () => null,
+      getItemAnchor: (item) =>
+        item.type === 'edge'
+          ? {
+              type: 'edge',
+              source: { x: 398, y: 230 },
+              target: { x: 398, y: 235 },
+              midpoint: { x: anchorX, y: 240 }
+            }
+          : undefined
+    }
+    const engine = createGraphEngine({
+      graph: {
+        nodes: [
+          { id: 'box', position: { x: 0, y: 0 } },
+          { id: 'off', position: { x: 200, y: 120 } }
+        ],
+        edges: [{ id: 'loop', source: 'off', target: 'off' }]
+      },
+      renderer,
+      resizeObserverFactory: null
+    })
+    engine.mount(testContainer({ width: 400, height: 240 }))
+    engine.setInteractionState({ focusedEdgeId: 'loop' })
+    const fallback = { type: 'node' as const, id: 'box' }
+    expect(engine.pickFocused(fallback, true)).toMatchObject({
+      type: 'edge',
+      edgeId: 'loop',
+      screenPoint: { x: 400, y: 240 }
+    })
+    expect(engine.pickFocused(fallback)).toMatchObject({
+      type: 'node',
+      nodeId: 'box'
+    })
+    anchorX = 400.000000001
+    expect(engine.pickFocused(fallback, true)).toMatchObject({
+      type: 'node',
+      nodeId: 'box'
+    })
+    engine.destroy()
+  })
+
   it('constructs with an existing GraphStore', () => {
     const store = createGraphStore({
       nodes: [{ id: 1 }, { id: 2 }],
