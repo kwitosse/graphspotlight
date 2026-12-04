@@ -36,6 +36,20 @@ are suppressed. Node/edge picking and source graph membership remain unchanged.
 The default `all` mode and existing `automatic` suppression mode remain available.
 `placement` is a separate opt-in policy for diagrams that need alternatives.
 
+## Keep edge labels on their routes
+
+Set `labels: { mode: 'placement', edgeLabelPlacement: 'on-path' }` to try
+several centers along each ordinary edge's visible route. Node labels are
+placed first. Edge label boxes avoid node bodies, placed node names, arrow
+markers and supplied obstacles. They may overlap other edge labels and cross
+strokes. Explicit path anchors, screen offsets and layout centers retain their
+placement rules. With `edgeOrientation: 'along-path'`, text still follows the
+route direction at its midpoint.
+
+The default is `'around-path'`. A route may have no fitting tested position at
+the current camera. The placement report marks that label as `conflict`, or
+`budget` if the search runs out of checks or time.
+
 ## Inspect and reuse results
 
 After a successful placement-mode render:
