@@ -30,7 +30,11 @@ and deterministic tests.
 Use `engine.getFitViewport()` to calculate a camera target for the current
 scene. It leaves the live camera, motion and render scheduling untouched.
 Mounted Canvas remeasures node and edge footprints and labels at candidate
-zooms, including fixed screen offsets. It reserves space for labels that
+zooms, including fixed screen offsets. When inward CSS offsets make both zoom
+limits too large, the search narrows toward the minimum extent of the scene
+before looking for the largest fitting zoom. Measurement work is bounded.
+For custom visuals whose bounds vary arbitrarily with zoom, disjoint fitting
+ranges remain best effort. The fit reserves space for labels that
 automatic zoom or collision rules might hide. Arbitrary overlay layers stay
 outside this calculation. Without a renderer that supplies measured bounds,
 the engine uses its existing rendered-extent estimate. Use `extent: 'positions'`
