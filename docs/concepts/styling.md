@@ -116,8 +116,17 @@ defaults as its base, so passing `{}` restores those defaults. Passing
 palette resolved from the engine's creation options. Use
 `engine.getInteractionStyles()` to read the immutable effective palette.
 The engine validates the entire palette before applying it and keeps the
-same graph, selection, viewport and renderer. A region capture tied to
-the previous rendering can become stale.
+same graph, selection, viewport and renderer. Reapplying an equivalent
+resolved palette preserves a region selection in progress. A different palette
+can invalidate its capture.
+
+Endpoint markers have their own defaults. When an interaction overlay supplies
+`startMarker` or `endMarker`, omitted marker fields use the standard shape
+`triangle` and size `8` CSS pixels. This also applies in `'replace'` mode.
+For example, on an edge with a theme marker of `{ shape: 'diamond', size: 23 }`,
+`endMarker: { size: 17 }` produces a triangle of size 17 and
+`endMarker: { shape: 'bar' }` produces a bar of size 8. Omit the entire
+`endMarker` field to keep the underlying marker.
 
 Interaction stroke widths use CSS pixels by default. In SDK versions with
 the H23 `CanvasGraphRenderer.worldEdgeStroke` option, configure world units on
