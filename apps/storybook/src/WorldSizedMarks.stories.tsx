@@ -8,8 +8,10 @@ export default {
   id: 'world-sized-marks'
 }
 
+const storyTitle = 'Compare world sizes and CSS pixels'
+
 export const CompareUnits = {
-  name: 'Compare world sizes and CSS pixels',
+  name: storyTitle,
   render: function WorldSizedMarks() {
     const surface = useRef<HTMLDivElement>(null)
     const demo = useRef<ReturnType<typeof mountWorldSizedMarks> | null>(null)
@@ -35,6 +37,7 @@ export const CompareUnits = {
     }, [worldSized, zoom])
     return (
       <Chrome>
+        <h1>{storyTitle}</h1>
         <label>
           <input
             type="checkbox"
