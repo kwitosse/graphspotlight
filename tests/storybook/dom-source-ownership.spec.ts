@@ -97,7 +97,11 @@ test('DOM input ownership defers live refresh, preserves drag and passes overlay
     currentBounds.x + current.screenPoint.x,
     currentBounds.y + current.screenPoint.y
   )
-  // Compare menu and tooltip from the frame that includes the hover style.
+  // Select the same target for the keyboard menu and wait for its painted style.
+  await page.mouse.click(
+    currentBounds.x + current.screenPoint.x,
+    currentBounds.y + current.screenPoint.y
+  )
   await page.evaluate(
     () =>
       new Promise<void>((resolve) => {
