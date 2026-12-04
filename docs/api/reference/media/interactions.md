@@ -140,6 +140,28 @@ Keyboard-triggered menus should provide the screen point where the menu should
 open, such as the focused item center or viewport center, and pass
 `{ trigger: 'keyboard' }`.
 
+On a focusable Vanilla surface, `attachGraphInput` can send the same intents
+through `onContextMenu`. Menu and Shift+F10 prefer the focused item, then the
+last clicked item if it is still under its anchor. A graph-owned touch
+long press uses the existing `policy.longPressMs` timer. Overlays and
+page-owned touches keep their own input.
+
+```ts
+const detach = attachGraphInput(surface, engine, renderer, {
+  rightButtonPan: true,
+  onContextMenu(event) {
+    event.nativeEvent.preventDefault()
+    openMenu(event)
+  }
+})
+```
+
+`rightButtonPan` defaults to false and respects `policy.pan` and
+`policy.dragThresholdPx`. A short right click requests a menu. Crossing the
+threshold pans without selecting a node, dragging it or opening its menu.
+When browsers emit the native menu on button-down, the opt-in defers the
+graph action until release and suppresses that early browser menu.
+
 ## Tooltips
 
 `tooltipEventFromPick` creates node, edge, or canvas tooltip intent payloads

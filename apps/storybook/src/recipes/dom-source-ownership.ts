@@ -6,6 +6,7 @@ import {
   isGraphWheelTarget,
   type GraphDomInputHandle,
   type GraphDomInputOptions,
+  type GraphInputHost,
   type GraphSourceUpdatePolicy,
   type GraphSourceUpdateResult
 } from '@graphspotlight/interactions'
@@ -33,6 +34,8 @@ export function mountDomSourceOwnership(
 ) {
   const renderer = new CanvasGraphRenderer()
   const engine = createGraphEngine({ graph: initialGraph, renderer })
+  const inputHost: GraphInputHost = engine
+  let contextMenu: { type: string; trigger: string } | undefined
   let activity = 'ready'
   let updateResult: GraphSourceUpdateResult | undefined
   let dragStatus: string | undefined
@@ -61,6 +64,8 @@ export function mountDomSourceOwnership(
       targetPolicy,
       escapeOwnedByGraph,
       focused: host.ownerDocument.activeElement === host,
+      focusedTarget: inputHost.pickFocused?.()?.type,
+      contextMenu,
       zoomPhases: zoomPhases.slice(-4)
     })
   }
@@ -96,6 +101,12 @@ export function mountDomSourceOwnership(
   const getOptions = (): GraphDomInputOptions => ({
     initialGraph,
     focusOnPointerDown: true,
+    rightButtonPan: true,
+    onContextMenu(event) {
+      event.nativeEvent.preventDefault()
+      contextMenu = { type: event.type, trigger: event.trigger }
+      report()
+    },
     onDeferredGraphUpdateError(error) {
       activity = error instanceof Error ? error.message : String(error)
       report()
