@@ -41,9 +41,11 @@ editing.enable()
 
 For a node that declares no ports, use
 `gestures: { createFromNode: (_node, event) => event.shiftKey }` to opt into
-Shift-drag as a connection gesture. Unmodified node-body drags keep their
-configured viewer behavior. Port handles keep priority, and existing connection
-rules still validate the new edge.
+Shift-drag as a connection gesture, or set `createFromNode: true` to accept
+unmodified drags too. The body connection starts after moving more than four
+CSS pixels. A click still uses the viewer's selection and focus policy.
+Resize handles keep their tool action, and ports retain their immediate drag
+behavior. Existing connection rules still validate the new edge.
 
 Every gesture is checked against the port rules before it changes the store.
 The same checks run headless: `validateConnection`, `planReconnect`,

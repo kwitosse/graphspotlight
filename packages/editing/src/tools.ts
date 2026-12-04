@@ -31,6 +31,7 @@ import {
   type EditTransaction
 } from './history.js'
 import { createPortModel, nodeHalfExtent, type PortModel } from './ports.js'
+import { registerResizeHitTest } from './resize-handle-claims.js'
 
 export type DiagramToolKind =
   'resize' | 'bend-move' | 'bend-add' | 'bend-remove' | 'label'
@@ -720,6 +721,15 @@ export function createDiagramTools<N = unknown, E = unknown>(
       }
       container.addEventListener('lostpointercapture', onPointerCancel, true)
       windowTarget?.addEventListener('blur', cancelLostInput)
+      const unregisterResize = registerResizeHitTest(
+        container,
+        (at) =>
+          engine === activeEngine &&
+          gesture === null &&
+          rectangle === null &&
+          editor === null &&
+          hit(at)?.kind === 'resize'
+      )
       const unsubscribe = activeEngine.store.onAny(() => {
         if (
           rectangle &&
@@ -728,6 +738,7 @@ export function createDiagramTools<N = unknown, E = unknown>(
           finish(false, 'source-change')
       })
       scope.onCleanup(() => {
+        unregisterResize()
         unsubscribe()
         container.removeEventListener(
           'lostpointercapture',

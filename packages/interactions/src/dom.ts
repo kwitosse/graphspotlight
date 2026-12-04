@@ -71,6 +71,10 @@ export interface GraphDomInputOptions<
   readonly onDeferredGraphUpdateError?: (error: unknown) => void
 }
 
+// Editing can offer a normal viewer press and take it over after movement.
+// Both SDK packages see the original DOM event, including through React.
+const nodeBodyPressKey = Symbol.for('graphspotlight.editing.nodeBodyPress')
+
 /** Apply the shared DOM ownership and focus rules for an accepted pointer down. */
 export function handleGraphPointerDown(
   surface: HTMLElement,
@@ -87,6 +91,18 @@ export function handleGraphPointerDown(
   )
     return
   if (!controller.pointerDown(input)) return
+  const press = input.nativeEvent
+    ? (Reflect.get(input.nativeEvent, nodeBodyPressKey) as
+        { releaseViewerPress?: () => void } | undefined)
+    : undefined
+  if (
+    press &&
+    'pointerCancel' in controller &&
+    typeof controller.pointerCancel === 'function'
+  ) {
+    const { pointerCancel } = controller
+    press.releaseViewerPress = () => pointerCancel(input.pointerId)
+  }
   preventDefault()
   if (focusOnPointerDown) surface.focus?.({ preventScroll: true })
 }
