@@ -26,7 +26,9 @@ test('compare-renderers keeps world edge widths in the Canvas fallback', async (
     'data-interaction-stroke',
     '10'
   )
-  await page.getByLabel('Renderer', { exact: true }).selectOption('webgl')
+  await page
+    .getByRole('combobox', { name: 'Renderer', exact: true })
+    .selectOption('webgl')
   const status = page.getByLabel('Native stroke status')
   await expect(status).toHaveText('WebGL · 14.00 CSS px edge stroke')
   await page.getByRole('checkbox', { name: 'Dashed edge' }).check()
