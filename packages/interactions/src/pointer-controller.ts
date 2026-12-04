@@ -162,6 +162,12 @@ export interface GraphInputDoubleClickZoomEvent {
   readonly viewport: ViewportState
 }
 
+/** A moving pan has one start and one completion or cancellation. */
+export type GraphInputPanLifecycleEvent =
+  | { readonly phase: 'started' }
+  | { readonly phase: 'completed' }
+  | { readonly phase: 'cancelled'; readonly reason: string }
+
 export interface GraphInputControllerOptions<N = unknown, E = unknown> {
   readonly policy?: GraphInputPolicy | (() => GraphInputPolicy)
   readonly onCapture?: (pointerId: number, captured: boolean) => void
@@ -187,6 +193,7 @@ export interface GraphInputControllerOptions<N = unknown, E = unknown> {
   ) => void
   /** Reports a cancelled, captured pan once after its input has been released. */
   readonly onPanCancel?: (reason: string) => void
+  readonly onPanLifecycle?: (event: GraphInputPanLifecycleEvent) => void
   readonly onDragStart?: (event: GraphInputDragEvent<N>) => void
   readonly onDrag?: (event: GraphInputDragEvent<N>) => void
   readonly onDragEnd?: (event: GraphInputDragEvent<N>) => void
@@ -361,6 +368,17 @@ export function createGraphInputController<N, E>(
     }
   }
   let hoverLabel: LabelHit | undefined
+  let panStarted = false
+  const takePanEnd = (reason?: string) => {
+    if (!panStarted) return
+    panStarted = false
+    return () =>
+      options.onPanLifecycle?.(
+        reason === undefined
+          ? { phase: 'completed' }
+          : { phase: 'cancelled', reason }
+      )
+  }
   const policy = (): Required<GraphInputPolicy> => {
     const source =
       typeof options.policy === 'function'
@@ -1165,6 +1183,7 @@ export function createGraphInputController<N, E>(
         errors.push(error)
       }
     }
+    const endPan = takePanEnd(reason)
     attempt(() => invalidatePendingRegion(reason))
     attempt(endGestureMotion)
     clearTimer()
@@ -1215,6 +1234,7 @@ export function createGraphInputController<N, E>(
     for (const id of ids)
       if (!pointers.has(id)) attempt(() => options.onCapture?.(id, false))
     if (wasPanning) attempt(() => options.onPanCancel?.(reason))
+    if (endPan) attempt(endPan)
     if (errors.length)
       throw new AggregateError(errors, 'Graph gesture cleanup failed.')
   }
@@ -1269,6 +1289,8 @@ export function createGraphInputController<N, E>(
         endDrag(first, 'pinch')
         if (disposed || !pointers.has(first.pointerId)) return false
         pan = DEFAULT_PAN_STATE
+        takePanEnd('pinch')?.()
+        if (disposed || !pointers.has(first.pointerId)) return false
         suppressClick = true
         longPressed = false
         pointers.set(input.pointerId, input)
@@ -1717,7 +1739,20 @@ export function createGraphInputController<N, E>(
           screenPoint: input.point,
           pointerId: input.pointerId
         }).state
-        if (pan.currentViewport !== null) viewport(pan.currentViewport)
+        if (pan.currentViewport !== null) {
+          const next = pan.currentViewport
+          if (!panStarted && options.onPanLifecycle && viewportChanged(next)) {
+            panStarted = true
+            options.onPanLifecycle({ phase: 'started' })
+            if (
+              disposed ||
+              !pointers.has(input.pointerId) ||
+              pan.currentViewport !== next
+            )
+              return false
+          }
+          viewport(next)
+        }
       }
       return true
     },
@@ -1751,6 +1786,7 @@ export function createGraphInputController<N, E>(
       }
       const p = policy(),
         wasPinch = pinch !== null
+      const endPan = takePanEnd()
       endGestureMotion()
       pointers.delete(input.pointerId)
       options.onCapture?.(input.pointerId, false)
@@ -1773,6 +1809,7 @@ export function createGraphInputController<N, E>(
       const revision = gestureRevision
       const operation = modifiedClickSelection
       endDrag(input)
+      endPan?.()
       if (click) commitClick(input, p, operation, revision)
       return true
     },

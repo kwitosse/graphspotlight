@@ -52,6 +52,7 @@ function setup(
     onDragEnd = vi.fn(),
     onDragLifecycle = vi.fn(),
     onPanCancel = vi.fn(),
+    onPanLifecycle = vi.fn(),
     capture = vi.fn(),
     long = vi.fn(),
     hover = vi.fn(),
@@ -86,6 +87,7 @@ function setup(
       onDragEnd,
       onDragLifecycle,
       onPanCancel,
+      onPanLifecycle,
       onCapture: capture,
       onLongPress: long,
       onSelectionChange,
@@ -101,6 +103,7 @@ function setup(
     onDragEnd,
     onDragLifecycle,
     onPanCancel,
+    onPanLifecycle,
     capture,
     long,
     onSelectionChange,
@@ -109,6 +112,22 @@ function setup(
   }
 }
 describe('shared pointer gestures', () => {
+  it('reports one pan cancellation only after actual movement', () => {
+    const input = setup()
+    input.controller.pointerDown(touch(1, 60))
+    input.controller.pointerMove(touch(1, 62))
+    expect(input.onPanLifecycle).not.toHaveBeenCalled()
+    input.controller.pointerMove(touch(1, 100))
+    input.controller.pointerCancel(1, 'lost-pointer-capture')
+    input.controller.pointerCancel(1)
+    input.controller.pointerUp(touch(1, 100))
+    expect(input.onPanLifecycle.mock.calls).toEqual([
+      [{ phase: 'started' }],
+      [{ phase: 'cancelled', reason: 'lost-pointer-capture' }]
+    ])
+    expect(input.onPanCancel.mock.calls).toEqual([['lost-pointer-capture']])
+  })
+
   it('refreshes independent label metadata on one owner without owner-state churn', () => {
     const label = (id: string, text = id): PickResult => ({
       ...node,
