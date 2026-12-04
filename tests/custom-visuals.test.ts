@@ -400,16 +400,21 @@ describe('custom Canvas visuals', () => {
 
   it('lets a measured replacement control painting and point picking without moving its edge boundary', () => {
     const draw = vi.fn()
+    const replacement: CanvasNodeVisual = {
+      ...donut,
+      measuredBody: 'replace',
+      draw
+    }
     class MeasuredReplacement implements CanvasNodeVisual {
       get measuredBody() {
-        return 'replace' as const
+        return replacement.measuredBody
       }
       bounds = donut.bounds
       hitTest = donut.hitTest
       draw = draw
     }
     const renderer = new CanvasGraphRenderer({
-      visuals: { node: () => new MeasuredReplacement() }
+      visuals: { node: () => replacement }
     })
     const context = mounted(renderer)
     const snapshot = freezeRenderSnapshot({
@@ -428,10 +433,12 @@ describe('custom Canvas visuals', () => {
       nodeId: 'a'
     })
     expect(renderer.pick({ x: 119, y: 119 }, snapshot).type).toBe('canvas')
-    expect(resolveEdgeGeometries(snapshot).get('ab')?.source).toEqual({
-      x: 120,
-      y: 100
+    expect(resolveEdgeGeometries(snapshot).get('ab')).toMatchObject({
+      source: { x: 120, y: 100 }
     })
+    renderer.setVisuals({ node: () => new MeasuredReplacement() })
+    expect(renderer.pick({ x: 100, y: 100 }, snapshot).type).toBe('canvas')
+    expect(renderer.pick({ x: 111, y: 100 }, snapshot).type).toBe('node')
     renderer.destroy()
   })
   it('captures prototype methods while retaining their application-owned receiver', () => {
