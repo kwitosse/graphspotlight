@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { createGraphEngine } from '@graphspotlight/engine'
 import {
   resolveImageExportOptions,
   selectImageExportSnapshot
@@ -208,6 +209,234 @@ afterEach(() => {
 })
 
 describe('CanvasGraphRenderer', () => {
+  it('fits fixed CSS label offsets at the target zoom without publishing a frame', async () => {
+    const context = new FakeCanvasContext()
+    const renderer = new CanvasGraphRenderer({ labels: { haloWidth: 0 } })
+    const schedule = vi.fn(() => 1)
+    const engine = createGraphEngine({
+      graph: {
+        nodes: [
+          { id: 'left', position: { x: -50, y: 0 } },
+          { id: 'right', position: { x: 50, y: 0 } }
+        ]
+      },
+      renderer,
+      viewport: createViewport({ width: 300, height: 220 }),
+      theme: { node: { radius: 1, strokeWidth: 0 } },
+      resizeObserverFactory: null,
+      renderScheduler: { schedule, cancel: vi.fn() }
+    })
+    engine.setAdditionalLabels([
+      {
+        id: 'left-label',
+        ownerType: 'node',
+        ownerId: 'left',
+        text: 'L',
+        screenOffset: { x: -23.5, y: 0 }
+      },
+      {
+        id: 'right-label',
+        ownerType: 'node',
+        ownerId: 'right',
+        text: 'R',
+        screenOffset: { x: 23.5, y: 0 }
+      }
+    ])
+    const container = Object.assign(
+      new FakeContainer(new FakeCanvas(context)),
+      {
+        clientWidth: 300,
+        clientHeight: 220
+      }
+    ) as unknown as HTMLElement
+    engine.mount(container)
+    const lifecycle = vi.fn()
+    const source = vi.fn()
+    engine.onAnyLifecycle(lifecycle)
+    engine.onAny(source)
+    const targets = [0.5, 1.8].map((zoom) => {
+      engine.setViewport({ zoom, center: { x: zoom * 200, y: -30 } })
+      engine.render()
+      lifecycle.mockClear()
+      source.mockClear()
+      schedule.mockClear()
+      const camera = engine.getViewport()
+      const paintCount = context.commands.length
+      const target = engine.getFitViewport({ padding: 20 })
+      expect(engine.getViewport()).toBe(camera)
+      expect(context.commands).toHaveLength(paintCount)
+      expect(lifecycle).not.toHaveBeenCalled()
+      expect(source).not.toHaveBeenCalled()
+      expect(schedule).not.toHaveBeenCalled()
+      return target
+    })
+    expect(targets[0]).toEqual(targets[1])
+    const target = targets[0]!
+    expect(target.zoom).toBeCloseTo(2, 5)
+    await engine.animateViewport(target, { reducedMotion: true }).finished
+    engine.render()
+    for (const x of [26.5, 273.5]) {
+      let hit = null
+      for (let y = 20; y < 200 && !hit; y++) hit = renderer.pickLabel({ x, y })
+      expect(hit).not.toBeNull()
+      const box = hit!.label.bounds
+      expect(box.left).toBeGreaterThanOrEqual(20 - 1e-4)
+      expect(box.right).toBeLessThanOrEqual(280 + 1e-4)
+      expect(box.top).toBeGreaterThanOrEqual(20 - 1e-4)
+      expect(box.bottom).toBeLessThanOrEqual(200 + 1e-4)
+    }
+    engine.destroy()
+  })
+
+  it.each([1024, 10000])(
+    'finds narrow native fit windows below maxZoom %s',
+    (maxZoom) => {
+      const minimumFit = 2.3333333283
+      const maximumFit = minimumFit + 1e-8
+      const distance = 238 / maximumFit - 2
+      const inwardOffset = (240 + distance * minimumFit) / 2 - 6.5
+      const renderer = new CanvasGraphRenderer({ labels: { haloWidth: 0 } })
+      const engine = createGraphEngine({
+        renderer,
+        viewport: createViewport({
+          width: 300,
+          height: 220,
+          minZoom: 0.1,
+          maxZoom
+        }),
+        theme: { node: { radius: 1, strokeWidth: 0 } },
+        resizeObserverFactory: null,
+        graph: {
+          nodes: [
+            { id: 'l', position: { x: -distance / 2, y: 0 } },
+            { id: 'r', position: { x: distance / 2, y: 0 } }
+          ]
+        },
+        additionalLabels: ['l', 'r'].map((id, index) => ({
+          id: 'label-' + id,
+          ownerType: 'node' as const,
+          ownerId: id,
+          text: 'M',
+          screenOffset: { x: index ? -inwardOffset : inwardOffset, y: 0 }
+        }))
+      })
+      engine.mount(
+        Object.assign(
+          new FakeContainer(new FakeCanvas(new FakeCanvasContext())),
+          {
+            clientWidth: 300,
+            clientHeight: 220
+          }
+        ) as unknown as HTMLElement
+      )
+      const targets = [0.5, 4.1].map((zoom) => {
+        const camera = engine.setViewport({ zoom })
+        const fitted = engine.getFitViewport({
+          padding: 30,
+          belowMinZoom: 'clamp'
+        })
+        expect(engine.getViewport()).toBe(camera)
+        return fitted
+      })
+      expect(targets[0]).toEqual(targets[1])
+      expect(targets[0].zoom).toBeGreaterThan(minimumFit)
+      expect(targets[0].zoom).toBeLessThanOrEqual(maximumFit + 1e-12)
+      engine.destroy()
+    }
+  )
+
+  it('fits painted bounds inside asymmetric camera constraints and padding', () => {
+    const renderer = new CanvasGraphRenderer({
+      labels: { haloWidth: 0, pickable: true }
+    })
+    const engine = createGraphEngine({
+      renderer,
+      viewport: createViewport({
+        width: 300,
+        height: 220,
+        minZoom: 0.1,
+        maxZoom: 8
+      }),
+      viewportConstraints: {
+        panExtent: { minX: -60, maxX: 100, minY: -100, maxY: 100 }
+      },
+      theme: { node: { radius: 1, strokeWidth: 0 } },
+      resizeObserverFactory: null,
+      graph: {
+        nodes: [
+          { id: 'l', position: { x: -50, y: 0 } },
+          { id: 'r', position: { x: 50, y: 0 } }
+        ]
+      }
+    })
+    engine.mount(
+      Object.assign(
+        new FakeContainer(new FakeCanvas(new FakeCanvasContext())),
+        {
+          clientWidth: 300,
+          clientHeight: 220
+        }
+      ) as unknown as HTMLElement
+    )
+    const target = engine.getFitViewport({ padding: 30 })
+    expect(target.zoom).toBeGreaterThanOrEqual(1.5)
+    expect(target.zoom).toBeLessThan(2)
+    const left = target.width / 2 + (-51 - target.center.x) * target.zoom - 1
+    const right = target.width / 2 + (51 - target.center.x) * target.zoom + 1
+    expect(left).toBeGreaterThanOrEqual(30 - 1e-8)
+    expect(right).toBeLessThanOrEqual(270 + 1e-8)
+    engine.destroy()
+  })
+
+  it('animates a fit that extends the zoom floor and preserves ordinary targets', async () => {
+    const renderer = new CanvasGraphRenderer()
+    const engine = createGraphEngine({
+      renderer,
+      viewport: createViewport({
+        width: 300,
+        height: 220,
+        minZoom: 0.5,
+        maxZoom: 8
+      }),
+      theme: { node: { radius: 1, strokeWidth: 0 } },
+      resizeObserverFactory: null,
+      graph: {
+        nodes: [
+          { id: 'l', position: { x: -1000, y: 0 } },
+          { id: 'r', position: { x: 1000, y: 0 } }
+        ]
+      }
+    })
+    engine.mount(
+      Object.assign(
+        new FakeContainer(new FakeCanvas(new FakeCanvasContext())),
+        {
+          clientWidth: 300,
+          clientHeight: 220
+        }
+      ) as unknown as HTMLElement
+    )
+    const target = engine.getFitViewport({ padding: 30 })
+    expect(target.zoom).toBeLessThan(0.2)
+    const settings = { reducedMotion: true }
+    await engine.animateViewport(
+      { center: target.center, zoom: target.zoom },
+      settings
+    ).finished
+    expect(engine.getViewport().zoom).toBe(0.5)
+    expect(await engine.animateViewport(target, settings).finished).toEqual({
+      status: 'completed'
+    })
+    expect(engine.getViewport()).toEqual(target)
+    engine.setViewport({ minZoom: 0.5 })
+    await engine.animateViewport(
+      { ...target },
+      { ...settings, useTargetZoomLimits: true }
+    ).finished
+    expect(engine.getViewport()).toEqual(target)
+    engine.destroy()
+  })
+
   it('keeps all differently identified labels of a selected edge by owner key', () => {
     const base = createSnapshot(),
       label = base.labels.find((label) => label.ownerType === 'edge')!
