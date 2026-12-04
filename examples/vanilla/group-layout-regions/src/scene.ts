@@ -4,6 +4,7 @@ import {
   type RawGraph
 } from '@graphspotlight/core'
 import type {
+  GraphEngine,
   GraphViewGroup,
   LocalGroupLayoutPolicy
 } from '@graphspotlight/engine'
@@ -98,6 +99,86 @@ export function overlap(a: Box, b: Box): boolean {
   )
 }
 
+export type GroupScene = ReturnType<typeof groupScene>
+
+function validateRegions(scenario: GroupScene) {
+  const groups = new Map(scenario.groups.map((group) => [group.id, group]))
+  const boundsByGroup = new Map<string, Box>()
+  if (
+    groups.size !== scenario.groups.length ||
+    scenario.groups.some(({ id }) => id.trim() === '')
+  )
+    throw new Error('Group IDs must be unique and nonempty.')
+  for (const { groupId, bounds } of scenario.regions) {
+    const { minX, minY, maxX, maxY } = bounds
+    if (
+      !groups.has(groupId) ||
+      boundsByGroup.has(groupId) ||
+      ![minX, minY, maxX, maxY].every(Number.isFinite) ||
+      !Number.isFinite(maxX - minX) ||
+      !Number.isFinite(maxY - minY) ||
+      minX >= maxX ||
+      minY >= maxY
+    )
+      throw new Error(`Invalid or duplicate region for ${groupId}.`)
+    boundsByGroup.set(groupId, bounds)
+  }
+  const memberships = new Set<string>()
+  const siblings = new Map<string | undefined, Box[]>()
+  for (const { id, parentId, nodeIds } of scenario.groups) {
+    const bounds = boundsByGroup.get(id)
+    if (!bounds) throw new Error(`Missing region for ${id}.`)
+    if (parentId !== undefined) {
+      const parent = boundsByGroup.get(parentId)
+      if (!parent) throw new Error(`Unknown parent for ${id}.`)
+      if (
+        bounds.minX < parent.minX ||
+        bounds.maxX > parent.maxX ||
+        bounds.minY < parent.minY ||
+        bounds.maxY > parent.maxY
+      )
+        throw new Error(`Region ${id} extends outside its parent.`)
+    }
+    const ancestors = new Set([id])
+    for (let ancestor = parentId; ancestor !== undefined;) {
+      if (ancestors.has(ancestor))
+        throw new Error(`Invalid parent chain for ${id}.`)
+      ancestors.add(ancestor)
+      ancestor = groups.get(ancestor)?.parentId
+    }
+    for (const member of nodeIds ?? []) {
+      if (memberships.has(String(member)))
+        throw new Error(`Node ${member} has multiple direct groups.`)
+      memberships.add(String(member))
+    }
+    const peers = siblings.get(parentId) ?? []
+    if (peers.some((peer) => overlap(peer, bounds)))
+      throw new Error(`Sibling regions overlap at ${id}.`)
+    peers.push(bounds)
+    siblings.set(parentId, peers)
+  }
+  return boundsByGroup
+}
+
+/** The existing expanded view supplies geometry until the candidate has passed. */
+export async function applyGroupScene(
+  engine: GraphEngine,
+  mode: LayoutMode,
+  scenario: GroupScene,
+  useRegions: boolean
+) {
+  const result = await engine.startLayout(
+    makeLayout(mode, scenario, useRegions),
+    {
+      measureNodes: {},
+      fitToView: { padding: 65 }
+    }
+  ).finished
+  const view = engine.setViewGroups({ groups: scenario.groups })
+  if (!view.ok) throw view.error
+  return result
+}
+
 function envelope(boxes: readonly Box[]): GraphBounds {
   const minX = Math.min(...boxes.map((box) => box.minX))
   const minY = Math.min(...boxes.map((box) => box.minY))
@@ -127,6 +208,7 @@ export function makeLayout(
   scenario: ReturnType<typeof groupScene>,
   useRegions: boolean
 ): GraphLayout {
+  const regions = validateRegions(scenario)
   const layout =
     mode === 'force'
       ? createForceLayout({
@@ -159,9 +241,7 @@ export function makeLayout(
       )
       const positions: LayoutNodePosition[] = []
       for (const group of scenario.groups) {
-        const region = scenario.regions.find(
-          (entry) => entry.groupId === group.id
-        )!.bounds
+        const region = regions.get(group.id)!
         const ids = new Set(group.nodeIds?.map(String))
         const nodes = seeded.nodes.filter((node) => ids.has(node.key))
         const edges = seeded.edges.filter(

@@ -6,16 +6,19 @@ import {
 import { attachGraphInput } from '@graphspotlight/interactions'
 import {
   CanvasGraphRenderer,
+  resolveEdgeGeometries,
+  type EdgePathGeometry,
   type GraphLayerHandle
 } from '@graphspotlight/renderer'
 import {
+  applyGroupScene,
   contains,
   frameBody,
   graph,
   groupScene,
-  makeLayout,
   overlap,
   type Box,
+  type GroupScene,
   type LayoutMode
 } from './scene.js'
 
@@ -25,107 +28,169 @@ const surface = byId('graph')
 const status = byId('layout-status')
 const selection = byId('selection')
 const output = byId('evidence')
+const headers = byId('group-headers')
 const reopen = byId<HTMLButtonElement>('reopen')
 const arrange = byId<HTMLButtonElement>('arrange')
 const compare = byId<HTMLButtonElement>('compare')
+const mode = byId<HTMLSelectElement>('mode')
+const nested = byId<HTMLInputElement>('nested')
+const wideCards = new URLSearchParams(location.search).get('wideCards') === '1'
 const renderer = new CanvasGraphRenderer()
 const engine = createGraphEngine({
-  graph,
+  graph: wideCards
+    ? {
+        ...graph,
+        nodes: graph.nodes.map((node) => ({
+          ...node,
+          attributes: {
+            ...node.attributes,
+            'graphora:nodeSize': { width: 230, height: 34 }
+          }
+        }))
+      }
+    : graph,
   renderer,
   theme: { backgroundColor: '#f7fbff', node: { fill: '#176784' } }
 })
+if (wideCards) mode.value = 'hierarchical'
 engine.mount(surface)
+
+type Frame = Box & {
+  id: string
+  parentId?: string
+  screen: Box
+  members: number
+  contained: number
+  inRegion: boolean
+}
+const layers: GraphLayerHandle[] = []
+const controls = new Map<string, HTMLButtonElement>()
+let frames: readonly Frame[] = []
+let local: ReturnType<typeof createLocalGroupLayoutController> | undefined
+let selected: string | undefined
+let committed: { mode: LayoutMode; nested: boolean } | undefined
+let busy = false
+
+function updateControls() {
+  arrange.disabled = compare.disabled = mode.disabled = nested.disabled = busy
+  reopen.disabled = busy || selected === undefined
+  for (const [id, header] of controls) {
+    header.disabled = busy
+    header.setAttribute('aria-pressed', String(id === selected))
+  }
+}
+
+function selectGroup(id: string) {
+  const header = controls.get(id)
+  if (busy || !header) return
+  selected = id
+  selection.textContent = `Group ${header.textContent}`
+  selection.dataset.hitId = id
+  updateControls()
+}
+
+function edgeSamples(geometry: EdgePathGeometry) {
+  if (geometry.kind !== 'line' && geometry.kind !== 'quadratic')
+    return [geometry.label]
+  const { source, target } = geometry
+  return [0.5, 0.35, 0.65, 0.2, 0.8].map((t) => {
+    const u = 1 - t
+    return geometry.kind === 'line'
+      ? { x: u * source.x + t * target.x, y: u * source.y + t * target.y }
+      : {
+          x:
+            u * u * source.x +
+            2 * u * t * geometry.control.x +
+            t * t * target.x,
+          y:
+            u * u * source.y + 2 * u * t * geometry.control.y + t * t * target.y
+        }
+  })
+}
+
 const detachInput = attachGraphInput(surface, engine, renderer, {
   onClick(pick) {
-    if (pick?.type === 'node') selection.textContent = `Node ${pick.node.label}`
+    if (busy || !pick) return
+    if (pick.type === 'node' || pick.type === 'edge') {
+      selected = undefined
+      selection.textContent =
+        pick.type === 'node' ? `Node ${pick.node.label}` : `Edge ${pick.edgeId}`
+      selection.dataset.hitId = String(
+        pick.type === 'node' ? pick.nodeId : pick.edgeId
+      )
+      updateControls()
+      return
+    }
+    if (pick.type !== 'canvas') return
+    const { x, y } = pick.screenPoint
+    // A frame may claim only a click that graph input identified as blank.
+    const frame = frames
+      .filter(({ screen: { minX, minY, maxX, maxY } }) => {
+        const padding = 4
+        return (
+          x >= minX - padding &&
+          x <= maxX + padding &&
+          y >= minY - padding &&
+          y <= maxY + padding &&
+          Math.min(
+            Math.abs(x - minX),
+            Math.abs(x - maxX),
+            Math.abs(y - minY),
+            Math.abs(y - maxY)
+          ) <= padding
+        )
+      })
+      .at(-1)
+    if (frame) selectGroup(frame.id)
   }
 })
 
-const layers: GraphLayerHandle[] = []
-let local: ReturnType<typeof createLocalGroupLayoutController> | undefined
-let selected: string | undefined
-
-function showFrames(scenario: ReturnType<typeof groupScene>) {
+function showFrames(scenario: GroupScene) {
   local?.dispose()
   local = createLocalGroupLayoutController(engine, { groups: scenario.regions })
   for (const layer of layers.splice(0)) layer.dispose()
-
-  // Each outline comes from the existing Canvas group-background layer. Its
-  // public SVG primitives give the HTML overlay those same world rectangles.
-  const backgrounds = scenario.groups.map((group) => ({
-    group,
-    canvas: createGroupBackgroundLayer({
-      id: `outline-${group.id}`,
-      snapshot: () => {
-        const view = engine.viewSnapshot()
-        return {
-          ...view,
-          groups: view.groups?.filter(({ id }) => id === group.id)
-        }
-      },
-      padding: scenario.framePadding(group.id),
-      fill: group.parentId ? '#e4eef9' : '#eef5fa',
-      stroke: group.parentId ? '#526c9b' : '#547b93'
-    })
-  }))
+  frames = []
+  controls.clear()
+  headers.replaceChildren()
+  const backgrounds = scenario.groups.map((group) => {
+    const header = document.createElement('button')
+    header.type = 'button'
+    header.textContent = group.label ?? group.id
+    header.dataset.nested = String(group.parentId !== undefined)
+    header.addEventListener('click', () => selectGroup(group.id))
+    controls.set(group.id, header)
+    headers.append(header)
+    return {
+      group,
+      canvas: createGroupBackgroundLayer({
+        id: `outline-${group.id}`,
+        snapshot: () => {
+          const view = engine.viewSnapshot()
+          return {
+            ...view,
+            groups: view.groups?.filter(({ id }) => id === group.id)
+          }
+        },
+        padding: scenario.framePadding(group.id),
+        fill: group.parentId ? '#e4eef9' : '#eef5fa',
+        stroke: group.parentId ? '#526c9b' : '#547b93'
+      })
+    }
+  })
+  updateControls()
   for (const { canvas } of backgrounds) layers.push(renderer.addLayer(canvas))
 
-  const controls = new Map<
-    string,
-    { frame: HTMLElement; header: HTMLButtonElement }
-  >()
   layers.push(
     renderer.addLayer({
-      id: 'group-frame-controls',
+      id: 'group-frame-measurements',
       type: 'html',
-      mount(root, scope) {
-        for (const { group } of backgrounds) {
-          const frame = document.createElement('div')
-          frame.className = 'frame'
-          frame.dataset.groupId = group.id
-          const header = document.createElement('button')
-          header.type = 'button'
-          header.textContent = group.label ?? group.id
-          header.setAttribute('aria-pressed', 'false')
-          const selectGroup = () => {
-            selected = group.id
-            selection.textContent = `Group ${group.label ?? group.id}`
-            reopen.disabled = false
-            for (const [id, { header }] of controls)
-              header.setAttribute('aria-pressed', String(id === selected))
-          }
-          header.addEventListener('click', selectGroup, {
-            signal: scope.signal
-          })
-          frame.append(header)
-          for (const side of ['top', 'right', 'bottom', 'left']) {
-            const edge = document.createElement('span')
-            edge.className = 'frame-edge'
-            edge.dataset.side = side
-            edge.setAttribute('aria-hidden', 'true')
-            edge.addEventListener('click', selectGroup, {
-              signal: scope.signal
-            })
-            frame.append(edge)
-          }
-          root.append(frame)
-          controls.set(group.id, { frame, header })
-        }
-        scope.onCleanup(() => controls.clear())
-      },
+      input: 'pass-through',
+      mount() {},
       update(_root, context) {
         const view = engine.viewSnapshot()
-        const frames: (Box & {
-          id: string
-          parentId?: string
-          members: number
-          contained: number
-          inRegion: boolean
-        })[] = []
+        const visible: Frame[] = []
         for (const { group, canvas } of backgrounds) {
           const rect = canvas.svg?.(context)[0]
-          const control = controls.get(group.id)!
-          control.frame.hidden = rect?.type !== 'rect'
           if (rect?.type !== 'rect') continue
           const box = {
             minX: rect.x,
@@ -133,23 +198,19 @@ function showFrames(scenario: ReturnType<typeof groupScene>) {
             maxX: rect.x + rect.width,
             maxY: rect.y + rect.height
           }
-          const origin = context.worldToScreen({ x: box.minX, y: box.minY })
-          Object.assign(control.frame.style, {
-            left: `${origin.x}px`,
-            top: `${origin.y}px`,
-            width: `${rect.width * context.viewport.zoom}px`,
-            height: `${rect.height * context.viewport.zoom}px`
-          })
+          const start = context.worldToScreen({ x: box.minX, y: box.minY })
+          const end = context.worldToScreen({ x: box.maxX, y: box.maxY })
           const keys = new Set(
             view.groups?.find(({ id }) => id === group.id)?.visibleNodeKeys
           )
           const members = context.snapshot.nodes.filter((node) =>
             keys.has(node.key)
           )
-          frames.push({
+          visible.push({
             id: group.id,
             ...(group.parentId ? { parentId: group.parentId } : {}),
             ...box,
+            screen: { minX: start.x, minY: start.y, maxX: end.x, maxY: end.y },
             members: members.length,
             contained: members.filter((node) => contains(box, frameBody(node)))
               .length,
@@ -160,6 +221,7 @@ function showFrames(scenario: ReturnType<typeof groupScene>) {
             )
           })
         }
+        frames = visible
         const collisions = frames.flatMap((a, index) =>
           frames
             .slice(index + 1)
@@ -177,17 +239,30 @@ function showFrames(scenario: ReturnType<typeof groupScene>) {
               contained: parent !== undefined && contains(parent, child)
             }
           })
+        const edges = [...resolveEdgeGeometries(context.snapshot)].map(
+          ([id, geometry]) => ({
+            id,
+            samples: edgeSamples(geometry)
+          })
+        )
         const text = JSON.stringify(
           {
-            nodes: context.snapshot.nodes.map(({ id, position, size }) => ({
-              id,
-              screen: context.worldToScreen(position),
-              width: size.width * context.viewport.zoom,
-              height: size.height * context.viewport.zoom
-            })),
+            nodes: context.snapshot.nodes.map(
+              ({ id, label, position, size }) => ({
+                id,
+                label,
+                position,
+                screen: context.worldToScreen(position),
+                width: size.width * context.viewport.zoom,
+                height: size.height * context.viewport.zoom
+              })
+            ),
+            edges,
             collisions,
             frames,
-            nested
+            nested,
+            sourceVersion: engine.snapshot().version,
+            viewport: context.viewport
           },
           null,
           2
@@ -199,27 +274,33 @@ function showFrames(scenario: ReturnType<typeof groupScene>) {
 }
 
 async function apply(useRegions: boolean) {
-  arrange.disabled = compare.disabled = reopen.disabled = true
+  busy = true
+  updateControls()
   try {
-    const mode = byId<HTMLSelectElement>('mode').value as LayoutMode
-    const scenario = groupScene(byId<HTMLInputElement>('nested').checked)
+    const next = { mode: mode.value as LayoutMode, nested: nested.checked }
+    const scenario = groupScene(next.nested)
+    const result = await applyGroupScene(
+      engine,
+      next.mode,
+      scenario,
+      useRegions
+    )
+    committed = next
     selected = undefined
     selection.textContent = 'No selection'
-    engine.setViewGroups({ groups: scenario.groups })
-    const result = await engine.startLayout(
-      makeLayout(mode, scenario, useRegions),
-      {
-        measureNodes: {},
-        fitToView: { padding: 65 }
-      }
-    ).finished
+    delete selection.dataset.hitId
     showFrames(scenario)
     engine.render()
     status.textContent = `${result.layoutName} · ${result.appliedNodeCount} nodes`
   } catch (error) {
+    if (committed) {
+      mode.value = committed.mode
+      nested.checked = committed.nested
+    }
     status.textContent = error instanceof Error ? error.message : String(error)
   } finally {
-    arrange.disabled = compare.disabled = false
+    busy = false
+    updateControls()
   }
 }
 
@@ -229,7 +310,8 @@ reopen.onclick = async () => {
   if (!selected || !local) return
   const id = selected
   const owned = local
-  reopen.disabled = arrange.disabled = compare.disabled = true
+  busy = true
+  updateControls()
   try {
     owned.close(id)
     const result = await owned.open(id).finished
@@ -238,7 +320,8 @@ reopen.onclick = async () => {
   } catch (error) {
     status.textContent = error instanceof Error ? error.message : String(error)
   } finally {
-    reopen.disabled = arrange.disabled = compare.disabled = false
+    busy = false
+    updateControls()
   }
 }
 window.addEventListener(

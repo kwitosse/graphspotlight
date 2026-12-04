@@ -14,7 +14,7 @@ node scripts/group-layout-elk-pilot.mjs
 ```
 
 The browser command builds the production example, launches Chromium with
-local-only requests, and saves one JSON report and six screenshots. Use a
+local-only requests, and saves a JSON report and screenshots. Use a
 Playwright Chromium installation. To inspect the same output locally, serve
 `dist/examples/vanilla/group-layout-regions` and open its `index.html`.
 To run the same checks against installed SDK tarballs, copy `index.html` and
@@ -27,26 +27,30 @@ Choose **Force** or **Hierarchical** and compare **Layout whole graph** with
 **Apply in regions**. The opt-in placement passes each group's direct members
 and internal edges to the chosen SDK layout. It centers the intact result
 inside the app's assigned world-space region and validates the full node
-bodies before the Engine publishes the positions. An oversized result fails
-without applying any group positions. The parent also reserves a slot for its
-nested child. Cross-group edges stay in the live graph.
+bodies before the Engine publishes the positions. The region preflight
+rejects identical or overlapping sibling rectangles and child rectangles
+outside their parents. The parent also reserves a slot for its nested child.
+The last committed view, group selection, and reopen handle stay available
+if a layout is rejected. Cross-group edges stay in the live graph.
 
 The demo uses the current `createGroupBackgroundLayer` for Canvas frames and
-reads the same rectangles from its SVG primitives. An app-owned HTML layer
-places labelled buttons in the headers and pointer hit areas along the frame
-borders. Nodes inside the frames remain available to the existing graph input.
-The overlay reports the app's group ID. The header is a native HTML control.
-The Canvas outline contributes the group's rectangle to SVG export.
+reads the same rectangles from its SVG primitives. Labelled native group
+buttons occupy a separate row above the canvas and wrap on narrow screens.
+The existing graph input gets the first chance to resolve each pointer click.
+A click on a blank canvas point within four CSS pixels of an outline selects
+its group. The Canvas outline contributes the group's rectangle to SVG export.
 **Reopen selected group** exercises the public
 `createLocalGroupLayoutController` with the same world-space regions and checks
 that reopening known members keeps their positions and camera. Group membership,
 source edges and the SDK's default layout behavior stay independent of this
 example.
 
-The browser checks all 12 rendered node bodies per run, including their
-transitive membership in the nested parent. It also checks the visible headers,
-keyboard and pointer activation of the group controls, and Canvas node picking.
-Nested containment is intentional. Frames of unrelated groups must be disjoint.
+The browser checks both layouts with flat and nested regions at 390, 768 and
+1280 pixels. It clicks every node center, including `edge-3`, and its incoming
+`link-5` edge. It also checks visible group buttons, keyboard and outline
+activation, and nested containment. The `?wideCards=1` fixture uses
+230-world-unit node widths to exercise a rejected nested layout, preservation
+of the selected group, resize, reopen and a subsequent successful flat run.
 
 ## Direct ELK pilot
 
@@ -66,8 +70,8 @@ Regions and the nested slot are assigned by the application. Automatic region
 packing, general compound transforms, stable incremental placement, exact pins
 and semantic ports require separate design. The force and hierarchical layouts
 run on each group's internal topology while existing SDK edges connect groups.
-This experiment does not guarantee that cross-group edges avoid other frames or
-headers. The ELK probe reads edge sections in Node. Rendering compound route
+Cross-group edges can cross frame outlines and take priority for hits there.
+The ELK probe reads edge sections in Node. Rendering compound route
 sections, preserving semantic ports and handling multiple sections or junctions
 in the SDK are separate integration work.
 

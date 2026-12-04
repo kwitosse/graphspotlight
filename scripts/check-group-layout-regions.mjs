@@ -55,122 +55,222 @@ try {
     page.getByRole('heading', { name: 'Lay out graph groups in regions' })
   ).toBeVisible()
   const graph = page.getByRole('region', { name: 'Service graph' })
+  const canvas = graph.locator('canvas')
+  const headers = page.getByRole('group', { name: 'Graph groups' })
   const state = page.locator('#layout-status')
   const selection = page.locator('#selection')
+  const nestedControl = page.getByLabel('Nest the routing relays')
+  const reopen = page.getByRole('button', { name: 'Reopen selected group' })
+  const arrange = page.getByRole('button', { name: 'Apply in regions' })
+  const groupButton = (name) =>
+    headers.getByRole('button', { name, exact: true })
   const read = async () =>
     JSON.parse(await page.locator('#evidence').textContent())
   const results = []
 
-  for (const mode of ['force', 'hierarchical']) {
-    await page.getByLabel('Layout', { exact: true }).selectOption(mode)
-    await page.getByLabel('Nest the routing relays').uncheck()
-    await page.getByRole('button', { name: 'Layout whole graph' }).click()
-    await expect(state).toHaveText(mode + '-whole-graph · 12 nodes')
-    const baseline = await read()
-    assert.equal(baseline.nodes.length, 12)
-    assert.ok(
-      baseline.collisions.length > 0,
-      'The fixture must expose the global layout boundary.'
-    )
-    results.push({ mode, scenario: 'whole graph', ...baseline })
-    if (evidenceDir)
-      await graph.screenshot({
-        path: path.join(evidenceDir, mode + '-global.png')
-      })
+  for (const width of [1280, 768, 390]) {
+    await page.setViewportSize({ width, height: 900 })
+    await page.goto(origin)
+    await expect(state).toHaveText('force-in-group-regions · 12 nodes')
+    for (const mode of ['force', 'hierarchical']) {
+      await page.getByLabel('Layout', { exact: true }).selectOption(mode)
+      if (width === 1280) {
+        await nestedControl.uncheck()
+        await page.getByRole('button', { name: 'Layout whole graph' }).click()
+        await expect(state).toHaveText(mode + '-whole-graph · 12 nodes')
+        const baseline = await read()
+        assert.equal(baseline.nodes.length, 12)
+        assert.ok(
+          baseline.collisions.length > 0,
+          'Expected whole-graph collisions'
+        )
+        results.push({ width, mode, scenario: 'whole graph', ...baseline })
+      }
 
-    for (const nested of [false, true]) {
-      await page.getByLabel('Nest the routing relays').setChecked(nested)
-      await page.getByRole('button', { name: 'Apply in regions' }).click()
-      await expect(state).toHaveText(mode + '-in-group-regions · 12 nodes')
-      const result = await read()
-      assert.equal(result.nodes.length, 12)
-      assert.deepEqual(result.collisions, [])
-      assert.ok(result.frames.every(({ inRegion }) => inRegion))
-      assert.deepEqual(
-        result.frames.map(({ members, contained }) => [members, contained]),
-        nested
-          ? [
-              [4, 4],
-              [4, 4],
-              [4, 4],
-              [2, 2]
-            ]
-          : [
-              [4, 4],
-              [4, 4],
-              [4, 4]
-            ]
-      )
-      assert.deepEqual(
-        result.nested,
-        nested ? [{ id: 'routing-relays', contained: true }] : []
-      )
-      const canvas = graph.locator('canvas')
-      const stage = await canvas.boundingBox()
-      for (const label of [
-        'Routing',
-        'Edge',
-        'Storage',
-        ...(nested ? ['Routing relays'] : [])
-      ]) {
-        const title = graph.getByRole('button', { name: label, exact: true })
-        await expect(title).toBeInViewport({ ratio: 1 })
-        const header = await title.boundingBox()
-        for (const { screen, width, height } of result.nodes) {
-          const x = stage.x + screen.x
-          const y = stage.y + screen.y
+      for (const nested of [false, true]) {
+        await nestedControl.setChecked(nested)
+        await arrange.click()
+        await expect(state).toHaveText(mode + '-in-group-regions · 12 nodes')
+        const result = await read()
+        const context = mode + '/' + width + '/' + (nested ? 'nested' : 'flat')
+        assert.equal(result.nodes.length, 12)
+        assert.deepEqual(result.collisions, [])
+        assert.ok(result.frames.every(({ inRegion }) => inRegion))
+        assert.deepEqual(
+          result.frames.map(({ members, contained }) => [members, contained]),
+          nested
+            ? [
+                [4, 4],
+                [4, 4],
+                [4, 4],
+                [2, 2]
+              ]
+            : [
+                [4, 4],
+                [4, 4],
+                [4, 4]
+              ]
+        )
+        assert.deepEqual(
+          result.nested,
+          nested ? [{ id: 'routing-relays', contained: true }] : []
+        )
+        const stage = await canvas.boundingBox()
+        for (const label of [
+          'Routing',
+          'Edge',
+          'Storage',
+          ...(nested ? ['Routing relays'] : [])
+        ]) {
+          const header = groupButton(label)
+          await expect(header).toBeInViewport({ ratio: 1 })
+          const bounds = await header.boundingBox()
           assert.ok(
-            header.x + header.width <= x - width / 2 ||
-              x + width / 2 <= header.x ||
-              header.y + header.height <= y - height / 2 ||
-              y + height / 2 <= header.y,
-            `The ${label} header covers a node body.`
+            bounds.y + bounds.height <= stage.y,
+            context + ': header covers stage'
           )
         }
-      }
-      const id = nested ? 'routing-relays' : 'routing'
-      const name = nested ? 'Routing relays' : 'Routing'
-      await graph.locator(`[data-group-id="${id}"] [data-side="right"]`).click()
-      await expect(selection).toHaveText('Group ' + name)
-      const header = graph.getByRole('button', { name, exact: true })
-      await expect(header).toHaveAttribute('aria-pressed', 'true')
-      await graph
-        .getByRole('button', { name: 'Edge', exact: true })
-        .press('Enter')
-      await expect(selection).toHaveText('Group Edge')
-      await expect(header).toHaveAttribute('aria-pressed', 'false')
-      await header.press('Enter')
-      await expect(selection).toHaveText('Group ' + name)
-      await page.getByRole('button', { name: 'Reopen selected group' }).click()
-      await expect(state).toHaveText(
-        'Reopened ' + id + ' · known-positions-preserved'
-      )
-      assert.deepEqual(
-        await read(),
-        result,
-        'Reopen should preserve geometry and viewport.'
-      )
 
-      const node = result.nodes.find(({ id }) => id === 'routing-1')
-      await canvas.click({ position: node.screen })
-      await expect(selection).toHaveText('Node Gate')
-      results.push({
-        mode,
-        scenario: nested ? 'nested regions' : 'flat regions',
-        ...result
-      })
-      if (evidenceDir)
-        await graph.screenshot({
-          path: path.join(
-            evidenceDir,
-            mode + (nested ? '-nested' : '-flat') + '.png'
+        const nodeHits = []
+        for (const { id, label, screen } of result.nodes) {
+          await canvas.click({ position: screen })
+          await expect(selection, context + ': node ' + id).toHaveAttribute(
+            'data-hit-id',
+            id
           )
+          await expect(selection).toHaveText('Node ' + label)
+          nodeHits.push(id)
+        }
+        assert.ok(nodeHits.includes('edge-3'))
+        const incident = result.edges.find(({ id }) => id === 'link-5')
+        assert.ok(incident, 'Expected the edge leading to edge-3')
+        for (const position of incident.samples) {
+          await canvas.click({ position })
+          if ((await selection.getAttribute('data-hit-id')) === incident.id)
+            break
+        }
+        await expect(selection, context + ': incident link-5').toHaveText(
+          'Edge link-5'
+        )
+
+        const id = nested ? 'routing-relays' : 'routing'
+        const name = nested ? 'Routing relays' : 'Routing'
+        const target = result.frames.find((frame) => frame.id === id).screen
+        await groupButton('Storage').press('Space')
+        await expect(selection).toHaveText('Group Storage')
+        const framePoints = [0.2, 0.5, 0.8].flatMap((fraction) => {
+          const x = target.minX + fraction * (target.maxX - target.minX)
+          const y = target.minY + fraction * (target.maxY - target.minY)
+          return [
+            { x: target.minX - 2, y },
+            { x: target.maxX + 2, y },
+            { x, y: target.minY - 2 },
+            { x, y: target.maxY + 2 }
+          ]
         })
+        for (const position of framePoints) {
+          await canvas.click({ position })
+          if ((await selection.getAttribute('data-hit-id')) === id) break
+        }
+        await expect(selection, context + ': frame border').toHaveText(
+          'Group ' + name
+        )
+        const header = groupButton(name)
+        await expect(header).toHaveAttribute('aria-pressed', 'true')
+        await groupButton('Edge').press('Enter')
+        await expect(selection).toHaveText('Group Edge')
+        await expect(header).toHaveAttribute('aria-pressed', 'false')
+        await header.press('Enter')
+        await expect(selection).toHaveText('Group ' + name)
+        await reopen.click()
+        await expect(state).toHaveText(
+          'Reopened ' + id + ' · known-positions-preserved'
+        )
+        assert.deepEqual(
+          await read(),
+          result,
+          'Reopen should preserve geometry and viewport.'
+        )
+
+        results.push({
+          width,
+          mode,
+          scenario: nested ? 'nested regions' : 'flat regions',
+          nodeHits,
+          incidentEdgeHit: incident.id,
+          frameHit: id,
+          ...result
+        })
+        if (evidenceDir)
+          await graph.screenshot({
+            path: path.join(
+              evidenceDir,
+              width + '-' + mode + (nested ? '-nested' : '-flat') + '.png'
+            )
+          })
+      }
     }
   }
+
+  await page.setViewportSize({ width: 1280, height: 900 })
+  await page.goto(origin + '/?wideCards=1')
+  await expect(state).toHaveText('hierarchical-in-group-regions · 12 nodes')
+  await groupButton('Edge').click()
+  const wide = await read()
+  const rejectNested = async () => {
+    const before = await read()
+    await nestedControl.check()
+    await arrange.click()
+    await expect(state).toContainText(
+      'The layout exceeds the region for Routing relays.'
+    )
+    await expect(nestedControl).not.toBeChecked()
+    await expect(groupButton('Routing relays')).toHaveCount(0)
+    await expect(groupButton('Edge')).toHaveAttribute('aria-pressed', 'true')
+    await expect(selection).toHaveText('Group Edge')
+    await expect(reopen).toBeEnabled()
+    assert.deepEqual(
+      await read(),
+      before,
+      'Rejection changed the committed frame or graph.'
+    )
+  }
+  await rejectNested()
+  await page.setViewportSize({ width: 768, height: 900 })
+  await expect
+    .poll(async () => (await read()).viewport.width)
+    .toBeLessThan(wide.viewport.width)
+  const resized = await read()
+  assert.deepEqual(
+    resized.nodes.map(({ position }) => position),
+    wide.nodes.map(({ position }) => position)
+  )
+  assert.equal(resized.sourceVersion, wide.sourceVersion)
+  await rejectNested()
+  await reopen.click()
+  await expect(state).toHaveText('Reopened edge · known-positions-preserved')
+  assert.deepEqual(
+    await read(),
+    resized,
+    'Reopen should retain the resized committed state.'
+  )
+  await arrange.click()
+  await expect(state).toHaveText('hierarchical-in-group-regions · 12 nodes')
+  assert.deepEqual(
+    (await read()).frames.map(({ id }) => id),
+    ['routing', 'edge', 'storage']
+  )
+  const rejectedWideCards = {
+    width: 230,
+    resize: [1280, 768],
+    selectionPreserved: true,
+    reopened: true,
+    restarted: true
+  }
+
   assert.deepEqual(errors, [])
   assert.deepEqual(external, [])
-  const report = { chromium: browser.version(), results }
+  const report = { chromium: browser.version(), results, rejectedWideCards }
   if (evidenceDir)
     await writeFile(
       path.join(evidenceDir, 'browser.json'),
@@ -178,13 +278,27 @@ try {
     )
   process.stdout.write(
     JSON.stringify(
-      results.map(({ mode, scenario, collisions, frames, nested }) => ({
-        mode,
-        scenario,
-        collisions: collisions.length,
-        contained: frames.reduce((sum, frame) => sum + frame.contained, 0),
-        nested
-      })),
+      results.map(
+        ({
+          width,
+          mode,
+          scenario,
+          collisions,
+          frames,
+          nested,
+          nodeHits,
+          incidentEdgeHit
+        }) => ({
+          width,
+          mode,
+          scenario,
+          collisions: collisions.length,
+          contained: frames.reduce((sum, frame) => sum + frame.contained, 0),
+          nested,
+          nodeHits: nodeHits?.length,
+          incidentEdgeHit
+        })
+      ),
       null,
       2
     ) + '\n'
