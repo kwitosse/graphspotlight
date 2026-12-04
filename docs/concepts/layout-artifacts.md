@@ -70,6 +70,13 @@ Repeated points and interior endpoint waypoints are skipped. A route with no
 visible non-zero path falls back to the existing derived edge geometry. Unrouted
 edges retain their current curves, parallel lanes and loops.
 
+For a custom overlay, capture the renderer's current `RenderSnapshot` and read
+`resolveEdgeGeometries(snapshot).get(edgeKey)?.label` from
+`@graphspotlight/renderer`. This is the visible route midpoint in CSS pixels.
+Convert with `screenToWorld(snapshot.viewport, point)` for graph coordinates.
+For positions after label placement, use the Canvas renderer's
+`getLabelPlacements()` report when placement mode is active.
+
 Custom renderers may support optional `edge.route` and `label.layoutCenter` in
 render snapshots without importing layout types. Document any fallback if your
 renderer does not consume these fields. Route/label extents do not automatically
