@@ -233,6 +233,21 @@ describe('GraphEngine', () => {
     expect(engine.pickFocused(fallback, true)).toMatchObject({ nodeId: 'box' })
     status = 'unknown'
     expect(engine.pickFocused(fallback, true)).toMatchObject({ edgeId: 'edge' })
+    renderer.getItemAnchor = (item) =>
+      item.type === 'edge'
+        ? {
+            type: 'edge',
+            source: { x: 150, y: 120 },
+            target: { x: 200, y: 120 },
+            midpoint: { x: 175, y: 120 }
+          }
+        : undefined
+    expect(engine.pickFocused(fallback, true)).toMatchObject({
+      edgeId: 'edge',
+      screenPoint: { x: 175, y: 120 }
+    })
+    status = 'hidden'
+    expect(engine.pickFocused(fallback, true)).toMatchObject({ nodeId: 'box' })
     engine.destroy()
   })
 

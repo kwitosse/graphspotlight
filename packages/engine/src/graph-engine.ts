@@ -513,11 +513,9 @@ export class GraphEngine<
     const locate = (item: GraphItemRef, world: Point) => {
       const result = renderer?.getItemAnchorResult?.(item, snapshot)
       if (result?.status === 'hidden') return null
-      const anchor = result
-        ? result.status === 'visible'
-          ? result.anchor
-          : undefined
-        : renderer?.getItemAnchor?.(item, snapshot.viewport)
+      const anchor =
+        (result?.status === 'visible' ? result.anchor : undefined) ??
+        renderer?.getItemAnchor?.(item, snapshot.viewport)
       const screenPoint =
         anchor?.type === 'edge'
           ? anchor.midpoint
