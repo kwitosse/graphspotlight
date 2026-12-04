@@ -101,7 +101,9 @@ export class CanvasLabelPainter {
       context.translate(-label.screenPoint.x, -label.screenPoint.y)
     }
     context.fillStyle = label.style.fill
-    context.font = fontOf(label)
+    const fontSize = label.authoredFontSize ?? label.style.fontSize
+    const scale = label.style.fontSize / fontSize
+    context.font = fontOf(label, fontSize)
     context.textAlign = 'center'
     context.textBaseline = 'alphabetic'
     context.direction = label.textLayout.direction
@@ -128,7 +130,8 @@ export class CanvasLabelPainter {
     }
     context.strokeStyle = label.style.backgroundFill ?? backgroundColor
     const halo = label.haloWidth ?? 3
-    context.lineWidth = halo
+    if (scale !== 1) context.scale(scale, scale)
+    context.lineWidth = halo / scale
     context.lineJoin = 'round'
     if (
       !label.textLayout.truncated &&
@@ -148,16 +151,20 @@ export class CanvasLabelPainter {
       if (halo > 0)
         context.strokeText(
           label.textLayout.lines[0].text,
-          label.screenPoint.x,
-          y
+          label.screenPoint.x / scale,
+          y / scale
         )
-      context.fillText(label.textLayout.lines[0].text, label.screenPoint.x, y)
+      context.fillText(
+        label.textLayout.lines[0].text,
+        label.screenPoint.x / scale,
+        y / scale
+      )
       context.restore()
       return true
     }
     for (const line of label.textLayout.lines) {
-      const x = label.screenPoint.x + line.x
-      const y = label.screenPoint.y + line.baseline
+      const x = (label.screenPoint.x + line.x) / scale
+      const y = (label.screenPoint.y + line.baseline) / scale
       if (halo > 0) context.strokeText(line.text, x, y)
       context.fillText(line.text, x, y)
     }
@@ -166,6 +173,6 @@ export class CanvasLabelPainter {
   }
 }
 
-function fontOf(label: RenderLabel): string {
-  return `${label.style.fontWeight} ${label.style.fontSize}px ${label.style.fontFamily}`
+function fontOf(label: RenderLabel, size = label.style.fontSize): string {
+  return `${label.style.fontWeight} ${size}px ${label.style.fontFamily}`
 }
