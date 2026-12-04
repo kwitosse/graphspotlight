@@ -16,6 +16,8 @@ const controls: [DomSourceAction, string][] = [
   ['preserve', 'Refresh and preserve'],
   ['replace', 'Replace the graph'],
   ['reset camera', 'Reset the camera'],
+  ['native menus', 'Use native menu timing'],
+  ['toggle edge paint', 'Toggle edge paint'],
   ['detach', 'Detach input'],
   ['attach', 'Attach input']
 ]
@@ -42,7 +44,8 @@ export const HandleRefresh = {
           Drag Gateway and press U before releasing it. The refresh waits for
           release and the node keeps its dropped position. Double-click the
           background to zoom, or scroll over the overlay control to pass only
-          wheel input to the graph.
+          wheel input to the graph. Toggle edge paint to inspect its anchor
+          visibility.
         </p>
         <div className="catalog-controls">
           {controls.map(([action, label]) => (

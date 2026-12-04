@@ -104,6 +104,167 @@ describe('DOM graph input lifecycle', () => {
     }
   })
 
+  it('reserves an early secondary menu and emits only a short press', () => {
+    const menu = vi.fn()
+    const input = setup({ onContextMenu: menu, rightButtonPan: true })
+    const secondary = { button: 2, pointerType: 'mouse', buttons: 2 }
+    try {
+      input.send('pointerdown', secondary)
+      expect(input.send('contextmenu', secondary).defaultPrevented).toBe(true)
+      expect(menu).not.toHaveBeenCalled()
+      input.send('pointerup', { ...secondary, buttons: 0 })
+      expect(menu).toHaveBeenCalledOnce()
+      expect(menu.mock.calls[0][0]).toMatchObject({
+        type: 'canvas:context-menu',
+        trigger: 'pointer'
+      })
+      input.send('pointerdown', secondary)
+      input.send('contextmenu', secondary)
+      input.send('pointermove', { ...secondary, clientX: 124 })
+      input.send('pointerup', { ...secondary, buttons: 0 })
+      expect(menu).toHaveBeenCalledOnce()
+    } finally {
+      input.dispose()
+    }
+  })
+
+  it.each([false, true])(
+    'lets a native secondary menu through when the host declines (pan=%s)',
+    (rightButtonPan) => {
+      const onContextMenu = vi.fn<() => boolean>(() => false)
+      const input = setup({
+        onContextMenu,
+        rightButtonPan,
+        contextMenuTiming: 'native'
+      })
+      const secondary = { button: 2, pointerType: 'mouse', buttons: 2 }
+      try {
+        input.send('pointerdown', secondary)
+        expect(input.send('contextmenu', secondary).defaultPrevented).toBe(
+          false
+        )
+        expect(onContextMenu).toHaveBeenCalledOnce()
+        input.send('pointerup', { ...secondary, buttons: 0 })
+        expect(input.send('contextmenu', secondary).defaultPrevented).toBe(
+          false
+        )
+        expect(onContextMenu).toHaveBeenCalledOnce()
+
+        input.send('pointerdown', secondary)
+        onContextMenu.mockReturnValue(true)
+        expect(input.send('contextmenu', secondary).defaultPrevented).toBe(true)
+        input.send('pointermove', { ...secondary, clientX: 150 })
+        input.send('pointerup', { ...secondary, buttons: 0 })
+        expect(input.viewport().center.x).toBe(0)
+        expect(onContextMenu).toHaveBeenCalledTimes(2)
+        expect(input.surface.capture).toBeNull()
+
+        input.send('pointerdown', secondary)
+        input.send('pointercancel', secondary)
+        expect(input.send('contextmenu', secondary).defaultPrevented).toBe(
+          false
+        )
+        expect(onContextMenu).toHaveBeenCalledTimes(2)
+      } finally {
+        input.dispose()
+      }
+    }
+  )
+
+  it('leaves an early touch menu native until the host opens its long-press menu', () => {
+    vi.useFakeTimers()
+    const onContextMenu = vi.fn<() => boolean>(() => false)
+    const input = setup({ onContextMenu })
+    const touch = { pointerType: 'touch' }
+    try {
+      input.send('pointerdown', touch)
+      expect(input.send('contextmenu', touch).defaultPrevented).toBe(false)
+      vi.advanceTimersByTime(600)
+      expect(onContextMenu).toHaveBeenCalledOnce()
+      expect(input.send('contextmenu', touch).defaultPrevented).toBe(false)
+      input.send('pointercancel', touch)
+      onContextMenu.mockReturnValue(true)
+      input.send('pointerdown', touch)
+      vi.advanceTimersByTime(600)
+      expect(input.send('contextmenu', touch).defaultPrevented).toBe(true)
+      expect(onContextMenu).toHaveBeenCalledTimes(2)
+    } finally {
+      input.dispose()
+      vi.useRealTimers()
+    }
+  })
+
+  it('leaves a declined keyboard menu native without redispatching it', () => {
+    const onContextMenu = vi.fn<() => boolean>(() => false)
+    const input = setup({ onContextMenu })
+    try {
+      expect(
+        input.send('keydown', { key: 'ContextMenu' }).defaultPrevented
+      ).toBe(false)
+      expect(input.send('contextmenu').defaultPrevented).toBe(false)
+      expect(onContextMenu).toHaveBeenCalledOnce()
+    } finally {
+      input.dispose()
+    }
+  })
+
+  it('only suppresses an unreserved native menu when the host accepts it', () => {
+    const menu = vi.fn<() => boolean | void>(() => false)
+    let blocked = false
+    const input = setup({
+      onContextMenu: menu,
+      contextMenuBlocked: () => blocked
+    })
+    const unconfigured = setup()
+    try {
+      expect(
+        unconfigured.send('contextmenu', { button: 2 }).defaultPrevented
+      ).toBe(false)
+      expect(input.send('contextmenu', { button: 2 }).defaultPrevented).toBe(
+        false
+      )
+      expect(menu).toHaveBeenCalledOnce()
+      blocked = true
+      expect(input.send('contextmenu', { button: 2 }).defaultPrevented).toBe(
+        false
+      )
+      expect(menu).toHaveBeenCalledOnce()
+      blocked = false
+      input.send('pointerdown', { pointerType: 'mouse' })
+      input.send('keydown', { key: 'ContextMenu' })
+      input.send('contextmenu', { button: 2 })
+      expect(menu).toHaveBeenCalledOnce()
+      input.send('pointercancel')
+      menu.mockImplementation(() => undefined)
+      expect(input.send('contextmenu', { button: 2 }).defaultPrevented).toBe(
+        false
+      )
+      menu.mockImplementation(() => true)
+      expect(input.send('contextmenu', { button: 2 }).defaultPrevented).toBe(
+        true
+      )
+    } finally {
+      input.dispose()
+      unconfigured.dispose()
+    }
+  })
+
+  it('honors hosts that explicitly prevent the event without a return value', () => {
+    const input = setup({
+      onContextMenu: ({ nativeEvent }) => nativeEvent.preventDefault()
+    })
+    try {
+      expect(input.send('contextmenu', { button: 2 }).defaultPrevented).toBe(
+        true
+      )
+      expect(
+        input.send('keydown', { key: 'ContextMenu' }).defaultPrevented
+      ).toBe(true)
+    } finally {
+      input.dispose()
+    }
+  })
+
   it('accepts direct HTML canvases by DOM ownership and rejects overlays', async () => {
     const owner = new Window()
     try {

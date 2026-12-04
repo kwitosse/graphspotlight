@@ -29,7 +29,10 @@ import {
   createViewportConstraints,
   createViewport,
   worldToScreen,
+  resolveGraphItemAnchor,
   type PickResult,
+  type GraphItemRef,
+  screenToWorld,
   resolveRenderTheme,
   mergeInteractionRenderState,
   resolveInteractionStyles,
@@ -164,6 +167,7 @@ import {
 } from './local-artifact-repair.js'
 import {
   createArtifactRepairSnapshot,
+  createPresentationSnapshot,
   createRenderSnapshot
 } from './engine-render-snapshot.js'
 import type { GraphLayoutArtifacts } from './layout-artifacts.js'
@@ -502,53 +506,90 @@ export class GraphEngine<
     return pick(this.state, point)
   }
 
-  /** Visible keyboard focus, independent of pointer hit-testing and overlap. */
-  pickFocused(): PickResult<NodeData, EdgeData> | null {
+  /** Visible keyboard focus independent of pointer hit-testing. Opt into painted centers with the second argument. */
+  pickFocused(
+    fallback?: GraphItemRef,
+    useRenderedAnchor = false
+  ): PickResult<NodeData, EdgeData> | null {
     if (this.getViewState().status === 'stale') return null
     const { focusedNodeId, focusedEdgeId } = this.getInteractionState()
-    if (focusedNodeId === null && focusedEdgeId === null) return null
-    const snapshot = createRenderSnapshot(this.state)
-    const locate = (worldPoint: Point) => {
-      const screenPoint = worldToScreen(snapshot.viewport, worldPoint)
+    if (focusedNodeId === null && focusedEdgeId === null && !fallback)
+      return null
+    const renderer = useRenderedAnchor ? this.state.renderer : undefined
+    const snapshot = renderer?.getItemAnchorResult
+      ? createPresentationSnapshot(this.state)
+      : createRenderSnapshot(this.state)
+    const locate = (item: GraphItemRef, world: Point) => {
+      const result =
+        renderer &&
+        resolveGraphItemAnchor(renderer, item, snapshot.viewport, snapshot)
+      if (result?.status === 'hidden') return null
+      const anchor = result?.status === 'visible' ? result.anchor : undefined
+      const screenPoint =
+        anchor?.type === 'edge'
+          ? anchor.midpoint
+          : anchor?.type === 'node'
+            ? {
+                x: (anchor.bounds.left + anchor.bounds.right) / 2,
+                y: (anchor.bounds.top + anchor.bounds.bottom) / 2
+              }
+            : worldToScreen(snapshot.viewport, world)
+      const worldPoint = anchor
+        ? screenToWorld(snapshot.viewport, screenPoint)
+        : world
+      const { width, height } = snapshot.viewport
+      // Painted anchors can lie on a clip boundary. Logical points retain
+      // the same half-open viewport as ordinary pointer coordinates.
       return screenPoint.x >= 0 &&
-        screenPoint.x < snapshot.viewport.width &&
         screenPoint.y >= 0 &&
-        screenPoint.y < snapshot.viewport.height
+        (anchor
+          ? screenPoint.x <= width && screenPoint.y <= height
+          : screenPoint.x < width && screenPoint.y < height)
         ? { worldPoint, screenPoint }
         : null
     }
-    const node =
-      focusedNodeId === null
-        ? undefined
-        : snapshot.nodes.find(
-            (candidate) =>
-              candidate.key === String(focusedNodeId) &&
-              candidate.style.visible &&
-              candidate.style.opacity > 0
-          )
-    if (node) {
-      const point = locate(node.position)
-      if (point) return { type: 'node', nodeId: node.id, node, ...point }
+    const locateNode = (id: GraphId) => {
+      const node = snapshot.nodes.find(
+        (candidate) =>
+          candidate.key === String(id) &&
+          candidate.style.visible &&
+          candidate.style.opacity > 0
+      )
+      const point = node && locate({ type: 'node', id }, node.position)
+      return node && point
+        ? { type: 'node' as const, nodeId: node.id, node, ...point }
+        : null
     }
-    const edge =
-      focusedEdgeId === null
-        ? undefined
-        : snapshot.edges.find(
-            (candidate) =>
-              candidate.key === String(focusedEdgeId) &&
-              candidate.style.visible &&
-              candidate.style.opacity > 0
-          )
-    if (edge) {
+    const locateEdge = (id: GraphId) => {
+      const edge = snapshot.edges.find(
+        (candidate) =>
+          candidate.key === String(id) &&
+          candidate.style.visible &&
+          candidate.style.opacity > 0
+      )
+      if (!edge) return null
       const from = edge.sourceAnchor ?? edge.sourcePoint
       const to = edge.targetAnchor ?? edge.targetPoint
-      const point = locate({
-        x: from.x / 2 + to.x / 2,
-        y: from.y / 2 + to.y / 2
-      })
-      if (point) return { type: 'edge', edgeId: edge.id, edge, ...point }
+      const point = locate(
+        { type: 'edge', id },
+        {
+          x: from.x / 2 + to.x / 2,
+          y: from.y / 2 + to.y / 2
+        }
+      )
+      return point
+        ? { type: 'edge' as const, edgeId: edge.id, edge, ...point }
+        : null
     }
-    return null
+    return (
+      (focusedNodeId === null ? null : locateNode(focusedNodeId)) ??
+      (focusedEdgeId === null ? null : locateEdge(focusedEdgeId)) ??
+      (fallback?.type === 'node'
+        ? locateNode(fallback.id)
+        : fallback?.type === 'edge'
+          ? locateEdge(fallback.id)
+          : null)
+    )
   }
 
   getStyleRules(): ResolvedGraphStyleRules<NodeData, EdgeData> {

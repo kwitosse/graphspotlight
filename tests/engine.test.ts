@@ -147,6 +147,127 @@ describe('GraphEngine', () => {
     })
   })
 
+  it('allows a rendered focus anchor on a clip boundary and rejects points beyond it', () => {
+    let anchorX = 400
+    const renderer: GraphEngineRenderer = {
+      mount: vi.fn(),
+      unmount: vi.fn(),
+      resize: vi.fn(),
+      render: vi.fn(),
+      pick: () => null,
+      getItemAnchor: (item) =>
+        item.type === 'edge'
+          ? {
+              type: 'edge',
+              source: { x: 398, y: 230 },
+              target: { x: 398, y: 235 },
+              midpoint: { x: anchorX, y: 240 }
+            }
+          : undefined
+    }
+    const engine = createGraphEngine({
+      graph: {
+        nodes: [
+          { id: 'box', position: { x: 0, y: 0 } },
+          { id: 'off', position: { x: 200, y: 120 } }
+        ],
+        edges: [{ id: 'loop', source: 'off', target: 'off' }]
+      },
+      renderer,
+      resizeObserverFactory: null
+    })
+    engine.mount(testContainer({ width: 400, height: 240 }))
+    engine.setInteractionState({ focusedEdgeId: 'loop' })
+    const fallback = { type: 'node' as const, id: 'box' }
+    expect(engine.pickFocused(fallback, true)).toMatchObject({
+      type: 'edge',
+      edgeId: 'loop',
+      screenPoint: { x: 400, y: 240 }
+    })
+    expect(engine.pickFocused(fallback)).toMatchObject({
+      type: 'node',
+      nodeId: 'box'
+    })
+    anchorX = 400.000000001
+    expect(engine.pickFocused(fallback, true)).toMatchObject({
+      type: 'node',
+      nodeId: 'box'
+    })
+    engine.destroy()
+  })
+
+  it('skips known hidden focus and keeps the logical fallback for unknown visibility', () => {
+    let status: 'hidden' | 'unknown' | 'visible' = 'hidden'
+    const edgeAnchor = {
+      type: 'edge' as const,
+      source: { x: 150, y: 120 },
+      target: { x: 200, y: 120 },
+      midpoint: { x: 175, y: 120 }
+    }
+    const renderer: GraphEngineRenderer = {
+      mount: vi.fn(),
+      unmount: vi.fn(),
+      resize: vi.fn(),
+      render: vi.fn(),
+      pick: () => null,
+      getItemAnchorResult: (item) => {
+        if (item.id === 'box') return { status: 'unknown' }
+        return status === 'visible'
+          ? { status, anchor: edgeAnchor }
+          : { status }
+      }
+    }
+    const engine = createGraphEngine({
+      graph: {
+        nodes: [
+          { id: 'box', position: { x: -60, y: 0 } },
+          { id: 'ring', position: { x: 0, y: 0 } }
+        ],
+        edges: [{ id: 'edge', source: 'box', target: 'ring' }]
+      },
+      renderer,
+      resizeObserverFactory: null
+    })
+    engine.mount(testContainer({ width: 400, height: 240 }))
+    const fallback = { type: 'node' as const, id: 'box' }
+    engine.setInteractionState({ focusedNodeId: 'ring' })
+    expect(engine.pickFocused(fallback, true)).toMatchObject({ nodeId: 'box' })
+    expect(engine.pickFocused(undefined, true)).toBeNull()
+    expect(engine.pickFocused(fallback)).toMatchObject({ nodeId: 'ring' })
+    status = 'unknown'
+    expect(engine.pickFocused(fallback, true)).toMatchObject({ nodeId: 'ring' })
+
+    engine.setInteractionState({ focusedNodeId: null, focusedEdgeId: 'edge' })
+    status = 'hidden'
+    expect(engine.pickFocused(fallback, true)).toMatchObject({ nodeId: 'box' })
+    status = 'unknown'
+    expect(engine.pickFocused(fallback, true)).toMatchObject({ edgeId: 'edge' })
+    status = 'visible'
+    expect(engine.pickFocused(fallback, true)).toMatchObject({
+      edgeId: 'edge',
+      screenPoint: { x: 175, y: 120 }
+    })
+    renderer.getItemAnchor = (item) =>
+      item.type === 'edge'
+        ? {
+            ...edgeAnchor,
+            midpoint: { x: 185, y: 120 }
+          }
+        : undefined
+    expect(engine.pickFocused(fallback, true)).toMatchObject({
+      edgeId: 'edge',
+      screenPoint: { x: 175, y: 120 }
+    })
+    status = 'unknown'
+    expect(engine.pickFocused(fallback, true)).toMatchObject({
+      edgeId: 'edge',
+      screenPoint: { x: 185, y: 120 }
+    })
+    status = 'hidden'
+    expect(engine.pickFocused(fallback, true)).toMatchObject({ nodeId: 'box' })
+    engine.destroy()
+  })
+
   it('constructs with an existing GraphStore', () => {
     const store = createGraphStore({
       nodes: [{ id: 1 }, { id: 2 }],

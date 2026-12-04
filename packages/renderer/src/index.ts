@@ -64,7 +64,8 @@ export const rendererPackageDependencies = [corePackageName] as const
 export {
   DEFAULT_INTERACTION_RENDER_STATE,
   DEFAULT_RENDER_THEME,
-  exportGraphImage
+  exportGraphImage,
+  resolveGraphItemAnchor
 } from './contract.js'
 export { exportGraphSvg } from './contract.js'
 export type {
@@ -112,6 +113,9 @@ export type {
   GraphImageExportOptions,
   GraphImageExportType,
   GraphRenderer,
+  GraphItemRef,
+  GraphItemAnchor,
+  GraphItemAnchorResult,
   GraphRenderFrame,
   GraphRendererFrameCapability,
   InteractionRenderState,

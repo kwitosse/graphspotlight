@@ -16,6 +16,9 @@ import {
   resolveVisibleLabelIds,
   resolveRenderLabelLayouts,
   resolveDisplayDetail,
+  resolveGraphItemAnchor,
+  type GraphItemAnchor,
+  type GraphItemAnchorResult,
   type GraphRenderer,
   type RenderSnapshot
 } from '@graphspotlight/renderer'
@@ -435,6 +438,344 @@ describe('CanvasGraphRenderer', () => {
     ).finished
     expect(engine.getViewport()).toEqual(target)
     engine.destroy()
+  })
+
+  it('anchors visible paint in CSS pixels and drops anchors for a stale camera', () => {
+    const base = createSnapshot()
+    const viewport = createViewport({ width: 300, height: 200, zoom: 2 })
+    for (const ratio of [1, 2]) {
+      const renderer = new CanvasGraphRenderer({ pixelRatio: () => ratio })
+      const canvas = new FakeCanvas(new FakeCanvasContext())
+      renderer.mount(new FakeContainer(canvas) as unknown as HTMLElement)
+      renderer.resize(viewport)
+      const node = base.nodes[0]
+      const target = { type: 'node' as const, id: node.id }
+      expect(renderer.getItemAnchor(target)).toBeUndefined()
+      renderer.render({
+        ...base,
+        viewport,
+        nodes: [
+          {
+            ...node,
+            position: { x: 0, y: 0 },
+            size: { width: 70, height: 40 },
+            boundary: 'rectangle',
+            style: { ...node.style, strokeWidth: 4 }
+          }
+        ],
+        edges: [],
+        labels: []
+      })
+      expect(canvas.width).toBe(300 * ratio)
+      const anchor = renderer.getItemAnchor(target, viewport)
+      expect(anchor?.type).toBe('node')
+      if (anchor?.type !== 'node') throw new Error('Missing node anchor')
+      expect(anchor.bounds).toEqual({
+        left: 78,
+        right: 222,
+        top: 58,
+        bottom: 142
+      })
+      expect(
+        renderer.getItemAnchor(target, { ...viewport, zoom: 1 })
+      ).toBeUndefined()
+      expect(resolveGraphItemAnchor(renderer, target, viewport)).toEqual({
+        status: 'visible',
+        anchor
+      })
+      expect(
+        resolveGraphItemAnchor(renderer, target, { ...viewport, zoom: 1 })
+      ).toEqual({ status: 'unknown' })
+      renderer.unmount()
+      expect(renderer.getItemAnchor(target)).toBeUndefined()
+    }
+  })
+
+  it('keeps a legacy subclass override unless the subclass supplies its own evidence', () => {
+    const anchor: GraphItemAnchor = {
+      type: 'node',
+      bounds: { left: 168, top: 98, right: 232, bottom: 132 }
+    }
+    const viewport = createViewport({ width: 400, height: 240 })
+    const base = createSnapshot()
+    const node = { ...base.nodes[0], position: { x: -20, y: -5 } }
+    const frame = { ...base, viewport, nodes: [node], edges: [], labels: [] }
+    const item = { id: node.id, type: 'node' as const }
+    class ExtendedCanvas extends CanvasGraphRenderer {
+      override getItemAnchor = vi.fn(() => anchor)
+    }
+    class InheritedCanvas extends ExtendedCanvas {}
+    class ExplicitCanvas extends ExtendedCanvas {
+      override getItemAnchorResult(): GraphItemAnchorResult {
+        return { status: 'hidden' }
+      }
+    }
+
+    for (const renderer of [new InheritedCanvas(), new ExplicitCanvas()]) {
+      renderer.mount(
+        new FakeContainer(
+          new FakeCanvas(new FakeCanvasContext())
+        ) as unknown as HTMLElement
+      )
+      renderer.resize(viewport)
+      renderer.render(frame)
+      if (renderer instanceof ExplicitCanvas) {
+        expect(resolveGraphItemAnchor(renderer, item, viewport, frame)).toEqual(
+          {
+            status: 'hidden'
+          }
+        )
+        expect(renderer.getItemAnchor).not.toHaveBeenCalled()
+      } else {
+        expect(renderer.getItemAnchorResult(item, frame)).toEqual({
+          status: 'unknown'
+        })
+        expect(resolveGraphItemAnchor(renderer, item, viewport, frame)).toEqual(
+          {
+            status: 'visible',
+            anchor
+          }
+        )
+        expect(renderer.getItemAnchor).toHaveBeenCalledTimes(1)
+        expect(renderer.getItemAnchor).toHaveBeenCalledWith(item, viewport)
+      }
+      renderer.unmount()
+    }
+  })
+
+  it('clips actual native node paint rather than the corners of its bounding box', () => {
+    const renderer = new CanvasGraphRenderer()
+    const base = createSnapshot()
+    const viewport = createViewport({ width: 400, height: 240 })
+    renderer.mount(
+      new FakeContainer(
+        new FakeCanvas(new FakeCanvasContext())
+      ) as unknown as HTMLElement
+    )
+    renderer.resize(viewport)
+    const anchorFor = (
+      x: number,
+      y: number,
+      shape: 'circle' | 'diamond' | 'rounded-rect',
+      strokeWidth = 2,
+      fill = '#d00',
+      radius = 20
+    ) => {
+      const node = base.nodes[0]
+      renderer.render({
+        ...base,
+        viewport,
+        edges: [],
+        labels: [],
+        nodes: [
+          {
+            ...node,
+            radius,
+            size: { width: radius * 2, height: radius * 2 },
+            position: { x: x - 200, y: y - 120 },
+            style: { ...node.style, fill, shape, stroke: '#d00', strokeWidth }
+          }
+        ]
+      })
+      return renderer.getItemAnchor({ type: 'node', id: node.id }, viewport)
+    }
+    expect(anchorFor(-16, -16, 'circle')).toBeUndefined()
+    expect(anchorFor(-16, -16, 'circle', 4)).toBeUndefined()
+    const circle = anchorFor(-14, -14, 'circle', 2, 'transparent')
+    expect(circle).toMatchObject({ type: 'node', bounds: { left: 0, top: 0 } })
+    if (circle?.type !== 'node') throw new Error('Missing circular stroke')
+    expect(circle.bounds.right).toBeCloseTo(Math.sqrt(21 ** 2 - 14 ** 2) - 14)
+    expect(circle.bounds.bottom).toBeCloseTo(circle.bounds.right)
+    expect(anchorFor(200, 120, 'circle', 2, 'transparent', 300)).toBeUndefined()
+    expect(anchorFor(-19.5, -19.5, 'rounded-rect')).toBeUndefined()
+    expect(anchorFor(-19, -19, 'rounded-rect')).toBeDefined()
+    expect(anchorFor(-16, -16, 'diamond')).toBeUndefined()
+    const miter = anchorFor(-23, 60, 'diamond', 6, 'transparent')
+    if (miter?.type !== 'node') throw new Error('Missing diamond miter')
+    const tip = 20 + 3 * Math.SQRT2 - 23
+    expect(miter.bounds.right).toBeCloseTo(tip)
+    expect(miter.bounds.top).toBeCloseTo(60 - tip)
+    expect(miter.bounds.bottom).toBeCloseTo(60 + tip)
+    renderer.unmount()
+  })
+
+  it('distinguishes confirmed hidden paint, unknown visibility and a visible ring', () => {
+    const renderer = new CanvasGraphRenderer()
+    const base = createSnapshot()
+    const viewport = createViewport({ width: 400, height: 240 })
+    const ring = {
+      ...base.nodes[0],
+      radius: 300,
+      size: { width: 600, height: 600 },
+      style: {
+        ...base.nodes[0].style,
+        shape: 'circle' as const,
+        fill: 'transparent',
+        stroke: '#d00',
+        strokeWidth: 2
+      }
+    }
+    const frame = { ...base, viewport, edges: [], labels: [], nodes: [ring] }
+    const item = { id: ring.id, type: 'node' as const }
+    renderer.mount(
+      new FakeContainer(
+        new FakeCanvas(new FakeCanvasContext())
+      ) as unknown as HTMLElement
+    )
+    renderer.resize(viewport)
+    expect(renderer.getItemAnchorResult(item)).toEqual({ status: 'unknown' })
+    renderer.render(frame)
+    expect(renderer.getItemAnchorResult(item, frame)).toEqual({
+      status: 'hidden'
+    })
+    expect(renderer.getItemAnchor(item, viewport)).toBeUndefined()
+    expect(renderer.getItemAnchorResult(item, { ...frame })).toEqual({
+      status: 'unknown'
+    })
+
+    const labeled = {
+      ...frame,
+      labels: base.labels
+        .filter((label) => label.ownerType === 'node')
+        .map((label) => ({ ...label, layoutCenter: { x: 0, y: 0 } }))
+    }
+    renderer.render(labeled)
+    expect(renderer.getItemAnchorResult(item, labeled)).toEqual({
+      status: 'unknown'
+    })
+
+    const visible = { ...frame, nodes: [{ ...ring, radius: 229 }] }
+    renderer.render(visible)
+    expect(renderer.getItemAnchorResult(item, visible)).toMatchObject({
+      status: 'visible',
+      anchor: { type: 'node' }
+    })
+    renderer.resize(viewport)
+    expect(renderer.getItemAnchorResult(item, visible)).toEqual({
+      status: 'unknown'
+    })
+    renderer.unmount()
+  })
+
+  it('keeps a visible loop midpoint on the clipped viewport boundary', () => {
+    const renderer = new CanvasGraphRenderer()
+    const base = createSnapshot()
+    const viewport = createViewport({
+      width: 400,
+      height: 240,
+      center: { x: 0, y: -8 }
+    })
+    const node = {
+      ...base.nodes[0],
+      radius: 20,
+      size: { width: 40, height: 40 },
+      position: { x: 100, y: -87 }
+    }
+    renderer.mount(
+      new FakeContainer(
+        new FakeCanvas(new FakeCanvasContext())
+      ) as unknown as HTMLElement
+    )
+    renderer.resize(viewport)
+    renderer.render({
+      ...base,
+      viewport,
+      nodes: [node],
+      labels: [],
+      edges: [
+        {
+          ...base.edges[0],
+          targetKey: node.key,
+          targetId: node.id,
+          sourcePoint: node.position,
+          targetPoint: node.position
+        }
+      ]
+    })
+    const anchor = renderer.getItemAnchor({ type: 'edge', id: 'ab' }, viewport)
+    if (anchor?.type !== 'edge') throw new Error('Missing clipped loop anchor')
+    expect(anchor.midpoint.y).toBe(0)
+    expect(anchor.midpoint.x).toBeCloseTo(300 + Math.sqrt(23 ** 2 - 7 ** 2))
+    renderer.unmount()
+  })
+
+  it('anchors a clipped self-loop fallback on the actual arc rather than its label', () => {
+    const renderer = new CanvasGraphRenderer({ pixelRatio: () => 1 })
+    const base = createSnapshot()
+    const context = new FakeCanvasContext()
+    const node = { ...base.nodes[0], position: { x: 0, y: 20 } }
+    const snapshot = {
+      ...base,
+      viewport: createViewport({ width: 400, height: 320 }),
+      nodes: [node],
+      edges: [
+        {
+          ...base.edges[0],
+          targetId: node.id,
+          targetKey: node.key,
+          sourcePoint: node.position,
+          targetPoint: node.position,
+          route: [node.position, { x: 2, y: 20 }, node.position]
+        }
+      ],
+      labels: []
+    }
+    renderer.mount(
+      new FakeContainer(new FakeCanvas(context)) as unknown as HTMLElement
+    )
+    renderer.resize(snapshot.viewport)
+    renderer.render(snapshot)
+    const loop = resolveEdgeGeometries(snapshot).get('ab')
+    const anchor = renderer.getItemAnchor({ type: 'edge', id: 'ab' })
+    if (loop?.kind !== 'loop' || anchor?.type !== 'edge')
+      throw new Error('Expected a painted loop fallback')
+    expect(context.commands).toContainEqual({
+      type: 'arc',
+      x: loop.center.x,
+      y: loop.center.y,
+      radius: loop.radius
+    })
+    expect(anchor.source.x).toBeCloseTo(
+      loop.center.x + loop.radius * Math.cos(loop.startAngle),
+      8
+    )
+    expect(anchor.source.y).toBeCloseTo(
+      loop.center.y + loop.radius * Math.sin(loop.startAngle),
+      8
+    )
+    expect(anchor.target).toEqual(loop.target)
+    expect(anchor.midpoint.x).toBeCloseTo(loop.center.x, 8)
+    expect(anchor.midpoint.y).toBeCloseTo(loop.center.y - loop.radius, 8)
+    expect(anchor.midpoint.y - loop.label.y).toBeCloseTo(6, 8)
+    const nearTop = { ...node, position: { x: 0, y: -125 } }
+    const cropped = {
+      ...snapshot,
+      nodes: [nearTop],
+      edges: [
+        {
+          ...snapshot.edges[0],
+          sourcePoint: nearTop.position,
+          targetPoint: nearTop.position,
+          route: [nearTop.position, { x: 2, y: -125 }, nearTop.position]
+        }
+      ]
+    }
+    renderer.render(cropped)
+    const croppedLoop = resolveEdgeGeometries(cropped).get('ab')
+    const croppedAnchor = renderer.getItemAnchor({ type: 'edge', id: 'ab' })
+    if (croppedLoop?.kind !== 'loop' || croppedAnchor?.type !== 'edge')
+      throw new Error('Expected the partially visible loop')
+    expect(croppedLoop.center.y - croppedLoop.radius).toBeLessThan(0)
+    expect(croppedAnchor.midpoint.y).toBeCloseTo(0, 8)
+    expect(
+      Math.hypot(
+        croppedAnchor.midpoint.x - croppedLoop.center.x,
+        croppedAnchor.midpoint.y - croppedLoop.center.y
+      )
+    ).toBeCloseTo(croppedLoop.radius, 8)
+    expect(croppedAnchor.source.y).toBeGreaterThan(0)
+    expect(croppedAnchor.target.y).toBeGreaterThan(0)
+    renderer.unmount()
   })
 
   it('keeps all differently identified labels of a selected edge by owner key', () => {
@@ -1765,6 +2106,7 @@ describe('layout route rendering', () => {
         layoutCenter: { x: 70, y: 40 }
       }))
     }
+    renderer.resize(snapshot.viewport)
     renderer.render(snapshot)
     expect(context.commands).toEqual(
       expect.arrayContaining([
@@ -1786,6 +2128,12 @@ describe('layout route rendering', () => {
       arrowFrom: { x: 350, y: 200 },
       label: { x: 250, y: 200 }
     })
+    const anchor = renderer.getItemAnchor({ type: 'edge', id: 'ab' })
+    expect(anchor?.type).toBe('edge')
+    if (anchor?.type !== 'edge') throw new Error('Missing edge anchor')
+    expect(anchor.source).toEqual({ x: 150, y: 120 })
+    expect(anchor.target).toEqual({ x: 300, y: 200 })
+    expect(anchor.midpoint).toEqual({ x: 185, y: 200 })
     expect(renderer.exportImage().dataUrl).toContain('data:image/png')
     expect(context.textBaseline).toBe('middle')
     // Collision policy still applies at accepted layout centers.
@@ -1796,6 +2144,44 @@ describe('layout route rendering', () => {
         edgeMinZoom: 0
       })
     ).toHaveLength(1)
+  })
+})
+
+describe('visible route anchors', () => {
+  it('measures a 60-by-20 path by distance along the route', () => {
+    const base = createSnapshot()
+    const viewport = createViewport({ width: 200, height: 120, zoom: 1 })
+    const sourcePoint = { x: 0, y: 0 }
+    const targetPoint = { x: 60, y: 20 }
+    const snapshot = {
+      ...base,
+      viewport,
+      nodes: [],
+      labels: [],
+      edges: [
+        {
+          ...base.edges[0],
+          directed: false,
+          sourcePoint,
+          targetPoint,
+          route: [sourcePoint, { x: 60, y: 0 }, targetPoint]
+        }
+      ]
+    }
+    const renderer = new CanvasGraphRenderer()
+    renderer.mount(
+      new FakeContainer(
+        new FakeCanvas(new FakeCanvasContext())
+      ) as unknown as HTMLElement
+    )
+    renderer.resize(viewport)
+    renderer.render(snapshot)
+    expect(renderer.getItemAnchor({ type: 'edge', id: 'ab' })).toEqual({
+      type: 'edge',
+      source: { x: 100, y: 60 },
+      target: { x: 160, y: 80 },
+      midpoint: { x: 140, y: 60 }
+    })
   })
 })
 

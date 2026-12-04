@@ -1288,6 +1288,17 @@ export function createEdgeEditing<N = unknown, E = unknown>(
       container.addEventListener('pointercancel', onPointerCancel, true)
       container.addEventListener('lostpointercapture', onPointerCancel, true)
       container.addEventListener('keydown', onContainerKeyDown)
+      // Shared with the optional DOM context menu adapter, without imposing
+      // its policy on the editor or the native browser menu.
+      const connectionOwners = Symbol.for(
+        'graphspotlight.editing.connectionOwners'
+      )
+      const owners =
+        (Reflect.get(container, connectionOwners) as
+          Set<() => boolean> | undefined) ?? new Set<() => boolean>()
+      const ownsConnection = () => gesture !== null || connection !== null
+      owners.add(ownsConnection)
+      Reflect.set(container, connectionOwners, owners)
       const offGraph = activeEngine.store.on('graph:changed', (event) => {
         const version = activeEngine.store.getVersion()
         retireChangedConnection(version)
@@ -1319,6 +1330,9 @@ export function createEdgeEditing<N = unknown, E = unknown>(
         }
       })
       scope.onCleanup(() => {
+        owners.delete(ownsConnection)
+        if (owners.size === 0)
+          Reflect.deleteProperty(container, connectionOwners)
         activation = null
         pendingEdit = null
         cancelBodyPress()
