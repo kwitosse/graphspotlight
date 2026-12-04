@@ -19,6 +19,8 @@ import {
   type GraphItemAnchor,
   type GraphItemRef,
   type GraphRenderer,
+  type GraphRenderFrame,
+  type RenderSnapshot,
   type HtmlGraphLayer
 } from '@graphspotlight/renderer'
 import type { RawGraph } from '@graphspotlight/core'
@@ -56,11 +58,20 @@ function describeAnchor(anchor: GraphItemAnchor | undefined) {
     }
 }
 
+class ReportingCanvas extends CanvasGraphRenderer {
+  onPaint?: () => void
+
+  override render(snapshot: RenderSnapshot, frame?: GraphRenderFrame) {
+    super.render(snapshot, frame)
+    this.onPaint?.()
+  }
+}
+
 export function mountDomSourceOwnership(
   host: HTMLElement,
   publish: (value: unknown) => void
 ) {
-  const renderer = new CanvasGraphRenderer()
+  const renderer = new ReportingCanvas()
   const engine = createGraphEngine({ graph: initialGraph, renderer })
   const inputHost: GraphInputHost = engine
   const geometry: GraphRenderer = renderer
@@ -114,6 +125,8 @@ export function mountDomSourceOwnership(
       zoomPhases: zoomPhases.slice(-4)
     })
   }
+
+  renderer.onPaint = report
 
   const layer: HtmlGraphLayer = {
     id: 'activity-controls',
@@ -280,10 +293,12 @@ export function mountDomSourceOwnership(
       else if (action === 'reset camera') {
         detach?.controller.cancelGesture('reset')
         engine.setViewport({ center: { x: 0, y: 0 }, zoom: 1 })
+        engine.render()
       }
       report()
     },
     destroy() {
+      renderer.onPaint = undefined
       detach?.()
       unsubscribe()
       host.removeEventListener('keydown', observeKey, true)

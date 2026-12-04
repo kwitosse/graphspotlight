@@ -118,8 +118,8 @@ test('DOM input ownership defers live refresh, preserves drag and passes overlay
   expect((await data()).viewport.center.x).toBeCloseTo(center.x - 45)
   expect((await data()).contextMenu?.trigger).toBe('keyboard')
 
+  await expect.poll(async () => (await data()).edgeAnchor?.type).toBe('edge')
   const edgeAnchor = (await data()).edgeAnchor
-  expect(edgeAnchor.type).toBe('edge')
   await page.mouse.click(
     bounds.x + edgeAnchor.midpoint.x,
     bounds.y + edgeAnchor.midpoint.y,
