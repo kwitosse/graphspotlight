@@ -16,6 +16,7 @@ const bundle = await build({
       "export { WebGLGraphRenderer } from '@graphspotlight/renderer-webgl'"
     ].join('\n')
   },
+  tsconfigRaw: { compilerOptions: {} },
   bundle: true,
   globalName: 'sdk',
   format: 'iife',

@@ -190,6 +190,34 @@ describe('renderer style resolution', () => {
     })
   })
 
+  it('reuses identical frozen label styles and reads current mutable label attributes', () => {
+    const theme = resolveRenderTheme({ label: { fontSize: 19 } })
+    const first = resolveLabelStyle({ ownerType: 'node', ownerId: 'a', theme })
+    expect(resolveLabelStyle({ ownerType: 'node', ownerId: 'b', theme })).toBe(
+      first
+    )
+
+    const label = { fontSize: 14, fill: '#123456' }
+    const attributes = { [GRAPHORA_STYLE_ATTRIBUTE]: { label } }
+    const input = {
+      ownerType: 'node' as const,
+      ownerId: 'a',
+      theme,
+      attributes
+    }
+    expect(resolveLabelStyle(input)).toMatchObject({
+      fontSize: 14,
+      fill: '#123456'
+    })
+    label.fontSize = 22
+    label.fill = '#654321'
+    expect(resolveLabelStyle(input)).toMatchObject({
+      fontSize: 22,
+      fill: '#654321'
+    })
+    expect(first.fontSize).toBe(19)
+  })
+
   it('dims context while preserving highlighted and selected emphasis', () => {
     const interaction = mergeInteractionRenderState({
       highlightedNodeIds: ['path'],
