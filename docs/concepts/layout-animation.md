@@ -30,6 +30,12 @@ and deterministic tests.
 Call `animation.cancel()` to restore canonical layout coordinates and freeze
 the camera at its current frame. A newer animation/layout, source/filter/group
 change, geometry change, resize, unmount or destroy cancels pending movement.
+Paint-only style rule updates such as node fill or label color preserve an
+in-flight layout animation. Geometry changes from style rules, such as node
+radius or label font size, cancel it.
+World-sized renderer labels and strokes resolve from the viewport without
+setting new style rules on a zoom step. Manual camera input, including wheel
+zoom and a direct fit, still interrupts a running layout animation.
 An old target never overwrites new source data. Drag is a deliberate exception:
 the engine commits current interpolated positions once before drag starts, so
 the grabbed node stays under the pointer instead of snapping to its old source
