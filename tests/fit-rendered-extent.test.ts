@@ -9,6 +9,12 @@ import {
   type ViewportState
 } from '@graphspotlight/renderer'
 
+import {
+  fitAffineBounds,
+  highestAffineFit
+} from '../packages/renderer/src/fit-affine.js'
+import { fitMeasuredScene } from '../packages/renderer/src/viewport.js'
+
 const viewport: ViewportState = {
   width: 400,
   height: 280,
@@ -110,6 +116,77 @@ describe('fitSceneExtents', () => {
         { center: { x: 0, y: 0 }, halfWidth: -1, halfHeight: 0 }
       ])
     ).toThrow(/nonnegative/)
+  })
+})
+
+describe('measured CSS extent search', () => {
+  it.each(['clamp', 'extend'] as const)(
+    'finds an interior fit only 1e-8 wide and bounds probe cost (%s)',
+    (belowMinZoom) => {
+      const low = 2.3713
+      const high = low + 1e-8
+      let probes = 0
+      const target = fitMeasuredScene(
+        { ...viewport, width: 300, maxZoom: 8 },
+        { padding: 30, belowMinZoom },
+        ({ zoom }) => {
+          probes++
+          // An inward-offset label pair shrinks while the outer body pair
+          // grows. Their combined envelope has two competing affine sides.
+          const span = 240 + Math.max((low - zoom) * 65, (zoom - high) * 100)
+          return { minX: 0, maxX: span, minY: 0, maxY: 120 }
+        }
+      )
+      expect(target.zoom).toBeGreaterThanOrEqual(low)
+      expect(target.zoom).toBeLessThanOrEqual(high)
+      expect(high - target.zoom).toBeLessThan(1e-8)
+      expect(target.minZoom).toBe(viewport.minZoom)
+      expect(probes).toBeLessThanOrEqual(77)
+    }
+  )
+
+  it('solves many affine bounds including separate pan-extent regimes', () => {
+    const boxesAt = (zoom: number) =>
+      Array.from({ length: 10_000 }, (_, index) => {
+        const x = (100 * index) / 9999 - 50
+        return {
+          minX: 150 + (x - 1) * zoom - 1,
+          maxX: 150 + (x + 1) * zoom + 1,
+          minY: 110 - zoom - 1,
+          maxY: 110 + zoom + 1
+        }
+      })
+    const bounds = fitAffineBounds(boxesAt(1), boxesAt(2))!
+    const range = highestAffineFit(
+      bounds,
+      { width: 300, height: 220 },
+      { left: 30, top: 30, right: 30, bottom: 30 },
+      [0.1, 10000],
+      { x: 0, y: 0 },
+      { minX: -60, maxX: 100, minY: -100, maxY: 100 }
+    )
+    expect(range?.[1]).toBeCloseTo(119 / 71, 10)
+  })
+
+  it('keeps a bounded search when every zoom is too large in CSS pixels', () => {
+    let probes = 0
+    const target = fitMeasuredScene(viewport, { padding: 30 }, () => {
+      probes++
+      return { minX: 0, maxX: 1000, minY: 0, maxY: 1000 }
+    })
+    expect(target.zoom).toBe(viewport.minZoom)
+    expect(probes).toBeLessThanOrEqual(55)
+  })
+
+  it('keeps relative precision when the fit needs a smaller zoom floor', () => {
+    const target = fitMeasuredScene(viewport, {}, ({ zoom }) => ({
+      minX: 0,
+      maxX: 4e12 * zoom,
+      minY: 0,
+      maxY: 10
+    }))
+    expect(target.zoom / 1e-10).toBeCloseTo(1, 6)
+    expect(target.minZoom).toBe(target.zoom)
   })
 })
 
