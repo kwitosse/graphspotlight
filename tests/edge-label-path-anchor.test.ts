@@ -127,6 +127,33 @@ function share(snapshot: RenderSnapshot, edgeKey: string, point: ScreenPoint) {
 }
 
 describe('path-anchored edge labels', () => {
+  it.each([
+    ['top', 'bottom'],
+    ['bottom', 'top']
+  ])(
+    'reads the vertical edge %s to %s from top to bottom',
+    (source, target) => {
+      const input = frame({
+        graph: {
+          nodes: [
+            { id: 'top', position: { x: 0, y: -100 } },
+            { id: 'bottom', position: { x: 0, y: 100 } }
+          ],
+          edges: [{ id: 'vertical', source, target, label: 'Vertical' }]
+        },
+        additionalLabels: []
+      })
+      for (const mode of ['all', 'placement'] as const) {
+        const label = resolveRenderLabelLayouts(input, measure, {
+          mode,
+          edgeOrientation: 'along-path',
+          maxPlacementMs: 1000
+        }).labels.find((candidate) => candidate.text === 'Vertical')
+        expect(label?.rotation).toBe(Math.PI / 2)
+      }
+    }
+  )
+
   it('shows the midpoint ambiguity and resolves it at the measured ends', () => {
     const plain = frame({
       additionalLabels: endLabels('call').map((label) => ({
