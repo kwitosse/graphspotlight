@@ -90,6 +90,17 @@ test('DOM input ownership defers live refresh, preserves drag and passes overlay
 
   await action('Reset the camera')
   const current = await data()
+  await page.mouse.move(
+    bounds.x + current.screenPoint.x,
+    bounds.y + current.screenPoint.y
+  )
+  // Compare menu and tooltip from the frame that includes the hover style.
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) => {
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
+      })
+  )
   await page.mouse.click(
     bounds.x + current.screenPoint.x,
     bounds.y + current.screenPoint.y,

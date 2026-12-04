@@ -21,7 +21,8 @@ import {
   type GraphRenderer,
   type GraphRenderFrame,
   type RenderSnapshot,
-  type HtmlGraphLayer
+  type HtmlGraphLayer,
+  type PickResult
 } from '@graphspotlight/renderer'
 import type { RawGraph } from '@graphspotlight/core'
 
@@ -83,7 +84,7 @@ export function mountDomSourceOwnership(
         anchor?: ReturnType<typeof describeAnchor>
       }
     | undefined
-  let tooltip: GraphTooltipEvent | null = null
+  let hovered: PickResult | null = null
   let activity = 'ready'
   let updateResult: GraphSourceUpdateResult | undefined
   let dragStatus: string | undefined
@@ -100,6 +101,18 @@ export function mountDomSourceOwnership(
     const node = engine.store.getNode('gateway')
     const viewport = engine.getViewport()
     const state = engine.getInteractionState()
+    const target: GraphItemRef | undefined =
+      hovered?.type === 'node'
+        ? { type: 'node', id: hovered.nodeId }
+        : hovered?.type === 'edge'
+          ? { type: 'edge', id: hovered.edgeId }
+          : undefined
+    const anchor = target && geometry.getItemAnchor?.(target, viewport)
+    const tooltip: GraphTooltipEvent | null = tooltipEventFromPick(
+      hovered,
+      viewport,
+      { anchor }
+    )
     publish({
       activity,
       updateResult,
@@ -189,15 +202,7 @@ export function mountDomSourceOwnership(
       report()
     },
     onHoverChange(picked) {
-      const viewport = engine.getViewport()
-      const target: GraphItemRef | undefined =
-        picked?.type === 'node'
-          ? { type: 'node', id: picked.nodeId }
-          : picked?.type === 'edge'
-            ? { type: 'edge', id: picked.edgeId }
-            : undefined
-      const anchor = target && geometry.getItemAnchor?.(target, viewport)
-      tooltip = tooltipEventFromPick(picked, viewport, { anchor })
+      hovered = picked
       report()
     },
     onDeferredGraphUpdateError(error) {
