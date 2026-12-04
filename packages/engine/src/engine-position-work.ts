@@ -817,6 +817,10 @@ export function simulationGeometryToken(snapshot: RenderSnapshot): string {
       label.style.ellipsis,
       label.style.direction,
       label.style.backgroundPadding,
+      label.style.backgroundInsets?.top,
+      label.style.backgroundInsets?.right,
+      label.style.backgroundInsets?.bottom,
+      label.style.backgroundInsets?.left,
       label.style.visible
     ])
   ])

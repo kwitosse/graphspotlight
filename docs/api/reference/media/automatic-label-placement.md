@@ -139,6 +139,11 @@ border minimum applies inside the measured block. This policy takes precedence
 over `labels.sizeToNode` and is independent of node size. Explicit halo widths,
 placement gaps and screen offsets still use CSS pixels.
 
+Use `backgroundInsets: { left: 14, right: 2 }` in a label style to make the
+label backing asymmetric. Unspecified sides use `backgroundPadding`, which
+defaults to zero. Each inset shares the label's unit policy. The measured
+backing and the text offset are shared by Canvas, picking, placement and SVG.
+
 Canvas drawing, the WebGL label layer, collision and placement, label picking,
 and Canvas PNG and SVG export use the resolved sizes. PNG pixel ratio controls
 bitmap resolution. SVG graph or selection exports with an explicit `scale`

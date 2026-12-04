@@ -51,7 +51,10 @@ export function mountWorldSizedMarks(surface: HTMLElement, worldSized = true) {
         {
           id: 'store-radius',
           when: (node) => node.id === 'store',
-          appearance: { node: { radius: 6 } }
+          appearance: {
+            node: { radius: 6 },
+            label: { backgroundInsets: { left: 14, right: 2 } }
+          }
         },
         {
           id: 'hub-radius',
