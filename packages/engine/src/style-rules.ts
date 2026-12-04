@@ -12,7 +12,10 @@ import {
   resolveNodeStyle,
   normalizeStrokeDash,
   normalizeEdgeMarker,
+  MAX_STROKE_DASH_ENTRIES,
   type ResolvedEdgeMarkerStyle,
+  type ResolvedLabelStyle,
+  type InteractionStyleInput,
   type EdgeStyleInput,
   type LabelStyleInput,
   type NodeStyleInput,
@@ -128,8 +131,10 @@ const fields = {
     'backgroundStroke',
     'backgroundStrokeWidth',
     'backgroundFill',
-    'backgroundPadding'
+    'backgroundPadding',
+    'backgroundInsets'
   ],
+  labelInsets: ['top', 'right', 'bottom', 'left'],
   arrow: ['end', 'size'],
   marker: ['shape', 'size']
 } as const
@@ -144,6 +149,18 @@ function tokens(
     if (!(fields[kind] as readonly string[]).includes(key))
       throw new TypeError(`Unknown ${kind} token: ${key}.`)
     if (value === undefined) continue
+    if (key === 'backgroundInsets') {
+      result[key] = Object.freeze(tokens(value, 'labelInsets'))
+      continue
+    }
+    if (kind === 'labelInsets') {
+      if (typeof value !== 'number' || !Number.isFinite(value) || value < 0)
+        throw new TypeError(
+          'Label background insets must be finite and nonnegative.'
+        )
+      result[key] = value
+      continue
+    }
     if (key === 'startMarker' || key === 'endMarker') {
       result[key] = tokens(value, 'marker')
       continue
@@ -178,7 +195,13 @@ function tokens(
     if (
       key === 'direction' ||
       key === 'ellipsis' ||
-      ['maxWidth', 'maxLines', 'lineHeight', 'backgroundPadding'].includes(key)
+      [
+        'maxWidth',
+        'maxLines',
+        'lineHeight',
+        'backgroundPadding',
+        'backgroundStrokeWidth'
+      ].includes(key)
     ) {
       const valid =
         key === 'direction'
@@ -187,7 +210,9 @@ function tokens(
             ? typeof value === 'string'
             : typeof value === 'number' &&
               Number.isFinite(value) &&
-              (key === 'backgroundPadding' ? value >= 0 : value > 0) &&
+              (key === 'backgroundPadding' || key === 'backgroundStrokeWidth'
+                ? value >= 0
+                : value > 0) &&
               (key !== 'maxLines' ||
                 (Number.isSafeInteger(value) && value <= 256))
       if (!valid) throw new TypeError(`Invalid ${kind} token: ${key}.`)
@@ -230,6 +255,64 @@ function tokens(
 /** Internal shared validation for explicit presentation label appearance. */
 export function normalizeLabelStyle(input: unknown): LabelStyleInput {
   return tokens(input, 'label') as LabelStyleInput
+}
+
+/** Validate the runtime palette with the same appearance tokens as style rules. */
+export function normalizeInteractionStyles(
+  input: unknown
+): InteractionStyleInput {
+  const states = ['dimmed', 'highlight', 'hover', 'focus', 'selection', 'drag']
+  const palette: Record<string, unknown> = {}
+  for (const [state, overlay] of plainStyleEntries(
+    input,
+    'Interaction styles'
+  )) {
+    if (!states.includes(state))
+      throw new TypeError(`Unknown interaction style: ${state}.`)
+    if (overlay === undefined) continue
+    const group: Record<string, unknown> = {}
+    for (const [kind, style] of plainStyleEntries(overlay, state)) {
+      if (kind !== 'node' && kind !== 'edge' && kind !== 'label')
+        throw new TypeError(`Unknown interaction appearance: ${kind}.`)
+      if (style === undefined) continue
+      const values = Object.fromEntries(plainStyleEntries(style, kind))
+      if (kind === 'edge') {
+        for (const key of ['arrow', 'startMarker', 'endMarker'])
+          if (values[key] !== undefined)
+            values[key] = Object.fromEntries(
+              plainStyleEntries(values[key], key)
+            )
+        if (values.strokeDash !== undefined)
+          values.strokeDash = copyInteractionDash(values.strokeDash)
+      }
+      if (kind === 'label' && values.fontSize === 0)
+        throw new TypeError('Interaction label fontSize must be positive.')
+      group[kind] = tokens(values, kind)
+    }
+    palette[state] = group
+  }
+  return palette
+}
+
+function plainStyleEntries(input: unknown, label: string): [string, unknown][] {
+  const record = object(input, label)
+  return Reflect.ownKeys(record).map((key) => {
+    const field = Object.getOwnPropertyDescriptor(record, key)
+    if (typeof key !== 'string' || field === undefined || !('value' in field))
+      throw new TypeError(`${label} must contain only named data properties.`)
+    return [key, field.value]
+  })
+}
+
+function copyInteractionDash(input: unknown): unknown[] {
+  if (!Array.isArray(input) || input.length > MAX_STROKE_DASH_ENTRIES)
+    throw new TypeError('Interaction strokeDash must be a bounded array.')
+  return Array.from({ length: input.length }, (_, index) => {
+    const field = Object.getOwnPropertyDescriptor(input, index)
+    if (field === undefined || !('value' in field))
+      throw new TypeError('Interaction strokeDash requires dense numeric data.')
+    return field.value
+  })
 }
 function appearance(input: unknown, kind: 'node'): NodeAppearance
 function appearance(input: unknown, kind: 'edge'): EdgeAppearance
@@ -398,6 +481,30 @@ export function evaluateStyleRules<N, E>(
 function equalFields<T>(a: T, b: T, fields: readonly (keyof T)[]): boolean {
   return fields.every((field) => a[field] === b[field])
 }
+function equalLabelGeometry(
+  a: ResolvedLabelStyle,
+  b: ResolvedLabelStyle
+): boolean {
+  return (
+    equalFields(a, b, [
+      'fontFamily',
+      'fontSize',
+      'fontWeight',
+      'visible',
+      'maxWidth',
+      'maxLines',
+      'lineHeight',
+      'ellipsis',
+      'direction',
+      'backgroundPadding'
+    ]) &&
+    equalFields(
+      a.backgroundInsets ?? {},
+      b.backgroundInsets ?? {},
+      fields.labelInsets
+    )
+  )
+}
 /** Compare stable geometry-sensitive tokens; transient interaction overlays are absent. */
 export function equalStyleGeometry<N, E>(
   snapshot: GraphSnapshot<N, E>,
@@ -417,7 +524,7 @@ export function equalStyleGeometry<N, E>(
       return false
     if (
       node.label !== undefined &&
-      !equalFields(
+      !equalLabelGeometry(
         resolveLabelStyle({
           ...input,
           ownerId: node.id,
@@ -429,19 +536,7 @@ export function equalStyleGeometry<N, E>(
           ownerId: node.id,
           ownerType: 'node',
           baseStyle: b.nodes.get(node.key)?.label
-        }),
-        [
-          'fontFamily',
-          'fontSize',
-          'fontWeight',
-          'visible',
-          'maxWidth',
-          'maxLines',
-          'lineHeight',
-          'ellipsis',
-          'direction',
-          'backgroundPadding'
-        ]
+        })
       )
     )
       return false
@@ -470,7 +565,7 @@ export function equalStyleGeometry<N, E>(
       return false
     if (
       edge.label !== undefined &&
-      !equalFields(
+      !equalLabelGeometry(
         resolveLabelStyle({
           ...input,
           ownerId: edge.id,
@@ -482,19 +577,7 @@ export function equalStyleGeometry<N, E>(
           ownerId: edge.id,
           ownerType: 'edge',
           baseStyle: b.edges.get(edge.key)?.label
-        }),
-        [
-          'fontFamily',
-          'fontSize',
-          'fontWeight',
-          'visible',
-          'maxWidth',
-          'maxLines',
-          'lineHeight',
-          'ellipsis',
-          'direction',
-          'backgroundPadding'
-        ]
+        })
       )
     )
       return false

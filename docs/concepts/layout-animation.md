@@ -27,13 +27,87 @@ immediately, or provide an explicit application preference. Easing defaults to
 `ease-in-out`; `linear` and injectable `scheduler` are available for integrations
 and deterministic tests.
 
+Use `engine.getFitViewport()` to calculate a camera target for the current
+scene. It leaves the live camera, motion and render scheduling untouched.
+Mounted Canvas measures node and edge footprints and labels, including fixed
+screen offsets and the engine's `panExtent`. For native node bodies, CSS labels
+and eligible straight edges, the fit solves the CSS bounds over the zoom
+interval, including narrow fitting windows between two infeasible limits.
+For native geometry the fit checks zoom intervals from highest to lowest.
+World-size limits, minimum label gaps and halos, stroke limits and changes
+in pan constraints define the interval boundaries. Within each interval the
+affine solver checks the full range of feasible camera translations, so a gap
+between fitting intervals does not hide a higher fit. Before measuring
+segments, the fit drops zooms where the uncut visible node bodies alone are
+wider or taller than the padded viewport. Camera translation and pan limits
+cannot reduce that span.
+When native size limits create many segments, the exact search uses up to 64
+full-scene measurements. After that, it refines a measured fitting zoom
+with up to 26 further measurements. This fallback can miss a higher disjoint
+fit. If it finds no fitting zoom, the camera uses the existing best-effort
+minimum-zoom frame, which may clip content.
+Custom geometry and zoom-dependent effects such as crossings and curved or
+decorated routes use a bounded measured search. If the search yields no fit,
+the camera uses the existing minimum zoom and respects the pan extent. The
+fit reserves space for labels that automatic zoom or collision rules might
+hide. Overlay layers stay outside this calculation. Without a renderer that
+supplies measured bounds, the engine uses its rendered-extent estimate.
+Use `extent: 'positions'` to frame node centers.
+
+```ts
+const target = engine.getFitViewport({ padding: 24 })
+await engine.animateViewport(target, { durationMs: 250 }).finished
+```
+
+Passing the returned target to the same engine carries its zoom range,
+including any lower minimum needed by the fit. Pass
+`useTargetZoomLimits: true` to adopt the range of a deliberately copied
+target. Ordinary center and zoom animations preserve the live limits.
+For an immediate fit, pass the full target to `engine.setViewport(target)`.
+
 Call `animation.cancel()` to restore canonical layout coordinates and freeze
 the camera at its current frame. A newer animation/layout, source/filter/group
 change, geometry change, resize, unmount or destroy cancels pending movement.
+Paint-only style rule updates such as node fill or label color preserve an
+in-flight layout animation. Geometry changes from style rules, such as node
+radius or label font size, cancel it.
+World-sized renderer labels and strokes resolve from the viewport without
+setting new style rules on a zoom step. Manual camera input, including wheel
+zoom and a direct fit, interrupts a running layout animation by default.
 An old target never overwrites new source data. Drag is a deliberate exception:
 the engine commits current interpolated positions once before drag starts, so
 the grabbed node stays under the pointer instead of snapping to its old source
 position. The interrupted final target is discarded.
+
+## Let manual zoom or fit take over the camera
+
+Opt in per layout animation when a viewer should be able to reframe the graph
+while nodes finish moving:
+
+```ts
+const animation = engine.animateLayoutResult(result, {
+  fitToView: { padding: 40 },
+  cameraUpdates: 'continue-layout'
+})
+```
+
+A wheel zoom, immediate fit or rectangle zoom takes ownership of the camera,
+even when the zoom is already at a limit. The animation keeps interpolating
+positions through to a single publication. It leaves the new camera where the
+user put it, including when the animation originally included a fit. Hosts
+with their own zoom controls can call `engine.setZoomViewport({ zoom, center })`
+to identify a zoom request explicitly. A change in zoom through `setViewport`
+works too. A neutral `setViewport` call retains the existing interruption
+behavior.
+
+Pan, resize, a change to zoom limits or new camera animation can still cancel
+the layout. The opt-in also cancels on changed node measurements, geometry
+rules or a competing source, view or position update. In those cases
+`animation.finished` resolves with `{ status: 'cancelled' }` and the old layout
+target is discarded. Paint-only updates and unchanged measurements can continue.
+
+See the <a href="../../storybook/?path=/story/layout-presentation--layout-transaction" target="_self">layout transaction example</a>
+for a step-by-step comparison.
 
 For an expand transition, first configure the expanded group view, calculate its
 layout and supply `fromPositions` for visible members using the former group

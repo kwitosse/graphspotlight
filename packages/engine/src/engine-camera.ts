@@ -30,7 +30,10 @@ import type {
   GraphEngineLayoutOptions
 } from './engine-options.js'
 import type { LayoutResult } from '@graphspotlight/layouts'
-import { createRenderSnapshot } from './engine-render-snapshot.js'
+import {
+  createPresentationSnapshot,
+  createRenderSnapshot
+} from './engine-render-snapshot.js'
 
 export function acquireMotion<NodeData, EdgeData>(
   runtime: EngineState<NodeData, EdgeData>,
@@ -75,17 +78,33 @@ export function setDisplayDetail<NodeData, EdgeData>(
 
 export function setViewport<NodeData, EdgeData>(
   runtime: EngineState<NodeData, EdgeData>,
-  viewport: ViewportPartial
+  viewport: ViewportPartial,
+  zoomIntent = false
 ): ViewportState {
   assertActive(runtime)
-  runtime.viewportGeneration++
-  runtime.animation?.cancel()
+  const current = runtime.viewport
+  const takeover = runtime.layoutCameraTakeover
+  let camera: ViewportState | undefined
+  if (
+    takeover !== null &&
+    (zoomIntent ||
+      (viewport.zoom !== undefined && viewport.zoom !== current.zoom)) &&
+    (viewport.width ?? current.width) === current.width &&
+    (viewport.height ?? current.height) === current.height &&
+    (viewport.minZoom ?? current.minZoom) === current.minZoom &&
+    (viewport.maxZoom ?? current.maxZoom) === current.maxZoom
+  ) {
+    camera = constrainCamera(runtime, updateViewport(current, viewport))
+    takeover(++runtime.viewportGeneration)
+  } else {
+    runtime.viewportGeneration++
+    runtime.animation?.cancel()
+  }
 
   const previousViewport = runtime.viewport
-  runtime.viewport = constrainCamera(
-    runtime,
-    updateViewport(runtime.viewport, viewport)
-  )
+  runtime.viewport =
+    camera ??
+    constrainCamera(runtime, updateViewport(previousViewport, viewport))
   // Return this publication, not a successor installed by external callbacks.
   const publishedViewport = runtime.viewport
   if (!sameRegionViewport(previousViewport, runtime.viewport))
@@ -136,7 +155,7 @@ export function zoomToRectangle<NodeData, EdgeData>(
   options: FitBoundsOptions = {}
 ): ViewportState {
   assertActive(runtime)
-  return runtime.engine.setViewport(
+  return runtime.engine.setZoomViewport(
     fitWorldRectangle(runtime.viewport, rectangle, options)
   )
 }
@@ -147,9 +166,33 @@ export function fitToView<NodeData, EdgeData>(
 ): ViewportState {
   assertActive(runtime)
   validateFitOptions(options)
-  return runtime.engine.setViewport(
+  return runtime.engine.setZoomViewport(
     fitViewport(runtime, runtime.viewport, null, options)
   )
+}
+
+export function getFitViewport<NodeData, EdgeData>(
+  runtime: EngineState<NodeData, EdgeData>,
+  options: GraphEngineFitOptions = {}
+): ViewportState {
+  assertActive(runtime)
+  const fit = { ...options, extent: options.extent ?? ('rendered' as const) }
+  validateFitOptions(fit)
+  const renderer = runtime.renderer
+  const measured =
+    fit.extent === 'rendered' && renderer?.getRenderedFitViewport
+      ? renderer.getRenderedFitViewport(
+          createPresentationSnapshot(runtime),
+          fit,
+          runtime.viewportConstraints?.panExtent
+        )
+      : undefined
+  const target = constrainCamera(
+    runtime,
+    measured ?? fitViewport(runtime, runtime.viewport, null, fit)
+  )
+  runtime.fitViewportTargets.add(target)
+  return target
 }
 
 export function fitViewport<NodeData, EdgeData>(
@@ -280,7 +323,10 @@ function estimateNodeLabelBlock(
         )
       : 1
   const width = Math.min(natural, style.maxWidth ?? natural)
-  const background = (style.backgroundPadding ?? 0) * 2
+  const padding = style.backgroundPadding ?? 0
+  const insets = style.backgroundInsets
+  const horizontal = (insets?.left ?? padding) + (insets?.right ?? padding)
+  const vertical = (insets?.top ?? padding) + (insets?.bottom ?? padding)
   const offsetY = Math.max(0, label.screenOffset?.y ?? 0)
   // Gap below the body covers the Canvas label anchor before and after VIS-04
   // (#354): half the node outline plus max(5, 0.4em), which is never smaller
@@ -290,7 +336,7 @@ function estimateNodeLabelBlock(
     Math.max(0, nodeStrokeWidth) / 2 + Math.max(5, style.fontSize * 0.4)
   const halo = Math.max(3, style.fontSize / 3)
   return {
-    width: width + background + halo + 2 * Math.abs(label.screenOffset?.x ?? 0),
-    height: gap + lines * lineHeight + background + halo + offsetY
+    width: width + horizontal + halo + 2 * Math.abs(label.screenOffset?.x ?? 0),
+    height: gap + lines * lineHeight + vertical + halo + offsetY
   }
 }

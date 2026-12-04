@@ -1,4 +1,5 @@
 import type { GraphBounds } from '@graphspotlight/core'
+import { fitAffineZoom, type AffineFitGeometry } from './fit-affine.js'
 
 export interface ScreenPoint {
   readonly x: number
@@ -456,39 +457,7 @@ export function fitSceneExtents(
       extent.bottom - extent.top <= availableHeight
     )
   }
-  let zoom = validViewport.minZoom
-  if (fits(validViewport.maxZoom)) zoom = validViewport.maxZoom
-  else if (fits(validViewport.minZoom)) {
-    // Each span is a maximum of linear functions of zoom (convex), so the
-    // feasible zooms form one interval that contains minZoom here.
-    let low = validViewport.minZoom
-    let high = validViewport.maxZoom
-    for (let step = 0; step < 48; step += 1) {
-      const middle = (low + high) / 2
-      if (fits(middle)) low = middle
-      else high = middle
-    }
-    zoom = low
-  } else if ((options.belowMinZoom ?? 'extend') === 'extend') {
-    // The scene needs less than minZoom: find a fitting zoom below the floor
-    // (labels keep their screen size, so a fit may not exist at all).
-    let high = validViewport.minZoom
-    let low = high / 2
-    let steps = 0
-    while (!fits(low) && steps < 40) {
-      high = low
-      low /= 2
-      steps += 1
-    }
-    if (fits(low)) {
-      for (let step = 0; step < 48; step += 1) {
-        const middle = (low + high) / 2
-        if (fits(middle)) low = middle
-        else high = middle
-      }
-      zoom = low
-    }
-  }
+  const zoom = searchFitZoom(validViewport, options, fits, 48)
   const extent = span(zoom)
   // Shift the frame so uneven padding keeps the drawing inside the padded area.
   const offsetX = (padding.left - padding.right) / 2
@@ -501,6 +470,283 @@ export function fitSceneExtents(
     zoom,
     ...fitZoomFloor(validViewport, zoom, options)
   })
+}
+
+const SEGMENTED_FIT_MEASUREMENT_LIMIT = 64
+const FIT_ROUNDING_TOLERANCE = 1e-8
+const segmentedFitBudgetExhausted = Symbol('segmented fit measurement budget')
+
+/** Fit CSS bounds that are remeasured at each candidate zoom. */
+export function fitMeasuredScene(
+  viewport: ViewportState,
+  options: FitBoundsOptions,
+  measure: (viewport: ViewportState) => {
+    readonly minX: number
+    readonly minY: number
+    readonly maxX: number
+    readonly maxY: number
+  } | null,
+  origin: WorldPoint = viewport.center,
+  panExtent?: WorldRectangle,
+  affineGeometry?: AffineFitGeometry
+): ViewportState {
+  const padding = normalizePadding(options.padding)
+  validateAvailableArea(viewport, padding)
+  fitZoomFloor(viewport, viewport.minZoom, options)
+  const floor = measuredFitFloor(viewport.minZoom, options)
+  const span = affineGeometry?.nodeBodySpan
+  // Every camera translation preserves width and height. Any pan constraint
+  // can only narrow the set of translations that fit this uncut subset.
+  // Allow the same rounding tolerance on each side as the fit check below,
+  // plus rounding at the scale of the viewport coordinates.
+  const bodyLimit = (
+    size: number,
+    before: number,
+    after: number,
+    world: number
+  ) =>
+    (size -
+      before -
+      after +
+      2 * FIT_ROUNDING_TOLERANCE +
+      16 * Number.EPSILON * size) /
+    world
+  const ceiling = span
+    ? Math.max(
+        floor,
+        Math.min(
+          viewport.maxZoom,
+          bodyLimit(viewport.width, padding.left, padding.right, span.width),
+          bodyLimit(viewport.height, padding.top, padding.bottom, span.height)
+        )
+      )
+    : viewport.maxZoom
+  let remaining = affineGeometry?.zoomBreaks.size
+    ? SEGMENTED_FIT_MEASUREMENT_LIMIT
+    : Infinity
+  const chargeMeasurement = () => {
+    if (remaining-- <= 0) throw segmentedFitBudgetExhausted
+  }
+  const measurements = new Map<number, ReturnType<typeof measure>>()
+  const at = (zoom: number) => {
+    if (!measurements.has(zoom)) {
+      chargeMeasurement()
+      measurements.set(
+        zoom,
+        measure({
+          ...viewport,
+          center: origin,
+          minZoom: Math.min(viewport.minZoom, zoom),
+          zoom
+        })
+      )
+    }
+    return measurements.get(zoom)!
+  }
+  if (at(ceiling) === null) return viewport
+  const cameraAt = (
+    zoom: number,
+    bounds: NonNullable<ReturnType<typeof measure>>
+  ) => {
+    const target = setViewport(viewport, {
+      zoom,
+      ...fitZoomFloor(viewport, zoom, options),
+      center: {
+        x:
+          origin.x +
+          (bounds.minX +
+            bounds.maxX -
+            viewport.width -
+            padding.left +
+            padding.right) /
+            2 /
+            zoom,
+        y:
+          origin.y +
+          (bounds.minY +
+            bounds.maxY -
+            viewport.height -
+            padding.top +
+            padding.bottom) /
+            2 /
+            zoom
+      }
+    })
+    return panExtent ? constrainViewportToBounds(target, panExtent) : target
+  }
+  const overflow = (zoom: number) => {
+    const bounds = at(zoom)
+    if (!bounds) return -Infinity
+    const { center } = cameraAt(zoom, bounds)
+    const x = (center.x - origin.x) * zoom
+    const y = (center.y - origin.y) * zoom
+    return Math.max(
+      padding.left - bounds.minX + x,
+      bounds.maxX - x - viewport.width + padding.right,
+      padding.top - bounds.minY + y,
+      bounds.maxY - y - viewport.height + padding.bottom
+    )
+  }
+  const fits = (zoom: number) => overflow(zoom) <= 0
+  let zoom = viewport.minZoom
+  if (affineGeometry) {
+    try {
+      zoom =
+        fitAffineZoom(
+          {
+            ...affineGeometry,
+            boxesAt: (zoom) => {
+              chargeMeasurement()
+              return affineGeometry.boxesAt(zoom)
+            }
+          },
+          viewport,
+          padding,
+          [floor, ceiling],
+          origin,
+          panExtent,
+          (zoom) => overflow(zoom) <= FIT_ROUNDING_TOLERANCE,
+          (low, high) => {
+            if (fits(high)) return high
+            if (fits(low)) return lastFittingZoom(low, high, fits, 24)
+            return searchFitInterior(low, high, fits, overflow)
+          }
+        ) ?? viewport.minZoom
+    } catch (error) {
+      if (error !== segmentedFitBudgetExhausted) throw error
+      remaining = Infinity
+      // Only refine a measured fitting witness. Bisection can miss a higher
+      // disjoint interval here, but every returned lower endpoint is measured.
+      let witness: number | undefined
+      for (const measured of measurements.keys())
+        if ((witness === undefined || measured > witness) && fits(measured))
+          witness = measured
+      if (
+        witness === undefined &&
+        viewport.minZoom <= ceiling &&
+        fits(viewport.minZoom)
+      )
+        witness = viewport.minZoom
+      if (witness === undefined && fits(floor)) witness = floor
+      if (witness !== undefined)
+        zoom = lastFittingZoom(witness, ceiling, fits, 24)
+    }
+  } else zoom = searchMeasuredFitZoom(viewport, options, overflow)
+  remaining = Infinity
+  const bounds = at(zoom)
+  return bounds ? cameraAt(zoom, bounds) : viewport
+}
+
+function measuredFitFloor(minZoom: number, options: FitBoundsOptions): number {
+  return (options.belowMinZoom ?? 'extend') === 'extend'
+    ? Math.max(Number.MIN_VALUE, minZoom / 2 ** 40)
+    : minZoom
+}
+
+function searchMeasuredFitZoom(
+  { minZoom, maxZoom }: ViewportState,
+  options: FitBoundsOptions,
+  overflow: (zoom: number) => number
+): number {
+  const fits = (zoom: number) => overflow(zoom) <= 0
+  if (fits(maxZoom)) return maxZoom
+  if (fits(minZoom)) return lastFittingZoom(minZoom, maxZoom, fits, 24)
+
+  const floor = measuredFitFloor(minZoom, options)
+  if (floor < minZoom && fits(floor)) {
+    // Find a local bracket in powers of two so a very small target still
+    // gets the same relative precision as an ordinary fit.
+    let bad = 0
+    let good = 40
+    while (good - bad > 1) {
+      const middle = Math.floor((bad + good) / 2)
+      if (fits(Math.max(floor, minZoom / 2 ** middle))) good = middle
+      else bad = middle
+    }
+    return lastFittingZoom(
+      Math.max(floor, minZoom / 2 ** good),
+      minZoom / 2 ** bad,
+      fits,
+      24
+    )
+  }
+
+  return searchFitInterior(floor, maxZoom, fits, overflow) ?? minZoom
+}
+
+function searchFitInterior(
+  floor: number,
+  maxZoom: number,
+  fits: (zoom: number) => boolean,
+  overflow: (zoom: number) => number
+): number | undefined {
+  // Fixed-size CSS bounds can move toward each other as their world anchors
+  // separate. Their affine sides form a convex overflow envelope, whose
+  // minimum can lie between two non-fitting ends. Narrow toward it instead
+  // of sampling a uniform grid. Reuse one probe per step, even when no fit
+  // is found. Non-affine custom measurements are checked at each probe.
+  const ratio = (Math.sqrt(5) - 1) / 2
+  let left = floor
+  let right = maxZoom
+  let first = right - (right - left) * ratio
+  let second = left + (right - left) * ratio
+  let firstOverflow = overflow(first)
+  let secondOverflow = overflow(second)
+  for (let step = 0; step <= 48; step++) {
+    if (secondOverflow <= 0) return lastFittingZoom(second, maxZoom, fits, 24)
+    if (firstOverflow <= 0) return lastFittingZoom(first, second, fits, 24)
+    if (!(left < first && first < second && second < right)) break
+    if (firstOverflow < secondOverflow) {
+      right = second
+      second = first
+      secondOverflow = firstOverflow
+      first = right - (right - left) * ratio
+      firstOverflow = overflow(first)
+    } else {
+      left = first
+      first = second
+      firstOverflow = secondOverflow
+      second = left + (right - left) * ratio
+      secondOverflow = overflow(second)
+    }
+  }
+  return undefined
+}
+
+function searchFitZoom(
+  viewport: ViewportState,
+  options: FitBoundsOptions,
+  fits: (zoom: number) => boolean,
+  iterations: number
+): number {
+  if (fits(viewport.maxZoom)) return viewport.maxZoom
+  let low = viewport.minZoom
+  let high = viewport.maxZoom
+  if (!fits(low)) {
+    if ((options.belowMinZoom ?? 'extend') !== 'extend') return low
+    // Fixed-pixel footprints may be too large to fit at any zoom.
+    for (let step = 0; step <= 40; step++) {
+      high = low
+      low /= 2
+      if (fits(low)) break
+      if (step === 40 || low === 0) return viewport.minZoom
+    }
+  }
+  return lastFittingZoom(low, high, fits, iterations)
+}
+
+function lastFittingZoom(
+  low: number,
+  high: number,
+  fits: (zoom: number) => boolean,
+  iterations: number
+): number {
+  for (let step = 0; step < iterations; step++) {
+    const middle = (low + high) / 2
+    if (fits(middle)) low = middle
+    else high = middle
+  }
+  return low
 }
 
 function fitZoomFloor(

@@ -651,6 +651,35 @@ targets.push({
   })
 })
 targets.push({
+  relative: 'apps/storybook/src/recipes/world-sized-marks.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'world-sized-marks--compare-units',
+    kind: 'recipe',
+    task: 'visuals',
+    title: 'Compare world sizes and CSS pixels',
+    description:
+      'Zoom a graph to compare bounded world-sized labels and native edge strokes with CSS-pixel sizing.',
+    search:
+      'world units zoom font label border native edge width screen pixels',
+    test: 'world-sized-marks.spec.ts#compare-units'
+  })
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/native-world-strokes.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'native-world-strokes--compare-renderers',
+    kind: 'recipe',
+    task: 'visuals',
+    title: 'Compare native stroke widths on Canvas and WebGL',
+    description:
+      'Zoom native edge strokes and Canvas interaction outlines, and trigger the Canvas fallback with a dashed edge.',
+    search: 'native world stroke WebGL Canvas fallback interaction outline',
+    test: 'native-world-strokes.spec.ts#compare-renderers'
+  })
+})
+targets.push({
   relative: 'apps/storybook/src/recipes/edge-label-orientation.ts',
   verifyTypeEvidence: true,
   story: claim({
@@ -663,6 +692,20 @@ targets.push({
     search:
       'edge labels rotation orientation path midpoint tangent pathLabelOverlap backgroundStrokeWidth border',
     test: 'edge-label-orientation.spec.ts#path-midpoint'
+  })
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/runtime-interaction-styles.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'runtime-interaction-styles--switch-palette',
+    kind: 'recipe',
+    task: 'visuals',
+    title: 'Switch an active interaction palette',
+    description:
+      'Merge, replace and restore the palette on a mounted graph with selection, hover and highlights.',
+    search: 'runtime theme interaction selection hover highlight label colors',
+    test: 'runtime-interaction-styles.spec.ts#switch-palette'
   })
 })
 targets.push({
@@ -1067,9 +1110,9 @@ targets.push({
     task: 'layout',
     title: 'Preview, apply and animate layout changes',
     description:
-      'Compare a rendered and pickable layout overlay with canonical coordinates, make and restore a commit, and replay layout and camera animations step by step.',
+      'Compare a rendered and pickable layout overlay with canonical coordinates, make and restore a commit, and replay layout and camera animations step by step with optional manual zoom and fit.',
     search:
-      'preview restore apply discard stale layout revision animation scheduler easing reduced motion camera viewport cancellation',
+      'preview restore apply discard stale layout revision animation scheduler easing reduced motion camera viewport cancellation zoom fit continue layout',
     test: 'layout-presentation.spec.ts#layout-presentation'
   })
 })

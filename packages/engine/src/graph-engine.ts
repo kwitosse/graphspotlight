@@ -36,6 +36,9 @@ import {
   type ScreenPoint,
   type ViewportState,
   type InteractionRenderState,
+  type InteractionStyleInput,
+  type InteractionStyleMode,
+  type ResolvedInteractionStyleSet,
   type DisplayDetailOptions,
   type ViewportPartial,
   type ViewportConstraints,
@@ -54,6 +57,7 @@ import {
   type AdditionalLabelReportEntry
 } from './additional-labels.js'
 import {
+  normalizeInteractionStyles,
   normalizeStyleRules,
   type ResolvedGraphStyleRules,
   type GraphStyleRules
@@ -62,6 +66,7 @@ import {
   defaultRenderScheduler,
   setStyleRules,
   refreshStyles,
+  updateInteractionStyles,
   updateNodeMeasurements,
   clearNodeMeasurements,
   getAdditionalLabelReport,
@@ -109,6 +114,7 @@ import {
   setViewport,
   setViewportConstraints,
   zoomToRectangle,
+  getFitViewport,
   fitToView,
   resize
 } from './engine-camera.js'
@@ -187,6 +193,7 @@ export class GraphEngine<
   readonly store: GraphStore<NodeData, EdgeData>
 
   private readonly state = new EngineState(this)
+  private readonly startupInteractionStyles: ResolvedInteractionStyleSet
   private inputSourceRefresh: {
     readonly previous: GraphSnapshot<NodeData, EdgeData>
     readonly version: number
@@ -222,9 +229,10 @@ export class GraphEngine<
       options.styleRules === undefined ? {} : options.styleRules
     )
     this.state.interaction = mergeInteractionRenderState(options.interaction)
-    this.state.interactionStyles = resolveInteractionStyles(
+    this.startupInteractionStyles = resolveInteractionStyles(
       options.interactionStyles
     )
+    this.state.interactionStyles = this.startupInteractionStyles
     this.state.raiseActiveItems = options.raiseActiveItems ?? false
     this.state.renderScheduler =
       options.renderScheduler ?? defaultRenderScheduler
@@ -558,6 +566,32 @@ export class GraphEngine<
     return refreshStyles(this.state)
   }
 
+  /** Read the immutable palette currently resolved for this engine. */
+  getInteractionStyles(): ResolvedInteractionStyleSet {
+    assertActive(this.state)
+    return this.state.interactionStyles
+  }
+
+  /**
+   * Install a complete runtime palette. Merge uses SDK defaults as its base.
+   * Replace uses only the supplied overlays. A supplied endpoint marker gets
+   * the standard triangle and size-8 defaults for its omitted fields.
+   * An equivalent resolved palette leaves active region selection intact.
+   */
+  setInteractionStyles(
+    styles: InteractionStyleInput,
+    mode: InteractionStyleMode = 'merge'
+  ): void {
+    updateInteractionStyles(this.state, () =>
+      resolveInteractionStyles(normalizeInteractionStyles(styles), mode)
+    )
+  }
+
+  /** Restore the palette resolved at engine creation. */
+  resetInteractionStyles(): void {
+    updateInteractionStyles(this.state, () => this.startupInteractionStyles)
+  }
+
   /** Inspect immutable runtime body measurements without source graph writes. */
   getNodeMeasurements(): readonly GraphNodeMeasurement[] {
     return this.state.nodeMeasurements.snapshot()
@@ -654,6 +688,13 @@ export class GraphEngine<
     return setViewport(this.state, viewport)
   }
 
+  /** Apply an immediate zoom, including a gesture clamped to the current zoom. */
+  setZoomViewport(viewport: ViewportPartial): ViewportState {
+    return this.state.layoutCameraTakeover === null
+      ? this.setViewport(viewport)
+      : setViewport(this.state, viewport, true)
+  }
+
   getViewportConstraints(): Readonly<ViewportConstraints> | undefined {
     assertActive(this.state)
     return this.state.viewportConstraints
@@ -675,6 +716,11 @@ export class GraphEngine<
   /** Frame the current scene; see {@link GraphEngineFitOptions}. */
   fitToView(options: GraphEngineFitOptions = {}): ViewportState {
     return fitToView(this.state, options)
+  }
+
+  /** Compute a render-aware camera target without changing the viewport or starting an animation. */
+  getFitViewport(options: GraphEngineFitOptions = {}): ViewportState {
+    return getFitViewport(this.state, options)
   }
 
   setInteractionState(
@@ -734,9 +780,9 @@ export class GraphEngine<
     return animateLayoutResult(this.state, result, options)
   }
 
-  /** Animate camera focus/zoom; viewport size and zoom limits stay authoritative. */
+  /** Animate camera focus/zoom, carrying the zoom range of a target from getFitViewport. */
   animateViewport(
-    target: Pick<ViewportPartial, 'center' | 'zoom'>,
+    target: Pick<ViewportPartial, 'center' | 'zoom' | 'minZoom' | 'maxZoom'>,
     options: GraphEngineViewportAnimationOptions = {}
   ): GraphAnimationHandle {
     return animateViewport(this.state, target, options)

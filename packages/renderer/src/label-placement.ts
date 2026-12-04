@@ -28,7 +28,9 @@ export interface LabelPlacementOptions {
   readonly edgeLabelPlacement?: 'around-path' | 'on-path'
   /** Keep eligible along-path labels at the midpoint when they overlap each other. */
   readonly pathLabelOverlap?: 'allow'
+  /** Node label threshold for automatic/placement policies. Ignored in all mode. */
   readonly minZoom?: number
+  /** Edge label threshold for automatic/placement policies. Ignored in all mode. */
   readonly edgeMinZoom?: number
   readonly showEdgeLabels?: boolean
   readonly collisionPadding?: number
@@ -95,7 +97,8 @@ export function placeLabelsWithGeometry<NodeData, EdgeData>(
   geometries: ReadonlyMap<string, EdgePathGeometry>,
   measure: LabelBoundsMeasurer,
   options: LabelPlacementOptions = {},
-  context: LabelPlacementContext = {}
+  context: LabelPlacementContext = {},
+  centeredBorderWidth = legacyLabelBorderWidth
 ): LabelPlacementReport {
   const maxChecks = options.maxPlacementChecks ?? 10000
   const routeLabels = options.edgeLabelPlacement === 'on-path'
@@ -312,7 +315,7 @@ export function placeLabelsWithGeometry<NodeData, EdgeData>(
       frame !== undefined &&
       label.style.rotation === 'along-edge' &&
       label.style.pathLabelOverlap === 'allow'
-    const border = legacyLabelBorderWidth(label.style) ?? 0
+    const border = centeredBorderWidth(label.style) ?? 0
     const size = rotatedLabelSize(
       { width: measured.width + border, height: measured.height + border },
       frame?.angle ?? 0

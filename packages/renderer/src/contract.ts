@@ -10,8 +10,11 @@ import type {
 } from '@graphspotlight/core'
 
 import type {
+  FitBoundsOptions,
   ScreenPoint,
   ViewportSize,
+  ViewportPadding,
+  WorldRectangle,
   ViewportState,
   WorldPoint
 } from './viewport.js'
@@ -30,6 +33,12 @@ export interface GraphRenderer<NodeData = unknown, EdgeData = unknown> {
   ): void
   exportImage?(options?: GraphImageExportOptions): GraphImageExport
   exportSvg?(options?: GraphSvgExportOptions): GraphSvgExport
+  /** Measure a fitted camera without painting or changing the current scene. */
+  getRenderedFitViewport?(
+    snapshot: RenderSnapshot<NodeData, EdgeData>,
+    options?: FitBoundsOptions,
+    panExtent?: WorldRectangle
+  ): ViewportState | undefined
   pick(
     point: ScreenPoint,
     snapshot?: RenderSnapshot<NodeData, EdgeData>
@@ -299,10 +308,12 @@ export interface ResolvedLabelStyle {
   readonly pathLabelOverlap?: 'avoid' | 'allow'
   /** Color of the backing border. */
   readonly backgroundStroke?: string
-  /** Opt into a centered backing border in CSS pixels. Zero suppresses it. */
+  /** Backing border width. A specified width centers a screen-sized border. World-sized labels draw it inside. Zero hides the border. */
   readonly backgroundStrokeWidth?: number
   readonly backgroundFill?: string
   readonly backgroundPadding?: number
+  /** Insets for individual sides of the label backing. Omitted sides use backgroundPadding. */
+  readonly backgroundInsets?: Partial<ViewportPadding>
   readonly fill: string
   readonly fontFamily: string
   readonly fontSize: number

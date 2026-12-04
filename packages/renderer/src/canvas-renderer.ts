@@ -17,13 +17,19 @@ import {
   type GraphSvgExportOptions
 } from './svg-export.js'
 import {
+  addWorldLabelFitZoomBreaks,
   resolveRenderLabelLayouts,
   estimateLabelTextMetrics,
   resolveLabelHaloWidth,
   resolveNodeLabelSize,
   type NodeLabelPresentationOptions,
-  type PositionedRenderLabel
+  type PositionedRenderLabel,
+  type WorldLabelSizeOptions
 } from './label-rendering.js'
+import {
+  createWorldStrokeScaler,
+  type WorldStrokeOptions
+} from './world-strokes.js'
 import { pickRenderLabel } from './label-picking.js'
 import { PresentationEnvironment } from './presentation-environment.js'
 import { observeDevicePixelRatio } from './pixel-ratio.js'
@@ -76,9 +82,10 @@ import {
 import {
   createSpatialScene,
   inViewport,
+  worldEdgeBoundsZoomBreak,
   type SpatialScene
 } from './spatial-scene.js'
-import { nodeContains, traceNodeShape } from './node-shapes.js'
+import { nodeContains, nodeExtent, traceNodeShape } from './node-shapes.js'
 import {
   resolveImageExportOptions,
   selectImageExportSnapshot,
@@ -98,8 +105,13 @@ import type {
   RenderSnapshot
 } from './contract.js'
 import {
+  fitMeasuredScene,
   screenToWorld,
   worldToScreen,
+  type FitBoundsOptions,
+  type ViewportState,
+  type WorldPoint,
+  type WorldRectangle,
   type ScreenPoint,
   type ViewportSize
 } from './viewport.js'
@@ -125,6 +137,15 @@ export class CanvasGraphRenderer<
   private canvasPixelRatio: number | null = null
   private stopObservingPixelRatio: (() => void) | null = null
   private readonly labelOptions: ResolvedAutomaticLabelOptions
+  private readonly nativeEdgeStroke: ReturnType<typeof canvasWorldStroke>
+  private readonly interactionNodeStroke: ReturnType<typeof canvasWorldStroke>
+  private readonly nativeSnapshots = new WeakMap<
+    RenderSnapshot<NodeData, EdgeData>,
+    {
+      visuals: ResolvedCanvasVisuals<NodeData, EdgeData> | null
+      snapshot: RenderSnapshot<NodeData, EdgeData>
+    }
+  >()
   private crossingOptions: ResolvedEdgeCrossingOptions
   private crossingReport: EdgeCrossingReport | null = null
   private edgeFlow: EdgeFlowRuntime | null = null
@@ -214,6 +235,14 @@ export class CanvasGraphRenderer<
   constructor(options: CanvasGraphRendererOptions<NodeData, EdgeData> = {}) {
     this.pixelRatio = options.pixelRatio
     this.labelOptions = resolveLabelOptions(options.labels)
+    this.nativeEdgeStroke = canvasWorldStroke(
+      options.worldEdgeStroke,
+      'worldEdgeStroke'
+    )
+    this.interactionNodeStroke = canvasWorldStroke(
+      options.worldInteractionNodeStroke,
+      'worldInteractionNodeStroke'
+    )
     this.crossingOptions = normalizeEdgeCrossingOptions(options.crossings)
     if (options.edgeFlow !== undefined)
       this.edgeFlow = new EdgeFlowRuntime(
@@ -550,6 +579,9 @@ export class CanvasGraphRenderer<
         MIN_VIEWPORT_RASTER_ITEMS &&
       !capability &&
       !this.crossingOptions.enabled &&
+      this.labelOptions.worldSize === undefined &&
+      this.nativeEdgeStroke === undefined &&
+      this.interactionNodeStroke === undefined &&
       !this.layers.hasEnabledLayers() &&
       !this.visuals.hasResolvers() &&
       isPreparedRenderSnapshot(snapshot)
@@ -679,6 +711,7 @@ export class CanvasGraphRenderer<
       const scene = this.spatialScene(snapshot)
       const geometries = scene?.geometries ?? resolveEdgeGeometries(snapshot)
       const visuals = this.visuals.prepare(snapshot, geometries)
+      const native = this.nativeSnapshot(snapshot, visuals)
       const flow =
         scene && this.edgeFlow && options.flow
           ? this.edgeFlow.resolve(
@@ -706,7 +739,7 @@ export class CanvasGraphRenderer<
           'Image export has unavailable managed visual assets: ' +
             fallbacks.map((item) => item.reason).join(', ')
         )
-      snapshot.edges.forEach((edge, index) => {
+      native.edges.forEach((edge, index) => {
         if (
           scene === null ||
           inViewport(
@@ -737,7 +770,7 @@ export class CanvasGraphRenderer<
       })
 
       this.layers.drawCanvas('underlay', context, snapshot, options.layerIds)
-      snapshot.nodes.forEach((node, index) => {
+      native.nodes.forEach((node, index) => {
         if (
           scene === null ||
           inViewport(scene.nodeBounds[index], width, height)
@@ -753,7 +786,7 @@ export class CanvasGraphRenderer<
 
       this.layers.drawCanvas('decoration', context, snapshot, options.layerIds)
       const resolved = resolveRenderLabelLayouts(
-        snapshot,
+        native,
         options.metrics.createPass(),
         this.labelOptions,
         geometries,
@@ -785,7 +818,7 @@ export class CanvasGraphRenderer<
         labels: paintedLabels,
         crossings:
           scene?.crossings ??
-          resolveEdgeCrossings(snapshot, geometries, this.crossingOptions),
+          resolveEdgeCrossings(native, geometries, this.crossingOptions),
         flow,
         styles,
         scene,
@@ -1026,7 +1059,8 @@ export class CanvasGraphRenderer<
       )
       const snapshot = plan.snapshot,
         geometries = resolveEdgeGeometries(snapshot),
-        visuals = this.visuals.prepare(snapshot, geometries)
+        visuals = this.visuals.prepare(snapshot, geometries),
+        native = this.nativeSnapshot(snapshot, visuals)
       const scene =
         this.crossingOptions.enabled || flowCapture?.policy.enabled
           ? this.spatialScene(snapshot)
@@ -1042,7 +1076,7 @@ export class CanvasGraphRenderer<
             )
           : null
       const labels = resolveRenderLabelLayouts(
-        snapshot,
+        native,
         metrics.createPass(),
         this.labelOptions,
         geometries,
@@ -1067,6 +1101,8 @@ export class CanvasGraphRenderer<
       )
       return paintSvgSnapshot({
         snapshot,
+        nativeNodes: native.nodes,
+        edges: native.edges,
         width: plan.displayWidth,
         height: plan.displayHeight,
         offset: plan.offset,
@@ -1138,13 +1174,157 @@ export class CanvasGraphRenderer<
     }
   }
 
+  /** Measure uncut scene content with detached text metrics at candidate zooms. */
+  getRenderedFitViewport(
+    snapshot: RenderSnapshot<NodeData, EdgeData>,
+    options: FitBoundsOptions = {},
+    panExtent?: WorldRectangle
+  ) {
+    this.assertActive()
+    if (!this.container || !this.canvas) return undefined
+    const scratch = createCanvas(this.container)
+    if (scratch === this.canvas) return undefined
+    try {
+      const context = scratch.getContext('2d')
+      if (!context) return undefined
+      const metrics = new CanvasLabelMetricsCache(context, scratch)
+      const origin = snapshot.nodes[0]?.position ?? snapshot.viewport.center
+      const at = (viewport: ViewportState) => ({
+        ...snapshot,
+        viewport,
+        displayDetail: undefined
+      })
+      const boxesAt = (zoom: number) =>
+        this.imageExportBoxes(
+          at({
+            ...snapshot.viewport,
+            center: origin,
+            zoom,
+            minZoom: Math.min(snapshot.viewport.minZoom, zoom),
+            maxZoom: Math.max(snapshot.viewport.maxZoom, zoom)
+          }),
+          metrics,
+          true
+        )
+      const native = this.hasAffineFitGeometry(snapshot)
+      const zoomBreaks = new Set<number>()
+      if (native) {
+        this.addFitStrokeZoomBreaks(snapshot, zoomBreaks)
+        addWorldLabelFitZoomBreaks(snapshot, this.labelOptions, zoomBreaks)
+      }
+      return fitMeasuredScene(
+        snapshot.viewport,
+        options,
+        (viewport) => this.imageExportBounds(at(viewport), metrics, true),
+        origin,
+        panExtent,
+        native
+          ? {
+              boxesAt,
+              zoomBreaks,
+              ...(zoomBreaks.size
+                ? { nodeBodySpan: fitNodeBodySpan(snapshot, origin) }
+                : {})
+            }
+          : undefined
+      )
+    } finally {
+      releaseScratchCanvas(scratch)
+    }
+  }
+
+  private addFitStrokeZoomBreaks(
+    snapshot: RenderSnapshot<NodeData, EdgeData>,
+    breaks: Set<number>
+  ): void {
+    if (this.nativeEdgeStroke) {
+      const { minimum } = this.nativeEdgeStroke
+      for (const { style } of snapshot.edges)
+        if (style.visible && style.opacity > 0 && style.strokeWidth > 0)
+          breaks.add(worldEdgeBoundsZoomBreak(style.strokeWidth, minimum))
+    }
+    if (this.interactionNodeStroke?.minimum) {
+      const { minimum } = this.interactionNodeStroke
+      const active = interactionStrokeNodeIds(snapshot.interaction)
+      for (const { id, style } of snapshot.nodes)
+        if (
+          active.has(id) &&
+          style.visible &&
+          style.opacity > 0 &&
+          style.strokeWidth > 0
+        )
+          breaks.add(minimum / style.strokeWidth)
+    }
+  }
+
+  private hasAffineFitGeometry(
+    snapshot: RenderSnapshot<NodeData, EdgeData>
+  ): boolean {
+    // These native bodies, labels and straight paths have affine CSS-pixel sides.
+    // Custom marks and zoom-dependent path, crossing and label effects use the
+    // bounded measured search instead.
+    if (
+      this.visuals.hasResolvers() ||
+      this.labelOptions.sizeToNode ||
+      (snapshot.edges.length > 0 && this.crossingOptions.enabled) ||
+      snapshot.labels.some(
+        (label) => label.ownerType === 'edge' && label.pathAnchor
+      )
+    )
+      return false
+    const pairs = new Set<string>()
+    for (const edge of snapshot.edges) {
+      if (
+        edge.sourceKey === edge.targetKey ||
+        edge.route ||
+        edge.sourceAnchor ||
+        edge.targetAnchor ||
+        edge.style.curved ||
+        edge.style.shape === 'curve' ||
+        edge.style.startMarker ||
+        edge.style.endMarker ||
+        (edge.directed && edge.style.arrow.end)
+      )
+        return false
+      const key = JSON.stringify([edge.sourceKey, edge.targetKey].sort())
+      if (pairs.has(key)) return false
+      pairs.add(key)
+    }
+    return true
+  }
+
   private imageExportBounds(
     snapshot: RenderSnapshot<NodeData, EdgeData>,
-    metrics: CanvasLabelMetricsCache
+    metrics: CanvasLabelMetricsCache,
+    includeLabelHalo = false
   ): ScreenBounds | null {
+    const boxes = this.imageExportBoxes(snapshot, metrics, includeLabelHalo)
+    if (boxes.length === 0) return null
+    let minX = Infinity,
+      minY = Infinity,
+      maxX = -Infinity,
+      maxY = -Infinity
+    for (const box of boxes) {
+      minX = Math.min(minX, box.minX)
+      minY = Math.min(minY, box.minY)
+      maxX = Math.max(maxX, box.maxX)
+      maxY = Math.max(maxY, box.maxY)
+    }
+    if (![minX, minY, maxX, maxY].every(Number.isFinite)) {
+      throw new Error('Bitmap export geometry has non-finite bounds.')
+    }
+    return { minX, minY, maxX, maxY }
+  }
+
+  private imageExportBoxes(
+    snapshot: RenderSnapshot<NodeData, EdgeData>,
+    metrics: CanvasLabelMetricsCache,
+    includeLabelHalo: boolean
+  ): readonly ScreenBounds[] {
     const geometries = resolveEdgeGeometries(snapshot),
       visuals = this.visuals.prepare(snapshot, geometries)
-    const scene = createSpatialScene(snapshot, {
+    const native = this.nativeSnapshot(snapshot, visuals)
+    const scene = createSpatialScene(native, {
       geometries,
       crossings: this.crossingOptions,
       ...(visuals
@@ -1187,15 +1367,16 @@ export class CanvasGraphRenderer<
     })
     let labelEnvelope = 0
     for (const label of resolveRenderLabelLayouts(
-      snapshot,
+      native,
       metrics.createPass(),
       { ...this.labelOptions, mode: 'all' },
       geometries,
       scene.labelContext
     ).labels) {
       const extent = label.screenExtent ?? label.textLayout
-      const halfWidth = extent.width / 2,
-        height = extent.height
+      const halo = includeLabelHalo ? (label.haloWidth ?? 0) / 2 : 0
+      const halfWidth = extent.width / 2 + halo,
+        height = extent.height + halo * 2
       boxes.push({
         minX: label.screenPoint.x - halfWidth,
         maxX: label.screenPoint.x + halfWidth,
@@ -1204,26 +1385,17 @@ export class CanvasGraphRenderer<
       })
       labelEnvelope = Math.max(labelEnvelope, halfWidth * 2, height)
     }
-    if (boxes.length === 0) return null
+    if (this.labelOptions.mode !== 'placement') return boxes
     const extra =
-      this.labelOptions.mode === 'placement'
-        ? labelEnvelope * 1.5 +
-          (this.labelOptions.placementGap ?? 4) +
-          this.labelOptions.collisionPadding * 2
-        : 0
-    let minX = Infinity,
-      minY = Infinity,
-      maxX = -Infinity,
-      maxY = -Infinity
-    for (const box of boxes) {
-      minX = Math.min(minX, box.minX - extra)
-      minY = Math.min(minY, box.minY - extra)
-      maxX = Math.max(maxX, box.maxX + extra)
-      maxY = Math.max(maxY, box.maxY + extra)
-    }
-    if (![minX, minY, maxX, maxY].every(Number.isFinite))
-      throw new Error('Bitmap export geometry has non-finite bounds.')
-    return { minX, minY, maxX, maxY }
+      labelEnvelope * 1.5 +
+      (this.labelOptions.placementGap ?? 4) +
+      this.labelOptions.collisionPadding * 2
+    return boxes.map((box) => ({
+      minX: box.minX - extra,
+      minY: box.minY - extra,
+      maxX: box.maxX + extra,
+      maxY: box.maxY + extra
+    }))
   }
 
   getCustomNodeBounds(
@@ -1275,6 +1447,7 @@ export class CanvasGraphRenderer<
       const scene = this.spatialScene(snapshot)
       const geometries = scene?.geometries ?? resolveEdgeGeometries(snapshot)
       const visuals = this.visuals.prepare(snapshot, geometries)
+      const native = this.nativeSnapshot(snapshot, visuals)
       const nodeCandidates =
         scene === null
           ? snapshot.nodes
@@ -1299,10 +1472,9 @@ export class CanvasGraphRenderer<
       let picked: RenderEdge<EdgeData> | null = null
       let distance = Number.POSITIVE_INFINITY
       const edgeCandidates =
-        scene === null
-          ? snapshot.edges
-          : scene.edges.query(point).map((index) => snapshot.edges[index])
-      for (const edge of edgeCandidates) {
+        scene === null ? snapshot.edges.keys() : scene.edges.query(point)
+      for (const index of edgeCandidates) {
+        const edge = native.edges[index]
         const custom = visuals?.edges.get(edge.key)
         if (
           !edge.style.visible ||
@@ -1341,7 +1513,7 @@ export class CanvasGraphRenderer<
           next <= distance &&
           (custom || next <= Math.max(6, edge.style.strokeWidth / 2))
         ) {
-          picked = edge
+          picked = snapshot.edges[index]
           distance = next
         }
       }
@@ -1389,6 +1561,11 @@ export class CanvasGraphRenderer<
     if (!labels) {
       const context = this.context
       const scene = this.spatialScene(snapshot)
+      const geometries = scene?.geometries ?? resolveEdgeGeometries(snapshot)
+      const native = this.nativeSnapshot(
+        snapshot,
+        this.visuals.prepare(snapshot, geometries)
+      )
       const metrics = (this.labelMetrics ??= new CanvasLabelMetricsCache(
         context,
         this.canvas
@@ -1396,10 +1573,10 @@ export class CanvasGraphRenderer<
       context.save()
       try {
         labels = resolveRenderLabelLayouts(
-          snapshot,
+          native,
           metrics.createPass(),
           this.labelOptions,
-          scene?.geometries,
+          geometries,
           scene?.labelContext
         ).labels
       } finally {
@@ -1429,7 +1606,7 @@ export class CanvasGraphRenderer<
       return this.cachedScene.scene
     const geometries = resolveEdgeGeometries(snapshot)
     const visuals = this.visuals.prepare(snapshot, geometries)
-    const scene = createSpatialScene(snapshot, {
+    const scene = createSpatialScene(this.nativeSnapshot(snapshot, visuals), {
       geometries,
       crossings: this.crossingOptions,
       ...(visuals
@@ -1452,6 +1629,41 @@ export class CanvasGraphRenderer<
         crossingPolicy: this.crossingOptions
       }
     return scene
+  }
+
+  /** Native paint geometry shared by drawing, placement, picking and export. */
+  private nativeSnapshot(
+    snapshot: RenderSnapshot<NodeData, EdgeData>,
+    visuals: ResolvedCanvasVisuals<NodeData, EdgeData> | null
+  ): RenderSnapshot<NodeData, EdgeData> {
+    if (!this.nativeEdgeStroke && !this.interactionNodeStroke) return snapshot
+    const cached = this.nativeSnapshots.get(snapshot)
+    if (cached?.visuals === visuals) return cached.snapshot
+    const zoom = snapshot.viewport.zoom
+    const edges =
+      this.nativeEdgeStroke?.scale(
+        snapshot.edges,
+        zoom,
+        (edge) => visuals?.edges.has(edge.key) ?? false
+      ) ?? snapshot.edges
+    let nodes = snapshot.nodes
+    if (this.interactionNodeStroke) {
+      const active = interactionStrokeNodeIds(snapshot.interaction)
+      nodes = this.interactionNodeStroke.scale(
+        nodes,
+        zoom,
+        (node) =>
+          !active.has(node.id) ||
+          (visuals?.nodes.get(node.key)?.replacesBody ?? false)
+      )
+    }
+    const native =
+      edges === snapshot.edges && nodes === snapshot.nodes
+        ? snapshot
+        : { ...snapshot, edges, nodes }
+    if (isPreparedRenderSnapshot(snapshot))
+      this.nativeSnapshots.set(snapshot, { visuals, snapshot: native })
+    return native
   }
 
   private drawEdge(
@@ -1570,7 +1782,9 @@ export class CanvasGraphRenderer<
       context.translate(-label.screenPoint.x, -label.screenPoint.y)
     }
     context.fillStyle = label.style.fill
-    context.font = `${label.style.fontWeight} ${label.style.fontSize}px ${label.style.fontFamily}`
+    const fontSize = label.authoredFontSize ?? label.style.fontSize
+    const scale = label.style.fontSize / fontSize
+    context.font = `${label.style.fontWeight} ${fontSize}px ${label.style.fontFamily}`
     context.textAlign = 'center'
     context.textBaseline = 'alphabetic'
     context.direction = label.textLayout.direction
@@ -1584,14 +1798,11 @@ export class CanvasGraphRenderer<
       )
       context.fillStyle = label.style.fill
     }
-    const borderWidth = label.backgroundBorderWidth ?? 1
-    const inset = label.backgroundBorderWidth === undefined ? 0.5 : 0
-    if (
-      label.style.backgroundStroke &&
-      borderWidth > 0 &&
-      (inset === 0 ||
-        (label.textLayout.width >= 1 && label.textLayout.height >= 1))
-    ) {
+    const borderWidth =
+      label.backgroundBorderWidth ?? label.backgroundStrokeWidth ?? 0
+    const inset =
+      label.backgroundBorderWidth === undefined ? borderWidth / 2 : 0
+    if (borderWidth > 0 && label.style.backgroundStroke) {
       context.strokeStyle = label.style.backgroundStroke
       context.lineWidth = borderWidth
       context.strokeRect(
@@ -1603,7 +1814,8 @@ export class CanvasGraphRenderer<
     }
     context.strokeStyle = label.style.backgroundFill ?? backgroundColor
     const halo = label.haloWidth ?? resolveLabelHaloWidth(label)
-    context.lineWidth = halo
+    if (scale !== 1) context.scale(scale, scale)
+    context.lineWidth = halo / scale
     context.lineJoin = 'round'
     // Preserve existing Canvas em-box anchors for unformatted single lines.
     if (
@@ -1613,7 +1825,8 @@ export class CanvasGraphRenderer<
       label.style.maxLines === undefined &&
       label.style.lineHeight === undefined &&
       label.style.backgroundFill === undefined &&
-      label.style.backgroundPadding === undefined
+      label.style.backgroundPadding === undefined &&
+      label.style.backgroundInsets === undefined
     ) {
       const belowNode =
         label.ownerType === 'node' && label.layoutCenter === undefined
@@ -1624,16 +1837,20 @@ export class CanvasGraphRenderer<
       if (halo > 0)
         context.strokeText(
           label.textLayout.lines[0].text,
-          label.screenPoint.x,
-          y
+          label.screenPoint.x / scale,
+          y / scale
         )
-      context.fillText(label.textLayout.lines[0].text, label.screenPoint.x, y)
+      context.fillText(
+        label.textLayout.lines[0].text,
+        label.screenPoint.x / scale,
+        y / scale
+      )
       context.restore()
       return
     }
     for (const line of label.textLayout.lines) {
-      const x = label.screenPoint.x + line.x
-      const y = label.screenPoint.y + line.baseline
+      const x = (label.screenPoint.x + line.x) / scale
+      const y = (label.screenPoint.y + line.baseline) / scale
       if (halo > 0) context.strokeText(line.text, x, y)
       context.fillText(line.text, x, y)
     }
@@ -1742,12 +1959,70 @@ export class CanvasGraphRenderer<
   }
 }
 
+function canvasWorldStroke(
+  options: WorldStrokeOptions | undefined,
+  name: string
+) {
+  if (options === undefined) return undefined
+  const suppliedMinimum = options.minPixels
+  const minimum = suppliedMinimum === undefined ? 0 : suppliedMinimum
+  return {
+    minimum,
+    scale: createWorldStrokeScaler({ minPixels: minimum }, name)!
+  }
+}
+
+function interactionStrokeNodeIds(interaction: RenderSnapshot['interaction']) {
+  return new Set([
+    ...interaction.selectedNodeIds,
+    ...interaction.highlightedNodeIds,
+    interaction.hoveredNodeId,
+    interaction.focusedNodeId,
+    interaction.draggingNodeId
+  ])
+}
+
+function fitNodeBodySpan(
+  snapshot: RenderSnapshot,
+  origin: WorldPoint
+): ViewportSize {
+  let minX = Infinity,
+    minY = Infinity,
+    maxX = -Infinity,
+    maxY = -Infinity
+  for (const node of snapshot.nodes) {
+    if (!(node.style.visible && node.style.opacity > 0)) continue
+    const { x, y } = nodeExtent(node)
+    const dx = node.position.x - origin.x
+    const dy = node.position.y - origin.y
+    minX = Math.min(minX, dx - x)
+    minY = Math.min(minY, dy - y)
+    maxX = Math.max(maxX, dx + x)
+    maxY = Math.max(maxY, dy + y)
+  }
+  const lowerSpan = (min: number, max: number) => {
+    const span = max - min
+    if (!Number.isFinite(span)) return 0
+    // Round the necessary span down, allowing for the floating-point
+    // operations in the world-to-screen bounds measured later.
+    return Math.max(
+      0,
+      span - 16 * Number.EPSILON * Math.max(Math.abs(min), Math.abs(max))
+    )
+  }
+  return { width: lowerSpan(minX, maxX), height: lowerSpan(minY, maxY) }
+}
+
 export interface CanvasGraphRendererOptions<
   NodeData = unknown,
   EdgeData = unknown
 > {
   readonly pixelRatio?: () => number
   readonly labels?: AutomaticLabelOptions
+  /** Interpret native edge stroke widths as world units, with an optional CSS-pixel floor. */
+  readonly worldEdgeStroke?: WorldStrokeOptions
+  /** Interpret native outlines of selected, highlighted, hovered, focused and dragged nodes as world units. */
+  readonly worldInteractionNodeStroke?: WorldStrokeOptions
   readonly visuals?: CanvasVisualsOptions<NodeData, EdgeData>
   readonly crossings?: EdgeCrossingOptions
   readonly edgeFlow?: EdgeFlowOptions
@@ -1758,8 +2033,8 @@ export interface AutomaticLabelOptions
   extends LabelPlacementOptions, NodeLabelPresentationOptions {
   readonly pickable?: boolean
   readonly mode?: 'all' | 'automatic' | 'placement'
-  readonly minZoom?: number
-  readonly edgeMinZoom?: number
+  /** Scale native node and edge labels with zoom. Takes precedence over sizeToNode. */
+  readonly worldSize?: WorldLabelSizeOptions
   readonly collisionPadding?: number
   readonly showEdgeLabels?: boolean
 }
@@ -1916,8 +2191,8 @@ function resolveLabelOptions(
     edgeMinZoom: finiteNonNegative(options?.edgeMinZoom, 1),
     collisionPadding: finiteNonNegative(options?.collisionPadding, 3),
     showEdgeLabels: options?.showEdgeLabels ?? true,
-    haloWidth: optionalNonNegative(options?.haloWidth, 'haloWidth'),
-    nodeGap: optionalNonNegative(options?.nodeGap, 'nodeGap'),
+    haloWidth: optionalNonNegative(options?.haloWidth, 'labels.haloWidth'),
+    nodeGap: optionalNonNegative(options?.nodeGap, 'labels.nodeGap'),
     sizeToNode: resolveNodeLabelSize(options?.sizeToNode) ?? undefined
   }
 }
@@ -1928,7 +2203,7 @@ function optionalNonNegative(
 ): number | undefined {
   if (value === undefined) return undefined
   if (!Number.isFinite(value) || value < 0)
-    throw new RangeError(`labels.${name} must be finite and nonnegative.`)
+    throw new RangeError(`${name} must be finite and nonnegative.`)
   return value
 }
 
