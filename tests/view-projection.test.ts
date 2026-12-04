@@ -388,6 +388,46 @@ describe('authorized virtual service relationships', () => {
     expect(engine.viewSnapshot().projectionReport).toBeUndefined()
     engine.destroy()
   })
+  it.each(['projection', 'aggregation'] as const)(
+    'uses two nulls to switch from %s to a nonempty grouping',
+    (mode) => {
+      const engine =
+        mode === 'projection'
+          ? fixture()
+          : createGraphEngine({
+              graph: graph(),
+              viewEdgeAggregation: {
+                id: 'connections-by-ends',
+                key: (edge) => [edge.source, edge.target]
+              }
+            })
+      try {
+        const source = engine.snapshot()
+        const groups = {
+          groups: [{ id: 'services', nodeIds: ['a', 'b'] }],
+          collapsedGroupIds: ['services']
+        }
+        const active = engine.getViewConfiguration()
+        expect(
+          mode === 'projection' ? active.projection : active.edgeAggregation
+        ).toBeDefined()
+        expect(engine.setViewConfiguration([], groups, null, null).ok).toBe(
+          true
+        )
+        expect(engine.getViewConfiguration()).toMatchObject({
+          grouping: groups
+        })
+        expect(engine.getViewConfiguration().projection).toBeUndefined()
+        expect(engine.getViewConfiguration().edgeAggregation).toBeUndefined()
+        expect(engine.viewSnapshot().groups).toMatchObject([
+          { id: 'services', collapsed: true, sourceNodeKeys: ['a', 'b'] }
+        ])
+        expect(engine.snapshot()).toEqual(source)
+      } finally {
+        engine.destroy()
+      }
+    }
+  )
   it('never assigns hidden original-edge selection to an arbitrary virtual witness', () => {
     const engine = fixture(),
       view = engine.viewSnapshot()
