@@ -483,6 +483,7 @@ export function mountConnectionWorkbench(
       inspect()
     },
     async tryDeletingProtectedLink() {
+      engine.setInteractionState({ selectedEdgeIds: ['primary-link'] })
       const rejected = await editing.deleteEdges(['primary-link'])
       if (!rejected.ok)
         result = { deleted: rejected.ok, reason: rejected.reason }

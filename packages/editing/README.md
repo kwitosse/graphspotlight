@@ -46,6 +46,12 @@ programmatic connection APIs remain available at every zoom. Set `edgeAutoPan`
 to pan during pointer connection and reconnect gestures near the edge. It
 accepts the same `edgeZonePx` and `speedPxPerSecond` settings as graph input.
 
+`isEdgeEditable` also controls which selected or hovered edges expose reconnect
+handles. A read-only edge reserves only its endpoint on the node outline during
+selection or when the pointer reaches it directly from the edge hover. Port
+actions and node-body drags remain available. Reconnect and delete check
+`isEdgeEditable` again after confirmation resolves.
+
 ## Host-owned edits
 
 Supply `onProposal` to receive validated, version-bound plans. The controller
@@ -121,9 +127,18 @@ attachNodePalette(paletteElement, {
   engine,
   container: host,
   history,
-  createNode: (key, position) => ({ id: key, position, attributes: {} })
+  createNode: (key, { x, y }) => ({
+    id: key,
+    position: { x: Math.round(x / 25) * 25, y: Math.round(y / 25) * 25 }
+  })
 })
 ```
+
+The palette places the node at the world position returned by `createNode`.
+Omit that property or return `undefined` to use the pointer drop point or
+the viewport center for Enter and Space. Invalid positions, including `null`,
+follow the store's validation. Duplicate IDs still receive a suffix and a history-backed
+insertion is one undo step.
 
 For a resizable rectangle, give the source node a world-space center and
 `attributes: { 'graphora:nodeSize': { width: 200, height: 40 } }`. Positive,

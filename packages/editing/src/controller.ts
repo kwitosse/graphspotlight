@@ -344,6 +344,8 @@ export function createEdgeEditing<N = unknown, E = unknown>(
   let connection: ProgrammaticConnection | null = null
   let portHandles: readonly PortHandle[] = []
   let endpointHandles: readonly EndpointHandle[] = []
+  let protectedEndpoints: readonly EndpointHandle[] = []
+  let hoverApproach: { edgeId: GraphId; point: ScreenPoint } | null = null
   let hovered: PortHandle | EndpointHandle | null = null
   let cursorOwned = false
   let previousCursor = ''
@@ -647,6 +649,28 @@ export function createEdgeEditing<N = unknown, E = unknown>(
           return { ok: false, reason: 'declined' }
         }
       }
+      if (!isCurrent())
+        return stale('The graph changed before the edit could be applied.')
+      const isEdgeEditable = rules.isEdgeEditable
+      const readOnlyEdge = isEdgeEditable
+        ? planned.plan.edgeIds.find((id) => {
+            const edge = activeEngine.store.getEdge(id)
+            return edge !== undefined && !isEdgeEditable(edge)
+          })
+        : undefined
+      if (!isOwned()) return { ok: false, reason: 'declined' }
+      if (readOnlyEdge !== undefined) {
+        const message = `Edge ${String(readOnlyEdge)} is read-only.`
+        const detail = { rejection: 'read-only' as const, message }
+        if (owner) endOwner('invalid-target', detail)
+        else
+          options.onCancel?.({
+            gesture: kind,
+            reason: 'invalid-target',
+            ...detail
+          })
+        return { ok: false, reason: 'read-only', message }
+      }
       if (propose) {
         if (!isCurrent())
           return stale('The graph changed before the edit could be proposed.')
@@ -723,11 +747,12 @@ export function createEdgeEditing<N = unknown, E = unknown>(
       return
     const at = point(event)
     let next: Gesture | null = null
+    let protectedHandle = false
     if (gestures.reconnect) {
       const handle = nearest(endpointHandles, at, hitRadius)
       if (handle) {
         const edge = engine.store.getEdge(handle.edgeId)
-        if (edge && (!options.isEdgeEditable || options.isEdgeEditable(edge))) {
+        if (edge && (rules.isEdgeEditable?.(edge) ?? true)) {
           const ports = model.getEdgePorts(edge)
           const fixedEnd: EdgeEnd =
             handle.end === 'source' ? 'target' : 'source'
@@ -753,7 +778,7 @@ export function createEdgeEditing<N = unknown, E = unknown>(
             validity: new Map(),
             status: 'dragging'
           }
-        }
+        } else protectedHandle = true
       }
     }
     if (next === null && gestures.create) {
@@ -777,7 +802,25 @@ export function createEdgeEditing<N = unknown, E = unknown>(
         }
       }
     }
-    if (next === null) return
+    if (next === null) {
+      // A clipped edge endpoint can also hit the adjacent node at its outline.
+      // Keep that exact spot inert without reserving an invisible handle-sized
+      // area over the ordinary draggable node body.
+      const endpoint = nearest(protectedEndpoints, at, 1)
+      const interaction = engine.getInteractionState()
+      const edge =
+        endpoint &&
+        (interaction.selectedEdgeIds.includes(endpoint.edgeId) ||
+          interaction.hoveredEdgeId === endpoint.edgeId ||
+          hoverApproach?.edgeId === endpoint.edgeId)
+          ? engine.store.getEdge(endpoint.edgeId)
+          : undefined
+      if (protectedHandle || (edge && rules.isEdgeEditable?.(edge) === false)) {
+        event.stopImmediatePropagation()
+        event.preventDefault()
+      }
+      return
+    }
     // The editing gesture owns this pointer: node drag, pan and selection
     // never see it.
     event.stopImmediatePropagation()
@@ -815,6 +858,7 @@ export function createEdgeEditing<N = unknown, E = unknown>(
       !allowedTarget(event.target) ||
       !handlesActive(engine.getViewport().zoom)
     ) {
+      hoverApproach = null
       if (hovered) {
         hovered = null
         setCursor(null)
@@ -823,6 +867,12 @@ export function createEdgeEditing<N = unknown, E = unknown>(
       return
     }
     const at = point(event)
+    const reached = nearest(protectedEndpoints, at, 1)
+    const edgeId =
+      engine.getInteractionState().hoveredEdgeId ??
+      (reached?.edgeId === hoverApproach?.edgeId ? reached?.edgeId : undefined)
+    hoverApproach =
+      gestures.reconnect && edgeId !== undefined ? { edgeId, point: at } : null
     const next =
       (gestures.reconnect ? nearest(endpointHandles, at, hitRadius) : null) ??
       (gestures.create ? nearest(portHandles, at, hitRadius) : null)
@@ -831,6 +881,12 @@ export function createEdgeEditing<N = unknown, E = unknown>(
       setCursor(next === null ? null : 'crosshair')
       invalidate()
     }
+  }
+
+  const onPointerLeave = () => {
+    if (hoverApproach === null) return
+    hoverApproach = null
+    invalidate()
   }
 
   const onPointerUp = (event: PointerEvent) => {
@@ -903,6 +959,8 @@ export function createEdgeEditing<N = unknown, E = unknown>(
     if (!handlesActive(snapshot.viewport.zoom)) {
       portHandles = Object.freeze([])
       endpointHandles = Object.freeze([])
+      protectedEndpoints = Object.freeze([])
+      hoverApproach = null
       hovered = null
       setCursor(null)
       return
@@ -928,19 +986,57 @@ export function createEdgeEditing<N = unknown, E = unknown>(
       wanted.add(interaction.hoveredEdgeId)
     if (gesture?.edgeId !== undefined) wanted.add(gesture.edgeId)
     const endpoints: EndpointHandle[] = []
-    if (wanted.size > 0) {
+    const protectedEnds: EndpointHandle[] = []
+    if (wanted.size > 0 || hoverApproach !== null) {
       const geometries = resolveEdgeGeometries(snapshot)
       for (const edge of snapshot.edges) {
-        if (!wanted.has(edge.id) || edge.provenance !== undefined) continue
+        const active = wanted.has(edge.id)
+        const approach =
+          hoverApproach?.edgeId === edge.id ? hoverApproach.point : undefined
+        if (
+          (!active && approach === undefined) ||
+          edge.provenance !== undefined
+        )
+          continue
         const geometry = geometries.get(edge.key)
         if (geometry === undefined || geometry.kind === 'loop') continue
-        endpoints.push(
+        const source = engine?.store.getEdge(edge.id)
+        if (!source) continue
+        const handles: EndpointHandle[] = [
           { edgeId: edge.id, end: 'source', point: geometry.source },
           { edgeId: edge.id, end: 'target', point: geometry.target }
-        )
+        ]
+        if (rules.isEdgeEditable?.(source) ?? true) {
+          if (active) endpoints.push(...handles)
+        } else if (active) protectedEnds.push(...handles)
+        else if (approach) {
+          // Node-first picking clears the edge hover at its clipped endpoint.
+          // Retain only the exact former endpoint reached from that hover.
+          const reached = nearest(handles, approach, 1)
+          if (reached) protectedEnds.push(reached)
+        }
       }
     }
+    if (
+      hoverApproach &&
+      !wanted.has(hoverApproach.edgeId) &&
+      !protectedEnds.some(({ edgeId }) => edgeId === hoverApproach?.edgeId)
+    )
+      hoverApproach = null
     endpointHandles = Object.freeze(endpoints)
+    protectedEndpoints = Object.freeze(protectedEnds)
+    const previousHover = hovered
+    if (
+      previousHover &&
+      'end' in previousHover &&
+      !endpoints.some(
+        ({ edgeId, end }) =>
+          edgeId === previousHover.edgeId && end === previousHover.end
+      )
+    ) {
+      hovered = null
+      setCursor(null)
+    }
   }
 
   const circle = (
@@ -1062,6 +1158,7 @@ export function createEdgeEditing<N = unknown, E = unknown>(
       })
       container.addEventListener('pointerdown', onPointerDown, true)
       container.addEventListener('pointermove', onPointerMove, true)
+      container.addEventListener('pointerleave', onPointerLeave)
       container.addEventListener('pointerup', onPointerUp, true)
       container.addEventListener('pointercancel', onPointerCancel, true)
       container.addEventListener('lostpointercapture', onPointerCancel, true)
@@ -1104,6 +1201,7 @@ export function createEdgeEditing<N = unknown, E = unknown>(
         if (connection) endConnection(connection, 'disabled')
         container.removeEventListener('pointerdown', onPointerDown, true)
         container.removeEventListener('pointermove', onPointerMove, true)
+        container.removeEventListener('pointerleave', onPointerLeave)
         container.removeEventListener('pointerup', onPointerUp, true)
         container.removeEventListener('pointercancel', onPointerCancel, true)
         container.removeEventListener(
@@ -1116,6 +1214,8 @@ export function createEdgeEditing<N = unknown, E = unknown>(
         hovered = null
         portHandles = Object.freeze([])
         endpointHandles = Object.freeze([])
+        protectedEndpoints = Object.freeze([])
+        hoverApproach = null
         layer.dispose()
         try {
           if (

@@ -616,9 +616,13 @@ describe('edge editing extension lifecycle', () => {
     engine.destroy()
   })
 
-  it.each([true, false])(
-    'draws and exposes only enabled reconnect handles (reconnect: %s)',
-    (reconnect) => {
+  it.each([
+    [true, true],
+    [true, false],
+    [false, true]
+  ])(
+    'draws and exposes reconnect handles only when enabled (%s) and editable (%s)',
+    (reconnect, editable) => {
       const renderer = new CanvasGraphRenderer()
       const pick = vi.spyOn(renderer, 'pick')
       const addLayer = vi.spyOn(renderer, 'addLayer')
@@ -628,6 +632,7 @@ describe('edge editing extension lifecycle', () => {
         renderer,
         container: container as never,
         gestures: { reconnect },
+        isEdgeEditable: () => editable,
         colors: { endpoint: '#ff0000', portFill: '#ffffff' }
       })
       installGraphExtension(engine, editing)
@@ -669,9 +674,10 @@ describe('edge editing extension lifecycle', () => {
 
       engine.setInteractionState({ hoveredEdgeId: 'ab' })
       draw()
-      expect(editing.getEndpointHandles()).toHaveLength(reconnect ? 2 : 0)
+      const hasHandles = reconnect && editable
+      expect(editing.getEndpointHandles()).toHaveLength(hasHandles ? 2 : 0)
       expect(fills.filter((fill) => fill === '#ff0000')).toHaveLength(
-        reconnect ? 2 : 0
+        hasHandles ? 2 : 0
       )
 
       engine.setInteractionState({
@@ -681,9 +687,9 @@ describe('edge editing extension lifecycle', () => {
       draw()
       expect(
         editing.getEndpointHandles().map((handle) => handle.edgeId)
-      ).toEqual(reconnect ? ['ab', 'ab'] : [])
+      ).toEqual(hasHandles ? ['ab', 'ab'] : [])
       expect(fills.filter((fill) => fill === '#ff0000')).toHaveLength(
-        reconnect ? 2 : 0
+        hasHandles ? 2 : 0
       )
 
       engine.setInteractionState({
@@ -876,6 +882,55 @@ describe('edge editing extension lifecycle', () => {
       expect.objectContaining({ kind: 'delete' })
     )
     engine.destroy()
+  })
+
+  it('rechecks editability after reconnect and delete confirmation without a source change', async () => {
+    const engine = createGraphEngine({ graph: fixture() })
+    const onEdit = vi.fn()
+    const approvals: Array<(approved: boolean) => void> = []
+    let editable = true
+    const editing = createEdgeEditing({
+      renderer: new CanvasGraphRenderer(),
+      container: fakeContainer() as never,
+      confirm: () => new Promise((resolve) => approvals.push(resolve)),
+      isEdgeEditable: () => editable,
+      onEdit
+    })
+    installGraphExtension(engine, editing)
+    try {
+      const version = engine.store.getVersion()
+      const start = editing.startConnection({
+        kind: 'reconnect',
+        edgeId: 'ab',
+        end: 'target'
+      })
+      if (!start.ok) throw new Error(start.message)
+      expect(
+        start.session.chooseTarget({ nodeId: 'c', portId: 'in-a' }).ok
+      ).toBe(true)
+      const reconnect = start.session.confirm()
+      editable = false
+      approvals.shift()!(true)
+      await expect(reconnect).resolves.toMatchObject({
+        ok: false,
+        reason: 'read-only'
+      })
+      expect(engine.store.getEdge('ab')?.target).toBe('b')
+      expect(engine.store.getVersion()).toBe(version)
+      editable = true
+      const deletion = editing.deleteEdges(['ab'])
+      editable = false
+      approvals.shift()!(true)
+      await expect(deletion).resolves.toMatchObject({
+        ok: false,
+        reason: 'read-only'
+      })
+      expect(engine.store.getEdge('ab')).toBeDefined()
+      expect(engine.store.getVersion()).toBe(version)
+      expect(onEdit).not.toHaveBeenCalled()
+    } finally {
+      engine.destroy()
+    }
   })
 
   it('serializes ID-based proposals with pointer edits and retires stale or disabled confirmations', async () => {
