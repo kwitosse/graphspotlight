@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { createGraphStore, snapshotToRawGraph } from '@graphspotlight/core'
+import { createEditHistory } from '@graphspotlight/editing'
 import {
   createGraphEngine,
   groupViewNodeId,
@@ -9,7 +10,8 @@ import {
 import {
   createGraphInputController,
   startNodeDrag,
-  updateNodeDrag
+  updateNodeDrag,
+  zoomViewportByWheel
 } from '@graphspotlight/interactions'
 import {
   createViewport,
@@ -144,32 +146,54 @@ describe('engine layout and camera animation', () => {
     }
   )
 
-  it('keeps interpolating layout positions after manual zoom takes over the camera', async () => {
-    const { engine, drawing } = setup()
-    const time = clock()
-    const animation = engine.animateLayoutResult(target, {
-      durationMs: 100,
-      easing: 'linear',
-      scheduler: time.scheduler
-    })
-    time.advance(25)
-    engine.setViewport({ zoom: 1.6, center: { x: 4, y: 3 } })
-    time.advance(25)
-    expect(drawing.painted().nodes[0].position).toEqual({ x: 50, y: 50 })
-    expect(engine.getViewport()).toMatchObject({
-      zoom: 1.6,
-      center: { x: 4, y: 3 }
-    })
-    time.advance(50)
-    expect(await animation.finished).toEqual({ status: 'completed' })
-    expect(engine.store.getNode('a')?.position).toEqual({ x: 100, y: 100 })
-    expect(engine.getViewport().zoom).toBe(1.6)
-    engine.destroy()
-  })
+  it.each(['wheel', 'clamped wheel', 'fit', 'pan', 'resize'] as const)(
+    'keeps the default layout interruption for %s',
+    async (change) => {
+      const { engine, drawing } = setup()
+      if (change === 'clamped wheel')
+        engine.setViewport({ zoom: engine.getViewport().maxZoom })
+      const time = clock()
+      const positionsUpdated = vi.fn()
+      engine.on('node:positions-updated', positionsUpdated)
+      const animation = engine.animateLayoutResult(target, {
+        durationMs: 100,
+        easing: 'linear',
+        scheduler: time.scheduler
+      })
+      time.advance(25)
+      expect(drawing.painted().nodes[0].position).toEqual({ x: 25, y: 25 })
+      if (change === 'wheel' || change === 'clamped wheel') {
+        const before = engine.getViewport()
+        const { viewport } = zoomViewportByWheel(before, {
+          screenPoint: { x: 300, y: 200 },
+          deltaY: -100
+        })
+        if (change === 'clamped wheel') expect(viewport.zoom).toBe(before.zoom)
+        else expect(viewport.zoom).toBeGreaterThan(before.zoom)
+        engine.setViewport(viewport)
+      } else if (change === 'fit') {
+        expect(engine.fitToView().zoom).not.toBe(1)
+      } else if (change === 'resize') {
+        engine.resize({ width: 640, height: 420 })
+      } else {
+        engine.setViewport({ center: { x: 4, y: 3 } })
+      }
+      const camera = engine.getViewport()
+      time.advance(75)
+      expect(await animation.finished).toEqual({ status: 'cancelled' })
+      expect(engine.store.getNode('a')?.position).toEqual({ x: 0, y: 0 })
+      expect(engine.getViewport()).toBe(camera)
+      expect(positionsUpdated).not.toHaveBeenCalled()
+      expect(time.pending()).toBe(0)
+      engine.destroy()
+    }
+  )
 
-  it('cancels an in-flight layout animation when measured node geometry changes', async () => {
+  it('keeps the existing layout behavior when node measurements change', async () => {
     const { engine, drawing } = setup()
     const time = clock()
+    const positionsUpdated = vi.fn()
+    engine.on('node:positions-updated', positionsUpdated)
     const animation = engine.animateLayoutResult(target, {
       durationMs: 100,
       easing: 'linear',
@@ -179,8 +203,36 @@ describe('engine layout and camera animation', () => {
     expect(drawing.painted().nodes[0].position).toEqual({ x: 25, y: 25 })
     engine.updateNodeMeasurements([{ id: 'a', width: 50, height: 20 }])
     time.advance(75)
+    expect(await animation.finished).toEqual({ status: 'completed' })
+    expect(engine.store.getNode('a')?.position).toEqual({ x: 100, y: 100 })
+    expect(positionsUpdated).toHaveBeenCalledTimes(1)
+    engine.destroy()
+  })
+
+  it('keeps history undo authoritative over an in-flight layout target', async () => {
+    const { engine, drawing } = setup()
+    const history = createEditHistory(engine.store)
+    const edit = history.begin('Move node')
+    engine.store.updateNodePosition('a', { x: 20, y: 0 })
+    edit.end()
+    const time = clock()
+    const animation = engine.animateLayoutResult(target, {
+      durationMs: 100,
+      easing: 'linear',
+      scheduler: time.scheduler
+    })
+    time.advance(25)
+    expect(drawing.painted().nodes[0].position).toEqual({ x: 40, y: 25 })
+    const events = vi.fn()
+    engine.onAny(events)
+    expect(history.undo().ok).toBe(true)
+    const publishedEvents = events.mock.calls.length
+    expect(publishedEvents).toBeGreaterThan(0)
+    time.advance(75)
     expect(await animation.finished).toEqual({ status: 'cancelled' })
     expect(engine.store.getNode('a')?.position).toEqual({ x: 0, y: 0 })
+    expect(events).toHaveBeenCalledTimes(publishedEvents)
+    history.dispose()
     engine.destroy()
   })
 
@@ -657,6 +709,8 @@ describe('engine layout and camera animation', () => {
         scheduler: time.scheduler
       })
       time.advance(20)
+      const events = vi.fn()
+      engine.onAny(events)
       if (change === 'source')
         engine.store.updateNodePosition('a', { x: 7, y: 8 })
       else if (change === 'filter')
@@ -668,6 +722,8 @@ describe('engine layout and camera animation', () => {
           positions: [{ id: 'a', key: 'a', position: { x: 9, y: 10 } }],
           bounds: null
         })
+      const publishedEvents = events.mock.calls.length
+      if (change !== 'filter') expect(publishedEvents).toBeGreaterThan(0)
       time.advance(200)
       expect(await animation.finished).toEqual({ status: 'cancelled' })
       expect(engine.store.getNode('a')!.position).toEqual(
@@ -677,6 +733,7 @@ describe('engine layout and camera animation', () => {
             ? { x: 9, y: 10 }
             : { x: 0, y: 0 }
       )
+      expect(events).toHaveBeenCalledTimes(publishedEvents)
       expect(time.pending()).toBe(0)
       engine.destroy()
     }

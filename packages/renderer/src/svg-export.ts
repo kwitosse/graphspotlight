@@ -27,10 +27,7 @@ import {
   resolveEdgeMarkerGeometries
 } from './edge-decorations.js'
 import type { CanvasLayerOrder, CanvasLayerRuntime } from './layers.js'
-import {
-  authoredLabelFontSize,
-  resolveLabelHaloWidth
-} from './label-rendering.js'
+import { resolveLabelHaloWidth } from './label-rendering.js'
 import { inViewport, type ScreenBounds } from './spatial-scene.js'
 import { traceNodeShape } from './node-shapes.js'
 import { createViewport, worldToScreen, type ScreenPoint } from './viewport.js'
@@ -92,6 +89,7 @@ export interface SvgResolvedLabel extends RenderLabel {
   readonly screenPoint: ScreenPoint
   readonly haloWidth?: number
   readonly backgroundStrokeWidth?: number
+  readonly authoredFontSize?: number
   readonly textLayout: {
     readonly lines: readonly {
       readonly text: string
@@ -472,7 +470,7 @@ export function paintSvgSnapshot<N, E>(input: {
           strokeWidth: borderWidth
         }
       ])
-    const fontSize = authoredLabelFontSize(label)
+    const fontSize = label.authoredFontSize ?? style.fontSize
     const scale = style.fontSize / fontSize
     const x = num(label.screenPoint.x / scale)
     const transform = scale === 1 ? '' : ` transform="scale(${num(scale)})"`

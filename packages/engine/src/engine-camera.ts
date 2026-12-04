@@ -79,18 +79,7 @@ export function setViewport<NodeData, EdgeData>(
 ): ViewportState {
   assertActive(runtime)
   runtime.viewportGeneration++
-  // Manual zoom takes over the camera while layout positions continue moving.
-  const zoomsWithoutResizing =
-    viewport.zoom !== undefined &&
-    Number.isFinite(viewport.zoom) &&
-    viewport.zoom > 0 &&
-    viewport.zoom !== runtime.viewport.zoom &&
-    (viewport.width === undefined ||
-      viewport.width === runtime.viewport.width) &&
-    (viewport.height === undefined ||
-      viewport.height === runtime.viewport.height)
-  if (!zoomsWithoutResizing || runtime.cameraAnimationActive)
-    runtime.animation?.cancel()
+  runtime.animation?.cancel()
 
   const previousViewport = runtime.viewport
   runtime.viewport = constrainCamera(

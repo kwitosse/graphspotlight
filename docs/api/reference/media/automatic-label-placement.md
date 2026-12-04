@@ -33,9 +33,12 @@ already accepted, and reports `fallback: 'owner'` for it. Application
 labels below their zoom threshold, offscreen candidates and unresolved conflicts
 are suppressed. Node/edge picking and source graph membership remain unchanged.
 
-The default policy uses `automatic` suppression. It applies `minZoom` to
-node labels and `edgeMinZoom` to edge labels. The `placement` mode also
-uses these thresholds. The `all` mode ignores both thresholds and still
+Omitting the mode applies automatic suppression to ordinary labels.
+Explicitly positioned labels with a screen offset, path anchor or layout center
+stay eligible at low zoom and may overlap earlier labels. Setting
+`mode: 'automatic'` also applies zoom and collision checks to those labels.
+`minZoom` applies to node labels and `edgeMinZoom` to edge labels.
+`placement` also uses these thresholds. `all` ignores both thresholds and
 honors label and owner visibility and `showEdgeLabels`.
 
 ## Inspect and reuse results
@@ -135,11 +138,11 @@ border minimum applies inside the measured block. This policy takes precedence
 over `labels.sizeToNode` and is independent of node size. Explicit halo widths,
 placement gaps and screen offsets still use CSS pixels.
 
-Canvas drawing, label collision and placement, label picking and Canvas PNG
-and SVG export use the resolved sizes. PNG pixel ratio controls bitmap
-resolution. SVG graph or selection exports with an explicit `scale` resolve
-sizes at that scale. Supply label size tokens once through the graph style or
-theme and change the camera as usual.
+Canvas drawing, the WebGL label layer, collision and placement, label picking,
+and Canvas PNG and SVG export use the resolved sizes. PNG pixel ratio controls
+bitmap resolution. SVG graph or selection exports with an explicit `scale`
+resolve sizes at that scale. Supply label size tokens once through the graph
+style or theme and change the camera as usual.
 
 `worldEdgeStroke` is a separate Canvas option. For positive native stroke
 widths it uses `max(strokeWidth × zoom, minPixels)`, with a default floor of

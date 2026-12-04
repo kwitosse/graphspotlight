@@ -1358,6 +1358,28 @@ describe('CanvasGraphRenderer', () => {
     ).toEqual(['node:a:label', 'node:b:label'])
   })
 
+  it('keeps authored positions eligible only with implicit automatic label mode', () => {
+    const base = createSnapshot()
+    const [node, edge] = base.labels
+    const snapshot = {
+      ...base,
+      viewport: { ...base.viewport, zoom: 0.5 },
+      labels: [
+        { ...node, layoutCenter: { x: 0, y: 0 } },
+        { ...edge, screenOffset: { x: 0, y: 0 } }
+      ]
+    }
+    expect(resolveVisibleLabelIds(snapshot)).toEqual([node.id, edge.id])
+    expect(resolveVisibleLabelIds(snapshot, { mode: 'automatic' })).toEqual([])
+    expect(
+      resolveVisibleLabelIds(snapshot, {
+        mode: 'automatic',
+        minZoom: 0,
+        edgeMinZoom: 0
+      })
+    ).toHaveLength(1)
+  })
+
   it('uses conservative wide-character bounds in the pure collision policy', () => {
     const base = createSnapshot()
     const snapshot = {

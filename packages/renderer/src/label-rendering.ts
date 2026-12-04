@@ -99,17 +99,31 @@ export interface PositionedRenderLabel extends RenderLabel {
   readonly haloWidth?: number
   /** Background border width in CSS pixels, drawn inside the measured block. */
   readonly backgroundStrokeWidth?: number
+  /** Font size before the drawing transform for a world-sized label. */
+  readonly authoredFontSize?: number
 }
 
 // Keep authored font metrics reusable while the CSS-pixel geometry varies.
-// Canvas and SVG transform the same authored font when painting world labels.
-const AUTHORED_FONT_SIZE = Symbol('authoredFontSize')
+const AUTHORED_LABEL = Symbol('authoredLabel')
 type WorldSizedRenderLabel = RenderLabel & {
-  readonly [AUTHORED_FONT_SIZE]?: number
+  readonly [AUTHORED_LABEL]?: RenderLabel
 }
 
-export function authoredLabelFontSize(label: WorldSizedRenderLabel): number {
-  return label[AUTHORED_FONT_SIZE] ?? label.style.fontSize
+function scaleTextMetrics(
+  metrics: LabelTextMetrics,
+  scale: number
+): LabelTextMetrics {
+  const extent = (value: number | undefined) =>
+    value === undefined ? undefined : value * scale
+  return {
+    width: metrics.width * scale,
+    actualBoundingBoxAscent: extent(metrics.actualBoundingBoxAscent),
+    actualBoundingBoxDescent: extent(metrics.actualBoundingBoxDescent),
+    actualBoundingBoxLeft: extent(metrics.actualBoundingBoxLeft),
+    actualBoundingBoxRight: extent(metrics.actualBoundingBoxRight),
+    fontBoundingBoxAscent: extent(metrics.fontBoundingBoxAscent),
+    fontBoundingBoxDescent: extent(metrics.fontBoundingBoxDescent)
+  }
 }
 
 function backgroundStrokeWidth(
@@ -243,7 +257,8 @@ function worldSizedLabels<NodeData, EdgeData>(
       if (scale === 1 && scaledBorder === border) return label
       return {
         ...label,
-        [AUTHORED_FONT_SIZE]: style.fontSize,
+        [AUTHORED_LABEL]: label,
+        authoredFontSize: style.fontSize,
         style: {
           ...style,
           fontSize,
@@ -273,7 +288,11 @@ const EMPTY_LABEL_LAYOUTS: RenderLabelLayouts = Object.freeze({
   placementReport: null
 })
 
-/** One measured label pipeline for Canvas, collision policy and vector export. */
+/**
+ * One measured label pipeline for drawing, collision policy and vector export.
+ * For world-sized labels, measure the supplied authored font. Layout scales its
+ * advances and extents to CSS pixels before computing the label bounds.
+ */
 export function resolveRenderLabelLayouts<NodeData, EdgeData>(
   snapshot: RenderSnapshot<NodeData, EdgeData>,
   measure: (text: string, label: RenderLabel) => LabelTextMetrics,
@@ -324,12 +343,15 @@ export function resolveRenderLabelLayouts<NodeData, EdgeData>(
       label.pathAnchor !== undefined ||
       label.layoutCenter !== undefined)
   const layouts = new Map<RenderLabel, LabelTextLayout>()
-  const layout = (label: RenderLabel) => {
+  const layout = (label: WorldSizedRenderLabel) => {
     let result = layouts.get(label)
     if (!result) {
-      result = layoutLabelText(label.text, label.style, (text) =>
-        measure(text, label)
-      )
+      const authored = label[AUTHORED_LABEL] ?? label
+      const scale = label.style.fontSize / authored.style.fontSize
+      result = layoutLabelText(label.text, label.style, (text) => {
+        const metrics = measure(text, authored)
+        return scale === 1 ? metrics : scaleTextMetrics(metrics, scale)
+      })
       layouts.set(label, result)
     }
     return result

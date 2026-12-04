@@ -17,7 +17,6 @@ import {
   type GraphSvgExportOptions
 } from './svg-export.js'
 import {
-  authoredLabelFontSize,
   resolveRenderLabelLayouts,
   estimateLabelTextMetrics,
   resolveLabelHaloWidth,
@@ -1634,7 +1633,7 @@ export class CanvasGraphRenderer<
       context.translate(-label.screenPoint.x, -label.screenPoint.y)
     }
     context.fillStyle = label.style.fill
-    const fontSize = authoredLabelFontSize(label)
+    const fontSize = label.authoredFontSize ?? label.style.fontSize
     const scale = label.style.fontSize / fontSize
     context.font = `${label.style.fontWeight} ${fontSize}px ${label.style.fontFamily}`
     context.textAlign = 'center'

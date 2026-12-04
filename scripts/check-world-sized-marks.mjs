@@ -292,41 +292,41 @@ async function checkCanvas() {
       positions: [{ key: 'store', id: 'store', position: { x: -80, y: -16 } }],
       bounds: null
     },
-    { durationMs: 160, reducedMotion: false }
+    { durationMs: 300, reducedMotion: false }
   )
   for (let frame = 0; frame < 2; frame++)
     await new Promise((resolve) => requestAnimationFrame(resolve))
   world.setZoom(1.6)
   eq(
     (await animation.finished).status,
-    'completed',
-    'layout through native zoom'
+    'cancelled',
+    'manual zoom retains its layout interruption'
   )
   eq(
     world.engine.store.getNode('store')?.position.y,
-    -16,
-    'committed layout target'
+    0,
+    'interrupted target unpublished'
   )
   eq(world.engine.getViewport().zoom, 1.6, 'manual zoom retained')
-  const interrupted = world.engine.animateLayoutResult(
+  const measured = world.engine.animateLayoutResult(
     {
       positions: [{ key: 'store', id: 'store', position: { x: -88, y: -32 } }],
       bounds: null
     },
-    { durationMs: 160, reducedMotion: false }
+    { durationMs: 300, reducedMotion: false }
   )
   for (let frame = 0; frame < 2; frame++)
     await new Promise((resolve) => requestAnimationFrame(resolve))
   world.engine.updateNodeMeasurements([{ id: 'store', width: 32, height: 20 }])
   eq(
-    (await interrupted.finished).status,
-    'cancelled',
-    'measured geometry cancels layout'
+    (await measured.finished).status,
+    'completed',
+    'standalone node measurements retain existing layout behavior'
   )
   eq(
     world.engine.store.getNode('store')?.position.y,
-    -16,
-    'cancelled target unpublished'
+    -32,
+    'measured layout reaches its target'
   )
   eq(ruleUpdates, 0, 'style rule updates through animation')
   world.destroy()
