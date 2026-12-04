@@ -393,7 +393,8 @@ function mergeOptionalLabelStyle(
     return undefined
   }
 
-  return mergeLabelStyle(base ?? {}, input)
+  const label = mergeLabelStyle(base ?? {}, input)
+  return Object.keys(label).length === 0 ? undefined : label
 }
 
 function mergeNodeStyle<TBase extends NodeStyleInput>(

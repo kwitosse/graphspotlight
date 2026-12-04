@@ -12,8 +12,10 @@ import {
 export function mountRegionPalette(surface: HTMLElement) {
   class RecordingRenderer extends CanvasGraphRenderer {
     edgeStyle: RenderSnapshot['edges'][number]['style'] | undefined
+    paints = 0
 
     override render(snapshot: RenderSnapshot) {
+      this.paints++
       this.edgeStyle = snapshot.edges[0]?.style
       super.render(snapshot)
     }
@@ -38,17 +40,24 @@ export function mountRegionPalette(surface: HTMLElement) {
   })
   engine.mount(surface)
   engine.render()
-  const palette = () =>
+  const palette = (emptyLabel = false) =>
     ({
       selection: {
         node: { radius: 18 },
-        edge: { strokeDash: [4, 2], endMarker: { size: 17 } }
+        edge: { strokeDash: [4, 2], endMarker: { size: 17 } },
+        ...(emptyLabel ? { label: {} } : {})
       }
     }) satisfies InteractionStyleInput
   return {
-    prepare(mode: 'merge' | 'replace' | 'reset' | 'geometry') {
+    prepare(
+      mode: 'merge' | 'replace' | 'reset' | 'geometry',
+      emptyLabel = false
+    ) {
       engine.setInteractionState({ selectedNodeIds: ['0'] })
-      if (mode === 'reset') engine.setInteractionStyles({})
+      if (mode === 'reset')
+        engine.setInteractionStyles(
+          emptyLabel ? { selection: { label: {} } } : {}
+        )
       else
         engine.setInteractionStyles(
           palette(),
@@ -56,14 +65,21 @@ export function mountRegionPalette(surface: HTMLElement) {
         )
       region = undefined
     },
-    repeat(mode: 'merge' | 'replace' | 'reset' | 'geometry') {
+    repeat(
+      mode: 'merge' | 'replace' | 'reset' | 'geometry',
+      emptyLabel = false
+    ) {
       const previous = engine.getInteractionStyles()
-      if (mode === 'reset') engine.resetInteractionStyles()
-      else if (mode === 'geometry')
+      if (mode === 'reset') {
+        engine.resetInteractionStyles()
+        if (emptyLabel)
+          engine.setInteractionStyles({ selection: { label: {} } })
+      } else if (mode === 'geometry')
         engine.setInteractionStyles({ selection: { node: { radius: 28 } } })
-      else engine.setInteractionStyles(palette(), mode)
+      else engine.setInteractionStyles(palette(emptyLabel), mode)
       return engine.getInteractionStyles() === previous
     },
+    paintCount: () => renderer.paints,
     regionResult: () => ({
       region,
       nodes: engine.getInteractionState().selectedNodeIds

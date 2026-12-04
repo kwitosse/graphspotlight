@@ -116,8 +116,8 @@ defaults as its base, so passing `{}` restores those defaults. Passing
 palette resolved from the engine's creation options. Use
 `engine.getInteractionStyles()` to read the immutable effective palette.
 The engine validates the entire palette before applying it and keeps the
-same graph, selection, viewport and renderer. Reapplying an equivalent
-resolved palette preserves a region selection in progress. A different palette
+same graph, selection, viewport and renderer. An empty label overlay has the same effect as omitting that overlay.
+Reapplying an equivalent resolved palette preserves a region selection in progress. A different palette
 can invalidate its capture.
 
 Endpoint markers have their own defaults. When an interaction overlay supplies
