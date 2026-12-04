@@ -36,6 +36,9 @@ import {
   type ScreenPoint,
   type ViewportState,
   type InteractionRenderState,
+  type InteractionStyleInput,
+  type InteractionStyleMode,
+  type ResolvedInteractionStyleSet,
   type DisplayDetailOptions,
   type ViewportPartial,
   type ViewportConstraints,
@@ -54,6 +57,7 @@ import {
   type AdditionalLabelReportEntry
 } from './additional-labels.js'
 import {
+  normalizeInteractionStyles,
   normalizeStyleRules,
   type ResolvedGraphStyleRules,
   type GraphStyleRules
@@ -62,6 +66,7 @@ import {
   defaultRenderScheduler,
   setStyleRules,
   refreshStyles,
+  updateInteractionStyles,
   updateNodeMeasurements,
   clearNodeMeasurements,
   getAdditionalLabelReport,
@@ -187,6 +192,7 @@ export class GraphEngine<
   readonly store: GraphStore<NodeData, EdgeData>
 
   private readonly state = new EngineState(this)
+  private readonly startupInteractionStyles: ResolvedInteractionStyleSet
   private inputSourceRefresh: {
     readonly previous: GraphSnapshot<NodeData, EdgeData>
     readonly version: number
@@ -222,9 +228,10 @@ export class GraphEngine<
       options.styleRules === undefined ? {} : options.styleRules
     )
     this.state.interaction = mergeInteractionRenderState(options.interaction)
-    this.state.interactionStyles = resolveInteractionStyles(
+    this.startupInteractionStyles = resolveInteractionStyles(
       options.interactionStyles
     )
+    this.state.interactionStyles = this.startupInteractionStyles
     this.state.raiseActiveItems = options.raiseActiveItems ?? false
     this.state.renderScheduler =
       options.renderScheduler ?? defaultRenderScheduler
@@ -556,6 +563,30 @@ export class GraphEngine<
   /** Reevaluate pure rules after application-owned captured state changes. */
   refreshStyles(): void {
     return refreshStyles(this.state)
+  }
+
+  /** Read the immutable palette currently resolved for this engine. */
+  getInteractionStyles(): ResolvedInteractionStyleSet {
+    assertActive(this.state)
+    return this.state.interactionStyles
+  }
+
+  /**
+   * Install a complete runtime palette. Merge uses SDK defaults as its base.
+   * Replace uses only the supplied overlays.
+   */
+  setInteractionStyles(
+    styles: InteractionStyleInput,
+    mode: InteractionStyleMode = 'merge'
+  ): void {
+    updateInteractionStyles(this.state, () =>
+      resolveInteractionStyles(normalizeInteractionStyles(styles), mode)
+    )
+  }
+
+  /** Restore the palette resolved at engine creation. */
+  resetInteractionStyles(): void {
+    updateInteractionStyles(this.state, () => this.startupInteractionStyles)
   }
 
   /** Inspect immutable runtime body measurements without source graph writes. */
