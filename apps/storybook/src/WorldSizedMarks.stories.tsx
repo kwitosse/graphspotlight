@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
-import { Chrome } from './Chrome'
+import { Chrome, Source } from './Chrome'
 import { mountWorldSizedMarks } from './recipes/world-sized-marks'
+import source from './recipes/world-sized-marks?raw'
 
 export default {
   title: 'Edges and labels/World-sized marks',
@@ -14,6 +15,12 @@ export const CompareUnits = {
     const demo = useRef<ReturnType<typeof mountWorldSizedMarks> | null>(null)
     const [worldSized, setWorldSized] = useState(true)
     const [zoom, setZoom] = useState(1)
+    const [sizing, setSizing] =
+      useState<
+        ReturnType<
+          ReturnType<typeof mountWorldSizedMarks>['inspectLabelSizing']
+        >
+      >()
     useEffect(() => {
       if (!surface.current) return
       demo.current = mountWorldSizedMarks(surface.current, worldSized)
@@ -24,6 +31,7 @@ export const CompareUnits = {
     }, [worldSized])
     useEffect(() => {
       demo.current?.setZoom(zoom)
+      setSizing(demo.current?.inspectLabelSizing())
     }, [worldSized, zoom])
     return (
       <Chrome>
@@ -52,6 +60,14 @@ export const CompareUnits = {
           aria-label="Store to hub supply graph"
           style={{ width: '100%', maxWidth: 540, height: 240 }}
         />
+        {sizing && (
+          <output aria-label="Store label sizing">
+            Store label: {sizing.authoredFontSize} px authored,{' '}
+            {sizing.resolvedFontSize} CSS px font, {sizing.borderWidth} CSS px
+            border
+          </output>
+        )}
+        <Source source={source} />
       </Chrome>
     )
   }

@@ -1,21 +1,37 @@
 import { createGraphEngine } from '@graphspotlight/engine'
-import { CanvasGraphRenderer, createViewport } from '@graphspotlight/renderer'
+import {
+  CanvasGraphRenderer,
+  createViewport,
+  estimateLabelTextMetrics,
+  resolveRenderLabelLayouts,
+  type GraphRenderFrame,
+  type RenderLabelLayoutOptions,
+  type RenderSnapshot
+} from '@graphspotlight/renderer'
 
 export function mountWorldSizedMarks(surface: HTMLElement, worldSized = true) {
-  const renderer = new CanvasGraphRenderer({
-    labels: {
-      mode: 'all',
-      pickable: true,
-      ...(worldSized
-        ? {
-            worldSize: {
-              minPixels: 8,
-              maxPixels: 44,
-              minBackgroundStrokePixels: 0.9
-            }
+  const labels: RenderLabelLayoutOptions = {
+    mode: 'all',
+    pickable: true,
+    ...(worldSized
+      ? {
+          worldSize: {
+            minPixels: 8,
+            maxPixels: 44,
+            minBackgroundStrokePixels: 0.9
           }
-        : {})
-    },
+        }
+      : {})
+  }
+  let latestFrame: RenderSnapshot | undefined
+  class InspectableCanvasRenderer extends CanvasGraphRenderer {
+    override render(snapshot: RenderSnapshot, frame?: GraphRenderFrame) {
+      super.render(snapshot, frame)
+      latestFrame = snapshot
+    }
+  }
+  const renderer = new InspectableCanvasRenderer({
+    labels: { ...labels, worldSize: labels.worldSize },
     ...(worldSized ? { worldEdgeStroke: { minPixels: 2 } } : {})
   })
   const engine = createGraphEngine({
@@ -71,6 +87,21 @@ export function mountWorldSizedMarks(surface: HTMLElement, worldSized = true) {
     setZoom(zoom: number) {
       engine.setViewport({ zoom })
       engine.render()
+    },
+    inspectLabelSizing() {
+      if (!latestFrame) return undefined
+      const result = resolveRenderLabelLayouts(
+        latestFrame,
+        estimateLabelTextMetrics,
+        labels
+      )
+      const label = result.labels.find(({ ownerId }) => ownerId === 'store')
+      if (!label) return undefined
+      return {
+        authoredFontSize: label.authoredFontSize ?? label.style.fontSize,
+        resolvedFontSize: label.style.fontSize,
+        borderWidth: label.backgroundStrokeWidth ?? 0
+      }
     },
     destroy: () => engine.destroy()
   }
