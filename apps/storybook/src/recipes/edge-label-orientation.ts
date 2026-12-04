@@ -61,7 +61,13 @@ export function mountEdgeLabelOrientation(
     graph: {
       nodes: [
         { id: 'ui', label: 'UI', position: { x: -span, y: -70 } },
-        { id: 'api', label: 'API', position: { x: span, y: 70 } }
+        { id: 'api', label: 'API', position: { x: span, y: 70 } },
+        ...(nativeOverlap
+          ? [
+              { id: 'response-ui', position: { x: -span, y: -70 } },
+              { id: 'response-api', position: { x: span, y: 70 } }
+            ]
+          : [])
       ],
       edges: [
         {
@@ -78,19 +84,19 @@ export function mountEdgeLabelOrientation(
                 }
               }
             : {})
-        }
+        },
+        ...(nativeOverlap
+          ? [
+              {
+                id: 'responses',
+                source: 'response-ui',
+                target: 'response-api',
+                label: 'responses'
+              }
+            ]
+          : [])
       ]
     },
-    additionalLabels: nativeOverlap
-      ? [
-          {
-            id: 'response',
-            ownerType: 'edge',
-            ownerId: 'requests',
-            text: 'responses'
-          }
-        ]
-      : undefined,
     renderer: new InspectLabels({ labels: labelOptions }),
     viewport: createViewport({ width, height }),
     theme: {
