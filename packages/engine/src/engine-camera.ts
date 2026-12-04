@@ -30,7 +30,10 @@ import type {
   GraphEngineLayoutOptions
 } from './engine-options.js'
 import type { LayoutResult } from '@graphspotlight/layouts'
-import { createRenderSnapshot } from './engine-render-snapshot.js'
+import {
+  createPresentationSnapshot,
+  createRenderSnapshot
+} from './engine-render-snapshot.js'
 
 export function acquireMotion<NodeData, EdgeData>(
   runtime: EngineState<NodeData, EdgeData>,
@@ -166,6 +169,30 @@ export function fitToView<NodeData, EdgeData>(
   return runtime.engine.setZoomViewport(
     fitViewport(runtime, runtime.viewport, null, options)
   )
+}
+
+export function getFitViewport<NodeData, EdgeData>(
+  runtime: EngineState<NodeData, EdgeData>,
+  options: GraphEngineFitOptions = {}
+): ViewportState {
+  assertActive(runtime)
+  const fit = { ...options, extent: options.extent ?? ('rendered' as const) }
+  validateFitOptions(fit)
+  const renderer = runtime.renderer
+  const measured =
+    fit.extent === 'rendered' && renderer?.getRenderedFitViewport
+      ? renderer.getRenderedFitViewport(
+          createPresentationSnapshot(runtime),
+          fit,
+          runtime.viewportConstraints?.panExtent
+        )
+      : undefined
+  const target = constrainCamera(
+    runtime,
+    measured ?? fitViewport(runtime, runtime.viewport, null, fit)
+  )
+  runtime.fitViewportTargets.add(target)
+  return target
 }
 
 export function fitViewport<NodeData, EdgeData>(

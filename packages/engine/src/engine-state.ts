@@ -149,6 +149,7 @@ export class EngineState<NodeData, EdgeData> {
   viewportConstraints!: Readonly<ViewportConstraints> | undefined
 
   viewportGeneration = 0
+  readonly fitViewportTargets = new WeakSet<object>()
 
   interaction!: InteractionRenderState
 

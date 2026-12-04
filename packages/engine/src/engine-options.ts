@@ -55,6 +55,8 @@ export interface GraphEngineLayoutOptions {
 export interface GraphEngineViewportAnimationOptions extends GraphAnimationOptions {
   /** Continue a camera-only animation across valid source and group updates. Defaults to cancel. */
   readonly graphUpdates?: 'cancel' | 'continue'
+  /** Adopt an explicit target zoom range. A target from this engine’s getFitViewport opts in automatically. */
+  readonly useTargetZoomLimits?: boolean
 }
 
 export interface GraphEngineLayoutAnimationOptions
