@@ -35,6 +35,7 @@ export type DomSourceAction =
   | 'attach'
   | 'reset camera'
   | 'native menus'
+  | 'toggle edge paint'
 
 const initialGraph: RawGraph = {
   nodes: [
@@ -66,6 +67,20 @@ function describeAnchor(anchor: GraphItemAnchor | undefined) {
     }
 }
 
+function reportEdgeAnchor(
+  result: GraphItemAnchorResult,
+  legacyAnchor: () => GraphItemAnchor | undefined
+) {
+  switch (result.status) {
+    case 'visible':
+      return { status: result.status, anchor: describeAnchor(result.anchor) }
+    case 'hidden':
+      return { status: result.status }
+    case 'unknown':
+      return { status: result.status, anchor: describeAnchor(legacyAnchor()) }
+  }
+}
+
 class ReportingCanvas extends CanvasGraphRenderer {
   onPaint?: () => void
 
@@ -94,6 +109,7 @@ export function mountDomSourceOwnership(
   let hovered: PickResult | null = null
   let activity = 'ready'
   let nativeMenuTiming = false
+  let edgePaintHidden = false
   let updateResult: GraphSourceUpdateResult | undefined
   let dragStatus: string | undefined
   let panEnded: string | undefined
@@ -115,16 +131,23 @@ export function mountDomSourceOwnership(
         : hovered?.type === 'edge'
           ? { type: 'edge', id: hovered.edgeId }
           : undefined
-    const anchor = target && geometry.getItemAnchor?.(target, viewport)
+    const pickedAnchor = target && geometry.getItemAnchorResult?.(target)
+    const anchor =
+      pickedAnchor?.status === 'visible'
+        ? pickedAnchor.anchor
+        : pickedAnchor?.status !== 'hidden' && target
+          ? geometry.getItemAnchor?.(target, viewport)
+          : undefined
     const tooltip: GraphTooltipEvent | null = tooltipEventFromPick(
       hovered,
       viewport,
       { anchor }
     )
-    const edgeAnchorResult: GraphItemAnchorResult =
-      geometry.getItemAnchorResult?.({ type: 'edge', id: 'send' }) ?? {
-        status: 'unknown'
-      }
+    const edge: GraphItemRef = { type: 'edge', id: 'send' }
+    const edgeAnchor = reportEdgeAnchor(
+      renderer.getItemAnchorResult(edge),
+      () => renderer.getItemAnchor(edge, viewport)
+    )
     publish({
       activity,
       updateResult,
@@ -144,10 +167,8 @@ export function mountDomSourceOwnership(
       focusedTarget: inputHost.pickFocused?.()?.type,
       contextMenu,
       tooltipAnchor: describeAnchor(tooltip?.anchor),
-      edgeAnchorStatus: edgeAnchorResult.status,
-      edgeAnchor: describeAnchor(
-        renderer.getItemAnchor({ type: 'edge', id: 'send' }, viewport)
-      ),
+      edgeAnchorStatus: edgeAnchor.status,
+      edgeAnchor: edgeAnchor.anchor,
       zoomPhases: zoomPhases.slice(-4)
     })
   }
@@ -310,6 +331,14 @@ export function mountDomSourceOwnership(
         nativeMenuTiming = true
         detach?.()
         attach()
+      } else if (action === 'toggle edge paint') {
+        edgePaintHidden = !edgePaintHidden
+        engine.setStyleRules({
+          edges: edgePaintHidden
+            ? [{ id: 'hide-send', appearance: { edge: { opacity: 0 } } }]
+            : []
+        })
+        engine.render()
       } else if (action === 'detach' && detach) {
         retired = detach
         detach()

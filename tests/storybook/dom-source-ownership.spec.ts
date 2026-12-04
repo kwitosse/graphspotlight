@@ -180,6 +180,13 @@ test('DOM input ownership defers live refresh, preserves drag and passes overlay
   )
   expect((await data()).contextMenu.type).toBe('node:context-menu')
 
+  await action('Toggle edge paint')
+  await expect.poll(async () => (await data()).edgeAnchorStatus).toBe('hidden')
+  expect((await data()).edgeAnchor).toBeUndefined()
+  await action('Toggle edge paint')
+  await expect.poll(async () => (await data()).edgeAnchorStatus).toBe('visible')
+  expect((await data()).edgeAnchor?.type).toBe('edge')
+
   await action('Replace the graph')
   expect(await data()).toMatchObject({
     updateResult: 'applied',
