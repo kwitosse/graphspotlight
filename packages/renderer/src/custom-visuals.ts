@@ -48,6 +48,8 @@ export interface CanvasEdgeVisualContext<
 }
 
 export interface CanvasNodeVisual<NodeData = unknown, EdgeData = unknown> {
+  /** Replace a measured node's body painting and point picking, keeping its geometry. */
+  readonly measuredBody?: 'replace'
   /** Pure safe primitives in the same local coordinates as draw. */
   svg?(
     visual: CanvasNodeVisualContext<NodeData, EdgeData>
@@ -143,6 +145,7 @@ interface NodeEntry<N, E> {
   readonly definition: CanvasNodeVisual<N, E>
   readonly context: CanvasNodeVisualContext<N, E>
   readonly screenBounds: ScreenBounds
+  readonly replacesBody: boolean
 }
 interface EdgeEntry<N, E> {
   readonly definition: CanvasEdgeVisual<N, E>
@@ -278,6 +281,9 @@ export class CanvasVisualRuntime<N, E> {
       nodes.set(node.key, {
         definition,
         context: Object.freeze({ node, snapshot, bounds, invalidate }),
+        replacesBody:
+          node.boundary !== 'rectangle' ||
+          definition.measuredBody === 'replace',
         screenBounds: Object.freeze({
           minX: center.x + bounds.minX * zoom,
           minY: center.y + bounds.minY * zoom,

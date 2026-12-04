@@ -1151,9 +1151,7 @@ export class CanvasGraphRenderer<
         ? {
             nodeBounds: new Map(
               [...visuals.nodes]
-                .filter(
-                  ([, entry]) => entry.context.node.boundary !== 'rectangle'
-                )
+                .filter(([, entry]) => entry.replacesBody)
                 .map(([key, entry]) => [key, entry.screenBounds])
             ),
             edgeBounds: new Map(
@@ -1237,7 +1235,7 @@ export class CanvasGraphRenderer<
     )
     return new Map(
       [...(visuals?.nodes ?? [])]
-        .filter(([, entry]) => entry.context.node.boundary !== 'rectangle')
+        .filter(([, entry]) => entry.replacesBody)
         .map(([key, entry]) => [key, entry.screenBounds])
     )
   }
@@ -1253,8 +1251,7 @@ export class CanvasGraphRenderer<
       [...(visuals?.nodes ?? [])]
         .filter(
           ([, entry]) =>
-            entry.context.node.boundary !== 'rectangle' &&
-            entry.definition.selectionBounds !== undefined
+            entry.replacesBody && entry.definition.selectionBounds !== undefined
         )
         .map(([key, entry]) => [key, this.visuals.selectionScreenBounds(entry)])
     )
@@ -1283,9 +1280,8 @@ export class CanvasGraphRenderer<
           ? snapshot.nodes
           : scene.nodes.query(point).map((index) => snapshot.nodes[index])
       const node = findPickedNode(nodeCandidates, worldPoint, (node, point) => {
-        if (node.boundary === 'rectangle') return nodeContains(node, point)
         const custom = visuals?.nodes.get(node.key)
-        return custom
+        return custom?.replacesBody
           ? this.visuals.hitNode(custom, point)
           : nodeContains(node, point)
       })
@@ -1440,9 +1436,7 @@ export class CanvasGraphRenderer<
         ? {
             nodeBounds: new Map(
               [...visuals.nodes]
-                .filter(
-                  ([, entry]) => entry.context.node.boundary !== 'rectangle'
-                )
+                .filter(([, entry]) => entry.replacesBody)
                 .map(([key, entry]) => [key, entry.screenBounds])
             ),
             edgeBounds: new Map(
@@ -1536,7 +1530,7 @@ export class CanvasGraphRenderer<
     }
 
     const custom = visuals?.nodes.get(node.key)
-    if (custom && node.boundary !== 'rectangle') {
+    if (custom?.replacesBody) {
       this.visuals.drawNode(context, custom)
       return
     }

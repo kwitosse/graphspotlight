@@ -2,7 +2,6 @@ import type { GraphId } from '@graphspotlight/core'
 import type {
   GraphImageExportOptions,
   RenderLabel,
-  RenderNode,
   RenderSnapshot
 } from './contract.js'
 import type {
@@ -376,9 +375,7 @@ export function paintSvgSnapshot<N, E>(input: {
     if (!node.style.visible || node.style.opacity <= 0) continue
     const custom = visuals?.nodes.get(node.key),
       center = worldToScreen(view, node.position)
-    const measured =
-      (node as RenderNode & { boundary?: string }).boundary === 'rectangle'
-    if (!custom || measured) {
+    if (!custom?.replacesBody) {
       const paint = input.styleSample?.nodes.get(node.key)
       const path = new SvgPathBuilder()
       traceNodeShape(

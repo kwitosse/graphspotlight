@@ -265,6 +265,7 @@ export function withCanvasNodeBadge<N = unknown, E = unknown>(
         (contains(bounds, point) && baseHit(point, { ...visual, bounds }))
       )
     },
+    ...(base.measuredBody ? { measuredBody: base.measuredBody } : {}),
     ...(base.simplified ? { simplified: base.simplified } : {}),
     ...(base.exportStatus ? { exportStatus: () => base.exportStatus!() } : {})
   })
