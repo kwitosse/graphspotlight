@@ -90,6 +90,7 @@ export function createRenderSnapshot<NodeData, EdgeData>(
     throw new GraphStyleEvaluationError(
       'Style evaluation cannot read resolved styles reentrantly.'
     )
+  const interactionStyles = runtime.interactionStyles
   runtime.displayDecision = resolveDisplayDetail(
     runtime.displayDetail,
     {
@@ -102,7 +103,8 @@ export function createRenderSnapshot<NodeData, EdgeData>(
   )
   if (
     runtime.renderSnapshotCache?.view === snapshot &&
-    runtime.renderSnapshotCache.interaction === runtime.interaction
+    runtime.renderSnapshotCache.interaction === runtime.interaction &&
+    runtime.renderSnapshotCache.interactionStyles === interactionStyles
   ) {
     if (runtime.renderSnapshotCache.viewport !== runtime.viewport) {
       const { snapshot, presentation } = runtime.renderSnapshotCache
@@ -144,6 +146,7 @@ export function createRenderSnapshot<NodeData, EdgeData>(
       cached &&
       cached.baseStyle === baseStyle &&
       cached.interaction === interaction &&
+      cached.interactionStyles === interactionStyles &&
       !(GRAPHORA_STYLE_ATTRIBUTE in node.attributes)
         ? cached.record.style
         : resolveNodeStyle({
@@ -152,7 +155,7 @@ export function createRenderSnapshot<NodeData, EdgeData>(
             baseStyle,
             attributes: node.attributes,
             interaction,
-            interactionStyles: runtime.interactionStyles
+            interactionStyles
           })
 
     const measurement =
@@ -166,6 +169,7 @@ export function createRenderSnapshot<NodeData, EdgeData>(
     ) {
       cached.baseStyle = baseStyle
       cached.interaction = interaction
+      cached.interactionStyles = interactionStyles
       renderNodes.set(node.key, cached.record)
       return cached.record
     }
@@ -196,6 +200,7 @@ export function createRenderSnapshot<NodeData, EdgeData>(
       record: renderNode,
       baseStyle,
       interaction,
+      interactionStyles,
       measurement
     })
     renderNodes.set(node.key, renderNode)
@@ -229,6 +234,7 @@ export function createRenderSnapshot<NodeData, EdgeData>(
       cached &&
       cached.baseStyle === baseStyle &&
       cached.interaction === interaction &&
+      cached.interactionStyles === interactionStyles &&
       !(GRAPHORA_STYLE_ATTRIBUTE in edge.attributes)
         ? cached.record.style
         : resolveEdgeStyle({
@@ -237,7 +243,7 @@ export function createRenderSnapshot<NodeData, EdgeData>(
             baseStyle,
             attributes: edge.attributes,
             interaction,
-            interactionStyles: runtime.interactionStyles
+            interactionStyles
           })
 
     const anchorSource = renderNodes.get(edge.sourceKey)
@@ -264,6 +270,7 @@ export function createRenderSnapshot<NodeData, EdgeData>(
     ) {
       cached.baseStyle = baseStyle
       cached.interaction = interaction
+      cached.interactionStyles = interactionStyles
       return cached.record
     }
     const anchors = resolveAnchors
@@ -302,7 +309,7 @@ export function createRenderSnapshot<NodeData, EdgeData>(
       ...(anchors?.targetAnchor ? { targetAnchor: anchors.targetAnchor } : {}),
       style
     })
-    cache.edges.set(edge, { record, baseStyle, interaction })
+    cache.edges.set(edge, { record, baseStyle, interaction, interactionStyles })
     return record
   })
 
@@ -316,7 +323,7 @@ export function createRenderSnapshot<NodeData, EdgeData>(
       edges,
       runtime.theme,
       interaction,
-      runtime.interactionStyles,
+      interactionStyles,
       styles,
       runtime.additionalLabels
     ).map((label) => {
@@ -336,6 +343,7 @@ export function createRenderSnapshot<NodeData, EdgeData>(
     view: snapshot,
     viewport: runtime.viewport,
     interaction: runtime.interaction,
+    interactionStyles,
     snapshot: renderSnapshot,
     ...(presentation && { presentation })
   }
@@ -346,6 +354,7 @@ export interface RenderSnapshotCache<NodeData, EdgeData> {
   readonly view: GraphViewSnapshot<NodeData, EdgeData>
   readonly viewport: ViewportState | null
   readonly interaction: InteractionRenderState
+  readonly interactionStyles: ResolvedInteractionStyleSet
   readonly snapshot: RenderSnapshot<NodeData, EdgeData>
   readonly presentation?: RenderSnapshot<NodeData, EdgeData>
 }

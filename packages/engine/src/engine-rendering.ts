@@ -37,6 +37,7 @@ import {
 import {
   type GraphRendererFrameCapability,
   type GraphRenderFrame,
+  type ResolvedInteractionStyleSet,
   type ViewportSize,
   setViewport as updateViewport
 } from '@graphspotlight/renderer'
@@ -93,6 +94,24 @@ export function refreshStyles<NodeData, EdgeData>(
   runtime: EngineState<NodeData, EdgeData>
 ): void {
   runtime.engine.setStyleRules(runtime.styleRules)
+}
+
+export function updateInteractionStyles<NodeData, EdgeData>(
+  runtime: EngineState<NodeData, EdgeData>,
+  resolve: () => ResolvedInteractionStyleSet
+): void {
+  assertActive(runtime)
+  if (runtime.evaluatingStyles)
+    throw new GraphStyleEvaluationError(
+      'Style evaluation cannot change interaction styles reentrantly.'
+    )
+  const styles = resolve()
+  if (styles === runtime.interactionStyles) return
+  runtime.interactionStyles = styles
+  runtime.renderSnapshotCache = null
+  publishWithRegionInvalidation(runtime, 'styles-changed', () =>
+    scheduleRenderIfMounted(runtime, 'interaction')
+  )
 }
 
 export function updateNodeMeasurements<NodeData, EdgeData>(

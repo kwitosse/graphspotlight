@@ -12,7 +12,9 @@ import {
   resolveNodeStyle,
   normalizeStrokeDash,
   normalizeEdgeMarker,
+  MAX_STROKE_DASH_ENTRIES,
   type ResolvedEdgeMarkerStyle,
+  type InteractionStyleInput,
   type EdgeStyleInput,
   type LabelStyleInput,
   type NodeStyleInput,
@@ -213,6 +215,64 @@ function tokens(
 /** Internal shared validation for explicit presentation label appearance. */
 export function normalizeLabelStyle(input: unknown): LabelStyleInput {
   return tokens(input, 'label') as LabelStyleInput
+}
+
+/** Validate the runtime palette with the same appearance tokens as style rules. */
+export function normalizeInteractionStyles(
+  input: unknown
+): InteractionStyleInput {
+  const states = ['dimmed', 'highlight', 'hover', 'focus', 'selection', 'drag']
+  const palette: Record<string, unknown> = {}
+  for (const [state, overlay] of plainStyleEntries(
+    input,
+    'Interaction styles'
+  )) {
+    if (!states.includes(state))
+      throw new TypeError(`Unknown interaction style: ${state}.`)
+    if (overlay === undefined) continue
+    const group: Record<string, unknown> = {}
+    for (const [kind, style] of plainStyleEntries(overlay, state)) {
+      if (kind !== 'node' && kind !== 'edge' && kind !== 'label')
+        throw new TypeError(`Unknown interaction appearance: ${kind}.`)
+      if (style === undefined) continue
+      const values = Object.fromEntries(plainStyleEntries(style, kind))
+      if (kind === 'edge') {
+        for (const key of ['arrow', 'startMarker', 'endMarker'])
+          if (values[key] !== undefined)
+            values[key] = Object.fromEntries(
+              plainStyleEntries(values[key], key)
+            )
+        if (values.strokeDash !== undefined)
+          values.strokeDash = copyInteractionDash(values.strokeDash)
+      }
+      if (kind === 'label' && values.fontSize === 0)
+        throw new TypeError('Interaction label fontSize must be positive.')
+      group[kind] = tokens(values, kind)
+    }
+    palette[state] = group
+  }
+  return palette
+}
+
+function plainStyleEntries(input: unknown, label: string): [string, unknown][] {
+  const record = object(input, label)
+  return Reflect.ownKeys(record).map((key) => {
+    const field = Object.getOwnPropertyDescriptor(record, key)
+    if (typeof key !== 'string' || field === undefined || !('value' in field))
+      throw new TypeError(`${label} must contain only named data properties.`)
+    return [key, field.value]
+  })
+}
+
+function copyInteractionDash(input: unknown): unknown[] {
+  if (!Array.isArray(input) || input.length > MAX_STROKE_DASH_ENTRIES)
+    throw new TypeError('Interaction strokeDash must be a bounded array.')
+  return Array.from({ length: input.length }, (_, index) => {
+    const field = Object.getOwnPropertyDescriptor(input, index)
+    if (field === undefined || !('value' in field))
+      throw new TypeError('Interaction strokeDash requires dense numeric data.')
+    return field.value
+  })
 }
 function appearance(input: unknown, kind: 'node'): NodeAppearance
 function appearance(input: unknown, kind: 'edge'): EdgeAppearance

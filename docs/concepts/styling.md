@@ -88,6 +88,42 @@ applies to bundles without explicit routes or port anchors. Self-loops keep
 their own geometry. The default `'offset'` curves every unrouted edge in a
 parallel bundle.
 
+### Switch interaction styles on a mounted graph
+
+Use `engine.setInteractionStyles(palette)` to apply a complete palette when
+your application's appearance changes. Existing selection, hover, focus and
+highlights use the new palette on the next render.
+
+```ts
+// Use the SDK defaults for omitted overlay fields.
+engine.setInteractionStyles({
+  selection: { edge: { stroke: '#b91c1c', strokeWidth: 5 } }
+})
+
+// Use only these interaction overrides. Omitted fields follow the item's
+// underlying appearance and any other supplied interaction overlays.
+engine.setInteractionStyles(
+  { selection: { edge: { stroke: '#b91c1c' } } },
+  'replace'
+)
+
+engine.resetInteractionStyles()
+```
+
+Each call supplies a fresh palette. The default `'merge'` uses the SDK
+defaults as its base, so passing `{}` restores those defaults. Passing
+`{}` with `'replace'` removes all interaction overlays. Reset restores the
+palette resolved from the engine's creation options. Use
+`engine.getInteractionStyles()` to read the immutable effective palette.
+The engine validates the entire palette before applying it and keeps the
+same graph, selection, viewport and renderer. A region capture tied to
+the previous rendering can become stale.
+
+Interaction stroke widths use CSS pixels by default. In SDK versions with
+the H23 `CanvasGraphRenderer.worldEdgeStroke` option, configure world units on
+the renderer. That policy also applies to native edge widths supplied by
+interaction overlays. Node outline widths use CSS pixels.
+
 ## Reusable Light And Dark Presets
 
 Import `GRAPHORA_LIGHT_THEME` or `GRAPHORA_DARK_THEME` from

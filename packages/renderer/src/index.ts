@@ -138,6 +138,7 @@ export type {
   InteractionItemStyleInput,
   InteractionRenderStateInput,
   InteractionStyleInput,
+  InteractionStyleMode,
   LabelStyleInput,
   NodeStyleInput,
   RenderThemeInput,
