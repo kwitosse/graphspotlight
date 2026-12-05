@@ -28,7 +28,11 @@ import {
   installGraphExtension
 } from '@graphspotlight/engine'
 import { attachGraphInput } from '@graphspotlight/interactions'
-import { CanvasGraphRenderer, createViewport } from '@graphspotlight/renderer'
+import {
+  CanvasGraphRenderer,
+  createViewport,
+  worldToScreen
+} from '@graphspotlight/renderer'
 import './style.css'
 
 // Ports are ordinary node attributes, so they survive JSON round trips.
@@ -209,6 +213,7 @@ const editing = createEdgeEditing({
   container: host,
   ports,
   history,
+  gestures: { createFromNode: (_node, event) => event.shiftKey },
   onStateChange(state) {
     lastState = state
     if (state.status === 'dragging')
@@ -243,6 +248,7 @@ const diagramTools = createDiagramTools({
   container: host,
   ports,
   history,
+  focusOnPointerDown: true,
   grid: () => (snapInput.checked ? GRID : null),
   onEdit(event) {
     status.value = {
@@ -468,6 +474,10 @@ window.__GRAPHORA_EDITING__ = {
   node: (id: string) => {
     const node = engine.store.getNode(id)
     return node ? { id: String(node.id), position: node.position } : null
+  },
+  nodeScreen: (id: string) => {
+    const position = engine.store.getNode(id)?.position
+    return position ? worldToScreen(engine.getViewport(), position) : null
   }
 }
 
@@ -494,6 +504,7 @@ declare global {
       } | null
       nodeInfo(id: string): { label: string | null; attributes: unknown } | null
       selectNodes(ids: string[]): void
+      nodeScreen(id: string): { x: number; y: number } | null
       node(id: string): {
         id: string
         position: { x: number; y: number } | null

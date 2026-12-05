@@ -29,13 +29,19 @@ import {
   createViewportConstraints,
   createViewport,
   worldToScreen,
+  resolveGraphItemAnchor,
   type PickResult,
+  type GraphItemRef,
+  screenToWorld,
   resolveRenderTheme,
   mergeInteractionRenderState,
   resolveInteractionStyles,
   type ScreenPoint,
   type ViewportState,
   type InteractionRenderState,
+  type InteractionStyleInput,
+  type InteractionStyleMode,
+  type ResolvedInteractionStyleSet,
   type DisplayDetailOptions,
   type ViewportPartial,
   type ViewportConstraints,
@@ -54,6 +60,7 @@ import {
   type AdditionalLabelReportEntry
 } from './additional-labels.js'
 import {
+  normalizeInteractionStyles,
   normalizeStyleRules,
   type ResolvedGraphStyleRules,
   type GraphStyleRules
@@ -62,6 +69,7 @@ import {
   defaultRenderScheduler,
   setStyleRules,
   refreshStyles,
+  updateInteractionStyles,
   updateNodeMeasurements,
   clearNodeMeasurements,
   getAdditionalLabelReport,
@@ -109,6 +117,7 @@ import {
   setViewport,
   setViewportConstraints,
   zoomToRectangle,
+  getFitViewport,
   fitToView,
   resize
 } from './engine-camera.js'
@@ -158,6 +167,7 @@ import {
 } from './local-artifact-repair.js'
 import {
   createArtifactRepairSnapshot,
+  createPresentationSnapshot,
   createRenderSnapshot
 } from './engine-render-snapshot.js'
 import type { GraphLayoutArtifacts } from './layout-artifacts.js'
@@ -187,6 +197,7 @@ export class GraphEngine<
   readonly store: GraphStore<NodeData, EdgeData>
 
   private readonly state = new EngineState(this)
+  private readonly startupInteractionStyles: ResolvedInteractionStyleSet
   private inputSourceRefresh: {
     readonly previous: GraphSnapshot<NodeData, EdgeData>
     readonly version: number
@@ -222,9 +233,10 @@ export class GraphEngine<
       options.styleRules === undefined ? {} : options.styleRules
     )
     this.state.interaction = mergeInteractionRenderState(options.interaction)
-    this.state.interactionStyles = resolveInteractionStyles(
+    this.startupInteractionStyles = resolveInteractionStyles(
       options.interactionStyles
     )
+    this.state.interactionStyles = this.startupInteractionStyles
     this.state.raiseActiveItems = options.raiseActiveItems ?? false
     this.state.renderScheduler =
       options.renderScheduler ?? defaultRenderScheduler
@@ -494,53 +506,90 @@ export class GraphEngine<
     return pick(this.state, point)
   }
 
-  /** Visible keyboard focus, independent of pointer hit-testing and overlap. */
-  pickFocused(): PickResult<NodeData, EdgeData> | null {
+  /** Visible keyboard focus independent of pointer hit-testing. Opt into painted centers with the second argument. */
+  pickFocused(
+    fallback?: GraphItemRef,
+    useRenderedAnchor = false
+  ): PickResult<NodeData, EdgeData> | null {
     if (this.getViewState().status === 'stale') return null
     const { focusedNodeId, focusedEdgeId } = this.getInteractionState()
-    if (focusedNodeId === null && focusedEdgeId === null) return null
-    const snapshot = createRenderSnapshot(this.state)
-    const locate = (worldPoint: Point) => {
-      const screenPoint = worldToScreen(snapshot.viewport, worldPoint)
+    if (focusedNodeId === null && focusedEdgeId === null && !fallback)
+      return null
+    const renderer = useRenderedAnchor ? this.state.renderer : undefined
+    const snapshot = renderer?.getItemAnchorResult
+      ? createPresentationSnapshot(this.state)
+      : createRenderSnapshot(this.state)
+    const locate = (item: GraphItemRef, world: Point) => {
+      const result =
+        renderer &&
+        resolveGraphItemAnchor(renderer, item, snapshot.viewport, snapshot)
+      if (result?.status === 'hidden') return null
+      const anchor = result?.status === 'visible' ? result.anchor : undefined
+      const screenPoint =
+        anchor?.type === 'edge'
+          ? anchor.midpoint
+          : anchor?.type === 'node'
+            ? {
+                x: (anchor.bounds.left + anchor.bounds.right) / 2,
+                y: (anchor.bounds.top + anchor.bounds.bottom) / 2
+              }
+            : worldToScreen(snapshot.viewport, world)
+      const worldPoint = anchor
+        ? screenToWorld(snapshot.viewport, screenPoint)
+        : world
+      const { width, height } = snapshot.viewport
+      // Painted anchors can lie on a clip boundary. Logical points retain
+      // the same half-open viewport as ordinary pointer coordinates.
       return screenPoint.x >= 0 &&
-        screenPoint.x < snapshot.viewport.width &&
         screenPoint.y >= 0 &&
-        screenPoint.y < snapshot.viewport.height
+        (anchor
+          ? screenPoint.x <= width && screenPoint.y <= height
+          : screenPoint.x < width && screenPoint.y < height)
         ? { worldPoint, screenPoint }
         : null
     }
-    const node =
-      focusedNodeId === null
-        ? undefined
-        : snapshot.nodes.find(
-            (candidate) =>
-              candidate.key === String(focusedNodeId) &&
-              candidate.style.visible &&
-              candidate.style.opacity > 0
-          )
-    if (node) {
-      const point = locate(node.position)
-      if (point) return { type: 'node', nodeId: node.id, node, ...point }
+    const locateNode = (id: GraphId) => {
+      const node = snapshot.nodes.find(
+        (candidate) =>
+          candidate.key === String(id) &&
+          candidate.style.visible &&
+          candidate.style.opacity > 0
+      )
+      const point = node && locate({ type: 'node', id }, node.position)
+      return node && point
+        ? { type: 'node' as const, nodeId: node.id, node, ...point }
+        : null
     }
-    const edge =
-      focusedEdgeId === null
-        ? undefined
-        : snapshot.edges.find(
-            (candidate) =>
-              candidate.key === String(focusedEdgeId) &&
-              candidate.style.visible &&
-              candidate.style.opacity > 0
-          )
-    if (edge) {
+    const locateEdge = (id: GraphId) => {
+      const edge = snapshot.edges.find(
+        (candidate) =>
+          candidate.key === String(id) &&
+          candidate.style.visible &&
+          candidate.style.opacity > 0
+      )
+      if (!edge) return null
       const from = edge.sourceAnchor ?? edge.sourcePoint
       const to = edge.targetAnchor ?? edge.targetPoint
-      const point = locate({
-        x: from.x / 2 + to.x / 2,
-        y: from.y / 2 + to.y / 2
-      })
-      if (point) return { type: 'edge', edgeId: edge.id, edge, ...point }
+      const point = locate(
+        { type: 'edge', id },
+        {
+          x: from.x / 2 + to.x / 2,
+          y: from.y / 2 + to.y / 2
+        }
+      )
+      return point
+        ? { type: 'edge' as const, edgeId: edge.id, edge, ...point }
+        : null
     }
-    return null
+    return (
+      (focusedNodeId === null ? null : locateNode(focusedNodeId)) ??
+      (focusedEdgeId === null ? null : locateEdge(focusedEdgeId)) ??
+      (fallback?.type === 'node'
+        ? locateNode(fallback.id)
+        : fallback?.type === 'edge'
+          ? locateEdge(fallback.id)
+          : null)
+    )
   }
 
   getStyleRules(): ResolvedGraphStyleRules<NodeData, EdgeData> {
@@ -556,6 +605,32 @@ export class GraphEngine<
   /** Reevaluate pure rules after application-owned captured state changes. */
   refreshStyles(): void {
     return refreshStyles(this.state)
+  }
+
+  /** Read the immutable palette currently resolved for this engine. */
+  getInteractionStyles(): ResolvedInteractionStyleSet {
+    assertActive(this.state)
+    return this.state.interactionStyles
+  }
+
+  /**
+   * Install a complete runtime palette. Merge uses SDK defaults as its base.
+   * Replace uses only the supplied overlays. A supplied endpoint marker gets
+   * the standard triangle and size-8 defaults for its omitted fields.
+   * An equivalent resolved palette leaves active region selection intact.
+   */
+  setInteractionStyles(
+    styles: InteractionStyleInput,
+    mode: InteractionStyleMode = 'merge'
+  ): void {
+    updateInteractionStyles(this.state, () =>
+      resolveInteractionStyles(normalizeInteractionStyles(styles), mode)
+    )
+  }
+
+  /** Restore the palette resolved at engine creation. */
+  resetInteractionStyles(): void {
+    updateInteractionStyles(this.state, () => this.startupInteractionStyles)
   }
 
   /** Inspect immutable runtime body measurements without source graph writes. */
@@ -654,6 +729,13 @@ export class GraphEngine<
     return setViewport(this.state, viewport)
   }
 
+  /** Apply an immediate zoom, including a gesture clamped to the current zoom. */
+  setZoomViewport(viewport: ViewportPartial): ViewportState {
+    return this.state.layoutCameraTakeover === null
+      ? this.setViewport(viewport)
+      : setViewport(this.state, viewport, true)
+  }
+
   getViewportConstraints(): Readonly<ViewportConstraints> | undefined {
     assertActive(this.state)
     return this.state.viewportConstraints
@@ -675,6 +757,11 @@ export class GraphEngine<
   /** Frame the current scene; see {@link GraphEngineFitOptions}. */
   fitToView(options: GraphEngineFitOptions = {}): ViewportState {
     return fitToView(this.state, options)
+  }
+
+  /** Compute a render-aware camera target without changing the viewport or starting an animation. */
+  getFitViewport(options: GraphEngineFitOptions = {}): ViewportState {
+    return getFitViewport(this.state, options)
   }
 
   setInteractionState(
@@ -734,9 +821,9 @@ export class GraphEngine<
     return animateLayoutResult(this.state, result, options)
   }
 
-  /** Animate camera focus/zoom; viewport size and zoom limits stay authoritative. */
+  /** Animate camera focus/zoom, carrying the zoom range of a target from getFitViewport. */
   animateViewport(
-    target: Pick<ViewportPartial, 'center' | 'zoom'>,
+    target: Pick<ViewportPartial, 'center' | 'zoom' | 'minZoom' | 'maxZoom'>,
     options: GraphEngineViewportAnimationOptions = {}
   ): GraphAnimationHandle {
     return animateViewport(this.state, target, options)

@@ -48,6 +48,30 @@ engine.onLifecycle('layout:completed', (event) => {
 
 ## Rendering
 
+### Test engine state without Canvas
+
+Omit the renderer when testing graph data, viewport state, selection or
+logical focus. A DOM emulator such as jsdom can host the optional native
+companion beside this engine. Engine state and companion controls are
+available without a Canvas context.
+
+```ts
+const engine = createGraphEngine({ graph, resizeObserverFactory: null })
+engine.resize({ width: 640, height: 360 })
+const exploration = createGraphExploration(engine)
+const detach = attachGraphCompanion(itemsElement, exploration)
+// Exercise the native controls, then release test resources.
+detach()
+exploration.destroy()
+engine.destroy()
+```
+
+Supply a viewport size explicitly when the emulator has no layout. Tests of
+Canvas drawing, pixel output and renderer-backed picking need a renderer.
+`CanvasGraphRenderer.mount()` requires a real 2D context and throws if
+`getContext('2d')` returns null. Use a browser for those checks. The SDK
+regression uses Happy DOM with a null 2D context and verifies both paths.
+
 Mounted engines schedule renderer updates through render invalidation. Graph
 changes, viewport updates, layout application, interaction changes, and resize
 changes request a render. Pending renders are coalesced so repeated updates do

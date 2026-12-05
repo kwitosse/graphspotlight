@@ -1,5 +1,9 @@
 import type { GraphId } from '@graphspotlight/core'
-import type { GraphSvgPrimitive, SvgWriter } from './svg-primitives.js'
+import {
+  svgNumber,
+  type GraphSvgPrimitive,
+  type SvgWriter
+} from './svg-primitives.js'
 import type {
   RenderEdge,
   RenderNode,
@@ -47,7 +51,25 @@ export interface CanvasEdgeVisualContext<
   invalidate(): void
 }
 
+export const imageVisualSvgLayers = Symbol('image visual SVG layers')
+export type ImageVisualSvgLayers = readonly [
+  background: GraphSvgPrimitive,
+  artwork: readonly GraphSvgPrimitive[],
+  outline?: GraphSvgPrimitive
+]
+
+function imageVisualLayersFor<N, E>(definition?: CanvasNodeVisual<N, E>) {
+  type ImageSvgHook = NonNullable<CanvasNodeVisual<N, E>['svg']> & {
+    [imageVisualSvgLayers]?(
+      context: CanvasNodeVisualContext<N, E>
+    ): ImageVisualSvgLayers
+  }
+  return (definition?.svg as ImageSvgHook | undefined)?.[imageVisualSvgLayers]
+}
+
 export interface CanvasNodeVisual<NodeData = unknown, EdgeData = unknown> {
+  /** Replace a measured node's body painting and point picking, keeping its geometry. */
+  readonly measuredBody?: 'replace'
   /** Pure safe primitives in the same local coordinates as draw. */
   svg?(
     visual: CanvasNodeVisualContext<NodeData, EdgeData>
@@ -141,8 +163,12 @@ export interface CanvasVisualExportStatus {
 
 interface NodeEntry<N, E> {
   readonly definition: CanvasNodeVisual<N, E>
+  readonly imageSvgLayers?: (
+    context: CanvasNodeVisualContext<N, E>
+  ) => ImageVisualSvgLayers
   readonly context: CanvasNodeVisualContext<N, E>
   readonly screenBounds: ScreenBounds
+  readonly replacesBody: boolean
 }
 interface EdgeEntry<N, E> {
   readonly definition: CanvasEdgeVisual<N, E>
@@ -190,7 +216,21 @@ export class CanvasVisualRuntime<N, E> {
 
   svgNode(entry: NodeEntry<N, E>, writer: SvgWriter): boolean {
     if (!entry.definition.svg) return false
-    this.call(() => writer.primitives(entry.definition.svg!(entry.context)))
+    this.call(() => {
+      const svgLayers = entry.imageSvgLayers
+      if (!svgLayers) {
+        writer.primitives(entry.definition.svg!(entry.context))
+        return
+      }
+      const opacity = entry.context.node.style.opacity
+      const [background, artwork, outline] = svgLayers(entry.context)
+      writer.primitives([{ ...background, opacity }])
+      // Canvas composites the image once, separately from the background and outline.
+      writer.append(`<g opacity="${svgNumber(opacity)}">`)
+      writer.primitives(artwork)
+      writer.append('</g>', 0)
+      if (outline) writer.primitives([{ ...outline, opacity }])
+    })
     return true
   }
   svgEdge(entry: EdgeEntry<N, E>, writer: SvgWriter): boolean {
@@ -277,7 +317,10 @@ export class CanvasVisualRuntime<N, E> {
       const zoom = snapshot.viewport.zoom
       nodes.set(node.key, {
         definition,
+        imageSvgLayers: imageVisualLayersFor(chosen),
         context: Object.freeze({ node, snapshot, bounds, invalidate }),
+        replacesBody:
+          node.boundary !== 'rectangle' || chosen.measuredBody === 'replace',
         screenBounds: Object.freeze({
           minX: center.x + bounds.minX * zoom,
           minY: center.y + bounds.minY * zoom,

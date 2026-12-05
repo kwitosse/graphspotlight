@@ -1,13 +1,67 @@
 import { Window } from 'happy-dom'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import type { GraphNode } from '@graphspotlight/core'
 import { createGraphEngine } from '@graphspotlight/engine'
 import {
   attachGraphCompanion,
   createGraphExploration
 } from '@graphspotlight/interactions'
+import { CanvasGraphRenderer } from '@graphspotlight/renderer'
 
 describe('native graph companion', () => {
+  it('mounts and exercises selection and focus without a renderer or Canvas context', async () => {
+    const window = new Window()
+    const getContext = vi
+      .spyOn(window.HTMLCanvasElement.prototype, 'getContext')
+      .mockReturnValue(null)
+    const view = window.document.createElement('div') as unknown as HTMLElement
+    const companion = window.document.createElement(
+      'div'
+    ) as unknown as HTMLElement
+    const graph = { nodes: [{ id: 'n', label: 'Gateway' }] }
+    const engine = createGraphEngine({ graph, resizeObserverFactory: null })
+    const canvas = createGraphEngine({
+      graph,
+      renderer: new CanvasGraphRenderer(),
+      resizeObserverFactory: null
+    })
+    const exploration = createGraphExploration(engine)
+    const detach = attachGraphCompanion(companion, exploration)
+    try {
+      engine.mount(view)
+      engine.resize({ width: 640, height: 360 })
+      engine.render()
+      expect(engine.getViewport()).toMatchObject({ width: 640, height: 360 })
+      expect(getContext).not.toHaveBeenCalled()
+      expect(engine.pick({ x: 320, y: 180 })).toBeNull()
+      companion
+        .querySelector<HTMLButtonElement>('[aria-label="Focus node Gateway"]')!
+        .click()
+      const selection = companion.querySelector<HTMLInputElement>(
+        '[aria-label="Select node Gateway"]'
+      )!
+      selection.checked = true
+      selection.dispatchEvent(new window.Event('change') as unknown as Event)
+      expect(engine.getInteractionState()).toMatchObject({
+        focusedNodeId: 'n',
+        selectedNodeIds: ['n']
+      })
+      expect(() => canvas.mount(view)).toThrow(
+        'CanvasGraphRenderer requires a 2D canvas context.'
+      )
+      expect(getContext).toHaveBeenCalledTimes(1)
+      expect(getContext).toHaveBeenCalledWith('2d')
+      expect(view.querySelector('canvas')).toBeNull()
+    } finally {
+      detach()
+      exploration.destroy()
+      engine.destroy()
+      canvas.destroy()
+      getContext.mockRestore()
+      await window.happyDOM.close()
+    }
+  })
+
   it('keeps prototype filters, search text and the subscription receiver', () => {
     const engine = createGraphEngine({
       graph: { nodes: [{ id: 'included' }, { id: 'excluded' }], edges: [] }

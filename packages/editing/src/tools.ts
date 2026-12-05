@@ -1,4 +1,8 @@
-import { getSourceNodeSize, type GraphNode } from '@graphspotlight/core'
+import {
+  getSourceNodeSize,
+  GRAPHORA_NODE_SIZE_ATTRIBUTE,
+  type GraphNode
+} from '@graphspotlight/core'
 import {
   resizeCorners,
   signs,
@@ -7,6 +11,14 @@ import {
   type ResizeCorner,
   type RectangleResizeOptions
 } from './rectangle-resize.js'
+import {
+  legacyHandleEnabled,
+  legacyRectangleDirections,
+  legacyRectangleLimits,
+  resizeLegacyRectangle,
+  type LegacyRectangleResizeOptions,
+  type RectangleResizeHandle
+} from './legacy-rectangle-resize.js'
 import type {
   GraphAttributes,
   GraphAttributeValue,
@@ -31,6 +43,7 @@ import {
   type EditTransaction
 } from './history.js'
 import { createPortModel, nodeHalfExtent, type PortModel } from './ports.js'
+import { registerResizeHitTest } from './resize-handle-claims.js'
 
 export type DiagramToolKind =
   'resize' | 'bend-move' | 'bend-add' | 'bend-remove' | 'label'
@@ -46,6 +59,8 @@ export interface DiagramToolHandle {
   readonly itemType: 'node' | 'edge'
   readonly id: GraphId
   readonly corner?: ResizeCorner
+  /** Named side or corner when using the Alpha.2 opt-in. */
+  readonly resizeHandle?: RectangleResizeHandle
   /** Bend index, or insertion index for `bend-add`. */
   readonly index?: number
   readonly point: ScreenPoint
@@ -65,17 +80,32 @@ export interface DiagramToolsOptions<N = unknown, E = unknown> {
     readonly labels?: boolean
   }
   /** Enable corner handles for rectangles declared by the application. */
-  readonly rectangles?: RectangleResizeOptions
+  readonly rectangles?: Omit<RectangleResizeOptions, 'aspectRatio'>
   /** World radius limits for resizing. Default 8..240. */
   readonly minRadius?: number
   readonly maxRadius?: number
   /** Optional world grid for resize and bend placement. */
   readonly grid?: () => number | null
   readonly hitRadius?: number
+  /** Focus the graph container when a pointer gesture starts on a tool handle. Default false. */
+  readonly focusOnPointerDown?: boolean
   readonly onEdit?: (event: DiagramToolEvent) => void
   readonly onCancel?: (event: {
     readonly kind: DiagramToolKind
     readonly reason: 'escape' | 'pointer-cancel' | 'disabled' | 'source-change'
+  }) => void
+}
+
+/** Diagram tools using the Alpha.2 rectangle handle and cancellation contract. */
+export interface LegacyDiagramToolsOptions<
+  N = unknown,
+  E = unknown
+> extends Omit<DiagramToolsOptions<N, E>, 'rectangles' | 'onCancel'> {
+  /** Opt into eight side and corner handles. False keeps rectangle resizing off. */
+  readonly resizeRectangles: boolean | LegacyRectangleResizeOptions
+  readonly onCancel?: (event: {
+    readonly kind: DiagramToolKind
+    readonly reason: 'escape' | 'pointer-cancel' | 'disabled' | 'graph-updated'
   }) => void
 }
 
@@ -95,6 +125,23 @@ export interface DiagramToolsController<
   editLabel(itemType: 'node' | 'edge', id: GraphId): boolean
   cancel(): boolean
 }
+
+/** Delta-based rectangle resizing for the explicit Alpha.2 opt-in. */
+export interface LegacyDiagramToolsController<
+  N = unknown,
+  E = unknown
+> extends Omit<DiagramToolsController<N, E>, 'resizeRectangle'> {
+  /** Apply a world-unit delta to an Alpha.2 side or corner handle. */
+  resizeRectangle(
+    id: GraphId,
+    handle: RectangleResizeHandle,
+    delta: WorldPoint
+  ): boolean
+}
+
+type ToolCancelReason = Parameters<
+  NonNullable<DiagramToolsOptions['onCancel']>
+>[0]['reason']
 
 interface ToolGesture {
   readonly pointerId: number
@@ -122,8 +169,18 @@ function styleOf(attributes: Readonly<GraphAttributes>): GraphAttributes {
  * pointer cancel restores the start state.
  */
 export function createDiagramTools<N = unknown, E = unknown>(
-  options: DiagramToolsOptions<N, E>
-): DiagramToolsController<N, E> {
+  options: LegacyDiagramToolsOptions<N, E> &
+    Partial<Record<'rectangles', never>>
+): LegacyDiagramToolsController<N, E>
+export function createDiagramTools<N = unknown, E = unknown>(
+  options: DiagramToolsOptions<N, E> &
+    Partial<Record<'resizeRectangles', never>>
+): DiagramToolsController<N, E>
+export function createDiagramTools<N = unknown, E = unknown>(
+  options:
+    | (DiagramToolsOptions<N, E> & Partial<Record<'resizeRectangles', never>>)
+    | (LegacyDiagramToolsOptions<N, E> & Partial<Record<'rectangles', never>>)
+): DiagramToolsController<N, E> | LegacyDiagramToolsController<N, E> {
   if (typeof options?.renderer?.addLayer !== 'function')
     throw new TypeError('Diagram tools need a renderer with addLayer().')
   if (typeof options.container?.addEventListener !== 'function')
@@ -146,14 +203,27 @@ export function createDiagramTools<N = unknown, E = unknown>(
   let history: EditHistory<N, E> | null = null
   let handles: readonly DiagramToolHandle[] = []
   let gesture: ToolGesture | null = null
+  if (
+    options.rectangles !== undefined &&
+    options.resizeRectangles !== undefined
+  )
+    throw new TypeError('Supply only one of rectangles and resizeRectangles.')
   const limits = options.rectangles && rectangleLimits(options.rectangles)
-  let rectangle: {
-    pointerId: number
-    source: GraphNode<N>
-    corner: ResizeCorner
-    origin: WorldPoint
-    preview: ReturnType<typeof resizeRectangle<N>>
-  } | null = null
+  const legacy = options.resizeRectangles
+  const legacyLimits = legacy
+    ? legacyRectangleLimits(legacy === true ? {} : legacy)
+    : null
+  let rectangle:
+    | ({
+        pointerId: number
+        source: GraphNode<N>
+        origin: WorldPoint
+        preview: ReturnType<typeof resizeRectangle<N>>
+      } & (
+        | { corner: ResizeCorner }
+        | { resizeHandle: RectangleResizeHandle; zoom: number }
+      ))
+    | null = null
   let editor: {
     input: HTMLInputElement
     close: (commit: boolean) => void
@@ -207,6 +277,34 @@ export function createDiagramTools<N = unknown, E = unknown>(
         if (node.boundary === 'rectangle') {
           const source = engine?.store.getNode(node.id)
           const size = source && getSourceNodeSize(source.attributes)
+          if (
+            legacyLimits &&
+            size &&
+            source?.position &&
+            node.style.visible &&
+            node.style.opacity > 0
+          ) {
+            const preview =
+              rectangle?.source === source ? rectangle?.preview : null
+            const center = preview?.position ?? node.position
+            for (const resizeHandle of Object.keys(
+              legacyRectangleDirections
+            ) as RectangleResizeHandle[]) {
+              if (!legacyHandleEnabled(resizeHandle, size, legacyLimits))
+                continue
+              const [x, y] = legacyRectangleDirections[resizeHandle]
+              next.push({
+                kind: 'resize',
+                itemType: 'node',
+                id: node.id,
+                resizeHandle,
+                point: layer.worldToScreen({
+                  x: center.x + (x * (preview?.width ?? size.width)) / 2,
+                  y: center.y + (y * (preview?.height ?? size.height)) / 2
+                })
+              })
+            }
+          }
           if (limits && size && source?.position)
             for (const corner of resizeCorners) {
               const sign = signs(corner)
@@ -353,7 +451,7 @@ export function createDiagramTools<N = unknown, E = unknown>(
         type: 'update-node-attributes',
         id: source.id,
         attributes: {
-          'graphora:nodeSize': {
+          [GRAPHORA_NODE_SIZE_ATTRIBUTE]: {
             ...size,
             width: next.width,
             height: next.height
@@ -365,10 +463,15 @@ export function createDiagramTools<N = unknown, E = unknown>(
     options.onEdit?.({ kind: 'resize', itemType: 'node', id: source.id })
     return true
   }
-  const finish = (
-    commit: boolean,
-    reason?: 'escape' | 'pointer-cancel' | 'disabled' | 'source-change'
-  ) => {
+  const notifyCancel = (kind: DiagramToolKind, reason: ToolCancelReason) => {
+    if (options.resizeRectangles !== undefined)
+      options.onCancel?.({
+        kind,
+        reason: reason === 'source-change' ? 'graph-updated' : reason
+      })
+    else options.onCancel?.({ kind, reason })
+  }
+  const finish = (commit: boolean, reason: ToolCancelReason = 'escape') => {
     if (rectangle) {
       const current = rectangle
       rectangle = null
@@ -379,7 +482,7 @@ export function createDiagramTools<N = unknown, E = unknown>(
         /* capture already released */
       }
       if (commit) commitRectangle(current.source, current.preview)
-      else options.onCancel?.({ kind: 'resize', reason: reason ?? 'escape' })
+      else notifyCancel('resize', reason)
       invalidate()
       return true
     }
@@ -402,7 +505,7 @@ export function createDiagramTools<N = unknown, E = unknown>(
         })
     } else {
       current.transaction.rollback()
-      options.onCancel?.({ kind: current.kind, reason: reason ?? 'escape' })
+      notifyCancel(current.kind, reason)
     }
     invalidate()
     return true
@@ -419,24 +522,39 @@ export function createDiagramTools<N = unknown, E = unknown>(
     if (!event.isPrimary || event.button !== 0 || !allowedTarget(event.target))
       return
     const handle = hit(point(event))
-    if (handle === null) return
+    if (
+      handle === null ||
+      (handle.resizeHandle && history?.getState().recording)
+    )
+      return
     event.stopImmediatePropagation()
     event.preventDefault()
-    if (handle.corner) {
+    if (handle.corner || handle.resizeHandle) {
       const source = engine.store.getNode(handle.id)
       if (!source?.position || !getSourceNodeSize(source.attributes)) return
       rectangle = {
         pointerId: event.pointerId,
         source,
-        corner: handle.corner,
-        origin: screenToWorld(engine.getViewport(), point(event)),
-        preview: null
+        preview: null,
+        ...(handle.resizeHandle
+          ? {
+              resizeHandle: handle.resizeHandle,
+              origin: point(event),
+              zoom: engine.getViewport().zoom
+            }
+          : {
+              corner: handle.corner!,
+              origin: screenToWorld(engine.getViewport(), point(event))
+            })
       }
+      if (handle.resizeHandle) container.focus?.({ preventScroll: true })
       try {
         container.setPointerCapture?.(event.pointerId)
       } catch {
         /* synthetic input */
       }
+      if (options.focusOnPointerDown && !handle.resizeHandle)
+        container.focus({ preventScroll: true })
       return
     }
     const kind =
@@ -472,16 +590,28 @@ export function createDiagramTools<N = unknown, E = unknown>(
     } catch {
       // Synthetic pointers cannot be captured.
     }
+    if (options.focusOnPointerDown) container.focus({ preventScroll: true })
   }
 
   const previewRectangle = (event: PointerEvent) => {
-    if (
-      !engine ||
-      !limits ||
-      !rectangle ||
-      rectangle.pointerId !== event.pointerId
-    )
+    if (!engine || !rectangle || rectangle.pointerId !== event.pointerId)
       return false
+    if ('resizeHandle' in rectangle && legacyLimits) {
+      const at = point(event)
+      rectangle.preview = resizeLegacyRectangle(
+        rectangle.source,
+        rectangle.resizeHandle,
+        {
+          x: (at.x - rectangle.origin.x) / rectangle.zoom,
+          y: (at.y - rectangle.origin.y) / rectangle.zoom
+        },
+        legacyLimits,
+        options.grid?.() ?? null
+      )
+      invalidate()
+      return true
+    }
+    if (!limits || !('corner' in rectangle)) return false
     const size = getSourceNodeSize(rectangle.source.attributes)!
     const world = screenToWorld(engine.getViewport(), point(event))
     const sign = signs(rectangle.corner)
@@ -502,6 +632,16 @@ export function createDiagramTools<N = unknown, E = unknown>(
     return true
   }
   const onPointerMove = (event: PointerEvent) => {
+    if (
+      rectangle?.pointerId === event.pointerId &&
+      'resizeHandle' in rectangle &&
+      event.pointerType === 'mouse' &&
+      event.buttons === 0
+    ) {
+      event.stopImmediatePropagation()
+      finish(false, 'pointer-cancel')
+      return
+    }
     if (previewRectangle(event)) {
       event.stopImmediatePropagation()
       return
@@ -603,7 +743,7 @@ export function createDiagramTools<N = unknown, E = unknown>(
       input.remove()
       if (restorePosition) container.style.position = previousPosition
       if (!commit || engine === null) {
-        options.onCancel?.({ kind: 'label', reason: 'escape' })
+        notifyCancel('label', 'escape')
         container.focus?.()
         return
       }
@@ -688,7 +828,8 @@ export function createDiagramTools<N = unknown, E = unknown>(
   }
 
   let windowTarget: Window | null = null
-  const controller: DiagramToolsController<N, E> = {
+  const controller: DiagramToolsController<N, E> &
+    LegacyDiagramToolsController<N, E> = {
     id,
     category: 'behavior',
     activate(scope) {
@@ -716,6 +857,15 @@ export function createDiagramTools<N = unknown, E = unknown>(
       }
       container.addEventListener('lostpointercapture', onPointerCancel, true)
       windowTarget?.addEventListener('blur', cancelLostInput)
+      const unregisterResize = registerResizeHitTest(
+        container,
+        (at) =>
+          engine === activeEngine &&
+          gesture === null &&
+          rectangle === null &&
+          editor === null &&
+          hit(at)?.kind === 'resize'
+      )
       const unsubscribe = activeEngine.store.onAny(() => {
         if (
           rectangle &&
@@ -724,6 +874,7 @@ export function createDiagramTools<N = unknown, E = unknown>(
           finish(false, 'source-change')
       })
       scope.onCleanup(() => {
+        unregisterResize()
         unsubscribe()
         container.removeEventListener(
           'lostpointercapture',
@@ -748,18 +899,38 @@ export function createDiagramTools<N = unknown, E = unknown>(
       })
     },
     getHandles: () => handles,
-    resizeRectangle(id, size, corner = 'se') {
+    resizeRectangle(
+      id: GraphId,
+      sizeOrHandle: { width: number; height: number } | RectangleResizeHandle,
+      cornerOrDelta: ResizeCorner | WorldPoint = 'se'
+    ) {
       const source = engine?.store.getNode(id)
+      if (!tools.resize || !source || gesture || rectangle) return false
+      if (typeof sizeOrHandle === 'string')
+        return !!(
+          legacyLimits &&
+          !editor &&
+          Object.hasOwn(legacyRectangleDirections, sizeOrHandle) &&
+          typeof cornerOrDelta === 'object' &&
+          cornerOrDelta &&
+          commitRectangle(
+            source,
+            resizeLegacyRectangle(
+              source,
+              sizeOrHandle,
+              cornerOrDelta,
+              legacyLimits,
+              options.grid?.() ?? null
+            )
+          )
+        )
       return !!(
-        tools.resize &&
         limits &&
-        source &&
-        !gesture &&
-        !rectangle &&
-        resizeCorners.includes(corner) &&
+        typeof cornerOrDelta === 'string' &&
+        resizeCorners.includes(cornerOrDelta) &&
         commitRectangle(
           source,
-          resizeRectangle(source, corner, size, limits, snap)
+          resizeRectangle(source, cornerOrDelta, sizeOrHandle, limits, snap)
         )
       )
     },
@@ -775,7 +946,7 @@ export interface NodePaletteOptions<N = unknown, E = unknown> {
   /** Graph host; a drop inside it adds the node. */
   readonly container: HTMLElement
   readonly history?: EditHistory<N, E>
-  /** Build the node for a palette item key at a world position. */
+  /** Build the node. An omitted position falls back to the drop or keyboard point. */
   readonly createNode: (key: string, position: WorldPoint) => RawNode<N>
   readonly onAdd?: (nodeId: GraphId) => void
   readonly onCancel?: (reason: 'outside' | 'escape' | 'pointer-cancel') => void
@@ -784,7 +955,8 @@ export interface NodePaletteOptions<N = unknown, E = unknown> {
 /**
  * Palette drag-and-drop: drag an element marked `data-graphora-palette-item`
  * onto the graph to add a node there; dropping outside or Escape cancels.
- * Keyboard activation (Enter/Space) adds the node at the viewport center.
+ * The factory receives the drop point or, for Enter/Space, the viewport center.
+ * A position returned by the factory takes precedence.
  */
 export function attachNodePalette<N = unknown, E = unknown>(
   palette: HTMLElement,
@@ -806,7 +978,11 @@ export function attachNodePalette<N = unknown, E = unknown>(
     const id = freshId(node.id)
     const operation = {
       type: 'add-node' as const,
-      node: { ...node, id, position }
+      node: {
+        ...node,
+        id,
+        position: node.position === undefined ? position : node.position
+      }
     }
     if (options.history) options.history.apply('Add node', [operation])
     else engine.store.applyBatch([operation])

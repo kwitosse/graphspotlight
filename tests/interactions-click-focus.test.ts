@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import {
   clickEventFromPick,
   contextMenuEventFromPick,
+  tooltipEventFromPick,
   focusViewportOnNode,
   focusViewportOnNodes,
   isClickWithinDragThreshold
@@ -45,6 +46,31 @@ describe('click events and focus helpers', () => {
     })
     expect(clickEventFromPick({ type: 'miss' } as never, viewport)).toBeNull()
     expect(clickEventFromPick(null, viewport)).toBeNull()
+  })
+
+  it('passes a renderer anchor through node menu and tooltip intents', () => {
+    const viewport = createViewport({ width: 300, height: 200 })
+    const picked = {
+      type: 'node',
+      nodeId: 'a',
+      node: { id: 'a' },
+      screenPoint: { x: 145, y: 105 },
+      worldPoint: { x: -5, y: 5 }
+    } as NodePickResult
+    const anchor = {
+      type: 'node' as const,
+      bounds: { left: 130, top: 80, right: 170, bottom: 120 }
+    }
+    const menu = contextMenuEventFromPick(picked, viewport, { anchor })
+    const tooltip = tooltipEventFromPick(picked, viewport, { anchor })
+    expect(menu?.anchor).toEqual(anchor)
+    expect(tooltip?.anchor).toEqual(anchor)
+    expect(menu?.screenPoint).toBe(picked.screenPoint)
+    expect(tooltipEventFromPick(picked, viewport)).not.toHaveProperty('anchor')
+    const canvas = { ...picked, type: 'canvas' as const }
+    expect(
+      contextMenuEventFromPick(canvas, viewport, { anchor })
+    ).not.toHaveProperty('anchor')
   })
 
   it('detects whether pointer movement should still count as a click', () => {

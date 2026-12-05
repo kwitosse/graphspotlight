@@ -119,15 +119,21 @@ The example in `examples/vue/standalone-2.7/` uses Vue render functions. Its
 `mounted` hook creates the engine and attaches input. It keeps those objects
 outside Vue's reactive data and stores the displayed selection in reactive
 state. When the source changes, the example calls `updateGraph(nextGraph)` on the
-DOM input handle.
-Camera controls call `engine.setViewport`, and `beforeDestroy` detaches input
-before destroying the engine.
+DOM input handle. Camera controls call `engine.setViewport`.
+
+The same engine supplies `createGraphExploration` and `attachGraphCompanion`.
+The sibling DOM companion provides searchable node and edge names, native
+focus buttons and selection checkboxes, and a polite live status. Both Canvas
+selection and companion actions update the engine. Vue keeps the selection
+summary in sync with exploration state. Each mount installs a new minimap
+plugin in the app-owned overview container. `beforeDestroy` disposes the input,
+companion, exploration subscriptions and minimap before destroying the engine.
 
 ### Install and run the example
 
 Use Node.js 22.13+ and npm. Copy the example outside the SDK workspace and pass
-the directory containing `core`, `engine`, `interactions`, `layouts` and
-`renderer` tarballs from the same SDK build.
+the directory containing `core`, `engine`, `interactions`, `layouts`,
+`renderer` and `layer-minimap` tarballs from the same SDK build.
 
 ```sh
 consumer_dir="$(mktemp -d)"
@@ -139,12 +145,17 @@ npm run build
 npm run dev
 ```
 
-Click a node to select it. **Update graph** changes the target label, **Wider
-view** zooms out, and **Unmount graph** removes the Canvas and detaches input.
+Click a node or press Space on its selection checkbox. Tab to a focus button
+to focus the named graph item. **Update graph** changes the target label and
+**Wider view** zooms out. **Unmount graph** removes the Canvas, companion and
+minimap, and **Mount graph** attaches a fresh engine and overview to the same
+app-owned container.
 
 From an installed SDK checkout, run `pnpm exec playwright install chromium`
 once, then `node scripts/check-vue27-consumer.mjs`. The check builds and packs
-the five SDK packages, installs them with Vue 2.7.16 in a fresh npm project,
-and checks browser selection, source and viewport changes, and 25
-unmount/remount cycles. It verifies that React and the GraphSpotlight
-framework bindings are absent from the consumer.
+the six SDK packages and installs them with Vue 2.7.16 in a fresh npm project.
+Chromium checks source and viewport updates, named controls, selection and
+focus, live status attributes, keyboard minimap navigation and cleanup over
+25 unmount/remount cycles. This verifies browser semantics. Screen-reader speech
+and device-specific assistive behavior require a separate check. The installed
+consumer has neither React nor a GraphSpotlight framework binding.

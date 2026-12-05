@@ -39,6 +39,14 @@ editing.enable()
   selected edges.
 - Escape, pointer cancel, the empty canvas or an invalid target change nothing.
 
+For a node that declares no ports, use
+`gestures: { createFromNode: (_node, event) => event.shiftKey }` to opt into
+Shift-drag as a connection gesture, or set `createFromNode: true` to accept
+unmodified drags too. The body connection starts after moving more than four
+CSS pixels. A click still uses the viewer's selection and focus policy.
+Resize handles keep their tool action, and ports retain their immediate drag
+behavior. Existing connection rules still validate the new edge.
+
 Every gesture is checked against the port rules before it changes the store.
 The same checks run headless: `validateConnection`, `planReconnect`,
 `planCreateEdge` and `planDeleteEdges` return a plan, and `commitEdgeEdit`
@@ -58,8 +66,10 @@ Each step restores the exact before and after records of the items it touched.
 If something else changed those items in the meantime, undo refuses the step
 instead of overwriting the newer data. Wrap a node drag in
 `history.begin('Move node')` and `end()` to record it as one step.
-Loading or clearing the graph resets both stacks, including when a listener
-throws during the graph replacement.
+A source replacement through `engine.loadGraph(graph)` clears both undo and
+redo stacks. Clearing the graph also resets both stacks, including when a
+listener throws during the graph replacement. For edits that must remain
+undoable in the current graph, apply them through `history.apply(label, operations)`.
 An undo or redo called by a store listener while the current restore is
 publishing returns `busy`.
 
@@ -71,6 +81,11 @@ for the system clipboard. `planPasteSubgraph` pastes with fresh ids as one undo
 step. `snapToGrid` rounds world positions, for example when a node is dropped.
 
 ## Resize, bend points, labels and palette
+
+With `focusOnPointerDown: true` on `createDiagramTools`, an accepted resize or
+bend gesture focuses the graph container without scrolling it. Set `tabIndex`
+on the container so keyboard undo bound with `bindHistoryKeys` works after the
+gesture. Leaving the option unset preserves the application's focus behavior.
 
 ```ts
 import { attachNodePalette, createDiagramTools } from '@graphspotlight/editing'
@@ -87,6 +102,31 @@ attachNodePalette(paletteElement, {
 The diagram tools resize nodes, edit edge labels and add or move bend points.
 The palette drops new nodes onto the canvas. Each gesture is one undo step, and
 Escape cancels it.
+
+For an app-owned rectangle, store positive world dimensions under
+`GRAPHORA_NODE_SIZE_ATTRIBUTE` (`graphora:nodeSize`). Core exports
+`getSourceNodeSize` and `readAppNodeSize`. The Alpha.2 imports
+`GRAPHORA_NODE_SIZE_ATTRIBUTE` and `readAppNodeSize` from
+`@graphspotlight/renderer` also work.
+
+- `rectangles: {}` enables four short corner names (`nw`, `ne`, `se`, `sw`).
+  Call `tools.resizeRectangle(id, { width, height }, 'ne')` with absolute world
+  dimensions. The default limits per axis are 1 to infinity.
+- `resizeRectangles: true` enables the eight Alpha.2 side and corner handles,
+  exposed as `handle.resizeHandle`. Call
+  `tools.resizeRectangle(id, 'east', { x: 24, y: 0 })` with a world-unit
+  delta. The default limits per axis are 16 to 4096. To constrain a ratio,
+  use `resizeRectangles: { aspectRatio: 'initial' }` or a positive number.
+
+Supply one option. The factory returns `DiagramToolsController` for the
+modern option and `LegacyDiagramToolsController` for the Alpha.2 option.
+Their `resizeRectangle` parameter tuples match the calls above. If the source
+changes during a resize, the modern cancellation reason is `source-change`
+and the Alpha.2 reason is `graph-updated`. Use `DiagramToolsOptions` or
+`LegacyDiagramToolsOptions` for a typed configuration.
+
+Both apply size and center together as one undo step. A rectangle sized only
+through DOM measurement remains ineligible.
 
 ## Align and distribute selected nodes
 

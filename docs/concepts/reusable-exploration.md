@@ -227,20 +227,49 @@ Buckets with at least two members become synthetic edges. Inspect
 `engine.viewSnapshot().provenance.edges` for `kind: 'aggregate'` with an
 `aggregation` summary: `count`, deterministic compensated `sum`, the normalized
 key and original `{ edgeKey, weight }` contributions. Group aggregates have no
-such metric summary. Singletons retain their original records. Summaries do not
-inherit the first member's data/style; their default label displays Count/Sum.
+such metric summary until aggregation is enabled alongside grouping. Ungrouped
+singletons retain their original records. Ungrouped summaries display count and
+sum by default. Pass `label: false` to suppress the primary label, or a pure
+synchronous `label(summary)` formatter returning a string of at most 4096
+characters or `undefined`. Separate additional edge labels retain their own
+visibility when a style rule hides the primary label.
 Floating-point sums are not exact currency arithmetic.
+
+When collapsing groups, configure both features in the same transaction.
+
+```ts
+const result = engine.setViewConfiguration([], groups, undefined, {
+  id: 'service-traffic',
+  key: (edge) => [edge.data?.kind ?? null],
+  weight: (edge) => edge.data?.requests ?? 0,
+  label: ({ count, sum }) => `${count} Links · ${sum} Anfragen`
+})
+if (!result.ok) throw result.error
+```
+
+In a grouped view the existing boundary buckets determine the visible IDs and
+preserve direction, including any `edgeTypeAttribute` classification. The
+`key` callback runs when grouping is disabled. The weights are read from
+filtered original edges. A group-boundary bucket can have a single contributor
+and keeps its original data and, by default, its original label. Visible edges
+whose endpoints remain original nodes stay as source records. The grouped
+aggregation report counts the inputs to the boundary buckets, including those
+with a single contributor. Expanding a group recomputes its visible boundary
+without changing source records.
 
 Selecting an original member paints its summary and keeps original selection
 intent. Selecting a summary selects its synthetic ID only. Weight-only edits
 retain direct summary selection/focus; changed membership retires it. Disable
-with `setViewEdgeAggregation(undefined)` to recover original relationships.
+with `setViewEdgeAggregation(undefined)` to recover original relationships in
+an ungrouped view. With collapsed groups, this call removes the metrics from
+the group edges. Then call `setViewGroups(undefined)` to show individual source
+edges allowed by the current filters.
 PNG/SVG export the visible summary and its full bucket metrics, including when
 only one original member is selected. Source serialization still exports originals.
 R17a activity flow excludes synthetic summaries.
 
-Grouping and virtual projection cannot be configured simultaneously with this
-first aggregation slice. Use the fourth argument of
+Virtual projection requires grouping and aggregation to be disabled. Use the
+fourth argument of
 `setViewConfiguration(filters, grouping, projection, aggregation)` to switch
 modes atomically; null explicitly disables a mode. Earlier calls preserve the
 aggregation configuration. SavedView v1 stores an optional

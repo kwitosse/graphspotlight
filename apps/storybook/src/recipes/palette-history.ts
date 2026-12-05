@@ -76,9 +76,9 @@ export function mountPaletteHistory(
     container: host,
     engine,
     history,
-    createNode: (key, position) => ({
+    createNode: (key, { x, y }) => ({
       id: key,
-      position,
+      position: { x: Math.round(x / 25) * 25, y: Math.round(y / 25) * 25 },
       label: 'Monitoring relay'
     }),
     onAdd: (id) => inspect('added ' + String(id)),

@@ -213,14 +213,17 @@ await withPackedConsumer(
       '--jsx',
       'react-jsx'
     ]
-    const exactOptionalRecipe = 'analysis-freshness.ts'
+    const exactOptionalRecipes = [
+      'analysis-freshness.ts',
+      'lazy-group-loading.tsx'
+    ]
     run(
       process.execPath,
       [
         ...compilerArgs,
         '--exactOptionalPropertyTypes',
         '--noEmit',
-        'recipes/' + exactOptionalRecipe
+        ...exactOptionalRecipes.map((file) => 'recipes/' + file)
       ],
       consumer
     )
@@ -302,7 +305,7 @@ await withPackedConsumer(
     const report = {
       revision: run('git', ['rev-parse', 'HEAD']).trim(),
       compiled: files,
-      exactOptionalPropertyTypes: [exactOptionalRecipe],
+      exactOptionalPropertyTypes: exactOptionalRecipes,
       checkedValueSets: types.rows.size,
       runtime
     }

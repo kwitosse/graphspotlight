@@ -1,10 +1,13 @@
 import type { GraphAttributes } from './types.js'
 
+/** Attribute holding application-owned world dimensions. */
+export const GRAPHORA_NODE_SIZE_ATTRIBUTE = 'graphora:nodeSize'
+
 /** Positive world dimensions declared by the source application. */
 export function getSourceNodeSize(
   attributes: Readonly<GraphAttributes>
 ): { readonly width: number; readonly height: number } | undefined {
-  const size = attributes['graphora:nodeSize']
+  const size = attributes[GRAPHORA_NODE_SIZE_ATTRIBUTE]
   if (
     !size ||
     typeof size !== 'object' ||
@@ -24,3 +27,6 @@ export function getSourceNodeSize(
     return undefined
   return size as { readonly width: number; readonly height: number }
 }
+
+/** Compatibility name for the same application-owned dimensions. */
+export const readAppNodeSize = getSourceNodeSize

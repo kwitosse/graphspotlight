@@ -1,5 +1,6 @@
 import { type GraphId, type Point } from '@graphspotlight/core'
 import {
+  type GraphItemAnchor,
   type LabelHit,
   type PickResult,
   type ScreenPoint,
@@ -30,20 +31,24 @@ export interface ClickEventBase {
 }
 
 export interface ContextMenuOptions {
+  readonly anchor?: GraphItemAnchor
   readonly trigger?: ContextMenuTrigger
 }
 
 export interface ContextMenuEventBase extends ClickEventBase {
+  readonly anchor?: GraphItemAnchor
   readonly trigger: ContextMenuTrigger
 }
 
 export interface TooltipOptions {
+  readonly anchor?: GraphItemAnchor
   readonly trigger?: TooltipTrigger
   readonly showDelayMs?: number
   readonly hideDelayMs?: number
 }
 
 export interface TooltipEventBase extends ClickEventBase {
+  readonly anchor?: GraphItemAnchor
   readonly trigger: TooltipTrigger
   readonly showDelayMs: number
   readonly hideDelayMs: number
@@ -182,6 +187,7 @@ export function contextMenuEventFromPick<
   }
 
   const trigger = options.trigger ?? 'pointer'
+  const anchor = options.anchor?.type === pick.type ? options.anchor : undefined
 
   if (pick.type === 'node') {
     return Object.freeze({
@@ -192,6 +198,7 @@ export function contextMenuEventFromPick<
       screenPoint: pick.screenPoint,
       worldPoint: pick.worldPoint,
       viewport,
+      ...(anchor ? { anchor } : {}),
       trigger
     })
   }
@@ -205,6 +212,7 @@ export function contextMenuEventFromPick<
       screenPoint: pick.screenPoint,
       worldPoint: pick.worldPoint,
       viewport,
+      ...(anchor ? { anchor } : {}),
       trigger
     })
   }
@@ -236,7 +244,9 @@ export function tooltipEventFromPick<NodeData = unknown, EdgeData = unknown>(
     options.hideDelayMs,
     'Tooltip hide delay'
   )
+  const anchor = options.anchor?.type === pick.type ? options.anchor : undefined
   const base = {
+    ...(anchor ? { anchor } : {}),
     screenPoint: pick.screenPoint,
     worldPoint: pick.worldPoint,
     viewport,

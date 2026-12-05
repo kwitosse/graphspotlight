@@ -91,6 +91,7 @@ export class EngineState<NodeData, EdgeData> {
   animation: GraphAnimationHandle | null = null
   cameraAnimationActive = false
   cameraAnimationContinuesOnGraphUpdates = false
+  layoutCameraTakeover: ((generation: number) => void) | null = null
 
   positionWorkCancellation = 0
 
@@ -148,6 +149,7 @@ export class EngineState<NodeData, EdgeData> {
   viewportConstraints!: Readonly<ViewportConstraints> | undefined
 
   viewportGeneration = 0
+  readonly fitViewportTargets = new WeakSet<object>()
 
   interaction!: InteractionRenderState
 

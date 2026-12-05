@@ -147,6 +147,127 @@ describe('GraphEngine', () => {
     })
   })
 
+  it('allows a rendered focus anchor on a clip boundary and rejects points beyond it', () => {
+    let anchorX = 400
+    const renderer: GraphEngineRenderer = {
+      mount: vi.fn(),
+      unmount: vi.fn(),
+      resize: vi.fn(),
+      render: vi.fn(),
+      pick: () => null,
+      getItemAnchor: (item) =>
+        item.type === 'edge'
+          ? {
+              type: 'edge',
+              source: { x: 398, y: 230 },
+              target: { x: 398, y: 235 },
+              midpoint: { x: anchorX, y: 240 }
+            }
+          : undefined
+    }
+    const engine = createGraphEngine({
+      graph: {
+        nodes: [
+          { id: 'box', position: { x: 0, y: 0 } },
+          { id: 'off', position: { x: 200, y: 120 } }
+        ],
+        edges: [{ id: 'loop', source: 'off', target: 'off' }]
+      },
+      renderer,
+      resizeObserverFactory: null
+    })
+    engine.mount(testContainer({ width: 400, height: 240 }))
+    engine.setInteractionState({ focusedEdgeId: 'loop' })
+    const fallback = { type: 'node' as const, id: 'box' }
+    expect(engine.pickFocused(fallback, true)).toMatchObject({
+      type: 'edge',
+      edgeId: 'loop',
+      screenPoint: { x: 400, y: 240 }
+    })
+    expect(engine.pickFocused(fallback)).toMatchObject({
+      type: 'node',
+      nodeId: 'box'
+    })
+    anchorX = 400.000000001
+    expect(engine.pickFocused(fallback, true)).toMatchObject({
+      type: 'node',
+      nodeId: 'box'
+    })
+    engine.destroy()
+  })
+
+  it('skips known hidden focus and keeps the logical fallback for unknown visibility', () => {
+    let status: 'hidden' | 'unknown' | 'visible' = 'hidden'
+    const edgeAnchor = {
+      type: 'edge' as const,
+      source: { x: 150, y: 120 },
+      target: { x: 200, y: 120 },
+      midpoint: { x: 175, y: 120 }
+    }
+    const renderer: GraphEngineRenderer = {
+      mount: vi.fn(),
+      unmount: vi.fn(),
+      resize: vi.fn(),
+      render: vi.fn(),
+      pick: () => null,
+      getItemAnchorResult: (item) => {
+        if (item.id === 'box') return { status: 'unknown' }
+        return status === 'visible'
+          ? { status, anchor: edgeAnchor }
+          : { status }
+      }
+    }
+    const engine = createGraphEngine({
+      graph: {
+        nodes: [
+          { id: 'box', position: { x: -60, y: 0 } },
+          { id: 'ring', position: { x: 0, y: 0 } }
+        ],
+        edges: [{ id: 'edge', source: 'box', target: 'ring' }]
+      },
+      renderer,
+      resizeObserverFactory: null
+    })
+    engine.mount(testContainer({ width: 400, height: 240 }))
+    const fallback = { type: 'node' as const, id: 'box' }
+    engine.setInteractionState({ focusedNodeId: 'ring' })
+    expect(engine.pickFocused(fallback, true)).toMatchObject({ nodeId: 'box' })
+    expect(engine.pickFocused(undefined, true)).toBeNull()
+    expect(engine.pickFocused(fallback)).toMatchObject({ nodeId: 'ring' })
+    status = 'unknown'
+    expect(engine.pickFocused(fallback, true)).toMatchObject({ nodeId: 'ring' })
+
+    engine.setInteractionState({ focusedNodeId: null, focusedEdgeId: 'edge' })
+    status = 'hidden'
+    expect(engine.pickFocused(fallback, true)).toMatchObject({ nodeId: 'box' })
+    status = 'unknown'
+    expect(engine.pickFocused(fallback, true)).toMatchObject({ edgeId: 'edge' })
+    status = 'visible'
+    expect(engine.pickFocused(fallback, true)).toMatchObject({
+      edgeId: 'edge',
+      screenPoint: { x: 175, y: 120 }
+    })
+    renderer.getItemAnchor = (item) =>
+      item.type === 'edge'
+        ? {
+            ...edgeAnchor,
+            midpoint: { x: 185, y: 120 }
+          }
+        : undefined
+    expect(engine.pickFocused(fallback, true)).toMatchObject({
+      edgeId: 'edge',
+      screenPoint: { x: 175, y: 120 }
+    })
+    status = 'unknown'
+    expect(engine.pickFocused(fallback, true)).toMatchObject({
+      edgeId: 'edge',
+      screenPoint: { x: 185, y: 120 }
+    })
+    status = 'hidden'
+    expect(engine.pickFocused(fallback, true)).toMatchObject({ nodeId: 'box' })
+    engine.destroy()
+  })
+
   it('constructs with an existing GraphStore', () => {
     const store = createGraphStore({
       nodes: [{ id: 1 }, { id: 2 }],
@@ -457,6 +578,140 @@ describe('GraphEngine', () => {
       id: 'a',
       style: { fill: '#38bdf8' }
     })
+  })
+
+  it('applies complete runtime palettes with merge, replace and startup reset', () => {
+    const scheduler = manualRenderScheduler()
+    const draws: RenderSnapshot[] = []
+    const engine = createGraphEngine({
+      graph: {
+        nodes: [{ id: 'a', label: 'Alpha' }, { id: 'b' }],
+        edges: [{ id: 'ab', source: 'a', target: 'b', label: 'Link' }]
+      },
+      interaction: { selectedNodeIds: ['a'], selectedEdgeIds: ['ab'] },
+      interactionStyles: {
+        selection: { edge: { stroke: '#723', strokeWidth: 7 } }
+      },
+      theme: { edge: { stroke: '#246', strokeWidth: 1 } },
+      renderer: {
+        mount: vi.fn(),
+        unmount: vi.fn(),
+        resize: vi.fn(),
+        render: (snapshot) => draws.push(snapshot),
+        pick: () => null
+      },
+      renderScheduler: scheduler.scheduler,
+      resizeObserverFactory: null
+    })
+    engine.mount(testContainer({ width: 200, height: 120 }))
+    scheduler.flush()
+    const startup = engine.getInteractionStyles()
+    const interaction = engine.getInteractionState()
+    const source = engine.snapshot()
+    expect(draws.at(-1)?.edges[0].style.strokeWidth).toBe(7)
+
+    const dash = [4, 2]
+    engine.setInteractionStyles({
+      selection: {
+        edge: { stroke: '#972', strokeDash: dash },
+        label: { visible: false }
+      }
+    })
+    dash[0] = 30
+    expect(scheduler.pendingCount()).toBe(1)
+    scheduler.flush()
+    expect(draws.at(-1)?.edges[0].style).toMatchObject({
+      stroke: '#972',
+      strokeWidth: 3,
+      strokeDash: [4, 2]
+    })
+    expect(draws.at(-1)?.labels).toHaveLength(0)
+    expect(
+      Object.isFrozen(engine.getInteractionStyles().selection.edge?.strokeDash)
+    ).toBe(true)
+
+    engine.setInteractionStyles(
+      { selection: { node: { stroke: '#321' } } },
+      'replace'
+    )
+    scheduler.flush()
+    expect(draws.at(-1)?.edges[0].style).toMatchObject({
+      stroke: '#246',
+      strokeWidth: 1
+    })
+    expect(draws.at(-1)?.labels).toHaveLength(2)
+    expect(engine.getInteractionStyles().hover).toEqual({})
+    engine.setInteractionStyles({})
+    scheduler.flush()
+    expect(draws.at(-1)?.edges[0].style).toMatchObject({
+      stroke: '#7c3aed',
+      strokeWidth: 3
+    })
+
+    engine.resetInteractionStyles()
+    scheduler.flush()
+    expect(draws.at(-1)?.edges[0].style).toMatchObject({
+      stroke: '#723',
+      strokeWidth: 7
+    })
+    expect(engine.getInteractionStyles()).toBe(startup)
+    expect(engine.getInteractionState()).toBe(interaction)
+    expect(engine.snapshot()).toEqual(source)
+    const otherEngine = createGraphEngine()
+    expect(otherEngine.getInteractionStyles().selection.edge?.strokeWidth).toBe(
+      3
+    )
+    otherEngine.destroy()
+    engine.destroy()
+  })
+
+  it('rejects invalid runtime interaction palettes before publication', () => {
+    const scheduler = manualRenderScheduler()
+    const engine = createGraphEngine({
+      renderer: {
+        mount: vi.fn(),
+        unmount: vi.fn(),
+        resize: vi.fn(),
+        render: vi.fn(),
+        pick: () => null
+      },
+      renderScheduler: scheduler.scheduler,
+      resizeObserverFactory: null
+    })
+    engine.mount(testContainer({ width: 200, height: 120 }))
+    scheduler.flush()
+    const before = engine.getInteractionStyles()
+    const read = vi.fn(() => '#f00')
+    const dash = [3, 2]
+    Object.defineProperty(dash, '0', { get: read })
+    const invalid = [
+      () => engine.setInteractionStyles({ hover: { node: { radius: NaN } } }),
+      () => engine.setInteractionStyles({ hover: { label: { fontSize: 0 } } }),
+      () =>
+        engine.setInteractionStyles({ hover: { edge: { strokeDash: dash } } }),
+      () =>
+        engine.setInteractionStyles({
+          hover: {
+            node: {
+              get stroke() {
+                return read()
+              }
+            }
+          }
+        }),
+      () =>
+        engine.setInteractionStyles({
+          selection: { node: { stroke: '#fff' } },
+          highlight: { edge: { strokeWidth: -1 } }
+        }),
+      // @ts-expect-error JavaScript callers can supply an unsupported mode.
+      () => engine.setInteractionStyles({}, 'append')
+    ]
+    for (const apply of invalid) expect(apply).toThrow(TypeError)
+    expect(read).not.toHaveBeenCalled()
+    expect(engine.getInteractionStyles()).toBe(before)
+    expect(scheduler.pendingCount()).toBe(0)
+    engine.destroy()
   })
 
   it('runs the configured public layout and applies positions through core mutations', async () => {

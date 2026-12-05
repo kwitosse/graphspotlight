@@ -15,10 +15,11 @@ Measurements never write source data, style attributes, positions or versions.
 The same rectangle drives Canvas drawing, precise containment, edge boundary
 attachments, spatial indexing/culling, label offsets, group backgrounds and
 size-aware layout obstacles. `RenderNode.size` contains its exact dimensions;
-`radius` is only a conservative extent on measured rectangles. Custom Canvas
-visuals may decorate the measured rectangle, but cannot erase its solid base
-fill or replace the rectangle's hit region. Arbitrary custom outer attachment
-geometry remains unsupported.
+`radius` is only a conservative extent on measured rectangles. By default a
+custom Canvas visual decorates the rectangle and keeps its base fill and point
+picking. Use [`measuredBody: 'replace'`](custom-canvas-visuals.md) to let the
+visual paint the body and define point picking. The rectangle still supplies
+the measured size and edge attachment geometry.
 
 Changing dimensions invalidates render/layout geometry and routed artifacts,
 increments the metrics revision and stales in-flight jobs. Capable layouts receive

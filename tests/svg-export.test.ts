@@ -1,20 +1,153 @@
 import { describe, expect, it, vi } from 'vitest'
+import { reactive, readonly } from 'vue'
 import { createGroupBackgroundLayer } from '@graphspotlight/engine'
 import {
   CanvasGraphRenderer,
   DEFAULT_INTERACTION_RENDER_STATE,
   DEFAULT_RENDER_THEME,
   createViewport,
+  createCanvasImageVisual,
   createCanvasRingVisual,
   exportGraphSvg,
   resolveEdgeGeometries,
   resolveRenderLabelLayouts,
   resolveRenderTheme,
+  type CanvasImageAsset,
+  type CanvasImageVisualOptions,
   type RenderSnapshot
 } from '@graphspotlight/renderer'
 
 const png =
   'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4z8DwHwAFgAI/ScLbtAAAAABJRU5ErkJggg=='
+const loadingAsset: CanvasImageAsset = {
+  url: 'icon.svg',
+  getState: () => ({ status: 'loading', url: 'icon.svg', exportReady: false }),
+  subscribe: () => () => {},
+  retry() {},
+  cancel() {},
+  dispose() {}
+}
+
+it('snapshots reactive SVG companions through the vector schema', () => {
+  const draft = reactive({
+    width: 20,
+    height: 20,
+    svgPrimitives: [
+      {
+        type: 'polyline' as const,
+        points: [
+          [-8, 0],
+          [0, 3],
+          [8, 0]
+        ] as [number, number][],
+        stroke: '#987',
+        strokeDash: [2, 4],
+        get appState(): never {
+          throw new Error('Non-SVG properties must never be read')
+        }
+      }
+    ]
+  })
+  const visuals = [draft, readonly(draft)].map((options) =>
+    createCanvasImageVisual(loadingAsset, options)
+  )
+  draft.svgPrimitives[0]!.points[0]![0] = 12
+  draft.svgPrimitives[0]!.strokeDash[0] = 9
+  const { renderer } = mounted()
+  for (const visual of visuals) {
+    renderer.setVisuals({ node: () => visual })
+    renderer.render(fixture())
+    const { svg } = renderer.exportSvg({ unsupportedVisuals: 'error' })
+    expect(svg).toContain('points="-8,0 0,3 8,0"')
+    expect(svg).toContain('stroke-dasharray="2 4"')
+  }
+  renderer.destroy()
+  expect(() =>
+    createCanvasImageVisual(loadingAsset, {
+      width: 32,
+      height: 32,
+      svgPrimitives: [{ type: 'polygon', points: Array(10001) }]
+    })
+  ).toThrow(/limit/)
+})
+
+it('applies node opacity independently to a managed vector background and artwork', () => {
+  const { renderer } = mounted()
+  const visual = createCanvasImageVisual(loadingAsset, {
+    width: 16,
+    height: 16,
+    background: '#bcd',
+    svgPrimitives: [{ type: 'circle', cx: 0, cy: 0, r: 3, fill: '#f74' }]
+  })
+  renderer.setVisuals({ node: () => ({ ...visual }) })
+  const snapshot = fixture()
+  renderer.render({
+    ...snapshot,
+    nodes: snapshot.nodes.map((node) => ({
+      ...node,
+      style: { ...node.style, opacity: 0.5, strokeWidth: 0 }
+    }))
+  })
+  const { svg } = renderer.exportSvg({ unsupportedVisuals: 'error' })
+  expect(svg).toContain(
+    'fill="#bcd" stroke="none" opacity="0.5"></rect><g opacity="0.5"><circle'
+  )
+  renderer.destroy()
+})
+
+it('uses a managed image vector companion independently of bitmap loading', () => {
+  const { renderer } = mounted()
+  const symbol = { type: 'circle' as const, cx: 0, cy: 0, r: 3, fill: '#f73' }
+  const options = { width: 16, height: 16, background: 'transparent' }
+  const visual = createCanvasImageVisual(loadingAsset, {
+    ...options,
+    svgPrimitives: [symbol]
+  })
+  symbol.r = 5
+  renderer.setVisuals({
+    node: (node) =>
+      node.id === 'a' ? visual : createCanvasImageVisual(loadingAsset, options)
+  })
+  renderer.render(fixture())
+  const vector = renderer.exportSvg({
+    scope: 'selection',
+    nodeIds: ['a'],
+    edgeIds: [],
+    unsupportedVisuals: 'error'
+  })
+  expect(vector.svg).toContain(
+    '<circle cx="0" cy="0" r="3" fill="#f73" stroke="none"'
+  )
+  expect(vector.containsRasterImages).toBe(false)
+  const raster = renderer.exportSvg({
+    scope: 'selection',
+    nodeIds: ['b'],
+    edgeIds: [],
+    unsupportedVisuals: 'raster'
+  })
+  expect(raster.rasterVisualIds).toEqual([{ ownerType: 'node', ownerId: 'b' }])
+  expect(raster.containsRasterImages).toBe(true)
+  expect(() =>
+    createCanvasImageVisual(loadingAsset, {
+      ...options,
+      svgPrimitives: [
+        { type: 'image', x: 0, y: 0, width: 4, height: 4, href: png }
+      ] as unknown as CanvasImageVisualOptions['svgPrimitives']
+    })
+  ).toThrow('require vector primitives')
+  renderer.setVisuals({
+    node: () =>
+      createCanvasImageVisual(loadingAsset, {
+        ...options,
+        svgPrimitives: [{ ...symbol, fill: 'url(https://example.invalid/a)' }]
+      })
+  })
+  renderer.render(fixture())
+  expect(() => renderer.exportSvg()).toThrow(
+    'SVG paints must be plain CSS colors'
+  )
+  renderer.destroy()
+})
 function fixture(): RenderSnapshot {
   const node = (
     id: string,
@@ -128,6 +261,24 @@ function mounted(placement = false) {
   renderer.resize({ width: 300, height: 200 })
   return { renderer, commands, canvases }
 }
+
+it('keeps the SVG label backing centered and offsets its text for asymmetric insets', () => {
+  const { renderer } = mounted()
+  const snapshot = fixture()
+  const label = snapshot.labels[0]!
+  renderer.render({
+    ...snapshot,
+    labels: [
+      {
+        ...label,
+        style: { ...label.style, backgroundInsets: { left: 14, right: 2 } }
+      }
+    ]
+  })
+  const { svg } = renderer.exportSvg({ scope: 'viewport' })
+  expect(svg).toContain('<tspan x="76"')
+  renderer.destroy()
+})
 describe('standalone vector export', () => {
   it('keeps explicit paths and the neighboring curves when a bundle has a route or port', () => {
     const base = fixture()
