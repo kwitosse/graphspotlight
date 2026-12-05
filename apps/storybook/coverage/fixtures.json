@@ -12,6 +12,7 @@
   "core-incremental-updates": "data",
   "core-mutations": "data",
   "core-normalization": "data",
+  "critical-path": "explore",
   "csv-adapter": "integration",
   "custom-visuals": "visuals",
   "data-interchange": "data",
