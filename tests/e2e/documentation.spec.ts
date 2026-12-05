@@ -3,6 +3,42 @@ import { readFileSync } from 'node:fs'
 import { expect, test } from '@playwright/test'
 
 test.describe('documentation adoption journey', () => {
+  test('project status leads to the supported map PNG export workflow', async ({
+    page
+  }) => {
+    await page.goto('/docs/project-status.html')
+    const exportGuide = page.getByRole('link', {
+      name: 'composite map export',
+      exact: true
+    })
+    await expect(exportGuide).toBeVisible()
+    await exportGuide.click()
+    await expect(page).toHaveURL(
+      /\/guides\/maplibre-overlay\.html#export-a-map-with-its-graph$/
+    )
+    await expect(
+      page.getByRole('heading', { name: 'Export a map with its graph' })
+    ).toBeVisible()
+    const guide = page.locator('.vp-doc')
+    await expect(
+      guide.getByText('geo.exportComposite()', { exact: true })
+    ).toBeVisible()
+    await expect(
+      guide.getByText('geo-export-unsupported', { exact: true })
+    ).toBeVisible()
+    await guide
+      .getByRole('link', {
+        name: 'geographic infrastructure example',
+        exact: true
+      })
+      .click()
+    await expect(
+      page
+        .locator('.vp-doc')
+        .getByText('Export map image (PNG)', { exact: true })
+    ).toBeVisible()
+  })
+
   test('copies a runnable setup command from the guide', async ({
     page,
     context
