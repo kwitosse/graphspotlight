@@ -59,6 +59,48 @@ algorithm or changes source data, selection, focus or camera. Position-only sour
 edits conservatively require recomputation. Supply snapshots from the same source
 lineage: store versions are local, not global identifiers for unrelated graphs.
 
+## Find mandatory nodes on directed routes
+
+<a href="../../storybook/?path=/story/mandatory-intermediates--find-shared-transfer" target="_self">Open the mandatory intermediates story</a>
+to compare the two branches of a transfer graph and add a bypass.
+The thick outline and native result list identify a property of the
+selected graph and endpoint pair.
+
+```ts
+import {
+  analyzeMandatoryIntermediates,
+  getMandatoryIntermediatesStaleness
+} from '@graphspotlight/analytics'
+
+const result = analyzeMandatoryIntermediates(engine.viewSnapshot(), 'S', 'T', {
+  maxWork: 100_000
+})
+
+const highlightedNodeIds =
+  result.status === 'complete' &&
+  getMandatoryIntermediatesStaleness(result, engine.viewSnapshot()) ===
+    'current'
+    ? result.mandatoryNodeIds
+    : []
+```
+
+Pass the source snapshot for the full directed graph or the visible snapshot
+to apply the current filters. For source-scope results, intersect the exact
+returned IDs with the current visible nodes before highlighting. Existing
+stored ID types and snapshot order are preserved. Start and target are never
+returned. Recompute after changing the endpoints, scope or analyzed graph.
+The staleness check compares the snapshot version, node and edge identities,
+edge endpoints and direction. An equal version alone can miss a view change.
+
+The analysis follows immediate dominators from the target back to the start.
+Cycles, loops and parallel edges are supported. `complete` may contain an
+empty list if a directed route exists and no inner node is mandatory.
+`unreachable`, `same-endpoint`, `missing-endpoint`, `undirected` and
+`budget-exceeded` are separate statuses with no partial list. Every edge in
+the supplied snapshot must be directed. Each pass charges the work budget for
+the records or steps it inspects, starting with the supplied node and edge
+counts. The default is 100,000 units and does not express elapsed time.
+
 ## Inspect a closed dependency route
 
 ```ts

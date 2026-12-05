@@ -668,6 +668,21 @@ targets.push({
   })
 })
 targets.push({
+  relative: 'apps/storybook/src/recipes/mandatory-intermediates.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'mandatory-intermediates--find-shared-transfer',
+    kind: 'recipe',
+    task: 'explore',
+    title: 'Find the intermediate nodes every route visits',
+    description:
+      'Compare directed routes through a transfer hub, add a bypass, and inspect how filtering affects the result.',
+    search:
+      'mandatory intermediate directed path dominators transfer hub bypass filters source visible work limit',
+    test: 'mandatory-intermediates.spec.ts#mandatory-intermediates'
+  })
+})
+targets.push({
   relative: 'apps/storybook/src/recipes/waterpipe-capacity.tsx',
   verifyTypeEvidence: true,
   story: claim({
