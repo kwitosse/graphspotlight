@@ -106,3 +106,25 @@ and SVG then use the ordinary fallback edge, which can cross an obstacle.
 Inspect diagnostics when an application must distinguish successful routes.
 Constrained parallel edges can share a path. A loop pinned to the same midpoint
 at both ends has no supported route.
+
+### Qualify a bounded port assignment on a pipeline
+
+The <a href="../../storybook/?path=/story/pipeline-port-fixture--route-review-pipeline" target="_self">review pipeline recipe</a>
+uses `createLayoutPipeline` with measured hierarchical placement and
+`createObstacleRouter`. The host defines its required sides for each
+orientation before starting layout. The routing stage applies those sides
+after placement. Two parallel links keep separate IDs and use distinct
+source sides in this fixture.
+
+The fixture can move a cabinet into the preferred exit's clearance. With
+fixed sides the router reports `no-path`. With an explicit alternative
+allowed, the host tries that one alternate on the same candidate positions.
+The pipeline publishes a result only after all edges have a route. The
+example reuses current measurements between attempts. Replacing installed
+geometry invalidates the previous routes and starts a separate measurement
+cycle.
+
+This qualifies fixed midpoint routing and a small host-owned list of allowed
+assignments. Port-driven rank placement, arbitrary port offsets and general
+candidate search remain outside the supported workflow. The flat ELK adapter
+reports port constraints as unsupported in preflight.
