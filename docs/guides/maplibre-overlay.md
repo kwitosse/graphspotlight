@@ -98,8 +98,7 @@ map removal unmounts the bound engine surface; disposing Geo never removes the
 map or foreign controls/listeners. Layer IDs explicitly declare presentation-CSS
 compatibility. Register layers through the facade; existing layer handles remain
 app-owned. Optional renderer methods/frame objects remain receiver-correct and
-missing capabilities stay absent. Active Geo exportImage/exportSvg reject with
-geo-export-unsupported; overlay-only output is not advertised as a map export.
+missing capabilities stay absent.
 
 Default/hard source limits remain GEO-02's 20k/100k nodes and 100k/250k edges.
 Visible input presentation limits are 5k/20k nodes, 20k/100k edges, 20k/100k labels
@@ -111,6 +110,22 @@ and allocation limits, not supported-size/FPS or native-memory claims.
 For an example in this checkout, the [geographic infrastructure guide](geographic-infrastructure.md)
 covers the Vanilla and React apps, including fallback and local verification.
 The standalone SDK includes those examples and their test workspace.
+
+## Export a map with its graph
+
+With geographic mode active, call `geo.getCompositeExportCapability()` to
+decide whether to enable export and explain any unavailable state. Call
+`geo.exportComposite()` to capture the current basemap and graph overlay
+with attribution in one PNG. The capture leaves the host camera, selection and
+source data in place. Try **Export map image (PNG)** in the
+[geographic infrastructure example](geographic-infrastructure.md).
+
+By default, the export uses the active map style's source attribution. Pass
+`additionalAttribution` to append application or dataset credits. The adapter
+waits for a current frame with the required tiles and returns an error if it
+cannot capture one within the timeout. HTML overlay layers are reported in
+`omittedLayerIds`. The renderer's `exportImage()` and `exportSvg()` methods
+still reject with `geo-export-unsupported` in active geographic mode.
 
 ## Open location groups and choose a source location
 
@@ -322,8 +337,7 @@ The isolated companion `/input.html?saved=1` and
 `/input.html?saved=1&framework=react` share this workflow, with explicit recording,
 history navigation, legacy restore and guarded reload controls. This is not a
 deployed gallery or physical-device acceptance. Synthetic group anchors remain
-omitted, unsupported world layers remain rejected, and active-Geo image export
-still rejects rather than silently exporting an incomplete map composition.
+omitted and unsupported world layers remain rejected.
 See the execution evidence
 for source checks, original failures and the final four-case browser run.
 
