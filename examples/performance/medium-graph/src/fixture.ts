@@ -25,6 +25,7 @@ export interface PerformanceFixtureOptions {
 }
 
 export type PerformanceFixtureShape = 'clustered' | 'dense-hubs'
+export type WorkbenchFixtureShape = 'grid' | 'tree' | 'dense-hubs'
 
 const CLUSTER_COLORS = [
   '#0f766e',
@@ -39,6 +40,36 @@ export const DEFAULT_PERFORMANCE_FIXTURE_SEED = 20260910
 
 export function createPerformanceSmokeGraph(): PerformanceGraph {
   return createPerformanceGraph({ nodeCount: 180, edgeCount: 290 })
+}
+
+export function createWorkbenchGraph(
+  shape: WorkbenchFixtureShape,
+  nodeCount: number,
+  seed: number
+): PerformanceGraph {
+  const graph = createPerformanceGraph({
+    nodeCount,
+    edgeCount: shape === 'dense-hubs' ? nodeCount * 2 : nodeCount,
+    shape: shape === 'dense-hubs' ? shape : 'clustered',
+    seed
+  })
+  if (shape === 'dense-hubs') return graph
+
+  const order = seededPermutation(nodeCount, seed)
+  const edges: PerformanceGraph['edges'] = []
+  if (shape === 'tree') {
+    for (let child = 1; child < nodeCount; child += 1)
+      addEdge(edges, order[Math.floor((child - 1) / 2)], order[child], 'local')
+  } else {
+    const columns = Math.ceil(Math.sqrt(nodeCount))
+    for (let index = 0; index < nodeCount; index += 1) {
+      if ((index + 1) % columns !== 0 && index + 1 < nodeCount)
+        addEdge(edges, order[index], order[index + 1], 'local')
+      if (index + columns < nodeCount)
+        addEdge(edges, order[index], order[index + columns], 'local')
+    }
+  }
+  return { nodes: graph.nodes, edges }
 }
 
 export function createPerformanceGraph(
