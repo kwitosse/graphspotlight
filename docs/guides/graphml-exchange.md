@@ -61,6 +61,28 @@ For example, a node with `<data key="w">80.25</data>` and a node key declared as
 `node.data.w === 80.25`. Keep the source document when applying a host-specific
 view. Export that document to retain the original exchange schema.
 
+### Application templates and migration
+
+The flat adapter can carry node and edge labels, card sizes, style values and
+group identifiers through declared scalar keys. The host maps those fields to
+its graph model and keeps the exchange document for export. A declared graph
+key such as an integer `profileVersion` also roundtrips as ordinary data.
+GraphML's XML declaration describes the syntax. The application must
+interpret its own profile version, including files with no profile key.
+
+For a flat template pilot, define the stable field IDs, supported profile
+versions and explicit mappings for labels, size and style. Validate the whole
+candidate and migrate only known older profiles before publishing one graph.
+Future profile versions need a clear application error instead of a guessed
+migration. The packed probe `node scripts/check-host-graphml.mjs` checks legacy
+and future scalar values, existing style and size boundaries, and atomic
+rejection of compounds and ports.
+
+Portable nested membership and edges connected to named ports require the
+decision in [issue #215](https://github.com/kwitosse/graphspotlight/issues/215).
+It covers a bounded GraphML subset or a versioned sidecar, with stable group
+and port identities, checked endpoint references and legacy flat input.
+
 Namespaces are recognized by URI. Only one flat graph is supported. Ports,
 compound/nested graphs, hyperedges, locators, proprietary namespaces/attributes,
 structured XML data/defaults, descriptions, parseinfo and root-level data are

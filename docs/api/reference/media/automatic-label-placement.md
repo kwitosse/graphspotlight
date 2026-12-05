@@ -33,8 +33,60 @@ already accepted, and reports `fallback: 'owner'` for it. Application
 labels below their zoom threshold, offscreen candidates and unresolved conflicts
 are suppressed. Node/edge picking and source graph membership remain unchanged.
 
-The default `all` mode and existing `automatic` suppression mode remain available.
-`placement` is a separate opt-in policy for diagrams that need alternatives.
+Omitting the mode applies automatic suppression to ordinary labels.
+Explicitly positioned labels with a screen offset, path anchor or layout center
+stay eligible at low zoom and may overlap earlier labels. Setting
+`mode: 'automatic'` also applies zoom and collision checks to those labels.
+`minZoom` applies to node labels and `edgeMinZoom` to edge labels.
+`placement` also uses these thresholds. `all` ignores both thresholds and
+honors label and owner visibility and `showEdgeLabels`.
+
+## Keep edge labels on their routes
+
+Set `labels: { mode: 'placement', edgeLabelPlacement: 'on-path' }` to try
+several centers along each ordinary edge's visible route. Node labels are
+placed first. Edge label boxes avoid node bodies, placed node names, arrow
+markers and supplied obstacles. They may overlap other edge labels and cross
+strokes. Explicit path anchors, screen offsets and layout centers retain their
+placement rules. `edgeOrientation: 'along-path'` and
+`label.rotation: 'along-edge'` supply an exact first candidate and the upright
+tangent at the midpoint. If that position is blocked, the route search can
+move an ordinary label along the route while retaining that angle. Placement
+still avoids node bodies and placed node names. An explicit per-label
+`pathLabelOverlap: 'avoid'` also avoids earlier edge labels in this mode.
+
+The default is `'around-path'`. A route may have no fitting tested position at
+the current camera. The placement report marks that label as `conflict`, or
+`budget` if the search runs out of checks or time.
+
+## Rotate labels and control overlap
+
+The renderer-wide `labels.edgeOrientation: 'along-path'` uses the path midpoint
+and an upright tangent for ordinary edge labels. Exactly vertical paths use
++90°. Authored path anchors, screen offsets and layout centers keep their
+positioning rules. Renderer-wide `labels.pathLabelOverlap: 'allow'` lets
+eligible native path labels overlap and pass over other eligible paths.
+
+Set these options in each label's style to use the NetExplorer pilot controls.
+
+- `label.rotation: 'along-edge'` uses the geometry's exact midpoint in the
+  default placement policy, including when an authored anchor also exists.
+  Exactly vertical labels use +90° so
+  text reads from top to bottom in either edge direction.
+  `label.rotation: 'none'` keeps that label horizontal.
+- `label.pathLabelOverlap: 'allow'` lets this along-edge label pass over
+  earlier label boxes under the default placement policy, which also checks
+  unrelated paths, node bodies, markers, obstacles, clipping and budgets.
+  Its box still participates in later collision checks. The default
+  per-label policy is `'avoid'` in `'around-path'` placement.
+- For screen-sized labels, `label.backgroundStrokeWidth` sets a centered
+  backing stroke in CSS pixels when `label.backgroundStroke` supplies the
+  color. Zero hides the stroke.
+  A label using an Alpha.2 style option gets a centered one-pixel default.
+  Centered borders extend half the stroke beyond the backing rectangle, and
+  contribute to picking, collision bounds and export extents. With
+  `labels.worldSize`, the backing stroke scales with the resolved font and is
+  drawn inside the measured label block.
 
 ## Inspect and reuse results
 
@@ -107,3 +159,70 @@ new CanvasGraphRenderer({
   }
 })
 ```
+
+## World units for labels, edge strokes and interaction outlines
+
+Use world units when labels and native edge widths should grow with the
+diagram. A floor keeps the overview legible and a font ceiling limits how
+much space a label takes when zoomed in.
+
+```ts
+const renderer = new CanvasGraphRenderer({
+  labels: {
+    worldSize: { minPixels: 8, maxPixels: 44, minBackgroundStrokePixels: 0.75 }
+  },
+  worldEdgeStroke: { minPixels: 2 },
+  worldInteractionNodeStroke: { minPixels: 3 }
+})
+```
+
+`labels.worldSize` sets the native node and edge label font, including
+additional labels registered with `engine.setAdditionalLabels()`, to
+`clamp(fontSize × zoom, minPixels, maxPixels)`. Omit either limit for an open
+bound. Line height, maximum text width, background padding and
+`backgroundStrokeWidth` use the same proportion. The background border
+defaults to width 1 when it has a color; width 0 disables it. The optional
+border minimum applies inside the measured block. This policy takes precedence
+over `labels.sizeToNode` and is independent of node size. Explicit halo widths,
+placement gaps and screen offsets still use CSS pixels.
+
+Use `backgroundInsets: { left: 14, right: 2 }` in a label style to make the
+label backing asymmetric. Unspecified sides use `backgroundPadding`, which
+defaults to zero. Each inset shares the label's unit policy. The measured
+backing and the text offset are shared by Canvas, picking, placement and SVG.
+
+Canvas drawing, the WebGL label layer, collision and placement, label picking,
+and Canvas PNG and SVG export use the resolved sizes. PNG pixel ratio controls
+bitmap resolution. SVG graph or selection exports with an explicit `scale`
+resolve sizes at that scale. Supply label size tokens once through the graph
+style or theme and change the camera as usual.
+
+`worldEdgeStroke` applies to native edges in Canvas and WebGL, including
+WebGL's Canvas fallback. Set it on either renderer constructor or on
+`createGraphRenderer()`. For a positive stroke the width is
+`max(strokeWidth × zoom, minPixels)` in CSS pixels. The minimum defaults to
+zero. Zero-width strokes stay hidden. The rendered width also informs edge
+picking. Node body clipping, dash lengths, explicit markers and custom edge
+painters such as Waterpipe retain their existing contracts.
+
+Canvas exposes `worldInteractionNodeStroke` for native outlines on selected,
+highlighted, hovered, focused and dragged nodes. It scales the effective
+outline after style resolution. Idle outlines keep their CSS-pixel widths.
+Node picking and connection endpoints follow the node body, and label
+placement and export bounds account for the visible outline. The option
+belongs to `CanvasGraphRenderer`. WebGL node outlines use CSS pixels on both
+its GPU and fallback paths. The GPU uses a signed-distance outline, which
+blends polygon corners differently from the Canvas path and its miter joins.
+
+A Canvas visual that augments a measured node keeps its native outline and
+body picking. With `measuredBody: 'replace'`, the visual supplies its own
+outline and point picking while the measured body still clips native edges.
+The world outline option only scales the native outline.
+
+PNG and SVG use the same widths as the native Canvas paint at the output
+scale. For a graph or selection export with an explicit `scale`, the renderer
+recomputes stroke widths at that scale. The pixel ratio changes bitmap
+resolution independently of CSS widths. Omitting the world options keeps
+the CSS-pixel defaults.
+
+<a href="../../storybook/?path=/story/native-world-strokes--compare-renderers" target="_self">Compare native strokes and trigger the WebGL Canvas fallback in Storybook</a>.

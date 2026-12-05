@@ -123,6 +123,46 @@ contain or cover fitting. Bitmap exports include exactly the ready image or the
 current fallback. Exporting a fallback is not evidence that image loading
 succeeded: inspect the asset status when your application requires all images.
 
+### Transparent image nodes
+
+The image preset fills its rectangle with `#e2e8f0` by default. Pass
+`background: 'transparent'` to preserve transparent pixels and empty space
+around a contained image. The node's outline and the loading/error icon
+still follow their usual styles. SVG and bitmap exports can also set their
+own `backgroundColor: 'transparent'` to leave the graph background clear.
+
+On an explicitly measured node, the built-in body still shows underneath the
+image by default. Return `{ ...visual, measuredBody: 'replace' }` from the
+renderer resolver to show just the image visual and keep the measured geometry.
+This also opts into [custom point picking](custom-canvas-visuals.md).
+
+### Vector symbols in SVG exports
+
+Supply `svgPrimitives` when you have an app-authored vector representation
+of the image. Coordinates are centered on the node and use the final
+world size of the visual. Include any contain or cover positioning in these
+coordinates. For example, this adds a circle companion to a 32 × 32 icon.
+
+```ts
+const visual = createCanvasImageVisual(asset, {
+  width: 32,
+  height: 32,
+  background: 'transparent',
+  svgPrimitives: [{ type: 'circle', cx: 0, cy: 0, r: 8, fill: '#0f766e' }]
+})
+```
+
+SVG uses the supplied primitives even while the bitmap is loading. Canvas
+and bitmap export continue to use the managed image and its usual fallback.
+The SVG writer accepts bounded declarative shapes and text with plain paints.
+Raw SVG markup, embedded images, external resources and CSS references are
+outside this option. Keep the companion in sync with the artwork yourself.
+The preset snapshots the allowed fields at creation, including Vue reactive
+and readonly options. The background, composited artwork and outline each
+receive the node opacity, matching the separate Canvas paint operations.
+Without a companion, `unsupportedVisuals: 'raster'` exports the Canvas visual
+as a PNG. The `omit` and `error` policies continue to apply to that case.
+
 ## Reusable presets
 
 - `createCanvasRingVisual({ radius, innerRadius })` paints an annulus with a

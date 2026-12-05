@@ -1702,6 +1702,84 @@ describe('scoped MapLibre facade', () => {
     })
     f.close()
   })
+  it('coalesces reentrant publications for still-subscribed observers', () => {
+    const f = fixture(),
+      removed = vi.fn(),
+      remaining = vi.fn()
+    f.map.emit('move')
+    let reenter = true
+    f.geo.subscribe((state) => {
+      if (state.status !== 'ready' || !reenter) return
+      reenter = false
+      remove()
+      f.engine.setViewFilters([
+        {
+          id: 'hide-b',
+          kind: 'node-filter',
+          predicate: (node) => node.id !== 'b'
+        }
+      ])
+      f.engine.render()
+    })
+    const remove = f.geo.subscribe(removed)
+    f.geo.subscribe(remaining)
+
+    f.map.emit('render')
+
+    expect(removed).not.toHaveBeenCalled()
+    expect(remaining).toHaveBeenCalledOnce()
+    expect(remaining).toHaveBeenCalledWith(f.geo.getState())
+    expect(f.geo.getState().status).toBe('ready')
+    expect(f.target.snapshots.at(-1)?.nodes.map((node) => node.id)).toEqual([
+      'a'
+    ])
+    f.close()
+  })
+
+  it('delivers reentrant disposal to remaining observers even if the earlier callback throws', () => {
+    const f = fixture(),
+      remaining = vi.fn()
+    f.geo.subscribe((state) => {
+      if (state.status !== 'waiting') return
+      f.geo.dispose()
+      throw Error('observer failure after disposal')
+    })
+    f.geo.subscribe(remaining)
+
+    f.map.emit('move')
+
+    expect(remaining).toHaveBeenCalledOnce()
+    expect(remaining).toHaveBeenCalledWith(f.geo.getState())
+    expect(f.geo.getState().status).toBe('disposed')
+    expect(f.map.listenerCount()).toBe(0)
+    f.close()
+  })
+
+  it('releases the geographic scope when observers keep invalidating their own publications', () => {
+    const f = fixture(),
+      remaining = vi.fn()
+    let passes = 0
+    const off = f.geo.subscribe((state) => {
+      if (state.status !== 'ready' && state.status !== 'waiting') return
+      passes++
+      f.map.emit(state.status === 'ready' ? 'move' : 'render')
+    })
+    f.geo.subscribe(remaining)
+
+    f.map.emit('move')
+
+    expect(passes).toBeGreaterThan(1)
+    expect(passes).toBeLessThanOrEqual(32)
+    expect(f.geo.getState().status).toBe('error')
+    expect(remaining).toHaveBeenCalledOnce()
+    expect(remaining).toHaveBeenCalledWith(f.geo.getState())
+    expect(f.map.listenerCount()).toBe(0)
+    f.timer.flush()
+    expect(f.timer.pending.size).toBe(0)
+    off()
+    f.close()
+  })
+
   it('closes resources after observer failure and can recover through explicit refresh', () => {
     const f = fixture(),
       off = f.geo.subscribe(() => {
@@ -3107,45 +3185,85 @@ describe('optional geographic clustering', () => {
     expect(picked.anchor).toEqual({ longitude: 5, latitude: 5 })
     f.close()
   })
-  it('keeps membership inside the zoom hysteresis band and never moves the camera itself', () => {
-    const f = fixture()
-    f.geo.setClustering({ radiusPx: 120 })
-    f.timer.flush()
-    f.map.emit('render')
-    const at3 = f.geo.getState().clusters.length
-    f.map.zoom = 3.3
-    f.map.emit('move')
-    f.map.emit('render')
-    expect(f.geo.getState().clusters.length).toBe(at3)
-    for (const zoom of [3.3, 2, 6, 3]) {
-      f.map.zoom = zoom
-      f.map.emit('move')
-      f.map.emit('render')
-    }
-    expect(f.map.calls).toMatchObject({ fit: 0, focus: 0 })
-    expect(f.map.savedCalls.jump).toBe(0)
-    f.close()
-  })
-  it('averages dateline clusters through the antimeridian, not Greenwich', () => {
+  function nearDateline(worldPolicy: 'single' | 'nearest') {
     const f = fixture({
-      worldPolicy: 'nearest',
+      worldPolicy,
       read: (node) =>
         node.id === 'a'
-          ? { longitude: 179, latitude: 0 }
+          ? { longitude: 178.3, latitude: 0 }
           : node.id === 'b'
-            ? { longitude: -179, latitude: 0 }
+            ? { longitude: -178.3, latitude: 0 }
             : undefined
     })
-    f.map.center = { lng: 180, lat: 0 }
-    f.map.emit('move')
-    f.geo.setClustering({ radiusPx: 200 })
-    f.timer.flush()
-    f.map.emit('render')
-    const [cluster] = f.geo.getState().clusters
-    expect(cluster?.count).toBe(2)
+    // Flat projection at MapLibre's zoom scale instead of HostMap's fixed linear test scale.
+    f.map.project = ({ lng, lat }) => ({
+      x: 400 + (lng - f.map.center.lng) * ((512 * 2 ** f.map.zoom) / 360),
+      y: 300 - lat
+    })
+    const move = (lng: number, zoom: number) => {
+      f.map.center = { lng, lat: 0 }
+      f.map.zoom = zoom
+      f.map.emit('move')
+      f.timer.flush()
+      f.map.emit('render')
+      expect(f.geo.getState().status).toBe('ready')
+      return f.geo.getState().clusters
+    }
+    f.geo.setClustering({ radiusPx: 40 })
+    return { ...f, move }
+  }
+
+  it('keeps membership through both zoom hysteresis thresholds without moving the camera itself', () => {
+    const f = nearDateline('nearest')
+    const [cluster] = f.move(180, 3)
+    expect(cluster?.members).toEqual(['a', 'b'])
+    for (const zoom of [3.24, 3.26, 3.34, 3.26]) {
+      const [current] = f.move(180, zoom)
+      expect(current?.id).toBe(cluster?.id)
+      expect(current?.members).toEqual(['a', 'b'])
+    }
+    expect(f.move(180, 3.36)).toEqual([])
+    for (const zoom of [3.26, 3.24, 3.16, 3.24])
+      expect(f.move(180, zoom)).toEqual([])
+    expect(f.move(180, 3.14)[0]?.id).toBe(cluster?.id)
+    expect(f.map.calls).toMatchObject({ fit: 0, focus: 0 })
+    expect(f.map.savedCalls.jump).toBe(0)
+    expect(f.timer.pending.size).toBe(0)
+    f.close()
+    expect(f.map.listenerCount()).toBe(0)
+  })
+
+  it('clusters the drawn copies at the dateline and admits only visible source provenance', () => {
+    const single = nearDateline('single')
+    expect(single.move(180, 3)).toEqual([])
+    single.close()
+
+    const f = nearDateline('nearest'),
+      source = f.engine.snapshot()
+    expect(f.move(0, 3)).toEqual([])
+    const [cluster] = f.move(180, 3)
+    expect(cluster?.members).toEqual(['a', 'b'])
     expect(Math.abs(cluster!.anchor.longitude)).toBeCloseTo(180, 6)
+    expect(f.geo.projectGeo(cluster!.anchor)).toEqual({ x: 400, y: 300 })
+    expect(f.move(-180, 3)[0]?.id).toBe(cluster!.id)
+    f.engine.setViewFilters([
+      { id: 'b', kind: 'node-filter', predicate: (node) => node.id !== 'b' }
+    ])
+    expect(f.move(180, 3)).toEqual([])
+    f.engine.setViewFilters([])
+    expect(f.move(180, 3)[0]?.members).toEqual(['a', 'b'])
+    f.engine.setViewGroups({
+      groups: [{ id: 'ports', nodeIds: ['a', 'b'] }],
+      collapsedGroupIds: ['ports']
+    })
+    expect(f.move(180, 3)).toEqual([])
+    expect(f.geo.getState().omissions).toContainEqual(
+      expect.objectContaining({ reason: 'synthetic' })
+    )
+    expect(f.engine.snapshot()).toEqual(source)
     f.close()
   })
+
   it('rejects invalid clustering options', () => {
     const f = fixture()
     for (const options of [

@@ -153,19 +153,28 @@ describe('single host renderer-frame scheduling', () => {
     expect(scheduled.callbacks.size).toBe(0)
     engine.destroy()
   })
-  it('retains the exact static render signature and schedules zero continuations without capability', () => {
-    const scheduled = clock(),
-      target = renderer()
-    const engine = createFrameEngine({
-      renderer: target,
-      renderScheduler: scheduled.scheduler
-    })
-    engine.mount(host)
-    scheduled.step()
-    expect(target.render.mock.calls[0]).toHaveLength(1)
-    expect(scheduled.callbacks.size).toBe(0)
-    engine.destroy()
-  })
+  it.each([
+    { kind: 'omitted', target: renderer() },
+    {
+      kind: 'explicitly undefined',
+      target: { ...renderer(), frame: undefined }
+    }
+  ])(
+    'renders once with only the snapshot when frame is $kind',
+    ({ target }) => {
+      const scheduled = clock()
+      const engine = createFrameEngine({
+        renderer: target,
+        renderScheduler: scheduled.scheduler
+      })
+      engine.mount(host)
+      scheduled.step()
+      expect(target.render).toHaveBeenCalledTimes(1)
+      expect(target.render.mock.calls[0]).toHaveLength(1)
+      expect(scheduled.callbacks.size).toBe(0)
+      engine.destroy()
+    }
+  )
   it.each([{ valueOf: () => true }, 'yes', 1, Promise.resolve(true)])(
     'rejects nonboolean demand without accepting truthiness: %s',
     (demand) => {

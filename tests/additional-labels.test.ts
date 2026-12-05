@@ -94,6 +94,30 @@ describe('additional presentation labels', () => {
     expect(engine.store.getEdge('e')?.label).toBe('Primary')
     engine.destroy()
   })
+
+  it('keeps supplemental edge labels visible when a style rule hides the primary label', () => {
+    const { engine, frame } = harness({
+      styleRules: {
+        edges: [
+          {
+            id: 'hide-primary',
+            appearance: { label: { visible: false, fill: '#ff0000' } }
+          }
+        ]
+      }
+    })
+    const edgeLabels = () =>
+      frame().labels.filter((label) => label.ownerType === 'edge')
+    expect(edgeLabels().map((label) => label.id)).toEqual(['weight', 'role'])
+    expect(edgeLabels()[0].style.fill).toBe('#ff0000')
+    engine.setAdditionalLabels([
+      { ...labels[0], style: { visible: false } },
+      labels[1]
+    ])
+    engine.render()
+    expect(edgeLabels().map((label) => label.id)).toEqual(['role'])
+    engine.destroy()
+  })
   it('copies/freezes configuration without freezing application inputs', () => {
     const offset = { x: 4, y: 8 }
     const style = { maxWidth: 90, fontWeight: '700' }

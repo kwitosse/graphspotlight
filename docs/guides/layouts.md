@@ -228,6 +228,38 @@ to produce orthogonal connections without moving the graph. The
 parallel lanes, loops and reuse of valid paths after dragging. Inspect per-edge
 diagnostics: impossible or budget-limited routes retain the renderer fallback.
 
+For ranked diagrams, compose hierarchical positions with an explicit routing
+stage. Let Canvas place labels against the routes and measured node bodies.
+
+```ts
+import { createGraphEngine } from '@graphspotlight/engine'
+import {
+  createHierarchicalLayout,
+  createLayoutPipeline,
+  createObstacleRouter
+} from '@graphspotlight/layouts'
+import { CanvasGraphRenderer } from '@graphspotlight/renderer'
+
+const router = createObstacleRouter()
+const layout = createLayoutPipeline({
+  positions: { layout: createHierarchicalLayout({ direction: 'LR' }) },
+  routing: router
+})
+const renderer = new CanvasGraphRenderer({ labels: { mode: 'placement' } })
+const engine = createGraphEngine({ graph, renderer })
+
+await engine.startLayout(layout, {
+  measureNodes: { padding: 8 },
+  output: { edgeRoutes: 'required' }
+}).finished
+```
+
+At teardown, dispose the router and engine. When a supplied label center is
+blocked at the current zoom, Canvas tries the label owner's candidates.
+Inspect `renderer.getLabelPlacements()` for `fallback: 'owner'` when one fits,
+or a conflict when none does. [Automatic label placement](../concepts/automatic-label-placement.md)
+describes the collision checks.
+
 For explicit local route and label repair after an edit, see
 [`engine.createLocalArtifactRepair()`](../local-artifact-repair.md).
 

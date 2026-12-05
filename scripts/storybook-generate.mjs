@@ -651,6 +651,35 @@ targets.push({
   })
 })
 targets.push({
+  relative: 'apps/storybook/src/recipes/world-sized-marks.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'world-sized-marks--compare-units',
+    kind: 'recipe',
+    task: 'visuals',
+    title: 'Compare world sizes and CSS pixels',
+    description:
+      'Zoom a graph to compare bounded world-sized labels and native edge strokes with CSS-pixel sizing.',
+    search:
+      'world units zoom font label border native edge width screen pixels',
+    test: 'world-sized-marks.spec.ts#compare-units'
+  })
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/native-world-strokes.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'native-world-strokes--compare-renderers',
+    kind: 'recipe',
+    task: 'visuals',
+    title: 'Compare native stroke widths on Canvas and WebGL',
+    description:
+      'Zoom native edge strokes and Canvas interaction outlines, and trigger the Canvas fallback with a dashed edge.',
+    search: 'native world stroke WebGL Canvas fallback interaction outline',
+    test: 'native-world-strokes.spec.ts#compare-renderers'
+  })
+})
+targets.push({
   relative: 'apps/storybook/src/recipes/edge-label-orientation.ts',
   verifyTypeEvidence: true,
   story: claim({
@@ -659,9 +688,24 @@ targets.push({
     task: 'visuals',
     title: 'Follow a dependency edge',
     description:
-      'Toggle a centered dependency label between horizontal and upright path alignment.',
-    search: 'edge labels rotation orientation path midpoint tangent border',
+      'Toggle a centered dependency label between horizontal and upright per-label path alignment.',
+    search:
+      'edge labels rotation orientation path midpoint tangent pathLabelOverlap backgroundStrokeWidth border',
     test: 'edge-label-orientation.spec.ts#path-midpoint'
+  })
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/runtime-interaction-styles.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'runtime-interaction-styles--switch-palette',
+    kind: 'recipe',
+    task: 'visuals',
+    title: 'Switch an active interaction palette',
+    description:
+      'Merge, replace and restore the palette on a mounted graph with selection, hover and highlights.',
+    search: 'runtime theme interaction selection hover highlight label colors',
+    test: 'runtime-interaction-styles.spec.ts#switch-palette'
   })
 })
 targets.push({
@@ -772,9 +816,9 @@ targets.push({
     task: 'explore',
     title: 'Trace a summary edge back to its source',
     description:
-      'Identify the shortest authorized witness or each contribution to combined billing traffic. Reject invalid replacement configurations with the published view intact.',
+      'Identify a shortest witness or each weighted contribution to parallel and collapsed-group traffic. Format or hide the group label, and verify that rejected replacements preserve the view.',
     search:
-      'view projection edge aggregation source witness adjacency limits traffic',
+      'view projection edge aggregation source witness adjacency limits traffic collapsed groups label',
     test: 'catalog.spec.ts#semantic-publication'
   })
 })
@@ -844,7 +888,7 @@ targets.push({
     task: 'edit',
     title: 'Add services from a palette and undo safely',
     description:
-      'Add a service by keyboard or pointer, inspect node dimensions, undo through the public history binding and compare Canvas label hit metadata.',
+      'Add a service by keyboard or pointer, snap its position in the node factory, inspect node dimensions and undo through the public history binding.',
     search:
       'node palette history keyboard undo redo editing placement pointer label hit geometry',
     test: 'catalog.spec.ts#palette-history'
@@ -970,6 +1014,33 @@ targets.push({
     test: 'catalog.spec.ts#geo-frame'
   })
 })
+for (const [id, title, description] of [
+  [
+    'open-locations',
+    'Open nearby and overlapping map locations',
+    'Open projected groups with a map click or a keyboard and choose a source location from a paginated list.'
+  ],
+  [
+    'measure-fixture',
+    'Measure synthetic map location groups',
+    'Measure camera and overlay updates for 1,024 synthetic locations with 64 location groups.'
+  ]
+]) {
+  targets.push({
+    relative: 'apps/storybook/src/recipes/geo-clusters.ts',
+    verifyTypeEvidence: true,
+    story: claim({
+      id: 'geo-clusters--' + id,
+      kind: 'recipe',
+      task: 'integration',
+      title,
+      description,
+      search:
+        'MapLibre clustering location groups overlapping dateline source selection keyboard',
+      test: 'geo-clusters.spec.ts#geo-clusters'
+    })
+  })
+}
 targets.push({
   relative: 'apps/storybook/src/recipes/connection-workbench.ts',
   verifyTypeEvidence: true,
@@ -979,7 +1050,7 @@ targets.push({
     task: 'edit',
     title: 'Check which ports can connect',
     description:
-      'Drive the public connection editor with native controls and inspect port capacities, edit plans, protected edges and four resize handles on an app-owned rectangle.',
+      'Drive the public connection editor with native controls and inspect port capacities, edit plans, protected edges and four native corners or eight Alpha.2 resize handles on an app-owned rectangle.',
     search:
       'editing port capacity controller connection accessible keyboard programmatic read only handles history',
     test: 'catalog.spec.ts#connection-workbench'
@@ -1039,9 +1110,9 @@ targets.push({
     task: 'layout',
     title: 'Preview, apply and animate layout changes',
     description:
-      'Compare a rendered and pickable layout overlay with canonical coordinates, make and restore a commit, and replay layout and camera animations step by step.',
+      'Compare a rendered and pickable layout overlay with canonical coordinates, make and restore a commit, and replay layout and camera animations step by step with optional manual zoom and fit.',
     search:
-      'preview restore apply discard stale layout revision animation scheduler easing reduced motion camera viewport cancellation',
+      'preview restore apply discard stale layout revision animation scheduler easing reduced motion camera viewport cancellation zoom fit continue layout',
     test: 'layout-presentation.spec.ts#layout-presentation'
   })
 })
@@ -1308,6 +1379,21 @@ targets.push({
   })
 })
 targets.push({
+  relative: 'apps/storybook/src/recipes/lazy-group-loading.tsx',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'lazy-group-loading--load-on-demand',
+    kind: 'recipe',
+    task: 'layout',
+    title: 'Load a group without moving its neighbors',
+    description:
+      'Lazy-load group members with retry and cancellation, then place them locally while preserving the camera and nearby services.',
+    search:
+      'lazy group async delayed fetch host neighbor loader spinner empty error retry abort collapse remove stale response local placement keyboard focus camera',
+    test: 'lazy-group-loading.spec.ts#lazy-group-loading'
+  })
+})
+targets.push({
   relative: 'apps/storybook/src/recipes/shared-corridors.ts',
   verifyTypeEvidence: true,
   story: claim({
@@ -1320,6 +1406,21 @@ targets.push({
     search:
       'edge bundling corridor shared routing picking direction source references minimum length node budget fallback individual',
     test: 'shared-corridors.spec.ts#shared-corridors'
+  })
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/revision-playback.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'revision-playback--play-revisions',
+    kind: 'recipe',
+    task: 'explore',
+    title: 'Play graph revisions without losing context',
+    description:
+      'Step through four revisions on one graph and inspect stable IDs, remembered coordinates, selection and camera.',
+    search:
+      'revision playback comparison reconcile sequence topology motion pause reset versions position memory',
+    test: 'revision-playback.spec.ts#revision-playback'
   })
 })
 const typeEvidence = connectPublicReferences(sourceInventory, targets)

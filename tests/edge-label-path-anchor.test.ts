@@ -8,6 +8,7 @@ import {
 import {
   CanvasGraphRenderer,
   createViewport,
+  distanceToEdgePath,
   pathAnchorCandidates,
   pickRenderLabel,
   resolveEdgeGeometries,
@@ -51,6 +52,15 @@ const endLabels = (
   }
 ]
 const measure = (text: string) => ({ width: Array.from(text).length * 7 })
+const pilotLabelStyle = {
+  'graphora:style': {
+    label: {
+      rotation: 'along-edge',
+      backgroundStroke: '#f00',
+      backgroundStrokeWidth: 6
+    }
+  }
+} as const
 
 function frame(options: Partial<GraphEngineOptions> = {}): RenderSnapshot {
   let rendered!: RenderSnapshot
@@ -781,5 +791,301 @@ describe('path-anchored edge labels', () => {
       expect(engine.getAdditionalLabels()).toBe(saved)
     }
     engine.destroy()
+  })
+})
+
+describe('pilot edge label compatibility', () => {
+  it.each([
+    ['top to bottom', 'top', 'bottom'],
+    ['bottom to top', 'bottom', 'top']
+  ] as const)(
+    'uses +90° for both opt-ins on a vertical path %s',
+    (_, source, target) => {
+      const result = frame({
+        graph: {
+          nodes: [
+            { id: 'alias-top', position: { x: -100, y: -80 } },
+            { id: 'alias-bottom', position: { x: -100, y: 80 } },
+            { id: 'native-top', position: { x: 100, y: -80 } },
+            { id: 'native-bottom', position: { x: 100, y: 80 } }
+          ],
+          edges: [
+            {
+              id: 'vertical',
+              label: 'vertical',
+              source: 'alias-' + source,
+              target: 'alias-' + target,
+              attributes: pilotLabelStyle
+            },
+            {
+              id: 'plain',
+              label: 'plain',
+              source: 'native-' + source,
+              target: 'native-' + target
+            }
+          ]
+        },
+        additionalLabels: []
+      })
+      const { labels } = resolveRenderLabelLayouts(result, measure, {
+        mode: 'all'
+      })
+      expect(
+        labels.map(({ ownerId, rotation }) => [ownerId, rotation])
+      ).toEqual([
+        ['vertical', Math.PI / 2],
+        ['plain', undefined]
+      ])
+      expect(labels[0].backgroundBorderWidth).toBe(6)
+      expect(labels[1].backgroundBorderWidth).toBeUndefined()
+      const native = resolveRenderLabelLayouts(result, measure, {
+        mode: 'all',
+        edgeOrientation: 'along-path'
+      }).labels
+      expect(native.map((label) => label.rotation)).toEqual([
+        Math.PI / 2,
+        Math.PI / 2
+      ])
+      const pilot = labels[0]
+      const borderOnly = {
+        x: pilot.screenPoint.x + pilot.textLayout.height / 2 + 2,
+        y: pilot.screenPoint.y
+      }
+      expect(pickRenderLabel(borderOnly, result, labels)?.label.ownerId).toBe(
+        'vertical'
+      )
+      expect(
+        pickRenderLabel({ ...borderOnly, x: borderOnly.x + 2 }, result, labels)
+      ).toBeNull()
+    }
+  )
+
+  it('tries the exact midpoint and retains its tangent while the opt-in route search moves a blocked pilot label', () => {
+    const input = frame({
+      graph: {
+        nodes: [
+          { id: 'a', position: { x: -160, y: -80 } },
+          { id: 'b', position: { x: 0, y: 100 } }
+        ],
+        edges: [
+          {
+            id: 'route',
+            source: 'a',
+            target: 'b',
+            label: 'Route',
+            attributes: pilotLabelStyle
+          }
+        ]
+      },
+      additionalLabels: []
+    })
+    const routed = {
+      ...input,
+      edges: input.edges.map((edge) => ({
+        ...edge,
+        route: [
+          { x: -160, y: -80 },
+          { x: 0, y: -80 },
+          { x: 0, y: 100 }
+        ]
+      }))
+    }
+    const geometry = resolveEdgeGeometries(routed)
+    const path = geometry.get('route')!
+    const placement = { mode: 'placement', maxPlacementMs: 1000 } as const
+    const routeMode = { ...placement, edgeLabelPlacement: 'on-path' } as const
+    const blockers = {
+      obstacles: [{ left: 280, right: 320, top: 96, bottom: 302 }]
+    }
+    const exact = resolveRenderLabelLayouts(
+      routed,
+      measure,
+      placement,
+      geometry
+    ).labels[0]
+    expect(exact.screenPoint.x).toBe(300)
+    expect(exact.screenPoint.y).toBeGreaterThan(120)
+    expect(exact.rotation).toBe(Math.PI / 2)
+    expect(
+      resolveRenderLabelLayouts(routed, measure, routeMode, geometry).labels[0]
+        .screenPoint
+    ).toEqual(exact.screenPoint)
+
+    const fixed = resolveRenderLabelLayouts(
+      routed,
+      measure,
+      placement,
+      geometry,
+      blockers
+    )
+    expect(fixed.placementReport?.placements[0].status).toBe('conflict')
+    const adapted = resolveRenderLabelLayouts(
+      routed,
+      measure,
+      routeMode,
+      geometry,
+      blockers
+    )
+    const label = adapted.labels[0]
+    expect(adapted.placementReport?.placements[0].status).toBe('placed')
+    expect(label.screenPoint.x).toBeLessThan(280)
+    expect(label.screenPoint.y).toBe(120)
+    expect(distanceToEdgePath(label.screenPoint, path)).toBeLessThan(0.01)
+    expect(label.rotation).toBe(Math.PI / 2)
+    expect(label.backgroundBorderWidth).toBe(6)
+    expect(
+      pickRenderLabel(label.screenPoint, routed, adapted.labels)?.label.ownerId
+    ).toBe('route')
+
+    const ordinary = {
+      ...routed,
+      labels: routed.labels.map((item) => ({
+        ...item,
+        style: { ...item.style, rotation: undefined }
+      }))
+    }
+    const unrotated = resolveRenderLabelLayouts(
+      ordinary,
+      measure,
+      routeMode,
+      geometry,
+      blockers
+    ).labels[0]
+    expect(distanceToEdgePath(unrotated.screenPoint, path)).toBeLessThan(0.01)
+    expect(unrotated.rotation).toBeUndefined()
+    const native = resolveRenderLabelLayouts(
+      ordinary,
+      measure,
+      { ...routeMode, edgeOrientation: 'along-path' },
+      geometry,
+      blockers
+    ).labels[0]
+    expect(native.screenPoint).toEqual(label.screenPoint)
+    expect(native.rotation).toBe(Math.PI / 2)
+  })
+
+  it('uses host overlap for route search and honors an explicit per-label avoid on the same route', () => {
+    const input = frame({
+      graph: {
+        nodes: [
+          { id: 'a', position: { x: -210, y: 0 } },
+          { id: 'b', position: { x: 210, y: 0 } }
+        ],
+        edges: ['first', 'allow', 'avoid'].map((id) => ({
+          id,
+          source: 'a',
+          target: 'b',
+          label: id,
+          attributes: {
+            'graphora:style': {
+              label: {
+                rotation: 'along-edge',
+                ...(id === 'first' ? {} : { pathLabelOverlap: id })
+              }
+            }
+          }
+        }))
+      },
+      additionalLabels: []
+    })
+    const routed = {
+      ...input,
+      edges: input.edges.map((edge) => ({
+        ...edge,
+        route: [
+          { x: -210, y: 0 },
+          { x: 210, y: 0 }
+        ]
+      }))
+    }
+    const { labels } = resolveRenderLabelLayouts(routed, measure, {
+      mode: 'placement',
+      edgeLabelPlacement: 'on-path',
+      maxPlacementMs: 1000
+    })
+    expect(labels).toHaveLength(3)
+    expect(labels[0].screenPoint).toEqual(labels[1].screenPoint)
+    expect(labels[2].screenPoint.x).not.toBe(labels[0].screenPoint.x)
+    expect(labels[2].screenPoint.y).toBe(labels[0].screenPoint.y)
+  })
+
+  it('gives the pilot midpoint and explicit horizontal opt-out precedence over native orientation', () => {
+    const result = frame({
+      additionalLabels: [
+        {
+          id: 'pilot',
+          ownerType: 'edge',
+          ownerId: 'call',
+          text: 'Pilot',
+          style: { rotation: 'along-edge' },
+          pathAnchor: { position: 'source' }
+        },
+        {
+          id: 'none',
+          ownerType: 'edge',
+          ownerId: 'call',
+          text: 'Horizontal',
+          style: { rotation: 'none' },
+          screenOffset: { x: 20, y: 16 }
+        }
+      ]
+    })
+    const { labels } = resolveRenderLabelLayouts(result, measure, {
+      mode: 'all',
+      edgeOrientation: 'along-path'
+    })
+    expect(labels.find(({ id }) => id === 'pilot')).toMatchObject({
+      rotation: 0,
+      screenPoint: { x: 300, y: 200 }
+    })
+    expect(labels.find(({ id }) => id === 'none')).toMatchObject({
+      screenPoint: { x: 320, y: 216 }
+    })
+    expect(labels.find(({ id }) => id === 'none')?.rotation).toBeUndefined()
+  })
+
+  it('lets a pilot label cross an earlier ordinary box and still block a later avoidance label', () => {
+    const result = frame({
+      graph: {
+        nodes: ['a', 'b', 'c'].flatMap((id) => [
+          { id: id + '1', position: { x: -120, y: -70 } },
+          { id: id + '2', position: { x: 120, y: 70 } }
+        ]),
+        edges: ['a', 'b', 'c'].map((id) => ({
+          id,
+          label: 'route ' + id,
+          source: id + '1',
+          target: id + '2',
+          ...(id === 'a'
+            ? {}
+            : {
+                attributes: {
+                  'graphora:style': {
+                    label: {
+                      ...pilotLabelStyle['graphora:style'].label,
+                      pathLabelOverlap: id === 'b' ? 'allow' : 'avoid'
+                    }
+                  }
+                }
+              })
+        }))
+      },
+      additionalLabels: []
+    })
+    const { labels } = resolveRenderLabelLayouts(result, measure)
+    // A separate edge's stroke still counts as an obstacle in placement mode.
+    const placed = resolveRenderLabelLayouts(result, measure, {
+      mode: 'placement',
+      maxPlacementMs: 1000
+    })
+    expect(
+      placed.placementReport?.placements.find(({ ownerId }) => ownerId === 'b')
+        ?.status
+    ).not.toBe('placed')
+    expect(labels.map(({ ownerId }) => ownerId)).toEqual(['a', 'b'])
+    expect(labels[0].screenPoint).toEqual(labels[1].screenPoint)
+    expect(
+      pickRenderLabel(labels[0].screenPoint, result, labels)?.label.ownerId
+    ).toBe('b')
   })
 })

@@ -437,11 +437,28 @@ runnable example (`examples/vanilla/exploration/`).
 edges by endpoints, direction and an app-owned scalar tuple. Optional pure
 `weight` callbacks supply finite signed contributions; immutable aggregate
 provenance records Count, compensated Sum and every original edge key/weight.
-Singletons stay original. Source data is unchanged, and source selection remains
-recoverable when aggregation is disabled. Weight-only edits retain direct summary
+Ungrouped singletons stay original. Disabling aggregation restores individual
+edges in an ungrouped view. With collapsed groups, disabling aggregation removes
+the metrics while keeping grouped edges. Disable grouping as well to expose the
+original edges allowed by the filters. Weight-only edits retain direct summary
 selection; membership changes retire it.
 
-This bounded first slice excludes simultaneous grouping/projection and activity
-flow on summaries. Saved-view persistence requires an app-owned aggregation
-codec. See the [exploration guide](../../docs/concepts/reusable-exploration.md)
-for configuration, budgets and inspection.
+Pass an aggregation as the fourth argument to
+`setViewConfiguration(filters, grouping, undefined, aggregation)` to summarize
+collapsed group boundary edges. The existing grouped endpoints, direction and
+optional relationship classification determine the buckets. The weight callback
+receives the original edges. The business key callback is used for ungrouped
+semantic aggregation.
+
+Set `label` to a formatter or `false` to control the aggregate's primary
+label. An unconfigured grouped label keeps the existing grouping behavior.
+An edge style rule can hide the primary label while additional edge labels
+use their own visibility.
+Formatter failures report `GraphViewAggregationError.field === 'label'` and
+preserve the active view and configuration. Add `case 'label'` to exhaustive
+TypeScript handlers.
+
+Aggregation excludes simultaneous projection and activity flow on summaries.
+Saved-view persistence requires an app-owned aggregation codec. See the
+[exploration guide](../../docs/concepts/reusable-exploration.md) for
+configuration, budgets and inspection.

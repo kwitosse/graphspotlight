@@ -113,21 +113,26 @@ or <code>geo.setClustering(options | null)</code> groups anchors that are closer
 &quot;N locations&quot;. It is off by default and never changes source nodes, anchors,
 topology positions, selection or the camera.</p>
 <ul>
-<li>Deterministic: greedy by internal key in Mercator world pixels at a cluster
-zoom quantized to 0.5 steps with a hysteresis band (±0.35), so panning never
-changes membership and small zoom jitter never reclusters. Clustering itself
-never moves the camera; there is no cluster/camera feedback loop.</li>
-<li><code>getState().clusters</code> lists each cluster's stable id (derived from its first
-member key), <code>count</code>, original <code>members</code>/<code>memberKeys</code>, <code>bounds</code> and a
-synthetic <code>anchor</code> (Mercator mean, unwrapped around the first member so a
-dateline cluster is not averaged through Greenwich).</li>
+<li>Greedy grouping runs in stable internal key order. It uses the same flat map
+projection and world copies as the node markers, with distances normalized
+to a zoom quantized in 0.5 steps with a ±0.35 hysteresis band. Panning across
+a world-copy boundary can change membership. Ordinary camera movement within
+the same set of drawn copies preserves membership at a fixed cluster zoom.</li>
+<li><code>getState().clusters</code> reports the ordered original <code>members</code> and <code>memberKeys</code>,
+count, bounds and synthetic anchor. The ID is based on the first member key
+in that order and disambiguated from source keys. The anchor is the mean of
+the drawn Mercator positions, including when they form a group over the
+dateline.</li>
 <li>Edges inside one cluster are omitted (<code>cluster-internal</code>); several edges
 between the same pair of endpoints after clustering are drawn once and the
 rest omitted (<code>cluster-aggregate</code>). Edge picks still report the original edge.</li>
 <li>Member selection/highlight is lifted onto the marker. <code>pickGeo</code> on a marker
 returns <code>cluster</code> with a canvas hit; native input fits the members by default
 (<code>fitGeoCluster</code>), or calls <code>onClusterClick</code> instead. Apps should also offer a
-list of clusters as the keyboard path (see the visitor example).</li>
+list of clusters as the keyboard path. The optional <code>attachGeoClusterList</code>
+presenter opens members in pages of twelve, supports map clicks via
+<code>onClusterClick</code> and returns an original ID on selection. Dispose it before
+retiring its input and adapter. See the integration guide for the recipe.</li>
 <li>Clusters that cannot split by zooming (identical locations, or the host's
 maximum zoom) with at most <code>spiderfyMax</code> members (default 12) are fanned out
 around a small marker at their true location. The offset is presentation

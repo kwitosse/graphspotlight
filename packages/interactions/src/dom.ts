@@ -1,10 +1,23 @@
-import type { RawGraph } from '@graphspotlight/core'
-import type { GraphRenderer } from '@graphspotlight/renderer'
+import type { GraphId, RawGraph } from '@graphspotlight/core'
+import {
+  resolveGraphItemAnchor,
+  screenToWorld,
+  type GraphRenderer,
+  type PickResult,
+  type ScreenPoint
+} from '@graphspotlight/renderer'
+import { startPan, updatePan, type PanState } from './pan-zoom.js'
+import {
+  contextMenuEventFromPick,
+  isClickWithinDragThreshold,
+  type GraphContextMenuEvent
+} from './pointer-events.js'
 import {
   createGraphInputController,
   type GraphInputHost,
   type GraphInputController,
   type GraphInputControllerOptions,
+  type GraphInputPanLifecycleEvent,
   type GraphPointerInput
 } from './pointer-controller.js'
 import {
@@ -69,7 +82,32 @@ export interface GraphDomInputOptions<
   /** Original host data, before an optional layout or local source edits. */
   readonly initialGraph?: RawGraph<N, E>
   readonly onDeferredGraphUpdateError?: (error: unknown) => void
+  /** Return true or prevent the native event when the host opens a menu. */
+  readonly onContextMenu?: (
+    event: GraphContextMenuEvent<N, E> & {
+      readonly nativeEvent: MouseEvent | KeyboardEvent
+    }
+  ) => unknown
+  /**
+   * 'native' lets the host decide synchronously when the browser requests a
+   * menu. 'after-secondary-press' gives opted-in right-button pan priority
+   * and can reserve the early native menu. Defaults to the latter only
+   * when rightButtonPan is enabled.
+   */
+  readonly contextMenuTiming?: 'native' | 'after-secondary-press'
+  /** Include visible renderer geometry in menu requests. Default false. */
+  readonly includeItemAnchor?: boolean
+  /** Suppress graph menu requests during a host-owned gesture. */
+  readonly contextMenuBlocked?: () => boolean
+  /** Pan with the right mouse button after the drag threshold. Default false. */
+  readonly rightButtonPan?: boolean
+  /** Show a pointer over graph items and a grabbing cursor while panning. Default false. */
+  readonly cursorFeedback?: boolean
 }
+
+// Editing can offer a normal viewer press and take it over after movement.
+// Both SDK packages see the original DOM event, including through React.
+const nodeBodyPressKey = Symbol.for('graphspotlight.editing.nodeBodyPress')
 
 /** Apply the shared DOM ownership and focus rules for an accepted pointer down. */
 export function handleGraphPointerDown(
@@ -87,6 +125,18 @@ export function handleGraphPointerDown(
   )
     return
   if (!controller.pointerDown(input)) return
+  const press = input.nativeEvent
+    ? (Reflect.get(input.nativeEvent, nodeBodyPressKey) as
+        { releaseViewerPress?: () => void } | undefined)
+    : undefined
+  if (
+    press &&
+    'pointerCancel' in controller &&
+    typeof controller.pointerCancel === 'function'
+  ) {
+    const { pointerCancel } = controller
+    press.releaseViewerPress = () => pointerCancel(input.pointerId)
+  }
   preventDefault()
   if (focusOnPointerDown) surface.focus?.({ preventScroll: true })
 }
@@ -116,7 +166,10 @@ function hasGraphSource<N, E>(
 export function attachGraphInput<N, E>(
   surface: HTMLElement,
   host: GraphInputHost<N, E>,
-  renderer: Pick<GraphRenderer<N, E>, 'pick'>,
+  renderer: Pick<
+    GraphRenderer<N, E>,
+    'pick' | 'getItemAnchor' | 'getItemAnchorResult'
+  >,
   options: GraphDomInputOptions<N, E> = {}
 ): GraphDomInputHandle<N, E> {
   const resolvePolicy = () =>
@@ -128,12 +181,149 @@ export function attachGraphInput<N, E>(
     resolvePolicy().touchOwnership === 'page' || resolvePolicy().touch === false
       ? 'auto'
       : 'none'
+  const captured = new Set<number>()
+  let lastItem: { type: 'node' | 'edge'; id: GraphId } | null = null
+  let graphTouchMenu = false
+  let disposed = false
+  let suppressRightMenu = false
+  let preventLateRightMenu = false
+  const deferSecondaryMenu =
+    options.rightButtonPan === true && options.contextMenuTiming !== 'native'
+
+  let keyboardMenu: 'accepted' | 'declined' | undefined
+  let pointerOverItem = false
+  let panning = false
+  type InlineCursor = { value: string; priority: string }
+  let cursor: { before: InlineCursor; written: InlineCursor } | undefined
+  let cursorYielded = false
+  const setCursor = (next: string | null) => {
+    if (!options.cursorFeedback) return
+    const current = {
+      value: surface.style.getPropertyValue('cursor'),
+      priority: surface.style.getPropertyPriority('cursor')
+    }
+    if (
+      cursor &&
+      (cursor.written.value !== current.value ||
+        cursor.written.priority !== current.priority)
+    ) {
+      cursor = undefined
+      cursorYielded = true
+    }
+    if (next === null) {
+      if (cursor)
+        surface.style.setProperty(
+          'cursor',
+          cursor.before.value,
+          cursor.before.priority
+        )
+      cursor = undefined
+      cursorYielded = false
+      return
+    }
+    if (cursorYielded) return
+    const before = cursor?.before ?? current
+    const written = { value: next, priority: before.priority }
+    surface.style.setProperty('cursor', written.value, written.priority)
+    cursor = { before, written }
+  }
+  const updateCursor = () =>
+    setCursor(panning ? 'grabbing' : pointerOverItem ? 'pointer' : null)
+  const publishPan = (event: GraphInputPanLifecycleEvent) => {
+    panning = event.phase === 'started'
+    updateCursor()
+    options.onPanLifecycle?.(event)
+  }
+  let rightPress: {
+    readonly id: number
+    readonly point: ScreenPoint
+    readonly panEnabled: boolean
+    moved?: boolean
+    pan?: PanState
+    releaseMotion?: () => void
+    menu?: MouseEvent
+    handledMenu?: 'accepted' | 'declined'
+  } | null = null
+  const pick = (point: ScreenPoint) =>
+    host.pick === undefined ? renderer.pick(point) : host.pick(point)
+  const connectionOwners = Symbol.for('graphspotlight.editing.connectionOwners')
+  const menuBlocked = () => {
+    if (disposed || options.contextMenuBlocked?.() === true) return true
+    const owners = Reflect.get(surface, connectionOwners) as
+      Set<() => boolean> | undefined
+    for (const ownsConnection of owners ?? []) {
+      if (ownsConnection()) return true
+    }
+    return false
+  }
+  const publishMenu = (
+    picked: PickResult<N, E> | null,
+    nativeEvent: MouseEvent | KeyboardEvent,
+    trigger: 'pointer' | 'keyboard'
+  ): boolean => {
+    if (!options.onContextMenu || menuBlocked()) return false
+    const viewport = host.getViewport()
+    const placement =
+      options.includeItemAnchor &&
+      (picked?.type === 'node' || picked?.type === 'edge')
+        ? resolveGraphItemAnchor(
+            renderer,
+            {
+              type: picked.type,
+              id: picked.type === 'node' ? picked.nodeId : picked.edgeId
+            },
+            viewport
+          )
+        : undefined
+    const event = contextMenuEventFromPick(picked, viewport, {
+      trigger,
+      anchor: placement?.status === 'visible' ? placement.anchor : undefined
+    })
+    if (!event) return false
+    const wasPrevented = nativeEvent.defaultPrevented
+    const handled = options.onContextMenu({ ...event, nativeEvent })
+    const accepted =
+      handled === true ||
+      (handled !== false && !wasPrevented && nativeEvent.defaultPrevented)
+    if (accepted && nativeEvent.type !== 'pointerdown')
+      nativeEvent.preventDefault()
+    return accepted
+  }
   const controller = createGraphInputController(host, renderer, {
     ...options,
+    onPanLifecycle:
+      options.cursorFeedback || options.onPanLifecycle ? publishPan : undefined,
+    onHoverChange(picked) {
+      pointerOverItem = picked?.type === 'node' || picked?.type === 'edge'
+      updateCursor()
+      options.onHoverChange?.(picked)
+    },
+    onClick(picked, input) {
+      lastItem =
+        picked?.type === 'node' || picked?.type === 'edge'
+          ? {
+              type: picked.type,
+              id: picked.type === 'node' ? picked.nodeId : picked.edgeId
+            }
+          : null
+      options.onClick?.(picked, input)
+    },
+    onLongPress:
+      options.onLongPress || options.onContextMenu
+        ? (picked, input) => {
+            options.onLongPress?.(picked, input)
+            if (!disposed && input.nativeEvent)
+              graphTouchMenu = publishMenu(picked, input.nativeEvent, 'pointer')
+          }
+        : undefined,
     onCapture(id, active) {
-      if (active) surface.setPointerCapture?.(id)
-      else if (surface.hasPointerCapture?.(id))
-        surface.releasePointerCapture(id)
+      if (active) {
+        captured.add(id)
+        surface.setPointerCapture?.(id)
+      } else {
+        captured.delete(id)
+        if (surface.hasPointerCapture?.(id)) surface.releasePointerCapture(id)
+      }
       if (!active) updates?.captureReleased()
       options.onCapture?.(id, active)
     }
@@ -149,6 +339,10 @@ export function attachGraphInput<N, E>(
     const box = surface.getBoundingClientRect()
     return { x: event.clientX - box.left, y: event.clientY - box.top }
   }
+  const inside = (at: ScreenPoint) => {
+    const { width, height } = host.getViewport()
+    return at.x >= 0 && at.y >= 0 && at.x < width && at.y < height
+  }
   const input = (event: PointerEvent): GraphPointerInput => ({
     pointerId: event.pointerId,
     pointerType: event.pointerType,
@@ -163,7 +357,129 @@ export function attachGraphInput<N, E>(
     ctrlKey: event.ctrlKey,
     metaKey: event.metaKey
   })
+  const finishRight = (reason?: string, at?: ScreenPoint) => {
+    const press = rightPress
+    if (!press) return
+    rightPress = null
+    const outside = at !== undefined && !inside(at)
+    suppressRightMenu =
+      reason !== undefined ||
+      outside ||
+      press.moved === true ||
+      press.pan !== undefined ||
+      press.menu !== undefined ||
+      press.handledMenu !== undefined
+    preventLateRightMenu =
+      press.handledMenu === 'accepted' ||
+      (deferSecondaryMenu && press.panEnabled)
+    const errors: unknown[] = []
+    for (const cleanup of [
+      press.releaseMotion,
+      () => {
+        if (surface.hasPointerCapture?.(press.id))
+          surface.releasePointerCapture(press.id)
+      },
+      () => {
+        if (press.pan !== undefined)
+          publishPan(
+            reason === undefined
+              ? { phase: 'completed' }
+              : { phase: 'cancelled', reason }
+          )
+      }
+    ]) {
+      try {
+        cleanup?.()
+      } catch (error) {
+        errors.push(error)
+      }
+    }
+    if (errors.length === 1) throw errors[0]
+    if (errors.length > 1)
+      throw new AggregateError(errors, 'Secondary pan cleanup failed.')
+    if (
+      reason === undefined &&
+      !outside &&
+      !press.moved &&
+      press.pan === undefined &&
+      !menuBlocked() &&
+      press.menu
+    )
+      publishMenu(pick(point(press.menu)), press.menu, 'pointer')
+  }
+  const moveRight = (at: ScreenPoint) => {
+    const press = rightPress
+    if (!press || press.handledMenu === 'accepted') return
+    const policy = resolvePolicy()
+    if (!press.panEnabled) {
+      if (!isClickWithinDragThreshold(press.point, at, policy.dragThresholdPx))
+        press.moved = true
+      return
+    }
+    if (policy.pan === false) {
+      finishRight('policy-changed')
+      return
+    }
+    if (!press.pan) {
+      if (isClickWithinDragThreshold(press.point, at, policy.dragThresholdPx))
+        return
+      host.setViewport(host.getViewport())
+      if (rightPress !== press) return
+      const initialPan = startPan({
+        pointerId: press.id,
+        screenPoint: press.point,
+        viewport: host.getViewport()
+      }).state
+      const release = host.acquireMotion?.('pan')
+      if (rightPress !== press) {
+        release?.()
+        return
+      }
+      press.releaseMotion = release
+      press.pan = initialPan
+      publishPan({ phase: 'started' })
+      if (rightPress !== press) return
+    }
+    const update = updatePan(press.pan, {
+      pointerId: press.id,
+      screenPoint: at
+    })
+    press.pan = update.state
+    if (update.changed && update.viewport) {
+      host.setViewport(update.viewport)
+      options.onViewportChange?.(host.getViewport())
+    }
+  }
   const down = (event: PointerEvent) => {
+    if (rightPress) return
+    suppressRightMenu = false
+    preventLateRightMenu = false
+    graphTouchMenu = false
+    keyboardMenu = undefined
+    const panEnabled = !!options.rightButtonPan && resolvePolicy().pan !== false
+    if (
+      (panEnabled || options.onContextMenu) &&
+      !menuBlocked() &&
+      captured.size === 0 &&
+      !event.defaultPrevented &&
+      event.isPrimary !== false &&
+      event.pointerType === 'mouse' &&
+      event.button === 2 &&
+      isGraphInputTarget(surface, event.target)
+    ) {
+      rightPress = { id: event.pointerId, point: point(event), panEnabled }
+      if (!panEnabled) return
+      try {
+        surface.setPointerCapture?.(event.pointerId)
+      } catch {
+        rightPress = null
+        return
+      }
+      if (options.focusOnPointerDown !== false)
+        surface.focus?.({ preventScroll: true })
+      else event.preventDefault()
+      return
+    }
     handleGraphPointerDown(
       surface,
       controller,
@@ -173,28 +489,158 @@ export function attachGraphInput<N, E>(
     )
   }
   const move = (event: PointerEvent) => {
+    if (rightPress) {
+      if (rightPress.id !== event.pointerId) return
+      if ((event.buttons & 2) === 0) finishRight('pointer-buttons-released')
+      else {
+        moveRight(point(event))
+        if (rightPress?.pan) event.preventDefault()
+      }
+      return
+    }
     if (controller.pointerMove(input(event))) event.preventDefault()
   }
   const up = (event: PointerEvent) => {
+    if (rightPress) {
+      if (rightPress.id !== event.pointerId) return
+      const at = point(event)
+      moveRight(at)
+      if (rightPress?.pan) event.preventDefault()
+      finishRight(undefined, at)
+      return
+    }
     if (controller.pointerUp(input(event))) event.preventDefault()
   }
-  const cancel = (event: PointerEvent) =>
+  const cancel = (event: PointerEvent) => {
+    if (rightPress?.id === event.pointerId) finishRight('pointer-cancel')
     controller.pointerCancel(event.pointerId)
-  const lostCapture = (event: PointerEvent) =>
+  }
+  const lostCapture = (event: PointerEvent) => {
+    if (rightPress?.id === event.pointerId) finishRight('lost-pointer-capture')
     controller.pointerCancel(event.pointerId, 'lost-pointer-capture')
-  const leave = () => controller.pointerLeave()
-  const escape = (event: KeyboardEvent) => {
-    if (isGraphGestureEscape(event) && controller.cancelGesture('escape')) {
-      event.preventDefault()
-      event.stopImmediatePropagation()
+  }
+  const contextMenu = (event: MouseEvent) => {
+    if (event.defaultPrevented || !isGraphInputTarget(surface, event.target))
+      return
+    if (keyboardMenu && event.button !== 2 && !event.ctrlKey) {
+      if (keyboardMenu === 'accepted') event.preventDefault()
+      keyboardMenu = undefined
+      return
     }
+    if ('pointerType' in event && event.pointerType === 'touch') {
+      if (
+        options.onContextMenu &&
+        graphTouchMenu &&
+        resolvePolicy().touchOwnership !== 'page'
+      )
+        event.preventDefault()
+      return
+    }
+    if (event.button === 2 && suppressRightMenu) {
+      if (preventLateRightMenu) event.preventDefault()
+      suppressRightMenu = false
+      preventLateRightMenu = false
+      return
+    }
+    if (menuBlocked() || captured.size > 0) return
+    const at = point(event)
+    if (event.button === 2 && rightPress) {
+      const press = rightPress
+      if (deferSecondaryMenu && press.panEnabled) {
+        event.preventDefault()
+        if (!press.pan && !press.moved) press.menu = event
+      } else if (press.handledMenu === 'accepted') event.preventDefault()
+      else if (
+        press.handledMenu === undefined &&
+        !press.pan &&
+        !press.moved &&
+        inside(at)
+      ) {
+        // The browser decides now. A handler that opens a menu owns the
+        // press; a handler that declines leaves the native action available.
+        press.handledMenu = publishMenu(pick(at), event, 'pointer')
+          ? 'accepted'
+          : 'declined'
+      }
+      return
+    }
+    if (inside(at)) publishMenu(pick(at), event, 'pointer')
+  }
+  const menuKey = (event: KeyboardEvent) => {
+    keyboardMenu = undefined
+    if (
+      event.target !== surface ||
+      event.defaultPrevented ||
+      event.repeat ||
+      rightPress !== null ||
+      captured.size > 0 ||
+      menuBlocked() ||
+      event.isComposing ||
+      event.altKey ||
+      event.ctrlKey ||
+      event.metaKey ||
+      (event.key !== 'ContextMenu' && !(event.shiftKey && event.key === 'F10'))
+    )
+      return
+    const { selectedNodeIds, selectedEdgeIds } = host.getInteractionState()
+    const lastSelection =
+      lastItem &&
+      (lastItem.type === 'node' ? selectedNodeIds : selectedEdgeIds).includes(
+        lastItem.id
+      )
+        ? lastItem
+        : selectedNodeIds.length > 0
+          ? { type: 'node' as const, id: selectedNodeIds.at(-1)! }
+          : selectedEdgeIds.length > 0
+            ? { type: 'edge' as const, id: selectedEdgeIds.at(-1)! }
+            : undefined
+    const focused = host.pickFocused?.(lastSelection, true)
+    if (focused?.type === 'node' || focused?.type === 'edge') {
+      keyboardMenu = publishMenu(focused, event, 'keyboard')
+        ? 'accepted'
+        : 'declined'
+      return
+    }
+    const view = host.getViewport()
+    const fallback = {
+      x: Math.min(16, view.width / 2),
+      y: Math.min(16, view.height / 2)
+    }
+    keyboardMenu = publishMenu(
+      {
+        type: 'canvas',
+        screenPoint: fallback,
+        worldPoint: screenToWorld(view, fallback)
+      },
+      event,
+      'keyboard'
+    )
+      ? 'accepted'
+      : 'declined'
+  }
+  const leave = () => {
+    if (rightPress && !rightPress.panEnabled) finishRight('pointer-left')
+    controller.pointerLeave()
+  }
+  const escape = (event: KeyboardEvent) => {
+    if (!isGraphGestureEscape(event)) return
+    if (rightPress) finishRight('escape')
+    else if (!controller.cancelGesture('escape')) return
+    event.preventDefault()
+    event.stopImmediatePropagation()
   }
   const wheel = (event: WheelEvent) => {
-    if (event.defaultPrevented || !isGraphWheelTarget(surface, event.target))
+    if (
+      rightPress ||
+      event.defaultPrevented ||
+      !isGraphWheelTarget(surface, event.target)
+    )
       return
+    // Firefox can normalize legacy delta getters until deltaMode is read.
+    const mode = event.deltaMode
     if (
       controller.wheel(point(event), event.deltaY, event.ctrlKey, {
-        mode: event.deltaMode,
+        mode,
         pageHeight: surface.clientHeight
       })
     )
@@ -217,7 +663,9 @@ export function attachGraphInput<N, E>(
   surface.addEventListener('pointerleave', leave)
   surface.addEventListener('wheel', wheel, { passive: false })
   surface.addEventListener('keydown', escape, true)
-  let disposed = false
+  if (options.onContextMenu) surface.addEventListener('keydown', menuKey)
+  if (options.onContextMenu || options.rightButtonPan)
+    surface.addEventListener('contextmenu', contextMenu)
   const detach = () => {
     if (disposed) return
     disposed = true
@@ -231,11 +679,18 @@ export function attachGraphInput<N, E>(
     surface.removeEventListener('pointerleave', leave)
     surface.removeEventListener('wheel', wheel)
     surface.removeEventListener('keydown', escape, true)
+    surface.removeEventListener('keydown', menuKey)
+    surface.removeEventListener('contextmenu', contextMenu)
     try {
-      controller.dispose()
+      finishRight('disposed')
     } finally {
-      if (surface.style.touchAction === touchAction)
-        surface.style.touchAction = previousTouchAction
+      try {
+        controller.dispose()
+      } finally {
+        setCursor(null)
+        if (surface.style.touchAction === touchAction)
+          surface.style.touchAction = previousTouchAction
+      }
     }
   }
   return Object.assign(detach, {

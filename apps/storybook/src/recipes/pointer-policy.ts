@@ -167,6 +167,10 @@ export function mountPointerPolicy(
   const interactive: GraphInputHost<Service> = {
     getViewport: () => engine.getViewport(),
     setViewport: (viewport) => engine.setViewport(viewport),
+    setZoomViewport: (viewport) => {
+      if (native.setZoomViewport) return native.setZoomViewport(viewport)
+      return native.setViewport(viewport)
+    },
     getInteractionState: () => engine.getInteractionState(),
     setInteractionState: (state) => engine.setInteractionState(state),
     canDragNode: (id) => engine.canDragNode(id),
@@ -246,6 +250,7 @@ export function mountPointerPolicy(
         wheelZoomSensitivity: 0.005,
         wheelZoomDuringGesture: true,
         wheelLineHeightPx: 18,
+        wheelLineStepFactor: 1.2,
         pinchZoomSensitivity: 0.01,
         middleButtonPan: true,
         doubleClickZoom: 1.35,
@@ -404,9 +409,10 @@ export function mountPointerPolicy(
   host.addEventListener(
     'wheel',
     (event) => {
+      const mode = event.deltaMode
       if (
         controller.wheel(point(event), event.deltaY, event.ctrlKey, {
-          mode: event.deltaMode,
+          mode,
           pageHeight: host.clientHeight
         })
       )

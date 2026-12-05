@@ -39,6 +39,45 @@ function snapshot(): RenderSnapshot {
 }
 
 describe('bounded plain-text label layout', () => {
+  it('keeps screen borders centered and world borders inside the measured block', () => {
+    const base = snapshot()
+    const source = base.labels[0]!
+    const input = {
+      ...base,
+      viewport: { ...base.viewport, zoom: 0.25 },
+      labels: [
+        {
+          ...source,
+          style: {
+            ...source.style,
+            backgroundStroke: '#246',
+            backgroundStrokeWidth: 2
+          }
+        }
+      ]
+    }
+    const [label] = resolveRenderLabelLayouts(input, measure, {
+      mode: 'all',
+      worldSize: { minPixels: 8, minBackgroundStrokePixels: 3 }
+    }).labels
+    expect(label.style.fontSize).toBe(8)
+    expect(label.authoredFontSize).toBe(source.style.fontSize)
+    expect(label.backgroundStrokeWidth).toBe(3)
+    expect(label.backgroundBorderWidth).toBeUndefined()
+    expect(label.screenExtent).toBeUndefined()
+
+    const [screen] = resolveRenderLabelLayouts(input, measure, {
+      mode: 'all'
+    }).labels
+    expect(screen.style.fontSize).toBe(source.style.fontSize)
+    expect(screen.backgroundBorderWidth).toBe(2)
+    expect(screen.backgroundStrokeWidth).toBe(2)
+    expect(screen.screenExtent).toEqual({
+      width: screen.textLayout.width + 2,
+      height: screen.textLayout.height + 2
+    })
+  })
+
   it('preserves explicit CRLF/CR/LF and empty lines without changing full text', () => {
     const text = 'one\r\ntwo\r\n\nthree\rfour'
     const result = layoutLabelText(text, style, measure)
@@ -114,6 +153,33 @@ describe('bounded plain-text label layout', () => {
     expect(result.width).toBe(41)
     expect(result.height).toBe(49)
     expect(result.lines[1].baseline - result.lines[0].baseline).toBe(20)
+  })
+  it('extends the measured backing by side and offsets text inside the backing', () => {
+    const symmetric = layoutLabelText(
+      'a\nb',
+      { ...style, backgroundPadding: 4 },
+      measure
+    )
+    const asymmetric = layoutLabelText(
+      'a\nb',
+      {
+        ...style,
+        backgroundPadding: 4,
+        backgroundInsets: { left: 12, right: 0, top: 8 }
+      },
+      measure
+    )
+    expect(asymmetric.width).toBe(symmetric.width + 4)
+    expect(asymmetric.height).toBe(symmetric.height + 4)
+    expect(asymmetric.lines.map((line) => line.x)).toEqual([6, 6])
+    expect(asymmetric.lines[0].baseline).toBe(symmetric.lines[0].baseline + 2)
+    expect(() =>
+      layoutLabelText(
+        'a',
+        { ...style, backgroundInsets: { right: -1 } },
+        measure
+      )
+    ).toThrow(RangeError)
   })
   it('caps input work while preserving the source reference and surrogate pairs', () => {
     const measureText = vi.fn(measure)

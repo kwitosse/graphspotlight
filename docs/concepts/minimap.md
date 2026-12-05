@@ -30,6 +30,30 @@ drag. Graph-bound or minimap-size changes end the current drag safely.
 Disable, dispose and engine destruction release DOM/listeners/pointer capture.
 HTML-layer lifecycle also cleans up across unmount/remount. The widget is
 excluded from main Canvas image export through the existing omitted-layer list.
+
+### Share one container across graph views
+
+Keep the overview container owned by the application. Dispose the previous
+extension handle before creating a fresh plugin with the next renderer and
+installing it on the next engine. An installation binds its callbacks to that
+engine. Both engines can stay alive when the app switches between views.
+
+```ts
+const returnFocus = overviewElement.contains(
+  overviewElement.ownerDocument.activeElement
+)
+previousOverview.dispose()
+const nextOverview = installGraphExtension(
+  nextEngine,
+  createMinimapPlugin({ renderer: nextRenderer, container: overviewElement })
+)
+if (returnFocus) viewSwitchButton.focus()
+```
+
+The application chooses a stable focus target when it removes a focused
+overview. A fresh overview leaves external focus where the application put it.
+Dispose `nextOverview` when leaving that view.
+
 The overview defaults to points and straight edges. Set the plugin's
 `appearance` at creation or call `setAppearance` to change colors, show
 resolved graph shapes, or use custom node Canvas visuals above a pixel threshold.

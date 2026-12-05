@@ -89,6 +89,8 @@ export type {
   DiagramToolKind,
   DiagramToolsController,
   DiagramToolsOptions,
+  LegacyDiagramToolsController,
+  LegacyDiagramToolsOptions,
   NodePaletteOptions
 } from './tools.js'
 
@@ -96,6 +98,11 @@ export type {
   ResizeCorner,
   RectangleResizeOptions
 } from './rectangle-resize.js'
+
+export type {
+  LegacyRectangleResizeOptions,
+  RectangleResizeHandle
+} from './legacy-rectangle-resize.js'
 
 export {
   commitNodeArrangement,

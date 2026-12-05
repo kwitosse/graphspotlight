@@ -260,7 +260,20 @@ test('the packed Vue 2.7 example selects, updates and remounts its canvas', asyn
   await expect(example.getByLabel('Selection', { exact: true })).toHaveText(
     'source'
   )
+  const companion = example.getByRole('region', {
+    name: 'Relationship graph items'
+  })
+  const navigation = example.getByRole('group', {
+    name: 'Relationship overview navigation'
+  })
+  await expect(
+    companion.getByRole('checkbox', { name: 'Select node Source' })
+  ).toBeChecked()
+  await expect(navigation).toHaveAttribute('data-node-count', '2')
   await example.getByRole('button', { name: 'Update graph' }).click()
+  await expect(
+    companion.getByRole('button', { name: 'Focus node Target 1' })
+  ).toBeVisible()
   await example.getByRole('button', { name: 'Wider view' }).click()
   await expect(
     example.getByRole('button', { name: 'Closer view' })
@@ -268,8 +281,11 @@ test('the packed Vue 2.7 example selects, updates and remounts its canvas', asyn
   await expect(canvas).toHaveCount(1)
   await example.getByRole('button', { name: 'Unmount graph' }).click()
   await expect(canvas).toHaveCount(0)
+  await expect(navigation).toHaveCount(0)
+  await expect(companion).toHaveCount(0)
   await example.getByRole('button', { name: 'Mount graph' }).click()
   await expect(canvas).toHaveCount(1)
+  await expect(navigation).toHaveAttribute('data-node-count', '2')
   expect(errors).toEqual([])
   expect(external).toEqual([])
 })
@@ -971,6 +987,14 @@ test('semantic publication proves witnesses, contribution weights and rejected r
   await expect(report).toContainText('GraphViewAggregationError')
   await expect(report).toContainText('"field": "weight"')
   await expect(report).toContainText('"sourceUnaffected": true')
+  await page.getByLabel('View edges').selectOption('grouped')
+  await expect(report).toContainText('"count": 2')
+  await expect(report).toContainText('"sum": 40')
+  await expect(report).toContainText('"label": "Requests: 40"')
+  await expect(report).toContainText('"retainedPublishedView": true')
+  await page.getByLabel('Show group edge label').uncheck()
+  await expect(report).not.toContainText('Requests: 40')
+  await expect(report).toContainText('"sum": 40')
 })
 
 test('annotation ledger edits text, navigates owners and distinguishes rejection from committed observer failure', async ({
@@ -1089,6 +1113,27 @@ test('palette history handles keyboard placement and undo, and compares real lab
   await graph.press('Control+Shift+z')
   await expect(result).toContainText('"action": "redo"')
   await expect(result).toContainText('"id": "relay"')
+  const relay = page.getByRole('button', { name: 'Place monitoring relay' })
+  await relay.press('Space')
+  await expect(result).toContainText('added relay-2')
+  const [item, surface] = await Promise.all([
+    relay.boundingBox(),
+    graph.boundingBox()
+  ])
+  if (!item || !surface) throw new Error('The palette or graph is unavailable.')
+  await page.mouse.move(item.x + item.width / 2, item.y + item.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(
+    surface.x + surface.width / 2 + 38,
+    surface.y + surface.height / 2 + 17,
+    { steps: 6 }
+  )
+  await page.mouse.up()
+  await expect(result).toContainText('added relay-3')
+  const positioned = JSON.parse((await result.textContent())!).nodes.find(
+    (node: { id: string }) => node.id === 'relay-3'
+  )
+  expect(positioned.position).toEqual({ x: 50, y: 25 })
   await page
     .getByRole('button', { name: 'Rename and compare gateway label' })
     .click()
@@ -1430,6 +1475,7 @@ test('connection workbench commits a valid connection and rejects full and prote
     .getByRole('button', { name: 'Try editing the protected link' })
     .click()
   await expect(report).toContainText('"rejected": "read-only"')
+  await expect(report).toContainText('"endpoints": []')
   await page
     .getByRole('button', { name: 'Start and cancel a connection' })
     .click()

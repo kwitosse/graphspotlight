@@ -42,7 +42,8 @@ export const LayoutTransaction = {
         <p>
           Try a new layout in the Canvas. Compare picking and stored positions
           before applying or restoring it. Advance the animation clock in 25 ms
-          steps to inspect intermediate camera and layout state.
+          steps to inspect intermediate camera and layout state. Try Fit now or
+          wheel zoom during the layout that yields camera control.
         </p>
         <fieldset className="catalog-controls" disabled={busy}>
           <legend>Layout transaction</legend>
@@ -75,6 +76,26 @@ export const LayoutTransaction = {
             onClick={() => scene.current?.runMotion('layout animation')}
           >
             Animate a layout
+          </button>
+          <button
+            type="button"
+            onClick={() =>
+              scene.current?.runMotion('layout with manual zoom and fit')
+            }
+          >
+            Animate a layout with manual zoom and fit
+          </button>
+          <button
+            type="button"
+            onClick={() => scene.current?.runMotion('fit now')}
+          >
+            Fit now
+          </button>
+          <button
+            type="button"
+            onClick={() => scene.current?.runMotion('zoom now')}
+          >
+            Zoom now
           </button>
           <button
             type="button"
