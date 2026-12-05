@@ -118,6 +118,11 @@
     "description": "A hop limit controls how far the search reaches from a service.",
     "prompt": "Increase the maximum hops, then choose Explore."
   },
+  "vanilla-centrality-comparison": {
+    "title": "Compare which places rank highest",
+    "description": "Four measures highlight different places in the same two districts.",
+    "prompt": "Change Rank by, then limit the centrality work to see which scores are withheld."
+  },
   "vanilla-investigation-story": {
     "title": "Replay a saved investigation",
     "description": "Each saved step restores its graph view and note when the underlying data still matches.",

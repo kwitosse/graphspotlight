@@ -1,6 +1,7 @@
 {
   "batch-mutations": "vanilla-data-roundtrip",
   "bounded-traversal": "vanilla-bounded-traversal",
+  "bounded-centrality": "vanilla-centrality-comparison",
   "bounded-viewport": "vanilla-interaction",
   "business-data-builder": "vanilla-data-roundtrip",
   "callbacks": "react-callbacks",

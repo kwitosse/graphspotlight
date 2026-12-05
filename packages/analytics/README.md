@@ -30,6 +30,7 @@ Included helpers:
 - bridges and articulation points in an explicit undirected projection
 - seeded weighted label-propagation communities with explicit work limits
 - weighted PageRank with convergence diagnostics and dangling-node handling
+- bounded, normalized unweighted node betweenness and harmonic reachability
 - `analyzeWhatIf` and `getWhatIfStaleness`: hypothetical node/edge removal
   compared with the baseline (lost and rerouted nodes, baseline and
   alternative paths, work budget, topology-based stale check) without
@@ -71,6 +72,13 @@ stop at `maxEdgeVisits`. A budget stop keeps only proven routes
 (`status: 'edges'`) or a valid partial flow without a minimum cut. See the
 specification.
 
+## Shortest-path centrality
+
+`analyzeUnweightedCentrality(snapshot, options)` computes normalized unweighted
+node betweenness and harmonic reachability with explicit node, edge and work
+limits. Check for `status === 'complete'` before reading `scores`. See the
+[centrality comparison and budget contract](../../docs/guides/analytics.md#compare-shortest-path-centrality).
+
 ## Minimum-cost connection backbone
 
 ```ts
@@ -101,7 +109,7 @@ shows the backbone as highlights and lists the exact source edges.
 Non-goals:
 
 - renderer, engine, interaction, React, or Graphology dependencies
-- additional centrality families or modularity-optimization guarantees
+- weighted shortest-path centrality or modularity-optimization guarantees
 - Cytoscape.js-style algorithm breadth
 - worker execution or benchmark harnesses
 

@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- product-appearance:follow -->
+    <title>GraphSpotlight · Compare Network Centrality</title>
+  </head>
+  <body class="demo-shell">
+    <main class="demo">
+      <header class="demo-header">
+        <div>
+          <h1>Compare network centrality</h1>
+          <p class="demo-lead">
+            Rank the same places by links, influence, shortest routes or
+            reachability.
+          </p>
+        </div>
+      </header>
+      <div class="demo-toolbar">
+        <label for="metric">Rank by</label>
+        <select id="metric">
+          <option value="degree">Degree</option>
+          <option value="pageRank">PageRank</option>
+          <option value="betweenness">Betweenness</option>
+          <option value="harmonicReachability">Harmonic reachability</option>
+        </select>
+        <label
+          ><input type="checkbox" id="limit-work" /> Limit centrality to 50 work
+          units</label
+        >
+        <output id="analysis-status" for="limit-work"></output>
+      </div>
+      <div
+        class="centrality-scroll demo-stage"
+        role="region"
+        aria-label="District route map"
+        tabindex="0"
+      >
+        <div id="graph" class="demo-graph"></div>
+      </div>
+      <p id="explanation" role="status"></p>
+      <div
+        class="centrality-scroll"
+        role="region"
+        aria-label="Route ranking results"
+        tabindex="0"
+      >
+        <table>
+          <caption>
+            Scores for the district routes
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">Place</th>
+              <th scope="col" data-metric="degree">Degree</th>
+              <th scope="col" data-metric="pageRank">PageRank</th>
+              <th scope="col" data-metric="betweenness">Betweenness</th>
+              <th scope="col" data-metric="harmonicReachability">
+                Harmonic reachability
+              </th>
+            </tr>
+          </thead>
+          <tbody id="results"></tbody>
+        </table>
+      </div>
+    </main>
+    <script type="module" src="./src/main.ts"></script>
+  </body>
+</html>

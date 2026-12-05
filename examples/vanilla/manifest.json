@@ -1158,6 +1158,34 @@
       ]
     },
     {
+      "id": "vanilla-centrality-comparison",
+      "title": "Compare Network Centrality",
+      "section": "vanilla",
+      "task": "explore",
+      "description": "Compare degree, PageRank, unweighted betweenness and harmonic reachability on the same district routes.",
+      "features": ["bounded-centrality", "canvas-renderer"],
+      "path": "examples/vanilla/centrality-comparison",
+      "sourcePath": "examples/vanilla/centrality-comparison/src/recipe.ts",
+      "previewPath": "../vanilla/centrality-comparison/index.html",
+      "buildScript": "examples:build:centrality-comparison",
+      "qa": {
+        "canvas": true,
+        "interaction": true
+      },
+      "guidePath": "/docs/guides/analytics.html",
+      "prompt": "Change the ranking measure and compare the leading place. Then lower the centrality work budget.",
+      "dataContext": {
+        "kind": "sample",
+        "description": "Uses the same fictional district and route records for all four measures."
+      },
+      "apiLinks": [
+        {
+          "label": "Unweighted centrality",
+          "path": "/docs/api/reference/functions/_graphspotlight_analytics.analyzeUnweightedCentrality.html"
+        }
+      ]
+    },
+    {
       "id": "vanilla-bounded-traversal",
       "title": "Bounded Dependency Exploration",
       "section": "vanilla",

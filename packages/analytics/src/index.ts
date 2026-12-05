@@ -324,6 +324,12 @@ function buildPath(
 }
 
 export { traverseNeighborhood, getTraversalPath } from './neighborhood.js'
+export { analyzeUnweightedCentrality } from './centrality.js'
+export type {
+  UnweightedCentralityOptions,
+  UnweightedCentralityResult,
+  UnweightedCentralityScore
+} from './centrality.js'
 export { detectCommunities, pageRank } from './ranking.js'
 export type {
   AnalysisStatus,

@@ -268,6 +268,10 @@ await withPackedConsumer(
       path.join(root, 'examples/vanilla/subtree-packing/src/recipe.ts'),
       path.join(consumer, 'recipes/subtree-packing.ts')
     )
+    await cp(
+      path.join(root, 'examples/vanilla/centrality-comparison/src/recipe.ts'),
+      path.join(consumer, 'recipes/centrality-comparison.ts')
+    )
     const files = (await readdir(path.join(consumer, 'recipes'))).filter(
       (file) => /\.tsx?$/.test(file)
     )
@@ -333,6 +337,7 @@ await withPackedConsumer(
           "import { fileURLToPath } from 'node:url';\n" +
           "import { createGraphEngine } from '@graphspotlight/engine';\n" +
           "import { cards, connections, cardPadding, createPackingLayout } from './compiled/subtree-packing.js';\n" +
+          "import { compareDistrictCentrality } from './compiled/centrality-comparison.js';\n" +
           "import { inspectGraphJson, graphJsonPresets } from './compiled/graph-json.js';\n" +
           "import { arrangeServices } from './compiled/worker-layout.js';\n" +
           "import { inspectExportRequest } from './compiled/export-request-validation.js';\n" +
@@ -366,6 +371,8 @@ await withPackedConsumer(
           'const boundOf = async (mode) => (await tree.startLayout(createPackingLayout(mode), { measureNodes: { padding: cardPadding }, fitToView: false }).finished).result.bounds;\n' +
           "const treeBefore = await boundOf('interval'); const treeAfter = await boundOf('compact'); tree.destroy();\n" +
           'assert.equal(Math.round(treeBefore.width), 1141); assert.equal(Math.round(treeAfter.width), 916); assert.equal(treeBefore.height, treeAfter.height);\n' +
+          "const comparison = compareDistrictCentrality(); assert.equal(comparison.centrality.status, 'complete'); assert.equal(comparison.rows.find(({ name }) => name === 'Transfer').betweenness, 0.5);\n" +
+          "const limited = compareDistrictCentrality(50); assert.equal(limited.centrality.status, 'incomplete'); assert.equal(limited.centrality.reason, 'work'); assert.ok(limited.rows.every(({ betweenness, harmonicReachability }) => betweenness === null && harmonicReachability === null));\n" +
           'const exportProof = await inspectExportFormats(chromium.executablePath());\n' +
           'assert.ok(Object.values(exportProof.limits).every((value) => Number.isSafeInteger(value) && value > 0));\n' +
           "assert.deepEqual(exportProof.phases, ['launching', 'connecting', 'rendering', 'printing', 'complete']);\n" +
@@ -373,7 +380,7 @@ await withPackedConsumer(
           "assert.equal(exportProof.manifest.pdf.widthMm, 150); assert.equal(exportProof.manifest.pdf.heightMm, 105); assert.equal(exportProof.manifest.pdf.pagination, 'single-page-fit');\n" +
           "const letterProof = await inspectExportFormats(chromium.executablePath(), undefined, 'letter'); assert.equal(letterProof.manifest.pdf.widthMm, 215.9); assert.equal(letterProof.manifest.pdf.heightMm, 279.4); assert.equal(letterProof.manifest.networkRequests, 0);\n" +
           "assert.deepEqual(exportProof.artifacts.map(({format}) => format), ['png', 'svg', 'pdf']); assert.ok(exportProof.artifacts.every(({byteLength, sha256}) => byteLength > 200 && /^[0-9a-f]{64}$/.test(sha256)));\n" +
-          "log(JSON.stringify({ result: 'passed', recipes: ['graph-json', 'worker-layout', 'force-fallback', 'export-request-validation', 'graphml-exchange', 'gexf-exchange', 'graphology-contracts', 'semantic-publishing', 'geo-preflight', 'analysis-freshness', 'subtree-packing', 'export-job'], compactTreeWidth: treeAfter.width, positions: output.positions.length, headless: { custom: exportProof, letter: letterProof } }));"
+          "log(JSON.stringify({ result: 'passed', recipes: ['graph-json', 'worker-layout', 'force-fallback', 'export-request-validation', 'graphml-exchange', 'gexf-exchange', 'graphology-contracts', 'semantic-publishing', 'geo-preflight', 'analysis-freshness', 'subtree-packing', 'centrality-comparison', 'export-job'], compactTreeWidth: treeAfter.width, positions: output.positions.length, headless: { custom: exportProof, letter: letterProof } }));"
       ],
       consumer
     )
