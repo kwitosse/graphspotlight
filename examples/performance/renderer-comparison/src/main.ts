@@ -2,6 +2,7 @@ import { createGraphEngine } from '@graphspotlight/engine'
 import { createForceLayout, type GraphLayout } from '@graphspotlight/layouts'
 import { createBrowserWorkerForceLayout } from '@graphspotlight/layouts/browser'
 import {
+  clearHighlight,
   highlightNeighborhood,
   highlightToInteractionRenderState
 } from '@graphspotlight/interactions'
@@ -25,8 +26,13 @@ import {
 import {
   createPerformanceGraph,
   DEFAULT_PERFORMANCE_FIXTURE_SEED,
-  type PerformanceFixtureShape
+  type PerformanceFixtureShape,
+  type WorkbenchFixtureShape
 } from '../../medium-graph/src/fixture'
+import {
+  comparisonForceOptions,
+  readWorkbenchFixture
+} from '../../workbench-fixture'
 import './style.css'
 
 type RendererChoice = 'canvas' | 'webgl'
@@ -53,7 +59,7 @@ export interface RendererComparisonEvidence {
   readonly fixture: {
     readonly nodeCount: number
     readonly edgeCount: number
-    readonly shape: PerformanceFixtureShape
+    readonly shape: PerformanceFixtureShape | WorkbenchFixtureShape
     readonly seed: number
     readonly labeled: boolean
   }
@@ -67,6 +73,28 @@ export interface RendererComparisonEvidence {
   zoom?: Summary
   highlight?: FrameSample
   panReusedBuffers?: boolean
+  workbench?: {
+    readonly fixture: NonNullable<
+      Awaited<ReturnType<typeof readWorkbenchFixture>>
+    >['fixture']
+    readonly forceOptions: ReturnType<typeof comparisonForceOptions>
+    readonly rendererBackends: readonly {
+      backend: WebGLFrameReport['backend']
+      fallbackReason?: WebGLFrameReport['fallbackReason']
+    }[]
+    readonly filter: {
+      updateMs: number
+      visibleNodes: number
+      visibleEdges: number
+      draw: FrameSample[]
+    }
+    readonly highlight: {
+      deriveMs: number
+      highlightedNodes: number
+      highlightedEdges: number
+      draw: FrameSample[]
+    }
+  }
 }
 
 declare global {
@@ -171,30 +199,42 @@ async function main(): Promise<void> {
     link.search = next.toString()
   }
   const nodeCount = positiveInteger(query, 'nodes', 2000)
+  const workbench = await readWorkbenchFixture(query, nodeCount)
   const density = Number(query.get('density') ?? 1.8)
   const shape: PerformanceFixtureShape =
     query.get('shape') === 'dense-hubs' ? 'dense-hubs' : 'clustered'
-  const seed = positiveInteger(query, 'seed', DEFAULT_PERFORMANCE_FIXTURE_SEED)
-  const labeled = query.get('labels') !== 'none'
-  const graph = createPerformanceGraph({
-    nodeCount,
-    edgeCount: Math.round(nodeCount * density),
-    shape,
-    seed
-  })
+  const seed =
+    workbench?.fixture.seed ??
+    positiveInteger(query, 'seed', DEFAULT_PERFORMANCE_FIXTURE_SEED)
+  const labeled = Boolean(workbench) || query.get('labels') !== 'none'
+  const graph =
+    workbench?.graph ??
+    createPerformanceGraph({
+      nodeCount,
+      edgeCount: Math.round(nodeCount * density),
+      shape,
+      seed
+    })
   if (!labeled) for (const node of graph.nodes) delete node.label
-  if (query.get('dash') === '1')
+  if (!workbench && query.get('dash') === '1')
     graph.edges[0].attributes = {
       ...graph.edges[0].attributes,
       'graphora:style': { strokeDash: [4, 3] }
     }
 
-  let lastReport: WebGLFrameReport | null = null
+  const backendChanges: NonNullable<
+    RendererComparisonEvidence['workbench']
+  >['rendererBackends'][number][] = []
   const inner = createGraphRenderer({
     renderer: choice,
     disableWebGL: query.get('webgl') === 'off',
     onBackendChange: (report) => {
-      lastReport = report
+      backendChanges.push({
+        backend: report.backend,
+        ...(report.fallbackReason
+          ? { fallbackReason: report.fallbackReason }
+          : {})
+      })
       showBackend()
     }
   })
@@ -218,7 +258,9 @@ async function main(): Promise<void> {
     }
   })
   engine.mount(container)
-  const densityOverview = setupDensityOverview(query, inner, engine)
+  const densityOverview = workbench
+    ? null
+    : setupDensityOverview(query, inner, engine)
   window.__graphoraRendererComparison = {
     engine,
     renderer: inner,
@@ -239,17 +281,17 @@ async function main(): Promise<void> {
           : 'Painting with Canvas 2D (default renderer).'
   }
 
-  const layoutOptions = {
-    iterations: nodeCount > 1000 ? 120 : 90,
-    linkDistance: 36,
-    chargeStrength: -55,
-    collisionRadius: 6,
-    centerStrength: 0.05,
-    seed: 82
-  }
+  const layoutOptions = comparisonForceOptions(
+    workbench
+      ? positiveInteger(query, 'iterations', 120)
+      : nodeCount > 1000
+        ? 120
+        : 90
+  )
   let layout: GraphLayout
   let dispose = () => {}
-  if (query.get('layout') === 'main') layout = createForceLayout(layoutOptions)
+  if (workbench || query.get('layout') === 'main')
+    layout = createForceLayout(layoutOptions)
   else {
     const worker = createBrowserWorkerForceLayout({
       ...layoutOptions,
@@ -277,7 +319,7 @@ async function main(): Promise<void> {
     fixture: {
       nodeCount: graph.nodes.length,
       edgeCount: graph.edges.length,
-      shape,
+      shape: workbench?.fixture.shape ?? shape,
       seed,
       labeled
     },
@@ -292,7 +334,6 @@ async function main(): Promise<void> {
   container.dataset.ready = 'true'
   status.textContent = `Ready: ${graph.nodes.length} nodes, ${graph.edges.length} edges.`
   runButton.disabled = false
-  void lastReport
 
   runButton.addEventListener('click', async () => {
     runButton.disabled = true
@@ -329,11 +370,45 @@ async function main(): Promise<void> {
       await afterFrames(2)
       evidence.zoom = summarize(zoom)
       window.__GRAPHORA_RENDERER_FRAME_SAMPLES__ = { pan, zoom }
+      let filter:
+        | NonNullable<RendererComparisonEvidence['workbench']>['filter']
+        | undefined
+      if (workbench) {
+        const hidden = new Set(
+          workbench.graph.nodes
+            .filter((node) => node.data?.cluster === 0)
+            .map((node) => node.id)
+        )
+        let updateMs = 0
+        const draw = await collect(renderer, 1, () => {
+          const start = performance.now()
+          engine.setViewFilters([
+            {
+              id: 'workbench-hide-first-cluster',
+              kind: 'node-filter',
+              predicate: (node) => !hidden.has(node.id)
+            }
+          ])
+          engine.viewSnapshot()
+          updateMs = performance.now() - start
+        })
+        const view = engine.viewSnapshot()
+        filter = {
+          updateMs,
+          visibleNodes: view.nodes.length,
+          visibleEdges: view.edges.length,
+          draw: draw.samples
+        }
+        engine.setViewFilters([])
+        await afterFrames(2)
+      }
       const target = engine.snapshot().nodes[0].id
+      const deriveStarted = performance.now()
       const highlight = highlightNeighborhood(engine.snapshot(), {
         nodeId: target,
         mode: 'direct'
       })
+      const deriveMs = performance.now() - deriveStarted
       const samples = await collect(renderer, 1, () =>
         engine.setInteractionState(
           highlightToInteractionRenderState(
@@ -343,9 +418,35 @@ async function main(): Promise<void> {
         )
       )
       evidence.highlight = samples.samples[0]
+      if (workbench && filter) {
+        evidence.workbench = {
+          fixture: workbench.fixture,
+          forceOptions: layoutOptions,
+          rendererBackends: backendChanges,
+          filter,
+          highlight: {
+            deriveMs,
+            highlightedNodes: highlight.highlightedNodeIds.length,
+            highlightedEdges: highlight.highlightedEdgeIds.length,
+            draw: samples.samples
+          }
+        }
+        engine.setInteractionState(
+          highlightToInteractionRenderState(
+            clearHighlight(),
+            engine.getInteractionState()
+          )
+        )
+        await afterFrames(2)
+      }
       resultText.textContent = JSON.stringify(evidence, null, 2)
       container.dataset.workloadReady = 'true'
       status.textContent = 'Render workload complete.'
+    } catch (error) {
+      container.dataset.error = 'true'
+      status.textContent =
+        error instanceof Error ? error.message : String(error)
+      throw error
     } finally {
       runButton.disabled = false
     }
