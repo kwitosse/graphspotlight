@@ -23,9 +23,18 @@
           <option value="interval">Whole-subtree intervals</option>
           <option value="compact">Compact by level</option>
         </select>
+        <label class="packing-enlarge">
+          <input
+            id="enlarge-cards"
+            type="checkbox"
+            aria-controls="service-tree"
+          />
+          Enlarge cards
+        </label>
         <output id="status" for="packing">Measuring cards…</output>
       </div>
       <div
+        id="service-tree"
         class="packing-scroll demo-stage"
         tabindex="0"
         role="region"

@@ -37,3 +37,11 @@ output {
   height: 560px;
   touch-action: none;
 }
+
+@media (max-width: 640px) {
+  .demo-header {
+    padding-inline: 0;
+    justify-content: flex-start;
+    gap: 8px;
+  }
+}
