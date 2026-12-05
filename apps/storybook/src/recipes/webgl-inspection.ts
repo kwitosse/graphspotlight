@@ -18,7 +18,65 @@ import {
 } from '@graphspotlight/renderer-webgl'
 
 export type RendererAction =
-  'draw' | 'dash' | 'fallback' | 'resize' | 'export' | 'detach'
+  'draw' | 'select' | 'dash' | 'fallback' | 'resize' | 'export' | 'detach'
+
+type FeatureSupport = 'Native' | 'Defined fallback' | 'Not offered'
+
+export const rendererFeatureMatrix: readonly (readonly [
+  feature: string,
+  canvas: FeatureSupport,
+  webgl: FeatureSupport,
+  path: string
+])[] = [
+  [
+    'Managed node images',
+    'Native',
+    'Not offered',
+    'Configure a Canvas visual. A WebGL fallback frame has no image configuration.'
+  ],
+  [
+    'Static labels',
+    'Native',
+    'Defined fallback',
+    'Canvas 2D text overlay on WebGL frames, including static paint alpha.'
+  ],
+  [
+    'Time-based label fading',
+    'Not offered',
+    'Not offered',
+    'Label visibility and paint alpha can change without interpolation.'
+  ],
+  [
+    'Node and edge selection styles',
+    'Native',
+    'Native',
+    'The snapshot supplies resolved styles. A visible selected dash still falls back to Canvas.'
+  ],
+  [
+    'Native color transitions',
+    'Native',
+    'Not offered',
+    'Canvas opt-in for node fill, node stroke and edge stroke. Canvas export captures a paint sample.'
+  ],
+  [
+    'Dashed edges',
+    'Native',
+    'Defined fallback',
+    'Canvas paints the entire frame when a visible dash is active.'
+  ],
+  [
+    'Picking',
+    'Native',
+    'Defined fallback',
+    'WebGL delegates picking to its internal Canvas renderer.'
+  ],
+  [
+    'PNG and SVG export',
+    'Native',
+    'Defined fallback',
+    'WebGL always delegates export to Canvas.'
+  ]
+]
 
 function colorChannels(color: RgbaColor) {
   const [red, green, blue, alpha] = color
@@ -62,6 +120,12 @@ export function mountRendererInspection(
       width: host.clientWidth,
       height: host.clientHeight
     }),
+    interactionStyles: {
+      selection: {
+        node: { fill: '#be185d' },
+        edge: { stroke: '#0f766e' }
+      }
+    },
     resizeObserverFactory: null,
     renderer: capture
   })
@@ -113,6 +177,10 @@ export function mountRendererInspection(
       height: Math.max(1, host.clientHeight - (action === 'resize' ? 24 : 0))
     }
     engine.setViewport(size)
+    engine.setInteractionState({
+      selectedNodeIds: action === 'select' ? ['api'] : [],
+      selectedEdgeIds: action === 'select' ? ['writes'] : []
+    })
     engine.setStyleRules({
       edges: [
         {
@@ -154,6 +222,14 @@ export function mountRendererInspection(
       backend: renderer.backend,
       frameFallback: fallbackLabel(renderer.getFrameReport()?.fallbackReason),
       geometry: geometry?.kind,
+      selection:
+        action === 'select'
+          ? {
+              nodeFill: snapshot.nodes.find(({ id }) => id === 'api')?.style
+                .fill,
+              edgeStroke: snapshot.edges[0].style.stroke
+            }
+          : undefined,
       unsupported: featureLabels(scene.unsupported),
       nodeCount: scene.nodeCount,
       size,
