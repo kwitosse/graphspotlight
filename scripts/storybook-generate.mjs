@@ -497,6 +497,22 @@ for (const [format, title, description] of [
     verifyTypeEvidence: true
   })
 }
+targets.push({
+  relative: 'apps/storybook/src/recipes/graphml-exchange.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'xml-exchange--graphml-compounds',
+    kind: 'recipe',
+    task: 'integration',
+    title: 'Inspect GraphML groups and ports',
+    description:
+      'Inspect atomic rejection of nested group IDs and directed port edges in the flat GraphML adapter.',
+    search:
+      'GraphML compound graph nested group hierarchy ports atomic failure',
+    test: 'catalog.spec.ts#graphml-compounds',
+    links: ['../docs/guides/graphml-exchange.html#groups-and-ports']
+  })
+})
 const xmlBudgets = claim({
   id: 'xml-budgets--compare-input-limits',
   kind: 'recipe',

@@ -1,6 +1,11 @@
 import { useState } from 'react'
 import { Chrome, Source } from './Chrome'
-import { graphMlSample, inspectGraphMl } from './recipes/graphml-exchange'
+import {
+  graphMlCompoundSample,
+  graphMlMissingPortSample,
+  graphMlSample,
+  inspectGraphMl
+} from './recipes/graphml-exchange'
 import { gexfSample, inspectGexf } from './recipes/gexf-exchange'
 import graphMlSource from './recipes/graphml-exchange?raw'
 import gexfSource from './recipes/gexf-exchange?raw'
@@ -19,6 +24,15 @@ const display = {
     guide: '../docs/guides/graphml-exchange.html',
     limit:
       'GraphML supports one flat graph. Exact long values use decimal strings.'
+  },
+  'graphml-compounds': {
+    sample: graphMlCompoundSample,
+    run: inspectGraphMl,
+    source: graphMlSource,
+    title: 'Inspect GraphML groups and ports',
+    guide: '../docs/guides/graphml-exchange.html#groups-and-ports',
+    limit:
+      'This sample has two nested group IDs and a directed edge between named ports. The flat subset rejects the entire document.'
   },
   gexf: {
     sample: gexfSample,
@@ -76,6 +90,17 @@ function ExchangeStory({ format }: { format: keyof typeof display }) {
         >
           Inspect roundtrip
         </button>
+        {format === 'graphml-compounds' && (
+          <button
+            type="button"
+            onClick={() => {
+              setInput(graphMlMissingPortSample)
+              setOutput(undefined)
+            }}
+          >
+            Load missing-port sample
+          </button>
+        )}
         <button type="button" onClick={reset}>
           Reset
         </button>
@@ -116,6 +141,12 @@ function ExchangeStory({ format }: { format: keyof typeof display }) {
 export const Graphml = {
   name: 'Roundtrip typed GraphML data',
   render: () => <ExchangeStory key="graphml" format="graphml" />
+}
+export const GraphmlCompounds = {
+  name: 'Inspect GraphML groups and ports',
+  render: () => (
+    <ExchangeStory key="graphml-compounds" format="graphml-compounds" />
+  )
 }
 export const Gexf = {
   name: 'Roundtrip static GEXF metadata',

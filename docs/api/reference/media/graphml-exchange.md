@@ -78,10 +78,49 @@ migration. The packed probe `node scripts/check-host-graphml.mjs` checks legacy
 and future scalar values, existing style and size boundaries, and atomic
 rejection of compounds and ports.
 
-Portable nested membership and edges connected to named ports require the
-decision in [issue #215](https://github.com/kwitosse/graphspotlight/issues/215).
-It covers a bounded GraphML subset or a versioned sidecar, with stable group
-and port identities, checked endpoint references and legacy flat input.
+### Groups and ports
+
+The GraphML adapter keeps the flat exchange boundary. A nested `<graph>` fails
+at its owning group node, a `<port>` declaration fails at its owning node, and
+`sourceport` or `targetport` fails at the edge. All three diagnostics use
+`GRAPHML_UNSUPPORTED` and return only the failure result. Even a reference to a
+missing port gets that code because port semantics are outside the subset.
+Byte, element, depth and node limits still apply as input is read.
+
+<a href="../../storybook/?path=/story/xml-exchange--graphml-compounds" target="_self">Inspect groups and ports in Storybook</a>.
+The compound input uses stable group IDs and an explicit directed edge with
+two named ports. The flat-prefix node makes it possible to check that a valid
+prefix never becomes a partial document.
+
+<<< ../../apps/storybook/src/recipes/graphml-exchange.ts#compound
+
+```ts
+import { parseGraphMl } from '@graphspotlight/adapter-graphml'
+
+const result = parseGraphMl(graphMlCompoundSample)
+if (result.ok) {
+  console.log(result.document.graph)
+} else {
+  console.log(result.issues[0]?.code, result.issues[0]?.itemId)
+  // GRAPHML_UNSUPPORTED, region-01
+}
+```
+
+Native compound exchange would require a public hierarchy and port model,
+scoped identity rules, checked endpoints and a writer that restores the same
+structure. The existing `RawGraph` represents directed edges between nodes.
+The Editing package attaches port geometry, direction and capacity through an
+application-configurable attribute model. Turning a compound document into an
+ordinary graph would lose relationships needed by the editor.
+
+The separate template example in `examples/vanilla/graphml-profile/` shows
+application-level opt-in. It pairs a flat GraphML document with a bounded,
+versioned JSON sidecar that is bound to the XML by a digest. The application
+requires both halves when the profile indicates a sidecar, and validates
+group and port references before accepting either half. This keeps the native
+adapter useful for flat exchange and gives a host a reversible format when it
+can retain the pair. Adopt that host profile only when both sender and receiver
+can preserve and validate the paired files.
 
 Namespaces are recognized by URI. Only one flat graph is supported. Ports,
 compound/nested graphs, hyperedges, locators, proprietary namespaces/attributes,

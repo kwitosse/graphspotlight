@@ -488,6 +488,40 @@ for (const [format, label] of [
   )
 }
 
+test('GraphML compounds and missing ports fail without a partial document', async ({
+  page
+}) => {
+  await page.goto(
+    '/storybook/iframe.html?id=xml-exchange--graphml-compounds&viewMode=story'
+  )
+  const source = page.getByRole('textbox', { name: 'Source XML' })
+  const run = page.getByRole('button', { name: 'Inspect roundtrip' })
+  const result = page.locator('pre[role="status"]')
+  await expect(source).toHaveValue(
+    /region-01[\s\S]*team-02[\s\S]*directed="true"/
+  )
+  await run.click()
+  await expect(result).toContainText('GRAPHML_UNSUPPORTED')
+  await expect(result).toContainText('Nested graphs')
+  await expect(result).toContainText('"itemId": "region-01"')
+  await expect(page.getByText('Parsed fields and report')).toHaveCount(0)
+  await expect(page.getByText('Canonical XML')).toHaveCount(0)
+
+  await page.getByRole('checkbox', { name: 'Limit to one node' }).check()
+  await run.click()
+  await expect(result).toContainText('GRAPHML_LIMIT')
+  await page.getByRole('button', { name: 'Reset', exact: true }).click()
+  await page.getByRole('button', { name: 'Load missing-port sample' }).click()
+  await run.click()
+  await expect(result).toContainText('GRAPHML_UNSUPPORTED')
+  await expect(result).toContainText('Edge port references')
+  await expect(result).toContainText('"itemId": "request"')
+  await expect(page.getByText('Canonical XML')).toHaveCount(0)
+  await page.getByText('Copyable example', { exact: true }).click()
+  await expect(page.locator('main details code')).toContainText('parseGraphMl')
+  await expect(page.locator('main details code')).toContainText('region-01')
+})
+
 test('XML input budgets reject within each documented resource boundary', async ({
   page
 }) => {

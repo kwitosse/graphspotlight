@@ -24,6 +24,34 @@ export const graphMlSample = `<graphml xmlns="http://graphml.graphdrawing.org/xm
   </graph>
 </graphml>`
 
+// #region compound
+export const graphMlCompoundSample = `<graphml xmlns="http://graphml.graphdrawing.org/xmlns">
+  <graph id="topology" edgedefault="directed">
+    <node id="gateway"/>
+    <node id="region-01">
+      <graph id="region-members" edgedefault="directed">
+        <node id="team-02">
+          <graph id="team-members" edgedefault="undirected">
+            <node id="sender"><port name="out"/></node>
+            <node id="receiver"><port name="in"/></node>
+            <edge id="request" source="sender" target="receiver"
+              sourceport="out" targetport="in" directed="true"/>
+          </graph>
+        </node>
+      </graph>
+    </node>
+  </graph>
+</graphml>`
+
+export const graphMlMissingPortSample = `<graphml xmlns="http://graphml.graphdrawing.org/xmlns">
+  <graph id="topology" edgedefault="directed">
+    <node id="sender"/>
+    <node id="receiver"/>
+    <edge id="request" source="sender" target="receiver" targetport="missing"/>
+  </graph>
+</graphml>`
+// #endregion compound
+
 function exchangeGraphMl(
   input: string,
   options?: GraphMlOptions
