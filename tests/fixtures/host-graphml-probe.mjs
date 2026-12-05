@@ -18,10 +18,15 @@ const write = (document) => {
   assert.equal(result.ok, true, JSON.stringify(result.issues))
   return result.xml
 }
-const rejectStructure = (source) => {
-  const result = parseGraphMl(source)
+const rejectStructure = (
+  source,
+  { message, itemId, options, code = 'GRAPHML_UNSUPPORTED' }
+) => {
+  const result = parseGraphMl(source, options)
   assert.equal(result.ok, false)
-  assert.ok(result.issues.some((issue) => issue.code === 'GRAPHML_UNSUPPORTED'))
+  assert.equal(result.issues[0].code, code)
+  if (message !== undefined) assert.match(result.issues[0].message, message)
+  if (itemId !== undefined) assert.equal(result.issues[0].itemId, itemId)
   assert.ok(!('document' in result))
 }
 
@@ -99,16 +104,34 @@ const withEdgeLabel = serializeGraphMl({
 assert.equal(withEdgeLabel.ok, false)
 assert.equal(withEdgeLabel.issues[0].code, 'GRAPHML_UNSUPPORTED')
 assert.ok(!('xml' in withEdgeLabel))
-rejectStructure(
-  xml(
-    '<node id="group"><graph edgedefault="directed"><node id="child"/></graph></node>'
-  )
+const compounds = xml(
+  `<node id="gateway"/><node id="region-01">
+    <graph id="region-members" edgedefault="directed">
+      <node id="team-02">
+        <graph id="team-members" edgedefault="undirected">
+          <node id="sender"><port name="out"/></node>
+          <node id="receiver"><port name="in"/></node>
+          <edge id="request" source="sender" target="receiver"
+            sourceport="out" targetport="in" directed="true"/>
+        </graph>
+      </node>
+    </graph>
+  </node>`
 )
-rejectStructure(xml('<node id="001"><port name="out"/></node>'))
+rejectStructure(compounds, { message: /Nested graphs/, itemId: 'region-01' })
+rejectStructure(compounds, {
+  code: 'GRAPHML_LIMIT',
+  options: { maxDepth: 3 }
+})
+rejectStructure(xml('<node id="001"><port name="out"/></node>'), {
+  message: /Port declarations/,
+  itemId: '001'
+})
 rejectStructure(
   xml(
-    '<node id="001"/><node id="002"/><edge id="wire" source="001" target="002" sourceport="missing"/>'
-  )
+    '<node id="001"/><node id="002"/><edge id="wire" source="001" target="002" targetport="missing"/>'
+  ),
+  { message: /Edge port references/, itemId: 'wire' }
 )
 
 process.stdout.write(

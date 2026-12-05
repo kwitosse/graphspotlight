@@ -497,6 +497,22 @@ for (const [format, title, description] of [
     verifyTypeEvidence: true
   })
 }
+targets.push({
+  relative: 'apps/storybook/src/recipes/graphml-exchange.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'xml-exchange--graphml-compounds',
+    kind: 'recipe',
+    task: 'integration',
+    title: 'Inspect GraphML groups and ports',
+    description:
+      'Inspect atomic rejection of nested group IDs and directed port edges in the flat GraphML adapter.',
+    search:
+      'GraphML compound graph nested group hierarchy ports atomic failure',
+    test: 'catalog.spec.ts#graphml-compounds',
+    links: ['../docs/guides/graphml-exchange.html#groups-and-ports']
+  })
+})
 const xmlBudgets = claim({
   id: 'xml-budgets--compare-input-limits',
   kind: 'recipe',
@@ -1016,6 +1032,21 @@ targets.push({
   })
 })
 targets.push({
+  relative: 'apps/storybook/src/recipes/structured-records.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'structured-records--inspect-inputs',
+    kind: 'recipe',
+    task: 'data',
+    title: 'Convert trees and adjacency lists to graph records',
+    description:
+      'Flatten a tree or adjacency list into stable graph records with nested groups and named ports. Inspect the field reported for a missing port.',
+    search:
+      'structured records tree adjacency nested groups port IDs deterministic input validation',
+    test: 'structured-records.spec.ts#inspect-inputs'
+  })
+})
+targets.push({
   relative: 'apps/storybook/src/recipes/layout-stability.ts',
   verifyTypeEvidence: true,
   story: claim({
@@ -1190,6 +1221,21 @@ targets.push({
     search:
       'analytics investigate query budget source visible stale filtering weighted path cycle evidence closed routes reduction what if topology freshness',
     test: 'analysis-freshness.spec.ts#analysis-freshness'
+  })
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/node-badge-actions.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'node-badge-actions--inspect-status',
+    kind: 'recipe',
+    task: 'visuals',
+    title: 'Inspect two statuses on a node',
+    description:
+      'Activate independent alerts and checks on a Canvas card, filter or resize it and inspect the omitted HTML controls in PNG and SVG exports.',
+    search:
+      'badge status action tooltip HTML overlay Canvas keyboard pointer focus drag picking small card DPR zoom export',
+    test: 'node-badge-actions.spec.ts#inspect-status'
   })
 })
 targets.push({

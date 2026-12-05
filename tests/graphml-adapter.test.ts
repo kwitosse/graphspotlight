@@ -7,6 +7,10 @@ import {
   type GraphMlDocument,
   type GraphMlOptions
 } from '@graphspotlight/adapter-graphml'
+import {
+  graphMlCompoundSample,
+  graphMlMissingPortSample
+} from '../apps/storybook/src/recipes/graphml-exchange.js'
 const ns = 'http://graphml.graphdrawing.org/xmlns'
 const wrap = (body: string, keys = '') =>
   `<graphml xmlns="${ns}">${keys}<graph id="G" edgedefault="directed">${body}</graph></graphml>`
@@ -392,6 +396,113 @@ describe('GraphML scalar multigraph exchange', () => {
         'application-field': 'host-defined'
       }
     })
+    expect(read(encoded(document))).toEqual(document)
+  })
+
+  it('rejects the complete compound document even after reading a valid flat node', () => {
+    const result = parseGraphMl(graphMlCompoundSample)
+    expect(result).toEqual({
+      ok: false,
+      issues: [
+        {
+          code: 'GRAPHML_UNSUPPORTED',
+          severity: 'error',
+          itemId: 'region-01',
+          message: 'Nested graphs are outside the flat GraphML subset.'
+        }
+      ],
+      issuesTruncated: false
+    })
+  })
+
+  it.each(['sourceport', 'targetport'])(
+    'rejects an unresolved %s at the edge without downgrading to a node edge',
+    (attribute) => {
+      const result = parseGraphMl(
+        graphMlMissingPortSample.replace('targetport', attribute)
+      )
+      expect(result).toMatchObject({
+        ok: false,
+        issues: [
+          {
+            code: 'GRAPHML_UNSUPPORTED',
+            itemId: 'request',
+            message: 'Edge port references are outside the flat GraphML subset.'
+          }
+        ]
+      })
+      expect(result).not.toHaveProperty('document')
+    }
+  )
+
+  it('rejects port declarations at the owning node', () => {
+    const result = parseGraphMl(
+      wrap('<node id="outside"/><node id="sender"><port name="out"/></node>')
+    )
+    expect(result).toMatchObject({
+      ok: false,
+      issues: [
+        {
+          code: 'GRAPHML_UNSUPPORTED',
+          itemId: 'sender',
+          message: 'Port declarations are outside the flat GraphML subset.'
+        }
+      ]
+    })
+    expect(result).not.toHaveProperty('document')
+  })
+
+  it.each([
+    { maxBytes: 64 },
+    { maxElements: 4 },
+    { maxDepth: 3 },
+    { maxNodes: 1 }
+  ])('keeps budgets in force on the compound sample: %j', (budget) => {
+    const result = parseGraphMl(graphMlCompoundSample, budget)
+    expect(result).toMatchObject({
+      ok: false,
+      issues: [{ code: 'GRAPHML_LIMIT' }]
+    })
+    expect(result).not.toHaveProperty('document')
+  })
+
+  it('rejects application group and port metadata on export without returning XML', () => {
+    const document = read(
+      wrap(
+        '<node id="team"/><node id="sender"/><node id="receiver"/>' +
+          '<edge id="request" source="sender" target="receiver" directed="true"/>'
+      )
+    )
+    const [team, sender, receiver] = document.graph.nodes
+    const [request] = document.graph.edges!
+    const nodesWithGroup = [
+      team,
+      { ...sender, attributes: { groupId: 'team' } },
+      receiver
+    ]
+    const nodesWithPort = [
+      team,
+      {
+        ...sender,
+        attributes: { ports: [{ id: 'out', side: 'right' }] }
+      },
+      receiver
+    ]
+    const edgesWithPort = [
+      { ...request, attributes: { sourcePort: 'out', targetPort: 'missing' } }
+    ]
+    for (const graph of [
+      { ...document.graph, nodes: nodesWithGroup },
+      { ...document.graph, nodes: nodesWithPort },
+      { ...document.graph, edges: edgesWithPort }
+    ]) {
+      const result = serializeGraphMl({ ...document, graph })
+      expect(result).toMatchObject({
+        ok: false,
+        issues: [{ code: 'GRAPHML_UNSUPPORTED' }]
+      })
+      expect(result).not.toHaveProperty('xml')
+    }
     expect(read(encoded(document))).toEqual(document)
   })
 

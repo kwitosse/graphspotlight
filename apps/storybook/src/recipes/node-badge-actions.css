@@ -1,0 +1,58 @@
+.node-status-row {
+  position: absolute;
+  display: flex;
+  gap: 4px;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+.node-status-slot {
+  position: relative;
+}
+.node-status-row .node-status-slot > button {
+  pointer-events: auto;
+  display: block;
+  box-sizing: border-box;
+  min-width: 34px;
+  min-height: 30px;
+  height: 30px;
+  padding: 0 8px;
+  border: 1px solid #40576e;
+  border-radius: 8px;
+  color: #17324d;
+  background: #fff;
+  font:
+    600 13px/1 system-ui,
+    sans-serif;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.node-status-row .node-status-slot > button:focus-visible {
+  outline: 3px solid #0043ad;
+  outline-offset: 1px;
+}
+.node-status-tip {
+  display: none;
+  position: absolute;
+  z-index: 1;
+  left: 50%;
+  bottom: 100%;
+  transform: translateX(-50%);
+  padding: 4px 6px;
+  border-radius: 4px;
+  background: #142c48;
+  color: white;
+  font:
+    13px/1.25 system-ui,
+    sans-serif;
+  white-space: nowrap;
+}
+.node-status-slot:not([data-dismissed]):is(:hover, :focus-within)
+  > .node-status-tip {
+  display: block;
+  pointer-events: auto;
+}
+
+.node-status-row[data-tip-below='true'] .node-status-tip {
+  top: 100%;
+  bottom: auto;
+}

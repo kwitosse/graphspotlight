@@ -197,6 +197,12 @@ export function parseGraphMl(
         data: ['key'],
         default: []
       }
+      if (name === 'port')
+        fail(
+          'GRAPHML_UNSUPPORTED',
+          'Port declarations are outside the flat GraphML subset.',
+          where()
+        )
       if (!Object.hasOwn(allowed, name))
         fail(
           'GRAPHML_UNSUPPORTED',
@@ -221,6 +227,20 @@ export function parseGraphMl(
               })
             )
           continue
+        }
+        if (
+          name === 'edge' &&
+          !a.uri &&
+          (a.local === 'sourceport' || a.local === 'targetport')
+        ) {
+          const itemId = element.attributes.find(
+            (attribute) => !attribute.uri && attribute.local === 'id'
+          )?.value
+          fail(
+            'GRAPHML_UNSUPPORTED',
+            'Edge port references are outside the flat GraphML subset.',
+            itemId === undefined ? where() : { itemId }
+          )
         }
         if (a.uri || !allowed[name].includes(a.local))
           fail(
@@ -289,6 +309,12 @@ export function parseGraphMl(
         keyById.set(id, frame.key)
         keys.push(frame.key)
       } else if (name === 'graph') {
+        if (parent?.name === 'node')
+          fail(
+            'GRAPHML_UNSUPPORTED',
+            'Nested graphs are outside the flat GraphML subset.',
+            where()
+          )
         if (parent?.name !== 'graphml' || ++graphs !== 1)
           fail(
             'GRAPHML_UNSUPPORTED',
