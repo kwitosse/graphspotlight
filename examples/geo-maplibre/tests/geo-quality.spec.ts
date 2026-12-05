@@ -23,6 +23,54 @@ test.beforeAll(async () => {
 })
 test.afterAll(() => server?.close())
 
+test('keeps export blocked after moving a failed image source until a successful style reload', async ({
+  page
+}, testInfo) => {
+  const requests: string[] = []
+  const solidImage = Buffer.from(
+    'iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAGUlEQVR4nGNU2JnGQApgIkn1qIZRDUNKAwACeAFflqhK3gAAAABJRU5ErkJggg==',
+    'base64'
+  )
+  await page.route(/\/(?:missing-)?export-image\.png$/, (route) => {
+    const { pathname } = new URL(route.request().url())
+    const filename = pathname.split('/').at(-1)!
+    requests.push(filename)
+    return filename === 'missing-export-image.png'
+      ? route.fulfill({ status: 404, body: 'Image not found' })
+      : route.fulfill({ contentType: 'image/png', body: solidImage })
+  })
+  await page.goto(`${origin}/tests/fixtures/quality/`)
+  const result = await page.evaluate(() => window.runImageSourceExport())
+  await testInfo.attach('map-image-source-export.json', {
+    body: JSON.stringify({ ...result, requests }, null, 2),
+    contentType: 'application/json'
+  })
+  expect(result.nativeError).toContain('404')
+  expect(result.coordinateEvents).toEqual(['content'])
+  expect(requests).toEqual([
+    'export-image.png',
+    'missing-export-image.png',
+    'export-image.png'
+  ])
+  const blocked = {
+    capability: {
+      status: 'unavailable',
+      reason: 'not-ready',
+      detail: 'source-error'
+    },
+    error: 'geo-export-map-error'
+  }
+  expect(result.failed).toEqual(blocked)
+  expect(result.moved).toEqual(blocked)
+  expect(result.replacedSource).toBe(true)
+  for (const successful of [result.healthy, result.recovered])
+    expect(successful).toMatchObject({
+      capability: { status: 'available' },
+      kind: 'composite',
+      pixel: [32, 185, 102, 255]
+    })
+})
+
 const zeroOwned = {
   mapListeners: 0,
   engineListeners: 0,

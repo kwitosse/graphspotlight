@@ -1,6 +1,8 @@
 import {
   Map as NativeMap,
   setWorkerUrl,
+  type ImageSource,
+  type ImageSourceSpecification,
   type StyleSpecification
 } from 'maplibre-gl'
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url'
@@ -191,6 +193,142 @@ function scene(map: NativeMap) {
 
 const point = (map: NativeMap, coordinate: GeoCoordinate) =>
   map.project([coordinate.longitude, coordinate.latitude])
+
+async function runImageSourceExport() {
+  const imageId = 'export-image'
+  const coordinates = (
+    west: number
+  ): ImageSourceSpecification['coordinates'] => [
+    [west, 0.3],
+    [west + 0.6, 0.3],
+    [west + 0.6, -0.3],
+    [west, -0.3]
+  ]
+  const imageStyle = (url: string): StyleSpecification => ({
+    version: 8,
+    projection: { type: 'mercator' },
+    sources: {
+      [imageId]: { type: 'image', url, coordinates: coordinates(178.7) }
+    },
+    layers: [
+      {
+        id: 'background',
+        type: 'background',
+        paint: { 'background-color': '#ebeeda' }
+      },
+      {
+        id: 'image',
+        type: 'raster',
+        source: imageId,
+        paint: { 'raster-fade-duration': 0 }
+      }
+    ]
+  })
+  setWorkerUrl(workerUrl)
+  const map = new NativeMap({
+    container: 'map',
+    style: localStyle(),
+    center: [179, 0],
+    zoom: 8,
+    attributionControl: false,
+    interactive: false
+  })
+  await map.once('load')
+  const current = scene(map)
+  const { geo } = current
+  const goodUrl = new URL('export-image.png', location.href).href
+  const badUrl = new URL('missing-export-image.png', location.href).href
+  const nextRender = () => {
+    const rendered = map.once('render')
+    map.triggerRepaint()
+    return rendered
+  }
+  const moveImage = (source: ImageSource) =>
+    source.setCoordinates(coordinates(178.72))
+  const exportPixel = async () => {
+    const capability = geo.getCompositeExportCapability()
+    try {
+      const result = await geo.exportComposite({
+        attribution: [],
+        timeoutMs: 2000
+      })
+      const image = new Image()
+      image.src = result.dataUrl
+      await image.decode()
+      const canvas = document.createElement('canvas')
+      canvas.width = result.width
+      canvas.height = result.height
+      const ctx = canvas.getContext('2d')!
+      ctx.drawImage(image, 0, 0)
+      const pixel = map.project([179.12, 0.12])
+      return {
+        capability,
+        kind: result.kind,
+        pixel: Array.from(
+          ctx.getImageData(
+            Math.round(pixel.x * result.pixelRatio),
+            Math.round(pixel.y * result.pixelRatio),
+            1,
+            1
+          ).data
+        )
+      }
+    } catch (error) {
+      return { capability, error: (error as Error).message }
+    }
+  }
+  const loadImageStyle = async () => {
+    const idle = map.once('idle')
+    map.setStyle(imageStyle(goodUrl), { diff: false })
+    await idle
+    await nextRender()
+  }
+
+  try {
+    await loadImageStyle()
+    moveImage(map.getSource<ImageSource>(imageId)!)
+    await nextRender()
+    const healthy = await exportPixel()
+
+    const error = map.once('error')
+    map.setStyle(imageStyle(badUrl), { diff: false })
+    const failure = await error
+    await nextRender()
+    const failed = await exportPixel()
+    const failedSource = map.getSource<ImageSource>(imageId)!
+    const coordinateEvents: string[] = []
+    const record = ({
+      sourceId,
+      sourceDataType
+    }: {
+      sourceId: string
+      sourceDataType?: string
+    }) => {
+      if (sourceId === imageId && sourceDataType)
+        coordinateEvents.push(sourceDataType)
+    }
+    map.on('sourcedata', record)
+    moveImage(failedSource)
+    map.off('sourcedata', record)
+    await nextRender()
+    const moved = await exportPixel()
+
+    await loadImageStyle()
+    const recovered = await exportPixel()
+    return {
+      nativeError: failure.error.message,
+      coordinateEvents,
+      replacedSource: map.getSource(imageId) !== failedSource,
+      healthy,
+      failed,
+      moved,
+      recovered
+    }
+  } finally {
+    current.dispose()
+    map.remove()
+  }
+}
 
 async function runQuality(runLifecycle: boolean) {
   const resources = observeBrowserResources()
@@ -563,6 +701,7 @@ async function mountObserverBudget(count: number | 'persistent') {
 declare global {
   interface Window {
     runGeoQuality: typeof runQuality
+    runImageSourceExport: typeof runImageSourceExport
     mountReentrantClusters: typeof mountReentrantClusters
     reentrantClusters: Awaited<ReturnType<typeof mountReentrantClusters>>
     mountObserverBudget: typeof mountObserverBudget
@@ -570,5 +709,6 @@ declare global {
   }
 }
 window.runGeoQuality = runQuality
+window.runImageSourceExport = runImageSourceExport
 window.mountReentrantClusters = mountReentrantClusters
 window.mountObserverBudget = mountObserverBudget

@@ -3051,10 +3051,17 @@ describe('composite map export contract', () => {
       kind: 'stale',
       message: 'geo-export-aborted'
     })
-    const lost = f.geo.exportComposite({ attribution: [] })
+    const lost = f.geo.exportComposite({ attribution: [], timeoutMs: 25 })
     f.map.emit('webglcontextlost')
-    f.map.emit('render')
     await expect(lost).rejects.toMatchObject({
+      kind: 'state',
+      message: 'geo-export-context-lost'
+    })
+    expect(f.map.listenerCount()).toBe(listeners)
+    await expect(
+      f.geo.exportComposite({ attribution: [], timeoutMs: 25 })
+    ).rejects.toMatchObject({
+      kind: 'state',
       message: 'geo-export-context-lost'
     })
     f.map.emit('webglcontextrestored')
@@ -3088,6 +3095,44 @@ describe('composite map export contract', () => {
     f.map.emit('render')
     expect(f.geo.getCompositeExportCapability().status).toBe('available')
     f.map.emit('error', tileEvent)
+    f.map.emit('style.load')
+    f.map.emit('render')
+    expect(f.geo.getCompositeExportCapability().status).toBe('available')
+    f.close()
+  })
+  it('keeps a native source error blocked until the host loads a new style', async () => {
+    const f = fixture(),
+      exportImage = vi.fn(),
+      sourceId = 'basemap-image'
+    Object.assign(f.target, { exportImage })
+    f.map.emit('error', { sourceId })
+    f.map.emit('render')
+    expect(f.geo.getCompositeExportCapability()).toEqual({
+      status: 'unavailable',
+      reason: 'not-ready',
+      detail: 'source-error'
+    })
+    await expect(
+      f.geo.exportComposite({ attribution: [], timeoutMs: 25 })
+    ).rejects.toMatchObject({ kind: 'state', message: 'geo-export-map-error' })
+    expect(exportImage).not.toHaveBeenCalled()
+    for (const sourceDataType of ['visibility', 'content', 'metadata']) {
+      f.map.emit('sourcedata', { sourceId, sourceDataType })
+      f.map.emit('render')
+      expect(f.geo.getCompositeExportCapability()).toMatchObject({
+        status: 'unavailable',
+        detail: 'source-error'
+      })
+    }
+    f.handle!.disable()
+    f.handle!.enable()
+    f.map.emit('render')
+    await expect(
+      f.geo.exportComposite({ attribution: [] })
+    ).rejects.toMatchObject({
+      message: 'geo-export-map-error'
+    })
+    expect(exportImage).not.toHaveBeenCalled()
     f.map.emit('style.load')
     f.map.emit('render')
     expect(f.geo.getCompositeExportCapability().status).toBe('available')

@@ -183,6 +183,7 @@ export function createMapLibreAdapter<
     subscribers = new Set<(state: GeoAdapterState) => void>(),
     pendingComposites = new Set<PendingComposite>(),
     tileErrors = new Set<string>(),
+    failedSourceHosts = new WeakSet<MapLibreHost>(),
     layers = new Map<string, GraphLayerHandle>()
   const pixelRatio = () =>
     enabled && map
@@ -292,11 +293,13 @@ export function createMapLibreAdapter<
     if (invalidator) invalidator()
     else engine?.invalidateRender()
   }
-  const cancelComposites = (why: string) => {
-    for (const pending of [...pendingComposites]) pending.cancel(why)
+  const cancelComposites = (kind: GeoAdapterError['kind'], why: string) => {
+    if (!pendingComposites.size) return
+    const error = new GeoAdapterError(kind, why)
+    for (const pending of [...pendingComposites]) pending.cancel(error)
   }
   const closeScope = () => {
-    cancelComposites('geo-export-cancelled')
+    cancelComposites('stale', 'geo-export-cancelled')
     tileErrors.clear()
     const previous = activeScope
     activeScope = null
@@ -729,6 +732,9 @@ export function createMapLibreAdapter<
       })
       listen('style.load', () => {
         tileErrors.clear()
+        // A new style reinitializes sources. Source-data events also fire for
+        // coordinate-only updates and cannot establish that an image loaded.
+        failedSourceHosts.delete(host)
         styleRevision++
         cameraDirty = true
         markDirty('style-frame')
@@ -738,6 +744,8 @@ export function createMapLibreAdapter<
         contextLost = true
         awaitingHostRender = true
         mapRevision++
+        // A lost context may stop host frames altogether.
+        cancelComposites('state', 'geo-export-context-lost')
         markDirty('context-lost')
       })
       listen('webglcontextrestored', () => {
@@ -756,6 +764,11 @@ export function createMapLibreAdapter<
       listen('error', (payload) => {
         const key = tileKey(payload)
         if (key !== null) tileErrors.add(key)
+        else if (
+          typeof (payload as { sourceId?: unknown } | null)?.sourceId ===
+          'string'
+        )
+          failedSourceHosts.add(host)
         suspended('host-error')
       })
       listen('sourcedata', (payload) => {
@@ -1646,6 +1659,8 @@ export function createMapLibreAdapter<
       if (contextLost) return unavailable('context-lost', 'context-lost')
       if (tileErrors.size)
         return unavailable('missing-tiles', `${tileErrors.size} tile(s) failed`)
+      if (failedSourceHosts.has(map))
+        return unavailable('not-ready', 'source-error')
       if (status !== 'ready') return unavailable('not-ready', reason)
       if (typeof target.exportImage !== 'function')
         return unavailable('no-2d-canvas', 'renderer-export-unsupported')
@@ -1661,6 +1676,10 @@ export function createMapLibreAdapter<
         const config = compositeOptions(options)
         if (!enabled || !map || !activeScope)
           throw new GeoAdapterError('state', 'geo-export-disabled')
+        if (contextLost)
+          throw new GeoAdapterError('state', 'geo-export-context-lost')
+        if (failedSourceHosts.has(map))
+          throw new GeoAdapterError('state', 'geo-export-map-error')
         const host = map
         return captureComposite(
           {

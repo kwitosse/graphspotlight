@@ -32,7 +32,7 @@ export interface GeoCompositeContext {
 }
 
 export interface PendingComposite {
-  cancel(reason: string): void
+  cancel(error: GeoAdapterError): void
 }
 
 interface ValidOptions {
@@ -280,9 +280,7 @@ export function captureComposite(
       ['idle', onIdle],
       ['error', onError]
     ] as const
-    const unregister = register({
-      cancel: (reason) => fail(new GeoAdapterError('stale', reason))
-    })
+    const unregister = register({ cancel: fail })
     const attempt = () => {
       if (context.contextLost())
         throw new GeoAdapterError('state', 'geo-export-context-lost')
