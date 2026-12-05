@@ -32,6 +32,7 @@ Included helpers:
 - seeded weighted label-propagation communities with explicit work limits
 - weighted PageRank with convergence diagnostics and dangling-node handling
 - bounded, normalized unweighted node betweenness and harmonic reachability
+- critical paths, earliest and latest activity times, and total slack in DAGs
 - `analyzeWhatIf` and `getWhatIfStaleness`: hypothetical node/edge removal
   compared with the baseline (lost and rerouted nodes, baseline and
   alternative paths, work budget, topology-based stale check) without
