@@ -6,6 +6,7 @@ import {
   recordsFromAdjacency,
   recordsFromTree,
   StructuredRecordError,
+  type AdjacencyRecord,
   type GroupRecord,
   type TreeRecord
 } from '../apps/storybook/src/recipes/structured-records'
@@ -223,11 +224,133 @@ it('reports the exact invalid endpoint, ID or membership for rejected records', 
     'DUPLICATE_MEMBERSHIP',
     'groups[1/1].nodeIds[1]'
   )
+})
+
+it('reserves source IDs for group projections and preserves healthy collapse and expansion', () => {
+  const groupId = groupViewNodeId('g')
+  const groups = [{ id: 'g', nodeIds: ['a'] }]
+  const adjacency = (id: string) => [
+    { id: 'a', neighbors: [{ id, target: 'b' }] },
+    { id: 'b' }
+  ]
   rejects(
-    () => recordsFromAdjacency([{ id: groupViewNodeId('g') }], [{ id: 'g' }]),
-    'DUPLICATE_ID',
-    'groups[1].id'
+    () => recordsFromAdjacency([{ id: groupId }], groups),
+    'INVALID_ID',
+    'rows[1].id'
   )
+  rejects(
+    () => recordsFromAdjacency(adjacency(groupId), groups),
+    'INVALID_ID',
+    'rows[1].neighbors[1].id'
+  )
+
+  const sourceEdgeId = 'link[ab]'
+  const { graph, grouping } = recordsFromAdjacency(
+    adjacency(sourceEdgeId),
+    groups
+  )
+  const engine = createGraphEngine({ graph, viewGroups: grouping })
+  try {
+    expect(engine.viewSnapshot().edges.map(({ id }) => id)).toEqual([
+      sourceEdgeId
+    ])
+    expect(
+      engine.setViewGroups({ ...grouping, collapsedGroupIds: ['g'] }).ok
+    ).toBe(true)
+    const [collapsed] = engine.viewSnapshot().edges
+    expect(collapsed).toMatchObject({
+      source: groupId,
+      target: 'b',
+      directed: true
+    })
+    const projectedEdgeId = String(collapsed!.id)
+    expect(projectedEdgeId).toMatch(/^\[/)
+    rejects(
+      () => recordsFromAdjacency(adjacency(projectedEdgeId), groups),
+      'INVALID_ID',
+      'rows[1].neighbors[1].id'
+    )
+    rejects(
+      () =>
+        recordsFromTree(
+          [
+            {
+              id: 'a',
+              children: [{ id: 'b', fromParent: { id: projectedEdgeId } }]
+            }
+          ],
+          groups
+        ),
+      'INVALID_ID',
+      'tree[1/1].fromParent.id'
+    )
+    expect(engine.setViewGroups(grouping).ok).toBe(true)
+    expect(engine.viewSnapshot().edges.map(({ id }) => id)).toEqual([
+      sourceEdgeId
+    ])
+    expect(engine.snapshot().edges.map(({ id }) => id)).toEqual([sourceEdgeId])
+  } finally {
+    engine.destroy()
+  }
+})
+
+it('rejects the opposite topology at the exact field rather than dropping it', () => {
+  const tree: readonly TreeRecord[] = [
+    { id: 'root', children: [{ id: 'child' }] }
+  ]
+  const adjacency: readonly AdjacencyRecord[] = [
+    { id: 'root', neighbors: [{ target: 'child' }] },
+    { id: 'child' }
+  ]
+  rejects(
+    // @ts-expect-error Tree records cannot be passed as adjacency rows.
+    () => recordsFromAdjacency(tree),
+    'INVALID_VALUE',
+    'rows[1].children'
+  )
+  rejects(
+    // @ts-expect-error Adjacency rows cannot be passed as tree records.
+    () => recordsFromTree(adjacency),
+    'INVALID_VALUE',
+    'tree[1].neighbors'
+  )
+  rejects(
+    // @ts-expect-error A parent connection belongs to the tree shape.
+    () => recordsFromAdjacency([{ id: 'child', fromParent: {} }]),
+    'INVALID_VALUE',
+    'rows[1].fromParent'
+  )
+  rejects(
+    // @ts-expect-error Nested tree records also exclude adjacency fields.
+    () => recordsFromTree([{ children: [{ id: 'child', neighbors: [] }] }]),
+    'INVALID_VALUE',
+    'tree[1/1].neighbors'
+  )
+})
+
+it('enforces cumulative limits for edges and groups at their boundaries', () => {
+  const rows = Array.from({ length: 500 }, (_, index) => ({
+    id: 'node-' + index,
+    neighbors: [{ target: 'node-0' }, { target: 'node-0' }]
+  }))
+  const groups = Array.from({ length: 100 }, () => ({}))
+  const maximum = recordsFromAdjacency(rows, groups)
+  expect(maximum.graph.nodes).toHaveLength(500)
+  expect(maximum.graph.edges).toHaveLength(1000)
+  expect(maximum.grouping.groups).toHaveLength(100)
+  rejects(
+    () =>
+      recordsFromAdjacency([
+        ...rows.slice(0, -1),
+        {
+          ...rows[499],
+          neighbors: [...rows[499].neighbors, { target: 'node-0' }]
+        }
+      ]),
+    'LIMIT',
+    'rows[500].neighbors[3]'
+  )
+  rejects(() => recordsFromAdjacency(rows, [...groups, {}]), 'LIMIT', 'groups')
 })
 
 it('bounds size, depth, sparse inputs and error text', () => {
@@ -250,11 +373,21 @@ it('bounds size, depth, sparse inputs and error text', () => {
     'tree[1].ports'
   )
   let tree: TreeRecord = {}
-  for (let depth = 1; depth < 17; depth += 1) tree = { children: [tree] }
+  let group: GroupRecord = {}
+  for (let depth = 1; depth < 16; depth += 1) {
+    tree = { children: [tree] }
+    group = { groups: [group] }
+  }
+  expect(recordsFromTree([tree], [group]).graph.nodes).toHaveLength(16)
   rejects(
-    () => recordsFromTree([tree]),
+    () => recordsFromTree([{ children: [tree] }]),
     'LIMIT',
     'tree[' + Array(17).fill(1).join('/') + ']'
+  )
+  rejects(
+    () => recordsFromTree([], [{ groups: [group] }]),
+    'LIMIT',
+    'groups[' + Array(17).fill(1).join('/') + ']'
   )
   rejects(
     () => recordsFromTree(new Array<TreeRecord>(1)),

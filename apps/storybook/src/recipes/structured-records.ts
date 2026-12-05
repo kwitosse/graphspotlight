@@ -6,11 +6,7 @@ import {
   type RawGraph,
   type RawNode
 } from '@graphspotlight/core'
-import {
-  groupViewNodeId,
-  type GraphViewGroup,
-  type GraphViewGrouping
-} from '@graphspotlight/engine'
+import type { GraphViewGroup, GraphViewGrouping } from '@graphspotlight/engine'
 import type {
   ObstaclePortSide,
   ObstaclePortSides
@@ -37,10 +33,13 @@ interface Connection {
 export interface TreeRecord extends NodeRecord {
   readonly fromParent?: Connection
   readonly children?: readonly TreeRecord[]
+  readonly neighbors?: never
 }
 
 export interface AdjacencyRecord extends NodeRecord {
   readonly neighbors?: readonly (Connection & { readonly target: GraphId })[]
+  readonly children?: never
+  readonly fromParent?: never
 }
 
 export interface GroupRecord {
@@ -88,7 +87,11 @@ const prefix = '~record/'
 const limits = { nodes: 500, edges: 1000, groups: 100, depth: 16, ports: 16 }
 const sides = new Set<ObstaclePortSide>(['top', 'right', 'bottom', 'left'])
 
-function bounded<T>(values: readonly T[] = [], max: number, path: string) {
+function bounded<T>(
+  values: readonly T[] = [],
+  max: number,
+  path: string
+): readonly T[] {
   if (!Array.isArray(values)) fail('INVALID_VALUE', path, 'Expected an array.')
   if (values.length > max) fail('LIMIT', path, 'Too many entries.')
   for (let index = 0; index < values.length; index++) {
@@ -114,7 +117,7 @@ function key(id: GraphId, path: string) {
 
 function recordId(
   id: GraphId | undefined,
-  kind: string,
+  kind: 'node' | 'tree-edge' | 'adj-edge' | 'group',
   position: string,
   path: string
 ) {
@@ -126,7 +129,19 @@ function recordId(
       path + '.id',
       'The ~record/ prefix is reserved for generated IDs.'
     )
+  // Reserve array-shaped projection IDs before the graph reaches the engine.
+  if (kind !== 'group' && explicit.startsWith('['))
+    fail(
+      'INVALID_ID',
+      path + '.id',
+      'The "[" prefix is reserved for view projections.'
+    )
   return explicit
+}
+
+function checkRecord(record: unknown, path: string): void {
+  if (typeof record !== 'object' || record === null || Array.isArray(record))
+    fail('INVALID_VALUE', path, 'Expected a record.')
 }
 
 function checkLabel(label: string | undefined, path: string) {
@@ -154,6 +169,7 @@ function walkForest<T extends object>(
       const path = kind + '[' + position + ']'
       if (depth > limits.depth || seen.size >= max)
         fail('LIMIT', path, 'Forest exceeds its size or depth limit.')
+      checkRecord(entry, path)
       if (active.has(entry)) fail('CYCLE', path, 'An ancestor is repeated.')
       if (seen.has(entry))
         fail('SHARED_ENTRY', path, 'The same object is used more than once.')
@@ -262,12 +278,6 @@ function collectRecords() {
       (group) => group.groups,
       (group, position, path, parentId) => {
         const id = recordId(group.id, 'group', position, path)
-        if (portsByNode.has(groupViewNodeId(id)))
-          fail(
-            'DUPLICATE_ID',
-            path + '.id',
-            'Group projection conflicts with a node ID.'
-          )
         if (groupIds.has(id))
           fail('DUPLICATE_ID', path + '.id', 'Repeated group ID.')
         checkLabel(group.label, path)
@@ -312,6 +322,12 @@ export function recordsFromTree(
     'tree',
     (entry) => entry.children,
     (entry, position, path, parent) => {
+      if ('neighbors' in entry)
+        fail(
+          'INVALID_VALUE',
+          path + '.neighbors',
+          'Use adjacency rows for neighbors.'
+        )
       const id = recordId(entry.id, 'node', position, path)
       records.node(entry, id, path)
       if (parent !== undefined) {
@@ -345,6 +361,19 @@ export function recordsFromAdjacency(
   const ids = bounded(rows, limits.nodes, 'rows').map((row, index) => {
     const position = String(index + 1)
     const path = 'rows[' + position + ']'
+    checkRecord(row, path)
+    if ('children' in row)
+      fail(
+        'INVALID_VALUE',
+        path + '.children',
+        'Use tree records for children.'
+      )
+    if ('fromParent' in row)
+      fail(
+        'INVALID_VALUE',
+        path + '.fromParent',
+        'Use tree records for parent connections.'
+      )
     const id = recordId(row.id, 'node', position, path)
     records.node(row, id, path)
     return id

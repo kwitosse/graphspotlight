@@ -106,7 +106,12 @@ const router = createObstacleRouter({
   `~record/` and encode one-based positions, such as `~record/node/1/2`.
   Use explicit IDs for identities that must survive reordering. The recipe
   rejects repeated explicit IDs within each entity type and reserves the
-  generated prefix.
+  generated prefix. Source node and edge IDs must also start with a character
+  other than `[`. This reserves the array-shaped ID space for synthetic group
+  nodes and edges, including edges created only when a group is collapsed.
+- **Input shape.** Tree records accept `children` and `fromParent`. Adjacency
+  rows accept `neighbors`. The types exclude the other shape's fields, and the
+  converters report any such field at its input path before producing a graph.
 - **Connections.** Each child or adjacency entry creates one edge, directed
   by default. Use `directed: false` for an undirected edge. Reciprocal and
   parallel adjacency entries remain separate. Adjacency cycles and self-links
