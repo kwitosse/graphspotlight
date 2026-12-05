@@ -46,3 +46,30 @@ test('enlarged cards scroll by keyboard while the overview fits the phone', asyn
   await page.setViewportSize({ width: 1440, height: 844 })
   await expect(enlarge).toBeHidden()
 })
+
+test('measured packing values fit their table cells on narrow screens', async ({
+  page
+}) => {
+  for (const width of [320, 390]) {
+    await page.setViewportSize({ width, height: 844 })
+    await page.goto('/vanilla/subtree-packing/')
+    await expect(page.getByRole('cell', { name: '467,810' })).toBeVisible()
+    const overflowingValues = await page
+      .locator('tbody td')
+      .evaluateAll((cells) =>
+        cells
+          .filter((cell) => {
+            const range = document.createRange()
+            range.selectNodeContents(cell)
+            const text = range.getBoundingClientRect()
+            const bounds = cell.getBoundingClientRect()
+            return text.left < bounds.left || text.right > bounds.right
+          })
+          .map((cell) => cell.textContent)
+      )
+    expect(overflowingValues).toEqual([])
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth)
+    ).toBe(width)
+  }
+})

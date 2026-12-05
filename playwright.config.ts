@@ -21,6 +21,7 @@ const crossBrowserCoreFlows = [
   'image-export-recovery.spec.ts',
   'site-navigation.spec.ts',
   'core-responsive-stress.spec.ts',
+  'subtree-packing.spec.ts',
   'html-nodes.spec.ts'
 ]
 // Reads the system clipboard through Chromium-only permissions. Other copy

@@ -55,6 +55,13 @@ table {
   font-variant-numeric: tabular-nums;
 }
 
+@container (width < 640px) {
+  /* Size the narrow columns from the measured values on their first layout. */
+  table[aria-busy='true'] {
+    display: none;
+  }
+}
+
 caption {
   padding: 0.75rem 0 0.25rem;
   text-align: left;
