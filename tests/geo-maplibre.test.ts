@@ -3100,7 +3100,7 @@ describe('composite map export contract', () => {
     expect(f.geo.getCompositeExportCapability().status).toBe('available')
     f.close()
   })
-  it('rejects export after a native source error even when the map renders again', async () => {
+  it('keeps a native source error blocked until the host loads a new style', async () => {
     const f = fixture(),
       exportImage = vi.fn(),
       sourceId = 'basemap-image'
@@ -3116,12 +3116,23 @@ describe('composite map export contract', () => {
       f.geo.exportComposite({ attribution: [], timeoutMs: 25 })
     ).rejects.toMatchObject({ kind: 'state', message: 'geo-export-map-error' })
     expect(exportImage).not.toHaveBeenCalled()
-    f.map.emit('sourcedata', { sourceId, sourceDataType: 'visibility' })
-    expect(f.geo.getCompositeExportCapability().status).toBe('unavailable')
-    f.map.emit('sourcedata', { sourceId, sourceDataType: 'metadata' })
+    for (const sourceDataType of ['visibility', 'content', 'metadata']) {
+      f.map.emit('sourcedata', { sourceId, sourceDataType })
+      f.map.emit('render')
+      expect(f.geo.getCompositeExportCapability()).toMatchObject({
+        status: 'unavailable',
+        detail: 'source-error'
+      })
+    }
+    f.handle!.disable()
+    f.handle!.enable()
     f.map.emit('render')
-    expect(f.geo.getCompositeExportCapability().status).toBe('available')
-    f.map.emit('error', { sourceId })
+    await expect(
+      f.geo.exportComposite({ attribution: [] })
+    ).rejects.toMatchObject({
+      message: 'geo-export-map-error'
+    })
+    expect(exportImage).not.toHaveBeenCalled()
     f.map.emit('style.load')
     f.map.emit('render')
     expect(f.geo.getCompositeExportCapability().status).toBe('available')

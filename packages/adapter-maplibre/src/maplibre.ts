@@ -183,7 +183,7 @@ export function createMapLibreAdapter<
     subscribers = new Set<(state: GeoAdapterState) => void>(),
     pendingComposites = new Set<PendingComposite>(),
     tileErrors = new Set<string>(),
-    sourceErrors = new Set<string>(),
+    failedSourceHosts = new WeakSet<MapLibreHost>(),
     layers = new Map<string, GraphLayerHandle>()
   const pixelRatio = () =>
     enabled && map
@@ -301,7 +301,6 @@ export function createMapLibreAdapter<
   const closeScope = () => {
     cancelComposites('stale', 'geo-export-cancelled')
     tileErrors.clear()
-    sourceErrors.clear()
     const previous = activeScope
     activeScope = null
     epoch++
@@ -733,7 +732,9 @@ export function createMapLibreAdapter<
       })
       listen('style.load', () => {
         tileErrors.clear()
-        sourceErrors.clear()
+        // A new style reinitializes sources. Source-data events also fire for
+        // coordinate-only updates and cannot establish that an image loaded.
+        failedSourceHosts.delete(host)
         styleRevision++
         cameraDirty = true
         markDirty('style-frame')
@@ -763,22 +764,16 @@ export function createMapLibreAdapter<
       listen('error', (payload) => {
         const key = tileKey(payload)
         if (key !== null) tileErrors.add(key)
-        else {
-          const sourceId = nativeSourceId(payload)
-          if (sourceId !== null) sourceErrors.add(sourceId)
-        }
+        else if (
+          typeof (payload as { sourceId?: unknown } | null)?.sourceId ===
+          'string'
+        )
+          failedSourceHosts.add(host)
         suspended('host-error')
       })
       listen('sourcedata', (payload) => {
         const key = tileKey(payload)
         if (key !== null) tileErrors.delete(key)
-        else {
-          const sourceId = nativeSourceId(payload)
-          const type = (payload as { sourceDataType?: unknown } | null)
-            ?.sourceDataType
-          if (sourceId !== null && (type === 'content' || type === 'metadata'))
-            sourceErrors.delete(sourceId)
-        }
       })
       listen('remove', () => {
         try {
@@ -1664,7 +1659,8 @@ export function createMapLibreAdapter<
       if (contextLost) return unavailable('context-lost', 'context-lost')
       if (tileErrors.size)
         return unavailable('missing-tiles', `${tileErrors.size} tile(s) failed`)
-      if (sourceErrors.size) return unavailable('not-ready', 'source-error')
+      if (failedSourceHosts.has(map))
+        return unavailable('not-ready', 'source-error')
       if (status !== 'ready') return unavailable('not-ready', reason)
       if (typeof target.exportImage !== 'function')
         return unavailable('no-2d-canvas', 'renderer-export-unsupported')
@@ -1682,7 +1678,7 @@ export function createMapLibreAdapter<
           throw new GeoAdapterError('state', 'geo-export-disabled')
         if (contextLost)
           throw new GeoAdapterError('state', 'geo-export-context-lost')
-        if (sourceErrors.size)
+        if (failedSourceHosts.has(map))
           throw new GeoAdapterError('state', 'geo-export-map-error')
         const host = map
         return captureComposite(
@@ -1985,10 +1981,6 @@ export function createMapLibreAdapter<
     }
   }
   return Object.freeze(api)
-}
-function nativeSourceId(payload: unknown): string | null {
-  const sourceId = (payload as { sourceId?: unknown } | null)?.sourceId
-  return typeof sourceId === 'string' ? sourceId : null
 }
 /** Stable key of a native tile error/data event, or null for non-tile events. */
 function tileKey(payload: unknown): string | null {

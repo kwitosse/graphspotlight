@@ -154,12 +154,15 @@ required. A capture that reads an empty buffer fails (<code>geo-export-map-blank
 overlay is current, bounded by <code>timeoutMs</code> (default 10s, <code>geo-export-timeout</code>).</li>
 <li>The active adapter tracks native tile and source errors reported by the
 map. Tile errors block export (<code>geo-export-missing-tiles</code>) until the tile or
-style reloads. A source error without a tile, such as an image source denied
-by CORS, blocks export (<code>geo-export-map-error</code>) until source data or the style
-reloads. Attach before the map loads its assets, or reload the style after
-attaching if the previous load failed. Other map errors during capture also
-fail with <code>geo-export-map-error</code>. Unsafe overlay images fail through the
-renderer's bitmap rules (<code>geo-export-overlay-failed</code>).</li>
+style reloads. A source error without a tile, such as a failed image request,
+blocks export (<code>geo-export-map-error</code>). To recover, correct the source and
+reload the full style with <code>map.setStyle(style, { diff: false })</code> while the
+adapter is active. Source-data events can represent a coordinate change and
+leave the block in place. Attach before the map loads its assets to observe
+failures, or reload the full style after attaching if the previous load
+failed. Other map errors during capture also fail with <code>geo-export-map-error</code>.
+Unsafe overlay images fail through the renderer's bitmap rules
+(<code>geo-export-overlay-failed</code>).</li>
 <li><code>attribution</code> lines are drawn bottom-right. Omitted, they come from the
 style's source <code>attribution</code> strings; if the style declares none the export
 fails (<code>geo-export-attribution-missing</code>). Pass <code>[]</code> to declare none needed.

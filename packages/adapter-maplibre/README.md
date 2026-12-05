@@ -197,12 +197,15 @@ now (`available`) or why not (`disabled`, `not-ready`, `context-lost`,
   overlay is current, bounded by `timeoutMs` (default 10s, `geo-export-timeout`).
 - The active adapter tracks native tile and source errors reported by the
   map. Tile errors block export (`geo-export-missing-tiles`) until the tile or
-  style reloads. A source error without a tile, such as an image source denied
-  by CORS, blocks export (`geo-export-map-error`) until source data or the style
-  reloads. Attach before the map loads its assets, or reload the style after
-  attaching if the previous load failed. Other map errors during capture also
-  fail with `geo-export-map-error`. Unsafe overlay images fail through the
-  renderer's bitmap rules (`geo-export-overlay-failed`).
+  style reloads. A source error without a tile, such as a failed image request,
+  blocks export (`geo-export-map-error`). To recover, correct the source and
+  reload the full style with `map.setStyle(style, { diff: false })` while the
+  adapter is active. Source-data events can represent a coordinate change and
+  leave the block in place. Attach before the map loads its assets to observe
+  failures, or reload the full style after attaching if the previous load
+  failed. Other map errors during capture also fail with `geo-export-map-error`.
+  Unsafe overlay images fail through the renderer's bitmap rules
+  (`geo-export-overlay-failed`).
 - `attribution` lines are drawn bottom-right. Omitted, they come from the
   style's source `attribution` strings; if the style declares none the export
   fails (`geo-export-attribution-missing`). Pass `[]` to declare none needed.
