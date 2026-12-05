@@ -6,6 +6,12 @@ import { bundleNotices } from '../../../scripts/bundle-notices.mjs'
 const config: StorybookConfig = {
   framework: '@storybook/react-vite',
   stories: ['../src/**/*.stories.tsx', '../.generated/*.stories.tsx'],
+  staticDirs: [
+    {
+      from: '../../../examples/vanilla/network-topology/public/icons',
+      to: '/zoom-label-icons'
+    }
+  ],
   core: { disableTelemetry: true, disableWhatsNewNotifications: true },
   typescript: { reactDocgen: false },
   async viteFinal(config, { configType }) {
