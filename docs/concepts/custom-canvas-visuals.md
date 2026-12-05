@@ -401,3 +401,38 @@ primitives.
 Try the <a href="../../storybook/?path=/story/waterpipe-capacity--move-the-bottleneck" target="_self">live Waterpipe capacity story</a>
 to change a link's capacity and see the maximum flow and minimum cut update
 in place. The story includes a copyable React example.
+
+### Two actions on one card
+
+Open the <a href="../../storybook/?path=/story/node-badge-actions--inspect-status" target="_self">status badge recipe</a> to copy the TypeScript and CSS. Each measured Canvas card has an Alerts button and a Checks button. The host receives the original node ID and action ID and looks up current status details when activated.
+
+Save the two sources as `node-badge-actions.ts` and `node-badge-actions.css`. Mount them in a sized, focusable graph region and send both callbacks to your host UI:
+
+```html
+<div
+  id="services"
+  role="region"
+  aria-label="Service graph"
+  tabindex="-1"
+  style="position: relative; height: 360px"
+></div>
+<p id="detail" role="status"></p>
+```
+
+```ts
+import { mountNodeBadgeActions } from './node-badge-actions'
+
+const graph = document.querySelector<HTMLElement>('#services')!
+const detail = document.querySelector<HTMLElement>('#detail')!
+const announce = (message: string) => {
+  detail.textContent = message
+}
+const badges = mountNodeBadgeActions(graph, announce, announce)
+// On host unmount, call badges.destroy().
+```
+
+The HTML layer positions native buttons with `worldToScreen` in CSS pixels, so its targets keep their size across zoom levels and display densities. Only the controls accept pointer input. The card center still selects and drags the node. Tab moves between actions, Enter or Space activates one, and Escape dismisses its tooltip. Updating a visible node preserves its buttons and focus. Filtering out a focused button returns focus to the named graph region.
+
+When the projected card is narrower than 155 CSS pixels, the buttons move outside the card and show a symbol and count. Their accessible names still include the node, count and status. The fixed-size controls need space between neighboring cards. Dense layouts may need a host detail panel for the actions.
+
+PNG and SVG retain the graph geometry. Both exports report the HTML controls in `omittedLayerIds`. Include a status summary or provide static drawing primitives if status must travel with the image.
