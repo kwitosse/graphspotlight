@@ -83,3 +83,19 @@ decision; its `stationaryLabels` snapshot keeps steady hysteresis independent.
 
 Try overlapping motion owners, automatic detail, pan/wheel and focused custom
 visuals in the [node shapes example](../../vanilla/node-shapes/index.html).
+
+## Change application labels and load icons on demand
+
+Use `resolveDisplayDetail` with its previous decision to choose the host's
+label text. The
+<a href="../../storybook/?path=/story/zoom-label-detail--inspect-labels-and-icons" target="_self">zoom labels and icons recipe</a>
+uses the node-label decision to switch from short names to full names with
+hysteresis. It publishes the text as additional labels with stable owner IDs
+at each tier change. Selection and keyboard focus use the same node IDs.
+
+The host acquires the icons once on entry to the detail tier. It retains each
+handle through zoom changes, including failures, and releases the cache when
+the view unmounts. The native service buttons provide the accessible names.
+The adjacent text describes the pending or failed image, and the Canvas image
+visual draws a placeholder in those states. The vector SVG preview shows the
+current label text and reports how many custom icons it omitted.
