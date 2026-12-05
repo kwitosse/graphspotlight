@@ -1285,6 +1285,21 @@ for (const module of ['force-preview', 'force-preview-worker'])
     story: forcePreview
   })
 targets.push({
+  relative: 'apps/storybook/src/recipes/linked-graph-views.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'linked-graph-views--compare-views',
+    kind: 'recipe',
+    task: 'explore',
+    title: 'Navigate two views of the same graph',
+    description:
+      'Link world-space cameras and source selection independently across two differently sized views, including a filtered counterpart.',
+    search:
+      'compare linked graphs synchronized camera pan zoom selection stable ID filter reset responsive independent',
+    test: 'linked-graph-views.spec.ts#linked-graph-views'
+  })
+})
+targets.push({
   relative: 'apps/storybook/src/recipes/viewport-readout.ts',
   verifyTypeEvidence: true,
   story: claim({
