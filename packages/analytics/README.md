@@ -27,6 +27,7 @@ Included helpers:
 - maximum flow (Edmonds–Karp) with per-edge flow, route decomposition and the
   minimum cut; unit capacity counts edge-disjoint routes
 - strongly connected components, cycle diagnostics and topological ordering
+- mandatory inner nodes between directed endpoints with a work limit
 - bridges and articulation points in an explicit undirected projection
 - seeded weighted label-propagation communities with explicit work limits
 - weighted PageRank with convergence diagnostics and dangling-node handling

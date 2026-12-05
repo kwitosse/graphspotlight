@@ -352,6 +352,14 @@ export type {
   UndirectedConnectivity
 } from './dependencies.js'
 export { kShortestPaths, maximumFlow } from './paths-and-flows.js'
+export {
+  analyzeMandatoryIntermediates,
+  getMandatoryIntermediatesStaleness
+} from './mandatory-intermediates.js'
+export type {
+  MandatoryIntermediatesOptions,
+  MandatoryIntermediatesResult
+} from './mandatory-intermediates.js'
 export type {
   PathSearchStatus,
   KShortestPathsOptions,
