@@ -1408,6 +1408,20 @@ targets.push({
     test: 'revision-playback.spec.ts#revision-playback'
   })
 })
+targets.push({
+  relative: 'apps/storybook/src/recipes/density-contours.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'density-contours--compare-hotspots',
+    kind: 'recipe',
+    task: 'scale',
+    title: 'Compare density contours and cells',
+    description:
+      'Trace two spatial hotspots at named thresholds, compare the original density grid, and inspect the underlying graph.',
+    search: 'density contour isoline hotspot grid threshold dashed solid',
+    test: 'density-contours.spec.ts#density-contours'
+  })
+})
 const typeEvidence = connectPublicReferences(sourceInventory, targets)
 const canonicalEvidence = new Map()
 for (const row of sourceInventory.symbols) {
