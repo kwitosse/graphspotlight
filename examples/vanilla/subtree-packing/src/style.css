@@ -1,10 +1,29 @@
+.demo {
+  container-type: inline-size;
+}
+
 .packing-scroll {
   overflow-x: auto;
 }
 
 #graph {
-  min-width: 920px;
   height: clamp(360px, 54vh, 520px);
+}
+
+.packing-enlarge {
+  display: none;
+}
+
+@container (width < 922px) {
+  .packing-enlarge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+  }
+
+  .demo-toolbar:has(#enlarge-cards:checked) + .packing-scroll #graph {
+    min-width: 920px;
+  }
 }
 
 .packing-card {
@@ -34,6 +53,13 @@ table {
   width: 100%;
   border-collapse: collapse;
   font-variant-numeric: tabular-nums;
+}
+
+@container (width < 640px) {
+  /* Size the narrow columns from the measured values on their first layout. */
+  table[aria-busy='true'] {
+    display: none;
+  }
 }
 
 caption {

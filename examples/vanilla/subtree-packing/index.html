@@ -23,9 +23,18 @@
           <option value="interval">Whole-subtree intervals</option>
           <option value="compact">Compact by level</option>
         </select>
+        <label class="packing-enlarge">
+          <input
+            id="enlarge-cards"
+            type="checkbox"
+            aria-controls="service-tree"
+          />
+          Enlarge cards
+        </label>
         <output id="status" for="packing">Measuring cards…</output>
       </div>
       <div
+        id="service-tree"
         class="packing-scroll demo-stage"
         tabindex="0"
         role="region"
@@ -33,7 +42,7 @@
       >
         <div id="graph" class="demo-graph"></div>
       </div>
-      <table>
+      <table aria-busy="true">
         <caption>
           Padded card bounds in world units
         </caption>

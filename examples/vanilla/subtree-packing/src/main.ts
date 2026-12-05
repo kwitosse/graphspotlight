@@ -107,6 +107,7 @@ function initialize(now: number) {
       document.querySelector(`#${mode}-${metric}`)!.textContent =
         number.format(value)
   }
+  document.querySelector('table')!.removeAttribute('aria-busy')
   void apply('interval')
 }
 
