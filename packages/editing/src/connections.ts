@@ -321,7 +321,7 @@ export function validateConnection<NodeData, EdgeData>(
   return Object.freeze({ ok: true as const, candidate })
 }
 
-function withPorts(
+export function withPorts(
   attributes: Readonly<GraphAttributes>,
   model: PortModel,
   source: string | undefined,

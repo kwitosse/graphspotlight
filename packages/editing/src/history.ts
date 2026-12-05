@@ -11,6 +11,11 @@ import type {
 } from '@graphspotlight/core'
 import type { EdgeEditPlan, EdgeEditCommitResult } from './connections.js'
 import {
+  currentSplitEntry,
+  type EdgeSplitFailure,
+  type EdgeSplitPlan
+} from './edge-split.js'
+import {
   arrangementIsCurrent,
   type NodeArrangementFailure,
   type NodeArrangementPlan
@@ -85,6 +90,12 @@ export interface EditHistory<NodeData = unknown, EdgeData = unknown> {
   ): GraphBatchMutationResult
   /** Commit a validated edge edit plan as one undoable step. */
   commit(plan: EdgeEditPlan<NodeData, EdgeData>): EdgeEditCommitResult
+  /** Commit a current split as one undoable step. */
+  commitEdgeSplit(
+    plan: EdgeSplitPlan<NodeData, EdgeData>
+  ):
+    | { readonly ok: true; readonly result: GraphBatchMutationResult }
+    | EdgeSplitFailure
   /** Commit a current node arrangement as one undoable step of position changes. */
   commitNodeArrangement(
     plan: NodeArrangementPlan
@@ -338,12 +349,12 @@ export function createEditHistory<NodeData = unknown, EdgeData = unknown>(
     nodeIds: Map<InternalGraphId, GraphId>
     edgeIds: Map<InternalGraphId, GraphId>
   } | null = null
-  let pendingArrangement: EditHistoryEntry | null = null
+  let pendingEntry: EditHistoryEntry | null = null
   let restoring = false
   let disposed = false
   let replacementVersion = store.getGraphReplacementVersion()
   let replacementPending = false
-  const recording = () => open !== null || pendingArrangement !== null
+  const recording = () => open !== null || pendingEntry !== null
 
   const synchronizeReplacement = () => {
     const current = store.getGraphReplacementVersion()
@@ -353,7 +364,7 @@ export function createEditHistory<NodeData = unknown, EdgeData = unknown>(
     undoStack = []
     redoStack = []
     open = null
-    pendingArrangement = null
+    pendingEntry = null
   }
 
   const state = (): EditHistoryState => {
@@ -620,10 +631,61 @@ export function createEditHistory<NodeData = unknown, EdgeData = unknown>(
     return { ok: true, result: apply(label, plan.operations) }
   }
 
+  function applyPreparedEntry(
+    entry: EditHistoryEntry,
+    operations: readonly GraphBatchOperation<NodeData, EdgeData>[],
+    baseVersion: number
+  ) {
+    pendingEntry = entry
+    const finish = () => {
+      notifyReplacement()
+      if (pendingEntry !== entry) return
+      pendingEntry = null
+      // A listener can throw after the store advances its version.
+      if (store.getVersion() > baseVersion) {
+        record(entry)
+        notify()
+      }
+    }
+    let result: GraphBatchMutationResult
+    try {
+      result = store.applyBatch(operations, {
+        id: `graphora-history:${entry.label}`
+      })
+    } catch (error) {
+      try {
+        finish()
+      } catch {
+        // Preserve the original store listener exception.
+      }
+      throw error
+    }
+    finish()
+    return { ok: true as const, result }
+  }
+
   return Object.freeze({
     getState: state,
     apply,
     commit,
+    commitEdgeSplit(plan: EdgeSplitPlan<NodeData, EdgeData>) {
+      assertUsable()
+      synchronizeReplacement()
+      if (recording() || restoring)
+        return {
+          ok: false as const,
+          reason: 'busy' as const,
+          message: 'Finish the current edit first.'
+        }
+      const entry = currentSplitEntry(store, plan)
+      if (!entry)
+        return {
+          ok: false as const,
+          reason: 'stale' as const,
+          message: 'Plan the split again against the current source graph.'
+        }
+      return applyPreparedEntry(entry, plan.operations, plan.baseVersion)
+    },
     commitNodeArrangement(plan: NodeArrangementPlan) {
       assertUsable()
       synchronizeReplacement()
@@ -659,32 +721,7 @@ export function createEditHistory<NodeData = unknown, EdgeData = unknown>(
         }),
         edges: []
       }
-      pendingArrangement = entry
-      const finish = () => {
-        notifyReplacement()
-        if (pendingArrangement !== entry) return
-        pendingArrangement = null
-        // A listener can throw after the store advances its version.
-        if (store.getVersion() > plan.baseVersion) {
-          record(entry)
-          notify()
-        }
-      }
-      let result: GraphBatchMutationResult
-      try {
-        result = store.applyBatch(plan.operations, {
-          id: `graphora-history:${label}`
-        })
-      } catch (error) {
-        try {
-          finish()
-        } catch {
-          // Preserve the original store listener exception.
-        }
-        throw error
-      }
-      finish()
-      return { ok: true as const, result }
+      return applyPreparedEntry(entry, plan.operations, plan.baseVersion)
     },
     begin,
     undo: () => step('undo'),
@@ -702,7 +739,7 @@ export function createEditHistory<NodeData = unknown, EdgeData = unknown>(
       if (disposed) return
       disposed = true
       open = null
-      pendingArrangement = null
+      pendingEntry = null
       undoStack = []
       redoStack = []
       listeners.clear()
