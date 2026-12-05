@@ -667,6 +667,28 @@ targets.push({
     test: 'critical-path.spec.ts#critical-path'
   })
 })
+// Compile the same three copyable files inside the catalog's SDK dependency scope.
+for (const filename of [
+  'dependency-schedule.tsx',
+  'team-lanes.ts',
+  'temporal-window.ts'
+])
+  write(filename, readFileSync(path.join(root, 'examples/shared', filename)))
+targets.push({
+  relative: 'examples/shared/dependency-schedule.tsx',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'dependency-schedule--edit-review-input',
+    kind: 'recipe',
+    task: 'explore',
+    title: 'Edit a proofing schedule',
+    description:
+      'Change one review dependency and inspect the dated jobs, team lanes, critical path and rejected cycle.',
+    search:
+      'dependency schedule calendar team lane workday slack predecessor critical path finish to start',
+    test: 'dependency-schedule.spec.ts#dependency-schedule'
+  })
+})
 targets.push({
   relative: 'apps/storybook/src/recipes/waterpipe-capacity.tsx',
   verifyTypeEvidence: true,
