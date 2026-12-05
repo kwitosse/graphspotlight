@@ -1001,6 +1001,21 @@ targets.push({
   })
 })
 targets.push({
+  relative: 'apps/storybook/src/recipes/structured-records.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'structured-records--inspect-inputs',
+    kind: 'recipe',
+    task: 'data',
+    title: 'Convert trees and adjacency lists to graph records',
+    description:
+      'Flatten a tree or adjacency list into stable graph records with nested groups and named ports. Inspect the field reported for a missing port.',
+    search:
+      'structured records tree adjacency nested groups port IDs deterministic input validation',
+    test: 'structured-records.spec.ts#inspect-inputs'
+  })
+})
+targets.push({
   relative: 'apps/storybook/src/recipes/layout-stability.ts',
   verifyTypeEvidence: true,
   story: claim({
