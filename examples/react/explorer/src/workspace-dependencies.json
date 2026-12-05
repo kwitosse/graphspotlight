@@ -1,7 +1,7 @@
 {
   "provenance": {
     "repository": "https://github.com/kwitosse/graphspotlight",
-    "revision": "sha256:a92cf34f161f6ab8723ce9154c9d1d433bc4d22ee14a79431f09b40329578d64",
+    "revision": "sha256:e1da0208d58c4a4f12fb1b4f28586b59c9f3513a5ab0bcb993708eb59e95771f",
     "license": "MIT",
     "licensePath": "LICENSE",
     "licenseSha256": "184b9a4a778f5003c2d1942a06944baee0ceab337ab54ae1d5073c16fd6499ab",
@@ -150,9 +150,9 @@
       "name": "@graphspotlight/react",
       "version": "0.0.0",
       "license": "MIT",
-      "description": "GraphSpotlight: Thin React bindings for the Graphora engine",
+      "description": "GraphSpotlight: Thin React bindings for the GraphSpotlight engine",
       "manifestPath": "packages/react/package.json",
-      "manifestSha256": "e6db366f2c36077588adbf036cae5af312ad09557c93efd7870a4eeecae392eb"
+      "manifestSha256": "8660c8d88042ce5e089d82eba0fd2cf2dbdfd4996134772635b9cb70ffa59b4e"
     },
     {
       "name": "@graphspotlight/renderer-webgl",
@@ -190,9 +190,9 @@
       "name": "@graphspotlight/vue",
       "version": "0.0.0",
       "license": "MIT",
-      "description": "GraphSpotlight: Thin Vue 3 bindings for the Graphora engine",
+      "description": "GraphSpotlight: Thin Vue 3 bindings for the GraphSpotlight engine",
       "manifestPath": "packages/vue/package.json",
-      "manifestSha256": "1a3fd28bc0288b867d6e23cb6bf4bfaeeaf226fac349a0ecb1f77199c8c9b748"
+      "manifestSha256": "85f82133871e5daa68537eb49aa78a2d6cc9b99ebb83ff0ea2444e1c16546e90"
     }
   ],
   "dependencies": [
