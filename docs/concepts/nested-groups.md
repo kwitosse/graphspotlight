@@ -85,3 +85,34 @@ option retains the original grouping and IDs, including when loading older views
 Classification is bounded to 20,000 crossing edges, 5,000 distinct visible
 relationships, 1,024 characters per name or value, 4,096 per visible endpoint key and 1 Mi characters in retained
 bucket IDs. A rejected refresh publishes no partial result.
+
+## Compare inventory sizes in packed circles
+
+The <a href="../../storybook/?path=/story/packed-groups--compare-inventory" target="_self">packed inventory story</a>
+uses the same graph and group forest for the built-in grouped topology and an
+optional Canvas layer. Compare item quantities in the circles, then switch to
+the grouped topology to follow the original links. The story provides both
+copyable recipe files.
+
+Pass the validated forest and the source inventory you want to show to
+`mountPackedGroups(host, { graph, groups, weight })`. The recipe mounts its own
+Canvas and takes a snapshot of the inventory. By default, every item has equal
+weight. A weight callback can assign positive finite quantities, and missing or
+invalid weights use one. Item area represents its weight above a minimum
+visible size. Group circles enclose their children with padding, so their area
+includes space between items. A dashed group with zero items remains available
+to open. Items without a group appear in the topology view.
+
+Tab to a named button and press Enter or Space to open a group or select an
+item. The same actions are available by clicking the circles directly inside
+the current group. Escape returns to the parent and restores focus to the
+group button. Escape at the overview takes you back to the topology. Reset
+returns to the packed overview and keeps the selected source ID. The packed
+view fits its own circles to the surface and preserves source positions across
+view changes.
+
+This host recipe targets small inventories. It samples a fixed set of tangent
+positions around each placed sibling and checks them against the other siblings.
+Layout time therefore depends on the largest sibling set. Dense or tiny circles
+can omit their Canvas labels, while the current group's buttons retain names
+and weights.

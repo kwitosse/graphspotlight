@@ -174,6 +174,92 @@ async function verifyInlineLabels(consumer) {
   }
 }
 
+async function verifyPackedGroups(consumer) {
+  const bundle = await build({
+    absWorkingDir: consumer,
+    bundle: true,
+    write: false,
+    metafile: true,
+    stdin: {
+      resolveDir: consumer,
+      contents: `
+        import { mountPackedGroups } from './compiled/packed-groups.js'
+
+        const mounted = mountPackedGroups(document.querySelector('#inventory'), {
+          graph: {
+            nodes: [
+              { id: 7, label: 'API', position: { x: -40, y: 13 }, data: 9 },
+              { id: 'db', label: 'DB', position: { x: 60, y: -8 }, data: 1 }
+            ],
+            edges: [{ id: 'query', source: 7, target: 'db', directed: true }]
+          },
+          groups: [
+            { id: 'platform', label: 'Platform' },
+            { id: 'orders', label: 'Orders', parentId: 'platform', nodeIds: ['7', 'db'] }
+          ],
+          weight: (node) => node.data
+        })
+        window.sourceSnapshot = mounted.sourceSnapshot
+      `
+    }
+  })
+  const inputs = Object.keys(bundle.metafile.inputs)
+  for (const module of [
+    'engine/dist/graph-engine.js',
+    'renderer/dist/canvas-renderer.js'
+  ])
+    assert.ok(
+      inputs.some(
+        (file) =>
+          file.startsWith('node_modules/') &&
+          file.endsWith('/@graphspotlight/' + module)
+      ),
+      'Expected packed module ' + module
+    )
+  const browser = await chromium.launch()
+  try {
+    const page = await browser.newPage()
+    const errors = []
+    page.on('pageerror', (error) => errors.push(error.message))
+    await page.setContent('<div id="inventory" style="width: 500px"></div>')
+    await page.addScriptTag({ content: bundle.outputFiles[0].text })
+    const readSource = () => page.evaluate(() => globalThis.sourceSnapshot())
+    const source = await readSource()
+    assert.deepEqual(
+      source.nodes.map(({ id, position }) => ({ id, position })),
+      [
+        { id: 7, position: { x: -40, y: 13 } },
+        { id: 'db', position: { x: 60, y: -8 } }
+      ]
+    )
+    const button = (name) => page.getByRole('button', { name, exact: true })
+    await button('Packed circles').press('Enter')
+    await button('Platform').press('Enter')
+    await button('Orders').press('Enter')
+    await button('API').press('Space')
+    await expect(button('API')).toHaveAttribute('aria-pressed', 'true')
+    await expect(page.getByRole('status')).toHaveText(
+      'Selected API (source ID 7).'
+    )
+    assert.deepEqual(await readSource(), source)
+    await button('Reset to overview').press('Enter')
+    await expect(page.getByRole('heading', { name: 'Inventory' })).toBeFocused()
+    await page.keyboard.press('Escape')
+    await expect(
+      page.getByRole('region', { name: 'Grouped topology' }).locator('canvas')
+    ).toBeVisible()
+    assert.deepEqual(await readSource(), source)
+    assert.deepEqual(errors, [])
+    return {
+      result: 'passed',
+      selectedSourceId: 7,
+      sourcePositions: 'preserved'
+    }
+  } finally {
+    await browser.close()
+  }
+}
+
 await withPackedConsumer(
   root,
   async ({ consumer, run }) => {
@@ -299,6 +385,7 @@ await withPackedConsumer(
       consumer
     )
     const runtime = JSON.parse(probe)
+    runtime.packedGroups = await verifyPackedGroups(consumer)
     const inlineLabels = await verifyInlineLabels(consumer)
     runtime.inlineLabelRejection = inlineLabels.rejection
     runtime.inlineLabelKeyboardVisibility = inlineLabels.keyboardVisibility

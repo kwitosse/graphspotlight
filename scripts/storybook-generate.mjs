@@ -1238,6 +1238,21 @@ targets.push({
   })
 })
 targets.push({
+  relative: 'apps/storybook/src/recipes/edge-split.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'edge-split--insert-node',
+    kind: 'recipe',
+    task: 'edit',
+    title: 'Insert a node into an edge',
+    description:
+      'Review two directed port edges, reject or commit the proposal, and undo the split while keeping the parallel link.',
+    search:
+      'edge split insert node directed ports metadata proposal reject stale atomic transaction undo redo observer',
+    test: 'edge-split.spec.ts#edge-split'
+  })
+})
+targets.push({
   relative: 'apps/storybook/src/recipes/node-arrangement.ts',
   verifyTypeEvidence: true,
   story: claim({
@@ -1364,6 +1379,22 @@ targets.push({
     test: 'group-repair.spec.ts#group-repair'
   })
 })
+const packedGroups = claim({
+  id: 'packed-groups--compare-inventory',
+  kind: 'recipe',
+  task: 'layout',
+  title: 'Compare inventory sizes inside nested groups',
+  description:
+    'Compare weighted circle areas in the same nested inventory as the grouped topology. Drill into a group and return to the original graph.',
+  search:
+    'circle packing nested groups inventory hierarchy weighted area keyboard drilldown reset topology empty groups',
+  test: 'packed-groups.spec.ts#packed-groups'
+})
+for (const filename of ['packed-groups', 'packed-group-layout'])
+  targets.push({
+    relative: 'apps/storybook/src/recipes/' + filename + '.ts',
+    story: packedGroups
+  })
 targets.push({
   relative: 'apps/storybook/src/recipes/lazy-group-loading.tsx',
   verifyTypeEvidence: true,
@@ -1407,6 +1438,20 @@ targets.push({
     search:
       'revision playback comparison reconcile sequence topology motion pause reset versions position memory',
     test: 'revision-playback.spec.ts#revision-playback'
+  })
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/density-contours.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'density-contours--compare-hotspots',
+    kind: 'recipe',
+    task: 'scale',
+    title: 'Compare density contours and cells',
+    description:
+      'Trace two spatial hotspots at named thresholds, compare the original density grid, and inspect the underlying graph.',
+    search: 'density contour isoline hotspot grid threshold dashed solid',
+    test: 'density-contours.spec.ts#density-contours'
   })
 })
 const typeEvidence = connectPublicReferences(sourceInventory, targets)

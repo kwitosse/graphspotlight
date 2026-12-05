@@ -52,6 +52,55 @@ The same checks run headless: `validateConnection`, `planReconnect`,
 `planCreateEdge` and `planDeleteEdges` return a plan, and `commitEdgeEdit`
 applies it as one atomic, version-checked batch.
 
+## Insert a node into an edge
+
+<a href="../../storybook/?path=/story/edge-split--insert-node" target="_self">Try the edge split and copy the recipe</a>.
+
+```ts
+import { createEditHistory, planEdgeSplit } from '@graphspotlight/editing'
+
+const history = createEditHistory(store)
+const proposed = planEdgeSplit(store, {
+  edgeId: 'delivery',
+  node: {
+    id: 'relay',
+    position: { x: 0, y: 0 },
+    attributes: {
+      ports: [
+        { id: 'in', side: 'left', direction: 'in' },
+        { id: 'out', side: 'right', direction: 'out' }
+      ]
+    }
+  },
+  inputPortId: 'in',
+  outputPortId: 'out',
+  upstream: { id: 'to-relay', attributes: { service: 'express' } },
+  downstream: { id: 'to-archive', label: 'Relay to archive' }
+})
+if (proposed.ok && (await reviewSplit(proposed.plan.operations))) {
+  const committed = history.commitEdgeSplit(proposed.plan)
+  if (!committed.ok) showMessage(committed.message)
+} else if (!proposed.ok) {
+  showMessage(proposed.message)
+}
+```
+
+Review the ordered operations and discard the plan if the host declines.
+The IDs must be fresh within the node and edge namespaces, and the two edge
+IDs must differ after normalization. Each segment inherits the original edge's
+direction and its corresponding outer port. Choose the new node's ports and
+each segment's label, data and attributes in the request. This includes any
+bend points you want to retain. The port model writes the endpoint attributes.
+Supply the same custom port model you use for rendering if you use custom keys.
+
+Commit against the same store version, even if the host awaited approval. A
+successful commit publishes one batch and adds one history entry. Undo restores
+the original edge ID, endpoints, ports and metadata. Redo reapplies the split.
+Any parallel edge stays connected. The host owns node placement, bends,
+application policy and any UI that triggers the split. Opaque data remains
+app-owned by reference. Use store updates for changes that should invalidate
+an outstanding plan.
+
 ## Undo and redo
 
 ```ts
