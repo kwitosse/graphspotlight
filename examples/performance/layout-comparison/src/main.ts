@@ -12,6 +12,10 @@ import {
   createPerformanceGraph,
   DEFAULT_PERFORMANCE_FIXTURE_SEED
 } from '../../medium-graph/src/fixture'
+import {
+  comparisonForceOptions,
+  readWorkbenchFixture
+} from '../../workbench-fixture'
 import './style.css'
 
 interface LayoutQuality {
@@ -35,6 +39,10 @@ export interface LayoutComparisonEvidence {
   readonly fixture: { readonly nodeCount: number; readonly edgeCount: number }
   readonly iterations: number
   readonly renderer?: string
+  readonly workbench?: NonNullable<
+    Awaited<ReturnType<typeof readWorkbenchFixture>>
+  >['fixture']
+  readonly forceOptions?: ReturnType<typeof comparisonForceOptions>
   cpuMain?: RunEvidence
   cpuWorker?: RunEvidence
   gpu?: RunEvidence
@@ -60,19 +68,17 @@ async function main(): Promise<void> {
   const density = Number(query.get('density') ?? 1.8)
   const iterations = positiveInteger(query, 'iterations', 120)
   const skipCpu = query.get('cpu') === 'off'
-  const graph = createPerformanceGraph({
-    nodeCount,
-    edgeCount: Math.round(nodeCount * density),
-    seed: DEFAULT_PERFORMANCE_FIXTURE_SEED
-  })
-  const options = {
-    iterations,
-    linkDistance: 36,
-    chargeStrength: -55,
-    collisionRadius: Number(query.get('collision') ?? 6),
-    centerStrength: 0.05,
-    seed: 82
-  }
+  const workbench = await readWorkbenchFixture(query, nodeCount)
+  const graph =
+    workbench?.graph ??
+    createPerformanceGraph({
+      nodeCount,
+      edgeCount: Math.round(nodeCount * density),
+      seed: DEFAULT_PERFORMANCE_FIXTURE_SEED
+    })
+  const options = comparisonForceOptions(iterations)
+  if (!workbench && query.has('collision'))
+    options.collisionRadius = Number(query.get('collision'))
   const engine = createGraphEngine({
     graph,
     renderer: new CanvasGraphRenderer(),
@@ -89,6 +95,9 @@ async function main(): Promise<void> {
   engine.mount(container)
   const evidence: LayoutComparisonEvidence = {
     fixture: { nodeCount: graph.nodes.length, edgeCount: graph.edges.length },
+    ...(workbench
+      ? { workbench: workbench.fixture, forceOptions: options }
+      : {}),
     iterations
   }
   window.__GRAPHORA_LAYOUT_COMPARISON__ = evidence
@@ -129,6 +138,7 @@ async function main(): Promise<void> {
 
   runButton.addEventListener('click', async () => {
     runButton.disabled = true
+    delete container.dataset.comparisonReady
     try {
       if (!skipCpu) {
         status.textContent = 'Running CPU force layout on the main thread...'
@@ -165,13 +175,15 @@ async function main(): Promise<void> {
         evidence,
         report.renderer ? { renderer: report.renderer } : {}
       )
-      // Determinism: two fresh GPU runs from the same seeded start positions.
-      const again = await createWebGLForceLayout(options).run(fresh())
-      evidence.gpuRepeatMaxDelta = maxDelta(first.result, again)
+      if (!workbench) {
+        // The original diagnostic also checks repeatability of seeded positions.
+        const again = await createWebGLForceLayout(options).run(fresh())
+        evidence.gpuRepeatMaxDelta = maxDelta(first.result, again)
+      }
       container.dataset.backend = report.backend
       backendText.textContent =
         report.backend === 'webgl'
-          ? `GPU solver ran on ${report.renderer ?? 'WebGL2'}.`
+          ? `WebGL2 solver ran on ${report.renderer ?? 'the reported browser backend'}.`
           : `GPU solver unavailable (${report.fallbackReason}); CPU fallback ran.`
       resultText.textContent = JSON.stringify(evidence, null, 2)
       container.dataset.comparisonReady = 'true'
