@@ -64,9 +64,10 @@ function referenceSchedule(
     finishAt(earliestStarts[node], duration)
   )
   const totalDuration = Math.max(...earliestFinishes)
-  const latestStarts = durations.map((_, node) =>
+  const pathsToEnd = durations.map((_, node) => suffixes(node))
+  const latestStarts = pathsToEnd.map((paths) =>
     Math.min(
-      ...suffixes(node).map((path) =>
+      ...paths.map((path) =>
         path.reduceRight((finishLimit, step) => {
           const earliestStart = earliestStarts[step]
           if (finishLimit === earliestFinishes[step]) return earliestStart
@@ -82,7 +83,25 @@ function referenceSchedule(
       )
     )
   )
-  return { totalDuration, earliestStarts, earliestFinishes, latestStarts }
+  const critical = pathsToEnd.map((paths) =>
+    paths.some(
+      (path) =>
+        earliestFinishes[path.at(-1)!] === totalDuration &&
+        path
+          .slice(1)
+          .every(
+            (target, step) =>
+              earliestFinishes[path[step]] === earliestStarts[target]
+          )
+    )
+  )
+  return {
+    totalDuration,
+    earliestStarts,
+    earliestFinishes,
+    latestStarts,
+    critical
+  }
 }
 
 function checkSchedule(durations: readonly number[], links: readonly Link[]) {
@@ -112,7 +131,7 @@ function checkSchedule(durations: readonly number[], links: readonly Link[]) {
   expect(result.totalDuration).toBe(oracle.totalDuration)
   expect(result.timings).toEqual(expected)
   expect(result.criticalNodeIds).toEqual(
-    expected.filter(({ slack }) => slack === 0).map(({ nodeId }) => nodeId)
+    nodes.filter(({ id }) => oracle.critical[id]).map(({ id }) => id)
   )
   const timing = new Map(result.timings.map((row) => [row.nodeId, row]))
   const criticalEdges = []
@@ -121,7 +140,7 @@ function checkSchedule(durations: readonly number[], links: readonly Link[]) {
     const to = timing.get(target)!
     expect(from.earliestFinish).toBeLessThanOrEqual(to.earliestStart)
     expect(from.latestFinish).toBeLessThanOrEqual(to.latestStart)
-    if (from.earliestFinish === to.earliestStart && to.slack === 0)
+    if (from.earliestFinish === to.earliestStart && oracle.critical[target])
       criticalEdges.push(id)
   }
   expect(result.criticalEdgeIds).toEqual(criticalEdges)

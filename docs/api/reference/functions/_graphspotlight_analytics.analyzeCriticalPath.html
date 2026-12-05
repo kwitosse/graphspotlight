@@ -22,7 +22,8 @@ critical paths are represented by their nodes and dependency IDs.</p>
 <p>Finish times use start plus duration, and each latest finish is at most
 the latest start of every successor. Safe integer activity durations and
 path sums give exact times and ties. Fractional times round as binary64
-numbers, and criticality uses zero slack without a tolerance.</p>
+numbers. Critical paths trace exactly tight forward dependencies back
+from the project finish, independently of the displayed slack.</p>
 <p>This snapshot-only computation takes O(V + E) time and space. It throws
 GraphError for invalid durations, invalid edges, or non-finite time sums.</p>
 </div>

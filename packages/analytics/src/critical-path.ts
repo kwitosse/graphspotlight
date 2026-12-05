@@ -19,7 +19,7 @@ export interface CriticalPathNodeTiming {
   readonly earliestFinish: number
   readonly latestStart: number
   readonly latestFinish: number
-  /** Latest start minus earliest start. Zero identifies a critical activity. */
+  /** Latest start minus earliest start. Rounding can produce zero on a shorter path. */
   readonly slack: number
 }
 
@@ -32,7 +32,7 @@ export type CriticalPathResult = {
       readonly totalDuration: number
       /** Includes every node in snapshot order. */
       readonly timings: readonly CriticalPathNodeTiming[]
-      /** All zero-slack activities in snapshot order. */
+      /** Activities on the paths that determine the forward-pass finish, in snapshot order. */
       readonly criticalNodeIds: readonly GraphId[]
       /** All tight dependencies on critical paths, in snapshot edge order. */
       readonly criticalEdgeIds: readonly GraphId[]
@@ -60,7 +60,8 @@ function previousPositiveFloat(value: number): number {
  * Finish times use start plus duration, and each latest finish is at most
  * the latest start of every successor. Safe integer activity durations and
  * path sums give exact times and ties. Fractional times round as binary64
- * numbers, and criticality uses zero slack without a tolerance.
+ * numbers. Critical paths trace exactly tight forward dependencies back
+ * from the project finish, independently of the displayed slack.
  *
  * This snapshot-only computation takes O(V + E) time and space. It throws
  * GraphError for invalid durations, invalid edges, or non-finite time sums.
@@ -170,18 +171,26 @@ export function analyzeCriticalPath<NodeData = unknown, EdgeData = unknown>(
       earliestStarts[target] = Math.max(earliestStarts[target], finish)
   }
 
+  const critical = new Uint8Array(nodes.length)
   for (let cursor = order.length - 1; cursor >= 0; cursor -= 1) {
     const index = order[cursor]
+    const earliestFinish = earliestFinishes[index]
     let finishLimit = totalDuration
-    for (const target of successors[index])
+    // Follow only dependencies that set an earliest start on a path to the
+    // project finish. A shorter path can still round to zero reported slack.
+    critical[index] = earliestFinish === totalDuration ? 1 : 0
+    for (const target of successors[index]) {
       finishLimit = Math.min(finishLimit, latestStarts[target])
+      if (critical[target] && earliestFinish === earliestStarts[target])
+        critical[index] = 1
+    }
 
     // An already tight finish has no float, even if subtracting its duration
     // would round to a different start than the feasible forward pass.
     const earliestStart = earliestStarts[index]
     const activityDuration = durations[index]
     let latestStart = earliestStart
-    if (finishLimit > earliestFinishes[index]) {
+    if (finishLimit > earliestFinish) {
       latestStart = Math.max(earliestStart, finishLimit - activityDuration)
       // If subtraction rounded up, one representable step is sufficient.
       // The forward-pass start is feasible, so it never needs this correction.
@@ -211,13 +220,13 @@ export function analyzeCriticalPath<NodeData = unknown, EdgeData = unknown>(
     totalDuration,
     timings: Object.freeze(timings),
     criticalNodeIds: Object.freeze(
-      timings.filter(({ slack }) => slack === 0).map(({ nodeId }) => nodeId)
+      nodes.filter((_, index) => critical[index]).map(({ id }) => id)
     ),
     criticalEdgeIds: Object.freeze(
       dependencies
         .filter(
           ({ source, target }) =>
-            latestStarts[target] === earliestStarts[target] &&
+            critical[target] !== 0 &&
             earliestFinishes[source] === earliestStarts[target]
         )
         .map(({ id }) => id)

@@ -187,6 +187,44 @@ describe('analyzeCriticalPath', () => {
     })
   })
 
+  it.each([
+    [0.15, 0.08, 0.23],
+    [1, 2 ** -53, 1 + 2 ** -52],
+    [2 ** 53, 1, 2 ** 53 + 2]
+  ])(
+    'keeps a shorter path noncritical with zero displayed slack (durations %s and %s, finish %s)',
+    (prefix, durationOfEnd, finish) => {
+      const graph = fixture(
+        [
+          ['short-start', prefix],
+          ['short-end', durationOfEnd],
+          ['first', finish],
+          ['second', finish],
+          ['milestone', 0]
+        ],
+        [
+          ['short-link', 'short-start', 'short-end'],
+          ['first-link', 'first', 'milestone'],
+          ['first-parallel', 'first', 'milestone'],
+          ['second-link', 'second', 'milestone']
+        ]
+      )
+      const result = analyzeCriticalPath(graph, { duration })
+      if (result.status !== 'complete') throw new Error('Expected a schedule')
+      const [start, end] = result.timings
+      expect(start.latestFinish).toBeLessThanOrEqual(end.latestStart)
+      expect(end.earliestFinish).toBeLessThan(result.totalDuration)
+      expect(end.slack).toBe(end.latestStart - end.earliestStart)
+      expect(end.slack).toBe(0)
+      expect(result.criticalNodeIds).toEqual(['first', 'second', 'milestone'])
+      expect(result.criticalEdgeIds).toEqual([
+        'first-link',
+        'first-parallel',
+        'second-link'
+      ])
+    }
+  )
+
   it('keeps decimal predecessors within the published latest start of their successor', () => {
     const graph = fixture(
       [

@@ -214,11 +214,11 @@ if (result.status === 'complete') {
 
 Put durations on nodes and finish-to-start dependencies on directed edges.
 All components share time zero and the project finish. Each row
-contains earliest and latest start and finish times, plus total slack. Zero
-slack marks a critical activity. A dependency is critical when it is tight
-and its successor has zero slack. The result includes every tied critical
-path through its node and edge IDs, including parallel dependencies.
-Rows and ID lists follow snapshot order.
+contains earliest and latest start and finish times, plus total slack. To
+identify critical paths, start at activities whose earliest finish equals the
+project finish and follow the dependencies that set each successor's earliest
+start. The result includes all forward-pass ties through its node and edge IDs,
+including parallel dependencies. Rows and ID lists follow snapshot order.
 
 In the story, two hours of intake precede four hours of implementation and
 six hours of security review. One hour of publishing follows both. The
@@ -239,9 +239,10 @@ successor's start or the project finish.
 
 With safe integer durations and path sums, the times, slack and ties are
 exact. Fractions and very different magnitudes are subject to JavaScript's
-binary64 rounding. Criticality uses zero slack and equality at a dependency
-without a tolerance. Use integer units such as minutes within the safe
-integer range when decimal ties must be exact.
+binary64 rounding. A shorter path can report zero slack when its earliest and
+latest starts round to the same value. Critical IDs still come from exact
+comparisons of the forward-pass times. Use integer units such as minutes
+within the safe integer range when decimal ties must be exact.
 
 <a href="../../storybook/?path=/story/contract-critical-path--analyzecriticalpath-keeps-decimal-predecessors-within-the-published-latest-start-of-their-successor" target="_self">Run the decimal dependency fixture</a>
 to check the reported times against a shared successor's latest start.
