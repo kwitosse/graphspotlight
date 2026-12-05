@@ -152,12 +152,14 @@ is copied inside the host <code>render</code> event, so <code>preserveDrawingBuf
 required. A capture that reads an empty buffer fails (<code>geo-export-map-blank</code>).</li>
 <li>It waits until the style and tiles are loaded, the map is not moving and the
 overlay is current, bounded by <code>timeoutMs</code> (default 10s, <code>geo-export-timeout</code>).</li>
-<li>Native tile errors since the last style load block export
-(<code>geo-export-missing-tiles</code>) until the tile reloads or the style reloads;
-other map errors during the capture fail with <code>geo-export-map-error</code>.
-Cross-origin tiles without CORS fail in MapLibre and therefore appear as
-missing tiles; the WebGL canvas itself cannot be tainted. Unsafe overlay
-images fail through the renderer's bitmap rules (<code>geo-export-overlay-failed</code>).</li>
+<li>The active adapter tracks native tile and source errors reported by the
+map. Tile errors block export (<code>geo-export-missing-tiles</code>) until the tile or
+style reloads. A source error without a tile, such as an image source denied
+by CORS, blocks export (<code>geo-export-map-error</code>) until source data or the style
+reloads. Attach before the map loads its assets, or reload the style after
+attaching if the previous load failed. Other map errors during capture also
+fail with <code>geo-export-map-error</code>. Unsafe overlay images fail through the
+renderer's bitmap rules (<code>geo-export-overlay-failed</code>).</li>
 <li><code>attribution</code> lines are drawn bottom-right. Omitted, they come from the
 style's source <code>attribution</code> strings; if the style declares none the export
 fails (<code>geo-export-attribution-missing</code>). Pass <code>[]</code> to declare none needed.
