@@ -11,7 +11,7 @@ import {
 } from '@graphspotlight/renderer'
 
 const edgeId = 'handoff'
-const caption = 'LAN <handoff>'
+export const portCalloutCaption = 'LAN <handoff>'
 const fontSize = 14
 const fontFamily = 'sans-serif'
 const labelFill = '#e7e2fb'
@@ -72,7 +72,7 @@ function calloutLayer(textWidth: number): CanvasGraphLayer {
       context.font = `${fontSize}px ${fontFamily}`
       context.textAlign = 'center'
       context.textBaseline = 'alphabetic'
-      context.fillText(caption, text.x, text.y)
+      context.fillText(portCalloutCaption, text.x, text.y)
     },
     svg(layer): readonly GraphSvgPrimitive[] {
       const layout = geometry(layer)
@@ -91,7 +91,7 @@ function calloutLayer(textWidth: number): CanvasGraphLayer {
         {
           type: 'text',
           ...text,
-          text: caption,
+          text: portCalloutCaption,
           textAnchor: 'middle',
           fontSize,
           fontFamily,
@@ -159,7 +159,9 @@ export function mountPortCallouts(
       }
     }
   })
-  renderer.addLayer(calloutLayer(Math.ceil(context.measureText(caption).width)))
+  renderer.addLayer(
+    calloutLayer(Math.ceil(context.measureText(portCalloutCaption).width))
+  )
   const hostNote: HtmlGraphLayer = {
     id: 'host-note',
     type: 'html',

@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { Chrome, Source } from './Chrome'
 import {
   mountPortCallouts,
+  portCalloutCaption,
   type PortCalloutReadout
 } from './recipes/port-callouts'
 import source from './recipes/port-callouts?raw'
@@ -16,6 +17,7 @@ type Recipe = ReturnType<typeof mountPortCallouts>
 export const InspectPortCallout = {
   name: 'Inspect port markers and a viewport callout',
   render: function PortCallouts() {
+    const captionId = useId()
     const host = useRef<HTMLDivElement>(null)
     const graph = useRef<Recipe>()
     const [readout, setReadout] = useState<PortCalloutReadout>()
@@ -79,8 +81,12 @@ export const InspectPortCallout = {
           }}
           role="region"
           aria-label="Port graph"
+          aria-describedby={captionId}
           data-anchor={JSON.stringify(readout?.anchor)}
         />
+        <span id={captionId} hidden>
+          {portCalloutCaption}
+        </span>
         <output aria-label="Graph pick">{readout?.pick}</output>
         {capture && (
           <section aria-label="Viewport exports">
