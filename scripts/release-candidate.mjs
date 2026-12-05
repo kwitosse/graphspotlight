@@ -257,9 +257,9 @@ try {
   await writeFile(
     path.join(outDir, 'RELEASE_NOTES.draft.md'),
     [
-      `# Graphora ${version}`,
+      `# GraphSpotlight ${version}`,
       '',
-      `Prerelease on the npm dist-tag \`${pre.tag}\`. Source revision \`${revision}\`.`,
+      `Candidate for the npm dist-tag \`${pre.tag}\`. Source revision \`${revision}\`.`,
       'All packages below share this exact version; install them together.',
       '',
       ...family.packages.map((name) => `- \`${name}@${version}\``),
@@ -272,7 +272,7 @@ try {
       options.consumer
         ? '- Installed-consumer check passed against these tarballs (`artifact-evidence.json`).'
         : '- Installed-consumer check was skipped for this rehearsal.',
-      '- Tarball hashes: `SHA256SUMS`. Not yet published; provenance is attached only by the approved publish workflow.',
+      '- Tarball hashes: `SHA256SUMS`. This rehearsal does not publish packages. Registry provenance must be verified on the artifacts of a separately authorized publication.',
       ''
     ].join('\n')
   )
