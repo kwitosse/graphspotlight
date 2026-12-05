@@ -16,7 +16,7 @@ test('layout-guidance compares identical seeded inputs and resets every control'
   const data = page.getByLabel('Comparison data')
   await expect(canvas).toBeVisible()
   await expect(
-    metrics.getByRole('columnheader', { name: 'Overlapping pairs / 36' })
+    metrics.getByRole('columnheader', { name: 'Overlaps / 36' })
   ).toBeVisible()
   await expect(page.getByRole('status')).toContainText('Rooted radial')
   await page.getByText('Seeded input and coordinates', { exact: true }).click()
@@ -52,6 +52,10 @@ test('layout-guidance compares identical seeded inputs and resets every control'
   await shape.selectOption('cycle')
   await seed.selectOption('82')
   expect(await data.textContent()).toBe(cycle)
+  await page.setViewportSize({ width: 375, height: 820 })
+  const bounds = await metrics.boundingBox()
+  expect(bounds).not.toBeNull()
+  expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(375)
   await page.getByText('Copyable example', { exact: true }).click()
   await expect(page.locator('details pre code')).toContainText(
     'compareGuidance'

@@ -140,19 +140,20 @@ export const CompareShapePresets = {
           role="region"
           aria-label="Layout preview"
         />
-        <table aria-label="Layout comparison">
+        <table
+          aria-label="Layout comparison"
+          style={{ borderSpacing: '8px 6px', textAlign: 'left', width: '100%' }}
+        >
           <caption>
-            Padded node overlaps and movement from the seeded start. Smaller
-            drift preserves more of the starting arrangement.
+            Padded node overlaps and movement from the seeded start in world
+            units. Smaller drift preserves more of the starting arrangement.
           </caption>
           <thead>
             <tr>
               <th scope="col">Layout</th>
-              <th scope="col">
-                Overlapping pairs / {comparison.inputQuality.pairs}
-              </th>
-              <th scope="col">Mean movement (world units)</th>
-              <th scope="col">Max movement (world units)</th>
+              <th scope="col">Overlaps / {comparison.inputQuality.pairs}</th>
+              <th scope="col">Mean drift</th>
+              <th scope="col">Max drift</th>
             </tr>
           </thead>
           <tbody>
