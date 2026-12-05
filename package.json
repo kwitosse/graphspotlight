@@ -104,6 +104,7 @@
     "consumer:local-groups:check": "node scripts/check-local-group-packed-consumer.mjs",
     "consumer:frameworks:check": "node scripts/check-experimental-binding-consumers.mjs",
     "consumer:first-graph:check": "node scripts/first-graph-consumer-check.mjs",
+    "consumer:renderer-frame:check": "node scripts/check-renderer-frame-consumer.mjs",
     "examples:build:layout-lab": "vite build examples/vanilla/layout-lab --config examples/vanilla/vite.config.ts --outDir ../../../dist/examples/vanilla/layout-lab --emptyOutDir --base ./",
     "geo:native:diagnostic": "pnpm --dir spikes/geo-maplibre test:native",
     "examples:build:investigation-story": "vite build examples/vanilla/investigation-story --config examples/shared/investigation-story.vite.config.ts --outDir ../../../dist/examples/vanilla/investigation-story --emptyOutDir --base ./",

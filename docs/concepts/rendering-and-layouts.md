@@ -48,6 +48,10 @@ The current Canvas renderer draws:
 Renderer snapshots are already resolved by the engine. Renderers should not
 parse raw graph data directly.
 
+`GraphRenderer.frame` is an optional animation capability. A renderer can omit
+it or expose `undefined` when the capability is unavailable. Both forms are
+valid with TypeScript's `exactOptionalPropertyTypes` enabled.
+
 ## Optional WebGL Renderer
 
 `@graphspotlight/renderer-webgl` implements the same contract with WebGL2 for nodes,
