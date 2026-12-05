@@ -40,7 +40,7 @@
   },
   "license": "MIT",
   "author": "Graphora contributors",
-  "description": "GraphSpotlight: Thin React bindings for the Graphora engine",
+  "description": "GraphSpotlight: Thin React bindings for the GraphSpotlight engine",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/kwitosse/graphspotlight.git",
