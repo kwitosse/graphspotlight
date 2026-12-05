@@ -10,6 +10,27 @@ or open the focused [force layout](../../vanilla/force-layout/index.html) and
 
 [Compare full and local placement in the Layout Lab](layout-lab.md).
 
+## Compare placement on the same inputs
+
+Open the <a href="/storybook/?path=/story/layout-workbench--compare-placement-variants" target="_self">Layout Workbench comparison matrix</a>
+to compare choices on the same Gateway, Store and Audit fixture. Each row uses
+its first option as the baseline. The position table shows the service type and
+group alongside its rank, depth or ring and world coordinates. **Input, options
+and full coordinates** exposes the source IDs, starting positions, measured
+bodies and full output. Reset returns to the service-type rank comparison.
+
+| Task                                    | Compare                                                                                                                                                                | Boundary                                                                                                                |
+| --------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| Put service types into business stages  | Infer the smallest feasible ranks from dependencies, or set exact ranks by type. For these runs the host treats the stored source and target as a directed dependency. | The host assigns ranks. The constrained DAG reports conflicting ranks and does not optimize crossings.                  |
+| Read from a particular service          | Keep Gateway as root and rotate the tree, or start at Store with the same left-to-right orientation.                                                                   | This tree follows undirected links for exploration. The root choice does not compute a critical path.                   |
+| Compare tree packing and service groups | Whole-subtree intervals and compact contours use the same root and geometry. Concentric rings instead group equal host metrics for Delivery and Oversight.             | The shallow fixture can produce the same positions for both packing modes. Rings do not lay out nested group interiors. |
+
+These examples compare node placement on fixed input. For route handling, see
+[obstacle routing](../concepts/obstacle-routing.md). For measurements across
+seeded graph sizes, use the [performance workbench](https://github.com/kwitosse/graphspotlight/tree/main/examples/performance).
+Run `node scripts/check-layout-workbench-matrix.mjs` from the repository root
+to check the copied recipe against installed SDK archives.
+
 ## Choose a built-in layout
 
 | Reader's task                                | Start with                                                                                                                        | Boundary to check                                                                                            |

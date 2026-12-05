@@ -668,6 +668,21 @@ targets.push({
   })
 })
 targets.push({
+  relative: 'apps/storybook/src/recipes/mandatory-intermediates.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'mandatory-intermediates--find-shared-transfer',
+    kind: 'recipe',
+    task: 'explore',
+    title: 'Find the intermediate nodes every route visits',
+    description:
+      'Compare directed routes through a transfer hub, add a bypass, and inspect how filtering affects the result.',
+    search:
+      'mandatory intermediate directed path dominators transfer hub bypass filters source visible work limit',
+    test: 'mandatory-intermediates.spec.ts#mandatory-intermediates'
+  })
+})
+targets.push({
   relative: 'apps/storybook/src/recipes/waterpipe-capacity.tsx',
   verifyTypeEvidence: true,
   story: claim({
@@ -813,6 +828,21 @@ targets.push({
     search:
       'force grid hierarchical local insertion overlap repair simulation budgets diagnostics provenance',
     test: 'catalog.spec.ts#layout-workbench'
+  })
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/layout-workbench.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'layout-workbench--compare-placement-variants',
+    kind: 'recipe',
+    task: 'layout',
+    title: 'Compare ranks, roots and groups on one service graph',
+    description:
+      'Inspect stable measured positions for inferred or service-type ranks, explicit tree roots and directions, and subtree packing or group rings.',
+    search:
+      'layout workbench comparison matrix rank service type root direction subtree interval compact contour concentric groups',
+    test: 'layout-placement-matrix.spec.ts#layout-placement-matrix'
   })
 })
 const workerProtocol = claim({
@@ -1360,6 +1390,21 @@ for (const module of ['force-preview', 'force-preview-worker'])
     verifyTypeEvidence: true,
     story: forcePreview
   })
+targets.push({
+  relative: 'apps/storybook/src/recipes/linked-graph-views.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'linked-graph-views--compare-views',
+    kind: 'recipe',
+    task: 'explore',
+    title: 'Navigate two views of the same graph',
+    description:
+      'Link world-space cameras and source selection independently across two differently sized views, including a filtered counterpart.',
+    search:
+      'compare linked graphs synchronized camera pan zoom selection stable ID filter reset responsive independent',
+    test: 'linked-graph-views.spec.ts#linked-graph-views'
+  })
+})
 targets.push({
   relative: 'apps/storybook/src/recipes/viewport-readout.ts',
   verifyTypeEvidence: true,

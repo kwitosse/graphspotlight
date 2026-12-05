@@ -60,6 +60,7 @@
   "layout-preview": "layout",
   "layout-webgl": "scale",
   "local-artifact-repair": "layout",
+  "mandatory-intermediates": "explore",
   "measured-no-overlap": "layout",
   "minimap-model": "scale",
   "neighbor-loader": "explore",
