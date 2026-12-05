@@ -19,6 +19,10 @@
 <div class="tsd-comment tsd-typography"><p>Schedules activity-on-node DAGs with directed finish-to-start dependencies.
 Every component uses time zero and the same project finish. All equal
 critical paths are represented by their nodes and dependency IDs.</p>
+<p>Finish times use start plus duration, and each latest finish is at most
+the latest start of every successor. Safe integer activity durations and
+path sums give exact times and ties. Fractional times round as binary64
+numbers, and criticality uses zero slack without a tolerance.</p>
 <p>This snapshot-only computation takes O(V + E) time and space. It throws
 GraphError for invalid durations, invalid edges, or non-finite time sums.</p>
 </div>

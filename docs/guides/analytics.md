@@ -230,8 +230,21 @@ An empty snapshot returns a zero-duration schedule with empty lists. A cycle
 returns `status: 'cyclic'` and the IDs of activities blocked by cycles.
 Invalid durations, undirected or dangling links, and overflowing time sums
 throw `GraphError`. Durations can be zero and must be finite and nonnegative.
-Times use JavaScript numbers. Use integer units such as minutes when exact
-decimal ties matter.
+
+Finish times are computed as start plus duration. Each latest finish is at
+most the latest start of every successor, and slack is the reported latest
+start minus the earliest start. A tight finish has zero slack. A late start
+can move down one representable number when rounding would exceed a
+successor's start or the project finish.
+
+With safe integer durations and path sums, the times, slack and ties are
+exact. Fractions and very different magnitudes are subject to JavaScript's
+binary64 rounding. Criticality uses zero slack and equality at a dependency
+without a tolerance. Use integer units such as minutes within the safe
+integer range when decimal ties must be exact.
+
+<a href="../../storybook/?path=/story/contract-critical-path--analyzecriticalpath-keeps-decimal-predecessors-within-the-published-latest-start-of-their-successor" target="_self">Run the decimal dependency fixture</a>
+to check the reported times against a shared successor's latest start.
 
 ## Detect Communities And Rank Important Nodes
 

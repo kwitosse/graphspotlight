@@ -187,6 +187,53 @@ describe('analyzeCriticalPath', () => {
     })
   })
 
+  it('keeps decimal predecessors within the published latest start of their successor', () => {
+    const graph = fixture(
+      [
+        ['A', 0.1],
+        ['B', 0.4],
+        ['C', 0.1],
+        ['independent', 1.1]
+      ],
+      [
+        ['A-C', 'A', 'C'],
+        ['B-C', 'B', 'C']
+      ]
+    )
+    const result = analyzeCriticalPath(graph, { duration })
+    expect(result.status).toBe('complete')
+    if (result.status !== 'complete') throw new Error('Expected a schedule')
+    const [a, b, c] = result.timings
+    expect(c.latestStart).toBe(1)
+    expect(a.latestFinish).toBe(1)
+    expect(b.latestFinish).toBe(1)
+    expect(result.totalDuration).toBe(1.1)
+    for (const timing of result.timings) {
+      expect(timing.latestFinish).toBe(timing.latestStart + timing.duration)
+      expect(timing.slack).toBe(timing.latestStart - timing.earliestStart)
+    }
+  })
+
+  it('rounds a latest start down when subtraction would round its finish past the bound', () => {
+    const graph = fixture(
+      [
+        ['predecessor', 0.04],
+        ['successor', 0.01],
+        ['deadline', 0.12]
+      ],
+      [['dependency', 'predecessor', 'successor']]
+    )
+    const result = analyzeCriticalPath(graph, { duration })
+    expect(result.status).toBe('complete')
+    if (result.status !== 'complete') throw new Error('Expected a schedule')
+    const [predecessor, successor] = result.timings
+    expect(successor.latestStart).toBe(0.11)
+    expect(0.07 + predecessor.duration).toBeGreaterThan(successor.latestStart)
+    expect(predecessor.latestStart).toBe(0.06999999999999999)
+    expect(predecessor.latestFinish).toBe(predecessor.latestStart + 0.04)
+    expect(predecessor.latestFinish).toBeLessThanOrEqual(successor.latestStart)
+  })
+
   it('reports cycles and their blocked descendants without publishing partial times', () => {
     const graph = fixture(
       [

@@ -19,7 +19,7 @@ export interface CriticalPathNodeTiming {
   readonly earliestFinish: number
   readonly latestStart: number
   readonly latestFinish: number
-  /** Total float against the shared project finish. Zero identifies a critical activity. */
+  /** Latest start minus earliest start. Zero identifies a critical activity. */
   readonly slack: number
 }
 
@@ -44,10 +44,23 @@ export type CriticalPathResult = {
     }
 )
 
+const floatBits = new DataView(new ArrayBuffer(8))
+
+function previousPositiveFloat(value: number): number {
+  floatBits.setFloat64(0, value)
+  floatBits.setBigUint64(0, floatBits.getBigUint64(0) - 1n)
+  return floatBits.getFloat64(0)
+}
+
 /**
  * Schedules activity-on-node DAGs with directed finish-to-start dependencies.
  * Every component uses time zero and the same project finish. All equal
  * critical paths are represented by their nodes and dependency IDs.
+ *
+ * Finish times use start plus duration, and each latest finish is at most
+ * the latest start of every successor. Safe integer activity durations and
+ * path sums give exact times and ties. Fractional times round as binary64
+ * numbers, and criticality uses zero slack without a tolerance.
  *
  * This snapshot-only computation takes O(V + E) time and space. It throws
  * GraphError for invalid durations, invalid edges, or non-finite time sums.
@@ -137,7 +150,7 @@ export function analyzeCriticalPath<NodeData = unknown, EdgeData = unknown>(
 
   const earliestStarts = new Float64Array(nodes.length)
   const earliestFinishes = new Float64Array(nodes.length)
-  const slacks = new Float64Array(nodes.length)
+  const latestStarts = new Float64Array(nodes.length)
   let totalDuration = 0
   for (const index of order) {
     const finish = earliestStarts[index] + durations[index]
@@ -157,29 +170,39 @@ export function analyzeCriticalPath<NodeData = unknown, EdgeData = unknown>(
       earliestStarts[target] = Math.max(earliestStarts[target], finish)
   }
 
-  // A successor can absorb its own slack plus the gap before it starts.
-  // Starting from forward-pass gaps keeps exact ties tight on both passes.
   for (let cursor = order.length - 1; cursor >= 0; cursor -= 1) {
     const index = order[cursor]
-    const finish = earliestFinishes[index]
-    let slack = totalDuration - finish
+    let finishLimit = totalDuration
     for (const target of successors[index])
-      slack = Math.min(slack, earliestStarts[target] - finish + slacks[target])
-    slacks[index] = slack
+      finishLimit = Math.min(finishLimit, latestStarts[target])
+
+    // An already tight finish has no float, even if subtracting its duration
+    // would round to a different start than the feasible forward pass.
+    const earliestStart = earliestStarts[index]
+    const activityDuration = durations[index]
+    let latestStart = earliestStart
+    if (finishLimit > earliestFinishes[index]) {
+      latestStart = Math.max(earliestStart, finishLimit - activityDuration)
+      // If subtraction rounded up, one representable step is sufficient.
+      // The forward-pass start is feasible, so it never needs this correction.
+      if (latestStart + activityDuration > finishLimit)
+        latestStart = previousPositiveFloat(latestStart)
+    }
+    latestStarts[index] = latestStart
   }
 
   const timings = nodes.map(({ id }, index): CriticalPathNodeTiming => {
     const earliestStart = earliestStarts[index]
-    const earliestFinish = earliestFinishes[index]
-    const slack = slacks[index]
+    const latestStart = latestStarts[index]
+    const duration = durations[index]
     return Object.freeze({
       nodeId: id,
-      duration: durations[index],
+      duration,
       earliestStart,
-      earliestFinish,
-      latestStart: Math.min(totalDuration, earliestStart + slack),
-      latestFinish: Math.min(totalDuration, earliestFinish + slack),
-      slack
+      earliestFinish: earliestFinishes[index],
+      latestStart,
+      latestFinish: latestStart + duration,
+      slack: latestStart - earliestStart
     })
   })
   return Object.freeze({
@@ -194,7 +217,7 @@ export function analyzeCriticalPath<NodeData = unknown, EdgeData = unknown>(
       dependencies
         .filter(
           ({ source, target }) =>
-            slacks[target] === 0 &&
+            latestStarts[target] === earliestStarts[target] &&
             earliestFinishes[source] === earliestStarts[target]
         )
         .map(({ id }) => id)
