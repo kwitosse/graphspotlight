@@ -38,7 +38,7 @@
   },
   "license": "MIT",
   "author": "Graphora contributors",
-  "description": "GraphSpotlight: Thin Vue 3 bindings for the Graphora engine",
+  "description": "GraphSpotlight: Thin Vue 3 bindings for the GraphSpotlight engine",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/kwitosse/graphspotlight.git",
