@@ -94,3 +94,35 @@ two thin pages and 9 unit tests. No Engine change was needed.
 
 Related: [nested groups](../concepts/nested-groups.md),
 [saved views](../concepts/saved-views.md).
+
+## Move one service between existing groups
+
+Open [Move one service between groups](../../storybook/?path=/story/group-membership-edit--move-one-service).
+The native nested list exposes every service and its group. Open **Move Ledger
+worker**, choose Billing or Reporting and apply the move. Audit is read-only.
+**Cancel move** or Escape in the form drops the draft. Apply, cancel, undo and
+redo return focus to the original service's button in its current group. The
+status text explains the result, and the graph caption identifies the original
+relationship and current membership.
+
+The fixture stores a group ID on the original service record. On confirmation,
+the host checks that the record still matches the opened draft and validates the
+destination against its directory and permissions. It makes one
+`createEditHistory().apply()` call to update that record. It rebuilds the view
+groups with `engine.setViewGroups()` after apply, undo or redo, using the same
+group projection as the scope examples above. The service ID,
+coordinates and incident edge stay stable. Missing, current and read-only
+targets leave both the source graph and history intact.
+
+To copy it, take the recipe and its adjacent styles from the story. Mount it into
+an element with `mountGroupMembershipEdit(element)` and call its returned
+cleanup on unmount. Use matching installed versions of `@graphspotlight/core`,
+`@graphspotlight/editing`, `@graphspotlight/engine` and `@graphspotlight/renderer`.
+
+For #228 this covers native group browsing and one explicit membership
+transaction using existing grouping and history. The host owns its group
+directory, authorization, persistence, conflict handling across clients and
+focus when a record disappears. Inline labels and lazy groups already have
+examples. Reparenting a selection, drop targets, cursor tools, drawing a
+rectangle to create a node, multi-node resize and subgraph placement are
+separate decisions.

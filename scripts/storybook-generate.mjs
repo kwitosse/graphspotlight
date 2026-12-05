@@ -1299,6 +1299,21 @@ targets.push({
   })
 })
 targets.push({
+  relative: 'apps/storybook/src/recipes/group-membership-edit.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'group-membership-edit--move-one-service',
+    kind: 'recipe',
+    task: 'edit',
+    title: 'Move one service between groups',
+    description:
+      'Use a native group list to move one original service, cancel a draft, and undo or redo the membership change.',
+    search:
+      'group membership native list keyboard move cancel focus history undo redo source identity',
+    test: 'group-membership-edit.spec.ts#move-one-service'
+  })
+})
+targets.push({
   relative: 'apps/storybook/src/recipes/subgraph-edit-history.ts',
   verifyTypeEvidence: true,
   story: claim({
