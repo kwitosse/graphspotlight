@@ -1,4 +1,4 @@
-// Recreate the README media against the locally assembled launch page.
+// Recreate the README video against the locally assembled launch page.
 import { chromium, expect } from '@playwright/test'
 import { mkdir, mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -44,9 +44,6 @@ try {
     'Orders · Inventory · Payments'
   )
   await picker.blur()
-  await page
-    .locator('.hero-visual')
-    .screenshot({ path: path.join(media, 'commerce-map.png') })
   await pause()
   const canvas = page.locator('#hero-graph canvas')
   await canvas.hover()

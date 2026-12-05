@@ -8,7 +8,7 @@ and navigation to your own UI. Use it directly from TypeScript or through React.
 [React quickstart](docs/getting-started/react.md) ·
 [Vanilla quickstart](docs/getting-started/vanilla.md)
 
-![Waterpipe network demo with WAN, Core and Access nodes, the WAN-to-Core link selected and its utilization set to 55%.](docs/assets/readme-waterpipe.png)
+![The selected WAN → Core pipe shows 55% utilization between the WAN and Core nodes.](docs/assets/readme-waterpipe.png)
 
 ## Start with your first graph
 
@@ -63,7 +63,7 @@ Explore more in the [example catalog source](examples/README.md).
 Select **Checkout** to see its caller and downstream services. The graph remains
 in context while the detail panel explains the selected node.
 
-![Checkout selected in the fictional commerce map, with its caller and three downstream services highlighted.](.github/media/commerce-map.png)
+![Checkout and its direct connections are highlighted in the fictional service map. API calls Checkout, which calls Orders, Inventory and Payments.](.github/media/commerce-map.png)
 
 [Watch the commerce map demo](.github/media/commerce-map.webm)
 
@@ -76,7 +76,13 @@ Angular bindings, and the generated reference.
 
 ## Develop locally
 
-To reproduce the commerce map image and clip, run `node scripts/capture-commerce-map.mjs` against the local site preview on port 4173.
+Run `node scripts/capture-readme-graphs.mjs` to recreate these PNGs from the
+local site preview on port 4173. The captures use a 390 px viewport at 2× pixel
+density. Waterpipe shows WAN → Core at 55% with the secondary link hidden.
+The commerce map shows Checkout and its immediate connections. The captures
+crop to the graph surfaces and keep the original rendering.
+
+Run `node scripts/capture-commerce-map.mjs` to recreate the separate clip.
 
 After installing and building from the repository root, run the contributor
 checks. The full local site also needs the separate geographic example
