@@ -867,6 +867,21 @@ for (const file of [
     story: workerProtocol
   })
 }
+targets.push({
+  relative: 'apps/storybook/src/recipes/layout-guidance.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'layout-guidance--compare-shape-presets',
+    kind: 'recipe',
+    task: 'layout',
+    title: 'Compare force and shape presets',
+    description:
+      'Compare padded overlaps and drift for a star, a tree and a cycle starting from the same seeded positions.',
+    search:
+      'layout guidance bounded force ticks radial star dependency tree concentric cycle overlap drift seed',
+    test: 'layout-guidance.spec.ts#layout-guidance'
+  })
+})
 const elkArrangement = claim({
   id: 'elk-arrangement--inspect-exchange',
   kind: 'recipe',
