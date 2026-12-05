@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Chrome, Source } from './Chrome'
 import {
   mountRendererInspection,
+  rendererFeatureMatrix,
   type RendererAction
 } from './recipes/webgl-inspection'
 import source from './recipes/webgl-inspection?raw'
@@ -13,6 +14,7 @@ export default {
 
 const controls: [RendererAction, string][] = [
   ['draw', 'Draw solid edges'],
+  ['select', 'Select the gateway and its edge'],
   ['dash', 'Draw dashed edges'],
   ['resize', 'Resize render surface'],
   ['export', 'Capture PNG and SVG'],
@@ -39,9 +41,8 @@ export const InspectSurface = {
       <Chrome>
         <h1>Inspect WebGL picking, fallback and export</h1>
         <p>
-          Resize the renderer, draw dashed edges, and compare backend choice
-          with node and label picking. Export the graph through the renderer's
-          Canvas-backed PNG and SVG methods.
+          Select a node and its edge, then draw dashed edges to compare the
+          reported backend. PNG and SVG export both use Canvas.
         </p>
         <div className="catalog-controls">
           {controls.map(([action, label]) => (
@@ -63,6 +64,27 @@ export const InspectSurface = {
         <pre role="status" tabIndex={0}>
           {JSON.stringify(result, null, 2)}
         </pre>
+        <table>
+          <caption>Renderer feature matrix</caption>
+          <thead>
+            <tr>
+              <th scope="col">Feature</th>
+              <th scope="col">Canvas</th>
+              <th scope="col">WebGL</th>
+              <th scope="col">Rendering and export path</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rendererFeatureMatrix.map(([feature, canvas, webgl, path]) => (
+              <tr key={feature}>
+                <th scope="row">{feature}</th>
+                <td>{canvas}</td>
+                <td>{webgl}</td>
+                <td>{path}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
         <Source source={source} />
       </Chrome>
     )

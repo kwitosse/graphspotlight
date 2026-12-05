@@ -22,17 +22,24 @@ What runs where:
   tessellated from the shared `@graphspotlight/renderer` geometry. Pure pans reuse
   the uploaded buffers.
 - **Canvas pass:** labels use the shared label layout and collision policy and
-  are painted on a Canvas 2D overlay. Picking, image export and SVG export are
-  delegated to an internal `CanvasGraphRenderer`, so results are identical to
-  the default backend.
-- **Canvas fallback:** without WebGL2, after a lost context, or for a frame with
-  dashed strokes, the whole frame is painted by Canvas.
+  are painted on a Canvas 2D overlay. Picking, PNG and SVG export use the internal
+  `CanvasGraphRenderer`. Export renders the snapshot on Canvas rather than
+  copying pixels from the WebGL framebuffer.
+- **Canvas fallback:** without WebGL2, after initialization failure or context
+  loss, or for a frame with visible dashed strokes, Canvas paints the whole frame.
   `renderer.getFrameReport()` and `onBackendChange` say which backend painted
   and why. A restored context switches back to WebGL.
 
-Not offered: custom Canvas visuals, renderer layers, edge flow, style
-transitions and crossing jumps. Use `CanvasGraphRenderer` for those.
-`WEBGL_RENDERER_CAPABILITIES` lists the matrix in code.
+Use `CanvasGraphRenderer` for managed image nodes, custom Canvas visuals,
+renderer layers, edge flow, style transitions and crossing jumps. The WebGL
+wrapper has no options for these features, even in a Canvas fallback frame.
+Neither renderer offers built-in temporal label fading. Static label alpha and
+detail-driven label visibility are supported on both paths.
+
+`WEBGL_RENDERER_CAPABILITIES` retains its existing values. Its grouped
+`canvas-fallback` row also covers unavailable options. The
+[renderer feature matrix](https://github.com/kwitosse/graphspotlight/blob/main/docs/guides/gpu.md#renderer-feature-matrix)
+distinguishes in-frame Canvas delegation, whole-frame fallback and unavailable options.
 
 The GPU removes per-item raster work only. Snapshot creation, layout, label
 layout and DOM work are unchanged, so measure before switching:
