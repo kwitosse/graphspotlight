@@ -1193,6 +1193,21 @@ targets.push({
   })
 })
 targets.push({
+  relative: 'apps/storybook/src/recipes/node-badge-actions.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'node-badge-actions--inspect-status',
+    kind: 'recipe',
+    task: 'visuals',
+    title: 'Inspect two statuses on a node',
+    description:
+      'Activate independent alerts and checks on a Canvas card, filter or resize it and inspect the omitted HTML controls in PNG and SVG exports.',
+    search:
+      'badge status action tooltip HTML overlay Canvas keyboard pointer focus drag picking small card DPR zoom export',
+    test: 'node-badge-actions.spec.ts#inspect-status'
+  })
+})
+targets.push({
   relative: 'apps/storybook/src/recipes/measured-node-cards.ts',
   verifyTypeEvidence: true,
   story: claim({
