@@ -755,6 +755,21 @@ targets.push({
   })
 })
 targets.push({
+  relative: 'apps/storybook/src/recipes/spatial-node-navigation.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'spatial-node-navigation--explore-by-position',
+    kind: 'recipe',
+    task: 'explore',
+    title: 'Explore nodes by position',
+    description:
+      'Move focus among visible node centers with the arrow keys. Compare the spatial route with the native searchable list and independent selection.',
+    search:
+      'keyboard spatial directional nearest visible node focus filter move selection graph companion',
+    test: 'spatial-node-navigation.spec.ts#explore-by-position'
+  })
+})
+targets.push({
   relative: 'apps/storybook/src/recipes/offscreen-neighborhood.ts',
   verifyTypeEvidence: true,
   story: claim({

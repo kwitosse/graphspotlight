@@ -73,6 +73,14 @@ but there is no general semantic node/edge tree or screen-reader certification.
 Applications remain responsible for custom editors, shadow-DOM event policy,
 companion views and appropriate keyboard ordering.
 
+### Follow visible positions with the arrow keys
+
+In the <a href="/storybook/?path=/story/spatial-node-navigation--explore-by-position" target="_self">spatial node navigation recipe</a>, activate **Spatial navigation** and press Right from Hub. Cache receives the Canvas focus ring and the native companion names it. Space toggles selection separately. Tab leaves the graph and Escape returns DOM focus to the mode button. Reset restores the original positions, filter, focus and selection.
+
+Use this mode when the task names a position, such as “the service immediately to the right of Hub.” The example reaches Cache in one arrow press even though Hub has no edge to Cache. For a known name, an edge or a hidden item, the companion offers search and named controls. Following a connection requires its endpoints. The recipe leaves the companion and the SDK's ordered keyboard bindings available to their existing callers.
+
+Each press reads the current rendered positions. Candidates must be visible in the rendered view, have positive opacity and have their centers on screen. The recipe uses the nearest center within 45 degrees of the requested axis, then the smaller sideways offset and finally stable ID to break ties. A boundary keeps focus in place. When a filter hides the focused node, the companion immediately reconciles graph focus. In this example, hiding focused Cache moves focus to Intake, so the next arrow starts there. If no visible candidate has focus, the next arrow focuses the first visible candidate when one is available. Press again to move from that node. Browser tests cover focus, names, selection and text editing. Screen-reader speech and mode switching need a separate check on a named assistive-technology/browser combination.
+
 ## Motion and accessibility
 
 Use movement to explain a change the visitor can identify, such as a new layout
