@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>GraphSpotlight Web Component</title>
+  </head>
+  <body>
+    <main>
+      <h1>Service graph</h1>
+      <button id="toggle" type="button">Detach graph</button>
+      <output id="selection" aria-label="Selected node">No selection</output>
+      <div id="host"><service-graph></service-graph></div>
+    </main>
+    <script type="module">
+      import './service-graph.ts'
+
+      const host = document.querySelector('#host')
+      const graph = host.querySelector('service-graph')
+      const toggle = document.querySelector('#toggle')
+      const selection = document.querySelector('#selection')
+      toggle.addEventListener('click', () => {
+        if (graph.isConnected) {
+          graph.remove()
+          toggle.textContent = 'Attach graph'
+        } else {
+          host.append(graph)
+          toggle.textContent = 'Detach graph'
+        }
+        selection.value = 'No selection'
+      })
+      host.addEventListener('node-select', (event) => {
+        selection.value = event.detail.id
+      })
+    </script>
+  </body>
+</html>
