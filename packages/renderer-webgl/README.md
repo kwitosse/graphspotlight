@@ -28,7 +28,8 @@ What runs where:
 - **Canvas fallback:** without WebGL2, after initialization failure or context
   loss, or for a frame with visible dashed strokes, Canvas paints the whole frame.
   `renderer.getFrameReport()` and `onBackendChange` say which backend painted
-  and why. A restored context switches back to WebGL.
+  and why. After successful WebGL context recovery, a frame with an
+  unsupported feature still uses Canvas. WebGL resumes on a supported frame.
 
 Use `CanvasGraphRenderer` for managed image nodes, custom Canvas visuals,
 renderer layers, edge flow, style transitions and crossing jumps. The WebGL
