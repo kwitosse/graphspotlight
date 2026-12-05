@@ -90,9 +90,11 @@ Geographic anchor validation is available as a pure optional data entrypoint.
 The separate [MapLibre presentation](./guides/maplibre-overlay.html) entrypoint
 attaches an app-owned 6.19.0 map, with a flat Mercator contract, coherent CSS/DPR
 projection, explicit geographic picking/camera methods and scoped lifecycle.
-It preserves source/topology coordinates and rejects unsupported map capabilities
-and composite exports. The current source also includes explicit input
-composition, saved map/topology mode, bounded dateline policies and an
+It preserves source and topology coordinates. The adapter's opt-in
+[composite map export](./guides/maplibre-overlay.md#export-a-map-with-its-graph)
+captures a current basemap, graph overlay and attribution in one PNG. The
+current source also includes explicit input composition, saved map/topology
+mode, bounded dateline policies and an
 [application-owned provider recipe](./guides/maplibre-providers.html). The
 [Vanilla/React infrastructure examples](./guides/geographic-infrastructure.html)
 use synthetic data and local assets; they do not establish production-provider,
