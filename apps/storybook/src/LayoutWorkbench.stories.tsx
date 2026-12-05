@@ -2,8 +2,12 @@ import { useEffect, useState } from 'react'
 import { Chrome, Source } from './Chrome'
 import {
   compareDefaultLayouts,
+  comparePlacementVariants,
   compareOverlapRepair,
+  defaultPlacement,
   insertAudit,
+  placementMatrix,
+  type PlacementChoice,
   validateLayoutDiagnostics
 } from './recipes/layout-workbench'
 import source from './recipes/layout-workbench?raw'
@@ -75,6 +79,108 @@ export const AlgorithmsAndDiagnostics = {
         <pre role="status" tabIndex={0}>
           {result}
         </pre>
+        <Source source={source} />
+      </Chrome>
+    )
+  }
+}
+
+export const ComparePlacementVariants = {
+  name: 'Compare ranks, roots and groups on one service graph',
+  render: function ComparePlacements() {
+    const [choice, setChoice] = useState<PlacementChoice>(defaultPlacement)
+    const comparison = comparePlacementVariants(choice)
+    const row = placementMatrix.find(({ choices }) =>
+      choices.some(({ id }) => id === choice)
+    )!
+    const selected = row.choices.find(({ id }) => id === choice)!
+    function placement(result: typeof comparison.baseline, key: string) {
+      const { x, y } = result.positions.find(
+        (item) => item.key === key
+      )!.position
+      const group = result.groups.find(({ nodeKeys }) =>
+        nodeKeys.includes(key)
+      )!
+      return group.label + ' · (' + x.toFixed(2) + ', ' + y.toFixed(2) + ')'
+    }
+
+    return (
+      <Chrome>
+        <h1>Compare ranks, roots and groups on one service graph</h1>
+        <p>
+          Pick a variant to compare its node positions with the first option in
+          that row. All runs use the same three services and measured bodies.
+        </p>
+        <table aria-label="Layout comparison matrix">
+          <thead>
+            <tr>
+              <th scope="col">Task</th>
+              <th scope="col">Variants</th>
+              <th scope="col">Boundary</th>
+            </tr>
+          </thead>
+          <tbody>
+            {placementMatrix.map(({ task, choices, limitation }) => (
+              <tr key={task}>
+                <th scope="row">{task}</th>
+                <td>
+                  <div className="catalog-controls">
+                    {choices.map(({ id, label }) => (
+                      <button
+                        key={id}
+                        type="button"
+                        aria-pressed={choice === id}
+                        onClick={() => setChoice(id)}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                </td>
+                <td>{limitation}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <button type="button" onClick={() => setChoice(defaultPlacement)}>
+          Reset comparison
+        </button>
+
+        <h2>Node positions in world units</h2>
+        <p role="status">
+          {selected.label}.{' '}
+          {comparison.samePositions
+            ? 'Same positions as the baseline on this fixture.'
+            : 'Positions differ from the baseline.'}
+        </p>
+        <table aria-label="Input services and output positions">
+          <thead>
+            <tr>
+              <th scope="col">Service</th>
+              <th scope="col">Type and group</th>
+              <th scope="col">Baseline · {row.choices[0].label}</th>
+              <th scope="col">Selected · {selected.label}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {comparison.fixture.nodes.map(({ id, type, group }) => (
+              <tr key={id}>
+                <th scope="row">{id}</th>
+                <td>
+                  {type} · {group}
+                </td>
+                <td>{placement(comparison.baseline, id)}</td>
+                <td>{placement(comparison.selected, id)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <details>
+          <summary>Input, options and full coordinates</summary>
+          <pre aria-label="Layout comparison data" tabIndex={0}>
+            {JSON.stringify(comparison, null, 2)}
+          </pre>
+        </details>
         <Source source={source} />
       </Chrome>
     )

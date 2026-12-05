@@ -28,12 +28,15 @@ import {
   createObstacleRouter,
   diagnoseLayout,
   applyNoOverlap,
+  createConcentricLayout,
+  createConstrainedDagLayout,
   createForceLayout,
   createForceSimulation,
   createGridLayout,
   createHierarchicalLayout,
   createLayoutPipeline,
   createLocalInsertionLayout,
+  createTreeLayout,
   freezeLayoutGeometryProvenance,
   freezeLayoutGeometrySnapshot,
   layoutsPackageInfo,
@@ -436,5 +439,176 @@ export async function validateLayoutDiagnostics(reject: boolean) {
     }
   } finally {
     session.dispose()
+  }
+}
+
+// All matrix variants use the existing workbench service fixture and measured
+// bodies. The directed rank runs interpret each stored source → target as a
+// dependency without changing the input used by the rest of the workbench.
+const directedSnapshot = {
+  ...snapshot,
+  edges: snapshot.edges.map((edge) => ({ ...edge, directed: true }))
+}
+const serviceTypes = new Map([
+  ['gateway', { type: 'Entry', layer: 0, group: 'Delivery', ring: 0 }],
+  ['store', { type: 'Storage', layer: 1, group: 'Delivery', ring: 0 }],
+  ['audit', { type: 'Audit', layer: 2, group: 'Oversight', ring: 1 }]
+])
+
+export const placementMatrix = [
+  {
+    task: 'Rank by service type',
+    choices: [
+      { id: 'inferred', label: 'Infer ranks from dependencies' },
+      { id: 'type-ranks', label: 'Use role-specific ranks' }
+    ],
+    limitation:
+      'The app supplies type ranks. Contradictory dependency ranks reject.'
+  },
+  {
+    task: 'Choose a root and direction',
+    choices: [
+      { id: 'gateway-down', label: 'Gateway, top to bottom' },
+      { id: 'gateway-right', label: 'Gateway, left to right' },
+      { id: 'store-right', label: 'Store, left to right' }
+    ],
+    limitation:
+      'The tree traverses undirected links. A navigation root is separate from dependency direction or a critical path.'
+  },
+  {
+    task: 'Arrange subtrees or groups',
+    choices: [
+      { id: 'interval', label: 'Pack whole subtree intervals' },
+      { id: 'compact', label: 'Pack sibling contours' },
+      { id: 'group-rings', label: 'Group by concentric rings' }
+    ],
+    limitation:
+      'Contour packing can save room on deeper trees. Rings share a metric, so they do not represent nested group interiors.'
+  }
+] as const
+
+export type PlacementChoice =
+  (typeof placementMatrix)[number]['choices'][number]['id']
+
+export const defaultPlacement: PlacementChoice = 'type-ranks'
+
+function sourceOrderedPositions({ positions }: LayoutResult) {
+  const byKey = new Map(positions.map((entry) => [entry.key, entry]))
+  return snapshot.nodes.map(({ key }) => byKey.get(key)!)
+}
+
+function runPlacement(choice: PlacementChoice) {
+  const geometry = measure()
+  if (choice === 'inferred' || choice === 'type-ranks') {
+    const layers =
+      choice === 'type-ranks'
+        ? snapshot.nodes.map(({ id, key }) => ({
+            nodeId: id,
+            layer: serviceTypes.get(key)!.layer
+          }))
+        : []
+    const layout = createConstrainedDagLayout({
+      direction: 'TB',
+      constraints: { layers }
+    })
+    const result = layout.run(directedSnapshot, { geometry })
+    return {
+      layout: layout.name,
+      options: {
+        direction: 'TB',
+        edgeDirection: 'Stored source to target',
+        layers
+      },
+      positions: sourceOrderedPositions(result),
+      groups: layout.getDiagnostics()!.ranks.map(({ layer, nodeKeys }) => ({
+        label: 'Rank ' + layer,
+        nodeKeys
+      }))
+    }
+  }
+  if (choice === 'group-rings') {
+    const layout = createConcentricLayout({
+      metric: ({ key }) => serviceTypes.get(key)!.ring,
+      order: 'ascending'
+    })
+    const result = layout.run(snapshot, { geometry })
+    return {
+      layout: layout.name,
+      options: { metric: 'Service group', order: 'ascending' },
+      positions: sourceOrderedPositions(result),
+      groups: layout.getDiagnostics()!.components.flatMap(({ rings }) =>
+        rings.map(({ level, nodeKeys }) => ({
+          label: 'Ring ' + level,
+          nodeKeys
+        }))
+      )
+    }
+  }
+  const root = choice === 'store-right' ? 'store' : 'gateway'
+  const direction =
+    choice === 'store-right' || choice === 'gateway-right' ? 'LR' : 'TB'
+  const subtreePacking = choice === 'compact' ? 'compact' : 'interval'
+  const options = {
+    mode: 'strict',
+    traversal: 'undirected',
+    rootIds: [root],
+    direction,
+    subtreePacking
+  } as const
+  const layout = createTreeLayout(options)
+  const result = layout.run(snapshot, { geometry })
+  return {
+    layout: layout.name,
+    options,
+    positions: sourceOrderedPositions(result),
+    groups: layout.getDiagnostics()!.components.flatMap(({ levels }) =>
+      levels.map(({ depth, nodeKeys }) => ({
+        label: 'Depth ' + depth,
+        nodeKeys
+      }))
+    )
+  }
+}
+
+export function comparePlacementVariants(choice: PlacementChoice) {
+  const row = placementMatrix.find(({ choices }) =>
+    choices.some(({ id }) => id === choice)
+  )
+  if (!row) throw new RangeError('Unknown placement variant.')
+  const baseline = runPlacement(row.choices[0].id)
+  const selected = runPlacement(choice)
+  return {
+    choice,
+    fixture: {
+      nodes: snapshot.nodes.map(({ key, position }) => ({
+        id: key,
+        type: serviceTypes.get(key)!.type,
+        group: serviceTypes.get(key)!.group,
+        position
+      })),
+      edges: snapshot.edges.map(({ id, source, target, directed }) => ({
+        id,
+        source,
+        target,
+        directed
+      })),
+      geometry: measure().nodes.map(({ id, size, padding }) => ({
+        id,
+        size,
+        padding
+      }))
+    },
+    baseline,
+    selected,
+    samePositions:
+      selected.positions.length === baseline.positions.length &&
+      selected.positions.every(({ key, position }, index) => {
+        const other = baseline.positions[index]
+        return (
+          key === other?.key &&
+          position.x === other.position.x &&
+          position.y === other.position.y
+        )
+      })
   }
 }

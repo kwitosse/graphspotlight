@@ -784,6 +784,21 @@ targets.push({
     test: 'catalog.spec.ts#layout-workbench'
   })
 })
+targets.push({
+  relative: 'apps/storybook/src/recipes/layout-workbench.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'layout-workbench--compare-placement-variants',
+    kind: 'recipe',
+    task: 'layout',
+    title: 'Compare ranks, roots and groups on one service graph',
+    description:
+      'Inspect stable measured positions for inferred or service-type ranks, explicit tree roots and directions, and subtree packing or group rings.',
+    search:
+      'layout workbench comparison matrix rank service type root direction subtree interval compact contour concentric groups',
+    test: 'layout-placement-matrix.spec.ts#layout-placement-matrix'
+  })
+})
 const workerProtocol = claim({
   id: 'worker-protocol--ownership-and-wire',
   kind: 'recipe',
