@@ -2,9 +2,17 @@ import { bundleNotices } from '../../scripts/bundle-notices.mjs'
 import { productAppearance } from '../../scripts/product-appearance-head.mjs'
 import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vite'
+import { recipeMapImage } from './recipes/vite.config'
 
 export default defineConfig({
-  plugins: [bundleNotices(), productAppearance('explorer')],
+  plugins: [
+    bundleNotices(),
+    productAppearance('explorer'),
+    recipeMapImage([
+      'recipes/vanilla/map-source.png',
+      'recipes/react/map-source.png'
+    ])
+  ],
   worker: { plugins: () => [bundleNotices({ worker: true })] },
   resolve: {
     dedupe: ['react', 'react-dom'],

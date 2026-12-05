@@ -1,4 +1,4 @@
-// Copy this complete file into a Vite React18 ESM consumer. Install the public
+// Copy this entry and the displayed companion files into a Vite React18 ESM consumer. Install the public
 // packages below and exact maplibre-gl@6.19.0. Supply nodes.csv and edges.csv.
 import * as React from 'react'
 import { createRoot } from 'react-dom/client'
@@ -12,6 +12,11 @@ import {
   createMapLibreAdapter,
   type MapLibreAdapter
 } from '@graphspotlight/adapter-maplibre/maplibre'
+import {
+  bindRecipeMapExport,
+  localRecipeStyle,
+  observeMapSources
+} from './map-source-readiness'
 
 interface Data {
   location?: { longitude?: number; latitude?: number }
@@ -68,95 +73,99 @@ async function start() {
     dragRotate: false,
     pitchWithRotate: false,
     touchPitch: false,
-    attributionControl: false,
-    style: {
-      version: 8,
-      projection: { type: 'mercator' },
-      sources: {},
-      layers: [
-        {
-          id: 'local',
-          type: 'background',
-          paint: { 'background-color': '#edf1ea' }
-        }
-      ]
-    }
+    attributionControl: false
   })
-  map.touchZoomRotate.disableRotation()
-  map.keyboard.disableRotation()
-  const overlay = document.createElement('div')
-  Object.assign(overlay.style, {
-    position: 'absolute',
-    inset: '0',
-    pointerEvents: 'none'
-  })
-  host.append(overlay)
+  const sources = observeMapSources(map)
+  let disposed = false
   let retire: (() => void) | undefined
-  function Example() {
-    const pending = React.useRef<MapLibreAdapter<Data> | null>(null)
-    const factory = React.useCallback(() => {
-      const geo = createMapLibreAdapter<Data>({
-        binding: {
-          id: 'nested-location-v1',
-          read: (node) => node.data?.location
-        }
-      })
-      pending.current = geo
-      return geo.renderer
-    }, [])
-    const onReady = React.useCallback((api: GraphRef<Data>) => {
-      retire?.()
-      const engine = api.getEngine(),
-        geo = pending.current,
-        surface = overlay.querySelector<HTMLElement>('.graph')
-      if (!engine || !geo || !surface) throw Error('Missing actual Graph owner')
-      const attachment = geo.attach(engine, map)
-      const input = geo.attachInput({
-        surface,
-        callbacks: () => ({
-          onActivate: (target) => {
-            document.querySelector('#picked')!.textContent =
-              `Selected ${target.type}: ${target.type === 'node' ? target.nodeId : target.edgeId}`
-          }
-        })
-      })
-      const off = geo.subscribe((state) => {
-        document.querySelector('#status')!.textContent =
-          `${state.status}: ${state.anchors?.nodes.filter((node) => node.status === 'valid').length ?? 0} usable source locations`
-      })
-      retire = () => {
-        off()
-        input.dispose()
-        attachment.dispose()
-        geo.dispose()
-      }
-    }, [])
-    return (
-      <Graph<Data>
-        graph={graph}
-        rendererFactory={factory}
-        interactive={false}
-        onReady={onReady}
-        className="graph"
-        style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}
-      />
-    )
+  let owner: ReturnType<typeof createRoot> | undefined
+  const dispose = () => {
+    if (disposed) return
+    disposed = true
+    retire?.()
+    owner?.unmount()
+    sources.dispose()
+    map.remove()
+    window.removeEventListener('pagehide', dispose)
   }
-  const owner = createRoot(overlay)
-  owner.render(
-    <React.StrictMode>
-      <Example />
-    </React.StrictMode>
-  )
-  window.addEventListener(
-    'pagehide',
-    () => {
-      retire?.()
-      owner.unmount()
-      map.remove()
-    },
-    { once: true }
-  )
+  window.addEventListener('pagehide', dispose, { once: true })
+  try {
+    sources.loadStyle(localRecipeStyle)
+    await sources.initial
+    if (disposed) return
+    map.touchZoomRotate.disableRotation()
+    map.keyboard.disableRotation()
+    const overlay = document.createElement('div')
+    Object.assign(overlay.style, {
+      position: 'absolute',
+      inset: '0',
+      pointerEvents: 'none'
+    })
+    host.append(overlay)
+    function Example() {
+      const pending = React.useRef<MapLibreAdapter<Data> | null>(null)
+      const factory = React.useCallback(() => {
+        const geo = createMapLibreAdapter<Data>({
+          binding: {
+            id: 'nested-location-v1',
+            read: (node) => node.data?.location
+          },
+          getCompositeSourceReadiness: sources.read
+        })
+        pending.current = geo
+        return geo.renderer
+      }, [])
+      const onReady = React.useCallback((api: GraphRef<Data>) => {
+        retire?.()
+        const engine = api.getEngine(),
+          geo = pending.current,
+          surface = overlay.querySelector<HTMLElement>('.graph')
+        if (!engine || !geo || !surface)
+          throw Error('Missing actual Graph owner')
+        const attachment = geo.attach(engine, map)
+        const input = geo.attachInput({
+          surface,
+          callbacks: () => ({
+            onActivate: (target) => {
+              document.querySelector('#picked')!.textContent =
+                `Selected ${target.type}: ${target.type === 'node' ? target.nodeId : target.edgeId}`
+            }
+          })
+        })
+        const off = geo.subscribe((state) => {
+          document.querySelector('#status')!.textContent =
+            `${state.status}: ${state.anchors?.nodes.filter((node) => node.status === 'valid').length ?? 0} usable source locations`
+        })
+        const stopExport = bindRecipeMapExport(geo)
+        retire = () => {
+          stopExport()
+          off()
+          input.dispose()
+          attachment.dispose()
+          geo.dispose()
+        }
+      }, [])
+      return (
+        <Graph<Data>
+          graph={graph}
+          rendererFactory={factory}
+          interactive={false}
+          onReady={onReady}
+          className="graph"
+          style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}
+        />
+      )
+    }
+    owner = createRoot(overlay)
+    owner.render(
+      <React.StrictMode>
+        <Example />
+      </React.StrictMode>
+    )
+  } catch (error) {
+    dispose()
+    throw error
+  }
 }
 void start().catch(() => {
   document.querySelector('#status')!.textContent =
