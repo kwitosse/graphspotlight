@@ -330,6 +330,12 @@ export type {
   UnweightedCentralityResult,
   UnweightedCentralityScore
 } from './centrality.js'
+export { analyzeCriticalPath } from './critical-path.js'
+export type {
+  CriticalPathOptions,
+  CriticalPathNodeTiming,
+  CriticalPathResult
+} from './critical-path.js'
 export { detectCommunities, pageRank } from './ranking.js'
 export type {
   AnalysisStatus,

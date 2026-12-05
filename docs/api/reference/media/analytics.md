@@ -195,6 +195,44 @@ O((V + E) log(V + E)) time and O(V + E) memory in the multigraph worst case. The
 are synchronous snapshot helpers, not bounded wall-clock or Worker APIs. Callback
 weights must be pure; arbitrary application callback exceptions propagate.
 
+## Find Critical Paths And Activity Slack
+
+<a href="../../storybook/?path=/story/critical-path--reschedule-activities" target="_self">Open the critical path story</a>
+to shorten one activity and compare the two critical routes.
+
+```ts
+import { analyzeCriticalPath } from '@graphspotlight/analytics'
+
+const result = analyzeCriticalPath(snapshot, {
+  duration: (node) => node.attributes.hours as number
+})
+if (result.status === 'complete') {
+  console.log(result.totalDuration, result.criticalEdgeIds)
+  console.table(result.timings)
+}
+```
+
+Put durations on nodes and finish-to-start dependencies on directed edges.
+All components share time zero and the project finish. Each row
+contains earliest and latest start and finish times, plus total slack. Zero
+slack marks a critical activity. A dependency is critical when it is tight
+and its successor has zero slack. The result includes every tied critical
+path through its node and edge IDs, including parallel dependencies.
+Rows and ID lists follow snapshot order.
+
+In the story, two hours of intake precede four hours of implementation and
+six hours of security review. One hour of publishing follows both. The
+project takes nine hours. Implementation has two hours of slack and the
+independent two-hour archive activity has seven. Shortening the review to
+four hours makes both paths critical and brings the finish to hour seven.
+
+An empty snapshot returns a zero-duration schedule with empty lists. A cycle
+returns `status: 'cyclic'` and the IDs of activities blocked by cycles.
+Invalid durations, undirected or dangling links, and overflowing time sums
+throw `GraphError`. Durations can be zero and must be finite and nonnegative.
+Times use JavaScript numbers. Use integer units such as minutes when exact
+decimal ties matter.
+
 ## Detect Communities And Rank Important Nodes
 
 ```ts
