@@ -637,6 +637,21 @@ targets.push({
   })
 })
 targets.push({
+  relative: 'apps/storybook/src/recipes/critical-path.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'critical-path--reschedule-activities',
+    kind: 'recipe',
+    task: 'explore',
+    title: 'Shorten an activity and compare critical paths',
+    description:
+      'Change a review duration and compare earliest and latest activity times, total slack and tied critical paths.',
+    search:
+      'critical path CPM DAG activity duration schedule slack time buffer earliest latest finish dependencies',
+    test: 'critical-path.spec.ts#critical-path'
+  })
+})
+targets.push({
   relative: 'apps/storybook/src/recipes/waterpipe-capacity.tsx',
   verifyTypeEvidence: true,
   story: claim({
