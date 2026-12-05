@@ -1,4 +1,5 @@
 import { fileURLToPath } from 'node:url'
+import { createServer as createHttpServer } from 'node:http'
 import { test, expect } from '@playwright/test'
 import { createServer, type ViteDevServer } from 'vite'
 import { budgets, lifecycleCycles } from './fixtures/quality/contract.js'
@@ -23,14 +24,15 @@ test.beforeAll(async () => {
 })
 test.afterAll(() => server?.close())
 
+const solidImage = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAGUlEQVR4nGNU2JnGQApgIkn1qIZRDUNKAwACeAFflqhK3gAAAABJRU5ErkJggg==',
+  'base64'
+)
+
 test('keeps export blocked after moving a failed image source until a successful style reload', async ({
   page
 }, testInfo) => {
   const requests: string[] = []
-  const solidImage = Buffer.from(
-    'iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAGUlEQVR4nGNU2JnGQApgIkn1qIZRDUNKAwACeAFflqhK3gAAAABJRU5ErkJggg==',
-    'base64'
-  )
   await page.route(/\/(?:missing-)?export-image\.png$/, (route) => {
     const { pathname } = new URL(route.request().url())
     const filename = pathname.split('/').at(-1)!
@@ -79,6 +81,113 @@ const zeroOwned = {
   roots: 0,
   pendingFrames: 0
 }
+
+for (const scenario of ['failed', 'healthy', 'legacy', 'unknown'] as const)
+  test(`composite export host readiness: ${scenario} before attach`, async ({
+    page
+  }, testInfo) => {
+    const requests: string[] = []
+    const images = createHttpServer((request, response) => {
+      const path = request.url ?? ''
+      requests.push(path)
+      if (path === '/allowed.png')
+        response.setHeader('Access-Control-Allow-Origin', origin)
+      response.setHeader('Content-Type', 'image/png')
+      response.setHeader('Cache-Control', 'no-store')
+      response.end(solidImage)
+    })
+    try {
+      await new Promise<void>((resolve, reject) => {
+        images.once('error', reject)
+        images.listen(0, '127.0.0.1', resolve)
+      })
+      const address = images.address()
+      if (!address || typeof address === 'string')
+        throw new Error('Image fixture has no port')
+      const imageOrigin = `http://127.0.0.1:${address.port}`
+      await page.goto(`${origin}/tests/fixtures/quality/`)
+      const result = await page.evaluate(
+        ({ scenario, imageOrigin }) =>
+          window.runImageSourceReadiness(
+            scenario,
+            `${imageOrigin}/allowed.png`,
+            `${imageOrigin}/blocked.png`
+          ),
+        { scenario, imageOrigin }
+      )
+      await testInfo.attach(`map-source-readiness-${scenario}.json`, {
+        body: JSON.stringify({ ...result, requests }, null, 2),
+        contentType: 'application/json'
+      })
+      const healthy = { kind: 'composite', pixel: [32, 185, 102, 255] }
+      const observedFailure = scenario === 'failed' || scenario === 'legacy'
+      expect(result.beforeAttach).toEqual({
+        readiness: observedFailure
+          ? 'failed'
+          : scenario === 'unknown'
+            ? 'unknown'
+            : 'ready',
+        observedErrors: Number(observedFailure),
+        nativeLoaded: true
+      })
+      if (scenario === 'failed') {
+        expect(result.initial.result).toEqual({
+          capability: {
+            status: 'unavailable',
+            reason: 'not-ready',
+            detail: 'source-error'
+          },
+          error: 'geo-export-map-error'
+        })
+      } else if (scenario === 'healthy') {
+        expect(result.initial.result).toMatchObject(healthy)
+      } else if (scenario === 'legacy') {
+        expect(result.initial.result).toMatchObject({
+          kind: 'composite',
+          pixel: [235, 238, 218, 255]
+        })
+      } else {
+        expect(result.initial.result).toEqual({
+          capability: {
+            status: 'unavailable',
+            reason: 'not-ready',
+            detail: 'source-readiness-unknown'
+          },
+          error: 'geo-export-source-readiness-unknown'
+        })
+      }
+      if (scenario === 'failed' || scenario === 'unknown') {
+        expect(result.recovery).toMatchObject({
+          replacedSource: true,
+          capture: { result: healthy }
+        })
+        expect(result.recovery?.capture.after).toEqual(
+          result.recovery?.capture.before
+        )
+      }
+      expect(result.initial.before).toMatchObject({
+        sameCanvas: true,
+        pixelRatio: 1,
+        selected: ['control']
+      })
+      expect(result.initial.after).toEqual(result.initial.before)
+      expect(result.cleanup).toEqual({ resources: zeroOwned, children: 0 })
+      expect(result.detached).toMatchObject({
+        readiness: 'unknown',
+        errorsAtCleanup: Number(observedFailure),
+        observedErrors: Number(observedFailure)
+      })
+      expect(result.detached.nativeError).toContain('blocked.png')
+      expect(requests).toEqual(
+        scenario === 'failed' || scenario === 'unknown'
+          ? ['/blocked.png', '/allowed.png', '/blocked.png']
+          : [observedFailure ? '/blocked.png' : '/allowed.png', '/blocked.png']
+      )
+    } finally {
+      images.close()
+      images.closeAllConnections()
+    }
+  })
 
 function median(values: readonly number[]): number {
   if (!values.every(Number.isFinite)) throw new Error('Nonfinite geo timing')

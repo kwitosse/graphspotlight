@@ -49,6 +49,11 @@
       "The host cannot create the Canvas 2D surface used to composite the image."
     ]
   ],
+  "@graphspotlight/adapter-maplibre/maplibre#GeoCompositeSourceReadiness": [
+    ["ready", "The application has source evidence for the current map style."],
+    ["failed", "A source for the current map style failed."],
+    ["unknown", "Source evidence is missing or the current style is loading."]
+  ],
   "@graphspotlight/adapter-maplibre/maplibre#GeoMapEvent": [
     ["click", "The application-owned map received an activation."],
     ["mousemove", "The pointer moved over the map surface."],
