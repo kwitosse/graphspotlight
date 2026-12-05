@@ -113,28 +113,32 @@ test('linked-graph-views uses independent inputs, shared world cameras and filte
 
   await page.getByRole('button', { name: 'Reset comparison' }).click()
   await clickWorld(page, overview, -82, -28)
-  await expect(overview.getByRole('status')).toHaveText('Selected: intake')
+  await expect(overview.getByRole('status')).toHaveText('Selected: node intake')
   await expect(review.getByRole('status')).toHaveText('Selected: None')
   await selectionLink.check()
-  await expect(review.getByRole('status')).toHaveText('Selected: intake')
+  await expect(review.getByRole('status')).toHaveText('Selected: node intake')
   await expect(review).toHaveAttribute('data-selection-intents', '0')
   await expect(review).toHaveAttribute('data-selection-copies', '1')
 
   await overview
     .getByRole('combobox', { name: 'Select node' })
     .selectOption('archive')
-  await expect(overview.getByRole('status')).toHaveText('Selected: archive')
+  await expect(overview.getByRole('status')).toHaveText(
+    'Selected: node archive'
+  )
   await expect(review.getByRole('status')).toHaveText(
-    'Selected: None. Hidden here: archive'
+    'Selected: None. Hidden here: node archive'
   )
   await expect(review.getByRole('option', { name: 'Archive' })).toHaveCount(0)
   await filter.uncheck()
-  await expect(review.getByRole('status')).toHaveText('Selected: archive')
+  await expect(review.getByRole('status')).toHaveText('Selected: node archive')
   await expect(review).toHaveAttribute('data-selection-intents', '0')
   await review
     .getByRole('combobox', { name: 'Select node' })
     .selectOption('publish')
-  await expect(overview.getByRole('status')).toHaveText('Selected: publish')
+  await expect(overview.getByRole('status')).toHaveText(
+    'Selected: node publish'
+  )
   await expect(overview).toHaveAttribute('data-selection-intents', '2')
   await expect(overview).toHaveAttribute('data-selection-copies', '1')
   await expect(review).toHaveAttribute('data-selection-intents', '1')
@@ -142,7 +146,7 @@ test('linked-graph-views uses independent inputs, shared world cameras and filte
 
   await selectionLink.uncheck()
   await overview.getByRole('button', { name: 'Clear selection' }).click()
-  await expect(review.getByRole('status')).toHaveText('Selected: publish')
+  await expect(review.getByRole('status')).toHaveText('Selected: node publish')
   await page.getByRole('button', { name: 'Reset comparison' }).click()
   await expect(cameraLink).not.toBeChecked()
   await expect(selectionLink).not.toBeChecked()
@@ -158,11 +162,110 @@ test('linked-graph-views uses independent inputs, shared world cameras and filte
   await selectionLink.check()
   await clickWorld(page, overview, 41, -29.5)
   await expect(overview.getByRole('status')).toHaveText(
-    'Selected: review-publish'
+    'Selected: edge review-publish'
   )
   await expect(review.getByRole('status')).toHaveText(
-    'Selected: review-publish'
+    'Selected: edge review-publish'
   )
+})
+
+test('relink keeps a filtered selection from the last view that chose it', async ({
+  page
+}) => {
+  await page.goto(story)
+  const { overview, review } = views(page)
+  const link = page.getByRole('checkbox', { name: 'Link selection' })
+  const filter = page.getByRole('checkbox', { name: 'Hide Archive in Review' })
+  const overviewStatus = overview.getByRole('status')
+  const reviewStatus = review.getByRole('status')
+  const selectedEdge = 'Selected: edge review-archive'
+  const hiddenEdge = 'Selected: None. Hidden here: edge review-archive'
+  await paintedGraph(overview)
+  await paintedGraph(review)
+  await link.check()
+  await filter.uncheck()
+  await clickWorld(page, review, 19.5, 5)
+  await expect(overviewStatus).toHaveText(selectedEdge)
+  await expect(reviewStatus).toHaveText(selectedEdge)
+
+  await filter.check()
+  await expect(reviewStatus).toHaveText(hiddenEdge)
+  await link.uncheck()
+  await expect(reviewStatus).toHaveText('Selected: None')
+  await expect(overviewStatus).toHaveText(selectedEdge)
+  await link.check()
+  await expect(overviewStatus).toHaveText(selectedEdge)
+  await expect(reviewStatus).toHaveText(hiddenEdge)
+  await filter.uncheck()
+  await expect(reviewStatus).toHaveText(selectedEdge)
+
+  // If the peer is revealed while unlinked, relinking projects onto it too.
+  await filter.check()
+  await link.uncheck()
+  await filter.uncheck()
+  await expect(reviewStatus).toHaveText('Selected: None')
+  await link.check()
+  await expect(reviewStatus).toHaveText(selectedEdge)
+  await expect(overviewStatus).toHaveText(selectedEdge)
+  await expect(overview).toHaveAttribute('data-selection-intents', '0')
+  await expect(review).toHaveAttribute('data-selection-intents', '1')
+})
+
+test('the last independent choice or clear wins on relink, including equal node and edge IDs', async ({
+  page
+}) => {
+  await page.goto(story)
+  const { overview, review } = views(page)
+  const link = page.getByRole('checkbox', { name: 'Link selection' })
+  const overviewStatus = overview.getByRole('status')
+  const reviewStatus = review.getByRole('status')
+  const chooseArchive = () =>
+    overview
+      .getByRole('combobox', { name: 'Select node' })
+      .selectOption('archive')
+  await paintedGraph(overview)
+  await paintedGraph(review)
+
+  // The existing Intake → Review edge and the Archive node both use "archive".
+  await chooseArchive()
+  await clickWorld(page, review, -41, -33.5)
+  await expect(overviewStatus).toHaveText('Selected: node archive')
+  await expect(reviewStatus).toHaveText('Selected: edge archive')
+  await link.check()
+  await expect(overviewStatus).toHaveText('Selected: edge archive')
+  await expect(reviewStatus).toHaveText('Selected: edge archive')
+  await expect(overview).toHaveAttribute('data-selection-intents', '1')
+  await expect(review).toHaveAttribute('data-selection-intents', '1')
+
+  await link.uncheck()
+  await chooseArchive()
+  await expect(reviewStatus).toHaveText('Selected: edge archive')
+  await link.check()
+  await expect(overviewStatus).toHaveText('Selected: node archive')
+  await expect(reviewStatus).toHaveText(
+    'Selected: None. Hidden here: node archive'
+  )
+  await expect(overview).toHaveAttribute('data-selection-intents', '2')
+  await expect(review).toHaveAttribute('data-selection-intents', '1')
+
+  // Review is already visibly empty. Its explicit clear still replaces intent.
+  await link.uncheck()
+  await review.getByRole('button', { name: 'Clear selection' }).click()
+  await expect(overviewStatus).toHaveText('Selected: node archive')
+  await link.check()
+  await expect(overviewStatus).toHaveText('Selected: None')
+  await expect(reviewStatus).toHaveText('Selected: None')
+  await expect(overview).toHaveAttribute('data-selection-intents', '2')
+  await expect(review).toHaveAttribute('data-selection-intents', '2')
+
+  await chooseArchive()
+  await page.getByRole('button', { name: 'Reset comparison' }).click()
+  await expect(link).not.toBeChecked()
+  await link.check()
+  await expect(overviewStatus).toHaveText('Selected: None')
+  await expect(reviewStatus).toHaveText('Selected: None')
+  await expect(overview).toHaveAttribute('data-selection-intents', '3')
+  await expect(review).toHaveAttribute('data-selection-intents', '2')
 })
 
 test.describe('linked-graph-views mobile', () => {
@@ -198,7 +301,9 @@ test.describe('linked-graph-views mobile', () => {
     await review
       .getByRole('combobox', { name: 'Select node' })
       .selectOption('intake')
-    await expect(overview.getByRole('status')).toHaveText('Selected: intake')
+    await expect(overview.getByRole('status')).toHaveText(
+      'Selected: node intake'
+    )
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth)
     ).toBeLessThanOrEqual(390)

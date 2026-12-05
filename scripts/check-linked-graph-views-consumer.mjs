@@ -100,8 +100,18 @@ const evidence = await withPackedConsumer(
         fixture.setSelectionLink(true)
         fixture.selectNode('overview', 'archive')
         const filtered = state
+        // A hidden node is not a clear or a new intent from the filtered peer.
+        fixture.selectNode('review', 'archive')
+        fixture.setSelectionLink(false)
+        fixture.setSelectionLink(true)
+        const relinked = state
         fixture.setReviewFilter(false)
         const revealed = state
+        fixture.setSelectionLink(false)
+        fixture.selectNode('overview', 'publish')
+        fixture.selectNode('review', null)
+        fixture.setSelectionLink(true)
+        const cleared = state
         fixture.reset()
         const reset = state
         fixture.destroy()
@@ -110,7 +120,9 @@ const evidence = await withPackedConsumer(
           paint,
           linked,
           filtered,
+          relinked,
           revealed,
+          cleared,
           reset,
           canvases: document.querySelectorAll('canvas').length
         }
@@ -134,7 +146,18 @@ const evidence = await withPackedConsumer(
         'archive'
       ])
       assert.deepEqual(result.filtered.views.review.selectedNodeIds, [])
-      assert.deepEqual(result.filtered.hiddenSelection.review, ['archive'])
+      assert.deepEqual(result.filtered.hiddenSelection.review, {
+        selectedNodeIds: ['archive'],
+        selectedEdgeIds: []
+      })
+      assert.deepEqual(
+        result.relinked.hiddenSelection,
+        result.filtered.hiddenSelection
+      )
+      assert.equal(result.relinked.views.review.selectionIntents, 0)
+      assert.deepEqual(result.cleared.views.overview.selectedNodeIds, [])
+      assert.deepEqual(result.cleared.views.review.selectedNodeIds, [])
+      assert.equal(result.cleared.views.review.selectionIntents, 1)
       assert.deepEqual(result.revealed.views.review.selectedNodeIds, [
         'archive'
       ])

@@ -42,7 +42,10 @@ export const CompareViews = {
         <p>
           Both views start independently. Link the camera to share its world
           center and zoom, or link selection to match visible nodes and
-          connections by source ID. You can pan and zoom using the controls.
+          connections by source ID. On relink, both views use the last selection
+          or clear action from either view, including while unlinked. Filters
+          only change what each view shows. Reset clears the remembered
+          selection, restores the cameras and filter, and unlinks both controls.
         </p>
         <div className="catalog-controls">
           <label>
@@ -85,10 +88,16 @@ export const CompareViews = {
           {panels.map(({ id, name, flex, height }) => {
             const view = state?.views[id]
             const selected = [
-              ...(view?.selectedNodeIds ?? []),
-              ...(view?.selectedEdgeIds ?? [])
+              ...(view?.selectedNodeIds.map((id) => 'node ' + id) ?? []),
+              ...(view?.selectedEdgeIds.map((id) => 'edge ' + id) ?? [])
             ]
-            const hidden = state?.hiddenSelection[id] ?? []
+            const hiddenSelection = state?.hiddenSelection[id]
+            const hidden = [
+              ...(hiddenSelection?.selectedNodeIds.map((id) => 'node ' + id) ??
+                []),
+              ...(hiddenSelection?.selectedEdgeIds.map((id) => 'edge ' + id) ??
+                [])
+            ]
             return (
               <section
                 key={id}

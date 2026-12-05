@@ -23,7 +23,8 @@ const graph = {
     { id: 'archive', label: 'Archive', position: { x: 39, y: 49 } }
   ],
   edges: [
-    { id: 'intake-review', source: 'intake', target: 'review', directed: true },
+    // Node and edge IDs have separate namespaces. This edge shares Archive's ID.
+    { id: 'archive', source: 'intake', target: 'review', directed: true },
     {
       id: 'review-publish',
       source: 'review',
@@ -77,7 +78,7 @@ export interface LinkedGraphViewsReadout {
   readonly linkCameras: boolean
   readonly linkSelection: boolean
   readonly filterReview: boolean
-  readonly hiddenSelection: Record<ViewId, readonly GraphId[]>
+  readonly hiddenSelection: Record<ViewId, Selection>
   readonly views: Record<ViewId, ReturnType<typeof viewReadout>>
 }
 
@@ -112,8 +113,7 @@ export function mountLinkedGraphViews(
   let linkSelection = false
   let filterReview = true
   let cameraLeader: ViewId = 'overview'
-  let selectionLeader: ViewId = 'overview'
-  let sharedSelection = emptySelection
+  let lastSelection = emptySelection
 
   function visibleSelection(id: ViewId, selection: Selection): Selection {
     const { nodes, edges } = views[id].engine.viewSnapshot()
@@ -129,16 +129,16 @@ export function mountLinkedGraphViews(
 
   function report() {
     function hidden(id: ViewId) {
-      if (!linkSelection) return []
-      const visible = visibleSelection(id, sharedSelection)
-      return [
-        ...sharedSelection.selectedNodeIds.filter(
+      if (!linkSelection) return emptySelection
+      const visible = visibleSelection(id, lastSelection)
+      return {
+        selectedNodeIds: lastSelection.selectedNodeIds.filter(
           (nodeId) => !visible.selectedNodeIds.includes(nodeId)
         ),
-        ...sharedSelection.selectedEdgeIds.filter(
+        selectedEdgeIds: lastSelection.selectedEdgeIds.filter(
           (edgeId) => !visible.selectedEdgeIds.includes(edgeId)
         )
-      ]
+      }
     }
     publish({
       linkCameras,
@@ -192,11 +192,10 @@ export function mountLinkedGraphViews(
   }
 
   function selectionChanged(id: ViewId, selection: Selection) {
-    selectionLeader = id
     views[id].selectionIntents++
-    sharedSelection = visibleSelection(id, selection)
-    writeSelection(id, sharedSelection)
-    if (linkSelection) writeSelection(peer(id), sharedSelection, true)
+    lastSelection = visibleSelection(id, selection)
+    writeSelection(id, lastSelection)
+    if (linkSelection) writeSelection(peer(id), lastSelection, true)
     report()
   }
 
@@ -215,7 +214,7 @@ export function mountLinkedGraphViews(
           ]
         : []
     )
-    writeSelection('review', linkSelection ? sharedSelection : selected)
+    writeSelection('review', linkSelection ? lastSelection : selected)
     report()
   }
 
@@ -243,10 +242,10 @@ export function mountLinkedGraphViews(
     },
     setSelectionLink(enabled: boolean) {
       linkSelection = enabled
-      if (enabled) {
-        sharedSelection = views[selectionLeader].engine.getInteractionState()
-        writeSelection(peer(selectionLeader), sharedSelection, true)
-      }
+      // Reapply the last user intent to both views, including choices made
+      // while unlinked. A filtered view may only be showing part of it.
+      if (enabled)
+        for (const id of viewIds) writeSelection(id, lastSelection, true)
       report()
     },
     setReviewFilter,
@@ -264,6 +263,11 @@ export function mountLinkedGraphViews(
       cameraChanged(id)
     },
     selectNode(id: ViewId, nodeId: GraphId | null) {
+      if (
+        nodeId !== null &&
+        !views[id].engine.viewSnapshot().nodes.some(({ id }) => id === nodeId)
+      )
+        return
       selectionChanged(id, {
         selectedNodeIds: nodeId === null ? [] : [nodeId],
         selectedEdgeIds: []
@@ -273,8 +277,7 @@ export function mountLinkedGraphViews(
       linkCameras = false
       linkSelection = false
       cameraLeader = 'overview'
-      selectionLeader = 'overview'
-      sharedSelection = emptySelection
+      lastSelection = emptySelection
       for (const id of viewIds) {
         views[id].engine.setViewport(initialCameras[id])
         writeSelection(id, emptySelection)
