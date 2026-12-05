@@ -144,6 +144,21 @@ node/edge tree.
 See [accessibility and input](../concepts/accessibility-and-input.html) and the
 [interactions API](../api/reference/modules/_graphspotlight_interactions.html).
 
+## Focused diagram navigation recipe
+
+The <a href="../../storybook/?path=/story/focused-diagram-navigation--navigate-diagram" target="_self">focused diagram navigation story</a>
+binds an opt-in diagram mode with the public input controller. It accepts the
+Space key only on its focused Canvas host. A mouse press started in that mode
+owns pan until release or cancellation, even if Space is released first.
+The same controller handles normal node drag and Shift region selection.
+
+In diagram mode, plain wheel deltas pan a focused surface in both axes.
+Ctrl+wheel goes through the existing pinch/zoom path, while Meta+wheel uses
+ordinary anchored zoom. Editable fields, nested scrollers, composition,
+touch scrolling and wheel input on an unfocused surface retain their native
+handling. The recipe resets its Space state on focus loss and supports Escape,
+pointer cancellation and lost capture.
+
 ## Rectangle focus and camera bounds
 
 `engine.zoomToRectangle({minX, minY, maxX, maxY}, {padding})` focuses an explicit
