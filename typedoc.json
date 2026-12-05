@@ -1,5 +1,6 @@
 {
   "$schema": "https://typedoc.org/schema.json",
+  "plugin": ["./scripts/typedoc-notices.mjs"],
   "name": "GraphSpotlight API",
   "entryPoints": [
     "packages/export-browser",
