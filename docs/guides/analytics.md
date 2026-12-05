@@ -195,6 +195,58 @@ O((V + E) log(V + E)) time and O(V + E) memory in the multigraph worst case. The
 are synchronous snapshot helpers, not bounded wall-clock or Worker APIs. Callback
 weights must be pure; arbitrary application callback exceptions propagate.
 
+## Find Critical Paths And Activity Slack
+
+<a href="../../storybook/?path=/story/critical-path--reschedule-activities" target="_self">Open the critical path story</a>
+to shorten one activity and compare the two critical routes.
+
+```ts
+import { analyzeCriticalPath } from '@graphspotlight/analytics'
+
+const result = analyzeCriticalPath(snapshot, {
+  duration: (node) => node.attributes.hours as number
+})
+if (result.status === 'complete') {
+  console.log(result.totalDuration, result.criticalEdgeIds)
+  console.table(result.timings)
+}
+```
+
+Put durations on nodes and finish-to-start dependencies on directed edges.
+All components share time zero and the project finish. Each row
+contains earliest and latest start and finish times, plus total slack. To
+identify critical paths, start at activities whose earliest finish equals the
+project finish and follow the dependencies that set each successor's earliest
+start. The result includes all forward-pass ties through its node and edge IDs,
+including parallel dependencies. Rows and ID lists follow snapshot order.
+
+In the story, two hours of intake precede four hours of implementation and
+six hours of security review. One hour of publishing follows both. The
+project takes nine hours. Implementation has two hours of slack and the
+independent two-hour archive activity has seven. Shortening the review to
+four hours makes both paths critical and brings the finish to hour seven.
+
+An empty snapshot returns a zero-duration schedule with empty lists. A cycle
+returns `status: 'cyclic'` and the IDs of activities blocked by cycles.
+Invalid durations, undirected or dangling links, and overflowing time sums
+throw `GraphError`. Durations can be zero and must be finite and nonnegative.
+
+Finish times are computed as start plus duration. Each latest finish is at
+most the latest start of every successor, and slack is the reported latest
+start minus the earliest start. A tight finish has zero slack. A late start
+can move down one representable number when rounding would exceed a
+successor's start or the project finish.
+
+With safe integer durations and path sums, the times, slack and ties are
+exact. Fractions and very different magnitudes are subject to JavaScript's
+binary64 rounding. A shorter path can report zero slack when its earliest and
+latest starts round to the same value. Critical IDs still come from exact
+comparisons of the forward-pass times. Use integer units such as minutes
+within the safe integer range when decimal ties must be exact.
+
+<a href="../../storybook/?path=/story/contract-critical-path--analyzecriticalpath-keeps-decimal-predecessors-within-the-published-latest-start-of-their-successor" target="_self">Run the decimal dependency fixture</a>
+to check the reported times against a shared successor's latest start.
+
 ## Detect Communities And Rank Important Nodes
 
 ```ts
