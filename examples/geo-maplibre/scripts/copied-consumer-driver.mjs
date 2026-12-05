@@ -54,6 +54,14 @@ try {
         sha256: createHash('sha256').update(bytes).digest('hex')
       }
     }
+    const readinessName = 'map-source-readiness.ts'
+    const readinessCopy = path.join('copied-recipes', readinessName)
+    const readinessBytes = await readFile(readinessCopy)
+    await cp(readinessCopy, readinessName)
+    files[readinessName] = {
+      bytes: readinessBytes.length,
+      sha256: createHash('sha256').update(readinessBytes).digest('hex')
+    }
     await cp('copied-recipes/vite.config.ts', 'vite.config.ts')
     await mkdir('public', { recursive: true })
     await cp(path.join('owned-inputs', framework), 'public', {
@@ -119,6 +127,7 @@ try {
               '.js': 'text/javascript',
               '.mjs': 'text/javascript',
               '.css': 'text/css',
+              '.png': 'image/png',
               '.json': 'application/json',
               '.csv': 'text/csv',
               '.txt': 'text/plain'
@@ -159,6 +168,14 @@ try {
           return false
         })
       assert.equal(pixels, true, 'actual geographic overlay painted')
+      const download = page.waitForEvent('download')
+      await page.getByRole('button', { name: 'Export map image (PNG)' }).click()
+      const png = await download
+      assert.equal(png.suggestedFilename(), 'graphora-map.png')
+      assert.equal(
+        (await readFile(await png.path())).subarray(1, 4).toString(),
+        'PNG'
+      )
       assert.deepEqual(errors, [])
       assert.ok(
         requests.every(
@@ -171,7 +188,15 @@ try {
       await page.screenshot({
         path: path.join(output, `installed-${framework}.png`)
       })
-      cases.push({ framework, origin, base, painted: pixels, errors, requests })
+      cases.push({
+        framework,
+        origin,
+        base,
+        painted: pixels,
+        png: true,
+        errors,
+        requests
+      })
       await page.close()
     } finally {
       await new Promise((resolve) => server.close(resolve))

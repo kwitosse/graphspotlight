@@ -206,6 +206,13 @@ now (`available`) or why not (`disabled`, `not-ready`, `context-lost`,
   failed. Other map errors during capture also fail with `geo-export-map-error`.
   Unsafe overlay images fail through the renderer's bitmap rules
   (`geo-export-overlay-failed`).
+- To require source evidence from before attachment, supply
+  `getCompositeSourceReadiness(map)` when creating the adapter. Read the
+  app-owned evidence for that exact map and current style synchronously.
+  `ready` permits the usual frame checks, `failed` rejects with
+  `geo-export-map-error`, and missing or unavailable evidence rejects with
+  `geo-export-source-readiness-unknown`. The adapter checks at request and
+  capture time. Omitting the option keeps the attachment-time behavior.
 - `attribution` lines are drawn bottom-right. Omitted, they come from the
   style's source `attribution` strings; if the style declares none the export
   fails (`geo-export-attribution-missing`). Pass `[]` to declare none needed.

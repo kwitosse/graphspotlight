@@ -5,6 +5,12 @@ import type {
 import type { GeoPresentationRevision } from './maplibre-types.js'
 
 /**
+ * The host's evidence about map sources for the current style.
+ * Use `unknown` while evidence is missing or the sources are still loading.
+ */
+export type GeoCompositeSourceReadiness = 'ready' | 'failed' | 'unknown'
+
+/**
  * Composite map export: one MapLibre frame plus the Graphora overlay of the
  * same presentation revision and an explicit attribution strip.
  *

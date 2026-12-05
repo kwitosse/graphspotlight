@@ -127,6 +127,69 @@ cannot capture one within the timeout. HTML overlay layers are reported in
 `omittedLayerIds`. The renderer's `exportImage()` and `exportSvg()` methods
 still reject with `geo-export-unsupported` in active geographic mode.
 
+### Require source evidence from before attachment
+
+MapLibre can report that a source is loaded after its request failed. An
+adapter attached afterward cannot recover that earlier event. If the host
+loads a style before attaching Geo, it can supply a synchronous
+`getCompositeSourceReadiness(map)` when creating the adapter. Return
+`ready` only with evidence for that exact map and active style. A known
+failure yields `geo-export-map-error`. Missing evidence, including a thrown
+check, yields `geo-export-source-readiness-unknown`. Omitting the callback
+keeps the existing behavior.
+
+Create the MapLibre map without a style. Register the app's observers before
+the first `setStyle` call, and use that same monitored path for each full style
+replacement. This example records native source errors. Include any other
+asset checks your basemap requires before reporting readiness.
+
+```ts
+import type { StyleSpecification } from 'maplibre-gl'
+import {
+  createMapLibreAdapter,
+  type GeoCompositeSourceReadiness
+} from '@graphspotlight/adapter-maplibre/maplibre'
+
+let readiness: GeoCompositeSourceReadiness = 'unknown'
+let sawStyleLoad = false
+const onError = (event: object) => {
+  if ('sourceId' in event && typeof event.sourceId === 'string')
+    readiness = 'failed'
+}
+const onStyleLoad = () => {
+  sawStyleLoad = true
+}
+const onIdle = () => {
+  if (sawStyleLoad && readiness === 'unknown') readiness = 'ready'
+}
+map.on('error', onError)
+map.on('style.load', onStyleLoad)
+map.on('idle', onIdle)
+
+function loadObservedStyle(style: StyleSpecification) {
+  readiness = 'unknown'
+  sawStyleLoad = false
+  map.setStyle(style, { diff: false })
+}
+function stopObservingSources() {
+  map.off('error', onError)
+  map.off('style.load', onStyleLoad)
+  map.off('idle', onIdle)
+  readiness = 'unknown'
+}
+const geo = createMapLibreAdapter({
+  binding,
+  getCompositeSourceReadiness: (host) => (host === map ? readiness : 'unknown')
+})
+```
+
+After a failure or when observing an already-started map with unknown history,
+call `loadObservedStyle` with the corrected style. Export becomes available
+after the full replacement loads and reaches idle without a source error and
+the graph has a current frame. Moving the image or receiving a source-data
+event leaves a known failure blocked. Call `stopObservingSources` when the
+host no longer owns this export flow.
+
 ## Open location groups and choose a source location
 
 Set `clustering: { radiusPx: 40 }` when creating the adapter or use

@@ -11,7 +11,8 @@ import type { GeoCluster, GeoClusteringOptions } from './maplibre-cluster.js'
 import type {
   GeoCompositeExport,
   GeoCompositeExportCapability,
-  GeoCompositeExportOptions
+  GeoCompositeExportOptions,
+  GeoCompositeSourceReadiness
 } from './maplibre-export-types.js'
 import type {
   GeoSavedModeOptions,
@@ -196,6 +197,15 @@ export interface MapLibreAdapterOptions<N, E, T extends GraphRenderer<N, E>> {
   readonly geoLayerIds?: readonly string[]
   /** Optional presentation clustering of nearby/identical anchors. Off by default. */
   readonly clustering?: GeoClusteringOptions
+  /**
+   * Optional synchronous check of the host's source readiness for composite PNG
+   * export. Read evidence from the exact map and active style without changing
+   * the map. Only `ready` permits capture. MapLibre's load flags alone cannot
+   * establish readiness after a source error.
+   */
+  readonly getCompositeSourceReadiness?: (
+    map: MapLibreHost
+  ) => GeoCompositeSourceReadiness
 }
 export interface MapLibreAdapter<
   N = unknown,

@@ -11,7 +11,10 @@ import {
   attachGeoClusterList,
   createMapLibreAdapter,
   type GeoAdapterState,
-  type GeoCoordinate
+  type GeoCompositeSourceReadiness,
+  type GeoCoordinate,
+  type MapLibreAdapter,
+  type MapLibreHost
 } from '@graphspotlight/adapter-maplibre/maplibre'
 import type { GraphId, RawGraph } from '@graphspotlight/core'
 import { createGraphEngine } from '@graphspotlight/engine'
@@ -111,7 +114,12 @@ function observeBrowserResources() {
   }
 }
 
-function scene(map: NativeMap) {
+function scene(
+  map: NativeMap,
+  getCompositeSourceReadiness?: (
+    host: MapLibreHost
+  ) => GeoCompositeSourceReadiness
+) {
   let projection = 0
   let graphDraw = 0
   let projectedPoints = 0
@@ -124,6 +132,7 @@ function scene(map: NativeMap) {
     return projected
   }
   const geo = createMapLibreAdapter<GeoCoordinate>({
+    getCompositeSourceReadiness,
     worldPolicy: 'nearest',
     binding: { id: 'local-control-points', read: (node) => node.data },
     createRenderer: ({ pixelRatio }) => {
@@ -194,36 +203,76 @@ function scene(map: NativeMap) {
 const point = (map: NativeMap, coordinate: GeoCoordinate) =>
   map.project([coordinate.longitude, coordinate.latitude])
 
-async function runImageSourceExport() {
-  const imageId = 'export-image'
-  const coordinates = (
-    west: number
-  ): ImageSourceSpecification['coordinates'] => [
-    [west, 0.3],
-    [west + 0.6, 0.3],
-    [west + 0.6, -0.3],
-    [west, -0.3]
-  ]
-  const imageStyle = (url: string): StyleSpecification => ({
-    version: 8,
-    projection: { type: 'mercator' },
-    sources: {
-      [imageId]: { type: 'image', url, coordinates: coordinates(178.7) }
+const imageId = 'export-image'
+const coordinates = (west: number): ImageSourceSpecification['coordinates'] => [
+  [west, 0.3],
+  [west + 0.6, 0.3],
+  [west + 0.6, -0.3],
+  [west, -0.3]
+]
+const imageStyle = (url: string): StyleSpecification => ({
+  version: 8,
+  projection: { type: 'mercator' },
+  sources: {
+    [imageId]: { type: 'image', url, coordinates: coordinates(178.7) }
+  },
+  layers: [
+    {
+      id: 'background',
+      type: 'background',
+      paint: { 'background-color': '#ebeeda' }
     },
-    layers: [
-      {
-        id: 'background',
-        type: 'background',
-        paint: { 'background-color': '#ebeeda' }
-      },
-      {
-        id: 'image',
-        type: 'raster',
-        source: imageId,
-        paint: { 'raster-fade-duration': 0 }
-      }
-    ]
-  })
+    {
+      id: 'image',
+      type: 'raster',
+      source: imageId,
+      paint: { 'raster-fade-duration': 0 }
+    }
+  ]
+})
+async function exportImageSourcePixel(
+  map: NativeMap,
+  geo: MapLibreAdapter<GeoCoordinate>
+) {
+  const capability = geo.getCompositeExportCapability()
+  try {
+    const result = await geo.exportComposite({
+      attribution: [],
+      timeoutMs: 2000
+    })
+    const image = new Image()
+    image.src = result.dataUrl
+    await image.decode()
+    const canvas = document.createElement('canvas')
+    canvas.width = result.width
+    canvas.height = result.height
+    const ctx = canvas.getContext('2d')!
+    ctx.drawImage(image, 0, 0)
+    const pixel = map.project([179.12, 0.12])
+    return {
+      capability,
+      kind: result.kind,
+      pixel: Array.from(
+        ctx.getImageData(
+          Math.round(pixel.x * result.pixelRatio),
+          Math.round(pixel.y * result.pixelRatio),
+          1,
+          1
+        ).data
+      )
+    }
+  } catch (error) {
+    return { capability, error: (error as Error).message }
+  }
+}
+
+function nextImageRender(map: NativeMap) {
+  const rendered = map.once('render')
+  map.triggerRepaint()
+  return rendered
+}
+
+async function runImageSourceExport() {
   setWorkerUrl(workerUrl)
   const map = new NativeMap({
     container: 'map',
@@ -238,45 +287,10 @@ async function runImageSourceExport() {
   const { geo } = current
   const goodUrl = new URL('export-image.png', location.href).href
   const badUrl = new URL('missing-export-image.png', location.href).href
-  const nextRender = () => {
-    const rendered = map.once('render')
-    map.triggerRepaint()
-    return rendered
-  }
+  const nextRender = () => nextImageRender(map)
   const moveImage = (source: ImageSource) =>
     source.setCoordinates(coordinates(178.72))
-  const exportPixel = async () => {
-    const capability = geo.getCompositeExportCapability()
-    try {
-      const result = await geo.exportComposite({
-        attribution: [],
-        timeoutMs: 2000
-      })
-      const image = new Image()
-      image.src = result.dataUrl
-      await image.decode()
-      const canvas = document.createElement('canvas')
-      canvas.width = result.width
-      canvas.height = result.height
-      const ctx = canvas.getContext('2d')!
-      ctx.drawImage(image, 0, 0)
-      const pixel = map.project([179.12, 0.12])
-      return {
-        capability,
-        kind: result.kind,
-        pixel: Array.from(
-          ctx.getImageData(
-            Math.round(pixel.x * result.pixelRatio),
-            Math.round(pixel.y * result.pixelRatio),
-            1,
-            1
-          ).data
-        )
-      }
-    } catch (error) {
-      return { capability, error: (error as Error).message }
-    }
-  }
+  const exportPixel = () => exportImageSourcePixel(map, geo)
   const loadImageStyle = async () => {
     const idle = map.once('idle')
     map.setStyle(imageStyle(goodUrl), { diff: false })
@@ -326,6 +340,125 @@ async function runImageSourceExport() {
     }
   } finally {
     current.dispose()
+    map.remove()
+  }
+}
+
+async function runImageSourceReadiness(
+  scenario: 'failed' | 'healthy' | 'legacy' | 'unknown',
+  goodUrl: string,
+  badUrl: string
+) {
+  setWorkerUrl(workerUrl)
+  const map = new NativeMap({
+    container: 'map',
+    center: [179, 0],
+    zoom: 8,
+    attributionControl: false,
+    interactive: false
+  })
+  let readiness: GeoCompositeSourceReadiness = 'unknown'
+  let observedErrors = 0
+  let observedStyle = false
+  const onStyleLoad = () => {
+    observedStyle = true
+  }
+  const onError = (event: object) => {
+    if (!('sourceId' in event) || event.sourceId !== imageId) return
+    readiness = 'failed'
+    observedErrors++
+  }
+  const onIdle = () => {
+    if (observedStyle && readiness === 'unknown') readiness = 'ready'
+  }
+  const startObserving = () => {
+    map.on('error', onError)
+    map.on('style.load', onStyleLoad)
+    map.on('idle', onIdle)
+  }
+  const loadStyle = async (url: string) => {
+    readiness = 'unknown'
+    observedStyle = false
+    const settled = url === badUrl ? map.once('error') : map.once('idle')
+    map.setStyle(imageStyle(url), { diff: false })
+    await settled
+    await nextImageRender(map)
+  }
+  const stopObserving = () => {
+    map.off('error', onError)
+    map.off('style.load', onStyleLoad)
+    map.off('idle', onIdle)
+    readiness = 'unknown'
+  }
+  if (scenario !== 'unknown') startObserving()
+
+  let current: ReturnType<typeof scene> | undefined
+  try {
+    await loadStyle(scenario === 'healthy' ? goodUrl : badUrl)
+    const beforeAttach = {
+      readiness,
+      observedErrors,
+      nativeLoaded: map.isSourceLoaded(imageId)
+    }
+    current = scene(
+      map,
+      scenario === 'legacy'
+        ? undefined
+        : (host) => (host === map ? readiness : 'unknown')
+    )
+    const { geo, engine } = current
+    await current.ready(0)
+    engine.setInteractionState({
+      ...engine.getInteractionState(),
+      selectedNodeIds: ['control']
+    })
+    await nextImageRender(map)
+    const originalCanvas = map.getCanvas()
+    const readView = () => ({
+      sameCanvas: map.getCanvas() === originalCanvas,
+      center: map.getCenter().toArray(),
+      zoom: map.getZoom(),
+      pixelRatio: map.getPixelRatio(),
+      selected: engine.getInteractionState().selectedNodeIds
+    })
+    const capture = async () => {
+      const before = readView()
+      const result = await exportImageSourcePixel(map, geo)
+      return { before, result, after: readView() }
+    }
+    const initial = await capture()
+    let recovery
+    if (scenario === 'failed' || scenario === 'unknown') {
+      if (scenario === 'unknown') startObserving()
+      const previous = map.getSource(imageId)
+      await loadStyle(goodUrl)
+      recovery = {
+        replacedSource: map.getSource(imageId) !== previous,
+        capture: await capture()
+      }
+    }
+    const cleanup = current.dispose()
+    current = undefined
+    stopObserving()
+    const errorsAtCleanup = observedErrors
+    const nativeError = map.once('error')
+    await loadStyle(badUrl)
+    const event = await nativeError
+    return {
+      beforeAttach,
+      initial,
+      recovery,
+      cleanup,
+      detached: {
+        nativeError: event.error.message,
+        readiness,
+        errorsAtCleanup,
+        observedErrors
+      }
+    }
+  } finally {
+    current?.dispose()
+    stopObserving()
     map.remove()
   }
 }
@@ -702,6 +835,7 @@ declare global {
   interface Window {
     runGeoQuality: typeof runQuality
     runImageSourceExport: typeof runImageSourceExport
+    runImageSourceReadiness: typeof runImageSourceReadiness
     mountReentrantClusters: typeof mountReentrantClusters
     reentrantClusters: Awaited<ReturnType<typeof mountReentrantClusters>>
     mountObserverBudget: typeof mountObserverBudget
@@ -710,5 +844,6 @@ declare global {
 }
 window.runGeoQuality = runQuality
 window.runImageSourceExport = runImageSourceExport
+window.runImageSourceReadiness = runImageSourceReadiness
 window.mountReentrantClusters = mountReentrantClusters
 window.mountObserverBudget = mountObserverBudget

@@ -252,6 +252,7 @@ for (const framework of ['vanilla', 'react']) {
           ['vite.config.ts', 'vite.config.ts'],
           ['index.html', `${framework}/index.html`],
           [mainFile, `${framework}/${mainFile}`],
+          ['map-source-readiness.ts', 'map-source-readiness.ts'],
           ['public/THIRD_PARTY_NOTICES.txt', 'THIRD_PARTY_NOTICES.txt'],
           ['public/GRAPHORA-LICENSE.txt', 'GRAPHORA-LICENSE.txt']
         ].map(async ([name, source]) => [

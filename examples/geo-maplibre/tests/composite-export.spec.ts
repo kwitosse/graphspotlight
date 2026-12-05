@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises'
 import { test, expect, type Page } from '@playwright/test'
-import { stubOpenFreeMap } from './openfreemap-stub.js'
+import { openFreeMapStyle, stubOpenFreeMap } from './openfreemap-stub.js'
 
 test.beforeEach(({ page }) => stubOpenFreeMap(page))
 
@@ -106,11 +106,14 @@ async function compare(
   )
 }
 
-async function exportOnce(page: Page): Promise<string> {
+async function exportOnce(
+  page: Page,
+  filename = 'graphora-service-locations.png'
+): Promise<string> {
   const download = page.waitForEvent('download')
   await page.locator('#export-map').click()
   const file = await download
-  expect(file.suggestedFilename()).toBe('graphora-service-locations.png')
+  expect(file.suggestedFilename()).toBe(filename)
   const bytes = await readFile((await file.path())!)
   expect(bytes.subarray(1, 4).toString()).toBe('PNG')
   return `data:image/png;base64,${bytes.toString('base64')}`
@@ -236,3 +239,163 @@ test('topology and lost WebGL context disable export with a reason; restore re-e
   expect(result.differing / result.compared).toBeLessThan(0.002)
   expect(errors).toEqual([])
 })
+
+async function expectSourceFailure(page: Page, downloads: unknown[]) {
+  const button = page.getByRole('button', { name: 'Export map image (PNG)' })
+  await expect(button).toBeDisabled()
+  await expect(page.locator('#export-availability')).toContainText(
+    'a map source failed to load'
+  )
+  // Exercise the export guard even when the normal control is disabled.
+  await button.dispatchEvent('click')
+  await expect(page.locator('#export-status')).toContainText(
+    'geo-export-map-error'
+  )
+  expect(downloads).toEqual([])
+}
+
+for (const framework of ['vanilla', 'react']) {
+  test(`${framework}: visitor blocks a failed native basemap image`, async ({
+    page
+  }) => {
+    const origin = 'http://127.0.0.1:4189'
+    const image = origin + '/missing-native-image.png'
+    const downloads: unknown[] = []
+    page.on('download', (file) => downloads.push(file))
+    await page.route(image, (route) =>
+      route.fulfill({ status: 404, body: 'Image unavailable' })
+    )
+    await page.route(openFreeMapStyle, (route) =>
+      route.fulfill({
+        headers: { 'Access-Control-Allow-Origin': '*' },
+        json: {
+          version: 8,
+          sources: {
+            survey: {
+              type: 'image',
+              url: image,
+              coordinates: [
+                [-10, 60],
+                [20, 60],
+                [20, 40],
+                [-10, 40]
+              ]
+            }
+          },
+          layers: [
+            {
+              id: 'background',
+              type: 'background',
+              paint: { 'background-color': '#edf1ea' }
+            },
+            { id: 'survey', type: 'raster', source: 'survey' }
+          ]
+        }
+      })
+    )
+    const failed = page.waitForResponse(image)
+    await page.goto(`/${framework}/`)
+    expect((await failed).status()).toBe(404)
+    await expect(page.locator('#basemap-status')).toHaveText(
+      'Some map sources are unavailable.'
+    )
+    await expectSourceFailure(page, downloads)
+  })
+
+  test(`${framework}: copied recipe exports real pixels and credits`, async ({
+    page
+  }) => {
+    await page.setViewportSize({ width: 1000, height: 720 })
+    await page.goto(`/recipes/${framework}/`)
+    const png = await exportOnce(page, 'graphora-map.png')
+    await expect(page.locator('#export-status')).toContainText(
+      'Local synthetic map image'
+    )
+    const sample = await page.evaluate(async (url) => {
+      const image = new Image()
+      image.src = url
+      await image.decode()
+      const probe = document.createElement('canvas')
+      probe.width = image.width
+      probe.height = image.height
+      const context = probe.getContext('2d')!
+      context.drawImage(image, 0, 0)
+      const pixel = (x: number, y: number) =>
+        Array.from(context.getImageData(x, y, 1, 1).data)
+      const creditBand = context.getImageData(
+        image.width - 180,
+        image.height - 18,
+        176,
+        16
+      ).data
+      let creditInk = 0
+      for (let index = 0; index < creditBand.length; index += 4)
+        if (
+          creditBand[index]! < 120 &&
+          creditBand[index + 1]! < 120 &&
+          creditBand[index + 2]! < 120
+        )
+          creditInk++
+      return {
+        image: pixel(
+          Math.floor(image.width * 0.62),
+          Math.floor(image.height * 0.35)
+        ),
+        attribution: pixel(image.width - 2, image.height - 2),
+        creditInk
+      }
+    }, png)
+    expect(sample.image).toEqual([32, 185, 102, 255])
+    expect(
+      sample.attribution.slice(0, 3).every((channel) => channel > 200)
+    ).toBe(true)
+    expect(sample.creditInk).toBeGreaterThan(16)
+  })
+
+  test(`${framework}: copied recipe observes a native image failure before attach`, async ({
+    page
+  }) => {
+    const downloads: unknown[] = []
+    page.on('download', (file) => downloads.push(file))
+    let release = () => {}
+    const held = new Promise<void>((resolve) => {
+      release = resolve
+    })
+    const image = /\/map-source\.png$/
+    await page.route(image, async (route) => {
+      await held
+      await route.fulfill({ status: 404, body: 'Image unavailable' })
+    })
+    const request = page.waitForRequest(image)
+    const response = page.waitForResponse(image)
+    try {
+      await page.goto(`/recipes/${framework}/`, {
+        waitUntil: 'domcontentloaded'
+      })
+      await request
+      await expect(page.locator('canvas[data-graphora-renderer]')).toHaveCount(
+        0
+      )
+      await expect(page.locator('#status')).toHaveText('Preparing consumer…')
+    } finally {
+      release()
+    }
+    expect((await response).status()).toBe(404)
+    await expect(page.locator('#status')).toHaveText(
+      'ready: 2 usable source locations'
+    )
+    await expectSourceFailure(page, downloads)
+    await page.evaluate(() =>
+      window.dispatchEvent(new PageTransitionEvent('pagehide'))
+    )
+    await expect(page.locator('#map canvas')).toHaveCount(0)
+    await page
+      .getByRole('button', { name: 'Export map image (PNG)' })
+      .dispatchEvent('click')
+    expect(downloads).toEqual([])
+    await page.unroute(image)
+    await page.reload()
+    await exportOnce(page, 'graphora-map.png')
+    expect(downloads).toHaveLength(1)
+  })
+}

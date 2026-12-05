@@ -17,6 +17,7 @@ import {
   type GeoAdapterState,
   type GeoCompositeExportCapability,
   type GeoCompositeExportOptions,
+  type GeoCompositeSourceReadiness,
   type GeoInputCallbacks,
   type GeoInputResultOptions,
   type GeoInputTarget,
@@ -311,7 +312,12 @@ export function mountGeoFrame(
     id: 'survey-positions',
     read: (node) => node.attributes.site
   }
-  const adapter = createMapLibreAdapter({ binding })
+  let sourceReadiness: GeoCompositeSourceReadiness = 'ready'
+  const adapter = createMapLibreAdapter({
+    binding,
+    getCompositeSourceReadiness: (host) =>
+      host === map.host ? sourceReadiness : 'unknown'
+  })
   const engine = createGraphEngine({
     renderer: adapter.renderer,
     graph: {
@@ -776,6 +782,12 @@ export function mountGeoFrame(
       assess(on ? 'enabled' : 'disabled', () =>
         on ? owned.enable() : owned.disable()
       )
+    },
+    setSourceReadiness(readiness: GeoCompositeSourceReadiness) {
+      sourceReadiness = readiness
+      action = 'changed host source evidence'
+      result = undefined
+      inspect()
     },
     async capture(tight: boolean, explicitAttribution = false) {
       action = 'capture requested'

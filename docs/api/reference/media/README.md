@@ -40,7 +40,8 @@ the standalone-consumer path. Source packaging refuses dirty tracked example or
 license files so a build cannot silently offer stale committed source.
 
 The copy disclosure supplies a complete file bundle: index.html, main.ts/tsx,
-vite.config.ts, package.json and public license notices. Runtime input data is
+map-source-readiness.ts, vite.config.ts, package.json and
+public license notices. Runtime input data is
 provided separately by the consumer. `test:copied-consumers` uses the established
 packed-consumer helper to build/pack the own SDK, install real public tarballs
 offline into a temporary isolated consumer, copy those displayed source/HTML/
@@ -48,6 +49,14 @@ config bytes, typecheck installed declarations and build/run each framework
 under /consumer/. Version placeholders in the template resolve to the local
 tarballs in verification; no repo aliases or private source paths are allowed.
 The browser-only relocation case is a separate built-artifact subpath check.
+
+The visitor app and both copied consumers observe native map sources before
+loading their first style. The copied consumers wait for source evidence
+before attaching the graph. A failed source blocks the map PNG and shows the
+reason by the export button. After restoring the source, reload the page to
+start a full observed style load. All three entries opt in through
+`getCompositeSourceReadiness`. The copied consumers use a small local image
+with attribution, and the visitor maps keep their existing provider credits.
 
 `pnpm --dir examples/geo-maplibre test geo-quality.spec.ts` runs the local
 control-point, phase timing and resource fixture. The Playwright JSON report

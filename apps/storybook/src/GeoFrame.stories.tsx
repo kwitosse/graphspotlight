@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import type { GeoCompositeSourceReadiness } from '@graphspotlight/adapter-maplibre/maplibre'
 import { Chrome, Source } from './Chrome'
 import { mountGeoFrame } from './recipes/geo-frame'
 import source from './recipes/geo-frame?raw'
@@ -83,6 +84,21 @@ export const PickAndCapture = {
               }
             />{' '}
             Enable map overlay
+          </label>
+          <label>
+            Host source evidence
+            <select
+              defaultValue="ready"
+              onChange={(event) =>
+                controls.current?.setSourceReadiness(
+                  event.target.value as GeoCompositeSourceReadiness
+                )
+              }
+            >
+              <option value="ready">Ready</option>
+              <option value="failed">Earlier source failure</option>
+              <option value="unknown">No source evidence</option>
+            </select>
           </label>
           <button
             type="button"
