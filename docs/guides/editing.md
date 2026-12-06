@@ -122,6 +122,31 @@ undoable in the current graph, apply them through `history.apply(label, operatio
 An undo or redo called by a store listener while the current restore is
 publishing returns `busy`.
 
+## Assign selected nodes to a group
+
+<a href="../../storybook/?path=/story/group-selection--assign-selection" target="_self">Run the group assignment recipe</a>.
+
+Select **API** and **Cache** and preview their move into **Billing**, a nested
+group that already contains **Ledger**. The preview lists the stable original
+IDs and their current and proposed memberships. Confirm with a click or by
+focusing **Confirm group move** and pressing Enter or Space. Escape or **Cancel
+preview** discards it. An unconfirmed preview changes neither data nor history.
+
+The recipe stores parent IDs as application-owned node attributes and applies
+the changed attributes in one `history.apply` batch. Groups and permissions are
+also application-owned. The recipe rejects locked paths, cycles, and a
+selection that contains both an ancestor and its descendant. A source or
+visibility change makes the preview stale. A hidden original remains selected
+but must be visible again before the selection can move. The Canvas highlights
+the visible part of the same selection. Membership can change without moving
+the node positions or modifying any graph edge.
+
+The example retains one reversible move. Reconcile independent changes by
+stable ID with `reconcileGraph` to keep them when undoing. An edit to a touched
+record conflicts with SDK history. The recipe also checks that the recorded
+group paths are still open and structurally unchanged before replay. A host
+with external authorization must apply its own policy at commit and replay.
+
 ## Clipboard and snapping
 
 `copySubgraph` copies the selected nodes with the edges between them.
