@@ -7,6 +7,7 @@ from io import StringIO
 from pathlib import Path
 import subprocess
 from tempfile import TemporaryDirectory
+from unittest.mock import patch
 from xml.etree import ElementTree
 from zipfile import ZipFile
 
@@ -84,6 +85,40 @@ def check_limits() -> None:
     assert write_workbook(node_header + "002," + "🧭" * 256, edges)
 
 
+def check_escape_rejection() -> None:
+    node_header = "id,label\r\n"
+    nodes = node_header + '001,"first line\nsecond line"\r\n'
+    edges = "id,source,target,directed,label\r\n"
+    cases = [
+        (
+            node_header + "_x005F_x005F_,\r\n_x005F_,\r\n_,\r\n",
+            edges,
+            "Nodes row 2, id",
+        ),
+        (node_header + "_x005F_,\r\n_,\r\n", edges, "Nodes row 2, id"),
+        (nodes + '002,"prefix _X00aF_ suffix"\r\n', edges, "Nodes row 3, label"),
+        (nodes, edges + "e_x0041_,001,001,true,\r\n", "Edges row 2, id"),
+        (nodes, edges + "e1,_x0041_,001,true,\r\n", "Edges row 2, source"),
+        (nodes, edges + "e1,001,_x0041_,true,\r\n", "Edges row 2, target"),
+        (nodes, edges + "e1,001,001,true_x0041_,\r\n", "Edges row 2, directed"),
+        (nodes, edges + "e1,001,001,true,prefix _x0041_\r\n", "Edges row 2, label"),
+    ]
+    with patch(
+        "write_workbook.Workbook",
+        side_effect=AssertionError("Workbook was constructed for rejected input."),
+    ):
+        for bad_nodes, bad_edges, location in cases:
+            try:
+                write_workbook(bad_nodes, bad_edges)
+            except ValueError as error:
+                expected = f"{location} contains an OOXML escape-shaped sequence."
+                assert str(error).startswith(expected), error
+                assert "CSV export" in str(error), error
+            else:
+                raise AssertionError(f"The writer should reject {location}.")
+    print(f"Rejected {len(cases)} OOXML escape cases before creating a workbook.")
+
+
 def calc_round_trip(original: Path, temp: Path) -> Path:
     out = temp / "calc"
     out.mkdir()
@@ -110,6 +145,7 @@ def main() -> None:
     tables = tuple(Path(name).read_bytes().decode("utf-8") for name in ("nodes.csv", "edges.csv"))
     expected = tuple(list(csv.reader(StringIO(text, newline=""))) for text in tables)
     check_limits()
+    check_escape_rejection()
     with TemporaryDirectory(prefix="workbook-export-") as directory:
         temp = Path(directory).resolve()
         empty = temp / "empty.xlsx"

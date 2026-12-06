@@ -17,6 +17,8 @@ SHEETS = (
 # Allow tabs and line feeds in cell content. CRLF table delimiters are parsed
 # separately. Reject other control characters that may change across readers.
 DISALLOWED_TEXT = re.compile(r"[\x00-\x08\x0b-\x1f\ufffe\uffff]")
+# Spreadsheet readers can collapse literal text shaped like an OOXML escape.
+OOXML_ESCAPE_PATTERN = re.compile(r"_[xX][0-9a-fA-F]{4}_")
 
 
 def _read_table(name: str, headers: tuple[str, ...], text: str) -> list[list[str]]:
@@ -46,6 +48,11 @@ def _read_table(name: str, headers: tuple[str, ...], text: str) -> list[list[str
                     )
                 if DISALLOWED_TEXT.search(value):
                     raise ValueError(f"{where}, {column} contains unsupported cell characters.")
+                if OOXML_ESCAPE_PATTERN.search(value):
+                    raise ValueError(
+                        f"{where}, {column} contains an OOXML escape-shaped sequence. "
+                        "Use the two-table CSV export to keep the original text."
+                    )
             rows.append(fields)
     except csv.Error as error:
         raise ValueError(f"{name} contains malformed or oversized CSV fields.") from error

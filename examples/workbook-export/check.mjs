@@ -24,7 +24,8 @@ const graph = {
     { id: '019', label: '@SUM(1,2)' },
     { id: '020', label: '\t＝1+2' },
     { id: '021', label: 'https://example.invalid/synthetic' },
-    { id: '022' }
+    { id: '022' },
+    { id: '023', label: 'Literal _x004_ _x00410_ _xGGGG_' }
   ],
   edges: [
     { id: '0001', source: '001', target: '1', directed: false },

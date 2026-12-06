@@ -31,9 +31,13 @@ The limits are 1,500,000 UTF-8 bytes and 2,000 data rows per sheet, with
 512 UTF-16 units per cell. The writer checks the fixed headers, row width,
 unique nonblank IDs, endpoints and direction before producing bytes. Cell
 text can include tabs and line feeds. Other C0 controls, including carriage
-returns inside cells, are rejected. Input files and workbook templates fall
-outside the contract. Apply transport-level bounds before loading text from
-a request. A successful response carries only the generated workbook.
+returns inside cells, are rejected. A literal `_xHHHH_` or `_XHHHH_` with
+four hexadecimal digits anywhere in a cell is rejected because readers can
+change the text. The error names the sheet, record row and column before any
+workbook is created. Use the two-table CSV route for these values. Input files
+and workbook templates fall outside the contract. Apply transport-level bounds
+before loading text from a request. A successful response carries only the
+generated workbook.
 
 ## Copy the recipe
 
@@ -49,10 +53,13 @@ payload = write_workbook(nodes_csv, edges_csv)
 ```
 
 Return `payload` as `application/vnd.openxmlformats-officedocument.spreadsheetml.sheet`
-or write it to a new host-owned `.xlsx` file. The optional dependency is
-[XlsxWriter 3.2.9](https://pypi.org/project/xlsxwriter/3.2.9/), BSD-2-Clause
-with no runtime dependencies and a 175,315-byte universal wheel.
-[Writer license](https://xlsxwriter.readthedocs.io/license.html)
+or write it to a new host-owned `.xlsx` file. Keep the repository's complete
+[MIT license](../../LICENSE) with copies of `write_workbook.py`.
+
+The optional dependency is [XlsxWriter 3.2.9](https://pypi.org/project/xlsxwriter/3.2.9/),
+BSD-2-Clause with no runtime dependencies and a 175,315-byte universal wheel.
+If you redistribute XlsxWriter with the host, include its complete
+[BSD-2-Clause notice](https://xlsxwriter.readthedocs.io/license.html) separately.
 
 ## Reproduce the evidence
 
@@ -72,7 +79,8 @@ WORKBOOK_PYTHON=/tmp/graphspotlight-workbook-check/bin/python \
 The check installs SDK tarballs outside the checkout, verifies both names
 and exact strings with openpyxl, inspects OOXML for text cells and absence
 of formulas and external relationships, and reimports both tables through
-the public CSV adapter. `--office-smoke` requires LibreOffice `soffice` on
+the public CSV adapter. It checks rejection of escape-shaped text before a
+workbook can be created. `--office-smoke` requires LibreOffice `soffice` on
 `PATH`. It opens and saves the synthetic workbook in an isolated Calc
 profile and repeats the same checks on the saved XLSX. Omit the flag to
 run the reader and graph checks alone. This is a Calc compatibility check.
