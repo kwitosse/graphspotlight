@@ -1,0 +1,183 @@
+.incident-investigation {
+  --incident-ink: #203b3d;
+  --incident-accent: #11615b;
+  --incident-line: #d1ddd7;
+  box-sizing: border-box;
+  max-width: 74rem;
+  margin-inline: auto;
+  padding: clamp(0.75rem, 3vw, 1.75rem);
+  border: 1px solid var(--incident-line);
+  border-radius: 1rem;
+  background: #f5f6ee;
+  color: var(--incident-ink);
+  color-scheme: light;
+  font-family: system-ui, sans-serif;
+}
+
+.incident-investigation .incident-heading h1 {
+  margin: 0 0 0.45rem;
+  font-size: clamp(1.55rem, 5vw, 2.5rem);
+  line-height: 1.12;
+}
+
+.incident-heading p {
+  max-width: 60ch;
+  margin: 0 0 1rem;
+}
+
+.incident-investigation .incident-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.65rem;
+}
+
+.incident-investigation .incident-controls label {
+  display: grid;
+  gap: 0.3rem;
+  min-width: 0;
+  font-weight: 650;
+}
+
+.incident-investigation .incident-controls :is(button, select),
+.incident-investigation [data-view] button {
+  min-height: 44px;
+  box-sizing: border-box;
+  border: 1px solid #8ba49c;
+  border-radius: 0.45rem;
+  background: #fffef8;
+  color: var(--incident-ink);
+  font: inherit;
+}
+
+.incident-investigation .incident-controls :is(button, select) {
+  max-width: 100%;
+  padding: 0.35rem 0.7rem;
+}
+
+.incident-investigation .incident-controls button {
+  background: var(--incident-accent);
+  border-color: var(--incident-accent);
+  color: white;
+}
+
+.incident-investigation button:disabled {
+  opacity: 0.65;
+}
+
+.incident-investigation :is(button, select):focus-visible {
+  outline: 3px solid #984619;
+  outline-offset: 2px;
+}
+
+.incident-notices {
+  margin-block: 0.75rem 1rem;
+  border-inline-start: 3px solid var(--incident-accent);
+  padding-inline-start: 0.65rem;
+}
+
+.incident-notices p {
+  margin: 0.3rem 0;
+}
+
+.incident-notices p:empty {
+  margin: 0;
+}
+
+.incident-views {
+  display: grid;
+  grid-template-columns: minmax(0, 1.65fr) repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.incident-panel {
+  min-width: 0;
+  padding: 0.65rem;
+  border: 1px solid var(--incident-line);
+  border-radius: 0.65rem;
+  background: #fffef8;
+}
+
+.incident-investigation .incident-panel h2 {
+  margin: 0 0 0.6rem;
+  font-size: 1.05rem;
+}
+
+.incident-panel small,
+.incident-caption {
+  color: #42645f;
+  font-size: 0.8rem;
+}
+
+.incident-panel .incident-caption {
+  margin: 0.45rem 0 0;
+}
+
+.incident-map {
+  position: relative;
+  min-height: 225px;
+  border-radius: 0.4rem;
+  background: #e8e4d9;
+}
+
+.incident-map canvas,
+.incident-map [data-view='map'] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+}
+
+.incident-compass {
+  position: absolute;
+  top: 0.3rem;
+  right: 0.5rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.incident-investigation [data-view='map'] button {
+  position: absolute;
+  width: 44px;
+  padding: 0;
+  transform: translate(-50%, -50%);
+  border: 2px solid var(--incident-accent);
+  border-radius: 50%;
+  font-size: 0.8rem;
+  font-weight: 750;
+}
+
+.incident-investigation :is(ol, ul)[data-view] {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.incident-investigation li button {
+  width: 100%;
+  padding: 0.35rem 0.5rem;
+  text-align: start;
+}
+
+.incident-panel time {
+  display: inline-block;
+  margin-inline-end: 0.2rem;
+  font-size: 0.85em;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+
+.incident-investigation [data-view] button[aria-pressed='true'] {
+  background: var(--incident-accent);
+  color: white;
+  box-shadow: inset 0 0 0 1px currentColor;
+}
+
+@media (max-width: 760px) {
+  .incident-views {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

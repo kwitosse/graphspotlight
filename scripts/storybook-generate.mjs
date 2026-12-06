@@ -1136,6 +1136,19 @@ targets.push({
     test: 'catalog.spec.ts#geo-frame'
   })
 })
+targets.push({
+  relative: 'apps/storybook/src/recipes/incident-investigation.ts',
+  story: claim({
+    id: 'incident-investigation--harbor-handover',
+    kind: 'recipe',
+    task: 'explore',
+    title: 'Trace an outage across map, time and log',
+    description:
+      'Follow one source ID across a local map, UTC time window and native log. Keep selection while archived results arrive or the window changes.',
+    search: 'incident map UTC temporal window stale archive shared selection',
+    test: 'incident-investigation.spec.ts#harbor-handover'
+  })
+})
 for (const [id, title, description] of [
   [
     'open-locations',
