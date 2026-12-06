@@ -1,0 +1,78 @@
+:root {
+  font-family: system-ui, sans-serif;
+  color: #152e42;
+  background: #f3f7fa;
+}
+
+body {
+  margin: 0;
+}
+
+main {
+  max-width: 56rem;
+  margin: 2rem auto;
+  padding: 0 1rem;
+}
+
+h1,
+h2,
+p {
+  margin-block: 0 0.65rem;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 1rem 0;
+}
+
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(10rem, 1fr);
+  align-items: start;
+  gap: 1rem;
+}
+
+[data-solid-surface] {
+  position: relative;
+  height: 18rem;
+  min-width: 0;
+  background: #fff;
+  border: 1px solid #b8c9d7;
+  border-radius: 0.55rem;
+}
+
+ul {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0 0 0.7rem;
+  padding: 0;
+  list-style: none;
+}
+
+button {
+  min-height: 42px;
+  padding: 0.4rem 0.75rem;
+  border: 1px solid #607e93;
+  border-radius: 0.35rem;
+  color: #152e42;
+  background: #fff;
+  font: inherit;
+}
+
+button[aria-pressed='true'] {
+  background: #16486c;
+  color: #fff;
+}
+
+:is(button, [data-solid-surface]):focus-visible {
+  outline: 3px solid #276daf;
+  outline-offset: 2px;
+}
+
+@media (max-width: 600px) {
+  .workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

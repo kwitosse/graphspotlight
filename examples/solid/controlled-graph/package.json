@@ -1,0 +1,14 @@
+{
+  "name": "graphspotlight-solid-host-example",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@11.7.0",
+  "dependencies": {
+    "solid-js": "1.9.20"
+  },
+  "devDependencies": {
+    "typescript": "5.9.3",
+    "vite": "5.4.21",
+    "vite-plugin-solid": "2.11.17"
+  }
+}

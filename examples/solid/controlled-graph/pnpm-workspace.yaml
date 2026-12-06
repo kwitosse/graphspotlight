@@ -1,0 +1,3 @@
+overrides:
+  # The packed consumer helper uses one archive version per package name.
+  csstype: 3.2.3
