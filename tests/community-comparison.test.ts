@@ -169,6 +169,42 @@ describe('bounded community comparison', () => {
     })
   })
 
+  it('scores the cut between numeric nodes referenced by string endpoints', () => {
+    const { rows } = compareCommunities(
+      {
+        nodes: [{ id: 0 }, { id: 1 }],
+        edges: [{ source: '0', target: '1', data: { weight: 2 } }]
+      },
+      3,
+      clock
+    )
+    expect(rows[2]).toMatchObject({
+      groups: [[0], [1]],
+      modularity: -0.5,
+      cut: 2,
+      total: 2,
+      disconnected: 0
+    })
+  })
+
+  it('keeps a group connected when only one endpoint uses a different ID type', () => {
+    const { rows } = compareCommunities(
+      {
+        nodes: [{ id: 0 }, { id: 'B' }],
+        edges: [{ source: '0', target: 'B', data: { weight: 2 } }]
+      },
+      3,
+      clock
+    )
+    expect(rows[1]).toMatchObject({
+      groups: [[0, 'B']],
+      modularity: 0,
+      cut: 0,
+      total: 2,
+      disconnected: 0
+    })
+  })
+
   it('refuses excess capacity and reports the exact arc budget without dropping identities', () => {
     const graph = numericGraph(
       [

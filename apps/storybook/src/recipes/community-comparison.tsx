@@ -54,14 +54,18 @@ function scorePartition(
   groups.forEach((group, index) => {
     group.forEach((id) => groupOf.set(id, index))
   })
+  // A stored edge can reference a node using a different ID type.
+  const groupOfKey = new Map(
+    graph.nodes.map(({ id, key }) => [key, groupOf.get(id)!])
+  )
   const internal = groups.map(() => 0)
   const volume = groups.map(() => 0)
   const inside = []
   let total = 0
   let cut = 0
   for (const edge of edges) {
-    const a = groupOf.get(edge.source)!
-    const b = groupOf.get(edge.target)!
+    const a = groupOfKey.get(edge.sourceKey)!
+    const b = groupOfKey.get(edge.targetKey)!
     const weight = edge.data!.weight
     total += weight
     volume[a] += weight
