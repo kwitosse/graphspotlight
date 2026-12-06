@@ -1312,6 +1312,22 @@ targets.push({
   })
 })
 targets.push({
+  relative: 'apps/storybook/src/recipes/node-microcharts.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'node-microcharts--compare-workloads',
+    kind: 'recipe',
+    task: 'visuals',
+    title: 'Compare node workloads',
+    description:
+      'Display the same service data as segmented rings and bars, read exact values from native controls, and compare vector and bitmap export.',
+    search:
+      'node microchart ring bar workload share missing zero measured card node picking PNG SVG',
+    test: 'node-microcharts.spec.ts#node-microcharts',
+    links: ['../docs/guides/node-microcharts.html']
+  })
+})
+targets.push({
   relative: 'apps/storybook/src/recipes/node-badge-actions.ts',
   verifyTypeEvidence: true,
   story: claim({
