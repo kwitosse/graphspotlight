@@ -59,6 +59,63 @@ describe('flow-band comparison host geometry', () => {
     }
   })
 
+  it.each([{}, 1, '', null, undefined])(
+    'rejects invalid runtime IDs (%j) on nodes, links and either endpoint',
+    (value) => {
+      // Simulate a consumer supplying untyped data to the copied recipe.
+      const id = value as unknown as string
+      expect(() => planFlowBands([{ ...nodes[0], id }], [])).toThrow(
+        /non-empty strings/
+      )
+      for (const field of ['id', 'source', 'target'] as const) {
+        expect(() =>
+          planFlowBands(nodes, [
+            { ...links[0], [field]: id },
+            ...links.slice(1)
+          ])
+        ).toThrow(/non-empty strings/)
+      }
+    }
+  )
+
+  it('rejects numeric 1 alongside string "1" in either ID namespace', () => {
+    const numeric = 1 as unknown as string
+    expect(() =>
+      planFlowBands(
+        [
+          { ...nodes[0], id: numeric },
+          { ...nodes[1], id: '1' }
+        ],
+        []
+      )
+    ).toThrow(/non-empty strings/)
+    expect(() =>
+      planFlowBands(nodes, [
+        { ...links[0], id: numeric },
+        { ...links[1], id: '1' },
+        ...links.slice(2)
+      ])
+    ).toThrow(/non-empty strings/)
+  })
+
+  it('keeps non-empty IDs and endpoint references exactly as supplied', () => {
+    const ids = [' 1', '1', 'm ', ' ', '01', 'z']
+    const nodeIds = new Map(nodes.map((node, i) => [node.id, ids[i]]))
+    const edgeIds = [' 1', '1', '1 ', ' ', '01']
+    const originalLinks = links.map((link, i) => ({
+      ...link,
+      id: edgeIds[i],
+      source: nodeIds.get(link.source)!,
+      target: nodeIds.get(link.target)!
+    }))
+    const model = planFlowBands(
+      nodes.map((node, i) => ({ ...node, id: ids[i] })),
+      originalLinks
+    )
+    expect(model.nodes.map((node) => node.id)).toEqual(ids)
+    expect(model.bands).toMatchObject(originalLinks)
+  })
+
   it('is deterministic on shuffled input with parallel links', () => {
     const first = { ...links[0], id: 'am-1', weight: 4 }
     const second = { ...links[0], id: 'am-2', weight: 1 }

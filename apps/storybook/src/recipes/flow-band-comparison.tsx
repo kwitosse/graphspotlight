@@ -41,6 +41,10 @@ const bodyWidth = 16
 const worldWidth = 510
 const worldHeight = 220
 
+function isFlowId(value: unknown) {
+  return typeof value === 'string' && value.length > 0
+}
+
 export function planFlowBands(
   nodes: readonly FlowNode[],
   links: readonly FlowLink[]
@@ -48,33 +52,38 @@ export function planFlowBands(
   if (nodes.length > 12 || links.length > 24)
     throw new RangeError('The pilot accepts up to 12 nodes and 24 links.')
 
+  if (
+    nodes.some(({ id }) => !isFlowId(id)) ||
+    links.some(
+      ({ id, source, target }) =>
+        !isFlowId(id) || !isFlowId(source) || !isFlowId(target)
+    )
+  )
+    throw new RangeError(
+      'Node IDs, link IDs and endpoints must be non-empty strings.'
+    )
+
   const order = (a: FlowNode, b: FlowNode) =>
     a.stage - b.stage || a.order - b.order
-  const sortedNodes = [...nodes].sort(order)
   const byId = new Map(nodes.map((node) => [node.id, node]))
   const slots = new Set(nodes.map(({ stage, order }) => stage + ':' + order))
   if (
     slots.size !== nodes.length ||
     byId.size !== nodes.length ||
     nodes.some(
-      ({ id, stage, order }) =>
-        !id ||
-        ![0, 1, 2].includes(stage) ||
-        !Number.isSafeInteger(order) ||
-        order < 0
+      ({ stage, order }) =>
+        ![0, 1, 2].includes(stage) || !Number.isSafeInteger(order) || order < 0
     )
   )
     throw new RangeError('Use a distinct ID and ordered slot for every node.')
   if (new Set(links.map(({ id }) => id)).size !== links.length)
     throw new RangeError('Link IDs must be distinct.')
 
-  const incoming = new Map(nodes.map(({ id }) => [id, [] as FlowLink[]]))
-  const outgoing = new Map(nodes.map(({ id }) => [id, [] as FlowLink[]]))
   for (const link of links) {
-    const { id, source, target, weight, capacity } = link
+    const { source, target, weight, capacity } = link
     const from = byId.get(source)
     const to = byId.get(target)
-    if (!id || !from || !to || to.stage !== from.stage + 1)
+    if (!from || !to || to.stage !== from.stage + 1)
       throw new RangeError(
         'Every directed link needs known endpoints in adjacent stages.'
       )
@@ -88,12 +97,18 @@ export function planFlowBands(
       weight > capacity
     )
       throw new RangeError('Use whole flow units within capacity.')
-    outgoing.get(source)!.push(link)
-    incoming.get(target)!.push(link)
+  }
+
+  const incoming = new Map(nodes.map(({ id }) => [id, [] as FlowLink[]]))
+  const outgoing = new Map(nodes.map(({ id }) => [id, [] as FlowLink[]]))
+  for (const link of links) {
+    outgoing.get(link.source)!.push(link)
+    incoming.get(link.target)!.push(link)
   }
 
   const sum = (edges: readonly FlowLink[]) =>
     edges.reduce((n, { weight }) => n + weight, 0)
+  const sortedNodes = [...nodes].sort(order)
   const rows = sortedNodes.map((node) => {
     const sent = sum(outgoing.get(node.id)!)
     const received = sum(incoming.get(node.id)!)
