@@ -1561,6 +1561,21 @@ targets.push({
     test: 'node-arrangement.spec.ts#node-arrangement'
   })
 })
+targets.push({
+  relative: 'apps/storybook/src/recipes/team-reroot.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'team-reroot--change-team-perspective',
+    kind: 'recipe',
+    task: 'layout',
+    title: 'Change the viewing root of a team tree',
+    description:
+      'Use a different team as the viewing root while retaining the selected team and original reporting arrows.',
+    search:
+      'tree reroot organization directed reporting links selection native controls',
+    test: 'team-reroot.spec.ts#team-reroot'
+  })
+})
 const forcePreview = claim({
   id: 'force-preview--step-and-commit-worker',
   kind: 'recipe',
