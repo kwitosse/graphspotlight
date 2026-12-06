@@ -479,6 +479,7 @@ search.addEventListener('keydown', (event) => {
   if (event.key !== 'Enter') return
   event.preventDefault()
   const query = search.value.trim().toLowerCase()
+  if (query === '') return
   const match = store
     .getNodes()
     .find((node) =>

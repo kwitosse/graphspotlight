@@ -16,6 +16,14 @@ async function readRecord(page: Page) {
   return JSON.parse(await readFile((await download.path())!, 'utf8'))
 }
 
+async function submitCaseBAnswers(page: Page) {
+  await page.getByLabel('Height difference (m)').fill('6')
+  const system = page.getByLabel('System ID')
+  await system.fill('SYS-732')
+  await system.press('Enter')
+  return readRecord(page)
+}
+
 for (const fixture of ['A', 'B']) {
   const higher = fixture === 'A' ? ['Cedar', 'SYS-209'] : ['Flint', 'SYS-732']
   const lower = fixture === 'A' ? ['Aster', 'SYS-417'] : ['Dune', 'SYS-356']
@@ -124,4 +132,70 @@ test('records failed and abandoned attempts separately on fresh trials', async (
       nonTargetPicks: submitted ? 1 : 0
     })
   }
+})
+
+for (const input of ['', '   ']) {
+  const name = input === '' ? 'empty' : 'whitespace-only'
+  test(`Enter with ${name} search keeps a fresh trial unselected`, async ({
+    page
+  }) => {
+    // Case B puts the correct target first in source order.
+    await page.goto(`${route}&trial=elevation&case=B`)
+    await page.getByRole('button', { name: 'Start trial' }).press('Enter')
+    const search = page.getByRole('searchbox', { name: 'Find device' })
+    await search.fill(input)
+    await search.press('Enter')
+
+    expect(await submitCaseBAnswers(page)).toMatchObject({
+      submitted: true,
+      selected: null,
+      success: false,
+      correct: { selection: false, difference: true, system: true },
+      picks: [],
+      nonTargetPicks: 0
+    })
+  })
+}
+
+test('Enter with no match or an empty search preserves a wrong selection', async ({
+  page
+}) => {
+  await page.goto(`${route}&trial=elevation&case=B`)
+  await page.getByRole('button', { name: 'Start trial' }).press('Enter')
+  const list = page.getByRole('list', { name: 'Devices' })
+  await list.getByRole('button', { name: 'Dune', exact: true }).press('Enter')
+  const search = page.getByRole('searchbox', { name: 'Find device' })
+  await search.fill('unmatched')
+  await search.press('Enter')
+  await expect(page.locator('#status')).toContainText('No device matches')
+  await search.fill('')
+  await search.press('Enter')
+
+  expect(await submitCaseBAnswers(page)).toMatchObject({
+    submitted: true,
+    selected: 'SYS-356',
+    success: false,
+    correct: { selection: false, difference: true, system: true },
+    picks: [{ id: 'SYS-356', origin: 'list' }],
+    nonTargetPicks: 1
+  })
+})
+
+test('Enter with a matching search records the deliberate target selection', async ({
+  page
+}) => {
+  await page.goto(`${route}&trial=elevation&case=B`)
+  await page.getByRole('button', { name: 'Start trial' }).press('Enter')
+  const search = page.getByRole('searchbox', { name: 'Find device' })
+  await search.fill('  fLiNt  ')
+  await search.press('Enter')
+
+  expect(await submitCaseBAnswers(page)).toMatchObject({
+    submitted: true,
+    selected: 'SYS-732',
+    success: true,
+    correct: { selection: true, difference: true, system: true },
+    picks: [{ id: 'SYS-732', origin: 'search' }],
+    nonTargetPicks: 0
+  })
 })
