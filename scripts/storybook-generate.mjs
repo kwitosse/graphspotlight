@@ -422,6 +422,21 @@ targets.push({
   story: spatial
 })
 
+targets.push({
+  relative: 'apps/storybook/src/recipes/two-sheet-print.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'two-sheet-print--follow-across-sheets',
+    kind: 'recipe',
+    task: 'integration',
+    title: 'Follow a connection across two printed sheets',
+    description:
+      'Print adjacent SVG viewports at fixed scale with reciprocal source-edge references at the cut.',
+    search:
+      'print paper PDF pages fixed scale continuation edge ID viewport tiling',
+    test: 'two-sheet-print.spec.ts#two-sheet-print'
+  })
+})
 const headless = claim({
   id: 'headless-export--validate-before-launching',
   kind: 'recipe',
@@ -1560,6 +1575,21 @@ targets.push({
     search:
       'clipboard copy paste subgraph JSON format version offset edge ID history entry undo redo clear transaction',
     test: 'subgraph-edit-history.spec.ts#subgraph-editing'
+  })
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/prepared-subgraph-placement.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'prepared-subgraph-placement--place-relay-kit',
+    kind: 'recipe',
+    task: 'edit',
+    title: 'Place a prepared subgraph with a preview',
+    description:
+      'Preview a local relay kit on a grid, reject stale positions and confirm the remapped nodes and links in one undoable edit.',
+    search:
+      'palette prepared subgraph component drag drop snap clipboard keyboard local preview stale cancel focus undo',
+    test: 'prepared-subgraph-placement.spec.ts#prepared-subgraph-placement'
   })
 })
 targets.push({
