@@ -959,6 +959,22 @@ const elkArrangement = claim({
   search: 'ELK measured boxes edge routing model order preflight Worker JSON',
   test: 'catalog.spec.ts#measured-elk'
 })
+targets.push({
+  relative: 'apps/storybook/src/recipes/orthogonal-trunk.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'orthogonal-trunk--inspect-original-edges',
+    kind: 'recipe',
+    task: 'layout',
+    title: 'Share an orthogonal trunk and keep original edges',
+    description:
+      'Route two original edges over a checked common span, select individual branches, and compare blocked-trunk fallback and exports.',
+    search:
+      'orthogonal obstacle router common trunk backbone branch original edges picking export parallel direction ports',
+    test: 'orthogonal-trunk.spec.ts#orthogonal-trunk',
+    links: ['../docs/guides/orthogonal-trunk.html']
+  })
+})
 for (const file of ['elk-arrangement', 'elk-arrangement-worker']) {
   targets.push({
     relative: 'apps/storybook/src/recipes/' + file + '.ts',
