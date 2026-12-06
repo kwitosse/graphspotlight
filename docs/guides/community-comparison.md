@@ -1,6 +1,6 @@
 # Compare community boundaries on the same network
 
-<a href="/storybook/?path=/story/community-comparison--compare-boundaries" target="_self">Open the community comparison</a>. Start with **Dense cross-links**. Both label-propagation runs put six services in one group. A cutoff of 3 yields two connected teams, which answers which services still work together using their strongest links. Lower the cutoff to 2 to reconnect them. Switch to **Lighter cross-links** to see weighting alone change the SDK result. Use **Color network by** to change the partition shown in the shared graph and the membership list below it.
+<a href="../../storybook/?path=/story/community-comparison--compare-boundaries" target="_self">Open the community comparison</a>. Start with **Dense cross-links**. Both label-propagation runs put six services in one group. A cutoff of 3 yields two connected teams, which answers which services still work together using their strongest links. Lower the cutoff to 2 to reconnect them. Switch to **Lighter cross-links** to see weighting alone change the SDK result. Use **Color network by** to change the partition shown in the shared graph and the membership list below it.
 
 | Network, cutoff 3   | Unit votes: groups / Q | Weighted votes: groups / Q | Strong-link components: groups / Q |
 | ------------------- | ---------------------: | -------------------------: | ---------------------------------: |

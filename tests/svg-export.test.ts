@@ -530,7 +530,14 @@ describe('standalone vector export', () => {
     expect(image.svg).toContain('fill="rgba(80,120,200,0.08)"')
     expect(image.svg).toContain('stroke="rgba(80,120,200,0.45)"')
   })
-  it('exports shared shapes, routes, loops, arrows and escaped multiline text without touching live state', () => {
+  it('exports shared shapes, routes, loops, arrows and escaped multiline text without touching live state', ({
+    onTestFinished
+  }) => {
+    // Both the live and detached placement passes must finish to exercise text export.
+    const clock = vi.spyOn(performance, 'now').mockReturnValue(0)
+    onTestFinished(() => {
+      clock.mockRestore()
+    })
     const { renderer, commands, canvases } = mounted(true),
       snapshot = fixture()
     renderer.render(snapshot)

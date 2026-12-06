@@ -653,6 +653,21 @@ targets.push({
   })
 })
 targets.push({
+  relative: 'apps/storybook/src/recipes/flow-band-comparison.tsx',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'flow-band-comparison--compare-flow-widths',
+    kind: 'recipe',
+    task: 'explore',
+    title: 'Compare Waterpipe and flow bands',
+    description:
+      'Compare pipe utilization with volume-proportional bands on one balanced network, and inspect or export the same selected source link.',
+    search:
+      'Sankey flow width band measured volume waterpipe percentage capacity source id selection export Mengentreue',
+    test: 'flow-band-comparison.spec.ts#flow-band-comparison'
+  })
+})
+targets.push({
   relative: 'apps/storybook/src/recipes/service-analysis.ts',
   verifyTypeEvidence: true,
   story: claim({
@@ -1711,6 +1726,21 @@ targets.push({
     search:
       'tree reroot organization directed reporting links selection native controls',
     test: 'team-reroot.spec.ts#team-reroot'
+  })
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/dendrogram-distance.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'dendrogram-distance--read-the-distance-cut',
+    kind: 'recipe',
+    task: 'layout',
+    title: 'Read a dendrogram distance cut',
+    description:
+      'Read a fixed single-linkage fixture on a distance axis, change the cut, and inspect the original services in each group.',
+    search:
+      'dendrogram single linkage merge distance hierarchy cluster threshold cut group selection',
+    test: 'dendrogram-distance.spec.ts#dendrogram-distance'
   })
 })
 const forcePreview = claim({
