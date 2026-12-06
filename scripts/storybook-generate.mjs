@@ -653,6 +653,21 @@ targets.push({
   })
 })
 targets.push({
+  relative: 'apps/storybook/src/recipes/flow-band-comparison.tsx',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'flow-band-comparison--compare-flow-widths',
+    kind: 'recipe',
+    task: 'explore',
+    title: 'Compare Waterpipe and flow bands',
+    description:
+      'Compare pipe utilization with volume-proportional bands on one balanced network, and inspect or export the same selected source link.',
+    search:
+      'Sankey flow width band measured volume waterpipe percentage capacity source id selection export Mengentreue',
+    test: 'flow-band-comparison.spec.ts#flow-band-comparison'
+  })
+})
+targets.push({
   relative: 'apps/storybook/src/recipes/service-analysis.ts',
   verifyTypeEvidence: true,
   story: claim({
