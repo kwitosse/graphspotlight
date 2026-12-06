@@ -6,6 +6,10 @@ to compare dependencies, dependents and partial results on a cyclic service grap
 `@graphspotlight/analytics` operates on a supplied core snapshot. It does not change
 selection, styles, graph data or the camera. You decide how to present its results.
 
+The [analytics extension decision](../decisions/0007-analytics-extension-scope.md)
+compares the existing geometry, component, community and traversal paths and
+records when a separate host recipe would be useful.
+
 For typed AND/OR conditions, bounded paths and validated query/view JSON recipes,
 see [saved graph queries](../concepts/saved-graph-queries.md) and its shared
 Vanilla/React builder.
