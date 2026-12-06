@@ -36,7 +36,7 @@ For custom shapes that must survive, supply an SVG hook or choose the explicit
 raster policy. For lane bands painted by a Canvas-only layer, PNG can paint the
 layer and SVG reports it omitted. Layers can extend beyond graph crop bounds.
 Native HTML controls and measured card DOM stay in the host. The
-[portable export example](../../vanilla/portable-export/index.html) demonstrates
+[image export example](../../vanilla/image-export/index.html) demonstrates
 the scopes and fallbacks.
 
 For editable source exchange, persist the app's model with its stable IDs and
