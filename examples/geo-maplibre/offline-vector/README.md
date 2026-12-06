@@ -32,6 +32,22 @@ vector features with the example's `class` property. MapLibre fetches and
 processes the GeoJSON in its worker. The two palettes use a single style
 builder. See the [MapLibre source specification](https://maplibre.org/maplibre-style-spec/sources/#geojson).
 
+## Label contrast
+
+The example applies a node-label style rule with the chosen chart palette.
+Returning to Day restores the Day ink. The unavailable survey uses the Day
+palette. Browser checks sample the Relay glyphs in the live graph Canvas and
+the composite PNG, then compare that ink with actual land and water pixels
+from the PNG at DPR 1 and 2.
+
+| Palette | Label ink | Land patch          | Water patch         |
+| ------- | --------- | ------------------- | ------------------- |
+| Day     | `#0f172a` | `#dddfb7` · 13.02:1 | `#a6cfda` · 10.68:1 |
+| Night   | `#f8fafc` | `#2f5962` · 7.36:1  | `#162c4b` · 13.42:1 |
+
+The figures apply to the two synthetic chart palettes and these sampled
+patches. A different style needs its own label contrast check.
+
 ## Source readiness and attribution
 
 The existing shared observer attaches to the map before the first style load.

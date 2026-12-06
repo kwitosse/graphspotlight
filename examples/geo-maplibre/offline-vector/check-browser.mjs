@@ -1,10 +1,23 @@
 /* global window, document, Image, PageTransitionEvent */
 import assert from 'node:assert/strict'
+import { log } from 'node:console'
 import { readFile } from 'node:fs/promises'
 import { URL } from 'node:url'
 import { chromium, expect } from '@playwright/test'
 
 const credit = 'Local synthetic harbor survey'
+const day = {
+  name: 'Day',
+  land: [221, 223, 183, 255],
+  water: [166, 207, 218, 255],
+  label: [15, 23, 42, 255]
+}
+const night = {
+  name: 'Night',
+  land: [47, 89, 98, 255],
+  water: [22, 44, 75, 255],
+  label: [248, 250, 252, 255]
+}
 
 export async function verifyOfflineVector(origin, base) {
   const browser = await chromium.launch({
@@ -48,7 +61,7 @@ export async function verifyOfflineVector(origin, base) {
 
         await pickCenter(native)
         await expect(selection).toHaveText('Signal relay (relay)')
-        await verifyPng(page, exportButton, native, ratio, [221, 223, 183, 255])
+        await verifyPng(page, exportButton, native, ratio, day)
         await expect(exportResult).toHaveText(
           'Exported map and graph (' + credit + ').'
         )
@@ -56,10 +69,15 @@ export async function verifyOfflineVector(origin, base) {
         await option.selectOption('night')
         await expect(status).toHaveText('Local vector survey ready.')
         await expect(selection).toHaveText('Signal relay (relay)')
-        await verifyPng(page, exportButton, native, ratio, [47, 89, 98, 255])
+        await verifyPng(page, exportButton, native, ratio, night)
         await page.getByRole('button', { name: 'Harbor gateway' }).click()
         await pickCenter(native)
         await expect(selection).toHaveText('Signal relay (relay)')
+
+        await option.selectOption('day')
+        await expect(status).toHaveText('Local vector survey ready.')
+        await expect(selection).toHaveText('Signal relay (relay)')
+        await verifyPng(page, exportButton, native, ratio, day)
 
         const invalid = page.waitForResponse(
           (response) =>
@@ -78,12 +96,12 @@ export async function verifyOfflineVector(origin, base) {
           'data-code',
           'geo-export-map-error'
         )
-        assert.equal(downloads.length, 2)
+        assert.equal(downloads.length, 3)
         await expect(selection).toHaveText('Signal relay (relay)')
 
         await option.selectOption('day')
         await expect(status).toHaveText('Local vector survey ready.')
-        await verifyPng(page, exportButton, native, ratio, [221, 223, 183, 255])
+        await verifyPng(page, exportButton, native, ratio, day)
         await page.getByRole('button', { name: 'Harbor gateway' }).click()
         await page
           .getByRole('button', { name: 'Focus selected location' })
@@ -105,7 +123,7 @@ export async function verifyOfflineVector(origin, base) {
         )
         await expect(page.locator('canvas')).toHaveCount(0)
         await expect(exportButton).toBeDisabled()
-        assert.equal(downloads.length, 3)
+        assert.equal(downloads.length, 4)
         assert.ok(requests.includes(base + 'survey.geojson'))
         assert.ok(
           requests.some((url) =>
@@ -202,7 +220,7 @@ async function pickCenter(canvas) {
   await canvas.click({ position: { x: box.width / 2, y: box.height / 2 } })
 }
 
-async function verifyPng(page, button, mapCanvas, ratio, color) {
+async function verifyPng(page, button, mapCanvas, ratio, palette) {
   await expect(button).toBeEnabled()
   const pending = page.waitForEvent('download', { timeout: 8000 })
   await button.click()
@@ -221,7 +239,7 @@ async function verifyPng(page, button, mapCanvas, ratio, color) {
     (canvas) => canvas.width / canvas.getBoundingClientRect().width
   )
   const frame = await page.evaluate(
-    async ({ imageUrl, ratio }) => {
+    async ({ imageUrl, ratio, label }) => {
       const image = new Image()
       image.src = imageUrl
       await image.decode()
@@ -243,6 +261,21 @@ async function verifyPng(page, button, mapCanvas, ratio, color) {
             (Math.asinh(Math.tan((lat * Math.PI) / 180)) / (2 * Math.PI)) *
               world
         )
+      // Inspect Relay's label below its center, away from the node and credit.
+      const countLabelPixels = (context, width, height) => {
+        const text = context.getImageData(
+          Math.round(width / 2 - 48 * ratio),
+          Math.round(height / 2 + 19 * ratio),
+          96 * ratio,
+          24 * ratio
+        ).data
+        let count = 0
+        for (let i = 0; i < text.length; i += 4)
+          if (label.every((channel, offset) => text[i + offset] === channel))
+            count++
+        return count
+      }
+      const graph = document.querySelector('canvas[data-graphora-renderer]')
       const strip = ctx.getImageData(
         width - 105 * ratio,
         height - 16 * ratio,
@@ -256,24 +289,69 @@ async function verifyPng(page, button, mapCanvas, ratio, color) {
         width,
         height,
         land: geo(-1.8, 1.15),
+        water: pixel(width / 2, 6 * ratio),
+        pngLabel: countLabelPixels(ctx, width, height),
+        liveLabel: countLabelPixels(
+          graph.getContext('2d'),
+          graph.width,
+          graph.height
+        ),
         marker: geo(1.5, 0.9),
         node: geo(0, 0),
         whiteCredit: pixel(width - 2, height - 2),
         ink
       }
     },
-    { imageUrl, ratio }
+    { imageUrl, ratio, label: palette.label }
   )
   assert.ok(Math.abs(buffer - ratio) < 0.01)
   assert.ok(Math.abs(frame.width - box.width * ratio) <= 1)
   assert.ok(Math.abs(frame.height - box.height * ratio) <= 1)
-  assert.deepEqual(frame.land, color)
+  assert.deepEqual(frame.land, palette.land)
+  assert.deepEqual(frame.water, palette.water)
+  assert.ok(frame.pngLabel > 4 * ratio, palette.name + ' label in exported PNG')
+  assert.ok(
+    frame.liveLabel > 4 * ratio,
+    palette.name + ' label in live graph Canvas'
+  )
+  const landContrast = contrast(palette.label, frame.land)
+  const waterContrast = contrast(palette.label, frame.water)
+  assert.ok(landContrast >= 4.5 && waterContrast >= 4.5)
+  log(
+    palette.name +
+      ' at DPR ' +
+      ratio +
+      ': ' +
+      landContrast.toFixed(2) +
+      ':1 land, ' +
+      waterContrast.toFixed(2) +
+      ':1 water; ' +
+      frame.liveLabel +
+      ' live and ' +
+      frame.pngLabel +
+      ' PNG glyph pixels.'
+  )
   assert.deepEqual(frame.marker, [220, 90, 54, 255])
   assert.notDeepEqual(
     frame.node,
-    color,
+    palette.land,
     'graph should paint over the vector fill'
   )
   assert.ok(frame.whiteCredit.slice(0, 3).every((channel) => channel > 210))
   assert.ok(frame.ink > 20 * ratio, 'attribution text should appear in the PNG')
+}
+
+function contrast(foreground, background) {
+  const luminance = (color) =>
+    color.slice(0, 3).reduce((sum, byte, index) => {
+      const channel = byte / 255
+      const linear =
+        channel <= 0.04045
+          ? channel / 12.92
+          : ((channel + 0.055) / 1.055) ** 2.4
+      return sum + [0.2126, 0.7152, 0.0722][index] * linear
+    }, 0)
+  const a = luminance(foreground)
+  const b = luminance(background)
+  return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)
 }

@@ -2,17 +2,22 @@ import type { StyleSpecification } from 'maplibre-gl'
 
 export const surveyCredit = 'Local synthetic harbor survey'
 
-const colors = {
-  day: { water: '#a6cfda', land: '#dddfb7', quay: '#566e70' },
-  night: { water: '#162c4b', land: '#2f5962', quay: '#91b5b9' }
+export const surveyPalette = {
+  day: { water: '#a6cfda', land: '#dddfb7', quay: '#566e70', label: '#0f172a' },
+  night: {
+    water: '#162c4b',
+    land: '#2f5962',
+    quay: '#91b5b9',
+    label: '#f8fafc'
+  }
 }
 
 /** Supply an app-owned GeoJSON URL with the same feature properties. */
 export function surveyStyle(
   data: string,
-  variant: keyof typeof colors = 'day'
+  variant: keyof typeof surveyPalette = 'day'
 ): StyleSpecification {
-  const { water, land, quay } = colors[variant]
+  const { water, land, quay } = surveyPalette[variant]
   return {
     version: 8,
     projection: { type: 'mercator' },

@@ -15,7 +15,7 @@ import {
   isMapSourceError,
   observeMapSources
 } from '../recipes/map-source-readiness'
-import { surveyStyle } from './survey-style'
+import { surveyPalette, surveyStyle } from './survey-style'
 import './style.css'
 
 interface Site {
@@ -158,9 +158,16 @@ function startSurvey() {
     exportResult.textContent = ''
     delete exportResult.dataset.code
     otherMapError = false
-    evidence.loadStyle(
-      surveyStyle(url.href, variant.value === 'night' ? 'night' : 'day')
-    )
+    const palette = variant.value === 'night' ? 'night' : 'day'
+    engine.setStyleRules({
+      nodes: [
+        {
+          id: 'survey-label-ink',
+          appearance: { label: { fill: surveyPalette[palette].label } }
+        }
+      ]
+    })
+    evidence.loadStyle(surveyStyle(url.href, palette))
     update()
   }
   variant.addEventListener('change', load, { signal })
