@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises'
 import { fileURLToPath, URL } from 'node:url'
 import path from 'node:path'
+import process from 'node:process'
 import { log } from 'node:console'
 import { chromium } from '@playwright/test'
 import { build, preview } from 'vite'
@@ -26,6 +27,49 @@ await withPackedConsumer(
   async ({ consumer, run }) => {
     for (const file of files)
       await copyFile(path.join(recipes, file), path.join(consumer, file))
+    run(
+      process.execPath,
+      [
+        '--experimental-strip-types',
+        '--input-type=module',
+        '-e',
+        `
+      import assert from 'node:assert/strict'
+      import { createPlacementGraph, createPreparedPlacement, initialAnchor } from './prepared-subgraph-placement.ts'
+      const store = createPlacementGraph()
+      const placement = createPreparedPlacement(store)
+      const observations = []
+      placement.history.onChange(({ recording }) => {
+        observations.push(!!store.getEdge('kit-record-copy'))
+        if (recording) store.updateNodePosition('gate', initialAnchor)
+      })
+      const archivePosition = { x: 176, y: 84 }
+      store.on('graph:batch-applied', ({ batchId }) => {
+        if (batchId === 'graphora-history:Place relay kit')
+          store.updateNodePosition('archive', archivePosition)
+      })
+      placement.propose(initialAnchor)
+      assert.equal(placement.confirm(), 'placed')
+      assert.deepEqual(observations, [true])
+      assert.deepEqual(store.getNode('gate').position, { x: -64, y: -32 })
+      assert.equal(placement.history.undo().ok, true)
+      assert.deepEqual(store.getNode('archive').position, archivePosition)
+      assert.equal(store.getNode('relay-in-copy'), undefined)
+      store.updateNodePosition('gate', initialAnchor)
+      assert.equal(placement.history.redo().reason, 'occupied')
+      assert.equal(placement.history.getState().redoCount, 1)
+      store.updateNodePosition('gate', { x: -64, y: -32 })
+      assert.equal(placement.history.redo().ok, true)
+      assert.deepEqual(store.getNode('archive').position, archivePosition)
+      assert.deepEqual(store.getNode('relay-in-copy').position, initialAnchor)
+      assert.equal(placement.history.getState().undoCount, 1)
+    `
+      ],
+      consumer
+    )
+    log(
+      'Installed tarball model passed publication, owned undo and occupied redo checks.'
+    )
     const publicDir = path.join(consumer, 'public')
     const licenseSource = path.join(root, 'LICENSE')
     await mkdir(publicDir)
@@ -147,6 +191,7 @@ await withPackedConsumer(
     }
   },
   {
+    sdkTarballDirectory: process.env.GRAPHORA_SDK_TARBALLS,
     consumerDependencies: [
       '@graphspotlight/core',
       '@graphspotlight/editing',

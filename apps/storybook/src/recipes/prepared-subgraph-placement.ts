@@ -1,11 +1,13 @@
 import {
   createGraphStore,
+  type GraphBatchOperation,
+  type GraphEdge,
+  type GraphNode,
   type GraphStore,
   type Point
 } from '@graphspotlight/core'
 import {
   copySubgraph,
-  createEditHistory,
   planPasteSubgraph,
   snapToGrid,
   type PastePlan
@@ -79,10 +81,70 @@ interface PlacementDraft {
   readonly geometry: DraftGeometry | null
 }
 
+interface PlacementStep {
+  readonly graphRevision: number
+  readonly plan: PastePlan
+  readonly geometry: DraftGeometry
+  owned: {
+    readonly nodes: readonly GraphNode[]
+    readonly edges: readonly GraphEdge[]
+  } | null
+}
+
+const placementLabel = 'Place relay kit'
+const refusals = {
+  stale: 'The saved placement no longer matches this graph.',
+  occupied: 'A fixed node occupies this location. Free it before retrying.',
+  'id-conflict': 'A saved placement ID is in use. Free it before retrying.',
+  busy: 'The placement batch is still publishing.',
+  empty: 'No placement step to replay.'
+} as const
+
+export const placementWarnings = {
+  'host-conflict':
+    'The batch committed, then a host change affected the placement.',
+  'observer-error': 'The batch committed, but a host observer failed.'
+} as const
+
+type Refusal = keyof typeof refusals
+type Warning = keyof typeof placementWarnings
+type ReplayResult =
+  | { readonly ok: true; readonly warning: Warning | undefined }
+  | { readonly ok: false; readonly reason: Refusal; readonly message: string }
+
+function refuse(reason: Refusal): ReplayResult {
+  return { ok: false, reason, message: refusals[reason] }
+}
+
+// Topology changes can renumber a record's index. Its immutable attributes
+// object still identifies the original insertion unless the record was replaced.
+function sameNode(current: GraphNode | undefined, original: GraphNode) {
+  return (
+    current?.attributes === original.attributes &&
+    current.position === original.position &&
+    current.label === original.label &&
+    current.data === original.data
+  )
+}
+
+function sameEdge(current: GraphEdge | undefined, original: GraphEdge) {
+  return (
+    current?.attributes === original.attributes &&
+    current.source === original.source &&
+    current.target === original.target &&
+    current.directed === original.directed &&
+    current.label === original.label &&
+    current.data === original.data
+  )
+}
+
 export function createPreparedPlacement(store: GraphStore) {
-  const history = createEditHistory(store)
+  const undoStack: PlacementStep[] = []
+  const redoStack: PlacementStep[] = []
+  const listeners = new Set<(state: ReturnType<typeof historyState>) => void>()
+  let publishing = false
   let draft: PlacementDraft | null = null
-  let prepared: { version: number; plan: PastePlan } | null = null
+  let prepared: { version: number; step: PlacementStep } | null = null
 
   function preview(): PlacementDraft | null {
     return draft && prepared && prepared.version !== store.getVersion()
@@ -98,34 +160,59 @@ export function createPreparedPlacement(store: GraphStore) {
     }
 
     // Snap the anchor once. Every node and internal edge follows one translation.
-    const anchor = snapToGrid(point, grid)
+    const anchor = Object.freeze(snapToGrid(point, grid))
     const plan = planPasteSubgraph(store, kit, { offset: anchor })
-    const geometry: DraftGeometry = {
+    const geometry: DraftGeometry = Object.freeze({
       anchor,
-      nodes: plan.operations.flatMap((op) =>
-        op.type === 'add-node' && op.node.position
-          ? [
-              {
-                id: String(op.node.id),
-                label: op.node.label ?? '',
-                position: { ...op.node.position }
-              }
-            ]
-          : []
+      nodes: Object.freeze(
+        plan.operations.flatMap((op) =>
+          op.type === 'add-node' && op.node.position
+            ? [
+                Object.freeze({
+                  id: String(op.node.id),
+                  label: op.node.label ?? '',
+                  position: Object.freeze({ ...op.node.position })
+                })
+              ]
+            : []
+        )
       ),
-      edges: plan.operations.flatMap((op) =>
-        op.type === 'add-edge'
-          ? [
-              {
-                id: String(op.edge.id),
-                source: String(op.edge.source),
-                target: String(op.edge.target)
-              }
-            ]
-          : []
+      edges: Object.freeze(
+        plan.operations.flatMap((op) =>
+          op.type === 'add-edge'
+            ? [
+                Object.freeze({
+                  id: String(op.edge.id),
+                  source: String(op.edge.source),
+                  target: String(op.edge.target)
+                })
+              ]
+            : []
+        )
       )
-    }
-    const fixed = store.getNodes()
+    })
+    draft = Object.freeze({ state: location(geometry), geometry })
+    if (draft.state === 'ready')
+      prepared = {
+        version: store.getVersion(),
+        step: {
+          graphRevision: store.getGraphReplacementVersion(),
+          plan,
+          geometry,
+          owned: null
+        }
+      }
+  }
+
+  function location(
+    geometry: DraftGeometry,
+    ignoreKit = false
+  ): PlacementState {
+    const fixed = store
+      .getNodes()
+      .filter(
+        (node) => !ignoreKit || !geometry.nodes.some(({ id }) => node.id === id)
+      )
     const outside = geometry.nodes.some(
       ({ position: { x, y } }) =>
         x < world.left + clearance ||
@@ -140,12 +227,155 @@ export function createPreparedPlacement(store: GraphStore) {
           Math.hypot(position.x - other.x, position.y - other.y) < clearance
       )
     )
-    draft = {
-      state: outside ? 'outside' : occupied ? 'occupied' : 'ready',
-      geometry
+    return outside ? 'outside' : occupied ? 'occupied' : 'ready'
+  }
+
+  function historyState() {
+    return Object.freeze({
+      canUndo: undoStack.length > 0,
+      canRedo: redoStack.length > 0,
+      undoLabel: undoStack.length > 0 ? placementLabel : null,
+      redoLabel: redoStack.length > 0 ? placementLabel : null,
+      undoCount: undoStack.length,
+      redoCount: redoStack.length,
+      recording: false
+    })
+  }
+
+  function apply(
+    operations: readonly GraphBatchOperation[],
+    label: string,
+    finish: () => void
+  ): Warning | undefined {
+    publishing = true
+    const before = store.getVersion()
+    let warning: Warning | undefined
+    try {
+      try {
+        store.applyBatch(operations, { id: `graphora-history:${label}` })
+      } catch (error) {
+        // GraphStore increments the version before invoking external listeners.
+        if (store.getVersion() === before) throw error
+        warning = 'observer-error'
+      }
+      finish()
+      // History observers see completed state, with no callback between the
+      // placement checks and the actual graph mutation.
+      const state = historyState()
+      for (const listener of [...listeners]) {
+        try {
+          listener(state)
+        } catch {
+          warning ??= 'observer-error'
+        }
+      }
+      return warning
+    } finally {
+      publishing = false
     }
-    if (draft.state === 'ready')
-      prepared = { version: store.getVersion(), plan }
+  }
+
+  function recordInserted(step: PlacementStep) {
+    // The fixture has plain nodes and directed links. Only keep immutable
+    // records that still match the plan after synchronous host observers ran.
+    const nodes = step.geometry.nodes.flatMap(({ id, label, position }) => {
+      const node = store.getNode(id)
+      return node?.label === label &&
+        node.position?.x === position.x &&
+        node.position.y === position.y &&
+        node.data === undefined &&
+        Object.keys(node.attributes).length === 0
+        ? [node]
+        : []
+    })
+    const edges = step.geometry.edges.flatMap(({ id, source, target }) => {
+      const edge = store.getEdge(id)
+      return edge?.source === source &&
+        edge.target === target &&
+        edge.directed &&
+        edge.label === undefined &&
+        edge.data === undefined &&
+        Object.keys(edge.attributes).length === 0
+        ? [edge]
+        : []
+    })
+    step.owned =
+      step.graphRevision === store.getGraphReplacementVersion() &&
+      nodes.length === step.geometry.nodes.length &&
+      edges.length === step.geometry.edges.length
+        ? { nodes, edges }
+        : null
+    undoStack.push(step)
+  }
+
+  function canRemove(
+    step: PlacementStep,
+    owned: NonNullable<PlacementStep['owned']>
+  ) {
+    return (
+      step.graphRevision === store.getGraphReplacementVersion() &&
+      owned.edges.every((edge) => sameEdge(store.getEdge(edge.id), edge)) &&
+      owned.nodes.every(
+        (node) =>
+          sameNode(store.getNode(node.id), node) &&
+          store
+            .getIncidentEdges(node.id)
+            .every((edge) => owned.edges.some(({ id }) => id === edge.id))
+      )
+    )
+  }
+
+  function insert(
+    step: PlacementStep,
+    label: string,
+    updateHistory: () => void
+  ) {
+    const warning = apply(step.plan.operations, label, () => {
+      updateHistory()
+      recordInserted(step)
+    })
+    if (warning) return warning
+    if (
+      !step.owned ||
+      !canRemove(step, step.owned) ||
+      location(step.geometry, true) !== 'ready'
+    )
+      return 'host-conflict'
+  }
+
+  function undo(): ReplayResult {
+    if (publishing) return refuse('busy')
+    const step = undoStack.at(-1)
+    if (!step?.owned) return refuse(step ? 'stale' : 'empty')
+    const { owned } = step
+    if (!canRemove(step, owned)) return refuse('stale')
+    const operations: GraphBatchOperation[] = [
+      ...owned.edges.map(({ id }) => ({ type: 'remove-edge' as const, id })),
+      ...owned.nodes.map(({ id }) => ({ type: 'remove-node' as const, id }))
+    ]
+    const warning = apply(operations, 'undo', () => {
+      undoStack.pop()
+      redoStack.push(step)
+    })
+    return { ok: true, warning }
+  }
+
+  function redo(): ReplayResult {
+    if (publishing) return refuse('busy')
+    const step = redoStack.at(-1)
+    if (!step) return refuse('empty')
+    if (step.graphRevision !== store.getGraphReplacementVersion())
+      return refuse('stale')
+    if (
+      step.geometry.nodes.some(({ id }) => store.getNode(id)) ||
+      step.geometry.edges.some(({ id }) => store.getEdge(id))
+    )
+      return refuse('id-conflict')
+    if (location(step.geometry) !== 'ready') return refuse('occupied')
+    const warning = insert(step, 'redo', () => {
+      redoStack.pop()
+    })
+    return { ok: true, warning }
   }
 
   function cancel() {
@@ -154,18 +384,34 @@ export function createPreparedPlacement(store: GraphStore) {
   }
 
   return {
-    history,
+    history: {
+      getState: historyState,
+      undo,
+      redo,
+      onChange(listener: (state: ReturnType<typeof historyState>) => void) {
+        listeners.add(listener)
+        return () => listeners.delete(listener)
+      },
+      dispose() {
+        listeners.clear()
+      }
+    },
     preview,
     propose,
     cancel,
     confirm() {
+      if (publishing) return 'busy'
       const current = preview()
       if (current?.state !== 'ready' || prepared === null)
         return current?.state ?? 'empty'
-      const { plan } = prepared
+      const { step } = prepared
       cancel()
-      history.apply('Place relay kit', plan.operations)
-      return 'placed'
+      const warning = insert(step, placementLabel, () => {
+        if (undoStack.at(-1)?.graphRevision !== step.graphRevision)
+          undoStack.length = 0
+        redoStack.length = 0
+      })
+      return warning ?? 'placed'
     },
     inspect() {
       return {
@@ -184,7 +430,7 @@ export function createPreparedPlacement(store: GraphStore) {
           }))
         },
         preview: preview(),
-        history: history.getState()
+        history: historyState()
       }
     }
   }

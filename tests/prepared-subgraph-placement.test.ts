@@ -143,4 +143,157 @@ describe('prepared subgraph placement', () => {
     expect(recipe.history.getState().undoCount).toBe(2)
     recipe.history.dispose()
   })
+
+  it('preserves an independent host move during batch publication across one undo and redo', () => {
+    const store = createPlacementGraph()
+    const recipe = createPreparedPlacement(store)
+    const hostPosition = { x: 176, y: 84 }
+    const off = store.on('graph:batch-applied', ({ batchId }) => {
+      if (batchId === 'graphora-history:Place relay kit') {
+        expect(store.getEdge('kit-record-copy')).toBeDefined()
+        store.updateNodePosition('archive', hostPosition)
+      }
+    })
+
+    recipe.propose(initialAnchor)
+    expect(recipe.confirm()).toBe('placed')
+    const placed = recipe.inspect().live
+    const hostNode = store.getNode('archive')
+    expect(hostNode?.position).toEqual(hostPosition)
+    expect(recipe.history.getState().undoCount).toBe(1)
+    expect(recipe.history.undo().ok).toBe(true)
+    expect(store.getNode('archive')).toBe(hostNode)
+    expect(store.getNodes()).toHaveLength(3)
+    expect(recipe.history.undo().ok).toBe(false)
+    expect(recipe.history.redo().ok).toBe(true)
+    expect(recipe.inspect().live).toEqual(placed)
+    expect(store.getNode('archive')).toBe(hostNode)
+    expect(recipe.history.redo().ok).toBe(false)
+    off()
+    recipe.history.dispose()
+  })
+
+  it('notifies history observers only after the checked placement batch is visible', () => {
+    const store = createPlacementGraph()
+    const recipe = createPreparedPlacement(store)
+    const observations: boolean[] = []
+    recipe.history.onChange(({ recording }) => {
+      observations.push(store.getEdge('kit-record-copy') !== undefined)
+      if (recording) store.updateNodePosition('gate', initialAnchor)
+    })
+
+    recipe.propose(initialAnchor)
+    expect(recipe.confirm()).toBe('placed')
+    expect(observations).toEqual([true])
+    expect(store.getNode('gate')?.position).toEqual({ x: -64, y: -32 })
+    recipe.history.dispose()
+  })
+
+  it.each(['store', 'history'] as const)(
+    'reports a post-commit move from a %s observer and never reverts it with the kit',
+    (observer) => {
+      const store = createPlacementGraph()
+      const recipe = createPreparedPlacement(store)
+      function move() {
+        expect(store.getNode('relay-in-copy')?.position).toEqual(initialAnchor)
+        store.updateNodePosition('gate', initialAnchor)
+      }
+      const off =
+        observer === 'store'
+          ? store.on('graph:batch-applied', ({ batchId }) => {
+              if (batchId === 'graphora-history:Place relay kit') move()
+            })
+          : recipe.history.onChange(move)
+      recipe.propose(initialAnchor)
+      expect(recipe.confirm()).toBe('host-conflict')
+      off()
+      expect(recipe.history.undo().ok).toBe(true)
+      expect(store.getNode('relay-in-copy')).toBeUndefined()
+      expect(store.getNode('gate')?.position).toEqual(initialAnchor)
+      recipe.history.dispose()
+    }
+  )
+
+  it('records a committed placement even if its observer throws', () => {
+    const store = createPlacementGraph()
+    const recipe = createPreparedPlacement(store)
+    const off = store.on('graph:batch-applied', ({ batchId }) => {
+      if (batchId === 'graphora-history:Place relay kit')
+        throw new Error('Host observer failed.')
+    })
+    recipe.propose(initialAnchor)
+    expect(recipe.confirm()).toBe('observer-error')
+    expect(store.getNodes()).toHaveLength(6)
+    expect(recipe.history.getState().undoCount).toBe(1)
+    expect(recipe.history.undo().ok).toBe(true)
+    expect(store.getNodes()).toHaveLength(3)
+    off()
+    recipe.history.dispose()
+  })
+
+  it('allows unrelated host topology changes and refuses to remove a host link', () => {
+    const store = createPlacementGraph()
+    const recipe = createPreparedPlacement(store)
+    recipe.propose(initialAnchor)
+    expect(recipe.confirm()).toBe('placed')
+    store.removeNode('supply')
+    store.addEdge({
+      id: 'host-link',
+      source: 'relay-in-copy',
+      target: 'archive'
+    })
+    expect(recipe.history.undo()).toMatchObject({ ok: false, reason: 'stale' })
+    expect(store.getEdge('host-link')).toBeDefined()
+    store.removeEdge('host-link')
+    expect(recipe.history.undo().ok).toBe(true)
+    expect(store.getNodes().map(({ id }) => id)).toEqual(['gate', 'archive'])
+    recipe.history.dispose()
+  })
+
+  it('retains a refused redo and distinguishably checks occupancy, reused IDs and a replaced graph', () => {
+    const store = createPlacementGraph()
+    const recipe = createPreparedPlacement(store)
+    recipe.propose(initialAnchor)
+    expect(recipe.confirm()).toBe('placed')
+    expect(recipe.history.undo().ok).toBe(true)
+    for (const id of ['gate', 'archive']) {
+      const position = store.getNode(id)!.position
+      store.updateNodePosition(id, initialAnchor)
+      const before = store.snapshot()
+      expect(recipe.history.redo()).toMatchObject({
+        ok: false,
+        reason: 'occupied'
+      })
+      expect(store.snapshot()).toEqual(before)
+      expect(recipe.history.getState().redoCount).toBe(1)
+      store.updateNodePosition(id, position)
+    }
+    store.addNode({ id: 'relay-in-copy', position: { x: -128, y: 64 } })
+    expect(recipe.history.redo()).toMatchObject({
+      ok: false,
+      reason: 'id-conflict'
+    })
+    expect(recipe.history.getState().redoCount).toBe(1)
+    store.removeNode('relay-in-copy')
+    store.addEdge({ id: 'kit-record-copy', source: 'gate', target: 'archive' })
+    expect(recipe.history.redo()).toMatchObject({
+      ok: false,
+      reason: 'id-conflict'
+    })
+    expect(store.getEdge('kit-record-copy')).toMatchObject({
+      source: 'gate',
+      target: 'archive'
+    })
+    store.removeEdge('kit-record-copy')
+    expect(recipe.history.redo().ok).toBe(true)
+    expect(store.getNode('relay-in-copy')?.position).toEqual(initialAnchor)
+    expect(recipe.history.undo().ok).toBe(true)
+    store.loadGraph({
+      nodes: [{ id: 'replacement', position: { x: -128, y: 64 } }]
+    })
+    const replacement = store.snapshot()
+    expect(recipe.history.redo()).toMatchObject({ ok: false, reason: 'stale' })
+    expect(store.snapshot()).toEqual(replacement)
+    recipe.history.dispose()
+  })
 })

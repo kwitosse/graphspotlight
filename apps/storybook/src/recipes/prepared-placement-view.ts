@@ -5,7 +5,8 @@ import {
   createPlacementGraph,
   createPreparedPlacement,
   grid,
-  initialAnchor
+  initialAnchor,
+  placementWarnings
 } from './prepared-subgraph-placement.js'
 
 const messages = {
@@ -139,8 +140,16 @@ export function mountPreparedPlacement(host: HTMLElement) {
     palette.focus()
   }
   function confirm() {
-    if (recipe.confirm() === 'placed') {
-      notice = 'Relay kit placed. Undo removes the whole kit.'
+    const result = recipe.confirm()
+    if (
+      result === 'placed' ||
+      result === 'host-conflict' ||
+      result === 'observer-error'
+    ) {
+      notice =
+        result === 'placed'
+          ? 'Relay kit placed. Undo removes the whole kit.'
+          : placementWarnings[result]
       palette.focus()
     }
     show()
@@ -215,6 +224,7 @@ export function mountPreparedPlacement(host: HTMLElement) {
     if (gesture?.pointer !== event.pointerId) return
     const moved = gesture.moved
     gesture = null
+    dragged = true
     if (moved) endPreview('Pointer placement cancelled.')
   }
   palette.addEventListener('pointercancel', cancelPointer, options)
@@ -276,10 +286,12 @@ export function mountPreparedPlacement(host: HTMLElement) {
     recipe.cancel()
     const result = recipe.history[action]()
     notice = result.ok
-      ? `${action === 'undo' ? 'Undid' : 'Redid'} relay kit placement.`
+      ? result.warning
+        ? placementWarnings[result.warning]
+        : `${action === 'undo' ? 'Undid' : 'Redid'} relay kit placement.`
       : result.message
     show()
-    ;(action === 'undo' ? redoButton : undoButton).focus()
+    if (result.ok) (action === 'undo' ? redoButton : undoButton).focus()
   }
   undoButton.addEventListener('click', () => replay('undo'), options)
   redoButton.addEventListener('click', () => replay('redo'), options)

@@ -112,6 +112,43 @@ export async function checkPlacementPointer(page) {
   await expect(palette).toBeFocused()
   sameLive(await get(), before)
 
+  // Release actual pointer capture while dragging, then let Chromium deliver
+  // the mouseup and click over the original button.
+  await palette.evaluate((element) => {
+    element.addEventListener(
+      'pointerdown',
+      (event) => {
+        element.dataset.testPointer = String(event.pointerId)
+      },
+      { once: true }
+    )
+  })
+  await dragging(palette, target, page)
+  await expect(status).toHaveText(/Preview only/)
+  expect(
+    await palette.evaluate((element) => {
+      const id = Number(element.dataset.testPointer)
+      if (!element.hasPointerCapture(id)) return false
+      element.releasePointerCapture(id)
+      return true
+    })
+  ).toBe(true)
+  const capturedFrom = await palette.boundingBox()
+  await page.mouse.move(
+    capturedFrom.x + capturedFrom.width / 2,
+    capturedFrom.y + capturedFrom.height / 2
+  )
+  await expect(status).toHaveText('Pointer placement cancelled.')
+  await page.mouse.up()
+  await expect(status).toHaveText('Pointer placement cancelled.')
+  await expect(palette).toBeFocused()
+  expect((await get()).preview).toBeNull()
+  sameLive(await get(), before)
+  await page.keyboard.press('Enter')
+  await expect(status).toHaveText(/Preview only/)
+  await expect(surface).toBeFocused()
+  await page.keyboard.press('Escape')
+
   await dragging(palette, target, page)
   await page.mouse.up()
   await place.click()
@@ -179,4 +216,21 @@ export async function checkPlacementKeyboard(page) {
   await expect(palette).toBeFocused()
   await button('Undo').click()
   expect((await get()).live).toEqual(stale.live)
+
+  const hostMove = button('Simulate moving the fixed gate')
+  await hostMove.click()
+  await palette.press('Enter')
+  await surface.press('Enter')
+  const saved = await get()
+  await button('Undo').press('Enter')
+  await hostMove.press('Enter')
+  const occupied = await get()
+  await button('Redo').press('Enter')
+  await expect(status).toHaveText(/occupies this location/)
+  await expect(button('Redo')).toBeFocused()
+  expect(await get()).toEqual(occupied)
+  await hostMove.press('Enter')
+  await button('Redo').press('Enter')
+  expect((await get()).live).toEqual(saved.live)
+  await expect(button('Redo')).toBeDisabled()
 }
