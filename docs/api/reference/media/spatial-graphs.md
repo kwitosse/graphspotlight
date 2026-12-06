@@ -202,3 +202,7 @@ input method, each answer, elapsed time and wrong picks. Repeat exposure
 can teach the answer; keep first attempts separate from repeats. Browser
 automation checks the interaction mechanics. Human correctness, time and
 preference remain unmeasured; spatial remains optional.
+
+For the timed two-case comparison, use the moderator guide in
+`examples/vanilla/spatial/HEIGHT-PILOT.md`. It includes the four view/fixture
+orders, local score records and an untimed check for the device with missing height.

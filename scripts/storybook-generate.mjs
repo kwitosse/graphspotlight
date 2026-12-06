@@ -959,6 +959,22 @@ const elkArrangement = claim({
   search: 'ELK measured boxes edge routing model order preflight Worker JSON',
   test: 'catalog.spec.ts#measured-elk'
 })
+targets.push({
+  relative: 'apps/storybook/src/recipes/orthogonal-trunk.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'orthogonal-trunk--inspect-original-edges',
+    kind: 'recipe',
+    task: 'layout',
+    title: 'Share an orthogonal trunk and keep original edges',
+    description:
+      'Route two original edges over a checked common span, select individual branches, and compare blocked-trunk fallback and exports.',
+    search:
+      'orthogonal obstacle router common trunk backbone branch original edges picking export parallel direction ports',
+    test: 'orthogonal-trunk.spec.ts#orthogonal-trunk',
+    links: ['../docs/guides/orthogonal-trunk.html']
+  })
+})
 for (const file of ['elk-arrangement', 'elk-arrangement-worker']) {
   targets.push({
     relative: 'apps/storybook/src/recipes/' + file + '.ts',
@@ -1604,6 +1620,36 @@ targets.push({
     search:
       'force layout pinned priority node mass inertia spring link strength seeded worker',
     test: 'priority-force.spec.ts#priority-force'
+  })
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/selection-resize.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'selection-resize--scale-selected-rectangles',
+    kind: 'recipe',
+    task: 'edit',
+    title: 'Scale selected rectangles from one corner',
+    description:
+      'Preview a proportional resize from a fixed corner and apply one undoable edit while preserving port attachments.',
+    search:
+      'selection frame resize uniform scale source rectangle size port keyboard pointer preview undo redo',
+    test: 'selection-resize.spec.ts#selection-resize'
+  })
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/team-reroot.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'team-reroot--change-team-perspective',
+    kind: 'recipe',
+    task: 'layout',
+    title: 'Change the viewing root of a team tree',
+    description:
+      'Use a different team as the viewing root while retaining the selected team and original reporting arrows.',
+    search:
+      'tree reroot organization directed reporting links selection native controls',
+    test: 'team-reroot.spec.ts#team-reroot'
   })
 })
 const forcePreview = claim({
