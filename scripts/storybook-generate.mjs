@@ -1350,6 +1350,22 @@ targets.push({
   })
 })
 targets.push({
+  relative: 'apps/storybook/src/recipes/node-signal.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'node-signal--acknowledge-message',
+    kind: 'recipe',
+    task: 'visuals',
+    title: 'Acknowledge one message',
+    description:
+      'Show one temporary pass-through contour with a static reduced-motion alternative, independent hover and selection, and explicit PNG and SVG omissions.',
+    search:
+      'temporary outline halo acknowledgement event reduced motion pass-through picking cancel dispose export',
+    test: 'node-signal.spec.ts#node-signal',
+    links: ['../docs/guides/node-signal.html']
+  })
+})
+targets.push({
   relative: 'apps/storybook/src/recipes/node-badge-actions.ts',
   verifyTypeEvidence: true,
   story: claim({
