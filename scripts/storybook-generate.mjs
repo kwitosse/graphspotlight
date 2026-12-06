@@ -952,6 +952,21 @@ targets.push({
   })
 })
 targets.push({
+  relative: 'apps/storybook/src/recipes/persistent-note-leader.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'persistent-note-leader--follow-source',
+    kind: 'recipe',
+    task: 'edit',
+    title: 'Keep a note attached to its source relay',
+    description:
+      'Save a note with its original source ID and follow its leader across drag, layout, zoom, filtering and export.',
+    search:
+      'persistent annotation source id plain text note leader drag saved filter Canvas PNG SVG cropped export',
+    test: 'persistent-note-leader.spec.ts#persistent-note-leader'
+  })
+})
+targets.push({
   relative: 'apps/storybook/src/recipes/annotation-ledger.ts',
   verifyTypeEvidence: true,
   story: claim({
