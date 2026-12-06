@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Inspect a route with the detail lens</title>
+  </head>
+  <body>
+    <main id="host">
+      <h1>Inspect a route with the detail lens</h1>
+      <p>Which relay receives a direct route from Intake?</p>
+      <div class="workspace">
+        <section aria-labelledby="overview-heading">
+          <h2 id="overview-heading">Network overview</h2>
+          <div id="overview-surface" class="graph" aria-hidden="true"></div>
+          <output id="selection" aria-label="Main selection"></output>
+          <p id="camera" aria-label="Main camera"></p>
+          <div class="controls">
+            <label for="focus-node">Focus node</label>
+            <select id="focus-node"></select>
+            <label><input id="filter" type="checkbox" /> Hide Relay East</label>
+            <button type="button" id="main-zoom">Zoom overview</button>
+            <button
+              type="button"
+              id="open-lens"
+              aria-controls="lens"
+              aria-expanded="false"
+            >
+              Open detail lens
+            </button>
+            <button type="button" id="main-svg">Overview SVG</button>
+          </div>
+          <h3>Direct routes for the focused node</h3>
+          <ul id="routes"></ul>
+        </section>
+        <section id="lens" aria-labelledby="lens-heading" hidden>
+          <h2 id="lens-heading" tabindex="-1">Detail lens</h2>
+          <p>
+            Shows only direct routes in their original positions at a separate
+            scale. Read the route list for text.
+          </p>
+          <div id="lens-surface" class="graph" aria-hidden="true"></div>
+          <p id="lens-status" role="status"></p>
+          <div class="controls">
+            <button type="button" id="lens-zoom">Increase lens zoom</button>
+            <button type="button" id="lens-png">Lens PNG</button>
+            <button type="button" id="lens-svg">Lens SVG</button>
+            <button type="button" id="close-lens">Close detail lens</button>
+          </div>
+        </section>
+      </div>
+    </main>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>
