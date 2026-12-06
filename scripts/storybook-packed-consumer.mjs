@@ -300,6 +300,7 @@ await withPackedConsumer(
       'react-jsx'
     ]
     const exactOptionalRecipes = [
+      'priority-force.ts',
       'analysis-freshness.ts',
       'lazy-group-loading.tsx'
     ]
@@ -348,6 +349,10 @@ await withPackedConsumer(
           "import { inspectGraphologyExport, inspectGraphologyPull } from './compiled/graphology-contracts.js';\n" +
           "import { inspectSemanticPublication } from './compiled/semantic-publishing.js';\n" +
           "import { inspectGeoPreflight } from './compiled/geo-preflight.js';\n" +
+          "import { runPriorityForce } from './compiled/priority-force.js';\n" +
+          "assert.ok(realpathSync(fileURLToPath(import.meta.resolve('@graphspotlight/layouts/browser'))).startsWith(process.cwd() + '/node_modules/'));\n" +
+          "const [regular, heavy] = await Promise.all([1, 4].map(mass => runPriorityForce(mass, 0.4, 'cpu')));\n" +
+          'assert.equal(heavy.nodes[0].moved, 0); assert.ok(regular.nodes[1].moved > 1); assert.ok(Math.abs(regular.nodes[1].moved - 4 * heavy.nodes[1].moved) < 1e-10); assert.equal(heavy.nodes[2].moved, regular.nodes[2].moved);\n' +
           "import { inspectAnalysisFreshness } from './compiled/analysis-freshness.js';\n" +
           "assert.ok(realpathSync(fileURLToPath(import.meta.resolve('@graphspotlight/core'))).startsWith(process.cwd() + '/node_modules/'));\n" +
           'assert.equal(inspectGraphJson(graphJsonPresets.Valid).nodeCount, 2);\n' +

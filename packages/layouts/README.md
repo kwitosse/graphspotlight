@@ -31,7 +31,7 @@ for actual shared Vanilla/React workflow checks and their exact source limits;
 Root integration/full CI remains separate.
 
 Force layouts and continuous sessions accept optional `accessors` for per-node
-charge/collision/centering and per-edge distance/strength. Captured degree and
+charge, collision radius, centering and relative mass, plus per-edge distance and strength. Captured degree and
 original endpoint records support application-owned community/hub policies.
 Callbacks are compiled once before numerical allocation, including on the caller
 thread for Worker jobs. Scalar defaults and their existing golden positions stay

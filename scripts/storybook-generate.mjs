@@ -1433,6 +1433,21 @@ targets.push({
     test: 'node-arrangement.spec.ts#node-arrangement'
   })
 })
+targets.push({
+  relative: 'apps/storybook/src/recipes/priority-force.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'priority-force--compare-impulses',
+    kind: 'recipe',
+    task: 'layout',
+    title: 'Compare mass and spring strength',
+    description:
+      'Observe a pinned anchor and compare the first movement of two spring endpoints on CPU and Worker.',
+    search:
+      'force layout pinned priority node mass inertia spring link strength seeded worker',
+    test: 'priority-force.spec.ts#priority-force'
+  })
+})
 const forcePreview = claim({
   id: 'force-preview--step-and-commit-worker',
   kind: 'recipe',
