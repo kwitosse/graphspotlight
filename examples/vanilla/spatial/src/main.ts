@@ -26,7 +26,14 @@ import {
   type SpatialSceneNode,
   type SpatialViewPreset
 } from '@graphspotlight/spatial'
-import { heightComparison, sampleGraph, syntheticGraph, tiers } from './data.js'
+import { mountHeightTrial } from './height-trial.js'
+import {
+  alternateHeightComparison,
+  heightComparison,
+  sampleGraph,
+  syntheticGraph,
+  tiers
+} from './data.js'
 import './style.css'
 
 // Task: "If Leaf C fails, which devices lose their uplink, and where are they
@@ -36,11 +43,17 @@ const params = new URLSearchParams(location.search)
 const syntheticCount = Number(params.get('nodes'))
 const measuring = params.get('measure') === '1'
 const comparing = params.get('fixture') === 'height'
+const trialParam = comparing ? params.get('trial') : null
+const trialView =
+  trialParam === 'elevation' || trialParam === 'spatial' ? trialParam : null
+const trialCase = trialView && params.get('case') === 'B' ? 'B' : 'A'
+const trialGraph =
+  trialCase === 'B' ? alternateHeightComparison : heightComparison
 const store = createGraphStore(
-  Number.isFinite(syntheticCount) && syntheticCount > 0
+  !trialView && Number.isFinite(syntheticCount) && syntheticCount > 0
     ? syntheticGraph(syntheticCount)
     : comparing
-      ? heightComparison
+      ? trialGraph
       : sampleGraph
 )
 
@@ -84,6 +97,7 @@ const layerColors = ['#2563eb', '#16a34a', '#d97706', '#9333ea']
 const colorOf = (tier: unknown) =>
   layerColors[tiers.findIndex((entry) => entry.id === tier)] ?? '#64748b'
 
+let recordTrialPick: ((id: GraphId, origin: string) => void) | undefined
 let syncingSelection = false
 let ready = false
 let view: '3d' | '2d' = '3d'
@@ -180,6 +194,7 @@ function nodeFor(id: GraphId | null): SpatialSceneNode | null {
 function setSelection(id: GraphId | null, origin: string) {
   const changed = id !== selectedId
   selectedId = id
+  if (changed && id !== null) recordTrialPick?.(id, origin)
   if (origin !== 'spatial' && (renderer.getSelection()?.id ?? null) !== id) {
     syncingSelection = true
     try {
@@ -464,6 +479,7 @@ search.addEventListener('keydown', (event) => {
   if (event.key !== 'Enter') return
   event.preventDefault()
   const query = search.value.trim().toLowerCase()
+  if (query === '') return
   const match = store
     .getNodes()
     .find((node) =>
@@ -615,14 +631,31 @@ if (comparing) {
 }
 
 ready = true
-const initialView =
-  comparing && params.get('first') === 'elevation' ? '2d' : '3d'
+const initialView = (
+  trialView
+    ? trialView === 'elevation'
+    : comparing && params.get('first') === 'elevation'
+)
+  ? '2d'
+  : '3d'
 document.querySelector<HTMLInputElement>(
   `input[name="view"][value="${initialView}"]`
 )!.checked = true
 setView(initialView)
 refreshPanels()
-restoreFromHash()
+if (trialView) {
+  const placed = [...source.getScene().nodes].sort(
+    (a, b) => b.position.z - a.position.z
+  )
+  const [high, low] = placed
+  recordTrialPick = mountHeightTrial({
+    view: trialView,
+    fixture: trialCase,
+    target: high!.id,
+    difference: high!.position.z - low!.position.z,
+    selected: () => selectedId
+  })
+} else restoreFromHash()
 
 if (measuring) {
   // Measurement hooks for scripts/spatial-measure.mjs; not part of the demo UI.

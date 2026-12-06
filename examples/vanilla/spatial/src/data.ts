@@ -101,6 +101,20 @@ export const heightComparison: RawGraph = {
   edges: [link('SYS-417', 'SYS-209'), link('SYS-209', 'SYS-583')]
 }
 
+// Same survey, floor datum and topology; distinct identities and list order.
+export const alternateHeightComparison: RawGraph = {
+  nodes: [
+    device('SYS-732', 'Flint', 'fabric', [12, 8, 24], [0, 80]),
+    device('SYS-356', 'Dune', 'fabric', [12, 8, 18], [0, 0]),
+    {
+      id: 'SYS-891',
+      label: 'Elm',
+      attributes: { tier: 'fabric', x_m: 12, y_m: 8 }
+    }
+  ],
+  edges: [link('SYS-356', 'SYS-732'), link('SYS-732', 'SYS-891')]
+}
+
 /**
  * Larger deterministic network for measurements (`?nodes=N`): rows of racks
  * on several floors, each rack switch linked to a row switch and a spine.

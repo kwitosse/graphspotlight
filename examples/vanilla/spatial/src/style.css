@@ -162,3 +162,29 @@ dd {
   margin: 0;
   transform: translateY(50%);
 }
+
+.trial-gate::backdrop {
+  background: var(--bg);
+}
+.trial-gate {
+  max-width: min(32rem, 90vw);
+  background: var(--panel);
+  color: var(--fg);
+}
+.trial-answer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+}
+.trial-answer input {
+  width: 8em;
+  font: inherit;
+}
+.toolbar[hidden] {
+  display: none;
+}
+
+main[inert] {
+  visibility: hidden;
+}
