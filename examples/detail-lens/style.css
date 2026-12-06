@@ -1,0 +1,99 @@
+:root {
+  background: #f4f8fa;
+  color: #183442;
+  font:
+    1rem/1.45 system-ui,
+    sans-serif;
+}
+
+body {
+  margin: 0;
+}
+
+main {
+  max-width: 68rem;
+  margin: 1.5rem auto;
+  padding: 0 0.875rem;
+}
+
+h1,
+h2,
+h3,
+p {
+  margin: 0 0 0.6rem;
+}
+
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 23rem);
+  gap: 1rem;
+  align-items: start;
+}
+
+section {
+  min-width: 0;
+  padding: 0.75rem;
+  border: 1px solid #9ab1bd;
+  border-radius: 0.5rem;
+  background: #fff;
+}
+
+.graph {
+  position: relative;
+  height: 15rem;
+  background: #eef5f7;
+  overflow: hidden;
+}
+
+#lens-surface {
+  height: 13rem;
+  pointer-events: none;
+}
+
+#selection {
+  display: block;
+  margin-top: 0.5rem;
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0.65rem 0 1rem;
+}
+
+button,
+select,
+label:has(input) {
+  min-height: 44px;
+  box-sizing: border-box;
+  font: inherit;
+}
+
+label:has(input) {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+button,
+select {
+  padding: 0.4rem 0.65rem;
+  border: 1px solid #647e8b;
+  border-radius: 0.35rem;
+  background: #fff;
+  color: inherit;
+}
+
+:focus-visible,
+#lens-heading:focus {
+  outline: 3px solid #994018;
+  outline-offset: 2px;
+}
+
+@media (max-width: 740px) {
+  .workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
