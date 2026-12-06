@@ -10,6 +10,32 @@ For typed AND/OR conditions, bounded paths and validated query/view JSON recipes
 see [saved graph queries](../concepts/saved-graph-queries.md) and its shared
 Vanilla/React builder.
 
+## Choose an analysis
+
+- **Check the drawing.** Use <a href="./layouts.html#add-a-no-overlap-pass" target="_self">measured overlap</a>
+  for padded node bodies. A `work-limit` result leaves the remaining overlap count unknown.
+  Use the <a href="../../storybook/?path=/story/edge-presentation--crossings-and-markers" target="_self">crossing story</a>
+  for jumps on eligible rendered edges. Its partial report lists omissions in that view.
+- **Trace an impact or explain a cycle.** Use [bounded traversal](#discover-a-neighborhood)
+  for minimum-hop reachability and one original parent edge per reached node.
+  Check [truncation reasons](#explain-partial-results) before treating an unseen node as unreachable.
+  Use [weighted routes](#weighted-routes-and-dependency-diagnostics) for a cheapest route, or
+  <a href="../concepts/graph-investigations.html#inspect-a-closed-dependency-route" target="_self">cycle evidence</a>
+  for representative closed routes with original edge IDs. Visit and per-component limits can leave route evidence partial.
+- **Find islands or mutual dependencies.** Use [weak components](#count-degrees-and-find-components)
+  for connected islands regardless of direction, or [dependency diagnostics](#weighted-routes-and-dependency-diagnostics)
+  for mutual reachability. Both scan the supplied snapshot, so bound its size before running them synchronously.
+- **Find communities or dense cores.** Use the <a href="./community-comparison.html" target="_self">community comparison</a>
+  for broad weighted groups or weak components formed by links at or above a weight cutoff.
+  When propagation reaches a limit, use the last completed partition or the initial partition if no sweep fit.
+  Use [k-core](#find-k-cores) to peel nodes with too few remaining neighbors.
+  It rejects excess input before computing core numbers.
+- **Rank brokers or nearby services.** Use [shortest-path centrality](#compare-shortest-path-centrality)
+  for betweenness or harmonic reachability. A run that exceeds its work budget returns an incomplete status with no scores.
+
+For topology analysis, [choose the source or visible scope](#direction-and-graph-scope)
+before computing results. Recompute when that topology changes.
+
 ## Discover A Neighborhood
 
 ```ts
