@@ -72,6 +72,32 @@ const report = await withPackedConsumer(
         )
         globalThis.chart.select('worker')
       })
+      const distributions = await page.evaluate(() => {
+        const { prepareDistribution } = globalThis.microcharts
+        const sparse = [5]
+        sparse[2] = 3
+        const sparseOther = [12, 9, 6, 3]
+        sparseOther[5] = 1
+        return [
+          sparse,
+          sparseOther,
+          [5, undefined, 3],
+          [5, null, 3],
+          [0, 0, 0]
+        ].map(prepareDistribution)
+      })
+      assert.deepEqual(distributions, [
+        { state: 'missing', total: null, values: [5, null, 3], shares: [] },
+        {
+          state: 'missing',
+          total: null,
+          values: [12, 9, 6, 3, null, 1],
+          shares: []
+        },
+        { state: 'missing', total: null, values: [5, null, 3], shares: [] },
+        { state: 'missing', total: null, values: [5, null, 3], shares: [] },
+        { state: 'zero', total: 0, values: [0, 0, 0], shares: [] }
+      ])
       const framebuffer = page.locator('#graph canvas')
       const reports = []
       for (const mode of ['ring', 'bars']) {
@@ -176,7 +202,7 @@ const report = await withPackedConsumer(
         [13, 18]
       )
       assert.deepEqual(errors, [])
-      return { chromium: browser.version(), reports, ...timing }
+      return { chromium: browser.version(), distributions, reports, ...timing }
     } finally {
       await browser.close()
     }

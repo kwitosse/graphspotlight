@@ -25,7 +25,44 @@ describe('node workload recipe', () => {
     }
   })
 
-  it('bounds sparse and long inputs without discarding the source counts', () => {
+  it('normalizes array holes and explicit undefined before calculating shares', () => {
+    const sparse = [5]
+    sparse[2] = 3
+    const sparseOther = [12, 9, 6, 3]
+    sparseOther[5] = 1
+
+    for (const [values, counts] of [
+      [sparse, [5, null, 3]],
+      [
+        [5, undefined, 3],
+        [5, null, 3]
+      ],
+      [sparseOther, [12, 9, 6, 3, null, 1]]
+    ] as const) {
+      const model = prepareDistribution(values)
+      expect(model).toStrictEqual({
+        values: counts,
+        state: 'missing',
+        total: null,
+        shares: []
+      })
+      for (const mode of ['ring', 'bars'] as const)
+        expect(chartMarks(mode, model)).toMatchObject([
+          {},
+          { type: 'text', text: '?' }
+        ])
+    }
+    expect(Object.hasOwn(sparse, 1)).toBe(false)
+    expect(Object.hasOwn(sparseOther, 4)).toBe(false)
+    expect(prepareDistribution([5, 0, 3])).toEqual({
+      values: [5, 0, 3],
+      state: 'ready',
+      total: 8,
+      shares: [5 / 8, 0, 3 / 8]
+    })
+  })
+
+  it('bounds long inputs and preserves unpainted zero shares', () => {
     const worker = microchartServices.find(({ id }) => id === 'worker')!
     const model = worker.distribution
     expect(model.values).toHaveLength(12)

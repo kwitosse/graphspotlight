@@ -42,24 +42,38 @@ const services = [
   }
 ] as const
 
-export function prepareDistribution(values: readonly (number | null)[]) {
-  const total = values.reduce<number>((sum, value) => sum + (value ?? 0), 0)
-  const missing =
-    !Number.isFinite(total) ||
-    values.some(
-      (value) => value === null || !Number.isFinite(value) || value < 0
+export function prepareDistribution(
+  values: readonly (number | null | undefined)[]
+) {
+  const counts = Array.from(values, (value) => value ?? null)
+  const missing = {
+    state: 'missing',
+    total: null,
+    values: counts,
+    shares: []
+  } as const
+  if (
+    !counts.every(
+      (value): value is number =>
+        value !== null && Number.isFinite(value) && value >= 0
     )
-  const state = missing ? 'missing' : total === 0 ? 'zero' : 'ready'
-  const groups = values.slice(0, 3)
-  if (values.length > 3)
-    groups.push(
-      values.slice(3).reduce<number>((sum, value) => sum + (value ?? 0), 0)
-    )
+  )
+    return missing
+
+  const total = counts.reduce((sum, value) => sum + value, 0)
+  if (!Number.isFinite(total)) return missing
+  if (total === 0)
+    return { state: 'zero', total, values: counts, shares: [] } as const
+
+  const groups = counts.slice(0, 3)
+  if (counts.length > 3)
+    groups.push(counts.slice(3).reduce((sum, value) => sum + value, 0))
+
   return {
-    state,
-    total: missing ? null : total,
-    values,
-    shares: state === 'ready' ? groups.map((value) => value! / total) : []
+    state: 'ready',
+    total,
+    values: counts,
+    shares: groups.map((value) => value / total)
   } as const
 }
 

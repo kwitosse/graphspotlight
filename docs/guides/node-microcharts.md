@@ -8,9 +8,11 @@ shares between services and use the table for absolute counts.
 The ring starts at the top and runs clockwise. Bars follow the same category
 order from left to right. The first three named workloads have
 their own marks. All later workloads share an Other mark, with the original
-counts and shares available in the table. A zero total shows 0 and a missing
-count shows a question mark. In either case the chart suppresses shares. Pick a
-card on the graph or use the native service selector to read the table.
+counts and shares available in the table. A zero total shows 0. A `null`,
+`undefined` or empty array slot is shown as Missing in the table and as a
+question mark on the card, including for counts grouped under Other. In either
+case the chart suppresses shares. Pick a card on the graph or use the native
+service selector to read the table.
 
 The host uses the public measured-node and custom-visual APIs. A card retains
 its selection and edge attachments at either zoom level. Its marks have
