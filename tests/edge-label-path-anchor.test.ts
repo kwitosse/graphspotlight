@@ -675,7 +675,15 @@ describe('path-anchored edge labels', () => {
       }
     }
   })
-  it('picks the same identity at the drawn center and exports the same layout', () => {
+  it('picks the same identity at the drawn center and exports the same layout', ({
+    onTestFinished
+  }) => {
+    // Exercise anchor geometry with time available for live and exported labels.
+    const clock = vi.spyOn(performance, 'now').mockReturnValue(0)
+    onTestFinished(() => {
+      clock.mockRestore()
+    })
+
     const input = frame()
     const layouts = resolveRenderLabelLayouts(input, measure).labels
     for (const id of ['call:out', 'call:in']) {
