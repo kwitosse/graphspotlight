@@ -59,35 +59,47 @@ type Segment = {
   readonly box: ScreenPoint
 }
 
+type LeaderResolution =
+  | { readonly leaderStatus: 'drawn'; readonly line: Segment }
+  | {
+      readonly leaderStatus: 'anchor-outside' | 'anchor-covered' | 'unavailable'
+      readonly line: undefined
+    }
+
 function connector(
   owner: ScreenPoint,
   center: ScreenPoint,
   width: number,
   height: number,
   viewport: ViewportSize
-): Segment | undefined {
+): LeaderResolution {
   if (
     owner.x < 0 ||
     owner.x > viewport.width ||
     owner.y < 0 ||
     owner.y > viewport.height
   )
-    return undefined
+    return { leaderStatus: 'anchor-outside', line: undefined }
   const dx = owner.x - center.x
   const dy = owner.y - center.y
   const halfWidth = width / 2
   const halfHeight = height / 2
-  if (Math.abs(dx) <= halfWidth && Math.abs(dy) <= halfHeight) return undefined
+  if (Math.abs(dx) <= halfWidth && Math.abs(dy) <= halfHeight)
+    return { leaderStatus: 'anchor-covered', line: undefined }
   const factor = Math.min(halfWidth / Math.abs(dx), halfHeight / Math.abs(dy))
   return {
-    owner,
-    box: { x: center.x + dx * factor, y: center.y + dy * factor }
+    leaderStatus: 'drawn',
+    line: {
+      owner,
+      box: { x: center.x + dx * factor, y: center.y + dy * factor }
+    }
   }
 }
 
 export interface PersistentNoteReadout {
   readonly note: GraphAnnotationsDocument['annotations'][number] | undefined
   readonly status: GraphAnnotationStatus | 'empty'
+  readonly leaderStatus: LeaderResolution['leaderStatus']
   readonly line: Segment | undefined
   readonly visibleRelays: readonly NoteRelay[]
   readonly hidden: NoteRelay | undefined
@@ -180,7 +192,7 @@ export function mountPersistentNote(
       boxStyle
     )
     const item = annotations.at(0)
-    const line =
+    const leader: LeaderResolution =
       item?.status === 'visible' &&
       item.anchor &&
       item.center &&
@@ -192,8 +204,8 @@ export function mountPersistentNote(
             item.textLayout.height,
             snapshot.viewport
           )
-        : undefined
-    return { status: item?.status ?? 'empty', line } as const
+        : { leaderStatus: 'unavailable', line: undefined }
+    return { status: item?.status ?? 'empty', ...leader } as const
   }
 
   let active = true
@@ -201,6 +213,7 @@ export function mountPersistentNote(
   let hidden: NoteRelay | undefined
   let lastDraw: ReturnType<typeof resolveLeader> = {
     status: 'empty',
+    leaderStatus: 'unavailable',
     line: undefined
   }
   const leaders: CanvasGraphLayer = {

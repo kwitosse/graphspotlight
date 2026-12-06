@@ -202,6 +202,61 @@ test('persistent-note-leader follows the chosen source through pointer, keyboard
   await expect(graph).toHaveAttribute('data-line', 'null')
 })
 
+test('persistent-note-leader distinguishes covered and off-frame anchors in saved notes', async ({
+  page
+}) => {
+  await page.goto(story)
+  const status = page.getByLabel('Note status')
+  const graph = page.getByRole('region', { name: 'Relay graph with note' })
+  const saved = () => page.evaluate((key) => localStorage.getItem(key), storage)
+
+  async function restore(screenOffset?: Point) {
+    const document = {
+      version: 1,
+      annotations: [
+        {
+          id: 'relay-review',
+          text: 'Review <route>',
+          anchor: { type: 'node', id: 'relay-east' },
+          ...(screenOffset ? { screenOffset } : {})
+        }
+      ]
+    }
+    const json = JSON.stringify(document, null, 2)
+    await page.evaluate(({ key, json }) => localStorage.setItem(key, json), {
+      key: storage,
+      json
+    })
+    await page.reload()
+    await expect(page.getByLabel('Note storage')).toHaveText(
+      'Restored the saved note document.'
+    )
+    expect(await saved()).toBe(json)
+    return document
+  }
+
+  const legacy = await restore()
+  await expect(status).toHaveText(
+    'Note visible · relay-east · Anchor covered by the note'
+  )
+  await expect(graph).toHaveAttribute('data-line', 'null')
+  await page.getByRole('button', { name: 'Capture viewport' }).click()
+  const svg = await readSvg(page.getByRole('link', { name: 'Viewport SVG' }))
+  expect(svg.line).toBeNull()
+  expect(svg.text).toContain('Review <route>')
+  await page.getByRole('button', { name: 'Save note document' }).click()
+  expect(JSON.parse((await saved())!)).toEqual(legacy)
+
+  await restore({ x: -48, y: 0 })
+  await graph.evaluate((element) => {
+    element.style.width = '140px'
+  })
+  await expect(status).toHaveText(
+    'Note visible · relay-east · Leader outside the frame'
+  )
+  await expect(graph).toHaveAttribute('data-line', 'null')
+})
+
 test('persistent-note-leader rejects a foreign saved owner and keeps controls usable at 320px', async ({
   browser,
   baseURL

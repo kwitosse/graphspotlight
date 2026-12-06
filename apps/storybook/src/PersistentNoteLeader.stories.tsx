@@ -103,8 +103,11 @@ export const FollowSource = {
         <output aria-label="Note status">
           {labels[state?.status ?? 'empty']}
           {owner ? ' · ' + owner : ''}
-          {state?.status === 'visible' && !state.line
+          {state?.leaderStatus === 'anchor-outside'
             ? ' · Leader outside the frame'
+            : ''}
+          {state?.leaderStatus === 'anchor-covered'
+            ? ' · Anchor covered by the note'
             : ''}
         </output>
         <div className="catalog-controls">
