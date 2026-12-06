@@ -129,6 +129,38 @@ publishing returns `busy`.
 for the system clipboard. `planPasteSubgraph` pastes with fresh ids as one undo
 step. `snapToGrid` rounds world positions, for example when a node is dropped.
 
+### Place a prepared subgraph with a preview
+
+<a href="../../storybook/?path=/story/prepared-subgraph-placement--place-relay-kit" target="_self">Open the relay kit recipe</a>.
+Drag the palette button onto the Canvas, then choose **Place kit**. To use a
+keyboard, activate **Preview relay kit**, move with the arrow keys, then press
+Enter. Escape cancels the preview and restores palette focus. Dropping outside
+the Canvas also cancels. The dashed sketch shows the proposed nodes and links
+while the live graph, its focus and undo history keep their current state.
+
+This local-only recipe copies its own synthetic template into memory using
+`copySubgraph(..., { externalEdges: 'reject' })`. It snaps one anchor, then
+uses `planPasteSubgraph` to translate the whole kit and prepare fresh IDs for
+nodes and internal links. The host checks the placement area and distance from
+fixed nodes. The plan records the store revision that was previewed. If the
+graph changes before confirmation, choose a new point to prepare a new plan.
+Once confirmed, `history.apply` publishes one batch. One undo removes the
+entire kit, and redo restores its IDs and coordinates.
+
+Copy the three source panels from the story. Install matching tarballs for
+`@graphspotlight/core`, `@graphspotlight/editing`, `@graphspotlight/engine` and
+`@graphspotlight/renderer` using the [isolated consumer guide](../getting-started/isolated-consumers.md).
+In Vanilla, call `mountPreparedPlacement(container)` and call its teardown when
+the Canvas is removed. In React, render `<PreparedPlacement />` to mount and
+dispose of the same host recipe. Include the repository `LICENSE` in copied
+builds, for example as `public/GRAPHORA-LICENSE.txt` in Vite.
+
+The recipe handles one rigid translation of a known local template. It has no
+system clipboard, remote source, auto-layout or edge rerouting. The fixed-node
+distance check is specific to this fixture. Multi-resize (#211) changes the
+geometry of existing nodes. Group membership (#188) moves existing IDs into a
+container. This recipe adds new IDs and copies only the template's internal edges.
+
 ## Resize, bend points, labels and palette
 
 With `focusOnPointerDown: true` on `createDiagramTools`, an accepted resize or
