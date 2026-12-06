@@ -19,7 +19,11 @@ export async function checkIncidentInvestigation(page, { touch = false } = {}) {
     page.evaluate(() => globalThis.harborSelections)
 
   await expect(
-    root.getByRole('heading', { name: 'Harbor outage handover' })
+    root.getByRole('heading', {
+      level: 1,
+      name: 'Trace an outage across map, time and log',
+      exact: true
+    })
   ).toBeVisible()
   await root.evaluate((article) => {
     globalThis.harborSelections = []

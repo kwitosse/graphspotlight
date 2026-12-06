@@ -172,7 +172,7 @@ export function mountIncidentInvestigation(root: HTMLElement) {
   root.innerHTML = `
     <article class="incident-investigation" aria-label="Harbor incident investigation">
       <header class="incident-heading">
-        <h1>Harbor outage handover</h1>
+        <h1>Trace an outage across map, time and log</h1>
         <p>Before the ferry alert, which harbor system failed? Check the archive, then follow one incident across the map, timeline and log.</p>
       </header>
       <div class="incident-controls">
