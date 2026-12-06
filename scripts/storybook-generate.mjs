@@ -1194,6 +1194,21 @@ targets.push({
   })
 })
 targets.push({
+  relative: 'apps/storybook/src/recipes/port-callouts.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'port-callouts--inspect-port-callout',
+    kind: 'recipe',
+    task: 'visuals',
+    title: 'Inspect port markers and a viewport callout',
+    description:
+      'Anchor a directed link to model ports and compare native marker picking, a viewport leader label and Canvas and SVG exports.',
+    search:
+      'ports arrow marker edge endpoint leader viewport callout bounds PNG SVG',
+    test: 'port-callouts.spec.ts#port-callouts'
+  })
+})
+targets.push({
   relative: 'apps/storybook/src/recipes/portable-visuals.ts',
   verifyTypeEvidence: true,
   story: claim({
