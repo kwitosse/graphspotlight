@@ -720,6 +720,21 @@ targets.push({
   })
 })
 targets.push({
+  relative: 'apps/storybook/src/recipes/community-comparison.tsx',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'community-comparison--compare-boundaries',
+    kind: 'recipe',
+    task: 'explore',
+    title: 'Compare community boundaries',
+    description:
+      'Compare seeded label votes with a strong-link cutoff, inspect group membership and measure quality on the same input.',
+    search:
+      'community clustering label propagation seed resolution modularity weak connectivity bound capacity Gewicht Granularität',
+    test: 'community-comparison.spec.ts#community-comparison'
+  })
+})
+targets.push({
   relative: 'apps/storybook/src/recipes/waterpipe-capacity.tsx',
   verifyTypeEvidence: true,
   story: claim({
