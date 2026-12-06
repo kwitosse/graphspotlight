@@ -15,6 +15,7 @@ import {
   type AutomaticLabelOptions,
   type CanvasImageAsset,
   type CanvasImageVisualOptions,
+  type GraphSvgExport,
   type RenderSnapshot
 } from '@graphspotlight/renderer'
 
@@ -264,6 +265,29 @@ function mounted(labels?: AutomaticLabelOptions | true) {
 }
 
 describe('SVG label budget', () => {
+  function expectLegacyKeys(result: GraphSvgExport) {
+    // The legacy JS host validates the complete unextended Canvas result shape.
+    expect(Object.keys(result).sort()).toEqual([
+      'containsRasterImages',
+      'dataUrl',
+      'empty',
+      'fontFamilies',
+      'height',
+      'includedLayerIds',
+      'omittedLayerIds',
+      'omittedVisuals',
+      'rasterVisualIds',
+      'scale',
+      'scope',
+      'svg',
+      'type',
+      'unboundedLayerIds',
+      'viewBox',
+      'width'
+    ])
+    expect(Object.hasOwn(result, 'labelPlacementBudget')).toBe(false)
+  }
+
   it('reports only budget omissions and keeps escaped text and live picks intact', ({
     onTestFinished
   }) => {
@@ -313,7 +337,14 @@ describe('SVG label budget', () => {
     expect(pick?.label).toMatchObject({ id: label.id, ownerId: 'a' })
     const before = [...commands]
     const normal = renderer.exportSvg({ scope: 'graph', padding: 12 })
-    expect(normal).not.toHaveProperty('labelPlacementBudget')
+    expectLegacyKeys(normal)
+    const optedIn = renderer.exportSvg({
+      scope: 'graph',
+      padding: 12,
+      includeLabelPlacementBudget: true
+    })
+    expect(optedIn).toEqual(normal)
+    expectLegacyKeys(optedIn)
     expect(normal.svg).toContain('&lt;script&gt;&amp;&quot;')
     expect(normal.svg).not.toContain('<script>')
     expect(normal.svg.match(/<tspan /g)).toHaveLength(2)
@@ -321,8 +352,21 @@ describe('SVG label budget', () => {
     let elapsedMs = 0
     clock.mockImplementation(() => (elapsedMs += 20))
     for (const scope of ['viewport', 'graph'] as const) {
-      const result = renderer.exportSvg({ scope, padding: 12 })
-      expect(result.labelPlacementBudget).toEqual({
+      const options = { scope, padding: 12 }
+      const legacy = renderer.exportSvg(options)
+      expectLegacyKeys(legacy)
+      const optedOut = renderer.exportSvg({
+        ...options,
+        includeLabelPlacementBudget: false
+      })
+      expectLegacyKeys(optedOut)
+      expect(optedOut).toEqual(legacy)
+      const { labelPlacementBudget, ...result } = renderer.exportSvg({
+        ...options,
+        includeLabelPlacementBudget: true
+      })
+      expect(result).toEqual(legacy)
+      expect(labelPlacementBudget).toEqual({
         reason: 'time',
         omittedCount: 1
       })
@@ -343,8 +387,16 @@ describe('SVG label budget', () => {
     const { renderer } = mounted({ mode: 'placement', maxPlacementChecks: 1 })
     onTestFinished(() => renderer.destroy())
     renderer.render(fixture())
-    const result = renderer.exportSvg()
-    expect(result.labelPlacementBudget).toEqual({
+    const legacy = renderer.exportSvg()
+    expectLegacyKeys(legacy)
+    const optedOut = renderer.exportSvg({ includeLabelPlacementBudget: false })
+    expectLegacyKeys(optedOut)
+    expect(optedOut).toEqual(legacy)
+    const { labelPlacementBudget, ...result } = renderer.exportSvg({
+      includeLabelPlacementBudget: true
+    })
+    expect(result).toEqual(legacy)
+    expect(labelPlacementBudget).toEqual({
       reason: 'work',
       omittedCount: 1
     })
@@ -375,14 +427,14 @@ describe('SVG label budget', () => {
     expect(renderer.getLabelPlacements()?.placements[0]?.status).toBe(
       'conflict'
     )
-    expect(renderer.exportSvg()).not.toHaveProperty('labelPlacementBudget')
+    expectLegacyKeys(renderer.exportSvg({ includeLabelPlacementBudget: true }))
     renderer.render({
       ...snapshot,
       labels: [{ ...label, style: { ...label.style, visible: false } }]
     })
     let elapsedMs = 0
     clock.mockImplementation(() => (elapsedMs += 20))
-    expect(renderer.exportSvg()).not.toHaveProperty('labelPlacementBudget')
+    expectLegacyKeys(renderer.exportSvg({ includeLabelPlacementBudget: true }))
   })
 })
 

@@ -56,6 +56,8 @@ export interface GraphSvgExportOptions extends Pick<
   readonly maxElements?: number
   readonly maxBytes?: number
   readonly maxRasterPixels?: number
+  /** Include an omission warning if the final label pass runs out of budget. Defaults to false. */
+  readonly includeLabelPlacementBudget?: boolean
 }
 export interface GraphSvgVisualReference {
   readonly ownerType: 'node' | 'edge'
@@ -82,7 +84,7 @@ export interface GraphSvgExport {
   readonly rasterVisualIds: readonly GraphSvgVisualReference[]
   readonly containsRasterImages: boolean
   readonly fontFamilies: readonly string[]
-  /** Present only when the final SVG placement pass omitted labels due to a budget. */
+  /** Present only when requested and the final SVG placement pass omitted labels due to a budget. */
   readonly labelPlacementBudget?: {
     /** Work is the placement-check limit. Time is the elapsed placement limit. */
     readonly reason: 'time' | 'work'
@@ -508,7 +510,10 @@ export function paintSvgSnapshot<N, E>(input: {
   writer.append('</svg>', 0)
   const svg = writer.toString(),
     info = layers.exportInfo()
-  const budget = input.labelPlacementReport?.exhausted
+  const budget =
+    options.includeLabelPlacementBudget === true
+      ? input.labelPlacementReport?.exhausted
+      : null
   let omittedCount = 0
   if (budget && input.labelPlacementReport) {
     for (const placement of input.labelPlacementReport.placements)

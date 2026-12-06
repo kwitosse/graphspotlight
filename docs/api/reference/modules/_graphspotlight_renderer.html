@@ -264,12 +264,13 @@ clear it. <code>placeRenderLabels(snapshot, measure, options)</code> exposes the
 with an application metrics provider. See
 <a href="../media/automatic-label-placement.md">automatic label placement</a>
 for defaults, fonts, candidate limits and explicit layout centers.</p>
-<p>SVG export returns an optional <code>labelPlacementBudget</code> with the limit
-(<code>time</code> or <code>work</code>) and the <code>omittedCount</code> from its own final placement pass.
-It counts labels the pass skipped after reaching the limit. Hidden labels,
-zoom suppression and collision omissions are separate placement outcomes.
-Hosts can display the diagnostic alongside the completed SVG, as the
-obstacle routing example (<code>examples/vanilla/obstacle-routing/</code>) does.</p>
+<p>Use <code>exportSvg({ includeLabelPlacementBudget: true })</code> to receive
+<code>labelPlacementBudget</code> when the final SVG placement pass reaches its time or
+work limit and omits labels. The report gives the limit and <code>omittedCount</code>.
+Hidden labels, zoom suppression and collision omissions are separate
+placement outcomes. Default exports keep their existing result shape, and
+the option preserves SVG contents and placement limits. The obstacle routing
+example (<code>examples/vanilla/obstacle-routing/</code>) displays the diagnostic.</p>
 <h2 id="edge-dashes-and-endpoint-markers" class="tsd-anchor-link">Edge dashes and endpoint markers<a href="#edge-dashes-and-endpoint-markers" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h2>
 <p>Edge styles accept bounded <code>strokeDash</code>/<code>strokeDashOffset</code> in CSS pixels and
 independent <code>startMarker</code>/<code>endMarker</code> shape/size configurations. Canvas, SVG,

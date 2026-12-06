@@ -37,6 +37,10 @@ See [project status](docs/project-status.md) and [release policy](docs/releases.
 - JSON/CSV/TSV, bounded GraphML/static GEXF, explicit Graphology capture/pull and
   independently editable consumer payloads.
 - Browser image/SVG export and packaged Node/Chromium PNG/SVG/single-page PDF jobs.
+- SVG hosts can opt in with `includeLabelPlacementBudget: true` to report
+  the time or work limit and count of labels omitted by the final placement
+  pass. Default exports retain their existing result keys and SVG output. The
+  obstacle routing example displays the optional report next to the download.
 - Pure geographic anchor diagnostics and an optional flat MapLibre 6.19.0
   presentation/controller, with explicit projection/picking, scoped lifecycle
   and unsupported states; broader geographic workflows remain separate.
