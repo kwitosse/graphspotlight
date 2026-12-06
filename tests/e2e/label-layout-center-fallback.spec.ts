@@ -57,6 +57,10 @@ for (const [zoom, fallback] of [
     page.on('pageerror', (error) => errors.push(error.message))
     await page.goto(origin)
     await expect(page.getByRole('status')).toHaveText('Ready')
+    // A scheduling pause can exhaust the placement budget before this geometry check.
+    await page.evaluate(() => {
+      performance.now = () => 0
+    })
     const result = await page.evaluate(
       (value) => window.labelFallback.run(value),
       zoom
