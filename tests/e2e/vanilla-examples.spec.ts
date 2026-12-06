@@ -12,6 +12,7 @@ interface ExampleManifestEntry {
   readonly title: string
   readonly section: string
   readonly path: string
+  readonly previewPath: string
 }
 
 interface CanvasSummary {
@@ -41,6 +42,37 @@ const examples = manifest.examples.map((example) => ({
   url: `/${example.path.replace(/^examples\//, '')}/`
 }))
 
+const vanillaGallery = '/gallery/?section=vanilla#examples'
+const canonicalPages = new Map([
+  [
+    'vanilla-subtree-packing',
+    {
+      title: 'GraphSpotlight · Compact Subtree Packing',
+      heading: 'Compare subtree packing'
+    }
+  ],
+  [
+    'vanilla-elk-layout',
+    {
+      title: 'GraphSpotlight pipeline layouts',
+      heading: 'Explore a release pipeline'
+    }
+  ],
+  [
+    'vanilla-centrality-comparison',
+    {
+      title: 'GraphSpotlight · Compare Network Centrality',
+      heading: 'Compare network centrality'
+    }
+  ]
+])
+
+function galleryPreviewLink(page: Page, example: ExampleManifestEntry) {
+  return page
+    .locator(`#examples-list [data-example-id="${example.id}"]:visible`)
+    .getByRole('link', { name: `Open example: ${example.title}`, exact: true })
+}
+
 test.describe('vanilla browser examples', () => {
   for (const example of examples) {
     test(`${example.id} loads and renders a nonblank graph`, async ({
@@ -50,10 +82,29 @@ test.describe('vanilla browser examples', () => {
       if (example.id === 'vanilla-geographic-infrastructure')
         await stubOpenFreeMap(page)
 
-      await page.goto(example.url)
-
-      await expect(page).toHaveTitle(/Graphora/)
-      await expect(page.getByRole('heading').first()).toBeVisible()
+      const canonicalPage = canonicalPages.get(example.id)
+      if (canonicalPage) {
+        await page.goto(vanillaGallery)
+        const link = galleryPreviewLink(page, example)
+        await expect(link).toHaveAttribute('href', example.previewPath)
+        const destination = new URL(example.previewPath, page.url())
+        await link.focus()
+        await expect(link).toBeFocused()
+        await link.press('Enter')
+        await expect(page).toHaveURL(destination.href)
+        await expect(page).toHaveTitle(canonicalPage.title)
+        await expect(
+          page.getByRole('heading', {
+            level: 1,
+            name: canonicalPage.heading,
+            exact: true
+          })
+        ).toBeVisible()
+      } else {
+        await page.goto(example.url)
+        await expect(page).toHaveTitle(/Graphora/)
+        await expect(page.getByRole('heading').first()).toBeVisible()
+      }
       const canvases = page.locator(
         'canvas[data-graphora-renderer="canvas-2d"]'
       )
@@ -65,7 +116,9 @@ test.describe('vanilla browser examples', () => {
     })
   }
 
-  test('manifest entries are covered by browser smoke tests', () => {
+  test('manifest entries are covered by browser smoke tests', async ({
+    page
+  }) => {
     expect(examples.map((example) => example.id)).toEqual([
       'vanilla-waterpipe',
       'vanilla-network-topology',
@@ -75,6 +128,7 @@ test.describe('vanilla browser examples', () => {
       'vanilla-layout-updates',
       'vanilla-layout-lab',
       'vanilla-version-comparison',
+      'vanilla-subtree-packing',
       'vanilla-structural-layouts',
       'vanilla-team-lanes',
       'vanilla-dependency-flow',
@@ -102,6 +156,7 @@ test.describe('vanilla browser examples', () => {
       'vanilla-obstacle-routing',
       'vanilla-elk-layout',
       'vanilla-hop-rings',
+      'vanilla-centrality-comparison',
       'vanilla-bounded-traversal',
       'vanilla-layers',
       'vanilla-csv-import',
@@ -113,6 +168,20 @@ test.describe('vanilla browser examples', () => {
       'vanilla-investigation-story',
       'vanilla-spatial'
     ])
+
+    await page.goto(vanillaGallery)
+    await expect(
+      page.getByRole('button', { name: 'Vanilla JavaScript', exact: true })
+    ).toHaveAttribute('aria-pressed', 'true')
+    await expect(
+      page.locator('#examples-list [data-example-id]:visible')
+    ).toHaveCount(examples.length)
+    for (const example of examples) {
+      await expect(galleryPreviewLink(page, example)).toHaveAttribute(
+        'href',
+        example.previewPath
+      )
+    }
   })
 
   test('data roundtrip applies edits and preserves the last valid graph on errors', async ({

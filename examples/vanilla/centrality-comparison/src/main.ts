@@ -27,7 +27,7 @@ const format = new Intl.NumberFormat('en', { maximumFractionDigits: 3 })
 
 const engine = createGraphEngine({
   graph: districtRoutes,
-  renderer: new DemoShellRenderer(),
+  renderer: new DemoShellRenderer({ labels: { minZoom: 0 } }),
   theme: {
     node: { radius: 13, fill: '#cddbe6', stroke: '#475569', strokeWidth: 2 },
     edge: { stroke: '#64748b', strokeWidth: 1.8 },
