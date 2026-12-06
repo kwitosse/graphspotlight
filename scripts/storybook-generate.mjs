@@ -1579,6 +1579,21 @@ targets.push({
   })
 })
 targets.push({
+  relative: 'apps/storybook/src/recipes/local-cut-paste.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'local-cut-paste--intake-to-review',
+    kind: 'recipe',
+    task: 'edit',
+    title: 'Cut from Intake and confirm paste into Review',
+    description:
+      'Inspect the original and reserved IDs, cancel the cut or confirm the transfer in one graph batch.',
+    search:
+      'delayed cut paste confirmation source destination host local clipboard collision stale',
+    test: 'local-cut-paste.spec.ts#local-cut-paste'
+  })
+})
+targets.push({
   relative: 'apps/storybook/src/recipes/subgraph-edit-history.ts',
   verifyTypeEvidence: true,
   story: claim({
