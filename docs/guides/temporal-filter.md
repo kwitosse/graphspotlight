@@ -106,3 +106,44 @@ is.
   control in the example works with the keyboard and nothing animates, so
   reduced motion needs no special path.
 - The full contract is in `product/specs/temporal-filter-timeline.md`.
+
+## Place events on a fixed UTC axis
+
+[Explore dependencies on a fixed UTC axis](../../storybook/?path=/story/utc-time-lanes--explore-dependencies)
+positions a synthetic two-day workflow. The optional host recipe uses a
+regular graph with prepared positions and Engine view filters. The
+lifetime filter above serves the separate task of showing what was active.
+
+- The axis starts at `2026-04-14T00:00:00Z` and ends just before
+  `2026-04-16T00:00:00Z`. Elapsed UTC hours are always multiplied by 36
+  world units. The plot keeps its scale and width while filtering. Scroll
+  horizontally with touch, the keyboard or the Earlier and Later buttons.
+- The host declares the Intake, Processing and Release lanes in that
+  order. Simultaneous events share the same X. Within a lane and instant,
+  their original string IDs determine row order. Rows and lane heights are
+  computed from the full fixture before filtering.
+- The recipe accepts a real `YYYY-MM-DDTHH:mm:ssZ` or
+  `YYYY-MM-DDTHH:mm:ss.sssZ`. The host can normalize offsets upstream.
+  Missing times, other formats, impossible dates, unknown lanes and
+  out-of-range events are listed as unplaced. A dependency to an unplaced
+  event is listed with its original ID. Repeated IDs and unknown endpoints
+  are input errors.
+- A directed dependency that goes backward in time is flagged and stays
+  selectable under its original ID. It keeps both endpoints and the
+  timestamps they supplied. Simultaneous endpoints are allowed.
+- Day filters are half-open and hide dependencies whose endpoints are
+  filtered out. The position data and scroll offset stay fixed. Selection
+  survives while the dependency is visible. The native dependency list
+  also works with the keyboard.
+
+To copy the example, take the recipe and adjacent CSS from the story. Install
+matching versions of `@graphspotlight/core`, `@graphspotlight/engine` and
+`@graphspotlight/renderer`. Call `mountUtcTimeLanes(element)` and run its
+returned cleanup on unmount.
+
+The recipe is bounded to a two-day event window, 64 events and 128
+dependencies. It stacks exact simultaneous ties; close but distinct times can
+still overlap visually. The event and dependency lists retain the corresponding
+details. The host owns timestamp normalization, lane definitions and
+interpretation of chronology conflicts. Calendars, durations, editing and
+dependency scheduling are separate workflows.
