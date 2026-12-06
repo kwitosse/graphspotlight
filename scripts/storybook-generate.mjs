@@ -705,6 +705,22 @@ targets.push({
   })
 })
 targets.push({
+  relative: 'apps/storybook/src/recipes/proof-decision.tsx',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'proof-decision--follow-checklist-outcome',
+    kind: 'recipe',
+    task: 'integration',
+    title: 'Follow a proof checklist outcome',
+    description:
+      'Switch one host-owned checklist input. Follow the labeled outcome and download the two directed branches as SVG.',
+    search:
+      'diagram profile decision tree flowchart checklist gate outcome branching directed SVG keyboard',
+    test: 'proof-decision.spec.ts#proof-decision',
+    links: ['../docs/guides/diagram-profiles.html']
+  })
+})
+targets.push({
   relative: 'apps/storybook/src/recipes/mandatory-intermediates.ts',
   verifyTypeEvidence: true,
   story: claim({
@@ -1560,6 +1576,21 @@ targets.push({
     search:
       'group membership native list keyboard move cancel focus history undo redo source identity',
     test: 'group-membership-edit.spec.ts#move-one-service'
+  })
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/local-cut-paste.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'local-cut-paste--intake-to-review',
+    kind: 'recipe',
+    task: 'edit',
+    title: 'Cut from Intake and confirm paste into Review',
+    description:
+      'Inspect the original and reserved IDs, cancel the cut or confirm the transfer in one graph batch.',
+    search:
+      'delayed cut paste confirmation source destination host local clipboard collision stale',
+    test: 'local-cut-paste.spec.ts#local-cut-paste'
   })
 })
 targets.push({

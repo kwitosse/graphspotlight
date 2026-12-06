@@ -153,6 +153,17 @@ from the same revision if you need that example.
 Copy the tarballs and `revision.txt` from that directory. If packing fails,
 resolve the error and create a fresh complete set before installing.
 
+## Export a filtered service graph locally
+
+The <a href="../../storybook/?path=/story/csv-export--export-tables" target="_self">Storybook CSV export example</a>
+includes the copyable TypeScript fixture. For an editable Node.js project with
+both matching SDK tarballs, see `examples/vanilla/local-csv-recipe/README.md`.
+An authorized checkout can create and check the archive with:
+
+```sh
+node scripts/check-csv-export-consumer.mjs --export /tmp/local-csv-recipe.tgz
+```
+
 ## Reproduce the repository checks
 
 Run `pnpm consumer:first-graph:check` to install the same React and Vanilla

@@ -50,3 +50,5 @@ pnpm test:e2e:built tests/e2e/documentation-references.spec.ts
 
 The examples retain their own UI and presets. See the
 [SDK boundaries](../concepts/sdk-boundaries.md) for application ownership.
+
+For domain-specific diagram choices, see [diagram profiles](diagram-profiles.md).
