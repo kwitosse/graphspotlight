@@ -937,6 +937,37 @@ for (const file of ['elk-arrangement', 'elk-arrangement-worker']) {
   })
 }
 targets.push({
+  relative: 'apps/storybook/src/recipes/hidden-relay-bridges.tsx',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'hidden-relay-bridges--trace-original-transfers',
+    kind: 'recipe',
+    task: 'explore',
+    title: 'Trace a hidden relay',
+    description:
+      'Hide transfer relays, inspect the original directed witness and restore its intermediate nodes.',
+    search:
+      'explicit filter virtual bridge hidden intermediate source edge ID shortest directed witness provenance parallel cycle',
+    test: 'hidden-relay-bridges.spec.ts#hidden-relay-bridges'
+  })
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/hierarchical-port-placement.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'hierarchical-port-placement--compare-fixed-ports',
+    kind: 'recipe',
+    task: 'layout',
+    title: 'Place a pipeline by its ports',
+    description:
+      'Compare node-endpoint placement to fixed and alternative outlets with stable parallel edge endpoints and a rejected occupied outlet.',
+    search:
+      'ELK worker hierarchical fixed position port placement swap ports alternative side parallel edges',
+    test: 'hierarchical-port-placement.spec.ts#hierarchical-port-placement',
+    links: ['../docs/guides/hierarchical-port-placement.html']
+  })
+})
+targets.push({
   relative: 'apps/storybook/src/recipes/semantic-publishing.ts',
   verifyTypeEvidence: true,
   story: claim({

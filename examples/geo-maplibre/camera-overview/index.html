@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Date-line relay network</title>
+  </head>
+  <body>
+    <main>
+      <h1>Date-line relay network</h1>
+      <p>Pan or zoom the map to see its viewport on the world overview.</p>
+      <button type="button" id="show-topology" disabled>Show topology</button>
+      <div class="workspace">
+        <section aria-label="Network presentation">
+          <div id="stage" data-mode="geo">
+            <div id="map"></div>
+            <div id="graph"></div>
+          </div>
+          <p id="presentation" role="status">Loading synthetic map…</p>
+          <p id="camera" aria-live="off" aria-label="Map camera"></p>
+        </section>
+        <aside aria-label="Geographic overview">
+          <h2>World overview</h2>
+          <div id="world" aria-hidden="true">
+            <div id="world-land"></div>
+            <div id="world-locations"></div>
+            <div id="world-viewport"></div>
+          </div>
+          <p id="overview-note" role="status">Waiting for map camera.</p>
+          <p id="source-locations"></p>
+          <button type="button" id="return" disabled>Return to map</button>
+        </aside>
+      </div>
+      <p id="credit">Synthetic date-line survey</p>
+    </main>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>
