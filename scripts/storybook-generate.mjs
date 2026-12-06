@@ -952,6 +952,21 @@ targets.push({
   })
 })
 targets.push({
+  relative: 'apps/storybook/src/recipes/persistent-note-leader.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'persistent-note-leader--follow-source',
+    kind: 'recipe',
+    task: 'edit',
+    title: 'Keep a note attached to its source relay',
+    description:
+      'Save a note with its original source ID and follow its leader across drag, layout, zoom, filtering and export.',
+    search:
+      'persistent annotation source id plain text note leader drag saved filter Canvas PNG SVG cropped export',
+    test: 'persistent-note-leader.spec.ts#persistent-note-leader'
+  })
+})
+targets.push({
   relative: 'apps/storybook/src/recipes/annotation-ledger.ts',
   verifyTypeEvidence: true,
   story: claim({
@@ -1350,6 +1365,22 @@ targets.push({
   })
 })
 targets.push({
+  relative: 'apps/storybook/src/recipes/node-signal.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'node-signal--acknowledge-message',
+    kind: 'recipe',
+    task: 'visuals',
+    title: 'Acknowledge one message',
+    description:
+      'Show one temporary pass-through contour with a static reduced-motion alternative, independent hover and selection, and explicit PNG and SVG omissions.',
+    search:
+      'temporary outline halo acknowledgement event reduced motion pass-through picking cancel dispose export',
+    test: 'node-signal.spec.ts#node-signal',
+    links: ['../docs/guides/node-signal.html']
+  })
+})
+targets.push({
   relative: 'apps/storybook/src/recipes/node-badge-actions.ts',
   verifyTypeEvidence: true,
   story: claim({
@@ -1467,6 +1498,21 @@ targets.push({
     search:
       'edge split insert node directed ports metadata proposal reject stale atomic transaction undo redo observer',
     test: 'edge-split.spec.ts#edge-split'
+  })
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/group-selection.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'group-selection--assign-selection',
+    kind: 'recipe',
+    task: 'edit',
+    title: 'Preview and assign selected nodes to a group',
+    description:
+      'Review multiple original node IDs, confirm one membership batch, and replay it without replacing unrelated host changes.',
+    search:
+      'group membership reparent nested group node multiselection preview cancel atomic undo redo reconcile keyboard',
+    test: 'group-selection.spec.ts#group-selection'
   })
 })
 targets.push({

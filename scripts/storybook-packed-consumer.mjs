@@ -9,7 +9,9 @@ import { withPackedConsumer } from './packed-consumer.mjs'
 import { catalog, inventory, readJson, root } from './storybook-inventory.mjs'
 import { publicTypeValues } from './storybook-type-values.mjs'
 
-const recipes = path.join(root, 'apps/storybook/src/recipes')
+const recipeDirectory = 'apps/storybook/src/recipes'
+const recipes = path.join(root, recipeDirectory)
+const compiledRecipes = './compiled/' + recipeDirectory
 
 async function verifyInlineLabels(consumer) {
   const bundle = await build({
@@ -22,7 +24,7 @@ async function verifyInlineLabels(consumer) {
       contents: `
         import { GraphStore } from '@graphspotlight/core'
         import { GRAPHORA_STYLE_ATTRIBUTE } from '@graphspotlight/renderer'
-        import { mountInlineNodeLabels } from './compiled/inline-node-labels.js'
+        import { mountInlineNodeLabels } from '${compiledRecipes}/inline-node-labels.js'
 
         class SharedLabelStore extends GraphStore {
           applyBatch(operations, options) {
@@ -183,7 +185,7 @@ async function verifyPackedGroups(consumer) {
     stdin: {
       resolveDir: consumer,
       contents: `
-        import { mountPackedGroups } from './compiled/packed-groups.js'
+        import { mountPackedGroups } from '${compiledRecipes}/packed-groups.js'
 
         const mounted = mountPackedGroups(document.querySelector('#inventory'), {
           graph: {
@@ -263,17 +265,23 @@ async function verifyPackedGroups(consumer) {
 await withPackedConsumer(
   root,
   async ({ consumer, run }) => {
-    await cp(recipes, path.join(consumer, 'recipes'), { recursive: true })
+    // Preserve the paths used when story recipes are copied with shared helpers.
+    const consumerRecipes = path.join(consumer, recipeDirectory)
+    await cp(recipes, consumerRecipes, { recursive: true })
+    const temporalWindow = 'examples/shared/temporal-window.ts'
+    const consumerTemporalWindow = path.join(consumer, temporalWindow)
+    await mkdir(path.dirname(consumerTemporalWindow), { recursive: true })
+    await cp(path.join(root, temporalWindow), consumerTemporalWindow)
     await cp(
       path.join(root, 'examples/vanilla/subtree-packing/src/recipe.ts'),
-      path.join(consumer, 'recipes/subtree-packing.ts')
+      path.join(consumerRecipes, 'subtree-packing.ts')
     )
     await cp(
       path.join(root, 'examples/vanilla/centrality-comparison/src/recipe.ts'),
-      path.join(consumer, 'recipes/centrality-comparison.ts')
+      path.join(consumerRecipes, 'centrality-comparison.ts')
     )
-    const files = (await readdir(path.join(consumer, 'recipes'))).filter(
-      (file) => /\.tsx?$/.test(file)
+    const files = (await readdir(consumerRecipes)).filter((file) =>
+      /\.tsx?$/.test(file)
     )
     assert.ok(files.length)
     const types = publicTypeValues(
@@ -281,7 +289,7 @@ await withPackedConsumer(
       readJson(path.join(catalog, 'coverage/type-values.json'))
     )
     await writeFile(
-      path.join(consumer, 'recipes/public-type-values.ts'),
+      path.join(consumerRecipes, 'public-type-values.ts'),
       types.source
     )
     const compilerArgs = [
@@ -309,7 +317,7 @@ await withPackedConsumer(
         ...compilerArgs,
         '--exactOptionalPropertyTypes',
         '--noEmit',
-        ...exactOptionalRecipes.map((file) => 'recipes/' + file)
+        ...exactOptionalRecipes.map((file) => recipeDirectory + '/' + file)
       ],
       consumer
     )
@@ -317,10 +325,12 @@ await withPackedConsumer(
       process.execPath,
       [
         ...compilerArgs,
+        '--rootDir',
+        '.',
         '--outDir',
         'compiled',
-        ...files.map((file) => 'recipes/' + file),
-        'recipes/public-type-values.ts'
+        ...files.map((file) => recipeDirectory + '/' + file),
+        recipeDirectory + '/public-type-values.ts'
       ],
       consumer
     )
@@ -332,23 +342,23 @@ await withPackedConsumer(
         "import assert from 'node:assert/strict';\n" +
           "import { log } from 'node:console';\n" +
           "import { chromium } from 'playwright';\n" +
-          "import { inspectExportFormats } from './compiled/export-job.js';\n" +
+          `import { inspectExportFormats } from '${compiledRecipes}/export-job.js';\n` +
           "import { realpathSync } from 'node:fs';\n" +
           "import { fileURLToPath } from 'node:url';\n" +
           "import { createGraphEngine } from '@graphspotlight/engine';\n" +
-          "import { cards, connections, cardPadding, createPackingLayout } from './compiled/subtree-packing.js';\n" +
-          "import { compareDistrictCentrality } from './compiled/centrality-comparison.js';\n" +
-          "import { inspectServiceCores } from './compiled/k-core.js';\n" +
-          "import { inspectGraphJson, graphJsonPresets } from './compiled/graph-json.js';\n" +
-          "import { arrangeServices } from './compiled/worker-layout.js';\n" +
-          "import { inspectExportRequest } from './compiled/export-request-validation.js';\n" +
-          "import { arrangeOverBudget } from './compiled/force-fallback.js';\n" +
-          "import { inspectGraphMl, graphMlSample } from './compiled/graphml-exchange.js';\n" +
-          "import { inspectGexf, gexfSample } from './compiled/gexf-exchange.js';\n" +
-          "import { inspectGraphologyExport, inspectGraphologyPull } from './compiled/graphology-contracts.js';\n" +
-          "import { inspectSemanticPublication } from './compiled/semantic-publishing.js';\n" +
-          "import { inspectGeoPreflight } from './compiled/geo-preflight.js';\n" +
-          "import { inspectAnalysisFreshness } from './compiled/analysis-freshness.js';\n" +
+          `import { cards, connections, cardPadding, createPackingLayout } from '${compiledRecipes}/subtree-packing.js';\n` +
+          `import { compareDistrictCentrality } from '${compiledRecipes}/centrality-comparison.js';\n` +
+          `import { inspectServiceCores } from '${compiledRecipes}/k-core.js';\n` +
+          `import { inspectGraphJson, graphJsonPresets } from '${compiledRecipes}/graph-json.js';\n` +
+          `import { arrangeServices } from '${compiledRecipes}/worker-layout.js';\n` +
+          `import { inspectExportRequest } from '${compiledRecipes}/export-request-validation.js';\n` +
+          `import { arrangeOverBudget } from '${compiledRecipes}/force-fallback.js';\n` +
+          `import { inspectGraphMl, graphMlSample } from '${compiledRecipes}/graphml-exchange.js';\n` +
+          `import { inspectGexf, gexfSample } from '${compiledRecipes}/gexf-exchange.js';\n` +
+          `import { inspectGraphologyExport, inspectGraphologyPull } from '${compiledRecipes}/graphology-contracts.js';\n` +
+          `import { inspectSemanticPublication } from '${compiledRecipes}/semantic-publishing.js';\n` +
+          `import { inspectGeoPreflight } from '${compiledRecipes}/geo-preflight.js';\n` +
+          `import { inspectAnalysisFreshness } from '${compiledRecipes}/analysis-freshness.js';\n` +
           "assert.ok(realpathSync(fileURLToPath(import.meta.resolve('@graphspotlight/core'))).startsWith(process.cwd() + '/node_modules/'));\n" +
           'assert.equal(inspectGraphJson(graphJsonPresets.Valid).nodeCount, 2);\n' +
           "assert.equal(inspectGraphJson(graphJsonPresets['Missing edge target']).code, 'MISSING_EDGE_TARGET');\n" +
@@ -388,6 +398,52 @@ await withPackedConsumer(
       consumer
     )
     const runtime = JSON.parse(probe)
+    runtime.groupAssignment = JSON.parse(
+      run(
+        process.execPath,
+        [
+          '--input-type=module',
+          '-e',
+          `
+        import assert from 'node:assert/strict'
+        import { realpathSync } from 'node:fs'
+        import { fileURLToPath } from 'node:url'
+        import { reconcileGraph } from '@graphspotlight/core'
+        import { createGroupAssignmentExample } from '${compiledRecipes}/group-selection.js'
+        const installed = realpathSync(fileURLToPath(import.meta.resolve('@graphspotlight/editing')))
+        assert.ok(installed.startsWith(process.cwd() + '/node_modules/'), installed)
+        const { store, assignment } = createGroupAssignmentExample()
+        const before = store.snapshot()
+        const edges = store.getEdges()
+        assignment.select(['1', 'cache'])
+        assert.equal(assignment.propose('staging').status, 'preview')
+        const rejection = assignment.select([1, 'no-such-service', 'cache'])
+        assert.equal(rejection.status, 'invalid')
+        assert.match(rejection.message, /no-such-service/)
+        assert.deepEqual(assignment.selection(), { source: [1, 'cache'], visible: [1, 'cache'] })
+        assert.deepEqual(assignment.confirm(), rejection)
+        assert.deepEqual(assignment.propose('billing'), rejection)
+        assert.deepEqual(store.snapshot(), before)
+        assert.equal(assignment.getHistory().undoCount, 0)
+        assert.equal(assignment.select(['1', 'cache']).status, 'selected')
+        assert.equal(assignment.confirm().status, 'empty')
+        assert.deepEqual(assignment.propose('billing').preview.moves, [{ id: 1, from: null }, { id: 'cache', from: 'staging' }])
+        assert.equal(assignment.confirm().status, 'applied')
+        assert.equal(assignment.getHistory().undoCount, 1)
+        reconcileGraph(store, { nodes: [{ id: 'audit', label: 'Host audit' }] }, { mode: 'upsert' })
+        assert.ok(assignment.undo().ok)
+        assert.equal(store.getNode('audit').label, 'Host audit')
+        assert.equal(store.getNode('cache').attributes.parent, 'staging')
+        assert.ok(assignment.redo().ok)
+        assert.equal(store.getNode(1).attributes.parent, 'billing')
+        assert.deepEqual(store.getEdges(), edges)
+        assignment.dispose()
+        console.log(JSON.stringify({ result: 'passed', moved: [1, 'cache'], invalidSelection: 'rejected', unrelatedHostEdit: 'preserved' }))
+      `
+        ],
+        consumer
+      )
+    )
     runtime.packedGroups = await verifyPackedGroups(consumer)
     const inlineLabels = await verifyInlineLabels(consumer)
     runtime.inlineLabelRejection = inlineLabels.rejection
