@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Offline harbor survey</title>
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>Offline harbor survey</h1>
+        <p>
+          Compare two local chart styles and follow the same three service
+          locations.
+        </p>
+      </header>
+      <div class="toolbar">
+        <label>
+          Chart style
+          <select id="variant" disabled>
+            <option value="day">Day chart</option>
+            <option value="night">Night chart</option>
+            <option value="unavailable">Unavailable survey</option>
+          </select>
+        </label>
+        <button type="button" id="export-map" disabled>
+          Export map and graph (PNG)
+        </button>
+      </div>
+      <p id="survey-status" role="status">Loading local vector survey…</p>
+      <div class="workspace">
+        <section class="chart" aria-label="Harbor chart">
+          <div id="map"></div>
+          <p id="credit">Local synthetic harbor survey</p>
+        </section>
+        <section class="locations" aria-label="Graph locations">
+          <h2>Service locations</h2>
+          <ul id="nodes"></ul>
+          <p id="selection" role="status">No location selected.</p>
+          <button type="button" id="focus" disabled>
+            Focus selected location
+          </button>
+        </section>
+      </div>
+      <p id="export-result" role="status"></p>
+    </main>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

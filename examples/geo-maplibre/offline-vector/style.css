@@ -1,0 +1,94 @@
+:root {
+  color: #182e40;
+  background: #f3f7f6;
+  font-family: system-ui, sans-serif;
+}
+
+body {
+  margin: 0;
+}
+
+main {
+  max-width: 60rem;
+  margin: 1.5rem auto;
+  padding-inline: 1rem;
+}
+
+h1,
+h2,
+p {
+  margin-block: 0 0.65rem;
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-block: 1rem;
+}
+
+.toolbar label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+:is(button, select) {
+  min-height: 42px;
+  max-width: 100%;
+  padding: 0.35rem 0.65rem;
+  border: 1px solid #74899a;
+  border-radius: 0.35rem;
+  color: inherit;
+  background: #fff;
+  font: inherit;
+}
+
+button[aria-pressed='true'] {
+  color: #fff;
+  background: #185076;
+}
+
+button:disabled,
+select:disabled {
+  opacity: 0.6;
+}
+
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(11rem, 1fr);
+  gap: 1rem;
+}
+
+#map {
+  position: relative;
+  height: clamp(17rem, 52vh, 23rem);
+  border-radius: 0.55rem;
+  background: #e1e8ee;
+}
+
+#credit {
+  margin-top: 0.5rem;
+  font-size: 0.85rem;
+}
+
+.graph-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+#nodes {
+  display: grid;
+  gap: 0.35rem;
+  padding: 0;
+  list-style: none;
+}
+
+@media (max-width: 650px) {
+  .workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
