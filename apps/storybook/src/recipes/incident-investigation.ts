@@ -5,7 +5,7 @@ import {
   parseInstant,
   type TemporalEvent,
   type TemporalQuery
-} from '../../../../examples/shared/temporal-window'
+} from '../../../../examples/shared/temporal-window.js'
 import './incident-investigation.css'
 
 interface Incident extends TemporalEvent {
