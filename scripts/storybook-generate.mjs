@@ -1563,6 +1563,21 @@ targets.push({
   })
 })
 targets.push({
+  relative: 'apps/storybook/src/recipes/prepared-subgraph-placement.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'prepared-subgraph-placement--place-relay-kit',
+    kind: 'recipe',
+    task: 'edit',
+    title: 'Place a prepared subgraph with a preview',
+    description:
+      'Preview a local relay kit on a grid, reject stale positions and confirm the remapped nodes and links in one undoable edit.',
+    search:
+      'palette prepared subgraph component drag drop snap clipboard keyboard local preview stale cancel focus undo',
+    test: 'prepared-subgraph-placement.spec.ts#prepared-subgraph-placement'
+  })
+})
+targets.push({
   relative: 'apps/storybook/src/recipes/edge-split.ts',
   verifyTypeEvidence: true,
   story: claim({
