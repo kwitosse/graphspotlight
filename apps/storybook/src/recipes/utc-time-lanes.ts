@@ -161,6 +161,12 @@ const fixture = [
     at: '2026-04-14T00:00:00Z'
   },
   { id: 'check', label: 'Check', lane: 'work', at: '2026-04-14T06:00:00Z' },
+  {
+    id: 'check-retry',
+    label: 'Check',
+    lane: 'work',
+    at: '2026-04-14T06:01:00Z'
+  },
   { id: 'index', label: 'Index', lane: 'work', at: '2026-04-14T06:00:00Z' },
   {
     id: 'assemble',
@@ -192,6 +198,7 @@ const dependencies = [
   { id: 'dispatch-check', source: 'dispatch', target: 'check' },
   { id: 'check-index', source: 'check', target: 'index' },
   { id: 'check-assemble', source: 'check', target: 'assemble' },
+  { id: 'retry-assemble', source: 'check-retry', target: 'assemble' },
   { id: 'assemble-publish', source: 'assemble', target: 'publish' },
   { id: 'publish-rollback', source: 'publish', target: 'rollback' },
   { id: 'signoff-publish', source: 'signoff', target: 'publish' }
@@ -383,11 +390,17 @@ export function mountUtcTimeLanes(host: HTMLElement) {
     }
     edges.replaceChildren()
     edgeButtons.clear()
-    for (const edge of view.edges) {
-      const item = make('li')
+    const labelCounts = new Map<string, number>()
+    const dependencies = view.edges.map((edge) => {
       const conflict = edge.data?.backward ? ' (time conflict)' : ''
+      const label = `${names.get(edge.source)} → ${names.get(edge.target)}${conflict}`
+      labelCounts.set(label, (labelCounts.get(label) ?? 0) + 1)
+      return { edge, label }
+    })
+    for (const { edge, label } of dependencies) {
+      const item = make('li')
       const action = button(
-        `${names.get(edge.source)} → ${names.get(edge.target)}${conflict}`
+        labelCounts.get(label) === 1 ? label : `${label} · ID ${edge.id}`
       )
       action.dataset.dependencyId = String(edge.id)
       action.addEventListener('click', () =>

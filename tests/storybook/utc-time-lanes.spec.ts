@@ -17,7 +17,7 @@ test('utc-time-lanes preserves time, stable IDs and visible dependencies while f
   const checkIndex = page.locator('[data-dependency-id="check-index"]')
   const conflict = page.locator('[data-dependency-id="publish-rollback"]')
   await expect(page.getByRole('status')).toHaveText(
-    '6 events, 5 dependencies · 36 world units per UTC hour.'
+    '7 events, 6 dependencies · 36 world units per UTC hour.'
   )
   await expect(check).toHaveAttribute('data-world-x', '216')
   await expect(index).toHaveAttribute('data-world-x', '216')
@@ -52,7 +52,7 @@ test('utc-time-lanes preserves time, stable IDs and visible dependencies while f
 
   await window.selectOption({ label: '14 April' })
   await expect(page.getByRole('status')).toHaveText(
-    '4 events, 3 dependencies · 36 world units per UTC hour.'
+    '5 events, 4 dependencies · 36 world units per UTC hour.'
   )
   await expect(check).toHaveAttribute('data-world-x', '216')
   await expect(checkIndex).toHaveAttribute('aria-pressed', 'true')
@@ -79,6 +79,40 @@ test('utc-time-lanes preserves time, stable IDs and visible dependencies while f
   await expect
     .poll(() => scroll.evaluate((node) => node.scrollLeft))
     .toBeGreaterThan(beforeArrow)
+})
+
+test('utc-time-lanes distinguishes overlapping Check dependencies by their original IDs', async ({
+  page
+}) => {
+  await page.goto(story)
+  const events = page.getByRole('list', { name: 'Visible events' })
+  const first = events.locator('[data-event-id="check"]')
+  const retry = events.locator('[data-event-id="check-retry"]')
+  await expect(first).toContainText('06:00:00.000Z')
+  await expect(retry).toContainText('06:01:00.000Z')
+  expect(
+    Number(await retry.getAttribute('data-world-x')) -
+      Number(await first.getAttribute('data-world-x'))
+  ).toBeCloseTo(0.6)
+  expect(await retry.getAttribute('data-world-y')).toBe(
+    await first.getAttribute('data-world-y')
+  )
+
+  const list = page.getByRole('list', { name: 'Visible dependencies' })
+  for (const id of ['check-assemble', 'retry-assemble']) {
+    const name = `Check → Assemble · ID ${id}`
+    const button = list.getByRole('button', { name, exact: true })
+    await expect(button).toHaveText(name)
+    await expect(button).toHaveAttribute('data-dependency-id', id)
+    await button.focus()
+    await page.keyboard.press('Enter')
+    await expect(list.getByRole('button', { pressed: true })).toHaveText(name)
+  }
+  const unique = list.getByRole('button', {
+    name: 'Check → Index',
+    exact: true
+  })
+  await expect(unique).toHaveText('Check → Index')
 })
 
 test.describe('touch viewport', () => {

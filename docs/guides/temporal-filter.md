@@ -109,7 +109,7 @@ is.
 
 ## Place events on a fixed UTC axis
 
-[Explore dependencies on a fixed UTC axis](../../storybook/?path=/story/utc-time-lanes--explore-dependencies)
+<a href="../../storybook/?path=/story/utc-time-lanes--explore-dependencies" target="_self">Explore dependencies on a fixed UTC axis</a>
 positions a synthetic two-day workflow. The optional host recipe uses a
 regular graph with prepared positions and Engine view filters. The
 lifetime filter above serves the separate task of showing what was active.
@@ -144,6 +144,9 @@ returned cleanup on unmount.
 The recipe is bounded to a two-day event window, 64 events and 128
 dependencies. It stacks exact simultaneous ties; close but distinct times can
 still overlap visually. The event and dependency lists retain the corresponding
-details. The host owns timestamp normalization, lane definitions and
+details. When visible dependencies have the same button text, each button also
+shows its original edge ID. The two Check events occur one minute apart and
+both feed Assemble. Their buttons identify `check-assemble` and `retry-assemble`.
+The host owns timestamp normalization, lane definitions and
 interpretation of chronology conflicts. Calendars, durations, editing and
 dependency scheduling are separate workflows.
