@@ -18,11 +18,14 @@ reports an enclosing rectangle for rotated or pitched views. This recipe
 keeps the native map north-up and flat.
 
 The overview graphic is passive. The separate **Return to map** button
-moves keyboard focus to the native map canvas. When leaving Geography for
-Topology, the host stops native camera easing, removes the overview's
-camera listeners and hides the map. The same map instance retains its
-camera. The button restores that view by reenabling the geographic
-presentation and its observers. The overview issues no camera commands.
+moves focus to the native map canvas. Entering Topology focuses the
+return button. Focus reveals an offscreen target with the nearest scroll
+position and leaves an already visible target in place. When leaving
+Geography for Topology, the host stops native camera easing, removes the
+overview's camera listeners and hides the map. The same map instance
+retains its camera. The button restores that view by reenabling the
+geographic presentation and its observers. The overview issues no camera
+commands.
 
 This is a limited host prototype for one flat Mercator map with world
 copies. A pilot should decide whether an interactive overview,
@@ -65,4 +68,4 @@ The second check builds the copied files from installed SDK tarballs
 outside the checkout. Both validate the nested URL, native pan and zoom,
 independent container resize, coverage at the date line and across a
 whole world, topology and keyboard return, attribution and disposal.
-They run at desktop and narrow touch widths and reject external requests.
+They run at 1100×820, 390×480 and 320×400, and reject external requests.

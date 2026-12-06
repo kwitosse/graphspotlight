@@ -23,7 +23,7 @@ if (process.argv.includes('--workspace')) {
     configFile: path.join(example, 'vite.config.ts')
   })
   await browserCheck({ ...common, root: example, build: { outDir } })
-  log('Workspace camera overview passed at 1100 and 390 CSS px.')
+  log('Workspace camera overview passed at 1100×820, 390×480 and 320×400.')
 } else {
   await withPackedConsumer(
     root,
@@ -104,7 +104,7 @@ if (process.argv.includes('--workspace')) {
           .length
       )
       await browserCheck({ ...common, root: consumer })
-      log('Packed camera overview passed at 1100 and 390 CSS px.')
+      log('Packed camera overview passed at 1100×820, 390×480 and 320×400.')
     },
     {
       extraDependencies: [{ name: 'maplibre-gl', from: geo }],

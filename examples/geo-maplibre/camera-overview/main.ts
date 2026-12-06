@@ -103,6 +103,14 @@ const element = <T extends HTMLElement = HTMLElement>(id: string) =>
   document.querySelector<T>('#' + id)!
 const percent = (value: number) => value * 100 + '%'
 
+function focusInView(target: HTMLElement) {
+  target.focus({ preventScroll: true })
+  const { top, right, bottom, left } = target.getBoundingClientRect()
+  const { clientWidth, clientHeight } = document.documentElement
+  if (bottom <= 0 || top >= clientHeight || right <= 0 || left >= clientWidth)
+    target.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+}
+
 function mountSurvey() {
   const mapRoot = element('map')
   const graphRoot = element('graph')
@@ -266,7 +274,7 @@ function mountSurvey() {
       note.textContent = 'Overview paused in topology view.'
       camera.textContent = ''
       toggle.disabled = true
-      returnButton.focus({ preventScroll: true })
+      focusInView(returnButton)
     },
     { signal }
   )
@@ -282,7 +290,7 @@ function mountSurvey() {
         follow()
         toggle.disabled = false
       }
-      map.getCanvas().focus({ preventScroll: true })
+      focusInView(map.getCanvas())
     },
     { signal }
   )

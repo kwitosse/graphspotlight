@@ -10,10 +10,14 @@ export async function verifyCameraOverview(origin, base) {
     args: ['--enable-webgl', '--use-gl=angle', '--use-angle=swiftshader']
   })
   try {
-    for (const width of [1100, 390]) {
-      const touch = width === 390
+    for (const [width, height] of [
+      [1100, 820],
+      [390, 480],
+      [320, 400]
+    ]) {
+      const touch = width < 600
       const page = await browser.newPage({
-        viewport: { width, height: 820 },
+        viewport: { width, height },
         hasTouch: touch,
         deviceScaleFactor: touch ? 2 : 1
       })
@@ -132,9 +136,25 @@ async function probe(page, origin, base, touch) {
   await stage.evaluate((element) => {
     element.style.width = ''
   })
-  await expect.poll(() => extentWidth(rectangles)).toBeCloseTo(normalized, 2)
+  await expect.poll(() => extentWidth(rectangles)).toBeCloseTo(normalized, 7)
+  await world.evaluate((element) => {
+    element.style.width = ''
+  })
+  const footprintStyles = () =>
+    rectangles.evaluateAll((items) =>
+      items.map((item) => item.getAttribute('style'))
+    )
+  const pannedFootprint = await footprintStyles()
+  const scrollPosition = () => page.evaluate(() => window.scrollY)
+  const scrollToBottom = () =>
+    page.evaluate(() =>
+      window.scrollTo(0, document.documentElement.scrollHeight)
+    )
 
-  await activate(topology)
+  await topology.focus()
+  const beforeTopology = await scrollPosition()
+  if (touch) assert.equal(await viewportHeight(back), 0)
+  await page.keyboard.press('Enter')
   await expect(presentation).toHaveText('Topology graph.')
   await expect(note).toHaveText('Overview paused in topology view.')
   await expect(rectangles).toHaveCount(0)
@@ -142,15 +162,50 @@ async function probe(page, origin, base, touch) {
   await expect(graph).toBeVisible()
   await expect(credit).toBeVisible()
   await expect(back).toBeFocused()
-  await back.press('Enter')
+  await expect.poll(() => viewportHeight(back)).toBeGreaterThan(30)
+  if (touch) {
+    await scrollToBottom()
+    assert.equal(await viewportHeight(native), 0)
+  } else {
+    assert.equal(await scrollPosition(), beforeTopology)
+  }
+  await page.keyboard.press('Enter')
   await expect(native).toBeFocused()
+  await expect.poll(() => viewportHeight(native)).toBeGreaterThan(200)
+  if (touch) await expect(native).toHaveCSS('outline-offset', '-3px')
   await expect(camera).toHaveText(panned)
   await verifyFrameWidth(native, rectangles, 4)
-  await topology.press('Space')
+  assert.deepEqual(await footprintStyles(), pannedFootprint)
+  if (!touch) assert.equal(await scrollPosition(), beforeTopology)
+
+  await activate(topology)
   await expect(native).toBeHidden()
+  await expect(back).toBeFocused()
+  await expect.poll(() => viewportHeight(back)).toBeGreaterThan(30)
+  if (touch) {
+    await scrollToBottom()
+    assert.equal(await viewportHeight(native), 0)
+  }
   await activate(back)
   await expect(native).toBeFocused()
+  await expect.poll(() => viewportHeight(native)).toBeGreaterThan(200)
   await expect(camera).toHaveText(panned)
+  await verifyFrameWidth(native, rectangles, 4)
+  assert.deepEqual(await footprintStyles(), pannedFootprint)
+
+  if (page.viewportSize().width === 390) {
+    await back.evaluate((element) => {
+      element.scrollIntoView({ block: 'nearest' })
+      window.scrollBy(0, 1)
+    })
+    const beforeVisibleReturn = await scrollPosition()
+    assert.ok(beforeVisibleReturn > 0)
+    assert.ok((await viewportHeight(native)) > 0)
+    await back.tap()
+    await expect(native).toBeFocused()
+    assert.equal(await scrollPosition(), beforeVisibleReturn)
+    await expect(camera).toHaveText(panned)
+  }
 
   if (!touch) {
     for (const zoom of [3, 2, 1, 0]) {
@@ -183,6 +238,15 @@ async function probe(page, origin, base, touch) {
     )
   )
   assert.deepEqual(errors, [])
+}
+
+async function viewportHeight(locator) {
+  return locator.evaluate((element) => {
+    const { top, bottom, left, right } = element.getBoundingClientRect()
+    const { clientHeight, clientWidth } = document.documentElement
+    if (right <= 0 || left >= clientWidth) return 0
+    return Math.max(0, Math.min(bottom, clientHeight) - Math.max(top, 0))
+  })
 }
 
 async function sourceIds(locations) {

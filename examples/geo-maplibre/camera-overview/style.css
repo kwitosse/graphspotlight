@@ -40,6 +40,10 @@ button:focus-visible,
   outline-offset: 2px;
 }
 
+.maplibregl-canvas:focus-visible {
+  outline-offset: -3px;
+}
+
 .workspace {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 17rem;
