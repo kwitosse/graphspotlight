@@ -667,6 +667,28 @@ targets.push({
     test: 'critical-path.spec.ts#critical-path'
   })
 })
+// Compile the same three copyable files inside the catalog's SDK dependency scope.
+for (const filename of [
+  'dependency-schedule.tsx',
+  'team-lanes.ts',
+  'temporal-window.ts'
+])
+  write(filename, readFileSync(path.join(root, 'examples/shared', filename)))
+targets.push({
+  relative: 'examples/shared/dependency-schedule.tsx',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'dependency-schedule--edit-review-input',
+    kind: 'recipe',
+    task: 'explore',
+    title: 'Edit a proofing schedule',
+    description:
+      'Change one review dependency and inspect the dated jobs, team lanes, critical path and rejected cycle.',
+    search:
+      'dependency schedule calendar team lane workday slack predecessor critical path finish to start',
+    test: 'dependency-schedule.spec.ts#dependency-schedule'
+  })
+})
 targets.push({
   relative: 'apps/storybook/src/recipes/mandatory-intermediates.ts',
   verifyTypeEvidence: true,
@@ -1136,6 +1158,19 @@ targets.push({
     test: 'catalog.spec.ts#geo-frame'
   })
 })
+targets.push({
+  relative: 'apps/storybook/src/recipes/incident-investigation.ts',
+  story: claim({
+    id: 'incident-investigation--harbor-handover',
+    kind: 'recipe',
+    task: 'explore',
+    title: 'Trace an outage across map, time and log',
+    description:
+      'Follow one source ID across a local map, UTC time window and native log. Keep selection while archived results arrive or the window changes.',
+    search: 'incident map UTC temporal window stale archive shared selection',
+    test: 'incident-investigation.spec.ts#harbor-handover'
+  })
+})
 for (const [id, title, description] of [
   [
     'open-locations',
@@ -1296,6 +1331,22 @@ targets.push({
     search:
       'analytics investigate query budget source visible stale filtering weighted path cycle evidence closed routes reduction what if topology freshness',
     test: 'analysis-freshness.spec.ts#analysis-freshness'
+  })
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/node-microcharts.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'node-microcharts--compare-workloads',
+    kind: 'recipe',
+    task: 'visuals',
+    title: 'Compare node workloads',
+    description:
+      'Display the same service data as segmented rings and bars, read exact values from native controls, and compare vector and bitmap export.',
+    search:
+      'node microchart ring bar workload share missing zero measured card node picking PNG SVG',
+    test: 'node-microcharts.spec.ts#node-microcharts',
+    links: ['../docs/guides/node-microcharts.html']
   })
 })
 targets.push({
