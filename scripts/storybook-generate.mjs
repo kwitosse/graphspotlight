@@ -1652,6 +1652,21 @@ targets.push({
     test: 'team-reroot.spec.ts#team-reroot'
   })
 })
+targets.push({
+  relative: 'apps/storybook/src/recipes/dendrogram-distance.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'dendrogram-distance--read-the-distance-cut',
+    kind: 'recipe',
+    task: 'layout',
+    title: 'Read a dendrogram distance cut',
+    description:
+      'Read a fixed single-linkage fixture on a distance axis, change the cut, and inspect the original services in each group.',
+    search:
+      'dendrogram single linkage merge distance hierarchy cluster threshold cut group selection',
+    test: 'dendrogram-distance.spec.ts#dendrogram-distance'
+  })
+})
 const forcePreview = claim({
   id: 'force-preview--step-and-commit-worker',
   kind: 'recipe',
