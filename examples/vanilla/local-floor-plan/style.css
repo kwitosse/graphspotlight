@@ -1,0 +1,94 @@
+:root {
+  font:
+    100%/1.45 system-ui,
+    sans-serif;
+  color: #193d38;
+  background: #f8faf8;
+}
+body {
+  margin: 0;
+}
+main {
+  max-width: 68rem;
+  margin: 2rem auto;
+  padding: 0 1rem;
+}
+h1 {
+  margin: 0 0 1rem;
+  line-height: 1.12;
+  font-size: clamp(1.75rem, 4vw, 2.6rem);
+}
+h2 {
+  font-size: 1.15rem;
+  margin: 0 0 0.55rem;
+}
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 1.25rem;
+}
+button,
+select {
+  min-height: 2.75rem;
+  font: inherit;
+  border: 1px solid #6a827a;
+  color: inherit;
+  background: white;
+  border-radius: 0.35rem;
+  padding: 0.35rem 0.65rem;
+}
+button:not(:disabled),
+select:not(:disabled) {
+  cursor: pointer;
+}
+button[aria-pressed='true'] {
+  color: white;
+  background: #195651;
+}
+:focus-visible {
+  outline: 3px solid #1461a1;
+  outline-offset: 2px;
+}
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(12rem, 17rem);
+  gap: 1.25rem;
+}
+figure {
+  margin: 0;
+  min-width: 0;
+}
+#scene {
+  position: relative;
+  width: 100%;
+  height: clamp(14rem, 38vw, 23rem);
+  background: white;
+  outline: 1px solid #9eafa8;
+}
+figcaption,
+#selection {
+  margin: 0.75rem 0 0;
+}
+#devices {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+  display: grid;
+  gap: 0.45rem;
+}
+#devices li {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  align-items: center;
+  gap: 0.6rem;
+}
+#devices span {
+  font-size: 0.85rem;
+}
+@media (max-width: 44rem) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
