@@ -274,3 +274,86 @@ test('fixed bottom ports share a painted, pickable and exported route at two zoo
     expect(matches).toBe(true)
   }
 })
+
+test('shows budget omissions for SVG without changing the selected connection', async ({
+  page
+}) => {
+  await page.goto('/vanilla/obstacle-routing/')
+  await expect(page.locator('#status')).toHaveAttribute('data-ready', 'true')
+  const state = await point(page)
+  await page.mouse.click(state.click.x, state.click.y)
+  await page.mouse.move(0, 0)
+  await expect(page.locator('#selection')).toHaveText('Selected edge ab')
+
+  const warning = page.locator('#svg-export-status')
+  const capture = page.getByRole('button', { name: 'Export current view' })
+  const svg = () =>
+    page.locator('#download-svg').evaluate((download: HTMLAnchorElement) => {
+      const text = decodeURIComponent(download.href.split(',', 2)[1])
+      const doc = new DOMParser().parseFromString(text, 'image/svg+xml')
+      return {
+        valid:
+          !doc.querySelector('parsererror') &&
+          doc.documentElement.localName === 'svg',
+        labels: doc.querySelectorAll('text').length
+      }
+    })
+
+  async function exportWithClock(step: number) {
+    await page.evaluate((step) => {
+      if (Object.hasOwn(performance, 'now'))
+        throw new Error('Unexpected clock override.')
+      const nativeNow = performance.now.bind(performance)
+      let elapsed = 0
+      Object.defineProperty(performance, 'now', {
+        configurable: true,
+        value() {
+          // Chromium uses `at Type.exportSvg (...)`, WebKit uses `exportSvg@…`.
+          // Advance only the detached SVG pass, not PNG or the live renderer.
+          const svgFrame = /\bexportSvg(?:\s*\(|@)/.test(
+            new Error().stack ?? ''
+          )
+          return svgFrame ? (elapsed += step) : nativeNow()
+        }
+      })
+    }, step)
+    try {
+      await capture.click()
+    } finally {
+      await page.evaluate(() => Reflect.deleteProperty(performance, 'now'))
+    }
+  }
+
+  await exportWithClock(0)
+  const complete = await svg()
+  expect(complete.valid).toBe(true)
+  expect(complete.labels).toBeGreaterThan(0)
+  await expect(warning).toHaveCSS('display', 'none')
+  const labels = () => page.evaluate(() => window.__GRAPHORA_ROUTING__!.labels)
+  const live = await labels()
+  expect(live.some(({ status }) => status === 'budget')).toBe(false)
+  const eligible = live.filter(
+    ({ status }) => status === 'placed' || status === 'conflict'
+  ).length
+  expect(eligible).toBeGreaterThan(0)
+
+  await exportWithClock(60)
+  await expect(warning).toBeVisible()
+  await expect(warning).toHaveText(
+    `SVG omitted ${eligible} ${eligible === 1 ? 'label' : 'labels'} after reaching the placement time limit.`
+  )
+  expect(await svg()).toEqual({ valid: true, labels: 0 })
+  expect(await labels()).toEqual(live)
+  await expect(page.locator('#selection')).toHaveText('Selected edge ab')
+  expect((await point(page)).sourceVersion).toBe(state.sourceVersion)
+
+  await page.selectOption('#detail', 'structure-only')
+  await exportWithClock(60)
+  expect(await svg()).toEqual({ valid: true, labels: 0 })
+  await expect(warning).toHaveCSS('display', 'none')
+
+  await page.selectOption('#detail', 'off')
+  await exportWithClock(0)
+  expect(await svg()).toEqual(complete)
+  await expect(warning).toHaveCSS('display', 'none')
+})

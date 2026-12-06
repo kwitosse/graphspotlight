@@ -12,8 +12,10 @@ import {
   resolveEdgeGeometries,
   resolveRenderLabelLayouts,
   resolveRenderTheme,
+  type AutomaticLabelOptions,
   type CanvasImageAsset,
   type CanvasImageVisualOptions,
+  type GraphSvgExport,
   type RenderSnapshot
 } from '@graphspotlight/renderer'
 
@@ -213,7 +215,7 @@ function fixture(): RenderSnapshot {
     ]
   }
 }
-function mounted(placement = false) {
+function mounted(labels?: AutomaticLabelOptions | true) {
   const commands: string[] = []
   const canvases: Array<{ width: number; height: number }> = []
   const container = {
@@ -255,12 +257,186 @@ function mounted(placement = false) {
   }
   const renderer = new CanvasGraphRenderer({
     pixelRatio: () => 1,
-    labels: placement ? { mode: 'placement' } : undefined
+    labels: labels === true ? { mode: 'placement' } : labels
   })
   renderer.mount(container as unknown as HTMLElement)
   renderer.resize({ width: 300, height: 200 })
   return { renderer, commands, canvases }
 }
+
+describe('SVG label budget', () => {
+  function expectLegacyKeys(result: GraphSvgExport) {
+    // The legacy JS host validates the complete unextended Canvas result shape.
+    expect(Object.keys(result).sort()).toEqual([
+      'containsRasterImages',
+      'dataUrl',
+      'empty',
+      'fontFamilies',
+      'height',
+      'includedLayerIds',
+      'omittedLayerIds',
+      'omittedVisuals',
+      'rasterVisualIds',
+      'scale',
+      'scope',
+      'svg',
+      'type',
+      'unboundedLayerIds',
+      'viewBox',
+      'width'
+    ])
+    expect(Object.hasOwn(result, 'labelPlacementBudget')).toBe(false)
+  }
+
+  it('reports only budget omissions and keeps escaped text and live picks intact', ({
+    onTestFinished
+  }) => {
+    const clock = vi.spyOn(performance, 'now').mockReturnValue(0)
+    onTestFinished(() => {
+      clock.mockRestore()
+    })
+    const { renderer, commands } = mounted({
+      mode: 'placement',
+      pickable: true
+    })
+    onTestFinished(() => renderer.destroy())
+    const snapshot = fixture()
+    const label = snapshot.labels[0]
+    renderer.resize({ width: 600, height: 400 })
+    renderer.render({
+      ...snapshot,
+      viewport: createViewport({ width: 600, height: 400 }),
+      edges: snapshot.edges.slice(0, 1),
+      interaction: { ...snapshot.interaction, selectedNodeIds: ['a'] },
+      labels: [
+        label,
+        {
+          ...label,
+          id: 'hidden',
+          text: 'Hidden',
+          style: { ...label.style, visible: false }
+        },
+        { ...label, id: 'empty', text: '' },
+        {
+          ...label,
+          id: 'missing',
+          ownerId: 'missing',
+          ownerKey: 'missing',
+          text: 'Missing'
+        }
+      ]
+    })
+    const live = renderer.getLabelPlacements()
+    expect(live?.placements.find(({ id }) => id === label.id)?.status).toBe(
+      'placed'
+    )
+    const point = live!.placements.find(
+      ({ id }) => id === label.id
+    )!.screenCenter!
+    const pick = renderer.pickLabel(point)
+    expect(pick?.label).toMatchObject({ id: label.id, ownerId: 'a' })
+    const before = [...commands]
+    const normal = renderer.exportSvg({ scope: 'graph', padding: 12 })
+    expectLegacyKeys(normal)
+    const optedIn = renderer.exportSvg({
+      scope: 'graph',
+      padding: 12,
+      includeLabelPlacementBudget: true
+    })
+    expect(optedIn).toEqual(normal)
+    expectLegacyKeys(optedIn)
+    expect(normal.svg).toContain('&lt;script&gt;&amp;&quot;')
+    expect(normal.svg).not.toContain('<script>')
+    expect(normal.svg.match(/<tspan /g)).toHaveLength(2)
+
+    let elapsedMs = 0
+    clock.mockImplementation(() => (elapsedMs += 20))
+    for (const scope of ['viewport', 'graph'] as const) {
+      const options = { scope, padding: 12 }
+      const legacy = renderer.exportSvg(options)
+      expectLegacyKeys(legacy)
+      const optedOut = renderer.exportSvg({
+        ...options,
+        includeLabelPlacementBudget: false
+      })
+      expectLegacyKeys(optedOut)
+      expect(optedOut).toEqual(legacy)
+      const { labelPlacementBudget, ...result } = renderer.exportSvg({
+        ...options,
+        includeLabelPlacementBudget: true
+      })
+      expect(result).toEqual(legacy)
+      expect(labelPlacementBudget).toEqual({
+        reason: 'time',
+        omittedCount: 1
+      })
+      expect(result.empty).toBe(false)
+      expect(result.svg).not.toContain('<text')
+      expect(decodeURIComponent(result.dataUrl.split(',')[1])).toBe(result.svg)
+      expect(renderer.getLabelPlacements()).toBe(live)
+      expect(renderer.pickLabel(point)).toEqual(pick)
+      expect(commands).toEqual(before)
+    }
+  })
+
+  it('reports an exhausted check budget as work', ({ onTestFinished }) => {
+    const clock = vi.spyOn(performance, 'now').mockReturnValue(0)
+    onTestFinished(() => {
+      clock.mockRestore()
+    })
+    const { renderer } = mounted({ mode: 'placement', maxPlacementChecks: 1 })
+    onTestFinished(() => renderer.destroy())
+    renderer.render(fixture())
+    const legacy = renderer.exportSvg()
+    expectLegacyKeys(legacy)
+    const optedOut = renderer.exportSvg({ includeLabelPlacementBudget: false })
+    expectLegacyKeys(optedOut)
+    expect(optedOut).toEqual(legacy)
+    const { labelPlacementBudget, ...result } = renderer.exportSvg({
+      includeLabelPlacementBudget: true
+    })
+    expect(result).toEqual(legacy)
+    expect(labelPlacementBudget).toEqual({
+      reason: 'work',
+      omittedCount: 1
+    })
+    expect(result.svg).not.toContain('<text')
+  })
+
+  it('omits the diagnostic when a label cannot fit or is deliberately hidden', ({
+    onTestFinished
+  }) => {
+    const clock = vi.spyOn(performance, 'now').mockReturnValue(0)
+    onTestFinished(() => {
+      clock.mockRestore()
+    })
+    const { renderer } = mounted({ mode: 'placement' })
+    onTestFinished(() => renderer.destroy())
+    const snapshot = fixture()
+    const label = snapshot.labels[0]
+    renderer.render({
+      ...snapshot,
+      labels: [
+        {
+          ...label,
+          text: 'W'.repeat(200),
+          style: { ...label.style, maxLines: 1 }
+        }
+      ]
+    })
+    expect(renderer.getLabelPlacements()?.placements[0]?.status).toBe(
+      'conflict'
+    )
+    expectLegacyKeys(renderer.exportSvg({ includeLabelPlacementBudget: true }))
+    renderer.render({
+      ...snapshot,
+      labels: [{ ...label, style: { ...label.style, visible: false } }]
+    })
+    let elapsedMs = 0
+    clock.mockImplementation(() => (elapsedMs += 20))
+    expectLegacyKeys(renderer.exportSvg({ includeLabelPlacementBudget: true }))
+  })
+})
 
 it('keeps the SVG label backing centered and offsets its text for asymmetric insets', () => {
   const { renderer } = mounted()
