@@ -1093,13 +1093,13 @@ export class CanvasGraphRenderer<
               false
             )
           : null
-      const labels = resolveRenderLabelLayouts(
+      const resolved = resolveRenderLabelLayouts(
         native,
         metrics.createPass(),
         this.labelOptions,
         geometries,
         scene?.labelContext
-      ).labels
+      )
       const info = this.layers.exportInfo()
       if (Array.isArray(config.layers))
         for (const id of config.layers)
@@ -1124,7 +1124,8 @@ export class CanvasGraphRenderer<
         width: plan.displayWidth,
         height: plan.displayHeight,
         offset: plan.offset,
-        labels,
+        labels: resolved.labels,
+        labelPlacementReport: resolved.placementReport,
         geometries,
         crossingDisplays: scene?.crossingDisplays,
         edgeCrossings: scene?.crossings,
