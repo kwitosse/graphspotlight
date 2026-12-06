@@ -750,6 +750,21 @@ targets.push({
   })
 })
 targets.push({
+  relative: 'apps/storybook/src/recipes/min-cost-transport.tsx',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'min-cost-transport--plan-shipment',
+    kind: 'recipe',
+    task: 'explore',
+    title: 'Plan the lowest-cost shipment',
+    description:
+      'Balance depot supply and store demand across priced lanes, compare maximum throughput, and inspect infeasible and work-limited outcomes.',
+    search:
+      'minimum cost transport min cost flow capacity supply demand transshipment integer cents work limit cut Stückkosten',
+    test: 'min-cost-transport.spec.ts#min-cost-transport'
+  })
+})
+targets.push({
   relative: 'apps/storybook/src/recipes/world-sized-marks.ts',
   verifyTypeEvidence: true,
   story: claim({
