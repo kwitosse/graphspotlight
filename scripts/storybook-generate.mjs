@@ -1194,6 +1194,21 @@ targets.push({
   })
 })
 targets.push({
+  relative: 'apps/storybook/src/recipes/port-callouts.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'port-callouts--inspect-port-callout',
+    kind: 'recipe',
+    task: 'visuals',
+    title: 'Inspect port markers and a viewport callout',
+    description:
+      'Anchor a directed link to model ports and compare native marker picking, a viewport leader label and Canvas and SVG exports.',
+    search:
+      'ports arrow marker edge endpoint leader viewport callout bounds PNG SVG',
+    test: 'port-callouts.spec.ts#port-callouts'
+  })
+})
+targets.push({
   relative: 'apps/storybook/src/recipes/portable-visuals.ts',
   verifyTypeEvidence: true,
   story: claim({
@@ -1341,6 +1356,21 @@ targets.push({
     search:
       'native DOM pointer ownership capture graph update defer preserve replace wheel overlay pinch focus double click zoom keyboard Escape',
     test: 'dom-source-ownership.spec.ts#DOM-input-ownership'
+  })
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/group-membership-edit.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'group-membership-edit--move-one-service',
+    kind: 'recipe',
+    task: 'edit',
+    title: 'Move one service between groups',
+    description:
+      'Use a native group list to move one original service, cancel a draft, and undo or redo the membership change.',
+    search:
+      'group membership native list keyboard move cancel focus history undo redo source identity',
+    test: 'group-membership-edit.spec.ts#move-one-service'
   })
 })
 targets.push({

@@ -48,6 +48,7 @@ const serviceData = element('service-data')
 const encoding = element('encoding')
 const recipeUrl = element<HTMLInputElement>('recipe-url')
 const recipeStatus = element<HTMLOutputElement>('recipe-url-status')
+const pngStatus = element<HTMLOutputElement>('png-status')
 const recipeSelects = [recipe, scene, theme, categoryFilter]
 const recipeSwitches = [override, reverse]
 const initialOptions = new URLSearchParams(location.search)
@@ -118,6 +119,7 @@ function describe(key: string) {
 }
 
 const detach = attachGraphInput(surface, engine, renderer, {
+  cursorFeedback: matchMedia('(hover: hover) and (pointer: fine)').matches,
   policy: { drag: false },
   onClick(pick) {
     selection.textContent = describe(
@@ -376,6 +378,22 @@ element('copy-recipe-url').addEventListener(
       recipeUrl.focus()
       recipeUrl.select()
       recipeStatus.value = 'Copy the selected recipe URL.'
+    }
+  },
+  listener
+)
+element('download-png').addEventListener(
+  'click',
+  () => {
+    try {
+      const image = renderer.exportImage({ type: 'image/png' })
+      const link = document.createElement('a')
+      link.href = image.dataUrl
+      link.download = 'service-graph.png'
+      link.click()
+      pngStatus.value = ''
+    } catch {
+      pngStatus.value = 'Could not export the graph as PNG.'
     }
   },
   listener
