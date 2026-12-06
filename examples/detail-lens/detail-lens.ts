@@ -208,6 +208,23 @@ export function mountDetailLens(host: HTMLElement) {
     link.click()
   }
 
+  const filter = element<HTMLInputElement>('filter')
+  function syncFilter() {
+    main.engine.setViewFilters(
+      filter.checked
+        ? [
+            {
+              id: 'hide-east',
+              kind: 'node-filter',
+              predicate: ({ id }) => id !== 'relay-east'
+            }
+          ]
+        : []
+    )
+    refresh()
+  }
+
+  syncFilter()
   main.engine.mount(main.surface)
   const stopCamera = main.engine.onLifecycle('render:after', reportCamera)
   const input = attachGraphInput(main.surface, main.engine, main.renderer, {
@@ -232,25 +249,7 @@ export function mountDetailLens(host: HTMLElement) {
     },
     { signal }
   )
-  const filter = element<HTMLInputElement>('filter')
-  filter.addEventListener(
-    'change',
-    () => {
-      main.engine.setViewFilters(
-        filter.checked
-          ? [
-              {
-                id: 'hide-east',
-                kind: 'node-filter',
-                predicate: ({ id }) => id !== 'relay-east'
-              }
-            ]
-          : []
-      )
-      refresh()
-    },
-    { signal }
-  )
+  filter.addEventListener('change', syncFilter, { signal })
   element('main-zoom').addEventListener(
     'click',
     () => {
@@ -331,7 +330,6 @@ export function mountDetailLens(host: HTMLElement) {
     },
     { signal }
   )
-  refresh()
   reportCamera()
   return dispose
 }

@@ -185,4 +185,37 @@ export async function checkDetailLens(page, touch) {
     window.dispatchEvent(new PageTransitionEvent('pagehide'))
   )
   await expect(page.locator('canvas')).toHaveCount(0)
+
+  // Run the built entry again on the same form after its pagehide disposer.
+  // The checked host control survives while the two engine instances do not.
+  const filter = page.getByRole('checkbox', { name: 'Hide Relay East' })
+  await expect(filter).toBeChecked()
+  await page.evaluate(async () => {
+    const entry = document.querySelector('script[type="module"][src]')
+    const url = new window.URL(entry.src)
+    url.searchParams.set('remount', '1')
+    await import(url.href)
+  })
+  await expect(main).toHaveCount(1)
+  await expect(filter).toBeChecked()
+  await expect(picker.locator('option[value="relay-east"]')).toHaveCount(0)
+  await picker.selectOption('intake')
+  await expect(routes).toHaveText(['Relay West sends to Intake'])
+  await activate(toggle)
+  const remountedCamera = await camera.textContent()
+  await expect(page.locator('#lens-status')).toContainText('Direct routes: 1')
+  await activate(filter)
+  await expect(picker.locator('option[value="relay-east"]')).toHaveCount(1)
+  await expect(routes).toHaveText(routeAnswer)
+  await expect(page.locator('#lens-status')).toContainText('Direct routes: 2')
+  await activate(filter)
+  await expect(picker.locator('option[value="relay-east"]')).toHaveCount(0)
+  await expect(routes).toHaveText(['Relay West sends to Intake'])
+  await expect(page.locator('#lens-status')).toContainText('Direct routes: 1')
+  await expect(camera).toHaveText(remountedCamera)
+  await expect(selected).toHaveText('Intake · ID intake')
+  await page.evaluate(() =>
+    window.dispatchEvent(new PageTransitionEvent('pagehide'))
+  )
+  await expect(page.locator('canvas')).toHaveCount(0)
 }
