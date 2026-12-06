@@ -117,12 +117,19 @@ export const AssignSelection = {
                         aria-label={'Select ' + label(id)}
                         checked={selection.source.includes(id)}
                         onChange={(event) => {
-                          assignment.select(
+                          const result = assignment.select(
                             event.currentTarget.checked
                               ? [...selection.source, id]
                               : selection.source.filter((item) => item !== id)
                           )
                           setPreview(null)
+                          setMessage(
+                            result.status === 'invalid'
+                              ? result.message
+                              : 'Choose nodes, then prepare a move.'
+                          )
+                          if (result.status === 'invalid')
+                            previewButton.current?.focus()
                           refresh((version) => version + 1)
                         }}
                       />{' '}

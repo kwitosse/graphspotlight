@@ -137,9 +137,11 @@ the changed attributes in one `history.apply` batch. Groups and permissions are
 also application-owned. The recipe rejects locked paths, cycles, and a
 selection that contains both an ancestor and its descendant. A source or
 visibility change makes the preview stale. A hidden original remains selected
-but must be visible again before the selection can move. The Canvas highlights
-the visible part of the same selection. Membership can change without moving
-the node positions or modifying any graph edge.
+but must be visible again before the selection can move. An unavailable ID
+rejects the entire selection request and discards any prepared move. The
+previous selection stays selected. Make a valid selection before previewing
+again. The Canvas highlights the visible part of the same selection. Membership
+can change without moving the node positions or modifying any graph edge.
 
 The example retains one reversible move. Reconcile independent changes by
 stable ID with `reconcileGraph` to keep them when undoing. An edit to a touched

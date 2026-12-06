@@ -91,6 +91,60 @@ describe('group assignment recipe', () => {
     assignment.dispose()
   })
 
+  it('rejects all requested IDs when one source is unknown', () => {
+    const { store, assignment } = createGroupAssignmentExample()
+    const before = store.snapshot()
+    const history = assignment.getHistory()
+    let publications = 0
+    store.on('graph:batch-applied', () => publications++)
+
+    const rejection = assignment.select([1, 'no-such-service', 'cache'])
+    expect(rejection).toMatchObject({
+      status: 'invalid',
+      message: expect.stringContaining('no-such-service')
+    })
+    expect(assignment.selection()).toEqual({ source: [], visible: [] })
+    expect(assignment.propose('billing')).toEqual(rejection)
+    expect(assignment.confirm()).toEqual(rejection)
+    expect(store.snapshot()).toEqual(before)
+    expect(assignment.getHistory()).toEqual(history)
+    expect(publications).toBe(0)
+    assignment.dispose()
+  })
+
+  it('discards the previous draft on rejection and requires a fresh valid selection', () => {
+    const { store, assignment } = createGroupAssignmentExample()
+    const before = store.snapshot()
+    const history = assignment.getHistory()
+    let publications = 0
+    store.on('graph:batch-applied', () => publications++)
+
+    expect(assignment.select(['1', 'cache', 1]).status).toBe('selected')
+    expect(assignment.propose('staging').status).toBe('preview')
+    const rejection = assignment.select([1, 'no-such-service', 'cache'])
+    expect(rejection.status).toBe('invalid')
+    expect(assignment.selection()).toEqual({
+      source: [1, 'cache'],
+      visible: [1, 'cache']
+    })
+    expect(assignment.confirm()).toEqual(rejection)
+    expect(assignment.propose('billing')).toEqual(rejection)
+    assignment.cancel()
+    expect(assignment.confirm()).toEqual(rejection)
+    expect(store.snapshot()).toEqual(before)
+    expect(assignment.getHistory()).toEqual(history)
+    expect(publications).toBe(0)
+
+    expect(assignment.select([1, 'cache']).status).toBe('selected')
+    expect(assignment.confirm().status).toBe('empty')
+    expect(assignment.propose('billing').status).toBe('preview')
+    expect(assignment.confirm().status).toBe('applied')
+    expect(store.getNode(1)?.attributes.parent).toBe('billing')
+    expect(store.getNode('cache')?.attributes.parent).toBe('billing')
+    expect(publications).toBe(1)
+    assignment.dispose()
+  })
+
   it('rejects locked sources and destinations, descendants, and mixed ancestor selections', () => {
     const { store, assignment } = createGroupAssignmentExample()
     const version = store.getVersion()

@@ -36,6 +36,10 @@ type Preview = {
 export function createGroupAssignment(store: GraphStore) {
   const history = createEditHistory(store, { limit: 1 })
   let selected: readonly GraphId[] = []
+  let rejectedSelection: {
+    readonly status: 'invalid'
+    readonly message: string
+  } | null = null
   let hidden = new Set<string>()
   let visibilityVersion = 0
   let pending: {
@@ -46,8 +50,10 @@ export function createGroupAssignment(store: GraphStore) {
   } | null = null
   let previousParents: ReadonlyMap<GraphId, string | null> | null = null
   const unsubscribe = store.onAny(({ type }) => {
-    if (type === 'graph:loaded' || type === 'graph:cleared') selected = []
-    else if (type === 'graph:batch-applied' || type === 'node:removed')
+    if (type === 'graph:loaded' || type === 'graph:cleared') {
+      selected = []
+      rejectedSelection = null
+    } else if (type === 'graph:batch-applied' || type === 'node:removed')
       selected = selected.filter((id) => store.getNode(id) !== undefined)
   })
 
@@ -102,6 +108,7 @@ export function createGroupAssignment(store: GraphStore) {
     targetId: GraphId
   ): { readonly status: 'preview'; readonly preview: Preview } | Failure {
     pending = null
+    if (rejectedSelection) return rejectedSelection
     const { source, visible } = selection()
     if (source.length === 0)
       return {
@@ -169,6 +176,7 @@ export function createGroupAssignment(store: GraphStore) {
   function confirm() {
     const candidate = pending
     pending = null
+    if (rejectedSelection) return rejectedSelection
     if (!candidate)
       return {
         status: 'empty',
@@ -221,15 +229,22 @@ export function createGroupAssignment(store: GraphStore) {
   return {
     selection,
     select(ids: readonly GraphId[]) {
-      selected = [
-        ...new Map(
-          ids.flatMap((id) => {
-            const node = store.getNode(id)
-            return node ? [[node.key, node.id] as const] : []
-          })
-        ).values()
-      ]
       pending = null
+      const next = new Map<string, GraphId>()
+      for (const id of ids) {
+        const node = store.getNode(id)
+        if (!node) {
+          rejectedSelection = Object.freeze({
+            status: 'invalid',
+            message: `Node "${String(id)}" is unavailable. The previous selection is kept. Change the selection before preparing a move.`
+          })
+          return rejectedSelection
+        }
+        next.set(node.key, node.id)
+      }
+      selected = [...next.values()]
+      rejectedSelection = null
+      return { status: 'selected' } as const
     },
     setHidden(ids: readonly GraphId[]) {
       const next = new Set(ids.map(String))
