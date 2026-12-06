@@ -310,6 +310,7 @@ await withPackedConsumer(
     const exactOptionalRecipes = [
       'priority-force.ts',
       'selection-resize.ts',
+      'team-reroot.ts',
       'analysis-freshness.ts',
       'lazy-group-loading.tsx'
     ]
