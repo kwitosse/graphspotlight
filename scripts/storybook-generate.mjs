@@ -1466,6 +1466,21 @@ targets.push({
   })
 })
 targets.push({
+  relative: 'apps/storybook/src/recipes/utc-time-lanes.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'utc-time-lanes--explore-dependencies',
+    kind: 'recipe',
+    task: 'layout',
+    title: 'Explore dependencies on a fixed UTC axis',
+    description:
+      'Position events by UTC time and lane, preserve coordinates under filtering, and inspect conflicting or unplaced dependencies.',
+    search:
+      'time timeline UTC lane fixed scale timestamps simultaneous missing dependency filter scroll',
+    test: 'utc-time-lanes.spec.ts#utc-time-lanes'
+  })
+})
+targets.push({
   relative: 'apps/storybook/src/recipes/viewport-readout.ts',
   verifyTypeEvidence: true,
   story: claim({
