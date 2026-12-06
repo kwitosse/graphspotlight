@@ -173,6 +173,138 @@ describe('prepared subgraph placement', () => {
     recipe.history.dispose()
   })
 
+  it.each(['confirm', 'redo'] as const)(
+    'refuses undo when a %s observer replaces an edge with identical fields',
+    (action) => {
+      const store = createPlacementGraph()
+      const recipe = createPreparedPlacement(store)
+      const edgeId = 'kit-record-copy'
+      recipe.propose(initialAnchor)
+      if (action === 'redo') {
+        expect(recipe.confirm()).toBe('placed')
+        expect(recipe.history.undo().ok).toBe(true)
+      }
+
+      const publications: number[] = []
+      const replacements: NonNullable<ReturnType<typeof store.getEdge>>[] = []
+      const off = store.on(
+        'graph:batch-applied',
+        ({ batchId, operationCount }) => {
+          if (
+            batchId !==
+            (action === 'confirm'
+              ? 'graphora-history:Place relay kit'
+              : 'graphora-history:redo')
+          )
+            return
+          publications.push(operationCount)
+          expect(store.getNodes()).toHaveLength(6)
+          expect(store.getEdges()).toHaveLength(4)
+          const edge = store.getEdge(edgeId)!
+          store.removeEdge(edgeId)
+          store.addEdge({
+            id: edge.id,
+            source: edge.source,
+            target: edge.target,
+            directed: edge.directed
+          })
+          const replacement = store.getEdge(edgeId)!
+          expect(replacement).toEqual(edge)
+          expect(replacement).not.toBe(edge)
+          replacements.push(replacement)
+        }
+      )
+
+      const version = store.getVersion()
+      const result =
+        action === 'confirm' ? recipe.confirm() : recipe.history.redo()
+      expect(publications).toEqual([5])
+      expect(replacements).toHaveLength(1)
+      expect(store.getVersion()).toBe(version + 3)
+      const afterHost = store.snapshot()
+      const undo = recipe.history.undo()
+      expect(store.getEdge(edgeId)).toBe(replacements[0])
+      expect(store.snapshot()).toEqual(afterHost)
+      expect(undo).toMatchObject({ ok: false, reason: 'stale' })
+      expect(result).toEqual(
+        action === 'confirm'
+          ? 'host-conflict'
+          : { ok: true, warning: 'host-conflict' }
+      )
+      expect(recipe.history.getState()).toMatchObject({
+        undoCount: 1,
+        redoCount: 0
+      })
+      off()
+      recipe.history.dispose()
+    }
+  )
+
+  it('takes ownership of genuine redone records after a proven host position update', () => {
+    const store = createPlacementGraph()
+    const recipe = createPreparedPlacement(store)
+    const batches: string[] = []
+    store.on('graph:batch-applied', ({ batchId }) => {
+      batches.push(batchId)
+      if (batchId === 'graphora-history:redo') {
+        store.updateNodePositions([
+          { id: 'archive', position: { x: 176, y: 84 } }
+        ])
+        store.applyBatch(
+          [
+            {
+              type: 'update-node-position',
+              id: 'archive',
+              position: { x: 184, y: 84 }
+            }
+          ],
+          { id: 'host:move' }
+        )
+      }
+    })
+    recipe.propose(initialAnchor)
+    expect(recipe.confirm()).toBe('placed')
+    const inserted = store.getEdge('kit-record-copy')
+    expect(inserted).toBeDefined()
+    expect(recipe.history.undo().ok).toBe(true)
+    expect(recipe.history.redo()).toEqual({ ok: true, warning: undefined })
+    const redone = store.getEdge('kit-record-copy')
+    expect(redone).toEqual(inserted)
+    expect(redone).not.toBe(inserted)
+    const archive = store.getNode('archive')
+    expect(archive?.position).toEqual({ x: 184, y: 84 })
+    expect(recipe.history.undo().ok).toBe(true)
+    expect(store.getEdge('kit-record-copy')).toBeUndefined()
+    expect(store.getNode('archive')).toBe(archive)
+    expect(batches).toEqual([
+      'graphora-history:Place relay kit',
+      'graphora-history:undo',
+      'graphora-history:redo',
+      'host:move',
+      'graphora-history:undo'
+    ])
+    recipe.history.dispose()
+  })
+
+  it('refuses undo if an observer prevents classifying a committed version', () => {
+    const store = createPlacementGraph()
+    const recipe = createPreparedPlacement(store)
+    store.on('node:position-updated', () => {
+      throw new Error('Host position observer failed before other listeners.')
+    })
+    store.on('graph:batch-applied', ({ batchId }) => {
+      if (batchId === 'graphora-history:Place relay kit')
+        store.updateNodePosition('archive', { x: 176, y: 84 })
+    })
+    recipe.propose(initialAnchor)
+    expect(recipe.confirm()).toBe('host-conflict')
+    expect(store.getNode('archive')?.position).toEqual({ x: 176, y: 84 })
+    const afterHost = store.snapshot()
+    expect(recipe.history.undo()).toMatchObject({ ok: false, reason: 'stale' })
+    expect(store.snapshot()).toEqual(afterHost)
+    recipe.history.dispose()
+  })
+
   it('notifies history observers only after the checked placement batch is visible', () => {
     const store = createPlacementGraph()
     const recipe = createPreparedPlacement(store)

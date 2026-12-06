@@ -2,6 +2,7 @@ import {
   createGraphStore,
   type GraphBatchOperation,
   type GraphEdge,
+  type GraphId,
   type GraphNode,
   type GraphStore,
   type Point
@@ -275,9 +276,9 @@ export function createPreparedPlacement(store: GraphStore) {
     }
   }
 
-  function recordInserted(step: PlacementStep) {
-    // The fixture has plain nodes and directed links. Only keep immutable
-    // records that still match the plan after synchronous host observers ran.
+  function readInserted(step: PlacementStep): PlacementStep['owned'] {
+    // The caller has already verified that no published write could replace
+    // these records. The fixture only uses plain nodes and directed links.
     const nodes = step.geometry.nodes.flatMap(({ id, label, position }) => {
       const node = store.getNode(id)
       return node?.label === label &&
@@ -299,13 +300,11 @@ export function createPreparedPlacement(store: GraphStore) {
         ? [edge]
         : []
     })
-    step.owned =
-      step.graphRevision === store.getGraphReplacementVersion() &&
+    return step.graphRevision === store.getGraphReplacementVersion() &&
       nodes.length === step.geometry.nodes.length &&
       edges.length === step.geometry.edges.length
-        ? { nodes, edges }
-        : null
-    undoStack.push(step)
+      ? { nodes, edges }
+      : null
   }
 
   function canRemove(
@@ -330,17 +329,56 @@ export function createPreparedPlacement(store: GraphStore) {
     label: string,
     updateHistory: () => void
   ) {
-    const warning = apply(step.plan.operations, label, () => {
-      updateHistory()
-      recordInserted(step)
+    // A nonempty batch commits one version before calling observers. It does
+    // not publish the inserted record references. Account for every later
+    // version before reading them, admitting only moves of other nodes.
+    const insertionVersion = store.getVersion() + 1
+    const kitNodes = new Set(step.geometry.nodes.map(({ id }) => id))
+    const independentMoves = new Set<number>()
+    const stop = store.onAny((event) => {
+      if (event.version <= insertionVersion) return
+      let moved: readonly GraphId[]
+      switch (event.type) {
+        case 'node:position-updated':
+          moved = [event.nodeId]
+          break
+        case 'node:positions-updated':
+          moved = event.nodeIds
+          break
+        case 'graph:batch-applied':
+          if (
+            event.reasons.length !== 1 ||
+            event.reasons[0] !== 'position:update'
+          )
+            return
+          moved = event.affectedNodeIds
+          break
+        default:
+          return
+      }
+      if (moved.every((id) => !kitNodes.has(String(id))))
+        independentMoves.add(event.version)
     })
-    if (warning) return warning
+    let warning: Warning | undefined
+    try {
+      warning = apply(step.plan.operations, label, () => {
+        updateHistory()
+        step.owned =
+          store.getVersion() - insertionVersion === independentMoves.size
+            ? readInserted(step)
+            : null
+        undoStack.push(step)
+      })
+    } finally {
+      stop()
+    }
     if (
       !step.owned ||
       !canRemove(step, step.owned) ||
       location(step.geometry, true) !== 'ready'
     )
       return 'host-conflict'
+    return warning
   }
 
   function undo(): ReplayResult {

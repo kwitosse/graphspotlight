@@ -145,14 +145,19 @@ nodes and internal links. The host checks the placement area and distance from
 fixed nodes. The plan records the store revision that was previewed. If the
 graph changes before confirmation, choose a new point to prepare a new plan.
 Confirmation checks the live revision and calls `store.applyBatch` in the same
-synchronous step. The recipe records only its own inserted IDs for one undo.
-Host callbacks from that batch run after the graph commits. Any host edits they
-publish belong to the host and survive undo. If a callback changes the placement
-itself, the recipe reports the committed batch and the host conflict.
+synchronous step. Host callbacks run after the graph commits. The recipe
+keeps inserted records for one undo only when the graph version proves that
+every intervening commit was an observed position update to other nodes.
+If a callback replaces a record with the same ID or a change cannot be
+accounted for, the recipe reports a committed batch with a host conflict
+and refuses to remove the placement. Independently moved host nodes stay
+where the host put them.
 
 Redo checks the original IDs and footprint against the current graph before
 applying the saved operations. A reused ID, occupied footprint or replacement
 graph leaves the step unapplied. Freeing an occupied footprint allows a retry.
+After a successful redo, the same publication check establishes ownership of
+the new records before another undo can remove them.
 Losing pointer capture cancels the drag and absorbs its trailing click. Enter
 and Space on the palette still start a fresh preview.
 
