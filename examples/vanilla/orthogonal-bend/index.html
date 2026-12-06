@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Preview an orthogonal edge bend</title>
+    <style>
+      main {
+        max-width: 44rem;
+        margin: 1rem auto;
+        padding: 0 0.75rem;
+        font: 1rem system-ui;
+      }
+    </style>
+  </head>
+  <body>
+    <main></main>
+    <script type="module">
+      import { mountOrthogonalBend } from './pilot.ts'
+      mountOrthogonalBend(document.querySelector('main'))
+    </script>
+  </body>
+</html>
