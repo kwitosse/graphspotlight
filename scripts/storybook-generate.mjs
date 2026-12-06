@@ -683,6 +683,21 @@ targets.push({
   })
 })
 targets.push({
+  relative: 'apps/storybook/src/recipes/k-core.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'k-core--compare-layers',
+    kind: 'recipe',
+    task: 'explore',
+    title: 'Switch between k-cores of a service network',
+    description:
+      'Choose a minimum core number, inspect the remaining connections, and read the core number beside each service.',
+    search:
+      'k-core coreness shell layers degree pruning undirected neighbors Kern Rand',
+    test: 'k-core.spec.ts#k-core'
+  })
+})
+targets.push({
   relative: 'apps/storybook/src/recipes/waterpipe-capacity.tsx',
   verifyTypeEvidence: true,
   story: claim({
@@ -1451,6 +1466,21 @@ targets.push({
   })
 })
 targets.push({
+  relative: 'apps/storybook/src/recipes/utc-time-lanes.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'utc-time-lanes--explore-dependencies',
+    kind: 'recipe',
+    task: 'layout',
+    title: 'Explore dependencies on a fixed UTC axis',
+    description:
+      'Position events by UTC time and lane, preserve coordinates under filtering, and inspect conflicting or unplaced dependencies.',
+    search:
+      'time timeline UTC lane fixed scale timestamps simultaneous missing dependency filter scroll',
+    test: 'utc-time-lanes.spec.ts#utc-time-lanes'
+  })
+})
+targets.push({
   relative: 'apps/storybook/src/recipes/viewport-readout.ts',
   verifyTypeEvidence: true,
   story: claim({
@@ -1513,6 +1543,21 @@ targets.push({
     search:
       'custom framework binding source graph update pointer capture released deferred publication snapshot preserve stale discard pending load focus options',
     test: 'host-source-bridge.spec.ts#host-source-bridge'
+  })
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/group-node-template.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'group-node-template--inspect-group',
+    kind: 'recipe',
+    task: 'visuals',
+    title: 'Compare grouped node templates and native bodies',
+    description:
+      'Paint a known group with a rounded background, reuse a node template and compare its hit area, viewport culling and native fallback.',
+    search:
+      'group shape node template rounded background hit test bounds culling native fallback PNG SVG',
+    test: 'group-node-template.spec.ts#group-node-template'
   })
 })
 targets.push({

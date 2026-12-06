@@ -1,0 +1,76 @@
+.utc-time-lanes {
+  display: grid;
+  gap: 0.65rem;
+  min-width: 0;
+}
+
+.utc-time-lanes > :is(h2, ul, p) {
+  margin-block: 0;
+}
+
+.utc-time-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.utc-time-lanes :is(button, select) {
+  min-height: 2.75rem;
+  max-width: 100%;
+}
+
+.utc-time-lanes button[aria-pressed='true'] {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+  font-weight: 600;
+}
+
+.utc-time-scroll {
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: auto;
+  border: 1px solid #7890a6;
+  border-radius: 0.35rem;
+}
+
+.utc-time-scroll > div {
+  position: relative;
+}
+
+.utc-time-axis {
+  position: relative;
+  height: 1.8rem;
+  background: #ddeaf5;
+  color: #143249;
+  font:
+    0.75rem/1.8rem system-ui,
+    sans-serif;
+  white-space: nowrap;
+}
+
+.utc-time-axis > span {
+  position: absolute;
+  transform: translateX(-50%);
+}
+
+.utc-time-chart {
+  position: relative;
+  width: 100%;
+}
+
+.utc-time-band-labels {
+  position: absolute;
+  inset: 1.8rem 0 0;
+  pointer-events: none;
+}
+
+.utc-time-band-labels > span {
+  position: absolute;
+  left: 0.45rem;
+  margin-top: 0.25rem;
+  color: #143249;
+  font:
+    600 0.78rem system-ui,
+    sans-serif;
+}
