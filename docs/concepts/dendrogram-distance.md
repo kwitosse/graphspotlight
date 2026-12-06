@@ -1,7 +1,7 @@
 # Read a dendrogram distance cut
 
 Use a distance axis when the task is to identify which services group
-together below a known distance. The [distance-cut Storybook recipe](../../storybook/?path=/story/dendrogram-distance--read-the-distance-cut)
+together below a known distance. The <a href="../../storybook/?path=/story/dendrogram-distance--read-the-distance-cut" target="_self">distance-cut Storybook recipe</a>
 takes three supplied merges. It identifies the group containing a selected
 service and shows every group in a native list.
 
