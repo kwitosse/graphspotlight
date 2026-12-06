@@ -1,4 +1,85 @@
+import { readFile } from 'node:fs/promises'
 import { expect, test } from '@playwright/test'
+
+test('uses the desktop cursor for picking and panning the screen grid', async ({
+  page
+}) => {
+  await page.setViewportSize({ width: 640, height: 820 })
+  await page.goto('/vanilla/visual-recipes/index.html')
+  const graph = page.locator('#graph')
+  const canvas = graph.locator('canvas')
+  await expect(canvas).toHaveCSS('cursor', 'grab')
+  const grid = await graph.evaluate((host) => getComputedStyle(host).background)
+  expect(grid).toContain('radial-gradient')
+  const box = (await graph.boundingBox())!
+  // The small fixture is 420 world units wide. Fit leaves 47 px at each edge.
+  const zoom = (box.width - 94) / 420
+  const left = box.x + 47
+  const top = box.y + box.height / 2 - 60.2 * zoom
+  await page.mouse.move(left, top)
+  await expect(canvas).toHaveCSS('cursor', 'pointer')
+  await page.mouse.click(left, top)
+  await expect(page.locator('#selection')).toContainText('Service 1')
+
+  const blank = { x: box.x + 16, y: box.y + 16 }
+  await page.mouse.move(blank.x, blank.y)
+  await expect(canvas).toHaveCSS('cursor', 'grab')
+  await page.mouse.down()
+  await page.mouse.move(blank.x + 28, blank.y + 24, { steps: 4 })
+  await expect(canvas).toHaveCSS('cursor', 'grabbing')
+  await page.mouse.up()
+  await expect(canvas).toHaveCSS('cursor', 'grab')
+  expect(
+    await graph.evaluate((host) => getComputedStyle(host).background)
+  ).toBe(grid)
+  await page.mouse.move(left + 28, top + 24)
+  await expect(canvas).toHaveCSS('cursor', 'pointer')
+  await page.mouse.move(box.x, box.y - 8)
+  await expect(canvas).toHaveCSS('cursor', 'grab')
+})
+
+test('keeps the screen grid out of print and the downloaded graph PNG', async ({
+  page
+}) => {
+  await page.goto('/vanilla/visual-recipes/index.html')
+  const graph = page.locator('#graph')
+  const canvas = graph.locator('canvas')
+  await expect(graph).toHaveCSS('background-size', '24px 24px')
+  await page.getByText('Reproduce this recipe', { exact: true }).click()
+  const png = page.getByRole('button', { name: 'Download graph PNG' })
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    png.click()
+  ])
+  expect(download.suggestedFilename()).toBe('service-graph.png')
+  const bytes = await readFile(await download.path())
+  const bitmap = await page.evaluate(async (base64) => {
+    const image = new Image()
+    image.src = `data:image/png;base64,${base64}`
+    await image.decode()
+    const decoded = document.createElement('canvas')
+    decoded.width = image.width
+    decoded.height = image.height
+    const context = decoded.getContext('2d')!
+    context.drawImage(image, 0, 0)
+    const pixels = context.getImageData(0, 0, image.width, image.height).data
+    const corner = context.getImageData(0, 0, 24, 24).data
+    return {
+      hasGraph: pixels.some((value, index) => index % 4 === 3 && value === 255),
+      cornerIsClear: corner.every((value) => value === 0)
+    }
+  }, bytes.toString('base64'))
+  expect(bitmap).toEqual({ hasGraph: true, cornerIsClear: true })
+
+  await page.emulateMedia({ media: 'print' })
+  await expect(graph).toHaveCSS('background-image', 'none')
+  await expect(graph).toHaveCSS('print-color-adjust', 'exact')
+  await expect(canvas).toBeVisible()
+  await expect(png).toBeHidden()
+  await expect(
+    page.getByRole('heading', { name: 'Graph visual recipes' })
+  ).toBeVisible()
+})
 
 test('changes and resets rendered recipes, with full labels available on narrow screens', async ({
   page
@@ -115,12 +196,14 @@ test('uses the camera by keyboard and touch on a narrow reduced-motion screen', 
     baseURL,
     viewport: { width: 320, height: 740 },
     hasTouch: true,
+    isMobile: true,
     reducedMotion: 'reduce'
   })
   try {
     await page.goto('/vanilla/visual-recipes/?recipe=dependencies&scene=dense')
     await expect(page.locator('#encoding')).toContainText('Arrowheads')
     const canvas = page.locator('#graph canvas')
+    await expect(canvas).toHaveCSS('cursor', 'auto')
     const bitmap = () =>
       canvas.evaluate((element: HTMLCanvasElement) => element.toDataURL())
     const zoomIn = page.getByRole('button', { name: 'Zoom in' })
@@ -144,6 +227,25 @@ test('uses the camera by keyboard and touch on a narrow reduced-motion screen', 
     await expect.poll(bitmap).not.toBe(overview)
     await fit.tap()
     await expect.poll(bitmap).toBe(overview)
+    const data = page.getByText('Service data', { exact: true })
+    await data.focus()
+    await page.keyboard.press('Enter')
+    await page.keyboard.press('Tab')
+    const service = page.getByLabel('Read a service')
+    await expect(service).toBeFocused()
+    await page.keyboard.press('ArrowDown')
+    await page.keyboard.press('Tab')
+    const select = page.getByRole('button', {
+      name: 'Select service',
+      exact: true
+    })
+    await expect(select).toBeFocused()
+    await page.keyboard.press('Space')
+    await expect(page.locator('#selection')).toContainText('Service 2')
+    await service.selectOption('service-1')
+    await select.tap()
+    await expect(page.locator('#selection')).toContainText('Service 1')
+    await expect(canvas).toHaveCSS('cursor', 'auto')
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth)
     ).toBe(320)

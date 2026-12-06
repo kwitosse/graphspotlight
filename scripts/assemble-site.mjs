@@ -195,6 +195,7 @@ for (const sourcePath of [
   'examples/vanilla/integration-inspector/src/fixture.ts',
   'examples/vanilla/integration-inspector/src/reproduction.ts',
   'examples/vanilla/integration-inspector/src/style.css',
+  'examples/vanilla/visual-recipes/src/style.css',
   'scripts/support-reproduction/fixture.ts'
 ]) {
   const destination = path.join(output, 'source', sourcePath)

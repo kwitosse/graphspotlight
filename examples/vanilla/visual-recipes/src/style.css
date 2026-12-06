@@ -143,6 +143,12 @@ button {
   outline-offset: -3px;
 }
 
+@media (hover: hover) and (pointer: fine) {
+  #graph {
+    cursor: grab;
+  }
+}
+
 #encoding,
 #selection {
   margin: 0;
@@ -202,6 +208,17 @@ details label {
 
 .recipe-link input {
   flex: 1 1 15rem;
+}
+
+@media print {
+  #graph {
+    background-image: none;
+    print-color-adjust: exact;
+  }
+
+  .screen-only {
+    display: none;
+  }
 }
 
 @media (max-width: 37rem) {

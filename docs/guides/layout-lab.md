@@ -118,6 +118,24 @@ recipe with its default options. An existing consumer can retain its own theme
 and item overrides. See [data-driven styles](styling.md) and the
 [scale contract](../concepts/style-scales.md).
 
+### Give the graph a screen grid and cursor feedback
+
+On a mouse-first device, the graph shows a grab cursor on empty space, a
+pointer over a node or connection, and a grabbing cursor while the camera
+moves. The example enables `attachGraphInput`'s `cursorFeedback` when the
+primary pointer can hover precisely at mount time. The [stylesheet source](../../source/examples/vanilla/visual-recipes/src/style.css.html)
+supplies the idle cursor and draws the 24-pixel dot grid on the host behind the
+transparent Canvas. Copy that CSS with the [input binding](../../source/examples/vanilla/visual-recipes/src/main.ts.html).
+The grid stays in screen coordinates as the camera pans and zooms.
+
+Tab to the zoom and **Fit graph** buttons or tap them to change the view.
+Open **Service data** to choose and select a service from native controls and
+read its full label and values. These controls work independently of hover.
+
+Print keeps the graph on a plain background. Under **Reproduce this recipe**,
+**Download graph PNG** copies the Canvas viewport with its transparent
+background. The host grid stays outside the file.
+
 ## Resolve a conflict or limit
 
 - **No eligible nodes** means the selected policy releases nothing. Load new
