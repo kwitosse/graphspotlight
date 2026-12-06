@@ -1,0 +1,49 @@
+import { expect, test } from '@playwright/test'
+
+test('priority-force compares independent spring and mass changes in a real Worker', async ({
+  page
+}) => {
+  const workers: string[] = []
+  page.on('worker', (worker) => workers.push(worker.url()))
+  await page.goto('/storybook/iframe.html?id=priority-force--compare-impulses')
+  const status = page.getByRole('status')
+  const agreement = async () => {
+    await expect(status).toContainText(
+      'CPU / Worker maximum position difference:'
+    )
+    const difference = Number(
+      (await status.innerText()).split(': ')[1].split(' ')[0]
+    )
+    // Same d3 kernel, double precision, positions in a 200-unit fixture.
+    expect(difference).toBeLessThanOrEqual(1e-10)
+  }
+  const travel = async (name: string) =>
+    Number(
+      await page
+        .getByRole('row', { name: new RegExp('^' + name + ' ') })
+        .getByRole('cell')
+        .innerText()
+    )
+  await agreement()
+  const priority = await travel('Priority'),
+    peer = await travel('Peer')
+  expect(priority).toBeGreaterThan(1)
+  expect(peer).toBeGreaterThan(1)
+  const mass = page.getByRole('combobox', { name: 'Priority mass' })
+  await mass.focus()
+  await mass.press('End')
+  await expect(mass).toHaveValue('4')
+  await agreement()
+  expect(await travel('Anchor')).toBe(0)
+  expect(await travel('Priority')).toBeCloseTo(priority / 4, 2)
+  expect(await travel('Peer')).toBe(peer)
+  await page
+    .getByRole('combobox', { name: /spring strength/ })
+    .selectOption('0')
+  await agreement()
+  expect(await travel('Priority')).toBe(0)
+  expect(await travel('Peer')).toBe(0)
+  expect(workers.some((url) => url.includes('simulation-worker'))).toBe(true)
+  await page.getByText('Copyable example', { exact: true }).click()
+  await expect(page.locator('details pre code')).toContainText('nodeMass')
+})

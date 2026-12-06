@@ -29,6 +29,8 @@ export interface ForceAccessors<N = unknown, E = unknown> {
     node: GraphNode<N>,
     context: ForceNodeContext
   ) => number
+  /** Relative inertia in [1e-9, 1e9]. One preserves the ordinary force impulse. */
+  readonly nodeMass?: (node: GraphNode<N>, context: ForceNodeContext) => number
   readonly linkDistance?: (
     edge: GraphEdge<E>,
     context: ForceEdgeContext<N>
@@ -57,7 +59,8 @@ export class ForceAccessorError extends Error {
 const nodeFields = [
   'nodeCharge',
   'nodeCollisionRadius',
-  'nodeCenterStrength'
+  'nodeCenterStrength',
+  'nodeMass'
 ] as const
 const edgeFields = ['linkDistance', 'linkStrength'] as const
 const fields = [...nodeFields, ...edgeFields] as const
@@ -360,7 +363,8 @@ function evaluate(
   }
 }
 function validateValue(field: Field, value: number): void {
-  const minimum = field === 'nodeCharge' ? -maximum : 0,
+  const minimum =
+      field === 'nodeCharge' ? -maximum : field === 'nodeMass' ? 1e-9 : 0,
     cap =
       field === 'linkStrength' || field === 'nodeCenterStrength' ? 1 : maximum
   if (
