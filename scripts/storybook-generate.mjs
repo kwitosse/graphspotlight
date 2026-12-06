@@ -1516,6 +1516,21 @@ targets.push({
   })
 })
 targets.push({
+  relative: 'apps/storybook/src/recipes/group-node-template.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'group-node-template--inspect-group',
+    kind: 'recipe',
+    task: 'visuals',
+    title: 'Compare grouped node templates and native bodies',
+    description:
+      'Paint a known group with a rounded background, reuse a node template and compare its hit area, viewport culling and native fallback.',
+    search:
+      'group shape node template rounded background hit test bounds culling native fallback PNG SVG',
+    test: 'group-node-template.spec.ts#group-node-template'
+  })
+})
+targets.push({
   relative: 'apps/storybook/src/recipes/rendered-footprints.ts',
   verifyTypeEvidence: true,
   story: claim({
