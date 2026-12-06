@@ -336,6 +336,8 @@ export type {
   CriticalPathNodeTiming,
   CriticalPathResult
 } from './critical-path.js'
+export { analyzeKCore } from './k-core.js'
+export type { KCoreNode, KCoreOptions, KCoreResult } from './k-core.js'
 export { detectCommunities, pageRank } from './ranking.js'
 export type {
   AnalysisStatus,

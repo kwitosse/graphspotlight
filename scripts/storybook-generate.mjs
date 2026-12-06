@@ -683,6 +683,21 @@ targets.push({
   })
 })
 targets.push({
+  relative: 'apps/storybook/src/recipes/k-core.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'k-core--compare-layers',
+    kind: 'recipe',
+    task: 'explore',
+    title: 'Switch between k-cores of a service network',
+    description:
+      'Choose a minimum core number, inspect the remaining connections, and read the core number beside each service.',
+    search:
+      'k-core coreness shell layers degree pruning undirected neighbors Kern Rand',
+    test: 'k-core.spec.ts#k-core'
+  })
+})
+targets.push({
   relative: 'apps/storybook/src/recipes/waterpipe-capacity.tsx',
   verifyTypeEvidence: true,
   story: claim({

@@ -41,6 +41,39 @@ Input IDs use core normalization, so numeric `1` and string `"1"` find the same
 node. Output preserves stored ID representations. A missing root produces an
 empty result with `rootId: null`.
 
+## Find k-cores
+
+<a href="../../storybook/?path=/story/k-core--compare-layers" target="_self">Open the k-core layer switcher</a>
+
+A k-core is what remains after repeatedly removing vertices with fewer than k
+remaining neighbors. The core number of a node is the largest k for which it
+survives. Every star node belongs to the 1-core, even when its hub has high
+degree. A cycle survives at k = 2. In a triangle with a chain attached, only
+the triangle survives at k = 2. Isolated nodes have core number zero.
+
+```ts
+import { analyzeKCore } from '@graphspotlight/analytics'
+
+const result = analyzeKCore(snapshot, { projection: 'undirected' })
+const twoCore = result.nodes.filter(({ core }) => core >= 2)
+```
+
+All source directions are ignored. Self-loops contribute no neighbors.
+Parallel and reciprocal edges between two distinct nodes count once, regardless
+of edge data or weights. Components are analyzed independently through the same
+peeling pass. The immutable result preserves snapshot order and stored IDs.
+`maxCore` is zero for an empty snapshot. Filter with `core === k` for an exact
+shell or `core >= k` for the nested core. An onion decomposition subdivides a
+shell by peeling rounds and is outside this recipe.
+
+The defaults accept 10,000 nodes and 50,000 input edges, with hard ceilings of
+100,000 and 500,000. `maxNodes` and `maxEdges` take nonnegative safe integers,
+including zero. The limits count original edges, including ignored loops and
+duplicate connections. An exceeded limit throws `GraphError` before adjacency
+construction. Every successful result is complete. Expected work and memory
+are linear in the supplied topology. Recompute after a source or view topology
+change. `sourceVersion` identifies the supplied snapshot version.
+
 ## Direction And Graph Scope
 
 - `out` follows directed edges from source to target and is the default.

@@ -50,6 +50,7 @@
   "interactions-pan-zoom": "edit",
   "interactions-selection": "explore",
   "interactions-tooltip": "edit",
+  "k-core": "explore",
   "label-layout": "visuals",
   "label-placement": "visuals",
   "layer-density": "scale",

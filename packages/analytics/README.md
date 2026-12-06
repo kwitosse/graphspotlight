@@ -33,6 +33,7 @@ Included helpers:
 - weighted PageRank with convergence diagnostics and dangling-node handling
 - bounded, normalized unweighted node betweenness and harmonic reachability
 - critical paths, earliest and latest activity times, and total slack in DAGs
+- bounded k-core decomposition on a simple undirected projection
 - `analyzeWhatIf` and `getWhatIfStaleness`: hypothetical node/edge removal
   compared with the baseline (lost and rerouted nodes, baseline and
   alternative paths, work budget, topology-based stale check) without
@@ -80,6 +81,15 @@ specification.
 node betweenness and harmonic reachability with explicit node, edge and work
 limits. Check for `status === 'complete'` before reading `scores`. See the
 [centrality comparison and budget contract](../../docs/guides/analytics.md#compare-shortest-path-centrality).
+
+## K-cores
+
+`analyzeKCore(snapshot, { projection: 'undirected' })` returns one core number
+per node. A k-core contains all nodes with a core number of at least k. Direction
+and loops are ignored, and parallel and reciprocal edges collapse to a single
+neighbor relation. Input limits count all original nodes and edges. Exceeding a
+limit throws before peeling and returns no partial layer data. See the
+[k-core guide and example](../../docs/guides/analytics.md#find-k-cores).
 
 ## Minimum-cost connection backbone
 
