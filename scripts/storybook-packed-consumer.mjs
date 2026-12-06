@@ -308,6 +308,7 @@ await withPackedConsumer(
       'react-jsx'
     ]
     const exactOptionalRecipes = [
+      'selection-resize.ts',
       'analysis-freshness.ts',
       'lazy-group-loading.tsx'
     ]

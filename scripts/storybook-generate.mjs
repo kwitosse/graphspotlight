@@ -1530,6 +1530,21 @@ targets.push({
     test: 'node-arrangement.spec.ts#node-arrangement'
   })
 })
+targets.push({
+  relative: 'apps/storybook/src/recipes/selection-resize.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'selection-resize--scale-selected-rectangles',
+    kind: 'recipe',
+    task: 'edit',
+    title: 'Scale selected rectangles from one corner',
+    description:
+      'Preview a proportional resize from a fixed corner and apply one undoable edit while preserving port attachments.',
+    search:
+      'selection frame resize uniform scale source rectangle size port keyboard pointer preview undo redo',
+    test: 'selection-resize.spec.ts#selection-resize'
+  })
+})
 const forcePreview = claim({
   id: 'force-preview--step-and-commit-worker',
   kind: 'recipe',
