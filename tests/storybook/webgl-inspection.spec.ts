@@ -17,6 +17,30 @@ test('WebGL inspection compares geometry and picking across backends and exports
     nodeCount: 2,
     color: { red: 0.4, green: 0.2, blue: 0.6, alpha: 1 }
   })
+  const matrix = page.getByRole('table', { name: 'Renderer feature matrix' })
+  for (const [feature, canvas, webgl] of [
+    ['Managed node images', 'Native', 'Not offered'],
+    ['Static labels', 'Native', 'Defined fallback'],
+    ['Time-based label fading', 'Not offered', 'Not offered'],
+    ['Node and edge selection styles', 'Native', 'Native'],
+    ['Native color transitions', 'Native', 'Not offered']
+  ]) {
+    const cells = await matrix
+      .getByRole('row')
+      .filter({
+        has: page.getByRole('rowheader', { name: feature, exact: true })
+      })
+      .getByRole('cell')
+      .allTextContents()
+    expect(cells.slice(0, 2)).toEqual([canvas, webgl])
+  }
+  await action('Select the gateway and its edge')
+  expect(await data()).toMatchObject({
+    action: 'select',
+    backend: initial.backend,
+    selection: { nodeFill: '#be185d', edgeStroke: '#0f766e' },
+    node: 'api'
+  })
   await action('Draw dashed edges')
   expect(await data()).toMatchObject({
     action: 'dash',
@@ -29,6 +53,7 @@ test('WebGL inspection compares geometry and picking across backends and exports
     expect((await data()).frameFallback).toBe('edge-dash')
 
   await action('Resize render surface')
+  expect((await data()).backend).toBe(initial.backend)
   expect((await data()).size).toEqual({
     width: initial.size.width - 36,
     height: initial.size.height - 24

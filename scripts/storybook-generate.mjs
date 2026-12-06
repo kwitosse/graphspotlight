@@ -867,6 +867,21 @@ for (const file of [
     story: workerProtocol
   })
 }
+targets.push({
+  relative: 'apps/storybook/src/recipes/layout-guidance.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'layout-guidance--compare-shape-presets',
+    kind: 'recipe',
+    task: 'layout',
+    title: 'Compare force and shape presets',
+    description:
+      'Compare padded overlaps and drift for a star, a tree and a cycle starting from the same seeded positions.',
+    search:
+      'layout guidance bounded force ticks radial star dependency tree concentric cycle overlap drift seed',
+    test: 'layout-guidance.spec.ts#layout-guidance'
+  })
+})
 const elkArrangement = claim({
   id: 'elk-arrangement--inspect-exchange',
   kind: 'recipe',
@@ -1217,9 +1232,9 @@ targets.push({
     task: 'visuals',
     title: 'Inspect WebGL picking, fallback and export',
     description:
-      'Mount the public WebGL renderer, draw and pick nodes and labels with a real snapshot, inspect geometry and Canvas fallback, and capture portable graph frames.',
+      'Compare Canvas and WebGL feature paths, inspect resolved selection styles and a dashed-frame fallback, and capture PNG and SVG through Canvas.',
     search:
-      'webgl renderer public lifecycle fallback canvas edge dash resize pickLabel PNG SVG color geometry buffers',
+      'renderer capability matrix webgl canvas managed images label fading label alpha selection color transitions edge dash fallback resize pickLabel PNG SVG geometry buffers',
     test: 'webgl-inspection.spec.ts#webgl-inspection'
   })
 })

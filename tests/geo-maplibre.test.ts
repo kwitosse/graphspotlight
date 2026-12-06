@@ -22,6 +22,7 @@ import {
 import {
   createMapLibreAdapter,
   GeoAdapterError,
+  type GeoCompositeSourceReadiness,
   type GeoInputOptions,
   type MapLibreHost,
   type GeoMapEvent
@@ -413,6 +414,9 @@ function fixture(
     attach?: boolean
     loaded?: boolean
     renderer?: ReceiverRenderer
+    getCompositeSourceReadiness?: (
+      host: MapLibreHost
+    ) => GeoCompositeSourceReadiness
     presentationLimits?: Parameters<
       typeof createMapLibreAdapter<Data>
     >[0]['presentationLimits']
@@ -431,6 +435,7 @@ function fixture(
       binding: { id: 'locations', read },
       worldPolicy: options.worldPolicy,
       presentationLimits: options.presentationLimits,
+      getCompositeSourceReadiness: options.getCompositeSourceReadiness,
       createRenderer: () => target
     }),
     timer = clock(),
@@ -2932,6 +2937,55 @@ describe('native MapLibre input composition', () => {
   })
 })
 describe('composite map export contract', () => {
+  it('fails closed when the opt-in host cannot attest its source readiness', async () => {
+    const getCompositeSourceReadiness = vi.fn(
+      (): GeoCompositeSourceReadiness => {
+        throw new Error('host evidence unavailable')
+      }
+    )
+    const f = fixture({ getCompositeSourceReadiness })
+    const exportImage = vi.fn()
+    Object.assign(f.target, { exportImage })
+    const listeners = f.map.listenerCount()
+    expect(f.geo.getCompositeExportCapability()).toEqual({
+      status: 'unavailable',
+      reason: 'not-ready',
+      detail: 'source-readiness-unknown'
+    })
+    await expect(
+      f.geo.exportComposite({ attribution: [] })
+    ).rejects.toMatchObject({
+      kind: 'state',
+      message: 'geo-export-source-readiness-unknown'
+    })
+    expect(getCompositeSourceReadiness).toHaveBeenCalledWith(f.map)
+    expect(exportImage).not.toHaveBeenCalled()
+    expect(f.map.listenerCount()).toBe(listeners)
+    f.close()
+  })
+
+  it('rechecks the host source status before copying a pending frame', async () => {
+    const getCompositeSourceReadiness = vi.fn(
+      (): GeoCompositeSourceReadiness => 'ready'
+    )
+    const f = fixture({ getCompositeSourceReadiness })
+    const exportImage = vi.fn()
+    Object.assign(f.target, { exportImage })
+    f.map.loaded = false
+    const listeners = f.map.listenerCount()
+    const pending = f.geo.exportComposite({ attribution: [] })
+    expect(f.map.listenerCount()).toBe(listeners + 3)
+    getCompositeSourceReadiness.mockReturnValue('failed')
+    f.map.emit('render')
+    await expect(pending).rejects.toMatchObject({
+      kind: 'state',
+      message: 'geo-export-map-error'
+    })
+    expect(exportImage).not.toHaveBeenCalled()
+    expect(f.map.listenerCount()).toBe(listeners)
+    f.close()
+  })
+
   const tiles = (map: HostMap, loaded: boolean) => {
     Object.assign(map, { areTilesLoaded: () => loaded })
   }

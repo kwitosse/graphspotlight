@@ -8,12 +8,14 @@ import {
   createViewport,
   resolveEdgeGeometries,
   type GraphRenderer,
-  type RenderSnapshot
+  type RenderSnapshot,
+  type StyleTransitionChannel
 } from '@graphspotlight/renderer'
 import {
   EDGE_VERTEX_FLOATS,
   NODE_INSTANCE_FLOATS,
   WEBGL_RENDERER_CAPABILITIES,
+  WebGLGraphRenderer,
   buildWebGLScene,
   createColorResolver,
   createGraphRenderer,
@@ -191,6 +193,71 @@ describe('@graphspotlight/renderer-webgl', () => {
     expect(detectUnsupportedFeatures(current())).toEqual(['edge-dash'])
   })
 
+  it('writes resolved selection colors to WebGL buffers and keeps dashed selection on the Canvas path', () => {
+    const { current, engine } = capture(
+      {
+        nodes: [
+          { id: 'a', position: { x: -50, y: 0 } },
+          { id: 'b', position: { x: 50, y: 0 } }
+        ],
+        edges: [{ id: 'ab', source: 'a', target: 'b' }]
+      },
+      {
+        interactionStyles: {
+          selection: {
+            node: { fill: '#ff00ff', opacity: 0.5 },
+            edge: { stroke: '#00ffff', strokeWidth: 4 }
+          }
+        }
+      }
+    )
+    try {
+      engine.setInteractionState({
+        selectedNodeIds: ['a'],
+        selectedEdgeIds: ['ab']
+      })
+      const frame = current()
+      const scene = buildWebGLScene(frame, colors)
+      const nodeIndex = frame.nodes.findIndex(({ id }) => id === 'a')
+      const base = nodeIndex * NODE_INSTANCE_FLOATS
+      expect([...scene.nodes.slice(base + 6, base + 10)]).toEqual([
+        1, 0, 1, 0.5
+      ])
+      expect([...scene.edges.slice(2, EDGE_VERTEX_FLOATS)]).toEqual([
+        0, 1, 1, 1
+      ])
+      expect(scene.unsupported).toEqual([])
+
+      const [edge] = frame.edges
+      expect(
+        detectUnsupportedFeatures({
+          ...frame,
+          edges: [{ ...edge, style: { ...edge.style, strokeDash: [4, 2] } }]
+        })
+      ).toEqual(['edge-dash'])
+    } finally {
+      engine.destroy()
+    }
+  })
+
+  it('keeps custom visuals and style transitions explicit to the Canvas renderer, without a label transition channel', () => {
+    const webgl = new WebGLGraphRenderer({ disableWebGL: true })
+    expect(webgl).not.toHaveProperty('setVisuals')
+    expect(webgl).not.toHaveProperty('setStyleTransitions')
+    expect(webgl).not.toHaveProperty('frame')
+    webgl.destroy()
+
+    const canvas = new CanvasGraphRenderer()
+    expect(typeof canvas.setVisuals).toBe('function')
+    expect(() =>
+      canvas.setStyleTransitions({
+        enabled: true,
+        channels: ['label.fill' as StyleTransitionChannel]
+      })
+    ).toThrow(/style transition channels/i)
+    canvas.destroy()
+  })
+
   it('keeps Canvas as the default and degrades without a document', () => {
     expect(isWebGL2Available(undefined)).toBe(false)
     expect(createGraphRenderer()).toBeInstanceOf(CanvasGraphRenderer)
@@ -208,6 +275,12 @@ describe('@graphspotlight/renderer-webgl', () => {
     expect(features).toContain('picking')
     expect(features).toContain('image and SVG export')
     expect(features).toContain('no WebGL2 or context loss')
+    expect(WEBGL_RENDERER_CAPABILITIES).toContainEqual({
+      feature:
+        'custom visuals, layers, edge flow, style transitions, crossings',
+      support: 'canvas-fallback',
+      note: 'not offered by WebGLGraphRenderer; use CanvasGraphRenderer'
+    })
     for (const entry of WEBGL_RENDERER_CAPABILITIES)
       expect(['gpu', 'canvas-pass', 'canvas-fallback']).toContain(entry.support)
   })

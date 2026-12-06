@@ -89,7 +89,8 @@ export function createMapLibreAdapter<
       'presentationLimits',
       'createRenderer',
       'geoLayerIds',
-      'clustering'
+      'clustering',
+      'getCompositeSourceReadiness'
     ]),
     anchorLimits = anchorConfig(
       config.anchorLimits as MapLibreAdapterOptions<N, E, T>['anchorLimits']
@@ -119,6 +120,15 @@ export function createMapLibreAdapter<
     typeof config.createRenderer !== 'function'
   )
     throw new GeoAdapterError('options', 'createRenderer must be a function.')
+  const getCompositeSourceReadiness = config.getCompositeSourceReadiness
+  if (
+    getCompositeSourceReadiness !== undefined &&
+    typeof getCompositeSourceReadiness !== 'function'
+  )
+    throw new GeoAdapterError(
+      'options',
+      'getCompositeSourceReadiness must be a function.'
+    )
   let engine: GraphEngine<N, E> | null = null,
     map: MapLibreHost | null = null,
     attachment: GraphExtensionHandle | null = null,
@@ -185,6 +195,18 @@ export function createMapLibreAdapter<
     tileErrors = new Set<string>(),
     failedSourceHosts = new WeakSet<MapLibreHost>(),
     layers = new Map<string, GraphLayerHandle>()
+  const compositeSourceFailure = (host: MapLibreHost) => {
+    if (failedSourceHosts.has(host)) return 'map-error'
+    if (!getCompositeSourceReadiness) return null
+    try {
+      const readiness = getCompositeSourceReadiness(host)
+      if (readiness === 'ready') return null
+      if (readiness === 'failed') return 'map-error'
+    } catch {
+      // A failed check cannot establish that this frame is complete.
+    }
+    return 'source-readiness-unknown'
+  }
   const pixelRatio = () =>
     enabled && map
       ? map.getPixelRatio()
@@ -1659,8 +1681,12 @@ export function createMapLibreAdapter<
       if (contextLost) return unavailable('context-lost', 'context-lost')
       if (tileErrors.size)
         return unavailable('missing-tiles', `${tileErrors.size} tile(s) failed`)
-      if (failedSourceHosts.has(map))
-        return unavailable('not-ready', 'source-error')
+      const sourceFailure = compositeSourceFailure(map)
+      if (sourceFailure)
+        return unavailable(
+          'not-ready',
+          sourceFailure === 'map-error' ? 'source-error' : sourceFailure
+        )
       if (status !== 'ready') return unavailable('not-ready', reason)
       if (typeof target.exportImage !== 'function')
         return unavailable('no-2d-canvas', 'renderer-export-unsupported')
@@ -1678,9 +1704,10 @@ export function createMapLibreAdapter<
           throw new GeoAdapterError('state', 'geo-export-disabled')
         if (contextLost)
           throw new GeoAdapterError('state', 'geo-export-context-lost')
-        if (failedSourceHosts.has(map))
-          throw new GeoAdapterError('state', 'geo-export-map-error')
         const host = map
+        const sourceFailure = compositeSourceFailure(host)
+        if (sourceFailure)
+          throw new GeoAdapterError('state', `geo-export-${sourceFailure}`)
         return captureComposite(
           {
             host,
@@ -1700,7 +1727,7 @@ export function createMapLibreAdapter<
                         reason !== 'style-not-loaded' &&
                         reason !== 'context-lost'
                       ? `suspended-${reason}`
-                      : null,
+                      : compositeSourceFailure(host),
             countListener: (delta) => {
               counts.mapListeners += delta
             }

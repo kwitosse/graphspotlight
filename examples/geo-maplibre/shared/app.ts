@@ -43,6 +43,12 @@ import recipeConfig from '../recipes/vite.config.ts?raw'
 import recipePackage from '../recipes/package.json?raw'
 import recipeNotices from '../recipes/THIRD_PARTY_NOTICES.txt?raw'
 import recipeLicense from '../recipes/GRAPHORA-LICENSE.txt?raw'
+import readinessRecipe from '../recipes/map-source-readiness.ts?raw'
+import {
+  isMapSourceError,
+  observeMapSources,
+  sourceExportMessage
+} from '../recipes/map-source-readiness'
 import { DemoShellRenderer } from '../../shared/demo-shell.js'
 import { darkSnapshot } from '../../shared/demo-paint.js'
 import { mountSchematicNeighbors } from './schematic-neighbors'
@@ -134,6 +140,7 @@ export function createVisitorApp(
   const listen = (id: string, type: string, callback: EventListener) =>
     element(id).addEventListener(type, callback, { signal: events.signal })
   let map: NativeMap | null = null
+  let sourceObserver: ReturnType<typeof observeMapSources> | undefined
   let mapFailed = false
   const basemapStatus = element('basemap-status')
   setWorkerUrl(workerUrl)
@@ -145,39 +152,48 @@ export function createVisitorApp(
       renderWorldCopies: false,
       dragRotate: false,
       pitchWithRotate: false,
-      touchPitch: false,
-      style: basemap.styleUrl,
-      // The adapter requires an explicit Mercator projection.
-      transformStyle: (_previous, style) => ({
-        ...style,
-        projection: { type: 'mercator' }
-      })
+      touchPitch: false
     })
     map.touchZoomRotate.disableRotation()
     map.keyboard.disableRotation()
     map.addControl(new NavigationControl({ showCompass: false }), 'top-right')
     const nativeMap = map
+    const sources = observeMapSources(nativeMap, () =>
+      queueMicrotask(() => {
+        if (!events.signal.aborted) updateControls()
+      })
+    )
+    sourceObserver = sources
     let basemapLoaded = false
     let usingReferenceGrid = false
     nativeMap.once('load', () => {
       basemapLoaded = true
-      if (!usingReferenceGrid) basemapStatus.textContent = ''
+      if (!usingReferenceGrid && sources.read(nativeMap) !== 'failed')
+        basemapStatus.textContent = ''
     })
-    nativeMap.on('error', () => {
-      if (!basemapLoaded && !usingReferenceGrid) {
+    nativeMap.on('error', (event) => {
+      if (isMapSourceError(event)) {
+        basemapStatus.textContent = 'Some map sources are unavailable.'
+      } else if (!basemapLoaded && !usingReferenceGrid) {
         usingReferenceGrid = true
         basemapStatus.textContent =
           'OpenFreeMap unavailable. Showing the local reference grid.'
-        nativeMap.setStyle(referenceGrid, {
-          diff: false,
-          transformStyle: undefined
-        })
+        sources.loadStyle(referenceGrid)
       } else if (!usingReferenceGrid) {
         basemapStatus.textContent =
           'Some OpenFreeMap resources are unavailable.'
       }
     })
+    sources.loadStyle(basemap.styleUrl, {
+      transformStyle: (_previous, style) => ({
+        ...style,
+        projection: { type: 'mercator' }
+      })
+    })
   } catch {
+    sourceObserver?.dispose()
+    map?.remove()
+    map = null
     mapFailed = true
     basemapStatus.textContent = ''
     element('status').textContent =
@@ -361,7 +377,8 @@ export function createVisitorApp(
             ? 'Map image export in progress.'
             : exportCapability?.status === 'available'
               ? ''
-              : 'Map image export is unavailable until the map and graph show the same current frame.'
+              : (sourceExportMessage(exportCapability) ??
+                'Map image export is unavailable until the map and graph show the same current frame.')
     const history = current?.history.getState()
     element<HTMLButtonElement>('back').disabled = !history?.canBack
     element<HTMLButtonElement>('forward').disabled = !history?.canForward
@@ -498,6 +515,7 @@ export function createVisitorApp(
     pending = map
       ? createMapLibreAdapter<ServiceData>({
           binding: { id: 'service-location-v1', read: nestedLocation },
+          getCompositeSourceReadiness: sourceObserver?.read,
           createRenderer: ({ pixelRatio }) =>
             new DemoShellRenderer<ServiceData>({ pixelRatio }, (snapshot) =>
               snapshot.theme.backgroundColor === 'rgba(0,0,0,0)'
@@ -761,10 +779,12 @@ export function createVisitorApp(
     geo
       // Basemap provider credits come from the style; the page's own line is appended.
       .exportComposite({
-        additionalAttribution: [element('attribution').textContent ?? '']
+        additionalAttribution: [element('attribution').textContent ?? ''],
+        signal: events.signal
       })
       .then(
         (image) => {
+          if (events.signal.aborted) return
           const link = document.createElement('a')
           link.href = image.dataUrl
           link.download = 'graphora-service-locations.png'
@@ -776,13 +796,14 @@ export function createVisitorApp(
               : '')
         },
         (error: unknown) => {
+          if (events.signal.aborted) return
           element('export-status').textContent =
             `Map image export failed (${error instanceof Error ? error.message : 'unknown'}). The map and graph were not changed.`
         }
       )
       .finally(() => {
         exporting = false
-        updateControls()
+        if (!events.signal.aborted) updateControls()
       })
   })
   listen('record', 'click', () => saved((history) => history.record()))
@@ -849,6 +870,7 @@ export function createVisitorApp(
     'index.html': framework === 'React' ? reactHtml : vanillaHtml,
     [framework === 'React' ? 'main.tsx' : 'main.ts']:
       framework === 'React' ? reactRecipe : vanillaRecipe,
+    'map-source-readiness.ts': readinessRecipe,
     'public/THIRD_PARTY_NOTICES.txt': recipeNotices,
     'public/GRAPHORA-LICENSE.txt': recipeLicense
   }
@@ -925,6 +947,7 @@ export function createVisitorApp(
       events.abort()
       current?.dispose()
       current = null
+      sourceObserver?.dispose()
       map?.remove()
       root.replaceChildren()
     }

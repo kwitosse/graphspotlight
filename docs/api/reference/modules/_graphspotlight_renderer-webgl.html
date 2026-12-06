@@ -25,17 +25,24 @@ parallel edges, self-loops, routed polylines) and all endpoint markers,
 tessellated from the shared <code>@graphspotlight/renderer</code> geometry. Pure pans reuse
 the uploaded buffers.</li>
 <li><strong>Canvas pass:</strong> labels use the shared label layout and collision policy and
-are painted on a Canvas 2D overlay. Picking, image export and SVG export are
-delegated to an internal <code>CanvasGraphRenderer</code>, so results are identical to
-the default backend.</li>
-<li><strong>Canvas fallback:</strong> without WebGL2, after a lost context, or for a frame with
-dashed strokes, the whole frame is painted by Canvas.
+are painted on a Canvas 2D overlay. Picking, PNG and SVG export use the internal
+<code>CanvasGraphRenderer</code>. Export renders the snapshot on Canvas rather than
+copying pixels from the WebGL framebuffer.</li>
+<li><strong>Canvas fallback:</strong> without WebGL2, after initialization failure or context
+loss, or for a frame with visible dashed strokes, Canvas paints the whole frame.
 <code>renderer.getFrameReport()</code> and <code>onBackendChange</code> say which backend painted
-and why. A restored context switches back to WebGL.</li>
+and why. After successful WebGL context recovery, a frame with an
+unsupported feature still uses Canvas. WebGL resumes on a supported frame.</li>
 </ul>
-<p>Not offered: custom Canvas visuals, renderer layers, edge flow, style
-transitions and crossing jumps. Use <code>CanvasGraphRenderer</code> for those.
-<code>WEBGL_RENDERER_CAPABILITIES</code> lists the matrix in code.</p>
+<p>Use <code>CanvasGraphRenderer</code> for managed image nodes, custom Canvas visuals,
+renderer layers, edge flow, style transitions and crossing jumps. The WebGL
+wrapper has no options for these features, even in a Canvas fallback frame.
+Neither renderer offers built-in temporal label fading. Static label alpha and
+detail-driven label visibility are supported on both paths.</p>
+<p><code>WEBGL_RENDERER_CAPABILITIES</code> retains its existing values. Its grouped
+<code>canvas-fallback</code> row also covers unavailable options. The
+<a href="https://github.com/kwitosse/graphspotlight/blob/main/docs/guides/gpu.md#renderer-feature-matrix">renderer feature matrix</a>
+distinguishes in-frame Canvas delegation, whole-frame fallback and unavailable options.</p>
 <p>The GPU removes per-item raster work only. Snapshot creation, layout, label
 layout and DOM work are unchanged, so measure before switching:
 <code>pnpm renderer:benchmark</code> compares both backends on the deterministic
