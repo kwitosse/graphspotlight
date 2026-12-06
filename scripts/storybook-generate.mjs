@@ -705,6 +705,22 @@ targets.push({
   })
 })
 targets.push({
+  relative: 'apps/storybook/src/recipes/proof-decision.tsx',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'proof-decision--follow-checklist-outcome',
+    kind: 'recipe',
+    task: 'integration',
+    title: 'Follow a proof checklist outcome',
+    description:
+      'Switch one host-owned checklist input. Follow the labeled outcome and download the two directed branches as SVG.',
+    search:
+      'diagram profile decision tree flowchart checklist gate outcome branching directed SVG keyboard',
+    test: 'proof-decision.spec.ts#proof-decision',
+    links: ['../docs/guides/diagram-profiles.html']
+  })
+})
+targets.push({
   relative: 'apps/storybook/src/recipes/mandatory-intermediates.ts',
   verifyTypeEvidence: true,
   story: claim({
