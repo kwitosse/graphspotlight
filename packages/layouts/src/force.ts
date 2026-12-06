@@ -1,3 +1,4 @@
+import { createProfileTick } from './force-mass.js'
 import type {
   GraphBounds,
   GraphId,
@@ -254,9 +255,10 @@ export function runForceKernel(
   }
 
   if (profile) {
+    const step = createProfileTick(simulation, profile.values.nodeMass)
     try {
       for (let tick = 0; tick < options.iterations; tick++) {
-        simulation.tick()
+        step()
         for (const node of simulationNodes)
           validateAccessorCoordinates(node.x, node.y)
       }

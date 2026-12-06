@@ -1,3 +1,4 @@
+import { createProfileTick } from './force-mass.js'
 import type { GraphId, InternalGraphId, Point } from '@graphspotlight/core'
 import {
   forceCollide,
@@ -274,6 +275,8 @@ function createForceSimulationSource<N, E>(
             'collision',
             forceCollide<Node>((node) => node.radius).strength(0.7)
           )
+        const tickProfile =
+          profile && createProfileTick(solver, profile.values.nodeMass)
         applyPins(context.fixedNodes)
         const initialFrame = frame()
         return Object.freeze({
@@ -315,9 +318,9 @@ function createForceSimulationSource<N, E>(
             applyPins(request.pins)
             if (request.alpha !== undefined)
               solver.alpha(Math.max(solver.alpha(), request.alpha))
-            if (profile) {
+            if (tickProfile) {
               for (let tick = 0; tick < request.ticks; tick++) {
-                solver.tick()
+                tickProfile()
                 for (const node of nodes)
                   validateAccessorCoordinates(node.x, node.y)
               }

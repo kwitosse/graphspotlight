@@ -720,6 +720,21 @@ targets.push({
   })
 })
 targets.push({
+  relative: 'apps/storybook/src/recipes/community-comparison.tsx',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'community-comparison--compare-boundaries',
+    kind: 'recipe',
+    task: 'explore',
+    title: 'Compare community boundaries',
+    description:
+      'Compare seeded label votes with a strong-link cutoff, inspect group membership and measure quality on the same input.',
+    search:
+      'community clustering label propagation seed resolution modularity weak connectivity bound capacity Gewicht Granularität',
+    test: 'community-comparison.spec.ts#community-comparison'
+  })
+})
+targets.push({
   relative: 'apps/storybook/src/recipes/waterpipe-capacity.tsx',
   verifyTypeEvidence: true,
   story: claim({
@@ -732,6 +747,21 @@ targets.push({
     search:
       'waterpipe bottleneck kapazitätsengpass capacity maximum flow minimum cut',
     test: 'waterpipe-capacity.spec.ts#waterpipe-capacity'
+  })
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/min-cost-transport.tsx',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'min-cost-transport--plan-shipment',
+    kind: 'recipe',
+    task: 'explore',
+    title: 'Plan the lowest-cost shipment',
+    description:
+      'Balance depot supply and store demand across priced lanes, compare maximum throughput, and inspect infeasible and work-limited outcomes.',
+    search:
+      'minimum cost transport min cost flow capacity supply demand transshipment integer cents work limit cut Stückkosten',
+    test: 'min-cost-transport.spec.ts#min-cost-transport'
   })
 })
 targets.push({
@@ -1559,6 +1589,21 @@ targets.push({
     search:
       'node arrangement align left top centers distribute equal gap fixed pinned world coordinates keyboard undo redo conflict canvas guide',
     test: 'node-arrangement.spec.ts#node-arrangement'
+  })
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/priority-force.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'priority-force--compare-impulses',
+    kind: 'recipe',
+    task: 'layout',
+    title: 'Compare mass and spring strength',
+    description:
+      'Observe a pinned anchor and compare the first movement of two spring endpoints on CPU and Worker.',
+    search:
+      'force layout pinned priority node mass inertia spring link strength seeded worker',
+    test: 'priority-force.spec.ts#priority-force'
   })
 })
 const forcePreview = claim({

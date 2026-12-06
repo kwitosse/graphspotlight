@@ -85,6 +85,16 @@ export class WebGLForceLayout<
   private lastReport: WebGLForceReport | null = null
 
   constructor(options: WebGLForceLayoutOptions = {}) {
+    if (
+      'accessors' in options &&
+      typeof options.accessors === 'object' &&
+      options.accessors !== null &&
+      'nodeMass' in options.accessors &&
+      options.accessors.nodeMass !== undefined
+    )
+      throw new TypeError(
+        'WebGL force does not support nodeMass. Choose the CPU or browser Worker force layout.'
+      )
     const cpu = createForceLayout<NodeData, EdgeData>(baseOptions(options))
     this.cpu = cpu
     this.options = cpu.options

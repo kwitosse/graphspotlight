@@ -2,8 +2,7 @@
 
 The existing force solver can use node degree, communities and edge data through
 optional numeric accessors. A policy changes charge, collision radius, centering,
-link distance or spring strength. It does not detect communities or implement a
-different solver or physical mass.
+relative node mass, link distance or spring strength.
 
 ```ts
 import { createForceLayout } from '@graphspotlight/layouts'
@@ -34,7 +33,7 @@ factory accepts the same options. `createForceSimulation` and
 session is needed; they use the existing simulation transaction and pinning rules.
 
 Every supplied callback runs exactly once for each captured item, in input order.
-Each node visits charge, collision radius and centering, then each edge visits
+Each node visits charge, collision radius, centering and mass, then each edge visits
 distance and strength. The frozen node context contains total `degree`, directed
 `inDegree`/`outDegree` and `undirectedDegree`. Loops count twice toward total degree,
 parallel links count individually, and isolated nodes have zero degree. Edge
@@ -51,7 +50,25 @@ throwing, or producing an invalid number prevents numerical allocation and
 identifies the accessor and original item key in `ForceAccessorError`. Every
 supplied value is checked before constructing a solver or Worker. Charge may be
 positive or negative within ±1e9; distances/radii are within [0, 1e9], and spring
-strength/centering within [0, 1]. Zero is honored. No values are silently clamped.
+strength/centering within [0, 1]. These five force settings accept zero. No values are silently clamped.
+
+### Prioritized and pinned nodes
+
+Use `nodeMass: (node) => node.id === 'Priority' ? 4 : 1` for a movable
+priority node. Each tick adds the combined change in velocity from the ordinary
+forces divided by that node's mass. Existing velocity then decays normally.
+Mass 1 preserves the ordinary impulse. A mass of 4 gives a node one quarter of
+its first displacement under the same forces. Later positions affect subsequent
+forces, so the first-tick ratio need not persist. Mass is dimensionless and
+must lie in [1e-9, 1e9]. Zero, negative and non-finite values reject the run.
+For a fixed position, use a simulation pin. Charge controls the force a node
+exerts on other nodes. Link strength controls the spring at both endpoints.
+
+The <a href="/storybook/?path=/story/priority-force--compare-impulses" target="_self">priority force story</a>
+compares identical CPU and Worker starts with an exact pin and an initially
+stretched spring. Choose the CPU or browser Worker solver for mass profiles.
+The WebGL layout accepts scalar forces and rejects a supplied mass profile at
+construction, including when automatic CPU fallback is enabled.
 
 Omitted accessors preserve scalar behavior, including d3's existing
 degree-dependent link-strength default. The accessorless path preserves the
@@ -60,7 +77,7 @@ force integration: centering zero preserves its start point; nonzero centering
 moves it gradually. The legacy one-node path still places it immediately at the
 configured center.
 
-Compilation is O(V + E), with at most 3V + 2E callback calls. The opt-in policy
+Compilation is O(V + E), with at most 4V + 2E callback calls. The opt-in policy
 defaults to 5,000 nodes/20,000 edges and has hard ceilings of 20,000/100,000.
 One-shot accessor jobs allow up to 10,000 ticks and bound starting/intermediate
 coordinates to ±1e9. Continuous sessions retain their existing total/request tick
