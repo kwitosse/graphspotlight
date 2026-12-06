@@ -380,6 +380,13 @@ with an application metrics provider. See
 [automatic label placement](../../docs/concepts/automatic-label-placement.md)
 for defaults, fonts, candidate limits and explicit layout centers.
 
+SVG export returns an optional `labelPlacementBudget` with the limit
+(`time` or `work`) and the `omittedCount` from its own final placement pass.
+It counts labels the pass skipped after reaching the limit. Hidden labels,
+zoom suppression and collision omissions are separate placement outcomes.
+Hosts can display the diagnostic alongside the completed SVG, as the
+obstacle routing example (`examples/vanilla/obstacle-routing/`) does.
+
 ## Edge dashes and endpoint markers
 
 Edge styles accept bounded `strokeDash`/`strokeDashOffset` in CSS pixels and

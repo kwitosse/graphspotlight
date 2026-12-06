@@ -26,6 +26,7 @@ import {
   resolveEdgeMarkerGeometries
 } from './edge-decorations.js'
 import type { CanvasLayerOrder, CanvasLayerRuntime } from './layers.js'
+import type { LabelPlacementReport } from './label-placement.js'
 import { resolveLabelHaloWidth } from './label-rendering.js'
 import { inViewport, type ScreenBounds } from './spatial-scene.js'
 import { traceNodeShape } from './node-shapes.js'
@@ -81,6 +82,12 @@ export interface GraphSvgExport {
   readonly rasterVisualIds: readonly GraphSvgVisualReference[]
   readonly containsRasterImages: boolean
   readonly fontFamilies: readonly string[]
+  /** Present only when the final SVG placement pass omitted labels due to a budget. */
+  readonly labelPlacementBudget?: {
+    /** Work is the placement-check limit. Time is the elapsed placement limit. */
+    readonly reason: 'time' | 'work'
+    readonly omittedCount: number
+  }
 }
 /** Structural contract supplied by the shared measured-label resolver. */
 export interface SvgResolvedLabel extends RenderLabel {
@@ -155,6 +162,7 @@ export function paintSvgSnapshot<N, E>(input: {
   height: number
   offset: number
   labels: readonly SvgResolvedLabel[]
+  labelPlacementReport: LabelPlacementReport | null
   geometries: ReadonlyMap<string, EdgePathGeometry>
   crossingDisplays?: ReadonlyMap<string, EdgeCrossingDisplay>
   edgeCrossings?: EdgeCrossingReport
@@ -500,6 +508,12 @@ export function paintSvgSnapshot<N, E>(input: {
   writer.append('</svg>', 0)
   const svg = writer.toString(),
     info = layers.exportInfo()
+  const budget = input.labelPlacementReport?.exhausted
+  let omittedCount = 0
+  if (budget && input.labelPlacementReport) {
+    for (const placement of input.labelPlacementReport.placements)
+      if (placement.status === 'budget') omittedCount++
+  }
   return Object.freeze({
     type: 'image/svg+xml',
     svg,
@@ -539,7 +553,15 @@ export function paintSvgSnapshot<N, E>(input: {
     ...(input.edgeCrossings && input.edgeCrossings.status !== 'disabled'
       ? { edgeCrossings: input.edgeCrossings }
       : {}),
-    fontFamilies: Object.freeze([...writer.fontFamilies])
+    fontFamilies: Object.freeze([...writer.fontFamilies]),
+    ...(budget && omittedCount
+      ? {
+          labelPlacementBudget: Object.freeze({
+            reason: budget === 'time' ? 'time' : 'work',
+            omittedCount
+          })
+        }
+      : {})
   })
 }
 

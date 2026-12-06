@@ -152,8 +152,15 @@ document.querySelector('#export')!.addEventListener('click', () => {
   link.href = renderer.exportImage().dataUrl
   link.hidden = false
   const vector = document.querySelector<HTMLAnchorElement>('#download-svg')!
-  vector.href = renderer.exportSvg().dataUrl
+  const svg = renderer.exportSvg()
+  vector.href = svg.dataUrl
   vector.hidden = false
+  const summary = document.querySelector<HTMLElement>('#svg-export-status')!
+  const budget = svg.labelPlacementBudget
+  summary.hidden = !budget
+  summary.textContent = budget
+    ? `SVG omitted ${budget.omittedCount} ${budget.omittedCount === 1 ? 'label' : 'labels'} after reaching the placement ${budget.reason} limit.`
+    : ''
 })
 document.querySelector('#move')!.addEventListener('click', () => {
   const points =
