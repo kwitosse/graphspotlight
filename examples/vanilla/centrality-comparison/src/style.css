@@ -3,7 +3,6 @@
 }
 
 #graph {
-  min-width: 620px;
   height: clamp(235px, 40vh, 360px);
 }
 
