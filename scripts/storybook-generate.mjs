@@ -422,6 +422,21 @@ targets.push({
   story: spatial
 })
 
+targets.push({
+  relative: 'apps/storybook/src/recipes/two-sheet-print.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'two-sheet-print--follow-across-sheets',
+    kind: 'recipe',
+    task: 'integration',
+    title: 'Follow a connection across two printed sheets',
+    description:
+      'Print adjacent SVG viewports at fixed scale with reciprocal source-edge references at the cut.',
+    search:
+      'print paper PDF pages fixed scale continuation edge ID viewport tiling',
+    test: 'two-sheet-print.spec.ts#two-sheet-print'
+  })
+})
 const headless = claim({
   id: 'headless-export--validate-before-launching',
   kind: 'recipe',
