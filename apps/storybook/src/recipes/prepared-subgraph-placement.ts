@@ -329,42 +329,68 @@ export function createPreparedPlacement(store: GraphStore) {
     label: string,
     updateHistory: () => void
   ) {
-    // A nonempty batch commits one version before calling observers. It does
-    // not publish the inserted record references. Account for every later
-    // version before reading them, admitting only moves of other nodes.
+    // The batch commits before observers run. Account for every subsequent
+    // version before treating the live records as the kit's own insertions.
     const insertionVersion = store.getVersion() + 1
     const kitNodes = new Set(step.geometry.nodes.map(({ id }) => id))
-    const independentMoves = new Set<number>()
+    const kitEdges = new Set(step.geometry.edges.map(({ id }) => id))
+    const otherNode = (id: GraphId) => !kitNodes.has(String(id))
+    const otherEdge = (id: GraphId) => !kitEdges.has(String(id))
+    const disjointWrites = new Set<number>()
+    const otherEdgeRemovalVersions = new Set<number>()
     const stop = store.onAny((event) => {
       if (event.version <= insertionVersion) return
-      let moved: readonly GraphId[]
       switch (event.type) {
+        case 'node:added':
+        case 'node:updated':
         case 'node:position-updated':
-          moved = [event.nodeId]
+          if (!otherNode(event.nodeId)) return
           break
         case 'node:positions-updated':
-          moved = event.nodeIds
+          if (!event.nodeIds.every(otherNode)) return
+          break
+        case 'node:removed':
+          if (
+            !otherNode(event.nodeId) ||
+            !event.removedEdgeIds.every(otherEdge)
+          )
+            return
+          break
+        case 'edge:added':
+        case 'edge:updated':
+          if (!otherEdge(event.edgeId)) return
+          break
+        case 'edge:removed':
+          // A cascading node removal also emits edge:removed for each link.
+          // An individual link cannot vouch for the rest of that commit.
+          if (otherEdge(event.edgeId))
+            otherEdgeRemovalVersions.add(event.version)
+          return
+        case 'graph:changed':
+          if (
+            event.reason !== 'edge:remove' ||
+            !otherEdgeRemovalVersions.has(event.version)
+          )
+            return
           break
         case 'graph:batch-applied':
           if (
-            event.reasons.length !== 1 ||
-            event.reasons[0] !== 'position:update'
+            !event.affectedNodeIds.every(otherNode) ||
+            !event.affectedEdgeIds.every(otherEdge)
           )
             return
-          moved = event.affectedNodeIds
           break
         default:
           return
       }
-      if (moved.every((id) => !kitNodes.has(String(id))))
-        independentMoves.add(event.version)
+      disjointWrites.add(event.version)
     })
     let warning: Warning | undefined
     try {
       warning = apply(step.plan.operations, label, () => {
         updateHistory()
         step.owned =
-          store.getVersion() - insertionVersion === independentMoves.size
+          store.getVersion() - insertionVersion === disjointWrites.size
             ? readInserted(step)
             : null
         undoStack.push(step)

@@ -173,9 +173,16 @@ describe('prepared subgraph placement', () => {
     recipe.history.dispose()
   })
 
-  it.each(['confirm', 'redo'] as const)(
-    'refuses undo when a %s observer replaces an edge with identical fields',
-    (action) => {
+  it.each([
+    ['confirm', 'individual'],
+    ['confirm', 'batch'],
+    ['confirm', 'nested batch'],
+    ['redo', 'individual'],
+    ['redo', 'batch'],
+    ['redo', 'nested batch']
+  ] as const)(
+    'refuses undo after %s when a host %s replaces an edge with identical fields',
+    (action, mode) => {
       const store = createPlacementGraph()
       const recipe = createPreparedPlacement(store)
       const edgeId = 'kit-record-copy'
@@ -201,13 +208,32 @@ describe('prepared subgraph placement', () => {
           expect(store.getNodes()).toHaveLength(6)
           expect(store.getEdges()).toHaveLength(4)
           const edge = store.getEdge(edgeId)!
-          store.removeEdge(edgeId)
-          store.addEdge({
+          const copy = {
             id: edge.id,
             source: edge.source,
             target: edge.target,
             directed: edge.directed
-          })
+          }
+          const replaceInBatch = () =>
+            store.applyBatch([
+              { type: 'remove-edge', id: edgeId },
+              { type: 'add-edge', edge: copy }
+            ])
+          if (mode === 'individual') {
+            store.removeEdge(edgeId)
+            store.addEdge(copy)
+          } else if (mode === 'batch') {
+            replaceInBatch()
+          } else {
+            const stop = store.on('graph:batch-applied', ({ batchId }) => {
+              if (batchId === 'host:label') replaceInBatch()
+            })
+            store.applyBatch(
+              [{ type: 'update-node-label', id: 'archive', label: 'Indexed' }],
+              { id: 'host:label' }
+            )
+            stop()
+          }
           const replacement = store.getEdge(edgeId)!
           expect(replacement).toEqual(edge)
           expect(replacement).not.toBe(edge)
@@ -220,7 +246,7 @@ describe('prepared subgraph placement', () => {
         action === 'confirm' ? recipe.confirm() : recipe.history.redo()
       expect(publications).toEqual([5])
       expect(replacements).toHaveLength(1)
-      expect(store.getVersion()).toBe(version + 3)
+      expect(store.getVersion()).toBe(version + (mode === 'batch' ? 2 : 3))
       const afterHost = store.snapshot()
       const undo = recipe.history.undo()
       expect(store.getEdge(edgeId)).toBe(replacements[0])
@@ -237,6 +263,111 @@ describe('prepared subgraph placement', () => {
       })
       off()
       recipe.history.dispose()
+    }
+  )
+
+  it.each([
+    ['confirm', 'archive label'],
+    ['confirm', 'feed attributes'],
+    ['redo', 'archive label'],
+    ['redo', 'feed attributes']
+  ] as const)('keeps %s undoable after a host edit to %s', (action, edit) => {
+    const store = createPlacementGraph()
+    const recipe = createPreparedPlacement(store)
+    recipe.propose(initialAnchor)
+    if (action === 'redo') {
+      expect(recipe.confirm()).toBe('placed')
+      expect(recipe.history.undo().ok).toBe(true)
+    }
+
+    const off = store.on('graph:batch-applied', ({ batchId }) => {
+      if (
+        batchId !==
+        (action === 'redo'
+          ? 'graphora-history:redo'
+          : 'graphora-history:Place relay kit')
+      )
+        return
+      store.applyBatch(
+        edit === 'archive label'
+          ? [{ type: 'update-node-label', id: 'archive', label: 'Indexed' }]
+          : [
+              {
+                type: 'update-edge-attributes',
+                id: 'feed',
+                attributes: { reviewed: true }
+              }
+            ],
+        { id: 'host:edit' }
+      )
+    })
+    const result = action === 'redo' ? recipe.history.redo() : recipe.confirm()
+    off()
+    expect(result).toEqual(
+      action === 'redo' ? { ok: true, warning: undefined } : 'placed'
+    )
+    const version = store.getVersion()
+    expect(recipe.history.undo().ok).toBe(true)
+    expect(store.getVersion()).toBe(version + 1)
+    expect(store.getNodes().map((node) => node.id)).toEqual([
+      'supply',
+      'gate',
+      'archive'
+    ])
+    expect(store.getEdges().map((edge) => edge.id)).toEqual([
+      'feed',
+      'keep-record'
+    ])
+    if (edit === 'archive label')
+      expect(store.getNode('archive')?.label).toBe('Indexed')
+    else expect(store.getEdge('feed')?.attributes.reviewed).toBe(true)
+  })
+
+  it('refuses ownership when a mixed batch also rewrites a kit record with equal values', () => {
+    const store = createPlacementGraph()
+    const recipe = createPreparedPlacement(store)
+    const off = store.on('graph:batch-applied', () => {
+      off()
+      store.applyBatch([
+        { type: 'update-node-label', id: 'archive', label: 'Indexed' },
+        {
+          type: 'update-edge-attributes',
+          id: 'kit-record-copy',
+          attributes: {}
+        }
+      ])
+    })
+    recipe.propose(initialAnchor)
+    expect(recipe.confirm()).toBe('host-conflict')
+    const edge = store.getEdge('kit-record-copy')
+    const version = store.getVersion()
+    expect(recipe.history.undo()).toMatchObject({ ok: false, reason: 'stale' })
+    expect(store.getVersion()).toBe(version)
+    expect(store.getEdge('kit-record-copy')).toBe(edge)
+  })
+
+  it.each([false, true])(
+    'accounts for direct removals with an interrupted cascade: %s',
+    (interrupt) => {
+      const store = createPlacementGraph()
+      const recipe = createPreparedPlacement(store)
+      if (interrupt)
+        store.on('node:removed', () => {
+          throw new Error('Host interrupted the node removal event.')
+        })
+      const off = store.on('graph:batch-applied', () => {
+        off()
+        store.removeEdge('feed')
+        store.removeNode('gate') // Also removes keep-record.
+      })
+      recipe.propose(initialAnchor)
+      expect(recipe.confirm()).toBe(interrupt ? 'host-conflict' : 'placed')
+      const version = store.getVersion()
+      expect(recipe.history.undo().ok).toBe(!interrupt)
+      expect(store.getVersion()).toBe(interrupt ? version : version + 1)
+      expect(store.getNode('gate')).toBeUndefined()
+      expect(store.getEdge('feed')).toBeUndefined()
+      expect(store.getEdge('keep-record')).toBeUndefined()
     }
   )
 

@@ -147,11 +147,13 @@ graph changes before confirmation, choose a new point to prepare a new plan.
 Confirmation checks the live revision and calls `store.applyBatch` in the same
 synchronous step. Host callbacks run after the graph commits. The recipe
 keeps inserted records for one undo only when the graph version proves that
-every intervening commit was an observed position update to other nodes.
+every intervening commit affected only records outside the inserted kit. The
+recipe checks node and edge IDs separately, including edges removed with a
+node. A host link to the kit also prevents undo while the link exists.
 If a callback replaces a record with the same ID or a change cannot be
 accounted for, the recipe reports a committed batch with a host conflict
-and refuses to remove the placement. Independently moved host nodes stay
-where the host put them.
+and refuses to remove the placement. Undo preserves independent host edits,
+such as a new label on a host node or updated attributes on a host edge.
 
 Redo checks the original IDs and footprint against the current graph before
 applying the saved operations. A reused ID, occupied footprint or replacement
