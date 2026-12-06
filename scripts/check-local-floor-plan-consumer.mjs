@@ -1,6 +1,7 @@
 /* global document, Image */
 import assert from 'node:assert/strict'
-import { cp, readFile } from 'node:fs/promises'
+import { Buffer } from 'node:buffer'
+import { cp, mkdir, readFile } from 'node:fs/promises'
 import { log } from 'node:console'
 import path from 'node:path'
 import { fileURLToPath, URL } from 'node:url'
@@ -10,6 +11,8 @@ import { withPackedConsumer } from './packed-consumer.mjs'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
 const fixture = path.join(root, 'examples/vanilla/local-floor-plan')
+const license = path.join(root, 'LICENSE')
+const licenseAsset = 'GRAPHORA-LICENSE.txt'
 await withPackedConsumer(
   root,
   async ({ consumer, run }) => {
@@ -22,6 +25,9 @@ await withPackedConsumer(
       'upper.svg'
     ])
       await cp(path.join(fixture, file), path.join(consumer, file))
+    const publicDir = path.join(consumer, 'public')
+    await mkdir(publicDir)
+    await cp(license, path.join(publicDir, licenseAsset))
     run(
       'pnpm',
       [
@@ -55,6 +61,16 @@ await withPackedConsumer(
     })
     try {
       const origin = 'http://127.0.0.1:' + server.httpServer.address().port
+      const response = await globalThis.fetch(new URL(licenseAsset, origin))
+      assert.equal(response.status, 200, 'Vite serves the public license asset')
+      assert.deepEqual(
+        Buffer.from(await response.arrayBuffer()),
+        await readFile(license),
+        'The production license asset matches the complete repository license'
+      )
+      log(
+        `Production preview serves the complete ${licenseAsset} byte for byte.`
+      )
       const browser = await chromium.launch()
       try {
         for (const [width, dpr] of [

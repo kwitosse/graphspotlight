@@ -53,11 +53,14 @@ pnpm exec vite examples/vanilla/local-floor-plan --config examples/vanilla/vite.
 ```
 
 For a standalone Vite app, copy `index.html`, `main.ts`, `plan.ts`, `style.css`,
-`ground.svg` and `upper.svg` into its root. Install matching core, engine, layouts
-and renderer tarballs from one revision using the [isolated consumer guide](../../../docs/getting-started/isolated-consumers.md).
+`ground.svg` and `upper.svg` into its root. Copy the repository's complete
+[MIT license](../../../LICENSE) to `public/GRAPHORA-LICENSE.txt` in the app.
+Vite copies this file unchanged to `dist/GRAPHORA-LICENSE.txt` during the
+production build. Both original floor plans share that license.
+
+Install matching core, engine, layouts and renderer tarballs from one revision
+using the [isolated consumer guide](../../../docs/getting-started/isolated-consumers.md).
 Serve the project with Vite. The drawings and all runtime assets are local.
-Both floor plans were drawn for this example and share the repository's
-[MIT license](../../../LICENSE).
 
 From the checkout, run the coordinate tests and the independent installed
 consumer check:
@@ -68,6 +71,7 @@ node scripts/check-local-floor-plan-consumer.mjs
 ```
 
 The consumer builds the actual example outside the workspace with installed
-tarballs and separate SVG files. Chromium checks both calibration marks,
+tarballs and separate SVG files. It checks that the production preview serves
+the exact repository license bytes. Chromium checks both calibration marks,
 room and device pixels, pointer/touch picks, keyboard selection, topology
 return and the downloaded PNG at desktop DPR 1 and mobile DPR 2.
