@@ -16,12 +16,28 @@ width and height ratios. The same scale changes each source rectangle's size
 and its center's offset from the top-left anchor. Projected outlines are
 presentation only. An unchanged scale produces no edit.
 
-Accepting the preview writes sizes and positions in one existing edit-history
-batch. The source snapshot version must still match the preview. A concurrent
-edit, even to an unrelated node, invalidates it. Undo and redo restore the
-touched rectangles as one step. Source labels, edge records and port IDs are
-preserved. Port positions resolve from their original side and offset against
-the resized rectangle. The viewport SVG captures the committed body geometry
+Pass a proposal from `proposeSelectionResize` to
+`createSelectionResizeHistory(store).apply(proposal)`. It checks the source
+version immediately before applying sizes and positions in one atomic batch.
+Any edit since capture makes the proposal `stale`. The recipe records its own
+geometry before and after the batch. History callbacks receive the completed
+step, after the batch is published.
+
+Undo and redo match the saved node IDs and compare their positions and
+dimensions with the current rectangles before changing them together. Independent host edits, including
+changes to a resized node's label, other attributes or ports, stay in the
+graph. If the graph was replaced or a recorded position or dimension has
+changed, replay returns `conflict` and leaves the graph as it is.
+
+If a synchronous host callback changes recorded geometry after publication,
+`committed-conflict` reports that the batch committed and asks the host to
+reconcile against the current graph. A callback exception after publication
+reports `observer-error` when the recorded geometry still matches. Keep the current graph visible and
+start a fresh preview once the host has resolved the conflict. Replay remains
+guarded by the recorded geometry.
+
+Port positions resolve from their current side and offset against the
+resized rectangle. The viewport SVG captures the committed body geometry
 and port-based links.
 
 ## Recipe scope
@@ -30,4 +46,4 @@ This example uses a single corner and uniform scale on a flat graph with
 straight edges. It keeps label styling at its existing size. Overlap
 resolution, manual bends, collapsed groups and group membership editing
 require separate host decisions. The copyable recipe uses public size,
-selection, port, renderer and history APIs.
+selection, port, renderer and atomic batch APIs.

@@ -9,10 +9,8 @@ import {
   type Point
 } from '@graphspotlight/core'
 import {
-  createEditHistory,
   createPortAnchorResolver,
-  createPortModel,
-  type EditHistory
+  createPortModel
 } from '@graphspotlight/editing'
 import { createGraphEngine } from '@graphspotlight/engine'
 import { attachGraphInput } from '@graphspotlight/interactions'
@@ -154,37 +152,175 @@ export function proposeSelectionResize(
   return { selection, scale, bodies }
 }
 
-/** Apply all source sizes and centers in one batch; edges and port IDs stay untouched. */
-export function applySelectionResize<N, E>(
-  store: GraphStore<N, E>,
-  history: EditHistory<N, E>,
-  proposal: ResizeProposal
-): 'applied' | 'unchanged' | 'stale' | 'busy' {
-  if (
-    store.getVersion() !== proposal.selection.version ||
-    proposal.selection.bodies.some(
-      ({ id, source }) => store.getNode(id) !== source
-    )
-  )
-    return 'stale'
-  if (proposal.scale === 1) return 'unchanged'
-  if (history.getState().recording) return 'busy'
-  const operations: GraphBatchOperation<N, E>[] = []
-  for (const { id, width, height, position } of proposal.bodies) {
-    const size = getSourceNodeSize(store.getNode(id)!.attributes)!
-    operations.push(
-      {
-        type: 'update-node-attributes',
-        id,
-        attributes: {
-          [GRAPHORA_NODE_SIZE_ATTRIBUTE]: { ...size, width, height }
-        }
-      },
-      { type: 'update-node-position', id, position }
+type ResizeStep = {
+  readonly graphRevision: number
+  readonly before: readonly Body[]
+  readonly after: readonly Body[]
+}
+
+const resizeMessages = {
+  applied: 'Scaled the selection in one edit.',
+  unchanged: 'The selection is unchanged.',
+  stale: 'The graph changed. Start a new preview.',
+  busy: 'Another resize is still publishing.',
+  empty: 'No resize to replay.',
+  conflict:
+    'The stored resize no longer matches the current positions or sizes.',
+  'committed-conflict':
+    'The resize batch committed, then a host edit changed its geometry. Review the current graph before replaying.',
+  'observer-error':
+    'The resize batch committed, but a host observer failed. Check the current graph before continuing.'
+} as const
+
+type ResizeOutcome = keyof typeof resizeMessages
+
+/** History for source sizes and centers owned by this host recipe. */
+export function createSelectionResizeHistory<N, E>(store: GraphStore<N, E>) {
+  const undoStack: ResizeStep[] = []
+  const redoStack: ResizeStep[] = []
+  const listeners = new Set<(state: ReturnType<typeof getState>) => void>()
+  let publishing = false
+
+  function getState() {
+    return { undoCount: undoStack.length, redoCount: redoStack.length }
+  }
+
+  function matches(step: ResizeStep, bodies: readonly Body[]) {
+    return (
+      store.getGraphReplacementVersion() === step.graphRevision &&
+      bodies.every(({ id, width, height, position }) => {
+        const current = store.getNode(id)
+        const size = current && getSourceNodeSize(current.attributes)
+        return (
+          current?.position?.x === position.x &&
+          current.position.y === position.y &&
+          size?.width === width &&
+          size.height === height
+        )
+      })
     )
   }
-  history.apply('Scale selected rectangles', operations)
-  return 'applied'
+
+  function publish(
+    step: ResizeStep,
+    bodies: readonly Body[],
+    version: number,
+    label: string,
+    record: () => void
+  ): ResizeOutcome {
+    const operations: GraphBatchOperation<N, E>[] = []
+    for (const { id, width, height, position } of bodies) {
+      const size = getSourceNodeSize(store.getNode(id)!.attributes)!
+      operations.push(
+        {
+          type: 'update-node-attributes',
+          id,
+          attributes: {
+            [GRAPHORA_NODE_SIZE_ATTRIBUTE]: { ...size, width, height }
+          }
+        },
+        { type: 'update-node-position', id, position: { ...position } }
+      )
+    }
+
+    publishing = true
+    try {
+      let observerFailed = false
+      if (store.getVersion() !== version) return 'stale'
+      try {
+        store.applyBatch(operations, { id: label })
+      } catch (error) {
+        // The store advances its version before notifying batch observers.
+        if (store.getVersion() === version) throw error
+        observerFailed = true
+      }
+
+      record()
+      for (const listener of [...listeners]) {
+        try {
+          listener(getState())
+        } catch {
+          observerFailed = true
+        }
+      }
+      if (!matches(step, bodies)) return 'committed-conflict'
+      return observerFailed ? 'observer-error' : 'applied'
+    } finally {
+      publishing = false
+    }
+  }
+
+  function apply(proposal: ResizeProposal): ResizeOutcome {
+    if (publishing) return 'busy'
+    const { selection } = proposal
+    if (
+      store.getVersion() !== selection.version ||
+      selection.bodies.some(({ id, source }) => store.getNode(id) !== source)
+    )
+      return 'stale'
+    if (proposal.scale === 1) return 'unchanged'
+
+    const copyBody = ({ id, width, height, position }: Body): Body => ({
+      id,
+      width,
+      height,
+      position: { ...position }
+    })
+    const step = {
+      graphRevision: store.getGraphReplacementVersion(),
+      before: selection.bodies.map(copyBody),
+      after: proposal.bodies.map(copyBody)
+    }
+    return publish(
+      step,
+      step.after,
+      selection.version,
+      'graphora-history:Scale selected rectangles',
+      () => {
+        if (undoStack.at(-1)?.graphRevision !== step.graphRevision)
+          undoStack.length = 0
+        undoStack.push(step)
+        if (undoStack.length > 100) undoStack.shift()
+        redoStack.length = 0
+      }
+    )
+  }
+
+  function replay(direction: 'undo' | 'redo'): ResizeOutcome {
+    if (publishing) return 'busy'
+    const undoing = direction === 'undo'
+    const from = undoing ? undoStack : redoStack
+    const to = undoing ? redoStack : undoStack
+    const step = from.at(-1)
+    if (!step) return 'empty'
+    const version = store.getVersion()
+    const expected = undoing ? step.after : step.before
+    if (!matches(step, expected)) return 'conflict'
+    return publish(
+      step,
+      undoing ? step.before : step.after,
+      version,
+      'graphora-history:' + direction,
+      () => {
+        from.pop()
+        to.push(step)
+      }
+    )
+  }
+
+  return {
+    getState,
+    apply,
+    undo: () => replay('undo'),
+    redo: () => replay('redo'),
+    onChange(listener: (state: ReturnType<typeof getState>) => void) {
+      listeners.add(listener)
+      return () => listeners.delete(listener)
+    },
+    dispose() {
+      listeners.clear()
+    }
+  }
 }
 
 export const resizeFixture = [
@@ -260,7 +396,7 @@ export function mountSelectionResize(
     }
   })
   const store = engine.store
-  const history = createEditHistory(store)
+  const history = createSelectionResizeHistory(store)
   const limits = new Map<GraphId, Limits>(
     resizeFixture.map(({ id, min, max }) => [id, { min, max }])
   )
@@ -378,14 +514,7 @@ export function mountSelectionResize(
     release()
     if (!pending) return
     if (!commit) return show(reason)
-    const result = applySelectionResize(store, history, pending)
-    const messages = {
-      applied: 'Scaled the selection in one edit.',
-      unchanged: 'The selection is unchanged.',
-      stale: 'The graph changed. Start a new preview.',
-      busy: 'Another edit is recording. Start a new preview.'
-    }
-    show(messages[result])
+    show(resizeMessages[history.apply(pending)])
   }
 
   function preview(selection: ResizeSelection, scale: number) {
@@ -539,12 +668,20 @@ export function mountSelectionResize(
     undo() {
       finish(false)
       const result = history.undo()
-      show(result.ok ? 'Undid the selection resize.' : result.message)
+      show(
+        result === 'applied'
+          ? 'Undid the selection resize.'
+          : resizeMessages[result]
+      )
     },
     redo() {
       finish(false)
       const result = history.redo()
-      show(result.ok ? 'Redid the selection resize.' : result.message)
+      show(
+        result === 'applied'
+          ? 'Redid the selection resize.'
+          : resizeMessages[result]
+      )
     },
     hostMove() {
       const point = store.getNode('fixed')!.position!
