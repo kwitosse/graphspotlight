@@ -1470,6 +1470,21 @@ targets.push({
   })
 })
 targets.push({
+  relative: 'apps/storybook/src/recipes/group-selection.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'group-selection--assign-selection',
+    kind: 'recipe',
+    task: 'edit',
+    title: 'Preview and assign selected nodes to a group',
+    description:
+      'Review multiple original node IDs, confirm one membership batch, and replay it without replacing unrelated host changes.',
+    search:
+      'group membership reparent nested group node multiselection preview cancel atomic undo redo reconcile keyboard',
+    test: 'group-selection.spec.ts#group-selection'
+  })
+})
+targets.push({
   relative: 'apps/storybook/src/recipes/node-arrangement.ts',
   verifyTypeEvidence: true,
   story: claim({

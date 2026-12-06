@@ -388,6 +388,52 @@ await withPackedConsumer(
       consumer
     )
     const runtime = JSON.parse(probe)
+    runtime.groupAssignment = JSON.parse(
+      run(
+        process.execPath,
+        [
+          '--input-type=module',
+          '-e',
+          `
+        import assert from 'node:assert/strict'
+        import { realpathSync } from 'node:fs'
+        import { fileURLToPath } from 'node:url'
+        import { reconcileGraph } from '@graphspotlight/core'
+        import { createGroupAssignmentExample } from './compiled/group-selection.js'
+        const installed = realpathSync(fileURLToPath(import.meta.resolve('@graphspotlight/editing')))
+        assert.ok(installed.startsWith(process.cwd() + '/node_modules/'), installed)
+        const { store, assignment } = createGroupAssignmentExample()
+        const before = store.snapshot()
+        const edges = store.getEdges()
+        assignment.select(['1', 'cache'])
+        assert.equal(assignment.propose('staging').status, 'preview')
+        const rejection = assignment.select([1, 'no-such-service', 'cache'])
+        assert.equal(rejection.status, 'invalid')
+        assert.match(rejection.message, /no-such-service/)
+        assert.deepEqual(assignment.selection(), { source: [1, 'cache'], visible: [1, 'cache'] })
+        assert.deepEqual(assignment.confirm(), rejection)
+        assert.deepEqual(assignment.propose('billing'), rejection)
+        assert.deepEqual(store.snapshot(), before)
+        assert.equal(assignment.getHistory().undoCount, 0)
+        assert.equal(assignment.select(['1', 'cache']).status, 'selected')
+        assert.equal(assignment.confirm().status, 'empty')
+        assert.deepEqual(assignment.propose('billing').preview.moves, [{ id: 1, from: null }, { id: 'cache', from: 'staging' }])
+        assert.equal(assignment.confirm().status, 'applied')
+        assert.equal(assignment.getHistory().undoCount, 1)
+        reconcileGraph(store, { nodes: [{ id: 'audit', label: 'Host audit' }] }, { mode: 'upsert' })
+        assert.ok(assignment.undo().ok)
+        assert.equal(store.getNode('audit').label, 'Host audit')
+        assert.equal(store.getNode('cache').attributes.parent, 'staging')
+        assert.ok(assignment.redo().ok)
+        assert.equal(store.getNode(1).attributes.parent, 'billing')
+        assert.deepEqual(store.getEdges(), edges)
+        assignment.dispose()
+        console.log(JSON.stringify({ result: 'passed', moved: [1, 'cache'], invalidSelection: 'rejected', unrelatedHostEdit: 'preserved' }))
+      `
+        ],
+        consumer
+      )
+    )
     runtime.packedGroups = await verifyPackedGroups(consumer)
     const inlineLabels = await verifyInlineLabels(consumer)
     runtime.inlineLabelRejection = inlineLabels.rejection
