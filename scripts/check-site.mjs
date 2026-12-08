@@ -11,6 +11,10 @@ import {
 import { fileURLToPath, URL } from 'node:url'
 import { createRequestQueue } from './public-requests.mjs'
 
+import {
+  isPrivateSitePath,
+  isSiteDocumentationSourcePath
+} from './site-documentation-sources.mjs'
 import { assertSiteBudget } from './site-budget.mjs'
 
 // The same checks run against the exact local artifact and the public HTTPS site.
@@ -155,12 +159,7 @@ async function sourceMarkdownFiles(directory, relative = '') {
   const files = []
   for (const entry of await readdir(directory, { withFileTypes: true })) {
     const entryRelative = path.join(relative, entry.name)
-    if (
-      entryRelative === '.vitepress' ||
-      entryRelative === path.join('api', 'reference')
-    ) {
-      continue
-    }
+    if (!isSiteDocumentationSourcePath(entryRelative)) continue
     if (entry.isDirectory()) {
       files.push(
         ...(await sourceMarkdownFiles(
@@ -194,6 +193,18 @@ for (const href of sitemapUrls) {
   assert.ok(isSitemapRoute(route), `Unapproved sitemap route: ${href}`)
   assert.equal(canonicalFor(route), href)
   await checkHtml(route)
+}
+for (const route of [
+  'docs/compare/index.html',
+  'docs/compare/yfiles.html',
+  'docs/compare/ogma.html',
+  'docs/compare/react-flow.html',
+  'docs/compare/cytoscape.html'
+]) {
+  assert.ok(
+    sitemapUrls.includes(canonicalFor(route)),
+    `Missing sitemap route: ${route}`
+  )
 }
 await checkResource('social/dependency-explorer.png')
 if (!remote) {
@@ -344,6 +355,18 @@ assert.doesNotMatch(changelogHtml, /<!--\s*@include:/)
 
 if (!remote) {
   const files = await listFiles(output)
+  assert.deepEqual(
+    files.filter(isPrivateSitePath),
+    [],
+    'Site artifact contains private documentation or research paths.'
+  )
+  assert.deepEqual(
+    files.filter((name) =>
+      /^docs[\\/]compare[\\/].+\.(?:md|json|jsonl|csv|txt)$/.test(name)
+    ),
+    [],
+    'Comparison content must ship as rendered site pages.'
+  )
   assert.ok(
     files.length <= 10_000,
     `Artifact has ${files.length} files; limit is 10000.`

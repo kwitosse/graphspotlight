@@ -1,68 +1,51 @@
 ---
 sidebar: false
+title: GraphSpotlight vs Cytoscape.js
+description: Compare GraphSpotlight and Cytoscape.js for dependency exploration, headless network analysis, graph layouts and extensions.
 ---
 
-# GraphSpotlight or Cytoscape.js
+# GraphSpotlight vs Cytoscape.js
 
-**Evaluate Cytoscape.js** when graph analysis and a long-lived, broad ecosystem
-matter as much as the picture. Cytoscape.js is MIT-licensed for the core and all
-first-party extensions. Its model covers directed, undirected and mixed graphs,
-loops, multigraphs and compound nodes. Stylesheets with selectors keep
-presentation apart from data. The same API runs headlessly in Node.js, and the
-collection API ships graph theory algorithms from BFS to PageRank, betweenness
-centrality, Dijkstra and Kruskal. Built-in layouts are `null`, `random`,
-`preset`, `grid`, `circle`, `concentric`, `breadthfirst` and `cose`. Dagre, ELK,
-Cola, fCoSE and other layouts are separate extensions, as are UI extensions such
-as edge drawing and context menus. The project describes a weekly patch and
-monthly feature release cadence.
-[Factsheet](https://js.cytoscape.org/#introduction/factsheet) ·
-[Graph model](https://js.cytoscape.org/#notation/graph-model) ·
-[Headless use](https://js.cytoscape.org/#init-opts/headless) ·
-[Algorithms](https://js.cytoscape.org/#collection/algorithms) ·
-[Extensions](https://js.cytoscape.org/#extensions)
+GraphSpotlight fits an embedded dependency explorer where a user follows paths
+and inspects results in the application. Cytoscape.js fits teams that want a
+broad graph algorithm toolkit with browser visualization and headless analysis.
 
-**Evaluate GraphSpotlight** when the product is a dependency view in a TypeScript or
-React app and you want layout, rendering, picking, selection and controlled
-updates coordinated by one engine. Its own packages include force,
-hierarchical, tree, radial, grid and constrained DAG layouts, incremental and
-local insertion for new data, and a smaller analytics set (traversal, shortest
-and weighted paths, components, degree, PageRank, communities). GraphSpotlight's
-library code is MIT. Packages are a `0.0.0` preview that installs from
-revision-matched tarballs, so your team tests each upgrade and maintains the
-integration.
+## When Cytoscape.js fits
 
-## Choose Cytoscape.js when
+Consider a biological interaction network where a team calculates centrality in
+Node.js and displays the same graph in a browser. Cytoscape.js supports headless
+execution, selector-based styling and algorithms such as Dijkstra and PageRank.
+It includes layouts such as breadth-first and CoSE. Extensions supply other
+layout and UI options, so check the extension's behavior and maintenance if it
+is central to the workflow. [Headless mode](https://js.cytoscape.org/#init-opts/headless) · [Algorithms](https://js.cytoscape.org/#collection/algorithms) · [Layouts and extensions](https://js.cytoscape.org/#layouts)
 
-- Analysts need many graph algorithms, or the same graph code runs on a server
-  without a browser.
-- Your team relies on an existing extension, for example a specific layout or an
-  edge-drawing UI, and wants a library with a long public release history.
-- Styling by selector over data fits the application better than per-item
-  rules.
+Cytoscape.js is MIT-licensed. Its project discussions offer a community
+channel for questions and integration help. [Project license](https://github.com/cytoscape/cytoscape.js/blob/master/LICENSE) · [Community discussions](https://github.com/cytoscape/cytoscape.js/discussions)
 
-## Choose GraphSpotlight when
+## When GraphSpotlight fits
 
-- The core task is reading dependencies: find a service, follow its direction,
-  inspect a link and keep orientation when new nodes arrive.
-- You want built-in layouts that keep known positions stable while new data is
-  inserted locally.
-- You can accept a preview SDK without a public npm release yet.
+Consider an infrastructure tool where an operator asks which services a
+storefront could still reach if a route became unavailable. GraphSpotlight
+lets the host analyze a graph snapshot and present the result on the same
+interactive view while keeping the source data intact. Its built-in layouts,
+engine selection and TypeScript or React integration cover the graph view.
+The host provides data fetching, the analysis controls and business meaning.
+Evaluate the available analytics against your required algorithm set. [Graph analysis](../guides/analytics.md) · [Graph investigations](../concepts/graph-investigations.md)
 
-## Try the same task in both
+GraphSpotlight's library code is MIT-licensed and available as a development
+preview. The adopting team maintains its integration. [Project status](../project-status.md)
 
-Load ten services with directed calls. In Cytoscape.js, create a
-`cytoscape({ container, elements, style, layout: { name: 'breadthfirst' } })`
-instance from the elements JSON and select an edge. In GraphSpotlight, run the
-[Vanilla or React starter](../getting-started/) and click **Gateway → Orders**.
-Then add a node with an edge in both and check whether known nodes stay put.
-Cytoscape.js elements use `data.id`, `data.source` and `data.target`, which map
-onto GraphSpotlight's `id`, `source` and `target`. GraphSpotlight has no Cytoscape.js
-adapter; convert the JSON in your app.
+## Try a reachability scenario
 
-## Checked versions
+1. Open [What-if Reachability](../../vanilla/what-if/index.html) and start a
+   scenario. Select **Load balancer A** for removal and inspect the remaining
+   path through **Load balancer B**.
+2. Remove **Load balancer B** as well. Compare the lost services with the
+   baseline and discard the scenario. The fixture represents a directed
+   sample network.
+3. For a headless requirement, use the Cytoscape.js algorithm documentation to
+   implement a known path or ranking against the same fixture and check the result.
 
-Checked on **November 27, 2026** against Cytoscape.js **3.35.0** (npm
-`latest`, released November 10, 2026) and its documentation at
-[js.cytoscape.org](https://js.cytoscape.org/). Capabilities above come from that
-documentation. This page has not run Cytoscape.js and makes no performance
-comparison. Measure both with your graph's shape and target devices.
+Maintainer documentation checked **December 8, 2026**. [Cytoscape.js documentation](https://js.cytoscape.org/)
+
+Written by the GraphSpotlight project. [All comparisons](./)

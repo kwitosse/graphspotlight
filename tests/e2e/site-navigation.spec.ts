@@ -18,6 +18,66 @@ test.describe('complete site navigation', () => {
     await expect(page.locator('body')).toContainText('@graphspotlight/engine')
   })
 
+  for (const width of [320, 1440]) {
+    test(
+      'gallery opens editorial comparisons at ' + width + 'px',
+      async ({ page }) => {
+        await page.setViewportSize({ width, height: 900 })
+        await page.goto('/')
+        await expect(page).toHaveURL(/\/gallery\/$/)
+        await page
+          .getByRole('navigation', { name: 'Project links' })
+          .getByRole('link', { name: 'Compare', exact: true })
+          .click()
+
+        const hub = '/docs/compare/'
+        await expect(page).toHaveURL((url) => url.pathname === hub)
+        const descriptions = new Set<string>()
+        const comparisons = [
+          ['GraphSpotlight vs yFiles for HTML', 'yfiles.html'],
+          ['GraphSpotlight vs Ogma.js', 'ogma.html'],
+          ['GraphSpotlight vs React Flow', 'react-flow.html'],
+          ['GraphSpotlight vs Cytoscape.js', 'cytoscape.html']
+        ] as const
+        for (const [title, filename] of comparisons) {
+          await page.getByRole('link', { name: title, exact: true }).click()
+          await expect(page).toHaveURL((url) => url.pathname === hub + filename)
+          await expect(page.locator('.vp-doc h1')).toContainText(title)
+          await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+            'href',
+            new RegExp(hub + filename.replace('.', '\\.') + '$')
+          )
+          const description = page.locator('meta[name="description"]')
+          const content = (await description.getAttribute('content')) ?? ''
+          expect(content).toContain(title.replace('GraphSpotlight vs ', ''))
+          descriptions.add(content)
+          expect(
+            await page.locator('html').evaluate((html) => html.scrollWidth)
+          ).toBeLessThanOrEqual(width)
+          await page.getByRole('link', { name: 'All comparisons' }).click()
+          await expect(page).toHaveURL((url) => url.pathname === hub)
+        }
+        expect(descriptions.size).toBe(comparisons.length)
+
+        await page
+          .getByRole('link', { name: 'What-if Reachability', exact: true })
+          .click()
+        await expect(page).toHaveURL(/\/vanilla\/what-if\/index\.html$/)
+        await expect(page.locator('#graph canvas')).toBeVisible()
+        await page.getByRole('button', { name: 'Start what-if' }).click()
+        await expect(page.locator('#results')).toHaveAttribute(
+          'data-status',
+          'current'
+        )
+        await page.getByRole('button', { name: 'Discard scenario' }).click()
+        await expect(page.locator('#results')).toHaveAttribute(
+          'data-status',
+          'idle'
+        )
+      }
+    )
+  }
+
   test('keeps the hero heading intact beside the rendered graph', async ({
     page
   }) => {

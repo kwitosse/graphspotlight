@@ -14,6 +14,11 @@ import {
   withMetadata
 } from './site-metadata.mjs'
 
+import {
+  copyDocumentationSources,
+  siteDocsBuildExclusions
+} from './site-documentation-sources.mjs'
+
 const page =
   '<!doctype html><html><head><title>Layout &amp; labels</title><meta name="description" content="Use &quot;fixed&quot; positions"><meta name="robots" content="index,follow"><meta property="og:title" content="Old"><link rel="canonical" href="old"></head><body><a href="/docs/">Docs</a></body></html>'
 
@@ -53,6 +58,7 @@ test('curated sitemap excludes source/evidence/private and API details, without 
     'source/examples/index.html',
     'docs/evidence/run/index.html',
     'docs/private/index.html',
+    'docs/research/private-research.html',
     'docs/.vitepress/index.html',
     'docs/../secret.html',
     'unknown/index.html'
@@ -100,6 +106,13 @@ test('assembles actual routes/assets and leaves evidence bytes intact', async ()
       'gallery/index.html',
       'docs/index.html',
       'docs/guides/layouts.html',
+      'docs/compare/index.html',
+      'docs/compare/yfiles.html',
+      'docs/compare/ogma.html',
+      'docs/compare/react-flow.html',
+      'docs/compare/cytoscape.html',
+      'docs/compare/other.html',
+      'docs/research/private-research.html',
       'docs/api/reference/index.html',
       'docs/api/reference/classes/GraphEngine.html',
       'docs/evidence/run/index.html',
@@ -118,8 +131,30 @@ test('assembles actual routes/assets and leaves evidence bytes intact', async ()
       files.filter(isSitemapRoute).sort().map(canonicalFor)
     )
     const sitemap = await readFile(path.join(output, 'sitemap.xml'), 'utf8')
-    assert.equal([...sitemap.matchAll(/<loc>/g)].length, 4)
-    assert.doesNotMatch(sitemap, /evidence|source|classes|private/)
+    assert.equal([...sitemap.matchAll(/<loc>/g)].length, 9)
+    for (const route of [
+      '/docs/compare/',
+      '/docs/compare/yfiles.html',
+      '/docs/compare/ogma.html',
+      '/docs/compare/react-flow.html',
+      '/docs/compare/cytoscape.html'
+    ]) {
+      assert.ok(sitemap.includes(`<loc>${SITE_ORIGIN}${route}</loc>`))
+      const html = await readFile(
+        path.join(
+          output,
+          route.slice(1),
+          route.endsWith('/') ? 'index.html' : ''
+        ),
+        'utf8'
+      )
+      assert.ok(html.includes(`rel="canonical" href="${SITE_ORIGIN}${route}"`))
+      assert.doesNotMatch(html, /noindex/i)
+    }
+    assert.doesNotMatch(
+      sitemap,
+      /evidence|source|classes|private|research|other\.html/
+    )
     assert.equal(
       await readFile(path.join(output, 'docs/evidence/run/index.html'), 'utf8'),
       page
@@ -159,5 +194,43 @@ test('assembles actual routes/assets and leaves evidence bytes intact', async ()
     )
   } finally {
     await rm(output, { recursive: true, force: true })
+  }
+})
+
+test('copies public docs sources and excludes comparison and research canaries', async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), 'graphspotlight-docs-'))
+  try {
+    const source = path.join(root, 'docs')
+    const output = path.join(root, 'site/docs')
+    const excluded = [
+      'compare/yfiles.md',
+      'compare/ogma.md',
+      'research/private-canary.md',
+      'private/private-canary.json',
+      'guides/raw-exports/private-canary.csv',
+      'library-exports/private-canary.txt',
+      'evidence/private-canary.md',
+      'task-plans/private-canary.md'
+    ]
+    const publicFile = 'guides/layouts.md'
+    for (const file of [publicFile, ...excluded]) {
+      await mkdir(path.dirname(path.join(source, file)), { recursive: true })
+      await writeFile(path.join(source, file), file)
+    }
+
+    await copyDocumentationSources(source, output)
+
+    assert.equal(
+      await readFile(path.join(output, publicFile), 'utf8'),
+      publicFile
+    )
+    for (const file of excluded) {
+      await assert.rejects(readFile(path.join(output, file)), {
+        code: 'ENOENT'
+      })
+    }
+    assert.ok(siteDocsBuildExclusions.includes('**/research/**'))
+  } finally {
+    await rm(root, { recursive: true, force: true })
   }
 })

@@ -1,66 +1,50 @@
 ---
 sidebar: false
+title: GraphSpotlight vs React Flow
+description: Compare GraphSpotlight and React Flow for dependency graphs, workflow editors, custom React nodes and automatic layout.
 ---
 
-# GraphSpotlight or React Flow
+# GraphSpotlight vs React Flow
 
-**Evaluate React Flow** when users build or edit a flow: workflow builders,
-pipelines, node-based editors. React Flow is an MIT-licensed React library
-(`@xyflow/react`). Nodes are React components, so forms, buttons and charts
-live inside them. Handles act as ports, and each edge is an SVG path with
-built-in bezier, smoothstep, step and straight types. It ships Background,
-Controls, MiniMap, NodeResizer and NodeToolbar components. Nodes and edges are
-keyboard-focusable by default; Enter or Space selects and arrow keys move a
-selected node. React Flow does not include its own layout: the docs point to
-Dagre, D3-Hierarchy, D3-Force and ELK. A paid React Flow Pro subscription funds
-the project and adds Pro examples and support; on November 27, 2026 the site
-listed Starter at USD 169 and Professional at USD 289 per month, Enterprise on
-request.
-[Core concepts](https://reactflow.dev/learn/concepts/terms-and-definitions) ·
-[Layouting](https://reactflow.dev/learn/layouting/layouting) ·
-[Accessibility](https://reactflow.dev/learn/advanced-use/accessibility) ·
-[React Flow Pro](https://reactflow.dev/pro)
+GraphSpotlight fits a dependency view driven by application data. React Flow
+fits a React workflow canvas where users create and connect interactive nodes.
 
-**Evaluate GraphSpotlight** when the product is a read-oriented network or dependency
-view that needs automatic layout. GraphSpotlight's engine draws nodes and edges on
-Canvas and ships force, hierarchical, tree, radial, grid and constrained DAG
-layouts, plus incremental placement when new data arrives. Selection, picking
-and controlled updates work the same in Vanilla TypeScript and React.
-[Measured HTML nodes](../concepts/measured-html-nodes.md) exist for card-like
-content, but node content is not a general React component tree. GraphSpotlight's
-library code is MIT. Packages are a `0.0.0` preview from revision-matched
-tarballs, so your team tests each upgrade and maintains the integration.
+## When React Flow fits
 
-## Choose React Flow when
+Consider a pipeline builder where each step has a form, several named inputs
+and outputs, and rules for which steps can connect. React Flow lets you supply
+React components as nodes and place handles for connections. It also documents
+keyboard selection and movement of focused nodes. Automatic positioning uses a
+separate layout library such as Dagre or ELK. [Custom nodes](https://reactflow.dev/learn/customization/custom-nodes) · [Handles](https://reactflow.dev/learn/customization/handles) · [Keyboard accessibility](https://reactflow.dev/learn/advanced-use/accessibility) · [Layout guide](https://reactflow.dev/learn/layouting/layouting)
 
-- Users create nodes, drag connections between ports and edit the result.
-- Each node is a small React UI with inputs, and the app is React only.
-- You want a large set of editor examples and an optional paid support channel.
+The `@xyflow/react` library is MIT-licensed. The optional Pro subscription offers
+advanced examples, prioritized issues and direct support on qualifying plans.
+[Project license](https://github.com/xyflow/xyflow/blob/main/LICENSE) · [React Flow Pro](https://reactflow.dev/pro)
 
-## Choose GraphSpotlight when
+## When GraphSpotlight fits
 
-- The graph comes from data, not from users drawing it, and must be laid out
-  automatically, including when new nodes arrive.
-- You want the same SDK in a Vanilla TypeScript and a React app.
-- You can accept a preview SDK without a public npm release yet.
+Consider a service map populated from an API, with new neighbors appearing after
+the user expands a service. GraphSpotlight's framework-independent engine and
+React binding let the host decide when to run a layout, place new items while
+keeping known nodes fixed, and focus the new nodes as a separate action. The
+app can pair Canvas with a semantic list or detail panel. Check the measured
+HTML node contract if the design relies on rich node content. [Layout update policy](../concepts/layout-updates.md) · [Measured HTML nodes](../concepts/measured-html-nodes.md)
 
-## Try the same task in both
+GraphSpotlight's library code is MIT-licensed and available as a development
+preview. Budget for application controls, accessibility and upgrade checks.
+[Project status](../project-status.md)
 
-Load ten services with directed calls. In React Flow, start from the
-[Quick Start](https://reactflow.dev/learn) and add the
-[Dagre example](https://reactflow.dev/examples/layout/dagre) to position nodes.
-In GraphSpotlight, run the [Vanilla or React starter](../getting-started/) and click
-**Gateway → Orders**. Then add a node and check where it lands and whether the
-existing layout stays readable. React Flow nodes and edges use `id`, `source`
-and `target` with node `position` and `data`, which map onto GraphSpotlight's raw
-graph fields. GraphSpotlight has no React Flow adapter; convert in your app.
+## Try a graph update
 
-## Checked versions
+1. Open [Layout Updates with Thin React](../../react/layout-updates/index.html)
+   and choose **Load Gateway neighbors**.
+2. Observe where the new services land and whether the existing positions and
+   viewport retain their context. Choose **Focus new nodes explicitly** to
+   separate camera movement from the data update.
+3. Try [the same layout update in Vanilla TypeScript](../../vanilla/layout-updates/index.html).
+   For an authoring requirement, use the React Flow custom node guide to build
+   one editable step with named handles and attach a layout engine if needed.
 
-Checked on **November 27, 2026** against `@xyflow/react` **13.0.3** (npm
-`latest`, released November 23, 2026) and the React Flow 13 documentation at
-[reactflow.dev](https://reactflow.dev/learn). React Flow 13.0.0 was released on
-November 16, 2026 with breaking changes; see the
-[release notes](https://reactflow.dev/whats-new/2026-11-16). Capabilities above
-come from that documentation. This page makes no performance comparison.
-Measure both with your graph's shape and target devices.
+Maintainer documentation checked **December 8, 2026**. [React Flow documentation](https://reactflow.dev/learn)
+
+Written by the GraphSpotlight project. [All comparisons](./)
