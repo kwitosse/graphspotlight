@@ -1,10 +1,11 @@
 import { execFileSync } from 'node:child_process'
-import { cp, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises'
+import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import process from 'node:process'
 import { firstGraphSources, quickStartSources } from './quick-start-sources.mjs'
 import { standaloneDemos } from './storybook-inventory.mjs'
 import { renderDemoContext } from './demo-context.mjs'
+import { copyDocumentationSources } from './site-documentation-sources.mjs'
 import { applySiteMetadata } from './site-metadata.mjs'
 import { createRootRecoveryPage } from './recovery-page.mjs'
 import { sourceViewerHref, writeSourceViewers } from './source-viewer.mjs'
@@ -55,7 +56,7 @@ await writeFile(
     await readFile(path.join(docsBuild, '404.html'), 'utf8')
   )
 )
-await copyDocumentationSources(docsSource)
+await copyDocumentationSources(docsSource, path.join(output, 'docs'))
 const manifest = JSON.parse(
   await readFile(path.join(root, 'examples/manifest.json'), 'utf8')
 )
@@ -249,32 +250,6 @@ await writeFile(
 await applySiteMetadata(output, root)
 
 process.stdout.write(`Assembled standalone site in ${output}\n`)
-
-async function copyDocumentationSources(directory, relative = '') {
-  for (const entry of await readdir(directory, { withFileTypes: true })) {
-    const entryRelative = path.join(relative, entry.name)
-    if (
-      entryRelative === '.vitepress' ||
-      entryRelative === 'evidence' ||
-      entryRelative === 'task-plans' ||
-      entryRelative === path.join('api', 'reference')
-    ) {
-      continue
-    }
-
-    const source = path.join(directory, entry.name)
-    if (entry.isDirectory()) {
-      await copyDocumentationSources(source, entryRelative)
-    } else if (
-      entry.isFile() &&
-      /\.(?:md|json|jsonl|csv|txt)$/.test(entry.name)
-    ) {
-      const destination = path.join(output, 'docs', entryRelative)
-      await mkdir(path.dirname(destination), { recursive: true })
-      await cp(source, destination)
-    }
-  }
-}
 
 function revisionSourceHref(example) {
   return `/source/revisions/${revision}/${example.sourcePath}`

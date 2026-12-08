@@ -3,6 +3,7 @@ import { cp, mkdir, readFile, readdir, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import process from 'node:process'
 import { URL } from 'node:url'
+import { isPrivateSitePath } from './site-documentation-sources.mjs'
 
 const configuredOrigin = new URL(
   process.env.GRAPHSPOTLIGHT_SITE_ORIGIN ?? 'https://graphspotlight.invalid'
@@ -28,6 +29,13 @@ const socialSize = {
   height: String(socialImage.readUInt32BE(20))
 }
 const faviconPath = '/favicon.svg'
+const comparisonRoutes = new Set([
+  'compare/index.html',
+  'compare/yfiles.html',
+  'compare/ogma.html',
+  'compare/react-flow.html',
+  'compare/cytoscape.html'
+])
 const rootDocs = new Set([
   'index.html',
   'project-status.html',
@@ -39,13 +47,10 @@ const rootDocs = new Set([
 
 export function isPublicHtml(file) {
   if (
+    isPrivateSitePath(file) ||
     file
       .split('/')
-      .some(
-        (part) =>
-          part.startsWith('.') ||
-          ['evidence', 'source', 'raw', 'private'].includes(part)
-      )
+      .some((part) => part.startsWith('.') || ['source', 'raw'].includes(part))
   )
     return false
   return (
@@ -67,6 +72,7 @@ export function isSitemapRoute(file) {
   const relative = file.slice(5)
   return (
     rootDocs.has(relative) ||
+    comparisonRoutes.has(relative) ||
     /^(?:getting-started|guides|concepts|examples)\/[a-zA-Z0-9_/-]+\.html$/.test(
       relative
     ) ||

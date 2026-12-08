@@ -1,5 +1,6 @@
 import { defineConfig } from 'vitepress'
 import { appearanceHead } from '../../scripts/product-appearance-head.mjs'
+import { siteDocsBuildExclusions } from '../../scripts/site-documentation-sources.mjs'
 import { bundleNotices } from '../../scripts/bundle-notices.mjs'
 import { vitepressInterNotices } from '../../scripts/vitepress-inter-notices.mjs'
 
@@ -34,7 +35,7 @@ export default defineConfig({
     /(?:vanilla|react|vue|svelte|angular|performance)\/[^/]+\/index$/,
     /source\//
   ],
-  srcExclude: ['api/reference/**', 'task-plans/**'],
+  srcExclude: siteDocsBuildExclusions,
   head: [
     ['script', {}, appearanceHead('docs')],
     ['meta', { name: 'theme-color', content: '#f6f5ef' }],
@@ -55,7 +56,11 @@ export default defineConfig({
         }
         // These pages/files belong to sibling applications, not VitePress.
         // An explicit target preserves file extensions and uses native navigation.
+        // Read each comparison's canonical metadata from the assembled HTML.
+        const comparisonNavigation =
+          env.relativePath?.startsWith('compare/') && href.startsWith('./')
         if (
+          comparisonNavigation ||
           /\/(?:api\/reference|reference|source\/examples|(?:vanilla|react|vue|svelte|angular|performance)\/[^/]+)\//.test(
             href
           ) ||
@@ -82,7 +87,7 @@ export default defineConfig({
       { text: 'Getting started', link: '/getting-started/' },
       { text: 'Guides', link: '/guides/layouts.html' },
       { text: 'Examples', link: '/examples/' },
-      { text: 'Compare', link: '/compare/' },
+      { text: 'Compare', link: '/compare/', target: '_self' },
       { text: 'API', link: '/api/reference/index.html', target: '_self' }
     ],
     sidebar: [
