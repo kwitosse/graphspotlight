@@ -129,9 +129,9 @@
     "prompt": "Choose Open sample story, then step through it with Next."
   },
   "vanilla-what-if": {
-    "title": "See what breaks when a service goes down",
-    "description": "Removing services in a temporary view shows which routes are lost or rerouted.",
-    "prompt": "Start a what-if, then remove both load balancers."
+    "title": "See how a network outage changes delivery",
+    "description": "Compare destination reachability, travel time and throughput after a simulated link outage.",
+    "prompt": "Disable S → A, then A → T. Compare T's results and D's reachability."
   },
   "vanilla-version-comparison": {
     "title": "Compare two versions of a graph",

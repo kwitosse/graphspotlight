@@ -1,0 +1,338 @@
+.outage-demo {
+  box-sizing: border-box;
+  color-scheme: dark;
+  color: #eef4ff;
+  font-family:
+    system-ui,
+    -apple-system,
+    sans-serif;
+  width: min(1120px, 100%);
+  margin: 0 auto;
+  padding: clamp(14px, 3vw, 28px);
+  border-radius: 16px;
+  background: #0d182a;
+}
+.outage-demo *,
+.outage-demo *::before,
+.outage-demo *::after {
+  box-sizing: border-box;
+}
+.outage-header {
+  margin-bottom: 28px;
+}
+.outage-header h1 {
+  font-size: clamp(2.15rem, 5vw, 3.65rem);
+  line-height: 1.02;
+  letter-spacing: -0.055em;
+  margin: 0 0 12px;
+}
+.outage-header > p:last-child {
+  color: #b6c4d9;
+  max-width: 62ch;
+  line-height: 1.55;
+  margin: 0;
+}
+.outage-workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1.72fr) minmax(290px, 1fr);
+  gap: 14px;
+  align-items: stretch;
+}
+.outage-panel {
+  min-width: 0;
+  background: #111d30;
+  border: 1px solid #34455f;
+  border-radius: 15px;
+  overflow: hidden;
+}
+.outage-panel-heading {
+  padding: 16px 19px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.outage-panel-heading h2 {
+  font-size: 1rem;
+  margin: 0;
+  font-weight: 720;
+  letter-spacing: -0.015em;
+}
+.outage-panel-heading > span {
+  color: #b6c4d9;
+  font-size: 0.78rem;
+}
+.outage-frame {
+  height: clamp(275px, 36vw, 411px);
+  background:
+    radial-gradient(circle, #32445e 0.85px, transparent 1px) center / 20px 20px,
+    #0d182a;
+  border-block: 1px solid #2b3c55;
+  position: relative;
+}
+.outage-canvas {
+  width: 100%;
+  height: 100%;
+}
+.outage-canvas:focus-visible {
+  outline-offset: -3px;
+}
+.outage-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 18px;
+  margin: 0;
+  padding: 13px 19px;
+  list-style: none;
+  color: #c2cfe0;
+  font-size: 0.79rem;
+}
+.outage-legend li {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.outage-legend li:last-child {
+  margin-left: auto;
+}
+.legend-route,
+.legend-closed {
+  display: inline-block;
+  width: 20px;
+  border-top: 3px solid #62dbc1;
+}
+.legend-closed {
+  border-top: 2px dashed #f3949e;
+}
+.outage-controls .outage-panel-heading {
+  border-bottom: 1px solid #2b3c55;
+}
+.outage-reset {
+  border: 1px solid #4d627e;
+  border-radius: 7px;
+  background: transparent;
+  color: #eef4ff;
+  padding: 7px 10px;
+  min-height: 34px;
+  font: inherit;
+  font-size: 0.78rem;
+  cursor: pointer;
+}
+.outage-reset:hover {
+  background: #22344f;
+}
+.outage-demo :focus-visible {
+  outline: 2px solid #8af3d9;
+  outline-offset: 3px;
+}
+.outage-demo .outage-canvas:focus-visible {
+  outline-offset: -3px;
+}
+.outage-options,
+.outage-targets {
+  border: 0;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+}
+.outage-options {
+  display: grid;
+  gap: 8px;
+  padding: 16px 19px 19px;
+}
+.outage-option {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 59px;
+  padding: 8px 11px;
+  border-radius: 9px;
+  background: #15243b;
+  border: 1px solid #354865;
+  cursor: pointer;
+}
+.outage-demo input[type='radio'] {
+  margin: 0;
+  padding: 0;
+  width: 16px;
+  height: 16px;
+  accent-color: #62dbc1;
+}
+.outage-option:has(input:checked),
+.outage-target-options label:has(input:checked) {
+  background: #14332f;
+  border-color: #62c6b0;
+}
+.outage-option strong,
+.outage-target-options span {
+  display: block;
+  font-size: 0.88rem;
+  font-weight: 700;
+}
+.outage-option small,
+.outage-target-options small {
+  display: block;
+  color: #b8c8db;
+  font-size: 0.75rem;
+  font-weight: 450;
+  margin-top: 3px;
+}
+.outage-targets {
+  margin: 0 19px 18px;
+}
+.outage-targets legend {
+  padding: 0;
+  margin-bottom: 9px;
+  color: #d7e2f0;
+  font-size: 0.8rem;
+}
+.outage-target-options {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.outage-target-options label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px;
+  min-height: 50px;
+  border: 1px solid #354865;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.outage-target-options small[data-unreachable='true'] {
+  color: #ffc0c6;
+}
+.outage-impact {
+  grid-column: 1 / -1;
+}
+.outage-impact .outage-panel-heading {
+  border-bottom: 1px solid #2b3c55;
+}
+.outage-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 0;
+}
+.outage-metrics > div {
+  padding: 15px 19px;
+  border-right: 1px solid #2b3c55;
+}
+.outage-metrics > div:last-child {
+  border-right: 0;
+}
+.outage-metrics dt {
+  color: #b6c4d9;
+  font-size: 0.8rem;
+  margin-bottom: 5px;
+}
+.outage-metrics dd {
+  margin: 0;
+  font-size: clamp(1.24rem, 3vw, 1.68rem);
+  font-weight: 720;
+  letter-spacing: -0.035em;
+  font-variant-numeric: tabular-nums;
+}
+.outage-metrics .metric-context {
+  color: #b6c4d9;
+  font-size: 0.76rem;
+  margin-top: 4px;
+  font-weight: 450;
+  letter-spacing: normal;
+}
+.outage-route {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 14px;
+  margin: 0;
+  padding: 11px 19px;
+  color: #a4f3e3;
+  border-top: 1px solid #2b3c55;
+}
+.outage-route strong {
+  font-size: 0.81rem;
+  color: #d7e2f0;
+}
+.outage-note {
+  padding: 0 19px 14px;
+  color: #b6c4d9;
+  font-size: 0.77rem;
+  margin: 0;
+}
+.outage-data {
+  padding: 13px 0 0;
+  color: #c2cfe0;
+  font-size: 0.83rem;
+}
+.outage-data summary {
+  cursor: pointer;
+  min-height: 28px;
+  padding: 5px 1px;
+}
+.outage-data table {
+  margin-top: 8px;
+  border-collapse: collapse;
+  width: min(100%, 550px);
+}
+.outage-data th,
+.outage-data td {
+  text-align: left;
+  padding: 7px 3px;
+  border-bottom: 1px solid #34455f;
+}
+@media (max-width: 710px) {
+  .outage-demo {
+    padding: 12px;
+  }
+  .outage-header {
+    margin-bottom: 18px;
+  }
+  .outage-workspace {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+  .outage-frame {
+    height: 230px;
+  }
+  .outage-legend li:last-child {
+    margin-left: 0;
+  }
+  .outage-metrics {
+    grid-template-columns: 1fr;
+  }
+  .outage-metrics > div {
+    border-right: 0;
+    border-bottom: 1px solid #2b3c55;
+    padding-block: 10px;
+  }
+  .outage-metrics > div:last-child {
+    border-bottom: 0;
+  }
+  .outage-panel-heading,
+  .outage-legend,
+  .outage-route {
+    padding-inline: 13px;
+  }
+  .outage-metrics > div,
+  .outage-note,
+  .outage-options {
+    padding-inline: 13px;
+  }
+  .outage-targets {
+    margin-inline: 13px;
+  }
+}
+
+.outage-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

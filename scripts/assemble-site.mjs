@@ -153,6 +153,10 @@ for (const framework of ['vanilla', 'react']) {
 }
 // Publish the supporting source files linked from guides and examples.
 for (const sourcePath of [
+  'apps/storybook/src/recipes/network-outage.tsx',
+  'apps/storybook/src/recipes/network-outage-model.ts',
+  'apps/storybook/src/recipes/network-outage.css',
+  'examples/vanilla/what-if/src/outage.tsx',
   'examples/angular/basic/src/main.ts',
   'examples/svelte/basic/src/App.svelte',
   'examples/svelte/basic/src/demo-bindings.ts',

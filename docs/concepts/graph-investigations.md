@@ -208,6 +208,19 @@ engine.
 
 ## What-if reachability
 
+[Simulate network outages](../../vanilla/what-if/index.html) or open the
+<a href="../../storybook/?path=/story/network-outage--simulate-outages" target="_self">network outage story</a>.
+Disable **S → A**, then **A → T**. Both outages leave T five minutes away with
+a capacity of three units per hour, but only the first outage disconnects D.
+The model checks reachability, weighted shortest travel time and maximum
+throughput independently for each selected destination. **Reset scenario**
+restores the starting view and target T.
+
+The <a href="../../source/apps/storybook/src/recipes/network-outage.tsx.html" target="_self">React view</a>,
+<a href="../../source/apps/storybook/src/recipes/network-outage-model.ts.html" target="_self">model</a>
+and <a href="../../source/apps/storybook/src/recipes/network-outage.css.html" target="_self">styles</a>
+use the same code in the example and Storybook.
+
 `analyzeWhatIf(snapshot, scenario, options)` answers a bounded question: which
 nodes can the chosen roots still reach if some nodes or edges were gone? It
 reads the snapshot and never writes it, so starting and discarding a scenario
@@ -242,7 +255,8 @@ getWhatIfStaleness(result, engine.snapshot()) // 'current' | 'stale'
 Reachability is structural. It says whether a route exists in the modelled
 graph, not whether a real system fails, degrades or recovers.
 
-The **What-if Reachability** example applies the result with style rules only:
+The service-platform scenario below the outage simulator applies reachability
+with style rules only:
 removed items are dashed, lost nodes red and rerouted nodes amber, and
 **Show route** highlights the path evidence. **Discard scenario** clears the
 rules and restores the previous selection.
