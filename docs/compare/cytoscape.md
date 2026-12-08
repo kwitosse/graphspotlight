@@ -20,7 +20,7 @@ layout and UI options, so check the extension's behavior and maintenance if it
 is central to the workflow. [Headless mode](https://js.cytoscape.org/#init-opts/headless) · [Algorithms](https://js.cytoscape.org/#collection/algorithms) · [Layouts and extensions](https://js.cytoscape.org/#layouts)
 
 Cytoscape.js is MIT-licensed. Its project discussions offer a community
-channel for questions and integration help. [Project license](https://github.com/cytoscape/cytoscape.js/blob/master/LICENSE) · [Community discussions](https://github.com/cytoscape/cytoscape.js/discussions)
+channel for questions and integration help. [Project license](https://raw.githubusercontent.com/cytoscape/cytoscape.js/master/LICENSE) · [Community discussions](https://github.com/cytoscape/cytoscape.js/discussions)
 
 ## When GraphSpotlight fits
 

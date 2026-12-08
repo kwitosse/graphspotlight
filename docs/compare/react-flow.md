@@ -14,8 +14,8 @@ fits a React workflow canvas where users create and connect interactive nodes.
 Consider a pipeline builder where each step has a form, several named inputs
 and outputs, and rules for which steps can connect. React Flow lets you supply
 React components as nodes and place handles for connections. It also documents
-keyboard selection and movement of focused nodes. Automatic positioning uses a
-separate layout library such as Dagre or ELK. [Custom nodes](https://reactflow.dev/learn/customization/custom-nodes) · [Handles](https://reactflow.dev/learn/customization/handles) · [Keyboard accessibility](https://reactflow.dev/learn/advanced-use/accessibility) · [Layout guide](https://reactflow.dev/learn/layouting/layouting)
+keyboard selection and movement of focused nodes. The maintainers’ examples add automatic
+positioning with Dagre or ELK. [Custom nodes](https://reactflow.dev/learn/customization/custom-nodes) · [Handles](https://reactflow.dev/learn/customization/handles) · [Keyboard accessibility](https://reactflow.dev/learn/advanced-use/accessibility) · [Dagre layout](https://reactflow.dev/examples/layout/dagre) · [ELK layout](https://reactflow.dev/examples/layout/elkjs)
 
 The `@xyflow/react` library is MIT-licensed. The optional Pro subscription offers
 advanced examples, prioritized issues and direct support on qualifying plans.
