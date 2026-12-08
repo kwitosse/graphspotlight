@@ -6,9 +6,36 @@ permissions:
 jobs:
   coverage:
     name: Storybook coverage
-    runs-on: ubuntu-latest
+    # Only the owner-triggered alpha PR can use the private VM.
+    # Leave the existing hosted check in place for all other PRs.
+    runs-on: >-
+      ${{ fromJSON(
+        github.event_name == 'pull_request' &&
+        github.repository_id == '1476540846' &&
+        github.event.repository.private == true &&
+        github.event.pull_request.number == 295 &&
+        github.event.pull_request.base.repo.id == 1476540846 &&
+        github.event.pull_request.base.ref == 'main' &&
+        github.event.pull_request.head.repo.id == 1476540846 &&
+        github.event.pull_request.head.repo.fork == false &&
+        github.event.pull_request.head.ref == 'release/private-217-3-0110cf9d' &&
+        github.event.pull_request.user.id == 72748048 &&
+        github.actor_id == '72748048' &&
+        github.triggering_actor == 'kwitosse' &&
+        '["self-hosted","Linux","ARM64","graphspotlight-showcase-mac"]' ||
+        '["ubuntu-latest"]'
+      ) }}
     timeout-minutes: 35
     steps:
+      - name: Verify private Linux VM
+        if: ${{ runner.environment == 'self-hosted' }}
+        run: |
+          set -euo pipefail
+          test "$RUNNER_NAME" = graphspotlight-mac-arm64
+          test "$RUNNER_OS/$RUNNER_ARCH" = Linux/ARM64
+          test "$(uname -s)/$(uname -m)" = Linux/aarch64
+          test "$(id -u)" -ne 0
+          systemd-detect-virt --quiet --vm
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.pull_request.head.sha }}
@@ -16,11 +43,33 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22.23.5
-      - run: npm install --global pnpm@11.7.0
+      - name: Install pinned pnpm on the hosted runner
+        if: ${{ runner.environment == 'github-hosted' }}
+        run: npm install --global pnpm@11.7.0
+      - name: Prepare private runner tools in job temp
+        if: ${{ runner.environment == 'self-hosted' }}
+        env:
+          EXPECTED_PR_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_PR_HEAD"
+          job_dir="$(mktemp -d "$RUNNER_TEMP/graphspotlight-storybook.XXXXXX")"
+          export npm_config_cache="$job_dir/npm-cache"
+          npm install --prefix "$job_dir/pnpm" --no-audit --no-fund --no-save pnpm@11.7.0
+          printf '%s\n' "$job_dir/pnpm/node_modules/.bin" >> "$GITHUB_PATH"
+          printf '%s\n' "XDG_CACHE_HOME=$job_dir/cache" "XDG_DATA_HOME=$job_dir/data" "npm_config_cache=$job_dir/npm-cache" "PLAYWRIGHT_BROWSERS_PATH=$job_dir/browsers" >> "$GITHUB_ENV"
       - run: pnpm install --frozen-lockfile
       - run: pnpm --dir examples/geo-maplibre install --frozen-lockfile
       - run: pnpm site:build
-      - run: pnpm exec playwright install --with-deps chromium firefox webkit
+      - name: Install browsers and system dependencies on the hosted runner
+        if: ${{ runner.environment == 'github-hosted' }}
+        run: pnpm exec playwright install --with-deps chromium firefox webkit
+      - name: Verify system dependencies and install browsers on the private runner
+        if: ${{ runner.environment == 'self-hosted' }}
+        run: |
+          set -euo pipefail
+          pnpm exec playwright install-deps --dry-run chromium firefox webkit
+          pnpm exec playwright install chromium firefox webkit
       - run: pnpm storybook:smoke
       - run: pnpm storybook:consumer:check
       - if: ${{ !cancelled() }}
