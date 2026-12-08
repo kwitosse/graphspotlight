@@ -425,9 +425,9 @@
     },
     {
       "id": "vanilla-what-if",
-      "title": "What-if Reachability",
+      "title": "What-if Network Outages",
       "section": "vanilla",
-      "description": "Hypothetically remove services or links and compare reachability with the baseline, with lost and rerouted nodes, path evidence and a reset that leaves the source graph untouched.",
+      "description": "Disable a link to see which targets stay reachable, how long the fastest route takes, and how much the network can deliver to each target.",
       "features": [
         "canvas-renderer",
         "directed-graph",
@@ -445,15 +445,23 @@
         "interaction": true
       },
       "guidePath": "/docs/concepts/graph-investigations.html",
-      "prompt": "Start a what-if, remove Load balancer A, then also Load balancer B, and compare which services the Storefront can still reach. Discard restores the original view.",
+      "prompt": "Try disabling S → A and then A → T. Compare the route to T and check whether D remains reachable. Reset restores the starting view.",
       "dataContext": {
         "kind": "sample",
-        "description": "A fictional shop platform with 15 services and 20 dependencies. Reachability describes routes in this sample graph, not real outages."
+        "description": "A synthetic depot network for link outages, followed by a fictional shop platform for broader reachability scenarios."
       },
       "apiLinks": [
         {
           "label": "What-if analysis",
           "path": "/docs/api/reference/functions/_graphspotlight_analytics.analyzeWhatIf.html"
+        },
+        {
+          "label": "Weighted shortest path",
+          "path": "/docs/api/reference/functions/_graphspotlight_analytics.weightedShortestPath.html"
+        },
+        {
+          "label": "Maximum flow",
+          "path": "/docs/api/reference/functions/_graphspotlight_analytics.maximumFlow.html"
         }
       ]
     },
