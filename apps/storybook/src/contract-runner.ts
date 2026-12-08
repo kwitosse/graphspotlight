@@ -5,8 +5,14 @@ export interface ContractCase {
 }
 
 type Arguments<Row> = Row extends readonly unknown[] ? [...Row] : [Row]
+interface ContractContext {
+  onTestFinished: (hook: ContractBody) => void
+}
+
+type ContractBody = (context: ContractContext) => unknown
+
 interface RegisterCase {
-  (title: string, run: ContractCase['run']): void
+  (title: string, run: ContractBody): void
   each<Row>(
     rows: readonly Row[]
   ): (title: string, run: (...row: Arguments<Row>) => unknown) => void
@@ -22,14 +28,31 @@ export function collectCases(
   restore?: () => void
 ): ContractCase[] {
   const cases: ContractCase[] = []
-  const afterRun = (run: ContractCase['run']) => async () => {
-    try {
-      await run()
-    } finally {
-      restore?.()
+  const afterRun = (run: ContractBody) => async () => {
+    const finished: ContractBody[] = restore ? [restore] : []
+    const errors: unknown[] = []
+    const context: ContractContext = {
+      onTestFinished(hook) {
+        finished.push(hook)
+      }
     }
+    try {
+      await run(context)
+    } catch (error) {
+      errors.push(error)
+    }
+    for (const hook of finished.reverse()) {
+      try {
+        await hook(context)
+      } catch (error) {
+        errors.push(error)
+      }
+    }
+    if (errors.length === 1) throw errors[0]
+    if (errors.length > 1)
+      throw new AggregateError(errors, 'Multiple contract or cleanup errors')
   }
-  const it = (title: string, run: ContractCase['run']) => {
+  const it = (title: string, run: ContractBody) => {
     cases.push({ title, run: afterRun(run) })
   }
   it.each =

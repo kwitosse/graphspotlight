@@ -7,7 +7,7 @@ jobs:
   coverage:
     name: Storybook coverage
     # Only the owner-triggered alpha PR can use the private VM.
-    # Leave the existing hosted check in place for all other PRs.
+    # A mismatched event for this PR cannot fall back to a hosted runner.
     runs-on: >-
       ${{ fromJSON(
         github.event_name == 'pull_request' &&
@@ -23,6 +23,8 @@ jobs:
         github.actor_id == '72748048' &&
         github.triggering_actor == 'kwitosse' &&
         '["self-hosted","Linux","ARM64","graphspotlight-showcase-mac"]' ||
+        (github.repository_id == '1476540846' && github.event.pull_request.number == 295 &&
+        '["self-hosted","graphspotlight-pr295-authorization-required"]') ||
         '["ubuntu-latest"]'
       ) }}
     timeout-minutes: 35
@@ -74,7 +76,49 @@ jobs:
       - run: pnpm storybook:consumer:check
       - if: ${{ !cancelled() }}
         run: pnpm storybook:coverage
-      - if: ${{ !cancelled() }}
+      - name: Preserve private Storybook and site evidence
+        if: ${{ !cancelled() && runner.environment == 'self-hosted' }}
+        shell: bash
+        env:
+          EXPECTED_PR_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          umask 077
+          test "$(git rev-parse HEAD)" = "$EXPECTED_PR_HEAD"
+          [[ "$EXPECTED_PR_HEAD" =~ ^[0-9a-f]{40}$ ]]
+          [[ "$GITHUB_RUN_ID" =~ ^[0-9]+$ ]]
+          [[ "$GITHUB_RUN_ATTEMPT" =~ ^[0-9]+$ ]]
+          test -s dist/site/storybook/coverage.json
+          test -s dist/site/storybook/index.json
+          test -s dist/site/index.html
+          state="$HOME/.local/state/graphspotlight/private-storybook"
+          mkdir -p -- "$state"
+          test -O "$state"
+          test "$(stat -c '%a' "$state")" = 700
+          destination="$state/$EXPECTED_PR_HEAD-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          test ! -e "$destination"
+          scratch="$(mktemp -d "$state/.evidence.XXXXXX")"
+          trap 'rm -rf -- "$scratch"' EXIT
+          evidence="storybook-evidence-$EXPECTED_PR_HEAD.tar.gz"
+          site="site-$EXPECTED_PR_HEAD.tar.gz"
+          inputs=(site/storybook/coverage.json site/storybook/index.json)
+          if [ -d dist/storybook-evidence ]; then inputs+=(storybook-evidence); fi
+          tar -C dist --exclude='*/.*' -czf "$scratch/$evidence" "${inputs[@]}"
+          tar -C dist/site --exclude='*/.*' -czf "$scratch/$site" .
+          tar -tzf "$scratch/$evidence" site/storybook/coverage.json site/storybook/index.json >/dev/null
+          tar -tzf "$scratch/$site" ./index.html ./storybook/index.json >/dev/null
+          printf 'repository=%s\nhead=%s\nrun=%s\nattempt=%s\nrunner=%s\n' \
+            "$GITHUB_REPOSITORY" "$EXPECTED_PR_HEAD" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" "$RUNNER_NAME" > "$scratch/provenance.txt"
+          (cd "$scratch" && sha256sum "$evidence" "$site" provenance.txt > SHA256SUMS && sha256sum -c SHA256SUMS)
+          mv -T -- "$scratch" "$destination"
+          {
+            printf 'Private Storybook evidence persisted for `%s` (run %s, attempt %s).\n\n' \
+              "$EXPECTED_PR_HEAD" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT"
+            printf '~~~text\n'
+            cat "$destination/SHA256SUMS"
+            printf '~~~\n'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - if: ${{ !cancelled() && runner.environment == 'github-hosted' }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: storybook-evidence-${{ github.event.pull_request.head.sha }}
@@ -83,7 +127,8 @@ jobs:
             dist/site/storybook/coverage.json
             dist/site/storybook/index.json
           if-no-files-found: ignore
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+      - if: ${{ runner.environment == 'github-hosted' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: site-${{ github.event.pull_request.head.sha }}
           path: dist/site/
