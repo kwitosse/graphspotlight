@@ -6,25 +6,28 @@ permissions:
 jobs:
   coverage:
     name: Storybook coverage
-    # Only the owner-triggered alpha PR can use the private VM.
-    # A mismatched event for this PR cannot fall back to a hosted runner.
+    # Restrict the private VM to the alpha PR and the owner-only integration against frozen main.
     runs-on: >-
       ${{ fromJSON(
         github.event_name == 'pull_request' &&
         github.repository_id == '1476540846' &&
         github.event.repository.private == true &&
-        github.event.pull_request.number == 295 &&
         github.event.pull_request.base.repo.id == 1476540846 &&
         github.event.pull_request.base.ref == 'main' &&
         github.event.pull_request.head.repo.id == 1476540846 &&
         github.event.pull_request.head.repo.fork == false &&
-        github.event.pull_request.head.ref == 'release/private-217-3-0110cf9d' &&
+        ((github.event.pull_request.number == 295 &&
+          github.event.pull_request.head.ref == 'release/private-217-3-0110cf9d') ||
+         (github.event.pull_request.head.ref == 'integration/private-outage-readme-863b90af' &&
+          github.event.pull_request.base.sha == '863b90af7cb97594e163dd2a4aee2023727957f5')) &&
         github.event.pull_request.user.id == 72748048 &&
         github.actor_id == '72748048' &&
         github.triggering_actor == 'kwitosse' &&
         '["self-hosted","Linux","ARM64","graphspotlight-showcase-mac"]' ||
-        (github.repository_id == '1476540846' && github.event.pull_request.number == 295 &&
-        '["self-hosted","graphspotlight-pr295-authorization-required"]') ||
+        (github.repository_id == '1476540846' &&
+         (github.event.pull_request.number == 295 ||
+          github.event.pull_request.head.ref == 'integration/private-outage-readme-863b90af') &&
+         '["self-hosted","graphspotlight-pr295-authorization-required"]') ||
         '["ubuntu-latest"]'
       ) }}
     timeout-minutes: 35
@@ -72,6 +75,37 @@ jobs:
           set -euo pipefail
           pnpm exec playwright install-deps --dry-run chromium firefox webkit
           pnpm exec playwright install chromium firefox webkit
+      - name: Verify bundled outage model and README capture
+        if: ${{ runner.environment == 'self-hosted' && github.event.pull_request.head.ref == 'integration/private-outage-readme-863b90af' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          pnpm exec vitest run tests/network-outage.test.ts
+          asset=docs/assets/readme-waterpipe.png
+          capture="$(mktemp -d "$RUNNER_TEMP/readme-waterpipe.XXXXXX")"
+          cp -p -- "$asset" "$capture/original.png"
+          trap 'cp -p -- "$capture/original.png" "$asset"; rm -rf -- "$capture"' EXIT
+          node scripts/capture-readme-graphs.mjs --waterpipe
+          python3 - "$capture/original.png" "$asset" <<'PY'
+          import struct
+          import sys
+          from pathlib import Path
+
+          def dimensions(path):
+              data = Path(path).read_bytes()
+              if data[:16] != b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR":
+                  raise SystemExit(f"Invalid PNG: {path}")
+              return struct.unpack(">II", data[16:24])
+
+          before, after = map(dimensions, sys.argv[1:])
+          if before != after:
+              raise SystemExit(f"Unexpected capture size: {after}, expected {before}")
+          print(f"Waterpipe capture rendered at {after[0]} x {after[1]}")
+          PY
+          mkdir -p dist/storybook-evidence
+          cp -- "$asset" dist/storybook-evidence/readme-waterpipe-linux-arm64.png
+          cp -p -- "$capture/original.png" "$asset"
+          git diff --exit-code -- "$asset"
       - run: pnpm storybook:smoke
       - run: pnpm storybook:consumer:check
       - if: ${{ !cancelled() }}

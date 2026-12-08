@@ -795,6 +795,23 @@ targets.push({
     test: 'waterpipe-capacity.spec.ts#waterpipe-capacity'
   })
 })
+const networkOutage = claim({
+  id: 'network-outage--simulate-outages',
+  kind: 'recipe',
+  task: 'explore',
+  title: 'Simulate network outages',
+  description:
+    'Disable either link to inspect reachability, route travel time and per-target throughput on a fixed network.',
+  search:
+    'outage ausfall links reachability weighted shortest path travel time maximum flow throughput capacity what-if keyboard React',
+  test: 'network-outage.spec.ts#network-outage'
+})
+for (const relative of ['network-outage.tsx', 'network-outage-model.ts'])
+  targets.push({
+    relative: 'apps/storybook/src/recipes/' + relative,
+    verifyTypeEvidence: true,
+    story: networkOutage
+  })
 targets.push({
   relative: 'apps/storybook/src/recipes/min-cost-transport.tsx',
   verifyTypeEvidence: true,
