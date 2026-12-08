@@ -6,9 +6,38 @@ permissions:
 jobs:
   coverage:
     name: Storybook coverage
-    runs-on: ubuntu-latest
+    # Only the owner-triggered alpha PR can use the private VM.
+    # A mismatched event for this PR cannot fall back to a hosted runner.
+    runs-on: >-
+      ${{ fromJSON(
+        github.event_name == 'pull_request' &&
+        github.repository_id == '1476540846' &&
+        github.event.repository.private == true &&
+        github.event.pull_request.number == 295 &&
+        github.event.pull_request.base.repo.id == 1476540846 &&
+        github.event.pull_request.base.ref == 'main' &&
+        github.event.pull_request.head.repo.id == 1476540846 &&
+        github.event.pull_request.head.repo.fork == false &&
+        github.event.pull_request.head.ref == 'release/private-217-3-0110cf9d' &&
+        github.event.pull_request.user.id == 72748048 &&
+        github.actor_id == '72748048' &&
+        github.triggering_actor == 'kwitosse' &&
+        '["self-hosted","Linux","ARM64","graphspotlight-showcase-mac"]' ||
+        (github.repository_id == '1476540846' && github.event.pull_request.number == 295 &&
+        '["self-hosted","graphspotlight-pr295-authorization-required"]') ||
+        '["ubuntu-latest"]'
+      ) }}
     timeout-minutes: 35
     steps:
+      - name: Verify private Linux VM
+        if: ${{ runner.environment == 'self-hosted' }}
+        run: |
+          set -euo pipefail
+          test "$RUNNER_NAME" = graphspotlight-mac-arm64
+          test "$RUNNER_OS/$RUNNER_ARCH" = Linux/ARM64
+          test "$(uname -s)/$(uname -m)" = Linux/aarch64
+          test "$(id -u)" -ne 0
+          systemd-detect-virt --quiet --vm
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.pull_request.head.sha }}
@@ -16,16 +45,80 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22.23.5
-      - run: npm install --global pnpm@11.7.0
+      - name: Install pinned pnpm on the hosted runner
+        if: ${{ runner.environment == 'github-hosted' }}
+        run: npm install --global pnpm@11.7.0
+      - name: Prepare private runner tools in job temp
+        if: ${{ runner.environment == 'self-hosted' }}
+        env:
+          EXPECTED_PR_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_PR_HEAD"
+          job_dir="$(mktemp -d "$RUNNER_TEMP/graphspotlight-storybook.XXXXXX")"
+          export npm_config_cache="$job_dir/npm-cache"
+          npm install --prefix "$job_dir/pnpm" --no-audit --no-fund --no-save pnpm@11.7.0
+          printf '%s\n' "$job_dir/pnpm/node_modules/.bin" >> "$GITHUB_PATH"
+          printf '%s\n' "XDG_CACHE_HOME=$job_dir/cache" "XDG_DATA_HOME=$job_dir/data" "npm_config_cache=$job_dir/npm-cache" "PLAYWRIGHT_BROWSERS_PATH=$job_dir/browsers" >> "$GITHUB_ENV"
       - run: pnpm install --frozen-lockfile
       - run: pnpm --dir examples/geo-maplibre install --frozen-lockfile
       - run: pnpm site:build
-      - run: pnpm exec playwright install --with-deps chromium firefox webkit
+      - name: Install browsers and system dependencies on the hosted runner
+        if: ${{ runner.environment == 'github-hosted' }}
+        run: pnpm exec playwright install --with-deps chromium firefox webkit
+      - name: Verify system dependencies and install browsers on the private runner
+        if: ${{ runner.environment == 'self-hosted' }}
+        run: |
+          set -euo pipefail
+          pnpm exec playwright install-deps --dry-run chromium firefox webkit
+          pnpm exec playwright install chromium firefox webkit
       - run: pnpm storybook:smoke
       - run: pnpm storybook:consumer:check
       - if: ${{ !cancelled() }}
         run: pnpm storybook:coverage
-      - if: ${{ !cancelled() }}
+      - name: Preserve private Storybook and site evidence
+        if: ${{ !cancelled() && runner.environment == 'self-hosted' }}
+        shell: bash
+        env:
+          EXPECTED_PR_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          umask 077
+          test "$(git rev-parse HEAD)" = "$EXPECTED_PR_HEAD"
+          [[ "$EXPECTED_PR_HEAD" =~ ^[0-9a-f]{40}$ ]]
+          [[ "$GITHUB_RUN_ID" =~ ^[0-9]+$ ]]
+          [[ "$GITHUB_RUN_ATTEMPT" =~ ^[0-9]+$ ]]
+          test -s dist/site/storybook/coverage.json
+          test -s dist/site/storybook/index.json
+          test -s dist/site/index.html
+          state="$HOME/.local/state/graphspotlight/private-storybook"
+          mkdir -p -- "$state"
+          test -O "$state"
+          test "$(stat -c '%a' "$state")" = 700
+          destination="$state/$EXPECTED_PR_HEAD-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          test ! -e "$destination"
+          scratch="$(mktemp -d "$state/.evidence.XXXXXX")"
+          trap 'rm -rf -- "$scratch"' EXIT
+          evidence="storybook-evidence-$EXPECTED_PR_HEAD.tar.gz"
+          site="site-$EXPECTED_PR_HEAD.tar.gz"
+          inputs=(site/storybook/coverage.json site/storybook/index.json)
+          if [ -d dist/storybook-evidence ]; then inputs+=(storybook-evidence); fi
+          tar -C dist --exclude='*/.*' -czf "$scratch/$evidence" "${inputs[@]}"
+          tar -C dist/site --exclude='*/.*' -czf "$scratch/$site" .
+          tar -tzf "$scratch/$evidence" site/storybook/coverage.json site/storybook/index.json >/dev/null
+          tar -tzf "$scratch/$site" ./index.html ./storybook/index.json >/dev/null
+          printf 'repository=%s\nhead=%s\nrun=%s\nattempt=%s\nrunner=%s\n' \
+            "$GITHUB_REPOSITORY" "$EXPECTED_PR_HEAD" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" "$RUNNER_NAME" > "$scratch/provenance.txt"
+          (cd "$scratch" && sha256sum "$evidence" "$site" provenance.txt > SHA256SUMS && sha256sum -c SHA256SUMS)
+          mv -T -- "$scratch" "$destination"
+          {
+            printf 'Private Storybook evidence persisted for `%s` (run %s, attempt %s).\n\n' \
+              "$EXPECTED_PR_HEAD" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT"
+            printf '~~~text\n'
+            cat "$destination/SHA256SUMS"
+            printf '~~~\n'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - if: ${{ !cancelled() && runner.environment == 'github-hosted' }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: storybook-evidence-${{ github.event.pull_request.head.sha }}
@@ -34,7 +127,8 @@ jobs:
             dist/site/storybook/coverage.json
             dist/site/storybook/index.json
           if-no-files-found: ignore
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+      - if: ${{ runner.environment == 'github-hosted' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: site-${{ github.event.pull_request.head.sha }}
           path: dist/site/

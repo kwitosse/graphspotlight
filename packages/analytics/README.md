@@ -122,7 +122,7 @@ Non-goals:
 
 - renderer, engine, interaction, React, or Graphology dependencies
 - weighted shortest-path centrality or modularity-optimization guarantees
-- Cytoscape.js-style algorithm breadth
+- a general-purpose algorithm catalog beyond the bounded analyses documented here
 - worker execution or benchmark harnesses
 
 ## Bounded Neighborhoods
