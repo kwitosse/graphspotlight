@@ -10,6 +10,9 @@ and navigation to your own UI. Use it directly from TypeScript or through React.
 
 ![The selected WAN → Core pipe shows 55% utilization between the WAN and Core nodes.](docs/assets/readme-waterpipe.png)
 
+The band inside each pipe widens as more capacity is used. In this sample
+network, the office link uses 20% of its capacity and the lab link uses 85%.
+
 ## Start with your first graph
 
 GraphSpotlight is a **private development preview**. The `@graphspotlight/*`
@@ -76,11 +79,10 @@ Angular bindings, and the generated reference.
 
 ## Develop locally
 
-Run `node scripts/capture-readme-graphs.mjs` to recreate these PNGs from the
-local site preview on port 4173. The captures use a 390 px viewport at 2× pixel
-density. Waterpipe shows WAN → Core at 55% with the secondary link hidden.
-The commerce map shows Checkout and its immediate connections. The captures
-crop to the graph surfaces and keep the original rendering.
+Run `node scripts/capture-readme-graphs.mjs --waterpipe` to render the
+[sample network](scripts/readme-waterpipe.ts) with the SDK's Canvas renderer.
+To capture both README images, start the local site preview on port 4173 and
+run `node scripts/capture-readme-graphs.mjs`. Both images use 2× pixel density.
 
 Run `node scripts/capture-commerce-map.mjs` to recreate the separate clip.
 
