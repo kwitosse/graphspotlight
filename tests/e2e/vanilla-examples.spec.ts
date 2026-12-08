@@ -45,6 +45,13 @@ const examples = manifest.examples.map((example) => ({
 const vanillaGallery = '/gallery/?section=vanilla#examples'
 const canonicalPages = new Map([
   [
+    'vanilla-what-if',
+    {
+      title: 'GraphSpotlight What-if Network Outages',
+      heading: 'Simulate network outages'
+    }
+  ],
+  [
     'vanilla-subtree-packing',
     {
       title: 'GraphSpotlight · Compact Subtree Packing',

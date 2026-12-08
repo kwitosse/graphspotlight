@@ -14,7 +14,10 @@ main {
   margin: auto;
   padding: 20px;
 }
-h1 {
+.service-platform {
+  margin-top: 32px;
+}
+.service-platform h2 {
   margin: 0 0 4px;
 }
 .lead,
@@ -38,7 +41,7 @@ h1 {
   background: white;
   border: 1px solid #cbd5e1;
 }
-aside {
+.service-platform aside {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   align-content: start;
@@ -49,17 +52,15 @@ aside {
   border: 1px solid #cbd5e1;
   background: white;
 }
-form {
+.service-platform form {
   display: grid;
   gap: 8px;
 }
-label {
+.service-platform label {
   display: grid;
   gap: 3px;
 }
-button,
-select,
-input {
+.service-platform :is(button, select, input) {
   font: inherit;
   padding: 6px 8px;
   border: 1px solid #75818a;
@@ -68,24 +69,20 @@ input {
   color: inherit;
   min-width: 0;
 }
-button:focus-visible,
-select:focus-visible,
-input:focus-visible,
-summary:focus-visible {
+.service-platform :is(button, select, input, summary):focus-visible {
   outline: 3px solid #0369a1;
   outline-offset: 2px;
 }
-button:disabled,
-input:disabled {
+.service-platform :is(button, input):disabled {
   opacity: 0.6;
 }
 .scenario-actions,
-nav {
+.service-platform nav {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
 }
-nav {
+.service-platform nav {
   margin: 12px 0;
 }
 #mode {
@@ -210,7 +207,7 @@ nav {
   #graph {
     height: 380px;
   }
-  aside {
+  .service-platform aside {
     max-height: none;
   }
 }
