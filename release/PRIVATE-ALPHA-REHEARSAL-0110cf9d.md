@@ -6,12 +6,12 @@ The cloud VM was authenticated to GitHub through the connector. Terminal Git lac
 
 ## Reproduced artifacts
 
-| File | SHA-256 |
-| --- | --- |
-| `neutral-source-0110cf9d.tar.gz` | `06e1b1f4957755f22b6eb939573286a72d15c31a6c2b18eff672ec4f131f0825` |
+| File                              | SHA-256                                                            |
+| --------------------------------- | ------------------------------------------------------------------ |
+| `neutral-source-0110cf9d.tar.gz`  | `06e1b1f4957755f22b6eb939573286a72d15c31a6c2b18eff672ec4f131f0825` |
 | `neutral-outputs-0110cf9d.tar.gz` | `a63b9cecbcec3f34d26b80aa97c07bbaeafc7dfd52b2be579edac55e25d5ea0e` |
-| `TARBALL-SHA256SUMS` | `13891b71a551224133f646446401f2c33271815ea0b7dfe9cacc8320c8cdd4a4` |
-| `first-neutral-audit.json` | `0218a368aac694ee0aa1cec888f0cc41233a13368818f8a321b14603e64b8cdb` |
+| `TARBALL-SHA256SUMS`              | `13891b71a551224133f646446401f2c33271815ea0b7dfe9cacc8320c8cdd4a4` |
+| `first-neutral-audit.json`        | `0218a368aac694ee0aa1cec888f0cc41233a13368818f8a321b14603e64b8cdb` |
 
 Both runs used Node 22.23.5, pnpm 11.7.0, Python 3, and Chrome for Testing 149.0.7827.55. One ran from the transformed export with a frozen dependency install. The other verified the source checksums and installed the frozen build dependencies offline from a warmed build cache after unpacking the source archive into an empty directory. Both passed `pnpm build`, `pnpm docs:api` and `pnpm draft:assemble`.
 
@@ -47,24 +47,23 @@ In fresh registry consumers, use exact published versions and a clean registry c
 
 Use an exact version in the age check so another eligible version cannot hide an early block. A fresh synthetic loopback fixture observed the following with a one-day window.
 
-| Client | Too new | Old enough | Missing publication time |
-| --- | --- | --- | --- |
-| npm 11.19.1 with `--min-release-age=1` | Blocked | Installed | Installed |
-| pnpm 11.7.0 with `minimumReleaseAge: 1440`, `minimumReleaseAgeStrict: true`, `minimumReleaseAgeIgnoreMissingTime: false` | Blocked | Installed | Blocked |
+| Client                                                                                                                   | Too new | Old enough | Missing publication time |
+| ------------------------------------------------------------------------------------------------------------------------ | ------- | ---------- | ------------------------ |
+| npm 11.19.1 with `--min-release-age=1`                                                                                   | Blocked | Installed  | Installed                |
+| pnpm 11.7.0 with `minimumReleaseAge: 1440`, `minimumReleaseAgeStrict: true`, `minimumReleaseAgeIgnoreMissingTime: false` | Blocked | Installed  | Blocked                  |
 
 For the strict npm verification, independently require a valid registry `time[version]` for each required version and enforce the same cutoff before accepting the install evidence. A "too new" outcome within the configured window is expected. Repeat the unrestricted smoke and the policy-constrained smoke in independently clean projects at the appropriate times, with no scope-wide age exceptions. The fixture uses loopback metadata and says nothing about registry ownership, actual published timestamps, or future install results. [npm release-age config](https://docs.npmjs.com/cli/v11/using-npm/config/#min-release-age) · [pnpm dependency resolution policy](https://pnpm.io/settings/dependency-resolution#minimumreleaseagestrict)
 
 ## Decisions and signoffs still open
 
-| Decision | Evidence required before approval |
-| --- | --- |
-| Public source and metadata, #217 | The maintainer approves the exact public source hash, final name and URLs, separate clean-history target, selected docs, legal attributions and the intended asset list. Select which existing issue or PR text, if any, has explicit approval to move. |
-| npm identity and first-publish route, #3 | The authorized npm maintainer proves control of the intended scope and package names using authenticated account evidence. Record the permitted bootstrap method and any later OIDC workflow filename, source repo and environment. Confirm public provenance expectations on that approved source. |
-| Public repository or site | Owner approval for the exact target and content before visibility or deployment. Domain and DNS are separate infrastructure decisions. |
-| Registry publication | Record separate owner authorization for exact version, scope, dist-tag, target and source/artifact digests after revision-specific review. Verify the approved registry, clean installs and attestation after release. |
-| External app acceptance, #4 | Keep historical INA and NetExplorer reports attributed to their tested builds. On an authorized consuming host run the actual app build with the intended package family, then verify graph rendering, its own detail panel, stable selection/camera/positions during refresh and removal of the selected edge. INA and NetExplorer remain separate evidence. |
+| Decision                                 | Evidence required before approval                                                                                                                                                                                                                                                                                                                             |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Public source and metadata, #217         | The maintainer approves the exact public source hash, final name and URLs, separate clean-history target, selected docs, legal attributions and the intended asset list. Select which existing issue or PR text, if any, has explicit approval to move.                                                                                                       |
+| npm identity and first-publish route, #3 | The authorized npm maintainer proves control of the intended scope and package names using authenticated account evidence. Record the permitted bootstrap method and any later OIDC workflow filename, source repo and environment. Confirm public provenance expectations on that approved source.                                                           |
+| Public repository or site                | Owner approval for the exact target and content before visibility or deployment. Domain and DNS are separate infrastructure decisions.                                                                                                                                                                                                                        |
+| Registry publication                     | Record separate owner authorization for exact version, scope, dist-tag, target and source/artifact digests after revision-specific review. Verify the approved registry, clean installs and attestation after release.                                                                                                                                        |
+| External app acceptance, #4              | Keep historical INA and NetExplorer reports attributed to their tested builds. On an authorized consuming host run the actual app build with the intended package family, then verify graph rendering, its own detail panel, stable selection/camera/positions during refresh and removal of the selected edge. INA and NetExplorer remain separate evidence. |
 
 The private repository is unsuitable for in-place visibility. The freeze audit enumerated 147 issues, 147 pull requests and 18 conversation comments. It checked review endpoints across all PRs and found private/research references in historical text. GitHub lists 147 workflow runs and 160 artifacts. Logs and binary artifacts have no public-content clearance and stay excluded with the private history, issues, PRs and review surfaces. GitHub exposes Actions history and logs when an existing repository becomes public. [GitHub repository visibility](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/managing-repository-visibility/setting-repository-visibility#making-a-repository-public)
 
 Five guided team installs can supply feedback and are outside release gating. Real GPU and durability measurements remain separate under #10 and #18. The optional real-device editor check remains separate under #233. This run involved no public visibility, publication, staging, deployments, DNS changes, paid Actions or branch protection changes.
-

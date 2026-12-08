@@ -21,7 +21,10 @@ import {
   type NodeArrangementPlan
 } from './node-arrangement.js'
 
-/** Recorded state of one touched item before and after an entry. */
+/**
+ * Recorded state of one touched item before and after an entry.
+ * @inline
+ */
 interface ItemChange<T> {
   readonly id: GraphId
   readonly before: T | undefined

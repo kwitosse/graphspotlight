@@ -116,6 +116,7 @@
     "test:recovery:unit": "node --test scripts/recovery-page.test.mjs",
     "test:e2e:recovery": "GRAPHORA_RECOVERY_ROOT=dist/site playwright test --config playwright.recovery.config.ts",
     "release:policy:check": "node scripts/check-release-policy.mjs",
+    "release:preflight": "python3 -B release/private-preflight.py",
     "consumer:migration:check": "node scripts/migration-consumer-check.mjs",
     "examples:build:integration-inspector": "vite build examples/vanilla/integration-inspector --config examples/vanilla/vite.config.ts --outDir ../../../dist/examples/vanilla/integration-inspector --emptyOutDir --base ./",
     "examples:build:network-topology": "vite build examples/vanilla/network-topology --config examples/vanilla/vite.config.ts --outDir ../../../dist/examples/vanilla/network-topology --emptyOutDir --base ./",

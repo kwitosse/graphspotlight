@@ -14,6 +14,9 @@ from urllib.parse import urlparse
 import zlib
 
 
+if not __debug__:
+    raise SystemExit("Release preflight requires Python without optimization.")
+
 SCOPE = "@snapshot-example/"
 VERSION = "0.0.0-draft.0"
 HOST = "example.invalid"
@@ -22,7 +25,10 @@ DEPENDENCY_FIELDS = (
 )
 NOTICE = re.compile(r"(^|[./_-])(license|notice|notices|copying)([./_-]|$)", re.I)
 UNSAFE = {
-    "private identifiers": rb"kwitosse|graph-tool-research|netexplorer|ina-graphspotlight|sslip\.io|194\.164\.194\.141",
+    "private identifiers": (
+        rb"(?<![a-z0-9])(?:kwitosse|graph-tool-research|netexplorer|ina-graphspotlight)(?![a-z0-9])"
+        rb"|sslip\.io(?![a-z0-9.-])|(?<![0-9.])194\.164\.194\.141(?![0-9.])"
+    ),
     "private filesystem paths": rb"/workspace/scratch/|/Users/[^/\r\n]+/|/home/agent/",
     "private registry namespace": rb"@graphspotlight(?:/|%2f|_)",
     "unapproved vendor names": rb"\b(?:yfiles|ogma|reagraph)\b",
@@ -55,7 +61,12 @@ def controls():
     )
     for name, value in zip(SCANNERS, positive, strict=True):
         assert name in findings(value), name
-    assert findings(b"@snapshot-example/core https://example.invalid MIT Graphora contributors") == []
+    for sample in (
+        b"@snapshot-example/core https://example.invalid MIT Graphora contributors",
+        b"InternetExplorer ogmarkup-yfilesuffix privatekwitosse-demo",
+        b"https://example.invalid/194.164.194.1412",
+    ):
+        assert findings(sample) == [], sample
 
 
 def targets(value):
@@ -88,7 +99,8 @@ def package_contents(archive, source, root_license):
     assert name.startswith(SCOPE) and name.count("/") == 1, name
     package_source = source / "packages" / name.split("/")[1]
     original = json.loads((package_source / "package.json").read_text())
-    assert manifest["version"] == VERSION and manifest["private"] is True, name
+    assert manifest["version"] == VERSION, f"{name}: expected exact packed version {VERSION}"
+    assert manifest["private"] is True, name
     assert manifest["license"] == "MIT", name
     assert manifest["author"] == original["author"], name
     for url in (manifest["repository"]["url"], manifest["homepage"],
