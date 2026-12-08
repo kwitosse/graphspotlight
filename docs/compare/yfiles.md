@@ -16,10 +16,10 @@ Consider a network diagram editor where users create and reconnect edges, then
 reroute them around devices while preserving node positions. yFiles offers
 interactive editing, several automatic layout families, and dedicated routing
 and label-placement algorithms. Its first-party demos include interactive edge
-routing and a business process diagram editor. [Automatic graph layout](https://docs.yworks.com/yfiles-html/dguide/getting_started-application/) · [Interactive demos](https://live.yworks.com/)
+routing and a business process diagram editor. [Automatic graph layout](https://docs.yworks.com/yfiles-html/dguide/getting_started-application/) · [Interactive edge routing](https://www.yfiles.com/demos/layout/interactiveedgerouting/) · [Business process editor](https://www.yfiles.com/demos/showcase/bpmn/)
 
 For an exploration view, yFiles also provides shortest-path and reachability
-algorithms and a filtered graph wrapper. [Graph analysis](https://docs.yworks.com/yfiles-html/dguide/analysis/) · [Graph filtering](https://docs.yworks.com/yfileshtml/dguide/filtering)
+algorithms and a filtered graph wrapper. [Graph analysis](https://docs.yworks.com/yfiles-html/dguide/analysis/) · [FilteredGraphWrapper](https://docs.yworks.com/yfiles-html/api/FilteredGraphWrapper/)
 
 The commercial terms and quoted cost depend on the license configuration. The
 HTML pricing page describes developer seats, covered domains, product updates and
