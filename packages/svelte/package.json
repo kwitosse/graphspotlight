@@ -23,17 +23,8 @@
   },
   "license": "MIT",
   "author": "Graphora contributors",
-  "homepage": "https://github.com/kwitosse/graphspotlight#readme",
-  "bugs": {
-    "url": "https://github.com/kwitosse/graphspotlight/issues"
-  },
   "name": "@graphspotlight/svelte",
   "description": "GraphSpotlight: optional svelte package",
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/kwitosse/graphspotlight.git",
-    "directory": "packages/svelte"
-  },
   "peerDependencies": {
     "svelte": "^5.0.0"
   },

@@ -2,7 +2,11 @@ import { readFile, readdir, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import process from 'node:process'
 import { fileURLToPath, pathToFileURL, URL } from 'node:url'
-import { mitLicense, packageMetadata } from './package-metadata.mjs'
+import {
+  mitLicense,
+  packageMetadata,
+  repositoryMetadataFields
+} from './package-metadata.mjs'
 
 /** Apply approved metadata to discovered packages, including newly integrated ones. */
 export async function applyPackageMetadata(root) {
@@ -33,6 +37,7 @@ export async function applyPackageMetadata(root) {
       throw new Error(
         `Refusing to replace a different license: ${manifest.name}`
       )
+    for (const field of repositoryMetadataFields) delete manifest[field]
     Object.assign(manifest, packageMetadata(entry.name))
     manifest.files = [...new Set([...(manifest.files ?? []), 'LICENSE'])]
     await writeFile(manifestFile, JSON.stringify(manifest, null, 2) + '\n')

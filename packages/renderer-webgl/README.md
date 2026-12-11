@@ -39,7 +39,7 @@ detail-driven label visibility are supported on both paths.
 
 `WEBGL_RENDERER_CAPABILITIES` retains its existing values. Its grouped
 `canvas-fallback` row also covers unavailable options. The
-[renderer feature matrix](https://github.com/kwitosse/graphspotlight/blob/main/docs/guides/gpu.md#renderer-feature-matrix)
+[renderer feature matrix](../../docs/guides/gpu.md#renderer-feature-matrix)
 distinguishes in-frame Canvas delegation, whole-frame fallback and unavailable options.
 
 The GPU removes per-item raster work only. Snapshot creation, layout, label

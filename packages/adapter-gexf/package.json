@@ -28,15 +28,6 @@
   "license": "MIT",
   "author": "Graphora contributors",
   "description": "GraphSpotlight: GEXF graph data import and export",
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/kwitosse/graphspotlight.git",
-    "directory": "packages/adapter-gexf"
-  },
-  "homepage": "https://github.com/kwitosse/graphspotlight#readme",
-  "bugs": {
-    "url": "https://github.com/kwitosse/graphspotlight/issues"
-  },
   "keywords": [
     "graphspotlight",
     "graph",

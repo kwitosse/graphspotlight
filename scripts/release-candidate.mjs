@@ -2,6 +2,7 @@
 //
 //   pnpm release:candidate [outDir] [--expect 0.1.0-alpha.0] [--ref HEAD]
 //                          [--skip-consumer] [--allow-dirty]
+//                          [--public-repository https://github.com/OWNER/REPO]
 //
 // The current checkout is never modified: the selected revision is checked out
 // into a temporary Git worktree, versioned there with Changesets, built,
@@ -24,16 +25,21 @@ import {
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { fileURLToPath, URL } from 'node:url'
+import {
+  packageRepositoryMetadata,
+  repositoryMetadataFields
+} from './package-metadata.mjs'
 import { checkFixedFamily } from './release-policy.mjs'
 import {
-  baseCandidateReadmePackages,
   checkArtifactEvidence,
   checkPackedCandidate,
+  checkPackedReleaseBoundary,
   checkVersionedFamily,
   contentDigest,
   parseCandidateArgs,
   publishOrder,
-  renderCandidateReadme
+  renderCandidateReadme,
+  verifyPublicRepository
 } from './release-candidate-lib.mjs'
 
 const options = parseCandidateArgs(process.argv.slice(2))
@@ -51,6 +57,10 @@ const step = (message) => log(`release:candidate: ${message}`)
 const repository = run('git', ['rev-parse', '--show-toplevel']).trim()
 const workspaceDir = path.relative(repository, root)
 const revision = run('git', ['rev-parse', `${options.ref}^{commit}`]).trim()
+const publicRepository =
+  options.publicRepository === undefined
+    ? undefined
+    : await verifyPublicRepository(options.publicRepository, revision)
 const dirty = run('git', ['status', '--porcelain', '--', '.']).trim()
 if (dirty && !options.allowDirty)
   throw new Error(
@@ -96,15 +106,20 @@ try {
   step('versioning the fixed family with Changesets')
   run('pnpm', ['exec', 'changeset', 'version'], wt)
   const manifests = []
-  for (const folder of (await readdir(path.join(wt, 'packages'))).sort())
-    manifests.push(
-      JSON.parse(
-        await readFile(
-          path.join(wt, 'packages', folder, 'package.json'),
-          'utf8'
-        )
-      )
+  for (const folder of (await readdir(path.join(wt, 'packages'))).sort()) {
+    const file = path.join(wt, 'packages', folder, 'package.json')
+    const manifest = JSON.parse(await readFile(file, 'utf8'))
+    assert.equal(
+      manifest.name,
+      `@graphspotlight/${folder}`,
+      'Unexpected package directory'
     )
+    const metadata = packageRepositoryMetadata(folder, publicRepository)
+    for (const key of repositoryMetadataFields) delete manifest[key]
+    Object.assign(manifest, metadata)
+    await writeFile(file, JSON.stringify(manifest, null, 2) + '\n')
+    manifests.push(manifest)
+  }
   const family = checkFixedFamily(manifests)
   const version = checkVersionedFamily({
     family,
@@ -131,17 +146,26 @@ try {
       })
   )
   const packageReadmes = new Map()
-  for (const packageFolder of baseCandidateReadmePackages) {
+  for (const { name } of manifests) {
+    const packageFolder = name.split('/')[1]
     const readmePath = path.join(wt, 'packages', packageFolder, 'README.md')
-    const readme = renderCandidateReadme(await readFile(readmePath, 'utf8'), {
+    let source
+    try {
+      source = await readFile(readmePath, 'utf8')
+    } catch (error) {
+      if (error.code === 'ENOENT') continue
+      throw error
+    }
+    const readme = renderCandidateReadme(source, {
       packageFolder,
       version,
       revision,
+      repository: publicRepository,
       resolveSourceKind(sourcePath) {
         return sourceKinds.get(path.posix.join(workspaceDir, sourcePath))
       }
     })
-    packageReadmes.set(`@graphspotlight/${packageFolder}`, readme)
+    packageReadmes.set(name, readme)
     await writeFile(readmePath, readme)
   }
   step('packing tarballs')
@@ -154,17 +178,6 @@ try {
     )
 
   const evidenceFile = path.join(outDir, 'artifact-evidence.json')
-  if (options.consumer) {
-    step(
-      'checking the packed tarballs in offline installed consumers (artifact:check)'
-    )
-    run(
-      process.execPath,
-      ['scripts/artifact-check.mjs', evidenceFile, tarballs],
-      wt,
-      'inherit'
-    )
-  }
 
   const packed = []
   const packages = []
@@ -196,6 +209,7 @@ try {
           await readFile(full)
         )
       }
+    checkPackedReleaseBoundary(manifest, contents, publicRepository)
     packed.push(manifest)
     packages.push({
       name: manifest.name,
@@ -208,6 +222,18 @@ try {
     })
   }
   checkPackedCandidate(packed, { version, names: family.packages })
+  if (options.consumer) {
+    step(
+      'checking the packed tarballs in offline installed consumers (artifact:check)'
+    )
+    run(
+      process.execPath,
+      ['scripts/artifact-check.mjs', evidenceFile, tarballs],
+      wt,
+      'inherit'
+    )
+  }
+
   if (options.consumer)
     checkArtifactEvidence(
       packages,
@@ -226,6 +252,7 @@ try {
     distTag: pre.tag,
     revision,
     workspace: workspaceDir,
+    publicRepository: publicRepository ?? null,
     createdAt: new Date().toISOString(),
     tools: {
       node: process.version,

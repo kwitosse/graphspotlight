@@ -38,3 +38,18 @@ and strict pnpm blocking it. Verify real registry timestamps independently
 for a strict npm release-age decision. Keep actual clean registry installs,
 public provenance and host acceptance tied to the approved public candidate.
 The private preflight imposes no package-manager policy on adopters.
+
+## Packed release candidate links
+
+Run `pnpm release:candidate /absolute/path/to/candidate` from a clean commit.
+Package metadata omits repository, home and issue URLs by default. The
+candidate READMEs keep the exact source commit and replace checkout-relative
+links with their labels. The output audit checks each shipped file for known
+private and excluded paths and verifies MIT text and declared notices.
+
+Pass `--public-repository https://github.com/OWNER/REPO` only after the target
+is approved and publicly accessible. The command checks both the repository
+visibility and the exact source revision anonymously before adding any
+links. README links use that revision and manifests point to the validated
+package directory. The neutral mock export uses its separate allowlisted
+audit and synthetic coordinates.

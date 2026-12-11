@@ -2,6 +2,102 @@ import assert from 'node:assert/strict'
 import { Buffer } from 'node:buffer'
 import { posix } from 'node:path'
 import { prerelease, valid } from 'semver'
+import {
+  mitLicense,
+  packageRepositoryMetadata,
+  repositoryCoordinates,
+  repositoryMetadataFields
+} from './package-metadata.mjs'
+
+const privateOwner = 'kwitosse'
+const forbidden = [
+  /(?:^|[^a-z0-9-])graph-tool-research(?:$|[^a-z0-9-])/i,
+  new RegExp(
+    `(?:^|[^a-z0-9-])${privateOwner}(?:[/:%]|%2f|\\/)+graphspotlight(?:$|[^a-z0-9_.-]|\\.git)`,
+    'i'
+  ),
+  /(?:^|[\s"'\x60/(])(?:(?:docs|site)\/)?compare\//i,
+  /(?:^|[\s"'\x60/(])(?:raw-exports|raw-copies|library-exports)(?:[\s"'\x60/)]|$)/i
+]
+
+export function checkReleaseBoundary(location, value) {
+  const content = typeof value === 'string' ? value : value.toString('utf8')
+  for (const candidate of [
+    location,
+    content,
+    content.replaceAll(/%([a-f0-9]{2})/gi, (_, byte) =>
+      String.fromCharCode(Number.parseInt(byte, 16))
+    )
+  ])
+    assert.ok(
+      !forbidden.some((pattern) => pattern.test(candidate)),
+      `Private or excluded release content in ${location}`
+    )
+}
+
+/** Resolve a destination without credentials, redirects, or a private fallback. */
+export async function verifyPublicRepository(
+  value,
+  revision,
+  request = globalThis.fetch
+) {
+  const { url, slug } = repositoryCoordinates(value)
+  checkReleaseBoundary('public repository coordinates', slug)
+  assert.match(revision, /^[a-f0-9]{40}$/)
+  const api = `https://api.github.com/repos/${slug}`
+  async function publicJson(endpoint) {
+    const response = await request(endpoint, {
+      redirect: 'error',
+      headers: { accept: 'application/vnd.github+json' },
+      signal: globalThis.AbortSignal.timeout(10_000)
+    })
+    assert.ok(
+      response.ok,
+      'The public repository and source revision must be accessible anonymously'
+    )
+    return response.json()
+  }
+  const metadata = await publicJson(api)
+  assert.ok(
+    metadata.private === false &&
+      metadata.visibility === 'public' &&
+      metadata.full_name?.toLowerCase() === slug.toLowerCase(),
+    'The configured repository must be public and match the requested coordinates'
+  )
+  const commit = await publicJson(`${api}/commits/${revision}`)
+  assert.equal(
+    commit.sha,
+    revision,
+    'The exact source revision must exist in the public repository'
+  )
+  return url
+}
+
+/** Independently inspect the files actually shipped, including metadata and MIT. */
+export function checkPackedReleaseBoundary(manifest, files, repository) {
+  const folder = manifest.name.replace(/^@graphspotlight\//, '')
+  assert.equal(manifest.name, `@graphspotlight/${folder}`)
+  const metadata = packageRepositoryMetadata(folder, repository)
+  for (const key of repositoryMetadataFields)
+    assert.deepEqual(
+      manifest[key],
+      metadata[key],
+      `${manifest.name}: unexpected ${key}`
+    )
+  for (const [name, bytes] of files)
+    checkReleaseBoundary(`${manifest.name}/${name}`, bytes)
+  assert.equal(
+    files.get('package/LICENSE')?.toString(),
+    mitLicense,
+    `${manifest.name}: divergent MIT license`
+  )
+  for (const name of manifest.files ?? [])
+    if (/license|notice/i.test(name))
+      assert.ok(
+        files.has(`package/${name}`),
+        `${manifest.name}: missing ${name}`
+      )
+}
 
 /** Parse `release:candidate` arguments without reading the environment. */
 export function parseCandidateArgs(argv) {
@@ -16,10 +112,15 @@ export function parseCandidateArgs(argv) {
   while (rest.length > 0) {
     const arg = rest.shift()
     if (arg === '--') continue
-    if (arg === '--expect' || arg === '--ref') {
+    if (
+      arg === '--expect' ||
+      arg === '--ref' ||
+      arg === '--public-repository'
+    ) {
       const value = rest.shift()
       assert.ok(value && !value.startsWith('--'), `${arg} requires a value`)
-      options[arg.slice(2)] = value
+      if (arg === '--public-repository') options.publicRepository = value
+      else options[arg.slice(2)] = value
     } else if (arg === '--skip-consumer') options.consumer = false
     else if (arg === '--allow-dirty') options.allowDirty = true
     else if (arg.startsWith('--')) throw new Error(`Unknown option ${arg}`)
@@ -97,43 +198,50 @@ export const baseCandidateReadmePackages = Object.freeze([
 /** Rewrite repository links for a README that will be read outside the checkout. */
 export function renderCandidateReadme(
   readme,
-  { packageFolder, version, revision, resolveSourceKind }
+  { packageFolder, version, revision, repository, resolveSourceKind }
 ) {
-  const repository = 'https://github.com/kwitosse/graphspotlight'
+  packageRepositoryMetadata(packageFolder, repository)
+  if (repository !== undefined)
+    checkReleaseBoundary('README repository coordinates', repository)
   assert.match(revision, /^[a-f0-9]{40}$/)
   assert.ok(valid(version), 'The package README needs a SemVer version.')
-  assert.ok(baseCandidateReadmePackages.includes(packageFolder))
   assert.match(readme, /^# [^\n]+\n/)
   return readme
-    .replace(/\]\(([^)\s]+)\)/g, (match, target) => {
-      const prefix = ['blob', 'tree']
-        .map((kind) => `${repository}/${kind}/main/`)
-        .find((candidate) => target.startsWith(candidate))
-      if (!prefix && !target.startsWith('../')) return match
-      const hash = target.indexOf('#')
-      const pathname = hash === -1 ? target : target.slice(0, hash)
-      const fragment = hash === -1 ? '' : target.slice(hash)
-      const sourcePath = prefix
-        ? pathname.slice(prefix.length)
-        : posix.normalize(posix.join('packages', packageFolder, pathname))
-      assert.ok(
-        sourcePath &&
-          !sourcePath.startsWith('../') &&
-          !posix.isAbsolute(sourcePath),
-        `${packageFolder} README links outside the source tree: ${target}`
-      )
-      const kind = resolveSourceKind(sourcePath)
-      assert.ok(
-        kind === 'blob' || kind === 'tree',
-        `${packageFolder} README: missing ${sourcePath}`
-      )
-      return `](${repository}/${kind}/${revision}/${sourcePath}${fragment})`
-    })
     .replace(
-      /^# [^\n]+\n/,
-      (title) =>
-        `${title}\nPackage version: \`${version}\`. Source revision: [\`${revision}\`](${repository}/tree/${revision}).\n`
+      /(!?)\[([^\]\n]+)\]\(([^)\s]+)\)/g,
+      (match, image, label, target) => {
+        if (!target.startsWith('../')) return match
+        const hash = target.indexOf('#')
+        const pathname = hash === -1 ? target : target.slice(0, hash)
+        const fragment = hash === -1 ? '' : target.slice(hash)
+        const sourcePath = posix.normalize(
+          posix.join('packages', packageFolder, pathname)
+        )
+        assert.ok(
+          sourcePath &&
+            sourcePath !== '..' &&
+            !sourcePath.startsWith('../') &&
+            !posix.isAbsolute(sourcePath),
+          `${packageFolder} README links outside the source tree: ${target}`
+        )
+        const kind = resolveSourceKind(sourcePath)
+        assert.ok(
+          kind === 'blob' || kind === 'tree',
+          `${packageFolder} README: missing ${sourcePath}`
+        )
+        const destination =
+          repository &&
+          `${repository}/${kind}/${revision}/${sourcePath}${fragment}`
+        return destination ? `${image}[${label}](${destination})` : label
+      }
     )
+    .replace(/^# [^\n]+\n/, (title) => {
+      const sha = `\`${revision}\``
+      const source = repository
+        ? `[${sha}](${repository}/tree/${revision})`
+        : sha
+      return `${title}\nPackage version: \`${version}\`. Source revision: ${source}.\n`
+    })
 }
 
 /** Require a successful install report for every output tarball's exact bytes. */

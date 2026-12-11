@@ -27,15 +27,6 @@
   "license": "MIT",
   "author": "Graphora contributors",
   "description": "GraphSpotlight: Interactive graph overview minimap layer",
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/kwitosse/graphspotlight.git",
-    "directory": "packages/layer-minimap"
-  },
-  "homepage": "https://github.com/kwitosse/graphspotlight#readme",
-  "bugs": {
-    "url": "https://github.com/kwitosse/graphspotlight/issues"
-  },
   "keywords": [
     "graphspotlight",
     "graph",
