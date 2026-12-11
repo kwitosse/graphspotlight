@@ -6,7 +6,7 @@ permissions:
 jobs:
   coverage:
     name: Storybook coverage
-    # Restrict the private VM to the alpha PR and the owner-only integration against frozen main.
+    # Restrict the private VM to approved owner-only PRs against a frozen base.
     runs-on: >-
       ${{ fromJSON(
         github.event_name == 'pull_request' &&
@@ -19,14 +19,17 @@ jobs:
         ((github.event.pull_request.number == 295 &&
           github.event.pull_request.head.ref == 'release/private-217-3-0110cf9d') ||
          (github.event.pull_request.head.ref == 'integration/private-outage-readme-863b90af' &&
-          github.event.pull_request.base.sha == '863b90af7cb97594e163dd2a4aee2023727957f5')) &&
+          github.event.pull_request.base.sha == '863b90af7cb97594e163dd2a4aee2023727957f5') ||
+         (github.event.pull_request.head.ref == 'release/neutral-candidate-links-55bbe5c' &&
+          github.event.pull_request.base.sha == '55bbe5c00ad237dd11c835ad88cb14e6e4f825e8')) &&
         github.event.pull_request.user.id == 72748048 &&
         github.actor_id == '72748048' &&
         github.triggering_actor == 'kwitosse' &&
         '["self-hosted","Linux","ARM64","graphspotlight-showcase-mac"]' ||
         (github.repository_id == '1476540846' &&
          (github.event.pull_request.number == 295 ||
-          github.event.pull_request.head.ref == 'integration/private-outage-readme-863b90af') &&
+          github.event.pull_request.head.ref == 'integration/private-outage-readme-863b90af' ||
+          github.event.pull_request.head.ref == 'release/neutral-candidate-links-55bbe5c') &&
          '["self-hosted","graphspotlight-pr295-authorization-required"]') ||
         '["ubuntu-latest"]'
       ) }}
