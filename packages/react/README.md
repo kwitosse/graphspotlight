@@ -86,7 +86,7 @@ export function BasicGraph(): React.ReactElement {
 }
 ```
 
-The [React examples](../../examples/react) show the component in use.
+The [React examples](../../examples/react/README.md) show the component in use.
 
 For filtered or otherwise derived graph props, opt into spatial-memory updates:
 

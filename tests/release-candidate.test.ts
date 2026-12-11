@@ -67,7 +67,7 @@ describe('release candidate rehearsal', () => {
       expect(packedReadme).not.toMatch(/\]\(\.\.\/|\/(blob|tree)\/main\//)
       if (packageFolder === 'react') {
         expect(packedReadme).toContain(
-          `${repository}/tree/${revision}/examples/react`
+          `${repository}/blob/${revision}/examples/react/README.md`
         )
         expect(packedReadme).toContain(
           `${repository}/blob/${revision}/docs/getting-started/isolated-consumers.md#lock-a-versioned-react-preview-with-npm`
@@ -223,6 +223,18 @@ describe('release candidate rehearsal', () => {
         'Compare two graphs and preserve graph positions.'
       )
     ).not.toThrow()
+  })
+
+  it('links a validated directory to the pinned source tree', () => {
+    expect(
+      renderCandidateReadme('# Core\n\n[Examples](../../examples/react)\n', {
+        packageFolder: 'core',
+        version,
+        revision,
+        repository,
+        resolveSourceKind: () => 'tree'
+      })
+    ).toContain(`${repository}/tree/${revision}/examples/react`)
   })
 
   it('rejects README links absent from the selected revision', () => {

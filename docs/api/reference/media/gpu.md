@@ -1,0 +1,131 @@
+# GPU rendering and layout
+
+Three experimental opt-in packages move work to the GPU. None of them is
+imported by the core packages, and each falls back to the Canvas or CPU path
+when WebGL2 is not available.
+
+::: warning Measure first
+Keep Canvas and CPU layouts as the default. PR #59 added a benchmark and
+measurements from specific Chromium runs. The candidate A/B run failed
+qualification. Measure the opt-in backend with your own workload and devices.
+:::
+
+## WebGL renderer
+
+`@graphspotlight/renderer-webgl` implements the same `GraphRenderer` contract as the
+default `CanvasGraphRenderer`.
+
+```ts
+import { createGraphEngine } from '@graphspotlight/engine'
+import { createGraphRenderer } from '@graphspotlight/renderer-webgl'
+
+// 'canvas' (default), 'webgl' (opt in) or 'auto' (WebGL2 when available)
+const renderer = createGraphRenderer({ renderer: 'webgl' })
+const engine = createGraphEngine({ graph, renderer })
+engine.mount(container)
+```
+
+Use `getFrameReport()` and `onBackendChange` on `WebGLGraphRenderer` to see
+which backend painted a frame and why. Open the
+<a href="../../storybook/?path=/story/webgl-inspection--inspect-surface" target="_self">renderer inspection story</a>
+to compare selection, a dashed frame, and the Canvas-backed export.
+
+### Renderer feature matrix
+
+**Native** means the named backend implements the feature. **Defined fallback**
+means a Canvas path with a specific scope, such as a label overlay, an export
+pass, or a whole-frame fallback. **Not offered** means that renderer gives
+the application no option to enable the feature.
+
+| Feature                                             | Canvas renderer | WebGL renderer   | Rendering and export behavior                                                                                                                                                                                                                                            |
+| --------------------------------------------------- | --------------- | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Managed node images and custom Canvas paint         | Native          | Not offered      | Configure visuals on `CanvasGraphRenderer`. PNG includes the ready image or the current asset fallback. SVG uses a declared vector companion if supplied, or the configured raster, omit or error policy. A WebGL fallback frame does not acquire Canvas visual options. |
+| Static labels, including paint alpha and visibility | Native          | Defined fallback | WebGL uses a Canvas 2D label overlay on successful WebGL frames. Label layout and visibility are shared. PNG/SVG export use the corresponding Canvas label layout.                                                                                                       |
+| Time-based label fading                             | Not offered     | Not offered      | There is no built-in interpolation of label opacity or visibility. Static label paint alpha and detail-driven visibility are available.                                                                                                                                  |
+| Resolved selection styles on nodes and edges        | Native          | Native           | Supported fill, stroke and opacity reach the WebGL draw from the resolved snapshot. Selected label paint uses the label overlay. Visible dashed selection strokes use whole-frame fallback. Canvas-backed export uses the selection styles in the snapshot.              |
+| Opt-in native color transitions                     | Native          | Not offered      | Canvas interpolates eligible `node.fill`, `node.stroke` and `edge.stroke` colors. PNG/SVG capture a successful paint sample. WebGL uses canonical snapshot colors, including during whole-frame fallback and in export.                                                  |
+| Visible dashed edges                                | Native          | Defined fallback | A visible, positive-opacity edge with a positive stroke width and a nonempty dash array gives `edge-dash`. Canvas paints the entire frame. A later supported frame can return to WebGL.                                                                                  |
+| Picking and label picking                           | Native          | Defined fallback | The internal Canvas renderer handles picking using shared geometry and the configured label policy.                                                                                                                                                                      |
+| PNG and SVG export                                  | Native          | Defined fallback | WebGL delegates export to its internal Canvas renderer. These outputs are Canvas renderings of the configured snapshot, independently of the displayed WebGL frame.                                                                                                      |
+
+The public `WEBGL_RENDERER_CAPABILITIES` values `gpu`, `canvas-pass` and
+`canvas-fallback` remain compatible. Its grouped `canvas-fallback` entry for
+custom visuals, layers, edge flow, style transitions and crossings identifies
+options unavailable on `WebGLGraphRenderer`. To use them, create a
+`CanvasGraphRenderer` directly. See [managed images](../concepts/managed-visual-assets.md)
+and [Canvas color transitions](../concepts/styling.md#optional-native-color-transitions)
+for setup and export details.
+
+WebGL2 unavailability, shader/program initialization failure and context loss
+use whole-frame Canvas fallback. The corresponding report reasons are
+`webgl-unavailable`, `initialization-failed` and `context-lost`. Treat WebGL2
+availability as a capability probe. Measure cold shader initialization and
+first paint separately from warm frames when evaluating devices.
+
+The GPU removes per-item raster work only. Snapshot creation, layout, label
+layout and DOM work stay the same.
+
+## GPU force layout
+
+`@graphspotlight/layout-webgl` takes the same options and forces as
+`createForceLayout` from `@graphspotlight/layouts`.
+
+```ts
+import { createWebGLForceLayout } from '@graphspotlight/layout-webgl'
+
+const layout = createWebGLForceLayout({ iterations: 120, seed: 82 })
+engine.applyLayoutResult(await layout.run(engine.snapshot()))
+layout.getLastReport() // { backend: 'webgl' | 'cpu', fallbackReason?, timings }
+```
+
+Results match the CPU layout within a tolerance and repeat exactly on the same
+device. Without WebGL2 or float render targets, above `maxNodes`, after context
+loss or for non-finite output, the run falls back to `createForceLayout` unless
+you pass `fallback: 'error'`. Accessor profiles are not supported. On software
+GL the exact many-body pass is slower than the CPU solver.
+
+## Density overview
+
+`@graphspotlight/layer-density` paints a density grid below the nodes when you zoom
+out on a very dense graph. Nodes stay drawn and pickable, and each cell exposes
+its member ids for drill-down.
+
+```ts
+import { CanvasGraphRenderer } from '@graphspotlight/renderer'
+import { createDensityOverview } from '@graphspotlight/layer-density'
+
+const renderer = new CanvasGraphRenderer()
+const overview = createDensityOverview({
+  maxZoom: 0.75,
+  minNodes: 500,
+  onChange: (state) => (liveRegion.textContent = state.description)
+})
+renderer.addLayer(overview.layer)
+
+// Later, on a click that missed every node:
+const cell = overview.cellAt(point)
+if (cell) engine.setInteractionState({ selectedNodeIds: cell.nodeIds })
+```
+
+## Measure on your hardware
+
+From a source checkout:
+
+```sh
+pnpm renderer:benchmark          # Canvas vs WebGL renderer
+pnpm layout:gpu:benchmark -- --gpu  # CPU vs GPU force layout
+pnpm test:e2e:renderer-webgl     # browser checks for all three packages
+```
+
+The feature matrix was checked on base `7911281d` with synthetic Canvas and
+Chromium/SwiftShader WebGL2 fixtures. Software WebGL proves which code path
+ran. It supplies no hardware timing or production budget. For #10, compare
+Canvas with WebGL and CPU with GPU layouts separately on representative
+devices, recording the GPU, browser, workload and warm-up. For #18, use the
+#192 benchmark workbench and keep long-session memory, worker transfer and
+interaction performance as separate measurements.
+
+API reference:
+[renderer-webgl](../api/reference/modules/_graphspotlight_renderer-webgl.html),
+[layout-webgl](../api/reference/modules/_graphspotlight_layout-webgl.html),
+[layer-density](../api/reference/modules/_graphspotlight_layer-density.html).
