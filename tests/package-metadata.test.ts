@@ -31,7 +31,13 @@ describe('approved scoped package metadata', () => {
       )
       expect(manifest).toMatchObject(packageMetadata(folder))
       expect(manifest.version).toBe('0.0.0')
-      for (const field of ['publishConfig', 'funding'])
+      for (const field of [
+        'publishConfig',
+        'funding',
+        'repository',
+        'homepage',
+        'bugs'
+      ])
         expect(manifest).not.toHaveProperty(field)
       // Only the evidenced import-side-effect contract may be declared.
       expect(manifest.sideEffects).toEqual(packageSideEffects(folder))
@@ -52,6 +58,9 @@ describe('approved scoped package metadata', () => {
         JSON.stringify({
           name: '@graphspotlight/export-browser',
           version: '0.0.0',
+          repository: { url: 'https://example.invalid/owner/repo' },
+          homepage: 'https://example.invalid/owner/repo#readme',
+          bugs: { url: 'https://example.invalid/owner/repo/issues' },
           files: ['dist', 'dist/BUNDLED-NOTICES.txt']
         })
       )
@@ -60,6 +69,8 @@ describe('approved scoped package metadata', () => {
         await readFile(path.join(folder, 'package.json'), 'utf8')
       )
       expect(manifest.description).toContain('PDF')
+      for (const field of ['repository', 'homepage', 'bugs'])
+        expect(manifest).not.toHaveProperty(field)
       expect(manifest.files).toContain('dist/BUNDLED-NOTICES.txt')
       await writeFile(path.join(folder, 'LICENSE'), 'foreign license')
       await expect(applyPackageMetadata(root)).rejects.toThrow('Refusing')

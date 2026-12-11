@@ -23,17 +23,8 @@
   },
   "license": "MIT",
   "author": "Graphora contributors",
-  "homepage": "https://github.com/kwitosse/graphspotlight#readme",
-  "bugs": {
-    "url": "https://github.com/kwitosse/graphspotlight/issues"
-  },
   "name": "@graphspotlight/angular",
   "description": "GraphSpotlight: optional angular package",
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/kwitosse/graphspotlight.git",
-    "directory": "packages/angular"
-  },
   "peerDependencies": {
     "@angular/core": "^20.3.0"
   },

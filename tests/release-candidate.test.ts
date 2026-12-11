@@ -6,14 +6,24 @@ import {
   canonicalJson,
   checkArtifactEvidence,
   checkPackedCandidate,
+  checkPackedReleaseBoundary,
+  checkReleaseBoundary,
   checkVersionedFamily,
   contentDigest,
   parseCandidateArgs,
   publishOrder,
-  renderCandidateReadme
+  renderCandidateReadme,
+  verifyPublicRepository
 } from '../scripts/release-candidate-lib.mjs'
 
+import {
+  mitLicense,
+  packageRepositoryMetadata
+} from '../scripts/package-metadata.mjs'
+
 const version = '0.1.0-alpha.0'
+const revision = '3947e75f813ebe45138cadd0cc77aeb81baa8f18'
+const repository = 'https://github.com/release-fixtures/neutral-graph-kit'
 const pre = {
   mode: 'pre',
   tag: 'alpha',
@@ -36,8 +46,6 @@ describe('release candidate rehearsal', () => {
   it.each(baseCandidateReadmePackages)(
     'pins the packed %s README to the version and source links',
     (packageFolder) => {
-      const revision = '3947e75f813ebe45138cadd0cc77aeb81baa8f18'
-      const repository = 'https://github.com/kwitosse/graphspotlight'
       const root = new URL('../', import.meta.url)
       const readme = readFileSync(
         new URL(`packages/${packageFolder}/README.md`, root),
@@ -47,6 +55,7 @@ describe('release candidate rehearsal', () => {
         packageFolder,
         version,
         revision,
+        repository,
         resolveSourceKind(sourcePath: string) {
           const stat = statSync(new URL(sourcePath, root))
           return stat.isDirectory() ? 'tree' : 'blob'
@@ -58,7 +67,7 @@ describe('release candidate rehearsal', () => {
       expect(packedReadme).not.toMatch(/\]\(\.\.\/|\/(blob|tree)\/main\//)
       if (packageFolder === 'react') {
         expect(packedReadme).toContain(
-          `${repository}/tree/${revision}/examples/react`
+          `${repository}/blob/${revision}/examples/react/README.md`
         )
         expect(packedReadme).toContain(
           `${repository}/blob/${revision}/docs/getting-started/isolated-consumers.md#lock-a-versioned-react-preview-with-npm`
@@ -67,8 +76,168 @@ describe('release candidate rehearsal', () => {
     }
   )
 
+  it('retains source labels and revision but emits no repository links by default', () => {
+    const source =
+      '# Core\n\n[Graph model](../../docs/model.md) and [MIT](https://opensource.org/license/mit).\n'
+    const output = renderCandidateReadme(source, {
+      packageFolder: 'core',
+      version,
+      revision,
+      resolveSourceKind: () => 'blob'
+    })
+    expect(output).toContain('Source revision: `' + revision + '`.')
+    expect(output).toContain(
+      'Graph model and [MIT](https://opensource.org/license/mit)'
+    )
+    expect(output).not.toContain('docs/model.md')
+  })
+
+  it('requires the anonymous destination to be public and contain the exact revision', async () => {
+    const urls: string[] = []
+    const metadata = {
+      private: false,
+      visibility: 'public',
+      full_name: 'release-fixtures/neutral-graph-kit'
+    }
+    async function mock(url: string, options: RequestInit) {
+      expect(options.redirect).toBe('error')
+      expect(new Headers(options.headers).has('authorization')).toBe(false)
+      urls.push(url)
+      return Response.json(
+        url.includes('/commits/') ? { sha: revision } : metadata
+      )
+    }
+    await expect(
+      verifyPublicRepository(repository, revision, mock)
+    ).resolves.toBe(repository)
+    expect(urls).toEqual([
+      'https://api.github.com/repos/release-fixtures/neutral-graph-kit',
+      'https://api.github.com/repos/release-fixtures/neutral-graph-kit/commits/' +
+        revision
+    ])
+    await expect(
+      verifyPublicRepository(repository, revision, async () =>
+        Response.json({ ...metadata, private: true })
+      )
+    ).rejects.toThrow('must be public')
+    await expect(
+      verifyPublicRepository(
+        repository,
+        revision,
+        async () => new Response(null, { status: 404 })
+      )
+    ).rejects.toThrow('accessible anonymously')
+    await expect(
+      verifyPublicRepository(repository, revision, async (url: string) =>
+        Response.json(
+          url.includes('/commits/') ? { sha: 'b'.repeat(40) } : metadata
+        )
+      )
+    ).rejects.toThrow('exact source revision')
+    const unexpected = async () => {
+      throw new Error('unexpected network request')
+    }
+    for (const candidate of [
+      'https://github.com/kwitosse/graphspotlight',
+      'https://token@github.com/fixture/graph',
+      'https://github.com/fixture/..',
+      'https://github.com/fixture/graph/issues',
+      'https://github.com.evil.test/fixture/graph',
+      'https://github.com/fixture/graph?token=1'
+    ])
+      await expect(
+        verifyPublicRepository(candidate, revision, unexpected)
+      ).rejects.toThrow(/canonical HTTPS|excluded release content/)
+    expect(
+      parseCandidateArgs(['--public-repository', repository]).publicRepository
+    ).toBe(repository)
+  })
+
+  it('checks metadata, names, license, notices and individual packed contents', () => {
+    const manifest = {
+      name: '@graphspotlight/core',
+      files: ['LICENSE', 'dist/NOTICE.txt']
+    }
+    const files = new Map([
+      ['package/LICENSE', Buffer.from(mitLicense)],
+      ['package/dist/NOTICE.txt', Buffer.from('Original attribution')],
+      ['package/dist/index.js', Buffer.from('export {}')]
+    ])
+    expect(() => checkPackedReleaseBoundary(manifest, files)).not.toThrow()
+    const publicManifest = {
+      ...manifest,
+      ...packageRepositoryMetadata('core', repository)
+    }
+    expect(() =>
+      checkPackedReleaseBoundary(publicManifest, files, repository)
+    ).not.toThrow()
+    expect(() => checkPackedReleaseBoundary(publicManifest, files)).toThrow(
+      'unexpected repository'
+    )
+    expect(() =>
+      checkPackedReleaseBoundary(
+        {
+          ...publicManifest,
+          repository: {
+            ...publicManifest.repository,
+            directory: 'packages/another-package'
+          }
+        },
+        files,
+        repository
+      )
+    ).toThrow('unexpected repository')
+    expect(() =>
+      checkPackedReleaseBoundary(
+        { ...manifest, name: '@graphspotlight/../core' },
+        files
+      )
+    ).toThrow('Invalid package folder')
+    expect(() =>
+      checkPackedReleaseBoundary(
+        manifest,
+        new Map([...files].filter(([path]) => !path.endsWith('NOTICE.txt')))
+      )
+    ).toThrow('missing dist/NOTICE.txt')
+    for (const [location, bytes] of [
+      [
+        'package/dist/index.js',
+        'https://raw.githubusercontent.com/KWITOSSE/GraphSpotlight/main/a'
+      ],
+      [
+        'package/dist/index.d.ts.map',
+        'https%3A%2F%2Fgithub.com%2Fkwitosse%2Fgraphspotlight'
+      ],
+      ['package/dist/compare/yfiles.html', 'standalone document'],
+      ['package/README.md', '[raw copy](../research/raw-exports/item)']
+    ])
+      expect(() =>
+        checkPackedReleaseBoundary(
+          manifest,
+          new Map([...files, [location, Buffer.from(bytes)]])
+        )
+      ).toThrow('excluded release content')
+    expect(() =>
+      checkReleaseBoundary(
+        'package/README.md',
+        'Compare two graphs and preserve graph positions.'
+      )
+    ).not.toThrow()
+  })
+
+  it('links a validated directory to the pinned source tree', () => {
+    expect(
+      renderCandidateReadme('# Core\n\n[Examples](../../examples/react)\n', {
+        packageFolder: 'core',
+        version,
+        revision,
+        repository,
+        resolveSourceKind: () => 'tree'
+      })
+    ).toContain(`${repository}/tree/${revision}/examples/react`)
+  })
+
   it('rejects README links absent from the selected revision', () => {
-    const revision = '3947e75f813ebe45138cadd0cc77aeb81baa8f18'
     expect(() =>
       renderCandidateReadme(
         '# Core Package\n\n[Missing](../../docs/missing.md)\n',

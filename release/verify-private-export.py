@@ -31,6 +31,10 @@ UNSAFE = {
     ),
     "private filesystem paths": rb"/workspace/scratch/|/Users/[^/\r\n]+/|/home/agent/",
     "private registry namespace": rb"@graphspotlight(?:/|%2f|_)",
+    "excluded comparison and raw export paths": (
+        rb"(?:^|[\s\"'`/(])(?:(?:docs|site)/)?compare/"
+        rb"|(?:^|[\s\"'`/(])(?:raw-exports|raw-copies|library-exports)(?:[\s\"'`/)]|$)"
+    ),
     "unapproved vendor names": rb"\b(?:yfiles|ogma|reagraph)\b",
     "credential markers": rb"-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----|gh[pousr]_[\w]{30,}|npm_[a-z0-9]{30,}|AKIA[A-Z0-9]{16}",
 }
@@ -56,6 +60,7 @@ def controls():
         b"https://github.com/kwitosse/graph-tool-research",
         b"/workspace/scratch/private/secret.txt",
         b"@graphspotlight/core",
+        b"/docs/compare/example.html",
         b"Compare yFiles and Ogma",
         b"-----BEGIN PRIVATE KEY-----",
     )
@@ -91,6 +96,7 @@ def package_contents(archive, source, root_license):
             assert entry.isfile() and path.parts[0] == "package", entry.name
             assert ".." not in path.parts and entry.name == str(path), entry.name
             raw = tar.extractfile(entry).read()
+            scan(f"{archive.name}/{entry.name}", entry.name.encode())
             scan(f"{archive.name}/{entry.name}", raw)
             contents[entry.name] = raw
 
@@ -184,6 +190,7 @@ def audit(source, transforms):
     for name, entry in paths.items():
         raw = (source / name).read_bytes()
         assert sha256(raw) == entry["sha256"], name
+        scan(name, name.encode())
         scan(name, raw)
     held = {item["path"] for item in provenance["heldAssets"]}
     assert held.isdisjoint(paths)
@@ -211,6 +218,7 @@ def audit(source, transforms):
         assert path.is_file() and not path.is_symlink(), path
         content = path.read_bytes()
         relative = path.relative_to(site_root).as_posix()
+        scan(relative, relative.encode())
         scan(relative, content)
         site_members[relative] = sha256(content)
     for name in ("search", "navigation", "hierarchy"):

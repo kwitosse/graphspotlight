@@ -4,15 +4,6 @@
   "license": "MIT",
   "author": "Graphora contributors",
   "description": "GraphSpotlight: Optional ports and validated edge editing gestures",
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/kwitosse/graphspotlight.git",
-    "directory": "packages/editing"
-  },
-  "homepage": "https://github.com/kwitosse/graphspotlight#readme",
-  "bugs": {
-    "url": "https://github.com/kwitosse/graphspotlight/issues"
-  },
   "keywords": [
     "graphspotlight",
     "graph",

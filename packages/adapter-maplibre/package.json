@@ -33,15 +33,6 @@
   "license": "MIT",
   "author": "Graphora contributors",
   "description": "GraphSpotlight: Geographic graph anchors and scoped MapLibre presentation",
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/kwitosse/graphspotlight.git",
-    "directory": "packages/adapter-maplibre"
-  },
-  "homepage": "https://github.com/kwitosse/graphspotlight#readme",
-  "bugs": {
-    "url": "https://github.com/kwitosse/graphspotlight/issues"
-  },
   "keywords": [
     "graphspotlight",
     "graph",

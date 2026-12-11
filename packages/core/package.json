@@ -22,15 +22,6 @@
   "license": "MIT",
   "author": "Graphora contributors",
   "description": "GraphSpotlight: Graph model, snapshots, mutations and serialization",
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/kwitosse/graphspotlight.git",
-    "directory": "packages/core"
-  },
-  "homepage": "https://github.com/kwitosse/graphspotlight#readme",
-  "bugs": {
-    "url": "https://github.com/kwitosse/graphspotlight/issues"
-  },
   "keywords": [
     "graphspotlight",
     "graph",

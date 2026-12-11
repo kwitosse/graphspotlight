@@ -48,20 +48,45 @@ const descriptions = {
     'Explicit bounded Chromium PNG, SVG and PDF graph export jobs'
 }
 
-export function packageMetadata(folder) {
-  if (!/^[a-z][a-z0-9-]*$/.test(folder))
+export const repositoryMetadataFields = ['repository', 'homepage', 'bugs']
+
+/** Only canonical HTTPS coordinates can be used to construct source links. */
+export function repositoryCoordinates(value) {
+  const match =
+    /^https:\/\/github\.com\/([a-z0-9](?:[a-z0-9-]{0,37}[a-z0-9])?)\/([a-z0-9_.-]{1,100})$/i.exec(
+      value
+    )
+  if (!match || match[0] !== value || /^\.{1,2}$|\.git$/i.test(match[2]))
+    throw new Error('Expected a canonical HTTPS GitHub repository URL')
+  return { url: value, slug: match.slice(1).join('/') }
+}
+
+export function packageRepositoryMetadata(folder, repository) {
+  if (
+    typeof folder !== 'string' ||
+    !/^[a-z][a-z0-9-]*$/.test(folder) ||
+    folder.trim() !== folder
+  )
     throw new Error('Invalid package folder')
+  if (repository === undefined) return {}
+  const { url } = repositoryCoordinates(repository)
+  return {
+    repository: {
+      type: 'git',
+      url: `git+${url}.git`,
+      directory: `packages/${folder}`
+    },
+    homepage: `${url}#readme`,
+    bugs: { url: `${url}/issues` }
+  }
+}
+
+export function packageMetadata(folder) {
+  packageRepositoryMetadata(folder)
   return {
     license: 'MIT',
     author: 'Graphora contributors',
     description: `GraphSpotlight: ${descriptions[folder] ?? `optional ${folder} package`}`,
-    repository: {
-      type: 'git',
-      url: 'git+https://github.com/kwitosse/graphspotlight.git',
-      directory: `packages/${folder}`
-    },
-    homepage: 'https://github.com/kwitosse/graphspotlight#readme',
-    bugs: { url: 'https://github.com/kwitosse/graphspotlight/issues' },
     keywords: ['graphspotlight', 'graph', 'visualization', folder]
   }
 }
