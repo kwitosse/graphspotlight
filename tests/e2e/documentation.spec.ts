@@ -206,6 +206,33 @@ test.describe('documentation adoption journey', () => {
     await expect(page.locator('.vp-doc h1')).toBeVisible()
   })
 
+  test('mobile catalog keeps a shared platform when jumping to a task', async ({
+    page
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto('/docs/examples/#react')
+    const cards = page.locator('.example-card')
+    await expect(page.locator('#react')).toHaveAttribute('aria-current', 'true')
+    await expect(cards.first()).toHaveAttribute('data-section', 'react')
+    await expect(
+      page.locator('.example-card:not([data-section="react"])')
+    ).toHaveCount(0)
+
+    await page.locator('.catalog-tasks summary').click()
+    await page.locator('.catalog-jumps a[href="#react--updates"]').click()
+    await page.reload()
+    await expect(page.locator('#react--updates h2')).toBeInViewport()
+    await page.locator('#react--updates .example-section-heading a').click()
+    await page.locator('#all').click()
+    await expect(cards.first()).toHaveAttribute(
+      'data-example-id',
+      'vanilla-quick-start'
+    )
+    await expect(
+      page.getByRole('link', { name: 'Take the six-step tour' })
+    ).toHaveAttribute('href', '/vanilla/quick-start/index.html?tour=1')
+  })
+
   test('example catalog connects a working demo with source and API reference', async ({
     page,
     request

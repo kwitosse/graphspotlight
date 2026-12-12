@@ -188,6 +188,9 @@ test('dragged nodes and camera survive filtering until an explicit reset', async
 }) => {
   await openExplorer(page)
   const canvas = page.locator('canvas')
+  await expect(page.getByLabel('Layout', { exact: true })).toHaveValue(
+    'service-map'
+  )
   const beforeGrid = await canvas.evaluate((element: HTMLCanvasElement) =>
     element.toDataURL()
   )
@@ -244,7 +247,9 @@ test('dragged nodes and camera survive filtering until an explicit reset', async
   ).toBeVisible()
 
   await page.getByRole('button', { name: 'Reset view', exact: true }).click()
-  await expect(page.getByLabel('Layout', { exact: true })).toHaveValue('force')
+  await expect(page.getByLabel('Layout', { exact: true })).toHaveValue(
+    'service-map'
+  )
 })
 
 test('traces paths, reports filtered and missing paths, and highlights neighborhoods', async ({
@@ -457,4 +462,32 @@ test('search highlights matching components on the canvas and a selected connect
   await page.getByLabel('Find a component', { exact: true }).fill('')
   await expect(status).toHaveText('12 matching components')
   expect(errors).toEqual([])
+})
+
+test('the service map follows the panel until the camera is moved', async ({
+  page
+}) => {
+  await page.setViewportSize({ width: 1440, height: 1000 })
+  await openExplorer(page)
+  const zoom = page.getByLabel('Zoom level')
+  const percent = async () =>
+    Number((await zoom.textContent())!.replace('%', ''))
+  await expect.poll(percent).toBeGreaterThan(100)
+  const initial = await percent()
+  await page.setViewportSize({ width: 1020, height: 780 })
+  await expect.poll(percent).toBeLessThan(initial)
+  await page.getByRole('button', { name: 'Zoom in' }).click()
+  const manual = await percent()
+  await page.setViewportSize({ width: 390, height: 844 })
+  await expect
+    .poll(async () => (await page.locator('canvas').boundingBox())!.width)
+    .toBeLessThan(390)
+  await expect.poll(percent).toBe(manual)
+  await page.getByRole('button', { name: 'Fit graph' }).click()
+  await expect.poll(percent).toBeLessThan(manual)
+  const mobile = await percent()
+  await page.setViewportSize({ width: 1440, height: 1000 })
+  await expect.poll(percent).toBe(initial)
+  await page.setViewportSize({ width: 390, height: 844 })
+  await expect.poll(percent).toBe(mobile)
 })

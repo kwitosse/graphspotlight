@@ -578,6 +578,9 @@ dd {
     min-height: 300px;
     height: min(94vw, 55svh);
   }
+  .graph-surface.service-map {
+    height: clamp(390px, 112vw, 480px);
+  }
   .details {
     grid-column: auto;
   }

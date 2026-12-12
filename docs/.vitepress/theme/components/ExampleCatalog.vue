@@ -1,60 +1,119 @@
 <script setup lang="ts">
+import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue'
 import { data as examples } from '../../examples.data'
+import chapters from '../../../../examples/gallery/chapters.json'
 
-// Reuse the gallery's SDK captures on this page only.
 const previews = import.meta.glob<string>(
   '../../../../examples/gallery/previews/*.webp',
-  {
-    import: 'default',
-    query: '?url',
-    eager: true
-  }
+  { import: 'default', query: '?url', eager: true }
 )
 const previewFor = (id: string) =>
   previews[`../../../../examples/gallery/previews/${id}.webp`]
 
-const sections = [
-  {
-    id: 'vanilla',
-    title: 'Vanilla TypeScript',
-    description: 'Work directly with the graph engine.'
-  },
-  {
-    id: 'react',
-    title: 'React',
-    description: 'Connect graph state to React components.'
-  },
-  {
-    id: 'vue',
-    title: 'Vue',
-    description: 'Render a graph with the Vue 3 binding.'
-  },
-  {
-    id: 'performance',
-    title: 'Performance',
-    description: 'Exercise realistic graph sizes and runtime behavior.'
+const platforms = {
+  all: 'All',
+  vanilla: 'Vanilla TypeScript',
+  react: 'React',
+  vue: 'Vue',
+  performance: 'Performance'
+} as const
+const byId = new Map(
+  Object.values(examples)
+    .flat()
+    .map((example) => [example.id, example])
+)
+const catalog = chapters.map((chapter) => ({
+  ...chapter,
+  examples: chapter.examples.map(({ id, title }) => {
+    const example = byId.get(id)
+    if (!example) throw new Error(`Unknown gallery example: ${id}`)
+    return { ...example, title }
+  })
+}))
+
+// Preserve shared framework links (#react) when jumping to a task (#react--explore).
+const tasks = ref<HTMLDetailsElement>()
+const platform = ref('all')
+const anchor = (task: string) =>
+  platform.value === 'all' ? task : `${platform.value}--${task}`
+const visible = computed(() =>
+  catalog
+    .map((chapter) => ({
+      ...chapter,
+      examples: chapter.examples.filter(
+        (example) =>
+          platform.value === 'all' || example.section === platform.value
+      )
+    }))
+    .filter((chapter) => chapter.examples.length)
+)
+
+function syncFilter() {
+  const id = location.hash.slice(1)
+  const [key] = id.split('--')
+  platform.value = Object.hasOwn(platforms, key) ? key : 'all'
+  // Filtered anchors may not exist when VitePress tries to restore a deep link.
+  if (visible.value.some((chapter) => anchor(chapter.id) === id)) {
+    void nextTick(() => document.getElementById(id)?.scrollIntoView())
   }
-] as const
+}
+onMounted(() => {
+  if (tasks.value && matchMedia('(max-width: 640px)').matches) {
+    tasks.value.open = false
+  }
+  syncFilter()
+  window.addEventListener('hashchange', syncFilter)
+})
+onUnmounted(() => window.removeEventListener('hashchange', syncFilter))
 </script>
 
 <template>
+  <nav class="catalog-platforms" aria-label="Filter examples by platform">
+    <a
+      v-for="(label, key) in platforms"
+      :id="key"
+      :key="key"
+      :href="`#${key}`"
+      :aria-current="platform === key ? 'true' : undefined"
+      >{{ label }}</a
+    >
+  </nav>
+
+  <details ref="tasks" class="catalog-tasks" open>
+    <summary>Jump to a task</summary>
+    <nav class="catalog-jumps" aria-label="Jump to a task">
+      <a
+        v-for="chapter in visible"
+        :key="chapter.id"
+        :href="`#${anchor(chapter.id)}`"
+      >
+        {{ chapter.label }} <span>{{ chapter.examples.length }}</span>
+      </a>
+    </nav>
+  </details>
+
   <div class="example-catalog">
     <section
-      v-for="section in sections"
-      :id="section.id"
-      :key="section.id"
+      v-for="chapter in visible"
+      :id="anchor(chapter.id)"
+      :key="chapter.id"
       class="example-section"
+      tabindex="-1"
     >
       <div class="example-section-heading">
-        <h2>{{ section.title }}</h2>
-        <p>{{ section.description }}</p>
+        <h2>{{ chapter.label }}</h2>
+        <a :href="`#${platform}`"
+          >All tasks <span aria-hidden="true">↑</span></a
+        >
       </div>
+      <p>{{ chapter.summary }}</p>
       <div class="example-grid">
         <article
-          v-for="example in examples[section.id]"
+          v-for="example in chapter.examples"
           :key="example.id"
           class="example-card"
           :data-example-id="example.id"
+          :data-section="example.section"
         >
           <img
             v-if="previewFor(example.id)"
@@ -66,13 +125,9 @@ const sections = [
             loading="lazy"
             decoding="async"
           />
+          <span class="example-platform">{{ platforms[example.section] }}</span>
           <h3>{{ example.title }}</h3>
           <p>{{ example.description }}</p>
-          <ul class="example-features" aria-label="Features">
-            <li v-for="feature in example.features" :key="feature">
-              {{ feature.replaceAll('-', ' ') }}
-            </li>
-          </ul>
           <div class="example-actions">
             <a
               class="example-action example-action-primary"
@@ -96,6 +151,14 @@ const sections = [
               >Read guide</a
             >
           </div>
+          <details>
+            <summary>Features</summary>
+            <ul class="example-features">
+              <li v-for="feature in example.features" :key="feature">
+                {{ feature.replaceAll('-', ' ') }}
+              </li>
+            </ul>
+          </details>
         </article>
       </div>
     </section>

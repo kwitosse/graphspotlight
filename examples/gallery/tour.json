@@ -1,0 +1,38 @@
+[
+  {
+    "id": "vanilla-quick-start",
+    "label": "Connect",
+    "goal": "Read a service call",
+    "action": "Each symbol is a service. Select Gateway → Orders, then add Payments. Look for the new arrow from Orders."
+  },
+  {
+    "id": "vanilla-first-graph",
+    "label": "Map data",
+    "goal": "Build from records",
+    "action": "Now change the data behind the drawing. Edit a service name, keep its key and choose Load records. The connections stay intact."
+  },
+  {
+    "id": "vanilla-layout-lab",
+    "label": "Arrange",
+    "goal": "Make room for new services",
+    "action": "Select Gateway and choose Load neighbors. Fit the graph to find the new services, then compare how the layouts arrange them."
+  },
+  {
+    "id": "vanilla-composable-filters",
+    "label": "Filter",
+    "goal": "Focus on one team",
+    "action": "Choose Frontend only to isolate a smaller network. Switch back to All active to see that filtering kept the original connections."
+  },
+  {
+    "id": "react-explorer",
+    "label": "Trace",
+    "goal": "Follow a payment",
+    "action": "Select Orders, then trace a path to Payments. Which services does the order pass through?"
+  },
+  {
+    "id": "vanilla-image-export",
+    "label": "Export",
+    "goal": "Share the result",
+    "action": "Crop the live viewport, then compare Export PNG with Export whole graph 3×. For a report, try Export with title & legend."
+  }
+]

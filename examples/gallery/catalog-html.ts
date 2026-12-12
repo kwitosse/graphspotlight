@@ -1,3 +1,5 @@
+import chapters from './chapters.json'
+import tour from './tour.json'
 import dataset from '../react/explorer/src/workspace-dependencies.json'
 
 type Example = {
@@ -27,14 +29,6 @@ const sectionLabels: Record<string, string> = {
   react: 'React',
   vue: 'Vue',
   performance: 'Performance'
-}
-
-const taskLabels: Record<string, string> = {
-  'first-graph': 'First graph',
-  explore: 'Explore connections',
-  edit: 'Edit and exchange data',
-  'layout-styling': 'Layout and styling',
-  'large-graphs': 'Large graphs'
 }
 
 const docsEntries: DocsEntry[] = [
@@ -79,21 +73,6 @@ const docsEntries: DocsEntry[] = [
   }
 ]
 
-const featuredExamples = [
-  {
-    id: 'vanilla-first-graph',
-    task: 'Build a first graph'
-  },
-  {
-    id: 'react-explorer',
-    task: 'Investigate a service dependency'
-  },
-  {
-    id: 'vanilla-waterpipe',
-    task: 'Draw live utilization on links'
-  }
-]
-
 const escapes: Record<string, string> = {
   '&': '&amp;',
   '<': '&lt;',
@@ -132,24 +111,14 @@ function docCards(): string {
     .join('')
 }
 
-function featuredCards(examples: readonly Example[]): string {
-  return featuredExamples
-    .map(({ id, task }) => {
-      const example = examples.find((candidate) => candidate.id === id)
-      if (!example) return ''
-      return `<a class="featured-card" href="${escapeHtml(example.previewPath)}"><p class="doc-label">${escapeHtml(task)}</p><h4>${escapeHtml(example.title)}</h4></a>`
-    })
-    .join('')
-}
-
-function exampleCard(example: Example, hasPreview: boolean): string {
+function exampleCard(
+  example: Example,
+  titleText: string,
+  hasPreview: boolean
+): string {
   const id = escapeHtml(example.id)
-  const title = escapeHtml(example.title)
+  const title = escapeHtml(titleText)
   const prompt = escapeHtml(example.prompt)
-  const task = featuredExamples.find(
-    (featured) => featured.id === example.id
-  )?.task
-  const taskAttribute = task ? ` data-task="${escapeHtml(task)}"` : ''
   const preview = hasPreview
     ? `<template><img src="./previews/${id}.webp" alt="Graph preview of ${title}" width="640" height="360" loading="lazy" decoding="async"></template>`
     : ''
@@ -159,10 +128,10 @@ function exampleCard(example: Example, hasPreview: boolean): string {
         `<li data-feature="${escapeHtml(feature)}">${escapeHtml(featureLabel(feature))}</li>`
     )
     .join('')
-  return `<article class="example-row" data-example-id="${id}" data-section="${escapeHtml(example.section)}" data-prompt="${prompt}"${taskAttribute}>
+  return `<article class="example-row" data-example-id="${id}" data-section="${escapeHtml(example.section)}" data-prompt="${prompt}" data-original-title="${escapeHtml(example.title)}">
 <div class="example-content"><span class="doc-label">${escapeHtml(getSectionLabel(example.section))}</span><h4>${title}</h4><p>${escapeHtml(example.description)}</p></div>
 <div class="example-preview"><p>Preview unavailable. Open the example to see the graph.</p>${preview}</div>
-<div class="example-metadata"><div class="example-actions"><a class="example-action primary" href="${escapeHtml(example.previewPath)}" aria-label="Open example: ${title}">Open example</a><a class="example-action" href="../source/${escapeHtml(example.sourcePath)}.html" aria-label="View source: ${title}">View source</a><a class="example-action" href="${escapeHtml(example.guidePath ?? '../docs/examples/')}" aria-label="Read guide: ${title}">Read guide</a></div><ul class="feature-list" aria-label="${title} feature tags">${features}</ul></div>
+<div class="example-metadata"><div class="example-actions"><a class="example-action primary" href="${escapeHtml(example.previewPath)}" aria-label="Open example: ${title}">Open example</a><a class="example-action" href="../source/${escapeHtml(example.sourcePath)}.html" aria-label="View source: ${title}">Source</a><a class="example-action" href="${escapeHtml(example.guidePath ?? '../docs/examples/')}" aria-label="Read guide: ${title}">Guide</a></div><details class="card-features"><summary>Features</summary><ul class="feature-list" aria-label="${title} feature tags">${features}</ul></details></div>
 </article>`
 }
 
@@ -191,26 +160,44 @@ export function populateGalleryCatalog(
         `<option value="${escapeHtml(feature)}">${escapeHtml(featureLabel(feature))}</option>`
     )
     .join('')
-  const tasks = Object.entries(taskLabels).filter(([id]) =>
-    examples.some((example) => (example.task ?? 'explore') === id)
-  )
-  const taskOptions = tasks
-    .map(([id, label]) => `<option value="${id}">${escapeHtml(label)}</option>`)
+  const byId = new Map(examples.map((example) => [example.id, example]))
+  function lookup(id: string) {
+    const example = byId.get(id)
+    if (!example) throw new Error('Unknown example in gallery: ' + id)
+    return example
+  }
+  const taskOptions = chapters
+    .map(
+      ({ id, label }) => `<option value="${id}">${escapeHtml(label)}</option>`
+    )
     .join('')
-  const rows = tasks
-    .map(([task, label]) => {
-      const cards = examples
-        .filter((example) => (example.task ?? 'explore') === task)
-        .map((example) => exampleCard(example, hasPreview(example.id)))
+  const recommendations = tour
+    .map(
+      ({ id, label, goal }, i) =>
+        `<a href="${escapeHtml(lookup(id).previewPath)}?tour=1" aria-label="Step ${i + 1}: ${escapeHtml(label)} — ${escapeHtml(goal)}"><span>${String(i + 1).padStart(2, '0')}</span> ${escapeHtml(label)}</a>`
+    )
+    .join('')
+  const listed = new Set<string>()
+  const rows = chapters
+    .map(({ id, label, summary, examples: entries }, i) => {
+      const cards = entries
+        .map(({ id, title }) => {
+          if (listed.has(id)) throw new Error('Duplicate gallery entry: ' + id)
+          listed.add(id)
+          return exampleCard(lookup(id), title, hasPreview(id))
+        })
         .join('\n')
-      return `<section class="example-section" data-task="${task}"><h3>${escapeHtml(label)}</h3><div class="example-grid">${cards}</div></section>`
+      return `<section class="example-section" data-task="${id}" id="chapter-${id}"><header><span class="chapter-number">${String(i + 1).padStart(2, '0')}</span><h3>${escapeHtml(label)}</h3><a href="#examples">Filters ↑</a><p>${escapeHtml(summary)}</p></header><div class="example-grid">${cards}</div></section>`
     })
     .join('\n')
+  for (const id of byId.keys())
+    if (!listed.has(id))
+      throw new Error('Add example to a gallery chapter: ' + id)
   const content = {
     count: String(examples.length),
     results: `${examples.length} ${examples.length === 1 ? 'example' : 'examples'}`,
     guides: docCards(),
-    recommendations: featuredCards(examples),
+    recommendations,
     platforms,
     taskOptions,
     options,

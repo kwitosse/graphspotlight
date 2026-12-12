@@ -1,4 +1,5 @@
 import { createRawGraphFromRecords } from '@graphspotlight/core'
+import { CanvasGraphRenderer } from '@graphspotlight/renderer'
 import type { GraphId } from '@graphspotlight/core'
 
 export const initialRecords = {
@@ -64,18 +65,18 @@ export function graphMessage(nodeCount: number): string {
 
 const serviceAppearance = {
   backgroundColor: '#f8fafc',
-  edge: { stroke: '#526671', strokeWidth: 1.25, arrow: { end: true, size: 9 } },
-  label: { visible: true, fill: '#16252d', fontSize: 13, fontWeight: '600' }
+  edge: { stroke: '#586e9f', strokeWidth: 2.5, arrow: { end: true, size: 11 } },
+  label: { visible: true, fill: '#152440', fontSize: 13, fontWeight: '600' }
 }
 
 export const themes = {
   blue: {
     ...serviceAppearance,
-    node: { fill: '#396a99', stroke: '#274969', radius: 15 }
+    node: { fill: '#396a99', stroke: '#c5dcf8', strokeWidth: 3, radius: 22 }
   },
   teal: {
     ...serviceAppearance,
-    node: { fill: '#347669', stroke: '#1f5149', radius: 15 }
+    node: { fill: '#347669', stroke: '#b2e8de', strokeWidth: 3, radius: 22 }
   }
 }
 
@@ -87,10 +88,45 @@ export function themeFor(theme: Theme, dark: boolean) {
   return {
     ...theme,
     backgroundColor: '#171d29',
-    node: { ...theme.node, stroke: '#aec1cc', strokeWidth: 1.25 },
+    node: { ...theme.node, stroke: '#aec1cc', strokeWidth: 3 },
     edge: { ...theme.edge, stroke: '#9ba9bf' },
     label: { ...theme.label, fill: '#f1f5fb' }
   }
+}
+
+// Read initials from the loaded records so new services get the same treatment.
+export function createServiceRenderer() {
+  const renderer = new CanvasGraphRenderer({
+    labels: {
+      mode: 'placement',
+      minZoom: 0,
+      maxPlacementMs: 65,
+      placementGap: 3,
+      collisionPadding: 1
+    }
+  })
+  renderer.addLayer({
+    id: 'service-initials',
+    type: 'canvas',
+    coordinates: 'world',
+    order: 'decoration',
+    draw(context, { snapshot, viewport }) {
+      context.fillStyle = '#fff'
+      context.textAlign = 'center'
+      context.textBaseline = 'middle'
+      for (const node of snapshot.nodes) {
+        const initial = Array.from(node.label?.trim() ?? '')[0]
+        if (!initial || node.radius * viewport.zoom < 8) continue
+        context.font = `600 ${node.radius * 0.9}px system-ui`
+        context.fillText(
+          initial.toUpperCase(),
+          node.position.x,
+          node.position.y
+        )
+      }
+    }
+  })
+  return renderer
 }
 
 /** True when the page shows a dark color scheme, set by the page or the system. */

@@ -1,3 +1,4 @@
+import type { GraphLayout } from '@graphspotlight/layouts'
 import type { RawGraph } from '@graphspotlight/core'
 import { GRAPHORA_STYLE_ATTRIBUTE } from '@graphspotlight/renderer'
 
@@ -160,4 +161,47 @@ export const sourceGraph: RawGraph<ComponentData, ConnectionData> = {
       [GRAPHORA_STYLE_ATTRIBUTE]: { curved: index === 7 || index === 12 }
     }
   }))
+}
+
+// A planar layout for this specific sample. The gateway leads to the catalog
+// above and orders below. Payments sits inside the order/storage cycle, so
+// its links do not cross the inventory branch.
+const mapPositions: Record<string, readonly [number, number]> = {
+  search: [-1, -158],
+  catalog: [0, -158],
+  redis: [1, -158],
+  storefront: [-1, -66],
+  gateway: [0, -66],
+  identity: [1, -66],
+  payments: [0.5, 6],
+  events: [-1, 76],
+  orders: [0, 76],
+  postgres: [1, 76],
+  notifications: [-1, 158],
+  inventory: [0.5, 158]
+}
+
+export const compactServiceMap = () =>
+  window.matchMedia('(max-width: 500px)').matches
+
+export const serviceMap: GraphLayout<ComponentData, ConnectionData> = {
+  name: 'service-map',
+  run({ nodes }) {
+    const column = compactServiceMap() ? 106 : 212
+    const positions = nodes.map(({ id, key }) => {
+      const [x, y] = mapPositions[id]
+      return { id, key, position: { x: x * column, y } }
+    })
+    return {
+      positions,
+      bounds: {
+        minX: -column,
+        maxX: column,
+        minY: -158,
+        maxY: 158,
+        width: 2 * column,
+        height: 316
+      }
+    }
+  }
 }

@@ -1,3 +1,4 @@
+import chapters from '../../examples/gallery/chapters.json' with { type: 'json' }
 import { existsSync, readFileSync } from 'node:fs'
 
 import { expect, test } from '@playwright/test'
@@ -39,7 +40,7 @@ test('task groups filter independently of the platform and restore on Back', asy
   await task.selectOption('first-graph')
   await expect(page).toHaveURL(/section=react&task=first-graph#examples$/)
   await expect(page.locator('.example-section:visible h3')).toHaveText(
-    'First graph'
+    'Integrate with your app'
   )
   const cards = page.locator('#examples-list [data-example-id]')
   await expect(cards).toHaveCount(4)
@@ -173,12 +174,16 @@ test('derives catalogue entries and filters from the manifest', async ({
     } else {
       await expect(row.getByText(/Preview unavailable/)).toBeVisible()
     }
+    const display = chapters
+      .flatMap((chapter) => chapter.examples)
+      .find((entry) => entry.id === example.id)!
+    await expect(row.getByRole('heading')).toHaveText(display.title)
     for (const [name, path] of [
       ['Open example', example.previewPath],
       ['View source', `../source/${example.sourcePath}.html`],
       ['Read guide', example.guidePath ?? '../docs/examples/']
     ] as const) {
-      const link = row.getByRole('link', { name: `${name}: ${example.title}` })
+      const link = row.getByRole('link', { name: `${name}: ${display.title}` })
       await expect(link).toHaveAttribute('href', path)
       const response = await page.request.get(new URL(path, page.url()).href)
       expect(response.ok(), path).toBe(true)
@@ -333,5 +338,74 @@ for (const feature of searchableFeatures) {
     await expect(search).toHaveValue(feature)
     await expect(featureSelect).toHaveValue(feature)
     await expect.poll(visibleIds).toEqual(expectedIds)
+  })
+}
+
+test('the gallery follows the published chapter order and continues into the next topic', async ({
+  page
+}) => {
+  await page.goto('/gallery/#examples')
+  const rows = page.locator('#examples-list [data-example-id]')
+  expect(
+    await rows.evaluateAll((cards) =>
+      cards.map((card) => card.getAttribute('data-example-id'))
+    )
+  ).toEqual(
+    chapters.flatMap((chapter) => chapter.examples.map((entry) => entry.id))
+  )
+  const last = chapters[0].examples.at(-1)!
+  await page
+    .locator(`[data-example-id="${last.id}"]`)
+    .getByRole('link', { name: /^Open example:/ })
+    .click()
+  const footer = page.getByRole('navigation', {
+    name: 'Continue exploring examples'
+  })
+  await footer.locator('[rel=next]').click()
+  await expect(page.locator('body')).toHaveAttribute(
+    'data-example-id',
+    chapters[1].examples[0].id
+  )
+  await footer.locator('.chapter-index').click()
+  await expect(page.locator('#example-task')).toHaveValue(chapters[1].id)
+})
+
+for (const width of [320, 1360]) {
+  test(`the guided tour opens six working demos and ends at import at ${width}px`, async ({
+    page
+  }) => {
+    await page.setViewportSize({ width, height: 844 })
+    await page.goto('/gallery/#examples')
+    const tour = page.getByRole('navigation', { name: 'Graph tour steps' })
+    const routes = await tour
+      .locator('a')
+      .evaluateAll((links) => links.map((a) => a.href))
+    expect(new Set(routes).size).toBe(6)
+    await page.getByRole('link', { name: 'Start the six-step tour' }).click()
+    for (const [i, url] of routes.entries()) {
+      await expect(page).toHaveURL(url)
+      const panel = page.locator('.tour-step')
+      await expect(panel).toBeVisible()
+      await expect(panel).toContainText(`Step ${i + 1} of 6`)
+      await expect(
+        page.locator('canvas[data-graphora-renderer]').first()
+      ).toBeVisible()
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth)
+      ).toBeLessThanOrEqual(width)
+      if (i === 0) {
+        await page.getByRole('button', { name: 'Add Payments' }).click()
+        await expect(page.locator('#updated')).toContainText('Payments added')
+      }
+      if (i > 0)
+        await expect(panel.locator('[rel=prev]')).toHaveJSProperty(
+          'href',
+          routes[i - 1]
+        )
+      if (i < 5) await panel.locator('[rel=next]').click()
+      else await panel.getByRole('link', { name: /Try your data/ }).click()
+    }
+    await expect(page).toHaveURL(/vanilla\/csv-import\/index.html$/)
+    await expect(page.locator('#graph canvas')).toBeVisible()
   })
 }

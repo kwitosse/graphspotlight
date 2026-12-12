@@ -2,8 +2,9 @@
 import { createGraphEngine } from '@graphspotlight/engine'
 import { attachGraphInput } from '@graphspotlight/interactions'
 import { createCircularLayout } from '@graphspotlight/layouts'
-import { CanvasGraphRenderer, createViewport } from '@graphspotlight/renderer'
+import { createViewport } from '@graphspotlight/renderer'
 import {
+  createServiceRenderer,
   graphFromText,
   graphMessage,
   initialRecords,
@@ -24,11 +25,14 @@ let graph = graphFromText(input.value)
 const theme = themes.blue // Choose themes.teal for a different default node color.
 // The theme is fixed per engine, so a color-scheme change creates a new one.
 function create(dark: boolean) {
-  const renderer = new CanvasGraphRenderer()
+  const renderer = createServiceRenderer()
   const engine = createGraphEngine({
     graph,
     renderer,
-    layout: createCircularLayout({ radius: 120 }),
+    layout: createCircularLayout({
+      radius: 120,
+      startAngle: (5 * Math.PI) / 6
+    }),
     viewport: createViewport({
       width: container.clientWidth,
       height: container.clientHeight
@@ -66,7 +70,9 @@ const stopWatching = watchColorScheme((dark) => {
 status.textContent = graphMessage(graph.nodes.length)
 async function draw(): Promise<void> {
   try {
-    await view.engine.runLayout({ fitToView: { padding: 48 } })
+    await view.engine.runLayout({
+      fitToView: { padding: 48 }
+    })
   } catch (error) {
     status.textContent = `Layout failed: ${String(error)}`
   }

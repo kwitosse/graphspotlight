@@ -79,6 +79,71 @@ await cp(
   path.join(root, 'examples/shared/standalone.css'),
   path.join(output, 'standalone.css')
 )
+const destinations = new Map(
+  manifest.examples.map(({ id, previewPath }) => [
+    id,
+    '/' + previewPath.slice(3)
+  ])
+)
+function exampleHref(id) {
+  const href = destinations.get(id)
+  if (!href) throw new Error('Missing gallery example: ' + id)
+  return href
+}
+const tour = JSON.parse(
+  await readFile(path.join(root, 'examples/gallery/tour.json'), 'utf8')
+).map((step) => ({ ...step, href: exampleHref(step.id) + '?tour=1' }))
+
+const readingOrder = JSON.parse(
+  await readFile(path.join(root, 'examples/gallery/chapters.json'), 'utf8')
+).flatMap(({ id, label, examples }) =>
+  examples.map((entry, i) => ({
+    ...entry,
+    chapter: id,
+    label,
+    position: i + 1,
+    total: examples.length
+  }))
+)
+
+function chapterFooter(id) {
+  const index = readingOrder.findIndex((entry) => entry.id === id)
+  if (index < 0) return ''
+  const current = readingOrder[index]
+  function link(entry, rel) {
+    if (!entry) return ''
+    const label =
+      rel === 'prev'
+        ? '← Previous'
+        : entry.chapter === current.chapter
+          ? 'Next →'
+          : 'Next chapter →'
+    return `<a href="${exampleHref(entry.id)}" rel="${rel}"><span>${label}</span>${escapeHtml(entry.title)}</a>`
+  }
+  return `<nav class="chapter-footer" aria-label="Continue exploring examples">
+    <a class="chapter-index" href="/gallery/?task=${current.chapter}#examples"><span>Example ${current.position} of ${current.total}</span>${escapeHtml(current.label)}</a>
+    ${link(readingOrder[index - 1], 'prev')}${link(readingOrder[index + 1], 'next')}
+  </nav>`
+}
+
+function tourPanel(id) {
+  const index = tour.findIndex((step) => step.id === id)
+  if (index < 0) return ''
+  const step = tour[index]
+  const next = tour[index + 1]
+  const previous = tour[index - 1]
+  return `<div class="tour-step">
+    <div><span class="step-index">Step ${index + 1} of ${tour.length}</span><b>${escapeHtml(step.goal)}</b>
+    <p>${escapeHtml(step.action)}</p></div>
+    <nav aria-label="Graph tour">
+      <a href="/gallery/#examples">Exit tour</a>
+      ${previous ? `<a href="${previous.href}" rel="prev">Back</a>` : ''}
+      ${next ? `<a href="${next.href}" rel="next">Next · ${escapeHtml(next.label)} →</a>` : '<a href="/vanilla/csv-import/index.html">Try your data →</a>'}
+    </nav>
+  </div>
+  <script>if(new URLSearchParams(location.search).get('tour')==='1')document.documentElement.dataset.guidedTour=''</script>`
+}
+
 const recipes = {
   'quick-start': quickStartSources,
   'first-graph': firstGraphSources
@@ -377,7 +442,8 @@ async function addDemoIntroduction(
     </div>
     <div class="example-task">
       ${title ? `<h1>${escapeHtml(title)}</h1>` : ''}
-      <p><strong>Try it</strong> ${escapeHtml(prompt)}</p>
+      ${tourPanel(id)}
+      <p class="demo-prompt"><strong>Try it</strong> ${escapeHtml(prompt)}</p>
       ${sourcePanel}
     </div>
   </div>`
@@ -390,6 +456,7 @@ async function addDemoIntroduction(
     previewFile,
     html
       .replace(pickerSlot, '')
+      .replace('</body>', () => chapterFooter(id) + '</body>')
       .replace(
         '</head>',
         `<meta name="description" content="${escapeAttribute(description)}">${styles}</head>`

@@ -194,43 +194,59 @@
           <a href="#examples">All examples <span aria-hidden="true">→</span></a>
         </div>
         <div class="scenes">
-          <a href="../react/explorer/index.html"
-            ><img
+          <a
+            href="../react/explorer/index.html"
+            aria-label="Explore dependencies"
+          >
+            <img
               loading="lazy"
               src="./previews/react-explorer.webp"
-              width="480"
-              height="270"
+              width="640"
+              height="360"
               alt=""
-            /><span
-              >Explore dependencies<span aria-hidden="true">↗︎</span></span
-            ></a
-          ><a href="../geo-maplibre/vanilla/index.html"
-            ><img
+            />
+            <span>Explore dependencies<span aria-hidden="true">↗︎</span></span>
+            <p>
+              Which services handle a payment? Follow an order from checkout to
+              its destination.
+            </p>
+          </a>
+          <a href="../vanilla/team-lanes/index.html">
+            <img
+              loading="lazy"
+              src="./previews/vanilla-team-lanes.webp"
+              width="640"
+              height="360"
+              alt=""
+            />
+            <span>Investigate an outage<span aria-hidden="true">↗︎</span></span>
+            <p>
+              Who needs to know if a database goes down? Follow the impact
+              across teams.
+            </p>
+          </a>
+          <a href="../geo-maplibre/vanilla/index.html">
+            <img
               loading="lazy"
               src="./previews/vanilla-geographic-infrastructure.webp"
-              width="480"
-              height="270"
+              width="640"
+              height="360"
               alt=""
-            /><span
-              >Map infrastructure<span aria-hidden="true">↗︎</span></span
-            ></a
-          ><a href="../vanilla/edge-bundling/index.html"
-            ><img
-              loading="lazy"
-              src="./previews/vanilla-edge-bundling.webp"
-              width="480"
-              height="270"
-              alt=""
-            /><span
-              >Bundle dense connections<span aria-hidden="true">↗︎</span></span
-            ></a
-          >
+            />
+            <span>Map infrastructure<span aria-hidden="true">↗︎</span></span>
+            <p>
+              Where does the Berlin gateway connect? Switch between geography
+              and network topology.
+            </p>
+          </a>
         </div>
       </section>
       <p class="investigation-link">
         <a href="../vanilla/dependency-flow/index.html"
           >Open the sample investigation journey</a
-        ><span>Try grouping and saved views on a separate SAMPLE dataset.</span>
+        ><span
+          >Find a cycle and save your view on a separate SAMPLE dataset.</span
+        >
       </p>
       <section
         id="examples"
@@ -256,7 +272,7 @@
           <input
             id="example-search"
             type="search"
-            placeholder="Try “layout” or “React”"
+            placeholder="Try “outage” or “CSV”"
             autocomplete="off"
             disabled
           />
@@ -287,12 +303,23 @@
             <!-- gallery-results -->
           </p>
         </div>
-        <details id="featured-examples" class="featured-examples">
-          <summary>Recommended starting points</summary>
-          <div id="featured-list" class="featured-grid">
-            <!-- gallery-recommendations -->
+        <section
+          id="featured-examples"
+          class="tour"
+          aria-labelledby="tour-title"
+        >
+          <div>
+            <h3 id="tour-title">New to graphs?</h3>
+            <a
+              class="tour-start"
+              href="../vanilla/quick-start/index.html?tour=1"
+              >Start the six-step tour <span aria-hidden="true">→</span></a
+            >
           </div>
-        </details>
+          <nav aria-label="Graph tour steps">
+            <!-- gallery-recommendations -->
+          </nav>
+        </section>
 
         <div
           id="examples-list"
@@ -390,11 +417,14 @@
             role="region"
             aria-label="Recipe excerpt"
           ><code>function create(dark: boolean) {
-  const renderer = new CanvasGraphRenderer()
+  const renderer = createServiceRenderer()
   const engine = createGraphEngine({
     graph,
     renderer,
-    layout: createCircularLayout({ radius: 120 }),
+    layout: createCircularLayout({
+      radius: 120,
+      startAngle: (5 * Math.PI) / 6
+    }),
     viewport: createViewport({
       width: container.clientWidth,
       height: container.clientHeight

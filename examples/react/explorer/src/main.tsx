@@ -31,6 +31,8 @@ import {
 } from '@graphspotlight/renderer'
 import {
   sourceGraph as commerceGraph,
+  serviceMap,
+  compactServiceMap,
   kinds as commerceKinds,
   colors,
   darkColors,
@@ -102,10 +104,16 @@ const interactionStyles = {
     edge: { stroke: initialPaint.accent, strokeWidth: 4, arrow: { size: 13 } }
   }
 }
+const defaultLayout = realWorkspace ? 'force' : 'service-map'
+// The sample map has fixed rows with labels below the nodes.
+const mapFit = {
+  padding: { top: 24, bottom: 32, left: 12, right: 12 },
+  extent: 'rendered'
+} as const
 const packageScope = '@graphspotlight/'
 // The engine measures the full package names. Reserve space for the shorter
 // canvas labels instead, especially on narrow screens.
-const fitOptions = realWorkspace
+const standardFit = realWorkspace
   ? { padding: 60, extent: 'positions' as const }
   : { padding: 32, extent: 'rendered' as const }
 const darkCategorySwaps = paletteSwaps(colors, darkColors)
@@ -175,7 +183,8 @@ const rendererFactory = () => {
     // nodeGap reserves the outer focus ring (radius + 8 + 1.25 px stroke).
     labels: {
       mode: 'automatic',
-      minZoom: 0.65,
+      minZoom: realWorkspace ? 0.65 : 0.5,
+      ...(realWorkspace ? {} : { haloWidth: 5 }),
       showEdgeLabels: false,
       nodeGap: 12
     }
@@ -376,9 +385,14 @@ function App(): React.ReactElement {
     []
   )
   const api = React.useRef<GraphRef<ComponentData, ConnectionData> | null>(null)
+  const frame = React.useRef<HTMLDivElement>(null)
+  const compact = React.useRef(false)
+  const autoFit = React.useRef(true)
+  const dragged = React.useRef(false)
   const [query, setQuery] = React.useState('')
   const [types, setTypes] = React.useState<readonly Kind[]>(kinds)
-  const [layoutName, setLayoutName] = React.useState('force')
+  const [layoutName, setLayoutName] = React.useState(defaultLayout)
+  const fitOptions = layoutName === 'service-map' ? mapFit : standardFit
   const [engine, setEngine] = React.useState<GraphEngine<
     ComponentData,
     ConnectionData
@@ -395,7 +409,10 @@ function App(): React.ReactElement {
         if (!active) return
         const pending = engine.getDiagnostics().runtime.activeLayouts > 0
         setLayoutPending(pending)
-        if (!pending) setGraphReady(true)
+        if (!pending) {
+          setGraphReady(true)
+          setZoom(engine.getViewport().zoom)
+        }
       })
     sync()
     const off = engine.onAnyLifecycle((event) => {
@@ -469,22 +486,24 @@ function App(): React.ReactElement {
   )
   const layout = React.useMemo(
     () =>
-      layoutName === 'circular'
-        ? createCircularLayout({ radius: 220 })
-        : layoutName === 'grid'
-          ? createGridLayout({ columns: 4, cellWidth: 155, cellHeight: 120 })
-          : layoutName === 'hierarchical'
-            ? createHierarchicalLayout({
-                direction: 'LR',
-                rankSpacing: 120,
-                nodeSpacing: 75
-              })
-            : createForceLayout({
-                iterations: 180,
-                linkDistance: 125,
-                collisionRadius: 45,
-                seed: 7
-              }),
+      layoutName === 'service-map'
+        ? serviceMap
+        : layoutName === 'circular'
+          ? createCircularLayout({ radius: 220 })
+          : layoutName === 'grid'
+            ? createGridLayout({ columns: 4, cellWidth: 155, cellHeight: 120 })
+            : layoutName === 'hierarchical'
+              ? createHierarchicalLayout({
+                  direction: 'LR',
+                  rankSpacing: 120,
+                  nodeSpacing: 75
+                })
+              : createForceLayout({
+                  iterations: 180,
+                  linkDistance: 125,
+                  collisionRadius: 45,
+                  seed: 7
+                }),
     [layoutName]
   )
   const graph = visible
@@ -628,7 +647,36 @@ function App(): React.ReactElement {
       if (position) api.current?.setViewport({ center: position, zoom: 1.3 })
     }
   }
-  const fit = () => api.current?.fitToView(fitOptions)
+  // The SDK keeps the camera stable on resize. Follow the panel only while
+  // showing the overview, and keep user-positioned nodes across breakpoints.
+  const fit = React.useCallback(() => {
+    const next = compactServiceMap()
+    if (
+      layoutName === 'service-map' &&
+      next !== compact.current &&
+      !dragged.current
+    ) {
+      compact.current = next
+      void api.current
+        ?.runLayout({ fitToView: mapFit })
+        .catch((cause: unknown) =>
+          setError(
+            cause instanceof Error ? cause.message : 'Unable to resize graph'
+          )
+        )
+    } else {
+      api.current?.fitToView(fitOptions)
+    }
+    autoFit.current = true
+  }, [fitOptions, layoutName])
+  React.useEffect(() => {
+    if (!engine || !frame.current || layoutName !== 'service-map') return
+    const observer = new ResizeObserver(() => {
+      if (autoFit.current && engine === api.current?.getEngine()) fit()
+    })
+    observer.observe(frame.current)
+    return () => observer.disconnect()
+  }, [engine, layoutName, fit])
   const [exportSize, setExportSize] = React.useState<'graph' | 'social'>(
     'graph'
   )
@@ -721,14 +769,17 @@ function App(): React.ReactElement {
     setTypes(kinds)
     setSelected(null)
     table.current?.clearFilter()
-    setLayoutName('force')
+    autoFit.current = true
+    dragged.current = false
+    compact.current = compactServiceMap()
+    setLayoutName(defaultLayout)
     setPathEndpoints(initialPath)
     setHighlightResult(emptyExplorerHighlight())
     setInvestigation(null)
     setError('')
     requestAnimationFrame(() => {
       void api.current
-        ?.runLayout({ fitToView: fitOptions })
+        ?.runLayout({ fitToView: realWorkspace ? standardFit : mapFit })
         .then(() => setZoom(api.current?.getViewport()?.zoom ?? 1))
         .catch((cause: unknown) =>
           setError(
@@ -974,8 +1025,15 @@ function App(): React.ReactElement {
               <select
                 aria-label="Layout"
                 value={layoutName}
-                onChange={(event) => setLayoutName(event.target.value)}
+                onChange={(event) => {
+                  autoFit.current = true
+                  dragged.current = false
+                  setLayoutName(event.target.value)
+                }}
               >
+                {!realWorkspace && (
+                  <option value="service-map">Service map</option>
+                )}
                 <option value="force">Force</option>
                 <option value="hierarchical">Hierarchical</option>
                 <option value="circular">Circular</option>
@@ -1074,6 +1132,7 @@ function App(): React.ReactElement {
             </div>
           )}
           <div
+            ref={frame}
             className="graph-frame"
             onKeyDown={(event) => {
               if (
@@ -1104,16 +1163,29 @@ function App(): React.ReactElement {
               interactionStyles={interactionStyles}
               highlight={canvasHighlight}
               fitToViewOnLayout={fitOptions}
-              className="graph-surface"
+              className={
+                layoutName === 'service-map'
+                  ? 'graph-surface service-map'
+                  : 'graph-surface'
+              }
               ariaLabel={`${realWorkspace ? 'Workspace package' : 'Commerce'} dependencies. Drag to pan, scroll to zoom, or use the component list. Arrow keys pan the view.`}
-              onReady={(ref) => setEngine(ref.getEngine())}
+              onReady={(ref) => {
+                compact.current = compactServiceMap()
+                setEngine(ref.getEngine())
+              }}
               onNodeClick={({ nodeId }) =>
                 table.current?.focus({ type: 'node', nodeId })
               }
               onEdgeClick={({ edgeId }) =>
                 table.current?.focus({ type: 'edge', edgeId })
               }
-              onViewportChange={(viewport) => setZoom(viewport.zoom)}
+              onNodeDrag={() => {
+                dragged.current = true
+              }}
+              onViewportChange={(viewport) => {
+                autoFit.current = false
+                setZoom(viewport.zoom)
+              }}
               onError={(cause) =>
                 setError(
                   cause instanceof Error
