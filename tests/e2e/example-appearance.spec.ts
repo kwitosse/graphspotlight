@@ -88,15 +88,82 @@ test('visual recipes start from the site mode and the local Theme previews it', 
   await expect(introduction).not.toHaveCSS('color', darkText)
 })
 
-test('examples without the opt-in stay entirely light', async ({ page }) => {
+test('the pipeline demo switches its controls live without losing the graph', async ({
+  page
+}) => {
   await page.emulateMedia({ colorScheme: 'dark' })
   await page.goto('/vanilla/elk-layout/index.html')
-  await expect(page.locator('html')).not.toHaveAttribute(
-    'data-graphora-theme',
-    /.*/
-  )
-  await expect(page.locator('.example-introduction')).toHaveCSS(
-    'color',
-    'rgb(36, 38, 33)'
-  )
+  const canvas = page.locator('#graph canvas').first()
+  await expect(canvas).toBeVisible()
+  const original = await canvas.elementHandle()
+  for (const scheme of ['dark', 'light'] as const) {
+    await page.emulateMedia({ colorScheme: scheme })
+    await expect(page.locator('html')).toHaveAttribute(
+      'data-graphora-theme',
+      scheme
+    )
+    const ink = scheme === 'dark' ? 'rgb(241, 245, 251)' : 'rgb(16, 25, 50)'
+    await expect(page.locator('.example-introduction')).toHaveCSS('color', ink)
+    await expect(page.locator('#focus')).toHaveCSS('color', ink)
+    expect(
+      await canvas.evaluate(
+        (current, previous) => current === previous,
+        original
+      )
+    ).toBe(true)
+  }
 })
+
+test('one appearance choice follows a visitor between demos and tools', async ({
+  page
+}) => {
+  await page.setViewportSize({ width: 320, height: 844 })
+  await page.emulateMedia({ colorScheme: 'light' })
+  for (const path of [
+    'vanilla/basic',
+    'vanilla/elk-layout',
+    'react/quick-start',
+    'react/explorer',
+    'vanilla/csv-import'
+  ]) {
+    await page.goto('/' + path + '/')
+    const bar = page.locator('.example-bar')
+    await expect(
+      bar.getByRole('link', { name: 'GraphSpotlight' })
+    ).toHaveAttribute('href', '/gallery/')
+    const choice = bar.getByRole('combobox', { name: 'Appearance' })
+    if (path === 'vanilla/basic') await choice.selectOption('dark')
+    await expect(choice).toHaveValue('dark')
+    await expect(bar).toHaveCSS('background-color', 'rgb(10, 16, 32)')
+    await choice.selectOption('system')
+    await expect(bar).toHaveCSS('background-color', 'rgb(255, 255, 255)')
+    await choice.selectOption('dark')
+    await expect
+      .poll(() => page.evaluate((k) => localStorage.getItem(k), key))
+      .toBe('dark')
+  }
+})
+
+for (const path of [
+  'angular/basic',
+  'svelte/basic',
+  'vue/standalone-2-7',
+  'vanilla/edge-editing'
+]) {
+  test(`guide example ${path} has mobile navigation and readable source`, async ({
+    page
+  }) => {
+    await page.setViewportSize({ width: 320, height: 844 })
+    await page.goto('/' + path + '/')
+    const bar = page.locator('.example-bar')
+    await expect(page.locator('canvas').first()).toBeVisible()
+    await bar.getByLabel('Appearance').selectOption('dark')
+    await expect(bar).toHaveCSS('background-color', 'rgb(10, 16, 32)')
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth)
+    ).toBeLessThanOrEqual(320)
+    await bar.getByRole('link', { name: 'View source' }).click()
+    await expect(page.locator('[data-raw-source]')).toBeVisible()
+    await expect(page.getByLabel('Appearance')).toHaveValue('dark')
+  })
+}

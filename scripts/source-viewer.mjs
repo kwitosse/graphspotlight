@@ -3,7 +3,7 @@ import path from 'node:path'
 import { URL } from 'node:url'
 import { createHighlighter } from 'shiki'
 import { transformerStyleToClass } from '@shikijs/transformers'
-import { appearanceHead } from './product-appearance-head.mjs'
+import { readerHead, readerNavigation } from './api-appearance.mjs'
 
 // Every published `/source/<path>` stays a byte-identical raw file (copy,
 // fetch, curl). Next to it, `/source/<path>.html` is a readable viewer page
@@ -150,30 +150,29 @@ function renderSourcePage({ relative, code, lineCount, context, revision }) {
     '<meta name="robots" content="noindex">' +
     `<meta name="description" content="${escapeAttribute(`Source of ${repositoryPath} in the GraphSpotlight examples.`)}">` +
     `<title>${escapeHtml(fileName)} · GraphSpotlight source</title>` +
-    `<script>${appearanceHead('docs')}</script>` +
+    '<link rel="icon" type="image/svg+xml" href="/favicon.svg">' +
+    readerHead +
     `<link rel="stylesheet" href="/${sourceViewerStylesheet}">` +
     `<script type="module" src="/${sourceViewerScript}"></script>` +
     '</head><body>' +
-    '<a class="skip-link" href="#source">Skip to code</a>' +
+    '<a class="reader-skip" href="#source">Skip to code</a>' +
     '<header class="source-header">' +
+    readerNavigation() +
     '<nav class="source-nav" aria-label="Source navigation">' +
-    '<a class="source-brand" href="/gallery/">GraphSpotlight</a>' +
     back +
-    '<span class="source-nav-links">' +
-    '<a href="/gallery/#examples">Gallery</a>' +
     guide +
-    '</span></nav>' +
+    '</nav>' +
     '<div class="source-title">' +
     `<p class="source-path">${escapeHtml(directory)}/</p>` +
     `<h1>${escapeHtml(fileName)}</h1>` +
     '<p class="source-meta">' +
     `<span>${lineCount} lines</span>` +
-    `<span>${pinned ? 'Pinned to' : 'Built from'} revision <code>${escapeHtml(shortRevision)}</code>, the revision this site serves</span>` +
+    `<span>${pinned ? 'Pinned to' : 'Built from'} revision <code>${escapeHtml(shortRevision)}</code></span>` +
     '</p></div>' +
     '</header>' +
     '<main class="source-main">' +
     '<div class="source-toolbar" role="group" aria-label="Source actions">' +
-    '<button type="button" data-copy-source hidden>Copy source</button>' +
+    '<button type="button" data-copy-source hidden><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 5V3H3v13h2"/></svg>Copy source</button>' +
     '<button type="button" data-wrap-source aria-pressed="false" hidden>Wrap lines</button>' +
     `<a href="${escapeAttribute(rawHref)}" data-raw-source>Raw file</a>` +
     '<p class="source-status" role="status"></p>' +

@@ -3,8 +3,8 @@ layout: home
 
 hero:
   name: Developer guides
-  text: Build your first graph.
-  tagline: Start with three services. Select a dependency, add a node, and take the same JavaScript or React code into your app.
+  text: Build your <em>first graph.</em>
+  tagline: Connect three services, inspect a dependency and add a payment service without losing your selection. Try it in TypeScript or React.
   actions:
     - theme: brand
       text: Create your first graph
@@ -15,35 +15,32 @@ hero:
 
 features:
   - title: Load your data
-    details: Turn your nodes, dependencies or business records into a graph.
+    details: Turn business records into nodes and edges with stable IDs.
     link: /guides/data.html
   - title: Choose a layout
-    details: Arrange a network in a circle, grid, force layout or hierarchy.
+    details: Compare circular, grid, force and hierarchical layouts.
     link: /guides/layouts.html
   - title: Make it interactive
-    details: Add selection, dragging, pan and zoom to your graph.
+    details: Handle selections, let users drag nodes and control the camera.
     link: /guides/interactions.html
 ---
 
 ## Choose a path
 
 <div class="start-paths">
-  <a href="/docs/getting-started/vanilla.html"><strong>JavaScript / TypeScript →</strong><span>Try the live starter, then run the same code in your app.</span></a>
-  <a href="/docs/getting-started/react.html"><strong>React →</strong><span>The same three-node graph using the Graph component.</span></a>
+  <a href="/docs/getting-started/vanilla.html"><strong>JavaScript / TypeScript →</strong><span>Mount the graph on a Canvas and listen for selections.</span></a>
+  <a href="/docs/getting-started/react.html"><strong>React →</strong><span>Render the same data with the Graph component and callbacks.</span></a>
 </div>
 
 ## Preview availability
 
-Examples run in the assembled local site. From an authorized checkout, run
-`pnpm site:build` and serve `dist/site`. To start your own app, use a set of
-[matching preview tarballs](/getting-started/isolated-consumers.html#run-the-starter-in-a-new-project).
-Building the full site from source requires repository access. Packages are not published to npm and their APIs
-are not stable. See [project status](/project-status.html) for implemented
-capabilities and current limits, or [browse the examples](/examples/).
+You can try the examples here. The packages are in [private preview](/project-status.html)
+and are not published on npm. To use GraphSpotlight in your own app,
+[install matching preview tarballs](/getting-started/isolated-consumers.html#run-the-starter-in-a-new-project).
+With repository access you can also [build from source](/getting-started/#build-from-a-source-checkout).
 
-For local package consumers, see [Node, SSR and artifact adoption](/headless-artifacts.html).
+## Reference
 
-For machine-readable integration, use the [JSON contracts and executable recipe](/concepts/machine-readable-docs.html) and [agent discovery index](/agents.html).
-
-Looking for a function? [Find an API by task](/api/tasks.html) connects selected
-public symbols with guides and exact signatures.
+- [Find an API by task](/api/tasks.html) and check the exact signature.
+- [Use Node, SSR and precomputed layouts](/headless-artifacts.html) outside the browser.
+- [Read the JSON contracts and executable recipe](/concepts/machine-readable-docs.html) or open the [agent discovery index](/agents.html).

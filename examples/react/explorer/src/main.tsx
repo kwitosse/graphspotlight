@@ -102,7 +102,12 @@ const interactionStyles = {
     edge: { stroke: initialPaint.accent, strokeWidth: 4, arrow: { size: 13 } }
   }
 }
-const fitOptions = { padding: 32, extent: 'rendered' } as const
+const packageScope = '@graphspotlight/'
+// The engine measures the full package names. Reserve space for the shorter
+// canvas labels instead, especially on narrow screens.
+const fitOptions = realWorkspace
+  ? { padding: 60, extent: 'positions' as const }
+  : { padding: 32, extent: 'rendered' as const }
 const darkCategorySwaps = paletteSwaps(colors, darkColors)
 
 // On the dark page, category fills take their dark counterparts and items
@@ -143,9 +148,20 @@ class ExplorerRenderer extends CanvasGraphRenderer<
     frame?: GraphRenderFrame
   ): void {
     const paint = productPaint()
+    const scene = paintForMode(paintProductStrokes(snapshot, initialPaint))
+    // The common workspace scope obscures nearby nodes. Keep full names in
+    // search, the inspector and the table, and compact only the canvas labels.
+    const labels = realWorkspace
+      ? scene.labels.map((label) =>
+          label.text.startsWith(packageScope)
+            ? { ...label, text: label.text.slice(packageScope.length) }
+            : label
+        )
+      : scene.labels
     super.render(
       {
-        ...paintForMode(paintProductStrokes(snapshot, initialPaint)),
+        ...scene,
+        labels,
         theme: { ...snapshot.theme, backgroundColor: paint.page }
       },
       frame
@@ -645,7 +661,7 @@ function App(): React.ReactElement {
         image: image.dataUrl,
         pixelRatio,
         title: realWorkspace
-          ? 'Graphora workspace package dependencies'
+          ? 'GraphSpotlight workspace package dependencies'
           : 'Commerce service dependencies',
         subtitle: highlighted
           ? highlightResult.message
@@ -674,7 +690,7 @@ function App(): React.ReactElement {
             : [])
         ],
         source: realWorkspace
-          ? `${graph.nodes.length} packages, ${graph.edges.length} declared dependencies · Graphora workspace manifests at ${workspaceDataset.provenance.revision.slice(0, 12)} · Declared ranges, not usage evidence`
+          ? `${graph.nodes.length} packages, ${graph.edges.length} declared dependencies · GraphSpotlight workspace manifests at ${workspaceDataset.provenance.revision.slice(0, 12)} · Declared ranges, not usage evidence`
           : `${graph.nodes.length} components, ${graph.edges.length} connections · Fictional commerce sample from the GraphSpotlight explorer example`,
         colors: { page: paint.page, text: paint.text, muted: paint.muted },
         ...(exportSize === 'social'
@@ -683,8 +699,7 @@ function App(): React.ReactElement {
       })
       const link = document.createElement('a')
       link.href = frame.dataUrl
-      const prefix = exportSize === 'social' ? 'graphspotlight' : 'graphora'
-      link.download = `${prefix}-${realWorkspace ? 'workspace' : 'commerce'}-dependencies${exportSize === 'social' ? '-social' : ''}.png`
+      link.download = `graphspotlight-${realWorkspace ? 'workspace' : 'commerce'}-dependencies${exportSize === 'social' ? '-social' : ''}.png`
       link.click()
       const omitted = image.omittedLayerIds?.length
         ? ` Not included: ${image.omittedLayerIds.join(', ')}.`
@@ -778,16 +793,12 @@ function App(): React.ReactElement {
   return (
     <main className="explorer">
       <header className="explorer-header">
-        <a href="../../gallery/" className="brand">
-          GraphSpotlight
-        </a>
         <div>
-          <p className="eyebrow">Explore a system</p>
           <h1>Dependency explorer</h1>
           <p className="muted">
             {realWorkspace
-              ? 'Real Graphora workspace manifests. Arrows point from a declaring package to its dependency.'
-              : 'Search for Orders, then trace its dependency on Payments in this sample commerce system.'}
+              ? 'Explore GraphSpotlight packages. Arrows point to the dependencies each package declares.'
+              : 'Select a service to see its callers and trace dependencies.'}
           </p>
         </div>
         <nav aria-label="Showcase datasets">
@@ -797,7 +808,6 @@ function App(): React.ReactElement {
           >
             Real workspace showcase
           </a>
-          {' · '}
           <a
             href={'?dataset=commerce' + datasetView}
             aria-current={!realWorkspace ? 'page' : undefined}
@@ -814,27 +824,28 @@ function App(): React.ReactElement {
         <a href="../../docs/getting-started/">Build your first graph</a>
       </section>
       {realWorkspace && (
-        <section
+        <details
           className="panel dataset-provenance"
           aria-label="Dataset provenance"
         >
-          <p>
+          <summary>
             <strong>
               {workspaceDataset.packages.length} actual packages ·{' '}
               {workspaceDataset.dependencies.length} declared dependencies · MIT
-            </strong>
-          </p>
+            </strong>{' '}
+            · Sources and license
+          </summary>
           <p>
             Source revision <code>{workspaceDataset.provenance.revision}</code>.{' '}
             {workspaceDataset.provenance.access}
           </p>
           <p>{workspaceDataset.provenance.scope}</p>
           <p>
-            Try: search @graphspotlight/react → inspect its engine dependency →
-            inspect engine details → choose Hierarchical → Reset view.
+            Search for @graphspotlight/react and inspect its engine dependency.
+            Choose Hierarchical to follow the dependency chain, then Reset view
+            to return.
           </p>
           <p>
-            Feature sources:{' '}
             <a href="../../docs/api/reference/modules/_graphspotlight_react.html">
               React Graph API
             </a>
@@ -855,7 +866,7 @@ function App(): React.ReactElement {
               App-owned manifest mapping
             </a>
           </p>
-        </section>
+        </details>
       )}
       <div className="workspace">
         <aside className="panel browse" aria-label="Find components">
@@ -916,7 +927,17 @@ function App(): React.ReactElement {
                   onBlur={() => focusComponent(null)}
                   onClick={() => inspectNode(node.id, true)}
                 >
-                  <span>{node.label}</span>
+                  <span>
+                    {node.label?.startsWith(packageScope) ? (
+                      <>
+                        <span className="package-scope">{packageScope}</span>
+                        <wbr />
+                        {node.label.slice(packageScope.length)}
+                      </>
+                    ) : (
+                      node.label
+                    )}
+                  </span>
                   <small>{node.data!.kind}</small>
                 </button>
               </li>

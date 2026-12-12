@@ -49,6 +49,7 @@
     <script type="module" src="/src/main.tsx"></script>
   </head>
   <body>
+    <!-- site-appearance-start -->
     <div class="appearance-controls">
       <label for="appearance">Appearance</label>
       <select id="appearance">
@@ -61,6 +62,7 @@
           document.documentElement.dataset.appearancePreference || 'system'
       </script>
     </div>
+    <!-- site-appearance-end -->
     <div id="root">
       <div class="explorer-boot" role="status" data-boot-state="loading">
         <span class="graph-spinner" aria-hidden="true"></span>

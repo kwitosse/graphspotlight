@@ -36,6 +36,9 @@ function create(dark: boolean) {
     theme: themeFor(theme, dark)
   })
   engine.mount(container)
+  engine.onLifecycle('render:after', ({ reasons }) => {
+    if (reasons.includes('resize')) engine.fitToView({ padding: 48 })
+  })
   const disposeInput = attachGraphInput(container, engine, renderer, {
     onClick(pick) {
       clicked.textContent =

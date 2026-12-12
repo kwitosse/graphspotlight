@@ -1,0 +1,118 @@
+import { readFile, readdir, writeFile } from 'node:fs/promises'
+import path from 'node:path'
+import { fileURLToPath, URL } from 'node:url'
+import { build } from 'esbuild'
+import { appearanceHead } from './product-appearance-head.mjs'
+
+// Shared by the two static reading surfaces. Keep generated TypeDoc files in
+// docs/ pristine and apply the product shell only when assembling the site.
+export const readerHead =
+  `<script>${appearanceHead('docs')};document.documentElement.dataset.theme=document.documentElement.dataset.graphoraTheme</script>` +
+  '<link rel="stylesheet" href="/api-appearance.css">' +
+  '<script defer src="/api-appearance.js"></script>'
+
+export function readerNavigation(api = false) {
+  return `<nav class="reader-nav" aria-label="Primary">
+    <a class="reader-brand" href="/gallery/" aria-label="GraphSpotlight home">
+      <img width="431" height="64" src="/docs/brand/lockup-light.svg" alt="" />
+      <img width="431" height="64" src="/docs/brand/lockup-dark.svg" alt="" />
+    </a>
+    <div class="reader-links">
+      <a href="/vanilla/csv-import/index.html">Playground</a>
+      <a href="/docs/">Docs</a>
+      <a href="/gallery/#examples">Examples</a>
+      <a href="/docs/api/reference/index.html"${api ? ' aria-current="location"' : ''}>API</a>
+    </div>
+    <div class="reader-mode" title="Appearance"><select aria-label="Appearance" class="reader-appearance" hidden>
+      <option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option>
+    </select></div>
+  </nav>`
+}
+
+const intro = `<p class="api-intro">Look up a symbol, check its parameters or follow a return type. Start with
+<a href="functions/_graphspotlight_engine.createGraphEngine.html">createGraphEngine</a>
+to mount a graph, or <a href="/docs/api/tasks.html">browse by task</a>.</p>`
+
+export function styleApiPage(html, index) {
+  if (html.includes('href="/api-appearance.css"')) return html
+  const result = html
+    .replace('</head>', readerHead + '</head>')
+    // One shared preference drives both the site and TypeDoc's syntax colors.
+    .replace(
+      'document.documentElement.dataset.theme = localStorage.getItem("tsd-theme") || "os";',
+      ''
+    )
+    .replace(/<div class="tsd-theme-toggle">[\s\S]*?<\/div>/, '')
+    .replace(
+      '<header class="tsd-page-toolbar">',
+      '<a class="reader-skip" href="#api-content">Skip to API content</a><header class="tsd-page-toolbar">'
+    )
+    .replace(
+      /<a href="[^"]+" class="title">GraphSpotlight API<\/a>\s*<div id="tsd-toolbar-links"><\/div>/,
+      readerNavigation(true)
+    )
+    // TypeDoc only binds pointer events to its menu link. Use a button
+    // and keep the original sidebar, including its generated symbol tree.
+    .replace(
+      /<a href="#" class="tsd-widget menu" id="tsd-toolbar-menu-trigger" data-toggle="menu" aria-label="Menu">([\s\S]*?)<\/a>/,
+      '<button class="tsd-widget menu" id="tsd-toolbar-menu-trigger" aria-controls="api-menu" aria-expanded="false" aria-label="Menu">$1</button>'
+    )
+    .replace(
+      '<div class="col-sidebar">',
+      '<div class="col-sidebar" id="api-menu"><button class="reader-close">Close menu</button>'
+    )
+    .replace(
+      '<div class="col-content">',
+      '<div class="col-content" id="api-content" role="main" tabindex="-1">'
+    )
+    .replace(
+      'placeholder="Search the docs"',
+      'placeholder="Search API symbols"'
+    )
+  if (
+    !result.includes('class="reader-nav"') ||
+    !result.includes('id="api-content"') ||
+    !result.includes('aria-controls="api-menu"') ||
+    !result.includes('id="api-menu"') ||
+    result.includes('id="tsd-theme"')
+  ) {
+    throw new Error(
+      'Review product navigation for the current TypeDoc template'
+    )
+  }
+  return index
+    ? result.replace(
+        '<h1>GraphSpotlight API</h1>',
+        '<h1>GraphSpotlight API</h1>' + intro
+      )
+    : result
+}
+
+export async function applyApiAppearance(siteRoot) {
+  const reference = path.join(siteRoot, 'docs/api/reference')
+  const bundle = await build({
+    entryPoints: [
+      fileURLToPath(new URL('./api-appearance.client.js', import.meta.url))
+    ],
+    bundle: true,
+    write: false,
+    format: 'iife',
+    minify: true
+  })
+  await writeFile(
+    path.join(siteRoot, 'api-appearance.js'),
+    bundle.outputFiles[0].contents
+  )
+  await writeFile(
+    path.join(siteRoot, 'api-appearance.css'),
+    await readFile(new URL('./api-appearance.css', import.meta.url))
+  )
+  for (const file of await readdir(reference, { recursive: true })) {
+    if (!file.endsWith('.html')) continue
+    const target = path.join(reference, file)
+    await writeFile(
+      target,
+      styleApiPage(await readFile(target, 'utf8'), file === 'index.html')
+    )
+  }
+}

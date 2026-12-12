@@ -1,0 +1,367 @@
+:root {
+  --reader-page: #fff;
+  --reader-surface: #f8faff;
+  --reader-text: #101932;
+  --reader-muted: #52607a;
+  --reader-rule: #dce2ef;
+  --reader-accent: #324fe5;
+  --reader-active: #eff3ff;
+  --reader-focus: #ab480d;
+  --reader-font: ui-sans-serif, system-ui, sans-serif;
+  --dim-toolbar-contents-height: 76px;
+}
+:root[data-graphora-theme='dark'] {
+  --reader-page: #0a1020;
+  --reader-surface: #131e34;
+  --reader-text: #f1f5fb;
+  --reader-muted: #b6c1d2;
+  --reader-rule: #30405b;
+  --reader-accent: #9bb2ff;
+  --reader-active: #202f55;
+  --reader-focus: #ffbd62;
+}
+
+.reader-skip {
+  position: fixed;
+  top: 8px;
+  left: 8px;
+  transform: translateY(-160%);
+  z-index: 3;
+  color: var(--reader-text);
+  background: var(--reader-page);
+  padding: 10px 16px;
+  border-radius: 9px;
+}
+.reader-skip:focus {
+  transform: none;
+}
+.reader-nav,
+.reader-links,
+.reader-nav a {
+  display: flex;
+  align-items: center;
+}
+.reader-nav {
+  flex: 1;
+  gap: clamp(14px, 2vw, 32px);
+  font: 600 14px/1.4 var(--reader-font);
+}
+.reader-links {
+  gap: clamp(14px, 2vw, 32px);
+  margin-right: auto;
+}
+.reader-nav a {
+  min-height: 44px;
+  text-decoration: none;
+  color: var(--reader-text);
+}
+.reader-nav a:hover,
+.reader-nav [aria-current] {
+  color: var(--reader-accent);
+}
+.reader-nav [aria-current] {
+  text-decoration: underline;
+  text-underline-offset: 7px;
+  text-decoration-thickness: 2px;
+}
+.reader-brand {
+  margin-right: auto;
+  filter: grayscale(1) contrast(1.45);
+}
+.reader-brand img {
+  width: 184px;
+  height: auto;
+}
+.reader-brand img + img,
+.dark .reader-brand img:first-child {
+  display: none;
+}
+.dark .reader-brand img + img {
+  display: block;
+}
+/* Without JavaScript, the system theme still covers both reading surfaces. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-graphora-theme]) {
+    --reader-page: #0a1020;
+    --reader-surface: #131e34;
+    --reader-text: #f1f5fb;
+    --reader-muted: #b6c1d2;
+    --reader-rule: #30405b;
+    --reader-accent: #9bb2ff;
+    --reader-active: #202f55;
+    --reader-focus: #ffbd62;
+  }
+  :root:not([data-graphora-theme]) .reader-brand img:first-child {
+    display: none;
+  }
+  :root:not([data-graphora-theme]) .reader-brand img + img {
+    display: block;
+  }
+}
+.reader-mode {
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+.reader-mode:has([hidden]) {
+  display: none;
+}
+.reader-mode::after {
+  content: '';
+  position: absolute;
+  box-sizing: content-box;
+  width: 12px;
+  height: 12px;
+  border: 2px solid currentColor;
+  border-radius: 50%;
+  color: var(--reader-text);
+  background: linear-gradient(to right, currentColor 50%, transparent 50%);
+  pointer-events: none;
+}
+.reader-appearance:hover {
+  background: var(--reader-active);
+}
+.reader-appearance option {
+  text-indent: 0;
+  background: var(--reader-page);
+}
+.reader-appearance {
+  appearance: none;
+  width: 44px;
+  text-indent: -12em;
+  box-sizing: border-box;
+  min-height: 44px;
+  padding: 0;
+  font: inherit;
+  font-size: 13px;
+  background: var(--reader-page);
+  color: var(--reader-text);
+  border: 1px solid var(--reader-rule);
+  border-radius: 9px;
+  cursor: pointer;
+}
+.reader-appearance:focus-visible,
+.reader-nav a:focus-visible,
+.reader-skip:focus-visible {
+  outline: 3px solid var(--reader-focus);
+  outline-offset: 2px;
+}
+
+/* TypeDoc handles the search dialog, filters and symbol tree. */
+:root[data-theme] {
+  --color-background: var(--reader-page);
+  --color-background-secondary: var(--reader-surface);
+  --color-background-active: var(--reader-active);
+  --color-accent: var(--reader-rule);
+  --color-text: var(--reader-text);
+  --color-contrast-text: var(--reader-text);
+  --color-text-aside: var(--reader-muted);
+  --color-link: var(--reader-accent);
+  --color-active-menu-item: var(--reader-active);
+  --color-focus-outline: var(--reader-focus);
+  --color-ts-module: var(--reader-accent);
+  --color-ts-variable: var(--reader-accent);
+  --color-ts-parameter: var(--reader-accent);
+  --color-ts-type-parameter: var(--reader-focus);
+  --color-ts-call-signature: #923478;
+  --color-ts-interface: #087062;
+  --color-ts-class: #1457a7;
+}
+:root[data-theme='dark'] {
+  --color-ts-call-signature: #efa6db;
+  --color-ts-interface: #79e1ca;
+  --color-ts-class: #91caff;
+}
+body {
+  font-family: var(--reader-font);
+}
+.tsd-page-toolbar {
+  background: var(--reader-page);
+}
+.tsd-toolbar-contents {
+  gap: 12px;
+}
+.tsd-widget {
+  color: var(--reader-text);
+  background: var(--reader-surface);
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--reader-rule);
+  border-radius: 9px;
+  opacity: 1;
+}
+#tsd-search-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+@media (min-width: 1000px) {
+  #tsd-search-trigger {
+    width: 152px;
+  }
+  #tsd-search-trigger::after {
+    content: 'Search API';
+    font: 600 14px var(--reader-font);
+  }
+}
+.tsd-widget:hover,
+.tsd-navigation a:hover,
+.tsd-page-navigation a:hover {
+  background: var(--reader-active);
+}
+.tsd-navigation a,
+.tsd-page-navigation a,
+.tsd-navigation summary {
+  border-radius: 7px;
+  font-size: 14px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.tsd-navigation a.current,
+.tsd-page-navigation a.current {
+  color: var(--reader-accent);
+  font-weight: 650;
+}
+.tsd-navigation > a {
+  font-size: 16px;
+  margin-bottom: 12px;
+}
+.col-content {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.tsd-page-title h1 {
+  margin: 16px 0;
+  font-weight: 740;
+  line-height: 1.12;
+  font-size: clamp(28px, 3.2vw, 44px);
+  letter-spacing: -0.05em;
+}
+.tsd-page-title h1:first-child {
+  margin-top: 0;
+}
+.tsd-page-title {
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--reader-rule);
+  margin-bottom: 28px;
+}
+.api-intro {
+  max-width: 60ch;
+  margin: 0;
+  color: var(--reader-muted);
+  line-height: 1.65;
+}
+.api-intro a {
+  font-weight: 600;
+}
+.tsd-panel > h2,
+.tsd-panel > h3 {
+  margin-inline: 0;
+  padding-inline: 0;
+}
+.tsd-panel-group h2,
+.tsd-panel h2,
+.tsd-panel h3 {
+  letter-spacing: -0.03em;
+}
+.tsd-signature,
+.tsd-signatures .tsd-signature,
+.tsd-panel pre {
+  background: var(--reader-surface);
+  border: 1px solid var(--reader-rule);
+  border-radius: 9px;
+  padding: 16px;
+  line-height: 1.65;
+}
+.tsd-signatures .tsd-signature + .tsd-signature {
+  margin-top: 8px;
+}
+.tsd-member-summary-name {
+  max-width: 100%;
+  box-sizing: border-box;
+}
+.tsd-member-summary-name a {
+  min-width: 0;
+}
+.tsd-member-summary-name .tsd-kind-icon {
+  flex: none;
+}
+.tsd-page-toolbar ~ footer {
+  color: var(--reader-muted);
+  font-size: 13px;
+}
+#tsd-search {
+  border-radius: 14px;
+}
+#tsd-search-input {
+  font: inherit;
+}
+.reader-close {
+  display: none;
+}
+@media (max-width: 769px) {
+  .reader-close {
+    display: block;
+    margin-left: auto;
+    border: 1px solid var(--reader-rule);
+    border-radius: 9px;
+    background: var(--reader-surface);
+    color: var(--reader-text);
+    font: 600 14px var(--reader-font);
+    min-height: 44px;
+    padding-inline: 12px;
+  }
+  .has-menu .col-sidebar {
+    box-sizing: border-box;
+    width: min(94vw, 388px);
+    padding: 16px;
+  }
+  :root {
+    --dim-toolbar-contents-height: 106px;
+  }
+  .reader-nav {
+    flex-wrap: wrap;
+    gap: 0 8px;
+    padding: 8px 0;
+  }
+  .reader-brand img {
+    width: 148px;
+  }
+  .reader-links {
+    flex-basis: 100%;
+    order: 3;
+    justify-content: space-between;
+    font-size: 13px;
+  }
+  .container {
+    padding-inline: 16px;
+  }
+  .tsd-toolbar-contents {
+    position: relative;
+    display: block;
+  }
+  .tsd-toolbar-contents .reader-nav {
+    padding-right: 0;
+  }
+  .tsd-toolbar-contents .reader-mode {
+    margin-right: 104px;
+  }
+  .tsd-toolbar-contents .tsd-widget {
+    position: absolute;
+    top: 8px;
+    right: 16px;
+  }
+  #tsd-search-trigger {
+    right: 68px;
+  }
+  .tsd-toolbar-contents .reader-brand img {
+    width: clamp(108px, 34vw, 148px);
+  }
+  .col-content {
+    padding-top: 22px;
+  }
+  .tsd-signature {
+    font-size: 13px;
+  }
+}

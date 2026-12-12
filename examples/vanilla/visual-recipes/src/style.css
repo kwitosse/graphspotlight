@@ -1,33 +1,17 @@
+@import '../../../shared/product.css';
 :root {
-  color: #22241e;
-  background: #fbfbf8;
-  --panel: #fff;
-  --text-muted: #55574e;
-  --rule: #c9cbc0;
-  --control: #74776b;
-  --focus: #8b5200;
-  --canvas-background: #f4f4f1;
-  --canvas-guide: #dde1dd;
-  --canvas-outline: #44443a;
-  font:
-    16px/1.5 system-ui,
-    sans-serif;
+  color: var(--product-text);
+  background: var(--product-page);
+  --panel: var(--product-surface);
+  --text-muted: var(--product-muted);
+  --rule: var(--product-line);
+  --control: var(--product-control);
+  --focus: var(--product-focus);
+  --canvas-background: var(--product-subtle);
+  --canvas-guide: var(--product-line);
+  --canvas-outline: var(--product-muted);
+  font: 16px/1.5 var(--product-font);
 }
-
-:root[data-graphora-theme='dark'] {
-  color-scheme: dark;
-  color: #f4f4f1;
-  background: #171713;
-  --panel: #22231e;
-  --text-muted: #c2c5b8;
-  --rule: #474a41;
-  --control: #969a8b;
-  --focus: #ffda7f;
-  --canvas-background: #11110f;
-  --canvas-guide: #242a27;
-  --canvas-outline: #e6e6dd;
-}
-
 body {
   margin: 0;
 }

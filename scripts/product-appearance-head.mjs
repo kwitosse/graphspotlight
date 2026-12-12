@@ -18,6 +18,8 @@ export function appearanceHead(surface, { follow = false } = {}) {
       const dark = preference === 'dark' ||
         (preference === 'system' && media.matches)
       root.dataset.appearancePreference = preference
+      const picker = document.getElementById('demo-appearance')
+      if (picker) picker.value = preference
       root.dataset.graphoraTheme = dark ? 'dark' : 'light'
       root.classList.toggle('dark', dark)
       root.style.colorScheme = root.dataset.graphoraTheme
@@ -47,6 +49,12 @@ const followScript = `
       } catch {}
       apply(next === 'light' || next === 'dark' ? next : 'system')
     }
+    document.addEventListener('change', (event) => {
+      if (event.target.id !== 'demo-appearance') return
+      const preference = event.target.value
+      try { localStorage.setItem(key, preference) } catch {}
+      apply(preference)
+    })
     media.addEventListener('change', sync)
     addEventListener('storage', (event) => {
       if (event.key === key || event.key === null) sync()

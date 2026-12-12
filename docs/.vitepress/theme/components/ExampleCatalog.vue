@@ -1,21 +1,33 @@
 <script setup lang="ts">
 import { data as examples } from '../../examples.data'
 
+// Reuse the gallery's SDK captures on this page only.
+const previews = import.meta.glob<string>(
+  '../../../../examples/gallery/previews/*.webp',
+  {
+    import: 'default',
+    query: '?url',
+    eager: true
+  }
+)
+const previewFor = (id: string) =>
+  previews[`../../../../examples/gallery/previews/${id}.webp`]
+
 const sections = [
   {
     id: 'vanilla',
     title: 'Vanilla TypeScript',
-    description: 'Use the framework-agnostic engine directly.'
+    description: 'Work directly with the graph engine.'
   },
   {
     id: 'react',
     title: 'React',
-    description: 'Use the thin React adapter over the same engine.'
+    description: 'Connect graph state to React components.'
   },
   {
     id: 'vue',
     title: 'Vue',
-    description: 'Use the thin Vue 3 binding over the same engine.'
+    description: 'Render a graph with the Vue 3 binding.'
   },
   {
     id: 'performance',
@@ -44,6 +56,16 @@ const sections = [
           class="example-card"
           :data-example-id="example.id"
         >
+          <img
+            v-if="previewFor(example.id)"
+            class="example-image"
+            :src="previewFor(example.id)"
+            alt=""
+            width="640"
+            height="360"
+            loading="lazy"
+            decoding="async"
+          />
           <h3>{{ example.title }}</h3>
           <p>{{ example.description }}</p>
           <ul class="example-features" aria-label="Features">

@@ -1,6 +1,6 @@
 import type { RawGraph } from '@graphspotlight/core'
 import { GRAPHORA_STYLE_ATTRIBUTE } from '@graphspotlight/renderer'
-import type { ComponentData, ConnectionData } from './data.js'
+import { colors, type ComponentData, type ConnectionData } from './data.js'
 import dataset from './workspace-dependencies.json'
 
 export const workspaceDataset = dataset
@@ -11,13 +11,13 @@ export const workspaceGraph: RawGraph<ComponentData, ConnectionData> = {
     data: {
       kind: 'Package',
       description: item.description,
-      owner: 'Graphora contributors',
+      owner: 'GraphSpotlight contributors',
       version: item.version,
       license: item.license,
       manifestPath: item.manifestPath
     },
     attributes: {
-      [GRAPHORA_STYLE_ATTRIBUTE]: { fill: '#312c85', radius: 17 }
+      [GRAPHORA_STYLE_ATTRIBUTE]: { fill: colors.Package, radius: 17 }
     }
   })),
   edges: dataset.dependencies.map((item) => ({

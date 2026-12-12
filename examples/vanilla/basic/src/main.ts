@@ -17,9 +17,12 @@ if (container === null || lifecycleOutput === null) {
   throw new Error('Missing graph container or lifecycle output.')
 }
 
-void main()
+void main(container, lifecycleOutput)
 
-async function main(): Promise<void> {
+async function main(
+  container: HTMLDivElement,
+  lifecycleOutput: HTMLOutputElement
+): Promise<void> {
   const renderer = new DemoShellRenderer()
   const engine = createGraphEngine({
     graph: {
@@ -117,5 +120,9 @@ async function main(): Promise<void> {
   window.addEventListener('pagehide', () => engine.destroy(), { once: true })
 
   engine.mount(container)
+  engine.onLifecycle('render:after', ({ reasons }) => {
+    if (reasons.includes('resize'))
+      engine.fitToView({ padding: 32, extent: 'rendered' })
+  })
   await engine.runLayout({ fitToView: { padding: 32, extent: 'rendered' } })
 }

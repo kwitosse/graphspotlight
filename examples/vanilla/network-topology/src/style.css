@@ -1,34 +1,19 @@
+@import '../../../shared/product.css';
 :root {
-  --page: #eef2f6;
-  --surface: white;
-  --canvas: #f8fafc;
-  --text: #172033;
-  --muted: #475569;
-  --line: #cbd5e1;
-  --line-soft: #e2e8f0;
-  --accent: #2563eb;
-  --accent-soft: #dbeafe;
-  --accent-text: #1e40af;
-  --link: #1d4ed8;
-  --error: #b91c1c;
-  --detail: #334155;
-  --footer: #64748b;
-}
-:root[data-graphora-theme='dark'] {
-  --page: #101620;
-  --surface: #1b2433;
-  --canvas: #171d29;
-  --text: #e8edf5;
-  --muted: #b6c1d2;
-  --line: #44526a;
-  --line-soft: #2c3749;
-  --accent: #7fb0ff;
-  --accent-soft: #1e3a66;
-  --accent-text: #d6e5ff;
-  --link: #93c5fd;
-  --error: #fca5a5;
-  --detail: #cbd5e1;
-  --footer: #9aa7bb;
+  --page: var(--product-page);
+  --surface: var(--product-surface);
+  --canvas: var(--product-subtle);
+  --text: var(--product-text);
+  --muted: var(--product-muted);
+  --line: var(--product-line);
+  --line-soft: var(--product-line);
+  --accent: var(--product-accent);
+  --accent-soft: var(--product-active);
+  --accent-text: var(--product-accent);
+  --link: var(--product-accent);
+  --error: var(--product-error);
+  --detail: var(--product-text);
+  --footer: var(--product-muted);
 }
 * {
   box-sizing: border-box;
@@ -42,7 +27,7 @@ body {
     sans-serif;
 }
 main {
-  max-width: 1200px;
+  max-width: 1276px;
   margin: auto;
   padding: 28px;
 }

@@ -2,7 +2,7 @@
 import * as React from 'react'
 import { createRoot } from 'react-dom/client'
 import { createCircularLayout } from '@graphspotlight/layouts'
-import { Graph } from '@graphspotlight/react'
+import { Graph, type GraphRef } from '@graphspotlight/react'
 import {
   graphFromText,
   graphMessage,
@@ -20,12 +20,20 @@ const layout = createCircularLayout({ radius: 120 })
 const theme = themes.blue // Choose themes.teal for a different default node color.
 
 function App(): React.ReactElement {
+  const view = React.useRef<GraphRef>(null)
   const [text, setText] = React.useState(initialText)
   const [graph, setGraph] = React.useState(initialGraph)
   const [status, setStatus] = React.useState(graphMessage(graph.nodes.length))
   const [clicked, setClicked] = React.useState('Nothing clicked yet.')
   const [dark, setDark] = React.useState(prefersDark)
   React.useEffect(() => watchColorScheme(setDark), [])
+  // Reframe on a surface resize without resetting selection or rerunning layout.
+  React.useEffect(() => {
+    const engine = view.current?.getEngine()
+    return engine?.onLifecycle('render:after', ({ reasons }) => {
+      if (reasons.includes('resize')) engine.fitToView({ padding: 48 })
+    })
+  }, [dark])
   // A new theme object recreates the engine, so keep one per color scheme.
   const graphTheme = React.useMemo(() => themeFor(theme, dark), [dark])
   function load(event: React.FormEvent): void {
@@ -42,6 +50,7 @@ function App(): React.ReactElement {
   return (
     <>
       <Graph
+        ref={view}
         graph={graph}
         layout={layout}
         fitToViewOnLayout={{ padding: 48 }}

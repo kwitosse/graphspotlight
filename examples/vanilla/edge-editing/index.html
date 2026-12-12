@@ -3,25 +3,28 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1.0" />
-    <title>Graphora Edge Editing with Ports</title>
+    <title>GraphSpotlight Edge Editing with Ports</title>
     <script type="module" src="/src/main.ts"></script>
   </head>
   <body>
     <main>
       <h1>Edge editing with ports</h1>
-      <p id="instructions">
-        Turn on edit mode. Select a connection and drag its orange end to
-        another port to reconnect it. Drag from a free port to create a
-        connection. Shift-drag from the portless Monitor node to connect it.
-        Delete removes the selected connection. Escape cancels a drag. Undo and
-        Redo (Ctrl+Z, Ctrl+Shift+Z) cover connection edits and node moves.
-        Select nodes (click, or Shift+drag a box) to copy, paste or duplicate
-        them with their connections. Drag the purple corner of a selected node
-        to resize it, the purple points of a selected connection to bend it
-        (double-click a bend to remove it), double-click a label to rename it,
-        and drag palette items onto the diagram. Blue ports send, green ports
-        receive, and some ports accept only one connection.
-      </p>
+      <details class="editing-help">
+        <summary>Editing controls and keyboard shortcuts</summary>
+        <p id="instructions">
+          Turn on edit mode. Select a connection and drag its orange end to
+          another port to reconnect it. Drag from a free port to create a
+          connection. Shift-drag from the portless Monitor node to connect it.
+          Delete removes the selected connection. Escape cancels a drag. Undo
+          and Redo (Ctrl+Z, Ctrl+Shift+Z) cover connection edits and node moves.
+          Select nodes (click, or Shift+drag a box) to copy, paste or duplicate
+          them with their connections. Drag the purple corner of a selected node
+          to resize it, the purple points of a selected connection to bend it
+          (double-click a bend to remove it), double-click a label to rename it,
+          and drag palette items onto the diagram. Blue ports send, green ports
+          receive, and some ports accept only one connection.
+        </p>
+      </details>
       <div class="toolbar">
         <button id="mode" type="button" aria-pressed="false">
           Turn on edit mode

@@ -27,6 +27,14 @@ function App() {
   // A new theme keeps the selection and camera with graphUpdatePolicy="preserve".
   const [dark, setDark] = React.useState(prefersDark)
   React.useEffect(() => watchColorScheme(setDark), [])
+  // Reframe on a surface resize without resetting selection or rerunning layout.
+  React.useEffect(() => {
+    const engine = view.current?.getEngine()
+    return engine?.onLifecycle('render:after', ({ reasons }) => {
+      if (reasons.includes('resize'))
+        engine.fitToView({ padding: 24, extent: 'rendered' })
+    })
+  }, [dark])
   const inspectFirst = () => {
     view.current?.setSelection({ selectedEdgeIds: [firstDependency] })
     setEdge(firstDependency)

@@ -2,23 +2,30 @@
 
 :root {
   --vp-c-brand-1: var(--product-accent);
-  --vp-c-brand-2: var(--product-accent);
+  --vp-c-brand-2: var(--product-hover);
   --vp-c-brand-3: var(--product-accent);
   --vp-c-brand-soft: var(--product-active);
   --vp-c-bg: var(--product-page);
-  --vp-c-bg-alt: var(--product-page);
+  --vp-c-bg-alt: var(--product-subtle);
   --vp-c-bg-elv: var(--product-surface);
-  --vp-c-bg-soft: var(--product-surface);
+  --vp-c-bg-soft: var(--product-subtle);
   --vp-c-text-1: var(--product-text);
   --vp-c-text-2: var(--product-muted);
   --vp-c-text-3: var(--product-muted);
   --vp-c-divider: var(--product-line);
   --vp-c-gutter: var(--product-line);
   --vp-button-brand-text: var(--product-on-accent);
-  --vp-button-brand-hover-text: var(--product-on-accent);
   --vp-font-family-base: var(--product-font);
-  --vp-font-family-mono:
-    Inconsolata, 'SFMono-Regular', Consolas, 'Liberation Mono', monospace;
+  --vp-font-family-mono: var(--product-mono);
+  --vp-nav-height: 72px;
+  --vp-button-brand-hover-bg: var(--product-text);
+  --vp-button-brand-hover-text: var(--product-page);
+  --vp-button-alt-bg: var(--product-surface);
+  --vp-button-alt-border: var(--product-line);
+  --vp-button-alt-hover-bg: var(--product-active);
+  --vp-button-alt-hover-text: var(--product-accent);
+  --vp-home-hero-name-color: var(--product-accent);
+  --vp-c-default-soft: var(--product-subtle);
   --vp-layout-max-width: 1480px;
 }
 
@@ -28,7 +35,6 @@
   --vp-code-block-bg: var(--product-surface);
 }
 
-/* Github-dark comments need a brighter token on the active code surface. */
 /* Keep the light syntax token readable on the code block surface. */
 :root:not(.dark) .vp-doc pre span[style*='--shiki-light:#e36209' i] {
   --shiki-light: #a64200 !important;
@@ -38,26 +44,115 @@
   --shiki-dark: #a1adbf !important;
 }
 
-.product-appearance-select {
-  margin-inline-start: 14px;
-  padding: 4px 6px;
-  min-height: 32px;
-  border: 1px solid var(--product-control);
-  border-radius: var(--product-radius);
-  background: var(--product-surface);
-  font-size: 13px;
-}
-
-.VPNavBarTitle .title .logo {
-  width: 148px;
+/* Keep the same wordmark, menu weight and appearance control across apps. */
+.VPNav .VPNavBarTitle .title .logo {
+  width: 178px;
   height: auto;
   margin-right: 0;
+  filter: grayscale(1) contrast(1.45);
 }
-
+.VPNav .VPNavBar {
+  background: var(--product-page);
+}
+.VPNav .VPNavBar.home .divider-line {
+  background: var(--product-line);
+}
+.VPNav .VPNavBarMenuLink,
+.product-demo-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding-inline: clamp(7px, 0.8vw, 14px);
+  color: var(--product-text);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.VPNav .VPNavBarMenuLink.active,
+.VPNav .VPNavBarMenuLink:hover,
+.product-demo-link:hover {
+  color: var(--product-accent);
+}
+.product-demo-link.gallery-link {
+  margin-left: 12px;
+  padding-inline: 16px;
+  gap: 8px;
+  border-radius: var(--product-radius);
+  background: var(--product-text);
+  color: var(--product-page);
+}
+.gallery-link:hover {
+  background: var(--product-accent);
+}
+.product-demo-link-mobile {
+  display: none;
+  margin: 0 12px;
+}
+.docs-appearance {
+  position: relative;
+  display: grid;
+  place-items: center;
+  margin-left: 12px;
+}
+.docs-appearance svg {
+  position: absolute;
+  pointer-events: none;
+}
+.product-appearance-select {
+  appearance: none;
+  color: var(--product-text);
+  background: transparent;
+  width: 44px;
+  height: 44px;
+  cursor: pointer;
+  border: 1px solid var(--product-line);
+  border-radius: var(--product-radius);
+  text-indent: -12em;
+}
+.product-appearance-select:hover {
+  background: var(--product-active);
+}
+.product-appearance-select option {
+  background: var(--product-surface);
+  text-indent: 0;
+}
+@media (min-width: 768px) {
+  .VPNav .DocSearch-Button {
+    border-color: var(--product-line);
+    min-height: 44px;
+  }
+  .VPNav .VPNavBarSearch {
+    padding-inline: 20px 10px;
+  }
+}
+@media (min-width: 1200px) and (max-width: 1399px) {
+  .VPNav .VPNavBarMenuLink,
+  .product-demo-link {
+    font-size: 13px;
+    padding-inline: 7px;
+  }
+  .VPNav .DocSearch-Button-Keys {
+    display: none;
+  }
+  .VPNav .DocSearch-Button-Placeholder {
+    padding: 0;
+  }
+}
+@media (max-width: 767px) {
+  :root {
+    --vp-nav-height: 64px;
+  }
+  .VPNav .VPNavBarTitle .title .logo {
+    width: 148px;
+  }
+  .docs-appearance {
+    margin-left: 0;
+  }
+}
 .VPHomeHero.has-image .container {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr);
-  gap: clamp(24px, 6vw, 80px);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.96fr);
+  gap: clamp(24px, 5vw, 72px);
   align-items: center;
   text-align: left;
 }
@@ -70,28 +165,56 @@
 .VPHomeHero.has-image .main {
   order: 0;
 }
-.VPHomeHero.has-image .name {
-  margin: 0 0 12px;
-  font-size: 14px;
-  line-height: 1.5;
-  letter-spacing: 0;
+.VPHomeHero.has-image .name,
+.docs-location,
+.VPHomeFeatures .box::before {
+  margin: 0 0 16px;
+  font: 600 12px/1.5 var(--product-mono);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--product-accent);
+}
+.VPHomeHero.has-image .name:before {
+  content: '';
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  margin: 0 10px 1px 4px;
+  background: var(--product-accent);
+  box-shadow: 0 0 0 4px var(--product-active);
 }
 .VPHomeHero.has-image .text {
   margin: 0;
-  font-size: clamp(38px, 5.4vw, 76px);
-  line-height: 1.02;
-  letter-spacing: -0.05em;
-  font-weight: 650;
+  font-size: clamp(42px, 5.55vw, 78px);
+  line-height: 1.07;
+  letter-spacing: -0.058em;
+  font-weight: 750;
+}
+.VPHomeHero .text em {
+  display: block;
+  color: var(--product-accent);
+  font-style: normal;
 }
 .VPHomeHero.has-image .tagline {
   margin: 0;
-  max-width: 43ch;
-  font-size: clamp(16px, 1.6vw, 20px);
+  padding-top: 20px;
+  max-width: 45ch;
+  font-size: clamp(16px, 1.4vw, 20px);
   line-height: 1.55;
+  font-weight: 400;
+  letter-spacing: -0.015em;
 }
 .VPHomeHero.has-image .actions {
   justify-content: flex-start;
-  padding-top: 20px;
+  padding-top: 24px;
+}
+.VPHomeHero .VPButton.medium {
+  border-radius: var(--product-radius);
+  font-weight: 650;
+  min-height: 48px;
+  display: inline-flex;
+  align-items: center;
 }
 .VPHomeHero .image-container {
   width: auto;
@@ -103,24 +226,35 @@
   overflow: hidden;
   width: 100%;
   border: 1px solid var(--product-line);
-  border-radius: 12px;
+  border-radius: 20px;
+  box-shadow:
+    0 22px 56px -20px #2545af32,
+    0 4px 10px #121e4106;
   background: var(--product-surface);
 }
 .starter-preview img {
+  display: block;
   width: 100%;
   height: auto;
+  background: white;
 }
 .starter-preview span {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  padding: 12px 16px;
+  gap: 10px;
+  padding: 15px 20px;
   font-size: 14px;
   border-top: 1px solid var(--product-line);
 }
-.starter-preview strong {
+.starter-preview .starter-title {
+  justify-content: start;
   font-weight: 650;
+  border-top: 0;
+  border-bottom: 1px solid var(--product-line);
+}
+.starter-preview svg,
+.starter-preview strong {
   color: var(--product-accent);
 }
 .starter-preview:hover strong {
@@ -130,61 +264,122 @@
   outline: 3px solid var(--product-focus);
   outline-offset: 3px;
 }
+.VPHomeFeatures .items {
+  counter-reset: guide;
+}
+.VPHomeFeatures .box::before {
+  counter-increment: guide;
+  content: counter(guide, decimal-leading-zero);
+}
+.VPHomeFeatures .VPFeature {
+  background: var(--product-surface);
+  border: 1px solid var(--product-line);
+  border-radius: 14px;
+}
+.VPHomeFeatures .box .title {
+  font-size: 20px;
+  letter-spacing: -0.025em;
+  font-weight: 700;
+}
+.VPHomeFeatures .box {
+  position: relative;
+}
+.VPHomeFeatures .box .title:after {
+  content: '→';
+  position: absolute;
+  top: 20px;
+  right: 24px;
+  color: var(--product-accent);
+}
+.VPHomeFeatures .box .details {
+  font-size: 15px;
+  font-weight: 400;
+}
 @media (max-width: 760px) {
   .VPHomeHero.has-image .container {
     grid-template-columns: minmax(0, 1fr);
   }
+  .VPHomeHero.has-image .text {
+    font-size: clamp(43px, 11vw, 62px);
+  }
+  .VPHomeHero .VPButton.medium {
+    font-size: 13px;
+    padding-inline: 12px;
+  }
+  .starter-preview span {
+    padding: 12px;
+    font-size: 13px;
+  }
 }
-.VPButton {
-  border-radius: 8px !important;
+.VPDoc .docs-location {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  letter-spacing: 0.045em;
 }
-
-.product-demo-link {
-  display: inline-flex;
-  min-height: 34px;
-  align-items: center;
-  border: 1px solid var(--vp-c-divider);
-  border-radius: 7px;
-  margin-left: 8px;
-  padding: 0 12px;
-  color: var(--vp-c-text-1);
-  font-size: 13px;
-  font-weight: 700;
-  text-decoration: none;
+.docs-location span {
+  color: var(--product-muted);
 }
-
-.product-demo-link:hover {
-  border-color: var(--vp-c-brand-1);
-  color: var(--vp-c-brand-1);
+.docs-location span:before {
+  content: '/';
+  margin-right: 12px;
 }
-
-.product-demo-link-mobile {
-  display: none;
-  margin: 16px 24px;
+.docs-location a:hover {
+  text-decoration: underline;
 }
-
 .vp-doc :is(h1, h2, h3) {
-  letter-spacing: -0.025em;
-}
-
-.vp-doc h1,
-.vp-doc h2 {
-  font-family: var(--product-display);
-  font-weight: 400;
+  letter-spacing: -0.032em;
+  font-weight: 700;
   text-wrap: balance;
 }
 .vp-doc h1 {
-  font-size: clamp(36px, 4.2vw, 54px);
-  line-height: 1.07;
+  font-size: clamp(36px, 3.55vw, 50px);
+  line-height: 1.1;
+  letter-spacing: -0.05em;
 }
 .vp-doc h2 {
-  font-size: 30px;
+  font-size: clamp(24px, 2.1vw, 30px);
   line-height: 1.18;
 }
 .vp-doc :is(p, li) {
   line-height: 1.72;
 }
-
+.vp-doc h1 + p {
+  font-size: 17px;
+  color: var(--product-muted);
+}
+.vp-doc div[class*='language-'] {
+  border: 1px solid var(--product-line);
+}
+.vp-doc :not(pre) > code {
+  background: var(--product-active);
+}
+.VPSidebar .VPSidebarItem .is-active > .item .link {
+  color: var(--product-accent);
+}
+.VPSidebar .VPSidebarItem .is-active > .item {
+  background: var(--product-active);
+  border-radius: 7px;
+}
+.VPSidebar .VPSidebarItem.level-1 > .item {
+  padding: 2px 8px;
+  margin-inline: -8px;
+}
+.VPSidebar .VPSidebarItem.level-0 > .item .text {
+  letter-spacing: -0.01em;
+  font-size: 15px;
+}
+.VPDocAside .outline-link {
+  white-space: normal;
+  line-height: 1.45;
+  padding-block: 6px;
+  overflow-wrap: anywhere;
+}
+.vp-doc .start-paths a:hover {
+  border-color: var(--product-accent);
+  background: var(--product-subtle);
+}
+.docs-location a:focus-visible,
 .vp-doc a:focus-visible,
 .VPButton:focus-visible,
 .VPNav a:focus-visible,
@@ -206,7 +401,7 @@
 
 .example-section-heading {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(240px, 0.7fr);
+  grid-template-columns: minmax(0, 1fr) minmax(195px, 0.95fr);
   gap: 24px;
   align-items: baseline;
   border-bottom: 1px solid var(--vp-c-divider);
@@ -236,11 +431,24 @@
   min-width: 0;
   flex-direction: column;
   border: 1px solid var(--vp-c-divider);
-  border-radius: 8px;
+  border-radius: 12px;
   background: var(--vp-c-bg-elv);
-  padding: 20px;
+  padding: 16px;
 }
 
+.example-card .example-image {
+  background: white;
+  object-fit: contain;
+  border-radius: 8px;
+  border: 1px solid var(--product-line);
+  margin-bottom: 18px;
+  width: 100%;
+  height: auto;
+}
+.example-card:focus-within,
+.example-card:hover {
+  border-color: var(--product-accent);
+}
 .example-card h3 {
   margin: 0;
   font-size: 18px;
@@ -260,7 +468,8 @@
   padding: 0 !important;
 }
 
-.example-features li {
+.vp-doc .example-features li {
+  margin: 0;
   border: 1px solid var(--vp-c-divider);
   border-radius: 999px;
   background: var(--vp-c-bg-soft);
@@ -280,7 +489,7 @@
 
 .example-action {
   display: inline-flex;
-  min-height: 38px;
+  min-height: 44px;
   align-items: center;
   justify-content: center;
   border: 1px solid var(--vp-c-text-1);
@@ -485,10 +694,6 @@
 
   .VPNav .VPNavBar .content-body {
     column-gap: 2px;
-  }
-
-  .VPNav .product-appearance-select {
-    margin-inline-start: 0;
   }
 
   .VPNav .VPNavBarTitle .title .logo,

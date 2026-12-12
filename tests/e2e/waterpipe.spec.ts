@@ -47,7 +47,8 @@ test('Waterpipe updates, follows the graph, picks the pipe and exports Canvas fi
     return [-34, 34].map((offset) =>
       [-4, 0, 4].map((dy) => {
         const x = Math.round((midpoint.x - rect.left + offset) * dpr)
-        const y = Math.round((midpoint.y - rect.top + dy) * dpr)
+        // Canvas pixel centers are at n + 0.5. Sample the containing row.
+        const y = Math.floor((midpoint.y - rect.top + dy) * dpr)
         return [...context.getImageData(x, y, 1, 1).data].slice(0, 3)
       })
     )

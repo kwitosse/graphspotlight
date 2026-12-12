@@ -77,7 +77,7 @@ for (const scheme of ['light', 'dark'] as const)
         .toLowerCase()
     )
     expect(hex(result.corner)).toBe(pageColor)
-    expect(pageColor).toBe(scheme === 'dark' ? '#171d29' : '#f6f5ef')
+    expect(pageColor).toBe(scheme === 'dark' ? '#0a1020' : '#ffffff')
     await expect(page.getByLabel('Zoom level')).toHaveText(zoom!)
     expect(
       await page
