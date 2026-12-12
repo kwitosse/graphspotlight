@@ -362,6 +362,7 @@ html[data-graphora-theme='dark'] {
 }
 .task-heading {
   display: flex;
+  column-gap: 1rem;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
@@ -454,6 +455,11 @@ html[data-graphora-theme='dark'] {
     gap: 0.5rem;
     border-inline-start: none;
     border-top: 1px solid var(--product-line);
+  }
+  .graph-lab-reading {
+    top: auto;
+    bottom: 0.55rem;
+    right: 0.55rem;
   }
   .graph-lab-canvas {
     min-height: clamp(11rem, 27vh, 15rem);
