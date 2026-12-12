@@ -1,3 +1,4 @@
+import { networkTheme, addServiceMarks } from '../../../shared/quick-start.js'
 import {
   parseGexf,
   serializeGexf,
@@ -46,14 +47,12 @@ source.value = fixture
 let exchangeDocument: GexfDocument | undefined
 let importGeneration = 0
 const renderer = new DemoShellRenderer<GexfValues, GexfValues>()
+addServiceMarks(renderer)
 const engine = createGraphEngine<GexfValues, GexfValues>({
   renderer,
   layout: createCircularLayout({ radius: 130 }),
   graph: { nodes: [] },
-  theme: {
-    node: { fill: '#0f766e', radius: 25 },
-    edge: { stroke: '#334155', strokeWidth: 2 }
-  }
+  theme: networkTheme
 })
 engine.mount(surface)
 function snapshotEvidence(): void {
@@ -83,7 +82,7 @@ async function importGraph(): Promise<void> {
     edges: result.document.graph.edges
   })
   try {
-    await engine.runLayout({ fitToView: { padding: 48 } })
+    await engine.runLayout({ fitToView: { padding: 36, extent: 'rendered' } })
   } catch (error) {
     if (generation === importGeneration) {
       status.value =

@@ -1,4 +1,9 @@
 import {
+  networkTheme,
+  storageTeal,
+  addServiceMarks
+} from '../../../shared/quick-start.js'
+import {
   createGraphEngine,
   installGraphExtension
 } from '@graphspotlight/engine'
@@ -24,23 +29,22 @@ async function main(
   lifecycleOutput: HTMLOutputElement
 ): Promise<void> {
   const renderer = new DemoShellRenderer()
+  addServiceMarks(renderer)
   const engine = createGraphEngine({
     graph: {
       nodes: [
         {
           id: 'api',
-          label: 'API',
-          attributes: { [GRAPHORA_STYLE_ATTRIBUTE]: { fill: '#0ea5e9' } }
+          label: 'API'
         },
         {
           id: 'worker',
-          label: 'Worker',
-          attributes: { [GRAPHORA_STYLE_ATTRIBUTE]: { fill: '#22c55e' } }
+          label: 'Worker'
         },
         {
           id: 'database',
           label: 'Database',
-          attributes: { [GRAPHORA_STYLE_ATTRIBUTE]: { fill: '#f97316' } }
+          attributes: { [GRAPHORA_STYLE_ATTRIBUTE]: { fill: storageTeal } }
         },
         { id: 'queue', label: 'Queue' }
       ],
@@ -72,12 +76,7 @@ async function main(
       width: container.clientWidth,
       height: container.clientHeight
     }),
-    theme: {
-      backgroundColor: '#f8fafc',
-      node: { radius: 22 },
-      edge: { stroke: '#64748b', strokeWidth: 2 },
-      label: { fontSize: 13 }
-    }
+    theme: networkTheme
   })
 
   const lifecycleEvents: string[] = []
