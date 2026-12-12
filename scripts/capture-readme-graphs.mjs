@@ -4,9 +4,11 @@ import { build } from 'esbuild'
 import process from 'node:process'
 import { fileURLToPath, URL } from 'node:url'
 
+const commerceOnly = process.argv[2] === '--commerce'
 const waterpipeOnly = process.argv[2] === '--waterpipe'
 const origin = new URL(
-  (waterpipeOnly ? undefined : process.argv[2]) ?? 'http://127.0.0.1:4173'
+  (waterpipeOnly || commerceOnly ? process.argv[3] : process.argv[2]) ??
+    'http://127.0.0.1:4173'
 )
 if (
   origin.protocol !== 'http:' ||
@@ -30,26 +32,27 @@ try {
   const page = await context.newPage()
 
   const localFile = (path) => fileURLToPath(new URL(path, import.meta.url))
-  const scene = await build({
-    entryPoints: [localFile('./readme-waterpipe.ts')],
-    tsconfig: localFile('../tsconfig.base.json'),
-    bundle: true,
-    write: false,
-    format: 'iife'
-  })
-  await page.setContent(
-    '<style>*{margin:0}#network{position:relative;width:380px;height:218px}</style><div id="network"></div>'
-  )
-  await page.addScriptTag({ content: scene.outputFiles[0].text })
-  const network = page.locator('#network')
-  await expect(network).toHaveAttribute('data-ready', 'true')
-  // For the smaller checked-in palette PNG, run from the repository root with Pillow:
-  // python3 -c "from PIL import Image; p='docs/assets/readme-waterpipe.png'; Image.open(p).quantize(256, dither=Image.Dither.NONE).save(p, optimize=True)"
-  await network.screenshot({
-    path: localFile('../docs/assets/readme-waterpipe.png'),
-    animations: 'disabled'
-  })
-
+  if (!commerceOnly) {
+    const scene = await build({
+      entryPoints: [localFile('./readme-waterpipe.ts')],
+      tsconfig: localFile('../tsconfig.base.json'),
+      bundle: true,
+      write: false,
+      format: 'iife'
+    })
+    await page.setContent(
+      '<style>*{margin:0}#network{position:relative;width:380px;height:218px}</style><div id="network"></div>'
+    )
+    await page.addScriptTag({ content: scene.outputFiles[0].text })
+    const network = page.locator('#network')
+    await expect(network).toHaveAttribute('data-ready', 'true')
+    // For the smaller checked-in palette PNG, run from the repository root with Pillow:
+    // python3 -c "from PIL import Image; p='docs/assets/readme-waterpipe.png'; Image.open(p).quantize(256, dither=Image.Dither.NONE).save(p, optimize=True)"
+    await network.screenshot({
+      path: localFile('../docs/assets/readme-waterpipe.png'),
+      animations: 'disabled'
+    })
+  }
   if (!waterpipeOnly) await captureCommerce()
 
   async function captureCommerce() {
@@ -60,28 +63,34 @@ try {
     const details = page.locator('#service-detail')
     await expect(details.getByRole('heading')).toHaveText('Checkout')
     await expect(details).toContainText('Orders · Inventory · Payments')
-    await commerce.scrollIntoViewIfNeeded()
-    const map = await commerce.boundingBox()
-    if (!map) throw new Error('The commerce map is absent.')
-    await capture(commerce, '../.github/media/commerce-map.png', {
-      top: Math.ceil(map.y) + 18,
-      height: Math.floor(map.height) - 36
+    await commerce.screenshot({
+      path: localFile('../.github/media/commerce-map.png'),
+      animations: 'disabled'
     })
-  }
 
-  async function capture(surface, relativePath, { top, height }) {
-    const box = await surface.boundingBox()
-    if (!box || top < box.y || top + height > box.y + box.height)
-      throw new Error(`The crop escapes the graph surface: ${relativePath}`)
-    const left = Math.ceil(box.x)
+    // Compose a social card from the same live graph, heading and brand.
+    await page.setViewportSize({ width: 1200, height: 630 })
+    await page.addStyleTag({
+      content: `
+      .site-nav, .hero { border: 0; padding: 0 }
+      .site-nav { position: absolute; top: 76px }
+      .brand-signature { width: 260px }
+      .hero { height: 630px }
+      .hero-copy { padding-top: 40px }
+      .hero h1 { font-size: 76px }
+      .hero-visual { align-self: center }
+      .hero-graph { height: 440px }
+      .nav-links, .appearance-controls, .preview-note, .hero-actions, .hero-items,
+      .hero-lede, .service-inspector, .visual-header { display: none }
+      .hero-copy::after { content: 'Interactive graphs for TypeScript and React'; font-size: 21px; color: var(--color-muted) }
+    `
+    })
+    await page.evaluate(() =>
+      globalThis.scrollTo({ top: 0, behavior: 'instant' })
+    )
+    await expect(commerce.locator('canvas')).toHaveCSS('height', '440px')
     await page.screenshot({
-      path: fileURLToPath(new URL(relativePath, import.meta.url)),
-      clip: {
-        x: left,
-        y: top,
-        width: Math.floor(box.x + box.width) - left,
-        height
-      },
+      path: localFile('./site-social-gallery.png'),
       animations: 'disabled'
     })
   }

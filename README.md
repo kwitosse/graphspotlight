@@ -1,106 +1,143 @@
-# ![](.github/media/graphspotlight-mark.png) GraphSpotlight
+<h1 align="center">
+  <img src=".github/media/graphspotlight-mark.png" width="32" height="32" alt="" />
+  GraphSpotlight
+</h1>
 
-TypeScript toolkit for drawing and interacting with graphs. Render node-link
-diagrams on Canvas, arrange nodes with built-in layouts, and connect selection
-and navigation to your own UI. Use it directly from TypeScript or through React.
+<p align="center">
+  <strong>Build graphs people can explore.</strong><br />
+  A TypeScript library for interactive Canvas graphs, with built-in layouts and a React binding.
+</p>
 
-[Docs](docs/index.md) · [Run the Waterpipe demo locally](#run-the-demo) ·
-[React quickstart](docs/getting-started/react.md) ·
-[Vanilla quickstart](docs/getting-started/vanilla.md)
+<p align="center">
+  <a href="#run-the-map"><strong>Run the map</strong></a> ·
+  <a href="docs/getting-started/react.md">React</a> ·
+  <a href="docs/getting-started/vanilla.md">Vanilla</a> ·
+  <a href="#what-you-can-build">Examples</a> ·
+  <a href="docs/api/README.md">API</a>
+</p>
 
-![The selected WAN → Core pipe shows 55% utilization between the WAN and Core nodes.](docs/assets/readme-waterpipe.png)
+<div align="center">
 
-The band inside each pipe widens as more capacity is used. In this sample
-network, the office link uses 20% of its capacity and the lab link uses 85%.
+![Checkout and its direct connections in a sample service map. API calls Checkout, which calls Orders, Inventory and Payments.](.github/media/commerce-map.png)
 
-## Start with your first graph
+[Graph data](examples/gallery/src/commerce-map.ts) · [Interaction code](examples/gallery/src/hero.ts) · [Watch the demo](.github/media/commerce-map.webm)
 
-GraphSpotlight is a **private development preview**. The `@graphspotlight/*`
-packages are unpublished on npm. Use an authorized checkout or
-[install matching preview tarballs](docs/getting-started/isolated-consumers.md#install-a-supplied-preview-in-your-app)
-supplied by a maintainer.
+</div>
 
-From an authorized checkout, use Node.js 22.13+ and pnpm 11.7.0:
+**What depends on Checkout?** Select a service to highlight who calls it
+and what it calls next. GraphSpotlight draws the network and tracks selection.
+Your app uses that same selection to populate a detail panel, filter a table or
+open a trace.
+
+## Run the map
+
+> **Private development preview** · The `@graphspotlight/*` packages are unpublished on npm.
+> Use an authorized checkout or [install preview tarballs](docs/getting-started/isolated-consumers.md#install-a-supplied-preview-in-your-app)
+> supplied by a maintainer.
+
+Use Node.js 22.13+ and pnpm 11.7.0. Run these commands from the repository root.
 
 ```sh
 pnpm install --frozen-lockfile
 pnpm build
+pnpm exec vite examples/gallery \
+  --config examples/gallery/vite.config.ts
+```
+
+Open the URL Vite prints. Select **Orders** on the map or in the service picker.
+You’ll see two callers, **Checkout** and **Inventory**, and one outgoing call to
+**Notify**. Vite serves only the gallery here. [Build the full site](#develop-locally)
+to follow links to other demos and guides.
+
+## Build your first graph
+
+After the build, run either starter from the repository root.
+
+**[React](examples/react/quick-start)** · [Follow the React guide](docs/getting-started/react.md)
+
+```sh
 pnpm exec vite examples/react/quick-start \
   --config examples/react/vite.config.ts
 ```
 
-Open the URL Vite prints. Select **Gateway → Orders**, then choose **Add
-Payments** to update the graph while keeping the selection. The
-[Vanilla starter](examples/vanilla/quick-start) shows the same flow without React:
+**[Vanilla TypeScript](examples/vanilla/quick-start)** · [Follow the Vanilla guide](docs/getting-started/vanilla.md)
 
 ```sh
 pnpm exec vite examples/vanilla/quick-start \
   --config examples/vanilla/vite.config.ts
 ```
 
-## Run the demo
+Select **Gateway → Orders**, then choose **Add Payments**. A new dependency
+appears while the original selection stays in place. To try your own data,
+edit the [records shared by both starters](examples/shared/quick-start.ts).
+
+## What you can build
+
+| Example                                                   | Try it                                                |
+| --------------------------------------------------------- | ----------------------------------------------------- |
+| [Dependency Explorer](examples/react/explorer)            | Filter services and trace a path between two of them. |
+| [Network topology](examples/vanilla/network-topology)     | Inspect devices drawn with custom SVG symbols.        |
+| [Structural layouts](examples/vanilla/structural-layouts) | Compare layouts using measured node sizes.            |
+| [Image export](examples/vanilla/image-export)             | Save a graph as PNG or standalone SVG.                |
+
+[Vanilla examples](examples/vanilla) · [React examples](examples/react) · [Developer guides](docs/guides)
+
+### Show utilization on a network map
+
+In the Waterpipe demo, the band inside each link widens as traffic increases.
+The office link uses 20% of its capacity and the lab link uses 85%.
+
+<div align="center">
+
+![The selected WAN → Core pipe shows 55% utilization between the WAN and Core nodes.](docs/assets/readme-waterpipe.png)
+
+</div>
+
+Change **Utilization** to update the selected pipe. Pan or zoom to inspect it
+in context.
 
 ```sh
 pnpm exec vite examples/vanilla/waterpipe \
   --config examples/vanilla/vite.config.ts
 ```
 
-Select a pipe on the graph to inspect the link, then change **Utilization** to
-see its fill update. Try zooming or panning while the link stays selected.
 [Waterpipe source](examples/vanilla/waterpipe) ·
-[Custom Canvas visuals guide](docs/concepts/custom-canvas-visuals.md#waterpipe-edges)
-
-## What you can build
-
-- Inspect styled SVG devices and their labels in [Network topology](examples/vanilla/network-topology).
-- Compare layouts and measured node sizes in [Structural layouts](examples/vanilla/structural-layouts).
-- Trace paths and filter a service graph in the [Dependency Explorer](examples/react/explorer).
-- Save a graph as PNG or standalone SVG in [Image export](examples/vanilla/image-export).
-
-GraphSpotlight owns graph rendering, layout and interaction state. Your
-application owns data fetching, business rules and the surrounding UI.
-Explore more in the [example catalog source](examples/README.md).
-
-### Inspect a service map
-
-Select **Checkout** to see its caller and downstream services. The graph remains
-in context while the detail panel explains the selected node.
-
-![Checkout and its direct connections are highlighted in the fictional service map. API calls Checkout, which calls Orders, Inventory and Payments.](.github/media/commerce-map.png)
-
-[Watch the commerce map demo](.github/media/commerce-map.webm)
+[Custom Canvas visuals](docs/concepts/custom-canvas-visuals.md#waterpipe-edges)
 
 ## API and bindings
 
-The framework-independent core, engine, renderer, layouts and interactions
-packages underpin the React binding. See the [package and entry point
-index](docs/api/README.md) for optional adapters, experimental Vue, Svelte and
-Angular bindings, and the generated reference.
+The graph engine, Canvas renderer, layouts and interactions work independently
+of React. The [API index](docs/api/README.md) covers the core packages, React,
+optional adapters and experimental Vue, Svelte and Angular bindings.
 
 ## Develop locally
 
-Run `node scripts/capture-readme-graphs.mjs --waterpipe` to render the
-[sample network](scripts/readme-waterpipe.ts) with the SDK's Canvas renderer.
-To capture both README images, start the local site preview on port 4173 and
-run `node scripts/capture-readme-graphs.mjs`. Both images use 2× pixel density.
-
-Run `node scripts/capture-commerce-map.mjs` to recreate the separate clip.
-
-After installing and building from the repository root, run the contributor
-checks. The full local site also needs the separate geographic example
-dependencies.
+After the initial install and build, run the contributor checks and install
+the geographic example’s separate dependencies to build the full site.
 
 ```sh
 pnpm typecheck
 pnpm test
 pnpm lint
 pnpm format
-pnpm --dir examples/geo-maplibre install \
-  --frozen-lockfile
+pnpm --dir examples/geo-maplibre install --frozen-lockfile
 pnpm site:build
+pnpm exec vite preview --outDir dist/site --port 4173 --strictPort
 ```
 
-See [contributing](docs/contributing.md), [AGENTS.md](AGENTS.md) and the
-[release checklist](docs/launch-checklist.md). The SDK is under the
-[MIT License](LICENSE). Third-party notices apply to the corresponding
-code and assets.
+<details>
+<summary>Recreate the README media</summary>
+
+With the local preview running on port 4173, run
+`node scripts/capture-readme-graphs.mjs` to capture both graphs at 2× pixel
+density. Use `--commerce` to refresh just the service map and the social card.
+Use `--waterpipe` to render only the [sample network](scripts/readme-waterpipe.ts)
+without the site preview. Run `node scripts/capture-commerce-map.mjs` to record
+the separate clip.
+
+</details>
+
+[Contributing](docs/contributing.md) · [Agent guide](AGENTS.md) ·
+[Release checklist](docs/launch-checklist.md) · [MIT License](LICENSE)
+
+Third-party notices apply to the corresponding code and assets.

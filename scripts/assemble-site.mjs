@@ -244,9 +244,9 @@ await writeFile(
   path.join(output, 'index.html'),
   '<!doctype html><html lang="en"><head><meta charset="utf-8">' +
     '<meta name="viewport" content="width=device-width, initial-scale=1">' +
-    '<meta name="description" content="GraphSpotlight interactive graph visualization">' +
+    '<meta name="description" content="Build interactive graphs with TypeScript or React. Trace service calls, try layouts and explore working Canvas examples with source code.">' +
     '<meta http-equiv="refresh" content="0;url=./gallery/">' +
-    '<title>GraphSpotlight</title></head><body>' +
+    '<title>GraphSpotlight — Interactive graphs for TypeScript and React</title></head><body>' +
     '<a href="./gallery/">Open GraphSpotlight</a></body></html>\n'
 )
 

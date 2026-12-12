@@ -31,13 +31,14 @@ try {
   )
   const page = await context.newPage()
   const video = page.video()
-  await page.goto(origin.href)
+  await page.goto(new URL('/gallery/', origin).href)
   await expect(page.locator('#hero-graph')).toHaveAttribute(
     'data-ready',
     'true'
   )
   const picker = page.getByLabel('Inspect a service')
   const pause = () => page.waitForTimeout(1300)
+  await picker.selectOption('')
   await pause()
   await picker.selectOption('checkout')
   await expect(page.locator('#service-detail')).toContainText(

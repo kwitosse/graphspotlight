@@ -5,14 +5,41 @@ import {
   createGraphExploration
 } from '@graphspotlight/interactions'
 import { createGraphEngine } from '@graphspotlight/engine'
-import { createViewport } from '@graphspotlight/renderer'
-import { services, edges, serviceSymbols } from './commerce-map.js'
-
+import { CanvasGraphRenderer, createViewport } from '@graphspotlight/renderer'
 import {
-  paintProductStrokes,
-  productPaint
-} from '../../shared/product-paint.js'
-import { ProductRenderer } from '../../shared/product-renderer.js'
+  services,
+  mapPalette,
+  edges,
+  serviceSymbols,
+  serviceBackdrop
+} from './commerce-map.js'
+
+function interactions(paint: ReturnType<typeof mapPalette>) {
+  return {
+    highlight: {
+      node: { stroke: paint.outline, strokeWidth: 2.5 },
+      edge: { stroke: paint.path, strokeWidth: 2.5 },
+      label: { fill: paint.text }
+    },
+    dimmed: {
+      node: { opacity: 0.84 },
+      edge: { opacity: 1 },
+      label: { fill: paint.muted }
+    },
+    hover: {
+      node: { stroke: paint.hover, strokeWidth: 4 },
+      edge: { stroke: paint.hover, strokeWidth: 4 }
+    },
+    selection: {
+      node: { stroke: paint.outline, strokeWidth: 3 },
+      edge: { stroke: paint.path, strokeWidth: 4 }
+    },
+    focus: {
+      node: { stroke: paint.focus, strokeWidth: 3 },
+      edge: { stroke: paint.focus, strokeWidth: 3 }
+    }
+  }
+}
 
 export function mountHeroGraph(
   container: HTMLDivElement,
@@ -32,21 +59,55 @@ export function mountHeroGraph(
   }
 
   try {
-    const paint = productPaint()
-    class GalleryRenderer extends ProductRenderer {
+    let paint = mapPalette()
+    class GalleryRenderer extends CanvasGraphRenderer {
       override render(
-        ...[snapshot, frame]: Parameters<ProductRenderer['render']>
+        ...[snapshot, frame]: Parameters<CanvasGraphRenderer['render']>
       ) {
-        super.render(paintProductStrokes(snapshot, paint), frame)
+        // Put the two upper labels outside the diamond, away from call paths.
+        super.render(
+          {
+            ...snapshot,
+            theme: { ...snapshot.theme, backgroundColor: paint.page },
+            labels: snapshot.labels.map((label) => {
+              if (label.ownerId === 'checkout')
+                return { ...label, screenOffset: { x: 0, y: 5 } }
+              if (label.ownerId !== 'gateway' && label.ownerId !== 'orders')
+                return label
+              const node = snapshot.nodes.find((n) => n.id === label.ownerId)!
+              return {
+                ...label,
+                layoutCenter: {
+                  x: node.position.x,
+                  y: node.position.y - node.radius - 19 / snapshot.viewport.zoom
+                }
+              }
+            })
+          },
+          frame
+        )
       }
     }
-    const renderer = new GalleryRenderer({ labels: { mode: 'all' } })
+    const renderer = new GalleryRenderer({
+      labels: { mode: 'all', nodeGap: 10 }
+    })
+    renderer.addLayer(serviceBackdrop())
     renderer.addLayer(serviceSymbols())
-    const compact = container.clientWidth < 510
+    let compact = container.clientWidth < 430
+    // Apply the same reversible transform on resize to preserve dragged nodes.
+    function adaptPosition(
+      id: string | number,
+      { x, y }: { x: number; y: number }
+    ) {
+      const scale = id === 'inventory' || id === 'payments' ? 0.65 : 0.54
+      return compact
+        ? { x: x * scale, y: y * 1.12 }
+        : { x: x / scale, y: y / 1.12 }
+    }
     const nodes = compact
       ? services.map((node) => ({
           ...node,
-          position: { x: node.position.x * 0.63, y: node.position.y * 1.18 }
+          position: adaptPosition(node.id, node.position)
         }))
       : services
     const engine = createGraphEngine({
@@ -56,34 +117,11 @@ export function mountHeroGraph(
         width: container.clientWidth,
         height: container.clientHeight
       }),
-      interactionStyles: {
-        highlight: {
-          node: { stroke: paint.path, strokeWidth: 2.5 },
-          edge: { stroke: paint.path, strokeWidth: 3 },
-          label: { fill: paint.text }
-        },
-        dimmed: {
-          node: { opacity: 0.42 },
-          edge: { opacity: 0.4 },
-          label: { fill: paint.muted }
-        },
-        hover: {
-          node: { stroke: paint.hover, strokeWidth: 4 },
-          edge: { stroke: paint.hover, strokeWidth: 4 }
-        },
-        selection: {
-          node: { stroke: paint.accent, strokeWidth: 5 },
-          edge: { stroke: paint.accent, strokeWidth: 4 }
-        },
-        focus: {
-          node: { stroke: paint.focus, strokeWidth: 3 },
-          edge: { stroke: paint.focus, strokeWidth: 3 }
-        }
-      },
+      interactionStyles: interactions(paint),
       theme: {
         backgroundColor: paint.page,
         node: {
-          fill: '#297668',
+          fill: paint.path,
           stroke: paint.outline,
           strokeWidth: 2,
           radius: 14
@@ -91,11 +129,11 @@ export function mountHeroGraph(
         edge: {
           stroke: paint.edge,
           strokeWidth: 1.5,
-          arrow: { end: true, size: 8 }
+          arrow: { end: true, size: 10 }
         },
         label: {
           fill: paint.text,
-          fontSize: 14,
+          fontSize: compact ? 12 : 14,
           fontWeight: '600'
         }
       }
@@ -106,14 +144,15 @@ export function mountHeroGraph(
     const disposeInput = attachGraphInput(container, engine, renderer)
     cleanups.push(disposeInput)
     const repaint = () => {
-      const paint = productPaint()
+      paint = mapPalette()
+      engine.setInteractionStyles(interactions(paint))
       engine.setStyleRules({
         nodes: [
           {
             id: 'gallery-appearance',
             appearance: {
               node: { stroke: paint.outline },
-              label: { fill: paint.text }
+              label: { fill: paint.text, fontSize: compact ? 12 : 14 }
             }
           }
         ],
@@ -125,7 +164,6 @@ export function mountHeroGraph(
         ]
       })
     }
-    repaint()
 
     const picker = document.querySelector<HTMLSelectElement>('#service-picker')!
     const detail = document.querySelector<HTMLElement>('#service-detail')!
@@ -152,7 +190,13 @@ export function mountHeroGraph(
         }),
       { signal: events.signal }
     )
-    const fit = () => engine.fitToView({ extent: 'rendered', padding: 26 })
+    const fit = () => {
+      const inset = compact ? 8 : 18
+      engine.fitToView({
+        extent: 'rendered',
+        padding: { left: inset, right: inset, top: inset + 28, bottom: inset }
+      })
+    }
     fitButton.addEventListener('click', fit, { signal: events.signal })
     let fittedViewport = engine.getViewport()
     fit()
@@ -168,7 +212,18 @@ export function mountHeroGraph(
           viewport.height !== fittedViewport.height
         ) {
           fittedViewport = viewport
-          if (viewport.width > 32 && viewport.height > 32) fit()
+          const useCompactLayout = viewport.width < 430
+          if (compact !== useCompactLayout) {
+            compact = useCompactLayout
+            repaint()
+            engine.store.updateNodePositions(
+              engine.snapshot().nodes.map(({ id, position }) => ({
+                id,
+                position: position && adaptPosition(id, position)
+              }))
+            )
+          }
+          if (viewport.width > 40 && viewport.height > 68) fit()
         }
         const state = engine.getInteractionState()
         const node = services.find(
@@ -230,6 +285,10 @@ export function mountHeroGraph(
     )
     const ready = Promise.resolve().then(() => {
       if (disposed) return
+      engine.setInteractionState({
+        ...engine.getInteractionState(),
+        selectedNodeIds: ['checkout']
+      })
       engine.render()
       const exploration = createGraphExploration(engine, {
         subscribe(refresh) {

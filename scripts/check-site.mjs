@@ -96,9 +96,13 @@ async function checkHtml(relative) {
       html.includes(`property="og:url" content="${canonicalFor(route)}"`),
       `Wrong OG URL: ${route}`
     )
+    const imageName =
+      route === 'index.html' || route === 'gallery/index.html'
+        ? 'gallery'
+        : 'dependency-explorer'
     assert.ok(
       html.includes(
-        `property="og:image" content="${SITE_ORIGIN}/social/dependency-explorer.png"`
+        `property="og:image" content="${SITE_ORIGIN}/social/${imageName}.png"`
       ),
       `Missing social image: ${route}`
     )
@@ -196,6 +200,7 @@ for (const href of sitemapUrls) {
   await checkHtml(route)
 }
 await checkResource('social/dependency-explorer.png')
+await checkResource('social/gallery.png')
 if (!remote) {
   await assert.rejects(
     stat(path.join(output, 'docs/social-dependency-explorer.png')),

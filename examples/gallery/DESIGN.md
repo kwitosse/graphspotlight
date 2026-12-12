@@ -1,4 +1,4 @@
-# Atlas
+# GraphSpotlight launch page
 
 The commerce map is the first demonstration. Render its seven fictional services
 with the GraphSpotlight engine. The example owns the descriptions and the service
@@ -7,23 +7,24 @@ the inspector from the same selected ID.
 
 ## Type, color and spacing
 
-Use the local system sans for controls and graph labels, Georgia for display and
-documentation headings, and system monospace for short annotations. Load colors
-from `examples/shared/product.css`. The light palette pairs warm paper with dark
-green text. Reserve copper for Checkout and the keyboard focus role. Use a
-separate blue hover stroke. Aim for 4.5:1 for text and 3:1 for large type and
-control indicators against the adjacent surface. Selection has a thicker rim,
-a highlighted path, a selected option and a written description.
+Use system sans for headings, body copy, controls and graph labels. Reserve
+monospace for code and short annotations. The gallery overrides the shared
+product colors locally. Use ink on white and cobalt for calls to action. In
+dark mode, lighten paths and text while preserving service colors. Aim for
+4.5:1 for text and 3:1 for large type and control indicators.
+Checkout starts selected. The halo, paths, picker and written relationships
+show the same selection.
 
-Use 4, 8, 12, 16, 24 and 32 px increments. Give primary controls a 44 px target.
-Keep line lengths under about 70 characters for prose. Place the inspector beside
-the graph on desktop and below it on narrow screens. Preserve the graph's full
-width on phones. Put long item lists behind the keyboard-operable disclosure.
+Keep primary controls at least 44 px tall. Put the inspector below the graph
+and wrap its relationships onto another row on narrow screens. Let the graph
+use the full panel width. Keep the text companion in a keyboard-accessible
+disclosure. At 430 px of graph width, switch between the compact and wide
+service layouts and preserve dragged positions across the change.
 
 ## Drawing and movement
 
-The reference map uses 1.5 px directed edges, 3 px highlighted paths, a 4 px
-hover stroke and a 5 px selection stroke. Node size indicates the branching
+The reference map uses 1.5 px directed edges, 2.5 px highlighted paths, a 4 px
+hover stroke and a 3 px selection rim. Node size indicates the branching
 service. The seven original symbols distinguish its supporting services.
 Keep labels at a readable screen size during zoom and omit symbols once the node
 radius falls below 8 screen pixels. Fit the rendered extent, including labels.
