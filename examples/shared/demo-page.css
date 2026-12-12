@@ -35,7 +35,6 @@
 }
 .example-brand img.brand-signature {
   width: 174px;
-  filter: grayscale(1) contrast(1.45);
 }
 .example-bar nav {
   display: flex;

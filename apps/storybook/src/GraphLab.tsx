@@ -63,14 +63,21 @@ function mountLab(
           appearance: {
             node: {
               radius: 18,
-              fill: dark ? '#236956' : '#cce9dd',
-              stroke: '#448b72',
+              fill: pipes ? (dark ? '#174c64' : '#0f4661') : '#3455ef',
+              stroke: pipes
+                ? dark
+                  ? '#8cbece'
+                  : '#0b3046'
+                : dark
+                  ? '#d5e1ff'
+                  : '#ffffff',
               strokeWidth: 2
             },
             label: {
-              fill: dark ? '#f1f5fb' : '#203832',
+              fill: dark ? '#f1f5fb' : '#152440',
               fontFamily: 'system-ui',
-              fontSize: 14
+              fontSize: 14,
+              fontWeight: '600'
             }
           }
         }
@@ -80,7 +87,7 @@ function mountLab(
           id: 'edge-colors',
           appearance: {
             edge: {
-              stroke: dark ? '#88bcb0' : '#2e7969',
+              stroke: dark ? '#aebfdf' : '#536586',
               strokeWidth: 2,
               arrow: { end: true, size: 9 }
             }

@@ -1,3 +1,9 @@
+import {
+  networkTheme,
+  darkNetwork,
+  storageTeal,
+  diagramOutline
+} from './quick-start.js'
 import type { RenderSnapshot } from '@graphspotlight/renderer'
 
 /**
@@ -50,10 +56,30 @@ export const darkCanvas = '#171d29'
 
 const cache = new Map<string, string>()
 
+// The generic HSL conversion treats deep navy label ink as a saturated
+// accent. Only use these role pairs on the examples using the network palette.
+const networkPairs = new Map([
+  [networkTheme.label.fill, darkNetwork.label.fill],
+  [networkTheme.node.stroke, darkNetwork.node.stroke],
+  [networkTheme.edge.stroke, darkNetwork.edge.stroke],
+  [storageTeal, storageTeal],
+  [diagramOutline, '#96b9ff'],
+  ['#ceddff', '#1f3358'],
+  ['#c6d9ff', '#20355a'],
+  ['#abc8ff', '#263f69'],
+  ['#d7e4ff', '#1b3152'],
+  ['#8db6ff', '#274572']
+])
+
 /** Copies a render snapshot with every resolved paint color made dark. */
 export function darkSnapshot<N, E>(
   snapshot: RenderSnapshot<N, E>
 ): RenderSnapshot<N, E> {
+  const network =
+    snapshot.theme.backgroundColor === networkTheme.backgroundColor
+  const paint = network
+    ? (color: string) => networkPairs.get(color) ?? darkPaint(color)
+    : darkPaint
   const background = parseColor(snapshot.theme.backgroundColor)
   const lightBackground =
     background !== null &&
@@ -63,29 +89,31 @@ export function darkSnapshot<N, E>(
     theme: {
       ...snapshot.theme,
       backgroundColor: lightBackground
-        ? darkCanvas
+        ? network
+          ? darkNetwork.backgroundColor
+          : darkCanvas
         : snapshot.theme.backgroundColor
     },
     nodes: snapshot.nodes.map((node) => ({
       ...node,
       style: {
         ...node.style,
-        fill: darkPaint(node.style.fill),
-        stroke: darkPaint(node.style.stroke)
+        fill: paint(node.style.fill),
+        stroke: paint(node.style.stroke)
       }
     })),
     edges: snapshot.edges.map((edge) => ({
       ...edge,
-      style: { ...edge.style, stroke: darkPaint(edge.style.stroke) }
+      style: { ...edge.style, stroke: paint(edge.style.stroke) }
     })),
     labels: snapshot.labels.map((label) => ({
       ...label,
       style: {
         ...label.style,
-        fill: darkPaint(label.style.fill),
+        fill: paint(label.style.fill),
         ...(label.style.backgroundFill === undefined
           ? {}
-          : { backgroundFill: darkPaint(label.style.backgroundFill) })
+          : { backgroundFill: paint(label.style.backgroundFill) })
       }
     }))
   }

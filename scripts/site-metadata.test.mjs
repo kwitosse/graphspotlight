@@ -124,10 +124,23 @@ test('assembles actual routes/assets and leaves evidence bytes intact', async ()
       await readFile(path.join(output, 'docs/evidence/run/index.html'), 'utf8'),
       page
     )
-    assert.match(
-      await readFile(path.join(output, 'favicon.svg'), 'utf8'),
-      /<svg/
-    )
+    const icon = await readFile(path.join(output, 'favicon.svg'), 'utf8')
+    assert.match(icon, /<svg/)
+    assert.match(icon, /prefers-color-scheme:\s*dark/)
+    const fallback = await readFile(path.join(output, 'favicon.png'))
+    assert.equal(fallback.toString('ascii', 1, 4), 'PNG')
+    assert.equal(fallback.readUInt32BE(16), 32)
+    assert.equal(fallback.readUInt32BE(20), 32)
+    for (const file of files.filter(isPublicHtml)) {
+      const html = await readFile(path.join(output, file), 'utf8')
+      assert.deepEqual(
+        [...html.matchAll(/<link rel="icon"[^>]+href="([^"]+)"/g)].map(
+          (m) => m[1]
+        ),
+        ['/favicon.png', '/favicon.svg'],
+        file
+      )
+    }
     const image = await readFile(path.join(output, 'social/gallery.png'))
     assert.deepEqual(
       image.subarray(0, 8),

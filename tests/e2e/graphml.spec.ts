@@ -95,7 +95,7 @@ test('GraphML service multigraph roundtrips downloaded XML and rejects ports ato
         .getImageData(0, 0, element.width, element.height).data
       let painted = 0
       for (let i = 0; i < data.length; i += 4)
-        if (data[i] === 15 && data[i + 1] === 118 && data[i + 2] === 110)
+        if (data[i] === 52 && data[i + 1] === 85 && data[i + 2] === 239)
           painted++
       return painted
     })

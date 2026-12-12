@@ -1,3 +1,4 @@
+import { networkTheme, diagramOutline } from '../../../shared/quick-start.js'
 import { createGraphEngine } from '@graphspotlight/engine'
 import type { Point } from '@graphspotlight/core'
 import {
@@ -25,14 +26,14 @@ const container = required<HTMLDivElement>('#graph'),
   picked = required<HTMLOutputElement>('#picked'),
   diagnostics = required<HTMLPreElement>('#diagnostics')
 const bodies = [
-  { id: 'a', width: 140, height: 42, fill: '#2563eb', priority: 10 },
-  { id: 'b', width: 86, height: 90, fill: '#0f766e', priority: 10 },
-  { id: 'c', width: 170, height: 32, fill: '#9333ea', priority: 5 },
-  { id: 'd', width: 64, height: 110, fill: '#c2410c', priority: 5 },
-  { id: 'e', width: 108, height: 44, fill: '#be123c', priority: 1 },
-  { id: 'x', width: 100, height: 50, fill: '#0369a1', priority: 0 },
-  { id: 'y', width: 56, height: 88, fill: '#4d7c0f', priority: 0 },
-  { id: 'z', width: 120, height: 36, fill: '#a16207', priority: 0 }
+  { id: 'a', width: 140, height: 42, fill: '#8db6ff', priority: 10 },
+  { id: 'b', width: 86, height: 90, fill: '#8db6ff', priority: 10 },
+  { id: 'c', width: 170, height: 32, fill: '#abc8ff', priority: 5 },
+  { id: 'd', width: 64, height: 110, fill: '#abc8ff', priority: 5 },
+  { id: 'e', width: 108, height: 44, fill: '#ceddff', priority: 1 },
+  { id: 'x', width: 100, height: 50, fill: '#ceddff', priority: 0 },
+  { id: 'y', width: 56, height: 88, fill: '#ceddff', priority: 0 },
+  { id: 'z', width: 120, height: 36, fill: '#ceddff', priority: 0 }
 ]
 let pinned = false
 let override: GraphLayout | null = null
@@ -51,7 +52,7 @@ const layout: GraphLayout = {
     return (override ?? active).run(snapshot, context)
   }
 }
-const renderer = new DemoShellRenderer()
+const renderer = new DemoShellRenderer({ labels: { minZoom: 0 } })
 const edges = [
   { id: 'ab', source: 'a', target: 'b' },
   { id: 'ac', source: 'a', target: 'c' },
@@ -71,7 +72,11 @@ function fixtureGraph(
       ...(positions.get(body.id) ? { position: positions.get(body.id)! } : {}),
       attributes: {
         priority: body.priority,
-        [GRAPHORA_STYLE_ATTRIBUTE]: { fill: body.fill, strokeWidth: 0 }
+        [GRAPHORA_STYLE_ATTRIBUTE]: {
+          fill: body.fill,
+          stroke: diagramOutline,
+          strokeWidth: 2
+        }
       }
     })),
     edges: kind === 'forest' ? edges.filter((edge) => edge.id !== 'da') : edges
@@ -82,10 +87,7 @@ const engine = createGraphEngine({
   renderer,
   layout,
   graph: fixtureGraph('cyclic'),
-  theme: {
-    label: { fill: '#172033', fontSize: 13, fontWeight: '600' },
-    edge: { stroke: '#64748b', strokeWidth: 1, arrow: { end: true } }
-  }
+  theme: networkTheme
 })
 engine.mount(container)
 engine.updateNodeMeasurements(

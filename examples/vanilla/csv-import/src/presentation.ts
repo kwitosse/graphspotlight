@@ -9,7 +9,7 @@ export const layouts = {
 } as const
 
 const palettes = {
-  blue: { node: '#2563eb', edge: '#64748b', label: '#172033' },
+  blue: { node: '#3455ef', edge: '#536586', label: '#152440' },
   teal: { node: '#0f766e', edge: '#526b64', label: '#133d37' },
   plum: { node: '#7e22ce', edge: '#756187', label: '#452459' }
 } as const
@@ -67,7 +67,12 @@ export function createTheme(config: Presentation) {
   return {
     backgroundColor: '#f8fafc',
     node: { radius: config.nodeRadius, fill: palette.node },
-    edge: { stroke: palette.edge },
-    label: { fontSize: 13, fill: palette.label, visible: config.showLabels }
+    edge: { stroke: palette.edge, strokeWidth: 2 },
+    label: {
+      fontSize: 14,
+      fontWeight: '600',
+      fill: palette.label,
+      visible: config.showLabels
+    }
   }
 }

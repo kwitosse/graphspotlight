@@ -1,3 +1,5 @@
+import { networkTheme, diagramOutline } from '../../../shared/quick-start.js'
+import { DemoShellRenderer } from '../../../shared/demo-shell.js'
 import {
   createGraphEngine,
   createGroupBackgroundLayer
@@ -14,7 +16,6 @@ import {
   type ElkLayoutEngine
 } from '@graphspotlight/layout-elk'
 import {
-  CanvasGraphRenderer,
   GRAPHORA_STYLE_ATTRIBUTE,
   createViewport
 } from '@graphspotlight/renderer'
@@ -33,10 +34,10 @@ const metric = (id: string) => document.querySelector<HTMLElement>(id)!
 
 type Stage = 'source' | 'build' | 'check' | 'release'
 const fills: Record<Stage, string> = {
-  source: '#0f766e',
-  build: '#2563eb',
-  check: '#7c3aed',
-  release: '#d97706'
+  source: '#c6d9ff',
+  build: '#abc8ff',
+  check: '#d7e4ff',
+  release: '#8db6ff'
 }
 const stages: readonly [string, string, Stage, number][] = [
   ['repo', 'Repository', 'source', 30],
@@ -72,7 +73,9 @@ const flows: readonly [string, string][] = [
   ['e2e', 'e2e']
 ]
 
-const renderer = new CanvasGraphRenderer()
+const renderer = new DemoShellRenderer({
+  labels: { minZoom: 0, mode: 'placement', maxPlacementMs: 65 }
+})
 const engine = createGraphEngine({
   graph: {
     nodes: stages.map(([id, label, stage, radius]) => ({
@@ -98,7 +101,11 @@ const engine = createGraphEngine({
     width: container.clientWidth,
     height: container.clientHeight
   }),
-  theme: { node: { strokeWidth: 2 }, edge: { strokeWidth: 2 } }
+  theme: {
+    ...networkTheme,
+    label: { ...networkTheme.label, fontSize: 12, maxWidth: 92, maxLines: 2 },
+    node: { ...networkTheme.node, stroke: diagramOutline }
+  }
 })
 engine.mount(container)
 
@@ -159,7 +166,7 @@ const dagre = createHierarchicalLayout({
 function elkLayout() {
   return createElkLayout({
     elk: measuredElk,
-    direction: 'LR',
+    direction: container.clientWidth < 580 ? 'TB' : 'LR',
     rankSpacing: 80,
     nodeSpacing: 36,
     edgeSpacing: 14,
@@ -193,7 +200,7 @@ async function runElk(): Promise<void> {
     await engine.startLayout(elkLayout(), {
       measureNodes: { padding: 10 },
       output: { edgeRoutes: 'required' },
-      fitToView: { padding: 48, extent: 'rendered' }
+      fitToView: { padding: 24, extent: 'rendered' }
     }).finished
     const routes = engine.getLayoutArtifacts().edgeRoutes?.length ?? 0
     setActive('elk')
@@ -224,7 +231,7 @@ async function runBuiltin(mode: 'dagre' | 'radial'): Promise<void> {
       : dagre
     await engine.startLayout(layout, {
       measureNodes: { padding: 10 },
-      fitToView: { padding: 48, extent: 'rendered' }
+      fitToView: { padding: 24, extent: 'rendered' }
     }).finished
     if (!radial)
       metric('#metric-dagre').textContent = ms(performance.now() - started)
