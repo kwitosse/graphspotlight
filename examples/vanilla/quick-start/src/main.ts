@@ -1,14 +1,16 @@
 /// <reference types="vite/client" />
-import type { GraphId, RawGraph } from '@graphspotlight/core'
+import type { GraphId } from '@graphspotlight/core'
 import {
   colors,
   darkColors,
+  dependencyGraphLabel,
   dependencyText,
   firstDependency,
   graph,
   prefersDark,
   watchColorScheme,
-  withPayments
+  withPayments,
+  type StarterGraph
 } from '../../../shared/quick-start'
 import { mountGraph } from './mount-graph'
 import './style.css'
@@ -16,12 +18,20 @@ import './style.css'
 const container = document.querySelector<HTMLElement>('#graph')!
 const output = document.querySelector<HTMLOutputElement>('#clicked')!
 const status = document.querySelector<HTMLElement>('#updated-text')!
-let data: RawGraph = graph
+const inspect = document.querySelector<HTMLButtonElement>('#inspect')!
+const payments = document.querySelector<HTMLButtonElement>('#payments')!
+const dependencyButtons = new Map<GraphId, HTMLButtonElement>([
+  [firstDependency, inspect]
+])
+let data: StarterGraph = graph
 let selected: GraphId | undefined
 const show = (id: GraphId | undefined) => {
   selected = id
   output.value =
     id === undefined ? 'Select a dependency.' : dependencyText(data, id)
+  for (const [edgeId, button] of dependencyButtons) {
+    button.setAttribute('aria-pressed', String(edgeId === id))
+  }
 }
 const report = (error: unknown) => {
   output.textContent = String(error)
@@ -44,25 +54,35 @@ try {
   })
   const controls = new AbortController()
   const options = { signal: controls.signal }
-  const inspect = document.querySelector<HTMLButtonElement>('#inspect')!
-  inspect.addEventListener(
-    'click',
-    () => view.selectDependency(firstDependency),
-    options
-  )
-  const payments = document.querySelector<HTMLButtonElement>('#payments')!
+  function bindDependencyButton(id: GraphId, button: HTMLButtonElement) {
+    button.setAttribute('aria-pressed', String(selected === id))
+    button.addEventListener('click', () => view.selectDependency(id), options)
+  }
+  function appendDependencyButtons() {
+    for (const { id } of data.edges) {
+      if (dependencyButtons.has(id)) continue
+      const button = document.createElement('button')
+      button.type = 'button'
+      button.textContent = `Inspect ${dependencyText(data, id)}`
+      bindDependencyButton(id, button)
+      dependencyButtons.set(id, button)
+      output.before(button)
+    }
+  }
+  bindDependencyButton(firstDependency, inspect)
+  appendDependencyButtons()
   payments.addEventListener(
     'click',
     () => {
       try {
         view.load(withPayments)
         data = withPayments
-        container.setAttribute(
-          'aria-label',
-          'Gateway connects to Orders, which connects to Database and Payments'
-        )
+        container.setAttribute('aria-label', dependencyGraphLabel(data))
+        appendDependencyButtons()
         status.textContent = 'Payments added.'
-        if (document.activeElement === payments) inspect.focus()
+        if (document.activeElement === payments) {
+          inspect.focus({ preventScroll: true })
+        }
         payments.disabled = true
       } catch (error) {
         report(error)

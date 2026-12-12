@@ -734,7 +734,13 @@
 }
 
 .quick-start iframe {
-  height: 395px;
+  height: 465px;
+}
+
+@media (max-width: 640px) {
+  .quick-start iframe {
+    height: 575px;
+  }
 }
 
 .catalog-entry {
