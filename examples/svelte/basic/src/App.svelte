@@ -28,6 +28,12 @@
     graph = next
   }
   function ready(engine: GraphEngine) {
+    // Frame the node bodies and their labels, including after a phone rotates.
+    const fit = () => engine.fitToView({ padding: 36, extent: 'rendered' })
+    engine.onLifecycle('layout:completed', fit)
+    engine.onLifecycle('render:after', ({ reasons }) => {
+      if (reasons.includes('resize')) fit()
+    })
     window.graphspotlightExample = engine
   }
 </script>
