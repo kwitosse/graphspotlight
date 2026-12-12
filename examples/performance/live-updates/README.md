@@ -83,7 +83,7 @@ events whose sequences are supplied by an accepted snapshot.
 The request deadline and recovery status show the retry state and the
 last completed recovery.
 
-Browser measurements and assertions about camera, selection, and expanded
-groups belong to the follow-up for [#294](https://github.com/kwitosse/graphspotlight/issues/294).
+Browser verification is still pending for update and input latency and for
+preserving camera, selection, and expanded groups.
 The [performance workbench](../README.md) documents the existing comparison
 method for fixture, runtime, and measurement reporting.
