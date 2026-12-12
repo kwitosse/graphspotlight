@@ -1,3 +1,4 @@
+import { networkTheme, networkStates } from '../../../shared/quick-start.js'
 import { createGraphEngine } from '@graphspotlight/engine'
 import { attachGraphInput } from '@graphspotlight/interactions'
 import {
@@ -21,18 +22,17 @@ import './style.css'
 
 const container = document.querySelector<HTMLDivElement>('#graph')!
 const output = document.querySelector<HTMLOutputElement>('#picked')!
-const renderer = new DemoShellRenderer()
+const renderer = new DemoShellRenderer({ labels: { mode: 'all', minZoom: 0 } })
 const engine = createGraphEngine({
   graph: {
     nodes: BUILT_IN_NODE_SHAPES.map((shape, index) => ({
       id: shape,
-      label: shape,
+      label: shape === 'rounded-rect' ? 'rounded rect' : shape,
       position: { x: (index - 1.5) * 110, y: 0 },
       attributes: {
         [GRAPHORA_STYLE_ATTRIBUTE]: {
           shape,
-          radius: 28,
-          fill: ['#2563eb', '#14b8a6', '#8b5cf6', '#f59e0b'][index]!
+          radius: 28
         }
       }
     })),
@@ -70,7 +70,11 @@ const engine = createGraphEngine({
     width: container.clientWidth,
     height: container.clientHeight
   }),
-  theme: { node: { strokeWidth: 2 }, edge: { strokeWidth: 2 } }
+  theme: {
+    ...networkTheme,
+    label: { ...networkTheme.label, fontSize: 13, maxWidth: 64, maxLines: 2 }
+  },
+  interactionStyles: networkStates
 })
 engine.mount(container)
 const stopFit = observeDemoFit(container, engine, () => ({

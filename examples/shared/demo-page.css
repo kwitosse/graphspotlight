@@ -35,7 +35,6 @@
 }
 .example-brand img.brand-signature {
   width: 174px;
-  filter: grayscale(1) contrast(1.45);
 }
 .example-bar nav {
   display: flex;
@@ -392,5 +391,137 @@ body[data-example-id$='-quick-start'] output {
 :root[data-storybook-embed='explorer'] .explorer-header > :is(.brand, div),
 :root[data-storybook-embed='explorer'] .journey-entry,
 :root[data-storybook-embed] #app:has(> .layout #scene) > .demo-header {
+  display: none;
+}
+
+.tour-step,
+[data-guided-tour] .tour-step ~ .demo-prompt {
+  display: none;
+}
+[data-guided-tour] .tour-step {
+  display: flex;
+  align-items: center;
+  gap: 10px 24px;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  padding: 4px 0;
+}
+.tour-step > div {
+  flex: 1 1 32rem;
+  max-width: 76ch;
+}
+.tour-step b {
+  font-size: 16px;
+  letter-spacing: -0.02em;
+}
+.tour-step .step-index {
+  display: inline-block;
+  color: var(--product-accent);
+  font: 650 13px var(--product-mono);
+  margin-right: 12px;
+}
+.tour-step p {
+  margin-top: 4px;
+}
+.tour-step nav {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px clamp(14px, 2vw, 24px);
+}
+.tour-step nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+.tour-step nav a:last-child {
+  padding: 0 14px;
+  background: var(--product-accent);
+  color: var(--product-on-accent);
+  border-radius: var(--product-radius);
+}
+.tour-step nav a:last-child:hover {
+  background: var(--product-hover);
+}
+.tour-step nav a:focus-visible {
+  outline: 3px solid var(--product-focus);
+  outline-offset: 3px;
+}
+@media (max-width: 500px) {
+  .tour-step nav a {
+    font-size: 13px;
+  }
+  .tour-step nav a:last-child {
+    padding-inline: 10px;
+  }
+  .tour-step b {
+    display: block;
+  }
+}
+/* The tour already explains the task. Keep the active graph above the fold. */
+[data-guided-tour] [data-example-id='vanilla-layout-lab'] main > h1 + p,
+[data-guided-tour] [data-example-id='react-explorer'] .journey-entry,
+[data-guided-tour]
+  [data-example-id='react-explorer']
+  .explorer-header
+  :is(nav, p) {
+  display: none;
+}
+
+.chapter-footer {
+  display: flex;
+  align-items: stretch;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  width: min(1220px, calc(100% - 32px));
+  margin: 32px auto;
+  padding: 18px 0;
+  gap: 20px;
+  border-top: 1px solid var(--product-line);
+  background: var(--product-page);
+  font: 600 15px/1.5 var(--product-font);
+}
+.chapter-footer a {
+  display: block;
+  color: var(--product-text);
+  text-decoration: none;
+  min-height: 44px;
+}
+.chapter-footer span {
+  display: block;
+  color: var(--product-accent);
+  font: 600 13px/1.6 var(--product-mono);
+}
+.chapter-footer a:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.chapter-footer a:focus-visible {
+  outline: 3px solid var(--product-focus);
+  outline-offset: 3px;
+}
+.chapter-footer .chapter-index {
+  order: 1;
+  text-align: center;
+}
+.chapter-footer a[rel='next'] {
+  order: 2;
+  text-align: right;
+}
+.chapter-footer a[rel] {
+  flex: 1;
+}
+@media (max-width: 680px) {
+  .chapter-footer .chapter-index {
+    order: -1;
+    width: 100%;
+    text-align: left;
+  }
+  .chapter-footer {
+    gap: 12px;
+    font-size: 14px;
+  }
+}
+:is([data-guided-tour], [data-storybook-embed]) .chapter-footer {
   display: none;
 }

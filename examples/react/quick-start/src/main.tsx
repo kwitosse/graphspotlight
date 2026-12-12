@@ -3,16 +3,21 @@ import * as React from 'react'
 import { createRoot } from 'react-dom/client'
 import { createCircularLayout } from '@graphspotlight/layouts'
 import { Graph, type GraphRef } from '@graphspotlight/react'
-import type { GraphId, RawGraph } from '@graphspotlight/core'
+import type { GraphId } from '@graphspotlight/core'
 import {
+  createServiceRenderer,
   colors,
   darkColors,
+  dependencyGraphLabel,
   dependencyText,
   firstDependency,
   graph,
+  interactionStyles,
   prefersDark,
+  starterFit,
   watchColorScheme,
-  withPayments
+  withPayments,
+  type StarterGraph
 } from '../../../shared/quick-start'
 import './style.css'
 
@@ -21,7 +26,7 @@ const layout = createCircularLayout({ preserveExistingPositions: true })
 function App() {
   const view = React.useRef<GraphRef>(null)
   const inspect = React.useRef<HTMLButtonElement>(null)
-  const [data, setData] = React.useState<RawGraph>(graph)
+  const [data, setData] = React.useState<StarterGraph>(graph)
   const [edge, setEdge] = React.useState<GraphId>()
   const [error, setError] = React.useState('')
   // A new theme keeps the selection and camera with graphUpdatePolicy="preserve".
@@ -31,30 +36,34 @@ function App() {
   React.useEffect(() => {
     const engine = view.current?.getEngine()
     return engine?.onLifecycle('render:after', ({ reasons }) => {
-      if (reasons.includes('resize'))
-        engine.fitToView({ padding: 24, extent: 'rendered' })
+      if (reasons.includes('resize')) engine.fitToView(starterFit)
     })
   }, [dark])
-  const inspectFirst = () => {
-    view.current?.setSelection({ selectedEdgeIds: [firstDependency] })
-    setEdge(firstDependency)
+  const inspectDependency = (id: GraphId) => {
+    view.current?.setSelection({ selectedEdgeIds: [id] })
   }
   return (
     <>
       <Graph
         ref={view}
+        rendererFactory={createServiceRenderer}
         graph={data}
         graphUpdatePolicy="preserve"
         layout={layout}
+        interactionStyles={interactionStyles}
         theme={dark ? darkColors : colors}
-        fitToViewOnLayout={{ padding: 24, extent: 'rendered' }}
+        fitToViewOnLayout={starterFit}
         className="graph"
-        ariaLabel="Service dependencies"
+        ariaLabel={dependencyGraphLabel(data)}
         onSelectionChange={({ selectedEdgeIds }) => setEdge(selectedEdgeIds[0])}
         onError={(error) => setError(String(error))}
       />
       <div className="controls">
-        <button ref={inspect} onClick={inspectFirst}>
+        <button
+          ref={inspect}
+          aria-pressed={edge === firstDependency}
+          onClick={() => inspectDependency(firstDependency)}
+        >
           Inspect Gateway → Orders
         </button>
         <button
@@ -62,13 +71,24 @@ function App() {
           disabled={data === withPayments}
           onClick={(event) => {
             if (document.activeElement === event.currentTarget) {
-              inspect.current?.focus()
+              inspect.current?.focus({ preventScroll: true })
             }
             setData(withPayments)
           }}
         >
           Add Payments
         </button>
+        {data.edges
+          .filter(({ id }) => id !== firstDependency)
+          .map(({ id }) => (
+            <button
+              key={id}
+              aria-pressed={edge === id}
+              onClick={() => inspectDependency(id)}
+            >
+              Inspect {dependencyText(data, id)}
+            </button>
+          ))}
         <output id="clicked">
           {error ||
             (edge === undefined

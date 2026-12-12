@@ -1,5 +1,8 @@
 <h1 align="center">
-  <img src=".github/media/graphspotlight-mark.png" width="32" height="32" alt="" />
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset=".github/media/graphspotlight-mark-dark.png" />
+    <img src=".github/media/graphspotlight-mark.png" width="32" height="32" alt="" />
+  </picture>
   GraphSpotlight
 </h1>
 
@@ -73,12 +76,21 @@ edit the [records shared by both starters](examples/shared/quick-start.ts).
 
 ## What you can build
 
-| Example                                                   | Try it                                                |
-| --------------------------------------------------------- | ----------------------------------------------------- |
-| [Dependency Explorer](examples/react/explorer)            | Filter services and trace a path between two of them. |
-| [Network topology](examples/vanilla/network-topology)     | Inspect devices drawn with custom SVG symbols.        |
-| [Structural layouts](examples/vanilla/structural-layouts) | Compare layouts using measured node sizes.            |
-| [Image export](examples/vanilla/image-export)             | Save a graph as PNG or standalone SVG.                |
+After you [build the full site](#develop-locally), open
+`/gallery/#examples` and select **Start the six-step tour**.
+Each stop opens a working example with its source and a task to try.
+
+| Step                                              | Try it                                                                  |
+| ------------------------------------------------- | ----------------------------------------------------------------------- |
+| 1 · [Connect](examples/vanilla/quick-start)       | Select the call from Gateway to Orders, then add Payments.              |
+| 2 · [Map data](examples/vanilla/first-graph)      | Rename a service in JSON without changing its connections.              |
+| 3 · [Arrange](examples/vanilla/layout-lab)        | Load neighbors and compare how different layouts make room.             |
+| 4 · [Filter](examples/vanilla/composable-filters) | Isolate the frontend, then bring back the rest of the network.          |
+| 5 · [Trace](examples/react/explorer)              | Follow the path from Storefront to Payments in the Dependency Explorer. |
+| 6 · [Export](examples/vanilla/image-export)       | Compare a PNG of the viewport with an export of the whole graph.        |
+
+For a specific project, [investigate an outage across teams](examples/vanilla/team-lanes),
+[map service locations](examples/geo-maplibre) or [import your own CSV](examples/vanilla/csv-import).
 
 [Vanilla examples](examples/vanilla) · [React examples](examples/react) · [Developer guides](docs/guides)
 

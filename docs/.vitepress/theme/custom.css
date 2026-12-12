@@ -49,7 +49,6 @@
   width: 178px;
   height: auto;
   margin-right: 0;
-  filter: grayscale(1) contrast(1.45);
 }
 .VPNav .VPNavBar {
   background: var(--product-page);
@@ -392,31 +391,58 @@
 .example-catalog {
   display: grid;
   gap: 56px;
-  margin-top: 32px;
+  margin-top: 20px;
 }
 
 .example-section {
+  scroll-margin-top: calc(var(--vp-nav-height) + 60px);
   padding-top: 8px;
 }
 
 .example-section-heading {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(195px, 0.95fr);
-  gap: 24px;
+  display: flex;
+  gap: 12px;
   align-items: baseline;
-  border-bottom: 1px solid var(--vp-c-divider);
-  padding-bottom: 16px;
+  justify-content: space-between;
 }
 
-.example-section-heading h2,
-.example-section-heading p {
+.example-section-heading h2 {
   margin: 0;
   border: 0;
   padding: 0;
 }
 
-.example-section-heading p {
+.example-section-heading a {
+  font-size: 14px;
+  white-space: nowrap;
+  padding-block: 6px;
+}
+
+.example-section > p {
   color: var(--vp-c-text-2);
+  margin: 4px 0 20px;
+}
+
+.example-platform {
+  color: var(--product-accent);
+  font: 600 12px/1.5 var(--product-mono);
+  margin-bottom: 6px;
+}
+
+.example-card details {
+  margin-top: 6px;
+}
+
+.example-card summary {
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--product-muted);
+  padding-block: 8px;
+}
+
+.example-card summary:hover {
+  color: var(--product-accent);
 }
 
 .example-grid {
@@ -464,7 +490,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  margin: 18px 0 0 !important;
+  margin: 4px 0 !important;
   padding: 0 !important;
 }
 
@@ -507,7 +533,6 @@
 }
 
 @media (max-width: 720px) {
-  .example-section-heading,
   .example-grid {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -708,7 +733,13 @@
 }
 
 .quick-start iframe {
-  height: 395px;
+  height: 465px;
+}
+
+@media (max-width: 640px) {
+  .quick-start iframe {
+    height: 575px;
+  }
 }
 
 .catalog-entry {
@@ -725,21 +756,90 @@
 }
 .catalog-entry .catalog-open {
   padding: 0 14px;
-  border-radius: 8px;
+  gap: 8px;
+  min-height: 44px;
+  border-radius: var(--product-radius);
   color: var(--product-on-accent);
   background: var(--product-accent);
   font-weight: 650;
   text-decoration: none;
 }
-.catalog-jumps {
-  display: flex;
-  gap: 4px 14px;
-  flex-wrap: wrap;
+.catalog-entry .catalog-open:hover {
+  background: var(--product-hover);
+  color: var(--product-on-accent);
 }
+.catalog-platforms {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  border-block: 1px solid var(--product-line);
+  padding-block: 12px;
+}
+.catalog-platforms a,
 .catalog-jumps a {
-  min-height: 32px;
-  align-content: center;
+  display: flex;
+  align-items: center;
   font-size: 14px;
+  font-weight: 600;
+  min-height: 40px;
+  padding: 6px 12px;
+  border-radius: var(--product-radius);
+  text-decoration: none;
+  color: var(--product-text);
+}
+.catalog-platforms a[aria-current],
+.catalog-platforms a:hover,
+.catalog-jumps a:hover {
+  color: var(--product-accent);
+  background: var(--product-active);
+}
+.catalog-tasks summary {
+  cursor: pointer;
+  padding-block: 12px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--product-accent);
+}
+
+.catalog-jumps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px 8px;
+}
+
+.catalog-jumps a {
+  background: var(--product-subtle);
+  justify-content: space-between;
+  line-height: 1.4;
+  gap: 4px;
+}
+.catalog-jumps span {
+  font: 500 13px/1 var(--product-mono);
+  color: var(--product-muted);
+}
+@media (max-width: 640px) {
+  .catalog-entry {
+    column-gap: 12px;
+    margin-bottom: 12px;
+  }
+  .catalog-entry a:not(.catalog-open) {
+    font-size: 13px;
+  }
+  .catalog-platforms {
+    padding-block: 6px;
+  }
+  .catalog-jumps {
+    grid-template-columns: 1fr 1fr;
+    column-gap: 6px;
+  }
+  .catalog-jumps a,
+  .catalog-platforms a {
+    padding-inline: 6px;
+    font-size: 13px;
+  }
+  .catalog-jumps span {
+    display: none;
+  }
 }
 .example-actions .example-action:not(.example-action-primary) {
   border-color: transparent;

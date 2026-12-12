@@ -55,7 +55,9 @@ void main()
 
 async function main(): Promise<void> {
   let detachAnnotations: (() => void) | undefined
-  const renderer = new DemoShellRenderer()
+  const renderer = new DemoShellRenderer({
+    labels: { mode: 'placement', minZoom: 0, collisionPadding: 2 }
+  })
   const engine = createGraphEngine({
     graph: {
       nodes: [
@@ -89,7 +91,7 @@ async function main(): Promise<void> {
         },
         {
           id: 'export',
-          label: 'Export <&>',
+          label: 'PNG & SVG',
           attributes: {
             [GRAPHORA_STYLE_ATTRIBUTE]: { fill: stageColors.output }
           }
@@ -463,7 +465,7 @@ async function main(): Promise<void> {
           shape: 'arrow'
         }
       ],
-      source: `Graphora image-export example · fictional pipeline · source revision ${revision}`,
+      source: `GraphSpotlight image-export example · fictional pipeline · source revision ${revision}`,
       colors: frameColors
     }).then(
       (frame) => {

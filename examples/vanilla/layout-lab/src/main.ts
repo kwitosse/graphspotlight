@@ -68,7 +68,9 @@ const actions: Record<LabAction, HTMLButtonElement> = {
 const lifetime = new AbortController()
 const listeners = { signal: lifetime.signal }
 const pins = new Set<string>()
-const renderer = new DemoShellRenderer()
+const renderer = new DemoShellRenderer({
+  labels: { mode: 'placement', minZoom: 0, collisionPadding: 2 }
+})
 const engine = createGraphEngine({
   graph: initialLabGraph(),
   renderer,

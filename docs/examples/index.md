@@ -1,23 +1,17 @@
 ---
 title: Examples
-description: Runnable GraphSpotlight examples for building, arranging and exploring graphs.
+description: Explore GraphSpotlight by task, from connecting three services to working with large graphs. Run each demo and read its source.
 aside: false
 ---
 
 # Examples
 
-Browse runnable examples by framework, or search the gallery by feature. Each demo links to its guide and the source file served with this build.
+Pick a task, run the demo and see how it works in the source code.
 
 <nav class="catalog-entry" aria-label="Explore examples">
-  <a class="catalog-open" href="/gallery/#examples" target="_self">Search the visual gallery</a>
+  <a class="catalog-open" href="/vanilla/quick-start/index.html?tour=1" target="_self">Take the six-step tour <span aria-hidden="true">→</span></a>
+  <a href="/gallery/#examples" target="_self">Search the visual gallery</a>
   <a href="/docs/getting-started/">Build your first graph</a>
-</nav>
-
-<nav class="catalog-jumps" aria-label="Example sections">
-  <a href="#vanilla">Vanilla TypeScript</a>
-  <a href="#react">React</a>
-  <a href="#vue">Vue</a>
-  <a href="#performance">Performance</a>
 </nav>
 
 <ExampleCatalog />

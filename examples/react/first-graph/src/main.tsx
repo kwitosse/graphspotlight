@@ -4,6 +4,7 @@ import { createRoot } from 'react-dom/client'
 import { createCircularLayout } from '@graphspotlight/layouts'
 import { Graph, type GraphRef } from '@graphspotlight/react'
 import {
+  createServiceRenderer,
   graphFromText,
   graphMessage,
   initialRecords,
@@ -16,7 +17,10 @@ import './style.css'
 
 const initialText = JSON.stringify(initialRecords, null, 2)
 const initialGraph = graphFromText(initialText)
-const layout = createCircularLayout({ radius: 120 })
+const layout = createCircularLayout({
+  radius: 120,
+  startAngle: (5 * Math.PI) / 6
+})
 const theme = themes.blue // Choose themes.teal for a different default node color.
 
 function App(): React.ReactElement {
@@ -51,6 +55,7 @@ function App(): React.ReactElement {
     <>
       <Graph
         ref={view}
+        rendererFactory={createServiceRenderer}
         graph={graph}
         layout={layout}
         fitToViewOnLayout={{ padding: 48 }}

@@ -25,7 +25,8 @@ export function createDirectedPairKey(
   sourceKey: InternalGraphId,
   targetKey: InternalGraphId
 ): string {
-  return `${sourceKey}->${targetKey}`
+  // Encode both endpoint boundaries, including any separators within an ID.
+  return JSON.stringify([sourceKey, targetKey])
 }
 
 export function createUndirectedPairKey(
@@ -33,6 +34,6 @@ export function createUndirectedPairKey(
   targetKey: InternalGraphId
 ): string {
   return sourceKey <= targetKey
-    ? `${sourceKey}<->${targetKey}`
-    : `${targetKey}<->${sourceKey}`
+    ? createDirectedPairKey(sourceKey, targetKey)
+    : createDirectedPairKey(targetKey, sourceKey)
 }

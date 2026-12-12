@@ -66,7 +66,7 @@ test.describe('GraphSpotlight landing page', () => {
       'unpublished private preview'
     )
     await expect(page.locator('#examples-list')).toContainText(
-      'React Basic Graph'
+      'Pass a graph as React props'
     )
     for (const width of [320, 390, 720]) {
       await page.setViewportSize({ width, height: 844 })
@@ -89,7 +89,7 @@ test.describe('GraphSpotlight landing page', () => {
     for (const [label, id] of [
       ['Explore dependencies', 'react-explorer'],
       ['Map infrastructure', 'vanilla-geographic-infrastructure'],
-      ['Bundle dense connections', 'vanilla-edge-bundling']
+      ['Investigate an outage', 'vanilla-team-lanes']
     ]) {
       const entry = manifest.examples.find((example) => example.id === id)!
       const link = showcase.getByRole('link', { name: label })

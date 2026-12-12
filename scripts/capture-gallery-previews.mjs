@@ -24,7 +24,7 @@
 //   layout lab) keep their own colour. The card supplies the border.
 // - Output: 640 × 360 WebP at quality 0.85.
 
-/* global console, document, getComputedStyle, scrollY, scrollTo, Image, OffscreenCanvas, btoa -- page.evaluate bodies run in the browser */
+/* global console, window, document, getComputedStyle, scrollY, scrollTo, Image, OffscreenCanvas, btoa -- page.evaluate bodies run in the browser */
 import { Buffer } from 'node:buffer'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import process from 'node:process'
@@ -60,13 +60,75 @@ const openLocalGroups = async (page) => {
     await page.waitForTimeout(900)
   }
 }
-const mapReady = (page) =>
-  page.getByText('Map ready').first().waitFor({ timeout: 30_000 })
-// Both exchange-format demos load the same service multigraph on purpose;
-// the format itself is what differs, so their previews include the source.
-const withSource = ['#graph canvas', '#xml']
+// The whole map, including the basemap attribution, should fill a 16:9 card.
+// Fit all four located services using the demo's camera control.
+const geographic = {
+  width: 1355,
+  fullSurface: true,
+  async ready(page) {
+    await page.getByText('Map ready').first().waitFor({ timeout: 30_000 })
+    await page.locator('#fit').click()
+    await page.locator('#basemap-status:empty').waitFor({ state: 'attached' })
+    await page.waitForLoadState('networkidle')
+  }
+}
+const groupScope = {
+  width: 1000,
+  async ready(page) {
+    for (const team of ['Company', 'Platform']) {
+      await page.getByRole('button', { name: 'Open ' + team }).click()
+    }
+  }
+}
+const savedQuery = {
+  width: 595,
+  ready: (page) => page.locator('[data-preview]').click()
+}
 
 const recipes = {
+  // At thumbnail sizes the labels are easier to read when the SDK fits
+  // a narrow screen before we capture it, instead of shrinking a desktop view.
+  'vanilla-quick-start': { width: 425 },
+  'react-quick-start': { width: 425 },
+  'vanilla-first-graph': { width: 400 },
+  'react-first-graph': { width: 400 },
+  'vanilla-grid-layout': { width: 442 },
+  'vanilla-layout-geometry': { width: 444 },
+  'vanilla-force-layout': { width: 468 },
+  'vanilla-interaction': { width: 380 },
+  'vanilla-csv-import': { width: 410 },
+  'vanilla-data-roundtrip': { width: 410 },
+  'vanilla-basic': { width: 380 },
+  'react-basic': { width: 380 },
+  'react-callbacks': { width: 380 },
+  'vue-basic': { width: 380 },
+  'vanilla-composable-filters': { width: 380 },
+  'vanilla-image-export': {
+    width: 720,
+    surface: ['#exported-image'],
+    async ready(page) {
+      await page.locator('#graph[data-ready="true"]').waitFor()
+      await page.locator('#export-graph').click()
+      await page.locator('#exported-image').waitFor()
+    }
+  },
+  'react-explorer': {
+    async ready(page) {
+      const toggle = page.locator('.path-tools summary')
+      await toggle.click()
+      await page.getByLabel('Path target').selectOption('payments')
+      await page.getByRole('button', { name: 'Show directed path' }).click()
+      if (await page.locator('.path-tools[open]').count()) await toggle.click()
+    }
+  },
+  'vanilla-group-scope': groupScope,
+  'react-group-scope': groupScope,
+  'vanilla-saved-queries': savedQuery,
+  'react-saved-queries': savedQuery,
+  'vanilla-investigations': {
+    width: 705,
+    ready: (page) => page.locator('[data-analysis="weighted-path"]').click()
+  },
   'react-minimap-appearance': {
     maxZoom: 0.6,
     async ready(page) {
@@ -82,12 +144,53 @@ const recipes = {
   // screen-space marker near its world-space annotation.
   'performance-combined-quality': { width: 440 },
   'vanilla-layers': { width: 490 },
-  'vanilla-geographic-infrastructure': { ready: mapReady },
-  'react-geographic-infrastructure': { ready: mapReady },
+  'vanilla-geographic-infrastructure': geographic,
+  'react-geographic-infrastructure': geographic,
+  'vanilla-team-lanes': {
+    width: 850,
+    async ready(page) {
+      await page.locator('#direction').click()
+      await page.locator('#graph[data-ready="true"]').waitFor()
+    }
+  },
+  'vanilla-edge-bundling': {
+    // One branch reveals the shared stems between the four clouds.
+    width: 1010,
+    ready: (page) => page.locator('#filter').click()
+  },
+  'vanilla-waterpipe': {
+    width: 595,
+    async ready(page) {
+      // Separate the parallel links from the loopback and show a partial fill.
+      await page.locator('#link').selectOption('wan')
+      await page.locator('#utilization').fill('55')
+      await page.evaluate(() =>
+        window.waterpipeDemo.moveNode('core', -10, -120)
+      )
+      await page.locator('#fit').click()
+    }
+  },
+  'vanilla-structural-layouts': {
+    width: 455,
+    ready: (page) => page.locator('#radial').click()
+  },
+  'vanilla-what-if': {
+    width: 1120,
+    async ready(page) {
+      await page.locator('#start').click()
+      await page
+        .locator('#node-toggles button')
+        .filter({ hasText: 'Load balancer A' })
+        .click()
+    }
+  },
   'vanilla-local-groups': { ready: openLocalGroups },
   'react-local-groups': { ready: openLocalGroups },
-  'vanilla-graphml': { surface: withSource },
-  'vanilla-gexf': { surface: withSource }
+  // Both importers load the same graph. Keep their XML editors outside the
+  // crop so parallel arrows and the undirected peer remain readable.
+  'vanilla-graphml': { width: 405 },
+  'vanilla-gexf': { width: 405 },
+  'vanilla-elk-layout': { width: 670 }
 }
 
 function surfaceBox(page, selectors) {
@@ -160,9 +263,22 @@ async function stableShot(page, clip) {
   }
 }
 
-async function compose(composer, png, maxZoom = MAX_ZOOM) {
+async function compose(
+  composer,
+  png,
+  { maxZoom = MAX_ZOOM, fullSurface = false }
+) {
   const dataUrl = await composer.evaluate(
-    async ({ src, WIDTH, HEIGHT, DPR, MAX_ZOOM, PADDING, PANEL }) => {
+    async ({
+      src,
+      WIDTH,
+      HEIGHT,
+      DPR,
+      MAX_ZOOM,
+      PADDING,
+      PANEL,
+      fullSurface
+    }) => {
       const image = new Image()
       image.src = src
       await image.decode()
@@ -217,7 +333,7 @@ async function compose(composer, png, maxZoom = MAX_ZOOM) {
 
       // Uniform background for near-white surfaces.
       const luminance = (bg[0] + bg[1] + bg[2]) / 3
-      const target = luminance > 238 ? PANEL : bg
+      const target = !fullSurface && luminance > 238 ? PANEL : bg
       if (target !== bg) {
         for (let i = 0; i < data.length; i += 4) {
           const distance =
@@ -251,6 +367,11 @@ async function compose(composer, png, maxZoom = MAX_ZOOM) {
       octx.fillRect(0, 0, WIDTH, HEIGHT)
       octx.imageSmoothingEnabled = true
       octx.imageSmoothingQuality = 'high'
+      if (fullSurface) {
+        winW = Math.max(w, h * (WIDTH / HEIGHT))
+        sx = (w - winW) / 2
+        sy = (h - winW * (HEIGHT / WIDTH)) / 2
+      }
       const scale = WIDTH / winW
       octx.drawImage(
         source,
@@ -278,6 +399,7 @@ async function compose(composer, png, maxZoom = MAX_ZOOM) {
       HEIGHT,
       DPR,
       MAX_ZOOM: maxZoom,
+      fullSurface,
       PADDING,
       PANEL
     }
@@ -324,7 +446,7 @@ for (const example of selected) {
     const box = await surfaceBox(page, recipe.surface)
     if (!box) throw new Error('No graph surface found')
     const png = await stableShot(page, box)
-    const webp = await compose(composer, png, recipe.maxZoom)
+    const webp = await compose(composer, png, recipe)
     await writeFile(new URL(`${example.id}.webp`, outputDir), webp)
     if (errors.length) throw new Error(`Page errors: ${errors.join('; ')}`)
     console.log(`✓ ${example.id} (${webp.length} bytes)`)

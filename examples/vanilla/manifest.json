@@ -4,7 +4,7 @@
       "id": "vanilla-waterpipe",
       "title": "Waterpipe · Network Utilization",
       "section": "vanilla",
-      "description": "Compare link capacity and utilization, inspect directional routes, and export the graph as a PNG.",
+      "description": "Spot spare capacity on a link, change its load and export the updated network as a PNG.",
       "features": [
         "canvas-renderer",
         "graph-input",
@@ -37,7 +37,7 @@
       "id": "vanilla-network-topology",
       "title": "Network Topology · SVG Nodes",
       "section": "vanilla",
-      "description": "A network of two routers and three switches rendered from bundled SVG files, with automatic image loading, device selection, pan/zoom and PNG export.",
+      "description": "Tell routers from switches by their SVG symbols. Select a device to inspect its role.",
       "features": [
         "canvas-renderer",
         "graph-input",
@@ -75,7 +75,7 @@
       "id": "vanilla-geographic-infrastructure",
       "title": "Geographic Infrastructure",
       "section": "vanilla",
-      "description": "Follow the Berlin gateway’s links across a map of service locations.",
+      "description": "Start at the Berlin gateway and switch from map to topology to see which sites are directly connected.",
       "features": ["geo-maplibre", "selection", "saved-views", "graph-input"],
       "path": "examples/geo-maplibre/vanilla",
       "sourcePath": "examples/geo-maplibre/vanilla/src/main.ts",
@@ -101,7 +101,7 @@
       "id": "vanilla-local-groups",
       "title": "Local Group Layouts",
       "section": "vanilla",
-      "description": "Open nested groups while outside services keep their positions.",
+      "description": "Expand a team and enlarge an API card. See which nearby services need to move to make room.",
       "features": [
         "expand-collapse",
         "measured-layout",
@@ -133,7 +133,7 @@
       "id": "vanilla-group-scope",
       "title": "Enter a Group as Its Own View",
       "section": "vanilla",
-      "description": "Open a nested team as its own view, follow the group path back and recover the previous camera, filters and focus.",
+      "description": "Step inside Platform and Payments, then return to the same position in the overview.",
       "features": [
         "expand-collapse",
         "composable-filters",
@@ -165,7 +165,7 @@
       "id": "vanilla-layout-updates",
       "title": "Explicit Layout Update Policy",
       "section": "vanilla",
-      "description": "Add neighbors to Gateway while keeping held nodes in place.",
+      "description": "Load more services around Gateway and bring just the new arrivals into view.",
       "features": [
         "canvas-renderer",
         "custom-layers",
@@ -201,7 +201,7 @@
       "id": "vanilla-layout-lab",
       "title": "Layout Lab",
       "section": "vanilla",
-      "description": "Compare three ways to make room for new services in an existing graph.",
+      "description": "Preview how a growing network changes when you rearrange all nodes or keep existing ones in place.",
       "features": ["canvas-renderer", "measured-layout", "graph-input"],
       "path": "examples/vanilla/layout-lab",
       "sourcePath": "examples/vanilla/layout-lab/src/main.ts",
@@ -227,7 +227,7 @@
       "id": "vanilla-version-comparison",
       "title": "Source Revision Comparison",
       "section": "vanilla",
-      "description": "Compare two releases of the same service graph.",
+      "description": "Find new, removed and changed services. Distinguish a real dependency change from a node that just moved.",
       "features": [
         "graph-input",
         "canvas-renderer",
@@ -259,7 +259,7 @@
       "title": "Compact Subtree Packing",
       "section": "vanilla",
       "task": "layout-styling",
-      "description": "Compare whole-subtree intervals and compact packing using the same measured HTML service cards.",
+      "description": "Compare how much space two branches need when each level accounts for the size of its cards.",
       "features": [
         "subtree-packing",
         "tree-layout",
@@ -292,7 +292,7 @@
       "id": "vanilla-structural-layouts",
       "title": "Measured Structural Layouts",
       "section": "vanilla",
-      "description": "Arrange measured service cards as rings, forests or a constrained DAG.",
+      "description": "Compare rings based on distance with rings based on the number of links each service has.",
       "features": [
         "canvas-renderer",
         "radial-layout",
@@ -327,7 +327,7 @@
       "id": "vanilla-team-lanes",
       "title": "Team Lanes",
       "section": "vanilla",
-      "description": "Arrange services in one lane per owning team, with dependency stages as columns, and see which teams an outage reaches.",
+      "description": "Select a database to see which teams depend on it. Each lane represents a different owner.",
       "features": [
         "canvas-renderer",
         "constrained-dag-layout",
@@ -361,7 +361,7 @@
       "id": "vanilla-dependency-flow",
       "title": "Dependency Investigation Journey",
       "section": "vanilla",
-      "description": "Trace a dependency from Web to API gateway, then bring more services into view.",
+      "description": "Load another page of neighbors and identify the exact links that bring you back to the start.",
       "features": [
         "canvas-renderer",
         "selection",
@@ -395,7 +395,7 @@
       "id": "vanilla-investigations",
       "title": "Exact Dependency Investigations",
       "section": "vanilla",
-      "description": "Use edge costs to find a route through a service network.",
+      "description": "Compare routes from Web to Archive using the weights on the links, then inspect the chosen edges.",
       "features": [
         "canvas-renderer",
         "directed-graph",
@@ -427,7 +427,7 @@
       "id": "vanilla-what-if",
       "title": "What-if Network Outages",
       "section": "vanilla",
-      "description": "Disable a link to see which targets stay reachable, how long the fastest route takes, and how much the network can deliver to each target.",
+      "description": "Disable links in a network and check whether traffic can still reach its destination.",
       "features": [
         "canvas-renderer",
         "directed-graph",
@@ -469,7 +469,7 @@
       "id": "vanilla-edge-bundling",
       "title": "Inspectable Edge Corridors",
       "section": "vanilla",
-      "description": "Merge traces into shared corridors while keeping each connection inspectable.",
+      "description": "Bundle lines that share a route, then inspect exactly which links travel together.",
       "features": [
         "canvas-renderer",
         "edge-bundling",
@@ -501,7 +501,7 @@
       "id": "vanilla-exploration",
       "title": "Accessible Exploration",
       "section": "vanilla",
-      "description": "Explore the same services in the graph and in a keyboard-accessible list.",
+      "description": "Find API in a keyboard-accessible list and follow the same selection on the canvas.",
       "features": [
         "canvas-renderer",
         "selection",
@@ -535,7 +535,7 @@
       "id": "vanilla-basic",
       "title": "Basic Vanilla Graph",
       "section": "vanilla",
-      "description": "Render a four-node directed graph from plain TypeScript data.",
+      "description": "Trace a job from API to Worker and Database. Inspect what runs each time the canvas redraws.",
       "features": [
         "graph-input",
         "canvas-renderer",
@@ -568,7 +568,7 @@
       "id": "vanilla-data-roundtrip",
       "title": "Data Roundtrip",
       "section": "vanilla",
-      "description": "Reload editable JSON and reconcile service data without discarding known positions.",
+      "description": "Add a neighbor, edit the serialized JSON and load it back into the graph.",
       "features": [
         "graph-input",
         "business-data-builder",
@@ -601,7 +601,7 @@
       "id": "vanilla-force-layout",
       "title": "Force Layout",
       "section": "vanilla",
-      "description": "Arrange services using attraction and repulsion around a hub.",
+      "description": "Drag a node in a running force layout and compare how stronger links pull services together.",
       "features": [
         "force-layout",
         "fit-to-view",
@@ -635,7 +635,7 @@
       "id": "vanilla-grid-layout",
       "title": "Grid Layout",
       "section": "vanilla",
-      "description": "Place eight services in a regular grid and follow their directed pipeline.",
+      "description": "Follow work from Ingest to Release across a grid and spot dependencies that jump between rows.",
       "features": ["grid-layout", "no-overlap", "fit-to-view"],
       "path": "examples/vanilla/grid-layout",
       "sourcePath": "examples/vanilla/grid-layout/src/main.ts",
@@ -661,7 +661,7 @@
       "id": "vanilla-layout-geometry",
       "title": "Measured Layout Geometry",
       "section": "vanilla",
-      "description": "Compare layout spacing for service nodes with different shapes and sizes.",
+      "description": "Crowd service cards together, then use their measured sizes to make room for each one.",
       "features": [
         "canvas-renderer",
         "hierarchical-layout",
@@ -694,7 +694,7 @@
       "id": "vanilla-interaction",
       "title": "Interaction",
       "section": "vanilla",
-      "description": "Select and move services directly on the graph.",
+      "description": "Rearrange one node by dragging it, then draw a region to select several at once.",
       "features": [
         "hover",
         "click-selection",
@@ -727,7 +727,7 @@
       "id": "vanilla-custom-styles",
       "title": "Custom Styles",
       "section": "vanilla",
-      "description": "Compare the same graph in light and dark themes and see how styles follow service data.",
+      "description": "Make a route stand out against the surrounding network using custom colors and line styles.",
       "features": ["theme", "style-attributes", "labels", "style-rules"],
       "path": "examples/vanilla/custom-styles",
       "sourcePath": "examples/vanilla/custom-styles/src/main.ts",
@@ -753,7 +753,7 @@
       "id": "vanilla-visual-recipes",
       "title": "Graph Visual Recipes",
       "section": "vanilla",
-      "description": "Compare ready-to-use styles for the same service data.",
+      "description": "Change the visual recipe to compare service roles and request volume in the same network.",
       "features": ["canvas-renderer", "style-rules", "graph-input"],
       "path": "examples/vanilla/visual-recipes",
       "sourcePath": "examples/vanilla/visual-recipes/src/main.ts",
@@ -779,7 +779,7 @@
       "id": "vanilla-composable-filters",
       "title": "Composable Filters",
       "section": "vanilla",
-      "description": "Switch visible services while retaining the complete source graph.",
+      "description": "Isolate frontend services, then widen the view without losing track of their positions.",
       "features": [
         "composable-filters",
         "collapsed-relationship-types",
@@ -812,7 +812,7 @@
       "id": "vanilla-temporal-infrastructure",
       "title": "Time Filter and Timeline",
       "section": "vanilla",
-      "description": "Filter a fictional fibre network by UTC time: scrub a timeline or type an exact moment or range, with half-open lifetimes, edges clipped to their endpoints, counted undated records and a saved-view codec.",
+      "description": "Scrub through the network history and see one cabinet take over from another at a precise time.",
       "features": [
         "canvas-renderer",
         "graph-input",
@@ -850,7 +850,7 @@
       "id": "vanilla-clustering",
       "title": "Clustering",
       "section": "vanilla",
-      "description": "Summarize a service network as three colored cluster nodes and one ungrouped Partner.",
+      "description": "Collapse many dependencies into a single weighted link and expand it to inspect the original services.",
       "features": [
         "clustering",
         "derived-graph",
@@ -882,7 +882,7 @@
       "id": "vanilla-expand-collapse",
       "title": "Expand Collapse",
       "section": "vanilla",
-      "description": "One group node stands in for Gateway, Jobs and Cache.",
+      "description": "Expand one group into three services and see which links belong to each service.",
       "features": [
         "expand-collapse",
         "derived-graph",
@@ -914,7 +914,7 @@
       "id": "vanilla-image-export",
       "title": "Image Export",
       "section": "vanilla",
-      "description": "Export the same dependency graph as a viewport image or a whole-graph file.",
+      "description": "Compare the exported image with the live canvas before using it in a report.",
       "features": [
         "image-export",
         "canvas-renderer",
@@ -945,7 +945,7 @@
       "id": "vanilla-node-shapes",
       "title": "Node Shapes",
       "section": "vanilla",
-      "description": "See how routes and arrowheads meet four different node outlines.",
+      "description": "Compare how lines meet circles, polygons and custom shapes at their boundaries.",
       "features": ["canvas-renderer", "style-attributes", "styled-edges"],
       "path": "examples/vanilla/node-shapes",
       "sourcePath": "examples/vanilla/node-shapes/src/main.ts",
@@ -971,7 +971,7 @@
       "id": "vanilla-batch-mutations",
       "title": "Atomic Batch Mutations",
       "section": "vanilla",
-      "description": "Apply related service and connection edits as one atomic change.",
+      "description": "Submit several changes together. See how a rejected batch leaves the last valid graph intact.",
       "features": [
         "batch-mutations",
         "runtime-collections",
@@ -1002,7 +1002,7 @@
       "id": "vanilla-quick-start",
       "title": "Vanilla Quick Start",
       "section": "vanilla",
-      "description": "Inspect a directed dependency, then add Payments while keeping the selection.",
+      "description": "Follow a request from Gateway to Orders. Add Payments and see the new connection appear.",
       "features": [
         "graph-input",
         "canvas-renderer",
@@ -1035,7 +1035,7 @@
       "id": "vanilla-first-graph",
       "title": "Lesson 2: Map records with Vanilla",
       "section": "vanilla",
-      "description": "Turn three service records into a directed graph with TypeScript.",
+      "description": "Edit service records in JSON and reload them to see how IDs become nodes and links.",
       "features": [
         "graph-input",
         "canvas-renderer",
@@ -1067,7 +1067,7 @@
       "id": "vanilla-obstacle-routing",
       "title": "Obstacle-aware Routing",
       "section": "vanilla",
-      "description": "Route service connections around boxes that block a direct path.",
+      "description": "Move an obstacle into a connection and watch the line find a new route around it.",
       "features": [
         "canvas-renderer",
         "obstacle-routing",
@@ -1100,7 +1100,7 @@
       "id": "vanilla-elk-layout",
       "title": "Explore a release pipeline",
       "section": "vanilla",
-      "description": "Compare directed hierarchy, radial hop distance and optional ELK routing on the same measured release pipeline.",
+      "description": "Compare ELK routes around build stages and see where connections meet the edges of each card.",
       "features": [
         "canvas-renderer",
         "hierarchical-layout",
@@ -1133,7 +1133,7 @@
       "id": "vanilla-hop-rings",
       "title": "Explore hop distances",
       "section": "vanilla",
-      "description": "Find the shortest directed route between two services and see which destinations are reachable in each hop ring.",
+      "description": "Read each ring as one more hop from the starting service. Pick a destination to reveal the shortest path.",
       "features": [
         "hop-rings",
         "radial-layout",
@@ -1170,7 +1170,7 @@
       "title": "Compare Network Centrality",
       "section": "vanilla",
       "task": "explore",
-      "description": "Compare degree, PageRank, unweighted betweenness and harmonic reachability on the same district routes.",
+      "description": "Compare which places rank highest by different centrality measures and see how computation limits affect the result.",
       "features": ["bounded-centrality", "canvas-renderer"],
       "path": "examples/vanilla/centrality-comparison",
       "sourcePath": "examples/vanilla/centrality-comparison/src/recipe.ts",
@@ -1197,7 +1197,7 @@
       "id": "vanilla-bounded-traversal",
       "title": "Bounded Dependency Exploration",
       "section": "vanilla",
-      "description": "Trace outgoing dependencies from API within a hop and result limit.",
+      "description": "Increase the hop limit around a service and compare which paths come into reach.",
       "features": [
         "bounded-traversal",
         "canvas-renderer",
@@ -1228,7 +1228,7 @@
       "id": "vanilla-layers",
       "title": "Canvas and HTML Layers",
       "section": "vanilla",
-      "description": "Compare graph-attached annotations with a marker fixed to the screen.",
+      "description": "Zoom in to see which annotations move with the graph and which stay fixed on screen.",
       "features": [
         "canvas-renderer",
         "custom-layers",
@@ -1259,7 +1259,7 @@
       "id": "vanilla-csv-import",
       "title": "Own-data Playground",
       "section": "vanilla",
-      "description": "Turn local service records into a graph without uploading your data.",
+      "description": "Map columns from CSV or TSV to nodes and links. Save the mapping so you can repeat the import.",
       "features": ["csv-import", "canvas-renderer", "directed-graph"],
       "path": "examples/vanilla/csv-import",
       "sourcePath": "examples/vanilla/csv-import/src/main.ts",
@@ -1285,7 +1285,7 @@
       "id": "vanilla-graphml",
       "title": "GraphML Service Exchange",
       "section": "vanilla",
-      "description": "Keep service IDs, typed attributes and edge directions when exchanging GraphML.",
+      "description": "Change a GraphML value, validate the file and test how the importer handles unsupported input.",
       "features": [
         "canvas-renderer",
         "graph-input",
@@ -1317,7 +1317,7 @@
       "id": "vanilla-gexf",
       "title": "GEXF Service Exchange",
       "section": "vanilla",
-      "description": "Keep service IDs, typed attributes and parallel edges when exchanging GEXF.",
+      "description": "Load a service network from GEXF and check what happens if a file uses an unsupported feature.",
       "features": [
         "canvas-renderer",
         "graph-input",
@@ -1349,7 +1349,7 @@
       "id": "vanilla-saved-queries",
       "title": "Bounded Saved Graph Queries",
       "section": "vanilla",
-      "description": "Match services by attribute and trace bounded paths, then save that query.",
+      "description": "Highlight services that match a query and export it to repeat the search later.",
       "features": [
         "canvas-renderer",
         "bounded-traversal",
@@ -1383,7 +1383,7 @@
       "id": "vanilla-documentation-references",
       "title": "Real Documentation References",
       "section": "vanilla",
-      "description": "Find the actual authored references to a topic in 14 MIT documentation files, inspect original link IDs and immutable source lines, and couple the graph with search, details and the shared table.",
+      "description": "Follow a real reference between project documents back to the source line where it was written.",
       "features": [
         "canvas-renderer",
         "directed-graph",
@@ -1417,7 +1417,7 @@
       "id": "vanilla-integration-inspector",
       "title": "Local Integration Inspector",
       "section": "vanilla",
-      "description": "Explain actual synthetic filter and fill contributions, correlate interrupted layout work, and explicitly preview a redacted local support packet without re-evaluating callbacks.",
+      "description": "Record filters and styling rules to see why a node disappeared or which color won.",
       "features": [
         "canvas-renderer",
         "runtime-diagnostics",
@@ -1448,7 +1448,7 @@
       "id": "vanilla-investigation-story",
       "title": "Shareable Investigation Story",
       "section": "vanilla",
-      "description": "Step through a local JSON story of saved views and anchored notes, and see changed data or unknown codecs explained before anything is restored.",
+      "description": "Replay an analysis one step at a time and see what happens when the underlying data changes.",
       "features": [
         "canvas-renderer",
         "saved-views",
@@ -1483,7 +1483,7 @@
       "id": "vanilla-spatial",
       "title": "Spatial Graph · Data-Centre Network",
       "section": "vanilla",
-      "description": "Optional 3D view of a data-centre network with surveyed positions in metres, or the same graph stacked as named network layers. Orbit, pick, list selection and PNG export.",
+      "description": "Find the devices that lose their uplink in a data centre and compare their heights with a flat diagram.",
       "features": [
         "spatial-scene",
         "click-selection",

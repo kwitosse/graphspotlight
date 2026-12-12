@@ -1,4 +1,14 @@
 import { createRawGraphFromRecords } from '@graphspotlight/core'
+import {
+  addServiceMarks,
+  networkTheme,
+  darkNetwork,
+  storageTeal
+} from './quick-start.js'
+import {
+  CanvasGraphRenderer,
+  GRAPHORA_STYLE_ATTRIBUTE
+} from '@graphspotlight/renderer'
 import type { GraphId } from '@graphspotlight/core'
 
 export const initialRecords = {
@@ -46,7 +56,12 @@ export function graphFromText(text: string) {
         }
         return service.name
       },
-      data: (service) => service
+      data: (service) => service,
+      attributes: (service) =>
+        typeof service.name === 'string' &&
+        service.name.trim().toLowerCase() === 'database'
+          ? { [GRAPHORA_STYLE_ATTRIBUTE]: { fill: storageTeal } }
+          : undefined
     },
     edge: {
       source: (dependency) => id(dependency.from),
@@ -62,35 +77,31 @@ export function graphMessage(nodeCount: number): string {
     : `Loaded ${nodeCount} services. Click a node or connection.`
 }
 
-const serviceAppearance = {
-  backgroundColor: '#f8fafc',
-  edge: { stroke: '#526671', strokeWidth: 1.25, arrow: { end: true, size: 9 } },
-  label: { visible: true, fill: '#16252d', fontSize: 13, fontWeight: '600' }
-}
-
 export const themes = {
-  blue: {
-    ...serviceAppearance,
-    node: { fill: '#396a99', stroke: '#274969', radius: 15 }
-  },
-  teal: {
-    ...serviceAppearance,
-    node: { fill: '#347669', stroke: '#1f5149', radius: 15 }
-  }
+  blue: networkTheme,
+  teal: { ...networkTheme, node: { ...networkTheme.node, fill: storageTeal } }
 }
 
-type Theme = (typeof themes)['blue']
-
-/** Keeps the node fill and swaps page-dependent colors for a dark page. */
-export function themeFor(theme: Theme, dark: boolean) {
+export function themeFor(theme: typeof networkTheme, dark: boolean) {
   if (!dark) return theme
   return {
-    ...theme,
-    backgroundColor: '#171d29',
-    node: { ...theme.node, stroke: '#aec1cc', strokeWidth: 1.25 },
-    edge: { ...theme.edge, stroke: '#9ba9bf' },
-    label: { ...theme.label, fill: '#f1f5fb' }
+    ...darkNetwork,
+    node: { ...darkNetwork.node, fill: theme.node.fill }
   }
+}
+
+export function createServiceRenderer() {
+  const renderer = new CanvasGraphRenderer({
+    labels: {
+      mode: 'placement',
+      minZoom: 0,
+      maxPlacementMs: 65,
+      placementGap: 3,
+      collisionPadding: 1
+    }
+  })
+  addServiceMarks(renderer)
+  return renderer
 }
 
 /** True when the page shows a dark color scheme, set by the page or the system. */
