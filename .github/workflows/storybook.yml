@@ -21,7 +21,12 @@ jobs:
          (github.event.pull_request.head.ref == 'integration/private-outage-readme-863b90af' &&
           github.event.pull_request.base.sha == '863b90af7cb97594e163dd2a4aee2023727957f5') ||
          (github.event.pull_request.head.ref == 'release/neutral-candidate-links-55bbe5c' &&
-          github.event.pull_request.base.sha == '55bbe5c00ad237dd11c835ad88cb14e6e4f825e8')) &&
+          github.event.pull_request.base.sha == '55bbe5c00ad237dd11c835ad88cb14e6e4f825e8') ||
+         (github.event.pull_request.number == 304 &&
+          github.event.action == 'synchronize' &&
+          github.event.before == 'c63f29b1e72ca695a4f15338280543bd1ec90d57' &&
+          github.event.pull_request.head.ref == 'design/abzweig-logo-a85c2818' &&
+          github.event.pull_request.base.sha == 'a85c2818aabf7d4130572d66c691f42ff49ae850')) &&
         github.event.pull_request.user.id == 72748048 &&
         github.actor_id == '72748048' &&
         github.triggering_actor == 'kwitosse' &&
@@ -29,7 +34,8 @@ jobs:
         (github.repository_id == '1476540846' &&
          (github.event.pull_request.number == 295 ||
           github.event.pull_request.head.ref == 'integration/private-outage-readme-863b90af' ||
-          github.event.pull_request.head.ref == 'release/neutral-candidate-links-55bbe5c') &&
+          github.event.pull_request.head.ref == 'release/neutral-candidate-links-55bbe5c' ||
+          github.event.pull_request.head.ref == 'design/abzweig-logo-a85c2818') &&
          '["self-hosted","graphspotlight-pr295-authorization-required"]') ||
         '["ubuntu-latest"]'
       ) }}
