@@ -173,6 +173,15 @@ body[data-example-id] h1 {
   color: var(--product-text);
   line-height: 1.16;
 }
+body[data-example-id] main.demo > h1 {
+  margin: 0;
+  font-size: clamp(26px, 2.6vw, 38px);
+}
+body[data-example-id] main.demo > h1 + p {
+  margin: -8px 0 0;
+  color: var(--product-muted);
+  max-width: 72ch;
+}
 .example-task h1 {
   margin: 6px 0;
   font-size: clamp(24px, 2.5vw, 36px);

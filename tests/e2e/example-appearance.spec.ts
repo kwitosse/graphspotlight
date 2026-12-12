@@ -113,3 +113,33 @@ test('the pipeline demo switches its controls live without losing the graph', as
     ).toBe(true)
   }
 })
+
+test('one appearance choice follows a visitor between demos and tools', async ({
+  page
+}) => {
+  await page.setViewportSize({ width: 320, height: 844 })
+  await page.emulateMedia({ colorScheme: 'light' })
+  for (const path of [
+    'vanilla/basic',
+    'vanilla/elk-layout',
+    'react/quick-start',
+    'react/explorer',
+    'vanilla/csv-import'
+  ]) {
+    await page.goto('/' + path + '/')
+    const bar = page.locator('.example-bar')
+    await expect(
+      bar.getByRole('link', { name: 'GraphSpotlight' })
+    ).toHaveAttribute('href', '/gallery/')
+    const choice = bar.getByRole('combobox', { name: 'Appearance' })
+    if (path === 'vanilla/basic') await choice.selectOption('dark')
+    await expect(choice).toHaveValue('dark')
+    await expect(bar).toHaveCSS('background-color', 'rgb(10, 16, 32)')
+    await choice.selectOption('system')
+    await expect(bar).toHaveCSS('background-color', 'rgb(255, 255, 255)')
+    await choice.selectOption('dark')
+    await expect
+      .poll(() => page.evaluate((k) => localStorage.getItem(k), key))
+      .toBe('dark')
+  }
+})

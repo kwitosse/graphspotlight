@@ -43,3 +43,22 @@ export function observeDemoFit<N, E>(
     cancelAnimationFrame(frame)
   }
 }
+
+/** After initial layout, keep small starter graphs in view on rotation. */
+export function refitOnResize(surface: HTMLElement, refit: () => void) {
+  let width = surface.clientWidth
+  let height = surface.clientHeight
+  let frame = 0
+  const observer = new ResizeObserver(() => {
+    if (surface.clientWidth === width && surface.clientHeight === height) return
+    width = surface.clientWidth
+    height = surface.clientHeight
+    cancelAnimationFrame(frame)
+    if (width > 64 && height > 64) frame = requestAnimationFrame(refit)
+  })
+  observer.observe(surface)
+  return () => {
+    observer.disconnect()
+    cancelAnimationFrame(frame)
+  }
+}

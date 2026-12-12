@@ -1,8 +1,9 @@
+import { refitOnResize } from '../../../shared/demo-fit.js'
 import * as React from 'react'
 import { createRoot } from 'react-dom/client'
 
 import { createCircularLayout } from '@graphspotlight/layouts'
-import { Graph } from '@graphspotlight/react'
+import { Graph, type GraphRef } from '@graphspotlight/react'
 
 import { createDemoShellRenderer } from '../../../shared/demo-shell.js'
 
@@ -24,8 +25,17 @@ const graph = {
 }
 
 function App(): React.ReactElement {
+  const view = React.useRef<GraphRef>(null)
+  React.useEffect(
+    () =>
+      refitOnResize(document.querySelector<HTMLElement>('#root')!, () =>
+        view.current?.fitToView({ padding: 32, extent: 'rendered' })
+      ),
+    []
+  )
   return (
     <Graph
+      ref={view}
       graph={graph}
       layout={createCircularLayout({ radius: 135 })}
       fitToViewOnLayout={{ padding: 32, extent: 'rendered' }}

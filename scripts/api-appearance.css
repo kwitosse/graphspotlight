@@ -79,6 +79,25 @@
 .dark .reader-brand img + img {
   display: block;
 }
+/* Without JavaScript, the system theme still covers both reading surfaces. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-graphora-theme]) {
+    --reader-page: #0a1020;
+    --reader-surface: #131e34;
+    --reader-text: #f1f5fb;
+    --reader-muted: #b6c1d2;
+    --reader-rule: #30405b;
+    --reader-accent: #9bb2ff;
+    --reader-active: #202f55;
+    --reader-focus: #ffbd62;
+  }
+  :root:not([data-graphora-theme]) .reader-brand img:first-child {
+    display: none;
+  }
+  :root:not([data-graphora-theme]) .reader-brand img + img {
+    display: block;
+  }
+}
 .reader-appearance {
   box-sizing: border-box;
   min-height: 44px;

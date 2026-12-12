@@ -26,16 +26,7 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-graphora-theme]) {
     color-scheme: dark;
-    --sv-page: #0a1020;
-    --sv-surface: #131e34;
-    --sv-text: #f1f5fb;
-    --sv-muted: #b6c1d2;
-    --sv-line: #30405b;
-    --sv-accent: #9bb2ff;
-    --sv-active: #202f55;
-    --sv-focus: #ffbd62;
-    --sv-gutter: #8290a6;
-    --sv-target: #202f55;
+    --sv-surface: var(--reader-surface);
   }
 }
 
