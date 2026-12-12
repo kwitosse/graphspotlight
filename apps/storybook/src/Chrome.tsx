@@ -1,7 +1,9 @@
 import { useEffect, useState, type ReactNode } from 'react'
+import {
+  appearanceKey,
+  type Appearance
+} from '../../../examples/shared/product-appearance'
 
-type Appearance = 'system' | 'light' | 'dark'
-const appearanceKey = 'graphora:appearance:v1'
 const storybookAppearanceKey = 'graphspotlight:storybook:appearance'
 
 function initialAppearance(): Appearance {
@@ -44,13 +46,21 @@ export function Chrome({
     } catch {
       // The selected appearance still works for this mounted story.
     }
-    return () => media.removeEventListener('change', update)
+    const sync = (event: StorageEvent) => {
+      if (event.key === appearanceKey) setAppearance(initialAppearance())
+    }
+    window.addEventListener('storage', sync)
+    return () => {
+      media.removeEventListener('change', update)
+      window.removeEventListener('storage', sync)
+    }
   }, [appearance])
 
   const navigation = (
     <nav className="catalog-nav" aria-label="GraphSpotlight">
       <a href="./?path=/story/start--find-a-feature" target="_top">
-        GraphSpotlight Storybook
+        <img src="./brand/mark.svg" alt="" width="22" height="22" />
+        <span>GraphSpotlight Storybook</span>
       </a>
       <a href="../gallery/#examples" target="_top">
         Gallery
@@ -59,7 +69,7 @@ export function Chrome({
         Docs
       </a>
       <label>
-        Appearance{' '}
+        <span>Appearance</span>{' '}
         <select
           value={appearance}
           onChange={(event) => setAppearance(event.target.value as Appearance)}
@@ -90,10 +100,21 @@ export function Source({
   source: string
   label?: string
 }) {
+  return (
+    <details className="catalog-source">
+      <summary>{label}</summary>
+      <CopyCode key={source} source={source} />
+      <pre tabIndex={0}>
+        <code>{source}</code>
+      </pre>
+    </details>
+  )
+}
+
+export function CopyCode({ source }: { source: string }) {
   const [message, setMessage] = useState('')
   return (
-    <details>
-      <summary>{label}</summary>
+    <div className="copy-code">
       <button
         type="button"
         onClick={async () => {
@@ -101,16 +122,13 @@ export function Source({
             await navigator.clipboard.writeText(source)
             setMessage('Copied.')
           } catch {
-            setMessage('Select the code below to copy it.')
+            setMessage('Select the code to copy it manually.')
           }
         }}
       >
         Copy code
       </button>
       <span role="status"> {message}</span>
-      <pre tabIndex={0}>
-        <code>{source}</code>
-      </pre>
-    </details>
+    </div>
   )
 }

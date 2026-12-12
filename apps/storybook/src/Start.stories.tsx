@@ -56,15 +56,20 @@ export const FindAFeature = {
       './?path=/story/api-index--browse-exports' +
       (query.trim() ? '&q=' + encodeURIComponent(query.trim()) : '')
     return (
-      <Chrome compact>
+      <Chrome compact navigationAfterContent>
         <header className="catalog-title">
           <h1>Explore a live graph</h1>
-          <p>Search for Payments, select it, then drag a node to move it.</p>
+          <p>Find Payments or drag a service to move it.</p>
         </header>
         <GraphLab />
         <section className="task-browser" aria-labelledby="browse-tasks">
-          <h2 id="browse-tasks">Find an example</h2>
-          <label htmlFor="catalog-search">
+          <div className="task-heading">
+            <h2 id="browse-tasks">Find an example</h2>
+            <a href={reference} target="_top">
+              Browse public API exports
+            </a>
+          </div>
+          <label className="catalog-search-label" htmlFor="catalog-search">
             Search examples by task or feature
           </label>
           <input
@@ -72,7 +77,7 @@ export const FindAFeature = {
             type="search"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="Edge width, HTML nodes, minimap…"
+            placeholder="Search by task or feature…"
           />
           {!words.length && (
             <div className="task-grid" aria-label="Example tasks">
@@ -130,11 +135,6 @@ export const FindAFeature = {
               </ul>
             </section>
           )}
-          <p>
-            <a href={reference} target="_top">
-              Browse public API exports
-            </a>
-          </p>
         </section>
       </Chrome>
     )

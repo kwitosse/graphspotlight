@@ -226,6 +226,7 @@ for (const demo of demoSource) {
     })
   }
   const props = {
+    storyId: id,
     id: demo.id,
     title,
     description,

@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import { URL } from 'node:url'
 import type { StorybookConfig } from '@storybook/react-vite'
@@ -6,7 +7,14 @@ import { bundleNotices } from '../../../scripts/bundle-notices.mjs'
 const config: StorybookConfig = {
   framework: '@storybook/react-vite',
   stories: ['../src/**/*.stories.tsx', '../.generated/*.stories.tsx'],
+  managerHead: (head) => {
+    const css = ['../../../examples/shared/product.css', './manager.css']
+      .map((file) => readFileSync(new URL(file, import.meta.url), 'utf8'))
+      .join('\n')
+    return head + '<style>' + css + '</style>'
+  },
   staticDirs: [
+    { from: '../../../docs/public/brand', to: '/brand' },
     {
       from: '../../../examples/vanilla/network-topology/public/icons',
       to: '/zoom-label-icons'
@@ -41,7 +49,10 @@ const config: StorybookConfig = {
       build: { ...config.build, sourcemap: false },
       plugins,
       worker: { plugins: () => [bundleNotices({ worker: true })] },
-      resolve: { ...config.resolve, dedupe: ['react', 'react-dom'] },
+      resolve: {
+        ...config.resolve,
+        dedupe: ['react', 'react-dom', '@graphspotlight/renderer']
+      },
       ...(configType === 'DEVELOPMENT'
         ? { server: { ...config.server, fs: { strict: true } } }
         : {})
