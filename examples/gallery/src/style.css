@@ -375,6 +375,13 @@ button:focus-visible {
 .example-section header a:hover {
   text-decoration: underline;
 }
+/* Filtered results should put the matching previews within reach on phones. */
+.tour[hidden] + .examples-list {
+  margin-top: 12px;
+}
+.tour[hidden] + .examples-list .example-section header p {
+  display: none;
+}
 .chapter-number {
   color: var(--product-accent);
   font: 650 16px var(--product-mono);
@@ -1098,6 +1105,7 @@ button:focus-visible {
 .nav-links .start-link:hover {
   background: var(--color-secondary);
 }
+.catalog-tools:has(+ .tour:not([hidden])) .result-count,
 .sr-only {
   position: absolute;
   width: 1px;
@@ -1235,7 +1243,7 @@ button:focus-visible {
   gap: 10px;
 }
 .map-title svg,
-.scenes a span span {
+.scenes a svg {
   color: var(--color-secondary);
 }
 #runtime-status {
