@@ -1,3 +1,5 @@
+import dataset from '../react/explorer/src/workspace-dependencies.json'
+
 type Example = {
   id: string
   title: string
@@ -38,8 +40,7 @@ const taskLabels: Record<string, string> = {
 const docsEntries: DocsEntry[] = [
   {
     title: 'Real workspace showcase',
-    description:
-      'Explore 14 GraphSpotlight packages and 28 declared internal dependencies from revision-pinned MIT manifests.',
+    description: `Explore ${dataset.packages.length} GraphSpotlight packages and ${dataset.dependencies.length} declared internal dependencies from the workspace manifests.`,
     path: '../react/explorer/index.html?dataset=workspace',
     label: 'Inspect actual package facts',
     linkLabel: 'Open the real workspace showcase'

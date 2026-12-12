@@ -3,7 +3,14 @@ import { expect, test, type Page } from '@playwright/test'
 
 const manifest = JSON.parse(
   readFileSync(new URL('../../examples/manifest.json', import.meta.url), 'utf8')
-) as { examples: { id: string; section: string; features: string[] }[] }
+) as {
+  examples: {
+    id: string
+    section: string
+    features: string[]
+    previewPath: string
+  }[]
+}
 
 interface CanvasSummary {
   readonly width: number
@@ -24,7 +31,7 @@ test.describe('GraphSpotlight landing page', () => {
     await expect(page).toHaveTitle(/GraphSpotlight/)
     await expect(
       page.getByRole('heading', {
-        name: 'Follow a dependency.'
+        name: 'Build graphs people can explore.'
       })
     ).toBeVisible()
     await expect(
@@ -72,6 +79,30 @@ test.describe('GraphSpotlight landing page', () => {
         .toBe(true)
     }
     expect(runtimeErrors).toEqual([])
+  })
+
+  test('each featured graph opens its matching live example', async ({
+    page
+  }) => {
+    await page.goto('/gallery/')
+    const showcase = page.getByRole('region', { name: 'See it in action' })
+    for (const [label, id] of [
+      ['Explore dependencies', 'react-explorer'],
+      ['Map infrastructure', 'vanilla-geographic-infrastructure'],
+      ['Bundle dense connections', 'vanilla-edge-bundling']
+    ]) {
+      const entry = manifest.examples.find((example) => example.id === id)!
+      const link = showcase.getByRole('link', { name: label })
+      await expect(link).toHaveAttribute('href', entry.previewPath)
+      const image = link.locator('img')
+      await image.scrollIntoViewIfNeeded()
+      await image.evaluate((img: HTMLImageElement) => img.decode())
+      const response = await page.request.get(
+        new URL(entry.previewPath, page.url()).href
+      )
+      expect(response.ok(), entry.previewPath).toBe(true)
+      await response.dispose()
+    }
   })
 
   test('filters the manifest-driven example catalog', async ({ page }) => {

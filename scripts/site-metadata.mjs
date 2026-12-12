@@ -17,16 +17,27 @@ if (
 )
   throw new Error('GRAPHSPOTLIGHT_SITE_ORIGIN must be a bare HTTPS origin')
 export const SITE_ORIGIN = configuredOrigin.origin
-const imagePath = '/social/dependency-explorer.png'
-// Dimensions come from the committed PNG header, so a regenerated image never
-// publishes stale og:image sizes.
-const socialImage = readFileSync(
-  new URL('./site-social-dependency-explorer.png', import.meta.url)
-)
-const socialSize = {
-  width: String(socialImage.readUInt32BE(16)),
-  height: String(socialImage.readUInt32BE(20))
+// Keep social cards in sync with the dimensions of each rendered PNG.
+function socialCard(name, alt) {
+  const source = 'scripts/site-social-' + name + '.png'
+  const png = readFileSync(new URL('../' + source, import.meta.url))
+  return {
+    source,
+    path: '/social/' + name + '.png',
+    alt,
+    width: String(png.readUInt32BE(16)),
+    height: String(png.readUInt32BE(20))
+  }
 }
+
+const galleryCard = socialCard(
+  'gallery',
+  'GraphSpotlight highlights the services connected to Checkout'
+)
+const workspaceCard = socialCard(
+  'dependency-explorer',
+  'GraphSpotlight workspace package dependency graph'
+)
 const faviconPath = '/favicon.svg'
 const rootDocs = new Set([
   'index.html',
@@ -124,6 +135,10 @@ export function withMetadata(html, file) {
     descriptionTag ? (attribute(descriptionTag, 'content') ?? title) : title
   )
   const canonical = canonicalFor(file)
+  const card =
+    file === 'gallery/index.html' || file === 'index.html'
+      ? galleryCard
+      : workspaceCard
   const tags = [
     `<link rel="canonical" href="${escape(canonical)}">`,
     `<link rel="icon" type="image/svg+xml" href="${faviconPath}">`,
@@ -135,10 +150,10 @@ export function withMetadata(html, file) {
       'og:title': title,
       'og:description': description,
       'og:url': canonical,
-      'og:image': `${SITE_ORIGIN}${imagePath}`,
-      'og:image:alt': 'GraphSpotlight workspace package dependency graph',
-      'og:image:width': socialSize.width,
-      'og:image:height': socialSize.height
+      'og:image': `${SITE_ORIGIN}${card.path}`,
+      'og:image:alt': card.alt,
+      'og:image:width': card.width,
+      'og:image:height': card.height
     }).map(
       ([property, content]) =>
         `<meta property="${property}" content="${escape(content)}">`
@@ -147,8 +162,8 @@ export function withMetadata(html, file) {
       'twitter:card': 'summary_large_image',
       'twitter:title': title,
       'twitter:description': description,
-      'twitter:image': `${SITE_ORIGIN}${imagePath}`,
-      'twitter:image:alt': 'GraphSpotlight workspace package dependency graph'
+      'twitter:image': `${SITE_ORIGIN}${card.path}`,
+      'twitter:image:alt': card.alt
     }).map(
       ([name, content]) => `<meta name="${name}" content="${escape(content)}">`
     )
@@ -187,10 +202,8 @@ async function htmlFiles(directory, prefix = '') {
 export async function applySiteMetadata(output, libraryRoot) {
   const files = await htmlFiles(output)
   await mkdir(path.join(output, 'social'), { recursive: true })
-  await cp(
-    path.join(libraryRoot, 'scripts/site-social-dependency-explorer.png'),
-    path.join(output, imagePath)
-  )
+  for (const card of [galleryCard, workspaceCard])
+    await cp(path.join(libraryRoot, card.source), path.join(output, card.path))
   await cp(
     path.join(libraryRoot, 'scripts/site-favicon.svg'),
     path.join(output, faviconPath)

@@ -128,9 +128,7 @@ test('assembles actual routes/assets and leaves evidence bytes intact', async ()
       await readFile(path.join(output, 'favicon.svg'), 'utf8'),
       /<svg/
     )
-    const image = await readFile(
-      path.join(output, 'social/dependency-explorer.png')
-    )
+    const image = await readFile(path.join(output, 'social/gallery.png'))
     assert.deepEqual(
       image.subarray(0, 8),
       Buffer.from([137, 80, 78, 71, 13, 10, 26, 10])
@@ -139,6 +137,20 @@ test('assembles actual routes/assets and leaves evidence bytes intact', async ()
       path.join(output, 'gallery/index.html'),
       'utf8'
     )
+    for (const route of ['index.html', 'gallery/index.html']) {
+      const html = await readFile(path.join(output, route), 'utf8')
+      assert.ok(
+        html.includes(
+          `property="og:image" content="${SITE_ORIGIN}/social/gallery.png"`
+        )
+      )
+      assert.ok(
+        html.includes(
+          `name="twitter:image" content="${SITE_ORIGIN}/social/gallery.png"`
+        )
+      )
+      assert.match(html, /og:image:alt" content="[^"]+Checkout"/)
+    }
     for (const [dimension, offset] of [
       ['width', 16],
       ['height', 20]
