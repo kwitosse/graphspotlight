@@ -23,9 +23,9 @@ export function readerNavigation(api = false) {
       <a href="/gallery/#examples">Examples</a>
       <a href="/docs/api/reference/index.html"${api ? ' aria-current="location"' : ''}>API</a>
     </div>
-    <select aria-label="Appearance" class="reader-appearance" hidden>
+    <div class="reader-mode" title="Appearance"><select aria-label="Appearance" class="reader-appearance" hidden>
       <option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option>
-    </select>
+    </select></div>
   </nav>`
 }
 

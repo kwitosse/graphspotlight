@@ -1,4 +1,3 @@
-import { refitOnResize } from '../../../shared/demo-fit.js'
 import * as React from 'react'
 import { createRoot } from 'react-dom/client'
 
@@ -26,13 +25,13 @@ const graph = {
 
 function App(): React.ReactElement {
   const view = React.useRef<GraphRef>(null)
-  React.useEffect(
-    () =>
-      refitOnResize(document.querySelector<HTMLElement>('#root')!, () =>
-        view.current?.fitToView({ padding: 32, extent: 'rendered' })
-      ),
-    []
-  )
+  React.useEffect(() => {
+    const engine = view.current?.getEngine()
+    return engine?.onLifecycle('render:after', ({ reasons }) => {
+      if (reasons.includes('resize'))
+        engine.fitToView({ padding: 32, extent: 'rendered' })
+    })
+  }, [])
   return (
     <Graph
       ref={view}

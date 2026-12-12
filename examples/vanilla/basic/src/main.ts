@@ -1,4 +1,3 @@
-import { refitOnResize } from '../../../shared/demo-fit.js'
 import {
   createGraphEngine,
   installGraphExtension
@@ -112,16 +111,15 @@ async function main(): Promise<void> {
       : 'Enable counter'
   })
   redraw.addEventListener('click', () => engine.render())
-  const stopFitting = refitOnResize(container, () =>
-    engine.fitToView({ padding: 32, extent: 'rendered' })
-  )
-  const dispose = () => {
-    stopFitting()
-    engine.destroy()
-  }
-  document.querySelector('#destroy-engine')!.addEventListener('click', dispose)
-  window.addEventListener('pagehide', dispose, { once: true })
+  document
+    .querySelector('#destroy-engine')!
+    .addEventListener('click', () => engine.destroy())
+  window.addEventListener('pagehide', () => engine.destroy(), { once: true })
 
   engine.mount(container)
+  engine.onLifecycle('render:after', ({ reasons }) => {
+    if (reasons.includes('resize'))
+      engine.fitToView({ padding: 32, extent: 'rendered' })
+  })
   await engine.runLayout({ fitToView: { padding: 32, extent: 'rendered' } })
 }
