@@ -367,9 +367,9 @@ for (const kind of ['vanilla', 'react'] as const) {
           let blue = 0
           for (let i = 0; i < pixels.length; i += 4) {
             if (
-              pixels[i] === 37 &&
-              pixels[i + 1] === 99 &&
-              pixels[i + 2] === 235
+              pixels[i] === 52 &&
+              pixels[i + 1] === 85 &&
+              pixels[i + 2] === 239
             )
               blue++
           }
