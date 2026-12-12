@@ -31,7 +31,12 @@ jobs:
           github.event.action == 'synchronize' &&
           github.event.before == '6db245abec55a6964564549883028152b43d5319' &&
           github.event.pull_request.head.ref == 'fix/audit-a-core-pair-index' &&
-          github.event.pull_request.base.sha == 'f8d6ef3be813258631eab6599e53519189b91ae0')) &&
+          github.event.pull_request.base.sha == 'f8d6ef3be813258631eab6599e53519189b91ae0') ||
+         (github.event.pull_request.number == 303 &&
+          github.event.action == 'synchronize' &&
+          github.event.before == '1705d594e93bff6ab4eaad7cb1beb693de37430c' &&
+          github.event.pull_request.head.ref == 'codex/audit-b-dagre-parallel-edges' &&
+          github.event.pull_request.base.sha == 'a8d5e484279a9bfe8a4ff9bc18375621e83651e0')) &&
         github.event.pull_request.user.id == 72748048 &&
         github.actor_id == '72748048' &&
         github.triggering_actor == 'kwitosse' &&
@@ -41,7 +46,8 @@ jobs:
           github.event.pull_request.head.ref == 'integration/private-outage-readme-863b90af' ||
           github.event.pull_request.head.ref == 'release/neutral-candidate-links-55bbe5c' ||
           github.event.pull_request.head.ref == 'design/abzweig-logo-a85c2818' ||
-          github.event.pull_request.head.ref == 'fix/audit-a-core-pair-index') &&
+          github.event.pull_request.head.ref == 'fix/audit-a-core-pair-index' ||
+          github.event.pull_request.head.ref == 'codex/audit-b-dagre-parallel-edges') &&
          '["self-hosted","graphspotlight-pr295-authorization-required"]') ||
         '["ubuntu-latest"]'
       ) }}
