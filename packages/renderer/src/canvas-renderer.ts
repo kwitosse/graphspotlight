@@ -1285,6 +1285,7 @@ export class CanvasGraphRenderer<
     if (
       this.visuals.hasResolvers() ||
       this.labelOptions.sizeToNode ||
+      this.labelOptions.edgeLabelGap !== undefined ||
       (snapshot.edges.length > 0 && this.crossingOptions.enabled) ||
       snapshot.labels.some(
         (label) => label.ownerType === 'edge' && label.pathAnchor
@@ -2329,6 +2330,10 @@ function resolveLabelOptions(
     showEdgeLabels: options?.showEdgeLabels ?? true,
     haloWidth: optionalNonNegative(options?.haloWidth, 'labels.haloWidth'),
     nodeGap: optionalNonNegative(options?.nodeGap, 'labels.nodeGap'),
+    edgeLabelGap: optionalNonNegative(
+      options?.edgeLabelGap,
+      'labels.edgeLabelGap'
+    ),
     sizeToNode: resolveNodeLabelSize(options?.sizeToNode) ?? undefined
   }
 }

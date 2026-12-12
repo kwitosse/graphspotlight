@@ -15,18 +15,19 @@ export const SwitchPalette = {
     const demo = useRef<ReturnType<
       typeof mountRuntimeInteractionStyles
     > | null>(null)
+    const [appearance, setAppearance] = useState<'light' | 'dark'>()
     const [width, setWidth] = useState<number>()
 
     useEffect(() => {
       if (!surface.current) return
-      const mounted = mountRuntimeInteractionStyles(surface.current)
+      const mounted = mountRuntimeInteractionStyles(surface.current, appearance)
       demo.current = mounted
       setWidth(mounted.selectionEdgeStyle()?.strokeWidth)
       return () => {
         mounted.destroy()
         demo.current = null
       }
-    }, [])
+    }, [appearance])
 
     function select(mode: InteractionStyleMode | 'reset') {
       const mounted = demo.current
@@ -38,6 +39,22 @@ export const SwitchPalette = {
     return (
       <Chrome>
         <h1>Switch an active interaction palette</h1>
+        <label>
+          Theme
+          <select
+            value={appearance ?? 'default'}
+            onChange={(event) => {
+              const value = event.currentTarget.value
+              setAppearance(
+                value === 'light' || value === 'dark' ? value : undefined
+              )
+            }}
+          >
+            <option value="default">Host palette</option>
+            <option value="light">Atlas light</option>
+            <option value="dark">Atlas dark</option>
+          </select>
+        </label>
         <div role="group" aria-label="Interaction palette">
           <button type="button" onClick={() => select('merge')}>
             Merge palette with defaults
