@@ -1,8 +1,13 @@
-import type { GraphId, RawGraph } from '@graphspotlight/core'
+import type { GraphId, RawEdge, RawGraph } from '@graphspotlight/core'
 import {
   CanvasGraphRenderer,
   GRAPHORA_STYLE_ATTRIBUTE
 } from '@graphspotlight/renderer'
+
+// Each inspector action uses the same stable ID as the selected graph edge.
+export type StarterGraph = Omit<RawGraph, 'edges'> & {
+  edges: (RawEdge & { id: GraphId })[]
+}
 
 const services = [
   {
@@ -52,9 +57,9 @@ export const graph = {
       data: { protocol: 'SQL' }
     }
   ]
-} satisfies RawGraph
+} satisfies StarterGraph
 
-export const withPayments: RawGraph = {
+export const withPayments: StarterGraph = {
   nodes: [
     ...graph.nodes,
     {
@@ -172,6 +177,12 @@ export function watchColorScheme(onChange: (dark: boolean) => void) {
     observer.disconnect()
     media.removeEventListener('change', update)
   }
+}
+
+export function dependencyGraphLabel(data: RawGraph): string {
+  return data === withPayments
+    ? 'Gateway connects to Orders, which connects to Database and Payments'
+    : 'Gateway connects to Orders, which connects to Database'
 }
 
 export function dependencyText(data: RawGraph, id: GraphId): string {
