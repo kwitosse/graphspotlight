@@ -66,7 +66,12 @@ jobs:
           github.event.action == 'synchronize' &&
           github.event.before == 'f31ee04ae90687d16ee2a13fec249f1bc73fc074' &&
           github.event.pull_request.head.ref == 'audit/binding-package-evidence' &&
-          github.event.pull_request.base.sha == '71790ba2040e506f26b9e71865e5115615d0a08c')) &&
+          github.event.pull_request.base.sha == '71790ba2040e506f26b9e71865e5115615d0a08c') ||
+         (github.event.pull_request.number == 301 &&
+          github.event.action == 'synchronize' &&
+          github.event.before == '7a74ddbb885783f825324e51dd25eb022117be08' &&
+          github.event.pull_request.head.ref == 'design/canvas-atlas' &&
+          github.event.pull_request.base.sha == '443bbcd32c17f38a22ccc8114e17f67db9474dfc')) &&
         github.event.pull_request.user.id == 72748048 &&
         github.actor_id == '72748048' &&
         github.triggering_actor == 'kwitosse' &&
@@ -83,7 +88,8 @@ jobs:
           github.event.pull_request.head.ref == 'audit/private-site-profile' ||
           github.event.pull_request.head.ref == 'design/catalog-graph-consistency' ||
           github.event.pull_request.head.ref == 'audit/live-update-buffer' ||
-          github.event.pull_request.head.ref == 'audit/binding-package-evidence') &&
+          github.event.pull_request.head.ref == 'audit/binding-package-evidence' ||
+          github.event.pull_request.head.ref == 'design/canvas-atlas') &&
          '["self-hosted","graphspotlight-pr295-authorization-required"]') ||
         '["ubuntu-latest"]'
       ) }}
@@ -123,6 +129,9 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm --dir examples/geo-maplibre install --frozen-lockfile
       - run: pnpm site:build
+      - name: Verify combined API documentation
+        if: ${{ runner.environment == 'self-hosted' && github.event.pull_request.number == 301 && github.event.pull_request.head.ref == 'design/canvas-atlas' }}
+        run: pnpm docs:api:check
       - name: Install browsers and system dependencies on the hosted runner
         if: ${{ runner.environment == 'github-hosted' }}
         run: pnpm exec playwright install --with-deps chromium firefox webkit
