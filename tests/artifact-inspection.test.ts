@@ -67,6 +67,26 @@ describe('packed public entrypoint inspection', () => {
       inspectGraphoraArtifact(packed, new Set(['package/dist/index.js']))
     ).toThrow('missing ./dist/index.d.ts')
   })
+  it.each(['angular', 'svelte'])(
+    'requires the %s README in the tarball',
+    (folder) => {
+      const binding = {
+        ...packed,
+        ...packageMetadata(folder),
+        name: `@graphspotlight/${folder}`
+      }
+      expect(() =>
+        inspectGraphoraArtifact(binding, files, () => mitLicense)
+      ).toThrow('missing README.md')
+      expect(() =>
+        inspectGraphoraArtifact(
+          binding,
+          new Set([...files, 'package/README.md']),
+          () => mitLicense
+        )
+      ).not.toThrow()
+    }
+  )
   it('rejects workspace-only dependency references and source-alias exports', () => {
     expect(() =>
       inspectGraphoraArtifact(
