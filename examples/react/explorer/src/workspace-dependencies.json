@@ -1,7 +1,7 @@
 {
   "provenance": {
     "repository": "https://github.com/kwitosse/graphspotlight",
-    "revision": "sha256:e1da0208d58c4a4f12fb1b4f28586b59c9f3513a5ab0bcb993708eb59e95771f",
+    "revision": "sha256:6581515e354403fc3a5036d97d9c944c45cf551cc40bce18f0fe460bb98a2648",
     "license": "MIT",
     "licensePath": "LICENSE",
     "licenseSha256": "184b9a4a778f5003c2d1942a06944baee0ceab337ab54ae1d5073c16fd6499ab",
@@ -16,7 +16,7 @@
       "license": "MIT",
       "description": "GraphSpotlight: CSV and TSV graph data import",
       "manifestPath": "packages/adapter-csv/package.json",
-      "manifestSha256": "4b6bc844043671e6b6064c81ca2a5332b6e1fdf2ad66534c68174a92044923cd"
+      "manifestSha256": "84a79a81993e08b8439a26f3b277b445499373242fb411245f8ce4beca2d970e"
     },
     {
       "name": "@graphspotlight/adapter-gexf",
@@ -24,7 +24,7 @@
       "license": "MIT",
       "description": "GraphSpotlight: GEXF graph data import and export",
       "manifestPath": "packages/adapter-gexf/package.json",
-      "manifestSha256": "fb5396d049bca015e1aded8c81363af3a4a80d599944aa407e42b3a218a1ac1e"
+      "manifestSha256": "ee2b78875dc9181840c9e6fa6c1d3e8d66321067f24ebd281ba5fa9c2cb7a813"
     },
     {
       "name": "@graphspotlight/adapter-graphml",
@@ -32,7 +32,7 @@
       "license": "MIT",
       "description": "GraphSpotlight: GraphML graph data import and export",
       "manifestPath": "packages/adapter-graphml/package.json",
-      "manifestSha256": "7cc166d84c8f7a8341a71aa2275859cf45383857dfd309284d40430c86c669cb"
+      "manifestSha256": "640289a42e6a9822ea19516e2086217c8246d1af55310100f037deeec7b65844"
     },
     {
       "name": "@graphspotlight/adapter-graphology",
@@ -40,7 +40,7 @@
       "license": "MIT",
       "description": "GraphSpotlight: Structural Graphology graph adapter",
       "manifestPath": "packages/adapter-graphology/package.json",
-      "manifestSha256": "a8d3de4080eeeb14e083ae54d8e13ec51984e3a73f5cdd6080caac050cce8c7d"
+      "manifestSha256": "0d89e857c1e8b42af637d85d35017625b8ec0942ece391d75c500ebc740150de"
     },
     {
       "name": "@graphspotlight/adapter-maplibre",
@@ -48,7 +48,7 @@
       "license": "MIT",
       "description": "GraphSpotlight: Geographic graph anchors and scoped MapLibre presentation",
       "manifestPath": "packages/adapter-maplibre/package.json",
-      "manifestSha256": "86dff22f82590b1c1f8af4fb4bd3bdae5331a7c8fc3343a879d7706836bbfba2"
+      "manifestSha256": "02a4bf7361e110df3c5de848606b610753c62bf16a40bccc4306230aa891a0ef"
     },
     {
       "name": "@graphspotlight/analytics",
@@ -56,7 +56,7 @@
       "license": "MIT",
       "description": "GraphSpotlight: Pure graph analysis over public graph snapshots",
       "manifestPath": "packages/analytics/package.json",
-      "manifestSha256": "9b51c32bed969eb7209fecb9b0ef16e258197b2685e7389aedbe2fe3f1f8388e"
+      "manifestSha256": "ef3a29ca355f762bae1d7974afe664cf6d12f10335ad79290bbf891495344184"
     },
     {
       "name": "@graphspotlight/angular",
@@ -64,7 +64,7 @@
       "license": "MIT",
       "description": "GraphSpotlight: optional angular package",
       "manifestPath": "packages/angular/package.json",
-      "manifestSha256": "9be61e1196d1127e1771e48afe9b0cf80cd73d278cc30c9be6a14967df6f4b49"
+      "manifestSha256": "86cf631dcebdfe78c614b35ae6da78f5063c1d7e0ebdd8c5393268371cb607b1"
     },
     {
       "name": "@graphspotlight/core",
@@ -72,7 +72,7 @@
       "license": "MIT",
       "description": "GraphSpotlight: Graph model, snapshots, mutations and serialization",
       "manifestPath": "packages/core/package.json",
-      "manifestSha256": "d881255bc8687c009623e5620b7de5d0767ac764c355736ac21b01b0613a698e"
+      "manifestSha256": "b3409ad360efbf8e143e9779559b710b3bcfd81db12a0c5ba1b4456a0de4d0a7"
     },
     {
       "name": "@graphspotlight/editing",
@@ -80,7 +80,7 @@
       "license": "MIT",
       "description": "GraphSpotlight: Optional ports and validated edge editing gestures",
       "manifestPath": "packages/editing/package.json",
-      "manifestSha256": "ca0a7124c2e9bb77d1809e5b6db6e4c03f41a125c759d1d67670de7787448bbd"
+      "manifestSha256": "d9e7a647b0112d37d6da724b762c360048751c7ebf10eb04064867660eae2771"
     },
     {
       "name": "@graphspotlight/engine",
@@ -88,7 +88,7 @@
       "license": "MIT",
       "description": "GraphSpotlight: Framework-independent graph orchestration and lifecycle",
       "manifestPath": "packages/engine/package.json",
-      "manifestSha256": "8e0ff30ca3c88da9a5acbf240660fea279fcad93d8d91e470bcc997be5974257"
+      "manifestSha256": "6c24fd36e1dbc3bf4d7d3888ffdc43794874e522ca2560f9e5b02eb6b59bd8f5"
     },
     {
       "name": "@graphspotlight/export-browser",
@@ -96,7 +96,7 @@
       "license": "MIT",
       "description": "GraphSpotlight: Explicit bounded Chromium PNG, SVG and PDF graph export jobs",
       "manifestPath": "packages/export-browser/package.json",
-      "manifestSha256": "fb9b7e4fa576a8c760d5b8f6e3804a8c3e6e8183a3c11334b08361d08339051c"
+      "manifestSha256": "ef2252767ca9a0edce4f0dacb5c977f585605965731fbf443da3510a680c1db3"
     },
     {
       "name": "@graphspotlight/interactions",
@@ -104,7 +104,7 @@
       "license": "MIT",
       "description": "GraphSpotlight: Graph pointer, keyboard and exploration interactions",
       "manifestPath": "packages/interactions/package.json",
-      "manifestSha256": "c97db0d5c6eacf53a0e66e6ead4d5f772bb01590b7a1a1323e1d738357c54a66"
+      "manifestSha256": "1a1a8ddde656fa392a2e61e2a695996b8e49d0c24c46a2456418171019bccdfd"
     },
     {
       "name": "@graphspotlight/layer-density",
@@ -112,7 +112,7 @@
       "license": "MIT",
       "description": "GraphSpotlight: Derived density overview layer for dense graphs",
       "manifestPath": "packages/layer-density/package.json",
-      "manifestSha256": "fbc59385281a8063ba993e10f8293087390b10c25343171a9ba50439c5697b4e"
+      "manifestSha256": "7539204f0c642091f973445f47220e016fd467db25b6057bef3ced1a7f2ddc23"
     },
     {
       "name": "@graphspotlight/layer-minimap",
@@ -120,7 +120,7 @@
       "license": "MIT",
       "description": "GraphSpotlight: Interactive graph overview minimap layer",
       "manifestPath": "packages/layer-minimap/package.json",
-      "manifestSha256": "661e167a274db9d26c21595740c4946aa6e4c2d37b113c06882e37f2de234c46"
+      "manifestSha256": "23bb4e682063d28e0cca43f8805f170a2489e5b37667f9ef4771c73c32c0fed2"
     },
     {
       "name": "@graphspotlight/layout-elk",
@@ -128,7 +128,7 @@
       "license": "MIT",
       "description": "GraphSpotlight: Optional ELK Layered adapter for measured directed graphs",
       "manifestPath": "packages/layout-elk/package.json",
-      "manifestSha256": "c13a2eff89ed7d47baa1d04844ed680974ba167c06c61c48a46a33a46b8bd417"
+      "manifestSha256": "382148c939c7c20a8717f48c42bd5b10fefd8052b12cc51183b74a51b00377d1"
     },
     {
       "name": "@graphspotlight/layout-webgl",
@@ -136,7 +136,7 @@
       "license": "MIT",
       "description": "GraphSpotlight: Optional WebGL2 force layout with CPU fallback",
       "manifestPath": "packages/layout-webgl/package.json",
-      "manifestSha256": "c8e431b09322b7dbe349f738e85edf5374fb784a494ff5a31dff42f545373fef"
+      "manifestSha256": "33a411caf58c04d359a82fcff50d99b583e6573868798fc8019e82c8545f7358"
     },
     {
       "name": "@graphspotlight/layouts",
@@ -144,7 +144,7 @@
       "license": "MIT",
       "description": "GraphSpotlight: CPU graph layouts and browser worker adapters",
       "manifestPath": "packages/layouts/package.json",
-      "manifestSha256": "036197b25b2e775bdb14a018258c432ec5dd93f2c1e929a2793d9be475ed50bd"
+      "manifestSha256": "859d3e199eee8c83058bfce67f659312fecdd13685c49decb34a84ec3972cc8a"
     },
     {
       "name": "@graphspotlight/react",
@@ -152,7 +152,7 @@
       "license": "MIT",
       "description": "GraphSpotlight: Thin React bindings for the GraphSpotlight engine",
       "manifestPath": "packages/react/package.json",
-      "manifestSha256": "8660c8d88042ce5e089d82eba0fd2cf2dbdfd4996134772635b9cb70ffa59b4e"
+      "manifestSha256": "a11bdafe909921c1e1ecf6dd904bf9514264cfe433833a94d04afddc2b64a27b"
     },
     {
       "name": "@graphspotlight/renderer-webgl",
@@ -160,7 +160,7 @@
       "license": "MIT",
       "description": "GraphSpotlight: Optional WebGL2 graph renderer with Canvas fallback",
       "manifestPath": "packages/renderer-webgl/package.json",
-      "manifestSha256": "444271d046e1ff896b755323a1b2ac0e68f722c8a080b82363b2f110868b9bde"
+      "manifestSha256": "0effc26f3616b4a822fb38c940c88121ec27ac9621f8b8b53e6d897a649d6832"
     },
     {
       "name": "@graphspotlight/renderer",
@@ -168,7 +168,7 @@
       "license": "MIT",
       "description": "GraphSpotlight: Canvas graph rendering, picking and SVG/image export",
       "manifestPath": "packages/renderer/package.json",
-      "manifestSha256": "9cc4dc31e84241761e566b09615903434c561ef2bcfa51b5022d8820199c9119"
+      "manifestSha256": "2f1ca3e111c426cc15bf9c2e8be786308ff7cdb4bea5930eb2abc763016ce2cd"
     },
     {
       "name": "@graphspotlight/spatial",
@@ -176,7 +176,7 @@
       "license": "MIT",
       "description": "GraphSpotlight: Optional spatial (3D) scene, camera and Canvas renderer for intrinsic XYZ and named-layer graphs",
       "manifestPath": "packages/spatial/package.json",
-      "manifestSha256": "cd1cffe44c915cba9627559ce50221f7b8952a90a66ce3af3a93167b7628fc48"
+      "manifestSha256": "58a3519cd14c3ff94ad711cdfc0cfea5cf2059cd8bf4e51c7ae3d08b184bb27e"
     },
     {
       "name": "@graphspotlight/svelte",
@@ -184,7 +184,7 @@
       "license": "MIT",
       "description": "GraphSpotlight: optional svelte package",
       "manifestPath": "packages/svelte/package.json",
-      "manifestSha256": "9cc7287ccff99c7740a5e8f475a416f3916e999588068ae0f4de30cb5b160287"
+      "manifestSha256": "3e14652b037b20591f11466922cb4b1c0f3b558a6982b39083187bc91e7e0807"
     },
     {
       "name": "@graphspotlight/vue",
@@ -192,7 +192,7 @@
       "license": "MIT",
       "description": "GraphSpotlight: Thin Vue 3 bindings for the GraphSpotlight engine",
       "manifestPath": "packages/vue/package.json",
-      "manifestSha256": "85f82133871e5daa68537eb49aa78a2d6cc9b99ebb83ff0ea2444e1c16546e90"
+      "manifestSha256": "189f5416b1aec16747d8e3a4cc6de69f9499ab0aae92ccd2d8b2c8ceab5f417d"
     }
   ],
   "dependencies": [

@@ -66,7 +66,7 @@ try {
   await page.goto(new URL('/react/explorer/?dataset=workspace', baseURL).href)
   await expect(page.locator('canvas')).toBeVisible()
   await expect(page.getByLabel('Dataset provenance')).toContainText(
-    '14 actual packages · 28 declared dependencies · MIT'
+    `${dataset.packages.length} actual packages · ${dataset.dependencies.length} declared dependencies · MIT`
   )
   await dwell()
   await page
