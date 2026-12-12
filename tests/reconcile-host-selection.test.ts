@@ -146,6 +146,59 @@ describe('source deletion selection recipe', () => {
     }
   })
 
+  it.each(['preflight', 'restored'] as const)(
+    'keeps selection when target membership is outside the failed batch (%s)',
+    (scenario) => {
+      const surface = new Window().document.createElement('div')
+      const canvas = renderer()
+      const engine = createGraphEngine({
+        graph,
+        renderer: canvas,
+        interaction: { ...selection, focusedEdgeId: '12' }
+      })
+      const publish = vi.fn()
+      const input = attachVanillaSourceSelection(
+        surface as unknown as HTMLElement,
+        engine,
+        canvas,
+        publish
+      )
+      const error = new Error('host error')
+      const off =
+        scenario === 'restored'
+          ? engine.store.on('graph:batch-applied', () => {
+              engine.store.addEdge(graph.edges[0])
+              throw error
+            })
+          : undefined
+      try {
+        expect(() =>
+          input.reconcile(
+            { nodes, edges: [] },
+            scenario === 'preflight'
+              ? {
+                  equalNodeData() {
+                    engine.store.removeEdge(12)
+                    throw error
+                  }
+                }
+              : undefined
+          )
+        ).toThrow(error)
+        expect(Boolean(engine.store.getEdge(12))).toBe(scenario === 'restored')
+        expect(engine.getInteractionState()).toMatchObject({
+          ...selection,
+          focusedEdgeId: '12'
+        })
+        expect(publish).not.toHaveBeenCalled()
+      } finally {
+        off?.()
+        input.detach()
+        engine.destroy()
+      }
+    }
+  )
+
   it.each([false, true])(
     'updates React host actions once per deletion (controlled=%s)',
     async (controlled) => {

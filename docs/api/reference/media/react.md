@@ -27,7 +27,8 @@ positions and camera, use [the preserve policy](./react-payments.md#data-that-ch
 The starter supplies positions for the new node. With unpositioned data,
 call `view.current?.runLayout()` when you want to recompute placement. A real layout
 change can run layout and fit again. Controlled viewport and selection remain
-owned by the parent.
+owned by the parent. For deletions from an authoritative source, see
+[selection cleanup after reconciliation](../concepts/data-reconciliation.md#remove-selections-after-a-source-deletion).
 The component takes care of unmounting its graph runtime, including under StrictMode.
 
 ::: details HTML and CSS
