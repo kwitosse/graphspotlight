@@ -264,14 +264,14 @@ export class GraphEngine<
 
     trackCleanup(
       this.state,
-      this.store.on('graph:batch-applied', (event) => {
-        if (event.reasons.includes('position:update'))
+      this.store.onCommitted('graph:batch-applied', (event) => {
+        if (!this.state.destroyed && event.reasons.includes('position:update'))
           this.state.positionOwnerSequence++
       })
     )
     trackCleanup(
       this.state,
-      this.store.on('graph:changed', (event) => {
+      this.store.onCommitted('graph:changed', (event) => {
         if (this.state.destroyed) {
           return
         }
@@ -313,13 +313,23 @@ export class GraphEngine<
           if (event.version !== this.state.expectedLayoutPositionVersion) {
             invalidateLayoutGeometry(this.state)
           }
+          const sourceVersion = this.store.getVersion()
           if (
             this.state.viewRuntime.noteSourceChangeDuringEvaluation(
-              this.store.getVersion()
+              sourceVersion
             )
-          ) {
+          )
             return
-          }
+
+          // A nested mutation can reconcile the latest version before this
+          // outer event resumes. Avoid evaluating or publishing that view twice.
+          const view = this.state.viewRuntime.getState()
+          if (
+            event.version < sourceVersion &&
+            view.status === 'current' &&
+            view.snapshot.sourceVersion === sourceVersion
+          )
+            return
 
           const result = this.state.viewRuntime.refresh(this.store.snapshot())
           finishViewRefresh(this.state, 'source', result)
