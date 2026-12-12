@@ -1,3 +1,4 @@
+import { siteIcons } from './site-icons.mjs'
 import { appearanceHead } from './product-appearance-head.mjs'
 
 // Root error responses must not boot the /docs/-based VitePress router: a
@@ -24,7 +25,7 @@ export function createRootRecoveryPage(docs404) {
     '<meta name="viewport" content="width=device-width,initial-scale=1">' +
     '<meta name="robots" content="noindex">' +
     '<title>Page not found | GraphSpotlight</title>' +
-    '<link rel="icon" type="image/svg+xml" href="/favicon.svg">' +
+    siteIcons +
     `<script>${appearanceHead('docs')}</script>` +
     styles.join('') +
     '</head><body>' +
