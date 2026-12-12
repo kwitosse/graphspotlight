@@ -17,9 +17,72 @@ import type {
   InteractionRenderState
 } from '@graphspotlight/renderer'
 
+type RemovedSourceIds = Pick<
+  GraphReconciliationResult,
+  'removedNodeIds' | 'removedEdgeIds'
+>
+
+function reconcileAndCleanSelection<N, E>(
+  engine: GraphEngine<N, E>,
+  graph: RawGraph<N, E>,
+  options: GraphReconciliationOptions<N, E> | undefined,
+  clean: (removed: RemovedSourceIds) => void
+): GraphReconciliationResult {
+  const { store } = engine
+  const cleanMissing = ({
+    removedNodeIds,
+    removedEdgeIds
+  }: RemovedSourceIds) => {
+    const missing = {
+      removedNodeIds: removedNodeIds.filter((id) => !store.getNode(id)),
+      removedEdgeIds: removedEdgeIds.filter((id) => !store.getEdge(id))
+    }
+    if (missing.removedNodeIds.length || missing.removedEdgeIds.length) {
+      clean(missing)
+    }
+  }
+  const result = reconcileGraph(
+    {
+      snapshot: () => store.snapshot(),
+      getVersion: () => store.getVersion(),
+      applyBatch(operations) {
+        // Capture at the apply boundary, after reconciliation validation and callbacks.
+        const before = store.snapshot()
+        try {
+          return store.applyBatch(operations)
+        } catch (sourceError) {
+          try {
+            if (store.getVersion() !== before.version) {
+              cleanMissing({
+                removedNodeIds: before.nodes.map(({ id }) => id),
+                removedEdgeIds: before.edges.map(({ id }) => id)
+              })
+            }
+          } catch (cleanupError) {
+            // Report the secondary failure without replacing the source error.
+            try {
+              console.error(
+                'Selection cleanup after source publication failed.',
+                cleanupError
+              )
+            } catch {
+              // A host-defined reporter can also throw.
+            }
+          }
+          throw sourceError
+        }
+      }
+    },
+    graph,
+    options
+  )
+  cleanMissing(result)
+  return result
+}
+
 function removeDeletedItems(
   interaction: InteractionRenderState,
-  result: GraphReconciliationResult,
+  result: RemovedSourceIds,
   selection: SelectionState = interaction
 ) {
   const removedNodes = new Set(result.removedNodeIds.map(String))
@@ -73,18 +136,18 @@ export function attachVanillaSourceSelection<N, E>(
       graph: RawGraph<N, E>,
       options?: GraphReconciliationOptions<N, E>
     ) {
-      const result = reconcileGraph(engine.store, graph, options)
-      const update = removeDeletedItems(engine.getInteractionState(), result)
-      if (update.focusChanged || update.selection.changed) {
-        engine.setInteractionState(
-          selectionToInteractionRenderState(
-            update.selection.state,
-            update.interaction
+      return reconcileAndCleanSelection(engine, graph, options, (removed) => {
+        const update = removeDeletedItems(engine.getInteractionState(), removed)
+        if (update.focusChanged || update.selection.changed) {
+          engine.setInteractionState(
+            selectionToInteractionRenderState(
+              update.selection.state,
+              update.interaction
+            )
           )
-        )
-      }
-      if (update.selection.changed) publishSelection(update.selection.state)
-      return result
+        }
+        if (update.selection.changed) publishSelection(update.selection.state)
+      })
     }
   }
 }
@@ -106,17 +169,17 @@ export function reconcileReactSourceSelection<N, E>(
 ): GraphReconciliationResult {
   const engine = api.getEngine()
   if (!engine) throw new Error('Mount the graph before reconciling its source.')
-  const result = reconcileGraph(engine.store, graph, options)
-  const update = removeDeletedItems(
-    engine.getInteractionState(),
-    result,
-    controlled ? controlled.getSelection() : api.getSelection()
-  )
-  if (update.focusChanged) engine.setInteractionState(update.interaction)
-  if (update.selection.changed) {
-    if (controlled) controlled.commitSelection(update.selection.state)
-    else api.setSelection(update.selection.state)
-  }
-  return result
+  return reconcileAndCleanSelection(engine, graph, options, (removed) => {
+    const update = removeDeletedItems(
+      engine.getInteractionState(),
+      removed,
+      controlled ? controlled.getSelection() : api.getSelection()
+    )
+    if (update.focusChanged) engine.setInteractionState(update.interaction)
+    if (update.selection.changed) {
+      if (controlled) controlled.commitSelection(update.selection.state)
+      else api.setSelection(update.selection.state)
+    }
+  })
 }
 // #endregion react

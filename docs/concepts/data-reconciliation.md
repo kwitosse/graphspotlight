@@ -72,8 +72,9 @@ edited JSON to the mounted engine; “Reload saved JSON” demonstrates full rel
 
 A selected item can be absent from a filtered or collapsed view while its source
 record still exists. Keep selection and focus through those view changes. After
-reconciling authoritative data, remove only the IDs listed in `removedNodeIds` and
-`removedEdgeIds`. Use `upsert` for partial responses and view filters for visibility.
+reconciling authoritative data, use the removal diff and check the live source
+store before clearing its selection or focus. Use `upsert` for partial responses
+and view filters for visibility.
 
 This recipe combines existing public APIs. It compares IDs the way the source
 store does, so deleting numeric ID `7` also removes selected ID `"7"`. Surviving
@@ -81,6 +82,15 @@ selection IDs keep their original representation and order. A source deletion
 that changes selection publishes the complete new selection once. Focus-only
 changes, upserts and repeated reconciliations produce no selection notification.
 The reconciliation leaves camera and retained node positions in place by default.
+
+A source observer can throw after the batch has already published. In that
+case the recipe compares the snapshot at the batch boundary with the live source
+store, clears selection and focus for the committed removals, and rethrows the
+original exception. Validation failures and other errors before publication leave
+selection and focus alone. If a host callback also throws during that cleanup,
+the recipe reports the secondary error to the console before rethrowing the
+original. On a successful source update, errors from selection callbacks
+propagate normally.
 
 ::: details Shared deletion logic
 <<< ../recipes/reconcile-host-selection.ts#shared
