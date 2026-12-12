@@ -1,5 +1,8 @@
 <h1 align="center">
-  <img src=".github/media/graphspotlight-mark.png" width="32" height="32" alt="" />
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset=".github/media/graphspotlight-mark-dark.png" />
+    <img src=".github/media/graphspotlight-mark.png" width="32" height="32" alt="" />
+  </picture>
   GraphSpotlight
 </h1>
 

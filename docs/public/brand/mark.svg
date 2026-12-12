@@ -1,4 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <path d="m51 17-9-9H23L7 24v16l16 16h18l14-14V32H38" fill="none" stroke="#203832" stroke-width="7.5" stroke-linejoin="round"/>
-  <path fill="#1b7662" fill-rule="evenodd" d="M25 23h18v18H25z M30.5 28.5v7h7v-7z"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="GraphSpotlight"><g fill="#101932"><path d="M16 16C28 16 29 4 45 4H62L56 15H47C37 15 36 23 26 23A17 17 0 0 0 16 16ZM28 27H61L55 37H28A17 17 0 0 0 28 27ZM16 48C28 48 29 60 45 60H56L62 49H47C37 49 36 41 26 41A17 17 0 0 1 16 48Z"/><circle cx="12" cy="32" r="11" fill="#3455EF"/></g></svg>

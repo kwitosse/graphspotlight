@@ -1071,9 +1071,6 @@ button:focus-visible {
 .brand-signature {
   width: 189px;
 }
-.brand {
-  filter: grayscale(1) contrast(1.45);
-}
 .nav-links {
   flex: 1;
   justify-content: center;
