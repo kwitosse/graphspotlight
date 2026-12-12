@@ -91,7 +91,7 @@ async function main(): Promise<void> {
         },
         {
           id: 'export',
-          label: 'Export <&>',
+          label: 'PNG & SVG',
           attributes: {
             [GRAPHORA_STYLE_ATTRIBUTE]: { fill: stageColors.output }
           }
