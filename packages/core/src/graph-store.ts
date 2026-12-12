@@ -55,6 +55,10 @@ type GraphEventListener<NodeData, EdgeData> = (
   event: GraphEvent<NodeData, EdgeData>
 ) => void
 
+interface ObserverFailure {
+  readonly error: unknown
+}
+
 type GraphEventFactory<NodeData, EdgeData> = (
   version: number
 ) => GraphEvent<NodeData, EdgeData>
@@ -413,6 +417,9 @@ export class GraphStore<NodeData = unknown, EdgeData = unknown>
   private readonly anyListeners = new Map<
     GraphEventListener<NodeData, EdgeData>,
     Unsubscribe
+  >()
+  private readonly commitListeners = new WeakSet<
+    GraphEventListener<NodeData, EdgeData>
   >()
 
   constructor(graph?: RawGraph<NodeData, EdgeData>) {
@@ -1396,6 +1403,18 @@ export class GraphStore<NodeData = unknown, EdgeData = unknown>
     })
   }
 
+  /** @internal Commit notifications required to reconcile derived SDK state. */
+  onCommitted<TType extends 'graph:batch-applied' | 'graph:changed'>(
+    type: TType,
+    handler: (
+      event: Extract<GraphEvent<NodeData, EdgeData>, { type: TType }>
+    ) => void
+  ): Unsubscribe {
+    const listener: typeof handler = (event) => handler(event)
+    this.commitListeners.add(listener as GraphEventListener<NodeData, EdgeData>)
+    return this.on(type, listener)
+  }
+
   onAny(handler: (event: GraphEvent<NodeData, EdgeData>) => void): Unsubscribe {
     return subscribe(this.anyListeners, handler)
   }
@@ -1704,30 +1723,47 @@ export class GraphStore<NodeData = unknown, EdgeData = unknown>
     if (reason === 'load' || reason === 'clear')
       this.graphReplacementVersion = version
 
-    onCommit?.(version)
+    let failure: ObserverFailure | undefined
+    try {
+      onCommit?.(version)
+    } catch (error) {
+      failure = { error }
+    }
     for (const createEvent of eventFactories) {
-      this.emit(createEvent(version))
+      failure = this.emit(createEvent(version), failure)
     }
 
-    this.emit({
-      type: 'graph:changed',
-      version,
-      reason
-    })
-
+    failure = this.emit({ type: 'graph:changed', version, reason }, failure)
+    if (failure !== undefined) throw failure.error
     return { ok: true, version }
   }
 
-  private emit(event: GraphEvent<NodeData, EdgeData>): void {
+  private emit(
+    event: GraphEvent<NodeData, EdgeData>,
+    failure: ObserverFailure | undefined
+  ): ObserverFailure | undefined {
     const typeListeners = this.listenersByType.get(event.type)
 
     for (const listener of [...(typeListeners?.keys() ?? [])]) {
-      listener(event)
+      // A public exception still interrupts public delivery. Internal consumers
+      // must hear about a graph that was already committed.
+      if (failure && !this.commitListeners.has(listener)) continue
+      try {
+        listener(event)
+      } catch (error) {
+        failure ??= { error }
+      }
     }
+    if (failure) return failure
 
-    for (const listener of [...this.anyListeners.keys()]) {
-      listener(event)
+    try {
+      for (const listener of [...this.anyListeners.keys()]) {
+        listener(event)
+      }
+    } catch (error) {
+      return { error }
     }
+    return undefined
   }
 }
 
