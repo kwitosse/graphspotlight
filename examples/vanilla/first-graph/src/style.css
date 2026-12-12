@@ -1,59 +1,83 @@
 :root {
   color-scheme: light dark;
+  --line: light-dark(#d7dfef, #364355);
+  --muted: light-dark(#495a7b, #b5c3de);
 }
-html,
 body {
   margin: 0;
-  font-family: system-ui, sans-serif;
-  background: light-dark(#f8fafc, #171d29);
-  color: light-dark(#0f172a, #f1f5fb);
-}
-h1 {
-  font-size: 1rem;
-  margin: 12px 16px;
-}
-form {
-  display: grid;
-  gap: 8px;
-  margin: 16px;
-}
-textarea {
-  box-sizing: border-box;
-  height: 130px;
-  padding: 8px 10px;
-  border: 1px solid light-dark(#84919a, #8494a5);
-  border-radius: 6px;
-  background: light-dark(#fff, #212c3a);
-  color: inherit;
   font:
-    12px/1.5 ui-monospace,
-    monospace;
-}
-button {
-  justify-self: start;
-  min-height: 36px;
-  padding: 4px 12px;
-  border: 1px solid light-dark(#526671, #8494a5);
-  border-radius: 6px;
-  background: light-dark(#fff, #212c3a);
-  color: inherit;
-  font:
-    600 13px system-ui,
+    14px/1.5 system-ui,
     sans-serif;
-  cursor: pointer;
+  color: light-dark(#101932, #f1f5fb);
+  background: light-dark(#fff, #10182b);
 }
-:is(button, textarea):focus-visible {
-  outline: 2px solid light-dark(#135b8c, #a8d8fe);
-  outline-offset: 2px;
-}
-output {
-  display: block;
-  margin: 8px 16px;
-  font-size: 13px;
+
+h1 {
+  margin: 12px 16px;
+  font-size: 18px;
+  letter-spacing: -0.025em;
 }
 #graph,
 .graph-surface {
   width: 100%;
-  height: 360px;
-  min-height: 360px;
+  height: clamp(248px, 85vw, 336px);
+  border-block: 1px solid var(--line);
+}
+#data-form,
+#status,
+#clicked {
+  display: block;
+  max-width: 680px;
+  margin: 8px auto;
+  padding-inline: 16px;
+}
+#data-form {
+  display: grid;
+  gap: 8px;
+  margin-block: 16px;
+  font-weight: 600;
+}
+#data-form textarea {
+  min-width: 0;
+  width: 100%;
+  height: 130px;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border: 1px solid light-dark(#8292b1, #8494a5);
+  border-radius: 8px;
+  background: light-dark(#f8faff, #171d29);
+  color: inherit;
+  font:
+    13px/1.5 ui-monospace,
+    monospace;
+  resize: vertical;
+}
+
+#clicked {
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+#status {
+  overflow-wrap: anywhere;
+}
+
+#data-form button {
+  justify-self: start;
+  background: light-dark(#3455ef, #a4baff);
+  color: light-dark(white, #10182b);
+  border: 1px solid transparent;
+  border-radius: 8px;
+  min-height: 44px;
+  padding: 8px 14px;
+  font:
+    600 14px/1.35 system-ui,
+    sans-serif;
+  cursor: pointer;
+}
+#data-form button:enabled:hover {
+  background: light-dark(#223fc8, #c2d0ff);
+}
+#data-form :is(button, textarea):focus-visible {
+  outline: 3px solid light-dark(#2847ce, #ffdb79);
+  outline-offset: 3px;
 }

@@ -5,12 +5,15 @@ import { createCircularLayout } from '@graphspotlight/layouts'
 import { Graph, type GraphRef } from '@graphspotlight/react'
 import type { GraphId, RawGraph } from '@graphspotlight/core'
 import {
+  createServiceRenderer,
   colors,
   darkColors,
   dependencyText,
   firstDependency,
   graph,
+  interactionStyles,
   prefersDark,
+  starterFit,
   watchColorScheme,
   withPayments
 } from '../../../shared/quick-start'
@@ -31,8 +34,7 @@ function App() {
   React.useEffect(() => {
     const engine = view.current?.getEngine()
     return engine?.onLifecycle('render:after', ({ reasons }) => {
-      if (reasons.includes('resize'))
-        engine.fitToView({ padding: 24, extent: 'rendered' })
+      if (reasons.includes('resize')) engine.fitToView(starterFit)
     })
   }, [dark])
   const inspectFirst = () => {
@@ -43,11 +45,13 @@ function App() {
     <>
       <Graph
         ref={view}
+        rendererFactory={createServiceRenderer}
         graph={data}
         graphUpdatePolicy="preserve"
         layout={layout}
+        interactionStyles={interactionStyles}
         theme={dark ? darkColors : colors}
-        fitToViewOnLayout={{ padding: 24, extent: 'rendered' }}
+        fitToViewOnLayout={starterFit}
         className="graph"
         ariaLabel="Service dependencies"
         onSelectionChange={({ selectedEdgeIds }) => setEdge(selectedEdgeIds[0])}

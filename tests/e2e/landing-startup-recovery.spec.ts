@@ -273,7 +273,9 @@ test('an absent inline catalog script keeps all static destinations and the hero
   await expect(page.locator('#examples-list [data-example-id]')).toHaveCount(
     catalogCount
   )
-  await expect(page.locator('#examples-list a')).toHaveCount(catalogCount * 3)
+  await expect(page.locator('#examples-list [data-example-id] a')).toHaveCount(
+    catalogCount * 3
+  )
   await page
     .locator('[data-example-id="vanilla-basic"]')
     .getByRole('link', { name: 'Read guide: Basic Vanilla Graph' })

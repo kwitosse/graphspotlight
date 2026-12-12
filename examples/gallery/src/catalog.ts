@@ -73,7 +73,7 @@ function setupExampleCatalog(
         card.dataset.prompt,
         section,
         taskLabel,
-        card.dataset.task,
+        card.dataset.originalTitle,
         ...featureIds,
         ...features.map((item) => item.textContent)
       ]

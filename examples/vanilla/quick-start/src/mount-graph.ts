@@ -5,12 +5,13 @@ import {
   type SelectionStateInput
 } from '@graphspotlight/interactions'
 import { createCircularLayout } from '@graphspotlight/layouts'
+import { createViewport, type RenderThemeInput } from '@graphspotlight/renderer'
 import {
-  CanvasGraphRenderer,
-  createViewport,
-  type RenderThemeInput
-} from '@graphspotlight/renderer'
-import { colors } from '../../../shared/quick-start'
+  colors,
+  createServiceRenderer,
+  interactionStyles,
+  starterFit
+} from '../../../shared/quick-start'
 
 export function mountGraph(
   container: HTMLElement,
@@ -23,12 +24,13 @@ export function mountGraph(
   if (!width || !height)
     throw new Error('Give the graph container a width and height.')
 
-  const renderer = new CanvasGraphRenderer()
+  const renderer = createServiceRenderer()
   const engine = createGraphEngine({
     graph,
     renderer,
     viewport: createViewport({ width, height }),
     layout: createCircularLayout({ preserveExistingPositions: true }),
+    interactionStyles,
     theme
   })
   const lifetime = new AbortController()
@@ -52,8 +54,7 @@ export function mountGraph(
   try {
     engine.mount(container)
     engine.onLifecycle('render:after', ({ reasons }) => {
-      if (reasons.includes('resize'))
-        engine.fitToView({ padding: 24, extent: 'rendered' })
+      if (reasons.includes('resize')) engine.fitToView(starterFit)
     })
     detachInput = attachGraphInput(container, engine, renderer, {
       onSelectionChange: select
@@ -65,7 +66,7 @@ export function mountGraph(
 
   const draw = () =>
     engine.runLayout({
-      fitToView: { padding: 24, extent: 'rendered' }
+      fitToView: starterFit
     })
   return {
     ready: draw(),

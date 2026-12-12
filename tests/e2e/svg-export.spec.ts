@@ -100,7 +100,7 @@ test('standalone SVG reopens as vector geometry with explicit embedded raster an
       await expect(reopened.locator('polygon')).toHaveCount(4)
       await expect(reopened.locator('image')).toHaveCount(1)
       expect(await reopened.locator('text').allTextContents()).toContain(
-        'Export <&>'
+        'PNG & SVG'
       )
       await expect(
         reopened.locator('script,foreignObject,style,a')

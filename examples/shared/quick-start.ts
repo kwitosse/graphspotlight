@@ -1,24 +1,27 @@
 import type { GraphId, RawGraph } from '@graphspotlight/core'
-import { GRAPHORA_STYLE_ATTRIBUTE } from '@graphspotlight/renderer'
+import {
+  CanvasGraphRenderer,
+  GRAPHORA_STYLE_ATTRIBUTE
+} from '@graphspotlight/renderer'
 
 const services = [
   {
     id: 'gateway',
     label: 'Gateway',
     data: { kind: 'service' },
-    position: { x: -135, y: 55 }
+    position: { x: -146, y: 60 }
   },
   {
     id: 'orders',
     label: 'Orders',
     data: { kind: 'service' },
-    position: { x: 0, y: -65 }
+    position: { x: 0, y: -83 }
   },
   {
     id: 'database',
     label: 'Database',
     data: { kind: 'storage' },
-    position: { x: 135, y: 55 }
+    position: { x: 146, y: 60 }
   }
 ]
 
@@ -28,7 +31,8 @@ export const graph = {
     ...service,
     attributes: {
       [GRAPHORA_STYLE_ATTRIBUTE]: {
-        fill: service.data.kind === 'storage' ? '#0f766e' : '#2563eb'
+        fill: service.data.kind === 'storage' ? '#008572' : '#3455ef',
+        radius: service.id === 'orders' ? 30 : 25
       }
     }
   })),
@@ -57,7 +61,7 @@ export const withPayments: RawGraph = {
       id: 'payments',
       label: 'Payments',
       data: { kind: 'service' },
-      position: { x: 0, y: 55 }
+      position: { x: 0, y: 60 }
     }
   ],
   edges: [
@@ -72,19 +76,76 @@ export const withPayments: RawGraph = {
   ]
 }
 
-export const colors = {
-  backgroundColor: '#f4f4f1',
-  node: { fill: '#2563eb', radius: 18 },
-  edge: { stroke: '#707069', strokeWidth: 2.5, arrow: { end: true } },
-  label: { visible: true }
+// Reserve space above Orders for its label when Payments is added.
+export const starterFit = {
+  padding: { top: 42, bottom: 20, left: 8, right: 8 },
+  extent: 'rendered'
+} as const
+
+// A wider selected line remains distinct from both idle and hovered calls.
+export const interactionStyles = {
+  selection: { edge: { strokeWidth: 5 } }
 }
 
-// Node fills stay in the data; a light outline keeps them distinct on dark.
+export const colors = {
+  backgroundColor: '#f8faff',
+  node: { fill: '#3455ef', radius: 25, stroke: '#fff', strokeWidth: 3 },
+  edge: { stroke: '#707069', strokeWidth: 2.5, arrow: { end: true, size: 11 } },
+  label: { visible: true, fill: '#152440', fontSize: 13, fontWeight: '600' }
+}
+
+// Keep the node fills and adjust contrast against the dark background.
 export const darkColors = {
   backgroundColor: '#171d29',
-  node: { fill: '#2563eb', radius: 18, stroke: '#e3e9f3', strokeWidth: 2 },
-  edge: { stroke: '#9ba9bf', strokeWidth: 2.5, arrow: { end: true } },
-  label: { visible: true, fill: '#f1f5fb' }
+  node: { ...colors.node, stroke: '#e3e9f3' },
+  edge: { ...colors.edge, stroke: '#aebfdf' },
+  label: { ...colors.label, fill: '#f1f5fb' }
+}
+
+// Placement keeps labels clear of the new Orders → Payments edge.
+// One decoration layer adds service icons without changing hit testing.
+export function createServiceRenderer() {
+  const renderer = new CanvasGraphRenderer({
+    labels: {
+      mode: 'placement',
+      minZoom: 0,
+      maxPlacementMs: 65,
+      collisionPadding: 2
+    }
+  })
+  const icons = new Map([
+    ['gateway', new Path2D('M-3 -3L-6 0L-3 3M3 -3L6 0L3 3M1 -5L-1 5')],
+    ['orders', new Path2D('M-4 -6H2L5 -3V6H-4ZM1 -5V-2H4M-2 1H3M-2 4H2')],
+    [
+      'database',
+      new Path2D(
+        'M-5 -4a5 2 0 1 0 10 0a5 2 0 1 0 -10 0V4a5 2 0 0 0 10 0V-4M-5 0a5 2 0 0 0 10 0'
+      )
+    ],
+    ['payments', new Path2D('M-6 -4H6V4H-6ZM-6 -1H6M-3 2H-1')]
+  ])
+  renderer.addLayer({
+    id: 'service-icons',
+    type: 'canvas',
+    coordinates: 'world',
+    order: 'decoration',
+    draw(context, { snapshot, viewport }) {
+      for (const node of snapshot.nodes) {
+        const icon = icons.get(String(node.id))
+        if (!icon || node.radius * viewport.zoom < 8) continue
+        context.save()
+        context.translate(node.position.x, node.position.y)
+        const scale = node.radius / 11
+        context.scale(scale, scale)
+        context.strokeStyle = '#fff'
+        context.lineWidth = 1.15
+        context.lineJoin = context.lineCap = 'round'
+        context.stroke(icon)
+        context.restore()
+      }
+    }
+  })
+  return renderer
 }
 
 /** True when the page shows a dark color scheme, set by the page or the system. */
