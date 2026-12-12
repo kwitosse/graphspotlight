@@ -49,7 +49,6 @@
   width: 178px;
   height: auto;
   margin-right: 0;
-  filter: grayscale(1) contrast(1.45);
 }
 .VPNav .VPNavBar {
   background: var(--product-page);
