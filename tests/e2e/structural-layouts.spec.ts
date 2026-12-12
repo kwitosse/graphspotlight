@@ -50,11 +50,13 @@ test('constrained deployment DAG honors explicit stages on measured Canvas and r
     const ctx = canvas.getContext('2d')!
     ctx.drawImage(image, 0, 0)
     const data = ctx.getImageData(0, 0, canvas.width, canvas.height).data
-    let blue = 0,
-      orange = 0
+    let highPriority = 0,
+      mediumPriority = 0
     for (let i = 0; i < data.length; i += 4) {
-      if (data[i] === 37 && data[i + 1] === 99 && data[i + 2] === 235) blue++
-      if (data[i] === 194 && data[i + 1] === 65 && data[i + 2] === 12) orange++
+      if (data[i] === 141 && data[i + 1] === 182 && data[i + 2] === 255)
+        highPriority++
+      if (data[i] === 171 && data[i + 1] === 200 && data[i + 2] === 255)
+        mediumPriority++
     }
     return {
       width: image.naturalWidth,
@@ -62,15 +64,15 @@ test('constrained deployment DAG honors explicit stages on measured Canvas and r
       expectedWidth: Number(image.dataset.width),
       expectedHeight: Number(image.dataset.height),
       camera: image.dataset.cameraUnchanged,
-      blue,
-      orange
+      highPriority,
+      mediumPriority
     }
   })
   expect(decoded.width).toBe(decoded.expectedWidth)
   expect(decoded.height).toBe(decoded.expectedHeight)
   expect(decoded.camera).toBe('true')
-  expect(decoded.blue).toBeGreaterThan(100)
-  expect(decoded.orange).toBeGreaterThan(100)
+  expect(decoded.highPriority).toBeGreaterThan(100)
+  expect(decoded.mediumPriority).toBeGreaterThan(100)
   await page
     .getByRole('button', { name: 'Inspect conflicting DAG stage' })
     .click()

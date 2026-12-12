@@ -70,6 +70,14 @@ does not require you to rename your domain fields.
 
 <<< ../../examples/shared/first-own-graph.ts
 
+::: details Shared service symbols and colors
+
+This example imports the service symbols and colors from the first lesson. Keep its shared file alongside the record mapper.
+
+<<< ../../examples/shared/quick-start.ts
+
+:::
+
 Edit the JSON in the form and select **Load records** to replace the graph
 and run the layout. Click a node or connection to see its ID below the form.
 Click the background to clear that result.

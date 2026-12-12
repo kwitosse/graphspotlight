@@ -17,6 +17,9 @@ import {
   createSpatialRenderer,
   createSpatialSceneSource,
   darkSpatialTheme,
+  defaultSpatialCamera,
+  fitCamera,
+  panCamera,
   describeSpatialNode,
   lightSpatialTheme,
   parseSpatialViewState,
@@ -106,7 +109,22 @@ let selectedId: GraphId | null = null
 // ---------- spatial view ----------
 
 const source = createSpatialSceneSource(store, bindings.xyz)
+// Spatial labels run to the right of their anchors. Leave room for the
+// database names on phones without abbreviating them or discarding the units.
+function openingCamera() {
+  const viewport = { width: host.clientWidth, height: host.clientHeight }
+  if (viewport.width >= 650 || !viewport.height || !viewport.width) return {}
+  const gutter = Math.min(110, viewport.width / 3)
+  const camera = fitCamera(
+    defaultSpatialCamera,
+    source.getScene().bounds,
+    viewport,
+    (1.1 * viewport.width) / (viewport.width - gutter)
+  )
+  return { camera: panCamera(camera, viewport, -gutter / 2, 0) }
+}
 const renderer = createSpatialRenderer({
+  ...openingCamera(),
   container: host,
   scene: source,
   label: 'Spatial data-centre network',

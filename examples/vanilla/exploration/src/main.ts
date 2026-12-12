@@ -1,3 +1,4 @@
+import { networkTheme, addServiceMarks } from '../../../shared/quick-start.js'
 import {
   createGraphEngine,
   createGraphDiagnostics,
@@ -15,6 +16,7 @@ import './style.css'
 const surface = document.querySelector<HTMLElement>('#graph')!
 const companion = document.querySelector<HTMLElement>('#companion')!
 const renderer = new DemoShellRenderer<{ team: string }>()
+addServiceMarks(renderer)
 const engine = createGraphEngine({
   graph: {
     nodes: [
@@ -61,11 +63,7 @@ const engine = createGraphEngine({
     center: { x: 0, y: 50 },
     zoom: 1
   }),
-  theme: {
-    backgroundColor: '#f8fafc',
-    node: { radius: 24, fill: '#0f766e' },
-    label: { fontSize: 15 }
-  }
+  theme: networkTheme
 })
 engine.mount(surface)
 // Explicit demo opt-in: default disabled, no listener or clock until requested.

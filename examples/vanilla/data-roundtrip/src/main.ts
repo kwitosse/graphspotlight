@@ -1,3 +1,4 @@
+import { networkTheme, addServiceMarks } from '../../../shared/quick-start.js'
 import {
   createGraphStore,
   createNeighborLoader,
@@ -252,19 +253,17 @@ async function renderSavedJson(): Promise<void> {
     neighbors?.dispose()
     detachGraphology?.()
     engine?.destroy()
+    const renderer = new DemoShellRenderer<ServiceRecord, DependencyRecord>()
+    addServiceMarks(renderer)
     engine = createGraphEngine({
       graph,
-      renderer: new DemoShellRenderer(),
+      renderer,
       layout: createCircularLayout({ radius: 120 }),
       viewport: createViewport({
         width: container.clientWidth,
         height: container.clientHeight
       }),
-      theme: {
-        backgroundColor: '#f8fafc',
-        node: { radius: 24 },
-        label: { fontSize: 13 }
-      }
+      theme: networkTheme
     })
     engine.mount(container)
     neighbors = setupNeighbors(engine)

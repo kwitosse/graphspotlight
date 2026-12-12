@@ -12,7 +12,7 @@ import { chromium } from 'playwright'
 
 const output = path.resolve(process.argv[2])
 const measureStartup = process.argv[3] === '--measure-startup'
-const firstGraphFill = '#396a99'
+const firstGraphFill = '#3455ef'
 const firstGraphRGB = firstGraphFill
   .slice(1)
   .match(/../g)
@@ -401,9 +401,9 @@ try {
             for (let x = Math.floor(width / 4); x < width / 2 - 15; x++) {
               const offset = (y * width + x) * 4
               if (
-                data[offset] === 112 &&
-                data[offset + 1] === 112 &&
-                data[offset + 2] === 105
+                data[offset] === 83 &&
+                data[offset + 1] === 101 &&
+                data[offset + 2] === 134
               )
                 return {
                   x: (x * element.clientWidth) / width,
@@ -619,7 +619,7 @@ try {
           if (
             pixels[i] !== 248 ||
             pixels[i + 1] !== 250 ||
-            pixels[i + 2] !== 252 ||
+            pixels[i + 2] !== 255 ||
             pixels[i + 3] !== 255
           )
             return false
