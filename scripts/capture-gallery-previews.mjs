@@ -14,7 +14,7 @@
 // - Only the example's graph surface is captured (its largest visible
 //   canvas, preferring `#graph canvas`, or the union of explicit surface
 //   selectors), never the page UI around it. A 2 px inset drops host borders.
-// - Light theme, DPR 2, reduced motion, 1440 × 900 viewport.
+// - Light theme, DPR 2, reduced motion, 1440 × 900 viewport unless overridden.
 // - Capture once the surface pixels are stable for three samples.
 // - Crop a 16:9 window around the drawn content with uniform padding. The
 //   content is scaled to fill the frame, but never enlarged beyond 2×
@@ -67,6 +67,21 @@ const mapReady = (page) =>
 const withSource = ['#graph canvas', '#xml']
 
 const recipes = {
+  'react-minimap-appearance': {
+    maxZoom: 0.6,
+    async ready(page) {
+      // Keep all five nodes in view and clear of the inset overview.
+      await page.locator('.controls select').selectOption('graph')
+      const zoom = page.getByRole('button', { name: /zoom out/i })
+      await zoom.click()
+      await zoom.click()
+      await zoom.click()
+    }
+  },
+  // A narrower stage fits the grid labels and keeps the layers demo's
+  // screen-space marker near its world-space annotation.
+  'performance-combined-quality': { width: 440 },
+  'vanilla-layers': { width: 490 },
   'vanilla-geographic-infrastructure': { ready: mapReady },
   'react-geographic-infrastructure': { ready: mapReady },
   'vanilla-local-groups': { ready: openLocalGroups },
@@ -298,6 +313,8 @@ for (const example of selected) {
   const errors = []
   page.on('pageerror', (error) => errors.push(error.message))
   try {
+    if (recipe.width)
+      await page.setViewportSize({ width: recipe.width, height: 900 })
     const response = await page.goto(url, { waitUntil: 'load' })
     if (!response?.ok()) throw new Error(`HTTP ${response?.status()}`)
     await page.evaluate(() => document.fonts.ready)

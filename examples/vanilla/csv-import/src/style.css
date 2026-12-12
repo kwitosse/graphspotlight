@@ -1,68 +1,164 @@
-html {
-  --shell-text: var(--product-text);
-  --shell-bg: var(--product-page);
-  --shell-muted: var(--product-muted);
-  --shell-control: var(--product-surface);
-  --shell-border: var(--product-control);
-  --shell-rule: var(--product-line);
-  --shell-error: var(--product-error);
-  --shell-focus: var(--product-focus);
-  --shell-link: var(--product-accent);
-}
-* {
-  box-sizing: border-box;
-}
-body {
-  margin: 0;
-  font-family: var(--product-font);
-  color: var(--shell-text);
-  background: var(--shell-bg);
-}
 main {
-  max-width: 1200px;
-  margin: auto;
-  padding: 24px;
+  width: min(1220px, calc(100% - max(32px, 4vw)));
+  margin: 0 auto;
+  padding: 24px 0 64px;
 }
-h1 {
-  margin-top: 0;
+main h1 {
+  margin: 0;
+  font: 720 clamp(26px, 2.6vw, 38px)/1.2 var(--product-display);
+  letter-spacing: -0.04em;
 }
-h2 {
-  font-size: 18px;
+main h2,
+main h3 {
+  margin: 0 0 12px;
+  font-size: 21px;
+  letter-spacing: -0.025em;
 }
-p {
-  line-height: 1.5;
-  color: var(--shell-muted);
+main h3 {
+  font-size: 17px;
 }
+main p {
+  margin: 6px 0 0;
+  color: var(--product-muted);
+}
+main a {
+  font-weight: 600;
+  font-size: 14px;
+}
+main :is(section, form, div, label) {
+  min-width: 0;
+}
+main :is(section, form, h2, #current-graph-table) {
+  scroll-margin-top: 20px;
+}
+.playground-heading,
+.import-heading,
+.playground-heading nav,
+.appearance-controls,
+.separator-control {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+.playground-heading,
+.import-heading {
+  justify-content: space-between;
+  margin-bottom: 20px;
+}
+.appearance-controls {
+  flex-basis: 100%;
+  justify-content: end;
+}
+.playground-heading nav a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 16px;
+  gap: 10px;
+  border: 1px solid var(--product-line);
+  border-radius: var(--product-radius);
+  text-decoration: none;
+  color: var(--product-text);
+}
+.playground-heading nav a:first-child,
+#import,
+#copy {
+  color: var(--product-on-accent);
+  background: var(--product-accent);
+  border-color: var(--product-accent);
+}
+.playground-heading nav a:hover,
+#import:hover:not(:disabled),
+#copy:hover {
+  background: var(--product-text);
+  color: var(--product-page);
+}
+#graph-preview,
 .tables {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 24px;
+  gap: 20px;
 }
-section {
-  min-width: 0;
+#graph-preview {
+  grid-template-columns: minmax(0, 1fr) minmax(260px, 28%);
+  gap: 0;
+  background: var(--product-surface);
+  border: 1px solid var(--product-line);
+  border-radius: 16px;
+  box-shadow: var(--demo-raised);
 }
-label {
+#graph {
+  height: 400px;
+  border: 0;
+  border-radius: 16px 0 0;
+  background: var(--product-page);
+  box-shadow: none;
+}
+.preview-canvas > a {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-top: 1px solid var(--product-line);
+  padding: 12px 18px;
+}
+.presentation-settings {
+  border-left: 1px solid var(--product-line);
+  padding: 22px;
+  background: var(--product-subtle);
+  border-radius: 0 16px 16px 0;
+}
+#theme-help,
+.current-data p,
+#limits,
+#download-help,
+.availability-help p,
+#issues {
+  font-size: 13px;
+}
+#presentation {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+#presentation label {
+  margin: 0;
+}
+#presentation .checkbox {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+}
+#import-form,
+.current-data,
+.recipe-panel {
+  margin-top: 40px;
+}
+.tables > section {
+  border: 1px solid var(--product-line);
+  border-radius: 14px;
+  padding: 20px;
+  background: var(--product-surface);
+}
+main label,
+.appearance-controls label {
   display: block;
   font-size: 13px;
+  font-weight: 600;
   margin: 8px 0;
 }
-textarea {
+main textarea {
+  display: block;
   width: 100%;
-  height: 150px;
+  height: 135px;
   resize: vertical;
-  font:
-    13px ui-monospace,
-    monospace;
+  padding: 12px;
+  font: 13px/1.6 var(--product-mono);
+  background: var(--product-subtle);
 }
-textarea,
-select,
-button {
-  padding: 8px;
-  border: 1px solid var(--shell-border);
-  border-radius: var(--product-radius);
-  background: var(--shell-control);
-}
-select {
+main select {
   max-width: 100%;
 }
 .mapping {
@@ -87,7 +183,7 @@ select {
 .mapping .hint {
   flex-basis: 100%;
   margin: 0;
-  color: var(--shell-muted);
+  color: var(--product-muted);
   font-size: 0.875rem;
 }
 .actions {
@@ -95,46 +191,80 @@ select {
   gap: 12px;
   margin: 16px 0;
 }
-button {
-  cursor: pointer;
-  font: inherit;
-}
-#import {
-  background: var(--product-accent);
-  color: var(--product-on-accent);
-}
-button:disabled {
-  opacity: 0.6;
-}
 output {
   display: block;
   font-weight: 600;
-}
-#issues {
-  color: var(--shell-error);
   overflow-wrap: anywhere;
 }
-#graph {
-  width: 100%;
-  height: 400px;
+#status,
+#export-status:not(:empty) {
+  margin: 12px 0;
+  padding: 12px 14px;
+  border-radius: var(--product-radius);
+  font-size: 14px;
+  background: var(--product-active);
 }
-@media (max-width: 700px) {
+#issues {
+  color: var(--product-error);
+  overflow-wrap: anywhere;
+}
+#preview-result {
+  margin-top: 20px;
+}
+#recipe-kind {
+  max-width: 300px;
+}
+#recipe {
+  height: 320px;
+}
+.current-data,
+.recipe-panel {
+  border-top: 1px solid var(--product-line);
+  padding-top: 24px;
+}
+@media (max-width: 760px) {
   main {
-    padding: 16px;
+    padding-top: 16px;
   }
+  #graph-preview,
   .tables {
-    grid-template-columns: 1fr;
-    gap: 0;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #graph {
+    height: 300px;
+    border-radius: 16px 16px 0 0;
+  }
+  .presentation-settings {
+    padding: 16px;
+    border: 0;
+    border-top: 1px solid var(--product-line);
+    border-radius: 0 0 16px 16px;
+  }
+  #presentation {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  #presentation .checkbox {
+    align-self: end;
+  }
+  .tables > section {
+    padding: 14px;
+  }
+  .playground-heading nav a {
+    padding-inline: 12px;
+  }
+  .playground-heading nav {
+    gap: 8px;
   }
 }
-
 [hidden] {
   display: none !important;
 }
 .drop {
-  border: 1px dashed var(--shell-border);
+  border: 1px dashed var(--product-control);
   border-radius: var(--product-radius);
-  padding: 8px;
+  padding: 14px;
+  background: var(--product-subtle);
 }
 .drop label {
   margin-top: 0;
@@ -149,9 +279,6 @@ input[type='file'] {
 .actions {
   flex-wrap: wrap;
 }
-.checkbox {
-  align-self: center;
-}
 .preview-table {
   overflow-x: auto;
 }
@@ -164,38 +291,60 @@ input[type='file'] {
 .preview-table td {
   text-align: left;
   padding: 6px;
-  border-bottom: 1px solid var(--shell-rule);
+  border-bottom: 1px solid var(--product-line);
   overflow-wrap: anywhere;
   min-width: 80px;
 }
-:focus-visible {
-  outline: 3px solid var(--shell-focus);
-  outline-offset: 3px;
-}
 
-a {
-  color: var(--shell-link);
+.drop input::file-selector-button {
+  border: 1px solid var(--product-control);
+  border-radius: var(--product-radius);
+  background: var(--product-surface);
+  color: var(--product-text);
+  margin-right: 12px;
+  padding: 8px 12px;
+  min-height: 40px;
+  cursor: pointer;
+  font: 600 13px var(--product-font);
 }
-textarea,
-select,
-button,
-input {
-  color: var(--shell-text);
+#current-graph-table .table-controls {
+  align-items: end;
 }
-#graph {
-  background: #f8fafc;
+#current-graph-table .table-controls > label {
+  margin: 0;
 }
-
-/* The published introduction loads shared CSS after this app stylesheet. */
-html[data-appearance] .example-introduction {
-  background: var(--shell-control);
-  color: var(--shell-text);
-  border-color: var(--shell-rule);
+#current-graph-table input[type='search'] {
+  display: block;
+  margin-top: 6px;
 }
-html[data-appearance] .example-introduction a {
-  color: var(--shell-link);
+#current-graph-table :is(ul, p) {
+  font-size: 13px;
+  color: var(--product-muted);
 }
-
+#current-graph-table .table-scroll {
+  border: 1px solid var(--product-line);
+  border-radius: 12px;
+}
+#current-graph-table table {
+  font-size: 14px;
+}
+#current-graph-table thead,
+#current-graph-table tbody tr:nth-child(even),
+.preview-table thead {
+  background: var(--product-subtle);
+}
+#current-graph-table th button {
+  min-height: 40px;
+}
+#current-graph-table td button {
+  font-size: 13px;
+  padding-inline: 10px;
+  min-height: 38px;
+}
+#current-graph-table td button[aria-pressed='true'] {
+  background: var(--product-active);
+  color: var(--product-accent);
+}
 .availability-help p {
   margin: 4px 0;
   font-size: 13px;
@@ -209,9 +358,9 @@ html[data-appearance] .example-introduction a {
 #current-graph-table input[type='search'] {
   width: 100%;
   padding: 8px;
-  border: 1px solid var(--shell-border);
+  border: 1px solid var(--product-control);
   border-radius: var(--product-radius);
-  background: var(--shell-control);
+  background: var(--product-surface);
 }
 #current-graph-table .table-scroll {
   max-width: 100%;
@@ -223,12 +372,12 @@ html[data-appearance] .example-introduction a {
 }
 #current-graph-table :is(th, td) {
   overflow-wrap: anywhere;
-  border-color: var(--shell-rule);
+  border-color: var(--product-line);
 }
 #current-graph-table :is(p, li) {
   overflow-wrap: anywhere;
 }
 #current-graph-table :is(button, input):focus-visible {
-  outline: 3px solid var(--shell-focus);
+  outline: 3px solid var(--product-focus);
   outline-offset: 3px;
 }

@@ -4,87 +4,113 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <!-- product-appearance -->
-    <title>Graphora Own-data Playground</title>
+    <title>Playground — GraphSpotlight</title>
   </head>
-  <body class="demo-shell">
+  <body class="demo-shell playground">
     <main>
-      <header>
-        <label for="appearance">Appearance</label>
-        <select id="appearance">
-          <option value="system">System</option>
-          <option value="light">Light</option>
-          <option value="dark">Dark</option>
-        </select>
-        <script>
-          document.getElementById('appearance').value =
-            document.documentElement.dataset.appearancePreference || 'system'
-        </script>
-        <h1>Graphora own-data playground</h1>
-        <p>
-          Paste, choose or drop local data, then preview the fields and import.
-          Use one JSON graph or separate node and edge tables. Files stay in
-          this browser and an invalid import keeps the current graph.
-        </p>
+      <header class="playground-heading">
+        <!-- site-appearance-start -->
+        <div class="appearance-controls">
+          <label for="appearance">Appearance</label>
+          <select id="appearance">
+            <option value="system">System</option>
+            <option value="light">Light</option>
+            <option value="dark">Dark</option>
+          </select>
+          <script>
+            document.getElementById('appearance').value =
+              document.documentElement.dataset.appearancePreference || 'system'
+          </script>
+        </div>
+        <!-- site-appearance-end -->
+        <div>
+          <h1>Graph playground</h1>
+          <p>
+            Start with the sample graph or import CSV, TSV or JSON. Your data
+            stays in this browser.
+          </p>
+        </div>
+        <nav aria-label="Playground sections">
+          <a href="#import-form"
+            >Import data <span aria-hidden="true">↓</span></a
+          >
+          <a href="#recipe-heading"
+            >Get code <span aria-hidden="true">↓</span></a
+          >
+        </nav>
       </header>
-      <section aria-labelledby="display-heading">
-        <h2 id="display-heading">Graph presentation</h2>
-        <div
-          id="graph"
-          role="img"
-          aria-label="Imported graph"
-          class="demo-stage"
-        ></div>
-        <p id="theme-help">
-          Theme sets the default node color. Appearance applies to the page and
-          the graph background, edges, and labels.
-        </p>
-        <p>
-          <a href="#current-graph-table">Explore the current graph as a table</a
-          >. The table lists all nodes and edges from the last successful
-          import. Editing input or reading columns only changes the draft
-          preview; rejected imports keep the current graph and table.
-        </p>
-        <div id="current-graph-table"></div>
-        <div id="presentation" class="mapping">
-          <label
-            >Layout
-            <select id="layout">
-              <option value="circle">Circle</option>
-              <option value="grid">Grid</option>
-            </select>
-          </label>
-          <label
-            >Theme
-            <select id="theme" aria-describedby="theme-help">
-              <option value="blue">Blue</option>
-              <option value="teal">Teal</option>
-              <option value="plum">Plum</option>
-            </select>
-          </label>
-          <label
-            >Node size
-            <select id="radius">
-              <option value="12">Small</option>
-              <option value="18" selected>Medium</option>
-              <option value="24">Large</option>
-            </select>
-          </label>
-          <label class="checkbox"
-            ><input id="labels" type="checkbox" checked /> Show labels</label
+      <section id="graph-preview" aria-labelledby="display-heading">
+        <div class="preview-canvas">
+          <div
+            id="graph"
+            role="img"
+            aria-label="Imported graph"
+            class="demo-stage"
+          ></div>
+          <a href="#current-graph-table"
+            >Explore the current graph as a table
+            <span aria-hidden="true">↓</span></a
           >
         </div>
+        <div class="presentation-settings">
+          <h2 id="display-heading">Graph presentation</h2>
+          <div id="presentation" class="mapping">
+            <label
+              >Layout
+              <select id="layout">
+                <option value="circle">Circle</option>
+                <option value="grid">Grid</option>
+              </select>
+            </label>
+            <label
+              >Theme
+              <select id="theme" aria-describedby="theme-help">
+                <option value="blue">Blue</option>
+                <option value="teal">Teal</option>
+                <option value="plum">Plum</option>
+              </select>
+            </label>
+            <label
+              >Node size
+              <select id="radius">
+                <option value="12">Small</option>
+                <option value="18" selected>Medium</option>
+                <option value="24">Large</option>
+              </select>
+            </label>
+            <label class="checkbox"
+              ><input id="labels" type="checkbox" checked /> Show labels</label
+            >
+          </div>
+          <p id="theme-help">
+            Theme changes the node color. Appearance controls the background,
+            edges and labels.
+          </p>
+        </div>
       </section>
+
       <form id="import-form">
-        <label for="delimiter">Separator</label>
-        <select id="delimiter">
-          <option value=",">Comma (CSV)</option>
-          <option value="tab">Tab (TSV)</option>
-          <option value=";">Semicolon</option>
-          <option value="json">JSON graph</option>
-        </select>
+        <div class="import-heading">
+          <div>
+            <h2>Import data</h2>
+            <p>
+              Paste a table or drop a file. Read the columns to check your field
+              mapping before importing.
+            </p>
+          </div>
+          <div class="separator-control">
+            <label for="delimiter">Separator</label>
+            <select id="delimiter">
+              <option value=",">Comma (CSV)</option>
+              <option value="tab">Tab (TSV)</option>
+              <option value=";">Semicolon</option>
+              <option value="json">JSON graph</option>
+            </select>
+          </div>
+        </div>
         <div class="tables">
           <section>
-            <h2 id="node-heading">Nodes</h2>
+            <h3 id="node-heading">Nodes</h3>
             <div id="node-drop" class="drop">
               <label id="node-file-label" for="node-file"
                 >Choose or drop a node file</label
@@ -100,7 +126,7 @@
             </div>
           </section>
           <section>
-            <h2 id="edge-heading">Edges (optional)</h2>
+            <h3 id="edge-heading">Edges (optional)</h3>
             <div id="edge-input">
               <div id="edge-drop" class="drop">
                 <label for="edge-file">Choose or drop an edge file</label>
@@ -150,6 +176,8 @@
           </button>
           <button type="button" id="reset">Reset</button>
         </div>
+        <output id="status" role="status"></output>
+        <ul id="issues" aria-label="Import diagnostics" hidden></ul>
         <div class="availability-help">
           <p id="cancel-help">Cancel is unavailable: nothing is processing.</p>
           <p id="retry-help">
@@ -161,18 +189,25 @@
           nodes, 3,000 edges, 64 fields per table, and 10 seconds of processing.
         </p>
       </form>
-      <output id="status" role="status"></output>
-      <ul id="issues" aria-label="Import diagnostics" hidden></ul>
       <div id="preview-result" class="tables" hidden></div>
 
-      <section aria-labelledby="recipe-heading">
+      <div class="current-data">
+        <div id="current-graph-table"></div>
+        <p>
+          The table shows the last successful import. Reading columns or editing
+          the draft leaves your graph and table unchanged.
+        </p>
+        <a href="#graph-preview"
+          >Back to graph <span aria-hidden="true">↑</span></a
+        >
+      </div>
+      <section class="recipe-panel" aria-labelledby="recipe-heading">
         <h2 id="recipe-heading">Run this graph in your own app</h2>
         <p>
-          Download the current graph only if you want a local copy of its data.
-          The recipe opens that file from disk and includes only the applied
-          presentation. Follow the
+          The recipe contains your presentation settings and reads graph data
+          from a local file. To use the current graph, download it separately.
           <a href="../../docs/guides/csv-import.html#run-a-recipe"
-            >consumer setup</a
+            >Set up the recipe</a
           >.
         </p>
         <div class="mapping">

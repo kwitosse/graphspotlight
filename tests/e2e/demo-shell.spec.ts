@@ -19,8 +19,8 @@ const shellPages = [
   'react/layout-updates'
 ]
 
-const darkPage = 'rgb(23, 29, 41)'
-const lightPage = 'rgb(246, 245, 239)'
+const darkPage = 'rgb(10, 16, 32)'
+const lightPage = 'rgb(255, 255, 255)'
 
 /** Average visible lightness of a 6×6 sample, including the canvas backdrop. */
 async function canvasCornerLightness(page: Page): Promise<number> {

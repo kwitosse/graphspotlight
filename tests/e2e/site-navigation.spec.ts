@@ -29,7 +29,7 @@ test.describe('complete site navigation', () => {
       ).toBeVisible()
       const word = await page
         .getByRole('heading', { level: 1 })
-        .getByText('dependency.', { exact: true })
+        .getByText('explore.', { exact: true })
         .evaluate(async (word) => {
           await document.fonts.ready
           const bounds = word.getBoundingClientRect()
@@ -42,7 +42,7 @@ test.describe('complete site navigation', () => {
             )
           }
         })
-      expect(word.lines, `dependency. at ${width}px`).toBe(1)
+      expect(word.lines, `explore. at ${width}px`).toBe(1)
       expect(word.overflow, `hero overflow at ${width}px`).toBeLessThanOrEqual(
         0
       )

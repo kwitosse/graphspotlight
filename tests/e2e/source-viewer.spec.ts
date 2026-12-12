@@ -61,7 +61,7 @@ test('line anchors, wrapping and dark appearance on a phone', async ({
   const background = await page.evaluate(
     () => getComputedStyle(document.body).backgroundColor
   )
-  expect(background).toBe('rgb(23, 29, 41)')
+  expect(background).toBe('rgb(10, 16, 32)')
   await expect(page.locator('#L40')).toBeInViewport()
   // Long lines scroll inside the code box, never the page.
   const pageFits = () =>
@@ -126,4 +126,42 @@ test('landing recipe is highlighted, numbered from main.ts and opens its lines',
       excerptLines.map((_, index) => `#L${firstLine + index}`).join(', ')
     )
   ).toHaveText(excerptLines)
+})
+
+test('source and API share appearance and keyboard navigation on a small phone', async ({
+  page
+}) => {
+  await page.setViewportSize({ width: 320, height: 740 })
+  await page.emulateMedia({ colorScheme: 'light' })
+  await page.goto('/source/examples/react/explorer/src/main.tsx.html')
+  const appearance = page.getByRole('combobox', { name: 'Appearance' })
+  await appearance.selectOption('dark')
+  await page.getByRole('link', { name: 'API', exact: true }).click()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+    'GraphSpotlight API'
+  )
+  await expect(appearance).toHaveValue('dark')
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+  const menu = page.getByRole('button', { name: 'Menu', exact: true })
+  await menu.press('Enter')
+  await expect(page.getByRole('button', { name: 'Close menu' })).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(menu).toBeFocused()
+  await page.getByRole('button', { name: 'Search' }).press('Enter')
+  await expect(page.locator('#tsd-search-status')).toBeEmpty()
+  await page.getByPlaceholder('Search API symbols').fill('createGraphEngine')
+  await page
+    .locator('#tsd-search-results')
+    .getByText('createGraphEngine', { exact: true })
+    .click()
+  await expect(page.getByRole('heading', { level: 1 })).toContainText(
+    'createGraphEngine'
+  )
+  await appearance.selectOption('system')
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth
+    )
+  ).toBe(true)
 })

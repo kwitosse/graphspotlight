@@ -109,7 +109,7 @@ test.describe('vanilla browser examples', () => {
         ).toBeVisible()
       } else {
         await page.goto(example.url)
-        await expect(page).toHaveTitle(/Graphora/)
+        await expect(page).toHaveTitle(/GraphSpotlight/)
         await expect(page.getByRole('heading').first()).toBeVisible()
       }
       const canvases = page.locator(
@@ -519,7 +519,9 @@ async function expectNonBlankGraphCanvas(
           summary.differentSamples > 20
         )
       },
-      { message: 'expected the Graphora canvas to contain drawing pixels' }
+      {
+        message: 'expected the GraphSpotlight canvas to contain drawing pixels'
+      }
     )
     .toBe(true)
 

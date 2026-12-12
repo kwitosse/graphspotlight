@@ -1,43 +1,29 @@
 @import '../../../shared/product.css';
 
 :root {
-  font-family: var(--product-font);
-  color: #0f172a;
-  background: #f2f5f6;
-  --panel: #fff;
-  --border: #cbd5e1;
-  --rule: #e2e8f0;
-  --control: #64748b;
-  --muted: #475569;
-  --accent: #0e7490;
-  --action: #0b2942;
-  --action-text: #fff;
+  color: var(--product-text);
+  background: var(--product-page);
+  --panel: var(--product-surface);
+  --border: var(--product-line);
+  --rule: var(--product-line);
+  --control: var(--product-control);
+  --muted: var(--product-muted);
+  --accent: var(--product-accent);
+  --action: var(--product-accent);
+  --action-text: var(--product-on-accent);
   --used: #087592;
   --available: #e2e8f0;
 }
-
 :root[data-graphora-theme='dark'] {
-  color-scheme: dark;
-  color: #e8f3fa;
-  background: #141d26;
-  --panel: #182635;
-  --border: #455b70;
-  --rule: #35495d;
-  --control: #8599ac;
-  --muted: #b1c3d4;
-  --accent: #77d9e8;
-  --action: #d4f5fa;
-  --action-text: #0b2942;
   --used: #5ad5eb;
   --available: #283d52;
 }
-
 body {
   margin: 0;
 }
 
 main {
-  max-width: 950px;
+  max-width: 1252px;
   margin: clamp(0.9rem, 3vw, 2rem) auto;
   padding: 0 1rem;
 }
@@ -61,7 +47,7 @@ h1 {
   margin: 0;
   font-family: var(--product-display);
   font-size: clamp(1.85rem, 4vw, 2.6rem);
-  font-weight: 400;
+  font-weight: 720;
   line-height: 1.12;
   letter-spacing: -0.035em;
 }

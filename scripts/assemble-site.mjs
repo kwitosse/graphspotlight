@@ -4,6 +4,8 @@ import path from 'node:path'
 import process from 'node:process'
 import { firstGraphSources, quickStartSources } from './quick-start-sources.mjs'
 import { standaloneDemos } from './storybook-inventory.mjs'
+import { applyApiAppearance } from './api-appearance.mjs'
+import { appearanceHead } from './product-appearance-head.mjs'
 import { renderDemoContext } from './demo-context.mjs'
 import { applySiteMetadata } from './site-metadata.mjs'
 import { createRootRecoveryPage } from './recovery-page.mjs'
@@ -48,6 +50,7 @@ await cp(
   path.join(output, 'docs/api/reference'),
   { recursive: true }
 )
+await applyApiAppearance(output)
 // Outside /docs/, never start its base-specific router on a missing URL.
 await writeFile(
   path.join(output, '404.html'),
@@ -63,9 +66,18 @@ await writeFile(
   path.join(output, 'manifest.json'),
   JSON.stringify(manifest, null, 2) + '\n'
 )
+// The recipe pages intentionally have no shared CSS dependency when copied.
+const sharedStyle = (name) =>
+  readFile(path.join(root, 'examples/shared', name), 'utf8')
+await writeFile(
+  path.join(output, 'demo-page.css'),
+  (await sharedStyle('product.css')) +
+    '\n' +
+    (await sharedStyle('demo-page.css'))
+)
 await cp(
-  path.join(root, 'examples/shared/demo-page.css'),
-  path.join(output, 'demo-page.css')
+  path.join(root, 'examples/shared/standalone.css'),
+  path.join(output, 'standalone.css')
 )
 const recipes = {
   'quick-start': quickStartSources,
@@ -103,6 +115,7 @@ for (const example of manifest.examples) {
     ? revisionSourceHref(example)
     : '/source/' + example.sourcePath
   await addDemoIntroduction(previewFile, {
+    id: example.id,
     context: renderDemoContext(example, root),
     title: example.path.endsWith('/quick-start') ? example.title : undefined,
     description: example.description,
@@ -315,6 +328,7 @@ function renderSourcePanel(example, pair) {
 async function addDemoIntroduction(
   previewFile,
   {
+    id = 'geographic-recipe',
     description,
     prompt,
     guidePath,
@@ -324,28 +338,57 @@ async function addDemoIntroduction(
     sourcePanel = ''
   }
 ) {
-  const previewHtml = await readFile(previewFile, 'utf8')
-  const introduction =
-    '<div class="example-introduction">' +
-    '<nav aria-label="Example documentation">' +
-    '<a href="/gallery/#examples" target="_top">Gallery</a>' +
-    `<a href="/vanilla/csv-import/index.html" target="_top"${previewFile === path.join(output, 'vanilla/csv-import/index.html') ? ' aria-current="page"' : ''}>Playground</a>` +
-    `<a href="${guidePath}" target="_top" aria-label="Read the guide">Guide</a>` +
-    `<a href="${sourceHref}" target="_top" aria-label="View source">Source</a>` +
-    context +
-    '</nav>' +
-    (title ? `<h1>${escapeHtml(title)}</h1>` : '') +
-    `<p>${escapeHtml(description)} <strong>Try it.</strong> ${escapeHtml(prompt)}</p>` +
-    sourcePanel +
-    '</div>'
+  const html = await readFile(previewFile, 'utf8')
+  const standalone = !html.includes('dataset.graphoraTheme')
+  // Explorer and Playground own their preference listeners. Move their native
+  // picker into the header without adding another listener or resetting state.
+  const pickerSlot =
+    /<!-- site-appearance-start -->([\s\S]*?)<!-- site-appearance-end -->/
+  const localPicker = html.match(pickerSlot)?.[1]
+  const picker =
+    localPicker ??
+    `<select id="demo-appearance" aria-label="Appearance">
+    <option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option>
+  </select><script>document.getElementById('demo-appearance').value=document.documentElement.dataset.appearancePreference || 'system'</script>`
+  const intro = `<div class="example-introduction">
+    <div class="example-bar">
+      <a class="example-brand" href="/gallery/" target="_top" aria-label="GraphSpotlight">
+        <img class="brand-signature light" src="/docs/brand/lockup-light.svg" alt="" width="431" height="64">
+        <img class="brand-signature dark" src="/docs/brand/lockup-dark.svg" alt="" width="431" height="64">
+      </a>
+      <nav aria-label="Example documentation">
+        <a href="/gallery/#examples" target="_top">Gallery</a>
+        <a href="/vanilla/csv-import/index.html" target="_top"${id === 'vanilla-csv-import' ? ' aria-current="page"' : ''}>Playground</a>
+        <a href="${guidePath}" target="_top" aria-label="Read the guide">Guide</a>
+        <a href="${sourceHref}" target="_top" aria-label="View source">Source</a>
+        ${context}
+      </nav>
+      <div class="example-appearance" title="Appearance">${picker}</div>
+    </div>
+    <div class="example-task">
+      ${title ? `<h1>${escapeHtml(title)}</h1>` : ''}
+      <p><strong>Try it</strong> ${escapeHtml(prompt)}</p>
+      ${sourcePanel}
+    </div>
+  </div>`
+  const styles =
+    '<link rel="stylesheet" href="/demo-page.css">' +
+    (standalone
+      ? `<script>${appearanceHead('demo', { follow: true })}</script><link rel="stylesheet" href="/standalone.css">`
+      : '')
   await writeFile(
     previewFile,
-    previewHtml
+    html
+      .replace(pickerSlot, '')
       .replace(
         '</head>',
-        '<link rel="stylesheet" href="/demo-page.css"></head>'
+        `<meta name="description" content="${escapeAttribute(description)}">${styles}</head>`
       )
-      .replace(/<body(?:\s[^>]*)?>/, (body) => body + introduction)
+      .replace(
+        /<body(\s[^>]*)?>/,
+        (_, attrs = '') =>
+          `<body${attrs} data-example-id="${escapeAttribute(id)}">${intro}`
+      )
   )
 }
 

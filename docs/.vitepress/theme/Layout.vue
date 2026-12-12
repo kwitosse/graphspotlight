@@ -1,10 +1,22 @@
 <script setup lang="ts">
 import DefaultTheme from 'vitepress/theme'
 import starterPreview from '../../../examples/gallery/previews/vanilla-quick-start.webp'
-import { nextTick, onMounted, onUnmounted, ref } from 'vue'
+import { useData } from 'vitepress'
+import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue'
 import { mountAppearance } from '../../../examples/shared/product-appearance'
 
 const { Layout } = DefaultTheme
+const { page } = useData()
+const sections = new Map([
+  ['getting-started', 'Getting started'],
+  ['concepts', 'Concepts'],
+  ['guides', 'Guides'],
+  ['examples', 'Examples'],
+  ['api', 'API']
+])
+const group = computed(() =>
+  sections.get(page.value.relativePath.split('/')[0])
+)
 const appearance = ref<HTMLSelectElement>()
 let stopAppearance: (() => void) | undefined
 
@@ -87,12 +99,34 @@ onUnmounted(() => {
 
 <template>
   <Layout>
+    <template #doc-before>
+      <nav aria-label="Breadcrumb" class="docs-location">
+        <a href="/docs/">Developer guides</a>
+        <span v-if="group && group !== page.title">{{ group }}</span>
+      </nav>
+    </template>
     <template #home-hero-image>
       <a
         class="starter-preview"
         href="/vanilla/quick-start/index.html"
         target="_self"
       >
+        <span class="starter-title"
+          ><svg
+            aria-hidden="true"
+            viewBox="0 0 24 24"
+            width="19"
+            height="19"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+          >
+            <circle cx="5" cy="12" r="3" />
+            <circle cx="18" cy="5" r="3" />
+            <circle cx="18" cy="19" r="3" />
+            <path d="M8 11l7-5M8 13l7 5" /></svg
+          >Service dependencies</span
+        >
         <img
           :src="starterPreview"
           width="640"
@@ -102,16 +136,43 @@ onUnmounted(() => {
         <span>Vanilla quick start <strong>Open demo →</strong></span>
       </a>
     </template>
-    <template #nav-bar-content-before>
-      <select
-        ref="appearance"
-        aria-label="Appearance"
-        class="product-appearance-select"
+    <template #nav-bar-content-after>
+      <a class="product-demo-link" href="/storybook/" target="_self"
+        >Storybook</a
       >
-        <option value="system">System</option>
-        <option value="light">Light</option>
-        <option value="dark">Dark</option>
-      </select>
+      <a
+        class="product-demo-link"
+        href="/vanilla/csv-import/index.html"
+        target="_self"
+        >Playground</a
+      >
+      <a class="product-demo-link gallery-link" href="/gallery/" target="_self"
+        >Demo gallery <span aria-hidden="true">→</span></a
+      >
+      <div class="docs-appearance">
+        <svg
+          aria-hidden="true"
+          width="18"
+          height="18"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+        >
+          <circle cx="12" cy="12" r="9" />
+          <path fill="currentColor" d="M12 3a9 9 0 0 0 0 18Z" />
+        </svg>
+        <select
+          title="Appearance"
+          ref="appearance"
+          aria-label="Appearance"
+          class="product-appearance-select"
+        >
+          <option value="system">System</option>
+          <option value="light">Light</option>
+          <option value="dark">Dark</option>
+        </select>
+      </div>
     </template>
     <template #not-found>
       <main class="missing-page" aria-labelledby="missing-page-title">
@@ -140,20 +201,6 @@ onUnmounted(() => {
           >.
         </p>
       </main>
-    </template>
-    <template #nav-bar-content-after>
-      <a
-        class="product-demo-link"
-        href="/vanilla/csv-import/index.html"
-        target="_self"
-        >Playground</a
-      >
-      <a class="product-demo-link" href="/gallery/" target="_self"
-        >Demo gallery</a
-      >
-      <a class="product-demo-link" href="/storybook/" target="_self"
-        >Storybook</a
-      >
     </template>
     <template #nav-screen-content-after>
       <a

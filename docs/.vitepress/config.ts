@@ -37,7 +37,7 @@ export default defineConfig({
   srcExclude: ['api/reference/**', 'task-plans/**'],
   head: [
     ['script', {}, appearanceHead('docs')],
-    ['meta', { name: 'theme-color', content: '#f6f5ef' }],
+    ['meta', { name: 'theme-color', content: '#324fe5' }],
     ['meta', { name: 'color-scheme', content: 'light dark' }]
   ],
   markdown: {
@@ -72,6 +72,7 @@ export default defineConfig({
   },
   themeConfig: {
     siteTitle: false,
+    logoLink: { link: '/gallery/', target: '_self' },
     logo: {
       light: '/brand/lockup-light.svg',
       dark: '/brand/lockup-dark.svg',

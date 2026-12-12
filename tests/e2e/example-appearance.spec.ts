@@ -88,15 +88,28 @@ test('visual recipes start from the site mode and the local Theme previews it', 
   await expect(introduction).not.toHaveCSS('color', darkText)
 })
 
-test('examples without the opt-in stay entirely light', async ({ page }) => {
+test('the pipeline demo switches its controls live without losing the graph', async ({
+  page
+}) => {
   await page.emulateMedia({ colorScheme: 'dark' })
   await page.goto('/vanilla/elk-layout/index.html')
-  await expect(page.locator('html')).not.toHaveAttribute(
-    'data-graphora-theme',
-    /.*/
-  )
-  await expect(page.locator('.example-introduction')).toHaveCSS(
-    'color',
-    'rgb(36, 38, 33)'
-  )
+  const canvas = page.locator('#graph canvas').first()
+  await expect(canvas).toBeVisible()
+  const original = await canvas.elementHandle()
+  for (const scheme of ['dark', 'light'] as const) {
+    await page.emulateMedia({ colorScheme: scheme })
+    await expect(page.locator('html')).toHaveAttribute(
+      'data-graphora-theme',
+      scheme
+    )
+    const ink = scheme === 'dark' ? 'rgb(241, 245, 251)' : 'rgb(16, 25, 50)'
+    await expect(page.locator('.example-introduction')).toHaveCSS('color', ink)
+    await expect(page.locator('#focus')).toHaveCSS('color', ink)
+    expect(
+      await canvas.evaluate(
+        (current, previous) => current === previous,
+        original
+      )
+    ).toBe(true)
+  }
 })

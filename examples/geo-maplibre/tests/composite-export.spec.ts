@@ -164,7 +164,7 @@ for (const ratio of [1, 2])
         )
         // Provider credits from the style come first; the page's own line is appended.
         await expect(page.locator('#export-status')).toContainText(
-          '(OpenFreeMap · © OpenStreetMap contributors · Fictional service data by Graphora'
+          '(OpenFreeMap · © OpenStreetMap contributors · Fictional service data by GraphSpotlight'
         )
         await expect(page.locator('#export-map')).toBeEnabled()
         const after = await screenshot(page)

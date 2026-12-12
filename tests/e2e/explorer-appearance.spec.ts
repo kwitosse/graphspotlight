@@ -196,7 +196,7 @@ test('investigation, path, table and type-filter state survive System OS changes
           Array.from(element.getContext('2d')!.getImageData(0, 0, 1, 1).data)
         )
       )
-      .toEqual(mode === 'dark' ? [23, 29, 41, 255] : [246, 245, 239, 255])
+      .toEqual(mode === 'dark' ? [10, 16, 32, 255] : [255, 255, 255, 255])
   }
 })
 
@@ -318,7 +318,7 @@ test('later selection, filtering, layout, resize and navigation retain appearanc
             Array.from(element.getContext('2d')!.getImageData(0, 0, 1, 1).data)
           )
       )
-      .toEqual([23, 29, 41, 255])
+      .toEqual([10, 16, 32, 255])
     await expect(root(page)).toHaveAttribute('data-appearance-listeners', '1')
   }
 })
@@ -377,7 +377,7 @@ for (const width of [320, 390, 1440])
       await page.getByLabel('Appearance', { exact: true }).focus()
       await page.keyboard.press('Tab')
       await expect(
-        page.getByRole('link', { name: 'GraphSpotlight', exact: true })
+        page.getByRole('link', { name: 'Real workspace showcase', exact: true })
       ).toBeFocused()
       const search = page.getByLabel('Find a component', { exact: true })
       await search.focus()
@@ -441,7 +441,7 @@ for (const mode of ['light', 'dark'])
           Array.from(element.getContext('2d')!.getImageData(0, 0, 1, 1).data)
         )
       )
-      .toEqual(mode === 'dark' ? [23, 29, 41, 255] : [246, 245, 239, 255])
+      .toEqual(mode === 'dark' ? [10, 16, 32, 255] : [255, 255, 255, 255])
     if (evidence)
       await page.screenshot({
         path: `${evidence}/1440-${mode}-highlight-hover.png`,

@@ -959,28 +959,6 @@ button:focus-visible {
   color: var(--product-on-accent);
   background: var(--product-accent);
 }
-/* Launch page palette is local to the gallery. */
-:root {
-  --product-page: #fff;
-  --product-surface: #fff;
-  --product-text: #101932;
-  --product-muted: #52607a;
-  --product-line: #dce2ef;
-  --product-control: #8793ac;
-  --product-active: #eff3ff;
-  --product-accent: #324fe5;
-  --product-radius: 9px;
-  --product-display: var(--product-font);
-  --map: #f8faff;
-}
-:root[data-graphora-theme='dark'] {
-  --product-page: #0a1020;
-  --product-surface: #131e34;
-  --product-line: #30405b;
-  --product-accent: #9bb2ff;
-  --product-active: #202f55;
-  --map: #10182b;
-}
 .site-shell {
   width: min(1220px, 91%);
   margin: auto;
@@ -1190,7 +1168,7 @@ button:focus-visible {
 }
 .hero-graph {
   height: clamp(330px, 28vw, 400px);
-  background: var(--map);
+  background: var(--product-subtle);
   overflow: hidden;
 }
 .hero-graph canvas {
@@ -1208,7 +1186,7 @@ button:focus-visible {
   min-height: 44px;
   border-radius: 8px;
   border: 1px solid var(--color-rule);
-  background: var(--map);
+  background: var(--product-subtle);
   color: var(--color-ink);
   font: 650 13px var(--product-font);
   padding: 0 10px;
