@@ -17,9 +17,12 @@ if (container === null || lifecycleOutput === null) {
   throw new Error('Missing graph container or lifecycle output.')
 }
 
-void main()
+void main(container, lifecycleOutput)
 
-async function main(): Promise<void> {
+async function main(
+  container: HTMLDivElement,
+  lifecycleOutput: HTMLOutputElement
+): Promise<void> {
   const renderer = new DemoShellRenderer()
   const engine = createGraphEngine({
     graph: {

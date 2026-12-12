@@ -311,9 +311,13 @@ Object.assign(window, {
       engine.store.updateNodePosition(id, { x, y })
   }
 })
-const resize = new ResizeObserver(() =>
-  engine.resize({ width: host.clientWidth, height: host.clientHeight })
-)
+let previousWidth = host.clientWidth
+const resize = new ResizeObserver(() => {
+  const width = host.clientWidth
+  engine.resize({ width, height: host.clientHeight })
+  if (width !== previousWidth && width > 56) fit()
+  previousWidth = width
+})
 resize.observe(host)
 
 document.querySelector('#export')!.addEventListener('click', () => {

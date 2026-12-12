@@ -69,9 +69,15 @@ const engine = createGraphEngine({
   })
 })
 engine.mount(host)
-engine.setViewport(
-  fitBounds(engine.getViewport(), engine.snapshot().bounds, { padding: 40 })
-)
+function fitPreview() {
+  engine.setViewport(
+    fitBounds(engine.getViewport(), engine.snapshot().bounds, { padding: 40 })
+  )
+}
+fitPreview()
+engine.onLifecycle('render:after', ({ reasons }) => {
+  if (reasons.includes('resize')) fitPreview()
+})
 engine.render()
 host.dataset.ready = 'true'
 const status = document.querySelector<HTMLOutputElement>('#status')!

@@ -176,8 +176,14 @@ $('repro').addEventListener('click', () => {
   void reproductionGate.run()
 })
 const resize = new ResizeObserver(() => {
-  if (active && !engine.getDiagnostics().runtime.destroyed)
+  if (
+    active &&
+    !engine.getDiagnostics().runtime.destroyed &&
+    graph.clientWidth > 40
+  ) {
     engine.resize({ width: graph.clientWidth, height: 360 })
+    engine.fitToView({ padding: 20, extent: 'rendered' })
+  }
 })
 resize.observe(graph)
 window.addEventListener(

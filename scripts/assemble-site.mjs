@@ -148,6 +148,16 @@ for (const [recipe, sources] of Object.entries(recipes)) {
     )
   }
 }
+// The guides also link to demos that are outside the gallery manifest.
+for (const demo of standaloneDemos) {
+  await addDemoIntroduction(path.join(output, demo.previewPath.slice(3)), {
+    id: demo.id,
+    description: demo.description,
+    prompt: demo.prompt,
+    guidePath: demo.guidePath,
+    sourceHref: sourceViewerHref('/source/' + demo.sourcePath)
+  })
+}
 // Linked standalone consumers ship inside the geographic example build.
 for (const framework of ['vanilla', 'react']) {
   await addDemoIntroduction(

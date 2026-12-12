@@ -143,3 +143,27 @@ test('one appearance choice follows a visitor between demos and tools', async ({
       .toBe('dark')
   }
 })
+
+for (const path of [
+  'angular/basic',
+  'svelte/basic',
+  'vue/standalone-2-7',
+  'vanilla/edge-editing'
+]) {
+  test(`guide example ${path} has mobile navigation and readable source`, async ({
+    page
+  }) => {
+    await page.setViewportSize({ width: 320, height: 844 })
+    await page.goto('/' + path + '/')
+    const bar = page.locator('.example-bar')
+    await expect(page.locator('canvas').first()).toBeVisible()
+    await bar.getByLabel('Appearance').selectOption('dark')
+    await expect(bar).toHaveCSS('background-color', 'rgb(10, 16, 32)')
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth)
+    ).toBeLessThanOrEqual(320)
+    await bar.getByRole('link', { name: 'View source' }).click()
+    await expect(page.locator('[data-raw-source]')).toBeVisible()
+    await expect(page.getByLabel('Appearance')).toHaveValue('dark')
+  })
+}

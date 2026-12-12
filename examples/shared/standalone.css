@@ -206,3 +206,76 @@ body[data-example-id] {
   min-height: 40px;
   border-radius: var(--product-radius);
 }
+
+/* Companion pages reached from the framework guides. */
+body:is(
+  [data-example-id='angular-basic'],
+  [data-example-id='svelte-basic'],
+  [data-example-id='vue-standalone-27']
+) {
+  max-width: none;
+  padding: 0;
+  margin: 0;
+}
+:is(
+    [data-example-id='angular-basic'],
+    [data-example-id='svelte-basic'],
+    [data-example-id='vue-standalone-27']
+  )
+  main {
+  width: min(48rem, calc(100% - 32px));
+  padding-block: 24px;
+}
+:is(
+    [data-example-id='angular-basic'],
+    [data-example-id='svelte-basic'],
+    [data-example-id='vue-standalone-27']
+  )
+  main
+  button {
+  margin: 6px 6px 6px 0;
+  padding: 8px 12px;
+}
+:is([data-example-id='angular-basic'], [data-example-id='svelte-basic'])
+  output:not(:empty) {
+  display: inline-block;
+  max-width: 100%;
+  margin: 6px 6px 6px 0;
+  padding: 4px 8px;
+  color: var(--product-text);
+  background: var(--product-subtle);
+  font: 13px/1.5 var(--product-mono);
+  border-radius: 6px;
+}
+:is([data-example-id='angular-basic'], [data-example-id='svelte-basic'])
+  output:not(:empty)::before {
+  content: attr(aria-label) ' ';
+  color: var(--product-muted);
+}
+[data-example-id='angular-basic'] example-app > div,
+[data-example-id='svelte-basic'] main > .graph,
+[data-example-id='vue-standalone-27'] .graph,
+[data-example-id='vanilla-edge-editing'] #graph {
+  box-sizing: border-box;
+  margin-top: 12px;
+  border-color: var(--product-line) !important;
+  border-radius: var(--product-radius);
+  overflow: hidden;
+  background: white;
+}
+.editing-help {
+  margin: 12px 0 16px;
+  max-width: 76ch;
+  color: var(--product-muted);
+}
+.editing-help summary {
+  color: var(--product-accent);
+  font-weight: 600;
+  cursor: pointer;
+}
+[data-example-id='vanilla-edge-editing'] #json {
+  background: var(--product-subtle);
+}
+:root[data-storybook-embed] .editing-help {
+  display: none;
+}
