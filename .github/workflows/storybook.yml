@@ -36,7 +36,12 @@ jobs:
           github.event.action == 'synchronize' &&
           github.event.before == '1705d594e93bff6ab4eaad7cb1beb693de37430c' &&
           github.event.pull_request.head.ref == 'codex/audit-b-dagre-parallel-edges' &&
-          github.event.pull_request.base.sha == 'a8d5e484279a9bfe8a4ff9bc18375621e83651e0')) &&
+          github.event.pull_request.base.sha == 'a8d5e484279a9bfe8a4ff9bc18375621e83651e0') ||
+         (github.event.pull_request.number == 311 &&
+          github.event.action == 'synchronize' &&
+          github.event.before == '418cd02fd58b3bcab4f5d44d2e4430f21ff4cf8e' &&
+          github.event.pull_request.head.ref == 'audit/keyboard-starter' &&
+          github.event.pull_request.base.sha == '2fd08e98fd24c2e6bbfa75a4ce3075097aebe67c')) &&
         github.event.pull_request.user.id == 72748048 &&
         github.actor_id == '72748048' &&
         github.triggering_actor == 'kwitosse' &&
@@ -47,7 +52,8 @@ jobs:
           github.event.pull_request.head.ref == 'release/neutral-candidate-links-55bbe5c' ||
           github.event.pull_request.head.ref == 'design/abzweig-logo-a85c2818' ||
           github.event.pull_request.head.ref == 'fix/audit-a-core-pair-index' ||
-          github.event.pull_request.head.ref == 'codex/audit-b-dagre-parallel-edges') &&
+          github.event.pull_request.head.ref == 'codex/audit-b-dagre-parallel-edges' ||
+          github.event.pull_request.head.ref == 'audit/keyboard-starter') &&
          '["self-hosted","graphspotlight-pr295-authorization-required"]') ||
         '["ubuntu-latest"]'
       ) }}
