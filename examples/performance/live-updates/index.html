@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Live graph updates</title>
+    <style>
+      body {
+        margin: 0 auto;
+        max-width: 74rem;
+        padding: 1rem;
+        color: #17263d;
+        background: #f8fafc;
+        font:
+          1rem/1.5 system-ui,
+          sans-serif;
+      }
+      h1,
+      h2,
+      p {
+        margin-block: 0 0.5rem;
+      }
+      main {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 16rem;
+        gap: 1rem;
+      }
+      #graph {
+        position: relative;
+        min-height: 32rem;
+        border: 1px solid #94a3b8;
+        background: #eff6ff;
+      }
+      nav {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        margin-block: 0.75rem;
+      }
+      button {
+        padding: 0.45rem 0.7rem;
+        font: inherit;
+      }
+      aside {
+        padding: 1rem;
+        border: 1px solid #cbd5e1;
+        background: white;
+      }
+      @media (max-width: 720px) {
+        main {
+          grid-template-columns: 1fr;
+        }
+        #graph {
+          min-height: 24rem;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Live graph updates</h1>
+    <p>
+      Inspect a station while the feed changes. The inspection station retires
+      near the end of the run.
+    </p>
+    <nav aria-label="Live graph controls">
+      <button id="start" type="button" disabled>Start live feed</button>
+      <button id="inspect" type="button">Focus station 9</button>
+      <button id="filter" type="button" aria-pressed="false">
+        Hide station 8
+      </button>
+      <button id="group" type="button" aria-expanded="true">
+        Station group
+      </button>
+    </nav>
+    <main>
+      <div id="graph" role="region" aria-label="Station network"></div>
+      <aside>
+        <h2>Feed</h2>
+        <p id="feed">Waiting for the initial snapshot.</p>
+        <h2>Selected station</h2>
+        <p id="details">Select a station on the graph.</p>
+        <p id="keyboard-context" aria-live="polite"></p>
+      </aside>
+    </main>
+    <script type="module" src="./browser.ts"></script>
+  </body>
+</html>
