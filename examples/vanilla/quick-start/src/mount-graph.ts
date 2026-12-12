@@ -51,6 +51,10 @@ export function mountGraph(
   }
   try {
     engine.mount(container)
+    engine.onLifecycle('render:after', ({ reasons }) => {
+      if (reasons.includes('resize'))
+        engine.fitToView({ padding: 24, extent: 'rendered' })
+    })
     detachInput = attachGraphInput(container, engine, renderer, {
       onSelectionChange: select
     })
