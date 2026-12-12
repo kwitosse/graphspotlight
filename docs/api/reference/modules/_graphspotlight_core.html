@@ -186,13 +186,6 @@ only the direct downstream node through the ordinary engine invalidation path.</
 <p>Invalid mutations throw <code>GraphError</code> before state changes, version increments, or event emission. Unsubscribe functions are safe to call more than once, and events are dispatched synchronously without timers, promises, DOM <code>EventTarget</code>, or external emitter dependencies.</p>
 <p>A successful nonempty batch emits one <code>graph:batch-applied</code> summary followed by
 one <code>graph:changed</code> event with reason <code>batch</code>; it does not emit per-item events.
-Use <code>applyBatch(operations, { onCommit })</code> to capture the batch result and read
-its committed records before another graph observer can perform a separate
-mutation. Empty and rejected batches skip the hook. Hook exceptions propagate
-after publication.</p>
-<p>When restoring a previously generated edge ID with <code>add-edge</code>, supply the
-original <code>edge.id</code> and set <code>restoreGeneratedId: true</code> on the operation. This
-preserves <code>generatedId</code> without allocating a new ID.
 Synchronous observer exceptions retain the existing event policy: the exception
 propagates after publication and may interrupt later listeners or the aggregate
 change event. Observer exceptions do not roll back committed graph state.</p>

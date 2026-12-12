@@ -51,6 +51,14 @@ import type {
 } from './types.js'
 import { validateRawGraph } from './validate.js'
 
+// Shared only by the Core batch implementation and the SDK's edit history.
+const captureBatchCommit = Symbol.for(
+  '@graphspotlight/internal/capture-history-batch'
+)
+const restoreGeneratedEdgeId = Symbol.for(
+  '@graphspotlight/internal/restore-generated-edge-id'
+)
+
 type GraphEventListener<NodeData, EdgeData> = (
   event: GraphEvent<NodeData, EdgeData>
 ) => void
@@ -868,7 +876,11 @@ export class GraphStore<NodeData = unknown, EdgeData = unknown>
       })
     }
 
-    const onCommit = options.onCommit
+    const onCommit = (
+      options as GraphBatchOptions & {
+        [captureBatchCommit]?: (result: GraphBatchMutationResult) => void
+      }
+    )[captureBatchCommit]
     if (onCommit !== undefined && typeof onCommit !== 'function') {
       throwGraphError({
         code: 'INVALID_GRAPH',
@@ -1100,9 +1112,14 @@ export class GraphStore<NodeData = unknown, EdgeData = unknown>
               field: 'target'
             })
           }
+          const restoreGeneratedId = (
+            operation as typeof operation & {
+              [restoreGeneratedEdgeId]?: true
+            }
+          )[restoreGeneratedEdgeId]
           if (
-            operation.restoreGeneratedId !== undefined &&
-            (operation.restoreGeneratedId !== true ||
+            restoreGeneratedId !== undefined &&
+            (restoreGeneratedId !== true ||
               typeof rawEdge.id !== 'string' ||
               !rawEdge.id.startsWith(GENERATED_EDGE_ID_PREFIX))
           ) {
@@ -1112,7 +1129,7 @@ export class GraphStore<NodeData = unknown, EdgeData = unknown>
                 'Restoring a generated edge ID requires a supplied generated ID.',
               itemType: 'edge',
               itemId,
-              field: 'restoreGeneratedId'
+              field: 'id'
             })
           }
           const generatingId = rawEdge.id === undefined
@@ -1135,7 +1152,7 @@ export class GraphStore<NodeData = unknown, EdgeData = unknown>
           }
           const edge = createGraphEdge<EdgeData>(rawEdge, draftEdges.size, {
             id: edgeId,
-            generatedId: generatingId || operation.restoreGeneratedId === true,
+            generatedId: generatingId || restoreGeneratedId === true,
             generatedSequence: generatedEdgeSequence
           })
           draftEdges.set(edgeKey, edge)

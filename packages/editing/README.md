@@ -108,7 +108,8 @@ the step is missing, history reports a conflict and keeps the step for retry.
 
 A store observer can throw after a batch publishes. The exception still reaches
 the caller and the committed step remains undoable. A validation error leaves
-both the graph and history unchanged.
+both the graph and history unchanged. Batch capture and generated ID
+restoration are internal to the editing integration.
 
 ## Clipboard and snapping
 
