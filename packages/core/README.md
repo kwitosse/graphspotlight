@@ -259,6 +259,14 @@ Invalid mutations throw `GraphError` before state changes, version increments, o
 
 A successful nonempty batch emits one `graph:batch-applied` summary followed by
 one `graph:changed` event with reason `batch`; it does not emit per-item events.
+Use `applyBatch(operations, { onCommit })` to capture the batch result and read
+its committed records before another graph observer can perform a separate
+mutation. Empty and rejected batches skip the hook. Hook exceptions propagate
+after publication.
+
+When restoring a previously generated edge ID with `add-edge`, supply the
+original `edge.id` and set `restoreGeneratedId: true` on the operation. This
+preserves `generatedId` without allocating a new ID.
 Synchronous observer exceptions retain the existing event policy: the exception
 propagates after publication and may interrupt later listeners or the aggregate
 change event. Observer exceptions do not roll back committed graph state.

@@ -94,9 +94,21 @@ attachGraphInput(host, engine, renderer, {
 bindHistoryKeys(host, history) // Ctrl/Cmd+Z, Ctrl/Cmd+Shift+Z, Ctrl+Y
 ```
 
-Each step restores the exact before/after records of the items it touched.
-Changes by others to those items make undo refuse the step rather than
-overwrite them. See the undo/redo spec.
+`apply(label, operations)` records the batch itself. A separate store mutation
+from a synchronous observer remains outside that history step. Use
+`begin(label)` and `end()` to group every store change in an explicit
+transaction.
+
+Undo and redo restore item data and preserve edge ID provenance in one batch.
+Edges that survive a rewire keep their order. Deleted items that are restored
+append in restoration order, so traversal tie-breaking can change. If another
+write edits a recorded item or adds an incident edge that would be removed,
+history reports a conflict and drops the step. If a required endpoint outside
+the step is missing, history reports a conflict and keeps the step for retry.
+
+A store observer can throw after a batch publishes. The exception still reaches
+the caller and the committed step remains undoable. A validation error leaves
+both the graph and history unchanged.
 
 ## Clipboard and snapping
 
