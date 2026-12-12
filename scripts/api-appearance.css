@@ -66,7 +66,6 @@
 }
 .reader-brand {
   margin-right: auto;
-  filter: grayscale(1) contrast(1.45);
 }
 .reader-brand img {
   width: 184px;

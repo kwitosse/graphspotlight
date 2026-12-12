@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { Buffer } from 'node:buffer'
 import console from 'node:console'
 import { once } from 'node:events'
 import { lstat, readFile } from 'node:fs/promises'
@@ -51,40 +52,75 @@ server.listen(0, '127.0.0.1')
 await once(server, 'listening')
 const origin = `http://127.0.0.1:${server.address().port}`
 try {
-  for (const route of ['/', ...inventory.map(({ path }) => '/' + path)]) {
-    const response = await globalThis.fetch(origin + route)
+  const allowed = ['/', ...inventory.map(({ path }) => '/' + path)]
+  for (const route of allowed) {
+    const key = route === '/' ? 'index.html' : route.slice(1)
+    const response = await globalThis.fetch(origin + route, {
+      redirect: 'error'
+    })
     assert.equal(response.status, 200, route)
-    await response.arrayBuffer()
+    assert.equal(
+      response.headers.get('content-type'),
+      contentTypes[path.extname(key)],
+      route
+    )
+    assert.deepEqual(
+      Buffer.from(await response.arrayBuffer()),
+      files.get(key),
+      route
+    )
   }
-  for (const route of [
+  const denied = [
+    '/storybook/',
     '/storybook/index.html',
+    '/storybook/iframe.html',
+    '/storybook/index.json',
+    '/storybook/coverage.json',
     '/source/',
+    '/source/examples/vanilla/quick-start/src/main.ts',
     '/source/examples/vanilla/quick-start/src/main.ts.html',
+    '/source/examples/vanilla/quick-start/index.html.txt',
+    '/source-viewer.js',
+    '/source.tar',
     '/vanilla/quick-start/source.tar',
+    '/react/quick-start/source.tar',
+    '/geo-maplibre/source.tar',
     '/docs/',
+    '/docs/index.html',
+    '/docs/examples/index.html',
     '/docs/api/reference/index.html',
     '/gallery/',
+    '/gallery/index.html',
     '/manifest.json',
     '/revision.txt',
     '/inventory.json',
     '/.git/HEAD',
     '/.env',
+    '/package.json',
+    '/README.md',
     '/examples/vanilla/quick-start/src/main.ts',
     '/assets/',
     ...inventory
-      .filter(({ path }) => path.endsWith('.js'))
+      .filter(({ path }) => path.startsWith('assets/'))
       .map(({ path }) => '/' + path + '.map')
-  ]) {
-    const response = await globalThis.fetch(origin + route)
+  ]
+  for (const route of denied) {
+    const response = await globalThis.fetch(origin + route, {
+      redirect: 'error'
+    })
     assert.equal(response.status, 404, route)
+    assert.equal((await response.arrayBuffer()).byteLength, 0, route)
   }
+  console.log(
+    `Verified ${allowed.length} byte-identical responses and ${denied.length} empty 404s.`
+  )
 
   const browser = await chromium.launch({
     executablePath: process.env.GRAPHSPOTLIGHT_PRIVATE_SITE_CHROMIUM
   })
   try {
-    for (const width of [1440, 390]) {
-      const touch = width === 390
+    for (const width of [1440, 390, 320]) {
+      const touch = width < 1440
       const page = await browser.newPage({
         viewport: { width, height: 844 },
         hasTouch: touch,
@@ -115,47 +151,93 @@ try {
             }
           )
         })
-        await page.goto(origin, { waitUntil: 'networkidle' })
+        await page.goto(origin + (width === 320 ? '/index.html' : '/'), {
+          waitUntil: 'networkidle'
+        })
         const canvas = page.locator('canvas')
         await expect(canvas).toBeVisible()
-        const inspect = page.getByRole('button', {
-          name: 'Inspect Gateway → Orders'
-        })
-        const addPayments = page.getByRole('button', { name: 'Add Payments' })
-        if (touch) await inspect.tap()
-        else {
-          await page.keyboard.press('Tab')
-          await expect(inspect).toBeFocused()
-          await page.keyboard.press('Enter')
-        }
-        await expect(page.locator('#clicked')).toHaveText('Gateway → Orders')
         const pixels = () => canvas.evaluate((element) => element.toDataURL())
+        const button = (name) => page.getByRole('button', { name, exact: true })
+        const gateway = button('Inspect Gateway → Orders')
+        const add = button('Add Payments')
+        const database = button('Inspect Orders → Database')
+        const payments = button('Inspect Orders → Payments')
+        const selected = page.locator('#clicked')
+        const pressed = page.getByRole('button', { pressed: true })
+        const graph = page.getByRole('img')
+        await expect(graph).toHaveAccessibleName(
+          'Gateway connects to Orders, which connects to Database'
+        )
+        await expect(selected).toHaveText('Select a dependency.')
+        await expect(pressed).toHaveCount(0)
+        await expect(database).toHaveAttribute('aria-pressed', 'false')
+        await expect(payments).toHaveCount(0)
+
+        async function inspect(control, label) {
+          const before = await pixels()
+          assert.ok(before.startsWith('data:image/png;base64,'))
+          if (touch) await control.tap()
+          else {
+            await page.keyboard.press('Tab')
+            await expect(control).toBeFocused()
+            await page.keyboard.press('Enter')
+            await expect(control).toBeFocused()
+          }
+          await expect(selected).toHaveText(label)
+          await expect(control).toHaveAttribute('aria-pressed', 'true')
+          await expect(pressed).toHaveCount(1)
+          await expect.poll(pixels).not.toBe(before)
+        }
+
+        await inspect(gateway, 'Gateway → Orders')
         const before = await pixels()
-        assert.ok(before.startsWith('data:image/png;base64,'))
-        if (touch) await addPayments.tap()
+        if (touch) await add.tap()
         else {
           await page.keyboard.press('Tab')
-          await expect(addPayments).toBeFocused()
+          await expect(add).toBeFocused()
           await page.keyboard.press('Enter')
-          await expect(inspect).toBeFocused()
+          await expect(gateway).toBeFocused()
         }
         await expect(page.locator('#updated')).toHaveText('Payments added.')
-        await expect(page.locator('#clicked')).toHaveText('Gateway → Orders')
-        await expect(addPayments).toBeDisabled()
-        await expect(page.getByRole('img')).toHaveAccessibleName(
+        await expect(add).toBeDisabled()
+        await expect(selected).toHaveText('Gateway → Orders')
+        await expect(gateway).toHaveAttribute('aria-pressed', 'true')
+        await expect(pressed).toHaveCount(1)
+        await expect(payments).toHaveAttribute('aria-pressed', 'false')
+        await expect(graph).toHaveAccessibleName(
           'Gateway connects to Orders, which connects to Database and Payments'
         )
         await expect.poll(pixels).not.toBe(before)
+        await inspect(database, 'Orders → Database')
+        await inspect(payments, 'Orders → Payments')
         assert.ok(
-          await page.evaluate(
-            () =>
+          await page.getByRole('button').evaluateAll(
+            (buttons) =>
               globalThis.document.documentElement.scrollWidth <=
-              globalThis.innerWidth
-          )
+                globalThis.innerWidth &&
+              buttons.every((item) => {
+                const rect = item.getBoundingClientRect()
+                return (
+                  rect.height >= 44 &&
+                  rect.left >= 0 &&
+                  rect.right <= globalThis.innerWidth &&
+                  rect.top >= 0 &&
+                  rect.bottom <= globalThis.innerHeight &&
+                  globalThis.document.elementFromPoint(
+                    rect.x + rect.width / 2,
+                    rect.y + rect.height / 2
+                  ) === item
+                )
+              })
+          ),
+          `Obscured or undersized controls at ${width}px.`
         )
         await expect(page.locator('[data-policy-violation]')).toHaveCount(0)
         assert.equal(pageErrors, 0, 'Unexpected browser exception.')
         assert.equal(unexpectedRequests, 0, 'Unexpected browser request.')
+        console.log(
+          `${width}px ${touch ? 'touch' : 'keyboard'} verified all three dependencies.`
+        )
       } finally {
         await page.close()
       }

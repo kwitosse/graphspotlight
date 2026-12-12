@@ -5,7 +5,7 @@ demo check in #21. The existing Vanilla Quick Start is the sole page. Its
 synthetic service graph supports dependency inspection and adding Payments.
 The full site assembly remains its own release surface.
 
-From a clean checkout using the pinned dependencies:
+Use a clean checkout with the pinned dependencies already in the pnpm store.
 
 ```sh
 pnpm install --offline --frozen-lockfile
@@ -17,8 +17,15 @@ node scripts/check-private-site-profile.mjs <printed-run-directory>
 
 Use Playwright's Chromium or set `GRAPHSPOTLIGHT_PRIVATE_SITE_CHROMIUM` to a
 local Chromium executable for the smoke. It starts a temporary loopback server,
-checks the allowed and forbidden routes, and exercises a desktop keyboard and
-390 px touch viewport. It checks real canvas pixels and control state.
+verifies that both entry URLs and the three other resources match their
+inventoried bytes and MIME types, and expects empty 404 responses for the denied
+routes. These include Storybook, source files, archives, metadata and both
+asset maps. Redirects fail the check.
+
+At 1440 px with a keyboard and at 390 and 320 px with emulated touch, inspect
+Gateway → Orders, add Payments and inspect both dependencies from Orders.
+The smoke checks canvas changes, selection persistence, the active button,
+the graph label, keyboard focus and unobscured controls at least 44 px tall.
 
 The fresh run directory contains `site/` and a sibling `inventory.json`.
 The sorted inventory records file paths, sizes and SHA-256 digests. Keep the

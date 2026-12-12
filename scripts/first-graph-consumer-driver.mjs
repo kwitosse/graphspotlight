@@ -424,6 +424,10 @@ try {
           : null
         const firstClick = action?.text ?? (await clicked.innerText())
         assert.equal(firstClick, 'Gateway → Orders')
+        const gatewayButton = page.getByRole('button', {
+          name: 'Inspect Gateway → Orders'
+        })
+        assert.equal(await gatewayButton.getAttribute('aria-pressed'), 'true')
         const selectedColor = () =>
           canvas.evaluate((element, point) => {
             const x = Math.round(
@@ -467,6 +471,11 @@ try {
           await page.locator('#clicked').innerText(),
           'Orders → Payments'
         )
+        const paymentsButton = page.getByRole('button', {
+          name: 'Inspect Orders → Payments'
+        })
+        assert.equal(await gatewayButton.getAttribute('aria-pressed'), 'false')
+        assert.equal(await paymentsButton.getAttribute('aria-pressed'), 'true')
         await page.setViewportSize({ width: 390, height: 844 })
         await page.waitForFunction(
           () =>
