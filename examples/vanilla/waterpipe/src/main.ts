@@ -1,3 +1,4 @@
+import { addServiceMarks } from '../../../shared/quick-start.js'
 import { DemoShellRenderer } from '../../../shared/demo-shell.js'
 import { paletteSwaps, swapPaint } from '../../../shared/paint-swap.js'
 import { createGraphEngine } from '@graphspotlight/engine'
@@ -69,6 +70,7 @@ const renderer = new DemoShellRenderer<unknown, LinkData>(
   },
   (snapshot) => swapPaint(snapshot, nightPaint)
 )
+addServiceMarks(renderer)
 const engine = createGraphEngine({
   renderer,
   graph: {
@@ -92,7 +94,7 @@ const engine = createGraphEngine({
   theme: {
     backgroundColor: colors.background,
     node: {
-      radius: 13,
+      radius: 22,
       fill: colors.device,
       stroke: colors.deviceOutline,
       strokeWidth: 2
@@ -207,7 +209,8 @@ renderer.addLayer(
 
 /** Offset the action to the outer side of a curve so parallel pipes stay clear. */
 function besidePipe(geometry: EdgePathGeometry, anchor: ScreenPoint): string {
-  const distance = 24
+  // Leave the percentage badge and its pointer target clear even on short pipes.
+  const distance = geometry.kind === 'loop' ? 24 : 44
   let dx: number
   let dy: number
   if (geometry.kind === 'loop') {

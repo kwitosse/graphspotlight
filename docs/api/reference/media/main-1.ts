@@ -1,3 +1,4 @@
+import { networkTheme, addServiceMarks } from '../../../shared/quick-start.js'
 import { GraphError } from '@graphspotlight/core'
 import { createGraphEngine } from '@graphspotlight/engine'
 import {
@@ -27,38 +28,30 @@ if (
   throw new Error('Missing atomic batch example elements.')
 }
 
+const renderer = new DemoShellRenderer()
+addServiceMarks(renderer)
 const engine = createGraphEngine({
   graph: {
     nodes: [
       {
         id: 'api',
         label: 'API',
-        position: { x: -90, y: 0 },
-        attributes: {
-          [GRAPHORA_STYLE_ATTRIBUTE]: { fill: '#2563eb' }
-        }
+        position: { x: -90, y: 0 }
       },
       {
         id: 'worker',
         label: 'Worker',
-        position: { x: 20, y: 0 },
-        attributes: {
-          [GRAPHORA_STYLE_ATTRIBUTE]: { fill: '#0f766e' }
-        }
+        position: { x: 20, y: 0 }
       }
     ],
     edges: [{ id: 'dispatch', source: 'api', target: 'worker' }]
   },
-  renderer: new DemoShellRenderer(),
+  renderer,
   viewport: createViewport({
     width: container.clientWidth,
     height: container.clientHeight
   }),
-  theme: {
-    node: { radius: 26 },
-    edge: { strokeWidth: 2 },
-    label: { fontSize: 13 }
-  }
+  theme: networkTheme
 })
 
 engine.mount(container)

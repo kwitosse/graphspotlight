@@ -28,6 +28,10 @@ export async function checkFrameworkArtifacts({ root, run, installConsumer }) {
     const { consumer, installation } = await installConsumer(fixture, [
       name,
       '@graphspotlight/core',
+      '@graphspotlight/engine',
+      '@graphspotlight/interactions',
+      '@graphspotlight/layouts',
+      '@graphspotlight/renderer',
       'typescript',
       ...peers
     ])

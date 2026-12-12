@@ -1,3 +1,4 @@
+import { networkTheme } from './quick-start.js'
 import { attachLayoutPreviewDemo } from './layout-preview-demo.js'
 import { createNeighborLoader, type RawGraph } from '@graphspotlight/core'
 import {
@@ -31,7 +32,7 @@ export function initialLayoutDemoGraph(): RawGraph<LayoutDemoNode> {
       },
       {
         id: 'database',
-        label: 'Database (application-controlled)',
+        label: 'Database (app controlled)',
         position: { x: heldNodeX, y: 70 },
         attributes: { team: 'storage', critical: true },
         data: { role: 'database' }
@@ -48,9 +49,9 @@ export function initialLayoutDemoGraph(): RawGraph<LayoutDemoNode> {
   }
 }
 export const layoutDemoTheme = {
-  node: { radius: 23, fill: '#0f766e', strokeWidth: 2 },
-  label: { fontSize: 14, maxWidth: 130, maxLines: 2 },
-  backgroundColor: '#f8fafc'
+  ...networkTheme,
+  node: { ...networkTheme.node, radius: 23 },
+  label: { ...networkTheme.label, maxWidth: 130, maxLines: 3 }
 }
 export const layoutDemoStartingZoom = 0.65
 // HTML shell borders are part of their measured body. Keep their widths stable;

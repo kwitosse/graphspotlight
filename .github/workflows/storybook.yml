@@ -21,7 +21,42 @@ jobs:
          (github.event.pull_request.head.ref == 'integration/private-outage-readme-863b90af' &&
           github.event.pull_request.base.sha == '863b90af7cb97594e163dd2a4aee2023727957f5') ||
          (github.event.pull_request.head.ref == 'release/neutral-candidate-links-55bbe5c' &&
-          github.event.pull_request.base.sha == '55bbe5c00ad237dd11c835ad88cb14e6e4f825e8')) &&
+          github.event.pull_request.base.sha == '55bbe5c00ad237dd11c835ad88cb14e6e4f825e8') ||
+         (github.event.pull_request.number == 304 &&
+          github.event.action == 'synchronize' &&
+          github.event.before == 'c63f29b1e72ca695a4f15338280543bd1ec90d57' &&
+          github.event.pull_request.head.ref == 'design/abzweig-logo-a85c2818' &&
+          github.event.pull_request.base.sha == 'a85c2818aabf7d4130572d66c691f42ff49ae850') ||
+         (github.event.pull_request.number == 306 &&
+          github.event.action == 'synchronize' &&
+          github.event.before == '6db245abec55a6964564549883028152b43d5319' &&
+          github.event.pull_request.head.ref == 'fix/audit-a-core-pair-index' &&
+          github.event.pull_request.base.sha == 'f8d6ef3be813258631eab6599e53519189b91ae0') ||
+         (github.event.pull_request.number == 303 &&
+          github.event.action == 'synchronize' &&
+          github.event.before == '1705d594e93bff6ab4eaad7cb1beb693de37430c' &&
+          github.event.pull_request.head.ref == 'codex/audit-b-dagre-parallel-edges' &&
+          github.event.pull_request.base.sha == 'a8d5e484279a9bfe8a4ff9bc18375621e83651e0') ||
+         (github.event.pull_request.number == 311 &&
+          github.event.action == 'synchronize' &&
+          github.event.before == '418cd02fd58b3bcab4f5d44d2e4430f21ff4cf8e' &&
+          github.event.pull_request.head.ref == 'audit/keyboard-starter' &&
+          github.event.pull_request.base.sha == '2fd08e98fd24c2e6bbfa75a4ce3075097aebe67c') ||
+         (github.event.pull_request.number == 305 &&
+          github.event.action == 'synchronize' &&
+          github.event.before == '0cc2b2d65939e524e482c0684adb6da89e7d0793' &&
+          github.event.pull_request.head.ref == 'fix/audit-d-history' &&
+          github.event.pull_request.base.sha == 'a9850cf7401e3e5ffcbf3896d9efbc5e75608271') ||
+         (github.event.pull_request.number == 308 &&
+          github.event.action == 'synchronize' &&
+          github.event.before == '1a85b788a7bc502e0728096724d158ad9707d58a' &&
+          github.event.pull_request.head.ref == 'audit/private-site-profile' &&
+          github.event.pull_request.base.sha == '490d59f566148a56d1e3c3c3137b302f47cbaf49') ||
+         (github.event.pull_request.number == 312 &&
+          github.event.action == 'synchronize' &&
+          github.event.before == '3bd62966cf9c75b7146c38afb7d771a8d8d5522c' &&
+          github.event.pull_request.head.ref == 'design/catalog-graph-consistency' &&
+          github.event.pull_request.base.sha == 'dbaf1e1a04467a23d19f3fc456188f2b89520c86')) &&
         github.event.pull_request.user.id == 72748048 &&
         github.actor_id == '72748048' &&
         github.triggering_actor == 'kwitosse' &&
@@ -29,7 +64,14 @@ jobs:
         (github.repository_id == '1476540846' &&
          (github.event.pull_request.number == 295 ||
           github.event.pull_request.head.ref == 'integration/private-outage-readme-863b90af' ||
-          github.event.pull_request.head.ref == 'release/neutral-candidate-links-55bbe5c') &&
+          github.event.pull_request.head.ref == 'release/neutral-candidate-links-55bbe5c' ||
+          github.event.pull_request.head.ref == 'design/abzweig-logo-a85c2818' ||
+          github.event.pull_request.head.ref == 'fix/audit-a-core-pair-index' ||
+          github.event.pull_request.head.ref == 'codex/audit-b-dagre-parallel-edges' ||
+          github.event.pull_request.head.ref == 'audit/keyboard-starter' ||
+          github.event.pull_request.head.ref == 'fix/audit-d-history' ||
+          github.event.pull_request.head.ref == 'audit/private-site-profile' ||
+          github.event.pull_request.head.ref == 'design/catalog-graph-consistency') &&
          '["self-hosted","graphspotlight-pr295-authorization-required"]') ||
         '["ubuntu-latest"]'
       ) }}
@@ -78,6 +120,17 @@ jobs:
           set -euo pipefail
           pnpm exec playwright install-deps --dry-run chromium firefox webkit
           pnpm exec playwright install chromium firefox webkit
+      - name: Verify private Quickstart profile
+        if: ${{ runner.environment == 'self-hosted' && github.event.pull_request.number == 308 && github.event.pull_request.head.ref == 'audit/private-site-profile' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --test scripts/private-site-profile.test.mjs
+          build_log="$(mktemp "$RUNNER_TEMP/graphspotlight-quickstart.XXXXXX")"
+          node scripts/build-private-site-profile.mjs | tee "$build_log"
+          profile="$(sed -n 's/^Private site profile: //p' "$build_log")"
+          [[ "$profile" =~ ^dist/private-site-profile-[[:alnum:]]+$ ]]
+          node scripts/check-private-site-profile.mjs "$profile"
       - name: Verify bundled outage model and README capture
         if: ${{ runner.environment == 'self-hosted' && github.event.pull_request.head.ref == 'integration/private-outage-readme-863b90af' }}
         shell: bash
