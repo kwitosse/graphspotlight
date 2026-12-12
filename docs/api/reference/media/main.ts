@@ -619,7 +619,7 @@ on(required('#copy'), 'click', async () => {
   }
 })
 on(required('#download-config'), 'click', () =>
-  download('graphora-presentation.json', JSON.stringify(config, null, 2))
+  download('graphspotlight-presentation.json', JSON.stringify(config, null, 2))
 )
 on(exportButton, 'click', () => {
   try {

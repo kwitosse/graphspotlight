@@ -133,6 +133,231 @@ function expectMissedReplacementToResetHistory(
 }
 
 describe('edit history', () => {
+  it('restores rewires across added and removed endpoints in dependency order', () => {
+    const store = createGraphStore({
+      nodes: [{ id: 's' }, { id: 'a' }, { id: 'host' }],
+      edges: [
+        { id: 'sa', source: 's', target: 'a' },
+        { id: 'parallel', source: 's', target: 'a' },
+        { source: 'a', target: 'a', directed: false }
+      ]
+    })
+    const loop = store.getEdges()[2]!
+    const history = createEditHistory(store)
+    const observed: { version: number; endpoints: string[] }[] = []
+    store.on('graph:batch-applied', ({ version }) => {
+      const edges = store.getEdges()
+      observed.push({
+        version,
+        endpoints: edges.map(({ source, target }) => `${source}:${target}`)
+      })
+      for (const edge of edges) {
+        expect(store.getNode(edge.source)).toBeDefined()
+        expect(store.getNode(edge.target)).toBeDefined()
+      }
+    })
+
+    const initialVersion = store.getVersion()
+    history.apply('Replace endpoint', [
+      { type: 'add-node', node: { id: 'z' } },
+      { type: 'update-edge-endpoints', id: 'sa', source: 's', target: 'z' },
+      {
+        type: 'update-edge-endpoints',
+        id: 'parallel',
+        source: 's',
+        target: 'z'
+      },
+      { type: 'remove-node', id: 'a' }
+    ])
+    expect(history.undo().ok).toBe(true)
+    expect(store.getEdge(loop.id)).toEqual(loop)
+    expect(store.getNodes().map(({ id }) => id)).toEqual(['s', 'host', 'a'])
+    expect(history.redo().ok).toBe(true)
+    expect(store.getEdge(loop.id)).toBeUndefined()
+    expect(observed).toEqual([
+      { version: initialVersion + 1, endpoints: ['s:z', 's:z'] },
+      { version: initialVersion + 2, endpoints: ['s:a', 's:a', 'a:a'] },
+      { version: initialVersion + 3, endpoints: ['s:z', 's:z'] }
+    ])
+  })
+
+  it('restores generated ID provenance after a rewire and preserves the ID sequence', () => {
+    const store = createGraphStore({ nodes: [{ id: 'a' }, { id: 'b' }] })
+    const history = createEditHistory(store)
+    history.apply('Add auto-ID link', [
+      { type: 'add-edge', edge: { source: 'a', target: 'a' } }
+    ])
+    const previous = store.getEdges()[0]!
+    history.apply('Move the link', [
+      {
+        type: 'update-edge-endpoints',
+        id: previous.id,
+        source: 'b',
+        target: 'b'
+      }
+    ])
+    history.apply('Delete auto-ID link', [
+      { type: 'remove-edge', id: previous.id }
+    ])
+    expect(history.undo().ok).toBe(true)
+    expect(store.getEdge(previous.id)).toMatchObject({
+      generatedId: true,
+      source: 'b',
+      target: 'b'
+    })
+    expect(history.undo().ok).toBe(true)
+    expect(store.getEdge(previous.id)).toEqual(previous)
+    expect(history.undo().ok).toBe(true)
+    expect(history.redo().ok).toBe(true)
+    expect(store.getEdge(previous.id)).toEqual(previous)
+
+    const control = createGraphStore({ nodes: [{ id: 'a' }, { id: 'b' }] })
+    control.addEdge({ source: 'a', target: 'a' })
+    control.addEdge({ source: 'a', target: 'a' })
+    store.addEdge({ source: 'a', target: 'a' })
+    expect(store.getEdges().map(({ id }) => id)).toEqual(
+      control.getEdges().map(({ id }) => id)
+    )
+  })
+
+  it.each(['batch', 'changed', 'any'] as const)(
+    'keeps nested host updates out of apply through a %s observer',
+    (kind) => {
+      const store = createGraphStore(fixture())
+      const history = createEditHistory(store)
+      const listener = () => {
+        stop()
+        store.applyBatch(
+          [{ type: 'update-node-label', id: 'c', label: 'host' }],
+          { id: 'graphora-history:User action' }
+        )
+      }
+      const stop =
+        kind === 'any'
+          ? store.onAny(listener)
+          : kind === 'batch'
+            ? store.on('graph:batch-applied', listener)
+            : store.on('graph:changed', listener)
+      history.apply('User action', [
+        { type: 'update-edge-label', id: 'ab', label: 'user' }
+      ])
+      expect(history.undo().ok).toBe(true)
+      expect(store.getEdge('ab')?.label).toBe('link')
+      expect(store.getNode('c')?.label).toBe('host')
+      expect(history.redo().ok).toBe(true)
+      expect(store.getEdge('ab')?.label).toBe('user')
+      expect(store.getNode('c')?.label).toBe('host')
+    }
+  )
+
+  it('reports a conflict when a nested host write touches the same record', () => {
+    const store = createGraphStore(fixture())
+    const history = createEditHistory(store)
+    const stop = store.on('graph:batch-applied', () => {
+      stop()
+      store.applyBatch([{ type: 'update-edge-label', id: 'ab', label: 'host' }])
+    })
+    history.apply('Edit link', [
+      { type: 'update-edge-label', id: 'ab', label: 'user' }
+    ])
+    const afterHostUpdate = store.snapshot()
+    expect(history.undo()).toMatchObject({ ok: false, reason: 'conflict' })
+    expect(store.snapshot()).toEqual(afterHostUpdate)
+  })
+
+  it('includes nested mutations in an explicit transaction even when an observer throws', () => {
+    const store = createGraphStore(fixture())
+    const failure = new Error('nested observer')
+    const stop = store.on('node:updated', () => {
+      throw failure
+    })
+    const history = createEditHistory(store)
+    const transaction = history.begin('Group user and host writes')
+    const nest = store.on('graph:batch-applied', () => {
+      nest()
+      store.updateNodeData('c', { owner: 'host' })
+    })
+    expect(() =>
+      store.applyBatch([{ type: 'update-edge-label', id: 'ab', label: 'user' }])
+    ).toThrow(failure)
+    stop()
+    expect(transaction.end()).toMatchObject({
+      nodes: [{ id: 'c' }],
+      edges: [{ id: 'ab' }]
+    })
+    expect(history.undo().ok).toBe(true)
+    expect(store.getNode('c')?.data).toEqual({ owner: 'ops' })
+    expect(store.getEdge('ab')?.label).toBe('link')
+    expect(history.redo().ok).toBe(true)
+    expect(store.getNode('c')?.data).toEqual({ owner: 'host' })
+  })
+
+  it.each(['batch', 'changed', 'any'] as const)(
+    'records a published apply when a %s observer throws',
+    (kind) => {
+      const store = createGraphStore(fixture())
+      const history = createEditHistory(store)
+      const failure = new Error('observer')
+      const listener = () => {
+        throw failure
+      }
+      const stop =
+        kind === 'any'
+          ? store.onAny(listener)
+          : kind === 'batch'
+            ? store.on('graph:batch-applied', listener)
+            : store.on('graph:changed', listener)
+      expect(() =>
+        history.apply('Create node', [{ type: 'add-node', node: { id: 'z' } }])
+      ).toThrow(failure)
+      expect(history.getState()).toMatchObject({
+        undoCount: 1,
+        recording: false
+      })
+      expect(store.getNode('z')).toBeDefined()
+      stop()
+      expect(history.undo().ok).toBe(true)
+      expect(store.getNode('z')).toBeUndefined()
+    }
+  )
+
+  it('keeps the graph and history unchanged when a combined batch fails validation', () => {
+    const store = createGraphStore(fixture())
+    const history = createEditHistory(store)
+    const graph = store.snapshot()
+    const state = history.getState()
+    expect(() =>
+      history.apply('Invalid edit', [
+        { type: 'add-node', node: { id: 'z' } },
+        {
+          type: 'update-edge-endpoints',
+          id: 'ab',
+          source: 'z',
+          target: 'missing'
+        }
+      ])
+    ).toThrow()
+    expect(store.snapshot()).toEqual(graph)
+    expect(history.getState()).toEqual(state)
+  })
+
+  it('keeps the redo stack after rolling back an explicit transaction', () => {
+    const store = createGraphStore(fixture())
+    const history = createEditHistory(store)
+    history.apply('Label edge', [
+      { type: 'update-edge-label', id: 'ab', label: 'edited' }
+    ])
+    expect(history.undo().ok).toBe(true)
+    const transaction = history.begin('Cancelled')
+    store.applyBatch([
+      { type: 'update-edge-label', id: 'ab', label: 'temporary' }
+    ])
+    transaction.rollback()
+    expect(store.getEdge('ab')?.label).toBe('link')
+    expect(history.redo().ok).toBe(true)
+    expect(store.getEdge('ab')?.label).toBe('edited')
+  })
+
   it('undoes and redoes a reconnect exactly, as single atomic batches', () => {
     const store = createGraphStore(fixture())
     const history = createEditHistory(store)
@@ -439,13 +664,13 @@ describe('edit history', () => {
     }
   })
 
-  it('keeps the original history entry when an invalid restore batch never publishes', () => {
+  it('reports a missing endpoint as a retryable conflict without publishing', () => {
     const store = createGraphStore(fixture())
     const history = createEditHistory(store)
     history.apply('Remove AB', [{ type: 'remove-edge', id: 'ab' }])
     store.removeNode('b')
     const version = store.getVersion()
-    expect(() => history.undo()).toThrow()
+    expect(history.undo()).toMatchObject({ ok: false, reason: 'conflict' })
     expect(store.getVersion()).toBe(version)
     expect(history.getState()).toMatchObject({ undoCount: 1, redoCount: 0 })
     store.addNode({ id: 'b' })

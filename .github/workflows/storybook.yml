@@ -41,7 +41,17 @@ jobs:
           github.event.action == 'synchronize' &&
           github.event.before == '418cd02fd58b3bcab4f5d44d2e4430f21ff4cf8e' &&
           github.event.pull_request.head.ref == 'audit/keyboard-starter' &&
-          github.event.pull_request.base.sha == '2fd08e98fd24c2e6bbfa75a4ce3075097aebe67c')) &&
+          github.event.pull_request.base.sha == '2fd08e98fd24c2e6bbfa75a4ce3075097aebe67c') ||
+         (github.event.pull_request.number == 305 &&
+          github.event.action == 'synchronize' &&
+          github.event.before == '0cc2b2d65939e524e482c0684adb6da89e7d0793' &&
+          github.event.pull_request.head.ref == 'fix/audit-d-history' &&
+          github.event.pull_request.base.sha == 'a9850cf7401e3e5ffcbf3896d9efbc5e75608271') ||
+         (github.event.pull_request.number == 308 &&
+          github.event.action == 'synchronize' &&
+          github.event.before == '1a85b788a7bc502e0728096724d158ad9707d58a' &&
+          github.event.pull_request.head.ref == 'audit/private-site-profile' &&
+          github.event.pull_request.base.sha == '490d59f566148a56d1e3c3c3137b302f47cbaf49')) &&
         github.event.pull_request.user.id == 72748048 &&
         github.actor_id == '72748048' &&
         github.triggering_actor == 'kwitosse' &&
@@ -53,7 +63,9 @@ jobs:
           github.event.pull_request.head.ref == 'design/abzweig-logo-a85c2818' ||
           github.event.pull_request.head.ref == 'fix/audit-a-core-pair-index' ||
           github.event.pull_request.head.ref == 'codex/audit-b-dagre-parallel-edges' ||
-          github.event.pull_request.head.ref == 'audit/keyboard-starter') &&
+          github.event.pull_request.head.ref == 'audit/keyboard-starter' ||
+          github.event.pull_request.head.ref == 'fix/audit-d-history' ||
+          github.event.pull_request.head.ref == 'audit/private-site-profile') &&
          '["self-hosted","graphspotlight-pr295-authorization-required"]') ||
         '["ubuntu-latest"]'
       ) }}
@@ -102,6 +114,17 @@ jobs:
           set -euo pipefail
           pnpm exec playwright install-deps --dry-run chromium firefox webkit
           pnpm exec playwright install chromium firefox webkit
+      - name: Verify private Quickstart profile
+        if: ${{ runner.environment == 'self-hosted' && github.event.pull_request.number == 308 && github.event.pull_request.head.ref == 'audit/private-site-profile' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --test scripts/private-site-profile.test.mjs
+          build_log="$(mktemp "$RUNNER_TEMP/graphspotlight-quickstart.XXXXXX")"
+          node scripts/build-private-site-profile.mjs | tee "$build_log"
+          profile="$(sed -n 's/^Private site profile: //p' "$build_log")"
+          [[ "$profile" =~ ^dist/private-site-profile-[[:alnum:]]+$ ]]
+          node scripts/check-private-site-profile.mjs "$profile"
       - name: Verify bundled outage model and README capture
         if: ${{ runner.environment == 'self-hosted' && github.event.pull_request.head.ref == 'integration/private-outage-readme-863b90af' }}
         shell: bash
