@@ -27,7 +27,7 @@
     "id": "react-explorer",
     "label": "Trace",
     "goal": "Follow a payment",
-    "action": "Select Orders, then trace a path to Payments. Which services does the order pass through?"
+    "action": "Open Trace a path. Choose Storefront as the source and Payments as the target, then select Show directed path. Which services handle the order?"
   },
   {
     "id": "vanilla-image-export",

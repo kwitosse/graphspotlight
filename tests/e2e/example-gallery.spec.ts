@@ -397,6 +397,40 @@ for (const width of [320, 1360]) {
         await page.getByRole('button', { name: 'Add Payments' }).click()
         await expect(page.locator('#updated')).toContainText('Payments added')
       }
+      if (i === 1) {
+        const input = page.locator('#records')
+        await input.fill(
+          (await input.inputValue()).replace('Gateway', 'Edge service')
+        )
+        await page.getByRole('button', { name: 'Load records' }).click()
+        await expect(page.locator('#status')).toContainText('Loaded 3 services')
+      }
+      if (i === 2) {
+        await page.getByRole('button', { name: 'Load neighbors' }).click()
+        await expect(page.getByRole('status')).toContainText('Three neighbors')
+        await page.getByRole('button', { name: 'Fit graph' }).click()
+      }
+      if (i === 3) {
+        const frontend = page.getByRole('button', { name: 'Frontend only' })
+        await frontend.click()
+        await expect(frontend).toHaveAttribute('aria-pressed', 'true')
+        await page.getByRole('button', { name: 'All active' }).click()
+      }
+      if (i === 4) {
+        await page.getByText('Trace a path', { exact: true }).click()
+        await page.getByLabel('Path source').selectOption('storefront')
+        await page.getByLabel('Path target').selectOption('payments')
+        await page.getByRole('button', { name: 'Show directed path' }).click()
+        await expect(page.locator('.highlight-result')).toContainText(
+          'components in the directed path'
+        )
+      }
+      if (i === 5) {
+        await page
+          .getByRole('button', { name: 'Export PNG', exact: true })
+          .click()
+        await expect(page.locator('#export-preview')).toBeVisible()
+      }
       if (i > 0)
         await expect(panel.locator('[rel=prev]')).toHaveJSProperty(
           'href',

@@ -451,7 +451,7 @@ test('search highlights matching components on the canvas and a selected connect
 
   // An explicit path trace takes over from search and selection, and the
   // search status says so instead of claiming the canvas shows the matches.
-  await page.getByText('Trace a path').click()
+  await page.getByText('Trace a path', { exact: true }).click()
   await page.getByRole('button', { name: 'Show directed path' }).click()
   await expect(page.locator('.highlight-result')).toContainText(
     'components in the directed path'
