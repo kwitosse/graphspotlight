@@ -1,6 +1,8 @@
 import { createGraphEngine } from '@graphspotlight/engine'
 import {
   CanvasGraphRenderer,
+  createAtlasTheme,
+  type AtlasTheme,
   createViewport,
   type InteractionStyleInput,
   type InteractionStyleMode
@@ -28,8 +30,17 @@ const palette = {
   }
 } satisfies InteractionStyleInput
 
-export function mountRuntimeInteractionStyles(surface: HTMLElement) {
-  const renderer = new CanvasGraphRenderer({ labels: { mode: 'all' } })
+export function mountRuntimeInteractionStyles(
+  surface: HTMLElement,
+  mode?: 'light' | 'dark'
+) {
+  const atlas: AtlasTheme | undefined = mode && createAtlasTheme(mode)
+  const renderer = new CanvasGraphRenderer({
+    labels: atlas?.labels ?? { mode: 'all' },
+    visuals: atlas && {
+      node: (node) => (node.id === 'a' ? atlas.icons.server : null)
+    }
+  })
   const engine = createGraphEngine({
     graph: {
       nodes: [
@@ -56,7 +67,8 @@ export function mountRuntimeInteractionStyles(surface: HTMLElement) {
       width: surface.clientWidth,
       height: surface.clientHeight
     }),
-    theme: { edge: { arrow: { end: false } } },
+    theme: atlas?.theme ?? { edge: { arrow: { end: false } } },
+    styleRules: atlas?.styleRules,
     interaction: {
       selectedNodeIds: ['a'],
       selectedEdgeIds: ['selected'],
@@ -65,7 +77,7 @@ export function mountRuntimeInteractionStyles(surface: HTMLElement) {
       highlightedNodeIds: ['e'],
       highlightedEdgeIds: ['highlighted']
     },
-    interactionStyles: startup
+    interactionStyles: atlas?.interactionStyles ?? startup
   })
   engine.mount(surface)
   engine.render()
