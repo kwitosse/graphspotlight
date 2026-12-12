@@ -15,7 +15,8 @@ export const liveFixtureProfile = {
 
 /** Synthetic authority. Materialize only the current graph and yield deltas one at a time. */
 export function createLiveFixture(
-  stationCount: number = liveFixtureProfile.stationCount
+  stationCount: number = liveFixtureProfile.stationCount,
+  retireInspectionStationAt?: number
 ) {
   if (!Number.isSafeInteger(stationCount) || stationCount < 3)
     throw new RangeError('The live fixture requires at least three stations.')
@@ -38,6 +39,17 @@ export function createLiveFixture(
   for (let id = 0; id < stationCount; id++) {
     stations.set(id, station(id, 0))
     links.set(id, link(id, 0))
+  }
+
+  if (retireInspectionStationAt !== undefined) {
+    stations.set(stationCount, {
+      ...station(stationCount, 0),
+      label: 'Inspection station'
+    })
+    links.set(stationCount, {
+      ...link(stationCount, 0),
+      target: Math.min(8, stationCount - 1)
+    })
   }
 
   let sequence = 0
@@ -109,6 +121,15 @@ export function createLiveFixture(
           id: wireId,
           value
         }
+      }
+    }
+    if (tick === retireInspectionStationAt) {
+      stations.delete(stationCount)
+      links.delete(stationCount)
+      yield {
+        sequence: ++sequence,
+        type: 'structure',
+        operation: { type: 'remove-node', id: stationCount }
       }
     }
     tick++

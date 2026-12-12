@@ -83,7 +83,59 @@ events whose sequences are supplied by an accepted snapshot.
 The request deadline and recovery status show the retry state and the
 last completed recovery.
 
-Browser verification is still pending for update and input latency and for
-preserving camera, selection, and expanded groups.
+## Browser acceptance
+
+Build the four public SDK packages used by the example and the local page.
+Install Playwright Chromium if needed. The check uses a loopback server and
+prints a summary. It writes a JSON report under `dist/` by default.
+
+```sh
+pnpm exec tsc -b packages/engine packages/interactions
+pnpm exec vite build examples/performance/live-updates --config examples/performance/vite.config.ts --outDir ../../../dist/live-updates-browser --emptyOutDir --base ./
+pnpm exec playwright install chromium
+node examples/performance/live-updates/browser-check.mjs
+GRAPHSPOTLIGHT_LIVE_TEST_TAIL_STALL=1 node examples/performance/live-updates/browser-check.mjs dist/live-updates-tail-stall.json
+```
+
+Set `GRAPHORA_CHROMIUM` to use an existing Chromium executable. To explore
+the page manually, run `pnpm exec vite preview --outDir dist/live-updates-browser`
+and open the printed local URL.
+
+The browser run starts with 49 stations and 49 links. A Worker produces
+30 ticks at a nominal 48 ms interval regardless of renderer scheduling.
+The scenario includes one deliberate sequence gap and three bursts. Each
+burst has 80 samples plus ordered topology events. A separate sequential
+reducer applies every source event and supplies the final reference. The
+Worker allows at most three unacknowledged transport packets. The
+optional tail-stall run pauses the display thread for 600 ms and verifies
+that the announced completion cursor triggers a bounded snapshot recovery
+when the final transport packets are lost.
+
+A real Canvas renderer draws throughput and station load. Playwright
+changes the camera and a retained node's position, selects the inspection
+station, follows a named control with Tab and Enter, and hovers repeatedly
+while the feed runs. The check exercises filters and grouping separately
+and checks camera, position, selection, panel and the open group across
+compatible updates and full snapshots. The host opts in to pruning
+selected and focused IDs against the source store following each successful
+write. The removal of the inspection station clears its selection, focus
+and details. IDs reused within one batch or inside a gap require a distinct
+application identity when separate lifetimes matter.
+
+The report includes graph size, nominal and observed rates, browser and
+device context, buffer high-water mark, transport loss, snapshot attempts,
+per-episode recovery and timing sample counts. Batch latency starts at the
+oldest covered event's JS ingress and ends at the exact-version
+`render:after`. A snapshot sample runs from request to the first draw
+covering its committed version. A render may cover that version together
+with later deltas. The report identifies both versions and counts skipped
+exact matches. Input latency starts at trusted pointer or key capture in
+the page and ends when the matching hover or focus is drawn. One Enter is
+reported as a single observation. The following animation-frame callback
+provides a second scheduling boundary. Both boundaries measure browser
+work with `performance.now()`. They give no physical paint or device-wide
+latency guarantee. Times are machine-dependent, while correctness gates
+check the graph, scene state, bounded queues, and completed observations.
+
 The [performance workbench](../README.md) documents the existing comparison
 method for fixture, runtime, and measurement reporting.
