@@ -71,7 +71,12 @@ jobs:
           github.event.action == 'synchronize' &&
           github.event.before == '7a74ddbb885783f825324e51dd25eb022117be08' &&
           github.event.pull_request.head.ref == 'design/canvas-atlas' &&
-          github.event.pull_request.base.sha == '443bbcd32c17f38a22ccc8114e17f67db9474dfc')) &&
+          github.event.pull_request.base.sha == '443bbcd32c17f38a22ccc8114e17f67db9474dfc') ||
+         (github.event.pull_request.number == 313 &&
+          github.event.action == 'synchronize' &&
+          github.event.before == '9211e135471507ae948c13bfa3142ceb1ee226e7' &&
+          github.event.pull_request.head.ref == 'design/storybook-workbench' &&
+          github.event.pull_request.base.sha == '7cc2409c3dffb80f54357d3cbfb9f97701666dcd')) &&
         github.event.pull_request.user.id == 72748048 &&
         github.actor_id == '72748048' &&
         github.triggering_actor == 'kwitosse' &&
@@ -89,7 +94,8 @@ jobs:
           github.event.pull_request.head.ref == 'design/catalog-graph-consistency' ||
           github.event.pull_request.head.ref == 'audit/live-update-buffer' ||
           github.event.pull_request.head.ref == 'audit/binding-package-evidence' ||
-          github.event.pull_request.head.ref == 'design/canvas-atlas') &&
+          github.event.pull_request.head.ref == 'design/canvas-atlas' ||
+          github.event.pull_request.head.ref == 'design/storybook-workbench') &&
          '["self-hosted","graphspotlight-pr295-authorization-required"]') ||
         '["ubuntu-latest"]'
       ) }}

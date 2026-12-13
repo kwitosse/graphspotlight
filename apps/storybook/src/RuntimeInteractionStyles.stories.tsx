@@ -37,43 +37,59 @@ export const SwitchPalette = {
     }
 
     return (
-      <Chrome>
-        <h1>Switch an active interaction palette</h1>
-        <label>
-          Theme
-          <select
-            value={appearance ?? 'default'}
-            onChange={(event) => {
-              const value = event.currentTarget.value
-              setAppearance(
-                value === 'light' || value === 'dark' ? value : undefined
-              )
-            }}
+      <Chrome navigationAfterContent>
+        <header className="catalog-title">
+          <h1>Switch an active interaction palette</h1>
+          <p>
+            Choose a theme, then compare how each palette changes the three
+            edges.
+          </p>
+        </header>
+        <div className="graph-lab">
+          <div
+            className="graph-lab-surface"
+            ref={surface}
+            aria-label="Selected, hovered and highlighted edges"
+            style={{ minHeight: 320, overflow: 'hidden' }}
+          />
+          <div
+            className="graph-lab-controls"
+            role="group"
+            aria-label="Interaction palette"
           >
-            <option value="default">Host palette</option>
-            <option value="light">Atlas light</option>
-            <option value="dark">Atlas dark</option>
-          </select>
-        </label>
-        <div role="group" aria-label="Interaction palette">
-          <button type="button" onClick={() => select('merge')}>
-            Merge palette with defaults
-          </button>
-          <button type="button" onClick={() => select('replace')}>
-            Replace with selection palette
-          </button>
-          <button type="button" onClick={() => select('reset')}>
-            Restore startup palette
-          </button>
+            <label>
+              Theme
+              <select
+                value={appearance ?? 'default'}
+                onChange={(event) => {
+                  const value = event.currentTarget.value
+                  setAppearance(
+                    value === 'light' || value === 'dark' ? value : undefined
+                  )
+                }}
+              >
+                <option value="default">Host palette</option>
+                <option value="light">Atlas light</option>
+                <option value="dark">Atlas dark</option>
+              </select>
+            </label>
+            <div>
+              Selected edge
+              <output aria-label="Selected edge stroke width">
+                {width === undefined ? '' : width + ' CSS px'}
+              </output>
+            </div>
+            <button type="button" onClick={() => select('merge')}>
+              Merge palette with defaults
+            </button>
+            <button type="button" onClick={() => select('replace')}>
+              Replace with selection palette
+            </button>
+            <button type="button" onClick={() => select('reset')}>
+              Restore startup palette
+            </button>
+          </div>
         </div>
-        <output aria-label="Selected edge stroke width">
-          {width === undefined ? '' : width + ' CSS px'}
-        </output>
-        <div
-          ref={surface}
-          aria-label="Selected, hovered and highlighted edges"
-          style={{ width: '100%', maxWidth: 660, height: 320 }}
-        />
       </Chrome>
     )
   }

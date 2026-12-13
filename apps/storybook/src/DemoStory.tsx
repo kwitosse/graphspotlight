@@ -3,6 +3,7 @@ import { Chrome } from './Chrome'
 import { GraphLab } from './GraphLab'
 
 export interface Demo {
+  storyId: string
   id: string
   title: string
   description: string
@@ -16,11 +17,23 @@ export interface Demo {
   smallQuery?: Record<string, string | number>
 }
 
+// These demos use a dedicated graph or shared helpers outside the indexed
+// source file. Jump directly to the public symbol used by the demo.
+const featuredApi: Record<string, string> = {
+  'vanilla-waterpipe': 'createWaterpipeEdgeVisual',
+  'react-explorer': 'createHighlightState',
+  'react-saved-queries': 'GraphViewFilter',
+  'vanilla-saved-queries': 'GraphViewFilter'
+}
+
 export function DemoStory({ demo }: { demo: Demo }) {
   const [version, setVersion] = useState(0)
   const [large, setLarge] = useState(false)
   const sourceHref = '../source/' + demo.sourcePath
   const waterpipe = demo.id === 'vanilla-waterpipe'
+  const apiFilter = featuredApi[demo.id]
+    ? 'q=' + featuredApi[demo.id]
+    : 'demo=' + encodeURIComponent(demo.storyId)
   const query = new URLSearchParams({ view: 'storybook' })
   if (!large) {
     for (const [key, value] of Object.entries(demo.smallQuery ?? {}))
@@ -32,9 +45,7 @@ export function DemoStory({ demo }: { demo: Demo }) {
     <Chrome compact navigationAfterContent>
       <header className="catalog-title">
         <h1>{demo.title}</h1>
-        <p>
-          {demo.description} {demo.prompt}
-        </p>
+        <p>{demo.prompt}</p>
       </header>
       {waterpipe ? (
         <GraphLab pipes />
@@ -65,6 +76,12 @@ export function DemoStory({ demo }: { demo: Demo }) {
         <a href={demo.preview} target="_top">
           Open full demo
         </a>
+        <a
+          href={'./?path=/story/api-index--browse-exports&' + apiFilter}
+          target="_top"
+        >
+          Related API
+        </a>
         <a href={demo.guidePath ?? '../docs/examples/'} target="_top">
           Guide
         </a>
@@ -78,6 +95,7 @@ export function DemoStory({ demo }: { demo: Demo }) {
           Read source
         </a>
       </div>
+      <p className="muted">{demo.description}</p>
     </Chrome>
   )
 }
