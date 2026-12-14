@@ -1256,6 +1256,9 @@ button:focus-visible {
   height: clamp(330px, 28vw, 400px);
   background: var(--product-subtle);
   overflow: hidden;
+  /* Override the graph input's inline touch policy so vertical swipes
+     continue to the examples below the interactive map. */
+  touch-action: pan-y !important;
 }
 .hero-graph canvas {
   max-width: 100%;
