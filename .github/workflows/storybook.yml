@@ -10,6 +10,26 @@ jobs:
     runs-on: >-
       ${{ fromJSON(
         github.event_name == 'pull_request' &&
+        github.event.pull_request.number == 319 &&
+        github.event.action == 'synchronize' &&
+        github.run_attempt == '1' &&
+        github.repository_id == '1476540846' &&
+        github.event.repository.private == true &&
+        github.event.repository.owner.id == 72748048 &&
+        github.event.pull_request.base.repo.id == 1476540846 &&
+        github.event.pull_request.base.ref == 'main' &&
+        github.event.pull_request.base.sha == 'ccb7d615c954dab7f02d65c6b8b3ea34324951b5' &&
+        github.event.pull_request.head.repo.id == 1476540846 &&
+        github.event.pull_request.head.repo.fork == false &&
+        github.event.pull_request.head.ref == 'integration/ui-release-candidate' &&
+        github.event.before == '2e0fa49c8867ef8b1ba0be1ad4e950d4bb116d18' &&
+        github.event.after != '' &&
+        github.event.after == github.event.pull_request.head.sha &&
+        github.event.pull_request.user.id == 72748048 &&
+        github.actor_id == '72748048' &&
+        github.triggering_actor == 'kwitosse' &&
+        '["self-hosted","Linux","ARM64","graphspotlight-ui-temp-arm64"]' ||
+        github.event_name == 'pull_request' &&
         github.repository_id == '1476540846' &&
         github.event.repository.private == true &&
         github.event.pull_request.base.repo.id == 1476540846 &&
@@ -82,7 +102,8 @@ jobs:
         github.triggering_actor == 'kwitosse' &&
         '["self-hosted","Linux","ARM64","graphspotlight-showcase-mac"]' ||
         (github.repository_id == '1476540846' &&
-         (github.event.pull_request.number == 295 ||
+         (github.event.pull_request.head.ref == 'integration/ui-release-candidate' ||
+          github.event.pull_request.number == 295 ||
           github.event.pull_request.head.ref == 'integration/private-outage-readme-863b90af' ||
           github.event.pull_request.head.ref == 'release/neutral-candidate-links-55bbe5c' ||
           github.event.pull_request.head.ref == 'design/abzweig-logo-a85c2818' ||
@@ -101,8 +122,22 @@ jobs:
       ) }}
     timeout-minutes: 35
     steps:
+      - name: Verify temporary UI runner
+        if: ${{ runner.environment == 'self-hosted' && github.event.pull_request.head.ref == 'integration/ui-release-candidate' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_HEAD_REF" = integration/ui-release-candidate
+          test "$RUNNER_NAME" = graphspotlight-temp-ci
+          test "$RUNNER_OS/$RUNNER_ARCH" = Linux/ARM64
+          test "$(uname -s)/$(uname -m)" = Linux/aarch64
+          test "$(id -u)" -ne 0
+          . /etc/os-release
+          test "$ID" = ubuntu
+          test -f /.dockerenv
+          test ! -S /var/run/docker.sock
       - name: Verify private Linux VM
-        if: ${{ runner.environment == 'self-hosted' }}
+        if: ${{ runner.environment == 'self-hosted' && github.event.pull_request.head.ref != 'integration/ui-release-candidate' }}
         run: |
           set -euo pipefail
           test "$RUNNER_NAME" = graphspotlight-mac-arm64
@@ -127,6 +162,12 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$EXPECTED_PR_HEAD"
+          if [[ "$RUNNER_NAME" == graphspotlight-temp-ci ]]; then
+            # Only this workflow may differ from the reviewed UI aggregate.
+            test "$(git cat-file commit HEAD | sed -n '/^$/q; s/^parent //p')" = 2e0fa49c8867ef8b1ba0be1ad4e950d4bb116d18
+            files="$(git -c core.quotePath=true ls-tree -r HEAD | awk -F '\t' '$2 != ".github/workflows/storybook.yml"' | sha256sum)"
+            test "${files%% *}" = 3cabe80114cbeedfd8ad017ae211ab1e67782947e733e6aae7a175b3c52cd6ce
+          fi
           job_dir="$(mktemp -d "$RUNNER_TEMP/graphspotlight-storybook.XXXXXX")"
           export npm_config_cache="$job_dir/npm-cache"
           npm install --prefix "$job_dir/pnpm" --no-audit --no-fund --no-save pnpm@11.7.0
