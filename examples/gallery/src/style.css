@@ -1,3 +1,5 @@
+@import '../../shared/site-links.css';
+
 :root {
   color: var(--color-ink);
   background: var(--color-surface);
@@ -1053,7 +1055,6 @@ button:focus-visible {
   padding-bottom: 56px;
 }
 .site-nav,
-.nav-links,
 .appearance-controls,
 .hero-actions,
 .map-title,
@@ -1063,7 +1064,14 @@ button:focus-visible {
   display: flex;
   align-items: center;
 }
+html {
+  scroll-padding-top: 84px;
+}
 .site-nav {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: var(--color-surface);
   min-height: 80px;
   border-bottom: 1px solid var(--color-rule);
   gap: 26px;
@@ -1071,35 +1079,25 @@ button:focus-visible {
 .brand-signature {
   width: 189px;
 }
-.nav-links {
-  flex: 1;
-  justify-content: center;
-  gap: clamp(16px, 2.4vw, 36px);
-  font-size: 14px;
-  font-weight: 600;
-}
-.nav-links a,
+.site-nav .site-links a,
+.start-link,
 .showcase a,
 .preview-note {
   text-decoration: none;
 }
-.nav-links a {
-  display: flex;
-  min-height: 44px;
+.start-link {
+  display: inline-flex;
   align-items: center;
-}
-.nav-links a:first-child {
-  margin-left: auto;
-}
-.nav-links .start-link {
-  margin-left: auto;
+  min-height: 44px;
+  font-size: 14px;
+  font-weight: 600;
   background: var(--color-ink);
   color: var(--color-surface);
   padding: 0 17px;
   border-radius: 9px;
   gap: 9px;
 }
-.nav-links .start-link:hover {
+.start-link:hover {
   background: var(--color-secondary);
 }
 .catalog-tools:has(+ .tour:not([hidden])) .result-count,
@@ -1256,6 +1254,9 @@ button:focus-visible {
   height: clamp(330px, 28vw, 400px);
   background: var(--product-subtle);
   overflow: hidden;
+  /* Override the graph input's inline touch policy so vertical swipes
+     continue to the examples below the interactive map. */
+  touch-action: pan-y !important;
 }
 .hero-graph canvas {
   max-width: 100%;
@@ -1441,8 +1442,7 @@ button:focus-visible {
   letter-spacing: -0.025em;
 }
 @media (max-width: 1050px) {
-  .site-nav,
-  .nav-links {
+  .site-nav {
     gap: 14px;
   }
   .brand-signature {
@@ -1475,28 +1475,29 @@ button:focus-visible {
   .hero-actions {
     justify-content: center;
   }
+  html {
+    scroll-padding-top: 106px;
+  }
   .site-nav {
     display: grid;
-    grid-template-columns: 1fr auto;
-    gap: 4px;
-    padding-top: 12px;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    gap: 2px 10px;
+    padding-top: 6px;
+  }
+  .site-nav .brand-signature {
+    max-width: 100%;
   }
   .appearance-controls {
     grid-row: 1;
-    grid-column: 2;
+    grid-column: 3;
   }
-  .nav-links {
+  .site-nav .site-rail {
     grid-column: 1/-1;
-    justify-content: space-between;
-    gap: 8px;
+    grid-row: 2;
   }
-  .nav-links a:first-child {
-    margin: 0;
-  }
-  .nav-links .start-link {
-    position: absolute;
-    right: calc(4.5% + 56px);
-    top: 12px;
+  .start-link {
+    grid-column: 2;
+    grid-row: 1;
   }
   .scenes {
     gap: 12px;
@@ -1513,11 +1514,7 @@ button:focus-visible {
   .brand-signature {
     width: 148px;
   }
-  .nav-links {
-    font-size: clamp(11px, 3.55vw, 13px);
-  }
-  .nav-links .start-link {
-    right: 68px;
+  .start-link {
     font-size: 12px;
     padding: 0 10px;
     gap: 4px;
@@ -1607,7 +1604,7 @@ button:focus-visible {
   .brand-signature {
     width: 130px;
   }
-  .nav-links .start-link span,
+  .start-link span,
   .hero-actions svg,
   .map-title svg {
     display: none;

@@ -79,6 +79,10 @@ await cp(
   path.join(root, 'examples/shared/standalone.css'),
   path.join(output, 'standalone.css')
 )
+const galleryReturnScript = await readFile(
+  path.join(root, 'examples/shared/gallery-return.js'),
+  'utf8'
+)
 const destinations = new Map(
   manifest.examples.map(({ id, previewPath }) => [
     id,
@@ -425,19 +429,35 @@ async function addDemoIntroduction(
     `<select id="demo-appearance" aria-label="Appearance">
     <option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option>
   </select><script>document.getElementById('demo-appearance').value=document.documentElement.dataset.appearancePreference || 'system'</script>`
+  const siteRoot =
+    path.relative(path.dirname(previewFile), output).split(path.sep).join('/') +
+    '/'
+  const example = manifest.examples.find((entry) => entry.id === id)
+  const chapter = readingOrder.find((entry) => entry.id === id)
+  const galleryFilters =
+    example && chapter
+      ? escapeAttribute(
+          JSON.stringify({
+            section: example.section,
+            task: chapter.chapter,
+            features: example.features
+          })
+        )
+      : ''
   const intro = `<div class="example-introduction">
     <div class="example-bar">
-      <a class="example-brand" href="/gallery/" target="_top" aria-label="GraphSpotlight">
+      <a class="example-brand" href="${siteRoot}gallery/" target="_top" aria-label="GraphSpotlight">
         <img class="brand-signature light" src="/docs/brand/lockup-light.svg" alt="" width="431" height="64">
         <img class="brand-signature dark" src="/docs/brand/lockup-dark.svg" alt="" width="431" height="64">
       </a>
       <nav aria-label="Example documentation">
-        <a href="/gallery/#examples" target="_top">Gallery</a>
+        <a href="${siteRoot}gallery/#examples" data-gallery-filters="${galleryFilters}" target="_top">Gallery</a>
         <a href="/vanilla/csv-import/index.html" target="_top"${id === 'vanilla-csv-import' ? ' aria-current="page"' : ''}>Playground</a>
         <a href="${guidePath}" target="_top" aria-label="Read the guide">Guide</a>
         <a href="${sourceHref}" target="_top" aria-label="View source">Source</a>
         ${context}
       </nav>
+      ${galleryFilters ? `<script>${galleryReturnScript}</script>` : ''}
       <div class="example-appearance" title="Appearance">${picker}</div>
     </div>
     <div class="example-task">
