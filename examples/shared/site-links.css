@@ -29,7 +29,13 @@
   font-weight: 600;
   text-decoration: none;
 }
+/* Browsers may leave a partially visible tab clipped on keyboard focus.
+   Snap to that link only during keyboard navigation. Keep free touch panning. */
+.site-links:has(a:focus-visible) {
+  scroll-snap-type: x mandatory;
+}
 .site-rail .site-links a:focus-visible {
+  scroll-snap-align: center;
   outline-offset: -2px;
   border-radius: 6px;
 }

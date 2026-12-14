@@ -74,7 +74,7 @@ export function Chrome({
           ))}
         </div>
         <span className="site-swipe" aria-hidden="true">
-          ↔
+          ↔︎
         </span>
       </div>
       <label>

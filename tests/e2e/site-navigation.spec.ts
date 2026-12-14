@@ -442,3 +442,23 @@ test('direct demo links ignore untrusted gallery return destinations', async ({
     expect(await link.evaluate((a: HTMLAnchorElement) => a.href)).toBe(standard)
   }
 })
+
+test('Tab reveals each destination inside the narrow Storybook header', async ({
+  page,
+  browserName
+}) => {
+  await page.setViewportSize({ width: 320, height: 640 })
+  await page.goto('/storybook/?path=/story/api-index--browse-exports')
+  const frame = page.frameLocator('#storybook-preview-iframe')
+  const nav = frame.getByRole('navigation', { name: 'Primary' })
+  const tab =
+    browserName === 'webkit' && platform() === 'darwin' ? 'Alt+Tab' : 'Tab'
+  await nav.getByRole('link', { name: 'Home', exact: true }).focus()
+  for (const name of ['Docs', 'API', 'Examples', 'Storybook', 'Playground']) {
+    await page.keyboard.press(tab)
+    const item = nav.getByRole('link', { name, exact: true })
+    await expect(item).toBeFocused()
+    await expect(item).toBeInViewport({ ratio: 0.98 })
+    await expect(item).toHaveCSS('outline-style', 'solid')
+  }
+})

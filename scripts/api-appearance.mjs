@@ -29,7 +29,7 @@ export function readerNavigation(api = false, root = '/') {
       <div class="site-links">
         ${siteLinks.map(({ label, path }) => `<a href="${root}${path}"${api && label === 'API' ? ' aria-current="location"' : ''}>${label}</a>`).join('')}
       </div>
-      <span class="site-swipe" aria-hidden="true">↔</span>
+      <span class="site-swipe" aria-hidden="true">↔︎</span>
     </div>
     <div class="reader-mode" title="Appearance"><select aria-label="Appearance" class="reader-appearance" hidden>
       <option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option>
