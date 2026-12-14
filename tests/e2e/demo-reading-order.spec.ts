@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { writeFile } from 'node:fs/promises'
 import { expect, test, type Locator } from '@playwright/test'
+import { stubOpenFreeMap } from '../../examples/geo-maplibre/tests/openfreemap-stub.js'
 
 const manifest = JSON.parse(
   readFileSync(new URL('../../examples/manifest.json', import.meta.url), 'utf8')
@@ -29,6 +30,8 @@ for (const example of manifest.examples) {
     const contextGeometry: unknown[] = []
     try {
       const page = await context.newPage()
+      if (example.id.endsWith('-geographic-infrastructure'))
+        await stubOpenFreeMap(page)
       await page.goto(
         new URL(example.previewPath, new URL('/gallery/', baseURL)).pathname
       )
@@ -310,10 +313,22 @@ test('keeps all seven topology nodes painted inside the geographic example on re
   await page.route('https://tiles.openfreemap.org/styles/positron', (route) =>
     route.abort()
   )
-  await page.route('**/maplibre-gl-worker-*.mjs', (route) => route.abort())
+  // Keep the worker pending instead of failing it, so this exercises the
+  // visitor's own topology switch while initialization is still in progress.
+  let releaseWorker!: () => void
+  const pendingWorker = new Promise<void>((resolve) => {
+    releaseWorker = resolve
+  })
+  await page.route('**/maplibre-gl-worker-*.js', async (route) => {
+    await pendingWorker
+    await route.continue()
+  })
   await page.setViewportSize({ width: 390, height: 844 })
-  await page.goto('/geo-maplibre/vanilla/')
-  await page.getByRole('button', { name: 'Show topology' }).click()
+  await page.goto('/geo-maplibre/vanilla/', { waitUntil: 'domcontentloaded' })
+  await page
+    .getByRole('button', { name: 'Show topology' })
+    .click()
+    .finally(releaseWorker)
   await expect(
     page.getByRole('heading', { name: 'Same source topology' })
   ).toBeVisible()

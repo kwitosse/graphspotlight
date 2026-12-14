@@ -10,7 +10,7 @@ export default {
 export const PlanShipment = {
   name: 'Plan the lowest-cost shipment',
   render: () => (
-    <Chrome navigationAfterContent>
+    <Chrome>
       <MinCostTransport />
       <p>
         <a href="../docs/guides/min-cost-transport.html" target="_top">

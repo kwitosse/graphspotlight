@@ -10,7 +10,7 @@ export default {
 export const CompareFlowWidths = {
   name: 'Compare Waterpipe and flow bands',
   render: () => (
-    <Chrome navigationAfterContent>
+    <Chrome>
       <FlowBandComparison />
       <p>
         <a href="../docs/guides/flow-band-comparison.html" target="_top">

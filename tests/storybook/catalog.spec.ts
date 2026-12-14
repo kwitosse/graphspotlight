@@ -113,7 +113,7 @@ test('public navigation and search, direct links, reload and appearance', async 
     'data-result',
     'idle'
   )
-  await frame.getByRole('link', { name: 'GraphSpotlight Storybook' }).click()
+  await frame.getByRole('link', { name: 'Storybook', exact: true }).click()
   await frame.getByRole('link', { name: 'Browse public API exports' }).click()
   await expect(
     frame.getByRole('heading', { name: 'Browse exports' })

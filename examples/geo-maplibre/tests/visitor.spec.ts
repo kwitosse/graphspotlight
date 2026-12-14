@@ -462,7 +462,7 @@ test('pending native worker/style permits topology escape and gates map return',
   const gate = new Promise<void>((resolve) => {
     release = resolve
   })
-  await page.route('**/maplibre-gl-worker-*.mjs', async (route) => {
+  await page.route('**/maplibre-gl-worker-*.js', async (route) => {
     await gate
     await route.continue()
   })

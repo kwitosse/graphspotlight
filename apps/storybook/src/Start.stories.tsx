@@ -56,7 +56,7 @@ export const FindAFeature = {
       './?path=/story/api-index--browse-exports' +
       (query.trim() ? '&q=' + encodeURIComponent(query.trim()) : '')
     return (
-      <Chrome compact navigationAfterContent>
+      <Chrome compact>
         <header className="catalog-title">
           <h1>Explore a live graph</h1>
           <p>Find Payments or drag a service to move it.</p>

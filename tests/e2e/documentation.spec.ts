@@ -324,8 +324,11 @@ test.describe('documentation adoption journey', () => {
     await expect(menu).toBeVisible()
     await menu.click()
     await expect(menu).toHaveAttribute('aria-expanded', 'true')
-    await page
-      .locator('#VPSidebarNav')
+    const sidebar = page.locator('#VPSidebarNav')
+    await sidebar
+      .getByRole('button', { name: 'Troubleshooting and support' })
+      .click()
+    await sidebar
       .getByRole('link', { name: 'Troubleshooting', exact: true })
       .click()
     await expect(page.locator('.vp-doc h1')).toHaveText('Troubleshooting')
