@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import DefaultTheme from 'vitepress/theme'
+import DocsSidebar from './components/DocsSidebar.vue'
 import starterPreview from '../../../examples/gallery/previews/vanilla-quick-start.webp'
 import { useData } from 'vitepress'
 import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue'
@@ -99,6 +100,9 @@ onUnmounted(() => {
 
 <template>
   <Layout>
+    <template #sidebar-nav-before>
+      <DocsSidebar />
+    </template>
     <template #doc-before>
       <nav aria-label="Breadcrumb" class="docs-location">
         <a href="/docs/">Developer guides</a>

@@ -353,12 +353,25 @@
 .vp-doc :not(pre) > code {
   background: var(--product-active);
 }
-.VPSidebar .VPSidebarItem .is-active > .item .link {
-  color: var(--product-accent);
+@media (width < 960px) {
+  .VPSidebar:not(.open) {
+    visibility: hidden;
+  }
 }
-.VPSidebar .VPSidebarItem .is-active > .item {
+.VPSidebar .VPSidebarItem.is-active > .item {
   background: var(--product-active);
   border-radius: 7px;
+  box-shadow: inset 2px 0 var(--product-accent);
+}
+.VPSidebar .VPSidebarItem.is-active > .item .text {
+  color: var(--product-accent);
+  font-weight: 700;
+}
+.VPSidebar :is(a, [role='button']):focus-visible,
+.VPLocalNav .menu:focus-visible {
+  outline: 2px solid var(--product-accent);
+  outline-offset: 2px;
+  border-radius: 4px;
 }
 .VPSidebar .VPSidebarItem.level-1 > .item {
   padding: 2px 8px;
