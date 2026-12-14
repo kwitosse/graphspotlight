@@ -12,7 +12,7 @@
 
 <p align="center">
   <a href="#run-the-map"><strong>Run the map</strong></a> ·
-  <a href=".github/media/commerce-map.webm">Watch the demo (7s)</a>
+  <a href=".github/media/commerce-map.webm">Demo clip (7s WebM)</a>
 </p>
 
 <p align="center">
