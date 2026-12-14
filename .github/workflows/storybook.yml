@@ -22,7 +22,7 @@ jobs:
         github.event.pull_request.head.repo.id == 1476540846 &&
         github.event.pull_request.head.repo.fork == false &&
         github.event.pull_request.head.ref == 'integration/ui-release-candidate' &&
-        github.event.before == '2e0fa49c8867ef8b1ba0be1ad4e950d4bb116d18' &&
+        github.event.before == '000f176673996c9928368892f3a8939d642d70c6' &&
         github.event.after != '' &&
         github.event.after == github.event.pull_request.head.sha &&
         github.event.pull_request.user.id == 72748048 &&
@@ -164,7 +164,7 @@ jobs:
           test "$(git rev-parse HEAD)" = "$EXPECTED_PR_HEAD"
           if [[ "$RUNNER_NAME" == graphspotlight-temp-ci ]]; then
             # Only this workflow may differ from the reviewed UI aggregate.
-            test "$(git cat-file commit HEAD | sed -n '/^$/q; s/^parent //p')" = 2e0fa49c8867ef8b1ba0be1ad4e950d4bb116d18
+            test "$(git cat-file commit HEAD | sed -n '/^$/q; s/^parent //p')" = 000f176673996c9928368892f3a8939d642d70c6
             files="$(git -c core.quotePath=true ls-tree -r HEAD | awk -F '\t' '$2 != ".github/workflows/storybook.yml"' | sha256sum)"
             test "${files%% *}" = 3cabe80114cbeedfd8ad017ae211ab1e67782947e733e6aae7a175b3c52cd6ce
           fi
