@@ -1,3 +1,4 @@
+import siteLinks from '../../../examples/shared/site-links.json'
 import { useEffect, useState, type ReactNode } from 'react'
 import {
   appearanceKey,
@@ -20,12 +21,10 @@ function initialAppearance(): Appearance {
 
 export function Chrome({
   children,
-  compact = true,
-  navigationAfterContent = false
+  compact = true
 }: {
   children: ReactNode
   compact?: boolean
-  navigationAfterContent?: boolean
 }) {
   const [appearance, setAppearance] = useState(initialAppearance)
   useEffect(() => {
@@ -57,17 +56,27 @@ export function Chrome({
   }, [appearance])
 
   const navigation = (
-    <nav className="catalog-nav" aria-label="GraphSpotlight">
-      <a href="./?path=/story/start--find-a-feature" target="_top">
-        <img src="./brand/mark.svg" alt="" width="22" height="22" />
-        <span>GraphSpotlight Storybook</span>
-      </a>
-      <a href="../gallery/#examples" target="_top">
-        Gallery
-      </a>
-      <a href="../docs/" target="_top">
-        Docs
-      </a>
+    <nav className="catalog-nav" aria-label="Primary">
+      <div className="site-rail">
+        <div className="site-links">
+          {siteLinks.map(({ label, path }) => (
+            <a
+              key={path}
+              href={'../' + path}
+              target="_top"
+              aria-current={label === 'Storybook' ? 'location' : undefined}
+            >
+              {label === 'Home' && (
+                <img src="./brand/mark.svg" alt="" width="22" height="22" />
+              )}
+              {label}
+            </a>
+          ))}
+        </div>
+        <span className="site-swipe" aria-hidden="true">
+          ↔
+        </span>
+      </div>
       <label>
         <span>Appearance</span>{' '}
         <select
@@ -86,9 +95,8 @@ export function Chrome({
     <main
       className={compact ? 'catalog-shell catalog-compact' : 'catalog-shell'}
     >
-      {!navigationAfterContent && navigation}
+      {navigation}
       {children}
-      {navigationAfterContent && navigation}
     </main>
   )
 }

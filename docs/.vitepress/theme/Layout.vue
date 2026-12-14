@@ -1,12 +1,23 @@
 <script setup lang="ts">
+import siteLinks from '../../../examples/shared/site-links.json'
 import DefaultTheme from 'vitepress/theme'
 import starterPreview from '../../../examples/gallery/previews/vanilla-quick-start.webp'
-import { useData } from 'vitepress'
+import { useData, useRoute } from 'vitepress'
 import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue'
 import { mountAppearance } from '../../../examples/shared/product-appearance'
 
 const { Layout } = DefaultTheme
 const { page } = useData()
+const route = useRoute()
+// The site can be mounted under a prefix. Derive the site root for each route,
+// including the first server-rendered visit to a nested guide.
+const siteRoot = computed(() => {
+  const path = route.path
+  const start = path.lastIndexOf('/docs/')
+  const relative =
+    start < 0 ? page.value.relativePath : path.slice(start + '/docs/'.length)
+  return '../'.repeat(relative.split('/').length)
+})
 const sections = new Map([
   ['getting-started', 'Getting started'],
   ['concepts', 'Concepts'],
@@ -137,18 +148,17 @@ onUnmounted(() => {
       </a>
     </template>
     <template #nav-bar-content-after>
-      <a class="product-demo-link" href="/storybook/" target="_self"
-        >Storybook</a
-      >
-      <a
-        class="product-demo-link"
-        href="/vanilla/csv-import/index.html"
-        target="_self"
-        >Playground</a
-      >
-      <a class="product-demo-link gallery-link" href="/gallery/" target="_self"
-        >Demo gallery <span aria-hidden="true">→</span></a
-      >
+      <nav class="docs-primary" aria-label="Primary">
+        <a
+          v-for="item in siteLinks"
+          :key="item.path"
+          class="product-demo-link"
+          :href="siteRoot + item.path"
+          target="_self"
+          :aria-current="item.label === 'Docs' ? 'location' : undefined"
+          >{{ item.label }}</a
+        >
+      </nav>
       <div class="docs-appearance">
         <svg
           aria-hidden="true"
@@ -202,26 +212,18 @@ onUnmounted(() => {
         </p>
       </main>
     </template>
-    <template #nav-screen-content-after>
-      <a
-        class="product-demo-link product-demo-link-mobile"
-        href="/vanilla/csv-import/index.html"
-        target="_self"
-        >Playground</a
-      >
-      <a
-        class="product-demo-link product-demo-link-mobile"
-        href="/gallery/"
-        target="_self"
-      >
-        Demo gallery
-      </a>
-      <a
-        class="product-demo-link product-demo-link-mobile"
-        href="/storybook/"
-        target="_self"
-        >Storybook</a
-      >
+    <template #nav-screen-content-before>
+      <nav class="docs-primary-mobile" aria-label="Primary">
+        <a
+          v-for="item in siteLinks"
+          :key="item.path"
+          class="product-demo-link"
+          :href="siteRoot + item.path"
+          target="_self"
+          :aria-current="item.label === 'Docs' ? 'location' : undefined"
+          >{{ item.label }}</a
+        >
+      </nav>
     </template>
   </Layout>
 </template>

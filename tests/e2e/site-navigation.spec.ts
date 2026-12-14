@@ -281,7 +281,7 @@ for (const width of [1280, 1200, 960, 768, 767, 390, 320]) {
     await page.goForward()
     await expectPlayground(page)
 
-    // Preserve the existing independent Product demo return, including menu dismissal.
+    // Preserve the independent Home return, including menu dismissal.
     await page.goto(docsPath)
     if (mobile) {
       await menu.click()
@@ -293,7 +293,7 @@ for (const width of [1280, 1200, 960, 768, 767, 390, 320]) {
     }
     await navigation
       .getByRole('link', {
-        name: 'Demo gallery',
+        name: 'Home',
         exact: true
       })
       .click()
@@ -302,3 +302,93 @@ for (const width of [1280, 1200, 960, 768, 767, 390, 320]) {
     await expect(page.locator('.vp-doc h1')).toBeVisible()
   })
 }
+
+test.describe('primary destinations on a fresh visit', () => {
+  test.use({ hasTouch: true })
+  const paths = [
+    '/gallery/#examples',
+    '/docs/getting-started/react.html',
+    '/docs/api/reference/functions/_graphspotlight_engine.createGraphEngine.html',
+    '/storybook/?path=/story/visuals-demos--vanilla-waterpipe'
+  ]
+  for (const width of [320, 390, 1360]) {
+    for (const path of paths) {
+      test(`keeps Home reachable from ${path} after scrolling at ${width}px`, async ({
+        page
+      }) => {
+        await page.setViewportSize({ width, height: width === 320 ? 640 : 844 })
+        await page.goto(path)
+        const story = path.startsWith('/storybook/')
+        const surface = story
+          ? page.frameLocator('#storybook-preview-iframe')
+          : page
+        if (story) {
+          await expect(
+            surface.locator('.graph-lab-canvas canvas').first()
+          ).toBeInViewport({ ratio: 0.98 })
+        }
+        const root = surface.locator('html')
+        await root.evaluate((el) =>
+          el.scrollTo({ top: el.scrollHeight, behavior: 'instant' })
+        )
+        if (path.startsWith('/docs/getting') && width < 1200) {
+          const menu = page.getByRole('button', { name: 'mobile navigation' })
+          await expect(menu).toBeInViewport()
+          await menu.tap()
+        }
+        const nav = surface.getByRole('navigation', {
+          name: 'Primary',
+          exact: true
+        })
+        await expect(nav).toBeInViewport()
+        const links = nav.getByRole('link').filter({ hasText: /\S/ })
+        await expect(links).toHaveText([
+          'Home',
+          'Docs',
+          'API',
+          'Examples',
+          'Storybook',
+          'Playground'
+        ])
+        expect(
+          await links.evaluateAll((items) =>
+            items.map((item) => {
+              const link = new URL(
+                item.getAttribute('href')!,
+                'https://example.org/preview' + location.pathname
+              )
+              return link.pathname + link.hash
+            })
+          )
+        ).toEqual(
+          [
+            '/gallery/',
+            '/docs/',
+            '/docs/api/reference/index.html',
+            '/gallery/#examples',
+            '/storybook/',
+            '/vanilla/csv-import/index.html'
+          ].map((value) => '/preview' + value)
+        )
+        expect(
+          await root.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)
+        ).toBe(true)
+        const rail = nav.locator('.site-links')
+        if (width < 500 && !path.startsWith('/docs/getting')) {
+          await expect(nav.locator('.site-swipe')).toBeVisible()
+          expect(
+            await rail.evaluate((el) => el.scrollWidth > el.clientWidth)
+          ).toBe(true)
+        }
+        const last = links.last()
+        await last.focus()
+        await expect(last).toBeInViewport({ ratio: 0.98 })
+        await links.first().focus()
+        await expect(links.first()).toBeInViewport({ ratio: 0.98 })
+        await links.first().tap()
+        await expect(page).toHaveURL('/gallery/')
+        await expect(page.locator('#hero-graph')).toBeVisible()
+      })
+    }
+  }
+})

@@ -72,20 +72,29 @@
 .product-demo-link:hover {
   color: var(--product-accent);
 }
-.product-demo-link.gallery-link {
-  margin-left: 12px;
-  padding-inline: 16px;
-  gap: 8px;
-  border-radius: var(--product-radius);
-  background: var(--product-text);
-  color: var(--product-page);
+.docs-primary {
+  display: flex;
 }
-.gallery-link:hover {
-  background: var(--product-accent);
+.docs-primary-mobile {
+  display: grid;
+  margin-bottom: 12px;
 }
-.product-demo-link-mobile {
-  display: none;
-  margin: 0 12px;
+.product-demo-link[aria-current] {
+  color: var(--product-accent);
+  text-decoration: underline;
+  text-underline-offset: 6px;
+  text-decoration-thickness: 2px;
+}
+@media (max-width: 959px) {
+  .Layout .VPNav {
+    position: sticky;
+  }
+  .Layout .VPLocalNav {
+    top: var(--vp-nav-height);
+  }
+  html {
+    scroll-padding-top: var(--vp-nav-height);
+  }
 }
 .docs-appearance {
   position: relative;
@@ -689,17 +698,16 @@
   outline-offset: 4px;
 }
 
-/* The full docs menu plus both cross-app actions need desktop width. Reuse
+/* The full product navigation needs desktop width. Reuse
    VitePress's existing mobile menu until they fit, including tablet widths. */
 @media (max-width: 1199px) {
   .VPNav .VPNavBarMenu,
   .VPNav .VPNavBarExtra,
-  .product-demo-link:not(.product-demo-link-mobile) {
+  .docs-primary {
     display: none !important;
   }
 
-  .VPNav .VPNavBarHamburger,
-  .product-demo-link-mobile {
+  .VPNav .VPNavBarHamburger {
     display: inline-flex !important;
   }
 

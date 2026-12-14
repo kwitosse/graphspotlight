@@ -79,12 +79,15 @@ export default defineConfig({
       alt: 'GraphSpotlight'
     },
     nav: [
-      { text: 'Docs', link: '/' },
-      { text: 'Getting started', link: '/getting-started/' },
-      { text: 'Guides', link: '/guides/layouts.html' },
-      { text: 'Examples', link: '/examples/' },
-      { text: 'Compare', link: '/compare/' },
-      { text: 'API', link: '/api/reference/index.html', target: '_self' }
+      {
+        text: 'Guides',
+        items: [
+          { text: 'Getting started', link: '/getting-started/' },
+          { text: 'Layout guides', link: '/guides/layouts.html' },
+          { text: 'Example guides', link: '/examples/' },
+          { text: 'Compare', link: '/compare/' }
+        ]
+      }
     ],
     sidebar: [
       {
