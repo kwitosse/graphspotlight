@@ -33,6 +33,28 @@ setupExampleCatalog(
   examplesResultCount,
   featuredSection
 )
+// WebKit can reapply the catalog fragment after restoring the saved offset.
+window.addEventListener('pagehide', () => {
+  if (location.hash === '#examples') {
+    history.replaceState({ ...history.state, galleryScrollY: scrollY }, '')
+  }
+})
+
+window.addEventListener('pageshow', (event) => {
+  const navigation = performance.getEntriesByType('navigation')[0] as
+    PerformanceNavigationTiming | undefined
+  const savedY = history.state?.galleryScrollY
+  if (
+    location.hash === '#examples' &&
+    (event.persisted || navigation?.type === 'back_forward') &&
+    typeof savedY === 'number'
+  ) {
+    requestAnimationFrame(() => {
+      if (scrollY !== savedY) scrollTo({ top: savedY, behavior: 'instant' })
+    })
+  }
+})
+
 function setupExampleCatalog(
   container: Element,
   search: HTMLInputElement,

@@ -186,3 +186,14 @@ test('assembles actual routes/assets and leaves evidence bytes intact', async ()
     await rm(output, { recursive: true, force: true })
   }
 })
+
+test('the preview filter can remove Compare from the VitePress navigation', async () => {
+  const config = await readFile(
+    new URL('../docs/.vitepress/config.ts', import.meta.url),
+    'utf8'
+  )
+  // The preview overlay removes this exact line before VitePress builds.
+  const entry = "      { text: 'Compare', link: '/compare/' },\n"
+  assert.ok(config.includes(entry))
+  assert.doesNotMatch(config.replace(entry, ''), /['"]\/compare\/['"]/)
+})
