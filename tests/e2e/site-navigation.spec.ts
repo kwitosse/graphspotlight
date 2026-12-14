@@ -392,3 +392,53 @@ test.describe('primary destinations on a fresh visit', () => {
     }
   }
 })
+
+test('Gallery restores the search and applicable filters from the originating gallery', async ({
+  page
+}) => {
+  const query = 'Explore without a mouse'
+  const demo = '/vanilla/exploration/index.html'
+  const gallery = page
+    .getByRole('navigation', { name: 'Example documentation' })
+    .getByRole('link', { name: 'Gallery', exact: true })
+  await page.goto(
+    '/gallery/?section=vanilla&task=explore&feature=selection#examples'
+  )
+  const input = page.locator('#example-search')
+  await input.fill(query)
+  await page
+    .getByRole('link', { name: 'Open example: ' + query, exact: true })
+    .click()
+  await expect(page).toHaveURL(demo)
+  await gallery.click()
+  await expect(input).toHaveValue(query)
+  await expect(page.locator('#example-task')).toHaveValue('explore')
+  await expect(page.locator('#example-feature')).toHaveValue('selection')
+  await expect(
+    page.locator('#example-filters [data-section="vanilla"]')
+  ).toHaveAttribute('aria-pressed', 'true')
+  await expect(
+    page.getByRole('link', { name: 'Open example: ' + query, exact: true })
+  ).toBeVisible()
+})
+
+test('direct demo links ignore untrusted gallery return destinations', async ({
+  page,
+  baseURL
+}) => {
+  const demo = '/vanilla/exploration/index.html'
+  const link = page.locator('.example-bar [data-gallery-filters]')
+  const standard = new URL('/gallery/#examples', baseURL).href
+  for (const referer of [
+    undefined,
+    'https://example.org/gallery/?q=external',
+    new URL('/wrong/gallery/?q=other', baseURL).href,
+    new URL(
+      '/gallery/?task=invalid&feature=invalid&section=other&next=https://example.org',
+      baseURL
+    ).href
+  ]) {
+    await page.goto(demo + '?returnTo=https://example.org/', { referer })
+    expect(await link.evaluate((a: HTMLAnchorElement) => a.href)).toBe(standard)
+  }
+})
