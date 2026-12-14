@@ -84,8 +84,9 @@ export default defineConfig({
         items: [
           { text: 'Getting started', link: '/getting-started/' },
           { text: 'Layout guides', link: '/guides/layouts.html' },
-          { text: 'Example guides', link: '/examples/' },
-          { text: 'Compare', link: '/compare/' }
+          // Keep a following item so the preview overlay can strip the comma-terminated entry.
+          { text: 'Compare', link: '/compare/' },
+          { text: 'Example guides', link: '/examples/' }
         ]
       }
     ],
