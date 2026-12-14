@@ -7,6 +7,31 @@ const manifest = JSON.parse(
   readFileSync(new URL('../../examples/manifest.json', import.meta.url), 'utf8')
 ) as { examples: { id: string; previewPath: string; guidePath?: string }[] }
 
+const mapWorkerPath = /\/geo-maplibre\/assets\/maplibre-gl-worker-[^/]+\.js$/
+
+function canvasHasPaint(canvas: Locator) {
+  return canvas.evaluate((element: HTMLCanvasElement) => {
+    const context = element.getContext('2d')
+    if (!context || !element.width || !element.height) return false
+    const pixels = context.getImageData(
+      0,
+      0,
+      element.width,
+      element.height
+    ).data
+    for (let i = 4; i < pixels.length; i += 4) {
+      if (
+        pixels[i] !== pixels[0] ||
+        pixels[i + 1] !== pixels[1] ||
+        pixels[i + 2] !== pixels[2] ||
+        pixels[i + 3] !== pixels[3]
+      )
+        return true
+    }
+    return false
+  })
+}
+
 test.describe('complete site navigation', () => {
   test('root opens the gallery and API documentation is navigable', async ({
     page
@@ -58,10 +83,21 @@ test.describe('complete site navigation', () => {
       if (usesBasemap)
         await page.route(openFreeMapStyle, (route) => route.abort())
       await page.goto('/gallery/')
-      await page
+      const openExample = page
         .locator(`[data-example-id="${example.id}"]`)
         .getByRole('link', { name: /^Open example:/ })
-        .click()
+      if (usesBasemap) {
+        const [worker] = await Promise.all([
+          page.waitForResponse((response) =>
+            mapWorkerPath.test(new URL(response.url()).pathname)
+          ),
+          openExample.click()
+        ])
+        expect(worker.ok()).toBe(true)
+        expect(worker.headers()['content-type']).toMatch(/javascript/i)
+      } else {
+        await openExample.click()
+      }
       await expect(page).toHaveURL(
         new RegExp(example.previewPath.slice(2).replaceAll('.', '\\.'))
       )
@@ -79,29 +115,48 @@ test.describe('complete site navigation', () => {
       await expect(canvases.first()).toBeVisible()
       for (const canvas of await canvases.all()) {
         await expect(canvas).toBeVisible()
+        await expect.poll(() => canvasHasPaint(canvas)).toBe(true)
+      }
+      if (usesBasemap) {
+        const map = page.locator('.maplibregl-canvas')
+        await expect(map).toBeVisible()
         await expect
-          .poll(async () =>
-            canvas.evaluate((element: HTMLCanvasElement) => {
-              const context = element.getContext('2d')
-              if (!context || !element.width || !element.height) return false
-              const pixels = context.getImageData(
+          .poll(async () => {
+            const screenshot = await map.screenshot({ scale: 'css' })
+            return page.evaluate(async (encoded) => {
+              const image = new Image()
+              image.src = 'data:image/png;base64,' + encoded
+              await image.decode()
+              const canvas = document.createElement('canvas')
+              canvas.width = image.width
+              canvas.height = image.height
+              const context = canvas.getContext('2d')!
+              context.drawImage(image, 0, 0)
+              const { data } = context.getImageData(
                 0,
                 0,
-                element.width,
-                element.height
-              ).data
-              for (let index = 0; index < pixels.length; index += 4) {
+                image.width,
+                image.height
+              )
+              let background = 0
+              for (let i = 0; i < data.length; i += 4) {
                 if (
-                  pixels[index] !== pixels[0] ||
-                  pixels[index + 1] !== pixels[1] ||
-                  pixels[index + 2] !== pixels[2]
+                  data[i] === 237 &&
+                  data[i + 1] === 241 &&
+                  data[i + 2] === 234
                 )
-                  return true
+                  background++
               }
-              return false
-            })
-          )
+              return background > (image.width * image.height) / 2
+            }, screenshot.toString('base64'))
+          })
           .toBe(true)
+        await page.getByRole('button', { name: 'Show topology' }).click()
+        await expect(
+          page.getByRole('heading', { name: 'Same source topology' })
+        ).toBeVisible()
+        await expect(map).toBeHidden()
+        await expect.poll(() => canvasHasPaint(canvases.first())).toBe(true)
       }
       await expect(
         page
@@ -112,6 +167,52 @@ test.describe('complete site navigation', () => {
         page
           .getByRole('navigation', { name: 'Example documentation' })
           .getByRole('link', { name: 'Playground', exact: true })
+      )
+      expect(errors).toEqual([])
+    })
+  }
+
+  for (const id of [
+    'vanilla-geographic-infrastructure',
+    'react-geographic-infrastructure'
+  ]) {
+    test(`gallery opens ${id} with painted topology after a map worker 404`, async ({
+      page
+    }) => {
+      const errors: string[] = []
+      page.on('pageerror', (error) => errors.push(error.message))
+      await page.route(openFreeMapStyle, (route) => route.abort())
+      await page.route(mapWorkerPath, (route) =>
+        route.fulfill({
+          status: 404,
+          contentType: 'text/html',
+          body: 'Missing worker'
+        })
+      )
+      await page.goto('/gallery/')
+      await page
+        .locator(`[data-example-id="${id}"]`)
+        .getByRole('link', { name: /^Open example:/ })
+        .click()
+      await expect(page.locator('#basemap-status')).toHaveText(
+        'The map renderer could not load. Showing the source topology.'
+      )
+      await expect(
+        page.getByRole('heading', { name: 'Same source topology' })
+      ).toBeVisible()
+      await expect(
+        page.getByRole('button', { name: 'Show map' })
+      ).toBeDisabled()
+      await expect(page.locator('.maplibregl-canvas')).toBeHidden()
+      await expect
+        .poll(() => canvasHasPaint(page.locator('#overlay canvas')))
+        .toBe(true)
+      await page
+        .getByRole('searchbox', { name: 'Search source catalog' })
+        .fill('Berlin')
+      await page.locator('#results button').first().click()
+      await expect(page.locator('#detail-content')).toContainText(
+        'original ID 0'
       )
       expect(errors).toEqual([])
     })
