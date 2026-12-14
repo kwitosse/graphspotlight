@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { writeFile } from 'node:fs/promises'
 import { expect, test, type Locator } from '@playwright/test'
+import { stubOpenFreeMap } from '../../examples/geo-maplibre/tests/openfreemap-stub.js'
 
 const manifest = JSON.parse(
   readFileSync(new URL('../../examples/manifest.json', import.meta.url), 'utf8')
@@ -29,6 +30,8 @@ for (const example of manifest.examples) {
     const contextGeometry: unknown[] = []
     try {
       const page = await context.newPage()
+      if (example.id.endsWith('-geographic-infrastructure'))
+        await stubOpenFreeMap(page)
       await page.goto(
         new URL(example.previewPath, new URL('/gallery/', baseURL)).pathname
       )
