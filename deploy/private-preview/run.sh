@@ -2,14 +2,22 @@
 set -euo pipefail
 
 repo_url=https://github.com/kwitosse/graphspotlight.git
-origin=https://graphspotlight-preview.194.164.194.141.sslip.io
-ssh_host=ionos-vps
 receiver=/usr/local/libexec/graphspotlight-preview-receive
 current=/srv/graphspotlight-preview/current
 
 fail() {
     printf '%s\n' "$*" >&2
     exit 1
+}
+
+configure_preview() {
+    origin=${GRAPHSPOTLIGHT_PREVIEW_ORIGIN:-}
+    origin=${origin%/}
+    [[ $origin =~ ^https://([A-Za-z0-9.-]+|\[[A-Fa-f0-9:.]+\])(:[0-9]+)?$ ]] ||
+        fail "Set GRAPHSPOTLIGHT_PREVIEW_ORIGIN to the HTTPS origin, without a path."
+    ssh_host=${GRAPHSPOTLIGHT_PREVIEW_SSH_HOST:-}
+    [[ $ssh_host =~ ^[A-Za-z0-9][A-Za-z0-9_.-]*$ ]] ||
+        fail "Set GRAPHSPOTLIGHT_PREVIEW_SSH_HOST to the pinned SSH alias."
 }
 
 connect() {
@@ -39,12 +47,14 @@ usage() {
 case "${1:-}" in
     check)
         [[ $# == 1 ]] || usage
+        configure_preview
         check_gate
         connect "sudo -n -u graphspotlight-preview readlink $current"
         ;;
     deploy)
         [[ $# == 2 && $2 =~ ^[a-f0-9]{40}$ ]] || usage
         revision=$2
+        configure_preview
         check_gate
 
         umask 077
