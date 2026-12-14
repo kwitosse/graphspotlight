@@ -1,103 +1,114 @@
 <h1 align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset=".github/media/graphspotlight-mark-dark.png" />
-    <img src=".github/media/graphspotlight-mark.png" width="32" height="32" alt="" />
+    <source media="(prefers-color-scheme: dark)" srcset="docs/public/brand/lockup-dark.svg" />
+    <img src="docs/public/brand/lockup-light.svg" width="316" alt="GraphSpotlight" />
   </picture>
-  GraphSpotlight
 </h1>
 
 <p align="center">
-  <strong>Build graphs people can explore.</strong><br />
-  A TypeScript library for interactive Canvas graphs, with built-in layouts and a React binding.
+  <strong>Interactive graphs for TypeScript</strong><br />
+  Select a service in the demo to trace incoming and outgoing calls.
 </p>
 
 <p align="center">
   <a href="#run-the-map"><strong>Run the map</strong></a> ·
-  <a href="docs/getting-started/react.md">React</a> ·
-  <a href="docs/getting-started/vanilla.md">Vanilla</a> ·
+  <a href=".github/media/commerce-map.webm">Watch the demo (7s)</a>
+</p>
+
+<p align="center">
+  <picture>
+    <source media="(max-width: 640px) and (prefers-color-scheme: dark)" srcset=".github/media/checkout-compact-dark.png" />
+    <source media="(max-width: 640px)" srcset=".github/media/checkout-compact-light.png" />
+    <source media="(prefers-color-scheme: dark)" srcset=".github/media/checkout-dark.png" />
+    <img src=".github/media/checkout-light.png" width="934" alt="Sample service map with Checkout selected. API calls Checkout, which calls Orders, Inventory and Payments." />
+  </picture>
+</p>
+
+<p align="center">
+  <a href="docs/getting-started/index.md">Docs</a> ·
   <a href="#what-you-can-build">Examples</a> ·
+  <a href="#storybook">Storybook</a> ·
   <a href="docs/api/README.md">API</a>
 </p>
 
-<div align="center">
-
-![Checkout and its direct connections in a sample service map. API calls Checkout, which calls Orders, Inventory and Payments.](.github/media/commerce-map.png)
-
-[Graph data](examples/gallery/src/commerce-map.ts) · [Interaction code](examples/gallery/src/hero.ts) · [Watch the demo](.github/media/commerce-map.webm)
-
-</div>
-
-**What depends on Checkout?** Select a service to highlight who calls it
-and what it calls next. GraphSpotlight draws the network and tracks selection.
-Your app uses that same selection to populate a detail panel, filter a table or
-open a trace.
+GraphSpotlight is a Canvas graph library with built-in layouts and a React
+binding. Use a node selection to filter a table, open a trace or update a detail panel.
+See the [sample data](examples/gallery/src/commerce-map.ts) and
+[interaction code](examples/gallery/src/hero.ts).
 
 ## Run the map
 
-> **Private development preview** · The `@graphspotlight/*` packages are unpublished on npm.
-> Use an authorized checkout or [install preview tarballs](docs/getting-started/isolated-consumers.md#install-a-supplied-preview-in-your-app)
-> supplied by a maintainer.
+**Private preview.** The `@graphspotlight/*` packages are unpublished on npm.
+Use an authorized checkout or [install matching preview tarballs](docs/getting-started/isolated-consumers.md#install-a-supplied-preview-in-your-app).
 
-Use Node.js 22.13+ and pnpm 11.7.0. Run these commands from the repository root.
+Use Node.js 22.13+ and pnpm 11.7.0 from the repository root.
 
 ```sh
 pnpm install --frozen-lockfile
 pnpm build
-pnpm exec vite examples/gallery \
-  --config examples/gallery/vite.config.ts
+pnpm exec vite examples/gallery
 ```
 
-Open the URL Vite prints. Select **Orders** on the map or in the service picker.
-You’ll see two callers, **Checkout** and **Inventory**, and one outgoing call to
-**Notify**. Vite serves only the gallery here. [Build the full site](#develop-locally)
-to follow links to other demos and guides.
+Open the URL Vite prints and select **Orders** on the map or in the service
+picker. The two callers are **Checkout** and **Inventory**. The only outgoing
+call goes to **Notify**.
+
+Vite serves the gallery alone. [Build the full site](#develop-locally)
+to open the linked demos, guides and Storybook.
 
 ## Build your first graph
 
-After the build, run either starter from the repository root.
+Start with the [React guide](docs/getting-started/react.md) or the
+[TypeScript guide](docs/getting-started/vanilla.md). Both use the same
+[three service records](examples/shared/quick-start.ts).
 
-**[React](examples/react/quick-start)** · [Follow the React guide](docs/getting-started/react.md)
+<details>
+<summary>Run a starter from this checkout</summary>
+
+After the initial build, run one starter from the repository root.
+
+**[React](examples/react/quick-start)**
 
 ```sh
 pnpm exec vite examples/react/quick-start \
   --config examples/react/vite.config.ts
 ```
 
-**[Vanilla TypeScript](examples/vanilla/quick-start)** · [Follow the Vanilla guide](docs/getting-started/vanilla.md)
+**[Vanilla TypeScript](examples/vanilla/quick-start)**
 
 ```sh
 pnpm exec vite examples/vanilla/quick-start \
   --config examples/vanilla/vite.config.ts
 ```
 
-Select **Gateway → Orders**, then choose **Add Payments**. A new dependency
-appears while the original selection stays in place. To try your own data,
-edit the [records shared by both starters](examples/shared/quick-start.ts).
+Select **Gateway → Orders**, then choose **Add Payments**. The new dependency
+appears while the original selection stays in place.
+
+</details>
 
 ## What you can build
 
-After you [build the full site](#develop-locally), open
-`/gallery/#examples` and select **Start the six-step tour**.
-Each stop opens a working example with its source and a task to try.
+Choose **Start the six-step tour** at `/gallery/#examples` in the full site,
+or jump straight to the source.
 
-| Step                                              | Try it                                                                  |
-| ------------------------------------------------- | ----------------------------------------------------------------------- |
-| 1 · [Connect](examples/vanilla/quick-start)       | Select the call from Gateway to Orders, then add Payments.              |
-| 2 · [Map data](examples/vanilla/first-graph)      | Rename a service in JSON without changing its connections.              |
-| 3 · [Arrange](examples/vanilla/layout-lab)        | Load neighbors and compare how different layouts make room.             |
-| 4 · [Filter](examples/vanilla/composable-filters) | Isolate the frontend, then bring back the rest of the network.          |
-| 5 · [Trace](examples/react/explorer)              | Follow the path from Storefront to Payments in the Dependency Explorer. |
-| 6 · [Export](examples/vanilla/image-export)       | Compare a PNG of the viewport with an export of the whole graph.        |
+1. [Connect services](examples/vanilla/quick-start) and add a dependency.
+2. [Map JSON records](examples/vanilla/first-graph) without tying labels to IDs.
+3. [Compare layouts](examples/vanilla/layout-lab) as new neighbors appear.
+4. [Filter a network](examples/vanilla/composable-filters) down to the frontend.
+5. [Trace a request](examples/react/explorer) from Storefront to Payments.
+6. [Export a PNG](examples/vanilla/image-export) of the viewport or the entire graph.
 
-For a specific project, [investigate an outage across teams](examples/vanilla/team-lanes),
-[map service locations](examples/geo-maplibre) or [import your own CSV](examples/vanilla/csv-import).
+You can also [investigate an outage](examples/vanilla/team-lanes),
+[map service locations](examples/geo-maplibre) or
+[import your own CSV](examples/vanilla/csv-import).
 
 [Vanilla examples](examples/vanilla) · [React examples](examples/react) · [Developer guides](docs/guides)
 
 ### Show utilization on a network map
 
-In the Waterpipe demo, the band inside each link widens as traffic increases.
-The office link uses 20% of its capacity and the lab link uses 85%.
+In the [Waterpipe demo](examples/vanilla/waterpipe), the band inside each
+link widens as traffic increases. Compare the office link at 20% with the lab
+link at 85%, then change **Utilization** on the selected pipe.
 
 <div align="center">
 
@@ -105,16 +116,17 @@ The office link uses 20% of its capacity and the lab link uses 85%.
 
 </div>
 
-Change **Utilization** to update the selected pipe. Pan or zoom to inspect it
-in context.
+<details>
+<summary>Run Waterpipe and inspect the Canvas drawing code</summary>
 
 ```sh
 pnpm exec vite examples/vanilla/waterpipe \
   --config examples/vanilla/vite.config.ts
 ```
 
-[Waterpipe source](examples/vanilla/waterpipe) ·
 [Custom Canvas visuals](docs/concepts/custom-canvas-visuals.md#waterpipe-edges)
+
+</details>
 
 ## API and bindings
 
@@ -124,28 +136,60 @@ optional adapters and experimental Vue, Svelte and Angular bindings.
 
 ## Develop locally
 
-After the initial install and build, run the contributor checks and install
-the geographic example’s separate dependencies to build the full site.
+After the initial install, add the geographic example's dependencies and build
+the complete site.
+
+```sh
+pnpm --dir examples/geo-maplibre install --frozen-lockfile
+pnpm site:build
+pnpm exec vite preview --outDir dist/site --port 4173 --strictPort
+```
+
+### Storybook
+
+Open `/storybook/` on the preview server and search for a task or an API
+symbol. Follow a story to its example, source and docs. See the
+[catalog guide](docs/contributing.md#maintain-the-storybook-catalog)
+for authoring and local checks.
+
+### Contributing and CI
+
+Start with a small reproduction or a guide you found unclear. In your pull
+request, describe what changed, how to try it and which checks you ran.
+The [contribution guide](docs/contributing.md) covers the full release checks.
 
 ```sh
 pnpm typecheck
 pnpm test
 pnpm lint
 pnpm format
-pnpm --dir examples/geo-maplibre install --frozen-lockfile
-pnpm site:build
-pnpm exec vite preview --outDir dist/site --port 4173 --strictPort
 ```
 
-<details>
-<summary>Recreate the README media</summary>
+- **On pull requests**, Storybook builds the site, runs browser and packed
+  consumer tests, and checks that public APIs and examples have working stories.
+- **On manual runs**, SDK verification also checks generated API docs and
+  a first graph in a separate app. The showcase workflow smoke-tests a build
+  from `main`.
 
-With the local preview running on port 4173, run
-`node scripts/capture-readme-graphs.mjs` to capture both graphs at 2× pixel
-density. Use `--commerce` to refresh just the service map and the social card.
-Use `--waterpipe` to render only the [sample network](scripts/readme-waterpipe.ts)
-without the site preview. Run `node scripts/capture-commerce-map.mjs` to record
-the separate clip.
+<details>
+<summary>Inspect the original Canvas and reproduce the README media</summary>
+
+![Checkout and its direct connections in the sample. API calls Checkout, which calls Orders, Inventory and Payments.](.github/media/commerce-map.png)
+
+With the full site running on port 4173, run the following from another terminal
+with Playwright Chromium installed.
+
+```sh
+node scripts/capture-readme-hero.mjs http://127.0.0.1:4173/gallery/
+node scripts/capture-readme-graphs.mjs
+node scripts/capture-commerce-map.mjs
+```
+
+The first command captures both color schemes and screen sizes. The second
+refreshes both original graphs and the social card. Use `--commerce` for the
+service map and social card alone, or `--waterpipe` to render just the
+[sample network](scripts/readme-waterpipe.ts) without a preview server.
+The last command records the separate clip.
 
 </details>
 
