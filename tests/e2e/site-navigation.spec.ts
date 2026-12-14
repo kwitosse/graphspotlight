@@ -7,6 +7,31 @@ const manifest = JSON.parse(
   readFileSync(new URL('../../examples/manifest.json', import.meta.url), 'utf8')
 ) as { examples: { id: string; previewPath: string; guidePath?: string }[] }
 
+const mapWorkerPath = /\/geo-maplibre\/assets\/maplibre-gl-worker-[^/]+\.js$/
+
+function canvasHasPaint(canvas: Locator) {
+  return canvas.evaluate((element: HTMLCanvasElement) => {
+    const context = element.getContext('2d')
+    if (!context || !element.width || !element.height) return false
+    const pixels = context.getImageData(
+      0,
+      0,
+      element.width,
+      element.height
+    ).data
+    for (let i = 4; i < pixels.length; i += 4) {
+      if (
+        pixels[i] !== pixels[0] ||
+        pixels[i + 1] !== pixels[1] ||
+        pixels[i + 2] !== pixels[2] ||
+        pixels[i + 3] !== pixels[3]
+      )
+        return true
+    }
+    return false
+  })
+}
+
 test.describe('complete site navigation', () => {
   test('root opens the gallery and API documentation is navigable', async ({
     page
@@ -58,10 +83,21 @@ test.describe('complete site navigation', () => {
       if (usesBasemap)
         await page.route(openFreeMapStyle, (route) => route.abort())
       await page.goto('/gallery/')
-      await page
+      const openExample = page
         .locator(`[data-example-id="${example.id}"]`)
         .getByRole('link', { name: /^Open example:/ })
-        .click()
+      if (usesBasemap) {
+        const [worker] = await Promise.all([
+          page.waitForResponse((response) =>
+            mapWorkerPath.test(new URL(response.url()).pathname)
+          ),
+          openExample.click()
+        ])
+        expect(worker.ok()).toBe(true)
+        expect(worker.headers()['content-type']).toMatch(/javascript/i)
+      } else {
+        await openExample.click()
+      }
       await expect(page).toHaveURL(
         new RegExp(example.previewPath.slice(2).replaceAll('.', '\\.'))
       )
@@ -79,29 +115,48 @@ test.describe('complete site navigation', () => {
       await expect(canvases.first()).toBeVisible()
       for (const canvas of await canvases.all()) {
         await expect(canvas).toBeVisible()
+        await expect.poll(() => canvasHasPaint(canvas)).toBe(true)
+      }
+      if (usesBasemap) {
+        const map = page.locator('.maplibregl-canvas')
+        await expect(map).toBeVisible()
         await expect
-          .poll(async () =>
-            canvas.evaluate((element: HTMLCanvasElement) => {
-              const context = element.getContext('2d')
-              if (!context || !element.width || !element.height) return false
-              const pixels = context.getImageData(
+          .poll(async () => {
+            const screenshot = await map.screenshot({ scale: 'css' })
+            return page.evaluate(async (encoded) => {
+              const image = new Image()
+              image.src = 'data:image/png;base64,' + encoded
+              await image.decode()
+              const canvas = document.createElement('canvas')
+              canvas.width = image.width
+              canvas.height = image.height
+              const context = canvas.getContext('2d')!
+              context.drawImage(image, 0, 0)
+              const { data } = context.getImageData(
                 0,
                 0,
-                element.width,
-                element.height
-              ).data
-              for (let index = 0; index < pixels.length; index += 4) {
+                image.width,
+                image.height
+              )
+              let background = 0
+              for (let i = 0; i < data.length; i += 4) {
                 if (
-                  pixels[index] !== pixels[0] ||
-                  pixels[index + 1] !== pixels[1] ||
-                  pixels[index + 2] !== pixels[2]
+                  data[i] === 237 &&
+                  data[i + 1] === 241 &&
+                  data[i + 2] === 234
                 )
-                  return true
+                  background++
               }
-              return false
-            })
-          )
+              return background > (image.width * image.height) / 2
+            }, screenshot.toString('base64'))
+          })
           .toBe(true)
+        await page.getByRole('button', { name: 'Show topology' }).click()
+        await expect(
+          page.getByRole('heading', { name: 'Same source topology' })
+        ).toBeVisible()
+        await expect(map).toBeHidden()
+        await expect.poll(() => canvasHasPaint(canvases.first())).toBe(true)
       }
       await expect(
         page
@@ -112,6 +167,52 @@ test.describe('complete site navigation', () => {
         page
           .getByRole('navigation', { name: 'Example documentation' })
           .getByRole('link', { name: 'Playground', exact: true })
+      )
+      expect(errors).toEqual([])
+    })
+  }
+
+  for (const id of [
+    'vanilla-geographic-infrastructure',
+    'react-geographic-infrastructure'
+  ]) {
+    test(`gallery opens ${id} with painted topology after a map worker 404`, async ({
+      page
+    }) => {
+      const errors: string[] = []
+      page.on('pageerror', (error) => errors.push(error.message))
+      await page.route(openFreeMapStyle, (route) => route.abort())
+      await page.route(mapWorkerPath, (route) =>
+        route.fulfill({
+          status: 404,
+          contentType: 'text/html',
+          body: 'Missing worker'
+        })
+      )
+      await page.goto('/gallery/')
+      await page
+        .locator(`[data-example-id="${id}"]`)
+        .getByRole('link', { name: /^Open example:/ })
+        .click()
+      await expect(page.locator('#basemap-status')).toHaveText(
+        'The map renderer could not load. Showing the source topology.'
+      )
+      await expect(
+        page.getByRole('heading', { name: 'Same source topology' })
+      ).toBeVisible()
+      await expect(
+        page.getByRole('button', { name: 'Show map' })
+      ).toBeDisabled()
+      await expect(page.locator('.maplibregl-canvas')).toBeHidden()
+      await expect
+        .poll(() => canvasHasPaint(page.locator('#overlay canvas')))
+        .toBe(true)
+      await page
+        .getByRole('searchbox', { name: 'Search source catalog' })
+        .fill('Berlin')
+      await page.locator('#results button').first().click()
+      await expect(page.locator('#detail-content')).toContainText(
+        'original ID 0'
       )
       expect(errors).toEqual([])
     })
@@ -281,7 +382,7 @@ for (const width of [1280, 1200, 960, 768, 767, 390, 320]) {
     await page.goForward()
     await expectPlayground(page)
 
-    // Preserve the existing independent Product demo return, including menu dismissal.
+    // Preserve the independent Home return, including menu dismissal.
     await page.goto(docsPath)
     if (mobile) {
       await menu.click()
@@ -293,7 +394,7 @@ for (const width of [1280, 1200, 960, 768, 767, 390, 320]) {
     }
     await navigation
       .getByRole('link', {
-        name: 'Demo gallery',
+        name: 'Home',
         exact: true
       })
       .click()
@@ -302,3 +403,163 @@ for (const width of [1280, 1200, 960, 768, 767, 390, 320]) {
     await expect(page.locator('.vp-doc h1')).toBeVisible()
   })
 }
+
+test.describe('primary destinations on a fresh visit', () => {
+  test.use({ hasTouch: true })
+  const paths = [
+    '/gallery/#examples',
+    '/docs/getting-started/react.html',
+    '/docs/api/reference/functions/_graphspotlight_engine.createGraphEngine.html',
+    '/storybook/?path=/story/visuals-demos--vanilla-waterpipe'
+  ]
+  for (const width of [320, 390, 1360]) {
+    for (const path of paths) {
+      test(`keeps Home reachable from ${path} after scrolling at ${width}px`, async ({
+        page
+      }) => {
+        await page.setViewportSize({ width, height: width === 320 ? 640 : 844 })
+        await page.goto(path)
+        const story = path.startsWith('/storybook/')
+        const surface = story
+          ? page.frameLocator('#storybook-preview-iframe')
+          : page
+        if (story) {
+          await expect(
+            surface.locator('.graph-lab-canvas canvas').first()
+          ).toBeInViewport({ ratio: 0.98 })
+        }
+        const root = surface.locator('html')
+        await root.evaluate((el) =>
+          el.scrollTo({ top: el.scrollHeight, behavior: 'instant' })
+        )
+        if (path.startsWith('/docs/getting') && width < 1200) {
+          const menu = page.getByRole('button', { name: 'mobile navigation' })
+          await expect(menu).toBeInViewport()
+          await menu.tap()
+        }
+        const nav = surface.getByRole('navigation', {
+          name: 'Primary',
+          exact: true
+        })
+        await expect(nav).toBeInViewport()
+        const links = nav.getByRole('link').filter({ hasText: /\S/ })
+        await expect(links).toHaveText([
+          'Home',
+          'Docs',
+          'API',
+          'Examples',
+          'Storybook',
+          'Playground'
+        ])
+        expect(
+          await links.evaluateAll((items) =>
+            items.map((item) => {
+              const link = new URL(
+                item.getAttribute('href')!,
+                'https://example.org/preview' + location.pathname
+              )
+              return link.pathname + link.hash
+            })
+          )
+        ).toEqual(
+          [
+            '/gallery/',
+            '/docs/',
+            '/docs/api/reference/index.html',
+            '/gallery/#examples',
+            '/storybook/',
+            '/vanilla/csv-import/index.html'
+          ].map((value) => '/preview' + value)
+        )
+        expect(
+          await root.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)
+        ).toBe(true)
+        const rail = nav.locator('.site-links')
+        if (width < 500 && !path.startsWith('/docs/getting')) {
+          await expect(nav.locator('.site-swipe')).toBeVisible()
+          expect(
+            await rail.evaluate((el) => el.scrollWidth > el.clientWidth)
+          ).toBe(true)
+        }
+        const last = links.last()
+        await last.focus()
+        await expect(last).toBeInViewport({ ratio: 0.98 })
+        await links.first().focus()
+        await expect(links.first()).toBeInViewport({ ratio: 0.98 })
+        await links.first().tap()
+        await expect(page).toHaveURL('/gallery/')
+        await expect(page.locator('#hero-graph')).toBeVisible()
+      })
+    }
+  }
+})
+
+test('Gallery restores the search and applicable filters from the originating gallery', async ({
+  page
+}) => {
+  const query = 'Explore without a mouse'
+  const demo = '/vanilla/exploration/index.html'
+  const gallery = page
+    .getByRole('navigation', { name: 'Example documentation' })
+    .getByRole('link', { name: 'Gallery', exact: true })
+  await page.goto(
+    '/gallery/?section=vanilla&task=explore&feature=selection#examples'
+  )
+  const input = page.locator('#example-search')
+  await input.fill(query)
+  await page
+    .getByRole('link', { name: 'Open example: ' + query, exact: true })
+    .click()
+  await expect(page).toHaveURL(demo)
+  await gallery.click()
+  await expect(input).toHaveValue(query)
+  await expect(page.locator('#example-task')).toHaveValue('explore')
+  await expect(page.locator('#example-feature')).toHaveValue('selection')
+  await expect(
+    page.locator('#example-filters [data-section="vanilla"]')
+  ).toHaveAttribute('aria-pressed', 'true')
+  await expect(
+    page.getByRole('link', { name: 'Open example: ' + query, exact: true })
+  ).toBeVisible()
+})
+
+test('direct demo links ignore untrusted gallery return destinations', async ({
+  page,
+  baseURL
+}) => {
+  const demo = '/vanilla/exploration/index.html'
+  const link = page.locator('.example-bar [data-gallery-filters]')
+  const standard = new URL('/gallery/#examples', baseURL).href
+  for (const referer of [
+    undefined,
+    'https://example.org/gallery/?q=external',
+    new URL('/wrong/gallery/?q=other', baseURL).href,
+    new URL(
+      '/gallery/?task=invalid&feature=invalid&section=other&next=https://example.org',
+      baseURL
+    ).href
+  ]) {
+    await page.goto(demo + '?returnTo=https://example.org/', { referer })
+    expect(await link.evaluate((a: HTMLAnchorElement) => a.href)).toBe(standard)
+  }
+})
+
+test('Tab reveals each destination inside the narrow Storybook header', async ({
+  page,
+  browserName
+}) => {
+  await page.setViewportSize({ width: 320, height: 640 })
+  await page.goto('/storybook/?path=/story/api-index--browse-exports')
+  const frame = page.frameLocator('#storybook-preview-iframe')
+  const nav = frame.getByRole('navigation', { name: 'Primary' })
+  const tab =
+    browserName === 'webkit' && platform() === 'darwin' ? 'Alt+Tab' : 'Tab'
+  await nav.getByRole('link', { name: 'Home', exact: true }).focus()
+  for (const name of ['Docs', 'API', 'Examples', 'Storybook', 'Playground']) {
+    await page.keyboard.press(tab)
+    const item = nav.getByRole('link', { name, exact: true })
+    await expect(item).toBeFocused()
+    await expect(item).toBeInViewport({ ratio: 0.98 })
+    await expect(item).toHaveCSS('outline-style', 'solid')
+  }
+})

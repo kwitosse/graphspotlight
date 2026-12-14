@@ -10,7 +10,7 @@ export default {
 export const CompareBoundaries = {
   name: 'Compare community boundaries',
   render: () => (
-    <Chrome navigationAfterContent>
+    <Chrome>
       <CommunityComparison />
       <p>
         <a href="../docs/guides/community-comparison.html" target="_top">
