@@ -29,7 +29,7 @@ UNSAFE = {
         rb"(?<![a-z0-9])(?:kwitosse|graph-tool-research|host-app|host-graphspotlight)(?![a-z0-9])"
         rb"|sslip\.io(?![a-z0-9.-])|(?<![0-9.])194\.164\.194\.141(?![0-9.])"
     ),
-    "private filesystem paths": rb"/workspace/scratch/|/Users/[^/\r\n]+/|/home/agent/",
+    "private filesystem paths": rb"/workspace/scratch/|/Users/[^/\r\n]+/|/home/[^/\r\n]+/",
     "private registry namespace": rb"@graphspotlight(?:/|%2f|_)",
     "excluded comparison and raw export paths": (
         rb"(?:^|[\s\"'`/(])(?:(?:docs|site)/)?compare/"
@@ -57,7 +57,7 @@ def scan(location, content):
 
 def controls():
     positive = (
-        b"https://github.com/kwitosse/graph-tool-research",
+        b"https://example.invalid/sslip.io",
         b"/workspace/scratch/private/secret.txt",
         b"@graphspotlight/core",
         b"/docs/compare/example.html",
@@ -66,6 +66,7 @@ def controls():
     )
     for name, value in zip(SCANNERS, positive, strict=True):
         assert name in findings(value), name
+    assert "private filesystem paths" in findings(b"/home/example/draft/input.txt")
     for sample in (
         b"@snapshot-example/core https://example.invalid MIT Graphora contributors",
         b"InternetExplorer ogmarkup-yfilesuffix privatekwitosse-demo",
