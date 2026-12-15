@@ -70,7 +70,7 @@
       <section class="hero" aria-labelledby="hero-title">
         <div class="hero-copy">
           <a class="preview-note" href="../docs/project-status.html"
-            ><span aria-hidden="true"></span>Private preview</a
+            ><span aria-hidden="true"></span>Public source · Not on npm yet</a
           >
           <!-- gallery-intro -->
           <h1 id="hero-title">
@@ -193,9 +193,9 @@
           <a href="#examples">All examples <span aria-hidden="true">→</span></a>
         </div>
         <p class="showcase-context">
-          GraphSpotlight draws the network and handles interaction. The depot
-          example supplies the links, travel times and capacities. The SDK
-          calculates routes and reachability.
+          Each app defines its own data and rules. In the depot demo, you close
+          a link. GraphSpotlight draws the network, checks which destinations
+          you can reach and finds the fastest remaining route.
         </p>
         <div class="scenes">
           <article>
@@ -380,6 +380,20 @@
           role="group"
           aria-label="GraphSpotlight examples"
         >
+          <form
+            class="catalog-jump"
+            aria-label="Navigate example chapters"
+            hidden
+          >
+            <label for="chapter-jump" class="sr-only">Jump to chapter</label>
+            <select id="chapter-jump">
+              <option value="">Jump to chapter</option>
+              <!-- gallery-jumpOptions -->
+            </select>
+            <button type="submit" aria-label="Go to chapter" disabled>
+              Go
+            </button>
+          </form>
           <p class="empty-state" hidden>
             No examples match these filters. Try a shorter search, choose
             another task, platform or feature, or reset filters.
@@ -419,11 +433,10 @@
             <a href="../docs/getting-started/react.html">React quickstart</a>
           </article>
           <aside class="availability-note">
-            <strong>Private preview</strong>
+            <strong>Build from source</strong>
             <p>
-              GraphSpotlight is an unpublished private preview. The demos and
-              their source files are available here. Building from the full
-              checkout requires repository access.
+              The repository is public. The SDK packages are not yet published
+              on npm. You can run the examples from a checkout today.
             </p>
             <a href="../docs/project-status.html">Read the project status</a>
           </aside>
@@ -518,8 +531,8 @@
             />
           </a>
           <p>
-            Interactive graph visualization for investigating connected data.
-            Currently an unpublished private preview.
+            Explore connected data with a TypeScript library for interactive
+            graphs. The source is public. The npm release is pending.
           </p>
         </div>
         <nav aria-label="Project links">

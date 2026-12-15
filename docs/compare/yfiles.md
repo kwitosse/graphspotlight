@@ -21,6 +21,6 @@ In the [GraphSpotlight explorer](../../react/explorer/index.html), select Orders
 
 Ask yWorks which developer seats, deployment domains, updates and support your project needs. [yWorks licensing and pricing](https://www.yfiles.com/pricing)
 
-GraphSpotlight’s own library code uses MIT. Its SDK is in private preview. Your team maintains the integration and tests upgrades. This comparison uses yWorks documentation and demo descriptions. It includes no performance measurements.
+GraphSpotlight’s library code is public under the MIT license. The SDK packages are not yet on npm. Your team maintains the integration and tests upgrades. This comparison uses yWorks documentation and demo descriptions. It includes no performance measurements.
 
 [Compare other libraries](./index.md) · [How GraphSpotlight works](../concepts/how-it-works.md)
