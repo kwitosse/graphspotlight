@@ -1,7 +1,7 @@
 # Project status
 
 GraphSpotlight is a development preview. The source repository is public.
-All 23 SDK packages are at `0.0.0` and are not yet published on npm.
+The complete SDK is not yet available on npm. On December 15, 2026, the public registry listed `@graphspotlight/core@0.1.0-alpha.0` and `@graphspotlight/adapter-csv@0.1.0-alpha.0`. These individual prereleases do not provide the full SDK.
 [Build from source](./getting-started/#build-from-a-source-checkout) to try the SDK.
 Six core packages carry the main API. The others are optional or experimental.
 The local site demonstrates repository builds. Installed tarball checks verify
