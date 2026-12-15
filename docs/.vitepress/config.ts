@@ -20,6 +20,8 @@ export default defineConfig({
   transformPageData(page, { siteConfig }) {
     if (page.relativePath !== 'index.md') return
     const pages = new Set(siteConfig.pages)
+    if (pages.has('development-history.md'))
+      page.frontmatter.historyLink = `${siteConfig.site.base}development-history.html`
     const section = 'compare'
     if (!pages.has(`${section}/index.md`)) return
     const featured: { name: string; slug: string }[] = JSON.parse(
@@ -68,11 +70,21 @@ export default defineConfig({
       md.renderer.rules.link_open = (tokens, index, options, env, renderer) => {
         const token = tokens[index]
         let href = token.attrGet('href') ?? ''
-        // RELEASE_NOTES.md is included from the library root without a copy.
-        // Its source links must resolve within this docs route on every origin.
-        if (env.relativePath === 'changelog.md' && href.startsWith('docs/')) {
+        // Root Markdown includes use paths relative to the repository.
+        if (
+          ['changelog.md', 'development-history.md'].includes(
+            env.relativePath
+          ) &&
+          href.startsWith('docs/')
+        ) {
           href = `./${href.slice('docs/'.length)}`
           token.attrSet('href', href)
+        }
+        if (
+          env.relativePath === 'development-history.md' &&
+          href === 'RELEASE_NOTES.md'
+        ) {
+          token.attrSet('href', './changelog.html')
         }
         // These pages/files belong to sibling applications, not VitePress.
         // An explicit target preserves file extensions and uses native navigation.

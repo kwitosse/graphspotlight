@@ -3,6 +3,39 @@ import { readFileSync } from 'node:fs'
 import { expect, test } from '@playwright/test'
 
 test.describe('documentation adoption journey', () => {
+  test('the homepage leads to the development changelog and release notes', async ({
+    page
+  }) => {
+    await page.goto('/')
+    await page.getByRole('link', { name: 'Read the docs' }).click()
+    await expect(page).toHaveURL('/docs/')
+    await expect(
+      page
+        .locator('.overview-body')
+        .getByRole('link', { name: 'Browse examples' })
+    ).toBeVisible()
+    await page
+      .getByRole('link', { name: 'Read the development changelog' })
+      .click()
+    await expect(page).toHaveURL('/docs/development-history.html')
+    await expect(
+      page.locator('h1#graphspotlight-development-changelog')
+    ).toHaveText('GraphSpotlight development changelog')
+    for (const id of [
+      'unreleased',
+      'published-releases',
+      'development-milestones',
+      'history-coverage'
+    ]) {
+      await expect(page.locator(`h2#${id}`)).toBeVisible()
+    }
+    await page
+      .locator('.vp-doc')
+      .getByRole('link', { name: 'release notes', exact: true })
+      .click()
+    await expect(page).toHaveURL('/docs/changelog.html')
+  })
+
   test('project status leads to the supported map PNG export workflow', async ({
     page
   }) => {
