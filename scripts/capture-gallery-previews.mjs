@@ -174,14 +174,16 @@ const recipes = {
     width: 455,
     ready: (page) => page.locator('#radial').click()
   },
+  // The first example is the depot network. The second canvas is a
+  // separate service platform with its own controls and unrelated routes.
   'vanilla-what-if': {
     width: 1120,
+    surface: ['.outage-frame'],
+    fullSurface: true,
     async ready(page) {
-      await page.locator('#start').click()
       await page
-        .locator('#node-toggles button')
-        .filter({ hasText: 'Load balancer A' })
-        .click()
+        .locator('[data-testid="route"]', { hasText: 'S → A → T' })
+        .waitFor()
     }
   },
   'vanilla-local-groups': { ready: openLocalGroups },

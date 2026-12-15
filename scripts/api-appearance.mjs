@@ -21,7 +21,7 @@ export const readerHead =
 
 export function readerNavigation(api = false, root = '/') {
   return `<nav class="reader-nav" aria-label="Primary">
-    <a class="reader-brand" href="${root}gallery/" aria-label="GraphSpotlight home">
+    <a class="reader-brand" href="${root}" aria-label="GraphSpotlight home">
       <img width="431" height="64" src="${root}docs/brand/lockup-light.svg" alt="" />
       <img width="431" height="64" src="${root}docs/brand/lockup-dark.svg" alt="" />
     </a>

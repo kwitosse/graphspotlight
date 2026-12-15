@@ -7,6 +7,15 @@ test.describe('touch navigation', () => {
     hasTouch: true
   })
 
+  test('the overview demo opens when tapped in the middle of its image', async ({
+    page
+  }) => {
+    await page.goto('/docs/')
+    await page.locator('.starter-preview img').tap()
+    await expect(page).toHaveURL('/vanilla/quick-start/index.html')
+    await expect(page.locator('canvas').first()).toBeVisible()
+  })
+
   test('mobile Docs menu groups tasks and marks the page reached by touch', async ({
     page
   }) => {
@@ -17,6 +26,9 @@ test.describe('touch navigation', () => {
     await expect(sidebar).toBeHidden()
     await menu.tap()
 
+    await expect(
+      sidebar.locator('.item[role="button"] .caret:is([role], [tabindex])')
+    ).toHaveCount(0)
     const sections = sidebar.getByRole('button')
     await expect(sections).toHaveText([
       'Getting started',
@@ -31,6 +43,7 @@ test.describe('touch navigation', () => {
     ])
     await expect(sidebar.getByRole('link')).toHaveText([
       'Start here',
+      'How it works',
       'Your first JavaScript / TypeScript graph',
       'Your first React graph',
       'Load your data',

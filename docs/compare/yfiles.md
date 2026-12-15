@@ -1,41 +1,26 @@
 ---
-sidebar: false
+description: Evaluate GraphSpotlight and yFiles for HTML with a service investigation and a diagram editing task.
 ---
 
 # GraphSpotlight or yFiles for HTML
 
-**Evaluate yFiles for HTML** when automatic diagram layout and editing drive
-the product. For example, a team building a dependency editor may need users
-to create and reconnect edges, then run a layout that routes edges around
-nodes. yFiles documents layout algorithms, routing and configurable editing
-input modes. Its paid license includes maintenance, updates and engineering
-support. [yFiles developer guide](https://docs.yworks.com/yfiles-html/dguide/) ·
-[yFiles pricing](https://www.yfiles.com/pricing)
+Do people mostly inspect connections, or do they also draw and maintain diagrams? Try both tasks on a small network from your application.
 
-**Evaluate GraphSpotlight** for a dependency viewer with app-owned data, filters and
-inspection. Its Canvas runtime provides layouts and picking. Your team writes
-domain-specific interactions, UI and accessibility support, and maintains the
-integration. GraphSpotlight's own library code uses MIT. A team that needs the editing
-workflow above should try the yFiles editor and a layout on the same dataset
-before deciding how much behavior to build itself.
+## Edit and reroute a diagram
 
-## Example team cost
+Move a device, reconnect one of its links and check which other routes change.
+[yFiles for HTML](https://www.yfiles.com/the-yfiles-sdk/web/yfiles-for-html) is a commercial graph visualization SDK. Its [interactive routing demo](https://www.yfiles.com/demos/layout/interactiveedgerouting/) shows how to recalculate affected routes after an edit. The [BPMN editor](https://www.yfiles.com/demos/showcase/bpmn/) shows a more specialized authoring workflow.
 
-On November 20, 2026, yWorks listed the base **yFiles for HTML Project License**
-for **three floating developer seats** and **two covered domains**, including
-their subdomains, for **EUR 18,400 per year** in the Eurozone or
-**USD 22,000 per year** elsewhere, before VAT. The configuration is for one app,
-includes build server use, and excludes the optional unrestricted-domain
-license and VSDX export. Verify the current quote for your deployment and team.
-[yWorks licensing and pricing](https://www.yfiles.com/pricing)
+GraphSpotlight offers [opt-in editing](../guides/editing.md). Check the operations your users need, including how your app validates and saves changes. An interactive viewer alone does not establish that the whole editor workflow is covered.
 
-Try the vendor's trial with one edit-and-layout task. To compare it with an
-embedded read-oriented view, start with the [GraphSpotlight starter](../getting-started/)
-and add an application-owned details panel. yFiles capabilities and terms here
-come from yWorks.
+## Inspect a service call
 
-## Checked versions
+In the [GraphSpotlight explorer](../../react/explorer/index.html), select Orders, trace the call to Payments and inspect its details. Try the same task in yFiles. Include the work to connect your own data, search controls and inspector.
 
-Checked on **November 27, 2026**: the yWorks changelog lists yFiles for HTML
-**3.1.0.4** as the latest release. The price example was read on November 20, 2026. This page has not run yFiles and makes no performance comparison.
-[yFiles for HTML changelog](https://www.yfiles.com/the-yfiles-sdk/web/yfiles-for-html/changelog)
+## Check the agreement
+
+Ask yWorks which developer seats, deployment domains, updates and support your project needs. [yWorks licensing and pricing](https://www.yfiles.com/pricing)
+
+GraphSpotlight’s own library code uses MIT. Its SDK is in private preview. Your team maintains the integration and tests upgrades. This comparison uses yWorks documentation and demo descriptions. It includes no performance measurements.
+
+[Compare other libraries](./index.md) · [How GraphSpotlight works](../concepts/how-it-works.md)

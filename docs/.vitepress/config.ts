@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import path from 'node:path'
 import { defineConfig } from 'vitepress'
 import { appearanceHead } from '../../scripts/product-appearance-head.mjs'
 import { bundleNotices } from '../../scripts/bundle-notices.mjs'
@@ -13,6 +15,25 @@ export default defineConfig({
   transformHtml(html, _id, { page, content }) {
     if (page === '404.md')
       return html.replace('</body>', `<noscript>${content}</noscript></body>`)
+  },
+  // Only expose guides that survived this build's source filters.
+  transformPageData(page, { siteConfig }) {
+    if (page.relativePath !== 'index.md') return
+    const pages = new Set(siteConfig.pages)
+    const section = 'compare'
+    if (!pages.has(`${section}/index.md`)) return
+    const featured: { name: string; slug: string }[] = JSON.parse(
+      readFileSync(
+        path.join(siteConfig.srcDir, section, 'featured.json'),
+        'utf8'
+      )
+    )
+    page.frontmatter.comparisons = featured
+      .filter(({ slug }) => pages.has(`${section}/${slug}.md`))
+      .map(({ name, slug }) => ({
+        name,
+        href: `${siteConfig.site.base}${section}/${slug}.html`
+      }))
   },
   transformHead({ page }) {
     if (page === '404.md')
@@ -72,7 +93,7 @@ export default defineConfig({
   },
   themeConfig: {
     siteTitle: false,
-    logoLink: { link: '/gallery/', target: '_self' },
+    logoLink: { link: '/', target: '_self' },
     logo: {
       light: '/brand/lockup-light.svg',
       dark: '/brand/lockup-dark.svg',
@@ -96,6 +117,7 @@ export default defineConfig({
         collapsed: false,
         items: [
           { text: 'Start here', link: '/getting-started/' },
+          { text: 'How it works', link: '/concepts/how-it-works.html' },
           {
             text: 'Your first JavaScript / TypeScript graph',
             link: '/getting-started/vanilla.html'

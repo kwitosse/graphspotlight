@@ -1,5 +1,7 @@
 ---
-layout: home
+layout: page
+title: Developer guides
+aside: false
 
 hero:
   name: Developer guides
@@ -10,8 +12,8 @@ hero:
       text: Create your first graph
       link: /getting-started/
     - theme: alt
-      text: Browse examples
-      link: /examples/
+      text: How it works
+      link: /concepts/how-it-works.html
 
 features:
   - title: Load your data
@@ -24,6 +26,8 @@ features:
     details: Handle selections, let users drag nodes and control the camera.
     link: /guides/interactions.html
 ---
+
+<div class="vp-doc overview-body">
 
 ## Choose a path
 
@@ -41,6 +45,9 @@ With repository access you can also [build from source](/getting-started/#build-
 
 ## Reference
 
+- [Browse examples](/examples/) to find a working graph for your use case.
 - [Find an API by task](/api/tasks.html) and check the exact signature.
 - [Use Node, SSR and precomputed layouts](/headless-artifacts.html) outside the browser.
 - [Read the JSON contracts and executable recipe](/concepts/machine-readable-docs.html) or open the [agent discovery index](/agents.html).
+
+</div>
