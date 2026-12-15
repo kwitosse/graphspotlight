@@ -1,0 +1,40 @@
+name: Bug report
+description: Report incorrect behavior or a regression in GraphSpotlight.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Search open and closed issues first. Use synthetic graph data and remove private details from any attachment.
+        For suspected vulnerabilities or exposed credentials, follow the [security policy](https://github.com/kwitosse/graphspotlight/security/policy).
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Minimal reproduction
+      description: Share a small public-API fixture, a public example URL, or a minimal repository. Include exact steps and commands.
+    validations:
+      required: true
+  - type: textarea
+    id: behavior
+    attributes:
+      label: Expected and observed behavior
+      description: Describe what should happen, what actually happens, how often it happens, and what task is blocked.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Package version or source commit
+      description: Include affected GraphSpotlight packages and versions, or the full source commit for a dev build. Add a last known good version or commit if available.
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Relevant environment
+      description: Include the renderer, binding, browser, operating system, or Node version that applies.
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Related issues, workaround, or reviewed evidence
+      description: Link related issues. For diagnostics, share only relevant output reviewed for secrets and private data.
