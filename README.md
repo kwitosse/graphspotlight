@@ -26,7 +26,7 @@
 </p>
 
 <p align="center">
-  <a href="docs/getting-started/index.md">Docs</a> ·
+  <a href="#build-your-first-graph">Docs</a> ·
   <a href="#what-you-can-build">Examples</a> ·
   <a href="#storybook">Storybook</a> ·
   <a href="docs/api/README.md">API</a>
@@ -39,12 +39,15 @@ See the [sample data](examples/gallery/src/commerce-map.ts) and
 
 ## Run the map
 
-**Private preview.** The `@graphspotlight/*` packages are unpublished on npm.
-Use an authorized checkout or [install matching preview tarballs](docs/getting-started/isolated-consumers.md#install-a-supplied-preview-in-your-app).
+**Build from source.** The repository is public. The `@graphspotlight/*`
+packages are not yet published on npm.
 
-Use Node.js 22.13+ and pnpm 11.7.0 from the repository root.
+Use Node.js 22.13+ and pnpm 11.7.0. If you already have a checkout, start
+with the install command at the repository root.
 
 ```sh
+git clone https://github.com/kwitosse/graphspotlight.git
+cd graphspotlight
 pnpm install --frozen-lockfile
 pnpm build
 pnpm exec vite examples/gallery
@@ -62,6 +65,15 @@ to open the linked demos, guides and Storybook.
 Start with the [React guide](docs/getting-started/react.md) or the
 [TypeScript guide](docs/getting-started/vanilla.md). Both use the same
 [three service records](examples/shared/quick-start.ts).
+
+<details>
+<summary>Can I use the preview in my own app?</summary>
+
+Yes. [Install matching preview tarballs](docs/getting-started/isolated-consumers.md#install-a-supplied-preview-in-your-app)
+from a single revision. The alpha version in the guide illustrates local archive
+names. No npm release is required.
+
+</details>
 
 <details>
 <summary>Run a starter from this checkout</summary>
