@@ -36,12 +36,13 @@ features:
   <a href="/docs/getting-started/react.html"><strong>React →</strong><span>Render the same data with the Graph component and callbacks.</span></a>
 </div>
 
-## Preview availability
+## Install the alpha
 
-The source is public. The complete SDK is not yet available on npm.
-[Build from source](/getting-started/#build-from-a-source-checkout) or
-[install matching preview tarballs](/getting-started/isolated-consumers.html#install-a-supplied-preview-in-your-app)
-if you already have them. See [project status](/project-status.html) for supported workflows.
+[Install the npm alpha and run a starter](/getting-started/isolated-consumers.html#run-the-starter-in-a-new-project).
+All 23 SDK packages are available at `0.1.0-alpha.0` under `@alpha`.
+You can also [build from source](/getting-started/#build-from-a-source-checkout)
+or [install supplied preview tarballs](/getting-started/isolated-consumers.html#install-a-supplied-preview-in-your-app).
+See [project status](/project-status.html) for supported workflows.
 
 ## Reference
 

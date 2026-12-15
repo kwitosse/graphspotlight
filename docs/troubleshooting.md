@@ -1,7 +1,6 @@
 # Troubleshooting
 
-These checks cover the current source-checkout preview. GraphSpotlight packages are
-not published to npm, and the repository is private.
+These checks cover the npm alpha and local source checkouts.
 
 ## The package cannot be resolved
 
@@ -16,9 +15,10 @@ pnpm exec vite examples/vanilla/basic \
 ```
 
 Use `examples/react/vite.config.ts` for a React example. For an app outside
-the checkout, use the [matching tarball install](getting-started/isolated-consumers.md).
-If an installer reports E404 for an SDK dependency, check that all required
-tarballs come from the same revision and were installed together.
+the checkout, follow the [npm alpha instructions](getting-started/isolated-consumers.md#run-the-starter-in-a-new-project).
+On E404, use `npm view @graphspotlight/core@alpha version` to check whether your
+configured registry resolves the tag. For a private tarball install, check that
+all required tarballs come from the same revision and were installed together.
 
 ## The Canvas is blank or has the wrong size
 

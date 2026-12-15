@@ -20,14 +20,12 @@ and renders the inspector. Both examples use the same service records.
 
 ## Run the starter in your own app
 
-**Already have matching preview tarballs?** Use the
-[standalone installation path](./isolated-consumers.md#install-a-supplied-preview-in-your-app)
-for a new project or an existing app.
+[Install the npm alpha and run a starter](./isolated-consumers.md#run-the-starter-in-a-new-project).
+All 23 SDK packages are available as `0.1.0-alpha.0` under `@alpha`.
+If you received a private preview, use the
+[matching tarball instructions](./isolated-consumers.md#install-a-supplied-preview-in-your-app).
 
 ## Build from a source checkout
-
-The GraphSpotlight repository is public. The complete SDK is not yet available
-on npm. Use the source checkout to try it today.
 
 Run these commands at the repository root with Node.js 22.13 or newer and pnpm 11.7.0.
 
