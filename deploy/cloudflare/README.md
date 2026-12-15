@@ -92,7 +92,10 @@ at most four). Keep spending at zero. Stop if included minutes are unavailable.
    to that isolated account, without DNS, zone or route editing. That permission
    can cover other Workers in the account. Keep deployment off on shared
    accounts or if only broader credentials are available.
-3. After independent review, stage only the two approved files under the
+3. For the synchronized preview, follow the manual-only
+   [sealed transport procedure](ACTIVATION.md#sealed-transport). Never publish
+   this ZIP as a release asset. For inputs approved for public download,
+   after independent review stage only the two approved files under the
    immutable, non-latest release tag `site-<full-source-sha>` in this repository.
    Use the exact transport names in the table. There is no release writer in CI.
    For subsequent content revisions, audit the filtered archive, update the
