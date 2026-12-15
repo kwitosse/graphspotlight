@@ -1,5 +1,6 @@
 """Revision-specific public export and independent last-mile verification."""
 import argparse
+import compact
 import base64
 import io
 import json
@@ -27,7 +28,7 @@ ZIP = "checked.zip"
 SUMS = "checked.SHA256SUMS.txt"
 
 
-def correct(original, origin):
+def correct(original, origin, profile=None):
     files = original.copy()
 
     def edit(name, before, after):
@@ -42,11 +43,18 @@ def correct(original, origin):
             require(count in (0, 2), f"Unpaired social metadata in {name}")
             tags += count
     require(tags == 3190, "Unexpected social metadata count")
-    for suffix in ("regular", "italic", "bold", "bold-italic"):
-        del files[f"storybook/sb-common-assets/nunito-sans-{suffix}.woff2"]
-    for name in ("storybook/index.html", "storybook/iframe.html"):
-        files[name], count = re.subn(rb"@font-face\s*\{[^}]*nunito-sans-[^}]*\}", b"", files[name])
-        require(count == 4, f"Unexpected font declarations in {name}")
+    if profile == compact.PROFILE:
+        # The current Storybook artifact step already removes upstream fonts.
+        require(not any("nunito-sans-" in name for name in files), "Unexpected font file")
+        # Preserve official Markdown citations while hiding local source downloads.
+        edit("preview-controls.css", 'a[href$=".md"], a[href*=".md#"]',
+             f'a:not([href="{compact.SIGMA_CHANGELOG}"])[href$=".md"], a[href*=".md#"]')
+    else:
+        for suffix in ("regular", "italic", "bold", "bold-italic"):
+            del files[f"storybook/sb-common-assets/nunito-sans-{suffix}.woff2"]
+        for name in ("storybook/index.html", "storybook/iframe.html"):
+            files[name], count = re.subn(rb"@font-face\s*\{[^}]*nunito-sans-[^}]*\}", b"", files[name])
+            require(count == 4, f"Unexpected font declarations in {name}")
     for sub in ("", "sb-common-assets/"):
         for icon in ("favicon.svg", "favicon-wrapper.svg"):
             files["storybook/" + sub + icon] = files["favicon.svg"]
@@ -64,16 +72,38 @@ def correct(original, origin):
         edit(react, 'B.jsx("a",{href:ow(' + field + '),children:' + field + '})',
              'B.jsx("code",{children:' + field + '})')
     doc = "vanilla/documentation-references/assets/index-DG8M1bnW.js"
+    if profile == compact.PROFILE:
+        doc = "vanilla/documentation-references/assets/index-BYbohKlr.js"
+        edit(react, "Private source repository; unpublished SDK preview.",
+             "Public source repository; unpublished SDK preview.")
+        # The guide also ships as a hydration chunk. Correct both copies.
+        for slug, before, after in (
+            ("dependency-explorer", "links point to the current manifest in the private repository",
+             "paths identify the corresponding manifests in the public repository"),
+            ("real-workflows-and-recipes", "content-hashed snapshot, MIT; private repository",
+             "content-hashed snapshot, MIT; public repository"),
+        ):
+            chunks = [name for name in files if name.startswith("docs/assets/guides_" + slug + ".md.")
+                      and name.endswith(".js") and not name.endswith(".lean.js")]
+            require(len(chunks) == 1, f"Expected one hydration chunk for {slug}")
+            for name in (f"docs/guides/{slug}.html", chunks[0]):
+                edit(name, before, after)
     edit(doc, r',By=(e,t)=>`${Ge.provenance.repository}/blob/main/${e.replace(/^graph-library\//,"")}${t===void 0?"":`#L${t}`}`', '')
     edit(doc, 'const r=document.createElement("a");r.href=By(t,n),r.textContent=`Immutable source:',
          'const r=document.createElement("code");r.textContent=`Source path:')
     edit(doc, "Private repository; source links require access.",
+         "Source paths identify the reviewed files. No source downloads." if profile == compact.PROFILE else
          "Private repository. Paths identify the reviewed files. No source downloads.")
     require(all(b"/blob/main/" not in files[n] for n in (doc, react)), "Private link")
-    for name in ("docs/getting-started/index.html", "docs/assets/getting-started_index.md.C_6U5HcT.js"):
-        edit(name, "Do not copy an <code>npm install @graphspotlight/...</code> command from an old "
-             "preview page; it cannot install the current workspace packages from the public registry.",
-             "Use matching preview files from an authorized checkout. There is no public npm install for this preview.")
+    if profile == compact.PROFILE:
+        require(b"The GraphSpotlight repository is public." in files["docs/getting-started/index.html"]
+                and b"not yet published on npm" in files["docs/getting-started/index.html"],
+                "Check source and registry availability before release")
+    else:
+        for name in ("docs/getting-started/index.html", "docs/assets/getting-started_index.md.C_6U5HcT.js"):
+            edit(name, "Do not copy an <code>npm install @graphspotlight/...</code> command from an old "
+                 "preview page; it cannot install the current workspace packages from the public registry.",
+                 "Use matching preview files from an authorized checkout. There is no public npm install for this preview.")
     return files
 
 
@@ -94,7 +124,12 @@ def audit(tree, pins):
                 require(module["name"] + "@" + module["version"] in notices and module["license"] in notices
                         and all(f["sha256"] in notices for f in module["files"]), f"Incomplete notices at {name}")
                 entries += 1
-    require(entries == 165, "Unexpected module count")
+    if pins.get("profile") == compact.PROFILE:
+        compact.check_shared_notices(tree["public/vanilla/third-party-modules.json"],
+                                     tree["public/vanilla/THIRD_PARTY_NOTICES.txt"])
+        require(entries == 168, "Unexpected compact module count")
+    else:
+        require(entries == 165, "Unexpected module count")
     fonts = json.loads(tree["public/docs/third-party-fonts.json"])
     allowed = {"public/docs/" + f["fileName"]: f["sha256"] for f in fonts["assets"]}
     require(fonts["license"] == "OFL-1.1" and len(allowed) == 14 and
@@ -102,6 +137,9 @@ def audit(tree, pins):
     for name, sha in json.loads((HERE / "synthetic-demo-assets.json").read_bytes()).items():
         require(digest(tree["public/" + name]) == sha, f"Unreviewed sample {name}")
     for name, data in tree.items():
+        relative = name.removeprefix("public/")
+        if pins.get("profile") == compact.PROFILE and relative in compact.REQUIRED:
+            data = compact.checked_html(relative, data)
         require(not FORBIDDEN.search(data), f"Held marker in {name}")
         if name.endswith((".js", ".html", ".txt", ".svg", ".css", ".json", ".csv")):
             if b"%" in data:
@@ -143,7 +181,7 @@ def verify(folder, pins, stage=None):
             tree[name] = bundle.read(item)
     require(checksums(tree) == sums, "Inconsistent contents")
     assets = {n[7:]: data for n, data in tree.items() if n not in CONTROLS}
-    read_manifest(checksums(assets))
+    read_manifest(checksums(assets), pins.get("profile"))
     require(assets["revision.txt"] == (pins["revision"] + "\n").encode(), "Stale export")
     require(tree["public/_headers"] == HEADERS and tree["wrangler.json"] == (HERE / "worker.json").read_bytes(),
             "Control files changed")
