@@ -72,7 +72,7 @@ def read_manifest(data):
     return files
 
 
-def build(archive, manifest, output, reviewed, canonical=None):
+def _stage_filtered(archive, manifest, output, reviewed, canonical=None):
     if canonical is not None:
         origin(canonical)
     revision = reviewed["revision"]
@@ -132,10 +132,39 @@ def build(archive, manifest, output, reviewed, canonical=None):
                 "Missing MapLibre worker reference")
         (root / "_headers").write_bytes(HEADERS)
         config = (HERE / "worker.json").read_bytes()
-        (stage / "wrangler.json").write_bytes(config)
         receipt = dict(reviewed, origin=canonical, pages=pages, canonicals=links, files=len(assets),
                        bytes=total, worker=workers[0].relative_to(root).as_posix(),
                        config_sha256=digest(config), headers_sha256=digest(HEADERS))
+        (stage / "receipt.json").write_text(json.dumps(dict(receipt, assets=assets), sort_keys=True) + "\n")
+        stage.rename(output)
+    return receipt
+
+
+def build(archive, manifest, output, reviewed, canonical=None):
+    from public_export import correct, package, verify
+
+    require(not output.exists() and not output.is_symlink(), "Use a fresh output directory")
+    require(canonical in (None, reviewed["origin"]), "Unreviewed origin")
+    output.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=output.parent) as scratch:
+        stage = Path(scratch) / "stage"
+        receipt = _stage_filtered(archive, manifest, stage, reviewed, reviewed["origin"])
+        root = stage / "public"
+        original = {p.relative_to(root).as_posix(): p.read_bytes()
+                    for p in root.rglob("*") if p.is_file()}
+        files = correct(original, reviewed["origin"])
+        for name in original.keys() - files.keys():
+            (root / name).unlink()
+        for name, data in files.items():
+            if original[name] != data:
+                (root / name).write_bytes(data)
+        (stage / "wrangler.json").write_bytes((HERE / "worker.json").read_bytes())
+        tree = {"public/" + name: data for name, data in files.items()}
+        tree["wrangler.json"] = (stage / "wrangler.json").read_bytes()
+        package(tree, stage)
+        verify(stage, reviewed, stage)
+        assets = {name: digest(data) for name, data in files.items() if name != "_headers"}
+        receipt.update(files=len(assets), bytes=sum(len(files[n]) for n in assets), social_tags=3190)
         (stage / "receipt.json").write_text(json.dumps(dict(receipt, assets=assets), sort_keys=True) + "\n")
         stage.rename(output)
     return receipt
