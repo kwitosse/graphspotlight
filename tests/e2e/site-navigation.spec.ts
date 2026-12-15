@@ -111,10 +111,11 @@ test.describe('complete site navigation', () => {
       page.getByRole('heading', { name: 'Run the starter in a new project' })
     ).toBeVisible()
     for (const name of ['Vanilla', 'React']) {
-      await page.getByRole('link', { name, exact: true }).click()
-      await expect(
-        page.getByRole('heading', { name, exact: true })
-      ).toBeVisible()
+      await page
+        .locator('main')
+        .getByRole('link', { name, exact: true })
+        .click()
+      await expect(page.locator('main h3#' + name.toLowerCase())).toBeVisible()
       await expect(
         page.getByRole('link', { name: name + ' starter guide', exact: true })
       ).toBeVisible()

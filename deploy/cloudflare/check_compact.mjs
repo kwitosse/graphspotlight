@@ -105,9 +105,12 @@ for (const [type, width] of [
         ['Vanilla', 'renderer'],
         ['React', 'react']
       ]) {
-        await page.getByRole('link', { name, exact: true }).click()
+        await page
+          .locator('main')
+          .getByRole('link', { name, exact: true })
+          .click()
         await expect(
-          page.getByRole('heading', { name, exact: true })
+          page.locator('main h3#' + name.toLowerCase())
         ).toBeVisible()
         const command = page
           .locator('main pre code')
