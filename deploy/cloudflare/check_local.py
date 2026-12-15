@@ -6,6 +6,7 @@ from pathlib import Path
 from urllib.parse import quote, urlsplit, urljoin
 
 from prepare import digest, require, url_path
+from site_seo import PAGES, redirects, robots_header
 
 MISSING = (
     "/source/", "/source-viewer.js", "/docs/getting-started/react.md", "/docs/compare/unreviewed",
@@ -13,7 +14,7 @@ MISSING = (
     "/vanilla/first-graph/source.tar", "/geo-maplibre/source.tar", "/storybook/coverage.json",
     "/storybook/project.json", "/storybook/assets/iframe.js.map", "/storybook/.storybook/manager.ts",
     "/evidence/", "/research/", "/raw/", "/sitemap.xml", "/wrangler.json", "/receipt.json",
-    "/_headers", "/PUBLIC-PREVIEW-SHA256SUMS", "/missing/deep/link",
+    "/_headers", "/_redirects", "/PUBLIC-PREVIEW-SHA256SUMS", "/missing/deep/link",
 )
 
 
@@ -21,8 +22,10 @@ def check(manifest):
     files = {}
     for line in manifest.read_text().splitlines():
         sha, path = line.split("  ")
-        if path.startswith("public/") and path != "public/_headers":
+        if path.startswith("public/") and path not in {"public/_headers", "public/_redirects"}:
             files[path[7:]] = sha
+    mode = "launch" if "sitemap.xml" in files else "preview"
+    aliases = redirects() if mode == "launch" else {}
     client = http.client.HTTPConnection("127.0.0.1", 8787, timeout=20)
 
     def request(route, status, asset=None):
@@ -31,10 +34,13 @@ def check(manifest):
         response = client.getresponse()
         body = response.read()
         require(response.status == status, f"{route} returned {response.status}, expected {status}")
-        for key, value in (("X-Robots-Tag", "noindex, nofollow"), ("Cache-Control", "private, no-store")):
-            require(response.getheader(key) == value, f"{route} lost {key}")
+        require(response.getheader("X-Robots-Tag") == robots_header(route, mode, status),
+                f"Unexpected indexing header at {route}")
+        require(response.getheader("Cache-Control") == "private, no-store", f"{route} lost Cache-Control")
         if asset:
             require(digest(body) == files[asset], f"Wrong content at {route}")
+            if asset == "sitemap.xml":
+                require("xml" in response.getheader("Content-Type", ""), "Wrong sitemap MIME")
             if asset.endswith(".js"):
                 require("javascript" in response.getheader("Content-Type", ""), f"Wrong JS MIME at {route}")
         return response.getheader("Location")
@@ -62,17 +68,26 @@ def check(manifest):
         for _ in range(2):
             if route == target:
                 break
-            location = request(route, 307)
+            location = request(route, 301 if urlsplit(route).path in aliases else 307)
             require(location and location.startswith("/") and not location.startswith("//"), route)
             route = urljoin(route, location)
             require(urlsplit(route).query == query, f"Lost query for {name}")
         require(route == target, f"Unexpected redirect for {name}")
         request(route, 200, name)
-    missing = MISSING if compact.GUIDE in files else (*MISSING, "/docs/compare/")
+    if mode == "launch":
+        for alias, target in aliases.items():
+            query = "?ref=seo&mode=check"
+            location = request(alias + query, 301)
+            require(location == target + query, f"Incorrect permanent redirect for {alias}: {location}")
+        for name in PAGES:
+            request(url_path(name) + "?ref=seo", 200, name)
+    missing = tuple(route for route in MISSING if mode == "preview" or route != "/sitemap.xml")
+    if compact.GUIDE not in files:
+        missing += ("/docs/compare/",)
     for route in missing:
         request(route, 404, "docs/404.html" if route.startswith("/docs/") else "404.html")
     client.close()
-    print(f"Verified {len(files)} assets, {len(deep_links)} deep links, {len(missing)} HTTP 404s")
+    print(f"Verified {len(files)} assets, {len(deep_links)} deep links, {len(aliases)} permanent aliases, {len(missing)} HTTP 404s")
 
 
 if __name__ == "__main__":
