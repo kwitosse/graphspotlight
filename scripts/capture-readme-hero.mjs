@@ -1,6 +1,7 @@
 // Capture the live gallery Canvas and its selection details for the README.
 // Run after pnpm build with the gallery open on a loopback Vite server.
 import { chromium, expect } from '@playwright/test'
+import { readFile } from 'node:fs/promises'
 import process from 'node:process'
 import { fileURLToPath, URL } from 'node:url'
 
@@ -13,6 +14,24 @@ if (
 
 const browser = await chromium.launch()
 try {
+  // Readers without <picture> may use a dark background with the light logo.
+  const lockup = await readFile(
+    new URL('../docs/public/brand/lockup-light.svg', import.meta.url),
+    'base64'
+  )
+  const logo = await browser.newPage({ deviceScaleFactor: 2 })
+  await logo.setContent(
+    `<img src="data:image/svg+xml;base64,${lockup}" width="431" alt="GraphSpotlight"
+          style="display:block;padding:8px 12px;background:white;border-radius:12px">`
+  )
+  await logo.locator('img').screenshot({
+    path: fileURLToPath(
+      new URL('../.github/media/lockup-fallback.png', import.meta.url)
+    ),
+    omitBackground: true
+  })
+  await logo.close()
+
   for (const mode of ['light', 'dark']) {
     for (const compact of [false, true]) {
       const width = compact ? 350 : 934
