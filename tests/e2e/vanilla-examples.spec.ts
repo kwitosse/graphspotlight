@@ -42,6 +42,20 @@ const examples = manifest.examples.map((example) => ({
   url: `/${example.path.replace(/^examples\//, '')}/`
 }))
 
+// The catalog displays task-oriented chapter titles while retaining the
+// original manifest names as search terms.
+const chapters = JSON.parse(
+  readFileSync(
+    new URL('../../examples/gallery/chapters.json', import.meta.url),
+    'utf8'
+  )
+) as { examples: { id: string; title: string }[] }[]
+const galleryTitles = new Map(
+  chapters.flatMap(({ examples }) =>
+    examples.map(({ id, title }) => [id, title] as const)
+  )
+)
+
 const vanillaGallery = '/gallery/?section=vanilla#examples'
 const canonicalPages = new Map([
   [
@@ -75,9 +89,11 @@ const canonicalPages = new Map([
 ])
 
 function galleryPreviewLink(page: Page, example: ExampleManifestEntry) {
+  const title = galleryTitles.get(example.id)
+  if (!title) throw new Error(`Missing gallery title for ${example.id}`)
   return page
     .locator(`#examples-list [data-example-id="${example.id}"]:visible`)
-    .getByRole('link', { name: `Open example: ${example.title}`, exact: true })
+    .getByRole('link', { name: `Open example: ${title}`, exact: true })
 }
 
 test.describe('vanilla browser examples', () => {
@@ -184,6 +200,13 @@ test.describe('vanilla browser examples', () => {
       page.locator('#examples-list [data-example-id]:visible')
     ).toHaveCount(examples.length)
     for (const example of examples) {
+      const card = page.locator(
+        `#examples-list [data-example-id="${example.id}"]:visible`
+      )
+      await expect(card).toHaveAttribute('data-original-title', example.title)
+      await expect(card.getByRole('heading')).toHaveText(
+        galleryTitles.get(example.id)!
+      )
       await expect(galleryPreviewLink(page, example)).toHaveAttribute(
         'href',
         example.previewPath
