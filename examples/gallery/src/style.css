@@ -355,6 +355,50 @@ button:focus-visible {
   margin-top: var(--space-6);
 }
 
+.catalog-jump {
+  display: none;
+}
+@media (max-width: 920px) {
+  .catalog-jump:not([hidden]) {
+    position: sticky;
+    inset-block-start: var(--gallery-nav-clearance);
+    z-index: 2;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: var(--space-2);
+    padding: 6px;
+    border: 1px solid var(--color-rule);
+    border-radius: var(--radius);
+    background: var(--color-panel);
+  }
+
+  .catalog-jump :is(select, button) {
+    min-height: 44px;
+    padding-inline: 12px;
+    border: 1px solid var(--product-control);
+    border-radius: var(--radius);
+    color: var(--color-ink);
+    background: var(--color-surface);
+    font: inherit;
+    font-size: 16px;
+  }
+
+  .catalog-jump button:enabled {
+    color: var(--product-on-accent);
+    background: var(--color-secondary);
+    cursor: pointer;
+  }
+
+  .catalog-jump :focus-visible,
+  .example-section h3:focus-visible {
+    outline: 3px solid var(--color-warning);
+    outline-offset: 2px;
+  }
+
+  .catalog-jump:not([hidden]) ~ .example-section :is(h3, a, summary) {
+    scroll-margin-block-start: 64px;
+  }
+}
 .example-section {
   display: grid;
   gap: var(--space-3);
@@ -1065,7 +1109,8 @@ button:focus-visible {
   align-items: center;
 }
 html {
-  scroll-padding-top: 84px;
+  --gallery-nav-clearance: 84px;
+  scroll-padding-top: var(--gallery-nav-clearance);
 }
 .site-nav {
   position: sticky;
@@ -1381,10 +1426,15 @@ html {
   gap: 8px;
 }
 .scenes a:hover,
-.example-row:focus-within,
-.example-row:hover {
+.example-row:focus-within {
   border-color: var(--color-secondary);
   box-shadow: 0 6px 24px #3455ef10;
+}
+@media (hover: hover) {
+  .example-row:hover {
+    border-color: var(--color-secondary);
+    box-shadow: 0 6px 24px #3455ef10;
+  }
 }
 .investigation-link {
   margin-bottom: 40px;
@@ -1476,7 +1526,7 @@ html {
     justify-content: center;
   }
   html {
-    scroll-padding-top: 106px;
+    --gallery-nav-clearance: 106px;
   }
   .site-nav {
     display: grid;
