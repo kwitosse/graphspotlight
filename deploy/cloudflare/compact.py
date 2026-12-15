@@ -22,6 +22,7 @@ CITATIONS = {
         "https://doc.linkurious.com/ogma/latest/",
         "https://doc.linkurious.com/ogma/latest/tutorials/transformations/",
         "https://doc.linkurious.com/ogma/latest/tutorials/grouping/",
+        "https://doc.linkurious.com/ogma/latest/tutorials/renderer-state/",
         "https://doc.linkurious.com/ogma/latest/tutorials/getting-started/install.html#trial-and-licensed-builds",
     },
     "yfiles": {
@@ -29,6 +30,7 @@ CITATIONS = {
         "https://www.yfiles.com/demos/layout/interactiveedgerouting/",
         "https://www.yfiles.com/demos/showcase/bpmn/",
         "https://www.yfiles.com/pricing",
+        "https://docs.yworks.com/yfiles-html/dguide/license_registering/",
     },
     "cytoscape": {
         "https://js.cytoscape.org/" + fragment for fragment in

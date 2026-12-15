@@ -85,12 +85,12 @@ test.describe('complete site navigation', () => {
     for (const route of ['/', '/docs/']) {
       await page.goto(route)
       for (const [name, slug] of [
-        ['yFiles', 'yfiles'],
-        ['Ogma', 'ogma']
+        ['yFiles for HTML', 'yfiles'],
+        ['Ogma.js', 'ogma']
       ]) {
         await page
           .locator('.compare-links')
-          .getByRole('link', { name: 'vs. ' + name })
+          .getByRole('link', { name: 'GraphSpotlight vs. ' + name })
           .click()
         await expect(page).toHaveURL('/docs/compare/' + slug + '.html')
         await expect(page.locator('h1')).toContainText(name)
