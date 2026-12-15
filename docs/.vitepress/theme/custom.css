@@ -363,6 +363,19 @@
 .vp-doc div[class*='language-'] {
   border: 1px solid var(--product-line);
 }
+/* Plain install commands keep their single-line text when copied. */
+.vp-doc pre:not([class]) {
+  max-width: 100%;
+  overflow-x: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  padding: 12px;
+  border: 1px solid var(--product-line);
+  border-radius: 8px;
+  background: var(--vp-code-block-bg);
+  font-size: var(--vp-code-font-size);
+  line-height: var(--vp-code-line-height);
+}
 .vp-doc :not(pre) > code {
   background: var(--product-active);
 }
