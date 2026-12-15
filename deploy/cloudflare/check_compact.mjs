@@ -2,20 +2,83 @@ import { chromium, webkit, expect } from '@playwright/test'
 import assert from 'node:assert/strict'
 import { log } from 'node:console'
 
+async function checkStarter(page, name) {
+  await page.goto('/')
+  await page.getByRole('link', { name: 'Install the npm alpha' }).click()
+  await expect(
+    page.getByRole('heading', { name: 'Run the starter in a new project' })
+  ).toBeVisible()
+  await page.locator('main').getByRole('link', { name, exact: true }).click()
+  const slug = name.toLowerCase()
+  const command = page.locator(`main h3#${slug} + pre code`)
+  await expect(command).toBeVisible()
+  await command.evaluate((el) => el.ownerDocument.fonts.ready)
+  const packages = ['core', 'engine', 'interactions', 'layouts', 'renderer']
+  if (name === 'React') packages.push('react')
+  const expected = [
+    'npm install --save-exact',
+    ...packages.map((pkg) => `@graphspotlight/${pkg}@alpha`),
+    ...(name === 'React' ? ['react@18.3.1', 'react-dom@18.3.1'] : [])
+  ].join(' ')
+  assert.equal(await command.innerText(), expected)
+  const { scrollWidth, clientWidth } = await page
+    .locator('html')
+    .evaluate((root) => ({
+      scrollWidth: root.scrollWidth,
+      clientWidth: root.clientWidth
+    }))
+  assert.equal(clientWidth, page.viewportSize().width)
+  assert.ok(
+    scrollWidth <= clientWidth,
+    `${name}: page width ${scrollWidth} > ${clientWidth}`
+  )
+
+  // Native copy/paste checks soft wraps without requesting clipboard permissions.
+  await command.selectText()
+  assert.ok(
+    await command.evaluate((el) => el.ownerDocument.execCommand('copy'))
+  )
+  const paste = await page
+    .locator('body')
+    .evaluateHandle((body) =>
+      body.appendChild(body.ownerDocument.createElement('textarea'))
+    )
+  await paste.focus()
+  await page.keyboard.press('ControlOrMeta+v')
+  assert.equal(await paste.inputValue(), expected)
+  await paste.evaluate((el) => el.remove())
+
+  await page
+    .getByRole('link', { name: name + ' starter guide', exact: true })
+    .click()
+  await expect(page.locator('main h1')).toContainText(name)
+  await page
+    .getByRole('link', { name: 'Open the standalone preview', exact: true })
+    .click()
+  await page.getByRole('button', { name: 'Inspect Gateway → Orders' }).click()
+  await expect(page.locator('#clicked')).toContainText('Gateway → Orders')
+  await page.getByRole('button', { name: 'Add Payments' }).click()
+  await expect(page.locator('#updated-text')).toContainText('Payments added.')
+}
+
 const baseURL = 'http://127.0.0.1:8787'
 for (const [type, width] of [
   [chromium, 1280],
+  [chromium, 320],
+  [chromium, 390],
+  [webkit, 1280],
   [webkit, 320],
   [webkit, 390]
 ]) {
-  const desktop = type === chromium
+  const desktop = width === 1280
   const browser = await type.launch(
-    desktop ? { args: ['--enable-unsafe-swiftshader'] } : {}
+    type === chromium ? { args: ['--enable-unsafe-swiftshader'] } : {}
   )
   try {
     const page = await browser.newPage({
       baseURL,
       viewport: { width, height: 844 },
+      isMobile: !desktop,
       hasTouch: !desktop
     })
     page.setDefaultTimeout(12000)
@@ -96,39 +159,8 @@ for (const [type, width] of [
     )
     if (alpha) {
       await expect(page.locator('main')).toContainText('0.1.0-alpha.0')
-      await page.goto('/')
-      await page.getByRole('link', { name: 'Install the npm alpha' }).click()
-      await expect(
-        page.getByRole('heading', { name: 'Run the starter in a new project' })
-      ).toBeVisible()
-      for (const [name, packageName] of [
-        ['Vanilla', 'renderer'],
-        ['React', 'react']
-      ]) {
-        await page
-          .locator('main')
-          .getByRole('link', { name, exact: true })
-          .click()
-        await expect(
-          page.locator('main h3#' + name.toLowerCase())
-        ).toBeVisible()
-        const command = page
-          .locator('main pre code')
-          .filter({ hasText: 'npm install --save-exact @graphspotlight/' })
-          .filter({
-            hasText: new RegExp(
-              '@graphspotlight/' +
-                packageName +
-                '@(?:alpha|0\\.1\\.0-alpha\\.0)'
-            )
-          })
-        await expect(command.first()).toBeVisible()
-        await page
-          .getByRole('link', { name: name + ' starter guide', exact: true })
-          .click()
-        await expect(page.locator('main h1')).toContainText(name)
-        await page.goBack()
-      }
+      await checkStarter(page, 'Vanilla')
+      await checkStarter(page, 'React')
     } else {
       await expect(page.locator('main')).toContainText(
         /not yet (?:published|available) on npm/
@@ -184,7 +216,7 @@ for (const [type, width] of [
       'Orders',
       'Payments'
     ])
-    if (desktop) {
+    if (desktop && type === chromium) {
       await page.goto('/')
       await cards
         .getByRole('link', { name: 'Map infrastructure', exact: true })
