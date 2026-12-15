@@ -1,6 +1,7 @@
 """Post-deployment HTTPS smoke against the one approved origin. No credentials."""
 import http.client
 import compact
+import launch_preview
 import sys
 from pathlib import Path
 
@@ -20,6 +21,8 @@ def smoke(site):
     if mode == "launch":
         targets = sorted(set(targets) | PAGES.keys() | {"sitemap.xml", "social/gallery.png",
                                                         "social/dependency-explorer.png"})
+    if (site / launch_preview.ASSET).is_file():
+        targets.append(launch_preview.ASSET)
     if (site / compact.GUIDE).is_file():
         targets.extend(sorted(compact.REQUIRED))
     else:
@@ -36,6 +39,9 @@ def smoke(site):
                 response.getheader("Cache-Control") == "private, no-store", f"Unexpected headers for {name}")
         if not missing:
             require(body == (site / name).read_bytes(), f"Unexpected bytes at {name}")
+        if name == launch_preview.ASSET:
+            require(response.getheader("Content-Type", "").split(";")[0] == launch_preview.MIME,
+                    "Wrong preview MIME")
         if name == "sitemap.xml":
             require("xml" in response.getheader("Content-Type", ""), "Wrong sitemap MIME")
         if name in {"social/gallery.png", "social/dependency-explorer.png"}:

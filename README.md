@@ -36,7 +36,8 @@
 GraphSpotlight draws your data on Canvas. Supply node positions or use a built-in
 layout, then use selections to filter a table, open a trace or update a detail panel.
 
-[Map data](examples/gallery/src/commerce-map.ts) · [Code](examples/gallery/src/hero.ts) · [7s clip](.github/media/commerce-map.webm)
+[Map data](examples/gallery/src/commerce-map.ts) · [Code](examples/gallery/src/hero.ts) · [7s clip](.github/media/commerce-map.webm) ·
+[Watch the feature preview (16s, silent)](.github/media/launch-preview.mp4)
 
 ## Run the map
 

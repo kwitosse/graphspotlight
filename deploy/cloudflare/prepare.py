@@ -1,6 +1,7 @@
 """Prepare a closed, asset-only Wrangler input from a reviewed, filtered release."""
 import argparse
 import compact
+import launch_preview
 import hashlib
 import io
 import json
@@ -45,7 +46,7 @@ def origin(value):
     return value
 
 
-def read_manifest(data, profile=None):
+def read_manifest(data, profile=None, *, preview_sha256=None):
     require(profile in (None, compact.PROFILE), "Unrecognized website profile")
     files = {}
     for line in data.decode("ascii").splitlines():
@@ -53,7 +54,9 @@ def read_manifest(data, profile=None):
         require(match, "Malformed manifest")
         sha, name = match.groups()
         require(all(s and not s.startswith(".") for s in name.split("/")), "Unsafe path")
-        require(name not in files and Path(name).suffix in SUFFIXES, f"Unexpected file {name}")
+        preview = (profile == compact.PROFILE and name == launch_preview.ASSET
+                   and sha == preview_sha256 == launch_preview.DIGEST)
+        require(name not in files and (Path(name).suffix in SUFFIXES or preview), f"Unexpected file {name}")
         require(not name.startswith(("source/", "research/", "raw/", "evidence/"))
                 and (name != compact.STATUS or profile == compact.PROFILE)
                 and name.casefold() != "docs/compare.html"
@@ -138,7 +141,7 @@ def _stage_filtered(archive, manifest, output, reviewed, canonical=None):
     return receipt
 
 
-def build(archive, manifest, output, reviewed, canonical=None):
+def build(archive, manifest, output, reviewed, canonical=None, *, preview=None):
     from public_export import correct, package, verify
 
     require(not output.exists() and not output.is_symlink(), "Use a fresh output directory")
@@ -152,12 +155,14 @@ def build(archive, manifest, output, reviewed, canonical=None):
         original = {p.relative_to(root).as_posix(): p.read_bytes()
                     for p in root.rglob("*") if p.is_file()}
         files = correct(original, reviewed["origin"], reviewed.get("profile"))
+        files = launch_preview.include(files, reviewed, preview)
         if mode == "launch":
             files = enable_launch(files)
         for name in original.keys() - files.keys():
             (root / name).unlink()
         for name, data in files.items():
             if original.get(name) != data:
+                (root / name).parent.mkdir(parents=True, exist_ok=True)
                 (root / name).write_bytes(data)
         (stage / "wrangler.json").write_bytes((HERE / "worker.json").read_bytes())
         tree = {"public/" + name: data for name, data in files.items()}
@@ -179,6 +184,7 @@ if __name__ == "__main__":
     parser.add_argument("manifest", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument("--origin", type=origin)
+    parser.add_argument("--preview", type=Path)
     args = parser.parse_args()
     print(json.dumps(build(args.archive, args.manifest, args.output,
-                           json.loads((HERE / "reviewed.json").read_text()), args.origin), indent=2))
+                           json.loads((HERE / "reviewed.json").read_text()), args.origin, preview=args.preview), indent=2))
