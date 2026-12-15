@@ -29,7 +29,7 @@
 
 <p align="center">
   <a href="docs/concepts/how-it-works.md"><strong>How it works</strong></a> ·
-  <a href="#run-the-map">Setup</a> ·
+  <a href="#build-your-first-graph">Install</a> ·
   <a href="#what-you-can-build">Demos</a>
 </p>
 
@@ -64,14 +64,10 @@ Start with the [React guide](docs/getting-started/react.md) or the
 [TypeScript guide](docs/getting-started/vanilla.md). Both use the same
 [three service records](examples/shared/quick-start.ts).
 
-<details>
-<summary>Can I use the preview in my own app?</summary>
-
-Yes. [Install matching preview tarballs](docs/getting-started/isolated-consumers.md#install-a-supplied-preview-in-your-app)
-from a single revision. The alpha version in the guide illustrates local archive
-names. No npm release is required.
-
-</details>
+The npm `@alpha` tag resolves to `0.1.0-alpha.0` for all 23 SDK packages.
+[Install the alpha and run a starter](docs/getting-started/isolated-consumers.md#run-the-starter-in-a-new-project).
+If you received a private preview, use the
+[matching tarball instructions](docs/getting-started/isolated-consumers.md#install-a-supplied-preview-in-your-app).
 
 <details>
 <summary>Run a starter from this checkout</summary>

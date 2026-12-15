@@ -1,8 +1,9 @@
 # Installed consumers, Workers and client boundaries
 
-GraphSpotlight's package names are development identities, not evidence of an available
-registry release. The checks below build real local tarballs and install them in
-fresh projects outside the monorepo. They require no npm account or publishing.
+Use the [npm alpha starter](#run-the-starter-in-a-new-project) in a fresh project.
+The `@alpha` tag resolves to `0.1.0-alpha.0` for all 23 packages. Use the
+private-preview instructions if you received matching preview tarballs. The
+examples and local checks install outside the GraphSpotlight checkout.
 
 ## Install a supplied preview in your app
 
@@ -79,37 +80,45 @@ The installed React package README links to the candidate's source revision.
 
 ## Run the starter in a new project
 
-Use Node.js 22.13+ and npm. Obtain matching tarballs as described above.
-In an empty folder outside the checkout, initialize a project and install Vite:
+Use Node.js 22.13+ and npm. From a full docs build, download
+<a href="../../vanilla/quick-start/source.tar" download="source.tar" target="_self">Vanilla source</a>
+or <a href="../../react/quick-start/source.tar" download="source.tar" target="_self">React source</a>.
+If the download is unavailable, [run the starter from a source checkout](./index.md#build-from-a-source-checkout).
+
+For an archive install, save the download as `source.tar` in an empty folder
+outside the GraphSpotlight checkout. Initialize the project and extract the files:
 
 ```sh
 npm init -y
-npm install --save-dev vite@5.4.21 typescript@5.9.3
-```
-
-Run the five-tarball installation above. For React, add the sixth tarball
-in the same command and install React and its declarations:
-
-```sh
-npm install react@18.3.1 react-dom@18.3.1
-npm install --save-dev @types/react@18.3.31 @types/react-dom@18.3.7
-```
-
-Download [Vanilla source](../../vanilla/quick-start/source.tar) or
-[React source](../../react/quick-start/source.tar) from the matching docs build.
-Each archive includes the entry, graph data, styles and any local helper.
-If you received an offline handoff, use its supplied archive. The React
-handoff names it `react-source.tar`. Extract the archive into the new project
-and start the appropriate example:
-
-```sh
 tar -xf source.tar
-npx vite examples/vanilla/quick-start
+npm install --save-dev --save-exact vite@5.4.21 typescript@5.9.3
+```
 
-# In the React project, use the supplied filename.
-tar -xf react-source.tar # If downloaded from the docs, use source.tar.
+Install the packages for the starter you downloaded. The `@alpha` tag selects
+the prerelease. `--save-exact` records the resolved version in your project.
+
+**Vanilla**
+
+```sh
+npm install --save-exact @graphspotlight/core@alpha @graphspotlight/engine@alpha \
+  @graphspotlight/interactions@alpha @graphspotlight/layouts@alpha @graphspotlight/renderer@alpha
+npx vite examples/vanilla/quick-start
+```
+
+**React**
+
+```sh
+npm install --save-exact @graphspotlight/core@alpha @graphspotlight/engine@alpha \
+  @graphspotlight/interactions@alpha @graphspotlight/layouts@alpha @graphspotlight/renderer@alpha \
+  @graphspotlight/react@alpha react@18.3.1 react-dom@18.3.1
+npm install --save-dev --save-exact @types/react@18.3.31 @types/react-dom@18.3.7
 npx vite examples/react/quick-start
 ```
+
+Commit `package.json` and `package-lock.json` together and use `npm ci` for
+reproducible installs. On a private handoff, use the
+[matching tarballs](#install-a-supplied-preview-in-your-app) in place of the
+GraphSpotlight npm packages and extract the supplied source archive.
 
 Open the URL Vite prints. Click the Gateway → Orders edge and add Payments.
 The existing relationship stays selected. To use your own data, edit

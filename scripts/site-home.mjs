@@ -26,7 +26,7 @@ const details = `
     </div>
     <div>
       <h2>Building a tool for your team?</h2>
-      <p>Add a dependency map or route explorer to your app. Try the demos or build the full preview SDK from its public source.</p>
+      <p>Add a dependency map or route explorer to your app. <a href="/docs/getting-started/isolated-consumers.html#run-the-starter-in-a-new-project">Install the npm alpha</a> or try the demos.</p>
       <a href="../docs/">Read the docs →</a>
     </div>
   </section>`

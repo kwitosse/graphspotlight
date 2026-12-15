@@ -3,8 +3,8 @@
 Add **Payments** to the JSON and connect **Orders → Payments**. Select
 **Load records** to see four services.
 
-If you received preview tarballs, follow the
-[standalone installation](./isolated-consumers.md#run-the-starter-in-a-new-project).
+Set up your project with the
+[npm alpha instructions](./isolated-consumers.md#run-the-starter-in-a-new-project).
 Download the [Lesson 2 Vanilla source archive](../../vanilla/first-graph/source.tar)
 from the matching docs build, or use the supplied Lesson 2 archive offline.
 Extract it in the app root and run `npx vite examples/vanilla/first-graph`.
@@ -19,10 +19,9 @@ The workspace commands below apply to an authorized checkout.
 
 <!--@include: ../.vitepress/partials/first-graph-help.md-->
 
-::: info Preview availability
-Building the workspace from source requires repository access, Node.js 22.13+
-and pnpm 11.7.0.
-Packages are not published to npm. [Project status](../project-status.html).
+::: info Source checkout
+Building the workspace from source requires Node.js 22.13+ and pnpm 11.7.0.
+See [project status](../project-status.html) for the current release.
 :::
 
 ## 1. Prepare the workspace
