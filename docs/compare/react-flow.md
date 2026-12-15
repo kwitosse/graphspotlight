@@ -28,8 +28,8 @@ layouts, plus incremental placement when new data arrives. Selection, picking
 and controlled updates work the same in Vanilla TypeScript and React.
 [Measured HTML nodes](../concepts/measured-html-nodes.md) exist for card-like
 content, but node content is not a general React component tree. GraphSpotlight's
-library code is MIT. Packages are a `0.0.0` preview from revision-matched
-tarballs, so your team tests each upgrade and maintains the integration.
+library code is MIT. The SDK is available as `0.1.0-alpha.0` under the
+npm `@alpha` tag. Test upgrades in your application.
 
 ## Choose React Flow when
 
@@ -42,7 +42,7 @@ tarballs, so your team tests each upgrade and maintains the integration.
 - The graph comes from data, not from users drawing it, and must be laid out
   automatically, including when new nodes arrive.
 - You want the same SDK in a Vanilla TypeScript and a React app.
-- You can build the complete preview SDK from source or use matching tarballs.
+- You can [install the npm alpha](../getting-started/isolated-consumers.md#run-the-starter-in-a-new-project) or build from source.
 
 ## Try the same task in both
 

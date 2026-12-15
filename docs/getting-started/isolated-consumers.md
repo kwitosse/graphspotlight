@@ -80,45 +80,56 @@ The installed React package README links to the candidate's source revision.
 
 ## Run the starter in a new project
 
-Use Node.js 22.13+ and npm. From a full docs build, download
-<a href="../../vanilla/quick-start/source.tar" download="source.tar" target="_self">Vanilla source</a>
-or <a href="../../react/quick-start/source.tar" download="source.tar" target="_self">React source</a>.
-If the download is unavailable, [run the starter from a source checkout](./index.md#build-from-a-source-checkout).
-
-For an archive install, save the download as `source.tar` in an empty folder
-outside the GraphSpotlight checkout. Initialize the project and extract the files:
+Use Node.js 22.13+ and npm. In an existing app, use the command for your
+framework. For a new project, initialize npm and install Vite and TypeScript
+in an empty folder outside the GraphSpotlight checkout:
 
 ```sh
 npm init -y
-tar -xf source.tar
 npm install --save-dev --save-exact vite@5.4.21 typescript@5.9.3
 ```
 
-Install the packages for the starter you downloaded. The `@alpha` tag selects
-the prerelease. `--save-exact` records the resolved version in your project.
+The `@alpha` tag selects the prerelease. `--save-exact` records the resolved
+version in your project.
 
-**Vanilla**
+[Vanilla](#vanilla) · [React](#react)
+
+### Vanilla
+
+<pre><code>npm install --save-exact @graphspotlight/core@alpha @graphspotlight/engine@alpha @graphspotlight/interactions@alpha @graphspotlight/layouts@alpha @graphspotlight/renderer@alpha</code></pre>
+
+Use the [Vanilla starter guide](./vanilla.md) for the source files and first graph.
+
+### React
+
+<pre><code>npm install --save-exact @graphspotlight/core@alpha @graphspotlight/engine@alpha @graphspotlight/interactions@alpha @graphspotlight/layouts@alpha @graphspotlight/renderer@alpha @graphspotlight/react@alpha react@18.3.1 react-dom@18.3.1</code></pre>
+
+Use the [React starter guide](./react.md) for the source files and first graph.
+The React starter uses React and React DOM 18.3.1. For a fresh project, the
+command above adds those dependencies. In an existing React project, retain
+your compatible React dependencies. To type-check the starter in a fresh
+project, install its React declarations:
 
 ```sh
-npm install --save-exact @graphspotlight/core@alpha @graphspotlight/engine@alpha \
-  @graphspotlight/interactions@alpha @graphspotlight/layouts@alpha @graphspotlight/renderer@alpha
-npx vite examples/vanilla/quick-start
+npm install --save-dev --save-exact @types/react@18.3.31 @types/react-dom@18.3.7
 ```
 
-**React**
+To run the standalone example with the installed packages, copy either
+`examples/vanilla/quick-start` or `examples/react/quick-start` from the SDK
+source checkout. Keep its `index.html` and `src/` files and copy
+`examples/shared/quick-start.ts`. Preserve those paths inside your project
+and use your project's TypeScript configuration.
 
 ```sh
-npm install --save-exact @graphspotlight/core@alpha @graphspotlight/engine@alpha \
-  @graphspotlight/interactions@alpha @graphspotlight/layouts@alpha @graphspotlight/renderer@alpha \
-  @graphspotlight/react@alpha react@18.3.1 react-dom@18.3.1
-npm install --save-dev --save-exact @types/react@18.3.31 @types/react-dom@18.3.7
+npx vite examples/vanilla/quick-start
+# For React:
 npx vite examples/react/quick-start
 ```
 
 Commit `package.json` and `package-lock.json` together and use `npm ci` for
-reproducible installs. On a private handoff, use the
-[matching tarballs](#install-a-supplied-preview-in-your-app) in place of the
-GraphSpotlight npm packages and extract the supplied source archive.
+reproducible installs. You can also [run the starter from a source checkout](./index.md#build-from-a-source-checkout).
+If you received a private handoff, use its starter files and
+[matching tarballs](#install-a-supplied-preview-in-your-app).
 
 Open the URL Vite prints. Click the Gateway → Orders edge and add Payments.
 The existing relationship stays selected. To use your own data, edit

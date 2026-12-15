@@ -14,8 +14,8 @@ private preview tarballs.
 
 ## Prove one view before migrating more
 
-1. Download the source archive from the [React starter page](react.md), or use
-   the supplied archive for an offline preview. Keep the existing renderer on a
+1. Use the [React starter files](react.md) from the source checkout, or use the
+   supplied archive for an offline preview. Keep the existing renderer on a
    separate route or behind a local flag.
 2. Map one representative result to nodes and edges with stable IDs. Keep
    querying, permissions, and the detail panel in the host app. Give the
@@ -50,9 +50,8 @@ source archive from the matching build. Keep the offline guide as
 Extract it from the receiving app root with `tar -xf react-source.tar`. It
 contains `examples/react/quick-start/` and `examples/shared/quick-start.ts`;
 keep the paths until you have run the starter and adapted its imports.
-The [React starter page](react.md) in the assembled site links the archive
-for that build. Use the archive for your package revision. Other guide
-links assume a matching copy of the full docs and are optional offline. Use
+Use the supplied archive for your package revision. Other guide links assume a
+matching copy of the full docs and are optional offline. Use
 approved test data only. For work that spans sessions, also copy the
 [handoff and revalidation guide](agent-handoff.md) beside this page. No SDK
 checkout is required in the receiving app.

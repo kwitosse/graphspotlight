@@ -91,9 +91,46 @@ for (const [type, width] of [
       await page.goto('/')
     }
     await page.locator('.preview-note').click()
-    await expect(page.locator('main')).toContainText(
-      /not yet (?:published|available) on npm/
+    const alpha = (await page.locator('main').textContent()).includes(
+      'GraphSpotlight is in public alpha.'
     )
+    if (alpha) {
+      await expect(page.locator('main')).toContainText('0.1.0-alpha.0')
+      await page.goto('/')
+      await page.getByRole('link', { name: 'Install the npm alpha' }).click()
+      await expect(
+        page.getByRole('heading', { name: 'Run the starter in a new project' })
+      ).toBeVisible()
+      for (const [name, packageName] of [
+        ['Vanilla', 'renderer'],
+        ['React', 'react']
+      ]) {
+        await page.getByRole('link', { name, exact: true }).click()
+        await expect(
+          page.getByRole('heading', { name, exact: true })
+        ).toBeVisible()
+        const command = page
+          .locator('main pre code')
+          .filter({ hasText: 'npm install --save-exact @graphspotlight/' })
+          .filter({
+            hasText: new RegExp(
+              '@graphspotlight/' +
+                packageName +
+                '@(?:alpha|0\\.1\\.0-alpha\\.0)'
+            )
+          })
+        await expect(command.first()).toBeVisible()
+        await page
+          .getByRole('link', { name: name + ' starter guide', exact: true })
+          .click()
+        await expect(page.locator('main h1')).toContainText(name)
+        await page.goBack()
+      }
+    } else {
+      await expect(page.locator('main')).toContainText(
+        /not yet (?:published|available) on npm/
+      )
+    }
     await page.goto('/')
     await page.getByRole('link', { name: 'How it works' }).click()
     await expect(page.locator('.graph-flow li')).toHaveCount(5)
@@ -109,7 +146,9 @@ for (const [type, width] of [
           .click()
         await expect(page.locator('main h1')).toContainText(name)
         await expect(page.locator('main')).toContainText(
-          'The complete SDK is not yet available on npm.'
+          alpha
+            ? 'is available from npm under @alpha.'
+            : 'The complete SDK is not yet available on npm.'
         )
         const image = page.locator('main .comparison-proof img:visible')
         await expect(image).toHaveCount(1)

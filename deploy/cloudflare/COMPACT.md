@@ -39,6 +39,25 @@ The operator-owned upstream filter must supply these additional inputs.
    changelog. Review the synthetic map thumbnail, 13 pinned sample fixtures,
    icon replacements and font notices as for the original release.
 
+## npm alpha content
+
+Keep the same asset, archive and source filters for an alpha export. The
+checked package family is version `0.1.0-alpha.0`. Before pinning a new
+export, use the release verification for all 23 exact versions, their
+`alpha` tags and the downloaded tarball checksums.
+
+Project the reviewed alpha status with `compact.public_status`. The
+getting-started page selects the matching checks. The public installer page
+and its single VitePress hydration file may contain the two reviewed
+Vanilla and React commands with `@alpha` or `@0.1.0-alpha.0`. The commands
+stay in the checked assets. The scan exempts only those exact blocks.
+
+In the compact browser check, follow **Install the npm alpha** on Home and
+open each starter guide. Source-checkout and privately supplied preview
+instructions remain available. Keep raw sources and source archives outside
+the compact export. The earlier preview status and archived release pins
+remain valid.
+
 ## Review before upload
 
 Use the two-pass golden test and preflight in the [runbook](README.md) against

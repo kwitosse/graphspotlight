@@ -7,6 +7,7 @@ import json
 import re
 import tempfile
 import zlib
+from html import unescape
 from pathlib import Path
 from urllib.parse import unquote_to_bytes
 from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
@@ -23,12 +24,20 @@ FORBIDDEN = re.compile(
     rb"gh[pousr]_[a-z0-9_]{30,}|github_pat_|npm_[a-z0-9]{30,}|npm install @graphspotlight|"
     rb"nunito-sans-|https?://(?:10\.|192\.168\.|172\.(?:1[6-9]|2[0-9]|3[01])\.)\d+\.\d+",
     re.I)
+SDK_INSTALL = re.compile(
+    rb"\b(?:npm\s+(?:install|i|add)|pnpm\s+(?:install|i|add)|yarn\s+add|bun\s+add)"
+    rb"[ \t]+[^<\r\n\"'\x60;&]*@graphspotlight", re.I)
+CODE_SPANS = re.compile(rb"</?span\b[^>]*>", re.I)
+SHELL_CONTINUATION = re.compile(rb"\\(?:\r?\n|\\n)")
+JS_ASCII_ESCAPE = re.compile(rb"\\(?:x([0-9a-f]{2})|u00([0-9a-f]{2}))", re.I)
+TEXT_SUFFIXES = (".js", ".html", ".txt", ".svg", ".css", ".json", ".csv")
 ZIP = "checked.zip"
 SUMS = "checked.SHA256SUMS.txt"
 
 
 def correct(original, origin, profile=None):
     files = original.copy()
+    alpha = profile == compact.PROFILE and compact.check_registry_status(files[compact.GETTING_STARTED])
 
     def edit(name, before, after):
         text = files[name].decode()
@@ -74,7 +83,8 @@ def correct(original, origin, profile=None):
     if profile == compact.PROFILE:
         doc = "vanilla/documentation-references/assets/index-BYbohKlr.js"
         edit(react, "Private source repository; unpublished SDK preview.",
-             "Public source repository; unpublished SDK preview.")
+             "Public source repository; SDK alpha available on npm." if alpha
+             else "Public source repository; unpublished SDK preview.")
         # The guide also ships as a hydration chunk. Correct both copies.
         for slug, before, after in (
             ("dependency-explorer", "links point to the current manifest in the private repository",
@@ -94,13 +104,7 @@ def correct(original, origin, profile=None):
          "Source paths identify the reviewed files. No source downloads." if profile == compact.PROFILE else
          "Private repository. Paths identify the reviewed files. No source downloads.")
     require(all(b"/blob/main/" not in files[n] for n in (doc, react)), "Private link")
-    if profile == compact.PROFILE:
-        onboarding = files["docs/getting-started/index.html"]
-        require(b"The GraphSpotlight repository is public." in onboarding
-                and (b"not yet published on npm" in onboarding or
-                     b"The complete SDK is not yet available" in onboarding),
-                "Check source and registry availability before release")
-    else:
+    if profile != compact.PROFILE:
         for name in ("docs/getting-started/index.html", "docs/assets/getting-started_index.md.C_6U5HcT.js"):
             edit(name, "Do not copy an <code>npm install @graphspotlight/...</code> command from an old "
                  "preview page; it cannot install the current workspace packages from the public registry.",
@@ -110,6 +114,23 @@ def correct(original, origin, profile=None):
 
 def checksums(tree):
     return "".join(f"{digest(data)}  {name}\n" for name, data in sorted(tree.items())).encode()
+
+
+def scan_markers(name, data, alpha=False):
+    require(not FORBIDDEN.search(data), f"Held marker in {name}")
+    text = name.endswith(TEXT_SUFFIXES)
+    normalized = data
+    if text and b"%" in data:
+        normalized = unquote_to_bytes(data)
+        require(not FORBIDDEN.search(normalized), f"Encoded marker in {name}")
+    if alpha and (text or name in {"search", "navigation", "hierarchy"}):
+        if b"&" in normalized:
+            normalized = unescape(normalized.decode("utf-8", errors="replace")).encode()
+        normalized = JS_ASCII_ESCAPE.sub(
+            lambda match: bytes.fromhex((match[1] or match[2]).decode()), normalized
+        )
+        normalized = SHELL_CONTINUATION.sub(b" ", CODE_SPANS.sub(b"", normalized))
+        require(not SDK_INSTALL.search(normalized), f"Unreviewed SDK install in {name}")
 
 
 def audit(tree, pins):
@@ -137,19 +158,26 @@ def audit(tree, pins):
             {n: digest(d) for n, d in tree.items() if n.endswith(".woff2")} == allowed, "Unexpected fonts")
     for name, sha in json.loads((HERE / "synthetic-demo-assets.json").read_bytes()).items():
         require(digest(tree["public/" + name]) == sha, f"Unreviewed sample {name}")
+    is_compact = pins.get("profile") == compact.PROFILE
+    alpha = is_compact and compact.check_registry_status(tree["public/" + compact.GETTING_STARTED])
+    install_assets = set()
+    if alpha:
+        chunks = [name for name in tree if compact.INSTALL_CHUNK.fullmatch(name.removeprefix("public/"))]
+        require("public/" + compact.INSTALL in tree and len(chunks) == 1, "Incomplete public npm starter")
+        install_assets = {"public/" + compact.INSTALL, *chunks}
     for name, data in tree.items():
         relative = name.removeprefix("public/")
-        if pins.get("profile") == compact.PROFILE and relative in compact.REQUIRED:
-            data = compact.checked_html(relative, data)
-        require(not FORBIDDEN.search(data), f"Held marker in {name}")
-        if name.endswith((".js", ".html", ".txt", ".svg", ".css", ".json", ".csv")):
-            if b"%" in data:
-                require(not FORBIDDEN.search(unquote_to_bytes(data)), f"Encoded marker in {name}")
+        if is_compact and (relative in compact.REQUIRED or (alpha and relative == compact.INSTALL)):
+            data = compact.checked_html(relative, data, alpha)
+        if name in install_assets:
+            data = compact.checked_install_text(name, data)
+        scan_markers(name, data, alpha)
+        if name.endswith(TEXT_SUFFIXES):
             require(not re.search(rb"(?m)^\s*//[#@]\s*sourceMappingURL=|/\*[#@]\s*sourceMappingURL=", data),
                     f"Source map reference in {name}")
     for index in ("search", "navigation", "hierarchy"):
         content = tree[f"public/docs/api/reference/assets/{index}.js"].split(b'"')[1]
-        require(not FORBIDDEN.search(zlib.decompress(base64.b64decode(content, validate=True))), index)
+        scan_markers(index, zlib.decompress(base64.b64decode(content, validate=True)), alpha)
 
 
 def package(tree, folder):

@@ -16,16 +16,16 @@ directed links.
 
 **Evaluate GraphSpotlight** when you want layout, rendering, picking, selection and
 controlled updates coordinated by the same engine. Run the
-[Vanilla or React starter](../getting-started/) from revision-matched preview
-tarballs. Click **Gateway → Orders**, then add Payments and check the
-selection. GraphSpotlight's MIT license covers its own library code. With either
+[Vanilla or React starter](../getting-started/isolated-consumers.md#run-the-starter-in-a-new-project)
+with the published npm alpha. Click **Gateway → Orders**, then add Payments
+and check the selection. GraphSpotlight's MIT license covers its own library code. With either
 tool, budget for fetching data, rendering the inspector, business rules and
 maintaining the integration.
 
 ## Hand the same graph to Sigma
 
 Use `examples/shared/quick-start.ts` from the
-[Vanilla starter archive](../../vanilla/quick-start/source.tar). The first
+[Vanilla starter source checkout](../getting-started/#build-from-a-source-checkout). The first
 three nodes are Gateway, Orders and Database. Explicit edge keys distinguish
 dependencies even when endpoints repeat. The adapter exports string keys, keeps source and target
 order, and sets Graphology's `undirected` flag from the source edge direction.
