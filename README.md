@@ -1,7 +1,8 @@
 <h1 align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/public/brand/lockup-dark.svg" />
-    <img src="docs/public/brand/lockup-light.svg" width="316" alt="GraphSpotlight" />
+    <source media="(prefers-color-scheme: light)" srcset="docs/public/brand/lockup-light.svg" />
+    <img src=".github/media/lockup-fallback.png" width="316" alt="GraphSpotlight" />
   </picture>
 </h1>
 
@@ -17,10 +18,10 @@
 
 <p align="center">
   <picture>
-    <source media="(max-width: 640px) and (prefers-color-scheme: dark)" srcset=".github/media/checkout-compact-dark.png" />
-    <source media="(max-width: 640px)" srcset=".github/media/checkout-compact-light.png" />
-    <source media="(prefers-color-scheme: dark)" srcset=".github/media/checkout-dark.png" />
-    <img src=".github/media/checkout-light.png" width="934" alt="Sample service map with Checkout selected. API calls Checkout, which calls Orders, Inventory and Payments." />
+    <source media="(min-width: 641px) and (prefers-color-scheme: dark)" srcset=".github/media/checkout-dark.png" />
+    <source media="(min-width: 641px)" srcset=".github/media/checkout-light.png" />
+    <source media="(prefers-color-scheme: dark)" srcset=".github/media/checkout-compact-dark.png" />
+    <img src=".github/media/checkout-compact-light.png" alt="Sample service map with Checkout selected. API calls Checkout, which calls Orders, Inventory and Payments." />
   </picture>
 </p>
 
@@ -185,7 +186,8 @@ node scripts/capture-readme-graphs.mjs
 node scripts/capture-commerce-map.mjs
 ```
 
-The first command captures both color schemes and screen sizes. The second
+The first command captures the map in both themes and sizes, plus a logo
+fallback for readers without `<picture>` support. The second
 refreshes both original graphs and the social card. Use `--commerce` for the
 service map and social card alone, or `--waterpipe` to render just the
 [sample network](scripts/readme-waterpipe.ts) without a preview server.
