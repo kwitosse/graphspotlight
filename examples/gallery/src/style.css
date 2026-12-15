@@ -1350,7 +1350,9 @@ html {
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 22px;
 }
-.scenes a {
+.scenes article {
+  display: flex;
+  flex-direction: column;
   border: 1px solid var(--color-rule);
   border-radius: 15px;
   overflow: clip;
@@ -1367,6 +1369,40 @@ html {
 .scenes a {
   text-decoration: none;
 }
+.showcase-context {
+  margin: -8px 0 24px;
+  color: var(--product-muted);
+  max-width: 72ch;
+  line-height: 1.55;
+}
+.scenes article > a {
+  flex: 1;
+}
+.scenes article > a:focus-visible {
+  outline-offset: -3px;
+}
+.scenes small {
+  white-space: nowrap;
+  color: var(--color-secondary);
+}
+.scenes nav {
+  display: flex;
+  flex-wrap: wrap;
+  border-top: 1px solid var(--color-rule);
+  padding: 0 18px;
+  gap: 0 20px;
+}
+.scenes nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-secondary);
+}
+.scenes nav a:hover {
+  text-decoration: underline;
+}
 .scenes a p {
   margin: 0;
   padding: 0 18px 20px;
@@ -1380,7 +1416,8 @@ html {
   border-top: 1px solid var(--color-rule);
   gap: 8px;
 }
-.scenes a:hover,
+.scenes article:hover,
+.scenes article:focus-within,
 .example-row:focus-within,
 .example-row:hover {
   border-color: var(--color-secondary);
@@ -1617,5 +1654,55 @@ html {
   }
   .hero-actions .button {
     padding: 0 6px;
+  }
+}
+
+.home .hero h1 {
+  font-size: clamp(32px, 5vw, 68px);
+  text-wrap: balance;
+}
+
+.home-details {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr;
+  gap: clamp(24px, 6vw, 80px);
+  margin-top: 52px;
+  border-top: 1px solid var(--color-rule);
+  padding-top: 36px;
+}
+.home-details h2 {
+  margin: 0;
+  font-size: clamp(22px, 2vw, 30px);
+  letter-spacing: -0.035em;
+}
+.home-details p {
+  color: var(--color-muted);
+  line-height: 1.55;
+}
+.home-details a,
+.compare-links a {
+  color: var(--color-secondary);
+  font-weight: 650;
+}
+.home-details a:hover,
+.compare-links a:hover {
+  text-decoration: underline;
+}
+.home .site-footer {
+  margin-top: 48px;
+}
+.site-footer .compare-links {
+  grid-column: 1 / -1;
+  justify-content: start;
+  align-items: baseline;
+}
+@media (max-width: 920px) {
+  .home .hero h1 {
+    font-size: clamp(32px, 9.5vw, 58px);
+  }
+  .home-details {
+    grid-template-columns: 1fr;
+    margin-top: 32px;
+    padding-top: 24px;
   }
 }

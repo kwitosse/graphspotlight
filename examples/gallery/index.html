@@ -18,7 +18,7 @@
     >
     <main id="top" class="site-shell">
       <header class="site-nav">
-        <a class="brand" href="#top" aria-label="GraphSpotlight home">
+        <a class="brand" href="../" aria-label="GraphSpotlight home">
           <img
             class="brand-signature light"
             src="../../docs/public/brand/lockup-light.svg"
@@ -72,6 +72,7 @@
           <a class="preview-note" href="../docs/project-status.html"
             ><span aria-hidden="true"></span>Private preview</a
           >
+          <!-- gallery-intro -->
           <h1 id="hero-title">
             Build graphs <br />people can <br /><em>explore.</em>
           </h1>
@@ -79,6 +80,7 @@
             GraphSpotlight is a TypeScript library for interactive Canvas
             graphs. Select a service to trace incoming and outgoing calls.
           </p>
+          <!-- /gallery-intro -->
           <div class="hero-actions" role="group" aria-label="Primary actions">
             <a class="button button-primary" href="../docs/getting-started/"
               >Build your first graph <span aria-hidden="true">→</span></a
@@ -187,96 +189,111 @@
       </section>
       <section class="showcase" aria-labelledby="showcase-title">
         <div class="showcase-head">
-          <h2 id="showcase-title">See it in action</h2>
+          <h2 id="showcase-title">Built with GraphSpotlight</h2>
           <a href="#examples">All examples <span aria-hidden="true">→</span></a>
         </div>
+        <p class="showcase-context">
+          GraphSpotlight draws the network and handles interaction. The depot
+          example supplies the links, travel times and capacities. The SDK
+          calculates routes and reachability.
+        </p>
         <div class="scenes">
-          <a
-            href="../react/explorer/index.html"
-            aria-label="Explore dependencies"
-          >
-            <img
-              loading="lazy"
-              src="./previews/react-explorer.webp"
-              width="640"
-              height="360"
-              alt=""
-            />
-            <span
-              >Explore dependencies<svg
-                aria-hidden="true"
-                width="18"
-                height="18"
-                viewBox="0 0 20 20"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.8"
-                stroke-linecap="round"
-                stroke-linejoin="round"
+          <article>
+            <a href="../vanilla/what-if/index.html" aria-label="Reroute a trip">
+              <img
+                loading="lazy"
+                src="./previews/vanilla-what-if.webp"
+                width="640"
+                height="360"
+                alt=""
+              />
+              <span
+                >Reroute a trip<small
+                  >Try it <span aria-hidden="true">↗︎</span></small
+                ></span
               >
-                <path d="M4 16 16 4M5 4h11v11" /></svg
-            ></span>
-            <p>
-              Which services handle a payment? Follow an order from checkout to
-              its destination.
-            </p>
-          </a>
-          <a href="../vanilla/team-lanes/index.html">
-            <img
-              loading="lazy"
-              src="./previews/vanilla-team-lanes.webp"
-              width="640"
-              height="360"
-              alt=""
-            />
-            <span
-              >Investigate an outage<svg
-                aria-hidden="true"
-                width="18"
-                height="18"
-                viewBox="0 0 20 20"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.8"
-                stroke-linecap="round"
-                stroke-linejoin="round"
+              <p>
+                Disable <strong>S → A</strong> to reroute the trip through B and
+                see the travel time change from <strong>2 to 5 minutes</strong>.
+              </p>
+            </a>
+            <nav aria-label="Reroute a trip resources">
+              <a
+                href="https://github.com/kwitosse/graphspotlight/blob/d862c72843e3853afe7d0a40de5d44f6ef15e86a/apps/storybook/src/recipes/network-outage-model.ts"
+                >View source</a
               >
-                <path d="M4 16 16 4M5 4h11v11" /></svg
-            ></span>
-            <p>
-              Who needs to know if a database goes down? Follow the impact
-              across teams.
-            </p>
-          </a>
-          <a href="../geo-maplibre/vanilla/index.html">
-            <img
-              loading="lazy"
-              src="./previews/vanilla-geographic-infrastructure.webp"
-              width="640"
-              height="360"
-              alt=""
-            />
-            <span
-              >Map infrastructure<svg
-                aria-hidden="true"
-                width="18"
-                height="18"
-                viewBox="0 0 20 20"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.8"
-                stroke-linecap="round"
-                stroke-linejoin="round"
+              <a
+                href="../docs/concepts/graph-investigations.html#what-if-reachability"
+                >Build this</a
               >
-                <path d="M4 16 16 4M5 4h11v11" /></svg
-            ></span>
-            <p>
-              Where does the Berlin gateway connect? Switch between geography
-              and network topology.
-            </p>
-          </a>
+            </nav>
+          </article>
+          <article>
+            <a
+              href="../react/explorer/index.html"
+              aria-label="Explore dependencies"
+            >
+              <img
+                loading="lazy"
+                src="./previews/react-explorer.webp"
+                width="640"
+                height="360"
+                alt=""
+              />
+              <span
+                >Explore dependencies<small
+                  >Try it <span aria-hidden="true">↗︎</span></small
+                ></span
+              >
+              <p>
+                Select <strong>Orders</strong> and trace its call to Payments to
+                see how checkout works.
+              </p>
+            </a>
+            <nav aria-label="Explore dependencies resources">
+              <a
+                href="https://github.com/kwitosse/graphspotlight/blob/d862c72843e3853afe7d0a40de5d44f6ef15e86a/examples/react/explorer/src/main.tsx"
+                >View source</a
+              >
+              <a href="../docs/guides/dependency-explorer.html">Build this</a>
+            </nav>
+          </article>
+          <article>
+            <a
+              href="../geo-maplibre/vanilla/index.html"
+              aria-label="Map infrastructure"
+            >
+              <img
+                loading="lazy"
+                src="./previews/vanilla-geographic-infrastructure.webp"
+                width="640"
+                height="360"
+                alt=""
+              />
+              <span
+                >Map infrastructure<small
+                  >Try it <span aria-hidden="true">↗︎</span></small
+                ></span
+              >
+              <p>
+                Select <strong>Berlin gateway</strong> and choose
+                <strong>Show topology</strong> to see connections that have no
+                map coordinates.
+              </p>
+            </a>
+            <nav aria-label="Map infrastructure resources">
+              <a
+                href="https://github.com/kwitosse/graphspotlight/blob/d862c72843e3853afe7d0a40de5d44f6ef15e86a/examples/geo-maplibre/shared/app.ts"
+                >View source</a
+              >
+              <a href="../docs/guides/geographic-infrastructure.html"
+                >Build this</a
+              >
+            </nav>
+          </article>
         </div>
       </section>
+      <!-- gallery-details -->
       <p class="investigation-link">
         <a href="../vanilla/dependency-flow/index.html"
           >Open the sample investigation journey</a
@@ -481,6 +498,7 @@
 
       <!-- gallery-catalog-controller -->
 
+      <!-- /gallery-details -->
       <footer class="site-footer">
         <div>
           <a class="brand" href="#top" aria-label="GraphSpotlight, back to top">
@@ -507,7 +525,7 @@
         <nav aria-label="Project links">
           <a href="../vanilla/csv-import/index.html">Playground</a>
           <a href="../docs/">Documentation</a>
-          <a href="../docs/examples/">Examples</a>
+          <a href="#examples">Examples</a>
           <a href="../docs/project-status.html">Project status</a>
           <a href="../docs/contributing.html">Contributing</a>
           <a href="../docs/releases.html">Releases</a>

@@ -85,11 +85,13 @@ test.describe('GraphSpotlight landing page', () => {
     page
   }) => {
     await page.goto('/gallery/')
-    const showcase = page.getByRole('region', { name: 'See it in action' })
+    const showcase = page.getByRole('region', {
+      name: 'Built with GraphSpotlight'
+    })
     for (const [label, id] of [
       ['Explore dependencies', 'react-explorer'],
       ['Map infrastructure', 'vanilla-geographic-infrastructure'],
-      ['Investigate an outage', 'vanilla-team-lanes']
+      ['Reroute a trip', 'vanilla-what-if']
     ]) {
       const entry = manifest.examples.find((example) => example.id === id)!
       const link = showcase.getByRole('link', { name: label })

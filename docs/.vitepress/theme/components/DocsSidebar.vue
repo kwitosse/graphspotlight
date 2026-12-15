@@ -30,7 +30,9 @@ watch(marker, (element, _, onCleanup) => {
       // The heading already toggles the group, including when its caret is clicked.
       const caret = section.querySelector<HTMLElement>('.caret')
       caret?.setAttribute('aria-hidden', 'true')
-      if (caret) caret.tabIndex = -1
+      caret?.removeAttribute('tabindex')
+      caret?.removeAttribute('role')
+      caret?.removeAttribute('aria-label')
     }
 
     if (current !== active) {

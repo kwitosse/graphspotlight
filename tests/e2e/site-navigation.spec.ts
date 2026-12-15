@@ -33,11 +33,71 @@ function canvasHasPaint(canvas: Locator) {
 }
 
 test.describe('complete site navigation', () => {
-  test('root opens the gallery and API documentation is navigable', async ({
+  for (const width of [320, 390, 1363]) {
+    test(`compact home and guides share working entry points at ${width}px`, async ({
+      page
+    }) => {
+      await page.setViewportSize({ width, height: 844 })
+      await page.goto('/')
+      await expect(page).toHaveURL('/')
+      await expect(page.locator('#hero-graph')).toHaveAttribute(
+        'data-ready',
+        'true'
+      )
+      await expect(page.locator('.scenes article > a')).toHaveCount(3)
+      await expect(
+        page.locator('#examples-list, #gallery-catalog-controller')
+      ).toHaveCount(0)
+      await page.keyboard.press('Tab')
+      await page.keyboard.press('Enter')
+      await expect(page.locator('#hero-title')).toBeFocused()
+      await page.getByRole('link', { name: 'All examples' }).click()
+      await expect(page).toHaveURL('/gallery/#examples')
+      await expect(page.locator('#example-search')).toBeVisible()
+      await page.goto('/')
+      await page.getByRole('link', { name: 'How it works' }).click()
+      await expect(page.locator('.graph-flow li')).toHaveCount(5)
+      await page.getByRole('link', { name: 'Developer guides' }).click()
+      await expect(page).toHaveURL('/docs/')
+      await expect(page.locator('.starter-preview img')).toBeVisible()
+      const sidebar = page.locator('#VPSidebarNav')
+      if (width < 960)
+        await page
+          .getByRole('button', { name: 'Docs menu', exact: true })
+          .click()
+      await sidebar.getByRole('link', { name: 'How it works' }).click()
+      await expect(page).toHaveURL('/docs/concepts/how-it-works.html')
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth)
+      ).toBeLessThanOrEqual(width)
+    })
+  }
+
+  test('the featured depot example reroutes and resets using its visible controls', async ({
     page
   }) => {
     await page.goto('/')
-    await expect(page).toHaveURL(/\/gallery\/$/)
+    const cards = page.locator('.scenes article')
+    await expect(cards.getByText('View source', { exact: true })).toHaveCount(3)
+    await expect(cards.getByText('Build this', { exact: true })).toHaveCount(3)
+    await cards
+      .getByRole('link', { name: 'Reroute a trip', exact: true })
+      .click()
+    await expect(page.getByTestId('route')).toHaveText('S → A → T')
+    await expect(page.getByTestId('minutes')).toHaveText('2 min')
+    await page.getByRole('radio', { name: /Disable S → A/ }).check()
+    await expect(page.getByTestId('route')).toHaveText('S → B → T')
+    await expect(page.getByTestId('minutes')).toHaveText('5 min')
+    await page.getByRole('button', { name: 'Reset scenario' }).click()
+    await expect(page.getByTestId('route')).toHaveText('S → A → T')
+    await expect(page.getByTestId('minutes')).toHaveText('2 min')
+  })
+
+  test('root opens the overview and API documentation is navigable', async ({
+    page
+  }) => {
+    await page.goto('/')
+    await expect(page).toHaveURL('/')
     await page.getByRole('link', { name: 'API', exact: true }).click()
     await expect(page).toHaveURL(/\/docs\/api\/reference\/index.html$/)
     await expect(page.locator('body')).toContainText('@graphspotlight/engine')
@@ -398,7 +458,7 @@ for (const width of [1280, 1200, 960, 768, 767, 390, 320]) {
         exact: true
       })
       .click()
-    await expect(page).toHaveURL(/\/gallery\/$/)
+    await expect(page).toHaveURL('/')
     await page.goBack()
     await expect(page.locator('.vp-doc h1')).toBeVisible()
   })
@@ -463,7 +523,7 @@ test.describe('primary destinations on a fresh visit', () => {
           )
         ).toEqual(
           [
-            '/gallery/',
+            '/',
             '/docs/',
             '/docs/api/reference/index.html',
             '/gallery/#examples',
@@ -487,7 +547,7 @@ test.describe('primary destinations on a fresh visit', () => {
         await links.first().focus()
         await expect(links.first()).toBeInViewport({ ratio: 0.98 })
         await links.first().tap()
-        await expect(page).toHaveURL('/gallery/')
+        await expect(page).toHaveURL('/')
         await expect(page.locator('#hero-graph')).toBeVisible()
       })
     }

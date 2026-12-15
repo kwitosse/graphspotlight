@@ -72,7 +72,11 @@ export function isPublicHtml(file) {
 
 export function isSitemapRoute(file) {
   if (!isPublicHtml(file)) return false
-  if (file === 'gallery/index.html' || file === 'storybook/index.html')
+  if (
+    file === 'index.html' ||
+    file === 'gallery/index.html' ||
+    file === 'storybook/index.html'
+  )
     return true
   if (!file.startsWith('docs/')) return false
   const relative = file.slice(5)
@@ -87,8 +91,7 @@ export function isSitemapRoute(file) {
 }
 
 export function canonicalFor(file) {
-  const route =
-    file === 'index.html' ? 'gallery/' : file.replace(/\/index\.html$/, '/')
+  const route = file === 'index.html' ? '' : file.replace(/\/index\.html$/, '/')
   return new URL(route, `${SITE_ORIGIN}/`).href
 }
 
