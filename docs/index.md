@@ -46,6 +46,11 @@ See [project status](/project-status.html) for supported workflows.
 
 ## Reference
 
+<p v-if="$frontmatter.historyLink">
+  <a :href="$frontmatter.historyLink">Read the development changelog</a> for
+  milestones and upgrade notes.
+</p>
+
 - [Browse examples](/examples/) to find a working graph for your use case.
 - [Find an API by task](/api/tasks.html) and check the exact signature.
 - [Use Node, SSR and precomputed layouts](/headless-artifacts.html) outside the browser.
