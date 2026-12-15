@@ -137,7 +137,7 @@ function setupExampleCatalog(
     )
     if (!group) return
     group.heading.focus({ preventScroll: true })
-    group.heading.scrollIntoView({ block: 'start' })
+    group.heading.scrollIntoView({ block: 'start', behavior: 'instant' })
     chapterSelect.value = ''
     chapterGo.disabled = true
   })

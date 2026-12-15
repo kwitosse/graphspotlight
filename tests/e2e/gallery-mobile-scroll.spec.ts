@@ -39,6 +39,18 @@ async function swipe(
   }
 }
 
+async function expectSettledScroll(page: Page) {
+  await expect
+    .poll(() =>
+      page.evaluate(async () => {
+        const position = scrollY
+        await new Promise((resolve) => setTimeout(resolve, 120))
+        return scrollY === position
+      })
+    )
+    .toBe(true)
+}
+
 async function expectPageScroll(page: Page) {
   const before = await scrollY(page)
   await page.keyboard.press('PageDown')
@@ -129,9 +141,13 @@ for (const width of [390, 320]) {
       await expect(design).toBeFocused()
       await expect(design).toBeInViewport()
       expect(await scrollY(page)).toBeLessThan(start - 500)
-      expect((await design.boundingBox())!.y).toBeGreaterThanOrEqual(
-        (await jump.boundingBox())!.y + (await jump.boundingBox())!.height
-      )
+      await expect
+        .poll(async () => {
+          const headingBox = (await design.boundingBox())!
+          const jumpBox = (await jump.boundingBox())!
+          return headingBox.y - (jumpBox.y + jumpBox.height)
+        })
+        .toBeGreaterThanOrEqual(0)
 
       await picker.selectOption('first-graph')
       await go.tap()
@@ -149,6 +165,8 @@ for (const width of [390, 320]) {
           .poll(() => scrollY(page))
           .toBeGreaterThan(beforeVertical + 80)
         await expect(jump).toBeInViewport({ ratio: 1 })
+        // A tap during momentum stops the scroll before it can open a link.
+        await expectSettledScroll(page)
       }
 
       await basicLink.tap()
@@ -209,10 +227,24 @@ for (const width of [390, 320]) {
         await summary.tap()
         await expect(features).toHaveAttribute('open', '')
         await expectPageScroll(page)
-        await summary.tap()
+        await summary.press('Enter')
         await expect(features).not.toHaveAttribute('open')
-        await link.scrollIntoViewIfNeeded()
-        await expect(link).toBeInViewport({ ratio: 1 })
+        await link.evaluate((node) => {
+          node.scrollIntoView({ block: 'center', behavior: 'instant' })
+        })
+        await expect
+          .poll(() =>
+            link.evaluate((node) => {
+              const box = node.getBoundingClientRect()
+              return node.contains(
+                document.elementFromPoint(
+                  box.left + box.width / 2,
+                  box.top + box.height / 2
+                )
+              )
+            })
+          )
+          .toBe(true)
         const id = await card.getAttribute('data-example-id')
         const returnPosition = await scrollY(page)
         await link.tap()

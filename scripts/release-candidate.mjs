@@ -2,7 +2,7 @@
 //
 //   pnpm release:candidate [outDir] [--expect 0.1.0-alpha.0] [--ref HEAD]
 //                          [--skip-consumer] [--allow-dirty]
-//                          [--public-repository https://github.com/OWNER/REPO]
+//                          [--public-release | --public-repository https://github.com/OWNER/REPO]
 //
 // The current checkout is never modified: the selected revision is checked out
 // into a temporary Git worktree, versioned there with Changesets, built,
@@ -25,12 +25,11 @@ import {
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { fileURLToPath, URL } from 'node:url'
-import {
-  packageRepositoryMetadata,
-  repositoryMetadataFields
-} from './package-metadata.mjs'
+import { repositoryMetadataFields } from './package-metadata.mjs'
 import { checkFixedFamily } from './release-policy.mjs'
 import {
+  candidateRepositoryMetadata,
+  candidateRepositoryUrl,
   checkArtifactEvidence,
   checkPackedCandidate,
   checkPackedReleaseBoundary,
@@ -39,6 +38,7 @@ import {
   parseCandidateArgs,
   publishOrder,
   renderCandidateReadme,
+  verifyPublicReleaseRepository,
   verifyPublicRepository
 } from './release-candidate-lib.mjs'
 
@@ -57,10 +57,14 @@ const step = (message) => log(`release:candidate: ${message}`)
 const repository = run('git', ['rev-parse', '--show-toplevel']).trim()
 const workspaceDir = path.relative(repository, root)
 const revision = run('git', ['rev-parse', `${options.ref}^{commit}`]).trim()
-const publicRepository =
-  options.publicRepository === undefined
-    ? undefined
-    : await verifyPublicRepository(options.publicRepository, revision)
+let publicRepository
+if (options.publicRelease)
+  publicRepository = await verifyPublicReleaseRepository(revision)
+else if (options.publicRepository !== undefined)
+  publicRepository = await verifyPublicRepository(
+    options.publicRepository,
+    revision
+  )
 const dirty = run('git', ['status', '--porcelain', '--', '.']).trim()
 if (dirty && !options.allowDirty)
   throw new Error(
@@ -114,7 +118,7 @@ try {
       `@graphspotlight/${folder}`,
       'Unexpected package directory'
     )
-    const metadata = packageRepositoryMetadata(folder, publicRepository)
+    const metadata = candidateRepositoryMetadata(folder, publicRepository)
     for (const key of repositoryMetadataFields) delete manifest[key]
     Object.assign(manifest, metadata)
     await writeFile(file, JSON.stringify(manifest, null, 2) + '\n')
@@ -145,6 +149,8 @@ try {
         ]
       })
   )
+  const resolveSourceKind = (sourcePath) =>
+    sourceKinds.get(path.posix.join(workspaceDir, sourcePath))
   const packageReadmes = new Map()
   for (const { name } of manifests) {
     const packageFolder = name.split('/')[1]
@@ -161,11 +167,9 @@ try {
       version,
       revision,
       repository: publicRepository,
-      resolveSourceKind(sourcePath) {
-        return sourceKinds.get(path.posix.join(workspaceDir, sourcePath))
-      }
+      resolveSourceKind
     })
-    packageReadmes.set(name, readme)
+    packageReadmes.set(name, { source, readme, resolveSourceKind })
     await writeFile(readmePath, readme)
   }
   step('packing tarballs')
@@ -190,7 +194,7 @@ try {
     if (readme !== undefined)
       assert.equal(
         run('tar', ['-xOf', absolute, 'package/README.md']),
-        readme,
+        readme.readme,
         `${manifest.name}: packed README must match the versioned source links`
       )
     const bytes = await readFile(absolute)
@@ -209,7 +213,7 @@ try {
           await readFile(full)
         )
       }
-    checkPackedReleaseBoundary(manifest, contents, publicRepository)
+    checkPackedReleaseBoundary(manifest, contents, publicRepository, readme)
     packed.push(manifest)
     packages.push({
       name: manifest.name,
@@ -252,7 +256,7 @@ try {
     distTag: pre.tag,
     revision,
     workspace: workspaceDir,
-    publicRepository: publicRepository ?? null,
+    publicRepository: candidateRepositoryUrl(publicRepository) ?? null,
     createdAt: new Date().toISOString(),
     tools: {
       node: process.version,
