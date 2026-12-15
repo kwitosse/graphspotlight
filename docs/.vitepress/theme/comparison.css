@@ -92,6 +92,10 @@
   line-height: 1.45;
 }
 
+.comparison-proof figcaption p:only-child {
+  grid-column: 1 / -1;
+}
+
 .comparison-proof figcaption p + p {
   border-inline-start: 1px solid var(--product-line);
 }

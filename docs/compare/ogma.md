@@ -26,8 +26,7 @@ The choice depends on how much exploration logic the app will own.
 <figure class="comparison-proof comparison-proof-explorer">
   <img :src="explorerPreview" width="640" height="360" alt="The service graph highlights a path from Storefront through API Gateway and Orders to Payments. Other connections are muted." />
   <figcaption>
-    <p><strong>Before</strong><span>Full service map</span></p>
-    <p><strong>After tracing</strong><span>Storefront → API Gateway → Orders → Payments</span></p>
+    <p><strong>Traced service call</strong><span>Storefront → API Gateway → Orders → Payments</span></p>
   </figcaption>
 </figure>
 
@@ -86,7 +85,7 @@ GraphSpotlight itself has zero SDK license fees, requires no license key and
 has no mandatory vendor SaaS. Integration, maintenance, infrastructure,
 third-party services or add-ons, and any purchased support carry their own costs.
 The SDK is in [Alpha](../project-status.md) and has no published support SLA.
-The SDK packages are not yet on npm. See the
+The complete SDK is not yet available on npm. See the
 [preview installation guide](../getting-started/isolated-consumers.md#install-a-supplied-preview-in-your-app).
 
 **Ogma.js.** Linkurious documents separate
