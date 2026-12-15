@@ -81,7 +81,16 @@ def correct(original, origin, profile=None):
              'B.jsx("code",{children:' + field + '})')
     doc = "vanilla/documentation-references/assets/index-DG8M1bnW.js"
     if profile == compact.PROFILE:
-        doc = "vanilla/documentation-references/assets/index-BYbohKlr.js"
+        reference_asset = "index-Bg_QPRRV.js" if alpha else "index-BYbohKlr.js"
+        doc = "vanilla/documentation-references/assets/" + reference_asset
+        if alpha:
+            repository = 'repository:"https://github.com/kwitosse/graphspotlight"'
+            neutral = 'repository:"/docs/"'
+            content = files[doc].decode()
+            require(content.count(repository) + content.count(neutral) == 1,
+                    "Unexpected Alpha documentation reference provenance")
+            if repository in content:
+                edit(doc, repository, neutral)
         edit(react, "Private source repository; unpublished SDK preview.",
              "Public source repository; SDK alpha available on npm." if alpha
              else "Public source repository; unpublished SDK preview.")
