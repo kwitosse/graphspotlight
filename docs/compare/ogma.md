@@ -1,23 +1,99 @@
 ---
-description: Compare GraphSpotlight and Linkurious Ogma for grouping records and investigating individual connections in an application.
+description: Compare GraphSpotlight and Linkurious Ogma for embedded graph exploration, grouping, WebGL, SDK licensing and integration effort.
 ---
 
-# GraphSpotlight or Ogma
+<script setup>
+import explorerPreview from '../../examples/gallery/previews/react-explorer.webp'
+</script>
 
-A supply chain team wants to group suppliers by country, open one group and inspect a single shipment. Which parts can the SDK handle, and which decisions belong to the application?
+# GraphSpotlight vs. Ogma.js
+
+The choice depends on how much exploration logic the app will own.
+
+<div class="comparison-choices">
+  <section class="comparison-choice comparison-choice-graphspotlight">
+    <h2>GraphSpotlight</h2>
+    <p><strong>Build app-owned views.</strong> Custom investigation rules and record inspectors. No SDK license fee. Alpha.</p>
+  </section>
+  <section class="comparison-choice">
+    <h2>Ogma.js</h2>
+    <p><strong>Use integrated exploration tools.</strong> Mature WebGL, grouping and transformations in a commercial SDK.</p>
+  </section>
+</div>
+
+## Follow one call through a service map
+
+<figure class="comparison-proof comparison-proof-explorer">
+  <img :src="explorerPreview" width="640" height="360" alt="The service graph highlights a path from Storefront through API Gateway and Orders to Payments. Other connections are muted." />
+  <figcaption>
+    <p><strong>Traced service call</strong><span>Storefront → API Gateway → Orders → Payments</span></p>
+  </figcaption>
+</figure>
+
+<div class="comparison-actions">
+
+[Open the React service explorer](../../react/explorer/index.html)
+
+</div>
+
+Set Storefront as the path source and Payments as the target, then inspect
+Orders → Payments. On edge selection, the React explorer resolves the edge
+ID against the app’s data and shows the call’s direction, description and
+HTTP protocol in the app’s details panel. The
+[service explorer guide](../guides/dependency-explorer.md) explains the integration.
 
 ## Group and inspect records
 
-[Ogma](https://doc.linkurious.com/ogma/latest/) is the commercial JavaScript SDK from Linkurious. This comparison covers the SDK only. Its [transformations](https://doc.linkurious.com/ogma/latest/tutorials/transformations/) can filter nodes, group them and combine edges. [Visual grouping](https://doc.linkurious.com/ogma/latest/tutorials/grouping/) lets users see group members together. Try grouping by country and checking which individual shipments remain accessible.
+[Ogma](https://doc.linkurious.com/ogma/latest/) is the JavaScript SDK from
+Linkurious. Its [WebGL renderer](https://doc.linkurious.com/ogma/latest/tutorials/renderer-state/)
+is the default. [Transformations](https://doc.linkurious.com/ogma/latest/tutorials/transformations/)
+can filter nodes, group elements and combine edges.
+[Visual grouping](https://doc.linkurious.com/ogma/latest/tutorials/grouping/)
+provides a way to draw related elements together. This comparison covers the
+embedded SDK. Linkurious Enterprise is a separate product.
 
-GraphSpotlight separates [views](../concepts/composable-views.md) from the source records. The app chooses grouping rules and what to show in the inspector. Try the [dependency explorer](../../react/explorer/index.html), trace Orders to Payments, then hide and show a service type. Check how your app should handle a selection that becomes hidden.
+GraphSpotlight’s [composable views](../concepts/composable-views.md) can apply
+ordered source filters before a [nested grouping view](../concepts/nested-groups.md).
+Visible items retain references to their source records. The application defines
+grouping rules, search and the inspector, with the same
+[framework-independent engine and React binding](../concepts/sdk-boundaries.md).
+The SDK’s current view contract supports one nested group forest after source
+filters. Filters that run after grouping and asynchronous transformations are
+outside that contract.
 
 ## Check the integration
 
-Run the same group, expand and inspect sequence on your own data in both tools. Check whether a user can get from an aggregate back to the exact source record after an update.
+Group suppliers by country, expand one group, and open a shipment by its source
+ID. Repeat after a record update. Compare the work needed to implement grouping,
+retain source identity and restore selection. Test representative graph size and
+target devices for each renderer. The service explorer demonstrates the
+inspection step. The [nested groups guide](../concepts/nested-groups.md) covers
+the separate grouping primitives.
 
-Linkurious distinguishes [trial and licensed builds](https://doc.linkurious.com/ogma/latest/tutorials/getting-started/install.html#trial-and-licensed-builds). Confirm distribution and support terms for your deployment. GraphSpotlight’s library code is public under the MIT license. The SDK packages are not yet on npm. Your team maintains the integration and tests upgrades.
+For a graph whose edges carry domain meaning, the
+[Waterpipe demo](../../vanilla/waterpipe/index.html) uses
+[a custom Canvas edge visual](../concepts/custom-canvas-visuals.md#waterpipe-edges)
+to vary line width with utilization. The [What-if depot demo](../../vanilla/what-if/index.html)
+shows app-defined rules driving a new highlighted route after a link closes.
 
-The Ogma capabilities here come from Linkurious documentation. This comparison includes no performance measurements.
+## Compare license and operating costs
 
-[Compare other libraries](./index.md) · [How GraphSpotlight works](../concepts/how-it-works.md)
+**GraphSpotlight SDK.** The [MIT license](../../GRAPHORA-LICENSE.txt) allows
+commercial and closed-source use, modification and redistribution. Copies or
+substantial portions must carry the copyright and permission notices.
+GraphSpotlight itself has zero SDK license fees, requires no license key and
+has no mandatory vendor SaaS. Integration, maintenance, infrastructure,
+third-party services or add-ons, and any purchased support carry their own costs.
+The SDK is in [Alpha](../project-status.md) and has no published support SLA.
+The complete SDK is not yet available on npm. See the
+[preview installation guide](../getting-started/isolated-consumers.md#install-a-supplied-preview-in-your-app).
+
+**Ogma.js.** Linkurious documents separate
+[trial and licensed builds](https://doc.linkurious.com/ogma/latest/tutorials/getting-started/install.html#trial-and-licensed-builds).
+Integrated grouping and transformations can reduce the code a team builds
+and maintains. Compare that effort with the distribution, update and support
+terms for the intended deployment.
+
+This comparison provides no cross-SDK performance benchmark.
+
+[Compare other graph visualization libraries](./index.md)

@@ -1,26 +1,105 @@
 ---
-description: Evaluate GraphSpotlight and yFiles for HTML with a service investigation and a diagram editing task.
+description: Compare GraphSpotlight and yFiles for HTML for dependency investigation, diagram editing, SDK licensing and integration effort.
 ---
 
-# GraphSpotlight or yFiles for HTML
+<script setup>
+import depotLight from '../../.github/media/depot-light.png'
+import depotDark from '../../.github/media/depot-dark.png'
+import depotCompactLight from '../../.github/media/depot-compact-light.png'
+import depotCompactDark from '../../.github/media/depot-compact-dark.png'
+</script>
 
-Do people mostly inspect connections, or do they also draw and maintain diagrams? Try both tasks on a small network from your application.
+# GraphSpotlight vs. yFiles for HTML
+
+The choice depends on the main task: investigate a system or author its diagrams.
+
+<div class="comparison-choices">
+  <section class="comparison-choice comparison-choice-graphspotlight">
+    <h2>GraphSpotlight</h2>
+    <p><strong>Embed dependency investigations.</strong> App-owned service views and inspectors. No SDK license fee. Alpha.</p>
+  </section>
+  <section class="comparison-choice">
+    <h2>yFiles for HTML</h2>
+    <p><strong>Build a diagram editor.</strong> Mature editing, specialist layouts, routing and commercial engineering support.</p>
+  </section>
+</div>
+
+## See how a closure changes a route
+
+<figure class="comparison-proof">
+  <picture class="comparison-graph-light">
+    <source media="(max-width: 600px)" :srcset="depotCompactLight" width="700" height="894" />
+    <img :src="depotLight" width="1868" height="606" alt="Depot graph before and after a closure. The route switches from S to A to T, taking 2 minutes, to S to B to T, taking 5 minutes." />
+  </picture>
+  <picture class="comparison-graph-dark">
+    <source media="(max-width: 600px)" :srcset="depotCompactDark" width="700" height="894" />
+    <img :src="depotDark" width="1868" height="606" alt="Depot graph before and after a closure. The route switches from S to A to T, taking 2 minutes, to S to B to T, taking 5 minutes." />
+  </picture>
+  <figcaption>
+    <p><strong>All links open</strong><span>S → A → T in 2 minutes</span></p>
+    <p><strong>S → A closed</strong><span>S → B → T in 5 minutes</span></p>
+  </figcaption>
+</figure>
+
+<div class="comparison-actions">
+
+[Open the What-if depot demo](../../vanilla/what-if/index.html)
+
+</div>
+
+Disable S → A, then reset the scenario. The [What-if example](../concepts/graph-investigations.md#what-if-reachability)
+calculates a route from app-defined closures and travel times, then highlights
+that route on the graph. A routing engine for diagram connectors solves a
+different problem: keeping the drawing readable when its geometry changes.
 
 ## Edit and reroute a diagram
 
-Move a device, reconnect one of its links and check which other routes change.
-[yFiles for HTML](https://www.yfiles.com/the-yfiles-sdk/web/yfiles-for-html) is a commercial graph visualization SDK. Its [interactive routing demo](https://www.yfiles.com/demos/layout/interactiveedgerouting/) shows how to recalculate affected routes after an edit. The [BPMN editor](https://www.yfiles.com/demos/showcase/bpmn/) shows a more specialized authoring workflow.
+[yFiles for HTML](https://www.yfiles.com/the-yfiles-sdk/web/yfiles-for-html)
+bundles graph editing with a broad automatic layout and routing toolkit. The
+[interactive routing demo](https://www.yfiles.com/demos/layout/interactiveedgerouting/)
+recalculates affected connector geometry after an edit. The
+[BPMN editor](https://www.yfiles.com/demos/showcase/bpmn/) shows a specialist
+workflow. For an editor, test port reconnection, obstacle routing, and the
+required notation and save/reload cycle with a representative diagram.
 
-GraphSpotlight offers [opt-in editing](../guides/editing.md). Check the operations your users need, including how your app validates and saves changes. An interactive viewer alone does not establish that the whole editor workflow is covered.
+GraphSpotlight provides [opt-in editing](../guides/editing.md), layout and
+rendering primitives. The application implements domain validation and
+persistence. Evaluate the required authoring operations individually,
+especially for specialist routing or a full BPMN editor.
 
 ## Inspect a service call
 
-In the [GraphSpotlight explorer](../../react/explorer/index.html), select Orders, trace the call to Payments and inspect its details. Try the same task in yFiles. Include the work to connect your own data, search controls and inspector.
+GraphSpotlight’s [framework-independent engine and React binding](../concepts/sdk-boundaries.md)
+can run the same graph and view logic inside a TypeScript or React application.
+The application owns the records, view rules and inspector. In the
+[React service explorer](../../react/explorer/index.html), trace Orders to
+Payments, then inspect the HTTP connection. In
+[Waterpipe](../../vanilla/waterpipe/index.html),
+[a custom Canvas edge visual](../concepts/custom-canvas-visuals.md#waterpipe-edges)
+maps link utilization to width. Set Primary to 20% and Secondary to 85% to see
+the same custom visual draw different widths from the two values.
 
 ## Check the agreement
 
-Ask yWorks which developer seats, deployment domains, updates and support your project needs. [yWorks licensing and pricing](https://www.yfiles.com/pricing)
+**GraphSpotlight SDK.** The [MIT license](../../GRAPHORA-LICENSE.txt) allows
+commercial and closed-source use, modification and redistribution. Copies or
+substantial portions must carry the copyright and permission notices.
+GraphSpotlight itself has zero SDK license fees, requires no license key and
+has no mandatory vendor SaaS. Integration, maintenance, infrastructure,
+third-party services or add-ons, and any purchased support carry their own costs.
+The SDK is in [Alpha](../project-status.md) and has no published support SLA.
+The complete SDK is not yet available on npm. See the
+[preview installation guide](../getting-started/isolated-consumers.md#install-a-supplied-preview-in-your-app).
 
-GraphSpotlight’s library code is public under the MIT license. The SDK packages are not yet on npm. Your team maintains the integration and tests upgrades. This comparison uses yWorks documentation and demo descriptions. It includes no performance measurements.
+**yFiles for HTML.** The commercial SDK uses
+[development and distribution licenses](https://docs.yworks.com/yfiles-html/dguide/license_registering/).
+[yWorks lists support and maintenance options](https://www.yfiles.com/pricing).
+Specialist editing, routing and access to vendor engineers can reduce the
+work of building and maintaining an editor. Compare that effort with the
+license and support terms for the proposed application.
 
-[Compare other libraries](./index.md) · [How GraphSpotlight works](../concepts/how-it-works.md)
+Use the same data, interactions and deployment requirements in both evaluations.
+The examples demonstrate workflows. This comparison provides no cross-SDK
+performance benchmark.
+
+[Compare other graph visualization libraries](./index.md)

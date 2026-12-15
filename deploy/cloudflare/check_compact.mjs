@@ -96,16 +96,28 @@ for (const [type, width] of [
     await page.getByRole('link', { name: 'How it works' }).click()
     await expect(page.locator('.graph-flow li')).toHaveCount(5)
     for (const route of ['/', '/docs/']) {
-      for (const name of ['yFiles', 'Ogma']) {
+      for (const name of ['yFiles for HTML', 'Ogma.js']) {
         await page.goto(route)
         await page
           .locator('.compare-links')
-          .getByRole('link', { name: 'vs. ' + name })
+          .getByRole('link', {
+            name: 'GraphSpotlight vs. ' + name,
+            exact: true
+          })
           .click()
         await expect(page.locator('main h1')).toContainText(name)
         await expect(page.locator('main')).toContainText(
-          'The SDK packages are not yet on npm.'
+          'The complete SDK is not yet available on npm.'
         )
+        const image = page.locator('main .comparison-proof img:visible')
+        await expect(image).toHaveCount(1)
+        await expect
+          .poll(() => image.evaluate((element) => element.naturalWidth))
+          .toBeGreaterThan(0)
+        if (name === 'Ogma.js')
+          await expect(
+            page.locator('main .comparison-proof figcaption')
+          ).toContainText('Traced service call')
       }
     }
     await page.goto('/')

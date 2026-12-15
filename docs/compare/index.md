@@ -1,26 +1,44 @@
 # Compare graph visualization libraries
 
-Start with one workflow and one representative dataset. Check whether a user
-can find a dependency, read its direction, and keep their bearings when the
-application loads new data.
+Start with one workflow and a representative dataset. Check whether a user can
+find a dependency, read its direction and keep their bearings after a data update.
 
-| Evaluate                              | When it fits                                                                                                                          |
-| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| [GraphSpotlight](../getting-started/) | You want a Canvas dependency view with built-in layouts, selection, and explicit control over graph updates in TypeScript or React.   |
-| [Sigma.js](./sigma.md)                | Your data already lives in Graphology, or you want a WebGL network renderer with application-managed positions and exploration.       |
-| [Cytoscape.js](./cytoscape.md)        | You need many graph algorithms, headless analysis in Node.js, selector-based styles or an established extension ecosystem.            |
-| [React Flow](./react-flow.md)         | Users build and edit node-based flows in React, with ports, interactive React components inside nodes and an external layout library. |
-| [Ogma](./ogma.md)                     | You want embedded exploration with integrated layouts and transformations, and your team can use a commercial SDK.                    |
-| [yFiles for HTML](./yfiles.md)        | Advanced automatic layout, diagram editing, or vendor engineering support is central to your product.                                 |
+## Commercial SDK comparisons
 
-GraphSpotlight’s library code is public under the MIT license. The SDK packages are not yet on npm. Use matching packages from the
+<div class="comparison-choices comparison-index">
+<div class="comparison-choice">
+
+### [GraphSpotlight vs. yFiles for HTML](./yfiles.md)
+
+Compare dependency investigation, specialist diagram editing and deployment licensing.
+
+</div>
+<div class="comparison-choice">
+
+### [GraphSpotlight vs. Ogma.js](./ogma.md)
+
+Compare app-owned investigation views, WebGL exploration, grouping and distribution terms.
+
+</div>
+</div>
+
+## Other graph SDKs
+
+| Evaluate                              | When it fits                                                                                                             |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| [GraphSpotlight](../getting-started/) | Canvas dependency views with built-in layouts, selection and explicit control over graph updates in TypeScript or React. |
+| [Sigma.js](./sigma.md)                | WebGL network rendering with Graphology or application-managed positions and exploration.                                |
+| [Cytoscape.js](./cytoscape.md)        | Graph algorithms, headless analysis in Node.js, selector-based styles or an established extension ecosystem.             |
+| [React Flow](./react-flow.md)         | Editing node-based flows in React, with ports, interactive React components inside nodes and an external layout library. |
+
+GraphSpotlight’s library code is public under the MIT license. The complete
+SDK is not yet available on npm. Matching packages are available through the
 [preview installation path](../getting-started/isolated-consumers.md#install-a-supplied-preview-in-your-app).
-Budget engineering time for data access, domain rules, accessibility,
-application UI, and testing updates to the SDK.
+Integration still requires engineering time for data access, domain rules,
+accessibility, application UI and SDK upgrades.
 
-Try the same service graph in the [Vanilla or React starter](../getting-started/).
-The comparisons describe vendor capabilities from their documentation. These are workflow comparisons based on documentation, without a cross-library benchmark.
-
-Moving an existing Graphology graph? The
-[Graphology migration guide](../migrations/graphology.md) shows what carries
-over and what your app maps itself.
+The same service graph is available in the
+[Vanilla and React starters](../getting-started/). The
+[Graphology migration guide](../migrations/graphology.md) describes how to map an
+existing graph. The vendor capabilities are based on public documentation.
+The comparisons provide no cross-library benchmark.
