@@ -7,6 +7,7 @@ import { standaloneDemos } from './storybook-inventory.mjs'
 import { applyApiAppearance } from './api-appearance.mjs'
 import { appearanceHead } from './product-appearance-head.mjs'
 import { renderDemoContext } from './demo-context.mjs'
+import { writeHome } from './site-home.mjs'
 import { applySiteMetadata } from './site-metadata.mjs'
 import { createRootRecoveryPage } from './recovery-page.mjs'
 import { sourceViewerHref, writeSourceViewers } from './source-viewer.mjs'
@@ -332,16 +333,7 @@ const sourceViewers = await writeSourceViewers({
 })
 process.stdout.write(`Rendered ${sourceViewers} source viewer pages\n`)
 await writeFile(path.join(output, 'revision.txt'), `${revision}\n`)
-await writeFile(
-  path.join(output, 'index.html'),
-  '<!doctype html><html lang="en"><head><meta charset="utf-8">' +
-    '<meta name="viewport" content="width=device-width, initial-scale=1">' +
-    '<meta name="description" content="Build interactive graphs with TypeScript or React. Trace service calls, try layouts and explore working Canvas examples with source code.">' +
-    '<meta http-equiv="refresh" content="0;url=./gallery/">' +
-    '<title>GraphSpotlight — Interactive graphs for TypeScript and React</title></head><body>' +
-    '<a href="./gallery/">Open GraphSpotlight</a></body></html>\n'
-)
-
+await writeHome(output)
 await applySiteMetadata(output, root)
 
 process.stdout.write(`Assembled standalone site in ${output}\n`)
@@ -446,7 +438,7 @@ async function addDemoIntroduction(
       : ''
   const intro = `<div class="example-introduction">
     <div class="example-bar">
-      <a class="example-brand" href="${siteRoot}gallery/" target="_top" aria-label="GraphSpotlight">
+      <a class="example-brand" href="${siteRoot}" target="_top" aria-label="GraphSpotlight">
         <img class="brand-signature light" src="/docs/brand/lockup-light.svg" alt="" width="431" height="64">
         <img class="brand-signature dark" src="/docs/brand/lockup-dark.svg" alt="" width="431" height="64">
       </a>

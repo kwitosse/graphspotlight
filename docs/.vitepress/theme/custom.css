@@ -229,6 +229,10 @@
   height: auto;
   transform: none;
 }
+/* The decorative layer otherwise intercepts taps in the middle of the demo. */
+.VPHomeHero .image-bg {
+  pointer-events: none;
+}
 .starter-preview {
   display: block;
   overflow: hidden;
@@ -866,4 +870,96 @@
   border-color: transparent;
   padding-inline: 4px;
   text-decoration: underline !important;
+}
+
+/* The overview shares the guides' drawer and responsive content width. */
+.guides-overview .VPHomeHero {
+  margin: 0;
+  padding-block: 40px;
+}
+.guides-overview .VPHomeHero.has-image .text {
+  font-size: clamp(38px, 4.25vw, 66px);
+}
+.guides-overview .compare-links,
+.overview-body {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding-inline: 24px;
+}
+.overview-body {
+  padding-bottom: 72px;
+}
+.guides-overview .compare-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 20px;
+  padding-top: 24px;
+}
+.guides-overview .compare-links a {
+  color: var(--product-accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  padding-block: 10px;
+}
+@media (min-width: 640px) {
+  .guides-overview .compare-links,
+  .overview-body {
+    padding-inline: 48px;
+  }
+}
+@media (min-width: 960px) {
+  .guides-overview .compare-links,
+  .overview-body {
+    padding-inline: 64px;
+  }
+}
+@media (min-width: 960px) and (max-width: 1100px) {
+  .guides-overview .VPHomeHero.has-image .container {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.vp-doc .graph-flow {
+  display: grid;
+  list-style: none;
+  padding: 0;
+  margin-block: 28px;
+  counter-reset: step;
+}
+.vp-doc .graph-flow li {
+  display: grid;
+  grid-template-columns: 36px 1fr;
+  gap: 2px 16px;
+  margin: 0;
+  position: relative;
+  padding-bottom: 22px;
+}
+.graph-flow li::before {
+  counter-increment: step;
+  content: '0' counter(step);
+  display: grid;
+  place-items: center;
+  background: var(--product-active);
+  border: 1px solid var(--product-accent);
+  border-radius: 50%;
+  color: var(--product-accent);
+  font: 600 14px var(--product-mono);
+  height: 36px;
+}
+.graph-flow li:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  left: 17px;
+  top: 36px;
+  bottom: 0;
+  width: 2px;
+  background: var(--product-accent);
+}
+.graph-flow strong {
+  align-self: center;
+}
+.graph-flow span {
+  grid-column: 2;
+  color: var(--product-muted);
 }

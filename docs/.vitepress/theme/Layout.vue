@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import siteLinks from '../../../examples/shared/site-links.json'
-import DefaultTheme from 'vitepress/theme'
+import DefaultTheme, { VPHomeFeatures, VPHomeHero } from 'vitepress/theme'
 import DocsSidebar from './components/DocsSidebar.vue'
 import starterPreview from '../../../examples/gallery/previews/vanilla-quick-start.webp'
 import { useData, useRoute } from 'vitepress'
@@ -120,36 +120,56 @@ onUnmounted(() => {
         <span v-if="group && group !== page.title">{{ group }}</span>
       </nav>
     </template>
-    <template #home-hero-image>
-      <a
-        class="starter-preview"
-        href="/vanilla/quick-start/index.html"
-        target="_self"
-      >
-        <span class="starter-title"
-          ><svg
-            aria-hidden="true"
-            viewBox="0 0 24 24"
-            width="19"
-            height="19"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-          >
-            <circle cx="5" cy="12" r="3" />
-            <circle cx="18" cy="5" r="3" />
-            <circle cx="18" cy="19" r="3" />
-            <path d="M8 11l7-5M8 13l7 5" /></svg
-          >Service dependencies</span
+    <template #page-top>
+      <main v-if="page.relativePath === 'index.md'" class="guides-overview">
+        <VPHomeHero :image="starterPreview">
+          <template #home-hero-image>
+            <a
+              class="starter-preview"
+              href="/vanilla/quick-start/index.html"
+              target="_self"
+            >
+              <span class="starter-title"
+                ><svg
+                  aria-hidden="true"
+                  viewBox="0 0 24 24"
+                  width="19"
+                  height="19"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                >
+                  <circle cx="5" cy="12" r="3" />
+                  <circle cx="18" cy="5" r="3" />
+                  <circle cx="18" cy="19" r="3" />
+                  <path d="M8 11l7-5M8 13l7 5" /></svg
+                >Service dependencies</span
+              >
+              <img
+                :src="starterPreview"
+                width="640"
+                height="360"
+                alt="Gateway connects to Orders, which connects to Database"
+              />
+              <span>Vanilla quick start <strong>Open demo →</strong></span>
+            </a>
+          </template>
+        </VPHomeHero>
+        <VPHomeFeatures />
+        <nav
+          v-if="page.frontmatter.comparisons?.length"
+          class="compare-links"
+          aria-label="Compare"
         >
-        <img
-          :src="starterPreview"
-          width="640"
-          height="360"
-          alt="Gateway connects to Orders, which connects to Database"
-        />
-        <span>Vanilla quick start <strong>Open demo →</strong></span>
-      </a>
+          <strong>Compare</strong>
+          <a
+            v-for="item in page.frontmatter.comparisons"
+            :key="item.href"
+            :href="item.href"
+            >vs. {{ item.name }}</a
+          >
+        </nav>
+      </main>
     </template>
     <template #nav-bar-content-after>
       <nav class="docs-primary" aria-label="Primary">

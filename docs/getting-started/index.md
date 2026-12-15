@@ -26,14 +26,10 @@ for a new project or an existing app.
 
 ## Build from a source checkout
 
-The `@graphspotlight/*` packages are not published to npm. Building from source
-requires access to the private repository. Package versions remain `0.0.0`.
-The library workspace uses the MIT license; registry publication
-and public source access remain separate release gates. Do not copy an
-`npm install @graphspotlight/...` command from an old preview page; it cannot install
-the current workspace packages from the public registry.
+The GraphSpotlight repository is public. The `@graphspotlight/*` packages
+are not yet published on npm. To try the SDK today, use the source checkout.
 
-With an authorized checkout, use Node.js 22.13 or newer and pnpm 11.7.0:
+Run these commands at the repository root with Node.js 22.13 or newer and pnpm 11.7.0.
 
 ```bash
 pnpm install --frozen-lockfile

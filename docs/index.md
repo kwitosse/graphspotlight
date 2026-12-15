@@ -1,5 +1,7 @@
 ---
-layout: home
+layout: page
+title: Developer guides
+aside: false
 
 hero:
   name: Developer guides
@@ -10,8 +12,8 @@ hero:
       text: Create your first graph
       link: /getting-started/
     - theme: alt
-      text: Browse examples
-      link: /examples/
+      text: How it works
+      link: /concepts/how-it-works.html
 
 features:
   - title: Load your data
@@ -25,6 +27,8 @@ features:
     link: /guides/interactions.html
 ---
 
+<div class="vp-doc overview-body">
+
 ## Choose a path
 
 <div class="start-paths">
@@ -34,13 +38,16 @@ features:
 
 ## Preview availability
 
-You can try the examples here. The packages are in [private preview](/project-status.html)
-and are not published on npm. To use GraphSpotlight in your own app,
-[install matching preview tarballs](/getting-started/isolated-consumers.html#run-the-starter-in-a-new-project).
-With repository access you can also [build from source](/getting-started/#build-from-a-source-checkout).
+The source is public. The SDK packages are not yet on npm.
+[Build from source](/getting-started/#build-from-a-source-checkout) or
+[install matching preview tarballs](/getting-started/isolated-consumers.html#install-a-supplied-preview-in-your-app)
+if you already have them. See [project status](/project-status.html) for supported workflows.
 
 ## Reference
 
+- [Browse examples](/examples/) to find a working graph for your use case.
 - [Find an API by task](/api/tasks.html) and check the exact signature.
 - [Use Node, SSR and precomputed layouts](/headless-artifacts.html) outside the browser.
 - [Read the JSON contracts and executable recipe](/concepts/machine-readable-docs.html) or open the [agent discovery index](/agents.html).
+
+</div>

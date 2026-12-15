@@ -73,8 +73,9 @@ test('curated sitemap excludes source/evidence/private and API details, without 
     )
     assert.doesNotMatch(withMetadata(page, file), /noindex/)
   }
-  assert.equal(isSitemapRoute('index.html'), false)
-  assert.equal(canonicalFor('index.html'), `${SITE_ORIGIN}/gallery/`)
+  assert.equal(isSitemapRoute('index.html'), true)
+  assert.equal(canonicalFor('index.html'), `${SITE_ORIGIN}/`)
+  assert.equal(canonicalFor('gallery/index.html'), `${SITE_ORIGIN}/gallery/`)
   assert.equal(canonicalFor('docs/index.html'), `${SITE_ORIGIN}/docs/`)
 })
 
@@ -118,7 +119,7 @@ test('assembles actual routes/assets and leaves evidence bytes intact', async ()
       files.filter(isSitemapRoute).sort().map(canonicalFor)
     )
     const sitemap = await readFile(path.join(output, 'sitemap.xml'), 'utf8')
-    assert.equal([...sitemap.matchAll(/<loc>/g)].length, 4)
+    assert.equal([...sitemap.matchAll(/<loc>/g)].length, 5)
     assert.doesNotMatch(sitemap, /evidence|source|classes|private/)
     assert.equal(
       await readFile(path.join(output, 'docs/evidence/run/index.html'), 'utf8'),
