@@ -138,7 +138,7 @@ def audit(tree, pins):
         require(digest(tree["public/" + name]) == sha, f"Unreviewed sample {name}")
     for name, data in tree.items():
         relative = name.removeprefix("public/")
-        if pins.get("profile") == compact.PROFILE and relative in compact.CHECKED:
+        if pins.get("profile") == compact.PROFILE and relative in compact.REQUIRED:
             data = compact.checked_html(relative, data)
         require(not FORBIDDEN.search(data), f"Held marker in {name}")
         if name.endswith((".js", ".html", ".txt", ".svg", ".css", ".json", ".csv")):

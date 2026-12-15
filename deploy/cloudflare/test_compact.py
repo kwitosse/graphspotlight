@@ -49,6 +49,15 @@ class CompactTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     compact.checked_html(name, page([]))
 
+    def test_demos_and_build_guides_use_only_reviewed_links(self):
+        for route, _, guide in compact.CARDS:
+            for name in (route + "index.html", "docs/" + guide.split("#")[0]):
+                links = {"https://openfreemap.org/"} if route.startswith("geo-") and name.startswith("docs/") else set()
+                with self.subTest(name=name):
+                    self.assertEqual(compact.checked_html(name, page(links)), page(links))
+                    with self.assertRaises(ValueError):
+                        compact.checked_html(name, page(links | {"https://unreviewed.example/"}))
+
     def test_exempt_only_literal_links_on_two_pages(self):
         for name in compact.SHOWCASES:
             self.assertIsNone(FORBIDDEN.search(compact.checked_html(name, self.showcase)))

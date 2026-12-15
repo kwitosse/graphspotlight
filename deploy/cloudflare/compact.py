@@ -54,9 +54,16 @@ CITATIONS = {
     },
 }
 COMPARE = {f"docs/compare/{slug}.html": urls for slug, urls in CITATIONS.items()}
-CHECKED = {*SHOWCASES, *COMPARE, GUIDE, "docs/index.html", STATUS, "docs/getting-started/index.html"}
-REQUIRED = {*CHECKED, *(route + "index.html" for route, _, _ in CARDS),
-            *("docs/" + guide.split("#")[0] for _, _, guide in CARDS)}
+REQUIRED = {
+    *SHOWCASES, *COMPARE, GUIDE, STATUS, "docs/index.html", "docs/getting-started/index.html",
+    *(route + "index.html" for route, _, _ in CARDS),
+    *("docs/" + guide.split("#")[0] for _, _, guide in CARDS),
+}
+EXTERNAL = {
+    **COMPARE,
+    **{name: SOURCES for name in SHOWCASES},
+    "docs/guides/geographic-infrastructure.html": {"https://openfreemap.org/"},
+}
 
 
 def check_shared_notices(modules, notices):
@@ -90,7 +97,7 @@ def checked_html(name, data):
     parser = Links()
     parser.feed(data.decode())
     parser.close()
-    expected = SOURCES if name in SHOWCASES else COMPARE.get(name, set())
+    expected = EXTERNAL.get(name, set())
     external = set()
     local = set()
     for href in parser.hrefs:
