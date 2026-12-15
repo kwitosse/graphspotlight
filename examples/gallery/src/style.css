@@ -1418,6 +1418,7 @@ html {
 }
 .scenes article:hover,
 .scenes article:focus-within,
+.scenes a:hover,
 .example-row:focus-within,
 .example-row:hover {
   border-color: var(--color-secondary);
