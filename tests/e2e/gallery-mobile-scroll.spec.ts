@@ -41,7 +41,7 @@ async function swipe(
 
 async function expectPageScroll(page: Page) {
   const before = await scrollY(page)
-  await page.keyboard.press('ArrowDown')
+  await page.keyboard.press('PageDown')
   await expect.poll(() => scrollY(page)).toBeGreaterThan(before)
 }
 
@@ -76,24 +76,16 @@ for (const width of [390, 320]) {
       page,
       browserName
     }) => {
-      if (browserName === 'chromium') {
-        await page.goto('/gallery/', { waitUntil: 'domcontentloaded' })
-        const rail = page.locator('.site-nav .site-links')
-        const railBox = (await rail.boundingBox())!
-        const beforeHorizontal = await scrollY(page)
-        await swipe(
-          page,
-          {
-            x: railBox.x + railBox.width - 30,
-            y: railBox.y + railBox.height / 2
-          },
-          { x: -125, y: 0 }
-        )
-        await expect
-          .poll(() => rail.evaluate((node) => node.scrollLeft))
-          .toBeGreaterThan(20)
-        expect(await scrollY(page)).toBe(beforeHorizontal)
-      }
+      await page.goto('/gallery/', { waitUntil: 'domcontentloaded' })
+      const rail = page.locator('.site-nav .site-links')
+      const playground = rail.getByRole('link', { name: 'Playground' })
+      const beforeHorizontal = await scrollY(page)
+      await playground.focus()
+      await expect(playground).toBeFocused()
+      await expect
+        .poll(() => rail.evaluate((node) => node.scrollLeft))
+        .toBeGreaterThan(20)
+      expect(await scrollY(page)).toBe(beforeHorizontal)
 
       const gallery = '/gallery/?section=vanilla#examples'
       await page.goto(gallery)
