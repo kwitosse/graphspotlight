@@ -1,5 +1,6 @@
 """Prepare a closed, asset-only Wrangler input from a reviewed, filtered release."""
 import argparse
+import compact
 import hashlib
 import io
 import json
@@ -54,7 +55,8 @@ def url_path(name):
     return "/" + name.removesuffix(".html")
 
 
-def read_manifest(data):
+def read_manifest(data, profile=None):
+    require(profile in (None, compact.PROFILE), "Unrecognized website profile")
     files = {}
     for line in data.decode("ascii").splitlines():
         match = re.fullmatch(r"([0-9a-f]{64})  ([\w@+./-]+)", line, re.ASCII)
@@ -62,13 +64,19 @@ def read_manifest(data):
         sha, name = match.groups()
         require(all(s and not s.startswith(".") for s in name.split("/")), "Unsafe path")
         require(name not in files and Path(name).suffix in SUFFIXES, f"Unexpected file {name}")
-        require(not name.startswith(("source/", "research/", "raw/", "evidence/", "docs/compare/"))
+        require(not name.startswith(("source/", "research/", "raw/", "evidence/"))
+                and (name != compact.STATUS or profile == compact.PROFILE)
+                and name.casefold() != "docs/compare.html"
+                and (not name.casefold().startswith("docs/compare/") or
+                     (profile == compact.PROFILE and name in compact.COMPARE))
                 and name not in {"storybook/coverage.json", "storybook/project.json", "source-viewer.js"},
                 f"Held path {name}")
         files[name] = sha
     require(len(files) <= MAX_FILES, "Too many assets")
     require(REQUIRED <= files.keys(), f"Missing entry points {REQUIRED - files.keys()}")
     require(len({url_path(name) for name in files}) == len(files), "Ambiguous route")
+    if profile == compact.PROFILE:
+        require(compact.REQUIRED <= files.keys(), "Incomplete compact website")
     return files
 
 
@@ -83,7 +91,7 @@ def _stage_filtered(archive, manifest, output, reviewed, canonical=None):
     hashes = manifest.read_bytes()
     require(digest(payload) == reviewed["archive_sha256"], "Unreviewed archive")
     require(digest(hashes) == reviewed["manifest_sha256"], "Unreviewed manifest")
-    expected = read_manifest(hashes)
+    expected = read_manifest(hashes, reviewed.get("profile"))
     names = set()
     assets = {}
     total = pages = links = 0
@@ -152,7 +160,7 @@ def build(archive, manifest, output, reviewed, canonical=None):
         root = stage / "public"
         original = {p.relative_to(root).as_posix(): p.read_bytes()
                     for p in root.rglob("*") if p.is_file()}
-        files = correct(original, reviewed["origin"])
+        files = correct(original, reviewed["origin"], reviewed.get("profile"))
         for name in original.keys() - files.keys():
             (root / name).unlink()
         for name, data in files.items():

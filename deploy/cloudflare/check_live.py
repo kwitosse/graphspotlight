@@ -1,5 +1,6 @@
 """Post-deployment HTTPS smoke against the one approved origin. No credentials."""
 import http.client
+import compact
 import sys
 from pathlib import Path
 
@@ -13,8 +14,13 @@ def smoke(site):
     targets = ["revision.txt", "robots.txt", "index.html", "docs/index.html", "docs/api/reference/index.html",
                "gallery/index.html", "storybook/index.html", "storybook/iframe.html", "storybook/index.json",
                "geo-maplibre/react/index.html", "geo-maplibre/vanilla/index.html", worker.relative_to(site).as_posix()]
-    for name in targets + list(MISSING):
-        missing = name in MISSING
+    negatives = list(MISSING)
+    if (site / compact.GUIDE).is_file():
+        targets.extend(sorted(compact.REQUIRED))
+    else:
+        negatives.append("/docs/compare/")
+    for name in targets + negatives:
+        missing = name in negatives
         http.request("GET", name if missing else url_path(name))
         response = http.getresponse()
         body = response.read()

@@ -1,5 +1,6 @@
 """Check the exact staged bytes through Wrangler's loopback server only."""
 import http.client
+import compact
 import sys
 from pathlib import Path
 from urllib.parse import quote, urlsplit, urljoin
@@ -7,7 +8,7 @@ from urllib.parse import quote, urlsplit, urljoin
 from prepare import digest, require, url_path
 
 MISSING = (
-    "/source/", "/source-viewer.js", "/docs/getting-started/react.md", "/docs/compare/",
+    "/source/", "/source-viewer.js", "/docs/getting-started/react.md", "/docs/compare/unreviewed",
     "/docs/decisions/", "/docs/launch-checklist.html", "/docs/api/reference/media/main.ts",
     "/vanilla/first-graph/source.tar", "/geo-maplibre/source.tar", "/storybook/coverage.json",
     "/storybook/project.json", "/storybook/assets/iframe.js.map", "/storybook/.storybook/manager.ts",
@@ -53,6 +54,8 @@ def check(manifest):
         "/geo-maplibre/react/index.html": "geo-maplibre/react/index.html",
         "/geo-maplibre/vanilla/index.html": "geo-maplibre/vanilla/index.html",
     }
+    if compact.GUIDE in files:
+        deep_links.update({"/" + n: n for n in compact.REQUIRED})
     for route, name in deep_links.items():
         query = urlsplit(route).query
         target = url_path(name) + ("?" + query if query else "")
@@ -65,10 +68,11 @@ def check(manifest):
             require(urlsplit(route).query == query, f"Lost query for {name}")
         require(route == target, f"Unexpected redirect for {name}")
         request(route, 200, name)
-    for route in MISSING:
+    missing = MISSING if compact.GUIDE in files else (*MISSING, "/docs/compare/")
+    for route in missing:
         request(route, 404, "docs/404.html" if route.startswith("/docs/") else "404.html")
     client.close()
-    print(f"Verified {len(files)} assets, {len(deep_links)} deep links, {len(MISSING)} HTTP 404s")
+    print(f"Verified {len(files)} assets, {len(deep_links)} deep links, {len(missing)} HTTP 404s")
 
 
 if __name__ == "__main__":
