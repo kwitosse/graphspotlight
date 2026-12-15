@@ -1,6 +1,5 @@
 """Check the exact staged bytes through Wrangler's loopback server only."""
 import http.client
-import json
 import sys
 from pathlib import Path
 from urllib.parse import quote, urlsplit, urljoin
@@ -17,9 +16,12 @@ MISSING = (
 )
 
 
-def check(stage):
-    receipt = json.loads((stage / "receipt.json").read_text())
-    files = receipt["assets"]
+def check(manifest):
+    files = {}
+    for line in manifest.read_text().splitlines():
+        sha, path = line.split("  ")
+        if path.startswith("public/") and path != "public/_headers":
+            files[path[7:]] = sha
     client = http.client.HTTPConnection("127.0.0.1", 8787, timeout=20)
 
     def request(route, status, asset=None):

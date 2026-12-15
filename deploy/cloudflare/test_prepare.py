@@ -44,7 +44,7 @@ class ReleaseTests(unittest.TestCase):
                     manifest_sha256=prepare.digest(self.manifest.read_bytes()))
 
     def stage(self, receipt, canonical=None):
-        return prepare.build(self.archive, self.manifest, self.output, receipt, canonical)
+        return prepare._stage_filtered(self.archive, self.manifest, self.output, receipt, canonical)
 
     def reject(self, receipt):
         with self.assertRaises(ValueError):
@@ -54,7 +54,8 @@ class ReleaseTests(unittest.TestCase):
     def test_no_routes_no_previews_and_separate_output(self):
         receipt = self.package()
         self.stage(receipt)
-        config = json.loads((self.output / "wrangler.json").read_text())
+        self.assertFalse((self.output / "wrangler.json").exists())
+        config = json.loads((prepare.HERE / "worker.json").read_text())
         self.assertEqual(set(config), {"name", "compatibility_date", "workers_dev", "preview_urls", "assets"})
         self.assertFalse(config["workers_dev"])
         self.assertFalse(config["preview_urls"])
