@@ -8,17 +8,26 @@ test.use({
 
 const scrollY = (page: Page) => page.evaluate(() => window.scrollY)
 
-async function swipeUp(page: Page, x: number, y: number) {
+async function swipe(
+  page: Page,
+  start: { x: number; y: number },
+  delta: { x: number; y: number }
+) {
   const session = await page.context().newCDPSession(page)
   try {
     await session.send('Input.dispatchTouchEvent', {
       type: 'touchStart',
-      touchPoints: [{ x, y }]
+      touchPoints: [start]
     })
     for (let step = 1; step <= 8; step++) {
       await session.send('Input.dispatchTouchEvent', {
         type: 'touchMove',
-        touchPoints: [{ x, y: y - step * 18 }]
+        touchPoints: [
+          {
+            x: start.x + (delta.x * step) / 8,
+            y: start.y + (delta.y * step) / 8
+          }
+        ]
       })
     }
     await session.send('Input.dispatchTouchEvent', {
@@ -54,9 +63,107 @@ for (const width of [390, 320]) {
       if (browserName === 'chromium') {
         const box = (await canvas.boundingBox())!
         const before = await scrollY(page)
-        await swipeUp(page, box.x + box.width / 2, box.y + box.height * 0.8)
+        await swipe(
+          page,
+          { x: box.x + box.width / 2, y: box.y + box.height * 0.8 },
+          { x: 0, y: -144 }
+        )
         await expect.poll(() => scrollY(page)).toBeGreaterThan(before + 80)
       }
+    })
+
+    test('chapter navigation jumps from Basic Vanilla Graph without taking over touch scrolling', async ({
+      page,
+      browserName
+    }) => {
+      if (browserName === 'chromium') {
+        await page.goto('/gallery/', { waitUntil: 'domcontentloaded' })
+        const rail = page.locator('.site-nav .site-links')
+        const railBox = (await rail.boundingBox())!
+        const beforeHorizontal = await scrollY(page)
+        await swipe(
+          page,
+          {
+            x: railBox.x + railBox.width - 30,
+            y: railBox.y + railBox.height / 2
+          },
+          { x: -125, y: 0 }
+        )
+        await expect
+          .poll(() => rail.evaluate((node) => node.scrollLeft))
+          .toBeGreaterThan(20)
+        expect(await scrollY(page)).toBe(beforeHorizontal)
+      }
+
+      const gallery = '/gallery/?section=vanilla#examples'
+      await page.goto(gallery)
+
+      const jump = page.getByRole('form', { name: 'Navigate example chapters' })
+      const picker = jump.getByLabel('Jump to chapter')
+      const go = jump.getByRole('button', { name: 'Go to chapter' })
+      const task = page.getByLabel('Browse by task')
+      const basicCard = page.locator('[data-example-id="vanilla-basic"]')
+      const basicLink = basicCard.getByRole('link', { name: /^Open example:/ })
+
+      await task.selectOption('first-graph')
+      await expect(jump).toBeHidden()
+      await expect(basicCard).toBeVisible()
+      await task.selectOption('')
+      await expect(page).toHaveURL(/section=vanilla#examples$/)
+      const cardHeading = basicCard.getByRole('heading')
+      await cardHeading.scrollIntoViewIfNeeded()
+      await expect(jump).toBeInViewport({ ratio: 1 })
+
+      const idleBorder = await basicCard.evaluate(
+        (node) => getComputedStyle(node).borderTopColor
+      )
+      await cardHeading.tap()
+      await expect(basicCard).toHaveCSS('border-top-color', idleBorder)
+      await basicLink.focus()
+      await expect(basicLink).toBeFocused()
+      await expect(basicCard).not.toHaveCSS('border-top-color', idleBorder)
+
+      await picker.focus()
+      const start = await scrollY(page)
+      await picker.selectOption('style')
+      await expect(picker).toBeFocused()
+      expect(await scrollY(page)).toBe(start)
+      await page.keyboard.press('Tab')
+      await expect(go).toBeFocused()
+      await page.keyboard.press('Enter')
+      const design = page.getByRole('heading', {
+        name: 'Design nodes and links'
+      })
+      await expect(design).toBeFocused()
+      await expect(design).toBeInViewport()
+      expect(await scrollY(page)).toBeLessThan(start - 500)
+      expect((await design.boundingBox())!.y).toBeGreaterThanOrEqual(
+        (await jump.boundingBox())!.y + (await jump.boundingBox())!.height
+      )
+
+      await picker.selectOption('first-graph')
+      await go.tap()
+      const integrate = page.getByRole('heading', {
+        name: 'Integrate with your app'
+      })
+      await expect(integrate).toBeFocused()
+      await expect(integrate).toBeInViewport()
+      await expect(page).toHaveURL(/section=vanilla#examples$/)
+
+      if (browserName === 'chromium') {
+        const beforeVertical = await scrollY(page)
+        await swipe(page, { x: width - 3, y: 620 }, { x: 0, y: -174 })
+        await expect
+          .poll(() => scrollY(page))
+          .toBeGreaterThan(beforeVertical + 80)
+        await expect(jump).toBeInViewport({ ratio: 1 })
+      }
+
+      await basicLink.tap()
+      await expect(page.locator('body')).toHaveAttribute(
+        'data-example-id',
+        'vanilla-basic'
+      )
     })
 
     test(`examples scroll in the page and return to the same card at ${width}px`, async ({
@@ -133,3 +240,36 @@ for (const width of [390, 320]) {
     })
   })
 }
+
+test.describe('desktop gallery', () => {
+  test.use({
+    hasTouch: false,
+    isMobile: false,
+    viewport: { width: 1440, height: 900 }
+  })
+
+  test('retains the chapter links beside the example cards', async ({
+    page
+  }) => {
+    await page.goto('/gallery/#examples')
+    await expect(
+      page.getByRole('form', { name: 'Navigate example chapters' })
+    ).toBeHidden()
+    const chapter = page.locator('#chapter-first-graph')
+    await chapter.getByRole('link', { name: 'Filters ↑' }).click()
+    await expect(
+      page.getByRole('heading', { name: 'Example library' })
+    ).toBeInViewport()
+    const card = chapter.locator('[data-example-id="vanilla-basic"]')
+    const idleBorder = await card.evaluate(
+      (node) => getComputedStyle(node).borderTopColor
+    )
+    await card.hover()
+    await expect(card).not.toHaveCSS('border-top-color', idleBorder)
+    await card.getByRole('link', { name: /^Open example:/ }).click()
+    await expect(page.locator('body')).toHaveAttribute(
+      'data-example-id',
+      'vanilla-basic'
+    )
+  })
+})

@@ -363,6 +363,20 @@
           role="group"
           aria-label="GraphSpotlight examples"
         >
+          <form
+            class="catalog-jump"
+            aria-label="Navigate example chapters"
+            hidden
+          >
+            <label for="chapter-jump" class="sr-only">Jump to chapter</label>
+            <select id="chapter-jump">
+              <option value="">Jump to chapter</option>
+              <!-- gallery-jumpOptions -->
+            </select>
+            <button type="submit" aria-label="Go to chapter" disabled>
+              Go
+            </button>
+          </form>
           <p class="empty-state" hidden>
             No examples match these filters. Try a shorter search, choose
             another task, platform or feature, or reset filters.
