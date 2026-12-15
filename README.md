@@ -228,6 +228,6 @@ command records the clip.
 </details>
 
 [Contributing](CONTRIBUTING.md) · [Agent guide](AGENTS.md) ·
-[Release checklist](docs/launch-checklist.md) · [MIT License](LICENSE)
+[Development changelog](CHANGELOG.md) · [Release checklist](docs/launch-checklist.md) · [MIT License](LICENSE)
 
 Third-party notices apply to the corresponding code and assets.
