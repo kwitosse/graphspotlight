@@ -232,6 +232,8 @@ jobs:
           git diff --exit-code -- "$asset"
       - run: pnpm storybook:smoke
       - run: pnpm storybook:consumer:check
+      # Hosted PRs retain the coverage job summary and test results only.
+      # Never archive the raw site or PR-controlled evidence directories.
       - if: ${{ !cancelled() }}
         run: pnpm storybook:coverage
       - name: Preserve private Storybook and site evidence
@@ -276,18 +278,3 @@ jobs:
             cat "$destination/SHA256SUMS"
             printf '~~~\n'
           } >> "$GITHUB_STEP_SUMMARY"
-      - if: ${{ !cancelled() && runner.environment == 'github-hosted' }}
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        with:
-          name: storybook-evidence-${{ github.event.pull_request.head.sha }}
-          path: |
-            dist/storybook-evidence/
-            dist/site/storybook/coverage.json
-            dist/site/storybook/index.json
-          if-no-files-found: ignore
-      - if: ${{ runner.environment == 'github-hosted' }}
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        with:
-          name: site-${{ github.event.pull_request.head.sha }}
-          path: dist/site/
-          if-no-files-found: error
