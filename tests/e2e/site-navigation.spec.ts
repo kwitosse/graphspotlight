@@ -95,7 +95,7 @@ test.describe('complete site navigation', () => {
         await expect(page).toHaveURL('/docs/compare/' + slug + '.html')
         await expect(page.locator('h1')).toContainText(name)
         await expect(page.locator('main')).toContainText(
-          'The SDK packages are not yet on npm.'
+          'The complete SDK is not yet available on npm.'
         )
         await page.goBack()
       }
