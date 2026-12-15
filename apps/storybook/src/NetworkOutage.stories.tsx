@@ -10,7 +10,7 @@ export default {
 }
 
 export const SimulateOutages = {
-  name: 'Simulate network outages',
+  name: 'Reroute a depot trip',
   render: () => (
     <Chrome>
       <NetworkOutage onGraphReady={inspectOutageView} />

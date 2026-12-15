@@ -63,7 +63,7 @@ test.describe('GraphSpotlight landing page', () => {
     ).toBeVisible()
     await expect(page.locator('#hero-graph')).toBeVisible()
     await expect(page.locator('#quickstart')).toContainText(
-      'unpublished private preview'
+      'The repository is public. The SDK packages are not yet published on npm.'
     )
     await expect(page.locator('#examples-list')).toContainText(
       'Pass a graph as React props'

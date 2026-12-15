@@ -40,6 +40,12 @@ test.describe('complete site navigation', () => {
       await page.setViewportSize({ width, height: 844 })
       await page.goto('/')
       await expect(page).toHaveURL('/')
+      await expect(page.locator('.preview-note')).toHaveText(
+        'Public source · Not on npm yet'
+      )
+      await expect(page.locator('.showcase-context')).toContainText(
+        'Each app defines its own data and rules.'
+      )
       await expect(page.locator('#hero-graph')).toHaveAttribute(
         'data-ready',
         'true'
@@ -72,6 +78,41 @@ test.describe('complete site navigation', () => {
       ).toBeLessThanOrEqual(width)
     })
   }
+
+  test('Home, docs and comparisons distinguish public source from npm availability', async ({
+    page
+  }) => {
+    for (const route of ['/', '/docs/']) {
+      await page.goto(route)
+      for (const [name, slug] of [
+        ['yFiles', 'yfiles'],
+        ['Ogma', 'ogma']
+      ]) {
+        await page
+          .locator('.compare-links')
+          .getByRole('link', { name: 'vs. ' + name })
+          .click()
+        await expect(page).toHaveURL('/docs/compare/' + slug + '.html')
+        await expect(page.locator('h1')).toContainText(name)
+        await expect(page.locator('main')).toContainText(
+          'The SDK packages are not yet on npm.'
+        )
+        await page.goBack()
+      }
+    }
+    await page.goto('/')
+    await page.getByRole('link', { name: 'Get started', exact: true }).click()
+    await expect(page.locator('main')).toContainText(
+      'The GraphSpotlight repository is public.'
+    )
+    await expect(page.locator('main')).toContainText('not yet published on npm')
+    await page.goto('/')
+    await page.locator('.preview-note').click()
+    await expect(page.locator('main')).toContainText(
+      'The source repository is public.'
+    )
+    await expect(page.locator('main')).toContainText('not yet published on npm')
+  })
 
   test('the featured depot example reroutes and resets using its visible controls', async ({
     page

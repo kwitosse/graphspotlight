@@ -75,12 +75,19 @@ function setupExampleCatalog(
   )
   const features = Array.from(featureSelect.options, (option) => option.value)
   const emptyState = container.querySelector<HTMLElement>('.empty-state')!
+  const chapterJump = container.querySelector<HTMLFormElement>('.catalog-jump')!
+  const chapterSelect = chapterJump.querySelector('select')!
+  const chapterGo = chapterJump.querySelector('button')!
+  const chapterOptions = new Map(
+    Array.from(chapterSelect.options, (option) => [option.value, option])
+  )
   let activeSection = ''
   let editingSearch = false
 
   const groups = sections.map((element) => {
     const task = element.dataset.task!
-    const taskLabel = element.querySelector('h3')!.textContent
+    const heading = element.querySelector('h3')!
+    const taskLabel = heading.textContent
     const list = element.querySelector('.example-grid')!
     const cards = [
       ...list.querySelectorAll<HTMLElement>('[data-example-id]')
@@ -104,7 +111,7 @@ function setupExampleCatalog(
       attachPreview(card)
       return { element: card, section, featureIds, searchableText }
     })
-    return { task, element, list, cards }
+    return { task, element, heading, list, cards }
   })
 
   const buttons = [
@@ -118,6 +125,21 @@ function setupExampleCatalog(
     })
     button.disabled = false
     return { section, button }
+  })
+
+  chapterSelect.addEventListener('change', () => {
+    chapterGo.disabled = !chapterSelect.value
+  })
+  chapterJump.addEventListener('submit', (event) => {
+    event.preventDefault()
+    const group = groups.find(
+      ({ task, element }) => task === chapterSelect.value && !element.hidden
+    )
+    if (!group) return
+    group.heading.focus({ preventScroll: true })
+    group.heading.scrollIntoView({ block: 'start', behavior: 'instant' })
+    chapterSelect.value = ''
+    chapterGo.disabled = true
   })
 
   for (const select of [taskSelect, featureSelect])
@@ -194,6 +216,7 @@ function setupExampleCatalog(
       query || activeSection || feature || taskSelect.value
     )
     let count = 0
+    let visibleChapters = 0
     for (const { task, element, list, cards } of groups) {
       const visibleCards = cards.filter((card) => {
         const visible =
@@ -213,8 +236,16 @@ function setupExampleCatalog(
         else list.insertBefore(card.element, next)
       }
       element.hidden = visibleCards.length === 0
+      const option = chapterOptions.get(task)!
+      option.disabled = option.hidden = element.hidden
+      if (!element.hidden) visibleChapters++
       count += visibleCards.length
     }
+    const hideJump = visibleChapters < 2
+    if (hideJump && chapterJump.contains(document.activeElement)) search.focus()
+    chapterJump.hidden = hideJump
+    if (chapterSelect.selectedOptions[0]?.disabled) chapterSelect.value = ''
+    chapterGo.disabled = !chapterSelect.value
     emptyState.hidden = count > 0
     const message = `${count} ${count === 1 ? 'example' : 'examples'}`
     if (resultCount.textContent?.trim() !== message)

@@ -38,10 +38,10 @@ features:
 
 ## Preview availability
 
-You can try the examples here. The packages are in [private preview](/project-status.html)
-and are not published on npm. To use GraphSpotlight in your own app,
-[install matching preview tarballs](/getting-started/isolated-consumers.html#run-the-starter-in-a-new-project).
-With repository access you can also [build from source](/getting-started/#build-from-a-source-checkout).
+The source is public. The SDK packages are not yet on npm.
+[Build from source](/getting-started/#build-from-a-source-checkout) or
+[install matching preview tarballs](/getting-started/isolated-consumers.html#install-a-supplied-preview-in-your-app)
+if you already have them. See [project status](/project-status.html) for supported workflows.
 
 ## Reference
 

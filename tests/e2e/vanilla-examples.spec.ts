@@ -48,7 +48,7 @@ const canonicalPages = new Map([
     'vanilla-what-if',
     {
       title: 'GraphSpotlight What-if Network Outages',
-      heading: 'Simulate network outages'
+      heading: 'Reroute a depot trip'
     }
   ],
   [

@@ -13,7 +13,7 @@ application loads new data.
 | [Ogma](./ogma.md)                     | You want embedded exploration with integrated layouts and transformations, and your team can use a commercial SDK.                    |
 | [yFiles for HTML](./yfiles.md)        | Advanced automatic layout, diagram editing, or vendor engineering support is central to your product.                                 |
 
-GraphSpotlight’s own library code uses the MIT license. The SDK is in private preview. Use matching packages from the
+GraphSpotlight’s library code is public under the MIT license. The SDK packages are not yet on npm. Use matching packages from the
 [preview installation path](../getting-started/isolated-consumers.md#install-a-supplied-preview-in-your-app).
 Budget engineering time for data access, domain rules, accessibility,
 application UI, and testing updates to the SDK.

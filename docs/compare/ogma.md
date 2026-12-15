@@ -16,7 +16,7 @@ GraphSpotlight separates [views](../concepts/composable-views.md) from the sourc
 
 Run the same group, expand and inspect sequence on your own data in both tools. Check whether a user can get from an aggregate back to the exact source record after an update.
 
-Linkurious distinguishes [trial and licensed builds](https://doc.linkurious.com/ogma/latest/tutorials/getting-started/install.html#trial-and-licensed-builds). Confirm distribution and support terms for your deployment. GraphSpotlight’s own code uses MIT and its SDK is in private preview. Your team maintains the integration and tests upgrades.
+Linkurious distinguishes [trial and licensed builds](https://doc.linkurious.com/ogma/latest/tutorials/getting-started/install.html#trial-and-licensed-builds). Confirm distribution and support terms for your deployment. GraphSpotlight’s library code is public under the MIT license. The SDK packages are not yet on npm. Your team maintains the integration and tests upgrades.
 
 The Ogma capabilities here come from Linkurious documentation. This comparison includes no performance measurements.
 
