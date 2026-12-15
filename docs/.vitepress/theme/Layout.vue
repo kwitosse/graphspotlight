@@ -117,7 +117,15 @@ onUnmounted(() => {
     <template #doc-before>
       <nav aria-label="Breadcrumb" class="docs-location">
         <a href="/docs/">Developer guides</a>
-        <span v-if="group && group !== page.title">{{ group }}</span>
+        <span
+          v-if="
+            page.relativePath.startsWith('compare/') &&
+            page.relativePath !== 'compare/index.md'
+          "
+        >
+          <a href="./" aria-label="Compare graph libraries">Compare</a>
+        </span>
+        <span v-else-if="group && group !== page.title">{{ group }}</span>
       </nav>
     </template>
     <template #page-top>
@@ -166,6 +174,7 @@ onUnmounted(() => {
             v-for="item in page.frontmatter.comparisons"
             :key="item.href"
             :href="item.href"
+            :aria-label="`GraphSpotlight vs. ${item.name}`"
             >vs. {{ item.name }}</a
           >
         </nav>
