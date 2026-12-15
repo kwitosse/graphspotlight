@@ -10,7 +10,7 @@ from site_seo import PAGES, redirects, robots_header
 
 
 def smoke(site):
-    http = http.client.HTTPSConnection("graphspotlight.dev", timeout=15)
+    connection = http.client.HTTPSConnection("graphspotlight.dev", timeout=15)
     worker, = (site / "geo-maplibre/assets").glob("maplibre-gl-worker-*.js")
     targets = ["revision.txt", "robots.txt", "index.html", "docs/index.html", "docs/api/reference/index.html",
                "gallery/index.html", "storybook/index.html", "storybook/iframe.html", "storybook/index.json",
@@ -28,8 +28,8 @@ def smoke(site):
         missing = name in negatives
         route = name if missing else url_path(name)
         status = 404 if missing else 200
-        http.request("GET", route)
-        response = http.getresponse()
+        connection.request("GET", route)
+        response = connection.getresponse()
         body = response.read()
         require(response.status == status, f"Wrong status for {name}")
         require(response.getheader("X-Robots-Tag") == robots_header(route, mode, status) and
@@ -45,15 +45,15 @@ def smoke(site):
     if mode == "launch":
         for alias, target in redirects().items():
             query = "?ref=seo"
-            http.request("GET", alias + query)
-            response = http.getresponse()
+            connection.request("GET", alias + query)
+            response = connection.getresponse()
             response.read()
             require(response.status == 301 and response.getheader("Location") == target + query,
                     f"Unexpected canonical redirect for {alias}")
             require(response.getheader("X-Robots-Tag") is None and
                     response.getheader("Cache-Control") == "private, no-store",
                     f"Unexpected headers for alias {alias}")
-    http.close()
+    connection.close()
 
 
 if __name__ == "__main__":
