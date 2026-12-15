@@ -110,6 +110,20 @@ PAGES = {
         "Browse the generated TypeScript API reference for GraphSpotlight SDK modules, exported types and function signatures.",
     ),
 }
+ALPHA_PAGES = {
+    "index.html": (
+        PAGES["index.html"][0],
+        "Install the GraphSpotlight npm alpha or try interactive TypeScript and React examples for Canvas dependency maps and network exploration.",
+    ),
+    compact.GETTING_STARTED: (
+        PAGES[compact.GETTING_STARTED][0],
+        "Install GraphSpotlight 0.1.0-alpha.0 from npm and build your first Canvas network graph with TypeScript or React.",
+    ),
+    compact.STATUS: (
+        "GraphSpotlight Alpha Status and npm Availability",
+        "See which workflows the GraphSpotlight npm alpha supports. All 23 SDK packages are available at 0.1.0-alpha.0 under the alpha tag.",
+    ),
+}
 SOCIAL = {
     "/social/gallery.png": "GraphSpotlight highlights the services connected to Checkout",
     "/social/dependency-explorer.png": "GraphSpotlight workspace package dependency graph",
@@ -194,7 +208,8 @@ def social_tags(files, name, title, description, url):
 
 def launch_html(files, name):
     """Replace the controlled head metadata with one set of launch values."""
-    title, description = PAGES[name]
+    onboarding = files.get(compact.GETTING_STARTED, b"")
+    title, description = ALPHA_PAGES.get(name, PAGES[name]) if compact.has_npm_alpha(onboarding) else PAGES[name]
     url = ORIGIN + url_path(name)
     tags = (
         f'<title>{escape(title)}</title><meta name="description" content="{escape(description)}">'

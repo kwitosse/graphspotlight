@@ -1,6 +1,7 @@
 """Exact allowlist for the compact home and the reviewed comparison guides."""
 from hashlib import sha256
 from html.parser import HTMLParser
+import re
 from urllib.parse import urljoin, urlsplit
 
 PROFILE = "compact-v1"
@@ -15,6 +16,16 @@ SOURCES = {SOURCE + path for _, path, _ in CARDS}
 SHOWCASES = {"index.html", "gallery/index.html"}
 STATUS = "docs/project-status.html"
 GUIDE = "docs/concepts/how-it-works.html"
+GETTING_STARTED = "docs/getting-started/index.html"
+INSTALL = "docs/getting-started/isolated-consumers.html"
+INSTALL_ANCHOR = "/" + INSTALL + "#run-the-starter-in-a-new-project"
+INSTALL_CHUNK = re.compile(r"docs/assets/getting-started_isolated-consumers\.md\.[A-Za-z0-9_-]{8}\.js")
+ALPHA_VERSION = b"0.1.0-alpha.0"
+ALPHA_STATUS = b"GraphSpotlight is in public alpha. All 23 SDK packages are available on npm at"
+ALPHA_GETTING_STARTED = b"All 23 SDK packages are available as <code>0.1.0-alpha.0</code> under <code>@alpha</code>."
+LEGACY_STATUS = (b"not yet published on npm", b"The complete SDK is not yet available on npm.")
+LEGACY_GETTING_STARTED = (b"not yet published on npm", b"The complete SDK is not yet available")
+ALPHA_STATUS_DIGEST = "cf3e70a87dec41ee4a550a290c3dc027761a9dc28865cf2a34c617a253dfa635"
 SIGMA_CHANGELOG = "https://github.com/jacomyal/sigma.js/blob/main/CHANGELOG.md"
 CITATIONS = {
     "index": set(),
@@ -57,12 +68,17 @@ CITATIONS = {
 }
 COMPARE = {f"docs/compare/{slug}.html": urls for slug, urls in CITATIONS.items()}
 REQUIRED = {
-    *SHOWCASES, *COMPARE, GUIDE, STATUS, "docs/index.html", "docs/getting-started/index.html",
+    *SHOWCASES, *COMPARE, GUIDE, STATUS, "docs/index.html", GETTING_STARTED,
     *(route + "index.html" for route, _, _ in CARDS),
     *("docs/" + guide.split("#")[0] for _, _, guide in CARDS),
 }
+ALPHA_LINK_PAGES = {"index.html", "docs/index.html", GETTING_STARTED, STATUS, *COMPARE}
 EXTERNAL = {
     **COMPARE,
+    INSTALL: {
+        "https://nextjs.org/docs/app/api-reference/directives/use-client",
+        "https://nextjs.org/docs/app/getting-started/server-and-client-components",
+    },
     **{name: SOURCES for name in SHOWCASES},
     "docs/guides/geographic-infrastructure.html": {"https://openfreemap.org/"},
 }
@@ -77,6 +93,9 @@ def check_shared_notices(modules, notices):
 
 def public_status(source):
     """Project the reviewed introduction before VitePress builds pages and search."""
+    alpha_intro, separator, _ = source.partition(b"\n\n## Verified preview capabilities")
+    if separator and sha256(alpha_intro + b"\n").hexdigest() == ALPHA_STATUS_DIGEST:
+        return alpha_intro + b"\n"
     lines = source.splitlines()
     intro = b"\n".join(lines[:6] + [b""] + lines[10:15]) + b"\n"
     if sha256(intro).hexdigest() not in {
@@ -97,7 +116,45 @@ class Links(HTMLParser):
             self.hrefs.extend(value for key, value in attrs if key == "href" and value)
 
 
-def checked_html(name, data):
+def has_npm_alpha(onboarding):
+    return ALPHA_GETTING_STARTED in b" ".join(onboarding.split())
+
+
+def check_registry_status(onboarding):
+    if has_npm_alpha(onboarding):
+        if any(claim in onboarding for claim in LEGACY_GETTING_STARTED):
+            raise ValueError("Mixed SDK registry claims")
+        return True
+    if not (b"The GraphSpotlight repository is public." in onboarding
+            and any(claim in onboarding for claim in LEGACY_GETTING_STARTED)):
+        raise ValueError("Check source and registry availability before release")
+    return False
+
+
+def install_block(framework, version):
+    packages = (b"core", b"engine", b"interactions", b"layouts", b"renderer")
+    if framework == "react":
+        packages += (b"react",)
+    command = b"npm install --save-exact " + b" ".join(
+        b"@graphspotlight/" + package + b"@" + version for package in packages
+    )
+    if framework == "react":
+        command += b" react@18.3.1 react-dom@18.3.1"
+    return b"<pre><code>" + command + b"</code></pre>"
+
+
+def checked_install_text(name, data):
+    """Mask two exact commands for marker scans on the reviewed guide and hydration asset."""
+    for framework in ("vanilla", "react"):
+        blocks = [install_block(framework, version) for version in (b"alpha", ALPHA_VERSION)]
+        if sum(data.count(block) for block in blocks) != 1:
+            raise ValueError(f"Unexpected {framework} npm command in {name}")
+        for block in blocks:
+            data = data.replace(block, b"<pre><code></code></pre>")
+    return data
+
+
+def checked_html(name, data, alpha=False):
     """Check the complete outbound link set before exempting literal source attributes."""
     parser = Links()
     parser.feed(data.decode())
@@ -126,12 +183,26 @@ def checked_html(name, data):
             if "/" + route + "index.html" not in local or "/docs/" + guide not in local:
                 raise ValueError(f"Missing demo or guide in {name}")
             data = data.replace(literal, b'href=""')
-    if name == STATUS and (
-        b"Evidence boundaries" in data or not any(claim in data for claim in (
-            b"not yet published on npm", b"The complete SDK is not yet available on npm."
-        ))
-    ):
-        raise ValueError("Unexpected status page")
+    if name == STATUS:
+        status = b" ".join(data.split())
+        legacy = any(claim in status for claim in LEGACY_STATUS)
+        alpha_claim = ALPHA_STATUS + b" <code>" + ALPHA_VERSION + b"</code> under <code>@alpha</code>."
+        if b"Evidence boundaries" in data or (alpha and (legacy or alpha_claim not in status)) or (
+            not alpha and not legacy
+        ):
+            raise ValueError("Unexpected status page")
+    if alpha and name in ALPHA_LINK_PAGES and INSTALL_ANCHOR not in local:
+        raise ValueError(f"Missing npm starter link in {name}")
+    if alpha and name in COMPARE and any(claim in b" ".join(data.split()) for claim in LEGACY_STATUS):
+        raise ValueError(f"Obsolete npm status in {name}")
+    if alpha and name == INSTALL:
+        required = {
+            "/" + INSTALL + "#vanilla", "/" + INSTALL + "#react",
+            "/docs/getting-started/vanilla.html", "/docs/getting-started/react.html",
+        }
+        if not required <= local or any(urlsplit(href).path.endswith((".tar", ".tar.gz", ".zip"))
+                                        for href in local):
+            raise ValueError("Unexpected links in the public npm starter guide")
     if name in {"index.html", "docs/index.html"}:
         if not {"/" + GUIDE, "/docs/compare/ogma.html", "/docs/compare/yfiles.html"} <= local:
             raise ValueError(f"Missing How it works or comparison links in {name}")

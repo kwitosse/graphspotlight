@@ -100,6 +100,23 @@ class SiteSeoTests(unittest.TestCase):
         self.assertIn(b'/docs/getting-started/index.html /docs/getting-started/ 301\n',
                       launch["_redirects"])
 
+    def test_alpha_head_copy_keeps_preview_controls_and_launch_routes(self):
+        files = self.release.files
+        onboarding = compact.GETTING_STARTED
+        files[onboarding] = files[onboarding].replace(
+            b"</body>", b"<p>" + compact.ALPHA_GETTING_STARTED + b"</p></body>"
+        )
+        files["_headers"] = seo.HEADERS
+        files["robots.txt"] = seo.PREVIEW_ROBOTS
+        seo.verify_policy(files, "preview")
+        launch = seo.enable_launch(files)
+        seo.verify_policy(launch, "launch")
+        self.assertEqual(launch["_headers"], seo.launch_controls()["_headers"])
+        self.assertEqual(launch["sitemap.xml"], seo.launch_controls()["sitemap.xml"])
+        self.assertIn(b"Install GraphSpotlight 0.1.0-alpha.0", launch[onboarding])
+        self.assertIn(b"All 23 SDK packages are available at 0.1.0-alpha.0", launch[compact.STATUS])
+        self.assertIn(seo.ROBOTS, files[onboarding])
+
     def test_launch_fails_closed_for_unreviewed_mode_and_tampered_controls(self):
         for pins in ({"indexing": "enabled"}, {"indexing": "launch"},
                      {**self.launch_pins, "origin": "https://preview.example"}):

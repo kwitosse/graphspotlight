@@ -31,9 +31,9 @@ Compare app-owned investigation views, WebGL exploration, grouping and distribut
 | [Cytoscape.js](./cytoscape.md)        | Graph algorithms, headless analysis in Node.js, selector-based styles or an established extension ecosystem.             |
 | [React Flow](./react-flow.md)         | Editing node-based flows in React, with ports, interactive React components inside nodes and an external layout library. |
 
-GraphSpotlight’s library code is public under the MIT license. The complete
-SDK is not yet available on npm. Matching packages are available through the
-[preview installation path](../getting-started/isolated-consumers.md#install-a-supplied-preview-in-your-app).
+GraphSpotlight’s library code is public under the MIT license. All 23 packages
+are available as `0.1.0-alpha.0` under the npm `@alpha` tag.
+[Install the npm alpha](../getting-started/isolated-consumers.md#run-the-starter-in-a-new-project).
 Integration still requires engineering time for data access, domain rules,
 accessibility, application UI and SDK upgrades.
 
