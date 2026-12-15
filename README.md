@@ -7,43 +7,41 @@
 </h1>
 
 <p align="center">
-  <strong>Interactive graphs for TypeScript</strong><br />
-  Select a service in the demo to trace incoming and outgoing calls.
+  <strong>Interactive graphs for TypeScript and React</strong><br />
+  Select a service to trace incoming and outgoing calls.
 </p>
 
 <p align="center">
-  <a href="#run-the-map"><strong>Run the map</strong></a> ·
-  <a href=".github/media/commerce-map.webm">Demo clip (7s WebM)</a>
+  <a href="https://graphspotlight.dev/">graphspotlight.dev</a> ·
+  <a href="https://graphspotlight.dev/gallery/#hero-graph"><strong>Try demo</strong></a>
 </p>
 
 <p align="center">
-  <picture>
-    <source media="(min-width: 641px) and (prefers-color-scheme: dark)" srcset=".github/media/checkout-dark.png" />
-    <source media="(min-width: 641px)" srcset=".github/media/checkout-light.png" />
-    <source media="(prefers-color-scheme: dark)" srcset=".github/media/checkout-compact-dark.png" />
-    <img src=".github/media/checkout-compact-light.png" alt="Sample service map with Checkout selected. API calls Checkout, which calls Orders, Inventory and Payments." />
-  </picture>
+  <a href="https://graphspotlight.dev/gallery/#hero-graph">
+    <picture>
+      <source media="(min-width: 641px) and (prefers-color-scheme: dark)" srcset=".github/media/checkout-dark.png" />
+      <source media="(min-width: 641px)" srcset=".github/media/checkout-light.png" />
+      <source media="(prefers-color-scheme: dark)" srcset=".github/media/checkout-compact-dark.png" />
+      <img src=".github/media/checkout-compact-light.png" alt="Sample service map with Checkout selected. API calls Checkout, which calls Orders, Inventory and Payments." />
+    </picture>
+  </a>
 </p>
 
 <p align="center">
-  <a href="#build-your-first-graph">Docs</a> ·
-  <a href="#what-you-can-build">Examples</a> ·
-  <a href="#storybook">Storybook</a> ·
-  <a href="docs/api/README.md">API</a>
+  <a href="docs/concepts/how-it-works.md"><strong>How it works</strong></a> ·
+  <a href="#run-the-map">Setup</a> ·
+  <a href="#what-you-can-build">Demos</a>
 </p>
 
-GraphSpotlight is a Canvas graph library with built-in layouts and a React
-binding. Use a node selection to filter a table, open a trace or update a detail panel.
-See the [sample data](examples/gallery/src/commerce-map.ts) and
-[interaction code](examples/gallery/src/hero.ts).
+GraphSpotlight draws your data on Canvas. Supply node positions or use a built-in
+layout, then use selections to filter a table, open a trace or update a detail panel.
+
+[Map data](examples/gallery/src/commerce-map.ts) · [Code](examples/gallery/src/hero.ts) · [7s clip](.github/media/commerce-map.webm)
 
 ## Run the map
 
-**Build from source.** The repository is public. The `@graphspotlight/*`
-packages are not yet published on npm.
-
-Use Node.js 22.13+ and pnpm 11.7.0. If you already have a checkout, start
-with the install command at the repository root.
+**Build from source** with Node.js 22.13+ and pnpm 11.7.0. This uses the local
+workspace packages. See [project status](docs/project-status.md) for release information.
 
 ```sh
 git clone https://github.com/kwitosse/graphspotlight.git
@@ -58,7 +56,7 @@ picker. The two callers are **Checkout** and **Inventory**. The only outgoing
 call goes to **Notify**.
 
 Vite serves the gallery alone. [Build the full site](#develop-locally)
-to open the linked demos, guides and Storybook.
+to open the linked demos, guides and [Storybook](#storybook).
 
 ## Build your first graph
 
@@ -101,8 +99,57 @@ appears while the original selection stays in place.
 
 ## What you can build
 
-Choose **Start the six-step tour** at `/gallery/#examples` in the full site,
-or jump straight to the source.
+### Compare link utilization
+
+[Open Waterpipe](https://graphspotlight.dev/vanilla/waterpipe/) and select each
+**Link** in turn. Set **Utilization** to 20% for Primary and 85% for Secondary.
+The wider band shows which link uses more of its capacity.
+
+<p align="center">
+  <a href="https://graphspotlight.dev/vanilla/waterpipe/">
+    <picture>
+      <source media="(min-width: 641px) and (prefers-color-scheme: dark)" srcset=".github/media/waterpipe-dark.png" />
+      <source media="(min-width: 641px)" srcset=".github/media/waterpipe-light.png" />
+      <source media="(prefers-color-scheme: dark)" srcset=".github/media/waterpipe-compact-dark.png" />
+      <img src=".github/media/waterpipe-compact-light.png" alt="Two links from Core to Access. Primary uses 20% of its capacity. Secondary uses 85%, shown by a wider band." />
+    </picture>
+  </a>
+</p>
+
+<details>
+<summary>Run Waterpipe locally</summary>
+
+```sh
+pnpm exec vite examples/vanilla/waterpipe \
+  --config examples/vanilla/vite.config.ts
+```
+
+[Example source](examples/vanilla/waterpipe) · [Custom Canvas visuals](docs/concepts/custom-canvas-visuals.md#waterpipe-edges)
+
+</details>
+
+### Reroute a delivery
+
+[Open the depot demo](https://graphspotlight.dev/vanilla/what-if/) and choose
+**Disable S → A**. The fastest trip to T now takes five minutes instead of two.
+Choose **Reset scenario** to restore the original route.
+
+<p align="center">
+  <a href="https://graphspotlight.dev/vanilla/what-if/">
+    <picture>
+      <source media="(min-width: 641px) and (prefers-color-scheme: dark)" srcset=".github/media/depot-dark.png" />
+      <source media="(min-width: 641px)" srcset=".github/media/depot-light.png" />
+      <source media="(prefers-color-scheme: dark)" srcset=".github/media/depot-compact-dark.png" />
+      <img src=".github/media/depot-compact-light.png" alt="The fastest route from S to T changes from S → A → T (2 minutes) to S → B → T (5 minutes) when S → A closes." />
+    </picture>
+  </a>
+</p>
+
+[Example source](examples/vanilla/what-if) · [How the route is calculated](apps/storybook/src/recipes/network-outage-model.ts)
+
+### Explore more examples
+
+[Start the six-step tour](https://graphspotlight.dev/vanilla/quick-start/?tour=1) or jump straight to the source.
 
 1. [Connect services](examples/vanilla/quick-start) and add a dependency.
 2. [Map JSON records](examples/vanilla/first-graph) without tying labels to IDs.
@@ -116,30 +163,6 @@ You can also [investigate an outage](examples/vanilla/team-lanes),
 [import your own CSV](examples/vanilla/csv-import).
 
 [Vanilla examples](examples/vanilla) · [React examples](examples/react) · [Developer guides](docs/guides)
-
-### Show utilization on a network map
-
-In the [Waterpipe demo](examples/vanilla/waterpipe), the band inside each
-link widens as traffic increases. Compare the office link at 20% with the lab
-link at 85%, then change **Utilization** on the selected pipe.
-
-<div align="center">
-
-![The selected WAN → Core pipe shows 55% utilization between the WAN and Core nodes.](docs/assets/readme-waterpipe.png)
-
-</div>
-
-<details>
-<summary>Run Waterpipe and inspect the Canvas drawing code</summary>
-
-```sh
-pnpm exec vite examples/vanilla/waterpipe \
-  --config examples/vanilla/vite.config.ts
-```
-
-[Custom Canvas visuals](docs/concepts/custom-canvas-visuals.md#waterpipe-edges)
-
-</details>
 
 ## API and bindings
 
@@ -199,11 +222,12 @@ node scripts/capture-commerce-map.mjs
 ```
 
 The first command captures the map in both themes and sizes, plus a logo
-fallback for readers without `<picture>` support. The second
-refreshes both original graphs and the social card. Use `--commerce` for the
-service map and social card alone, or `--waterpipe` to render just the
-[sample network](scripts/readme-waterpipe.ts) without a preview server.
-The last command records the separate clip.
+fallback for readers without `<picture>` support. The second refreshes the graph captures
+and social card. Use `--commerce` for the original map and social card, or
+`--waterpipe` and `--depot` separately for the [two links](scripts/readme-waterpipe.ts)
+and [route comparison](scripts/readme-depot.ts). These two SDK renders use
+README-specific layouts and colors and need no preview server. The last
+command records the clip.
 
 </details>
 
