@@ -9,7 +9,7 @@ below, then [install the npm alpha and run these files in your app](./isolated-c
   <iframe src="/vanilla/quick-start/embed.html" title="Vanilla starter: service dependencies"></iframe>
 </div>
 
-[Open the standalone preview](../../vanilla/quick-start/index.html) · [Download these source files](../../vanilla/quick-start/source.tar)
+[Open the standalone preview](../../vanilla/quick-start/index.html)
 
 ## 2. Show the selected dependency
 

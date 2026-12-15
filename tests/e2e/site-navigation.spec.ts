@@ -41,7 +41,7 @@ test.describe('complete site navigation', () => {
       await page.goto('/')
       await expect(page).toHaveURL('/')
       await expect(page.locator('.preview-note')).toHaveText(
-        'Public source · Not on npm yet'
+        'Public source · npm alpha'
       )
       await expect(page.locator('.showcase-context')).toContainText(
         'Each app defines its own data and rules.'
@@ -79,7 +79,7 @@ test.describe('complete site navigation', () => {
     })
   }
 
-  test('Home, docs and comparisons distinguish public source from npm availability', async ({
+  test('Home, docs and comparisons show the public npm alpha', async ({
     page
   }) => {
     for (const route of ['/', '/docs/']) {
@@ -95,7 +95,7 @@ test.describe('complete site navigation', () => {
         await expect(page).toHaveURL('/docs/compare/' + slug + '.html')
         await expect(page.locator('h1')).toContainText(name)
         await expect(page.locator('main')).toContainText(
-          'The complete SDK is not yet available on npm.'
+          'GraphSpotlight 0.1.0-alpha.0 is available from npm under @alpha.'
         )
         await page.goBack()
       }
@@ -103,15 +103,27 @@ test.describe('complete site navigation', () => {
     await page.goto('/')
     await page.getByRole('link', { name: 'Get started', exact: true }).click()
     await expect(page.locator('main')).toContainText(
-      'The GraphSpotlight repository is public.'
+      'All 23 SDK packages are available as 0.1.0-alpha.0 under @alpha.'
     )
-    await expect(page.locator('main')).toContainText('not yet published on npm')
+    await page.goto('/')
+    await page.getByRole('link', { name: 'Install the npm alpha' }).click()
+    await expect(
+      page.getByRole('heading', { name: 'Run the starter in a new project' })
+    ).toBeVisible()
+    for (const name of ['Vanilla', 'React']) {
+      await page.getByRole('link', { name, exact: true }).click()
+      await expect(
+        page.getByRole('heading', { name, exact: true })
+      ).toBeVisible()
+      await expect(
+        page.getByRole('link', { name: name + ' starter guide', exact: true })
+      ).toBeVisible()
+    }
     await page.goto('/')
     await page.locator('.preview-note').click()
     await expect(page.locator('main')).toContainText(
-      'The source repository is public.'
+      'GraphSpotlight is in public alpha.'
     )
-    await expect(page.locator('main')).toContainText('not yet published on npm')
   })
 
   test('the featured depot example reroutes and resets using its visible controls', async ({

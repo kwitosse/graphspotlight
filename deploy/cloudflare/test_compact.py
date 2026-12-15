@@ -1,8 +1,9 @@
 import unittest
+from pathlib import Path
 
 import compact
 import prepare
-from public_export import FORBIDDEN, checksums
+from public_export import FORBIDDEN, checksums, scan_markers
 
 
 def page(links):
@@ -34,7 +35,8 @@ class CompactTests(unittest.TestCase):
         for name in ("docs/compare/draft.html", "docs/compare/ogma.md", "docs/compare/data.js",
                      "docs/compare.html", "docs/COMPARE/ogma.html",
                      "docs/compare/source.txt", "docs/compare/../index.html", "source/recipe.js",
-                     "storybook/coverage.json", "geo-maplibre/source.tar"):
+                     "storybook/coverage.json", "geo-maplibre/source.tar",
+                     "vanilla/quick-start/source.tar", "react/quick-start/source.tar"):
             with self.subTest(name=name), self.assertRaises(ValueError):
                 prepare.read_manifest(checksums({**self.required, name: b""}), compact.PROFILE)
 
@@ -90,3 +92,61 @@ class CompactTests(unittest.TestCase):
         for data in (b"", b"not yet published on npm. Evidence boundaries"):
             with self.assertRaises(ValueError):
                 compact.checked_html(compact.STATUS, data)
+
+
+    def test_public_alpha_status_uses_a_reviewed_projection(self):
+        source = (Path(__file__).resolve().parents[2] / "docs/project-status.md").read_bytes()
+        projected = compact.public_status(source)
+        self.assertIn(compact.ALPHA_STATUS, projected)
+        self.assertNotIn(b"Verified preview capabilities", projected)
+        with self.assertRaises(ValueError):
+            compact.public_status(source.replace(b"All 23", b"All 24"))
+        old_status = b"The complete SDK is not yet available on npm."
+        old_onboarding = b"The GraphSpotlight repository is public. " + old_status
+        self.assertFalse(compact.check_registry_status(old_onboarding))
+        self.assertEqual(compact.checked_html(compact.STATUS, old_status), old_status)
+        self.assertTrue(compact.check_registry_status(compact.ALPHA_GETTING_STARTED))
+        with self.assertRaises(ValueError):
+            compact.check_registry_status(compact.ALPHA_GETTING_STARTED + old_onboarding)
+        alpha_status = compact.ALPHA_STATUS + b" <code>0.1.0-alpha.0</code> under <code>@alpha</code>."
+        alpha_page = alpha_status + page([compact.INSTALL_ANCHOR])
+        compact.checked_html(compact.STATUS, alpha_page, True)
+        with self.assertRaises(ValueError):
+            compact.checked_html(compact.STATUS, alpha_page + old_status, True)
+
+    def test_public_alpha_install_routes_exclude_downloads(self):
+        links = {
+            *compact.EXTERNAL[compact.INSTALL],
+            "/" + compact.INSTALL + "#vanilla", "/" + compact.INSTALL + "#react",
+            "/docs/getting-started/vanilla.html", "/docs/getting-started/react.html",
+        }
+        compact.checked_html(compact.INSTALL, page(links), True)
+        for missing in ("/" + compact.INSTALL + "#vanilla", "/docs/getting-started/react.html"):
+            with self.assertRaises(ValueError):
+                compact.checked_html(compact.INSTALL, page(links - {missing}), True)
+        for held in ("/vanilla/quick-start/source.tar", "//one.example/"):
+            with self.assertRaises(ValueError):
+                compact.checked_html(compact.INSTALL, page(links | {held}), True)
+
+    def test_only_reviewed_npm_command_blocks_are_exempt(self):
+        guide = compact.INSTALL
+        for selector in (b"alpha", compact.ALPHA_VERSION):
+            vanilla = compact.install_block("vanilla", selector)
+            react = compact.install_block("react", selector)
+            approved = vanilla + react
+            scan_markers(guide, compact.checked_install_text(guide, approved), alpha=True)
+            with self.assertRaises(ValueError):
+                scan_markers("docs/unreviewed.html", approved, alpha=True)
+            with self.assertRaises(ValueError):
+                compact.checked_install_text(guide, approved + react)
+            with self.assertRaises(ValueError):
+                compact.checked_install_text(guide, approved.replace(b"renderer@" + selector, b"renderer@latest"))
+            with self.assertRaises(ValueError):
+                scan_markers(guide, compact.checked_install_text(guide, approved + b" /workspace/scratch/x"), alpha=True)
+        for held in (b"npm install @graphspotlight/core", b"npm i -E @graphspotlight/core@latest",
+                     b"<span>npm</span> <span>install</span> @graphspotlight/core",
+                     rb"npm\x20install \u0040graphspotlight/core",
+                     b"npm%20install%20%40graphspotlight/core",
+                     b"npm install --save-exact &#64;graphspotlight/core@latest"):
+            with self.subTest(held=held), self.assertRaises(ValueError):
+                scan_markers(guide, held, alpha=True)

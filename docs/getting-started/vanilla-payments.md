@@ -5,10 +5,9 @@ Add **Payments** to the JSON and connect **Orders → Payments**. Select
 
 Set up your project with the
 [npm alpha instructions](./isolated-consumers.md#run-the-starter-in-a-new-project).
-Download the [Lesson 2 Vanilla source archive](../../vanilla/first-graph/source.tar)
-from the matching docs build, or use the supplied Lesson 2 archive offline.
-Extract it in the app root and run `npx vite examples/vanilla/first-graph`.
-The workspace commands below apply to an authorized checkout.
+Use the `examples/vanilla/first-graph` files from the source checkout or
+your matching offline handoff. The workspace commands below run the lesson
+in the SDK checkout.
 
 <div class="tutorial-preview">
   <iframe src="/vanilla/first-graph/embed.html" title="Vanilla tutorial: Gateway, Orders and Database" loading="lazy"></iframe>
