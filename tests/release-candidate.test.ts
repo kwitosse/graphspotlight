@@ -3,6 +3,7 @@ import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import {
   baseCandidateReadmePackages,
+  candidateRepositoryMetadata,
   canonicalJson,
   checkArtifactEvidence,
   checkPackedCandidate,
@@ -13,6 +14,7 @@ import {
   parseCandidateArgs,
   publishOrder,
   renderCandidateReadme,
+  verifyPublicReleaseRepository,
   verifyPublicRepository
 } from '../scripts/release-candidate-lib.mjs'
 
@@ -151,6 +153,202 @@ describe('release candidate rehearsal', () => {
     expect(
       parseCandidateArgs(['--public-repository', repository]).publicRepository
     ).toBe(repository)
+  })
+
+  describe('pinned public release', () => {
+    const slug = 'kwitosse/graphspotlight'
+    const url = `https://github.com/${slug}`
+    const api = `https://api.github.com/repos/${slug}`
+    const publicRepo = {
+      id: 1476540846,
+      private: false,
+      visibility: 'public',
+      full_name: slug
+    }
+    const verified = () =>
+      verifyPublicReleaseRepository(revision, async (endpoint: string) =>
+        Response.json(endpoint === api ? publicRepo : { sha: revision })
+      )
+
+    it('opts in without accepting a configurable or unverified repository', async () => {
+      expect(parseCandidateArgs(['--public-release']).publicRelease).toBe(true)
+      expect(parseCandidateArgs([]).publicRelease).toBeUndefined()
+      expect(() =>
+        parseCandidateArgs([
+          '--public-release',
+          '--public-repository',
+          repository
+        ])
+      ).toThrow('cannot be combined')
+      expect(candidateRepositoryMetadata('core')).toEqual({})
+      expect(() => candidateRepositoryMetadata('core', url)).toThrow(
+        'excluded release content'
+      )
+      const profile = await verified()
+      expect(() => candidateRepositoryMetadata('core', { ...profile })).toThrow(
+        'verified public release profile'
+      )
+      expect(candidateRepositoryMetadata('core', profile)).toEqual(
+        packageRepositoryMetadata('core', url)
+      )
+    })
+
+    it('queries the pinned identity and exact revision anonymously', async () => {
+      const requests: string[] = []
+      await verifyPublicReleaseRepository(
+        revision,
+        async (endpoint: string, opts: RequestInit) => {
+          requests.push(endpoint)
+          expect(opts.credentials).toBe('omit')
+          expect(opts.redirect).toBe('error')
+          expect(new Headers(opts.headers).has('authorization')).toBe(false)
+          return Response.json(
+            endpoint === api ? publicRepo : { sha: revision }
+          )
+        }
+      )
+      expect(requests).toEqual([api, `${api}/commits/${revision}`])
+    })
+
+    it('fails closed on visibility, wrong repository, replacement, or missing revision', async () => {
+      for (const [payload, message] of [
+        [{ ...publicRepo, private: true }, 'must be public'],
+        [{ ...publicRepo, visibility: 'internal' }, 'must be public'],
+        [
+          { ...publicRepo, full_name: 'other/graphspotlight' },
+          'must be public'
+        ],
+        [{ ...publicRepo, id: 1 }, 'repository ID must match']
+      ] as const) {
+        const requests: string[] = []
+        await expect(
+          verifyPublicReleaseRepository(revision, async (endpoint: string) => {
+            requests.push(endpoint)
+            return Response.json(payload)
+          })
+        ).rejects.toThrow(message)
+        expect(requests).toEqual([api])
+      }
+      await expect(
+        verifyPublicReleaseRepository(
+          revision,
+          async () => new Response(null, { status: 404 })
+        )
+      ).rejects.toThrow('accessible anonymously')
+      await expect(
+        verifyPublicReleaseRepository(revision, async (endpoint: string) =>
+          endpoint === api
+            ? Response.json(publicRepo)
+            : new Response(null, { status: 404 })
+        )
+      ).rejects.toThrow('accessible anonymously')
+      await expect(
+        verifyPublicReleaseRepository(revision, async (endpoint: string) =>
+          Response.json(endpoint === api ? publicRepo : { sha: 'b'.repeat(40) })
+        )
+      ).rejects.toThrow('exact source revision')
+    })
+
+    it('limits the repo coordinates to the verified metadata and generated README', async () => {
+      const profile = await verified()
+      const manifest = {
+        name: '@graphspotlight/core',
+        version,
+        ...candidateRepositoryMetadata('core', profile)
+      }
+      const readme = {
+        source: '# Core\n\n[Graph model](../../docs/model.md)\n',
+        resolveSourceKind: () => 'blob'
+      }
+      const options = {
+        packageFolder: 'core',
+        version,
+        revision,
+        repository: profile,
+        ...readme
+      }
+      const generated = renderCandidateReadme(readme.source, options)
+      expect(generated).toContain(`${url}/blob/${revision}/docs/model.md`)
+      const files = new Map([
+        ['package/LICENSE', Buffer.from(mitLicense)],
+        ['package/package.json', Buffer.from(JSON.stringify(manifest))],
+        ['package/README.md', Buffer.from(generated)],
+        ['package/dist/index.js', Buffer.from('export {}')]
+      ])
+      expect(() =>
+        checkPackedReleaseBoundary(manifest, files, profile, readme)
+      ).not.toThrow()
+      expect(() => checkPackedReleaseBoundary(manifest, files)).toThrow(
+        'unexpected repository'
+      )
+      expect(() =>
+        checkPackedReleaseBoundary(manifest, files, profile)
+      ).toThrow('original source')
+
+      for (const [path, bytes, message] of [
+        ['package/dist/index.js', url, 'excluded release content'],
+        [
+          'package/dist/index.d.ts.map',
+          encodeURIComponent(url),
+          'excluded release content'
+        ],
+        ['package/README.md', generated + url, 'generated public links']
+      ]) {
+        expect(() =>
+          checkPackedReleaseBoundary(
+            manifest,
+            new Map([...files, [path, Buffer.from(bytes)]]),
+            profile,
+            readme
+          )
+        ).toThrow(message)
+      }
+      for (const homepage of [
+        manifest.homepage,
+        'https://github.com/fixture/graph-tool-research'
+      ]) {
+        const different = { ...manifest, description: homepage }
+        expect(() =>
+          checkPackedReleaseBoundary(
+            different,
+            new Map([
+              ...files,
+              ['package/package.json', Buffer.from(JSON.stringify(different))]
+            ]),
+            profile,
+            readme
+          )
+        ).toThrow(
+          /generated metadata URL|excluded release content|manifest differs/
+        )
+      }
+      expect(() =>
+        checkPackedReleaseBoundary(
+          {
+            ...manifest,
+            homepage: 'https://github.com/kwitosse/private-fixture'
+          },
+          files,
+          profile,
+          readme
+        )
+      ).toThrow('unexpected homepage')
+      expect(() =>
+        renderCandidateReadme(readme.source, {
+          ...options,
+          revision: 'b'.repeat(40)
+        })
+      ).toThrow('revision differs')
+      expect(() => renderCandidateReadme(readme.source + url, options)).toThrow(
+        'excluded release content'
+      )
+      expect(() =>
+        renderCandidateReadme(
+          '# Core\n\n[Archive](../../docs/compare/old.md)\n',
+          options
+        )
+      ).toThrow('excluded release content')
+    })
   })
 
   it('checks metadata, names, license, notices and individual packed contents', () => {
