@@ -79,3 +79,26 @@ probes include the extra positive routes and keep unknown comparisons at 404.
 If the UI, package status, bundle hashes or rights change, review the changes
 before updating the allowlist and pins. Continue with [production approval](ACTIVATION.md)
 only after the signed main and checked export match.
+
+## Optional 16-second Home preview
+
+Keep the silent README clip separate. Do not commit the synchronized video,
+put it in the input tar, or upload it as a CI artifact. The operator supplies
+only the finished video in a private workspace. Review the
+[track attribution](https://onsound.eu/track/push-stomp/) and
+[credited web use](https://onsound.eu/licensing/) before release. This use
+does not cover a soundtrack download, an SDK asset or a paid advertisement.
+
+For a reviewed compact export to `https://graphspotlight.dev`, include
+`preview_sha256` matching `launch_preview.DIGEST` in the release review and
+pass `--preview /private/path/push-web.mp4` to both `prepare.py` and
+`reproduce.py`. The manifest, ZIP and totals must cover the new Home and
+`media/launch-preview.mp4`. Supply neither pin nor file for a release without
+the player. The public workflow has no access to this private input.
+
+Run `node deploy/cloudflare/check_preview.mjs` beside the compact browser test
+on the verified stage. [Cloudflare serves whole assets for Range requests](https://developers.cloudflare.com/workers/static-assets/billing-and-limitations/#range-requests).
+The player fetches the complete file on demand and seeks within a browser
+blob. Check the direct MP4 link and all three credits even if the browser
+cannot decode the clip. Confirm the real MIME, headers and playback on
+Safari independently before claiming device support.

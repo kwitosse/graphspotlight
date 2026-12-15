@@ -1,6 +1,7 @@
 """Check the exact staged bytes through Wrangler's loopback server only."""
 import http.client
 import compact
+import launch_preview
 import sys
 from pathlib import Path
 from urllib.parse import quote, urlsplit, urljoin
@@ -9,6 +10,7 @@ from prepare import digest, require, url_path
 from site_seo import PAGES, redirects, robots_header
 
 MISSING = (
+    "/media/other.mp4", "/media/push.mp3", "/media/source.zip",
     "/source/", "/source-viewer.js", "/docs/getting-started/react.md", "/docs/compare/unreviewed",
     "/docs/decisions/", "/docs/launch-checklist.html", "/docs/api/reference/media/main.ts",
     "/vanilla/first-graph/source.tar", "/geo-maplibre/source.tar", "/storybook/coverage.json",
@@ -39,6 +41,9 @@ def check(manifest):
         require(response.getheader("Cache-Control") == "private, no-store", f"{route} lost Cache-Control")
         if asset:
             require(digest(body) == files[asset], f"Wrong content at {route}")
+            if asset == launch_preview.ASSET:
+                require(response.getheader("Content-Type", "").split(";")[0] == launch_preview.MIME,
+                        "Wrong preview MIME")
             if asset == "sitemap.xml":
                 require("xml" in response.getheader("Content-Type", ""), "Wrong sitemap MIME")
             if asset.endswith(".js"):

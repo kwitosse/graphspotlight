@@ -2,6 +2,7 @@
 from hashlib import sha256
 from html.parser import HTMLParser
 import re
+import launch_preview
 from urllib.parse import urljoin, urlsplit
 
 PROFILE = "compact-v1"
@@ -160,6 +161,10 @@ def checked_html(name, data, alpha=False):
     parser.feed(data.decode())
     parser.close()
     expected = EXTERNAL.get(name, set())
+    if name == "index.html" and launch_preview.FRAGMENT in data:
+        if any(parser.hrefs.count(link) != 1 for link in launch_preview.CREDITS):
+            raise ValueError("Missing or duplicate preview credit")
+        expected = expected | launch_preview.CREDITS
     external = set()
     local = set()
     for href in parser.hrefs:
