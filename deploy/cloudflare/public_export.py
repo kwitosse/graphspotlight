@@ -1,6 +1,7 @@
 """Revision-specific public export and independent last-mile verification."""
 import argparse
 import compact
+import launch_preview
 import base64
 import io
 import json
@@ -221,7 +222,8 @@ def verify(folder, pins, stage=None):
     files = {n[7:]: data for n, data in tree.items() if n.startswith("public/")}
     mode = indexing_mode(pins)
     assets = {n: data for n, data in files.items() if n not in CONTROLS}
-    read_manifest(checksums(assets), pins.get("profile"))
+    read_manifest(checksums(assets), pins.get("profile"), preview_sha256=pins.get("preview_sha256"))
+    launch_preview.validate(assets, pins)
     require(assets["revision.txt"] == (pins["revision"] + "\n").encode(), "Stale export")
     verify_policy(files, mode)
     require(tree["wrangler.json"] == (HERE / "worker.json").read_bytes(), "Control files changed")
