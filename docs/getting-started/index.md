@@ -26,8 +26,8 @@ for a new project or an existing app.
 
 ## Build from a source checkout
 
-The GraphSpotlight repository is public. The `@graphspotlight/*` packages
-are not yet published on npm. To try the SDK today, use the source checkout.
+The GraphSpotlight repository is public. The complete SDK is not yet available
+on npm. Use the source checkout to try it today.
 
 Run these commands at the repository root with Node.js 22.13 or newer and pnpm 11.7.0.
 
@@ -79,7 +79,7 @@ for the evidence and current limits.
 
 Use the [isolated consumer guide](./isolated-consumers.md) for real local tarball
 installation, npm/pnpm, strict package types, SSR/client boundaries and separately
-built root/subpath Worker apps. The reports identify their tested revision;
-package names do not imply a published registry release.
+built root/subpath Worker apps. The reports identify their tested revision.
+Match every package to the same source revision for a complete preview.
 
 - [Integrate with a coding agent](./agent-start.md)

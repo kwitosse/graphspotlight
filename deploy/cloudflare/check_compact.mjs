@@ -91,7 +91,9 @@ for (const [type, width] of [
       await page.goto('/')
     }
     await page.locator('.preview-note').click()
-    await expect(page.locator('main')).toContainText('not yet published on npm')
+    await expect(page.locator('main')).toContainText(
+      /not yet (?:published|available) on npm/
+    )
     await page.goto('/')
     await page.getByRole('link', { name: 'How it works' }).click()
     await expect(page.locator('.graph-flow li')).toHaveCount(5)

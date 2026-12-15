@@ -18,6 +18,7 @@ class PublicExportTests(unittest.TestCase):
         self.tree = {"public/" + n: b"test" for n in prepare.REQUIRED}
         self.tree["wrangler.json"] = (prepare.HERE / "worker.json").read_bytes()
         self.tree["public/_headers"] = prepare.HEADERS
+        self.tree["public/robots.txt"] = prepare.PREVIEW_ROBOTS
         self.tree["public/revision.txt"] = b"a\n"
 
     def pack(self, folder):

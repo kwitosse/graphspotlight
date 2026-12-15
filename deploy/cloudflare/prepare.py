@@ -9,16 +9,12 @@ import tarfile
 import tempfile
 from pathlib import Path
 
+from site_seo import HEADERS, PREVIEW_ROBOTS, ROBOTS, enable_launch, indexing_mode, url_path
+
 HERE = Path(__file__).resolve().parent
 MAX_FILES = 20_000
 MAX_FILE = 25 * 1024 * 1024
 MAX_TOTAL = 200 * 1024 * 1024  # Existing local archive safety budget.
-ROBOTS = b'<meta name="robots" content="noindex, nofollow">'
-HEADERS = b"""/*
-  X-Robots-Tag: noindex, nofollow
-  Cache-Control: private, no-store
-  X-Content-Type-Options: nosniff
-"""
 REQUIRED = {
     "index.html", "404.html", "revision.txt", "robots.txt",
     "docs/index.html", "docs/404.html", "docs/getting-started/react.html",
@@ -47,12 +43,6 @@ def origin(value):
     require(len(value) <= 261 and re.fullmatch(rf"https://(?:{label}\.)+[a-z]{{2,63}}", value),
             "Expected a lowercase HTTPS origin without trailing slash")
     return value
-
-
-def url_path(name):
-    if name == "index.html" or name.endswith("/index.html"):
-        return "/" + name[:-len("index.html")]
-    return "/" + name.removesuffix(".html")
 
 
 def read_manifest(data, profile=None):
@@ -129,7 +119,7 @@ def _stage_filtered(archive, manifest, output, reviewed, canonical=None):
                 assets[name] = digest(data)
         require(assets.keys() == expected.keys(), "Missing archive members")
         require((root / "revision.txt").read_bytes() == (revision + "\n").encode(), "Wrong revision")
-        require((root / "robots.txt").read_text().strip() == "User-agent: *\nDisallow: /", "Wrong robots policy")
+        require((root / "robots.txt").read_bytes() == PREVIEW_ROBOTS, "Wrong robots policy")
         require("visuals-demos--vanilla-waterpipe" in json.loads((root / "storybook/index.json").read_bytes())["entries"],
                 "Missing Waterpipe deep link")
         require(json.loads((root / "storybook/api-index.json").read_bytes())["revision"] == revision,
@@ -153,6 +143,7 @@ def build(archive, manifest, output, reviewed, canonical=None):
 
     require(not output.exists() and not output.is_symlink(), "Use a fresh output directory")
     require(canonical in (None, reviewed["origin"]), "Unreviewed origin")
+    mode = indexing_mode(reviewed)
     output.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=output.parent) as scratch:
         stage = Path(scratch) / "stage"
@@ -161,10 +152,12 @@ def build(archive, manifest, output, reviewed, canonical=None):
         original = {p.relative_to(root).as_posix(): p.read_bytes()
                     for p in root.rglob("*") if p.is_file()}
         files = correct(original, reviewed["origin"], reviewed.get("profile"))
+        if mode == "launch":
+            files = enable_launch(files)
         for name in original.keys() - files.keys():
             (root / name).unlink()
         for name, data in files.items():
-            if original[name] != data:
+            if original.get(name) != data:
                 (root / name).write_bytes(data)
         (stage / "wrangler.json").write_bytes((HERE / "worker.json").read_bytes())
         tree = {"public/" + name: data for name, data in files.items()}
@@ -173,6 +166,8 @@ def build(archive, manifest, output, reviewed, canonical=None):
         verify(stage, reviewed, stage)
         assets = {name: digest(data) for name, data in files.items() if name != "_headers"}
         receipt.update(files=len(assets), bytes=sum(len(files[n]) for n in assets), social_tags=3190)
+        if mode == "launch":
+            receipt.update(indexing=mode, headers_sha256=digest(files["_headers"]))
         (stage / "receipt.json").write_text(json.dumps(dict(receipt, assets=assets), sort_keys=True) + "\n")
         stage.rename(output)
     return receipt

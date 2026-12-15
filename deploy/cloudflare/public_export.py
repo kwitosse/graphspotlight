@@ -11,8 +11,8 @@ from pathlib import Path
 from urllib.parse import unquote_to_bytes
 from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 
-from prepare import (HEADERS, HERE, MAX_FILE, MAX_FILES, MAX_TOTAL, digest,
-                     read_manifest, require)
+from prepare import HERE, MAX_FILE, MAX_FILES, MAX_TOTAL, digest, read_manifest, require
+from site_seo import CONTROLS, indexing_mode, verify_policy
 
 SOCIAL = re.compile(rb'(<meta (?:property="og:image"|name="twitter:image") content=")'
                     rb'https://graphspotlight\.invalid(/social/(?:gallery|dependency-explorer)\.png")')
@@ -23,7 +23,6 @@ FORBIDDEN = re.compile(
     rb"gh[pousr]_[a-z0-9_]{30,}|github_pat_|npm_[a-z0-9]{30,}|npm install @graphspotlight|"
     rb"nunito-sans-|https?://(?:10\.|192\.168\.|172\.(?:1[6-9]|2[0-9]|3[01])\.)\d+\.\d+",
     re.I)
-CONTROLS = {"public/_headers", "wrangler.json"}
 ZIP = "checked.zip"
 SUMS = "checked.SHA256SUMS.txt"
 
@@ -96,8 +95,10 @@ def correct(original, origin, profile=None):
          "Private repository. Paths identify the reviewed files. No source downloads.")
     require(all(b"/blob/main/" not in files[n] for n in (doc, react)), "Private link")
     if profile == compact.PROFILE:
-        require(b"The GraphSpotlight repository is public." in files["docs/getting-started/index.html"]
-                and b"not yet published on npm" in files["docs/getting-started/index.html"],
+        onboarding = files["docs/getting-started/index.html"]
+        require(b"The GraphSpotlight repository is public." in onboarding
+                and (b"not yet published on npm" in onboarding or
+                     b"The complete SDK is not yet available" in onboarding),
                 "Check source and registry availability before release")
     else:
         for name in ("docs/getting-started/index.html", "docs/assets/getting-started_index.md.C_6U5HcT.js"):
@@ -180,11 +181,13 @@ def verify(folder, pins, stage=None):
                     "Unexpected ZIP member")
             tree[name] = bundle.read(item)
     require(checksums(tree) == sums, "Inconsistent contents")
-    assets = {n[7:]: data for n, data in tree.items() if n not in CONTROLS}
+    files = {n[7:]: data for n, data in tree.items() if n.startswith("public/")}
+    mode = indexing_mode(pins)
+    assets = {n: data for n, data in files.items() if n not in CONTROLS}
     read_manifest(checksums(assets), pins.get("profile"))
     require(assets["revision.txt"] == (pins["revision"] + "\n").encode(), "Stale export")
-    require(tree["public/_headers"] == HEADERS and tree["wrangler.json"] == (HERE / "worker.json").read_bytes(),
-            "Control files changed")
+    verify_policy(files, mode)
+    require(tree["wrangler.json"] == (HERE / "worker.json").read_bytes(), "Control files changed")
     config = json.loads(tree["wrangler.json"])
     require(config == dict(name="graphspotlight-site", compatibility_date="2026-06-01",
                            workers_dev=False, preview_urls=False,

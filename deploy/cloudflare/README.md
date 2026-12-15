@@ -68,6 +68,8 @@ each at 25 MiB, total at 200 MiB, ZIP at 32 MiB and manifest at 4 MiB.
 
 ## Enable only after approval
 
+The [search launch runbook](SEO.md) covers the separately approved indexing mode.
+
 Use the [Checked website workflow](../../.github/workflows/website.yml).
 [Workers Builds Free](https://developers.cloudflare.com/workers/ci-cd/builds/limits-and-pricing/)
 provides 3,000 minutes per month with a 20-minute build limit. Connecting the

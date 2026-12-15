@@ -42,7 +42,7 @@ tarballs, so your team tests each upgrade and maintains the integration.
 - The graph comes from data, not from users drawing it, and must be laid out
   automatically, including when new nodes arrive.
 - You want the same SDK in a Vanilla TypeScript and a React app.
-- You can accept a preview SDK without a public npm release yet.
+- You can build the complete preview SDK from source or use matching tarballs.
 
 ## Try the same task in both
 

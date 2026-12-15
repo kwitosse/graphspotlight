@@ -46,7 +46,7 @@ integration.
   inspect a link and keep orientation when new nodes arrive.
 - You want built-in layouts that keep known positions stable while new data is
   inserted locally.
-- You can accept a preview SDK without a public npm release yet.
+- You can build the complete preview SDK from source or use matching tarballs.
 
 ## Try the same task in both
 

@@ -79,7 +79,10 @@ def public_status(source):
     """Project the reviewed introduction before VitePress builds pages and search."""
     lines = source.splitlines()
     intro = b"\n".join(lines[:6] + [b""] + lines[10:15]) + b"\n"
-    if sha256(intro).hexdigest() != "081efcd1bdcf429c798e08b0c53efd054bddf1ad8503b732acdfb96bbba044d6":
+    if sha256(intro).hexdigest() not in {
+        "081efcd1bdcf429c798e08b0c53efd054bddf1ad8503b732acdfb96bbba044d6",
+        "7c11c0a0f0e0ebe7ffe752b30be0233c8f81e591d1b89d4bb9b66d748c57e5b1",
+    }:
         raise ValueError("Project status needs review")
     return intro
 
@@ -123,7 +126,11 @@ def checked_html(name, data):
             if "/" + route + "index.html" not in local or "/docs/" + guide not in local:
                 raise ValueError(f"Missing demo or guide in {name}")
             data = data.replace(literal, b'href=""')
-    if name == STATUS and (b"not yet published on npm" not in data or b"Evidence boundaries" in data):
+    if name == STATUS and (
+        b"Evidence boundaries" in data or not any(claim in data for claim in (
+            b"not yet published on npm", b"The complete SDK is not yet available on npm."
+        ))
+    ):
         raise ValueError("Unexpected status page")
     if name in {"index.html", "docs/index.html"}:
         if not {"/" + GUIDE, "/docs/compare/ogma.html", "/docs/compare/yfiles.html"} <= local:
