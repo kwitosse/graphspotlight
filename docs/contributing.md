@@ -1,9 +1,10 @@
 # Contributing
 
 A useful contribution can be a clearer guide, a small reproducible bug fix, or
-an example that explains a common graph task. GraphSpotlight is currently a development
-preview; working on the source requires repository access. See
-[project status](./project-status.html) for the public-release plans.
+an example that explains a common graph task. Read the
+[GitHub contributor guide](https://github.com/kwitosse/graphspotlight/blob/main/CONTRIBUTING.md)
+for the fork and review process. See [project status](./project-status.html) for
+the current preview and release status.
 
 ## Run the project
 
@@ -21,13 +22,14 @@ shorter documentation editing cycles.
 
 ## Choose a focused task
 
-Repository collaborators can start with one of three prepared starter tasks in
+Start with one of three prepared starter tasks in
 `tests/fixtures/starter-tasks/README.md`. Each names a fixture,
 the expected behavior, the files to change and the command that checks it.
 
 Otherwise, start with a page that confused you, an example that behaves
-unexpectedly, or a problem you can reproduce with a small graph. Existing
-collaborators can use the repository’s **Issues** tab.
+unexpectedly, or a problem you can reproduce with a small graph. Search
+[existing issues](https://github.com/kwitosse/graphspotlight/issues?q=is%3Aissue)
+before starting.
 
 For a bigger feature, explain the user's task and the current limitation first.
 Maintainers can help narrow the scope.
@@ -83,8 +85,7 @@ while editing a story. Its API index uses the generated coverage map. Demo
 previews, guides and source links require the complete site preview.
 
 Run `pnpm storybook:smoke` and `pnpm storybook:coverage` against the assembled
-site. The PR check attaches the inventory, unresolved rows and built story
-index.
+site. The hosted PR check reports coverage in its job summary.
 
 ## Website and demo appearance
 
@@ -125,6 +126,7 @@ Include the example or page URL, exact reproduction steps, expected and actual
 behavior, checkout revision, browser and operating system. Use synthetic graph
 data and remove private information.
 
-Repository collaborators can file ordinary bugs in **Issues**. A public support
-route will be documented when the project opens. For suspected vulnerabilities
-or exposed credentials, use the private maintainer channel.
+Use the [issue chooser](https://github.com/kwitosse/graphspotlight/issues/new/choose)
+for bug reports, feature requests and documentation problems. For suspected
+vulnerabilities or exposed credentials, follow the
+[security policy](https://github.com/kwitosse/graphspotlight/security/policy).

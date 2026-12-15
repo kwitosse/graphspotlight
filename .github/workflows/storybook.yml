@@ -102,6 +102,10 @@ jobs:
         github.triggering_actor == 'kwitosse' &&
         '["self-hosted","Linux","ARM64","graphspotlight-showcase-mac"]' ||
         (github.repository_id == '1476540846' &&
+         github.event.repository.private == true &&
+         github.event.pull_request.base.repo.id == 1476540846 &&
+         github.event.pull_request.head.repo.id == 1476540846 &&
+         github.event.pull_request.head.repo.fork == false &&
          (github.event.pull_request.head.ref == 'integration/ui-release-candidate' ||
           github.event.pull_request.number == 295 ||
           github.event.pull_request.head.ref == 'integration/private-outage-readme-863b90af' ||
