@@ -1,3 +1,4 @@
+import { networkTheme, addServiceMarks } from '../../../shared/quick-start.js'
 import {
   createGraphEngine,
   createGraphDiagnostics,
@@ -10,11 +11,13 @@ import {
 } from '@graphspotlight/interactions'
 import { createViewport, worldToScreen } from '@graphspotlight/renderer'
 import { DemoShellRenderer } from '../../../shared/demo-shell.js'
+import { subscribeExplorationChanges } from './subscribe-exploration-changes.js'
 import './style.css'
 
 const surface = document.querySelector<HTMLElement>('#graph')!
 const companion = document.querySelector<HTMLElement>('#companion')!
 const renderer = new DemoShellRenderer<{ team: string }>()
+addServiceMarks(renderer)
 const engine = createGraphEngine({
   graph: {
     nodes: [
@@ -61,11 +64,7 @@ const engine = createGraphEngine({
     center: { x: 0, y: 50 },
     zoom: 1
   }),
-  theme: {
-    backgroundColor: '#f8fafc',
-    node: { radius: 24, fill: '#0f766e' },
-    label: { fontSize: 15 }
-  }
+  theme: networkTheme
 })
 engine.mount(surface)
 // Explicit demo opt-in: default disabled, no listener or clock until requested.
@@ -98,21 +97,7 @@ diagnosticToggle.addEventListener('click', () => {
 })
 const exploration = createGraphExploration(engine, {
   nodeText: (node) => node.data?.team ?? '',
-  subscribe(refresh) {
-    const lifecycle = engine.onAnyLifecycle((event) => {
-      if (
-        event.type === 'render:after' ||
-        event.type === 'view:changed' ||
-        event.type === 'view:error'
-      )
-        refresh()
-    })
-    const source = engine.onAny(refresh)
-    return () => {
-      lifecycle()
-      source()
-    }
-  }
+  subscribe: (refresh) => subscribeExplorationChanges(engine, refresh)
 })
 let detachCompanion = attachGraphCompanion(companion, exploration)
 const detachInput = attachGraphInput(surface, engine, renderer, {

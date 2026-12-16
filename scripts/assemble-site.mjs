@@ -7,6 +7,7 @@ import { standaloneDemos } from './storybook-inventory.mjs'
 import { applyApiAppearance } from './api-appearance.mjs'
 import { appearanceHead } from './product-appearance-head.mjs'
 import { renderDemoContext } from './demo-context.mjs'
+import { writeHome } from './site-home.mjs'
 import { applySiteMetadata } from './site-metadata.mjs'
 import { createRootRecoveryPage } from './recovery-page.mjs'
 import { sourceViewerHref, writeSourceViewers } from './source-viewer.mjs'
@@ -78,6 +79,10 @@ await writeFile(
 await cp(
   path.join(root, 'examples/shared/standalone.css'),
   path.join(output, 'standalone.css')
+)
+const galleryReturnScript = await readFile(
+  path.join(root, 'examples/shared/gallery-return.js'),
+  'utf8'
 )
 const destinations = new Map(
   manifest.examples.map(({ id, previewPath }) => [
@@ -328,16 +333,7 @@ const sourceViewers = await writeSourceViewers({
 })
 process.stdout.write(`Rendered ${sourceViewers} source viewer pages\n`)
 await writeFile(path.join(output, 'revision.txt'), `${revision}\n`)
-await writeFile(
-  path.join(output, 'index.html'),
-  '<!doctype html><html lang="en"><head><meta charset="utf-8">' +
-    '<meta name="viewport" content="width=device-width, initial-scale=1">' +
-    '<meta name="description" content="Build interactive graphs with TypeScript or React. Trace service calls, try layouts and explore working Canvas examples with source code.">' +
-    '<meta http-equiv="refresh" content="0;url=./gallery/">' +
-    '<title>GraphSpotlight — Interactive graphs for TypeScript and React</title></head><body>' +
-    '<a href="./gallery/">Open GraphSpotlight</a></body></html>\n'
-)
-
+await writeHome(output)
 await applySiteMetadata(output, root)
 
 process.stdout.write(`Assembled standalone site in ${output}\n`)
@@ -425,19 +421,35 @@ async function addDemoIntroduction(
     `<select id="demo-appearance" aria-label="Appearance">
     <option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option>
   </select><script>document.getElementById('demo-appearance').value=document.documentElement.dataset.appearancePreference || 'system'</script>`
+  const siteRoot =
+    path.relative(path.dirname(previewFile), output).split(path.sep).join('/') +
+    '/'
+  const example = manifest.examples.find((entry) => entry.id === id)
+  const chapter = readingOrder.find((entry) => entry.id === id)
+  const galleryFilters =
+    example && chapter
+      ? escapeAttribute(
+          JSON.stringify({
+            section: example.section,
+            task: chapter.chapter,
+            features: example.features
+          })
+        )
+      : ''
   const intro = `<div class="example-introduction">
     <div class="example-bar">
-      <a class="example-brand" href="/gallery/" target="_top" aria-label="GraphSpotlight">
+      <a class="example-brand" href="${siteRoot}" target="_top" aria-label="GraphSpotlight">
         <img class="brand-signature light" src="/docs/brand/lockup-light.svg" alt="" width="431" height="64">
         <img class="brand-signature dark" src="/docs/brand/lockup-dark.svg" alt="" width="431" height="64">
       </a>
       <nav aria-label="Example documentation">
-        <a href="/gallery/#examples" target="_top">Gallery</a>
+        <a href="${siteRoot}gallery/#examples" data-gallery-filters="${galleryFilters}" target="_top">Gallery</a>
         <a href="/vanilla/csv-import/index.html" target="_top"${id === 'vanilla-csv-import' ? ' aria-current="page"' : ''}>Playground</a>
         <a href="${guidePath}" target="_top" aria-label="Read the guide">Guide</a>
         <a href="${sourceHref}" target="_top" aria-label="View source">Source</a>
         ${context}
       </nav>
+      ${galleryFilters ? `<script>${galleryReturnScript}</script>` : ''}
       <div class="example-appearance" title="Appearance">${picker}</div>
     </div>
     <div class="example-task">

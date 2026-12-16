@@ -25,17 +25,17 @@ test('shape fills and pointer picking agree in the browser', async ({
     await expect(page.locator('#picked')).toHaveText(
       candidate.hit ? `Node: ${candidate.name}` : 'Canvas'
     )
-    const white = await canvas.evaluate(
+    const background = await canvas.evaluate(
       (element, point) => {
         const canvas = element as HTMLCanvasElement
         const ratio = canvas.width / canvas.clientWidth
         const pixel = canvas
           .getContext('2d')!
           .getImageData(point.x * ratio, point.y * ratio, 1, 1).data
-        return pixel[0] === 255 && pixel[1] === 255 && pixel[2] === 255
+        return pixel[0] === 248 && pixel[1] === 250 && pixel[2] === 255
       },
       { x: x + candidate.dx, y: y + candidate.dy }
     )
-    expect(white).toBe(!candidate.hit)
+    expect(background).toBe(!candidate.hit)
   }
 })

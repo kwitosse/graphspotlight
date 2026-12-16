@@ -505,8 +505,15 @@ describe('atomic edge edit plans', () => {
 describe('edge editing extension lifecycle', () => {
   function fakeContainer() {
     const listeners = new Map<string, Set<unknown>>()
+    const styleProperties = new Map<string, string>()
     return {
-      style: { cursor: '' },
+      style: {
+        cursor: '',
+        getPropertyValue: (name: string) => styleProperties.get(name) ?? '',
+        getPropertyPriority: () => '',
+        setProperty: (name: string, value: string) =>
+          styleProperties.set(name, value)
+      },
       listeners,
       addEventListener(type: string, listener: unknown) {
         if (!listeners.has(type)) listeners.set(type, new Set())

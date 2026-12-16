@@ -1,5 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
-  <rect width="32" height="32" rx="6" fill="#101932"/>
-  <path d="m25 9-4-4h-9l-8 8v6l8 8h8l7-7v-4h-8" fill="none" stroke="#f1f5fb" stroke-width="3.5" stroke-linejoin="round"/>
-  <path fill="#9bb2ff" fill-rule="evenodd" d="M12 11h10v10H12z M15 14v4h4v-4z"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="GraphSpotlight"><style>.spot{fill:#3455EF}@media(prefers-color-scheme:dark){.ink{fill:#F1F5FB}.spot{fill:#91ACFF}}</style><g class="ink" fill="#101932"><path d="M16 16C28 16 29 4 45 4H62L56 15H47C37 15 36 22 26 22A17 17 0 0 0 16 16ZM28 26H61L54 38H28A17 17 0 0 0 28 26ZM16 48C28 48 29 60 45 60H56L62 49H47C37 49 36 42 26 42A17 17 0 0 1 16 48Z"/><circle cx="12" cy="32" r="11" class="spot"/></g></svg>

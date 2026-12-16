@@ -1,3 +1,4 @@
+import { networkTheme, diagramOutline } from '../../../shared/quick-start.js'
 import { createGraphEngine } from '@graphspotlight/engine'
 import {
   applyMeasuredNoOverlap,
@@ -29,7 +30,7 @@ const packComponentsButton =
 const routeButton = document.querySelector<HTMLButtonElement>('#route-view')!
 const moveGatewayButton =
   document.querySelector<HTMLButtonElement>('#move-gateway')!
-const renderer = new DemoShellRenderer()
+const renderer = new DemoShellRenderer({ labels: { minZoom: 0 } })
 const engine = createGraphEngine({
   graph: {
     nodes: [
@@ -40,7 +41,7 @@ const engine = createGraphEngine({
           [GRAPHORA_STYLE_ATTRIBUTE]: {
             shape: 'circle',
             radius: 48,
-            fill: '#0f766e'
+            fill: '#c6d9ff'
           }
         }
       },
@@ -51,7 +52,7 @@ const engine = createGraphEngine({
           [GRAPHORA_STYLE_ATTRIBUTE]: {
             shape: 'square',
             radius: 28,
-            fill: '#2563eb'
+            fill: '#abc8ff'
           }
         }
       },
@@ -62,7 +63,7 @@ const engine = createGraphEngine({
           [GRAPHORA_STYLE_ATTRIBUTE]: {
             shape: 'diamond',
             radius: 40,
-            fill: '#7c3aed'
+            fill: '#d7e4ff'
           }
         }
       },
@@ -73,7 +74,7 @@ const engine = createGraphEngine({
           [GRAPHORA_STYLE_ATTRIBUTE]: {
             shape: 'rounded-rect',
             radius: 18,
-            fill: '#d97706'
+            fill: '#8db6ff'
           }
         }
       }
@@ -95,7 +96,10 @@ const engine = createGraphEngine({
     width: container.clientWidth,
     height: container.clientHeight
   }),
-  theme: { node: { strokeWidth: 2 }, edge: { strokeWidth: 2 } }
+  theme: {
+    ...networkTheme,
+    node: { ...networkTheme.node, stroke: diagramOutline }
+  }
 })
 
 const geometry = engine.createLayoutGeometry({ padding: 10 })

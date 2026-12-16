@@ -1,5 +1,14 @@
 import { createRawGraphFromRecords } from '@graphspotlight/core'
-import { CanvasGraphRenderer } from '@graphspotlight/renderer'
+import {
+  addServiceMarks,
+  networkTheme,
+  darkNetwork,
+  storageTeal
+} from './quick-start.js'
+import {
+  CanvasGraphRenderer,
+  GRAPHORA_STYLE_ATTRIBUTE
+} from '@graphspotlight/renderer'
 import type { GraphId } from '@graphspotlight/core'
 
 export const initialRecords = {
@@ -47,7 +56,12 @@ export function graphFromText(text: string) {
         }
         return service.name
       },
-      data: (service) => service
+      data: (service) => service,
+      attributes: (service) =>
+        typeof service.name === 'string' &&
+        service.name.trim().toLowerCase() === 'database'
+          ? { [GRAPHORA_STYLE_ATTRIBUTE]: { fill: storageTeal } }
+          : undefined
     },
     edge: {
       source: (dependency) => id(dependency.from),
@@ -63,38 +77,19 @@ export function graphMessage(nodeCount: number): string {
     : `Loaded ${nodeCount} services. Click a node or connection.`
 }
 
-const serviceAppearance = {
-  backgroundColor: '#f8fafc',
-  edge: { stroke: '#586e9f', strokeWidth: 2.5, arrow: { end: true, size: 11 } },
-  label: { visible: true, fill: '#152440', fontSize: 13, fontWeight: '600' }
-}
-
 export const themes = {
-  blue: {
-    ...serviceAppearance,
-    node: { fill: '#396a99', stroke: '#c5dcf8', strokeWidth: 3, radius: 22 }
-  },
-  teal: {
-    ...serviceAppearance,
-    node: { fill: '#347669', stroke: '#b2e8de', strokeWidth: 3, radius: 22 }
-  }
+  blue: networkTheme,
+  teal: { ...networkTheme, node: { ...networkTheme.node, fill: storageTeal } }
 }
 
-type Theme = (typeof themes)['blue']
-
-/** Keeps the node fill and swaps page-dependent colors for a dark page. */
-export function themeFor(theme: Theme, dark: boolean) {
+export function themeFor(theme: typeof networkTheme, dark: boolean) {
   if (!dark) return theme
   return {
-    ...theme,
-    backgroundColor: '#171d29',
-    node: { ...theme.node, stroke: '#aec1cc', strokeWidth: 3 },
-    edge: { ...theme.edge, stroke: '#9ba9bf' },
-    label: { ...theme.label, fill: '#f1f5fb' }
+    ...darkNetwork,
+    node: { ...darkNetwork.node, fill: theme.node.fill }
   }
 }
 
-// Read initials from the loaded records so new services get the same treatment.
 export function createServiceRenderer() {
   const renderer = new CanvasGraphRenderer({
     labels: {
@@ -105,27 +100,7 @@ export function createServiceRenderer() {
       collisionPadding: 1
     }
   })
-  renderer.addLayer({
-    id: 'service-initials',
-    type: 'canvas',
-    coordinates: 'world',
-    order: 'decoration',
-    draw(context, { snapshot, viewport }) {
-      context.fillStyle = '#fff'
-      context.textAlign = 'center'
-      context.textBaseline = 'middle'
-      for (const node of snapshot.nodes) {
-        const initial = Array.from(node.label?.trim() ?? '')[0]
-        if (!initial || node.radius * viewport.zoom < 8) continue
-        context.font = `600 ${node.radius * 0.9}px system-ui`
-        context.fillText(
-          initial.toUpperCase(),
-          node.position.x,
-          node.position.y
-        )
-      }
-    }
-  })
+  addServiceMarks(renderer)
   return renderer
 }
 

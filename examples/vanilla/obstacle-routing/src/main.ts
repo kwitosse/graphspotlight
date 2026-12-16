@@ -1,3 +1,4 @@
+import { networkTheme } from '../../../shared/quick-start.js'
 import { createGraphEngine } from '@graphspotlight/engine'
 import { attachGraphInput } from '@graphspotlight/interactions'
 import { createObstacleRouter } from '@graphspotlight/layouts'
@@ -67,8 +68,9 @@ const engine = createGraphEngine({
     zoom: Math.min(1.2, container.clientWidth / 500)
   }),
   theme: {
-    backgroundColor: '#f8fafc',
-    node: { radius: 20, fill: '#0f766e' },
+    backgroundColor: networkTheme.backgroundColor,
+    node: { ...networkTheme.node, radius: 20 },
+    label: networkTheme.label,
     edge: { stroke: '#2563eb', strokeWidth: 3 }
   }
 })

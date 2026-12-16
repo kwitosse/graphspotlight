@@ -16,7 +16,8 @@
 before/after records, so undo and redo are exact inverse batches. Changes
 made outside the history to other items do not block undo; a change to an
 item an entry touched makes that entry a conflict, which is refused and
-dropped instead of overwriting newer data. Loading or clearing the graph
+dropped instead of overwriting newer data. A missing dependency outside the
+step is a retryable conflict. Loading or clearing the graph
 resets the history, including during an undo or redo. Nested undo or redo
 calls from store listeners return a busy result while a restore publishes.</p>
 </div></section>

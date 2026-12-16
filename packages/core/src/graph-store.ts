@@ -7,6 +7,7 @@ import {
 import {
   createDirectedPairKey,
   createGeneratedEdgeId,
+  GENERATED_EDGE_ID_PREFIX,
   createUndirectedPairKey,
   isValidGraphId,
   normalizeGraphId
@@ -50,9 +51,24 @@ import type {
 } from './types.js'
 import { validateRawGraph } from './validate.js'
 
+// Shared only by the Core batch implementation and the SDK's edit history.
+const captureBatchCommit = Symbol.for(
+  '@graphspotlight/internal/capture-history-batch'
+)
+const restoreGeneratedEdgeId = Symbol.for(
+  '@graphspotlight/internal/restore-generated-edge-id'
+)
+const subscribeStoreCommit = Symbol.for(
+  '@graphspotlight/internal/subscribe-store-commit'
+)
+
 type GraphEventListener<NodeData, EdgeData> = (
   event: GraphEvent<NodeData, EdgeData>
 ) => void
+
+interface ObserverFailure {
+  readonly error: unknown
+}
 
 type GraphEventFactory<NodeData, EdgeData> = (
   version: number
@@ -413,6 +429,24 @@ export class GraphStore<NodeData = unknown, EdgeData = unknown>
     GraphEventListener<NodeData, EdgeData>,
     Unsubscribe
   >()
+  private readonly commitListeners = new WeakSet<
+    GraphEventListener<NodeData, EdgeData>
+  >()
+
+  // Keep the SDK-only hook off the installed class declaration.
+  static {
+    Object.defineProperty(this.prototype, subscribeStoreCommit, {
+      value<N, E, T extends 'graph:batch-applied' | 'graph:changed'>(
+        this: GraphStore<N, E>,
+        type: T,
+        handler: (event: Extract<GraphEvent<N, E>, { type: T }>) => void
+      ): Unsubscribe {
+        const listener: typeof handler = (event) => handler(event)
+        this.commitListeners.add(listener as GraphEventListener<N, E>)
+        return this.on(type, listener)
+      }
+    })
+  }
 
   constructor(graph?: RawGraph<NodeData, EdgeData>) {
     this.state = createEmptySnapshot()
@@ -867,6 +901,20 @@ export class GraphStore<NodeData = unknown, EdgeData = unknown>
       })
     }
 
+    const onCommit = (
+      options as GraphBatchOptions & {
+        [captureBatchCommit]?: (result: GraphBatchMutationResult) => void
+      }
+    )[captureBatchCommit]
+    if (onCommit !== undefined && typeof onCommit !== 'function') {
+      throwGraphError({
+        code: 'INVALID_GRAPH',
+        message: 'Batch onCommit must be a function when provided.',
+        itemType: 'graph',
+        field: 'onCommit'
+      })
+    }
+
     const queuedOperations = [...operations]
     const operationCount = queuedOperations.length
     const batchId =
@@ -1089,17 +1137,37 @@ export class GraphStore<NodeData = unknown, EdgeData = unknown>
               field: 'target'
             })
           }
-          const generatedId = rawEdge.id === undefined
+          const restoreGeneratedId = (
+            operation as typeof operation & {
+              [restoreGeneratedEdgeId]?: true
+            }
+          )[restoreGeneratedEdgeId]
+          if (
+            restoreGeneratedId !== undefined &&
+            (restoreGeneratedId !== true ||
+              typeof rawEdge.id !== 'string' ||
+              !rawEdge.id.startsWith(GENERATED_EDGE_ID_PREFIX))
+          ) {
+            throwGraphError({
+              code: 'INVALID_EDGE',
+              message:
+                'Restoring a generated edge ID requires a supplied generated ID.',
+              itemType: 'edge',
+              itemId,
+              field: 'id'
+            })
+          }
+          const generatingId = rawEdge.id === undefined
           const edgeId =
             rawEdge.id ??
             createGeneratedEdgeId(sourceKey, targetKey, generatedEdgeSequence)
           const edgeKey = normalizeGraphId(edgeId)
           if (draftEdges.has(edgeKey)) {
             throwGraphError({
-              code: generatedId
+              code: generatingId
                 ? 'GENERATED_EDGE_ID_COLLISION'
                 : 'DUPLICATE_EDGE_ID',
-              message: generatedId
+              message: generatingId
                 ? `Generated edge id ${JSON.stringify(edgeId)} collides with an existing edge id.`
                 : `Edge id ${JSON.stringify(edgeId)} already exists after normalization.`,
               itemType: 'edge',
@@ -1109,12 +1177,12 @@ export class GraphStore<NodeData = unknown, EdgeData = unknown>
           }
           const edge = createGraphEdge<EdgeData>(rawEdge, draftEdges.size, {
             id: edgeId,
-            generatedId,
+            generatedId: generatingId || restoreGeneratedId === true,
             generatedSequence: generatedEdgeSequence
           })
           draftEdges.set(edgeKey, edge)
           attachDraftEdge(edge)
-          if (generatedId) generatedEdgeSequence += 1
+          if (generatingId) generatedEdgeSequence += 1
           affectEdge(edge)
           addReason('edge:add')
           break
@@ -1334,28 +1402,26 @@ export class GraphStore<NodeData = unknown, EdgeData = unknown>
       }
     }
     this.nextGeneratedEdgeSequence = generatedEdgeSequence
-    const result = this.commit(
-      [
-        (version) => ({
-          type: 'graph:batch-applied',
-          version,
-          batchId,
-          operationCount,
-          affectedNodeIds: frozenNodeIds,
-          affectedEdgeIds: frozenEdgeIds,
-          reasons: frozenReasons
-        })
-      ],
-      'batch'
-    )
-
-    return {
-      ...result,
+    const batch = {
       batchId,
       operationCount,
       affectedNodeIds: frozenNodeIds,
       affectedEdgeIds: frozenEdgeIds
     }
+    const result = this.commit(
+      [
+        (version) => ({
+          type: 'graph:batch-applied',
+          version,
+          ...batch,
+          reasons: frozenReasons
+        })
+      ],
+      'batch',
+      onCommit && ((version) => onCommit({ ok: true, version, ...batch }))
+    )
+
+    return { ...result, ...batch }
   }
 
   on<TType extends GraphEvent<NodeData, EdgeData>['type']>(
@@ -1672,36 +1738,55 @@ export class GraphStore<NodeData = unknown, EdgeData = unknown>
 
   private commit(
     eventFactories: readonly GraphEventFactory<NodeData, EdgeData>[],
-    reason: GraphChangedReason
+    reason: GraphChangedReason,
+    onCommit?: (version: number) => void
   ): GraphMutationResult {
     this.version += 1
     const version = this.version
     if (reason === 'load' || reason === 'clear')
       this.graphReplacementVersion = version
 
+    let failure: ObserverFailure | undefined
+    try {
+      onCommit?.(version)
+    } catch (error) {
+      failure = { error }
+    }
     for (const createEvent of eventFactories) {
-      this.emit(createEvent(version))
+      failure = this.emit(createEvent(version), failure)
     }
 
-    this.emit({
-      type: 'graph:changed',
-      version,
-      reason
-    })
-
+    failure = this.emit({ type: 'graph:changed', version, reason }, failure)
+    if (failure !== undefined) throw failure.error
     return { ok: true, version }
   }
 
-  private emit(event: GraphEvent<NodeData, EdgeData>): void {
+  private emit(
+    event: GraphEvent<NodeData, EdgeData>,
+    failure: ObserverFailure | undefined
+  ): ObserverFailure | undefined {
     const typeListeners = this.listenersByType.get(event.type)
 
     for (const listener of [...(typeListeners?.keys() ?? [])]) {
-      listener(event)
+      // A public exception still interrupts public delivery. Internal consumers
+      // must hear about a graph that was already committed.
+      if (failure && !this.commitListeners.has(listener)) continue
+      try {
+        listener(event)
+      } catch (error) {
+        failure ??= { error }
+      }
     }
+    if (failure) return failure
 
-    for (const listener of [...this.anyListeners.keys()]) {
-      listener(event)
+    try {
+      for (const listener of [...this.anyListeners.keys()]) {
+        listener(event)
+      }
+    } catch (error) {
+      return { error }
     }
+    return undefined
   }
 }
 

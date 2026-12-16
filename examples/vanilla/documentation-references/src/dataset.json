@@ -1,7 +1,7 @@
 {
   "provenance": {
     "repository": "https://github.com/kwitosse/graphspotlight",
-    "revision": "sha256:08551d8701611bf3c462a1a908e510c8bc8285c517bcb34e3038218d394558fc",
+    "revision": "sha256:24235007c8d4e25847567ae7648c0822004fc3161cd6c2d0cb7a822e3b9677cd",
     "visibility": "Private source repository; source links require authorization.",
     "license": "MIT",
     "licensePath": "graph-library/LICENSE",
@@ -80,8 +80,8 @@
       "id": "graph-library/docs/concepts/machine-readable-docs.md",
       "title": "JSON contracts and executable documentation",
       "category": "concepts",
-      "bytes": 5788,
-      "sha256": "2c5e9854eece27713a6bb619ff5ece437adaf4375e1d81255b1f413ab9ceee5c",
+      "bytes": 5691,
+      "sha256": "a60b22b82004da66a735e751165f4efab7ca1991a51445c5efc3684279b1dcc3",
       "exclusions": {
         "external": 2,
         "unsupported": 2,
@@ -92,8 +92,8 @@
       "id": "graph-library/docs/concepts/reusable-exploration.md",
       "title": "Reusable exploration and a semantic companion",
       "category": "concepts",
-      "bytes": 15203,
-      "sha256": "194931d38013ddf09bf190d3548534574533068e04d6e80139e8386f05bcf40e",
+      "bytes": 15307,
+      "sha256": "acc93edbd6576f0289de1f0d66051fcd17a4a9c8a0c3b32cbf0c78f0c17cc640",
       "exclusions": {
         "external": 0,
         "unsupported": 1,
@@ -128,35 +128,35 @@
       "id": "graph-library/docs/getting-started/index.md",
       "title": "Getting started",
       "category": "getting-started",
-      "bytes": 3423,
-      "sha256": "de9828a45b764f9d4e6db441b7e630b4bbd03f19b228f181b067581cda99bac3",
+      "bytes": 3141,
+      "sha256": "400e5668f60b58d56a8a17efc33ba1f309ed34c718ca14b84f185d61a33ab3b6",
       "exclusions": {
         "external": 0,
         "unsupported": 2,
-        "outsideCurated": 6
+        "outsideCurated": 7
       }
     },
     {
       "id": "graph-library/docs/getting-started/react.md",
       "title": "Your first React graph",
       "category": "getting-started",
-      "bytes": 5087,
-      "sha256": "96b6995e2b7a390ed4d89be3c766304b69ff69b7f6bd7cc89830b2878de61b63",
+      "bytes": 5206,
+      "sha256": "b2f7bafde0ca41692379f86f1e448769612d2a5bedb901ff85671405c76f3e71",
       "exclusions": {
         "external": 0,
-        "unsupported": 1,
-        "outsideCurated": 7
+        "unsupported": 0,
+        "outsideCurated": 8
       }
     },
     {
       "id": "graph-library/docs/getting-started/vanilla.md",
       "title": "Your first Vanilla graph",
       "category": "getting-started",
-      "bytes": 2714,
-      "sha256": "b0011dd3e6bb17e2538263a82f9ac2cdd667e8c09bd14ba033a9949c4fe4156e",
+      "bytes": 2663,
+      "sha256": "47ac9eb59eb050f51e0da7644b0f93309de65a96e64e13816b899544cde3ea84",
       "exclusions": {
         "external": 0,
-        "unsupported": 1,
+        "unsupported": 0,
         "outsideCurated": 6
       }
     },

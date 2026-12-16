@@ -1,3 +1,4 @@
+import { networkTheme, addServiceMarks } from '../../../shared/quick-start.js'
 import {
   createGraphEngine,
   createGroupBackgroundLayer,
@@ -70,6 +71,7 @@ void main()
 
 async function main(): Promise<void> {
   const renderer = new DemoShellRenderer<ServiceData, DependencyData>()
+  addServiceMarks(renderer)
   const workerLayout = createBrowserWorkerForceLayout<
     ServiceData,
     DependencyData
@@ -86,20 +88,17 @@ async function main(): Promise<void> {
         {
           id: 'web',
           label: 'Web',
-          data: { active: true, area: 'frontend' },
-          attributes: { [GRAPHORA_STYLE_ATTRIBUTE]: { fill: '#0ea5e9' } }
+          data: { active: true, area: 'frontend' }
         },
         {
           id: 'docs',
           label: 'Docs',
-          data: { active: true, area: 'frontend' },
-          attributes: { [GRAPHORA_STYLE_ATTRIBUTE]: { fill: '#8b5cf6' } }
+          data: { active: true, area: 'frontend' }
         },
         {
           id: 'api',
           label: 'API',
-          data: { active: true, area: 'backend' },
-          attributes: { [GRAPHORA_STYLE_ATTRIBUTE]: { fill: '#22c55e' } }
+          data: { active: true, area: 'backend' }
         },
         {
           id: 'legacy',
@@ -157,12 +156,7 @@ async function main(): Promise<void> {
       width: container.clientWidth,
       height: container.clientHeight
     }),
-    theme: {
-      backgroundColor: '#f8fafc',
-      node: { radius: 24 },
-      edge: { stroke: '#64748b', strokeWidth: 2 },
-      label: { fontSize: 13 }
-    }
+    theme: networkTheme
   })
 
   const incrementalLayout = createIncrementalLayout<

@@ -4,6 +4,73 @@ GraphSpotlight styling is renderer-owned and framework-agnostic. The engine comb
 graph data, theme inputs, explicit item overrides, and interaction state into
 resolved render snapshots.
 
+## Atlas for service maps and diagrams
+
+Atlas is an opt-in light or dark preset in `@graphspotlight/renderer`.
+It leaves the default theme, existing icon visuals and host interaction
+palettes unchanged. Choose the appearance explicitly and keep the layers
+you need.
+
+```ts
+import { createGraphEngine } from '@graphspotlight/engine'
+import { CanvasGraphRenderer, createAtlasTheme } from '@graphspotlight/renderer'
+
+const { labels, icons, theme, interactionStyles, styleRules } =
+  createAtlasTheme('light')
+const renderer = new CanvasGraphRenderer({
+  labels,
+  visuals: { node: (node) => (node.id === 'api' ? icons.server : null) }
+})
+const engine = createGraphEngine({
+  renderer,
+  theme,
+  interactionStyles,
+  styleRules,
+  graph: {
+    nodes: [
+      { id: 'api', label: 'API', position: { x: -85, y: 0 } },
+      { id: 'db', label: 'Ledger', position: { x: 85, y: 0 } }
+    ],
+    edges: [
+      { id: 'write', source: 'api', target: 'db', label: 'write' },
+      { id: 'ack', source: 'db', target: 'api', label: 'ack' }
+    ]
+  }
+})
+engine.mount(document.querySelector<HTMLElement>('#graph')!)
+engine.render()
+```
+
+Give the host a nonzero size. To use your own tokens, spread overrides last
+within each group, e.g. `node: { ...theme.node, radius: 20 }`. The optional
+edge caption rule sets 12 px regular text under 13 px semibold node names.
+Prepend it to your own edge rules or omit it to use a single host label style.
+Item attributes and interaction overlays retain their existing priority.
+When changing the canvas background, also update the label backing. Use your
+own visual resolver for custom shapes, explicit foreground colors or logos.
+
+The optional server, document and image icons use the circular node target,
+fill and outline. Below 18 CSS pixels across, they retain the circle and omit
+the small glyph. The automatic policy shows ordinary node names from 0.55×
+and edge captions from 0.95×. Active items remain eligible at overview zoom.
+Selection fills the label, focus outlines it, and hover strengthens its type.
+A host still owns keyboard navigation, the text alternative and zoom controls.
+At small zoom levels offer a larger target in a list or inspector.
+
+- `labels.avoidNodeOverlap` reserves visible node rectangles and excludes
+  partial labels in automatic mode. Active labels can cover nearby nodes.
+  Authored anchors keep their existing precedence. Use placement mode when
+  labels must also avoid arbitrary routes.
+- `labels.edgeLabelGap` places horizontal captions outside straight and
+  quadratic paths in automatic and all modes. Atlas reserves 9 CSS pixels
+  from the centerline. Increase this for wide Waterpipe tracks. Loops,
+  polylines, explicit anchors, offsets and rotated labels keep their own
+  placement. Omitting the gap keeps the original midpoint behavior.
+- For Waterpipe use undirected links if the visual encodes utilization
+  alone. Supply percentage labels and the original data in a companion
+  view. A custom edge visual owns direction markers. Native directed edges
+  and parallel routes retain their original geometry and picking.
+
 ## Crossing jumps
 
 Crossing jumps are opt-in renderer presentation. They leave source topology,

@@ -27,9 +27,8 @@ updates coordinated by one engine. Its own packages include force,
 hierarchical, tree, radial, grid and constrained DAG layouts, incremental and
 local insertion for new data, and a smaller analytics set (traversal, shortest
 and weighted paths, components, degree, PageRank, communities). GraphSpotlight's
-library code is MIT. Packages are a `0.0.0` preview that installs from
-revision-matched tarballs, so your team tests each upgrade and maintains the
-integration.
+library code is MIT. The SDK is available as `0.1.0-alpha.0` under the
+npm `@alpha` tag. Test upgrades in your application.
 
 ## Choose Cytoscape.js when
 
@@ -46,7 +45,7 @@ integration.
   inspect a link and keep orientation when new nodes arrive.
 - You want built-in layouts that keep known positions stable while new data is
   inserted locally.
-- You can accept a preview SDK without a public npm release yet.
+- You can [install the npm alpha](../getting-started/isolated-consumers.md#run-the-starter-in-a-new-project) or build from source.
 
 ## Try the same task in both
 

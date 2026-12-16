@@ -225,3 +225,147 @@ test('Vanilla starter reports a zero-height graph before mounting', async ({
   )
   await expect(page.locator('canvas')).toHaveCount(0)
 })
+
+for (const framework of ['vanilla', 'react']) {
+  for (const { width, touch } of [
+    { width: 320, touch: false },
+    { width: 320, touch: true },
+    { width: 390, touch: false },
+    { width: 390, touch: true },
+    { width: 1440, touch: false }
+  ]) {
+    test(`${framework} quick start inspects every dependency by ${touch ? 'touch' : 'keyboard'} at ${width}px`, async ({
+      browser,
+      browserName,
+      baseURL
+    }) => {
+      const context = await browser.newContext({
+        baseURL,
+        viewport: { width, height: 900 },
+        colorScheme: 'light',
+        hasTouch: touch,
+        isMobile: touch && browserName !== 'firefox'
+      })
+      try {
+        const page = await context.newPage()
+        await page.goto(`/docs/getting-started/${framework}.html`)
+        const preview = page.frameLocator('.tutorial-preview iframe')
+        const controls = preview.locator('.controls')
+        const canvas = preview.locator('canvas')
+        const gateway = controls.getByRole('button', {
+          name: 'Inspect Gateway → Orders'
+        })
+        const add = controls.getByRole('button', { name: 'Add Payments' })
+        const database = controls.getByRole('button', {
+          name: 'Inspect Orders → Database'
+        })
+        const payments = controls.getByRole('button', {
+          name: 'Inspect Orders → Payments'
+        })
+        const picked = controls.locator('#clicked')
+        const pixels = () =>
+          canvas.evaluate((element: HTMLCanvasElement) => element.toDataURL())
+        const background = () =>
+          canvas.evaluate((element: HTMLCanvasElement) =>
+            Array.from(element.getContext('2d')!.getImageData(2, 2, 1, 1).data)
+          )
+
+        await expect(picked).toHaveText('Select a dependency.')
+        await expect(gateway).toHaveAttribute('aria-pressed', 'false')
+        await expect(payments).toHaveCount(0)
+        await expect(preview.getByRole('img')).toHaveAccessibleName(
+          'Gateway connects to Orders, which connects to Database'
+        )
+        await expect.poll(background).toEqual([248, 250, 255, 255])
+
+        if (!touch) await gateway.focus()
+        async function inspect(
+          button: typeof gateway,
+          label: string,
+          key = 'Enter'
+        ) {
+          const before = await pixels()
+          if (touch) await button.tap()
+          else {
+            await expect(button).toBeFocused()
+            await page.keyboard.press(key)
+            await expect(button).toBeFocused()
+          }
+          await expect(picked).toHaveText(label)
+          await expect(button).toHaveAttribute('aria-pressed', 'true')
+          await expect(
+            controls.getByRole('button', { pressed: true })
+          ).toHaveCount(1)
+          await expect.poll(pixels).not.toBe(before)
+        }
+
+        await inspect(gateway, 'Gateway → Orders', 'Space')
+        if (!touch) {
+          await page.keyboard.press('Tab')
+          await expect(add).toBeFocused()
+          await page.keyboard.press('Tab')
+        }
+        await inspect(database, 'Orders → Database')
+        await expect(gateway).toHaveAttribute('aria-pressed', 'false')
+
+        if (touch) await add.tap()
+        else {
+          await page.keyboard.press('Shift+Tab')
+          await expect(add).toBeFocused()
+          await page.keyboard.press('Enter')
+          await expect(gateway).toBeFocused()
+        }
+        await expect(add).toBeDisabled()
+        await expect(controls.locator('#updated')).toHaveText('Payments added.')
+        await expect(database).toHaveAttribute('aria-pressed', 'true')
+        await expect(picked).toHaveText('Orders → Database')
+        await expect(preview.getByRole('img')).toHaveAccessibleName(
+          'Gateway connects to Orders, which connects to Database and Payments'
+        )
+        if (!touch) {
+          await page.keyboard.press('Tab')
+          await expect(database).toBeFocused()
+          await page.keyboard.press('Tab')
+        }
+        await inspect(payments, 'Orders → Payments')
+
+        expect(
+          await controls.evaluate((element) => {
+            const canvasBounds = document
+              .querySelector('canvas')!
+              .getBoundingClientRect()
+            const buttons = [...element.querySelectorAll('button')]
+            return (
+              window.scrollY === 0 &&
+              document.documentElement.scrollWidth <= window.innerWidth &&
+              buttons.every((button) => {
+                const rect = button.getBoundingClientRect()
+                return (
+                  rect.top >= canvasBounds.bottom &&
+                  rect.left >= 0 &&
+                  rect.right <= window.innerWidth &&
+                  rect.bottom <= window.innerHeight &&
+                  rect.height >= 44 &&
+                  document.elementFromPoint(
+                    rect.x + rect.width / 2,
+                    rect.y + rect.height / 2
+                  ) === button
+                )
+              })
+            )
+          })
+        ).toBe(true)
+
+        if (width === 1440) {
+          await page.emulateMedia({ colorScheme: 'dark' })
+          await expect.poll(background).toEqual([23, 29, 41, 255])
+          await expect(payments).toBeFocused()
+          await expect(payments).toHaveAttribute('aria-pressed', 'true')
+          await expect(picked).toHaveText('Orders → Payments')
+        }
+      } finally {
+        await context.close()
+      }
+    })
+  }
+}

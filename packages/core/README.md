@@ -262,6 +262,10 @@ one `graph:changed` event with reason `batch`; it does not emit per-item events.
 Synchronous observer exceptions retain the existing event policy: the exception
 propagates after publication and may interrupt later listeners or the aggregate
 change event. Observer exceptions do not roll back committed graph state.
+The engine still receives the internal notifications it needs to reconcile its
+view. A mutation inside a public listener dispatches its own events
+synchronously, so a later listener can receive the nested version before the
+outer version.
 
 ## Current Boundary
 

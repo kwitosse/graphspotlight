@@ -1,0 +1,122 @@
+name: Checked website
+on:
+  pull_request:
+    paths:
+      - 'deploy/cloudflare/**'
+      - '.github/workflows/website.yml'
+      - '.github/workflows/verify.yml'
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: Exact signed main commit
+        required: true
+        type: string
+  push:
+    branches: [main]
+    paths: [deploy/cloudflare/reviewed.json]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: python3 -m unittest discover -s deploy/cloudflare -v
+
+  verify:
+    needs: test
+    if: >-
+      github.repository_id == '1476540846' &&
+      github.repository == 'kwitosse/graphspotlight' &&
+      github.ref == 'refs/heads/main' && github.ref_protected &&
+      ((github.event_name == 'workflow_dispatch' && vars.GRAPHSPOTLIGHT_WEBSITE_MODE == 'manual' &&
+        inputs.sha == github.sha) ||
+       (github.event_name == 'push' && vars.GRAPHSPOTLIGHT_WEBSITE_MODE == 'auto' &&
+        github.event.after == github.sha && !github.event.forced && !github.event.deleted))
+    uses: ./.github/workflows/verify.yml
+
+  publish:
+    needs: [test, verify]
+    if: >-
+      success() && needs.verify.result == 'success' &&
+      github.ref == 'refs/heads/main' && github.ref_protected &&
+      (github.event_name == 'workflow_dispatch' || github.event_name == 'push')
+    environment: graphspotlight-production
+    concurrency:
+      group: graphspotlight-production
+      cancel-in-progress: false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      MODE: ${{ vars.GRAPHSPOTLIGHT_WEBSITE_MODE }}
+      REQUESTED: ${{ inputs.sha }}
+      AFTER: ${{ github.event.after }}
+      WRANGLER_SEND_METRICS: 'false'
+      NO_UPDATE_NOTIFIER: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Require current signed main and identical release inputs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash deploy/cloudflare/guard.sh
+      - name: Fetch only approved export and checksums from this repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag="site-$(jq -er .revision deploy/cloudflare/reviewed.json)"
+          mkdir "$RUNNER_TEMP/in"
+          gh api "repos/$GITHUB_REPOSITORY/releases/tags/$tag" |
+            jq -e '(.draft == false) and ([.assets[] | select(.name == "checked.zip" and .size <= 33554432)] | length == 1)
+              and ([.assets[] | select(.name == "checked.SHA256SUMS.txt" and .size <= 4194304)] | length == 1)'
+          gh release download "$tag" -R "$GITHUB_REPOSITORY" --dir "$RUNNER_TEMP/in" \
+            --pattern checked.zip --pattern checked.SHA256SUMS.txt
+      - name: Validate the reviewed public export before extraction
+        run: python3 deploy/cloudflare/public_export.py "$RUNNER_TEMP/in" --extract "$RUNNER_TEMP/site"
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22.23.5
+          package-manager-cache: false
+      - name: Prepare isolated locked Linux CLI without install scripts
+        run: |
+          set -euo pipefail
+          mkdir "$RUNNER_TEMP/cli"
+          cp deploy/cloudflare/cli-lock.json "$RUNNER_TEMP/cli/package-lock.json"
+          cd "$RUNNER_TEMP/cli"
+          node -e 'console.log(JSON.stringify(require("./package-lock.json").packages[""]))' > package.json
+          npm ci --ignore-scripts --no-audit --no-fund
+      - name: Offline dry run and full HTTP gate
+        run: |
+          export PATH="$RUNNER_TEMP/cli/node_modules/.bin:$PATH"
+          bash deploy/cloudflare/loopback.sh "$RUNNER_TEMP/site" "$RUNNER_TEMP/in/checked.SHA256SUMS.txt"
+      - name: Recheck staged bytes and signed main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir "$RUNNER_TEMP/release"
+          mv "$RUNNER_TEMP/site/public" "$RUNNER_TEMP/site/wrangler.json" "$RUNNER_TEMP/release/"
+          python3 deploy/cloudflare/public_export.py "$RUNNER_TEMP/in" --check "$RUNNER_TEMP/release"
+          bash deploy/cloudflare/guard.sh
+      - name: Deploy static assets to the existing Worker
+        timeout-minutes: 4
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.GRAPHSPOTLIGHT_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.GRAPHSPOTLIGHT_SITE_TOKEN }}
+        run: |
+          set -euo pipefail
+          [[ "$CLOUDFLARE_ACCOUNT_ID" =~ ^[0-9a-f]{32}$ && -n "$CLOUDFLARE_API_TOKEN" ]]
+          cd "$RUNNER_TEMP/release"
+          env -i PATH="$PATH" HOME="$RUNNER_TEMP" CI=true WRANGLER_SEND_METRICS=false NO_UPDATE_NOTIFIER=1 \
+            CLOUDFLARE_ACCOUNT_ID="$CLOUDFLARE_ACCOUNT_ID" CLOUDFLARE_API_TOKEN="$CLOUDFLARE_API_TOKEN" \
+            "$RUNNER_TEMP/cli/node_modules/.bin/wrangler" deploy --no-autoconfig --config wrangler.json
+      - name: Verify public revision and restrictions
+        run: python3 deploy/cloudflare/check_live.py "$RUNNER_TEMP/release"

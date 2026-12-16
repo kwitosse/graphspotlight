@@ -130,7 +130,7 @@ test('one appearance choice follows a visitor between demos and tools', async ({
     const bar = page.locator('.example-bar')
     await expect(
       bar.getByRole('link', { name: 'GraphSpotlight' })
-    ).toHaveAttribute('href', '/gallery/')
+    ).toHaveAttribute('href', '../../')
     const choice = bar.getByRole('combobox', { name: 'Appearance' })
     if (path === 'vanilla/basic') await choice.selectOption('dark')
     await expect(choice).toHaveValue('dark')

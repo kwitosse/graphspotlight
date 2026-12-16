@@ -1,9 +1,10 @@
 # Project status
 
-GraphSpotlight is an unreleased development preview, updated December 2, 2026.
-The source repository is private and all 23 SDK packages remain `0.0.0`,
-unpublished on npm. Six core packages carry the main API; the others are
-optional or experimental opt-ins.
+GraphSpotlight is in public alpha. All 23 SDK packages are available on npm at
+`0.1.0-alpha.0` under `@alpha`.
+[Install the alpha](./getting-started/isolated-consumers.md#run-the-starter-in-a-new-project)
+or [build from source](./getting-started/#build-from-a-source-checkout).
+Six core packages carry the main API. The others are optional or experimental.
 The local site demonstrates repository builds. Installed tarball checks verify
 package adoption independently of distribution. Use
 [release provenance](./releases.html#identify-the-preview-you-are-using) to compare a built preview, its example sources and a newer checkout.

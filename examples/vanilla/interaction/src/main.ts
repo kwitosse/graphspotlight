@@ -1,3 +1,4 @@
+import { networkTheme, networkStates } from '../../../shared/quick-start.js'
 import { createGraphEngine } from '@graphspotlight/engine'
 import {
   attachGraphInput,
@@ -10,7 +11,6 @@ import {
 } from '@graphspotlight/interactions'
 import { createCircularLayout } from '@graphspotlight/layouts'
 import {
-  GRAPHORA_STYLE_ATTRIBUTE,
   createViewport,
   worldToScreen,
   type PickResult,
@@ -46,18 +46,15 @@ async function main(
       nodes: [
         {
           id: 'plan',
-          label: 'Plan',
-          attributes: { [GRAPHORA_STYLE_ATTRIBUTE]: { fill: '#0ea5e9' } }
+          label: 'Plan'
         },
         {
           id: 'build',
-          label: 'Build',
-          attributes: { [GRAPHORA_STYLE_ATTRIBUTE]: { fill: '#22c55e' } }
+          label: 'Build'
         },
         {
           id: 'verify',
-          label: 'Verify',
-          attributes: { [GRAPHORA_STYLE_ATTRIBUTE]: { fill: '#f97316' } }
+          label: 'Verify'
         },
         { id: 'ship', label: 'Ship' }
       ],
@@ -73,19 +70,10 @@ async function main(
       width: container.clientWidth,
       height: container.clientHeight
     }),
-    theme: {
-      backgroundColor: '#f8fafc',
-      node: { radius: 22 },
-      edge: { strokeWidth: 2 },
-      label: { fontSize: 13 }
-    },
+    theme: networkTheme,
     interactionStyles: {
-      hover: { node: { fill: '#38bdf8' } },
-      selection: { node: { fill: '#c4b5fd' }, edge: { strokeWidth: 6 } },
-      focus: {
-        node: { stroke: '#0f172a', strokeWidth: 4 },
-        edge: { stroke: '#0f172a' }
-      },
+      ...networkStates,
+      selection: { ...networkStates.selection, edge: { strokeWidth: 6 } },
       drag: { node: { opacity: 0.72, stroke: '#ea580c', strokeWidth: 4 } }
     }
   })
@@ -108,7 +96,7 @@ async function main(
     )
   const contextMenu = createContextMenu()
   const tooltip = createTooltip()
-  await engine.runLayout({ fitToView: { padding: 56 } })
+  await engine.runLayout({ fitToView: { padding: 36, extent: 'rendered' } })
   const rectangle = { minX: -160, minY: -160, maxX: 0, maxY: 160 }
   const extent = { minX: -400, minY: -300, maxX: 400, maxY: 300 }
   const focusRegion =
@@ -138,8 +126,13 @@ async function main(
   const regionDemo = attachRegionDemo(container, regionControls, (next) => {
     regionPolicy = next
   })
+  const touchPage = document.querySelector<HTMLInputElement>('#touch-page')!
   const disposeInput = attachGraphInput(container, engine, renderer, {
-    policy: () => ({ dragSelectedNodes: true, regionSelection: regionPolicy }),
+    policy: () => ({
+      dragSelectedNodes: true,
+      regionSelection: regionPolicy,
+      touchOwnership: touchPage.checked ? 'page' : 'graph'
+    }),
     onRegionChange: regionDemo.onRegionChange,
     onLongPress(pick) {
       status.textContent =
@@ -164,6 +157,7 @@ async function main(
       container.dataset.groupEnd = event.group?.reason ?? 'single'
     }
   })
+  touchPage.addEventListener('change', disposeInput.syncTouchAction)
   const groupButton = container.ownerDocument.createElement('button')
   groupButton.type = 'button'
   groupButton.textContent = 'Select Plan + Build for group drag'
@@ -203,6 +197,7 @@ async function main(
       disposeKeyboard()
       disposeInput()
       regionDemo.dispose()
+      touchPage.removeEventListener('change', disposeInput.syncTouchAction)
       focusRegion.removeEventListener('click', focus)
       limitCamera.removeEventListener('change', limit)
       engine.destroy()

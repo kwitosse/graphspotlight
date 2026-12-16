@@ -55,7 +55,9 @@ const $ = <T extends HTMLElement = HTMLElement>(id: string) =>
 const surface = $('graph')
 const paint = productPaint()
 // ProductRenderer only repaints the page colour; it is data-type agnostic.
-const renderer = new ProductRenderer() as unknown as CanvasGraphRenderer<N, E>
+const renderer = new ProductRenderer({
+  labels: { mode: 'all', minZoom: 0 }
+}) as unknown as CanvasGraphRenderer<N, E>
 const engine = createGraphEngine<N, E>({
   graph: investigationGraph,
   renderer,
@@ -63,7 +65,16 @@ const engine = createGraphEngine<N, E>({
     width: surface.clientWidth || 640,
     height: surface.clientHeight || 420,
     center: { x: 0, y: 40 },
-    zoom: 0.85
+    // Keep both outer columns and the two-line sandbox label in the opening view.
+    // Saved step cameras still apply verbatim when the reader navigates.
+    zoom: Math.max(
+      0.1,
+      Math.min(
+        0.85,
+        ((surface.clientWidth || 640) - 96) / 480,
+        ((surface.clientHeight || 420) - 102) / 320
+      )
+    )
   }),
   theme: {
     backgroundColor: paint.page,

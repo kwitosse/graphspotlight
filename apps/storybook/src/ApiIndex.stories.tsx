@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Chrome } from './Chrome'
+import { Chrome, CopyCode } from './Chrome'
 
 interface Index {
   revision: string
@@ -23,6 +23,17 @@ interface Index {
   stories: { id: string; title: string }[]
 }
 
+function filterParam(key: string) {
+  const own = new URLSearchParams(window.location.search).get(key)
+  try {
+    return (
+      own ?? new URLSearchParams(window.parent.location.search).get(key) ?? ''
+    )
+  } catch {
+    return own ?? ''
+  }
+}
+
 export default { title: 'API reference/Public exports', id: 'api-index' }
 
 export const BrowseExports = {
@@ -31,18 +42,8 @@ export const BrowseExports = {
     const [index, setIndex] = useState<Index>()
     const [error, setError] = useState(false)
     const [entry, setEntry] = useState('')
-    const [query, setQuery] = useState(() => {
-      const ownQuery = new URLSearchParams(window.location.search).get('q')
-      try {
-        return (
-          ownQuery ??
-          new URLSearchParams(window.parent.location.search).get('q') ??
-          ''
-        )
-      } catch {
-        return ownQuery ?? ''
-      }
-    })
+    const [query, setQuery] = useState(() => filterParam('q'))
+    const [demo, setDemo] = useState(() => filterParam('demo'))
     const [limit, setLimit] = useState(40)
     useEffect(() => {
       const controller = new AbortController()
@@ -59,6 +60,7 @@ export const BrowseExports = {
     const matches =
       index?.contracts.filter(
         (row) =>
+          (!demo || row.stories.includes(demo)) &&
           (!entry || row.entry === entry) &&
           row.id.toLowerCase().includes(query.trim().toLowerCase())
       ) ?? []
@@ -68,35 +70,55 @@ export const BrowseExports = {
     return (
       <Chrome>
         <h1>Browse exports</h1>
-        <p>
-          Find types, options, events and runtime APIs from the published
-          package entry points.
-        </p>
-        <label>
-          Entry point{' '}
-          <select
-            value={entry}
-            onChange={(event) => {
-              setEntry(event.target.value)
-              setLimit(40)
-            }}
-          >
-            <option value="">All entry points</option>
-            {index?.entries.map(({ id }) => (
-              <option key={id}>{id}</option>
-            ))}
-          </select>
-        </label>
-        <label htmlFor="api-search">Public symbol or member</label>
-        <input
-          id="api-search"
-          type="search"
-          value={query}
-          onChange={(event) => {
-            setQuery(event.target.value)
-            setLimit(40)
-          }}
-        />
+        <p>Find types, options and events by package or symbol.</p>
+        {demo && (
+          <div className="catalog-controls">
+            <a
+              href={'./?path=/story/' + encodeURIComponent(demo)}
+              target="_top"
+            >
+              {titles.get(demo) ?? 'Back to demo'}
+            </a>
+            <button
+              type="button"
+              onClick={() => {
+                setDemo('')
+                setLimit(40)
+              }}
+            >
+              Show all APIs
+            </button>
+          </div>
+        )}
+        <div className="api-filters">
+          <label>
+            Entry point{' '}
+            <select
+              value={entry}
+              onChange={(event) => {
+                setEntry(event.target.value)
+                setLimit(40)
+              }}
+            >
+              <option value="">All entry points</option>
+              {index?.entries.map(({ id }) => (
+                <option key={id}>{id}</option>
+              ))}
+            </select>
+          </label>
+          <label htmlFor="api-search">
+            Public symbol or member
+            <input
+              id="api-search"
+              type="search"
+              value={query}
+              onChange={(event) => {
+                setQuery(event.target.value)
+                setLimit(40)
+              }}
+            />
+          </label>
+        </div>
         <p>
           <a href="../docs/api/reference/index.html" target="_top">
             Full API reference
@@ -108,11 +130,11 @@ export const BrowseExports = {
           <p role="status">Loading API entries…</p>
         ) : (
           <p role="status">
-            {matches.length} results · Revision{' '}
-            <code>{index.revision.slice(0, 12)}</code>
+            {matches.length} {matches.length === 1 ? 'result' : 'results'} ·
+            Revision <code>{index.revision.slice(0, 12)}</code>
           </p>
         )}
-        <ul className="catalog-index">
+        <ul className="catalog-index api-results">
           {matches.slice(0, limit).map((row) => (
             <li key={row.id}>
               <span>
@@ -144,9 +166,10 @@ export const BrowseExports = {
                         <code>{row.evidence.through}</code>
                       </small>
                     )}
-                    <br />
-                    <code>{row.evidence.code}</code>
-                    <br />
+                    <pre tabIndex={0}>
+                      <code>{row.evidence.code}</code>
+                    </pre>
+                    <CopyCode source={row.evidence.code} />
                     <small>
                       {row.evidence.source}:{row.evidence.line}
                     </small>
@@ -176,7 +199,8 @@ export const BrowseExports = {
                           </div>
                         ))}
                       </dl>
-                      <pre>
+                      <CopyCode source={row.typeValues.example} />
+                      <pre tabIndex={0}>
                         <code>{row.typeValues.example}</code>
                       </pre>
                     </details>

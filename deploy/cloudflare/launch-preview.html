@@ -1,0 +1,161 @@
+<section id="launch-preview" aria-label="GraphSpotlight feature preview">
+  <div class="preview-row">
+    <button
+      type="button"
+      aria-expanded="false"
+      aria-controls="preview-player"
+      hidden
+    >
+      <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+        <path fill="currentColor" d="M3 1 15 8 3 15Z" />
+      </svg>
+      <span>Play 16s preview with music</span>
+    </button>
+    <a href="./media/launch-preview.mp4" referrerpolicy="no-referrer"
+      >Open MP4 (3.5 MB)</a
+    >
+  </div>
+  <p id="preview-description">
+    Feature preview · See device icons, changing network loads and bundled
+    connections.
+  </p>
+  <div id="preview-player" hidden>
+    <video
+      controls
+      playsinline
+      preload="none"
+      aria-label="GraphSpotlight feature preview with music"
+      aria-describedby="preview-description"
+    ></video>
+    <p role="status"></p>
+  </div>
+  <p class="music-credit">
+    <a
+      href="https://youtu.be/k0wuwEDkgbY"
+      rel="noreferrer noopener"
+      target="_blank"
+      >Extreme Sport Electronic | Push by Alex-Productions</a
+    >
+    ·
+    <a href="https://onsound.eu/" rel="noreferrer noopener" target="_blank"
+      >Music promoted by OnSound</a
+    >
+    ·
+    <a
+      href="https://onsound.eu/licensing/"
+      rel="noreferrer noopener"
+      target="_blank"
+      >Music usage: OnSound Free / web with credit</a
+    >
+  </p>
+</section>
+<style>
+  #launch-preview {
+    margin-block: 0 32px;
+    color: var(--product-muted);
+    font: 14px/1.5 var(--product-font);
+  }
+  #launch-preview .preview-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 16px;
+  }
+  #launch-preview button:not([hidden]) {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 8px 14px;
+    background: var(--product-active);
+    color: var(--product-accent);
+    border: 1px solid var(--product-line);
+    border-radius: var(--product-radius);
+    font: inherit;
+    font-weight: 650;
+    cursor: pointer;
+  }
+  #launch-preview a {
+    color: inherit;
+    text-underline-offset: 3px;
+  }
+  #launch-preview :is(a, button):hover {
+    color: var(--product-hover);
+  }
+  #launch-preview :focus-visible {
+    outline: 3px solid var(--product-focus);
+    outline-offset: 3px;
+  }
+  #launch-preview p {
+    margin: 8px 0 0;
+  }
+  #launch-preview .music-credit {
+    font-size: 13px;
+  }
+  #preview-player video {
+    display: block;
+    width: min(100%, 960px);
+    aspect-ratio: 16/9;
+    margin-top: 16px;
+    background: #000;
+    border-radius: var(--product-radius);
+  }
+</style>
+<script type="module">
+  const section = document.querySelector('#launch-preview')
+  const toggle = section.querySelector('button')
+  const player = section.querySelector('#preview-player')
+  const video = player.querySelector('video')
+  const status = player.querySelector('[role="status"]')
+  const fallback = 'Playback unavailable. Use Open MP4 above.'
+  video.addEventListener('error', () => {
+    if (video.hasAttribute('src')) status.textContent = fallback
+  })
+  let pending
+  toggle.hidden = false
+  toggle.addEventListener('click', async () => {
+    player.hidden = !player.hidden
+    toggle.setAttribute('aria-expanded', String(!player.hidden))
+    toggle.querySelector('span').textContent = player.hidden
+      ? 'Play 16s preview with music'
+      : 'Close preview'
+    if (player.hidden) {
+      pending.abort()
+      video.pause()
+      URL.revokeObjectURL(video.src)
+      video.removeAttribute('src')
+      video.load()
+      return
+    }
+    pending = new AbortController()
+    const { signal } = pending
+    status.textContent = 'Loading preview…'
+    try {
+      // Workers Static Assets returns the whole file even for Range requests.
+      // Give the player a local, seekable URL after the user asks to watch.
+      const response = await fetch(section.querySelector('a').href, {
+        signal,
+        credentials: 'omit',
+        redirect: 'error',
+        referrerPolicy: 'no-referrer'
+      })
+      if (
+        response.status !== 200 ||
+        response.headers.get('content-type')?.split(';')[0] !== 'video/mp4'
+      ) {
+        throw new Error('Unexpected video response')
+      }
+      const file = await response.blob()
+      if (signal.aborted) return
+      video.src = URL.createObjectURL(file)
+      status.textContent = ''
+      await video.play()
+    } catch (error) {
+      if (!signal.aborted)
+        status.textContent =
+          error.name === 'NotAllowedError'
+            ? 'Press Play in the player to start the preview.'
+            : fallback
+    }
+  })
+</script>

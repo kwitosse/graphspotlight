@@ -20,20 +20,14 @@ and renders the inspector. Both examples use the same service records.
 
 ## Run the starter in your own app
 
-**Already have matching preview tarballs?** Use the
-[standalone installation path](./isolated-consumers.md#install-a-supplied-preview-in-your-app)
-for a new project or an existing app.
+[Install the npm alpha and run a starter](./isolated-consumers.md#run-the-starter-in-a-new-project).
+All 23 SDK packages are available as `0.1.0-alpha.0` under `@alpha`.
+If you received a private preview, use the
+[matching tarball instructions](./isolated-consumers.md#install-a-supplied-preview-in-your-app).
 
 ## Build from a source checkout
 
-The `@graphspotlight/*` packages are not published to npm. Building from source
-requires access to the private repository. Package versions remain `0.0.0`.
-The library workspace uses the MIT license; registry publication
-and public source access remain separate release gates. Do not copy an
-`npm install @graphspotlight/...` command from an old preview page; it cannot install
-the current workspace packages from the public registry.
-
-With an authorized checkout, use Node.js 22.13 or newer and pnpm 11.7.0:
+Run these commands at the repository root with Node.js 22.13 or newer and pnpm 11.7.0.
 
 ```bash
 pnpm install --frozen-lockfile
@@ -83,7 +77,7 @@ for the evidence and current limits.
 
 Use the [isolated consumer guide](./isolated-consumers.md) for real local tarball
 installation, npm/pnpm, strict package types, SSR/client boundaries and separately
-built root/subpath Worker apps. The reports identify their tested revision;
-package names do not imply a published registry release.
+built root/subpath Worker apps. The reports identify their tested revision.
+Match every package to the same source revision for a complete preview.
 
 - [Integrate with a coding agent](./agent-start.md)

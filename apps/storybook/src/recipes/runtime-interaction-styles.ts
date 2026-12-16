@@ -1,6 +1,9 @@
 import { createGraphEngine } from '@graphspotlight/engine'
 import {
   CanvasGraphRenderer,
+  createAtlasTheme,
+  type AtlasTheme,
+  type AutomaticLabelOptions,
   createViewport,
   type InteractionStyleInput,
   type InteractionStyleMode
@@ -28,17 +31,47 @@ const palette = {
   }
 } satisfies InteractionStyleInput
 
-export function mountRuntimeInteractionStyles(surface: HTMLElement) {
-  const renderer = new CanvasGraphRenderer({ labels: { mode: 'all' } })
+export function mountRuntimeInteractionStyles(
+  surface: HTMLElement,
+  mode?: 'light' | 'dark'
+) {
+  const atlas: AtlasTheme | undefined = mode && createAtlasTheme(mode)
+  const compact = surface.clientWidth < 420
+  const rowHeight = atlas ? 92 : 65
+  // A compact host can tighten caption spacing while retaining the overlap policy.
+  const labels: AutomaticLabelOptions = atlas
+    ? {
+        ...atlas.labels,
+        collisionPadding:
+          compact && atlas.labels.avoidNodeOverlap
+            ? 1
+            : atlas.labels.collisionPadding,
+        edgeLabelGap: compact ? 5 : atlas.labels.edgeLabelGap
+      }
+    : { mode: 'all' }
+  const renderer = new CanvasGraphRenderer({
+    labels,
+    visuals: atlas && {
+      node: (node) => (node.id === 'a' ? atlas.icons.server : null)
+    }
+  })
   const engine = createGraphEngine({
     graph: {
       nodes: [
-        { id: 'a', label: 'Selected node', position: { x: -90, y: -65 } },
-        { id: 'b', position: { x: 90, y: -65 } },
+        {
+          id: 'a',
+          label: 'Selected node',
+          position: { x: -90, y: -rowHeight }
+        },
+        { id: 'b', position: { x: 90, y: -rowHeight } },
         { id: 'c', label: 'Hovered node', position: { x: -90, y: 0 } },
         { id: 'd', position: { x: 90, y: 0 } },
-        { id: 'e', label: 'Highlighted node', position: { x: -90, y: 65 } },
-        { id: 'f', position: { x: 90, y: 65 } }
+        {
+          id: 'e',
+          label: 'Highlighted node',
+          position: { x: -90, y: rowHeight }
+        },
+        { id: 'f', position: { x: 90, y: rowHeight } }
       ],
       edges: [
         { id: 'selected', source: 'a', target: 'b', label: 'Selected edge' },
@@ -56,7 +89,13 @@ export function mountRuntimeInteractionStyles(surface: HTMLElement) {
       width: surface.clientWidth,
       height: surface.clientHeight
     }),
-    theme: { edge: { arrow: { end: false } } },
+    theme: atlas?.theme ?? { edge: { arrow: { end: false } } },
+    styleRules: atlas && {
+      edges: atlas.styleRules.edges.map((rule) => ({
+        id: 'palette-' + rule.id,
+        appearance: { label: { ...rule.appearance.label, fontSize: 12.5 } }
+      }))
+    },
     interaction: {
       selectedNodeIds: ['a'],
       selectedEdgeIds: ['selected'],
@@ -65,7 +104,7 @@ export function mountRuntimeInteractionStyles(surface: HTMLElement) {
       highlightedNodeIds: ['e'],
       highlightedEdgeIds: ['highlighted']
     },
-    interactionStyles: startup
+    interactionStyles: atlas?.interactionStyles ?? startup
   })
   engine.mount(surface)
   engine.render()
