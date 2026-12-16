@@ -34,28 +34,21 @@ Try the <a href="/storybook/?path=/story/fuzzy-search--find-by-label" target="_s
 and copy its source to show the ranked results in a single list. The native
 companion presents the order within separate node and edge lists.
 
+For a vanilla Canvas graph, copy this subscription helper into your app. It
+refreshes source and view changes immediately and reads selection and focus
+after a frame. Hover and camera movement can repaint without repeating search.
+
+<<< ../../examples/vanilla/exploration/src/subscribe-exploration-changes.ts
+
 ```ts
 import {
   createGraphExploration,
   attachGraphCompanion
 } from '@graphspotlight/interactions'
+import { subscribeExplorationChanges } from './subscribe-exploration-changes.js'
 
 const exploration = createGraphExploration(engine, {
-  subscribe(refresh) {
-    const stopSource = engine.onAny(refresh)
-    const stopRuntime = engine.onAnyLifecycle((event) => {
-      if (
-        event.type === 'render:after' ||
-        event.type === 'view:changed' ||
-        event.type === 'view:error'
-      )
-        refresh()
-    })
-    return () => {
-      stopSource()
-      stopRuntime()
-    }
-  }
+  subscribe: (refresh) => subscribeExplorationChanges(engine, refresh)
 })
 const detach = attachGraphCompanion(companionElement, exploration)
 // Before removing the component or destroying the engine:
