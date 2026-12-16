@@ -30,10 +30,12 @@ movement, another pointer or release disarms it. `longPressMs: 0` disables it.
 Keyboard focus/highlight and selection stay independent; touch creates no hover.
 
 Use `touchOwnership: 'page'` or `touch: false` to leave browser scrolling/pinch
-untouched (`touch-action: auto`). Mouse/pen behavior remains configurable. The
-native attachment owns its initial touch-action policy; detach and reattach when
-changing ownership. It restores only an unchanged owned CSS value. React updates
-ownership through its `interactive` prop.
+untouched (`touch-action: auto`). Mouse/pen behavior remains configurable.
+When the DOM attachment uses a policy function, call `input.syncTouchAction()`
+after changing touch ownership and before the next gesture. The browser decides
+touch ownership before dispatching the gesture. The attachment restores its
+original inline value and priority on detach if it still owns that style.
+React updates ownership through its `interactive` prop.
 
 Only surface/direct renderer-Canvas targets start gestures. Nested forms,
 contenteditable UI and HTML-layer widgets retain pointer/wheel input. Synthetic

@@ -126,8 +126,13 @@ async function main(
   const regionDemo = attachRegionDemo(container, regionControls, (next) => {
     regionPolicy = next
   })
+  const touchPage = document.querySelector<HTMLInputElement>('#touch-page')!
   const disposeInput = attachGraphInput(container, engine, renderer, {
-    policy: () => ({ dragSelectedNodes: true, regionSelection: regionPolicy }),
+    policy: () => ({
+      dragSelectedNodes: true,
+      regionSelection: regionPolicy,
+      touchOwnership: touchPage.checked ? 'page' : 'graph'
+    }),
     onRegionChange: regionDemo.onRegionChange,
     onLongPress(pick) {
       status.textContent =
@@ -152,6 +157,7 @@ async function main(
       container.dataset.groupEnd = event.group?.reason ?? 'single'
     }
   })
+  touchPage.addEventListener('change', disposeInput.syncTouchAction)
   const groupButton = container.ownerDocument.createElement('button')
   groupButton.type = 'button'
   groupButton.textContent = 'Select Plan + Build for group drag'
@@ -191,6 +197,7 @@ async function main(
       disposeKeyboard()
       disposeInput()
       regionDemo.dispose()
+      touchPage.removeEventListener('change', disposeInput.syncTouchAction)
       focusRegion.removeEventListener('click', focus)
       limitCamera.removeEventListener('change', limit)
       engine.destroy()
