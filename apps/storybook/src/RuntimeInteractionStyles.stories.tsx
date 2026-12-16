@@ -37,7 +37,7 @@ export const SwitchPalette = {
     }
 
     return (
-      <Chrome navigationAfterContent>
+      <Chrome>
         <header className="catalog-title">
           <h1>Switch an active interaction palette</h1>
           <p>

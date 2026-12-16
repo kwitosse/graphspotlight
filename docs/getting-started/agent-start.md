@@ -3,27 +3,20 @@
 Start here if you are adding GraphSpotlight to an app and have only the installed
 packages, not the GraphSpotlight source checkout. No MCP server is needed.
 
-## Match the packages to the instructions
+## Install the npm alpha
 
-- Ask for the preview tarballs, their hashes and the full source commit
-  (`revision.txt` for workspace previews or `revision` in an alpha candidate's
-  `candidate.json`). A shared preview version does not identify the contents.
-  Verify the supplied hashes before installing.
-- Use [the preview install instructions](isolated-consumers.md#install-a-supplied-preview-in-your-app).
-  Install the React package and its five matching GraphSpotlight tarballs together.
-  Keep your existing React dependencies. Do not substitute a registry package
-  or mix previews from different commits.
-- Use the docs and source example built from that commit. If only the packages
-  are accessible, open the installed `@graphspotlight/react` README, then resolve
-  public entry points through each package's `package.json` and `exports`.
-  Follow those entry points to the type declarations. Do not deep-import
-  `dist/` files or use GraphSpotlight's internal workspace aliases.
+Follow the [React npm instructions](isolated-consumers.md#run-the-starter-in-a-new-project)
+and retain your app's React dependencies. Review the installed
+`@graphspotlight/react` README and resolve public imports through each package's
+`exports` and its type declarations. Use the example and docs for the installed
+release. The [offline handoff](#hand-off-an-offline-preview) describes installing
+private preview tarballs.
 
 ## Prove one view before migrating more
 
-1. Start from the supplied React source archive, or the [React starter page](react.md)
-   if using a matching assembled docs build. Keep the existing renderer on a separate route or
-   behind a local flag.
+1. Use the [React starter files](react.md) from the source checkout, or use the
+   supplied archive for an offline preview. Keep the existing renderer on a
+   separate route or behind a local flag.
 2. Map one representative result to nodes and edges with stable IDs. Keep
    querying, permissions, and the detail panel in the host app. Give the
    GraphSpotlight container a nonzero width and height. Use the app's ID mapping
@@ -45,6 +38,10 @@ For migration boundaries, see [GraphSpotlight and React Flow](../compare/react-f
 
 ## Hand off an offline preview
 
+Install all six matching SDK tarballs from one commit and verify their
+checksums. Use the [private-preview instructions](isolated-consumers.md#install-a-supplied-preview-in-your-app)
+and preserve your project's existing React dependencies.
+
 Alongside the tarballs, source revision and checksums, provide this guide, the
 [install guide](isolated-consumers.md), the standalone
 [React offline preview guide v1](agent-react-offline-v1.md), and the React starter
@@ -53,9 +50,8 @@ source archive from the matching build. Keep the offline guide as
 Extract it from the receiving app root with `tar -xf react-source.tar`. It
 contains `examples/react/quick-start/` and `examples/shared/quick-start.ts`;
 keep the paths until you have run the starter and adapted its imports.
-The [React starter page](react.md) in the assembled site links the archive
-for that build. Use the archive for your package revision. Other guide
-links assume a matching copy of the full docs and are optional offline. Use
+Use the supplied archive for your package revision. Other guide links assume a
+matching copy of the full docs and are optional offline. Use
 approved test data only. For work that spans sessions, also copy the
 [handoff and revalidation guide](agent-handoff.md) beside this page. No SDK
 checkout is required in the receiving app.

@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Private security reporting
+    url: https://github.com/kwitosse/graphspotlight/security/policy
+    about: Follow the security policy for vulnerabilities or exposed credentials.
+  - name: Contribution guide
+    url: https://github.com/kwitosse/graphspotlight/blob/main/CONTRIBUTING.md
+    about: Find setup, reporting, and pull request guidance.

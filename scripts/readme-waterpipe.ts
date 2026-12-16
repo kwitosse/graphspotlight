@@ -1,99 +1,62 @@
-// A small, synthetic network rendered with the same public Canvas API as a consumer.
+// Isolate the two parallel links in the Waterpipe demo, with both sliders adjusted.
 import { createGraphEngine } from '@graphspotlight/engine'
 import {
   CanvasGraphRenderer,
   createViewport,
   createWaterpipeEdgeVisual
 } from '@graphspotlight/renderer'
+import {
+  mapPalette,
+  serviceBackdrop
+} from '../examples/gallery/src/commerce-map.js'
+import { addServiceMarks } from '../examples/shared/quick-start.js'
+import { productMode } from '../examples/shared/product-paint.js'
 
-const devices = [
-  {
-    id: 'wan',
-    label: 'WAN',
-    x: 38,
-    y: 100,
-    symbol:
-      'M-10 0H10M0 -10C-6 -6 -6 6 0 10C6 6 6 -6 0 -10ZM10 0A10 10 0 1 1 -10 0A10 10 0 1 1 10 0'
-  },
-  {
-    id: 'core',
-    label: 'Core',
-    x: 176,
-    y: 100,
-    symbol: 'M-10 0H-4L2 -6H10M-4 0L2 6H10'
-  },
-  {
-    id: 'office',
-    label: 'Office',
-    x: 343,
-    y: 39,
-    symbol: 'M-7 9V-9H7V9ZM-3 -5H-1M2 -5H4M-3 -1H-1M2 -1H4M-2 9V5H2V9'
-  },
-  {
-    id: 'lab',
-    label: 'Lab',
-    x: 343,
-    y: 165,
-    symbol: 'M-4 -9H4M-2 -9V-2L-8 8Q-8 9 -6 9H6Q8 9 8 8L2 -2V-9M-5 4H5'
-  }
-]
-const links = [
-  { source: 'wan', target: 'core', utilization: 55, dy: -29 },
-  { source: 'core', target: 'office', utilization: 20, dy: -29 },
-  { source: 'core', target: 'lab', utilization: 85, dy: 29 }
-]
-const edges = links.map(({ source, target, utilization }) => ({
-  id: source + '-' + target,
-  source,
-  target,
-  directed: true,
-  data: { utilization }
-}))
 const host = document.querySelector<HTMLElement>('#network')!
+const width = host.clientWidth
+const height = host.clientHeight
+const compact = width < 400
+const paint = mapPalette()
+const dark = productMode() === 'dark'
+const links = [
+  { id: 'primary', name: 'Primary', utilization: 20, side: -1 },
+  { id: 'secondary', name: 'Secondary', utilization: 85, side: 1 }
+]
+const loadColor = (percent: number) =>
+  percent >= 80 ? (dark ? '#ffbc73' : '#aa490b') : dark ? '#55ddc5' : '#007867'
+
 const renderer = new CanvasGraphRenderer<unknown, { utilization: number }>({
-  labels: { mode: 'all', nodeGap: 5 },
+  labels: { mode: 'all', nodeGap: compact ? 26 : 42 },
   visuals: {
     edge: createWaterpipeEdgeVisual({
       utilization: 'utilization',
-      width: 17,
-      trackColor: '#f6f5ef',
-      fillColor: '#147663'
+      width: compact ? 14 : 17,
+      trackColor: dark ? '#24324b' : '#e6ecf8',
+      fillColor: (_, percent) => loadColor(percent)
     })
   }
 })
-const symbols = new Map(
-  devices.map(({ id, symbol }) => [id, new Path2D(symbol)])
-)
-renderer.addLayer({
-  id: 'device-symbols',
-  type: 'canvas',
-  coordinates: 'world',
-  order: 'decoration',
-  draw(context, { snapshot }) {
-    for (const node of snapshot.nodes) {
-      const symbol = symbols.get(String(node.id))
-      if (!symbol) continue
-      context.save()
-      context.translate(node.position.x, node.position.y)
-      context.strokeStyle = '#fff'
-      context.lineWidth = 1.8
-      context.lineCap = context.lineJoin = 'round'
-      context.stroke(symbol)
-      context.restore()
-    }
-  }
-})
-const width = host.clientWidth
-const height = host.clientHeight
+renderer.addLayer(serviceBackdrop())
+addServiceMarks(renderer)
+const inset = compact ? 45 : 75
 const engine = createGraphEngine({
   renderer,
   graph: {
-    nodes: devices.map(({ id, label, x, y }) => ({
+    nodes: [
+      { id: 'core', label: 'Core', position: { x: inset, y: height / 2 } },
+      {
+        id: 'access',
+        label: 'Access',
+        position: { x: width - inset, y: height / 2 }
+      }
+    ],
+    edges: links.map(({ id, utilization }) => ({
       id,
-      label,
-      position: { x, y }
-    })),
-    edges
+      source: 'core',
+      target: 'access',
+      directed: true,
+      data: { utilization }
+    }))
   },
   viewport: createViewport({
     width,
@@ -101,24 +64,51 @@ const engine = createGraphEngine({
     center: { x: width / 2, y: height / 2 }
   }),
   theme: {
-    backgroundColor: '#f6f5ef',
-    node: { radius: 17, fill: '#297668', stroke: '#155e52', strokeWidth: 2 },
-    edge: { stroke: '#72877c' },
-    label: { fill: '#203832', fontSize: 17, fontWeight: '600' }
+    backgroundColor: paint.page,
+    node: {
+      radius: compact ? 17 : 23,
+      fill: '#3455ef',
+      stroke: paint.outline,
+      strokeWidth: 2.5
+    },
+    edge: { stroke: dark ? '#52627e' : '#bdcbe2' },
+    label: { fill: paint.text, fontSize: compact ? 13 : 16, fontWeight: '600' }
   },
-  interactionStyles: {
-    selection: { edge: { stroke: '#954824' }, label: { fill: '#80401f' } }
-  },
-  additionalLabels: edges.map((edge, index) => ({
-    id: edge.id + '-load',
+  additionalLabels: links.map(({ id, name, utilization, side }) => ({
+    id: id + '-load',
     ownerType: 'edge',
-    ownerId: edge.id,
-    text: edge.data.utilization + '%',
-    screenOffset: { x: 0, y: links[index].dy },
-    style: { fontSize: 17, fontWeight: '700' }
+    ownerId: id,
+    text: name + '  ·  ' + utilization + '%',
+    screenOffset: { x: 0, y: side * (compact ? 24 : 31) },
+    style: {
+      fill: loadColor(utilization),
+      fontSize: compact ? 14 : 19,
+      fontWeight: '700'
+    }
   }))
 })
-engine.setInteractionState({ selectedEdgeIds: ['wan-core'] })
+// Route both pipes at the same scale so the fill widths can be read side by side.
+const lane = compact ? 27 : 43
+engine.setLayoutGeometry(engine.createLayoutGeometry())
+engine.applyLayoutResult({
+  positions: [],
+  bounds: engine.snapshot().bounds,
+  provenance: engine.getLayoutGeometry()!.provenance,
+  edgeRoutes: {
+    mode: 'replace',
+    items: links.map(({ id, side }) => ({
+      id,
+      key: id,
+      kind: 'polyline',
+      points: [
+        { x: inset, y: height / 2 },
+        { x: inset + lane * 1.5, y: height / 2 + side * lane },
+        { x: width - inset - lane * 1.5, y: height / 2 + side * lane },
+        { x: width - inset, y: height / 2 }
+      ]
+    }))
+  }
+})
 engine.onLifecycle('render:after', () => {
   host.dataset.ready = 'true'
 })

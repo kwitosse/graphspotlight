@@ -1,5 +1,7 @@
 ---
-layout: home
+layout: page
+title: Developer guides
+aside: false
 
 hero:
   name: Developer guides
@@ -10,8 +12,8 @@ hero:
       text: Create your first graph
       link: /getting-started/
     - theme: alt
-      text: Browse examples
-      link: /examples/
+      text: How it works
+      link: /concepts/how-it-works.html
 
 features:
   - title: Load your data
@@ -25,6 +27,8 @@ features:
     link: /guides/interactions.html
 ---
 
+<div class="vp-doc overview-body">
+
 ## Choose a path
 
 <div class="start-paths">
@@ -32,15 +36,24 @@ features:
   <a href="/docs/getting-started/react.html"><strong>React →</strong><span>Render the same data with the Graph component and callbacks.</span></a>
 </div>
 
-## Preview availability
+## Install the alpha
 
-You can try the examples here. The packages are in [private preview](/project-status.html)
-and are not published on npm. To use GraphSpotlight in your own app,
-[install matching preview tarballs](/getting-started/isolated-consumers.html#run-the-starter-in-a-new-project).
-With repository access you can also [build from source](/getting-started/#build-from-a-source-checkout).
+[Install the npm alpha and run a starter](/getting-started/isolated-consumers.html#run-the-starter-in-a-new-project).
+All 23 SDK packages are available at `0.1.0-alpha.0` under `@alpha`.
+You can also [build from source](/getting-started/#build-from-a-source-checkout)
+or [install supplied preview tarballs](/getting-started/isolated-consumers.html#install-a-supplied-preview-in-your-app).
+See [project status](/project-status.html) for supported workflows.
 
 ## Reference
 
+<p v-if="$frontmatter.historyLink">
+  <a :href="$frontmatter.historyLink">Read the development changelog</a> for
+  milestones and upgrade notes.
+</p>
+
+- [Browse examples](/examples/) to find a working graph for your use case.
 - [Find an API by task](/api/tasks.html) and check the exact signature.
 - [Use Node, SSR and precomputed layouts](/headless-artifacts.html) outside the browser.
 - [Read the JSON contracts and executable recipe](/concepts/machine-readable-docs.html) or open the [agent discovery index](/agents.html).
+
+</div>

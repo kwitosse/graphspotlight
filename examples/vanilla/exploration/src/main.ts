@@ -11,6 +11,7 @@ import {
 } from '@graphspotlight/interactions'
 import { createViewport, worldToScreen } from '@graphspotlight/renderer'
 import { DemoShellRenderer } from '../../../shared/demo-shell.js'
+import { subscribeExplorationChanges } from './subscribe-exploration-changes.js'
 import './style.css'
 
 const surface = document.querySelector<HTMLElement>('#graph')!
@@ -96,21 +97,7 @@ diagnosticToggle.addEventListener('click', () => {
 })
 const exploration = createGraphExploration(engine, {
   nodeText: (node) => node.data?.team ?? '',
-  subscribe(refresh) {
-    const lifecycle = engine.onAnyLifecycle((event) => {
-      if (
-        event.type === 'render:after' ||
-        event.type === 'view:changed' ||
-        event.type === 'view:error'
-      )
-        refresh()
-    })
-    const source = engine.onAny(refresh)
-    return () => {
-      lifecycle()
-      source()
-    }
-  }
+  subscribe: (refresh) => subscribeExplorationChanges(engine, refresh)
 })
 let detachCompanion = attachGraphCompanion(companion, exploration)
 const detachInput = attachGraphInput(surface, engine, renderer, {

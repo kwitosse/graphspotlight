@@ -1,0 +1,53 @@
+name: Intake templates
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/ISSUE_TEMPLATE/**'
+      - '.github/PULL_REQUEST_TEMPLATE.md'
+      - '.github/workflows/intake.yml'
+      - '.github/MAINTAINING.md'
+      - '.github/MAINTAINER_AUTOMATION.md'
+      - 'CONTRIBUTING.md'
+      - 'SECURITY.md'
+      - 'docs/contributing.md'
+permissions:
+  contents: read
+concurrency:
+  group: intake-templates-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  templates:
+    name: Template syntax
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Check patch whitespace
+        run: git diff --check HEAD^1 HEAD
+      - name: Check issue forms and pull request template
+        run: |
+          ruby <<'RUBY'
+          require "yaml"
+
+          directory = ".github/ISSUE_TEMPLATE"
+          config = YAML.safe_load_file("#{directory}/config.yml")
+          abort "Invalid issue chooser" unless [true, false].include?(config.fetch("blank_issues_enabled"))
+          config.fetch("contact_links").each do |link|
+            %w[name about url].each { |key| abort "Missing contact link #{key}" if link.fetch(key).empty? }
+          end
+
+          Dir.glob("#{directory}/*.{yml,yaml}").reject { |path| path == "#{directory}/config.yml" }.each do |path|
+            form = YAML.safe_load_file(path)
+            %w[name description].each { |key| abort "#{path}: missing #{key}" if form.fetch(key).empty? }
+            body = form.fetch("body")
+            ids = body.reject { |field| field.fetch("type") == "markdown" }.map { |field| field.fetch("id") }
+            abort "#{path}: missing or invalid field IDs" if ids.empty? || ids.any? { |id| !id.match?(/\A[a-zA-Z0-9_-]+\z/) }
+            abort "#{path}: duplicate field IDs" if ids.uniq != ids
+          end
+
+          abort "Empty pull request template" if File.read(".github/PULL_REQUEST_TEMPLATE.md").strip.empty?
+          RUBY

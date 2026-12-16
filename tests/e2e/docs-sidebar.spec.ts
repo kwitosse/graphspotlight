@@ -1,0 +1,157 @@
+import { expect, test } from '@playwright/test'
+
+test.describe('touch navigation', () => {
+  test.use({
+    viewport: { width: 390, height: 844 },
+    isMobile: true,
+    hasTouch: true
+  })
+
+  test('the overview demo opens when tapped in the middle of its image', async ({
+    page
+  }) => {
+    await page.goto('/docs/')
+    await page.locator('.starter-preview img').tap()
+    await expect(page).toHaveURL('/vanilla/quick-start/index.html')
+    await expect(page.locator('canvas').first()).toBeVisible()
+  })
+
+  test('mobile Docs menu groups tasks and marks the page reached by touch', async ({
+    page
+  }) => {
+    await page.goto('/docs/')
+    await page.getByRole('link', { name: 'Create your first graph' }).tap()
+    const menu = page.getByRole('button', { name: 'Docs menu', exact: true })
+    const sidebar = page.locator('#VPSidebarNav')
+    await expect(sidebar).toBeHidden()
+    await menu.tap()
+
+    await expect(
+      sidebar.locator('.item[role="button"] .caret:is([role], [tabindex])')
+    ).toHaveCount(0)
+    const sections = sidebar.getByRole('button')
+    await expect(sections).toHaveText([
+      'Getting started',
+      'Style a graph',
+      'Add interactions and editing',
+      'Arrange nodes and edges',
+      'Explore and share graphs',
+      'Integrate into an app',
+      'Advanced topics',
+      'Troubleshooting and support',
+      'API reference'
+    ])
+    await expect(sidebar.getByRole('link')).toHaveText([
+      'Start here',
+      'How it works',
+      'Your first JavaScript / TypeScript graph',
+      'Your first React graph',
+      'Load your data',
+      'Try your own CSV data',
+      'Browse examples'
+    ])
+    await expect(sidebar.locator('[aria-current="page"]')).toHaveText(
+      'Start here'
+    )
+
+    const styling = sidebar.getByRole('button', { name: 'Style a graph' })
+    await expect(styling).toHaveAttribute('aria-expanded', 'false')
+    await styling.tap()
+    await expect(styling).toHaveAttribute('aria-expanded', 'true')
+    const guide = sidebar.getByRole('link', { name: 'Style nodes and edges' })
+    await guide.tap()
+    await expect(page).toHaveURL(/\/docs\/guides\/styling\.html$/)
+    await expect(menu).toHaveAttribute('aria-expanded', 'false')
+    await menu.tap()
+    await expect(guide).toHaveAttribute('aria-current', 'page')
+    await expect(guide).toBeInViewport()
+  })
+})
+
+test('keyboard can open, traverse and close the narrow Docs menu', async ({
+  page
+}) => {
+  await page.setViewportSize({ width: 320, height: 600 })
+  await page.goto('/docs/support-reproduction.html')
+  const menu = page.getByRole('button', { name: 'Docs menu', exact: true })
+  const sidebar = page.locator('#VPSidebarNav')
+  const api = sidebar.getByRole('button', { name: 'API reference' })
+  const start = sidebar.getByRole('button', { name: 'Getting started' })
+  const style = sidebar.getByRole('button', { name: 'Style a graph' })
+
+  await menu.focus()
+  await page.keyboard.press('Enter')
+  await expect(menu).toHaveAttribute('aria-expanded', 'true')
+  const active = sidebar.getByRole('link', { name: 'Reproduce a problem' })
+  await expect(active).toHaveAttribute('aria-current', 'page')
+  await expect(active).toBeInViewport()
+
+  await page.keyboard.press('Tab')
+  await expect(start).toBeFocused()
+  await page.keyboard.press('Shift+Tab')
+  await expect(api).toBeFocused()
+  await page.keyboard.press('Tab')
+  await expect(start).toBeFocused()
+  await page.keyboard.press('Space')
+  await expect(start).toHaveAttribute('aria-expanded', 'false')
+  await page.keyboard.press('Tab')
+  await expect(style).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(style).toHaveAttribute('aria-expanded', 'true')
+  await page.keyboard.press('Tab')
+  await expect(
+    sidebar.getByRole('link', { name: 'Style nodes and edges' })
+  ).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(sidebar).toBeHidden()
+  await expect(menu).toBeFocused()
+})
+
+test('every sidebar link resolves directly and TypeDoc opens exact signatures', async ({
+  page,
+  request
+}) => {
+  await page.goto('/docs/getting-started/')
+  const sidebar = page.locator('#VPSidebarNav')
+  const hrefs = await sidebar
+    .locator('a[href]')
+    .evaluateAll((links) =>
+      links.map((link) => (link as HTMLAnchorElement).href)
+    )
+  expect(hrefs.length).toBeGreaterThan(40)
+  expect(new Set(hrefs).size).toBe(hrefs.length)
+  for (const href of hrefs) {
+    const response = await request.get(href, { maxRedirects: 0 })
+    expect(response.status(), href).toBe(200)
+    await response.dispose()
+  }
+
+  await sidebar.getByRole('button', { name: 'API reference' }).click()
+  await expect(
+    sidebar.getByRole('link', { name: 'Find an API by task' })
+  ).toHaveAttribute('href', '/docs/api/tasks.html')
+  await sidebar.getByRole('link', { name: 'All API symbols' }).click()
+  await expect(page).toHaveURL(/\/docs\/api\/reference\/index\.html$/)
+  await page
+    .locator('.col-content')
+    .getByRole('link', {
+      name: '@graphspotlight/engine',
+      exact: true
+    })
+    .first()
+    .click()
+  await page
+    .getByRole('link', { name: 'createSavedViewHistory', exact: true })
+    .first()
+    .click()
+  await expect(page).toHaveURL(
+    /\/docs\/api\/reference\/functions\/.*\.createSavedViewHistory\.html$/
+  )
+  await expect(page.locator('#createsavedviewhistory')).toBeVisible()
+  await page.goBack()
+  await page.goBack()
+  await page.goBack()
+  await expect(sidebar.locator('[aria-current="page"]')).toHaveText(
+    'Start here'
+  )
+})
