@@ -71,4 +71,9 @@ export function inspectGraphoraArtifact(packed, files, readPackedFile) {
   for (const name of packed.files ?? [])
     if (/license|notice/i.test(name))
       assert.ok(files.has(`package/${name}`), `${packed.name}: missing ${name}`)
+  if (folder === 'angular' || folder === 'svelte')
+    assert.ok(
+      files.has('package/README.md'),
+      `${packed.name}: missing README.md`
+    )
 }

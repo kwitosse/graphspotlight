@@ -187,7 +187,7 @@ export function populateGalleryCatalog(
           return exampleCard(lookup(id), title, hasPreview(id))
         })
         .join('\n')
-      return `<section class="example-section" data-task="${id}" id="chapter-${id}"><header><span class="chapter-number">${String(i + 1).padStart(2, '0')}</span><h3>${escapeHtml(label)}</h3><a href="#examples">Filters ↑</a><p>${escapeHtml(summary)}</p></header><div class="example-grid">${cards}</div></section>`
+      return `<section class="example-section" data-task="${id}" id="chapter-${id}"><header><span class="chapter-number">${String(i + 1).padStart(2, '0')}</span><h3 tabindex="-1">${escapeHtml(label)}</h3><a href="#examples">Filters ↑</a><p>${escapeHtml(summary)}</p></header><div class="example-grid">${cards}</div></section>`
     })
     .join('\n')
   for (const id of byId.keys())
@@ -200,6 +200,7 @@ export function populateGalleryCatalog(
     recommendations,
     platforms,
     taskOptions,
+    jumpOptions: taskOptions,
     options,
     rows
   }

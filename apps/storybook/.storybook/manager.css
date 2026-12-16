@@ -1,0 +1,72 @@
+.sidebar-header img {
+  width: 154px;
+  max-width: 100%;
+  height: auto;
+}
+
+.sidebar-container .sidebar-subheading {
+  color: var(--product-muted);
+  letter-spacing: 0.06em;
+  font-size: 11px;
+}
+
+.sidebar-container .sidebar-item,
+.sidebar-container .search-result-item,
+.sb-bar button {
+  border-radius: 7px;
+}
+
+.sidebar-container .sidebar-item {
+  min-height: 32px;
+}
+
+.sidebar-container .sidebar-item[data-selected='true'],
+.sidebar-container .search-result-item[aria-selected='true'] {
+  color: var(--product-accent);
+  background: var(--product-active);
+  box-shadow: inset 3px 0 var(--product-accent);
+}
+
+.sidebar-container .sidebar-item[data-selected='true'] :is(a, svg, button),
+.sidebar-container .search-result-item mark {
+  color: var(--product-accent);
+}
+
+.sidebar-container .search-result-item mark {
+  background: var(--product-active);
+  font-weight: 700;
+}
+
+#storybook-explorer-searchfield {
+  min-height: 36px;
+  font-family: var(--product-font);
+}
+
+#root :is(button, a, input, [tabindex]):focus-visible {
+  outline: 2px solid var(--product-focus);
+  outline-offset: -2px;
+}
+
+.sb-bar [aria-checked='true'],
+.sb-bar [aria-pressed='true'] {
+  color: var(--product-accent);
+  background: var(--product-active);
+}
+
+.sb-bar button[aria-label='Open navigation menu'] {
+  min-height: 36px;
+  color: var(--product-accent);
+  background: var(--product-active);
+}
+
+.sb-bar button[aria-label='Open navigation menu']::before {
+  content: 'Browse';
+  font-weight: 650;
+  flex-shrink: 0;
+}
+
+/* The catalog uses its own controls alongside the graph. */
+#storybook-show-addon-panel,
+.sb-bar [aria-label='Open addon panel'] {
+  display: none;
+}

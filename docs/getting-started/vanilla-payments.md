@@ -3,12 +3,11 @@
 Add **Payments** to the JSON and connect **Orders → Payments**. Select
 **Load records** to see four services.
 
-If you received preview tarballs, follow the
-[standalone installation](./isolated-consumers.md#run-the-starter-in-a-new-project).
-Download the [Lesson 2 Vanilla source archive](../../vanilla/first-graph/source.tar)
-from the matching docs build, or use the supplied Lesson 2 archive offline.
-Extract it in the app root and run `npx vite examples/vanilla/first-graph`.
-The workspace commands below apply to an authorized checkout.
+Set up your project with the
+[npm alpha instructions](./isolated-consumers.md#run-the-starter-in-a-new-project).
+Use the `examples/vanilla/first-graph` files from the source checkout or
+your matching offline handoff. The workspace commands below run the lesson
+in the SDK checkout.
 
 <div class="tutorial-preview">
   <iframe src="/vanilla/first-graph/embed.html" title="Vanilla tutorial: Gateway, Orders and Database" loading="lazy"></iframe>
@@ -19,10 +18,9 @@ The workspace commands below apply to an authorized checkout.
 
 <!--@include: ../.vitepress/partials/first-graph-help.md-->
 
-::: info Preview availability
-Building the workspace from source requires repository access, Node.js 22.13+
-and pnpm 11.7.0.
-Packages are not published to npm. [Project status](../project-status.html).
+::: info Source checkout
+Building the workspace from source requires Node.js 22.13+ and pnpm 11.7.0.
+See [project status](../project-status.html) for the current release.
 :::
 
 ## 1. Prepare the workspace
@@ -81,6 +79,14 @@ Both tutorials use this same small application module. It maps `services` and
 does not require you to rename your domain fields.
 
 <<< ../../examples/shared/first-own-graph.ts
+
+::: details Shared service symbols and colors
+
+This example imports the service symbols and colors from the first lesson. Keep its shared file alongside the record mapper.
+
+<<< ../../examples/shared/quick-start.ts
+
+:::
 
 Edit the JSON in the form and select **Load records** to replace the graph
 and run the layout. Click a node or connection to see its ID below the form.

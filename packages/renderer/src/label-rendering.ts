@@ -67,6 +67,18 @@ export interface WorldLabelSizeOptions {
 /** Readability of node labels against edges, node outlines and rings. */
 export interface NodeLabelPresentationOptions {
   /**
+   * In automatic mode, omit clipped labels and reserve visible node bodies
+   * before placing ordinary labels. Active labels can cover a nearby body.
+   * Default false. Authored anchors retain their default precedence.
+   */
+  readonly avoidNodeOverlap?: boolean
+  /**
+   * Gap in CSS pixels from the centerline to the nearest edge of a horizontal
+   * caption on an unrouted line or quadratic. Omit to center text on the path.
+   * Authored offsets, rotations, anchors and placement mode take precedence.
+   */
+  readonly edgeLabelGap?: number
+  /**
    * Total width in CSS pixels of the background-colored text halo that keeps
    * edges and outlines from running through glyphs. `0` disables it. Defaults
    * to `max(2, fontSize / 5)` on node labels and `max(3, fontSize / 3)` on edge labels.
@@ -369,6 +381,9 @@ export function resolveRenderLabelLayouts<NodeData, EdgeData>(
   ),
   context: LabelPlacementContext = {}
 ): RenderLabelLayouts {
+  const gap = options.edgeLabelGap
+  if (gap !== undefined && (!Number.isFinite(gap) || gap < 0))
+    throw new RangeError('Edge label gap must be finite and nonnegative.')
   const mode = options.mode ?? 'automatic'
   if (mode !== 'placement' && snapshot.labels.length === 0)
     return EMPTY_LABEL_LAYOUTS
@@ -606,6 +621,44 @@ export function resolveRenderLabelLayouts<NodeData, EdgeData>(
           block.nodeAnchorOffset
       }
     }
+    if (
+      gap !== undefined &&
+      label.ownerType === 'edge' &&
+      mode !== 'placement' &&
+      !label.layoutCenter &&
+      !label.screenOffset &&
+      !label.pathAnchor &&
+      !label.style.rotation
+    ) {
+      const geometry = geometries.get(label.ownerKey)
+      if (geometry?.kind === 'line' || geometry?.kind === 'quadratic') {
+        const { source, target } = geometry
+        const dx = target.x - source.x,
+          dy = target.y - source.y
+        const length = Math.hypot(dx, dy)
+        if (length > 0) {
+          // Use the outward normal at t = 1/2 for parallel curves, independent
+          // of edge direction. Keep straight captions above or to the right.
+          const nx = dy / length,
+            ny = -dx / length
+          const side =
+            geometry.kind === 'quadratic'
+              ? Math.sign(
+                  (geometry.control.x - point.x) * nx +
+                    (geometry.control.y - point.y) * ny
+                ) || 1
+              : ny > 0 || (ny === 0 && nx < 0)
+                ? -1
+                : 1
+          const distance =
+            gap + (Math.abs(nx) * block.width + Math.abs(ny) * block.height) / 2
+          point = {
+            x: point.x + nx * side * distance,
+            y: point.y + ny * side * distance
+          }
+        }
+      }
+    }
     if (label.layoutCenter === undefined && label.screenOffset !== undefined)
       point = {
         x: point.x + label.screenOffset.x,
@@ -656,20 +709,23 @@ export function resolveRenderLabelLayouts<NodeData, EdgeData>(
     })
 
   const { width, height } = snapshot.viewport
+  const clear = options.avoidNodeOverlap
   const candidates: (ReturnType<typeof position> & { priority: number })[] = []
   for (const label of snapshot.labels) {
     if (!eligible(label, true)) continue
     const candidate = position(label)
     const extent = candidate.screenExtent ?? candidate.block
+    const priority = priorityOf(label)
     const { x, y } = candidate.point
     if (
       x + extent.width / 2 < 0 ||
       x - extent.width / 2 > width ||
       y + extent.height / 2 < 0 ||
-      y - extent.height / 2 > height
+      (y - extent.height / 2 > height &&
+        !(clear && priority > 0 && label.ownerType === 'node'))
     )
       continue
-    candidates.push({ ...candidate, priority: priorityOf(label) })
+    candidates.push({ ...candidate, priority })
   }
   candidates.sort((a, b) => b.priority - a.priority)
   const rowHeight = 32
@@ -678,9 +734,53 @@ export function resolveRenderLabelLayouts<NodeData, EdgeData>(
     options.pathLabelOverlap === 'allow' && new Set<LabelRectangle>()
   const padding = options.collisionPadding ?? 3
   const labels: PositionedRenderLabel[] = []
-  candidate: for (const entry of candidates) {
+  // Reuse the automatic policy's row buckets. Bound the number of rows even
+  // for a very large world-space node or a host-provided virtual viewport.
+  const rowSize = clear ? Math.max(rowHeight, height / 256) : rowHeight
+  const reserve = (bounds: LabelRectangle) => {
+    const firstRow = Math.floor(Math.max(0, bounds.top) / rowSize)
+    const lastRow = Math.floor(Math.min(height, bounds.bottom) / rowSize)
+    for (let row = firstRow; row <= lastRow; row++) {
+      const entries = occupied.get(row)
+      if (entries) entries.push(bounds)
+      else occupied.set(row, [bounds])
+    }
+  }
+  const reserveNodes = () => {
+    for (const node of snapshot.nodes) {
+      if (!node.style.visible || node.style.opacity <= 0) continue
+      const point = worldToScreen(snapshot.viewport, node.position)
+      const size = nodeExtent(node)
+      const stroke =
+        (node.style.strokeWidth *
+          (node.style.shape === 'diamond' ? Math.SQRT2 : 1)) /
+        2
+      const x = size.x * snapshot.viewport.zoom + stroke
+      const y = size.y * snapshot.viewport.zoom + stroke
+      if (
+        point.x + x < 0 ||
+        point.x - x > width ||
+        point.y + y < 0 ||
+        point.y - y > height
+      )
+        continue
+      reserve({
+        left: point.x - x,
+        right: point.x + x,
+        top: point.y - y,
+        bottom: point.y + y
+      })
+    }
+  }
+  let bodiesPending = clear
+  for (const entry of candidates) {
+    // Active labels go first, so dense bodies can never evict the selection.
+    if (bodiesPending && entry.priority === 0) {
+      reserveNodes()
+      bodiesPending = false
+    }
     const { label, rotation, backgroundBorderWidth } = entry
-    const bounds = labelCollisionBox(
+    let bounds = labelCollisionBox(
       entry.point,
       entry.block,
       rotation ?? 0,
@@ -695,10 +795,19 @@ export function resolveRenderLabelLayouts<NodeData, EdgeData>(
       rotation !== undefined &&
       label.style.rotation !== 'along-edge' &&
       label.style.pathLabelOverlap === undefined
-    const firstRow = Math.floor(Math.max(0, bounds.top) / rowHeight)
-    const lastRow = Math.floor(Math.min(height, bounds.bottom) / rowHeight)
-    // Only compare labels within overlapping viewport rows.
-    if (!allowLegacyOverlap && entry.priority === 0 && !isAuthored(label)) {
+    const blocked = (box: LabelRectangle) => {
+      if (
+        clear &&
+        context.clipToViewport !== false &&
+        (box.left < 0 ||
+          box.top < 0 ||
+          box.right > width ||
+          box.bottom > height)
+      )
+        return true
+      if (allowLegacyOverlap) return false
+      const firstRow = Math.floor(Math.max(0, box.top) / rowSize)
+      const lastRow = Math.floor(Math.min(height, box.bottom) / rowSize)
       for (let row = firstRow; row <= lastRow; row++) {
         if (
           occupied
@@ -706,18 +815,47 @@ export function resolveRenderLabelLayouts<NodeData, EdgeData>(
             ?.some(
               (other) =>
                 !(allowPathOverlap && pathBoxes.has(other)) &&
-                labelBoxesOverlap(bounds, other)
+                labelBoxesOverlap(box, other)
             )
         )
-          continue candidate
+          return true
       }
+      return false
+    }
+    if (
+      !isAuthored(label) &&
+      (clear || entry.priority === 0) &&
+      blocked(bounds)
+    ) {
+      // Try the opposite side of the same active node before suppressing it.
+      if (
+        !clear ||
+        entry.priority === 0 ||
+        label.ownerType !== 'node' ||
+        label.screenOffset ||
+        label.layoutCenter
+      )
+        continue
+      const center = worldToScreen(snapshot.viewport, label.position)
+      if (center.x < 0 || center.x > width || center.y < 0 || center.y > height)
+        continue
+      const margin = (bounds.right - bounds.left) / 2
+      const x = Math.min(width - margin, Math.max(margin, entry.point.x))
+      const y =
+        bounds.left < 0 || bounds.right > width
+          ? entry.point.y
+          : 2 * center.y - entry.point.y
+      entry.point = { x, y }
+      bounds = labelCollisionBox(
+        entry.point,
+        entry.block,
+        0,
+        padding + (backgroundBorderWidth ?? 0) / 2
+      )
+      if (blocked(bounds)) continue
     }
     if (allowPathOverlap) pathBoxes.add(bounds)
-    for (let row = firstRow; row <= lastRow; row++) {
-      const entries = occupied.get(row)
-      if (entries) entries.push(bounds)
-      else occupied.set(row, [bounds])
-    }
+    reserve(bounds)
     labels.push(positioned(entry))
   }
   return Object.freeze({ labels: Object.freeze(labels), placementReport: null })

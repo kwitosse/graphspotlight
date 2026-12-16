@@ -1,3 +1,4 @@
+import { networkTheme, addServiceMarks } from '../../../shared/quick-start.js'
 import {
   parseGraphMl,
   serializeGraphMl,
@@ -38,14 +39,12 @@ source.value = fixture
 let exchangeDocument: GraphMlDocument | undefined
 let importGeneration = 0
 const renderer = new DemoShellRenderer<GraphMlValues, GraphMlValues>()
+addServiceMarks(renderer)
 const engine = createGraphEngine<GraphMlValues, GraphMlValues>({
   renderer,
   layout: createCircularLayout({ radius: 130 }),
   graph: { nodes: [] },
-  theme: {
-    node: { fill: '#0f766e', radius: 25 },
-    edge: { stroke: '#334155', strokeWidth: 2 }
-  }
+  theme: networkTheme
 })
 engine.mount(surface)
 function snapshotEvidence(): void {
@@ -75,7 +74,7 @@ async function importGraph(): Promise<void> {
     edges: result.document.graph.edges
   })
   try {
-    await engine.runLayout({ fitToView: { padding: 48 } })
+    await engine.runLayout({ fitToView: { padding: 36, extent: 'rendered' } })
   } catch (error) {
     if (generation === importGeneration) {
       status.value =

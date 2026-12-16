@@ -3,6 +3,7 @@ import DefaultTheme from 'vitepress/theme'
 import { defineAsyncComponent } from 'vue'
 import Layout from './Layout.vue'
 import './custom.css'
+import './comparison.css'
 
 export default {
   extends: DefaultTheme,

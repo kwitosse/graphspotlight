@@ -226,6 +226,7 @@ for (const demo of demoSource) {
     })
   }
   const props = {
+    storyId: id,
     id: demo.id,
     title,
     description,
@@ -799,11 +800,11 @@ const networkOutage = claim({
   id: 'network-outage--simulate-outages',
   kind: 'recipe',
   task: 'explore',
-  title: 'Simulate network outages',
+  title: 'Reroute a depot trip',
   description:
-    'Disable either link to inspect reachability, route travel time and per-target throughput on a fixed network.',
+    'Disable a link in a sample depot network. GraphSpotlight draws the graph and computes reachability, shortest travel time and maximum flow to one destination.',
   search:
-    'outage ausfall links reachability weighted shortest path travel time maximum flow throughput capacity what-if keyboard React',
+    'network outage simulate network outages ausfall links reachability weighted shortest path travel time maximum flow throughput capacity what-if keyboard React',
   test: 'network-outage.spec.ts#network-outage'
 })
 for (const relative of ['network-outage.tsx', 'network-outage-model.ts'])

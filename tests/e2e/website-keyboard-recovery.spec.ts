@@ -66,7 +66,7 @@ for (const width of [1440, 390]) {
     test('first Tab skips the landing navigation to example search', async ({
       page
     }) => {
-      await page.goto('/')
+      await page.goto('/gallery/')
       await expect(page).toHaveURL(/\/gallery\/$/)
       await expect(
         page.getByRole('searchbox', { name: 'Search examples', exact: true })

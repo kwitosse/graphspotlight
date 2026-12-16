@@ -105,10 +105,10 @@ function readFillBounds(canvas: HTMLCanvasElement): Record<string, FillBounds> {
   const context = canvas.getContext('2d')!
   const pixels = context.getImageData(0, 0, canvas.width, canvas.height).data
   const targets = {
-    gateway: [15, 118, 110],
-    identity: [37, 99, 235],
-    payments: [124, 58, 237],
-    audit: [217, 119, 6]
+    gateway: [198, 217, 255],
+    identity: [171, 200, 255],
+    payments: [215, 228, 255],
+    audit: [141, 182, 255]
   } as const
   const result: Record<string, FillBounds> = {}
   for (const [name, color] of Object.entries(targets)) {

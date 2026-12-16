@@ -81,6 +81,7 @@ if (mode === 'vanilla') {
 }
 
 function read() {
+  const view = engine.viewSnapshot()
   const { selectedEdgeIds, focusedEdgeId } = engine.getInteractionState()
   return {
     selectedEdgeIds,
@@ -89,7 +90,8 @@ function read() {
     action: !action.disabled,
     version: engine.store.getVersion(),
     sourceHasEdge: !!engine.store.getEdge('edge'),
-    visibleEdges: engine.viewSnapshot().edges.length,
+    viewSourceVersion: view.sourceVersion,
+    visibleEdges: view.edges.length,
     viewport: engine.getViewport(),
     position: engine.store.getNode('b')?.position,
     reactSelection: api?.getSelection().selectedEdgeIds

@@ -100,6 +100,11 @@ await withPackedConsumer(
               hidden
             )
             await page.evaluate(() => window.sourceSelection.filter(false))
+            const visible = await page.evaluate(() =>
+              window.sourceSelection.read()
+            )
+            assert.equal(visible.visibleEdges, 1)
+            assert.equal(visible.viewSourceVersion, visible.version)
             const { original, state } = await page.evaluate(
               (throwFromHost) =>
                 window.sourceSelection.removeWithError(throwFromHost),
@@ -108,6 +113,8 @@ await withPackedConsumer(
             assert.equal(original, true)
             assert.equal(state.version, hidden.version + 1)
             assert.equal(state.sourceHasEdge, false)
+            assert.equal(state.visibleEdges, 0)
+            assert.equal(state.viewSourceVersion, state.version)
             assert.deepEqual(state.selectedEdgeIds, [])
             assert.equal(state.focusedEdgeId, null)
             assert.equal(state.events, 2)
@@ -124,6 +131,7 @@ await withPackedConsumer(
                 mode,
                 throwFromHost,
                 finalSourceVersion: state.version,
+                viewSourceVersion: state.viewSourceVersion,
                 visibleEdges: state.visibleEdges
               }) + '\n'
             )

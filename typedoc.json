@@ -41,5 +41,19 @@
   },
   "githubPages": false,
   "hideGenerator": true,
-  "cleanOutputDir": true
+  "cleanOutputDir": true,
+  "highlightLanguages": [
+    "bash",
+    "console",
+    "css",
+    "html",
+    "javascript",
+    "json",
+    "jsonc",
+    "json5",
+    "yaml",
+    "tsx",
+    "typescript",
+    "svelte"
+  ]
 }

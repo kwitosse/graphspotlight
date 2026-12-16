@@ -190,6 +190,28 @@ export function createGraphEngine<NodeData = unknown, EdgeData = unknown>(
   return new GraphEngine(options)
 }
 
+// Shared with Core only. Older stores can still use the public event API.
+const subscribeStoreCommit = Symbol.for(
+  '@graphspotlight/internal/subscribe-store-commit'
+)
+
+function observeStoreCommit<
+  N,
+  E,
+  T extends 'graph:batch-applied' | 'graph:changed'
+>(
+  store: GraphStore<N, E>,
+  type: T,
+  listener: (event: Extract<GraphEvent<N, E>, { type: T }>) => void
+): Unsubscribe {
+  const internal = store as unknown as {
+    [subscribeStoreCommit]?: (type: T, handler: typeof listener) => Unsubscribe
+  }
+  return (
+    internal[subscribeStoreCommit]?.(type, listener) ?? store.on(type, listener)
+  )
+}
+
 export class GraphEngine<
   NodeData = unknown,
   EdgeData = unknown
@@ -262,16 +284,18 @@ export class GraphEngine<
       this.state.viewRuntime.snapshot().provenance
     )
 
+    let latestSourceEventVersion = this.store.getVersion()
+    let lastReplacementVersion = this.store.getGraphReplacementVersion?.()
     trackCleanup(
       this.state,
-      this.store.on('graph:batch-applied', (event) => {
-        if (event.reasons.includes('position:update'))
+      observeStoreCommit(this.store, 'graph:batch-applied', (event) => {
+        if (!this.state.destroyed && event.reasons.includes('position:update'))
           this.state.positionOwnerSequence++
       })
     )
     trackCleanup(
       this.state,
-      this.store.on('graph:changed', (event) => {
+      observeStoreCommit(this.store, 'graph:changed', (event) => {
         if (this.state.destroyed) {
           return
         }
@@ -281,6 +305,11 @@ export class GraphEngine<
           event.version !== this.state.expectedDragPositionVersion
         )
           this.state.positionOwnerSequence++
+        // A nested event already processed the newest source. Replaying the
+        // older event would also invalidate geometry built on that source.
+        if (event.version <= latestSourceEventVersion) return
+        latestSourceEventVersion = event.version
+
         const dragErrors: unknown[] = []
         try {
           invalidateRegion(this.state, 'source-changed')
@@ -294,33 +323,43 @@ export class GraphEngine<
         }
         const refresh = () => {
           if (
+            this.state.destroyed ||
+            event.version !== latestSourceEventVersion
+          )
+            return
+          if (
             event.reason !== 'position:update' ||
             event.version !== this.state.simulationCommit?.expected
           )
             this.state.simulation?.cancel('source-changed')
           if (!this.state.cameraAnimationContinuesOnGraphUpdates)
             this.state.animation?.cancel()
-          if (
-            (event.reason === 'load' || event.reason === 'clear') &&
-            this.state.nodeMeasurements.clear()
-          )
+          const replacementVersion = this.store.getGraphReplacementVersion?.()
+          const replaced =
+            replacementVersion === undefined
+              ? event.reason === 'load' || event.reason === 'clear'
+              : replacementVersion !== lastReplacementVersion
+          lastReplacementVersion = replacementVersion
+          if (replaced && this.state.nodeMeasurements.clear())
             invalidateNodeMeasurementGeometry(this.state)
 
           invalidateActiveLayoutsForGraphChange(this.state)
-          if (this.state.destroyed) {
+          if (
+            this.state.destroyed ||
+            event.version !== latestSourceEventVersion
+          )
             return
-          }
           if (event.version !== this.state.expectedLayoutPositionVersion) {
             invalidateLayoutGeometry(this.state)
           }
           if (
+            this.state.destroyed ||
+            event.version !== latestSourceEventVersion ||
             this.state.viewRuntime.noteSourceChangeDuringEvaluation(
               this.store.getVersion()
             )
-          ) {
+          )
             return
-          }
-
           const result = this.state.viewRuntime.refresh(this.store.snapshot())
           finishViewRefresh(this.state, 'source', result)
         }

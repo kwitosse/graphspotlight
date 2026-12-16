@@ -3,7 +3,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test'
 const storyId = 'network-outage--simulate-outages'
 const storyPath =
   '/storybook/iframe.html?id=' + storyId + '&viewMode=story&inspect=outage'
-const title = 'Simulate network outages'
+const title = 'Reroute a depot trip'
 
 type Point = { x: number; y: number }
 type GraphView = {
@@ -134,6 +134,14 @@ test('network-outage navigation and search open the built Storybook and catalog 
   await tile.getByRole('link', { name: /^Open example:/ }).click()
   await expect(page).toHaveURL(/\/vanilla\/what-if\//)
   await expect(page.getByRole('heading', { name: title })).toBeVisible()
+  const introduction = page.locator('.outage-header')
+  await expect(introduction).toContainText(
+    'This demo sets the links, travel times and capacities.'
+  )
+  await expect(introduction).toContainText('GraphSpotlight draws the network')
+  await expect(introduction).toContainText(
+    'maximum flow to the selected destination'
+  )
   await expectTarget(page, baseline)
   await page.getByRole('radio', { name: /Disable S → A/ }).check()
   await expectTarget(page, detour)

@@ -79,7 +79,6 @@ export class HierarchicalLayout<
       nodesep: this.options.nodeSpacing,
       edgesep: this.options.edgeSpacing
     })
-    graph.setDefaultEdgeLabel(() => ({}))
 
     for (const node of snapshot.nodes) {
       const measured = geometry.get(node.key)
@@ -103,8 +102,20 @@ export class HierarchicalLayout<
       })
     }
 
+    // Dagre can leave parallel edge routing nodes unpositioned. This adapter
+    // only needs node positions, so project each directed pair as one edge
+    // with the combined weight of its original unit-weight edges.
+    const dagreEdges = new Map<string, { weight: number }>()
     for (const edge of snapshot.edges) {
-      graph.setEdge(edge.sourceKey, edge.targetKey, {}, edge.key)
+      const pair = JSON.stringify([edge.sourceKey, edge.targetKey])
+      const existing = dagreEdges.get(pair)
+      if (existing === undefined) {
+        const label = { weight: 1 }
+        dagreEdges.set(pair, label)
+        graph.setEdge(edge.sourceKey, edge.targetKey, label, edge.key)
+      } else {
+        existing.weight++
+      }
     }
 
     runDagreLayout(graph)
