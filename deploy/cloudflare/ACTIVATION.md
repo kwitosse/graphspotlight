@@ -11,7 +11,8 @@ grant approval or create credentials.
    comments and successful **Storybook coverage** from GitHub Actions. Block
    force pushes and deletions. Do not grant bypasses. Require signed main tips.
    Check the signature on the actual merge commit. Require an independent
-   approver for release controls. If no reviewer is available, keep release off.
+   approver for release controls by default. If unavailable, keep release off
+   unless the [single-maintainer mode](#single-maintainer-mode) applies.
 2. Require the **Checked website / test** job for changes to the exporter and
    its workflows in release review. It is path-filtered. A global required
    check for this job would stall unrelated PRs. Confirm the job passed on
@@ -21,17 +22,43 @@ grant approval or create credentials.
    runs. Use standard hosted Linux for PRs. Keep persistent self-hosted runners
    inaccessible to public PR code, including modified workflow files.
 4. In **Environments**, create `graphspotlight-production` with selected
-   deployment **branch** `main` only, no tags, required reviewers, no self-review
-   and no administrator bypass. For Cloudflare use environment variable
+   deployment **branch** `main` only, no tags, required reviewers and no
+   administrator bypass. Keep **Prevent self-review** on by default.
+   For Cloudflare use environment variable
    `GRAPHSPOTLIGHT_ACCOUNT_ID` and environment secret `GRAPHSPOTLIGHT_SITE_TOKEN`.
    The optional [sealed transport](#sealed-transport) uses a separate one-release
    environment secret. Never copy secrets to repository or organization scope.
 5. Leave repository variable `GRAPHSPOTLIGHT_WEBSITE_MODE` unset. Set it to
    `manual` only after the release requirements below pass. Dispatch on `main`
-   with `sha` equal to its current signed 40-character commit. After independent
-   approval, `auto` allows a push to protected main changing
-   `deploy/cloudflare/reviewed.json` to enter the same gates. Reviewers still
-   approve production. Unset the mode and cancel pending runs to stop.
+   with `sha` equal to its current signed 40-character commit. Outside
+   single-maintainer mode, `auto` requires separate approval and applies only
+   to protected main pushes updating `deploy/cloudflare/reviewed.json`.
+   Reviewers still approve production. Unset the mode and cancel pending runs
+   to stop.
+
+## Single-maintainer mode
+
+Only the owner of `kwitosse/graphspotlight`, @kwitosse, may explicitly opt in
+for a manual release. This allows the same account to dispatch and approve
+the deployment in two separate actions. All other release controls still apply.
+
+1. Keep deployment off until `main` is protected and an independent subagent has
+   reviewed the exact head of each code and pin PR before merge. Record the
+   reviews and repeat them on changes. Honor every required GitHub check and
+   PR approval. If any requirement cannot be met, stop.
+2. In **Settings → Environments → graphspotlight-production**, keep **Selected
+   branches and tags** limited to the branch `main` only. Enable **Required
+   reviewers** with @kwitosse as the sole reviewer. Clear **Prevent self-review**
+   and keep **Allow administrators to bypass configured protection rules**
+   unchecked. Save and verify the rules. They apply to the entire environment.
+3. After the release checks below, use `manual` only. Never enable `auto`.
+   As @kwitosse, run **Checked website** on `main` with its exact signed SHA.
+   When the publish job waits, verify the initiator, current SHA, successful
+   checks and reviewed digests. Choose **Review deployments**, select
+   `graphspotlight-production`, then **Approve and deploy**. Reject other
+   initiators or mismatches. The workflow does not restrict dispatch by actor.
+4. Unset `GRAPHSPOTLIGHT_WEBSITE_MODE` after the run. Restore **Prevent
+   self-review** when leaving single-maintainer mode.
 
 ## Exact release inputs
 
