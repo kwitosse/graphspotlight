@@ -171,12 +171,14 @@ export function NetworkOutage({
   }
 
   return (
-    <section className="outage-demo" aria-label="Network outage simulation">
+    <section className="outage-demo" aria-label="Depot route example">
       <header className="outage-header">
-        <h1>Simulate network outages</h1>
+        <h1>Reroute a depot trip</h1>
         <p>
-          Disable a link to see which destinations you can still reach, how long
-          the shortest trip takes, and how much the network can carry.
+          This demo sets the links, travel times and capacities. Disable a link.
+          GraphSpotlight draws the network and uses graph algorithms to check
+          reachability, find the fastest route and calculate maximum flow to the
+          selected destination.
         </p>
       </header>
 

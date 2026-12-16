@@ -1,0 +1,8 @@
+[
+  { "label": "Home", "path": "" },
+  { "label": "Docs", "path": "docs/" },
+  { "label": "API", "path": "docs/api/reference/index.html" },
+  { "label": "Examples", "path": "gallery/#examples" },
+  { "label": "Storybook", "path": "storybook/" },
+  { "label": "Playground", "path": "vanilla/csv-import/index.html" }
+]

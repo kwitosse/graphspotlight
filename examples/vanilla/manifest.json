@@ -701,7 +701,8 @@
         "node-dragging",
         "rectangle-navigation",
         "bounded-viewport",
-        "interaction-state"
+        "interaction-state",
+        "touch-ownership"
       ],
       "path": "examples/vanilla/interaction",
       "sourcePath": "examples/vanilla/interaction/src/main.ts",

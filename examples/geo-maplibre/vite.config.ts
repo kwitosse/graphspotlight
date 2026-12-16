@@ -52,6 +52,14 @@ export default defineConfig({
     outDir: '../../dist/examples/geo-maplibre',
     emptyOutDir: true,
     rollupOptions: {
+      output: {
+        // Static previews allow browser JavaScript assets under .js.
+        // MapLibre still starts this file as a module worker.
+        assetFileNames: ({ name, names }) =>
+          (names ?? [name]).includes('maplibre-gl-worker.mjs')
+            ? 'assets/maplibre-gl-worker-[hash].js'
+            : 'assets/[name]-[hash][extname]'
+      },
       input: {
         recipeVanilla: fileURLToPath(
           new URL('./recipes/vanilla/index.html', import.meta.url)

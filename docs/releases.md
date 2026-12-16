@@ -1,13 +1,15 @@
 # Releases
 
-GraphSpotlight remains a development preview at `0.0.0`. The source repository is
-private. The SDK is available to authorized contributors from source or matching
-preview tarballs. The local documentation and examples are built from source.
+The public npm alpha is `0.1.0-alpha.0`. Install with the `alpha` tag using the
+[starter guide](getting-started/isolated-consumers.md#run-the-starter-in-a-new-project).
+That package family was built from revision
+`c487fc33a8cf013a7fe720a97cf75f0428ebf53c`. The examples and docs also record
+their own build revision.
 
 ## Identify the preview you are using
 
-The package version `0.0.0` identifies the unreleased SDK family, not a unique
-site build. Open <a href="../revision.txt" target="_self">revision.txt</a>
+Source-checkout previews share package version `0.0.0`. For a particular
+site build, use its Git commit. Open <a href="../revision.txt" target="_self">revision.txt</a>
 for the Git commit recorded by this site. In an authorized checkout, compare that value with
 `git rev-parse HEAD`; keep the preview, example sources and tarballs tied to that commit.
 

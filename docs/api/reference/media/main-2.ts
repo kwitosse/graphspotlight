@@ -1,3 +1,4 @@
+import { networkTheme } from '../../../shared/quick-start.js'
 import { computed, createApp, defineComponent, h, ref, shallowRef } from 'vue'
 
 import type { GraphId, RawGraph } from '@graphspotlight/core'
@@ -44,12 +45,7 @@ const withAudit: RawGraph<Service> = {
 }
 
 const themes = {
-  light: {
-    backgroundColor: '#ffffff',
-    node: { fill: '#1f6f8b', radius: 20 },
-    edge: { stroke: '#708390', strokeWidth: 2 },
-    label: { visible: true, fill: '#1f2933' }
-  },
+  light: networkTheme,
   contrast: {
     backgroundColor: '#ffffff',
     node: { fill: '#7a2e8e', radius: 22 },

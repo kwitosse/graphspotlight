@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { createGraphStore } from '@graphspotlight/core'
+import { createGraphEngine } from '@graphspotlight/engine'
 import {
   createHierarchicalLayout,
   type HierarchicalLayoutDirection,
@@ -104,6 +105,148 @@ describe('hierarchical layout', () => {
     expect(Object.isFrozen(first.bounds)).toBe(true)
     expect((first.bounds!.minX + first.bounds!.maxX) / 2).toBeCloseTo(25)
     expect((first.bounds!.minY + first.bounds!.maxY) / 2).toBeCloseTo(-30)
+  })
+
+  it.each<HierarchicalLayoutDirection>(['TB', 'BT', 'LR', 'RL'])(
+    'positions 1–5 parallel edges and an isolated node in %s',
+    (direction) => {
+      const layout = createHierarchicalLayout({ direction })
+
+      for (let count = 1; count <= 5; count++) {
+        const edges = Array.from({ length: count }, (_, index) => ({
+          id: `bc-${index}`,
+          source: 'b',
+          target: 'c',
+          directed: true,
+          data: { channel: index }
+        }))
+
+        for (const nodeOrder of [
+          ['a', 'b', 'c'],
+          ['b', 'c', 'a'],
+          ['c', 'a', 'b']
+        ]) {
+          for (const edgeOrder of [edges, [...edges].reverse()]) {
+            const store = createGraphStore({
+              nodes: nodeOrder.map((id) => ({ id })),
+              edges: edgeOrder
+            })
+            const snapshot = store.snapshot()
+            const geometry: LayoutGeometrySnapshot = {
+              units: 'world',
+              provenance: {
+                graphVersion: snapshot.version,
+                styleRevision: 0,
+                metricsRevision: 0
+              },
+              nodes: snapshot.nodes.map(({ id, key }) => ({
+                id,
+                key,
+                size: { width: 34, height: 21 },
+                padding: { top: 2, right: 3, bottom: 4, left: 5 }
+              })),
+              labels: []
+            }
+
+            for (const context of [
+              undefined,
+              { geometry },
+              {
+                geometry: {
+                  ...geometry,
+                  nodes: geometry.nodes.filter(({ id }) => id !== 'b')
+                }
+              }
+            ]) {
+              const result = layout.run(snapshot, context)
+
+              expect(result).toEqual(layout.run(snapshot, context))
+              expect(result.positions.map(({ id }) => id)).toEqual(nodeOrder)
+              for (const { position } of result.positions) {
+                expect(Number.isFinite(position.x)).toBe(true)
+                expect(Number.isFinite(position.y)).toBe(true)
+              }
+              expect(result.bounds).not.toBeNull()
+              expect(Object.values(result.bounds!).every(Number.isFinite)).toBe(
+                true
+              )
+              expect(result.provenance).toEqual(context?.geometry.provenance)
+              expectDirection(
+                direction,
+                positionById(result, 'b'),
+                positionById(result, 'c')
+              )
+            }
+
+            expect(store.snapshot()).toEqual(snapshot)
+            expect(
+              store.getEdges().map(({ id, data }) => ({ id, data }))
+            ).toEqual(edgeOrder.map(({ id, data }) => ({ id, data })))
+          }
+        }
+      }
+    }
+  )
+
+  it.each(['c', 'd'] as const)(
+    'uses parallel edge multiplicity to favor the connection to %s',
+    (target) => {
+      const snapshot = createGraphStore({
+        nodes: ['a', 'b', 'c', 'd'].map((id) => ({ id })),
+        edges: [
+          { source: 'a', target: 'c' },
+          { source: 'a', target: 'd' },
+          { source: 'b', target: 'c' },
+          { source: 'b', target: 'd' },
+          ...Array.from({ length: 4 }, () => ({ source: 'a', target }))
+        ]
+      }).snapshot()
+      const result = createHierarchicalLayout().run(snapshot)
+      const otherTarget = target === 'c' ? 'd' : 'c'
+
+      // Match the left-to-right order of the sources and their preferred targets.
+      expect(positionById(result, 'a').x > positionById(result, 'b').x).toBe(
+        positionById(result, target).x > positionById(result, otherTarget).x
+      )
+    }
+  )
+
+  it('rejects a failed Dagre run without committing positions or edges', async () => {
+    const engine = createGraphEngine({
+      graph: {
+        nodes: [
+          { id: 'a', position: { x: 5, y: 10 } },
+          { id: 'b', position: { x: 15, y: 20 } },
+          { id: 'c', position: { x: 25, y: 30 } },
+          { id: 'd', position: { x: 35, y: 40 } }
+        ],
+        edges: [
+          { id: 'bc-1', source: 'b', target: 'c' },
+          { id: 'bc-2', source: 'b', target: 'c' },
+          { id: 'bc-3', source: 'b', target: 'c' },
+          { id: 'cd', source: 'c', target: 'd' }
+        ]
+      }
+    })
+
+    try {
+      const before = engine.snapshot()
+      await expect(
+        engine.startLayout(
+          createHierarchicalLayout({ rankSpacing: Number.MAX_VALUE })
+        ).finished
+      ).rejects.toThrow()
+      expect(engine.snapshot()).toEqual(before)
+
+      await engine.startLayout(createHierarchicalLayout()).finished
+      const after = engine.snapshot()
+      expect(after.nodes.map(({ position }) => position)).not.toEqual(
+        before.nodes.map(({ position }) => position)
+      )
+      expect(after.edges).toEqual(before.edges)
+    } finally {
+      engine.destroy()
+    }
   })
 
   it('does not mutate prior results across runs', () => {

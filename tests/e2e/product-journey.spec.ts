@@ -45,11 +45,11 @@ test('follow Orders in the explorer, run a starter and find the comparisons', as
   ).toBeVisible()
   for (const [name, heading] of [
     ['Sigma.js', 'GraphSpotlight or Sigma.js'],
-    ['Ogma', 'GraphSpotlight or Ogma'],
-    ['yFiles for HTML', 'GraphSpotlight or yFiles for HTML']
+    ['GraphSpotlight vs. Ogma.js', 'GraphSpotlight vs. Ogma.js'],
+    ['GraphSpotlight vs. yFiles for HTML', 'GraphSpotlight vs. yFiles for HTML']
   ]) {
     await page
-      .locator('main table')
+      .locator('.vp-doc')
       .getByRole('link', { name, exact: true })
       .click()
     const title = page.getByRole('heading', { level: 1, name: heading })

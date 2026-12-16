@@ -47,6 +47,11 @@ body {
   color: light-dark(#007564, #77edc5);
 }
 @media (max-width: 398px) {
+  .controls {
+    gap: 8px;
+    padding-block: 12px;
+  }
+
   .controls button {
     width: 100%;
   }
@@ -66,6 +71,12 @@ body {
 }
 .controls button:enabled:hover {
   background: light-dark(#223fc8, #c2d0ff);
+}
+.controls button[aria-pressed='true'] {
+  box-shadow: inset 0 0 0 2px light-dark(#243ca5, #b8ccff);
+}
+.controls button:first-child[aria-pressed='true'] {
+  box-shadow: inset 0 0 0 2px light-dark(#dbe4ff, #1d3686);
 }
 .controls button:focus-visible {
   outline: 3px solid light-dark(#2847ce, #ffdb79);

@@ -70,6 +70,7 @@
   "theme": "vanilla-custom-styles",
   "tree-layout": "vanilla-structural-layouts",
   "subtree-packing": "vanilla-subtree-packing",
+  "touch-ownership": "vanilla-interaction",
   "viewport-export": "vanilla-image-export",
   "virtual-relationships": "vanilla-exploration",
   "visibility-state": "vanilla-temporal-infrastructure",

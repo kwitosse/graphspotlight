@@ -1,3 +1,4 @@
+import { networkTheme } from '../../../shared/quick-start.js'
 import {
   createGraphEngine,
   type GraphSimulationHandle
@@ -73,7 +74,7 @@ async function main(): Promise<void> {
   }
 
   const renderer = new DemoShellRenderer<ServiceForceNode, ServiceForceEdge>({
-    labels: { sizeToNode: { basis: 'screen' } }
+    labels: { mode: 'all', minZoom: 0 }
   })
   const engine = createGraphEngine<ServiceForceNode, ServiceForceEdge>({
     graph,
@@ -83,11 +84,7 @@ async function main(): Promise<void> {
       width: container.clientWidth,
       height: container.clientHeight
     }),
-    theme: {
-      backgroundColor: '#fbfdff',
-      label: { fontSize: 12 },
-      edge: { arrow: { end: true, size: 7 } }
-    }
+    theme: { ...networkTheme, label: { ...networkTheme.label, fontSize: 13 } }
   })
 
   const initialSnapshot = engine.viewSnapshot()

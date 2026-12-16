@@ -3,6 +3,7 @@ import path from 'node:path'
 import { URL } from 'node:url'
 import { createHighlighter } from 'shiki'
 import { transformerStyleToClass } from '@shikijs/transformers'
+import { siteIcons } from './site-icons.mjs'
 import { readerHead, readerNavigation } from './api-appearance.mjs'
 
 // Every published `/source/<path>` stays a byte-identical raw file (copy,
@@ -150,7 +151,7 @@ function renderSourcePage({ relative, code, lineCount, context, revision }) {
     '<meta name="robots" content="noindex">' +
     `<meta name="description" content="${escapeAttribute(`Source of ${repositoryPath} in the GraphSpotlight examples.`)}">` +
     `<title>${escapeHtml(fileName)} · GraphSpotlight source</title>` +
-    '<link rel="icon" type="image/svg+xml" href="/favicon.svg">' +
+    siteIcons +
     readerHead +
     `<link rel="stylesheet" href="/${sourceViewerStylesheet}">` +
     `<script type="module" src="/${sourceViewerScript}"></script>` +

@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest'
+import { afterAll, describe, it, expect, vi } from 'vitest'
 import { Window } from 'happy-dom'
 import {
   attachGraphInput,
@@ -11,10 +11,17 @@ import {
   type PickResult
 } from '@graphspotlight/renderer'
 
+const cssWindow = new Window()
+afterAll(() => cssWindow.happyDOM.close())
+
 class Surface extends EventTarget {
-  style = { touchAction: 'pan-y' }
+  style = cssWindow.document.createElement('div').style
   clientHeight = 300
   capture: number | null = null
+  constructor() {
+    super()
+    this.style.setProperty('touch-action', 'pan-y', 'important')
+  }
   getBoundingClientRect() {
     return { left: 0, top: 0 }
   }
@@ -73,6 +80,53 @@ function setup(options: GraphDomInputOptions = {}) {
 }
 
 describe('DOM graph input lifecycle', () => {
+  it('syncs a live touch policy in both directions and restores the initial CSS', () => {
+    let touchOwnership: 'page' | 'graph' = 'graph'
+    let touch = true
+    const policy = vi.fn(() => ({ touchOwnership, touch }))
+    const input = setup({ policy })
+    const style = input.surface.style
+    expect(style.touchAction).toBe('none')
+
+    touchOwnership = 'page'
+    input.dispose.syncTouchAction()
+    expect(style.touchAction).toBe('auto')
+    expect(
+      input.send('pointerdown', { pointerType: 'touch' }).defaultPrevented
+    ).toBe(false)
+
+    touchOwnership = 'graph'
+    input.dispose.syncTouchAction()
+    expect(style.touchAction).toBe('none')
+    expect(
+      input.send('pointerdown', { pointerType: 'touch' }).defaultPrevented
+    ).toBe(true)
+    input.send('pointerup', { pointerType: 'touch' })
+
+    touch = false
+    input.dispose.syncTouchAction()
+    expect(style.touchAction).toBe('auto')
+    input.dispose()
+    expect(style.touchAction).toBe('pan-y')
+    expect(style.getPropertyPriority('touch-action')).toBe('important')
+
+    policy.mockClear()
+    input.dispose.syncTouchAction()
+    expect(policy).not.toHaveBeenCalled()
+  })
+
+  it('leaves a host touch-action override in place on sync and detach', () => {
+    let touchOwnership: 'page' | 'graph' = 'graph'
+    const input = setup({ policy: () => ({ touchOwnership }) })
+    const style = input.surface.style
+    style.setProperty('touch-action', 'none', 'important')
+    touchOwnership = 'page'
+    input.dispose.syncTouchAction()
+    input.dispose()
+    expect(style.touchAction).toBe('none')
+    expect(style.getPropertyPriority('touch-action')).toBe('important')
+  })
+
   it('abandons a touch context menu when the host detaches inside long press', () => {
     vi.useFakeTimers()
     try {

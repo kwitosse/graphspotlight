@@ -6,6 +6,25 @@ safe pointer-count transitions and optional long press. Page-owned touch leaves
 scroll/browser pinch to the page. Nested forms and HTML-layer UI retain pointer
 and wheel ownership. Physical-device touch validation remains a separate gate.
 
+In vanilla, use `syncTouchAction()` with a live policy when a control changes
+touch ownership between gestures. The controller reads the policy on input and
+the browser needs the matching CSS before the next touch begins.
+
+```ts
+const input = attachGraphInput(surface, engine, renderer, {
+  policy: () => ({
+    touchOwnership: scrollPage.checked ? 'page' : 'graph'
+  })
+})
+scrollPage.addEventListener('change', input.syncTouchAction)
+
+// On unmount:
+scrollPage.removeEventListener('change', input.syncTouchAction)
+input()
+```
+
+Try **Scroll the page with touch** in the [Vanilla interaction example](../../vanilla/interaction/index.html).
+
 ## Moving a selected group
 
 ```ts

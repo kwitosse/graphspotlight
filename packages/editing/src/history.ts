@@ -21,6 +21,14 @@ import {
   type NodeArrangementPlan
 } from './node-arrangement.js'
 
+// Shared only by the Core batch implementation and the SDK's edit history.
+const captureBatchCommit = Symbol.for(
+  '@graphspotlight/internal/capture-history-batch'
+)
+const restoreGeneratedEdgeId = Symbol.for(
+  '@graphspotlight/internal/restore-generated-edge-id'
+)
+
 /**
  * Recorded state of one touched item before and after an entry.
  * @inline
@@ -356,7 +364,9 @@ function restoreOperations<N, E>(
     if (target && (!current || replaceIdentity)) {
       addEdges.push({
         type: 'add-edge',
-        ...(target.generatedId ? { restoreGeneratedId: true as const } : {}),
+        ...(target.generatedId
+          ? { [restoreGeneratedEdgeId]: true as const }
+          : {}),
         edge: {
           id: target.id,
           source: target.source,
@@ -634,13 +644,14 @@ export function createEditHistory<NodeData = unknown, EdgeData = unknown>(
     try {
       if (!prepared) notify()
       const before = store.snapshot()
-      result = store.applyBatch(operations, {
+      const options = {
         id: `graphora-history:${label}`,
-        onCommit: (batch) => {
+        [captureBatchCommit]: (batch: GraphBatchMutationResult) => {
           entry =
             prepared ?? captureEntry(label, before, store.snapshot(), batch)
         }
-      })
+      }
+      result = store.applyBatch(operations, options)
     } catch (error) {
       try {
         finish()

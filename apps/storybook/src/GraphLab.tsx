@@ -6,6 +6,12 @@ import {
   createViewport,
   createWaterpipeEdgeVisual
 } from '@graphspotlight/renderer'
+import {
+  addServiceMarks,
+  networkStates,
+  storageTeal,
+  serviceBlue
+} from '../../../examples/shared/quick-start'
 import { Source } from './Chrome'
 
 type Traffic = { live: number; forecast: number }
@@ -27,7 +33,10 @@ function mountLab(
   const renderer = new CanvasGraphRenderer<unknown, Traffic>({
     labels: { mode: 'all', nodeGap: 8 }
   })
+  addServiceMarks(renderer)
   const engine = createGraphEngine({
+    theme: { backgroundColor: 'transparent' },
+    interactionStyles: networkStates,
     renderer,
     viewport: createViewport({ maxZoom: 1.65 }),
     graph: {
@@ -51,7 +60,10 @@ function mountLab(
   })
   const fit = () => {
     engine.resize({ width: host.clientWidth, height: host.clientHeight })
-    engine.fitToView({ padding: 40, extent: 'rendered' })
+    engine.fitToView({
+      padding: host.clientWidth < 410 ? 27 : 40,
+      extent: 'rendered'
+    })
   }
   const theme = () => {
     const dark =
@@ -62,17 +74,32 @@ function mountLab(
           id: 'node-colors',
           appearance: {
             node: {
-              radius: 18,
-              fill: dark ? '#236956' : '#cce9dd',
-              stroke: '#448b72',
+              radius: 22,
+              fill: pipes ? (dark ? '#174c64' : '#0f4661') : serviceBlue,
+              stroke: pipes
+                ? dark
+                  ? '#8cbece'
+                  : '#0b3046'
+                : dark
+                  ? '#d5e1ff'
+                  : '#ffffff',
               strokeWidth: 2
             },
             label: {
-              fill: dark ? '#f1f5fb' : '#203832',
+              fill: dark ? '#f1f5fb' : '#152440',
+              backgroundFill: getComputedStyle(host)
+                .getPropertyValue('--product-subtle')
+                .trim(),
               fontFamily: 'system-ui',
-              fontSize: 14
+              fontSize: 14,
+              fontWeight: '600'
             }
           }
+        },
+        {
+          id: 'storage',
+          when: (node) => node.id === 'archive',
+          appearance: { node: { fill: storageTeal } }
         }
       ],
       edges: [
@@ -80,7 +107,7 @@ function mountLab(
           id: 'edge-colors',
           appearance: {
             edge: {
-              stroke: dark ? '#88bcb0' : '#2e7969',
+              stroke: dark ? '#aebfdf' : '#536586',
               strokeWidth: 2,
               arrow: { end: true, size: 9 }
             }
@@ -193,6 +220,7 @@ export function GraphLab({ pipes = false }: { pipes?: boolean }) {
       <div className="graph-lab-controls">
         {pipes ? (
           <>
+            <strong>Orders → Payments</strong>
             <label>
               Utilization property
               <select
@@ -295,6 +323,9 @@ const edge = createWaterpipeEdgeVisual<unknown, LinkTraffic>({
   utilization: '${metric}',
   width: ${width}
 })
+
+// Use this data on the Orders to Payments edge.
+const traffic: LinkTraffic = { live: ${traffic.live}, forecast: ${traffic.forecast} }
 
 // Pass { visuals: { edge } } to CanvasGraphRenderer.`}
         />

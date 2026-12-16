@@ -47,9 +47,9 @@ attribute container. For a nested edit, supply a replacement value through a
 store mutation so the version, subscribers and derived views reflect the change.
 
 Store observers run synchronously. A throwing listener can interrupt other
-listeners after the source change has already committed. Fix or remove the
-listener, reread the source version and call `engine.refreshView()` if an attached
-engine's derived view fell behind.
+listeners after the source change has already committed. An engine using the
+matching Core package still reconciles the committed source. Handle the original
+error and reread the source version before deciding whether to retry.
 
 ## Three regressions worth keeping in mind
 

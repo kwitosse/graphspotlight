@@ -1,8 +1,16 @@
+import { readFileSync } from 'node:fs'
 import { readFile, readdir, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath, URL } from 'node:url'
 import { build } from 'esbuild'
 import { appearanceHead } from './product-appearance-head.mjs'
+
+const siteLinks = JSON.parse(
+  readFileSync(
+    new URL('../examples/shared/site-links.json', import.meta.url),
+    'utf8'
+  )
+)
 
 // Shared by the two static reading surfaces. Keep generated TypeDoc files in
 // docs/ pristine and apply the product shell only when assembling the site.
@@ -11,17 +19,17 @@ export const readerHead =
   '<link rel="stylesheet" href="/api-appearance.css">' +
   '<script defer src="/api-appearance.js"></script>'
 
-export function readerNavigation(api = false) {
+export function readerNavigation(api = false, root = '/') {
   return `<nav class="reader-nav" aria-label="Primary">
-    <a class="reader-brand" href="/gallery/" aria-label="GraphSpotlight home">
-      <img width="431" height="64" src="/docs/brand/lockup-light.svg" alt="" />
-      <img width="431" height="64" src="/docs/brand/lockup-dark.svg" alt="" />
+    <a class="reader-brand" href="${root}" aria-label="GraphSpotlight home">
+      <img width="431" height="64" src="${root}docs/brand/lockup-light.svg" alt="" />
+      <img width="431" height="64" src="${root}docs/brand/lockup-dark.svg" alt="" />
     </a>
-    <div class="reader-links">
-      <a href="/vanilla/csv-import/index.html">Playground</a>
-      <a href="/docs/">Docs</a>
-      <a href="/gallery/#examples">Examples</a>
-      <a href="/docs/api/reference/index.html"${api ? ' aria-current="location"' : ''}>API</a>
+    <div class="site-rail">
+      <div class="site-links">
+        ${siteLinks.map(({ label, path }) => `<a href="${root}${path}"${api && label === 'API' ? ' aria-current="location"' : ''}>${label}</a>`).join('')}
+      </div>
+      <span class="site-swipe" aria-hidden="true">↔︎</span>
     </div>
     <div class="reader-mode" title="Appearance"><select aria-label="Appearance" class="reader-appearance" hidden>
       <option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option>
@@ -33,7 +41,7 @@ const intro = `<p class="api-intro">Look up a symbol, check its parameters or fo
 <a href="functions/_graphspotlight_engine.createGraphEngine.html">createGraphEngine</a>
 to mount a graph, or <a href="/docs/api/tasks.html">browse by task</a>.</p>`
 
-export function styleApiPage(html, index) {
+export function styleApiPage(html, index, root = '/') {
   if (html.includes('href="/api-appearance.css"')) return html
   const result = html
     .replace('</head>', readerHead + '</head>')
@@ -49,7 +57,7 @@ export function styleApiPage(html, index) {
     )
     .replace(
       /<a href="[^"]+" class="title">GraphSpotlight API<\/a>\s*<div id="tsd-toolbar-links"><\/div>/,
-      readerNavigation(true)
+      readerNavigation(true, root)
     )
     // TypeDoc only binds pointer events to its menu link. Use a button
     // and keep the original sidebar, including its generated symbol tree.
@@ -105,14 +113,22 @@ export async function applyApiAppearance(siteRoot) {
   )
   await writeFile(
     path.join(siteRoot, 'api-appearance.css'),
-    await readFile(new URL('./api-appearance.css', import.meta.url))
+    (await readFile(
+      new URL('../examples/shared/site-links.css', import.meta.url),
+      'utf8'
+    )) +
+      (await readFile(new URL('./api-appearance.css', import.meta.url), 'utf8'))
   )
   for (const file of await readdir(reference, { recursive: true })) {
     if (!file.endsWith('.html')) continue
     const target = path.join(reference, file)
     await writeFile(
       target,
-      styleApiPage(await readFile(target, 'utf8'), file === 'index.html')
+      styleApiPage(
+        await readFile(target, 'utf8'),
+        file === 'index.html',
+        '../'.repeat(2 + file.split(path.sep).length)
+      )
     )
   }
 }
