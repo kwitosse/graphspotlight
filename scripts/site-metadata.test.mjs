@@ -73,8 +73,9 @@ test('curated sitemap excludes source/evidence/private and API details, without 
     )
     assert.doesNotMatch(withMetadata(page, file), /noindex/)
   }
-  assert.equal(isSitemapRoute('index.html'), false)
-  assert.equal(canonicalFor('index.html'), `${SITE_ORIGIN}/gallery/`)
+  assert.equal(isSitemapRoute('index.html'), true)
+  assert.equal(canonicalFor('index.html'), `${SITE_ORIGIN}/`)
+  assert.equal(canonicalFor('gallery/index.html'), `${SITE_ORIGIN}/gallery/`)
   assert.equal(canonicalFor('docs/index.html'), `${SITE_ORIGIN}/docs/`)
 })
 
@@ -118,16 +119,29 @@ test('assembles actual routes/assets and leaves evidence bytes intact', async ()
       files.filter(isSitemapRoute).sort().map(canonicalFor)
     )
     const sitemap = await readFile(path.join(output, 'sitemap.xml'), 'utf8')
-    assert.equal([...sitemap.matchAll(/<loc>/g)].length, 4)
+    assert.equal([...sitemap.matchAll(/<loc>/g)].length, 5)
     assert.doesNotMatch(sitemap, /evidence|source|classes|private/)
     assert.equal(
       await readFile(path.join(output, 'docs/evidence/run/index.html'), 'utf8'),
       page
     )
-    assert.match(
-      await readFile(path.join(output, 'favicon.svg'), 'utf8'),
-      /<svg/
-    )
+    const icon = await readFile(path.join(output, 'favicon.svg'), 'utf8')
+    assert.match(icon, /<svg/)
+    assert.match(icon, /prefers-color-scheme:\s*dark/)
+    const fallback = await readFile(path.join(output, 'favicon.png'))
+    assert.equal(fallback.toString('ascii', 1, 4), 'PNG')
+    assert.equal(fallback.readUInt32BE(16), 32)
+    assert.equal(fallback.readUInt32BE(20), 32)
+    for (const file of files.filter(isPublicHtml)) {
+      const html = await readFile(path.join(output, file), 'utf8')
+      assert.deepEqual(
+        [...html.matchAll(/<link rel="icon"[^>]+href="([^"]+)"/g)].map(
+          (m) => m[1]
+        ),
+        ['/favicon.png', '/favicon.svg'],
+        file
+      )
+    }
     const image = await readFile(path.join(output, 'social/gallery.png'))
     assert.deepEqual(
       image.subarray(0, 8),
@@ -172,4 +186,15 @@ test('assembles actual routes/assets and leaves evidence bytes intact', async ()
   } finally {
     await rm(output, { recursive: true, force: true })
   }
+})
+
+test('the preview filter can remove Compare from the VitePress navigation', async () => {
+  const config = await readFile(
+    new URL('../docs/.vitepress/config.ts', import.meta.url),
+    'utf8'
+  )
+  // The preview overlay removes this exact line before VitePress builds.
+  const entry = "      { text: 'Compare', link: '/compare/' },\n"
+  assert.ok(config.includes(entry))
+  assert.doesNotMatch(config.replace(entry, ''), /['"]\/compare\/['"]/)
 })

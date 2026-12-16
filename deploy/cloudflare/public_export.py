@@ -1,0 +1,268 @@
+"""Revision-specific public export and independent last-mile verification."""
+import argparse
+import compact
+import launch_preview
+import base64
+import io
+import json
+import re
+import tempfile
+import zlib
+from html import unescape
+from pathlib import Path
+from urllib.parse import unquote_to_bytes
+from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
+
+from prepare import HERE, MAX_FILE, MAX_FILES, MAX_TOTAL, digest, read_manifest, require
+from site_seo import CONTROLS, indexing_mode, verify_policy
+
+SOCIAL = re.compile(rb'(<meta (?:property="og:image"|name="twitter:image") content=")'
+                    rb'https://graphspotlight\.invalid(/social/(?:gallery|dependency-explorer)\.png")')
+FORBIDDEN = re.compile(
+    rb"sslip\.io|/workspace/scratch/|/home/(?:agent|graphspotlightci)/|/Users/[^/\s\"']+/|"
+    rb"raw-exports|raw-copies|research/library-exports|graph-tool-research|netexplorer|"
+    rb"\bkwitosse\b|graphspotlight\.invalid|docs\.example\b|-----BEGIN [A-Z ]*PRIVATE KEY-----|"
+    rb"gh[pousr]_[a-z0-9_]{30,}|github_pat_|npm_[a-z0-9]{30,}|npm install @graphspotlight|"
+    rb"nunito-sans-|https?://(?:10\.|192\.168\.|172\.(?:1[6-9]|2[0-9]|3[01])\.)\d+\.\d+",
+    re.I)
+SDK_INSTALL = re.compile(
+    rb"\b(?:npm\s+(?:install|i|add)|pnpm\s+(?:install|i|add)|yarn\s+add|bun\s+add)"
+    rb"[ \t]+[^<\r\n\"'\x60;&]*@graphspotlight", re.I)
+CODE_SPANS = re.compile(rb"</?span\b[^>]*>", re.I)
+SHELL_CONTINUATION = re.compile(rb"\\(?:\r?\n|\\n)")
+JS_ASCII_ESCAPE = re.compile(rb"\\(?:x([0-9a-f]{2})|u00([0-9a-f]{2}))", re.I)
+TEXT_SUFFIXES = (".js", ".html", ".txt", ".svg", ".css", ".json", ".csv")
+ZIP = "checked.zip"
+SUMS = "checked.SHA256SUMS.txt"
+
+
+def correct(original, origin, profile=None):
+    files = original.copy()
+    alpha = profile == compact.PROFILE and compact.check_registry_status(files[compact.GETTING_STARTED])
+
+    def edit(name, before, after):
+        text = files[name].decode()
+        require(text.count(before) == 1, f"Unexpected content in {name}")
+        files[name] = text.replace(before, after).encode()
+
+    tags = 0
+    for name, data in original.items():
+        if name.endswith(".html"):
+            files[name], count = SOCIAL.subn(lambda m: m[1] + origin.encode() + m[2], data)
+            require(count in (0, 2), f"Unpaired social metadata in {name}")
+            tags += count
+    require(tags == 3190, "Unexpected social metadata count")
+    if profile == compact.PROFILE:
+        # The current Storybook artifact step already removes upstream fonts.
+        require(not any("nunito-sans-" in name for name in files), "Unexpected font file")
+        # Preserve official Markdown citations while hiding local source downloads.
+        edit("preview-controls.css", 'a[href$=".md"], a[href*=".md#"]',
+             f'a:not([href="{compact.SIGMA_CHANGELOG}"])[href$=".md"], a[href*=".md#"]')
+    else:
+        for suffix in ("regular", "italic", "bold", "bold-italic"):
+            del files[f"storybook/sb-common-assets/nunito-sans-{suffix}.woff2"]
+        for name in ("storybook/index.html", "storybook/iframe.html"):
+            files[name], count = re.subn(rb"@font-face\s*\{[^}]*nunito-sans-[^}]*\}", b"", files[name])
+            require(count == 4, f"Unexpected font declarations in {name}")
+    for sub in ("", "sb-common-assets/"):
+        for icon in ("favicon.svg", "favicon-wrapper.svg"):
+            files["storybook/" + sub + icon] = files["favicon.svg"]
+    images = [n for n in files if n.endswith(".webp") and "geographic-infrastructure" in n]
+    require(len(images) == 2 and files[images[0]] == files[images[1]], "Unexpected map previews")
+    for name in images:
+        files[name] = (HERE / "service-graph.webp").read_bytes()
+    require(original[images[0]] not in files.values(), "Uncleared map preview")
+
+    # These compiled chunks are pinned by the filtered manifest. Fail on drift.
+    react = "react/explorer/assets/index-DGjo6Uwb.js"
+    edit(react, 'ow=e=>`${fc.provenance.repository}/blob/main/${e}`,', '')
+    for selection in ("ue", "Ee"):
+        field = selection + ".data.manifestPath"
+        edit(react, 'B.jsx("a",{href:ow(' + field + '),children:' + field + '})',
+             'B.jsx("code",{children:' + field + '})')
+    doc = "vanilla/documentation-references/assets/index-DG8M1bnW.js"
+    if profile == compact.PROFILE:
+        reference_asset = "index-Bg_QPRRV.js" if alpha else "index-BYbohKlr.js"
+        doc = "vanilla/documentation-references/assets/" + reference_asset
+        if alpha:
+            repository = 'repository:"https://github.com/kwitosse/graphspotlight"'
+            neutral = 'repository:"/docs/"'
+            content = files[doc].decode()
+            require(content.count(repository) + content.count(neutral) == 1,
+                    "Unexpected Alpha documentation reference provenance")
+            if repository in content:
+                edit(doc, repository, neutral)
+        edit(react, "Private source repository; unpublished SDK preview.",
+             "Public source repository; SDK alpha available on npm." if alpha
+             else "Public source repository; unpublished SDK preview.")
+        # The guide also ships as a hydration chunk. Correct both copies.
+        for slug, before, after in (
+            ("dependency-explorer", "links point to the current manifest in the private repository",
+             "paths identify the corresponding manifests in the public repository"),
+            ("real-workflows-and-recipes", "content-hashed snapshot, MIT; private repository",
+             "content-hashed snapshot, MIT; public repository"),
+        ):
+            chunks = [name for name in files if name.startswith("docs/assets/guides_" + slug + ".md.")
+                      and name.endswith(".js") and not name.endswith(".lean.js")]
+            require(len(chunks) == 1, f"Expected one hydration chunk for {slug}")
+            for name in (f"docs/guides/{slug}.html", chunks[0]):
+                edit(name, before, after)
+    edit(doc, r',By=(e,t)=>`${Ge.provenance.repository}/blob/main/${e.replace(/^graph-library\//,"")}${t===void 0?"":`#L${t}`}`', '')
+    edit(doc, 'const r=document.createElement("a");r.href=By(t,n),r.textContent=`Immutable source:',
+         'const r=document.createElement("code");r.textContent=`Source path:')
+    edit(doc, "Private repository; source links require access.",
+         "Source paths identify the reviewed files. No source downloads." if profile == compact.PROFILE else
+         "Private repository. Paths identify the reviewed files. No source downloads.")
+    require(all(b"/blob/main/" not in files[n] for n in (doc, react)), "Private link")
+    if profile != compact.PROFILE:
+        for name in ("docs/getting-started/index.html", "docs/assets/getting-started_index.md.C_6U5HcT.js"):
+            edit(name, "Do not copy an <code>npm install @graphspotlight/...</code> command from an old "
+                 "preview page; it cannot install the current workspace packages from the public registry.",
+                 "Use matching preview files from an authorized checkout. There is no public npm install for this preview.")
+    return files
+
+
+def checksums(tree):
+    return "".join(f"{digest(data)}  {name}\n" for name, data in sorted(tree.items())).encode()
+
+
+def scan_markers(name, data, alpha=False):
+    require(not FORBIDDEN.search(data), f"Held marker in {name}")
+    text = name.endswith(TEXT_SUFFIXES)
+    normalized = data
+    if text and b"%" in data:
+        normalized = unquote_to_bytes(data)
+        require(not FORBIDDEN.search(normalized), f"Encoded marker in {name}")
+    if alpha and (text or name in {"search", "navigation", "hierarchy"}):
+        if b"&" in normalized:
+            normalized = unescape(normalized.decode("utf-8", errors="replace")).encode()
+        normalized = JS_ASCII_ESCAPE.sub(
+            lambda match: bytes.fromhex((match[1] or match[2]).decode()), normalized
+        )
+        normalized = SHELL_CONTINUATION.sub(b" ", CODE_SPANS.sub(b"", normalized))
+        require(not SDK_INSTALL.search(normalized), f"Unreviewed SDK install in {name}")
+
+
+def audit(tree, pins):
+    inventory = {name: data for name, data in tree.items()
+                 if re.search("license|notice|legal|third-party-modules", name, re.I)}
+    require(len(inventory) == 205 and digest(checksums(inventory)) == pins["license_inventory_sha256"],
+            "Missing or modified license, notice or module list")
+    entries = 0
+    for name, data in inventory.items():
+        if name.endswith("third-party-modules.json"):
+            notices = tree[name.removesuffix("third-party-modules.json") + "THIRD_PARTY_NOTICES.txt"].decode()
+            for module in json.loads(data):
+                require(module["name"] + "@" + module["version"] in notices and module["license"] in notices
+                        and all(f["sha256"] in notices for f in module["files"]), f"Incomplete notices at {name}")
+                entries += 1
+    if pins.get("profile") == compact.PROFILE:
+        compact.check_shared_notices(tree["public/vanilla/third-party-modules.json"],
+                                     tree["public/vanilla/THIRD_PARTY_NOTICES.txt"])
+        require(entries == 168, "Unexpected compact module count")
+    else:
+        require(entries == 165, "Unexpected module count")
+    fonts = json.loads(tree["public/docs/third-party-fonts.json"])
+    allowed = {"public/docs/" + f["fileName"]: f["sha256"] for f in fonts["assets"]}
+    require(fonts["license"] == "OFL-1.1" and len(allowed) == 14 and
+            {n: digest(d) for n, d in tree.items() if n.endswith(".woff2")} == allowed, "Unexpected fonts")
+    for name, sha in json.loads((HERE / "synthetic-demo-assets.json").read_bytes()).items():
+        require(digest(tree["public/" + name]) == sha, f"Unreviewed sample {name}")
+    is_compact = pins.get("profile") == compact.PROFILE
+    alpha = is_compact and compact.check_registry_status(tree["public/" + compact.GETTING_STARTED])
+    install_assets = set()
+    if alpha:
+        chunks = [name for name in tree if compact.INSTALL_CHUNK.fullmatch(name.removeprefix("public/"))]
+        require("public/" + compact.INSTALL in tree and len(chunks) == 1, "Incomplete public npm starter")
+        install_assets = {"public/" + compact.INSTALL, *chunks}
+    for name, data in tree.items():
+        relative = name.removeprefix("public/")
+        if is_compact and (relative in compact.REQUIRED or (alpha and relative == compact.INSTALL)):
+            data = compact.checked_html(relative, data, alpha)
+        if name in install_assets:
+            data = compact.checked_install_text(name, data)
+        scan_markers(name, data, alpha)
+        if name.endswith(TEXT_SUFFIXES):
+            require(not re.search(rb"(?m)^\s*//[#@]\s*sourceMappingURL=|/\*[#@]\s*sourceMappingURL=", data),
+                    f"Source map reference in {name}")
+    for index in ("search", "navigation", "hierarchy"):
+        content = tree[f"public/docs/api/reference/assets/{index}.js"].split(b'"')[1]
+        scan_markers(index, zlib.decompress(base64.b64decode(content, validate=True)), alpha)
+
+
+def package(tree, folder):
+    (folder / SUMS).write_bytes(checksums(tree))
+    with ZipFile(folder / ZIP, "x") as bundle:
+        for name, data in sorted(tree.items()):
+            info = ZipInfo(name, (2026, 12, 14, 0, 0, 0))
+            info.create_system = 3
+            info.external_attr = 0o100644 << 16
+            bundle.writestr(info, data, compress_type=ZIP_DEFLATED, compresslevel=9)
+
+
+def verify(folder, pins, stage=None):
+    archive, manifest = folder / ZIP, folder / SUMS
+    require(archive.stat().st_size <= 32 * 1024**2 and manifest.stat().st_size <= 4 * 1024**2,
+            "Oversized export")
+    payload, sums = archive.read_bytes(), manifest.read_bytes()
+    require(digest(payload) == pins["export_sha256"], "Unreviewed ZIP")
+    require(digest(sums) == pins["export_manifest_sha256"], "Unreviewed export manifest")
+    tree = {}
+    with ZipFile(io.BytesIO(payload)) as bundle:
+        members = bundle.infolist()
+        require(len(members) == pins["export_entries"] <= MAX_FILES + 1, "File count")
+        require(sum(m.file_size for m in members) == pins["export_bytes"] <= MAX_TOTAL, "Total size")
+        for item in members:
+            name = item.filename
+            require(name not in tree and (name.startswith("public/") or name == "wrangler.json")
+                    and item.external_attr >> 16 == 0o100644 and 0 <= item.file_size <= MAX_FILE,
+                    "Unexpected ZIP member")
+            tree[name] = bundle.read(item)
+    require(checksums(tree) == sums, "Inconsistent contents")
+    files = {n[7:]: data for n, data in tree.items() if n.startswith("public/")}
+    mode = indexing_mode(pins)
+    assets = {n: data for n, data in files.items() if n not in CONTROLS}
+    read_manifest(checksums(assets), pins.get("profile"), preview_sha256=pins.get("preview_sha256"))
+    launch_preview.validate(assets, pins)
+    require(assets["revision.txt"] == (pins["revision"] + "\n").encode(), "Stale export")
+    verify_policy(files, mode)
+    require(tree["wrangler.json"] == (HERE / "worker.json").read_bytes(), "Control files changed")
+    config = json.loads(tree["wrangler.json"])
+    require(config == dict(name="graphspotlight-site", compatibility_date="2026-06-01",
+                           workers_dev=False, preview_urls=False,
+                           assets=dict(directory="./public", html_handling="auto-trailing-slash",
+                                       not_found_handling="404-page")), "Unexpected Worker configuration")
+    if stage:
+        paths = [stage / "wrangler.json", stage / "public", *(stage / "public").rglob("*")]
+        require(not any(p.is_symlink() or not (p.is_file() or p.is_dir()) for p in paths), "Unsafe stage")
+        require({p.relative_to(stage).as_posix(): digest(p.read_bytes()) for p in paths if p.is_file()}
+                == {n: digest(d) for n, d in tree.items()}, "Changed staged assets")
+    audit(tree, pins)
+    return tree
+
+
+def extract(folder, pins, output):
+    require(not output.exists() and not output.is_symlink(), "Use a fresh stage")
+    tree = verify(folder, pins)
+    with tempfile.TemporaryDirectory(dir=output.parent) as scratch:
+        stage = Path(scratch) / "site"
+        for name, data in tree.items():
+            target = stage / name
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(data)
+        stage.rename(output)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("folder", type=Path)
+    action = parser.add_mutually_exclusive_group(required=True)
+    action.add_argument("--extract", type=Path)
+    action.add_argument("--check", type=Path)
+    args = parser.parse_args()
+    reviewed = json.loads((HERE / "reviewed.json").read_bytes())
+    if args.extract:
+        extract(args.folder, reviewed, args.extract)
+    else:
+        verify(args.folder, reviewed, args.check)
+    print("Verified", reviewed["revision"], reviewed["export_sha256"])

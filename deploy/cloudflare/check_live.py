@@ -1,0 +1,66 @@
+"""Post-deployment HTTPS smoke against the one approved origin. No credentials."""
+import http.client
+import compact
+import launch_preview
+import sys
+from pathlib import Path
+
+from check_local import MISSING
+from prepare import require, url_path
+from site_seo import PAGES, redirects, robots_header
+
+
+def smoke(site):
+    connection = http.client.HTTPSConnection("graphspotlight.dev", timeout=15)
+    worker, = (site / "geo-maplibre/assets").glob("maplibre-gl-worker-*.js")
+    targets = ["revision.txt", "robots.txt", "index.html", "docs/index.html", "docs/api/reference/index.html",
+               "gallery/index.html", "storybook/index.html", "storybook/iframe.html", "storybook/index.json",
+               "geo-maplibre/react/index.html", "geo-maplibre/vanilla/index.html", worker.relative_to(site).as_posix()]
+    mode = "launch" if (site / "sitemap.xml").is_file() else "preview"
+    negatives = [route for route in MISSING if mode == "preview" or route != "/sitemap.xml"]
+    if mode == "launch":
+        targets = sorted(set(targets) | PAGES.keys() | {"sitemap.xml", "social/gallery.png",
+                                                        "social/dependency-explorer.png"})
+    if (site / launch_preview.ASSET).is_file():
+        targets.append(launch_preview.ASSET)
+    if (site / compact.GUIDE).is_file():
+        targets.extend(sorted(compact.REQUIRED))
+    else:
+        negatives.append("/docs/compare/")
+    for name in targets + negatives:
+        missing = name in negatives
+        route = name if missing else url_path(name)
+        status = 404 if missing else 200
+        connection.request("GET", route)
+        response = connection.getresponse()
+        body = response.read()
+        require(response.status == status, f"Wrong status for {name}")
+        require(response.getheader("X-Robots-Tag") == robots_header(route, mode, status) and
+                response.getheader("Cache-Control") == "private, no-store", f"Unexpected headers for {name}")
+        if not missing:
+            require(body == (site / name).read_bytes(), f"Unexpected bytes at {name}")
+        if name == launch_preview.ASSET:
+            require(response.getheader("Content-Type", "").split(";")[0] == launch_preview.MIME,
+                    "Wrong preview MIME")
+        if name == "sitemap.xml":
+            require("xml" in response.getheader("Content-Type", ""), "Wrong sitemap MIME")
+        if name in {"social/gallery.png", "social/dependency-explorer.png"}:
+            require(response.getheader("Content-Type", "").startswith("image/png"), f"Wrong image MIME at {name}")
+        if name.endswith(".js") and not missing:
+            require("javascript" in response.getheader("Content-Type", ""), f"Wrong worker MIME at {name}")
+    if mode == "launch":
+        for alias, target in redirects().items():
+            query = "?ref=seo"
+            connection.request("GET", alias + query)
+            response = connection.getresponse()
+            response.read()
+            require(response.status == 301 and response.getheader("Location") == target + query,
+                    f"Unexpected canonical redirect for {alias}")
+            require(response.getheader("X-Robots-Tag") is None and
+                    response.getheader("Cache-Control") == "private, no-store",
+                    f"Unexpected headers for alias {alias}")
+    connection.close()
+
+
+if __name__ == "__main__":
+    smoke(Path(sys.argv[1]) / "public")

@@ -160,12 +160,7 @@ export interface GraphMutationResult {
 /** An ordered mutation that can be committed as part of an atomic batch. */
 export type GraphBatchOperation<NodeData = unknown, EdgeData = unknown> =
   | { readonly type: 'add-node'; readonly node: RawNode<NodeData> }
-  | {
-      readonly type: 'add-edge'
-      readonly edge: RawEdge<EdgeData>
-      /** Preserve the provenance of a supplied, previously generated ID. */
-      readonly restoreGeneratedId?: true
-    }
+  | { readonly type: 'add-edge'; readonly edge: RawEdge<EdgeData> }
   | { readonly type: 'remove-node'; readonly id: GraphId }
   | { readonly type: 'remove-edge'; readonly id: GraphId }
   | {
@@ -220,11 +215,6 @@ export interface GraphBatchOptions {
    * unique. The store derives one from the committed version when omitted.
    */
   readonly id?: string
-  /**
-   * Observe the committed result before graph events are dispatched. Empty and
-   * rejected batches do not call this hook. The graph is already committed.
-   */
-  readonly onCommit?: (result: GraphBatchMutationResult) => void
 }
 
 /** The aggregate result of a successful batch or empty no-op. */

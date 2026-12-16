@@ -82,7 +82,8 @@ history reports a conflict and drops the step. If a required endpoint outside
 the step is missing, history reports a conflict and keeps the step for retry.</p>
 <p>A store observer can throw after a batch publishes. The exception still reaches
 the caller and the committed step remains undoable. A validation error leaves
-both the graph and history unchanged.</p>
+both the graph and history unchanged. Batch capture and generated ID
+restoration are internal to the editing integration.</p>
 <h2 id="clipboard-and-snapping" class="tsd-anchor-link">Clipboard and snapping<a href="#clipboard-and-snapping" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h2>
 <p><code>copySubgraph</code>, <code>planPasteSubgraph</code> and the JSON helpers copy selected nodes
 with the connections between them and paste them with fresh ids as one undo

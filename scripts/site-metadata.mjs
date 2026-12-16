@@ -3,6 +3,7 @@ import { cp, mkdir, readFile, readdir, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import process from 'node:process'
 import { URL } from 'node:url'
+import { siteIcons } from './site-icons.mjs'
 
 const configuredOrigin = new URL(
   process.env.GRAPHSPOTLIGHT_SITE_ORIGIN ?? 'https://graphspotlight.invalid'
@@ -38,7 +39,6 @@ const workspaceCard = socialCard(
   'dependency-explorer',
   'GraphSpotlight workspace package dependency graph'
 )
-const faviconPath = '/favicon.svg'
 const rootDocs = new Set([
   'index.html',
   'project-status.html',
@@ -72,7 +72,11 @@ export function isPublicHtml(file) {
 
 export function isSitemapRoute(file) {
   if (!isPublicHtml(file)) return false
-  if (file === 'gallery/index.html' || file === 'storybook/index.html')
+  if (
+    file === 'index.html' ||
+    file === 'gallery/index.html' ||
+    file === 'storybook/index.html'
+  )
     return true
   if (!file.startsWith('docs/')) return false
   const relative = file.slice(5)
@@ -87,8 +91,7 @@ export function isSitemapRoute(file) {
 }
 
 export function canonicalFor(file) {
-  const route =
-    file === 'index.html' ? 'gallery/' : file.replace(/\/index\.html$/, '/')
+  const route = file === 'index.html' ? '' : file.replace(/\/index\.html$/, '/')
   return new URL(route, `${SITE_ORIGIN}/`).href
 }
 
@@ -141,7 +144,7 @@ export function withMetadata(html, file) {
       : workspaceCard
   const tags = [
     `<link rel="canonical" href="${escape(canonical)}">`,
-    `<link rel="icon" type="image/svg+xml" href="${faviconPath}">`,
+    siteIcons,
     ...(!descriptionTag
       ? [`<meta name="description" content="${escape(description)}">`]
       : []),
@@ -204,10 +207,11 @@ export async function applySiteMetadata(output, libraryRoot) {
   await mkdir(path.join(output, 'social'), { recursive: true })
   for (const card of [galleryCard, workspaceCard])
     await cp(path.join(libraryRoot, card.source), path.join(output, card.path))
-  await cp(
-    path.join(libraryRoot, 'scripts/site-favicon.svg'),
-    path.join(output, faviconPath)
-  )
+  for (const file of ['favicon.png', 'favicon.svg'])
+    await cp(
+      path.join(libraryRoot, 'scripts/site-' + file),
+      path.join(output, file)
+    )
   for (const file of files.filter(isPublicHtml)) {
     const filename = path.join(output, file)
     await writeFile(

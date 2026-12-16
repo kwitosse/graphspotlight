@@ -1,3 +1,4 @@
+import { networkTheme } from '../../../shared/quick-start.js'
 import * as React from 'react'
 import { createRoot } from 'react-dom/client'
 
@@ -41,12 +42,7 @@ function App(): React.ReactElement {
       ariaLabel="Basic React graph example"
       className="graph-surface"
       rendererFactory={createDemoShellRenderer}
-      theme={{
-        backgroundColor: '#ffffff',
-        node: { fill: '#1f6f8b', radius: 20 },
-        edge: { stroke: '#708390', strokeWidth: 2 },
-        label: { visible: true, fill: '#1f2933' }
-      }}
+      theme={networkTheme}
     />
   )
 }

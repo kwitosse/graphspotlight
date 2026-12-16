@@ -53,3 +53,13 @@ visibility and the exact source revision anonymously before adding any
 links. README links use that revision and manifests point to the validated
 package directory. The neutral mock export uses its separate allowlisted
 audit and synthetic coordinates.
+
+For the owner-designated repository, use `--public-release` after the
+separate public-source and visibility approvals. This profile pins the
+repository URL and immutable GitHub repository ID. The candidate build
+requires the repository and exact selected source revision to be anonymously
+readable. The verified coordinates are limited to generated package metadata
+and revision-pinned package README links. The rest of the tarball still
+passes the existing private-content scan. The profile cannot be combined
+with `--public-repository`. Without either option, the rehearsal continues
+to omit repository links. The profile only builds a local candidate.

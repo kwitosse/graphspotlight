@@ -15,6 +15,7 @@ export function firstGraphSources(framework) {
     `${root}/index.html`,
     `${root}/src/style.css`,
     `${root}/src/main.${framework === 'react' ? 'tsx' : 'ts'}`,
+    'examples/shared/quick-start.ts',
     'examples/shared/first-own-graph.ts'
   ]
 }

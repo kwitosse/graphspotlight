@@ -5,6 +5,7 @@
     "module": "ESNext",
     "moduleResolution": "Bundler",
     "paths": {
+      "@graphspotlight/renderer": ["./node_modules/@graphspotlight/renderer"],
       "@graphspotlight/core": ["./node_modules/@graphspotlight/core"],
       "@graphspotlight/engine": ["./node_modules/@graphspotlight/engine"]
     },

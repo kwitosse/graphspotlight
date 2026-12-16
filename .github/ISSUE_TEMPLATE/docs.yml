@@ -1,0 +1,23 @@
+name: Documentation issue
+description: Report an unclear guide, a broken example, or a missing explanation.
+labels: [documentation]
+body:
+  - type: input
+    id: location
+    attributes:
+      label: Page, example, or repository path
+      description: Link the affected section or example and include the version or source commit when known.
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What were you trying to do?
+      description: Describe the gap or incorrect instruction and what happened when you followed it.
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: What would help?
+      description: Describe the result a reader should be able to reach. Suggested wording and related issues are welcome.

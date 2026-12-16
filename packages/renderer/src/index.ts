@@ -401,3 +401,5 @@ export {
   createWorldStrokeScaler,
   type WorldStrokeOptions
 } from './world-strokes.js'
+
+export { createAtlasTheme, type AtlasTheme } from './atlas.js'

@@ -72,10 +72,6 @@ const geographic = {
     await page.waitForLoadState('networkidle')
   }
 }
-// Both exchange-format demos load the same service multigraph on purpose;
-// the format itself is what differs, so their previews include the source.
-const withSource = ['#graph canvas', '#xml']
-
 const groupScope = {
   width: 1000,
   async ready(page) {
@@ -94,8 +90,14 @@ const recipes = {
   // a narrow screen before we capture it, instead of shrinking a desktop view.
   'vanilla-quick-start': { width: 425 },
   'react-quick-start': { width: 425 },
-  'vanilla-first-graph': { width: 335 },
-  'react-first-graph': { width: 335 },
+  'vanilla-first-graph': { width: 400 },
+  'react-first-graph': { width: 400 },
+  'vanilla-grid-layout': { width: 442 },
+  'vanilla-layout-geometry': { width: 444 },
+  'vanilla-force-layout': { width: 468 },
+  'vanilla-interaction': { width: 380 },
+  'vanilla-csv-import': { width: 410 },
+  'vanilla-data-roundtrip': { width: 410 },
   'vanilla-basic': { width: 380 },
   'react-basic': { width: 380 },
   'react-callbacks': { width: 380 },
@@ -169,23 +171,28 @@ const recipes = {
     }
   },
   'vanilla-structural-layouts': {
-    width: 755,
-    ready: (page) => page.locator('#tree-tb').click()
+    width: 455,
+    ready: (page) => page.locator('#radial').click()
   },
+  // The first example is the depot network. The second canvas is a
+  // separate service platform with its own controls and unrelated routes.
   'vanilla-what-if': {
     width: 1120,
+    surface: ['.outage-frame'],
+    fullSurface: true,
     async ready(page) {
-      await page.locator('#start').click()
       await page
-        .locator('#node-toggles button')
-        .filter({ hasText: 'Load balancer A' })
-        .click()
+        .locator('[data-testid="route"]', { hasText: 'S → A → T' })
+        .waitFor()
     }
   },
   'vanilla-local-groups': { ready: openLocalGroups },
   'react-local-groups': { ready: openLocalGroups },
-  'vanilla-graphml': { surface: withSource },
-  'vanilla-gexf': { surface: withSource }
+  // Both importers load the same graph. Keep their XML editors outside the
+  // crop so parallel arrows and the undirected peer remain readable.
+  'vanilla-graphml': { width: 405 },
+  'vanilla-gexf': { width: 405 },
+  'vanilla-elk-layout': { width: 670 }
 }
 
 function surfaceBox(page, selectors) {

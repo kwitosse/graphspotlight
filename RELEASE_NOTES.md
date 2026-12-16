@@ -1,14 +1,15 @@
-# GraphSpotlight development preview
+# GraphSpotlight release notes
 
-Status: unreleased, updated November 29, 2026. Manifests remain at `0.0.0`;
-no stable API or public registry release is claimed.
-See [project status](docs/project-status.md) and [release policy](docs/releases.md).
+The first public npm alpha is `0.1.0-alpha.0`. All 23 SDK packages are
+available under `@alpha`. Source-checkout manifests use `0.0.0` for
+workspace builds. See [project status](docs/project-status.md) and
+[release policy](docs/releases.md).
 
 ## Getting started and exploring dependencies
 
 - Build the same service graph in [Vanilla](docs/getting-started/vanilla.md) or
-  [React](docs/getting-started/react.md). Each guide has an interactive preview
-  and a source archive you can download to use with matching preview tarballs.
+  [React](docs/getting-started/react.md). Follow the
+  [npm alpha starter guide](docs/getting-started/isolated-consumers.md#run-the-starter-in-a-new-project).
   Select a dependency, then add Payments and see the selection persist.
 - Continue with the Payments exercise in [Vanilla lesson 2](docs/getting-started/vanilla-payments.md)
   or [React lesson 2](docs/getting-started/react-payments.md) to map business
@@ -53,10 +54,10 @@ application-owned UI, data/transport and provider configuration.
 
 ## Distribution and verification
 
-MIT applies to the library-owned implementation; third-party licenses/notices
-remain separate. npm identity/scope ownership and final publication are not
-verified. The repository remains private and the site is a repository-build
-preview. Local adoption checks use real tarballs and an isolated offline consumer.
+MIT applies to the library-owned implementation. Third-party notices apply to
+the corresponding components. The public npm alpha was checked in fresh
+Vanilla, React and Vue consumers. Private preview and source builds have their
+own isolated consumer checks.
 
 Run `pnpm release:check` for the common validation/site/archive gate.
 Use `pnpm artifact:check` for installed Node/CPU/SSR/declaration evidence and
@@ -74,9 +75,9 @@ close those gates.
 
 ## Compatibility preparation (unreleased)
 
-All SDK packages retain `0.0.0`. The release gate now rejects a partial family
-version bump or an independently pinned internal workspace dependency. This does
-not create a public release or change package APIs.
+Before the public alpha, SDK workspace builds shared `0.0.0`. The release
+gate rejects a partial family version bump or an independently pinned internal
+workspace dependency.
 
 Consumers importing nodes and edges in loops can opt into an
 [atomic-batch migration](docs/migrations/atomic-batches.md): a failed endpoint no

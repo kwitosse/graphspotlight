@@ -1,9 +1,7 @@
+import { networkTheme } from '../../../shared/quick-start.js'
 import { createGraphEngine } from '@graphspotlight/engine'
 import { applyNoOverlap, createGridLayout } from '@graphspotlight/layouts'
-import {
-  GRAPHORA_STYLE_ATTRIBUTE,
-  createViewport
-} from '@graphspotlight/renderer'
+import { createViewport } from '@graphspotlight/renderer'
 
 import { observeDemoFit } from '../../../shared/demo-fit'
 import { DemoShellRenderer } from '../../../shared/demo-shell.js'
@@ -15,30 +13,21 @@ if (container === null) {
 }
 
 const teams = [
-  ['ingest', 'Ingest', '#0ea5e9'],
-  ['normalize', 'Normalize', '#14b8a6'],
-  ['layout', 'Layout', '#f97316'],
-  ['render', 'Render', '#8b5cf6'],
-  ['interact', 'Interact', '#22c55e'],
-  ['docs', 'Docs', '#64748b'],
-  ['qa', 'QA', '#ef4444'],
-  ['release', 'Release', '#eab308']
+  ['ingest', 'Ingest'],
+  ['normalize', 'Normalize'],
+  ['layout', 'Layout'],
+  ['render', 'Render'],
+  ['interact', 'Interact'],
+  ['docs', 'Docs'],
+  ['qa', 'QA'],
+  ['release', 'Release']
 ] as const
 
 void main()
 
 async function main(): Promise<void> {
   const graph = {
-    nodes: teams.map(([id, label, fill]) => ({
-      id,
-      label,
-      attributes: {
-        [GRAPHORA_STYLE_ATTRIBUTE]: {
-          fill,
-          radius: label.length > 6 ? 24 : 21
-        }
-      }
-    })),
+    nodes: teams.map(([id, label]) => ({ id, label })),
     edges: [
       ['ingest', 'normalize'],
       ['normalize', 'layout'],
@@ -50,18 +39,12 @@ async function main(): Promise<void> {
     ].map(([source, target]) => ({
       id: `${source}-${target}`,
       source,
-      target,
-      attributes: {
-        [GRAPHORA_STYLE_ATTRIBUTE]: {
-          stroke: '#94a3b8',
-          strokeWidth: 1.6
-        }
-      }
+      target
     }))
   }
 
   const renderer = new DemoShellRenderer({
-    labels: { sizeToNode: { basis: 'screen' } }
+    labels: { minZoom: 0 }
   })
   const engine = createGraphEngine({
     graph,
@@ -70,22 +53,18 @@ async function main(): Promise<void> {
       width: container.clientWidth,
       height: container.clientHeight
     }),
-    theme: {
-      backgroundColor: '#f8fafc',
-      edge: { arrow: { end: true, size: 7 } },
-      label: { fontSize: 12 }
-    }
+    theme: { ...networkTheme, node: { ...networkTheme.node, radius: 17 } }
   })
 
   engine.mount(container)
 
   const gridResult = createGridLayout({
     columns: 4,
-    cellWidth: 70,
-    cellHeight: 58
+    cellWidth: 100,
+    cellHeight: 86
   }).run(engine.snapshot())
   const readableResult = applyNoOverlap(gridResult, {
-    minimumDistance: 72,
+    minimumDistance: 92,
     iterations: 10
   })
 

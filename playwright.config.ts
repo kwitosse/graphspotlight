@@ -35,7 +35,10 @@ const crossBrowserProjects = (process.env.GRAPHORA_E2E_BROWSERS ?? '')
   )
   .map((name) => ({
     name,
-    testMatch: crossBrowserCoreFlows,
+    testMatch:
+      name === 'webkit'
+        ? [...crossBrowserCoreFlows, 'gallery-mobile-scroll.spec.ts']
+        : crossBrowserCoreFlows,
     grepInvert: chromiumOnlyChecks,
     use: {
       ...devices[name === 'firefox' ? 'Desktop Firefox' : 'Desktop Safari']

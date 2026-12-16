@@ -9,6 +9,10 @@ import {
   repositoryMetadataFields
 } from './package-metadata.mjs'
 
+const pinnedPublicRepository = 'https://github.com/kwitosse/graphspotlight'
+const pinnedPublicRepositoryId = 1476540846
+const verifiedPublicProfiles = new WeakSet()
+
 const privateOwner = 'kwitosse'
 const forbidden = [
   /(?:^|[^a-z0-9-])graph-tool-research(?:$|[^a-z0-9-])/i,
@@ -41,18 +45,41 @@ export async function verifyPublicRepository(
   revision,
   request = globalThis.fetch
 ) {
-  const { url, slug } = repositoryCoordinates(value)
+  const { slug } = repositoryCoordinates(value)
   checkReleaseBoundary('public repository coordinates', slug)
+  await verifyGitHubRepository(value, revision, request)
+  return value
+}
+
+/** Authorize metadata for the owner's public release repository only. */
+export async function verifyPublicReleaseRepository(
+  revision,
+  request = globalThis.fetch
+) {
+  await verifyGitHubRepository(
+    pinnedPublicRepository,
+    revision,
+    request,
+    pinnedPublicRepositoryId
+  )
+  const profile = Object.freeze({ url: pinnedPublicRepository, revision })
+  verifiedPublicProfiles.add(profile)
+  return profile
+}
+
+async function verifyGitHubRepository(value, revision, request, expectedId) {
+  const { slug } = repositoryCoordinates(value)
   assert.match(revision, /^[a-f0-9]{40}$/)
   const api = `https://api.github.com/repos/${slug}`
   async function publicJson(endpoint) {
     const response = await request(endpoint, {
+      credentials: 'omit',
       redirect: 'error',
       headers: { accept: 'application/vnd.github+json' },
       signal: globalThis.AbortSignal.timeout(10_000)
     })
     assert.ok(
-      response.ok,
+      response.ok && !response.redirected,
       'The public repository and source revision must be accessible anonymously'
     )
     return response.json()
@@ -64,28 +91,96 @@ export async function verifyPublicRepository(
       metadata.full_name?.toLowerCase() === slug.toLowerCase(),
     'The configured repository must be public and match the requested coordinates'
   )
+  if (expectedId !== undefined)
+    assert.equal(
+      metadata.id,
+      expectedId,
+      'The public release repository ID must match'
+    )
   const commit = await publicJson(`${api}/commits/${revision}`)
   assert.equal(
     commit.sha,
     revision,
     'The exact source revision must exist in the public repository'
   )
-  return url
+}
+
+export function candidateRepositoryUrl(repository) {
+  if (repository === undefined) return undefined
+  if (verifiedPublicProfiles.has(repository)) return repository.url
+  assert.equal(
+    typeof repository,
+    'string',
+    'Expected a verified public release profile'
+  )
+  checkReleaseBoundary('repository coordinates', repository)
+  return repository
+}
+
+export function candidateRepositoryMetadata(folder, repository) {
+  return packageRepositoryMetadata(folder, candidateRepositoryUrl(repository))
 }
 
 /** Independently inspect the files actually shipped, including metadata and MIT. */
-export function checkPackedReleaseBoundary(manifest, files, repository) {
+export function checkPackedReleaseBoundary(
+  manifest,
+  files,
+  repository,
+  readme
+) {
   const folder = manifest.name.replace(/^@graphspotlight\//, '')
   assert.equal(manifest.name, `@graphspotlight/${folder}`)
-  const metadata = packageRepositoryMetadata(folder, repository)
+  const metadata = candidateRepositoryMetadata(folder, repository)
   for (const key of repositoryMetadataFields)
     assert.deepEqual(
       manifest[key],
       metadata[key],
       `${manifest.name}: unexpected ${key}`
     )
-  for (const [name, bytes] of files)
-    checkReleaseBoundary(`${manifest.name}/${name}`, bytes)
+  const pinned = verifiedPublicProfiles.has(repository)
+  if (pinned)
+    assert.ok(files.has('package/package.json'), 'Missing packed manifest')
+  for (const [name, bytes] of files) {
+    const location = `${manifest.name}/${name}`
+    if (pinned && name === 'package/package.json') {
+      let content = bytes.toString()
+      assert.deepEqual(JSON.parse(content), manifest, 'Packed manifest differs')
+      for (const url of [
+        metadata.repository.url,
+        metadata.homepage,
+        metadata.bugs.url
+      ]) {
+        const literal = JSON.stringify(url)
+        const start = content.indexOf(literal)
+        assert.ok(
+          start !== -1 &&
+            content.indexOf(literal, start + literal.length) === -1,
+          `${manifest.name}: expected one generated metadata URL`
+        )
+        content = content.replace(literal, '""')
+      }
+      checkReleaseBoundary(location, content)
+    } else if (pinned && name === 'package/README.md') {
+      assert.ok(readme, 'The packed README needs its original source')
+      const options = {
+        packageFolder: folder,
+        version: manifest.version,
+        revision: repository.revision,
+        resolveSourceKind: readme.resolveSourceKind
+      }
+      assert.equal(
+        bytes.toString(),
+        renderCandidateReadme(readme.source, { ...options, repository }),
+        'The packed README must match the generated public links'
+      )
+      checkReleaseBoundary(
+        location,
+        renderCandidateReadme(readme.source, options)
+      )
+    } else {
+      checkReleaseBoundary(location, bytes)
+    }
+  }
   assert.equal(
     files.get('package/LICENSE')?.toString(),
     mitLicense,
@@ -121,7 +216,8 @@ export function parseCandidateArgs(argv) {
       assert.ok(value && !value.startsWith('--'), `${arg} requires a value`)
       if (arg === '--public-repository') options.publicRepository = value
       else options[arg.slice(2)] = value
-    } else if (arg === '--skip-consumer') options.consumer = false
+    } else if (arg === '--public-release') options.publicRelease = true
+    else if (arg === '--skip-consumer') options.consumer = false
     else if (arg === '--allow-dirty') options.allowDirty = true
     else if (arg.startsWith('--')) throw new Error(`Unknown option ${arg}`)
     else {
@@ -129,6 +225,10 @@ export function parseCandidateArgs(argv) {
       options.outDir = arg
     }
   }
+  assert.ok(
+    !(options.publicRelease && options.publicRepository),
+    '--public-release pins the repository and cannot be combined with --public-repository'
+  )
   if (options.expect !== undefined)
     assert.ok(valid(options.expect), `--expect ${options.expect} is not SemVer`)
   return options
@@ -200,9 +300,17 @@ export function renderCandidateReadme(
   readme,
   { packageFolder, version, revision, repository, resolveSourceKind }
 ) {
-  packageRepositoryMetadata(packageFolder, repository)
-  if (repository !== undefined)
-    checkReleaseBoundary('README repository coordinates', repository)
+  const repositoryUrl = candidateRepositoryUrl(repository)
+  packageRepositoryMetadata(packageFolder, repositoryUrl)
+  const pinned = verifiedPublicProfiles.has(repository)
+  if (pinned) {
+    assert.equal(
+      revision,
+      repository.revision,
+      'README revision differs from verified public profile'
+    )
+    checkReleaseBoundary('README source', readme)
+  }
   assert.match(revision, /^[a-f0-9]{40}$/)
   assert.ok(valid(version), 'The package README needs a SemVer version.')
   assert.match(readme, /^# [^\n]+\n/)
@@ -229,16 +337,18 @@ export function renderCandidateReadme(
           kind === 'blob' || kind === 'tree',
           `${packageFolder} README: missing ${sourcePath}`
         )
+        if (pinned)
+          checkReleaseBoundary('README link target', sourcePath + fragment)
         const destination =
-          repository &&
-          `${repository}/${kind}/${revision}/${sourcePath}${fragment}`
+          repositoryUrl &&
+          `${repositoryUrl}/${kind}/${revision}/${sourcePath}${fragment}`
         return destination ? `${image}[${label}](${destination})` : label
       }
     )
     .replace(/^# [^\n]+\n/, (title) => {
       const sha = `\`${revision}\``
-      const source = repository
-        ? `[${sha}](${repository}/tree/${revision})`
+      const source = repositoryUrl
+        ? `[${sha}](${repositoryUrl}/tree/${revision})`
         : sha
       return `${title}\nPackage version: \`${version}\`. Source revision: ${source}.\n`
     })

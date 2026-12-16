@@ -7,6 +7,7 @@ import { fileURLToPath, URL } from 'node:url'
 
 import { transform, type TransformOptions } from 'esbuild'
 import { defineConfig } from 'vite'
+import siteLinks from '../shared/site-links.json'
 import manifest from '../manifest.json'
 import { populateGalleryCatalog } from './catalog-html'
 
@@ -38,7 +39,16 @@ export default defineConfig({
         order: 'pre',
         async handler(html) {
           const catalog = populateGalleryCatalog(
-            html,
+            html.replace(
+              '<!-- site-links -->',
+              siteLinks
+                .map(({ label, path }) => {
+                  const href =
+                    path === 'gallery/#examples' ? '#examples' : '../' + path
+                  return `<a href="${href}">${label}</a>`
+                })
+                .join('')
+            ),
             manifest.examples,
             (id) =>
               existsSync(new URL(`./previews/${id}.webp`, import.meta.url))

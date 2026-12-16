@@ -1,3 +1,4 @@
+import { networkTheme, networkStates } from '../../../shared/quick-start.js'
 import * as React from 'react'
 import { createRoot } from 'react-dom/client'
 
@@ -34,11 +35,8 @@ const graph = {
 const query = new URLSearchParams(window.location.search)
 const layout = createCircularLayout({ radius: 130 })
 const interactionStyles = {
-  selection: { node: { fill: '#c4b5fd' }, edge: { strokeWidth: 6 } },
-  focus: {
-    node: { stroke: '#0f172a', strokeWidth: 4 },
-    edge: { stroke: '#0f172a' }
-  }
+  ...networkStates,
+  selection: { ...networkStates.selection, edge: { strokeWidth: 6 } }
 }
 
 function App(): React.ReactElement {
@@ -78,10 +76,11 @@ function App(): React.ReactElement {
             graph={graphInput}
             graphUpdatePolicy={query.has('preserve') ? 'preserve' : 'relayout'}
             layout={layout}
-            fitToViewOnLayout={{ padding: 56 }}
+            fitToViewOnLayout={{ padding: 36, extent: 'rendered' }}
             ariaLabel="React callback graph example"
             className="graph-surface"
             rendererFactory={createDemoShellRenderer}
+            theme={networkTheme}
             selection={selection}
             interactive={{
               dragSelectedNodes: true,

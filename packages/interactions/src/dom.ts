@@ -145,6 +145,8 @@ export interface GraphDomInputHandle<N = unknown, E = unknown> {
   /** Detach this input surface and discard any queued work. */
   (): void
   readonly controller: GraphInputController
+  /** Reflect a live policy's touch ownership before the next gesture starts. */
+  syncTouchAction(): void
   /** Uses preserve mode by default. Requires snapshot and loadGraph on the host. */
   updateGraph(
     graph: RawGraph<N, E>,
@@ -176,15 +178,29 @@ export function attachGraphInput<N, E>(
     typeof options.policy === 'function'
       ? options.policy()
       : (options.policy ?? {})
-  const previousTouchAction = surface.style.touchAction
-  const touchAction =
-    resolvePolicy().touchOwnership === 'page' || resolvePolicy().touch === false
-      ? 'auto'
-      : 'none'
+  const initialTouchAction = surface.style.getPropertyValue('touch-action')
+  const initialTouchPriority = surface.style.getPropertyPriority('touch-action')
+  let writtenTouchAction: string | undefined
+  const ownsTouchAction = () =>
+    writtenTouchAction !== undefined &&
+    surface.style.getPropertyValue('touch-action') === writtenTouchAction &&
+    surface.style.getPropertyPriority('touch-action') === ''
   const captured = new Set<number>()
   let lastItem: { type: 'node' | 'edge'; id: GraphId } | null = null
   let graphTouchMenu = false
   let disposed = false
+  const syncTouchAction = () => {
+    if (disposed || (writtenTouchAction !== undefined && !ownsTouchAction()))
+      return
+    const policy = resolvePolicy()
+    const action =
+      policy.touchOwnership === 'page' || policy.touch === false
+        ? 'auto'
+        : 'none'
+    if (writtenTouchAction === action) return
+    surface.style.setProperty('touch-action', action)
+    writtenTouchAction = action
+  }
   let suppressRightMenu = false
   let preventLateRightMenu = false
   const deferSecondaryMenu =
@@ -334,7 +350,7 @@ export function attachGraphInput<N, E>(
         onDeferredError: options.onDeferredGraphUpdateError
       })
     : undefined
-  surface.style.touchAction = touchAction
+  syncTouchAction()
   const point = (event: MouseEvent) => {
     const box = surface.getBoundingClientRect()
     return { x: event.clientX - box.left, y: event.clientY - box.top }
@@ -688,13 +704,18 @@ export function attachGraphInput<N, E>(
         controller.dispose()
       } finally {
         setCursor(null)
-        if (surface.style.touchAction === touchAction)
-          surface.style.touchAction = previousTouchAction
+        if (ownsTouchAction())
+          surface.style.setProperty(
+            'touch-action',
+            initialTouchAction,
+            initialTouchPriority
+          )
       }
     }
   }
   return Object.assign(detach, {
     controller,
+    syncTouchAction,
     updateGraph: (graph: RawGraph<N, E>, policy?: GraphSourceUpdatePolicy) =>
       disposed
         ? 'disposed'

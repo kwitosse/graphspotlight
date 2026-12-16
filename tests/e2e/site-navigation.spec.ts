@@ -7,12 +7,151 @@ const manifest = JSON.parse(
   readFileSync(new URL('../../examples/manifest.json', import.meta.url), 'utf8')
 ) as { examples: { id: string; previewPath: string; guidePath?: string }[] }
 
+const mapWorkerPath = /\/geo-maplibre\/assets\/maplibre-gl-worker-[^/]+\.js$/
+
+function canvasHasPaint(canvas: Locator) {
+  return canvas.evaluate((element: HTMLCanvasElement) => {
+    const context = element.getContext('2d')
+    if (!context || !element.width || !element.height) return false
+    const pixels = context.getImageData(
+      0,
+      0,
+      element.width,
+      element.height
+    ).data
+    for (let i = 4; i < pixels.length; i += 4) {
+      if (
+        pixels[i] !== pixels[0] ||
+        pixels[i + 1] !== pixels[1] ||
+        pixels[i + 2] !== pixels[2] ||
+        pixels[i + 3] !== pixels[3]
+      )
+        return true
+    }
+    return false
+  })
+}
+
 test.describe('complete site navigation', () => {
-  test('root opens the gallery and API documentation is navigable', async ({
+  for (const width of [320, 390, 1363]) {
+    test(`compact home and guides share working entry points at ${width}px`, async ({
+      page
+    }) => {
+      await page.setViewportSize({ width, height: 844 })
+      await page.goto('/')
+      await expect(page).toHaveURL('/')
+      await expect(page.locator('.preview-note')).toHaveText(
+        'Public source · npm alpha'
+      )
+      await expect(page.locator('.showcase-context')).toContainText(
+        'Each app defines its own data and rules.'
+      )
+      await expect(page.locator('#hero-graph')).toHaveAttribute(
+        'data-ready',
+        'true'
+      )
+      await expect(page.locator('.scenes article > a')).toHaveCount(3)
+      await expect(
+        page.locator('#examples-list, #gallery-catalog-controller')
+      ).toHaveCount(0)
+      await page.keyboard.press('Tab')
+      await page.keyboard.press('Enter')
+      await expect(page.locator('#hero-title')).toBeFocused()
+      await page.getByRole('link', { name: 'All examples' }).click()
+      await expect(page).toHaveURL('/gallery/#examples')
+      await expect(page.locator('#example-search')).toBeVisible()
+      await page.goto('/')
+      await page.getByRole('link', { name: 'How it works' }).click()
+      await expect(page.locator('.graph-flow li')).toHaveCount(5)
+      await page.getByRole('link', { name: 'Developer guides' }).click()
+      await expect(page).toHaveURL('/docs/')
+      await expect(page.locator('.starter-preview img')).toBeVisible()
+      const sidebar = page.locator('#VPSidebarNav')
+      if (width < 960)
+        await page
+          .getByRole('button', { name: 'Docs menu', exact: true })
+          .click()
+      await sidebar.getByRole('link', { name: 'How it works' }).click()
+      await expect(page).toHaveURL('/docs/concepts/how-it-works.html')
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth)
+      ).toBeLessThanOrEqual(width)
+    })
+  }
+
+  test('Home, docs and comparisons show the public npm alpha', async ({
+    page
+  }) => {
+    for (const route of ['/', '/docs/']) {
+      await page.goto(route)
+      for (const [name, slug] of [
+        ['yFiles for HTML', 'yfiles'],
+        ['Ogma.js', 'ogma']
+      ]) {
+        await page
+          .locator('.compare-links')
+          .getByRole('link', { name: 'GraphSpotlight vs. ' + name })
+          .click()
+        await expect(page).toHaveURL('/docs/compare/' + slug + '.html')
+        await expect(page.locator('h1')).toContainText(name)
+        await expect(page.locator('main')).toContainText(
+          'GraphSpotlight 0.1.0-alpha.0 is available from npm under @alpha.'
+        )
+        await page.goBack()
+      }
+    }
+    await page.goto('/')
+    await page.getByRole('link', { name: 'Get started', exact: true }).click()
+    await expect(page.locator('main')).toContainText(
+      'All 23 SDK packages are available as 0.1.0-alpha.0 under @alpha.'
+    )
+    await page.goto('/')
+    await page.getByRole('link', { name: 'Install the npm alpha' }).click()
+    await expect(
+      page.getByRole('heading', { name: 'Run the starter in a new project' })
+    ).toBeVisible()
+    for (const name of ['Vanilla', 'React']) {
+      await page
+        .locator('main')
+        .getByRole('link', { name, exact: true })
+        .click()
+      await expect(page.locator('main h3#' + name.toLowerCase())).toBeVisible()
+      await expect(
+        page.getByRole('link', { name: name + ' starter guide', exact: true })
+      ).toBeVisible()
+    }
+    await page.goto('/')
+    await page.locator('.preview-note').click()
+    await expect(page.locator('main')).toContainText(
+      'GraphSpotlight is in public alpha.'
+    )
+  })
+
+  test('the featured depot example reroutes and resets using its visible controls', async ({
     page
   }) => {
     await page.goto('/')
-    await expect(page).toHaveURL(/\/gallery\/$/)
+    const cards = page.locator('.scenes article')
+    await expect(cards.getByText('View source', { exact: true })).toHaveCount(3)
+    await expect(cards.getByText('Build this', { exact: true })).toHaveCount(3)
+    await cards
+      .getByRole('link', { name: 'Reroute a trip', exact: true })
+      .click()
+    await expect(page.getByTestId('route')).toHaveText('S → A → T')
+    await expect(page.getByTestId('minutes')).toHaveText('2 min')
+    await page.getByRole('radio', { name: /Disable S → A/ }).check()
+    await expect(page.getByTestId('route')).toHaveText('S → B → T')
+    await expect(page.getByTestId('minutes')).toHaveText('5 min')
+    await page.getByRole('button', { name: 'Reset scenario' }).click()
+    await expect(page.getByTestId('route')).toHaveText('S → A → T')
+    await expect(page.getByTestId('minutes')).toHaveText('2 min')
+  })
+
+  test('root opens the overview and API documentation is navigable', async ({
+    page
+  }) => {
+    await page.goto('/')
+    await expect(page).toHaveURL('/')
     await page.getByRole('link', { name: 'API', exact: true }).click()
     await expect(page).toHaveURL(/\/docs\/api\/reference\/index.html$/)
     await expect(page.locator('body')).toContainText('@graphspotlight/engine')
@@ -58,10 +197,21 @@ test.describe('complete site navigation', () => {
       if (usesBasemap)
         await page.route(openFreeMapStyle, (route) => route.abort())
       await page.goto('/gallery/')
-      await page
+      const openExample = page
         .locator(`[data-example-id="${example.id}"]`)
         .getByRole('link', { name: /^Open example:/ })
-        .click()
+      if (usesBasemap) {
+        const [worker] = await Promise.all([
+          page.waitForResponse((response) =>
+            mapWorkerPath.test(new URL(response.url()).pathname)
+          ),
+          openExample.click()
+        ])
+        expect(worker.ok()).toBe(true)
+        expect(worker.headers()['content-type']).toMatch(/javascript/i)
+      } else {
+        await openExample.click()
+      }
       await expect(page).toHaveURL(
         new RegExp(example.previewPath.slice(2).replaceAll('.', '\\.'))
       )
@@ -79,29 +229,48 @@ test.describe('complete site navigation', () => {
       await expect(canvases.first()).toBeVisible()
       for (const canvas of await canvases.all()) {
         await expect(canvas).toBeVisible()
+        await expect.poll(() => canvasHasPaint(canvas)).toBe(true)
+      }
+      if (usesBasemap) {
+        const map = page.locator('.maplibregl-canvas')
+        await expect(map).toBeVisible()
         await expect
-          .poll(async () =>
-            canvas.evaluate((element: HTMLCanvasElement) => {
-              const context = element.getContext('2d')
-              if (!context || !element.width || !element.height) return false
-              const pixels = context.getImageData(
+          .poll(async () => {
+            const screenshot = await map.screenshot({ scale: 'css' })
+            return page.evaluate(async (encoded) => {
+              const image = new Image()
+              image.src = 'data:image/png;base64,' + encoded
+              await image.decode()
+              const canvas = document.createElement('canvas')
+              canvas.width = image.width
+              canvas.height = image.height
+              const context = canvas.getContext('2d')!
+              context.drawImage(image, 0, 0)
+              const { data } = context.getImageData(
                 0,
                 0,
-                element.width,
-                element.height
-              ).data
-              for (let index = 0; index < pixels.length; index += 4) {
+                image.width,
+                image.height
+              )
+              let background = 0
+              for (let i = 0; i < data.length; i += 4) {
                 if (
-                  pixels[index] !== pixels[0] ||
-                  pixels[index + 1] !== pixels[1] ||
-                  pixels[index + 2] !== pixels[2]
+                  data[i] === 237 &&
+                  data[i + 1] === 241 &&
+                  data[i + 2] === 234
                 )
-                  return true
+                  background++
               }
-              return false
-            })
-          )
+              return background > (image.width * image.height) / 2
+            }, screenshot.toString('base64'))
+          })
           .toBe(true)
+        await page.getByRole('button', { name: 'Show topology' }).click()
+        await expect(
+          page.getByRole('heading', { name: 'Same source topology' })
+        ).toBeVisible()
+        await expect(map).toBeHidden()
+        await expect.poll(() => canvasHasPaint(canvases.first())).toBe(true)
       }
       await expect(
         page
@@ -112,6 +281,52 @@ test.describe('complete site navigation', () => {
         page
           .getByRole('navigation', { name: 'Example documentation' })
           .getByRole('link', { name: 'Playground', exact: true })
+      )
+      expect(errors).toEqual([])
+    })
+  }
+
+  for (const id of [
+    'vanilla-geographic-infrastructure',
+    'react-geographic-infrastructure'
+  ]) {
+    test(`gallery opens ${id} with painted topology after a map worker 404`, async ({
+      page
+    }) => {
+      const errors: string[] = []
+      page.on('pageerror', (error) => errors.push(error.message))
+      await page.route(openFreeMapStyle, (route) => route.abort())
+      await page.route(mapWorkerPath, (route) =>
+        route.fulfill({
+          status: 404,
+          contentType: 'text/html',
+          body: 'Missing worker'
+        })
+      )
+      await page.goto('/gallery/')
+      await page
+        .locator(`[data-example-id="${id}"]`)
+        .getByRole('link', { name: /^Open example:/ })
+        .click()
+      await expect(page.locator('#basemap-status')).toHaveText(
+        'The map renderer could not load. Showing the source topology.'
+      )
+      await expect(
+        page.getByRole('heading', { name: 'Same source topology' })
+      ).toBeVisible()
+      await expect(
+        page.getByRole('button', { name: 'Show map' })
+      ).toBeDisabled()
+      await expect(page.locator('.maplibregl-canvas')).toBeHidden()
+      await expect
+        .poll(() => canvasHasPaint(page.locator('#overlay canvas')))
+        .toBe(true)
+      await page
+        .getByRole('searchbox', { name: 'Search source catalog' })
+        .fill('Berlin')
+      await page.locator('#results button').first().click()
+      await expect(page.locator('#detail-content')).toContainText(
+        'original ID 0'
       )
       expect(errors).toEqual([])
     })
@@ -281,7 +496,7 @@ for (const width of [1280, 1200, 960, 768, 767, 390, 320]) {
     await page.goForward()
     await expectPlayground(page)
 
-    // Preserve the existing independent Product demo return, including menu dismissal.
+    // Preserve the independent Home return, including menu dismissal.
     await page.goto(docsPath)
     if (mobile) {
       await menu.click()
@@ -293,12 +508,172 @@ for (const width of [1280, 1200, 960, 768, 767, 390, 320]) {
     }
     await navigation
       .getByRole('link', {
-        name: 'Demo gallery',
+        name: 'Home',
         exact: true
       })
       .click()
-    await expect(page).toHaveURL(/\/gallery\/$/)
+    await expect(page).toHaveURL('/')
     await page.goBack()
     await expect(page.locator('.vp-doc h1')).toBeVisible()
   })
 }
+
+test.describe('primary destinations on a fresh visit', () => {
+  test.use({ hasTouch: true })
+  const paths = [
+    '/gallery/#examples',
+    '/docs/getting-started/react.html',
+    '/docs/api/reference/functions/_graphspotlight_engine.createGraphEngine.html',
+    '/storybook/?path=/story/visuals-demos--vanilla-waterpipe'
+  ]
+  for (const width of [320, 390, 1360]) {
+    for (const path of paths) {
+      test(`keeps Home reachable from ${path} after scrolling at ${width}px`, async ({
+        page
+      }) => {
+        await page.setViewportSize({ width, height: width === 320 ? 640 : 844 })
+        await page.goto(path)
+        const story = path.startsWith('/storybook/')
+        const surface = story
+          ? page.frameLocator('#storybook-preview-iframe')
+          : page
+        if (story) {
+          await expect(
+            surface.locator('.graph-lab-canvas canvas').first()
+          ).toBeInViewport({ ratio: 0.98 })
+        }
+        const root = surface.locator('html')
+        await root.evaluate((el) =>
+          el.scrollTo({ top: el.scrollHeight, behavior: 'instant' })
+        )
+        if (path.startsWith('/docs/getting') && width < 1200) {
+          const menu = page.getByRole('button', { name: 'mobile navigation' })
+          await expect(menu).toBeInViewport()
+          await menu.tap()
+        }
+        const nav = surface.getByRole('navigation', {
+          name: 'Primary',
+          exact: true
+        })
+        await expect(nav).toBeInViewport()
+        const links = nav.getByRole('link').filter({ hasText: /\S/ })
+        await expect(links).toHaveText([
+          'Home',
+          'Docs',
+          'API',
+          'Examples',
+          'Storybook',
+          'Playground'
+        ])
+        expect(
+          await links.evaluateAll((items) =>
+            items.map((item) => {
+              const link = new URL(
+                item.getAttribute('href')!,
+                'https://example.org/preview' + location.pathname
+              )
+              return link.pathname + link.hash
+            })
+          )
+        ).toEqual(
+          [
+            '/',
+            '/docs/',
+            '/docs/api/reference/index.html',
+            '/gallery/#examples',
+            '/storybook/',
+            '/vanilla/csv-import/index.html'
+          ].map((value) => '/preview' + value)
+        )
+        expect(
+          await root.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)
+        ).toBe(true)
+        const rail = nav.locator('.site-links')
+        if (width < 500 && !path.startsWith('/docs/getting')) {
+          await expect(nav.locator('.site-swipe')).toBeVisible()
+          expect(
+            await rail.evaluate((el) => el.scrollWidth > el.clientWidth)
+          ).toBe(true)
+        }
+        const last = links.last()
+        await last.focus()
+        await expect(last).toBeInViewport({ ratio: 0.98 })
+        await links.first().focus()
+        await expect(links.first()).toBeInViewport({ ratio: 0.98 })
+        await links.first().tap()
+        await expect(page).toHaveURL('/')
+        await expect(page.locator('#hero-graph')).toBeVisible()
+      })
+    }
+  }
+})
+
+test('Gallery restores the search and applicable filters from the originating gallery', async ({
+  page
+}) => {
+  const query = 'Explore without a mouse'
+  const demo = '/vanilla/exploration/index.html'
+  const gallery = page
+    .getByRole('navigation', { name: 'Example documentation' })
+    .getByRole('link', { name: 'Gallery', exact: true })
+  await page.goto(
+    '/gallery/?section=vanilla&task=explore&feature=selection#examples'
+  )
+  const input = page.locator('#example-search')
+  await input.fill(query)
+  await page
+    .getByRole('link', { name: 'Open example: ' + query, exact: true })
+    .click()
+  await expect(page).toHaveURL(demo)
+  await gallery.click()
+  await expect(input).toHaveValue(query)
+  await expect(page.locator('#example-task')).toHaveValue('explore')
+  await expect(page.locator('#example-feature')).toHaveValue('selection')
+  await expect(
+    page.locator('#example-filters [data-section="vanilla"]')
+  ).toHaveAttribute('aria-pressed', 'true')
+  await expect(
+    page.getByRole('link', { name: 'Open example: ' + query, exact: true })
+  ).toBeVisible()
+})
+
+test('direct demo links ignore untrusted gallery return destinations', async ({
+  page,
+  baseURL
+}) => {
+  const demo = '/vanilla/exploration/index.html'
+  const link = page.locator('.example-bar [data-gallery-filters]')
+  const standard = new URL('/gallery/#examples', baseURL).href
+  for (const referer of [
+    undefined,
+    'https://example.org/gallery/?q=external',
+    new URL('/wrong/gallery/?q=other', baseURL).href,
+    new URL(
+      '/gallery/?task=invalid&feature=invalid&section=other&next=https://example.org',
+      baseURL
+    ).href
+  ]) {
+    await page.goto(demo + '?returnTo=https://example.org/', { referer })
+    expect(await link.evaluate((a: HTMLAnchorElement) => a.href)).toBe(standard)
+  }
+})
+
+test('Tab reveals each destination inside the narrow Storybook header', async ({
+  page,
+  browserName
+}) => {
+  await page.setViewportSize({ width: 320, height: 640 })
+  await page.goto('/storybook/?path=/story/api-index--browse-exports')
+  const frame = page.frameLocator('#storybook-preview-iframe')
+  const nav = frame.getByRole('navigation', { name: 'Primary' })
+  const tab =
+    browserName === 'webkit' && platform() === 'darwin' ? 'Alt+Tab' : 'Tab'
+  await nav.getByRole('link', { name: 'Home', exact: true }).focus()
+  for (const name of ['Docs', 'API', 'Examples', 'Storybook', 'Playground']) {
+    await page.keyboard.press(tab)
+    const item = nav.getByRole('link', { name, exact: true })
+    await expect(item).toBeFocused()
+    await expect(item).toBeInViewport({ ratio: 0.98 })
+    await expect(item).toHaveCSS('outline-style', 'solid')
+  }
+})

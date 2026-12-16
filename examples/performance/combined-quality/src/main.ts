@@ -71,7 +71,9 @@ const engine = createGraphEngine({
 engine.mount(host)
 function fitPreview() {
   engine.setViewport(
-    fitBounds(engine.getViewport(), engine.snapshot().bounds, { padding: 40 })
+    fitBounds(engine.getViewport(), engine.snapshot().bounds, {
+      padding: { top: 40, bottom: 74, left: 40, right: 40 }
+    })
   )
 }
 fitPreview()

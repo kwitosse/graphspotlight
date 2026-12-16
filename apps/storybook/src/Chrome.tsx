@@ -1,7 +1,10 @@
+import siteLinks from '../../../examples/shared/site-links.json'
 import { useEffect, useState, type ReactNode } from 'react'
+import {
+  appearanceKey,
+  type Appearance
+} from '../../../examples/shared/product-appearance'
 
-type Appearance = 'system' | 'light' | 'dark'
-const appearanceKey = 'graphora:appearance:v1'
 const storybookAppearanceKey = 'graphspotlight:storybook:appearance'
 
 function initialAppearance(): Appearance {
@@ -18,12 +21,10 @@ function initialAppearance(): Appearance {
 
 export function Chrome({
   children,
-  compact = true,
-  navigationAfterContent = false
+  compact = true
 }: {
   children: ReactNode
   compact?: boolean
-  navigationAfterContent?: boolean
 }) {
   const [appearance, setAppearance] = useState(initialAppearance)
   useEffect(() => {
@@ -44,22 +45,40 @@ export function Chrome({
     } catch {
       // The selected appearance still works for this mounted story.
     }
-    return () => media.removeEventListener('change', update)
+    const sync = (event: StorageEvent) => {
+      if (event.key === appearanceKey) setAppearance(initialAppearance())
+    }
+    window.addEventListener('storage', sync)
+    return () => {
+      media.removeEventListener('change', update)
+      window.removeEventListener('storage', sync)
+    }
   }, [appearance])
 
   const navigation = (
-    <nav className="catalog-nav" aria-label="GraphSpotlight">
-      <a href="./?path=/story/start--find-a-feature" target="_top">
-        GraphSpotlight Storybook
-      </a>
-      <a href="../gallery/#examples" target="_top">
-        Gallery
-      </a>
-      <a href="../docs/" target="_top">
-        Docs
-      </a>
+    <nav className="catalog-nav" aria-label="Primary">
+      <div className="site-rail">
+        <div className="site-links">
+          {siteLinks.map(({ label, path }) => (
+            <a
+              key={path}
+              href={'../' + path}
+              target="_top"
+              aria-current={label === 'Storybook' ? 'location' : undefined}
+            >
+              {label === 'Home' && (
+                <img src="./brand/mark.svg" alt="" width="22" height="22" />
+              )}
+              {label}
+            </a>
+          ))}
+        </div>
+        <span className="site-swipe" aria-hidden="true">
+          ↔︎
+        </span>
+      </div>
       <label>
-        Appearance{' '}
+        <span>Appearance</span>{' '}
         <select
           value={appearance}
           onChange={(event) => setAppearance(event.target.value as Appearance)}
@@ -76,9 +95,8 @@ export function Chrome({
     <main
       className={compact ? 'catalog-shell catalog-compact' : 'catalog-shell'}
     >
-      {!navigationAfterContent && navigation}
+      {navigation}
       {children}
-      {navigationAfterContent && navigation}
     </main>
   )
 }
@@ -90,10 +108,21 @@ export function Source({
   source: string
   label?: string
 }) {
+  return (
+    <details className="catalog-source">
+      <summary>{label}</summary>
+      <CopyCode key={source} source={source} />
+      <pre tabIndex={0}>
+        <code>{source}</code>
+      </pre>
+    </details>
+  )
+}
+
+export function CopyCode({ source }: { source: string }) {
   const [message, setMessage] = useState('')
   return (
-    <details>
-      <summary>{label}</summary>
+    <div className="copy-code">
       <button
         type="button"
         onClick={async () => {
@@ -101,16 +130,13 @@ export function Source({
             await navigator.clipboard.writeText(source)
             setMessage('Copied.')
           } catch {
-            setMessage('Select the code below to copy it.')
+            setMessage('Select the code to copy it manually.')
           }
         }}
       >
         Copy code
       </button>
       <span role="status"> {message}</span>
-      <pre tabIndex={0}>
-        <code>{source}</code>
-      </pre>
-    </details>
+    </div>
   )
 }

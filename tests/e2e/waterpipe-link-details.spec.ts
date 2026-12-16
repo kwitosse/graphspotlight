@@ -155,3 +155,28 @@ test('Link details open from the selected pipe without reaching the graph', asyn
   expect(await picks(page)).toBe(0)
   expect(errors).toEqual([])
 })
+
+test('the mobile Details button leaves every utilization value visible', async ({
+  page
+}) => {
+  for (const width of [320, 393]) {
+    await page.setViewportSize({ width, height: 852 })
+    await page.goto('/vanilla/waterpipe/')
+    const button = page.locator('.link-action button')
+    await expect(button).toBeVisible()
+    await frames(page)
+    const action = (await button.boundingBox())!
+    expect(action.height).toBeGreaterThanOrEqual(24)
+    const labels = page.locator('.badges [data-edge]:visible')
+    await expect(labels).toHaveCount(4)
+    for (const label of await labels.all()) {
+      const box = (await label.boundingBox())!
+      expect(
+        box.x + box.width <= action.x ||
+          action.x + action.width <= box.x ||
+          box.y + box.height <= action.y ||
+          action.y + action.height <= box.y
+      ).toBe(true)
+    }
+  }
+})

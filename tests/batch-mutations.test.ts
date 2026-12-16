@@ -8,6 +8,22 @@ import {
 } from '@graphspotlight/core'
 
 describe('atomic graph batches', () => {
+  it('keeps history capture and provenance outside the public batch fields', () => {
+    const store = createGraphStore({ nodes: [{ id: 'a' }, { id: 'b' }] })
+    const onCommit = vi.fn()
+    const edge = { id: '__edge:a->b:0', source: 'a', target: 'b' }
+    const operation = {
+      type: 'add-edge' as const,
+      edge,
+      restoreGeneratedId: true
+    }
+    const options = { id: 'host-batch', onCommit }
+    const result = store.applyBatch([operation], options)
+    expect(result.batchId).toBe('host-batch')
+    expect(onCommit).not.toHaveBeenCalled()
+    expect(store.getEdge(edge.id)?.generatedId).toBe(false)
+  })
+
   it('moves a directed link and changes its direction in the same batch', () => {
     const store = createGraphStore({
       nodes: [{ id: 'source' }, { id: 'retired' }, { id: 'active' }],
