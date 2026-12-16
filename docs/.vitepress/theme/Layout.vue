@@ -1,12 +1,24 @@
 <script setup lang="ts">
-import DefaultTheme from 'vitepress/theme'
+import siteLinks from '../../../examples/shared/site-links.json'
+import DefaultTheme, { VPHomeFeatures, VPHomeHero } from 'vitepress/theme'
+import DocsSidebar from './components/DocsSidebar.vue'
 import starterPreview from '../../../examples/gallery/previews/vanilla-quick-start.webp'
-import { useData } from 'vitepress'
+import { useData, useRoute } from 'vitepress'
 import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue'
 import { mountAppearance } from '../../../examples/shared/product-appearance'
 
 const { Layout } = DefaultTheme
 const { page } = useData()
+const route = useRoute()
+// The site can be mounted under a prefix. Derive the site root for each route,
+// including the first server-rendered visit to a nested guide.
+const siteRoot = computed(() => {
+  const path = route.path
+  const start = path.lastIndexOf('/docs/')
+  const relative =
+    start < 0 ? page.value.relativePath : path.slice(start + '/docs/'.length)
+  return '../'.repeat(relative.split('/').length)
+})
 const sections = new Map([
   ['getting-started', 'Getting started'],
   ['concepts', 'Concepts'],
@@ -99,56 +111,87 @@ onUnmounted(() => {
 
 <template>
   <Layout>
+    <template #sidebar-nav-before>
+      <DocsSidebar />
+    </template>
     <template #doc-before>
       <nav aria-label="Breadcrumb" class="docs-location">
         <a href="/docs/">Developer guides</a>
-        <span v-if="group && group !== page.title">{{ group }}</span>
+        <span
+          v-if="
+            page.relativePath.startsWith('compare/') &&
+            page.relativePath !== 'compare/index.md'
+          "
+        >
+          <a href="./" aria-label="Compare graph libraries">Compare</a>
+        </span>
+        <span v-else-if="group && group !== page.title">{{ group }}</span>
       </nav>
     </template>
-    <template #home-hero-image>
-      <a
-        class="starter-preview"
-        href="/vanilla/quick-start/index.html"
-        target="_self"
-      >
-        <span class="starter-title"
-          ><svg
-            aria-hidden="true"
-            viewBox="0 0 24 24"
-            width="19"
-            height="19"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-          >
-            <circle cx="5" cy="12" r="3" />
-            <circle cx="18" cy="5" r="3" />
-            <circle cx="18" cy="19" r="3" />
-            <path d="M8 11l7-5M8 13l7 5" /></svg
-          >Service dependencies</span
+    <template #page-top>
+      <main v-if="page.relativePath === 'index.md'" class="guides-overview">
+        <VPHomeHero :image="starterPreview">
+          <template #home-hero-image>
+            <a
+              class="starter-preview"
+              href="/vanilla/quick-start/index.html"
+              target="_self"
+            >
+              <span class="starter-title"
+                ><svg
+                  aria-hidden="true"
+                  viewBox="0 0 24 24"
+                  width="19"
+                  height="19"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                >
+                  <circle cx="5" cy="12" r="3" />
+                  <circle cx="18" cy="5" r="3" />
+                  <circle cx="18" cy="19" r="3" />
+                  <path d="M8 11l7-5M8 13l7 5" /></svg
+                >Service dependencies</span
+              >
+              <img
+                :src="starterPreview"
+                width="640"
+                height="360"
+                alt="Gateway connects to Orders, which connects to Database"
+              />
+              <span>Vanilla quick start <strong>Open demo →</strong></span>
+            </a>
+          </template>
+        </VPHomeHero>
+        <VPHomeFeatures />
+        <nav
+          v-if="page.frontmatter.comparisons?.length"
+          class="compare-links"
+          aria-label="Compare"
         >
-        <img
-          :src="starterPreview"
-          width="640"
-          height="360"
-          alt="Gateway connects to Orders, which connects to Database"
-        />
-        <span>Vanilla quick start <strong>Open demo →</strong></span>
-      </a>
+          <strong>Compare</strong>
+          <a
+            v-for="item in page.frontmatter.comparisons"
+            :key="item.href"
+            :href="item.href"
+            :aria-label="`GraphSpotlight vs. ${item.name}`"
+            >vs. {{ item.name }}</a
+          >
+        </nav>
+      </main>
     </template>
     <template #nav-bar-content-after>
-      <a class="product-demo-link" href="/storybook/" target="_self"
-        >Storybook</a
-      >
-      <a
-        class="product-demo-link"
-        href="/vanilla/csv-import/index.html"
-        target="_self"
-        >Playground</a
-      >
-      <a class="product-demo-link gallery-link" href="/gallery/" target="_self"
-        >Demo gallery <span aria-hidden="true">→</span></a
-      >
+      <nav class="docs-primary" aria-label="Primary">
+        <a
+          v-for="item in siteLinks"
+          :key="item.path"
+          class="product-demo-link"
+          :href="siteRoot + item.path"
+          target="_self"
+          :aria-current="item.label === 'Docs' ? 'location' : undefined"
+          >{{ item.label }}</a
+        >
+      </nav>
       <div class="docs-appearance">
         <svg
           aria-hidden="true"
@@ -202,26 +245,18 @@ onUnmounted(() => {
         </p>
       </main>
     </template>
-    <template #nav-screen-content-after>
-      <a
-        class="product-demo-link product-demo-link-mobile"
-        href="/vanilla/csv-import/index.html"
-        target="_self"
-        >Playground</a
-      >
-      <a
-        class="product-demo-link product-demo-link-mobile"
-        href="/gallery/"
-        target="_self"
-      >
-        Demo gallery
-      </a>
-      <a
-        class="product-demo-link product-demo-link-mobile"
-        href="/storybook/"
-        target="_self"
-        >Storybook</a
-      >
+    <template #nav-screen-content-before>
+      <nav class="docs-primary-mobile" aria-label="Primary">
+        <a
+          v-for="item in siteLinks"
+          :key="item.path"
+          class="product-demo-link"
+          :href="siteRoot + item.path"
+          target="_self"
+          :aria-current="item.label === 'Docs' ? 'location' : undefined"
+          >{{ item.label }}</a
+        >
+      </nav>
     </template>
   </Layout>
 </template>

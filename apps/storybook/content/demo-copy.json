@@ -157,7 +157,7 @@
   "vanilla-interaction": {
     "title": "Pan, zoom and move nodes",
     "description": "You can move around the graph or select and drag services in it.",
-    "prompt": "Drag a node, then try the region selection tool."
+    "prompt": "Drag a node, try region selection, or switch touch from moving the graph to scrolling the page."
   },
   "vanilla-layers": {
     "title": "Pin an annotation to the graph or screen",

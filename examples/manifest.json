@@ -97,7 +97,7 @@
         "interaction": true
       },
       "guidePath": "/docs/guides/geographic-infrastructure.html",
-      "prompt": "Switch to topology and check which services stay connected when geography is removed.",
+      "prompt": "Select Berlin gateway, then choose Show topology to find the connected queue without coordinates.",
       "dataContext": {
         "kind": "sample-or-local-input",
         "description": "Starts with the fictional service-location catalog, including missing and invalid locations. The existing import controls can replace it with explicitly supplied local data; the map is not a real infrastructure inventory."
@@ -719,7 +719,7 @@
         "interaction": true
       },
       "guidePath": "/docs/concepts/graph-investigations.html",
-      "prompt": "Try disabling S → A and then A → T. Compare the route to T and check whether D remains reachable. Reset restores the starting view.",
+      "prompt": "Choose Disable S → A. The route to T now takes 5 minutes instead of 2. Choose Reset scenario to restore the original links.",
       "dataContext": {
         "kind": "sample",
         "description": "A synthetic depot network for link outages, followed by a fictional shop platform for broader reachability scenarios."
@@ -1025,7 +1025,8 @@
         "node-dragging",
         "rectangle-navigation",
         "bounded-viewport",
-        "interaction-state"
+        "interaction-state",
+        "touch-ownership"
       ],
       "path": "examples/vanilla/interaction",
       "sourcePath": "examples/vanilla/interaction/src/main.ts",
@@ -1512,7 +1513,7 @@
         "interaction": true
       },
       "guidePath": "/docs/guides/dependency-explorer.html",
-      "prompt": "In the Commerce sample, select Orders and trace Orders → Payments from the inspector.",
+      "prompt": "Select Orders, then choose Trace Orders → Payments to inspect the connection.",
       "dataContext": {
         "kind": "sample-or-pinned-source",
         "description": "The ordinary URL starts with fictional commerce services. The existing ?dataset=workspace link instead loads package manifests pinned at 6ffcd3bc64a404146ceac11e3bd5813ac03b89c6. The guide explains provenance and private source access; this description does not track the selected dataset."

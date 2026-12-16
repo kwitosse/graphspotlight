@@ -172,7 +172,20 @@ export function createVisitorApp(
         basemapStatus.textContent = ''
     })
     nativeMap.on('error', (event) => {
-      if (isMapSourceError(event)) {
+      if (mapFailed) return
+      // This is the startup error emitted by the pinned MapLibre worker actor.
+      if (event.error.message.startsWith('Worker failed to load.')) {
+        mapFailed = true
+        queueMicrotask(() => {
+          if (events.signal.aborted) return
+          showTopology()
+          updateControls()
+          element('status').textContent =
+            'Map unavailable. Source results and topology remain available.'
+          basemapStatus.textContent =
+            'The map renderer could not load. Showing the source topology.'
+        })
+      } else if (isMapSourceError(event)) {
         basemapStatus.textContent = 'Some map sources are unavailable.'
       } else if (!basemapLoaded && !usingReferenceGrid) {
         usingReferenceGrid = true
@@ -634,6 +647,7 @@ export function createVisitorApp(
         geo?.dispose()
       }
     }
+    if (mapFailed) showTopology()
     refreshRows()
     updateControls()
   }
@@ -675,25 +689,27 @@ export function createVisitorApp(
         'View action unavailable for the current source or camera. Record a ready view and retry.'
     }
   }
+  function showTopology() {
+    if (current?.mode?.getMode() !== 'geo') return
+    pendingSave = null
+    current.mode.setMode('topology')
+    // Geo owns renderer sizing until its first native frame. Switching
+    // earlier must still size the topology canvas from the Engine viewport.
+    const { width, height } = current.engine.getViewport()
+    current.geo?.renderer.resize({ width, height })
+    current.engine.invalidateRender()
+    fitTopology(current.engine)
+  }
   listen('search', 'input', refreshRows)
   listen('mode', 'click', () => {
-    if (!current?.mode) return
+    if (!current?.mode || mapFailed) return
     pendingSave = null
     try {
-      current.mode.setMode(
-        current.mode.getMode() === 'geo' ? 'topology' : 'geo'
-      )
+      if (current.mode.getMode() === 'geo') showTopology()
+      else current.mode.setMode('geo')
     } catch {
       element('status').textContent =
         'Map is preparing its style. Source and topology remain available.'
-    }
-    if (current.mode.getMode() === 'topology') {
-      // Geo owns renderer sizing until its first native frame. Switching
-      // earlier must still size the topology canvas from the Engine viewport.
-      const { width, height } = current.engine.getViewport()
-      current.geo?.renderer.resize({ width, height })
-      current.engine.invalidateRender()
-      fitTopology(current.engine)
     }
     updateControls()
     refreshRows()
