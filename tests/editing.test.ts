@@ -1,5 +1,4 @@
-import { afterAll, describe, expect, it, vi } from 'vitest'
-import { Window } from 'happy-dom'
+import { describe, expect, it, vi } from 'vitest'
 import {
   createGraphStore,
   parseRawGraphJson,
@@ -504,13 +503,17 @@ describe('atomic edge edit plans', () => {
 })
 
 describe('edge editing extension lifecycle', () => {
-  const cssWindow = new Window()
-  afterAll(() => cssWindow.happyDOM.close())
-
   function fakeContainer() {
     const listeners = new Map<string, Set<unknown>>()
+    const styleProperties = new Map<string, string>()
     return {
-      style: cssWindow.document.createElement('div').style,
+      style: {
+        cursor: '',
+        getPropertyValue: (name: string) => styleProperties.get(name) ?? '',
+        getPropertyPriority: () => '',
+        setProperty: (name: string, value: string) =>
+          styleProperties.set(name, value)
+      },
       listeners,
       addEventListener(type: string, listener: unknown) {
         if (!listeners.has(type)) listeners.set(type, new Set())
