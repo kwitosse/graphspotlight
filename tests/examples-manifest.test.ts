@@ -38,6 +38,7 @@ const allowedFeatures = new Set([
   'bounded-centrality',
   'bounded-viewport',
   'rectangle-navigation',
+  'touch-ownership',
   'csv-import',
   'style-rules',
   'runtime-collections',
