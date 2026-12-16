@@ -88,3 +88,71 @@ test('touch long press suppresses tap and app form controls retain their input',
   await expect(field).toHaveValue('app-owned')
   await session.detach()
 })
+
+test('Vanilla can return touch to the page and take it back without remounting', async ({
+  page,
+  context
+}) => {
+  await page.setViewportSize({ width: 1000, height: 800 })
+  await page.goto('/vanilla/interaction/')
+  await page.evaluate(() => {
+    document.body.style.minHeight = '200vh'
+  })
+  const host = page.locator('#graph')
+  const canvas = host.locator('canvas[data-graphora-renderer="canvas-2d"]')
+  const scrollPage = page.getByRole('checkbox', {
+    name: 'Scroll the page with touch'
+  })
+  await expect(host).toHaveAttribute('data-ready', 'true')
+  await expect(host).toHaveCSS('touch-action', 'none')
+  const center = await host.getAttribute('data-center-y')
+  const session = await context.newCDPSession(page)
+  const swipe = async () => {
+    const box = (await canvas.boundingBox())!
+    const x = box.x + 15
+    const y = box.y + 165
+    await session.send('Input.dispatchTouchEvent', {
+      type: 'touchStart',
+      touchPoints: [{ x, y, id: 1 }]
+    })
+    for (let step = 1; step <= 8; step++)
+      await session.send('Input.dispatchTouchEvent', {
+        type: 'touchMove',
+        touchPoints: [{ x, y: y - step * 15, id: 1 }]
+      })
+    await session.send('Input.dispatchTouchEvent', {
+      type: 'touchEnd',
+      touchPoints: []
+    })
+  }
+  try {
+    await scrollPage.check()
+    await expect(host).toHaveCSS('touch-action', 'auto')
+    await swipe()
+    await expect
+      .poll(() => page.evaluate(() => window.scrollY))
+      .toBeGreaterThan(16)
+    await expect(host).toHaveAttribute('data-center-y', center!)
+
+    await scrollPage.uncheck()
+    await page.evaluate(() => window.scrollTo(0, 0))
+    await expect(host).toHaveCSS('touch-action', 'none')
+    await swipe()
+    await expect(host).not.toHaveAttribute('data-center-y', center!)
+    expect(await page.evaluate(() => window.scrollY)).toBe(0)
+
+    await host.evaluate((element) => {
+      element.style.setProperty('touch-action', 'pan-y', 'important')
+      window.dispatchEvent(new PageTransitionEvent('pagehide'))
+    })
+    await expect(canvas).toHaveCount(0)
+    await expect(host).toHaveCSS('touch-action', 'pan-y')
+    expect(
+      await host.evaluate((element) =>
+        element.style.getPropertyPriority('touch-action')
+      )
+    ).toBe('important')
+  } finally {
+    await session.detach()
+  }
+})
