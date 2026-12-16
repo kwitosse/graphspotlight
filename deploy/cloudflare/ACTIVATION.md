@@ -22,9 +22,10 @@ grant approval or create credentials.
    inaccessible to public PR code, including modified workflow files.
 4. In **Environments**, create `graphspotlight-production` with selected
    deployment **branch** `main` only, no tags, required reviewers, no self-review
-   and no administrator bypass. Use only environment variable
+   and no administrator bypass. For Cloudflare use environment variable
    `GRAPHSPOTLIGHT_ACCOUNT_ID` and environment secret `GRAPHSPOTLIGHT_SITE_TOKEN`.
-   Never duplicate the secret at repository or organization scope.
+   The optional [sealed transport](#sealed-transport) uses a separate one-release
+   environment secret. Never copy secrets to repository or organization scope.
 5. Leave repository variable `GRAPHSPOTLIGHT_WEBSITE_MODE` unset. Set it to
    `manual` only after the release requirements below pass. Dispatch on `main`
    with `sha` equal to its current signed 40-character commit. After independent
@@ -42,7 +43,9 @@ Use a fresh reviewed release pin. Never widen the source comparison to reuse it.
 - Follow the [reproduction and rights checks](README.md). Review all changes
   to corrections, licenses, example fixtures, digests, file counts and byte
   totals in a dedicated PR. Require the golden test and local HTTP checks.
-- Stage only `checked.zip` and `checked.SHA256SUMS.txt` in the same repository
+- Follow [sealed transport](#sealed-transport) for any package containing the
+  synchronized preview. For releases approved for public download only,
+  stage `checked.zip` and `checked.SHA256SUMS.txt` in the same repository
   as an immutable, non-latest release tagged `site-<full-source-sha>` on the
   frozen source. Release assets are public. Only stage approved public bytes.
   Both SHA-256 values must equal the reviewed pins. Never use PR artifacts.
@@ -51,6 +54,46 @@ Use a fresh reviewed release pin. Never widen the source comparison to reuse it.
   The existing SDK verification must pass. The release job verifies the ZIP,
   runs Wrangler 4.173.1 with Node 22.23.5 on Ubuntu 24.04, tests the local HTTP
   responses and rechecks all staged bytes and main before upload.
+
+## Sealed transport
+
+Use this path in manual mode only. A reviewed `preview_sha256` requires it.
+The source revision S is the frozen signed commit used to build the export.
+The later signed main tip M includes the reviewed transport and pins. Do not
+replace S with M. Keep the mode unset during preparation.
+
+1. Independently verify the filtered export and the existing rights, reproduction
+   and HTTP gates. Outside Git, put only `checked.zip` and
+   `checked.SHA256SUMS.txt` in a fresh private input directory. Use the reviewed
+   pins for S without `sealed_sha256`. Never upload the plaintext or reuse a key.
+2. On an authorized machine, use the reviewed helper with Node 22.23.5.
+   Provide a fresh random 256-bit key as 64 lowercase hexadecimal characters
+   on stdin. Keep it only in memory until it is provisioned as environment
+   secret `GRAPHSPOTLIGHT_SITE_KEY` in `graphspotlight-production`, then discard
+   the local value. Use a trusted pipe with tracing and logging off. Never put
+   the key in arguments, shell history, files, dispatch inputs or build outputs.
+
+   ```sh
+   node deploy/cloudflare/sealed.mjs seal "$PINS" "$INPUT" "$PRIVATE/checked.gcm"
+   ```
+
+   The command prints only the ciphertext SHA-256. Verify it independently.
+   AES-256-GCM authenticates the repository, environment, format and all input
+   pins. Each encryption uses a new 96-bit nonce. Only the resulting ciphertext
+   hash is excluded from authenticated data.
+
+3. After approval, stage **only** `checked.gcm` at the immutable non-latest
+   release `site-<S>` pointing to S. Use a review PR to record the same pins
+   plus `sealed_sha256`. Stop if the tag is taken, a pin changed, the source
+   diff exceeds the guard, or protected environment review is unavailable.
+4. Dispatch on protected main with M after the required checks and approvals.
+   Use the exact signed M as the input SHA. Debug mode must be off. Only the
+   offline opening step gets the key. It authenticates and checks both hashes
+   before writing either file to a fresh private runner directory. The same
+   export verifier, dry run, HTTP gate and final main check still apply.
+   Never cache or upload the runner files. After verification, remove the
+   one-release key and use the existing Worker version for rollback if needed.
+   A failed sealed run must never fall back to public plaintext.
 
 ## Cloudflare
 
