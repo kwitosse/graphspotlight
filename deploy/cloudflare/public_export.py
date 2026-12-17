@@ -81,9 +81,16 @@ def correct(original, origin, profile=None):
         edit(react, 'B.jsx("a",{href:ow(' + field + '),children:' + field + '})',
              'B.jsx("code",{children:' + field + '})')
     doc = "vanilla/documentation-references/assets/index-DG8M1bnW.js"
+    provenance = "Ge"
     if profile == compact.PROFILE:
         reference_asset = "index-Bg_QPRRV.js" if alpha else "index-BYbohKlr.js"
         doc = "vanilla/documentation-references/assets/" + reference_asset
+        updated = "vanilla/documentation-references/assets/index-D71bVFPz.js"
+        if alpha and updated in files:
+            require(doc not in files and digest(files[updated]) ==
+                    "a97ee31e5abf6b5e27ce3e31305f0fcd2523f5b0b359188f719fe5e1ba5ac706",
+                    "Unreviewed documentation reference bundle")
+            doc, provenance = updated, "$e"
         if alpha:
             repository = 'repository:"https://github.com/kwitosse/graphspotlight"'
             neutral = 'repository:"/docs/"'
@@ -107,7 +114,7 @@ def correct(original, origin, profile=None):
             require(len(chunks) == 1, f"Expected one hydration chunk for {slug}")
             for name in (f"docs/guides/{slug}.html", chunks[0]):
                 edit(name, before, after)
-    edit(doc, r',By=(e,t)=>`${Ge.provenance.repository}/blob/main/${e.replace(/^graph-library\//,"")}${t===void 0?"":`#L${t}`}`', '')
+    edit(doc, r',By=(e,t)=>`${' + provenance + r'.provenance.repository}/blob/main/${e.replace(/^graph-library\//,"")}${t===void 0?"":`#L${t}`}`', '')
     edit(doc, 'const r=document.createElement("a");r.href=By(t,n),r.textContent=`Immutable source:',
          'const r=document.createElement("code");r.textContent=`Source path:')
     edit(doc, "Private repository; source links require access.",
