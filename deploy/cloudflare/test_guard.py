@@ -54,6 +54,16 @@ class GuardTests(unittest.TestCase):
             with self.subTest(mismatch=mismatch):
                 self.assertFalse(self.allows(**mismatch))
 
+    def test_sealed_review_follows_source_without_self_pin(self):
+        self.commit(".github/workflows/website.yml", "transport")
+        self.commit("deploy/cloudflare/sealed.mjs", "helper")
+        self.sha = self.commit("deploy/cloudflare/reviewed.json", json.dumps(
+            {"revision": self.source, "sealed_sha256": "a" * 64}))
+        self.assertTrue(self.allows())
+        self.assertFalse(self.allows(REQUESTED=self.source))
+        self.sha = self.commit("docs/index.md", "changed after sealing")
+        self.assertFalse(self.allows())
+
     def test_stale_content(self):
         self.sha = self.commit("index.html", "new content")
         self.assertFalse(self.allows())
