@@ -1,15 +1,15 @@
 {
-  "archive_sha256": "b007d5865653a9835328f4000a34e2cc9f653b3399a01bd95a20412651dd8c8f",
-  "export_bytes": 101656836,
+  "archive_sha256": "571a2adfe78fa8b0005151a08c690e91d9dcdaca1894c2b5e4327787d9aa5662",
+  "export_bytes": 101655242,
   "export_entries": 2965,
-  "export_manifest_sha256": "160f7df19df454ae64e25344403112ca43d8d6f0963551fbc7138464baf01982",
-  "export_sha256": "27f64bb730db7eebb7ae1a76432b04e1799bca14da090e087e03e3b2c71155bc",
+  "export_manifest_sha256": "8cf4bfa499fc49fe77ba735eeb9b109e2d79efdc8f0fe7c67be358661562db52",
+  "export_sha256": "831b6fcc13e6a2a146d094caade973231263ed7d68accdcb41c7d74ff148ab64",
   "indexing": "launch",
   "license_inventory_sha256": "b033fe82ee2378b1ba3e42367323b33c7c5432729972eb7e6a206706ef30d9bb",
-  "manifest_sha256": "84649b7270a82fa4da208446a20830a83e073a0c5691f3ea0f43c6d64c9593ad",
+  "manifest_sha256": "6874167fa4ba05cbc1c77bd2eee3d6f91746b6a31a80577c80ee224750f3e1fd",
   "origin": "https://graphspotlight.dev",
   "preview_sha256": "a2924bccbd5862f6a299b0ea4d5b2803cca2b15e8cf13ed374a9c6625f09079e",
   "profile": "compact-v1",
-  "revision": "de083b4ce6d6f026f0fc4302ecbda64d649f3031",
-  "sealed_sha256": "0feb6facf3734d7e385ca0581583ad411484489a57f8b12df05ae1bb91706a6d"
+  "revision": "bddc3da67525ff2b501a72e0f7039f9fd2c85fcb",
+  "sealed_sha256": "c262fddadf4e699ef7b5a3f68265c7973934c0bdbfc9058e8e7c8d796e71b5e6"
 }
