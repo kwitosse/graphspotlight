@@ -1,16 +1,18 @@
 # Private VPS preview
 
-The preview builds current `main` from the private `kwitosse/graphspotlight` repository and
-runs at `https://graphspotlight-preview.194.164.194.141.sslip.io`. The site contains browsable
+The preview builds the current `main` from GraphSpotlight. The site contains browsable
 source and raw documentation. HTTPS Basic Auth applies to the entire virtual host.
 
 ## Deploy manually
 
-Use the operator Mac with the existing pinned `ionos-vps` SSH alias, authenticated `gh`,
-Node.js 22.13+, and the pnpm version in `package.json`. Run these commands from a trusted
-`main` checkout and pick the full SHA you intend to deploy.
+Use the operator machine with authenticated `gh`, Node.js 22.13+, and the pnpm version
+in `package.json`. Supply the assigned HTTPS preview origin and the pinned SSH alias from
+the operator's private configuration. Replace the example values below in your shell.
+Run the commands from a trusted `main` checkout and pick the full SHA you intend to deploy.
 
 ```sh
+export GRAPHSPOTLIGHT_PREVIEW_ORIGIN='https://preview.example.invalid'
+export GRAPHSPOTLIGHT_PREVIEW_SSH_HOST='preview-ssh-alias'
 bash deploy/private-preview/run.sh check
 bash deploy/private-preview/run.sh deploy <full-main-sha>
 ```
@@ -23,7 +25,7 @@ archive entries, then atomically replaces the active release pointer.
 
 Afterward, open the preview in a browser and enter the private preview credentials.
 Confirm the landing graph, docs, gallery, raw React guide and `/revision.txt`.
-The Mac login keychain has the HTTPS entry named **GraphSpotlight Private Preview**.
+Use the private preview credentials issued to the operator.
 
 ## VPS files and rollback
 
@@ -46,9 +48,9 @@ active revision, then use the previous name from the receipt. Use `empty` to ret
 the first deployment to an authenticated empty site.
 
 ```sh
-ssh -o StrictHostKeyChecking=yes ionos-vps \
+ssh -o StrictHostKeyChecking=yes "$GRAPHSPOTLIGHT_PREVIEW_SSH_HOST" \
   'sudo -n -u graphspotlight-preview /usr/local/libexec/graphspotlight-preview-receive rollback <previous-release>'
 bash deploy/private-preview/run.sh check
 ```
 
-The operator runs the build and deploy from the Mac using its existing GitHub and SSH access.
+The operator runs the build and deploy using the configured GitHub and SSH access.
