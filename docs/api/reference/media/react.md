@@ -3,13 +3,13 @@
 ## 1. Display a graph
 
 Gateway connects to Orders, which connects to Database. In the assembled docs preview, try the graph
-below, then [run these exact files in your app](./isolated-consumers.md#run-the-starter-in-a-new-project).
+below, then [install the npm alpha and run these files in your app](./isolated-consumers.md#run-the-starter-in-a-new-project).
 
 <div class="tutorial-preview quick-start">
   <iframe src="/react/quick-start/embed.html" title="React starter: service dependencies"></iframe>
 </div>
 
-[Open the standalone preview](../../react/quick-start/index.html) · [Download these source files](../../react/quick-start/source.tar)
+[Open the standalone preview](../../react/quick-start/index.html)
 
 ## 2. Show the selected dependency
 
@@ -27,7 +27,8 @@ positions and camera, use [the preserve policy](./react-payments.md#data-that-ch
 The starter supplies positions for the new node. With unpositioned data,
 call `view.current?.runLayout()` when you want to recompute placement. A real layout
 change can run layout and fit again. Controlled viewport and selection remain
-owned by the parent.
+owned by the parent. For deletions from an authoritative source, see
+[selection cleanup after reconciliation](../concepts/data-reconciliation.md#remove-selections-after-a-source-deletion).
 The component takes care of unmounting its graph runtime, including under StrictMode.
 
 ::: details HTML and CSS

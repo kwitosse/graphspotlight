@@ -68,6 +68,65 @@ Try the “Reconcile while keeping positions” control in the
 [data roundtrip example](../../vanilla/data-roundtrip/index.html). It applies the
 edited JSON to the mounted engine; “Reload saved JSON” demonstrates full reload.
 
+## Remove selections after a source deletion
+
+A selected item can be absent from a filtered or collapsed view while its source
+record still exists. Keep selection and focus through those view changes. After
+reconciling authoritative data, use the removal diff and check the live source
+store before clearing its selection or focus. Use `upsert` for partial responses
+and view filters for visibility.
+
+This recipe combines existing public APIs. It compares IDs the way the source
+store does, so deleting numeric ID `7` also removes selected ID `"7"`. Surviving
+selection IDs keep their original representation and order. A source deletion
+that changes selection publishes the complete new selection once. Focus-only
+changes, upserts and repeated reconciliations produce no selection notification.
+The reconciliation leaves camera and retained node positions in place by default.
+
+A source observer can throw after the batch has already published. In that
+case the recipe compares the snapshot at the batch boundary with the live source
+store, clears selection and focus for the committed removals, and rethrows the
+original exception. Validation failures and other errors before publication leave
+selection and focus alone. If a host callback also throws during that cleanup,
+the recipe reports the secondary error to the console before rethrowing the
+original. On a successful source update, errors from selection callbacks
+propagate normally.
+
+::: details Shared deletion logic
+<<< ../recipes/reconcile-host-selection.ts#shared
+:::
+
+### Vanilla with `attachGraphInput`
+
+Pass a function that updates the inspector and its actions from the new
+selection. Use the returned `reconcile` for source updates and `detach` on
+teardown. Both pointer selection and source deletion use that same publisher.
+
+<<< ../recipes/reconcile-host-selection.ts#vanilla
+
+### React with a mounted `GraphRef`
+
+Use this recipe when the host updates the mounted source imperatively. Keep the
+initial `graph` prop stable and route subsequent source changes through
+`reconcileReactSourceSelection`. The recipe reads the source on the mounted
+engine, so an unrelated render of the host does not replace it.
+
+- **Uncontrolled selection.** Pass the mounted ref value and incoming graph. The recipe calls
+  `GraphRef.setSelection` only when deletion changes the selection. Use the
+  existing `onSelectionChange` to update the inspector and its actions.
+- **Controlled selection.** Pass a getter for the latest host selection and
+  the same commit function the host uses for `onSelectionChange`. Supply that
+  committed state back through the `selection` prop and render the inspector
+  from it. The recipe calls the host commit function once and never writes
+  controlled selection through the ref. React applies the prop without
+  echoing a selection callback.
+
+<<< ../recipes/reconcile-host-selection.ts#react
+
+If a host stores an open panel target separately, clear it in the same update
+when its ID appears in the corresponding removal list. Actions should resolve
+their target against the live source store before acting.
+
 ## Load Neighbors With Explicit Limits
 
 ```ts
