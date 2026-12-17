@@ -27,6 +27,18 @@ jobs:
         with:
           persist-credentials: false
       - run: python3 -m unittest discover -s deploy/cloudflare -v
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22.23.5
+          package-manager-cache: false
+      - name: Install and smoke-test the locked Linux CLI without credentials
+        shell: bash
+        env:
+          WRANGLER_SEND_METRICS: 'false'
+          NO_UPDATE_NOTIFIER: '1'
+        run: |
+          bash deploy/cloudflare/install-cli.sh "$RUNNER_TEMP/cli"
+          "$RUNNER_TEMP/cli/node_modules/.bin/wrangler" --version | grep -Fx 4.173.1
 
   verify:
     needs: test
@@ -86,13 +98,7 @@ jobs:
       - name: Validate the reviewed public export before extraction
         run: python3 deploy/cloudflare/public_export.py "$RUNNER_TEMP/in" --extract "$RUNNER_TEMP/site"
       - name: Prepare isolated locked Linux CLI without install scripts
-        run: |
-          set -euo pipefail
-          mkdir "$RUNNER_TEMP/cli"
-          cp deploy/cloudflare/cli-lock.json "$RUNNER_TEMP/cli/package-lock.json"
-          cd "$RUNNER_TEMP/cli"
-          node -e 'console.log(JSON.stringify(require("./package-lock.json").packages[""]))' > package.json
-          npm ci --ignore-scripts --no-audit --no-fund
+        run: bash deploy/cloudflare/install-cli.sh "$RUNNER_TEMP/cli"
       - name: Offline dry run and full HTTP gate
         run: |
           export PATH="$RUNNER_TEMP/cli/node_modules/.bin:$PATH"
