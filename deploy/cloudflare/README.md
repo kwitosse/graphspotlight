@@ -81,9 +81,11 @@ at most four). Keep spending at zero. Stop if included minutes are unavailable.
 1. Protect main with required PR checks and reviews for the workflow, pins,
    export scripts and CLI lock. Require a signed current tip. Configure a
    [protected GitHub environment](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments)
-   named `graphspotlight-production`, main only, with required approval for first
-   use and no self-review. Private GitHub Free lacks this protection. Leave the
-   switch unset if unavailable. Do not upgrade or change visibility to unblock.
+   named `graphspotlight-production`, main only, with required approval for every
+   deployment and no administrator bypass. Prevent self-review except in the
+   explicit [single-maintainer mode](ACTIVATION.md#single-maintainer-mode).
+   Private GitHub Free lacks this protection. Leave the switch unset if
+   unavailable. Do not upgrade or change visibility to unblock.
 2. Verify the existing dedicated account and asset-only Worker
    `graphspotlight-site` already serve only `graphspotlight.dev`. Confirm preview
    URLs and workers.dev are disabled and record the previous full version ID.
@@ -92,7 +94,10 @@ at most four). Keep spending at zero. Stop if included minutes are unavailable.
    to that isolated account, without DNS, zone or route editing. That permission
    can cover other Workers in the account. Keep deployment off on shared
    accounts or if only broader credentials are available.
-3. After independent review, stage only the two approved files under the
+3. For the synchronized preview, follow the manual-only
+   [sealed transport procedure](ACTIVATION.md#sealed-transport). Never publish
+   this ZIP as a release asset. For inputs approved for public download,
+   after independent review stage only the two approved files under the
    immutable, non-latest release tag `site-<full-source-sha>` in this repository.
    Use the exact transport names in the table. There is no release writer in CI.
    For subsequent content revisions, audit the filtered archive, update the
@@ -103,8 +108,9 @@ at most four). Keep spending at zero. Stop if included minutes are unavailable.
 4. Leave repository variable `GRAPHSPOTLIGHT_WEBSITE_MODE` unset until these
    requirements are satisfied. Select `manual` and dispatch **Checked website**
    on main with the exact full main commit. Recheck the approval and hashes.
-   Only after separate approval select `auto` for pushes to protected main
-   updating `deploy/cloudflare/reviewed.json`. Retain environment protections.
+   Single-maintainer mode is manual only. Outside that mode, `auto` requires
+   separate approval and applies only to protected main pushes updating
+   `deploy/cloudflare/reviewed.json`. Retain environment protections.
    Other pushes and all PRs cannot publish. There is one non-cancelling deployment
    group. A superseded main fails the signature and freshness check before upload.
 5. The release job validates the ZIP in memory before extraction, installs only
