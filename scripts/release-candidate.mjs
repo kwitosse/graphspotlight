@@ -36,6 +36,7 @@ import {
   checkVersionedFamily,
   contentDigest,
   parseCandidateArgs,
+  parseChangeset,
   pendingChangesets,
   publishOrder,
   renderCandidateReadme,
@@ -102,11 +103,8 @@ try {
     .sort()
   const changesets = []
   for (const id of pendingChangesets(changesetFiles, pre)) {
-    const name = `${id}.md`
-    const text = await readFile(path.join(wt, '.changeset', name), 'utf8')
-    const match = /^---\n([\s\S]*?)\n---\n([\s\S]*)$/.exec(text)
-    assert.ok(match, `${name}: missing changeset front matter`)
-    changesets.push({ id, summary: match[2].trim() })
+    const text = await readFile(path.join(wt, '.changeset', `${id}.md`), 'utf8')
+    changesets.push(parseChangeset(id, text))
   }
 
   // Source manifests keep the development version, so Changesets needs the last
@@ -312,7 +310,9 @@ try {
       '',
       '## Changes',
       '',
-      ...changesets.flatMap(({ summary }) => [summary, '']),
+      ...changesets
+        .filter(({ packaged }) => packaged)
+        .flatMap(({ summary }) => [summary, '']),
       '## Verification',
       '',
       options.consumer

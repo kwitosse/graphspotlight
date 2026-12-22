@@ -248,6 +248,13 @@ export function pendingChangesets(ids, pre) {
   return pending
 }
 
+/** Parse a changeset. Empty front matter marks a change that ships in no package. */
+export function parseChangeset(id, text) {
+  const match = /^---\n([\s\S]*?)(?:\n)?---\n([\s\S]*)$/.exec(text)
+  assert.ok(match, `${id}.md: missing changeset front matter`)
+  return { id, summary: match[2].trim(), packaged: match[1].trim() !== '' }
+}
+
 /**
  * Verify the versioned (pre-pack) workspace manifests: the fixed family moved
  * together from its initial version to a prerelease on the configured tag.

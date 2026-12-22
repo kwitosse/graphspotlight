@@ -12,6 +12,7 @@ import {
   checkVersionedFamily,
   contentDigest,
   parseCandidateArgs,
+  parseChangeset,
   pendingChangesets,
   publishOrder,
   renderCandidateReadme,
@@ -508,6 +509,20 @@ describe('release candidate rehearsal', () => {
     )
     expect(() => pendingChangesets(['second'], released)).toThrow(
       'Published changesets must be kept: first'
+    )
+  })
+
+  it('accepts changesets that ship in no package', () => {
+    expect(parseChangeset('recipe', '---\n---\n\nRecipe only.\n')).toEqual({
+      id: 'recipe',
+      summary: 'Recipe only.',
+      packaged: false
+    })
+    expect(
+      parseChangeset('fix', "---\n'@graphspotlight/core': patch\n---\n\nFix.\n")
+    ).toEqual({ id: 'fix', summary: 'Fix.', packaged: true })
+    expect(() => parseChangeset('bad', 'No front matter')).toThrow(
+      'bad.md: missing changeset front matter'
     )
   })
 
