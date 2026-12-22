@@ -43,7 +43,11 @@ import {
   type EditTransaction
 } from './history.js'
 import { createPortModel, nodeHalfExtent, type PortModel } from './ports.js'
-import { registerResizeHitTest } from './resize-handle-claims.js'
+import {
+  registerHandleDistance,
+  registerResizeHitTest,
+  siblingHandleDistance
+} from './resize-handle-claims.js'
 
 export type DiagramToolKind =
   'resize' | 'bend-move' | 'bend-add' | 'bend-remove' | 'label'
@@ -86,7 +90,15 @@ export interface DiagramToolsOptions<N = unknown, E = unknown> {
   readonly maxRadius?: number
   /** Optional world grid for resize and bend placement. */
   readonly grid?: () => number | null
+  /** Pointer distance that grabs a handle. Default 9. */
   readonly hitRadius?: number
+  /**
+   * Distance that grabs a handle with a touch pointer. Beyond `hitRadius`,
+   * node bodies and closer handles keep priority, and a new bend starts only
+   * after the finger moves. Never smaller than `hitRadius`, which is also the
+   * default. Use 22 for a 44 CSS pixel target.
+   */
+  readonly touchHitRadius?: number
   /** Focus the graph container when a pointer gesture starts on a tool handle. Default false. */
   readonly focusOnPointerDown?: boolean
   readonly onEdit?: (event: DiagramToolEvent) => void
@@ -150,7 +162,11 @@ interface ToolGesture {
   readonly id: GraphId
   readonly index: number
   readonly transaction: EditTransaction
+  /** Set until a touch press beyond the exact handle moves. */
+  pendingBend?: ScreenPoint
 }
+
+const touchBendThreshold = 4
 
 const distance = (a: ScreenPoint, b: ScreenPoint) =>
   Math.hypot(a.x - b.x, a.y - b.y)
@@ -197,12 +213,17 @@ export function createDiagramTools<N = unknown, E = unknown>(
   if (!(minRadius > 0 && maxRadius >= minRadius))
     throw new TypeError('Radius limits must satisfy 0 < min <= max.')
   const hitRadius = options.hitRadius ?? 9
+  const requestedTouchRadius = options.touchHitRadius ?? hitRadius
+  if (!Number.isFinite(requestedTouchRadius) || requestedTouchRadius < 0)
+    throw new TypeError('touchHitRadius must be a finite nonnegative number.')
+  const touchHitRadius = Math.max(hitRadius, requestedTouchRadius)
   const container = options.container
 
   let engine: GraphEngine<N, E> | null = null
   let history: EditHistory<N, E> | null = null
   let handles: readonly DiagramToolHandle[] = []
   let gesture: ToolGesture | null = null
+  let lastPointerType = ''
   if (
     options.rectangles !== undefined &&
     options.resizeRectangles !== undefined
@@ -249,9 +270,9 @@ export function createDiagramTools<N = unknown, E = unknown>(
       // Destroyed engines no longer render.
     }
   }
-  const hit = (at: ScreenPoint) => {
+  const hit = (at: ScreenPoint, radius = hitRadius) => {
     let best: DiagramToolHandle | null = null
-    let bestDistance = hitRadius
+    let bestDistance = radius
     for (const handle of handles) {
       const d = distance(handle.point, at)
       // Existing bends win over add handles at equal distance.
@@ -261,6 +282,19 @@ export function createDiagramTools<N = unknown, E = unknown>(
       }
     }
     return best
+  }
+  /** Extra touch reach, after exact hits, node bodies and closer tools. */
+  const hitTouch = (at: ScreenPoint) => {
+    if (touchHitRadius <= hitRadius) return null
+    const handle = hit(at, touchHitRadius)
+    if (
+      handle === null ||
+      engine?.pick(at)?.type === 'node' ||
+      siblingHandleDistance(container, controller, at) <=
+        distance(handle.point, at)
+    )
+      return null
+    return handle
   }
 
   const collect = (
@@ -424,6 +458,12 @@ export function createDiagramTools<N = unknown, E = unknown>(
       [model.bendsAttribute]: value
     })
   }
+  const insertBend = (edgeId: GraphId, index: number, at: ScreenPoint) => {
+    const bends = bendsOf(edgeId)
+    const world = screenToWorld(engine!.getViewport(), at)
+    bends.splice(index, 0, { x: snap(world.x), y: snap(world.y) })
+    writeBends(edgeId, bends)
+  }
   const writeRadius = (nodeId: GraphId, radius: number) => {
     const node = engine!.store.getNode(nodeId)
     if (!node) return
@@ -512,6 +552,7 @@ export function createDiagramTools<N = unknown, E = unknown>(
   }
 
   const onPointerDown = (event: PointerEvent) => {
+    lastPointerType = event.pointerType
     if (
       engine === null ||
       gesture !== null ||
@@ -521,7 +562,10 @@ export function createDiagramTools<N = unknown, E = unknown>(
       return
     if (!event.isPrimary || event.button !== 0 || !allowedTarget(event.target))
       return
-    const handle = hit(point(event))
+    const at = point(event)
+    const exact = hit(at)
+    const handle =
+      exact ?? (event.pointerType === 'touch' ? hitTouch(at) : null)
     if (
       handle === null ||
       (handle.resizeHandle && history?.getState().recording)
@@ -571,19 +615,18 @@ export function createDiagramTools<N = unknown, E = unknown>(
           : 'Move bend'
     )
     const index = handle.index ?? 0
-    if (kind === 'bend-add') {
-      const bends = bendsOf(handle.id)
-      const world = screenToWorld(engine.getViewport(), handle.point)
-      bends.splice(index, 0, { x: snap(world.x), y: snap(world.y) })
-      writeBends(handle.id, bends)
-    }
+    // A tap in the wider touch area must not change the edge.
+    const pendingBend = kind === 'bend-add' && exact === null
+    if (kind === 'bend-add' && !pendingBend)
+      insertBend(handle.id, index, handle.point)
     gesture = {
       pointerId: event.pointerId,
       kind,
       itemType: handle.itemType,
       id: handle.id,
       index,
-      transaction
+      transaction,
+      ...(pendingBend ? { pendingBend: at } : {})
     }
     try {
       container.setPointerCapture?.(event.pointerId)
@@ -664,6 +707,11 @@ export function createDiagramTools<N = unknown, E = unknown>(
         Math.min(maxRadius, Math.max(minRadius, snap(raw)))
       )
     } else {
+      if (current.pendingBend) {
+        if (distance(current.pendingBend, at) <= touchBendThreshold) return
+        current.pendingBend = undefined
+        insertBend(current.id, current.index, at)
+      }
       const world = screenToWorld(viewport, at)
       const bends = bendsOf(current.id)
       if (current.index >= bends.length) return
@@ -789,7 +837,8 @@ export function createDiagramTools<N = unknown, E = unknown>(
     if (engine === null || gesture !== null || !allowedTarget(event.target))
       return
     const at = point(event)
-    const handle = hit(at)
+    const handle =
+      hit(at) ?? (lastPointerType === 'touch' ? hitTouch(at) : null)
     if (handle?.kind === 'bend' && tools.bends) {
       event.preventDefault()
       event.stopImmediatePropagation()
@@ -865,6 +914,14 @@ export function createDiagramTools<N = unknown, E = unknown>(
           rectangle === null &&
           editor === null &&
           hit(at)?.kind === 'resize'
+      )
+      scope.onCleanup(
+        registerHandleDistance(container, controller, (at) =>
+          Math.min(
+            Infinity,
+            ...handles.map((handle) => distance(handle.point, at))
+          )
+        )
       )
       const unsubscribe = activeEngine.store.onAny(() => {
         if (

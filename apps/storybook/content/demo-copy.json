@@ -172,7 +172,7 @@
   "vanilla-edge-editing": {
     "title": "Connect ports and reconnect edges",
     "description": "Edit mode lets you move an edge to another port and undo the change.",
-    "prompt": "Turn on edit mode, select a connection and drag one end to another port.",
+    "prompt": "Turn on edit mode, select a connection in the diagram or the list, and drag one end to another port or delete it.",
     "aliases": "Kante umhängen Kanten umhängen Kante verbinden Kanten bearbeiten reconnect edge reattach edge change endpoint Kante umhaengen Kanten umhaengen"
   },
   "vanilla-batch-mutations": {

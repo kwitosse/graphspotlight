@@ -141,6 +141,7 @@ const host = document.querySelector<HTMLDivElement>('#graph')!
 const status = document.querySelector<HTMLOutputElement>('#status')!
 const modeButton = document.querySelector<HTMLButtonElement>('#mode')!
 const edgeList = document.querySelector<HTMLUListElement>('#edges')!
+const deleteButton = document.querySelector<HTMLButtonElement>('#delete')!
 const json = document.querySelector<HTMLPreElement>('#json')!
 const ports = createPortModel()
 const renderer = new CanvasGraphRenderer()
@@ -166,6 +167,8 @@ engine.mount(host)
 // One undo step per committed edit and per node drag.
 const history = createEditHistory(engine.store)
 const GRID = 20
+// A 44 CSS pixel target for fingers; mouse and pen keep the precise default.
+const TOUCH_HIT_RADIUS = 22
 const snapInput = document.querySelector<HTMLInputElement>('#snap')!
 let dragStep: EditTransaction | null = null
 const detachInput = attachGraphInput(host, engine, renderer, {
@@ -193,19 +196,51 @@ const detachInput = attachGraphInput(host, engine, renderer, {
 
 const describeEnd = (node: unknown, port: unknown) =>
   typeof port === 'string' ? `${String(node)}.${port}` : String(node)
-function renderEdges() {
-  edgeList.replaceChildren(
-    ...engine.store.getEdges().map((edge) => {
-      const item = document.createElement('li')
-      const ends = ports.getEdgePorts(edge)
-      item.textContent = `${String(edge.id)}: ${describeEnd(edge.source, ends.source)} → ${describeEnd(edge.target, ends.target)}`
-      item.dataset.edgeId = String(edge.id)
-      return item
-    })
+const edgeButtons = new Map<string, HTMLButtonElement>()
+function syncEdgeSelection() {
+  const selected = new Set(
+    engine.getInteractionState().selectedEdgeIds.map(String)
   )
+  for (const [id, button] of edgeButtons)
+    button.setAttribute('aria-pressed', String(selected.has(id)))
+  deleteButton.disabled = !handle.enabled || selected.size === 0
 }
-engine.store.onAny(renderEdges)
-renderEdges()
+function renderEdges() {
+  const edges = engine.store.getEdges()
+  const current = new Set(edges.map((edge) => String(edge.id)))
+  for (const [id, button] of edgeButtons)
+    if (!current.has(id)) {
+      button.parentElement!.remove()
+      edgeButtons.delete(id)
+    }
+  // Buttons keep their identity, so a graph change does not drop focus.
+  for (const edge of edges) {
+    const id = String(edge.id)
+    let button = edgeButtons.get(id)
+    if (!button) {
+      button = document.createElement('button')
+      button.type = 'button'
+      button.addEventListener('click', () => {
+        const selected = engine.getInteractionState().selectedEdgeIds
+        engine.setInteractionState({
+          ...engine.getInteractionState(),
+          selectedNodeIds: [],
+          selectedEdgeIds: selected.includes(edge.id) ? [] : [edge.id]
+        })
+        engine.render()
+      })
+      const item = document.createElement('li')
+      item.dataset.edgeId = id
+      item.append(button)
+      edgeList.append(item)
+      edgeButtons.set(id, button)
+    }
+    const ends = ports.getEdgePorts(edge)
+    const text = `${id}: ${describeEnd(edge.source, ends.source)} → ${describeEnd(edge.target, ends.target)}`
+    if (button.textContent !== text) button.textContent = text
+  }
+  syncEdgeSelection()
+}
 
 let lastState: EdgeEditingState = { status: 'idle' }
 const editing = createEdgeEditing({
@@ -214,6 +249,7 @@ const editing = createEdgeEditing({
   ports,
   history,
   gestures: { createFromNode: (_node, event) => event.shiftKey },
+  touchHitRadius: TOUCH_HIT_RADIUS,
   onStateChange(state) {
     lastState = state
     if (state.status === 'dragging')
@@ -242,6 +278,17 @@ const editing = createEdgeEditing({
   }
 })
 const handle = installGraphExtension(engine, editing, { enabled: false })
+engine.store.onAny(renderEdges)
+engine.onLifecycle('render:after', syncEdgeSelection)
+renderEdges()
+deleteButton.addEventListener('click', () => {
+  const selected = engine.getInteractionState().selectedEdgeIds
+  if (selected.length === 0) return
+  // The button is disabled after the edit, so focus moves to the graph.
+  void editing.deleteEdges(selected).then((result) => {
+    if (result.ok) host.focus({ preventScroll: true })
+  })
+})
 // Resize, bend points and inline labels share the same undo history.
 const diagramTools = createDiagramTools({
   renderer,
@@ -249,6 +296,7 @@ const diagramTools = createDiagramTools({
   ports,
   history,
   focusOnPointerDown: true,
+  touchHitRadius: TOUCH_HIT_RADIUS,
   grid: () => (snapInput.checked ? GRID : null),
   onEdit(event) {
     status.value = {
@@ -314,6 +362,7 @@ modeButton.addEventListener('click', () => {
     toolsHandle.enable()
   }
   palette.hidden = !handle.enabled
+  syncEdgeSelection()
   modeButton.setAttribute('aria-pressed', String(handle.enabled))
   modeButton.textContent = handle.enabled
     ? 'Turn off edit mode'

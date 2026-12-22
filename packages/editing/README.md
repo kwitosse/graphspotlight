@@ -32,6 +32,13 @@ editing.enable() // edit mode on
 - Delete: Delete/Backspace on the focused graph host removes selected edges.
 - Escape, pointer cancel, empty canvas or an invalid target change nothing.
 
+Handles are drawn for a precise pointer and grab within about 10 CSS pixels.
+Set `touchHitRadius: 22` on both `createEdgeEditing` and `createDiagramTools`
+to give fingers a 44 CSS pixel target. Mouse and pen keep `hitRadius`. In the
+wider area a node body and a closer handle win, a tap on an edge near its port
+still selects the edge, and a new bend starts only after the finger moves. The
+default is unchanged.
+
 Headless APIs: `validateConnection`, `planReconnect`, `planCreateEdge`,
 `planDeleteEdges` and `commitEdgeEdit` (one atomic, version-checked batch).
 
