@@ -7,7 +7,7 @@ workspace builds. See [project status](docs/project-status.md) and
 
 ## Unreleased: next alpha
 
-These fixes are on `main` and planned for `0.1.0-alpha.1`. They are not in the
+These changes are on `main` and planned for `0.1.0-alpha.1`. They are not in the
 published `0.1.0-alpha.0`.
 
 - **Interactions:** Changing touch ownership on a mounted DOM input now has a
@@ -18,6 +18,9 @@ published `0.1.0-alpha.0`.
   observer throws. The mutation remains committed and the original error still
   reaches its caller. A delayed notification for an older mutation no longer
   replaces geometry installed for a newer source version.
+- **Editing:** Set `touchHitRadius` on `createEdgeEditing` and
+  `createDiagramTools` to widen port, reconnect, resize and bend handles for
+  touch. Mouse and pen are unaffected, and the default stays at `hitRadius`.
 
 No migration is needed. Install all packages in the same version.
 
