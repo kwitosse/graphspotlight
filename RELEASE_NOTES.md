@@ -5,6 +5,22 @@ available under `@alpha`. Source-checkout manifests use `0.0.0` for
 workspace builds. See [project status](docs/project-status.md) and
 [release policy](docs/releases.md).
 
+## Unreleased: next alpha
+
+These fixes are on `main` and planned for `0.1.0-alpha.1`. They are not in the
+published `0.1.0-alpha.0`.
+
+- **Interactions:** Changing touch ownership on a mounted DOM input now has a
+  supported path. Call `syncTouchAction()` after changing a live policy and
+  before the next touch gesture. Detaching restores the host's inline
+  `touch-action` value and priority while the binding owns them.
+- **Core and Engine:** Attached engine views stay synchronized after a store
+  observer throws. The mutation remains committed and the original error still
+  reaches its caller. A delayed notification for an older mutation no longer
+  replaces geometry installed for a newer source version.
+
+No migration is needed. Install all packages in the same version.
+
 ## Getting started and exploring dependencies
 
 - Build the same service graph in [Vanilla](docs/getting-started/vanilla.md) or
@@ -89,6 +105,6 @@ both patterns and verifies rollback and event/version differences.
 [Version policy](docs/versioning.md) records breaking-change notices, deprecation
 and saved-schema expectations. Fixed-family Changesets (prerelease tag `alpha`)
 now collect user-facing changes, and `pnpm release:candidate` rehearses the
-planned `0.1.0-alpha.0` from a clean worktree with an installed-consumer check
-and hashed tarballs. Manifests stay at `0.0.0`; published-artifact provenance and
-npm rights remain release gates, and nothing is published.
+next alpha from a clean worktree with an installed-consumer check
+and hashed tarballs. Source manifests stay at `0.0.0`. The rehearsal does not
+publish; each npm publication is a separate, explicitly approved step.

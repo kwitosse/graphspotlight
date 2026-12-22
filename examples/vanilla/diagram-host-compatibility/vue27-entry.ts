@@ -1,10 +1,10 @@
 import Vue from 'vue'
-import { runNetExplorerProbe } from './src/main.js'
+import { runDiagramHostProbe } from './src/main.js'
 
 new Vue({
   render(createElement) {
     return createElement('main', [
-      createElement('h1', 'NetExplorer compatibility probe'),
+      createElement('h1', 'Diagram host compatibility probe'),
       createElement('div', {
         ref: 'surface',
         style: { width: '720px', height: '400px' }
@@ -25,7 +25,7 @@ new Vue({
     result.textContent = JSON.stringify(
       {
         vue: Vue.version,
-        ...runNetExplorerProbe(surface),
+        ...runDiagramHostProbe(surface),
         canvasesAfterProbe: surface.querySelectorAll('canvas').length
       },
       null,

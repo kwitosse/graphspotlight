@@ -1,8 +1,8 @@
 # Versions and API changes
 
-GraphSpotlight is an unreleased development preview. All SDK packages use
-`0.0.0`; a Git revision identifies a tested checkout. This policy prepares a
-repeatable release, without promising that a registry release exists.
+GraphSpotlight is in public alpha on npm. Source checkouts use `0.0.0` for all SDK
+packages; a Git revision identifies a tested checkout. This policy covers how the
+published alpha versions advance.
 
 ## One package family
 
@@ -19,8 +19,9 @@ release gate includes this check. The installed-artifact check separately checks
 packed dependency ranges **before** offline overrides, which could otherwise hide
 an incompatible dependency. Neither check publishes packages.
 
-The planned first public candidate is `0.1.0-alpha.0`. Development manifests stay
-at `0.0.0` until account rights and final release authorization are established.
+The first public version is `0.1.0-alpha.0`. Development manifests stay
+at `0.0.0`; the [release rehearsal](./releases.html#prepare-a-prerelease-candidate)
+assigns the next version in a temporary worktree.
 Never overwrite an existing registry version; a site deployment does not assign
 an npm version. Record the full source revision and artifact hashes for each
 candidate.
@@ -77,7 +78,7 @@ a list of internal commit subjects is insufficient. Link recipes and identify
 which checks ran against actual installed artifacts. Historical proofs keep
 their original revisions.
 
-The existing [unreleased notes](./changelog.html) cover the development preview.
+The [release notes](./changelog.html) cover the published alpha and unreleased changes.
 Fixed-family [Changesets](https://github.com/changesets/changesets) now record
 every user-visible change: run `pnpm changeset`, select the affected packages and
 describe the change from the consumer's perspective. The configuration fixes all
