@@ -3,6 +3,7 @@ import http.client
 import compact
 import launch_preview
 import sys
+import time
 from pathlib import Path
 
 from check_local import MISSING
@@ -62,5 +63,18 @@ def smoke(site):
     connection.close()
 
 
+def wait_until_live(site, attempts=13, delay=10):
+    """Repeat the complete check while the edge may still serve the previous version."""
+    for attempt in range(1, attempts + 1):
+        try:
+            return smoke(site)
+        except (ValueError, OSError, http.client.HTTPException) as error:
+            if attempt == attempts:
+                raise
+            print(f"Attempt {attempt} of {attempts}: {error or type(error).__name__}. "
+                  f"Repeating every check in {delay} seconds.", flush=True)
+            time.sleep(delay)
+
+
 if __name__ == "__main__":
-    smoke(Path(sys.argv[1]) / "public")
+    wait_until_live(Path(sys.argv[1]) / "public")
