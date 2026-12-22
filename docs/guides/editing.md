@@ -52,6 +52,22 @@ The same checks run headless: `validateConnection`, `planReconnect`,
 `planCreateEdge` and `planDeleteEdges` return a plan, and `commitEdgeEdit`
 applies it as one atomic, version-checked batch.
 
+## Touch and controls without a pointer
+
+Handles are drawn for a precise pointer and grab within about 10 CSS pixels.
+Set `touchHitRadius: 22` on both `createEdgeEditing` and `createDiagramTools`
+to give fingers a 44 CSS pixel target. Mouse and pen keep `hitRadius`. In the
+wider area a node body and a closer handle win, a tap on an edge near its port
+still selects the edge, and a new bend starts only after the finger moves. The
+default is unchanged.
+
+Shift-drag and the Delete key have no touch equivalent. Provide native controls
+next to the Canvas. The [edge editing example](../../vanilla/edge-editing/index.html)
+lists each connection as a toggle button and adds **Delete connection**, which
+calls `editing.deleteEdges(selectedEdgeIds)`. To create or reconnect without a
+drag, use `editing.startConnection` with native selects. For an assistive-technology
+pass, follow [the device check](../concepts/accessibility-and-input.md#check-the-editor-on-a-device).
+
 ## Insert a node into an edge
 
 <a href="../../storybook/?path=/story/edge-split--insert-node" target="_self">Try the edge split and copy the recipe</a>.

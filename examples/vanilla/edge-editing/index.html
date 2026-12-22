@@ -15,11 +15,14 @@
           Turn on edit mode. Select a connection and drag its orange end to
           another port to reconnect it. Drag from a free port to create a
           connection. Shift-drag from the portless Monitor node to connect it.
-          Delete removes the selected connection. Escape cancels a drag. Undo
-          and Redo (Ctrl+Z, Ctrl+Shift+Z) cover connection edits and node moves.
-          Select nodes (click, or Shift+drag a box) to copy, paste or duplicate
-          them with their connections. Drag the purple corner of a selected node
-          to resize it, the purple points of a selected connection to bend it
+          Delete connection, or the Delete key, removes the selected connection.
+          The list below the diagram selects connections without a pointer. On a
+          touch screen, drag from another node's port to Monitor instead of
+          using Shift. Escape cancels a drag. Undo and Redo (Ctrl+Z,
+          Ctrl+Shift+Z) cover connection edits and node moves. Select nodes
+          (click, or Shift+drag a box) to copy, paste or duplicate them with
+          their connections. Drag the purple corner of a selected node to resize
+          it, the purple points of a selected connection to bend it
           (double-click a bend to remove it), double-click a label to rename it,
           and drag palette items onto the diagram. Blue ports send, green ports
           receive, and some ports accept only one connection.
@@ -35,6 +38,7 @@
         <button id="paste" type="button">Paste</button>
         <button id="duplicate" type="button">Duplicate</button>
         <label><input id="snap" type="checkbox" /> Snap to grid</label>
+        <button id="delete" type="button" disabled>Delete connection</button>
         <button id="reset" type="button">Reset connections</button>
         <button id="export" type="button">Export JSON</button>
       </div>
@@ -53,11 +57,13 @@
       <output id="status" aria-live="polite">Viewer mode.</output>
       <div
         id="graph"
+        role="group"
+        aria-describedby="instructions"
         aria-label="Network diagram with ports"
         tabindex="0"
       ></div>
-      <h2>Connections</h2>
-      <ul id="edges"></ul>
+      <h2 id="edges-heading">Connections</h2>
+      <ul id="edges" aria-labelledby="edges-heading"></ul>
       <pre id="json" hidden></pre>
     </main>
   </body>

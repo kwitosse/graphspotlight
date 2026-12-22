@@ -24,6 +24,12 @@ portless node.</li>
 <li>Delete: Delete/Backspace on the focused graph host removes selected edges.</li>
 <li>Escape, pointer cancel, empty canvas or an invalid target change nothing.</li>
 </ul>
+<p>Handles are drawn for a precise pointer and grab within about 10 CSS pixels.
+Set <code>touchHitRadius: 22</code> on both <code>createEdgeEditing</code> and <code>createDiagramTools</code>
+to give fingers a 44 CSS pixel target. Mouse and pen keep <code>hitRadius</code>. In the
+wider area a node body and a closer handle win, a tap on an edge near its port
+still selects the edge, and a new bend starts only after the finger moves. The
+default is unchanged.</p>
 <p>Headless APIs: <code>validateConnection</code>, <code>planReconnect</code>, <code>planCreateEdge</code>,
 <code>planDeleteEdges</code> and <code>commitEdgeEdit</code> (one atomic, version-checked batch).</p>
 <p>Contract and non-goals: spec,

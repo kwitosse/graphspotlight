@@ -40,7 +40,11 @@ import {
   type PortDirection,
   type PortModel
 } from './ports.js'
-import { hasResizeHit } from './resize-handle-claims.js'
+import {
+  hasResizeHit,
+  registerHandleDistance,
+  siblingHandleDistance
+} from './resize-handle-claims.js'
 
 /** Layer registration surface; a `CanvasGraphRenderer` satisfies it. */
 export interface EdgeEditingLayerRegistrar<N = unknown, E = unknown> {
@@ -190,6 +194,13 @@ export interface EdgeEditingOptions<N = unknown, E = unknown> extends Omit<
   readonly handleRadius?: number
   /** Pointer distance that grabs a handle. Default 10. */
   readonly hitRadius?: number
+  /**
+   * Distance that grabs a handle with a touch pointer. Beyond `hitRadius`,
+   * node bodies and closer handles keep priority, and an edge body keeps
+   * priority over a port. Never smaller than
+   * `hitRadius`, which is also the default. Use 22 for a 44 CSS pixel target.
+   */
+  readonly touchHitRadius?: number
   /** Below this zoom, idle pointer handles are hidden and cannot start edits. Default 0. */
   readonly minimumHandleZoom?: number
   /** Opt in to edge auto-pan during a pointer connection. */
@@ -342,6 +353,10 @@ export function createEdgeEditing<N = unknown, E = unknown>(
   }
   const handleRadius = nonNegative(options.handleRadius, 5, 'handleRadius')
   const hitRadius = nonNegative(options.hitRadius, 10, 'hitRadius')
+  const touchHitRadius = Math.max(
+    hitRadius,
+    nonNegative(options.touchHitRadius, hitRadius, 'touchHitRadius')
+  )
   const minimumHandleZoom = nonNegative(
     options.minimumHandleZoom,
     0,
@@ -432,6 +447,34 @@ export function createEdgeEditing<N = unknown, E = unknown>(
       }
     }
     return best
+  }
+
+  /** Extra touch reach, after exact hits, node bodies and closer tools. */
+  const nearestTouch = (at: ScreenPoint) => {
+    if (touchHitRadius <= hitRadius) return null
+    const body = engine?.pick(at)?.type
+    if (body === 'node') return null
+    const endpoint = gestures.reconnect
+      ? nearest(endpointHandles, at, touchHitRadius)
+      : null
+    // A tap on an edge near its port still selects the edge.
+    const port =
+      gestures.create && body !== 'edge'
+        ? nearest(portHandles, at, touchHitRadius)
+        : null
+    // An endpoint sits on its port, so a tie keeps the reconnect gesture.
+    const reach = Math.min(
+      endpoint ? distance(endpoint.point, at) : Infinity,
+      port ? distance(port.point, at) : Infinity
+    )
+    if (
+      reach === Infinity ||
+      siblingHandleDistance(container, controller, at) < reach
+    )
+      return null
+    return endpoint && distance(endpoint.point, at) === reach
+      ? { endpoint, port: null }
+      : { endpoint: null, port }
   }
 
   const endpointKey = (endpoint: ConnectionEndpoint) =>
@@ -798,8 +841,18 @@ export function createEdgeEditing<N = unknown, E = unknown>(
     const at = point(event)
     let next: Gesture | null = null
     let protectedHandle = false
+    const exactEndpoint = gestures.reconnect
+      ? nearest(endpointHandles, at, hitRadius)
+      : null
+    const exactPort = gestures.create
+      ? nearest(portHandles, at, hitRadius)
+      : null
+    const reached =
+      event.pointerType === 'touch' && !exactEndpoint && !exactPort
+        ? nearestTouch(at)
+        : null
     if (gestures.reconnect) {
-      const handle = nearest(endpointHandles, at, hitRadius)
+      const handle = exactEndpoint ?? reached?.endpoint
       if (handle) {
         const edge = engine.store.getEdge(handle.edgeId)
         if (edge && (rules.isEdgeEditable?.(edge) ?? true)) {
@@ -832,7 +885,7 @@ export function createEdgeEditing<N = unknown, E = unknown>(
       }
     }
     if (next === null && gestures.create) {
-      const port = nearest(portHandles, at, hitRadius)
+      const port = exactPort ?? reached?.port
       if (port) {
         // Dragging from an input-only port draws the source end.
         next = {
@@ -1288,6 +1341,17 @@ export function createEdgeEditing<N = unknown, E = unknown>(
       container.addEventListener('pointercancel', onPointerCancel, true)
       container.addEventListener('lostpointercapture', onPointerCancel, true)
       container.addEventListener('keydown', onContainerKeyDown)
+      scope.onCleanup(
+        registerHandleDistance(container, controller, (at) =>
+          Math.min(
+            Infinity,
+            ...[
+              ...(gestures.reconnect ? endpointHandles : []),
+              ...(gestures.create ? portHandles : [])
+            ].map((handle) => distance(handle.point, at))
+          )
+        )
+      )
       // Shared with the optional DOM context menu adapter, without imposing
       // its policy on the editor or the native browser menu.
       const connectionOwners = Symbol.for(
