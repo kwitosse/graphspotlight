@@ -10,10 +10,10 @@ import { bundleNotices } from './bundle-notices.mjs'
 const root = fileURLToPath(new URL('..', import.meta.url))
 const installed = process.argv[3] && path.resolve(process.argv[3])
 const example =
-  installed || path.join(root, 'examples/vanilla/netexplorer-compatibility')
+  installed || path.join(root, 'examples/vanilla/diagram-host-compatibility')
 const outDir = installed
   ? path.join(installed, 'dist')
-  : path.join(root, 'dist/examples/vanilla/netexplorer-compatibility')
+  : path.join(root, 'dist/examples/vanilla/diagram-host-compatibility')
 await build({
   root: example,
   ...(installed

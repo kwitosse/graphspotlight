@@ -454,7 +454,7 @@ function runLabelCases(host: HTMLElement, dpr: number) {
   }
 }
 
-export function runNetExplorerProbe(host: HTMLElement) {
+export function runDiagramHostProbe(host: HTMLElement) {
   return {
     rectangles: resizeProbe(host),
     labels: [runLabelCases(host, 1), runLabelCases(host, 2)]
@@ -464,7 +464,7 @@ export function runNetExplorerProbe(host: HTMLElement) {
 const standalone = document.querySelector<HTMLElement>('#graph')
 if (standalone) {
   document.querySelector('#result')!.textContent = JSON.stringify(
-    runNetExplorerProbe(standalone),
+    runDiagramHostProbe(standalone),
     null,
     2
   )
