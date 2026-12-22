@@ -6,7 +6,8 @@
   "scripts": {
     "build": "vite build",
     "typecheck": "tsc --noEmit",
-    "measure": "node run.mjs"
+    "measure": "node run.mjs",
+    "soak": "node soak.mjs"
   },
   "devDependencies": {
     "@playwright/test": "1.61.1",
