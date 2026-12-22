@@ -67,7 +67,7 @@ and an upright tangent for ordinary edge labels. Exactly vertical paths use
 positioning rules. Renderer-wide `labels.pathLabelOverlap: 'allow'` lets
 eligible native path labels overlap and pass over other eligible paths.
 
-Set these options in each label's style to use the NetExplorer pilot controls.
+Set these options in each label's style to control individual labels.
 
 - `label.rotation: 'along-edge'` uses the geometry's exact midpoint in the
   default placement policy, including when an authored anchor also exists.
