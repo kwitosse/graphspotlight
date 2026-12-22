@@ -20,11 +20,14 @@ SOCIAL = re.compile(rb'(<meta (?:property="og:image"|name="twitter:image") conte
                     rb'https://graphspotlight\.invalid(/social/(?:gallery|dependency-explorer)\.png")')
 FORBIDDEN = re.compile(
     rb"sslip\.io|/workspace/scratch/|/home/(?:agent|graphspotlightci)/|/Users/[^/\s\"']+/|"
-    rb"raw-exports|raw-copies|research/library-exports|graph-tool-research|host-app|"
+    rb"raw-exports|raw-copies|research/library-exports|graph-tool-research|"
     rb"\bkwitosse\b|graphspotlight\.invalid|docs\.example\b|-----BEGIN [A-Z ]*PRIVATE KEY-----|"
     rb"gh[pousr]_[a-z0-9_]{30,}|github_pat_|npm_[a-z0-9]{30,}|npm install @graphspotlight|"
     rb"nunito-sans-|https?://(?:10\.|192\.168\.|172\.(?:1[6-9]|2[0-9]|3[01])\.)\d+\.\d+",
     re.I)
+# Private names are held as digests so this public file does not disclose them.
+HELD_NAMES = {(11, "8acfa4b522224e067cac5052cce3fec8ad1ef0d44ef96320cab71ca0e161c03e")}
+LETTERS = re.compile(rb"[a-z]+")
 SDK_INSTALL = re.compile(
     rb"\b(?:npm\s+(?:install|i|add)|pnpm\s+(?:install|i|add)|yarn\s+add|bun\s+add)"
     rb"[ \t]+[^<\r\n\"'\x60;&]*@graphspotlight", re.I)
@@ -133,13 +136,23 @@ def checksums(tree):
     return "".join(f"{digest(data)}  {name}\n" for name, data in sorted(tree.items())).encode()
 
 
+def held_name(data, names=HELD_NAMES):
+    """Return whether a held name occurs inside any run of letters, ignoring case."""
+    words = set(LETTERS.findall(data.lower()))
+    return any(
+        digest(part) == expected
+        for size, expected in names
+        for part in {word[i:i + size] for word in words for i in range(len(word) - size + 1)}
+    )
+
+
 def scan_markers(name, data, alpha=False):
-    require(not FORBIDDEN.search(data), f"Held marker in {name}")
+    require(not FORBIDDEN.search(data) and not held_name(data), f"Held marker in {name}")
     text = name.endswith(TEXT_SUFFIXES)
     normalized = data
     if text and b"%" in data:
         normalized = unquote_to_bytes(data)
-        require(not FORBIDDEN.search(normalized), f"Encoded marker in {name}")
+        require(not FORBIDDEN.search(normalized) and not held_name(normalized), f"Encoded marker in {name}")
     if alpha and (text or name in {"search", "navigation", "hierarchy"}):
         if b"&" in normalized:
             normalized = unescape(normalized.decode("utf-8", errors="replace")).encode()

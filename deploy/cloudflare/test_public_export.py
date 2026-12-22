@@ -83,3 +83,14 @@ class PublicExportTests(unittest.TestCase):
         self.assertEqual(len(json.loads((prepare.HERE / "synthetic-demo-assets.json").read_bytes())), 13)
         for marker in (b"npm install @graphspotlight/core", b"nunito-sans-italic", b"graphspotlight.invalid"):
             self.assertTrue(export.FORBIDDEN.search(marker))
+
+    def test_held_names_match_inside_words_without_disclosing_them(self):
+        names = {(6, prepare.digest(b"sample"))}
+        for held in (b"Sample", b"runSampleProbe", b"/sample-host/", b"x" * 40 + b"SAMPLE"):
+            self.assertTrue(export.held_name(held, names))
+        for clear in (b"", b"samp le", b"sampl3e", b"simple"):
+            self.assertFalse(export.held_name(clear, names))
+        with patch.object(export.held_name, "__defaults__", (names,)):
+            for data in (b"a sample", b"%73ample"):
+                with self.assertRaisesRegex(ValueError, "marker in page.html"):
+                    export.scan_markers("page.html", data)
