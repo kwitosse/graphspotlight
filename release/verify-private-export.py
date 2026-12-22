@@ -26,7 +26,7 @@ DEPENDENCY_FIELDS = (
 NOTICE = re.compile(r"(^|[./_-])(license|notice|notices|copying)([./_-]|$)", re.I)
 UNSAFE = {
     "private identifiers": (
-        rb"(?<![a-z0-9])(?:kwitosse|graph-tool-research|host-app|host-graphspotlight)(?![a-z0-9])"
+        rb"(?<![a-z0-9])(?:kwitosse|graph-tool-research)(?![a-z0-9])"
         rb"|sslip\.io(?![a-z0-9.-])|(?<![0-9.])194\.164\.194\.141(?![0-9.])"
     ),
     "private filesystem paths": rb"/workspace/scratch/|/Users/[^/\r\n]+/|/home/agent/",
@@ -40,13 +40,26 @@ UNSAFE = {
 }
 SCANNERS = {name: re.compile(pattern, re.I) for name, pattern in UNSAFE.items()}
 
+# Private names are held as digests so this public file does not disclose them.
+HELD_NAMES = {
+    "8acfa4b522224e067cac5052cce3fec8ad1ef0d44ef96320cab71ca0e161c03e",
+    "7b042d41597050d3a681a5246548501efb098a724c03ba3f203b9f62b3325c12",
+}
+WORDS = re.compile(rb"[a-z0-9]+")
+PAIRS = re.compile(rb"(?<![a-z0-9])([a-z0-9]+)-(?=([a-z0-9]+))")
+
 
 def sha256(raw):
     return hashlib.sha256(raw).hexdigest()
 
 
 def findings(content):
-    return [name for name, pattern in SCANNERS.items() if pattern.search(content)]
+    matches = [name for name, pattern in SCANNERS.items() if pattern.search(content)]
+    words = set(WORDS.findall(content.lower()))
+    candidates = words | {b"-".join(pair) for pair in PAIRS.findall(content.lower())}
+    if any(sha256(word) in HELD_NAMES for word in candidates):
+        matches.append("held names")
+    return matches
 
 
 def scan(location, content):

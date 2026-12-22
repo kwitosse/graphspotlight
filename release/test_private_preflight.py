@@ -21,9 +21,18 @@ class PrivatePreflightTests(unittest.TestCase):
     def test_marker_near_misses_do_not_block_neutral_sources(self):
         scan = AUDIT["scan"]
         scan("benign.txt", b"InternetExplorer with an ogmarkup fallback and 194.164.194.1412")
-        for marker in (b"host app", b"Kwitosse", b"@graphspotlight/core", b"ogma"):
+        for marker in (b"Kwitosse", b"@graphspotlight/core", b"ogma"):
             with self.subTest(marker=marker), self.assertRaisesRegex(ValueError, "Public boundary"):
                 scan("disallowed.txt", marker)
+
+    def test_held_names_match_whole_words_and_hyphenated_pairs(self):
+        held = {AUDIT["sha256"](b"sample"), AUDIT["sha256"](b"two-part")}
+        findings = AUDIT["findings"]
+        with patch.dict(findings.__globals__, {"HELD_NAMES": held}):
+            for content in (b"The Sample app", b"x/two-part/y", b"a-two-part"):
+                self.assertEqual(findings(content), ["held names"])
+            for content in (b"samples", b"two part", b"two-parts"):
+                self.assertEqual(findings(content), [])
 
     def test_both_cli_guards_reject_optimized_python(self):
         for name in ("verify-private-export.py", "check-registry-age.py"):

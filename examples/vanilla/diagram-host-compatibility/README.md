@@ -1,9 +1,8 @@
-# host app SDK compatibility
+# Diagram host SDK compatibility
 
 The synthetic probe exercises B1, B2 and B2x through public SDK imports.
-The reading direction follows the accepted host app pilot
-(`2200a9c144dc`, H1–H29 handoff). The old package itself and the
-guest/host Mac comparison remain unverified here.
+Vertical labels read from top to bottom. The old package itself remains
+unverified here.
 
 ```sh
 pnpm build
@@ -53,7 +52,7 @@ The separate GraphSpotlight Vue 2.7 Pilot Alpha.2 archive, build
 `73d8379baf19302a159e0e4155f16ff8bbe33377`, was verified against SHA-256
 `6ad069286de148e6aef59a51e2aeccb5d950ffe268c14884c58faf46c4220e6f`
 and run separately in Chromium. That package painted a vertical along-edge
-label at −90°. The current probe verifies the host app reading direction.
+label at −90°. The current probe verifies the top-to-bottom reading direction.
 
 The archived 45° case measured a 5 CSS pixel text-baseline distance from the
 path midpoint. The same probe measured 4 CSS pixels with the compatibility

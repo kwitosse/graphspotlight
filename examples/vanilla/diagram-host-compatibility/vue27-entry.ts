@@ -4,7 +4,7 @@ import { runDiagramHostProbe } from './src/main.js'
 new Vue({
   render(createElement) {
     return createElement('main', [
-      createElement('h1', 'host app compatibility probe'),
+      createElement('h1', 'Diagram host compatibility probe'),
       createElement('div', {
         ref: 'surface',
         style: { width: '720px', height: '400px' }
