@@ -26,8 +26,8 @@ A future deployment needs its own revision and browser verification.
 
 For current contracts, read [project status](./project-status.html), the
 [API reference](./api/reference/index.html) and the guides together. The
-[unreleased changelog](./changelog.html) is readable on this site. There is no published-version migration guarantee;
-pin a checkout and compare API/guide changes before upgrading. Use the
+[changelog](./changelog.html) is readable on this site. Alpha versions carry no migration guarantee;
+pin an exact version or checkout and compare API/guide changes before upgrading. Use the
 [contribution and support paths](./contributing.html) or the
 [synthetic reproduction guide](./support-reproduction.html) to report a problem;
 a public support contact and response-time promise are not established.
@@ -46,9 +46,9 @@ pnpm release:check
 
 The local gate builds packages, runs units/types/lint/format, verifies
 generated API drift, builds the site, and checks local browser workflows.
-The new repository has a manual verification workflow. No push deploys the
-site or publishes a package. Deployments and public visibility are separate
-release decisions.
+The repository has a manual verification workflow. No push deploys the
+site or publishes a package. Site deployments and npm publications are
+separate release decisions.
 
 The explicit package checks serve different purposes:
 
@@ -70,15 +70,22 @@ Every user-visible change adds a changeset (`pnpm changeset`). To rehearse the
 next fixed-family prerelease from a clean checkout of the committed revision:
 
 ```sh
-pnpm release:candidate -- --expect 0.1.0-alpha.0
+pnpm release:candidate -- --expect 0.1.0-alpha.1
 ```
 
 The output in `dist/release-candidate/` holds the tarballs, their hashes, the
 dependency-ordered publish list and a release-notes draft for review. The
 release check installs these same tarballs and verifies that their SHA-256
 hashes match `artifact-evidence.json` before writing `candidate.json`. The
-versioned manifests exist only in the temporary worktree; `main` keeps `0.0.0`
-until an authorized release PR commits the `changeset version` result.
+versioned manifests exist only in the temporary worktree; `main` keeps `0.0.0`.
+
+Two files on `main` tell the rehearsal what is already on npm:
+`release/published.json` names the last published version and its source
+revision, and the `changesets` list in `.changeset/pre.json` names the changesets
+it contained. The rehearsal advances from that version, includes only newer
+changesets in the release notes and refuses a version that is not newer. After
+each publication, update both files together with the version stated in the docs.
+Keep published changeset files until the prerelease line ends.
 
 Keep the original tested tarballs together. Repacking the same commit can change
 archive bytes and their family fingerprint. The inactive rehearsal template
@@ -90,29 +97,29 @@ review artifact. Inspect a retained candidate locally with:
 node scripts/publish-verified-family.mjs --inspect dist/release-candidate
 ```
 
-A future release needs a separately reviewed handoff that verifies the successful
+Each further release needs a separately reviewed handoff that verifies the successful
 producer, all six approved values and installed-consumer evidence on the original
-bytes before enabling any registry operation. Public repository and npm scope
-control, source and license review, and independent publication approval remain
-open. A retained archive from a private rehearsal stays private.
+bytes before any registry operation. Source and license review and explicit
+publication approval apply to every version. A retained archive from a private
+rehearsal stays private.
 
 ## Recorded release policy
 
 - Library-owned implementation: MIT; preserved third-party licenses and notices
   apply to their own code/assets. Research/reference exports are not relicensed.
-- Existing package namespace: `@graphspotlight/*`; authenticated ownership is still
-  unverified, and unauthenticated 404 responses do not prove availability.
-- Development versions stay `0.0.0`. The planned first registry candidate is a
-  fixed package-family `0.1.0-alpha.0`, after actual release prerequisites.
+- Package namespace: `@graphspotlight/*`. All 23 packages were first published on
+  December 15, 2026 as the fixed family `0.1.0-alpha.0`.
+- Development versions stay `0.0.0`. The next registry candidate is
+  `0.1.0-alpha.1`; it is not published until npm lists it.
 - The root MIT notice retains its original contributor attribution. Verify the
   author and repository fields in each packed manifest against the approved
   public source and retained notices before release.
 - Fixed-family Changesets in `alpha` prerelease mode and the
-  `release:candidate` rehearsal are in place. No registry publication, token
-  creation, OIDC permission change or trusted-publishing setup has been
-  performed. The rehearsal template is inactive.
+  `release:candidate` rehearsal are in place. The repository contains no
+  publishing workflow, and the rehearsal template is inactive.
+  `0.1.0-alpha.0` carries no npm provenance attestation.
 
-A registry release still needs real account/scope access, inspected final
+Each registry release still needs account/scope access, inspected final
 artifacts and an explicit final publish instruction under the repository's
 publishing policy. The prepared Changesets/candidate tooling does not
 substitute for account rights.

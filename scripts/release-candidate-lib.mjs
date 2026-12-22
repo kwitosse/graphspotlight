@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { Buffer } from 'node:buffer'
 import { posix } from 'node:path'
-import { prerelease, valid } from 'semver'
+import { gt, prerelease, valid } from 'semver'
 import {
   mitLicense,
   packageRepositoryMetadata,
@@ -234,11 +234,25 @@ export function parseCandidateArgs(argv) {
   return options
 }
 
+/** Changesets added since the last published prerelease, in the given order. */
+export function pendingChangesets(ids, pre) {
+  const published = new Set(pre.changesets ?? [])
+  const missing = [...published].filter((id) => !ids.includes(id))
+  assert.deepEqual(
+    missing,
+    [],
+    `Published changesets must be kept: ${missing.join(', ')}`
+  )
+  const pending = ids.filter((id) => !published.has(id))
+  assert.ok(pending.length > 0, 'No unpublished changesets to release')
+  return pending
+}
+
 /**
  * Verify the versioned (pre-pack) workspace manifests: the fixed family moved
  * together from its initial version to a prerelease on the configured tag.
  */
-export function checkVersionedFamily({ family, pre, expected }) {
+export function checkVersionedFamily({ family, pre, expected, published }) {
   const { version } = family
   assert.ok(
     prerelease(version)?.[0] === pre?.tag,
@@ -246,6 +260,11 @@ export function checkVersionedFamily({ family, pre, expected }) {
   )
   if (expected !== undefined)
     assert.equal(version, expected, `Expected candidate ${expected}`)
+  if (published !== undefined)
+    assert.ok(
+      gt(version, published),
+      `Candidate ${version} must be newer than the published ${published}`
+    )
   for (const [name, initial] of Object.entries(pre.initialVersions ?? {}))
     assert.notEqual(initial, version, `${name} was not versioned`)
   return version

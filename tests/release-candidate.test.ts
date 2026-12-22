@@ -12,6 +12,7 @@ import {
   checkVersionedFamily,
   contentDigest,
   parseCandidateArgs,
+  pendingChangesets,
   publishOrder,
   renderCandidateReadme,
   verifyPublicReleaseRepository,
@@ -482,6 +483,32 @@ describe('release candidate rehearsal', () => {
         expected: '0.1.0-alpha.1'
       })
     ).toThrow('Expected candidate')
+  })
+
+  it('refuses to reuse or precede the published version', () => {
+    const next = '0.1.0-alpha.1'
+    expect(
+      checkVersionedFamily({
+        family: { version: next },
+        pre,
+        published: version
+      })
+    ).toBe(next)
+    for (const published of [version, next])
+      expect(() =>
+        checkVersionedFamily({ family: { version }, pre, published })
+      ).toThrow('must be newer than the published')
+  })
+
+  it('releases only changesets added after the published version', () => {
+    const released = { ...pre, changesets: ['first'] }
+    expect(pendingChangesets(['first', 'second'], released)).toEqual(['second'])
+    expect(() => pendingChangesets(['first'], released)).toThrow(
+      'No unpublished changesets'
+    )
+    expect(() => pendingChangesets(['second'], released)).toThrow(
+      'Published changesets must be kept: first'
+    )
   })
 
   it('requires exact family pins and every tarball', () => {

@@ -1,6 +1,6 @@
 // Rehearse a fixed-family prerelease from a clean checkout without publishing.
 //
-//   pnpm release:candidate [outDir] [--expect 0.1.0-alpha.0] [--ref HEAD]
+//   pnpm release:candidate [outDir] [--expect 0.1.0-alpha.1] [--ref HEAD]
 //                          [--skip-consumer] [--allow-dirty]
 //                          [--public-release | --public-repository https://github.com/OWNER/REPO]
 //
@@ -36,6 +36,7 @@ import {
   checkVersionedFamily,
   contentDigest,
   parseCandidateArgs,
+  pendingChangesets,
   publishOrder,
   renderCandidateReadme,
   verifyPublicReleaseRepository,
@@ -97,17 +98,30 @@ try {
   assert.equal(pre.mode, 'pre', 'Changesets must be in prerelease mode')
   const changesetFiles = (await readdir(path.join(wt, '.changeset')))
     .filter((name) => name.endsWith('.md') && name !== 'README.md')
+    .map((name) => name.slice(0, -3))
     .sort()
-  assert.ok(changesetFiles.length > 0, 'No changesets to release')
   const changesets = []
-  for (const name of changesetFiles) {
+  for (const id of pendingChangesets(changesetFiles, pre)) {
+    const name = `${id}.md`
     const text = await readFile(path.join(wt, '.changeset', name), 'utf8')
     const match = /^---\n([\s\S]*?)\n---\n([\s\S]*)$/.exec(text)
     assert.ok(match, `${name}: missing changeset front matter`)
-    changesets.push({ id: name.slice(0, -3), summary: match[2].trim() })
+    changesets.push({ id, summary: match[2].trim() })
   }
 
-  step('versioning the fixed family with Changesets')
+  // Source manifests keep the development version, so Changesets needs the last
+  // published version to advance the prerelease counter instead of reusing it.
+  const published = JSON.parse(
+    await readFile(path.join(wt, 'release/published.json'), 'utf8')
+  )
+  for (const folder of await readdir(path.join(wt, 'packages'))) {
+    const file = path.join(wt, 'packages', folder, 'package.json')
+    const manifest = JSON.parse(await readFile(file, 'utf8'))
+    manifest.version = published.version
+    await writeFile(file, JSON.stringify(manifest, null, 2) + '\n')
+  }
+
+  step(`versioning the fixed family with Changesets after ${published.version}`)
   run('pnpm', ['exec', 'changeset', 'version'], wt)
   const manifests = []
   for (const folder of (await readdir(path.join(wt, 'packages'))).sort()) {
@@ -130,7 +144,8 @@ try {
     pre: JSON.parse(
       await readFile(path.join(wt, '.changeset/pre.json'), 'utf8')
     ),
-    expected: options.expect
+    expected: options.expect,
+    published: published.version
   })
   step(`candidate version ${version} (dist-tag "${pre.tag}")`)
 
