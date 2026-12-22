@@ -26,7 +26,7 @@ A future deployment needs its own revision and browser verification.
 
 For current contracts, read [project status](./project-status.html), the
 [API reference](./api/reference/index.html) and the guides together. The
-[changelog](./changelog.html) is readable on this site. Alpha versions carry no migration guarantee;
+[unreleased changelog](./changelog.html) is readable on this site. Alpha versions carry no migration guarantee;
 pin an exact version or checkout and compare API/guide changes before upgrading. Use the
 [contribution and support paths](./contributing.html) or the
 [synthetic reproduction guide](./support-reproduction.html) to report a problem;

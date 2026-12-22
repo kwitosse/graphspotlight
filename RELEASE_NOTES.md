@@ -89,7 +89,7 @@ coverage, scenario variance and broader GPU/performance acceptance remain open.
 Browser automation, a small synthetic fixture or a successful export does not
 close those gates.
 
-## Compatibility and versioning
+## Compatibility preparation (unreleased)
 
 Before the public alpha, SDK workspace builds shared `0.0.0`. The release
 gate rejects a partial family version bump or an independently pinned internal
