@@ -75,7 +75,8 @@ output {
   overflow-wrap: anywhere;
 }
 @media (pointer: coarse) {
-  button {
+  /* The ID keeps this above the shared 40px example buttons on the site. */
+  :is(.toolbar, .palette, #edges) button {
     min-height: 44px;
   }
 }
