@@ -1,6 +1,6 @@
 """Exercise the post-deployment check without contacting production."""
 import unittest
-from unittest.mock import Mock, patch
+from unittest.mock import Mock, call, patch
 
 import check_live
 import test_prepare
@@ -48,3 +48,24 @@ class LiveCheckTests(unittest.TestCase):
                 overrides = {route: (status, body, changes)}
                 with self.assertRaisesRegex(ValueError, error):
                     check_live.smoke(site)
+
+
+class PropagationTests(unittest.TestCase):
+    @patch("time.sleep", autospec=True)
+    @patch("builtins.print")
+    @patch("check_live.smoke", autospec=True)
+    def test_repeats_the_whole_check_until_it_passes(self, smoke, _print, sleep):
+        smoke.side_effect = [ValueError("Unexpected headers"), ConnectionResetError(), None]
+        check_live.wait_until_live("site", attempts=5, delay=7)
+        self.assertEqual(smoke.call_args_list, [call("site")] * 3)
+        self.assertEqual(sleep.call_args_list, [call(7)] * 2)
+
+    @patch("time.sleep", autospec=True)
+    @patch("builtins.print")
+    @patch("check_live.smoke", autospec=True)
+    def test_persistent_mismatch_still_fails(self, smoke, _print, sleep):
+        smoke.side_effect = ValueError("Unexpected bytes")
+        with self.assertRaisesRegex(ValueError, "Unexpected bytes"):
+            check_live.wait_until_live("site", attempts=3, delay=7)
+        self.assertEqual(smoke.call_count, 3)
+        self.assertEqual(sleep.call_count, 2)
