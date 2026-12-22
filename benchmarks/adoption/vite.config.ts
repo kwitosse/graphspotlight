@@ -17,9 +17,14 @@ export default defineConfig({
         'browser.js'
       ),
       ...Object.fromEntries(
-        ['core', 'engine', 'interactions', 'layouts', 'renderer'].map(
-          (name) => [`@graphspotlight/${name}`, packageEntry(name)]
-        )
+        [
+          'core',
+          'engine',
+          'interactions',
+          'layouts',
+          'renderer-webgl',
+          'renderer'
+        ].map((name) => [`@graphspotlight/${name}`, packageEntry(name)])
       )
     }
   },
@@ -33,7 +38,8 @@ export default defineConfig({
         graphora: fileURLToPath(new URL('./graphora.html', import.meta.url)),
         sigma: fileURLToPath(new URL('./sigma.html', import.meta.url)),
         cytoscape: fileURLToPath(new URL('./cytoscape.html', import.meta.url)),
-        control: fileURLToPath(new URL('./control.html', import.meta.url))
+        control: fileURLToPath(new URL('./control.html', import.meta.url)),
+        soak: fileURLToPath(new URL('./soak.html', import.meta.url))
       }
     }
   }
