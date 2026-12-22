@@ -118,10 +118,31 @@ application layer.
 
 ## Touch
 
-Touch behavior is not complete yet. Applications should decide whether a graph
-surface owns page scroll, one-finger pan, node drag, long press, and pinch zoom.
-Examples may use `touch-action: none` when the graph intentionally owns the
-gesture surface.
+Applications decide whether a graph surface owns page scroll, one-finger pan,
+node drag, long press, and pinch zoom. Examples may use `touch-action: none`
+when the graph intentionally owns the gesture surface. [Touch ownership](./interactions.md)
+
+Editing handles are small. Opt into [a larger touch area](../guides/editing.md#touch-and-controls-without-a-pointer)
+for fingers and offer native controls for actions that need a modifier key.
+
+## Check the editor on a device
+
+Automated tests cover Chromium with synthetic touch events, DOM names, focus and
+keyboard activation. They do not show how a finger, a trackpad, or a screen
+reader behaves. Run these tasks in the [edge editing example](../../vanilla/edge-editing/index.html)
+and record the device, operating system, browser and assistive technology with
+their versions, plus what you saw or heard.
+
+| Check                       | Task                                                                                           | Expected                                                                                   |
+| --------------------------- | ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| Finger, iOS and Android     | Select a connection, drag its orange end to another port, then undo.                           | The handle is easy to hit, the page does not scroll, and one undo restores the edge.       |
+| Finger, iOS and Android     | Resize a node, add a bend, double-tap the bend, then double-tap a node to rename it.           | Each action happens once. The browser does not zoom, and the keyboard opens for the name.  |
+| Finger, iOS and Android     | Drag **Switch** onto the diagram. Pinch and pan the diagram.                                   | One node is added. Pinch zooms the graph around the fingers without selecting anything.    |
+| Trackpad                    | Pinch and scroll with two fingers over the graph, then outside it.                             | The graph zooms over its surface and the page keeps its own scroll elsewhere.              |
+| VoiceOver, TalkBack or NVDA | Select a connection in the list, activate **Delete connection**, then **Undo**.                | Name, pressed state, deletion and undo are announced, and focus stays in a useful place.   |
+| VoiceOver, TalkBack or NVDA | Enter the diagram group, then leave it.                                                        | The group name and instructions are read, and normal reading resumes outside.              |
+| VoiceOver or TalkBack       | Activate **Switch** in the palette with a double-tap.                                          | A node is added. If the status says nothing changed, report the screen reader and browser. |
+| Hardware keyboard on tablet | Reach the list with Tab, press Space, then use **Delete connection** and the undo key binding. | Focus stays visible and the same row is selected.                                          |
 
 ## Minimap
 

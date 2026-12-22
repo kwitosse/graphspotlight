@@ -63,3 +63,20 @@ output {
   cursor: grab;
   touch-action: none;
 }
+
+#edges {
+  display: grid;
+  gap: 4px;
+  padding: 0;
+  list-style: none;
+}
+#edges button {
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+@media (pointer: coarse) {
+  /* The ID keeps this above the shared 40px example buttons on the site. */
+  :is(.toolbar, .palette, #edges) button {
+    min-height: 44px;
+  }
+}
