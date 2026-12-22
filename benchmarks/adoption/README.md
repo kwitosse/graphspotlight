@@ -106,6 +106,36 @@ Options: `--libraries graphora,sigma,cytoscape`, `--layout preset,worker`,
   p95 stays `null` below 20 measured samples. Failed, aborted and warm-up
   samples stay in the JSONL.
 
+## Long-session soak
+
+`soak.mjs` checks whether repeated use accumulates resources. Each cycle adds
+nodes and edges, writes labels that were never used before, runs a Worker force
+layout, picks, selects, pans and zooms, filters, groups and restores the source
+graph.
+
+```bash
+pnpm build && pnpm --dir benchmarks/adoption build
+node benchmarks/adoption/soak.mjs                     # new view every cycle
+node benchmarks/adoption/soak.mjs --mode session      # one view for all cycles
+node benchmarks/adoption/soak.mjs --renderer webgl --nodes 300
+node benchmarks/adoption/soak.mjs --mode session --minutes 60 \
+  --max-heap-kib-per-cycle 4 --out soak.json
+node benchmarks/adoption/soak.mjs --inject-leak       # must exit 1
+```
+
+The default 40 cycles take about a minute. After every cycle the runner forces
+garbage collection and records V8 heap, DOM nodes, listeners, Workers and host
+children. It exits 1 when, after `--warmup` cycles, a count rises above its
+first settled value, the median pairwise heap slope exceeds
+`--max-heap-kib-per-cycle`, or anything survives the final dispose.
+`--inject-leak` retains a snapshot, a graph copy and a listener per cycle to
+prove that the check can fail.
+
+The result covers JavaScript heap and browser objects in Chromium. It does not
+measure GPU memory, decoded images, frame rate, heat or battery. `cycleMs` is
+context only: on a shared or GPU-less host it says nothing about user devices,
+and WebGL there runs in SwiftShader. Speed claims need a physical device.
+
 ## Fairness notes
 
 - Sigma renders through WebGL2. Headless Chromium here uses SwiftShader
@@ -132,6 +162,8 @@ Options: `--libraries graphora,sigma,cytoscape`, `--layout preset,worker`,
 - `src/common.ts`: page protocol (`window.__ADOPTION__`), budget, boundaries.
 - `src/graphora.ts`, `src/sigma.ts`, `src/cytoscape.ts`: one page per library.
 - `src/transfer.ts`, `src/echo-worker.ts`: Worker payload replay probe.
+- `soak.mjs`, `soak-analysis.mjs`, `src/soak.ts`: long-session soak; the verdict
+  is unit-tested in `tests/adoption-soak.test.ts`.
 - `run.mjs`: runner. `summarize.mjs`: Markdown tables. `stats.mjs`: summaries
   (unit-tested in `tests/adoption-benchmark.test.ts`).
 - `results/`: dated raw JSONL behind the published report.
