@@ -9,7 +9,7 @@ identifies the Git snapshot used for the reconstruction.
 Two package fixes are planned for `0.1.0-alpha.1`: `syncTouchAction()` for live
 touch ownership in Interactions, and engine views that stay synchronized after a
 store observer throws in Core and Engine. See the
-[release notes](RELEASE_NOTES.md#unreleased-next-alpha).
+[release notes](RELEASE_NOTES.md).
 
 The [audited source snapshot][main] includes website and documentation
 updates after the [source revision used for the first public alpha][alpha-source].
