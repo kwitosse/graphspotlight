@@ -6,9 +6,10 @@ identifies the Git snapshot used for the reconstruction.
 
 ## Unreleased
 
-Two package fixes are planned for `0.1.0-alpha.1`: `syncTouchAction()` for live
-touch ownership in Interactions, and engine views that stay synchronized after a
-store observer throws in Core and Engine. See the
+Two package fixes and one new option are planned for `0.1.0-alpha.1`:
+`syncTouchAction()` for live touch ownership in Interactions, engine views that
+stay synchronized after a store observer throws in Core and Engine, and the
+opt-in `touchHitRadius` for larger touch targets in Editing. See the
 [notes for the next alpha](RELEASE_NOTES.md).
 
 The [audited source snapshot][main] includes website and documentation
