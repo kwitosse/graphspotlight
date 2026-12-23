@@ -99,8 +99,12 @@ export interface GraphImageExportOptions {
   readonly scope?: 'viewport' | 'graph' | 'selection'
   readonly nodeIds?: readonly GraphId[]
   readonly edgeIds?: readonly GraphId[]
-  /** World-to-CSS scale for cropped graph/selection export; defaults to live zoom. */
-  readonly scale?: number
+  /**
+   * World-to-CSS scale for cropped graph/selection export; defaults to live
+   * zoom. `'fit'` uses 1, or the largest smaller scale that stays within
+   * `maxDimension` and `maxPixels`, so a large graph exports without an error.
+   */
+  readonly scale?: number | 'fit'
   readonly pixelRatio?: number
   readonly padding?: number
   readonly backgroundColor?: string

@@ -1,7 +1,7 @@
 {
   "provenance": {
     "repository": "https://github.com/kwitosse/graphspotlight",
-    "revision": "sha256:b83af818f6f0b24ae236524658d5bcdbdfeddd0a02dd7bf2ff5e44ad92854f78",
+    "revision": "sha256:39969a181bf94fa059d403aafdcb92340349e9df0219b1cccc197c1ffcad8432",
     "license": "MIT",
     "licensePath": "LICENSE",
     "licenseSha256": "184b9a4a778f5003c2d1942a06944baee0ceab337ab54ae1d5073c16fd6499ab",
@@ -88,7 +88,7 @@
       "license": "MIT",
       "description": "GraphSpotlight: Framework-independent graph orchestration and lifecycle",
       "manifestPath": "packages/engine/package.json",
-      "manifestSha256": "9699af28d8ac40de79ed00c430a698127f94bd094e1570ee84f7cfb957fbe7b3"
+      "manifestSha256": "66c8d9afcb733e291accc7df5530d970c04aa344fae469c39ee5ef01585894eb"
     },
     {
       "name": "@graphspotlight/export-browser",
@@ -152,7 +152,7 @@
       "license": "MIT",
       "description": "GraphSpotlight: Thin React bindings for the GraphSpotlight engine",
       "manifestPath": "packages/react/package.json",
-      "manifestSha256": "305ba46b90e272b71d52c7e1fd885f2c057fe2e25ed4e7830683cc6cba780444"
+      "manifestSha256": "af14759fc0042cc7527a1b27eced8a30fe396d0c15836034ab63e809b884b26c"
     },
     {
       "name": "@graphspotlight/renderer-webgl",
@@ -192,7 +192,7 @@
       "license": "MIT",
       "description": "GraphSpotlight: Thin Vue 3 bindings for the GraphSpotlight engine",
       "manifestPath": "packages/vue/package.json",
-      "manifestSha256": "1952faa63daf29c78903a7082483e53d25188b10e18d37244852f2e6ed0ad5e3"
+      "manifestSha256": "be004e703c0ffe75f98d71bf2573127a1df84d54e603fc3b35d8df5163c94f35"
     }
   ],
   "dependencies": [

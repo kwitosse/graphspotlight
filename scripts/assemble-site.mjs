@@ -7,6 +7,7 @@ import { standaloneDemos } from './storybook-inventory.mjs'
 import { applyApiAppearance } from './api-appearance.mjs'
 import { appearanceHead } from './product-appearance-head.mjs'
 import { renderDemoContext } from './demo-context.mjs'
+import { writeSiteAgentDocs } from './agent-docs.mjs'
 import { writeHome } from './site-home.mjs'
 import { applySiteMetadata } from './site-metadata.mjs'
 import { createRootRecoveryPage } from './recovery-page.mjs'
@@ -348,6 +349,7 @@ const sourceViewers = await writeSourceViewers({
 process.stdout.write(`Rendered ${sourceViewers} source viewer pages\n`)
 await writeFile(path.join(output, 'revision.txt'), `${revision}\n`)
 await writeHome(output)
+await writeSiteAgentDocs(output)
 await applySiteMetadata(output, root)
 
 process.stdout.write(`Assembled standalone site in ${output}\n`)

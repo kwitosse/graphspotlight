@@ -1,0 +1,174 @@
+import { existsSync, readFileSync } from 'node:fs'
+import path from 'node:path'
+import ts from 'typescript'
+import { describe, expect, it } from 'vitest'
+import * as core from '@graphspotlight/core'
+import * as engine from '@graphspotlight/engine'
+import * as interactions from '@graphspotlight/interactions'
+import * as layouts from '@graphspotlight/layouts'
+import * as react from '@graphspotlight/react'
+import * as renderer from '@graphspotlight/renderer'
+import { guidePackages, renderAgentDocs } from '../scripts/agent-docs.mjs'
+
+const modules: Record<string, object> = {
+  core,
+  engine,
+  interactions,
+  layouts,
+  react,
+  renderer
+}
+
+// What the recipes expect from the app around them.
+const prelude = `
+import * as React from 'react'
+import type { GraphEngine } from '@graphspotlight/engine'
+import type { CanvasGraphRenderer as Renderer } from '@graphspotlight/renderer'
+import type { GraphRef } from '@graphspotlight/react'
+declare global {
+  interface Service { id: string; name: string; team: string; status: 'ok' | 'slow' | 'down' }
+  interface Call { requests: number }
+  interface Person { id: string; name: string; role: string; managerId: string | null }
+  type ReadonlyGraph = {
+    nodes: { id: string; label: string; data: Service }[]
+    edges: { id: string; source: string; target: string; data: Call }[]
+  }
+  const services: Service[]
+  const people: Person[]
+  const graph: ReadonlyGraph
+  const more: ReadonlyGraph
+  const engine: GraphEngine<Service, Call>
+  const renderer: Renderer<Service, Call>
+  const container: HTMLElement
+  const dark: boolean
+  const team: string | undefined
+  const collapsed: ReadonlySet<string>
+  const parentOf: Map<string, string>
+  const view: React.RefObject<GraphRef<Service, Call> | null>
+  const openDetails: (id: unknown, data: unknown) => void
+  const highlightNeighbors: (id: string | null) => void
+  const useState: typeof React.useState
+  const useMemo: typeof React.useMemo
+}
+`
+const ambient = {
+  "'@graphspotlight/react'": [
+    'Graph',
+    'GraphCompanion',
+    'GraphRef',
+    'GraphStyleRules',
+    'GraphViewFilter'
+  ],
+  "'@graphspotlight/engine'": ['createGraphEngine'],
+  "'@graphspotlight/interactions'": ['attachGraphInput'],
+  "'@graphspotlight/renderer'": ['CanvasGraphRenderer', 'GRAPHORA_DARK_THEME']
+}
+
+/** Makes one snippet a module, with the imports that its text leaves out. */
+function recipeModule(code: string): string {
+  const missing = Object.entries(ambient).map(([from, names]) => {
+    const used = names.filter(
+      (name) =>
+        new RegExp(`\\b${name}\\b`).test(code) &&
+        !new RegExp(`import[^']*\\b${name}\\b[^']*'`).test(code)
+    )
+    return used.length ? `import { ${used.join(', ')} } from ${from}\n` : ''
+  })
+  // A snippet shows JSX after its constants without a wrapper.
+  return (
+    missing.join('') + code.replace(/^;?<Graph/gm, ';<Graph') + '\nexport {}\n'
+  )
+}
+
+describe('guide for coding assistants', () => {
+  it('ships the current text in every package that lists it', async () => {
+    const { guide } = await renderAgentDocs()
+    for (const name of guidePackages) {
+      expect(readFileSync(`packages/${name}/GUIDE.md`, 'utf8')).toBe(guide)
+      expect(
+        JSON.parse(readFileSync(`packages/${name}/package.json`, 'utf8')).files
+      ).toContain('GUIDE.md')
+    }
+  })
+
+  it('imports only names that the packages export', async () => {
+    const { guide } = await renderAgentDocs()
+    const imports = [
+      ...guide.matchAll(
+        /import (type )?\{([^}]+)\} from '@graphspotlight\/([\w-]+)'/g
+      )
+    ]
+    expect(imports.length).toBeGreaterThan(10)
+    for (const [, typeOnly, names, name] of imports) {
+      if (typeOnly) continue
+      for (const item of names!.split(',').map((part) => part.trim())) {
+        if (item === '' || item.startsWith('type ')) continue
+        expect(modules[name!], `${item} from ${name}`).toHaveProperty(item)
+      }
+    }
+  })
+
+  it('has recipes that type-check', () => {
+    const recipes = [
+      ...readFileSync('docs/guides/common-tasks.md', 'utf8').matchAll(
+        /^## (.+)$|^```(tsx?)\n([\s\S]*?)^```$/gm
+      )
+    ]
+    const files = new Map([[path.resolve('tests/recipes/prelude.ts'), prelude]])
+    let title = ''
+    for (const [, heading, , code] of recipes) {
+      if (heading) title = heading
+      else if (code)
+        files.set(
+          path.resolve(`tests/recipes/${files.size} ${title}.tsx`),
+          recipeModule(code)
+        )
+    }
+    expect(files.size).toBeGreaterThan(15)
+    const options: ts.CompilerOptions = {
+      strict: true,
+      noEmit: true,
+      skipLibCheck: true,
+      target: ts.ScriptTarget.ES2022,
+      module: ts.ModuleKind.ESNext,
+      moduleResolution: ts.ModuleResolutionKind.Bundler,
+      jsx: ts.JsxEmit.ReactJSX,
+      types: [],
+      paths: Object.fromEntries(
+        Object.keys(modules).map((name) => [
+          `@graphspotlight/${name}`,
+          [path.resolve(`packages/${name}/src/index.ts`)]
+        ])
+      )
+    }
+    const host = ts.createCompilerHost(options)
+    const { fileExists, readFile, getSourceFile } = host
+    host.fileExists = (file) => files.has(file) || fileExists(file)
+    host.readFile = (file) => files.get(file) ?? readFile(file)
+    host.getSourceFile = (file, ...rest) =>
+      files.has(file)
+        ? ts.createSourceFile(file, files.get(file)!, ts.ScriptTarget.ES2022)
+        : getSourceFile(file, ...rest)
+    const program = ts.createProgram([...files.keys()], options, host)
+    const problems = [...files.keys()].flatMap((file) => {
+      const source = program.getSourceFile(file)
+      return [
+        ...program.getSyntacticDiagnostics(source),
+        ...program.getSemanticDiagnostics(source)
+      ].map(
+        ({ messageText }) =>
+          `${path.basename(file)}: ${ts.flattenDiagnosticMessageText(messageText, ' ')}`
+      )
+    })
+    expect(problems).toEqual([])
+  }, 60_000)
+
+  it('works without the repository', async () => {
+    const { guide, index, pages } = await renderAgentDocs()
+    for (const text of [guide, index]) {
+      expect(text).not.toMatch(/^<<< /m)
+      expect(text).not.toMatch(/\]\((?!https:|#)/)
+    }
+    for (const page of pages) expect(existsSync(`docs/${page}.md`)).toBe(true)
+  })
+})
