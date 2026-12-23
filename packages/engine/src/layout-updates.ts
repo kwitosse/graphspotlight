@@ -3,7 +3,7 @@ import {
   createIncrementalLayout,
   createLocalInsertionLayout,
   LocalInsertionFailure
-} from '@graphspotlight/layouts'
+} from '@graphspotlight/layouts/runtime'
 import { worldToScreen } from '@graphspotlight/renderer'
 import {
   installGraphExtension,

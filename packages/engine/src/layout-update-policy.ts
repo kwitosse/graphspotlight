@@ -3,14 +3,16 @@ import type {
   NeighborPlacementContext,
   Unsubscribe
 } from '@graphspotlight/core'
+import type {
+  LocalInsertionOptions,
+  LocalInsertionReport,
+  IncrementalLayoutOptions
+} from '@graphspotlight/layouts'
 import {
   createIncrementalLayout,
   createLocalInsertionLayout,
-  DEFAULT_LOCAL_INSERTION_LIMITS,
-  type LocalInsertionOptions,
-  type LocalInsertionReport,
-  type IncrementalLayoutOptions
-} from '@graphspotlight/layouts'
+  DEFAULT_LOCAL_INSERTION_LIMITS
+} from '@graphspotlight/layouts/runtime'
 import {
   normalizePadding,
   type CreateLayoutGeometryOptions

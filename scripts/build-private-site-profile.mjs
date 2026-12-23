@@ -44,12 +44,20 @@ const result = await build({
   mode: 'production',
   base: './',
   resolve: {
-    alias: Object.fromEntries(
-      ['core', 'engine', 'interactions', 'layouts', 'renderer'].map((name) => [
-        `@graphspotlight/${name}`,
-        path.join(root, 'packages', name, 'dist/index.js')
-      ])
-    )
+    alias: {
+      '@graphspotlight/layouts/runtime': path.join(
+        root,
+        'packages/layouts/dist/runtime.js'
+      ),
+      ...Object.fromEntries(
+        ['core', 'engine', 'interactions', 'layouts', 'renderer'].map(
+          (name) => [
+            `@graphspotlight/${name}`,
+            path.join(root, 'packages', name, 'dist/index.js')
+          ]
+        )
+      )
+    }
   },
   plugins: [
     { name: 'private-site-profile-csp', transformIndexHtml: addProfilePolicy },

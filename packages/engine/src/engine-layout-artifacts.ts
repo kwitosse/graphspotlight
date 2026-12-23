@@ -7,11 +7,11 @@ import {
   rebaseLayoutGeometry,
   layoutProvenanceEquals
 } from './layout-geometry.js'
-import {
-  type LayoutGeometrySnapshot,
-  freezeLayoutGeometrySnapshot,
-  type LayoutResult
+import type {
+  LayoutGeometrySnapshot,
+  LayoutResult
 } from '@graphspotlight/layouts'
+import { freezeLayoutGeometrySnapshot } from '@graphspotlight/layouts/runtime'
 import { assertActive } from './engine-lifecycle-events.js'
 import {
   getEvaluatedStyles,

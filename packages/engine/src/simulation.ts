@@ -1,13 +1,13 @@
 import type { GraphId, InternalGraphId, Point } from '@graphspotlight/core'
-import {
-  validateSimulationFrame,
-  type LayoutInput,
-  type LayoutNodePosition,
-  type SimulationContext,
-  type SimulationFrame,
-  type SimulationSession,
-  type SimulationSource
+import type {
+  LayoutInput,
+  LayoutNodePosition,
+  SimulationContext,
+  SimulationFrame,
+  SimulationSession,
+  SimulationSource
 } from '@graphspotlight/layouts'
+import { validateSimulationFrame } from '@graphspotlight/layouts/runtime'
 import type { GraphAnimationScheduler } from './animation.js'
 
 export type GraphSimulationStatus =

@@ -144,7 +144,7 @@
       "license": "MIT",
       "description": "GraphSpotlight: CPU graph layouts and browser worker adapters",
       "manifestPath": "packages/layouts/package.json",
-      "manifestSha256": "9509bdefb90ca2f7b952caed5443244071580d2ea12a4fe99082a5e3c1ee389a"
+      "manifestSha256": "3b218efd9d861a8f949fd90bec60c02cbb97437d714e50434603617166e50b1b"
     },
     {
       "name": "@graphspotlight/react",

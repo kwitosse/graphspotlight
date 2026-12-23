@@ -10,6 +10,7 @@ import {
 import path from 'node:path'
 import { tmpdir } from 'node:os'
 import { fileURLToPath, URL } from 'node:url'
+import * as esbuild from 'esbuild'
 import { build, type Rollup } from 'vite'
 import {
   checkSideEffectManifests,
@@ -38,6 +39,10 @@ async function bundle(code: string) {
           {
             find: '@graphspotlight/layouts/browser',
             replacement: path.join(root, 'packages/layouts/dist/browser.js')
+          },
+          {
+            find: '@graphspotlight/layouts/runtime',
+            replacement: path.join(root, 'packages/layouts/dist/runtime.js')
           },
           ...['core', 'engine', 'renderer', 'layouts', 'interactions'].map(
             (folder) => ({
@@ -70,6 +75,51 @@ describe('on-demand engine modules', () => {
     for (const file of ['force.js', 'obstacle-router.js']) {
       expect(holding(file)).toHaveLength(1)
       expect(initial.has(holding(file)[0]!.fileName)).toBe(false)
+    }
+  }, 30_000)
+
+  it('keeps them out of the first chunk of esbuild and the Angular CLI', async () => {
+    const { metafile } = await esbuild.build({
+      stdin: {
+        contents:
+          "import { createGraphEngine, startInitialLayout } from '@graphspotlight/engine'\n" +
+          "import { Graph } from '@graphspotlight/react'\n" +
+          'globalThis.app = [Graph, () => startInitialLayout(createGraphEngine())]',
+        resolveDir: path.join(root, 'packages/react'),
+        sourcefile: 'main.js'
+      },
+      bundle: true,
+      splitting: true,
+      format: 'esm',
+      outdir: 'out',
+      write: false,
+      metafile: true,
+      // Resolve the built packages, not the source paths of this workspace.
+      tsconfigRaw: {},
+      external: ['react']
+    })
+    const { outputs } = metafile
+    const initial = new Set<string>()
+    const visit = (file: string) => {
+      if (initial.has(file) || !outputs[file]) return
+      initial.add(file)
+      for (const { path: next, kind } of outputs[file].imports)
+        if (kind !== 'dynamic-import') visit(next)
+    }
+    visit(
+      Object.keys(outputs).find((file) =>
+        outputs[file]!.entryPoint?.endsWith('main.js')
+      )!
+    )
+    expect(initial.size).toBeGreaterThan(0)
+    for (const name of ['force.js', 'obstacle-router.js']) {
+      const holding = Object.keys(outputs).filter((file) =>
+        Object.keys(outputs[file]!.inputs).some((id) =>
+          id.endsWith(`layouts/dist/${name}`)
+        )
+      )
+      expect(holding).toHaveLength(1)
+      expect(initial.has(holding[0]!)).toBe(false)
     }
   }, 30_000)
 })
