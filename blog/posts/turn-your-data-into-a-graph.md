@@ -152,7 +152,7 @@ Take a ticket export with the columns `ticket`, `summary` and `blocked by`. None
 
 Spelling counts as well. `Booking service` and `Booking Service` are two nodes. If a table has no header, its first row can be mistaken for one, so add `from,to` on top.
 
-Of Mermaid, only flowcharts are supported. A sequence diagram is currently read as plain text and gives you a few nonsense nodes instead of an error.
+Of Mermaid, only flowcharts are supported. Paste a sequence diagram and you get a message saying so, while the last readable graph stays on screen.
 
 The page draws up to 2,000 nodes and 6,000 edges and reads up to one million characters. These are limits of the playground, not of the library.
 
