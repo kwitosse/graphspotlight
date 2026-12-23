@@ -147,6 +147,9 @@ test('one appearance choice follows a visitor between demos and tools', async ({
 for (const path of [
   'angular/basic',
   'svelte/basic',
+  'angular/building-blocks',
+  'svelte/building-blocks',
+  'vue/building-blocks',
   'vue/standalone-2-7',
   'vanilla/edge-editing'
 ]) {

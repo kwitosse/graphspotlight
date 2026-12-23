@@ -92,9 +92,12 @@ const topics = {
     'react-basic': 'React',
     'react-callbacks': 'React',
     'vue-basic': 'Vue',
+    'vue-building-blocks': 'Vue',
     'vue-standalone-27': 'Vue',
     'angular-basic': 'Angular',
+    'angular-building-blocks': 'Angular',
     'svelte-basic': 'Svelte',
+    'svelte-building-blocks': 'Svelte',
     'vanilla-integration-inspector': 'Debugging',
     'performance-medium-graph': 'Larger graphs',
     'performance-combined-quality': 'Larger graphs'

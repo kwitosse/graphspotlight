@@ -23,6 +23,7 @@
     "@graphspotlight/core": "workspace:*",
     "@graphspotlight/engine": "workspace:*",
     "@graphspotlight/interactions": "workspace:*",
+    "@graphspotlight/layer-minimap": "workspace:*",
     "@graphspotlight/layouts": "workspace:*",
     "@graphspotlight/renderer": "workspace:*"
   },
