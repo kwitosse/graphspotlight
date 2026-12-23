@@ -49,8 +49,8 @@ project, install its React declarations:
 npm install --save-dev --save-exact @types/react@18.3.31 @types/react-dom@18.3.7
 ```
 
-The [React](./react.md) and [TypeScript](./vanilla.md) quickstarts contain every
-file you need. You can also copy the folder `examples/starters/react` or
+The [React quickstart](./react.md) and the [TypeScript quickstart](./vanilla.md)
+contain every file you need. You can also copy the folder `examples/starters/react` or
 `examples/starters/vanilla` from the
 [public repository](https://github.com/kwitosse/graphspotlight/tree/main/examples/starters)
 and run `npm install` and `npm run dev` in it.
