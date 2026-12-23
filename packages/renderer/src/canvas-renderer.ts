@@ -107,6 +107,10 @@ import {
 
 const NO_MARKERS: readonly EdgeMarkerGeometry[] = Object.freeze([])
 const NO_GEOMETRIES: ReadonlyMap<string, EdgePathGeometry> = new Map()
+// One more placement after the drawing has rested, longer than the 12 ms that a
+// moving frame may spend.
+const LABEL_RETRY_DELAY_MS = 100
+const LABEL_RETRY_MS = 60
 const DEFAULT_SIZE: ViewportSize = Object.freeze({ width: 1, height: 1 })
 const UNKNOWN_ANCHOR = Object.freeze({ status: 'unknown' } as const)
 const HIDDEN_ANCHOR = Object.freeze({ status: 'hidden' } as const)
@@ -147,6 +151,8 @@ export class SlimCanvasGraphRenderer<
   private canvasPixelRatio: number | null = null
   private stopObservingPixelRatio: (() => void) | null = null
   protected readonly labelOptions: ResolvedAutomaticLabelOptions
+  private labelRetry: ReturnType<typeof setTimeout> | null = null
+  private retryingLabels = false
   private readonly nativeEdgeStroke: ReturnType<typeof canvasWorldStroke>
   private readonly interactionNodeStroke: ReturnType<typeof canvasWorldStroke>
   private readonly nativeSnapshots = new WeakMap<
@@ -331,6 +337,8 @@ export class SlimCanvasGraphRenderer<
   }
 
   unmount(): void {
+    this.cancelLabelRetry()
+    this.retryingLabels = false
     this.viewportRaster.clear()
     this.invalidationVersion++
     this.invalidationPending = false
@@ -519,6 +527,7 @@ export class SlimCanvasGraphRenderer<
       )
     if (styleSample) this.styleTransitions?.publish(styleSample)
     this.labelPlacements = painted.placements
+    this.retryLabelsWhenIdle(painted.placements)
     this.lastAssetFallbacks = painted.fallbacks
     this.resolvedLabels = {
       snapshot,
@@ -526,6 +535,33 @@ export class SlimCanvasGraphRenderer<
       crossingPolicy: this.crossingOptions
     }
     this.crossingReport = painted.crossings
+  }
+
+  /**
+   * A slow first frame can leave labels out because placement ran out of time.
+   * Without another frame they would stay missing, so place them once more
+   * after the last such frame, with more time.
+   */
+  private retryLabelsWhenIdle(report: LabelPlacementReport | null): void {
+    this.cancelLabelRetry()
+    const retried = this.retryingLabels
+    this.retryingLabels = false
+    if (
+      retried ||
+      report?.exhausted !== 'time' ||
+      this.labelOptions.maxPlacementMs !== undefined
+    )
+      return
+    this.labelRetry = setTimeout(() => {
+      this.labelRetry = null
+      this.retryingLabels = true
+      this.invalidateLayers()
+    }, LABEL_RETRY_DELAY_MS)
+  }
+
+  private cancelLabelRetry(): void {
+    if (this.labelRetry !== null) clearTimeout(this.labelRetry)
+    this.labelRetry = null
   }
 
   protected paintSnapshot(
@@ -690,7 +726,9 @@ export class SlimCanvasGraphRenderer<
       const resolved = resolveRenderLabelLayouts(
         native,
         options.metrics.createPass(),
-        this.labelOptions,
+        options.live && this.retryingLabels
+          ? { ...this.labelOptions, maxPlacementMs: LABEL_RETRY_MS }
+          : this.labelOptions,
         geometries,
         scene?.labelContext
       )

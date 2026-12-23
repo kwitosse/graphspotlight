@@ -58,7 +58,8 @@ test.describe('touch navigation', () => {
       'How it works',
       'Examples',
       'Compare',
-      'Project status'
+      'Project status',
+      'Contributing'
     ])
     await expect(sidebar.locator('[aria-current="page"]')).toHaveText(
       'Overview'
@@ -85,7 +86,7 @@ test('keyboard can open, traverse and close the narrow Docs menu', async ({
   await page.goto('/docs/support-reproduction.html')
   const menu = page.getByRole('button', { name: 'Docs menu', exact: true })
   const sidebar = page.locator('#VPSidebarNav')
-  const last = sidebar.getByRole('link', { name: 'Project status' })
+  const last = sidebar.getByRole('link', { name: 'Contributing' })
   const start = sidebar.getByRole('button', { name: 'Getting started' })
   const style = sidebar.getByRole('button', { name: 'Nodes and edges' })
 
