@@ -1,6 +1,13 @@
+import { useEffect, useRef, useState } from 'react'
 import { Chrome, Source } from './Chrome'
+import { mountSiteMap } from './recipes/collapse-layers'
+import layersSource from './recipes/collapse-layers?raw'
 import { OrgChart } from './recipes/collapsible-tree'
 import treeSource from './recipes/collapsible-tree?raw'
+import { BillOfMaterials, StoreFloors } from './recipes/controlled-tree'
+import controlledSource from './recipes/controlled-tree?raw'
+import { CityMap } from './recipes/custom-controls'
+import customSource from './recipes/custom-controls?raw'
 import { ServiceMapWithControls } from './recipes/graph-controls'
 import controlsSource from './recipes/graph-controls?raw'
 import { GroupedServices } from './recipes/graph-groups'
@@ -54,4 +61,67 @@ export const CollapsibleTree = {
       <Source source={treeSource} />
     </Chrome>
   )
+}
+
+export const CustomizeControls = {
+  name: 'Adapt the controls and the minimap',
+  render: () => (
+    <Chrome>
+      <h1>Adapt the controls and the minimap</h1>
+      <p>
+        Translate the names, choose a corner, add your own button, or place the
+        parts next to the graph.
+      </p>
+      <CityMap />
+      <Source source={customSource} />
+    </Chrome>
+  )
+}
+
+export const OwnButtons = {
+  name: 'Open and close from your own app',
+  render: () => (
+    <Chrome>
+      <h1>Open and close from your own app</h1>
+      <p>
+        Keep the closed branches in your state and change them from a button
+        outside the graph.
+      </p>
+      <BillOfMaterials />
+      <p>Click the closed floor to open it.</p>
+      <StoreFloors />
+      <Source source={controlledSource} />
+    </Chrome>
+  )
+}
+
+export const WithoutReact = {
+  name: 'Open and close without React',
+  render: function WithoutReact() {
+    const host = useRef<HTMLDivElement>(null)
+    const overview = useRef<HTMLDivElement>(null)
+    const [branches, setBranches] = useState('')
+    useEffect(
+      () => mountSiteMap(host.current!, overview.current!, setBranches),
+      []
+    )
+    return (
+      <Chrome>
+        <h1>Open and close without React</h1>
+        <p>
+          The engine has the same buttons as layers. Your code decides what a
+          click changes.
+        </p>
+        <div
+          ref={host}
+          role="group"
+          aria-label="Site map"
+          style={{ position: 'relative', height: 360 }}
+        />
+        <div ref={overview} style={{ width: 200, border: '1px solid' }} />
+        <output aria-label="Branches">{branches}</output>
+        <Source source={layersSource} />
+      </Chrome>
+    )
+  }
 }

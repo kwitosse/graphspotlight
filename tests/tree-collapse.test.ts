@@ -4,7 +4,9 @@ import {
   createGraphEngine,
   createTreeCollapseFilter,
   getTreeBranches,
-  startInitialLayout
+  startInitialLayout,
+  updateGraphPresentation,
+  type GraphPresentation
 } from '@graphspotlight/engine'
 
 const engineFor = (edges: readonly (readonly [GraphId, GraphId])[]) =>
@@ -132,4 +134,23 @@ it('arranges a graph without positions so that group boxes stay apart', async ()
     expect(overlaps(outer, box([id], 12))).toBe(false)
     expect(overlaps(other, box([id], 12))).toBe(false)
   }
+})
+
+describe('presentation', () => {
+  it('changes groups together with the other view inputs', () => {
+    const engine = engineFor([
+      ['a', 'b'],
+      ['b', 'c']
+    ])
+    const presentation: GraphPresentation = {
+      viewGroups: {
+        groups: [{ id: 'g', label: 'G', nodeIds: ['b', 'c'] }],
+        collapsedGroupIds: ['g']
+      }
+    }
+    expect(updateGraphPresentation(engine, {}, presentation).errors).toEqual([])
+    expect(
+      engine.viewSnapshot().nodes.map(({ id, label }) => label ?? id)
+    ).toEqual(['a', 'G'])
+  })
 })

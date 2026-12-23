@@ -27,6 +27,8 @@ export function OrgChart() {
       layout={layout}
       collapsible
       defaultCollapsedNodeIds={['Emil']}
+      groups={[{ id: 'support', label: 'Support', nodeIds: ['Gus', 'Hana'] }]}
+      defaultCollapsedGroupIds={['support']}
       fitToViewOnLayout={{ padding: 32, extent: 'rendered', maxZoom: 1.25 }}
       ariaLabel="Org chart"
       style={{ width: '100%', height: 460 }}

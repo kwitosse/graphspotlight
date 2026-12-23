@@ -613,6 +613,51 @@ targets.push({
   })
 })
 targets.push({
+  relative: 'apps/storybook/src/recipes/custom-controls.tsx',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'react-building-blocks--customize-controls',
+    kind: 'recipe',
+    task: 'start',
+    title: 'Adapt the controls and the minimap',
+    description:
+      'Translate the controls, add your own button or place the minimap next to the graph.',
+    search:
+      'GraphControls labels translation orientation GraphPanel useGraphView GraphMinimap size appearance outside view',
+    test: 'react-building-blocks.spec.ts'
+  })
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/controlled-tree.tsx',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'react-building-blocks--own-buttons',
+    kind: 'recipe',
+    task: 'explore',
+    title: 'Open and close from your own app',
+    description:
+      'Keep closed branches and groups in React state and change them from your own controls.',
+    search:
+      'React controlled collapsedNodeIds onCollapsedNodesChange collapseControls groupBackground groupId incoming edges view filters',
+    test: 'react-building-blocks.spec.ts'
+  })
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/collapse-layers.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'react-building-blocks--without-react',
+    kind: 'recipe',
+    task: 'explore',
+    title: 'Open and close without React',
+    description:
+      'Add buttons for groups and tree branches to an engine and handle the clicks.',
+    search:
+      'createGroupControlLayer createTreeControlLayer createTreeCollapseFilter getTreeBranches compact minimap vanilla JavaScript collapse expand',
+    test: 'react-building-blocks.spec.ts'
+  })
+})
+targets.push({
   relative: 'apps/storybook/src/recipes/react-graph-props.tsx',
   verifyTypeEvidence: true,
   story: claim({

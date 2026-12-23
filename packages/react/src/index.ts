@@ -239,7 +239,7 @@ type FromGraph<Data> = [Data][Data extends unknown ? 0 : never]
 export interface GraphProps<
   NodeData = unknown,
   EdgeData = unknown
-> extends GraphStructureProps<NodeData, EdgeData> {
+> extends GraphStructureProps {
   /**
    * Content above the drawing, such as `GraphControls`, `GraphMinimap` or your
    * own `GraphPanel`.

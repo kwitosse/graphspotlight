@@ -24,7 +24,7 @@ export interface GraphGroupBackground {
   readonly stroke?: string
 }
 
-export interface GraphStructureProps<NodeData = unknown, EdgeData = unknown> {
+export interface GraphStructureProps {
   /**
    * Named sets of nodes, drawn as boxes. Set `parentId` to put a group inside
    * another one. A node can belong directly to one group only.
@@ -57,8 +57,6 @@ export interface GraphStructureProps<NodeData = unknown, EdgeData = unknown> {
    * app has its own. Defaults to true.
    */
   readonly collapseControls?: boolean
-  /** Used from `GraphProps`. */
-  readonly viewFilters?: readonly GraphViewFilter<NodeData, EdgeData>[]
 }
 
 /** What the props mean for the engine. */
@@ -141,7 +139,9 @@ const traversalOf = (
 ): GraphTreeTraversal => (collapsible === 'incoming' ? 'incoming' : 'outgoing')
 
 export function useGraphStructure<NodeData, EdgeData>(
-  props: GraphStructureProps<NodeData, EdgeData>
+  props: GraphStructureProps & {
+    readonly viewFilters?: readonly GraphViewFilter<NodeData, EdgeData>[]
+  }
 ): GraphStructure<NodeData, EdgeData> {
   const groups = useStable(props.groups, sameGroups)
   const [collapsedGroupIds, toggleGroup] = useCollapsed(
@@ -186,7 +186,7 @@ export function useStructureLayers<NodeData, EdgeData>(
     readonly engine: GraphEngine<NodeData, EdgeData>
     readonly layers: MinimapLayerRegistrar<NodeData, EdgeData> | null
   } | null,
-  props: GraphStructureProps<NodeData, EdgeData> & {
+  props: GraphStructureProps & {
     readonly onError?: (error: unknown) => void
   },
   structure: GraphStructure<NodeData, EdgeData>,
