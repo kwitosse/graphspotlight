@@ -37,6 +37,41 @@ JS_ASCII_ESCAPE = re.compile(rb"\\(?:x([0-9a-f]{2})|u00([0-9a-f]{2}))", re.I)
 TEXT_SUFFIXES = (".js", ".html", ".txt", ".svg", ".css", ".json", ".csv")
 ZIP = "checked.zip"
 SUMS = "checked.SHA256SUMS.txt"
+SOCIAL_TAGS = 3194
+
+
+NAME = r"[\w$]+"
+REACT_SOURCE_LINK = re.compile(rf"({NAME})=e=>`\$\{{{NAME}\.provenance\.repository\}}/blob/main/\$\{{e\}}`,")
+DOC_SOURCE_LINK = re.compile(
+    rf",({NAME})=\(e,t\)=>`\$\{{{NAME}\.provenance\.repository\}}/blob/main/"
+    + re.escape(r'${e.replace(/^graph-library\//,"")}${t===void 0?"":`#L${t}`}`'))
+
+
+def only_chunk(files, prefix):
+    chunks = [name for name in files if re.fullmatch(re.escape(prefix) + r"[\w-]{8}\.js", name)]
+    require(len(chunks) == 1, f"Expected one compiled chunk at {prefix}")
+    return chunks[0]
+
+
+def unlink_sources(files, react, doc):
+    """Show source paths as text in the two examples that link to repository files."""
+    def replace(name, pattern, replacement, expected):
+        text, count = re.subn(pattern, replacement, files[name].decode())
+        require(count == expected, f"Unexpected source links in {name}")
+        files[name] = text.encode()
+
+    def helper(name, pattern):
+        found = pattern.findall(files[name].decode())
+        require(len(found) == 1, f"Unexpected source link helper in {name}")
+        replace(name, pattern, "", 1)
+        return re.escape(found[0])
+
+    link = helper(react, REACT_SOURCE_LINK)
+    replace(react, rf'({NAME})\.jsx\("a",\{{href:{link}\(({NAME}\.data\.manifestPath)\),children:\2\}}\)',
+            r'\1.jsx("code",{children:\2})', 2)
+    link = helper(doc, DOC_SOURCE_LINK)
+    replace(doc, rf'const r=document\.createElement\("a"\);r\.href={link}\(t,n\),r\.textContent=`Immutable source:',
+            'const r=document.createElement("code");r.textContent=`Source path:', 1)
 
 
 def correct(original, origin, profile=None):
@@ -54,7 +89,7 @@ def correct(original, origin, profile=None):
             files[name], count = SOCIAL.subn(lambda m: m[1] + origin.encode() + m[2], data)
             require(count in (0, 2), f"Unpaired social metadata in {name}")
             tags += count
-    require(tags == 3190, "Unexpected social metadata count")
+    require(tags == SOCIAL_TAGS, "Unexpected social metadata count")
     if profile == compact.PROFILE:
         # The current Storybook artifact step already removes upstream fonts.
         require(not any("nunito-sans-" in name for name in files), "Unexpected font file")
@@ -76,24 +111,12 @@ def correct(original, origin, profile=None):
         files[name] = (HERE / "service-graph.webp").read_bytes()
     require(original[images[0]] not in files.values(), "Uncleared map preview")
 
-    # These compiled chunks are pinned by the filtered manifest. Fail on drift.
-    react = "react/explorer/assets/index-DGjo6Uwb.js"
-    edit(react, 'ow=e=>`${fc.provenance.repository}/blob/main/${e}`,', '')
-    for selection in ("ue", "Ee"):
-        field = selection + ".data.manifestPath"
-        edit(react, 'B.jsx("a",{href:ow(' + field + '),children:' + field + '})',
-             'B.jsx("code",{children:' + field + '})')
-    doc = "vanilla/documentation-references/assets/index-DG8M1bnW.js"
-    provenance = "Ge"
+    # The filtered manifest pins these compiled chunks. Build hashes and minified
+    # names change with every release, so locate each edit by its exact structure.
+    react = only_chunk(files, "react/explorer/assets/index-")
+    doc = only_chunk(files, "vanilla/documentation-references/assets/index-")
+    unlink_sources(files, react, doc)
     if profile == compact.PROFILE:
-        reference_asset = "index-Bg_QPRRV.js" if alpha else "index-BYbohKlr.js"
-        doc = "vanilla/documentation-references/assets/" + reference_asset
-        updated = "vanilla/documentation-references/assets/index-D71bVFPz.js"
-        if alpha and updated in files:
-            require(doc not in files and digest(files[updated]) ==
-                    "a97ee31e5abf6b5e27ce3e31305f0fcd2523f5b0b359188f719fe5e1ba5ac706",
-                    "Unreviewed documentation reference bundle")
-            doc, provenance = updated, "$e"
         if alpha:
             repository = 'repository:"https://github.com/kwitosse/graphspotlight"'
             neutral = 'repository:"/docs/"'
@@ -117,9 +140,6 @@ def correct(original, origin, profile=None):
             require(len(chunks) == 1, f"Expected one hydration chunk for {slug}")
             for name in (f"docs/guides/{slug}.html", chunks[0]):
                 edit(name, before, after)
-    edit(doc, r',By=(e,t)=>`${' + provenance + r'.provenance.repository}/blob/main/${e.replace(/^graph-library\//,"")}${t===void 0?"":`#L${t}`}`', '')
-    edit(doc, 'const r=document.createElement("a");r.href=By(t,n),r.textContent=`Immutable source:',
-         'const r=document.createElement("code");r.textContent=`Source path:')
     edit(doc, "Private repository; source links require access.",
          "Source paths identify the reviewed files. No source downloads." if profile == compact.PROFILE else
          "Private repository. Paths identify the reviewed files. No source downloads.")
@@ -166,7 +186,7 @@ def scan_markers(name, data, alpha=False):
 def audit(tree, pins):
     inventory = {name: data for name, data in tree.items()
                  if re.search("license|notice|legal|third-party-modules", name, re.I)}
-    require(len(inventory) == 205 and digest(checksums(inventory)) == pins["license_inventory_sha256"],
+    require(len(inventory) == 211 and digest(checksums(inventory)) == pins["license_inventory_sha256"],
             "Missing or modified license, notice or module list")
     entries = 0
     for name, data in inventory.items():
@@ -179,7 +199,7 @@ def audit(tree, pins):
     if pins.get("profile") == compact.PROFILE:
         compact.check_shared_notices(tree["public/vanilla/third-party-modules.json"],
                                      tree["public/vanilla/THIRD_PARTY_NOTICES.txt"])
-        require(entries == 168, "Unexpected compact module count")
+        require(entries == 180, "Unexpected compact module count")
     else:
         require(entries == 165, "Unexpected module count")
     fonts = json.loads(tree["public/docs/third-party-fonts.json"])
