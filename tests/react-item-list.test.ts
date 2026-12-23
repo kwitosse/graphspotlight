@@ -106,6 +106,12 @@ it('keeps one list when the engine is recreated', async () => {
   expect(ref.current!.getSelection().selectedNodeIds).toEqual(['gateway'])
 })
 
+it('returns after a change of the interaction style mode', async () => {
+  await render()
+  await render({ interactionStyleMode: 'replace' })
+  expect(surface().querySelectorAll('[role="listbox"]')).toHaveLength(1)
+})
+
 it('updates texts in place and turns off for apps with own access', async () => {
   await render()
   const before = list()
