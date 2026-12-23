@@ -16,6 +16,9 @@ import type {
 
 import type { ArtifactRepairKernel } from './artifact-repair-kernel.js'
 
+// Kept after loading, so later instances run without waiting for import().
+let loaded: typeof import('./artifact-repair-kernel.js') | undefined
+
 export interface LocalArtifactRepairOptions {
   readonly routing?: ObstacleRouterOptions
   readonly labels?: LabelPlacementOptions
@@ -84,9 +87,8 @@ export class LocalArtifactRepair<
     // Read before loading, so the run sees the engine as it was when it started.
     const render = this.snapshot()
     if (this.kernel === null) {
-      const { ArtifactRepairKernel } =
-        await import('./artifact-repair-kernel.js')
-      this.kernel ??= new ArtifactRepairKernel(this.routing, this.labels)
+      loaded ??= await import('./artifact-repair-kernel.js')
+      this.kernel ??= new loaded.ArtifactRepairKernel(this.routing, this.labels)
       check()
     }
     return this.kernel.run({ input, context, geometry, render, check })
