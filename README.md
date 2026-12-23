@@ -65,6 +65,10 @@ Start with the [React guide](docs/getting-started/react.md) or the
 [TypeScript guide](docs/getting-started/vanilla.md). Both use the same
 [three service records](examples/shared/quick-start.ts).
 
+**Try it without installing anything:** edit the [React starter](https://stackblitz.com/github/kwitosse/graphspotlight/tree/main/examples/starters/react)
+or the [TypeScript starter](https://stackblitz.com/github/kwitosse/graphspotlight/tree/main/examples/starters/vanilla)
+in StackBlitz. Change `src/graph.ts` to show your own nodes and edges.
+
 All 23 SDK packages are on npm as `0.1.0-alpha.1`.
 [Install the alpha and run a starter](docs/getting-started/isolated-consumers.md#run-the-starter-in-a-new-project).
 If you received a private preview, use the

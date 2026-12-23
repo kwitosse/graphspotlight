@@ -15,6 +15,11 @@ The quickstarts use the same data and take you to the same result.
   <a href="./react.html"><strong>React →</strong><span>Render the graph with a component that cleans up after itself.</span></a>
 </div>
 
+To try it without installing anything, edit the
+[TypeScript starter](https://stackblitz.com/github/kwitosse/graphspotlight/tree/main/examples/starters/vanilla)
+or the [React starter](https://stackblitz.com/github/kwitosse/graphspotlight/tree/main/examples/starters/react)
+in your browser with StackBlitz.
+
 Vue, Svelte and Angular have their own components. See the
 [Vue guide](../concepts/vue.md) and the
 [Svelte and Angular guide](../concepts/svelte-angular.md).

@@ -94,7 +94,8 @@ EXTERNAL = {
         "https://nextjs.org/docs/app/getting-started/server-and-client-components",
         *INSTALL_REPOSITORY_LINKS,
     },
-    **{name: SOURCES | {IDEAS, REPOSITORY, ONLINE_STARTERS["react"]} for name in SHOWCASES},
+    GETTING_STARTED: set(ONLINE_STARTERS.values()),
+    **{name: SOURCES | {IDEAS, REPOSITORY, *ONLINE_STARTERS.values()} for name in SHOWCASES},
     EXAMPLES: {IDEAS, REPOSITORY},
     "docs/guides/geographic-infrastructure.html": {"https://openfreemap.org/"},
 }
@@ -210,7 +211,7 @@ def checked_html(name, data, alpha=False):
         if data.count(HOME_INSTALL) != 1:
             raise ValueError(f"Unexpected npm command in {name}")
         data = data.replace(HOME_INSTALL, b"")
-    if name in {*SHOWCASES, EXAMPLES}:
+    if name in {*SHOWCASES, EXAMPLES, GETTING_STARTED}:
         links = {link for link in expected if "/kwitosse/" in link}
         if any(parser.hrefs.count(link) != 1 for link in links):
             raise ValueError(f"Duplicate repository link in {name}")

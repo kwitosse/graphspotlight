@@ -42,6 +42,8 @@ details {
 .topic-picker select {
   width: 100%;
   min-width: 0;
+  /* WebKit counts the clipped text of a long option as page overflow. */
+  contain: paint;
 }
 h1 {
   font-size: clamp(1.7rem, 3vw, 2.6rem);

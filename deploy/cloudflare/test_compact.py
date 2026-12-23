@@ -14,7 +14,7 @@ class CompactTests(unittest.TestCase):
     def setUp(self):
         self.required = {name: b"" for name in prepare.REQUIRED | compact.REQUIRED}
         self.showcase = b"MIT license" + compact.HOME_INSTALL + page([
-            compact.IDEAS, compact.REPOSITORY, compact.ONLINE_STARTERS["react"],
+            compact.IDEAS, compact.REPOSITORY, *compact.ONLINE_STARTERS.values(),
             "/docs/project-status.html", "/docs/concepts/how-it-works.html",
             "/docs/compare/yfiles.html", "/docs/compare/ogma.html",
             *(href for route, path, guide in compact.CARDS

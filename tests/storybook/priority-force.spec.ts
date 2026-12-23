@@ -8,12 +8,17 @@ test('priority-force compares independent spring and mass changes in a real Work
   await page.goto('/storybook/iframe.html?id=priority-force--compare-impulses')
   const status = page.getByRole('status')
   const agreement = async () => {
-    await expect(status).toContainText(
-      'CPU / Worker maximum position difference:'
-    )
-    const difference = Number(
-      (await status.innerText()).split(': ')[1].split(' ')[0]
-    )
+    // The status is empty while the Worker recalculates.
+    let difference = NaN
+    await expect
+      .poll(async () => {
+        const text = await status.innerText()
+        difference = parseFloat(
+          text.split('CPU / Worker maximum position difference: ')[1] ?? ''
+        )
+        return difference
+      })
+      .not.toBeNaN()
     // Same d3 kernel, double precision, positions in a 200-unit fixture.
     expect(difference).toBeLessThanOrEqual(1e-10)
   }
