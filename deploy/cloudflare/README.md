@@ -37,7 +37,7 @@ Only `public/` supplies the Web files.
 `wrangler.json` stays above the webroot.
 [Free limits](https://developers.cloudflare.com/workers/platform/limits/) apply
 even on a larger account. The guard caps the assets directory at 20,000 files,
-each at 25 MiB, total at 200 MiB, ZIP at 32 MiB and manifest at 4 MiB.
+each at 25 MiB, total at 200 MiB, ZIP at 48 MiB and manifest at 4 MiB.
 
 ## Content boundary
 

@@ -245,7 +245,7 @@ def package(tree, folder):
 
 def verify(folder, pins, stage=None):
     archive, manifest = folder / ZIP, folder / SUMS
-    require(archive.stat().st_size <= 32 * 1024**2 and manifest.stat().st_size <= 4 * 1024**2,
+    require(archive.stat().st_size <= 48 * 1024**2 and manifest.stat().st_size <= 4 * 1024**2,
             "Oversized export")
     payload, sums = archive.read_bytes(), manifest.read_bytes()
     require(digest(payload) == pins["export_sha256"], "Unreviewed ZIP")

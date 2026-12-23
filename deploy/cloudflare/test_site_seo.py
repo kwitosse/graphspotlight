@@ -116,6 +116,9 @@ class SiteSeoTests(unittest.TestCase):
         self.assertIn(b'<meta property="og:type" content="article">', launch[post])
         self.assertIsNone(seo.robots_header("/" + post.removesuffix("index.html"), "launch", 200))
         self.assertIsNotNone(seo.robots_header("/blog/demos/stable-update/", "launch", 200))
+        for route, header in (("/blog/missing", None), ("/docs/migrations/missing", None),
+                              ("/blog/demos/missing", "noindex, nofollow"), ("/docs/missing", "noindex, nofollow")):
+            self.assertEqual(seo.robots_header(route, "launch", 404), header)
         with self.assertRaisesRegex(ValueError, "Unexpected card"):
             seo.enable_launch({**preview, post: preview[post].replace(b"/blog/social/", b"/social/")})
         for change in (lambda d: d.replace(b'name="description"', b'name="other"'),
