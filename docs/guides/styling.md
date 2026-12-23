@@ -148,7 +148,11 @@ const graph = {
 }
 ```
 
-Built-in node shapes are `circle`, `square`, `diamond`, and `rounded-rect`.
+Built-in node shapes are `circle`, `ellipse`, `square`, `rounded-rect`, `pill`,
+`diamond`, `triangle`, `pentagon`, `hexagon` and `octagon`. Give a node a
+`size: { width, height }` in its attributes to stretch it. `circle` and
+`diamond` do not stretch and become rectangles. `ellipse` and `pill` look like a
+circle until the node is wider than it is high.
 Edges support `line`, `curve`, `curve-horizontal` and `curve-vertical`. Use
 `curve-horizontal` for layouts that run from left to right: the edge leaves a
 node on one side and enters the next one on the facing side. `curve-vertical`

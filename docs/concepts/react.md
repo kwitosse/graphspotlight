@@ -136,6 +136,102 @@ Changes to these props keep the current engine. Keep their references stable
 with `useMemo` or define them outside the component. A new reference on every
 render applies them again each time.
 
+## Zoom buttons, minimap and your own content
+
+Put the parts you need inside `Graph`:
+
+```tsx
+import {
+  Graph,
+  GraphControls,
+  GraphMinimap,
+  GraphPanel
+} from '@graphspotlight/react'
+
+;<Graph graph={graph} style={{ height: 400 }}>
+  <GraphPanel position="top-left">12 services</GraphPanel>
+  <GraphControls />
+  <GraphMinimap />
+</Graph>
+```
+
+- `GraphControls` zooms in and out and shows the whole graph. Pass `labels` to
+  translate the names, and children to add your own buttons.
+- `GraphMinimap` shows an overview. Drag in it to move the camera. Its colors
+  follow the theme.
+- `GraphPanel` places any content in a corner: `top-left`, `top-right`,
+  `bottom-left` or `bottom-right`.
+- `useGraphView()` returns the view to your own components inside `Graph`, with
+  the same methods as the ref. It is null until the graph is ready.
+- To place the controls or the minimap somewhere else, pass them the view from
+  `onReady` as `view`.
+
+The minimap needs the Canvas renderer, which is the default. With the WebGL
+renderer it stays empty, and `onError` reports why.
+
+## Group nodes
+
+Pass `groups` to draw named boxes around nodes. Each box has a button that
+closes the group into one node and opens it again:
+
+```tsx
+const groups = [
+  { id: 'shop', label: 'Shop', nodeIds: ['orders', 'payments'] },
+  { id: 'data', label: 'Databases', parentId: 'shop', nodeIds: ['orders-db'] }
+]
+
+;<Graph
+  graph={graph}
+  groups={groups}
+  defaultCollapsedGroupIds={['data']}
+  style={{ height: 400 }}
+/>
+```
+
+- `parentId` puts a group inside another one. A node can belong directly to one
+  group only.
+- The first automatic arrangement keeps the members of a group together. A
+  `layout` that you pass decides about the places itself, so boxes can overlap.
+- To keep the closed groups in your state, use `collapsedGroupIds` with
+  `onCollapsedGroupsChange`.
+- `groupBackground` sets the room around the members and the colors. `false`
+  draws no boxes. `collapseControls={false}` removes the buttons.
+- `onNodeClick` contains `groupId` when someone clicks a closed group.
+
+See [nested groups](nested-groups.md) for how connections of a closed group are
+merged.
+
+## Open and close a tree
+
+Set `collapsible` to give every node with children a button:
+
+```tsx
+import { createTreeLayout } from '@graphspotlight/layouts'
+
+const layout = createTreeLayout()
+
+;<Graph
+  graph={graph}
+  layout={layout}
+  collapsible
+  defaultCollapsedNodeIds={['sales']}
+  style={{ height: 400 }}
+/>
+```
+
+- Edges point from parent to child. If yours point the other way, use
+  `collapsible="incoming"` and `createTreeLayout({ traversal: 'incoming' })`.
+- The `layout` you pass runs again after each change, and the node you pressed
+  stays in place. Without a `layout`, the other nodes do not move.
+- To keep the closed nodes in your state, use `collapsedNodeIds` with
+  `onCollapsedNodesChange`.
+- A node with several parents stays visible while one of them is open.
+
+The boxes and buttons need the Canvas renderer. With WebGL, groups and branches
+still open and close through the props. Vue, Svelte and Angular do not have
+these props yet. Use the engine there, as shown in
+[nested groups](nested-groups.md#buttons-that-open-and-close).
+
 ## Center a node and save an image
 
 ```tsx

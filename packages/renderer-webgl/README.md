@@ -15,7 +15,7 @@ engine.mount(container)
 
 What runs where:
 
-- **GPU:** nodes (circle, square, diamond, rounded-rect, measured rectangles)
+- **GPU:** nodes (all built-in shapes and measured rectangles)
   as SDF instances with fill, stroke and opacity; edges (lines, curves,
   parallel edges, self-loops, routed polylines) and all endpoint markers,
   drawn as instances of the shared `@graphspotlight/renderer` geometry. Pans and zooms reuse
