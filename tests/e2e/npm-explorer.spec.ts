@@ -37,9 +37,17 @@ async function fakeNpm(page: Page) {
           objects: [{ package: { name: 'app', description: 'A small app' } }]
         }
       })
-    const name = decodeURIComponent(url.pathname.slice(1).split('/')[0]!)
+    const [name = '', version] = url.pathname
+      .slice(1)
+      .split('/')
+      .map(decodeURIComponent)
     if (!packages[name])
       return route.fulfill({ status: 404, headers, json: 'Not Found' })
+    if (!version)
+      return route.fulfill({
+        headers,
+        json: { versions: { [versions[name]!]: packages[name] } }
+      })
     return route.fulfill({
       headers,
       json: {

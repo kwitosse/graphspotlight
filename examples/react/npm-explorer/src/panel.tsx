@@ -121,7 +121,7 @@ export function Overview({
               .map(({ entry, weight }) => (
                 <li key={entry.id}>
                   <button type="button" onClick={() => onSelect(entry.id)}>
-                    <span>{entry.name}</span>
+                    <span>{entry.name}</span>{' '}
                     <span>
                       {weight.packages > 1 && `${weight.packages} packages, `}
                       {weight.bytes > 0 ? formatBytes(weight.bytes) : 'no size'}
@@ -348,8 +348,7 @@ function Row({
       onClick={onClick}
     >
       {tone && <i data-tone={tone} />}
-      <span>{children}</span>
-      <span>{count}</span>
+      <span>{children}</span> <span>{count}</span>
     </button>
   )
 }
