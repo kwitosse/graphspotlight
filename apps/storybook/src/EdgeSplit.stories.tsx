@@ -5,7 +5,9 @@ import source from './recipes/edge-split?raw'
 
 export default {
   title: 'Editing, import and export/Connections',
-  id: 'edge-split'
+  id: 'edge-split',
+  // A detailed API check: open by direct link, not listed in the sidebar.
+  tags: ['!dev']
 }
 
 const controls = [

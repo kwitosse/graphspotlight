@@ -10,7 +10,9 @@ import source from './recipes/edge-presentation?raw'
 
 export default {
   title: 'Nodes and edges/Edge routing',
-  id: 'edge-presentation'
+  id: 'edge-presentation',
+  // A detailed API check: open by direct link, not listed in the sidebar.
+  tags: ['!dev']
 }
 
 export const CrossingsAndMarkers = {

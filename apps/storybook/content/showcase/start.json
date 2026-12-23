@@ -1,0 +1,42 @@
+[
+  {
+    "id": "no-positions--draw-without-positions",
+    "file": "NoPositions",
+    "task": "layout",
+    "title": "Draw a graph without positions",
+    "description": "List what is connected. The graph finds a good place for every node by itself.",
+    "search": "automatic layout initial placement missing coordinates force x y"
+  },
+  {
+    "id": "own-positions--use-your-own-positions",
+    "file": "OwnPositions",
+    "task": "data",
+    "title": "Place nodes at your own positions",
+    "description": "Give each node its coordinates and the graph keeps them. People can still move a node.",
+    "search": "saved positions coordinates layout null metro map drag save x y"
+  },
+  {
+    "id": "label-room--leave-room-for-labels",
+    "file": "LabelRoom",
+    "task": "layout",
+    "title": "Leave room for labels",
+    "description": "Names stay readable because the layout keeps nodes further apart.",
+    "search": "force layout spacing labels overlap distance"
+  },
+  {
+    "id": "smaller-download--ship-smaller-graph",
+    "file": "SmallerDownload",
+    "task": "integration",
+    "title": "Ship a smaller graph",
+    "description": "SlimGraph looks and feels the same and saves about 20 KB of download.",
+    "search": "bundle size SlimGraph lightweight performance download"
+  },
+  {
+    "id": "data-mistake--find-data-mistake",
+    "file": "DataMistake",
+    "task": "data",
+    "title": "Find the mistake in your graph data",
+    "description": "Check the data before you draw it and learn exactly which record to fix.",
+    "search": "validate graph json error duplicate id missing target GraphError blank graph"
+  }
+]

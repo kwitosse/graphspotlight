@@ -5,7 +5,9 @@ import source from './recipes/store-publications?raw'
 
 export default {
   title: 'Editing, import and export/Record updates',
-  id: 'store-publications'
+  id: 'store-publications',
+  // A detailed API check: open by direct link, not listed in the sidebar.
+  tags: ['!dev']
 }
 
 export const ReplayInventory = {

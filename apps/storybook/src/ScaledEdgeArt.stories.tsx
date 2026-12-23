@@ -8,7 +8,9 @@ import source from './recipes/scaled-edge-art?raw'
 
 export default {
   title: 'Nodes and edges/Edge drawing',
-  id: 'scaled-edge-art'
+  id: 'scaled-edge-art',
+  // A detailed API check: open by direct link, not listed in the sidebar.
+  tags: ['!dev']
 }
 
 const controls: [EdgeArtAction, string][] = [

@@ -4,7 +4,9 @@ import source from './recipes/exchange-package-metadata?raw'
 
 export default {
   title: 'API reference/Package metadata',
-  id: 'exchange-package-metadata'
+  id: 'exchange-package-metadata',
+  // A detailed API check: open by direct link, not listed in the sidebar.
+  tags: ['!dev']
 }
 
 export const CompareExports = {

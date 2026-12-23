@@ -5,7 +5,9 @@ import source from './recipes/geo-clusters?raw'
 
 export default {
   title: 'Maps and 3D/Map clusters',
-  id: 'geo-clusters'
+  id: 'geo-clusters',
+  // A detailed API check: open by direct link, not listed in the sidebar.
+  tags: ['!dev']
 }
 
 function GeoClusters({ benchmark = false }: { benchmark?: boolean }) {

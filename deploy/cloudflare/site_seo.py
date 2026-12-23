@@ -1,5 +1,5 @@
 """Indexing policy for already reviewed Cloudflare website assets."""
-from html import escape
+from html import escape, unescape
 import re
 
 import compact
@@ -23,6 +23,16 @@ LAUNCH_HEADERS = b"""/*
 
 /:directory/*
   X-Robots-Tag: noindex, nofollow
+"""
+FOLDER_HEADERS = b"""
+/blog/*
+  ! X-Robots-Tag
+
+/blog/demos/*
+  X-Robots-Tag: noindex, nofollow
+
+/docs/migrations/*
+  ! X-Robots-Tag
 """
 CONTROLS = {"_headers", "_redirects", "sitemap.xml"}
 
@@ -110,10 +120,47 @@ PAGES = {
         "Browse the generated TypeScript API reference for GraphSpotlight SDK modules, exported types and function signatures.",
     ),
 }
+PAGES.update({
+    "playground/index.html": (
+        "Graph Maker: Turn CSV, JSON or Mermaid into a Graph | GraphSpotlight",
+        "Paste text, CSV, JSON or a Mermaid flowchart to draw an interactive graph. Adjust the look, copy the code for React, Vue or TypeScript, or share a link.",
+    ),
+    "docs/migrations/index.html": (
+        "Move to GraphSpotlight from Another Graph Library | GraphSpotlight",
+        "Pick the migration guide for React Flow, Cytoscape.js or vis-network, with side-by-side code and converters for your graph data.",
+    ),
+    "docs/migrations/react-flow.html": (
+        "Move a Network Graph from React Flow | GraphSpotlight",
+        "Map React Flow nodes, edges, events and options to GraphSpotlight. Compare before and after code, and see which editor features have no counterpart.",
+    ),
+    "docs/migrations/cytoscape.html": (
+        "Move a Network Graph from Cytoscape.js | GraphSpotlight",
+        "Map Cytoscape.js elements, styles, layouts and events to GraphSpotlight, with before and after code and a converter for your data.",
+    ),
+    "docs/migrations/vis-network.html": (
+        "Move a Network Graph from vis-network | GraphSpotlight",
+        "Map vis-network data sets, options and events to GraphSpotlight, with before and after code and a converter for your data.",
+    ),
+})
+# Blog pages carry their own reviewed title, description and card.
+PAGES.update(dict.fromkeys(compact.BLOG))
+BLOG_CARD = re.compile(r"(?:https://graphspotlight\.(?:dev|invalid))?(/blog/social/[a-z0-9-]+-[0-9a-f]{8}\.png)")
 ALPHA_PAGES = {
     "index.html": (
         PAGES["index.html"][0],
         "Install the GraphSpotlight npm alpha or try interactive TypeScript and React examples for Canvas dependency maps and network exploration.",
+    ),
+    "react/npm-explorer/index.html": (
+        "npm Dependency Explorer: See What a Package Installs | GraphSpotlight",
+        "Type an npm package to see everything it installs, why each package is there, how much it adds, and which ones are deprecated or installed twice.",
+    ),
+    "docs/guides/npm-explorer.html": (
+        "Build an npm Dependency Explorer in React | GraphSpotlight",
+        "See how a React example resolves npm packages in the browser and draws them as an interactive graph with paths, sizes and duplicate versions.",
+    ),
+    compact.ROADMAP: (
+        "Roadmap: What Comes Next | GraphSpotlight",
+        "See what we are building for the next GraphSpotlight alpha, what comes later and which ideas you can vote for.",
     ),
     compact.GETTING_STARTED: (
         PAGES[compact.GETTING_STARTED][0],
@@ -169,11 +216,13 @@ def redirects():
 def launch_controls():
     urls = sorted(url_path(name) for name in PAGES)
     aliases = redirects()
-    exceptions = sorted((set(urls) | aliases.keys()) - {"/"})
+    # One rule covers each folder in which every page is approved: Cloudflare reads at most 100 header rules.
+    exceptions = sorted(route for route in (set(urls) | aliases.keys()) - {"/"}
+                        if not route.startswith(("/blog/", "/docs/migrations/")))
     return {
         "_headers": LAUNCH_HEADERS + "".join(
             f"\n{url}\n  ! X-Robots-Tag\n" for url in exceptions
-        ).encode(),
+        ).encode() + FOLDER_HEADERS,
         "_redirects": "".join(f"{alias} {target} 301\n" for alias, target in aliases.items()).encode(),
         "robots.txt": f"User-agent: *\nDisallow:\nSitemap: {ORIGIN}/sitemap.xml\n".encode(),
         "sitemap.xml": (
@@ -185,20 +234,40 @@ def launch_controls():
     }
 
 
-def social_tags(files, name, title, description, url):
-    image = "/social/gallery.png" if name in {*compact.SHOWCASES, compact.EXAMPLES} else "/social/dependency-explorer.png"
+def page_meta(data):
+    """Read the title, description and card that a blog page declares for itself."""
+    head = HEAD.search(data)
+    title = TITLE.search(head[2]) if head else None
+    if not title:
+        raise ValueError("Expected one page title")
+    meta = {}
+    for tag in TAG.findall(head[2]):
+        attrs = {key.lower(): (a or b or c).decode() for key, a, b, c in ATTR.findall(tag)}
+        meta.setdefault(attrs.get(b"name") or attrs.get(b"property"), unescape(attrs.get(b"content", "")))
+    text = unescape(re.sub(rb"<[^>]*>", b"", title[0]).decode())
+    if not text or not meta.get("description"):
+        raise ValueError("Missing title or description")
+    card = BLOG_CARD.fullmatch(meta.get("og:image", ""))
+    return text, meta["description"], (card[1], meta.get("og:image:alt")) if card else None
+
+
+def social_tags(files, name, title, description, url, card=None):
+    image = card[0] if card else "/social/gallery.png" if name in {*compact.SHOWCASES, compact.EXAMPLES} else "/social/dependency-explorer.png"
     png = files.get(image[1:], b"")
     if len(png) < 24 or png[:8] != b"\x89PNG\r\n\x1a\n" or png[12:16] != b"IHDR":
         raise ValueError(f"Missing or invalid card asset {image}")
+    alt = card[1] if card else SOCIAL[image]
+    if not alt:
+        raise ValueError(f"Missing card description in {name}")
     width, height = (int.from_bytes(png[i:i + 4], "big") for i in (16, 20))
     og = {
-        "type": "website", "site_name": "GraphSpotlight", "title": title,
+        "type": "article" if card else "website", "site_name": "GraphSpotlight", "title": title,
         "description": description, "url": url, "image": ORIGIN + image,
-        "image:alt": SOCIAL[image], "image:width": str(width), "image:height": str(height),
+        "image:alt": alt, "image:width": str(width), "image:height": str(height),
     }
     twitter = {
         "card": "summary_large_image", "title": title, "description": description,
-        "image": ORIGIN + image, "image:alt": SOCIAL[image],
+        "image": ORIGIN + image, "image:alt": alt,
     }
     return (
         "".join(f'<meta property="og:{key}" content="{escape(value)}">' for key, value in og.items())
@@ -209,12 +278,18 @@ def social_tags(files, name, title, description, url):
 def launch_html(files, name):
     """Replace the controlled head metadata with one set of launch values."""
     onboarding = files.get(compact.GETTING_STARTED, b"")
-    title, description = ALPHA_PAGES.get(name, PAGES[name]) if compact.has_npm_alpha(onboarding) else PAGES[name]
+    card = None
+    if name in compact.BLOG:
+        title, description, card = page_meta(files[name])
+        if (card is None) != (name == "blog/index.html"):
+            raise ValueError(f"Unexpected card in {name}")
+    else:
+        title, description = ALPHA_PAGES.get(name, PAGES[name]) if compact.has_npm_alpha(onboarding) else PAGES[name]
     url = ORIGIN + url_path(name)
     tags = (
         f'<title>{escape(title)}</title><meta name="description" content="{escape(description)}">'
         f'<link rel="canonical" href="{url}">'
-        + social_tags(files, name, title, description, url)
+        + social_tags(files, name, title, description, url, card)
     ).encode()
 
     def remove_seo(match):
@@ -243,6 +318,10 @@ def launch_pages(files):
     missing = PAGES.keys() - files.keys()
     if missing:
         raise ValueError(f"Missing approved search pages: {sorted(missing)}")
+    posts = {name for name in files if name.startswith("blog/") and name.endswith(".html")
+             and not name.startswith("blog/demos/")}
+    if posts != compact.BLOG.keys():
+        raise ValueError(f"Unreviewed blog pages: {sorted(posts ^ compact.BLOG.keys())}")
     # Fail if an alias would hide a distinct reviewed asset.
     if redirects().keys() & {url_path(name) for name in files}:
         raise ValueError("Search redirect shadows a reviewed route")
@@ -279,5 +358,7 @@ def robots_header(route, mode, status):
     if mode == "launch" and status == 301:
         return None
     if mode == "launch" and status == 200 and route.partition("?")[0] in {url_path(name) for name in PAGES}:
+        return None
+    if mode == "launch" and status == 200 and route.startswith("/blog/") and not route.startswith("/blog/demos/"):
         return None
     return "noindex, nofollow"

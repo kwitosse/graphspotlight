@@ -183,8 +183,8 @@ function Overview({ map, metrics, origin, window, onSelect }: Props) {
         <Stat label="Traces" value={String(traces.length)} />
         <Stat label="Failing services" value={String(failing)} />
       </dl>
-      <h3>Services and dependencies</h3>
-      <ul className="rows">
+      <h3 data-embed-hide>Services and dependencies</h3>
+      <ul className="rows" data-embed-hide>
         {rows.map(({ peer, metrics: values }) => (
           <li key={peer.id}>
             <Row

@@ -7,16 +7,18 @@
     <script type="module" src="/src/main.ts"></script>
   </head>
   <body>
-    <main>
+    <main class="frame-page">
       <h1>View a network in 3D</h1>
-      <p>
+      <p data-embed-hide>
         If Leaf C fails, which devices lose their uplink and where are they?
         Select it, show its dependents and read their heights in metres.
       </p>
-      <p><a href="?fixture=height">Compare surveyed device heights</a></p>
-      <output id="status" aria-live="polite"></output>
-      <div class="layout">
-        <div class="stage">
+      <p data-embed-hide>
+        <a href="?fixture=height">Compare surveyed device heights</a>
+      </p>
+      <output id="status" class="frame-status" aria-live="polite"></output>
+      <div class="layout frame-stage">
+        <div class="stage frame-graph">
           <div id="spatial"></div>
           <section id="elevation" hidden aria-label="Side elevation">
             <h2>Side elevation · height above ground floor</h2>
@@ -30,7 +32,7 @@
           ></div>
         </div>
         <aside>
-          <section aria-labelledby="details-title">
+          <section data-embed-hide aria-labelledby="details-title">
             <h2 id="details-title">Selection</h2>
             <dl id="details"><dt>None</dt></dl>
             <div class="buttons">
@@ -46,13 +48,17 @@
             <h2 id="legend-title">Legend</h2>
             <ul id="legend"></ul>
           </section>
-          <section aria-labelledby="excluded-title">
+          <section data-embed-hide aria-labelledby="excluded-title">
             <h2 id="excluded-title">Not placed</h2>
             <ul id="excluded"></ul>
           </section>
         </aside>
       </div>
-      <div class="toolbar" role="group" aria-label="Spatial view controls">
+      <div
+        class="toolbar frame-toolbar"
+        role="group"
+        aria-label="Spatial view controls"
+      >
         <fieldset>
           <legend>View</legend>
           <label
@@ -64,7 +70,7 @@
             <span id="flat-label">2D diagram</span></label
           >
         </fieldset>
-        <fieldset>
+        <fieldset data-embed-hide>
           <legend>Placement</legend>
           <label
             ><input type="radio" name="mode" value="xyz" checked /> Physical
@@ -75,7 +81,7 @@
             layers</label
           >
         </fieldset>
-        <fieldset>
+        <fieldset data-embed-hide>
           <legend>Projection</legend>
           <label
             ><input
@@ -91,7 +97,7 @@
             Perspective</label
           >
         </fieldset>
-        <div class="buttons">
+        <div class="buttons" data-embed-hide>
           <button type="button" data-view="top">Top</button
           ><button type="button" data-view="front">Front</button
           ><button type="button" data-view="side">Side</button
@@ -102,14 +108,14 @@
           ><button type="button" id="share">Save view in link</button>
         </div>
       </div>
-      <p id="controls-help">
+      <p id="controls-help" data-embed-hide>
         Drag to orbit, Shift+drag or right-drag to pan, wheel or pinch to zoom;
         click again on stacked devices to cycle through them. With the 3D view
         focused: arrows orbit, Shift+arrows pan, + and − zoom, ] and [ select
         the next or previous device, Enter centers it, Home fits, Escape clears
         the selection.
       </p>
-      <section aria-labelledby="list-title">
+      <section data-embed-hide aria-labelledby="list-title">
         <h2 id="list-title">Devices (list view)</h2>
         <label for="search">Find device</label>
         <input id="search" type="search" autocomplete="off" />

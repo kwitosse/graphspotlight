@@ -3,10 +3,8 @@ import { expect, test } from '@playwright/test'
 test('Angular binding observes real inputs, graph events and recoverable errors', async ({
   page
 }) => {
-  await page.goto(
-    '/storybook/iframe.html?id=integration-demos--angular-basic&viewMode=story'
-  )
-  const graph = page.frameLocator('iframe.catalog-frame')
+  await page.goto('/angular/basic/')
+  const graph = page
   const surface = graph.getByRole('region', {
     name: 'Angular service graph',
     exact: true
@@ -17,7 +15,7 @@ test('Angular binding observes real inputs, graph events and recoverable errors'
   await expect(detect('Binding readiness')).toHaveText('Ready')
   await graph.getByRole('button', { name: 'Inspect bound inputs' }).click()
   await expect(detect('Bound inputs')).toHaveText(
-    'Angular service graph, 2 nodes, layout configured, tooltip, neighbors, cursor, wheel: zoom'
+    'Angular service graph, 5 nodes, layout configured, tooltip, neighbors, cursor, wheel: zoom'
   )
 
   await graph.getByRole('button', { name: 'Inspect Angular ownership' }).click()
@@ -25,10 +23,7 @@ test('Angular binding observes real inputs, graph events and recoverable errors'
     'graphspotlight-graph · standalone · compiled graph mounted · 3 compiled building blocks · direct construction requires Angular injection'
   )
 
-  const childFrame = await page.locator('iframe.catalog-frame').elementHandle()
-  const content = await childFrame?.contentFrame()
-  if (!content) throw new Error('The Angular preview is unavailable.')
-  const point = await content.evaluate(() => {
+  const point = await page.evaluate(() => {
     const runtime = (
       window as Window & {
         graphspotlightExample?: import('@graphspotlight/engine').GraphEngine
@@ -52,7 +47,7 @@ test('Angular binding observes real inputs, graph events and recoverable errors'
 
   await graph.getByRole('button', { name: 'Add queue' }).click()
   await graph.getByRole('button', { name: 'Inspect bound inputs' }).click()
-  await expect(detect('Bound inputs')).toContainText('3 nodes')
+  await expect(detect('Bound inputs')).toContainText('6 nodes')
   await expect(detect('Graph event')).toHaveText(/graph:/)
   await graph.getByRole('button', { name: 'Reject an invalid graph' }).click()
   await expect(graph.getByRole('alert')).toContainText(

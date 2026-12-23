@@ -8,7 +8,9 @@ import source from './recipes/force-fallback?raw'
 
 export default {
   title: 'Layouts/Force',
-  id: 'force-fallback'
+  id: 'force-fallback',
+  // A detailed API check: open by direct link, not listed in the sidebar.
+  tags: ['!dev']
 }
 
 export const GpuNodeBudget = {

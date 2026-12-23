@@ -1,0 +1,106 @@
+[
+  {
+    "id": "inner-circle--find-inner-circle",
+    "file": "KCore",
+    "task": "explore",
+    "title": "Find the inner circle of a network",
+    "description": "Peel away loosely connected people until only the core group is left.",
+    "search": "k-core community dense group social network centrality analyzeKCore"
+  },
+  {
+    "id": "communities--find-communities",
+    "file": "Communities",
+    "task": "explore",
+    "title": "Find the groups in a network",
+    "description": "Color communities that emerge from which ingredients share a dish.",
+    "search": "community detection clusters label propagation modules cuisines detectCommunities"
+  },
+  {
+    "id": "similarity-groups--group-by-similarity",
+    "file": "FamilyTreeCut",
+    "task": "explore",
+    "title": "Group similar items with one cut",
+    "description": "Move a cut line across a tree to turn it into groups.",
+    "search": "dendrogram hierarchical clustering cut distance similarity groups taxonomy"
+  },
+  {
+    "id": "bottleneck--find-bottleneck",
+    "file": "Bottleneck",
+    "task": "explore",
+    "title": "Find the bottleneck in a network",
+    "description": "Compute the maximum flow and widen the pipes that limit it.",
+    "search": "maximum flow minimum cut capacity utilization waterpipe maximumFlow"
+  },
+  {
+    "id": "single-points-of-failure--find-single-points",
+    "file": "SinglePoints",
+    "task": "explore",
+    "title": "Find single points of failure",
+    "description": "Mark devices that would cut others off, and switch them off to check.",
+    "search": "single point of failure articulation points bridges resilience outage analyzeUndirectedConnectivity mandatory"
+  },
+  {
+    "id": "critical-tasks--find-critical-tasks",
+    "file": "CriticalTasks",
+    "task": "explore",
+    "title": "See which tasks delay a project",
+    "description": "Show the tasks that decide the finish date of a project.",
+    "search": "critical path schedule gantt project plan slack duration analyzeCriticalPath"
+  },
+  {
+    "id": "decision-tree--explain-decision",
+    "file": "DecisionTree",
+    "task": "explore",
+    "title": "Show how a decision was reached",
+    "description": "Highlight the answers that lead to a result in a decision tree.",
+    "search": "decision tree flowchart yes no explain path proof shortestPath"
+  },
+  {
+    "id": "growth-over-time--replay-growth",
+    "file": "GrowthOverTime",
+    "task": "explore",
+    "title": "Replay how a network grew",
+    "description": "Play through the years of a network and mark what is new.",
+    "search": "timeline history revisions playback animate over time versions evolution"
+  },
+  {
+    "id": "closed-road--reroute-closed-road",
+    "file": "Detour",
+    "task": "explore",
+    "title": "Reroute when a road closes",
+    "description": "Close a road and see the next fastest route at once.",
+    "search": "what-if weighted shortest path route travel time disruption reroute weightedShortestPath"
+  },
+  {
+    "id": "supply-trace--trace-supply",
+    "file": "SupplyTrace",
+    "task": "explore",
+    "title": "Trace a recall to its source",
+    "description": "Follow deliveries back to the farms or on to the shops, step by step.",
+    "search": "traversal upstream downstream hops depth lineage provenance impact incident investigation traverseNeighborhood"
+  },
+  {
+    "id": "what-changed--compare-versions",
+    "file": "WhatChanged",
+    "task": "explore",
+    "title": "See what changed between two versions",
+    "description": "Color what was added, removed and moved between two versions of a graph.",
+    "search": "diff compare versions revisions added removed changed org chart compareGraphSnapshots"
+  },
+  {
+    "id": "circular-imports--find-circular-imports",
+    "file": "CircularImports",
+    "task": "explore",
+    "title": "Find circular dependencies",
+    "description": "Mark modules that import each other and remove a link to break the loop.",
+    "search": "cycle cyclic dependency loop imports topological order strongly connected analyzeDependencies"
+  },
+  {
+    "id": "steps-away--measure-steps",
+    "file": "StepsAway",
+    "task": "explore",
+    "title": "See how many steps apart people are",
+    "description": "Arrange a network in rings around one person and click to change the center.",
+    "search": "hop distance rings degrees of separation radial layout breadth first neighborhood traverseNeighborhood"
+  }
+]

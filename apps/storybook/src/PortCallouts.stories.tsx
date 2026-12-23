@@ -9,7 +9,9 @@ import source from './recipes/port-callouts?raw'
 
 export default {
   title: 'Nodes and edges/Annotations',
-  id: 'port-callouts'
+  id: 'port-callouts',
+  // A detailed API check: open by direct link, not listed in the sidebar.
+  tags: ['!dev']
 }
 
 type Recipe = ReturnType<typeof mountPortCallouts>

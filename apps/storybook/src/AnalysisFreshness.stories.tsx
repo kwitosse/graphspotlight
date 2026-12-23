@@ -8,7 +8,9 @@ import source from './recipes/analysis-freshness?raw'
 
 export default {
   title: 'Analysis/Dependencies',
-  id: 'analysis-freshness'
+  id: 'analysis-freshness',
+  // A detailed API check: open by direct link, not listed in the sidebar.
+  tags: ['!dev']
 }
 
 export const InvestigateDependencies = {

@@ -9,7 +9,7 @@
   </head>
   <body class="demo-shell">
     <main class="demo exchange">
-      <header class="demo-header">
+      <header class="demo-header" data-embed-hide>
         <div>
           <p class="demo-eyebrow">Vanilla · Data exchange</p>
           <h1>Import and export GraphML</h1>
@@ -36,22 +36,22 @@
           <label for="xml">GraphML source</label
           ><textarea id="xml" rows="10" spellcheck="false"></textarea>
           <nav aria-label="Exchange controls">
-            <button id="import">Validate and import</button
-            ><button id="export">Export graph</button
-            ><button id="invalid">Try a file with ports</button
-            ><button id="restore">Restore sample</button
+            <button id="import" data-embed-hide>Validate and import</button
+            ><button id="export" data-embed-hide>Export graph</button
+            ><button id="invalid" data-embed-hide>Try a file with ports</button
+            ><button id="restore" data-embed-hide>Restore sample</button
             ><label
-              >Open UTF-8 GraphML file
+              >Open <span data-embed-hide>UTF-8</span> GraphML file
               <input id="file" type="file" accept=".graphml,.xml" /></label
             ><a id="download" download="services.graphml" hidden
               >Download GraphML</a
             >
           </nav>
-          <label for="exported">Exported GraphML</label
-          ><textarea id="exported" rows="5" readonly></textarea>
+          <label for="exported" data-embed-hide>Exported GraphML</label
+          ><textarea id="exported" data-embed-hide rows="5" readonly></textarea>
         </aside>
       </div>
-      <details class="demo-diagnostics">
+      <details class="demo-diagnostics" data-embed-hide>
         <summary>Import and export details</summary>
         <div class="demo-diagnostics-body">
           <pre id="evidence"></pre>

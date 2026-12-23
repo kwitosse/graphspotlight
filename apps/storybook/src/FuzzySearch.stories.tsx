@@ -5,7 +5,9 @@ import source from './recipes/fuzzy-search?raw'
 
 export default {
   title: 'Interaction and filtering/Search and lists',
-  id: 'fuzzy-search'
+  id: 'fuzzy-search',
+  // A detailed API check: open by direct link, not listed in the sidebar.
+  tags: ['!dev']
 }
 
 export const FindByLabel = {

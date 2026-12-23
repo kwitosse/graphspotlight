@@ -1,0 +1,204 @@
+:root {
+  --demo-paper: #fafbfe;
+  --demo-source: #ffe3bd;
+  --demo-source-stroke: #9a5200;
+  --demo-table: #d8e6ff;
+  --demo-table-stroke: #2855bb;
+  --demo-model: #ecdcff;
+  --demo-model-stroke: #7340b5;
+  --demo-report: #44546e;
+  --demo-report-stroke: #44546e;
+}
+
+:root[data-graphora-theme='dark'] {
+  --demo-paper: #101924;
+  --demo-source: #5a3a12;
+  --demo-source-stroke: #ffbd62;
+  --demo-table: #1c3357;
+  --demo-table-stroke: #91bcff;
+  --demo-model: #41286a;
+  --demo-model-stroke: #cdb0ff;
+  --demo-report: #c3cfdf;
+  --demo-report-stroke: #c3cfdf;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  color: var(--product-text);
+  background: var(--product-page);
+  font: 14px/1.4 var(--product-font);
+}
+
+main {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  height: 100%;
+  min-height: 480px;
+  padding: 12px;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+}
+
+fieldset {
+  display: flex;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--product-control);
+  border-radius: var(--product-radius);
+}
+
+fieldset label {
+  position: relative;
+  flex: 1 1 auto;
+}
+
+fieldset input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+fieldset span {
+  display: grid;
+  place-items: center;
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: 8px;
+  font-weight: 600;
+}
+
+input:checked + span {
+  color: var(--product-on-accent);
+  background: var(--product-accent);
+}
+
+input:focus-visible + span,
+select:focus-visible {
+  outline: 3px solid var(--product-focus);
+  outline-offset: 2px;
+}
+
+.marked {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--product-muted);
+}
+
+select {
+  min-height: 42px;
+  padding: 0 10px;
+  color: var(--product-text);
+  background: var(--product-surface);
+  border: 1px solid var(--product-control);
+  border-radius: var(--product-radius);
+  font: 600 14px var(--product-font);
+}
+
+p {
+  margin: 0;
+}
+
+@media (max-width: 799px) {
+  p {
+    /* Keep the graph in place when the text wraps differently. */
+    min-height: 2.8em;
+  }
+}
+
+#graph {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--demo-paper);
+  border: 1px solid var(--product-line);
+  border-radius: var(--product-radius);
+}
+
+.key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  margin: 0;
+  padding: 0;
+  color: var(--product-muted);
+  font-size: 13px;
+  list-style: none;
+}
+
+.key li {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.mark {
+  width: 13px;
+  height: 13px;
+  border: 2px solid;
+  border-radius: 50%;
+}
+
+.mark.source {
+  background: var(--demo-source);
+  border-color: var(--demo-source-stroke);
+}
+
+.mark.table {
+  background: var(--demo-table);
+  border-color: var(--demo-table-stroke);
+  border-radius: 0;
+}
+
+.mark.model {
+  width: 11px;
+  height: 11px;
+  background: var(--demo-model);
+  border-color: var(--demo-model-stroke);
+  border-radius: 0;
+  transform: rotate(45deg);
+}
+
+.mark.report {
+  background: var(--demo-report);
+  border-color: var(--demo-report-stroke);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (max-width: 599px) {
+  fieldset {
+    width: 100%;
+  }
+
+  fieldset span {
+    padding: 0 6px;
+  }
+}

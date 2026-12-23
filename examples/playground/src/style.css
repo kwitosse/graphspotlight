@@ -845,3 +845,50 @@ textarea::placeholder {
     grid-template-areas: 'top stage' 'side stage';
   }
 }
+
+/* The Storybook frame shows the text and its graph. The rest is on the full page. */
+:root[data-storybook-embed] {
+  & body {
+    height: 100vh;
+    min-height: 0;
+  }
+  & #root {
+    flex: 1;
+    height: auto;
+    min-height: 0;
+  }
+  &
+    :is(
+      .top,
+      .side-tabs,
+      .tools,
+      .count,
+      .privacy,
+      .companion,
+      .open-file,
+      .columns,
+      .notice
+    ) {
+    display: none;
+  }
+  & .app {
+    grid-template: minmax(0, 1fr) / minmax(330px, 34%) minmax(0, 1fr);
+    grid-template-areas: 'side stage';
+  }
+  & .starts {
+    height: 56px;
+    padding: 0 12px 0 16px;
+  }
+  @media (max-width: 640px) {
+    & .app {
+      grid-template: minmax(0, 1fr) minmax(0, 1fr) / minmax(0, 1fr);
+      grid-template-areas: 'side' 'stage';
+    }
+    & .editor {
+      flex-basis: 120px;
+    }
+    & .reading {
+      display: none;
+    }
+  }
+}

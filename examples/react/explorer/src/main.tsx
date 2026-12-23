@@ -362,6 +362,8 @@ function drawChip(
   context.fillText(text, at.x, at.y + 0.5)
 }
 type Selected = { kind: 'node' | 'edge'; id: string | number } | null
+// Inside the Storybook frame the page shows only the search and the path.
+const embedded = datasetView !== ''
 const initialPath = realWorkspace
   ? { source: '@graphspotlight/react', target: '@graphspotlight/core' }
   : { source: 'storefront', target: 'postgres' }
@@ -612,15 +614,20 @@ function App(): React.ReactElement {
   // One canvas emphasis at a time, strongest explicit intent first:
   // investigation > traced path / direct relations > selected connection >
   // component search. A traced path or investigation survives search edits.
-  const canvasHighlight = investigationProjection
-    ? createHighlightState({
-        highlightedNodeIds: investigationProjection.highlightedNodeIds,
-        highlightedEdgeIds: investigationProjection.highlightedEdgeIds,
-        source: 'programmatic'
-      })
-    : highlightResult.status !== 'idle'
-      ? highlightResult.highlight
-      : (connectionHighlight ?? searchHighlight ?? highlightResult.highlight)
+  const canvasHighlight =
+    embedded && searchHighlight
+      ? searchHighlight
+      : investigationProjection
+        ? createHighlightState({
+            highlightedNodeIds: investigationProjection.highlightedNodeIds,
+            highlightedEdgeIds: investigationProjection.highlightedEdgeIds,
+            source: 'programmatic'
+          })
+        : highlightResult.status !== 'idle'
+          ? highlightResult.highlight
+          : (connectionHighlight ??
+            searchHighlight ??
+            highlightResult.highlight)
   const label = (id: string | number) =>
     sourceGraph.nodes.find((node) => node.id === id)?.label ?? String(id)
   React.useEffect(() => {
@@ -813,6 +820,10 @@ function App(): React.ReactElement {
           edge.source === selectedNode.id || edge.target === selectedNode.id
       )
     : []
+  const choosePath = (endpoints: typeof pathEndpoints) => {
+    setPathEndpoints(endpoints)
+    if (embedded) tracePath(endpoints)
+  }
   const tracePath = ({ source, target } = pathEndpoints) => {
     setInvestigation(null)
     setHighlightResult(
@@ -832,6 +843,9 @@ function App(): React.ReactElement {
         focusedNodeId: id
       })
   }
+  React.useEffect(() => {
+    if (embedded && engine) tracePath()
+  }, [engine])
   const highlightNeighborhood = () => {
     setInvestigation(null)
     if (selectedNode) {
@@ -843,7 +857,7 @@ function App(): React.ReactElement {
 
   return (
     <main className="explorer">
-      <header className="explorer-header">
+      <header className="explorer-header" data-embed-hide>
         <div>
           <h1>Explore service dependencies</h1>
           <p className="muted">
@@ -920,7 +934,11 @@ function App(): React.ReactElement {
         </details>
       )}
       <div className="workspace">
-        <aside className="panel browse" aria-label="Find components">
+        <aside
+          className="panel browse"
+          aria-label="Find components"
+          data-embed-hide
+        >
           <h2>Components</h2>
           <fieldset>
             <legend>Show types</legend>
@@ -1020,7 +1038,7 @@ function App(): React.ReactElement {
             />
           </div>
           <div className="toolbar">
-            <label>
+            <label data-embed-hide>
               Layout{' '}
               <select
                 aria-label="Layout"
@@ -1040,8 +1058,10 @@ function App(): React.ReactElement {
                 <option value="grid">Grid</option>
               </select>
             </label>
-            <details className="path-tools">
-              <summary ref={traceControl}>Trace a path</summary>
+            <details className="path-tools" open={embedded || undefined}>
+              <summary ref={traceControl} data-embed-hide>
+                Trace a path
+              </summary>
               <div className="path-tools-popover">
                 <label>
                   From
@@ -1049,7 +1069,7 @@ function App(): React.ReactElement {
                     aria-label="Path source"
                     value={pathEndpoints.source}
                     onChange={(event) =>
-                      setPathEndpoints({
+                      choosePath({
                         ...pathEndpoints,
                         source: event.target.value
                       })
@@ -1068,7 +1088,7 @@ function App(): React.ReactElement {
                     aria-label="Path target"
                     value={pathEndpoints.target}
                     onChange={(event) =>
-                      setPathEndpoints({
+                      choosePath({
                         ...pathEndpoints,
                         target: event.target.value
                       })
@@ -1081,12 +1101,16 @@ function App(): React.ReactElement {
                     ))}
                   </select>
                 </label>
-                <button className="primary" onClick={() => tracePath()}>
+                <button
+                  className="primary"
+                  data-embed-hide
+                  onClick={() => tracePath()}
+                >
                   Show directed path
                 </button>
               </div>
             </details>
-            <div className="view-controls">
+            <div className="view-controls" data-embed-hide>
               <button onClick={() => changeZoom(1.2)} aria-label="Zoom in">
                 +
               </button>
@@ -1219,6 +1243,7 @@ function App(): React.ReactElement {
           </div>
           <div
             className="export-controls"
+            data-embed-hide
             role="group"
             aria-label="Image export"
           >
@@ -1245,7 +1270,7 @@ function App(): React.ReactElement {
               {exportStatus}
             </output>
           </div>
-          <footer className="canvas-footer">
+          <footer className="canvas-footer" data-embed-hide>
             <span>
               {graph.nodes.length} components · {graph.edges.length} connections
             </span>
@@ -1256,7 +1281,7 @@ function App(): React.ReactElement {
             </span>
           </footer>
           <div className="highlight-result" aria-live="polite">
-            <span>{highlightResult.message}</span>
+            <span data-embed-hide>{highlightResult.message}</span>
             {highlightResult.nodeIds.length > 0 && (
               <ol
                 className={
@@ -1274,6 +1299,7 @@ function App(): React.ReactElement {
             {highlightResult.status !== 'idle' && (
               <button
                 className="text-button"
+                data-embed-hide
                 onClick={() => {
                   setHighlightResult(emptyExplorerHighlight())
                   focusAndReveal(traceControl.current)
@@ -1286,6 +1312,7 @@ function App(): React.ReactElement {
           {(selectedNode || selectedEdge) && (
             <a
               className="compact-inspector-link canvas-inspector-link"
+              data-embed-hide
               href="#selection-details"
             >
               View selection details
@@ -1304,6 +1331,7 @@ function App(): React.ReactElement {
         </section>
         <aside
           className="panel details"
+          data-embed-hide
           ref={detailsRegion}
           id="selection-details"
           aria-label="Selection details"

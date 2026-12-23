@@ -5,7 +5,9 @@ import source from './recipes/presentation-timeline?raw'
 
 export default {
   title: 'Nodes and edges/Flow and width',
-  id: 'presentation-timeline'
+  id: 'presentation-timeline',
+  // A detailed API check: open by direct link, not listed in the sidebar.
+  tags: ['!dev']
 }
 
 export const SampleAndExport = {

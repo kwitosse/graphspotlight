@@ -81,3 +81,64 @@ h1 {
   outline: 3px solid light-dark(#2847ce, #ffdb79);
   outline-offset: 3px;
 }
+
+/* The Storybook frame shows the records next to the graph they become. */
+:root[data-storybook-embed] {
+  & body {
+    background: var(--product-page);
+  }
+  & body[data-example-id] #clicked {
+    position: absolute;
+    bottom: 14px;
+    left: 336px;
+    width: auto;
+    margin: 0;
+    padding: 0;
+  }
+  & body[data-example-id] #data-form {
+    position: absolute;
+    inset: 0 auto 0 0;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    width: 320px;
+    margin: 0;
+    padding: 16px 16px 72px;
+    border-right: 1px solid var(--line);
+  }
+  & body[data-example-id] #data-form textarea {
+    height: 100%;
+    max-height: none;
+    resize: none;
+  }
+  & body[data-example-id] #status {
+    position: absolute;
+    bottom: 14px;
+    left: 16px;
+    width: 288px;
+    margin: 0;
+    padding: 0;
+  }
+  & body[data-example-id] :is(#graph, .graph-surface) {
+    width: auto;
+    height: 100vh;
+    margin: 0 0 0 320px;
+    border: 0;
+    border-radius: 0;
+  }
+  @media (max-width: 640px) {
+    & body[data-example-id] #data-form {
+      inset: auto 0 0;
+      width: auto;
+      height: 48vh;
+      box-sizing: border-box;
+      border: 0;
+      border-top: 1px solid var(--line);
+    }
+    & body[data-example-id] :is(#graph, .graph-surface) {
+      height: 52vh;
+      margin: 0;
+    }
+    & body[data-example-id] #clicked {
+      display: none;
+    }
+  }
+}

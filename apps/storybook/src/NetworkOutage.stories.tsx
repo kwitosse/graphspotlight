@@ -6,7 +6,9 @@ import styles from './recipes/network-outage.css?raw'
 
 export default {
   title: 'Analysis/What-if',
-  id: 'network-outage'
+  id: 'network-outage',
+  // A detailed API check: open by direct link, not listed in the sidebar.
+  tags: ['!dev']
 }
 
 export const SimulateOutages = {

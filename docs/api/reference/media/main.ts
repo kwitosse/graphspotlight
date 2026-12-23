@@ -1,6 +1,6 @@
 import { serializeRawGraph, snapshotToRawGraph } from '@graphspotlight/core'
 import { createGraphEngine } from '@graphspotlight/engine'
-import { createViewport, fitBounds } from '@graphspotlight/renderer'
+import { createViewport } from '@graphspotlight/renderer'
 import {
   defaultMapping,
   fieldNames,
@@ -15,7 +15,6 @@ import {
 import {
   createTheme,
   defaultPresentation,
-  fit,
   validatePresentation,
   type Presentation
 } from './presentation'
@@ -87,9 +86,7 @@ const graphTable = attachInvestigationTable(
 )
 
 function fitGraph(): void {
-  engine.setViewport(
-    fitBounds(engine.getViewport(), engine.store.getBounds(), fit)
-  )
+  engine.fitToView({ padding: 24, extent: 'rendered' })
 }
 
 const observer = new ResizeObserver(() => {
@@ -587,10 +584,7 @@ on(required('#example'), 'click', () => {
   example()
   run('preview')
 })
-on(required('#import-form'), 'submit', (event) => {
-  event.preventDefault()
-  run('import')
-})
+on(importButton, 'click', () => run('import'))
 on(cancelButton, 'click', cancelJob)
 on(retryButton, 'click', () => {
   if (document.activeElement === retryButton) importButton.focus()
@@ -646,3 +640,24 @@ on(window, 'pagehide', (event) => {
 
 updateRecipe()
 reset()
+// The Storybook frame starts with a larger sample than the full page.
+if (document.documentElement.dataset.storybookEmbed) {
+  nodes.value = `id,label
+farm,Farm
+mill,Flour mill
+dairy,Dairy
+bakery,Bakery
+cafe,Café
+market,Market
+school,School`
+  edges.value = `source,target
+farm,mill
+farm,dairy
+mill,bakery
+dairy,bakery
+dairy,cafe
+bakery,cafe
+bakery,market
+bakery,school`
+  run('import')
+}

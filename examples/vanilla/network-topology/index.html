@@ -8,7 +8,7 @@
   </head>
   <body>
     <main>
-      <header>
+      <header data-embed-hide>
         <div>
           <p class="eyebrow">SVG image nodes</p>
           <h1>Use SVG icons as nodes</h1>
@@ -36,7 +36,7 @@
         <div class="legend" aria-label="Device types">
           <span><img src="./icons/router.svg" alt="" /> Router</span>
           <span><img src="./icons/switch.svg" alt="" /> Switch</span>
-          <output id="asset-status" aria-live="polite"
+          <output id="asset-status" aria-live="polite" data-embed-hide
             >Loading SVG icons…</output
           >
         </div>
@@ -44,18 +44,18 @@
           id="graph"
           aria-label="Network graph: drag devices, pan and zoom"
         ></div>
-        <p class="hint">
+        <p class="hint" data-embed-hide>
           Drag a device to move it. Scroll to zoom. Select a device on the graph
           or below.
         </p>
       </section>
       <section class="inventory" aria-label="Network devices">
-        <div id="devices" aria-label="Select a device"></div>
+        <div id="devices" aria-label="Select a device" data-embed-hide></div>
         <output id="selection" aria-live="polite"
           >Select a router or switch to inspect its role.</output
         >
       </section>
-      <footer>
+      <footer data-embed-hide>
         SVG icons:
         <a href="https://pictogrammers.com/library/mdi/"
           >Material Design Icons</a

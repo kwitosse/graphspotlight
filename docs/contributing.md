@@ -5,7 +5,7 @@ You can help with an idea, a bug report, a clearer guide or code.
 - **Suggest a feature:** post it in
   [Ideas](https://github.com/kwitosse/graphspotlight/discussions/categories/ideas),
   or upvote an existing one. Votes and concrete use cases help decide what comes
-  next.
+  next. The [roadmap](./roadmap.html) shows the current plan.
 - **Ask a question:** use
   [Q&A](https://github.com/kwitosse/graphspotlight/discussions/categories/q-a).
 - **Report a bug or a docs problem:** [open an issue](#report-a-problem).

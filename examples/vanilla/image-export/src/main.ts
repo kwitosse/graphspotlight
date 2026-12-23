@@ -15,6 +15,7 @@ import './style.css'
 import { attachAnnotationsDemo } from './annotations-demo.js'
 import { attachFlowDemo } from './flow-demo.js'
 import { attachStyleDemo } from './style-demo.js'
+import { groveGraph, grovePoster, showLiveExport } from './live-preview.js'
 import { frameGraphImage } from '../../../shared/export-frame.js'
 
 /** Names what a bitmap or SVG could not include, so a missing layer is never silent. */
@@ -38,6 +39,8 @@ const container = requiredElement<HTMLDivElement>('#graph')
 const exportButton = requiredElement<HTMLButtonElement>('#export-image')
 const status = requiredElement<HTMLOutputElement>('#export-status')
 const nodeRadius = 22
+// The Storybook frame shows one graph and a live preview of the exported file.
+const inStorybook = Boolean(document.documentElement.dataset.storybookEmbed)
 /** Fill colors encode the pipeline stage; the legend beside the canvas names them. */
 const stageColors = {
   intake: '#0f766e',
@@ -55,55 +58,60 @@ void main()
 
 async function main(): Promise<void> {
   let detachAnnotations: (() => void) | undefined
-  const renderer = new DemoShellRenderer({
-    labels: { mode: 'placement', minZoom: 0, collisionPadding: 2 }
-  })
+  let stopPreview: (() => void) | undefined
+  const renderer = new DemoShellRenderer(
+    inStorybook
+      ? {}
+      : { labels: { mode: 'placement', minZoom: 0, collisionPadding: 2 } }
+  )
   const engine = createGraphEngine({
-    graph: {
-      nodes: [
-        {
-          id: 'ingest',
-          label: 'Ingest',
-          attributes: {
-            [GRAPHORA_STYLE_ATTRIBUTE]: { fill: stageColors.intake }
-          }
+    graph: inStorybook
+      ? groveGraph
+      : {
+          nodes: [
+            {
+              id: 'ingest',
+              label: 'Ingest',
+              attributes: {
+                [GRAPHORA_STYLE_ATTRIBUTE]: { fill: stageColors.intake }
+              }
+            },
+            {
+              id: 'normalize',
+              label: 'Normalize',
+              attributes: {
+                [GRAPHORA_STYLE_ATTRIBUTE]: { fill: stageColors.intake }
+              }
+            },
+            {
+              id: 'layout',
+              label: 'Layout',
+              attributes: {
+                [GRAPHORA_STYLE_ATTRIBUTE]: { fill: stageColors.processing }
+              }
+            },
+            {
+              id: 'render',
+              label: 'Render',
+              attributes: {
+                [GRAPHORA_STYLE_ATTRIBUTE]: { fill: stageColors.processing }
+              }
+            },
+            {
+              id: 'export',
+              label: 'PNG & SVG',
+              attributes: {
+                [GRAPHORA_STYLE_ATTRIBUTE]: { fill: stageColors.output }
+              }
+            }
+          ],
+          edges: [
+            { id: 'ingest-normalize', source: 'ingest', target: 'normalize' },
+            { id: 'normalize-layout', source: 'normalize', target: 'layout' },
+            { id: 'layout-render', source: 'layout', target: 'render' },
+            { id: 'render-export', source: 'render', target: 'export' }
+          ]
         },
-        {
-          id: 'normalize',
-          label: 'Normalize',
-          attributes: {
-            [GRAPHORA_STYLE_ATTRIBUTE]: { fill: stageColors.intake }
-          }
-        },
-        {
-          id: 'layout',
-          label: 'Layout',
-          attributes: {
-            [GRAPHORA_STYLE_ATTRIBUTE]: { fill: stageColors.processing }
-          }
-        },
-        {
-          id: 'render',
-          label: 'Render',
-          attributes: {
-            [GRAPHORA_STYLE_ATTRIBUTE]: { fill: stageColors.processing }
-          }
-        },
-        {
-          id: 'export',
-          label: 'PNG & SVG',
-          attributes: {
-            [GRAPHORA_STYLE_ATTRIBUTE]: { fill: stageColors.output }
-          }
-        }
-      ],
-      edges: [
-        { id: 'ingest-normalize', source: 'ingest', target: 'normalize' },
-        { id: 'normalize-layout', source: 'normalize', target: 'layout' },
-        { id: 'layout-render', source: 'layout', target: 'render' },
-        { id: 'render-export', source: 'render', target: 'export' }
-      ]
-    },
     renderer,
     layout: createGridLayout({ columns: 5, cellWidth: 128, cellHeight: 96 }),
     viewport: createViewport({
@@ -119,7 +127,7 @@ async function main(): Promise<void> {
   })
 
   engine.mount(container)
-  await engine.runLayout()
+  if (!inStorybook) await engine.runLayout()
   const stopFit = observeDemoFit(
     container,
     engine,
@@ -133,7 +141,9 @@ async function main(): Promise<void> {
         maxY: bounds.maxY + nodeRadius
       }
     },
-    { padding: { top: 16, bottom: 22, left: 25, right: 42 } }
+    inStorybook
+      ? { padding: 32, extent: 'rendered' }
+      : { padding: { top: 16, bottom: 22, left: 25, right: 42 } }
   )
 
   // Managed image resources use the same visual for live and detached painting.
@@ -163,42 +173,44 @@ async function main(): Promise<void> {
   renderer.setVisuals({
     node: (node) => (node.id === 'export' ? imageVisual : null)
   })
-  renderer.addLayer({
-    id: 'export-overlay',
-    type: 'canvas',
-    svg(layer) {
-      return [
-        {
-          type: 'rect',
-          x: layer.viewport.width / 2,
-          y: layer.viewport.height / 2,
-          width: 2,
-          height: 2,
-          fill: demoPaint('#475569', '#a6b6cb')
-        }
-      ]
-    },
-    draw(context, layer) {
-      context.fillStyle = demoPaint('#475569', '#a6b6cb')
-      context.fillRect(
-        layer.viewport.width / 2,
-        layer.viewport.height / 2,
-        2,
-        2
-      )
-    }
-  })
-  renderer.addLayer({
-    id: 'html-caption',
-    type: 'html',
-    mount(root) {
-      const caption = document.createElement('p')
-      caption.className = 'graph-caption'
-      caption.textContent =
-        'The HTML caption is not part of the exported image.'
-      root.replaceChildren(caption)
-    }
-  })
+  if (!inStorybook) {
+    renderer.addLayer({
+      id: 'export-overlay',
+      type: 'canvas',
+      svg(layer) {
+        return [
+          {
+            type: 'rect',
+            x: layer.viewport.width / 2,
+            y: layer.viewport.height / 2,
+            width: 2,
+            height: 2,
+            fill: demoPaint('#475569', '#a6b6cb')
+          }
+        ]
+      },
+      draw(context, layer) {
+        context.fillStyle = demoPaint('#475569', '#a6b6cb')
+        context.fillRect(
+          layer.viewport.width / 2,
+          layer.viewport.height / 2,
+          2,
+          2
+        )
+      }
+    })
+    renderer.addLayer({
+      id: 'html-caption',
+      type: 'html',
+      mount(root) {
+        const caption = document.createElement('p')
+        caption.className = 'graph-caption'
+        caption.textContent =
+          'The HTML caption is not part of the exported image.'
+        root.replaceChildren(caption)
+      }
+    })
+  }
   renderer.invalidateVisuals()
   const detachFlow = attachFlowDemo(
     engine,
@@ -217,6 +229,7 @@ async function main(): Promise<void> {
       const errors: unknown[] = []
       for (const cleanup of [
         stopFit,
+        () => stopPreview?.(),
         () => detachAnnotations?.(),
         detachFlow,
         detachStyles,
@@ -467,6 +480,13 @@ async function main(): Promise<void> {
         }
       ],
       source: `GraphSpotlight image-export example · fictional pipeline · source revision ${revision}`,
+      ...(inStorybook && {
+        ...grovePoster,
+        legend: grovePoster.legend.map((entry) => ({
+          ...entry,
+          color: demoPaint(entry.color, darkPaint(entry.color))
+        }))
+      }),
       colors: frameColors
     }).then(
       (frame) => {
@@ -505,4 +525,5 @@ async function main(): Promise<void> {
       center: { x: 0, y: 0 }
     })
   })
+  if (inStorybook) stopPreview = showLiveExport(container, engine, renderer)
 }

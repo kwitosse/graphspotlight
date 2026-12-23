@@ -66,6 +66,7 @@ const topics = {
     'vanilla-dependency-flow': 'Dependencies',
     'react-dependency-flow': 'Dependencies',
     'react-service-map': 'Dependencies',
+    'react-npm-explorer': 'Dependencies',
     'vanilla-bounded-traversal': 'Dependencies',
     'vanilla-hop-rings': 'Dependencies',
     'vanilla-investigations': 'Paths and routes',
@@ -124,4 +125,65 @@ for (const { id, name, examples } of tasks) {
 // This existing fixture accepts a cheap graph and main-thread layout.
 export const smallDemoQueries = new Map([
   ['performance-medium-graph', { nodes: 32, iterations: 12, layout: 'main' }]
+])
+
+// The same example for another framework stays available by direct link and
+// from its counterpart, so the sidebar lists each topic once.
+const frameworkPairs = [
+  ['vanilla-first-graph', 'react-first-graph'],
+  ['vanilla-layout-updates', 'react-layout-updates'],
+  ['vanilla-local-groups', 'react-local-groups'],
+  ['vanilla-group-scope', 'react-group-scope'],
+  ['vanilla-saved-queries', 'react-saved-queries'],
+  ['vanilla-dependency-flow', 'react-dependency-flow'],
+  ['vanilla-geographic-infrastructure', 'react-geographic-infrastructure']
+]
+export const counterparts = new Map(
+  frameworkPairs.flatMap(([typescript, react]) => [
+    [typescript, { label: 'React version', demo: react }],
+    [react, { label: 'TypeScript version', demo: typescript }]
+  ])
+)
+
+// Also unlisted: a stress test that shows many features at once.
+export const unlistedDemos = new Set([
+  ...frameworkPairs.map(([, react]) => react),
+  'performance-combined-quality',
+  // Showcase stories tell these more clearly.
+  'vanilla-bounded-traversal',
+  'vanilla-dependency-flow',
+  'vanilla-documentation-references',
+  'vanilla-hop-rings',
+  'vanilla-investigations',
+  'vanilla-version-comparison',
+  'vanilla-what-if',
+  'performance-medium-graph',
+  'react-callbacks',
+  'vanilla-integration-inspector',
+  'vanilla-batch-mutations',
+  // Showcase stories cover choosing a layout, new nodes and overlaps.
+  'vanilla-structural-layouts',
+  'vanilla-layout-lab',
+  'vanilla-layout-updates',
+  'vanilla-layout-geometry',
+  // The grouping showcase stories cover this ground.
+  'vanilla-local-groups',
+  // The showcase stories about nodes and edges cover these.
+  'vanilla-custom-styles',
+  'vanilla-visual-recipes',
+  'vanilla-node-shapes',
+  'react-html-nodes',
+  'vanilla-edge-bundling',
+  'vanilla-obstacle-routing',
+  'vanilla-layers',
+  // The interaction showcase stories tell these one message at a time.
+  'vanilla-interaction',
+  'vanilla-exploration',
+  'vanilla-composable-filters',
+  'vanilla-saved-queries',
+  'react-minimap-appearance',
+  // The first graph examples cover the same ground.
+  'vanilla-basic',
+  'react-basic',
+  'vue-standalone-27'
 ])

@@ -10,7 +10,7 @@
   display: flex;
   align-items: center;
   min-width: 0;
-  gap: clamp(16px, 4cqi, 30px);
+  gap: clamp(14px, 6.6cqi - 16px, 30px);
   overflow-x: auto;
   overscroll-behavior-inline: contain;
   scrollbar-width: thin;
@@ -47,7 +47,7 @@
 .site-swipe {
   display: none;
 }
-@container (max-width: 460px) {
+@container (max-width: 440px) {
   .site-swipe {
     display: block;
     padding-inline-start: 8px;

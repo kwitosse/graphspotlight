@@ -4,7 +4,9 @@ import source from './recipes/slim-graph?raw'
 
 export default {
   title: 'Getting started/Smaller download',
-  id: 'slim-graph'
+  id: 'slim-graph',
+  // A detailed API check: open by direct link, not listed in the sidebar.
+  tags: ['!dev']
 }
 
 export const UseSlimGraph = {

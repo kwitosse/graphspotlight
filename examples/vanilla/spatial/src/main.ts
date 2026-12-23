@@ -37,6 +37,7 @@ import {
   syntheticGraph,
   tiers
 } from './data.js'
+import '../../../shared/plain-frame.css'
 import './style.css'
 
 // Task: "If Leaf C fails, which devices lose their uplink, and where are they
@@ -95,6 +96,7 @@ const clearHighlight = document.querySelector<HTMLButtonElement>('#clear')!
 const center = document.querySelector<HTMLButtonElement>('#center')!
 const download = document.querySelector<HTMLAnchorElement>('#download')!
 const metadataLink = document.querySelector<HTMLAnchorElement>('#metadata')!
+const embedded = document.documentElement.dataset.storybookEmbed !== undefined
 const dark = document.documentElement.dataset.graphoraTheme === 'dark'
 const layerColors = ['#2563eb', '#16a34a', '#d97706', '#9333ea']
 const colorOf = (tier: unknown) =>
@@ -222,6 +224,8 @@ function setSelection(id: GraphId | null, origin: string) {
     }
   }
   engine.setInteractionState({ selectedNodeIds: id === null ? [] : [id] })
+  // In the Storybook frame one click also shows what depends on the device.
+  if (embedded) return showDependents()
   if (!changed && origin === 'spatial') return publish()
   const node = nodeFor(id)
   const graphNode = id === null ? undefined : store.getNode(id)
@@ -442,6 +446,7 @@ function setView(next: '3d' | '2d') {
     next === '3d'
       ? 'Showing the 3D view.'
       : 'Showing the 2D diagram. Selection and both cameras are kept.'
+  if (embedded) return showDependents()
   publish()
 }
 
@@ -511,8 +516,12 @@ search.addEventListener('keydown', (event) => {
   if (view === '3d') renderer.focusNode(match.id)
 })
 
-dependents.addEventListener('click', () => {
-  if (selectedId === null) return
+function showDependents() {
+  if (selectedId === null) {
+    renderer.setHighlight(null)
+    status.textContent = 'Click a device to see what depends on it.'
+    return publish()
+  }
   // Everything reachable downstream of the selection loses its uplink.
   const seen = new Set<GraphId>([selectedId])
   const queue: GraphId[] = [selectedId]
@@ -531,9 +540,14 @@ dependents.addEventListener('click', () => {
     .map((node) => `${node.label} ${node.position.z} m`)
   const unplaced = seen.size - 1 - placed.length
   status.textContent = `${seen.size - 1} device(s) depend on ${store.getNode(selectedId)?.label}: ${heights.join(', ') || 'none placed'}${unplaced ? `; ${unplaced} not placed in 3D` : ''}.`
+  if (embedded)
+    status.textContent = placed.length
+      ? `If ${store.getNode(selectedId)?.label} fails, these lose their connection: ${placed.map((id) => store.getNode(id)?.label).join(', ')}.`
+      : `Nothing depends on ${store.getNode(selectedId)?.label}.`
   clearHighlight.disabled = false
   publish()
-})
+}
+dependents.addEventListener('click', showDependents)
 
 clearHighlight.addEventListener('click', () => {
   renderer.setHighlight(null)
@@ -674,6 +688,7 @@ if (trialView) {
     selected: () => selectedId
   })
 } else restoreFromHash()
+if (embedded) setSelection('leaf-c', 'start')
 
 if (measuring) {
   // Measurement hooks for scripts/spatial-measure.mjs; not part of the demo UI.

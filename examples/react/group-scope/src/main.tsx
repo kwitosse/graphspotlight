@@ -23,7 +23,12 @@ import {
   attachGroupScopeInput,
   describeBoundaryEdge
 } from '../../../shared/group-scope-demo.js'
+import { DemoShellRenderer } from '../../../shared/demo-shell.js'
 import '../../../shared/group-scope.css'
+import '../../../shared/plain-frame.css'
+
+// The Storybook frame opens with every team closed and without group boxes.
+const embedded = document.documentElement.dataset.storybookEmbed !== undefined
 
 type Engine = GraphEngine<ScopeService, unknown>
 type Scope = GroupScopeController<ScopeService, unknown>
@@ -51,7 +56,7 @@ function Breadcrumb({
     ...state.path
   ]
   return (
-    <nav className="scope-breadcrumb" aria-label="Group path">
+    <nav className="scope-breadcrumb frame-toolbar" aria-label="Group path">
       <ol>
         {crumbs.map((crumb, index) => (
           <li key={crumb.groupId ?? '(overview)'}>
@@ -84,17 +89,22 @@ function App() {
   const state = useGroupScope(scope)
 
   const factory = React.useCallback(() => {
-    renderer.current = new CanvasGraphRenderer<ScopeService, unknown>()
+    renderer.current = new DemoShellRenderer<ScopeService, unknown>({
+      labels: { minZoom: 0.2 }
+    })
     return renderer.current
   }, [])
   const ready = React.useCallback((api: GraphRef<ScopeService, unknown>) => {
     const next = api.getEngine()!
-    renderer.current!.addLayer(
-      createGroupBackgroundLayer({ snapshot: () => next.viewSnapshot() })
-    )
+    if (!embedded)
+      renderer.current!.addLayer(
+        createGroupBackgroundLayer({ snapshot: () => next.viewSnapshot() })
+      )
     next.setViewConfiguration([hideDeprecatedFilter], {
       groups: groupScopeGroups,
-      collapsedGroupIds: ['platform', 'storefront']
+      collapsedGroupIds: embedded
+        ? ['payments', 'identity', 'data', 'storefront', 'operations']
+        : ['platform', 'storefront']
     })
     api.fitToView({ padding: 80 })
     setEngine(next)
@@ -151,14 +161,14 @@ function App() {
       : []
 
   return (
-    <main>
-      <h1>Step inside a group in React</h1>
-      <p>
+    <main className="frame-page">
+      <h1 data-embed-hide>Step inside a group in React</h1>
+      <p data-embed-hide>
         Same controller as the Vanilla example. React only renders its state and
         forwards button presses.
       </p>
       {scope && state ? <Breadcrumb scope={scope} state={state} /> : null}
-      <div className="scope-toolbar">
+      <div className="scope-toolbar" data-embed-hide>
         <button
           type="button"
           disabled={!state || state.depth === 0}
@@ -176,7 +186,7 @@ function App() {
           Hide deprecated services
         </button>
       </div>
-      <div role="status" aria-live="polite">
+      <div role="status" aria-live="polite" className="frame-status">
         <p>{announcement}</p>
         {state?.notices.map((notice) => (
           <p key={notice} className="scope-notice">
@@ -184,10 +194,10 @@ function App() {
           </p>
         ))}
       </div>
-      <div className="scope-layout">
+      <div className="scope-layout frame-stage">
         <div
           ref={surface}
-          className="scope-graph"
+          className="scope-graph frame-graph"
           data-scope={state?.scope?.groupId ?? ''}
           data-scope-status={state?.status ?? ''}
           aria-label="Service graph. Arrow keys move focus, Enter opens a focused group, Escape goes back. Double-click a group to open it."
@@ -201,7 +211,11 @@ function App() {
             style={{ width: '100%', height: '100%' }}
           />
         </div>
-        <section className="scope-panel" aria-label="Text navigation">
+        <section
+          className="scope-panel"
+          data-embed-hide
+          aria-label="Text navigation"
+        >
           <h2>Groups here</h2>
           <ul>
             {state?.children.length ? (
@@ -248,6 +262,7 @@ function App() {
       </div>
       <div
         className="scope-toolbar scope-secondary-actions"
+        data-embed-hide
         role="group"
         aria-label="Navigation snapshots"
       >

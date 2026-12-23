@@ -4,5 +4,6 @@
   { "label": "Examples", "path": "gallery/#examples" },
   { "label": "Playground", "path": "playground/index.html" },
   { "label": "API", "path": "docs/api/reference/index.html" },
-  { "label": "Storybook", "path": "storybook/" }
+  { "label": "Storybook", "path": "storybook/" },
+  { "label": "Blog", "path": "blog/" }
 ]

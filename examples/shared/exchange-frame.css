@@ -1,0 +1,116 @@
+/*
+ * GraphML and GEXF inside the Storybook frame: the file on the left, its graph
+ * on the right, and one row below with the status and two actions.
+ */
+:root[data-storybook-embed] main.exchange {
+  display: block;
+  max-width: none;
+  height: 100vh;
+  margin: 0;
+  padding: 0;
+}
+:root[data-storybook-embed] .exchange .demo-layout:has(> .demo-panel) {
+  display: grid;
+  grid-template:
+    'file graph' minmax(0, 1fr)
+    'status actions' auto / minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 0;
+  height: 100%;
+}
+:root[data-storybook-embed] .exchange :is(.demo-stage, .demo-panel) {
+  display: contents;
+}
+:root[data-storybook-embed] .exchange #graph {
+  grid-area: graph;
+  height: 100%;
+  min-height: 0;
+  border-left: 1px solid var(--product-line);
+}
+:root[data-storybook-embed] .exchange #xml {
+  grid-area: file;
+  height: 100%;
+  padding: 16px 18px;
+  border: 0;
+  border-radius: 0;
+  background: var(--product-surface);
+  color: var(--product-text);
+  font: 13px/1.7 var(--demo-mono);
+  resize: none;
+  white-space: pre;
+}
+:root[data-storybook-embed] .exchange #xml:focus-visible {
+  outline: 2px solid var(--product-focus);
+  outline-offset: -2px;
+}
+:root[data-storybook-embed] .exchange label[for='xml'] {
+  position: absolute;
+  clip-path: inset(50%);
+}
+:root[data-storybook-embed] .exchange :is(#status, nav) {
+  min-height: 57px;
+  margin: 0;
+  padding: 8px 16px;
+  border: 0;
+  border-top: 1px solid var(--product-line);
+  border-radius: 0;
+  background: var(--product-surface);
+}
+:root[data-storybook-embed] .exchange #status {
+  grid-area: status;
+  align-content: center;
+  color: var(--product-text);
+  font-size: 15px;
+}
+:root[data-storybook-embed] .exchange nav {
+  display: flex;
+  grid-area: actions;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+:root[data-storybook-embed] .exchange nav :is(label, a) {
+  display: inline-flex;
+  position: relative;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--product-line);
+  border-radius: var(--product-radius);
+  color: var(--product-text);
+  cursor: pointer;
+  font: 600 14px/1.2 var(--product-font);
+  text-decoration: none;
+  white-space: nowrap;
+}
+:root[data-storybook-embed] .exchange nav :is(label, a):hover {
+  border-color: var(--product-control);
+}
+:root[data-storybook-embed] .exchange nav label:focus-within {
+  outline: 2px solid var(--product-focus);
+  outline-offset: 2px;
+}
+:root[data-storybook-embed] .exchange nav input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+@media (max-width: 640px) {
+  :root[data-storybook-embed] .exchange .demo-layout:has(> .demo-panel) {
+    grid-template:
+      'graph' minmax(0, 1.3fr)
+      'file' minmax(0, 1fr)
+      'status' auto
+      'actions' auto / minmax(0, 1fr);
+  }
+  :root[data-storybook-embed] .exchange #graph {
+    border-bottom: 1px solid var(--product-line);
+    border-left: 0;
+  }
+  :root[data-storybook-embed] .exchange nav {
+    justify-content: flex-start;
+    border-top: 0;
+  }
+}

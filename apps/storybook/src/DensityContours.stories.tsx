@@ -15,7 +15,9 @@ import source from './recipes/density-contours?raw'
 
 export default {
   title: 'Interaction and filtering/Minimap and overview',
-  id: 'density-contours'
+  id: 'density-contours',
+  // A detailed API check: open by direct link, not listed in the sidebar.
+  tags: ['!dev']
 }
 
 export const CompareHotspots = {

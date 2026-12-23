@@ -8,23 +8,23 @@
     "aliases": "Draw your first React graph React Basic Graph"
   },
   "vanilla-quick-start": {
-    "prompt": "Choose Inspect Gateway → Orders, then Add Payments.",
+    "prompt": "Choose Add Payments. The other services stay where they are.",
     "aliases": "Add a service without losing your place Vanilla Quick Start"
   },
   "react-quick-start": {
-    "prompt": "Choose Inspect Gateway → Orders, then Add Payments.",
+    "prompt": "Choose Add Payments. The other services stay where they are.",
     "aliases": "Add a service to a React graph React Quick Start"
   },
   "vanilla-first-graph": {
-    "prompt": "Edit a service name, then choose Load records.",
+    "prompt": "Change a name in the records, then choose Load records.",
     "aliases": "Lesson 2: Map records with Vanilla"
   },
   "react-first-graph": {
-    "prompt": "Change a name, choose Load records, then select that service.",
+    "prompt": "Change a name in the records, then choose Load records.",
     "aliases": "Turn records into a React graph Lesson 2: Map records with React"
   },
   "vanilla-network-topology": {
-    "prompt": "Select a device in the graph or the list.",
+    "prompt": "Click a switch to read what it is for.",
     "aliases": "SVG-Knoten SVG icons Knotensymbole Draw nodes with SVG icons Network Topology · SVG Nodes"
   },
   "react-html-nodes": {
@@ -44,7 +44,7 @@
     "aliases": "Try different looks for the same graph Graph Visual Recipes"
   },
   "vanilla-waterpipe": {
-    "prompt": "Move Utilization or Maximum width and watch the link change.",
+    "prompt": "Drag Time of day to the left and watch the network calm down.",
     "aliases": "edge width link width Kantenbreite Kanten breite Durchsatz Auslastung edge thickness stroke width Show how busy a link is Waterpipe · Network Utilization"
   },
   "vanilla-edge-bundling": {
@@ -64,11 +64,11 @@
     "aliases": "Filter a graph and keep positions Composable Filters"
   },
   "vanilla-temporal-infrastructure": {
-    "prompt": "Find the March 2022 event and watch Cabinet A1 give way to A2.",
+    "prompt": "Drag the slider to the left and back to see the network shrink and grow.",
     "aliases": "See a network change over time Time Filter and Timeline"
   },
   "react-explorer": {
-    "prompt": "Find Orders, then use Trace a path to reach Payments.",
+    "prompt": "Set To to Inventory and follow the new path.",
     "aliases": "Find what a service depends on Dependency Explorer"
   },
   "vanilla-dependency-flow": {
@@ -83,6 +83,10 @@
     "prompt": "Choose Load, then drag Traffic to the right to see which connection fills up first.",
     "aliases": "Service Map OpenTelemetry traces OTLP load utilization context menu Waterpipe"
   },
+  "react-npm-explorer": {
+    "prompt": "Search for a package you use, then click a circle to see why it is installed.",
+    "aliases": "npm explorer package dependencies node_modules registry install size deprecated duplicate versions licenses"
+  },
   "vanilla-investigations": {
     "prompt": "Choose Weighted path and compare the graph with the result list.",
     "aliases": "Find the cheapest route through a graph Exact Dependency Investigations"
@@ -96,11 +100,11 @@
     "aliases": "Follow dependencies one hop at a time Bounded Dependency Exploration"
   },
   "vanilla-centrality-comparison": {
-    "prompt": "Change Rank by, then limit the centrality work to see which scores are withheld.",
-    "aliases": "Compare which places rank highest Compare Network Centrality"
+    "prompt": "Set Rank by to On most routes and see Transfer grow.",
+    "aliases": "Compare which places rank highest Compare Network Centrality Compare centrality measures"
   },
   "vanilla-investigation-story": {
-    "prompt": "Choose Open sample story, then step through it with Next.",
+    "prompt": "Choose Next to move to the following step.",
     "aliases": "Replay a saved investigation Shareable Investigation Story"
   },
   "vanilla-what-if": {
@@ -120,7 +124,7 @@
     "aliases": "Save a graph query in a React app Bounded Saved Graph Queries with Thin React"
   },
   "react-knowledge-graph": {
-    "prompt": "Double-click a node to load its neighbors, then right-click it for more actions.",
+    "prompt": "Double-click a node to load its neighbors.",
     "aliases": "knowledge graph Wissensgraph Neo4j Cypher graph database browser context menu utilization slider shortest path"
   },
   "react-minimap-appearance": {
@@ -136,12 +140,12 @@
     "aliases": "Pin an annotation to the graph or screen Canvas and HTML Layers"
   },
   "vanilla-spatial": {
-    "prompt": "Select Leaf C, then choose Show dependents.",
+    "prompt": "Click another device to see what would fail with it. Drag to turn the view.",
     "aliases": "Explore a network across floors Spatial Graph · Data-Centre Network"
   },
   "vanilla-edge-editing": {
-    "prompt": "Turn on edit mode, select a connection in the diagram or the list, and drag one end to another port or delete it.",
-    "aliases": "Kante umhängen Kanten umhängen Kante verbinden Kanten bearbeiten reconnect edge reattach edge change endpoint Kante umhaengen Kanten umhaengen Connect ports and reconnect edges"
+    "prompt": "Drag the orange end at the Switch down to the free port on the right of the Firewall.",
+    "aliases": "Kante umhängen Kanten umhängen Kante verbinden Kanten bearbeiten reconnect edge reattach edge change endpoint Kante umhaengen Kanten umhaengen Connect ports and reconnect edges Edit connections and ports"
   },
   "vanilla-batch-mutations": {
     "prompt": "Choose Apply several edits, then Try an invalid edit.",
@@ -152,15 +156,15 @@
     "aliases": "Preview ways to make room for new nodes Layout Lab"
   },
   "vanilla-force-layout": {
-    "prompt": "Choose Start simulation and drag a service.",
+    "prompt": "Drag Orders and watch its neighbors follow.",
     "aliases": "Watch a force layout settle Force Layout"
   },
   "vanilla-grid-layout": {
-    "prompt": "Follow the route from Ingest to Release across the rows.",
+    "prompt": "Switch One column per app to swap rows and columns.",
     "aliases": "Arrange services in a grid Grid Layout"
   },
   "vanilla-elk-layout": {
-    "prompt": "Change the focus in the radial view, then select ELK to see how the connections meet each card.",
+    "prompt": "Choose Directed hierarchy to see the same pipeline with straight lines, then go back to ELK.",
     "aliases": "Explore a release pipeline Explore a release pipeline"
   },
   "vanilla-layout-geometry": {
@@ -168,7 +172,7 @@
     "aliases": "Space nodes according to their size Measured Layout Geometry"
   },
   "vanilla-subtree-packing": {
-    "prompt": "Switch to Compact by level, then compare the bounds and follow the arrows through either branch.",
+    "prompt": "Choose Compact by level and watch the two branches move together.",
     "aliases": "Pack sibling branches by level Compact Subtree Packing"
   },
   "vanilla-structural-layouts": {
@@ -176,7 +180,7 @@
     "aliases": "Arrange a graph in rings or trees Measured Structural Layouts"
   },
   "vanilla-team-lanes": {
-    "prompt": "Select postgres to see which other teams depend on it.",
+    "prompt": "Click kafka to see which teams depend on it.",
     "aliases": "Place services in lanes by team Team Lanes"
   },
   "vanilla-local-groups": {
@@ -188,19 +192,19 @@
     "aliases": "Make room for a growing React card Local Group Layouts with React Cards"
   },
   "react-group-scope": {
-    "prompt": "Open Company and Payments, then use the group path to go back.",
+    "prompt": "Double-click Payments to step inside. Choose Overview to come back.",
     "aliases": "Focus a React graph on one team Enter a Group as Its Own View with React"
   },
   "vanilla-group-scope": {
-    "prompt": "Open Company, then return with Back.",
+    "prompt": "Double-click Payments to step inside. Choose Overview to come back.",
     "aliases": "Open a group as its own graph Enter a Group as Its Own View"
   },
   "vanilla-expand-collapse": {
-    "prompt": "Select Backend and watch the arrows reconnect.",
+    "prompt": "Click Backend and watch the arrows reconnect.",
     "aliases": "Expand a group node in place Expand Collapse"
   },
   "vanilla-clustering": {
-    "prompt": "Choose Show all services and compare the links.",
+    "prompt": "Choose Show all services to see what each circle contains.",
     "aliases": "Summarize services as clusters Clustering"
   },
   "vanilla-layout-updates": {
@@ -220,27 +224,27 @@
     "aliases": "Try groups and rich nodes at scale Combined Quality Fixture"
   },
   "playground": {
-    "prompt": "Edit a line of the example or paste your own data, then open Look and Code.",
+    "prompt": "Add the line “Cart -> Coupons” and watch the new node appear.",
     "aliases": "playground own data paste CSV spreadsheet edge list JSON Mermaid flowchart org chart share link code generator"
   },
   "vanilla-csv-import": {
-    "prompt": "Choose Load example input, then Import graph.",
-    "aliases": "Import a graph from local tables Own-data Playground"
+    "prompt": "Add “dairy,market” as the last line under Edge table, then choose Import graph.",
+    "aliases": "Import your own data Import a graph from local tables Own-data Playground"
   },
   "vanilla-graphml": {
-    "prompt": "Choose Validate and import, then try the unsupported port fixture.",
+    "prompt": "Change a course name in the file and watch the graph follow.",
     "aliases": "Import and export typed GraphML GraphML Service Exchange"
   },
   "vanilla-gexf": {
-    "prompt": "Choose Validate and import, then try the unsupported hierarchy fixture.",
+    "prompt": "Change Olive to Onion in the file and watch the graph follow.",
     "aliases": "Import GEXF with parallel edges GEXF Service Exchange"
   },
   "vanilla-data-roundtrip": {
-    "prompt": "Edit the saved JSON, then choose Update data and keep positions.",
-    "aliases": "Reload graph data and keep known positions Data Roundtrip"
+    "prompt": "Drag a node and watch its position change in the text. Then change a label in the text.",
+    "aliases": "Reload graph data and keep known positions Data Roundtrip Save and reload a graph as JSON"
   },
   "vanilla-image-export": {
-    "prompt": "Compare Export PNG with Export whole graph 3×.",
+    "prompt": "Choose With title and legend, then drag a node. The file on the right follows.",
     "aliases": "Export part or all of a graph as an image Image Export"
   },
   "react-callbacks": {
@@ -248,15 +252,15 @@
     "aliases": "Keep a React sidebar in sync with selection React Callbacks And Selection"
   },
   "vue-basic": {
-    "prompt": "Select a service, then choose Add audit service.",
+    "prompt": "Click a service, then choose Select model.",
     "aliases": "Update and select nodes in Vue 3 Vue Graph Binding"
   },
   "angular-basic": {
-    "prompt": "Choose Add queue, then Reject an invalid graph.",
+    "prompt": "Choose Add queue, then click a node to see its name next to the button.",
     "aliases": "Update an Angular graph and reject bad data"
   },
   "svelte-basic": {
-    "prompt": "Select a service, then choose Add queue.",
+    "prompt": "Choose Add queue, then click a node to see its name next to the button.",
     "aliases": "Change graph data and selection in Svelte"
   },
   "vue-building-blocks": {
@@ -276,11 +280,11 @@
     "aliases": "Draw and update a graph in Vue 2.7"
   },
   "vanilla-geographic-infrastructure": {
-    "prompt": "Choose Show topology and find Berlin gateway.",
+    "prompt": "Zoom in to split the groups, or turn off Group nearby locations.",
     "aliases": "Switch between a map and a network diagram Geographic Infrastructure"
   },
   "react-geographic-infrastructure": {
-    "prompt": "Select Berlin gateway in the source list, then choose Show topology.",
+    "prompt": "Zoom in to split the groups, or turn off Group nearby locations.",
     "aliases": "Find a mapped service in React Geographic Infrastructure with Thin React"
   },
   "vanilla-documentation-references": {

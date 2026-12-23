@@ -8,7 +8,7 @@
   </head>
   <body>
     <main>
-      <header>
+      <header data-embed-hide>
         <h1>Group services into lanes</h1>
         <p>
           Each band is an owning team, each column a dependency stage computed
@@ -17,8 +17,17 @@
           instead of being hidden.
         </p>
       </header>
-      <div id="graph" aria-label="Services arranged in team lanes"></div>
-      <div class="controls" role="group" aria-label="Lane walkthrough">
+      <div
+        id="graph"
+        class="frame-graph"
+        aria-label="Services arranged in team lanes"
+      ></div>
+      <div
+        class="controls"
+        data-embed-hide
+        role="group"
+        aria-label="Lane walkthrough"
+      >
         <button id="filter" aria-pressed="false">
           Hide Data &amp; Reporting
         </button>
@@ -28,16 +37,18 @@
         <button id="conflict">Force payments-api into stage 0</button>
         <button id="reset">Reset</button>
       </div>
-      <output id="status" aria-live="polite">Preparing lanes</output>
-      <section aria-labelledby="impact-title">
-        <h2 id="impact-title">Impact</h2>
+      <output id="status" data-embed-hide aria-live="polite"
+        >Preparing lanes</output
+      >
+      <section class="frame-status" aria-labelledby="impact-title">
+        <h2 id="impact-title" data-embed-hide>Impact</h2>
         <output id="impact" aria-live="polite">Select a service.</output>
       </section>
-      <section aria-labelledby="legend-title">
+      <section data-embed-hide aria-labelledby="legend-title">
         <h2 id="legend-title">Lanes in order</h2>
         <ol id="legend"></ol>
       </section>
-      <details>
+      <details data-embed-hide>
         <summary>Lane geometry</summary>
         <pre id="diagnostics"></pre>
       </details>

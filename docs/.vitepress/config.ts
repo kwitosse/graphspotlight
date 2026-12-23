@@ -320,6 +320,7 @@ export default defineConfig({
             link: '/guides/dependency-explorer.html'
           },
           { text: 'Service map', link: '/guides/service-map.html' },
+          { text: 'npm explorer', link: '/guides/npm-explorer.html' },
           {
             text: 'Compare versions',
             link: '/concepts/version-comparison.html'
@@ -467,6 +468,7 @@ export default defineConfig({
       // Keep a following item so the preview overlay can strip the comma-terminated entry.
       { text: 'Compare', link: '/compare/' },
       { text: 'Project status', link: '/project-status.html' },
+      { text: 'Roadmap', link: '/roadmap.html' },
       { text: 'Contributing', link: '/contributing.html' }
     ],
     search: {

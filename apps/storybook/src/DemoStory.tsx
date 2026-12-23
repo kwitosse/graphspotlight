@@ -1,6 +1,7 @@
 import { useState } from 'react'
-import { Chrome } from './Chrome'
+import { Chrome, Source } from './Chrome'
 import { GraphLab } from './GraphLab'
+import pipesSource from './showcase/LinkUtilization?raw'
 
 export interface Demo {
   storyId: string
@@ -15,6 +16,7 @@ export interface Demo {
   preview: string
   features: string[]
   smallQuery?: Record<string, string | number>
+  counterpart?: { label: string; storyId: string }
 }
 
 // These demos use a dedicated graph or shared helpers outside the indexed
@@ -43,9 +45,9 @@ export function DemoStory({ demo }: { demo: Demo }) {
 
   return (
     <Chrome compact>
-      <header className="catalog-title">
+      <header className="example-heading">
         <h1>{demo.title}</h1>
-        <p>{demo.prompt}</p>
+        <p>{demo.description}</p>
       </header>
       {waterpipe ? (
         <GraphLab pipes />
@@ -55,47 +57,60 @@ export function DemoStory({ demo }: { demo: Demo }) {
           className="catalog-preview catalog-frame"
           src={compactPreview}
           title={demo.title}
-          sandbox="allow-scripts allow-same-origin allow-downloads"
+          sandbox="allow-scripts allow-same-origin allow-forms allow-downloads"
           referrerPolicy="no-referrer"
         />
       )}
-      <div className="catalog-controls demo-actions">
-        {demo.smallQuery && (
-          <button type="button" onClick={() => setLarge(!large)}>
-            {large ? 'Return to the small graph' : 'Load larger graph'}
-          </button>
-        )}
-        {!waterpipe && (
-          <button
-            type="button"
-            onClick={() => setVersion((current) => current + 1)}
+      <footer className="example-footer">
+        <p className="example-hint">
+          <strong>Try it</strong> {demo.prompt}
+        </p>
+        <div className="demo-links">
+          {demo.smallQuery && (
+            <button type="button" onClick={() => setLarge(!large)}>
+              {large ? 'Return to the small graph' : 'Load larger graph'}
+            </button>
+          )}
+          {!waterpipe && (
+            <button
+              type="button"
+              onClick={() => setVersion((current) => current + 1)}
+            >
+              Reset example
+            </button>
+          )}
+          <a href={demo.preview} target="_top">
+            Open full demo
+          </a>
+          {demo.counterpart && (
+            <a
+              href={'./?path=/story/' + demo.counterpart.storyId}
+              target="_top"
+            >
+              {demo.counterpart.label}
+            </a>
+          )}
+          <a href={demo.guidePath ?? '../docs/examples/'} target="_top">
+            Guide
+          </a>
+          <a
+            href={
+              sourceHref +
+              (['angular', 'svelte'].includes(demo.section) ? '' : '.html')
+            }
+            target="_top"
           >
-            Reset example
-          </button>
-        )}
-        <a href={demo.preview} target="_top">
-          Open full demo
-        </a>
-        <a
-          href={'./?path=/story/api-index--browse-exports&' + apiFilter}
-          target="_top"
-        >
-          Related API
-        </a>
-        <a href={demo.guidePath ?? '../docs/examples/'} target="_top">
-          Guide
-        </a>
-        <a
-          href={
-            sourceHref +
-            (['angular', 'svelte'].includes(demo.section) ? '' : '.html')
-          }
-          target="_top"
-        >
-          Read source
-        </a>
-      </div>
-      <p className="muted">{demo.description}</p>
+            Read source
+          </a>
+          <a
+            href={'./?path=/story/api-index--browse-exports&' + apiFilter}
+            target="_top"
+          >
+            Related API
+          </a>
+        </div>
+      </footer>
+      {waterpipe && <Source label="Show code" source={pipesSource} />}
     </Chrome>
   )
 }

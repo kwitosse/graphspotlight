@@ -4,7 +4,12 @@ import { mountUtcTimeLanes } from './recipes/utc-time-lanes'
 import source from './recipes/utc-time-lanes?raw'
 import styles from './recipes/utc-time-lanes.css?raw'
 
-export default { title: 'Layouts/Lanes', id: 'utc-time-lanes' }
+export default {
+  title: 'Layouts/Lanes',
+  id: 'utc-time-lanes',
+  // A detailed API check: open by direct link, not listed in the sidebar.
+  tags: ['!dev']
+}
 
 export const ExploreDependencies = {
   name: 'Place dependencies on a time axis',

@@ -148,7 +148,7 @@ export async function typeEvidenceErrors(map, workspace = root) {
             scenario.links.includes('../source/' + proof.source)
           : proof.fixture === undefined &&
             proof.example === undefined &&
-            /^apps\/storybook\/src\/recipes\/[a-z0-9-]+\.tsx?$/.test(
+            /^apps\/storybook\/src\/(?:recipes\/[a-z0-9-]+|showcase\/[A-Za-z0-9]+)\.tsx?$/.test(
               proof.source
             ))
     if (

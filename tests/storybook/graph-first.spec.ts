@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 
-test('public navigation and search show Waterpipe immediately and redraw both controls', async ({
+test('public navigation and search show Waterpipe immediately and redraw it with the time of day', async ({
   page
 }) => {
   await page.goto('/storybook/?path=/story/visuals-demos--vanilla-waterpipe')
@@ -14,22 +14,16 @@ test('public navigation and search show Waterpipe immediately and redraw both co
   const pixels = () =>
     canvas.evaluate((node: HTMLCanvasElement) => node.toDataURL())
   const initial = await pixels()
-  await preview.getByRole('slider', { name: /^Utilization/ }).press('End')
-  await expect(preview.getByLabel('Orders to Payments utilization')).toHaveText(
-    '100%'
-  )
+  const status = preview.locator('.example-stage .status')
+  await expect(status).toContainText('Paris to Frankfurt, 94%')
+  const time = preview.getByRole('slider', { name: 'Time of day' })
+  await time.press('Home')
+  await expect(status).toContainText('Amsterdam to Frankfurt, 40%')
   await expect.poll(pixels).not.toBe(initial)
-  const full = await pixels()
-  await preview.getByRole('slider', { name: /Maximum width/ }).press('End')
-  await expect.poll(pixels).not.toBe(full)
-  await preview.getByLabel('Utilization property').selectOption('forecast')
-  await expect(preview.getByLabel('Orders to Payments utilization')).toHaveText(
-    '40%'
-  )
-  await preview.getByRole('button', { name: 'Reset graph' }).click()
-  await expect(preview.getByLabel('Orders to Payments utilization')).toHaveText(
-    '72%'
-  )
+  const night = await pixels()
+  await time.press('End')
+  await expect(status).toContainText('Paris to Frankfurt, 94%')
+  await expect.poll(pixels).not.toBe(night)
 })
 
 test('changing live stories replaces the previous embedded document', async ({
@@ -88,10 +82,10 @@ test('public navigation and search leave graph space ahead of each long demo', a
     expect(available, id).toBeGreaterThanOrEqual(120)
     if (id === 'explore-demos--react-explorer') {
       const embedded = frame.contentFrame()
-      await embedded
-        .getByRole('navigation', { name: 'Showcase datasets' })
-        .getByRole('link', { name: /workspace showcase/i })
-        .click()
+      await embedded.getByLabel('Path target').selectOption('Inventory')
+      await expect(embedded.locator('.highlight-result')).toContainText(
+        'Inventory'
+      )
       await expect(embedded.locator('html')).toHaveAttribute(
         'data-storybook-embed',
         'explorer'
@@ -121,22 +115,18 @@ test('public navigation and search find real features under plain and previous n
       'Show link utilization',
       'visuals-demos--vanilla-waterpipe'
     ],
-    [
-      'HTML-Knoten',
-      'Render HTML cards as nodes',
-      'visuals-demos--react-html-nodes'
-    ],
+    ['HTML-Knoten', 'Use HTML cards as nodes', 'html-cards--plan-move'],
     [
       'node badges',
-      'Customize node shapes',
-      'visuals-demos--vanilla-node-shapes'
+      'Put status badges on nodes',
+      'status-badges--open-problems'
     ],
     [
       'Kante umhängen',
-      'Edit connections and ports',
+      'Move a connection to another port',
       'edit-demos--vanilla-edge-editing'
     ],
-    ['MiniMap', 'Add a minimap', 'visuals-demos--react-minimap-appearance']
+    ['MiniMap', 'Keep the overview with a minimap', 'minimap--add-minimap']
   ]
   for (const [query, title, id] of lookup) {
     await search.fill(query)
@@ -177,7 +167,7 @@ test('public navigation and search find real features under plain and previous n
 
   await page.goto('/storybook/?path=/story/edit-demos--vanilla-edge-editing')
   const heading = preview.getByRole('heading', {
-    name: 'Edit connections and ports'
+    name: 'Move a connection to another port'
   })
   await expect(heading).toBeVisible()
   expect(
@@ -186,8 +176,8 @@ test('public navigation and search find real features under plain and previous n
     )
   ).toBe(true)
   await expect(
-    preview
-      .frameLocator('iframe.catalog-frame')
-      .getByRole('button', { name: 'Turn on edit mode' })
-  ).toBeVisible()
+    preview.frameLocator('iframe.catalog-frame').locator('#status')
+  ).toHaveText(
+    'The server is connected to the switch. Move its orange end to the firewall.'
+  )
 })

@@ -8,7 +8,9 @@ import source from './recipes/inline-node-labels?raw'
 
 export default {
   title: 'Editing, import and export/Move and resize',
-  id: 'inline-node-labels'
+  id: 'inline-node-labels',
+  // A detailed API check: open by direct link, not listed in the sidebar.
+  tags: ['!dev']
 }
 
 export const EditVisibleNode = {

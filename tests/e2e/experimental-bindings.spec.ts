@@ -106,7 +106,7 @@ for (const framework of ['svelte', 'angular']) {
           () => window.graphspotlightExample?.snapshot().nodes.length
         )
       )
-      .toBe(3)
+      .toBe(6)
     await expect
       .poll(() => page.evaluate(() => window.bindingProbes!.workerStarts))
       .toBeGreaterThanOrEqual(2)

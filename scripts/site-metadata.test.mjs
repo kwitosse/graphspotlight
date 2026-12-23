@@ -55,6 +55,7 @@ test('curated sitemap excludes source/evidence/private and API details, without 
     'docs/private/index.html',
     'docs/.vitepress/index.html',
     'docs/../secret.html',
+    'blog/demos/stable-update/index.html',
     'unknown/index.html'
   ]) {
     assert.equal(isPublicHtml(file), false, file)
@@ -77,6 +78,42 @@ test('curated sitemap excludes source/evidence/private and API details, without 
   assert.equal(canonicalFor('index.html'), `${SITE_ORIGIN}/`)
   assert.equal(canonicalFor('gallery/index.html'), `${SITE_ORIGIN}/gallery/`)
   assert.equal(canonicalFor('docs/index.html'), `${SITE_ORIGIN}/docs/`)
+})
+
+test('publishes blog pages and describes a post as an article', () => {
+  for (const file of ['blog/index.html', 'blog/a-post/index.html']) {
+    assert.equal(isPublicHtml(file), true, file)
+    assert.equal(isSitemapRoute(file), true, file)
+  }
+  const file = 'blog/a-post/index.html'
+  const article = {
+    published: '2026-12-23',
+    topic: 'Layouts',
+    card: {
+      path: '/blog/social/a-post-0123abcd.png',
+      alt: 'A graph',
+      width: '1200',
+      height: '675'
+    }
+  }
+  const result = withMetadata(page, file, article)
+  assert.equal(withMetadata(result, file, article), result)
+  for (const [property, content] of Object.entries({
+    'og:type': 'article',
+    'article:published_time': '2026-12-23',
+    'article:section': 'Layouts',
+    'og:url': `${SITE_ORIGIN}/blog/a-post/`,
+    'og:image': `${SITE_ORIGIN}/blog/social/a-post-0123abcd.png`,
+    'og:image:alt': 'A graph'
+  }))
+    assert.ok(
+      result.includes(`property="${property}" content="${content}"`),
+      property
+    )
+  assert.match(
+    withMetadata(page, 'blog/index.html'),
+    /property="og:type" content="website"/
+  )
 })
 
 test('preserves TypeDoc filenames ending in dot-index.html in public canonicals', () => {

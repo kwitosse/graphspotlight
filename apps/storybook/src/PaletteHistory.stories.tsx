@@ -5,7 +5,9 @@ import source from './recipes/palette-history?raw'
 
 export default {
   title: 'Editing, import and export/Clipboard and undo',
-  id: 'palette-history'
+  id: 'palette-history',
+  // A detailed API check: open by direct link, not listed in the sidebar.
+  tags: ['!dev']
 }
 
 export const EditWithKeyboard = {

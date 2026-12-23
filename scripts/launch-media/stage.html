@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Launch video stage</title>
+    <style>
+      /* Colors are the ones of examples/shared/product.css. */
+      * {
+        box-sizing: border-box;
+        margin: 0;
+      }
+      body {
+        position: relative;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: #fff;
+        color: #101932;
+        font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+      }
+      body > * {
+        position: absolute;
+      }
+      #caption {
+        left: 60px;
+        top: 0;
+        height: 150px;
+        display: flex;
+        align-items: center;
+        font-size: 72px;
+        font-weight: 700;
+        letter-spacing: -0.028em;
+        white-space: nowrap;
+      }
+      #brand {
+        right: 60px;
+        top: 51px;
+        height: 48px;
+      }
+      #view {
+        left: 60px;
+        top: 150px;
+        width: 1800px;
+        height: 880px;
+      }
+      #frame {
+        left: 60px;
+        top: 150px;
+        width: 1800px;
+        height: 880px;
+        border: 2px solid #ccd4e4;
+        border-radius: 18px;
+        /* Hides the corners of the picture below. */
+        box-shadow: 0 0 0 20px #fff;
+        clip-path: inset(0 round 18px);
+      }
+      #end {
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        background: #fff;
+        text-align: center;
+      }
+      #end img {
+        width: 1000px;
+      }
+      #end p {
+        margin-top: 56px;
+        font-size: 56px;
+        font-weight: 600;
+        letter-spacing: -0.02em;
+      }
+      #end code {
+        margin-top: 64px;
+        padding: 26px 44px;
+        border: 2px solid #ccd4e4;
+        border-radius: 16px;
+        background: #f8faff;
+        font:
+          500 44px/1.2 'DejaVu Sans Mono',
+          ui-monospace,
+          monospace;
+      }
+      #end strong {
+        margin-top: 56px;
+        color: #324fe5;
+        font-size: 52px;
+        font-weight: 600;
+      }
+
+      /* The card for link previews, 1200 x 630. */
+      body.card {
+        width: 1200px;
+        height: 630px;
+        background: #f8faff;
+      }
+      .card #caption {
+        left: 56px;
+        top: 118px;
+        height: auto;
+        font-size: 50px;
+      }
+      .card #brand {
+        left: 56px;
+        right: auto;
+        top: 44px;
+        height: 50px;
+      }
+      .card #view,
+      .card #frame {
+        left: 56px;
+        top: 206px;
+        width: 1200px;
+        height: 480px;
+      }
+      .card #frame {
+        box-shadow: none;
+      }
+      .card #view {
+        border-radius: 18px;
+      }
+      .card #end {
+        display: none;
+      }
+    </style>
+  </head>
+  <body>
+    <canvas id="view" width="1800" height="880"></canvas>
+    <div id="frame"></div>
+    <div id="caption"></div>
+    <img id="brand" src="../../docs/public/brand/lockup-light.svg" alt="" />
+    <div id="end">
+      <img src="../../docs/public/brand/lockup-light.svg" alt="" />
+      <p>A graph library for TypeScript and React</p>
+      <code>npm install @graphspotlight/react</code>
+      <strong>graphspotlight.dev</strong>
+    </div>
+    <script>
+      const element = (id) => document.getElementById(id)
+      const canvas = element('view')
+      const context = canvas.getContext('2d')
+      const pointer = new Path2D(
+        'M0 0V25.5L6.4 19.6L10.6 29.4L15.4 27.3L11.3 17.8H20Z'
+      )
+      const loaded = new Map()
+
+      async function load(url) {
+        if (!loaded.has(url)) {
+          if (loaded.size > 4) loaded.delete(loaded.keys().next().value)
+          const image = new Image()
+          image.src = url
+          loaded.set(url, image)
+        }
+        const image = loaded.get(url)
+        await image.decode()
+        return image
+      }
+
+      async function drawView(view, opacity) {
+        const { url, viewport, camera, cursor, click } = view
+        const image = await load(url)
+        const pixels = image.naturalWidth / viewport.width
+        const zoom = canvas.width / camera.width
+        context.globalAlpha = opacity
+        context.imageSmoothingQuality = 'high'
+        context.drawImage(
+          image,
+          camera.x * pixels,
+          camera.y * pixels,
+          camera.width * pixels,
+          (canvas.height / zoom) * pixels,
+          0,
+          0,
+          canvas.width,
+          canvas.height
+        )
+        const place = ({ x, y }) => [
+          (x - camera.x) * zoom,
+          (y - camera.y) * zoom
+        ]
+        if (click && click.age < 0.5) {
+          const t = click.age / 0.5
+          context.globalAlpha = opacity * (1 - t) * 0.8
+          context.beginPath()
+          context.arc(...place(click), 14 + 44 * t, 0, Math.PI * 2)
+          context.lineWidth = 7
+          context.strokeStyle = '#324fe5'
+          context.stroke()
+        }
+        if (cursor.shown) {
+          context.save()
+          context.globalAlpha = opacity
+          context.translate(...place(cursor))
+          context.scale(...(cursor.down ? [2, 2] : [2.25, 2.25]))
+          context.lineJoin = 'round'
+          context.shadowColor = 'rgba(16, 25, 50, 0.35)'
+          context.shadowBlur = 10
+          context.shadowOffsetY = 4
+          context.lineWidth = 3.4
+          context.strokeStyle = '#fff'
+          context.stroke(pointer)
+          context.shadowColor = 'transparent'
+          context.fillStyle = '#101932'
+          context.fill(pointer)
+          context.restore()
+        }
+      }
+
+      /** Draws one moment of the video. */
+      window.show = async ({ views, caption, captionOpacity, end, card }) => {
+        document.body.classList.toggle('card', Boolean(card))
+        const width = card ? 1200 : 1800
+        const height = card ? 480 : 880
+        if (canvas.width !== width) Object.assign(canvas, { width, height })
+        context.clearRect(0, 0, width, height)
+        for (const { view, opacity } of views) await drawView(view, opacity)
+        element('caption').textContent = caption
+        element('caption').style.opacity = captionOpacity
+        element('end').style.opacity = end
+        await document.fonts.ready
+        await Promise.all([...document.images].map((image) => image.decode()))
+      }
+    </script>
+  </body>
+</html>

@@ -3,36 +3,41 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <!-- product-appearance:follow -->
     <title>GraphSpotlight · Enter a group</title>
     <script type="module" src="/src/main.ts"></script>
   </head>
   <body>
-    <main>
+    <main class="frame-page">
       <h1>Step inside a group</h1>
-      <p>
+      <p data-embed-hide>
         Open a team as its own view. Back restores the prior camera, filters,
         collapsed groups and focus.
       </p>
       <nav
-        class="scope-breadcrumb"
+        class="scope-breadcrumb frame-toolbar"
         aria-label="Group path"
         id="breadcrumb"
       ></nav>
-      <div class="scope-toolbar">
+      <div class="scope-toolbar" data-embed-hide>
         <button id="back" type="button">Back</button>
         <button id="deprecated" type="button" aria-pressed="true">
           Hide deprecated services
         </button>
       </div>
-      <p id="status" role="status" aria-live="polite"></p>
-      <div class="scope-layout">
+      <p id="status" class="frame-status" role="status" aria-live="polite"></p>
+      <div class="scope-layout frame-stage">
         <div
           id="graph"
-          class="scope-graph"
+          class="scope-graph frame-graph"
           aria-label="Service graph. Arrow keys move focus, Enter opens a focused group, Escape goes back. Double-click a group to open it."
           aria-describedby="status"
         ></div>
-        <section class="scope-panel" aria-label="Text navigation">
+        <section
+          class="scope-panel"
+          data-embed-hide
+          aria-label="Text navigation"
+        >
           <h2>Groups here</h2>
           <ul id="children"></ul>
           <h2>Visible services</h2>
@@ -43,6 +48,7 @@
       </div>
       <div
         class="scope-toolbar scope-secondary-actions"
+        data-embed-hide
         role="group"
         aria-label="Navigation snapshots"
       >

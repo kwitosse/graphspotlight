@@ -6,9 +6,14 @@ import {
   type GexfValues
 } from '@graphspotlight/adapter-gexf'
 import { createGraphEngine } from '@graphspotlight/engine'
-import { createCircularLayout } from '@graphspotlight/layouts'
+import {
+  createCircularLayout,
+  createForceLayout
+} from '@graphspotlight/layouts'
 import { DemoShellRenderer } from '../../../shared/demo-shell.js'
 import './style.css'
+import '../../../shared/exchange-frame.css'
+import { frameSample } from './frame-sample.js'
 function required<T extends Element>(selector: string): T {
   const element = document.querySelector<T>(selector)
   if (!element) throw Error(`Missing ${selector}`)
@@ -43,16 +48,28 @@ const fixture = `<?xml version="1.0" encoding="UTF-8"?>
     </edges>
   </graph>
 </gexf>`
-source.value = fixture
+// The Storybook frame shows a larger file and follows each change in it.
+const inStorybook = Boolean(document.documentElement.dataset.storybookEmbed)
+source.value = inStorybook ? frameSample : fixture
 let exchangeDocument: GexfDocument | undefined
 let importGeneration = 0
 const renderer = new DemoShellRenderer<GexfValues, GexfValues>()
-addServiceMarks(renderer)
+if (!inStorybook) addServiceMarks(renderer)
 const engine = createGraphEngine<GexfValues, GexfValues>({
   renderer,
-  layout: createCircularLayout({ radius: 130 }),
+  layout: inStorybook
+    ? createForceLayout({
+        iterations: 300,
+        linkDistance: 110,
+        chargeStrength: -900,
+        collisionRadius: 45,
+        seed: 4
+      })
+    : createCircularLayout({ radius: 130 }),
   graph: { nodes: [] },
-  theme: networkTheme
+  theme: inStorybook
+    ? { ...networkTheme, node: { ...networkTheme.node, radius: 14 } }
+    : networkTheme
 })
 engine.mount(surface)
 function snapshotEvidence(): void {
@@ -65,8 +82,9 @@ async function importGraph(): Promise<void> {
   status.dataset.state = 'loading'
   const result = parseGexf(source.value)
   if (!result.ok) {
-    status.value =
-      'Import rejected. The displayed source, version and Canvas are retained.'
+    status.value = inStorybook
+      ? 'This file cannot be read yet. The graph keeps its last version.'
+      : 'Import rejected. The displayed source, version and Canvas are retained.'
     status.dataset.state = 'error'
     evidence.textContent = JSON.stringify(result, null, 2)
     return
@@ -77,10 +95,12 @@ async function importGraph(): Promise<void> {
   engine.loadGraph({
     nodes: result.document.graph.nodes.map((node) => ({
       ...node,
-      label: String(node.data?.name ?? node.id)
+      label: String(node.data?.name ?? node.label ?? node.id)
     })),
     edges: result.document.graph.edges
   })
+  // Keep the download in step with the edited text.
+  if (inStorybook) exportGraph()
   try {
     await engine.runLayout({ fitToView: { padding: 36, extent: 'rendered' } })
   } catch (error) {
@@ -94,6 +114,9 @@ async function importGraph(): Promise<void> {
   await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()))
   if (generation !== importGeneration) return
   status.value = `Imported ${result.document.graph.nodes.length} service nodes and ${result.document.graph.edges?.length ?? 0} original edges; schema and effective scalar values retained.`
+  if (inStorybook) {
+    status.value = `${result.document.graph.nodes.length} nodes and ${result.document.graph.edges?.length ?? 0} connections read from the file.`
+  }
   status.dataset.state = 'ready'
   evidence.textContent = JSON.stringify(result, null, 2)
   snapshotEvidence()
@@ -103,7 +126,7 @@ required('#invalid').addEventListener('click', () => {
   source.value = fixture.replace('<node id="api">', '<node id="api"><nodes/>')
   void importGraph()
 })
-required('#export').addEventListener('click', () => {
+function exportGraph(): void {
   if (!exchangeDocument) return
   const before = JSON.stringify(engine.snapshot()),
     camera = JSON.stringify(engine.getViewport()),
@@ -126,7 +149,9 @@ required('#export').addEventListener('click', () => {
   download.hidden = false
   status.value =
     'Export ready: original textual IDs, directions, kinds, weights, typed scalars and defaults. Display labels/positions are separate.'
-})
+}
+required('#export').addEventListener('click', exportGraph)
+if (inStorybook) source.addEventListener('input', () => void importGraph())
 required<HTMLInputElement>('#file').addEventListener(
   'change',
   async (event) => {

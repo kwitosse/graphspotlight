@@ -4,6 +4,35 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>GraphSpotlight · Angular graph</title>
+    <style>
+      .graph {
+        width: min(100%, 48rem);
+        height: 22rem;
+        border: 1px solid;
+      }
+      .selection {
+        display: none;
+      }
+      /* The Storybook frame shows the graph, one button and the selection. */
+      :root[data-storybook-embed] body main {
+        width: auto;
+        margin: 0;
+        padding: 0;
+      }
+      :root[data-storybook-embed] main button {
+        margin: 9px 12px;
+      }
+      :root[data-storybook-embed] .selection {
+        display: inline;
+      }
+      :root[data-storybook-embed] .graph {
+        width: auto;
+        height: calc(100vh - 57px);
+        margin: 0;
+        border-width: 1px 0 0;
+        border-color: var(--product-line);
+      }
+    </style>
   </head>
   <body>
     <main><example-app></example-app></main>

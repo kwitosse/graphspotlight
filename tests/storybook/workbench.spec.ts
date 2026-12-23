@@ -17,22 +17,18 @@ test('navigation and search keep the graph and its controls within a narrow scre
     try {
       const frame = page.frameLocator('#storybook-preview-iframe')
       await page.goto(water)
-      const canvas = frame.locator('.graph-lab-canvas canvas').first()
+      const canvas = frame.locator('.surface canvas').first()
       await expect(canvas).toBeInViewport({ ratio: 0.98 })
       await expect(page.locator('html')).toHaveAttribute(
         'data-graphora-theme',
         colorScheme
       )
-      const range = frame.getByRole('slider', { name: /^Utilization/ })
+      const range = frame.getByRole('slider', { name: 'Time of day' })
+      const status = frame.locator('.example-stage .status')
       await expect(range).toBeInViewport()
-      await range.tap({ position: { x: 32, y: 12 } })
-      await expect(
-        frame.getByLabel('Orders to Payments utilization')
-      ).not.toHaveText('72%')
-      await frame.getByRole('button', { name: 'Reset graph' }).tap()
-      await expect(
-        frame.getByLabel('Orders to Payments utilization')
-      ).toHaveText('72%')
+      const evening = await status.innerText()
+      await range.tap({ position: { x: 8, y: 12 } })
+      await expect(status).not.toHaveText(evening)
       await page.getByRole('button', { name: 'Open navigation menu' }).tap()
       await expect(
         page.locator('#storybook-explorer-searchfield')
@@ -66,7 +62,7 @@ test('navigation and search keep the graph and its controls within a narrow scre
   }
 })
 
-test('copy the edited Waterpipe example and its API evidence from the catalog', async ({
+test('copy the Waterpipe example and its API evidence from the catalog', async ({
   page,
   context
 }) => {
@@ -80,16 +76,15 @@ test('copy the edited Waterpipe example and its API evidence from the catalog', 
     .getByRole('link', { name: 'Show link utilization' })
     .press('Enter')
   await expect(page).toHaveURL(water)
-  const slider = frame.getByRole('slider', { name: /Maximum width/ })
-  await slider.press('End')
+  const slider = frame.getByRole('slider', { name: 'Time of day' })
+  await slider.press('Home')
   await expect(slider).toBeFocused()
-  await frame
-    .getByText('Waterpipe configuration', { exact: true })
-    .press('Enter')
+  await expect(slider).toHaveValue('4')
+  await frame.getByText('Show code', { exact: true }).press('Enter')
   const copy = frame.getByRole('button', { name: 'Copy code' })
   await copy.press('Enter')
   const clipboard = () => page.evaluate(() => navigator.clipboard.readText())
-  await expect.poll(clipboard).toContain('width: 28')
+  await expect.poll(clipboard).toContain('createWaterpipeEdgeVisual')
   await frame.getByRole('link', { name: 'Related API' }).press('Enter')
   await expect(frame.getByLabel('Public symbol or member')).toHaveValue(
     'createWaterpipeEdgeVisual'

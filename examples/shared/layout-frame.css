@@ -1,0 +1,81 @@
+/*
+ * Layout demos inside the Storybook frame: one toolbar row, then the graph.
+ * The full demo pages do not match this selector.
+ */
+:root[data-storybook-embed] body {
+  background: var(--product-surface);
+  color: var(--product-text);
+  font: 15px/1.5 var(--product-font);
+}
+:root[data-storybook-embed] main {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  box-sizing: border-box;
+  max-width: none;
+  height: 100vh;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+}
+:root[data-storybook-embed] main > .frame-toolbar {
+  order: -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  min-height: 56px;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 8px 12px 8px 16px;
+  border: 0;
+  border-block-end: 1px solid var(--product-line);
+  background: var(--product-surface);
+}
+:root[data-storybook-embed] main > .frame-toolbar .end {
+  margin-inline-start: auto;
+}
+:root[data-storybook-embed] main > .frame-graph {
+  flex: 1;
+  height: auto !important;
+  min-height: 0 !important;
+  border: 0;
+  border-radius: 0;
+  background: var(--product-subtle);
+  box-shadow: none;
+}
+:root[data-storybook-embed] main > .frame-graph > .demo-graph {
+  height: 100% !important;
+  min-height: 0 !important;
+}
+:root[data-storybook-embed] main > .frame-status {
+  margin: 0;
+  padding: 10px 16px;
+  border-block-start: 1px solid var(--product-line);
+  color: var(--product-text);
+}
+/* Two buttons that exclude each other read as one switch. */
+:root[data-storybook-embed] main > .frame-toolbar .frame-switch {
+  display: flex;
+  padding: 3px;
+  border-radius: var(--product-radius);
+  background: var(--product-active);
+}
+:root[data-storybook-embed] main > .frame-toolbar .frame-switch button {
+  min-height: 34px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 7px;
+  background: none;
+  color: var(--product-muted);
+  font: 600 15px/1.2 var(--product-font);
+}
+:root[data-storybook-embed]
+  main
+  > .frame-toolbar
+  .frame-switch
+  button[aria-pressed='true'] {
+  background: var(--product-surface);
+  box-shadow: 0 1px 2px rgb(16 25 50 / 18%);
+  color: var(--product-text);
+}

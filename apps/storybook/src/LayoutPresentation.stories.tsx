@@ -5,7 +5,9 @@ import source from './recipes/layout-presentation?raw'
 
 export default {
   title: 'Layouts/Updates and preview',
-  id: 'layout-presentation'
+  id: 'layout-presentation',
+  // A detailed API check: open by direct link, not listed in the sidebar.
+  tags: ['!dev']
 }
 
 export const LayoutTransaction = {
