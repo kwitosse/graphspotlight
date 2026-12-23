@@ -466,7 +466,8 @@ export default defineConfig({
       },
       // Keep a following item so the preview overlay can strip the comma-terminated entry.
       { text: 'Compare', link: '/compare/' },
-      { text: 'Project status', link: '/project-status.html' }
+      { text: 'Project status', link: '/project-status.html' },
+      { text: 'Contributing', link: '/contributing.html' }
     ],
     search: {
       provider: 'local',

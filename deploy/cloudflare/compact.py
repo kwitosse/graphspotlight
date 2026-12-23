@@ -14,6 +14,7 @@ CARDS = (
     ("geo-maplibre/vanilla/", "examples/geo-maplibre/shared/app.ts", "guides/geographic-infrastructure.html"),
 )
 SOURCES = {SOURCE + path for _, path, _ in CARDS}
+IDEAS = "https://github.com/kwitosse/graphspotlight/discussions/categories/ideas"
 SHOWCASES = {"index.html"}
 EXAMPLES = "gallery/index.html"
 STATUS = "docs/project-status.html"
@@ -82,7 +83,8 @@ EXTERNAL = {
         "https://nextjs.org/docs/app/api-reference/directives/use-client",
         "https://nextjs.org/docs/app/getting-started/server-and-client-components",
     },
-    **{name: SOURCES for name in SHOWCASES},
+    **{name: SOURCES | {IDEAS} for name in SHOWCASES},
+    EXAMPLES: {IDEAS},
     "docs/guides/geographic-infrastructure.html": {"https://openfreemap.org/"},
 }
 
@@ -188,6 +190,11 @@ def checked_html(name, data, alpha=False):
             if "/" + route + "index.html" not in local or "/docs/" + guide not in local:
                 raise ValueError(f"Missing demo or guide in {name}")
             data = data.replace(literal, b'href=""')
+    if name in {*SHOWCASES, EXAMPLES}:
+        literal = f'href="{IDEAS}"'.encode()
+        if parser.hrefs.count(IDEAS) != 1 or data.count(literal) != 1:
+            raise ValueError(f"Unexpected feature ideas link in {name}")
+        data = data.replace(literal, b'href=""')
     if name == STATUS:
         status = b" ".join(data.split())
         legacy = any(claim in status for claim in LEGACY_STATUS)
