@@ -55,8 +55,9 @@ instance from the elements JSON and select an edge. In GraphSpotlight, run the
 [Vanilla or React starter](../getting-started/) and click **Gateway → Orders**.
 Then add a node with an edge in both and check whether known nodes stay put.
 Cytoscape.js elements use `data.id`, `data.source` and `data.target`, which map
-onto GraphSpotlight's `id`, `source` and `target`. GraphSpotlight has no Cytoscape.js
-adapter; convert the JSON in your app.
+onto GraphSpotlight's `id`, `source` and `target`. The
+[migration guide](../migrations/cytoscape.md) has a function that converts them and
+the same graph in both libraries.
 
 ## Checked versions
 

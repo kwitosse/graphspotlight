@@ -39,6 +39,6 @@ accessibility, application UI and SDK upgrades.
 
 The same service graph is available in the
 [Vanilla and React starters](../getting-started/). The
-[Graphology migration guide](../migrations/graphology.md) describes how to map an
-existing graph. The vendor capabilities are based on public documentation.
+[migration guides](../migrations/) show how to move an existing graph from React
+Flow, Cytoscape.js, vis-network or Graphology. The vendor capabilities are based on public documentation.
 The comparisons provide no cross-library benchmark.

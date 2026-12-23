@@ -1,0 +1,24 @@
+# Migration examples
+
+The same small service map, once with another library and once with
+GraphSpotlight. The [migration guides](../../docs/migrations/index.md) explain them.
+
+| Library      | Before                  | After                  | Converter                |
+| ------------ | ----------------------- | ---------------------- | ------------------------ |
+| React Flow   | `react-flow/before.tsx` | `react-flow/after.tsx` | `react-flow/convert.ts`  |
+| Cytoscape.js | `cytoscape/before.ts`   | `cytoscape/after.ts`   | `cytoscape/convert.ts`   |
+| vis-network  | `vis-network/before.ts` | `vis-network/after.ts` | `vis-network/convert.ts` |
+
+Build GraphSpotlight in the repository root, then start the pages:
+
+```sh
+pnpm install --frozen-lockfile && pnpm build
+cd examples/migrations
+pnpm install --frozen-lockfile
+pnpm dev
+```
+
+Open <http://127.0.0.1:4191/react-flow/before.html> or any other page from the
+table. `pnpm typecheck` and `pnpm test` check the converters and all six pages
+in Chromium. The other libraries are only installed in this folder. They are
+not dependencies of GraphSpotlight.

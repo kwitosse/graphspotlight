@@ -1,0 +1,26 @@
+{
+  "name": "graphspotlight-migration-examples",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1 --port 4191 --strictPort",
+    "build": "vite build",
+    "typecheck": "tsc --noEmit",
+    "test": "playwright test"
+  },
+  "devDependencies": {
+    "@dagrejs/dagre": "3.1.5",
+    "@playwright/test": "1.61.1",
+    "@types/react": "19.2.7",
+    "@types/react-dom": "19.2.3",
+    "@xyflow/react": "13.1.0",
+    "cytoscape": "3.35.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "typescript": "5.7.3",
+    "vis-data": "8.0.6",
+    "vis-network": "10.3.1",
+    "vite": "5.4.21"
+  }
+}
