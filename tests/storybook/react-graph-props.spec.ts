@@ -31,4 +31,22 @@ test('styles, filters and opens nodes through React props', async ({
     if (await page.getByText('Opened gateway.').isVisible()) break
   }
   await expect(page.getByRole('status')).toHaveText('Opened gateway.')
+
+  // Centering moves the node to the middle, where a double click opens it.
+  await map.dblclick({ position: { x: width - 4, y: 4 } })
+  await page.getByRole('button', { name: 'Center on Gateway' }).click()
+  await expect
+    .poll(() =>
+      map.evaluate((element) => {
+        const canvas = element.querySelector('canvas') ?? element
+        const { width, height } = canvas as HTMLCanvasElement
+        return (canvas as HTMLCanvasElement)
+          .getContext('2d')!
+          .getImageData(width / 2, height / 2, 1, 1).data[3]
+      })
+    )
+    .toBeGreaterThan(0)
+  const download = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Save as PNG' }).click()
+  expect((await download).suggestedFilename()).toBe('service-map.png')
 })

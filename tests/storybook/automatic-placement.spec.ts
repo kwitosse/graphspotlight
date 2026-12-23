@@ -20,6 +20,10 @@ test('arranges nodes once in plain TypeScript', async ({ page }) => {
   )
   await page.getByRole('button', { name: 'Arrange services' }).click()
   await expect(page.getByRole('status')).toHaveText(
+    '2 services at 2 different places.'
+  )
+  await page.getByLabel('Show Payments').check()
+  await expect(page.getByRole('status')).toHaveText(
     '3 services at 3 different places.'
   )
 })

@@ -1,7 +1,15 @@
-import { useMemo, useState } from 'react'
-import type { GraphStyleRules, GraphViewFilter } from '@graphspotlight/engine'
+import { useMemo, useRef, useState } from 'react'
+import type {
+  GraphEdgeAnchorResolver,
+  GraphStyleRules,
+  GraphViewFilter
+} from '@graphspotlight/engine'
 import { createHierarchicalLayout } from '@graphspotlight/layouts'
-import { Graph } from '@graphspotlight/react'
+import {
+  Graph,
+  type GraphCenterOptions,
+  type GraphRef
+} from '@graphspotlight/react'
 
 interface Service {
   failing: boolean
@@ -30,8 +38,22 @@ const layout = createHierarchicalLayout<Service>({
 })
 // Curves leave a node on the right and arrive on the left.
 const theme = { edge: { shape: 'curve-horizontal' as const } }
+// The two calls to Payments arrive at separate points on its left side.
+const edgeAnchors: GraphEdgeAnchorResolver<Service> = ({ edge, target }) =>
+  edge.target === 'payments'
+    ? {
+        target: {
+          x: target.position.x - target.size.width / 2,
+          y: target.position.y + (edge.source === 'orders' ? -5 : 5)
+        }
+      }
+    : null
+// `replace` turns off the built-in hover and selection look.
+const interactionStyles = { hover: { node: { stroke: '#f59e0b' } } }
+const closeUp: GraphCenterOptions = { zoom: 1.6, durationMs: 200 }
 
 export function ServiceMap() {
+  const map = useRef<GraphRef<Service>>(null)
   const [onlyHealthy, setOnlyHealthy] = useState(false)
   const [markFailing, setMarkFailing] = useState(true)
   const [opened, setOpened] = useState('')
@@ -65,6 +87,15 @@ export function ServiceMap() {
     [onlyHealthy]
   )
 
+  function savePng() {
+    const image = map.current?.exportImage({ pixelRatio: 2 })
+    if (!image) return
+    const link = document.createElement('a')
+    link.href = image.dataUrl
+    link.download = 'service-map.png'
+    link.click()
+  }
+
   return (
     <>
       <label>
@@ -82,13 +113,26 @@ export function ServiceMap() {
           onChange={(event) => setOnlyHealthy(event.target.checked)}
         />{' '}
         Hide failing services
-      </label>
+      </label>{' '}
+      <button
+        type="button"
+        onClick={() => map.current?.centerOnNode('gateway', closeUp)}
+      >
+        Center on Gateway
+      </button>{' '}
+      <button type="button" onClick={savePng}>
+        Save as PNG
+      </button>
       <Graph<Service>
+        ref={map}
         graph={graph}
         layout={layout}
         fitToViewOnLayout={{ padding: 32, extent: 'rendered' }}
         theme={theme}
         styleRules={styleRules}
+        edgeAnchors={edgeAnchors}
+        interactionStyles={interactionStyles}
+        interactionStyleMode="replace"
         viewFilters={viewFilters}
         onNodeDoubleClick={({ nodeId }) => setOpened(String(nodeId))}
         ariaLabel="Service map"
