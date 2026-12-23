@@ -32,6 +32,7 @@ import {
 import {
   layoutScaledLabelText,
   normalizeLabelInsets,
+  type LabelMeasure,
   type LabelTextLayout,
   type LabelTextMetrics
 } from './label-layout.js'
@@ -392,7 +393,7 @@ const EMPTY_LABEL_LAYOUTS: RenderLabelLayouts = Object.freeze({
  */
 export function resolveRenderLabelLayouts<NodeData, EdgeData>(
   snapshot: RenderSnapshot<NodeData, EdgeData>,
-  measure: (text: string, label: RenderLabel) => LabelTextMetrics,
+  measure: LabelMeasure,
   options: RenderLabelLayoutOptions = {},
   geometries: ReadonlyMap<string, EdgePathGeometry> = resolveEdgeGeometries(
     snapshot
@@ -474,7 +475,8 @@ export function resolveRenderLabelLayouts<NodeData, EdgeData>(
   const layouts =
     mode === 'placement' ? new Map<RenderLabel, LabelTextLayout>() : undefined
   const layout = (label: WorldSizedRenderLabel) => {
-    let result = layouts?.get(label)
+    const shared = Object.isFrozen(label) ? measure.layouts : undefined
+    let result = layouts?.get(label) ?? shared?.get(label)
     if (!result) {
       const authored = label[AUTHORED_LABEL] ?? label
       const scale = label.style.fontSize / authored.style.fontSize
@@ -485,6 +487,7 @@ export function resolveRenderLabelLayouts<NodeData, EdgeData>(
         scale
       )
       layouts?.set(label, result)
+      shared?.set(label, result)
     }
     return result
   }

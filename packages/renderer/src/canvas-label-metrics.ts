@@ -1,7 +1,14 @@
 import type { RenderLabel } from './contract.js'
-import type { LabelTextMetrics } from './label-layout.js'
+import type {
+  LabelMeasure,
+  LabelTextLayout,
+  LabelTextMetrics
+} from './label-layout.js'
 
-const MAX_ENTRIES = 2048
+// Large enough for every label of a 10,000-node graph. A smaller least recently
+// used cache would miss on each of them in every frame.
+const MAX_ENTRIES = 16384
+const MAX_STATES = 256
 const MAX_KEY_UNITS = 262144
 const MAX_SINGLE_KEY_UNITS = 4096
 const METRIC_FIELDS = [
@@ -42,6 +49,10 @@ function inheritedLanguage(canvas: HTMLCanvasElement): string {
 /** Internal context-owned scalar LRU; limits are UTF-16 key units, not heap bytes. */
 export class CanvasLabelMetricsCache {
   private readonly entries = new Map<string, LabelTextMetrics>()
+  // Keys start with a short number instead of the full text state.
+  private readonly states = new Map<string, string>()
+  private layouts = new WeakMap<RenderLabel, LabelTextLayout>()
+  private environment = ''
   private units = 0
   private generation = 0
 
@@ -52,19 +63,36 @@ export class CanvasLabelMetricsCache {
 
   clear(): void {
     this.generation++
+    this.layouts = new WeakMap()
+    this.states.clear()
     this.entries.clear()
     this.units = 0
   }
 
   /** Resolve inherited language once, and serialize state only when it changes. */
-  createPass(): (text: string, label: RenderLabel) => LabelTextMetrics {
+  createPass(): LabelMeasure {
     const context = this.context
     const canvasLanguage = inheritedLanguage(this.canvas)
     const documentLanguage =
       this.canvas.ownerDocument?.documentElement?.lang ?? ''
-    let prefix = ''
+    const environment = JSON.stringify([
+      context.fontKerning,
+      context.fontStretch,
+      context.fontVariantCaps,
+      context.letterSpacing,
+      context.wordSpacing,
+      context.textRendering,
+      (context as CanvasRenderingContext2D & { lang?: string }).lang,
+      canvasLanguage,
+      documentLanguage
+    ])
+    if (environment !== this.environment) {
+      this.environment = environment
+      this.layouts = new WeakMap()
+    }
+    let prefix: string | null = null
     let previous: TextState | undefined
-    return (text, label) => {
+    const measure = (text: string, label: RenderLabel): LabelTextMetrics => {
       context.font = `${label.style.fontWeight} ${label.style.fontSize}px ${label.style.fontFamily}`
       context.textAlign = 'center'
       context.textBaseline = 'alphabetic'
@@ -110,7 +138,7 @@ export class CanvasLabelMetricsCache {
           rendering,
           language
         }
-        prefix =
+        prefix = this.statePrefix(
           JSON.stringify([
             font,
             direction,
@@ -125,10 +153,10 @@ export class CanvasLabelMetricsCache {
             language,
             canvasLanguage,
             documentLanguage
-          ]) + '\0'
+          ])
+        )
       }
-      if (prefix.length + text.length > MAX_SINGLE_KEY_UNITS)
-        return this.readMetrics(text)
+      if (prefix === null) return this.readMetrics(text)
       const key = prefix + text
       const cached = this.entries.get(key)
       if (cached) {
@@ -153,6 +181,19 @@ export class CanvasLabelMetricsCache {
       this.units += key.length
       return result
     }
+    return Object.assign(measure, { layouts: this.layouts })
+  }
+
+  /** A short key prefix for this text state, or null if it is oversized. */
+  private statePrefix(state: string): string | null {
+    if (state.length > MAX_SINGLE_KEY_UNITS) return null
+    let prefix = this.states.get(state)
+    if (prefix === undefined) {
+      if (this.states.size >= MAX_STATES) this.clear()
+      prefix = `${this.states.size}\0`
+      this.states.set(state, prefix)
+    }
+    return prefix
   }
 
   private readMetrics(text: string): LabelTextMetrics {

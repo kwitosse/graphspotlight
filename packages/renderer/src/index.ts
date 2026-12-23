@@ -307,6 +307,7 @@ export type { EdgeMarkerShape, ResolvedEdgeMarkerStyle } from './contract.js'
 export { pickRenderLabel } from './label-picking.js'
 export type { LabelHit, LabelPickResult } from './contract.js'
 export type {
+  LabelMeasure,
   LabelTextMetrics,
   LabelTextLine,
   LabelTextLayout
