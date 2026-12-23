@@ -1,7 +1,7 @@
 # Installed consumers, Workers and client boundaries
 
 Use the [npm alpha starter](#run-the-starter-in-a-new-project) in a fresh project.
-The `@alpha` tag resolves to `0.1.0-alpha.0` for all 23 packages. Use the
+The `@alpha` tag resolves to `0.1.0-alpha.1` for all 23 packages. Use the
 private-preview instructions if you received matching preview tarballs. The
 examples and local checks install outside the GraphSpotlight checkout.
 
@@ -40,7 +40,7 @@ with the matching set.
 ## Lock a versioned React preview with npm
 
 Use relative paths with the exact archive filenames and keep the tarballs next
-to the app's lockfile. This example uses `0.1.0-alpha.0`. Replace all six
+to the app's lockfile. This example uses `0.1.0-alpha.1`. Replace all six
 filenames together when adopting another candidate. A candidate's
 `candidate.json` records the source revision and `SHA256SUMS` verifies its bytes.
 
@@ -49,12 +49,12 @@ Merge these entries into the application manifest:
 ```json
 {
   "dependencies": {
-    "@graphspotlight/core": "file:./graphspotlight-preview/graphspotlight-core-0.1.0-alpha.0.tgz",
-    "@graphspotlight/engine": "file:./graphspotlight-preview/graphspotlight-engine-0.1.0-alpha.0.tgz",
-    "@graphspotlight/interactions": "file:./graphspotlight-preview/graphspotlight-interactions-0.1.0-alpha.0.tgz",
-    "@graphspotlight/layouts": "file:./graphspotlight-preview/graphspotlight-layouts-0.1.0-alpha.0.tgz",
-    "@graphspotlight/react": "file:./graphspotlight-preview/graphspotlight-react-0.1.0-alpha.0.tgz",
-    "@graphspotlight/renderer": "file:./graphspotlight-preview/graphspotlight-renderer-0.1.0-alpha.0.tgz"
+    "@graphspotlight/core": "file:./graphspotlight-preview/graphspotlight-core-0.1.0-alpha.1.tgz",
+    "@graphspotlight/engine": "file:./graphspotlight-preview/graphspotlight-engine-0.1.0-alpha.1.tgz",
+    "@graphspotlight/interactions": "file:./graphspotlight-preview/graphspotlight-interactions-0.1.0-alpha.1.tgz",
+    "@graphspotlight/layouts": "file:./graphspotlight-preview/graphspotlight-layouts-0.1.0-alpha.1.tgz",
+    "@graphspotlight/react": "file:./graphspotlight-preview/graphspotlight-react-0.1.0-alpha.1.tgz",
+    "@graphspotlight/renderer": "file:./graphspotlight-preview/graphspotlight-renderer-0.1.0-alpha.1.tgz"
   },
   "overrides": {
     "@graphspotlight/core": "$@graphspotlight/core",

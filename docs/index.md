@@ -39,7 +39,7 @@ features:
 ## Install the alpha
 
 [Install the npm alpha and run a starter](/getting-started/isolated-consumers.html#run-the-starter-in-a-new-project).
-All 23 SDK packages are available at `0.1.0-alpha.0` under `@alpha`.
+All 23 SDK packages are available at `0.1.0-alpha.1` under `@alpha`.
 You can also [build from source](/getting-started/#build-from-a-source-checkout)
 or [install supplied preview tarballs](/getting-started/isolated-consumers.html#install-a-supplied-preview-in-your-app).
 See [project status](/project-status.html) for supported workflows.

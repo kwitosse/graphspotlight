@@ -63,7 +63,7 @@ test.describe('GraphSpotlight landing page', () => {
     ).toBeVisible()
     await expect(page.locator('#hero-graph')).toBeVisible()
     await expect(page.locator('#quickstart')).toContainText(
-      'All 23 SDK packages are available at 0.1.0-alpha.0'
+      'All 23 SDK packages are available at 0.1.0-alpha.1'
     )
     await expect(page.locator('#examples-list')).toContainText(
       'Pass a graph as React props'

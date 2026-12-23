@@ -21,7 +21,7 @@ and renders the inspector. Both examples use the same service records.
 ## Run the starter in your own app
 
 [Install the npm alpha and run a starter](./isolated-consumers.md#run-the-starter-in-a-new-project).
-All 23 SDK packages are available as `0.1.0-alpha.0` under `@alpha`.
+All 23 SDK packages are available as `0.1.0-alpha.1` under `@alpha`.
 If you received a private preview, use the
 [matching tarball instructions](./isolated-consumers.md#install-a-supplied-preview-in-your-app).
 

@@ -6,12 +6,6 @@ identifies the Git snapshot used for the reconstruction.
 
 ## Unreleased
 
-Two package fixes and one new option are planned for `0.1.0-alpha.1`:
-`syncTouchAction()` for live touch ownership in Interactions, engine views that
-stay synchronized after a store observer throws in Core and Engine, and the
-opt-in `touchHitRadius` for larger touch targets in Editing. See the
-[notes for the next alpha](RELEASE_NOTES.md).
-
 The [audited source snapshot][main] includes website and documentation
 updates after the [source revision used for the first public alpha][alpha-source].
 These updates include the separate [homepage and example catalog][home],
@@ -22,8 +16,15 @@ mobile gallery navigation, and expanded comparisons.
 See the [release notes](RELEASE_NOTES.md) for published versions and
 installation guidance, and the [release policy](docs/releases.md) for source
 and artifact provenance. The [npm record][npm-core] documents Core's first
-`0.1.0-alpha.0` publication on December 15, 2026. The public GitHub
-[Releases][releases] and [Tags][tags] listings were empty at the history audit.
+`0.1.0-alpha.0` publication on December 15, 2026.
+
+`0.1.0-alpha.1` followed on December 23, 2026, with npm provenance. It adds
+`syncTouchAction()` for live touch ownership in Interactions, keeps engine views
+synchronized after a store observer throws in Core and Engine, and adds the
+opt-in `touchHitRadius` for larger touch targets in Editing.
+
+The public GitHub [Releases][releases] and [Tags][tags] listings were empty at
+the history audit.
 
 ## Staging artifacts and preview builds
 
