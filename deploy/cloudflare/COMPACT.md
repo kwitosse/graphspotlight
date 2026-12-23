@@ -51,7 +51,9 @@ Project the reviewed alpha status with `compact.public_status`. The
 getting-started page selects the matching checks. The public installer page
 and its single VitePress hydration file may contain the two reviewed
 Vanilla and React commands without a tag or with `@0.1.0-alpha.2`. The commands
-stay in the checked assets. The scan exempts only those exact blocks.
+stay in the checked assets. Elsewhere the scan
+accepts a complete `npm install` command only when it names nothing but the 23
+published packages without a tag or version.
 
 In the compact browser check, follow **Install the npm alpha** on Home and
 open each starter guide. Source-checkout and privately supplied preview
@@ -103,3 +105,14 @@ The player fetches the complete file on demand and seeks within a browser
 blob. Check the direct MP4 link and all three credits even if the browser
 cannot decode the clip. Confirm the real MIME, headers and playback on
 Safari independently before claiming device support.
+
+## Blog, playground and repository links
+
+`compact.BLOG` lists every published post with its reviewed outbound links. A
+new post needs an entry there, or the search launch stops. Posts carry their own
+title, description and social card. The demos under `/blog/demos/` stay out of
+search. The feed addresses are corrected together with the social metadata.
+
+`compact.REPOSITORY_LINKS` names the exact links to the public repository,
+Discussions and StackBlitz for each page. The same link on another page, a
+changed address or the bare account name still stops the export.
