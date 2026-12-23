@@ -17,10 +17,28 @@ export type LayoutInput<NodeData = unknown, EdgeData = unknown> = (
 export interface GraphLayout<NodeData = unknown, EdgeData = unknown> {
   readonly name: string
   readonly capabilities?: LayoutCapabilities
+  /**
+   * Describes every option that affects the result. Two layouts with the same
+   * name and key arrange a graph the same way, so the framework components keep
+   * the current arrangement. Omit it when options cannot be compared, for
+   * example callbacks.
+   */
+  readonly configurationKey?: string
   run(
     snapshot: LayoutInput<NodeData, EdgeData>,
     context?: LayoutRunContext
   ): LayoutResult | Promise<LayoutResult>
+}
+
+/** Whether two layouts are the same object or declare the same configuration. */
+export function isSameLayoutConfiguration(
+  a: Pick<GraphLayout, 'name' | 'configurationKey'> | null | undefined,
+  b: Pick<GraphLayout, 'name' | 'configurationKey'> | null | undefined
+): boolean {
+  if (a === b) return true
+  if (!a || !b || a.name !== b.name) return false
+  const key = a.configurationKey
+  return key !== undefined && key === b.configurationKey
 }
 
 export interface LayoutResult {

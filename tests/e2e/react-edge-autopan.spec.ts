@@ -24,7 +24,10 @@ test('auto-pan keeps the dragged node under the pointer and stops on release or 
   await page.mouse.down()
   await page.mouse.move(box.x + box.width - 6, box.y + plan.y - 12)
   await expect.poll(center).toBeGreaterThan(initial + 50)
-  await expect.poll(async () => (await node()).x).toBeCloseTo(box.width - 6, 0)
+  // Firefox and WebKit report pointer positions in whole pixels.
+  await expect
+    .poll(async () => Math.abs((await node()).x - (box.width - 6)))
+    .toBeLessThan(1)
   await page.mouse.up()
   await expect(page.getByLabel('Drag lifecycle')).toHaveText('completed')
   const lastCamera = async () =>

@@ -35,7 +35,9 @@ analysis.
 | Layouts `circle`, `concentric`, `grid`       | Circular, concentric and grid [layouts](../guides/layouts.md)                                                         |
 | Layout `preset`                              | Positions in your data and no layout                                                                                  |
 | `cy.on('tap', 'node', …)`                    | `onClick` or `onSelectionChange` in [`attachGraphInput`](../guides/interactions.md)                                   |
-| `node.closedNeighborhood()`                  | `highlightNeighborhood()` or `store.nodes([id]).neighbors()`                                                          |
+| Tooltip extension                            | `tooltip` in [`attachGraphInput`](../concepts/interactions.md#tooltips)                                               |
+| `userZoomingEnabled: false`                  | `policy: { wheelAction: 'page' }` keeps pinch zoom. `policy: { zoom: false }` turns zooming off.                      |
+| `node.closedNeighborhood()`                  | `highlightNeighborhood()` or `store.nodes([id]).neighbors()`. For hover, set `highlightNeighbors: true`.              |
 | `cy.$id('orders').data('status', 'down')`    | `engine.store.updateNodeData('orders', { ...data, status: 'down' })`                                                  |
 | `cy.add()`, `cy.remove()`                    | [`reconcileGraph()`](../concepts/data-reconciliation.md), `loadGraph()` or `store.addNode()` and `store.removeNode()` |
 | `cy.batch()`                                 | `store.applyBatch(operations)`                                                                                        |
@@ -117,7 +119,6 @@ on their own.
   `store.selectNodes((node) => node.data?.status === 'down')`.
 - **IDs.** `1` and `"1"` are the same ID. An edge needs an `id` if you want to
   update it later with `reconcileGraph`.
-
 - **Keyboard and screen readers.** The components for React, Vue, Svelte and
   Angular contain a hidden list of all items. In plain TypeScript, add it with
   [`attachGraphItemList`](../concepts/accessibility-and-input.md#built-in-item-list).

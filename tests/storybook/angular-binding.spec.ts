@@ -15,7 +15,7 @@ test('Angular binding observes real inputs, graph events and recoverable errors'
   await expect(detect('Binding readiness')).toHaveText('Ready')
   await graph.getByRole('button', { name: 'Inspect bound inputs' }).click()
   await expect(detect('Bound inputs')).toHaveText(
-    'Angular service graph, 5 nodes, layout configured'
+    'Angular service graph, 5 nodes, layout configured, tooltip, neighbors, cursor, wheel: zoom'
   )
 
   await graph.getByRole('button', { name: 'Inspect Angular ownership' }).click()

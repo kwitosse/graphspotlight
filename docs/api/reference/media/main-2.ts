@@ -176,6 +176,8 @@ const App = defineComponent({
                 selection.value = next
               },
               ariaLabel: 'Vue service graph example',
+              tooltip: true,
+              highlightNeighbors: true,
               onReady,
               onNodeClick
             })

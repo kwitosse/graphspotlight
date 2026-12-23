@@ -8,8 +8,8 @@ import { parseCsvGraph, type CsvGraphInput } from '@graphspotlight/adapter-csv'
 import { createGraphStore, type RawGraph } from '@graphspotlight/core'
 
 // Pins the current behavior of the starter-task fixtures described in
-// tests/fixtures/starter-tasks/README.md. If a starter task changes the
-// behavior on purpose, update the expectation and the task description together.
+// tests/fixtures/starter-tasks/README.md.
+// If a change alters the behavior on purpose, update the expectation with it.
 function fixture(name: string): string {
   return readFileSync(
     new URL(`./fixtures/starter-tasks/${name}`, import.meta.url),

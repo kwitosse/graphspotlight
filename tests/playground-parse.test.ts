@@ -221,6 +221,35 @@ describe('playground: Mermaid', () => {
   it('reads links without spaces', () => {
     expect(edges('graph TD;\nA-->B;\nB-->C;')).toEqual(['A > B', 'B > C'])
   })
+  it.each([
+    'sequenceDiagram\n  Alice->>John: Hello\n  John-->>Alice: Hi',
+    '%% login\nstateDiagram-v2\n  [*] --> Still',
+    '---\ntitle: Shop\n---\nerDiagram\n  CUSTOMER ||--o{ ORDER : places',
+    'classDiagram\n  Animal <|-- Duck',
+    'pie title Pets\n  "Dogs" : 386',
+    'mindmap\n  root\n    Origins'
+  ])('says that it reads flowcharts only: %j', (text) => {
+    expect(parse(text)).toMatchObject({
+      format: 'mermaid',
+      nodes: [],
+      issues: [
+        {
+          level: 'error',
+          message: 'Of the Mermaid diagrams, only flowcharts can be read here.'
+        }
+      ]
+    })
+  })
+  it('keeps everyday words as names', () => {
+    expect(edges('timeline\ntimeline -> release')).toEqual([
+      'timeline > release'
+    ])
+    expect(edges('journey -> map')).toEqual(['journey > map'])
+  })
+})
+
+it('reads an empty field as an empty graph', () => {
+  expect(parse(' \n')).toMatchObject({ nodes: [], edges: [], issues: [] })
 })
 
 it('stops at the limits and never throws', () => {

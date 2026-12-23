@@ -10,7 +10,7 @@ import '../style.css'
 
 const colors = { ok: '#16a34a', slow: '#d97706', down: '#dc2626' }
 
-// Keep these outside the component. A new layout object rebuilds the view.
+// Keep style rules outside the component, or memoize them.
 const layout = createHierarchicalLayout({ nodeSpacing: 120 })
 const styleRules: GraphStyleRules<Service> = {
   nodes: [

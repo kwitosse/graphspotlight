@@ -60,6 +60,7 @@
   "layout-pipeline": "layout",
   "layout-preview": "layout",
   "layout-webgl": "scale",
+  "layouts-runtime": "layout",
   "local-artifact-repair": "layout",
   "mandatory-intermediates": "explore",
   "measured-no-overlap": "layout",

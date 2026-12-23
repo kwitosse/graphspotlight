@@ -35,6 +35,8 @@ import {
   normalizeAdditionalLabels
 } from './additional-labels.js'
 import {
+  resolveRenderTheme,
+  type RenderThemeInput,
   type GraphRendererFrameCapability,
   type GraphRenderFrame,
   type ResolvedInteractionStyleSet,
@@ -88,6 +90,42 @@ export function setStyleRules<NodeData, EdgeData>(
     scheduleRenderIfMounted(runtime, 'manual')
     runtime.nodeDragGroup?.end('styles-changed')
   })
+}
+
+export function setTheme<NodeData, EdgeData>(
+  runtime: EngineState<NodeData, EdgeData>,
+  input: RenderThemeInput | undefined
+): boolean {
+  assertActive(runtime)
+  if (runtime.evaluatingStyles)
+    throw new GraphStyleEvaluationError(
+      'Style evaluation cannot change the theme reentrantly.'
+    )
+  const theme = resolveRenderTheme(input)
+  if (equalInteractionTokens(theme, runtime.theme)) return false
+  const snapshot = runtime.engine.viewSnapshot()
+  const styles =
+    runtime.styleRules.nodes.length === 0 &&
+    runtime.styleRules.edges.length === 0
+      ? EMPTY_EVALUATED_STYLES
+      : runtime.styleEvaluation?.view === snapshot &&
+          !(runtime.styleEvaluation.result instanceof GraphStyleEvaluationError)
+        ? runtime.styleEvaluation.result
+        : null
+  const sameGeometry =
+    styles !== null &&
+    equalStyleGeometry(snapshot, runtime.theme, styles, styles, theme)
+  runtime.theme = theme
+  runtime.renderSnapshotCache = null
+  if (!sameGeometry) {
+    runtime.styleGeometryRevision += 1
+    invalidateLayoutGeometry(runtime)
+    invalidateActiveLayoutsForGeometryChange(runtime)
+  }
+  publishWithRegionInvalidation(runtime, 'styles-changed', () =>
+    scheduleRenderIfMounted(runtime, 'manual')
+  )
+  return true
 }
 
 export function refreshStyles<NodeData, EdgeData>(

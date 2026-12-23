@@ -187,9 +187,9 @@ for authoring and local checks.
 
 ### Contributing and CI
 
-Start with a small reproduction or a guide you found unclear. In your pull
-request, describe what changed, how to try it and which checks you ran.
-The [contribution guide](docs/contributing.md) covers the full release checks.
+Missing a feature? [Suggest it or upvote an existing idea](https://github.com/kwitosse/graphspotlight/discussions/categories/ideas).
+To send a change, start with [CONTRIBUTING.md](CONTRIBUTING.md). Run these
+checks before you open a pull request:
 
 ```sh
 pnpm typecheck

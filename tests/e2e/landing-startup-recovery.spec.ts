@@ -23,6 +23,10 @@ for (const width of [320, 390, 1280, 1440]) {
   test(`delayed module keeps usable navigation and recipe at ${width}px`, async ({
     page
   }) => {
+    test.skip(
+      test.info().project.name !== 'chromium',
+      'Needs the Chromium DevTools protocol.'
+    )
     await page.setViewportSize({ width, height: 900 })
     let release!: () => void
     const held = new Promise<void>((resolve) => {

@@ -54,7 +54,10 @@ for (const binding of ['vanilla', 'react'] as const) {
       await expect(overlay).toBeVisible()
       await expect(overlay).toHaveCSS('pointer-events', 'none')
       expect(
-        await surface.evaluate((element) => element.hasPointerCapture(1))
+        await surface.evaluate((element) =>
+          // Firefox numbers the mouse pointer 0, the others 1.
+          [0, 1].some((id) => element.hasPointerCapture(id))
+        )
       ).toBe(true)
     }
     const finish = async () => {
@@ -62,7 +65,10 @@ for (const binding of ['vanilla', 'react'] as const) {
       await page.keyboard.up('Shift')
       await expect(overlay).toBeHidden()
       expect(
-        await surface.evaluate((element) => element.hasPointerCapture(1))
+        await surface.evaluate((element) =>
+          // Firefox numbers the mouse pointer 0, the others 1.
+          [0, 1].some((id) => element.hasPointerCapture(id))
+        )
       ).toBe(false)
     }
     const around = async (id: string) => {

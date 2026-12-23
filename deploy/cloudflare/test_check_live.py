@@ -50,6 +50,16 @@ class LiveCheckTests(unittest.TestCase):
                     check_live.smoke(site)
 
 
+class DifferenceTests(unittest.TestCase):
+    def test_names_the_inserted_part(self):
+        message = check_live.difference("index.html", b"<p>Hi</p></body>", b"<p>Hi</p><script></body>", "1-FRA")
+        self.assertIn("got 24 bytes, expected 16, cf-ray 1-FRA, first difference at byte 10: b'script>", message)
+
+    def test_reports_a_truncated_page_and_limits_the_excerpt(self):
+        self.assertIn("first difference at byte 3: b''", check_live.difference("a", b"abcdef", b"abc", None))
+        self.assertLess(len(check_live.difference("a", b"", b"x" * 5000, None)), 400)
+
+
 class PropagationTests(unittest.TestCase):
     @patch("time.sleep", autospec=True)
     @patch("builtins.print")

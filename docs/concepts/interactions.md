@@ -229,7 +229,51 @@ event. Cancellation carries a reason. The option covers ordinary pointer,
 single-touch and enabled secondary panning, and retains the existing
 `onPanCancel` contract.
 
+The React, Vue, Svelte and Angular components show these cursors by default. Set
+`cursorFeedback` to `false` to turn them off.
+
+## Mouse wheel and trackpad
+
+`wheelAction` sets what a mouse wheel or a two-finger scroll does. Pass it in
+`policy` for `attachGraphInput`, or in the `interactive` prop of a component.
+
+| Value    | Mouse wheel or two-finger scroll | Use it for                      |
+| -------- | -------------------------------- | ------------------------------- |
+| `'zoom'` | zooms at the pointer (default)   | full-screen graphs              |
+| `'pan'`  | moves the graph                  | diagram editors, trackpad users |
+| `'page'` | scrolls the page                 | a graph inside a longer page    |
+
+Pinching and Ctrl or Command with the wheel zoom in every mode.
+
+## Highlight neighbors on hover
+
+Set `highlightNeighbors: true` on `attachGraphInput`, or use the prop of the same
+name on a component. Hovering a node highlights its direct neighbors and dims
+the rest. When the pointer leaves, your own highlight comes back. Pass
+`'outbound'` or `'inbound'` to follow one direction.
+
 ## Tooltips
+
+Set `tooltip: true` on `attachGraphInput`, or use the `tooltip` prop, to show the
+label of the hovered node or edge. A function returns your own text or element.
+Text is never read as HTML. Return `null` for no tooltip.
+
+```ts
+attachGraphInput(surface, engine, renderer, {
+  tooltip: (item) =>
+    item.type === 'node:tooltip' ? `Owner: ${item.node.data?.owner}` : null
+})
+```
+
+The tooltip disappears when the pointer leaves, on a press, when the user pans or
+zooms, and with Escape. Style it with the class `graphspotlight-tooltip` or the CSS
+variables `--graphspotlight-tooltip-background`, `-color`, `-font` and `-shadow`.
+With a keyboard, the item focused in the
+[built-in item list](./accessibility-and-input.md#built-in-item-list) gets the
+tooltip and the neighbor highlight. Touch users do not get it, so keep important
+details available elsewhere in your page.
+
+### Build your own tooltip
 
 `tooltipEventFromPick` creates node, edge, or canvas tooltip intent payloads
 with screen point, world point, viewport, trigger, and delay metadata. Apps own

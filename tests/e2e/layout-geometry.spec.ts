@@ -28,6 +28,16 @@ test('measured Dagre boxes stay separate in the Canvas example', async ({
     'data-ready',
     'true'
   )
+  // The status can be ready one frame before the drawing is.
+  await expect
+    .poll(async () =>
+      Math.min(
+        ...Object.values(await canvas.evaluate(readFillBounds)).map(
+          ({ count }) => count
+        )
+      )
+    )
+    .toBeGreaterThan(100)
   const fills = await canvas.evaluate(readFillBounds)
 
   for (const bounds of Object.values(fills)) {

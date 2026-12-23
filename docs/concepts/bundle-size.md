@@ -22,7 +22,7 @@ export function ServiceMap({ graph }: Pick<GraphProps, 'graph'>) {
 | [Edge flow](edge-flow.md)                                 | Yes     | No          |
 | Style transitions                                         | Yes     | No          |
 | Edge crossing jumps                                       | Yes     | No          |
-| First download with Vite, minified and gzipped            | 131 KB  | 110 KB      |
+| First download with Vite, minified and gzipped            | 140 KB  | 119 KB      |
 
 Sizes are without React and were measured with one component in an otherwise
 empty app. Import only one of the two components. An app that uses both ships
@@ -36,5 +36,7 @@ Without React, pass `new SlimCanvasGraphRenderer()` from
 
 The automatic first layout and the
 [route and label repair](../local-artifact-repair.md) load when they first run.
-This works in bundlers that split code, such as Vite and webpack. Pass a
+This works in bundlers that split code, such as Vite, webpack, the Angular CLI
+and esbuild with `splitting`. In the last two, both load at the start if your app
+imports a layout from `@graphspotlight/layouts`. Pass a
 `layout`, positions or `layout={null}` if you do not want the extra request.

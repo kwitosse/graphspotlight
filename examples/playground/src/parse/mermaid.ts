@@ -1,8 +1,36 @@
 import { Collector } from './collector'
+import { hasArrow } from './list'
 import type { Parsed } from './types'
 
 export const MERMAID_HEADER =
   /^\s*(?:graph|flowchart)(?:\s+(TB|TD|BT|LR|RL))?\s*;?\s*$/
+
+// First lines of the other diagram types. The second group are everyday words.
+const OTHER_DIAGRAM =
+  /^(?:sequenceDiagram|(?:class|state)Diagram(?:-v2)?|erDiagram|gitGraph:?|quadrantChart|requirementDiagram|C4[A-Z]\w+|zenuml|\w+-beta)$/
+const OTHER_DIAGRAM_WORD =
+  /^(?:gantt|journey|mindmap|timeline|kanban|pie(?:\s+(?:showData|title\s.+))?)$/
+
+/** Whether the text is a Mermaid diagram without nodes and links to read. */
+export function isOtherDiagram(lines: string[]): boolean {
+  // Mermaid allows a block of settings between two `---` lines first.
+  const end = lines[0]?.trim() === '---' ? lines.indexOf('---', 1) : -1
+  const [first = '', ...rest] = lines.slice(end + 1).map((line) => line.trim())
+  return (
+    OTHER_DIAGRAM.test(first) ||
+    (OTHER_DIAGRAM_WORD.test(first) && rest.length > 0 && !rest.some(hasArrow))
+  )
+}
+
+export function refuseDiagram(): Parsed {
+  const out = new Collector('mermaid')
+  out.note(
+    'Of the Mermaid diagrams, only flowcharts can be read here.',
+    undefined,
+    'error'
+  )
+  return out.finish()
+}
 
 // `-->`, `---`, `-.->`, `==>`, with text as `-->|text|` or `-- text -->`.
 const LINK =

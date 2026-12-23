@@ -44,6 +44,10 @@ export class GridLayout<
     this.options = normalizeGridLayoutOptions(options)
   }
 
+  get configurationKey(): string {
+    return JSON.stringify(this.options)
+  }
+
   run(snapshot: LayoutInput<NodeData, EdgeData>): LayoutResult {
     const nodes = snapshot.nodes
 

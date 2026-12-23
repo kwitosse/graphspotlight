@@ -31,6 +31,8 @@ import {
   type GraphNodeDoubleClickEvent,
   type GraphItemListHandle,
   type GraphItemListOptions,
+  type GraphHoverEffectOptions,
+  type GraphInputPolicy,
   type SelectionState
 } from '@graphspotlight/interactions'
 import type { GraphLayout } from '@graphspotlight/layouts'
@@ -70,6 +72,18 @@ export class GraphComponent {
    * a filter reveals nodes without a position.
    */
   readonly viewFilters = input<readonly GraphViewFilter[]>()
+  /** What input does, for example `{ wheelAction: 'page' }`. */
+  readonly interactive = input<GraphInputPolicy>({})
+  /** Show a pointer over nodes and edges. Defaults to true. */
+  readonly cursorFeedback = input(true)
+  /** Highlight the neighbors of the hovered node and dim everything else. */
+  readonly highlightNeighbors =
+    input<GraphHoverEffectOptions['highlightNeighbors']>()
+  /**
+   * Show a tooltip over the hovered node or edge. `true` shows its label. A
+   * function returns your own text or element, or null for no tooltip.
+   */
+  readonly tooltip = input<GraphHoverEffectOptions['tooltip']>()
   readonly ariaLabel = input('Graph')
   /**
    * Visually hidden list of the nodes and edges for keyboard and screen reader
@@ -112,7 +126,18 @@ export class GraphComponent {
         return
       }
       this.appliedGraph = graph
+      const { interactive, cursorFeedback, highlightNeighbors, tooltip } = this
       const detach = attachGraphInput(surface, engine, renderer, {
+        policy: () => interactive(),
+        get cursorFeedback() {
+          return cursorFeedback()
+        },
+        get highlightNeighbors() {
+          return highlightNeighbors()
+        },
+        get tooltip() {
+          return tooltip()
+        },
         onSelectionChange: (selection) => this.select(engine, selection),
         onNodeDoubleClick: (event) => this.nodeDoubleClick.emit(event),
         onViewportChange: (viewport) => this.viewportChange.emit(viewport)
@@ -146,6 +171,7 @@ export class GraphComponent {
           this.surface().nativeElement,
           engine,
           {
+            policy: () => this.interactive(),
             onSelectionChange: (selection) => this.select(engine, selection),
             onViewportChange: (viewport) => this.viewportChange.emit(viewport)
           },
@@ -160,7 +186,11 @@ export class GraphComponent {
     })
 
     // New texts must not replace the list, which can have the focus.
-    effect(() => this.listHandle()?.update(this.itemList()))
+    // The help text also depends on what input is allowed.
+    effect(() => {
+      this.interactive()
+      this.listHandle()?.update(this.itemList())
+    })
 
     effect((onCleanup) => {
       const engine = this.engine()

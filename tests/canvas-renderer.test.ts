@@ -2497,6 +2497,48 @@ it('measures and draws placement-mode labels at reported centers and releases th
   expect(renderer.getLabelPlacements()).toBeNull()
 })
 
+it('places labels once more when a slow frame ran out of time', () => {
+  vi.useFakeTimers()
+  let now = 0
+  let step = 20
+  const clock = vi
+    .spyOn(performance, 'now')
+    .mockImplementation(() => (now += step))
+  try {
+    const context = new FakeCanvasContext()
+    const renderer = new CanvasGraphRenderer({ labels: { mode: 'placement' } })
+    renderer.mount(
+      new FakeContainer(new FakeCanvas(context)) as unknown as HTMLElement
+    )
+    const base = createSnapshot()
+    const render = vi.fn(() => renderer.render(snapshot))
+    const snapshot = { ...base, edges: [], labels: [base.labels[0]!] }
+    renderer.setInvalidationHandler(render)
+
+    renderer.render(snapshot)
+    expect(renderer.getLabelPlacements()!.exhausted).toBe('time')
+    // Too slow for the 12 ms of a frame, fast enough for the second attempt.
+    step = 5
+    vi.advanceTimersByTime(1000)
+    expect(render).toHaveBeenCalledOnce()
+    expect(renderer.getLabelPlacements()!.placements[0]!.status).toBe('placed')
+
+    // A graph that never fits the time does not repaint forever.
+    step = 1000
+    renderer.render(snapshot)
+    vi.advanceTimersByTime(5000)
+    expect(render).toHaveBeenCalledTimes(2)
+
+    renderer.render(snapshot)
+    renderer.destroy()
+    vi.advanceTimersByTime(1000)
+    expect(render).toHaveBeenCalledTimes(2)
+  } finally {
+    clock.mockRestore()
+    vi.useRealTimers()
+  }
+})
+
 it('clears placement reports and restores Canvas state when text measurement fails', () => {
   const context = new FakeCanvasContext()
   const renderer = new CanvasGraphRenderer({

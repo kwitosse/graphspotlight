@@ -11,19 +11,25 @@ const settings = consumer
   ? { resolveDir: path.resolve(consumer), alias: {} }
   : {
       resolveDir: root,
-      alias: Object.fromEntries(
-        [
-          'core',
-          'editing',
-          'engine',
-          'interactions',
-          'layouts',
-          'renderer'
-        ].map((name) => [
-          '@graphspotlight/' + name,
-          path.join(root, 'packages', name, 'dist/index.js')
-        ])
-      )
+      alias: {
+        '@graphspotlight/layouts/runtime': path.join(
+          root,
+          'packages/layouts/dist/runtime.js'
+        ),
+        ...Object.fromEntries(
+          [
+            'core',
+            'editing',
+            'engine',
+            'interactions',
+            'layouts',
+            'renderer'
+          ].map((name) => [
+            '@graphspotlight/' + name,
+            path.join(root, 'packages', name, 'dist/index.js')
+          ])
+        )
+      }
     }
 
 const fixture = `

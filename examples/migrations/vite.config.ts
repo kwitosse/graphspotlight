@@ -17,12 +17,16 @@ export default defineConfig({
   resolve: {
     dedupe: ['react', 'react-dom'],
     // Use the packages of this checkout. Run `pnpm build` in the root first.
-    alias: Object.fromEntries(
-      packages.map((name) => [
-        `@graphspotlight/${name}`,
-        local(`../../packages/${name}/dist/index.js`)
-      ])
-    )
+    alias: [
+      {
+        find: /^@graphspotlight\/layouts\/(\w+)$/,
+        replacement: local('../../packages/layouts/dist/') + '$1.js'
+      },
+      ...packages.map((name) => ({
+        find: `@graphspotlight/${name}`,
+        replacement: local(`../../packages/${name}/dist/index.js`)
+      }))
+    ]
   },
   build: {
     outDir: '../../dist/examples/migrations',

@@ -298,13 +298,17 @@ textarea::placeholder {
   border-color: var(--control);
 }
 .open-file {
+  position: relative;
   height: 32px;
   padding: 0 10px;
+  /* WebKit lets the text of the hidden file field widen the page. */
+  overflow: hidden;
 }
 .open-file input {
   position: absolute;
-  width: 1px;
-  height: 1px;
+  inset: 0;
+  width: 100%;
+  height: 100%;
   opacity: 0;
 }
 .open-file:has(:focus-visible) {

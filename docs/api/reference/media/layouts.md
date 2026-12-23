@@ -157,8 +157,9 @@ and inspect the [measured no-overlap API](../api/reference/functions/_graphspotl
 
 ## Keep React layout identity stable
 
-Create a static layout outside the component or memoize a state-dependent one.
-A new layout reference rebuilds the React runtime.
+A built-in layout runs again only when its options change, so you can create it
+inline. Memoize layouts that take callbacks and your own layouts, because a new
+object runs them again.
 
 ```tsx
 const layout = React.useMemo(

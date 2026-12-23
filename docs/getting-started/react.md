@@ -37,9 +37,8 @@ Run `npm run dev` and click a service. The text below the graph names the
 services it calls. If the graph stays blank, check that the element has a
 height and that every node has a unique ID.
 
-Keep the graph, layout and theme objects outside the component or memoize
-them. A new graph object loads the data again, and a new layout or theme
-rebuilds the view.
+Keep the graph object outside the component or memoize it. A new graph object
+loads the data and arranges the nodes again.
 
 ## 3. Use your own data
 

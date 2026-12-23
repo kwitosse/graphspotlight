@@ -97,3 +97,10 @@ tr[aria-current='true'] {
   border-color: #c9b6ff;
   background: #37285c;
 }
+
+@container (width < 360px) {
+  th,
+  td {
+    padding-inline: 0.2rem;
+  }
+}

@@ -56,6 +56,13 @@ for (const fixture of ['A', 'B']) {
         const host = page.locator('#spatial')
         const canvas = host.locator('canvas')
         await canvas.scrollIntoViewIfNeeded()
+        // The view pauses while it is off screen and draws one frame later.
+        await page.evaluate(
+          () =>
+            new Promise((resolve) =>
+              requestAnimationFrame(() => requestAnimationFrame(resolve))
+            )
+        )
         const snapshot = JSON.parse(
           (await host.getAttribute('data-spatial-state'))!
         )
