@@ -158,7 +158,7 @@ for (const [type, width] of [
       'GraphSpotlight is in public alpha.'
     )
     if (alpha) {
-      await expect(page.locator('main')).toContainText('0.1.0-alpha.0')
+      await expect(page.locator('main')).toContainText('0.1.0-alpha.1')
       await checkStarter(page, 'Vanilla')
       await checkStarter(page, 'React')
     } else {

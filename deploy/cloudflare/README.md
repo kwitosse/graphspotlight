@@ -14,8 +14,8 @@ reviewed inputs outside the checkout. No credentials or network are needed.
 
 ```sh
 python3 -m unittest discover -s deploy/cloudflare -v
-archive="$RECEIPT/public-site-d862c72.tar.gz"
-manifest="$RECEIPT/PUBLIC-PREVIEW-SHA256SUMS-d862c72.txt"
+archive="$RECEIPT/filtered.tar.gz"
+manifest="$RECEIPT/filtered.SHA256SUMS.txt"
 python3 deploy/cloudflare/reproduce.py "$archive" "$manifest"
 bash deploy/cloudflare/preflight.sh "$archive" "$manifest" dist/worker-check
 ```
@@ -27,19 +27,14 @@ loopback port 8787. It checks every asset, eight redirects with query preservati
 and 22 real 404s through local Wrangler. Run `prepare.py` with the same arguments
 for packaging alone. An optional `--origin` must equal the reviewed HTTPS origin.
 
-The reference is the checked graphspotlight.dev package for source
-`d862c72843e3853afe7d0a40de5d44f6ef15e86a`. The shorter file names below are for
-transport. Names inside the ZIP, times, permissions and file contents are fixed.
+The current source revision, file count, sizes and SHA-256 values are in
+[reviewed.json](reviewed.json). Names inside the ZIP, times, permissions and file
+contents are fixed. The docs search index differs between two builds of the same
+source, so seal the export of one actual build and keep its filtered inputs.
 
-| File                   | SHA-256                                                            |
-| ---------------------- | ------------------------------------------------------------------ |
-| checked.zip            | `9405410240e1c6ca3d0732d385e0d942c4e7e141334d7d075669e061d4d2e5d3` |
-| checked.SHA256SUMS.txt | `f57c6cfc65012abd7368b48764181f5a8a525e8a894dd676d64ba296e132dc52` |
-
-Only `public/` supplies the 2,932 Web files (97,069,301 bytes).
+Only `public/` supplies the Web files.
 `public/_headers` is a [control file](https://developers.cloudflare.com/workers/static-assets/headers/).
-`wrangler.json` stays above the webroot. Including both controls the ZIP has
-2,934 regular entries, 97,069,659 bytes expanded and 25,360,794 bytes compressed.
+`wrangler.json` stays above the webroot.
 [Free limits](https://developers.cloudflare.com/workers/platform/limits/) apply
 even on a larger account. The guard caps the assets directory at 20,000 files,
 each at 25 MiB, total at 200 MiB, ZIP at 32 MiB and manifest at 4 MiB.
@@ -52,8 +47,8 @@ each at 25 MiB, total at 200 MiB, ZIP at 32 MiB and manifest at 4 MiB.
   in `service-graph.webp`. Keep the interactive examples and 13 reviewed
   synthetic fixtures. Replace four Storybook icons with the site icon and
   remove four unconfirmed Nunito files and their declarations.
-- Retain the 14 listed OFL Inter files and the pinned 205-file attribution
-  inventory, including module lists. Verify 165 module records against their
+- Retain the 14 listed OFL Inter files and the pinned 211-file attribution
+  inventory, including module lists. Verify all module records against their
   notices. No rights are inferred for future inputs from passing this test.
 - Two compiled example chunks display paths without private source links.
   Both onboarding HTML and hydration code explain that this preview has no
