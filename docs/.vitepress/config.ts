@@ -369,6 +369,7 @@ export default defineConfig({
           { text: 'GPU rendering and layout', link: '/guides/gpu.html' },
           { text: 'Node.js and SSR', link: '/headless-artifacts.html' },
           { text: 'Extensions', link: '/concepts/extensions.html' },
+          { text: 'Bundle size', link: '/concepts/bundle-size.html' },
           { text: 'SDK boundaries', link: '/concepts/sdk-boundaries.html' }
         ]
       },

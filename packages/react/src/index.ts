@@ -77,6 +77,7 @@ import {
 import { layoutsPackageName, type GraphLayout } from '@graphspotlight/layouts'
 import {
   CanvasGraphRenderer,
+  SlimCanvasGraphRenderer,
   createViewport,
   fitBounds,
   rendererPackageName,
@@ -321,7 +322,8 @@ const useCommittedEffect =
 
 function GraphInner<NodeData = unknown, EdgeData = unknown>(
   props: GraphProps<NodeData, EdgeData>,
-  ref: React.ForwardedRef<GraphRef<NodeData, EdgeData>>
+  ref: React.ForwardedRef<GraphRef<NodeData, EdgeData>>,
+  DefaultRenderer: typeof SlimCanvasGraphRenderer
 ): React.ReactElement {
   const containerRef = React.useRef<HTMLDivElement | null>(null)
   const runtimeRef = React.useRef<Runtime<NodeData, EdgeData> | null>(null)
@@ -381,7 +383,7 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
     )
     const renderer =
       props.rendererFactory?.() ??
-      new CanvasGraphRenderer({ visuals: props.visuals })
+      new DefaultRenderer({ visuals: props.visuals })
     const positionMemory = positionMemoryRef.current!
     const firstLayout = awaitsFirstLayout(
       positionMemory,
@@ -526,7 +528,7 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
     if (
       runtime === null ||
       props.rendererFactory !== undefined ||
-      !(runtime.renderer instanceof CanvasGraphRenderer) ||
+      !(runtime.renderer instanceof DefaultRenderer) ||
       runtime.visuals === props.visuals
     )
       return
@@ -734,7 +736,30 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
   })
 }
 
-export const Graph = React.forwardRef(GraphInner) as GraphComponent
+// The pure annotations let bundlers drop the component an app does not import,
+// together with its renderer.
+export const Graph = /* @__PURE__ */ createGraphComponent(CanvasGraphRenderer)
+
+/**
+ * `Graph` for apps that want a smaller download. It draws with
+ * `SlimCanvasGraphRenderer`, so image and SVG export, edge flow, style
+ * transitions and edge crossing jumps are not available. Everything else
+ * works as in `Graph`.
+ */
+export const SlimGraph = /* @__PURE__ */ createGraphComponent(
+  SlimCanvasGraphRenderer
+)
+
+function createGraphComponent(
+  DefaultRenderer: typeof SlimCanvasGraphRenderer
+): GraphComponent {
+  return React.forwardRef(function Graph(
+    props: GraphProps,
+    ref: React.ForwardedRef<GraphRef>
+  ) {
+    return GraphInner(props, ref, DefaultRenderer)
+  }) as GraphComponent
+}
 
 function matchesViewportPatch(
   current: ViewportState,

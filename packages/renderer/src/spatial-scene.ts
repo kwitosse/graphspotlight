@@ -7,8 +7,7 @@ import {
 import { nodeExtent } from './node-shapes.js'
 import { createScreenProjector, type ScreenPoint } from './viewport.js'
 import {
-  resolveEdgeCrossings,
-  type EdgeCrossingOptions,
+  type EdgeCrossingContext,
   type EdgeCrossingReport,
   type EdgeCrossingDisplay
 } from './edge-crossings.js'
@@ -108,11 +107,18 @@ function addToBucket<Key>(
   else buckets.set(key, [index])
 }
 
+export type SceneCrossingResolver = (
+  snapshot: RenderSnapshot,
+  geometries: ReadonlyMap<string, EdgePathGeometry>,
+  context?: EdgeCrossingContext
+) => EdgeCrossingReport
+
 export interface SpatialScene {
   readonly geometries: ReadonlyMap<string, EdgePathGeometry>
   /** Only edges that have at least one marker. */
   readonly edgeMarkers: ReadonlyMap<string, readonly EdgeMarkerGeometry[]>
-  readonly crossings: EdgeCrossingReport
+  /** Null when the renderer has no crossing support. */
+  readonly crossings: EdgeCrossingReport | null
   readonly crossingDisplays: ReadonlyMap<string, EdgeCrossingDisplay>
   readonly labelContext: LabelPlacementContext
   readonly nodeBounds: readonly ScreenBounds[]
@@ -139,7 +145,7 @@ export function createSpatialScene<NodeData, EdgeData>(
     readonly geometries?: ReadonlyMap<string, EdgePathGeometry>
     readonly nodeBounds?: ReadonlyMap<string, ScreenBounds>
     readonly edgeBounds?: ReadonlyMap<string, ScreenBounds>
-    readonly crossings?: EdgeCrossingOptions
+    readonly resolveCrossings?: SceneCrossingResolver
   } = {}
 ): SpatialScene {
   const geometries = overrides.geometries ?? resolveEdgeGeometries(snapshot)
@@ -179,16 +185,16 @@ export function createSpatialScene<NodeData, EdgeData>(
     }
     return bounds
   })
-  const crossings = resolveEdgeCrossings(
-    snapshot,
-    geometries,
-    overrides.crossings,
-    { nodeBounds, markers: edgeMarkers, excludedEdgeKeys: overrides.edgeBounds }
-  )
+  const crossings =
+    overrides.resolveCrossings?.(snapshot, geometries, {
+      nodeBounds,
+      markers: edgeMarkers,
+      excludedEdgeKeys: overrides.edgeBounds
+    }) ?? null
   const crossingDisplays = new Map(
-    crossings.displays.map((display) => [display.edgeKey, display])
+    crossings?.displays.map((display) => [display.edgeKey, display])
   )
-  for (const display of crossings.displays) {
+  for (const display of crossings?.displays ?? []) {
     const bounds = edgeBounds[display.edgeIndex]
     edgeBounds[display.edgeIndex] = {
       minX: Math.min(bounds.minX, display.bounds.minX),
@@ -197,22 +203,21 @@ export function createSpatialScene<NodeData, EdgeData>(
       maxY: Math.max(bounds.maxY, display.bounds.maxY)
     }
   }
-  const labelContext: LabelPlacementContext =
-    crossings.bridges.length === 0
-      ? Object.freeze({})
-      : Object.freeze({
-          geometryTolerance: crossings.approximationError,
-          obstacles: Object.freeze(
-            crossings.bridges.map((bridge) =>
-              Object.freeze({
-                left: bridge.bounds.minX,
-                right: bridge.bounds.maxX,
-                top: bridge.bounds.minY,
-                bottom: bridge.bounds.maxY
-              })
-            )
+  const labelContext: LabelPlacementContext = !crossings?.bridges.length
+    ? Object.freeze({})
+    : Object.freeze({
+        geometryTolerance: crossings.approximationError,
+        obstacles: Object.freeze(
+          crossings.bridges.map((bridge) =>
+            Object.freeze({
+              left: bridge.bounds.minX,
+              right: bridge.bounds.maxX,
+              top: bridge.bounds.minY,
+              bottom: bridge.bounds.maxY
+            })
           )
-        })
+        )
+      })
   let nodes: ScreenIndex | undefined
   let edges: ScreenIndex | undefined
   return {

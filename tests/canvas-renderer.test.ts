@@ -7,6 +7,7 @@ import {
 
 import {
   CanvasGraphRenderer,
+  SlimCanvasGraphRenderer,
   DEFAULT_INTERACTION_RENDER_STATE,
   DEFAULT_RENDER_THEME,
   createViewport,
@@ -209,6 +210,32 @@ class FakeContainer {
 
 afterEach(() => {
   vi.unstubAllGlobals()
+})
+
+describe('SlimCanvasGraphRenderer', () => {
+  it('draws and picks like the full renderer and reports missing export', () => {
+    const [full, slim] = [CanvasGraphRenderer, SlimCanvasGraphRenderer].map(
+      (Renderer) => {
+        const context = new FakeCanvasContext()
+        const renderer = new Renderer({ pixelRatio: () => 1 })
+        renderer.mount(
+          new FakeContainer(new FakeCanvas(context)) as unknown as HTMLElement
+        )
+        renderer.resize({ width: 200, height: 100 })
+        renderer.render(createSnapshot())
+        return {
+          renderer,
+          commands: context.commands,
+          pick: renderer.pick({ x: 100, y: 50 })
+        }
+      }
+    )
+    expect(full!.commands.length).toBeGreaterThan(0)
+    expect(slim!.commands).toEqual(full!.commands)
+    expect(slim!.pick).toEqual(full!.pick)
+    expect(slim!.renderer).not.toBeInstanceOf(CanvasGraphRenderer)
+    expect(() => exportGraphImage(slim!.renderer)).toThrow()
+  })
 })
 
 describe('CanvasGraphRenderer', () => {

@@ -1,0 +1,747 @@
+import { CanvasLabelMetricsCache } from './canvas-label-metrics.js'
+import {
+  createCanvas,
+  releaseScratchCanvas,
+  SlimCanvasGraphRenderer,
+  type SlimCanvasGraphRendererOptions
+} from './canvas-renderer.js'
+import type {
+  GraphImageExport,
+  GraphImageExportOptions,
+  GraphImageExportType,
+  GraphRendererFrameCapability,
+  RenderEdge
+} from './contract.js'
+import {
+  edgeCrossingContains,
+  normalizeEdgeCrossingOptions,
+  resolveEdgeCrossings,
+  traceEdgeCrossingDisplay,
+  type EdgeCrossingBridge,
+  type EdgeCrossingDisplay,
+  type EdgeCrossingOptions,
+  type EdgeCrossingReport
+} from './edge-crossings.js'
+import { resolveEdgeDash, type EdgeMarkerGeometry } from './edge-decorations.js'
+import {
+  EdgeFlowRuntime,
+  type EdgeFlowDot,
+  type EdgeFlowOptions,
+  type EdgeFlowReport
+} from './edge-flow.js'
+import {
+  resolveEdgeGeometries,
+  traceEdgePath,
+  type EdgePathGeometry
+} from './edge-geometry.js'
+import {
+  planImageExport,
+  resolveImageExportOptions,
+  selectImageExportSnapshot
+} from './image-export.js'
+import { drawEdgeMarker } from './item-painter.js'
+import { resolveRenderLabelLayouts } from './label-rendering.js'
+import { PresentationEnvironment } from './presentation-environment.js'
+import type { SceneCrossingResolver } from './spatial-scene.js'
+import {
+  scopedStyleTransitionReport,
+  StyleTransitionRuntime,
+  type StyleTransitionOptions,
+  type StyleTransitionReport
+} from './style-transitions.js'
+import {
+  paintSvgSnapshot,
+  resolveSvgLimits,
+  svgSnapshotAtScale,
+  type GraphSvgExport,
+  type GraphSvgExportOptions
+} from './svg-export.js'
+import type { ScreenPoint } from './viewport.js'
+
+/** The Canvas renderer with export, edge flow, style transitions and crossings. */
+export class CanvasGraphRenderer<
+  NodeData = unknown,
+  EdgeData = unknown
+> extends SlimCanvasGraphRenderer<NodeData, EdgeData> {
+  private flowPaused = false
+
+  constructor(options: CanvasGraphRendererOptions<NodeData, EdgeData> = {}) {
+    super(options)
+    this.crossingOptions = normalizeEdgeCrossingOptions(options.crossings)
+    if (options.edgeFlow !== undefined)
+      this.edgeFlow = new EdgeFlowRuntime(
+        options.edgeFlow,
+        () => this.invalidateLayers(),
+        this.getPresentationEnvironment()
+      )
+    if (options.styleTransitions !== undefined)
+      this.styleTransitions = new StyleTransitionRuntime(
+        options.styleTransitions,
+        this.getPresentationEnvironment(),
+        () => this.invalidateLayers()
+      )
+    this.syncPresentationEnvironment()
+  }
+
+  protected override readonly resolveCrossings: SceneCrossingResolver = (
+    snapshot,
+    geometries,
+    context
+  ) =>
+    resolveEdgeCrossings(
+      snapshot,
+      geometries,
+      this.crossingOptions ?? undefined,
+      context
+    )
+
+  protected override crossingContains(
+    crossing: EdgeCrossingDisplay,
+    point: ScreenPoint,
+    strokeWidth: number
+  ): boolean {
+    return edgeCrossingContains(crossing, point, strokeWidth)
+  }
+
+  override get frame(): GraphRendererFrameCapability | undefined {
+    const flow = this.edgeFlow?.frame,
+      styles = this.styleTransitions?.frame
+    if (!flow && !styles) return undefined
+    const cached = this.presentationFrame
+    if (cached && cached.flow === flow && cached.styles === styles)
+      return cached.value
+    let failed = false
+    const current = () =>
+      this.edgeFlow?.frame === flow && this.styleTransitions?.frame === styles
+    const value: GraphRendererFrameCapability = Object.freeze({
+      needsFrame: () => {
+        if (failed || !current()) return false
+        const a = flow?.needsFrame() ?? false,
+          b = styles?.needsFrame() ?? false
+        if (typeof a !== 'boolean' || typeof b !== 'boolean')
+          throw new TypeError('Presentation frame demand must be boolean.')
+        return a || b
+      },
+      onError: (cause: unknown) => {
+        if (failed || !current()) return
+        failed = true
+        const errors: unknown[] = []
+        for (const capability of [flow, styles])
+          try {
+            capability?.onError(cause)
+          } catch (error) {
+            errors.push(error)
+          }
+        if (errors.length)
+          throw new AggregateError(
+            errors,
+            'Presentation failure cleanup failed.'
+          )
+      }
+    })
+    this.presentationFrame = { flow, styles, value }
+    return value
+  }
+
+  /** Configure bounded, presentation-only crossing jumps. */
+  setEdgeCrossings(options: EdgeCrossingOptions): void {
+    this.assertActive()
+    const normalized = normalizeEdgeCrossingOptions(options)
+    this.crossingOptions = normalized
+    this.cachedScene = null
+    this.resolvedLabels = null
+    this.crossingReport = null
+    this.invalidateLayers()
+  }
+
+  getEdgeCrossings(): EdgeCrossingReport | null {
+    return this.crossingReport
+  }
+
+  setEdgeFlow(options: EdgeFlowOptions): void {
+    this.assertActive()
+    if (this.edgeFlow) this.edgeFlow.configure(options)
+    else {
+      const runtime = new EdgeFlowRuntime(
+        options,
+        () => this.invalidateLayers(),
+        this.getPresentationEnvironment()
+      )
+      this.edgeFlow = runtime
+      runtime.pause(this.flowPaused)
+      if (this.container) runtime.mount(this.container.ownerDocument)
+      this.invalidateLayers()
+    }
+    this.syncPresentationEnvironment()
+  }
+  setEdgeFlowPaused(paused: boolean): void {
+    this.assertActive()
+    if (typeof paused !== 'boolean')
+      throw new TypeError('Flow pause must be boolean.')
+    this.flowPaused = paused
+    this.edgeFlow?.pause(paused)
+  }
+  getEdgeFlowReport(): EdgeFlowReport | null {
+    return this.edgeFlow?.getReport() ?? null
+  }
+  /** Replace the validated native color policy; default off, no source mutation. */
+  setStyleTransitions(options: StyleTransitionOptions): void {
+    this.assertActive()
+    if (this.styleTransitions) this.styleTransitions.configure(options)
+    else {
+      const runtime = new StyleTransitionRuntime(
+        options,
+        this.getPresentationEnvironment(),
+        () => this.invalidateLayers()
+      )
+      this.styleTransitions = runtime
+      if (this.container) runtime.mount()
+      const previous = this.lastNativePaint
+      if (previous?.scene)
+        runtime.seed(
+          previous.snapshot,
+          previous.scene,
+          previous.visuals?.nodes,
+          previous.visuals?.edges
+        )
+      this.invalidateLayers()
+    }
+    this.syncPresentationEnvironment()
+  }
+  /** Finish the latest canonical colors on the next successful paint. */
+  finishCurrentStyleTransitions(): void {
+    this.assertActive()
+    this.styleTransitions?.finish()
+  }
+  /** Immutable sampled colors and diagnostics from the last successful paint. */
+  getStyleTransitionReport(): StyleTransitionReport | null {
+    return this.styleTransitions?.getReport() ?? null
+  }
+  private getPresentationEnvironment(): PresentationEnvironment {
+    if (!this.presentationEnvironment) {
+      this.presentationEnvironment = new PresentationEnvironment(() => {
+        this.edgeFlow?.environmentChanged()
+        this.styleTransitions?.environmentChanged()
+        this.invalidateLayers()
+      })
+      if (this.container)
+        this.presentationEnvironment.mount(this.container.ownerDocument)
+    }
+    return this.presentationEnvironment
+  }
+  private syncPresentationEnvironment(): void {
+    try {
+      this.presentationEnvironment?.setEnabled(
+        this.edgeFlow?.isEnabled() === true ||
+          this.styleTransitions?.isEnabled() === true
+      )
+      if (
+        this.styleTransitions?.isEnabled() &&
+        (this.presentationEnvironment?.hidden ||
+          this.presentationEnvironment?.reduced)
+      ) {
+        this.styleTransitions.environmentChanged()
+        this.invalidateLayers()
+      }
+    } catch (error) {
+      try {
+        this.frame?.onError(error)
+      } catch {
+        /* Preserve the environment setup failure. */
+      }
+      throw error
+    }
+  }
+
+  exportImage(options: GraphImageExportOptions = {}): GraphImageExport {
+    this.assertActive()
+    const flowCapture = this.edgeFlow?.capture()
+
+    if (this.canvas === null || this.container === null) {
+      throw new Error(
+        'CanvasGraphRenderer must be mounted before exporting an image.'
+      )
+    }
+
+    if (this.lastSnapshot === null) {
+      throw new Error(
+        'CanvasGraphRenderer must render a snapshot before exporting an image.'
+      )
+    }
+
+    const type = validateExportType(options.type ?? 'image/png')
+    const styleSample =
+      this.styleTransitions?.capture(this.lastSnapshot) ?? null
+    let styleReport = styleSample?.report
+    const quality = validateExportQuality(options.quality)
+    const config = resolveImageExportOptions(
+      options,
+      this.effectivePixelRatio()
+    )
+    const info = this.layers.exportInfo()
+    if (Array.isArray(config.layers))
+      for (const id of config.layers) {
+        if (!info.some((layer) => layer.id === id && layer.enabled))
+          throw new Error('Requested export layer is unavailable: ' + id)
+      }
+    const included = info
+      .filter(
+        (layer) =>
+          layer.enabled &&
+          layer.mounted &&
+          layer.type === 'canvas' &&
+          config.layers !== 'none' &&
+          (config.layers === 'all' || config.layers.includes(layer.id))
+      )
+      .map((layer) => layer.id)
+    const omitted = info
+      .filter((layer) => layer.enabled && !included.includes(layer.id))
+      .map((layer) => layer.id)
+    const legacy =
+      config.scope === 'viewport' &&
+      config.padding === 0 &&
+      options.pixelRatio === undefined &&
+      options.backgroundColor === undefined &&
+      config.layers === 'all'
+    let width = this.canvas.width,
+      height = this.canvas.height,
+      displayWidth = this.size.width,
+      displayHeight = this.size.height,
+      fallbacks = this.lastAssetFallbacks,
+      edgeCrossings = this.crossingReport,
+      edgeFlow = this.edgeFlow?.getReport() ?? null
+    let empty =
+      this.lastSnapshot.nodes.length === 0 &&
+      this.lastSnapshot.edges.length === 0
+    let dataUrl: string
+    if (legacy) {
+      planImageExport(this.lastSnapshot, null, config)
+      if (config.assets === 'error' && fallbacks.length)
+        throw new Error(
+          'Image export has unavailable managed visual assets: ' +
+            fallbacks.map((item) => item.reason).join(', ')
+        )
+      dataUrl = encodeBitmap(this.canvas, type, quality)
+    } else {
+      const selected = selectImageExportSnapshot(this.lastSnapshot, config)
+      const source =
+        config.scale === undefined
+          ? selected
+          : svgSnapshotAtScale(selected, config.scale)
+      empty = selected.nodes.length === 0 && selected.edges.length === 0
+      const scratch = createCanvas(this.container)
+      if (scratch === this.canvas)
+        throw new Error('Bitmap export requires a distinct detached Canvas.')
+      scratch.width = 1
+      scratch.height = 1
+      const context = scratch.getContext('2d')
+      if (context === null)
+        throw new Error('Bitmap export requires a detached 2D canvas context.')
+      const metrics = new CanvasLabelMetricsCache(context, scratch)
+      const previousScene = this.cachedScene
+      try {
+        const bounds =
+          config.scope === 'viewport'
+            ? null
+            : this.imageExportBounds(source, metrics)
+        const plan = planImageExport(source, bounds, config)
+        scratch.width = plan.width
+        scratch.height = plan.height
+        // Paint the entire backing store, including the final fractional CSS pixel.
+        context.fillStyle = plan.snapshot.theme.backgroundColor
+        context.fillRect(0, 0, plan.width, plan.height)
+        context.setTransform(config.pixelRatio, 0, 0, config.pixelRatio, 0, 0)
+        context.save()
+        if (config.scope === 'viewport') {
+          context.beginPath()
+          context.rect(
+            plan.offset,
+            plan.offset,
+            plan.snapshot.viewport.width,
+            plan.snapshot.viewport.height
+          )
+          context.clip()
+        }
+        let painted: ReturnType<typeof this.paintSnapshot>
+        try {
+          painted = this.paintSnapshot(context, plan.snapshot, {
+            ratio: config.pixelRatio,
+            layerIds: new Set(included),
+            offset: plan.offset,
+            assets: config.assets,
+            flow: flowCapture,
+            styleSample,
+            metrics
+          })
+        } finally {
+          context.restore()
+        }
+        fallbacks = painted.fallbacks
+        edgeCrossings = painted.crossings
+        edgeFlow = painted.flow
+        if (styleSample)
+          styleReport = scopedStyleTransitionReport(plan.snapshot, styleSample)
+        width = plan.width
+        height = plan.height
+        displayWidth = plan.displayWidth
+        displayHeight = plan.displayHeight
+        dataUrl = encodeBitmap(scratch, type, quality)
+      } finally {
+        metrics.clear()
+        this.cachedScene = previousScene
+        releaseScratchCanvas(scratch)
+      }
+    }
+    if (!dataUrl.startsWith('data:image/'))
+      throw new Error(
+        'Canvas bitmap export failed; the browser may have rejected its dimensions.'
+      )
+
+    return {
+      dataUrl,
+      type: detectExportType(dataUrl, type),
+      width,
+      height,
+      displayWidth,
+      displayHeight,
+      pixelRatio: config.pixelRatio,
+      backgroundColor:
+        options.backgroundColor ?? this.lastSnapshot.theme.backgroundColor,
+      scope: config.scope,
+      empty,
+      ...(omitted.length ? { omittedLayerIds: Object.freeze(omitted) } : {}),
+      ...(included.length ? { includedLayerIds: Object.freeze(included) } : {}),
+      ...(config.scope !== 'viewport' && included.length
+        ? { unboundedLayerIds: Object.freeze(included) }
+        : {}),
+      ...(fallbacks.length ? { assetFallbacks: fallbacks } : {}),
+      ...(edgeCrossings && edgeCrossings.status !== 'disabled'
+        ? { edgeCrossings }
+        : {}),
+      ...(edgeFlow ? { edgeFlow } : {}),
+      ...(styleReport ? { styleTransitions: styleReport } : {})
+    }
+  }
+
+  exportSvg(options: GraphSvgExportOptions = {}): GraphSvgExport {
+    this.assertActive()
+    const flowCapture = this.edgeFlow?.capture()
+    if (!this.container || !this.canvas || !this.lastSnapshot)
+      throw new Error(
+        'SVG export requires a mounted renderer and rendered snapshot.'
+      )
+    const limits = resolveSvgLimits(options)
+    const styleSample =
+      this.styleTransitions?.capture(this.lastSnapshot) ?? null
+    const config = resolveImageExportOptions(
+      { ...options, scale: undefined, pixelRatio: 1 },
+      1
+    )
+    const scale = options.scale
+    if (scale !== undefined) {
+      if (config.scope === 'viewport')
+        throw new TypeError('SVG scale requires graph or selection scope.')
+      if (!Number.isFinite(scale) || scale <= 0)
+        throw new RangeError('SVG scale must be finite and positive.')
+    }
+    const selected = selectImageExportSnapshot(this.lastSnapshot, config)
+    if (
+      selected.nodes.length + selected.edges.length + selected.labels.length >
+      250000
+    )
+      throw new RangeError('SVG input exceeds the hard record-work limit.')
+    const source =
+      scale === undefined ? selected : svgSnapshotAtScale(selected, scale)
+    const scratch = createCanvas(this.container)
+    if (scratch === this.canvas)
+      throw new Error(
+        'SVG export requires a distinct detached Canvas for text measurement.'
+      )
+    const context = scratch.getContext('2d')
+    if (!context)
+      throw new Error('SVG export requires Canvas text measurement support.')
+    const metrics = new CanvasLabelMetricsCache(context, scratch)
+    const previousScene = this.cachedScene
+    let rasterPixels = 0
+    try {
+      const plan = planImageExport(
+        source,
+        config.scope === 'viewport'
+          ? null
+          : this.imageExportBounds(source, metrics),
+        config,
+        config.scope === 'viewport'
+          ? 'SVG export exceeds dimension/pixel allocation limits; choose a smaller scope.'
+          : 'SVG export exceeds dimension/pixel allocation limits; reduce scale or choose a smaller scope.'
+      )
+      const snapshot = plan.snapshot,
+        geometries = resolveEdgeGeometries(snapshot),
+        visuals = this.visuals.prepare(snapshot, geometries),
+        native = this.nativeSnapshot(snapshot, visuals)
+      const scene =
+        this.crossingOptions?.enabled || flowCapture?.policy.enabled
+          ? this.spatialScene(snapshot)
+          : null
+      const edgeFlow =
+        scene && this.edgeFlow && flowCapture
+          ? this.edgeFlow.resolve(
+              snapshot,
+              scene,
+              visuals?.edges,
+              flowCapture,
+              false
+            )
+          : null
+      const resolved = resolveRenderLabelLayouts(
+        native,
+        metrics.createPass(),
+        this.labelOptions,
+        geometries,
+        scene?.labelContext
+      )
+      const info = this.layers.exportInfo()
+      if (Array.isArray(config.layers))
+        for (const id of config.layers)
+          if (!info.some((layer) => layer.id === id && layer.enabled))
+            throw new Error('Requested SVG layer is unavailable: ' + id)
+      const layerIds = new Set(
+        info
+          .filter(
+            (layer) =>
+              layer.enabled &&
+              layer.mounted &&
+              layer.type === 'canvas' &&
+              config.layers !== 'none' &&
+              (config.layers === 'all' || config.layers.includes(layer.id))
+          )
+          .map((layer) => layer.id)
+      )
+      return paintSvgSnapshot({
+        snapshot,
+        nativeNodes: native.nodes,
+        edges: native.edges,
+        width: plan.displayWidth,
+        height: plan.displayHeight,
+        offset: plan.offset,
+        labels: resolved.labels,
+        labelPlacementReport: resolved.placementReport,
+        geometries,
+        crossingDisplays: scene?.crossingDisplays,
+        edgeCrossings: scene?.crossings ?? undefined,
+        edgeFlow,
+        styleSample,
+        visuals,
+        runtime: this.visuals,
+        layers: this.layers,
+        layerIds,
+        options: { ...options, scope: config.scope },
+        rasterize: (bounds, draw) => {
+          const width = Math.ceil(bounds.maxX - bounds.minX) + 2,
+            height = Math.ceil(bounds.maxY - bounds.minY) + 2
+          rasterPixels += width * height
+          if (
+            !Number.isSafeInteger(width) ||
+            !Number.isSafeInteger(height) ||
+            width < 1 ||
+            height < 1 ||
+            width > config.maxDimension ||
+            height > config.maxDimension ||
+            rasterPixels > limits.maxRasterPixels
+          )
+            throw new RangeError(
+              'SVG Canvas fallback exceeds raster allocation limits.'
+            )
+          const canvas = createCanvas(this.container!)
+          if (canvas === this.canvas)
+            throw new Error('SVG raster fallback requires a detached Canvas.')
+          try {
+            canvas.width = width
+            canvas.height = height
+            const rasterContext = canvas.getContext('2d')
+            if (!rasterContext)
+              throw new Error('SVG raster fallback requires a 2D context.')
+            rasterContext.setTransform(
+              1,
+              0,
+              0,
+              1,
+              1 - bounds.minX,
+              1 - bounds.minY
+            )
+            draw(rasterContext)
+            try {
+              const url = canvas.toDataURL('image/png')
+              if (!url.startsWith('data:image/png;base64,'))
+                throw new Error('PNG encoding failed.')
+              return url
+            } catch (cause) {
+              throw new Error(
+                'SVG raster fallback requires origin-clean Canvas images and layers.',
+                { cause }
+              )
+            }
+          } finally {
+            releaseScratchCanvas(canvas)
+          }
+        }
+      })
+    } finally {
+      metrics.clear()
+      this.cachedScene = previousScene
+      releaseScratchCanvas(scratch)
+    }
+  }
+
+  /** An edge with crossing jumps or moving dots on top of its stroke. */
+  protected override drawDecoratedEdge(
+    context: CanvasRenderingContext2D,
+    edge: RenderEdge<EdgeData>,
+    geometry: EdgePathGeometry,
+    markers: readonly EdgeMarkerGeometry[],
+    crossing: EdgeCrossingDisplay | undefined,
+    flowDots: readonly EdgeFlowDot[] | undefined,
+    stroke: string
+  ): void {
+    const dash = resolveEdgeDash(edge.style)
+    context.save()
+    context.globalAlpha = edge.style.opacity
+    context.strokeStyle = stroke
+    context.lineCap = 'round'
+    if (edge.style.strokeWidth > 0) {
+      context.lineWidth = edge.style.strokeWidth
+      if (edge.style.strokeDash !== undefined)
+        context.setLineDash([...dash.dash])
+      if (edge.style.strokeDashOffset !== undefined)
+        context.lineDashOffset = dash.offset
+      context.beginPath()
+      if (crossing !== undefined) traceEdgeCrossingDisplay(context, crossing)
+      else traceEdgePath(context, geometry)
+
+      context.stroke()
+    }
+    if (edge.style.strokeDash !== undefined) context.setLineDash([])
+    if (crossing !== undefined)
+      for (const bridge of crossing.bridges)
+        this.drawCrossingBridge(context, edge, bridge, crossing, stroke)
+    context.fillStyle = stroke
+    for (const marker of markers) drawEdgeMarker(context, marker)
+    for (const dot of flowDots ?? []) {
+      context.globalAlpha = dot.opacity
+      context.fillStyle = dot.color
+      context.beginPath()
+      context.arc(dot.x, dot.y, dot.radius, 0, Math.PI * 2)
+      context.fill()
+    }
+
+    context.restore()
+  }
+
+  private drawCrossingBridge(
+    context: CanvasRenderingContext2D,
+    edge: RenderEdge<EdgeData>,
+    bridge: EdgeCrossingBridge,
+    display: EdgeCrossingDisplay,
+    stroke = edge.style.stroke
+  ): void {
+    context.save()
+    context.beginPath()
+    context.arc(
+      bridge.center.x,
+      bridge.center.y,
+      bridge.radius,
+      bridge.startAngle,
+      bridge.endAngle
+    )
+    context.globalAlpha = 1
+    context.strokeStyle = display.haloColor
+    context.lineWidth = edge.style.strokeWidth + display.haloWidth * 2
+    context.stroke()
+    context.globalAlpha = edge.style.opacity
+    context.strokeStyle = stroke
+    context.lineWidth = edge.style.strokeWidth
+    context.stroke()
+    context.restore()
+  }
+}
+
+export interface CanvasGraphRendererOptions<
+  NodeData = unknown,
+  EdgeData = unknown
+> extends SlimCanvasGraphRendererOptions<NodeData, EdgeData> {
+  readonly crossings?: EdgeCrossingOptions
+  readonly edgeFlow?: EdgeFlowOptions
+  readonly styleTransitions?: StyleTransitionOptions
+}
+
+const SUPPORTED_EXPORT_TYPES = new Set<GraphImageExportType>([
+  'image/png',
+  'image/jpeg',
+  'image/webp'
+])
+
+function encodeBitmap(
+  canvas: HTMLCanvasElement,
+  type: GraphImageExportType,
+  quality: number | undefined
+): string {
+  try {
+    return quality === undefined
+      ? canvas.toDataURL(type)
+      : canvas.toDataURL(type, quality)
+  } catch (cause) {
+    throw new Error(
+      'Bitmap export could not encode an origin-clean Canvas. Use managed CORS-approved images or remove the unsafe custom visual/layer.',
+      { cause }
+    )
+  }
+}
+
+function validateExportType(type: GraphImageExportType): GraphImageExportType {
+  if (!SUPPORTED_EXPORT_TYPES.has(type)) {
+    throw new Error(
+      'CanvasGraphRenderer export type must be image/png, image/jpeg, or image/webp.'
+    )
+  }
+
+  return type
+}
+
+function validateExportQuality(
+  quality: number | undefined
+): number | undefined {
+  if (quality === undefined) {
+    return undefined
+  }
+
+  if (
+    typeof quality !== 'number' ||
+    !Number.isFinite(quality) ||
+    quality < 0 ||
+    quality > 1
+  ) {
+    throw new Error(
+      'CanvasGraphRenderer export quality must be a finite number from 0 to 1.'
+    )
+  }
+
+  return quality
+}
+
+function detectExportType(
+  dataUrl: string,
+  fallback: GraphImageExportType
+): GraphImageExportType {
+  if (dataUrl.startsWith('data:image/png')) {
+    return 'image/png'
+  }
+
+  if (dataUrl.startsWith('data:image/jpeg')) {
+    return 'image/jpeg'
+  }
+
+  if (dataUrl.startsWith('data:image/webp')) {
+    return 'image/webp'
+  }
+
+  return fallback
+}

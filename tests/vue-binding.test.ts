@@ -71,8 +71,8 @@ describe('Graph Vue binding', () => {
         .getEngine()!
         .snapshot()
         .nodes.map(({ position }) => position)
+    await vi.waitFor(() => expect(positions(automatic)[0]).not.toBeNull())
     const [a, b] = positions(automatic)
-    expect(a).not.toBeNull()
     expect(a).not.toEqual(b)
     expect(positions(manual)).toEqual([null, null])
   })

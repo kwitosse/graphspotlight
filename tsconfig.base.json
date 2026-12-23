@@ -48,7 +48,7 @@
     "strict": true,
     "declaration": true,
     "declarationMap": true,
-    "sourceMap": true,
+    "sourceMap": false,
     "verbatimModuleSyntax": true,
     "isolatedModules": true,
     "skipLibCheck": true,

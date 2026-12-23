@@ -2,8 +2,10 @@ import { describe, expect, it } from 'vitest'
 import { createGraphEngine } from '@graphspotlight/engine'
 import {
   createObstacleRouter,
+  resolveObstacleRouterOptions,
   type ObstaclePortSides,
-  type LayoutResult
+  type LayoutResult,
+  type ResolvedObstacleRouterOptions
 } from '@graphspotlight/layouts'
 
 function fixture(extraEdges = false) {
@@ -373,5 +375,23 @@ describe('obstacle router', () => {
     await engine.runLayout({ output: { edgeRoutes: 'required' } })
     expect(engine.getLayoutArtifacts().edgeRoutes).toHaveLength(2)
     engine.destroy()
+  })
+
+  it('fills in the router defaults and rejects invalid limits', () => {
+    const resolved: ResolvedObstacleRouterOptions =
+      resolveObstacleRouterOptions({ clearance: 4 })
+    expect(resolved).toEqual({
+      clearance: 4,
+      laneSpacing: 12,
+      maxGridPoints: 40000,
+      maxVisited: 100000,
+      maxSegmentChecks: 2000000
+    })
+    expect(() => resolveObstacleRouterOptions({ laneSpacing: -1 })).toThrow(
+      RangeError
+    )
+    expect(() => resolveObstacleRouterOptions({ maxVisited: 0 })).toThrow(
+      RangeError
+    )
   })
 })

@@ -5,6 +5,7 @@ import {
   EdgeFlowRuntime,
   type EdgeFlowOptions
 } from '../packages/renderer/src/edge-flow.js'
+import { resolveEdgeCrossings } from '../packages/renderer/src/edge-crossings.js'
 import { createSpatialScene } from '../packages/renderer/src/spatial-scene.js'
 
 function environment() {
@@ -448,9 +449,15 @@ describe('bounded directed flow presentation', () => {
       })
     const frame = snapshot(),
       scene = createSpatialScene(frame, {
-        crossings: { enabled: true, radius: 16 }
+        resolveCrossings: (snapshot, geometries, context) =>
+          resolveEdgeCrossings(
+            snapshot,
+            geometries,
+            { enabled: true, radius: 16 },
+            context
+          )
       })
-    const bridge = scene.crossings.bridges[0]
+    const bridge = scene.crossings!.bridges[0]
     expect(bridge.edgeKey).toBe('')
     const phase =
       (bridge.startDistance + (bridge.radius * Math.PI) / 2 - 2) % 12

@@ -5,10 +5,12 @@ import {
   type GraphEngineOptions,
   type GraphEngineRenderScheduler
 } from '@graphspotlight/engine'
-import type {
-  GraphRenderer,
-  GraphRendererFrameCapability,
-  RenderSnapshot
+import {
+  CanvasGraphRenderer,
+  SlimCanvasGraphRenderer,
+  type GraphRenderer,
+  type GraphRendererFrameCapability,
+  type RenderSnapshot
 } from '@graphspotlight/renderer'
 
 const host = { clientWidth: 400, clientHeight: 300 } as HTMLElement
@@ -318,5 +320,15 @@ describe('single host renderer-frame scheduling', () => {
     expect(() => engine.unmount()).toThrow('unmount cleanup failed')
     expect(target.unmount).toHaveBeenCalledTimes(1)
     engine.destroy()
+  })
+
+  it('asks for animation frames only from the renderer that animates', () => {
+    const slim = new SlimCanvasGraphRenderer({ pixelRatio: () => 1 })
+    const full = new CanvasGraphRenderer({
+      pixelRatio: () => 1,
+      edgeFlow: { activeEdgeIds: [] }
+    })
+    expect(slim.frame).toBeUndefined()
+    expect(full.frame).toBeDefined()
   })
 })
