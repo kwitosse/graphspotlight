@@ -43,7 +43,7 @@ test('reaches, selects and moves graph items with the keyboard', async ({
   await expect(selected).toHaveText('gateway')
   await page.keyboard.press('Shift+ArrowRight')
   await expect(graph.locator('[aria-live]')).toHaveText(
-    /^Gateway: -?\d+, -?\d+$/
+    /^Gateway moved \d+ right$/
   )
   await page.keyboard.press('Escape')
   await expect(selected).toHaveText('None')
