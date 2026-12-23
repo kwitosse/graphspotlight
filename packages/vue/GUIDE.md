@@ -447,9 +447,24 @@ const engine = createGraphEngine<Service>({ graph, renderer })
 
 ### Highlight the neighbors of a node
 
-To highlight neighbors while the pointer is over a node, set `highlightNeighbors`
-on `<Graph>` or in `attachGraphInput`. See
-[hover and mouse wheel](https://graphspotlight.dev/docs/concepts/react.html#hover-and-mouse-wheel).
+Set `highlightNeighbors` to highlight them while the pointer is over a node. The
+rest is dimmed. `tooltip` shows the label of the hovered node or edge:
+
+```tsx
+<Graph graph={graph} highlightNeighbors tooltip style={{ height: 400 }} />
+```
+
+With an engine, pass the same options to `attachGraphInput`:
+
+```ts
+attachGraphInput(container, engine, renderer, {
+  highlightNeighbors: true,
+  tooltip: true
+})
+```
+
+[Hover and mouse wheel](https://graphspotlight.dev/docs/concepts/react.html#hover-and-mouse-wheel) explains how
+to follow one direction or show your own tooltip.
 
 To highlight them after a click, give the graph the nodes and edges. Everything
 else is dimmed while a highlight is set.
@@ -487,40 +502,32 @@ function ServiceMap() {
 ```
 
 With an engine, `highlightNeighborhood` finds the neighbors in both directions.
-`setInteractionState` replaces the whole state, so spread the current one:
+An `onSelectionChange` callback replaces the built-in selection, so set the
+selection there too. `setInteractionState` replaces the whole state, so spread the
+current one:
 
 ```ts
-import { highlightNeighborhood } from '@graphspotlight/interactions'
+import {
+  attachGraphInput,
+  highlightNeighborhood
+} from '@graphspotlight/interactions'
 
-function highlightNeighbors(nodeId: string | null) {
-  const { highlightedNodeIds, highlightedEdgeIds } =
-    nodeId === null
-      ? { highlightedNodeIds: [], highlightedEdgeIds: [] }
-      : highlightNeighborhood(engine.snapshot(), { nodeId })
-  engine.setInteractionState({
-    ...engine.getInteractionState(),
-    highlightedNodeIds,
-    highlightedEdgeIds
-  })
-}
-```
-
-Call it when the pointer enters or leaves a node, or set the selection first and
-then call it in `onSelectionChange`:
-
-```ts
 attachGraphInput(container, engine, renderer, {
-  onHoverChange(target) {
-    highlightNeighbors(
-      target?.type === 'node' ? target.nodeId.toString() : null
-    )
+  onSelectionChange(selection) {
+    const nodeId = selection.selectedNodeIds[0]
+    const { highlightedNodeIds, highlightedEdgeIds } =
+      nodeId === undefined
+        ? { highlightedNodeIds: [], highlightedEdgeIds: [] }
+        : highlightNeighborhood(engine.snapshot(), { nodeId })
+    engine.setInteractionState({
+      ...engine.getInteractionState(),
+      ...selection,
+      highlightedNodeIds,
+      highlightedEdgeIds
+    })
   }
 })
 ```
-
-In React, `onHoverChange` receives the same target. Without an
-`onSelectionChange` callback, `attachGraphInput` selects clicked items by
-itself.
 
 ### Open details on double click
 
