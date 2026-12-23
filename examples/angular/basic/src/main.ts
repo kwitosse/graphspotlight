@@ -108,6 +108,10 @@ class Example {
     view.setInput('graph', this.graph)
     view.setInput('createLayout', this.createLayout)
     view.setInput('ariaLabel', 'Angular service graph')
+    const itemList: ReturnType<GraphComponent['itemList']> = {
+      label: 'Services and calls'
+    }
+    view.setInput('itemList', itemList)
     this.mounted.set(true)
     view.changeDetectorRef.detectChanges()
   }

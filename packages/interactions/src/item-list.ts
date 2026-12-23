@@ -1,16 +1,11 @@
-import type {
-  GraphEdge,
-  GraphId,
-  GraphNode,
-  GraphSnapshot,
-  Point
-} from '@graphspotlight/core'
+import type { GraphEdge, GraphId, GraphNode } from '@graphspotlight/core'
 import {
   worldToScreen,
   type InteractionRenderState,
   type ViewportState
 } from '@graphspotlight/renderer'
-import type { GraphInputPolicy } from './pointer-controller.js'
+import type { ExplorationHost } from './exploration.js'
+import type { GraphInputHost, GraphInputPolicy } from './pointer-controller.js'
 import { createSelectionState, type SelectionState } from './selection.js'
 
 export type GraphListItem<NodeData = unknown, EdgeData = unknown> =
@@ -34,31 +29,19 @@ export interface GraphItemListOptions<NodeData = unknown, EdgeData = unknown> {
   readonly itemLabel?: (item: GraphListItem<NodeData, EdgeData>) => string
 }
 
-/** Structural bridge: GraphEngine satisfies this without an engine dependency. */
-export interface GraphItemListHost<NodeData = unknown, EdgeData = unknown> {
-  snapshot(): GraphSnapshot<NodeData, EdgeData>
-  getViewState():
-    | {
-        readonly status: 'current'
-        readonly snapshot: GraphSnapshot<NodeData, EdgeData>
-      }
-    | {
-        readonly status: 'stale'
-        readonly lastCommittedSnapshot: GraphSnapshot<NodeData, EdgeData>
-      }
-  getInteractionState(): InteractionRenderState
-  setInteractionState(state: InteractionRenderState): unknown
-  getViewport(): ViewportState
-  setViewport(viewport: ViewportState): ViewportState
-  canDragNode(id: GraphId): boolean
-  updateNodePosition(id: GraphId, position: Point): unknown
-  onAnyLifecycle(
-    handler: (event: {
-      readonly type: string
-      readonly reasons?: readonly string[]
-    }) => void
-  ): () => void
-}
+/** GraphEngine satisfies this. */
+export type GraphItemListHost<
+  NodeData = unknown,
+  EdgeData = unknown
+> = GraphInputHost<NodeData, EdgeData> &
+  ExplorationHost<NodeData, EdgeData> & {
+    onAnyLifecycle(
+      handler: (event: {
+        readonly type: string
+        readonly reasons?: readonly string[]
+      }) => void
+    ): () => void
+  }
 
 export interface GraphItemListBindings {
   /** Selection, drag and pan switches shared with pointer input. */
@@ -131,7 +114,8 @@ export function attachGraphItemList<NodeData, EdgeData>(
   list.append(groups.node, groups.edge)
 
   let texts = resolveTexts(options)
-  let snapshot = readSnapshot()
+  let snapshot = host.snapshot()
+  snapshot = readSnapshot()
   let interaction: InteractionRenderState | undefined
   let renderedTexts: unknown
   let renderedHelp: string | undefined
@@ -145,9 +129,8 @@ export function attachGraphItemList<NodeData, EdgeData>(
 
   function readSnapshot() {
     const view = host.getViewState()
-    return view.status === 'current'
-      ? view.snapshot
-      : view.lastCommittedSnapshot
+    // Keep the last rows while the app resolves a filter error.
+    return view.status === 'current' ? view.snapshot : snapshot
   }
   const count = () => snapshot.nodes.length + snapshot.edges.length
   const policy = () => bindings.policy?.() ?? {}
@@ -324,8 +307,10 @@ export function attachGraphItemList<NodeData, EdgeData>(
       y < marginY ||
       x > width - marginX ||
       y > height - marginY
-    )
-      bindings.onViewportChange?.(host.setViewport({ ...viewport, center }))
+    ) {
+      host.setViewport({ ...viewport, center })
+      bindings.onViewportChange?.(host.getViewport())
+    }
   }
 
   function moveTo(index: number) {
@@ -362,7 +347,7 @@ export function attachGraphItemList<NodeData, EdgeData>(
       item?.type !== 'node' ||
       !item.node.position ||
       policy().drag === false ||
-      !host.canDragNode(item.node.id) ||
+      host.canDragNode?.(item.node.id) === false ||
       // A collapsed group is in view, but it has no position of its own.
       !host.snapshot().nodes.some(({ key }) => key === item.node.key)
     )
@@ -371,7 +356,8 @@ export function attachGraphItemList<NodeData, EdgeData>(
     const step = Math.max(1, Math.round(MOVE_STEP_PX / host.getViewport().zoom))
     const x = Math.round(item.node.position.x) + dx * step
     const y = Math.round(item.node.position.y) + dy * step
-    host.updateNodePosition(item.node.id, { x, y })
+    if (host.updateNodePosition) host.updateNodePosition(item.node.id, { x, y })
+    else host.store.updateNodePosition(item.node.id, { x, y })
     sync()
     showFocus()
     status.textContent = `${labelOf(item)}: ${x}, ${y}`

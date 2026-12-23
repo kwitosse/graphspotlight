@@ -90,9 +90,15 @@ test('keeps the layout, passes axe and translates or removes the list', async ({
 
 test('attaches the list in plain TypeScript', async ({ page }) => {
   await open(page, 'attach-in-type-script')
-  const list = page.getByRole('listbox', { name: 'Nodes and edges' })
+  const list = page.getByRole('listbox', { name: 'Services and calls' })
+  await expect(list.getByRole('option').last()).toHaveText(
+    'Orders charges Payments'
+  )
   await list.focus()
   await page.keyboard.press('ArrowRight')
   await page.keyboard.press('Enter')
   await expect(page.getByLabel('Selected items')).toHaveText('orders')
+  await page.keyboard.press('+')
+  await expect(page.getByLabel('Zoom', { exact: true })).toHaveText('125%')
+  await expect(list).toBeFocused()
 })

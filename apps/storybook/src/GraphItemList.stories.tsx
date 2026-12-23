@@ -48,14 +48,14 @@ export const AttachInTypeScript = {
   render: function AttachInTypeScriptStory() {
     const host = useRef<HTMLDivElement>(null)
     const [selected, setSelected] = useState('')
+    const [zoom, setZoom] = useState(1)
     useEffect(
       () =>
-        mountKeyboardGraph(host.current!, (selection) =>
-          setSelected(
-            [...selection.selectedNodeIds, ...selection.selectedEdgeIds].join(
-              ', '
-            )
-          )
+        mountKeyboardGraph(
+          host.current!,
+          ({ selectedNodeIds, selectedEdgeIds }) =>
+            setSelected([...selectedNodeIds, ...selectedEdgeIds].join(', ')),
+          setZoom
         ),
       []
     )
@@ -64,7 +64,7 @@ export const AttachInTypeScript = {
         <h1>Add keyboard access in plain TypeScript</h1>
         <p>
           Without a component, attach the hidden list to the graph yourself. Tab
-          to the graph and select a service.
+          to the graph, select a service and press + to zoom in.
         </p>
         <div
           ref={host}
@@ -73,6 +73,9 @@ export const AttachInTypeScript = {
           style={{ width: '100%', height: 260 }}
         />
         <output aria-label="Selected items">{selected || 'None'}</output>
+        <p>
+          Zoom <output aria-label="Zoom">{Math.round(zoom * 100)}%</output>
+        </p>
         <Source source={source} />
       </Chrome>
     )

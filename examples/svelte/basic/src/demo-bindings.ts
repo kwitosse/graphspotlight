@@ -30,6 +30,7 @@ export function demoBindings(
     graph,
     createLayout,
     ariaLabel: 'Service dependency graph',
+    itemList: { label: 'Services and calls' },
     ongraphEvent: callbacks.ongraphEvent,
     onviewportChange: callbacks.onviewportChange,
     onready: callbacks.onready,
