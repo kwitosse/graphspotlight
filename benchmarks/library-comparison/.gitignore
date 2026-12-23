@@ -1,0 +1,5 @@
+node_modules
+dist
+results*.jsonl
+sizes.json
+a11y.json
