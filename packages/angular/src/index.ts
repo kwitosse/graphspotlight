@@ -24,9 +24,11 @@ import {
 } from '@graphspotlight/engine'
 import {
   attachGraphInput,
+  attachGraphItemList,
   createSelectionState,
   selectionToInteractionRenderState,
   type GraphNodeDoubleClickEvent,
+  type GraphItemListOptions,
   type SelectionState
 } from '@graphspotlight/interactions'
 import type { GraphLayout } from '@graphspotlight/layouts'
@@ -67,6 +69,12 @@ export class GraphComponent {
    */
   readonly viewFilters = input<readonly GraphViewFilter[]>()
   readonly ariaLabel = input('Graph')
+  /**
+   * Visually hidden list of the nodes and edges for keyboard and screen reader
+   * users. Pass texts to translate it, or `false` when the app provides its
+   * own keyboard access.
+   */
+  readonly itemList = input<boolean | GraphItemListOptions>(true)
 
   readonly ready = output<GraphEngine>()
   readonly graphEvent = output<GraphEvent>()
@@ -100,16 +108,7 @@ export class GraphComponent {
       }
       this.appliedGraph = graph
       const detach = attachGraphInput(surface, engine, renderer, {
-        onSelectionChange: (selection) => {
-          const next = createSelectionState(selection)
-          engine.setInteractionState(
-            selectionToInteractionRenderState(
-              next,
-              engine.getInteractionState()
-            )
-          )
-          this.selectionChange.emit(next)
-        },
+        onSelectionChange: (selection) => this.select(engine, selection),
         onNodeDoubleClick: (event) => this.nodeDoubleClick.emit(event),
         onViewportChange: (viewport) => this.viewportChange.emit(viewport)
       })
@@ -132,6 +131,24 @@ export class GraphComponent {
         dispose()
         this.error.emit(error)
       }
+    })
+
+    effect((onCleanup) => {
+      const engine = this.engine()
+      const itemList = this.itemList()
+      if (!engine || itemList === false) return
+      const detach = untracked(() =>
+        attachGraphItemList(
+          this.surface().nativeElement,
+          engine,
+          {
+            onSelectionChange: (selection) => this.select(engine, selection),
+            onViewportChange: (viewport) => this.viewportChange.emit(viewport)
+          },
+          itemList
+        )
+      )
+      onCleanup(detach)
     })
 
     effect((onCleanup) => {
@@ -214,5 +231,13 @@ export class GraphComponent {
     )
     for (const error of errors) this.error.emit(error)
     return needsLayout
+  }
+
+  private select(engine: GraphEngine, selection: SelectionState) {
+    const next = createSelectionState(selection)
+    engine.setInteractionState(
+      selectionToInteractionRenderState(next, engine.getInteractionState())
+    )
+    this.selectionChange.emit(next)
   }
 }

@@ -52,8 +52,11 @@ and disposes the factory result if it has <code>dispose()</code>. On unmount it 
 detaches input handlers and destroys the engine. Treat the engine from
 <code>onready</code> as borrowed for that mount.</p>
 <p>The experimental binding can render a named container on the server. Canvas
-drawing starts when the component mounts in the browser. Plan to provide your
-own accessible item list and application controls. See the
+drawing starts when the component mounts in the browser. A visually hidden list
+then gives keyboard and screen reader users the nodes and edges. Translate its
+texts with <code>itemList</code>, or turn it off with <code>itemList={false}</code>. See
+<a href="../media/accessibility-and-input.md#built-in-item-list">the built-in item list</a>
+and the
 <a href="../media/svelte-angular.md">Svelte and Angular guide</a>.</p>
 </section>
 <details class="tsd-panel-group tsd-member-group tsd-accordion" open><summary class="tsd-accordion-summary" data-key="section-Interfaces"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>

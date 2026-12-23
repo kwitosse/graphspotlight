@@ -1,0 +1,104 @@
+import AxeBuilder from '@axe-core/playwright'
+import { expect, test, type Page } from '@playwright/test'
+
+const open = (page: Page, story: string) =>
+  page.goto(
+    `/storybook/iframe.html?id=graph-item-list--${story}&viewMode=story`
+  )
+
+test('reaches, selects and moves graph items with the keyboard', async ({
+  page
+}) => {
+  await open(page, 'use-the-keyboard')
+  const graph = page.getByRole('group', { name: 'Service map' })
+  const list = graph.getByRole('listbox', { name: 'Nodes and edges' })
+  await expect(list.getByRole('option')).toHaveText([
+    'Gateway',
+    'Orders',
+    'Payments',
+    'Gateway → Orders',
+    'Orders → Payments'
+  ])
+  await page.getByLabel('Keyboard access').focus()
+  await page.keyboard.press('Tab')
+  await expect(list).toBeFocused()
+  const before = await graph.locator('canvas').first().screenshot()
+  await page.keyboard.press('ArrowDown')
+  await expect
+    .poll(async () =>
+      before.equals(await graph.locator('canvas').first().screenshot())
+    )
+    .toBe(false)
+  await page.keyboard.press('Space')
+  await page.keyboard.press('End')
+  await page.keyboard.press('Space')
+  const selected = page.getByLabel('Selected items')
+  await expect(selected).toHaveText('orders, orders-payments')
+  await expect(list.getByRole('option', { selected: true })).toHaveText([
+    'Orders',
+    'Orders → Payments'
+  ])
+  await page.keyboard.press('Home')
+  await page.keyboard.press('Enter')
+  await expect(selected).toHaveText('gateway')
+  await page.keyboard.press('Shift+ArrowRight')
+  await expect(graph.locator('[aria-live]')).toHaveText(
+    /^Gateway: -?\d+, -?\d+$/
+  )
+  await page.keyboard.press('Escape')
+  await expect(selected).toHaveText('None')
+  await page.keyboard.press('Tab')
+  await expect(list).not.toBeFocused()
+})
+
+test('keeps the layout, passes axe and translates or removes the list', async ({
+  page
+}) => {
+  await open(page, 'use-the-keyboard')
+  const access = page.getByLabel('Keyboard access')
+  const graph = page.getByRole('group', { name: 'Service map' })
+  await expect(graph.getByRole('listbox')).toHaveCount(1)
+  const results = await new AxeBuilder({ page })
+    .include('[aria-label="Service map"]')
+    .analyze()
+  expect(results.violations).toEqual([])
+  const size = () =>
+    page.evaluate(() => {
+      const { scrollWidth, scrollHeight } = document.documentElement
+      const canvas = document.querySelector(
+        '[aria-label="Service map"] canvas'
+      )!
+      const { x, y, width, height } = canvas.getBoundingClientRect()
+      return [scrollWidth, scrollHeight, x, y, width, height]
+    })
+  const withList = await size()
+
+  await access.selectOption('german')
+  await expect(
+    graph.getByRole('listbox', { name: 'Dienste und Verbindungen' })
+  ).toBeVisible()
+  await expect(
+    graph.getByRole('option', { name: 'Gateway nutzt Orders' })
+  ).toHaveCount(1)
+
+  await access.selectOption('off')
+  const image = page.getByRole('img', { name: 'Service map' })
+  await expect(image).toHaveAttribute('tabindex', '0')
+  await expect(image.locator('[role="listbox"]')).toHaveCount(0)
+  expect(await size()).toEqual(withList)
+})
+
+test('attaches the list in plain TypeScript', async ({ page }) => {
+  await open(page, 'attach-in-type-script')
+  const list = page.getByRole('listbox', { name: 'Services and calls' })
+  await expect(list.getByRole('option').last()).toHaveText(
+    'Orders charges Payments'
+  )
+  await list.focus()
+  await page.keyboard.press('ArrowRight')
+  await page.keyboard.press('Enter')
+  await expect(page.getByLabel('Selected items')).toHaveText('Orders')
+  await page.keyboard.press('+')
+  await expect(page.getByLabel('Zoom', { exact: true })).toHaveText('125%')
+  await expect(list).toBeFocused()
+})

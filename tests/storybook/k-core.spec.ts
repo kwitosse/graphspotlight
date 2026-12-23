@@ -15,7 +15,7 @@ test('k-core layer switch updates the graph and its text equivalent', async ({
     .getByRole('list', { name: 'Visible services and core numbers' })
     .getByRole('listitem')
   const canvas = page
-    .getByRole('img', { name: 'Service graph by minimum core number' })
+    .getByRole('group', { name: 'Service graph by minimum core number' })
     .locator('canvas')
   const bitmap = () =>
     canvas.evaluate((element: HTMLCanvasElement) => element.toDataURL())

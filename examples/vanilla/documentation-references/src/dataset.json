@@ -1,7 +1,7 @@
 {
   "provenance": {
     "repository": "https://github.com/kwitosse/graphspotlight",
-    "revision": "sha256:82d0e7d64ba79ac7457b225da550cb63809c29a3e0768a0da14fa24334347965",
+    "revision": "sha256:27bc13c6fd87b350f98051588b383fc73e58b660e3b0169a16989eed8af0f7ea",
     "visibility": "Public source repository.",
     "license": "MIT",
     "licensePath": "graph-library/LICENSE",
@@ -32,12 +32,12 @@
       "id": "graph-library/docs/concepts/accessibility-and-input.md",
       "title": "Accessibility and input",
       "category": "concepts",
-      "bytes": 10525,
-      "sha256": "37327b6799378e3258594ec601f8632e782d31274c251a3e1f06fec9fbf7fdd2",
+      "bytes": 13532,
+      "sha256": "f8490b752f7d3bf8a55620d724df6dee538dd3699a1c9757d5db8d778a2c69d6",
       "exclusions": {
         "external": 1,
         "unsupported": 0,
-        "outsideCurated": 6
+        "outsideCurated": 7
       }
     },
     {
@@ -217,13 +217,13 @@
       "ordinal": 1
     },
     {
-      "id": "graph-library/docs/concepts/accessibility-and-input.md:9:1",
+      "id": "graph-library/docs/concepts/accessibility-and-input.md:75:1",
       "source": "graph-library/docs/concepts/accessibility-and-input.md",
       "target": "graph-library/docs/concepts/reusable-exploration.md",
       "label": "reusable exploration helpers",
       "destination": "reusable-exploration.md",
       "fragment": null,
-      "line": 9,
+      "line": 75,
       "ordinal": 1
     },
     {

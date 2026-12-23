@@ -48,7 +48,7 @@ test('waterpipe-capacity recomputes and repaints with keyboard input and resets'
   const link = page.getByRole('combobox', { name: 'Link', exact: true })
   const status = page.getByRole('status').filter({ hasText: 'Maximum flow' })
   const canvas = page
-    .getByRole('img', { name: 'Directed capacity network from S to T' })
+    .getByRole('group', { name: 'Directed capacity network from S to T' })
     .locator('canvas')
     .first()
   const paint = () =>
@@ -140,7 +140,7 @@ test.describe('touch at 320 CSS pixels', () => {
     await expect(status).toContainText('Minimum cut S→A, B→T (3 units)')
     await expect(page.getByRole('row', { name: 'S→A 0 0 Yes' })).toBeVisible()
     const canvas = page
-      .getByRole('img', { name: 'Directed capacity network from S to T' })
+      .getByRole('group', { name: 'Directed capacity network from S to T' })
       .locator('canvas')
     const center = (await canvas.boundingBox())!
     await canvas.tap({

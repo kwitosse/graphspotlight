@@ -250,6 +250,8 @@ for (const framework of ['vanilla', 'react']) {
         const page = await context.newPage()
         await page.goto(`/docs/getting-started/${framework}.html`)
         const preview = page.frameLocator('.tutorial-preview iframe')
+        // The React component contains a readable item list.
+        const surfaceRole = framework === 'react' ? 'group' : 'img'
         const controls = preview.locator('.controls')
         const canvas = preview.locator('canvas')
         const gateway = controls.getByRole('button', {
@@ -273,9 +275,12 @@ for (const framework of ['vanilla', 'react']) {
         await expect(picked).toHaveText('Select a dependency.')
         await expect(gateway).toHaveAttribute('aria-pressed', 'false')
         await expect(payments).toHaveCount(0)
-        await expect(preview.getByRole('img')).toHaveAccessibleName(
-          'Gateway connects to Orders, which connects to Database'
-        )
+        await expect(
+          preview.getByRole(surfaceRole, {
+            name: 'Gateway connects to Orders, which connects to Database',
+            exact: true
+          })
+        ).toBeVisible()
         await expect.poll(background).toEqual([248, 250, 255, 255])
 
         if (!touch) await gateway.focus()
@@ -319,9 +324,12 @@ for (const framework of ['vanilla', 'react']) {
         await expect(controls.locator('#updated')).toHaveText('Payments added.')
         await expect(database).toHaveAttribute('aria-pressed', 'true')
         await expect(picked).toHaveText('Orders → Database')
-        await expect(preview.getByRole('img')).toHaveAccessibleName(
-          'Gateway connects to Orders, which connects to Database and Payments'
-        )
+        await expect(
+          preview.getByRole(surfaceRole, {
+            name: 'Gateway connects to Orders, which connects to Database and Payments',
+            exact: true
+          })
+        ).toBeVisible()
         if (!touch) {
           await page.keyboard.press('Tab')
           await expect(database).toBeFocused()

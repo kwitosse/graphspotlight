@@ -1,18 +1,85 @@
 # Accessibility and input
 
-GraphSpotlight offers keyboard, focus and touch helpers and an optional companion list for a Canvas graph. Use them with your own semantic controls, because Canvas does not expose nodes and edges to screen readers by itself.
+The React, Vue, Svelte and Angular components contain a hidden list of the nodes and edges, so people can reach, select and move graph items with the keyboard and find them with a screen reader. Details, commands and other controls belong to your app.
 
 GraphSpotlight's first renderer is Canvas 2D. Treat accessibility as part of the surrounding product UI, not something the Canvas can solve alone.
+
+## Built-in item list
+
+A graph component has one tab stop. It is a list box that takes no space on the
+page. The focused item gets the focus ring on the Canvas, and the camera pans
+only if the item is out of view.
+
+| Key                               | Action                                                    |
+| --------------------------------- | --------------------------------------------------------- |
+| Arrow keys                        | Next or previous item. Nodes come first, then edges.      |
+| Home, End, Page Up and Page Down  | First, last, or ten items back or forward                 |
+| Space                             | Add the item to the selection or remove it                |
+| Enter                             | Select only this item, or deselect it                     |
+| Shift with an arrow key           | Move a node by about 10 pixels                            |
+| Escape                            | Clear the selection                                       |
+| Shift+F10 or the context menu key | Request `onContextMenu` for the item, if your app uses it |
+
+Selecting calls `onSelectionChange`, as a click does. Open details from that
+callback, because `onNodeClick` and `onNodeDragEnd` report pointer input only.
+To save positions that change by keyboard, listen to the graph event
+`node:position-updated`. `interactive` settings also apply: with
+`selection: false` the items are readable but not selectable.
+
+### Names and translations
+
+An item is named by its `label`, or by its ID without one. An edge adds the
+names of its two nodes. The surrounding texts are English. Replace them in the
+language of your app:
+
+```tsx
+<Graph
+  graph={graph}
+  ariaLabel="Dienste"
+  itemList={{
+    label: 'Dienste und Verbindungen',
+    nodesLabel: 'Dienste',
+    edgesLabel: 'Verbindungen',
+    instructions:
+      'Pfeiltasten wechseln den Eintrag, die Leertaste wählt ihn aus.',
+    itemLabel: (item) =>
+      item.type === 'node'
+        ? String(item.node.label)
+        : `${item.source?.label} nutzt ${item.target?.label}`
+  }}
+/>
+```
+
+Keep this object outside the component or memoize it. Vue uses `:item-list`,
+Svelte `itemList` and Angular `[itemList]`. In plain TypeScript, attach the list
+yourself with `attachGraphItemList`.
+<a href="/storybook/?path=/story/graph-item-list--use-the-keyboard" target="_self">Try the keyboard access</a>.
+
+### Turn it off
+
+Pass `itemList={false}` if your app already offers keyboard access to the graph
+items or binds the same keys. The component is then one focusable image, as
+before. In React, an explicit `role="img"` does the same.
+
+### Limits
+
+- At most 100 items are in the page at once, so that large graphs stay fast.
+  Arrow keys reach all of them, but reading without the arrow keys stops at
+  these 100. Add the [companion list](./graph-companion.md) with search.
+- HTML node cards are read in addition to the list. Turn off one of the two.
+- Checked with the keyboard and the accessibility tree in Chromium. Not checked
+  with a screen reader.
 
 ## What the SDK and your app handle
 
 The [reusable exploration helpers](reusable-exploration.md) provide source-aware
-search and an optional semantic companion list with independent focus/selection,
+search and an optional visible companion list with independent focus/selection,
 hidden-result explanations and status announcements. Applications still own
 screen-reader validation and their surrounding product UI.
 
 GraphSpotlight currently provides:
 
+- the built-in item list above
 - renderer picking for graph targets
 - pure hover, selection, drag, pan/zoom, click, lasso, context-menu, and tooltip
   helpers
@@ -24,8 +91,8 @@ GraphSpotlight currently provides:
 
 Applications currently own:
 
-- graph container labels
-- keyboard listener wiring
+- graph and item labels
+- additional keyboard shortcuts
 - screen-reader-friendly summaries or details panels
 - menu and tooltip DOM
 - focus management and announcements
@@ -34,11 +101,9 @@ Applications currently own:
 
 ## Canvas limitations
 
-A rendered graph can be visible and interactive without being fully accessible
-to screen readers. If graph items are important for non-pointer workflows,
-provide companion DOM such as:
+The item list names nodes and edges. It does not convey their arrangement or
+your business data. For non-pointer workflows, provide companion DOM such as:
 
-- a node or edge list
 - selected item details
 - an inspect panel
 - search results
@@ -68,7 +133,7 @@ Escape clears selection, Shift+Escape clears focus, and Tab leaves the surface.
 The navigation filter limits candidate IDs; it does not hide graph data.
 
 These workflows have Chromium coverage. A live status output describes focus,
-but there is no general semantic node/edge tree or screen-reader certification.
+but there is no screen-reader certification.
 Applications remain responsible for custom editors, shadow-DOM event policy,
 companion views and appropriate keyboard ordering.
 

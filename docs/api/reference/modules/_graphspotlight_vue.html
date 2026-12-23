@@ -55,6 +55,12 @@ const graph = {
 <p>Nodes without positions are arranged automatically. Pass a layout from
 <code>@graphspotlight/layouts</code> to choose another arrangement, or <code>:layout=&quot;null&quot;</code> to
 place the nodes yourself.</p>
+<h2 id="keyboard-and-screen-reader-access" class="tsd-anchor-link">Keyboard and screen reader access<a href="#keyboard-and-screen-reader-access" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h2>
+<p><code>Graph</code> contains a visually hidden list of its nodes and edges. Arrow keys move
+the focus on the Canvas, Space and Enter select, and Shift with an arrow key
+moves a node. Translate its texts with <code>:item-list</code>, or pass
+<code>:item-list=&quot;false&quot;</code> if your app has its own keyboard access. See
+<a href="../media/accessibility-and-input.md#built-in-item-list">the built-in item list</a>.</p>
 <h2 id="selection-and-events" class="tsd-anchor-link">Selection and events<a href="#selection-and-events" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h2>
 <p>A thin Vue 3 binding over the GraphSpotlight engine: one <code>Graph</code> component plus the
 <code>useGraphSelector</code> and <code>useGraphExtension</code> composables. It follows the same
@@ -91,6 +97,7 @@ and interaction APIs.</p>
 <ul>
 <li><a href="#install"><span>Install</span></a></li>
 <li><a href="#draw-a-graph"><span>Draw a graph</span></a></li>
+<li><a href="#keyboard-and-screen-reader-access"><span>Keyboard and screen reader access</span></a></li>
 <li><a href="#selection-and-events"><span>Selection and events</span></a></li></ul>
 <details open class="tsd-accordion tsd-page-navigation-section"><summary class="tsd-accordion-summary" data-key="section-Interfaces"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>Interfaces</summary>
 <div><a href="#graphcenteroptions"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Interface"><use href="../assets/icons.svg#icon-256"></use></svg><span>Graph<wbr/>Center<wbr/>Options</span></a><a href="#graphedgeclickevent"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Interface"><use href="../assets/icons.svg#icon-256"></use></svg><span>Graph<wbr/>Edge<wbr/>Click<wbr/>Event</span></a><a href="#graphexpose"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Interface"><use href="../assets/icons.svg#icon-256"></use></svg><span>Graph<wbr/>Expose</span></a><a href="#graphextensionoptions"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Interface"><use href="../assets/icons.svg#icon-256"></use></svg><span>Graph<wbr/>Extension<wbr/>Options</span></a><a href="#graphlongpressevent"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Interface"><use href="../assets/icons.svg#icon-256"></use></svg><span>Graph<wbr/>Long<wbr/>Press<wbr/>Event</span></a><a href="#graphnodeclickevent"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Interface"><use href="../assets/icons.svg#icon-256"></use></svg><span>Graph<wbr/>Node<wbr/>Click<wbr/>Event</span></a><a href="#graphnodedoubleclickevent"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Interface"><use href="../assets/icons.svg#icon-256"></use></svg><span>Graph<wbr/>Node<wbr/>Double<wbr/>Click<wbr/>Event</span></a><a href="#graphnodedragevent"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Interface"><use href="../assets/icons.svg#icon-256"></use></svg><span>Graph<wbr/>Node<wbr/>Drag<wbr/>Event</span></a><a href="#graphpointereventbase"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Interface"><use href="../assets/icons.svg#icon-256"></use></svg><span>Graph<wbr/>Pointer<wbr/>Event<wbr/>Base</span></a><a href="#graphselectoroptions"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Interface"><use href="../assets/icons.svg#icon-256"></use></svg><span>Graph<wbr/>Selector<wbr/>Options</span></a></div></details>

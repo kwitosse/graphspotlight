@@ -6,6 +6,7 @@ import type {
   GraphViewFilter
 } from '@graphspotlight/engine'
 import type {
+  GraphItemListOptions,
   GraphNodeDoubleClickEvent,
   SelectionState
 } from '@graphspotlight/interactions'
@@ -30,6 +31,12 @@ export interface GraphProps {
    */
   readonly viewFilters?: readonly GraphViewFilter[]
   readonly ariaLabel?: string
+  /**
+   * Visually hidden list of the nodes and edges for keyboard and screen reader
+   * users. On by default. Pass texts to translate it, or `false` when the app
+   * provides its own keyboard access.
+   */
+  readonly itemList?: boolean | GraphItemListOptions
   readonly onready?: (engine: GraphEngine) => void
   readonly ongraphEvent?: (event: GraphEvent) => void
   readonly onnodeDoubleClick?: (event: GraphNodeDoubleClickEvent) => void

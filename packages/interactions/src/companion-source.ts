@@ -7,6 +7,7 @@ import {
 } from './exploration.js'
 
 interface CompanionSource {
+  readonly singleSelection: boolean
   edges(): readonly GraphEdge[]
   subscribe(listener: () => void): () => void
 }
@@ -65,6 +66,7 @@ export function createGraphExploration<NodeData, EdgeData>(
     }
   }
   companionSources.set(exploration, {
+    singleSelection: options.singleSelection === true,
     edges: () => edges,
     subscribe(listener) {
       listeners.add(listener)

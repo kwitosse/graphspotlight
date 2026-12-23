@@ -21,6 +21,22 @@ function fixture() {
 }
 
 describe('source-aware graph exploration', () => {
+  it('replaces the selection across nodes and edges with singleSelection', () => {
+    const engine = fixture()
+    engine.setInteractionState({ selectedNodeIds: [1, 'web'] })
+    const controller = createGraphExploration(engine, { singleSelection: true })
+    controller.select({ type: 'node', nodeId: 'web' }, true)
+    expect(engine.getInteractionState().selectedNodeIds).toEqual(['web'])
+    controller.select({ type: 'edge', edgeId: 1 })
+    expect(engine.getInteractionState()).toMatchObject({
+      selectedNodeIds: [],
+      selectedEdgeIds: [1]
+    })
+    controller.select({ type: 'edge', edgeId: 1 })
+    expect(engine.getInteractionState().selectedEdgeIds).toEqual([])
+    controller.destroy()
+    engine.destroy()
+  })
   it('coexists with actual engine groups and restores source selection after expansion', () => {
     const engine = fixture()
     const groups = [{ id: 'services', nodeIds: [1, 'web'] }]

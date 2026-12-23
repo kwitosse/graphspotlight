@@ -68,11 +68,18 @@ Nodes without positions are arranged automatically. Three things to know:
 - Use stable node and edge IDs, so that a selection can lead back to your
   records.
 
-## Add a list for keyboard and screen reader users
+## Keyboard and screen reader access
 
-A Canvas has no elements that a screen reader can visit. `GraphCompanion` adds
-a searchable list of the nodes and edges that shares its selection with the
-graph:
+`<Graph>` contains a visually hidden list of its nodes and edges. It is one tab
+stop: arrow keys move the focus on the Canvas, Space and Enter select, and Shift
+with an arrow key moves a node. Translate its texts with `itemList`, or pass
+`itemList={false}` if your app has its own keyboard access. See
+[the built-in item list](../../docs/concepts/accessibility-and-input.md#built-in-item-list).
+
+## Add a visible, searchable list
+
+For large graphs, `GraphCompanion` adds a list with search beside the graph. Both
+share one selection:
 
 ```tsx
 const [view, setView] = useState<GraphRef | null>(null)
@@ -85,8 +92,10 @@ Import `GraphCompanion` and the `GraphRef` type from `@graphspotlight/react`.
 The list is visible and has no styles of its own, so you decide where it goes.
 
 Each checkbox adds an item to the selection. Pass `selectionMode="single"` when
-your app shows the details of one item, so that the list replaces the selection
-like a click on the graph.
+your app shows the details of one item. The list then shows radio buttons, and a
+choice replaces the selection like a click on the graph. Pass `edges={false}` to
+list only nodes. Search also covers the texts and numbers in `data`, or the text
+that `searchText` returns.
 
 ## Color nodes by data
 

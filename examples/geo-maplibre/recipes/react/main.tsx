@@ -150,6 +150,7 @@ async function start() {
           graph={graph}
           rendererFactory={factory}
           interactive={false}
+          itemList={false}
           onReady={onReady}
           className="graph"
           style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}

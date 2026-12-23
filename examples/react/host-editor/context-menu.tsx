@@ -27,7 +27,10 @@ export function ContextMenuExample() {
   const [inspected, setInspected] = React.useState('')
   const [selectionChanges, setSelectionChanges] = React.useState(0)
   const [drags, setDrags] = React.useState(0)
-  const surface = () => host.current?.querySelector<HTMLElement>('[role=img]')
+  const surface = () =>
+    host.current?.querySelector<HTMLElement>(
+      '[aria-label="Context action graph"]'
+    )
 
   React.useEffect(() => {
     if (menu) action.current?.focus()

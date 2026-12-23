@@ -60,7 +60,9 @@ function App() {
   }
   const connect = (api: GraphRef) => {
     const engine = api.getEngine()
-    const container = surface.current?.querySelector<HTMLElement>('[role=img]')
+    const container = surface.current?.querySelector<HTMLElement>(
+      '[aria-label="Connection editor"]'
+    )
     if (!engine || !container || !renderer.current) return
     const countEdges = () => setEdgeCount(engine.snapshot().edges.length)
     countEdges()

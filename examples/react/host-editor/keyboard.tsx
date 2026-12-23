@@ -114,7 +114,9 @@ export function KeyboardExample() {
 
   function ready(api: GraphRef) {
     const engine = api.getEngine()
-    const container = surface.current?.querySelector<HTMLElement>('[role=img]')
+    const container = surface.current?.querySelector<HTMLElement>(
+      '[aria-label="Port connections"]'
+    )
     if (!engine || !container || !renderer.current) return
     const history = createEditHistory(engine.store)
     const editing = createEdgeEditing({

@@ -113,7 +113,7 @@ test('React overview compares all three modes, updates in place and tracks scene
     const dots = await canvas.evaluate((element: HTMLCanvasElement) =>
       element.toDataURL()
     )
-    const mode = page.getByLabel('Nodes')
+    const mode = page.getByRole('combobox', { name: 'Nodes' })
     await mode.selectOption('graph')
     await expect
       .poll(() =>
@@ -198,7 +198,7 @@ test('React overview leaves a usable fallback after an image error', async ({
   await page.route(imagePattern, (route) => route.abort())
   await page.goto(appearancePath, { waitUntil: 'domcontentloaded' })
   const map = page.getByRole('group', { name: overviewName })
-  await page.getByLabel('Nodes').selectOption('custom')
+  await page.getByRole('combobox', { name: 'Nodes' }).selectOption('custom')
   await expect.poll(() => coloredPixels(map, 'error')).toBeGreaterThan(10)
   await expect(map).toHaveAttribute('aria-disabled', 'false')
   await map.focus()

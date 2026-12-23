@@ -22,7 +22,7 @@ test('group selection previews, commits and replays one move with pointer and ke
   const redo = page.getByRole('button', { name: 'Redo group move' })
   const proposed = page.getByRole('list', { name: 'Proposed memberships' })
   const canvas = page
-    .getByRole('img', { name: 'Source diagram' })
+    .getByRole('group', { name: 'Source diagram' })
     .locator('canvas')
 
   await expect(canvas).toBeVisible()

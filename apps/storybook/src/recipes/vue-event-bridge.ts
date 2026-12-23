@@ -134,6 +134,7 @@ export function mountVueEventBridge(
           defaultSelection: initialSelection,
           rendererFactory: createRenderer,
           ariaLabel: 'Vue service graph',
+          itemList: { label: 'Services and requests' },
           style: { width: '100%', height: '100%' },
           interactive: {
             dragSelectedNodes: true,

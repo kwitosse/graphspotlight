@@ -118,6 +118,8 @@ function App(): React.ReactElement {
             onNodeClick={(event) => {
               setStatus(`Selected ${String(event.nodeId)}`)
             }}
+            // This demo binds its own keys to the graph.
+            itemList={false}
             onCanvasClick={() => {
               setStatus('Selection cleared')
             }}

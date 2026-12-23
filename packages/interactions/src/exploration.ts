@@ -193,6 +193,8 @@ export interface GraphExplorationOptions<
 > extends GraphSearchOptions<NodeData, EdgeData> {
   /** Notify on source, view and interaction changes; return listener cleanup. */
   readonly subscribe?: (refresh: () => void) => () => void
+  /** Selecting an item replaces the selection, like a plain click on the graph. */
+  readonly singleSelection?: boolean
 }
 
 export interface GraphExploration {
@@ -413,7 +415,18 @@ export function createGraphExploration<NodeData, EdgeData>(
       const ids: readonly GraphId[] = current[field]
       const has = ids.some((candidate) => String(candidate) === String(id))
       const include = selected ?? !has
-      if (include !== has)
+      if (include && options.singleSelection) {
+        if (
+          !has ||
+          current.selectedNodeIds.length + current.selectedEdgeIds.length > 1
+        )
+          host.setInteractionState({
+            ...current,
+            selectedNodeIds: [],
+            selectedEdgeIds: [],
+            [field]: [id]
+          })
+      } else if (include !== has)
         host.setInteractionState({
           ...current,
           [field]: include

@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 
 const graphSurface = (page: Page) =>
-  page.getByRole('img', { name: 'Connection editor' })
+  page.getByRole('group', { name: 'Connection editor' })
 
 async function portPoints(page: Page) {
   const host = page.locator('.graph')
@@ -142,7 +142,7 @@ test('moves the connection camera at the edge and stops after Escape', async ({
   page
 }) => {
   await page.goto('/?autopan')
-  const surface = page.getByRole('img', { name: 'Connection editor' })
+  const surface = page.getByRole('group', { name: 'Connection editor' })
   await expect(surface.locator('canvas')).toBeVisible()
   const host = page.locator('[data-ports]')
   const out = async () =>

@@ -48,11 +48,13 @@ import {
   type GraphViewFilter
 } from '@graphspotlight/engine'
 import {
+  attachGraphItemList,
   createGraphInputController,
   createGraphSourceUpdates,
   type GraphSourceUpdates,
   contextMenuEventFromPick,
   isGraphInputTarget,
+  isGraphKeyTarget,
   isGraphWheelTarget,
   handleGraphPointerDown,
   isGraphGestureEscape,
@@ -73,6 +75,8 @@ import {
   type GraphInputDoubleClickZoomEvent,
   type GraphInputPolicy,
   type GraphNodeDoubleClickEvent,
+  type GraphItemListHandle,
+  type GraphItemListOptions,
   type GraphPointerInput,
   type GraphRegionEvent,
   type HoverState,
@@ -132,6 +136,7 @@ import type { GraphRegionProposal } from '@graphspotlight/renderer'
 export type GraphSelectionInput = SelectionStateInput
 export type GraphSelectionState = SelectionState
 export type GraphHoverTarget = HoverTarget
+export type { GraphItemListOptions }
 export type GraphUpdatePolicy = 'relayout' | 'preserve'
 
 export interface GraphNodeClickEvent<
@@ -231,8 +236,18 @@ export interface GraphProps<NodeData = unknown, EdgeData = unknown> {
   readonly className?: string
   readonly style?: React.CSSProperties
   readonly ariaLabel?: string
-  /** Use a named group when the surface contains interactive DOM overlays. */
+  /**
+   * Defaults to a named group, or to an image when `itemList` is off. An
+   * explicit `img` turns the item list off, because an image has no readable
+   * content.
+   */
   readonly role?: 'img' | 'group'
+  /**
+   * Visually hidden list of the nodes and edges for keyboard and screen reader
+   * users. On by default. Pass texts to translate it, or `false` when the app
+   * provides its own keyboard access.
+   */
+  readonly itemList?: boolean | GraphItemListOptions<NodeData, EdgeData>
   readonly onReady?: (api: GraphRef<NodeData, EdgeData>) => void
   readonly onGraphEvent?: (event: GraphEvent<NodeData, EdgeData>) => void
   readonly onViewportChange?: (viewport: ViewportState) => void
@@ -681,6 +696,47 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
     )
   }, [props.highlight])
 
+  const hasItemList = props.role !== 'img' && props.itemList !== false
+  const itemListRef = React.useRef<GraphItemListHandle<
+    NodeData,
+    EdgeData
+  > | null>(null)
+  // Runs after the runtime effect with the same dependencies.
+  React.useEffect(() => {
+    const runtime = runtimeRef.current
+    const container = containerRef.current
+    // Test renderers can supply a host without a document.
+    if (!hasItemList || !runtime || !container?.ownerDocument) return undefined
+    const handle = attachGraphItemList(
+      container,
+      runtime.engine,
+      {
+        policy: () =>
+          resolveInteractionOptions(latestProps(runtime).interactive),
+        onSelectionChange: (selection) =>
+          selectRuntimeTarget(runtime, selection),
+        onViewportChange: (viewport) =>
+          latestProps(runtime).onViewportChange?.(viewport)
+      },
+      latestPropsRef.current.itemList
+    )
+    itemListRef.current = handle
+    return () => {
+      if (itemListRef.current === handle) itemListRef.current = null
+      handle()
+    }
+  }, [
+    hasItemList,
+    props.rendererFactory,
+    props.layout,
+    props.theme,
+    props.interactionStyles
+  ])
+
+  React.useEffect(() => {
+    if (runtimeRef.current) itemListRef.current?.update(props.itemList)
+  }, [props.itemList, props.interactive])
+
   const pointerInput = (
     event: React.PointerEvent<HTMLDivElement>
   ): GraphPointerInput => ({
@@ -726,9 +782,10 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
   const inputPolicy = resolveInteractionOptions(props.interactive)
   return React.createElement('div', {
     ref: containerRef,
-    role: props.role ?? 'img',
+    role: props.role ?? (hasItemList ? 'group' : 'img'),
     'aria-label': props.ariaLabel ?? 'Graph visualization',
-    tabIndex: 0,
+    // The item list is the tab stop. Presses and focus() still reach the graph.
+    tabIndex: hasItemList ? -1 : 0,
     className: props.className,
     style: {
       touchAction:
@@ -777,7 +834,7 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
         const runtime = runtimeRef.current
         if (
           !runtime ||
-          event.target !== event.currentTarget ||
+          !isGraphKeyTarget(event.currentTarget, event.target) ||
           event.defaultPrevented ||
           event.repeat ||
           event.nativeEvent.isComposing ||

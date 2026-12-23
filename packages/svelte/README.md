@@ -94,6 +94,9 @@ detaches input handlers and destroys the engine. Treat the engine from
 `onready` as borrowed for that mount.
 
 The experimental binding can render a named container on the server. Canvas
-drawing starts when the component mounts in the browser. Plan to provide your
-own accessible item list and application controls. See the
+drawing starts when the component mounts in the browser. A visually hidden list
+then gives keyboard and screen reader users the nodes and edges. Translate its
+texts with `itemList`, or turn it off with `itemList={false}`. See
+[the built-in item list](../../docs/concepts/accessibility-and-input.md#built-in-item-list)
+and the
 [Svelte and Angular guide](../../docs/concepts/svelte-angular.md).

@@ -57,6 +57,7 @@ export function demoBindings(
     styleRules,
     viewFilters: hideQueue ? withoutQueue : everything,
     ariaLabel: 'Service dependency graph',
+    itemList: { label: 'Services and calls' },
     ongraphEvent: callbacks.ongraphEvent,
     onviewportChange: callbacks.onviewportChange,
     onready: callbacks.onready,

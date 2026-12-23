@@ -10,8 +10,10 @@
   } from '@graphspotlight/engine'
   import {
     attachGraphInput,
+    attachGraphItemList,
     createSelectionState,
-    selectionToInteractionRenderState
+    selectionToInteractionRenderState,
+    type SelectionState
   } from '@graphspotlight/interactions'
   import { CanvasGraphRenderer } from '@graphspotlight/renderer'
   import type { GraphProps } from './props.js'
@@ -39,6 +41,14 @@
     return result.needsLayout
   }
 
+  function select(target: GraphEngine, selection: SelectionState) {
+    const next = createSelectionState(selection)
+    target.setInteractionState(
+      selectionToInteractionRenderState(next, target.getInteractionState())
+    )
+    props.onselectionChange?.(next)
+  }
+
   onMount(() => {
     if (!surface) return
     const renderer = new CanvasGraphRenderer()
@@ -53,13 +63,7 @@
     }
     appliedGraph = graph
     const detach = attachGraphInput(surface, mounted, renderer, {
-      onSelectionChange: (selection) => {
-        const next = createSelectionState(selection)
-        mounted.setInteractionState(
-          selectionToInteractionRenderState(next, mounted.getInteractionState())
-        )
-        props.onselectionChange?.(next)
-      },
+      onSelectionChange: (selection) => select(mounted, selection),
       get onNodeDoubleClick() {
         return props.onnodeDoubleClick
       },
@@ -84,6 +88,24 @@
       props.onerror?.(error)
     }
     return dispose
+  })
+
+  $effect(() => {
+    const mounted = engine
+    const itemList = props.itemList
+    if (!mounted || !surface || itemList === false) return
+    const host = surface
+    return untrack(() =>
+      attachGraphItemList(
+        host,
+        mounted,
+        {
+          onSelectionChange: (selection) => select(mounted, selection),
+          onViewportChange: (viewport) => props.onviewportChange?.(viewport)
+        },
+        itemList
+      )
+    )
   })
 
   $effect(() => {

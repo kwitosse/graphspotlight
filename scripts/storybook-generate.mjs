@@ -541,6 +541,36 @@ targets.push({
     test: 'react-graph-props.spec.ts'
   })
 })
+targets.push({
+  relative: 'apps/storybook/src/recipes/react-item-list.tsx',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'graph-item-list--use-the-keyboard',
+    kind: 'recipe',
+    task: 'explore',
+    title: 'Use a graph with the keyboard',
+    description:
+      'Reach, select and move graph items with the keyboard, and translate the hidden list.',
+    search:
+      'itemList accessibility keyboard screen reader arrow keys hidden list translate default',
+    test: 'graph-item-list.spec.ts'
+  })
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/item-list.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'graph-item-list--attach-in-type-script',
+    kind: 'recipe',
+    task: 'explore',
+    title: 'Add keyboard access in plain TypeScript',
+    description:
+      'Attach the hidden list of nodes and edges without a UI framework.',
+    search:
+      'attachGraphItemList vanilla accessibility keyboard screen reader list',
+    test: 'graph-item-list.spec.ts'
+  })
+})
 const forceFallback = claim({
   id: 'force-fallback--gpu-node-budget',
   kind: 'recipe',
@@ -1221,6 +1251,21 @@ for (const [id, title, description] of [
     })
   })
 }
+targets.push({
+  relative: 'apps/storybook/src/recipes/single-choice-list.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'graph-companion--choose-one-item',
+    kind: 'recipe',
+    task: 'explore',
+    title: 'Choose one item from a list',
+    description:
+      'Search by name or team and select one node with the keyboard.',
+    search:
+      'graph companion compact radio single selection keyboard Enter search data',
+    test: 'graph-companion.spec.ts#choose-one-item'
+  })
+})
 targets.push({
   relative: 'apps/storybook/src/recipes/binding-lifecycle.tsx',
   verifyTypeEvidence: true,
