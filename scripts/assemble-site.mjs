@@ -9,7 +9,8 @@ import { appearanceHead } from './product-appearance-head.mjs'
 import { renderDemoContext } from './demo-context.mjs'
 import { writeSiteAgentDocs } from './agent-docs.mjs'
 import { writeHome } from './site-home.mjs'
-import { applySiteMetadata } from './site-metadata.mjs'
+import { applySiteMetadata, SITE_ORIGIN } from './site-metadata.mjs'
+import { buildBlog } from '../blog/build.mjs'
 import { createRootRecoveryPage } from './recovery-page.mjs'
 import { sourceViewerHref, writeSourceViewers } from './source-viewer.mjs'
 import { fileURLToPath, URL } from 'node:url'
@@ -358,8 +359,15 @@ const sourceViewers = await writeSourceViewers({
 process.stdout.write(`Rendered ${sourceViewers} source viewer pages\n`)
 await writeFile(path.join(output, 'revision.txt'), `${revision}\n`)
 await writeHome(output)
+const articles = await buildBlog({
+  demos: path.join(root, 'dist/blog/demos'),
+  output,
+  home: await readFile(path.join(output, 'index.html'), 'utf8'),
+  origin: SITE_ORIGIN
+})
+process.stdout.write(`Rendered ${articles.size} blog posts\n`)
 await writeSiteAgentDocs(output)
-await applySiteMetadata(output, root)
+await applySiteMetadata(output, root, articles)
 
 process.stdout.write(`Assembled standalone site in ${output}\n`)
 

@@ -558,7 +558,8 @@ test.describe('primary destinations on a fresh visit', () => {
           'Examples',
           'Playground',
           'API',
-          'Storybook'
+          'Storybook',
+          'Blog'
         ])
         expect(
           await links.evaluateAll((items) =>
@@ -577,7 +578,8 @@ test.describe('primary destinations on a fresh visit', () => {
             '/gallery/#examples',
             '/playground/index.html',
             '/docs/api/reference/index.html',
-            '/storybook/'
+            '/storybook/',
+            '/blog/'
           ].map((value) => '/preview' + value)
         )
         expect(
@@ -666,7 +668,14 @@ test('Tab reveals each destination inside the narrow Storybook header', async ({
   const tab =
     browserName === 'webkit' && platform() === 'darwin' ? 'Alt+Tab' : 'Tab'
   await nav.getByRole('link', { name: 'Home', exact: true }).focus()
-  for (const name of ['Docs', 'Examples', 'Playground', 'API', 'Storybook']) {
+  for (const name of [
+    'Docs',
+    'Examples',
+    'Playground',
+    'API',
+    'Storybook',
+    'Blog'
+  ]) {
     await page.keyboard.press(tab)
     const item = nav.getByRole('link', { name, exact: true })
     await expect(item).toBeFocused()

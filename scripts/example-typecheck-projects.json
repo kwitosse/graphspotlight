@@ -60,5 +60,6 @@
   "examples/vanilla/hop-rings/tsconfig.json",
   "examples/vanilla/subtree-packing/tsconfig.json",
   "examples/vanilla/centrality-comparison/tsconfig.json",
-  "examples/performance/live-updates/tsconfig.json"
+  "examples/performance/live-updates/tsconfig.json",
+  "blog/demos/tsconfig.json"
 ]

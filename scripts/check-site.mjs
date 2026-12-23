@@ -96,16 +96,31 @@ async function checkHtml(relative) {
       html.includes(`property="og:url" content="${canonicalFor(route)}"`),
       `Wrong OG URL: ${route}`
     )
-    const imageName =
-      route === 'index.html' || route === 'gallery/index.html'
-        ? 'gallery'
-        : 'dependency-explorer'
-    assert.ok(
-      html.includes(
-        `property="og:image" content="${SITE_ORIGIN}/social/${imageName}.png"`
-      ),
-      `Missing social image: ${route}`
-    )
+    const image = html.match(/property="og:image" content="([^"]+)"/)?.[1]
+    if (/^blog\/[^/]+\/index\.html$/.test(route)) {
+      assert.match(html, /property="og:type" content="article"/)
+      assert.match(
+        html,
+        /property="article:published_time" content="\d{4}-\d{2}-\d{2}"/
+      )
+      const card = image?.replace(SITE_ORIGIN + '/', '')
+      assert.match(
+        card,
+        /^blog\/social\/[a-z0-9-]+\.png$/,
+        `Wrong social image: ${route}`
+      )
+      await checkResource(card)
+    } else {
+      const imageName =
+        route === 'index.html' || route === 'gallery/index.html'
+          ? 'gallery'
+          : 'dependency-explorer'
+      assert.equal(
+        image,
+        `${SITE_ORIGIN}/social/${imageName}.png`,
+        `Missing social image: ${route}`
+      )
+    }
     assert.match(html, /rel="icon"[^>]+href="\/favicon.svg"/)
   }
   // The Storybook preview embeds recovery HTML as a JavaScript template.
@@ -212,6 +227,8 @@ await checkResource('favicon.svg')
 
 await checkHtml('index.html')
 await checkHtml('gallery/index.html')
+await checkHtml('blog/index.html')
+await checkResource('blog/feed.xml')
 await checkHtml('vue/standalone-2-7/index.html')
 await checkHtml('storybook/index.html')
 await checkHtml('storybook/iframe.html')

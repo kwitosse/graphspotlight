@@ -48,6 +48,11 @@ const rootDocs = new Set([
   'changelog.html'
 ])
 
+// The index and the posts. Embedded demos sit one level deeper.
+function isBlogPage(file) {
+  return /^blog\/(?:[a-z0-9-]+\/)?index\.html$/.test(file)
+}
+
 export function isPublicHtml(file) {
   if (
     file
@@ -64,6 +69,7 @@ export function isPublicHtml(file) {
     file === 'gallery/index.html' ||
     file === 'storybook/index.html' ||
     file === 'playground/index.html' ||
+    isBlogPage(file) ||
     /^docs\/[a-zA-Z0-9_./-]+\.html$/.test(file) ||
     /^(?:vanilla|react|vue|performance|geo-maplibre)\/[a-zA-Z0-9_/-]+\/index\.html$/.test(
       file
@@ -77,7 +83,8 @@ export function isSitemapRoute(file) {
     file === 'index.html' ||
     file === 'gallery/index.html' ||
     file === 'playground/index.html' ||
-    file === 'storybook/index.html'
+    file === 'storybook/index.html' ||
+    isBlogPage(file)
   )
     return true
   if (!file.startsWith('docs/')) return false
@@ -122,7 +129,8 @@ function decode(value) {
   )
 }
 
-export function withMetadata(html, file) {
+/** `article` holds the date, topic and card of a blog post. */
+export function withMetadata(html, file, article) {
   if (!isPublicHtml(file) || !/<head\b[^>]*>/i.test(html)) return html
   html = html.replace(
     /<!-- Graphora metadata -->[\s\S]*?<!-- End Graphora metadata -->\n?/g,
@@ -141,9 +149,10 @@ export function withMetadata(html, file) {
   )
   const canonical = canonicalFor(file)
   const card =
-    file === 'gallery/index.html' || file === 'index.html'
+    article?.card ??
+    (file === 'gallery/index.html' || file === 'index.html'
       ? galleryCard
-      : workspaceCard
+      : workspaceCard)
   const tags = [
     `<link rel="canonical" href="${escape(canonical)}">`,
     siteIcons,
@@ -151,7 +160,11 @@ export function withMetadata(html, file) {
       ? [`<meta name="description" content="${escape(description)}">`]
       : []),
     ...Object.entries({
-      'og:type': 'website',
+      'og:type': article ? 'article' : 'website',
+      ...(article && {
+        'article:published_time': article.published,
+        'article:section': article.topic
+      }),
       'og:title': title,
       'og:description': description,
       'og:url': canonical,
@@ -177,7 +190,7 @@ export function withMetadata(html, file) {
     const clean = head.replace(/<(?:meta|link)\b[^>]*>/gi, (tag) => {
       const key = attribute(tag, 'property') ?? attribute(tag, 'name') ?? ''
       const rel = attribute(tag, 'rel')?.toLowerCase().split(/\s+/) ?? []
-      return /^(?:og:|twitter:)/i.test(key) ||
+      return /^(?:og:|twitter:|article:)/i.test(key) ||
         rel.includes('canonical') ||
         rel.includes('icon')
         ? ''
@@ -204,7 +217,11 @@ async function htmlFiles(directory, prefix = '') {
   return files.sort()
 }
 
-export async function applySiteMetadata(output, libraryRoot) {
+export async function applySiteMetadata(
+  output,
+  libraryRoot,
+  articles = new Map()
+) {
   const files = await htmlFiles(output)
   await mkdir(path.join(output, 'social'), { recursive: true })
   for (const card of [galleryCard, workspaceCard])
@@ -218,7 +235,7 @@ export async function applySiteMetadata(output, libraryRoot) {
     const filename = path.join(output, file)
     await writeFile(
       filename,
-      withMetadata(await readFile(filename, 'utf8'), file)
+      withMetadata(await readFile(filename, 'utf8'), file, articles.get(file))
     )
   }
   const urls = files.filter(isSitemapRoute).map(canonicalFor)

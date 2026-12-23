@@ -1,0 +1,392 @@
+/* Loaded after the stylesheet of Home, which brings the header, the footer
+   and the product colors. */
+.blog-index,
+.post {
+  outline: none;
+  line-height: 1.6;
+}
+.post-meta {
+  display: flex;
+  flex-wrap: wrap;
+  margin: 0;
+  color: var(--product-muted);
+  font-size: 14px;
+}
+.post-meta > :not(:last-child)::after {
+  content: '·';
+  padding-inline: 8px;
+}
+.blog-cover img,
+.post-cover img,
+.post-body img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--product-line);
+  border-radius: 12px;
+}
+
+/* Index */
+.blog-heading {
+  padding-block: clamp(36px, 5vw, 64px) clamp(24px, 3vw, 40px);
+}
+.blog-heading h1 {
+  margin: 0;
+  font-size: clamp(38px, 5vw, 60px);
+  font-weight: 750;
+  letter-spacing: -0.05em;
+  line-height: 1.1;
+}
+.blog-heading p {
+  max-width: 62ch;
+  margin: 12px 0 0;
+  color: var(--product-muted);
+  font-size: 17px;
+}
+.blog-heading a {
+  color: var(--product-accent);
+  white-space: nowrap;
+}
+.blog-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.blog-entry {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 260px) minmax(0, 1fr);
+  gap: 32px;
+  align-items: center;
+  padding-block: 28px;
+  border-top: 1px solid var(--product-line);
+}
+.blog-featured {
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: clamp(28px, 4vw, 56px);
+  padding-block: 0 48px;
+  border-top: 0;
+}
+.blog-summary h2 {
+  margin: 6px 0 8px;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.25;
+  text-wrap: balance;
+}
+.blog-featured h2 {
+  margin-block: 10px 14px;
+  font-size: clamp(28px, 3vw, 40px);
+  letter-spacing: -0.04em;
+  line-height: 1.14;
+}
+.blog-summary h2 a {
+  text-decoration: none;
+}
+.blog-summary h2 a::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.blog-entry:hover h2 a {
+  color: var(--product-accent);
+}
+.blog-summary h2 a:focus-visible {
+  outline: none;
+}
+.blog-entry:has(a:focus-visible) {
+  outline: 3px solid var(--product-focus);
+  outline-offset: 4px;
+  border-radius: 12px;
+}
+.blog-summary > p:last-child {
+  max-width: 62ch;
+  margin: 0;
+  color: var(--product-muted);
+}
+.blog-featured .blog-summary > p:last-child {
+  font-size: 18px;
+}
+
+/* Post: text keeps its measure, pictures and demos may be wider. */
+.post {
+  /* About 70 characters; not in ch, which grows with each heading. */
+  --measure: 42rem;
+  font-size: 17px;
+}
+.post-header,
+.post-body > *,
+.post-end {
+  max-width: var(--measure);
+  margin-inline: auto;
+}
+.post-header {
+  padding-top: clamp(28px, 4vw, 52px);
+}
+.post-back {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  min-height: 44px;
+  color: var(--product-muted);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.post-header h1 {
+  margin: 8px 0 0;
+  font-size: clamp(32px, 4.4vw, 50px);
+  font-weight: 750;
+  letter-spacing: -0.045em;
+  line-height: 1.1;
+  text-wrap: balance;
+}
+.post-lede {
+  margin: 18px 0 14px;
+  color: var(--product-muted);
+  font-size: clamp(18px, 1.7vw, 21px);
+  line-height: 1.5;
+}
+.post-cover,
+.post-body > figure {
+  max-width: 960px;
+  margin: 40px auto;
+}
+.post-body {
+  overflow-wrap: break-word;
+  line-height: 1.7;
+}
+.post-body > :first-child {
+  margin-top: 0;
+}
+.post-body :is(p, ul, ol, blockquote) {
+  margin-block: 0 1.25em;
+}
+.post-body :is(ul, ol) {
+  padding-inline-start: 1.4em;
+}
+.post-body li + li {
+  margin-top: 0.4em;
+}
+.post-body li > :last-child {
+  margin-bottom: 0;
+}
+.post-body :is(h2, h3) {
+  position: relative;
+  margin-block: 2em 0.6em;
+  letter-spacing: -0.03em;
+  line-height: 1.25;
+}
+.post-body h2 {
+  font-size: 28px;
+}
+.post-body h3 {
+  font-size: 20px;
+}
+.post-body .header-anchor {
+  margin-inline-start: 4px;
+  color: var(--product-muted);
+  font-weight: 400;
+  text-decoration: none;
+  opacity: 0;
+}
+.post-body .header-anchor::before {
+  content: '#';
+}
+.post-body :is(h2, h3):hover .header-anchor,
+.post-body .header-anchor:focus-visible {
+  opacity: 1;
+}
+.post-body :is(p, li, td, blockquote) a {
+  color: var(--product-accent);
+}
+.post-body blockquote {
+  margin-inline: auto;
+  padding-inline-start: 20px;
+  border-inline-start: 3px solid var(--product-line);
+  color: var(--product-muted);
+}
+.post-body hr {
+  margin-block: 40px;
+  border: 0;
+  border-top: 1px solid var(--product-line);
+}
+.post-body figcaption {
+  max-width: var(--measure);
+  margin: 12px auto 0;
+  color: var(--product-muted);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.post-body iframe {
+  display: block;
+  width: 100%;
+  border: 1px solid var(--product-line);
+  border-radius: 12px;
+  background: var(--product-page);
+}
+.post-body figcaption a {
+  color: var(--product-accent);
+  white-space: nowrap;
+}
+
+.post-body :not(pre) > code {
+  padding: 0.15em 0.35em;
+  border-radius: 5px;
+  background: var(--product-active);
+  font: 0.88em var(--product-mono);
+}
+.post-code {
+  margin-block: 28px;
+  border: 1px solid var(--product-line);
+  border-radius: 12px;
+  background: var(--product-surface);
+}
+.post-code-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  padding-inline: 18px 6px;
+  border-bottom: 1px solid var(--product-line);
+  color: var(--product-muted);
+  font: 13px var(--product-mono);
+}
+.post-code-head > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.post-code button {
+  position: relative;
+  min-width: 44px;
+  min-height: 40px;
+  padding-inline: 12px;
+  border: 0;
+  border-radius: 8px;
+  color: var(--product-text);
+  background: none;
+  font: 600 13px var(--product-font);
+  cursor: pointer;
+}
+.post-code button:hover {
+  background: var(--product-active);
+}
+.post-code pre {
+  margin: 0;
+  padding: 16px 18px;
+  overflow-x: auto;
+  border-radius: 0 0 12px 12px;
+  font: 14px/1.65 var(--product-mono);
+  tab-size: 2;
+}
+.post-code pre code {
+  font: inherit;
+}
+.post-code span[style] {
+  color: var(--shiki-light);
+}
+:root[data-graphora-theme='dark'] .post-code span[style] {
+  color: var(--shiki-dark);
+}
+.post-code pre:focus-visible,
+.post-table:focus-visible,
+.post-body iframe:focus-visible {
+  outline: 3px solid var(--product-focus);
+  outline-offset: 2px;
+}
+.post-table {
+  margin-block: 28px;
+  overflow-x: auto;
+}
+.post-table table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 15px;
+  line-height: 1.5;
+}
+.post-table :is(th, td) {
+  min-width: 9em;
+  padding: 10px 16px 10px 0;
+  border-bottom: 1px solid var(--product-line);
+  text-align: start;
+  vertical-align: top;
+  overflow-wrap: normal;
+}
+
+.post-end {
+  margin-top: 56px;
+  padding-top: 24px;
+  border-top: 1px solid var(--product-line);
+}
+.post-end p {
+  margin: 0;
+}
+.post-end p a {
+  color: var(--product-accent);
+}
+.post-end nav {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+  margin-top: 28px;
+}
+.post-end nav a {
+  font-weight: 650;
+  line-height: 1.4;
+  text-decoration: none;
+}
+.post-end nav a:hover {
+  text-decoration: underline;
+}
+.post-end nav a[rel='next'] {
+  grid-column: 2;
+  text-align: end;
+}
+.post-end nav span {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--product-muted);
+  font-size: 14px;
+  font-weight: 400;
+}
+
+@media (max-width: 760px) {
+  .blog-featured {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+    padding-bottom: 36px;
+  }
+  .blog-entry:not(.blog-featured) {
+    grid-template-columns: minmax(0, 34%) minmax(0, 1fr);
+    gap: 20px;
+    align-items: start;
+    padding-block: 22px;
+  }
+  .post-cover,
+  .post-body > figure {
+    margin-block: 28px;
+  }
+}
+@media (max-width: 520px) {
+  .post-body iframe[style] {
+    height: var(--phone-height);
+  }
+  .post {
+    font-size: 16px;
+  }
+  .blog-entry:not(.blog-featured) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+  .post-body h2 {
+    font-size: 24px;
+  }
+  .post-end nav {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .post-end nav a[rel='next'] {
+    grid-column: 1;
+    text-align: start;
+  }
+}
