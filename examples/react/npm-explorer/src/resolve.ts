@@ -32,6 +32,8 @@ export interface Tree {
   requirements: Requirement[]
   /** The limit was reached, so packages are missing. */
   cut: boolean
+  /** The root is someone's own package.json, not a package on npm. */
+  isProject?: true
 }
 export interface Progress {
   found: number
@@ -61,12 +63,19 @@ export async function resolveTree(
 }
 
 /** The same for a package.json that is not on npm. */
-export const resolveProject = (
+export const resolveProject = async (
   registry: Registry,
   manifest: Manifest,
   options: Options = {}
-): Promise<Tree> =>
-  collect(registry, manifest, `${manifest.name} (package.json)`, options)
+): Promise<Tree> => ({
+  ...(await collect(
+    registry,
+    manifest,
+    `${manifest.name} (package.json)`,
+    options
+  )),
+  isProject: true
+})
 
 async function collect(
   registry: Registry,

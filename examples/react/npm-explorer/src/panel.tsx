@@ -52,7 +52,7 @@ export function Overview({
 }) {
   const [showAll, setShowAll] = useState(false)
   const { manifest } = tree.packages[0]!
-  const total = weigh(tree.packages)
+  const total = weigh(tree.isProject ? tree.packages.slice(1) : tree.packages)
   const unknown = tree.packages.filter(
     (entry) => entry.manifest && entry.manifest.size === null
   ).length

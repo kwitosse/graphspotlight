@@ -93,8 +93,7 @@ export function licensesOf(tree: Tree): [license: string, ids: string[]][] {
   const groups = Map.groupBy(
     // Your own project needs no license to be installed.
     tree.packages.filter(
-      ({ id, manifest }) =>
-        manifest && !(id === tree.root && manifest.license === 'Unknown')
+      ({ id, manifest }) => manifest && !(tree.isProject && id === tree.root)
     ),
     ({ manifest }) => manifest!.license
   )
