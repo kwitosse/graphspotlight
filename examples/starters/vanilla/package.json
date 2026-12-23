@@ -9,6 +9,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@graphspotlight/core": "alpha",
     "@graphspotlight/engine": "alpha",
     "@graphspotlight/interactions": "alpha",
     "@graphspotlight/layouts": "alpha",

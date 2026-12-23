@@ -4,7 +4,9 @@
 
 In React, render `<GraphCompanion view={view} />` and pass the view that
 `<Graph onReady>` supplies. It creates the controller, keeps one shared
-selection and calls `onSelectionChange`.
+selection and calls `onSelectionChange`. Each checkbox adds an item to the
+selection. Pass `selectionMode="single"` when your app shows the details of one
+item, so that the list replaces the selection like a click on the graph.
 <a href="/storybook/?path=/story/graph-companion--add-list-in-react" target="_self">Try the React list</a>.
 
 See how to wire source and interaction changes in the

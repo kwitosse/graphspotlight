@@ -7,6 +7,7 @@ export type {
 export { GraphResultList } from './result-list.js'
 export type { GraphResultListProps } from './result-list.js'
 
+import { selectionProposals } from './companion.js'
 export { GraphCompanion } from './companion.js'
 export type { GraphCompanionProps } from './companion.js'
 
@@ -171,6 +172,9 @@ export type GraphContextMenuEvent<
   readonly nativeEvent: MouseEvent | KeyboardEvent
 }
 
+// Infer data types from `graph`, so that an untyped layout cannot widen them.
+type FromGraph<Data> = [Data][Data extends unknown ? 0 : never]
+
 export interface GraphProps<NodeData = unknown, EdgeData = unknown> {
   readonly graph: RawGraph<NodeData, EdgeData>
   readonly graphUpdatePolicy?: GraphUpdatePolicy
@@ -179,7 +183,7 @@ export interface GraphProps<NodeData = unknown, EdgeData = unknown> {
    * layout arranges the graph so that nodes do not stack at the origin.
    * Pass `null` to leave placement to the application.
    */
-  readonly layout?: GraphLayout<NodeData, EdgeData> | null
+  readonly layout?: GraphLayout<FromGraph<NodeData>, FromGraph<EdgeData>> | null
   readonly layoutOptions?: GraphEngineLayoutOptions
   readonly fitToViewOnLayout?: boolean | GraphEngineFitOptions
   readonly theme?: RenderThemeInput
@@ -381,9 +385,15 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
       props.rendererFactory?.() ??
       new DefaultRenderer({ visuals: props.visuals })
     const positionMemory = positionMemoryRef.current!
-    const initialGraph = preserveUpdates
-      ? positionMemory.prepare(props.graph)
-      : props.graph
+    const firstLayout = awaitsFirstLayout(
+      positionMemory,
+      props.graph,
+      props.layout
+    )
+    const initialGraph =
+      preserveUpdates && !firstLayout
+        ? positionMemory.prepare(props.graph)
+        : props.graph
     const engine = createGraphEngine({
       graph: initialGraph,
       renderer,
@@ -424,7 +434,13 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
         runtime.active && latestProps(runtime).graph === graph,
       preparePreservedGraph(graph, live) {
         positionMemory.capture(live)
-        return positionMemory.prepare(graph)
+        return awaitsFirstLayout(
+          positionMemory,
+          graph,
+          latestProps(runtime).layout
+        )
+          ? graph
+          : positionMemory.prepare(graph)
       },
       onPublished: (graph) => {
         lastGraphRef.current = graph
@@ -491,7 +507,7 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
       if (runtime.active) {
         const layoutChanged = previousLayoutRef.current !== props.layout
         previousLayoutRef.current = props.layout
-        if (!preserveUpdates || layoutChanged) {
+        if (!preserveUpdates || layoutChanged || firstLayout) {
           void runLayoutForProps(runtime, latestPropsRef.current)
         }
       }
@@ -534,11 +550,17 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
     }
     try {
       const preserve = props.graphUpdatePolicy === 'preserve'
+      runtime.positionMemory.capture(runtime.engine.snapshot())
+      const firstLayout = awaitsFirstLayout(
+        runtime.positionMemory,
+        props.graph,
+        props.layout
+      )
       const updated = runtime.sourceUpdates?.updateGraph(
         props.graph,
         preserve ? 'preserve' : 'replace'
       )
-      if (!preserve && updated === 'applied')
+      if ((!preserve || firstLayout) && updated === 'applied')
         void runLayoutForProps(runtime, latestPropsRef.current)
     } catch (error) {
       handleError(error, latestPropsRef.current)
@@ -759,7 +781,7 @@ function createGraphRef<NodeData, EdgeData>(
   runtimeRef: React.MutableRefObject<Runtime<NodeData, EdgeData> | null>,
   latestPropsRef: React.MutableRefObject<GraphProps<NodeData, EdgeData>>
 ): GraphRef<NodeData, EdgeData> {
-  return {
+  const view: GraphRef<NodeData, EdgeData> = {
     getEngine() {
       return runtimeRef.current?.engine ?? null
     },
@@ -848,6 +870,28 @@ function createGraphRef<NodeData, EdgeData>(
       )
     }
   }
+  selectionProposals.set(view, (selection) => {
+    const runtime = runtimeRef.current
+    if (runtime === null) return
+    const props = latestProps(runtime)
+    if (props.selection === undefined)
+      setRuntimeSelection(runtime, selection, props, true)
+    else props.onSelectionChange?.(createSelectionState(selection))
+  })
+  return view
+}
+
+/** Preserve keeps positions. A graph without any still needs its first layout. */
+function awaitsFirstLayout(
+  memory: GraphPositionMemory,
+  graph: RawGraph<unknown, unknown>,
+  layout: unknown
+): boolean {
+  return (
+    layout !== null &&
+    memory.size === 0 &&
+    graph.nodes.every((node) => node.position === undefined)
+  )
 }
 
 async function runLayoutForProps<NodeData, EdgeData>(

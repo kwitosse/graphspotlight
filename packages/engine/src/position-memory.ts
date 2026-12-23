@@ -23,7 +23,12 @@ export interface GraphPositionMemory {
   readonly size: number
 }
 
-const DEFAULT_NEW_NODE_DISTANCE = 56
+const DEFAULT_NEW_NODE_DISTANCE = 72
+// Share of the new-node distance that added nodes keep from every other node.
+// The defaults leave room for a short label under each node.
+const NEW_NODE_CLEARANCE = 0.9
+const MAX_PLACEMENT_RINGS = 12
+const GOLDEN_ANGLE = Math.PI * (3 - Math.sqrt(5))
 
 /**
  * Remembers finite node positions across derived graph visibility changes.
@@ -89,6 +94,14 @@ export function createGraphPositionMemory(
           )
           .map((node) => normalizedKey(node.id))
       )
+      const occupied = createOccupiedPoints(
+        distance * NEW_NODE_CLEARANCE,
+        resolved.values()
+      )
+      const place = (key: string, point: Point) => {
+        resolved.set(key, point)
+        occupied.add(point)
+      }
       const queue = [...resolved.keys()]
       let queueIndex = 0
 
@@ -100,7 +113,7 @@ export function createGraphPositionMemory(
             .map((neighborKey) => resolved.get(neighborKey))
             .filter(isFinitePoint)
           if (anchors.length === 0) continue
-          resolved.set(key, offsetPoint(centroid(anchors), key, distance))
+          place(key, freePoint(centroid(anchors), key, distance, occupied))
           pendingKeys.delete(key)
           queue.push(key)
         }
@@ -117,12 +130,14 @@ export function createGraphPositionMemory(
         const groupAnchor =
           collapsedPositionByMember.get(key) ??
           collapsedGroupAnchor(node, positions)
-        resolved.set(
-          key,
-          groupAnchor === null || groupAnchor === undefined
-            ? fallbackPoint(fallbackCenter, fallbackIndex++, distance)
-            : offsetPoint(groupAnchor, key, distance)
-        )
+        if (groupAnchor !== null && groupAnchor !== undefined) {
+          place(key, freePoint(groupAnchor, key, distance, occupied))
+          continue
+        }
+        let point = fallbackPoint(fallbackCenter, fallbackIndex++, distance)
+        while (distance > 0 && occupied.near(point))
+          point = fallbackPoint(fallbackCenter, fallbackIndex++, distance)
+        place(key, point)
       }
 
       const preparedNodes = graph.nodes.map((node) => {
@@ -204,21 +219,74 @@ function centroid(points: readonly Point[]): Point {
   return { x: total.x / points.length, y: total.y / points.length }
 }
 
-function offsetPoint(origin: Point, key: string, distance: number): Point {
-  const angle = (stableHash(key) / 0x1_0000_0000) * Math.PI * 2
-  return {
-    x: origin.x + Math.cos(angle) * distance,
-    y: origin.y + Math.sin(angle) * distance
-  }
+interface OccupiedPoints {
+  add(point: Point): void
+  /** Whether a point lies closer than the clearance to an occupied one. */
+  near(point: Point): boolean
 }
 
-function fallbackPoint(origin: Point, index: number, distance: number): Point {
-  const angle = index * Math.PI * (3 - Math.sqrt(5))
-  const radius = distance * Math.sqrt(index + 1)
+function createOccupiedPoints(
+  clearance: number,
+  points: Iterable<Point>
+): OccupiedPoints {
+  const cells = new Map<string, Point[]>()
+  const cell = (value: number) => Math.floor(value / clearance)
+  const occupied: OccupiedPoints = {
+    add(point) {
+      if (clearance === 0) return
+      const key = `${cell(point.x)}:${cell(point.y)}`
+      const found = cells.get(key)
+      if (found === undefined) cells.set(key, [point])
+      else found.push(point)
+    },
+    near(point) {
+      if (clearance === 0) return false
+      for (let dx = -1; dx <= 1; dx += 1)
+        for (let dy = -1; dy <= 1; dy += 1) {
+          const key = `${cell(point.x) + dx}:${cell(point.y) + dy}`
+          for (const other of cells.get(key) ?? [])
+            if (Math.hypot(other.x - point.x, other.y - point.y) < clearance)
+              return true
+        }
+      return false
+    }
+  }
+  for (const point of points) occupied.add(point)
+  return occupied
+}
+
+/** Places a node beside its anchor, on the nearest ring that has room. */
+function freePoint(
+  origin: Point,
+  key: string,
+  distance: number,
+  occupied: OccupiedPoints
+): Point {
+  const start = (stableHash(key) / 0x1_0000_0000) * Math.PI * 2
+  let point = ringPoint(origin, start, distance)
+  if (distance === 0) return point
+  for (let ring = 1; ring <= MAX_PLACEMENT_RINGS; ring += 1) {
+    for (let slot = 0; slot < ring * 12; slot += 1) {
+      point = ringPoint(origin, start + slot * GOLDEN_ANGLE, distance * ring)
+      if (!occupied.near(point)) return point
+    }
+  }
+  return point
+}
+
+function ringPoint(origin: Point, angle: number, radius: number): Point {
   return {
     x: origin.x + Math.cos(angle) * radius,
     y: origin.y + Math.sin(angle) * radius
   }
+}
+
+function fallbackPoint(origin: Point, index: number, distance: number): Point {
+  return ringPoint(
+    origin,
+    index * GOLDEN_ANGLE,
+    distance * Math.sqrt(index + 1)
+  )
 }
 
 function stableHash(value: string): number {

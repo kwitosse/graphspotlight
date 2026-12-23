@@ -1,7 +1,7 @@
 {
   "provenance": {
     "repository": "https://github.com/kwitosse/graphspotlight",
-    "revision": "sha256:88f60f45de34d851a659bb366ab702d3f7b215017ab5237d63bf95c0493ffcd1",
+    "revision": "sha256:82d0e7d64ba79ac7457b225da550cb63809c29a3e0768a0da14fa24334347965",
     "visibility": "Public source repository.",
     "license": "MIT",
     "licensePath": "graph-library/LICENSE",
@@ -32,8 +32,8 @@
       "id": "graph-library/docs/concepts/accessibility-and-input.md",
       "title": "Accessibility and input",
       "category": "concepts",
-      "bytes": 10544,
-      "sha256": "bb1de08bb55f4d04df5765a38a2b681b445d2676c95ad354f27e9674358294dc",
+      "bytes": 10525,
+      "sha256": "37327b6799378e3258594ec601f8632e782d31274c251a3e1f06fec9fbf7fdd2",
       "exclusions": {
         "external": 1,
         "unsupported": 0,
@@ -92,8 +92,8 @@
       "id": "graph-library/docs/concepts/reusable-exploration.md",
       "title": "Search, focus and selection",
       "category": "concepts",
-      "bytes": 15291,
-      "sha256": "1267492f92e0f624cc2df3ac31e1eebe71ccdc0fe0d72e46ea0d909345d8707d",
+      "bytes": 15290,
+      "sha256": "49739f815770ca095857840b1ab24b9ee7912d999027627796186fee35520a84",
       "exclusions": {
         "external": 0,
         "unsupported": 1,
@@ -128,44 +128,44 @@
       "id": "graph-library/docs/getting-started/index.md",
       "title": "Getting started",
       "category": "getting-started",
-      "bytes": 2936,
-      "sha256": "05c946d94e7e64018f7faea76c29b6e1aa9ff521dd70438b0d91d3a8b46540a1",
+      "bytes": 3033,
+      "sha256": "d6e20c95d8a3711a03d0144934821d00427f58bfc4a29873bbbf5733b3899eee",
       "exclusions": {
         "external": 0,
         "unsupported": 2,
-        "outsideCurated": 13
+        "outsideCurated": 14
       }
     },
     {
       "id": "graph-library/docs/getting-started/react.md",
       "title": "Your first React graph",
       "category": "getting-started",
-      "bytes": 5323,
-      "sha256": "ff60e75e78ad3d8e28660ae7a4f7df005e2e2c7a8ea19d502379dc790b8a12a4",
+      "bytes": 5490,
+      "sha256": "a46ceeaf87110bb8ebdb8e583313c45207b1744e6af85375100e8fb5caba4bac",
       "exclusions": {
-        "external": 0,
+        "external": 1,
         "unsupported": 0,
-        "outsideCurated": 8
+        "outsideCurated": 6
       }
     },
     {
       "id": "graph-library/docs/getting-started/vanilla.md",
-      "title": "Your first Vanilla graph",
+      "title": "Your first TypeScript graph",
       "category": "getting-started",
-      "bytes": 2810,
-      "sha256": "22eb417410ff8c0a53d307cfa830daec411fb865b44e89872587cdfdeaacfcb5",
+      "bytes": 3246,
+      "sha256": "ad28d98e7a7183a03779f71719768c9e78620f4ff9afc4914191fa1db3ad0920",
       "exclusions": {
-        "external": 0,
+        "external": 1,
         "unsupported": 0,
-        "outsideCurated": 6
+        "outsideCurated": 4
       }
     },
     {
       "id": "graph-library/docs/guides/dependency-explorer.md",
       "title": "Explore a dependency graph",
       "category": "guides",
-      "bytes": 6288,
-      "sha256": "d1af37523868ffa933eef6cddd2a2276e9e5167894a9d9dbd7edd23f1d96ede0",
+      "bytes": 6188,
+      "sha256": "b5b10a6e1f02da176f79ca3b506bb05444e08dbecade65431b5a159ab8d0bc98",
       "exclusions": {
         "external": 0,
         "unsupported": 2,

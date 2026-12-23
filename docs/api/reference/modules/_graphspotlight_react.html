@@ -41,6 +41,17 @@ graph:</p>
 
 <p>Import <code>GraphCompanion</code> and the <code>GraphRef</code> type from <code>@graphspotlight/react</code>.
 The list is visible and has no styles of its own, so you decide where it goes.</p>
+<p>Each checkbox adds an item to the selection. Pass <code>selectionMode=&quot;single&quot;</code> when
+your app shows the details of one item, so that the list replaces the selection
+like a click on the graph.</p>
+<h2 id="color-nodes-by-data" class="tsd-anchor-link">Color nodes by data<a href="#color-nodes-by-data" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h2>
+<p>Compute the style when you build the graph. Install
+<code>@graphspotlight/renderer@alpha</code> for the constant:</p>
+<pre><code class="tsx"><span class="hl-0">import</span><span class="hl-1"> { </span><span class="hl-2">GRAPHORA_STYLE_ATTRIBUTE</span><span class="hl-1"> } </span><span class="hl-0">from</span><span class="hl-1"> </span><span class="hl-3">&#39;@graphspotlight/renderer&#39;</span><br/><br/><span class="hl-4">const</span><span class="hl-1"> </span><span class="hl-5">colors</span><span class="hl-1"> = { </span><span class="hl-2">ok:</span><span class="hl-1"> </span><span class="hl-3">&#39;#16a34a&#39;</span><span class="hl-1">, </span><span class="hl-2">slow:</span><span class="hl-1"> </span><span class="hl-3">&#39;#d97706&#39;</span><span class="hl-1">, </span><span class="hl-2">down:</span><span class="hl-1"> </span><span class="hl-3">&#39;#dc2626&#39;</span><span class="hl-1"> }</span><br/><br/><span class="hl-4">const</span><span class="hl-1"> </span><span class="hl-5">nodes</span><span class="hl-1"> = </span><span class="hl-2">services</span><span class="hl-1">.</span><span class="hl-6">map</span><span class="hl-1">((</span><span class="hl-2">service</span><span class="hl-1">) </span><span class="hl-4">=&gt;</span><span class="hl-1"> ({</span><br/><span class="hl-1">  </span><span class="hl-2">id:</span><span class="hl-1"> </span><span class="hl-2">service</span><span class="hl-1">.</span><span class="hl-2">id</span><span class="hl-1">,</span><br/><span class="hl-1">  </span><span class="hl-2">label:</span><span class="hl-1"> </span><span class="hl-2">service</span><span class="hl-1">.</span><span class="hl-2">name</span><span class="hl-1">,</span><br/><span class="hl-1">  </span><span class="hl-2">data:</span><span class="hl-1"> </span><span class="hl-2">service</span><span class="hl-1">,</span><br/><span class="hl-1">  </span><span class="hl-2">attributes:</span><span class="hl-1"> {</span><br/><span class="hl-1">    </span><span class="hl-2">[</span><span class="hl-5">GRAPHORA_STYLE_ATTRIBUTE</span><span class="hl-2">]:</span><span class="hl-1"> { </span><span class="hl-2">fill:</span><span class="hl-1"> </span><span class="hl-2">colors</span><span class="hl-1">[</span><span class="hl-2">service</span><span class="hl-1">.</span><span class="hl-2">status</span><span class="hl-1">] }</span><br/><span class="hl-1">  }</span><br/><span class="hl-1">}))</span>
+</code><button type="button">Copy</button></pre>
+
+<p><a href="../media/common-tasks.md">Common tasks</a> also shows how to highlight
+neighbors, center a node, switch to dark mode and download a PNG.</p>
 <h2 id="choose-a-layout" class="tsd-anchor-link">Choose a layout<a href="#choose-a-layout" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h2>
 <p>Install <code>@graphspotlight/layouts@alpha</code> and pass a layout:</p>
 <pre><code class="tsx"><span class="hl-0">import</span><span class="hl-1"> { </span><span class="hl-2">createHierarchicalLayout</span><span class="hl-1"> } </span><span class="hl-0">from</span><span class="hl-1"> </span><span class="hl-3">&#39;@graphspotlight/layouts&#39;</span><br/><br/><span class="hl-4">const</span><span class="hl-1"> </span><span class="hl-5">layout</span><span class="hl-1"> = </span><span class="hl-6">createHierarchicalLayout</span><span class="hl-1">()</span><br/><br/><span class="hl-11">&lt;</span><span class="hl-10">Graph</span><br/><span class="hl-1">  </span><span class="hl-12">graph</span><span class="hl-1">=</span><span class="hl-4">{</span><span class="hl-2">graph</span><span class="hl-4">}</span><br/><span class="hl-1">  </span><span class="hl-12">layout</span><span class="hl-1">=</span><span class="hl-4">{</span><span class="hl-2">layout</span><span class="hl-4">}</span><br/><span class="hl-1">  </span><span class="hl-12">fitToViewOnLayout</span><span class="hl-1">=</span><span class="hl-4">{</span><span class="hl-13">{ </span><span class="hl-2">padding:</span><span class="hl-13"> </span><span class="hl-9">24</span><span class="hl-13">, </span><span class="hl-2">extent:</span><span class="hl-13"> </span><span class="hl-3">&#39;rendered&#39;</span><span class="hl-13"> }</span><span class="hl-4">}</span><br/><span class="hl-1">  </span><span class="hl-12">style</span><span class="hl-1">=</span><span class="hl-4">{</span><span class="hl-13">{ </span><span class="hl-2">width:</span><span class="hl-13"> </span><span class="hl-3">&#39;100%&#39;</span><span class="hl-13">, </span><span class="hl-2">height:</span><span class="hl-13"> </span><span class="hl-9">400</span><span class="hl-13"> }</span><span class="hl-4">}</span><br/><span class="hl-11">/&gt;</span>
@@ -57,14 +68,14 @@ The <a href="../media/react.md">React guide</a> covers styling, events
 and data updates, and the <a href="../media/README-1.md">React examples</a>
 show complete apps.</p>
 <h2 id="keep-positions-when-data-changes" class="tsd-anchor-link">Keep positions when data changes<a href="#keep-positions-when-data-changes" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h2>
-<p>For filtered or otherwise derived graph props, opt into spatial-memory updates:</p>
+<p>To add, remove or filter nodes without moving the others, set the update policy:</p>
 <pre><code class="tsx"><span class="hl-11">&lt;</span><span class="hl-10">Graph</span><span class="hl-1"> </span><span class="hl-12">graph</span><span class="hl-1">=</span><span class="hl-4">{</span><span class="hl-2">visibleGraph</span><span class="hl-4">}</span><span class="hl-1"> </span><span class="hl-12">layout</span><span class="hl-1">=</span><span class="hl-4">{</span><span class="hl-2">layout</span><span class="hl-4">}</span><span class="hl-1"> </span><span class="hl-12">graphUpdatePolicy</span><span class="hl-1">=</span><span class="hl-3">&quot;preserve&quot;</span><span class="hl-1"> </span><span class="hl-11">/&gt;</span>
 </code><button type="button">Copy</button></pre>
 
-<p>With <code>preserve</code>, graph prop changes retain positions by normalized node ID and
+<p>The first data is still arranged and fitted. With <code>preserve</code>, later graph prop changes retain positions by normalized node ID and
 leave the viewport unchanged. Incoming finite <code>node.position</code> values remain
-authoritative. Newly seen nodes receive deterministic positions near known
-neighbors. The cache lives only for the mounted component instance and survives
+authoritative. New nodes appear next to their neighbors, without
+covering other nodes. The cache lives only for the mounted component instance and survives
 renderer recreation; call <code>ref.current?.clearPositionMemory()</code> to clear it.
 Changing the <code>layout</code> prop or calling <code>runLayout()</code> remains an explicit relayout,
 and controlled <code>viewport</code> props remain authoritative. Omitting the policy keeps
@@ -171,6 +182,7 @@ the <a href="_graphspotlight_interactions.html#drag-cancellation-live-data-and-r
 <li><a href="#install"><span>Install</span></a></li>
 <li><a href="#draw-a-graph"><span>Draw a graph</span></a></li>
 <li><a href="#add-a-list-for-keyboard-and-screen-reader-users"><span>Add a list for keyboard and screen reader users</span></a></li>
+<li><a href="#color-nodes-by-data"><span>Color nodes by data</span></a></li>
 <li><a href="#choose-a-layout"><span>Choose a layout</span></a></li>
 <li><a href="#keep-positions-when-data-changes"><span>Keep positions when data changes</span></a></li>
 <li><a href="#html-nodes-and-result-lists"><span>HTML nodes and result lists</span></a></li>

@@ -1,8 +1,7 @@
 # Getting started
 
-Draw three connected services, select a dependency and add a fourth service
-without losing the selection. Both quickstarts use the same data and take you
-to the same result.
+Install a package, draw a small service map and replace the data with your own.
+The quickstarts use the same data and take you to the same result.
 
 ## Choose a quickstart
 
@@ -17,10 +16,9 @@ Vue, Svelte and Angular have their own components. See the
 
 ## Install the packages
 
-[Install the npm alpha and run a starter](./isolated-consumers.md#run-the-starter-in-a-new-project).
-All 23 SDK packages are available as `0.1.0-alpha.1` under `@alpha`. The
-installation guide also covers npm and pnpm, TypeScript settings, server
-rendering and workers. If you received a private preview, use the
+Each quickstart begins with its install command. The
+[installation guide](./isolated-consumers.md) lists every way to install
+GraphSpotlight. All 23 SDK packages are available as `0.1.0-alpha.1` under `@alpha`. It also covers pnpm, TypeScript settings, server rendering and workers. If you received a private preview, use the
 [matching tarball instructions](./isolated-consumers.md#install-a-supplied-preview-in-your-app).
 
 ## What GraphSpotlight does for you
@@ -36,8 +34,10 @@ parts, and [project status](../project-status.md) lists the current limits.
    the [React version](./react-payments.md).
 2. [Choose a layout](../guides/layouts.md) that fits the structure of your data.
 3. [Style nodes and edges](../guides/styling.md) from fields in your records.
-4. [Handle clicks, selection and dragging](../guides/interactions.md).
-5. [Browse the examples](../examples/) or
+4. [Look up a common task](../guides/common-tasks.md), such as highlighting
+   neighbors or downloading a PNG.
+5. [Handle clicks, selection and dragging](../guides/interactions.md).
+6. [Browse the examples](../examples/) or
    [open the dependency explorer](../../react/explorer/index.html).
 
 Still choosing a library? [Compare graph libraries](../compare/). Working with a
