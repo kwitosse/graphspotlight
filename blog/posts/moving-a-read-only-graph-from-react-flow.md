@@ -58,7 +58,9 @@ function arrange(nodes: Node<Service>[], edges: Edge[]) {
   })
 }
 
-// In the component:
+// In the component. The details below the graph show this node.
+const selected = nodes.find((node) => node.selected)
+
 return (
   <ReactFlow
     nodes={nodes}
@@ -66,9 +68,6 @@ return (
     onNodesChange={onNodesChange}
     onEdgesChange={onEdgesChange}
     defaultEdgeOptions={defaultEdgeOptions}
-    onNodeClick={(_event, node) =>
-      setDetails(`${node.data.label}: ${node.data.status}`)
-    }
     nodesConnectable={false}
     fitView
   />
@@ -115,7 +114,7 @@ return (
 
 `fromReactFlow` is a short function you copy into your app. It moves `data.label` to `label` and leaves positions out unless you ask for them. React Flow stores a node's top left corner by default and GraphSpotlight its center, so the function converts that too. The [migration guide](/docs/migrations/react-flow.html) has it, along with both complete files.
 
-One detail applies to both libraries: open the details panel from the selection callback. `onNodeClick` doesn't run when someone selects a node with the keyboard. Our React Flow example has that gap, and React Flow's own `onSelectionChange` closes it.
+One detail applies to both libraries: let the details follow the selection, not the click. In React Flow, `onNodeClick` doesn't run when someone selects a node with the keyboard, but the node's `selected` value changes either way.
 
 ## What happens when a node arrives
 
