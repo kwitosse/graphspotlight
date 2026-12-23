@@ -9,8 +9,8 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@graphspotlight/layouts": "alpha",
-    "@graphspotlight/react": "alpha",
+    "@graphspotlight/layouts": "latest",
+    "@graphspotlight/react": "latest",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
   },

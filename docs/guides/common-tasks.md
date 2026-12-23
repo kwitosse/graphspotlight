@@ -32,7 +32,7 @@ const styleRules: GraphStyleRules<Service> = {
 <Graph graph={graph} styleRules={styleRules} style={{ height: 400 }} />
 ```
 
-Install `@graphspotlight/engine@alpha` for the type. With an engine, call
+Install `@graphspotlight/engine` for the type. With an engine, call
 `engine.setStyleRules(styleRules)`. See
 [style rules](./styling.md#apply-ordered-rules-without-changing-graph-data) for
 their order, and [scales and legends](../concepts/style-scales.md) for value

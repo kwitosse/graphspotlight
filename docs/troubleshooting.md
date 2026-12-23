@@ -17,8 +17,8 @@ pnpm exec vite examples/vanilla/basic \
 
 Use `examples/react/vite.config.ts` for a React example. For an app outside
 the checkout, follow the [npm alpha instructions](getting-started/isolated-consumers.md#run-the-starter-in-a-new-project).
-On E404, use `npm view @graphspotlight/core@alpha version` to check whether your
-configured registry resolves the tag. For a private tarball install, check that
+On E404, use `npm view @graphspotlight/core version` to check whether your
+configured registry has the package. For a private tarball install, check that
 all required tarballs come from the same revision and were installed together.
 
 ## The Canvas is blank or has the wrong size

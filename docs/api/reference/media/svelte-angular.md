@@ -28,6 +28,10 @@ inputs and works with zoneless change detection.
 
 [Open the Angular example](../../angular/basic/index.html).
 
+Both components accept `styleRules`, `viewFilters` and `edgeAnchors`, as in
+[React](react.md#style-filter-and-open-nodes). A double click on a node calls
+`onnodeDoubleClick` in Svelte and emits `nodeDoubleClick` in Angular.
+
 Both components include [a hidden list of the nodes and edges](./accessibility-and-input.md#built-in-item-list)
 for keyboard and screen reader users. Set `itemList` to translate its texts or
 to turn it off.

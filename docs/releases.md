@@ -1,6 +1,6 @@
 # Releases
 
-The public npm alpha is `0.1.0-alpha.1`. Install with the `alpha` tag using the
+The public npm alpha is `0.1.0-alpha.1`. Install it with the
 [starter guide](getting-started/isolated-consumers.md#run-the-starter-in-a-new-project).
 That package family was built from revision
 `e4fbdb0ac80ab057e0436f631a507152caa09139`. The examples and docs also record
@@ -100,7 +100,8 @@ A retained archive from a private rehearsal stays private.
 The manual workflow `.github/workflows/publish-npm.yml` publishes the family with
 npm [trusted publishing](https://docs.npmjs.com/trusted-publishers), which adds a
 provenance attestation to every package. No npm token is stored in GitHub. Each
-package must once allow this workflow as its trusted publisher.
+package must once allow this workflow as its trusted publisher. Every version is
+published under `latest`, so an install without a tag gets the newest version.
 
 1. Build and review a candidate from the exact `main` commit with
    `--public-release`. Review source, licenses and installed-consumer evidence.
@@ -108,7 +109,7 @@ package must once allow this workflow as its trusted publisher.
 3. Dispatch the workflow on `main` with the version, that commit and the SHA-256
    of the reviewed `CONTENT-SHA256` file. A different commit or different package
    contents stop the run before anything is published.
-4. Check the `alpha` tag, integrity and provenance on npm, then update the
+4. Check the `latest` tag, integrity and provenance on npm, then update the
    published state and docs as described above.
 
 The build job checks the archives in installed consumers. A separate job, which

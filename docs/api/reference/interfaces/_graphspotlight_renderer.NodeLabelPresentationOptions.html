@@ -15,7 +15,7 @@
 <div class="tsd-comment tsd-typography"><p>Readability of node labels against edges, node outlines and rings.</p>
 </div></section>
 <div class="tsd-signature"><span class="tsd-signature-keyword">interface</span> <span class="tsd-kind-interface">NodeLabelPresentationOptions</span> <span class="tsd-signature-symbol">{</span><br/>    <a class="tsd-kind-property" href="#avoidnodeoverlap">avoidNodeOverlap</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">boolean</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#edgelabelgap">edgeLabelGap</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#halowidth">haloWidth</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#nodegap">nodeGap</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#sizetonode">sizeToNode</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">boolean</span> <span class="tsd-signature-symbol">|</span> <a href="_graphspotlight_renderer.NodeLabelSizeOptions.html" class="tsd-signature-type tsd-kind-interface">NodeLabelSizeOptions</a><span class="tsd-signature-symbol">;</span><br/><span class="tsd-signature-symbol">}</span></div>
-<section class="tsd-panel tsd-hierarchy" data-refl="17174">
+<section class="tsd-panel tsd-hierarchy" data-refl="17812">
 <h4>Hierarchy (<a href="../hierarchy.html#@graphspotlight/renderer.NodeLabelPresentationOptions">View Summary</a>)</h4>
 <ul class="tsd-hierarchy">
 <li class="tsd-hierarchy-item"><span class="tsd-hierarchy-target">NodeLabelPresentationOptions</span>
@@ -57,7 +57,7 @@ Authored offsets, rotations, anchors and placement mode take precedence.</p>
 <div class="tsd-signature"><span class="tsd-kind-property">haloWidth</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span></div>
 <div class="tsd-comment tsd-typography"><p>Total width in CSS pixels of the background-colored text halo that keeps
 edges and outlines from running through glyphs. <code>0</code> disables it. Defaults
-to <code>max(2, fontSize / 5)</code> on node labels and <code>max(3, fontSize / 3)</code> on edge labels.</p>
+to <code>max(4, fontSize / 2.4)</code> on node labels and <code>max(3, fontSize / 3)</code> on edge labels.</p>
 </div></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="nodegap"><code class="tsd-tag">Optional</code> <code class="tsd-tag">Readonly</code><span>node<wbr/>Gap</span><a href="#nodegap" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
@@ -65,7 +65,7 @@ to <code>max(2, fontSize / 5)</code> on node labels and <code>max(3, fontSize / 
 <div class="tsd-comment tsd-typography"><p>CSS-pixel gap between a node's outer stroke edge and its default
 below-node label in <code>all</code>/<code>automatic</code> modes. Reserve room here for
 application selection/focus rings. <code>placement</code> mode uses <code>placementGap</code>.
-Default: <code>max(5, fontSize * 0.4)</code>.</p>
+Default: <code>max(6, fontSize * 0.75)</code>.</p>
 </div></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="sizetonode"><code class="tsd-tag">Optional</code> <code class="tsd-tag">Readonly</code><span>size<wbr/>To<wbr/>Node</span><a href="#sizetonode" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>

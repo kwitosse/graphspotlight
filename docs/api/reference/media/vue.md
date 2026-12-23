@@ -10,7 +10,7 @@ while the app owns data, selection state and the surrounding UI.
 ## Install
 
 ```sh
-npm install @graphspotlight/vue@alpha @graphspotlight/layouts@alpha
+npm install @graphspotlight/vue @graphspotlight/layouts
 ```
 
 ## Minimal usage

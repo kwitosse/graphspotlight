@@ -8,7 +8,7 @@ grid and constrained DAG layouts. They run in the browser and in Node.js.
 ## Install
 
 ```sh
-npm install @graphspotlight/layouts@alpha
+npm install @graphspotlight/layouts
 ```
 
 Using React? Start with
