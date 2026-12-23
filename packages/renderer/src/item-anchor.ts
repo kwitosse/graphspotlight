@@ -1,7 +1,7 @@
 import type { GraphItemAnchor, RenderNode } from './contract.js'
 import { flattenEdgePath, isTransparentEdgePaint } from './edge-crossings.js'
 import type { EdgePathGeometry } from './edge-geometry.js'
-import { nodeExtent } from './node-shapes.js'
+import { nodeExtent, paintedNodeShape } from './node-shapes.js'
 import {
   worldToScreen,
   type ScreenPoint,
@@ -66,7 +66,7 @@ export function visibleNodeAnchor(
     return undefined
   if (!hasFill && stroke === 0) return null
 
-  const shape = node.boundary === 'rectangle' ? 'square' : node.style.shape
+  const shape = paintedNodeShape(node)
   const diamond = shape === 'diamond'
   const padding = diamond ? stroke * Math.SQRT2 : stroke
   const corner =

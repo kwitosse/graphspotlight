@@ -1,7 +1,32 @@
-# Use GraphSpotlight in an existing React app
+# Use GraphSpotlight with an AI assistant
 
-Start here if you are adding GraphSpotlight to an app and have only the installed
-packages, not the GraphSpotlight source checkout. No MCP server is needed.
+Claude, Cursor, Copilot and similar assistants write better code when they can
+read the current API. GraphSpotlight is young, so a model that relies on memory
+invents component names and props.
+
+## Give the assistant the guide
+
+One file holds the rules, two complete starters and copyable recipes. Use the
+way that fits your assistant:
+
+- **It can read your project:** `@graphspotlight/react`, `@graphspotlight/vue`
+  and `@graphspotlight/engine` contain the guide for the installed version as
+  `GUIDE.md`. Add this line to the instructions file of your project, for
+  example `AGENTS.md`, `CLAUDE.md` or a Cursor rule:
+
+  ```md
+  Before you write GraphSpotlight code, read
+  node_modules/@graphspotlight/react/GUIDE.md.
+  ```
+
+- **It can only open links or read pasted text:** use
+  [llms-full.txt](https://graphspotlight.dev/llms-full.txt). It has the same
+  content for the version on this website.
+- **It looks up documentation by itself:**
+  [llms.txt](https://graphspotlight.dev/llms.txt) is the short index.
+
+The rest of this page is for an assistant that adds GraphSpotlight to an
+existing React app. No MCP server is needed.
 
 ## Install the npm alpha
 

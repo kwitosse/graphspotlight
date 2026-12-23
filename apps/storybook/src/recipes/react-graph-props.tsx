@@ -88,7 +88,11 @@ export function ServiceMap() {
   )
 
   function savePng() {
-    const image = map.current?.exportImage({ pixelRatio: 2 })
+    const image = map.current?.exportImage({
+      scope: 'graph',
+      scale: 'fit',
+      pixelRatio: 2
+    })
     if (!image) return
     const link = document.createElement('a')
     link.href = image.dataUrl

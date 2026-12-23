@@ -1,0 +1,32 @@
+## Before you write code
+
+- The React component is `Graph` from `@graphspotlight/react`. There is no
+  `GraphSpotlight`, `GraphCanvas` or `ReactGraph` component.
+- Data is `{ nodes, edges }`. A node has `id`, `label` and your record in
+  `data`. A fixed place is `position: { x, y }`, not `x` and `y` on the node.
+  An edge has `id`, `source`, `target` and `directed: true` for an arrow.
+- Nodes and edges have no `color`, `size`, `width` or `type` field. Style them
+  with `styleRules`, or with the style attribute shown under "Draw nodes as
+  cards".
+- Every node ID is unique, and every `source` and `target` names an existing
+  node. Otherwise the graph is rejected with an error that names the edge.
+- The graph fills its element. Give it a height, or it stays blank.
+- Create `graph`, `layout`, `styleRules`, `viewFilters`, `theme` and `visuals`
+  outside the component or with `useMemo`. An object literal in JSX is new on
+  every render and can arrange the graph again.
+- Set `graphUpdatePolicy="preserve"` when data is added later or the theme
+  switches. Without it, a new `graph` object arranges and frames everything
+  again.
+- To hide nodes, use `viewFilters` instead of a smaller `graph`. Hidden nodes
+  come back in the same place.
+- Layouts are functions from `@graphspotlight/layouts`:
+  `createForceLayout()`, `createHierarchicalLayout({ direction: 'LR' })`
+  (`'TB'`, `'BT'`, `'LR'` or `'RL'`), `createTreeLayout()`,
+  `createRadialLayout()`, `createCircularLayout()` and `createGridLayout()`.
+  Without a layout, React arranges the nodes with a force layout.
+- Without React, `createGraphEngine` holds the graph, `CanvasGraphRenderer`
+  draws it, and `attachGraphInput` adds pan, zoom, drag and selection.
+  `engine.setInteractionState` replaces the whole state, so spread
+  `engine.getInteractionState()` into it.
+- Names that start with `GRAPHORA_` are current constants, not leftovers.
+- Import only from the package name, never from `/dist/` or `/src/`.

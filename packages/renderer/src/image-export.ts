@@ -33,8 +33,11 @@ export function resolveImageExportOptions(
   if (options.scale !== undefined) {
     if (scope === 'viewport')
       throw new TypeError('Image scale requires graph or selection scope.')
-    if (!Number.isFinite(options.scale) || options.scale <= 0)
-      throw new RangeError('Image scale must be finite and positive.')
+    if (
+      options.scale !== 'fit' &&
+      (!Number.isFinite(options.scale) || options.scale <= 0)
+    )
+      throw new RangeError("Image scale must be 'fit' or finite and positive.")
   }
   if (
     !Number.isFinite(pixelRatio) ||
@@ -167,11 +170,38 @@ export function selectImageExportSnapshot<N, E>(
   })
 }
 
+/** Finds the largest scale up to 1 whose measured crop fits the limits. */
+export function fitImageExportScale(
+  boundsAt: (scale: number) => ScreenBounds | null,
+  options: ResolvedImageExportOptions
+): number {
+  let scale = 1
+  // Labels and strokes do not shrink with the graph, so measure again.
+  for (let attempt = 0; attempt < 12; attempt += 1) {
+    const bounds = boundsAt(scale)
+    if (bounds === null) break
+    const width =
+      (Math.ceil(bounds.maxX - bounds.minX + options.padding * 2) + 1) *
+      options.pixelRatio
+    const height =
+      (Math.ceil(bounds.maxY - bounds.minY + options.padding * 2) + 1) *
+      options.pixelRatio
+    const factor = Math.min(
+      options.maxDimension / width,
+      options.maxDimension / height,
+      Math.sqrt(options.maxPixels / (width * height))
+    )
+    if (factor >= 1) break
+    scale *= factor * 0.99
+  }
+  return scale
+}
+
 export function planImageExport<N, E>(
   snapshot: RenderSnapshot<N, E>,
   bounds: ScreenBounds | null,
   options: ResolvedImageExportOptions,
-  limitError = 'Bitmap export exceeds dimension/pixel allocation limits; reduce pixelRatio or choose a smaller scope.'
+  limitError = "Bitmap export exceeds dimension/pixel allocation limits; reduce pixelRatio, choose a smaller scope or export the graph with scale: 'fit'."
 ) {
   const graph = options.scope !== 'viewport'
   const displayWidth = graph

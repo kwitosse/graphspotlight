@@ -170,7 +170,7 @@ export function writeNodeInstances(
     out[i++] = extent.x * scale
     out[i++] = extent.y * scale
     out[i++] =
-      node.boundary === 'rectangle'
+      node.boundary === 'rectangle' && style.shape !== 'rounded-rect'
         ? NODE_SHAPE_CODES.rectangle
         : NODE_SHAPE_CODES[style.shape ?? 'circle']
     out[i++] = Math.max(0, style.strokeWidth)

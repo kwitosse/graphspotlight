@@ -78,6 +78,7 @@ import {
   type GraphNodeDoubleClickEvent,
   type GraphItemListHandle,
   type GraphItemListOptions,
+  type GraphListItem,
   type GraphPointerInput,
   type GraphRegionEvent,
   type HoverState,
@@ -138,6 +139,17 @@ export type GraphSelectionInput = SelectionStateInput
 export type GraphSelectionState = SelectionState
 export type GraphHoverTarget = HoverTarget
 export type { GraphItemListOptions }
+// Types that the props use, so that an app needs no second import.
+export type {
+  GraphEngineFitOptions,
+  GraphId,
+  GraphImageExportOptions,
+  GraphLayout,
+  GraphListItem,
+  GraphStyleRules,
+  GraphViewFilter,
+  RawGraph
+}
 export type GraphUpdatePolicy = 'relayout' | 'preserve'
 
 export interface GraphNodeClickEvent<
@@ -194,12 +206,23 @@ export type GraphContextMenuEvent<
 type FromGraph<Data> = [Data][Data extends unknown ? 0 : never]
 
 export interface GraphProps<NodeData = unknown, EdgeData = unknown> {
+  /**
+   * Nodes with a unique `id`, edges with `source` and `target`. Your own record
+   * goes in `data`. Keep the reference stable: a new object loads the data again.
+   */
   readonly graph: RawGraph<NodeData, EdgeData>
+  /**
+   * What a new `graph` object does. `relayout`, the default, arranges and frames
+   * the graph again. `preserve` keeps the camera, the selection and all known
+   * positions, and places new nodes next to their neighbors. Use it for live
+   * data and for apps that switch the theme.
+   */
   readonly graphUpdatePolicy?: GraphUpdatePolicy
   /**
    * Positions the nodes. When omitted and no node has a position, a force
    * layout arranges the graph so that nodes do not stack at the origin.
-   * Pass `null` to leave placement to the application.
+   * Pass `null` to leave placement to the application. Create the layout
+   * outside the component or with `useMemo`.
    */
   readonly layout?: GraphLayout<FromGraph<NodeData>, FromGraph<EdgeData>> | null
   readonly layoutOptions?: GraphEngineLayoutOptions
@@ -210,6 +233,11 @@ export interface GraphProps<NodeData = unknown, EdgeData = unknown> {
    * `viewport` or `defaultViewport` always wins there.
    */
   readonly fitToViewOnLayout?: boolean | GraphEngineFitOptions
+  /**
+   * Colors and fonts, for example `GRAPHORA_DARK_THEME` from
+   * `@graphspotlight/renderer`. Set `graphUpdatePolicy="preserve"` to keep the
+   * camera and positions when it changes.
+   */
   readonly theme?: RenderThemeInput
   /**
    * Styles nodes, edges and labels from their data. Changes apply in place.
@@ -240,6 +268,7 @@ export interface GraphProps<NodeData = unknown, EdgeData = unknown> {
   /** Custom visuals for the default Canvas renderer. */
   readonly visuals?: CanvasVisualsOptions<NodeData, EdgeData>
   readonly rendererFactory?: GraphRendererFactory<NodeData, EdgeData>
+  /** Give the graph a height here or with `style`. Without one it stays blank. */
   readonly className?: string
   readonly style?: React.CSSProperties
   readonly ariaLabel?: string
@@ -276,6 +305,7 @@ export interface GraphProps<NodeData = unknown, EdgeData = unknown> {
     event: GraphNodeDoubleClickEvent<NodeData>
   ) => void
   readonly onEdgeClick?: (event: GraphEdgeClickEvent<EdgeData>) => void
+  /** A click on the empty background. */
   readonly onCanvasClick?: (event: GraphCanvasClickEvent) => void
   /** Requests host-owned actions. Call `nativeEvent.preventDefault()` to suppress the browser menu. */
   readonly onContextMenu?: (

@@ -198,6 +198,11 @@ export function fitViewportToNode(
   )
 }
 
+/**
+ * Zooms until the node fills the view. To center a node and keep the graph
+ * readable, call `engine.animateViewport({ center: node.position, zoom: 1.2 })`
+ * or pass a `maxZoom`.
+ */
 export function focusViewportOnNode(
   viewport: ViewportState,
   input: FitNodeInput,

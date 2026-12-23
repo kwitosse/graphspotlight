@@ -232,6 +232,19 @@ describe('built-in shape registry', () => {
       }
     }
   )
+  it('keeps round corners on a node with its own size', () => {
+    const sized = (shape: BuiltInNodeShape) => ({
+      ...node(shape),
+      boundary: 'rectangle' as const,
+      size: { width: 150, height: 56 }
+    })
+    const corner = { x: 74, y: 27 }
+    expect(nodeContains(sized('rounded-rect'), corner)).toBe(false)
+    expect(nodeContains(sized('rounded-rect'), { x: 74, y: 0 })).toBe(true)
+    // Every other shape still fills the declared size.
+    expect(nodeContains(sized('circle'), corner)).toBe(true)
+    expect(nodeContains(sized('diamond'), corner)).toBe(true)
+  })
   it('clips non-square rounded rectangles and handles zero-area boundaries', () => {
     const rounded = {
       ...node('rounded-rect'),

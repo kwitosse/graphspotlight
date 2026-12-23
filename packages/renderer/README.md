@@ -82,9 +82,9 @@ console.log(image.width, image.height, image.backgroundColor)
 This exports the current viewport from the Canvas backing store. `width` and
 `height` are backing-pixel dimensions, `displayWidth` and `displayHeight` are
 CSS-pixel dimensions, and `pixelRatio` records the ratio used for the backing
-store. The background is the rendered snapshot theme background. Full-graph
-export is intentionally deferred until GraphSpotlight has a graph-fitting capture
-pipeline that can render offscreen without disturbing the live viewport.
+store. The background is the rendered snapshot theme background. To export the
+whole graph, pass `{ scope: 'graph', scale: 'fit', pixelRatio: 2 }`. It renders
+offscreen and leaves the live viewport alone.
 
 Edge, arrow, and label behavior:
 
@@ -104,8 +104,8 @@ Edge, arrow, and label behavior:
 Drawing, labels, arrow direction, and picking share the same derived route.
 Derivation never modifies graph records or the renderer snapshot.
 
-Labels retain the compatible draw-all default. Applications can opt into
-zoom-aware collision suppression:
+By default, labels that would cover each other are hidden until you zoom in.
+Pass `labels: { mode: 'all' }` to draw all of them, or tune the automatic mode:
 
 ```ts
 const renderer = new CanvasGraphRenderer({

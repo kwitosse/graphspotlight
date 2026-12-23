@@ -6,6 +6,11 @@ data, the detail panel and the business logic.
 
 [Website](https://graphspotlight.dev/) · [Docs](https://graphspotlight.dev/docs/) · [Examples](https://graphspotlight.dev/gallery/) · [GitHub](https://github.com/kwitosse/graphspotlight)
 
+Writing code with an AI assistant? Point it to `GUIDE.md` in this package. It
+holds the rules, complete starters and copyable recipes for the installed
+version: node colors, edge widths, detail panels, filters, cards, collapsible
+branches, live data, dark mode and PNG export.
+
 ## Install
 
 ```sh
@@ -97,28 +102,41 @@ choice replaces the selection like a click on the graph. Pass `edges={false}` to
 list only nodes. Search also covers the texts and numbers in `data`, or the text
 that `searchText` returns.
 
-## Color nodes by data
+## Style nodes and edges by data
 
-Compute the style when you build the graph. Install
-`@graphspotlight/renderer` for the constant:
+Pass rules that read your record. Keep the object outside the component:
 
 ```tsx
-import { GRAPHORA_STYLE_ATTRIBUTE } from '@graphspotlight/renderer'
+import { Graph, type GraphStyleRules } from '@graphspotlight/react'
 
 const colors = { ok: '#16a34a', slow: '#d97706', down: '#dc2626' }
 
-const nodes = services.map((service) => ({
-  id: service.id,
-  label: service.name,
-  data: service,
-  attributes: {
-    [GRAPHORA_STYLE_ATTRIBUTE]: { fill: colors[service.status] }
-  }
-}))
+const styleRules: GraphStyleRules<Service, Call> = {
+  nodes: [
+    {
+      id: 'status',
+      appearance: (node) => ({
+        node: { fill: colors[node.data?.status ?? 'ok'] }
+      })
+    }
+  ],
+  edges: [
+    {
+      id: 'traffic',
+      appearance: (edge) => ({
+        edge: { strokeWidth: 1 + (edge.data?.requests ?? 0) / 150 }
+      })
+    }
+  ]
+}
+
+<Graph graph={graph} styleRules={styleRules} style={{ height: 400 }} />
 ```
 
-[Common tasks](../../docs/guides/common-tasks.md) also shows how to highlight
-neighbors, center a node, switch to dark mode and download a PNG.
+`GUIDE.md` in this package also shows how to highlight neighbors, center a node,
+draw cards, collapse a branch, switch to dark mode and download a PNG. The same
+recipes are on the website under
+[Common tasks](https://graphspotlight.dev/docs/guides/common-tasks.html).
 
 ## Choose a layout
 
