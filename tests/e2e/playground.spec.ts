@@ -34,6 +34,14 @@ test('text becomes a graph and a broken line keeps the last one', async ({
   await editor(page).fill('city,country,river\nBonn,Germany,Rhine')
   await page.getByLabel('From').selectOption('river')
   await expect(page.locator('.count')).toHaveText('2 nodes, 1 edge')
+
+  await editor(page).fill('')
+  await expect(page.locator('.count')).toHaveText('0 nodes, 0 edges')
+  for (const name of ['Look', 'Code', 'Data'])
+    await page.getByRole('tab', { name }).click()
+  await editor(page).fill('Web -> Orders')
+  await expect(page.locator('.count')).toHaveText('2 nodes, 1 edge')
+  await expect(page.locator('.graph canvas').first()).toBeVisible()
   expect(errors).toEqual([])
 })
 

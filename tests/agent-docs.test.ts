@@ -25,6 +25,7 @@ import * as React from 'react'
 import type { GraphEngine } from '@graphspotlight/engine'
 import type { CanvasGraphRenderer as Renderer } from '@graphspotlight/renderer'
 import type { GraphRef } from '@graphspotlight/react'
+import type { GraphLayout } from '@graphspotlight/layouts'
 declare global {
   interface Service { id: string; name: string; team: string; status: 'ok' | 'slow' | 'down' }
   interface Call { requests: number }
@@ -39,6 +40,7 @@ declare global {
   const more: ReadonlyGraph
   const engine: GraphEngine<Service, Call>
   const renderer: Renderer<Service, Call>
+  const layout: GraphLayout
   const container: HTMLElement
   const dark: boolean
   const team: string | undefined

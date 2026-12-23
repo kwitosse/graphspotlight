@@ -307,3 +307,27 @@ describe('collapsible trees', () => {
     expect(visible()).toEqual(['root', 'left'])
   })
 })
+
+describe('changed props', () => {
+  it('keeps the engine, the closed groups and the controls with a new theme', async () => {
+    const children = [
+      React.createElement(GraphControls, { key: 'controls' }),
+      React.createElement(GraphMinimap, { key: 'minimap' })
+    ]
+    const themed = (fill: string) => ({
+      children,
+      groups: shop,
+      theme: { label: { fill } }
+    })
+    await render(themed('#111111'))
+    await click('Shop')
+    const engine = ref.current!.getEngine()
+    const zoomIn = button('Zoom in')!
+    await render(themed('#eeeeee'))
+    expect(ref.current!.getEngine()).toBe(engine)
+    expect(visible()).toEqual(['Web', 'Shop'])
+    expect(button('Zoom in')).toBe(zoomIn)
+    expect(zoomIn.parentElement!.style.color).toBe('#eeeeee')
+    expect(container.querySelectorAll('[aria-label="Shop"]')).toHaveLength(1)
+  })
+})

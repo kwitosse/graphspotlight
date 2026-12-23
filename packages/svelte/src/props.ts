@@ -7,6 +7,8 @@ import type {
 } from '@graphspotlight/engine'
 import type {
   GraphItemListOptions,
+  GraphHoverEffectOptions,
+  GraphInputPolicy,
   GraphNodeDoubleClickEvent,
   SelectionState
 } from '@graphspotlight/interactions'
@@ -30,6 +32,17 @@ export interface GraphProps {
    * a filter reveals nodes without a position.
    */
   readonly viewFilters?: readonly GraphViewFilter[]
+  /** What input does, for example `{ wheelAction: 'page' }`. */
+  readonly interactive?: GraphInputPolicy
+  /** Show a pointer over nodes and edges. Defaults to true. */
+  readonly cursorFeedback?: boolean
+  /** Highlight the neighbors of the hovered node and dim everything else. */
+  readonly highlightNeighbors?: GraphHoverEffectOptions['highlightNeighbors']
+  /**
+   * Show a tooltip over the hovered node or edge. `true` shows its label. A
+   * function returns your own text or element, or null for no tooltip.
+   */
+  readonly tooltip?: GraphHoverEffectOptions['tooltip']
   readonly ariaLabel?: string
   /**
    * Visually hidden list of the nodes and edges for keyboard and screen reader

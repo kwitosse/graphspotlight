@@ -19,6 +19,8 @@ Not on npm yet.
 - Node labels stay visible down to a zoom of 0.35 instead of 0.65. They have a
   wider halo and sit slightly lower. `labels.minZoom`, `labels.haloWidth` and
   `labels.nodeGap` restore the earlier values.
+- The components show a pointer over nodes and edges and a grabbing cursor while
+  panning. `cursorFeedback: false` keeps the old cursor.
 - With `graphUpdatePolicy="preserve"`, added nodes are placed 72 instead of 56
   units from their neighbor.
 - `startInitialLayout` returns a handle with `finished` and `cancel()`.
@@ -32,6 +34,10 @@ Not on npm yet.
 - **Styling and filters:** the components accept `styleRules`, `viewFilters` and
   `edgeAnchors`, and report a double click on a node. React and Vue refs gain
   `centerOnNode` and `exportImage`.
+- **Hover:** `tooltip` shows details for a node or edge, and `highlightNeighbors`
+  emphasizes its surroundings. Both also follow keyboard focus in the item list.
+- **Mouse wheel:** `interactive={{ wheelAction: 'pan' }}` pans, and `'page'`
+  leaves the wheel to the page. The default stays `'zoom'`.
 - **Edges:** the shapes `curve-horizontal` and `curve-vertical` leave and enter
   nodes at their sides.
 - **Smaller download:** `SlimGraph` leaves out export, edge flow, style
@@ -46,6 +52,8 @@ Not on npm yet.
 
 **Fixed and faster**
 
+- An inline `layout`, `theme` or `interactionStyles` object no longer rebuilds
+  the graph and resets the view in React and Vue.
 - Graphs that use `@graphspotlight/renderer-webgl` respond to pointer and wheel
   input.
 - Panning, zooming and the first image need less work in large graphs.

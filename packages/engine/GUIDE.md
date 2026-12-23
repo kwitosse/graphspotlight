@@ -17,11 +17,11 @@ This file holds the rules, two complete starters and copyable recipes for this v
 - Every node ID is unique, and every `source` and `target` names an existing
   node. Otherwise the graph is rejected with an error that names the edge.
 - The graph fills its element. Give it a height, or it stays blank.
-- Create `graph`, `layout`, `styleRules`, `viewFilters`, `theme` and `visuals`
+- Create `graph`, `styleRules`, `viewFilters` and `visuals`
   outside the component or with `useMemo`. An object literal in JSX is new on
   every render and can arrange the graph again.
-- Set `graphUpdatePolicy="preserve"` when data is added later or the theme
-  switches. Without it, a new `graph` object arranges and frames everything
+- Set `graphUpdatePolicy="preserve"` when data is added later.
+  Without it, a new `graph` object arranges and frames everything
   again.
 - To hide nodes, use `viewFilters` instead of a smaller `graph`. Hidden nodes
   come back in the same place.
@@ -35,6 +35,8 @@ This file holds the rules, two complete starters and copyable recipes for this v
   (`'TB'`, `'BT'`, `'LR'` or `'RL'`), `createTreeLayout()`,
   `createRadialLayout()`, `createCircularLayout()` and `createGridLayout()`.
   Without a layout, React arranges the nodes with a force layout.
+- `<Graph>` has `tooltip` and `highlightNeighbors` for hovered items. For a
+  graph inside a scrolling page, set `interactive={{ wheelAction: 'page' }}`.
 - Without React, `createGraphEngine` holds the graph, `CanvasGraphRenderer`
   draws it, and `attachGraphInput` adds pan, zoom, drag and selection.
   `engine.setInteractionState` replaces the whole state, so spread
@@ -91,7 +93,7 @@ import { createHierarchicalLayout } from '@graphspotlight/layouts'
 import { describe, graph } from './graph'
 import './style.css'
 
-// Keep the layout outside the component so that a render does not restart it.
+// The layout runs again only when its options change.
 const layout = createHierarchicalLayout()
 
 function App() {
@@ -192,9 +194,8 @@ Run `npm run dev` and click a service. The text below the graph names the
 services it calls. If the graph stays blank, check that the element has a
 height and that every node has a unique ID.
 
-Keep the graph, layout and theme objects outside the component or memoize
-them. A new graph object loads the data again, and a new layout or theme
-rebuilds the view.
+Keep the graph object outside the component or memoize it. A new graph object
+loads the data and arranges the nodes again.
 
 ## Your first TypeScript graph
 
@@ -451,8 +452,12 @@ const engine = createGraphEngine<Service>({ graph, renderer })
 
 ### Highlight the neighbors of a node
 
-Give the graph the nodes and edges to highlight. Everything else is dimmed while
-a highlight is set.
+To highlight neighbors while the pointer is over a node, set `highlightNeighbors`
+on `<Graph>` or in `attachGraphInput`. See
+[hover and mouse wheel](https://graphspotlight.dev/docs/concepts/react.html#hover-and-mouse-wheel).
+
+To highlight them after a click, give the graph the nodes and edges. Everything
+else is dimmed while a highlight is set.
 
 ```tsx
 import { useState } from 'react'
@@ -695,8 +700,7 @@ With an engine, `createGraphPositionMemory` does the same work. See
 
 ### Switch to dark mode
 
-Pass another theme. A new theme rebuilds the view, so add
-`graphUpdatePolicy="preserve"` to keep the camera, dragged nodes and selection:
+Pass another theme. The camera, dragged nodes and selection stay as they are:
 
 ```tsx
 import { Graph } from '@graphspotlight/react'
@@ -707,14 +711,14 @@ import {
 
 ;<Graph
   graph={graph}
-  graphUpdatePolicy="preserve"
   theme={dark ? GRAPHORA_DARK_THEME : GRAPHORA_LIGHT_THEME}
   style={{ height: 400 }}
 />
 ```
 
-With an engine, pass `theme` to `createGraphEngine` and create a new engine to
-change it. The built-in label color for highlighted nodes suits a light
+With an engine, call `engine.setTheme(theme)`.
+
+The built-in label color for highlighted nodes suits a light
 background. If you highlight nodes in dark mode, set a brighter one and keep the
 object outside the component:
 

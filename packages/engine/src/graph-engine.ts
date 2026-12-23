@@ -40,6 +40,7 @@ import {
   type ViewportState,
   type InteractionRenderState,
   type InteractionStyleInput,
+  type RenderThemeInput,
   type InteractionStyleMode,
   type ResolvedInteractionStyleSet,
   type ResolvedTheme,
@@ -69,6 +70,7 @@ import {
 import {
   defaultRenderScheduler,
   setStyleRules,
+  setTheme,
   refreshStyles,
   updateInteractionStyles,
   updateNodeMeasurements,
@@ -655,6 +657,21 @@ export class GraphEngine<
   getTheme(): ResolvedTheme {
     assertActive(this.state)
     return this.state.theme
+  }
+
+  /**
+   * Replace the theme without recreating the engine. Omitted fields use the SDK
+   * defaults. Node positions stay, so rerun the layout if node sizes changed.
+   * Returns false for an equivalent theme.
+   */
+  setTheme(theme?: RenderThemeInput): boolean {
+    return setTheme(this.state, theme)
+  }
+
+  /** Replace the layout that `runLayout` uses. This does not start a run. */
+  setLayout(layout?: GraphEngineLayout<NodeData, EdgeData>): void {
+    assertActive(this.state)
+    this.state.layout = layout
   }
 
   /** Read the immutable palette currently resolved for this engine. */

@@ -55,8 +55,9 @@ export function ServiceMap() {
 ```
 
 - Without a height, the graph stays blank.
-- Keep `graph` and `layout` outside the component or memoize them. A new layout
-  object rebuilds the view on every render.
+- Keep `graph` outside the component or memoize it. A new object reloads the data.
+  Built-in layouts and themes can be created inline. See
+  [change the layout or theme](#change-the-layout-or-theme).
 - `extent: 'rendered'` also makes room for the labels and the full size of the
   nodes. `fitToViewOnLayout` without options fits only the node centers, so
   outer nodes can be cut off.
@@ -247,6 +248,44 @@ const image = view.current?.exportImage({ scope: 'graph', padding: 32 })
 Pass `reducedMotion: true` to skip the animation for people who prefer less
 motion. HTML layers are not part of the image. See
 [bitmap export](bitmap-export.md) for all options.
+
+## Change the layout or theme
+
+A new `theme` or `interactionStyles` prop restyles the mounted graph. Zoom,
+selection and moved nodes stay as they are. The same is true for a built-in
+layout with unchanged options, so you can create it inline.
+
+- When the layout options change, the new layout runs. With
+  `graphUpdatePolicy="relayout"`, the default, it starts from the positions in
+  `graph`. With `"preserve"` it starts from the current ones.
+- Memoize layouts that take functions, such as `accessors` or `metric`, and your
+  own layouts. GraphSpotlight cannot compare functions, so a new layout object
+  runs again. A custom layout can set `configurationKey` to opt in.
+- To run the same layout again, call `ref.current.runLayout()`.
+- A theme that changes node sizes does not move nodes. Call `runLayout()` if you
+  need new spacing.
+- Keep `rendererFactory` stable. A new function replaces the renderer and
+  rebuilds the graph view.
+
+## Hover and mouse wheel
+
+```tsx
+<Graph
+  graph={graph}
+  tooltip
+  highlightNeighbors
+  interactive={{ wheelAction: 'page' }}
+/>
+```
+
+- `tooltip` shows the label of the hovered node or edge. Pass a function to
+  return your own content, or `null` for no tooltip.
+- `highlightNeighbors` highlights the neighbors of the hovered node and dims the
+  rest. Use `"outbound"` or `"inbound"` to follow one direction.
+- `wheelAction` sets what the mouse wheel does: `'zoom'` (default), `'pan'` or
+  `'page'`. See [mouse wheel and trackpad](interactions.md#mouse-wheel-and-trackpad).
+- The cursor changes over nodes and edges and while panning. Turn this off with
+  `cursorFeedback={false}` or set your own `style.cursor`.
 
 ## Current limits
 

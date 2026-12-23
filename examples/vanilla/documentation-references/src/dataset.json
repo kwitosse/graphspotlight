@@ -1,7 +1,7 @@
 {
   "provenance": {
     "repository": "https://github.com/kwitosse/graphspotlight",
-    "revision": "sha256:35f4cd2b0b1bfad1eca5a6a253c2be142ec12be585bb768852d43fa0bb7f395e",
+    "revision": "sha256:f320f383876c9d16c6016a6716e6b08bb141f3793752f4d7084d773cd09eef3d",
     "visibility": "Public source repository.",
     "license": "MIT",
     "licensePath": "graph-library/LICENSE",
@@ -32,12 +32,12 @@
       "id": "graph-library/docs/concepts/accessibility-and-input.md",
       "title": "Accessibility and input",
       "category": "concepts",
-      "bytes": 13532,
-      "sha256": "f8490b752f7d3bf8a55620d724df6dee538dd3699a1c9757d5db8d778a2c69d6",
+      "bytes": 13770,
+      "sha256": "2d6632b11c4d57e959d505bdd948a40115f259f3d33e7821c2eadf48f5a1837a",
       "exclusions": {
         "external": 1,
         "unsupported": 0,
-        "outsideCurated": 7
+        "outsideCurated": 8
       }
     },
     {
@@ -140,8 +140,8 @@
       "id": "graph-library/docs/getting-started/react.md",
       "title": "Your first React graph",
       "category": "getting-started",
-      "bytes": 5553,
-      "sha256": "1dc48e9331bc8adde91e9c3654917a21cf52b49b637ed2b09fe41650798b6a4c",
+      "bytes": 5510,
+      "sha256": "0f855ce2a6e48b0de40ec3f3cfe45380cf49fb01c1a27f52313c6c84eb05abc1",
       "exclusions": {
         "external": 1,
         "unsupported": 0,
@@ -164,8 +164,8 @@
       "id": "graph-library/docs/guides/dependency-explorer.md",
       "title": "Explore a dependency graph",
       "category": "guides",
-      "bytes": 6188,
-      "sha256": "a4d8288c2495a23e30ec9db2a59c7e6a8d9c109a33edd1754a96feead24704ed",
+      "bytes": 6185,
+      "sha256": "463b10ca31ec08a9d0abe81159abafeee6a7aa77a58d87bc6695e4a5c7ca87ea",
       "exclusions": {
         "external": 0,
         "unsupported": 2,

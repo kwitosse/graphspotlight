@@ -123,6 +123,10 @@ export class ForceLayout<
     }
   }
 
+  get configurationKey(): string | undefined {
+    return this.accessors ? undefined : JSON.stringify(this.options)
+  }
+
   run(
     snapshot: LayoutInput<NodeData, EdgeData>,
     context?: LayoutRunContext
