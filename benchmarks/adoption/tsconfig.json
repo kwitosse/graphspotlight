@@ -19,6 +19,9 @@
       "@graphspotlight/layouts/browser": [
         "../../packages/layouts/dist/browser.d.ts"
       ],
+      "@graphspotlight/layouts/runtime": [
+        "../../packages/layouts/dist/runtime.d.ts"
+      ],
       "@graphspotlight/renderer-webgl": [
         "../../packages/renderer-webgl/dist/index.d.ts"
       ],

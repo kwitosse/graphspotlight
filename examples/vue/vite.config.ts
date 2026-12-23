@@ -23,6 +23,10 @@ export default defineConfig({
         /index\.js$/,
         'browser.js'
       ),
+      '@graphspotlight/layouts/runtime': packageEntry('layouts').replace(
+        /index\.js$/,
+        'runtime.js'
+      ),
       '@graphspotlight/layouts': packageEntry('layouts'),
       '@graphspotlight/vue': packageEntry('vue'),
       '@graphspotlight/renderer': packageEntry('renderer')

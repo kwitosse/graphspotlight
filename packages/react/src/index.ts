@@ -114,7 +114,8 @@ import {
   type SelectionState,
   type SelectionStateInput
 } from '@graphspotlight/interactions'
-import { layoutsPackageName, type GraphLayout } from '@graphspotlight/layouts'
+import type { GraphLayout } from '@graphspotlight/layouts'
+import { layoutsPackageName } from '@graphspotlight/layouts/runtime'
 import {
   CanvasGraphRenderer,
   SlimCanvasGraphRenderer,
