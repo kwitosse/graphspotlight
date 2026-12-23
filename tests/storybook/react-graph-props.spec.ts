@@ -24,7 +24,7 @@ test('styles, filters and opens nodes through React props', async ({
   await expect.poll(() => red(page)).toBeGreaterThan(100)
 
   // The gateway is alone in the first column, at the left edge of the frame.
-  const map = page.getByRole('img', { name: 'Service map' })
+  const map = page.getByRole('group', { name: 'Service map' })
   const { width, height } = (await map.boundingBox())!
   for (let x = 40; x < width / 2; x += 12) {
     await map.dblclick({ position: { x, y: height / 2 } })
