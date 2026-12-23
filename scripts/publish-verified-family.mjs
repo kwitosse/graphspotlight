@@ -32,7 +32,7 @@ export async function publishVerifiedFamily(packages, lookup, publish) {
 }
 
 export async function prepareVerifiedFamily(directory, candidate) {
-  assert.equal(candidate.distTag, 'alpha')
+  assert.equal(candidate.distTag, 'latest')
   assert.match(candidate.revision, /^[0-9a-f]{40}$/)
   assert.ok(candidate.packages.length, 'Candidate package family is empty')
   const entries = new Map(

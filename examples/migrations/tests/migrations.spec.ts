@@ -1,0 +1,105 @@
+import { expect, test, type Page } from '@playwright/test'
+
+const slow = [217, 119, 6]
+const ok = [22, 163, 74]
+
+/** Count the pixels of a color on all canvases and find their center. */
+function paint(page: Page, color: number[]) {
+  return page.locator('.graph').evaluate((host, [red, green, blue]) => {
+    const found = { count: 0, x: 0, y: 0 }
+    const origin = host.getBoundingClientRect()
+    for (const canvas of host.querySelectorAll('canvas')) {
+      if (!canvas.width || !canvas.height) continue
+      const box = canvas.getBoundingClientRect()
+      const { data, width } = canvas
+        .getContext('2d')!
+        .getImageData(0, 0, canvas.width, canvas.height)
+      for (let i = 0; i < data.length; i += 4) {
+        if (
+          data[i + 3] !== 255 ||
+          Math.abs(data[i]! - red!) > 1 ||
+          Math.abs(data[i + 1]! - green!) > 1 ||
+          Math.abs(data[i + 2]! - blue!) > 1
+        )
+          continue
+        const pixel = i / 4
+        found.count++
+        found.x +=
+          box.x - origin.x + ((pixel % width) * box.width) / canvas.width
+        found.y +=
+          box.y -
+          origin.y +
+          (Math.floor(pixel / width) * box.height) / canvas.height
+      }
+    }
+    found.x /= found.count
+    found.y /= found.count
+    return found
+  }, color)
+}
+
+/** Wait until the node stops moving. vis-network runs a simulation. */
+async function settled(page: Page, color: number[]) {
+  let last = await paint(page, color)
+  await expect
+    .poll(
+      async () => {
+        const next = await paint(page, color)
+        const moved = Math.hypot(next.x - last.x, next.y - last.y)
+        last = next
+        return next.count > 0 && moved < 0.2
+      },
+      { intervals: [400], timeout: 20_000 }
+    )
+    .toBe(true)
+  return last
+}
+
+const problems: string[] = []
+test.beforeEach(({ page }) => {
+  problems.length = 0
+  page.on('pageerror', (error) => problems.push(error.message))
+  page.on('console', (message) => {
+    if (message.type() === 'error') problems.push(message.text())
+  })
+})
+test.afterEach(() => expect(problems).toEqual([]))
+
+test('react-flow/before arranges, selects and adds', async ({ page }) => {
+  await page.goto('/react-flow/before.html')
+  await expect(page.locator('.react-flow__node')).toHaveCount(6)
+  await page.getByText('Checkout', { exact: true }).click()
+  await expect(page.getByText('Checkout: slow')).toBeVisible()
+  await page.getByRole('button', { name: 'Add Payments' }).click()
+  await expect(page.locator('.react-flow__node')).toHaveCount(7)
+  await expect(page.locator('.react-flow__edge')).toHaveCount(7)
+  await page.screenshot({ path: test.info().outputPath('page.png') })
+})
+
+for (const example of [
+  'cytoscape/before',
+  'vis-network/before',
+  'react-flow/after',
+  'cytoscape/after',
+  'vis-network/after'
+])
+  test(`${example} arranges, selects and adds`, async ({ page }) => {
+    await page.goto(`/${example}.html`)
+    const checkout = await settled(page, slow)
+    const before = await settled(page, ok)
+    await page.locator('.graph').click({ position: checkout })
+    await expect(page.getByText('Checkout: slow')).toBeVisible()
+    // Clear the highlight, so that all nodes have their full color again.
+    await page.locator('.graph').click({ position: { x: 8, y: 8 } })
+
+    await page.getByRole('button', { name: 'Add Payments' }).click()
+    await page.screenshot({ path: test.info().outputPath('page.png') })
+    await expect
+      .poll(async () => (await paint(page, ok)).count / before.count)
+      .toBeGreaterThan(example.endsWith('after') ? 1.1 : 0.2)
+    if (example.endsWith('after')) {
+      const { x, y } = await settled(page, slow)
+      expect(Math.hypot(x - checkout.x, y - checkout.y)).toBeLessThan(1)
+    }
+    await page.screenshot({ path: test.info().outputPath('page.png') })
+  })

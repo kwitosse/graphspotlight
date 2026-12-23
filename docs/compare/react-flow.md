@@ -28,8 +28,8 @@ layouts, plus incremental placement when new data arrives. Selection, picking
 and controlled updates work the same in Vanilla TypeScript and React.
 [Measured HTML nodes](../concepts/measured-html-nodes.md) exist for card-like
 content, but node content is not a general React component tree. GraphSpotlight's
-library code is MIT. The SDK is available as `0.1.0-alpha.1` under the
-npm `@alpha` tag. Test upgrades in your application.
+library code is MIT. The SDK is available on npm as
+`0.1.0-alpha.1`. Test upgrades in your application.
 
 ## Choose React Flow when
 
@@ -53,7 +53,8 @@ In GraphSpotlight, run the [Vanilla or React starter](../getting-started/) and c
 **Gateway → Orders**. Then add a node and check where it lands and whether the
 existing layout stays readable. React Flow nodes and edges use `id`, `source`
 and `target` with node `position` and `data`, which map onto GraphSpotlight's raw
-graph fields. GraphSpotlight has no React Flow adapter; convert in your app.
+graph fields. The [migration guide](../migrations/react-flow.md) has a function that
+converts them and the same graph in both libraries.
 
 ## Checked versions
 

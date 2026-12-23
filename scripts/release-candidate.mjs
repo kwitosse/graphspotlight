@@ -97,6 +97,8 @@ try {
     await readFile(path.join(wt, '.changeset/pre.json'), 'utf8')
   )
   assert.equal(pre.mode, 'pre', 'Changesets must be in prerelease mode')
+  // Installs without a tag must always get the newest version.
+  const distTag = 'latest'
   const changesetFiles = (await readdir(path.join(wt, '.changeset')))
     .filter((name) => name.endsWith('.md') && name !== 'README.md')
     .map((name) => name.slice(0, -3))
@@ -145,7 +147,7 @@ try {
     expected: options.expect,
     published: published.version
   })
-  step(`candidate version ${version} (dist-tag "${pre.tag}")`)
+  step(`candidate version ${version} (dist-tag "${distTag}")`)
 
   step('building packages')
   run('pnpm', ['clean'], wt)
@@ -266,7 +268,7 @@ try {
 
   const candidate = {
     version,
-    distTag: pre.tag,
+    distTag,
     revision,
     workspace: workspaceDir,
     publicRepository: candidateRepositoryUrl(publicRepository) ?? null,
@@ -303,7 +305,7 @@ try {
     [
       `# GraphSpotlight ${version}`,
       '',
-      `Candidate for the npm dist-tag \`${pre.tag}\`. Source revision \`${revision}\`.`,
+      `Candidate for the npm dist-tag \`${distTag}\`. Source revision \`${revision}\`.`,
       'All packages below share this exact version; install them together.',
       '',
       ...family.packages.map((name) => `- \`${name}@${version}\``),

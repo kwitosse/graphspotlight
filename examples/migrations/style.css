@@ -1,0 +1,16 @@
+body {
+  margin: 24px;
+  color: #172033;
+  background: #fff;
+  font:
+    16px/1.5 system-ui,
+    sans-serif;
+}
+
+.graph {
+  width: 100%;
+  height: 480px;
+  margin-bottom: 16px;
+  border: 1px solid #d5dbe7;
+  border-radius: 8px;
+}

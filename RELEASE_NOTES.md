@@ -1,9 +1,46 @@
 # GraphSpotlight release notes
 
-The current npm alpha is `0.1.0-alpha.1`. All 23 SDK packages are
-available under `@alpha`. Source-checkout manifests use `0.0.0` for
+The current npm alpha is `0.1.0-alpha.1`. All 23 SDK packages share this
+version. Source-checkout manifests use `0.0.0` for
 workspace builds. See [project status](docs/project-status.md) and
 [release policy](docs/releases.md).
+
+## 0.1.0-alpha.2 (in preparation)
+
+Not on npm yet.
+
+**Breaking and changed defaults**
+
+- The React and Vue components have `role="group"` instead of `role="img"`, and
+  Tab focuses the hidden item list instead of the graph itself. Pass
+  `itemList={false}` to keep the previous behavior.
+- A graph without positions and without a `layout` is arranged once. Pass
+  `layout={null}` to keep placement with your app.
+- Node labels stay visible down to a zoom of 0.35 instead of 0.65. They have a
+  wider halo and sit slightly lower. `labels.minZoom`, `labels.haloWidth` and
+  `labels.nodeGap` restore the earlier values.
+
+**New**
+
+- **Keyboard and screen readers:** every graph component contains a hidden list
+  of its nodes and edges. `GraphCompanion` shows such a list with a search field
+  in React.
+- **Styling and filters:** the components accept `styleRules`, `viewFilters` and
+  `edgeAnchors`, and report a double click on a node. React and Vue refs gain
+  `centerOnNode` and `exportImage`.
+- **Edges:** the shapes `curve-horizontal` and `curve-vertical` leave and enter
+  nodes at their sides.
+- **Smaller download:** `SlimGraph` leaves out export, edge flow, style
+  transitions and crossing jumps. Rarely used layout code loads on first use.
+- **Camera:** `maxZoom` keeps a small graph from filling the view when fitting.
+
+**Fixed and faster**
+
+- Graphs that use `@graphspotlight/renderer-webgl` respond to pointer and wheel
+  input.
+- Panning, zooming and the first image need less work in large graphs.
+- `graphUpdatePolicy="preserve"` arranges and fits the first data, and added
+  nodes no longer land on top of each other.
 
 ## 0.1.0-alpha.1
 

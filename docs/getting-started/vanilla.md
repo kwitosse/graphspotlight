@@ -6,9 +6,9 @@ your own. You work with the DOM directly and need no UI framework.
 ## 1. Install
 
 ```sh
-npm install @graphspotlight/core@alpha @graphspotlight/engine@alpha \
-  @graphspotlight/interactions@alpha @graphspotlight/layouts@alpha \
-  @graphspotlight/renderer@alpha
+npm install @graphspotlight/core @graphspotlight/engine \
+  @graphspotlight/interactions @graphspotlight/layouts \
+  @graphspotlight/renderer
 ```
 
 For a new app, run `npm create vite@latest my-graph -- --template vanilla-ts`

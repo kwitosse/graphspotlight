@@ -137,6 +137,7 @@ export default defineConfig({
             text: 'Map your records in React',
             link: '/getting-started/react-payments.html'
           },
+          { text: 'Move from another library', link: '/migrations/' },
           { text: 'How it works', link: '/concepts/how-it-works.html' },
           { text: 'Examples', link: '/examples/' }
         ]
@@ -149,7 +150,10 @@ export default defineConfig({
           { text: 'Data model', link: '/concepts/graph-data.html' },
           { text: 'Update data', link: '/concepts/data-reconciliation.html' },
           { text: 'Atomic batches', link: '/migrations/atomic-batches.html' },
-          { text: 'Graphology', link: '/migrations/graphology.html' }
+          { text: 'From React Flow', link: '/migrations/react-flow.html' },
+          { text: 'From Cytoscape.js', link: '/migrations/cytoscape.html' },
+          { text: 'From vis-network', link: '/migrations/vis-network.html' },
+          { text: 'From Graphology', link: '/migrations/graphology.html' }
         ]
       },
       {

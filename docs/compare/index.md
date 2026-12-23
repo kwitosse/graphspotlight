@@ -32,13 +32,13 @@ Compare app-owned investigation views, WebGL exploration, grouping and distribut
 | [React Flow](./react-flow.md)         | Editing node-based flows in React, with ports, interactive React components inside nodes and an external layout library. |
 
 GraphSpotlight’s library code is public under the MIT license. All 23 packages
-are available as `0.1.0-alpha.1` under the npm `@alpha` tag.
+are available on npm as `0.1.0-alpha.1`.
 [Install the npm alpha](../getting-started/isolated-consumers.md#run-the-starter-in-a-new-project).
 Integration still requires engineering time for data access, domain rules,
 accessibility, application UI and SDK upgrades.
 
 The same service graph is available in the
 [Vanilla and React starters](../getting-started/). The
-[Graphology migration guide](../migrations/graphology.md) describes how to map an
-existing graph. The vendor capabilities are based on public documentation.
+[migration guides](../migrations/) show how to move an existing graph from React
+Flow, Cytoscape.js, vis-network or Graphology. The vendor capabilities are based on public documentation.
 The comparisons provide no cross-library benchmark.

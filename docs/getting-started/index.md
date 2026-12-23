@@ -18,7 +18,7 @@ Vue, Svelte and Angular have their own components. See the
 
 Each quickstart begins with its install command. The
 [installation guide](./isolated-consumers.md) lists every way to install
-GraphSpotlight. All 23 SDK packages are available as `0.1.0-alpha.1` under `@alpha`. It also covers pnpm, TypeScript settings, server rendering and workers. If you received a private preview, use the
+GraphSpotlight. All 23 SDK packages are available on npm as `0.1.0-alpha.1`. It also covers pnpm, TypeScript settings, server rendering and workers. If you received a private preview, use the
 [matching tarball instructions](./isolated-consumers.md#install-a-supplied-preview-in-your-app).
 
 ## What GraphSpotlight does for you
@@ -40,6 +40,7 @@ parts, and [project status](../project-status.md) lists the current limits.
 6. [Browse the examples](../examples/) or
    [open the dependency explorer](../../react/explorer/index.html).
 
+Coming from React Flow, Cytoscape.js or vis-network? [Move your graph](../migrations/).
 Still choosing a library? [Compare graph libraries](../compare/). Working with a
 coding agent? [Point it at the installed packages](./agent-start.md).
 

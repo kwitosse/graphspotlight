@@ -8,7 +8,7 @@ replace the data with your own.
 In an existing React app:
 
 ```sh
-npm install @graphspotlight/react@alpha @graphspotlight/layouts@alpha
+npm install @graphspotlight/react @graphspotlight/layouts
 ```
 
 For a new app, run `npm create vite@latest my-graph -- --template react-ts`

@@ -8,7 +8,7 @@ image and SVG export.
 ## Install
 
 ```sh
-npm install @graphspotlight/renderer@alpha
+npm install @graphspotlight/renderer
 ```
 
 Using React? Start with

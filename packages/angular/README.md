@@ -8,7 +8,7 @@ Canvas. Built for Angular 20.3.
 ## Install
 
 ```sh
-npm install @graphspotlight/angular@alpha @graphspotlight/core@alpha @graphspotlight/engine@alpha
+npm install @graphspotlight/angular @graphspotlight/core @graphspotlight/engine
 ```
 
 This is a public alpha. APIs can change between releases, so pin the exact version.

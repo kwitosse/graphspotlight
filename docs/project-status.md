@@ -1,7 +1,7 @@
 # Project status
 
 GraphSpotlight is in public alpha. All 23 SDK packages are available on npm at
-`0.1.0-alpha.1` under `@alpha`.
+`0.1.0-alpha.1`.
 [Install the alpha](./getting-started/isolated-consumers.md#run-the-starter-in-a-new-project)
 or [build from source](./getting-started/#build-from-a-source-checkout).
 Six core packages carry the main API. The others are optional or experimental.

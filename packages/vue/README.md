@@ -7,7 +7,7 @@ Interactive node-link graphs for Vue 3, drawn on Canvas.
 ## Install
 
 ```sh
-npm install @graphspotlight/vue@alpha
+npm install @graphspotlight/vue
 ```
 
 This is a public alpha. APIs can change between releases, so pin the exact version.

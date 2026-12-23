@@ -8,7 +8,7 @@ Canvas. Built for Svelte 5.
 ## Install
 
 ```sh
-npm install @graphspotlight/svelte@alpha @graphspotlight/core@alpha @graphspotlight/engine@alpha
+npm install @graphspotlight/svelte @graphspotlight/core @graphspotlight/engine
 ```
 
 This is a public alpha. APIs can change between releases, so pin the exact version.
