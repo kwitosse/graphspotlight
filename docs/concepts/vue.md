@@ -37,6 +37,7 @@ const graph = shallowRef({
   edges: [{ source: 'a', target: 'b', directed: true }]
 })
 const layout = createCircularLayout()
+const fit = { padding: 24, extent: 'rendered' } as const
 const selection = shallowRef<GraphSelectionState>()
 const view = shallowRef<GraphExpose | null>(null)
 const nodeCount = useGraphSelector(
@@ -50,7 +51,7 @@ const nodeCount = useGraphSelector(
     ref="view"
     :graph="graph"
     :layout="layout"
-    fit-to-view-on-layout
+    :fit-to-view-on-layout="fit"
     v-model:selection="selection"
     style="height: 480px"
     @node-click="(event) => console.log(event.nodeId)"
@@ -58,6 +59,11 @@ const nodeCount = useGraphSelector(
   <p>{{ nodeCount }} nodes</p>
 </template>
 ```
+
+Set the height on `Graph` itself, because it does not fill the height of its
+parent. `extent: 'rendered'` also makes room for the labels and the full size of
+the nodes. The plain `fit-to-view-on-layout` attribute fits only the node
+centers, so outer nodes can be cut off.
 
 Without a `layout`, nodes that have no positions are arranged with a force
 layout. Pass `:layout="null"` to place them yourself.

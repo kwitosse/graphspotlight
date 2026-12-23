@@ -8,12 +8,12 @@ image and SVG export.
 ## Install
 
 ```sh
-npm install @graphspotlight/renderer
+npm install @graphspotlight/renderer @graphspotlight/engine
 ```
 
 Using React? Start with
 [`@graphspotlight/react`](https://www.npmjs.com/package/@graphspotlight/react),
-which installs this package. This is a public alpha. APIs can change between releases, so pin the exact version.
+which installs both packages. This is a public alpha. APIs can change between releases, so pin the exact version.
 
 ## Canvas 2D Renderer
 
@@ -82,9 +82,9 @@ console.log(image.width, image.height, image.backgroundColor)
 This exports the current viewport from the Canvas backing store. `width` and
 `height` are backing-pixel dimensions, `displayWidth` and `displayHeight` are
 CSS-pixel dimensions, and `pixelRatio` records the ratio used for the backing
-store. The background is the rendered snapshot theme background. To export the
-whole graph, pass `{ scope: 'graph', scale: 'fit', pixelRatio: 2 }`. It renders
-offscreen and leaves the live viewport alone.
+store. The background is the rendered snapshot theme background. Pass
+`scope: 'graph'` to export the whole visible graph without moving the camera.
+See [bounded bitmap export](#bounded-bitmap-export).
 
 Edge, arrow, and label behavior:
 
@@ -104,8 +104,9 @@ Edge, arrow, and label behavior:
 Drawing, labels, arrow direction, and picking share the same derived route.
 Derivation never modifies graph records or the renderer snapshot.
 
-By default, labels that would cover each other are hidden until you zoom in.
-Pass `labels: { mode: 'all' }` to draw all of them, or tune the automatic mode:
+By default, labels that would cover each other are left out, and labels disappear
+when the view is zoomed far out. Pass `labels: { mode: 'all' }` to draw every
+label. You can also tune the default:
 
 ```ts
 const renderer = new CanvasGraphRenderer({
@@ -127,8 +128,9 @@ Current limits:
 
 - `pick(point, snapshot?)` tests visible nodes first, then the rendered edge
   routes, and returns a typed canvas result when neither is hit.
-- `exportImage(options?)` is Canvas-only and exports the current viewport. It
-  fails if called before mount or before the first render. Supported requested
+- `exportImage(options?)` is Canvas-only and exports the current viewport unless
+  you pass a `scope`. It fails if called before mount or before the first render.
+  Supported requested
   types are `image/png`, `image/jpeg`, and `image/webp`; browsers may fall back
   to PNG for unsupported encoders, and the returned `type` reports the detected
   data URL type.
@@ -136,7 +138,6 @@ Current limits:
   to `TASK-033`.
 - styling is limited to already-resolved snapshot fields. Broad style and theme
   resolution is intentionally small for V0.1.
-- label rotation, wrapping, halos, and arbitrary manual placement are deferred.
 
 ## Styling And Themes
 

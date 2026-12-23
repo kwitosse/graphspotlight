@@ -47,11 +47,12 @@ const graph = {
 </script>
 
 <template>
-  <div style="height: 400px">
-    <Graph :graph="graph" />
-  </div>
+  <Graph :graph="graph" style="height: 400px" />
 </template>
 ```
+
+Set the height on `Graph` itself. It does not fill the height of its parent, and
+without a height the graph stays blank.
 
 Nodes without positions are arranged automatically. Pass a layout from
 `@graphspotlight/layouts` to choose another arrangement, or `:layout="null"` to
@@ -77,8 +78,10 @@ import { Graph } from '@graphspotlight/vue'
 import { createCircularLayout } from '@graphspotlight/layouts'
 
 const layout = createCircularLayout()
-// <Graph :graph="graph" :layout="layout" fit-to-view-on-layout
-//        v-model:selection="selection" @node-click="onNodeClick" />
+const fit = { padding: 24, extent: 'rendered' }
+// <Graph :graph="graph" :layout="layout" :fit-to-view-on-layout="fit"
+//        style="height: 400px" v-model:selection="selection"
+//        @node-click="onNodeClick" />
 ```
 
 See [the Vue binding guide](../../docs/concepts/vue.md) and the runnable

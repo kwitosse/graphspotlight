@@ -13,7 +13,8 @@ branches, live data, dark mode and PNG export.
 ## Install
 
 ```sh
-npm install @graphspotlight/engine @graphspotlight/renderer @graphspotlight/interactions
+npm install @graphspotlight/engine @graphspotlight/renderer \
+  @graphspotlight/interactions @graphspotlight/layouts
 ```
 
 Using React? Start with

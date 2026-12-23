@@ -36,6 +36,9 @@ data. GraphSpotlight then takes over layout, drawing and selection.
 | `<MiniMap>`                               | [Minimap package](../concepts/minimap.md), attached to the engine and renderer                                            |
 | Tab moves between nodes, arrows move them | [Built-in item list](../concepts/accessibility-and-input.md#built-in-item-list): Tab once, then arrows move between items |
 
+Open details from `onSelectionChange`. It also reports selection by keyboard,
+while `onNodeClick` reports pointer input only.
+
 ## Convert your data
 
 Copy this function into your app. It leaves positions out, so that a
@@ -63,7 +66,7 @@ Two things need a decision:
 
 ## The same graph before and after
 
-Both versions arrange six services, color them by status, show the clicked
+Both versions arrange six services, color them by status, show the selected
 service and add one more. They share this data:
 
 ::: details data.ts

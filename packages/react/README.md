@@ -87,14 +87,21 @@ For large graphs, `GraphCompanion` adds a list with search beside the graph. Bot
 share one selection:
 
 ```tsx
-const [view, setView] = useState<GraphRef | null>(null)
+import { useState } from 'react'
+import { Graph, GraphCompanion, type GraphRef } from '@graphspotlight/react'
 
-<Graph graph={graph} onReady={setView} style={{ height: 400 }} />
-<GraphCompanion view={view} label="Services" />
+export function ServiceMapWithList() {
+  const [view, setView] = useState<GraphRef | null>(null)
+  return (
+    <>
+      <Graph graph={graph} onReady={setView} style={{ height: 400 }} />
+      <GraphCompanion view={view} label="Services" />
+    </>
+  )
+}
 ```
 
-Import `GraphCompanion` and the `GraphRef` type from `@graphspotlight/react`.
-The list is visible and has no styles of its own, so you decide where it goes.
+If your nodes have `data`, name its type: `GraphRef<Service>`. The list is visible and has no styles of its own, so you decide where it goes.
 
 Each checkbox adds an item to the selection. Pass `selectionMode="single"` when
 your app shows the details of one item. The list then shows radio buttons, and a
@@ -147,12 +154,16 @@ import { createHierarchicalLayout } from '@graphspotlight/layouts'
 
 const layout = createHierarchicalLayout()
 
-<Graph
-  graph={graph}
-  layout={layout}
-  fitToViewOnLayout={{ padding: 24, extent: 'rendered' }}
-  style={{ width: '100%', height: 400 }}
-/>
+export function LayeredServiceMap() {
+  return (
+    <Graph
+      graph={graph}
+      layout={layout}
+      fitToViewOnLayout={{ padding: 24, extent: 'rendered' }}
+      style={{ width: '100%', height: 400 }}
+    />
+  )
+}
 ```
 
 To keep a graph with few nodes from filling the view, add `maxZoom: 1.25` to
@@ -177,7 +188,12 @@ show complete apps.
 To add, remove or filter nodes without moving the others, set the update policy:
 
 ```tsx
-<Graph graph={visibleGraph} layout={layout} graphUpdatePolicy="preserve" />
+<Graph
+  graph={visibleGraph}
+  layout={layout}
+  graphUpdatePolicy="preserve"
+  style={{ height: 400 }}
+/>
 ```
 
 The first data is still arranged and fitted. With `preserve`, later graph prop changes retain positions by normalized node ID and
@@ -269,8 +285,9 @@ proposes changes through `onSelectionChange` until the parent supplies a new
 selection. Nested forms/HTML layers retain pointer and wheel ownership. Physical
 touch-device verification remains separate from Chromium emulation.
 
-An accepted pointer press focuses the graph without scrolling, so keyboard
-commands reach the graph after a mouse click or tap. HTML overlay controls keep
+An accepted pointer press focuses the graph without scrolling. Escape and the
+context menu keys then reach the graph. The arrow keys, Space and Enter belong
+to the built-in item list, so press Tab once after a click to use them. HTML overlay controls keep
 their native focus behavior. Use `focusOnPointerDown={false}` when the host owns
 focus.
 

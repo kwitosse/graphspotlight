@@ -95,9 +95,10 @@ world coordinates, the current viewport, and the native browser event. Call
 `event.nativeEvent.preventDefault()` when your app handles the menu. The
 callback leaves the graph's drag and selection state alone.
 
-With focus on the graph, Shift+F10 or the Context Menu key opens actions for
-the last clicked item if it is still hittable at the remembered point.
-Otherwise it opens canvas actions. Your app owns the menu and its focus.
+Shift+F10 or the Context Menu key requests the menu for the focused item, for
+example the one reached with the arrow keys. If no visible item has the focus,
+the menu belongs to the last clicked item, as long as it is still at that point,
+and otherwise to the canvas. Your app owns the menu and its focus.
 The React host editor example shows the interaction in `?demo=context-menu`.
 
 ## Observe node drags
