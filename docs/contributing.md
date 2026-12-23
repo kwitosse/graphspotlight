@@ -1,56 +1,79 @@
 # Contributing
 
-A useful contribution can be a clearer guide, a small reproducible bug fix, or
-an example that explains a common graph task. Read the
-[GitHub contributor guide](https://github.com/kwitosse/graphspotlight/blob/main/CONTRIBUTING.md)
-for the fork and review process. See [project status](./project-status.html) for
-the current preview and release status.
+You can help with an idea, a bug report, a clearer guide or code.
 
-## Run the project
+- **Suggest a feature:** post it in
+  [Ideas](https://github.com/kwitosse/graphspotlight/discussions/categories/ideas),
+  or upvote an existing one. Votes and concrete use cases help decide what comes
+  next.
+- **Ask a question:** use
+  [Q&A](https://github.com/kwitosse/graphspotlight/discussions/categories/q-a).
+- **Report a bug or a docs problem:** [open an issue](#report-a-problem).
+- **Write code or docs:** read on.
 
-Use Node.js **22.13+** and pnpm **11.7.0**. From a repository checkout:
+## Pick a task
+
+[Good first issues](https://github.com/kwitosse/graphspotlight/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22good%20first%20issue%22)
+name the files to change, the expected result and the command that checks it.
+[Help wanted](https://github.com/kwitosse/graphspotlight/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22help%20wanted%22)
+lists larger tasks. Comment on an issue before you start, so two people don't do
+the same work.
+
+You can also fix a page that confused you or an example that misbehaves. For a
+new feature, post an idea first and agree on the scope with a maintainer.
+
+## Set up the project
+
+Use Node.js **22.13+** and pnpm **11.7.0**. Fork the repository, clone your fork
+and run:
 
 ```bash
 pnpm install --frozen-lockfile
+pnpm build
+pnpm test
+```
+
+To see your change, start the part you are working on:
+
+| You change            | Run                                                                                  |
+| --------------------- | ------------------------------------------------------------------------------------ |
+| A guide under `docs/` | `pnpm docs:dev`                                                                      |
+| A Storybook story     | `pnpm storybook:dev`                                                                 |
+| An example or a demo  | the [complete site](#build-the-complete-site)                                        |
+| A package             | the matching test, for example `pnpm test tests/csv-adapter.test.ts`, then its story |
+
+### Build the complete site
+
+This builds the home page, examples, docs and Storybook together. Commit your
+changes first: the build packages the example sources from Git and stops if the
+working tree has uncommitted files.
+
+```bash
 pnpm --dir examples/geo-maplibre install --frozen-lockfile
 pnpm site:build
 pnpm exec vite preview --outDir dist/site --host 127.0.0.1
 ```
 
-Open the printed URL to explore the complete site. Use `pnpm docs:dev` for
-shorter documentation editing cycles.
+## Check your change
 
-## Choose a focused task
-
-Start with one of three prepared starter tasks in
-`tests/fixtures/starter-tasks/README.md`. Each names a fixture,
-the expected behavior, the files to change and the command that checks it.
-
-Otherwise, start with a page that confused you, an example that behaves
-unexpectedly, or a problem you can reproduce with a small graph. Search
-[existing issues](https://github.com/kwitosse/graphspotlight/issues?q=is%3Aissue)
-before starting.
-
-For a bigger feature, explain the user's task and the current limitation first.
-Maintainers can help narrow the scope.
-
-## Make and verify a change
-
-Use a branch or isolated worktree. Work from the repository root and keep guides under `docs/`. Follow the repository's
-`AGENTS.md` when using an agent, and check the relevant spec before changing
-broad library behavior.
-
-During development, run the checks relevant to your change. Commit example-source and license changes before `pnpm site:build`. The
-assembled site packages tracked example sources from Git and checks for drift. Before requesting merge,
-run the full gate:
+Run these before you open a pull request:
 
 ```bash
-pnpm release:check
+pnpm build
+pnpm typecheck
+pnpm test
+pnpm lint
+pnpm format
 ```
 
-It checks the packages, types, formatting, generated API reference and browser
-journeys. For a visible site change, inspect the result at desktop and mobile
-sizes. For a bug fix, add a regression test that would catch the failure.
+`pnpm format:write` fixes formatting. The pull request checks build the site and
+run the Storybook browser tests for you. Maintainers run the full gate,
+`pnpm release:check`, before a release.
+
+For a bug fix, add a regression test that would catch the failure. For a visible
+change, look at the result at desktop and mobile sizes. The root
+`AGENTS.md` lists the rules for public API changes, and coding agents should
+start there.
 
 Generated API pages come from the public package entrypoints and documentation
 comments. Update those sources, then run `pnpm docs:api`; do not hand-edit the
@@ -114,11 +137,11 @@ the screenshots.
 
 Explain what problem the change solves, how the result behaves, and what you
 checked. Link the issue and include a screenshot for a visible change. Mention
-any checks you could not run. Small PRs are easier to review and integrate while
-other people work on the library.
+any checks you could not run. Small pull requests are easier to review.
 
-The root `AGENTS.md` lists the contributor checks. Maintainers own merges
-and releases.
+Maintainers own merges and releases. There is no promised response time. The
+[GitHub contributor guide](https://github.com/kwitosse/graphspotlight/blob/main/CONTRIBUTING.md)
+describes the review.
 
 ## Report a problem
 
@@ -127,6 +150,6 @@ behavior, checkout revision, browser and operating system. Use synthetic graph
 data and remove private information.
 
 Use the [issue chooser](https://github.com/kwitosse/graphspotlight/issues/new/choose)
-for bug reports, feature requests and documentation problems. For suspected
+for bugs and documentation problems. For suspected
 vulnerabilities or exposed credentials, follow the
 [security policy](https://github.com/kwitosse/graphspotlight/security/policy).

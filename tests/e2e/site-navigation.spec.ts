@@ -357,6 +357,25 @@ async function expectPlayground(page: Page): Promise<void> {
   ).toHaveAttribute('aria-current', 'page')
 }
 
+for (const path of ['/', '/gallery/'])
+  test(`the footer of ${path} leads to contributing and feature ideas`, async ({
+    page
+  }) => {
+    await page.goto(path)
+    const footer = page.getByRole('navigation', { name: 'Project links' })
+    await expect(
+      footer.getByRole('link', { name: 'Suggest a feature' })
+    ).toHaveAttribute(
+      'href',
+      'https://github.com/kwitosse/graphspotlight/discussions/categories/ideas'
+    )
+    await footer.getByRole('link', { name: 'Contribute' }).click()
+    await expect(page).toHaveURL(/\/docs\/contributing\.html$/)
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'Contributing' })
+    ).toBeVisible()
+  })
+
 for (const width of [1280, 1200, 960, 768, 767, 390, 320]) {
   test(`persistent Playground entry from gallery and demo at ${width}px`, async ({
     page
