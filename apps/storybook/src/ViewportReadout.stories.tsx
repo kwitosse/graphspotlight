@@ -8,7 +8,9 @@ import source from './recipes/viewport-readout?raw'
 
 export default {
   title: 'Interaction and filtering/Pan and zoom',
-  id: 'viewport-readout'
+  id: 'viewport-readout',
+  // A detailed API check: open by direct link, not listed in the sidebar.
+  tags: ['!dev']
 }
 
 const controls: [CameraAction, string][] = [

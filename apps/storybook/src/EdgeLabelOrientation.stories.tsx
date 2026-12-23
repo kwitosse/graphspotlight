@@ -4,7 +4,9 @@ import { Chrome } from './Chrome'
 
 export default {
   title: 'Nodes and edges/Labels',
-  id: 'edge-label-orientation'
+  id: 'edge-label-orientation',
+  // A detailed API check: open by direct link, not listed in the sidebar.
+  tags: ['!dev']
 }
 
 export const PathMidpoint = {

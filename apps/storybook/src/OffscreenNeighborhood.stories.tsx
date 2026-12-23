@@ -5,7 +5,9 @@ import source from './recipes/offscreen-neighborhood?raw'
 
 export default {
   title: 'Interaction and filtering/Minimap and overview',
-  id: 'offscreen-neighborhood'
+  id: 'offscreen-neighborhood',
+  // A detailed API check: open by direct link, not listed in the sidebar.
+  tags: ['!dev']
 }
 
 export const FollowNeighbor = {

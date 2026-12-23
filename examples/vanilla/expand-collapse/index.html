@@ -7,9 +7,9 @@
     <title>GraphSpotlight Vanilla Expand Collapse</title>
   </head>
   <body class="demo-shell">
-    <main class="demo">
-      <header class="demo-header">
-        <div>
+    <main class="demo frame-page">
+      <header class="demo-header frame-toolbar">
+        <div data-embed-hide>
           <p class="demo-eyebrow">Vanilla · Grouping</p>
           <h1>Expand and collapse groups</h1>
         </div>
@@ -32,14 +32,14 @@
           </button>
         </div>
       </header>
-      <section class="demo-stage" aria-label="Graph">
+      <section class="demo-stage frame-stage" aria-label="Graph">
         <div
           role="group"
           id="graph"
-          class="demo-graph"
+          class="demo-graph frame-graph"
           aria-label="Expandable service graph"
         ></div>
-        <p class="demo-status">
+        <p class="demo-status frame-status">
           <output id="status" aria-live="polite"></output>
         </p>
       </section>

@@ -6,7 +6,9 @@ import workerSource from './recipes/force-preview-worker?raw'
 
 export default {
   title: 'Layouts/Force',
-  id: 'force-preview'
+  id: 'force-preview',
+  // A detailed API check: open by direct link, not listed in the sidebar.
+  tags: ['!dev']
 }
 
 const controls: [PreviewAction, string][] = [

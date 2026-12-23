@@ -8,7 +8,9 @@ import source from './recipes/shared-corridors?raw'
 
 export default {
   title: 'Nodes and edges/Edge bundling',
-  id: 'shared-corridors'
+  id: 'shared-corridors',
+  // A detailed API check: open by direct link, not listed in the sidebar.
+  tags: ['!dev']
 }
 
 const actions: [CorridorAction, string][] = [

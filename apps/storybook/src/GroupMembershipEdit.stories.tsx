@@ -6,7 +6,9 @@ import css from './recipes/group-membership-edit.css?raw'
 
 export default {
   title: 'Groups/Membership',
-  id: 'group-membership-edit'
+  id: 'group-membership-edit',
+  // A detailed API check: open by direct link, not listed in the sidebar.
+  tags: ['!dev']
 }
 
 export const MoveOneService = {

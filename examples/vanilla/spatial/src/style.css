@@ -188,3 +188,41 @@ dd {
 main[inert] {
   visibility: hidden;
 }
+
+/* In the Storybook frame: view switch, graph, colors and one line of text. */
+:root[data-storybook-embed] main.frame-page > .toolbar {
+  order: -1;
+}
+:root[data-storybook-embed] .toolbar fieldset {
+  padding: 0;
+  border: 0;
+}
+:root[data-storybook-embed] .toolbar legend {
+  float: left;
+  margin-right: 16px;
+  padding: 0;
+  font-weight: 600;
+}
+:root[data-storybook-embed] .stage :is(#spatial, #diagram) {
+  border: 0;
+  border-radius: 0;
+}
+:root[data-storybook-embed] #status {
+  order: 2;
+}
+:root[data-storybook-embed] :is(#legend-title, #legend li:not(:has(.swatch))) {
+  display: none;
+}
+:root[data-storybook-embed] aside section {
+  margin: 0;
+  padding: 10px 16px;
+  border: 0;
+  background: none;
+}
+:root[data-storybook-embed] #legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  padding: 0;
+  list-style: none;
+}

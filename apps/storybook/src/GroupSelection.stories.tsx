@@ -7,7 +7,9 @@ import source from './recipes/group-selection?raw'
 
 export default {
   title: 'Groups/Membership',
-  id: 'group-selection'
+  id: 'group-selection',
+  // A detailed API check: open by direct link, not listed in the sidebar.
+  tags: ['!dev']
 }
 
 type Demo = ReturnType<typeof createGroupAssignmentExample>

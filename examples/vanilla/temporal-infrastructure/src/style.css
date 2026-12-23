@@ -287,3 +287,61 @@ textarea:focus-visible,
     animation: none !important;
   }
 }
+
+/* Only the Storybook frame shows the date and the latest change in words. */
+:root:not([data-storybook-embed]) :is(#scrub-date, #latest) {
+  display: none;
+}
+:root[data-storybook-embed] .frame-stage {
+  align-items: stretch;
+}
+:root[data-storybook-embed] .frame-toolbar {
+  order: -1;
+  background: var(--product-surface);
+  border-radius: 0;
+}
+:root[data-storybook-embed] #graph {
+  height: auto;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+}
+:root[data-storybook-embed] .actions {
+  display: contents;
+}
+:root[data-storybook-embed] #previous-event {
+  order: 1;
+}
+:root[data-storybook-embed] .scrub {
+  display: flex;
+  flex: 1;
+  order: 2;
+  align-items: center;
+  gap: 16px;
+  margin: 0;
+}
+:root[data-storybook-embed] #next-event {
+  order: 3;
+}
+:root[data-storybook-embed] #scrub-label {
+  position: absolute;
+  clip-path: inset(50%);
+}
+:root[data-storybook-embed] #scrub-date {
+  flex: 0 0 9.5em;
+  order: 2;
+  font-variant-numeric: tabular-nums;
+}
+:root[data-storybook-embed] .scrub input {
+  flex: 1;
+  min-width: 0;
+}
+@media (max-width: 640px) {
+  :root[data-storybook-embed] .scrub {
+    flex-basis: 100%;
+    order: 0;
+  }
+  :root[data-storybook-embed] #scrub-date {
+    flex-basis: 8.5em;
+  }
+}

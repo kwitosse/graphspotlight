@@ -59,7 +59,7 @@ test('public navigation and search, direct links, reload and appearance', async 
   ).toBeVisible()
   await search.fill('Large graph')
   await expect(
-    frame.getByRole('link', { name: 'Test a dense graph' })
+    frame.getByRole('link', { name: 'Draw thousands of nodes with WebGL' })
   ).toBeVisible()
   await search.fill('WebGL fallback')
   await expect(
@@ -318,46 +318,52 @@ test('real binding bundles mount in their Storybook frames', async ({
     )
     const example = page.frameLocator('iframe.catalog-frame')
     await expect(example.locator('canvas').first(), id).toBeVisible()
+    await page.getByRole('button', { name: 'Reset example' }).click()
+    await expect(example.locator('canvas').first(), id).toBeVisible()
+  }
+})
+
+test('the full binding demos add data, recover and mount again', async ({
+  page
+}) => {
+  // The Storybook frame hides these controls. The full page keeps them.
+  for (const id of ['angular-basic', 'svelte-basic', 'vue-basic']) {
+    await page.goto('/' + id.replace('-', '/') + '/')
+    await expect(page.locator('canvas').first(), id).toBeVisible()
     if (id === 'svelte-basic') {
       await expect(
-        example.getByRole('region', { name: 'Service dependency graph' })
+        page.getByRole('region', { name: 'Service dependency graph' })
       ).toBeVisible()
-      await example
+      await page
         .locator('canvas')
         .first()
         .dispatchEvent('wheel', { deltaY: -120, clientX: 100, clientY: 100 })
-      await expect(example.getByLabel('Viewport zoom')).toHaveText(
+      await expect(page.getByLabel('Viewport zoom')).toHaveText(
         /^[0-9]+\.[0-9]{3}$/
       )
-      await example
-        .getByRole('button', { name: 'Submit duplicate node' })
-        .click()
-      await expect(example.getByRole('alert')).toContainText(/duplicate/i)
-      await expect(example.locator('canvas').first()).toBeVisible()
-      await example.getByRole('button', { name: 'Restore graph' }).click()
-      await expect(example.getByRole('alert')).toHaveCount(0)
+      await page.getByRole('button', { name: 'Submit duplicate node' }).click()
+      await expect(page.getByRole('alert')).toContainText(/duplicate/i)
+      await expect(page.locator('canvas').first()).toBeVisible()
+      await page.getByRole('button', { name: 'Restore graph' }).click()
+      await expect(page.getByRole('alert')).toHaveCount(0)
     }
-    if (id !== 'react-callbacks') {
-      const add = id === 'vue-basic' ? 'Add audit service' : 'Add queue'
-      await example.getByRole('button', { name: add }).click()
-      if (id === 'svelte-basic')
-        await expect(example.getByLabel('Graph event')).toHaveText(/^graph:/)
-      if (id === 'vue-basic')
-        await expect(example.locator('#vue-status')).toHaveAttribute(
-          'data-nodes',
-          '5'
-        )
-      await example.getByRole('button', { name: 'Unmount graph' }).click()
-      await expect(example.locator('canvas')).toHaveCount(0)
-      if (id === 'angular-basic')
-        await expect(example.getByLabel('Disposed layout count')).toHaveText(
-          /^[1-9][0-9]*$/
-        )
-      await example.getByRole('button', { name: 'Mount graph' }).click()
-      await expect(example.locator('canvas').first()).toBeVisible()
-    }
-    await page.getByRole('button', { name: 'Reset example' }).click()
-    await expect(example.locator('canvas').first(), id).toBeVisible()
+    const add = id === 'vue-basic' ? 'Add audit service' : 'Add queue'
+    await page.getByRole('button', { name: add }).click()
+    if (id === 'svelte-basic')
+      await expect(page.getByLabel('Graph event')).toHaveText(/^graph:/)
+    if (id === 'vue-basic')
+      await expect(page.locator('#vue-status')).toHaveAttribute(
+        'data-nodes',
+        '5'
+      )
+    await page.getByRole('button', { name: 'Unmount graph' }).click()
+    await expect(page.locator('canvas')).toHaveCount(0)
+    if (id === 'angular-basic')
+      await expect(page.getByLabel('Disposed layout count')).toHaveText(
+        /^[1-9][0-9]*$/
+      )
+    await page.getByRole('button', { name: 'Mount graph' }).click()
+    await expect(page.locator('canvas').first()).toBeVisible()
   }
 })
 
@@ -1488,6 +1494,15 @@ test('geographic frame picks actual graph geometry and exports an attributed com
   await expect(report).toContainText('"status": "disabled"')
 })
 
+interface EditingHook {
+  endpoints(): { end: string; point: { x: number; y: number } }[]
+  ports(): {
+    nodeId: string
+    portId: string
+    point: { x: number; y: number }
+  }[]
+}
+
 test('standalone port editing example exposes real editing and copyable source', async ({
   page
 }) => {
@@ -1496,12 +1511,29 @@ test('standalone port editing example exposes real editing and copyable source',
   )
   const example = page.frameLocator('iframe.catalog-frame')
   await expect(example.locator('canvas').first()).toBeVisible()
-  await example.getByRole('button', { name: 'Turn on edit mode' }).click()
-  const palette = example.getByRole('group', { name: 'Node palette' })
-  await palette.getByRole('button', { name: 'Switch' }).press('Enter')
-  await expect(example.locator('#status')).toContainText('Added')
+  const status = example.locator('#status')
+  await expect(status).toContainText('The server is connected to the switch.')
+  // The orange end sits on the switch, the free port on the firewall below it.
+  const [from, to] = await example.locator('#graph').evaluate(() => {
+    const editing = (window as unknown as { __GRAPHORA_EDITING__: EditingHook })
+      .__GRAPHORA_EDITING__
+    return [
+      editing.endpoints().find(({ end }) => end === 'source')!.point,
+      editing
+        .ports()
+        .find(
+          ({ nodeId, portId }) => nodeId === 'firewall' && portId === 'out'
+        )!.point
+    ]
+  })
+  const box = (await example.locator('#graph').boundingBox())!
+  await page.mouse.move(box.x + from!.x, box.y + from!.y)
+  await page.mouse.down()
+  await page.mouse.move(box.x + to!.x, box.y + to!.y, { steps: 6 })
+  await page.mouse.up()
+  await expect(status).toHaveText('Firewall is now connected to Server.')
   await example.getByRole('button', { name: /^Undo/ }).click()
-  await expect(example.locator('#status')).toContainText('Undid')
+  await expect(status).toContainText('Undid')
   const link = page.getByRole('link', { name: 'Read source' })
   await expect(link).toHaveAttribute(
     'href',

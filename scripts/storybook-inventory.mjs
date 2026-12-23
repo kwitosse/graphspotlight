@@ -14,8 +14,7 @@ export const standaloneDemos = [
     title: 'Use the Angular graph component',
     section: 'angular',
     task: 'integration',
-    description:
-      'Bind graph data and events in Angular, then recover from an invalid update.',
+    description: 'Bind data, styles and events to one Angular component.',
     prompt:
       'Inspect the inputs, select a node, add a service, then submit and recover from an invalid update.',
     previewPath: '../angular/basic/index.html',
@@ -28,8 +27,7 @@ export const standaloneDemos = [
     title: 'Use the Svelte graph component',
     section: 'svelte',
     task: 'integration',
-    description:
-      'Bind graph data and a controlled selection in Svelte, then remount the component.',
+    description: 'Pass data and callbacks to one Svelte component.',
     prompt:
       'Select a node, add a service, then remount and check the new graph.',
     previewPath: '../svelte/basic/index.html',

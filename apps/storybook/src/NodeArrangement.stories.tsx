@@ -8,7 +8,9 @@ import source from './recipes/node-arrangement?raw'
 
 export default {
   title: 'Editing, import and export/Move and resize',
-  id: 'node-arrangement'
+  id: 'node-arrangement',
+  // A detailed API check: open by direct link, not listed in the sidebar.
+  tags: ['!dev']
 }
 
 export const ArrangeSelectedNodes = {

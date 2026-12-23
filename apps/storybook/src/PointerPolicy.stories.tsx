@@ -5,7 +5,9 @@ import source from './recipes/pointer-policy?raw'
 
 export default {
   title: 'Interaction and filtering/Selection and input',
-  id: 'pointer-policy'
+  id: 'pointer-policy',
+  // A detailed API check: open by direct link, not listed in the sidebar.
+  tags: ['!dev']
 }
 
 export const InspectGestures = {

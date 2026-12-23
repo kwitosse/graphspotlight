@@ -9,10 +9,10 @@
   </head>
   <body class="demo-shell">
     <main class="demo">
-      <header class="demo-header">
+      <header class="demo-header" data-embed-hide>
         <div>
           <p class="demo-eyebrow">Vanilla · Layout</p>
-          <h1>Run a force layout</h1>
+          <h1>Drag nodes in a live force layout</h1>
           <p class="demo-lead"><span>Network layout with fit-to-view</span></p>
         </div>
         <div class="demo-actions">
@@ -23,18 +23,18 @@
           <button id="cancel">Cancel preview</button>
         </div>
       </header>
-      <section class="demo-stage" aria-label="Graph">
+      <section class="demo-stage frame-graph" aria-label="Graph">
         <div
           role="group"
           id="graph"
           class="demo-graph"
           aria-label="Force-directed GraphSpotlight graph"
         ></div>
-        <p class="demo-status">
+        <p class="demo-status" data-embed-hide>
           <output id="simulation-status" aria-live="polite">Idle</output>
         </p>
       </section>
-      <details class="demo-diagnostics" open>
+      <details class="demo-diagnostics" data-embed-hide open>
         <summary>More options: worker and weights</summary>
         <section
           class="demo-diagnostics-body simulation"

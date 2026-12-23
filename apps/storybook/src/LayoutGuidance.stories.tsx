@@ -15,7 +15,9 @@ import source from './recipes/layout-guidance?raw'
 
 export default {
   title: 'Layouts/Choosing a layout',
-  id: 'layout-guidance'
+  id: 'layout-guidance',
+  // A detailed API check: open by direct link, not listed in the sidebar.
+  tags: ['!dev']
 }
 
 type Preview = GuidanceVariant | 'start'

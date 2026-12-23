@@ -8,7 +8,9 @@ import source from './recipes/dom-source-ownership?raw'
 
 export default {
   title: 'Interaction and filtering/Selection and input',
-  id: 'dom-source-ownership'
+  id: 'dom-source-ownership',
+  // A detailed API check: open by direct link, not listed in the sidebar.
+  tags: ['!dev']
 }
 
 const controls: [DomSourceAction, string][] = [

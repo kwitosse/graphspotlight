@@ -14,7 +14,9 @@ import source from './recipes/layout-workbench?raw'
 
 export default {
   title: 'Layouts/Diagnostics',
-  id: 'layout-workbench'
+  id: 'layout-workbench',
+  // A detailed API check: open by direct link, not listed in the sidebar.
+  tags: ['!dev']
 }
 
 export const AlgorithmsAndDiagnostics = {

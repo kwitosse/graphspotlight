@@ -7,7 +7,9 @@ import reactSource from './recipes/react-item-list?raw'
 
 export default {
   title: 'Interaction and filtering/Keyboard access',
-  id: 'graph-item-list'
+  id: 'graph-item-list',
+  // A detailed API check: open by direct link, not listed in the sidebar.
+  tags: ['!dev']
 }
 
 export const UseTheKeyboard = {

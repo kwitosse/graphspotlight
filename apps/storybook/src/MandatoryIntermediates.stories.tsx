@@ -10,7 +10,9 @@ import source from './recipes/mandatory-intermediates?raw'
 
 export default {
   title: 'Analysis/Paths and routes',
-  id: 'mandatory-intermediates'
+  id: 'mandatory-intermediates',
+  // A detailed API check: open by direct link, not listed in the sidebar.
+  tags: ['!dev']
 }
 
 export const FindSharedTransfer = {

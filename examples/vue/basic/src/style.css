@@ -92,3 +92,48 @@ h1 {
   border: 1px dashed #9aa5b1;
   border-radius: 8px;
 }
+
+/* The Storybook frame shows the graph, two buttons and the selection. */
+:root[data-storybook-embed] {
+  background: var(--product-page);
+
+  & header {
+    display: none;
+  }
+  & .example-shell {
+    width: auto;
+    padding: 0;
+  }
+  & .controls {
+    float: left;
+    align-items: center;
+    height: 56px;
+    margin: 0;
+    padding: 0 12px;
+  }
+  & #vue-status {
+    display: flex;
+    align-items: center;
+    min-height: 56px;
+    margin: 0;
+    font-size: 15px;
+  }
+  & .graph-surface {
+    clear: both;
+    height: calc(100vh - 57px);
+    border: 0;
+    border-top: 1px solid var(--product-line);
+    border-radius: 0;
+  }
+  @media (max-width: 640px) {
+    & #vue-status {
+      clear: both;
+      min-height: 32px;
+      padding: 0 12px 8px;
+      font-size: 14px;
+    }
+    & .graph-surface {
+      height: calc(100vh - 97px);
+    }
+  }
+}

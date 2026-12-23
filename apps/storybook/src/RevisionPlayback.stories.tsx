@@ -16,7 +16,9 @@ import source from './recipes/revision-playback?raw'
 
 export default {
   title: 'Analysis/Version comparison',
-  id: 'revision-playback'
+  id: 'revision-playback',
+  // A detailed API check: open by direct link, not listed in the sidebar.
+  tags: ['!dev']
 }
 
 const statuses = [

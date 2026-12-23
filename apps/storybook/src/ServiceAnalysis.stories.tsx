@@ -9,7 +9,9 @@ import source from './recipes/service-analysis?raw'
 
 export default {
   title: 'Analysis/Paths and routes',
-  id: 'service-analysis'
+  id: 'service-analysis',
+  // A detailed API check: open by direct link, not listed in the sidebar.
+  tags: ['!dev']
 }
 
 export const PathsFlowAndChange = {

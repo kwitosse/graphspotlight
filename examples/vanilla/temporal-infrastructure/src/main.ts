@@ -34,6 +34,8 @@ import {
   timelineStart,
   type SiteKind
 } from './data.js'
+import { DemoShellRenderer } from '../../../shared/demo-shell.js'
+import '../../../shared/plain-frame.css'
 import './style.css'
 
 const day = 86_400_000
@@ -71,7 +73,8 @@ const kindColors: Record<SiteKind, string> = {
   cabinet: '#0f766e',
   datacentre: '#7c3aed'
 }
-const renderer = new CanvasGraphRenderer()
+const embedded = document.documentElement.dataset.storybookEmbed !== undefined
+const renderer = embedded ? new DemoShellRenderer() : new CanvasGraphRenderer()
 const cache = createTemporalIndexCache()
 const { codec, filterCodecIds } = createTemporalFilterCodec(cache)
 const engine = createGraphEngine({
@@ -225,6 +228,7 @@ function render(): void {
   scrub.value = String(Math.round(cursorOf(query)))
   scrub.setAttribute('aria-valuetext', describeInstant(cursorOf(query)))
   renderCounts(membership)
+  renderLatestChange(cursorOf(query))
   renderTimeline(index.nodes, membership)
   renderEvents()
   renderSelection(membership)
@@ -250,6 +254,21 @@ function render(): void {
     visibleNodeIds: membership.visibleNodeIds,
     visibleEdgeIds: membership.visibleEdgeIds
   })
+}
+
+/** In words for the Storybook frame: the date and what changed last. */
+function renderLatestChange(at: number): void {
+  const date = new Intl.DateTimeFormat('en-GB', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'UTC'
+  })
+  const latest = orderedEvents.filter((event) => instant(event.at) <= at).at(-1)
+  $('#scrub-date').textContent = date.format(at)
+  $('#latest').textContent = latest
+    ? `Latest change: ${latest.label} on ${date.format(instant(latest.at))}.`
+    : 'The first sites are online.'
 }
 
 function renderCounts(membership: TemporalMembership): void {
@@ -636,6 +655,7 @@ const detachInput = attachGraphInput(surface, engine, renderer, {
 })
 
 function fit(): void {
+  if (!surface.clientWidth || !surface.clientHeight) return
   engine.resize({ width: surface.clientWidth, height: surface.clientHeight })
   // Frame the whole source, not the visible subset, so scrubbing never moves
   // the camera.

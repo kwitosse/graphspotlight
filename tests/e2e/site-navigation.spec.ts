@@ -554,7 +554,7 @@ test.describe('primary destinations on a fresh visit', () => {
           : page
         if (story) {
           await expect(
-            surface.locator('.graph-lab-canvas canvas').first()
+            surface.locator('.surface canvas').first()
           ).toBeInViewport({ ratio: 0.98 })
         }
         const root = surface.locator('html')

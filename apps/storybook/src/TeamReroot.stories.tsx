@@ -11,7 +11,9 @@ import source from './recipes/team-reroot?raw'
 
 export default {
   title: 'Layouts/Trees and rings',
-  id: 'team-reroot'
+  id: 'team-reroot',
+  // A detailed API check: open by direct link, not listed in the sidebar.
+  tags: ['!dev']
 }
 
 export const ChangeTeamPerspective = {

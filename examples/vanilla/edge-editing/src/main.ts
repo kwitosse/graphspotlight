@@ -2,6 +2,7 @@ import {
   serializeRawGraph,
   snapshotToRawGraph,
   type GraphAttributeValue,
+  type GraphId,
   type RawGraph
 } from '@graphspotlight/core'
 import {
@@ -28,11 +29,10 @@ import {
   installGraphExtension
 } from '@graphspotlight/engine'
 import { attachGraphInput } from '@graphspotlight/interactions'
-import {
-  CanvasGraphRenderer,
-  createViewport,
-  worldToScreen
-} from '@graphspotlight/renderer'
+import { createViewport, worldToScreen } from '@graphspotlight/renderer'
+import { observeDemoFit } from '../../../shared/demo-fit.js'
+import { DemoShellRenderer, demoPaint } from '../../../shared/demo-shell.js'
+import '../../../shared/plain-frame.css'
 import './style.css'
 
 // Ports are ordinary node attributes, so they survive JSON round trips.
@@ -143,8 +143,11 @@ const modeButton = document.querySelector<HTMLButtonElement>('#mode')!
 const edgeList = document.querySelector<HTMLUListElement>('#edges')!
 const deleteButton = document.querySelector<HTMLButtonElement>('#delete')!
 const json = document.querySelector<HTMLPreElement>('#json')!
+const inStorybook = Boolean(document.documentElement.dataset.storybookEmbed)
+const isNarrow = host.clientWidth < 500
+const namesInside = inStorybook && !isNarrow
 const ports = createPortModel()
-const renderer = new CanvasGraphRenderer()
+const renderer = new DemoShellRenderer()
 const engine = createGraphEngine({
   renderer,
   graph: initialGraph(),
@@ -160,7 +163,8 @@ const engine = createGraphEngine({
   theme: {
     backgroundColor: '#ffffff',
     node: { shape: 'square', radius: 30, fill: '#e0e7ff', stroke: '#1e3a8a' },
-    edge: { stroke: '#334155', strokeWidth: 2 }
+    edge: { stroke: '#334155', strokeWidth: 2 },
+    label: { visible: !namesInside }
   }
 })
 engine.mount(host)
@@ -196,6 +200,11 @@ const detachInput = attachGraphInput(host, engine, renderer, {
 
 const describeEnd = (node: unknown, port: unknown) =>
   typeof port === 'string' ? `${String(node)}.${port}` : String(node)
+const describeMove = (id: GraphId) => {
+  const edge = engine.store.getEdge(id)!
+  const name = (node: GraphId) => engine.store.getNode(node)?.label ?? node
+  return `${name(edge.source)} is now connected to ${name(edge.target)}.`
+}
 const edgeButtons = new Map<string, HTMLButtonElement>()
 function syncEdgeSelection() {
   const selected = new Set(
@@ -257,7 +266,9 @@ const editing = createEdgeEditing({
         state.validation === null
           ? 'Drag to a port.'
           : state.validation.ok
-            ? `Release to connect to ${describeEnd(state.target?.nodeId, state.target?.portId)}.`
+            ? inStorybook
+              ? 'Release to connect here.'
+              : `Release to connect to ${describeEnd(state.target?.nodeId, state.target?.portId)}.`
             : `Not allowed: ${state.validation.message}`
   },
   onEdit(event) {
@@ -266,7 +277,9 @@ const editing = createEdgeEditing({
         ? `Deleted ${event.plan.edgeIds.map(String).join(', ')}.`
         : event.kind === 'create'
           ? `Created ${event.result.affectedEdgeIds.map(String).join(', ')}.`
-          : `Reconnected ${event.plan.edgeIds.map(String).join(', ')}.`
+          : inStorybook
+            ? describeMove(event.plan.edgeIds[0]!)
+            : `Reconnected ${event.plan.edgeIds.map(String).join(', ')}.`
   },
   onCancel(event) {
     status.value =
@@ -474,6 +487,46 @@ window.addEventListener(
   },
   { once: true }
 )
+
+// The Storybook frame shows one task: move an end of the selected connection.
+if (inStorybook) {
+  // The names stand inside the nodes, clear of the ports.
+  if (namesInside)
+    renderer.addLayer({
+      id: 'names',
+      type: 'canvas',
+      coordinates: 'world',
+      order: 'decoration',
+      draw(context, { snapshot }) {
+        context.font = '600 12px Inter, system-ui, sans-serif'
+        context.textAlign = 'center'
+        context.textBaseline = 'middle'
+        context.fillStyle = demoPaint('#1e2a5a', '#f1f5fb')
+        for (const { label, position } of snapshot.nodes)
+          context.fillText(label ?? '', position.x, position.y)
+      }
+    })
+  if (isNarrow)
+    // A phone has more height than width.
+    engine.store.updateNodePositions(
+      initialGraph().nodes.map(({ id, position }) => ({
+        id,
+        position: { x: position!.x * 0.55, y: position!.y * 1.4 }
+      }))
+    )
+  const stopFit = observeDemoFit(host, engine, () => engine.store.getBounds(), {
+    padding: 40,
+    extent: 'rendered'
+  })
+  host.addEventListener('wheel', stopFit, { once: true, passive: true })
+  handle.enable()
+  engine.setInteractionState({
+    ...engine.getInteractionState(),
+    selectedEdgeIds: ['switch-server']
+  })
+  status.value =
+    'The server is connected to the switch. Move its orange end to the firewall.'
+}
 
 // Deterministic hooks for browser tests and debugging.
 window.__GRAPHORA_EDITING__ = {

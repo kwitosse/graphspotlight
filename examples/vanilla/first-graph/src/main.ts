@@ -16,12 +16,13 @@ import {
 import './style.css'
 
 const container = document.querySelector<HTMLDivElement>('#graph')!
-const form = document.querySelector<HTMLFormElement>('#data-form')!
+const button = document.querySelector<HTMLButtonElement>('#data-form button')!
 const input = document.querySelector<HTMLTextAreaElement>('#records')!
 const status = document.querySelector<HTMLOutputElement>('#status')!
 const clicked = document.querySelector<HTMLOutputElement>('#clicked')!
 input.value = JSON.stringify(initialRecords, null, 2)
 let graph = graphFromText(input.value)
+const fit = { padding: 40, extent: 'rendered', maxZoom: 1.5 } as const
 const theme = themes.blue // Choose themes.teal for a different default node color.
 // The theme is fixed per engine, so a color-scheme change creates a new one.
 function create(dark: boolean) {
@@ -41,7 +42,7 @@ function create(dark: boolean) {
   })
   engine.mount(container)
   engine.onLifecycle('render:after', ({ reasons }) => {
-    if (reasons.includes('resize')) engine.fitToView({ padding: 48 })
+    if (reasons.includes('resize')) engine.fitToView(fit)
   })
   const disposeInput = attachGraphInput(container, engine, renderer, {
     onClick(pick) {
@@ -71,14 +72,13 @@ status.textContent = graphMessage(graph.nodes.length)
 async function draw(): Promise<void> {
   try {
     await view.engine.runLayout({
-      fitToView: { padding: 48 }
+      fitToView: fit
     })
   } catch (error) {
     status.textContent = `Layout failed: ${String(error)}`
   }
 }
-function load(event: SubmitEvent): void {
-  event.preventDefault()
+function load(): void {
   try {
     const next = graphFromText(input.value) // Validate before changing the engine.
     view.engine.loadGraph(next)
@@ -90,12 +90,12 @@ function load(event: SubmitEvent): void {
     status.textContent = `Could not load data; previous graph kept. ${String(error)}`
   }
 }
-form.addEventListener('submit', load)
+button.addEventListener('click', load)
 void draw()
 
 function dispose(): void {
   window.removeEventListener('pagehide', dispose)
-  form.removeEventListener('submit', load)
+  button.removeEventListener('click', load)
   stopWatching()
   view.destroy()
 }

@@ -3,8 +3,8 @@ body {
   font:
     15px/1.5 system-ui,
     sans-serif;
-  color: #17243b;
-  background: #eef2f7;
+  color: light-dark(#17243b, var(--product-text));
+  background: light-dark(#eef2f7, var(--product-page));
 }
 main {
   max-width: 1200px;
@@ -17,15 +17,15 @@ h1 {
 }
 button {
   padding: 6px 12px;
-  border: 1px solid #a9b6c9;
+  border: 1px solid light-dark(#a9b6c9, var(--product-line));
   border-radius: 6px;
-  background: white;
-  color: #17243b;
+  background: light-dark(white, var(--product-surface));
+  color: light-dark(#17243b, var(--product-text));
   cursor: pointer;
   font: inherit;
 }
 button[aria-pressed='true'] {
-  background: #dbeafe;
+  background: light-dark(#dbeafe, var(--product-active));
   border-color: #2563eb;
 }
 button:disabled {
@@ -35,6 +35,7 @@ button:disabled {
 .scope-breadcrumb ol {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 4px;
   list-style: none;
   margin: 8px 0;
@@ -70,8 +71,8 @@ button:disabled {
 }
 .scope-graph {
   height: 520px;
-  border: 1px solid #cbd5e1;
-  background: #f8fafc;
+  border: 1px solid light-dark(#cbd5e1, var(--product-line));
+  background: light-dark(#f8fafc, var(--product-subtle));
   position: relative;
 }
 .scope-graph:focus-visible {
@@ -90,7 +91,7 @@ button:disabled {
   margin: 2px 0;
 }
 .scope-notice {
-  background: #fef3c7;
+  background: light-dark(#fef3c7, #4b3413);
   border: 1px solid #f59e0b;
   padding: 6px 10px;
   border-radius: 6px;
@@ -130,4 +131,17 @@ button:disabled {
   .scope-graph {
     height: min(430px, 52vh);
   }
+}
+
+/* In the Storybook frame the group path already says where you are. */
+:root[data-storybook-embed] main > [role='status'] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+:root[data-storybook-embed] .scope-breadcrumb ol {
+  margin: 0;
 }

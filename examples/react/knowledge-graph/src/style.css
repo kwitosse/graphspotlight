@@ -615,3 +615,22 @@ body[data-example-id] .app {
     height: 44px;
   }
 }
+
+/* The Storybook frame is filled completely. On a phone only the graph fits. */
+:root[data-storybook-embed] body[data-example-id] .app {
+  height: 100vh;
+}
+
+@media (max-width: 900px) {
+  :root[data-storybook-embed] body[data-example-id] .app {
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+
+  :root[data-storybook-embed] main {
+    height: auto;
+  }
+
+  :root[data-storybook-embed] :is(.sidebar, .inspector) {
+    display: none;
+  }
+}

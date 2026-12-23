@@ -1,0 +1,58 @@
+[
+  {
+    "id": "choose-layout--compare-layouts",
+    "file": "ChooseLayout",
+    "task": "layout",
+    "title": "Choose a layout",
+    "description": "See the same data as a tree, rings, a circle or a force layout, and watch the nodes move.",
+    "search": "layout tree radial rings circular force compare animate transition animateLayoutResult"
+  },
+  {
+    "id": "grow-graph--add-without-moving",
+    "file": "GrowGraph",
+    "task": "layout",
+    "title": "Add nodes without moving the others",
+    "description": "New nodes find a free spot while all known nodes stay where they are.",
+    "search": "live data update preserve positions incremental graphUpdatePolicy stable layout place new node"
+  },
+  {
+    "id": "fixed-nodes--arrange-around-fixed",
+    "file": "DeliveryAreas",
+    "task": "layout",
+    "title": "Arrange nodes around fixed ones",
+    "description": "Pin some nodes to their place and let the layout arrange the rest around them.",
+    "search": "pin pinned fixed nodes anchor constraint incremental layout createIncrementalLayout fixedNodeKeys"
+  },
+  {
+    "id": "reroot-tree--put-anyone-on-top",
+    "file": "RerootTree",
+    "task": "layout",
+    "title": "Put any person at the top of a tree",
+    "description": "Click a person to see the whole org chart from their point of view.",
+    "search": "org chart hierarchy root reroot tree layout createTreeLayout rootIds undirected"
+  },
+  {
+    "id": "pass-map--pull-closer",
+    "file": "PassMap",
+    "task": "layout",
+    "title": "Pull strongly linked nodes together",
+    "description": "Use a value on each edge to decide how close two nodes stand.",
+    "search": "force weight spring strength distance linkStrength linkDistance accessors football passes"
+  },
+  {
+    "id": "remove-overlaps--separate-nodes",
+    "file": "RemoveOverlaps",
+    "task": "layout",
+    "title": "Remove overlaps between nodes",
+    "description": "Move large nodes apart, but only as far as they need to.",
+    "search": "overlap collision spacing size measured no overlap applyMeasuredNoOverlap bubble map"
+  },
+  {
+    "id": "time-axis--place-on-timeline",
+    "file": "TimeAxis",
+    "task": "layout",
+    "title": "Place tasks on a timeline",
+    "description": "Write your own layout that places nodes by date and team.",
+    "search": "timeline time axis schedule gantt lanes swimlane date custom layout GraphLayout"
+  }
+]

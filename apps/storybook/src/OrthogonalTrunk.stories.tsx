@@ -10,7 +10,9 @@ import source from './recipes/orthogonal-trunk?raw'
 
 export default {
   id: 'orthogonal-trunk',
-  title: 'Nodes and edges/Edge routing'
+  title: 'Nodes and edges/Edge routing',
+  // A detailed API check: open by direct link, not listed in the sidebar.
+  tags: ['!dev']
 }
 
 const modes: Readonly<Record<TrunkMode, string>> = {

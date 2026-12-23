@@ -9,7 +9,9 @@ import source from './recipes/webgl-inspection?raw'
 
 export default {
   title: 'API reference/Renderers',
-  id: 'webgl-inspection'
+  id: 'webgl-inspection',
+  // A detailed API check: open by direct link, not listed in the sidebar.
+  tags: ['!dev']
 }
 
 const controls: [RendererAction, string][] = [

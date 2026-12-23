@@ -53,6 +53,7 @@ type E = InvestigationEdge
 const $ = <T extends HTMLElement = HTMLElement>(id: string) =>
   document.getElementById(id) as T
 const surface = $('graph')
+const embedded = document.documentElement.dataset.storybookEmbed !== undefined
 const paint = productPaint()
 // ProductRenderer only repaints the page colour; it is data-type agnostic.
 const renderer = new ProductRenderer({
@@ -107,6 +108,8 @@ const stateLayer = renderer.addLayer(
 
 const notes = createGraphAnnotations()
 const measurement = document.createElement('canvas').getContext('2d')!
+// The layer draws centered text, so its extents must be measured that way too.
+measurement.textAlign = 'center'
 const noteLayer = renderer.addLayer(
   createGraphAnnotationLayer({
     id: 'story-notes',
@@ -276,6 +279,15 @@ function show(result: StoryNavigation) {
   }
   pending = null
   confirmBox.hidden = true
+  if (embedded) {
+    // The saved cameras belong to the full page. Show the same part in here.
+    const camera = engine.getViewport()
+    const scale = Math.min(camera.width / 640, camera.height / 460)
+    // Leave room for a note at the left edge of a phone.
+    const shift = camera.width < 600 && result.index === 0 ? 90 : 0
+    const center = { ...camera.center, x: camera.center.x - shift }
+    engine.setViewport({ ...camera, center, zoom: camera.zoom * scale })
+  }
   storyRoot.dataset.index = String(result.index)
   storyRoot.dataset.lastResult = 'applied'
   stepTitle.textContent = `${result.index + 1}. ${step.title}`
@@ -525,6 +537,11 @@ $('export').addEventListener('click', () => {
 
 renderSteps()
 publishState()
+if (embedded) {
+  // In the Storybook frame the story is already open at its first step.
+  openStory(sampleText, 'Sample story')
+  navigate(0)
+}
 surface.dataset.ready = 'true'
 window.addEventListener('pagehide', (event) => {
   if (event.persisted) return

@@ -6,7 +6,9 @@ import styles from './recipes/node-badge-actions.css?raw'
 
 export default {
   title: 'Nodes and edges/Badges and charts',
-  id: 'node-badge-actions'
+  id: 'node-badge-actions',
+  // A detailed API check: open by direct link, not listed in the sidebar.
+  tags: ['!dev']
 }
 
 export const InspectStatus = {

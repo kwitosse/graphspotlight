@@ -7,9 +7,9 @@
     <title>GraphSpotlight Vanilla Clustering</title>
   </head>
   <body class="demo-shell">
-    <main class="demo">
-      <header class="demo-header">
-        <div>
+    <main class="demo frame-page">
+      <header class="demo-header frame-toolbar">
+        <div data-embed-hide>
           <p class="demo-eyebrow">Vanilla · Analysis</p>
           <h1>Cluster nodes by category</h1>
         </div>
@@ -24,18 +24,18 @@
           </button>
         </div>
       </header>
-      <section class="demo-stage" aria-label="Graph">
+      <section class="demo-stage frame-stage" aria-label="Graph">
         <div
           role="group"
           id="graph"
-          class="demo-graph"
+          class="demo-graph frame-graph"
           aria-label="Clustered graph example"
         ></div>
-        <p class="demo-status">
+        <p class="demo-status frame-status">
           <output id="status" aria-live="polite">Preparing clusters…</output>
         </p>
       </section>
-      <p id="compare-help" class="demo-hint"></p>
+      <p id="compare-help" class="demo-hint" data-embed-hide></p>
     </main>
     <script type="module" src="/src/main.ts"></script>
   </body>

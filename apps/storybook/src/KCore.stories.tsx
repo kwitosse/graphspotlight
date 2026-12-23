@@ -7,7 +7,9 @@ import source from './recipes/k-core?raw'
 
 export default {
   title: 'Analysis/Communities and ranking',
-  id: 'k-core'
+  id: 'k-core',
+  // A detailed API check: open by direct link, not listed in the sidebar.
+  tags: ['!dev']
 }
 
 const marks = [

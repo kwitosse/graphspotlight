@@ -5,7 +5,9 @@ import source from './recipes/critical-path?raw'
 
 export default {
   title: 'Analysis/Scheduling and decisions',
-  id: 'critical-path'
+  id: 'critical-path',
+  // A detailed API check: open by direct link, not listed in the sidebar.
+  tags: ['!dev']
 }
 
 export const RescheduleActivities = {

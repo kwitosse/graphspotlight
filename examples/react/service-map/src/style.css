@@ -558,3 +558,19 @@ tbody th {
     flex-basis: 100%;
   }
 }
+
+/* In the Storybook frame the map gets the room of the page header and list. */
+:root[data-storybook-embed='service-map'] {
+  & .hint {
+    display: none;
+  }
+  & .app {
+    border: 0;
+  }
+  @media (min-width: 961px) {
+    & .app {
+      grid-template: minmax(0, 1fr) / minmax(0, 1fr) 320px;
+      height: 100vh;
+    }
+  }
+}

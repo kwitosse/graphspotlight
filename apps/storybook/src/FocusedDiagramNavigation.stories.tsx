@@ -5,7 +5,9 @@ import source from './recipes/focused-diagram-navigation?raw'
 
 export default {
   title: 'Interaction and filtering/Pan and zoom',
-  id: 'focused-diagram-navigation'
+  id: 'focused-diagram-navigation',
+  // A detailed API check: open by direct link, not listed in the sidebar.
+  tags: ['!dev']
 }
 
 export const NavigateDiagram = {

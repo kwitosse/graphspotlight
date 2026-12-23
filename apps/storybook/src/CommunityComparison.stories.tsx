@@ -4,7 +4,9 @@ import source from './recipes/community-comparison?raw'
 
 export default {
   title: 'Analysis/Communities and ranking',
-  id: 'community-comparison'
+  id: 'community-comparison',
+  // A detailed API check: open by direct link, not listed in the sidebar.
+  tags: ['!dev']
 }
 
 export const CompareBoundaries = {

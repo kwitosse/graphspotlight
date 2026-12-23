@@ -4,7 +4,9 @@ import source from './recipes/min-cost-transport?raw'
 
 export default {
   title: 'Analysis/Network flow',
-  id: 'min-cost-transport'
+  id: 'min-cost-transport',
+  // A detailed API check: open by direct link, not listed in the sidebar.
+  tags: ['!dev']
 }
 
 export const PlanShipment = {

@@ -381,3 +381,113 @@ input[type='file'] {
   outline: 3px solid var(--product-focus);
   outline-offset: 3px;
 }
+
+/* The Storybook frame shows two tables and the graph they become. */
+:root[data-storybook-embed] {
+  & body {
+    background: var(--product-page);
+  }
+  & main {
+    display: grid;
+    grid-template-columns: 320px minmax(0, 1fr);
+    width: auto;
+    height: 100vh;
+    padding: 0;
+  }
+  &
+    :is(
+      .playground-heading,
+      .presentation-settings,
+      .preview-canvas > a,
+      .import-heading,
+      .drop,
+      .mapping,
+      .actions button:not(#import),
+      .availability-help,
+      #limits,
+      #preview-result,
+      .current-data,
+      .recipe-panel
+    ) {
+    display: none;
+  }
+  & #graph-preview {
+    display: block;
+    grid-column: 2;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+  & :is(.preview-canvas, #graph) {
+    height: 100%;
+    min-height: 0;
+    border-radius: 0;
+  }
+  & #import-form {
+    grid-area: 1 / 1;
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    height: 100vh;
+    margin: 0;
+    padding: 16px;
+    border-right: 1px solid var(--product-line);
+  }
+  & .tables {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+    gap: 14px;
+  }
+  & .tables > section {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+  & #edge-input {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+  }
+  & h3 {
+    display: none;
+  }
+  & main label {
+    margin-top: 0;
+    font-size: 14px;
+  }
+  & textarea {
+    flex: 1;
+    min-height: 0;
+    resize: none;
+  }
+  & .actions {
+    margin: 14px 0 0;
+  }
+  & #status {
+    min-height: 1.5em;
+    margin: 10px 0 0;
+    padding: 0;
+    background: none;
+    color: var(--product-muted);
+    font-weight: 400;
+  }
+  @media (max-width: 640px) {
+    & main {
+      grid-template: 42vh 58vh / minmax(0, 1fr);
+    }
+    & #graph-preview {
+      grid-column: 1;
+    }
+    & #import-form {
+      grid-area: 2 / 1;
+      height: 58vh;
+      border: 0;
+      border-top: 1px solid var(--product-line);
+    }
+  }
+}

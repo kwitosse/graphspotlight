@@ -5,7 +5,9 @@ import source from './recipes/world-sized-marks?raw'
 
 export default {
   title: 'Nodes and edges/Labels',
-  id: 'world-sized-marks'
+  id: 'world-sized-marks',
+  // A detailed API check: open by direct link, not listed in the sidebar.
+  tags: ['!dev']
 }
 
 export const CompareUnits = {

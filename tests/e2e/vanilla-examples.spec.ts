@@ -46,8 +46,8 @@ const vanillaGallery = '/gallery/?section=vanilla#examples'
 const canonicalHeadings = new Map([
   ['vanilla-what-if', 'Reroute a depot trip'],
   ['vanilla-subtree-packing', 'Pack subtrees tightly'],
-  ['vanilla-elk-layout', 'Lay out a pipeline with ELK'],
-  ['vanilla-centrality-comparison', 'Compare centrality measures']
+  ['vanilla-elk-layout', 'Route edges around nodes with ELK'],
+  ['vanilla-centrality-comparison', 'Find the most important nodes']
 ])
 
 function galleryPreviewLink(page: Page, example: ExampleManifestEntry) {

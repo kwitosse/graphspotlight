@@ -12,7 +12,9 @@ import gexfSource from './recipes/gexf-exchange?raw'
 
 export default {
   title: 'Editing, import and export/GraphML and GEXF',
-  id: 'xml-exchange'
+  id: 'xml-exchange',
+  // A detailed API check: open by direct link, not listed in the sidebar.
+  tags: ['!dev']
 }
 
 const display = {

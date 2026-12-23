@@ -8,7 +8,9 @@ import source from './recipes/semantic-publishing?raw'
 
 export default {
   title: 'Groups/Clustering and packing',
-  id: 'semantic-publishing'
+  id: 'semantic-publishing',
+  // A detailed API check: open by direct link, not listed in the sidebar.
+  tags: ['!dev']
 }
 
 export const InspectProvenance = {
