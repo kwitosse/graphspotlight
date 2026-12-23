@@ -53,7 +53,8 @@ In GraphSpotlight, run the [Vanilla or React starter](../getting-started/) and c
 **Gateway → Orders**. Then add a node and check where it lands and whether the
 existing layout stays readable. React Flow nodes and edges use `id`, `source`
 and `target` with node `position` and `data`, which map onto GraphSpotlight's raw
-graph fields. GraphSpotlight has no React Flow adapter; convert in your app.
+graph fields. The [migration guide](../migrations/react-flow.md) has a function that
+converts them and the same graph in both libraries.
 
 ## Checked versions
 

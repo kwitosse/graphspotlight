@@ -40,6 +40,7 @@ parts, and [project status](../project-status.md) lists the current limits.
 6. [Browse the examples](../examples/) or
    [open the dependency explorer](../../react/explorer/index.html).
 
+Coming from React Flow, Cytoscape.js or vis-network? [Move your graph](../migrations/).
 Still choosing a library? [Compare graph libraries](../compare/). Working with a
 coding agent? [Point it at the installed packages](./agent-start.md).
 

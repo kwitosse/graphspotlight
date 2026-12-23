@@ -53,6 +53,7 @@ test.describe('touch navigation', () => {
       'Common tasks',
       'Map your records in TypeScript',
       'Map your records in React',
+      'Move from another library',
       'How it works',
       'Examples',
       'Compare',

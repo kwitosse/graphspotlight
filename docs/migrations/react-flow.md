@@ -1,0 +1,105 @@
+# Move from React Flow
+
+Use this guide when your React Flow app mainly shows a graph that comes from
+data. GraphSpotlight then takes over layout, drawing and selection.
+
+## Stay with React Flow if
+
+- People build the graph: they drag connections between handles and edit nodes.
+  This is what React Flow is made for. Editing in GraphSpotlight is
+  [experimental](../guides/editing.md).
+- Your nodes contain forms, buttons or charts. React Flow nodes are React
+  components. GraphSpotlight draws nodes on a Canvas and can place
+  [HTML cards](../concepts/measured-html-nodes.md) on top of them.
+- You depend on its ready-made parts, such as `Controls`, `Background`,
+  `NodeResizer` or `NodeToolbar`, or style everything with CSS.
+- You need a stable release. GraphSpotlight is a public alpha.
+
+## What maps to what
+
+| React Flow                                | GraphSpotlight                                                                                                            |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `<ReactFlow nodes edges>`                 | `<Graph graph={graph}>`, where `graph` is `{ nodes, edges }`                                                              |
+| `node.data.label`                         | `node.label`                                                                                                              |
+| `node.data`                               | `node.data`                                                                                                               |
+| `node.position`, top left corner          | `node.position`, center. Optional, because a layout can set it.                                                           |
+| Dagre or ELK with your own glue code      | [`layout`](../guides/layouts.md), for example `createHierarchicalLayout()`                                                |
+| `nodeTypes`                               | [`styleRules`](../guides/styling.md), [Canvas visuals](../concepts/custom-canvas-visuals.md) or HTML cards                |
+| `edgeTypes`, for example `smoothstep`     | Edge `shape` in the style: `line`, `curve`, `curve-horizontal` or `curve-vertical`                                        |
+| `markerEnd`                               | Drawn by default. Set `directed: false` on an edge without an arrow.                                                      |
+| `Handle`                                  | [`edgeAnchors`](../concepts/react.md#style-filter-and-open-nodes) for fixed points, or ports in the editing package       |
+| `parentId` with `type: 'group'`           | [Groups](../concepts/nested-groups.md), set on the engine                                                                 |
+| `onNodesChange`, `applyNodeChanges`       | Not needed to show, drag or select. Use `onSelectionChange` and `onNodeDragEnd` if your app needs the result.             |
+| `onNodeClick`, `onNodeDoubleClick`        | Same names, with one event object that contains `nodeId` and `data`                                                       |
+| `fitView`                                 | `fitToViewOnLayout`, and `fitToView()` on the ref                                                                         |
+| `useReactFlow()`                          | A ref: `useRef<GraphRef>(null)`                                                                                           |
+| `<MiniMap>`                               | [Minimap package](../concepts/minimap.md), attached to the engine and renderer                                            |
+| Tab moves between nodes, arrows move them | [Built-in item list](../concepts/accessibility-and-input.md#built-in-item-list): Tab once, then arrows move between items |
+
+## Convert your data
+
+Copy this function into your app. It leaves positions out, so that a
+GraphSpotlight layout can arrange the graph. To keep your own, pass
+`keepPositions: true`, turn the layout off and fit the view yourself:
+
+```tsx
+<Graph
+  graph={graph}
+  layout={null}
+  onReady={(view) => view.fitToView({ padding: 24, extent: 'rendered' })}
+  style={{ height: 400 }}
+/>
+```
+
+<<< ../../examples/migrations/react-flow/convert.ts
+
+Two things need a decision:
+
+- A label that is a React element cannot be drawn on a Canvas. The function
+  uses the node ID instead.
+- Parent nodes become ordinary nodes, and their children keep their place. Turn
+  parents into [groups](../concepts/nested-groups.md) if they should collapse.
+
+## The same graph before and after
+
+Both versions arrange six services, color them by status, show the clicked
+service and add one more. They share this data:
+
+::: details data.ts
+<<< ../../examples/migrations/react-flow/data.ts
+:::
+
+Before, with React Flow and Dagre:
+
+<<< ../../examples/migrations/react-flow/before.tsx
+
+After:
+
+```sh
+npm install @graphspotlight/react @graphspotlight/layouts @graphspotlight/engine
+```
+
+<<< ../../examples/migrations/react-flow/after.tsx
+
+## What behaves differently
+
+- **Adding a node.** The React Flow version runs Dagre again, and nodes can
+  move. `graphUpdatePolicy="preserve"` keeps every known node where it is and
+  puts the new one next to its neighbor. It can land outside the visible area.
+  Call `runLayout()` on the ref when you want a fresh arrangement.
+- **State.** Positions and selection live in the graph view, not in your
+  `nodes` array. Read positions from the engine's
+  [snapshot](../concepts/graph-data.md#json-and-snapshots) before you save them.
+- **Stable props.** Keep `layout` and `styleRules` outside the component or
+  memoize them, as you do with `nodeTypes`.
+- **Look.** Nodes are circles with the label below. Set `shape` to
+  `rounded-rect` for boxes. CSS classes on nodes have no effect.
+- **Tests.** A node on the Canvas is not a DOM element. Tests can read and
+  select nodes through the built-in item list, which is hidden from view.
+
+## Checked versions
+
+Checked on December 23, 2026 with `@xyflow/react` 13.1.0, `@dagrejs/dagre` 3.1.5
+and React 19.3.1. Older React Flow versions use partly different names; see the
+[React Flow 13 notes](https://reactflow.dev/whats-new/2026-11-16). For choosing
+between the two, read [GraphSpotlight or React Flow](../compare/react-flow.md).
