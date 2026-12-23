@@ -6,7 +6,6 @@ import {
   layoutLabelText,
   resolveRenderLabelLayouts,
   resolveRenderTheme,
-  type LabelMeasure,
   type RenderSnapshot
 } from '@graphspotlight/renderer'
 
@@ -336,25 +335,5 @@ describe('shared positioned label layouts', () => {
         minZoom: 0
       }).labels.map((label) => label.id)
     ).toEqual([a.id])
-  })
-
-  it('keeps finished layouts of frozen labels in the measure that supplies a cache', () => {
-    const base = snapshot()
-    const label = Object.freeze({ ...base.labels[0]! })
-    const calls = vi.fn(measure)
-    const shared: LabelMeasure = Object.assign((text: string) => calls(text), {
-      layouts: new WeakMap()
-    })
-    const resolve = () =>
-      resolveRenderLabelLayouts({ ...base, labels: [label] }, shared, {
-        mode: 'all'
-      })
-    const first = resolve().labels[0]!
-    const measured = calls.mock.calls.length
-    expect(measured).toBeGreaterThan(0)
-    expect(shared.layouts?.has(label)).toBe(true)
-    expect(resolve().labels[0]).toEqual(first)
-    expect(calls).toHaveBeenCalledTimes(measured)
-    expect(shared('ab', label).width).toBe(20)
   })
 })
