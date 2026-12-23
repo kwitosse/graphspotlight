@@ -52,7 +52,6 @@ import {
   createViewport,
   fitBounds,
   screenToWorld,
-  type FitBoundsOptions,
   type GraphRegionProposal,
   type GraphRenderer,
   type InteractionStyleInput,
