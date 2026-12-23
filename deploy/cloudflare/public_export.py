@@ -38,7 +38,7 @@ TEXT_SUFFIXES = (".js", ".html", ".txt", ".xml", ".svg", ".css", ".json", ".csv"
 ZIP = "checked.zip"
 SUMS = "checked.SHA256SUMS.txt"
 SOCIAL_TAGS = 3320
-SAMPLE_PDF = re.compile(r"storybook/assets/deliveries-[\w-]{8}\.pdf")
+SAMPLE_PDF = "eaba030d58ed91907cc5d7a26afd93be7188e4a7b098d4206911fd0b3b94356b"
 
 
 NAME = r"[\w$]+"
@@ -221,9 +221,9 @@ def audit(tree, pins):
         if name in install_assets:
             data = compact.checked_install_text(name, data)
         if is_compact:
-            data = compact.mask_reviewed(relative, data)
+            data = compact.mask_reviewed(relative, data, alpha)
         # One Storybook example shows a PDF that was printed from its own sample data.
-        require(not name.endswith(".pdf") or SAMPLE_PDF.fullmatch(relative), f"Unreviewed PDF {name}")
+        require(not name.endswith(".pdf") or digest(tree[name]) == SAMPLE_PDF, f"Unreviewed PDF {name}")
         scan_markers(name, data, alpha)
         if name.endswith(TEXT_SUFFIXES):
             require(not re.search(rb"(?m)^\s*//[#@]\s*sourceMappingURL=|/\*[#@]\s*sourceMappingURL=", data),

@@ -167,18 +167,21 @@ PUBLISHED = (
     "layout-elk", "layout-webgl", "layouts", "react", "renderer", "renderer-webgl", "spatial", "svelte", "vue",
 )
 SDK_PACKAGE = rb"@graphspotlight/(?:" + "|".join(sorted(PUBLISHED, reverse=True)).encode() + rb")"
-# A complete command that names nothing but published packages, also when it wraps.
-SDK_COMMAND = re.compile(rb"npm install(?: --save-exact)?(?:(?:\s|\\|<br/>)+" + SDK_PACKAGE + rb")+(?=\s*</code>|\n|`)")
+# A complete command that names nothing but published packages. A line may only
+# wrap after a backslash, and the next line must not look like another package.
+SDK_COMMAND = re.compile(
+    rb"npm install(?: --save-exact)?(?:(?:[ \t\\]|(?<=\\)\r?\n|\\n|<br/>)+" + SDK_PACKAGE + rb")+"
+    rb"(?=\s*</code>|`|\n(?:```|npm |\s*\n))")
 
 
-def mask_reviewed(name, data):
+def mask_reviewed(name, data, alpha=True):
     """Hide reviewed repository links and install commands from the marker scan, nothing else."""
     chunk = VITEPRESS_CHUNK.fullmatch(name)
     page = CHUNK_PAGES.get(chunk[1], name) if chunk else name
     links = {REPOSITORY} if API_MODULE.fullmatch(name) else REPOSITORY_LINKS.get(page, set())
     for link in links:
         data = re.sub(rb"(?<=[\"(])" + re.escape(link.encode()) + rb"(?=[\")])", b"", data)
-    return SDK_COMMAND.sub(b"", data)
+    return SDK_COMMAND.sub(b"", data) if alpha else data
 
 
 def check_shared_notices(modules, notices):

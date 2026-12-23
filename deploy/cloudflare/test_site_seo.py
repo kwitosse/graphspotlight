@@ -123,6 +123,14 @@ class SiteSeoTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "Missing title or description|Expected one"):
                 seo.page_meta(change(preview[post]))
 
+    def test_folder_rules_need_every_page_approved(self):
+        preview, _ = self.package("launch")
+        page = preview["docs/migrations/index.html"]
+        for extra in ("docs/migrations/new.html", "blog/new/index.html"):
+            with self.subTest(extra=extra), self.assertRaisesRegex(ValueError, "Unreviewed"):
+                seo.enable_launch({**preview, extra: page})
+        self.assertLessEqual(seo.ALPHA_PAGES.keys(), seo.PAGES.keys())
+
     def test_header_rules_fit_the_host_limit(self):
         lines = seo.launch_controls()["_headers"].decode().splitlines()
         self.assertLessEqual(sum(line.startswith("/") for line in lines), 100)
