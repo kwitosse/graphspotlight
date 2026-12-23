@@ -54,7 +54,7 @@ const team = {
 }
 
 const layout = createTreeLayout({ nodeGap: 60, levelGap: 80 })
-const fixedLayout = createTreeLayout({ nodeGap: 60, levelGap: 80 })
+const fixedLayout = createTreeLayout({ nodeGap: 100, levelGap: 80 })
 const fit = { padding: 32, extent: 'rendered', maxZoom: 1.25 } as const
 const zoomLabels = { group: 'Zoom the org chart' }
 const corner: GraphPanelPosition = 'top-right'
@@ -150,7 +150,7 @@ const teams = [
   { id: 'ben', label: "Ben's team", nodeIds: ['Dana', 'Emil', 'Fay'] },
   { id: 'cleo', label: "Cleo's team", nodeIds: ['Gus', 'Hana'] }
 ]
-const teamBox = { padding: 16, fill: '#0ea5e91f', stroke: '#0ea5e9' }
+const teamBox = { padding: 30, fill: '#0ea5e91f', stroke: '#0ea5e9' }
 const minimapLook = { nodeMode: 'graph' } as const
 
 // The graph keeps track of what is closed. Without buttons it stays so.

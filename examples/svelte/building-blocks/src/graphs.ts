@@ -104,10 +104,10 @@ export function fixedChart(
 ): GraphProps {
   return {
     graph: team,
-    createLayout: () => createTreeLayout({ nodeGap: 60, levelGap: 80 }),
+    createLayout: () => createTreeLayout({ nodeGap: 100, levelGap: 80 }),
     fitToViewOnLayout: { padding: 40, extent: 'rendered', maxZoom: 1.25 },
     groups: teams,
-    groupBackground: { padding: 16, fill: '#0ea5e91f', stroke: '#0ea5e9' },
+    groupBackground: { padding: 30, fill: '#0ea5e91f', stroke: '#0ea5e9' },
     defaultCollapsedGroupIds: ['cleo'],
     collapsible: true,
     defaultCollapsedNodeIds: ['Emil'],

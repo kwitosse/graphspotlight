@@ -142,7 +142,7 @@ class CenterButton {
       <!-- The graph keeps track of what is closed. -->
       <graphspotlight-graph
         [graph]="team"
-        [createLayout]="createLayout"
+        [createLayout]="createWideLayout"
         [groups]="teams"
         [groupBackground]="teamBox"
         [defaultCollapsedGroupIds]="['cleo']"
@@ -176,7 +176,7 @@ class Example {
   readonly groups = groups
   readonly team = team
   readonly teams = teams
-  readonly teamBox = { padding: 16, fill: '#0ea5e91f', stroke: '#0ea5e9' }
+  readonly teamBox = { padding: 30, fill: '#0ea5e91f', stroke: '#0ea5e9' }
   readonly minimapLook = { nodeMode: 'graph' } as const
   readonly fixed = signal<GraphEngine | null>(null)
   readonly closedGroups = signal<readonly string[]>(['data'])
@@ -186,6 +186,8 @@ class Example {
   readonly corner: GraphPanelPosition = 'top-right'
   readonly zoomLabels = { group: 'Zoom the org chart' }
   readonly createLayout = () => createTreeLayout({ nodeGap: 60, levelGap: 80 })
+  readonly createWideLayout = () =>
+    createTreeLayout({ nodeGap: 100, levelGap: 80 })
 }
 
 void bootstrapApplication(Example, {
