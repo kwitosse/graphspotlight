@@ -123,7 +123,7 @@ In TypeScript, pass `onNodeDoubleClick` to `attachGraphInput`.
 ## Center a node
 
 In React, keep the view from `<Graph ref={view}>` with
-`const view = useRef<GraphRef>(null)`:
+`const view = useRef<GraphRef<Service>>(null)`:
 
 ```ts
 view.current?.centerOnNode('orders', { zoom: 1.2, durationMs: 200 })
