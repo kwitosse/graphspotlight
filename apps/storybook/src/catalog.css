@@ -588,6 +588,6 @@ html {
     border-block-start: 1px solid var(--product-line);
   }
   .example-stage .surface {
-    height: clamp(16rem, 48vh, 26rem);
+    height: clamp(16rem, 62vh - 6rem, 26rem);
   }
 }
