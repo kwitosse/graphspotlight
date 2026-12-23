@@ -29,7 +29,8 @@ export interface GraphInitialLayoutHandle {
 }
 
 /**
- * Starts a deterministic force layout when nothing has placed the nodes yet.
+ * Starts `createInitialLayout` from the layouts package when nothing has placed
+ * the nodes yet. It is deterministic and does not block the page for long.
  * Without positions, every node is drawn at the origin and the graph looks
  * like a single node.
  *
@@ -55,10 +56,11 @@ export function startInitialLayout<NodeData, EdgeData>(
   const state = engine['state']
   const layout: GraphLayout<NodeData, EdgeData> = {
     name: 'force',
+    capabilities: { abortSignal: true, nodeGeometry: 'optional' },
     async run(input, context) {
       kernel ??= await import('./initial-layout-kernel.js')
       return kernel
-        .createInitialForceLayout<NodeData, EdgeData>()
+        .createInitialLayout<NodeData, EdgeData>()
         .run(input, context)
     }
   }
