@@ -20,27 +20,28 @@ React components, more layouts or a view that keeps its shape. You can keep
 
 ## What maps to what
 
-| vis-network                                    | GraphSpotlight                                                                                        |
-| ---------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| `new Network(container, data, options)`        | `createGraphEngine({ graph, renderer })`, then `engine.mount(container)`                              |
-| Edge `from` and `to`                           | `source` and `target`                                                                                 |
-| `arrows: 'to'`                                 | `directed: true`, the default. An edge without `arrows` becomes `directed: false`.                    |
-| Other fields on a node                         | `node.data`                                                                                           |
-| `x` and `y`                                    | `position: { x, y }`                                                                                  |
-| `group` with `options.groups`                  | [Style rule](../guides/styling.md) that reads the field from `node.data`                              |
-| `value` with `scaling`                         | [Scales](../concepts/style-scales.md) for the radius or line width                                    |
-| `title`                                        | `onHoverChange` tells you the item. Your app shows the text.                                          |
-| Physics with `barnesHut` or `forceAtlas2Based` | `createForceLayout({ spacing: 'labels' })`. The numbers do not carry over.                            |
-| `layout.hierarchical`                          | `createHierarchicalLayout({ direction: 'TB' })`. `UD` is called `TB`, `DU` is called `BT`.            |
-| Event `stabilized`                             | `await engine.runLayout()`                                                                            |
-| Events `selectNode` and `deselectNode`         | `onSelectionChange` in [`attachGraphInput`](../guides/interactions.md), once with the whole selection |
-| Events `click`, `doubleClick`, `oncontext`     | `onClick`, `onNodeDoubleClick`, `onContextMenu`                                                       |
-| `nodes.update()`, `nodes.add()`                | Keep the `DataSet` as shown below, or call `engine.store` directly                                    |
-| `storePositions()`                             | `snapshotToRawGraph(engine.store.snapshot())` contains the positions                                  |
-| `cluster()`, `openCluster()`                   | [`engine.setViewGroups()`](../concepts/nested-groups.md) with `collapsedGroupIds`                     |
-| `network.fit()`, `focus()`, `moveTo()`         | `engine.fitToView()`, `engine.animateViewport()`                                                      |
-| `manipulation`                                 | [Editing package](../guides/editing.md), experimental and without a toolbar                           |
-| `network.destroy()`                            | Call the function returned by `attachGraphInput`, then `engine.destroy()`                             |
+| vis-network                                    | GraphSpotlight                                                                                                                         |
+| ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `new Network(container, data, options)`        | `createGraphEngine({ graph, renderer })`, then `engine.mount(container)`                                                               |
+| Edge `from` and `to`                           | `source` and `target`                                                                                                                  |
+| `arrows: 'to'`                                 | `directed: true`, the default. An edge without `arrows` becomes `directed: false`.                                                     |
+| Other fields on a node                         | `node.data`                                                                                                                            |
+| `x` and `y`                                    | `position: { x, y }`                                                                                                                   |
+| `group` with `options.groups`                  | [Style rule](../guides/styling.md) that reads the field from `node.data`                                                               |
+| `value` with `scaling`                         | [Scales](../concepts/style-scales.md) for the radius or line width                                                                     |
+| `title`                                        | [`tooltip`](../concepts/interactions.md#tooltips), for example `(item) => item.type === 'node:tooltip' ? item.node.data?.title : null` |
+| `interaction.zoomView: false`                  | `policy: { wheelAction: 'page' }` keeps pinch zoom. `policy: { zoom: false }` turns zooming off.                                       |
+| Physics with `barnesHut` or `forceAtlas2Based` | `createForceLayout({ spacing: 'labels' })`. The numbers do not carry over.                                                             |
+| `layout.hierarchical`                          | `createHierarchicalLayout({ direction: 'TB' })`. `UD` is called `TB`, `DU` is called `BT`.                                             |
+| Event `stabilized`                             | `await engine.runLayout()`                                                                                                             |
+| Events `selectNode` and `deselectNode`         | `onSelectionChange` in [`attachGraphInput`](../guides/interactions.md), once with the whole selection                                  |
+| Events `click`, `doubleClick`, `oncontext`     | `onClick`, `onNodeDoubleClick`, `onContextMenu`                                                                                        |
+| `nodes.update()`, `nodes.add()`                | Keep the `DataSet` as shown below, or call `engine.store` directly                                                                     |
+| `storePositions()`                             | `snapshotToRawGraph(engine.store.snapshot())` contains the positions                                                                   |
+| `cluster()`, `openCluster()`                   | [`engine.setViewGroups()`](../concepts/nested-groups.md) with `collapsedGroupIds`                                                      |
+| `network.fit()`, `focus()`, `moveTo()`         | `engine.fitToView()`, `engine.animateViewport()`                                                                                       |
+| `manipulation`                                 | [Editing package](../guides/editing.md), experimental and without a toolbar                                                            |
+| `network.destroy()`                            | Call the function returned by `attachGraphInput`, then `engine.destroy()`                                                              |
 
 ## Convert your data
 
@@ -94,10 +95,10 @@ shows it.
   when you want a fresh arrangement.
 - **Edges.** Lines are straight. Set `shape: 'curve'` in a style rule for curves
   similar to vis-network.
-- **Selection.** Selecting a node does not mark its edges. Use
-  `highlightNeighborhood()` as in the
+- **Selection.** Selecting a node does not mark its edges. Set
+  `highlightNeighbors: true` to highlight neighbors on hover. For a selected
+  node, use `highlightNeighborhood()` as in the
   [neighbor example](../guides/common-tasks.md#highlight-the-neighbors-of-a-node).
-
 - **Keyboard and screen readers.** The components for React, Vue, Svelte and
   Angular contain a hidden list of all items. In plain TypeScript, add it with
   [`attachGraphItemList`](../concepts/accessibility-and-input.md#built-in-item-list).
