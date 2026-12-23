@@ -364,7 +364,7 @@ Pass rules that read your record. Colors change in place when you pass new
 rules. Keep the object outside the component or memoize it:
 
 ```tsx
-import type { GraphStyleRules } from '@graphspotlight/react'
+import { Graph, type GraphStyleRules } from '@graphspotlight/react'
 
 const styleRules: GraphStyleRules<Service> = {
   nodes: [
@@ -381,7 +381,9 @@ const styleRules: GraphStyleRules<Service> = {
   ]
 }
 
-<Graph graph={graph} styleRules={styleRules} style={{ height: 400 }} />
+function ServiceMap() {
+  return <Graph graph={graph} styleRules={styleRules} style={{ height: 400 }} />
+}
 ```
 
 With an engine, import the type from `@graphspotlight/engine` and call
@@ -566,23 +568,27 @@ Pass a filter that keeps the nodes you want to see. Their edges are hidden for
 you, and nodes return to their old place when you show them again:
 
 ```tsx
-import type { GraphViewFilter } from '@graphspotlight/react'
+import { useMemo } from 'react'
+import { Graph, type GraphViewFilter } from '@graphspotlight/react'
 
-const viewFilters = useMemo<GraphViewFilter<Service>[]>(
-  () =>
-    team === undefined
-      ? []
-      : [
-          {
-            id: 'team',
-            kind: 'node-filter',
-            predicate: (node) => node.data?.team === team
-          }
-        ],
-  [team]
-)
-
-<Graph graph={graph} viewFilters={viewFilters} style={{ height: 400 }} />
+function TeamMap({ team }: { team?: string }) {
+  const viewFilters = useMemo<GraphViewFilter<Service>[]>(
+    () =>
+      team === undefined
+        ? []
+        : [
+            {
+              id: 'team',
+              kind: 'node-filter',
+              predicate: (node) => node.data?.team === team
+            }
+          ],
+    [team]
+  )
+  return (
+    <Graph graph={graph} viewFilters={viewFilters} style={{ height: 400 }} />
+  )
+}
 ```
 
 With an engine, call `engine.setViewFilters(viewFilters)`. The camera stays
@@ -663,11 +669,16 @@ const darkInteraction = {
   highlight: { label: { fill: '#99f6e4', fontWeight: '700' } }
 }
 
-<Graph
-  graph={graph}
-  theme={GRAPHORA_DARK_THEME}
-  interactionStyles={darkInteraction}
-/>
+function DarkMap() {
+  return (
+    <Graph
+      graph={graph}
+      theme={GRAPHORA_DARK_THEME}
+      interactionStyles={darkInteraction}
+      style={{ height: 400 }}
+    />
+  )
+}
 ```
 
 The background around the graph belongs to your page. The
@@ -703,14 +714,22 @@ limits.
 ### Offer a list for keyboard and screen reader users
 
 ```tsx
-const [view, setView] = useState<GraphRef<Service, Call> | null>(null)
+import { useState } from 'react'
+import { Graph, GraphCompanion, type GraphRef } from '@graphspotlight/react'
 
-<Graph graph={graph} onReady={setView} style={{ height: 400 }} />
-<GraphCompanion view={view} label="Services" selectionMode="single" />
+function ServiceMapWithList() {
+  const [view, setView] = useState<GraphRef<Service, Call> | null>(null)
+  return (
+    <>
+      <Graph graph={graph} onReady={setView} style={{ height: 400 }} />
+      <GraphCompanion view={view} label="Services" selectionMode="single" />
+    </>
+  )
+}
 ```
 
-Import `GraphCompanion` and `GraphRef` from `@graphspotlight/react`. The list
-shares its selection with the graph. See the
+`Service` and `Call` are the types of your node and edge data. Use plain
+`GraphRef` without them. The list shares its selection with the graph. See the
 [companion list](https://graphspotlight.dev/docs/concepts/graph-companion.html) for the TypeScript version.
 
 ### Draw nodes as cards
@@ -826,4 +845,22 @@ const layout = createTreeLayout({
   nodeGap: 95,
   levelGap: 110
 })
+```
+
+Fit the view after the layout, or the lowest row can end up outside of it. In
+React:
+
+```tsx
+<Graph
+  graph={graph}
+  layout={layout}
+  fitToViewOnLayout={{ padding: 24, extent: 'rendered' }}
+  style={{ height: 400 }}
+/>
+```
+
+With an engine, pass the layout to `createGraphEngine` and run it:
+
+```ts
+await engine.runLayout({ fitToView: { padding: 24, extent: 'rendered' } })
 ```

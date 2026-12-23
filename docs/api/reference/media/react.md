@@ -52,7 +52,7 @@ steps: color nodes by data, highlight neighbors, center a node, load more data,
 switch to dark mode and download a PNG. Continue with
 [lesson 2](react-payments.md) to map business records, validate JSON and see how
 errors keep the previous graph in place. For files and CSV, use the
-[own-data playground](../guides/csv-import.md).
+[playground](../guides/playground.md).
 
 ## A larger example
 
@@ -95,9 +95,10 @@ world coordinates, the current viewport, and the native browser event. Call
 `event.nativeEvent.preventDefault()` when your app handles the menu. The
 callback leaves the graph's drag and selection state alone.
 
-With focus on the graph, Shift+F10 or the Context Menu key opens actions for
-the last clicked item if it is still hittable at the remembered point.
-Otherwise it opens canvas actions. Your app owns the menu and its focus.
+Shift+F10 or the Context Menu key requests the menu for the focused item, for
+example the one reached with the arrow keys. If no visible item has the focus,
+the menu belongs to the last clicked item, as long as it is still at that point,
+and otherwise to the canvas. Your app owns the menu and its focus.
 The React host editor example shows the interaction in `?demo=context-menu`.
 
 ## Observe node drags

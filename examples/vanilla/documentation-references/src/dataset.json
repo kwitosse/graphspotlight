@@ -1,7 +1,7 @@
 {
   "provenance": {
     "repository": "https://github.com/kwitosse/graphspotlight",
-    "revision": "sha256:a6ff452c32c81ab9621d9bcb657aa9ba775c3311e888f1118139a29d69567f6f",
+    "revision": "sha256:7cd46e086bd11f809c6714eb2dfc334b33805ac6a04f0120aabf2eee2f76d666",
     "visibility": "Public source repository.",
     "license": "MIT",
     "licensePath": "graph-library/LICENSE",
@@ -140,8 +140,8 @@
       "id": "graph-library/docs/getting-started/react.md",
       "title": "Your first React graph",
       "category": "getting-started",
-      "bytes": 5478,
-      "sha256": "db850b7bbb4a05e3436884ddce807000319a75a047b55d6538c543e3cf461d1b",
+      "bytes": 5553,
+      "sha256": "1dc48e9331bc8adde91e9c3654917a21cf52b49b637ed2b09fe41650798b6a4c",
       "exclusions": {
         "external": 1,
         "unsupported": 0,
@@ -152,8 +152,8 @@
       "id": "graph-library/docs/getting-started/vanilla.md",
       "title": "Your first TypeScript graph",
       "category": "getting-started",
-      "bytes": 3216,
-      "sha256": "86a3ee4e42599c450552200ff11e80df4365011668d79ad4f84cb7e6a79c8023",
+      "bytes": 3207,
+      "sha256": "53b9c6fe4f3117662da4d655225c5bd8024607808bc06a0247d471f0c1c2954d",
       "exclusions": {
         "external": 1,
         "unsupported": 0,
@@ -176,8 +176,8 @@
       "id": "graph-library/docs/guides/geographic-infrastructure.md",
       "title": "Explore geographic infrastructure",
       "category": "guides",
-      "bytes": 11261,
-      "sha256": "9a1a35d31805743845ec61f73b9fc22f2571d155810b80d6fa65381a6249a080",
+      "bytes": 11265,
+      "sha256": "3941580cf81d6f9c40a5ab9dfaaad1c664da88d96e36b58a5c87c229604004d2",
       "exclusions": {
         "external": 1,
         "unsupported": 2,

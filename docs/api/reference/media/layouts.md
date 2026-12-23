@@ -75,6 +75,9 @@ engine.mount(container)
 await engine.runLayout({ fitToView: { padding: 56 } })
 ```
 
+The default distances suit large graphs. For a small graph with labels, use
+`createForceLayout({ spacing: 'labels' })` instead of tuning the numbers.
+
 The force layout is bounded and deterministic for the same input, options, and
 seed. More iterations usually cost more CPU time. Tune against your own data and
 target devices.
@@ -166,7 +169,13 @@ const layout = React.useMemo(
   [mode]
 )
 
-return <Graph graph={graph} layout={layout} fitToViewOnLayout />
+return (
+  <Graph
+    graph={graph}
+    layout={layout}
+    fitToViewOnLayout={{ padding: 24, extent: 'rendered' }}
+  />
+)
 ```
 
 For CPU-heavy browser force runs, `createBrowserWorkerForceLayout()` uses the
