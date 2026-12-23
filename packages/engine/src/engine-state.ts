@@ -170,6 +170,8 @@ export class EngineState<NodeData, EdgeData> {
   readonly deferredRenderReasons = new Set<GraphEngineRenderReason>()
 
   mountOwner: EngineMount | null = null
+  /** Identifies the initial layout that currently hides the drawing. */
+  concealment: object | null = null
 
   renderSuppressionDepth = 0
 

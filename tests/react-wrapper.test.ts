@@ -82,9 +82,13 @@ describe('Graph React wrapper', () => {
     } as never
     const placed = async (props: object) => {
       const { ready } = await mountGraph({ graph, ...props })
-      await act(async () => {})
-      return ready()
-        .getEngine()!
+      const engine = ready().getEngine()!
+      await act(() =>
+        vi.waitFor(() =>
+          expect(engine.getDiagnostics().runtime.activeLayouts).toBe(0)
+        )
+      )
+      return engine
         .snapshot()
         .nodes.map(({ position }) => position && `${position.x},${position.y}`)
     }

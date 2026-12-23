@@ -54,6 +54,26 @@ async function bundle(code: string) {
   }
 }
 
+describe('on-demand engine modules', () => {
+  it('keeps the force layout and the obstacle router out of the first chunk', async () => {
+    const output = await bundle(
+      "import { createGraphEngine, startInitialLayout } from '@graphspotlight/engine'\n" +
+        'globalThis.start = () => startInitialLayout(createGraphEngine())'
+    )
+    const chunks = output.filter((item) => item.type === 'chunk')
+    const holding = (file: string) =>
+      chunks.filter((chunk) =>
+        chunk.moduleIds.some((id) => id.endsWith(`/layouts/dist/${file}`))
+      )
+    const entry = chunks.find((chunk) => chunk.isEntry)!
+    const initial = new Set([entry.fileName, ...entry.imports])
+    for (const file of ['force.js', 'obstacle-router.js']) {
+      expect(holding(file)).toHaveLength(1)
+      expect(initial.has(holding(file)[0]!.fileName)).toBe(false)
+    }
+  }, 30_000)
+})
+
 describe('package import-side-effect contract', () => {
   it('declares exactly the evidenced manifest values and worker entries', async () => {
     expect(await checkSideEffectManifests(root)).toEqual([])

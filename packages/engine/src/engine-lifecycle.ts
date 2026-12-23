@@ -18,6 +18,7 @@ import type { GraphEngineResizeObserver } from './engine-options.js'
 import { RenderRecordCache } from './render-record-cache.js'
 
 export interface EngineMount {
+  readonly container: HTMLElement
   observer: GraphEngineResizeObserver | null
   registeringObserver: boolean
   observing: boolean
@@ -34,6 +35,7 @@ export function mount<NodeData, EdgeData>(
     if (runtime.destroyed || runtime.mountOwner !== null) return
   }
   const owner: EngineMount = {
+    container,
     observer: null,
     registeringObserver: false,
     observing: false

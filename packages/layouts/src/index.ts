@@ -248,10 +248,14 @@ export type {
 } from './component-packing.js'
 
 export { ObstacleRouter, createObstacleRouter } from './obstacle-router.js'
+export { resolveObstacleRouterOptions } from './obstacle-router-options.js'
 export type {
   ObstaclePortSide,
   ObstaclePortSides,
   ObstacleRouterOptions,
+  ResolvedObstacleRouterOptions
+} from './obstacle-router-options.js'
+export type {
   ObstacleRoutingContext,
   ObstacleEdgeDiagnostic,
   ObstacleRoutingDiagnostics

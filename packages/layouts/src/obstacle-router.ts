@@ -17,14 +17,13 @@ import type {
   LayoutResult,
   LayoutRunContext
 } from './types.js'
+import {
+  resolveObstacleRouterOptions,
+  type ObstaclePortSide,
+  type ObstacleRouterOptions,
+  type ResolvedObstacleRouterOptions
+} from './obstacle-router-options.js'
 import { freezeLayoutResult } from './utils.js'
-
-export type ObstaclePortSide = 'top' | 'right' | 'bottom' | 'left'
-
-export interface ObstaclePortSides {
-  readonly source?: ObstaclePortSide
-  readonly target?: ObstaclePortSide
-}
 
 const sideNames: readonly ObstaclePortSide[] = [
   'top',
@@ -40,15 +39,6 @@ function sideIndex(side: ObstaclePortSide | undefined): number | undefined {
   return index
 }
 
-export interface ObstacleRouterOptions {
-  /** Resolve application-owned constraints once per edge at the start of each run. */
-  readonly portSides?: (edgeId: GraphId) => ObstaclePortSides | undefined
-  readonly clearance?: number
-  readonly laneSpacing?: number
-  readonly maxGridPoints?: number
-  readonly maxVisited?: number
-  readonly maxSegmentChecks?: number
-}
 export interface ObstacleRoutingContext extends LayoutRunContext {
   readonly signal?: AbortSignal
 }
@@ -79,8 +69,7 @@ export class ObstacleRouter<
     edgeRoutes: true,
     labelPlacements: false
   })
-  readonly options: Required<Omit<ObstacleRouterOptions, 'portSides'>> &
-    Pick<ObstacleRouterOptions, 'portSides'>
+  readonly options: ResolvedObstacleRouterOptions
   private generation = 0
   private disposed = false
   private cache = new Map<string, CachedRoute>()
@@ -88,26 +77,7 @@ export class ObstacleRouter<
   private diagnostics: ObstacleRoutingDiagnostics | null = null
 
   constructor(options: ObstacleRouterOptions = {}) {
-    this.options = Object.freeze({
-      ...options,
-      clearance: options.clearance ?? 8,
-      laneSpacing: options.laneSpacing ?? 12,
-      maxGridPoints: options.maxGridPoints ?? 40000,
-      maxVisited: options.maxVisited ?? 100000,
-      maxSegmentChecks: options.maxSegmentChecks ?? 2000000
-    })
-    for (const field of ['clearance', 'laneSpacing'] as const) {
-      if (!Number.isFinite(this.options[field]) || this.options[field] < 0)
-        throw new RangeError(`${field} must be nonnegative and finite.`)
-    }
-    for (const field of [
-      'maxGridPoints',
-      'maxVisited',
-      'maxSegmentChecks'
-    ] as const) {
-      if (!Number.isSafeInteger(this.options[field]) || this.options[field] < 1)
-        throw new RangeError(`${field} must be a positive safe integer.`)
-    }
+    this.options = resolveObstacleRouterOptions(options)
   }
 
   getDiagnostics(): ObstacleRoutingDiagnostics | null {

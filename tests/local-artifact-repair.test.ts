@@ -56,6 +56,23 @@ function fixture(renderer?: CanvasGraphRenderer) {
 }
 
 describe('local artifact repair integration', () => {
+  it('rejects invalid routing limits when the repair is created', () => {
+    const { engine } = fixture()
+    expect(() =>
+      engine.createLocalArtifactRepair({ routing: { clearance: -1 } })
+    ).toThrow('clearance must be nonnegative and finite.')
+    engine.destroy()
+  })
+  it('stops a first run that was superseded while the router loaded', async () => {
+    const { engine, repair, measure } = fixture()
+    measure()
+    const context = { geometry: engine.getLayoutGeometry()! }
+    const first = repair.run(engine.snapshot(), context)
+    const second = repair.run(engine.snapshot(), context)
+    await expect(first).rejects.toMatchObject({ name: 'AbortError' })
+    expect((await second).edgeRoutes?.mode).toBe('replace')
+    engine.destroy()
+  })
   it('repairs a nonincident inserted body and preserves validated routes and label centers', async () => {
     const { engine, repair, measure, run } = fixture()
     measure()
