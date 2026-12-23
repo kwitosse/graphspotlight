@@ -150,6 +150,7 @@ it('preserves every original project and admits the additional example projects'
     'examples/vanilla/quick-start/tsconfig.json',
     'examples/react/quick-start/tsconfig.json',
     'examples/react/service-map/tsconfig.json',
+    'examples/react/npm-explorer/tsconfig.json',
     'examples/vanilla/network-topology/tsconfig.json',
     'examples/vanilla/waterpipe/tsconfig.json',
     'examples/vanilla/what-if/tsconfig.json',

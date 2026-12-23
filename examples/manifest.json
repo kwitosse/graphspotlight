@@ -705,6 +705,47 @@
       ]
     },
     {
+      "id": "react-npm-explorer",
+      "title": "See what an npm package brings along",
+      "section": "react",
+      "task": "explore",
+      "description": "Search for any npm package and see every package it installs, why each one is there and what it adds.",
+      "features": [
+        "react-wrapper",
+        "canvas-renderer",
+        "directed-graph",
+        "selection",
+        "style-rules",
+        "image-export",
+        "fit-to-view",
+        "theme"
+      ],
+      "path": "examples/react/npm-explorer",
+      "sourcePath": "examples/react/npm-explorer/src/package-graph.tsx",
+      "previewPath": "../react/npm-explorer/index.html",
+      "buildScript": "examples:build:react-npm-explorer",
+      "qa": {
+        "canvas": true,
+        "interaction": true
+      },
+      "guidePath": "/docs/guides/npm-explorer.html",
+      "prompt": "Search for a package you use, then click a circle to see why it is installed.",
+      "dataContext": {
+        "kind": "sample-or-local-input",
+        "description": "Starts with a saved tree of create-react-app. A search reads the public npm registry directly from your browser."
+      },
+      "apiLinks": [
+        {
+          "label": "React API",
+          "path": "/docs/api/reference/modules/_graphspotlight_react.html"
+        },
+        {
+          "label": "Layouts",
+          "path": "/docs/api/reference/modules/_graphspotlight_layouts.html"
+        }
+      ]
+    },
+    {
       "id": "vanilla-investigations",
       "title": "Compare paths, flows and cycles",
       "section": "vanilla",
