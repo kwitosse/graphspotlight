@@ -28,7 +28,10 @@ export interface LabelPlacementOptions {
   readonly edgeLabelPlacement?: 'around-path' | 'on-path'
   /** Keep eligible along-path labels at the midpoint when they overlap each other. */
   readonly pathLabelOverlap?: 'allow'
-  /** Node label threshold for automatic/placement policies. Ignored in all mode. */
+  /**
+   * Node label zoom threshold. Default 0.35 without a mode, 0.65 for explicit
+   * automatic/placement modes. Ignored in all mode.
+   */
   readonly minZoom?: number
   /** Edge label threshold for automatic/placement policies. Ignored in all mode. */
   readonly edgeMinZoom?: number

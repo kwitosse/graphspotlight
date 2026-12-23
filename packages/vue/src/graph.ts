@@ -13,8 +13,10 @@ import {
 import type { GraphEvent, GraphId, Point, RawGraph } from '@graphspotlight/core'
 import {
   createGraphEngine,
+  startInitialLayout,
   createGraphPositionMemory,
   type GraphEngine,
+  type GraphEngineFitOptions,
   type GraphEngineLayoutOptions,
   type GraphEngineLayoutRun,
   type GraphPositionMemory
@@ -50,7 +52,6 @@ import {
   createViewport,
   fitBounds,
   screenToWorld,
-  type FitBoundsOptions,
   type GraphRegionProposal,
   type GraphRenderer,
   type InteractionStyleInput,
@@ -119,7 +120,7 @@ export interface GraphExpose<N = unknown, E = unknown> {
   getEngine(): GraphEngine<N, E> | null
   getViewport(): ViewportState | null
   setViewport(viewport: ViewportPartial): ViewportState | null
-  fitToView(options?: FitBoundsOptions): ViewportState | null
+  fitToView(options?: GraphEngineFitOptions): ViewportState | null
   runLayout(
     options?: GraphEngineLayoutOptions
   ): Promise<GraphEngineLayoutRun | null>
@@ -208,10 +209,17 @@ const graphProps = {
     type: String as PropType<GraphUpdatePolicy>,
     default: 'relayout'
   },
-  layout: { type: Object as PropType<GraphLayout<any, any>> },
+  /**
+   * Positions the nodes. When omitted and no node has a position, a force
+   * layout arranges the graph. Pass `null` to leave placement to the app.
+   */
+  layout: {
+    type: Object as PropType<GraphLayout<any, any> | null>,
+    default: undefined
+  },
   layoutOptions: { type: Object as PropType<GraphEngineLayoutOptions> },
   fitToViewOnLayout: {
-    type: [Boolean, Object] as PropType<boolean | FitBoundsOptions>,
+    type: [Boolean, Object] as PropType<boolean | GraphEngineFitOptions>,
     default: undefined
   },
   theme: { type: Object as PropType<RenderThemeInput> },
@@ -281,7 +289,7 @@ export const Graph = defineComponent({
     let lastGraph: AnyGraph | null = null
     let preservedViewport: ViewportState | null = null
     let retiredSelection: SelectionState | null = null
-    let previousLayout: GraphLayout<unknown, unknown> | undefined
+    let previousLayout: GraphLayout<unknown, unknown> | null | undefined
     let unmounted = false
 
     const report = (error: unknown, current: Runtime | null) => {
@@ -296,9 +304,20 @@ export const Graph = defineComponent({
         : { ...props.layoutOptions, fitToView: props.fitToViewOnLayout }
 
     async function runPropsLayout(current: Runtime): Promise<void> {
-      if (props.layout === undefined) return
+      if (props.layout === null) return
       try {
-        await current.engine.runLayout(layoutOptions())
+        if (props.layout === undefined) {
+          const hostOwnsCamera =
+            props.viewport !== undefined || props.defaultViewport !== undefined
+          const job = startInitialLayout(current.engine, {
+            ...(hostOwnsCamera && { fitToView: false }),
+            ...layoutOptions()
+          })
+          if (job === undefined) return
+          await job.finished
+        } else {
+          await current.engine.runLayout(layoutOptions())
+        }
         if (!current.active) return
         positionMemory.capture(current.engine.snapshot())
       } catch (error) {
@@ -591,14 +610,22 @@ export const Graph = defineComponent({
             : props.defaultSelection)
       )
       retiredSelection = null
+      const firstLayout = awaitsFirstLayout(
+        positionMemory,
+        props.graph,
+        props.layout
+      )
       let current: Runtime | null = null
       try {
         const renderer = (props.rendererFactory?.() ??
           new CanvasGraphRenderer()) as AnyRenderer
         const created = createGraphEngine<unknown, unknown>({
-          graph: preserve ? positionMemory.prepare(props.graph) : props.graph,
+          graph:
+            preserve && !firstLayout
+              ? positionMemory.prepare(props.graph)
+              : props.graph,
           renderer,
-          layout: props.layout,
+          layout: props.layout ?? undefined,
           viewport:
             props.viewport !== undefined
               ? createViewport(props.viewport)
@@ -636,7 +663,7 @@ export const Graph = defineComponent({
         if (!next.active) return
         const layoutChanged = previousLayout !== props.layout
         previousLayout = props.layout
-        if (!preserve || layoutChanged) void runPropsLayout(next)
+        if (!preserve || layoutChanged || firstLayout) void runPropsLayout(next)
       } catch (error) {
         report(error, current)
       }
@@ -654,9 +681,16 @@ export const Graph = defineComponent({
       fitToView(options) {
         if (runtime === null) return null
         const current = runtime.engine
-        const next = current.setViewport(
-          fitBounds(current.getViewport(), current.snapshot().bounds, options)
-        )
+        const next =
+          options?.extent === 'rendered'
+            ? current.fitToView(options)
+            : current.setViewport(
+                fitBounds(
+                  current.getViewport(),
+                  current.snapshot().bounds,
+                  options
+                )
+              )
         emit('viewportChange', next)
         return next
       },
@@ -727,7 +761,10 @@ export const Graph = defineComponent({
           current.input?.pointerCancel()
           if (props.graphUpdatePolicy === 'preserve') {
             positionMemory.capture(current.engine.snapshot())
-            current.engine.loadGraph(positionMemory.prepare(graph))
+            if (awaitsFirstLayout(positionMemory, graph, props.layout)) {
+              current.engine.loadGraph(graph)
+              void runPropsLayout(current)
+            } else current.engine.loadGraph(positionMemory.prepare(graph))
           } else {
             current.engine.loadGraph(graph)
             void runPropsLayout(current)
@@ -806,5 +843,18 @@ function matchesViewportPatch(
     Object.is(patch.maxZoom ?? current.maxZoom, current.maxZoom) &&
     Object.is(center.x, current.center.x) &&
     Object.is(center.y, current.center.y)
+  )
+}
+
+/** Preserve keeps positions. A graph without any still needs its first layout. */
+function awaitsFirstLayout(
+  memory: GraphPositionMemory,
+  graph: AnyGraph,
+  layout: unknown
+): boolean {
+  return (
+    layout !== null &&
+    memory.size === 0 &&
+    graph.nodes.every((node) => node.position === undefined)
   )
 }

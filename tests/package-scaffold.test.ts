@@ -73,7 +73,7 @@ describe('optional package scaffold', () => {
     })
     expect(Object.keys(manifest.exports)).toEqual(['.'])
     expect(manifest.license).toBe('MIT')
-    expect(manifest.author).toBe('Graphora contributors')
+    expect(manifest.author).toBe('GraphSpotlight contributors')
     expect(
       await readFile(path.join(root, 'packages/adapter-test/LICENSE'), 'utf8')
     ).toContain('MIT License')

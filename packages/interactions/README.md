@@ -1,12 +1,26 @@
-# Interactions Package
+# @graphspotlight/interactions
+
+Pan, zoom, drag, selection, keyboard and touch input for GraphSpotlight graphs.
+
+[Website](https://graphspotlight.dev/) · [Docs](https://graphspotlight.dev/docs/) · [Examples](https://graphspotlight.dev/gallery/) · [GitHub](https://github.com/kwitosse/graphspotlight)
+
+## Install
+
+```sh
+npm install @graphspotlight/interactions@alpha
+```
+
+Using React? Start with
+[`@graphspotlight/react`](https://www.npmjs.com/package/@graphspotlight/react),
+which installs this package. This is a public alpha. APIs can change between releases, so pin the exact version.
+
+## API notes
 
 `attachGraphResultList` is an optional native ordered result presenter with
 keyed focus retention, literal text, unavailable explanations and explicit
 pending/error states. Structural rows and callbacks keep it independent from
 analytics; it never computes or selects. See [graph investigations](../../docs/concepts/graph-investigations.md)
 and the example (`examples/vanilla/investigations/`).
-
-Package name: `@graphspotlight/interactions`
 
 ## Shared pointer and touch controller
 
@@ -44,8 +58,6 @@ engine picking is used when available, including stale-view rejection. Framework
 adapters can propose selection through an external callback rather than applying
 it immediately. Automated Chromium touch/mouse/keyboard regressions are covered;
 physical-device/browser touch behavior remains a separate unverified gate.
-
-Planned responsibility: pan, zoom, hover, click, drag, selection, keyboard handling, and future editing behaviors.
 
 ## DOM Input Binding
 

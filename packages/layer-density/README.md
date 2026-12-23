@@ -1,6 +1,6 @@
 # @graphspotlight/layer-density
 
-Optional, derived density overview for very dense graphs (GAP-R14, ADR 0076).
+Optional, derived density overview for very dense graphs.
 It bins every visible node into a deterministic world-aligned grid and paints
 the cells as a Canvas underlay below the nodes when zoomed out. Nodes stay
 drawn and pickable; cells expose their member ids for explicit drill-down.

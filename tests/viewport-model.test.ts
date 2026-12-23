@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import type { GraphBounds } from '@graphspotlight/core'
 import {
+  fitWorldRectangle,
   DEFAULT_VIEWPORT_STATE,
   clampZoom,
   createViewport,
@@ -241,6 +242,49 @@ describe('viewport model', () => {
     ).toThrow('Bounds width must be a finite number.')
     expect(() => fitBounds(viewport, null, { padding: 400 })).toThrow(
       'Viewport padding must leave positive width and height.'
+    )
+  })
+})
+
+describe('fit maxZoom', () => {
+  const viewport = createViewport({
+    width: 800,
+    height: 600,
+    zoom: 2,
+    maxZoom: 4
+  })
+  const bounds: GraphBounds = {
+    minX: 10,
+    minY: 20,
+    maxX: 30,
+    maxY: 40,
+    width: 20,
+    height: 20
+  }
+  const items = [{ center: { x: 20, y: 30 }, halfWidth: 10, halfHeight: 10 }]
+
+  it('limits the fit without limiting later zoom', () => {
+    for (const fitted of [
+      fitBounds(viewport, bounds, { maxZoom: 1.25 }),
+      fitWorldRectangle(viewport, bounds, { maxZoom: 1.25 }),
+      fitSceneExtents(viewport, items, { maxZoom: 1.25 })
+    ]) {
+      expect(fitted.zoom).toBe(1.25)
+      expect(fitted.maxZoom).toBe(4)
+      expect(fitted.center.x).toBeCloseTo(20)
+      expect(fitted.center.y).toBeCloseTo(30)
+    }
+  })
+
+  it('leaves large scenes and empty scenes alone', () => {
+    const large = { ...bounds, maxX: 2010, width: 2000 }
+    expect(fitBounds(viewport, large, { maxZoom: 1.25 })).toEqual(
+      fitBounds(viewport, large)
+    )
+    expect(fitBounds(viewport, null, { maxZoom: 1.25 }).zoom).toBe(2)
+    expect(fitSceneExtents(viewport, [], { maxZoom: 1.25 }).zoom).toBe(2)
+    expect(() => fitBounds(viewport, bounds, { maxZoom: 0 })).toThrow(
+      'Fit maxZoom'
     )
   })
 })

@@ -1,34 +1,164 @@
-# React Package
+# @graphspotlight/react
 
-## Start from the installed package
+Interactive node-link graphs for React, drawn on Canvas. Pass nodes and edges
+to `<Graph>` and get layout, pan, zoom, drag and selection. Your app keeps the
+data, the detail panel and the business logic.
 
-Import `Graph` and `GraphRef` from `@graphspotlight/react`. Its `package.json`
-points to the public `dist/index.d.ts`; follow that declaration and its
-re-exports for the exact props and callbacks in your installed version. Do
-not import `dist/` paths directly. With a private preview, install the React,
-core, engine, interactions, layouts, and renderer tarballs from the same
-revision together. Match the documentation to the supplied `revision.txt`
-or the source revision in `candidate.json`. Read the exact installed version
-from this package's `package.json`.
+[Website](https://graphspotlight.dev/) · [Docs](https://graphspotlight.dev/docs/) · [Examples](https://graphspotlight.dev/gallery/) · [GitHub](https://github.com/kwitosse/graphspotlight)
 
-The [preview install guide](../../docs/getting-started/isolated-consumers.md#lock-a-versioned-react-preview-with-npm)
-lists every required tarball and the npm lockfile setup. Repository source links
-require access to the matching source.
+## Install
 
-Give the graph host a nonzero height and width. Use stable node and edge IDs.
-In a host app, keep the detail panel in app state and connect it with
-`onSelectionChange`. Read `selectedNodeIds` or `selectedEdgeIds` there and map
-back to the app's records. Check a real selection in the browser, not only a
-successful typecheck.
+```sh
+npm install @graphspotlight/react@alpha
+```
 
-`GraphResultList` binds the same framework-independent native presenter from
-interactions. It accepts structural result state and an activation callback;
-computation and selection stay outside. See [graph investigations](../../docs/concepts/graph-investigations.md)
-and the React Explorer (`examples/react/explorer/`).
+Works with React 18.3 and 19. This is a public alpha. APIs can change between releases, so pin the exact version.
 
-Package name: `@graphspotlight/react`
+## Draw a graph
 
-Planned responsibility: a thin React binding over the graph engine, focused on lifecycle, props, refs, and ergonomic event callbacks.
+```tsx
+import { useState } from 'react'
+import { Graph } from '@graphspotlight/react'
+
+const graph = {
+  nodes: [
+    { id: 'gateway', label: 'Gateway' },
+    { id: 'orders', label: 'Orders' },
+    { id: 'database', label: 'Database' }
+  ],
+  edges: [
+    {
+      id: 'gateway-orders',
+      source: 'gateway',
+      target: 'orders',
+      directed: true
+    },
+    {
+      id: 'orders-database',
+      source: 'orders',
+      target: 'database',
+      directed: true
+    }
+  ]
+}
+
+export function ServiceMap() {
+  const [selected, setSelected] = useState('')
+  return (
+    <>
+      <Graph
+        graph={graph}
+        style={{ width: '100%', height: 400 }}
+        ariaLabel="Service dependencies"
+        onSelectionChange={(selection) =>
+          setSelected(selection.selectedNodeIds.join(', '))
+        }
+      />
+      <p>Selected: {selected || 'nothing yet'}</p>
+    </>
+  )
+}
+```
+
+Nodes without positions are arranged automatically. Three things to know:
+
+- Give the graph a height. A host without one stays blank.
+- Keep `graph` outside the component or memoize it. A new object reloads the
+  data and arranges the nodes again.
+- Use stable node and edge IDs, so that a selection can lead back to your
+  records.
+
+## Add a list for keyboard and screen reader users
+
+A Canvas has no elements that a screen reader can visit. `GraphCompanion` adds
+a searchable list of the nodes and edges that shares its selection with the
+graph:
+
+```tsx
+const [view, setView] = useState<GraphRef | null>(null)
+
+<Graph graph={graph} onReady={setView} style={{ height: 400 }} />
+<GraphCompanion view={view} label="Services" />
+```
+
+Import `GraphCompanion` and the `GraphRef` type from `@graphspotlight/react`.
+The list is visible and has no styles of its own, so you decide where it goes.
+
+Each checkbox adds an item to the selection. Pass `selectionMode="single"` when
+your app shows the details of one item, so that the list replaces the selection
+like a click on the graph.
+
+## Color nodes by data
+
+Compute the style when you build the graph. Install
+`@graphspotlight/renderer@alpha` for the constant:
+
+```tsx
+import { GRAPHORA_STYLE_ATTRIBUTE } from '@graphspotlight/renderer'
+
+const colors = { ok: '#16a34a', slow: '#d97706', down: '#dc2626' }
+
+const nodes = services.map((service) => ({
+  id: service.id,
+  label: service.name,
+  data: service,
+  attributes: {
+    [GRAPHORA_STYLE_ATTRIBUTE]: { fill: colors[service.status] }
+  }
+}))
+```
+
+[Common tasks](../../docs/guides/common-tasks.md) also shows how to highlight
+neighbors, center a node, switch to dark mode and download a PNG.
+
+## Choose a layout
+
+Install `@graphspotlight/layouts@alpha` and pass a layout:
+
+```tsx
+import { createHierarchicalLayout } from '@graphspotlight/layouts'
+
+const layout = createHierarchicalLayout()
+
+<Graph
+  graph={graph}
+  layout={layout}
+  fitToViewOnLayout={{ padding: 24, extent: 'rendered' }}
+  style={{ width: '100%', height: 400 }}
+/>
+```
+
+To keep a graph with few nodes from filling the view, add `maxZoom: 1.25` to
+`fitToViewOnLayout`.
+
+If your nodes are larger than the default circles, for example cards with a
+width and height, add `layoutOptions={{ measureNodes: { padding: 12 } }}`.
+Hierarchical and other geometry-aware layouts then reserve room for each node.
+
+Without a `layout`, the component arranges the graph once with a force layout
+if no node has a position. Pass `layout={null}` to place the nodes yourself.
+The [React guide](../../docs/getting-started/react.md) covers styling, events
+and data updates, and the [React examples](../../examples/react/README.md)
+show complete apps.
+
+## Keep positions when data changes
+
+To add, remove or filter nodes without moving the others, set the update policy:
+
+```tsx
+<Graph graph={visibleGraph} layout={layout} graphUpdatePolicy="preserve" />
+```
+
+The first data is still arranged and fitted. With `preserve`, later graph prop changes retain positions by normalized node ID and
+leave the viewport unchanged. Incoming finite `node.position` values remain
+authoritative. New nodes appear next to their neighbors, without
+covering other nodes. The cache lives only for the mounted component instance and survives
+renderer recreation; call `ref.current?.clearPositionMemory()` to clear it.
+Changing the `layout` prop or calling `runLayout()` remains an explicit relayout,
+and controlled `viewport` props remain authoritative. Omitting the policy keeps
+the existing `relayout` behavior for graph prop changes.
+
+## HTML nodes and result lists
 
 `createReactHtmlNodeLayer` adapts injected `createRoot`/`renderCard` callbacks to
 the shared measured HTML-card lifecycle. Geometry, virtualization, input isolation
@@ -36,72 +166,9 @@ and measurement ownership stay framework-independent. See
 [measured HTML nodes](../../docs/concepts/measured-html-nodes.md) and the
 runnable React/vanilla example (`examples/react/html-nodes/`).
 
-## V0.1 API
-
-The first public component is `<Graph />`.
-
-It:
-
-- create a `CanvasGraphRenderer` by default
-- create and mount a `GraphEngine`
-- load raw graph input through engine APIs
-- pass layouts, theme input, and interaction styles through public engine and
-  renderer contracts
-- apply a controlled `highlight` prop through a dedicated interaction update
-  without remounting the engine or replacing hover and selection state
-- wire React DOM events into public interaction helpers
-- expose callback props for graph events, viewport changes, selection, hover,
-  clicks, and node drag
-- expose a small ref for engine-backed operations such as `runLayout`,
-  `fitToView`, `setViewport`, `render`, and selection updates
-- destroy the engine during unmount, including React Strict Mode cleanup paths
-
-The [React integration guide](../../docs/getting-started/react.md) documents the options and callbacks.
-
-Minimal usage:
-
-```tsx
-import * as React from 'react'
-import { Graph } from '@graphspotlight/react'
-import { createCircularLayout } from '@graphspotlight/layouts'
-
-const graph = {
-  nodes: [
-    { id: 'a', label: 'Alpha' },
-    { id: 'b', label: 'Beta' }
-  ],
-  edges: [{ id: 'a-b', source: 'a', target: 'b', directed: true }]
-}
-const layout = createCircularLayout()
-
-export function BasicGraph(): React.ReactElement {
-  return (
-    <Graph
-      graph={graph}
-      layout={layout}
-      fitToViewOnLayout={{ padding: 24, extent: 'rendered' }}
-      style={{ width: '100%', height: 320 }}
-    />
-  )
-}
-```
-
-The [React examples](../../examples/react/README.md) show the component in use.
-
-For filtered or otherwise derived graph props, opt into spatial-memory updates:
-
-```tsx
-<Graph graph={visibleGraph} layout={layout} graphUpdatePolicy="preserve" />
-```
-
-With `preserve`, graph prop changes retain positions by normalized node ID and
-leave the viewport unchanged. Incoming finite `node.position` values remain
-authoritative. Newly seen nodes receive deterministic positions near known
-neighbors. The cache lives only for the mounted component instance and survives
-renderer recreation; call `ref.current?.clearPositionMemory()` to clear it.
-Changing the `layout` prop or calling `runLayout()` remains an explicit relayout,
-and controlled `viewport` props remain authoritative. Omitting the policy keeps
-the existing `relayout` behavior for graph prop changes.
+`GraphResultList` shows ordered results as a keyboard-accessible list. Your app
+computes the results and handles activation. See
+[graph investigations](../../docs/concepts/graph-investigations.md).
 
 ## Source selectors and scoped extensions
 
@@ -145,8 +212,7 @@ demonstrates both hooks under StrictMode.
 
 ## Supported versions and render cost
 
-Checked consumers (installed tarballs, 2026-11-27,
-ADOPT-14 evidence):
+Checked with installed packages on 2026-11-27:
 React and React DOM 18.3.1, 19.0.0 and 19.3.1; Node.js 20, 22 and 24 for
 server rendering and headless engine use; TypeScript 5.0 through 7.0 with
 `moduleResolution` `Bundler` or `NodeNext`. TypeScript 4.9 works only with

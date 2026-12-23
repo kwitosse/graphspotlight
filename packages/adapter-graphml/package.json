@@ -27,12 +27,17 @@
     "@federicocarboni/saxe": "0.8.0"
   },
   "license": "MIT",
-  "author": "Graphora contributors",
+  "author": "GraphSpotlight contributors",
   "description": "GraphSpotlight: GraphML graph data import and export",
   "keywords": [
     "graphspotlight",
     "graph",
-    "visualization",
-    "adapter-graphml"
+    "graph-visualization",
+    "network-graph",
+    "node-link-diagram",
+    "canvas",
+    "typescript",
+    "adapter",
+    "graphml"
   ]
 }

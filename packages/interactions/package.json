@@ -24,12 +24,16 @@
     "@graphspotlight/renderer": "workspace:*"
   },
   "license": "MIT",
-  "author": "Graphora contributors",
+  "author": "GraphSpotlight contributors",
   "description": "GraphSpotlight: Graph pointer, keyboard and exploration interactions",
   "keywords": [
     "graphspotlight",
     "graph",
-    "visualization",
+    "graph-visualization",
+    "network-graph",
+    "node-link-diagram",
+    "canvas",
+    "typescript",
     "interactions"
   ]
 }

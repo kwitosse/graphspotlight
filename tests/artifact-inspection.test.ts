@@ -1,5 +1,4 @@
-import { readdirSync, readFileSync } from 'node:fs'
-import { posix } from 'node:path'
+import { readFileSync } from 'node:fs'
 import { Window } from 'happy-dom'
 import { describe, expect, it } from 'vitest'
 import { mitLicense, packageMetadata } from '../scripts/package-metadata.mjs'
@@ -90,24 +89,21 @@ describe('packed public entrypoint inspection', () => {
       ).not.toThrow()
     }
   )
-  it.each(['angular', 'svelte'])(
-    'selects only the %s binding and its runtime packages from a full preview',
+  it.each(['angular', 'svelte', 'react', 'vue'])(
+    'starts the %s README with an npm install of its own package',
     (folder) => {
       const readme = readFileSync(`packages/${folder}/README.md`, 'utf8')
       const command = readme.split('```sh')[1]?.split('```')[0] ?? ''
-      const patterns =
-        command.match(/\.\/graphspotlight-preview\/\S+\.tgz/g) ?? []
-      const filename = (name: string) =>
-        `./graphspotlight-preview/graphspotlight-${name}-0.1.0-alpha.1.tgz`
-      const preview = readdirSync('packages').map(filename)
-      const selected = patterns.flatMap((pattern) =>
-        preview.filter((file) => posix.matchesGlob(file, pattern))
-      )
-      expect(selected.sort()).toEqual(
-        [folder, 'core', 'engine', 'interactions', 'layouts', 'renderer']
-          .map(filename)
-          .sort()
-      )
+      const packages = command.match(/@graphspotlight\/[\w-]+@alpha/g) ?? []
+      expect(packages[0]).toBe(`@graphspotlight/${folder}@alpha`)
+      // Packages imported by the sample must be direct dependencies.
+      const sample = readme.match(
+        /^```(?:ts|tsx|vue|svelte)\n([\s\S]*?)^```/m
+      )![1]!
+      for (const [, name] of sample.matchAll(
+        /from '(@graphspotlight\/[\w-]+)'/g
+      ))
+        expect(packages).toContain(`${name}@alpha`)
     }
   )
   it.each(['angular', 'svelte'])(

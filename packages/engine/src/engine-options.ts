@@ -48,6 +48,12 @@ export interface GraphEngineFitOptions extends FitBoundsOptions {
 }
 
 export interface GraphEngineLayoutOptions {
+  /**
+   * Measure node bodies before a geometry-aware layout runs, for example
+   * `{ padding: 12 }`. Without it, layouts use their own fixed spacing and
+   * large nodes can overlap.
+   */
+  readonly measureNodes?: Pick<CreateLayoutGeometryOptions, 'padding'>
   readonly fitToView?: boolean | GraphEngineFitOptions
   readonly output?: LayoutOutputRequest
 }
@@ -60,7 +66,9 @@ export interface GraphEngineViewportAnimationOptions extends GraphAnimationOptio
 }
 
 export interface GraphEngineLayoutAnimationOptions
-  extends GraphAnimationOptions, GraphEngineLayoutOptions {
+  extends
+    GraphAnimationOptions,
+    Omit<GraphEngineLayoutOptions, 'measureNodes'> {
   /** Explicit starts for newly visible members, e.g. their former group center. */
   readonly fromPositions?: readonly LayoutNodePosition[]
   /**
@@ -84,7 +92,6 @@ export interface GraphEngineLayoutRun extends GraphEngineLayoutApplication {
 
 export interface GraphEngineScopedLayoutOptions extends GraphEngineLayoutOptions {
   readonly expectedPositionRevision?: number
-  readonly measureNodes?: Pick<CreateLayoutGeometryOptions, 'padding'>
 }
 
 export interface GraphEngineLayoutHandle {

@@ -18,7 +18,11 @@ import {
   DEFAULT_RENDER_THEME,
   type GraphRegionProposal
 } from '@graphspotlight/renderer'
-import type { GraphLayout } from '@graphspotlight/layouts'
+import {
+  createGridLayout,
+  DEFAULT_GRID_LAYOUT_CELL_WIDTH,
+  type GraphLayout
+} from '@graphspotlight/layouts'
 
 interface TestNodeData {
   readonly label: string
@@ -69,6 +73,48 @@ describe('Graph React wrapper', () => {
       })
     else expect(mounted.container.focus).not.toHaveBeenCalled()
     await act(async () => mounted.root.unmount())
+  })
+
+  it('arranges nodes without positions when no layout is given', async () => {
+    const graph = {
+      nodes: [{ id: 'a' }, { id: 'b' }, { id: 'c' }],
+      edges: [{ id: 'a-b', source: 'a', target: 'b' }]
+    } as never
+    const placed = async (props: object) => {
+      const { ready } = await mountGraph({ graph, ...props })
+      await act(async () => {})
+      return ready()
+        .getEngine()!
+        .snapshot()
+        .nodes.map(({ position }) => position && `${position.x},${position.y}`)
+    }
+    const automatic = await placed({})
+    expect(new Set(automatic).size).toBe(3)
+    expect(automatic).not.toContain(null)
+    expect(await placed({})).toEqual(automatic)
+    expect(await placed({ layout: null })).toEqual([null, null, null])
+  })
+
+  it('leaves supplied positions and a layout started in onReady alone', async () => {
+    const { ready } = await mountGraph({
+      graph: {
+        nodes: [{ id: 'a', position: { x: 5, y: 6 } }, { id: 'b' }]
+      } as never
+    })
+    expect(ready().getEngine()!.snapshot().nodes[1]!.position).toBeNull()
+
+    const hosted = await mountGraph({
+      graph: { nodes: [{ id: 'a' }, { id: 'b' }] } as never,
+      onReady: (api) =>
+        void api.getEngine()!.startLayout(createGridLayout(), {
+          fitToView: false
+        })
+    })
+    await act(async () => {})
+    const [a, b] = hosted.ready().getEngine()!.snapshot().nodes
+    expect(Math.abs(a!.position!.x - b!.position!.x)).toBe(
+      DEFAULT_GRID_LAYOUT_CELL_WIDTH
+    )
   })
 
   it('reports a pending layout failure to the current error callback', async () => {
@@ -575,6 +621,53 @@ describe('Graph React wrapper', () => {
       await act(async () => mounted.root.unmount())
     }
   )
+
+  it('arranges the first data in preserve mode, then keeps those positions', async () => {
+    const run = vi.fn<GraphLayout<TestNodeData>['run']>(({ nodes }) => ({
+      bounds: null,
+      positions: nodes.map(({ id, key }, index) => ({
+        id,
+        key,
+        position: { x: index * 100, y: 0 }
+      }))
+    }))
+    for (const layout of [undefined, { name: 'spy', run }]) {
+      const props = (ids: readonly string[]) => ({
+        graph: { nodes: ids.map((id) => ({ id })) },
+        graphUpdatePolicy: 'preserve' as const,
+        layout
+      })
+      const mounted = await mountGraph(props([]))
+      const positions = () =>
+        mounted
+          .ready()
+          .getEngine()!
+          .snapshot()
+          .nodes.map(({ position }) => position)
+      const update = (ids: readonly string[]) =>
+        act(async () => {
+          mounted.root.update(
+            React.createElement(Graph<TestNodeData>, {
+              rendererFactory: mounted.rendererFactory,
+              ...props(ids)
+            })
+          )
+        })
+      run.mockClear()
+      await update(['a', 'b', 'c'])
+      await vi.waitFor(() => expect(positions()).not.toContain(null))
+      const first = positions()
+      if (layout) {
+        expect(run).toHaveBeenCalledTimes(1)
+        expect(first[2]).toEqual({ x: 200, y: 0 })
+      }
+      await update(['a', 'b', 'c', 'd'])
+      expect(positions().slice(0, 3)).toEqual(first)
+      expect(positions()[3]).not.toBeNull()
+      if (layout) expect(run).toHaveBeenCalledTimes(1)
+      await act(async () => mounted.root.unmount())
+    }
+  })
 
   it('preserves dragged positions, hidden nodes, and viewport across graph updates', async () => {
     const graph = {

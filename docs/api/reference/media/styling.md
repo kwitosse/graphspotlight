@@ -202,9 +202,8 @@ For example, on an edge with a theme marker of `{ shape: 'diamond', size: 23 }`,
 `endMarker: { shape: 'bar' }` produces a bar of size 8. Omit the entire
 `endMarker` field to keep the underlying marker.
 
-Interaction stroke widths use CSS pixels by default. In SDK versions with
-the H23 `CanvasGraphRenderer.worldEdgeStroke` option, configure world units on
-the renderer. That policy also applies to native edge widths supplied by
+Interaction stroke widths use CSS pixels by default. To use world units,
+set the `CanvasGraphRenderer.worldEdgeStroke` option. That policy also applies to native edge widths supplied by
 interaction overlays. Node outline widths use CSS pixels.
 
 ## Reusable light and dark presets
@@ -255,9 +254,7 @@ this slice adds no runtime theme setter.
 
 The custom-styles vanilla example compares both presets and toggles path
 highlighting. Themes remain renderer configuration, with no new package or
-React provider. A future `@graphspotlight/themes` package needs multiple renderer
-consumers, larger collections, palette dependencies or external reuse demand;
-see ADR `0020` in the product workspace.
+React provider.
 
 ## Item overrides
 

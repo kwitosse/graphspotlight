@@ -1,6 +1,21 @@
-# Layouts Package
+# @graphspotlight/layouts
 
-Package name: `@graphspotlight/layouts`
+Arranges GraphSpotlight graphs: force, hierarchical, tree, radial, circular,
+grid and constrained DAG layouts. They run in the browser and in Node.js.
+
+[Website](https://graphspotlight.dev/) · [Docs](https://graphspotlight.dev/docs/) · [Examples](https://graphspotlight.dev/gallery/) · [GitHub](https://github.com/kwitosse/graphspotlight)
+
+## Install
+
+```sh
+npm install @graphspotlight/layouts@alpha
+```
+
+Using React? Start with
+[`@graphspotlight/react`](https://www.npmjs.com/package/@graphspotlight/react),
+which installs this package. This is a public alpha. APIs can change between releases, so pin the exact version.
+
+## API notes
 
 `createLayoutPipeline` optionally composes positioning, measured repair/packing,
 routing and application label layouts on one temporary candidate. It returns one
@@ -24,11 +39,9 @@ partially apply. Search is deterministic and bounded, not optimal packing or a
 global no-overlap guarantee. Defaults cap input at 2,000 nodes/6,000 edges,
 new/released keys at 256, candidate attempts at 1,024 and relevant pair work at
 100,000, including final verification. Legacy Incremental/NoOverlap defaults are
-unchanged. The LAY-01 controller exposes this path through optional `insertion`
+unchanged. The layout update controller exposes this path through optional `insertion`
 settings and forwards optional `measureNodes.padding` through Engine's existing
-producer. See focused insertion evidence
-for actual shared Vanilla/React workflow checks and their exact source limits;
-Root integration/full CI remains separate.
+producer.
 
 Force layouts and continuous sessions accept optional `accessors` for per-node
 charge, collision radius, centering and relative mass, plus per-edge distance and strength. Captured degree and
@@ -57,9 +70,6 @@ topology validation or an explicit spanning-forest policy. It preserves all
 source edges and reports exact non-tree edge keys. Directed roots, undirected
 rerooting, loops, parallel links, pin translations and limits are described in
 the same structural-layout guide; it returns positions rather than edge routes.
-
-Responsibility: renderer-independent layout interfaces, built-in layout
-implementations, and future async or worker-backed layout execution.
 
 ## Public Contract
 

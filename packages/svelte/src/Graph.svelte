@@ -1,7 +1,11 @@
 <script lang="ts">
   import { onMount, untrack } from 'svelte'
   import type { RawGraph } from '@graphspotlight/core'
-  import { createGraphEngine, type GraphEngine } from '@graphspotlight/engine'
+  import {
+    createGraphEngine,
+    startInitialLayout,
+    type GraphEngine
+  } from '@graphspotlight/engine'
   import {
     attachGraphInput,
     createSelectionState,
@@ -72,8 +76,12 @@
           appliedGraph = graph
         }
         layout = createLayout?.()
-        if (layout) {
-          const job = mounted.startLayout(layout, { fitToView: true })
+        const job = layout
+          ? mounted.startLayout(layout, { fitToView: true })
+          : createLayout === undefined
+            ? startInitialLayout(mounted)
+            : undefined
+        if (job) {
           cancel = job.cancel
           void job.finished.catch((error: unknown) => {
             if (active) props.onerror?.(error)

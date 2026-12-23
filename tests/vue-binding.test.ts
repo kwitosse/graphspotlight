@@ -59,6 +59,51 @@ describe('Graph Vue binding', () => {
     expect(vuePackageInfo).toEqual({ name: '@graphspotlight/vue', area: 'vue' })
   })
 
+  it('arranges nodes without positions unless the layout is null', async () => {
+    const graph = { nodes: [{ id: 'a' }, { id: 'b' }] } as never
+    const automatic = mountGraph({ graph })
+    const manual = mountGraph({ graph, layout: null })
+    await flush()
+    await flush()
+    const positions = (mounted: typeof automatic) =>
+      mounted
+        .api()
+        .getEngine()!
+        .snapshot()
+        .nodes.map(({ position }) => position)
+    const [a, b] = positions(automatic)
+    expect(a).not.toBeNull()
+    expect(a).not.toEqual(b)
+    expect(positions(manual)).toEqual([null, null])
+  })
+
+  it('arranges the first data in preserve mode, then keeps those positions', async () => {
+    const nodes = (ids: readonly string[]) => ({
+      nodes: ids.map((id) => ({ id }))
+    })
+    const mounted = mountGraph({
+      graph: nodes([]),
+      graphUpdatePolicy: 'preserve'
+    })
+    const positions = () =>
+      mounted
+        .api()
+        .getEngine()!
+        .snapshot()
+        .nodes.map(({ position }) => position)
+    const update = async (ids: readonly string[]) => {
+      mounted.props.value = { ...mounted.props.value, graph: nodes(ids) }
+      await flush()
+      await flush()
+    }
+    await update(['a', 'b', 'c'])
+    const first = positions()
+    expect(first).not.toContain(null)
+    await update(['a', 'b', 'c', 'd'])
+    expect(positions().slice(0, 3)).toEqual(first)
+    expect(positions()[3]).not.toBeNull()
+  })
+
   it('loads a new graph prop into the same engine and reruns the layout', async () => {
     const run = vi.fn(async () => ({ positions: [], bounds: null }))
     const layout: GraphLayout<TestNodeData> = { name: 'spy', run }

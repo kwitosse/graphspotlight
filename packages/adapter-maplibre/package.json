@@ -31,13 +31,18 @@
     "@graphspotlight/renderer": "workspace:*"
   },
   "license": "MIT",
-  "author": "Graphora contributors",
+  "author": "GraphSpotlight contributors",
   "description": "GraphSpotlight: Geographic graph anchors and scoped MapLibre presentation",
   "keywords": [
     "graphspotlight",
     "graph",
-    "visualization",
-    "adapter-maplibre"
+    "graph-visualization",
+    "network-graph",
+    "node-link-diagram",
+    "canvas",
+    "typescript",
+    "adapter",
+    "maplibre"
   ],
   "typedocOptions": {
     "entryPoints": [

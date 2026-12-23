@@ -26,12 +26,17 @@
     "@federicocarboni/saxe": "0.8.0"
   },
   "license": "MIT",
-  "author": "Graphora contributors",
+  "author": "GraphSpotlight contributors",
   "description": "GraphSpotlight: GEXF graph data import and export",
   "keywords": [
     "graphspotlight",
     "graph",
-    "visualization",
-    "adapter-gexf"
+    "graph-visualization",
+    "network-graph",
+    "node-link-diagram",
+    "canvas",
+    "typescript",
+    "adapter",
+    "gexf"
   ]
 }

@@ -2,12 +2,16 @@
   "name": "@graphspotlight/editing",
   "version": "0.0.0",
   "license": "MIT",
-  "author": "Graphora contributors",
+  "author": "GraphSpotlight contributors",
   "description": "GraphSpotlight: Optional ports and validated edge editing gestures",
   "keywords": [
     "graphspotlight",
     "graph",
-    "visualization",
+    "graph-visualization",
+    "network-graph",
+    "node-link-diagram",
+    "canvas",
+    "typescript",
     "editing"
   ],
   "type": "module",

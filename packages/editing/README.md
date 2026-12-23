@@ -42,8 +42,6 @@ default is unchanged.
 Headless APIs: `validateConnection`, `planReconnect`, `planCreateEdge`,
 `planDeleteEdges` and `commitEdgeEdit` (one atomic, version-checked batch).
 
-Contract and non-goals: spec,
-ADR 0067.
 Example: `examples/vanilla/edge-editing`.
 
 Set `minimumHandleZoom` to hide pointer port and reconnect handles below a zoom

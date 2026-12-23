@@ -1,8 +1,19 @@
-# Renderer Package
+# @graphspotlight/renderer
 
-Package name: `@graphspotlight/renderer`
+Draws GraphSpotlight graphs on Canvas, including labels, styles, picking, and
+image and SVG export.
 
-Planned responsibility: renderer interfaces, viewport and camera coordination, drawing, labels, style resolution, hit testing, and picking.
+[Website](https://graphspotlight.dev/) · [Docs](https://graphspotlight.dev/docs/) · [Examples](https://graphspotlight.dev/gallery/) · [GitHub](https://github.com/kwitosse/graphspotlight)
+
+## Install
+
+```sh
+npm install @graphspotlight/renderer@alpha
+```
+
+Using React? Start with
+[`@graphspotlight/react`](https://www.npmjs.com/package/@graphspotlight/react),
+which installs this package. This is a public alpha. APIs can change between releases, so pin the exact version.
 
 ## Canvas 2D Renderer
 

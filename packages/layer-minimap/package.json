@@ -25,12 +25,17 @@
     "@graphspotlight/renderer": "workspace:*"
   },
   "license": "MIT",
-  "author": "Graphora contributors",
+  "author": "GraphSpotlight contributors",
   "description": "GraphSpotlight: Interactive graph overview minimap layer",
   "keywords": [
     "graphspotlight",
     "graph",
-    "visualization",
-    "layer-minimap"
+    "graph-visualization",
+    "network-graph",
+    "node-link-diagram",
+    "canvas",
+    "typescript",
+    "layer",
+    "minimap"
   ]
 }

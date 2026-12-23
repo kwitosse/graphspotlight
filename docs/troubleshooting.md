@@ -43,12 +43,40 @@ each side, both dimensions must exceed 72 CSS pixels. A resize updates the
 viewport dimensions. Run an explicit fit if you previously deferred it.
 
 Also check that the graph has nodes, the container exists, and a renderer was
-given to `createGraphEngine()`. Nodes without positions start at the origin
-until a layout result is applied. Run the configured layout and fit it:
+given to `createGraphEngine()`.
+
+## Only one node is visible
+
+Nodes without positions start at the origin, so they cover each other. The
+React, Vue, Svelte and Angular components arrange such a graph automatically
+unless you pass a layout, `null` or at least one position. When you create
+the engine yourself, start a layout after mounting:
+
+```ts
+import { startInitialLayout } from '@graphspotlight/engine'
+
+engine.mount(container)
+startInitialLayout(engine)
+```
+
+With a layout configured on the engine, run and fit it instead:
 
 ```ts
 await engine.runLayout({ fitToView: { padding: 48 } })
 ```
+
+## Nodes overlap after a layout
+
+Layouts use fixed spacing unless you ask the engine to measure the nodes. For
+cards and other large nodes, reserve their size plus some padding:
+
+```ts
+await engine.runLayout({ measureNodes: { padding: 12 } })
+```
+
+In React and Vue, pass the same object as `layoutOptions`. The hierarchical
+layout uses these measurements. The force layout ignores them, so set its
+`collisionRadius` and `linkDistance` instead.
 
 ## A layout run is rejected
 
@@ -84,9 +112,10 @@ Check the `interactive` prop if some behaviors were disabled.
 
 ## Labels disappear while zooming
 
-`CanvasGraphRenderer` draws every visible label by default. If it was created
-with `labels: { mode: 'automatic' }`, zoom thresholds and collision suppression
-can hide ordinary labels. Selected, focused, hovered, highlighted, and dragged
+`CanvasGraphRenderer` hides ordinary labels that would overlap, node labels
+below a zoom of 0.35 and edge labels below a zoom of 1. Set `labels.minZoom`
+and `labels.edgeMinZoom` to change the thresholds, or `labels: { mode: 'all' }`
+to draw every visible label. Selected, focused, hovered, highlighted and dragged
 items receive priority. `label.visible: false` always hides a label.
 
 ## Image export fails

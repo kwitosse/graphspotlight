@@ -908,7 +908,7 @@ export class GraphEngine<
 
   applyLayoutResult(
     result: LayoutResult,
-    options: GraphEngineLayoutOptions = {}
+    options: Omit<GraphEngineLayoutOptions, 'measureNodes'> = {}
   ): GraphEngineLayoutApplication {
     return applyLayoutResult(this.state, result, options)
   }

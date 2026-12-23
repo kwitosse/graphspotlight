@@ -23,12 +23,17 @@
     "@graphspotlight/core": "workspace:*"
   },
   "license": "MIT",
-  "author": "Graphora contributors",
+  "author": "GraphSpotlight contributors",
   "description": "GraphSpotlight: Structural Graphology graph adapter",
   "keywords": [
     "graphspotlight",
     "graph",
-    "visualization",
-    "adapter-graphology"
+    "graph-visualization",
+    "network-graph",
+    "node-link-diagram",
+    "canvas",
+    "typescript",
+    "adapter",
+    "graphology"
   ]
 }

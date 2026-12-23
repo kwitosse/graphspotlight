@@ -74,7 +74,7 @@ describe('release candidate rehearsal', () => {
           `${repository}/blob/${revision}/examples/react/README.md`
         )
         expect(packedReadme).toContain(
-          `${repository}/blob/${revision}/docs/getting-started/isolated-consumers.md#lock-a-versioned-react-preview-with-npm`
+          `${repository}/blob/${revision}/docs/getting-started/react.md`
         )
       }
     }

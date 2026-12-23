@@ -23,12 +23,17 @@
     "@graphspotlight/renderer": "workspace:*"
   },
   "license": "MIT",
-  "author": "Graphora contributors",
+  "author": "GraphSpotlight contributors",
   "description": "GraphSpotlight: Derived density overview layer for dense graphs",
   "keywords": [
     "graphspotlight",
     "graph",
-    "visualization",
-    "layer-density"
+    "graph-visualization",
+    "network-graph",
+    "node-link-diagram",
+    "canvas",
+    "typescript",
+    "layer",
+    "density"
   ]
 }
