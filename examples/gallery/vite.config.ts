@@ -87,7 +87,7 @@ export default defineConfig({
           const hero = Object.values(context.bundle).find(
             (item) =>
               item.type === 'chunk' &&
-              item.facadeModuleId?.endsWith('/gallery/src/hero.ts')
+              item.moduleIds.some((id) => id.endsWith('/gallery/src/hero.ts'))
           )
           if (hero === undefined)
             throw new Error('Gallery hero chunk is missing for preloading')
