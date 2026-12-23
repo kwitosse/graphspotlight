@@ -56,12 +56,13 @@
             /></label>
             <button type="submit">Apply</button>
           </div>
-          <label class="scrub"
+          <label class="scrub" for="scrub"
             ><span id="scrub-label">Scrub moment</span>
             <output id="scrub-date"></output>
             <input
               id="scrub"
               type="range"
+              aria-labelledby="scrub-label"
               aria-describedby="scrub-hint"
               aria-valuetext=""
           /></label>
