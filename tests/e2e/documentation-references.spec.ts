@@ -16,28 +16,30 @@ test('real question → original directed reference → source line → coupled 
   await expect(page.locator('#provenance')).toContainText('Private repository')
   const canvas = await page.locator('#graph canvas').elementHandle()
   expect(canvas).not.toBeNull()
-  expect(
-    await canvas!.evaluate((node) => {
-      const pixels = (node as HTMLCanvasElement)
-        .getContext('2d')!
-        .getImageData(
-          0,
-          0,
-          (node as HTMLCanvasElement).width,
-          (node as HTMLCanvasElement).height
-        ).data
-      let colored = 0
-      for (let i = 0; i < pixels.length; i += 4)
-        if (
-          pixels[i + 3] > 0 &&
-          Math.max(pixels[i], pixels[i + 1], pixels[i + 2]) -
-            Math.min(pixels[i], pixels[i + 1], pixels[i + 2]) >
-            30
-        )
-          colored++
-      return colored > 100
-    })
-  ).toBe(true)
+  await expect
+    .poll(() =>
+      canvas!.evaluate((node) => {
+        const pixels = (node as HTMLCanvasElement)
+          .getContext('2d')!
+          .getImageData(
+            0,
+            0,
+            (node as HTMLCanvasElement).width,
+            (node as HTMLCanvasElement).height
+          ).data
+        let colored = 0
+        for (let i = 0; i < pixels.length; i += 4)
+          if (
+            pixels[i + 3] > 0 &&
+            Math.max(pixels[i], pixels[i + 1], pixels[i + 2]) -
+              Math.min(pixels[i], pixels[i + 1], pixels[i + 2]) >
+              30
+          )
+            colored++
+        return colored > 100
+      })
+    )
+    .toBe(true)
   await expect(page.locator('#topic')).toHaveValue(topicId)
   const incoming = page.getByRole('list', {
     name: 'Direct incoming authored references',
