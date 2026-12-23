@@ -25,6 +25,24 @@ interface Painted {
   readonly visible: boolean
 }
 
+/** Whether a straight line, `reach` wide on each side, touches the page. */
+function crossesPage(line: readonly number[], reach: number): boolean {
+  const [x1, y1, x2, y2] = line
+  let from = 0,
+    to = 1
+  for (const [start, delta, size] of [
+    [x1, x2 - x1, 900],
+    [y1, y2 - y1, 600]
+  ]) {
+    if (delta === 0) continue
+    const a = (-reach - start) / delta,
+      b = (size + reach - start) / delta
+    from = Math.max(from, Math.min(a, b))
+    to = Math.min(to, Math.max(a, b))
+  }
+  return from <= to
+}
+
 /** Records every stroke and fill where it ends up on the page. */
 class RecordingContext {
   painted: Painted[] = []
@@ -134,7 +152,8 @@ class RecordingContext {
         Math.max(...xs) + reach > 0 &&
         Math.min(...xs) - reach < 900 &&
         Math.max(...ys) + reach > 0 &&
-        Math.min(...ys) - reach < 600
+        Math.min(...ys) - reach < 600 &&
+        (this.path.length !== 4 || crossesPage(this.path, reach))
     })
   }
 }
@@ -245,23 +264,45 @@ function at(
   return freezeRenderSnapshot({ ...base, viewport })
 }
 
+/**
+ * Layers of one color and opacity blend the same in any order, so a renderer
+ * may reorder them. Everything else has to keep its order.
+ */
+function runsOfOnePaint(items: Painted[]): Painted[][] {
+  const runs: Painted[][] = []
+  let previous = ''
+  for (const item of items) {
+    if (!item.visible) continue
+    const paint = item.style.split(' ').slice(1, 3).join(' ')
+    if (paint !== previous) runs.push([])
+    previous = paint
+    runs.at(-1)!.push(item)
+  }
+  return runs
+}
+
 function expectSamePaint(actual: Painted[], expected: Painted[]): void {
   // Culling may keep a few more items outside the page, never fewer inside.
-  const left = actual.filter((item) => item.visible),
-    right = expected.filter((item) => item.visible)
-  expect(right.length).toBeGreaterThan(10)
-  expect(left.map((item) => item.style)).toEqual(
-    right.map((item) => item.style)
-  )
-  let worst = 0
-  left.forEach(({ numbers }, index) => {
-    expect(numbers.length).toBe(right[index].numbers.length)
-    numbers.forEach((value, position) => {
-      const distance = Math.abs(value - right[index].numbers[position])
-      worst = Math.max(worst, distance)
-    })
+  const left = runsOfOnePaint(actual),
+    right = runsOfOnePaint(expected)
+  expect(right.flat().length).toBeGreaterThan(10)
+  expect(left.map((run) => run.length)).toEqual(right.map((run) => run.length))
+  right.forEach((run, index) => {
+    const open = new Set(left[index])
+    for (const item of run) {
+      const match = [...open].find(
+        (other) =>
+          other.style === item.style &&
+          other.numbers.length === item.numbers.length &&
+          other.numbers.every(
+            (value, position) =>
+              Math.abs(value - item.numbers[position]) < 0.001
+          )
+      )
+      expect(match, `${item.style} at ${item.numbers.join(' ')}`).toBeDefined()
+      open.delete(match!)
+    }
   })
-  expect(worst).toBeLessThan(0.001)
 }
 
 describe('camera changes over an unchanged graph', () => {
