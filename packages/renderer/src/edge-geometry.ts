@@ -136,8 +136,6 @@ export function resolveEdgeGeometries<NodeData, EdgeData>(
  * theirs, because node bodies scale too. Curves, loops, anchor stubs and bar
  * markers have sizes in CSS pixels. Edges between the same nodes share one fan,
  * so they stay together.
- *
- * @internal
  */
 export function zoomDependentEdges<NodeData, EdgeData>(
   snapshot: RenderSnapshot<NodeData, EdgeData>,
