@@ -189,7 +189,7 @@ test.describe('complete site navigation', () => {
   })
 
   for (const example of manifest.examples) {
-    test(`gallery opens ${example.id}`, async ({ page }) => {
+    test(`gallery opens ${example.id}`, async ({ page, browserName }) => {
       const errors: string[] = []
       page.on('pageerror', (error) => errors.push(error.message))
       const usesBasemap = example.id.endsWith('-geographic-infrastructure')
@@ -200,7 +200,8 @@ test.describe('complete site navigation', () => {
       const openExample = page
         .locator(`[data-example-id="${example.id}"]`)
         .getByRole('link', { name: /^Open example:/ })
-      if (usesBasemap) {
+      // Playwright does not report worker scripts in Firefox.
+      if (usesBasemap && browserName !== 'firefox') {
         const [worker] = await Promise.all([
           page.waitForResponse((response) =>
             mapWorkerPath.test(new URL(response.url()).pathname)
