@@ -38,7 +38,7 @@ const graph = {
     id,
     label: id,
     data: { role },
-    position: narrow ? { x: y * 0.9, y: x } : { x, y }
+    position: narrow ? { x: y, y: x * 0.6 } : { x, y }
   })),
   edges: Object.entries(parents).flatMap(([target, sources]) =>
     sources.map((source) => ({ id: `${source}-${target}`, source, target }))
