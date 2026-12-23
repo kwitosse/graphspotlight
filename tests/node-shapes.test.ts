@@ -193,7 +193,13 @@ describe('built-in shape registry', () => {
           const s = { ...base, viewport: { ...base.viewport, zoom } }
           const geometry = resolveEdgeGeometries(s).get('e')!
           expect(geometry.kind).toBe(
-            loop ? 'loop' : edgeShape === 'curve' ? 'quadratic' : 'line'
+            loop
+              ? 'loop'
+              : edgeShape === 'curve'
+                ? 'quadratic'
+                : edgeShape === 'curve-horizontal'
+                  ? 'polyline'
+                  : 'line'
           )
           const start =
             geometry.kind === 'loop'

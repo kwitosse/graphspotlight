@@ -93,6 +93,27 @@ function edgePath<NodeData, EdgeData>(
   const targetNode = nodes.get(edge.targetKey)
   const sourceNode = nodes.get(edge.sourceKey)
   const zoom = snapshot.viewport.zoom
+  const sideCurve =
+    edge.style.shape === 'curve-horizontal' ||
+    edge.style.shape === 'curve-vertical'
+  if (
+    sideCurve &&
+    edge.sourceKey !== edge.targetKey &&
+    (edge.route === undefined || edge.route.length <= 2)
+  ) {
+    const curved = sideCurvePath(
+      sourceNode,
+      targetNode,
+      source,
+      rawTarget,
+      edge.sourceAnchor && worldToScreen(snapshot.viewport, edge.sourceAnchor),
+      edge.targetAnchor && worldToScreen(snapshot.viewport, edge.targetAnchor),
+      edge.style.shape === 'curve-vertical' ? 'y' : 'x',
+      index - (count - 1) / 2,
+      zoom
+    )
+    if (curved !== null) return curved
+  }
   if (edge.sourceAnchor !== undefined || edge.targetAnchor !== undefined) {
     const anchored = anchoredPath(
       snapshot,
@@ -324,7 +345,137 @@ function polylinePath<NodeData>(
   return polylineGeometry(clipped)
 }
 
-/** Screen-space length of the perpendicular stub leaving an explicit anchor. */
+// World units, so that zooming only scales the finished path.
+const SIDE_CURVE_SPACING = 10
+const SIDE_CURVE_TOLERANCE = 0.1
+
+/**
+ * An S-curve between the facing sides of two nodes, flattened to a polyline.
+ * Returns null when the nodes leave no gap along the axis.
+ */
+function sideCurvePath<NodeData>(
+  sourceNode: RenderNode<NodeData> | undefined,
+  targetNode: RenderNode<NodeData> | undefined,
+  sourceCenter: ScreenPoint,
+  targetCenter: ScreenPoint,
+  sourceAnchor: ScreenPoint | undefined,
+  targetAnchor: ScreenPoint | undefined,
+  main: 'x' | 'y',
+  slot: number,
+  zoom: number
+): EdgePathGeometry | null {
+  const cross = main === 'x' ? 'y' : 'x'
+  const direction = Math.sign(targetCenter[main] - sourceCenter[main])
+  if (direction === 0) return null
+  // An anchor on another side needs the perpendicular stub of anchoredPath.
+  const facing = (
+    node: RenderNode<NodeData> | undefined,
+    center: ScreenPoint,
+    anchor: ScreenPoint | undefined,
+    side: number
+  ) => {
+    if (anchor === undefined || node === undefined) return true
+    const extent = nodeExtent(node)
+    const along = (anchor[main] - center[main]) * side
+    return (
+      along > 0 &&
+      along * extent[cross] >=
+        Math.abs(anchor[cross] - center[cross]) * extent[main]
+    )
+  }
+  if (
+    !facing(sourceNode, sourceCenter, sourceAnchor, direction) ||
+    !facing(targetNode, targetCenter, targetAnchor, -direction)
+  )
+    return null
+  // Parallel edges keep the same spacing at both ends.
+  const limit = Math.min(
+    ...[sourceNode, targetNode].map((node) =>
+      node === undefined ? Infinity : nodeExtent(node)[cross] * 0.6
+    )
+  )
+  const offset = Math.max(-limit, Math.min(limit, slot * SIDE_CURVE_SPACING))
+  const start =
+    sourceAnchor ??
+    nodeSide(sourceNode, sourceCenter, main, direction, offset, zoom)
+  const end =
+    targetAnchor ??
+    nodeSide(targetNode, targetCenter, main, -direction, offset, zoom)
+  const gap = (end[main] - start[main]) * direction
+  if (!(gap > 0)) return null
+  const rise = end[cross] - start[cross]
+  const steps =
+    rise === 0
+      ? 1
+      : Math.min(
+          48,
+          Math.max(
+            8,
+            Math.ceil(
+              Math.sqrt(
+                (0.75 * Math.hypot(gap / 2, rise)) / zoom / SIDE_CURVE_TOLERANCE
+              )
+            )
+          )
+        )
+  const points: ScreenPoint[] = [start]
+  for (let step = 1; step < steps; step += 1) {
+    const t = step / steps
+    const inverse = 1 - t
+    // Both control points sit halfway across the gap.
+    const across =
+      1.5 * inverse * inverse * t + 1.5 * inverse * t * t + t * t * t
+    const alongMain = start[main] + direction * gap * across
+    const alongCross = start[cross] + rise * (3 * inverse * t * t + t * t * t)
+    points.push(
+      main === 'x'
+        ? { x: alongMain, y: alongCross }
+        : { x: alongCross, y: alongMain }
+    )
+  }
+  points.push(end)
+  return polylineGeometry(points)
+}
+
+/** The outline point on one side of a node, `offset` world units off center. */
+function nodeSide<NodeData>(
+  node: RenderNode<NodeData> | undefined,
+  center: ScreenPoint,
+  main: 'x' | 'y',
+  side: number,
+  offset: number,
+  zoom: number
+): ScreenPoint {
+  let distance = 0
+  if (node !== undefined) {
+    const extent = nodeExtent(node)[main]
+    const contains = (along: number) =>
+      nodeContains(
+        node,
+        main === 'x' ? { x: along, y: offset } : { x: offset, y: along }
+      )
+    distance = extent
+    if (!contains(extent)) {
+      let low = 0,
+        high = extent
+      for (let i = 0; i < 40; i += 1) {
+        const middle = (low + high) / 2
+        if (contains(middle)) low = middle
+        else high = middle
+      }
+      distance = low
+    }
+  }
+  const along = center[main] + side * distance * zoom
+  return main === 'x'
+    ? { x: along, y: center.y + offset * zoom }
+    : { x: center.x + offset * zoom, y: along }
+}
+
+/**
+ * Screen-space length of the perpendicular stub leaving an explicit anchor.
+ * Shorter when the next point is closer than this.
+ */
 export const EDGE_ANCHOR_STUB = 14
 
 /**
@@ -353,9 +504,25 @@ function anchoredPath<NodeData, EdgeData>(
       ? undefined
       : worldToScreen(snapshot.viewport, edge.targetAnchor)
   const sourceStub =
-    sourceAnchor && anchorStub(sourceNode, sourceCenter, sourceAnchor, zoom)
+    sourceAnchor &&
+    anchorStub(
+      sourceNode,
+      sourceCenter,
+      sourceAnchor,
+      zoom,
+      interior[0],
+      targetAnchor
+    )
   const targetStub =
-    targetAnchor && anchorStub(targetNode, targetCenter, targetAnchor, zoom)
+    targetAnchor &&
+    anchorStub(
+      targetNode,
+      targetCenter,
+      targetAnchor,
+      zoom,
+      interior[interior.length - 1],
+      sourceAnchor
+    )
   const towardSource = interior[0] ?? targetStub ?? targetCenter
   const towardTarget =
     interior[interior.length - 1] ?? sourceStub ?? sourceCenter
@@ -383,7 +550,9 @@ function anchorStub<NodeData>(
   node: RenderNode<NodeData> | undefined,
   center: ScreenPoint,
   anchor: ScreenPoint,
-  zoom: number
+  zoom: number,
+  bend: ScreenPoint | undefined,
+  opposite: ScreenPoint | undefined
 ): ScreenPoint {
   const dx = anchor.x - center.x,
     dy = anchor.y - center.y
@@ -405,9 +574,17 @@ function anchorStub<NodeData>(
   }
   const length = Math.hypot(nx, ny)
   if (length === 0) return anchor
+  // Zoomed out, a full stub would overshoot the next bend and double back.
+  const next = bend ?? opposite
+  const ahead =
+    next === undefined
+      ? 0
+      : ((next.x - anchor.x) * nx + (next.y - anchor.y) * ny) / length
+  const room = bend === undefined ? ahead / 2 : ahead
+  const stub = room > 0 ? Math.min(EDGE_ANCHOR_STUB, room) : EDGE_ANCHOR_STUB
   return {
-    x: anchor.x + (nx / length) * EDGE_ANCHOR_STUB,
-    y: anchor.y + (ny / length) * EDGE_ANCHOR_STUB
+    x: anchor.x + (nx / length) * stub,
+    y: anchor.y + (ny / length) * stub
   }
 }
 

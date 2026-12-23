@@ -95,6 +95,254 @@ describe('Graph React wrapper', () => {
     expect(await placed({ layout: null })).toEqual([null, null, null])
   })
 
+  it('applies style rules, anchors and filters without a new engine', async () => {
+    const graph = {
+      nodes: [
+        { id: 'a', data: { label: 'Alpha' }, position: { x: 0, y: 0 } },
+        { id: 'b', data: { label: 'Beta' }, position: { x: 200, y: 0 } }
+      ],
+      edges: [{ id: 'a-b', source: 'a', target: 'b' }]
+    }
+    const onError = vi.fn()
+    const onReady = vi.fn()
+    const { ready, root, renderer, rendererFactory } = await mountGraph({
+      graph,
+      onError,
+      onReady,
+      styleRules: {
+        nodes: [
+          {
+            id: 'beta',
+            when: (node) => node.data?.label === 'Beta',
+            appearance: { node: { fill: '#dc2626' } }
+          }
+        ]
+      },
+      edgeAnchors: () => ({ source: { x: 10, y: 5 } })
+    })
+    const engine = ready().getEngine()!
+    const frame = () => {
+      engine.render()
+      return vi.mocked(renderer.render).mock.lastCall![0]
+    }
+    expect(frame().nodes[1]!.style.fill).toBe('#dc2626')
+    expect(frame().edges[0]!.sourceAnchor).toEqual({ x: 10, y: 5 })
+
+    const update = (props: Partial<GraphProps<TestNodeData>>) =>
+      act(async () =>
+        root.update(
+          React.createElement(Graph<TestNodeData>, {
+            graph,
+            rendererFactory,
+            onError,
+            onReady,
+            ...props
+          })
+        )
+      )
+    await update({
+      styleRules: {
+        nodes: [{ id: 'all', appearance: { node: { fill: '#16a34a' } } }]
+      },
+      viewFilters: [
+        { id: 'only-a', kind: 'node-filter', predicate: ({ id }) => id === 'a' }
+      ]
+    })
+    expect(frame().nodes.map(({ id }) => id)).toEqual(['a'])
+    expect(frame().nodes[0]!.style.fill).toBe('#16a34a')
+    expect(engine.snapshot().nodes).toHaveLength(2)
+
+    // A failing rule is reported and leaves the accepted rules in place.
+    await update({
+      styleRules: {
+        nodes: [
+          {
+            id: 'broken',
+            appearance: () => {
+              throw new Error('broken rule')
+            }
+          }
+        ]
+      }
+    })
+    expect(onError).toHaveBeenCalledOnce()
+    expect(frame().nodes.map(({ style }) => style.fill)).toEqual([
+      '#16a34a',
+      '#16a34a'
+    ])
+    await update({})
+    expect(frame().nodes[0]!.style.fill).toBe(DEFAULT_RENDER_THEME.node.fill)
+    expect(frame().edges[0]!.sourceAnchor).toBeUndefined()
+    expect(ready().getEngine()).toBe(engine)
+    expect(onReady).toHaveBeenCalledOnce()
+  })
+
+  it('switches graph and filters together without mixing them', async () => {
+    const graphOf = (...ids: string[]) => ({
+      nodes: ids.map((id, x) => ({
+        id,
+        data: { label: id },
+        position: { x, y: 0 }
+      }))
+    })
+    const filterFor = (known: string[], hidden: string) => [
+      {
+        id: 'hide',
+        kind: 'node-filter' as const,
+        predicate: ({ id }: { id: unknown }) => {
+          if (!known.includes(String(id))) throw new Error('wrong graph')
+          return id !== hidden
+        }
+      }
+    ]
+    const onError = vi.fn()
+    const { ready, root, rendererFactory } = await mountGraph({
+      graph: graphOf('a', 'b'),
+      viewFilters: filterFor(['a', 'b'], 'b'),
+      onError
+    })
+    await act(async () =>
+      root.update(
+        React.createElement(Graph<TestNodeData>, {
+          graph: graphOf('c', 'd'),
+          viewFilters: filterFor(['c', 'd'], 'c'),
+          rendererFactory,
+          onError
+        })
+      )
+    )
+    expect(onError).not.toHaveBeenCalled()
+    expect(
+      ready()
+        .getEngine()!
+        .viewSnapshot()
+        .nodes.map(({ id }) => id)
+    ).toEqual(['d'])
+  })
+
+  it.each([
+    ['the automatic layout', undefined],
+    ['a supplied layout', createGridLayout()]
+  ])('places nodes a filter reveals with %s', async (_label, layout) => {
+    const graph = { nodes: [{ id: 'a' }, { id: 'b' }, { id: 'c' }] } as never
+    const onError = vi.fn()
+    const { ready, root, rendererFactory } = await mountGraph({
+      graph,
+      layout,
+      onError,
+      viewFilters: [
+        { id: 'hide', kind: 'node-filter', predicate: ({ id }) => id !== 'c' }
+      ]
+    })
+    await act(async () => {})
+    const positions = () =>
+      ready()
+        .getEngine()!
+        .snapshot()
+        .nodes.map(({ position }) => position && `${position.x},${position.y}`)
+    expect(positions()[2]).toBeNull()
+    await act(async () =>
+      root.update(
+        React.createElement(Graph<TestNodeData>, {
+          graph,
+          layout,
+          onError,
+          rendererFactory
+        })
+      )
+    )
+    await act(async () => {})
+    expect(positions()).not.toContain(null)
+    expect(new Set(positions()).size).toBe(3)
+    expect(onError).not.toHaveBeenCalled()
+  })
+
+  it('restarts a running layout when a filter changes the view', async () => {
+    const finish: (() => void)[] = []
+    const layout: GraphLayout<TestNodeData> = {
+      name: 'slow',
+      run: (graph) =>
+        new Promise((resolve) => {
+          finish.push(() => resolve(createGridLayout().run(graph) as never))
+        })
+    }
+    const graph = { nodes: [{ id: 'a' }, { id: 'b' }] } as never
+    const onError = vi.fn()
+    const { ready, root, rendererFactory } = await mountGraph({
+      graph,
+      layout,
+      onError
+    })
+    await act(async () =>
+      root.update(
+        React.createElement(Graph<TestNodeData>, {
+          graph,
+          layout,
+          onError,
+          rendererFactory,
+          viewFilters: [
+            {
+              id: 'hide',
+              kind: 'node-filter',
+              predicate: ({ id }) => id !== 'b'
+            }
+          ]
+        })
+      )
+    )
+    expect(finish).toHaveLength(2)
+    await act(async () => finish.forEach((done) => done()))
+    expect(onError).not.toHaveBeenCalled()
+    expect(ready().getEngine()!.snapshot().nodes[0]!.position).not.toBeNull()
+  })
+
+  it('reports a double click on a node', async () => {
+    const onNodeDoubleClick = vi.fn()
+    const { container, renderer, root } = await mountGraph({
+      onNodeDoubleClick
+    })
+    const surface = root.root.findByType('div')
+    const nativeEvent = {} as MouseEvent
+    const click = () =>
+      surface.props.onDoubleClick({
+        ...pointerEvent(container, { x: 30, y: 40 }),
+        target: container,
+        nativeEvent
+      })
+    click()
+    expect(onNodeDoubleClick).not.toHaveBeenCalled()
+    vi.mocked(renderer.pick).mockImplementation((point) => nodePick(point))
+    click()
+    expect(onNodeDoubleClick).toHaveBeenCalledOnce()
+    expect(onNodeDoubleClick).toHaveBeenCalledWith(
+      expect.objectContaining({
+        nodeId: 'a',
+        screenPoint: { x: 30, y: 40 },
+        nativeEvent
+      })
+    )
+  })
+
+  it('keeps an edge color under highlight with replaced interaction styles', async () => {
+    const { ready, renderer } = await mountGraph({
+      graph: {
+        nodes: [
+          { id: 'a', position: { x: 0, y: 0 } },
+          { id: 'b', position: { x: 200, y: 0 } }
+        ],
+        edges: [{ id: 'a-b', source: 'a', target: 'b' }]
+      } as never,
+      theme: { edge: { stroke: '#d1293d' } },
+      highlight: { highlightedNodeIds: ['a'], highlightedEdgeIds: ['a-b'] },
+      interactionStyleMode: 'replace',
+      interactionStyles: { dimmed: { node: { opacity: 0.3 } } }
+    })
+    ready().getEngine()!.render()
+    const { nodes, edges } = vi.mocked(renderer.render).mock.lastCall![0]
+    expect(edges[0]!.style.stroke).toBe('#d1293d')
+    expect(nodes[1]!.style.opacity).toBe(0.3)
+  })
+
   it('leaves supplied positions and a layout started in onReady alone', async () => {
     const { ready } = await mountGraph({
       graph: {

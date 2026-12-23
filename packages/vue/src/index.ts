@@ -15,6 +15,7 @@ export {
   type GraphInteractionOptions,
   type GraphLongPressEvent,
   type GraphNodeClickEvent,
+  type GraphNodeDoubleClickEvent,
   type GraphNodeDragEvent,
   type GraphPointerEventBase,
   type GraphRendererFactory,

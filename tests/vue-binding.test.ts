@@ -96,6 +96,49 @@ describe('Graph Vue binding', () => {
     expect(run).toHaveBeenCalledTimes(2)
   })
 
+  it('styles, filters and reports double clicks through props', async () => {
+    const doubleClick = vi.fn()
+    const graph = { nodes: [{ id: 'a' }, { id: 'b' }, { id: 'c' }] } as never
+    const mounted = mountGraph({
+      graph,
+      onNodeDoubleClick: doubleClick,
+      viewFilters: [
+        { id: 'hide', kind: 'node-filter', predicate: ({ id }) => id !== 'c' }
+      ]
+    })
+    await flush()
+    await flush()
+    const engine = mounted.api().getEngine()!
+    expect(engine.viewSnapshot().nodes).toHaveLength(2)
+    mounted.props.value = {
+      ...mounted.props.value,
+      viewFilters: undefined,
+      styleRules: {
+        nodes: [{ id: 'all', appearance: { node: { fill: '#16a34a' } } }]
+      }
+    }
+    await flush()
+    await flush()
+    expect(mounted.api().getEngine()).toBe(engine)
+    expect(
+      engine.viewSnapshot().nodes.map((node) => node.position)
+    ).not.toContain(null)
+    engine.render()
+    expect(
+      vi.mocked(mounted.renderer.render).mock.lastCall![0].nodes[0]!.style.fill
+    ).toBe('#16a34a')
+    vi.mocked(mounted.renderer.pick).mockImplementation((point) =>
+      nodePick(point)
+    )
+    mounted
+      .host()
+      .dispatchEvent(new MouseEvent('dblclick', { clientX: 5, clientY: 6 }))
+    expect(doubleClick).toHaveBeenCalledOnce()
+    expect(doubleClick).toHaveBeenCalledWith(
+      expect.objectContaining({ nodeId: 'a' })
+    )
+  })
+
   it('recreates the engine for a new theme and destroys the previous one', async () => {
     const mounted = mountGraph()
     await flush()

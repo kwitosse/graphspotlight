@@ -34,11 +34,16 @@ import {
   createGraphPositionMemory,
   enginePackageName,
   startInitialLayout,
+  updateGraphPresentation,
+  type GraphEdgeAnchorResolver,
   type GraphEngine,
   type GraphEngineFitOptions,
   type GraphEngineLayoutOptions,
   type GraphEngineLayoutRun,
-  type GraphPositionMemory
+  type GraphPositionMemory,
+  type GraphPresentation,
+  type GraphStyleRules,
+  type GraphViewFilter
 } from '@graphspotlight/engine'
 import {
   createGraphInputController,
@@ -65,6 +70,7 @@ import {
   type GraphInputDragLifecycleEvent,
   type GraphInputDoubleClickZoomEvent,
   type GraphInputPolicy,
+  type GraphNodeDoubleClickEvent,
   type GraphPointerInput,
   type GraphRegionEvent,
   type HoverState,
@@ -84,6 +90,7 @@ import {
   type CanvasVisualsOptions,
   type GraphRenderer,
   type InteractionStyleInput,
+  type InteractionStyleMode,
   type PickResult,
   type LabelHit,
   type RenderThemeInput,
@@ -135,6 +142,7 @@ export interface GraphEdgeClickEvent<
   readonly data: EdgeData | undefined
 }
 
+export type { GraphNodeDoubleClickEvent }
 export type GraphCanvasClickEvent = GraphPointerEventBase
 
 export interface GraphNodeDragEvent<
@@ -182,7 +190,24 @@ export interface GraphProps<NodeData = unknown, EdgeData = unknown> {
   readonly layoutOptions?: GraphEngineLayoutOptions
   readonly fitToViewOnLayout?: boolean | GraphEngineFitOptions
   readonly theme?: RenderThemeInput
+  /**
+   * Styles nodes, edges and labels from their data. Changes apply in place.
+   * Keep the reference stable, for example with `useMemo`.
+   */
+  readonly styleRules?: GraphStyleRules<NodeData, EdgeData>
+  /** Attaches edges at your own points, for example ports. */
+  readonly edgeAnchors?: GraphEdgeAnchorResolver<NodeData, EdgeData> | null
+  /**
+   * Hides nodes and edges without changing `graph`. The layout runs again when
+   * a filter reveals nodes without a position. Keep the reference stable.
+   */
+  readonly viewFilters?: readonly GraphViewFilter<NodeData, EdgeData>[]
   readonly interactionStyles?: InteractionStyleInput
+  /**
+   * `replace` drops the built-in feedback and uses only `interactionStyles`.
+   * With it, highlighted edges keep their own color unless you set one.
+   */
+  readonly interactionStyleMode?: InteractionStyleMode
   readonly highlight?: HighlightStateInput
   readonly viewport?: ViewportPartial
   readonly defaultViewport?: ViewportPartial
@@ -215,6 +240,10 @@ export interface GraphProps<NodeData = unknown, EdgeData = unknown> {
   readonly onRegionChange?: (event: GraphRegionEvent) => void
   readonly onHoverChange?: (target: GraphHoverTarget | null) => void
   readonly onNodeClick?: (event: GraphNodeClickEvent<NodeData>) => void
+  /** Follows two `onNodeClick` calls. Needs the `click` interaction. */
+  readonly onNodeDoubleClick?: (
+    event: GraphNodeDoubleClickEvent<NodeData>
+  ) => void
   readonly onEdgeClick?: (event: GraphEdgeClickEvent<EdgeData>) => void
   readonly onCanvasClick?: (event: GraphCanvasClickEvent) => void
   /** Requests host-owned actions. Call `nativeEvent.preventDefault()` to suppress the browser menu. */
@@ -272,6 +301,11 @@ interface Runtime<NodeData, EdgeData> {
     readonly point: WorldPoint
   }
   input: GraphInputController
+  presentation: GraphPresentation<NodeData, EdgeData>
+  /** The latest layout run for the props. */
+  layoutRun?: { replaced: boolean }
+  /** Shared by all runtimes of one component. */
+  readonly initialLayout: { started: boolean }
   sourceUpdates?: GraphSourceUpdates<NodeData, EdgeData>
 }
 
@@ -329,6 +363,7 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
     graph: RawGraph<NodeData, EdgeData> | null
     selection: SelectionState
   } | null>(null)
+  const initialLayoutRef = React.useRef({ started: false })
   const preservedViewportRef = React.useRef<ViewportState | null>(null)
   const previousLayoutRef = React.useRef<
     GraphLayout<NodeData, EdgeData> | null | undefined
@@ -370,7 +405,8 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
       retired.props.layout === props.layout &&
       retired.props.rendererFactory === props.rendererFactory &&
       (retired.props.theme !== props.theme ||
-        retired.props.interactionStyles !== props.interactionStyles)
+        retired.props.interactionStyles !== props.interactionStyles ||
+        retired.props.interactionStyleMode !== props.interactionStyleMode)
     const initialSelection = createSelectionState(
       props.selection ??
         (appearanceChanged ? retired.selection : props.defaultSelection)
@@ -397,7 +433,11 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
         createHighlightState(props.highlight),
         selectionToInteractionRenderState(initialSelection)
       ),
-      interactionStyles: props.interactionStyles
+      interactionStyles: props.interactionStyles,
+      interactionStyleMode: props.interactionStyleMode,
+      styleRules: props.styleRules,
+      edgeAnchors: props.edgeAnchors,
+      viewFilters: props.viewFilters
     })
     const runtime: Runtime<NodeData, EdgeData> = {
       active: true,
@@ -407,7 +447,9 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
       positionMemory,
       selection: initialSelection,
       hover: createHoverState(),
-      input: null as unknown as GraphInputController
+      input: null as unknown as GraphInputController,
+      presentation: presentationProps(props),
+      initialLayout: initialLayoutRef.current
     }
     const graphCleanup = engine.onAny((event) => {
       latestPropsRef.current.onGraphEvent?.(event)
@@ -502,7 +544,8 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
     props.rendererFactory,
     props.layout,
     props.theme,
-    props.interactionStyles
+    props.interactionStyles,
+    props.interactionStyleMode
   ])
 
   React.useEffect(() => {
@@ -532,16 +575,31 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
     }
     try {
       const preserve = props.graphUpdatePolicy === 'preserve'
+      if (runtime.presentation.viewFilters !== props.viewFilters) {
+        // Never run the old filters on the new graph, or the reverse.
+        runtime.engine.setViewFilters([])
+        runtime.presentation = {
+          ...runtime.presentation,
+          viewFilters: undefined
+        }
+      }
       const updated = runtime.sourceUpdates?.updateGraph(
         props.graph,
         preserve ? 'preserve' : 'replace'
       )
-      if (!preserve && updated === 'applied')
-        void runLayoutForProps(runtime, latestPropsRef.current)
+      const runsLayout = !preserve && updated === 'applied'
+      updatePresentation(runtime, latestPropsRef.current, !runsLayout)
+      if (runsLayout) void runLayoutForProps(runtime, latestPropsRef.current)
     } catch (error) {
       handleError(error, latestPropsRef.current)
     }
   }, [props.graph, props.graphUpdatePolicy])
+
+  React.useEffect(() => {
+    const runtime = runtimeRef.current
+    if (runtime !== null)
+      updatePresentation(runtime, latestPropsRef.current, true)
+  }, [props.styleRules, props.edgeAnchors, props.viewFilters])
 
   React.useEffect(() => {
     const runtime = runtimeRef.current
@@ -650,7 +708,8 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
         isGraphInputTarget(event.currentTarget, event.target) &&
         runtimeRef.current?.input.doubleClick(
           screenPointFromEvent(event),
-          event.shiftKey
+          event.shiftKey,
+          event.nativeEvent
         )
       )
         event.preventDefault()
@@ -766,7 +825,9 @@ function createGraphRef<NodeData, EdgeData>(
           : runtime.engine.setViewport(
               fitBounds(
                 runtime.engine.getViewport(),
-                runtime.engine.snapshot().bounds,
+                runtime.presentation.viewFilters === undefined
+                  ? runtime.engine.snapshot().bounds
+                  : runtime.engine.viewSnapshot().bounds,
                 options
               )
             )
@@ -827,19 +888,27 @@ function createGraphRef<NodeData, EdgeData>(
 
 async function runLayoutForProps<NodeData, EdgeData>(
   runtime: Runtime<NodeData, EdgeData>,
-  props: GraphProps<NodeData, EdgeData>
+  props: GraphProps<NodeData, EdgeData>,
+  revealed = false
 ): Promise<void> {
   if (props.layout === null) return
 
+  const run = { replaced: false }
+  runtime.layoutRun = run
+  const { initialLayout } = runtime
+  const rearrange = initialLayout.started
+  initialLayout.started = false
   try {
     if (props.layout === undefined) {
       const hostOwnsCamera =
         props.viewport !== undefined || props.defaultViewport !== undefined
       const job = startInitialLayout(runtime.engine, {
         ...(hostOwnsCamera && { fitToView: false }),
-        ...layoutOptionsForProps(props)
+        ...layoutOptionsForProps(props),
+        rearrange: revealed && rearrange
       })
       if (job === undefined) return
+      initialLayout.started = true
       await job.finished
     } else {
       await runtime.engine.runLayout(layoutOptionsForProps(props))
@@ -847,8 +916,35 @@ async function runLayoutForProps<NodeData, EdgeData>(
     if (!runtime.active) return
     runtime.positionMemory.capture(runtime.engine.snapshot())
   } catch (error) {
-    if (runtime.active) handleError(error, latestProps(runtime))
+    if (runtime.active && !run.replaced)
+      handleError(error, latestProps(runtime))
   }
+}
+
+function presentationProps<NodeData, EdgeData>(
+  props: GraphProps<NodeData, EdgeData>
+): GraphPresentation<NodeData, EdgeData> {
+  const { styleRules, edgeAnchors, viewFilters } = props
+  return { styleRules, edgeAnchors, viewFilters }
+}
+
+function updatePresentation<NodeData, EdgeData>(
+  runtime: Runtime<NodeData, EdgeData>,
+  props: GraphProps<NodeData, EdgeData>,
+  mayRunLayout: boolean
+): void {
+  const previous = runtime.presentation
+  runtime.presentation = presentationProps(props)
+  const { needsLayout, errors } = updateGraphPresentation(
+    runtime.engine,
+    previous,
+    runtime.presentation
+  )
+  if (needsLayout && mayRunLayout) {
+    if (runtime.layoutRun) runtime.layoutRun.replaced = true
+    void runLayoutForProps(runtime, props, true)
+  }
+  for (const error of errors) handleError(error, props)
 }
 
 function layoutOptionsForProps<NodeData, EdgeData>(
@@ -932,6 +1028,9 @@ function createRuntimeInput<N, E>(
       latestProps(runtime).onViewportChange?.(viewport),
     get onDoubleClickZoomLifecycle() {
       return latestProps(runtime).onDoubleClickZoomLifecycle
+    },
+    get onNodeDoubleClick() {
+      return latestProps(runtime).onNodeDoubleClick
     },
     onPanCancel: (reason) => latestProps(runtime).onPanCancel?.(reason),
     onHoverChange: (pick) => updateRuntimeHover(runtime, pick),

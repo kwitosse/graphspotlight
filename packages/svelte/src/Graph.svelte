@@ -4,7 +4,9 @@
   import {
     createGraphEngine,
     startInitialLayout,
-    type GraphEngine
+    updateGraphPresentation,
+    type GraphEngine,
+    type GraphPresentation
   } from '@graphspotlight/engine'
   import {
     attachGraphInput,
@@ -18,6 +20,24 @@
   let surface = $state<HTMLDivElement>()
   let engine = $state.raw<GraphEngine | null>(null)
   let appliedGraph: RawGraph | undefined
+  let applied: GraphPresentation = {}
+  let layoutRequest = $state(0)
+  // The initial layout placed the nodes, so it may place revealed ones too.
+  let rearrange = false
+
+  const presentation = (): GraphPresentation => ({
+    styleRules: props.styleRules,
+    edgeAnchors: props.edgeAnchors,
+    viewFilters: props.viewFilters
+  })
+
+  function updatePresentation(mounted: GraphEngine): boolean {
+    const previous = applied
+    applied = presentation()
+    const result = updateGraphPresentation(mounted, previous, applied)
+    for (const error of result.errors) props.onerror?.(error)
+    return result.needsLayout
+  }
 
   onMount(() => {
     if (!surface) return
@@ -25,7 +45,8 @@
     const graph = props.graph
     let mounted: GraphEngine
     try {
-      mounted = createGraphEngine({ graph, renderer })
+      applied = presentation()
+      mounted = createGraphEngine({ graph, renderer, ...applied })
     } catch (error) {
       props.onerror?.(error)
       return
@@ -38,6 +59,9 @@
           selectionToInteractionRenderState(next, mounted.getInteractionState())
         )
         props.onselectionChange?.(next)
+      },
+      get onNodeDoubleClick() {
+        return props.onnodeDoubleClick
       },
       onViewportChange: (viewport) => props.onviewportChange?.(viewport)
     })
@@ -65,6 +89,7 @@
   $effect(() => {
     const mounted = engine
     const { graph, createLayout } = props
+    void layoutRequest
     if (!mounted) return
     return untrack(() => {
       let active = true
@@ -72,16 +97,24 @@
       let cancel: (() => void) | undefined
       try {
         if (appliedGraph !== graph) {
+          if (applied.viewFilters !== props.viewFilters) {
+            // Never run the old filters on the new graph, or the reverse.
+            mounted.setViewFilters([])
+            applied = { ...applied, viewFilters: undefined }
+          }
           mounted.loadGraph(graph)
           appliedGraph = graph
+          rearrange = false
+          updatePresentation(mounted)
         }
         layout = createLayout?.()
         const job = layout
           ? mounted.startLayout(layout, { fitToView: true })
           : createLayout === undefined
-            ? startInitialLayout(mounted)
+            ? startInitialLayout(mounted, { rearrange })
             : undefined
         if (job) {
+          rearrange = createLayout === undefined
           cancel = job.cancel
           void job.finished.catch((error: unknown) => {
             if (active) props.onerror?.(error)
@@ -100,6 +133,15 @@
           layout?.dispose?.()
         }
       }
+    })
+  })
+
+  $effect(() => {
+    const mounted = engine
+    void presentation()
+    if (!mounted) return
+    untrack(() => {
+      if (updatePresentation(mounted)) layoutRequest += 1
     })
   })
 </script>

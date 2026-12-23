@@ -37,6 +37,53 @@ helpers.
 uncontrolled selection. `ref` exposes engine-backed helpers such as
 `fitToView`, `runLayout`, `setViewport`, `render`, and selection updates.
 
+## Style, filter and open nodes
+
+```tsx
+const styleRules = useMemo(
+  () => ({
+    nodes: [
+      {
+        id: 'failing',
+        when: (node) => node.data?.failing,
+        appearance: { node: { fill: '#dc2626' } }
+      }
+    ]
+  }),
+  []
+)
+const viewFilters = useMemo(
+  () => [
+    {
+      id: 'team',
+      kind: 'node-filter' as const,
+      predicate: (node) => node.data?.team === team
+    }
+  ],
+  [team]
+)
+
+<Graph
+  graph={graph}
+  styleRules={styleRules}
+  viewFilters={viewFilters}
+  onNodeDoubleClick={({ nodeId }) => openDetails(nodeId)}
+/>
+```
+
+- `styleRules` sets colors, sizes and labels from your data. See
+  [ordered rules](../guides/styling.md#apply-ordered-rules-without-changing-graph-data).
+- `viewFilters` hides nodes and edges and leaves `graph` as it is. When a filter
+  reveals nodes that have no position yet, the layout runs again.
+- `edgeAnchors` returns the points where an edge starts and ends, for example
+  ports.
+- `onNodeDoubleClick` runs after the two `onNodeClick` calls of the same double
+  click.
+
+Changes to these props keep the current engine. Keep their references stable
+with `useMemo` or define them outside the component. A new reference on every
+render applies them again each time.
+
 ## Current limits
 
 - `createReactHtmlNodeLayer` and `createReactEdgeOverlayLayer` render React

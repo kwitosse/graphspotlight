@@ -666,7 +666,7 @@ export function attachGraphInput<N, E>(
     if (
       !event.defaultPrevented &&
       isGraphInputTarget(surface, event.target) &&
-      controller.doubleClick(point(event), event.shiftKey)
+      controller.doubleClick(point(event), event.shiftKey, event)
     )
       event.preventDefault()
   }

@@ -1301,7 +1301,7 @@ export class CanvasGraphRenderer<
         edge.sourceAnchor ||
         edge.targetAnchor ||
         edge.style.curved ||
-        edge.style.shape === 'curve' ||
+        (edge.style.shape ?? 'line') !== 'line' ||
         edge.style.startMarker ||
         edge.style.endMarker ||
         (edge.directed && edge.style.arrow.end)

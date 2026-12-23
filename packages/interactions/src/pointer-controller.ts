@@ -9,6 +9,8 @@ import {
   type GraphItemRef,
   type LabelHit,
   type InteractionRenderState,
+  type ScreenPoint,
+  type WorldPoint,
   type ViewportState
 } from '@graphspotlight/renderer'
 import type {
@@ -164,6 +166,17 @@ export type GraphInputDragLifecycleEvent<N = unknown> =
       | { readonly phase: 'cancelled'; readonly reason: string }
     )
 
+export interface GraphNodeDoubleClickEvent<N = unknown> {
+  readonly nodeId: GraphId
+  readonly data: N | undefined
+  /** Set when the pointer was on the node's label. */
+  readonly label?: LabelHit
+  readonly screenPoint: ScreenPoint
+  readonly worldPoint: WorldPoint
+  readonly viewport: ViewportState
+  readonly nativeEvent: MouseEvent
+}
+
 /** Lifecycle of a double-click zoom that requests a viewport change. */
 export interface GraphInputDoubleClickZoomEvent {
   readonly phase: 'started' | 'completed' | 'cancelled'
@@ -195,6 +208,11 @@ export interface GraphInputControllerOptions<N = unknown, E = unknown> {
   readonly onRegionChange?: (event: GraphRegionEvent) => void
   readonly onHoverChange?: (pick: PickResult<N, E> | null) => void
   readonly onViewportChange?: (viewport: ViewportState) => void
+  /**
+   * Reports a double click on a node while the `click` policy is on. Needs the
+   * native event as the last argument of `doubleClick`.
+   */
+  readonly onNodeDoubleClick?: (event: GraphNodeDoubleClickEvent<N>) => void
   /** Reports the start and terminal state without changing onViewportChange timing. */
   readonly onDoubleClickZoomLifecycle?: (
     event: GraphInputDoubleClickZoomEvent
@@ -244,7 +262,11 @@ export interface GraphInputController {
       readonly pageHeight: number
     }
   ): boolean
-  doubleClick(point: Readonly<Point>, shift?: boolean): boolean
+  doubleClick(
+    point: Readonly<Point>,
+    shift?: boolean,
+    nativeEvent?: MouseEvent
+  ): boolean
   /** Release owned input. A terminal host can no longer read or publish interaction state. */
   dispose(options?: { readonly hostDestroyed?: boolean }): void
 }
@@ -2008,11 +2030,27 @@ export function createGraphInputController<N, E>(
       if (!disposed) options.onViewportChange?.(applied)
       return true
     },
-    doubleClick(point, shift = false) {
+    doubleClick(point, shift = false, nativeEvent) {
       if (disposed || pointers.size > 0) return false
       const p = policy()
-      if (!p.zoom || p.doubleClickZoom === false) return false
+      const onNode =
+        p.click && nativeEvent ? options.onNodeDoubleClick : undefined
+      const zooms = p.zoom && p.doubleClickZoom !== false
+      if (!onNode && !zooms) return false
       const target = pick(point)
+      if (onNode && target?.type === 'node') {
+        onNode({
+          nodeId: target.nodeId,
+          data: target.node.data as N | undefined,
+          ...(target.label === undefined ? {} : { label: target.label }),
+          screenPoint: target.screenPoint,
+          worldPoint: target.worldPoint,
+          viewport: host.getViewport(),
+          nativeEvent: nativeEvent!
+        })
+        return true
+      }
+      if (!p.zoom || p.doubleClickZoom === false) return false
       if (target?.type === 'node' || target?.type === 'edge') return false
       cancelZoom()
       if (disposed || pointers.size > 0) return true
