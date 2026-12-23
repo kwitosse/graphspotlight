@@ -1,8 +1,13 @@
 import { describe, expect, it } from 'vitest'
 
-import { createGraphStore, type Point } from '@graphspotlight/core'
+import {
+  createGraphStore,
+  GRAPHORA_NODE_SIZE_ATTRIBUTE,
+  type Point
+} from '@graphspotlight/core'
 import {
   createForceLayout,
+  createInitialLayout,
   type LayoutResult,
   type LayoutNodePosition
 } from '@graphspotlight/layouts'
@@ -226,5 +231,145 @@ describe('force layout', () => {
     expect(() => createForceLayout({ centerStrength: 2 })).toThrow(RangeError)
     expect(() => createForceLayout({ collisionRadius: -1 })).toThrow(RangeError)
     expect(() => createForceLayout({ seed: Number.NaN })).toThrow(RangeError)
+  })
+})
+
+describe('initial layout', () => {
+  const graphOf = (
+    count: number,
+    links: readonly (readonly [number, number])[],
+    node: (index: number) => object = () => ({})
+  ) =>
+    createGraphStore({
+      nodes: Array.from({ length: count }, (_, id) => ({ id, ...node(id) })),
+      edges: links.map(([source, target], id) => ({ id, source, target }))
+    }).snapshot()
+  const grid = (side: number) => {
+    const links: [number, number][] = []
+    for (let row = 0; row < side; row++)
+      for (let column = 0; column < side; column++) {
+        const id = row * side + column
+        if (column > 0) links.push([id - 1, id])
+        if (row > 0) links.push([id - side, id])
+      }
+    return links
+  }
+  const crossings = (
+    { positions }: LayoutResult,
+    links: readonly (readonly [number, number])[]
+  ) => {
+    const at = (id: number) => positions[id]!.position
+    const side = (a: Point, b: Point, c: Point) =>
+      Math.sign((b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x))
+    let count = 0
+    for (const [index, [a, b]] of links.entries())
+      for (const [c, d] of links.slice(0, index)) {
+        if (new Set([a, b, c, d]).size < 4) continue
+        if (
+          side(at(a), at(b), at(c)) !== side(at(a), at(b), at(d)) &&
+          side(at(c), at(d), at(a)) !== side(at(c), at(d), at(b))
+        )
+          count++
+      }
+    return count
+  }
+  const closest = ({ positions }: LayoutResult) => {
+    let nearest = Infinity
+    for (const [index, { position }] of positions.entries())
+      for (const other of positions.slice(0, index))
+        nearest = Math.min(nearest, distance(position, other.position))
+    return nearest
+  }
+
+  it('unfolds small trees and meshes without crossings', async () => {
+    const tree = [
+      [0, 1],
+      [0, 2],
+      [1, 3],
+      [1, 4]
+    ] as const
+    const layout = createInitialLayout()
+    expect(crossings(await layout.run(graphOf(5, tree)), tree)).toBe(0)
+    const mesh = grid(10)
+    const result = await layout.run(graphOf(100, mesh))
+    expect(crossings(result, mesh)).toBe(0)
+    expect(closest(result)).toBeGreaterThan(60)
+    expect(await createInitialLayout().run(graphOf(100, mesh))).toEqual(result)
+  })
+
+  it('unfolds graphs too large to compare every pair of nodes', async () => {
+    const mesh = grid(26)
+    const result = await createInitialLayout().run(graphOf(676, mesh))
+    expect(crossings(result, mesh)).toBe(0)
+  })
+
+  it('keeps unconnected nodes and parts apart', async () => {
+    const result = await createInitialLayout().run(
+      graphOf(12, [
+        [0, 0],
+        [0, 1],
+        [1, 2],
+        [3, 4]
+      ])
+    )
+    expectAllPositionsFinite(result)
+    expect(closest(result)).toBeGreaterThan(50)
+  })
+
+  it('makes room for nodes with their own size', async () => {
+    const mesh = grid(5)
+    const size = { width: 160, height: 60 }
+    const result = await createInitialLayout().run(
+      graphOf(25, mesh, () => ({
+        attributes: { [GRAPHORA_NODE_SIZE_ATTRIBUTE]: size }
+      }))
+    )
+    for (const [index, { position }] of result.positions.entries())
+      for (const { position: other } of result.positions.slice(0, index))
+        expect(
+          Math.abs(position.x - other.x) >= size.width ||
+            Math.abs(position.y - other.y) >= size.height
+        ).toBe(true)
+  })
+
+  it('starts from the positions that nodes already have', async () => {
+    const links = [
+      [0, 1],
+      [1, 2]
+    ] as const
+    const row = (direction: number) =>
+      createInitialLayout().run(
+        graphOf(3, links, (id) => ({
+          position: { x: id * 100 * direction, y: 0 }
+        }))
+      )
+    const [right, left] = await Promise.all([row(1), row(-1)])
+    expect(right.positions[2]!.position.x).toBeGreaterThan(
+      right.positions[0]!.position.x
+    )
+    expect(left.positions[2]!.position.x).toBeLessThan(
+      left.positions[0]!.position.x
+    )
+  })
+
+  it('handles empty and single-node graphs', async () => {
+    const layout = createInitialLayout()
+    expect(await layout.run(graphOf(0, []))).toEqual({
+      positions: [],
+      bounds: null
+    })
+    expect((await layout.run(graphOf(1, []))).positions[0]!.position).toEqual({
+      x: 0,
+      y: 0
+    })
+  })
+
+  it('lets other work run in between and stops when it is cancelled', async () => {
+    const controller = new AbortController()
+    const run = createInitialLayout().run(graphOf(2500, grid(50)), {
+      signal: controller.signal
+    })
+    setTimeout(() => controller.abort())
+    await expect(run).rejects.toThrow('cancelled')
   })
 })
