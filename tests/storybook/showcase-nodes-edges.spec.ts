@@ -141,7 +141,7 @@ test('finishing a task starts the next one', async ({ page }) => {
   const { status } = await open(page, 'html-cards--plan-move')
   const paint = page.getByRole('checkbox', { name: 'Paint the walls is done' })
   await expect(paint).toBeDisabled()
-  await page.getByRole('checkbox', { name: 'Sign the lease is done' }).check()
+  await page.getByRole('checkbox', { name: 'Sign the lease is done' }).click()
   await expect(paint).toBeEnabled()
   await expect(status).toHaveText('3 of 6 tasks done')
 })

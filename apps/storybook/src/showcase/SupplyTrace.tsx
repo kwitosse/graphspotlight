@@ -111,7 +111,11 @@ export function RecallTrace() {
             { value: 'out', label: 'To the shops' }
           ]}
           value={direction}
-          onChange={setDirection}
+          onChange={(next) => {
+            setDirection(next)
+            // Begin at an end that has something to follow.
+            setStart(next === 'in' ? 'Market' : 'River farm')
+          }}
         />
         <label>
           Steps

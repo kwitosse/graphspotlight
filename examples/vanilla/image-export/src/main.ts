@@ -58,6 +58,7 @@ void main()
 
 async function main(): Promise<void> {
   let detachAnnotations: (() => void) | undefined
+  let stopPreview: (() => void) | undefined
   const renderer = new DemoShellRenderer(
     inStorybook
       ? {}
@@ -228,6 +229,7 @@ async function main(): Promise<void> {
       const errors: unknown[] = []
       for (const cleanup of [
         stopFit,
+        () => stopPreview?.(),
         () => detachAnnotations?.(),
         detachFlow,
         detachStyles,
@@ -523,8 +525,5 @@ async function main(): Promise<void> {
       center: { x: 0, y: 0 }
     })
   })
-  if (inStorybook) {
-    const stopPreview = showLiveExport(container, engine, renderer)
-    window.addEventListener('pagehide', stopPreview, { once: true })
-  }
+  if (inStorybook) stopPreview = showLiveExport(container, engine, renderer)
 }
