@@ -36,10 +36,16 @@ export function isGraphInputTarget(
   if (target === surface) return true
   // An adopted canvas can retain its original window's prototype.
   const element = target as Element | null
+  if (
+    element?.namespaceURI !== 'http://www.w3.org/1999/xhtml' ||
+    element.localName !== 'canvas'
+  )
+    return false
+  // The WebGL renderer wraps its own and its fallback canvas in one element.
   return (
-    element?.parentElement === surface &&
-    element.namespaceURI === 'http://www.w3.org/1999/xhtml' &&
-    element.localName === 'canvas'
+    element.parentElement === surface ||
+    element.closest('[data-graphora-renderer="webgl"]')?.parentElement ===
+      surface
   )
 }
 

@@ -12,6 +12,10 @@ stay synchronized after a store observer throws in Core and Engine, and the
 opt-in `touchHitRadius` for larger touch targets in Editing. See the
 [notes for the next alpha](RELEASE_NOTES.md).
 
+Planned for `0.1.0-alpha.2`: graphs that use the optional WebGL renderer
+respond to mouse, touch and wheel input in the React and Vue components
+and with `attachGraphInput()`. Published alphas before it ignore that input.
+
 The [audited source snapshot][main] includes website and documentation
 updates after the [source revision used for the first public alpha][alpha-source].
 These updates include the separate [homepage and example catalog][home],
