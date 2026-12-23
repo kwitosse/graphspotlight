@@ -131,6 +131,49 @@ for (const framework of ['svelte', 'angular']) {
   })
 }
 
+test('angular building blocks work outside the graph with its engine', async ({
+  page
+}) => {
+  const errors: string[] = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  await page.goto('/angular/basic/')
+  await expect(page.getByLabel('Binding readiness')).toHaveText('Ready')
+  const toggle = page.getByRole('button', {
+    name: 'Show or hide building blocks'
+  })
+  await toggle.click()
+  await expect(page.getByLabel('Building blocks')).toHaveText(
+    '1 group · group background · collapsible · default collapse buttons · closed by the app: 0 · default fit · Outside controls: horizontal, top-right · all buttons · padding 36 · Outside overview: 180 by 120, top-left · own appearance · same graph · panel top-left'
+  )
+  const controls = page.getByRole('group', { name: 'Outside controls' })
+  const zoom = () =>
+    page.evaluate(() => window.graphspotlightExample!.getViewport().zoom)
+  const before = await zoom()
+  await controls.getByRole('button', { name: 'Zoom out' }).click()
+  await expect.poll(zoom).toBeLessThan(before)
+  const overview = page.getByRole('group', {
+    name: 'Outside overview',
+    exact: true
+  })
+  await expect(overview).toBeVisible()
+
+  await page.getByRole('button', { name: 'API', exact: true }).click()
+  await expect(page.getByLabel('Closed branch')).toHaveText('api')
+  await page.getByRole('button', { name: 'API', exact: true }).click()
+  await expect(page.getByLabel('Closed branch')).toHaveText('None')
+  await page.getByRole('button', { name: 'Backend', exact: true }).click()
+  await expect(page.getByLabel('Closed group')).toHaveText('backend')
+
+  await toggle.click()
+  await expect(controls).toHaveCount(0)
+  await expect(overview).toHaveCount(0)
+  await page.getByRole('button', { name: 'Inspect Angular ownership' }).click()
+  await expect(page.getByLabel('Angular ownership')).toHaveText(
+    'graphspotlight-graph · standalone · compiled graph mounted · 3 compiled building blocks · direct construction requires Angular injection'
+  )
+  expect(errors).toEqual([])
+})
+
 test('svelte places a node when its filter is removed', async ({ page }) => {
   await page.goto('/svelte/basic/')
   const queue = () =>

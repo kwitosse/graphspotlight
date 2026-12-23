@@ -174,4 +174,23 @@ describe('graph controls', () => {
       '<div style="display: none"><i>own</i></div>'
     )
   })
+
+  it('fits with the given options and can leave the fit button out', () => {
+    const engine = createGraphEngine({ graph })
+    engine.setViewport({ width: 400, height: 300 })
+    const element = document.createElement('div')
+    const fitToView = vi.spyOn(engine, 'fitToView')
+    const labels: GraphControlTexts = { fitToView: 'Everything' }
+    const options: GraphControlsOptions = { labels, fitOptions: { padding: 7 } }
+    const controls = attachGraphControls(element, engine, options)
+    const fit = element.querySelector<HTMLButtonElement>(
+      '[aria-label="Everything"]'
+    )!
+    fit.click()
+    expect(fitToView).toHaveBeenCalledWith({ padding: 7 })
+    const { showFitToView }: GraphControlsOptions = { showFitToView: false }
+    controls.update({ labels, showFitToView })
+    expect(fit.style.display).toBe('none')
+    controls()
+  })
 })

@@ -87,7 +87,8 @@ export function attachGraphControls<NodeData, EdgeData>(
     button.append(svg)
     button.addEventListener('click', () => {
       if (!active || button.getAttribute('aria-disabled') === 'true') return
-      options.onViewportChange?.(onClick())
+      const viewport = onClick()
+      options.onViewportChange?.(viewport)
     })
     return (visible: boolean, label: string, disabled = false) => {
       button.style.cssText = BUTTON_STYLE
