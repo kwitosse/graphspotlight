@@ -19,6 +19,7 @@ import {
 import {
   defaultNodeLabelMinZoom,
   addWorldLabelFitZoomBreaks,
+  labelsUseEdges,
   resolveRenderLabelLayouts,
   estimateLabelTextMetrics,
   resolveLabelHaloWidth,
@@ -53,6 +54,8 @@ import type {
   GraphRenderFrame,
   GraphRendererFrameCapability
 } from './contract.js'
+import { CameraScene, MovedViewport, type MovedEdges } from './camera-scene.js'
+import { CanvasItemPainter, drawEdgeMarker } from './item-painter.js'
 import { CanvasLabelMetricsCache } from './canvas-label-metrics.js'
 import {
   normalizeEdgeCrossingOptions,
@@ -83,12 +86,13 @@ import {
 } from './viewport-raster.js'
 import {
   createSpatialScene,
+  nodeScreenBounds,
   inViewport,
   worldEdgeBoundsZoomBreak,
   type SpatialScene
 } from './spatial-scene.js'
 import { visibleEdgeAnchor, visibleNodeAnchor } from './item-anchor.js'
-import { nodeContains, nodeExtent, traceNodeShape } from './node-shapes.js'
+import { nodeContains, nodeExtent } from './node-shapes.js'
 import {
   resolveImageExportOptions,
   selectImageExportSnapshot,
@@ -111,9 +115,9 @@ import type {
   RenderSnapshot
 } from './contract.js'
 import {
+  createScreenProjector,
   fitMeasuredScene,
   screenToWorld,
-  worldToScreen,
   type FitBoundsOptions,
   type ViewportState,
   type WorldPoint,
@@ -128,6 +132,8 @@ import {
   type EdgePathGeometry
 } from './edge-geometry.js'
 
+const NO_MARKERS: readonly EdgeMarkerGeometry[] = Object.freeze([])
+const NO_GEOMETRIES: ReadonlyMap<string, EdgePathGeometry> = new Map()
 const DEFAULT_SIZE: ViewportSize = Object.freeze({ width: 1, height: 1 })
 const UNKNOWN_ANCHOR = Object.freeze({ status: 'unknown' } as const)
 const HIDDEN_ANCHOR = Object.freeze({ status: 'hidden' } as const)
@@ -184,9 +190,11 @@ export class CanvasGraphRenderer<
     value: GraphRendererFrameCapability
   } | null = null
   private readonly viewportRaster = new CanvasViewportRaster()
+  private readonly cameraScene = new CameraScene<NodeData, EdgeData>()
   private lastNativePaint: {
     snapshot: RenderSnapshot<NodeData, EdgeData>
-    scene: SpatialScene | null
+    /** Resolved on demand when the frame moved the shapes of an earlier one. */
+    readonly scene: SpatialScene | null
     visuals: ResolvedCanvasVisuals<NodeData, EdgeData> | null
     labels: readonly PositionedRenderLabel[]
     styles: StylePaintSample | null
@@ -548,6 +556,7 @@ export class CanvasGraphRenderer<
     this.crossingReport = null
     this.resolvedLabels = null
     this.cachedScene = null
+    this.cameraScene.clear()
     this.visuals.clearCache()
     this.labelPlacements = null
     this.lastAssetFallbacks = Object.freeze([])
@@ -663,9 +672,13 @@ export class CanvasGraphRenderer<
       this.lastSnapshot !== snapshot
     )
       return
+    const resolveScene = () =>
+      painted.moved ? this.spatialScene(snapshot) : painted.scene
     this.lastNativePaint = {
       snapshot,
-      scene: painted.scene,
+      get scene() {
+        return resolveScene()
+      },
       visuals: painted.visuals,
       labels: painted.labels,
       styles: painted.styles,
@@ -715,6 +728,8 @@ export class CanvasGraphRenderer<
     flow: EdgeFlowReport | null
     styles: StylePaintSample | null
     scene: SpatialScene | null
+    /** The edges came from an earlier camera, so `scene` is null. */
+    moved: boolean
     visuals: ResolvedCanvasVisuals<NodeData, EdgeData> | null
   } {
     let report: LabelPlacementReport | null = null
@@ -740,10 +755,19 @@ export class CanvasGraphRenderer<
       }
 
       this.layers.drawCanvas('background', context, snapshot, options.layerIds)
-      const scene = this.spatialScene(snapshot)
-      const geometries = scene?.geometries ?? resolveEdgeGeometries(snapshot)
-      const visuals = this.visuals.prepare(snapshot, geometries)
-      const native = this.nativeSnapshot(snapshot, visuals)
+      const movable = options.live === true && this.canMoveEdges(snapshot)
+      const moved = movable
+        ? this.cameraScene.move(snapshot, (strokeWidth) =>
+            this.nativeStrokeWidth(strokeWidth, snapshot.viewport.zoom)
+          )
+        : null
+      const scene = moved ? null : this.spatialScene(snapshot)
+      if (movable && scene) this.cameraScene.remember(snapshot, scene)
+      const geometries = moved
+        ? NO_GEOMETRIES
+        : (scene?.geometries ?? resolveEdgeGeometries(snapshot))
+      const visuals = moved ? null : this.visuals.prepare(snapshot, geometries)
+      const native = moved ? snapshot : this.nativeSnapshot(snapshot, visuals)
       const flow =
         scene && this.edgeFlow && options.flow
           ? this.edgeFlow.resolve(
@@ -771,50 +795,73 @@ export class CanvasGraphRenderer<
           'Image export has unavailable managed visual assets: ' +
             fallbacks.map((item) => item.reason).join(', ')
         )
-      native.edges.forEach((edge, index) => {
+      const arrows = snapshot.displayDetail?.arrows ?? true
+      const painter = new CanvasItemPainter(context)
+      painter.begin()
+      if (moved) this.drawMovedEdges(painter, snapshot, moved, arrows)
+      else
+        native.edges.forEach((edge, index) => {
+          if (
+            scene === null ||
+            inViewport(
+              flow
+                ? {
+                    minX: scene.edgeBounds[index].minX - 6,
+                    minY: scene.edgeBounds[index].minY - 6,
+                    maxX: scene.edgeBounds[index].maxX + 6,
+                    maxY: scene.edgeBounds[index].maxY + 6
+                  }
+                : scene.edgeBounds[index],
+              width,
+              height
+            )
+          ) {
+            this.drawEdge(
+              painter,
+              edge,
+              geometries.get(edge.key),
+              arrows,
+              visuals,
+              scene
+                ? (scene.edgeMarkers.get(edge.key) ?? NO_MARKERS)
+                : undefined,
+              scene?.crossingDisplays.get(edge.key),
+              flowDots.get(edge.key),
+              styles?.edges.get(edge.key)?.stroke
+            )
+          }
+        })
+      painter.end()
+
+      this.layers.drawCanvas('underlay', context, snapshot, options.layerIds)
+      const project = createScreenProjector(snapshot.viewport)
+      painter.begin()
+      native.nodes.forEach((node, index) => {
         if (
-          scene === null ||
-          inViewport(
-            flow
-              ? {
-                  minX: scene.edgeBounds[index].minX - 6,
-                  minY: scene.edgeBounds[index].minY - 6,
-                  maxX: scene.edgeBounds[index].maxX + 6,
-                  maxY: scene.edgeBounds[index].maxY + 6
-                }
-              : scene.edgeBounds[index],
+          scene !== null &&
+          !inViewport(scene.nodeBounds[index], width, height)
+        )
+          return
+        const center = project(node.position)
+        if (
+          moved &&
+          !inViewport(
+            nodeScreenBounds(node, center, snapshot.viewport.zoom),
             width,
             height
           )
-        ) {
-          this.drawEdge(
-            context,
-            edge,
-            geometries.get(edge.key),
-            snapshot.displayDetail?.arrows ?? true,
-            visuals,
-            scene?.edgeMarkers.get(edge.key),
-            scene?.crossingDisplays.get(edge.key),
-            flowDots.get(edge.key),
-            styles?.edges.get(edge.key)?.stroke
-          )
-        }
-      })
-
-      this.layers.drawCanvas('underlay', context, snapshot, options.layerIds)
-      native.nodes.forEach((node, index) => {
-        if (
-          scene === null ||
-          inViewport(scene.nodeBounds[index], width, height)
         )
-          this.drawNode(
-            context,
-            snapshot,
-            node,
-            visuals,
-            styles?.nodes.get(node.key)
-          )
+          return
+        this.drawNode(
+          painter,
+          center,
+          snapshot.viewport.zoom,
+          node,
+          visuals,
+          styles?.nodes.get(node.key)
+        )
       })
+      painter.end()
 
       this.layers.drawCanvas('decoration', context, snapshot, options.layerIds)
       const resolved = resolveRenderLabelLayouts(
@@ -841,6 +888,7 @@ export class CanvasGraphRenderer<
         flow,
         styles,
         scene,
+        moved: moved !== null,
         visuals
       }
     } catch (error) {
@@ -1803,8 +1851,88 @@ export class CanvasGraphRenderer<
     return native
   }
 
+  /**
+   * Whether edge shapes of an earlier camera may be moved instead of resolved.
+   * Anything that reads screen-space edges in this frame needs the full scene.
+   */
+  private canMoveEdges(snapshot: RenderSnapshot<NodeData, EdgeData>): boolean {
+    return (
+      isPreparedRenderSnapshot(snapshot) &&
+      !this.edgeFlow &&
+      !this.styleTransitions &&
+      !this.crossingOptions.enabled &&
+      !this.visuals.hasResolvers() &&
+      this.interactionNodeStroke === undefined &&
+      !labelsUseEdges(snapshot.labels, this.labelOptions)
+    )
+  }
+
+  private nativeStrokeWidth(width: number, zoom: number): number {
+    return this.nativeEdgeStroke
+      ? Math.max(this.nativeEdgeStroke.minimum, width * zoom)
+      : width
+  }
+
+  private drawMovedEdges(
+    painter: CanvasItemPainter,
+    snapshot: RenderSnapshot<NodeData, EdgeData>,
+    moved: MovedEdges<EdgeData>,
+    arrows: boolean
+  ): void {
+    const { width, height, zoom } = snapshot.viewport
+    const { scene, scale, reshaped } = moved
+    const view = new MovedViewport(moved, width, height)
+    painter.move(moved)
+    for (let index = 0; index < snapshot.edges.length; index++) {
+      if (!view.shows(scene.edgeBounds[index])) continue
+      const edge = snapshot.edges[index]
+      const { style } = edge
+      if (!style.visible || style.opacity <= 0) continue
+      const strokeWidth =
+        style.strokeWidth > 0
+          ? this.nativeStrokeWidth(style.strokeWidth, zoom)
+          : style.strokeWidth
+      if (reshaped?.has(edge)) {
+        const geometry = reshaped.get(edge)
+        if (!geometry) continue
+        const painted =
+          strokeWidth === style.strokeWidth
+            ? edge
+            : { ...edge, style: { ...style, strokeWidth } }
+        painter.move(null)
+        painter.edge(
+          style,
+          strokeWidth,
+          geometry,
+          resolveEdgeMarkerGeometries(painted, geometry, arrows)
+        )
+        painter.move(moved)
+      } else {
+        const geometry = scene.geometries.get(edge.key)!
+        if (
+          geometry.kind === 'line' &&
+          !view.crosses(geometry.source, geometry.target)
+        )
+          continue
+        const markers = scene.edgeMarkers.get(edge.key) ?? NO_MARKERS
+        painter.edge(
+          style,
+          strokeWidth,
+          geometry,
+          markers.some((marker) => view.contains(marker.tip))
+            ? markers
+            : NO_MARKERS,
+          scale,
+          style.stroke,
+          true
+        )
+      }
+    }
+    painter.move(null)
+  }
+
   private drawEdge(
-    context: CanvasRenderingContext2D,
+    painter: CanvasItemPainter,
     edge: RenderEdge<EdgeData>,
     geometry: EdgePathGeometry | undefined,
     arrows: boolean,
@@ -1824,18 +1952,50 @@ export class CanvasGraphRenderer<
 
     const custom = visuals?.edges.get(edge.key)
     if (custom) {
-      this.visuals.drawEdge(context, custom)
+      painter.isolated((context) => this.visuals.drawEdge(context, custom))
       return
     }
 
     const markers =
       resolvedMarkers ?? resolveEdgeMarkerGeometries(edge, geometry, arrows)
+    if (crossing === undefined && !flowDots?.length) {
+      painter.edge(
+        edge.style,
+        edge.style.strokeWidth,
+        geometry,
+        markers,
+        1,
+        paintStroke
+      )
+      return
+    }
     if (edge.style.strokeWidth <= 0 && markers.length === 0) return
-    const dash = resolveEdgeDash(edge.style)
+    painter.isolated((context) =>
+      this.drawDecoratedEdge(
+        context,
+        edge,
+        geometry,
+        markers,
+        crossing,
+        flowDots,
+        paintStroke ?? edge.style.stroke
+      )
+    )
+  }
 
+  /** An edge with crossing jumps or moving dots on top of its stroke. */
+  private drawDecoratedEdge(
+    context: CanvasRenderingContext2D,
+    edge: RenderEdge<EdgeData>,
+    geometry: EdgePathGeometry,
+    markers: readonly EdgeMarkerGeometry[],
+    crossing: EdgeCrossingDisplay | undefined,
+    flowDots: readonly EdgeFlowDot[] | undefined,
+    stroke: string
+  ): void {
+    const dash = resolveEdgeDash(edge.style)
     context.save()
     context.globalAlpha = edge.style.opacity
-    const stroke = paintStroke ?? edge.style.stroke
     context.strokeStyle = stroke
     context.lineCap = 'round'
     if (edge.style.strokeWidth > 0) {
@@ -1855,7 +2015,7 @@ export class CanvasGraphRenderer<
       for (const bridge of crossing.bridges)
         this.drawCrossingBridge(context, edge, bridge, crossing, stroke)
     context.fillStyle = stroke
-    for (const marker of markers) this.drawMarker(context, marker)
+    for (const marker of markers) drawEdgeMarker(context, marker)
     for (const dot of flowDots ?? []) {
       context.globalAlpha = dot.opacity
       context.fillStyle = dot.color
@@ -1868,8 +2028,9 @@ export class CanvasGraphRenderer<
   }
 
   private drawNode(
-    context: CanvasRenderingContext2D,
-    snapshot: RenderSnapshot<NodeData, EdgeData>,
+    painter: CanvasItemPainter,
+    center: ScreenPoint,
+    zoom: number,
     node: RenderNode<NodeData>,
     visuals: ResolvedCanvasVisuals<NodeData, EdgeData> | null,
     paint?: Readonly<{ fill?: string; stroke?: string }>
@@ -1879,28 +2040,9 @@ export class CanvasGraphRenderer<
     }
 
     const custom = visuals?.nodes.get(node.key)
-    if (custom?.replacesBody) {
-      this.visuals.drawNode(context, custom)
-      return
-    }
-
-    const center = worldToScreen(snapshot.viewport, node.position)
-
-    context.save()
-    context.globalAlpha = node.style.opacity
-    context.fillStyle = paint?.fill ?? node.style.fill
-    context.strokeStyle = paint?.stroke ?? node.style.stroke
-    context.lineWidth = node.style.strokeWidth
-    context.beginPath()
-    traceNodeShape(context, node, center, snapshot.viewport.zoom)
-    context.fill()
-
-    if (node.style.strokeWidth > 0) {
-      context.stroke()
-    }
-
-    context.restore()
-    if (custom) this.visuals.drawNode(context, custom)
+    if (!custom?.replacesBody) painter.node(node, center, zoom, paint)
+    if (custom)
+      painter.isolated((context) => this.visuals.drawNode(context, custom))
   }
 
   private drawLabel(
@@ -1992,34 +2134,6 @@ export class CanvasGraphRenderer<
       context.fillText(line.text, x, y)
     }
     context.restore()
-  }
-
-  private drawMarker(
-    context: CanvasRenderingContext2D,
-    marker: EdgeMarkerGeometry
-  ): void {
-    context.beginPath()
-    if (marker.kind === 'circle')
-      context.arc(
-        marker.center.x,
-        marker.center.y,
-        marker.radius,
-        0,
-        Math.PI * 2
-      )
-    else if (marker.kind === 'segment') {
-      context.lineWidth = marker.strokeWidth
-      context.moveTo(marker.source.x, marker.source.y)
-      context.lineTo(marker.target.x, marker.target.y)
-      context.stroke()
-      return
-    } else {
-      context.moveTo(marker.points[0].x, marker.points[0].y)
-      for (const point of marker.points.slice(1))
-        context.lineTo(point.x, point.y)
-      context.closePath()
-    }
-    context.fill()
   }
 
   private drawCrossingBridge(

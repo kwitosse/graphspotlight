@@ -262,10 +262,12 @@ export function resolveNodeStyle(
   ])
   if (memo?.value !== undefined) return memo.value as ResolvedNodeStyle
   let style = mergeNodeStyle(
-    mergeNodeStyle(theme.node, input.baseStyle),
-    nodeStyleFromAttributes(input.attributes)
+    input.baseStyle === undefined
+      ? theme.node
+      : mergeNodeStyle(theme.node, input.baseStyle),
+    styleAttributeObject(input.attributes)
   )
-  style = mergeNodeStyle(style, input.style)
+  if (input.style !== undefined) style = mergeNodeStyle(style, input.style)
 
   const shape = style.shape
   for (const overlay of overlays) {
@@ -291,10 +293,12 @@ export function resolveEdgeStyle(
   ])
   if (memo?.value !== undefined) return memo.value as ResolvedEdgeStyle
   let style = mergeEdgeStyle(
-    mergeEdgeStyle(theme.edge, input.baseStyle),
+    input.baseStyle === undefined
+      ? theme.edge
+      : mergeEdgeStyle(theme.edge, input.baseStyle),
     edgeStyleFromAttributes(input.attributes)
   )
-  style = mergeEdgeStyle(style, input.style)
+  if (input.style !== undefined) style = mergeEdgeStyle(style, input.style)
 
   const shape = style.shape
   const curved = style.curved
@@ -461,77 +465,60 @@ function mergeOptionalLabelStyle(
   return label === undefined ? undefined : rememberLabelTokens(label)
 }
 
+// These run once per styled node and edge of a graph, so they fill one result
+// instead of spreading a small object for every property.
 function mergeNodeStyle<TBase extends NodeStyleInput>(
   base: TBase,
   input?: NodeStyleInput
 ): TBase & NodeStyleInput {
-  return {
-    ...base,
-    ...(input?.shape === undefined
-      ? {}
-      : {
-          shape: isBuiltInNodeShape(input.shape)
-            ? input.shape
-            : ('circle' as const)
-        }),
-    ...stringProp(input, 'fill'),
-    ...stringProp(input, 'stroke'),
-    ...numberProp(input, 'strokeWidth'),
-    ...numberProp(input, 'radius'),
-    ...numberProp(input, 'opacity'),
-    ...booleanProp(input, 'visible')
+  const result: Mutable<NodeStyleInput> = { ...base }
+  if (input !== undefined) {
+    if (input.shape !== undefined)
+      result.shape = isBuiltInNodeShape(input.shape) ? input.shape : 'circle'
+    assignString(result, input, 'fill')
+    assignString(result, input, 'stroke')
+    assignNumber(result, input, 'strokeWidth')
+    assignNumber(result, input, 'radius')
+    assignNumber(result, input, 'opacity')
+    assignBoolean(result, input, 'visible')
   }
+  return result as TBase & NodeStyleInput
 }
 
 function mergeEdgeStyle<TBase extends EdgeStyleInput>(
   base: TBase,
   input?: EdgeStyleInput
 ): TBase & EdgeStyleInput {
+  const result: Mutable<EdgeStyleInput> = { ...base }
   const dash =
     input?.strokeDash === undefined ? base.strokeDash : input.strokeDash
+  if (dash !== undefined) result.strokeDash = normalizeStrokeDash(dash)
   const offset =
     input?.strokeDashOffset === undefined
       ? base.strokeDashOffset
       : input.strokeDashOffset
-  return {
-    ...base,
-    ...(dash === undefined
-      ? {}
-      : {
-          strokeDash: normalizeStrokeDash(dash)
-        }),
-    ...(offset === undefined
-      ? {}
-      : {
-          strokeDashOffset: finiteDashOffset(offset)
-        }),
-    ...(input?.startMarker === undefined && base.startMarker === undefined
-      ? {}
-      : {
-          startMarker: normalizeEdgeMarker(
-            input?.startMarker === undefined ? {} : input.startMarker,
-            base.startMarker
-          )
-        }),
-    ...(input?.endMarker === undefined && base.endMarker === undefined
-      ? {}
-      : {
-          endMarker: normalizeEdgeMarker(
-            input?.endMarker === undefined ? {} : input.endMarker,
-            base.endMarker
-          )
-        }),
-    ...stringProp(input, 'stroke'),
-    ...numberProp(input, 'strokeWidth'),
-    ...numberProp(input, 'opacity'),
-    ...booleanProp(input, 'visible'),
-    ...edgeShapeProps(input),
-    arrow: {
-      ...base.arrow,
-      ...booleanProp(input?.arrow, 'end'),
-      ...numberProp(input?.arrow, 'size')
+  if (offset !== undefined) result.strokeDashOffset = finiteDashOffset(offset)
+  for (const marker of ['startMarker', 'endMarker'] as const)
+    if (input?.[marker] !== undefined || base[marker] !== undefined)
+      result[marker] = normalizeEdgeMarker(
+        input?.[marker] === undefined ? {} : input[marker],
+        base[marker]
+      )
+  const arrow: Mutable<NonNullable<EdgeStyleInput['arrow']>> = { ...base.arrow }
+  if (input !== undefined) {
+    assignString(result, input, 'stroke')
+    assignNumber(result, input, 'strokeWidth')
+    assignNumber(result, input, 'opacity')
+    assignBoolean(result, input, 'visible')
+    if (input.shape !== undefined || typeof input.curved === 'boolean')
+      Object.assign(result, edgeShapeProps(input))
+    if (input.arrow) {
+      assignBoolean(arrow, input.arrow, 'end')
+      assignNumber(arrow, input.arrow, 'size')
     }
   }
+  result.arrow = arrow
+  return result as TBase & EdgeStyleInput
 }
 
 function mergeLabelStyle<TBase extends LabelStyleInput>(
@@ -586,28 +573,15 @@ function finiteDashOffset(value: number): number {
   return value
 }
 
-function nodeStyleFromAttributes(
-  attributes: Readonly<GraphAttributes> | undefined
-): NodeStyleInput | undefined {
-  const value = styleAttributeObject(attributes)
-
-  if (value === undefined) {
-    return undefined
-  }
-
-  return mergeNodeStyle({}, value)
-}
-
 function edgeStyleFromAttributes(
   attributes: Readonly<GraphAttributes> | undefined
 ): EdgeStyleInput | undefined {
-  const value = styleAttributeObject(attributes)
-
-  if (value === undefined) {
-    return undefined
-  }
-
-  return mergeEdgeStyle({}, value)
+  const value: EdgeStyleInput | undefined = styleAttributeObject(attributes)
+  // A marker authored as an attribute is complete on its own. It takes missing
+  // fields from the defaults, not from the theme's marker.
+  return value?.startMarker === undefined && value?.endMarker === undefined
+    ? value
+    : mergeEdgeStyle({}, value)
 }
 
 function styleAttributeObject(
@@ -845,6 +819,33 @@ function hasProgrammaticHighlight(
     interaction.highlightedNodeIds.length > 0 ||
     interaction.highlightedEdgeIds.length > 0
   )
+}
+
+type Mutable<T> = { -readonly [K in keyof T]: T[K] }
+
+function assignString<T extends object, K extends keyof T>(
+  target: Mutable<T>,
+  input: T,
+  key: K
+): void {
+  if (typeof input[key] === 'string') target[key] = input[key]
+}
+
+function assignNumber<T extends object, K extends keyof T>(
+  target: Mutable<T>,
+  input: T,
+  key: K
+): void {
+  if (typeof input[key] === 'number' && Number.isFinite(input[key]))
+    target[key] = input[key]
+}
+
+function assignBoolean<T extends object, K extends keyof T>(
+  target: Mutable<T>,
+  input: T,
+  key: K
+): void {
+  if (typeof input[key] === 'boolean') target[key] = input[key]
 }
 
 function stringProp<T extends object, K extends keyof T>(

@@ -204,6 +204,58 @@ test.describe('optional WebGL renderer', () => {
     expect(exported.width).toBeGreaterThan(100)
   })
 
+  test('zooms with the uploaded buffers and paints what a rebuild paints', async ({
+    page
+  }) => {
+    const compare = (zoom: number) =>
+      page.evaluate(async (factor) => {
+        const { engine, renderer } = window.__graphoraRendererComparison!
+        const webgl = renderer as unknown as {
+          getFrameReport(): { reusedBuffers: boolean }
+        }
+        const surface = Array.from(
+          document.querySelectorAll<HTMLCanvasElement>('#graph canvas')
+        ).find((canvas) => canvas.getContext('webgl2') !== null)!
+        const pixels = () => {
+          const copy = new OffscreenCanvas(surface.width, surface.height)
+          const context = copy.getContext('2d')!
+          context.drawImage(surface, 0, 0)
+          return {
+            report: webgl.getFrameReport(),
+            data: context.getImageData(0, 0, copy.width, copy.height).data
+          }
+        }
+        const viewport = engine.getViewport()
+        engine.setViewport({ ...viewport, zoom: viewport.zoom * factor })
+        // Runs after the engine's own frame, before the browser clears the buffer.
+        await new Promise((resolve) => requestAnimationFrame(resolve))
+        const zoomed = pixels()
+        // An explicit render resolves every record again and uploads it.
+        engine.render()
+        const rebuilt = pixels()
+        let ink = 0,
+          differing = 0
+        for (let index = 3; index < zoomed.data.length; index += 4) {
+          if (rebuilt.data[index] > 0) ink++
+          if (Math.abs(zoomed.data[index] - rebuilt.data[index]) > 32)
+            differing++
+        }
+        return {
+          zoomReused: zoomed.report.reusedBuffers,
+          rebuildReused: rebuilt.report.reusedBuffers,
+          ink,
+          share: differing / ink
+        }
+      }, zoom)
+    for (const zoom of [1.6, 0.4]) {
+      const result = await compare(zoom)
+      expect(result.zoomReused).toBe(true)
+      expect(result.rebuildReused).toBe(false)
+      expect(result.ink).toBeGreaterThan(5_000)
+      expect(result.share).toBeLessThan(0.002)
+    }
+  })
+
   test('releases its WebGL contexts on unmount and destroy', async ({
     page
   }) => {

@@ -118,18 +118,18 @@ describe('context-owned bounded label metrics', () => {
     expect(context.measureText).toHaveBeenCalledTimes(4)
   })
 
-  it('evicts the least recently used entry at the independent2048-entry limit', () => {
+  it('evicts the least recently used entry at the independent 16384-entry limit', () => {
     const { cache, context } = fixture(),
       measure = cache.createPass()
-    for (let i = 0; i < 2048; i++) measure(String(i), label)
-    expect(context.measureText).toHaveBeenCalledTimes(2048)
+    for (let i = 0; i < 16384; i++) measure(String(i), label)
+    expect(context.measureText).toHaveBeenCalledTimes(16384)
     measure('0', label) // Protect an old entry.
-    expect(context.measureText).toHaveBeenCalledTimes(2048)
+    expect(context.measureText).toHaveBeenCalledTimes(16384)
     measure('new', label)
     measure('0', label)
-    expect(context.measureText).toHaveBeenCalledTimes(2049)
+    expect(context.measureText).toHaveBeenCalledTimes(16385)
     measure('1', label)
-    expect(context.measureText).toHaveBeenCalledTimes(2050)
+    expect(context.measureText).toHaveBeenCalledTimes(16386)
   })
 
   it('includes inherited language across a shadow host without per-fragment DOM traversal', () => {

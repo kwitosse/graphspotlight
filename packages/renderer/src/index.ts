@@ -84,6 +84,7 @@ export {
 } from './canvas-renderer.js'
 export {
   resolveEdgeGeometries,
+  zoomDependentEdges,
   distanceToEdgePath,
   traceEdgePath,
   type EdgePathGeometry

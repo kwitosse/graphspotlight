@@ -1,6 +1,7 @@
 import {
   resolveRenderLabelLayouts,
   type EdgePathGeometry,
+  type LabelTextLayout,
   type LabelTextMetrics,
   type PositionedRenderLabel,
   type RenderLabel,
@@ -9,7 +10,8 @@ import {
   type RenderSnapshot
 } from '@graphspotlight/renderer'
 
-const MAX_METRIC_ENTRIES = 4096
+// Enough for every label of a 10,000-node graph, see CanvasLabelMetricsCache.
+const MAX_METRIC_ENTRIES = 16384
 
 /**
  * Canvas 2D text pass for the WebGL backend. Layout and collision policy come
@@ -17,6 +19,7 @@ const MAX_METRIC_ENTRIES = 4096
  */
 export class CanvasLabelPainter {
   private readonly metrics = new Map<string, LabelTextMetrics>()
+  private layouts = new WeakMap<RenderLabel, LabelTextLayout>()
 
   constructor(private readonly context: CanvasRenderingContext2D) {}
 
@@ -27,7 +30,10 @@ export class CanvasLabelPainter {
   ): RenderLabelLayouts {
     return resolveRenderLabelLayouts(
       snapshot,
-      (text, label) => this.measure(text, label),
+      Object.assign(
+        (text: string, label: RenderLabel) => this.measure(text, label),
+        { layouts: this.layouts }
+      ),
       options,
       geometries
     )
@@ -58,6 +64,7 @@ export class CanvasLabelPainter {
 
   clear(): void {
     this.metrics.clear()
+    this.layouts = new WeakMap()
   }
 
   private measure(text: string, label: RenderLabel): LabelTextMetrics {

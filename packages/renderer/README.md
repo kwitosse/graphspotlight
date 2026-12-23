@@ -445,7 +445,7 @@ line height, backing and explicit LTR/RTL shaping. `layoutLabelText` and
 See [label formatting](../../docs/concepts/styling.md) and the
 runnable style example (`examples/vanilla/custom-styles/`).
 Await font readiness and call `renderer.invalidateLabels()` after font changes.
-The internal live metric LRU bounds both entries (2048) and serialized-key UTF-16
+The internal live metric LRU bounds both entries (16384) and serialized-key UTF-16
 units (262144); oversized keys above 4096 units are measured without caching.
 These are key/entry bounds, not a heap-memory guarantee. Unmount/destroy and
 explicit invalidation clear it; detached exports use separate temporary caches.

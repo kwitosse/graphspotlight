@@ -14,6 +14,7 @@ import {
   resolveEdgeGeometries,
   resolveRenderLabelLayouts,
   samplePath,
+  zoomDependentEdges,
   type EdgeLabelPathAnchor,
   type RenderSnapshot,
   type ScreenPoint
@@ -246,6 +247,33 @@ describe('path-anchored edge labels', () => {
     expect(center(routed, 'reply:out').x).toBeGreaterThan(300)
     // On the obstacle route the source label sits on the first (vertical) leg.
     expect(center(routed, 'call:out').y).toBeLessThan(200)
+  })
+
+  it('names the edges whose shape a zoom changes, with their parallel partners', () => {
+    const snapshot = frame({
+      additionalLabels: [],
+      graph: {
+        nodes: [
+          ...graph.nodes!,
+          { id: 'queue', position: { x: 0, y: 140 } },
+          { id: 'cache', position: { x: 0, y: -140 } }
+        ],
+        edges: [
+          { id: 'line', source: 'api', target: 'queue' },
+          { id: 'loop', source: 'db', target: 'db' },
+          { id: 'first', source: 'api', target: 'cache' },
+          { id: 'second', source: 'api', target: 'cache' },
+          { id: 'third', source: 'cache', target: 'api' }
+        ]
+      }
+    })
+    const edges = zoomDependentEdges(snapshot, resolveEdgeGeometries(snapshot))
+    expect([...edges].map(({ id }) => id).sort()).toEqual([
+      'first',
+      'loop',
+      'second',
+      'third'
+    ])
   })
 
   it('places sides relative to travel direction', () => {

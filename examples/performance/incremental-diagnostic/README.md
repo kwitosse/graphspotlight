@@ -102,7 +102,7 @@ No build/browser run or performance outcome is claimed by this preparation.
 `GRAPHORA_DIAGNOSTIC_CACHE_ACCOUNTING=1` enables an observer of each mounted
 renderer’s actual live label-metrics cache. Default unset installs no observer.
 It changes diagnostic entry bytes only; package/fixture/workload source and
-2048-entry/262144-UTF-16-unit/4096-key-unit limits remain unchanged. Use the same
+16384-entry/262144-UTF-16-unit/4096-key-unit limits remain unchanged. Use the same
 clean full runtime ref at build and invocation and a fresh frozen artifact.
 The proof inventories the accounting observer and preflight alongside the other
 harness sources. No extra workload invocation is authorized.
@@ -165,7 +165,7 @@ node scripts/replay-cache-lookups.mjs /tmp/graphora-perf125-cache-ordered-single
 It rejects old raw records without ordered trace. Before any reuse analysis the
 strict-LRU reconstruction must match recorded hits/misses, counts for
 entry/unit/both eviction predicates, clears, occupancy and every
-render/cache/generation summary under the same 2048/262144/4096 limits. The CLI
+render/cache/generation summary under the same 16384/262144/4096 limits. The CLI
 checks its exact source hash from the build harness provenance.
 
 The report includes fixed-range distinct-key/unit-weighted reuse histograms.
