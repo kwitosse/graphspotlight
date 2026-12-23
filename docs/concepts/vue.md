@@ -114,6 +114,62 @@ selection and the camera stay as they are. `v-model:selection` holds
 [Common tasks](../guides/common-tasks.md) covers colors, highlights, filters and
 PNG export.
 
+## Zoom buttons, minimap, groups and trees
+
+Put `GraphControls`, `GraphMinimap` and `GraphPanel` in the slot of `Graph`:
+
+```vue
+<script setup lang="ts">
+import { ref } from 'vue'
+import {
+  Graph,
+  GraphControls,
+  GraphMinimap,
+  GraphPanel
+} from '@graphspotlight/vue'
+
+const groups = [
+  { id: 'shop', label: 'Shop', nodeIds: ['orders', 'payments'] },
+  { id: 'data', label: 'Databases', parentId: 'shop', nodeIds: ['orders-db'] }
+]
+const closed = ref<readonly string[]>(['data'])
+</script>
+
+<template>
+  <Graph
+    :graph="graph"
+    :groups="groups"
+    v-model:collapsed-group-ids="closed"
+    style="height: 480px"
+  >
+    <GraphPanel position="top-left">{{ groups.length }} groups</GraphPanel>
+    <GraphControls />
+    <GraphMinimap />
+  </Graph>
+</template>
+```
+
+- `groups` draws named boxes. A button closes each box into one node and opens
+  it again. `groupBackground` sets the room and the colors.
+- `collapsible` gives every node with children a button that hides its branch.
+  Set `collapsible="incoming"` when edges point from child to parent. The
+  `layout` you pass runs again after each change, and the node you pressed stays
+  in place.
+- `v-model:collapsed-group-ids` and `v-model:collapsed-node-ids` keep closed
+  items in your state. Without them the graph keeps track itself, starting from
+  `default-collapsed-group-ids` and `default-collapsed-node-ids`.
+- `:collapse-controls="false"` removes the buttons.
+- `GraphControls` takes `labels` to translate its names, and its slot adds your
+  own buttons.
+- `useGraphView()` returns the handle of the surrounding graph to your own
+  components in the slot. To place the controls or the minimap somewhere else,
+  pass them the handle from the `ready` event as `view`.
+
+The minimap, the boxes and the collapse buttons need the Canvas renderer, which
+is the default. See
+[the example with all parts](../../vue/building-blocks/index.html) and
+[nested groups](nested-groups.md).
+
 ## Lifecycle
 
 - **Mount:** one engine and one `CanvasGraphRenderer` (or `rendererFactory()`)
@@ -137,13 +193,16 @@ PNG export.
 Props mirror the React `GraphProps` without the callback props: `graph`,
 `graphUpdatePolicy`, `layout`, `layoutOptions`, `fitToViewOnLayout`, `theme`,
 `interactionStyles`, `interactionStyleMode`, `styleRules`, `edgeAnchors`,
-`viewFilters`, `highlight`, `viewport`, `defaultViewport`, `selection`,
+`viewFilters`, `groups`, `collapsedGroupIds`, `defaultCollapsedGroupIds`,
+`groupBackground`, `collapsible`, `collapsedNodeIds`, `defaultCollapsedNodeIds`,
+`collapseControls`, `highlight`, `viewport`, `defaultViewport`, `selection`,
 `defaultSelection`, `interactive`, `cursorFeedback`, `highlightNeighbors`,
 `tooltip`, `rendererFactory` and `ariaLabel`. A `tooltip` function returns text
 or a DOM element.
 
 Callbacks become Vue events: `ready`, `graph-event`, `viewport-change`,
 `update:selection` (for `v-model:selection`), `selection-change`,
+`update:collapsed-group-ids`, `update:collapsed-node-ids`,
 `region-change`, `hover-change`, `node-click`, `node-double-click`, `edge-click`, `canvas-click`,
 `node-drag-start`, `node-drag`, `node-drag-end`, `drag-group-reject`,
 `long-press` and `error`. Long-press detection only runs while a `long-press`

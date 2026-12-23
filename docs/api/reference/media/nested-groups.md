@@ -3,8 +3,10 @@
 Group nodes, nest groups and collapse or expand them without changing source
 data. A source node can belong directly to one group only.
 
-In React, pass [`groups` to `Graph`](react.md#group-nodes). This page describes
-the engine underneath.
+In React, pass [`groups` to `Graph`](react.md#group-nodes).
+[Vue](vue.md#zoom-buttons-minimap-groups-and-trees) and
+[Svelte and Angular](svelte-angular.md#zoom-buttons-minimap-groups-and-trees)
+have the same input. This page describes the engine underneath.
 
 Groups compose after source-only view filters. Keep the source store as the
 authority and configure a group forest through `engine.setViewGroups`:
@@ -149,6 +151,10 @@ renderer.addLayer(
   })
 )
 ```
+
+To let the SDK keep track of closed groups and branches, use
+`createGraphStructure`. It returns the filters and groups for the engine and
+adds these layers itself. The Vue, Svelte and Angular components are built on it.
 
 Pass the same `padding` and `nestedPadding` to both layers. For the branches of
 a tree, use `createTreeControlLayer` together with `createTreeCollapseFilter`.

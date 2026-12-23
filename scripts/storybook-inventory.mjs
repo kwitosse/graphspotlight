@@ -38,6 +38,66 @@ export const standaloneDemos = [
     features: ['svelte binding', 'lifecycle']
   },
   {
+    id: 'vue-building-blocks',
+    title: 'Add groups, a minimap and a tree in Vue',
+    section: 'vue',
+    task: 'integration',
+    description:
+      'Draw groups that open and close, add zoom buttons and a minimap, and collapse the branches of a tree in Vue.',
+    prompt:
+      'Close a group with its button, move in the minimap, then close a branch of the org chart.',
+    previewPath: '../vue/building-blocks/index.html',
+    sourcePath: 'examples/vue/building-blocks/src/main.ts',
+    guidePath: '/docs/concepts/vue.html',
+    features: [
+      'vue binding',
+      'groups',
+      'minimap',
+      'zoom controls',
+      'collapsible tree'
+    ]
+  },
+  {
+    id: 'svelte-building-blocks',
+    title: 'Add groups, a minimap and a tree in Svelte',
+    section: 'svelte',
+    task: 'integration',
+    description:
+      'Draw groups that open and close, add zoom buttons and a minimap, and collapse the branches of a tree in Svelte.',
+    prompt:
+      'Close a group with its button, move in the minimap, then close a branch of the org chart.',
+    previewPath: '../svelte/building-blocks/index.html',
+    sourcePath: 'examples/svelte/building-blocks/src/App.svelte',
+    guidePath: '/docs/concepts/svelte-angular.html',
+    features: [
+      'svelte binding',
+      'groups',
+      'minimap',
+      'zoom controls',
+      'collapsible tree'
+    ]
+  },
+  {
+    id: 'angular-building-blocks',
+    title: 'Add groups, a minimap and a tree in Angular',
+    section: 'angular',
+    task: 'integration',
+    description:
+      'Draw groups that open and close, add zoom buttons and a minimap, and collapse the branches of a tree in Angular.',
+    prompt:
+      'Close a group with its button, move in the minimap, then close a branch of the org chart.',
+    previewPath: '../angular/building-blocks/index.html',
+    sourcePath: 'examples/angular/building-blocks/src/main.ts',
+    guidePath: '/docs/concepts/svelte-angular.html',
+    features: [
+      'angular binding',
+      'groups',
+      'minimap',
+      'zoom controls',
+      'collapsible tree'
+    ]
+  },
+  {
     id: 'vue-standalone-27',
     title: 'Use the engine in Vue 2.7',
     section: 'vue',

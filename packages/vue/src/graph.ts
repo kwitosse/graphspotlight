@@ -2,8 +2,10 @@ import {
   defineComponent,
   getCurrentInstance,
   h,
+  markRaw,
   onBeforeUnmount,
   onMounted,
+  provide,
   shallowRef,
   watch,
   type PropType,
@@ -13,20 +15,26 @@ import {
 import type { GraphEvent, GraphId, Point, RawGraph } from '@graphspotlight/core'
 import {
   createGraphEngine,
+  createGraphStructure,
   frameInitialGraph,
+  getGraphLayers,
   startInitialLayout,
   updateGraphPresentation,
   createGraphPositionMemory,
+  type GraphCollapseChange,
   type GraphEdgeAnchorResolver,
   type GraphEngine,
   type GraphEngineFitOptions,
   type GraphEngineLayoutOptions,
   type GraphEngineLayoutRun,
   type GraphEngineViewportAnimationOptions,
+  type GraphGroupBackgroundOptions,
   type GraphPositionMemory,
   type GraphPresentation,
   type GraphStyleRules,
-  type GraphViewFilter
+  type GraphTreeTraversal,
+  type GraphViewFilter,
+  type GraphViewGroup
 } from '@graphspotlight/engine'
 import {
   attachGraphItemList,
@@ -83,6 +91,8 @@ import {
   type ViewportState,
   type WorldPoint
 } from '@graphspotlight/renderer'
+
+import { graphHosts, graphViewKey } from './view.js'
 
 export type GraphRendererFactory<
   N = unknown,
@@ -293,6 +303,44 @@ const graphProps = {
   viewFilters: {
     type: Array as PropType<readonly GraphViewFilter<any, any>[]>
   },
+  /**
+   * Named sets of nodes, drawn as boxes. Set `parentId` to put a group inside
+   * another one. A node can belong directly to one group only.
+   */
+  groups: { type: Array as PropType<readonly GraphViewGroup[]> },
+  /**
+   * Closed groups. Each is drawn as one node, and its connections to the
+   * outside are merged. Pair with `v-model:collapsed-group-ids`.
+   */
+  collapsedGroupIds: { type: Array as PropType<readonly string[]> },
+  /** Groups that are closed at first when the graph keeps track itself. */
+  defaultCollapsedGroupIds: { type: Array as PropType<readonly string[]> },
+  /** The boxes behind open groups. `false` draws none. */
+  groupBackground: {
+    type: [Boolean, Object] as PropType<boolean | GraphGroupBackgroundOptions>,
+    default: true
+  },
+  /**
+   * Lets people close the branches of a tree. Every node with children gets a
+   * button. `true` means that edges point from parent to child. Use `incoming`
+   * when they point from child to parent. A `layout` that you pass runs again
+   * after each change, and the node that was pressed stays in place.
+   */
+  collapsible: {
+    type: [Boolean, String] as PropType<boolean | GraphTreeTraversal>,
+    default: false
+  },
+  /**
+   * Nodes whose branches are closed. Pair with `v-model:collapsed-node-ids`.
+   */
+  collapsedNodeIds: { type: Array as PropType<readonly GraphId[]> },
+  /** Nodes that are closed at first when the graph keeps track itself. */
+  defaultCollapsedNodeIds: { type: Array as PropType<readonly GraphId[]> },
+  /**
+   * The buttons that open and close groups and branches. Pass `false` when the
+   * app has its own.
+   */
+  collapseControls: { type: Boolean, default: true },
   interactionStyles: { type: Object as PropType<InteractionStyleInput> },
   /** `replace` drops the built-in feedback and uses only `interactionStyles`. */
   interactionStyleMode: { type: String as PropType<InteractionStyleMode> },
@@ -354,6 +402,8 @@ const graphEmits = {
     _proposal?: GraphRegionProposal
   ) => true,
   regionChange: (_event: GraphRegionEvent) => true,
+  'update:collapsedGroupIds': (_groupIds: readonly string[]) => true,
+  'update:collapsedNodeIds': (_nodeIds: readonly GraphId[]) => true,
   hoverChange: (_target: GraphHoverTarget | null) => true,
   nodeClick: (_event: GraphNodeClickEvent<any>) => true,
   nodeDoubleClick: (_event: GraphNodeDoubleClickEvent<any>) => true,
@@ -375,12 +425,12 @@ const graphEmits = {
  * destroys the engine on unmount. Only a new renderer factory recreates the
  * engine, matching `@graphspotlight/react`.
  */
-export const Graph = defineComponent({
+export const Graph = /* @__PURE__ */ defineComponent({
   name: 'GraphoraGraph',
   inheritAttrs: true,
   props: graphProps,
   emits: graphEmits,
-  setup(props, { emit, expose }) {
+  setup(props, { emit, expose, slots }) {
     const instance = getCurrentInstance()
     const hasListener = (name: string): boolean => {
       const vnodeProps = instance?.vnode.props as Record<string, unknown> | null
@@ -412,11 +462,29 @@ export const Graph = defineComponent({
         ? props.layoutOptions
         : { ...props.layoutOptions, fitToView: props.fitToViewOnLayout }
 
-    const presentationProps = (): GraphPresentation => ({
-      styleRules: props.styleRules,
-      edgeAnchors: props.edgeAnchors,
-      viewFilters: props.viewFilters
+    // Changes when someone opens or closes a group or branch without v-model.
+    const ownCollapse = shallowRef(0)
+    const structure = createGraphStructure<unknown, unknown>({
+      onChange: () => ownCollapse.value++,
+      onCollapsedGroupsChange: (ids) => emit('update:collapsedGroupIds', ids),
+      onCollapsedNodesChange: (ids) => emit('update:collapsedNodeIds', ids),
+      onError: (error) => warnOrEmit(error)
     })
+
+    /** Without a listener, the message goes to the console and the graph stays. */
+    function warnOrEmit(error: unknown): void {
+      if (hasListener('onError')) emit('error', error)
+      else console.warn(error instanceof Error ? error.message : error)
+    }
+
+    const presentationProps = (): GraphPresentation => {
+      void ownCollapse.value
+      return {
+        styleRules: props.styleRules,
+        edgeAnchors: props.edgeAnchors,
+        ...structure.update(props)
+      }
+    }
 
     function updatePresentation(current: Runtime, mayRunLayout: boolean) {
       const previous = current.presentation
@@ -426,15 +494,31 @@ export const Graph = defineComponent({
         previous,
         current.presentation
       )
-      if (needsLayout && mayRunLayout) {
-        void runPropsLayout(current, true)
+      const collapse = structure.takeCollapseChange()
+      if (mayRunLayout) {
+        // A tree that got smaller or larger is arranged again by its own layout.
+        if (collapse && props.layout) void rearrange(current, collapse)
+        else if (needsLayout) void runPropsLayout(current, true)
       }
       for (const error of errors) report(error, current)
     }
 
+    /** Runs the layout again and keeps the pressed node where it is. */
+    async function rearrange(
+      current: Runtime,
+      collapse: GraphCollapseChange
+    ): Promise<void> {
+      cancelPropsLayout(current)
+      await runPropsLayout(current, false, collapse.hasAnchor)
+      if (!current.active) return
+      const viewport = collapse.restoreAnchor()
+      if (viewport !== null) emit('viewportChange', viewport)
+    }
+
     async function runPropsLayout(
       current: Runtime,
-      revealed = false
+      revealed = false,
+      keepCamera = false
     ): Promise<void> {
       const { layout } = props
       if (layout === null) {
@@ -459,7 +543,11 @@ export const Graph = defineComponent({
             await job.finished
           }
         } else {
-          await current.engine.runLayout(layoutOptions())
+          await current.engine.runLayout(
+            keepCamera
+              ? { ...layoutOptions(), fitToView: false }
+              : layoutOptions()
+          )
         }
         if (!current.active) return
         positionMemory.capture(current.engine.snapshot())
@@ -808,6 +896,7 @@ export const Graph = defineComponent({
       try {
         const renderer = (props.rendererFactory?.() ??
           new CanvasGraphRenderer()) as AnyRenderer
+        const presentation = presentationProps()
         const created = createGraphEngine<unknown, unknown>({
           graph:
             preserve && !firstLayout
@@ -826,7 +915,7 @@ export const Graph = defineComponent({
           ),
           interactionStyles: props.interactionStyles,
           interactionStyleMode: props.interactionStyleMode,
-          ...presentationProps()
+          ...presentation
         })
         const next: Runtime = {
           active: true,
@@ -835,7 +924,7 @@ export const Graph = defineComponent({
           selection,
           hover: createHoverState(),
           input: null,
-          presentation: presentationProps(),
+          presentation,
           itemList: null,
           hoverEffects: null,
           layout: props.layout,
@@ -850,8 +939,21 @@ export const Graph = defineComponent({
           created.onLifecycle('engine:destroyed', () => retire(next, true))
         )
         attachInput(next, surface)
+        // The panels in the slot are placed relative to the graph.
+        if (
+          surface.ownerDocument.defaultView?.getComputedStyle(surface)
+            .position === 'static'
+        )
+          surface.style.position = 'relative'
         created.mount(surface)
         if (!next.active) return
+        const layers = getGraphLayers<unknown, unknown>(renderer)
+        graphHosts.set(created, {
+          layers,
+          onViewportChange: (viewport) => emit('viewportChange', viewport),
+          onError: warnOrEmit
+        })
+        next.cleanups.push(structure.mount(created, layers))
         if (
           props.layout == null &&
           props.viewport === undefined &&
@@ -893,7 +995,7 @@ export const Graph = defineComponent({
             : current.setViewport(
                 fitBounds(
                   current.getViewport(),
-                  props.viewFilters === undefined
+                  runtime?.presentation.viewFilters === undefined
                     ? current.snapshot().bounds
                     : current.viewSnapshot().bounds,
                   options
@@ -949,13 +1051,15 @@ export const Graph = defineComponent({
         )
       }
     }
-    const exposed = {
+    // Raw, so that an app can keep the view in a deep `ref`.
+    const exposed = markRaw({
       ...api,
       get engine() {
         return engine.value
       }
-    } as GraphExpose<unknown, unknown>
+    }) as GraphExpose<unknown, unknown>
     expose(exposed)
+    provide(graphViewKey, exposed)
 
     onMounted(() => start(false))
     onBeforeUnmount(() => {
@@ -991,9 +1095,14 @@ export const Graph = defineComponent({
     )
 
     watch(
-      () => [props.styleRules, props.edgeAnchors, props.viewFilters] as const,
       () => {
-        if (runtime !== null) updatePresentation(runtime, true)
+        const { viewFilters, viewGroups } = presentationProps()
+        return [props.styleRules, props.edgeAnchors, viewFilters, viewGroups]
+      },
+      () => {
+        // A new graph applies them itself, after the old one is gone.
+        if (runtime !== null && lastGraph === props.graph)
+          updatePresentation(runtime, true)
       }
     )
 
@@ -1029,7 +1138,10 @@ export const Graph = defineComponent({
           if (graphChanged || (layoutChanged && !preserve)) {
             lastGraph = graph
             current.input?.pointerCancel()
-            if (current.presentation.viewFilters !== props.viewFilters) {
+            if (
+              current.presentation.viewFilters !==
+              presentationProps().viewFilters
+            ) {
               // Never run the old filters on the new graph, or the reverse.
               current.engine.setViewFilters([])
               current.presentation = {
@@ -1110,18 +1222,30 @@ export const Graph = defineComponent({
 
     return () => {
       const policy = resolveInteractionOptions(props.interactive)
-      return h('div', {
-        ref: host,
-        role: props.itemList === false ? 'img' : 'group',
-        'aria-label': props.ariaLabel,
-        // The item list is the tab stop. Apps with their own keys on the graph
-        // pass `tabindex="0"`. focus() reaches the graph in every case.
-        tabindex: -1,
-        style: {
-          touchAction:
-            policy.touch && policy.touchOwnership === 'graph' ? 'none' : 'auto'
-        } satisfies StyleValue
-      })
+      const children = slots.default?.()
+      // An image cannot contain controls.
+      const hasControls =
+        children !== undefined ||
+        ((Boolean(props.collapsible) || props.groups !== undefined) &&
+          props.collapseControls)
+      return h(
+        'div',
+        {
+          ref: host,
+          role: props.itemList === false && !hasControls ? 'img' : 'group',
+          'aria-label': props.ariaLabel,
+          // The item list is the tab stop. Apps with their own keys on the graph
+          // pass `tabindex="0"`. focus() reaches the graph in every case.
+          tabindex: -1,
+          style: {
+            touchAction:
+              policy.touch && policy.touchOwnership === 'graph'
+                ? 'none'
+                : 'auto'
+          } satisfies StyleValue
+        },
+        children
+      )
     }
   }
 })

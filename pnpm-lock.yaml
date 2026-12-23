@@ -284,6 +284,9 @@ importers:
       '@graphspotlight/interactions':
         specifier: workspace:*
         version: link:../interactions
+      '@graphspotlight/layer-minimap':
+        specifier: workspace:*
+        version: link:../layer-minimap
       '@graphspotlight/layouts':
         specifier: workspace:*
         version: link:../layouts
@@ -486,6 +489,9 @@ importers:
       '@graphspotlight/interactions':
         specifier: workspace:*
         version: link:../interactions
+      '@graphspotlight/layer-minimap':
+        specifier: workspace:*
+        version: link:../layer-minimap
       '@graphspotlight/layouts':
         specifier: workspace:*
         version: link:../layouts
@@ -514,6 +520,9 @@ importers:
       '@graphspotlight/interactions':
         specifier: workspace:*
         version: link:../interactions
+      '@graphspotlight/layer-minimap':
+        specifier: workspace:*
+        version: link:../layer-minimap
       '@graphspotlight/layouts':
         specifier: workspace:*
         version: link:../layouts

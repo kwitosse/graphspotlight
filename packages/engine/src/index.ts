@@ -137,6 +137,25 @@ export {
 } from './collapse-controls.js'
 export { createTreeCollapseFilter, getTreeBranches } from './tree-collapse.js'
 export type { GraphTreeBranch, GraphTreeTraversal } from './tree-collapse.js'
+export { attachGraphControls } from './graph-controls.js'
+export type {
+  GraphControlsHandle,
+  GraphControlsOptions,
+  GraphControlTexts
+} from './graph-controls.js'
+export {
+  createGraphStructure,
+  getGraphLayers,
+  missingLayersError
+} from './structure.js'
+export type {
+  GraphCollapseChange,
+  GraphGroupBackgroundOptions,
+  GraphLayerRegistrar,
+  GraphStructure,
+  GraphStructureHost,
+  GraphStructureOptions
+} from './structure.js'
 export type {
   GraphViewGrouping,
   GraphViewGroup,

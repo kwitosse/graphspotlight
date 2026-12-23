@@ -5,7 +5,9 @@ pan and zoom. It does not replace accessible node and edge lists.
 
 In React, put
 [`<GraphMinimap />` inside `Graph`](react.md#zoom-buttons-minimap-and-your-own-content).
-Everywhere else, install the plugin described here.
+[Vue](vue.md#zoom-buttons-minimap-groups-and-trees) and
+[Svelte and Angular](svelte-angular.md#zoom-buttons-minimap-groups-and-trees)
+have the same component. Everywhere else, install the plugin described here.
 
 The optional `@graphspotlight/layer-minimap` package builds the overview using public
 engine extensions and renderer HTML layers. The filtered/grouped render snapshot

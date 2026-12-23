@@ -36,6 +36,7 @@
   "geo-anchors": "layout",
   "geo-saved-state": "layout",
   "graph-query": "explore",
+  "graph-structure": "explore",
   "graphology-adapter": "integration",
   "graphology-snapshot-bridge": "integration",
   "grid-layout": "layout",

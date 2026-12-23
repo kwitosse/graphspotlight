@@ -89,6 +89,10 @@ graph. `nodeDoubleClick` reports a double click on a node.
 `tooltip`, `highlightNeighbors` and `cursorFeedback` control hover feedback.
 `[interactive]="{ wheelAction: 'page' }"` lets the mouse wheel scroll the page.
 
+Put `graphspotlight-controls`, `graphspotlight-minimap` and
+`graphspotlight-panel` inside the graph. `groups` draws named boxes that open and
+close, and `collapsible` does the same for the branches of a tree. See [zoom buttons, minimap, groups and trees](../../docs/concepts/svelte-angular.md#zoom-buttons-minimap-groups-and-trees).
+
 `ready` supplies the mounted engine. `graphEvent` forwards engine events.
 `selectionChange` supplies the binding's selection, and `viewportChange`
 supplies the camera state on graph input. The app owns source data, detail UI

@@ -84,6 +84,7 @@ const aliases = {
 }
 const checkedDemoSources = new Set([
   'angular-basic',
+  'angular-building-blocks',
   'performance-medium-graph',
   'react-callbacks',
   'vanilla-bounded-traversal',
@@ -101,7 +102,8 @@ const checkedDemoSources = new Set([
   'vanilla-obstacle-routing',
   'vanilla-spatial',
   'vanilla-subtree-packing',
-  'vue-basic'
+  'vue-basic',
+  'vue-building-blocks'
 ])
 const demoSource = [
   ...sourceInventory.demos.map((demo) => ({
@@ -176,8 +178,12 @@ for (const demo of demoSource) {
       demo.guidePath ?? '../docs/examples/'
     ]
   })
-  if (demo.id === 'svelte-basic') {
-    const relative = 'examples/svelte/basic/src/demo-bindings.ts'
+  const svelteSource = {
+    'svelte-basic': 'examples/svelte/basic/src/demo-bindings.ts',
+    'svelte-building-blocks': 'examples/svelte/building-blocks/src/graphs.ts'
+  }[demo.id]
+  if (svelteSource) {
+    const relative = svelteSource
     story.links.push('../source/' + relative)
     targets.push({
       relative,

@@ -229,9 +229,9 @@ const layout = createTreeLayout()
 - A node with several parents stays visible while one of them is open.
 
 The boxes and buttons need the Canvas renderer. With WebGL, groups and branches
-still open and close through the props. Vue, Svelte and Angular do not have
-these props yet. Use the engine there, as shown in
-[nested groups](nested-groups.md#buttons-that-open-and-close).
+still open and close through the props. [Vue](vue.md#zoom-buttons-minimap-groups-and-trees)
+and [Svelte and Angular](svelte-angular.md#zoom-buttons-minimap-groups-and-trees)
+have the same parts.
 
 ## Center a node and save an image
 

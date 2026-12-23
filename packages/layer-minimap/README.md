@@ -53,7 +53,8 @@ filters example offers a “Show overview” button and uses the same public plu
 
 Set `compact: true` for a plain overview: no zoom buttons, hidden status text and
 the colors of the graph theme. `onViewportChange` reports camera moves that start
-in the minimap. In React, use `GraphMinimap` from `@graphspotlight/react`.
+in the minimap. The React, Vue, Svelte and Angular packages have a ready
+component for it.
 
 ## Appearance
 
