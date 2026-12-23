@@ -193,7 +193,7 @@ export type {
   CollapsedGraphOptions
 } from './collapse.js'
 export { createGraphPositionMemory } from './position-memory.js'
-export { startInitialLayout } from './initial-layout.js'
+export { frameInitialGraph, startInitialLayout } from './initial-layout.js'
 export {
   updateGraphPresentation,
   type GraphPresentation,

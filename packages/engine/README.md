@@ -46,7 +46,8 @@ const detach = attachGraphInput(container, engine, renderer)
 ```
 
 Give the container a width and height. `startInitialLayout` arranges nodes that
-have no positions.
+have no positions. If they do, `frameInitialGraph(engine)` brings them into view
+when none would be visible.
 
 ## API notes
 

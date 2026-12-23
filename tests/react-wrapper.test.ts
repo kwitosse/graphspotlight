@@ -5,6 +5,7 @@ import { snapshotToRawGraph } from '@graphspotlight/core'
 
 import {
   Graph,
+  SlimGraph,
   type GraphProps,
   type GraphRef,
   type GraphNodeClickEvent
@@ -97,6 +98,129 @@ describe('Graph React wrapper', () => {
     expect(automatic).not.toContain(null)
     expect(await placed({})).toEqual(automatic)
     expect(await placed({ layout: null })).toEqual([null, null, null])
+  })
+
+  describe('with positions from the application', () => {
+    const graph = {
+      nodes: [
+        { id: 'a', data: { label: 'A' }, position: { x: 5000, y: 4000 } },
+        { id: 'b', data: { label: 'B' }, position: { x: 5300, y: 4100 } }
+      ]
+    }
+    const nearby = {
+      nodes: [
+        { id: 'c', data: { label: 'C' }, position: { x: 0, y: 0 } },
+        ...graph.nodes
+      ]
+    }
+    const centered = { x: 5150, y: 4050 }
+    const camera = (mounted: MountedGraph) =>
+      mounted.ready().getEngine()!.getViewport()
+    const near = (mounted: MountedGraph) => {
+      const { center } = camera(mounted)
+      return Math.hypot(center.x - centered.x, center.y - centered.y) < 50
+    }
+    const rerender = (mounted: MountedGraph, props: object) =>
+      act(async () =>
+        mounted.root.update(
+          React.createElement(Graph<TestNodeData>, {
+            graph,
+            rendererFactory: mounted.rendererFactory,
+            ...props
+          })
+        )
+      )
+
+    it('brings the graph into view before onReady', async () => {
+      for (const layout of [null, undefined]) {
+        let atReady = 0
+        const mounted = await mountGraph({
+          graph,
+          layout,
+          onReady: (view) => {
+            atReady = view.getEngine()!.getViewport().center.x
+          }
+        })
+        expect(near(mounted)).toBe(true)
+        expect(atReady).toBe(camera(mounted).center.x)
+      }
+    })
+
+    it('does the same in SlimGraph', async () => {
+      let center = { x: 0, y: 0 }
+      await act(async () => {
+        create(
+          React.createElement(SlimGraph<TestNodeData>, {
+            graph,
+            layout: null,
+            rendererFactory: () => mockRenderer<TestNodeData>(),
+            onReady: (view) => {
+              center = view.getEngine()!.getViewport().center
+            }
+          }),
+          { createNodeMock: () => testContainer() }
+        )
+      })
+      expect(center.x).toBeGreaterThan(4900)
+    })
+
+    it('keeps the camera when a node is visible or the app sets one', async () => {
+      const origin = { x: 0, y: 0 }
+      const center = { x: -700, y: 20 }
+      expect(camera(await mountGraph({ graph: nearby })).center).toEqual(origin)
+      expect(
+        camera(await mountGraph({ graph, defaultViewport: { center } })).center
+      ).toEqual(center)
+      expect(
+        camera(await mountGraph({ graph, viewport: { center } })).center
+      ).toEqual(center)
+      expect(
+        camera(
+          await mountGraph({
+            graph,
+            onReady: (view) => view.getEngine()!.setViewport({ center })
+          })
+        ).center
+      ).toEqual(center)
+    })
+
+    it('follows fitToViewOnLayout', async () => {
+      const always = await mountGraph({
+        graph: nearby,
+        layout: null,
+        fitToViewOnLayout: true
+      })
+      expect(camera(always).center).toEqual({ x: 2650, y: 2050 })
+      const never = await mountGraph({ graph, fitToViewOnLayout: false })
+      expect(camera(never).center).toEqual({ x: 0, y: 0 })
+    })
+
+    it('frames late data once and then keeps the camera', async () => {
+      const mounted = await mountGraph({
+        graph: { nodes: [] },
+        layout: null,
+        graphUpdatePolicy: 'preserve'
+      })
+      const settled = async (props: object) => {
+        await rerender(mounted, {
+          layout: null,
+          graphUpdatePolicy: 'preserve',
+          ...props
+        })
+        mounted.ready().getEngine()!.render()
+      }
+      // A new theme replaces the engine before anything was on screen.
+      const theme = { node: { fill: '#112233' } }
+      await settled({ graph: { nodes: [] }, theme })
+      expect(near(mounted)).toBe(false)
+      await settled({ graph, theme })
+      expect(near(mounted)).toBe(true)
+      const center = { x: -700, y: 20 }
+      mounted.ready().getEngine()!.setViewport({ center })
+      await settled({ graph: nearby, theme })
+      await settled({ graph: nearby, theme: { node: { fill: '#445566' } } })
+      expect(camera(mounted).center).toEqual(center)
+    })
   })
 
   it('applies style rules, anchors and filters without a new engine', async () => {

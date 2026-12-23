@@ -30,7 +30,7 @@ React components, more layouts or a view that keeps its shape. You can keep
 | `group` with `options.groups`                  | [Style rule](../guides/styling.md) that reads the field from `node.data`                              |
 | `value` with `scaling`                         | [Scales](../concepts/style-scales.md) for the radius or line width                                    |
 | `title`                                        | `onHoverChange` tells you the item. Your app shows the text.                                          |
-| Physics with `barnesHut` or `forceAtlas2Based` | `createForceLayout()`. The numbers do not carry over.                                                 |
+| Physics with `barnesHut` or `forceAtlas2Based` | `createForceLayout({ spacing: 'labels' })`. The numbers do not carry over.                            |
 | `layout.hierarchical`                          | `createHierarchicalLayout({ direction: 'TB' })`. `UD` is called `TB`, `DU` is called `BT`.            |
 | Event `stabilized`                             | `await engine.runLayout()`                                                                            |
 | Events `selectNode` and `deselectNode`         | `onSelectionChange` in [`attachGraphInput`](../guides/interactions.md), once with the whole selection |

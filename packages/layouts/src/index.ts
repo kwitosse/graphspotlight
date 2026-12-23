@@ -118,6 +118,7 @@ export {
 export type {
   ForceLayoutBaseOptions,
   ForceLayoutOptions,
+  ForceLayoutSpacing,
   ResolvedForceLayoutOptions
 } from './force.js'
 

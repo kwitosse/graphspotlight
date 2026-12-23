@@ -34,6 +34,7 @@ import {
   createGraphEngine,
   createGraphPositionMemory,
   enginePackageName,
+  frameInitialGraph,
   startInitialLayout,
   updateGraphPresentation,
   type GraphEdgeAnchorResolver,
@@ -202,6 +203,12 @@ export interface GraphProps<NodeData = unknown, EdgeData = unknown> {
    */
   readonly layout?: GraphLayout<FromGraph<NodeData>, FromGraph<EdgeData>> | null
   readonly layoutOptions?: GraphEngineLayoutOptions
+  /**
+   * Brings the graph into view after a layout. Without a layout, it does so
+   * once when the graph is first shown. When omitted, a graph with its own
+   * positions is only brought into view if no node would be visible. A
+   * `viewport` or `defaultViewport` always wins there.
+   */
   readonly fitToViewOnLayout?: boolean | GraphEngineFitOptions
   readonly theme?: RenderThemeInput
   /**
@@ -343,6 +350,8 @@ interface Runtime<NodeData, EdgeData> {
   /** Shared by all runtimes of one component. */
   readonly initialLayout: { started: boolean }
   sourceUpdates?: GraphSourceUpdates<NodeData, EdgeData>
+  /** Set when the graph's own positions decide the first camera. */
+  framing?: { readonly pending: boolean }
 }
 
 type ResolvedInteractionOptions = Required<GraphInputPolicy>
@@ -461,6 +470,14 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
       preserveUpdates && !firstLayout
         ? positionMemory.prepare(props.graph)
         : props.graph
+    const preservedViewport = preserveUpdates
+      ? preservedViewportRef.current
+      : null
+    const framesOwnPositions =
+      props.layout == null &&
+      props.viewport === undefined &&
+      props.defaultViewport === undefined &&
+      preservedViewport === null
     const engine = createGraphEngine({
       graph: initialGraph,
       renderer,
@@ -468,9 +485,7 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
       viewport:
         props.viewport !== undefined
           ? createViewport(props.viewport)
-          : preserveUpdates && preservedViewportRef.current !== null
-            ? preservedViewportRef.current
-            : createViewport(props.defaultViewport),
+          : (preservedViewport ?? createViewport(props.defaultViewport)),
       theme: props.theme,
       interaction: highlightToInteractionRenderState(
         createHighlightState(props.highlight),
@@ -553,7 +568,10 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
       ) {
         release(() => {
           positionMemory.capture(runtime.engine.snapshot())
-          preservedViewportRef.current = runtime.engine.getViewport()
+          // Nothing was on screen yet, so the next engine frames the graph.
+          preservedViewportRef.current = runtime.framing?.pending
+            ? null
+            : runtime.engine.getViewport()
         })
       }
       release(offDestroy)
@@ -572,6 +590,11 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
 
     try {
       engine.mount(container)
+      if (runtime.active && framesOwnPositions)
+        runtime.framing = frameInitialGraph(
+          engine,
+          layoutOptionsForProps(props)
+        )
       if (runtime.active) {
         latestPropsRef.current.onReady?.(
           createGraphRef(runtimeRef, latestPropsRef)

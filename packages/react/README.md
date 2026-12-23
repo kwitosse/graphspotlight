@@ -146,6 +146,10 @@ Hierarchical and other geometry-aware layouts then reserve room for each node.
 
 Without a `layout`, the component arranges the graph once with a force layout
 if no node has a position. Pass `layout={null}` to place the nodes yourself.
+If your nodes have their own positions, the component brings them into view when
+it is first shown, unless a node is already visible. Set `fitToViewOnLayout` to always fit
+the first view, or to `false` to leave the camera alone. A `viewport` or
+`defaultViewport` wins.
 The [React guide](../../docs/getting-started/react.md) covers styling, events
 and data updates, and the [React examples](../../examples/react/README.md)
 show complete apps.
