@@ -67,7 +67,9 @@ export function mountServices(
     },
     places: () =>
       new Set(
-        engine.snapshot().nodes.map(({ position }) => JSON.stringify(position))
+        engine
+          .viewSnapshot()
+          .nodes.map(({ position }) => JSON.stringify(position))
       ).size,
     dispose() {
       detach()
