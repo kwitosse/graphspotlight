@@ -59,6 +59,7 @@ test.describe('touch navigation', () => {
       'Examples',
       'Compare',
       'Project status',
+      'Roadmap',
       'Contributing'
     ])
     await expect(sidebar.locator('[aria-current="page"]')).toHaveText(
