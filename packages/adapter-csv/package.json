@@ -23,7 +23,7 @@
     "@graphspotlight/core": "workspace:*"
   },
   "license": "MIT",
-  "author": "Graphora contributors",
+  "author": "GraphSpotlight contributors",
   "description": "GraphSpotlight: CSV and TSV graph data import",
   "keywords": [
     "graphspotlight",

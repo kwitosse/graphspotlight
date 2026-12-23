@@ -37,7 +37,7 @@
     "vue": "3.5.44"
   },
   "license": "MIT",
-  "author": "Graphora contributors",
+  "author": "GraphSpotlight contributors",
   "description": "GraphSpotlight: Thin Vue 3 bindings for the GraphSpotlight engine",
   "keywords": [
     "graphspotlight",

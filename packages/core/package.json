@@ -20,7 +20,7 @@
     "clean": "tsc -b --clean && rimraf dist"
   },
   "license": "MIT",
-  "author": "Graphora contributors",
+  "author": "GraphSpotlight contributors",
   "description": "GraphSpotlight: Graph model, snapshots, mutations and serialization",
   "keywords": [
     "graphspotlight",

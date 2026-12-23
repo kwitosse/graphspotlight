@@ -23,7 +23,7 @@
     "@graphspotlight/core": "workspace:*"
   },
   "license": "MIT",
-  "author": "Graphora contributors",
+  "author": "GraphSpotlight contributors",
   "description": "GraphSpotlight: Canvas graph rendering, picking and SVG/image export",
   "keywords": [
     "graphspotlight",

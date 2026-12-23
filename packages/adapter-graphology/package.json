@@ -23,7 +23,7 @@
     "@graphspotlight/core": "workspace:*"
   },
   "license": "MIT",
-  "author": "Graphora contributors",
+  "author": "GraphSpotlight contributors",
   "description": "GraphSpotlight: Structural Graphology graph adapter",
   "keywords": [
     "graphspotlight",

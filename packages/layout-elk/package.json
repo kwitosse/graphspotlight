@@ -31,7 +31,7 @@
     }
   },
   "license": "MIT",
-  "author": "Graphora contributors",
+  "author": "GraphSpotlight contributors",
   "description": "GraphSpotlight: Optional ELK Layered adapter for measured directed graphs",
   "keywords": [
     "graphspotlight",

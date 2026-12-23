@@ -39,7 +39,7 @@
     "react": "^18.3.1"
   },
   "license": "MIT",
-  "author": "Graphora contributors",
+  "author": "GraphSpotlight contributors",
   "description": "GraphSpotlight: Thin React bindings for the GraphSpotlight engine",
   "keywords": [
     "graphspotlight",

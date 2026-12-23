@@ -2,7 +2,7 @@
   "name": "@graphspotlight/editing",
   "version": "0.0.0",
   "license": "MIT",
-  "author": "Graphora contributors",
+  "author": "GraphSpotlight contributors",
   "description": "GraphSpotlight: Optional ports and validated edge editing gestures",
   "keywords": [
     "graphspotlight",

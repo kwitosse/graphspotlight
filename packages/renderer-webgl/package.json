@@ -23,7 +23,7 @@
     "@graphspotlight/renderer": "workspace:*"
   },
   "license": "MIT",
-  "author": "Graphora contributors",
+  "author": "GraphSpotlight contributors",
   "description": "GraphSpotlight: Optional WebGL2 graph renderer with Canvas fallback",
   "keywords": [
     "graphspotlight",

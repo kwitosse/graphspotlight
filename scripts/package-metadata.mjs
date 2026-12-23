@@ -85,7 +85,7 @@ export function packageMetadata(folder) {
   packageRepositoryMetadata(folder)
   return {
     license: 'MIT',
-    author: 'Graphora contributors',
+    author: 'GraphSpotlight contributors',
     description: `GraphSpotlight: ${descriptions[folder] ?? `optional ${folder} package`}`,
     keywords: [
       ...new Set([

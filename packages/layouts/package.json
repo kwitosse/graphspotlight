@@ -36,7 +36,7 @@
     "@types/d3-force": "^3.0.10"
   },
   "license": "MIT",
-  "author": "Graphora contributors",
+  "author": "GraphSpotlight contributors",
   "description": "GraphSpotlight: CPU graph layouts and browser worker adapters",
   "keywords": [
     "graphspotlight",

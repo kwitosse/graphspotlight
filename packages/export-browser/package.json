@@ -40,7 +40,7 @@
     "playwright": "1.61.1"
   },
   "license": "MIT",
-  "author": "Graphora contributors",
+  "author": "GraphSpotlight contributors",
   "description": "GraphSpotlight: Explicit bounded Chromium PNG, SVG and PDF graph export jobs",
   "keywords": [
     "graphspotlight",

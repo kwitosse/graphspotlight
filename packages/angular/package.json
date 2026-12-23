@@ -22,7 +22,7 @@
     "@graphspotlight/renderer": "workspace:*"
   },
   "license": "MIT",
-  "author": "Graphora contributors",
+  "author": "GraphSpotlight contributors",
   "name": "@graphspotlight/angular",
   "description": "GraphSpotlight: optional angular package",
   "peerDependencies": {

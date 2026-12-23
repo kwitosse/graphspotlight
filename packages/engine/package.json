@@ -25,7 +25,7 @@
     "@graphspotlight/renderer": "workspace:*"
   },
   "license": "MIT",
-  "author": "Graphora contributors",
+  "author": "GraphSpotlight contributors",
   "description": "GraphSpotlight: Framework-independent graph orchestration and lifecycle",
   "keywords": [
     "graphspotlight",
