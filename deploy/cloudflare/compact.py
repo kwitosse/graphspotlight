@@ -29,7 +29,7 @@ ALPHA_GETTING_STARTED = (b"All 23 SDK packages are available on npm as <code>" +
                          + b"</code>.")
 LEGACY_STATUS = (b"not yet published on npm", b"The complete SDK is not yet available on npm.")
 LEGACY_GETTING_STARTED = (b"not yet published on npm", b"The complete SDK is not yet available")
-ALPHA_STATUS_DIGEST = "7e44e897d304de0ee84b846a2eb2668b732ceb48c8fdd2952176d6d9801ee493"
+ALPHA_STATUS_DIGEST = "51cfd8b87778c20849aa9976e15afb0c198ed261147eae634ed87cd36caf7b42"
 SIGMA_CHANGELOG = "https://github.com/jacomyal/sigma.js/blob/main/CHANGELOG.md"
 CITATIONS = {
     "index": set(),
