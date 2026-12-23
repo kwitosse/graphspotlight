@@ -1,14 +1,14 @@
 # GraphSpotlight release notes
 
-The first public npm alpha is `0.1.0-alpha.0`. All 23 SDK packages are
+The current npm alpha is `0.1.0-alpha.1`. All 23 SDK packages are
 available under `@alpha`. Source-checkout manifests use `0.0.0` for
 workspace builds. See [project status](docs/project-status.md) and
 [release policy](docs/releases.md).
 
-## Unreleased: next alpha
+## 0.1.0-alpha.1
 
-These changes are on `main` and planned for `0.1.0-alpha.1`. They are not in the
-published `0.1.0-alpha.0`.
+Published on December 23, 2026. All 23 packages carry an npm provenance
+attestation.
 
 - **Interactions:** Changing touch ownership on a mounted DOM input now has a
   supported path. Call `syncTouchAction()` after changing a live policy and
@@ -22,7 +22,14 @@ published `0.1.0-alpha.0`.
   `createDiagramTools` to widen port, reconnect, resize and bend handles for
   touch. Mouse and pen are unaffected, and the default stays at `hitRadius`.
 
-No migration is needed. Install all packages in the same version.
+No migration is needed from `0.1.0-alpha.0`. Install all packages in the same
+version.
+
+**Known limitation:** Graphs that use the experimental
+`@graphspotlight/renderer-webgl` do not respond to pointer or wheel input in the
+framework components or with `attachGraphInput()`. The default Canvas renderer is
+not affected. `0.1.0-alpha.0` has the same limitation. A fix is planned for
+`0.1.0-alpha.2`.
 
 ## Getting started and exploring dependencies
 

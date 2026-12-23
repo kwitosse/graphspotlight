@@ -18,7 +18,7 @@ Vue, Svelte and Angular have their own components. See the
 ## Install the packages
 
 [Install the npm alpha and run a starter](./isolated-consumers.md#run-the-starter-in-a-new-project).
-All 23 SDK packages are available as `0.1.0-alpha.0` under `@alpha`. The
+All 23 SDK packages are available as `0.1.0-alpha.1` under `@alpha`. The
 installation guide also covers npm and pnpm, TypeScript settings, server
 rendering and workers. If you received a private preview, use the
 [matching tarball instructions](./isolated-consumers.md#install-a-supplied-preview-in-your-app).
