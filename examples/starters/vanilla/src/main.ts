@@ -16,7 +16,7 @@ const renderer = new CanvasGraphRenderer()
 const engine = createGraphEngine({
   graph,
   renderer,
-  layout: createHierarchicalLayout()
+  layout: createHierarchicalLayout({ nodeSpacing: 100 })
 })
 engine.mount(container)
 

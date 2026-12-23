@@ -89,7 +89,7 @@ import { describe, graph } from './graph'
 import './style.css'
 
 // The layout runs again only when its options change.
-const layout = createHierarchicalLayout()
+const layout = createHierarchicalLayout({ nodeSpacing: 100 })
 
 function App() {
   const [details, setDetails] = useState(describe([]))
@@ -236,7 +236,7 @@ const renderer = new CanvasGraphRenderer()
 const engine = createGraphEngine({
   graph,
   renderer,
-  layout: createHierarchicalLayout()
+  layout: createHierarchicalLayout({ nodeSpacing: 100 })
 })
 engine.mount(container)
 
