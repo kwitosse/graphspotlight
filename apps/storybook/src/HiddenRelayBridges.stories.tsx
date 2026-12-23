@@ -4,7 +4,9 @@ import source from './recipes/hidden-relay-bridges?raw'
 
 export default {
   title: 'Interaction and filtering/Filters',
-  id: 'hidden-relay-bridges'
+  id: 'hidden-relay-bridges',
+  // A detailed API check: open by direct link, not listed in the sidebar.
+  tags: ['!dev']
 }
 export const TraceOriginalTransfers = {
   name: 'Keep connections through hidden nodes',

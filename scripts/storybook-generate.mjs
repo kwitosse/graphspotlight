@@ -1,6 +1,12 @@
 import { log } from 'node:console'
 import assert from 'node:assert/strict'
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import {
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync
+} from 'node:fs'
 import path from 'node:path'
 import process from 'node:process'
 import { execFileSync } from 'node:child_process'
@@ -11,9 +17,11 @@ import { connectPublicReferences } from './storybook-references.mjs'
 import { publicTypeValues } from './storybook-type-values.mjs'
 import { covered } from './storybook-coverage.mjs'
 import {
+  counterparts,
   smallDemoQueries,
   taskByDemo,
-  tasks as discoveryTasks
+  tasks as discoveryTasks,
+  unlistedDemos
 } from './storybook-tasks.mjs'
 
 const targets = []
@@ -111,6 +119,12 @@ const demoSource = [
   ...sourceInventory.standaloneDemos
 ]
 const demoDefinitions = new Map()
+function counterpartOf(id) {
+  const pair = counterparts.get(id)
+  if (!pair) return undefined
+  const { task } = demoSource.find((demo) => demo.id === pair.demo)
+  return { label: pair.label, storyId: task + '-demos--' + pair.demo }
+}
 assert.equal(
   taskByDemo.size,
   demoSource.length,
@@ -233,7 +247,8 @@ for (const demo of demoSource) {
     sourcePath: demo.sourcePath,
     preview: demo.previewPath,
     features: demo.features,
-    smallQuery: smallDemoQueries.get(demo.id)
+    smallQuery: smallDemoQueries.get(demo.id),
+    counterpart: counterpartOf(demo.id)
   }
   const key = meta.id + '/' + meta.title
   if (!demoDefinitions.has(key)) demoDefinitions.set(key, { meta, lines: [] })
@@ -244,6 +259,7 @@ for (const demo of demoSource) {
         exportName(demo.id) +
         ' = { name: ' +
         literal(title) +
+        (unlistedDemos.has(demo.id) ? ", tags: ['!dev']" : '') +
         ', parameters: { __id: ' +
         literal(id) +
         ' }, render: () => <DemoStory demo={' +
@@ -2143,6 +2159,26 @@ targets.push({
     test: 'density-contours.spec.ts#density-contours'
   })
 })
+// Showcase stories: one file per category, checked by showcase.spec.ts.
+const showcase = path.join(catalog, 'content/showcase')
+const showcaseByCategory = new Map(discoveryTasks.map(({ id }) => [id, []]))
+for (const filename of readdirSync(showcase).sort()) {
+  const category = showcaseByCategory.get(path.basename(filename, '.json'))
+  assert.ok(category, 'Name the file after a category: ' + filename)
+  for (const { file, ...story } of readJson(path.join(showcase, filename))) {
+    category.push(story)
+    targets.push({
+      relative: 'apps/storybook/src/showcase/' + file + '.tsx',
+      verifyTypeEvidence: true,
+      story: claim({
+        ...story,
+        kind: 'recipe',
+        showcase: true,
+        test: 'showcase.spec.ts'
+      })
+    })
+  }
+}
 const typeEvidence = connectPublicReferences(sourceInventory, targets)
 const canonicalEvidence = new Map()
 for (const row of sourceInventory.symbols) {
@@ -2211,7 +2247,7 @@ write(
   'index-data.json',
   JSON.stringify({
     playgrounds: stories
-      .filter(({ kind }) => kind === 'recipe')
+      .filter(({ kind, showcase }) => kind === 'recipe' && !showcase)
       .map(({ id, title, description, search }) => ({
         id,
         title,
@@ -2222,12 +2258,17 @@ write(
       task,
       name,
       summary,
-      stories: examples.map(([demo]) => {
-        const { id, title, description, search } = stories.find(
-          (story) => story.id === demos.get(demo)
-        )
-        return { id, title, description, search }
-      })
+      stories: [
+        ...examples
+          .filter(([demo]) => !unlistedDemos.has(demo))
+          .map(([demo]) => stories.find(({ id }) => id === demos.get(demo))),
+        ...showcaseByCategory.get(task)
+      ].map(({ id, title, description, search }) => ({
+        id,
+        title,
+        description,
+        search
+      }))
     }))
   }) + '\n'
 )

@@ -5,7 +5,9 @@ import source from './recipes/group-repair?raw'
 
 export default {
   title: 'Groups/Templates and layout',
-  id: 'group-repair'
+  id: 'group-repair',
+  // A detailed API check: open by direct link, not listed in the sidebar.
+  tags: ['!dev']
 }
 
 const actions: [RepairAction, string][] = [

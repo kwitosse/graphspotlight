@@ -12,7 +12,9 @@ import source from './recipes/pipeline-port-fixture?raw'
 
 export default {
   title: 'Layouts/Ports',
-  id: 'pipeline-port-fixture'
+  id: 'pipeline-port-fixture',
+  // A detailed API check: open by direct link, not listed in the sidebar.
+  tags: ['!dev']
 }
 
 export const RouteReviewPipeline = {

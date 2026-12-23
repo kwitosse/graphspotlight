@@ -8,7 +8,9 @@ import source from './recipes/subgraph-edit-history?raw'
 
 export default {
   title: 'Editing, import and export/Clipboard and undo',
-  id: 'subgraph-edit-history'
+  id: 'subgraph-edit-history',
+  // A detailed API check: open by direct link, not listed in the sidebar.
+  tags: ['!dev']
 }
 
 const actions: [ClipboardAction, string][] = [

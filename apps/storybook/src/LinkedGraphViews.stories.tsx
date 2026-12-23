@@ -8,7 +8,9 @@ import source from './recipes/linked-graph-views?raw'
 
 export default {
   title: 'Interaction and filtering/Minimap and overview',
-  id: 'linked-graph-views'
+  id: 'linked-graph-views',
+  // A detailed API check: open by direct link, not listed in the sidebar.
+  tags: ['!dev']
 }
 
 const panels = [

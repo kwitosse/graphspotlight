@@ -5,7 +5,9 @@ import source from './recipes/local-cut-paste?raw'
 
 export default {
   title: 'Editing, import and export/Clipboard and undo',
-  id: 'local-cut-paste'
+  id: 'local-cut-paste',
+  // A detailed API check: open by direct link, not listed in the sidebar.
+  tags: ['!dev']
 }
 
 export const IntakeToReview = {

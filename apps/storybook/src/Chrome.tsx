@@ -103,10 +103,12 @@ export function Chrome({
 
 export function Source({
   source,
-  label = 'Copyable example'
+  label = 'Copyable example',
+  children
 }: {
   source: string
   label?: string
+  children?: ReactNode
 }) {
   return (
     <details className="catalog-source">
@@ -115,6 +117,7 @@ export function Source({
       <pre tabIndex={0}>
         <code>{source}</code>
       </pre>
+      {children}
     </details>
   )
 }

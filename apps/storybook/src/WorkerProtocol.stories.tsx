@@ -13,7 +13,9 @@ import forceSource from './recipes/layout-force-wire-worker?raw'
 
 export default {
   title: 'API reference/Layout worker',
-  id: 'worker-protocol'
+  id: 'worker-protocol',
+  // A detailed API check: open by direct link, not listed in the sidebar.
+  tags: ['!dev']
 }
 
 export const OwnershipAndWire = {

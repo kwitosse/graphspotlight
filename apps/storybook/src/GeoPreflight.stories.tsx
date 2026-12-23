@@ -5,7 +5,9 @@ import source from './recipes/geo-preflight?raw'
 
 export default {
   title: 'Maps and 3D/Maps',
-  id: 'geo-preflight'
+  id: 'geo-preflight',
+  // A detailed API check: open by direct link, not listed in the sidebar.
+  tags: ['!dev']
 }
 
 export const CheckMapConfiguration = {

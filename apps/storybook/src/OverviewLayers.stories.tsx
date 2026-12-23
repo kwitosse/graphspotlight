@@ -9,7 +9,9 @@ import source from './recipes/overview-layers?raw'
 
 export default {
   title: 'Interaction and filtering/Minimap and overview',
-  id: 'overview-layers'
+  id: 'overview-layers',
+  // A detailed API check: open by direct link, not listed in the sidebar.
+  tags: ['!dev']
 }
 
 export const DensityAndMinimap = {

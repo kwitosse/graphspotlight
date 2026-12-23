@@ -6,7 +6,9 @@ import worker from './recipes/elk-arrangement-worker?raw'
 
 export default {
   title: 'Layouts/ELK',
-  id: 'elk-arrangement'
+  id: 'elk-arrangement',
+  // A detailed API check: open by direct link, not listed in the sidebar.
+  tags: ['!dev']
 }
 
 export const InspectExchange = {

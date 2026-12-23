@@ -9,7 +9,9 @@ import vueSource from './recipes/vue-event-bridge?raw'
 
 export default {
   title: 'Frameworks and performance/Binding events',
-  id: 'binding-events'
+  id: 'binding-events',
+  // A detailed API check: open by direct link, not listed in the sidebar.
+  tags: ['!dev']
 }
 
 type RecordItem = { kind: string; result: unknown }

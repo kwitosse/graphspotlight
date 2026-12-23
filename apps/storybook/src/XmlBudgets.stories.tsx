@@ -9,7 +9,9 @@ import source from './recipes/xml-limits?raw'
 
 export default {
   title: 'Editing, import and export/GraphML and GEXF',
-  id: 'xml-budgets'
+  id: 'xml-budgets',
+  // A detailed API check: open by direct link, not listed in the sidebar.
+  tags: ['!dev']
 }
 
 export const CompareInputLimits = {

@@ -1,0 +1,10 @@
+[
+  {
+    "id": "inner-circle--find-inner-circle",
+    "file": "KCore",
+    "task": "explore",
+    "title": "Find the inner circle of a network",
+    "description": "Peel away loosely connected people until only the core group is left.",
+    "search": "k-core community dense group social network centrality analyzeKCore"
+  }
+]

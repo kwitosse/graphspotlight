@@ -6,7 +6,9 @@ import source from './recipes/geo-frame?raw'
 
 export default {
   title: 'Maps and 3D/Maps',
-  id: 'geo-frame'
+  id: 'geo-frame',
+  // A detailed API check: open by direct link, not listed in the sidebar.
+  tags: ['!dev']
 }
 
 export const PickAndCapture = {

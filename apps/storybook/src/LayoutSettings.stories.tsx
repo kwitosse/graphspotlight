@@ -5,7 +5,9 @@ import source from './recipes/layout-settings?raw'
 
 export default {
   title: 'Layouts/Choosing a layout',
-  id: 'layout-settings'
+  id: 'layout-settings',
+  // A detailed API check: open by direct link, not listed in the sidebar.
+  tags: ['!dev']
 }
 
 const examples: Record<LayoutSetting, string> = {

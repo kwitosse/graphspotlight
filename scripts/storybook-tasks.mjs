@@ -122,3 +122,26 @@ for (const { id, name, examples } of tasks) {
 export const smallDemoQueries = new Map([
   ['performance-medium-graph', { nodes: 32, iterations: 12, layout: 'main' }]
 ])
+
+// The same example for another framework stays available by direct link and
+// from its counterpart, so the sidebar lists each topic once.
+const frameworkPairs = [
+  ['vanilla-layout-updates', 'react-layout-updates'],
+  ['vanilla-local-groups', 'react-local-groups'],
+  ['vanilla-group-scope', 'react-group-scope'],
+  ['vanilla-saved-queries', 'react-saved-queries'],
+  ['vanilla-dependency-flow', 'react-dependency-flow'],
+  ['vanilla-geographic-infrastructure', 'react-geographic-infrastructure']
+]
+export const counterparts = new Map(
+  frameworkPairs.flatMap(([typescript, react]) => [
+    [typescript, { label: 'React version', demo: react }],
+    [react, { label: 'TypeScript version', demo: typescript }]
+  ])
+)
+
+// Also unlisted: a stress test that shows many features at once.
+export const unlistedDemos = new Set([
+  ...frameworkPairs.map(([, react]) => react),
+  'performance-combined-quality'
+])
