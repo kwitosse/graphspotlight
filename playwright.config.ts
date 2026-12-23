@@ -7,6 +7,7 @@ const deployedBaseUrl = process.env.GRAPHORA_BASE_URL
  * Firefox and WebKit run a curated core-flow subset and are opt-in:
  * `GRAPHORA_E2E_BROWSERS=firefox,webkit pnpm test:e2e:built --project firefox --project webkit`.
  * Chromium stays the only default project so CI minutes do not triple.
+ * `GRAPHORA_E2E_ALL=1` runs every spec there instead of the core flows.
  */
 const crossBrowserCoreFlows = [
   'landing-page.spec.ts',
@@ -27,6 +28,7 @@ const crossBrowserCoreFlows = [
 // Reads the system clipboard through Chromium-only permissions. Other copy
 // flows use tests/e2e/support/clipboard.ts and run everywhere.
 const chromiumOnlyChecks = /keeps the running graph while inspecting source/
+const everySpec = process.env.GRAPHORA_E2E_ALL === '1'
 const crossBrowserProjects = (process.env.GRAPHORA_E2E_BROWSERS ?? '')
   .split(',')
   .map((name) => name.trim())
@@ -35,8 +37,9 @@ const crossBrowserProjects = (process.env.GRAPHORA_E2E_BROWSERS ?? '')
   )
   .map((name) => ({
     name,
-    testMatch:
-      name === 'webkit'
+    testMatch: everySpec
+      ? undefined
+      : name === 'webkit'
         ? [...crossBrowserCoreFlows, 'gallery-mobile-scroll.spec.ts']
         : crossBrowserCoreFlows,
     grepInvert: chromiumOnlyChecks,
