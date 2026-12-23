@@ -8,7 +8,7 @@ you build a graph in plain TypeScript.
 ## Install
 
 ```sh
-npm install @graphspotlight/engine@alpha @graphspotlight/renderer@alpha @graphspotlight/interactions@alpha
+npm install @graphspotlight/engine @graphspotlight/renderer @graphspotlight/interactions
 ```
 
 Using React? Start with

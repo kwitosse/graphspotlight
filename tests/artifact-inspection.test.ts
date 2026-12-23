@@ -94,8 +94,8 @@ describe('packed public entrypoint inspection', () => {
     (folder) => {
       const readme = readFileSync(`packages/${folder}/README.md`, 'utf8')
       const command = readme.split('```sh')[1]?.split('```')[0] ?? ''
-      const packages = command.match(/@graphspotlight\/[\w-]+@alpha/g) ?? []
-      expect(packages[0]).toBe(`@graphspotlight/${folder}@alpha`)
+      const packages = command.match(/@graphspotlight\/[\w-]+/g) ?? []
+      expect(packages[0]).toBe(`@graphspotlight/${folder}`)
       // Packages imported by the sample must be direct dependencies.
       const sample = readme.match(
         /^```(?:ts|tsx|vue|svelte)\n([\s\S]*?)^```/m
@@ -103,7 +103,7 @@ describe('packed public entrypoint inspection', () => {
       for (const [, name] of sample.matchAll(
         /from '(@graphspotlight\/[\w-]+)'/g
       ))
-        expect(packages).toContain(`${name}@alpha`)
+        expect(packages).toContain(name)
     }
   )
   it.each(['angular', 'svelte'])(

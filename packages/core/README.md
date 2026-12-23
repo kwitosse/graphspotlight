@@ -8,7 +8,7 @@ JSON. It has no DOM or rendering code, so it also runs in Node.js.
 ## Install
 
 ```sh
-npm install @graphspotlight/core@alpha
+npm install @graphspotlight/core
 ```
 
 Using React? Start with

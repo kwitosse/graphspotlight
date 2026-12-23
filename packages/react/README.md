@@ -9,7 +9,7 @@ data, the detail panel and the business logic.
 ## Install
 
 ```sh
-npm install @graphspotlight/react@alpha
+npm install @graphspotlight/react
 ```
 
 Works with React 18.3 and 19. This is a public alpha. APIs can change between releases, so pin the exact version.
@@ -100,7 +100,7 @@ that `searchText` returns.
 ## Color nodes by data
 
 Compute the style when you build the graph. Install
-`@graphspotlight/renderer@alpha` for the constant:
+`@graphspotlight/renderer` for the constant:
 
 ```tsx
 import { GRAPHORA_STYLE_ATTRIBUTE } from '@graphspotlight/renderer'
@@ -122,7 +122,7 @@ neighbors, center a node, switch to dark mode and download a PNG.
 
 ## Choose a layout
 
-Install `@graphspotlight/layouts@alpha` and pass a layout:
+Install `@graphspotlight/layouts` and pass a layout:
 
 ```tsx
 import { createHierarchicalLayout } from '@graphspotlight/layouts'

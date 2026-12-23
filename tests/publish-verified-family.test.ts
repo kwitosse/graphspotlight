@@ -130,7 +130,7 @@ describe('verified family publication', () => {
       const candidate = {
         revision: '1'.repeat(40),
         version: '0.1.0-alpha.0',
-        distTag: 'alpha',
+        distTag: 'latest',
         publishOrder: [core.name],
         packages: [{ ...core, file, version: '0.1.0-alpha.0' }]
       }

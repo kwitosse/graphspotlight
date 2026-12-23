@@ -7,7 +7,7 @@ Pan, zoom, drag, selection, keyboard and touch input for GraphSpotlight graphs.
 ## Install
 
 ```sh
-npm install @graphspotlight/interactions@alpha
+npm install @graphspotlight/interactions
 ```
 
 Using React? Start with

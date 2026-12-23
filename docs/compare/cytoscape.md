@@ -27,8 +27,8 @@ updates coordinated by one engine. Its own packages include force,
 hierarchical, tree, radial, grid and constrained DAG layouts, incremental and
 local insertion for new data, and a smaller analytics set (traversal, shortest
 and weighted paths, components, degree, PageRank, communities). GraphSpotlight's
-library code is MIT. The SDK is available as `0.1.0-alpha.1` under the
-npm `@alpha` tag. Test upgrades in your application.
+library code is MIT. The SDK is available on npm as
+`0.1.0-alpha.1`. Test upgrades in your application.
 
 ## Choose Cytoscape.js when
 

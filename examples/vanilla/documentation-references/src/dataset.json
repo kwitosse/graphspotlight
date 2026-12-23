@@ -1,7 +1,7 @@
 {
   "provenance": {
     "repository": "https://github.com/kwitosse/graphspotlight",
-    "revision": "sha256:27bc13c6fd87b350f98051588b383fc73e58b660e3b0169a16989eed8af0f7ea",
+    "revision": "sha256:8efb7d9ba110805a55bfa5bb394ae978a9893fd1f0283395041d5e4f0d5c31cd",
     "visibility": "Public source repository.",
     "license": "MIT",
     "licensePath": "graph-library/LICENSE",
@@ -128,8 +128,8 @@
       "id": "graph-library/docs/getting-started/index.md",
       "title": "Getting started",
       "category": "getting-started",
-      "bytes": 3033,
-      "sha256": "d6e20c95d8a3711a03d0144934821d00427f58bfc4a29873bbbf5733b3899eee",
+      "bytes": 3025,
+      "sha256": "13329294d06fe91117f5991b16f35f53a4f9eb63d13bb9238346136a1a655110",
       "exclusions": {
         "external": 0,
         "unsupported": 2,
@@ -140,8 +140,8 @@
       "id": "graph-library/docs/getting-started/react.md",
       "title": "Your first React graph",
       "category": "getting-started",
-      "bytes": 5490,
-      "sha256": "a46ceeaf87110bb8ebdb8e583313c45207b1744e6af85375100e8fb5caba4bac",
+      "bytes": 5478,
+      "sha256": "db850b7bbb4a05e3436884ddce807000319a75a047b55d6538c543e3cf461d1b",
       "exclusions": {
         "external": 1,
         "unsupported": 0,
@@ -152,8 +152,8 @@
       "id": "graph-library/docs/getting-started/vanilla.md",
       "title": "Your first TypeScript graph",
       "category": "getting-started",
-      "bytes": 3246,
-      "sha256": "ad28d98e7a7183a03779f71719768c9e78620f4ff9afc4914191fa1db3ad0920",
+      "bytes": 3216,
+      "sha256": "86a3ee4e42599c450552200ff11e80df4365011668d79ad4f84cb7e6a79c8023",
       "exclusions": {
         "external": 1,
         "unsupported": 0,

@@ -2,7 +2,7 @@
 
 Install GraphSpotlight in your own app from npm or from supplied preview
 tarballs, including Worker and Next.js setup. Start with the
-[npm alpha starter](#run-the-starter-in-a-new-project) in a fresh project. The `@alpha` tag resolves to `0.1.0-alpha.1` for all 23 packages. Use the
+[npm alpha starter](#run-the-starter-in-a-new-project) in a fresh project. All 23 packages are on npm as `0.1.0-alpha.1`. Use the
 private-preview instructions if you received matching preview tarballs. The
 examples and local checks install outside the GraphSpotlight checkout.
 
@@ -24,20 +24,20 @@ npm init -y
 npm install --save-dev --save-exact vite@5.4.21 typescript@5.9.3
 ```
 
-The `@alpha` tag selects the prerelease. `--save-exact` records the resolved
-version in your project.
+The commands install the newest release. `--save-exact` records its version in
+your project.
 
 [Vanilla](#vanilla) · [React](#react)
 
 ### Vanilla
 
-<pre><code>npm install --save-exact @graphspotlight/core@alpha @graphspotlight/engine@alpha @graphspotlight/interactions@alpha @graphspotlight/layouts@alpha @graphspotlight/renderer@alpha</code></pre>
+<pre><code>npm install --save-exact @graphspotlight/core @graphspotlight/engine @graphspotlight/interactions @graphspotlight/layouts @graphspotlight/renderer</code></pre>
 
 Use the [Vanilla starter guide](./vanilla.md) for the source files and first graph.
 
 ### React
 
-<pre><code>npm install --save-exact @graphspotlight/core@alpha @graphspotlight/engine@alpha @graphspotlight/interactions@alpha @graphspotlight/layouts@alpha @graphspotlight/renderer@alpha @graphspotlight/react@alpha react@18.3.1 react-dom@18.3.1</code></pre>
+<pre><code>npm install --save-exact @graphspotlight/core @graphspotlight/engine @graphspotlight/interactions @graphspotlight/layouts @graphspotlight/renderer @graphspotlight/react react@18.3.1 react-dom@18.3.1</code></pre>
 
 Use the [React starter guide](./react.md) for the source files and first graph.
 GraphSpotlight works with React 18.3 and 19. The React starter uses React and React DOM 18.3.1. For a fresh project, the
