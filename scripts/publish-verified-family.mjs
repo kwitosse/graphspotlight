@@ -93,16 +93,103 @@ export async function prepareVerifiedFamily(directory, candidate) {
   return { packages, fingerprint }
 }
 
+/** Publication is limited to the trusted workflow, on the revision it runs from. */
+export function checkPublishEnvironment(candidate, env) {
+  assert.ok(
+    env.GITHUB_ACTIONS === 'true' && env.ACTIONS_ID_TOKEN_REQUEST_URL,
+    'Publishing requires the trusted GitHub Actions workflow'
+  )
+  assert.equal(env.GITHUB_REPOSITORY, 'kwitosse/graphspotlight')
+  assert.equal(env.GITHUB_REF, 'refs/heads/main')
+  assert.equal(
+    candidate.revision,
+    env.GITHUB_SHA,
+    'The candidate must be built from the workflow revision'
+  )
+  assert.equal(
+    candidate.publicRepository,
+    'https://github.com/kwitosse/graphspotlight',
+    'The candidate needs public repository metadata for provenance'
+  )
+  assert.equal(
+    candidate.installedConsumerCheck,
+    'artifact-evidence.json',
+    'The candidate needs the installed-consumer check'
+  )
+}
+
+/**
+ * Read the published integrity. `undefined` means that the version is absent.
+ * The registry can lag behind a publish, so `awaited` names are polled.
+ */
+export function createRegistryLookup({
+  request = globalThis.fetch,
+  awaited = new Set(),
+  attempts = 30,
+  delay = 10_000
+} = {}) {
+  return async ({ name, version }) => {
+    for (let attempt = 1; ; attempt++) {
+      const response = await request(
+        `https://registry.npmjs.org/${name.replace('/', '%2f')}/${version}`,
+        { headers: { 'cache-control': 'no-cache' } }
+      )
+      if (response.ok) return (await response.json()).dist.integrity
+      assert.equal(
+        response.status,
+        404,
+        `${name}: registry answered ${response.status}`
+      )
+      if (!awaited.has(name) || attempt >= attempts) return undefined
+      await new Promise((resolve) => globalThis.setTimeout(resolve, delay))
+    }
+  }
+}
+
 if (
   process.argv[1] &&
   import.meta.url === pathToFileURL(process.argv[1]).href
 ) {
   const [mode, directory] = process.argv.slice(2)
-  assert.equal(mode, '--inspect', 'Only offline inspection is enabled')
+  assert.ok(
+    mode === '--inspect' || mode === '--publish',
+    'Expected --inspect or --publish'
+  )
   assert.ok(directory, 'Candidate artifacts are required')
   const candidate = JSON.parse(
     await readFile(path.join(directory, 'candidate.json'), 'utf8')
   )
-  const { fingerprint } = await prepareVerifiedFamily(directory, candidate)
+  if (mode === '--publish') checkPublishEnvironment(candidate, process.env)
+  const { packages, fingerprint } = await prepareVerifiedFamily(
+    directory,
+    candidate
+  )
   process.stdout.write('Candidate SHA-256: ' + fingerprint + '\n')
+  if (mode === '--publish') {
+    const awaited = new Set()
+    const result = await publishVerifiedFamily(
+      packages,
+      createRegistryLookup({ awaited }),
+      ({ name, archive }) => {
+        execFileSync(
+          'npm',
+          [
+            'publish',
+            path.resolve(archive),
+            '--tag',
+            candidate.distTag,
+            '--access',
+            'public',
+            '--provenance',
+            '--ignore-scripts'
+          ],
+          { stdio: ['ignore', 'inherit', 'inherit'] }
+        )
+        awaited.add(name)
+      }
+    )
+    process.stdout.write(
+      `Published ${result.published.length}, already present ${result.reused}, version ${candidate.version}\n`
+    )
+  }
 }

@@ -87,21 +87,35 @@ changesets in the release notes and refuses a version that is not newer. After
 each publication, update both files together with the version stated in the docs.
 Keep published changeset files until the prerelease line ends.
 
-Keep the original tested tarballs together. Repacking the same commit can change
-archive bytes and their family fingerprint. The inactive rehearsal template
-`release/publish-npm.workflow.yml` records the source SHA, version, producer run,
-artifact ID, ZIP digest and original family fingerprint. Its only output is the
-review artifact. Inspect a retained candidate locally with:
+Inspect a retained candidate locally with:
 
 ```sh
 node scripts/publish-verified-family.mjs --inspect dist/release-candidate
 ```
 
-Each further release needs a separately reviewed handoff that verifies the successful
-producer, all six approved values and installed-consumer evidence on the original
-bytes before any registry operation. Source and license review and explicit
-publication approval apply to every version. A retained archive from a private
-rehearsal stays private.
+A retained archive from a private rehearsal stays private.
+
+## Publish an approved version
+
+The manual workflow `.github/workflows/publish-npm.yml` publishes the family with
+npm [trusted publishing](https://docs.npmjs.com/trusted-publishers), which adds a
+provenance attestation to every package. No npm token is stored in GitHub. Each
+package must once allow this workflow as its trusted publisher.
+
+1. Build and review a candidate from the exact `main` commit with
+   `--public-release`. Review source, licenses and installed-consumer evidence.
+2. Obtain explicit publication approval for that version.
+3. Dispatch the workflow on `main` with the version, that commit and the SHA-256
+   of the reviewed `CONTENT-SHA256` file. A different commit or different package
+   contents stop the run before anything is published.
+4. Check the `alpha` tag, integrity and provenance on npm, then update the
+   published state and docs as described above.
+
+The build job checks the archives in installed consumers. A separate job, which
+installs no project dependencies, publishes those same bytes in dependency order.
+If publication stops partway, re-run only the failed job: it reuses the archives,
+skips identical published packages and refuses conflicting ones. Do not start a
+new run for a partly published version, because repacking changes archive bytes.
 
 ## Recorded release policy
 
@@ -115,8 +129,8 @@ rehearsal stays private.
   author and repository fields in each packed manifest against the approved
   public source and retained notices before release.
 - Fixed-family Changesets in `alpha` prerelease mode and the
-  `release:candidate` rehearsal are in place. The repository contains no
-  publishing workflow, and the rehearsal template is inactive.
+  `release:candidate` rehearsal are in place. Publication runs only through the
+  manual trusted-publishing workflow.
   `0.1.0-alpha.0` carries no npm provenance attestation.
 
 Each registry release still needs account/scope access, inspected final
