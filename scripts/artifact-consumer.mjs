@@ -269,7 +269,7 @@ const html = renderToString(
     layout: { name: 'forbidden', run: forbidden }
   })
 )
-assert.match(html, /role="img"/)
+assert.match(html, /role="group"/)
 assert.match(html, /aria-label="Server host"/)
 assert.ok(!html.includes('<canvas'))
 log(
