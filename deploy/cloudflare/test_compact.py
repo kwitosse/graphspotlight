@@ -108,7 +108,7 @@ class CompactTests(unittest.TestCase):
         self.assertTrue(compact.check_registry_status(compact.ALPHA_GETTING_STARTED))
         with self.assertRaises(ValueError):
             compact.check_registry_status(compact.ALPHA_GETTING_STARTED + old_onboarding)
-        alpha_status = compact.ALPHA_STATUS + b" <code>0.1.0-alpha.0</code> under <code>@alpha</code>."
+        alpha_status = compact.ALPHA_STATUS + b" <code>0.1.0-alpha.1</code> under <code>@alpha</code>."
         alpha_page = alpha_status + page([compact.INSTALL_ANCHOR])
         compact.checked_html(compact.STATUS, alpha_page, True)
         with self.assertRaises(ValueError):

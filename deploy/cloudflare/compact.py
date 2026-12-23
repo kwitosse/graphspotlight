@@ -14,19 +14,21 @@ CARDS = (
     ("geo-maplibre/vanilla/", "examples/geo-maplibre/shared/app.ts", "guides/geographic-infrastructure.html"),
 )
 SOURCES = {SOURCE + path for _, path, _ in CARDS}
-SHOWCASES = {"index.html", "gallery/index.html"}
+SHOWCASES = {"index.html"}
+EXAMPLES = "gallery/index.html"
 STATUS = "docs/project-status.html"
 GUIDE = "docs/concepts/how-it-works.html"
 GETTING_STARTED = "docs/getting-started/index.html"
 INSTALL = "docs/getting-started/isolated-consumers.html"
 INSTALL_ANCHOR = "/" + INSTALL + "#run-the-starter-in-a-new-project"
 INSTALL_CHUNK = re.compile(r"docs/assets/getting-started_isolated-consumers\.md\.[A-Za-z0-9_-]{8}\.js")
-ALPHA_VERSION = b"0.1.0-alpha.0"
+ALPHA_VERSION = b"0.1.0-alpha.1"
 ALPHA_STATUS = b"GraphSpotlight is in public alpha. All 23 SDK packages are available on npm at"
-ALPHA_GETTING_STARTED = b"All 23 SDK packages are available as <code>0.1.0-alpha.0</code> under <code>@alpha</code>."
+ALPHA_GETTING_STARTED = (b"All 23 SDK packages are available as <code>" + ALPHA_VERSION
+                         + b"</code> under <code>@alpha</code>.")
 LEGACY_STATUS = (b"not yet published on npm", b"The complete SDK is not yet available on npm.")
 LEGACY_GETTING_STARTED = (b"not yet published on npm", b"The complete SDK is not yet available")
-ALPHA_STATUS_DIGEST = "cf3e70a87dec41ee4a550a290c3dc027761a9dc28865cf2a34c617a253dfa635"
+ALPHA_STATUS_DIGEST = "a8d05ac77f38ae5cd870d4f3f90dbd0b08f340b0fb488d34101e326430130652"
 SIGMA_CHANGELOG = "https://github.com/jacomyal/sigma.js/blob/main/CHANGELOG.md"
 CITATIONS = {
     "index": set(),
@@ -69,7 +71,7 @@ CITATIONS = {
 }
 COMPARE = {f"docs/compare/{slug}.html": urls for slug, urls in CITATIONS.items()}
 REQUIRED = {
-    *SHOWCASES, *COMPARE, GUIDE, STATUS, "docs/index.html", GETTING_STARTED,
+    *SHOWCASES, EXAMPLES, *COMPARE, GUIDE, STATUS, "docs/index.html", GETTING_STARTED,
     *(route + "index.html" for route, _, _ in CARDS),
     *("docs/" + guide.split("#")[0] for _, _, guide in CARDS),
 }

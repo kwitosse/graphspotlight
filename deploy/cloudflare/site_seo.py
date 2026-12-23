@@ -117,11 +117,11 @@ ALPHA_PAGES = {
     ),
     compact.GETTING_STARTED: (
         PAGES[compact.GETTING_STARTED][0],
-        "Install GraphSpotlight 0.1.0-alpha.0 from npm and build your first Canvas network graph with TypeScript or React.",
+        f"Install GraphSpotlight {compact.ALPHA_VERSION.decode()} from npm and build your first Canvas network graph with TypeScript or React.",
     ),
     compact.STATUS: (
         "GraphSpotlight Alpha Status and npm Availability",
-        "See which workflows the GraphSpotlight npm alpha supports. All 23 SDK packages are available at 0.1.0-alpha.0 under the alpha tag.",
+        f"See which workflows the GraphSpotlight npm alpha supports. All 23 SDK packages are available at {compact.ALPHA_VERSION.decode()} under the alpha tag.",
     ),
 }
 SOCIAL = {
@@ -186,7 +186,7 @@ def launch_controls():
 
 
 def social_tags(files, name, title, description, url):
-    image = "/social/gallery.png" if name in compact.SHOWCASES else "/social/dependency-explorer.png"
+    image = "/social/gallery.png" if name in {*compact.SHOWCASES, compact.EXAMPLES} else "/social/dependency-explorer.png"
     png = files.get(image[1:], b"")
     if len(png) < 24 or png[:8] != b"\x89PNG\r\n\x1a\n" or png[12:16] != b"IHDR":
         raise ValueError(f"Missing or invalid card asset {image}")
