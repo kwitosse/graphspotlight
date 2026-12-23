@@ -18,6 +18,7 @@ import {
   createGraphPositionMemory,
   type GraphEdgeAnchorResolver,
   type GraphEngine,
+  type GraphEngineFitOptions,
   type GraphEngineLayoutOptions,
   type GraphEngineLayoutRun,
   type GraphEngineViewportAnimationOptions,
@@ -59,7 +60,6 @@ import {
   exportGraphImage,
   fitBounds,
   screenToWorld,
-  type FitBoundsOptions,
   type GraphRegionProposal,
   type GraphImageExport,
   type GraphImageExportOptions,
@@ -138,7 +138,7 @@ export interface GraphExpose<N = unknown, E = unknown> {
   getEngine(): GraphEngine<N, E> | null
   getViewport(): ViewportState | null
   setViewport(viewport: ViewportPartial): ViewportState | null
-  fitToView(options?: FitBoundsOptions): ViewportState | null
+  fitToView(options?: GraphEngineFitOptions): ViewportState | null
   /**
    * Moves the camera to a visible node. Pass `durationMs` to animate it.
    * Returns false when the node is hidden, unknown or has no position.
@@ -247,7 +247,7 @@ const graphProps = {
   },
   layoutOptions: { type: Object as PropType<GraphEngineLayoutOptions> },
   fitToViewOnLayout: {
-    type: [Boolean, Object] as PropType<boolean | FitBoundsOptions>,
+    type: [Boolean, Object] as PropType<boolean | GraphEngineFitOptions>,
     default: undefined
   },
   theme: { type: Object as PropType<RenderThemeInput> },
@@ -769,15 +769,18 @@ export const Graph = defineComponent({
       fitToView(options) {
         if (runtime === null) return null
         const current = runtime.engine
-        const next = current.setViewport(
-          fitBounds(
-            current.getViewport(),
-            props.viewFilters === undefined
-              ? current.snapshot().bounds
-              : current.viewSnapshot().bounds,
-            options
-          )
-        )
+        const next =
+          options?.extent === 'rendered'
+            ? current.fitToView(options)
+            : current.setViewport(
+                fitBounds(
+                  current.getViewport(),
+                  props.viewFilters === undefined
+                    ? current.snapshot().bounds
+                    : current.viewSnapshot().bounds,
+                  options
+                )
+              )
         emit('viewportChange', next)
         return next
       },
