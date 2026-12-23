@@ -3,6 +3,7 @@ import { Window } from 'happy-dom'
 import {
   attachGraphInput,
   isGraphInputTarget,
+  isGraphWheelTarget,
   type GraphDomInputOptions
 } from '@graphspotlight/interactions'
 import {
@@ -10,6 +11,7 @@ import {
   DEFAULT_INTERACTION_RENDER_STATE,
   type PickResult
 } from '@graphspotlight/renderer'
+import { createGraphRenderer } from '@graphspotlight/renderer-webgl'
 
 const cssWindow = new Window()
 afterAll(() => cssWindow.happyDOM.close())
@@ -346,6 +348,45 @@ describe('DOM graph input lifecycle', () => {
       expect(allowed(owner.document)).toBe(false)
       expect(allowed(null)).toBe(false)
     } finally {
+      await owner.happyDOM.close()
+    }
+  })
+
+  it('accepts the canvases of a mounted WebGL renderer', async () => {
+    const owner = new Window()
+    // Both backends only need a 2D context that ignores every call.
+    const context: object = new Proxy(() => context, {
+      get: (_target, key) => (key === 'canvas' ? null : context),
+      set: () => true
+    })
+    owner.HTMLCanvasElement.prototype.getContext = ((type: string) =>
+      type === '2d' ? context : null) as never
+    const renderer = createGraphRenderer({ renderer: 'webgl' })
+    try {
+      const surface = owner.document.createElement('div')
+      const card = owner.document.createElement('div')
+      surface.append(card)
+      renderer.mount(surface as unknown as HTMLElement)
+      const canvases = [...surface.querySelectorAll('canvas')]
+      expect(canvases.length).toBeGreaterThanOrEqual(2)
+      const accepted = (target: unknown) => [
+        isGraphInputTarget(
+          surface as unknown as HTMLElement,
+          target as EventTarget
+        ),
+        isGraphWheelTarget(
+          surface as unknown as HTMLElement,
+          target as EventTarget
+        )
+      ]
+      for (const canvas of canvases)
+        expect(accepted(canvas)).toEqual([true, true])
+
+      // A second graph inside a card keeps its input to itself.
+      card.append(canvases[0].parentElement!)
+      expect(accepted(canvases[0])).toEqual([false, false])
+    } finally {
+      renderer.destroy?.()
       await owner.happyDOM.close()
     }
   })
