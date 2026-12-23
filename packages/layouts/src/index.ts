@@ -217,6 +217,7 @@ export type {
   WorkerLayoutTransport
 } from './worker.js'
 
+export { isSameLayoutConfiguration } from './types.js'
 export type {
   LayoutArtifactRequest,
   LayoutArtifactUpdate,

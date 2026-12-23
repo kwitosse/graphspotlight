@@ -63,6 +63,16 @@
     }
     appliedGraph = graph
     const detach = attachGraphInput(surface, mounted, renderer, {
+      policy: () => props.interactive ?? {},
+      get cursorFeedback() {
+        return props.cursorFeedback ?? true
+      },
+      get highlightNeighbors() {
+        return props.highlightNeighbors
+      },
+      get tooltip() {
+        return props.tooltip
+      },
       onSelectionChange: (selection) => select(mounted, selection),
       get onNodeDoubleClick() {
         return props.onnodeDoubleClick
@@ -100,6 +110,7 @@
         host,
         mounted,
         {
+          policy: () => props.interactive ?? {},
           onSelectionChange: (selection) => select(mounted, selection),
           onViewportChange: (viewport) => props.onviewportChange?.(viewport)
         },

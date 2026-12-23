@@ -1,7 +1,7 @@
 {
   "provenance": {
     "repository": "https://github.com/kwitosse/graphspotlight",
-    "revision": "sha256:8efb7d9ba110805a55bfa5bb394ae978a9893fd1f0283395041d5e4f0d5c31cd",
+    "revision": "sha256:c2823ae6ba92b1359fa9b387db61805f04ddcb9d4149f39f73d5403319a9e440",
     "visibility": "Public source repository.",
     "license": "MIT",
     "licensePath": "graph-library/LICENSE",
@@ -32,12 +32,12 @@
       "id": "graph-library/docs/concepts/accessibility-and-input.md",
       "title": "Accessibility and input",
       "category": "concepts",
-      "bytes": 13532,
-      "sha256": "f8490b752f7d3bf8a55620d724df6dee538dd3699a1c9757d5db8d778a2c69d6",
+      "bytes": 13770,
+      "sha256": "2d6632b11c4d57e959d505bdd948a40115f259f3d33e7821c2eadf48f5a1837a",
       "exclusions": {
         "external": 1,
         "unsupported": 0,
-        "outsideCurated": 7
+        "outsideCurated": 8
       }
     },
     {
@@ -128,11 +128,11 @@
       "id": "graph-library/docs/getting-started/index.md",
       "title": "Getting started",
       "category": "getting-started",
-      "bytes": 3025,
-      "sha256": "13329294d06fe91117f5991b16f35f53a4f9eb63d13bb9238346136a1a655110",
+      "bytes": 3113,
+      "sha256": "d3d2b740843e82fd779075578b9076aee5409ac8c9730fce9b50a83b2b5b994e",
       "exclusions": {
         "external": 0,
-        "unsupported": 2,
+        "unsupported": 3,
         "outsideCurated": 14
       }
     },

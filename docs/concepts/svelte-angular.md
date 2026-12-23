@@ -36,6 +36,10 @@ Both components include [a hidden list of the nodes and edges](./accessibility-a
 for keyboard and screen reader users. Set `itemList` to translate its texts or
 to turn it off.
 
+Both also accept `tooltip`, `highlightNeighbors`, `cursorFeedback` and
+`interactive`, for example `{ wheelAction: 'page' }`. See
+[hover and mouse wheel](react.md#hover-and-mouse-wheel).
+
 For a Worker layout, pass a `createLayout` factory. Each binding cancels an
 unfinished run and disposes its factory-created layout when the inputs change
 or the component unmounts.

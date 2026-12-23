@@ -68,7 +68,9 @@ It uses a structural host interface and has no engine or React dependency.
 Optional `onClick` and `onDragEnd` callbacks support app-owned status UI.
 
 See [interaction concepts](../../docs/concepts/interactions.md) and the vanilla
-interaction example. Keyboard controls, menus and tooltips remain app-owned.
+interaction example. Keyboard controls and menus remain app-owned. A simple
+tooltip and neighbor highlighting are built in as `tooltip` and
+`highlightNeighbors`.
 
 ## Programmatic Highlight
 
@@ -516,6 +518,8 @@ and React's `<Graph interactive={...}>`.
   set `nodeBounds: 'visual'` to use declared custom Canvas visual bounds. Where
   the renderer provides no footprint, the measured body remains authoritative.
   This does not measure arbitrary HTML or text.
+- `wheelAction` defaults to `'zoom'`. `'pan'` moves the graph and `'page'` lets the
+  page scroll. Pinching and Ctrl or Command with the wheel zoom in every mode.
 - `wheelLineHeightPx` defaults to 16. It affects line-mode wheel units only.
   `doubleClickZoomDurationMs` defaults to 0; a positive duration uses the
   engine's camera animation, which honors reduced-motion preference.

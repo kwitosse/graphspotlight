@@ -51,8 +51,12 @@ const engine = createGraphEngine<Service>({ graph, renderer })
 
 ## Highlight the neighbors of a node
 
-Give the graph the nodes and edges to highlight. Everything else is dimmed while
-a highlight is set.
+To highlight neighbors while the pointer is over a node, set `highlightNeighbors`
+on `<Graph>` or in `attachGraphInput`. See
+[hover and mouse wheel](../concepts/react.md#hover-and-mouse-wheel).
+
+To highlight them after a click, give the graph the nodes and edges. Everything
+else is dimmed while a highlight is set.
 
 ```tsx
 import { useState } from 'react'
@@ -195,8 +199,7 @@ With an engine, `createGraphPositionMemory` does the same work. See
 
 ## Switch to dark mode
 
-Pass another theme. A new theme rebuilds the view, so add
-`graphUpdatePolicy="preserve"` to keep the camera, dragged nodes and selection:
+Pass another theme. The camera, dragged nodes and selection stay as they are:
 
 ```tsx
 import { Graph } from '@graphspotlight/react'
@@ -207,14 +210,14 @@ import {
 
 ;<Graph
   graph={graph}
-  graphUpdatePolicy="preserve"
   theme={dark ? GRAPHORA_DARK_THEME : GRAPHORA_LIGHT_THEME}
   style={{ height: 400 }}
 />
 ```
 
-With an engine, pass `theme` to `createGraphEngine` and create a new engine to
-change it. The built-in label color for highlighted nodes suits a light
+With an engine, call `engine.setTheme(theme)`.
+
+The built-in label color for highlighted nodes suits a light
 background. If you highlight nodes in dark mode, set a brighter one and keep the
 object outside the component:
 

@@ -1,0 +1,109 @@
+import { useState } from 'react'
+import { createCircularLayout } from '@graphspotlight/layouts'
+import {
+  Graph,
+  type GraphInteractionOptions,
+  type GraphTooltipItem,
+  type GraphTooltipRender
+} from '@graphspotlight/react'
+
+interface Service {
+  team: string
+}
+
+const graph = {
+  nodes: [
+    { id: 'gateway', label: 'Gateway', data: { team: 'Platform' } },
+    { id: 'orders', label: 'Orders', data: { team: 'Shop' } },
+    { id: 'payments', label: 'Payments', data: { team: 'Finance' } },
+    { id: 'stock', label: 'Stock', data: { team: 'Shop' } },
+    { id: 'mail', label: 'Mail', data: { team: 'Platform' } }
+  ],
+  edges: [
+    { source: 'gateway', target: 'orders', label: 'HTTP' },
+    { source: 'orders', target: 'payments', label: 'HTTP' },
+    { source: 'orders', target: 'stock', label: 'gRPC' },
+    { source: 'payments', target: 'mail', label: 'Queue' }
+  ]
+}
+
+const describe: GraphTooltipRender<Service> = (
+  item: GraphTooltipItem<Service>
+) => {
+  if (item.type === 'edge:tooltip')
+    return `${item.edge.sourceId} calls ${item.edge.targetId}`
+  return (
+    <>
+      <strong>{item.node.label}</strong>
+      <br />
+      Team: {item.node.data?.team}
+    </>
+  )
+}
+
+export function ServiceExplorer() {
+  const [wheelAction, setWheelAction] =
+    useState<GraphInteractionOptions['wheelAction']>('page')
+  const [ownTooltip, setOwnTooltip] = useState(true)
+  const [neighbors, setNeighbors] = useState(true)
+  const [dark, setDark] = useState(false)
+
+  return (
+    <>
+      <label>
+        Mouse wheel{' '}
+        <select
+          value={wheelAction}
+          onChange={(event) =>
+            setWheelAction(event.target.value as typeof wheelAction)
+          }
+        >
+          <option value="page">scrolls the page</option>
+          <option value="pan">moves the graph</option>
+          <option value="zoom">zooms the graph</option>
+        </select>
+      </label>{' '}
+      <label>
+        <input
+          type="checkbox"
+          checked={neighbors}
+          onChange={(event) => setNeighbors(event.target.checked)}
+        />{' '}
+        Highlight neighbors
+      </label>{' '}
+      <label>
+        <input
+          type="checkbox"
+          checked={ownTooltip}
+          onChange={(event) => setOwnTooltip(event.target.checked)}
+        />{' '}
+        Show the team in the tooltip
+      </label>{' '}
+      <label>
+        <input
+          type="checkbox"
+          checked={dark}
+          onChange={(event) => setDark(event.target.checked)}
+        />{' '}
+        Dark background
+      </label>
+      {/* The inline layout and theme keep zoom, selection and moved nodes. */}
+      <Graph<Service>
+        graph={graph}
+        layout={createCircularLayout({ radius: 120 })}
+        fitToViewOnLayout={{ padding: 40, extent: 'rendered' }}
+        theme={
+          dark
+            ? { backgroundColor: '#0f172a', label: { fill: '#f8fafc' } }
+            : { backgroundColor: '#ffffff' }
+        }
+        interactive={{ wheelAction }}
+        highlightNeighbors={neighbors}
+        cursorFeedback
+        tooltip={ownTooltip ? describe : true}
+        ariaLabel="Services"
+        style={{ width: '100%', height: 360 }}
+      />
+    </>
+  )
+}

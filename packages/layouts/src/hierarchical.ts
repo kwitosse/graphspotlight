@@ -58,6 +58,10 @@ export class HierarchicalLayout<
     this.options = normalizeHierarchicalLayoutOptions(options)
   }
 
+  get configurationKey(): string {
+    return JSON.stringify(this.options)
+  }
+
   run(
     snapshot: LayoutInput<NodeData, EdgeData>,
     context?: LayoutRunContext

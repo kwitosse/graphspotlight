@@ -1193,7 +1193,7 @@ describe('Graph React wrapper', () => {
     await update(theme)
     expect(api.getEngine()).toBe(engine)
     await update({ backgroundColor: '#0f172a' })
-    expect(api.getEngine()).not.toBe(engine)
+    expect(api.getEngine()).toBe(engine)
     await act(async () => mounted.root.unmount())
   })
 
@@ -1215,8 +1215,7 @@ describe('Graph React wrapper', () => {
           graph,
           graphUpdatePolicy: 'preserve',
           viewport,
-          theme: { backgroundColor: '#f8fafc' },
-          rendererFactory: mounted.rendererFactory
+          rendererFactory: () => mockRenderer<TestNodeData>()
         })
       )
     })
@@ -1454,6 +1453,11 @@ function testContainer(): HTMLDivElement {
   return {
     clientWidth: 640,
     clientHeight: 480,
+    style: {
+      getPropertyValue: () => '',
+      getPropertyPriority: () => '',
+      setProperty: vi.fn()
+    },
     getBoundingClientRect: () => ({
       left: 0,
       top: 0,

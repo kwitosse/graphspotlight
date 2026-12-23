@@ -148,8 +148,26 @@ export type {
   FitNodeInput
 } from './pan-zoom.js'
 
-export { attachGraphInput, handleGraphPointerDown } from './dom.js'
+export {
+  attachGraphInput,
+  handleGraphPointerDown,
+  handleGraphWheel
+} from './dom.js'
 export type { GraphDomInputHandle, GraphDomInputOptions } from './dom.js'
+export {
+  createGraphHoverEffects,
+  defaultGraphTooltip,
+  placeGraphTooltip,
+  styleGraphTooltip
+} from './hover-effects.js'
+export type {
+  GraphHoverEffectHost,
+  GraphHoverEffectHooks,
+  GraphHoverEffectOptions,
+  GraphHoverEffects,
+  GraphTooltipContent,
+  GraphTooltipItem
+} from './hover-effects.js'
 export { createGraphSourceUpdates } from './graph-source-updates.js'
 export type {
   GraphSourceUpdateHost,

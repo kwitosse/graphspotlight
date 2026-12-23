@@ -169,7 +169,10 @@ setting. [W3C guidance for Animation from Interactions](https://www.w3.org/WAI/W
 ## Context menus and tooltips
 
 `@graphspotlight/interactions` creates context-menu and tooltip intent payloads from
-renderer pick results. Applications render the actual UI.
+renderer pick results. Applications render the actual UI. The optional
+[built-in tooltip](./interactions.md#tooltips) also appears for the item focused in
+the built-in item list. Touch and screen reader users do not
+get it, so show important details elsewhere too, for example in a detail panel.
 
 Use semantic DOM where helpful:
 
