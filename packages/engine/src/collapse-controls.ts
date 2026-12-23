@@ -7,7 +7,11 @@ import {
 } from '@graphspotlight/renderer'
 import { groupRectangles } from './group-layer.js'
 import { groupViewNodeId } from './grouped-view.js'
-import { getTreeBranches, type GraphTreeBranch } from './tree-collapse.js'
+import {
+  getTreeBranches,
+  type GraphTreeBranch,
+  type GraphTreeTraversal
+} from './tree-collapse.js'
 import type { GraphViewSnapshot } from './view.js'
 
 interface CollapseControl<Id> {
@@ -194,6 +198,8 @@ export function createTreeControlLayer<N = unknown, E = unknown>(options: {
   readonly id?: string
   readonly snapshot: () => GraphSnapshot<N, E>
   readonly collapsedNodeIds: () => readonly GraphId[]
+  /** Which way the edges point. Defaults to `outgoing`, parent to child. */
+  readonly traversal?: GraphTreeTraversal
   readonly onToggle: (nodeId: GraphId) => void
 }): HtmlGraphLayer<N, E> {
   let source: { nodes: unknown; edges: unknown; collapsed: unknown } | undefined
@@ -211,10 +217,9 @@ export function createTreeControlLayer<N = unknown, E = unknown>(options: {
       ) {
         source = { nodes, edges, collapsed }
         branches = new Map(
-          getTreeBranches(snapshot, collapsed).map((branch) => [
-            branch.key,
-            branch
-          ])
+          getTreeBranches(snapshot, collapsed, options.traversal).map(
+            (branch) => [branch.key, branch]
+          )
         )
       }
       for (const node of layer.snapshot.nodes) {

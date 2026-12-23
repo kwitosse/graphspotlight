@@ -29,7 +29,11 @@ import {
 } from './structure.js'
 export type { GraphGroupBackground, GraphStructureProps } from './structure.js'
 
-import { GraphViewContext, graphViewInternals } from './view.js'
+import {
+  GraphViewContext,
+  graphViewInternals,
+  reportMissingLayers
+} from './view.js'
 export { useGraphView } from './view.js'
 
 export { GraphControls, GraphMinimap, GraphPanel } from './controls.js'
@@ -943,8 +947,8 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
   // An image cannot contain controls.
   const hasControls =
     hasChildren ||
-    props.collapsible === true ||
-    (props.groups !== undefined && props.collapseControls !== false)
+    ((Boolean(props.collapsible) || props.groups !== undefined) &&
+      props.collapseControls !== false)
   const surface = {
     ref: containerRef,
     role: props.role ?? (hasItemList || hasControls ? 'group' : 'img'),
@@ -1267,7 +1271,9 @@ function createGraphRef<NodeData, EdgeData>(
       return runtime && (layersOf(runtime.renderer) as MinimapLayerRegistrar)
     },
     onViewportChange: (viewport) =>
-      latestPropsRef.current.onViewportChange?.(viewport)
+      latestPropsRef.current.onViewportChange?.(viewport),
+    reportMissingLayers: (feature) =>
+      reportMissingLayers(feature, latestPropsRef.current.onError)
   })
   selectionProposals.set(view, (selection) => {
     const runtime = runtimeRef.current

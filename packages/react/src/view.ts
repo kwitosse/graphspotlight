@@ -9,6 +9,7 @@ export interface GraphViewInternals {
   /** Null when a custom renderer does not support layers. */
   readonly layers: MinimapLayerRegistrar | null
   onViewportChange(viewport: ViewportState): void
+  reportMissingLayers(feature: string): void
 }
 
 export const graphViewInternals = new WeakMap<object, GraphViewInternals>()
@@ -27,4 +28,16 @@ export function useGraphView<
     NodeData,
     EdgeData
   > | null
+}
+
+/** Without `onError`, the message goes to the console and the graph stays. */
+export function reportMissingLayers(
+  feature: string,
+  onError: ((error: unknown) => void) | undefined
+): void {
+  const error = new Error(
+    `${feature} needs the Canvas renderer. This renderer has no layers.`
+  )
+  if (onError) onError(error)
+  else console.warn(error.message)
 }

@@ -136,7 +136,7 @@ export {
   createTreeControlLayer
 } from './collapse-controls.js'
 export { createTreeCollapseFilter, getTreeBranches } from './tree-collapse.js'
-export type { GraphTreeBranch } from './tree-collapse.js'
+export type { GraphTreeBranch, GraphTreeTraversal } from './tree-collapse.js'
 export type {
   GraphViewGrouping,
   GraphViewGroup,

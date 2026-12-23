@@ -1,6 +1,7 @@
 import * as React from 'react'
 import {
   installGraphExtension,
+  type GraphEngine,
   type GraphEngineFitOptions
 } from '@graphspotlight/engine'
 import {
@@ -75,10 +76,17 @@ export interface GraphControlsProps extends Omit<GraphPanelProps, 'position'> {
 }
 
 const ZOOM_STEP = 1.3
-const DEFAULT_FIT: GraphEngineFitOptions = {
-  padding: 24,
-  extent: 'rendered',
-  maxZoom: 1.25
+/** The boxes of open groups reach past their nodes and need more room. */
+function defaultFit(engine: GraphEngine): GraphEngineFitOptions {
+  const { width, height } = engine.getViewport()
+  const hasBoxes = engine
+    .viewSnapshot()
+    .groups?.some((group) => !group.collapsed)
+  return {
+    padding: Math.min(hasBoxes ? 80 : 24, Math.min(width, height) / 4),
+    extent: 'rendered',
+    maxZoom: 1.25
+  }
 }
 const ICONS = {
   zoomIn: 'M8 3v10M3 8h10',
@@ -96,7 +104,7 @@ export function GraphControls({
   orientation = 'vertical',
   showZoom = true,
   showFitToView = true,
-  fitOptions = DEFAULT_FIT,
+  fitOptions,
   labels,
   className,
   style,
@@ -209,7 +217,7 @@ export function GraphControls({
         ),
       showFitToView &&
         button('fitToView', labels?.fitToView ?? 'Show whole graph', () =>
-          view.fitToView(fitOptions)
+          view.fitToView(fitOptions ?? defaultFit(engine))
         ),
       children
     )
@@ -243,8 +251,8 @@ const DEFAULT_APPEARANCE: MinimapAppearance = { nodeMode: 'graph' }
 
 /**
  * A small overview with the visible area. People drag in it to move the
- * camera. Put it inside `Graph`. It needs a renderer with layers, as all
- * GraphSpotlight renderers have.
+ * camera. Put it inside `Graph`. It needs the Canvas renderer and reports an
+ * error to `onError` with the WebGL renderer.
  */
 export function GraphMinimap<NodeData = unknown, EdgeData = unknown>({
   view: viewProp,
@@ -265,7 +273,11 @@ export function GraphMinimap<NodeData = unknown, EdgeData = unknown>({
   React.useEffect(() => {
     const engine = view?.getEngine()
     const internals = view && graphViewInternals.get(view)
-    if (!engine || !internals?.layers || !host) return
+    if (!engine || !internals || !host) return
+    if (!internals.layers) {
+      internals.reportMissingLayers('GraphMinimap')
+      return
+    }
     const plugin = createMinimapPlugin<NodeData, EdgeData>({
       renderer: internals.layers,
       container: host,

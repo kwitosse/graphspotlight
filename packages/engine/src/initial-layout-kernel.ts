@@ -7,9 +7,12 @@ import {
 } from '@graphspotlight/layouts'
 import type { GraphViewGroupSnapshot } from './grouped-view.js'
 
-// Room around a node for its body and label, and between two groups.
-const NODE_ROOM = { x: 44, y: 34 }
-const GROUP_GAP = 36
+// Room around a node for its body and the label below it.
+const NODE_ROOM = { x: 44, y: 44 }
+// Room around the members of a group for its box, its name and a gap. The box
+// grows with every level of groups inside it.
+const GROUP_ROOM = { x: 52, y: 56 }
+const LEVEL_ROOM = 26
 const MAX_PASSES = 60
 // Comparing all pairs would block the page for larger graphs.
 const MAX_UNITS = 400
@@ -62,6 +65,8 @@ function withHubs<N, E>(
 }
 
 interface Unit {
+  /** Levels of groups inside, 0 for a single node. */
+  readonly levels: number
   readonly members: LayoutNodePosition[]
   left: number
   right: number
@@ -85,11 +90,13 @@ function arrangeGroups(
   const taken = new Set<string>()
   const unit = (
     members: LayoutNodePosition[],
-    room: { x: number; y: number }
-  ) => {
+    room: { x: number; y: number },
+    levels = 0
+  ): Unit => {
     const xs = members.map(({ position }) => position.x)
     const ys = members.map(({ position }) => position.y)
     return {
+      levels,
       members,
       left: Math.min(...xs) - room.x,
       right: Math.max(...xs) + room.x,
@@ -119,11 +126,10 @@ function arrangeGroups(
         separate(units)
         const members = units.flatMap((item) => item.members)
         if (members.length === 0) return []
-        const nested = units.some((item) => item.members.length > 1)
-        const extra = GROUP_GAP * (nested ? 1 : 0.5)
-        return [
-          unit(members, { x: NODE_ROOM.x + extra, y: NODE_ROOM.y + extra })
-        ]
+        const levels = 1 + Math.max(...units.map((item) => item.levels))
+        const extra = LEVEL_ROOM * (levels - 1)
+        const room = { x: GROUP_ROOM.x + extra, y: GROUP_ROOM.y + extra }
+        return [unit(members, room, levels)]
       })
   const units = inside(undefined)
   separate([...units, ...[...positions.keys()].flatMap(single)])
@@ -153,7 +159,7 @@ function separate(units: readonly Unit[]): void {
         const a = units[i]!,
           b = units[j]!
         // Only groups are kept apart. The simulation already spaced the nodes.
-        if (a.members.length === 1 && b.members.length === 1) continue
+        if (a.levels === 0 && b.levels === 0) continue
         const x = Math.min(a.right, b.right) - Math.max(a.left, b.left)
         const y = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top)
         if (x <= 0.5 || y <= 0.5) continue

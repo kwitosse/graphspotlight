@@ -6,11 +6,14 @@ import {
   createTreeCollapseFilter,
   createTreeControlLayer,
   type GraphEngine,
+  type GraphTreeTraversal,
   type GraphViewFilter,
   type GraphViewGroup,
   type GraphViewGrouping
 } from '@graphspotlight/engine'
 import type { MinimapLayerRegistrar } from '@graphspotlight/layer-minimap'
+
+import { reportMissingLayers } from './view.js'
 
 export interface GraphGroupBackground {
   /** Room around the members in graph units. Defaults to 28. */
@@ -38,11 +41,12 @@ export interface GraphStructureProps<NodeData = unknown, EdgeData = unknown> {
   /** The boxes behind open groups. `false` draws none. */
   readonly groupBackground?: false | GraphGroupBackground
   /**
-   * Lets people close the branches of a tree. Edges point from parent to
-   * child. Every node with children gets a button. A `layout` that you pass
-   * runs again after each change, and the node that was pressed stays in place.
+   * Lets people close the branches of a tree. Every node with children gets a
+   * button. `true` means that edges point from parent to child. Use `incoming`
+   * when they point from child to parent. A `layout` that you pass runs again
+   * after each change, and the node that was pressed stays in place.
    */
-  readonly collapsible?: boolean
+  readonly collapsible?: boolean | GraphTreeTraversal
   /** Nodes whose branches are closed. Update it in `onCollapsedNodesChange`. */
   readonly collapsedNodeIds?: readonly GraphId[]
   /** Nodes that are closed at first when the graph keeps track itself. */
@@ -132,6 +136,10 @@ function useCollapsed<Id extends GraphId>(
   return [ids, toggle]
 }
 
+const traversalOf = (
+  collapsible: GraphStructureProps['collapsible']
+): GraphTreeTraversal => (collapsible === 'incoming' ? 'incoming' : 'outgoing')
+
 export function useGraphStructure<NodeData, EdgeData>(
   props: GraphStructureProps<NodeData, EdgeData>
 ): GraphStructure<NodeData, EdgeData> {
@@ -147,6 +155,7 @@ export function useGraphStructure<NodeData, EdgeData>(
     props.onCollapsedNodesChange
   )
   const collapsedNodeIds = props.collapsible ? collapsedNodes : null
+  const traversal = traversalOf(props.collapsible)
   const viewGroups = React.useMemo(() => {
     if (groups === undefined) return undefined
     // A group that is gone can stay in the app's list of closed groups.
@@ -162,9 +171,11 @@ export function useGraphStructure<NodeData, EdgeData>(
         ? props.viewFilters
         : [
             ...(props.viewFilters ?? NONE),
-            createTreeCollapseFilter<NodeData, EdgeData>(collapsedNodeIds)
+            createTreeCollapseFilter<NodeData, EdgeData>(collapsedNodeIds, {
+              traversal
+            })
           ],
-    [props.viewFilters, collapsedNodeIds]
+    [props.viewFilters, collapsedNodeIds, traversal]
   )
   return { viewGroups, viewFilters, collapsedNodeIds, toggleGroup, toggleNode }
 }
@@ -175,7 +186,9 @@ export function useStructureLayers<NodeData, EdgeData>(
     readonly engine: GraphEngine<NodeData, EdgeData>
     readonly layers: MinimapLayerRegistrar<NodeData, EdgeData> | null
   } | null,
-  props: GraphStructureProps<NodeData, EdgeData>,
+  props: GraphStructureProps<NodeData, EdgeData> & {
+    readonly onError?: (error: unknown) => void
+  },
   structure: GraphStructure<NodeData, EdgeData>,
   engineKey: readonly unknown[]
 ): void {
@@ -184,6 +197,14 @@ export function useStructureLayers<NodeData, EdgeData>(
   const background = groupBackground === false ? null : (groupBackground ?? {})
   const { padding = 28, nestedPadding = 24, fill, stroke } = background ?? {}
   const hasGroups = structure.viewGroups !== undefined
+  const needsLayers =
+    (hasGroups && (background !== null || collapseControls)) ||
+    (collapsedNodeIds !== null && collapseControls)
+  React.useEffect(() => {
+    const host = getHost()
+    if (needsLayers && host && !host.layers)
+      reportMissingLayers('Drawing groups and collapse buttons', props.onError)
+  }, [...engineKey, needsLayers])
   const drawsGroups = background !== null
   React.useEffect(() => {
     const host = getHost()
@@ -228,6 +249,7 @@ export function useStructureLayers<NodeData, EdgeData>(
 
   const latestCollapsed = React.useRef(collapsedNodeIds ?? NONE)
   latestCollapsed.current = collapsedNodeIds ?? NONE
+  const traversal = traversalOf(props.collapsible)
   const hasTreeControls = collapsedNodeIds !== null && collapseControls
   React.useEffect(() => {
     const host = getHost()
@@ -236,9 +258,10 @@ export function useStructureLayers<NodeData, EdgeData>(
       createTreeControlLayer<NodeData, EdgeData>({
         snapshot: () => host.engine.snapshot(),
         collapsedNodeIds: () => latestCollapsed.current,
-        onToggle: toggleNode
+        onToggle: toggleNode,
+        traversal
       })
     )
     return () => handle.dispose()
-  }, [...engineKey, hasTreeControls])
+  }, [...engineKey, hasTreeControls, traversal])
 }

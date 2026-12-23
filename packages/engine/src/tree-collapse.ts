@@ -16,6 +16,9 @@ export interface GraphTreeBranch {
   readonly hiddenCount: number
 }
 
+/** `outgoing`: edges point from parent to child. `incoming`: the reverse. */
+export type GraphTreeTraversal = 'outgoing' | 'incoming'
+
 interface TreeNodes {
   readonly nodes: readonly GraphNode[]
   readonly edges: readonly GraphEdge[]
@@ -45,15 +48,22 @@ function walk(
   return seen
 }
 
-function readTree({ nodes, edges }: TreeNodes): TreeShape {
+function readTree(
+  { nodes, edges }: TreeNodes,
+  traversal: GraphTreeTraversal
+): TreeShape {
   const children = new Map<string, string[]>()
   const hasParent = new Set<string>()
-  for (const { sourceKey, targetKey } of edges) {
-    if (sourceKey === targetKey) continue
-    const known = children.get(sourceKey)
-    if (known) known.push(targetKey)
-    else children.set(sourceKey, [targetKey])
-    hasParent.add(targetKey)
+  for (const edge of edges) {
+    const [parent, child] =
+      traversal === 'incoming'
+        ? [edge.targetKey, edge.sourceKey]
+        : [edge.sourceKey, edge.targetKey]
+    if (parent === child) continue
+    const known = children.get(parent)
+    if (known) known.push(child)
+    else children.set(parent, [child])
+    hasParent.add(child)
   }
   const roots = nodes.flatMap(({ key }) => (hasParent.has(key) ? [] : key))
   // Nodes on a cycle have no root. The first of them stands in for it.
@@ -69,16 +79,19 @@ function readTree({ nodes, edges }: TreeNodes): TreeShape {
 const keysOf = (ids: Iterable<GraphId>) => new Set(Array.from(ids, String))
 
 /**
- * Hides everything below the given nodes. Edges point from parent to child. A
- * node with several parents stays visible while one of them is open and
- * visible.
+ * Hides everything below the given nodes. Edges point from parent to child
+ * unless `traversal` is `incoming`. A node with several parents stays visible
+ * while one of them is open and visible.
  */
 export function createTreeCollapseFilter<
   NodeData = unknown,
   EdgeData = unknown
 >(
   collapsedNodeIds: Iterable<GraphId>,
-  id = 'graphora-tree-collapse'
+  {
+    traversal = 'outgoing',
+    id = 'graphora-tree-collapse'
+  }: { readonly traversal?: GraphTreeTraversal; readonly id?: string } = {}
 ): GraphViewFilter<NodeData, EdgeData> {
   const closed = keysOf(collapsedNodeIds)
   let source: readonly unknown[] | undefined
@@ -90,7 +103,7 @@ export function createTreeCollapseFilter<
     enabled: closed.size > 0,
     predicate(node, context) {
       if (source !== context.nodes || version !== context.sourceVersion) {
-        const { roots, children } = readTree(context)
+        const { roots, children } = readTree(context, traversal)
         visible = walk(roots, children, new Set(), closed)
         source = context.nodes
         version = context.sourceVersion
@@ -103,9 +116,10 @@ export function createTreeCollapseFilter<
 /** Every node with children in source order, open or closed. */
 export function getTreeBranches(
   snapshot: Pick<GraphSnapshot, 'nodes' | 'edges'>,
-  collapsedNodeIds: Iterable<GraphId> = []
+  collapsedNodeIds: Iterable<GraphId> = [],
+  traversal: GraphTreeTraversal = 'outgoing'
 ): readonly GraphTreeBranch[] {
-  const { roots, children } = readTree(snapshot)
+  const { roots, children } = readTree(snapshot, traversal)
   const closed = keysOf(collapsedNodeIds)
   const visible = walk(roots, children, new Set(), closed)
   return snapshot.nodes.flatMap(({ id, key, label }) => {
