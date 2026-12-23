@@ -5,8 +5,15 @@ import { findingsOf, linksOf } from './insights'
 import { readPlace, writePlace, type Place } from './link'
 import { PackageGraph, type StageHandle, type Tone } from './package-graph'
 import { Details, Overview, type Focus } from './panel'
-import { createRegistry, RegistryError } from './registry'
-import { resolveTree, type Progress, type Tree } from './resolve'
+import { ProjectDialog } from './project-dialog'
+import { MAX_CHARACTERS } from './project'
+import { createRegistry, RegistryError, type Manifest } from './registry'
+import {
+  resolveProject,
+  resolveTree,
+  type Progress,
+  type Tree
+} from './resolve'
 import { sampleDate, sampleTree } from './sample'
 import { Search } from './search'
 
@@ -16,31 +23,31 @@ interface Loading extends Progress {
   name: string
 }
 interface Failure {
-  place: Place
   text: string
-  canRetry: boolean
+  retry: (() => void) | null
 }
 interface Shown {
   tree: Tree
-  isSample: boolean
+  /** Only a tree from npm has a link. A project can hold private names. */
+  from: 'sample' | 'npm' | 'project'
 }
+const sample: Shown = { tree: sampleTree, from: 'sample' }
 
 export function App() {
-  const [shown, setShown] = useState<Shown>({
-    tree: sampleTree,
-    isSample: true
-  })
+  const [shown, setShown] = useState<Shown>(sample)
   const [loading, setLoading] = useState<Loading | null>(null)
   const [failed, setFailed] = useState<Failure | null>(null)
   const [selected, setSelected] = useState<string | null>(null)
   const [focus, setFocus] = useState<Focus | null>(null)
   const [copied, setCopied] = useState<string | null>(null)
+  const [projectText, setProjectText] = useState<string | null>(null)
+  const project = useRef<Shown | null>(null)
   const stage = useRef<StageHandle>(null)
   const panel = useRef<HTMLElement>(null)
   const running = useRef<AbortController | null>(null)
   const dark = useDarkMode()
 
-  const { tree, isSample } = shown
+  const { tree, from } = shown
   const root = tree.packages[0]!
   const links = useMemo(() => linksOf(tree), [tree])
   const tones = useMemo(() => tonesOf(tree), [tree])
@@ -65,7 +72,7 @@ export function App() {
       const show = next.packages.some(({ id }) => id === place.show)
         ? place.show
         : null
-      setShown({ tree: next, isSample: false })
+      setShown({ tree: next, from: 'npm' })
       setSelected(show)
       setFocus(null)
       if (remember) {
@@ -75,11 +82,43 @@ export function App() {
     } catch (error) {
       if (!signal.aborted)
         setFailed({
-          place,
           text: explain(error, place),
-          canRetry: !(
+          retry:
             error instanceof RegistryError && error.kind === 'missing'
-          )
+              ? null
+              : () => void load(place, remember)
+        })
+    }
+    if (!signal.aborted) setLoading(null)
+  }, [])
+
+  const loadProject = useCallback(async (manifest: Manifest) => {
+    running.current?.abort()
+    const controller = new AbortController()
+    running.current = controller
+    const { signal } = controller
+    setFailed(null)
+    setLoading({ name: 'your packages', found: 1, read: 0 })
+    try {
+      const next = await resolveProject(registry, manifest, {
+        signal,
+        onProgress: (progress) => {
+          if (!signal.aborted)
+            setLoading({ name: 'your packages', ...progress })
+        }
+      })
+      if (signal.aborted) return
+      project.current = { tree: next, from: 'project' }
+      setShown(project.current)
+      setSelected(null)
+      setFocus(null)
+      // The address stays empty, because people copy it.
+      history.pushState({ project: true }, '', location.pathname)
+    } catch (error) {
+      if (!signal.aborted)
+        setFailed({
+          text: explain(error),
+          retry: () => void loadProject(manifest)
         })
     }
     if (!signal.aborted) setLoading(null)
@@ -93,7 +132,8 @@ export function App() {
       running.current?.abort()
       setLoading(null)
       setFailed(null)
-      setShown({ tree: sampleTree, isSample: true })
+      const isProject = (history.state as { project?: boolean } | null)?.project
+      setShown((isProject && project.current) || sample)
       setSelected(null)
       setFocus(null)
     }
@@ -109,7 +149,7 @@ export function App() {
     (id: string | null) => {
       setSelected(id === root.id ? null : id)
       panel.current?.scrollTo({ top: 0 })
-      if (isSample) return
+      if (from !== 'npm') return
       const show = id === root.id ? null : id
       history.replaceState(
         null,
@@ -117,7 +157,7 @@ export function App() {
         writePlace({ name: root.name, version: root.version, show })
       )
     },
-    [root, isSample]
+    [root, from]
   )
   const open = (name: string, version: string) =>
     void load({ name, version, show: null }, true)
@@ -140,6 +180,13 @@ export function App() {
     setTimeout(() => setCopied(null), 2000)
   }
 
+  async function openFile(file: File | undefined) {
+    if (!file) return
+    // The dialog explains what is wrong with a file that is too large.
+    const part = file.slice(0, MAX_CHARACTERS * 4)
+    setProjectText(await part.text().catch(() => ''))
+  }
+
   function saveImage() {
     const image = stage.current?.toImage()
     if (!image) return
@@ -150,23 +197,49 @@ export function App() {
   }
 
   return (
-    <div className="app">
+    <div
+      className="app"
+      onDragOver={(event) => {
+        if (event.dataTransfer.types.includes('Files')) event.preventDefault()
+      }}
+      onDrop={(event) => {
+        if (!event.dataTransfer.types.includes('Files')) return
+        event.preventDefault()
+        void openFile(event.dataTransfer.files[0])
+      }}
+    >
       <header className="top">
         <h1 className="sr-only">npm dependency explorer</h1>
-        <Search registry={registry} value={root.name} onOpen={open} />
+        <Search
+          registry={registry}
+          value={from === 'project' ? '' : root.name}
+          onOpen={open}
+          onProject={setProjectText}
+        />
         <button
           type="button"
-          className="button primary"
-          disabled={loading !== null}
-          onClick={() => void share()}
+          className="button own"
+          aria-label="Your package.json"
+          onClick={() => setProjectText('')}
         >
-          <span aria-live="polite">{copied ?? 'Share'}</span>
+          <Icon name="file" />
+          <span>Your package.json</span>
         </button>
+        {from !== 'project' && (
+          <button
+            type="button"
+            className="button primary"
+            disabled={loading !== null}
+            onClick={() => void share()}
+          >
+            <span aria-live="polite">{copied ?? 'Share'}</span>
+          </button>
+        )}
       </header>
 
       <main className="stage" aria-busy={loading !== null}>
         <PackageGraph
-          key={tree.root + isSample}
+          key={from + tree.root}
           handle={stage}
           tree={tree}
           links={links}
@@ -227,11 +300,11 @@ export function App() {
               <>
                 <p>{failed!.text}</p>
                 <div>
-                  {failed!.canRetry && (
+                  {failed!.retry && (
                     <button
                       type="button"
                       className="button"
-                      onClick={() => void load(failed!.place, true)}
+                      onClick={failed!.retry}
                     >
                       Try again
                     </button>
@@ -270,12 +343,21 @@ export function App() {
           />
         )}
         <p className="source">
-          {isSample
+          {from === 'sample'
             ? `A saved example from ${sampleDate}. Search for a package to read it from npm.`
             : 'Versions as npm would choose them today, without optional dependencies.'}{' '}
+          {from === 'project' &&
+            'Your file is only in this tab, so there is no link to share.'}{' '}
           Your browser asks registry.npmjs.org directly.
         </p>
       </section>
+      {projectText !== null && (
+        <ProjectDialog
+          start={projectText}
+          onShow={(manifest) => void loadProject(manifest)}
+          onClose={() => setProjectText(null)}
+        />
+      )}
     </div>
   )
 }
@@ -299,12 +381,12 @@ function tonesOf(tree: Tree): Map<string, Tone> {
   return tones.set(tree.root, 'root')
 }
 
-function explain(error: unknown, { name, version }: Place): string {
+function explain(error: unknown, place?: Place): string {
   if (error instanceof RegistryError) {
-    if (error.kind === 'missing')
-      return version === 'latest'
-        ? `npm has no package called ${name}.`
-        : `npm has no version ${version} of ${name}.`
+    if (error.kind === 'missing' && place)
+      return place.version === 'latest'
+        ? `npm has no package called ${place.name}.`
+        : `npm has no version ${place.version} of ${place.name}.`
     if (error.kind === 'busy')
       return 'npm does not answer right now. Try again in a moment.'
     return 'npm could not be reached. Check your connection.'

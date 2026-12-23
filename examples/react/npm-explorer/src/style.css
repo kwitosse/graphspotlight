@@ -45,7 +45,6 @@ body[data-example-id] .chapter-footer {
   grid-area: top;
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: 12px;
   padding: 0 16px;
   border-bottom: 1px solid var(--line);
@@ -59,6 +58,7 @@ body[data-example-id] .chapter-footer {
   gap: 8px;
   min-width: 0;
   max-width: 520px;
+  margin-right: auto;
 }
 .search > svg {
   position: absolute;
@@ -128,6 +128,79 @@ body[data-example-id] .chapter-footer {
 .search-error {
   padding: 10px 12px;
   color: var(--critical-text);
+}
+
+/* Own project */
+.project {
+  width: min(520px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: var(--text);
+  background: var(--raised);
+  box-shadow: var(--shadow);
+}
+.project::backdrop {
+  background: rgb(10 16 32 / 0.45);
+}
+.project h2 {
+  margin-bottom: 14px;
+  font-size: 19px;
+}
+.file {
+  position: relative;
+  overflow: hidden;
+}
+.file input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.file:has(:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.project textarea {
+  display: block;
+  width: 100%;
+  height: min(200px, 26dvh);
+  margin-top: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--control);
+  border-radius: var(--radius);
+  font:
+    13px/1.5 ui-monospace,
+    'SF Mono',
+    Menlo,
+    Consolas,
+    monospace;
+  color: inherit;
+  background: var(--subtle);
+  resize: none;
+}
+.project textarea::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+.problem {
+  margin-top: 8px;
+  color: var(--critical-text);
+}
+.check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+}
+.project .hint {
+  margin-top: 8px;
+}
+.project .actions {
+  margin-top: 16px;
 }
 
 /* Graph */
@@ -451,6 +524,17 @@ a.button {
   }
   .top > .button {
     height: 40px;
+  }
+  .own {
+    width: 40px;
+    padding: 0;
+  }
+  .own span {
+    display: none;
+  }
+  /* Smaller text makes iPhones zoom in. */
+  .project textarea {
+    font-size: 16px;
   }
   .side {
     padding: 16px;

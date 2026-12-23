@@ -91,7 +91,10 @@ export function findingsOf(tree: Tree): Finding[] {
 
 export function licensesOf(tree: Tree): [license: string, ids: string[]][] {
   const groups = Map.groupBy(
-    tree.packages.filter(({ manifest }) => manifest),
+    // Your own project needs no license to be installed.
+    tree.packages.filter(
+      ({ id, manifest }) => manifest && !(tree.isProject && id === tree.root)
+    ),
     ({ manifest }) => manifest!.license
   )
   return [...groups]

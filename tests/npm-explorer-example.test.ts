@@ -20,9 +20,16 @@ import {
 } from '../examples/react/npm-explorer/src/registry'
 import {
   pick,
+  resolveProject,
   resolveTree,
   type Tree
 } from '../examples/react/npm-explorer/src/resolve'
+import {
+  countDirect,
+  manifestOf,
+  readProject,
+  type Project
+} from '../examples/react/npm-explorer/src/project'
 import { ringLayout } from '../examples/react/npm-explorer/src/rings'
 import { sampleTree } from '../examples/react/npm-explorer/src/sample'
 
@@ -330,5 +337,61 @@ describe('npm explorer: links and names', () => {
       version: '1.0.0+b&c'
     })
     expect(readPlace('#other')).toBeNull()
+  })
+})
+
+describe('npm explorer: your own package.json', () => {
+  it('says what is wrong with a file', () => {
+    expect(readProject('{')).toMatch(/not valid JSON/)
+    expect(readProject('null')).toMatch(/no dependencies/)
+    expect(readProject('{"name":"a"}')).toMatch(/no dependencies/)
+    expect(readProject('{"lockfileVersion":3}')).toMatch(/lock file/)
+    expect(readProject(' '.repeat(1_000_001))).toMatch(/too large/)
+  })
+
+  it('asks npm only for names and keeps private packages as gaps', async () => {
+    const { registry, paths } = fakeNpm({
+      lib: { '1.0.0': {}, '2.0.0': {} },
+      tool: { '1.0.0': {} },
+      // A public package that happens to have the name of the project.
+      shop: { '9.0.0': {} }
+    })
+    const project = readProject(
+      JSON.stringify({
+        name: 'shop',
+        version: '9.0.0',
+        description: 'secret plan',
+        scripts: { postinstall: 'secret' },
+        dependencies: {
+          lib: '^1.0.0',
+          '@corp/secret': '^1.0.0',
+          fork: 'git+https://token@example.com/fork.git',
+          '../up': '1',
+          shop: '*'
+        },
+        devDependencies: { tool: '*' }
+      })
+    ) as Project
+    expect(countDirect(manifestOf(project, false))).toBe(5)
+    expect(countDirect(manifestOf(project, true))).toBe(6)
+    const tree = await resolveProject(registry, manifestOf(project, false))
+    expect(tree.root).toBe('shop (package.json)')
+    expect(ids(tree)).toEqual([
+      '../up@1',
+      '@corp/secret@^1.0.0',
+      'fork@git+https://token@example.com/fork.git',
+      'lib@1.0.0',
+      'shop (package.json)',
+      'shop@9.0.0'
+    ])
+    expect(new Set(paths.map((path) => path.replace(/(?<=.)@.*/, '')))).toEqual(
+      new Set(['lib', '@corp/secret', 'shop'])
+    )
+    expect(findingsOf(tree).map(({ id }) => id)).toEqual([
+      'versions',
+      'unknown'
+    ])
+    const all = await resolveProject(registry, manifestOf(project, true))
+    expect(ids(all)).toContain('tool@1.0.0')
   })
 })
