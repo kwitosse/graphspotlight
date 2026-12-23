@@ -306,6 +306,36 @@ describe('collapsible trees', () => {
     })
     expect(visible()).toEqual(['root', 'left'])
   })
+
+  it('leaves the camera alone when the app moves it after the layout', async () => {
+    // Three children make the branch wider, so the layout moves its parent.
+    const more = ['leaf2', 'leaf3']
+    await render({
+      graph: {
+        nodes: [...tree.nodes, ...more.map((id) => ({ id, label: id }))],
+        edges: [
+          ...tree.edges,
+          ...more.map((id) => ({ id, source: 'left', target: id }))
+        ]
+      },
+      layout: createTreeLayout(),
+      collapsible: true,
+      defaultCollapsedNodeIds: ['left']
+    })
+    const engine = ref.current!.getEngine()!
+    const camera = { center: { x: 12, y: 34 }, zoom: 1.5 }
+    const position = () =>
+      engine.viewSnapshot().nodes.find(({ id }) => id === 'left')!.position
+    const before = position()
+    const stop = engine.onLifecycle('layout:completed', () => {
+      engine.setViewport(camera)
+    })
+    await click('left')
+    stop()
+    // The layout moved the pressed node, so the graph would shift the camera.
+    expect(position()).not.toEqual(before)
+    expect(engine.getViewport()).toMatchObject(camera)
+  })
 })
 
 describe('changed props', () => {
