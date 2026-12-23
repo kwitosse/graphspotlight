@@ -131,6 +131,12 @@ export type {
   SavedViewHistory
 } from './saved-view.js'
 export { createGroupBackgroundLayer } from './group-layer.js'
+export {
+  createGroupControlLayer,
+  createTreeControlLayer
+} from './collapse-controls.js'
+export { createTreeCollapseFilter, getTreeBranches } from './tree-collapse.js'
+export type { GraphTreeBranch } from './tree-collapse.js'
 export type {
   GraphViewGrouping,
   GraphViewGroup,

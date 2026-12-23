@@ -4,7 +4,10 @@ import type {
   GraphLayer,
   GraphLayerHandle,
   HtmlGraphLayer,
-  GraphLayerContext
+  GraphLayerContext,
+  ResolvedTheme,
+  ViewportPartial,
+  ViewportState
 } from '@graphspotlight/renderer'
 import {
   createMinimapContent,
@@ -18,13 +21,27 @@ import {
   captureAppearance,
   paintMinimapContent,
   useGraphNodes,
-  type MinimapAppearance
+  type MinimapAppearance,
+  type MinimapPalette
 } from './appearance.js'
 
 export interface MinimapLayerRegistrar<N = unknown, E = unknown> {
   addLayer(layer: GraphLayer<N, E>): GraphLayerHandle
 }
 let instructionSequence = 0
+const HIDDEN_TEXT =
+  'position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;'
+
+function themePalette(theme: ResolvedTheme): MinimapPalette {
+  return {
+    panelBackground: theme.backgroundColor,
+    panelText: theme.label.fill,
+    panelBorder: theme.edge.stroke,
+    background: theme.backgroundColor,
+    edgeStroke: theme.edge.stroke,
+    nodeFill: theme.node.fill
+  }
+}
 export interface MinimapPluginOptions<
   N = unknown,
   E = unknown
@@ -36,6 +53,14 @@ export interface MinimapPluginOptions<
   readonly corner?: 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right'
   readonly margin?: number
   readonly appearance?: MinimapAppearance<N, E>
+  /**
+   * Show only the overview. Leaves out the zoom buttons, keeps the status text
+   * for screen readers, and takes its colors from the graph's theme unless
+   * `appearance.palette` is set. Defaults to false.
+   */
+  readonly compact?: boolean
+  /** Called after people move or zoom the camera with the overview. */
+  readonly onViewportChange?: (viewport: ViewportState) => void
 }
 
 /** The appearance can change before or after installation. */
@@ -115,7 +140,9 @@ export function createMinimapPlugin<N = unknown, E = unknown>(
         margin,
         config,
         () => appearance,
-        mounted
+        mounted,
+        options.compact === true,
+        options.onViewportChange
       )
       const handle = renderer.addLayer(layer)
       scope.onCleanup(() => handle.dispose())
@@ -132,8 +159,16 @@ function createLayer<N, E>(
   margin: number,
   config: MinimapModelOptions,
   getAppearance: () => MinimapAppearance<N, E>,
-  mounted: Set<() => void>
+  mounted: Set<() => void>,
+  compact: boolean,
+  onViewportChange: ((viewport: ViewportState) => void) | undefined
 ): HtmlGraphLayer<N, E> {
+  // The zoom buttons and the status text sit below the overview.
+  const footer = compact ? 0 : 36
+  const moveCamera = (viewport: ViewportPartial) => {
+    const next = engine.setViewport(viewport)
+    onViewportChange?.(next)
+  }
   let draw: ((layer: GraphLayerContext<N, E>) => void) | null = null
   return {
     id: `${id}:surface`,
@@ -158,15 +193,15 @@ function createLayer<N, E>(
       help.id = `graphora-minimap-instructions-${++instructionSequence}`
       help.textContent =
         'Arrow keys pan. Shift moves farther. Plus and minus zoom. Home centers the graph. Drag the overview to navigate.'
-      help.style.cssText =
-        'position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;'
+      help.style.cssText = HIDDEN_TEXT
       canvas.setAttribute('aria-describedby', help.id)
       const status = document.createElement('output')
       status.setAttribute('aria-live', 'polite')
-      status.style.display = 'block'
+      if (compact) status.style.cssText = HIDDEN_TEXT
+      else status.style.display = 'block'
       const controls = document.createElement('div')
       controls.style.cssText = 'display:flex;gap:4px;align-items:center;'
-      panel.append(canvas, help, controls, status)
+      panel.append(canvas, help, ...(compact ? [] : [controls]), status)
       ;(container ?? root).append(panel)
       scope.onCleanup(() => panel.remove())
       const context = canvas.getContext('2d')
@@ -189,6 +224,22 @@ function createLayer<N, E>(
       let revision = 0
       let currentAppearance: MinimapAppearance<N, E> | null = null
       let unsubscribe: (() => void)[] = []
+      let themedFrom: readonly unknown[] = []
+      let themedAppearance: MinimapAppearance<N, E>
+      const themed = (
+        appearance: MinimapAppearance<N, E>,
+        theme: ResolvedTheme
+      ) => {
+        if (!compact) return appearance
+        if (themedFrom[0] !== appearance || themedFrom[1] !== theme) {
+          themedFrom = [appearance, theme]
+          themedAppearance = {
+            ...appearance,
+            palette: { ...themePalette(theme), ...appearance.palette }
+          }
+        }
+        return themedAppearance
+      }
       let gesture: {
         id: number
         offset: Readonly<Point>
@@ -244,7 +295,7 @@ function createLayer<N, E>(
         if (closed || input === null) return
         const world = minimapToWorld(input, point)
         if (world !== null)
-          engine.setViewport({
+          moveCamera({
             center: { x: world.x + offset.x, y: world.y + offset.y }
           })
       }
@@ -261,7 +312,7 @@ function createLayer<N, E>(
       }
       const zoom = (factor: number): void => {
         if (model !== null && !model.empty) {
-          engine.setViewport({ zoom: engine.getViewport().zoom * factor })
+          moveCamera({ zoom: engine.getViewport().zoom * factor })
           announce()
         }
       }
@@ -349,7 +400,7 @@ function createLayer<N, E>(
           ArrowDown: { x: 0, y: stepY }
         }
         if (deltas[key.key])
-          engine.setViewport({
+          moveCamera({
             center: {
               x: viewport.center.x + deltas[key.key].x,
               y: viewport.center.y + deltas[key.key].y
@@ -358,7 +409,7 @@ function createLayer<N, E>(
         else if (key.key === '+' || key.key === '=') zoom(1.2)
         else if (key.key === '-' || key.key === '−') zoom(1 / 1.2)
         else if (key.key === 'Home')
-          engine.setViewport({ center: model.transform!.center })
+          moveCamera({ center: model.transform!.center })
         else return
         key.preventDefault()
         announce()
@@ -392,7 +443,7 @@ function createLayer<N, E>(
           Math.min(
             config.height ?? 140,
             container === undefined
-              ? layer.viewport.height - margin * 2 - 48
+              ? layer.viewport.height - margin * 2 - 12 - footer
               : (config.height ?? 140)
           )
         )
@@ -441,7 +492,7 @@ function createLayer<N, E>(
         canvas.style.width = `${width}px`
         canvas.style.height = `${height}px`
         context.setTransform(ratio, 0, 0, ratio, 0, 0)
-        const appearance = getAppearance()
+        const appearance = themed(getAppearance(), snapshot.theme)
         const palette = appearance.palette
         if (currentAppearance !== appearance) {
           const oldPalette = currentAppearance?.palette
@@ -526,7 +577,7 @@ function createLayer<N, E>(
         canvas.dataset.viewportOutside = String(model.viewportOutside)
         if (container === undefined) {
           root.style.left = `${corner.endsWith('right') ? Math.max(margin, layer.viewport.width - width - margin - 12) : margin}px`
-          root.style.top = `${corner.startsWith('bottom') ? Math.max(margin, layer.viewport.height - height - margin - 48) : margin}px`
+          root.style.top = `${corner.startsWith('bottom') ? Math.max(margin, layer.viewport.height - height - margin - 12 - footer) : margin}px`
         }
         if ((announceChange && gesture === null) || status.textContent === '')
           announce()
