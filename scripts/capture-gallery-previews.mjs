@@ -128,7 +128,11 @@ const recipes = {
       await page.getByRole('slider', { name: 'Traffic' }).fill('150')
     }
   },
-  'react-npm-explorer': { width: 760 },
+  'react-npm-explorer': {
+    width: 760,
+    ready: (page) =>
+      page.addStyleTag({ content: '.tools, .legend { visibility: hidden }' })
+  },
   'vanilla-group-scope': groupScope,
   'react-group-scope': groupScope,
   'vanilla-saved-queries': savedQuery,

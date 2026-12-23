@@ -69,7 +69,9 @@ test('shows a saved tree first, then a searched package', async ({ page }) => {
 
   const search = page.getByRole('combobox', { name: 'Package name' })
   await search.fill('ap')
-  await expect(page.getByRole('option', { name: /app/ })).toBeVisible()
+  await expect(
+    page.getByRole('listbox', { name: 'Packages on npm' }).getByRole('option')
+  ).toHaveCount(1)
   await search.press('ArrowDown')
   await search.press('Enter')
   await expect(graph).toHaveAttribute('aria-label', /app@1\.2\.0: 4 packages/)
@@ -135,7 +137,7 @@ test('fits a phone and works by touch', async ({ browser }) => {
     )
   ).toBe(true)
   await page.getByRole('combobox', { name: 'Package name' }).tap()
-  await page.getByRole('option', { name: /express/ }).tap()
+  await page.getByRole('option', { name: /^express/ }).tap()
   await expect(page.getByRole('alert')).toContainText('express')
   await context.close()
 })
