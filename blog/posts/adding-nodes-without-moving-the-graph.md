@@ -14,7 +14,7 @@ This happens when a changed graph is treated as a new graph: merge the data, run
 Here is the difference on a small made-up service map. Press the button and watch the green edge.
 
 ```demo
-{ "src": "/blog/demos/stable-update/index.html", "title": "The same update with a full layout and with local placement.", "height": 520, "phoneHeight": 800 }
+{ "src": "/blog/demos/stable-update/index.html", "title": "The same update with a full layout and with local placement.", "height": 520, "phoneHeight": 840 }
 ```
 
 ## What a full layout does to an existing picture

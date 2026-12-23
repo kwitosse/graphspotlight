@@ -222,8 +222,13 @@ async function createRenderer(source, images) {
       `<button type="button" data-copy hidden>Copy<span class="sr-only"> ${escapeHtml(title ?? 'code')}</span></button></div>${pre}</div>\n`
     )
   }
-  md.renderer.rules.table_open = () =>
-    '<div class="post-table" role="region" aria-label="Table" tabindex="0"><table>\n'
+  // Several tables in one post need different names.
+  md.renderer.rules.table_open = (tokens, index) => {
+    const number = tokens
+      .slice(0, index + 1)
+      .filter(({ type }) => type === 'table_open').length
+    return `<div class="post-table" role="region" aria-label="Table ${number}" tabindex="0"><table>\n`
+  }
   md.renderer.rules.table_close = () => '</table></div>\n'
   // A picture on its own line is a figure, not a paragraph.
   md.core.ruler.push('blog-figures', ({ tokens }) => {
