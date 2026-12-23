@@ -10,6 +10,10 @@ import type { EngineState } from './engine-state.js'
 // The rendered fit needs room for this padding on both sides.
 const FIT_PADDING = 24
 
+// Kept after loading, because a repeated import() finishes a task later. A host
+// that rebuilds its engine on every render would then restart without end.
+let kernel: typeof import('./initial-layout-kernel.js') | undefined
+
 /**
  * Starts a deterministic force layout when nothing has placed the nodes yet.
  * Without positions, every node is drawn at the origin and the graph looks
@@ -34,9 +38,10 @@ export function startInitialLayout<NodeData, EdgeData>(
   const layout: GraphLayout<NodeData, EdgeData> = {
     name: 'force',
     async run(input, context) {
-      const { createInitialForceLayout } =
-        await import('./initial-layout-kernel.js')
-      return createInitialForceLayout<NodeData, EdgeData>().run(input, context)
+      kernel ??= await import('./initial-layout-kernel.js')
+      return kernel
+        .createInitialForceLayout<NodeData, EdgeData>()
+        .run(input, context)
     }
   }
   const job = engine.startLayout(layout, {

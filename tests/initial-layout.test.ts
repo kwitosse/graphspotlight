@@ -51,12 +51,20 @@ it('shows the drawing again when the initial layout is cancelled', async () => {
 
 it('keeps the drawing hidden while a newer initial layout runs', async () => {
   const { canvas, engine } = mounted()
+  const placedWhenShown: boolean[] = []
+  Object.defineProperty(canvas.style, 'visibility', {
+    set(value: string) {
+      if (value === '')
+        placedWhenShown.push(
+          engine.snapshot().nodes.every((node) => node.position)
+        )
+    }
+  })
   const first = startInitialLayout(engine)!
   engine.loadGraph({ nodes: [{ id: 'c' }, { id: 'd' }], edges: [] })
   const second = startInitialLayout(engine)!
   await first.finished.catch(() => {})
-  expect(canvas.style.visibility).toBe('hidden')
   await second.finished
-  expect(canvas.style.visibility).toBe('')
+  expect(placedWhenShown).toEqual([true])
   engine.destroy()
 })
