@@ -63,7 +63,7 @@ the deployment in two separate actions. All other release controls still apply.
 ## Exact release inputs
 
 Build from a frozen main revision **after** integrating site and unrelated code
-changes. The original `d862c728` export is a reproducibility reference. It is
+changes. An export of an earlier revision is
 stale for later main commits with changes outside the narrow deployment controls.
 Use a fresh reviewed release pin. Never widen the source comparison to reuse it.
 
