@@ -59,8 +59,10 @@ const nodeCount = useGraphSelector(
   per mounted host `div`. `ready` fires with the exposed handle.
 - **Prop updates:** a new `graph` reference is loaded into the same engine and
   re-laid out (`graphUpdatePolicy: 'preserve'` keeps positions and viewport
-  instead). `viewport`, `selection` and `highlight` update in place.
-- **Recreation:** `layout`, `theme`, `interactionStyles` and `rendererFactory`
+  instead). `viewport`, `selection`, `highlight`, `styleRules`, `edgeAnchors` and
+  `viewFilters` update in place.
+- **Recreation:** `layout`, `theme`, `interactionStyles`, `interactionStyleMode`
+  and `rendererFactory`
   have no live engine setter, so a new reference recreates the engine, exactly
   as in React. Keep these references stable (module scope, `shallowRef`,
   `computed`) to avoid needless recreation.
@@ -73,12 +75,13 @@ const nodeCount = useGraphSelector(
 
 Props mirror the React `GraphProps` without the callback props: `graph`,
 `graphUpdatePolicy`, `layout`, `layoutOptions`, `fitToViewOnLayout`, `theme`,
-`interactionStyles`, `highlight`, `viewport`, `defaultViewport`, `selection`,
+`interactionStyles`, `interactionStyleMode`, `styleRules`, `edgeAnchors`,
+`viewFilters`, `highlight`, `viewport`, `defaultViewport`, `selection`,
 `defaultSelection`, `interactive`, `rendererFactory` and `ariaLabel`.
 
 Callbacks become Vue events: `ready`, `graph-event`, `viewport-change`,
 `update:selection` (for `v-model:selection`), `selection-change`,
-`region-change`, `hover-change`, `node-click`, `edge-click`, `canvas-click`,
+`region-change`, `hover-change`, `node-click`, `node-double-click`, `edge-click`, `canvas-click`,
 `node-drag-start`, `node-drag`, `node-drag-end`, `drag-group-reject`,
 `long-press` and `error`. Long-press detection only runs while a `long-press`
 listener is attached. Without an `error` listener, synchronous failures throw

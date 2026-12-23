@@ -1,0 +1,1 @@
+export default { testDir:'/home/claude/graphspotlight/tests/storybook', use:{baseURL:'http://127.0.0.1:4291',trace:'off'}, webServer:{command:'node /tmp/shot/serve.cjs',url:'http://127.0.0.1:4291/storybook/index.json',reuseExistingServer:true}, outputDir:'/tmp/shot/out', reporter:'list'}

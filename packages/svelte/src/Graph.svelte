@@ -89,8 +89,8 @@
   $effect(() => {
     const mounted = engine
     const { graph, createLayout } = props
-    void layoutRequest
-    if (!mounted) return
+    // svelte-package drops a bare read, so the counter needs a real use.
+    if (!mounted || layoutRequest < 0) return
     return untrack(() => {
       let active = true
       let layout: ReturnType<NonNullable<GraphProps['createLayout']>> | undefined
