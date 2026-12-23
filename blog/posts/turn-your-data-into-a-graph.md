@@ -185,8 +185,6 @@ export function MyGraph() {
 
 `graph`, `layout`, `theme` and the rest are constants above it in the same file. Once nodes and edges together exceed 120, the data moves to a separate `graph.json`, which you download from the same panel.
 
-One known problem in the current alpha: with the TypeScript version, some labels can be missing after a slow first load until you pan or zoom. The React and Vue versions did not show this in our check.
-
 This is a starting point with a copy of your data. To load files from your users, validate them and report bad rows, follow the [CSV import guide](/docs/guides/csv-import.html).
 
 ## Share it, but read this first
