@@ -47,7 +47,8 @@ export function attachGraphCompanion(
   status.setAttribute('aria-atomic', 'true')
   const lists = new Map<'node' | 'edge', HTMLUListElement>()
   const headings = new Map<'node' | 'edge', HTMLHeadingElement>()
-  root.append(label, status)
+  root.append(label)
+  if (!compact) root.append(status)
   const pager = pageSize === undefined ? null : document.createElement('div')
   let previous: HTMLButtonElement | undefined
   let next: HTMLButtonElement | undefined
@@ -87,6 +88,9 @@ export function attachGraphCompanion(
     headings.set(type, heading)
     root.append(heading, list)
   }
+  // Focus lengthens the status. Below the lists, a wrapped line cannot move a
+  // row away between pointer down and up.
+  if (compact) root.append(status)
   const rows = new Map<
     string,
     {

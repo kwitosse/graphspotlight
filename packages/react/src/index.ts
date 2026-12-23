@@ -730,7 +730,8 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
     props.rendererFactory,
     props.layout,
     props.theme,
-    props.interactionStyles
+    props.interactionStyles,
+    props.interactionStyleMode
   ])
 
   React.useEffect(() => {

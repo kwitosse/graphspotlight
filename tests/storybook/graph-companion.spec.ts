@@ -219,3 +219,23 @@ test('chooses one item by name or team with the keyboard', async ({ page }) => {
     page.getByRole('radio', { name: 'Select node Orders' })
   ).not.toBeChecked()
 })
+
+test('selects with the first click when the status wraps', async ({ page }) => {
+  await page.goto(
+    '/storybook/iframe.html?id=graph-companion--choose-one-item&viewMode=story'
+  )
+  const region = page.getByRole('region', { name: 'Services' })
+  const status = region.getByRole('status')
+  // The status fits on its lines only until the focused name is added.
+  await region.evaluate((element) => {
+    const status = element.querySelector<HTMLElement>('[role=status]')!
+    const range = document.createRange()
+    range.selectNodeContents(status)
+    status.style.width = `${Math.ceil(range.getBoundingClientRect().width) + 2}px`
+  })
+  const height = (await status.boundingBox())!.height
+  // Only a press on the button itself focuses it before the release.
+  await region.getByRole('radio', { name: 'Select node Orders' }).click()
+  expect((await status.boundingBox())!.height).toBeGreaterThan(height)
+  await expect(page.getByLabel('Selected service')).toHaveText('orders')
+})
