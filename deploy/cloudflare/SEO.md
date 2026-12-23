@@ -44,9 +44,8 @@ claims about performance, feature parity, production support or npm availability
 | Find a supported API or install path | GraphSpotlight TypeScript API, GraphSpotlight npm or alpha status                                                                         | `/docs/api/reference/` or `/docs/project-status` → task-based docs or source setup  |
 
 These are intent hypotheses grounded in the available workflows. The public
-registry check on December 23 returned Core `0.1.0-alpha.1` under the `alpha`
-tag, and `latest` still pointed to `0.1.0-alpha.0`. Install commands therefore
-name `@alpha`. Recheck registry availability before approving launch.
+registry check on December 23 returned `0.1.0-alpha.1` under the `alpha` tag
+for all 23 packages. Install commands name `@alpha`. Recheck registry availability before approving launch.
 
 ## Crawl policy
 
