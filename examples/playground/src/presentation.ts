@@ -121,7 +121,7 @@ export function present(
       },
       edge: {
         stroke: dark ? '#64738f' : '#a3aec3',
-        strokeWidth: 1.5,
+        strokeWidth: isLarge(parsed) ? 1 : 1.5,
         shape: !settings.curved
           ? 'line'
           : settings.layout !== 'layers'
@@ -129,7 +129,8 @@ export function present(
             : settings.direction === 'LR'
               ? 'curve-horizontal'
               : 'curve-vertical',
-        arrow: { end: true, size: 7 }
+        // Hundreds of arrowheads would hide the nodes.
+        arrow: { end: !isLarge(parsed), size: 7 }
       },
       label: {
         fill: dark ? '#e8edf7' : '#1b2540',
@@ -167,6 +168,8 @@ export function present(
           : null
   }
 }
+
+const isLarge = ({ nodes }: Parsed) => nodes.length > 250
 
 function layoutFor(parsed: Parsed, settings: Resolved): Presentation['layout'] {
   const scaled = (value: number) => Math.round(value * settings.spacing)
@@ -213,16 +216,19 @@ function layoutFor(parsed: Parsed, settings: Resolved): Presentation['layout'] {
           cellHeight: scaled(90 + extra)
         }
       }
-    case 'free':
+    case 'free': {
+      // Many nodes move together, so that they stay visible in the overview.
+      const near = isLarge(parsed) ? 0.5 : 1
       return {
         factory: 'createForceLayout',
         options: {
-          linkDistance: scaled(100 + extra),
-          chargeStrength: -scaled(count > 300 ? 320 : 520),
-          collisionRadius: scaled(40 + extra / 3),
-          iterations: count > 600 ? 120 : 240
+          linkDistance: scaled((100 + extra) * near),
+          chargeStrength: -scaled(isLarge(parsed) ? 150 : 520),
+          collisionRadius: scaled((40 + extra / 3) * near),
+          iterations: count > 600 ? 160 : 240
         }
       }
+    }
   }
 }
 

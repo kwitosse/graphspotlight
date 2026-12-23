@@ -433,6 +433,71 @@ textarea::placeholder {
   cursor: pointer;
 }
 
+.companion section > label {
+  display: grid;
+  gap: 4px;
+  color: var(--muted);
+}
+.companion input[type='search'] {
+  width: 100%;
+  height: 36px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  font:
+    14px system-ui,
+    sans-serif;
+  color: var(--text);
+  background: var(--raised);
+}
+/* Two lines from the start. A line that appears on focus would move the list
+   away from the pointer before the click ends. */
+.companion [role='status'] {
+  height: 2.9em;
+  margin: 8px 0;
+  overflow: hidden;
+  color: var(--muted);
+}
+.companion [role='group'] {
+  display: flex;
+  gap: 8px;
+}
+.companion [role='group'] button {
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  font: inherit;
+  color: var(--text);
+  background: var(--raised);
+}
+.companion [role='group'] button:disabled {
+  opacity: 0.4;
+}
+.companion h2 {
+  margin: 14px 0 4px;
+  font-size: 13px;
+  letter-spacing: 0;
+}
+.companion li label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 32px;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.companion li input {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--text);
+}
+.companion ul:last-child {
+  padding-bottom: 16px;
+}
+
 /* Look */
 .look-panel {
   display: grid;
@@ -739,6 +804,9 @@ textarea::placeholder {
   .app input[type='search'] {
     height: 44px;
     font-size: 16px;
+  }
+  .companion li label {
+    min-height: 40px;
   }
   .side-tabs button {
     flex: 1;

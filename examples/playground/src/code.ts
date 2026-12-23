@@ -48,7 +48,7 @@ import { CanvasGraphRenderer } from '@graphspotlight/renderer'`
     ...(styled ? [printRules(view)] : []),
     `// Names stay visible when the graph is zoomed out.
 const createRenderer = () =>
-  new CanvasGraphRenderer({ labels: ${print(LABELS)} })`
+  new CanvasGraphRenderer(${print({ labels: LABELS }, '  ')})`
   ].join('\n\n')
 
   if (framework === 'react')

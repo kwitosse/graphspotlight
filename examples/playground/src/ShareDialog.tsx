@@ -18,7 +18,10 @@ export function ShareDialog({
     if (!element.open) element.showModal()
     let current = true
     void createShareHash(draft).then((hash) => {
-      if (current) setLink(location.origin + location.pathname + hash)
+      if (current)
+        setLink(
+          location.origin + location.pathname.replace(/index\.html$/, '') + hash
+        )
     })
     return () => {
       current = false

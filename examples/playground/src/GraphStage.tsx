@@ -306,6 +306,10 @@ function interactionFor(
       node: { stroke: accent, strokeWidth: 3 },
       edge: { stroke: accent, strokeWidth: 2.5 }
     },
+    focus: {
+      node: { stroke: accent, strokeWidth: 3 },
+      edge: { stroke: accent, strokeWidth: 2.5 }
+    },
     selection: {
       node: { stroke: accent, strokeWidth: 4 },
       edge: { stroke: accent, strokeWidth: 3 }

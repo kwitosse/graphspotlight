@@ -21,14 +21,19 @@ export function useMedia(query: string): boolean {
   )
 }
 
-/** The value after it has not changed for a moment. */
-export function useSettled<T>(value: T, delay: number): T {
-  const [settled, setSettled] = useState(value)
+/**
+ * The value after it has not changed for a moment. A new `version` skips the
+ * wait, for changes that are complete at once.
+ */
+export function useSettled<T>(value: T, delay: number, version: number): T {
+  const [settled, setSettled] = useState({ value, version })
   useEffect(() => {
-    const timer = setTimeout(() => setSettled(value), delay)
+    const timer = setTimeout(() => setSettled({ value, version }), delay)
     return () => clearTimeout(timer)
-  }, [value, delay])
-  return settled
+  }, [value, delay, version])
+  if (settled.version === version) return settled.value
+  setSettled({ value, version })
+  return value
 }
 
 /** Copies text and says so for two seconds. */

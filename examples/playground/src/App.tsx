@@ -34,6 +34,8 @@ export function App({
   origin: Origin
 }) {
   const [draft, setDraft] = useState<Draft>(() => plain(start))
+  // Counts complete replacements, which need no wait for the end of typing.
+  const [version, setVersion] = useState(0)
   const [origin, setOrigin] = useState(startOrigin)
   const [replaced, setReplaced] = useState<Draft | null>(null)
   const [notice, setNotice] = useState('')
@@ -54,7 +56,7 @@ export function App({
   const dark = useDarkMode()
   const portrait = useMedia('(max-width: 800px) and (orientation: portrait)')
 
-  const text = useSettled(draft.text, 250)
+  const text = useSettled(draft.text, 250, version)
   const parsed = useMemo(
     () => parse(text, draft.columns),
     [text, draft.columns]
@@ -109,6 +111,7 @@ export function App({
   function replace(next: Draft, nextOrigin: Origin) {
     setReplaced(origin === 'own' && draft.text.trim() ? draft : null)
     setDraft(plain(next))
+    setVersion((count) => count + 1)
     setOrigin(nextOrigin)
     setPicked({ selection: null, fromText: false })
     setNotice('')
@@ -310,6 +313,7 @@ export function App({
                 type="button"
                 onClick={() => {
                   setDraft(replaced)
+                  setVersion((count) => count + 1)
                   setOrigin('own')
                   setReplaced(null)
                 }}
