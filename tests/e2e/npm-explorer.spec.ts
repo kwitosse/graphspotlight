@@ -1,3 +1,4 @@
+import { Buffer } from 'node:buffer'
 import { expect, test, type Page } from '@playwright/test'
 
 import {
@@ -148,4 +149,56 @@ test('fits a phone and works by touch', async ({ browser }) => {
   await page.getByRole('option', { name: /^express/ }).tap()
   await expect(page.getByRole('alert')).toContainText('express')
   await context.close()
+})
+
+test('shows an own package.json without putting its names in the address', async ({
+  page
+}) => {
+  const requests = await fakeNpm(page)
+  await page.goto(`${path}#package=app@1.2.0`)
+  const graph = page.locator('.graph')
+  await expect(graph).toHaveAttribute('aria-label', /app@1\.2\.0/)
+  requests.length = 0
+
+  await page.getByRole('button', { name: 'Your package.json' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Look at your own project' })
+  const content = dialog.getByRole('textbox', { name: 'Content' })
+  const show = dialog.getByRole('button', { name: 'Ask npm and show' })
+  await expect(show).toBeDisabled()
+  await expect(dialog).toContainText('private names included')
+  await content.fill('{ "dependencies": ')
+  await expect(dialog.getByRole('status')).toContainText('not valid JSON')
+  await dialog.locator('input[type=file]').setInputFiles({
+    name: 'package.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(
+      JSON.stringify({
+        name: 'secret-shop',
+        dependencies: { '@corp/secret': '1.0.0', paths: '^3.0.0' },
+        devDependencies: { logger: '*' }
+      })
+    )
+  })
+  await dialog.getByLabel('Include 1 devDependencies').check()
+  expect(requests).toEqual([])
+  await show.click()
+
+  await expect(graph).toHaveAttribute(
+    'aria-label',
+    /secret-shop \(package\.json\): 4 packages/
+  )
+  expect(requests.join(' ')).not.toContain('secret-shop')
+  await expect(page.getByRole('button', { name: 'Share' })).toHaveCount(0)
+  const details = page.getByRole('region', { name: 'Details' })
+  await details.getByRole('button', { name: /^@corp\/secret/ }).click()
+  await expect(details.getByRole('heading', { level: 2 })).toHaveText(
+    '@corp/secret@1.0.0'
+  )
+  expect(page.url()).toMatch(/\/react\/npm-explorer\/$/)
+
+  await page.goBack()
+  await expect(graph).toHaveAttribute('aria-label', /app@1\.2\.0/)
+  await page.goForward()
+  await expect(graph).toHaveAttribute('aria-label', /secret-shop/)
+  expect(page.url()).toMatch(/\/react\/npm-explorer\/$/)
 })

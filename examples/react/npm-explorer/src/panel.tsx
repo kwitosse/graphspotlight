@@ -32,7 +32,8 @@ const FINDINGS: Record<Finding['id'], { title: string; about: string }> = {
   },
   unknown: {
     title: 'Not on npm',
-    about: 'These come from Git or an address, or they are no longer published.'
+    about:
+      'These come from Git or an address, are private or are no longer published.'
   }
 }
 
@@ -51,7 +52,7 @@ export function Overview({
 }) {
   const [showAll, setShowAll] = useState(false)
   const { manifest } = tree.packages[0]!
-  const total = weigh(tree.packages)
+  const total = weigh(tree.isProject ? tree.packages.slice(1) : tree.packages)
   const unknown = tree.packages.filter(
     (entry) => entry.manifest && entry.manifest.size === null
   ).length
