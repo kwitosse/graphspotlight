@@ -11,6 +11,8 @@ Drag a graph with a few hundred nodes and it follows the pointer. Drag one with 
 
 GraphSpotlight is a TypeScript library that draws node-link graphs in the browser. Here is where the time went, what we changed for alpha.2, and what is still slow.
 
+All measurements in this post come from development builds made before alpha.2 was finished. The published version may give different numbers. We plan to measure again with alpha.3 and will update the post then.
+
 ## A pan changes almost nothing
 
 An edge is more than two node positions. Before the renderer can draw it, it has to find the point where the line leaves one node's outline and the point where it meets the other. It also works out curves for parallel edges, loops, the arrowhead and a bounding box. We call this resolving the edge.
@@ -98,7 +100,7 @@ The arrowhead work was measured afterwards on the same Mac, with 10,000 nodes, l
 | 16 arrowheads per path (dropped)     |             202 |             10 |              41 |
 | 512 arrowheads per path (dropped)    |             202 |             10 |              43 |
 
-At 100 and 500 nodes, panning and zooming ran near the limit before and after. Graphs of that size gain little from this work. We did not repeat the measurement on the final alpha.2 build, on other machines or in other browsers.
+At 100 and 500 nodes, panning and zooming ran near the limit before and after. Graphs of that size gain little from this work. We have not measured the published alpha.2, other machines or other browsers.
 
 ## What is still slow
 
