@@ -29,15 +29,18 @@ describe('experimental bindings', () => {
     expect(metadata?.isStandalone).toBe(true)
     expect(metadata?.inputs).toEqual(
       expect.arrayContaining([
-        expect.objectContaining({ templateName: 'graph', isSignal: true }),
+        ...['graph', 'styleRules', 'edgeAnchors', 'viewFilters'].map(
+          (templateName) =>
+            expect.objectContaining({ templateName, isSignal: true })
+        ),
         expect.objectContaining({
           templateName: 'createLayout',
           isSignal: true
         })
       ])
     )
-    expect(metadata?.outputs.map(({ templateName }) => templateName)).toContain(
-      'selectionChange'
+    expect(metadata?.outputs.map(({ templateName }) => templateName)).toEqual(
+      expect.arrayContaining(['selectionChange', 'nodeDoubleClick'])
     )
   })
 })

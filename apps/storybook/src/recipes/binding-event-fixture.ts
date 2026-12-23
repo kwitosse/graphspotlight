@@ -42,3 +42,5 @@ export type BindingAction =
   | 'vue constrain'
   | 'vue invalid'
   | 'vue restore'
+  | 'vue filter'
+  | 'vue locate'

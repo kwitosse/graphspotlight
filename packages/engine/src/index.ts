@@ -194,6 +194,11 @@ export type {
 } from './collapse.js'
 export { createGraphPositionMemory } from './position-memory.js'
 export { startInitialLayout } from './initial-layout.js'
+export {
+  updateGraphPresentation,
+  type GraphPresentation,
+  type GraphPresentationUpdate
+} from './presentation-update.js'
 export type {
   GraphEdgeAnchorInput,
   GraphEdgeAnchorResolver,

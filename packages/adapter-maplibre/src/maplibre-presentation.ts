@@ -296,7 +296,7 @@ export function createGeoPresentation<N, E>(
     if (
       edge.route !== undefined ||
       edge.style.curved ||
-      edge.style.shape === 'curve'
+      (edge.style.shape ?? 'line') !== 'line'
     )
       throw new GeoAdapterError('unsupported', 'topology-artifact')
     const sourceRep = representative(edge.sourceKey),

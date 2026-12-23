@@ -8,30 +8,35 @@ case and the same methods on the template ref.
 
 ## Color nodes by data
 
-Compute the style from your record when you build the graph. Install
-`@graphspotlight/renderer@alpha` for the constant:
+Pass rules that read your record. Colors change in place when you pass new
+rules. Keep the object outside the component or memoize it:
 
-```ts
-import { GRAPHORA_STYLE_ATTRIBUTE } from '@graphspotlight/renderer'
+```tsx
+import type { GraphStyleRules } from '@graphspotlight/engine'
 
-const colors = { ok: '#16a34a', slow: '#d97706', down: '#dc2626' }
-
-const graph = {
-  nodes: services.map((service) => ({
-    id: service.id,
-    label: service.name,
-    data: service,
-    attributes: {
-      [GRAPHORA_STYLE_ATTRIBUTE]: { fill: colors[service.status], radius: 18 }
+const styleRules: GraphStyleRules<Service> = {
+  nodes: [
+    {
+      id: 'slow',
+      when: (node) => node.data?.status === 'slow',
+      appearance: { node: { fill: '#d97706' } }
+    },
+    {
+      id: 'down',
+      when: (node) => node.data?.status === 'down',
+      appearance: { node: { fill: '#dc2626' } }
     }
-  })),
-  edges
+  ]
 }
+
+<Graph graph={graph} styleRules={styleRules} style={{ height: 400 }} />
 ```
 
-This works in every framework. With an engine you can also
-[pass style rules](./styling.md#apply-ordered-rules-without-changing-graph-data).
-For legends and value ranges, see [scales and legends](../concepts/style-scales.md).
+Install `@graphspotlight/engine@alpha` for the type. With an engine, call
+`engine.setStyleRules(styleRules)`. See
+[style rules](./styling.md#apply-ordered-rules-without-changing-graph-data) for
+their order, and [scales and legends](../concepts/style-scales.md) for value
+ranges.
 
 ## Use your own data type
 
@@ -103,7 +108,28 @@ function highlightNeighbors(nodeId: string | null) {
 In `onSelectionChange` of `attachGraphInput`, set the selection first and then
 call `highlightNeighbors(selection.selectedNodeIds[0]?.toString() ?? null)`.
 
+## Open details on double click
+
+```tsx
+<Graph
+  graph={graph}
+  onNodeDoubleClick={({ nodeId, data }) => openDetails(nodeId, data)}
+  style={{ height: 400 }}
+/>
+```
+
+In TypeScript, pass `onNodeDoubleClick` to `attachGraphInput`.
+
 ## Center a node
+
+In React, keep the view from `<Graph ref={view}>` with
+`const view = useRef<GraphRef<Service>>(null)`:
+
+```ts
+view.current?.centerOnNode('orders', { zoom: 1.2, durationMs: 200 })
+```
+
+With an engine, move the camera to the position of the node:
 
 ```ts
 function centerNode(id: string) {
@@ -114,10 +140,6 @@ function centerNode(id: string) {
 }
 ```
 
-In React, keep the view from `<Graph ref={view}>` with
-`const view = useRef<GraphRef>(null)`. Then `view.current?.getEngine()` returns
-the engine.
-
 To show the whole graph again, call `fitToView` on the view in React or on the
 engine:
 
@@ -127,36 +149,31 @@ engine.fitToView({ padding: 24, extent: 'rendered' })
 
 ## Filter nodes
 
-In React and Vue, pass a graph that contains only the visible nodes and add
-`graphUpdatePolicy="preserve"`. Nodes return to their old place when you show
-them again. Edges need both of their nodes, so filter them as well:
+Pass a filter that keeps the nodes you want to see. Their edges are hidden for
+you, and nodes return to their old place when you show them again:
 
 ```tsx
-const nodes = graph.nodes.filter((node) => node.data.team === team)
-const ids = new Set(nodes.map((node) => node.id))
-const visible = {
-  nodes,
-  edges: graph.edges.filter(
-    (edge) => ids.has(edge.source) && ids.has(edge.target)
-  )
-}
+import type { GraphViewFilter } from '@graphspotlight/engine'
+
+const viewFilters = useMemo<GraphViewFilter<Service>[]>(
+  () =>
+    team === undefined
+      ? []
+      : [
+          {
+            id: 'team',
+            kind: 'node-filter',
+            predicate: (node) => node.data?.team === team
+          }
+        ],
+  [team]
+)
+
+<Graph graph={graph} viewFilters={viewFilters} style={{ height: 400 }} />
 ```
 
-Memoize `visible` with `useMemo`. With an engine, set a view filter. It hides
-the matching edges for you and keeps all positions:
-
-```ts
-engine.setViewFilters([
-  {
-    id: 'team',
-    kind: 'node-filter',
-    predicate: (node) => node.data?.team === team
-  }
-])
-engine.fitToView({ padding: 24, extent: 'rendered' })
-```
-
-Pass an empty array to show everything. See
+With an engine, call `engine.setViewFilters(viewFilters)`. The camera stays
+where it is, so call `fitToView` to frame the visible nodes. See
 [filtered views](../concepts/composable-views.md).
 
 ## Load more data without moving the graph
@@ -218,47 +235,27 @@ The background around the graph belongs to your page. The
 
 ## Download a PNG
 
-The renderer draws the export. In React, keep the renderer that you give to
-`Graph`:
+In React, use the view from `<Graph ref={view}>`:
 
-```tsx
-import { useRef, useState } from 'react'
-import { Graph } from '@graphspotlight/react'
-import { CanvasGraphRenderer } from '@graphspotlight/renderer'
-
-function ExportableGraph() {
-  const renderer = useRef<CanvasGraphRenderer | null>(null)
-  const [createRenderer] = useState(
-    () => () => (renderer.current = new CanvasGraphRenderer())
-  )
-  const download = () => {
-    const image = renderer.current!.exportImage({
-      scope: 'graph',
-      pixelRatio: 2,
-      padding: 24
-    })
-    const link = document.createElement('a')
-    link.href = image.dataUrl
-    link.download = 'graph.png'
-    link.click()
-  }
-  return (
-    <>
-      <button onClick={download}>Download PNG</button>
-      <Graph
-        graph={graph}
-        rendererFactory={createRenderer}
-        style={{ height: 400 }}
-      />
-    </>
-  )
+```ts
+function download() {
+  const image = view.current?.exportImage({
+    scope: 'graph',
+    pixelRatio: 2,
+    padding: 24
+  })
+  if (!image) return
+  const link = document.createElement('a')
+  link.href = image.dataUrl
+  link.download = 'graph.png'
+  link.click()
 }
 ```
 
-In TypeScript, call `renderer.exportImage()` in the same way. HTML around the
-graph, such as a legend, is not part of the image. The current selection and highlight
-are. See
-[image export](../concepts/bitmap-export.md) for sizes and limits.
+In TypeScript, call `renderer.exportImage()` with the same options. HTML around
+the graph, such as a legend, is not part of the image. The current selection and
+highlight are. See [image export](../concepts/bitmap-export.md) for sizes and
+limits.
 
 ## Offer a list for keyboard and screen reader users
 

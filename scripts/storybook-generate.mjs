@@ -526,6 +526,21 @@ targets.push({
     test: 'slim-graph.spec.ts'
   })
 })
+targets.push({
+  relative: 'apps/storybook/src/recipes/react-graph-props.tsx',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'react-graph-props--style-and-filter',
+    kind: 'recipe',
+    task: 'visuals',
+    title: 'Style and filter a graph in React',
+    description:
+      'Color nodes by data, hide some of them and react to a double click.',
+    search:
+      'React styleRules viewFilters onNodeDoubleClick double click curve-horizontal curved edges bezier s-curve filter hide nodes',
+    test: 'react-graph-props.spec.ts'
+  })
+})
 const forceFallback = claim({
   id: 'force-fallback--gpu-node-budget',
   kind: 'recipe',

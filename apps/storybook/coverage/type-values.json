@@ -492,7 +492,15 @@
   ],
   "@graphspotlight/renderer#BuiltInEdgeShape": [
     ["line", "Use a straight built-in edge path where topology permits."],
-    ["curve", "Use a curved built-in edge path."]
+    ["curve", "Use a curved built-in edge path."],
+    [
+      "curve-horizontal",
+      "Use an S-curve that leaves and enters nodes at their left and right sides."
+    ],
+    [
+      "curve-vertical",
+      "Use an S-curve that leaves and enters nodes at their top and bottom."
+    ]
   ],
   "@graphspotlight/renderer#BuiltInNodeShape": [
     ["circle", "Draw a circular node around its position."],

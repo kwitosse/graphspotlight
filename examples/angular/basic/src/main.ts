@@ -30,6 +30,28 @@ const initial: RawGraph = {
   edges: [{ id: 'calls', source: 'api', target: 'worker' }]
 }
 
+const styleRules: ReturnType<GraphComponent['styleRules']> = {
+  nodes: [
+    {
+      id: 'queue',
+      when: ({ id }) => id === 'queue',
+      appearance: { node: { fill: '#b45309' } }
+    }
+  ]
+}
+// Edges end at the top of a node instead of at the nearest point.
+const edgeAnchors: ReturnType<GraphComponent['edgeAnchors']> = ({
+  target
+}) => ({
+  target: {
+    x: target.position.x,
+    y: target.position.y - target.size.height / 2
+  }
+})
+const hideQueue: ReturnType<GraphComponent['viewFilters']> = [
+  { id: 'queue', kind: 'node-filter', predicate: ({ id }) => id !== 'queue' }
+]
+
 @Component({
   selector: 'example-app',
   standalone: true,
@@ -39,6 +61,7 @@ const initial: RawGraph = {
       {{ mounted() ? 'Unmount graph' : 'Mount graph' }}
     </button>
     <button (click)="expand()">Add queue</button>
+    <button (click)="toggleQueue()">Hide or show queue</button>
     <button (click)="inspect()">Inspect bound inputs</button>
     <button (click)="inspectOwnership()">Inspect Angular ownership</button>
     <button (click)="tryInvalidGraph()">Reject an invalid graph</button>
@@ -47,6 +70,7 @@ const initial: RawGraph = {
     }}</output>
     <output aria-label="Bound inputs">{{ inputSummary() }}</output>
     <output aria-label="Angular ownership">{{ ownership() }}</output>
+    <output aria-label="Opened node">{{ opened() }}</output>
     <output aria-label="Graph event">{{ graphEventType() }}</output>
     <output aria-label="Viewport zoom">{{ zoom() }}</output>
     <output aria-label="Disposed layout count">{{ disposedLayouts() }}</output>
@@ -66,6 +90,7 @@ class Example {
   private graph = initial
   readonly mounted = signal(true)
   readonly selected = signal('None')
+  readonly opened = signal('None')
   readonly error = signal('')
   readonly initialized = signal(false)
   readonly graphEventType = signal('None')
@@ -105,7 +130,12 @@ class Example {
       this.zoom.set(state.zoom.toFixed(2))
     )
     graph.error.subscribe((error) => this.report(error))
+    graph.nodeDoubleClick.subscribe(({ nodeId }) =>
+      this.opened.set(String(nodeId))
+    )
     view.setInput('graph', this.graph)
+    view.setInput('styleRules', styleRules)
+    view.setInput('edgeAnchors', edgeAnchors)
     view.setInput('createLayout', this.createLayout)
     view.setInput('ariaLabel', 'Angular service graph')
     this.mounted.set(true)
@@ -115,6 +145,11 @@ class Example {
   private publishGraph(graph: RawGraph): void {
     this.graph = graph
     this.component?.setInput('graph', graph)
+  }
+
+  toggleQueue(): void {
+    const hidden = this.component?.instance.viewFilters() === hideQueue
+    this.component?.setInput('viewFilters', hidden ? undefined : hideQueue)
   }
 
   inspect(): void {

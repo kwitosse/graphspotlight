@@ -19,13 +19,23 @@ const FIT_PADDING = 24
  * than two nodes, or when a layout or simulation is already running. The
  * result is framed unless `fitToView` is set or the host is too small. The
  * framework bindings use this when the application supplies no layout.
+ *
+ * With `rearrange`, it also starts when some nodes are already placed, for
+ * example after a filter revealed more of them. Placed nodes are its starting
+ * point and can move.
  */
 export function startInitialLayout<NodeData, EdgeData>(
   engine: GraphEngine<NodeData, EdgeData>,
-  options: GraphEngineScopedLayoutOptions = {}
+  {
+    rearrange = false,
+    ...options
+  }: GraphEngineScopedLayoutOptions & { readonly rearrange?: boolean } = {}
 ): GraphEngineLayoutHandle | undefined {
   const { nodes } = engine.snapshot()
-  if (nodes.length < 2 || nodes.some((node) => node.position !== null))
+  if (
+    nodes.length < 2 ||
+    (!rearrange && nodes.some((node) => node.position !== null))
+  )
     return undefined
   const { activeLayouts, simulation } = engine.getDiagnostics().runtime
   if (activeLayouts > 0 || simulation !== null) return undefined

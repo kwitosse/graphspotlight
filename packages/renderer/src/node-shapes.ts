@@ -13,7 +13,9 @@ export const BUILT_IN_NODE_SHAPES: readonly BuiltInNodeShape[] = Object.freeze([
 ])
 export const BUILT_IN_EDGE_SHAPES: readonly BuiltInEdgeShape[] = Object.freeze([
   'line',
-  'curve'
+  'curve',
+  'curve-horizontal',
+  'curve-vertical'
 ])
 
 /** Validate untyped input before applying it; unknown node shapes resolve to circle. */

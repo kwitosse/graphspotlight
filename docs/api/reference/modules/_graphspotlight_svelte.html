@@ -36,6 +36,9 @@ ignores camera changes, so panning and zooming remain under user control.
 <code>ariaLabel</code> names the graph region and defaults to
 <code>Graph</code>. Use <code>createLayout</code> to provide a factory that returns a fresh layout,
 such as an app-configured Worker layout.</p>
+<p><code>styleRules</code> styles nodes and edges from their data, <code>viewFilters</code> hides some of
+them and <code>edgeAnchors</code> sets where edges attach. Changes apply to the mounted
+graph. <code>onnodeDoubleClick</code> reports a double click on a node.</p>
 <p><code>onready</code> supplies the mounted engine. <code>ongraphEvent</code> forwards engine events.
 <code>onselectionChange</code> supplies the binding's selection, and <code>onviewportChange</code>
 supplies the camera state on graph input. The app owns source data, detail UI

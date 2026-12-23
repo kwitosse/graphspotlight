@@ -20,20 +20,48 @@ type Callbacks = Pick<
   | 'onready'
   | 'onselectionChange'
   | 'onerror'
+  | 'onnodeDoubleClick'
 >
+
+// Edges end at the top of a node instead of at the nearest point.
+const edgeAnchors: NonNullable<GraphProps['edgeAnchors']> = ({ target }) => ({
+  target: {
+    x: target.position.x,
+    y: target.position.y - target.size.height / 2
+  }
+})
+
+const styleRules: NonNullable<GraphProps['styleRules']> = {
+  nodes: [
+    {
+      id: 'queue',
+      when: ({ id }) => id === 'queue',
+      appearance: { node: { fill: '#b45309' } }
+    }
+  ]
+}
+const everything: NonNullable<GraphProps['viewFilters']> = []
+const withoutQueue: NonNullable<GraphProps['viewFilters']> = [
+  { id: 'queue', kind: 'node-filter', predicate: ({ id }) => id !== 'queue' }
+]
 
 export function demoBindings(
   graph: RawGraph,
+  hideQueue: boolean,
   callbacks: Callbacks
 ): GraphProps {
   return {
     graph,
     createLayout,
+    edgeAnchors,
+    styleRules,
+    viewFilters: hideQueue ? withoutQueue : everything,
     ariaLabel: 'Service dependency graph',
     ongraphEvent: callbacks.ongraphEvent,
     onviewportChange: callbacks.onviewportChange,
     onready: callbacks.onready,
     onselectionChange: callbacks.onselectionChange,
-    onerror: callbacks.onerror
+    onerror: callbacks.onerror,
+    onnodeDoubleClick: callbacks.onnodeDoubleClick
   }
 }

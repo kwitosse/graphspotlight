@@ -53,8 +53,10 @@ export const StartInitialLayout = {
     const host = useRef<HTMLDivElement>(null)
     const services = useRef<ReturnType<typeof mountServices>>()
     const [places, setPlaces] = useState(1)
+    const [payments, setPayments] = useState(false)
+    const [opened, setOpened] = useState('')
     useEffect(() => {
-      const mounted = mountServices(host.current!)
+      const mounted = mountServices(host.current!, setOpened)
       services.current = mounted
       return () => mounted.dispose()
     }, [])
@@ -62,8 +64,9 @@ export const StartInitialLayout = {
       <Chrome>
         <h1>Arrange nodes in plain TypeScript</h1>
         <p>
-          Without a component, the three services start on top of each other.
-          Arrange them once after mounting.
+          Without a component, the services start on top of each other. Arrange
+          them once after mounting, then show Payments. It has no position yet,
+          so the layout runs again. Double-click a service to open it.
         </p>
         <div className="catalog-controls">
           <button
@@ -76,6 +79,19 @@ export const StartInitialLayout = {
           >
             Arrange services
           </button>
+          <label>
+            <input
+              type="checkbox"
+              checked={payments}
+              onChange={async (event) => {
+                const visible = event.target.checked
+                setPayments(visible)
+                await services.current?.showPayments(visible)
+                setPlaces(services.current?.places() ?? 1)
+              }}
+            />{' '}
+            Show Payments
+          </label>
         </div>
         <div
           ref={host}
@@ -83,7 +99,10 @@ export const StartInitialLayout = {
           aria-label="Service dependencies"
           style={{ width: '100%', height: 300 }}
         />
-        <p role="status">3 services at {places} different places.</p>
+        <p role="status">
+          {payments ? 3 : 2} services at {places} different places.
+          {opened && ` Opened ${opened}.`}
+        </p>
         <Source source={vanillaSource} />
       </Chrome>
     )

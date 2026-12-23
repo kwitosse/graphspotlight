@@ -15,12 +15,18 @@ import type { GraphEvent, RawGraph } from '@graphspotlight/core'
 import {
   createGraphEngine,
   startInitialLayout,
-  type GraphEngine
+  updateGraphPresentation,
+  type GraphEdgeAnchorResolver,
+  type GraphEngine,
+  type GraphPresentation,
+  type GraphStyleRules,
+  type GraphViewFilter
 } from '@graphspotlight/engine'
 import {
   attachGraphInput,
   createSelectionState,
   selectionToInteractionRenderState,
+  type GraphNodeDoubleClickEvent,
   type SelectionState
 } from '@graphspotlight/interactions'
 import type { GraphLayout } from '@graphspotlight/layouts'
@@ -51,10 +57,20 @@ export class GraphComponent {
   readonly createLayout = input<
     (() => GraphLayout & { dispose?(): void }) | null
   >()
+  /** Styles nodes, edges and labels from their data. Changes apply in place. */
+  readonly styleRules = input<GraphStyleRules>()
+  /** Attaches edges at your own points, for example ports. */
+  readonly edgeAnchors = input<GraphEdgeAnchorResolver | null>()
+  /**
+   * Hides nodes and edges without changing `graph`. The layout runs again when
+   * a filter reveals nodes without a position.
+   */
+  readonly viewFilters = input<readonly GraphViewFilter[]>()
   readonly ariaLabel = input('Graph')
 
   readonly ready = output<GraphEngine>()
   readonly graphEvent = output<GraphEvent>()
+  readonly nodeDoubleClick = output<GraphNodeDoubleClickEvent>()
   readonly selectionChange = output<SelectionState>()
   readonly viewportChange = output<ViewportState>()
   readonly error = output<unknown>()
@@ -63,6 +79,10 @@ export class GraphComponent {
     viewChild.required<ElementRef<HTMLDivElement>>('surface')
   private readonly engine = signal<GraphEngine | null>(null)
   private appliedGraph: RawGraph | undefined
+  private applied: GraphPresentation = {}
+  private readonly layoutRequest = signal(0)
+  // The initial layout placed the nodes, so it may place revealed ones too.
+  private rearrange = false
 
   constructor() {
     const lifetime = inject(DestroyRef)
@@ -72,7 +92,8 @@ export class GraphComponent {
       const graph = this.graph()
       let engine: GraphEngine
       try {
-        engine = createGraphEngine({ graph, renderer })
+        this.applied = this.presentation()
+        engine = createGraphEngine({ graph, renderer, ...this.applied })
       } catch (error) {
         this.error.emit(error)
         return
@@ -89,6 +110,7 @@ export class GraphComponent {
           )
           this.selectionChange.emit(next)
         },
+        onNodeDoubleClick: (event) => this.nodeDoubleClick.emit(event),
         onViewportChange: (viewport) => this.viewportChange.emit(viewport)
       })
       const unsubscribe = engine.onAny((event) => this.graphEvent.emit(event))
@@ -116,6 +138,7 @@ export class GraphComponent {
       const engine = this.engine()
       const graph = this.graph()
       const createLayout = this.createLayout()
+      this.layoutRequest()
       if (!engine) return
       untracked(() => {
         let active = true
@@ -131,16 +154,24 @@ export class GraphComponent {
         })
         try {
           if (this.appliedGraph !== graph) {
+            if (this.applied.viewFilters !== this.viewFilters()) {
+              // Never run the old filters on the new graph, or the reverse.
+              engine.setViewFilters([])
+              this.applied = { ...this.applied, viewFilters: undefined }
+            }
             engine.loadGraph(graph)
             this.appliedGraph = graph
+            this.rearrange = false
+            this.updatePresentation(engine)
           }
           layout = createLayout?.()
           const job = layout
             ? engine.startLayout(layout, { fitToView: true })
             : createLayout === undefined
-              ? startInitialLayout(engine)
+              ? startInitialLayout(engine, { rearrange: this.rearrange })
               : undefined
           if (job) {
+            this.rearrange = createLayout === undefined
             cancel = job.cancel
             void job.finished.catch((error: unknown) => {
               if (active) this.error.emit(error)
@@ -153,5 +184,35 @@ export class GraphComponent {
         }
       })
     })
+
+    effect(() => {
+      const engine = this.engine()
+      this.presentation()
+      if (!engine) return
+      untracked(() => {
+        if (this.updatePresentation(engine))
+          this.layoutRequest.update((count) => count + 1)
+      })
+    })
+  }
+
+  private presentation(): GraphPresentation {
+    return {
+      styleRules: this.styleRules(),
+      edgeAnchors: this.edgeAnchors(),
+      viewFilters: this.viewFilters()
+    }
+  }
+
+  private updatePresentation(engine: GraphEngine): boolean {
+    const previous = this.applied
+    this.applied = this.presentation()
+    const { needsLayout, errors } = updateGraphPresentation(
+      engine,
+      previous,
+      this.applied
+    )
+    for (const error of errors) this.error.emit(error)
+    return needsLayout
   }
 }

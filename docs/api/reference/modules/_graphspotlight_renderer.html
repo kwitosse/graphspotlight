@@ -231,7 +231,11 @@ of the first three; rounded rectangles use the snapshot's size (the engine
 currently resolves this to diameter × diameter). Fill, stroke, opacity, labels
 and interaction emphasis continue to compose normally; interaction overlays
 cannot switch shapes.</p>
-<p><code>theme.edge.shape</code> and edge style attributes accept <code>line</code> and <code>curve</code>.
+<p><code>theme.edge.shape</code> and edge style attributes accept <code>line</code>, <code>curve</code>,
+<code>curve-horizontal</code> and <code>curve-vertical</code>. The last two draw an S-curve between
+the facing sides of two nodes, for example in a left-to-right hierarchy. Without
+a gap between those sides they fall back to a line. Routes with bends win over
+both.
 The existing <code>curved</code> flag remains supported; when both occur in one input,
 <code>shape</code> wins. Parallel/reciprocal routes and self-loops still route automatically.</p>
 <p>Use <code>isBuiltInNodeShape(value)</code> and <code>isBuiltInEdgeShape(value)</code> to validate

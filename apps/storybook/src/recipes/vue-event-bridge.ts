@@ -2,17 +2,24 @@ import { createApp, h, shallowRef } from 'vue'
 import {
   Graph,
   type GraphCanvasClickEvent,
+  type GraphCenterOptions,
   type GraphEdgeClickEvent,
   type GraphExpose,
   type GraphHoverTarget,
   type GraphInstance,
   type GraphLongPressEvent,
   type GraphNodeClickEvent,
+  type GraphNodeDoubleClickEvent,
   type GraphNodeDragEvent,
   type GraphPointerEventBase,
   type GraphRendererFactory,
   type GraphSelectionInput
 } from '@graphspotlight/vue'
+import type {
+  GraphEdgeAnchorResolver,
+  GraphStyleRules,
+  GraphViewFilter
+} from '@graphspotlight/engine'
 import { CanvasGraphRenderer, worldToScreen } from '@graphspotlight/renderer'
 import {
   layout,
@@ -30,6 +37,30 @@ const theme = { node: { fill: '#354e83', stroke: '#22385f' } }
 const interactionStyles = { selection: { node: { strokeWidth: 3 } } }
 const highlight = { highlightedNodeIds: ['edge'] }
 const defaultViewport = { zoom: 1, center: { x: 0, y: 0 } }
+const styleRules: GraphStyleRules<Service, Dependency> = {
+  nodes: [
+    {
+      id: 'data-team',
+      when: ({ data }) => data?.team === 'Data',
+      appearance: { node: { fill: '#0f766e' } }
+    }
+  ]
+}
+// The link meets both services halfway up their facing sides.
+const edgeAnchors: GraphEdgeAnchorResolver<Service, Dependency> = ({
+  source,
+  target
+}) => ({
+  source: {
+    x: source.position.x + source.size.width / 2,
+    y: source.position.y
+  },
+  target: { x: target.position.x - target.size.width / 2, y: target.position.y }
+})
+const hideStorage: GraphViewFilter<Service, Dependency>[] = [
+  { id: 'storage', kind: 'node-filter', predicate: ({ id }) => id !== 'store' }
+]
+const closeUp: GraphCenterOptions = { zoom: 1.5 }
 const invalid = { ...services, nodes: [...services.nodes, services.nodes[0]] }
 
 function pointer(event: GraphPointerEventBase) {
@@ -63,6 +94,7 @@ export function mountVueEventBridge(
   const selection = shallowRef<GraphSelectionInput>()
   const viewport = shallowRef<typeof defaultViewport>()
   const constrain = shallowRef(false)
+  const viewFilters = shallowRef<GraphViewFilter<Service, Dependency>[]>([])
 
   const inspect = (reference: GraphExpose) => {
     const viewport = reference.getViewport()
@@ -88,6 +120,10 @@ export function mountVueEventBridge(
           graphUpdatePolicy: 'preserve',
           theme,
           interactionStyles,
+          interactionStyleMode: 'merge',
+          styleRules,
+          edgeAnchors,
+          viewFilters: viewFilters.value,
           highlight,
           viewport: viewport.value,
           defaultViewport,
@@ -133,6 +169,12 @@ export function mountVueEventBridge(
               team: event.data?.team,
               ...pointer(event)
             }),
+          onNodeDoubleClick: (event: GraphNodeDoubleClickEvent<Service>) =>
+            publish('node double click', {
+              nodeId: event.nodeId,
+              team: event.data?.team,
+              ...pointer(event)
+            }),
           onEdgeClick: (event: GraphEdgeClickEvent<Dependency>) =>
             publish('edge', {
               edgeId: event.edgeId,
@@ -172,8 +214,22 @@ export function mountVueEventBridge(
         data.value = command === 'vue invalid' ? invalid : services
         return
       }
+      if (command === 'vue filter') {
+        viewFilters.value = viewFilters.value.length > 0 ? [] : hideStorage
+        return
+      }
       const reference: GraphExpose | undefined = surface.value
       if (!reference) return
+      if (command === 'vue locate') {
+        const centered = reference.centerOnNode('store', closeUp)
+        const image = reference.exportImage({ pixelRatio: 1 })
+        publish('located storage', {
+          centered,
+          zoom: reference.getViewport()?.zoom,
+          image: image?.type
+        })
+        return
+      }
       if (command === 'viewport')
         reference.setViewport({ center: { x: 0, y: 0 }, zoom: 1.25 })
       else if (command === 'layout') {

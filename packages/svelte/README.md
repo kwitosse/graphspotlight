@@ -75,6 +75,10 @@ ignores camera changes, so panning and zooming remain under user control.
 `Graph`. Use `createLayout` to provide a factory that returns a fresh layout,
 such as an app-configured Worker layout.
 
+`styleRules` styles nodes and edges from their data, `viewFilters` hides some of
+them and `edgeAnchors` sets where edges attach. Changes apply to the mounted
+graph. `onnodeDoubleClick` reports a double click on a node.
+
 `onready` supplies the mounted engine. `ongraphEvent` forwards engine events.
 `onselectionChange` supplies the binding's selection, and `onviewportChange`
 supplies the camera state on graph input. The app owns source data, detail UI

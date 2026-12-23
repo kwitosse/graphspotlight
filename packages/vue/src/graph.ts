@@ -14,12 +14,18 @@ import type { GraphEvent, GraphId, Point, RawGraph } from '@graphspotlight/core'
 import {
   createGraphEngine,
   startInitialLayout,
+  updateGraphPresentation,
   createGraphPositionMemory,
+  type GraphEdgeAnchorResolver,
   type GraphEngine,
   type GraphEngineFitOptions,
   type GraphEngineLayoutOptions,
   type GraphEngineLayoutRun,
-  type GraphPositionMemory
+  type GraphEngineViewportAnimationOptions,
+  type GraphPositionMemory,
+  type GraphPresentation,
+  type GraphStyleRules,
+  type GraphViewFilter
 } from '@graphspotlight/engine'
 import {
   clearSelection,
@@ -38,6 +44,7 @@ import {
   type GraphInputController,
   type GraphInputDragEvent,
   type GraphInputPolicy,
+  type GraphNodeDoubleClickEvent,
   type GraphPointerInput,
   type GraphRegionEvent,
   type HighlightStateInput,
@@ -50,11 +57,15 @@ import type { GraphLayout } from '@graphspotlight/layouts'
 import {
   CanvasGraphRenderer,
   createViewport,
+  exportGraphImage,
   fitBounds,
   screenToWorld,
   type GraphRegionProposal,
+  type GraphImageExport,
+  type GraphImageExportOptions,
   type GraphRenderer,
   type InteractionStyleInput,
+  type InteractionStyleMode,
   type LabelHit,
   type PickResult,
   type RenderThemeInput,
@@ -96,6 +107,8 @@ export interface GraphEdgeClickEvent<
   readonly data: E | undefined
 }
 
+export type { GraphNodeDoubleClickEvent }
+
 export type GraphCanvasClickEvent = GraphPointerEventBase
 
 export interface GraphNodeDragEvent<N = unknown> extends GraphPointerEventBase {
@@ -113,6 +126,11 @@ export interface GraphLongPressEvent<
   readonly target: PickResult<N, E> | null
 }
 
+export interface GraphCenterOptions extends GraphEngineViewportAnimationOptions {
+  /** Defaults to the current zoom. */
+  readonly zoom?: number
+}
+
 /** Imperative handle exposed through a template ref (`ref="graph"`). */
 export interface GraphExpose<N = unknown, E = unknown> {
   /** Reactive current engine (null before mount, after unmount or during recreation). */
@@ -121,6 +139,13 @@ export interface GraphExpose<N = unknown, E = unknown> {
   getViewport(): ViewportState | null
   setViewport(viewport: ViewportPartial): ViewportState | null
   fitToView(options?: GraphEngineFitOptions): ViewportState | null
+  /**
+   * Moves the camera to a visible node. Pass `durationMs` to animate it.
+   * Returns false when the node is hidden, unknown or has no position.
+   */
+  centerOnNode(nodeId: GraphId, options?: GraphCenterOptions): boolean
+  /** Exports the graph as an image. Null while the graph is not mounted. */
+  exportImage(options?: GraphImageExportOptions): GraphImageExport | null
   runLayout(
     options?: GraphEngineLayoutOptions
   ): Promise<GraphEngineLayoutRun | null>
@@ -143,6 +168,9 @@ interface Runtime {
   selection: SelectionState
   hover: HoverState
   input: GraphInputController | null
+  presentation: GraphPresentation
+  /** The latest layout run for the props. */
+  layoutRun?: { replaced: boolean }
   readonly cleanups: (() => void)[]
 }
 
@@ -223,7 +251,25 @@ const graphProps = {
     default: undefined
   },
   theme: { type: Object as PropType<RenderThemeInput> },
+  /**
+   * Styles nodes, edges and labels from their data. Changes apply in place.
+   * Keep the reference stable, for example with `computed`.
+   */
+  styleRules: { type: Object as PropType<GraphStyleRules<any, any>> },
+  /** Attaches edges at your own points, for example ports. */
+  edgeAnchors: {
+    type: Function as PropType<GraphEdgeAnchorResolver<any, any>>
+  },
+  /**
+   * Hides nodes and edges without changing `graph`. The layout runs again when
+   * a filter reveals nodes without a position. Keep the reference stable.
+   */
+  viewFilters: {
+    type: Array as PropType<readonly GraphViewFilter<any, any>[]>
+  },
   interactionStyles: { type: Object as PropType<InteractionStyleInput> },
+  /** `replace` drops the built-in feedback and uses only `interactionStyles`. */
+  interactionStyleMode: { type: String as PropType<InteractionStyleMode> },
   highlight: { type: Object as PropType<HighlightStateInput> },
   viewport: { type: Object as PropType<ViewportPartial> },
   defaultViewport: { type: Object as PropType<ViewportPartial> },
@@ -253,6 +299,7 @@ const graphEmits = {
   regionChange: (_event: GraphRegionEvent) => true,
   hoverChange: (_target: GraphHoverTarget | null) => true,
   nodeClick: (_event: GraphNodeClickEvent<any>) => true,
+  nodeDoubleClick: (_event: GraphNodeDoubleClickEvent<any>) => true,
   edgeClick: (_event: GraphEdgeClickEvent<any>) => true,
   canvasClick: (_event: GraphCanvasClickEvent) => true,
   nodeDragStart: (_event: GraphNodeDragEvent<any>) => true,
@@ -291,6 +338,8 @@ export const Graph = defineComponent({
     let retiredSelection: SelectionState | null = null
     let previousLayout: GraphLayout<unknown, unknown> | null | undefined
     let unmounted = false
+    // True while the current positions come from the automatic first layout.
+    let initialLayoutStarted = false
 
     const report = (error: unknown, current: Runtime | null) => {
       if (current !== null && !current.active) return
@@ -303,17 +352,47 @@ export const Graph = defineComponent({
         ? props.layoutOptions
         : { ...props.layoutOptions, fitToView: props.fitToViewOnLayout }
 
-    async function runPropsLayout(current: Runtime): Promise<void> {
+    const presentationProps = (): GraphPresentation => ({
+      styleRules: props.styleRules,
+      edgeAnchors: props.edgeAnchors,
+      viewFilters: props.viewFilters
+    })
+
+    function updatePresentation(current: Runtime, mayRunLayout: boolean) {
+      const previous = current.presentation
+      current.presentation = presentationProps()
+      const { needsLayout, errors } = updateGraphPresentation(
+        current.engine,
+        previous,
+        current.presentation
+      )
+      if (needsLayout && mayRunLayout) {
+        if (current.layoutRun) current.layoutRun.replaced = true
+        void runPropsLayout(current, true)
+      }
+      for (const error of errors) report(error, current)
+    }
+
+    async function runPropsLayout(
+      current: Runtime,
+      revealed = false
+    ): Promise<void> {
       if (props.layout === null) return
+      const run = { replaced: false }
+      current.layoutRun = run
+      const rearrange = revealed && initialLayoutStarted
+      initialLayoutStarted = false
       try {
         if (props.layout === undefined) {
           const hostOwnsCamera =
             props.viewport !== undefined || props.defaultViewport !== undefined
           const job = startInitialLayout(current.engine, {
             ...(hostOwnsCamera && { fitToView: false }),
-            ...layoutOptions()
+            ...layoutOptions(),
+            rearrange
           })
           if (job === undefined) return
+          initialLayoutStarted = true
           await job.finished
         } else {
           await current.engine.runLayout(layoutOptions())
@@ -321,6 +400,7 @@ export const Graph = defineComponent({
         if (!current.active) return
         positionMemory.capture(current.engine.snapshot())
       } catch (error) {
+        if (run.replaced) return
         try {
           report(error, current)
         } catch (unhandled) {
@@ -438,6 +518,11 @@ export const Graph = defineComponent({
             if (pick !== null)
               handleClick(current, pick, pointer.nativeEvent as PointerEvent)
           },
+          get onNodeDoubleClick() {
+            if (!hasListener('onNodeDoubleClick')) return undefined
+            return (event: GraphNodeDoubleClickEvent) =>
+              emit('nodeDoubleClick', event)
+          },
           onSelectionChange(selection, proposal) {
             if (!resolveInteractionOptions(props.interactive).selection) return
             if (props.selection !== undefined) {
@@ -518,7 +603,7 @@ export const Graph = defineComponent({
             if (
               !click.defaultPrevented &&
               isGraphInputTarget(surface, click.target) &&
-              input.doubleClick(point(click), click.shiftKey)
+              input.doubleClick(point(click), click.shiftKey, click)
             )
               click.preventDefault()
           }
@@ -637,7 +722,9 @@ export const Graph = defineComponent({
             createHighlightState(props.highlight),
             selectionToInteractionRenderState(selection)
           ),
-          interactionStyles: props.interactionStyles
+          interactionStyles: props.interactionStyles,
+          interactionStyleMode: props.interactionStyleMode,
+          ...presentationProps()
         })
         const next: Runtime = {
           active: true,
@@ -646,6 +733,7 @@ export const Graph = defineComponent({
           selection,
           hover: createHoverState(),
           input: null,
+          presentation: presentationProps(),
           cleanups: []
         }
         current = next
@@ -687,13 +775,38 @@ export const Graph = defineComponent({
             : current.setViewport(
                 fitBounds(
                   current.getViewport(),
-                  current.snapshot().bounds,
+                  props.viewFilters === undefined
+                    ? current.snapshot().bounds
+                    : current.viewSnapshot().bounds,
                   options
                 )
               )
         emit('viewportChange', next)
         return next
       },
+      centerOnNode(nodeId, options = {}) {
+        const current = runtime
+        if (current === null) return false
+        const node = current.engine
+          .viewSnapshot()
+          .nodes.find(({ key }) => key === String(nodeId))
+        if (!node?.position) return false
+        const { zoom = current.engine.getViewport().zoom, ...animation } =
+          options
+        const target = { center: node.position, zoom }
+        if (!animation.durationMs)
+          emit('viewportChange', current.engine.setViewport(target))
+        else
+          void current.engine
+            .animateViewport(target, animation)
+            .finished.then(({ status }) => {
+              if (status === 'completed' && current.active)
+                emit('viewportChange', current.engine.getViewport())
+            })
+        return true
+      },
+      exportImage: (options) =>
+        runtime && exportGraphImage(runtime.renderer, options),
       runLayout(options) {
         const current = runtime
         if (current === null) return Promise.resolve(null)
@@ -739,7 +852,8 @@ export const Graph = defineComponent({
           props.rendererFactory,
           props.layout,
           props.theme,
-          props.interactionStyles
+          props.interactionStyles,
+          props.interactionStyleMode
         ] as const,
       (next, previous) => {
         const appearanceOnly =
@@ -759,19 +873,41 @@ export const Graph = defineComponent({
         lastGraph = graph
         try {
           current.input?.pointerCancel()
+          if (current.presentation.viewFilters !== props.viewFilters) {
+            // Never run the old filters on the new graph, or the reverse.
+            current.engine.setViewFilters([])
+            current.presentation = {
+              ...current.presentation,
+              viewFilters: undefined
+            }
+          }
           if (props.graphUpdatePolicy === 'preserve') {
             positionMemory.capture(current.engine.snapshot())
-            if (awaitsFirstLayout(positionMemory, graph, props.layout)) {
-              current.engine.loadGraph(graph)
-              void runPropsLayout(current)
-            } else current.engine.loadGraph(positionMemory.prepare(graph))
+            const firstLayout = awaitsFirstLayout(
+              positionMemory,
+              graph,
+              props.layout
+            )
+            current.engine.loadGraph(
+              firstLayout ? graph : positionMemory.prepare(graph)
+            )
+            updatePresentation(current, !firstLayout)
+            if (firstLayout) void runPropsLayout(current)
           } else {
             current.engine.loadGraph(graph)
+            updatePresentation(current, false)
             void runPropsLayout(current)
           }
         } catch (error) {
           report(error, current)
         }
+      }
+    )
+
+    watch(
+      () => [props.styleRules, props.edgeAnchors, props.viewFilters] as const,
+      () => {
+        if (runtime !== null) updatePresentation(runtime, true)
       }
     )
 

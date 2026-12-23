@@ -7,6 +7,7 @@ import {
   type GraphHoverTarget,
   type GraphInteractionOptions,
   type GraphNodeClickEvent,
+  type GraphNodeDoubleClickEvent,
   type GraphNodeDragEvent,
   type GraphNodeDragLifecycleEvent,
   type GraphPointerEventBase,
@@ -139,6 +140,25 @@ export function ReactEventBridge({
         nodeId: event.nodeId,
         team: event.data?.team,
         ...pointer(event)
+      })
+    },
+    onNodeDoubleClick({
+      nodeId,
+      data,
+      label,
+      nativeEvent,
+      screenPoint,
+      viewport,
+      worldPoint
+    }: GraphNodeDoubleClickEvent<Service>) {
+      publish('node double click', {
+        nodeId,
+        team: data?.team,
+        label: label?.text,
+        nativeType: nativeEvent.type,
+        screenPoint,
+        zoom: viewport.zoom,
+        worldPoint
       })
     },
     onEdgeClick(event: GraphEdgeClickEvent<Dependency>) {

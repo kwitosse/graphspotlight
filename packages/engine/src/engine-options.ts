@@ -7,7 +7,8 @@ import type {
   DisplayDetailOptions,
   RenderThemeInput,
   InteractionRenderStateInput,
-  InteractionStyleInput
+  InteractionStyleInput,
+  InteractionStyleMode
 } from '@graphspotlight/renderer'
 import type {
   GraphLayout,
@@ -143,6 +144,12 @@ export interface GraphEngineOptions<NodeData = unknown, EdgeData = unknown> {
   edgeAnchors?: GraphEdgeAnchorResolver<NodeData, EdgeData> | null
   interaction?: InteractionRenderStateInput
   interactionStyles?: InteractionStyleInput
+  /**
+   * `merge` adds `interactionStyles` to the built-in feedback. `replace` uses
+   * only the supplied styles, so omitted states keep the item's own look.
+   * Defaults to `merge`.
+   */
+  interactionStyleMode?: InteractionStyleMode
   /** Raise selected items within their paint layers and the dragged node above other nodes. */
   raiseActiveItems?: boolean
   renderScheduler?: GraphEngineRenderScheduler

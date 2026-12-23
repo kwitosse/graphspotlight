@@ -77,6 +77,8 @@ interaction overlays. Each rule needs an ID unique within its node/edge array.
 no contribution. Node rules return `node`/`label`, edge rules `edge`/`label`.
 Nested arrow settings merge per property. Rules see records from the current view.
 
+In React, Vue, Svelte and Angular, pass the same object as the `styleRules` prop.
+
 Use `engine.setStyleRules(nextRules)` to replace the complete configuration,
 `engine.getStyleRules()` to read its frozen snapshot, and `engine.refreshStyles()`
 when captured application state changes. Configuration and results are copied;
@@ -147,7 +149,11 @@ const graph = {
 ```
 
 Built-in node shapes are `circle`, `square`, `diamond`, and `rounded-rect`.
-Edges support `line` and `curve`. Built-in node styles use `radius` for size.
+Edges support `line`, `curve`, `curve-horizontal` and `curve-vertical`. Use
+`curve-horizontal` for layouts that run from left to right: the edge leaves a
+node on one side and enters the next one on the facing side. `curve-vertical`
+does the same from top to bottom. Set the shape once in `theme.edge.shape` for
+all edges. Built-in node styles use `radius` for size.
 For application-owned drawing and hit regions, use
 [custom Canvas visuals](../concepts/custom-canvas-visuals.md);
 [managed visual assets](../concepts/managed-visual-assets.md) provide image and
@@ -190,6 +196,10 @@ Resolution order is built-in defaults, theme overrides, item overrides, then
 interaction overlays. Within interaction overlays, later active states win in
 this order: dimmed, highlight, hover, focus, selection, drag. Shape and curve
 geometry remain stable while overlays are active.
+
+Your interaction styles are added to the built-in ones, so highlighted edges turn
+green unless you set another stroke. Pass `interactionStyleMode: 'replace'` to
+use only your own styles. Highlighted edges then keep their color.
 
 The current model is a compact set of properties, not a selector or stylesheet
 engine. See `RenderThemeInput`, `InteractionStyleInput`, and the resolved style

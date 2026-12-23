@@ -340,7 +340,11 @@ currently resolves this to diameter × diameter). Fill, stroke, opacity, labels
 and interaction emphasis continue to compose normally; interaction overlays
 cannot switch shapes.
 
-`theme.edge.shape` and edge style attributes accept `line` and `curve`.
+`theme.edge.shape` and edge style attributes accept `line`, `curve`,
+`curve-horizontal` and `curve-vertical`. The last two draw an S-curve between
+the facing sides of two nodes, for example in a left-to-right hierarchy. Without
+a gap between those sides they fall back to a line. Routes with bends win over
+both.
 The existing `curved` flag remains supported; when both occur in one input,
 `shape` wins. Parallel/reciprocal routes and self-loops still route automatically.
 

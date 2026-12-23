@@ -256,7 +256,8 @@ export class GraphEngine<
     )
     this.state.interaction = mergeInteractionRenderState(options.interaction)
     this.startupInteractionStyles = resolveInteractionStyles(
-      options.interactionStyles
+      options.interactionStyles,
+      options.interactionStyleMode
     )
     this.state.interactionStyles = this.startupInteractionStyles
     this.state.raiseActiveItems = options.raiseActiveItems ?? false
