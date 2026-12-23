@@ -1,16 +1,24 @@
 ---
-sidebar: false
+title: GraphSpotlight vs. Cytoscape.js
+description: Compare graph algorithms, extensions, styling, layouts and React integration, and see when to choose Cytoscape.js or GraphSpotlight.
 ---
 
 # GraphSpotlight or Cytoscape.js
 
-**Evaluate Cytoscape.js** when graph analysis and a long-lived, broad ecosystem
-matter as much as the picture. Cytoscape.js is MIT-licensed for the core and all
-first-party extensions. Its model covers directed, undirected and mixed graphs,
+Cytoscape.js brings many graph algorithms and extensions. GraphSpotlight brings
+layouts, drawing and selection for dependency views in one engine.
+
+## What Cytoscape.js offers
+
+Cytoscape.js fits when graph analysis and a long-lived, broad ecosystem matter as
+much as the picture. It is MIT-licensed for the core and all first-party
+extensions. Its model covers directed, undirected and mixed graphs,
 loops, multigraphs and compound nodes. Stylesheets with selectors keep
 presentation apart from data. The same API runs headlessly in Node.js, and the
 collection API ships graph theory algorithms from BFS to PageRank, betweenness
-centrality, Dijkstra and Kruskal. Built-in layouts are `null`, `random`,
+centrality, Dijkstra and Kruskal.
+
+Built-in layouts are `null`, `random`,
 `preset`, `grid`, `circle`, `concentric`, `breadthfirst` and `cose`. Dagre, ELK,
 Cola, fCoSE and other layouts are separate extensions, as are UI extensions such
 as edge drawing and context menus. The project describes a weekly patch and
@@ -21,14 +29,16 @@ monthly feature release cadence.
 [Algorithms](https://js.cytoscape.org/#collection/algorithms) ·
 [Extensions](https://js.cytoscape.org/#extensions)
 
-**Evaluate GraphSpotlight** when the product is a dependency view in a TypeScript or
-React app and you want layout, rendering, picking, selection and controlled
+## What GraphSpotlight offers
+
+GraphSpotlight fits when the product is a dependency view in a TypeScript or React
+app and you want layout, rendering, picking, selection and controlled
 updates coordinated by one engine. Its own packages include force,
 hierarchical, tree, radial, grid and constrained DAG layouts, incremental and
 local insertion for new data, and a smaller analytics set (traversal, shortest
 and weighted paths, components, degree, PageRank, communities). GraphSpotlight's
-library code is MIT. The SDK is available on npm as
-`0.1.0-alpha.1`. Test upgrades in your application.
+library code is MIT. The SDK is an alpha on npm, so test upgrades in your
+application.
 
 ## Choose Cytoscape.js when
 

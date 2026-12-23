@@ -108,33 +108,25 @@ test('supporting files link back to their example and docs links open the viewer
   )
 })
 
-test('landing recipe is highlighted, numbered from main.ts and opens its lines', async ({
-  page
-}) => {
+test('landing recipe shows the code of the React starter', async ({ page }) => {
   await page.goto('/')
-  const card = page.locator('.recipe-card')
-  await card.scrollIntoViewIfNeeded()
-  const excerpt = (await card.locator('code').textContent())!
-  const firstGraph = readFileSync(
-    new URL('../../examples/vanilla/first-graph/src/main.ts', import.meta.url),
+  const code = page.locator('.recipe-card code')
+  await code.scrollIntoViewIfNeeded()
+  const starter = readFileSync(
+    new URL('../../examples/starters/react/src/main.tsx', import.meta.url),
     'utf8'
   )
-  const firstLine = firstGraph
-    .slice(0, firstGraph.indexOf(excerpt))
-    .split('\n').length
-  await card
-    .getByRole('link', { name: 'Open this excerpt in the source viewer' })
-    .click()
-  await expect(page).toHaveURL(new RegExp(`main\\.ts\\.html#L${firstLine}$`))
-  const excerptLines = excerpt.split('\n')
-  expect(excerptLines.some((line) => line.includes('createGraphEngine'))).toBe(
-    true
-  )
+  const excerpt = (await code.textContent())!
+  expect(starter).toContain(excerpt)
+  expect(excerpt).toContain("from '@graphspotlight/react'")
+  expect(excerpt).toContain('<Graph')
+  // Highlighted at build time, so the page needs no highlighter.
+  expect(
+    await code.locator('span[style*="--shiki-light"]').count()
+  ).toBeGreaterThan(10)
   await expect(
-    page.locator(
-      excerptLines.map((_, index) => `#L${firstLine + index}`).join(', ')
-    )
-  ).toHaveText(excerptLines)
+    page.getByRole('link', { name: 'Follow the React quickstart' })
+  ).toHaveAttribute('href', './docs/getting-started/react.html')
 })
 
 test('source and API share appearance and keyboard navigation on a small phone', async ({

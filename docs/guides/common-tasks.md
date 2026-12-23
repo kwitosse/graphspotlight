@@ -1,3 +1,8 @@
+---
+title: Graph How-Tos for React and TypeScript
+description: 'Short snippets: color nodes by data, open a panel on click, highlight neighbors, filter, collapse a branch, dark mode and PNG download.'
+---
+
 # Common tasks
 
 Short answers for the first things most graph views need, in React and plain

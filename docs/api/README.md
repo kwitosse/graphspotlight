@@ -1,3 +1,8 @@
+---
+title: API Packages and Entry Points
+description: Find the entry points for the graph engine, renderer, layouts, interactions, file adapters and framework bindings.
+---
+
 # API and package entry points
 
 Find exact signatures in the [generated API reference](./reference/index.html)

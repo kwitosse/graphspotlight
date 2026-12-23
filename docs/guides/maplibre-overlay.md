@@ -1,3 +1,8 @@
+---
+title: Draw a Network Graph on a MapLibre Map
+description: Place nodes by longitude and latitude on a MapLibre map your app owns, open location groups and export the map with its graph.
+---
+
 # Draw a graph on MapLibre
 
 Draw your graph on a flat MapLibre map that your app creates and owns. Use this

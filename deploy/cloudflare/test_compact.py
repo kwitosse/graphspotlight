@@ -13,8 +13,8 @@ def page(links):
 class CompactTests(unittest.TestCase):
     def setUp(self):
         self.required = {name: b"" for name in prepare.REQUIRED | compact.REQUIRED}
-        self.showcase = b"Public source" + page([
-            compact.IDEAS,
+        self.showcase = b"MIT license" + compact.HOME_INSTALL + page([
+            compact.IDEAS, compact.REPOSITORY, compact.ONLINE_STARTERS["react"],
             "/docs/project-status.html", "/docs/concepts/how-it-works.html",
             "/docs/compare/yfiles.html", "/docs/compare/ogma.html",
             *(href for route, path, guide in compact.CARDS
@@ -85,12 +85,20 @@ class CompactTests(unittest.TestCase):
 
     def test_feature_ideas_link_is_exact(self):
         ideas = compact.IDEAS.encode()
-        gallery = page([compact.IDEAS])
+        gallery = page([compact.IDEAS, compact.REPOSITORY])
         self.assertIsNone(FORBIDDEN.search(compact.checked_html(compact.EXAMPLES, gallery)))
         for replacement in (b"/docs/", ideas + b"/more", ideas.replace(b"kwitosse", b"example")):
             for name, data in (("index.html", self.showcase), (compact.EXAMPLES, gallery)):
                 with self.subTest(name=name), self.assertRaises(ValueError):
                     compact.checked_html(name, data.replace(ideas, replacement))
+
+    def test_home_install_command_is_exact(self):
+        command = compact.HOME_INSTALL
+        for replacement in (b"", command + command, command.replace(b"layouts", b"unknown")):
+            with self.subTest(replacement=replacement), self.assertRaises(ValueError):
+                compact.checked_html("index.html", self.showcase.replace(command, replacement))
+        with self.assertRaises(ValueError):
+            scan_markers("docs/unreviewed.html", command, alpha=True)
 
     def test_empty_shared_attribution_is_not_an_approved_build(self):
         with self.assertRaisesRegex(ValueError, "Scheduler"):
@@ -143,7 +151,7 @@ class CompactTests(unittest.TestCase):
         for selector in (b"", b"@" + compact.ALPHA_VERSION):
             vanilla = compact.install_block("vanilla", selector)
             react = compact.install_block("react", selector)
-            approved = vanilla + react
+            approved = vanilla + react + page(sorted(compact.INSTALL_REPOSITORY_LINKS))
             scan_markers(guide, compact.checked_install_text(guide, approved), alpha=True)
             with self.assertRaises(ValueError):
                 scan_markers("docs/unreviewed.html", approved, alpha=True)

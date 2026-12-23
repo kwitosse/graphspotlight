@@ -1,19 +1,34 @@
+---
+title: Alpha Status, License and Browsers
+description: 'What to expect from the GraphSpotlight alpha: stability, MIT license, main and experimental packages, tested browsers and support.'
+---
+
 # Project status
 
 GraphSpotlight is in public alpha. All 23 SDK packages are available on npm at
 `0.1.0-alpha.1`.
 [Install the alpha](./getting-started/isolated-consumers.md#run-the-starter-in-a-new-project)
 or [build from source](./getting-started/#build-from-a-source-checkout).
-Six core packages carry the main API. The others are optional or experimental.
-The local site demonstrates repository builds. Installed tarball checks verify
-package adoption independently of distribution. Use
-[release provenance](./releases.html#identify-the-preview-you-are-using) to compare a built preview, its example sources and a newer checkout.
 
-[Browse the examples](./examples/) or open the
-[API reference](./api/reference/index.html). The library-owned implementation
-uses the selected MIT policy; third-party code, fonts and notices keep their
-own terms. The 23 packages are published on npm under `@graphspotlight`
-with provenance.
+- **Changes:** The API can change between alpha releases. Pin an exact version
+  and test an update in your app before you ship it.
+- **License:** GraphSpotlight's own code is under the MIT license, also for
+  commercial and closed-source apps. Third-party code, fonts and notices keep
+  their own terms.
+- **Main packages:** Core, engine, renderer, layouts, interactions and React
+  carry the main API. The others are optional.
+- **Experimental:** Vue, Svelte and Angular bindings, graph editing, GPU
+  rendering and layout, and the 3D view.
+- **Browsers:** Most automated checks run in Chromium, with a smaller set in
+  Firefox and WebKit. Test the browsers and phones your users have.
+- **Graph size:** There is no guaranteed size. [Large graphs](./guides/large-graphs.md)
+  lists the limits and settings that matter.
+- **Support:** There is no support contract. The packages are published with npm
+  provenance, so you can trace each one to its source.
+
+[Browse the examples](./examples/), open the
+[API reference](./api/reference/index.html) or
+[compare other libraries](./compare/).
 
 ## Verified preview capabilities
 

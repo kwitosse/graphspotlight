@@ -1,8 +1,8 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { expect, test } from '@playwright/test'
 
-const firstGraphSource = readFileSync(
-  new URL('../../examples/vanilla/first-graph/src/main.ts', import.meta.url),
+const starterSource = readFileSync(
+  new URL('../../examples/starters/react/src/main.tsx', import.meta.url),
   'utf8'
 )
 
@@ -50,8 +50,8 @@ for (const width of [320, 390, 1280, 1440]) {
       })
       await expect(action).toBeVisible()
       const recipe = page.locator('.landing-recipe code')
-      await expect(recipe).toContainText('createGraphEngine')
-      expect(firstGraphSource).toContain((await recipe.textContent())!.trim())
+      await expect(recipe).toContainText('<Graph')
+      expect(starterSource).toContain((await recipe.textContent())!.trim())
       let capturedHeight = 900
       for (const target of [fallback, action, recipe]) {
         const bounds = await target.boundingBox()
@@ -356,7 +356,7 @@ test('a real partially mounted Canvas failure is caught and releases its canvas'
   expect(errors).toEqual([])
 })
 
-test('the exact recipe opens its real editable three-service example', async ({
+test('the recipe section leads to a guide with a live, editable three-service example', async ({
   page
 }) => {
   await page.goto('/')
@@ -366,13 +366,14 @@ test('the exact recipe opens its real editable three-service example', async ({
   )
   await expect(page.locator('#hero-fallback')).toBeHidden()
   await expect(
-    page.getByRole('link', { name: 'Read the full recipe source' })
-  ).toHaveAttribute(
-    'href',
-    './source/examples/vanilla/first-graph/src/main.ts.html'
-  )
-  await page.getByRole('link', { name: 'Try the first graph example' }).click()
-  await expect(page).toHaveURL(/\/vanilla\/first-graph\/index.html$/)
+    page.getByRole('link', { name: 'Try it in StackBlitz' })
+  ).toHaveAttribute('href', /stackblitz\.com.*examples\/starters\/react$/)
+  await page.getByRole('link', { name: 'Follow the React quickstart' }).click()
+  await expect(page).toHaveURL(/\/docs\/getting-started\/react\.html$/)
+  await expect(
+    page.locator('.tutorial-preview iframe').contentFrame().locator('canvas')
+  ).toHaveCount(1)
+  await page.goto('/vanilla/first-graph/index.html')
   await expect(page.locator('#graph canvas')).toBeVisible()
   await expect(page.locator('#status')).toContainText('3')
   await page.locator('#records').fill(

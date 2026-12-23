@@ -1,3 +1,7 @@
+---
+search: false
+---
+
 # 0004 Extended geographic renderers
 
 > Decision record. For current behavior, check the linked guides and public API.

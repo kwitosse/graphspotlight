@@ -409,9 +409,9 @@ for (const width of [320, 1360]) {
   }) => {
     await page.setViewportSize({ width, height: 844 })
     await page.goto('/gallery/#examples')
-    const tour = page.getByRole('navigation', { name: 'Graph tour steps' })
-    const routes = await tour
-      .locator('a')
+    // Phones hide the step list and keep the start link.
+    const routes = await page
+      .locator('.tour nav a')
       .evaluateAll((links) => links.map((a) => a.href))
     expect(new Set(routes).size).toBe(6)
     await page.getByRole('link', { name: 'Start the six-step tour' }).click()

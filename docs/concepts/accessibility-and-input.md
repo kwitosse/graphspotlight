@@ -1,3 +1,8 @@
+---
+title: 'Accessible Graphs: Keyboard, Touch, Screen Reader'
+description: What the graph components offer for keyboard, touch and screen readers, and what your app needs to add.
+---
+
 # Accessibility and input
 
 The React, Vue, Svelte and Angular components contain a hidden list of the nodes and edges, so people can reach, select and move graph items with the keyboard and find them with a screen reader. Details, commands and other controls belong to your app.

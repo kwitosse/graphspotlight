@@ -1,3 +1,8 @@
+---
+title: Add Nodes Without Moving the Others
+description: Place new nodes with reproducible positions and limit how far the existing nodes of a graph may move.
+---
+
 # Stable incremental layout
 
 Add nodes with reproducible positions and limit how far existing nodes move. Use

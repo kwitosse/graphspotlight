@@ -1,3 +1,8 @@
+---
+title: Chain Layout, Overlap Removal and Routing
+description: Combine node placement, overlap removal, edge routing and labels into one graph update that succeeds or fails together.
+---
+
 # Layout pipelines
 
 `createLayoutPipeline` chains placement, overlap removal, routing and labels into one update. Use it when these stages must succeed or fail together.

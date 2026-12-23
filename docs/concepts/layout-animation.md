@@ -1,3 +1,8 @@
+---
+title: Animate Graph Layout Changes
+description: Move nodes and camera smoothly to a new layout, change source positions only once and respect reduced motion.
+---
+
 # Layout and camera animation
 
 `engine.animateLayoutResult` moves the graph smoothly to a calculated layout. Source positions change only once, when the final target is applied.

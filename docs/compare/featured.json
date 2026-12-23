@@ -1,4 +1,7 @@
 [
+  { "name": "React Flow", "slug": "react-flow" },
+  { "name": "Cytoscape.js", "slug": "cytoscape" },
+  { "name": "Sigma.js", "slug": "sigma" },
   { "name": "yFiles for HTML", "slug": "yfiles" },
   { "name": "Ogma.js", "slug": "ogma" }
 ]

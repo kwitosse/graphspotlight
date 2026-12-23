@@ -1,3 +1,8 @@
+---
+title: Drill Down Into a Group
+description: Open a team or subsystem as its own graph view and go back through a visible path. A recipe with source code to copy.
+---
+
 # Enter a nested group as its own view
 
 Open a team or subsystem as its own view and return through a visible group

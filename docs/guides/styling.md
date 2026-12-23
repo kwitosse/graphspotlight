@@ -1,3 +1,8 @@
+---
+title: Style Graph Nodes and Edges From Data
+description: Set a theme, color and size nodes and edges with ordered style rules, override single items and style hover and selection.
+---
+
 # Style a graph from data
 
 Use a theme for graph-wide defaults, ordered engine rules for data-driven

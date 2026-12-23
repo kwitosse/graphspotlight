@@ -1,3 +1,8 @@
+---
+title: Migrate From vis-network to TypeScript or React
+description: Map vis-network options to GraphSpotlight, convert a DataSet to nodes and edges, and see what behaves differently and when to stay.
+---
+
 # Move from vis-network
 
 Use this guide when you show a network with vis-network and want TypeScript or

@@ -1,3 +1,8 @@
+---
+title: Svelte 5 and Angular Graph Components
+description: Render a node-link graph in Svelte 5 or in a standalone Angular component. Both bindings are experimental and share one engine.
+---
+
 # Svelte and Angular bindings
 
 Render a graph in Svelte 5 or Angular with the shared GraphSpotlight engine. Both

@@ -1,3 +1,8 @@
+---
+title: 'Graph Data Model: Nodes, Edges and IDs'
+description: How plain node and edge records become a validated graph store, which fields exist and why stable IDs matter.
+---
+
 # Graph data
 
 GraphSpotlight starts with plain graph data and normalizes it into a `GraphStore`.

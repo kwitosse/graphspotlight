@@ -185,7 +185,15 @@ for (const example of manifest.examples) {
   }
   if (/(first-graph|quick-start)$/.test(example.path)) {
     // The docs already provide navigation around these embedded views.
-    await cp(previewFile, path.join(path.dirname(previewFile), 'embed.html'))
+    const embed = await readFile(previewFile, 'utf8')
+    // A finger that starts on an embedded graph must still scroll the guide.
+    await writeFile(
+      path.join(path.dirname(previewFile), 'embed.html'),
+      embed.replace(
+        '</head>',
+        '<style>.graph, .graph * { touch-action: pan-y !important }</style></head>'
+      )
+    )
   }
   const sourcePair = sourcePairs.find((pair) => pair.includes(example))
   const sourceHref = sourcePair

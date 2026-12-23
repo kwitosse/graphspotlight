@@ -1,3 +1,7 @@
+---
+search: false
+---
+
 # Synthetic runtime reproduction report
 
 - Installed GraphSpotlight package/version:

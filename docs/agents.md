@@ -1,3 +1,7 @@
+---
+search: false
+---
+
 # Agent discovery index
 
 Entry points for coding agents that work with installed GraphSpotlight packages.

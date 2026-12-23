@@ -1,5 +1,6 @@
 """Indexing policy for already reviewed Cloudflare website assets."""
-from html import escape
+from html import escape, unescape
+import json
 import re
 
 import compact
@@ -12,116 +13,128 @@ HEADERS = b"""/*
   Cache-Control: private, no-store
   X-Content-Type-Options: nosniff
 """
-# Wrangler's exact "/" header block does not detach a wildcard rule at the
-# root. Match non-root paths for the indexing header and keep caching global.
-LAUNCH_HEADERS = b"""/*
-  Cache-Control: private, no-store
-  X-Content-Type-Options: nosniff
-
-/:file
-  X-Robots-Tag: noindex, nofollow
-
-/:directory/*
-  X-Robots-Tag: noindex, nofollow
-"""
+# Browsers ask again before they reuse a page, and get a short 304 if it did
+# not change. The asset folders hold files with a content hash in their name, so
+# those can be reused for a day.
+# They are not marked immutable, because the export corrects a few of them
+# without renaming them.
+REVALIDATE = "public, max-age=0, must-revalidate"
+REUSE = "public, max-age=86400"
+# Every held page carries its own noindex tag, which verify_policy checks. The
+# header adds the folders that never hold a search page. Cloudflare allows 100
+# header rules, so approved pages must not need a rule each.
+HELD_FOLDERS = ("_binding-assets", "angular", "first-graph-assets", "geo-maplibre", "performance", "react",
+                "storybook", "svelte", "vanilla", "vue")
+ASSET_FOLDERS = ("docs/assets", "gallery/assets", "storybook/assets")
 CONTROLS = {"_headers", "_redirects", "sitemap.xml"}
+SITE_DESCRIPTION = "Build interactive network graphs with JavaScript and React."
 
 # Explicit page-level approval. Adding a file to the public archive does not
-# add a search landing page. Review search intent and page content together.
+# add a search landing page. Titles and descriptions live in the source of each
+# page (the frontmatter in docs/), so review them there.
 PAGES = {
-    "index.html": (
-        "GraphSpotlight | Graph Visualization SDK for TypeScript and React",
-        "Build interactive node-link graphs for dependency maps and network exploration using a TypeScript SDK with a Canvas renderer. Try the demos or build from source.",
-    ),
-    "gallery/index.html": (
-        "Interactive Graph Visualization Examples | GraphSpotlight",
-        "Explore working Canvas and MapLibre examples for dependency graphs, network outages and geographic infrastructure.",
-    ),
-    "docs/index.html": (
-        "Graph Visualization Developer Guides | GraphSpotlight",
-        "Learn to load nodes and edges, choose a layout and build an interactive network graph in JavaScript, TypeScript or React.",
-    ),
-    "docs/getting-started/index.html": (
-        "Getting Started with the GraphSpotlight SDK",
-        "Build your first Canvas network graph with TypeScript or React. Get the full preview SDK from the public source checkout or matching tarballs.",
-    ),
-    "docs/getting-started/react.html": (
-        "Build a Network Graph in React | GraphSpotlight",
-        "Render an interactive node-link graph in React with the Graph component, typed node and edge data, and selection callbacks.",
-    ),
-    "docs/getting-started/vanilla.html": (
-        "Build a Network Graph in JavaScript or TypeScript | GraphSpotlight",
-        "Mount an interactive Canvas graph from nodes and edges, handle selection and update the graph from a plain JavaScript or TypeScript app.",
-    ),
-    "docs/project-status.html": (
-        "SDK Preview and npm Availability | GraphSpotlight",
-        "Check GraphSpotlight alpha status, individual npm prereleases and source-based setup for the complete TypeScript graph visualization SDK.",
-    ),
-    "docs/concepts/how-it-works.html": (
-        "Graph Engine, Canvas Renderer and Layouts | GraphSpotlight",
-        "See how GraphSpotlight's graph model, Canvas renderer, layouts and framework bindings work together in an embedded app.",
-    ),
-    "docs/examples/index.html": (
-        "Graph Visualization Code Examples | GraphSpotlight",
-        "Find runnable SDK examples for interactive graphs, layouts and application workflows, with links to developer guides and live demos.",
-    ),
-    "docs/guides/layouts.html": (
-        "Choose a Layout for a Network Graph | GraphSpotlight",
-        "Choose a circular, grid, force or hierarchical layout for your graph and learn when to preserve positions as data changes.",
-    ),
-    "docs/guides/dependency-explorer.html": (
-        "Build a Software Dependency Graph Explorer | GraphSpotlight",
-        "Use the dependency explorer example to trace package relationships, highlight neighboring nodes and inspect dependencies in React.",
-    ),
-    "docs/guides/geographic-infrastructure.html": (
-        "Visualize Infrastructure Networks on MapLibre | GraphSpotlight",
-        "Plot network topology over a MapLibre basemap and explore routes and dependencies in a geographic infrastructure demo.",
-    ),
-    "docs/compare/index.html": (
-        "Compare JavaScript Graph Visualization Libraries | GraphSpotlight",
-        "Compare GraphSpotlight, yFiles for HTML, Ogma, React Flow, Sigma.js and Cytoscape.js by workflow, integration and licensing.",
-    ),
-    "docs/compare/yfiles.html": (
-        "GraphSpotlight vs. yFiles for HTML | SDK Comparison",
-        "Compare GraphSpotlight and yFiles for HTML for dependency investigation, diagram editing, SDK licensing and integration effort.",
-    ),
-    "docs/compare/ogma.html": (
-        "GraphSpotlight vs. Linkurious Ogma | SDK Comparison",
-        "Compare GraphSpotlight and Linkurious Ogma for embedded graph exploration, grouping, WebGL, SDK licensing and integration effort.",
-    ),
-    "docs/compare/react-flow.html": (
-        "GraphSpotlight vs. React Flow | SDK Comparison",
-        "Compare an embedded network graph explorer with a React node editor. Review layout, editing and integration tradeoffs for each workflow.",
-    ),
-    "docs/compare/sigma.html": (
-        "GraphSpotlight vs. Sigma.js | SDK Comparison",
-        "Compare the GraphSpotlight Canvas SDK and the Sigma.js WebGL renderer for interactive network exploration and data integration.",
-    ),
-    "docs/compare/cytoscape.html": (
-        "GraphSpotlight vs. Cytoscape.js | SDK Comparison",
-        "Compare GraphSpotlight and Cytoscape.js for interactive network exploration, layouts, graph analysis and application integration.",
-    ),
-    "docs/api/README.html": (
-        "GraphSpotlight API Overview and Package Entry Points",
-        "Find the documented entry points for the graph engine, renderer, layouts, interactions, adapters and framework bindings.",
-    ),
+    "index.html",
+    "gallery/index.html",
+    "docs/api/README.html",
+    "docs/api/reference/index.html",
+    "docs/api/tasks.html",
+    "docs/compare/cytoscape.html",
+    "docs/compare/index.html",
+    "docs/compare/ogma.html",
+    "docs/compare/react-flow.html",
+    "docs/compare/sigma.html",
+    "docs/compare/yfiles.html",
+    "docs/concepts/accessibility-and-input.html",
+    "docs/concepts/annotations.html",
+    "docs/concepts/automatic-label-placement.html",
+    "docs/concepts/bitmap-export.html",
+    "docs/concepts/bundle-size.html",
+    "docs/concepts/composable-views.html",
+    "docs/concepts/continuous-simulation.html",
+    "docs/concepts/custom-canvas-visuals.html",
+    "docs/concepts/custom-layers.html",
+    "docs/concepts/data-reconciliation.html",
+    "docs/concepts/edge-bundling.html",
+    "docs/concepts/edge-flow.html",
+    "docs/concepts/engine-lifecycle.html",
+    "docs/concepts/graph-companion.html",
+    "docs/concepts/graph-data.html",
+    "docs/concepts/graph-investigations.html",
+    "docs/concepts/how-it-works.html",
+    "docs/concepts/interactions.html",
+    "docs/concepts/investigation-stories.html",
+    "docs/concepts/layout-animation.html",
+    "docs/concepts/layout-pipeline.html",
+    "docs/concepts/layout-updates.html",
+    "docs/concepts/managed-visual-assets.html",
+    "docs/concepts/measured-html-nodes.html",
+    "docs/concepts/minimap.html",
+    "docs/concepts/nested-groups.html",
+    "docs/concepts/obstacle-routing.html",
+    "docs/concepts/react.html",
+    "docs/concepts/rendering-and-layouts.html",
+    "docs/concepts/reusable-exploration.html",
+    "docs/concepts/saved-graph-queries.html",
+    "docs/concepts/saved-views.html",
+    "docs/concepts/semantic-zoom.html",
+    "docs/concepts/spatial-graphs.html",
+    "docs/concepts/stable-incremental-layout.html",
+    "docs/concepts/structural-force-accessors.html",
+    "docs/concepts/structural-layouts.html",
+    "docs/concepts/style-scales.html",
+    "docs/concepts/styling.html",
+    "docs/concepts/svelte-angular.html",
+    "docs/concepts/svg-export.html",
+    "docs/concepts/version-comparison.html",
+    "docs/concepts/vue.html",
+    "docs/examples/index.html",
+    "docs/getting-started/agent-start.html",
+    "docs/getting-started/index.html",
+    "docs/getting-started/isolated-consumers.html",
+    "docs/getting-started/react.html",
+    "docs/getting-started/vanilla.html",
+    "docs/guides/analytics.html",
+    "docs/guides/common-tasks.html",
+    "docs/guides/community-comparison.html",
+    "docs/guides/csv-import.html",
+    "docs/guides/custom-layouts.html",
+    "docs/guides/data.html",
+    "docs/guides/dependency-explorer.html",
+    "docs/guides/editing.html",
+    "docs/guides/geographic-infrastructure.html",
+    "docs/guides/gexf-exchange.html",
+    "docs/guides/gpu.html",
+    "docs/guides/graphml-exchange.html",
+    "docs/guides/group-scope.html",
+    "docs/guides/headless-export.html",
+    "docs/guides/hop-rings.html",
+    "docs/guides/interactions.html",
+    "docs/guides/large-graphs.html",
+    "docs/guides/layout-lab.html",
+    "docs/guides/layouts.html",
+    "docs/guides/local-groups.html",
+    "docs/guides/maplibre-overlay.html",
+    "docs/guides/maplibre-providers.html",
+    "docs/guides/network-topology.html",
+    "docs/guides/playground.html",
+    "docs/guides/service-map.html",
+    "docs/guides/styling.html",
+    "docs/guides/team-lanes.html",
+    "docs/guides/temporal-filter.html",
+    "docs/index.html",
+    "docs/migrations/cytoscape.html",
+    "docs/migrations/graphology.html",
+    "docs/migrations/index.html",
+    "docs/migrations/react-flow.html",
+    "docs/migrations/vis-network.html",
+    "docs/project-status.html",
+    "docs/troubleshooting.html",
+}
+# TypeDoc writes this page and offers no way to set its description.
+OVERRIDES = {
     "docs/api/reference/index.html": (
         "GraphSpotlight TypeScript API Reference",
         "Browse the generated TypeScript API reference for GraphSpotlight SDK modules, exported types and function signatures.",
-    ),
-}
-ALPHA_PAGES = {
-    "index.html": (
-        PAGES["index.html"][0],
-        "Install the GraphSpotlight npm alpha or try interactive TypeScript and React examples for Canvas dependency maps and network exploration.",
-    ),
-    compact.GETTING_STARTED: (
-        PAGES[compact.GETTING_STARTED][0],
-        f"Install GraphSpotlight {compact.ALPHA_VERSION.decode()} from npm and build your first Canvas network graph with TypeScript or React.",
-    ),
-    compact.STATUS: (
-        "GraphSpotlight Alpha Status and npm Availability",
-        f"See which workflows the GraphSpotlight npm alpha supports. All 23 SDK packages are available at {compact.ALPHA_VERSION.decode()}.",
     ),
 }
 SOCIAL = {
@@ -129,8 +142,9 @@ SOCIAL = {
     "/social/dependency-explorer.png": "GraphSpotlight workspace package dependency graph",
 }
 HEAD = re.compile(rb"(<head\b[^>]*>)(.*?)(</head\s*>)", re.I | re.S)
-TITLE = re.compile(rb"<title\b[^>]*>.*?</title\s*>", re.I | re.S)
+TITLE = re.compile(rb"<title\b[^>]*>(.*?)</title\s*>", re.I | re.S)
 TAG = re.compile(rb"<(?:meta|link)\b[^>]*>", re.I)
+STRUCTURED = re.compile(rb'<script type="application/ld\+json">.*?</script>', re.I | re.S)
 ATTR = re.compile(rb"""([\w:-]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))""")
 
 
@@ -166,15 +180,19 @@ def redirects():
     return rules
 
 
+def launch_headers():
+    rules = [("/*", (f"Cache-Control: {REVALIDATE}", "X-Content-Type-Options: nosniff"))]
+    rules += [(f"/{folder}/*", ("X-Robots-Tag: noindex, nofollow",)) for folder in HELD_FOLDERS]
+    # Cloudflare joins repeated headers, so drop the general value first.
+    rules += [(f"/{folder}/*", ("! Cache-Control", f"Cache-Control: {REUSE}")) for folder in ASSET_FOLDERS]
+    return "\n".join(route + "\n" + "".join(f"  {line}\n" for line in lines) for route, lines in rules).encode()
+
+
 def launch_controls():
     urls = sorted(url_path(name) for name in PAGES)
-    aliases = redirects()
-    exceptions = sorted((set(urls) | aliases.keys()) - {"/"})
     return {
-        "_headers": LAUNCH_HEADERS + "".join(
-            f"\n{url}\n  ! X-Robots-Tag\n" for url in exceptions
-        ).encode(),
-        "_redirects": "".join(f"{alias} {target} 301\n" for alias, target in aliases.items()).encode(),
+        "_headers": launch_headers(),
+        "_redirects": "".join(f"{alias} {target} 301\n" for alias, target in redirects().items()).encode(),
         "robots.txt": f"User-agent: *\nDisallow:\nSitemap: {ORIGIN}/sitemap.xml\n".encode(),
         "sitemap.xml": (
             '<?xml version="1.0" encoding="UTF-8"?>\n'
@@ -206,19 +224,58 @@ def social_tags(files, name, title, description, url):
     )
 
 
+def attributes(tag):
+    return {key.lower(): a or b or c for key, a, b, c in ATTR.findall(tag)}
+
+
+def page_copy(files, name):
+    """Read the title and description a page brings from its source."""
+    if name in OVERRIDES:
+        return OVERRIDES[name]
+    head = HEAD.search(files[name])
+    titles = TITLE.findall(head[2]) if head else []
+    descriptions = [attrs.get(b"content", b"") for attrs in map(attributes, TAG.findall(head[2] if head else b""))
+                    if attrs.get(b"name", b"").lower() == b"description"]
+    if len(titles) != 1:
+        raise ValueError(f"Expected one page title in {name}")
+    if len(descriptions) != 1:
+        raise ValueError(f"Expected one page description in {name}")
+    title, description = (unescape(text.decode()).strip() for text in (titles[0], descriptions[0]))
+    if not title or not description or description.startswith(SITE_DESCRIPTION):
+        raise ValueError(f"Search page needs its own title and description: {name}")
+    return title, description
+
+
+def structured_data(name, title, url):
+    """Name the site for search results and place docs pages below the docs."""
+    if name == "index.html":
+        data = {"@type": "WebSite", "name": "GraphSpotlight", "url": url}
+    elif name.startswith("docs/") and name != "docs/index.html":
+        items = [("Docs", ORIGIN + "/docs/"), (title.removesuffix(" | GraphSpotlight"), url)]
+        data = {"@type": "BreadcrumbList", "itemListElement": [
+            {"@type": "ListItem", "position": i, "name": label, "item": link}
+            for i, (label, link) in enumerate(items, 1)
+        ]}
+    else:
+        return ""
+    # A closing tag inside a title must not end the script.
+    text = json.dumps({"@context": "https://schema.org", **data}, ensure_ascii=False).replace("<", "\\u003c")
+    return f'<script type="application/ld+json">{text}</script>'
+
+
 def launch_html(files, name):
     """Replace the controlled head metadata with one set of launch values."""
-    onboarding = files.get(compact.GETTING_STARTED, b"")
-    title, description = ALPHA_PAGES.get(name, PAGES[name]) if compact.has_npm_alpha(onboarding) else PAGES[name]
+    title, description = page_copy(files, name)
     url = ORIGIN + url_path(name)
     tags = (
         f'<title>{escape(title)}</title><meta name="description" content="{escape(description)}">'
         f'<link rel="canonical" href="{url}">'
         + social_tags(files, name, title, description, url)
+        + structured_data(name, title, url)
     ).encode()
 
     def remove_seo(match):
-        attrs = {key.lower(): a or b or c for key, a, b, c in ATTR.findall(match[0])}
+        attrs = attributes(match[0])
         keys = (attrs.get(b"name", b"").lower(), attrs.get(b"property", b"").lower())
         if any(k in {b"description", b"robots", b"googlebot", b"bingbot"}
                or k.startswith((b"og:", b"twitter:")) for k in keys):
@@ -228,7 +285,7 @@ def launch_html(files, name):
         return match[0]
 
     def replace_head(match):
-        body, count = TITLE.subn(b"", match[2])
+        body, count = TITLE.subn(b"", STRUCTURED.sub(b"", match[2]))
         if count != 1:
             raise ValueError(f"Expected one page title in {name}")
         return match[1] + TAG.sub(remove_seo, body) + tags + match[3]
@@ -240,9 +297,15 @@ def launch_html(files, name):
 
 
 def launch_pages(files):
-    missing = PAGES.keys() - files.keys()
+    missing = PAGES - files.keys()
     if missing:
         raise ValueError(f"Missing approved search pages: {sorted(missing)}")
+    descriptions = {}
+    for name in sorted(PAGES):
+        description = page_copy(files, name)[1]
+        if description in descriptions:
+            raise ValueError(f"{name} and {descriptions[description]} share a description")
+        descriptions[description] = name
     # Fail if an alias would hide a distinct reviewed asset.
     if redirects().keys() & {url_path(name) for name in files}:
         raise ValueError("Search redirect shadows a reviewed route")
@@ -275,9 +338,15 @@ def verify_policy(files, mode):
                 raise ValueError(f"Held page lost noindex in {name}")
 
 
-def robots_header(route, mode, status):
-    if mode == "launch" and status == 301:
-        return None
-    if mode == "launch" and status == 200 and route.partition("?")[0] in {url_path(name) for name in PAGES}:
+def robots_header(route, mode):
+    """The indexing header for a route. Held pages outside these folders carry a noindex tag instead."""
+    path = route.partition("?")[0]
+    if mode == "launch" and not path.startswith(tuple(f"/{folder}/" for folder in HELD_FOLDERS)):
         return None
     return "noindex, nofollow"
+
+
+def cache_header(route, mode):
+    if mode == "preview":
+        return "private, no-store"
+    return REUSE if route.startswith(tuple(f"/{folder}/" for folder in ASSET_FOLDERS)) else REVALIDATE

@@ -1,3 +1,8 @@
+---
+title: Compare Community Detection Methods
+description: See how different community detection methods group the same network and pick the grouping that answers your question.
+---
+
 # Compare community boundaries on the same network
 
 Compare how different community detection methods group the same network. Use

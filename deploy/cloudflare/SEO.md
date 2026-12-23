@@ -58,16 +58,29 @@ the input. Its manifest admits the same content in both modes. The exporter
 writes the three crawl control files and updates `robots.txt` inside the
 checked output. Build-site sitemap output stays in the development artifact.
 
-In launch mode the `PAGES` table in [site_seo.py](site_seo.py) defines both
+In launch mode the `PAGES` set in [site_seo.py](site_seo.py) defines both
 the exact sitemap entries and the only HTML paths exempt from the default
-noindex policy. The table includes Home, Gallery, the docs hub and selected
-guides, the Getting Started hub and two starters, the comparison hub and five
-comparisons, project status, and two API hubs. All listed URLs resolve
+noindex policy. It lists Home, Gallery, and the public guides, concepts,
+starters, comparisons, migration guides and API hubs of the docs. Each page
+brings its own title and description from its source, for docs pages from the
+frontmatter. The export stops if one is missing, repeated or the site-wide
+default. Home also carries `WebSite` structured data and docs pages a
+breadcrumb. All listed URLs resolve
 directly without queries or fragments. Storybook, embeds, standalone demos,
 individual generated API symbols, other docs and errors keep noindex. The
 robots file leaves the public artifact crawlable so crawlers can read those
 directives. Source downloads, research, evidence and unpublished files stay
-outside the export. Both modes keep private, no-store caching on content.
+outside the export.
+
+Held pages carry a noindex tag of their own. The launch headers repeat it for
+folders that never hold a search page, because Cloudflare reads at most 100
+header rules and a rule for each approved page would exceed that.
+
+Preview keeps private, no-store caching. In launch mode browsers may store
+pages but ask before they reuse them, and get a short 304 answer when nothing
+changed. Files in the three asset folders have a content hash in their name and
+can be reused for a day. They are not marked immutable because the export
+corrects a few of them without renaming them.
 
 - Align redirects, absolute self-canonicals, Open Graph URLs and sitemap
   entries. Titles and descriptions describe each page's actual purpose.
@@ -83,9 +96,8 @@ outside the export. Both modes keep private, no-store caching on content.
   [Google sitemap guidance](https://developers.google.com/search/docs/crawling-indexing/sitemaps/build-sitemap),
   [Google noindex guidance](https://developers.google.com/search/docs/crawling-indexing/block-indexing).
 - Cloudflare serves its automatic aliases as 307s and applies explicit
-  redirects before custom headers. Launch exceptions match exact paths for the
-  approved pages and their redirects. The home URL is exempt from the
-  non-root noindex rules.
+  redirects before custom headers. It joins repeated headers from several
+  matching rules, so the asset rules drop the general `Cache-Control` first.
   [Cloudflare HTML handling](https://developers.cloudflare.com/workers/static-assets/routing/advanced/html-handling/),
   [Cloudflare redirects](https://developers.cloudflare.com/workers/static-assets/redirects/),
   [Cloudflare headers](https://developers.cloudflare.com/workers/static-assets/headers/).

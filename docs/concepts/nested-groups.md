@@ -1,3 +1,8 @@
+---
+title: Group and Collapse Nodes in a Graph
+description: Group nodes, nest groups and collapse or expand them without changing the source data. Covers combined edges and packed circles.
+---
+
 # Nested groups
 
 Group nodes, nest groups and collapse or expand them without changing source

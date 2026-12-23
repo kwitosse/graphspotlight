@@ -1,3 +1,8 @@
+---
+title: Network Topology Diagram With SVG Icons
+description: Draw routers, switches and servers as graph nodes from your own SVG files instead of plain shapes.
+---
+
 # Network topology with SVG nodes
 
 Draw graph nodes as images from your own SVG files. Use this when a node needs

@@ -1,3 +1,8 @@
+---
+title: Turn CSV, TSV or JSON Into a Network Graph
+description: Paste or upload CSV, TSV or JSON, map columns to nodes and edges and fix reported errors. Then use the same adapters in your code.
+---
+
 # Import CSV, TSV or JSON
 
 This browser example turns pasted or uploaded JSON, CSV or TSV into a graph

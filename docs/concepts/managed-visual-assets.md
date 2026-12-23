@@ -1,3 +1,8 @@
+---
+title: Images and Icons on Graph Nodes
+description: Load images and icons for graph nodes with shared caching, cancellation and support for image export.
+---
+
 # Images and icons on nodes
 
 Load images and icons on nodes with shared caching, cancellation and export

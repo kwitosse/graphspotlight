@@ -1,3 +1,8 @@
+---
+title: Selection, Lasso and Context Menus
+description: Reference for selection, group dragging, lasso, context menus, tooltips and touch behavior in a network graph.
+---
+
 # Selection, dragging and menus
 
 This reference covers selection, dragging, lasso, context menus, tooltips and touch behavior. Use it when you connect pointer and keyboard input to your own UI.

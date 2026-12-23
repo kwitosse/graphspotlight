@@ -1,5 +1,6 @@
 ---
-description: Compare GraphSpotlight and yFiles for HTML for dependency investigation, diagram editing, SDK licensing and integration effort.
+title: GraphSpotlight vs. yFiles for HTML
+description: Compare GraphSpotlight and yFiles for HTML for dependency investigation, diagram editing, license costs and integration effort.
 ---
 
 <script setup>
@@ -93,7 +94,13 @@ GraphSpotlight `0.1.0-alpha.1` is available from npm.
 
 **yFiles for HTML.** The commercial SDK uses
 [development and distribution licenses](https://docs.yworks.com/yfiles-html/dguide/license_registering/).
-[yWorks lists support and maintenance options](https://www.yfiles.com/pricing).
+On December 23, 2026 the [price list](https://www.yfiles.com/pricing) showed yearly
+licenses before tax, from €9,200 or $11,000 for one named developer and one domain
+up to €55,200 or $66,000 for a site license with four domains. The
+[license agreement](https://www.yworks.com/products/yfiles-for-html/sla) also
+describes licenses that do not expire. If a yearly license ends without renewal,
+an application built with it may stop working. Check the current terms with yWorks.
+
 Specialist editing, routing and access to vendor engineers can reduce the
 work of building and maintaining an editor. Compare that effort with the
 license and support terms for the proposed application.

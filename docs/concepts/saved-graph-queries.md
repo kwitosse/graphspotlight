@@ -1,3 +1,8 @@
+---
+title: Save Graph Filters as JSON
+description: Filter nodes by attributes and distance from a node, save the query as JSON and apply it again later.
+---
+
 # Saved graph queries
 
 Filter nodes by attributes and neighborhood distance, and save the query as JSON.

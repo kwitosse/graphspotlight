@@ -1,3 +1,8 @@
+---
+title: Save and Restore a Graph View
+description: Store camera, positions, groups, selection and filters of a graph and restore them later, also after the data changed.
+---
+
 # Save And Revisit An Exploration
 
 Saved views retain camera, runtime positions, grouping/collapse, selection/focus,

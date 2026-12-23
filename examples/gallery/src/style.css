@@ -1007,6 +1007,37 @@ html {
 .showcase-head span {
   font-size: 1.3em;
 }
+.hero-install {
+  display: flex;
+  align-items: center;
+  width: fit-content;
+  max-width: 100%;
+  margin-top: 20px;
+  border: 1px solid var(--color-rule);
+  border-radius: var(--radius);
+  background: var(--color-panel);
+}
+.hero-install code {
+  min-width: 0;
+  padding: 10px 14px;
+  overflow-wrap: anywhere;
+  font: 13px/1.5 var(--product-mono);
+}
+.hero-install button {
+  flex: none;
+  align-self: stretch;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 0;
+  border-inline-start: 1px solid var(--color-rule);
+  background: transparent;
+  color: var(--color-secondary);
+  font: 650 13px var(--product-font);
+  cursor: pointer;
+}
+.hero-install button:hover {
+  background: var(--product-active);
+}
 .hero:has(.hero-items[open]) .hero-copy {
   align-self: start;
 }
@@ -1238,7 +1269,7 @@ html {
 .example-content .doc-label {
   display: block;
   margin-bottom: 6px;
-  font-size: 11px;
+  font-size: 12px;
 }
 .example-row .example-action {
   font-size: 13px;
@@ -1364,7 +1395,7 @@ html {
   }
   .hero-actions .button {
     padding: 0 10px;
-    font-size: 12px;
+    font-size: 14px;
     min-height: 46px;
   }
   .visual-header {
@@ -1373,9 +1404,6 @@ html {
   }
   .map-title {
     gap: 5px;
-  }
-  #runtime-status {
-    font-size: 10px;
   }
   .hero-graph {
     height: 320px;
@@ -1463,6 +1491,7 @@ html {
   border-top: 1px solid var(--color-rule);
 }
 .capabilities h2,
+.fit h2,
 .recipe-section h2 {
   margin: 0;
   font-size: clamp(26px, 3vw, 40px);
@@ -1524,6 +1553,42 @@ html {
   grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr);
   gap: clamp(24px, 5vw, 64px);
   margin-top: 72px;
+}
+.fit {
+  margin-top: 72px;
+}
+.fit-columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 22px;
+  margin-top: 24px;
+}
+.fit-columns > div {
+  padding: 22px 24px;
+  border: 1px solid var(--color-rule);
+  border-radius: 15px;
+  background: var(--color-panel);
+}
+.fit-columns > div:first-child {
+  border-color: var(--color-secondary);
+}
+.fit h3 {
+  margin: 0;
+  font-size: 18px;
+  letter-spacing: -0.02em;
+}
+.fit ul {
+  display: grid;
+  gap: 12px;
+  margin: 14px 0 0;
+  padding-inline-start: 18px;
+  color: var(--color-muted);
+  font-size: 16px;
+  line-height: 1.55;
+}
+.fit a {
+  color: var(--color-secondary);
+  font-weight: 600;
 }
 .quickstarts {
   display: flex;
@@ -1616,8 +1681,16 @@ html {
   .capabilities li {
     padding: 16px 16px 4px;
   }
-  .recipe-section {
+  .recipe-section,
+  .fit {
     margin-top: 48px;
+  }
+  .fit-columns {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  .fit-columns > div {
+    padding: 18px 16px;
   }
 }
 @media (max-width: 920px) {
@@ -1628,5 +1701,67 @@ html {
     grid-template-columns: 1fr;
     margin-top: 32px;
     padding-top: 24px;
+  }
+}
+
+/* Phones show an example as a small preview beside its text, so more of them
+   fit on a screen, and the tour as one line. */
+@media (max-width: 600px) {
+  .example-row {
+    grid-template:
+      'content preview' auto 'metadata metadata' auto / minmax(0, 1fr)
+      112px;
+    gap: 8px 12px;
+  }
+  .example-content p {
+    font-size: 14px;
+  }
+  .example-preview p {
+    padding: 4px;
+    font-size: 12px;
+  }
+  .example-metadata {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: start;
+    gap: 0 14px;
+  }
+  .card-features[open] {
+    grid-column: 1 / -1;
+  }
+  .card-features summary {
+    min-height: 44px;
+    padding-block: 12px;
+  }
+  .example-actions .example-action:not(.primary) {
+    min-height: 44px;
+  }
+  .example-section + .example-section {
+    margin-top: 8px;
+  }
+  .tour:not([hidden]) {
+    margin-block: 10px 16px;
+    padding: 8px 16px;
+  }
+  .tour > div {
+    align-items: center;
+    margin: 0;
+  }
+  .tour h2 {
+    margin: 0;
+    font-size: 15px;
+  }
+  .tour-start {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-height: 44px;
+  }
+  .tour nav {
+    display: none;
+  }
+  .catalog-tools :is(input, select) {
+    /* Safari on iPhone zooms in on smaller fields. */
+    font-size: 16px;
   }
 }

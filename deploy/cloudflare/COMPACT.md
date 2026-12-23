@@ -18,15 +18,17 @@ The operator-owned upstream filter must supply these additional inputs.
    Check the shared directory's notices against the other bundles before
    packaging. Stop if any other attribution would be lost. The checked profile
    requires the exact React, React DOM and Scheduler records, 180 module entries
-   in all, and a reviewed 211-file notice inventory.
+   in all, and a reviewed 210-file notice inventory.
 2. Before rebuilding filtered VitePress pages and search data, replace
    `docs/project-status.md` in the disposable copy with the bytes returned by
    `compact.public_status(original_bytes)`. This checks the reviewed introduction.
    Keep that route, How it works and the six explicit comparison pages in
    `compact.COMPARE`. Keep all other held pages out. Preserve the reviewed
    citation links in the output, including the Sigma changelog.
-3. Keep the three exact `compact.SOURCES` hrefs only on Home. The Gallery page has no
-   external links.
+3. Keep the external links listed in `compact.EXTERNAL`. Home links to three
+   example sources, the repository, the feature ideas and the online React starter.
+   The Gallery page links to the repository and the feature ideas. The install page
+   links to the starters. Home also shows one npm command, `compact.HOME_INSTALL`.
    Exempt only those literal attributes from private-identifier checks after
    `compact.checked_html` validates the links. Use its return value for scanning
    only. Preserve the actual links in the site. Do not allow an entire GitHub

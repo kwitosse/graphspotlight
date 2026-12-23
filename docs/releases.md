@@ -1,3 +1,7 @@
+---
+search: false
+---
+
 # Releases
 
 The public npm alpha is `0.1.0-alpha.1`. Install it with the

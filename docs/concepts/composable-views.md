@@ -1,3 +1,8 @@
+---
+title: Filter Nodes and Edges in a Graph
+description: Hide nodes and edges from the view while the source data stays intact, combine several filters and clear them again.
+---
+
 # Filtered views
 
 View filters hide nodes and edges from the view while the engine's source graph stays intact. Use them for controls that hide inactive nodes, restrict the graph to one domain or suppress edge types without rebuilding the `GraphStore`.

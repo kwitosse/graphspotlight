@@ -14,6 +14,12 @@ CARDS = (
     ("geo-maplibre/vanilla/", "examples/geo-maplibre/shared/app.ts", "guides/geographic-infrastructure.html"),
 )
 SOURCES = {SOURCE + path for _, path, _ in CARDS}
+REPOSITORY = "https://github.com/kwitosse/graphspotlight"
+STARTERS = REPOSITORY + "/tree/main/examples/starters"
+ONLINE_STARTERS = {
+    framework: f"https://stackblitz.com/github/kwitosse/graphspotlight/tree/main/examples/starters/{framework}"
+    for framework in ("react", "vanilla")
+}
 IDEAS = "https://github.com/kwitosse/graphspotlight/discussions/categories/ideas"
 SHOWCASES = {"index.html"}
 EXAMPLES = "gallery/index.html"
@@ -29,12 +35,14 @@ ALPHA_GETTING_STARTED = (b"All 23 SDK packages are available on npm as <code>" +
                          + b"</code>.")
 LEGACY_STATUS = (b"not yet published on npm", b"The complete SDK is not yet available on npm.")
 LEGACY_GETTING_STARTED = (b"not yet published on npm", b"The complete SDK is not yet available")
-ALPHA_STATUS_DIGEST = "7e44e897d304de0ee84b846a2eb2668b732ceb48c8fdd2952176d6d9801ee493"
+ALPHA_STATUS_DIGEST = "f75f34f92508316c9bcbe0e24b45cfc5132ad482f43b6a3dc5ced8d2d3ab801d"
+HOME_INSTALL = b"npm install @graphspotlight/react @graphspotlight/layouts"
 SIGMA_CHANGELOG = "https://github.com/jacomyal/sigma.js/blob/main/CHANGELOG.md"
 CITATIONS = {
     "index": set(),
     "ogma": {
         "https://doc.linkurious.com/ogma/latest/",
+        "https://doc.linkurious.com/ogma/latest/changelog.html",
         "https://doc.linkurious.com/ogma/latest/tutorials/transformations/",
         "https://doc.linkurious.com/ogma/latest/tutorials/grouping/",
         "https://doc.linkurious.com/ogma/latest/tutorials/renderer-state/",
@@ -46,6 +54,7 @@ CITATIONS = {
         "https://www.yfiles.com/demos/showcase/bpmn/",
         "https://www.yfiles.com/pricing",
         "https://docs.yworks.com/yfiles-html/dguide/license_registering/",
+        "https://www.yworks.com/products/yfiles-for-html/sla",
     },
     "cytoscape": {
         "https://js.cytoscape.org/" + fragment for fragment in
@@ -77,14 +86,16 @@ REQUIRED = {
     *("docs/" + guide.split("#")[0] for _, _, guide in CARDS),
 }
 ALPHA_LINK_PAGES = {"index.html", "docs/index.html", GETTING_STARTED, STATUS, *COMPARE}
+INSTALL_REPOSITORY_LINKS = {STARTERS, *ONLINE_STARTERS.values()}
 EXTERNAL = {
     **COMPARE,
     INSTALL: {
         "https://nextjs.org/docs/app/api-reference/directives/use-client",
         "https://nextjs.org/docs/app/getting-started/server-and-client-components",
+        *INSTALL_REPOSITORY_LINKS,
     },
-    **{name: SOURCES | {IDEAS} for name in SHOWCASES},
-    EXAMPLES: {IDEAS},
+    **{name: SOURCES | {IDEAS, REPOSITORY, ONLINE_STARTERS["react"]} for name in SHOWCASES},
+    EXAMPLES: {IDEAS, REPOSITORY},
     "docs/guides/geographic-infrastructure.html": {"https://openfreemap.org/"},
 }
 
@@ -137,24 +148,35 @@ def check_registry_status(onboarding):
 
 
 def install_block(framework, version):
-    packages = (b"core", b"engine", b"interactions", b"layouts", b"renderer")
-    if framework == "react":
-        packages += (b"react",)
+    packages = {
+        "vanilla": (b"core", b"engine", b"interactions", b"layouts", b"renderer"),
+        "react": (b"react", b"layouts"),
+    }[framework]
     command = b"npm install --save-exact " + b" ".join(
         b"@graphspotlight/" + package + version for package in packages
     )
     return b"<pre><code>" + command + b"</code></pre>"
 
 
+def mask_links(name, data, links):
+    """Blank reviewed links that name the repository, each used exactly once."""
+    for link in sorted(links):
+        literal = f'href="{link}"'.encode()
+        if data.count(literal) != 1:
+            raise ValueError(f"Unexpected repository link in {name}")
+        data = data.replace(literal, b'href=""')
+    return data
+
+
 def checked_install_text(name, data):
-    """Mask two exact commands for marker scans on the reviewed guide and hydration asset."""
+    """Mask two exact commands and the starter links on the reviewed guide and hydration asset."""
     for framework in ("vanilla", "react"):
         blocks = [install_block(framework, version) for version in (b"", b"@" + ALPHA_VERSION)]
         if sum(data.count(block) for block in blocks) != 1:
             raise ValueError(f"Unexpected {framework} npm command in {name}")
         for block in blocks:
             data = data.replace(block, b"<pre><code></code></pre>")
-    return data
+    return mask_links(name, data, INSTALL_REPOSITORY_LINKS)
 
 
 def checked_html(name, data, alpha=False):
@@ -180,21 +202,19 @@ def checked_html(name, data, alpha=False):
     if external != expected:
         raise ValueError(f"Unreviewed or missing external link in {name}")
     if name in SHOWCASES:
-        if "/" + STATUS not in local or b"Public source" not in data:
+        if "/" + STATUS not in local or b"MIT license" not in data:
             raise ValueError(f"Missing public status link in {name}")
-        for route, path, guide in CARDS:
-            url = SOURCE + path
-            literal = f'href="{url}"'.encode()
-            if parser.hrefs.count(url) != 1 or data.count(literal) != 1:
-                raise ValueError(f"Unexpected source link in {name}")
+        for route, _, guide in CARDS:
             if "/" + route + "index.html" not in local or "/docs/" + guide not in local:
                 raise ValueError(f"Missing demo or guide in {name}")
-            data = data.replace(literal, b'href=""')
+        if data.count(HOME_INSTALL) != 1:
+            raise ValueError(f"Unexpected npm command in {name}")
+        data = data.replace(HOME_INSTALL, b"")
     if name in {*SHOWCASES, EXAMPLES}:
-        literal = f'href="{IDEAS}"'.encode()
-        if parser.hrefs.count(IDEAS) != 1 or data.count(literal) != 1:
-            raise ValueError(f"Unexpected feature ideas link in {name}")
-        data = data.replace(literal, b'href=""')
+        links = {link for link in expected if "/kwitosse/" in link}
+        if any(parser.hrefs.count(link) != 1 for link in links):
+            raise ValueError(f"Duplicate repository link in {name}")
+        data = mask_links(name, data, links)
     if name == STATUS:
         status = b" ".join(data.split())
         legacy = any(claim in status for claim in LEGACY_STATUS)

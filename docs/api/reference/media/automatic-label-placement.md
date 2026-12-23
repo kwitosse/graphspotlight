@@ -1,3 +1,8 @@
+---
+title: Automatic Label Placement in Graphs
+description: Move node and edge labels to free positions to reduce overlaps, and control what happens to labels that do not fit.
+---
+
 # Automatic label placement
 
 Automatic label placement moves node and edge labels to other positions to reduce overlaps. It is opt-in and best effort: a label that does not fit can be hidden.

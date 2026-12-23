@@ -1,3 +1,8 @@
+---
+title: HTML Nodes on a Canvas Graph
+description: Show HTML cards as graph nodes when a node needs rich content, measure their size for the layout and know what exports leave out.
+---
+
 # HTML node cards
 
 Show HTML cards on top of Canvas nodes when a node needs rich content. The cards
