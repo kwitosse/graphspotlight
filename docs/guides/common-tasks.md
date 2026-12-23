@@ -95,8 +95,27 @@ const engine = createGraphEngine<Service>({ graph, renderer })
 
 ## Highlight the neighbors of a node
 
-Give the graph the nodes and edges to highlight. Everything else is dimmed while
-a highlight is set.
+Set `highlightNeighbors` to highlight them while the pointer is over a node. The
+rest is dimmed. `tooltip` shows the label of the hovered node or edge:
+
+```tsx
+<Graph graph={graph} highlightNeighbors tooltip style={{ height: 400 }} />
+```
+
+With an engine, pass the same options to `attachGraphInput`:
+
+```ts
+attachGraphInput(container, engine, renderer, {
+  highlightNeighbors: true,
+  tooltip: true
+})
+```
+
+[Hover and mouse wheel](../concepts/react.md#hover-and-mouse-wheel) explains how
+to follow one direction or show your own tooltip.
+
+To highlight them after a click, give the graph the nodes and edges. Everything
+else is dimmed while a highlight is set.
 
 ```tsx
 import { useState } from 'react'
@@ -131,40 +150,32 @@ function ServiceMap() {
 ```
 
 With an engine, `highlightNeighborhood` finds the neighbors in both directions.
-`setInteractionState` replaces the whole state, so spread the current one:
+An `onSelectionChange` callback replaces the built-in selection, so set the
+selection there too. `setInteractionState` replaces the whole state, so spread the
+current one:
 
 ```ts
-import { highlightNeighborhood } from '@graphspotlight/interactions'
+import {
+  attachGraphInput,
+  highlightNeighborhood
+} from '@graphspotlight/interactions'
 
-function highlightNeighbors(nodeId: string | null) {
-  const { highlightedNodeIds, highlightedEdgeIds } =
-    nodeId === null
-      ? { highlightedNodeIds: [], highlightedEdgeIds: [] }
-      : highlightNeighborhood(engine.snapshot(), { nodeId })
-  engine.setInteractionState({
-    ...engine.getInteractionState(),
-    highlightedNodeIds,
-    highlightedEdgeIds
-  })
-}
-```
-
-Call it when the pointer enters or leaves a node, or set the selection first and
-then call it in `onSelectionChange`:
-
-```ts
 attachGraphInput(container, engine, renderer, {
-  onHoverChange(target) {
-    highlightNeighbors(
-      target?.type === 'node' ? target.nodeId.toString() : null
-    )
+  onSelectionChange(selection) {
+    const nodeId = selection.selectedNodeIds[0]
+    const { highlightedNodeIds, highlightedEdgeIds } =
+      nodeId === undefined
+        ? { highlightedNodeIds: [], highlightedEdgeIds: [] }
+        : highlightNeighborhood(engine.snapshot(), { nodeId })
+    engine.setInteractionState({
+      ...engine.getInteractionState(),
+      ...selection,
+      highlightedNodeIds,
+      highlightedEdgeIds
+    })
   }
 })
 ```
-
-In React, `onHoverChange` receives the same target. Without an
-`onSelectionChange` callback, `attachGraphInput` selects clicked items by
-itself.
 
 ## Open details on double click
 
@@ -290,8 +301,7 @@ With an engine, `createGraphPositionMemory` does the same work. See
 
 ## Switch to dark mode
 
-Pass another theme. A new theme rebuilds the view, so add
-`graphUpdatePolicy="preserve"` to keep the camera, dragged nodes and selection:
+Pass another theme. The camera, dragged nodes and selection stay as they are:
 
 ```tsx
 import { Graph } from '@graphspotlight/react'
@@ -302,14 +312,14 @@ import {
 
 ;<Graph
   graph={graph}
-  graphUpdatePolicy="preserve"
   theme={dark ? GRAPHORA_DARK_THEME : GRAPHORA_LIGHT_THEME}
   style={{ height: 400 }}
 />
 ```
 
-With an engine, pass `theme` to `createGraphEngine` and create a new engine to
-change it. The built-in label color for highlighted nodes suits a light
+With an engine, call `engine.setTheme(theme)`.
+
+The built-in label color for highlighted nodes suits a light
 background. If you highlight nodes in dark mode, set a brighter one and keep the
 object outside the component:
 

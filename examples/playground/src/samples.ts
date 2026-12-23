@@ -15,16 +15,16 @@ export const samples: Sample[] = [
     format: 'Text',
     title: 'Online shop',
     text: `# One connection per line
-Web shop -> API gateway
-Mobile app -> API gateway
-API gateway -> Search
-API gateway -> Catalog
-API gateway -> Cart
-API gateway -> Accounts
+Web shop -> Gateway
+Mobile app -> Gateway
+Gateway -> Search
+Gateway -> Catalog
+Gateway -> Cart
+Gateway -> Accounts
 Cart -> Checkout
 Checkout -> Payments: charge
 Checkout -> Orders
-Checkout -> Stock: reserve
+Cart -> Stock: reserve
 Payments -> Fraud check
 Orders -> Shipping
 Orders -> Mailer: receipt
@@ -34,7 +34,7 @@ Search -> Catalog
 # Details are optional
 Web shop: team=Front end
 Mobile app: team=Front end
-API gateway: team=Platform
+Gateway: team=Platform
 Accounts: team=Platform
 Mailer: team=Platform
 Search: team=Discovery

@@ -510,14 +510,16 @@ export function equalStyleGeometry<N, E>(
   snapshot: GraphSnapshot<N, E>,
   theme: ResolvedTheme,
   a: EvaluatedStyles,
-  b: EvaluatedStyles
+  b: EvaluatedStyles,
+  nextTheme: ResolvedTheme = theme
 ): boolean {
   for (const node of snapshot.nodes) {
     const input = { id: node.id, theme, attributes: node.attributes }
+    const next = { ...input, theme: nextTheme }
     if (
       !equalFields(
         resolveNodeStyle({ ...input, baseStyle: a.nodes.get(node.key)?.node }),
-        resolveNodeStyle({ ...input, baseStyle: b.nodes.get(node.key)?.node }),
+        resolveNodeStyle({ ...next, baseStyle: b.nodes.get(node.key)?.node }),
         ['radius', 'shape', 'strokeWidth', 'visible']
       )
     )
@@ -532,7 +534,7 @@ export function equalStyleGeometry<N, E>(
           baseStyle: a.nodes.get(node.key)?.label
         }),
         resolveLabelStyle({
-          ...input,
+          ...next,
           ownerId: node.id,
           ownerType: 'node',
           baseStyle: b.nodes.get(node.key)?.label
@@ -543,12 +545,13 @@ export function equalStyleGeometry<N, E>(
   }
   for (const edge of snapshot.edges) {
     const input = { id: edge.id, theme, attributes: edge.attributes }
+    const next = { ...input, theme: nextTheme }
     const left = resolveEdgeStyle({
       ...input,
       baseStyle: a.edges.get(edge.key)?.edge
     })
     const right = resolveEdgeStyle({
-      ...input,
+      ...next,
       baseStyle: b.edges.get(edge.key)?.edge
     })
     if (
@@ -573,7 +576,7 @@ export function equalStyleGeometry<N, E>(
           baseStyle: a.edges.get(edge.key)?.label
         }),
         resolveLabelStyle({
-          ...input,
+          ...next,
           ownerId: edge.id,
           ownerType: 'edge',
           baseStyle: b.edges.get(edge.key)?.label

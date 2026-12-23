@@ -47,6 +47,10 @@ export class CircularLayout<
     this.options = normalizeCircularLayoutOptions(options)
   }
 
+  get configurationKey(): string {
+    return JSON.stringify(this.options)
+  }
+
   run(snapshot: LayoutInput<NodeData, EdgeData>): LayoutResult {
     const nodes = snapshot.nodes
 

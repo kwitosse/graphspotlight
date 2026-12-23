@@ -173,6 +173,7 @@ test('orbit, zoom, projection and layers change only the view; data updates flow
 
   // Resize keeps drawing and picking consistent.
   await page.setViewportSize({ width: 700, height: 900 })
+  await canvas.scrollIntoViewIfNeeded()
   await expect
     .poll(async () => (await state(host)).frame)
     .toBeGreaterThan(layered.frame)
@@ -364,6 +365,13 @@ test('compares measured devices and retains the unknown record across views', as
   await page.getByRole('button', { name: 'Top', exact: true }).click()
   const canvas = host.locator('canvas')
   await canvas.scrollIntoViewIfNeeded()
+  // The view pauses while it is off screen and draws one frame later.
+  await page.evaluate(
+    () =>
+      new Promise((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(resolve))
+      )
+  )
   const box = (await canvas.boundingBox())!
   const point = (await state(host)).selectedScreen!
   const pick = () => page.mouse.click(box.x + point.x, box.y + point.y)

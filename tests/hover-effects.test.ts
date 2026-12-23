@@ -1,0 +1,289 @@
+// @vitest-environment happy-dom
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { createGraphEngine } from '@graphspotlight/engine'
+import {
+  attachGraphInput,
+  attachGraphItemList,
+  type GraphDomInputOptions
+} from '@graphspotlight/interactions'
+import {
+  createViewport,
+  type GraphRenderer,
+  type PickResult
+} from '@graphspotlight/renderer'
+
+let surface: HTMLDivElement
+beforeEach(() => {
+  vi.useFakeTimers({
+    toFake: [
+      'setTimeout',
+      'clearTimeout',
+      'requestAnimationFrame',
+      'cancelAnimationFrame'
+    ]
+  })
+  surface = document.body.appendChild(document.createElement('div'))
+})
+afterEach(() => {
+  vi.useRealTimers()
+  surface.remove()
+})
+
+function attach(options: GraphDomInputOptions) {
+  const engine = createGraphEngine({
+    renderer: {
+      mount: () => undefined,
+      render: () => undefined,
+      resize: () => undefined,
+      unmount: () => undefined,
+      pick: () => null,
+      destroy: () => undefined
+    } as unknown as GraphRenderer,
+    graph: {
+      nodes: [
+        { id: 'a', label: 'Alpha', position: { x: 0, y: 0 } },
+        { id: 'b', position: { x: 50, y: 0 } },
+        { id: 'c', position: { x: 100, y: 0 } }
+      ],
+      edges: [
+        { id: 'ab', source: 'a', target: 'b', label: 'calls' },
+        { id: 'bc', source: 'b', target: 'c', directed: false }
+      ]
+    },
+    viewport: createViewport({ width: 400, height: 300 })
+  })
+  const point = { x: 10, y: 20 }
+  let target: PickResult | null = null
+  vi.spyOn(engine, 'pick').mockImplementation(() => target as never)
+  const renderer = { pick: () => target } as unknown as GraphRenderer
+  const input = attachGraphInput(surface, engine, renderer, options)
+  const pointer = (type: string) =>
+    surface.dispatchEvent(
+      new PointerEvent(type, {
+        clientX: point.x,
+        clientY: point.y,
+        pointerId: 1,
+        pointerType: 'mouse',
+        isPrimary: true,
+        bubbles: true
+      })
+    )
+  return {
+    engine,
+    input,
+    pointer,
+    hover(id: string | null) {
+      const { nodes, edges } = engine.viewSnapshot()
+      const node = nodes.find((entry) => entry.id === id)
+      const edge = edges.find((entry) => entry.id === id)
+      const at = { screenPoint: point, worldPoint: point }
+      target = (node
+        ? { type: 'node', nodeId: node.id, nodeKey: node.key, node, ...at }
+        : edge
+          ? {
+              type: 'edge',
+              edgeId: edge.id,
+              edgeKey: edge.key,
+              edge: { ...edge, sourceId: edge.source, targetId: edge.target },
+              ...at
+            }
+          : { type: 'canvas', ...at }) as unknown as PickResult
+      pointer('pointermove')
+    }
+  }
+}
+const tooltip = () => surface.querySelector<HTMLElement>('[role=tooltip]')
+
+it('describes nodes and edges after a short delay', () => {
+  const { hover, input } = attach({ tooltip: true })
+  hover('a')
+  expect(tooltip()).toBeNull()
+  vi.advanceTimersByTime(250)
+  expect(tooltip()?.textContent).toBe('Alpha')
+  hover('ab')
+  expect(tooltip()?.textContent).toBe('calls\nAlpha → b')
+  hover('bc')
+  expect(tooltip()?.textContent).toBe('b – c')
+  hover(null)
+  expect(tooltip()).toBeNull()
+  hover('b')
+  vi.advanceTimersByTime(250)
+  expect(tooltip()?.textContent).toBe('b')
+  input()
+  expect(tooltip()).toBeNull()
+})
+
+it('hides the tooltip on Escape, press and camera movement', () => {
+  const { hover, pointer, input } = attach({ tooltip: true })
+  const show = () => {
+    hover(null)
+    hover('a')
+    vi.advanceTimersByTime(250)
+    expect(tooltip()).not.toBeNull()
+  }
+  show()
+  document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+  expect(tooltip()).toBeNull()
+  show()
+  input.controller.wheel({ x: 10, y: 20 }, 20, false)
+  expect(tooltip()).toBeNull()
+  show()
+  pointer('pointerdown')
+  expect(tooltip()).toBeNull()
+  input()
+})
+
+it('uses custom content as text, elements or nothing', () => {
+  const { hover, input } = attach({
+    tooltip: (item) => {
+      if (item.type === 'edge:tooltip') return null
+      if (item.nodeId === 'a') return '<b>plain</b>'
+      const element = document.createElement('em')
+      element.textContent = String(item.nodeId)
+      return element
+    }
+  })
+  hover('a')
+  vi.advanceTimersByTime(250)
+  expect(tooltip()?.textContent).toBe('<b>plain</b>')
+  hover('b')
+  expect(tooltip()?.firstElementChild?.tagName).toBe('EM')
+  hover('ab')
+  expect(tooltip()).toBeNull()
+  input()
+})
+
+it('highlights neighbors and restores the highlight of the app', () => {
+  const { engine, hover, input } = attach({ highlightNeighbors: true })
+  const ids = () => engine.getInteractionState().highlightedNodeIds
+  engine.setInteractionState({ highlightedNodeIds: ['c'] })
+  hover('a')
+  expect(ids()).toEqual(['a', 'b'])
+  hover('b')
+  expect([...ids()].sort()).toEqual(['a', 'b', 'c'])
+  // Other state changes do not make the highlight permanent.
+  engine.setInteractionState({
+    ...engine.getInteractionState(),
+    selectedNodeIds: ['a']
+  })
+  hover(null)
+  expect(ids()).toEqual(['c'])
+  expect(engine.getInteractionState().selectedNodeIds).toEqual(['a'])
+
+  hover('a')
+  engine.setInteractionState({
+    ...engine.getInteractionState(),
+    highlightedNodeIds: ['b']
+  })
+  hover(null)
+  expect(ids()).toEqual(['b'])
+  input()
+})
+
+it('pans or leaves the wheel to the page', () => {
+  let wheelAction: 'zoom' | 'pan' | 'page' = 'pan'
+  const { engine, input } = attach({ policy: () => ({ wheelAction }) })
+  const wheel = (init: WheelEventInit) => {
+    const before = engine.getViewport()
+    const event = new WheelEvent('wheel', { cancelable: true, ...init })
+    // happy-dom drops modifier keys and positions of wheel events.
+    for (const key of ['ctrlKey', 'metaKey'] as const)
+      Object.defineProperty(event, key, { value: init[key] ?? false })
+    for (const key of ['clientX', 'clientY'] as const)
+      Object.defineProperty(event, key, { value: 10 })
+    surface.dispatchEvent(event)
+    const after = engine.getViewport()
+    return {
+      x: after.center.x - before.center.x,
+      y: after.center.y - before.center.y,
+      zoomed: after.zoom !== before.zoom,
+      page: !event.defaultPrevented
+    }
+  }
+  const still = { x: 0, y: 0, zoomed: false }
+  expect(wheel({ deltaX: 30, deltaY: 10 })).toEqual({
+    x: 30,
+    y: 10,
+    zoomed: false,
+    page: false
+  })
+  expect(wheel({ deltaY: 1, deltaMode: 1 })).toMatchObject({ y: 16 })
+  expect(wheel({ deltaY: 10, ctrlKey: true })).toMatchObject({ zoomed: true })
+  expect(wheel({ deltaY: 10, metaKey: true })).toMatchObject({ zoomed: true })
+  wheelAction = 'page'
+  expect(wheel({ deltaY: 10 })).toEqual({ ...still, page: true })
+  expect(wheel({ deltaY: 10, ctrlKey: true })).toMatchObject({
+    zoomed: true,
+    page: false
+  })
+  wheelAction = 'zoom'
+  expect(wheel({ deltaY: 10 })).toMatchObject({ zoomed: true, page: false })
+  wheelAction = 'sideways' as 'zoom'
+  expect(() => input.controller.wheel({ x: 0, y: 0 }, 1, false)).toThrow(
+    TypeError
+  )
+  wheelAction = 'zoom'
+  input()
+})
+
+it('gives an item focused in the item list the same feedback', () => {
+  const { engine, hover } = attach({
+    highlightNeighbors: true,
+    tooltip: true,
+    cursorFeedback: true
+  })
+  engine.mount(surface)
+  const list = attachGraphItemList(surface, engine, {
+    onSelectionChange: () => undefined
+  })
+  const element = surface.querySelector<HTMLElement>('[role=listbox]')!
+  const settle = () => vi.advanceTimersByTime(300)
+  const press = (key: string) => {
+    element.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }))
+    settle()
+  }
+  engine.setInteractionState({
+    ...engine.getInteractionState(),
+    focusedNodeId: 'b'
+  })
+  settle()
+  expect(tooltip()).toBeNull()
+
+  element.focus()
+  settle()
+  expect(tooltip()?.textContent).toBe('b')
+  expect(engine.getInteractionState().highlightedNodeIds).toEqual(
+    expect.arrayContaining(['a', 'b', 'c'])
+  )
+  expect(surface.style.cursor).toBe('')
+
+  press('ArrowLeft')
+  expect(tooltip()?.textContent).toBe('Alpha')
+  const place = tooltip()!.style.transform
+  engine.updateNodePosition('a', { x: 40, y: 40 })
+  settle()
+  expect(tooltip()?.textContent).toBe('Alpha')
+  expect(tooltip()!.style.transform).not.toBe(place)
+
+  hover('c')
+  settle()
+  expect(tooltip()?.textContent).toBe('c')
+  // A resting mouse does not block the keyboard.
+  press('ArrowRight')
+  expect(tooltip()?.textContent).toBe('b')
+  press('ArrowLeft')
+  hover(null)
+  settle()
+  expect(tooltip()?.textContent).toBe('Alpha')
+
+  press('Escape')
+  expect(tooltip()).toBeNull()
+  press('ArrowRight')
+  expect(tooltip()?.textContent).toBe('b')
+  element.blur()
+  settle()
+  expect(tooltip()).toBeNull()
+  expect(engine.getInteractionState().highlightedNodeIds).toEqual([])
+  list()
+  engine.destroy()
+})

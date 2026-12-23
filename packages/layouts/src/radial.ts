@@ -192,6 +192,9 @@ export class RadialLayout<N = unknown, E = unknown> implements GraphLayout<
     )
       throw new TypeError('Invalid radial root or traversal.')
   }
+  get configurationKey(): string {
+    return JSON.stringify([this.rings, this.rootId, this.traversal])
+  }
   getDiagnostics(): RadialLayoutDiagnostics | null {
     return this.diagnostics
   }
@@ -326,6 +329,9 @@ export class ConcentricLayout<N = unknown, E = unknown> implements GraphLayout<
       throw new TypeError(
         'Concentric metric must be a pure function and order ascending or descending.'
       )
+  }
+  get configurationKey(): string | undefined {
+    return this.metric ? undefined : JSON.stringify([this.rings, this.order])
   }
   getDiagnostics(): RadialLayoutDiagnostics | null {
     return this.diagnostics

@@ -71,6 +71,16 @@
     }
     appliedGraph = graph
     const detach = attachGraphInput(surface, mounted, renderer, {
+      policy: () => props.interactive ?? {},
+      get cursorFeedback() {
+        return props.cursorFeedback ?? true
+      },
+      get highlightNeighbors() {
+        return props.highlightNeighbors
+      },
+      get tooltip() {
+        return props.tooltip
+      },
       onSelectionChange: (selection) => select(mounted, selection),
       get onNodeDoubleClick() {
         return props.onnodeDoubleClick
@@ -107,6 +117,7 @@
         host,
         mounted,
         {
+          policy: () => props.interactive ?? {},
           onSelectionChange: (selection) => select(mounted, selection),
           onViewportChange: (viewport) => props.onviewportChange?.(viewport)
         },
@@ -121,7 +132,11 @@
   })
 
   // New texts must not replace the list, which can have the focus.
-  $effect(() => listHandle?.update(itemList))
+  // The help text also depends on what input is allowed. svelte-package drops a
+  // bare read, so the policy needs a real use.
+  $effect(() => {
+    if (props.interactive !== null) listHandle?.update(itemList)
+  })
 
   $effect(() => {
     const mounted = engine

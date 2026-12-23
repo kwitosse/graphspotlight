@@ -142,6 +142,9 @@ class Example {
       label: 'Services and calls'
     }
     view.setInput('itemList', itemList)
+    view.setInput('tooltip', true)
+    view.setInput('highlightNeighbors', true)
+    view.setInput('interactive', { wheelAction: 'zoom' })
     this.mounted.set(true)
     view.changeDetectorRef.detectChanges()
   }
@@ -164,7 +167,11 @@ class Example {
         ', ' +
         graph.graph().nodes.length +
         ' nodes, ' +
-        (graph.createLayout() ? 'layout configured' : 'no layout')
+        (graph.createLayout() ? 'layout configured' : 'no layout') +
+        (graph.tooltip() ? ', tooltip' : '') +
+        (graph.highlightNeighbors() ? ', neighbors' : '') +
+        (graph.cursorFeedback() ? ', cursor' : '') +
+        `, wheel: ${graph.interactive().wheelAction}`
     )
   }
 

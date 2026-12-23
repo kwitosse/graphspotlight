@@ -7,6 +7,11 @@ import {
   type ScreenPoint
 } from '@graphspotlight/renderer'
 import { isGraphKeyTarget } from './item-list.js'
+import {
+  createGraphHoverEffects,
+  type GraphHoverEffectHost,
+  type GraphHoverEffectOptions
+} from './hover-effects.js'
 import { startPan, updatePan, type PanState } from './pan-zoom.js'
 import {
   contextMenuEventFromPick,
@@ -63,6 +68,33 @@ export function isGraphWheelTarget(
   )
 }
 
+/** Apply a DOM wheel event to the graph, or leave it to the page. */
+export function handleGraphWheel(
+  surface: HTMLElement,
+  controller: Pick<GraphInputController, 'wheel'>,
+  event: WheelEvent
+): void {
+  if (event.defaultPrevented || !isGraphWheelTarget(surface, event.target))
+    return
+  // Firefox can normalize legacy delta getters until deltaMode is read.
+  const mode = event.deltaMode
+  const bounds = surface.getBoundingClientRect()
+  if (
+    controller.wheel(
+      { x: event.clientX - bounds.left, y: event.clientY - bounds.top },
+      event.deltaY,
+      event.ctrlKey,
+      {
+        mode,
+        pageHeight: surface.clientHeight,
+        deltaX: event.deltaX,
+        metaKey: event.metaKey
+      }
+    )
+  )
+    event.preventDefault()
+}
+
 /** Editable and exclusive descendants retain their Escape key. */
 export function isGraphGestureEscape(event: KeyboardEvent): boolean {
   if (
@@ -80,10 +112,8 @@ export function isGraphGestureEscape(event: KeyboardEvent): boolean {
   )
 }
 
-export interface GraphDomInputOptions<
-  N = unknown,
-  E = unknown
-> extends GraphInputControllerOptions<N, E> {
+export interface GraphDomInputOptions<N = unknown, E = unknown>
+  extends GraphInputControllerOptions<N, E>, GraphHoverEffectOptions<N, E> {
   /** Focus the surface after it accepts pointer input. Default true. */
   readonly focusOnPointerDown?: boolean
   /** Original host data, before an optional layout or local source edits. */
@@ -108,8 +138,6 @@ export interface GraphDomInputOptions<
   readonly contextMenuBlocked?: () => boolean
   /** Pan with the right mouse button after the drag threshold. Default false. */
   readonly rightButtonPan?: boolean
-  /** Show a pointer over graph items and a grabbing cursor while panning. Default false. */
-  readonly cursorFeedback?: boolean
 }
 
 // Editing can offer a normal viewer press and take it over after movement.
@@ -214,47 +242,13 @@ export function attachGraphInput<N, E>(
     options.rightButtonPan === true && options.contextMenuTiming !== 'native'
 
   let keyboardMenu: 'accepted' | 'declined' | undefined
-  let pointerOverItem = false
-  let panning = false
-  type InlineCursor = { value: string; priority: string }
-  let cursor: { before: InlineCursor; written: InlineCursor } | undefined
-  let cursorYielded = false
-  const setCursor = (next: string | null) => {
-    if (!options.cursorFeedback) return
-    const current = {
-      value: surface.style.getPropertyValue('cursor'),
-      priority: surface.style.getPropertyPriority('cursor')
-    }
-    if (
-      cursor &&
-      (cursor.written.value !== current.value ||
-        cursor.written.priority !== current.priority)
-    ) {
-      cursor = undefined
-      cursorYielded = true
-    }
-    if (next === null) {
-      if (cursor)
-        surface.style.setProperty(
-          'cursor',
-          cursor.before.value,
-          cursor.before.priority
-        )
-      cursor = undefined
-      cursorYielded = false
-      return
-    }
-    if (cursorYielded) return
-    const before = cursor?.before ?? current
-    const written = { value: next, priority: before.priority }
-    surface.style.setProperty('cursor', written.value, written.priority)
-    cursor = { before, written }
-  }
-  const updateCursor = () =>
-    setCursor(panning ? 'grabbing' : pointerOverItem ? 'pointer' : null)
+  const hoverEffects = createGraphHoverEffects<N, E>(
+    surface,
+    host as GraphHoverEffectHost<N, E>,
+    () => options
+  )
   const publishPan = (event: GraphInputPanLifecycleEvent) => {
-    panning = event.phase === 'started'
-    updateCursor()
+    hoverEffects.pan(event.phase === 'started')
     options.onPanLifecycle?.(event)
   }
   let rightPress: {
@@ -318,12 +312,18 @@ export function attachGraphInput<N, E>(
     get onNodeDoubleClick() {
       return options.onNodeDoubleClick
     },
-    onPanLifecycle:
-      options.cursorFeedback || options.onPanLifecycle ? publishPan : undefined,
+    get onPanLifecycle() {
+      return options.cursorFeedback || options.onPanLifecycle
+        ? publishPan
+        : undefined
+    },
     onHoverChange(picked) {
-      pointerOverItem = picked?.type === 'node' || picked?.type === 'edge'
-      updateCursor()
+      hoverEffects.hover(picked)
       options.onHoverChange?.(picked)
+    },
+    onViewportChange(viewport) {
+      hoverEffects.hideTooltip()
+      options.onViewportChange?.(viewport)
     },
     onClick(picked, input) {
       lastItem =
@@ -657,21 +657,7 @@ export function attachGraphInput<N, E>(
     event.stopImmediatePropagation()
   }
   const wheel = (event: WheelEvent) => {
-    if (
-      rightPress ||
-      event.defaultPrevented ||
-      !isGraphWheelTarget(surface, event.target)
-    )
-      return
-    // Firefox can normalize legacy delta getters until deltaMode is read.
-    const mode = event.deltaMode
-    if (
-      controller.wheel(point(event), event.deltaY, event.ctrlKey, {
-        mode,
-        pageHeight: surface.clientHeight
-      })
-    )
-      event.preventDefault()
+    if (!rightPress) handleGraphWheel(surface, controller, event)
   }
   const doubleClick = (event: MouseEvent) => {
     if (
@@ -714,7 +700,7 @@ export function attachGraphInput<N, E>(
       try {
         controller.dispose()
       } finally {
-        setCursor(null)
+        hoverEffects.dispose()
         if (ownsTouchAction())
           surface.style.setProperty(
             'touch-action',

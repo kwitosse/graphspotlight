@@ -86,6 +86,9 @@ such as an app-configured Worker layout.
 them and `edgeAnchors` sets where edges attach. Changes apply to the mounted
 graph. `nodeDoubleClick` reports a double click on a node.
 
+`tooltip`, `highlightNeighbors` and `cursorFeedback` control hover feedback.
+`[interactive]="{ wheelAction: 'page' }"` lets the mouse wheel scroll the page.
+
 `ready` supplies the mounted engine. `graphEvent` forwards engine events.
 `selectionChange` supplies the binding's selection, and `viewportChange`
 supplies the camera state on graph input. The app owns source data, detail UI

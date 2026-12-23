@@ -288,6 +288,17 @@ export class ConstrainedDagLayout<
       )
     })
   }
+  get configurationKey(): string | undefined {
+    return this.stability
+      ? undefined
+      : JSON.stringify([
+          this.common,
+          this.direction,
+          this.rankSpacing,
+          this.maxLayers,
+          this.constraints
+        ])
+  }
   getDiagnostics(): ConstrainedDagDiagnostics | null {
     return this.diagnostics
   }

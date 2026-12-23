@@ -39,6 +39,8 @@ such as an app-configured Worker layout.</p>
 <p><code>styleRules</code> styles nodes and edges from their data, <code>viewFilters</code> hides some of
 them and <code>edgeAnchors</code> sets where edges attach. Changes apply to the mounted
 graph. <code>onnodeDoubleClick</code> reports a double click on a node.</p>
+<p><code>tooltip</code>, <code>highlightNeighbors</code> and <code>cursorFeedback</code> control hover feedback.
+<code>interactive={{ wheelAction: 'page' }}</code> lets the mouse wheel scroll the page.</p>
 <p><code>onready</code> supplies the mounted engine. <code>ongraphEvent</code> forwards engine events.
 <code>onselectionChange</code> supplies the binding's selection, and <code>onviewportChange</code>
 supplies the camera state on graph input. The app owns source data, detail UI

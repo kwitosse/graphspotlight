@@ -110,6 +110,18 @@ export class TreeLayout<N = unknown, E = unknown> implements GraphLayout<N, E> {
       ...new Map(roots.map((id) => [String(id), id])).values()
     ])
   }
+  get configurationKey(): string {
+    return JSON.stringify([
+      this.common,
+      this.mode,
+      this.traversal,
+      this.rootIds,
+      this.direction,
+      this.levelGap,
+      this.subtreePacking
+    ])
+  }
+
   getDiagnostics(): TreeLayoutDiagnostics | null {
     return this.diagnostics
   }
