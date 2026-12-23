@@ -62,7 +62,7 @@ for (const framework of ['vue', 'svelte', 'angular'])
     await expect(closedTeams).toHaveText('Emil')
 
     // Two teams, one of them closed, and nothing to press.
-    const fixed = page.getByRole('region', { name: 'Fixed org chart' })
+    const fixed = page.getByLabel('Fixed org chart', { exact: true })
     await expect(fixed.locator('canvas').first()).toBeVisible()
     await expect(fixed.locator('[aria-expanded]')).toHaveCount(0)
     await expect(

@@ -69,7 +69,8 @@ export interface GraphCollapseChange {
   readonly hasAnchor: boolean
   /**
    * Call it after the layout. Moves the camera so that the pressed node is
-   * where it was on the screen. Returns null when nothing had to move.
+   * where it was on the screen. Returns null when nothing had to move, or when
+   * the camera was moved during the layout.
    */
   restoreAnchor(): ViewportState | null
 }
@@ -370,6 +371,7 @@ export function createGraphStructure<NodeData = unknown, EdgeData = unknown>(
               ?.position
           : undefined
       const before = place()
+      const camera = engine.getViewport()
       return {
         hasAnchor: Boolean(before),
         restoreAnchor() {
@@ -380,7 +382,15 @@ export function createGraphStructure<NodeData = unknown, EdgeData = unknown>(
             (after.x === before.x && after.y === before.y)
           )
             return null
-          const { center } = engine.getViewport()
+          const { center, zoom } = engine.getViewport()
+          // Something else moved the camera during the layout, for example an
+          // app that fits after every layout. Moving it twice loses the node.
+          if (
+            zoom !== camera.zoom ||
+            center.x !== camera.center.x ||
+            center.y !== camera.center.y
+          )
+            return null
           return engine.setViewport({
             center: {
               x: center.x + after.x - before.x,

@@ -158,6 +158,13 @@ describe('graph structure', () => {
       x: center.x + 30,
       y: center.y + 10
     })
+
+    apply({ collapsible: true, collapsedNodeIds: ['left'] })
+    const next = structure.takeCollapseChange()!
+    engine.store.updateNodePosition('left', { x: 40, y: 0 })
+    const fitted = engine.setViewport({ zoom: 2 })
+    expect(next.restoreAnchor()).toBeNull()
+    expect(engine.getViewport()).toEqual(fitted)
   })
 })
 
