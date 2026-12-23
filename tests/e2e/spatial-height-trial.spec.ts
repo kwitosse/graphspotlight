@@ -77,8 +77,12 @@ for (const fixture of ['A', 'B']) {
         await pick()
         const first = await list.locator('[aria-pressed="true"]').textContent()
         await pick()
-        const second = await list.locator('[aria-pressed="true"]').textContent()
-        expect(new Set([first, second])).toEqual(new Set([lower[0], higher[0]]))
+        const selected = list.locator('[aria-pressed="true"]')
+        // Firefox can deliver the click after mouse.click() has resolved.
+        await expect
+          .poll(async () => [first, await selected.textContent()].sort())
+          .toEqual([lower[0], higher[0]].sort())
+        const second = await selected.textContent()
         if (second !== higher[0]) await pick()
       }
       await page.getByLabel('Height difference (m)').fill('6')

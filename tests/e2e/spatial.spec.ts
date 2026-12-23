@@ -378,9 +378,10 @@ test('compares measured devices and retains the unknown record across views', as
   await pick()
   const first = (await state(host)).selected
   await pick()
-  expect(new Set([first, (await state(host)).selected])).toEqual(
-    new Set(['SYS-417', 'SYS-209'])
-  )
+  // Firefox can deliver the click after mouse.click() has resolved.
+  await expect
+    .poll(async () => [first, (await state(host)).selected].sort())
+    .toEqual(['SYS-209', 'SYS-417'])
   const list = page.getByRole('list', { name: 'Devices' })
   await list.getByRole('button', { name: 'Beacon' }).press('Enter')
   await expect(details).toContainText('SYS-583')
