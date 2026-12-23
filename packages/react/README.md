@@ -6,6 +6,11 @@ data, the detail panel and the business logic.
 
 [Website](https://graphspotlight.dev/) · [Docs](https://graphspotlight.dev/docs/) · [Examples](https://graphspotlight.dev/gallery/) · [GitHub](https://github.com/kwitosse/graphspotlight)
 
+Writing code with an AI assistant? Point it to `GUIDE.md` in this package. It
+holds the rules, complete starters and copyable recipes for the installed
+version: node colors, edge widths, detail panels, filters, cards, collapsible
+branches, live data, dark mode and PNG export.
+
 ## Install
 
 ```sh
@@ -82,14 +87,21 @@ For large graphs, `GraphCompanion` adds a list with search beside the graph. Bot
 share one selection:
 
 ```tsx
-const [view, setView] = useState<GraphRef | null>(null)
+import { useState } from 'react'
+import { Graph, GraphCompanion, type GraphRef } from '@graphspotlight/react'
 
-<Graph graph={graph} onReady={setView} style={{ height: 400 }} />
-<GraphCompanion view={view} label="Services" />
+export function ServiceMapWithList() {
+  const [view, setView] = useState<GraphRef | null>(null)
+  return (
+    <>
+      <Graph graph={graph} onReady={setView} style={{ height: 400 }} />
+      <GraphCompanion view={view} label="Services" />
+    </>
+  )
+}
 ```
 
-Import `GraphCompanion` and the `GraphRef` type from `@graphspotlight/react`.
-The list is visible and has no styles of its own, so you decide where it goes.
+If your nodes have `data`, name its type: `GraphRef<Service>`. The list is visible and has no styles of its own, so you decide where it goes.
 
 Each checkbox adds an item to the selection. Pass `selectionMode="single"` when
 your app shows the details of one item. The list then shows radio buttons, and a
@@ -97,28 +109,41 @@ choice replaces the selection like a click on the graph. Pass `edges={false}` to
 list only nodes. Search also covers the texts and numbers in `data`, or the text
 that `searchText` returns.
 
-## Color nodes by data
+## Style nodes and edges by data
 
-Compute the style when you build the graph. Install
-`@graphspotlight/renderer` for the constant:
+Pass rules that read your record. Keep the object outside the component:
 
 ```tsx
-import { GRAPHORA_STYLE_ATTRIBUTE } from '@graphspotlight/renderer'
+import { Graph, type GraphStyleRules } from '@graphspotlight/react'
 
 const colors = { ok: '#16a34a', slow: '#d97706', down: '#dc2626' }
 
-const nodes = services.map((service) => ({
-  id: service.id,
-  label: service.name,
-  data: service,
-  attributes: {
-    [GRAPHORA_STYLE_ATTRIBUTE]: { fill: colors[service.status] }
-  }
-}))
+const styleRules: GraphStyleRules<Service, Call> = {
+  nodes: [
+    {
+      id: 'status',
+      appearance: (node) => ({
+        node: { fill: colors[node.data?.status ?? 'ok'] }
+      })
+    }
+  ],
+  edges: [
+    {
+      id: 'traffic',
+      appearance: (edge) => ({
+        edge: { strokeWidth: 1 + (edge.data?.requests ?? 0) / 150 }
+      })
+    }
+  ]
+}
+
+<Graph graph={graph} styleRules={styleRules} style={{ height: 400 }} />
 ```
 
-[Common tasks](../../docs/guides/common-tasks.md) also shows how to highlight
-neighbors, center a node, switch to dark mode and download a PNG.
+`GUIDE.md` in this package also shows how to highlight neighbors, center a node,
+draw cards, collapse a branch, switch to dark mode and download a PNG. The same
+recipes are on the website under
+[Common tasks](https://graphspotlight.dev/docs/guides/common-tasks.html).
 
 ## Choose a layout
 
@@ -129,12 +154,16 @@ import { createHierarchicalLayout } from '@graphspotlight/layouts'
 
 const layout = createHierarchicalLayout()
 
-<Graph
-  graph={graph}
-  layout={layout}
-  fitToViewOnLayout={{ padding: 24, extent: 'rendered' }}
-  style={{ width: '100%', height: 400 }}
-/>
+export function LayeredServiceMap() {
+  return (
+    <Graph
+      graph={graph}
+      layout={layout}
+      fitToViewOnLayout={{ padding: 24, extent: 'rendered' }}
+      style={{ width: '100%', height: 400 }}
+    />
+  )
+}
 ```
 
 To keep a graph with few nodes from filling the view, add `maxZoom: 1.25` to
@@ -146,6 +175,10 @@ Hierarchical and other geometry-aware layouts then reserve room for each node.
 
 Without a `layout`, the component arranges the graph once with a force layout
 if no node has a position. Pass `layout={null}` to place the nodes yourself.
+If your nodes have their own positions, the component brings them into view when
+it is first shown, unless a node is already visible. Set `fitToViewOnLayout` to always fit
+the first view, or to `false` to leave the camera alone. A `viewport` or
+`defaultViewport` wins.
 The [React guide](../../docs/getting-started/react.md) covers styling, events
 and data updates, and the [React examples](../../examples/react/README.md)
 show complete apps.
@@ -155,7 +188,12 @@ show complete apps.
 To add, remove or filter nodes without moving the others, set the update policy:
 
 ```tsx
-<Graph graph={visibleGraph} layout={layout} graphUpdatePolicy="preserve" />
+<Graph
+  graph={visibleGraph}
+  layout={layout}
+  graphUpdatePolicy="preserve"
+  style={{ height: 400 }}
+/>
 ```
 
 The first data is still arranged and fitted. With `preserve`, later graph prop changes retain positions by normalized node ID and
@@ -266,8 +304,9 @@ proposes changes through `onSelectionChange` until the parent supplies a new
 selection. Nested forms/HTML layers retain pointer and wheel ownership. Physical
 touch-device verification remains separate from Chromium emulation.
 
-An accepted pointer press focuses the graph without scrolling, so keyboard
-commands reach the graph after a mouse click or tap. HTML overlay controls keep
+An accepted pointer press focuses the graph without scrolling. Escape and the
+context menu keys then reach the graph. The arrow keys, Space and Enter belong
+to the built-in item list, so press Tab once after a click to use them. HTML overlay controls keep
 their native focus behavior. Use `focusOnPointerDown={false}` when the host owns
 focus.
 

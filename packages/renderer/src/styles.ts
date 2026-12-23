@@ -61,7 +61,7 @@ export interface InteractionStyleInput {
   readonly drag?: InteractionItemStyleInput
 }
 
-/** Use the built-in interaction defaults as a base, or only the supplied overlays. */
+/** Use the built-in interaction defaults as a base, or only the supplied overlays. `replace` keeps the built-in focus style until you supply your own. */
 export type InteractionStyleMode = 'merge' | 'replace'
 
 export interface ResolvedInteractionStyleSet {
@@ -211,7 +211,14 @@ export function resolveInteractionStyles(
     dimmed: mergeInteractionItemStyle(base?.dimmed, input?.dimmed),
     highlight: mergeInteractionItemStyle(base?.highlight, input?.highlight),
     hover: mergeInteractionItemStyle(base?.hover, input?.hover),
-    focus: mergeInteractionItemStyle(base?.focus, input?.focus),
+    // Without any focus style, keyboard users cannot see where they are.
+    focus: mergeInteractionItemStyle(
+      base?.focus ??
+        (input?.focus === undefined
+          ? DEFAULT_INTERACTION_STYLES.focus
+          : undefined),
+      input?.focus
+    ),
     selection: mergeInteractionItemStyle(base?.selection, input?.selection),
     drag: mergeInteractionItemStyle(base?.drag, input?.drag)
   })

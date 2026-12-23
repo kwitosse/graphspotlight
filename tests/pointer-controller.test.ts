@@ -40,7 +40,8 @@ function setup(
   policy: GraphInputPolicy = {},
   picked: PickResult | null = null,
   guardedPick?: () => PickResult | null,
-  acquireMotion?: GraphInputHost['acquireMotion']
+  acquireMotion?: GraphInputHost['acquireMotion'],
+  onNodeDoubleClick?: () => void
 ) {
   let viewport = createViewport({
       width: 400,
@@ -86,6 +87,7 @@ function setup(
     renderer,
     {
       policy,
+      onNodeDoubleClick,
       onClick,
       onDragEnd,
       onDragLifecycle,
@@ -363,6 +365,22 @@ describe('shared pointer gestures', () => {
     input.controller.doubleClick(point, true)
     expect(input.viewport().zoom).toBe(1)
     input.controller.dispose()
+  })
+
+  it('does not report a double click when the second press was a drag', () => {
+    const onNodeDoubleClick = vi.fn()
+    const input = setup({}, node, undefined, undefined, onNodeDoubleClick)
+    const mouse = (x: number) => ({ ...touch(1, x), pointerType: 'mouse' })
+    const point = { x: 200, y: 200 }
+    const event = {} as MouseEvent
+    input.controller.pointerDown(mouse(200))
+    input.controller.pointerMove(mouse(240))
+    input.controller.pointerUp(mouse(240))
+    expect(input.controller.doubleClick(point, false, event)).toBe(false)
+    input.controller.pointerDown(mouse(200))
+    input.controller.pointerUp(mouse(200))
+    expect(input.controller.doubleClick(point, false, event)).toBe(true)
+    expect(onNodeDoubleClick).toHaveBeenCalledOnce()
   })
 
   it('releases a lost mouse pan once without moving or clicking on later input', () => {

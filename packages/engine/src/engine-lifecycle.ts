@@ -55,7 +55,7 @@ export function mount<NodeData, EdgeData>(
     return
   }
   runtime.mounted = true
-  const size = readContainerSize(container, runtime.viewport)
+  const size = measureContainer(container) ?? runtime.viewport
   if (runtime.mountOwner !== owner) return
   resizeRenderer(runtime, size)
   if (runtime.mountOwner !== owner) return
@@ -300,10 +300,8 @@ export function createDefaultResizeObserver(
   })
 }
 
-function readContainerSize(
-  container: HTMLElement,
-  fallback: ViewportSize
-): ViewportSize {
+/** The size the host gives the drawing, or null while it has none. */
+export function measureContainer(container: HTMLElement): ViewportSize | null {
   const clientSize = {
     width: container.clientWidth,
     height: container.clientHeight
@@ -322,10 +320,7 @@ function readContainerSize(
     }
   }
 
-  return {
-    width: fallback.width,
-    height: fallback.height
-  }
+  return null
 }
 
 function isUsableViewportSize(size: ViewportSize): boolean {

@@ -63,6 +63,7 @@ export function isPublicHtml(file) {
     file === 'index.html' ||
     file === 'gallery/index.html' ||
     file === 'storybook/index.html' ||
+    file === 'playground/index.html' ||
     /^docs\/[a-zA-Z0-9_./-]+\.html$/.test(file) ||
     /^(?:vanilla|react|vue|performance|geo-maplibre)\/[a-zA-Z0-9_/-]+\/index\.html$/.test(
       file
@@ -75,6 +76,7 @@ export function isSitemapRoute(file) {
   if (
     file === 'index.html' ||
     file === 'gallery/index.html' ||
+    file === 'playground/index.html' ||
     file === 'storybook/index.html'
   )
     return true

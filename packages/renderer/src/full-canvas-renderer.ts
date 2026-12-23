@@ -35,6 +35,7 @@ import {
   type EdgePathGeometry
 } from './edge-geometry.js'
 import {
+  fitImageExportScale,
   planImageExport,
   resolveImageExportOptions,
   selectImageExportSnapshot
@@ -324,10 +325,6 @@ export class CanvasGraphRenderer<
       dataUrl = encodeBitmap(this.canvas, type, quality)
     } else {
       const selected = selectImageExportSnapshot(this.lastSnapshot, config)
-      const source =
-        config.scale === undefined
-          ? selected
-          : svgSnapshotAtScale(selected, config.scale)
       empty = selected.nodes.length === 0 && selected.edges.length === 0
       const scratch = createCanvas(this.container)
       if (scratch === this.canvas)
@@ -340,6 +337,19 @@ export class CanvasGraphRenderer<
       const metrics = new CanvasLabelMetricsCache(context, scratch)
       const previousScene = this.cachedScene
       try {
+        const scale =
+          config.scale === 'fit'
+            ? fitImageExportScale(
+                (candidate) =>
+                  this.imageExportBounds(
+                    svgSnapshotAtScale(selected, candidate),
+                    metrics
+                  ),
+                config
+              )
+            : config.scale
+        const source =
+          scale === undefined ? selected : svgSnapshotAtScale(selected, scale)
         const bounds =
           config.scope === 'viewport'
             ? null

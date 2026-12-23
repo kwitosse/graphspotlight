@@ -34,6 +34,7 @@ import {
   createGraphEngine,
   createGraphPositionMemory,
   enginePackageName,
+  frameInitialGraph,
   startInitialLayout,
   updateGraphPresentation,
   type GraphEdgeAnchorResolver,
@@ -80,6 +81,7 @@ import {
   type GraphNodeDoubleClickEvent,
   type GraphItemListHandle,
   type GraphItemListOptions,
+  type GraphListItem,
   type GraphPointerInput,
   type GraphRegionEvent,
   type HoverState,
@@ -153,6 +155,17 @@ export type GraphSelectionInput = SelectionStateInput
 export type GraphSelectionState = SelectionState
 export type GraphHoverTarget = HoverTarget
 export type { GraphItemListOptions }
+// Types that the props use, so that an app needs no second import.
+export type {
+  GraphEngineFitOptions,
+  GraphId,
+  GraphImageExportOptions,
+  GraphLayout,
+  GraphListItem,
+  GraphStyleRules,
+  GraphViewFilter,
+  RawGraph
+}
 export type GraphUpdatePolicy = 'relayout' | 'preserve'
 
 export interface GraphNodeClickEvent<
@@ -209,7 +222,17 @@ export type GraphContextMenuEvent<
 type FromGraph<Data> = [Data][Data extends unknown ? 0 : never]
 
 export interface GraphProps<NodeData = unknown, EdgeData = unknown> {
+  /**
+   * Nodes with a unique `id`, edges with `source` and `target`. Your own record
+   * goes in `data`. Keep the reference stable: a new object loads the data again.
+   */
   readonly graph: RawGraph<NodeData, EdgeData>
+  /**
+   * What a new `graph` object does. `relayout`, the default, arranges and frames
+   * the graph again. `preserve` keeps the camera, the selection and all known
+   * positions, and places new nodes next to their neighbors. Use it for live
+   * data and for apps that switch the theme.
+   */
   readonly graphUpdatePolicy?: GraphUpdatePolicy
   /**
    * Positions the nodes. When omitted and no node has a position, a force
@@ -222,6 +245,12 @@ export interface GraphProps<NodeData = unknown, EdgeData = unknown> {
    */
   readonly layout?: GraphLayout<FromGraph<NodeData>, FromGraph<EdgeData>> | null
   readonly layoutOptions?: GraphEngineLayoutOptions
+  /**
+   * Brings the graph into view after a layout. Without a layout, it does so
+   * once when the graph is first shown. When omitted, a graph with its own
+   * positions is only brought into view if no node would be visible. A
+   * `viewport` or `defaultViewport` always wins there.
+   */
   readonly fitToViewOnLayout?: boolean | GraphEngineFitOptions
   /** Changing the theme restyles the graph and keeps positions and camera. */
   readonly theme?: RenderThemeInput
@@ -269,6 +298,7 @@ export interface GraphProps<NodeData = unknown, EdgeData = unknown> {
   /** Custom visuals for the default Canvas renderer. */
   readonly visuals?: CanvasVisualsOptions<NodeData, EdgeData>
   readonly rendererFactory?: GraphRendererFactory<NodeData, EdgeData>
+  /** Give the graph a height here or with `style`. Without one it stays blank. */
   readonly className?: string
   readonly style?: React.CSSProperties
   readonly ariaLabel?: string
@@ -305,6 +335,7 @@ export interface GraphProps<NodeData = unknown, EdgeData = unknown> {
     event: GraphNodeDoubleClickEvent<NodeData>
   ) => void
   readonly onEdgeClick?: (event: GraphEdgeClickEvent<EdgeData>) => void
+  /** A click on the empty background. */
   readonly onCanvasClick?: (event: GraphCanvasClickEvent) => void
   /** Requests host-owned actions. Call `nativeEvent.preventDefault()` to suppress the browser menu. */
   readonly onContextMenu?: (
@@ -388,6 +419,8 @@ interface Runtime<NodeData, EdgeData> {
     layout: GraphProps<NodeData, EdgeData>['layout']
   ) => void
   sourceUpdates?: GraphSourceUpdates<NodeData, EdgeData>
+  /** Set when the graph's own positions decide the first camera. */
+  framing?: { readonly pending: boolean }
 }
 
 type ResolvedInteractionOptions = Required<GraphInputPolicy>
@@ -505,6 +538,14 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
       preserveUpdates && !firstLayout
         ? positionMemory.prepare(props.graph)
         : props.graph
+    const preservedViewport = preserveUpdates
+      ? preservedViewportRef.current
+      : null
+    const framesOwnPositions =
+      props.layout == null &&
+      props.viewport === undefined &&
+      props.defaultViewport === undefined &&
+      preservedViewport === null
     const engine = createGraphEngine({
       graph: initialGraph,
       renderer,
@@ -512,9 +553,7 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
       viewport:
         props.viewport !== undefined
           ? createViewport(props.viewport)
-          : preserveUpdates && preservedViewportRef.current !== null
-            ? preservedViewportRef.current
-            : createViewport(props.defaultViewport),
+          : (preservedViewport ?? createViewport(props.defaultViewport)),
       theme: props.theme,
       interaction: highlightToInteractionRenderState(
         createHighlightState(props.highlight),
@@ -621,7 +660,10 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
       ) {
         release(() => {
           positionMemory.capture(runtime.engine.snapshot())
-          preservedViewportRef.current = runtime.engine.getViewport()
+          // Nothing was on screen yet, so the next engine frames the graph.
+          preservedViewportRef.current = runtime.framing?.pending
+            ? null
+            : runtime.engine.getViewport()
         })
       }
       release(offDestroy)
@@ -641,6 +683,11 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
 
     try {
       engine.mount(container)
+      if (runtime.active && framesOwnPositions)
+        runtime.framing = frameInitialGraph(
+          engine,
+          layoutOptionsForProps(props)
+        )
       if (runtime.active) {
         latestPropsRef.current.onReady?.(
           createGraphRef(runtimeRef, latestPropsRef)
@@ -757,6 +804,8 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
               preserve ? 'preserve' : 'replace'
             )
           : undefined
+      // The new graph ends this run. That is not a failure to report.
+      if (updated === 'applied') runtime.layoutRun = null
       const runsLayout =
         layoutChanged || ((!preserve || firstLayout) && updated === 'applied')
       if (graphChanged || layoutChanged)

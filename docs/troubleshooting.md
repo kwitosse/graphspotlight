@@ -42,6 +42,17 @@ the host is sized, or defer the fit until then. For 36 pixels of padding on
 each side, both dimensions must exceed 72 CSS pixels. A resize updates the
 viewport dimensions. Run an explicit fit if you previously deferred it.
 
+A graph with its own positions can lie outside the first view. The React, Vue,
+Svelte and Angular components bring it into view, unless you set a camera or
+turn fitting off. When you create the engine yourself, call this after mounting:
+
+```ts
+import { frameInitialGraph } from '@graphspotlight/engine'
+
+engine.mount(container)
+frameInitialGraph(engine)
+```
+
 Also check that the graph has nodes, the container exists, and a renderer was
 given to `createGraphEngine()`.
 
@@ -75,8 +86,9 @@ await engine.runLayout({ measureNodes: { padding: 12 } })
 ```
 
 In React and Vue, pass the same object as `layoutOptions`. The hierarchical
-layout uses these measurements. The force layout ignores them, so set its
-`collisionRadius` and `linkDistance` instead.
+layout uses these measurements. The force layout ignores them. For a small graph
+with labels, use `createForceLayout({ spacing: 'labels' })`. For larger nodes,
+set its `collisionRadius` and `linkDistance`.
 
 ## A layout run is rejected
 
@@ -91,11 +103,12 @@ layout is no longer used.
 
 ## React reloads or relayouts unexpectedly
 
-Do not create `graph`, `layout`, `theme`, `interactionStyles`, or
-`rendererFactory` objects inline when they are logically unchanged. Define
-static values outside the component or memoize state-derived values. A changed
-graph reference is a data update; a changed layout, theme, interaction-style,
-or renderer-factory reference rebuilds the runtime.
+Do not create `graph`, `rendererFactory`, your own layouts or layouts with
+callbacks inline. Define static values outside the component or memoize
+state-derived values. A new `graph` object is a data update, and a new
+`rendererFactory` rebuilds the runtime. Built-in layouts without callbacks run
+again only when their options change. A new `theme` or `interactionStyles` object
+only restyles the graph.
 
 For filters and incremental data changes, consider
 `graphUpdatePolicy="preserve"`. The default is `relayout`.

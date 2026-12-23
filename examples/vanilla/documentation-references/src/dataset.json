@@ -1,7 +1,7 @@
 {
   "provenance": {
     "repository": "https://github.com/kwitosse/graphspotlight",
-    "revision": "sha256:c2823ae6ba92b1359fa9b387db61805f04ddcb9d4149f39f73d5403319a9e440",
+    "revision": "sha256:6be1c41540417c0a27707735cc8419c4463c98c0f76b1afc6480816dd5b76822",
     "visibility": "Public source repository.",
     "license": "MIT",
     "licensePath": "graph-library/LICENSE",
@@ -140,8 +140,8 @@
       "id": "graph-library/docs/getting-started/react.md",
       "title": "Your first React graph",
       "category": "getting-started",
-      "bytes": 5478,
-      "sha256": "db850b7bbb4a05e3436884ddce807000319a75a047b55d6538c543e3cf461d1b",
+      "bytes": 5510,
+      "sha256": "0f855ce2a6e48b0de40ec3f3cfe45380cf49fb01c1a27f52313c6c84eb05abc1",
       "exclusions": {
         "external": 1,
         "unsupported": 0,
@@ -152,8 +152,8 @@
       "id": "graph-library/docs/getting-started/vanilla.md",
       "title": "Your first TypeScript graph",
       "category": "getting-started",
-      "bytes": 3216,
-      "sha256": "86a3ee4e42599c450552200ff11e80df4365011668d79ad4f84cb7e6a79c8023",
+      "bytes": 3207,
+      "sha256": "53b9c6fe4f3117662da4d655225c5bd8024607808bc06a0247d471f0c1c2954d",
       "exclusions": {
         "external": 1,
         "unsupported": 0,
@@ -164,8 +164,8 @@
       "id": "graph-library/docs/guides/dependency-explorer.md",
       "title": "Explore a dependency graph",
       "category": "guides",
-      "bytes": 6188,
-      "sha256": "b5b10a6e1f02da176f79ca3b506bb05444e08dbecade65431b5a159ab8d0bc98",
+      "bytes": 6185,
+      "sha256": "171486f8e884675d464c5d5a8ba829f8bf17a451a9dbf949bbd804ad424c0f13",
       "exclusions": {
         "external": 0,
         "unsupported": 2,
@@ -176,8 +176,8 @@
       "id": "graph-library/docs/guides/geographic-infrastructure.md",
       "title": "Explore geographic infrastructure",
       "category": "guides",
-      "bytes": 11261,
-      "sha256": "9a1a35d31805743845ec61f73b9fc22f2571d155810b80d6fa65381a6249a080",
+      "bytes": 11265,
+      "sha256": "3941580cf81d6f9c40a5ab9dfaaad1c664da88d96e36b58a5c87c229604004d2",
       "exclusions": {
         "external": 1,
         "unsupported": 2,

@@ -89,7 +89,7 @@ export default defineConfig({
         // These pages/files belong to sibling applications, not VitePress.
         // An explicit target preserves file extensions and uses native navigation.
         if (
-          /\/(?:api\/reference|reference|source\/examples|(?:vanilla|react|vue|svelte|angular|performance)\/[^/]+)\//.test(
+          /\/(?:api\/reference|reference|playground|source\/examples|(?:vanilla|react|vue|svelte|angular|performance)\/[^/]+)\//.test(
             href
           ) ||
           /\.jsonl(?:[?#].*)?$/.test(href)
@@ -127,6 +127,7 @@ export default defineConfig({
             link: '/getting-started/vanilla.html'
           },
           { text: 'React quickstart', link: '/getting-started/react.html' },
+          { text: 'Playground', link: '/guides/playground.html' },
           { text: 'Common tasks', link: '/guides/common-tasks.html' },
           {
             text: 'Map your records in TypeScript',

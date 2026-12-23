@@ -44,9 +44,12 @@ function App() {
         graphUpdatePolicy="preserve"
         fitToViewOnLayout={{ padding: 32, extent: 'rendered' }}
         ariaLabel="Service map"
-        onNodeClick={({ data }) =>
-          setDetails(`${data?.label}: ${data?.status}`)
-        }
+        onSelectionChange={({ selectedNodeIds }) => {
+          const data = nodes.find(({ id }) => id === selectedNodeIds[0])?.data
+          setDetails(
+            data ? `${data.label}: ${data.status}` : 'Select a service.'
+          )
+        }}
       />
       <button disabled={nodes.length > 6} onClick={addPayments}>
         Add Payments

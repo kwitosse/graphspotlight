@@ -1099,6 +1099,40 @@ describe('CanvasGraphRenderer', () => {
     )
   })
 
+  it('shrinks a graph to the size limits with scale fit', () => {
+    const renderer = new CanvasGraphRenderer({ pixelRatio: () => 1 })
+    renderer.mount(
+      new FakeContainer(
+        new FakeCanvas(new FakeCanvasContext())
+      ) as unknown as HTMLElement
+    )
+    const snapshot = createSnapshot()
+    renderer.render({
+      ...snapshot,
+      nodes: [0, 9000].map((x) => ({
+        ...snapshot.nodes[0]!,
+        id: `at-${x}`,
+        key: `at-${x}`,
+        position: { x, y: 0 }
+      }))
+    })
+    const options = { scope: 'graph', pixelRatio: 2 } as const
+    expect(() => renderer.exportImage({ ...options, scale: 1 })).toThrow(
+      'allocation limits'
+    )
+    const image = renderer.exportImage({ ...options, scale: 'fit' })
+    expect(image.width).toBeLessThanOrEqual(4096)
+    expect(image.width).toBeGreaterThan(3500)
+
+    renderer.render(snapshot)
+    expect(renderer.exportImage({ ...options, scale: 'fit' }).width).toBe(
+      renderer.exportImage({ ...options, scale: 1 }).width
+    )
+    expect(() => renderer.exportImage({ scale: 'fit' })).toThrow(
+      'requires graph or selection scope'
+    )
+  })
+
   it('fills the entire bitmap before applying a fractional export scale', () => {
     const renderer = new CanvasGraphRenderer({ pixelRatio: () => 2 })
     const container = new FakeContainer(new FakeCanvas(new FakeCanvasContext()))

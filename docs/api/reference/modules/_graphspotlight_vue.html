@@ -13,6 +13,10 @@
 <section class="tsd-panel tsd-typography"><h1 id="graphspotlightvue" class="tsd-anchor-link">@graphspotlight/vue<a href="#graphspotlightvue" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h1>
 <p>Interactive node-link graphs for Vue 3, drawn on Canvas.</p>
 <p><a href="https://graphspotlight.dev/">Website</a> · <a href="https://graphspotlight.dev/docs/">Docs</a> · <a href="https://graphspotlight.dev/gallery/">Examples</a> · <a href="https://github.com/kwitosse/graphspotlight">GitHub</a></p>
+<p>Writing code with an AI assistant? Point it to <code>GUIDE.md</code> in this package. It
+holds the rules, complete starters and copyable recipes for the installed
+version: node colors, edge widths, detail panels, filters, cards, collapsible
+branches, live data, dark mode and PNG export.</p>
 <h2 id="install" class="tsd-anchor-link">Install<a href="#install" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h2>
 <pre><code class="sh"><span class="hl-6">npm</span><span class="hl-1"> </span><span class="hl-3">install</span><span class="hl-1"> </span><span class="hl-3">@graphspotlight/vue</span>
 </code><button type="button">Copy</button></pre>
@@ -46,12 +50,12 @@ const graph = {
 </script>
 
 <template>
-  <div style="height: 400px">
-    <Graph :graph="graph" />
-  </div>
+  <Graph :graph="graph" style="height: 400px" />
 </template>
 </code><button type="button">Copy</button></pre>
 
+<p>Set the height on <code>Graph</code> itself. It does not fill the height of its parent, and
+without a height the graph stays blank.</p>
 <p>Nodes without positions are arranged automatically. Pass a layout from
 <code>@graphspotlight/layouts</code> to choose another arrangement, or <code>:layout=&quot;null&quot;</code> to
 place the nodes yourself.</p>
@@ -66,7 +70,7 @@ moves a node. Translate its texts with <code>:item-list</code>, or pass
 <code>useGraphSelector</code> and <code>useGraphExtension</code> composables. It follows the same
 lifecycle contract as <code>@graphspotlight/react</code> and uses only public engine, renderer
 and interaction APIs.</p>
-<pre><code class="ts"><span class="hl-0">import</span><span class="hl-1"> { </span><span class="hl-2">Graph</span><span class="hl-1"> } </span><span class="hl-0">from</span><span class="hl-1"> </span><span class="hl-3">&#39;@graphspotlight/vue&#39;</span><br/><span class="hl-0">import</span><span class="hl-1"> { </span><span class="hl-2">createCircularLayout</span><span class="hl-1"> } </span><span class="hl-0">from</span><span class="hl-1"> </span><span class="hl-3">&#39;@graphspotlight/layouts&#39;</span><br/><br/><span class="hl-4">const</span><span class="hl-1"> </span><span class="hl-5">layout</span><span class="hl-1"> = </span><span class="hl-6">createCircularLayout</span><span class="hl-1">()</span><br/><span class="hl-8">// &lt;Graph :graph=&quot;graph&quot; :layout=&quot;layout&quot; fit-to-view-on-layout</span><br/><span class="hl-8">//        v-model:selection=&quot;selection&quot; @node-click=&quot;onNodeClick&quot; /&gt;</span>
+<pre><code class="ts"><span class="hl-0">import</span><span class="hl-1"> { </span><span class="hl-2">Graph</span><span class="hl-1"> } </span><span class="hl-0">from</span><span class="hl-1"> </span><span class="hl-3">&#39;@graphspotlight/vue&#39;</span><br/><span class="hl-0">import</span><span class="hl-1"> { </span><span class="hl-2">createCircularLayout</span><span class="hl-1"> } </span><span class="hl-0">from</span><span class="hl-1"> </span><span class="hl-3">&#39;@graphspotlight/layouts&#39;</span><br/><br/><span class="hl-4">const</span><span class="hl-1"> </span><span class="hl-5">layout</span><span class="hl-1"> = </span><span class="hl-6">createCircularLayout</span><span class="hl-1">()</span><br/><span class="hl-4">const</span><span class="hl-1"> </span><span class="hl-5">fit</span><span class="hl-1"> = { </span><span class="hl-2">padding:</span><span class="hl-1"> </span><span class="hl-9">24</span><span class="hl-1">, </span><span class="hl-2">extent:</span><span class="hl-1"> </span><span class="hl-3">&#39;rendered&#39;</span><span class="hl-1"> }</span><br/><span class="hl-8">// &lt;Graph :graph=&quot;graph&quot; :layout=&quot;layout&quot; :fit-to-view-on-layout=&quot;fit&quot;</span><br/><span class="hl-8">//        style=&quot;height: 400px&quot; v-model:selection=&quot;selection&quot;</span><br/><span class="hl-8">//        @node-click=&quot;onNodeClick&quot; /&gt;</span>
 </code><button type="button">Copy</button></pre>
 
 <p>See <a href="../media/vue.md">the Vue binding guide</a> and the runnable

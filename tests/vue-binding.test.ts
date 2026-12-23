@@ -99,6 +99,52 @@ describe('Graph Vue binding', () => {
     expect(positions(manual)).toEqual([null, null])
   })
 
+  it('brings positions from the app into view when first shown', async () => {
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(640)
+    vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(480)
+    try {
+      const graph = {
+        nodes: [
+          { id: 'a', position: { x: 5000, y: 4000 } },
+          { id: 'b', position: { x: 5300, y: 4100 } }
+        ]
+      }
+      const center = async (props: object) => {
+        const mounted = mountGraph({ graph, ...props })
+        await flush()
+        return mounted.api().getEngine()!.getViewport().center
+      }
+      expect((await center({})).x).toBeGreaterThan(4900)
+      expect((await center({ layout: null })).x).toBeGreaterThan(4900)
+      expect((await center({ fitToViewOnLayout: false })).x).toBe(0)
+      const own = { x: -700, y: 20 }
+      expect(await center({ defaultViewport: { center: own } })).toEqual(own)
+      expect(await center({ viewport: { center: own } })).toEqual(own)
+
+      // Late data is framed once, also after a new theme replaced the engine.
+      const mounted = mountGraph({
+        graph: { nodes: [] },
+        graphUpdatePolicy: 'preserve',
+        layout: null
+      })
+      const update = async (props: object) => {
+        mounted.props.value = { ...mounted.props.value, ...props }
+        await flush()
+        mounted.api().getEngine()!.render()
+      }
+      const viewport = () => mounted.api().getEngine()!.getViewport()
+      await flush()
+      await update({ theme: { node: { fill: '#112233' } } })
+      await update({ graph })
+      expect(viewport().center.x).toBeGreaterThan(4900)
+      mounted.api().getEngine()!.setViewport({ center: own })
+      await update({ theme: { node: { fill: '#445566' } } })
+      expect(viewport().center).toEqual(own)
+    } finally {
+      vi.restoreAllMocks()
+    }
+  })
+
   it('arranges the first data in preserve mode, then keeps those positions', async () => {
     const nodes = (ids: readonly string[]) => ({
       nodes: ids.map((id) => ({ id }))
@@ -404,6 +450,28 @@ describe('Graph Vue binding', () => {
     expect(viewportChange).toHaveBeenLastCalledWith(
       expect.objectContaining({ zoom: 1.5 })
     )
+  })
+
+  it('stays quiet when a new graph ends the running layout', async () => {
+    const onError = vi.fn()
+    const mounted = mountGraph({
+      graph: { nodes: [{ id: 'a' }, { id: 'b' }] },
+      onError
+    })
+    mounted.props.value = {
+      ...mounted.props.value,
+      graph: { nodes: [{ id: 'c' }, { id: 'd' }] }
+    }
+    await vi.waitFor(() =>
+      expect(
+        mounted
+          .api()
+          .getEngine()!
+          .snapshot()
+          .nodes.every(({ id, position }) => id !== 'a' && position)
+      ).toBe(true)
+    )
+    expect(onError).not.toHaveBeenCalled()
   })
 
   it('reports layout failures through the error event', async () => {

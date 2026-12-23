@@ -58,7 +58,7 @@ export interface GraphItemListHandle<NodeData = unknown, EdgeData = unknown> {
   update(options?: boolean | GraphItemListOptions<NodeData, EdgeData>): void
 }
 
-const LIST_ATTRIBUTE = 'data-graphspotlight-item-list'
+export const LIST_ATTRIBUTE = 'data-graphspotlight-item-list'
 /** Rows in the document at once, so that large graphs stay cheap. */
 const MAX_ROWS = 100
 const REFRESH_MS = 100
@@ -169,9 +169,9 @@ export function attachGraphItemList<NodeData, EdgeData>(
 
   function labelOf(item: GraphListItem<NodeData, EdgeData>): string {
     if (texts.itemLabel) return texts.itemLabel(item)
-    if (item.type === 'node') return item.node.label ?? String(item.node.id)
+    if (item.type === 'node') return item.node.label || String(item.node.id)
     const { edge, source, target } = item
-    const ends = `${source?.label ?? edge.source} ${edge.directed ? '→' : '—'} ${target?.label ?? edge.target}`
+    const ends = `${source?.label || edge.source} ${edge.directed ? '→' : '—'} ${target?.label || edge.target}`
     return edge.label ? `${edge.label}, ${ends}` : ends
   }
 
@@ -403,6 +403,8 @@ export function attachGraphItemList<NodeData, EdgeData>(
   }
   const onFocus = () => {
     focused = true
+    // The browser only scrolled to the hidden list at the top of the graph.
+    surface.scrollIntoView?.({ block: 'nearest', inline: 'nearest' })
     sync()
     const state = host.getInteractionState()
     const start = [

@@ -1,4 +1,9 @@
-import { nodeBoundary, nodeContains, nodeExtent } from './node-shapes.js'
+import {
+  nodeBoundary,
+  nodeContains,
+  nodeExtent,
+  paintedNodeShape
+} from './node-shapes.js'
 import type { RenderEdge, RenderNode, RenderSnapshot } from './contract.js'
 import { arePreparedRecords } from './immutable-snapshot.js'
 import {
@@ -400,7 +405,7 @@ function polylinePath<NodeData>(
       dy = exterior.y - interior.y
     if (!node || (interior.x - center.x) * dy === (interior.y - center.y) * dx)
       return nodeBoundary(node, center, exterior, zoom)
-    if (node.boundary === 'rectangle' || node.style.shape === 'square') {
+    if (paintedNodeShape(node) === 'square') {
       const extent = nodeExtent(node)
       if (dy === 0)
         return { x: center.x + Math.sign(dx) * extent.x * zoom, y: interior.y }

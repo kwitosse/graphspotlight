@@ -333,7 +333,7 @@ test.describe('complete site navigation', () => {
   }
 })
 
-const playgroundPath = '/vanilla/csv-import/index.html'
+const playgroundPath = '/playground/index.html'
 
 async function expectPlaygroundLink(link: Locator): Promise<void> {
   await expect(link).toBeVisible()
@@ -348,10 +348,8 @@ async function expectPlayground(page: Page): Promise<void> {
   await expect(page).toHaveURL(
     new RegExp(`${playgroundPath.replaceAll('.', '\\.')}$`)
   )
-  await expect(page.locator('#status')).toHaveText(
-    'Imported 3 nodes and 2 edges.'
-  )
-  await expect(page.locator('#graph canvas')).toBeVisible()
+  await expect(page.getByText('14 nodes, 15 edges')).toBeVisible()
+  await expect(page.locator('.graph canvas').first()).toBeVisible()
   await expect(
     page
       .getByRole('navigation', { name: 'Example documentation' })
@@ -389,13 +387,10 @@ for (const width of [1280, 1200, 960, 768, 767, 390, 320]) {
     })
     await expect(
       documentation.getByRole('link', { name: 'Read the guide' })
-    ).toHaveAttribute('href', '/docs/guides/csv-import.html')
+    ).toHaveAttribute('href', '/docs/guides/playground.html')
     await expect(
       documentation.getByRole('link', { name: 'View source' })
-    ).toHaveAttribute(
-      'href',
-      '/source/examples/vanilla/csv-import/src/main.ts.html'
-    )
+    ).toHaveAttribute('href', '/source/examples/playground/src/App.tsx.html')
     await documentation
       .getByRole('link', { name: 'Examples', exact: true })
       .click()
@@ -580,7 +575,7 @@ test.describe('primary destinations on a fresh visit', () => {
             '/',
             '/docs/',
             '/gallery/#examples',
-            '/vanilla/csv-import/index.html',
+            '/playground/index.html',
             '/docs/api/reference/index.html',
             '/storybook/'
           ].map((value) => '/preview' + value)

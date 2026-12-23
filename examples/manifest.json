@@ -1943,6 +1943,43 @@
       ]
     },
     {
+      "id": "playground",
+      "title": "Turn your own data into a graph",
+      "section": "react",
+      "task": "edit",
+      "description": "Paste text, CSV, JSON or a Mermaid flowchart, adjust the look, copy the code and share the result as a link.",
+      "features": [
+        "react-wrapper",
+        "canvas-renderer",
+        "csv-import",
+        "style-rules",
+        "force-layout",
+        "hierarchical-layout",
+        "radial-layout",
+        "image-export"
+      ],
+      "path": "examples/playground",
+      "sourcePath": "examples/playground/src/App.tsx",
+      "previewPath": "../playground/index.html",
+      "buildScript": "examples:build:playground",
+      "qa": {
+        "canvas": true,
+        "interaction": true
+      },
+      "guidePath": "/docs/guides/playground.html",
+      "prompt": "Paste your data or edit a line of the example, then click a node to find its line.",
+      "dataContext": {
+        "kind": "sample-or-local-input",
+        "description": "Starts with an invented online shop. Your own text and files are read in the browser. A shared link contains the full text."
+      },
+      "apiLinks": [
+        {
+          "label": "React Graph",
+          "path": "/docs/api/reference/modules/_graphspotlight_react.html"
+        }
+      ]
+    },
+    {
       "id": "vanilla-csv-import",
       "title": "Import your own data",
       "section": "vanilla",

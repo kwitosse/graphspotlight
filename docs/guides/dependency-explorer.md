@@ -44,8 +44,8 @@ For an application-owned explorer:
 1. Keep the complete source graph in application state.
 2. Apply business filters with `setViewFilters`. Read source snapshots with
    `useGraphSelector` and use the engine view for visible membership.
-3. Memoize the selected layout so ordinary UI renders do not rebuild the graph
-   runtime.
+3. Memoize a layout that takes callbacks so ordinary UI renders do not run it
+   again.
 4. Use the engine interaction state for selection and logical focus. Apply
    analysis highlights independently.
 5. Use `GraphRef` for fit, viewport controls, explicit layout runs, and reset.

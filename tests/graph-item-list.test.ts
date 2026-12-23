@@ -63,6 +63,21 @@ describe('graph item list', () => {
     expect(document.getElementById(help)!.textContent).toContain('arrow keys')
   })
 
+  it('names items with an empty label by their ID', () => {
+    const { rows } = mount({
+      graph: { nodes: [{ id: 'a', label: '' }, { id: 'b' }] }
+    })
+    expect(rows().map((row) => row.textContent)).toEqual(['a', 'b'])
+  })
+
+  it('scrolls the whole graph into view on focus', () => {
+    const { list } = mount()
+    const scroll = vi.fn()
+    list.parentElement!.scrollIntoView = scroll
+    list.focus()
+    expect(scroll).toHaveBeenCalledWith({ block: 'nearest', inline: 'nearest' })
+  })
+
   it('moves the graph focus with arrow keys and clears it on blur', () => {
     const { list, press, active } = mount()
     list.focus()

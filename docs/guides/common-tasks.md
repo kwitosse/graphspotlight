@@ -2,7 +2,8 @@
 
 Short answers for the first things most graph views need, in React and plain
 TypeScript. The snippets expect your own `graph`, or `services` and `edges` to
-build it from. The TypeScript snippets use the `engine` and `renderer` from the
+build it from. `Service` and `Call` are the types of your node and edge records
+in `data`. The TypeScript snippets use the `engine` and `renderer` from the
 [quickstart](../getting-started/vanilla.md). In Vue, use the same props in kebab
 case and the same methods on the template ref.
 
@@ -12,7 +13,7 @@ Pass rules that read your record. Colors change in place when you pass new
 rules. Keep the object outside the component or memoize it:
 
 ```tsx
-import type { GraphStyleRules } from '@graphspotlight/engine'
+import { Graph, type GraphStyleRules } from '@graphspotlight/react'
 
 const styleRules: GraphStyleRules<Service> = {
   nodes: [
@@ -29,14 +30,57 @@ const styleRules: GraphStyleRules<Service> = {
   ]
 }
 
-<Graph graph={graph} styleRules={styleRules} style={{ height: 400 }} />
+function ServiceMap() {
+  return <Graph graph={graph} styleRules={styleRules} style={{ height: 400 }} />
+}
 ```
 
-Install `@graphspotlight/engine` for the type. With an engine, call
+With an engine, import the type from `@graphspotlight/engine` and call
 `engine.setStyleRules(styleRules)`. See
 [style rules](./styling.md#apply-ordered-rules-without-changing-graph-data) for
 their order, and [scales and legends](../concepts/style-scales.md) for value
 ranges.
+
+## Draw busier edges thicker
+
+An edge with `directed: true` already has an arrowhead. A style rule can return
+a style computed from the record, here a width between 1 and 7:
+
+```tsx
+const styleRules: GraphStyleRules<Service, Call> = {
+  edges: [
+    {
+      id: 'traffic',
+      appearance: (edge) => ({
+        edge: { strokeWidth: 1 + 6 * ((edge.data?.requests ?? 0) / 1000) }
+      })
+    }
+  ]
+}
+```
+
+Nodes and edges can share one `styleRules` object.
+
+## Open a detail panel on click
+
+```tsx
+const [selected, setSelected] = useState<string>()
+const service = services.find(({ id }) => id === selected)
+
+<Graph
+  graph={graph}
+  onSelectionChange={({ selectedNodeIds }) =>
+    setSelected(selectedNodeIds[0]?.toString())
+  }
+  style={{ height: 400 }}
+/>
+```
+
+A click on the empty background clears the selection, so the panel closes.
+`onSelectionChange` also reports keyboard selection. `onNodeClick` and
+`onCanvasClick` report pointer clicks only. Give the panel a fixed place beside
+or above the graph. If it changes the width of the graph, the visible part
+shifts.
 
 ## Use your own data type
 
@@ -109,8 +153,22 @@ function highlightNeighbors(nodeId: string | null) {
 }
 ```
 
-In `onSelectionChange` of `attachGraphInput`, set the selection first and then
-call `highlightNeighbors(selection.selectedNodeIds[0]?.toString() ?? null)`.
+Call it when the pointer enters or leaves a node, or set the selection first and
+then call it in `onSelectionChange`:
+
+```ts
+attachGraphInput(container, engine, renderer, {
+  onHoverChange(target) {
+    highlightNeighbors(
+      target?.type === 'node' ? target.nodeId.toString() : null
+    )
+  }
+})
+```
+
+In React, `onHoverChange` receives the same target. Without an
+`onSelectionChange` callback, `attachGraphInput` selects clicked items by
+itself.
 
 ## Open details on double click
 
@@ -133,14 +191,20 @@ In React, keep the view from `<Graph ref={view}>` with
 view.current?.centerOnNode('orders', { zoom: 1.2, durationMs: 200 })
 ```
 
-With an engine, move the camera to the position of the node:
+With an engine, move the camera to the position of the node. This version also
+selects it, for example after a search:
 
 ```ts
-function centerNode(id: string) {
+function selectAndCenter(id: string) {
   const node = engine.snapshot().nodes.find((item) => item.id === id)
-  if (node?.position) {
-    engine.animateViewport({ center: node.position, zoom: 1.2 })
-  }
+  if (!node?.position) return false
+  engine.setInteractionState({
+    ...engine.getInteractionState(),
+    selectedNodeIds: [id],
+    selectedEdgeIds: []
+  })
+  engine.animateViewport({ center: node.position, zoom: 1.2 })
+  return true
 }
 ```
 
@@ -157,28 +221,59 @@ Pass a filter that keeps the nodes you want to see. Their edges are hidden for
 you, and nodes return to their old place when you show them again:
 
 ```tsx
-import type { GraphViewFilter } from '@graphspotlight/engine'
+import { useMemo } from 'react'
+import { Graph, type GraphViewFilter } from '@graphspotlight/react'
 
-const viewFilters = useMemo<GraphViewFilter<Service>[]>(
-  () =>
-    team === undefined
-      ? []
-      : [
-          {
-            id: 'team',
-            kind: 'node-filter',
-            predicate: (node) => node.data?.team === team
-          }
-        ],
-  [team]
-)
-
-<Graph graph={graph} viewFilters={viewFilters} style={{ height: 400 }} />
+function TeamMap({ team }: { team?: string }) {
+  const viewFilters = useMemo<GraphViewFilter<Service>[]>(
+    () =>
+      team === undefined
+        ? []
+        : [
+            {
+              id: 'team',
+              kind: 'node-filter',
+              predicate: (node) => node.data?.team === team
+            }
+          ],
+    [team]
+  )
+  return (
+    <Graph graph={graph} viewFilters={viewFilters} style={{ height: 400 }} />
+  )
+}
 ```
 
 With an engine, call `engine.setViewFilters(viewFilters)`. The camera stays
 where it is, so call `fitToView` to frame the visible nodes. See
 [filtered views](../concepts/composable-views.md).
+
+## Collapse a branch
+
+Hide everything below a node with a node filter. The other nodes stay in place,
+also when the branch opens again. `parentOf` is a `Map` from each ID to the ID of its parent:
+
+```tsx
+const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set())
+
+const viewFilters = useMemo<GraphViewFilter<Person>[]>(() => {
+  const isHidden = (id: string) => {
+    for (let up = parentOf.get(id); up; up = parentOf.get(up))
+      if (collapsed.has(up)) return true
+    return false
+  }
+  return [
+    {
+      id: 'collapsed',
+      kind: 'node-filter',
+      predicate: (node) => !isHidden(String(node.id))
+    }
+  ]
+}, [collapsed])
+```
+
+Change `collapsed` in `onNodeClick`. To replace a group of nodes with one
+summary node instead, see [nested groups](../concepts/nested-groups.md).
 
 ## Load more data without moving the graph
 
@@ -226,11 +321,16 @@ const darkInteraction = {
   highlight: { label: { fill: '#99f6e4', fontWeight: '700' } }
 }
 
-<Graph
-  graph={graph}
-  theme={GRAPHORA_DARK_THEME}
-  interactionStyles={darkInteraction}
-/>
+function DarkMap() {
+  return (
+    <Graph
+      graph={graph}
+      theme={GRAPHORA_DARK_THEME}
+      interactionStyles={darkInteraction}
+      style={{ height: 400 }}
+    />
+  )
+}
 ```
 
 The background around the graph belongs to your page. The
@@ -244,6 +344,7 @@ In React, use the view from `<Graph ref={view}>`:
 function download() {
   const image = view.current?.exportImage({
     scope: 'graph',
+    scale: 'fit',
     pixelRatio: 2,
     padding: 24
   })
@@ -255,6 +356,8 @@ function download() {
 }
 ```
 
+`scope: 'graph'` exports the whole graph, not only the visible part.
+`scale: 'fit'` makes a large graph smaller instead of failing at the size limit.
 In TypeScript, call `renderer.exportImage()` with the same options. HTML around
 the graph, such as a legend, is not part of the image. The current selection and
 highlight are. See [image export](../concepts/bitmap-export.md) for sizes and
@@ -263,21 +366,121 @@ limits.
 ## Offer a list for keyboard and screen reader users
 
 ```tsx
-const [view, setView] = useState<GraphRef | null>(null)
+import { useState } from 'react'
+import { Graph, GraphCompanion, type GraphRef } from '@graphspotlight/react'
 
-<Graph graph={graph} onReady={setView} style={{ height: 400 }} />
-<GraphCompanion view={view} label="Services" selectionMode="single" />
+function ServiceMapWithList() {
+  const [view, setView] = useState<GraphRef<Service, Call> | null>(null)
+  return (
+    <>
+      <Graph graph={graph} onReady={setView} style={{ height: 400 }} />
+      <GraphCompanion view={view} label="Services" selectionMode="single" />
+    </>
+  )
+}
 ```
 
-Import `GraphCompanion` and `GraphRef` from `@graphspotlight/react`. The list
-shares its selection with the graph. See the
+`Service` and `Call` are the types of your node and edge data. Use plain
+`GraphRef` without them. The list shares its selection with the graph. See the
 [companion list](../concepts/graph-companion.md) for the TypeScript version.
+
+## Draw nodes as cards
+
+Give each node a size and the `rounded-rect` shape, leave out `label`, and draw
+the text with a visual. Layouts, edges and clicks use the size of the card:
+
+```tsx
+import { Graph, type GraphListItem } from '@graphspotlight/react'
+import { createTreeLayout } from '@graphspotlight/layouts'
+import {
+  GRAPHORA_NODE_SIZE_ATTRIBUTE,
+  GRAPHORA_STYLE_ATTRIBUTE,
+  type CanvasNodeVisual
+} from '@graphspotlight/renderer'
+
+const width = 150
+const height = 56
+
+const graph = {
+  nodes: people.map((person) => ({
+    id: person.id,
+    data: person,
+    attributes: {
+      [GRAPHORA_NODE_SIZE_ATTRIBUTE]: { width, height },
+      [GRAPHORA_STYLE_ATTRIBUTE]: {
+        shape: 'rounded-rect',
+        fill: '#ffffff',
+        stroke: '#94a3b8'
+      }
+    }
+  })),
+  edges: people
+    .filter((person) => person.managerId !== null)
+    .map((person) => ({
+      id: person.id,
+      source: person.managerId!,
+      target: person.id
+    }))
+}
+
+const cardText: CanvasNodeVisual<Person> = {
+  bounds: () => ({
+    minX: -width / 2,
+    minY: -height / 2,
+    maxX: width / 2,
+    maxY: height / 2
+  }),
+  // The origin is the center of the node.
+  draw(context, { node }) {
+    if (!node.data) return
+    context.textAlign = 'center'
+    context.textBaseline = 'middle'
+    context.fillStyle = '#0f172a'
+    context.font = 'bold 14px system-ui, sans-serif'
+    context.fillText(node.data.name, 0, -9, width - 16)
+    context.fillStyle = '#475569'
+    context.font = '12px system-ui, sans-serif'
+    context.fillText(node.data.role, 0, 11, width - 16)
+  },
+  hitTest: () => true
+}
+
+const visuals = { node: () => cardText }
+const layout = createTreeLayout<Person>({ nodeGap: 24, levelGap: 48 })
+const layoutOptions = { measureNodes: { padding: 0 } }
+// Names the nodes for keyboard and screen reader users.
+const itemList = {
+  itemLabel: (item: GraphListItem<Person>) =>
+    item.type === 'node' ? (item.node.data?.name ?? '') : 'reports to'
+}
+
+<Graph
+  graph={graph}
+  layout={layout}
+  layoutOptions={layoutOptions}
+  visuals={visuals}
+  itemList={itemList}
+  style={{ height: 600 }}
+/>
+```
+
+With an engine, pass `visuals` to `new CanvasGraphRenderer({ visuals })`. For
+cards made of HTML, with links or inputs inside, see
+[measured HTML nodes](../concepts/measured-html-nodes.md).
 
 ## Show a label for every node
 
-Labels that would cover each other are hidden. Give the layout more room, for
-example `createHierarchicalLayout({ nodeSpacing: 100 })`, or draw all of them
-with `new CanvasGraphRenderer({ labels: { mode: 'all' } })`.
+Labels that would cover each other are hidden until you zoom in. Give the layout more room, for
+example `createHierarchicalLayout({ nodeSpacing: 100 })`, or draw all of them. With an engine, use
+`new CanvasGraphRenderer({ labels: { mode: 'all' } })`. In React, create that
+renderer in a stable function:
+
+```tsx
+const rendererFactory = () =>
+  new CanvasGraphRenderer<Service, Call>({ labels: { mode: 'all' } })
+
+<Graph graph={graph} rendererFactory={rendererFactory} style={{ height: 400 }} />
+```
 
 ## Draw a tree or an org chart
 
@@ -294,4 +497,22 @@ const layout = createTreeLayout({
   nodeGap: 95,
   levelGap: 110
 })
+```
+
+Fit the view after the layout, or the lowest row can end up outside of it. In
+React:
+
+```tsx
+<Graph
+  graph={graph}
+  layout={layout}
+  fitToViewOnLayout={{ padding: 24, extent: 'rendered' }}
+  style={{ height: 400 }}
+/>
+```
+
+With an engine, pass the layout to `createGraphEngine` and run it:
+
+```ts
+await engine.runLayout({ fitToView: { padding: 24, extent: 'rendered' } })
 ```

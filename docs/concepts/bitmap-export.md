@@ -67,4 +67,14 @@ Allocation defaults are 4096 pixels per dimension and 16 million pixels total.
 run before setting the detached Canvas backing dimensions. Output metadata
 includes bitmap and display dimensions, background, scope and layer omissions.
 
+A graph that is too large for these limits fails with an error. Pass
+`scale: 'fit'` with `scope: 'graph'` or `scope: 'selection'` to shrink it
+instead: the export uses scale 1, or the largest smaller scale that fits.
+Labels and strokes keep their size, so raise the limits when a large graph
+needs more room between its nodes.
+
+```ts
+const wholeGraph = renderer.exportImage({ scope: 'graph', scale: 'fit' })
+```
+
 [Try the image export example](../../vanilla/image-export/index.html).

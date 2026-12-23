@@ -24,11 +24,7 @@ const renderer = new CanvasGraphRenderer<Service, Edge>()
 const engine = createGraphEngine<Service, Edge>({
   graph: fromVisNetwork(nodes.get(), edges.get()),
   renderer,
-  layout: createForceLayout({
-    linkDistance: 110,
-    chargeStrength: -900,
-    seed: 7
-  }),
+  layout: createForceLayout({ spacing: 'labels', seed: 7 }),
   styleRules: {
     nodes: [
       {

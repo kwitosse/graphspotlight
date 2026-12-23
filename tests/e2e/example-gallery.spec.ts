@@ -404,7 +404,7 @@ test('the gallery follows the published chapter order and continues into the nex
 })
 
 for (const width of [320, 1360]) {
-  test(`the guided tour opens six working demos and ends at import at ${width}px`, async ({
+  test(`the guided tour opens six working demos and ends at the playground at ${width}px`, async ({
     page
   }) => {
     await page.setViewportSize({ width, height: 844 })
@@ -472,7 +472,7 @@ for (const width of [320, 1360]) {
       if (i < 5) await panel.locator('[rel=next]').click()
       else await panel.getByRole('link', { name: /Try your data/ }).click()
     }
-    await expect(page).toHaveURL(/vanilla\/csv-import\/index.html$/)
-    await expect(page.locator('#graph canvas')).toBeVisible()
+    await expect(page).toHaveURL(/\/playground\/index.html$/)
+    await expect(page.locator('.graph canvas').first()).toBeVisible()
   })
 }

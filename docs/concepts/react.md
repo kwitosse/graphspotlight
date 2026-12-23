@@ -23,52 +23,105 @@ helpers.
 ## Minimal API
 
 ```tsx
-<Graph
-  graph={graph}
-  layout={createCircularLayout()}
-  fitToViewOnLayout
-  onNodeClick={(event) => {
-    console.log(event.nodeId)
-  }}
-/>
+import { createCircularLayout } from '@graphspotlight/layouts'
+import { Graph } from '@graphspotlight/react'
+
+const graph = {
+  nodes: [
+    { id: 'gateway', label: 'Gateway' },
+    { id: 'orders', label: 'Orders' },
+    { id: 'database', label: 'Database' }
+  ],
+  edges: [
+    { id: 'gateway-orders', source: 'gateway', target: 'orders' },
+    { id: 'orders-database', source: 'orders', target: 'database' }
+  ]
+}
+const layout = createCircularLayout()
+
+export function ServiceMap() {
+  return (
+    <Graph
+      graph={graph}
+      layout={layout}
+      fitToViewOnLayout={{ padding: 24, extent: 'rendered' }}
+      onSelectionChange={({ selectedNodeIds }) => {
+        console.log(selectedNodeIds)
+      }}
+      style={{ height: 400 }}
+    />
+  )
+}
 ```
+
+- Without a height, the graph stays blank.
+- Keep `graph` outside the component or memoize it. A new object reloads the data.
+  Built-in layouts and themes can be created inline. See
+  [change the layout or theme](#change-the-layout-or-theme).
+- `extent: 'rendered'` also makes room for the labels and the full size of the
+  nodes. `fitToViewOnLayout` without options fits only the node centers, so
+  outer nodes can be cut off.
 
 `selection` can be controlled by the application. `defaultSelection` seeds
 uncontrolled selection. `ref` exposes engine-backed helpers such as
 `fitToView`, `centerOnNode`, `exportImage`, `runLayout`, `setViewport`, `render`, and selection updates.
 
+If your nodes have their own positions, the component brings them into view when
+it is first shown, unless a node is already visible. Set `fitToViewOnLayout` to always fit
+the first view, or to `false` to leave the camera alone. A `viewport` or
+`defaultViewport` wins.
+
 ## Style, filter and open nodes
 
-```tsx
-const styleRules = useMemo(
-  () => ({
-    nodes: [
-      {
-        id: 'failing',
-        when: (node) => node.data?.failing,
-        appearance: { node: { fill: '#dc2626' } }
-      }
-    ]
-  }),
-  []
-)
-const viewFilters = useMemo(
-  () => [
-    {
-      id: 'team',
-      kind: 'node-filter' as const,
-      predicate: (node) => node.data?.team === team
-    }
-  ],
-  [team]
-)
+Install `@graphspotlight/engine` and `@graphspotlight/core` for the types:
 
-<Graph
-  graph={graph}
-  styleRules={styleRules}
-  viewFilters={viewFilters}
-  onNodeDoubleClick={({ nodeId }) => openDetails(nodeId)}
-/>
+```tsx
+import { useMemo } from 'react'
+import type { GraphId, RawGraph } from '@graphspotlight/core'
+import type { GraphStyleRules, GraphViewFilter } from '@graphspotlight/engine'
+import { Graph } from '@graphspotlight/react'
+
+interface Service {
+  team: string
+  failing: boolean
+}
+
+const styleRules: GraphStyleRules<Service> = {
+  nodes: [
+    {
+      id: 'failing',
+      when: (node) => node.data?.failing === true,
+      appearance: { node: { fill: '#dc2626' } }
+    }
+  ]
+}
+
+export function TeamMap(props: {
+  graph: RawGraph<Service>
+  team: string
+  openDetails: (id: GraphId) => void
+}) {
+  const { graph, team, openDetails } = props
+  const viewFilters = useMemo<GraphViewFilter<Service>[]>(
+    () => [
+      {
+        id: 'team',
+        kind: 'node-filter',
+        predicate: (node) => node.data?.team === team
+      }
+    ],
+    [team]
+  )
+  return (
+    <Graph
+      graph={graph}
+      styleRules={styleRules}
+      viewFilters={viewFilters}
+      onNodeDoubleClick={({ nodeId }) => openDetails(nodeId)}
+      style={{ height: 400 }}
+    />
+  )
+}
 ```
 
 - `styleRules` sets colors, sizes and labels from your data. See

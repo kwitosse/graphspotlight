@@ -1,7 +1,10 @@
 import type { GraphLayout } from '@graphspotlight/layouts'
 
+import { measureContainer } from './engine-lifecycle.js'
 import type {
   GraphEngineLayoutHandle,
+  GraphEngineLayoutOptions,
+  GraphEngineLayoutRun,
   GraphEngineScopedLayoutOptions
 } from './engine-options.js'
 import type { GraphEngine } from './graph-engine.js'
@@ -9,6 +12,21 @@ import type { EngineState } from './engine-state.js'
 
 // The rendered fit needs room for this padding on both sides.
 const FIT_PADDING = 24
+const FIT_MAX_ZOOM = 1.25
+
+// Kept after loading, because a repeated import() finishes a task later. A host
+// that rebuilds its engine on every render would then restart without end.
+let kernel: typeof import('./initial-layout-kernel.js') | undefined
+
+/** Controls the automatic first layout, including its restarts. */
+export interface GraphInitialLayoutHandle {
+  /**
+   * Resolves with `null` when the application placed the nodes in the meantime,
+   * for example with its own layout.
+   */
+  readonly finished: Promise<GraphEngineLayoutRun | null>
+  cancel(): void
+}
 
 /**
  * Starts a deterministic force layout when nothing has placed the nodes yet.
@@ -23,6 +41,9 @@ const FIT_PADDING = 24
  * With `rearrange`, it also starts when some nodes are already placed, for
  * example after a filter revealed more of them. Placed nodes are its starting
  * point and can move.
+ *
+ * It starts again when the graph, its filters or measured node sizes change
+ * before it has finished.
  */
 export function startInitialLayout<NodeData, EdgeData>(
   engine: GraphEngine<NodeData, EdgeData>,
@@ -30,34 +51,168 @@ export function startInitialLayout<NodeData, EdgeData>(
     rearrange = false,
     ...options
   }: GraphEngineScopedLayoutOptions & { readonly rearrange?: boolean } = {}
-): GraphEngineLayoutHandle | undefined {
-  const { nodes } = engine.snapshot()
-  if (
-    nodes.length < 2 ||
-    (!rearrange && nodes.some((node) => node.position !== null))
-  )
-    return undefined
-  const { activeLayouts, simulation } = engine.getDiagnostics().runtime
-  if (activeLayouts > 0 || simulation !== null) return undefined
-  const { width, height } = engine.getViewport()
-  const fits = Math.min(width, height) > 2 * FIT_PADDING
+): GraphInitialLayoutHandle | undefined {
+  const state = engine['state']
   const layout: GraphLayout<NodeData, EdgeData> = {
     name: 'force',
     async run(input, context) {
-      const { createInitialForceLayout } =
-        await import('./initial-layout-kernel.js')
-      return createInitialForceLayout<NodeData, EdgeData>().run(input, context)
+      kernel ??= await import('./initial-layout-kernel.js')
+      return kernel
+        .createInitialForceLayout<NodeData, EdgeData>()
+        .run(input, context)
     }
   }
-  const job = engine.startLayout(layout, {
-    ...options,
-    fitToView:
-      options.fitToView ??
-      (fits && { padding: FIT_PADDING, extent: 'rendered', maxZoom: 1.25 })
+  const start = (
+    startOptions: GraphEngineScopedLayoutOptions
+  ): GraphEngineLayoutHandle | undefined => {
+    const { nodes } = engine.snapshot()
+    if (
+      nodes.length < 2 ||
+      (!rearrange && nodes.some((node) => node.position !== null))
+    )
+      return undefined
+    const { activeLayouts, simulation } = engine.getDiagnostics().runtime
+    if (activeLayouts > 0 || simulation !== null || state.animation !== null)
+      return undefined
+    const { width, height } = engine.getViewport()
+    const fits = Math.min(width, height) > 2 * FIT_PADDING
+    return engine.startLayout(layout, {
+      ...startOptions,
+      fitToView:
+        options.fitToView ??
+        (fits && {
+          padding: FIT_PADDING,
+          extent: 'rendered',
+          maxZoom: FIT_MAX_ZOOM
+        })
+    })
+  }
+
+  // Runs that something else ended, as opposed to runs that failed.
+  const interrupted = new Set<number>()
+  const stopListening = engine.onAnyLifecycle((event) => {
+    if (
+      event.type === 'layout:stale' ||
+      (event.type === 'layout:cancelled' && event.reason !== 'destroyed')
+    )
+      interrupted.add(event.runId)
   })
-  const reveal = concealGraph(engine['state'])
-  void job.finished.then(reveal, reveal)
-  return job
+  let job: GraphEngineLayoutHandle | undefined
+  try {
+    job = start(options)
+  } finally {
+    if (job === undefined) stopListening()
+  }
+  if (job === undefined) return undefined
+  const reveal = concealGraph(state)
+  let cancelled = false
+  const finish = async (): Promise<GraphEngineLayoutRun | null> => {
+    try {
+      while (job !== undefined) {
+        try {
+          return await job.finished
+        } catch (error) {
+          if (cancelled || !interrupted.has(job.runId)) throw error
+          // The position revision only described the first start.
+          job = start({ ...options, expectedPositionRevision: undefined })
+        }
+      }
+      return null
+    } finally {
+      stopListening()
+      reveal()
+    }
+  }
+  const finished = finish()
+  void finished.catch(() => undefined)
+  return Object.freeze({
+    finished,
+    cancel() {
+      cancelled = true
+      job?.cancel()
+    }
+  })
+}
+
+/**
+ * Brings a graph with its own positions into view when it is first shown.
+ * Call it once, right after mounting, when the application has not set a
+ * camera. A layout frames its own result, so this stands back while one runs.
+ *
+ * Without `fitToView`, the camera only moves when no positioned node would be
+ * visible. `true` or fit options always frame the graph, and `false` never
+ * does. While the graph is empty, filtered out, not placed yet or its host has
+ * no room, it waits. It moves the camera at most once, and never after
+ * something else has moved it.
+ */
+export function frameInitialGraph<NodeData, EdgeData>(
+  engine: GraphEngine<NodeData, EdgeData>,
+  { fitToView }: Pick<GraphEngineLayoutOptions, 'fitToView'> = {}
+): { readonly pending: boolean } {
+  const { center, zoom } = engine.getViewport()
+  const cameraMoved = () => {
+    const now = engine.getViewport()
+    return (
+      now.zoom !== zoom ||
+      now.center.x !== center.x ||
+      now.center.y !== center.y
+    )
+  }
+  const fit =
+    typeof fitToView === 'object'
+      ? fitToView
+      : fitToView
+        ? {}
+        : ({
+            padding: FIT_PADDING,
+            extent: 'rendered',
+            maxZoom: FIT_MAX_ZOOM
+          } as const)
+  const padding = (side: 'top' | 'right' | 'bottom' | 'left') =>
+    typeof fit.padding === 'number' ? fit.padding : (fit.padding?.[side] ?? 0)
+
+  /** Returns true once there is nothing left to do. */
+  const settle = (): boolean => {
+    if (cameraMoved()) return true
+    const { activeLayouts, simulation } = engine.getDiagnostics().runtime
+    if (activeLayouts > 0 || simulation !== null) return true
+    const { width, height } = engine.getViewport()
+    const container = engine['state'].mountOwner?.container
+    if (
+      !container ||
+      measureContainer(container) === null ||
+      width <= padding('left') + padding('right') ||
+      height <= padding('top') + padding('bottom')
+    )
+      return false
+    const placed = engine
+      .viewSnapshot()
+      .nodes.flatMap(({ position }) => position ?? [])
+    if (placed.length === 0) return false
+    const visible = placed.some(
+      ({ x, y }) =>
+        Math.abs(x - center.x) * zoom <= width / 2 &&
+        Math.abs(y - center.y) * zoom <= height / 2
+    )
+    if (fitToView !== undefined || !visible) engine.fitToView(fit)
+    return true
+  }
+
+  let settled = fitToView === false || settle()
+  if (!settled) {
+    const stop = engine.onLifecycle('render:after', () => {
+      if (settled) return
+      // A fit renders again, so close the door before it can come back here.
+      settled = true
+      settled = settle()
+      if (settled) stop()
+    })
+  }
+  return {
+    get pending() {
+      return !settled && !cameraMoved()
+    }
+  }
 }
 
 /**

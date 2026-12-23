@@ -308,8 +308,15 @@ export function attachGraphInput<N, E>(
   }
   const controller = createGraphInputController(host, renderer, {
     ...options,
-    onPanLifecycle:
-      options.cursorFeedback || options.onPanLifecycle ? publishPan : undefined,
+    // Bindings pass a getter, because this handler can change after mounting.
+    get onNodeDoubleClick() {
+      return options.onNodeDoubleClick
+    },
+    get onPanLifecycle() {
+      return options.cursorFeedback || options.onPanLifecycle
+        ? publishPan
+        : undefined
+    },
     onHoverChange(picked) {
       hoverEffects.hover(picked)
       options.onHoverChange?.(picked)

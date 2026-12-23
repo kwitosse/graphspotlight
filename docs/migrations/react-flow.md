@@ -36,17 +36,21 @@ data. GraphSpotlight then takes over layout, drawing and selection.
 | `<MiniMap>`                               | [Minimap package](../concepts/minimap.md), attached to the engine and renderer                                            |
 | Tab moves between nodes, arrows move them | [Built-in item list](../concepts/accessibility-and-input.md#built-in-item-list): Tab once, then arrows move between items |
 
+Open details from `onSelectionChange`. It also reports selection by keyboard,
+while `onNodeClick` reports pointer input only.
+
 ## Convert your data
 
 Copy this function into your app. It leaves positions out, so that a
 GraphSpotlight layout can arrange the graph. To keep your own, pass
-`keepPositions: true`, turn the layout off and fit the view yourself:
+`keepPositions: true` and turn the layout off. `fitToViewOnLayout` then fits
+the first view:
 
 ```tsx
 <Graph
   graph={graph}
   layout={null}
-  onReady={(view) => view.fitToView({ padding: 24, extent: 'rendered' })}
+  fitToViewOnLayout={{ padding: 24, extent: 'rendered' }}
   style={{ height: 400 }}
 />
 ```
@@ -62,7 +66,7 @@ Two things need a decision:
 
 ## The same graph before and after
 
-Both versions arrange six services, color them by status, show the clicked
+Both versions arrange six services, color them by status, show the selected
 service and add one more. They share this data:
 
 ::: details data.ts
@@ -90,7 +94,7 @@ npm install @graphspotlight/react @graphspotlight/layouts @graphspotlight/engine
 - **State.** Positions and selection live in the graph view, not in your
   `nodes` array. Read positions from the engine's
   [snapshot](../concepts/graph-data.md#json-and-snapshots) before you save them.
-- **Stable props.** Keep `layout` and `styleRules` outside the component or
+- **Stable props.** Keep `graph` and `styleRules` outside the component or
   memoize them, as you do with `nodeTypes`.
 - **Look.** Nodes are circles with the label below. Set `shape` to
   `rounded-rect` for boxes. CSS classes on nodes have no effect.

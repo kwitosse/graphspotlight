@@ -12,8 +12,8 @@ export interface GraphPresentation<NodeData = unknown, EdgeData = unknown> {
 
 export interface GraphPresentationUpdate {
   /**
-   * True when the change stopped a running layout or revealed nodes that have
-   * no position yet.
+   * True when the change stopped a running layout, or shows nodes that no
+   * layout has placed yet or that were only placed separately.
    */
   readonly needsLayout: boolean
   /** Rejected inputs. The engine keeps its previous value for each of them. */
@@ -53,7 +53,10 @@ export function updateGraphPresentation<NodeData, EdgeData>(
     attempt(() => {
       const result = engine.setViewFilters(next.viewFilters ?? [])
       if (!result.ok) throw result.error
-      revealed = result.snapshot.nodes.some((node) => node.position === null)
+      const { nodes } = result.snapshot
+      revealed =
+        nodes.some((node) => node.position === null) ||
+        engine['state'].arrangedTogether.areMixed(nodes)
     })
   if (previous.edgeAnchors !== next.edgeAnchors)
     attempt(() => engine.setEdgeAnchors(next.edgeAnchors ?? null))

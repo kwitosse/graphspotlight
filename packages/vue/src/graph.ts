@@ -13,6 +13,7 @@ import {
 import type { GraphEvent, GraphId, Point, RawGraph } from '@graphspotlight/core'
 import {
   createGraphEngine,
+  frameInitialGraph,
   startInitialLayout,
   updateGraphPresentation,
   createGraphPositionMemory,
@@ -179,6 +180,8 @@ interface Runtime {
   hover: HoverState
   input: GraphInputController | null
   presentation: GraphPresentation
+  /** Set when the graph's own positions decide the first camera. */
+  framing?: { readonly pending: boolean }
   itemList: GraphItemListHandle | null
   hoverEffects: GraphHoverEffects | null
   /** The layout prop the engine currently reflects. */
@@ -265,6 +268,12 @@ const graphProps = {
     default: undefined
   },
   layoutOptions: { type: Object as PropType<GraphEngineLayoutOptions> },
+  /**
+   * Brings the graph into view after a layout. Without a layout, it does so
+   * once when the graph is first shown. When omitted, a graph with its own
+   * positions is only brought into view if no node would be visible. A
+   * `viewport` or `defaultViewport` always wins there.
+   */
   fitToViewOnLayout: {
     type: [Boolean, Object] as PropType<boolean | GraphEngineFitOptions>,
     default: undefined
@@ -377,7 +386,9 @@ export const Graph = defineComponent({
     const instance = getCurrentInstance()
     const hasListener = (name: string): boolean => {
       const vnodeProps = instance?.vnode.props as Record<string, unknown> | null
-      return typeof vnodeProps?.[name] === 'function'
+      const listener = vnodeProps?.[name]
+      // Vue passes an array when a wrapper adds its own listener.
+      return typeof listener === 'function' || Array.isArray(listener)
     }
     const host = shallowRef<HTMLDivElement | null>(null)
     const engine = shallowRef<AnyEngine | null>(null)
@@ -761,7 +772,10 @@ export const Graph = defineComponent({
       if (!hostDestroyed && props.graphUpdatePolicy === 'preserve') {
         release(() => {
           positionMemory.capture(current.engine.snapshot())
-          preservedViewport = current.engine.getViewport()
+          // Nothing was on screen yet, so the next engine frames the graph.
+          preservedViewport = current.framing?.pending
+            ? null
+            : current.engine.getViewport()
         })
       }
       release(() => detachItemList(current))
@@ -791,6 +805,7 @@ export const Graph = defineComponent({
         props.graph,
         props.layout
       )
+      const keptViewport = preserve ? preservedViewport : null
       let current: Runtime | null = null
       try {
         const renderer = (props.rendererFactory?.() ??
@@ -805,9 +820,7 @@ export const Graph = defineComponent({
           viewport:
             props.viewport !== undefined
               ? createViewport(props.viewport)
-              : preserve && preservedViewport !== null
-                ? preservedViewport
-                : createViewport(props.defaultViewport),
+              : (keptViewport ?? createViewport(props.defaultViewport)),
           theme: props.theme,
           interaction: highlightToInteractionRenderState(
             createHighlightState(props.highlight),
@@ -841,6 +854,13 @@ export const Graph = defineComponent({
         attachInput(next, surface)
         created.mount(surface)
         if (!next.active) return
+        if (
+          props.layout == null &&
+          props.viewport === undefined &&
+          props.defaultViewport === undefined &&
+          keptViewport === null
+        )
+          next.framing = frameInitialGraph(created, layoutOptions())
         attachItemList(next)
         engine.value = created
         emit('ready', exposed)
@@ -1027,6 +1047,8 @@ export const Graph = defineComponent({
               preserve && !firstLayout ? positionMemory.prepare(graph) : graph
             )
           }
+          // The new graph ends this run. That is not a failure to report.
+          if (graphChanged) current.layoutRun = null
           const runsLayout =
             layoutChanged || (graphChanged && (!preserve || firstLayout))
           if (graphChanged || layoutChanged)

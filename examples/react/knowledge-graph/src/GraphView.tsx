@@ -249,8 +249,6 @@ export function GraphView(props: GraphViewProps) {
         className="graph"
         role="group"
         graph={styled}
-        // The effect above arranges the nodes.
-        layout={null}
         graphUpdatePolicy="preserve"
         rendererFactory={rendererFactory}
         theme={dark ? darkTheme : lightTheme}

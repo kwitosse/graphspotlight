@@ -15,12 +15,12 @@
 image and SVG export.</p>
 <p><a href="https://graphspotlight.dev/">Website</a> · <a href="https://graphspotlight.dev/docs/">Docs</a> · <a href="https://graphspotlight.dev/gallery/">Examples</a> · <a href="https://github.com/kwitosse/graphspotlight">GitHub</a></p>
 <h2 id="install" class="tsd-anchor-link">Install<a href="#install" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h2>
-<pre><code class="sh"><span class="hl-6">npm</span><span class="hl-1"> </span><span class="hl-3">install</span><span class="hl-1"> </span><span class="hl-3">@graphspotlight/renderer</span>
+<pre><code class="sh"><span class="hl-6">npm</span><span class="hl-1"> </span><span class="hl-3">install</span><span class="hl-1"> </span><span class="hl-3">@graphspotlight/renderer</span><span class="hl-1"> </span><span class="hl-3">@graphspotlight/engine</span>
 </code><button type="button">Copy</button></pre>
 
 <p>Using React? Start with
 <a href="https://www.npmjs.com/package/@graphspotlight/react"><code>@graphspotlight/react</code></a>,
-which installs this package. This is a public alpha. APIs can change between releases, so pin the exact version.</p>
+which installs both packages. This is a public alpha. APIs can change between releases, so pin the exact version.</p>
 <h2 id="canvas-2d-renderer" class="tsd-anchor-link">Canvas 2D Renderer<a href="#canvas-2d-renderer" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h2>
 <p><code>CanvasGraphRenderer</code> is the first concrete renderer. It owns one <code>&lt;canvas&gt;</code>
 element inside the container passed to <code>mount</code>, uses Canvas 2D drawing
@@ -59,9 +59,9 @@ least one snapshot:</p>
 <p>This exports the current viewport from the Canvas backing store. <code>width</code> and
 <code>height</code> are backing-pixel dimensions, <code>displayWidth</code> and <code>displayHeight</code> are
 CSS-pixel dimensions, and <code>pixelRatio</code> records the ratio used for the backing
-store. The background is the rendered snapshot theme background. Full-graph
-export is intentionally deferred until GraphSpotlight has a graph-fitting capture
-pipeline that can render offscreen without disturbing the live viewport.</p>
+store. The background is the rendered snapshot theme background. Pass
+<code>scope: 'graph'</code> to export the whole visible graph without moving the camera.
+See <a href="#bounded-bitmap-export">bounded bitmap export</a>.</p>
 <p>Edge, arrow, and label behavior:</p>
 <ul>
 <li>straight edges render as one Canvas line segment</li>
@@ -79,8 +79,9 @@ gap</li>
 </ul>
 <p>Drawing, labels, arrow direction, and picking share the same derived route.
 Derivation never modifies graph records or the renderer snapshot.</p>
-<p>Labels retain the compatible draw-all default. Applications can opt into
-zoom-aware collision suppression:</p>
+<p>By default, labels that would cover each other are left out, and labels disappear
+when the view is zoomed far out. Pass <code>labels: { mode: 'all' }</code> to draw every
+label. You can also tune the default:</p>
 <pre><code class="ts"><span class="hl-4">const</span><span class="hl-1"> </span><span class="hl-5">renderer</span><span class="hl-1"> = </span><span class="hl-4">new</span><span class="hl-1"> </span><span class="hl-6">CanvasGraphRenderer</span><span class="hl-1">({</span><br/><span class="hl-1">  </span><span class="hl-2">labels:</span><span class="hl-1"> {</span><br/><span class="hl-1">    </span><span class="hl-2">mode:</span><span class="hl-1"> </span><span class="hl-3">&#39;automatic&#39;</span><span class="hl-1">,</span><br/><span class="hl-1">    </span><span class="hl-2">minZoom:</span><span class="hl-1"> </span><span class="hl-9">0.65</span><span class="hl-1">,</span><br/><span class="hl-1">    </span><span class="hl-2">edgeMinZoom:</span><span class="hl-1"> </span><span class="hl-9">1</span><span class="hl-1">,</span><br/><span class="hl-1">    </span><span class="hl-2">collisionPadding:</span><span class="hl-1"> </span><span class="hl-9">3</span><span class="hl-1">,</span><br/><span class="hl-1">    </span><span class="hl-2">showEdgeLabels:</span><span class="hl-1"> </span><span class="hl-4">true</span><br/><span class="hl-1">  }</span><br/><span class="hl-1">})</span>
 </code><button type="button">Copy</button></pre>
 
@@ -91,8 +92,9 @@ Set <code>showEdgeLabels: false</code> to suppress edge labels at every zoom.</p
 <ul>
 <li><code>pick(point, snapshot?)</code> tests visible nodes first, then the rendered edge
 routes, and returns a typed canvas result when neither is hit.</li>
-<li><code>exportImage(options?)</code> is Canvas-only and exports the current viewport. It
-fails if called before mount or before the first render. Supported requested
+<li><code>exportImage(options?)</code> is Canvas-only and exports the current viewport unless
+you pass a <code>scope</code>. It fails if called before mount or before the first render.
+Supported requested
 types are <code>image/png</code>, <code>image/jpeg</code>, and <code>image/webp</code>; browsers may fall back
 to PNG for unsupported encoders, and the returned <code>type</code> reports the detected
 data URL type.</li>
@@ -100,7 +102,6 @@ data URL type.</li>
 to <code>TASK-033</code>.</li>
 <li>styling is limited to already-resolved snapshot fields. Broad style and theme
 resolution is intentionally small for V0.1.</li>
-<li>label rotation, wrapping, halos, and arbitrary manual placement are deferred.</li>
 </ul>
 <h2 id="styling-and-themes" class="tsd-anchor-link">Styling And Themes<a href="#styling-and-themes" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h2>
 <p><code>@graphspotlight/renderer</code> owns the V0.1 style and theme model. The public helpers are

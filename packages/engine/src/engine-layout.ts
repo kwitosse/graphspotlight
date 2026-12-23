@@ -378,7 +378,8 @@ export async function executeLayout<NodeData, EdgeData>(
       return run.cancellation
     }
     if (runtime.layoutGeometryGeneration !== geometryGeneration) {
-      throw new Error('Layout run was superseded by a layout geometry change.')
+      staleLayoutRun(runtime, run, snapshotVersion, 'geometry-changed')
+      return run.cancellation
     }
 
     if (geometry !== undefined && geometry !== null) {
@@ -497,6 +498,7 @@ export async function executeLayout<NodeData, EdgeData>(
         runtime.engine.applyLayoutResult({ positions, bounds: null })
       })
     }
+    runtime.arrangedTogether.record(snapshot.nodes)
     finishLayoutTerminal(
       runtime,
       run,

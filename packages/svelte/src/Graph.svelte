@@ -11,6 +11,7 @@
   import {
     attachGraphInput,
     attachGraphItemList,
+    type GraphItemListHandle,
     createSelectionState,
     selectionToInteractionRenderState,
     type SelectionState
@@ -24,6 +25,13 @@
   let appliedGraph: RawGraph | undefined
   let applied: GraphPresentation = {}
   let layoutRequest = $state(0)
+  let handledLayoutRequest = 0
+  let listHandle = $state.raw<GraphItemListHandle | null>(null)
+  // Unchanged values must not rerun effects when a parent spreads its props.
+  const graph = $derived(props.graph)
+  const createLayout = $derived(props.createLayout)
+  const itemList = $derived(props.itemList)
+  const hasItemList = $derived(props.itemList !== false)
   // The initial layout placed the nodes, so it may place revealed ones too.
   let rearrange = false
 
@@ -102,11 +110,10 @@
 
   $effect(() => {
     const mounted = engine
-    const itemList = props.itemList
-    if (!mounted || !surface || itemList === false) return
+    if (!mounted || !surface || !hasItemList) return
     const host = surface
-    return untrack(() =>
-      attachGraphItemList(
+    return untrack(() => {
+      const handle = attachGraphItemList(
         host,
         mounted,
         {
@@ -116,15 +123,30 @@
         },
         itemList
       )
-    )
+      listHandle = handle
+      return () => {
+        listHandle = null
+        handle()
+      }
+    })
+  })
+
+  // New texts must not replace the list, which can have the focus.
+  // The help text also depends on what input is allowed. svelte-package drops a
+  // bare read, so the policy needs a real use.
+  $effect(() => {
+    if (props.interactive !== null) listHandle?.update(itemList)
   })
 
   $effect(() => {
     const mounted = engine
-    const { graph, createLayout } = props
-    // svelte-package drops a bare read, so the counter needs a real use.
-    if (!mounted || layoutRequest < 0) return
+    const inputs = { graph, createLayout }
+    const request = layoutRequest
+    if (!mounted) return
     return untrack(() => {
+      const { graph, createLayout } = inputs
+      const onlyPresentationChanged = request !== handledLayoutRequest
+      handledLayoutRequest = request
       let active = true
       let layout: ReturnType<NonNullable<GraphProps['createLayout']>> | undefined
       let cancel: (() => void) | undefined
@@ -152,7 +174,7 @@
           void job.finished.catch((error: unknown) => {
             if (active) props.onerror?.(error)
           })
-        } else {
+        } else if (!onlyPresentationChanged) {
           mounted.fitToView()
         }
       } catch (error) {

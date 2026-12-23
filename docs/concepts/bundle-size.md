@@ -4,9 +4,9 @@ Use `SlimGraph` when your React app does not need export, edge animation or
 crossing jumps. It takes the same props as `Graph` and draws the same picture.
 
 ```tsx
-import { SlimGraph } from '@graphspotlight/react'
+import { SlimGraph, type GraphProps } from '@graphspotlight/react'
 
-export function ServiceMap({ graph }) {
+export function ServiceMap({ graph }: Pick<GraphProps, 'graph'>) {
   return <SlimGraph graph={graph} style={{ height: 400 }} />
 }
 ```

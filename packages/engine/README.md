@@ -5,10 +5,16 @@ you build a graph in plain TypeScript.
 
 [Website](https://graphspotlight.dev/) · [Docs](https://graphspotlight.dev/docs/) · [Examples](https://graphspotlight.dev/gallery/) · [GitHub](https://github.com/kwitosse/graphspotlight)
 
+Writing code with an AI assistant? Point it to `GUIDE.md` in this package. It
+holds the rules, complete starters and copyable recipes for the installed
+version: node colors, edge widths, detail panels, filters, cards, collapsible
+branches, live data, dark mode and PNG export.
+
 ## Install
 
 ```sh
-npm install @graphspotlight/engine @graphspotlight/renderer @graphspotlight/interactions
+npm install @graphspotlight/engine @graphspotlight/renderer \
+  @graphspotlight/interactions @graphspotlight/layouts
 ```
 
 Using React? Start with
@@ -46,7 +52,8 @@ const detach = attachGraphInput(container, engine, renderer)
 ```
 
 Give the container a width and height. `startInitialLayout` arranges nodes that
-have no positions.
+have no positions. If they do, `frameInitialGraph(engine)` brings them into view
+when none would be visible.
 
 ## API notes
 

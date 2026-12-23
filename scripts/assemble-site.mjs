@@ -7,6 +7,7 @@ import { standaloneDemos } from './storybook-inventory.mjs'
 import { applyApiAppearance } from './api-appearance.mjs'
 import { appearanceHead } from './product-appearance-head.mjs'
 import { renderDemoContext } from './demo-context.mjs'
+import { writeSiteAgentDocs } from './agent-docs.mjs'
 import { writeHome } from './site-home.mjs'
 import { applySiteMetadata } from './site-metadata.mjs'
 import { createRootRecoveryPage } from './recovery-page.mjs'
@@ -149,7 +150,7 @@ function tourPanel(id) {
     <nav aria-label="Graph tour">
       <a href="/gallery/#examples">Exit tour</a>
       ${previous ? `<a href="${previous.href}" rel="prev">Back</a>` : ''}
-      ${next ? `<a href="${next.href}" rel="next">Next · ${escapeHtml(next.label)} →</a>` : '<a href="/vanilla/csv-import/index.html">Try your data →</a>'}
+      ${next ? `<a href="${next.href}" rel="next">Next · ${escapeHtml(next.label)} →</a>` : '<a href="/playground/index.html">Try your data →</a>'}
     </nav>
   </div>
   <script>if(new URLSearchParams(location.search).get('tour')==='1')document.documentElement.dataset.guidedTour=''</script>`
@@ -270,6 +271,15 @@ for (const sourcePath of [
   'examples/shared/product-renderer.ts',
   'examples/shared/product.css',
   'scripts/product-appearance-head.mjs',
+  'examples/playground/src/parse/index.ts',
+  'examples/playground/src/parse/list.ts',
+  'examples/playground/src/parse/table.ts',
+  'examples/playground/src/parse/json.ts',
+  'examples/playground/src/parse/mermaid.ts',
+  'examples/playground/src/presentation.ts',
+  'examples/playground/src/code.ts',
+  'examples/playground/src/share.ts',
+  'examples/playground/src/GraphStage.tsx',
   'examples/react/service-map/src/otlp.ts',
   'examples/react/service-map/src/service-map.ts',
   'examples/react/service-map/src/load.ts',
@@ -348,6 +358,7 @@ const sourceViewers = await writeSourceViewers({
 process.stdout.write(`Rendered ${sourceViewers} source viewer pages\n`)
 await writeFile(path.join(output, 'revision.txt'), `${revision}\n`)
 await writeHome(output)
+await writeSiteAgentDocs(output)
 await applySiteMetadata(output, root)
 
 process.stdout.write(`Assembled standalone site in ${output}\n`)
@@ -458,7 +469,7 @@ async function addDemoIntroduction(
       </a>
       <nav aria-label="Example documentation">
         <a href="${siteRoot}gallery/#examples" data-gallery-filters="${galleryFilters}" target="_top">Examples</a>
-        <a href="/vanilla/csv-import/index.html" target="_top"${id === 'vanilla-csv-import' ? ' aria-current="page"' : ''}>Playground</a>
+        <a href="/playground/index.html" target="_top"${id === 'playground' ? ' aria-current="page"' : ''}>Playground</a>
         <a href="${guidePath}" target="_top" aria-label="Read the guide">Guide</a>
         <a href="${sourceHref}" target="_top" aria-label="View source">Source</a>
         ${context}

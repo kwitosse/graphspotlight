@@ -2,6 +2,7 @@ import type { GraphEdge } from '@graphspotlight/core'
 import { edgeNames, resultEdgeNames } from './companion-names.js'
 import { companionSource } from './companion-source.js'
 import type { GraphExploration, ExplorationItem } from './exploration.js'
+import { LIST_ATTRIBUTE } from './item-list.js'
 
 // Radio buttons of two lists on one page must not share a group.
 let groups = 0
@@ -47,7 +48,8 @@ export function attachGraphCompanion(
   status.setAttribute('aria-atomic', 'true')
   const lists = new Map<'node' | 'edge', HTMLUListElement>()
   const headings = new Map<'node' | 'edge', HTMLHeadingElement>()
-  root.append(label, status)
+  root.append(label)
+  if (!compact) root.append(status)
   const pager = pageSize === undefined ? null : document.createElement('div')
   let previous: HTMLButtonElement | undefined
   let next: HTMLButtonElement | undefined
@@ -87,6 +89,9 @@ export function attachGraphCompanion(
     headings.set(type, heading)
     root.append(heading, list)
   }
+  // Focus lengthens the status. Below the lists, a wrapped line cannot move a
+  // row away between pointer down and up.
+  if (compact) root.append(status)
   const rows = new Map<
     string,
     {
@@ -129,8 +134,16 @@ export function attachGraphCompanion(
     const total = state.items.length
     let items = state.items
     let announcement = state.announcement
+    // The graph's own list already announces its focused item.
+    const announcedElsewhere = active?.hasAttribute(LIST_ATTRIBUTE) === true
+    if (state.focus && announcedElsewhere)
+      announcement =
+        announcement.slice(0, announcement.indexOf(' selected.') + 10) +
+        (state.stale ? ' View unavailable.' : '')
     const focusedName =
-      state.focus?.type === 'edge' && names.get(String(state.focus.edgeId))
+      !announcedElsewhere &&
+      state.focus?.type === 'edge' &&
+      names.get(String(state.focus.edgeId))
     if (focusedName) {
       const plain = ` Focused ${focusedName.label}.`
       const qualified = ` Focused ${focusedName.title}.`

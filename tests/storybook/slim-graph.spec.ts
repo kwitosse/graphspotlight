@@ -7,7 +7,7 @@ test('arranges, draws and selects with the slim component', async ({
     '/storybook/iframe.html?id=slim-graph--use-slim-graph&viewMode=story'
   )
   const canvas = page
-    .getByRole('img', { name: 'Service map' })
+    .getByRole('group', { name: 'Service map' })
     .locator('canvas')
   const selected = page.getByLabel('Selected service')
   await expect(selected).toHaveText('None')

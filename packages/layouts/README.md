@@ -175,6 +175,8 @@ link forces. The V0.1 option surface is intentionally small:
 
 - `iterations`: fixed simulation ticks, default `120`
 - `center`: target center, default `{ x: 0, y: 0 }`
+- `spacing`: `'compact'` (default) or `'labels'`, which gives a small graph room
+  for labels unless you set the three distances below yourself
 - `linkDistance`: desired linked-node distance, default `80`
 - `chargeStrength`: many-body strength, default `-120`
 - `centerStrength`: x/y centering strength, default `0.08`
