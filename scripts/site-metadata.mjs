@@ -42,6 +42,7 @@ const workspaceCard = socialCard(
 const rootDocs = new Set([
   'index.html',
   'project-status.html',
+  'roadmap.html',
   'troubleshooting.html',
   'contributing.html',
   'releases.html',

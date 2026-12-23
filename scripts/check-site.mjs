@@ -352,6 +352,7 @@ for (const route of [
   'docs/guides/dependency-explorer.html',
   'docs/troubleshooting.html',
   'docs/project-status.html',
+  'docs/roadmap.html',
   'docs/contributing.html',
   'docs/releases.html',
   'docs/changelog.html'
