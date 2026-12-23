@@ -23,6 +23,25 @@ export {
 } from './edge-overlays.js'
 
 import {
+  useGraphStructure,
+  useStructureLayers,
+  type GraphStructureProps
+} from './structure.js'
+export type { GraphGroupBackground, GraphStructureProps } from './structure.js'
+
+import { GraphViewContext, graphViewInternals } from './view.js'
+export { useGraphView } from './view.js'
+
+export { GraphControls, GraphMinimap, GraphPanel } from './controls.js'
+export type {
+  GraphControlLabels,
+  GraphControlsProps,
+  GraphMinimapProps,
+  GraphPanelPosition,
+  GraphPanelProps
+} from './controls.js'
+
+import {
   corePackageName,
   type GraphEvent,
   type GraphId,
@@ -46,8 +65,12 @@ import {
   type GraphPositionMemory,
   type GraphPresentation,
   type GraphStyleRules,
-  type GraphViewFilter
+  type GraphViewFilter,
+  type GraphViewGroup,
+  type GraphViewGrouping,
+  type ViewNodeProvenance
 } from '@graphspotlight/engine'
+import type { MinimapLayerRegistrar } from '@graphspotlight/layer-minimap'
 import {
   attachGraphItemList,
   createGraphInputController,
@@ -148,6 +171,7 @@ export type {
   GraphListItem,
   GraphStyleRules,
   GraphViewFilter,
+  GraphViewGroup,
   RawGraph
 }
 export type GraphUpdatePolicy = 'relayout' | 'preserve'
@@ -157,6 +181,8 @@ export interface GraphNodeClickEvent<
 > extends GraphPointerEventBase {
   readonly nodeId: GraphId
   readonly data: NodeData | undefined
+  /** Set when the node stands for a closed group. */
+  readonly groupId?: string
 }
 
 export interface GraphEdgeClickEvent<
@@ -205,7 +231,15 @@ export type GraphContextMenuEvent<
 // Infer data types from `graph`, so that an untyped layout cannot widen them.
 type FromGraph<Data> = [Data][Data extends unknown ? 0 : never]
 
-export interface GraphProps<NodeData = unknown, EdgeData = unknown> {
+export interface GraphProps<
+  NodeData = unknown,
+  EdgeData = unknown
+> extends GraphStructureProps<NodeData, EdgeData> {
+  /**
+   * Content above the drawing, such as `GraphControls`, `GraphMinimap` or your
+   * own `GraphPanel`.
+   */
+  readonly children?: React.ReactNode
   /**
    * Nodes with a unique `id`, edges with `source` and `target`. Your own record
    * goes in `data`. Keep the reference stable: a new object loads the data again.
@@ -360,6 +394,14 @@ export type GraphComponent = <NodeData = unknown, EdgeData = unknown>(
     React.RefAttributes<GraphRef<NodeData, EdgeData>>
 ) => React.ReactElement | null
 
+/** The props after `useGraphStructure` has added what groups and trees need. */
+interface ResolvedProps<NodeData, EdgeData> extends GraphProps<
+  NodeData,
+  EdgeData
+> {
+  readonly viewGroups?: GraphViewGrouping
+}
+
 interface Runtime<NodeData, EdgeData> {
   active: boolean
   readonly engine: GraphEngine<NodeData, EdgeData>
@@ -425,10 +467,16 @@ const useCommittedEffect =
     : React.useEffect
 
 function GraphInner<NodeData = unknown, EdgeData = unknown>(
-  props: GraphProps<NodeData, EdgeData>,
+  ownProps: GraphProps<NodeData, EdgeData>,
   ref: React.ForwardedRef<GraphRef<NodeData, EdgeData>>,
   DefaultRenderer: typeof SlimCanvasGraphRenderer
 ): React.ReactElement {
+  const structure = useGraphStructure(ownProps)
+  const props: ResolvedProps<NodeData, EdgeData> = {
+    ...ownProps,
+    viewFilters: structure.viewFilters,
+    viewGroups: structure.viewGroups
+  }
   const containerRef = React.useRef<HTMLDivElement | null>(null)
   const runtimeRef = React.useRef<Runtime<NodeData, EdgeData> | null>(null)
   const latestPropsRef = React.useRef(props)
@@ -525,7 +573,8 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
       interactionStyleMode: props.interactionStyleMode,
       styleRules: props.styleRules,
       edgeAnchors: props.edgeAnchors,
-      viewFilters: props.viewFilters
+      viewFilters: props.viewFilters,
+      viewGroups: props.viewGroups
     })
     const runtime: Runtime<NodeData, EdgeData> = {
       active: true,
@@ -706,11 +755,29 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
     }
   }, [props.graph, props.graphUpdatePolicy])
 
+  const { collapsedNodeIds } = structure
+  const appliedCollapseRef = React.useRef(collapsedNodeIds)
   React.useEffect(() => {
     const runtime = runtimeRef.current
-    if (runtime !== null)
-      updatePresentation(runtime, latestPropsRef.current, true)
-  }, [props.styleRules, props.edgeAnchors, props.viewFilters])
+    const previous = appliedCollapseRef.current
+    appliedCollapseRef.current = collapsedNodeIds
+    if (runtime === null) return
+    // A tree that got smaller or larger is arranged again by its own layout.
+    const rearranges = previous !== collapsedNodeIds && props.layout != null
+    const anchor =
+      rearranges && !awaitsFirstPlacement(runtime)
+        ? changedNode(previous ?? [], collapsedNodeIds ?? [])
+        : undefined
+    updatePresentation(runtime, latestPropsRef.current, !rearranges)
+    if (rearranges)
+      void rearrangeAround(runtime, latestPropsRef.current, anchor)
+  }, [
+    props.styleRules,
+    props.edgeAnchors,
+    props.viewFilters,
+    props.viewGroups,
+    collapsedNodeIds
+  ])
 
   React.useEffect(() => {
     const runtime = runtimeRef.current
@@ -790,6 +857,42 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
     props.interactionStyleMode
   ])
 
+  // Everything that belongs to one engine. Matches the runtime effect.
+  const engineKey = [
+    props.rendererFactory,
+    props.layout,
+    props.theme,
+    props.interactionStyles,
+    props.interactionStyleMode
+  ]
+  useStructureLayers(
+    () => {
+      const runtime = runtimeRef.current
+      return (
+        runtime && {
+          engine: runtime.engine,
+          layers: layersOf(runtime.renderer)
+        }
+      )
+    },
+    props,
+    structure,
+    engineKey
+  )
+
+  const hasChildren = React.Children.count(props.children) > 0
+  const [view, setView] = React.useState<GraphRef | null>(null)
+  React.useEffect(() => {
+    if (!hasChildren) return
+    // The panels are placed relative to the graph.
+    const container = containerRef.current
+    const style =
+      container?.ownerDocument?.defaultView?.getComputedStyle(container)
+    if (style?.position === 'static') container!.style.position = 'relative'
+    // A new object tells the children about a new engine.
+    setView(createGraphRef(runtimeRef, latestPropsRef) as GraphRef)
+  }, [...engineKey, hasChildren])
+
   React.useEffect(() => {
     if (runtimeRef.current) itemListRef.current?.update(props.itemList)
   }, [props.itemList, props.interactive])
@@ -837,9 +940,14 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
   const handlePointerLeave = () => runtimeRef.current?.input.pointerLeave()
 
   const inputPolicy = resolveInteractionOptions(props.interactive)
-  return React.createElement('div', {
+  // An image cannot contain controls.
+  const hasControls =
+    hasChildren ||
+    props.collapsible === true ||
+    (props.groups !== undefined && props.collapseControls !== false)
+  const surface = {
     ref: containerRef,
-    role: props.role ?? (hasItemList ? 'group' : 'img'),
+    role: props.role ?? (hasItemList || hasControls ? 'group' : 'img'),
     'aria-label': props.ariaLabel ?? 'Graph visualization',
     // The item list is the tab stop. Presses and focus() still reach the graph.
     tabIndex: hasItemList ? -1 : 0,
@@ -922,7 +1030,72 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
         event.stopPropagation()
       }
     }
+  }
+  return React.createElement(
+    'div',
+    surface,
+    hasChildren &&
+      React.createElement(
+        GraphViewContext.Provider,
+        { value: view },
+        props.children
+      )
+  )
+}
+
+function layersOf<NodeData, EdgeData>(
+  renderer: GraphRenderer<NodeData, EdgeData>
+): MinimapLayerRegistrar<NodeData, EdgeData> | null {
+  return 'addLayer' in renderer
+    ? (renderer as unknown as MinimapLayerRegistrar<NodeData, EdgeData>)
+    : null
+}
+
+/** The first node that was opened or closed. */
+function changedNode(
+  previous: readonly GraphId[],
+  next: readonly GraphId[]
+): GraphId | undefined {
+  const before = new Set(previous.map(String))
+  const after = new Set(next.map(String))
+  return (
+    next.find((id) => !before.has(String(id))) ??
+    previous.find((id) => !after.has(String(id)))
+  )
+}
+
+function awaitsFirstPlacement<NodeData, EdgeData>(
+  runtime: Runtime<NodeData, EdgeData>
+): boolean {
+  return runtime.engine.viewSnapshot().nodes.every((node) => !node.position)
+}
+
+/** Runs the layout again and keeps one node where it is on the screen. */
+async function rearrangeAround<NodeData, EdgeData>(
+  runtime: Runtime<NodeData, EdgeData>,
+  props: ResolvedProps<NodeData, EdgeData>,
+  nodeId: GraphId | undefined
+): Promise<void> {
+  const place = () =>
+    runtime.active && nodeId !== undefined
+      ? runtime.engine
+          .viewSnapshot()
+          .nodes.find(({ key }) => key === String(nodeId))?.position
+      : undefined
+  const before = place()
+  if (runtime.layoutRun) runtime.layoutRun.replaced = true
+  if (!before) return runLayoutForProps(runtime, props)
+  await runLayoutForProps(runtime, { ...props, fitToViewOnLayout: false })
+  const after = place()
+  if (!after || (after.x === before.x && after.y === before.y)) return
+  const { center } = runtime.engine.getViewport()
+  const viewport = runtime.engine.setViewport({
+    center: {
+      x: center.x + after.x - before.x,
+      y: center.y + after.y - before.y
+    }
   })
+  latestProps(runtime).onViewportChange?.(viewport)
 }
 
 // The pure annotations let bundlers drop the component an app does not import,
@@ -1088,6 +1261,14 @@ function createGraphRef<NodeData, EdgeData>(
       )
     }
   }
+  graphViewInternals.set(view, {
+    get layers() {
+      const runtime = runtimeRef.current
+      return runtime && (layersOf(runtime.renderer) as MinimapLayerRegistrar)
+    },
+    onViewportChange: (viewport) =>
+      latestPropsRef.current.onViewportChange?.(viewport)
+  })
   selectionProposals.set(view, (selection) => {
     const runtime = runtimeRef.current
     if (runtime === null) return
@@ -1148,15 +1329,15 @@ async function runLayoutForProps<NodeData, EdgeData>(
 }
 
 function presentationProps<NodeData, EdgeData>(
-  props: GraphProps<NodeData, EdgeData>
+  props: ResolvedProps<NodeData, EdgeData>
 ): GraphPresentation<NodeData, EdgeData> {
-  const { styleRules, edgeAnchors, viewFilters } = props
-  return { styleRules, edgeAnchors, viewFilters }
+  const { styleRules, edgeAnchors, viewFilters, viewGroups } = props
+  return { styleRules, edgeAnchors, viewFilters, viewGroups }
 }
 
 function updatePresentation<NodeData, EdgeData>(
   runtime: Runtime<NodeData, EdgeData>,
-  props: GraphProps<NodeData, EdgeData>,
+  props: ResolvedProps<NodeData, EdgeData>,
   mayRunLayout: boolean
 ): void {
   const previous = runtime.presentation
@@ -1325,6 +1506,11 @@ function updateRuntimeHover<NodeData, EdgeData>(
   latestProps(runtime).onHoverChange?.(hoverTargetFromPick(pick))
 }
 
+function groupOf(pick: object): { readonly groupId?: string } {
+  const { provenance } = pick as { provenance?: ViewNodeProvenance }
+  return provenance?.kind === 'group' ? { groupId: provenance.groupId } : {}
+}
+
 function handleRuntimeClick<NodeData, EdgeData>(
   runtime: Runtime<NodeData, EdgeData>,
   pick: PickResult<NodeData, EdgeData>,
@@ -1350,6 +1536,7 @@ function handleRuntimeClick<NodeData, EdgeData>(
       nodeId: click.nodeId,
       ...(click.label === undefined ? {} : { label: click.label }),
       data: click.node.data,
+      ...groupOf(pick),
       screenPoint: click.screenPoint,
       worldPoint: click.worldPoint,
       viewport: click.viewport,

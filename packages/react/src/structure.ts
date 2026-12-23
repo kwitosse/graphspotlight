@@ -60,7 +60,8 @@ export interface GraphStructureProps<NodeData = unknown, EdgeData = unknown> {
 /** What the props mean for the engine. */
 export interface GraphStructure<NodeData, EdgeData> {
   readonly viewGroups: GraphViewGrouping | undefined
-  readonly viewFilters: readonly GraphViewFilter<NodeData, EdgeData>[] | undefined
+  readonly viewFilters:
+    readonly GraphViewFilter<NodeData, EdgeData>[] | undefined
   /** Null when the graph is not collapsible. */
   readonly collapsedNodeIds: readonly GraphId[] | null
   readonly toggleGroup: (groupId: string) => void
