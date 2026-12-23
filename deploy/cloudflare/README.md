@@ -5,11 +5,11 @@ a separate SHA-256 list. No private checkout, source archive, raw `dist/site`,
 receipt, logs or Git history go to Cloudflare. The VPS is independent. There is
 no Worker script, binding, route edit, workers.dev or preview URL.
 
-## Reproduce the first release
+## Reproduce the current release
 
-Use Bash, Python 3.12.16 with zlib 1.4 for the exact DEFLATE stream, and isolated
-Wrangler 4.173.1 on PATH. Other compressors can change the ZIP hash even when the
-manifest matches. A mismatch must stop release. Keep the already filtered and
+Use Bash, isolated Wrangler 4.173.1 on PATH, and the Python that packed the pinned
+ZIP. The current pin used Python 3.13.18 with zlib 1.3. Other compressors can
+change the ZIP hash even when the manifest matches. A mismatch must stop release. Keep the already filtered and
 reviewed inputs outside the checkout. No credentials or network are needed.
 
 ```sh
