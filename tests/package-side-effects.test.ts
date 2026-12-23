@@ -44,12 +44,18 @@ async function bundle(code: string) {
             find: '@graphspotlight/layouts/runtime',
             replacement: path.join(root, 'packages/layouts/dist/runtime.js')
           },
-          ...['core', 'engine', 'renderer', 'layouts', 'interactions'].map(
-            (folder) => ({
-              find: `@graphspotlight/${folder}`,
-              replacement: entry(folder)
-            })
-          )
+          ...[
+            'core',
+            'engine',
+            'renderer',
+            'layouts',
+            'interactions',
+            'vue',
+            'layer-minimap'
+          ].map((folder) => ({
+            find: `@graphspotlight/${folder}`,
+            replacement: entry(folder)
+          }))
         ]
       }
     })) as Rollup.RollupOutput
@@ -148,6 +154,25 @@ describe('slim renderer', () => {
     }
     expect(await used('CanvasGraphRenderer')).toEqual(optional)
     expect(await used('SlimCanvasGraphRenderer')).toEqual([])
+  }, 30_000)
+})
+
+describe('building blocks', () => {
+  it('leaves the minimap out of a Vue app that does not use it', async () => {
+    const minimap = async (name: string) => {
+      const output = await bundle(
+        `import { ${name} } from '@graphspotlight/vue'\nglobalThis.part = ${name}`
+      )
+      return output
+        .filter((item) => item.type === 'chunk')
+        .flatMap((chunk) => Object.entries(chunk.modules))
+        .some(
+          ([id, { renderedLength }]) =>
+            id.includes('/layer-minimap/') && renderedLength > 0
+        )
+    }
+    expect(await minimap('Graph')).toBe(false)
+    expect(await minimap('GraphMinimap')).toBe(true)
   }, 30_000)
 })
 
