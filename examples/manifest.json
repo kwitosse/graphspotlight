@@ -663,6 +663,48 @@
       ]
     },
     {
+      "id": "react-service-map",
+      "title": "Find a failing dependency in your traces",
+      "section": "react",
+      "task": "explore",
+      "description": "Turn OpenTelemetry traces into a service map with errors, latency and load, and replay a failed request.",
+      "features": [
+        "react-wrapper",
+        "canvas-renderer",
+        "hierarchical-layout",
+        "directed-graph",
+        "selection",
+        "node-dragging",
+        "fit-to-view",
+        "style-attributes",
+        "theme"
+      ],
+      "path": "examples/react/service-map",
+      "sourcePath": "examples/react/service-map/src/service-graph.tsx",
+      "previewPath": "../react/service-map/index.html",
+      "buildScript": "examples:build:react-service-map",
+      "qa": {
+        "canvas": true,
+        "interaction": true
+      },
+      "guidePath": "/docs/guides/service-map.html",
+      "prompt": "Choose Load, then drag Traffic to the right to see which connection fills up first.",
+      "dataContext": {
+        "kind": "sample-or-local-input",
+        "description": "Starts with generated traces of a fictional shop. Your own trace files stay in this browser. Connection capacities are assumed, because traces do not contain them."
+      },
+      "apiLinks": [
+        {
+          "label": "React API",
+          "path": "/docs/api/reference/modules/_graphspotlight_react.html"
+        },
+        {
+          "label": "Canvas renderer",
+          "path": "/docs/api/reference/modules/_graphspotlight_renderer.html"
+        }
+      ]
+    },
+    {
       "id": "vanilla-investigations",
       "title": "Compare paths, flows and cycles",
       "section": "vanilla",
@@ -2066,6 +2108,47 @@
         {
           "label": "Graph query execution",
           "path": "/docs/api/reference/functions/_graphspotlight_analytics.queryGraph.html"
+        }
+      ]
+    },
+    {
+      "id": "react-knowledge-graph",
+      "title": "Explore a knowledge graph",
+      "section": "react",
+      "task": "explore",
+      "description": "Load the neighbors of papers, people and topics, search the whole data set, and find the path between two nodes.",
+      "features": [
+        "react-wrapper",
+        "canvas-renderer",
+        "graph-ref",
+        "selection",
+        "interaction-state",
+        "visibility-state",
+        "force-layout",
+        "radial-layout",
+        "hierarchical-layout",
+        "style-attributes",
+        "custom-layers",
+        "image-export"
+      ],
+      "path": "examples/react/knowledge-graph",
+      "sourcePath": "examples/react/knowledge-graph/src/GraphView.tsx",
+      "previewPath": "../react/knowledge-graph/index.html",
+      "buildScript": "examples:build:react-knowledge-graph",
+      "qa": {
+        "canvas": true,
+        "interaction": true
+      },
+      "guidePath": "/docs/concepts/data-reconciliation.html",
+      "prompt": "Double-click a node to load its neighbors. Right-click it for more actions, and move a utilization slider to fill a pipe.",
+      "dataContext": {
+        "kind": "sample",
+        "description": "Starts with invented research data in the shape of Neo4j driver results. Nothing is sent to a database."
+      },
+      "apiLinks": [
+        {
+          "label": "Neighbor loading",
+          "path": "/docs/api/reference/functions/_graphspotlight_core.createNeighborLoader.html"
         }
       ]
     },

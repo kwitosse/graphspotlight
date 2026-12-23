@@ -1,0 +1,617 @@
+/* Layout of this app. Colors, type, buttons, slider and menu are in shared/example-app.css. */
+.app {
+  display: grid;
+  grid-template: 56px minmax(0, 1fr) / 248px minmax(0, 1fr) 328px;
+  height: max(600px, 100dvh);
+}
+
+.app > header {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: subgrid;
+  align-items: center;
+  border-bottom: 1px solid var(--line);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-left: 24px;
+}
+
+h1 {
+  font-size: 16px;
+  white-space: nowrap;
+}
+
+.source {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 12px 0 24px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+/* Search in the header with its results below the field */
+.search {
+  position: relative;
+  width: min(460px, 100% - 32px);
+  margin-inline: 16px;
+}
+
+.search > label {
+  position: absolute;
+  top: 9px;
+  left: 11px;
+  color: var(--muted);
+}
+
+input[type='search'] {
+  width: 100%;
+  height: 36px;
+  padding: 0 12px 0 38px;
+  font: inherit;
+  color: inherit;
+  background: var(--subtle);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+input[type='search']::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+
+input[type='search']:hover {
+  border-color: var(--control);
+}
+
+.search .menu {
+  top: calc(100% + 6px);
+  right: 0;
+  left: 0;
+  z-index: 5;
+}
+
+.search:not(:focus-within) .menu {
+  display: none;
+}
+
+.search .menu button {
+  gap: 12px;
+  height: 40px;
+}
+
+.search .menu small {
+  margin-left: auto;
+}
+
+/* Side areas */
+.sidebar,
+.inspector {
+  padding: 24px;
+  overflow-y: auto;
+}
+
+.sidebar {
+  border-right: 1px solid var(--line);
+}
+
+.inspector {
+  border-left: 1px solid var(--line);
+}
+
+legend,
+h3 {
+  font-size: 13px;
+  font-weight: 650;
+  letter-spacing: 0;
+}
+
+small {
+  font-size: 12px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* One row per kind. The whole row switches it on and off. */
+fieldset {
+  min-width: 0;
+}
+
+fieldset + fieldset {
+  margin-top: 24px;
+}
+
+legend {
+  padding-bottom: 6px;
+}
+
+fieldset label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 36px;
+  margin-inline: -8px;
+  padding-inline: 8px;
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+
+fieldset label:hover {
+  background: var(--accent-soft);
+}
+
+fieldset label:has(:focus-visible) {
+  outline: 2px solid var(--accent);
+}
+
+fieldset input {
+  position: absolute;
+  opacity: 0;
+}
+
+fieldset .name {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 12px;
+}
+
+fieldset label > svg {
+  color: var(--control);
+}
+
+fieldset label:hover > svg,
+fieldset label:not(:has(:checked)) > svg {
+  color: var(--text);
+}
+
+fieldset label:not(:has(:checked)) .name {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+
+fieldset label:not(:has(:checked)) .kind-icon {
+  filter: grayscale(1);
+  opacity: 0.5;
+}
+
+/* How the relationship looks in the graph: a line or a pipe */
+.line-sample {
+  width: 24px;
+  height: 2px;
+  background: var(--control);
+}
+
+.line-sample.pipe {
+  height: 10px;
+  background: linear-gradient(var(--pipe-fill), var(--pipe-fill)) center / 100%
+    4px no-repeat var(--pipe);
+}
+
+:root {
+  --pipe: light-dark(#cbd4e5, #34445f);
+  --pipe-fill: light-dark(#24365e, #b9c8e6);
+}
+
+.kind-icon {
+  display: grid;
+  flex: none;
+  place-content: center;
+  width: 24px;
+  height: 24px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #ffffff;
+  border-radius: 50%;
+}
+
+.kind-icon svg {
+  width: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Graph with its tools */
+main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.toolbar {
+  display: flex;
+  flex: none;
+  gap: 4px;
+  align-items: center;
+  height: 48px;
+  padding: 0 12px 0 20px;
+  border-bottom: 1px solid var(--line);
+}
+
+.toolbar .tabs {
+  align-self: stretch;
+  margin-right: auto;
+}
+
+.toolbar .tabs label {
+  margin-bottom: -1px;
+}
+
+.toolbar hr {
+  width: 1px;
+  height: 20px;
+  margin: 0 8px;
+  background: var(--line);
+  border: 0;
+}
+
+.toolbar .button {
+  height: 32px;
+  padding-inline: 10px;
+  color: var(--muted);
+}
+
+.toolbar .button.icon {
+  width: 32px;
+  padding: 0;
+}
+
+.toolbar .button:hover,
+.toolbar [aria-pressed='true'] {
+  color: var(--text);
+}
+
+.toolbar [aria-pressed='true'] {
+  background: var(--accent-soft);
+}
+
+.canvas {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+
+.graph-surface,
+.graph {
+  width: 100%;
+  height: 100%;
+}
+
+/* The overview brings its own zoom buttons. */
+.graph button {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  font: inherit;
+  border-style: solid !important;
+  border-radius: 4px !important;
+  cursor: pointer;
+}
+
+.graph:focus-visible {
+  outline-offset: -2px;
+}
+
+.graph-message {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 16px;
+  padding: 24px;
+  text-align: center;
+  background: var(--subtle);
+}
+
+.notices {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  left: 16px;
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.notices p {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 6px 6px 16px;
+  background: var(--raised);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  pointer-events: auto;
+}
+
+.notices .button {
+  height: 32px;
+  color: var(--accent);
+}
+
+.context-menu {
+  position: fixed;
+  z-index: 10;
+  max-width: min(320px, calc(100vw - 16px));
+}
+
+.context-menu > p {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.context-menu button {
+  gap: 12px;
+}
+
+.context-menu svg {
+  color: var(--muted);
+}
+
+/* Details of the selected item */
+.kind {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+  color: var(--muted);
+}
+
+h2 {
+  font-size: 22px;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+h2::first-letter {
+  text-transform: uppercase;
+}
+
+dl {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 8px 24px;
+  margin-top: 16px;
+}
+
+dl > div {
+  display: contents;
+}
+
+dt {
+  color: var(--muted);
+}
+
+dd {
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+
+.load {
+  margin-top: 24px;
+  color: var(--muted);
+}
+
+.load .button {
+  width: 100%;
+  height: 40px;
+}
+
+.load [role='alert'] {
+  margin-top: 8px;
+  color: var(--critical-text);
+}
+
+.inspector section {
+  margin-top: 24px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+
+.inspector section h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.inspector section h3 svg {
+  color: var(--muted);
+}
+
+.inspector section h3 small {
+  margin-left: auto;
+  font-weight: 400;
+}
+
+.node-button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: calc(100% + 16px);
+  min-height: 40px;
+  margin-inline: -8px;
+  padding: 6px 8px;
+  font: inherit;
+  text-align: left;
+  color: inherit;
+  background: none;
+  border: 0;
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+
+.node-button:hover {
+  background: var(--accent-soft);
+}
+
+.utilization {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 0 0 8px 36px;
+}
+
+.utilization .range {
+  flex: 1;
+  min-width: 0;
+}
+
+.utilization output {
+  min-width: 44px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.utilization.high .range {
+  --text: var(--warning);
+}
+
+.utilization.high output {
+  font-weight: 650;
+  color: var(--warning-text);
+}
+
+/* A selected relationship gets a large value above its slider. */
+.utilization.large {
+  flex-direction: column-reverse;
+  align-items: stretch;
+  gap: 4px;
+  padding: 0;
+}
+
+.utilization.large .range {
+  flex: none;
+}
+
+.utilization.large output {
+  font-size: 26px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  text-align: left;
+}
+
+/* The website adds its own header with the logo above the example. */
+body[data-example-id] .brand svg {
+  display: none;
+}
+
+body[data-example-id] .app {
+  height: max(600px, calc(100dvh - 112px));
+}
+
+@media (max-width: 1180px) {
+  .app {
+    grid-template-columns: 208px minmax(0, 1fr) 280px;
+  }
+
+  .sidebar,
+  .inspector {
+    padding-inline: 16px;
+  }
+
+  .brand,
+  .source {
+    padding-left: 16px;
+  }
+
+  .toolbar .button span {
+    display: none;
+  }
+}
+
+@media (max-width: 900px) {
+  .app {
+    grid-template: none / minmax(0, 1fr);
+  }
+
+  .app,
+  body[data-example-id] .app {
+    height: auto;
+  }
+
+  .source > span {
+    display: none;
+  }
+
+  .app > header {
+    grid-template-columns: 1fr auto;
+    row-gap: 8px;
+    padding-block: 8px 12px;
+  }
+
+  .search {
+    grid-row: 2;
+    grid-column: 1 / -1;
+    width: auto;
+  }
+
+  /* Below 16 px, phones zoom in when the field gets the focus. */
+  input[type='search'] {
+    height: 44px;
+    font-size: 16px;
+  }
+
+  .search > label {
+    top: 13px;
+  }
+
+  main {
+    order: 1;
+    height: 76dvh;
+  }
+
+  .toolbar {
+    padding-inline: 16px 8px;
+  }
+
+  .toolbar .tabs {
+    gap: 14px;
+  }
+
+  .toolbar hr {
+    display: none;
+  }
+
+  .toolbar .button.icon,
+  .toolbar .button {
+    width: 40px;
+    height: 40px;
+    padding: 0;
+  }
+
+  .sidebar,
+  .inspector {
+    border: 0;
+    border-top: 1px solid var(--line);
+  }
+
+  .inspector {
+    order: 2;
+  }
+
+  .sidebar {
+    order: 3;
+  }
+
+  .range {
+    height: 40px;
+  }
+
+  fieldset label {
+    height: 44px;
+  }
+}

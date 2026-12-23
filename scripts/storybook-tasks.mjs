@@ -57,12 +57,14 @@ const topics = {
     'vanilla-temporal-infrastructure': 'Filters',
     'vanilla-saved-queries': 'Saved views',
     'react-saved-queries': 'Saved views',
+    'react-knowledge-graph': 'Search and lists',
     'vanilla-investigation-story': 'Saved views'
   },
   analysis: {
     'react-explorer': 'Dependencies',
     'vanilla-dependency-flow': 'Dependencies',
     'react-dependency-flow': 'Dependencies',
+    'react-service-map': 'Dependencies',
     'vanilla-bounded-traversal': 'Dependencies',
     'vanilla-hop-rings': 'Dependencies',
     'vanilla-investigations': 'Paths and routes',
