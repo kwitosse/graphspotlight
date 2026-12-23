@@ -26,7 +26,11 @@ for (const file of readdirSync(content).sort()) {
         await expect(page.locator('.example-heading p')).not.toBeEmpty()
         await expect(page.locator('.example-hint')).toBeVisible()
         await expect(
-          page.locator('.example-stage canvas, .example-stage svg').first()
+          page
+            .locator(
+              '.example-stage canvas, .example-stage svg, .example-stage img'
+            )
+            .first()
         ).toBeVisible({ timeout: 20_000 })
 
         // One message for each example: a toolbar holds at most four controls.
