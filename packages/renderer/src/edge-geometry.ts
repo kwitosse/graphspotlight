@@ -1,6 +1,12 @@
 import { nodeBoundary, nodeContains, nodeExtent } from './node-shapes.js'
 import type { RenderEdge, RenderNode, RenderSnapshot } from './contract.js'
-import { worldToScreen, type ScreenPoint } from './viewport.js'
+import { arePreparedRecords } from './immutable-snapshot.js'
+import {
+  createScreenProjector,
+  worldToScreen,
+  type ScreenPoint,
+  type WorldPoint
+} from './viewport.js'
 
 export type EdgePathGeometry =
   | {
@@ -38,14 +44,38 @@ export type EdgePathGeometry =
       readonly label: ScreenPoint
     }
 
-export function resolveEdgeGeometries<NodeData, EdgeData>(
-  snapshot: RenderSnapshot<NodeData, EdgeData>
-): ReadonlyMap<string, EdgePathGeometry> {
-  const nodes = new Map<string, RenderNode<NodeData>>()
-  for (const node of snapshot.nodes) nodes.set(node.key, node)
+/** An edge's place among all edges between the same two nodes. */
+interface EdgeSlot<EdgeData> {
+  readonly edge: RenderEdge<EdgeData>
+  readonly index: number
+  readonly count: number
+  /** Every edge of an odd group is unrouted, so its middle one may be straight. */
+  readonly centerable: boolean
+}
 
+// The camera changes on every frame of a pan or zoom, but frozen records do not.
+const nodeMaps = new WeakMap<object, ReadonlyMap<string, RenderNode>>()
+const edgeSlots = new WeakMap<object, readonly EdgeSlot<unknown>[]>()
+
+/** Nodes by key, shared between frames that use the same frozen records. */
+export function renderNodesByKey<NodeData>(
+  nodes: readonly RenderNode<NodeData>[]
+): ReadonlyMap<string, RenderNode<NodeData>> {
+  const cached = nodeMaps.get(nodes)
+  if (cached) return cached as ReadonlyMap<string, RenderNode<NodeData>>
+  const result = new Map<string, RenderNode<NodeData>>()
+  for (const node of nodes) result.set(node.key, node)
+  if (arePreparedRecords(nodes)) nodeMaps.set(nodes, result)
+  return result
+}
+
+function resolveEdgeSlots<EdgeData>(
+  edges: readonly RenderEdge<EdgeData>[]
+): readonly EdgeSlot<EdgeData>[] {
+  const cached = edgeSlots.get(edges)
+  if (cached) return cached as readonly EdgeSlot<EdgeData>[]
   const groups = new Map<string, RenderEdge<EdgeData>[]>()
-  for (const edge of snapshot.edges) {
+  for (const edge of edges) {
     const forward = edge.sourceKey <= edge.targetKey
     const first = forward ? edge.sourceKey : edge.targetKey
     const second = forward ? edge.targetKey : edge.sourceKey
@@ -55,41 +85,104 @@ export function resolveEdgeGeometries<NodeData, EdgeData>(
     if (group === undefined) groups.set(key, [edge])
     else group.push(edge)
   }
-
-  const result = new Map<string, EdgePathGeometry>()
+  const result: EdgeSlot<EdgeData>[] = []
   for (const group of groups.values()) {
-    if (group.length > 1) group.sort((a, b) => compareKeys(a.key, b.key))
-    const symmetric =
-      snapshot.theme.parallelEdges === 'symmetric' &&
-      group.length > 1 &&
-      group.length % 2 === 1 &&
+    const count = group.length
+    if (count > 1) group.sort((a, b) => compareKeys(a.key, b.key))
+    const centerable =
+      count > 1 &&
+      count % 2 === 1 &&
       group.every(
         (edge) =>
           edge.route === undefined &&
           edge.sourceAnchor === undefined &&
           edge.targetAnchor === undefined
       )
-    for (let index = 0; index < group.length; index += 1) {
-      const edge = group[index]
-      result.set(
-        edge.key,
-        edgePath(snapshot, edge, nodes, index, group.length, symmetric)
-      )
-    }
+    for (let index = 0; index < count; index += 1)
+      result.push({ edge: group[index], index, count, centerable })
   }
+  if (arePreparedRecords(edges)) edgeSlots.set(edges, result)
+  return result
+}
+
+export function resolveEdgeGeometries<NodeData, EdgeData>(
+  snapshot: RenderSnapshot<NodeData, EdgeData>
+): ReadonlyMap<string, EdgePathGeometry> {
+  const result = new Map<string, EdgePathGeometry>()
+  if (snapshot.edges.length === 0) return result
+  const nodes = renderNodesByKey(snapshot.nodes)
+  const project = createScreenProjector(snapshot.viewport)
+  const symmetric = snapshot.theme.parallelEdges === 'symmetric'
+  for (const { edge, index, count, centerable } of resolveEdgeSlots(
+    snapshot.edges
+  ))
+    result.set(
+      edge.key,
+      edgePath(
+        snapshot,
+        project,
+        edge,
+        nodes,
+        index,
+        count,
+        symmetric && centerable
+      )
+    )
+  return result
+}
+
+/**
+ * Edges whose shape changes with the zoom level. Straight lines and routes keep
+ * theirs, because node bodies scale too. Curves, loops, anchor stubs and bar
+ * markers have sizes in CSS pixels. Edges between the same nodes share one fan,
+ * so they stay together.
+ *
+ * @internal
+ */
+export function zoomDependentEdges<NodeData, EdgeData>(
+  snapshot: RenderSnapshot<NodeData, EdgeData>,
+  geometries: ReadonlyMap<string, EdgePathGeometry>
+): ReadonlySet<RenderEdge<EdgeData>> {
+  const result = new Set<RenderEdge<EdgeData>>()
+  for (const edge of snapshot.edges) {
+    const kind = geometries.get(edge.key)?.kind
+    if (
+      kind === 'quadratic' ||
+      kind === 'loop' ||
+      edge.sourceAnchor !== undefined ||
+      edge.targetAnchor !== undefined ||
+      edge.style.startMarker?.shape === 'bar' ||
+      edge.style.endMarker?.shape === 'bar'
+    )
+      result.add(edge)
+  }
+  if (result.size === 0 || result.size === snapshot.edges.length) return result
+  const partners = new Map<string, Set<string>>()
+  const connect = (from: string, to: string) => {
+    const known = partners.get(from)
+    if (known) known.add(to)
+    else partners.set(from, new Set([to]))
+  }
+  for (const { sourceKey, targetKey } of result) {
+    connect(sourceKey, targetKey)
+    connect(targetKey, sourceKey)
+  }
+  for (const edge of snapshot.edges)
+    if (partners.get(edge.sourceKey)?.has(edge.targetKey)) result.add(edge)
   return result
 }
 
 function edgePath<NodeData, EdgeData>(
   snapshot: RenderSnapshot<NodeData, EdgeData>,
+  project: (point: WorldPoint) => ScreenPoint,
   edge: RenderEdge<EdgeData>,
   nodes: ReadonlyMap<string, RenderNode<NodeData>>,
   index: number,
   count: number,
   symmetric: boolean
 ): EdgePathGeometry {
-  const source = worldToScreen(snapshot.viewport, edge.sourcePoint)
-  const rawTarget = worldToScreen(snapshot.viewport, edge.targetPoint)
+  const source = project(edge.sourcePoint)
+  const rawTarget = project(edge.targetPoint)
   const targetNode = nodes.get(edge.targetKey)
   const sourceNode = nodes.get(edge.sourceKey)
   const zoom = snapshot.viewport.zoom
@@ -106,7 +199,7 @@ function edgePath<NodeData, EdgeData>(
   }
   if (edge.route !== undefined) {
     const routed = polylinePath(
-      edge.route.map((point) => worldToScreen(snapshot.viewport, point)),
+      edge.route.map(project),
       sourceNode,
       targetNode,
       source,

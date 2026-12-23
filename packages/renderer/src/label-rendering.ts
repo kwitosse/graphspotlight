@@ -7,8 +7,10 @@ import type {
   RenderSize
 } from './contract.js'
 import { legacyLabelBorderWidth } from './label-box.js'
+import { arePreparedRecords } from './immutable-snapshot.js'
 import { displayDetailAllowsLabel } from './display-detail.js'
 import {
+  renderNodesByKey,
   resolveEdgeGeometries,
   type EdgePathGeometry
 } from './edge-geometry.js'
@@ -362,6 +364,22 @@ export interface RenderLabelLayouts {
   readonly placementReport: LabelPlacementReport | null
 }
 
+const edgeLabelPresence = new WeakMap<object, boolean>()
+
+/** Whether laying out these labels reads edge shapes. Node labels never do. */
+export function labelsUseEdges(
+  labels: readonly RenderLabel[],
+  options: Pick<RenderLabelLayoutOptions, 'mode'>
+): boolean {
+  if (options.mode === 'placement') return true
+  let present = edgeLabelPresence.get(labels)
+  if (present === undefined) {
+    present = labels.some((label) => label.ownerType === 'edge')
+    if (arePreparedRecords(labels)) edgeLabelPresence.set(labels, present)
+  }
+  return present
+}
+
 const EMPTY_LABEL_LAYOUTS: RenderLabelLayouts = Object.freeze({
   labels: Object.freeze([]),
   placementReport: null
@@ -434,15 +452,10 @@ export function resolveRenderLabelLayouts<NodeData, EdgeData>(
     (!Number.isFinite(options.nodeGap) || options.nodeGap < 0)
   )
     throw new RangeError('Node label gap must be finite and nonnegative.')
-  let nodes: Map<string, RenderNode<NodeData>> | undefined
   let edges: Map<string, RenderEdge<EdgeData>> | undefined
-  const nodeOwner = (key: string) => {
-    if (!nodes) {
-      nodes = new Map()
-      for (const node of snapshot.nodes) nodes.set(node.key, node)
-    }
-    return nodes.get(key)
-  }
+  let nodes: ReadonlyMap<string, RenderNode<NodeData>> | undefined
+  const nodeOwner = (key: string) =>
+    (nodes ??= renderNodesByKey(snapshot.nodes)).get(key)
   const edgeOwner = (key: string) => {
     if (!edges) {
       edges = new Map()

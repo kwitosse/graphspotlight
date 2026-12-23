@@ -2,6 +2,7 @@ import {
   resolveEdgeGeometries,
   resolveEdgeMarkerGeometries,
   traceEdgePath,
+  zoomDependentEdges,
   type EdgeMarkerGeometry,
   type EdgePathGeometry,
   type RenderEdge,
@@ -216,49 +217,6 @@ export function buildWorldScene<NodeData, EdgeData>(
       return { edges: spliced.bytes(), edgeCount: spliced.count }
     }
   }
-}
-
-/**
- * Straight lines and routes keep their shape at every zoom, because node
- * bodies scale with it. Curves, loops and anchor stubs have sizes in CSS
- * pixels. Edges between the same nodes share one fan, so they stay together.
- */
-function zoomDependentEdges<NodeData, EdgeData>(
-  snapshot: RenderSnapshot<NodeData, EdgeData>,
-  geometries: ReadonlyMap<string, EdgePathGeometry>
-): ReadonlySet<RenderEdge<EdgeData>> {
-  const result = new Set<RenderEdge<EdgeData>>()
-  for (const edge of snapshot.edges) {
-    const kind = geometries.get(edge.key)?.kind
-    if (
-      kind === 'quadratic' ||
-      kind === 'loop' ||
-      edge.sourceAnchor !== undefined ||
-      edge.targetAnchor !== undefined ||
-      edge.style.startMarker?.shape === 'bar' ||
-      edge.style.endMarker?.shape === 'bar'
-    )
-      result.add(edge)
-  }
-  if (result.size === 0 || result.size === snapshot.edges.length) return result
-  const partners = new Map<string, Set<string>>()
-  for (const { sourceKey, targetKey } of result) {
-    addPartner(partners, sourceKey, targetKey)
-    addPartner(partners, targetKey, sourceKey)
-  }
-  for (const edge of snapshot.edges)
-    if (partners.get(edge.sourceKey)?.has(edge.targetKey)) result.add(edge)
-  return result
-}
-
-function addPartner(
-  partners: Map<string, Set<string>>,
-  from: string,
-  to: string
-): void {
-  const known = partners.get(from)
-  if (known) known.add(to)
-  else partners.set(from, new Set([to]))
 }
 
 function createEdgeWriter(

@@ -107,6 +107,11 @@ export function isPreparedRenderSnapshot(snapshot: object): boolean {
   return prepared.has(snapshot)
 }
 
+/** Whether this node, edge or label array was frozen with its records. */
+export function arePreparedRecords(records: readonly unknown[]): boolean {
+  return prepared.has(records)
+}
+
 function prepareNode<N>(node: RenderNode<N>): RenderNode<N> {
   if (preparedNodes.has(node)) return node
   const result =
