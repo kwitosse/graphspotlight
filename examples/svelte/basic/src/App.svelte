@@ -1,6 +1,6 @@
 <script lang="ts">
   import { DemoGraph, demoBindings } from './demo-bindings'
-  import type { GraphEngine, GraphViewFilter } from '@graphspotlight/engine'
+  import type { GraphEngine } from '@graphspotlight/engine'
   import type { RawGraph } from '@graphspotlight/core'
 
   const initial: RawGraph = {
@@ -21,11 +21,6 @@
   let graphEvent = $state('None')
   let viewportZoom = $state('No wheel input')
   let hideQueue = $state(false)
-  const viewFilters = $derived<GraphViewFilter[]>(
-    hideQueue
-      ? [{ id: 'queue', kind: 'node-filter', predicate: ({ id }) => id !== 'queue' }]
-      : []
-  )
   function toggle() {
     if (mounted) delete window.graphspotlightExample
     mounted = !mounted
@@ -59,8 +54,7 @@
 <div class="graph">
   {#if mounted}
     <DemoGraph
-      {viewFilters}
-      {...demoBindings(graph, {
+      {...demoBindings(graph, hideQueue, {
         ongraphEvent: (event) => (graphEvent = event.type),
         onviewportChange: (viewport) => (viewportZoom = viewport.zoom.toFixed(3)),
         onready: ready,

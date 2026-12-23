@@ -91,6 +91,18 @@ function BindingEventInspector({ framework }: { framework: 'React' | 'Vue' }) {
             >
               Restore Vue input
             </button>
+            <button
+              type="button"
+              onClick={() => void control.current?.('vue filter')}
+            >
+              Hide or show Storage
+            </button>
+            <button
+              type="button"
+              onClick={() => void control.current?.('vue locate')}
+            >
+              Center on Storage and take a picture
+            </button>
           </>
         )}
         {framework === 'React' && (

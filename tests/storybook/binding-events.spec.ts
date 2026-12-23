@@ -292,3 +292,40 @@ test('Vue reports controlled camera and selection, region gestures, and failure 
   await expect.poll(() => latest('selection changed')).toEqual(['edge'])
   await expect.poll(() => latest('selection update')).toEqual(['edge'])
 })
+
+test('Vue filters, centers and exports through props and its ref', async ({
+  page
+}) => {
+  await page.goto(
+    '/storybook/iframe.html?id=binding-events--vue-events&viewMode=story'
+  )
+  const canvas = page
+    .getByRole('region', { name: 'Vue graph input canvas' })
+    .locator('canvas')
+    .first()
+  const act = (name: string) =>
+    page.getByRole('button', { name, exact: true }).click()
+  const latest = async (kind: string) =>
+    (
+      JSON.parse(
+        (await page.getByRole('status').textContent()) ?? '[]'
+      ) as EventRecord[]
+    )
+      .reverse()
+      .find((event) => event.kind === kind)?.result
+  await expect(canvas).toBeVisible()
+  const locate = 'Center on Storage and take a picture'
+  await act(locate)
+  await expect
+    .poll(() => latest('located storage'))
+    .toEqual({ centered: true, zoom: 1.5, image: 'image/png' })
+  await canvas.dblclick()
+  await expect
+    .poll(() => latest('node double click'))
+    .toMatchObject({ nodeId: 'store', team: 'Data', nativeType: 'dblclick' })
+  await act('Hide or show Storage')
+  await act(locate)
+  await expect
+    .poll(() => latest('located storage'))
+    .toMatchObject({ centered: false })
+})

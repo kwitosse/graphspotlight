@@ -31,14 +31,31 @@ const edgeAnchors: NonNullable<GraphProps['edgeAnchors']> = ({ target }) => ({
   }
 })
 
+const styleRules: NonNullable<GraphProps['styleRules']> = {
+  nodes: [
+    {
+      id: 'queue',
+      when: ({ id }) => id === 'queue',
+      appearance: { node: { fill: '#b45309' } }
+    }
+  ]
+}
+const everything: NonNullable<GraphProps['viewFilters']> = []
+const withoutQueue: NonNullable<GraphProps['viewFilters']> = [
+  { id: 'queue', kind: 'node-filter', predicate: ({ id }) => id !== 'queue' }
+]
+
 export function demoBindings(
   graph: RawGraph,
+  hideQueue: boolean,
   callbacks: Callbacks
 ): GraphProps {
   return {
     graph,
     createLayout,
     edgeAnchors,
+    styleRules,
+    viewFilters: hideQueue ? withoutQueue : everything,
     ariaLabel: 'Service dependency graph',
     ongraphEvent: callbacks.ongraphEvent,
     onviewportChange: callbacks.onviewportChange,
