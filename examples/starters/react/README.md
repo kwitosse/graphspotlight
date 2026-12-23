@@ -11,3 +11,9 @@ npm run dev
 ```
 
 Edit `src/graph.ts` to show your own nodes and edges.
+
+Next steps:
+
+- [Common tasks](https://graphspotlight.dev/docs/guides/common-tasks): color nodes by data, highlight neighbors, load more data
+- [Choose a layout](https://graphspotlight.dev/docs/guides/layouts)
+- [All guides](https://graphspotlight.dev/docs/)

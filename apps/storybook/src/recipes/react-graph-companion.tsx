@@ -32,6 +32,7 @@ export function ServiceMapWithList() {
         label="Services and connections"
         searchLabel="Find a service or connection"
         pageSize={10}
+        selectionMode="single"
         className="service-list"
       />
       <output aria-label="Selected items">{selected || 'None'}</output>

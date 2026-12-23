@@ -30,7 +30,7 @@ For current contracts, read [project status](./project-status.html), the
 pin an exact version or checkout and compare API/guide changes before upgrading. Use the
 [contribution and support paths](./contributing.html) or the
 [synthetic reproduction guide](./support-reproduction.html) to report a problem;
-a public support contact and response-time promise are not established.
+there is no promised response time.
 
 ## Validate a candidate
 

@@ -40,7 +40,7 @@ Use the [Vanilla starter guide](./vanilla.md) for the source files and first gra
 <pre><code>npm install --save-exact @graphspotlight/core@alpha @graphspotlight/engine@alpha @graphspotlight/interactions@alpha @graphspotlight/layouts@alpha @graphspotlight/renderer@alpha @graphspotlight/react@alpha react@18.3.1 react-dom@18.3.1</code></pre>
 
 Use the [React starter guide](./react.md) for the source files and first graph.
-The React starter uses React and React DOM 18.3.1. For a fresh project, the
+GraphSpotlight works with React 18.3 and 19. The React starter uses React and React DOM 18.3.1. For a fresh project, the
 command above adds those dependencies. In an existing React project, retain
 your compatible React dependencies. To type-check the starter in a fresh
 project, install its React declarations:
@@ -49,40 +49,19 @@ project, install its React declarations:
 npm install --save-dev --save-exact @types/react@18.3.31 @types/react-dom@18.3.7
 ```
 
-To run the standalone example with the installed packages, copy either
-`examples/vanilla/quick-start` or `examples/react/quick-start` from the SDK
-source checkout. Keep its `index.html` and `src/` files and copy
-`examples/shared/quick-start.ts`. Preserve those paths inside your project
-and use your project's TypeScript configuration.
-
-```sh
-npx vite examples/vanilla/quick-start
-# For React:
-npx vite examples/react/quick-start
-```
+The [React quickstart](./react.md) and the [TypeScript quickstart](./vanilla.md)
+contain every file you need. You can also copy the folder `examples/starters/react` or
+`examples/starters/vanilla` from the
+[public repository](https://github.com/kwitosse/graphspotlight/tree/main/examples/starters)
+and run `npm install` and `npm run dev` in it.
 
 Commit `package.json` and `package-lock.json` together and use `npm ci` for
 reproducible installs. You can also [run the starter from a source checkout](./index.md#build-from-a-source-checkout).
 If you received a private handoff, use its starter files and
 [matching tarballs](#install-a-supplied-preview-in-your-app).
 
-Open the URL Vite prints. Click the Gateway → Orders edge and add Payments.
-The existing relationship stays selected. To use your own data, edit
-`examples/shared/quick-start.ts`. Keep the same public package imports in an
-existing app.
-
-To type-check and build from the new project's root:
-
-```sh
-npx tsc --noEmit --strict --module ESNext --moduleResolution Bundler \
-  --target ES2022 examples/vanilla/quick-start/src/main.ts
-npx vite build examples/vanilla/quick-start
-
-# In the React project
-npx tsc --noEmit --strict --module ESNext --moduleResolution Bundler \
-  --target ES2022 --jsx react-jsx examples/react/quick-start/src/main.tsx
-npx vite build examples/react/quick-start
-```
+Open the URL Vite prints and click a service. To use your own data, edit
+`src/graph.ts`. `npm run build` type-checks the starter and builds it.
 
 ## Install a supplied preview in your app
 

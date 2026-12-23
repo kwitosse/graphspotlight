@@ -91,6 +91,33 @@ const [view, setView] = useState<GraphRef | null>(null)
 Import `GraphCompanion` and the `GraphRef` type from `@graphspotlight/react`.
 The list is visible and has no styles of its own, so you decide where it goes.
 
+Each checkbox adds an item to the selection. Pass `selectionMode="single"` when
+your app shows the details of one item, so that the list replaces the selection
+like a click on the graph.
+
+## Color nodes by data
+
+Compute the style when you build the graph. Install
+`@graphspotlight/renderer@alpha` for the constant:
+
+```tsx
+import { GRAPHORA_STYLE_ATTRIBUTE } from '@graphspotlight/renderer'
+
+const colors = { ok: '#16a34a', slow: '#d97706', down: '#dc2626' }
+
+const nodes = services.map((service) => ({
+  id: service.id,
+  label: service.name,
+  data: service,
+  attributes: {
+    [GRAPHORA_STYLE_ATTRIBUTE]: { fill: colors[service.status] }
+  }
+}))
+```
+
+[Common tasks](../../docs/guides/common-tasks.md) also shows how to highlight
+neighbors, center a node, switch to dark mode and download a PNG.
+
 ## Choose a layout
 
 Install `@graphspotlight/layouts@alpha` and pass a layout:
@@ -123,16 +150,16 @@ show complete apps.
 
 ## Keep positions when data changes
 
-For filtered or otherwise derived graph props, opt into spatial-memory updates:
+To add, remove or filter nodes without moving the others, set the update policy:
 
 ```tsx
 <Graph graph={visibleGraph} layout={layout} graphUpdatePolicy="preserve" />
 ```
 
-With `preserve`, graph prop changes retain positions by normalized node ID and
+The first data is still arranged and fitted. With `preserve`, later graph prop changes retain positions by normalized node ID and
 leave the viewport unchanged. Incoming finite `node.position` values remain
-authoritative. Newly seen nodes receive deterministic positions near known
-neighbors. The cache lives only for the mounted component instance and survives
+authoritative. New nodes appear next to their neighbors, without
+covering other nodes. The cache lives only for the mounted component instance and survives
 renderer recreation; call `ref.current?.clearPositionMemory()` to clear it.
 Changing the `layout` prop or calling `runLayout()` remains an explicit relayout,
 and controlled `viewport` props remain authoritative. Omitting the policy keeps
