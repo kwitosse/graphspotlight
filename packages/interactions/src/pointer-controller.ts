@@ -1,5 +1,6 @@
 import type { GraphId, Point } from '@graphspotlight/core'
 import {
+  panBy,
   screenToWorld,
   zoomAt,
   createEdgeAutoPan,
@@ -71,6 +72,12 @@ export interface GraphInputPolicy {
   readonly dragGraphUpdate?: 'cancel' | 'defer'
   readonly pan?: boolean
   readonly zoom?: boolean
+  /**
+   * What a plain wheel or two-finger scroll does. `zoom` zooms at the pointer.
+   * `pan` moves the graph. `page` leaves the event to the page. Pinching and
+   * Ctrl or Command with the wheel zoom in every mode. Default 'zoom'.
+   */
+  readonly wheelAction?: 'zoom' | 'pan' | 'page'
   /** Enable wheel and Ctrl+wheel zoom while a non-touch pointer pans or drags. Default false. */
   readonly wheelZoomDuringGesture?: boolean
   /** Exponential sensitivity per CSS pixel for regular wheel events. */
@@ -260,6 +267,8 @@ export interface GraphInputController {
     units?: {
       readonly mode: number
       readonly pageHeight: number
+      readonly deltaX?: number
+      readonly metaKey?: boolean
     }
   ): boolean
   doubleClick(
@@ -353,6 +362,11 @@ export function createGraphInputController<N, E>(
     releaseGesture = undefined
     release?.()
   }
+  const holdWheelMotion = (): void => {
+    releaseWheel ??= host.acquireMotion?.('wheel')
+    if (wheelIdle !== null) clearTimeout(wheelIdle)
+    wheelIdle = setTimeout(endWheelMotion, 120)
+  }
   const endWheelMotion = (): void => {
     if (wheelIdle !== null) clearTimeout(wheelIdle)
     wheelIdle = null
@@ -435,6 +449,7 @@ export function createGraphInputController<N, E>(
       dragGraphUpdate: 'cancel' as 'cancel' | 'defer',
       pan: true,
       zoom: true,
+      wheelAction: 'zoom' as 'zoom' | 'pan' | 'page',
       wheelZoomSensitivity: 0.002,
       wheelZoomDuringGesture: false,
       wheelLineHeightPx: 16,
@@ -456,6 +471,7 @@ export function createGraphInputController<N, E>(
       edgeAutoPan: false as false | EdgeAutoPanOptions,
       ...source
     }
+    result.wheelAction = source.wheelAction ?? 'zoom'
     result.wheelZoomDuringGesture = source.wheelZoomDuringGesture ?? false
     result.wheelZoomSensitivity = source.wheelZoomSensitivity ?? 0.002
     result.pinchZoomSensitivity = source.pinchZoomSensitivity ?? 0.002
@@ -481,6 +497,7 @@ export function createGraphInputController<N, E>(
       !Number.isFinite(result.doubleClickZoomDurationMs) ||
       result.doubleClickZoomDurationMs < 0 ||
       !['cancel', 'continue'].includes(result.doubleClickZoomGraphUpdates) ||
+      !['zoom', 'pan', 'page'].includes(result.wheelAction) ||
       typeof result.middleButtonPan !== 'boolean' ||
       typeof result.wheelZoomDuringGesture !== 'boolean'
     )
@@ -1964,6 +1981,27 @@ export function createGraphInputController<N, E>(
     wheel(point, deltaY, pinchWheel = false, units) {
       if (disposed) return false
       const p = policy()
+      if (p.wheelAction !== 'zoom' && !pinchWheel && !units?.metaKey) {
+        if (p.wheelAction === 'page' || !p.pan || pointers.size > 0)
+          return false
+        const scale =
+          units?.mode === 1
+            ? p.wheelLineHeightPx
+            : units?.mode === 2
+              ? units.pageHeight
+              : 1
+        const next = panBy(host.getViewport(), {
+          x: -(units?.deltaX ?? 0) * scale,
+          y: -deltaY * scale
+        })
+        if (viewportChanged(next)) {
+          holdWheelMotion()
+          host.setViewport(next)
+          if (!disposed) options.onViewportChange?.(host.getViewport())
+        }
+        // Consume the event at a camera limit too, so the page stays put.
+        return true
+      }
       if (!p.zoom) return false
       const held =
         pointers.size === 1 ? pointers.values().next().value : undefined
@@ -2012,9 +2050,7 @@ export function createGraphInputController<N, E>(
                 : p.wheelZoomSensitivity
             }).viewport
       if (viewportChanged(next)) {
-        releaseWheel ??= host.acquireMotion?.('wheel')
-        if (wheelIdle !== null) clearTimeout(wheelIdle)
-        wheelIdle = setTimeout(endWheelMotion, 120)
+        holdWheelMotion()
       }
       const revision = gestureRevision
       zoomViewport(next)

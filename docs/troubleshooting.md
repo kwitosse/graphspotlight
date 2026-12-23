@@ -103,11 +103,12 @@ layout is no longer used.
 
 ## React reloads or relayouts unexpectedly
 
-Do not create `graph`, `layout`, `theme`, `interactionStyles`, or
-`rendererFactory` objects inline when they are logically unchanged. Define
-static values outside the component or memoize state-derived values. A changed
-graph reference is a data update; a changed layout, theme, interaction-style,
-or renderer-factory reference rebuilds the runtime.
+Do not create `graph`, `rendererFactory`, your own layouts or layouts with
+callbacks inline. Define static values outside the component or memoize
+state-derived values. A new `graph` object is a data update, and a new
+`rendererFactory` rebuilds the runtime. Built-in layouts without callbacks run
+again only when their options change. A new `theme` or `interactionStyles` object
+only restyles the graph.
 
 For filters and incremental data changes, consider
 `graphUpdatePolicy="preserve"`. The default is `relayout`.

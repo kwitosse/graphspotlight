@@ -94,7 +94,7 @@ npm install @graphspotlight/react @graphspotlight/layouts @graphspotlight/engine
 - **State.** Positions and selection live in the graph view, not in your
   `nodes` array. Read positions from the engine's
   [snapshot](../concepts/graph-data.md#json-and-snapshots) before you save them.
-- **Stable props.** Keep `layout` and `styleRules` outside the component or
+- **Stable props.** Keep `graph` and `styleRules` outside the component or
   memoize them, as you do with `nodeTypes`.
 - **Look.** Nodes are circles with the label below. Set `shape` to
   `rounded-rect` for boxes. CSS classes on nodes have no effect.

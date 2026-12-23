@@ -5,7 +5,7 @@ import { createHierarchicalLayout } from '@graphspotlight/layouts'
 import { describe, graph } from './graph'
 import './style.css'
 
-// Keep the layout outside the component so that a render does not restart it.
+// The layout runs again only when its options change.
 const layout = createHierarchicalLayout()
 
 function App() {

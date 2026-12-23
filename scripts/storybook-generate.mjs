@@ -614,6 +614,50 @@ targets.push({
     test: 'graph-item-list.spec.ts'
   })
 })
+targets.push({
+  relative: 'apps/storybook/src/recipes/hover-and-wheel.tsx',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'hover-and-wheel--hover-and-wheel',
+    kind: 'recipe',
+    task: 'explore',
+    title: 'Tooltip, neighbors and mouse wheel in React',
+    description:
+      'Show a tooltip, highlight neighbors on hover and choose what the wheel does.',
+    search:
+      'React tooltip highlightNeighbors cursorFeedback wheelAction page scroll trackpad pan hover inline layout theme',
+    test: 'hover-and-wheel.spec.ts'
+  })
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/layout-changes.tsx',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'hover-and-wheel--when-layouts-run-again',
+    kind: 'recipe',
+    task: 'layout',
+    title: 'When a layout runs again',
+    description: 'See which layout changes rearrange a graph in React or Vue.',
+    search:
+      'layout inline options configurationKey isSameLayoutConfiguration rerun rerender useMemo custom layout',
+    test: 'hover-and-wheel.spec.ts'
+  })
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/hover-adapter.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'hover-and-wheel--hover-adapter',
+    kind: 'recipe',
+    task: 'integration',
+    title: 'Hover feedback with your own event handling',
+    description:
+      'Reuse the tooltip, cursor and neighbor highlight in your own framework binding.',
+    search:
+      'custom binding createGraphHoverEffects handleGraphWheel setTheme setLayout isSameLayoutConfiguration tooltip hook vanilla',
+    test: 'hover-and-wheel.spec.ts'
+  })
+})
 const forceFallback = claim({
   id: 'force-fallback--gpu-node-budget',
   kind: 'recipe',

@@ -37,8 +37,8 @@ pnpm exec vite examples/react/first-graph \
 
 ## 2. Render a graph
 
-Keep the graph and layout objects stable. `Graph` treats a new graph reference
-as a data update and a new layout reference as a runtime configuration change.
+Keep the graph object stable. `Graph` treats a new graph reference as a data
+update. A built-in layout runs again only when its options change.
 Defining static values outside the component is the simplest safe pattern.
 
 These snippets come directly from the runnable tutorial, so no copying is
@@ -114,7 +114,7 @@ check the container height and browser console; see
 ## Data that changes during rendering
 
 Use `useMemo` when graph or layout values depend on state. Stable identity
-prevents an unrelated render from reloading data or rebuilding the runtime.
+prevents an unrelated render from reloading data or running a layout again.
 
 ```tsx
 import * as React from 'react'

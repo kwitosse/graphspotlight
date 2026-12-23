@@ -56,7 +56,6 @@ import {
   contextMenuEventFromPick,
   isGraphInputTarget,
   isGraphKeyTarget,
-  isGraphWheelTarget,
   handleGraphPointerDown,
   isGraphGestureEscape,
   clickEventFromPick,
@@ -69,6 +68,10 @@ import {
   interactionsPackageName,
   selectionToInteractionRenderState,
   updateHoverFromPick,
+  createGraphHoverEffects,
+  handleGraphWheel,
+  type GraphHoverEffects,
+  type NeighborhoodHighlightMode,
   type GraphInputController,
   type GraphContextMenuEvent as InteractionContextMenuEvent,
   type GraphInputDragEvent,
@@ -88,7 +91,10 @@ import {
   type SelectionStateInput
 } from '@graphspotlight/interactions'
 import type { GraphLayout } from '@graphspotlight/layouts'
-import { layoutsPackageName } from '@graphspotlight/layouts/runtime'
+import {
+  isSameLayoutConfiguration,
+  layoutsPackageName
+} from '@graphspotlight/layouts/runtime'
 import {
   CanvasGraphRenderer,
   SlimCanvasGraphRenderer,
@@ -112,6 +118,15 @@ import {
   type ViewportState,
   type WorldPoint
 } from '@graphspotlight/renderer'
+
+import {
+  createTooltipStore,
+  GraphTooltip,
+  type GraphTooltipRender,
+  type TooltipStore
+} from './tooltip.js'
+export type { GraphTooltipRender } from './tooltip.js'
+export type { GraphTooltipItem } from '@graphspotlight/interactions'
 
 export const reactPackageName = '@graphspotlight/react'
 
@@ -222,8 +237,11 @@ export interface GraphProps<NodeData = unknown, EdgeData = unknown> {
   /**
    * Positions the nodes. When omitted and no node has a position, a force
    * layout arranges the graph so that nodes do not stack at the origin.
-   * Pass `null` to leave placement to the application. Create the layout
-   * outside the component or with `useMemo`.
+   * Pass `null` to leave placement to the application.
+   *
+   * A built-in layout with unchanged options keeps the current arrangement, so
+   * `layout={createForceLayout()}` is safe inline. Memoize layouts that take
+   * callbacks: a new callback counts as a new layout and runs again.
    */
   readonly layout?: GraphLayout<FromGraph<NodeData>, FromGraph<EdgeData>> | null
   readonly layoutOptions?: GraphEngineLayoutOptions
@@ -234,11 +252,7 @@ export interface GraphProps<NodeData = unknown, EdgeData = unknown> {
    * `viewport` or `defaultViewport` always wins there.
    */
   readonly fitToViewOnLayout?: boolean | GraphEngineFitOptions
-  /**
-   * Colors and fonts, for example `GRAPHORA_DARK_THEME` from
-   * `@graphspotlight/renderer`. Set `graphUpdatePolicy="preserve"` to keep the
-   * camera and positions when it changes.
-   */
+  /** Changing the theme restyles the graph and keeps positions and camera. */
   readonly theme?: RenderThemeInput
   /**
    * Styles nodes, edges and labels from their data. Changes apply in place.
@@ -264,6 +278,21 @@ export interface GraphProps<NodeData = unknown, EdgeData = unknown> {
   readonly selection?: GraphSelectionInput
   readonly defaultSelection?: GraphSelectionInput
   readonly interactive?: boolean | GraphInteractionOptions
+  /**
+   * Show a pointer over nodes and edges and a grabbing cursor while panning.
+   * Defaults to true unless `style.cursor` is set.
+   */
+  readonly cursorFeedback?: boolean
+  /**
+   * Highlight the neighbors of the hovered node and dim everything else.
+   * `true` uses direct neighbors in both directions.
+   */
+  readonly highlightNeighbors?: boolean | NeighborhoodHighlightMode
+  /**
+   * Show a tooltip over the hovered node or edge. `true` shows its label. A
+   * function returns your own content, or null for no tooltip.
+   */
+  readonly tooltip?: boolean | GraphTooltipRender<NodeData, EdgeData>
   /** Focus the graph without scrolling when it accepts a pointer down. Defaults to true. */
   readonly focusOnPointerDown?: boolean
   /** Custom visuals for the default Canvas renderer. */
@@ -376,10 +405,19 @@ interface Runtime<NodeData, EdgeData> {
   }
   input: GraphInputController
   presentation: GraphPresentation<NodeData, EdgeData>
-  /** The latest layout run for the props. */
-  layoutRun?: { replaced: boolean }
   /** Shared by all runtimes of one component. */
   readonly initialLayout: { started: boolean }
+  hoverEffects: GraphHoverEffects<NodeData, EdgeData>
+  /** Props the engine currently reflects. */
+  layout: GraphProps<NodeData, EdgeData>['layout']
+  theme: RenderThemeInput | undefined
+  interactionStyles: InteractionStyleInput | undefined
+  interactionStyleMode: InteractionStyleMode | undefined
+  /** Identifies the pending layout run started for the props. */
+  layoutRun: object | null
+  readonly onLayoutSettled: (
+    layout: GraphProps<NodeData, EdgeData>['layout']
+  ) => void
   sourceUpdates?: GraphSourceUpdates<NodeData, EdgeData>
   /** Set when the graph's own positions decide the first camera. */
   framing?: { readonly pending: boolean }
@@ -397,6 +435,7 @@ const DEFAULT_INTERACTION_OPTIONS: ResolvedInteractionOptions = Object.freeze({
   dragGraphUpdate: 'cancel',
   pan: true,
   zoom: true,
+  wheelAction: 'zoom',
   wheelZoomSensitivity: 0.002,
   wheelZoomDuringGesture: false,
   wheelLineHeightPx: 16,
@@ -436,15 +475,20 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
   const lastGraphRef = React.useRef<RawGraph<NodeData, EdgeData> | null>(null)
   const positionMemoryRef = React.useRef<GraphPositionMemory | null>(null)
   const retiredSelectionRef = React.useRef<{
-    props: GraphProps<NodeData, EdgeData>
     graph: RawGraph<NodeData, EdgeData> | null
     selection: SelectionState
   } | null>(null)
   const initialLayoutRef = React.useRef({ started: false })
   const preservedViewportRef = React.useRef<ViewportState | null>(null)
-  const previousLayoutRef = React.useRef<
-    GraphLayout<NodeData, EdgeData> | null | undefined
-  >(undefined)
+  // The last layout that finished. A run cut short by a remount starts again.
+  const settledLayoutRef = React.useRef<{
+    layout: GraphProps<NodeData, EdgeData>['layout']
+  } | null>(null)
+  const tooltipStoreRef = React.useRef<TooltipStore<NodeData, EdgeData> | null>(
+    null
+  )
+  tooltipStoreRef.current ??= createTooltipStore()
+  const tooltipStore = tooltipStoreRef.current
 
   if (positionMemoryRef.current === null) {
     positionMemoryRef.current = createGraphPositionMemory()
@@ -475,18 +519,11 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
     const retired = retiredSelectionRef.current
     retiredSelectionRef.current = null
     const preserveUpdates = props.graphUpdatePolicy === 'preserve'
-    const appearanceChanged =
-      preserveUpdates &&
-      retired !== null &&
-      retired.graph === props.graph &&
-      retired.props.layout === props.layout &&
-      retired.props.rendererFactory === props.rendererFactory &&
-      (retired.props.theme !== props.theme ||
-        retired.props.interactionStyles !== props.interactionStyles ||
-        retired.props.interactionStyleMode !== props.interactionStyleMode)
+    const keepSelection =
+      preserveUpdates && retired !== null && retired.graph === props.graph
     const initialSelection = createSelectionState(
       props.selection ??
-        (appearanceChanged ? retired.selection : props.defaultSelection)
+        (keepSelection ? retired.selection : props.defaultSelection)
     )
     const renderer =
       props.rendererFactory?.() ??
@@ -538,7 +575,32 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
       hover: createHoverState(),
       input: null as unknown as GraphInputController,
       presentation: presentationProps(props),
-      initialLayout: initialLayoutRef.current
+      initialLayout: initialLayoutRef.current,
+      hoverEffects: createGraphHoverEffects(
+        container,
+        engine,
+        () => {
+          const current = latestPropsRef.current
+          return {
+            cursorFeedback:
+              current.cursorFeedback ?? current.style?.cursor === undefined,
+            highlightNeighbors: current.highlightNeighbors,
+            tooltip: Boolean(current.tooltip)
+          }
+        },
+        {
+          onTooltip: (item) =>
+            tooltipStore.set(item && { item, graph: engine.viewSnapshot() })
+        }
+      ),
+      layout: props.layout,
+      theme: props.theme,
+      interactionStyles: props.interactionStyles,
+      interactionStyleMode: props.interactionStyleMode,
+      layoutRun: null,
+      onLayoutSettled: (layout) => {
+        settledLayoutRef.current = { layout }
+      }
     }
     const graphCleanup = engine.onAny((event) => {
       latestPropsRef.current.onGraphEvent?.(event)
@@ -576,14 +638,13 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
       if (runtimeRef.current === runtime) {
         if (!hostDestroyed) {
           retiredSelectionRef.current = {
-            props,
             graph: lastGraphRef.current,
             selection: runtime.selection
           }
         }
         runtimeRef.current = null
         lastGraphRef.current = null
-        if (hostDestroyed) previousLayoutRef.current = undefined
+        if (hostDestroyed) settledLayoutRef.current = null
       }
       const errors: unknown[] = []
       const release = (cleanup: () => void) => {
@@ -608,6 +669,7 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
       release(offDestroy)
       release(removeWheel)
       release(() => runtime.input.dispose({ hostDestroyed }))
+      release(() => runtime.hoverEffects.dispose())
       release(graphCleanup)
       graphRuntimeProps.delete(runtime)
       if (!hostDestroyed) release(() => runtime.engine.destroy())
@@ -632,9 +694,13 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
         )
       }
       if (runtime.active) {
-        const layoutChanged = previousLayoutRef.current !== props.layout
-        previousLayoutRef.current = props.layout
-        if (!preserveUpdates || layoutChanged || firstLayout) {
+        const settled = settledLayoutRef.current
+        if (
+          !preserveUpdates ||
+          firstLayout ||
+          settled === null ||
+          !isSameLayoutConfiguration(settled.layout, props.layout)
+        ) {
           void runLayoutForProps(runtime, latestPropsRef.current)
         }
       }
@@ -643,13 +709,42 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
     }
 
     return () => retireRuntime(false)
-  }, [
-    props.rendererFactory,
-    props.layout,
-    props.theme,
-    props.interactionStyles,
-    props.interactionStyleMode
-  ])
+  }, [props.rendererFactory])
+
+  React.useEffect(() => {
+    const runtime = runtimeRef.current
+    if (runtime === null || runtime.theme === props.theme) return
+    runtime.theme = props.theme
+    try {
+      if (runtime.engine.setTheme(props.theme) && runtime.layoutRun !== null) {
+        // The pending run may have measured the old node sizes.
+        cancelLayoutForProps(runtime)
+        void runLayoutForProps(runtime, latestPropsRef.current)
+      }
+    } catch (error) {
+      handleError(error, latestPropsRef.current)
+    }
+  }, [props.theme])
+
+  React.useEffect(() => {
+    const runtime = runtimeRef.current
+    if (
+      runtime === null ||
+      (runtime.interactionStyles === props.interactionStyles &&
+        runtime.interactionStyleMode === props.interactionStyleMode)
+    )
+      return
+    runtime.interactionStyles = props.interactionStyles
+    runtime.interactionStyleMode = props.interactionStyleMode
+    try {
+      runtime.engine.setInteractionStyles(
+        props.interactionStyles ?? {},
+        props.interactionStyleMode
+      )
+    } catch (error) {
+      handleError(error, latestPropsRef.current)
+    }
+  }, [props.interactionStyles, props.interactionStyleMode])
 
   React.useEffect(() => {
     const runtime = runtimeRef.current
@@ -672,19 +767,28 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
     const runtime = runtimeRef.current
 
     if (runtime === null) return
-    if (lastGraphRef.current === props.graph) {
-      runtime.sourceUpdates?.discardPending()
-      return
-    }
+    const preserve = props.graphUpdatePolicy === 'preserve'
+    const graphChanged = lastGraphRef.current !== props.graph
+    const layoutChanged = !isSameLayoutConfiguration(
+      runtime.layout,
+      props.layout
+    )
     try {
-      const preserve = props.graphUpdatePolicy === 'preserve'
-      runtime.positionMemory.capture(runtime.engine.snapshot())
-      const firstLayout = awaitsFirstLayout(
-        runtime.positionMemory,
-        props.graph,
-        props.layout
-      )
-      if (runtime.presentation.viewFilters !== props.viewFilters) {
+      if (runtime.layout !== props.layout) {
+        runtime.layout = props.layout
+        runtime.engine.setLayout(props.layout ?? undefined)
+      }
+      if (layoutChanged) cancelLayoutForProps(runtime)
+      if (!graphChanged) runtime.sourceUpdates?.discardPending()
+      if (graphChanged)
+        runtime.positionMemory.capture(runtime.engine.snapshot())
+      const firstLayout =
+        graphChanged &&
+        awaitsFirstLayout(runtime.positionMemory, props.graph, props.layout)
+      if (
+        graphChanged &&
+        runtime.presentation.viewFilters !== props.viewFilters
+      ) {
         // Never run the old filters on the new graph, or the reverse.
         runtime.engine.setViewFilters([])
         runtime.presentation = {
@@ -692,20 +796,25 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
           viewFilters: undefined
         }
       }
-      const updated = runtime.sourceUpdates?.updateGraph(
-        props.graph,
-        preserve ? 'preserve' : 'replace'
-      )
+      // A new layout starts from the source graph, like a new graph does.
+      const updated =
+        graphChanged || (layoutChanged && !preserve)
+          ? runtime.sourceUpdates?.updateGraph(
+              props.graph,
+              preserve ? 'preserve' : 'replace'
+            )
+          : undefined
       // The new graph ends this run. That is not a failure to report.
-      if (updated === 'applied' && runtime.layoutRun)
-        runtime.layoutRun.replaced = true
-      const runsLayout = (!preserve || firstLayout) && updated === 'applied'
-      updatePresentation(runtime, latestPropsRef.current, !runsLayout)
+      if (updated === 'applied') runtime.layoutRun = null
+      const runsLayout =
+        layoutChanged || ((!preserve || firstLayout) && updated === 'applied')
+      if (graphChanged || layoutChanged)
+        updatePresentation(runtime, latestPropsRef.current, !runsLayout)
       if (runsLayout) void runLayoutForProps(runtime, latestPropsRef.current)
     } catch (error) {
       handleError(error, latestPropsRef.current)
     }
-  }, [props.graph, props.graphUpdatePolicy])
+  }, [props.graph, props.graphUpdatePolicy, props.layout])
 
   React.useEffect(() => {
     const runtime = runtimeRef.current
@@ -782,14 +891,7 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
       if (itemListRef.current === handle) itemListRef.current = null
       handle()
     }
-  }, [
-    hasItemList,
-    props.rendererFactory,
-    props.layout,
-    props.theme,
-    props.interactionStyles,
-    props.interactionStyleMode
-  ])
+  }, [hasItemList, props.rendererFactory])
 
   React.useEffect(() => {
     if (runtimeRef.current) itemListRef.current?.update(props.itemList)
@@ -838,7 +940,7 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
   const handlePointerLeave = () => runtimeRef.current?.input.pointerLeave()
 
   const inputPolicy = resolveInteractionOptions(props.interactive)
-  return React.createElement('div', {
+  const surface = {
     ref: containerRef,
     role: props.role ?? (hasItemList ? 'group' : 'img'),
     'aria-label': props.ariaLabel ?? 'Graph visualization',
@@ -923,7 +1025,17 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
         event.stopPropagation()
       }
     }
-  })
+  }
+  return React.createElement(
+    'div',
+    surface,
+    props.tooltip
+      ? React.createElement(GraphTooltip<NodeData, EdgeData>, {
+          store: tooltipStore,
+          render: props.tooltip
+        })
+      : null
+  )
 }
 
 // The pure annotations let bundlers drop the component an app does not import,
@@ -1118,9 +1230,12 @@ async function runLayoutForProps<NodeData, EdgeData>(
   props: GraphProps<NodeData, EdgeData>,
   revealed = false
 ): Promise<void> {
-  if (props.layout === null) return
+  if (props.layout === null) {
+    runtime.onLayoutSettled(null)
+    return
+  }
 
-  const run = { replaced: false }
+  const run = {}
   runtime.layoutRun = run
   const { initialLayout } = runtime
   const rearrange = initialLayout.started
@@ -1134,18 +1249,31 @@ async function runLayoutForProps<NodeData, EdgeData>(
         ...layoutOptionsForProps(props),
         rearrange: revealed && rearrange
       })
-      if (job === undefined) return
-      initialLayout.started = true
-      await job.finished
+      if (job !== undefined) {
+        initialLayout.started = true
+        await job.finished
+      }
     } else {
       await runtime.engine.runLayout(layoutOptionsForProps(props))
     }
     if (!runtime.active) return
     runtime.positionMemory.capture(runtime.engine.snapshot())
+    if (runtime.layoutRun === run) runtime.onLayoutSettled(props.layout)
   } catch (error) {
-    if (runtime.active && !run.replaced)
+    // A newer run for changed props replaced this one on purpose.
+    if (runtime.active && runtime.layoutRun === run)
       handleError(error, latestProps(runtime))
+  } finally {
+    if (runtime.layoutRun === run) runtime.layoutRun = null
   }
+}
+
+function cancelLayoutForProps<NodeData, EdgeData>(
+  runtime: Runtime<NodeData, EdgeData>
+): void {
+  if (runtime.layoutRun === null) return
+  runtime.layoutRun = null
+  runtime.engine.cancelPositionWork()
 }
 
 function presentationProps<NodeData, EdgeData>(
@@ -1168,7 +1296,6 @@ function updatePresentation<NodeData, EdgeData>(
     runtime.presentation
   )
   if (needsLayout && mayRunLayout) {
-    if (runtime.layoutRun) runtime.layoutRun.replaced = true
     void runLayoutForProps(runtime, props, true)
   }
   for (const error of errors) handleError(error, props)
@@ -1191,21 +1318,7 @@ function listenRuntimeWheel(
   input: GraphInputController,
   surface: HTMLDivElement
 ): () => void {
-  const wheel = (event: WheelEvent) => {
-    if (event.defaultPrevented || !isGraphWheelTarget(surface, event.target))
-      return
-    const mode = event.deltaMode
-    const bounds = surface.getBoundingClientRect()
-    if (
-      input.wheel(
-        { x: event.clientX - bounds.left, y: event.clientY - bounds.top },
-        event.deltaY,
-        event.ctrlKey,
-        { mode, pageHeight: surface.clientHeight }
-      )
-    )
-      event.preventDefault()
-  }
+  const wheel = (event: WheelEvent) => handleGraphWheel(surface, input, event)
   surface.addEventListener('wheel', wheel, { passive: false })
   return () => surface.removeEventListener('wheel', wheel)
 }
@@ -1251,8 +1364,12 @@ function createRuntimeInput<N, E>(
         runtime.sourceUpdates?.captureReleased()
       }
     },
-    onViewportChange: (viewport) =>
-      latestProps(runtime).onViewportChange?.(viewport),
+    onViewportChange(viewport) {
+      runtime.hoverEffects.hideTooltip()
+      latestProps(runtime).onViewportChange?.(viewport)
+    },
+    onPanLifecycle: (event) =>
+      runtime.hoverEffects.pan(event.phase === 'started'),
     get onDoubleClickZoomLifecycle() {
       return latestProps(runtime).onDoubleClickZoomLifecycle
     },
@@ -1323,6 +1440,7 @@ function updateRuntimeHover<NodeData, EdgeData>(
   const update = updateHoverFromPick(runtime.hover, pick)
 
   runtime.hover = update.state
+  runtime.hoverEffects.hover(pick)
   latestProps(runtime).onHoverChange?.(hoverTargetFromPick(pick))
 }
 

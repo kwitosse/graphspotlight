@@ -38,10 +38,9 @@ const engine = createGraphEngine({ graph, renderer, layout, viewport, theme })
 ```
 
 `GRAPHORA_LIGHT_THEME` and `GRAPHORA_DARK_THEME` are immutable presets exported
-by `@graphspotlight/renderer`. There is no runtime theme setter; replace the owning
-engine or pass another `theme` prop when the theme changes. The components rebuild the
-view for a new theme. Add `graphUpdatePolicy="preserve"` to keep the camera and
-the node positions.
+by `@graphspotlight/renderer`. To change the theme later, call `engine.setTheme(theme)`
+or pass another `theme` prop in React or Vue. The camera and the node positions stay
+as they are.
 
 ## Apply ordered rules without changing graph data
 

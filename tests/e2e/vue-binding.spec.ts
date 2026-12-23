@@ -38,10 +38,10 @@ test('Vue binding mounts, updates, selects, resizes and disposes one engine', as
   await expect(status).toHaveAttribute('data-ready', '1')
   await expect(status).toHaveAttribute('data-destroyed', '0')
 
-  // Theme changes recreate the engine and destroy the previous one.
+  // Theme changes restyle the mounted engine.
   await page.getByRole('button', { name: 'Toggle theme' }).click()
-  await expect(status).toHaveAttribute('data-ready', '2')
-  await expect(status).toHaveAttribute('data-destroyed', '1')
+  await expect(status).toHaveAttribute('data-ready', '1')
+  await expect(status).toHaveAttribute('data-destroyed', '0')
   await expect(status).toHaveAttribute('data-nodes', '5')
   await expect(surface.locator('canvas')).toHaveCount(1)
   await expect(status).toContainText('Selected: model')
@@ -59,11 +59,11 @@ test('Vue binding mounts, updates, selects, resizes and disposes one engine', as
 
   // Unmount tears the engine down and leaves no canvas behind.
   await page.getByRole('button', { name: 'Unmount graph' }).click()
-  await expect(status).toHaveAttribute('data-destroyed', '2')
+  await expect(status).toHaveAttribute('data-destroyed', '1')
   await expect(page.locator('canvas')).toHaveCount(0)
   await expect(status).toHaveAttribute('data-nodes', '0')
   await page.getByRole('button', { name: 'Mount graph' }).click()
-  await expect(status).toHaveAttribute('data-ready', '3')
+  await expect(status).toHaveAttribute('data-ready', '2')
   await expect(status).toHaveAttribute('data-nodes', '5')
   await expect(page.locator('canvas')).toHaveCount(1)
   expect(errors).toEqual([])

@@ -5,6 +5,7 @@ import {
   createLocalInsertionLayout,
   DEFAULT_LOCAL_INSERTION_LIMITS,
   freezeLayoutGeometrySnapshot,
+  isSameLayoutConfiguration,
   layoutsPackageName,
   LocalInsertionFailure,
   resolveObstacleRouterOptions,
@@ -17,6 +18,7 @@ it('exports the same startup helpers as the root entry', () => {
   expect(freezeLayoutGeometrySnapshot).toBe(
     layouts.freezeLayoutGeometrySnapshot
   )
+  expect(isSameLayoutConfiguration).toBe(layouts.isSameLayoutConfiguration)
   expect(layoutsPackageName).toBe(layouts.layoutsPackageName)
   expect(resolveObstacleRouterOptions).toBe(
     layouts.resolveObstacleRouterOptions

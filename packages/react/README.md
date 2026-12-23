@@ -257,6 +257,25 @@ subscribes or invokes extension factories. Supply matching initial state for
 hydration. The callback example (`examples/react/callbacks/`)
 demonstrates both hooks under StrictMode.
 
+## Hover and mouse wheel
+
+```tsx
+<Graph
+  graph={graph}
+  tooltip
+  highlightNeighbors
+  interactive={{ wheelAction: 'page' }}
+/>
+```
+
+`tooltip` shows the label of the hovered node or edge, or your own content from a
+function. `highlightNeighbors` highlights connected nodes. `wheelAction` lets the
+mouse wheel zoom, move the graph (`'pan'`) or scroll the page (`'page'`).
+
+A new `theme` or `layout` keeps zoom, selection and the mounted graph. Built-in
+layouts run again only when their options change. Memoize layouts that take
+functions.
+
 ## Supported versions and render cost
 
 Checked with installed packages on 2026-11-27:

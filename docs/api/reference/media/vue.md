@@ -121,13 +121,12 @@ PNG export.
 - **Prop updates:** a new `graph` reference is loaded into the same engine and
   re-laid out (`graphUpdatePolicy: 'preserve'` arranges and fits only the
   first data, then keeps positions and viewport and places new nodes next to
-  their neighbors). `viewport`, `selection`, `highlight`, `styleRules`,
-  `edgeAnchors` and `viewFilters` update in place.
-- **Recreation:** `layout`, `theme`, `interactionStyles`, `interactionStyleMode`
-  and `rendererFactory`
-  have no live engine setter, so a new reference recreates the engine, exactly
-  as in React. Keep these references stable (module scope, `shallowRef`,
-  `computed`) to avoid needless recreation.
+  their neighbors). All other props except `rendererFactory` update in place, so
+  zoom, selection and moved nodes stay. A built-in layout runs again only when
+  its options change. See
+  [change the layout or theme](react.md#change-the-layout-or-theme).
+- **Recreation:** a new `rendererFactory` recreates the engine, exactly as in
+  React. Keep its reference stable.
 - **Resize:** the engine's own `ResizeObserver` follows the host size.
 - **Dispose:** unmounting removes every DOM listener and destroys the engine. If
   application code destroys the engine directly, the component releases its
@@ -139,7 +138,9 @@ Props mirror the React `GraphProps` without the callback props: `graph`,
 `graphUpdatePolicy`, `layout`, `layoutOptions`, `fitToViewOnLayout`, `theme`,
 `interactionStyles`, `interactionStyleMode`, `styleRules`, `edgeAnchors`,
 `viewFilters`, `highlight`, `viewport`, `defaultViewport`, `selection`,
-`defaultSelection`, `interactive`, `rendererFactory` and `ariaLabel`.
+`defaultSelection`, `interactive`, `cursorFeedback`, `highlightNeighbors`,
+`tooltip`, `rendererFactory` and `ariaLabel`. A `tooltip` function returns text
+or a DOM element.
 
 Callbacks become Vue events: `ready`, `graph-event`, `viewport-change`,
 `update:selection` (for `v-model:selection`), `selection-change`,
