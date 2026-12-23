@@ -36,8 +36,8 @@ Not on npm yet.
   `centerOnNode` and `exportImage`.
 - **Hover:** `tooltip` shows details for a node or edge, and `highlightNeighbors`
   emphasizes its surroundings. Both also follow keyboard focus in the item list.
-- **Mouse wheel:** `interactive={{ wheelAction: 'pan' }}` pans, and `'page'`
-  leaves the wheel to the page. The default stays `'zoom'`.
+- **Mouse wheel:** with `wheelAction: 'pan'` in `interactive`, the wheel pans.
+  `'page'` leaves it to the page, and `'zoom'` stays the default.
 - **Edges:** the shapes `curve-horizontal` and `curve-vertical` leave and enter
   nodes at their sides.
 - **Smaller download:** `SlimGraph` leaves out export, edge flow, style
