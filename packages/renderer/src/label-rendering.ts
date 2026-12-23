@@ -84,14 +84,14 @@ export interface NodeLabelPresentationOptions {
   /**
    * Total width in CSS pixels of the background-colored text halo that keeps
    * edges and outlines from running through glyphs. `0` disables it. Defaults
-   * to `max(2, fontSize / 5)` on node labels and `max(3, fontSize / 3)` on edge labels.
+   * to `max(4, fontSize / 2.4)` on node labels and `max(3, fontSize / 3)` on edge labels.
    */
   readonly haloWidth?: number
   /**
    * CSS-pixel gap between a node's outer stroke edge and its default
    * below-node label in `all`/`automatic` modes. Reserve room here for
    * application selection/focus rings. `placement` mode uses `placementGap`.
-   * Default: `max(5, fontSize * 0.4)`.
+   * Default: `max(6, fontSize * 0.75)`.
    */
   readonly nodeGap?: number
   /** Scale node label font sizes with node size; `true` uses the defaults. */
@@ -150,9 +150,12 @@ export function defaultNodeLabelMinZoom(
   return mode === undefined ? 0.35 : 0.65
 }
 
-const NODE_LABEL_HALO = { minimum: 2, divisor: 5 }
+// Wide enough to close word gaps, so an edge behind a label never shows
+// between its letters.
+const NODE_LABEL_HALO = { minimum: 4, divisor: 2.4 }
 const EDGE_LABEL_HALO = { minimum: 3, divisor: 3 }
-const NODE_LABEL_GAP = { minimum: 5, fontScale: 0.4 }
+// Leaves an arrowhead visible between its node and the label below.
+const NODE_LABEL_GAP = { minimum: 6, fontScale: 0.75 }
 
 function isVisibleLabel(
   label: RenderLabel,

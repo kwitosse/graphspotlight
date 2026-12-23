@@ -56,7 +56,7 @@ describe('node label readability', () => {
     const base = only(snapshot(10, 4, 2))
     const anchorTop =
       base.screenPoint.y - base.textLayout.nodeAnchorOffset - 100
-    const gap = Math.max(5, DEFAULT_RENDER_THEME.label.fontSize * 0.4)
+    const gap = Math.max(6, DEFAULT_RENDER_THEME.label.fontSize * 0.75)
     expect(anchorTop).toBeCloseTo(20 + 2 + gap)
     const reserved = only(snapshot(10, 4, 2), { nodeGap: 12 })
     expect(reserved.screenPoint.y - base.screenPoint.y).toBeCloseTo(12 - gap)
@@ -78,7 +78,7 @@ describe('node label readability', () => {
     ).toEqual(['node:a'])
   })
 
-  it('gives edge labels more clearance over paths while keeping an explicit halo override', () => {
+  it('closes word gaps over edges while keeping an explicit halo override', () => {
     const graph = snapshot()
     const label = graph.labels[0]!
     const edgeGraph: RenderSnapshot = {
@@ -93,7 +93,7 @@ describe('node label readability', () => {
         }
       ]
     }
-    expect(only(graph).haloWidth).toBeCloseTo(label.style.fontSize / 5)
+    expect(only(graph).haloWidth).toBeCloseTo(label.style.fontSize / 2.4)
     expect(only(edgeGraph).haloWidth).toBeCloseTo(label.style.fontSize / 3)
     expect(only(edgeGraph, { haloWidth: 0 }).haloWidth).toBe(0)
     expect(only(snapshot(), { haloWidth: 6 }).haloWidth).toBe(6)

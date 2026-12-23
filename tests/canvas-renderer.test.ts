@@ -1361,7 +1361,7 @@ describe('CanvasGraphRenderer', () => {
         { type: 'moveTo', x: 150, y: 100 },
         { type: 'lineTo', x: 170, y: 100 },
         { type: 'arc', x: 150, y: 100, radius: 20 },
-        { type: 'fillText', text: 'Alpha', x: 150, y: 125.5 },
+        { type: 'fillText', text: 'Alpha', x: 150, y: 129.5 },
         { type: 'fillText', text: 'connects', x: 160, y: 100 }
       ])
     )
@@ -2096,7 +2096,7 @@ describe('CanvasGraphRenderer', () => {
     renderer.render(snapshot)
     expect(
       context.commands.filter((command) => command.type === 'fillText')
-    ).toEqual([{ type: 'fillText', text: 'AAAA', x: 150, y: 125.5 }])
+    ).toEqual([{ type: 'fillText', text: 'AAAA', x: 150, y: 129.5 }])
   })
 })
 
