@@ -314,6 +314,12 @@ export interface GraphProps<NodeData = unknown, EdgeData = unknown> {
    * provides its own keyboard access.
    */
   readonly itemList?: boolean | GraphItemListOptions<NodeData, EdgeData>
+  /**
+   * Pass `0` with `itemList={false}` when your app handles keys on the graph,
+   * so that Tab reaches it. Without the list, the graph is otherwise a tab stop
+   * only for the keys that open the context menu.
+   */
+  readonly tabIndex?: number
   readonly onReady?: (api: GraphRef<NodeData, EdgeData>) => void
   readonly onGraphEvent?: (event: GraphEvent<NodeData, EdgeData>) => void
   readonly onViewportChange?: (viewport: ViewportState) => void
@@ -944,8 +950,9 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
     ref: containerRef,
     role: props.role ?? (hasItemList ? 'group' : 'img'),
     'aria-label': props.ariaLabel ?? 'Graph visualization',
-    // The item list is the tab stop. Presses and focus() still reach the graph.
-    tabIndex: hasItemList ? -1 : 0,
+    // The item list is the tab stop. Without it, only the menu keys work here.
+    // Presses and focus() reach the graph in every case.
+    tabIndex: props.tabIndex ?? (!hasItemList && props.onContextMenu ? 0 : -1),
     className: props.className,
     style: {
       touchAction:

@@ -78,7 +78,8 @@ Nodes without positions are arranged automatically. Three things to know:
 `<Graph>` contains a visually hidden list of its nodes and edges. It is one tab
 stop: arrow keys move the focus on the Canvas, Space and Enter select, and Shift
 with an arrow key moves a node. Translate its texts with `itemList`, or pass
-`itemList={false}` if your app has its own keyboard access. See
+`itemList={false}` if your app has its own keyboard access, and `tabIndex={0}` if
+its keys work while the graph has the focus. See
 [the built-in item list](../../docs/concepts/accessibility-and-input.md#built-in-item-list).
 
 ## Add a visible, searchable list
