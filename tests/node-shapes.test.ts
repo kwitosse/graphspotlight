@@ -290,6 +290,7 @@ describe('built-in shape registry', () => {
           moveTo: record,
           lineTo: record,
           arc: record,
+          quadraticCurveTo: record,
           closePath: () => {
             count += 1
           }

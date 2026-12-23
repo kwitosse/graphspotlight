@@ -36,7 +36,7 @@ import {
   type LabelTextLayout,
   type LabelTextMetrics
 } from './label-layout.js'
-import { nodeExtent } from './node-shapes.js'
+import { nodeExtent, nodeStrokeReach } from './node-shapes.js'
 import { worldToScreen, screenToWorld, type ScreenPoint } from './viewport.js'
 
 /**
@@ -782,10 +782,7 @@ export function resolveRenderLabelLayouts<NodeData, EdgeData>(
       if (!node.style.visible || node.style.opacity <= 0) continue
       const point = worldToScreen(snapshot.viewport, node.position)
       const size = nodeExtent(node)
-      const stroke =
-        (node.style.strokeWidth *
-          (node.style.shape === 'diamond' ? Math.SQRT2 : 1)) /
-        2
+      const stroke = (node.style.strokeWidth * nodeStrokeReach(node)) / 2
       const x = size.x * snapshot.viewport.zoom + stroke
       const y = size.y * snapshot.viewport.zoom + stroke
       if (

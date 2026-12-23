@@ -4,7 +4,7 @@ import {
   edgePathBounds,
   type EdgePathGeometry
 } from './edge-geometry.js'
-import { nodeExtent } from './node-shapes.js'
+import { nodeExtent, nodeStrokeReach } from './node-shapes.js'
 import { createScreenProjector, type ScreenPoint } from './viewport.js'
 import {
   type EdgeCrossingContext,
@@ -245,9 +245,7 @@ export function nodeScreenBounds(
 ): ScreenBounds {
   const extent = nodeExtent(node)
   const padding =
-    Math.max(0, node.style.strokeWidth / 2) *
-      (node.style.shape === 'diamond' ? Math.SQRT2 : 1) +
-    1
+    Math.max(0, node.style.strokeWidth / 2) * nodeStrokeReach(node) + 1
   return {
     minX: center.x - extent.x * zoom - padding,
     maxX: center.x + extent.x * zoom + padding,

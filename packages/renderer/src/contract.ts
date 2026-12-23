@@ -269,7 +269,21 @@ export interface ResolvedTheme {
   readonly label: ResolvedLabelStyle
 }
 
-export type BuiltInNodeShape = 'circle' | 'square' | 'diamond' | 'rounded-rect'
+/**
+ * `ellipse`, `pill`, `triangle`, `pentagon`, `hexagon` and `octagon` stretch to
+ * a node's own size, like `rounded-rect`.
+ */
+export type BuiltInNodeShape =
+  | 'circle'
+  | 'square'
+  | 'diamond'
+  | 'rounded-rect'
+  | 'ellipse'
+  | 'pill'
+  | 'triangle'
+  | 'pentagon'
+  | 'hexagon'
+  | 'octagon'
 /**
  * `curve` bends around the straight line between two nodes.
  * `curve-horizontal` leaves and enters nodes at their left and right sides,
