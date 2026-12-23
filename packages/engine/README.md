@@ -456,7 +456,8 @@ For groups inside groups, use `setViewGroups` with `createGroupBackgroundLayer`
 and `createGroupControlLayer`, which adds a button to each group. For trees,
 `createTreeCollapseFilter` hides everything below the given nodes, and
 `createTreeControlLayer` adds the buttons. `getTreeBranches` lists the nodes with
-children for your own controls. See
+children for your own controls. `createGraphStructure` combines all of this and
+keeps track of what is closed, and `attachGraphControls` adds zoom buttons. See
 [nested groups](../../docs/concepts/nested-groups.md#buttons-that-open-and-close).
 
 ## Resource-owning extensions

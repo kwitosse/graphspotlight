@@ -425,7 +425,7 @@ const graphEmits = {
  * destroys the engine on unmount. Only a new renderer factory recreates the
  * engine, matching `@graphspotlight/react`.
  */
-export const Graph = defineComponent({
+export const Graph = /* @__PURE__ */ defineComponent({
   name: 'GraphoraGraph',
   inheritAttrs: true,
   props: graphProps,

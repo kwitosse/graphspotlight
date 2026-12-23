@@ -26,8 +26,9 @@ This file holds the rules, two complete starters and copyable recipes for this v
 - To hide nodes, use `viewFilters` instead of a smaller `graph`. Hidden nodes
   come back in the same place.
 - In React, `GraphControls`, `GraphMinimap` and `GraphPanel` go inside `Graph`.
-  Groups are the `groups` prop, and `collapsible` opens and closes a tree. Vue,
-  Svelte and Angular do not have these.
+  Groups are the `groups` prop, and `collapsible` opens and closes a tree. Vue
+  and Svelte have the same names. Angular has `graphspotlight-controls`,
+  `graphspotlight-minimap` and `graphspotlight-panel`.
 - Node shapes are `circle`, `ellipse`, `square`, `rounded-rect`, `pill`,
   `diamond`, `triangle`, `pentagon`, `hexagon` and `octagon`.
 - Layouts are functions from `@graphspotlight/layouts`:
@@ -640,7 +641,11 @@ Use `collapsible="incoming"` and `createTreeLayout({ traversal: 'incoming' })`
 when edges point from child to parent. To keep the closed nodes in your state,
 pass `collapsedNodeIds` and `onCollapsedNodesChange`.
 
-Without React, hide the branches with a filter:
+`Graph` has the same props in
+[Vue](https://graphspotlight.dev/docs/concepts/vue.html#zoom-buttons-minimap-groups-and-trees) and in
+[Svelte and Angular](https://graphspotlight.dev/docs/concepts/svelte-angular.html#zoom-buttons-minimap-groups-and-trees).
+
+Without a component, hide the branches with a filter:
 
 ```ts
 import { createTreeCollapseFilter } from '@graphspotlight/engine'
@@ -685,8 +690,13 @@ function MapWithControls() {
 }
 ```
 
-`GraphPanel` places your own content in a corner. Without React, install
-[the minimap plugin](https://graphspotlight.dev/docs/concepts/minimap.html).
+`GraphPanel` places your own content in a corner. The same three parts exist for
+[Vue](https://graphspotlight.dev/docs/concepts/vue.html#zoom-buttons-minimap-groups-and-trees) and for
+[Svelte and Angular](https://graphspotlight.dev/docs/concepts/svelte-angular.html#zoom-buttons-minimap-groups-and-trees).
+
+Without a component, `attachGraphControls(element, engine)` from
+`@graphspotlight/engine` adds the zoom buttons to an element, and
+[the minimap plugin](https://graphspotlight.dev/docs/concepts/minimap.html) adds the overview.
 
 ### Load more data without moving the graph
 

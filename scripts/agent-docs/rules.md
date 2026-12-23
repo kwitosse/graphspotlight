@@ -20,8 +20,9 @@
 - To hide nodes, use `viewFilters` instead of a smaller `graph`. Hidden nodes
   come back in the same place.
 - In React, `GraphControls`, `GraphMinimap` and `GraphPanel` go inside `Graph`.
-  Groups are the `groups` prop, and `collapsible` opens and closes a tree. Vue,
-  Svelte and Angular do not have these.
+  Groups are the `groups` prop, and `collapsible` opens and closes a tree. Vue
+  and Svelte have the same names. Angular has `graphspotlight-controls`,
+  `graphspotlight-minimap` and `graphspotlight-panel`.
 - Node shapes are `circle`, `ellipse`, `square`, `rounded-rect`, `pill`,
   `diamond`, `triangle`, `pentagon`, `hexagon` and `octagon`.
 - Layouts are functions from `@graphspotlight/layouts`:

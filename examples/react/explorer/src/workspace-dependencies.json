@@ -1,7 +1,7 @@
 {
   "provenance": {
     "repository": "https://github.com/kwitosse/graphspotlight",
-    "revision": "sha256:1ce91a801f2c0b5070cf27c510ad0bd457ac16b7396ed48acad7980c5ad8564c",
+    "revision": "sha256:d15ee0d0c4bdf2e51610b92a9e55308440d4ef3eb1d559ef205f188bd69dd413",
     "license": "MIT",
     "licensePath": "LICENSE",
     "licenseSha256": "184b9a4a778f5003c2d1942a06944baee0ceab337ab54ae1d5073c16fd6499ab",
@@ -64,7 +64,7 @@
       "license": "MIT",
       "description": "GraphSpotlight: optional angular package",
       "manifestPath": "packages/angular/package.json",
-      "manifestSha256": "6fee7010b33b96f16d5dab4fab5883246c8b82546044605356a9de7787cad5a2"
+      "manifestSha256": "4786d0b7ba458247d15d6af074593ef14aa63d389d70855c5656f26cf7e7a3f6"
     },
     {
       "name": "@graphspotlight/core",
@@ -184,7 +184,7 @@
       "license": "MIT",
       "description": "GraphSpotlight: optional svelte package",
       "manifestPath": "packages/svelte/package.json",
-      "manifestSha256": "cae6389a91befdfc17fd925974b04e9ec1ce61a9feb44831b032c4d82656763d"
+      "manifestSha256": "99ef653df306fa598523070c608ba5f294fe974be3e560a2f00717b0172e9252"
     },
     {
       "name": "@graphspotlight/vue",
@@ -192,7 +192,7 @@
       "license": "MIT",
       "description": "GraphSpotlight: Thin Vue 3 bindings for the GraphSpotlight engine",
       "manifestPath": "packages/vue/package.json",
-      "manifestSha256": "be004e703c0ffe75f98d71bf2573127a1df84d54e603fc3b35d8df5163c94f35"
+      "manifestSha256": "66de805100e1e663bcda74161514d0054049e9d1ff1fac369be37f9251988a56"
     }
   ],
   "dependencies": [
@@ -276,6 +276,13 @@
     {
       "source": "@graphspotlight/angular",
       "target": "@graphspotlight/interactions",
+      "section": "dependencies",
+      "range": "workspace:*",
+      "manifestPath": "packages/angular/package.json"
+    },
+    {
+      "source": "@graphspotlight/angular",
+      "target": "@graphspotlight/layer-minimap",
       "section": "dependencies",
       "range": "workspace:*",
       "manifestPath": "packages/angular/package.json"
@@ -541,6 +548,13 @@
     },
     {
       "source": "@graphspotlight/svelte",
+      "target": "@graphspotlight/layer-minimap",
+      "section": "dependencies",
+      "range": "workspace:*",
+      "manifestPath": "packages/svelte/package.json"
+    },
+    {
+      "source": "@graphspotlight/svelte",
       "target": "@graphspotlight/layouts",
       "section": "dependencies",
       "range": "workspace:*",
@@ -570,6 +584,13 @@
     {
       "source": "@graphspotlight/vue",
       "target": "@graphspotlight/interactions",
+      "section": "dependencies",
+      "range": "workspace:*",
+      "manifestPath": "packages/vue/package.json"
+    },
+    {
+      "source": "@graphspotlight/vue",
+      "target": "@graphspotlight/layer-minimap",
       "section": "dependencies",
       "range": "workspace:*",
       "manifestPath": "packages/vue/package.json"

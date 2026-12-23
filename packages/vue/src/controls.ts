@@ -55,7 +55,7 @@ function useEngine(props: { readonly view?: GraphExpose | null }) {
 }
 
 /** Places your own content in a corner, inside `Graph` and above the drawing. */
-export const GraphPanel = defineComponent({
+export const GraphPanel = /* @__PURE__ */ defineComponent({
   name: 'GraphPanel',
   props: {
     /** Corner of the graph. */
@@ -74,7 +74,7 @@ export const GraphPanel = defineComponent({
  * Buttons that zoom in, zoom out and bring the whole graph into view. Put it
  * in the slot of `Graph`. Its own slot appears below the buttons.
  */
-export const GraphControls = defineComponent({
+export const GraphControls = /* @__PURE__ */ defineComponent({
   name: 'GraphControls',
   props: {
     ...viewProp,
@@ -137,7 +137,7 @@ const DEFAULT_APPEARANCE: MinimapAppearance = { nodeMode: 'graph' }
  * camera. Put it in the slot of `Graph`. It needs the Canvas renderer and
  * emits `error` on the graph with the WebGL renderer.
  */
-export const GraphMinimap = defineComponent({
+export const GraphMinimap = /* @__PURE__ */ defineComponent({
   name: 'GraphMinimap',
   props: {
     ...viewProp,

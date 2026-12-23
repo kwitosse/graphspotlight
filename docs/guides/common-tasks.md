@@ -283,7 +283,11 @@ Use `collapsible="incoming"` and `createTreeLayout({ traversal: 'incoming' })`
 when edges point from child to parent. To keep the closed nodes in your state,
 pass `collapsedNodeIds` and `onCollapsedNodesChange`.
 
-Without React, hide the branches with a filter:
+`Graph` has the same props in
+[Vue](../concepts/vue.md#zoom-buttons-minimap-groups-and-trees) and in
+[Svelte and Angular](../concepts/svelte-angular.md#zoom-buttons-minimap-groups-and-trees).
+
+Without a component, hide the branches with a filter:
 
 ```ts
 import { createTreeCollapseFilter } from '@graphspotlight/engine'
@@ -328,8 +332,13 @@ function MapWithControls() {
 }
 ```
 
-`GraphPanel` places your own content in a corner. Without React, install
-[the minimap plugin](../concepts/minimap.md).
+`GraphPanel` places your own content in a corner. The same three parts exist for
+[Vue](../concepts/vue.md#zoom-buttons-minimap-groups-and-trees) and for
+[Svelte and Angular](../concepts/svelte-angular.md#zoom-buttons-minimap-groups-and-trees).
+
+Without a component, `attachGraphControls(element, engine)` from
+`@graphspotlight/engine` adds the zoom buttons to an element, and
+[the minimap plugin](../concepts/minimap.md) adds the overview.
 
 ## Load more data without moving the graph
 
