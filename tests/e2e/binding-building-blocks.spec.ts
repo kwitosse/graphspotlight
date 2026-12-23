@@ -60,5 +60,13 @@ for (const framework of ['vue', 'svelte', 'angular'])
     expect(Math.abs(after.y - before!.y)).toBeLessThan(2)
     await page.keyboard.press('Enter')
     await expect(closedTeams).toHaveText('Emil')
+
+    // Two teams, one of them closed, and nothing to press.
+    const fixed = page.getByRole('region', { name: 'Fixed org chart' })
+    await expect(fixed.locator('canvas').first()).toBeVisible()
+    await expect(fixed.locator('[aria-expanded]')).toHaveCount(0)
+    await expect(
+      page.getByRole('group', { name: 'Fixed chart overview', exact: true })
+    ).toBeVisible()
     expect(errors).toEqual([])
   })

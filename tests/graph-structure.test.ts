@@ -84,6 +84,18 @@ describe('graph structure', () => {
     expect(structure.update({})).toEqual({})
   })
 
+  it('starts with closed groups and keeps the filters of the app', () => {
+    const { visible } = setup({
+      groups: [{ id: 'g', nodeIds: ['left', 'leaf'] }],
+      defaultCollapsedGroupIds: ['g'],
+      viewFilters: [
+        { id: 'own', kind: 'node-filter', predicate: ({ id }) => id !== 'root' }
+      ]
+    })
+    expect(visible()).toHaveLength(1)
+    expect(visible()).not.toContain('root')
+  })
+
   it('replaces its layers only for new settings and removes them', () => {
     const { structure, engine, layers, added, removed } = setup({})
     const unmount = structure.mount(engine, layers)
@@ -93,7 +105,12 @@ describe('graph structure', () => {
     expect(added.map(({ type }) => type)).toEqual(['canvas', 'html', 'html'])
     structure.update({ groups, collapsible: true, collapsedGroupIds: ['g'] })
     expect(added).toHaveLength(3)
-    const groupBackground: GraphGroupBackgroundOptions = { padding: 10 }
+    const groupBackground: GraphGroupBackgroundOptions = {
+      padding: 10,
+      nestedPadding: 5,
+      fill: '#ffffff',
+      stroke: '#000000'
+    }
     structure.update({ groups, groupBackground, collapseControls: false })
     expect(removed).toHaveLength(3)
     expect(added).toHaveLength(4)
@@ -151,16 +168,20 @@ describe('graph controls', () => {
     element.innerHTML = '<i>own</i>'
     element.setAttribute('style', 'display: none')
     const onViewportChange = vi.fn()
-    const labels: GraphControlTexts = { zoomIn: 'Closer' }
+    const labels: GraphControlTexts = {
+      zoomIn: 'Closer',
+      zoomOut: 'Farther'
+    }
     const options: GraphControlsOptions = { labels, onViewportChange }
     const handle: GraphControlsHandle = attachGraphControls(
       element,
       engine,
       options
     )
-    const [zoomIn] = element.querySelectorAll('button')
+    const [zoomIn, zoomOut] = element.querySelectorAll('button')
     expect(element.lastElementChild!.textContent).toBe('own')
     expect(zoomIn!.getAttribute('aria-label')).toBe('Closer')
+    expect(zoomOut!.getAttribute('aria-label')).toBe('Farther')
     zoomIn!.click()
     expect(onViewportChange).toHaveBeenCalledWith(engine.getViewport())
     handle.update({ showZoom: false, orientation: 'horizontal' })

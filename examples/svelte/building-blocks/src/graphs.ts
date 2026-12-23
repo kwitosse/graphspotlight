@@ -1,4 +1,6 @@
+import type { Snippet } from 'svelte'
 import type { RawGraph } from '@graphspotlight/core'
+import type { GraphEngine } from '@graphspotlight/engine'
 import { createTreeLayout } from '@graphspotlight/layouts'
 import {
   getGraphEngine,
@@ -90,14 +92,67 @@ export function orgChart(
   }
 }
 
+const teams: NonNullable<GraphProps['groups']> = [
+  { id: 'ben', label: "Ben's team", nodeIds: ['Dana', 'Emil', 'Fay'] },
+  { id: 'cleo', label: "Cleo's team", nodeIds: ['Gus', 'Hana'] }
+]
+
+/** The graph keeps track of what is closed. Without buttons it stays so. */
+export function fixedChart(
+  children: Snippet,
+  onready: Change<'onready'>
+): GraphProps {
+  return {
+    graph: team,
+    createLayout: () => createTreeLayout({ nodeGap: 60, levelGap: 80 }),
+    fitToViewOnLayout: { padding: 40, extent: 'rendered', maxZoom: 1.25 },
+    groups: teams,
+    groupBackground: { padding: 16, fill: '#0ea5e91f', stroke: '#0ea5e9' },
+    defaultCollapsedGroupIds: ['cleo'],
+    collapsible: true,
+    defaultCollapsedNodeIds: ['Emil'],
+    collapseControls: false,
+    children,
+    onready,
+    ariaLabel: 'Fixed org chart'
+  }
+}
+
+/** A panel takes your own class, style and content. */
+export function caption(children: Snippet): GraphPanelProps {
+  return {
+    position: 'bottom-left',
+    class: 'caption',
+    style: 'font-size: 0.875rem',
+    children
+  }
+}
+
+/** Outside the graph, the minimap needs its engine. */
+export function outsideOverview(engine: GraphEngine | null): GraphMinimapProps {
+  return {
+    engine,
+    position: 'top-left',
+    width: 240,
+    height: 100,
+    label: 'Fixed chart overview',
+    appearance: { nodeMode: 'graph' }
+  }
+}
+
 export const overview: GraphMinimapProps = { label: 'Service overview' }
 export const panel: GraphPanelProps = { position: 'top-left' }
 
 const corner: GraphPanelPosition = 'top-right'
-export const outsideControls: GraphControlsProps = {
-  position: corner,
-  orientation: 'horizontal',
-  labels: { group: 'Zoom the org chart' }
+export function outsideControls(
+  engine: GraphEngine | null
+): GraphControlsProps {
+  return {
+    engine,
+    position: corner,
+    orientation: 'horizontal',
+    labels: { group: 'Zoom the org chart' }
+  }
 }
 
 /** Your own component inside the graph reaches the engine around it. */

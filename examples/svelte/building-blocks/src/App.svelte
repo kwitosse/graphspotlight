@@ -2,12 +2,13 @@
   import type { GraphId } from '@graphspotlight/core'
   import type { GraphEngine } from '@graphspotlight/engine'
   import CenterButton from './CenterButton.svelte'
-  import { orgChart, outsideControls, overview, panel, parts, serviceMap } from './graphs'
+  import { caption, fixedChart, orgChart, outsideControls, outsideOverview, overview, panel, parts, serviceMap } from './graphs'
 
   const { Graph, GraphControls, GraphMinimap, GraphPanel } = parts
   let closedGroups = $state.raw<readonly string[]>(['data'])
   let closedTeams = $state.raw<readonly GraphId[]>(['Emil'])
   let engine = $state.raw<GraphEngine | null>(null)
+  let fixed = $state.raw<GraphEngine | null>(null)
 </script>
 
 <h1>Groups, controls and trees in Svelte</h1>
@@ -34,10 +35,17 @@
   />
 </div>
 <!-- Outside the graph, the controls need its engine. -->
-<div class="outside"><GraphControls {...outsideControls} {engine} /></div>
+<div class="outside"><GraphControls {...outsideControls(engine)} /></div>
 <output aria-label="Closed teams">{closedTeams.join(', ')}</output>
+
+<h2>Start closed, without buttons</h2>
+{#snippet captionText()}As of today{/snippet}
+{#snippet captionPanel()}<GraphPanel {...caption(captionText)} />{/snippet}
+<div class="graph"><Graph {...fixedChart(captionPanel, (ready) => (fixed = ready))} /></div>
+<div class="outside overview"><GraphMinimap {...outsideOverview(fixed)} /></div>
 
 <style>
   .graph { height: 26rem; border: 1px solid; }
   .outside { position: relative; height: 3.5rem; }
+  .overview { height: 8rem; }
 </style>

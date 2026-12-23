@@ -143,7 +143,7 @@ test('angular building blocks work outside the graph with its engine', async ({
   })
   await toggle.click()
   await expect(page.getByLabel('Building blocks')).toHaveText(
-    '1 group · group background · collapsible · default collapse buttons · closed by the app: 0 · default fit · Outside controls: horizontal, top-right · all buttons · padding 36 · Outside overview: 180 by 120, top-left · own appearance · same graph · panel top-left'
+    '1 group · group background · collapsible · collapse buttons · closed by the app: 0 · default fit · Outside controls: horizontal, top-right · all buttons · padding 36 · Outside overview: 180 by 120, top-left · own appearance · same graph · panel top-left'
   )
   const controls = page.getByRole('group', { name: 'Outside controls' })
   const zoom = () =>

@@ -241,7 +241,7 @@ class Example {
         `${graph.groups()?.length} group`,
         graph.groupBackground() && 'group background',
         graph.collapsible() && 'collapsible',
-        graph.collapseControls() === undefined && 'default collapse buttons',
+        graph.collapseControls() && 'collapse buttons',
         `closed by the app: ${
           [
             ...(graph.collapsedGroupIds() ?? []),

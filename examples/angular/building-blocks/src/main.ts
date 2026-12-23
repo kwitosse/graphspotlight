@@ -59,6 +59,11 @@ const team: RawGraph = {
   )
 }
 
+const teams: NonNullable<ReturnType<GraphComponent['groups']>> = [
+  { id: 'ben', label: "Ben's team", nodeIds: ['Dana', 'Emil', 'Fay'] },
+  { id: 'cleo', label: "Cleo's team", nodeIds: ['Gus', 'Hana'] }
+]
+
 // Your own component inside the graph reaches the engine around it.
 @Component({
   selector: 'center-button',
@@ -131,16 +136,49 @@ class CenterButton {
       />
     </div>
     <output aria-label="Closed teams">{{ closedTeams().join(', ') }}</output>
+
+    <h2>Start closed, without buttons</h2>
+    <div class="graph">
+      <!-- The graph keeps track of what is closed. -->
+      <graphspotlight-graph
+        [graph]="team"
+        [createLayout]="createLayout"
+        [groups]="teams"
+        [groupBackground]="teamBox"
+        [defaultCollapsedGroupIds]="['cleo']"
+        [collapsible]="true"
+        [defaultCollapsedNodeIds]="['Emil']"
+        [collapseControls]="false"
+        [fitToViewOnLayout]="fit"
+        ariaLabel="Fixed org chart"
+        (ready)="fixed.set($event)"
+      />
+    </div>
+    <div class="outside overview">
+      <graphspotlight-minimap
+        [engine]="fixed()"
+        position="top-left"
+        [width]="240"
+        [height]="100"
+        label="Fixed chart overview"
+        [appearance]="minimapLook"
+      />
+    </div>
   `,
   styles: [
     '.graph { height: 26rem; border: 1px solid; }',
-    '.outside { position: relative; height: 3.5rem; }'
+    '.outside { position: relative; height: 3.5rem; }',
+    '.overview { height: 8rem; }'
   ]
 })
 class Example {
   readonly services = services
   readonly groups = groups
   readonly team = team
+  readonly teams = teams
+  readonly teamBox = { padding: 16, fill: '#0ea5e91f', stroke: '#0ea5e9' }
+  readonly minimapLook = { nodeMode: 'graph' } as const
+  readonly fixed = signal<GraphEngine | null>(null)
   readonly closedGroups = signal<readonly string[]>(['data'])
   readonly closedTeams = signal<readonly GraphId[]>(['Emil'])
   readonly engine = signal<GraphEngine | null>(null)

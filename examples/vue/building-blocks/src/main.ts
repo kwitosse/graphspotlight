@@ -54,6 +54,7 @@ const team = {
 }
 
 const layout = createTreeLayout({ nodeGap: 60, levelGap: 80 })
+const fixedLayout = createTreeLayout({ nodeGap: 60, levelGap: 80 })
 const fit = { padding: 32, extent: 'rendered', maxZoom: 1.25 } as const
 const zoomLabels = { group: 'Zoom the org chart' }
 const corner: GraphPanelPosition = 'top-right'
@@ -145,8 +146,53 @@ const OrgChart = defineComponent(() => {
   ]
 })
 
+const teams = [
+  { id: 'ben', label: "Ben's team", nodeIds: ['Dana', 'Emil', 'Fay'] },
+  { id: 'cleo', label: "Cleo's team", nodeIds: ['Gus', 'Hana'] }
+]
+const teamBox = { padding: 16, fill: '#0ea5e91f', stroke: '#0ea5e9' }
+const minimapLook = { nodeMode: 'graph' } as const
+
+// The graph keeps track of what is closed. Without buttons it stays so.
+const FixedChart = defineComponent(() => {
+  const view = shallowRef<GraphExpose | null>(null)
+  return () => [
+    h('h2', 'Start closed, without buttons'),
+    h(Graph, {
+      graph: team,
+      layout: fixedLayout,
+      groups: teams,
+      groupBackground: teamBox,
+      defaultCollapsedGroupIds: ['cleo'],
+      collapsible: true,
+      defaultCollapsedNodeIds: ['Emil'],
+      collapseControls: false,
+      fitToViewOnLayout: fit,
+      ariaLabel: 'Fixed org chart',
+      class: 'graph',
+      style: 'height: 26rem',
+      onReady: (ready: GraphExpose) => {
+        view.value = ready
+      }
+    }),
+    h(
+      'div',
+      { style: 'position: relative; height: 8rem' },
+      h(GraphMinimap, {
+        view: view.value,
+        position: 'top-left',
+        width: 240,
+        height: 100,
+        label: 'Fixed chart overview',
+        appearance: minimapLook
+      })
+    )
+  ]
+})
+
 createApp(() => [
   h('h1', 'Groups, controls and trees in Vue'),
   h(ServiceMap),
-  h(OrgChart)
+  h(OrgChart),
+  h(FixedChart)
 ]).mount('#app')
