@@ -21,8 +21,10 @@ import {
 import {
   nodeContains,
   nodeBoundary,
+  nodeStrokeReach,
   traceNodeShape
 } from '../packages/renderer/src/node-shapes.js'
+import { visibleNodeAnchor } from '../packages/renderer/src/item-anchor.js'
 
 function node(shape: BuiltInNodeShape, id = 'a', x = 0): RenderNode {
   return {
@@ -245,6 +247,35 @@ describe('built-in shape registry', () => {
     expect(nodeContains(sized('circle'), corner)).toBe(true)
     expect(nodeContains(sized('diamond'), corner)).toBe(true)
   })
+  it('stretches the new shapes to a node with its own size', () => {
+    for (const shape of BUILT_IN_NODE_SHAPES.slice(4)) {
+      const sized = {
+        ...node(shape),
+        boundary: 'rectangle' as const,
+        size: { width: 150, height: 56 }
+      }
+      expect(nodeContains(sized, { x: 74, y: -27 })).toBe(false)
+      expect(nodeContains(sized, { x: 0, y: -27 })).toBe(true)
+      expect(nodeContains(sized, { x: 0, y: 27 })).toBe(true)
+      expect(nodeContains(sized, { x: 0, y: 29 })).toBe(false)
+    }
+  })
+  it('reaches sharp corners with the stroke', () => {
+    expect(nodeStrokeReach(node('hexagon'))).toBeCloseTo(1.1547, 3)
+    expect(nodeStrokeReach(node('triangle'))).toBeCloseTo(2, 3)
+    expect(nodeStrokeReach(node('circle'))).toBe(1)
+  })
+  it.each(BUILT_IN_NODE_SHAPES)('anchors the visible part of a %s', (shape) => {
+    const view = createViewport({ width: 400, height: 400, zoom: 2 })
+    const at = (x: number, y: number) =>
+      visibleNodeAnchor({ ...node(shape), position: { x, y } }, view)
+    const whole = at(0, 0)!.bounds!
+    expect(whole.left).toBeLessThanOrEqual(161)
+    expect(whole.right).toBeGreaterThanOrEqual(239)
+    // Half of the body is cut off at the right edge.
+    expect(at(100, 0)!.bounds!.right).toBe(400)
+    expect(at(150, 0)).toBeNull()
+  })
   it('clips non-square rounded rectangles and handles zero-area boundaries', () => {
     const rounded = {
       ...node('rounded-rect'),
@@ -290,6 +321,7 @@ describe('built-in shape registry', () => {
           moveTo: record,
           lineTo: record,
           arc: record,
+          quadraticCurveTo: record,
           closePath: () => {
             count += 1
           }

@@ -110,6 +110,29 @@ choice replaces the selection like a click on the graph. Pass `edges={false}` to
 list only nodes. Search also covers the texts and numbers in `data`, or the text
 that `searchText` returns.
 
+## Zoom buttons, minimap, groups and trees
+
+```tsx
+import { Graph, GraphControls, GraphMinimap } from '@graphspotlight/react'
+
+const groups = [{ id: 'shop', label: 'Shop', nodeIds: ['orders', 'payments'] }]
+
+export function GroupedServices() {
+  return (
+    <Graph graph={graph} groups={groups} style={{ height: 400 }}>
+      <GraphControls />
+      <GraphMinimap />
+    </Graph>
+  )
+}
+```
+
+A button on each box closes the group into one node. Set `collapsible` to open
+and close the branches of a tree in the same way. `GraphPanel` places your own
+content in a corner, and `useGraphView` gives your components the view. Minimap,
+boxes and buttons need the default Canvas renderer. See
+[the React guide](../../docs/concepts/react.md#zoom-buttons-minimap-and-your-own-content).
+
 ## Style nodes and edges by data
 
 Pass rules that read your record. Keep the object outside the component:

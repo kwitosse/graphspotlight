@@ -19,7 +19,7 @@ export const WEBGL_RENDERER_CAPABILITIES: readonly WebGLCapability[] =
       [
         'node shapes',
         'gpu',
-        'circle, square, diamond, rounded-rect and measured rectangles as SDF instances with fill, stroke and opacity'
+        'all built-in shapes and measured rectangles as SDF instances with fill, stroke and opacity'
       ],
       [
         'edge paths',

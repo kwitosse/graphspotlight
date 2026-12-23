@@ -570,6 +570,94 @@ targets.push({
   })
 })
 targets.push({
+  relative: 'apps/storybook/src/recipes/graph-controls.tsx',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'react-building-blocks--controls-and-minimap',
+    kind: 'recipe',
+    task: 'start',
+    title: 'Add zoom buttons and a minimap',
+    description:
+      'Place zoom buttons, an overview and your own content inside a React graph.',
+    search:
+      'GraphControls GraphMinimap GraphPanel useGraphView React minimap zoom buttons controls fit view overlay React Flow Controls MiniMap Panel',
+    test: 'react-building-blocks.spec.ts'
+  })
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/graph-groups.tsx',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'react-building-blocks--groups',
+    kind: 'recipe',
+    task: 'explore',
+    title: 'Group nodes in React',
+    description: 'Draw named boxes around nodes and close them into one node.',
+    search:
+      'React groups prop parentId subflow compound nodes collapse expand cluster box onCollapsedGroupsChange',
+    test: 'react-building-blocks.spec.ts'
+  })
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/collapsible-tree.tsx',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'react-building-blocks--collapsible-tree',
+    kind: 'recipe',
+    task: 'explore',
+    title: 'Open and close a tree',
+    description: 'Hide the branches of a tree and arrange the rest again.',
+    search:
+      'React collapsible tree org chart hierarchy expand collapse branch children mind map collapsedNodeIds',
+    test: 'react-building-blocks.spec.ts'
+  })
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/custom-controls.tsx',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'react-building-blocks--customize-controls',
+    kind: 'recipe',
+    task: 'start',
+    title: 'Adapt the controls and the minimap',
+    description:
+      'Translate the controls, add your own button or place the minimap next to the graph.',
+    search:
+      'GraphControls labels translation orientation GraphPanel useGraphView GraphMinimap size appearance outside view',
+    test: 'react-building-blocks.spec.ts'
+  })
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/controlled-tree.tsx',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'react-building-blocks--own-buttons',
+    kind: 'recipe',
+    task: 'explore',
+    title: 'Open and close from your own app',
+    description:
+      'Keep closed branches and groups in React state and change them from your own controls.',
+    search:
+      'React controlled collapsedNodeIds onCollapsedNodesChange collapseControls groupBackground groupId incoming edges view filters',
+    test: 'react-building-blocks.spec.ts'
+  })
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/collapse-layers.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'react-building-blocks--without-react',
+    kind: 'recipe',
+    task: 'explore',
+    title: 'Open and close without React',
+    description:
+      'Add buttons for groups and tree branches to an engine and handle the clicks.',
+    search:
+      'createGroupControlLayer createTreeControlLayer createTreeCollapseFilter getTreeBranches compact minimap vanilla JavaScript collapse expand',
+    test: 'react-building-blocks.spec.ts'
+  })
+})
+targets.push({
   relative: 'apps/storybook/src/recipes/react-graph-props.tsx',
   verifyTypeEvidence: true,
   story: claim({

@@ -13,6 +13,8 @@ import type { EngineState } from './engine-state.js'
 // The rendered fit needs room for this padding on both sides.
 const FIT_PADDING = 24
 const FIT_MAX_ZOOM = 1.25
+// The boxes and names of open groups reach past their nodes.
+const GROUP_FIT_PADDING = 80
 
 // Kept after loading, because a repeated import() finishes a task later. A host
 // that rebuilds its engine on every render would then restart without end.
@@ -60,7 +62,9 @@ export function startInitialLayout<NodeData, EdgeData>(
     async run(input, context) {
       kernel ??= await import('./initial-layout-kernel.js')
       return kernel
-        .createInitialLayout<NodeData, EdgeData>()
+        .createFirstLayout<NodeData, EdgeData>(
+          engine.viewSnapshot().groups
+        )
         .run(input, context)
     }
   }
@@ -77,13 +81,20 @@ export function startInitialLayout<NodeData, EdgeData>(
     if (activeLayouts > 0 || simulation !== null || state.animation !== null)
       return undefined
     const { width, height } = engine.getViewport()
-    const fits = Math.min(width, height) > 2 * FIT_PADDING
+    const wanted = engine
+      .viewSnapshot()
+      .groups?.some((group) => !group.collapsed)
+      ? GROUP_FIT_PADDING
+      : FIT_PADDING
+    const side = Math.min(width, height)
+    const padding = side > 4 * wanted ? wanted : FIT_PADDING
+    const fits = side > 2 * padding
     return engine.startLayout(layout, {
       ...startOptions,
       fitToView:
         options.fitToView ??
         (fits && {
-          padding: FIT_PADDING,
+          padding,
           extent: 'rendered',
           maxZoom: FIT_MAX_ZOOM
         })
