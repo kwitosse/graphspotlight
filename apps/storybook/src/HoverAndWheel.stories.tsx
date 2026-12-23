@@ -9,7 +9,9 @@ import source from './recipes/hover-and-wheel?raw'
 
 export default {
   title: 'Interaction and filtering/Selection and input',
-  id: 'hover-and-wheel'
+  id: 'hover-and-wheel',
+  // Technical checks: direct links work, the sidebar shows the simpler hover-card.
+  tags: ['!dev']
 }
 
 export const HoverAndWheel = {

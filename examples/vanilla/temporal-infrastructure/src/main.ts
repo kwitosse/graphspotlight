@@ -264,7 +264,7 @@ function renderLatestChange(at: number): void {
     year: 'numeric',
     timeZone: 'UTC'
   })
-  const latest = orderedEvents.findLast((event) => instant(event.at) <= at)
+  const latest = orderedEvents.filter((event) => instant(event.at) <= at).at(-1)
   $('#scrub-date').textContent = date.format(at)
   $('#latest').textContent = latest
     ? `Latest change: ${latest.label} on ${date.format(instant(latest.at))}.`

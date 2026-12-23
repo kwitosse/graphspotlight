@@ -118,7 +118,7 @@
   {
     "id": "frameworks",
     "label": "Frameworks and performance",
-    "summary": "Connect a graph to your app, find out why something is hidden and test larger graphs.",
+    "summary": "Connect a graph to your app and test larger graphs.",
     "examples": [
       "vanilla-basic",
       "react-basic",

@@ -9,7 +9,7 @@ const preview: Preview = {
       storySort: {
         order: [
           'Getting started',
-          ['Try a graph', 'First graph', 'Your own data'],
+          ['Try a graph', 'First graph', 'Your own data', 'Smaller download'],
           'Nodes and edges',
           [
             'Shapes and styles',
@@ -20,43 +20,39 @@ const preview: Preview = {
             'Annotations',
             'Edge routing',
             'Edge bundling',
-            'Flow and width',
-            'Edge drawing'
+            'Flow and width'
           ],
           'Layouts',
           [
-            'Choosing a layout',
+            'Choose a layout',
             'Force',
             'Trees and rings',
-            'ELK',
             'Lanes',
-            'Ports',
+            'ELK',
             'Spacing and packing',
-            'Updates and preview',
-            'Diagnostics'
+            'Data changes'
           ],
           'Groups',
           [
             'Expand and collapse',
             'Drill down',
             'Clustering and packing',
-            'Membership',
-            'Templates and layout'
+            'Membership'
           ],
           'Interaction and filtering',
           [
-            'Pan and zoom',
-            'Minimap and overview',
             'Selection and input',
             'Search and lists',
             'Filters',
-            'Saved views'
+            'Pan and zoom',
+            'Minimap and overview',
+            'Saved views',
+            'Keyboard access'
           ],
           'Analysis',
           [
             'Dependencies',
             'Paths and routes',
-            'Network flow',
             'Communities and ranking',
             'What-if',
             'Scheduling and decisions',
@@ -66,27 +62,17 @@ const preview: Preview = {
           [
             'Connections',
             'Move and resize',
-            'Clipboard and undo',
+            'Copy, paste and undo',
             'Record updates',
-            'CSV',
+            'Lists and tables',
             'GraphML and GEXF',
             'JSON and Graphology',
             'Image and print export'
           ],
           'Maps and 3D',
-          ['Maps', 'Map clusters', '3D view'],
+          ['Maps', '3D view'],
           'Frameworks and performance',
-          [
-            'TypeScript',
-            'React',
-            'Vue',
-            'Angular',
-            'Svelte',
-            'Binding lifecycle',
-            'Binding events',
-            'Larger graphs',
-            'Debugging'
-          ],
+          ['React', 'Vue', 'Angular', 'Svelte', 'Larger graphs'],
           'API reference',
           [
             'Public exports',

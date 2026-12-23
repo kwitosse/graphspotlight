@@ -1,5 +1,13 @@
 [
   {
+    "id": "hover-card--show-details-on-hover",
+    "file": "HoverCard",
+    "task": "explore",
+    "title": "Show details on hover",
+    "description": "Point at a node to read more about it and see what it is connected to.",
+    "search": "tooltip hover card popover highlightNeighbors cursorFeedback mouse over React"
+  },
+  {
     "id": "select-area--select-many-nodes",
     "file": "SelectArea",
     "task": "edit",

@@ -1,6 +1,7 @@
 import { useState } from 'react'
-import { Chrome } from './Chrome'
+import { Chrome, Source } from './Chrome'
 import { GraphLab } from './GraphLab'
+import pipesSource from './showcase/LinkUtilization?raw'
 
 export interface Demo {
   storyId: string
@@ -56,7 +57,7 @@ export function DemoStory({ demo }: { demo: Demo }) {
           className="catalog-preview catalog-frame"
           src={compactPreview}
           title={demo.title}
-          sandbox="allow-scripts allow-same-origin allow-downloads"
+          sandbox="allow-scripts allow-same-origin allow-forms allow-downloads"
           referrerPolicy="no-referrer"
         />
       )}
@@ -109,6 +110,7 @@ export function DemoStory({ demo }: { demo: Demo }) {
           </a>
         </div>
       </footer>
+      {waterpipe && <Source label="Show code" source={pipesSource} />}
     </Chrome>
   )
 }
