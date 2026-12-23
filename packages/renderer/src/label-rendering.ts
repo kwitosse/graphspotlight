@@ -393,7 +393,7 @@ const EMPTY_LABEL_LAYOUTS: RenderLabelLayouts = Object.freeze({
  */
 export function resolveRenderLabelLayouts<NodeData, EdgeData>(
   snapshot: RenderSnapshot<NodeData, EdgeData>,
-  measure: LabelMeasure,
+  measure: (text: string, label: RenderLabel) => LabelTextMetrics,
   options: RenderLabelLayoutOptions = {},
   geometries: ReadonlyMap<string, EdgePathGeometry> = resolveEdgeGeometries(
     snapshot
@@ -474,8 +474,9 @@ export function resolveRenderLabelLayouts<NodeData, EdgeData>(
       label.layoutCenter !== undefined)
   const layouts =
     mode === 'placement' ? new Map<RenderLabel, LabelTextLayout>() : undefined
+  const layoutCache = (measure as LabelMeasure).layouts
   const layout = (label: WorldSizedRenderLabel) => {
-    const shared = Object.isFrozen(label) ? measure.layouts : undefined
+    const shared = Object.isFrozen(label) ? layoutCache : undefined
     let result = layouts?.get(label) ?? shared?.get(label)
     if (!result) {
       const authored = label[AUTHORED_LABEL] ?? label
