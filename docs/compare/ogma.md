@@ -85,7 +85,7 @@ GraphSpotlight itself has zero SDK license fees, requires no license key and
 has no mandatory vendor SaaS. Integration, maintenance, infrastructure,
 third-party services or add-ons, and any purchased support carry their own costs.
 The SDK is in [Alpha](../project-status.md) and has no published support SLA.
-GraphSpotlight `0.1.0-alpha.0` is available from npm under `@alpha`.
+GraphSpotlight `0.1.0-alpha.1` is available from npm under `@alpha`.
 [Install the npm alpha](../getting-started/isolated-consumers.md#run-the-starter-in-a-new-project).
 
 **Ogma.js.** Linkurious documents separate
