@@ -7,12 +7,12 @@ import {
 import source from './recipes/force-fallback?raw'
 
 export default {
-  title: 'API reference/Playgrounds/Force fallback',
+  title: 'Layouts/Force',
   id: 'force-fallback'
 }
 
 export const GpuNodeBudget = {
-  name: 'Choose a fallback for the GPU force layout',
+  name: 'Fall back when the GPU limit is reached',
   render: function ChooseFallback() {
     const [useGpuBudget, setUseGpuBudget] = useState(false)
     const [fallback, setFallback] = useState<'cpu' | 'error'>('cpu')
@@ -33,11 +33,11 @@ export const GpuNodeBudget = {
     }
     return (
       <Chrome>
-        <h1>Choose a fallback for the GPU force layout</h1>
+        <h1>Fall back when the GPU limit is reached</h1>
         <p>
-          The graph has three services and the GPU budget is two. Compare CPU
-          placement with the explicit error mode, or allow all three nodes and
-          inspect the backend timings.
+          The graph has three services, but the GPU limit is set to two. Fall
+          back to the CPU, report an error, or raise the limit and compare the
+          timings.
         </p>
         <div className="catalog-controls">
           <label>

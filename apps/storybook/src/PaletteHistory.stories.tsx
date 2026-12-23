@@ -4,12 +4,12 @@ import { mountPaletteHistory } from './recipes/palette-history'
 import source from './recipes/palette-history?raw'
 
 export default {
-  title: 'Edit graphs/Connections',
+  title: 'Editing, import and export/Clipboard and undo',
   id: 'palette-history'
 }
 
 export const EditWithKeyboard = {
-  name: 'Add services from a palette and undo safely',
+  name: 'Add nodes from a palette and undo',
   render: function PaletteHistory() {
     const target = useRef<HTMLDivElement>(null)
     const palette = useRef<HTMLDivElement>(null)
@@ -30,11 +30,11 @@ export const EditWithKeyboard = {
     }, [])
     return (
       <Chrome>
-        <h1>Add services from a palette and undo safely</h1>
+        <h1>Add nodes from a palette and undo</h1>
         <p>
-          Drag a relay to the graph or activate the palette with Enter. Focus
-          the graph for Ctrl or Command+Z, or use the undo buttons. Compare
-          label hits before and after a real rename.
+          Drag a relay onto the graph, or select it in the palette and press
+          Enter. Undo with Ctrl or Command+Z while the graph is focused, or use
+          the buttons. Rename a node to see its clickable label area change.
         </p>
         <div
           ref={palette}

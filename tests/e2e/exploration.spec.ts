@@ -104,7 +104,7 @@ test('retains DOM input/row focus, restores focus after search removal and remou
   await expect(search).toBeFocused()
   await expect(search).toHaveValue('frontend')
   for (let index = 0; index < 3; index++) {
-    await page.getByRole('button', { name: 'Remount companion' }).click()
+    await page.getByRole('button', { name: 'Recreate the list' }).click()
     await expect(search).toHaveCount(1)
     await expect(
       page.getByRole('region', { name: 'Graph items', exact: true })

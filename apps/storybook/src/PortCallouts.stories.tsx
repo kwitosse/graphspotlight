@@ -8,14 +8,14 @@ import {
 import source from './recipes/port-callouts?raw'
 
 export default {
-  title: 'Edges and routing/Port callouts',
+  title: 'Nodes and edges/Annotations',
   id: 'port-callouts'
 }
 
 type Recipe = ReturnType<typeof mountPortCallouts>
 
 export const InspectPortCallout = {
-  name: 'Inspect port markers and a viewport callout',
+  name: 'Add port markers and a callout',
   render: function PortCallouts() {
     const captionId = useId()
     const host = useRef<HTMLDivElement>(null)
@@ -37,11 +37,11 @@ export const InspectPortCallout = {
 
     return (
       <Chrome>
-        <h1>Inspect port markers and a viewport callout</h1>
+        <h1>Add port markers and a callout</h1>
         <p>
-          Gateway’s output and Switch’s input anchor the edge. The circle and
-          arrow select that edge. The leader and its label stay in viewport CSS
-          pixels and leave input to the graph.{' '}
+          The circle and arrow mark where the edge leaves Gateway and enters
+          Switch. Click either one to select the edge. The callout keeps its
+          size on screen and lets clicks through to the graph.{' '}
           <a href="../docs/concepts/port-callouts.html">
             Read the recipe notes
           </a>

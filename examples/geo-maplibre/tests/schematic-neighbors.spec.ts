@@ -31,7 +31,7 @@ for (const framework of ['vanilla', 'react'] as const)
     await expect(page.locator('#status')).toContainText('Map ready')
     await openBerlin(page)
     const toggle = page.getByRole('checkbox', {
-      name: 'Show schematic neighbors'
+      name: 'Show neighbors without a location'
     })
     await toggle.check()
     const card = schematicCard(page)
@@ -111,7 +111,9 @@ test('a narrow camera keeps the logical card within the map and tracks a native 
   await page.goto('/vanilla/')
   await expect(page.locator('#status')).toContainText('Map ready')
   await openBerlin(page)
-  await page.getByRole('checkbox', { name: 'Show schematic neighbors' }).check()
+  await page
+    .getByRole('checkbox', { name: 'Show neighbors without a location' })
+    .check()
   const card = schematicCard(page)
   await expect(card).toBeVisible()
   const zoom = page.getByRole('button', { name: 'Zoom in' })

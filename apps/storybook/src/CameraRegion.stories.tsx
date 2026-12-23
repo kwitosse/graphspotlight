@@ -9,12 +9,12 @@ import { mountCameraRegion } from './recipes/camera-region'
 import source from './recipes/camera-region?raw'
 
 export default {
-  title: 'Navigation and minimap/Pan and zoom',
+  title: 'Interaction and filtering/Pan and zoom',
   id: 'camera-region'
 }
 
 export const BoundCameraAndPick = {
-  name: 'Constrain the camera and select a bounded region',
+  name: 'Limit the camera and select an area',
   render: function CameraRegion() {
     const host = useRef<HTMLDivElement>(null)
     const workbench = useRef<ReturnType<typeof mountCameraRegion>>()
@@ -35,10 +35,10 @@ export const BoundCameraAndPick = {
     }, [])
     return (
       <Chrome>
-        <h1>Constrain the camera and select a bounded region</h1>
+        <h1>Limit the camera and select an area</h1>
         <p>
-          Fit part of the service graph, constrain a camera move or draw a
-          rectangle to inspect what the region selects.
+          Fit part of the graph, keep the camera inside its limits, or draw a
+          rectangle to select the nodes inside it.
         </p>
         <div className="catalog-controls">
           <button type="button" onClick={() => workbench.current?.fit()}>
@@ -51,7 +51,7 @@ export const BoundCameraAndPick = {
             Pan near right edge
           </button>
           <button type="button" onClick={() => workbench.current?.nudge()}>
-            Nudge API via graph controls
+            Move API with graph controls
           </button>
           <button type="button" onClick={() => workbench.current?.panAndZoom()}>
             Pan and zoom via graph controls
@@ -108,7 +108,7 @@ export const BoundCameraAndPick = {
               )
             }}
           >
-            Query left half
+            Select left half
           </button>
           <button
             type="button"
@@ -126,7 +126,7 @@ export const BoundCameraAndPick = {
               )
             }}
           >
-            Retire a proposal on source change
+            Change data during selection
           </button>
         </div>
         <div

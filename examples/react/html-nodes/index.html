@@ -11,7 +11,7 @@
     <main class="demo">
       <header class="demo-header">
         <div>
-          <h1>Measured HTML node cards</h1>
+          <h1>Render HTML cards as nodes</h1>
           <p class="demo-lead">
             React and vanilla cards use the same measured rectangles, layout and
             input ownership. Bitmap export draws the Canvas fallback bodies.
@@ -26,8 +26,8 @@
       ></div>
       <nav aria-label="Card controls">
         <button id="toggle" type="button">Toggle cards</button>
-        <button id="mode" type="button">Use vanilla cards</button>
-        <button id="remount" type="button">Remount cards</button>
+        <button id="mode" type="button">Use plain HTML cards</button>
+        <button id="remount" type="button">Recreate cards</button>
         <button id="zoom" type="button">Toggle zoom</button>
         <button id="pan" type="button">Pan to distant node</button>
         <button id="reset" type="button">Reset camera</button>
@@ -40,8 +40,8 @@
           Reduce detail
         </button>
         <button id="clear" type="button">Clear selection</button>
-        <button id="export" type="button">Export fallback bitmap</button>
-        <button id="project" type="button">Export card artwork</button>
+        <button id="export" type="button">Export PNG without cards</button>
+        <button id="project" type="button">Export PNG with cards</button>
         <a id="card-png" download="projected-cards.png" hidden>Card PNG</a>
         <a id="card-svg" download="projected-cards.svg" hidden>Card SVG</a>
         <button id="destroy" type="button">Destroy graph</button>

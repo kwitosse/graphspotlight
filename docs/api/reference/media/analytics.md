@@ -1,10 +1,11 @@
-# Explore Dependencies Within Limits
+# Analyze dependencies
+
+`@graphspotlight/analytics` finds neighbors, paths, cycles, components,
+communities and important nodes in a core graph snapshot. It does not change
+selection, styles, graph data or the camera; you decide how to show results.
 
 [Open the bounded traversal example](../../vanilla/bounded-traversal/index.html)
 to compare dependencies, dependents and partial results on a cyclic service graph.
-
-`@graphspotlight/analytics` operates on a supplied core snapshot. It does not change
-selection, styles, graph data or the camera. You decide how to present its results.
 
 For typed AND/OR conditions, bounded paths and validated query/view JSON recipes,
 see [saved graph queries](../concepts/saved-graph-queries.md) and its shared
@@ -36,7 +37,7 @@ Vanilla/React builder.
 For topology analysis, [choose the source or visible scope](#direction-and-graph-scope)
 before computing results. Recompute when that topology changes.
 
-## Discover A Neighborhood
+## Discover a neighborhood
 
 ```ts
 import {
@@ -100,7 +101,7 @@ construction. Every successful result is complete. Expected work and memory
 are linear in the supplied topology. Recompute after a source or view topology
 change. `sourceVersion` identifies the supplied snapshot version.
 
-## Direction And Graph Scope
+## Direction and graph scope
 
 - `out` follows directed edges from source to target and is the default.
 - `in` follows directed edges from target to source.
@@ -117,7 +118,7 @@ chosen topology changes. `graphVersion` is diagnostic information, not an engine
 view-provenance token; changes to view filters may require new results without a
 source version change.
 
-## Explain Partial Results
+## Explain partial results
 
 Defaults are `maxDepth: 2`, `maxNodes: 1000` and `maxEdgeVisits: 10000`.
 `maxNodes` includes the starting node. Depth/work limits accept nonnegative safe
@@ -144,7 +145,7 @@ still visits the supplied nodes and edges in O(V + E) time and space before the
 bounded walk, so the work budget is not a hard elapsed-time bound or a substitute
 for background execution. Parent records avoid storing every full path eagerly.
 
-## Connect Results To A View
+## Connect results to a view
 
 The example keeps gray context nodes, colors the root blue and reached nodes
 amber, and highlights only the parent edges recorded in the result. Its table
@@ -155,7 +156,7 @@ their existing selection/highlight state.
 Use `breadthFirstTraversal` when you only need node IDs and `shortestPath` for
 one unweighted node route.
 
-## Count Degrees And Find Components
+## Count degrees and find components
 
 This example uses the repository fixture
 `tests/fixtures/starter-tasks/degree-components.json`. To run it from a checkout,
@@ -204,7 +205,7 @@ Components start at the first unvisited node in snapshot order. Members appear
 in breadth-first visit order. An isolated node such as `archive` forms its own
 component.
 
-## Weighted Routes And Dependency Diagnostics
+## Weighted routes and dependency diagnostics
 
 The same example now includes cheapest-route, cycle and bridge controls. These
 operate on the complete supplied snapshot independently of neighborhood limits.
@@ -254,7 +255,7 @@ O((V + E) log(V + E)) time and O(V + E) memory in the multigraph worst case. The
 are synchronous snapshot helpers, not bounded wall-clock or Worker APIs. Callback
 weights must be pure; arbitrary application callback exceptions propagate.
 
-## Find Critical Paths And Activity Slack
+## Find critical paths and activity slack
 
 <a href="../../storybook/?path=/story/critical-path--reschedule-activities" target="_self">Open the critical path story</a>
 to shorten one activity and compare the two critical routes.
@@ -306,7 +307,7 @@ within the safe integer range when decimal ties must be exact.
 <a href="../../storybook/?path=/story/contract-critical-path--analyzecriticalpath-keeps-decimal-predecessors-within-the-published-latest-start-of-their-successor" target="_self">Run the decimal dependency fixture</a>
 to check the reported times against a shared successor's latest start.
 
-## Detect Communities And Rank Important Nodes
+## Detect communities and rank important nodes
 
 ```ts
 import { detectCommunities, pageRank } from '@graphspotlight/analytics'
@@ -362,7 +363,7 @@ finite weights, although extreme ratios can underflow to zero at machine
 precision. Records and arrays are frozen. Results do not subscribe to engine
 updates; recompute after relevant topology or weight changes.
 
-## Compare Shortest-Path Centrality
+## Compare shortest-path centrality
 
 [Open the centrality comparison](../../vanilla/centrality-comparison/index.html)
 or [copy its analytics recipe](../../source/examples/vanilla/centrality-comparison/src/recipe.ts.html).
@@ -425,7 +426,7 @@ first exhausted budget in `reason` and exposes no scores. Run after an explicit
 analysis action or when the analyzed topology changes. Reuse the result for
 sorting, styling and drawing.
 
-## Hide Redundant Dependency Edges
+## Hide redundant dependency edges
 
 `reduceTransitiveEdges` computes the transitive reduction of one explicitly
 scoped directed acyclic relationship class. A direct edge `a -> c` is redundant

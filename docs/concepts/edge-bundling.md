@@ -1,7 +1,6 @@
-# Inspectable edge corridors
+# Edge bundling
 
-Edge bundling is optional presentation. It shares route segments without
-merging edges, changing source data, or changing the filtered/grouped view.
+Edge bundling routes long connections through shared corridors to reduce clutter while each edge stays inspectable. It is optional and does not merge edges or change source data or the filtered/grouped view.
 
 ```ts
 const canvas = new CanvasGraphRenderer()

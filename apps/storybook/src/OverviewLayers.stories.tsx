@@ -8,12 +8,12 @@ import {
 import source from './recipes/overview-layers?raw'
 
 export default {
-  title: 'Navigation and minimap/Overview layers',
+  title: 'Interaction and filtering/Minimap and overview',
   id: 'overview-layers'
 }
 
 export const DensityAndMinimap = {
-  name: 'Inspect density cells and navigate a minimap',
+  name: 'Combine a minimap with a density layer',
   render: function OverviewLayers() {
     const [kind, setKind] = useState('density')
     const [detail, setDetail] = useState(false)
@@ -51,10 +51,10 @@ export const DensityAndMinimap = {
     }, [kind, detail, requireFive, external])
     return (
       <Chrome>
-        <h1>Inspect density cells and navigate a minimap</h1>
+        <h1>Combine a minimap with a density layer</h1>
         <p>
-          Compare a weighted density layer with a minimap that controls the
-          graph viewport.
+          Use the minimap to move around the graph. The colored cells show where
+          many nodes sit close together.
         </p>
         <label>
           Overview type{' '}

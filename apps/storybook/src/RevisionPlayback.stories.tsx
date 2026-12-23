@@ -15,7 +15,7 @@ import {
 import source from './recipes/revision-playback?raw'
 
 export default {
-  title: 'Explore and filter/Compare graphs',
+  title: 'Analysis/Version comparison',
   id: 'revision-playback'
 }
 
@@ -79,7 +79,7 @@ class RevisionChanges extends Component<{ children: ReactNode }> {
 }
 
 export const PlayRevisions = {
-  name: 'Play graph revisions without losing context',
+  name: 'Play through graph versions',
   render: function PlayRevisions() {
     const host = useRef<HTMLDivElement>(null)
     const active = useRef<ReturnType<typeof mountRevisionPlayback>>()
@@ -98,7 +98,7 @@ export const PlayRevisions = {
     const playing = state?.playing ?? false
     return (
       <Chrome>
-        <h1>Play graph revisions without losing context</h1>
+        <h1>Play through graph versions</h1>
         <p id="revision-instructions">
           Drag the Archive before moving to the third revision. It disappears,
           then returns to the last position you gave it. Pan or zoom to follow

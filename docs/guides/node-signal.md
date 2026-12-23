@@ -1,5 +1,8 @@
 # Signal one graph message
 
+Briefly highlight a node to signal a new message. Use this for short,
+acknowledgeable notifications that must not change selection or focus.
+
 <a href="../../storybook/?path=/story/node-signal--acknowledge-message" target="_self">Open the acknowledgement recipe</a>
 to deliver one synthetic message to Gateway. The host adds a dashed contour
 for 1.8 seconds. It uses a dark and a light edge in both graph themes and

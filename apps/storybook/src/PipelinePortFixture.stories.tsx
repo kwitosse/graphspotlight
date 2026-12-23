@@ -11,12 +11,12 @@ import {
 import source from './recipes/pipeline-port-fixture?raw'
 
 export default {
-  title: 'Layout/Ports on a review pipeline',
+  title: 'Layouts/Ports',
   id: 'pipeline-port-fixture'
 }
 
 export const RouteReviewPipeline = {
-  name: 'Qualify fixed and alternative pipeline ports',
+  name: 'Choose fixed or alternative ports',
   render: function RouteReviewPipeline() {
     const surface = useRef<HTMLDivElement>(null)
     const current = useRef<ReturnType<typeof createPipelinePortEngine>>()
@@ -66,11 +66,11 @@ export const RouteReviewPipeline = {
 
     return (
       <Chrome>
-        <h1>Qualify fixed and alternative pipeline ports</h1>
+        <h1>Choose fixed or alternative ports</h1>
         <p>
-          Intake sends a payload and a retry to Review. Move the cabinet up to
-          the preferred retry exit, then compare allowing an alternate with
-          requiring the fixed side.
+          Intake sends a payload and a retry to Review. Move the cabinet up
+          until it blocks the preferred retry exit. Then compare allowing
+          another side with requiring the fixed one.
         </p>
         <div className="catalog-controls">
           <label>

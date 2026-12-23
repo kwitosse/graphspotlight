@@ -4,12 +4,12 @@ import { exportCsvSelection, visibleCsvGraph } from './recipes/csv-export'
 import source from './recipes/csv-export?raw'
 
 export default {
-  title: 'Import, export and integrate/Export data',
+  title: 'Editing, import and export/CSV',
   id: 'csv-export'
 }
 
 export const ExportTables = {
-  name: 'Export source or visible graph to CSV',
+  name: 'Export a graph to CSV',
   render: function CsvExport() {
     const [hideArchive, setHideArchive] = useState(false)
     const [result, setResult] =
@@ -17,7 +17,7 @@ export const ExportTables = {
     const edgeCount = result?.ok ? (result.graph.edges?.length ?? 0) : 0
     return (
       <Chrome>
-        <h1>Export source or visible graph to CSV</h1>
+        <h1>Export a graph to CSV</h1>
         <form
           onChange={() => setResult(undefined)}
           onSubmit={(event) => {
@@ -72,7 +72,7 @@ export const ExportTables = {
             Spreadsheet mode changes cell text. Leave it off to preserve text
             for reimport.
           </p>
-          <button type="submit">Export and validate both tables</button>
+          <button type="submit">Export and check both tables</button>
         </form>
         {result?.ok && (
           <>

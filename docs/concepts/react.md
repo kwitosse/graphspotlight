@@ -1,9 +1,10 @@
-# React Wrapper
+# React binding
+
+Use the `<Graph />` component to mount a graph in React. GraphSpotlight owns the
+mounted graph view; your application keeps the data, callbacks and surrounding UI
+state.
 
 The React package is a thin adapter over `GraphEngine`.
-
-Use `<Graph />` when a React application wants GraphSpotlight to own the mounted graph
-view while the app owns data, callbacks, and surrounding UI state.
 
 ## Responsibilities
 
@@ -36,11 +37,9 @@ helpers.
 uncontrolled selection. `ref` exposes engine-backed helpers such as
 `fitToView`, `runLayout`, `setViewport`, `render`, and selection updates.
 
-## Current Limits
+## Current limits
 
-- React examples are Vite apps, not a docs site.
-- Custom React node renderers are deferred.
-- Context-menu and lasso helpers exist in `@graphspotlight/interactions`, but React
-  callback/overlay adapters for them are deferred.
-- Browser QA currently covers vanilla examples; React browser QA can be added
-  after the examples stabilize.
+- `createReactHtmlNodeLayer` and `createReactEdgeOverlayLayer` render React
+  content over the Canvas. Canvas image and SVG exports leave this content out.
+- Context menus and lasso selection come from `@graphspotlight/interactions`.
+  Your app connects them and renders its own menu.

@@ -1,83 +1,78 @@
 # Getting started
 
-Render three services and their directed dependencies. Click **Gateway → Orders**
-to see the relationship in an inspector. Add **Payments** and keep that selection
-while the graph updates.
+Draw three connected services, select a dependency and add a fourth service
+without losing the selection. Both quickstarts use the same data and take you
+to the same result.
 
-## Choose your first graph
+## Choose a quickstart
 
 <div class="start-paths">
-  <a href="./vanilla.html"><strong>JavaScript / TypeScript →</strong><span>Display a graph in TypeScript with a small local mount helper.</span></a>
-  <a href="./react.html"><strong>React →</strong><span>Render the same graph with a component and automatic cleanup.</span></a>
+  <a href="./vanilla.html"><strong>TypeScript →</strong><span>Create an engine and mount it on a Canvas. No framework needed.</span></a>
+  <a href="./react.html"><strong>React →</strong><span>Render the graph with a component that cleans up after itself.</span></a>
 </div>
 
-GraphSpotlight handles rendering, layout, picking, selection and view updates. Your
-app fetches data, maps business records to graph IDs, owns dependency rules
-and renders the inspector. Both examples use the same service records.
+Vue, Svelte and Angular have their own components. See the
+[Vue guide](../concepts/vue.md) and the
+[Svelte and Angular guide](../concepts/svelte-angular.md).
 
-[Explore the commerce sample first](../../react/explorer/index.html) ·
-[Compare graph libraries](../compare/)
-
-## Run the starter in your own app
+## Install the packages
 
 [Install the npm alpha and run a starter](./isolated-consumers.md#run-the-starter-in-a-new-project).
-All 23 SDK packages are available as `0.1.0-alpha.0` under `@alpha`.
-If you received a private preview, use the
+All 23 SDK packages are available as `0.1.0-alpha.0` under `@alpha`. The
+installation guide also covers npm and pnpm, TypeScript settings, server
+rendering and workers. If you received a private preview, use the
 [matching tarball instructions](./isolated-consumers.md#install-a-supplied-preview-in-your-app).
+
+## What GraphSpotlight does for you
+
+GraphSpotlight handles drawing, layout, hit testing, selection and the camera.
+Your app loads the data, maps records to stable node and edge IDs and shows its
+own detail panels. [How it works](../concepts/how-it-works.md) explains the
+parts, and [project status](../project-status.md) lists the current limits.
+
+## Next steps
+
+1. [Map your own records](./vanilla-payments.md) to nodes and edges, or follow
+   the [React version](./react-payments.md).
+2. [Choose a layout](../guides/layouts.md) that fits the structure of your data.
+3. [Style nodes and edges](../guides/styling.md) from fields in your records.
+4. [Handle clicks, selection and dragging](../guides/interactions.md).
+5. [Browse the examples](../examples/) or
+   [open the dependency explorer](../../react/explorer/index.html).
+
+Still choosing a library? [Compare graph libraries](../compare/). Working with a
+coding agent? [Point it at the installed packages](./agent-start.md).
 
 ## Build from a source checkout
 
-Run these commands at the repository root with Node.js 22.13 or newer and pnpm 11.7.0.
+You only need this to change GraphSpotlight or run its examples locally. Run the
+commands at the repository root with Node.js 22.13 or newer and pnpm 11.7.0.
 
 ```bash
 pnpm install --frozen-lockfile
 pnpm build
 ```
 
-The example applications import the local workspace packages. Run one from
-the repository root:
+Then start an example. Vite prints the local URL.
 
 ```bash
 pnpm exec vite examples/vanilla/quick-start \
   --config examples/vanilla/vite.config.ts
 ```
 
-Vite prints the local URL. To use the React example instead, replace the final
-command with:
+For the React version, use:
 
 ```bash
 pnpm exec vite examples/react/quick-start \
   --config examples/react/vite.config.ts
 ```
 
-The complete [examples catalog](../examples/) links every live preview and its
-source. Exact public signatures are in the
-[generated API reference](../api/reference/index.html).
-
-For all example previews and downloadable source archives, build the full site
-from the repository root:
+To build the full site with all previews and downloadable source archives, run:
 
 ```bash
 pnpm --dir examples/geo-maplibre install --frozen-lockfile
 pnpm site:build
 ```
 
-Serve `dist/site` at a local HTTP origin. The VitePress-only dev server serves
-the docs app. The embedded examples and source archives come from the assembled site.
-
-## What the preview includes
-
-The current implementation includes normalized graph data, Canvas 2D drawing
-and picking, circular, force, grid, and hierarchical layouts, viewport helpers,
-pointer interaction helpers, a React component, image export, basic analytics,
-and focused graph transformations. See [project status](../project-status.html)
-for the evidence and current limits.
-
-## Installed package and Worker checks
-
-Use the [isolated consumer guide](./isolated-consumers.md) for real local tarball
-installation, npm/pnpm, strict package types, SSR/client boundaries and separately
-built root/subpath Worker apps. The reports identify their tested revision.
-Match every package to the same source revision for a complete preview.
-
-- [Integrate with a coding agent](./agent-start.md)
+Serve `dist/site` from a local web server. The VitePress dev server only serves
+the docs. The embedded examples come from the assembled site.

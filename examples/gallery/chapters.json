@@ -1,324 +1,129 @@
 [
   {
     "id": "start",
-    "label": "Build your first graph",
-    "summary": "Connect three services, edit the records behind them and bring in your own data.",
+    "label": "Getting started",
+    "summary": "Draw a first graph, then replace the sample records with your own data.",
     "examples": [
-      {
-        "id": "vanilla-quick-start",
-        "title": "Connect three services"
-      },
-      {
-        "id": "vanilla-first-graph",
-        "title": "Turn records into a graph"
-      },
-      {
-        "id": "vanilla-csv-import",
-        "title": "Build a graph from a spreadsheet"
-      }
+      "vanilla-quick-start",
+      "react-quick-start",
+      "vanilla-first-graph",
+      "react-first-graph",
+      "vanilla-csv-import"
     ]
   },
   {
-    "id": "explore",
-    "label": "Explore connections",
-    "summary": "Start with one service. Find its neighbors, trace a request and narrow the view.",
+    "id": "nodes-edges",
+    "label": "Nodes and edges",
+    "summary": "Use shape, color, icons, labels and line width to show what each item means.",
     "examples": [
-      {
-        "id": "vanilla-interaction",
-        "title": "Select and move nodes"
-      },
-      {
-        "id": "react-explorer",
-        "title": "Trace an order to payment"
-      },
-      {
-        "id": "vanilla-exploration",
-        "title": "Explore without a mouse"
-      },
-      {
-        "id": "vanilla-expand-collapse",
-        "title": "Look inside a backend"
-      },
-      {
-        "id": "vanilla-composable-filters",
-        "title": "Filter active services"
-      },
-      {
-        "id": "vanilla-hop-rings",
-        "title": "Count hops between services"
-      }
+      "vanilla-custom-styles",
+      "vanilla-visual-recipes",
+      "vanilla-node-shapes",
+      "vanilla-network-topology",
+      "react-html-nodes",
+      "vanilla-waterpipe",
+      "vanilla-edge-bundling",
+      "vanilla-obstacle-routing",
+      "vanilla-layers"
     ]
   },
   {
-    "id": "layout-styling",
-    "label": "Arrange a graph",
-    "summary": "Compare views of the same network, then choose a layout for the question you need to answer.",
+    "id": "layouts",
+    "label": "Layouts",
+    "summary": "Arrange the same network in different ways and control what moves when data changes.",
     "examples": [
-      {
-        "id": "vanilla-layout-lab",
-        "title": "Compare layout updates"
-      },
-      {
-        "id": "vanilla-grid-layout",
-        "title": "Line up a release pipeline"
-      },
-      {
-        "id": "vanilla-force-layout",
-        "title": "Let services settle into place"
-      },
-      {
-        "id": "vanilla-elk-layout",
-        "title": "Route a release pipeline"
-      },
-      {
-        "id": "vanilla-obstacle-routing",
-        "title": "Route around a blocker"
-      },
-      {
-        "id": "vanilla-subtree-packing",
-        "title": "Pack a branching tree"
-      },
-      {
-        "id": "vanilla-structural-layouts",
-        "title": "Choose the center of a network"
-      },
-      {
-        "id": "vanilla-layout-geometry",
-        "title": "Separate overlapping cards"
-      },
-      {
-        "id": "vanilla-edge-bundling",
-        "title": "Untangle parallel connections"
-      }
+      "vanilla-force-layout",
+      "vanilla-grid-layout",
+      "vanilla-structural-layouts",
+      "vanilla-elk-layout",
+      "vanilla-subtree-packing",
+      "vanilla-layout-geometry",
+      "vanilla-team-lanes",
+      "vanilla-layout-lab",
+      "vanilla-layout-updates",
+      "react-layout-updates"
     ]
   },
   {
-    "id": "style",
-    "label": "Design nodes and links",
-    "summary": "Give shape, color and line width a meaning that readers can recognize.",
+    "id": "groups",
+    "label": "Groups",
+    "summary": "Collapse detail into groups, open them in place or step inside them.",
     "examples": [
-      {
-        "id": "vanilla-visual-recipes",
-        "title": "Encode traffic with color and size"
-      },
-      {
-        "id": "vanilla-network-topology",
-        "title": "Draw a network with device icons"
-      },
-      {
-        "id": "vanilla-waterpipe",
-        "title": "Waterpipe · Network Utilization"
-      },
-      {
-        "id": "vanilla-node-shapes",
-        "title": "Connect different node shapes"
-      },
-      {
-        "id": "vanilla-custom-styles",
-        "title": "Highlight a dependency path"
-      },
-      {
-        "id": "react-html-nodes",
-        "title": "Put editable cards on a graph"
-      },
-      {
-        "id": "vanilla-layers",
-        "title": "Place overlays on a canvas"
-      },
-      {
-        "id": "react-minimap-appearance",
-        "title": "Keep your place with a minimap"
-      }
+      "vanilla-expand-collapse",
+      "vanilla-clustering",
+      "vanilla-local-groups",
+      "react-local-groups",
+      "vanilla-group-scope",
+      "react-group-scope"
     ]
   },
   {
-    "id": "investigate",
-    "label": "Investigate incidents",
-    "summary": "Find the cause of an outage, compare versions and explain what changed.",
+    "id": "interaction",
+    "label": "Interaction and filtering",
+    "summary": "Select, move, search and filter without losing your place in the graph.",
     "examples": [
-      {
-        "id": "vanilla-team-lanes",
-        "title": "Who is affected by an outage?"
-      },
-      {
-        "id": "vanilla-what-if",
-        "title": "Simulate a broken connection"
-      },
-      {
-        "id": "vanilla-dependency-flow",
-        "title": "Find circular dependencies"
-      },
-      {
-        "id": "react-dependency-flow",
-        "title": "Investigate cycles in React"
-      },
-      {
-        "id": "vanilla-investigations",
-        "title": "Find the lowest-cost route"
-      },
-      {
-        "id": "vanilla-centrality-comparison",
-        "title": "Rank places by centrality"
-      },
-      {
-        "id": "vanilla-documentation-references",
-        "title": "Trace a documentation link"
-      },
-      {
-        "id": "vanilla-investigation-story",
-        "title": "Share an investigation"
-      }
+      "vanilla-interaction",
+      "vanilla-exploration",
+      "react-minimap-appearance",
+      "vanilla-composable-filters",
+      "vanilla-temporal-infrastructure",
+      "vanilla-saved-queries",
+      "react-saved-queries",
+      "vanilla-investigation-story"
     ]
   },
   {
-    "id": "infrastructure",
-    "label": "Map infrastructure",
-    "summary": "Connect the logical network to real locations, physical heights and changes over time.",
+    "id": "analysis",
+    "label": "Analysis",
+    "summary": "Trace dependencies, compare routes and test what happens when something fails.",
     "examples": [
-      {
-        "id": "vanilla-geographic-infrastructure",
-        "title": "Map a European service network"
-      },
-      {
-        "id": "vanilla-temporal-infrastructure",
-        "title": "Replay a cabinet handover"
-      },
-      {
-        "id": "vanilla-spatial",
-        "title": "Locate an outage in 3D"
-      },
-      {
-        "id": "react-geographic-infrastructure",
-        "title": "Link a map to React state"
-      }
+      "react-explorer",
+      "vanilla-dependency-flow",
+      "react-dependency-flow",
+      "vanilla-bounded-traversal",
+      "vanilla-hop-rings",
+      "vanilla-investigations",
+      "vanilla-centrality-comparison",
+      "vanilla-what-if",
+      "vanilla-version-comparison",
+      "vanilla-documentation-references"
     ]
   },
   {
-    "id": "edit",
-    "label": "Import, edit and export",
-    "summary": "Bring in your own records, validate changes and take the result back to your app.",
+    "id": "data",
+    "label": "Editing, import and export",
+    "summary": "Change a graph safely and exchange it with other tools.",
     "examples": [
-      {
-        "id": "vanilla-data-roundtrip",
-        "title": "Save and reload graph data"
-      },
-      {
-        "id": "vanilla-image-export",
-        "title": "Export a graph as a PNG"
-      },
-      {
-        "id": "vanilla-batch-mutations",
-        "title": "Apply a batch of edits safely"
-      },
-      {
-        "id": "vanilla-graphml",
-        "title": "Exchange GraphML files"
-      },
-      {
-        "id": "vanilla-gexf",
-        "title": "Exchange GEXF files"
-      },
-      {
-        "id": "vanilla-version-comparison",
-        "title": "Compare two releases"
-      }
+      "vanilla-edge-editing",
+      "vanilla-batch-mutations",
+      "vanilla-data-roundtrip",
+      "vanilla-graphml",
+      "vanilla-gexf",
+      "vanilla-image-export"
     ]
   },
   {
-    "id": "first-graph",
-    "label": "Integrate with your app",
-    "summary": "Compare the TypeScript engine with React and Vue. Wire selection and data updates into your interface.",
+    "id": "maps-3d",
+    "label": "Maps and 3D",
+    "summary": "Connect a network to real locations or physical heights.",
     "examples": [
-      {
-        "id": "vanilla-basic",
-        "title": "Basic Vanilla Graph"
-      },
-      {
-        "id": "react-quick-start",
-        "title": "Connect services in React"
-      },
-      {
-        "id": "react-first-graph",
-        "title": "Map records in React"
-      },
-      {
-        "id": "react-basic",
-        "title": "Pass a graph as React props"
-      },
-      {
-        "id": "react-callbacks",
-        "title": "React to a selection"
-      },
-      {
-        "id": "vue-basic",
-        "title": "Sync selection with Vue"
-      }
+      "vanilla-geographic-infrastructure",
+      "react-geographic-infrastructure",
+      "vanilla-spatial"
     ]
   },
   {
-    "id": "updates",
-    "label": "Manage a changing graph",
-    "summary": "Keep context as data arrives, groups grow and users return to saved work.",
+    "id": "frameworks",
+    "label": "Frameworks and performance",
+    "summary": "Connect a graph to your app, find out why something is hidden and test larger graphs.",
     "examples": [
-      {
-        "id": "vanilla-layout-updates",
-        "title": "Add neighbors without a reshuffle"
-      },
-      {
-        "id": "react-layout-updates",
-        "title": "Control layout updates in React"
-      },
-      {
-        "id": "vanilla-local-groups",
-        "title": "Resize nested groups"
-      },
-      {
-        "id": "react-local-groups",
-        "title": "Grow a group of React cards"
-      },
-      {
-        "id": "vanilla-group-scope",
-        "title": "Drill into a payment group"
-      },
-      {
-        "id": "react-group-scope",
-        "title": "Navigate groups in React"
-      },
-      {
-        "id": "vanilla-saved-queries",
-        "title": "Save a graph search"
-      },
-      {
-        "id": "react-saved-queries",
-        "title": "Reuse a query in React"
-      },
-      {
-        "id": "vanilla-integration-inspector",
-        "title": "Explain a missing service"
-      }
-    ]
-  },
-  {
-    "id": "large-graphs",
-    "label": "Work at scale",
-    "summary": "Reduce the visible network first, then inspect how a larger workload behaves.",
-    "examples": [
-      {
-        "id": "vanilla-clustering",
-        "title": "Summarize service clusters"
-      },
-      {
-        "id": "vanilla-bounded-traversal",
-        "title": "Limit a search by distance"
-      },
-      {
-        "id": "performance-medium-graph",
-        "title": "Find one node in a dense graph"
-      },
-      {
-        "id": "performance-combined-quality",
-        "title": "Measure rendering and export"
-      }
+      "vanilla-basic",
+      "react-basic",
+      "react-callbacks",
+      "vue-basic",
+      "vanilla-integration-inspector",
+      "performance-medium-graph",
+      "performance-combined-quality"
     ]
   }
 ]

@@ -1,11 +1,10 @@
-# Accessibility And Input
+# Accessibility and input
 
-GraphSpotlight's first renderer is Canvas 2D. Canvas is useful for graph drawing, but
-it does not expose every node and edge as semantic DOM by itself. Applications
-should treat accessibility as part of the surrounding product UI, not something
-the Canvas can solve alone.
+GraphSpotlight offers keyboard, focus and touch helpers and an optional companion list for a Canvas graph. Use them with your own semantic controls, because Canvas does not expose nodes and edges to screen readers by itself.
 
-## Current Responsibilities
+GraphSpotlight's first renderer is Canvas 2D. Treat accessibility as part of the surrounding product UI, not something the Canvas can solve alone.
+
+## What the SDK and your app handle
 
 The [reusable exploration helpers](reusable-exploration.md) provide source-aware
 search and an optional semantic companion list with independent focus/selection,
@@ -33,7 +32,7 @@ Applications currently own:
 - choosing graph-owned versus page-owned touch and verifying the policy on
   physical devices used by the application
 
-## Canvas Limitations
+## Canvas limitations
 
 A rendered graph can be visible and interactive without being fully accessible
 to screen readers. If graph items are important for non-pointer workflows,
@@ -46,7 +45,7 @@ provide companion DOM such as:
 - command buttons for fit, clear selection, and inspect
 - a status region for interaction feedback
 
-## Keyboard And Focus
+## Keyboard and focus
 
 Keyboard behavior is available through opt-in helpers. Focus, selection, hover,
 highlight, and drag remain separate states:
@@ -102,7 +101,7 @@ WCAG 2.2 criterion 2.3.3, Animation from Interactions, is Level AAA. Test the
 host's controls with browser Reduced Motion and with any app-specific motion
 setting. [W3C guidance for Animation from Interactions](https://www.w3.org/WAI/WCAG22/Understanding/animation-from-interactions.html)
 
-## Context Menus And Tooltips
+## Context menus and tooltips
 
 `@graphspotlight/interactions` creates context-menu and tooltip intent payloads from
 renderer pick results. Applications render the actual UI.
@@ -150,7 +149,7 @@ Future minimap work should provide an accessible label and should not be the
 only way to navigate the graph. Keyboard and screen-reader alternatives should
 exist through app-owned controls or companion UI.
 
-## Quality Bar
+## Checklist for new interactions
 
 Before adding a new interaction feature, check:
 

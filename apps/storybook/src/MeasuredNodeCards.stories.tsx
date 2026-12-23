@@ -7,7 +7,7 @@ import {
 import source from './recipes/measured-node-cards?raw'
 
 export default {
-  title: 'Nodes and shapes/HTML cards',
+  title: 'Nodes and edges/HTML cards',
   id: 'measured-node-cards'
 }
 
@@ -15,13 +15,13 @@ const controls: [CardsAction, string][] = [
   ['rename', 'Change gateway title'],
   ['zoom out', 'Show Canvas fallback'],
   ['zoom in', 'Zoom in to cards'],
-  ['remove cards', 'Remove HTML layer'],
-  ['mount cards', 'Mount HTML layer'],
+  ['remove cards', 'Remove HTML cards'],
+  ['mount cards', 'Add HTML cards'],
   ['inspect', 'Read measurements']
 ]
 
 export const MeasureAndDispose = {
-  name: 'See how HTML node cards are measured',
+  name: 'Measure HTML node cards',
   render: function MeasureAndDispose() {
     const host = useRef<HTMLDivElement>(null)
     const cards = useRef<ReturnType<typeof mountMeasuredNodeCards>>()
@@ -37,11 +37,11 @@ export const MeasureAndDispose = {
     }, [])
     return (
       <Chrome>
-        <h1>See how HTML node cards are measured</h1>
+        <h1>Measure HTML node cards</h1>
         <p>
-          Change the gateway title to remeasure its card. Zoom out to see the
-          retained Canvas geometry. Removing the layer releases its
-          measurements, observers and pending card work.
+          Edit the gateway title and its card is measured again, so edges still
+          meet its border. Zoom out to see the plain Canvas nodes take over.
+          Removing the layer cleans up its measurements and observers.
         </p>
         <div className="catalog-controls">
           {controls.map(([action, label]) => (

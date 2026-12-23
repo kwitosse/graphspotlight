@@ -4,12 +4,12 @@ import { mountLayoutPresentation } from './recipes/layout-presentation'
 import source from './recipes/layout-presentation?raw'
 
 export default {
-  title: 'Layout and groups/Layout options',
+  title: 'Layouts/Updates and preview',
   id: 'layout-presentation'
 }
 
 export const LayoutTransaction = {
-  name: 'Preview, apply and animate layout changes',
+  name: 'Preview and animate a layout change',
   render: function LayoutTransaction() {
     const host = useRef<HTMLDivElement>(null)
     const scene = useRef<ReturnType<typeof mountLayoutPresentation>>()
@@ -38,12 +38,11 @@ export const LayoutTransaction = {
     }
     return (
       <Chrome>
-        <h1>Preview, apply and animate layout changes</h1>
+        <h1>Preview and animate a layout change</h1>
         <p>
-          Try a new layout in the Canvas. Compare picking and stored positions
-          before applying or restoring it. Advance the animation clock in 25 ms
-          steps to inspect intermediate camera and layout state. Try Fit now or
-          wheel zoom during the layout that yields camera control.
+          Try a new layout on screen before you apply it. Move the animation
+          forward in 25 ms steps and compare the drawn and stored positions. If
+          you zoom or pan during the animation, the camera follows you instead.
         </p>
         <fieldset className="catalog-controls" disabled={busy}>
           <legend>Layout transaction</legend>
@@ -54,7 +53,7 @@ export const LayoutTransaction = {
             Apply preview
           </button>
           <button type="button" onClick={() => void preview('restore')}>
-            Restore prior positions
+            Restore previous positions
           </button>
           <button type="button" onClick={() => void preview('discard')}>
             Discard preview
@@ -107,7 +106,7 @@ export const LayoutTransaction = {
             type="button"
             onClick={() => scene.current?.runMotion('reduced motion')}
           >
-            Move with reduced motion
+            Move without animation
           </button>
           <button
             type="button"

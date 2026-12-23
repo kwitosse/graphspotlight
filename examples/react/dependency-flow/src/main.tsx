@@ -59,7 +59,7 @@ function App(): React.ReactElement {
   )
   return (
     <main className="demo">
-      <h1>Dependency investigation journey</h1>
+      <h1>Load neighbors and find cycles in React</h1>
       <div id="journey-guide" ref={guidance} />
       <div className="dependency-workspace">
         <div className="dependency-graph-column">
@@ -80,13 +80,13 @@ function App(): React.ReactElement {
           <div className="dependency-overview-row">
             <div id="minimap" ref={minimap} />
             <section>
-              <h2>Exact analysis</h2>
+              <h2>Analysis results</h2>
               <div id="cycle-results" ref={results} />
             </section>
           </div>
         </div>
         <aside>
-          <h2>Accessible source exploration</h2>
+          <h2>Services and connections</h2>
           <div id="source-items" ref={source} />
         </aside>
       </div>

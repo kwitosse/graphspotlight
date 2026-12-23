@@ -152,8 +152,7 @@ export function generateDataset() {
     provenance: {
       repository,
       revision,
-      visibility:
-        'Private source repository; source links require authorization.',
+      visibility: 'Public source repository.',
       license: 'MIT',
       licensePath,
       licenseSha256: sha256(licenseBytes),

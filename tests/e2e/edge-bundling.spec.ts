@@ -17,7 +17,7 @@ test('shared stems are inspectable, focus restores individual geometry and SVG u
   const bundled = await canvas.evaluate((element: HTMLCanvasElement) =>
     element.toDataURL()
   )
-  await page.getByRole('button', { name: 'Export routed SVG' }).click()
+  await page.getByRole('button', { name: 'Export SVG' }).click()
   const routes = await page.locator('#status').evaluate((element) => {
     const doc = new DOMParser().parseFromString(
       (element as HTMLElement).dataset.svg!,
@@ -39,7 +39,7 @@ test('shared stems are inspectable, focus restores individual geometry and SVG u
     .poll(() => page.locator('#members li').count())
     .toBeGreaterThan(1)
   await page.getByRole('button', { name: 'Clear focus' }).click()
-  await page.getByRole('button', { name: 'Inspect largest corridor' }).click()
+  await page.getByRole('button', { name: 'Show the largest bundle' }).click()
   const focusButton = page.locator('#members button').first()
   const focused = (await focusButton.textContent())!.slice('Focus '.length)
   await focusButton.click()
@@ -70,7 +70,7 @@ test('keyboard focus follows the remaining corridor actions when a route becomes
 }) => {
   await page.goto('/vanilla/edge-bundling/')
   await expect(page.locator('#graph')).toHaveAttribute('data-ready', 'true')
-  const inspect = page.getByRole('button', { name: 'Inspect largest corridor' })
+  const inspect = page.getByRole('button', { name: 'Show the largest bundle' })
   await inspect.focus()
   await page.keyboard.press('Enter')
 
@@ -124,7 +124,7 @@ test('dense default budget falls back before the explicit 15k-edge opt-in', asyn
   expect((await report(page)).fallbackReason).toBe('edge-budget')
   await page
     .getByRole('button', {
-      name: 'Allow 15,000 edges (costly opt-in)',
+      name: 'Allow 15,000 edges (slow)',
       exact: true
     })
     .click()

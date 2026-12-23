@@ -41,7 +41,7 @@ export function attachRegionDemo(
   const edges = document.createElement('input')
   edges.type = 'checkbox'
   edges.checked = true
-  label('Include edges with both endpoint centers inside ', edges)
+  label('Include edges inside the area ', edges)
   const instructions = document.createElement('p')
   instructions.textContent =
     'Enable, then Shift-drag empty graph space. Polygon follows the pointer. Escape cancels. Nodes and edges use centers, not intersected ink.'

@@ -4,7 +4,7 @@ import { mountEdgeSplit } from './recipes/edge-split'
 import source from './recipes/edge-split?raw'
 
 export default {
-  title: 'Edit graphs/Edge split',
+  title: 'Editing, import and export/Connections',
   id: 'edge-split'
 }
 
@@ -36,9 +36,9 @@ export const InsertNode = {
       <Chrome>
         <h1>Insert a node into an edge</h1>
         <p>
-          Preview a Relay on the Delivery edge, then accept or reject the
-          proposal. Backup remains connected. Simulate a host update before
-          accepting to see the stale proposal refused.
+          Preview a Relay on the Delivery edge, then accept or reject it. Backup
+          stays connected. Change the data before you accept and the outdated
+          proposal is refused.
         </p>
         <div className="catalog-controls">
           {controls.map(([action, label]) => (

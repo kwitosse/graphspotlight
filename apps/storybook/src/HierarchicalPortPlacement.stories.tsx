@@ -13,7 +13,7 @@ import workerSource from './recipes/elk-arrangement-worker?raw'
 
 export default {
   id: 'hierarchical-port-placement',
-  title: 'Layout/Port-aware placement'
+  title: 'Layouts/Ports'
 }
 
 type Report = Awaited<ReturnType<typeof qualifyHierarchicalPortPlacement>>
@@ -112,7 +112,7 @@ function Diagram({
 }
 
 export const CompareFixedPorts = {
-  name: 'Place a pipeline by its ports',
+  name: 'Order nodes by their ports',
   render: function HierarchicalPortPlacement() {
     const [direction, setDirection] = useState<PortDirection>('LR')
     const [mode, setMode] = useState<PortPlacementMode>('fixed')
@@ -166,11 +166,10 @@ export const CompareFixedPorts = {
 
     return (
       <Chrome>
-        <h1>Place a pipeline by its ports</h1>
+        <h1>Order nodes by their ports</h1>
         <p>
-          Swap the fixed outlets to reverse the order of Review and Archive
-          while the node-endpoint comparison stays the same. Payload and retry
-          use separate ports on both nodes.
+          Swap the two outlets and Review and Archive change places too. The
+          comparison graph ignores ports, so its order stays the same.
         </p>
         <div className="catalog-controls">
           <label>

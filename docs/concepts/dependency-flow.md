@@ -1,5 +1,7 @@
 # Dependency investigation journey
 
+This walkthrough follows a dependency investigation: search, load neighbors, mark cycles, group by team and restore a saved view. Use it to see how these public APIs work together; its paginated data source is simulated.
+
 Try the same workflow in [Vanilla](../../vanilla/dependency-flow/index.html) and
 [React](../../react/dependency-flow/index.html). Both use one shared application
 session built from public library APIs. React owns its `Graph` lifecycle; Vanilla
@@ -14,7 +16,7 @@ one result list, one HTML-card layer and one optional minimap.
    in the source-service control and load its page to add Payments and Ledger.
    Loading Ledger adds Archive. Previously loaded positions stay fixed while
    new services are locally arranged and animated.
-3. Mark exact dependency cycles. The reusable analysis returns precisely
+3. Find dependency cycles. The reusable analysis returns precisely
    `orders-payments`, `payments-ledger` and `ledger-orders`, also exposed in the
    accessible result list. Computing does not select those items.
 4. Group by teams and choose semantic overview. Nested organization/team groups

@@ -227,9 +227,7 @@ for (const kind of ['vanilla', 'react'] as const) {
     await expect(page.locator('#status')).toContainText(
       '1 offered positions kept'
     )
-    await page
-      .getByRole('button', { name: 'Focus new nodes explicitly' })
-      .click()
+    await page.getByRole('button', { name: 'Show new nodes' }).click()
     await expect.poll(() => camera(page)).not.toEqual(panned)
     const focusedCamera = await camera(page)
     await test.info().attach('public-workflow-transitions.json', {
@@ -249,15 +247,13 @@ for (const kind of ['vanilla', 'react'] as const) {
     await page
       .getByRole('combobox', { name: 'Update policy' })
       .selectOption('local')
-    await page
-      .getByRole('button', { name: 'Place unpositioned nodes explicitly' })
-      .click()
+    await page.getByRole('button', { name: 'Place new nodes' }).click()
     await expect(graph).toHaveAttribute('data-placement', 'applied')
     await expect(graph).toHaveAttribute('data-jobs', '3')
     await expect(page.locator('#evidence')).toContainText('"cache"')
     expect(await camera(page)).toEqual(focusedCamera)
     await page
-      .getByRole('button', { name: 'Arrange all unpinned manually' })
+      .getByRole('button', { name: 'Arrange all movable nodes' })
       .click()
     await expect(page.locator('#status')).toContainText(
       'Explicit manual layout complete'
@@ -337,9 +333,7 @@ test('cancelled real fetch cannot publish a late page or placement', async ({
       .getByRole('button', { name: 'Load Gateway neighbors', exact: true })
       .click()
     await held.wait()
-    await page
-      .getByRole('button', { name: 'Cancel load and placement' })
-      .click()
+    await page.getByRole('button', { name: 'Cancel loading' }).click()
     await expect(page.locator('#status')).toContainText('cancelled')
     held.release()
     await held.finished

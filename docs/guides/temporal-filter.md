@@ -1,5 +1,8 @@
 # Filter a graph by time
 
+Show only the items that exist at a chosen time or time range. Use this to
+explore how a network changed.
+
 [Open the live time filter and timeline example](/vanilla/temporal-infrastructure/).
 A fictional town fibre network from 2018 to 2025: 13 sites, 17 links and 8
 events. Scrub the timeline or type an exact UTC moment or range. Only the

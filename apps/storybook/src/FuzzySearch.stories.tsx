@@ -4,12 +4,12 @@ import { mountFuzzySearch } from './recipes/fuzzy-search'
 import source from './recipes/fuzzy-search?raw'
 
 export default {
-  title: 'Explore and filter/Fuzzy graph search',
+  title: 'Interaction and filtering/Search and lists',
   id: 'fuzzy-search'
 }
 
 export const FindByLabel = {
-  name: 'Find graph items with a typo',
+  name: 'Search with typos',
   render: function FindByLabel() {
     const host = useRef<HTMLDivElement>(null)
     const [key, setKey] = useState('')
@@ -18,7 +18,7 @@ export const FindByLabel = {
     }, [])
     return (
       <Chrome>
-        <h1>Find graph items with a typo</h1>
+        <h1>Search with typos</h1>
         <p>
           Type <kbd>gatway</kbd> and press <kbd>Tab</kbd> to visit the results.
           Mirror and Health check match by ID. The two Gateways and their

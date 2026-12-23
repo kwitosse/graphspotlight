@@ -221,7 +221,7 @@ component; run measured separation first. Missing measurements are zero-size
 points. Complete positions and matching provenance are required; candidates with
 route/label updates are rejected. No minimum-area packing guarantee is made.
 
-The measured-layout example includes **Overlap components** and **Pack components**.
+The measured-layout example includes **Overlap separate groups** and **Pack separate groups**.
 Run `pnpm component-packing:diagnostic -- --nodes 2000` for a deterministic fixture.
 
 The hierarchical layout uses Dagre behind a Graphora-owned adapter for directed

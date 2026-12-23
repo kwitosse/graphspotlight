@@ -5,12 +5,12 @@ import { runPriorityForce } from './recipes/priority-force'
 import source from './recipes/priority-force?raw'
 
 export default {
-  title: 'Layout/Priority and spring strength',
+  title: 'Layouts/Force',
   id: 'priority-force'
 }
 
 export const CompareImpulses = {
-  name: 'Compare mass and spring strength',
+  name: 'Tune node mass and spring strength',
   render: function CompareImpulses() {
     const [mass, setMass] = useState(1)
     const [spring, setSpring] = useState(0.4)
@@ -50,11 +50,10 @@ export const CompareImpulses = {
     }, [mass, spring])
     return (
       <Chrome>
-        <h1>Compare mass and spring strength</h1>
+        <h1>Tune node mass and spring strength</h1>
         <p>
-          The anchor is pinned. Its spring starts at rest. The stretched spring
-          pulls Priority and Peer together. Each run starts from the same
-          positions with seed 182, zero charge and one tick.
+          Change the mass and spring values and see how far the nodes move. The
+          anchor is pinned, and every run starts from the same positions.
         </p>
         <div className="catalog-controls">
           <label>

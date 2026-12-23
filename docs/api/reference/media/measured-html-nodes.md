@@ -1,8 +1,11 @@
-# Measured HTML node cards
+# HTML node cards
+
+Show HTML cards on top of Canvas nodes when a node needs rich content. The cards
+are an optional layer and are not included in bitmap exports.
 
 The [measured HTML cards example](/react/html-nodes/) uses the same layout,
-geometry and input ownership for vanilla and React cards. Cards are optional
-HTML layers above canonical Canvas bodies; they are not a second graph engine.
+geometry and input ownership for vanilla and React cards. Cards are HTML layers
+above the Canvas node bodies; they are not a second graph engine.
 
 ## One body geometry
 
@@ -91,7 +94,7 @@ with `onCleanup`; it runs on card removal, not merely content changes. The
 internal observer has separate source/view epochs, so queued deliveries from
 filtered/deleted/reused IDs cannot publish new measurements.
 
-## Thin React binding
+## React binding
 
 ```tsx
 import { createRoot } from 'react-dom/client'
@@ -113,7 +116,7 @@ do not automatically inherit a parent tree's React context, so wrap any required
 providers in `renderCard`. If disposing during another React commit, inject an
 unmount wrapper that queues `root.unmount()` in a microtask.
 
-## Export boundary
+## Image export
 
 Bitmap export includes the Canvas rectangle fallback and reports the active HTML
 layer ID in `omittedLayerIds`. HTML content is never silently rasterized, so a
@@ -122,7 +125,7 @@ This is the supported expanded rectangle basis; arbitrary custom outer-path
 clipping and attachment parity remain separate work.
 
 In the [measured cards example](../../react/html-nodes/index.html), choose
-**Export card artwork** to download a PNG or vector SVG of the API and Worker
+**Export PNG with cards** to download a PNG or vector SVG of the API and Worker
 cards. Both use the same application-owned 128 × 32 status badge and title.
 The example supplies one reusable Canvas visual with a matching SVG rectangle
 and text. Its inputs accept a bounded plain title and a fixed status palette.

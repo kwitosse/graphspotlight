@@ -1,14 +1,16 @@
 # Export PNG, SVG and PDF from Node
 
-Optional `@graphspotlight/export-browser` runs a fresh owned Chromium job from GraphSpotlight
-JSON. Packed dist contains the browser code: consumers need no repository,
+Render PNG, SVG and PDF files from GraphSpotlight JSON in Node with the optional
+`@graphspotlight/export-browser` package. Use it for exports without a user's
+browser; it is not a hosted export service.
+
+Each job runs in a fresh headless Chromium that the package owns. Packed dist contains the browser code: consumers need no repository,
 TypeScript aliases, Vite or development server. Existing public renderer APIs
 supply scene geometry/metadata. Chromium prints that exact SVG into a real PDF.
 
 Playwright 1.61.1 and matching Chromium/host libraries are explicit operator
 prerequisites. Existing browser caches or a trusted `executablePath` may be used.
 No browser download, launch, port or DOM access occurs at package import/SSR.
-This is not a hosted export service or registry-publication authorization.
 
 ## Local tarball adoption
 

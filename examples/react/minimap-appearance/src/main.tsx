@@ -223,7 +223,7 @@ function App() {
     <main data-theme={theme}>
       <header>
         <div>
-          <h1>Minimap appearance</h1>
+          <h1>Add a minimap</h1>
           <p>Compare point markers, graph shapes and custom Canvas visuals.</p>
         </div>
         <div className="controls">

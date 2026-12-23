@@ -376,9 +376,10 @@ export function CommunityComparison() {
 
   return (
     <section aria-label="Community comparison">
-      <h1>Compare community boundaries</h1>
+      <h1>Compare two ways to find communities</h1>
       <p>
-        Compare seeded communities with groups formed by a minimum link weight.
+        Compare communities found by an algorithm with groups formed by a
+        minimum link weight.
       </p>
       <div
         style={{

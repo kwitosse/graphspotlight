@@ -26,12 +26,12 @@ test.describe('GraphSpotlight landing page', () => {
   }) => {
     const runtimeErrors = watchRuntimeErrors(page)
 
-    await page.goto('/gallery/')
+    await page.goto('/')
 
     await expect(page).toHaveTitle(/GraphSpotlight/)
     await expect(
       page.getByRole('heading', {
-        name: 'Build graphs people can explore.'
+        name: 'Turn connected data into a map you can explore.'
       })
     ).toBeVisible()
     await expect(
@@ -42,10 +42,15 @@ test.describe('GraphSpotlight landing page', () => {
       'true'
     )
     await expectNonBlankHeroCanvas(page)
-    await expect(page.locator('#docs-list')).toContainText('Choose a layout')
-    await expect(
-      page.locator('[data-example-id="vanilla-basic"]')
-    ).toContainText('Basic Vanilla Graph')
+    const topics = page.locator('.capabilities li')
+    await expect(topics).toHaveCount(8)
+    for (const link of await topics.getByRole('link').all()) {
+      const response = await page.request.get(
+        await link.evaluate((anchor: HTMLAnchorElement) => anchor.href)
+      )
+      expect(response.ok()).toBe(true)
+      await response.dispose()
+    }
     expect(runtimeErrors).toEqual([])
   })
 
@@ -53,7 +58,7 @@ test.describe('GraphSpotlight landing page', () => {
     const runtimeErrors = watchRuntimeErrors(page)
 
     await page.setViewportSize({ width: 390, height: 844 })
-    await page.goto('/gallery/')
+    await page.goto('/')
 
     await expect(
       page.getByRole('link', { name: 'GraphSpotlight home' })
@@ -62,12 +67,9 @@ test.describe('GraphSpotlight landing page', () => {
       page.getByRole('link', { name: 'Build your first graph' })
     ).toBeVisible()
     await expect(page.locator('#hero-graph')).toBeVisible()
-    await expect(page.locator('#quickstart')).toContainText(
-      'All 23 SDK packages are available at 0.1.0-alpha.0'
-    )
-    await expect(page.locator('#examples-list')).toContainText(
-      'Pass a graph as React props'
-    )
+    await expect(
+      page.getByRole('navigation', { name: 'Quickstarts' }).getByRole('link')
+    ).toHaveText(['TypeScript', 'React', 'Vue', 'Svelte and Angular'])
     for (const width of [320, 390, 720]) {
       await page.setViewportSize({ width, height: 844 })
       await expect
@@ -84,7 +86,7 @@ test.describe('GraphSpotlight landing page', () => {
   test('each featured graph opens its matching live example', async ({
     page
   }) => {
-    await page.goto('/gallery/')
+    await page.goto('/')
     const showcase = page.getByRole('region', {
       name: 'Built with GraphSpotlight'
     })
@@ -95,12 +97,15 @@ test.describe('GraphSpotlight landing page', () => {
     ]) {
       const entry = manifest.examples.find((example) => example.id === id)!
       const link = showcase.getByRole('link', { name: label })
-      await expect(link).toHaveAttribute('href', entry.previewPath)
+      await expect(link).toHaveAttribute(
+        'href',
+        entry.previewPath.replace('../', './')
+      )
       const image = link.locator('img')
       await image.scrollIntoViewIfNeeded()
       await image.evaluate((img: HTMLImageElement) => img.decode())
       const response = await page.request.get(
-        new URL(entry.previewPath, page.url()).href
+        new URL(entry.previewPath, new URL('/gallery/', page.url())).href
       )
       expect(response.ok(), entry.previewPath).toBe(true)
       await response.dispose()

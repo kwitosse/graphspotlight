@@ -219,14 +219,14 @@ export function attachLocalGroupDemo(
   button('Close services', () => controller.close('services'))
   button('Open nested team', () => controller.open('nested'))
   button('Close nested team', () => controller.close('nested'))
-  button('Grow pinned API card', () => {
+  button('Enlarge the API card', () => {
     large = !large
     impossible = false
   })
-  button('Oversized card conflict', () => {
+  button('Try a card that is too large', () => {
     impossible = !impossible
   })
-  button('Filter nested member', () => {
+  button('Hide a nested service', () => {
     hidden = !hidden
     engine.setViewFilters(
       hidden
@@ -240,7 +240,7 @@ export function attachLocalGroupDemo(
         : []
     )
   })
-  button('Delete nested member', () =>
+  button('Delete a nested service', () =>
     engine.store.applyBatch([{ type: 'remove-node', id: 'new' }])
   )
   button('Select Worker', () =>
@@ -249,7 +249,7 @@ export function attachLocalGroupDemo(
       selectedNodeIds: ['b']
     })
   )
-  button('Inspect source and view', () => refresh())
+  button('Show graph data', () => refresh())
   function refresh() {
     if (disposed) return
     const state = controller.getState()

@@ -37,7 +37,7 @@ function filterParam(key: string) {
 export default { title: 'API reference/Public exports', id: 'api-index' }
 
 export const BrowseExports = {
-  name: 'Browse exports',
+  name: 'Browse public exports',
   render: function ApiIndex() {
     const [index, setIndex] = useState<Index>()
     const [error, setError] = useState(false)
@@ -69,7 +69,7 @@ export const BrowseExports = {
     )
     return (
       <Chrome>
-        <h1>Browse exports</h1>
+        <h1>Browse public exports</h1>
         <p>Find types, options and events by package or symbol.</p>
         {demo && (
           <div className="catalog-controls">

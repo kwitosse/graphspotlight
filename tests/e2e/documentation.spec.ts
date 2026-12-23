@@ -166,7 +166,7 @@ test.describe('documentation adoption journey', () => {
     await page.goto('/docs/guides/dependency-explorer.html')
     await page.locator('.vp-doc a[href*="/react/explorer"]').first().click()
     await expect(
-      page.getByRole('heading', { name: 'Dependency explorer' })
+      page.getByRole('heading', { name: 'Explore service dependencies' })
     ).toBeVisible()
     await page.getByLabel('Find a component', { exact: true }).fill('orders')
     await page
@@ -193,7 +193,7 @@ test.describe('documentation adoption journey', () => {
   }, testInfo) => {
     const errors: string[] = []
     page.on('pageerror', (error) => errors.push(error.message))
-    await page.goto('/gallery/')
+    await page.goto('/')
     await expect(page.locator('#hero-graph')).toHaveAttribute(
       'data-ready',
       'true'
@@ -252,10 +252,10 @@ test.describe('documentation adoption journey', () => {
     ).toHaveCount(0)
 
     await page.locator('.catalog-tasks summary').click()
-    await page.locator('.catalog-jumps a[href="#react--updates"]').click()
+    await page.locator('.catalog-jumps a[href="#react--layouts"]').click()
     await page.reload()
-    await expect(page.locator('#react--updates h2')).toBeInViewport()
-    await page.locator('#react--updates .example-section-heading a').click()
+    await expect(page.locator('#react--layouts h2')).toBeInViewport()
+    await page.locator('#react--layouts .example-section-heading a').click()
     await page.locator('#all').click()
     await expect(cards.first()).toHaveAttribute(
       'data-example-id',
@@ -290,9 +290,9 @@ test.describe('documentation adoption journey', () => {
   }) => {
     await page.goto('/vanilla/data-roundtrip/index.html')
     await page
-      .getByRole('button', { name: 'Change Graphology records' })
+      .getByRole('button', { name: 'Change the Graphology data' })
       .click()
-    await page.getByRole('button', { name: 'Pull Graphology snapshot' }).click()
+    await page.getByRole('button', { name: 'Load Graphology changes' }).click()
     await expect(page.locator('#graphology-status')).toContainText(
       'applied; committed: true'
     )

@@ -127,7 +127,7 @@ test('host-source-bridge publishes only an owned refresh after native capture', 
     .uncheck()
   await startDrag(false)
   await page.mouse.up()
-  await page.getByRole('button', { name: 'Dispose source updates' }).click()
+  await page.getByRole('button', { name: 'Stop data updates' }).click()
   expect(await read()).toMatchObject({
     updateResult: 'disposed',
     owner: 'Operations',

@@ -2,43 +2,31 @@ import { existsSync } from 'node:fs'
 import { readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 
-// Build both routes from one Vite entry. Share the real graph, controls and
-// previews without shipping the catalog markup or its controller on Home.
-function replaceSection(html, name, replacement) {
-  const start = '<!-- gallery-' + name + ' -->'
-  const end = '<!-- /gallery-' + name + ' -->'
+// Vite builds Home and the examples page from one entry, so they share the
+// header, footer, styles and controls. Each published page keeps only its part.
+function removeSection(html, name) {
+  const start = '<!-- ' + name + ' -->'
+  const end = '<!-- /' + name + ' -->'
   const from = html.indexOf(start)
   const to = html.indexOf(end)
-  if (from < 0 || to < from) throw new Error('Missing gallery section: ' + name)
-  return html.slice(0, from) + replacement + html.slice(to + end.length)
+  if (from < 0 || to < from) throw new Error('Missing page section: ' + name)
+  return html.slice(0, from) + html.slice(to + end.length)
 }
 
-const intro = `
-  <h1 id="hero-title" tabindex="-1">Turn connected data into a map you can <em>explore.</em></h1>
-  <p class="hero-lede">GraphSpotlight is a TypeScript library for interactive graph visualization. Use its engine and Canvas renderer to lay out, style and explore networks in React or plain JavaScript.</p>`
+const heroPreload = /<script id="hero-preload">[\s\S]*?<\/script>\s*/
 
-const details = `
-  <section class="home-details" aria-labelledby="how">
-    <div>
-      <h2 id="how">Built from the ground up</h2>
-      <p>We built the graph engine and Canvas renderer. You can also use layouts powered by Dagre or D3 and connect a MapLibre map.</p>
-      <a href="../docs/concepts/how-it-works.html">How it works →</a>
-    </div>
-    <div>
-      <h2>Building a tool for your team?</h2>
-      <p>Add a dependency map or route explorer to your app. <a href="/docs/getting-started/isolated-consumers.html#run-the-starter-in-a-new-project">Install the npm alpha</a> or try the demos.</p>
-      <a href="../docs/">Read the docs →</a>
-    </div>
-  </section>`
+function markCurrent(html, href, label) {
+  const link = `<a href="${href}">${label}</a>`
+  if (!html.includes(link)) throw new Error('Missing site link: ' + label)
+  return html.replace(
+    link,
+    `<a href="${href}" aria-current="page">${label}</a>`
+  )
+}
 
 export async function writeHome(output) {
   const file = path.join(output, 'gallery/index.html')
-  const gallery = await readFile(file, 'utf8')
-  const compact = replaceSection(
-    replaceSection(gallery, 'intro', intro),
-    'details',
-    details
-  )
+  const shell = await readFile(file, 'utf8')
   // The public preview can exclude comparison guides. Use the rendered
   // overview as the source of links, never a separate release switch.
   const docs = await readFile(path.join(output, 'docs/index.html'), 'utf8')
@@ -48,14 +36,28 @@ export async function writeHome(output) {
     if (!existsSync(path.join(output, href)))
       throw new Error('Missing comparison: ' + href)
   }
-  const home = compact
+  const home = markCurrent(removeSection(shell, 'catalog'), '../', 'Home')
     .replace('<body>', '<body class="home">')
     .replace('href="#example-search"', 'href="#hero-title"')
     .replace('Skip to example search', 'Skip to overview')
-    .replace('href="#quickstart"', 'href="../docs/getting-started/"')
     .replaceAll('href="#examples"', 'href="../gallery/#examples"')
     .replaceAll('href="../', 'href="./')
     .replaceAll('"./assets/', '"./gallery/assets/')
     .replace('</footer>', () => compare + '</footer>')
   await writeFile(path.join(output, 'index.html'), home)
+
+  if (!heroPreload.test(shell)) throw new Error('Missing hero preload')
+  await writeFile(
+    file,
+    markCurrent(removeSection(shell, 'home'), '#examples', 'Examples')
+      .replace(heroPreload, '')
+      .replace(
+        /<title>[^<]*<\/title>/,
+        '<title>Examples | GraphSpotlight</title>'
+      )
+      .replace(
+        /(<meta\s+name="description"\s+content=")[^"]*/,
+        '$1Working graph examples for TypeScript, React and Vue. Browse by category, open a live demo and read its source code.'
+      )
+  )
 }

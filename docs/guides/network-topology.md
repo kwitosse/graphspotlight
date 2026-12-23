@@ -1,5 +1,8 @@
 # Network topology with SVG nodes
 
+Draw graph nodes as images from your own SVG files. Use this when a node needs
+a device or product icon instead of a plain shape.
+
 [Open the live router and switch example](/vanilla/network-topology/).
 Two routers and three switches load immediately from two local SVG files.
 Select or drag a device, pan and zoom, fit the network, or export a PNG.

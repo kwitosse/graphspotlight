@@ -4,12 +4,12 @@ import { mountPresentationTimeline } from './recipes/presentation-timeline'
 import source from './recipes/presentation-timeline?raw'
 
 export default {
-  title: 'Nodes and shapes/Node shapes',
+  title: 'Nodes and edges/Flow and width',
   id: 'presentation-timeline'
 }
 
 export const SampleAndExport = {
-  name: 'Step through edge flow and native color transitions',
+  name: 'Animate edge flow and colors',
   render: function PresentationTimeline() {
     const host = useRef<HTMLDivElement>(null)
     const active = useRef<ReturnType<typeof mountPresentationTimeline>>()
@@ -25,11 +25,11 @@ export const SampleAndExport = {
     }, [])
     return (
       <Chrome>
-        <h1>Step through edge flow and native color transitions</h1>
+        <h1>Animate edge flow and colors</h1>
         <p>
-          Advance a deterministic renderer clock and inspect sample colors and
-          flow dots. Compare a successful selection export with a rejected image
-          budget.
+          Move the animation forward step by step and watch the flow dots and
+          colors change. Then export the selection, or see an export refused
+          because the image is too large.
         </p>
         <div className="catalog-controls">
           <button type="button" onClick={() => active.current?.advance()}>

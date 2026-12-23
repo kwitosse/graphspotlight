@@ -12,7 +12,7 @@ test('DOM input ownership defers live refresh, preserves drag and passes overlay
   })
   const action = (name: string) => page.getByRole('button', { name }).click()
   const data = async () => JSON.parse((await report.textContent()) ?? '{}')
-  await action('Read overlay input policy')
+  await action('Read input settings')
   expect(await data()).toMatchObject({
     targetPolicy: { pointer: false, wheel: true }
   })

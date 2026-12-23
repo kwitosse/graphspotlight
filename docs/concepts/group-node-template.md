@@ -1,5 +1,7 @@
 # Group backgrounds and reusable node templates
 
+This recipe draws a background behind grouped nodes and reuses one node template. Use it for a fixed group that your application assigns.
+
 <a href="../../storybook/?path=/story/group-node-template--inspect-group" target="_self">Open the grouped templates recipe</a> and copy its TypeScript. The host assigns two synthetic relay nodes to one group. Each node uses the same chamfered plate in a different palette.
 
 - The existing Group Background Layer supplies a padded envelope around the visible members. The recipe adds rounded corners and paints before edges and nodes. It skips drawing a rectangle outside the viewport. Membership and placement belong to the host. The envelope comes from measured node bodies, so the stock layer and this recipe work without a shape-specific group model.

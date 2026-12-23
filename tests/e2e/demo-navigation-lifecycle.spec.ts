@@ -111,10 +111,7 @@ async function observeOwnership(page: Page) {
   })
 }
 
-async function ownership(
-  page: Page,
-  kind: 'explorer' | 'playground' | 'gallery'
-) {
+async function ownership(page: Page, kind: 'explorer' | 'playground' | 'home') {
   await expect(page.locator('canvas')).toHaveCount(1)
   await expect(page.locator('canvas')).toBeVisible()
   // GraphEngine.mount observes its container; csv-import adds one host observer.
@@ -122,7 +119,7 @@ async function ownership(
   const expected = {
     explorer: { wheel: 1, pointerdown: 0, appearance: 1, resize: 1 },
     playground: { wheel: 0, pointerdown: 0, appearance: 1, resize: 2 },
-    gallery: { wheel: 1, pointerdown: 1, appearance: 1, resize: 1 }
+    home: { wheel: 1, pointerdown: 1, appearance: 1, resize: 1 }
   }[kind]
   const sample = await page.evaluate(() => {
     document.dispatchEvent(new Event('web157:sample'))
@@ -132,14 +129,18 @@ async function ownership(
   return { url: page.url(), ...sample }
 }
 
-async function galleryHeroOwnership(page: Page) {
-  // The gallery link opens the catalog. Bring the separate hero into view
-  // before sampling its actual mounted handlers, including after history.
-  await page.locator('details.hero-items summary').focus()
+async function homeHero(page: Page) {
   const hero = page.locator('#hero-graph')
   await hero.scrollIntoViewIfNeeded()
   await expect(hero).toHaveAttribute('data-ready', 'true')
-  return ownership(page, 'gallery')
+  return ownership(page, 'home')
+}
+
+async function catalog(page: Page) {
+  // The catalog shows preview images only, so it must not keep a graph alive.
+  await expect(page.locator('#examples-list')).toBeVisible()
+  await expect(page.locator('canvas')).toHaveCount(0)
+  return { url: page.url() }
 }
 
 async function explorer(page: Page) {
@@ -267,8 +268,8 @@ test('actual demo links and native history retain one usable graph owner', async
     .getByRole('link', { name: 'Playground', exact: true })
     .click()
   receipts.push(await playground(page))
-  await navigation.getByRole('link', { name: 'Gallery', exact: true }).click()
-  receipts.push(await galleryHeroOwnership(page))
+  await navigation.getByRole('link', { name: 'Examples', exact: true }).click()
+  receipts.push(await catalog(page))
   await page
     .locator('[data-example-id="react-explorer"]')
     .getByRole('link', { name: /^Open example:/ })
@@ -276,7 +277,7 @@ test('actual demo links and native history retain one usable graph owner', async
   receipts.push(await explorer(page))
   await page.goBack()
   await expect(page).toHaveURL(/\/gallery\/#examples$/)
-  receipts.push(await galleryHeroOwnership(page))
+  receipts.push(await catalog(page))
   await page.goBack()
   await expect(page).toHaveURL(/\/vanilla\/csv-import\/index.html$/)
   receipts.push(await playground(page))
@@ -287,7 +288,7 @@ test('actual demo links and native history retain one usable graph owner', async
   receipts.push(await playground(page))
   await page.goForward()
   await expect(page).toHaveURL(/\/gallery\/#examples$/)
-  receipts.push(await galleryHeroOwnership(page))
+  receipts.push(await catalog(page))
   await page.goForward()
   receipts.push(await explorer(page))
   expect(errors).toEqual([])
@@ -295,4 +296,19 @@ test('actual demo links and native history retain one usable graph owner', async
     body: JSON.stringify(receipts, null, 2),
     contentType: 'application/json'
   })
+})
+
+test('the home page hero keeps one graph owner through native history', async ({
+  page
+}) => {
+  await page.setViewportSize({ width: 1440, height: 1000 })
+  await observeOwnership(page)
+  await page.goto('/')
+  await homeHero(page)
+  await page.goto('/react/explorer/')
+  await explorer(page)
+  await page.goBack()
+  await homeHero(page)
+  await page.goForward()
+  await explorer(page)
 })

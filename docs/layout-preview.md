@@ -1,7 +1,9 @@
 # Preview an arrangement
 
-Call `engine.startLayoutPreview(layout)` to compute an arrangement without
-changing source positions. The framework-independent Engine owns this workflow;
+Call `engine.startLayoutPreview(layout)` to compute an arrangement without changing source positions. Use it when people should apply or discard a
+new layout after seeing it.
+
+The framework-independent Engine owns this workflow;
 React applications call the same API through their Engine reference.
 
 ```ts

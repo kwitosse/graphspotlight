@@ -1,4 +1,7 @@
-# Bounded layout diagnostics
+# Diagnose layout results
+
+Check a layout result for overlaps and broken constraints without moving
+anything. Use this to explain why an arrangement does not meet your rules.
 
 `diagnoseLayout` from `@graphspotlight/layouts` explains specific constraints over an
 explicit position scope. It is a pure opt-in helper: existing layouts and Engine
@@ -65,14 +68,3 @@ because no artifact evidence was supplied.
 Existing `LocalInsertionLayout.getReport()`, measured no-overlap, and
 routing diagnostics continue to explain their own stage outcomes. This report
 does not replace them, prove layout optimality, or grade overall readability.
-
-## Combined validation
-
-On the Root integration based on merged LAY-02, 155 selected tests passed in
-one run across diagnostics, insertion, existing update/scoped controllers,
-measured separation, packing, incremental layouts, manifests and obstacle routing.
-Layouts/Engine TypeScript, changed-source lint and the original-ID conflict repro
-passed. A fresh independent review found no blocker and separately exercised
-empty scopes, budget exhaustion, mismatched baseline identity and provenance
-isolation through the compiled diagnostics module. That review did not establish
-package-entry resolution or a broad browser gate.

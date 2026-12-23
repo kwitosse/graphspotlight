@@ -1,9 +1,11 @@
-# Bounded saved graph queries
+# Saved graph queries
 
-`queryGraph` combines typed node attribute tests with optional bounded hops.
+Filter nodes by attributes and neighborhood distance, and save the query as JSON.
+Use it for local visual investigation; it is not a database query language.
+
+`queryGraph` combines typed node attribute tests with optional hop limits.
 It uses `traverseNeighborhood` for BFS and `getTraversalPath` for exact original
-parent-edge evidence. This is a local visual investigation, not a database query
-language. Filtering is not authorization; supply only an authorized source.
+parent-edge evidence. Filtering is not authorization; supply only an authorized source.
 
 ```ts
 import {
@@ -89,7 +91,7 @@ builder yields before starting, so queued work can be cancelled.
 
 The runnable Vanilla and React examples under `examples/*/saved-queries` share
 one controller and demonstrate native keyboard controls, errors, empty results,
-source/view changes and cancellation. Save recipe writes validated local JSON.
+source/view changes and cancellation. Save query writes validated local JSON.
 Copy it to retain it after closing the page. Save view and query exports a versioned app-owned envelope containing the full
 validated query and existing SavedView. A fixed small `SavedViewPresentationCodec`
 marker binds that restore to the app controller, without putting the large AST

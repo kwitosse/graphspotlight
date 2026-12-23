@@ -4,7 +4,7 @@ import { writeFile } from 'node:fs/promises'
 const key = 'graphora:appearance:v1'
 const evidence = process.env.GRAPHORA_APPEARANCE_EVIDENCE
 async function open(page: Page) {
-  await page.goto('/gallery/')
+  await page.goto('/')
   await expect(page.locator('#hero-graph')).toHaveAttribute(
     'data-ready',
     'true'
@@ -51,7 +51,7 @@ async function paint(page: Page, retained?: Record<string, number[]>) {
     }, retained)
 }
 
-test('appearance retains the real hero and catalog state across live changes', async ({
+test('appearance retains the real hero across live changes', async ({
   page
 }) => {
   await page.emulateMedia({ colorScheme: 'light' })
@@ -65,29 +65,18 @@ test('appearance retains the real hero and catalog state across live changes', a
   await page.mouse.down()
   await page.mouse.move(box.x + 65, box.y + 50, { steps: 4 })
   await page.mouse.up()
-  await page.getByRole('searchbox', { name: 'Search examples' }).fill('layout')
-  // The search commits ?q= via history.replaceState; page.url() only sees that
-  // same-document navigation asynchronously, so wait for it before capturing.
-  await expect(page).toHaveURL(/[?&]q=layout(?:&|#|$)/)
-  const url = page.url()
-  const count = await page.locator('#examples-result-count').textContent()
   const before = await paint(page)
   for (const points of Object.values(before.palette))
     expect(points.length).toBeGreaterThan(100)
   for (const mode of ['dark', 'light', 'dark']) {
     await page.getByLabel('Appearance', { exact: true }).selectOption(mode)
     await expect(canvas).toHaveAttribute('data-retained', 'yes')
-    expect(page.url()).toBe(url)
-    expect(await page.locator('#examples-result-count').textContent()).toBe(
-      count
-    )
     const after = await paint(page, before.palette)
     expect(after.retainedFills).toBe(true)
     expect(after.corner).toEqual(
       mode === 'dark' ? [16, 24, 43, 255] : [248, 250, 255, 255]
     )
   }
-  await page.getByRole('button', { name: 'Reset filters' }).click()
   await expect(page.getByLabel('Appearance', { exact: true })).toHaveValue(
     'dark'
   )
@@ -314,7 +303,7 @@ test('native modes retain readable responsive navigation and keyboard focus', as
       ).toBe(true)
       await expect(
         page.getByRole('heading', {
-          name: 'Build graphs people can explore.'
+          name: 'Turn connected data into a map you can explore.'
         })
       ).toBeVisible()
       await expect(
@@ -420,37 +409,14 @@ test('native modes retain readable responsive navigation and keyboard focus', as
   }
 })
 
-test('one hero lifecycle handles duplicate native intersection entries', async ({
+test('one hero lifecycle survives a cached page and releases on exit', async ({
   page
 }) => {
   await page.setViewportSize({ width: 390, height: 844 })
-  await page.addInitScript(() => {
-    const NativeObserver = window.IntersectionObserver
-    window.IntersectionObserver = class extends NativeObserver {
-      constructor(
-        callback: IntersectionObserverCallback,
-        options?: IntersectionObserverInit
-      ) {
-        super((entries, observer) => {
-          // Disconnecting during delivery leaves the queued entries intact.
-          const heroEntry = entries.find(
-            (entry) =>
-              entry.isIntersecting && entry.target.matches('.hero-visual')
-          )
-          callback(heroEntry ? [...entries, heroEntry] : entries, observer)
-        }, options)
-      }
-    }
-  })
-  await page.goto('/gallery/#examples')
-  await expect(page.locator('#examples-title')).toBeInViewport()
-  await expect(page.locator('#runtime-status')).toHaveText('loads in view')
+  await page.goto('/')
   const hero = page.locator('#hero-graph')
   const canvas = hero.locator('canvas')
   const companion = page.getByLabel('Find a sample service or connection')
-  await expect(canvas).toHaveCount(0)
-
-  await hero.scrollIntoViewIfNeeded()
   await expect(hero).toHaveAttribute('data-ready', 'true')
   await expect(canvas).toHaveCount(1)
   await expect(companion).toHaveCount(1)

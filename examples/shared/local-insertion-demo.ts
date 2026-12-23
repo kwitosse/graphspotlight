@@ -31,7 +31,7 @@ export function attachLocalInsertionDemo(
     cleanups: Array<() => void> = [],
     choices: HTMLButtonElement[] = []
   details.className = 'insertion-demo'
-  summary.textContent = 'Measured local insertion scenarios'
+  summary.textContent = 'Add cards to a full area'
   explanation.textContent =
     'Prepare resets this fixture and filters, preserving the current camera. Existing HTML-layer cards supply variable rectangular body measurements. Clearance is asymmetric in world units: top 8, right 20, bottom 12, left 4. Choose free insertion, permitted local space creation, or a pinned conflict. Source additions remain committed if placement fails.'
   ready.setAttribute('data-insertion-fixture-status', '')
@@ -213,7 +213,7 @@ export function attachLocalInsertionDemo(
       })
     )
   }
-  const prepare = button('Prepare measured fixture', async () => {
+  const prepare = button('Load the sample cards', async () => {
     if (disposed) return
     ready.textContent =
       'Preparing measured fixture; the current camera is retained.'
@@ -326,13 +326,13 @@ export function attachLocalInsertionDemo(
     message(ready.textContent)
   }
   choices.push(
-    button('Insert measured cards in free space', () => insert('free')),
-    button('Create space with explicit local release', () => insert('local')),
-    button('Diagnose blocked pinned insertion', () => insert('blocked'))
+    button('Place cards in free space', () => insert('free')),
+    button('Make room by moving neighbors', () => insert('local')),
+    button('Try it with all cards pinned', () => insert('blocked'))
   )
   const focus = document.createElement('button')
   focus.type = 'button'
-  focus.textContent = 'Focus fixture explicitly'
+  focus.textContent = 'Show the sample cards'
   const focusFixture = () => {
     if (disposed) return
     const points = engine

@@ -162,7 +162,7 @@ test.describe('complete site navigation', () => {
   }) => {
     for (const width of [320, 390, 768, 981, 1280, 1440]) {
       await page.setViewportSize({ width, height: 1000 })
-      await page.goto('/gallery/')
+      await page.goto('/')
       await expect(
         page.locator('#hero-graph[data-ready="true"] canvas')
       ).toBeVisible()
@@ -322,7 +322,7 @@ test.describe('complete site navigation', () => {
         .poll(() => canvasHasPaint(page.locator('#overlay canvas')))
         .toBe(true)
       await page
-        .getByRole('searchbox', { name: 'Search source catalog' })
+        .getByRole('searchbox', { name: 'Search services' })
         .fill('Berlin')
       await page.locator('#results button').first().click()
       await expect(page.locator('#detail-content')).toContainText(
@@ -397,7 +397,7 @@ for (const width of [1280, 1200, 960, 768, 767, 390, 320]) {
       '/source/examples/vanilla/csv-import/src/main.ts.html'
     )
     await documentation
-      .getByRole('link', { name: 'Gallery', exact: true })
+      .getByRole('link', { name: 'Examples', exact: true })
       .click()
     await expect(page).toHaveURL(/\/gallery\/#examples$/)
     await page.goBack()
@@ -430,7 +430,7 @@ for (const width of [1280, 1200, 960, 768, 767, 390, 320]) {
     await page.goBack()
     await expect(page).toHaveURL(/\/vanilla\/first-graph\/index.html$/)
     await expect(
-      demo.getByRole('link', { name: 'Gallery', exact: true })
+      demo.getByRole('link', { name: 'Examples', exact: true })
     ).toBeVisible()
     await page.goForward()
     await expectPlayground(page)
@@ -560,10 +560,10 @@ test.describe('primary destinations on a fresh visit', () => {
         await expect(links).toHaveText([
           'Home',
           'Docs',
-          'API',
           'Examples',
-          'Storybook',
-          'Playground'
+          'Playground',
+          'API',
+          'Storybook'
         ])
         expect(
           await links.evaluateAll((items) =>
@@ -579,10 +579,10 @@ test.describe('primary destinations on a fresh visit', () => {
           [
             '/',
             '/docs/',
-            '/docs/api/reference/index.html',
             '/gallery/#examples',
-            '/storybook/',
-            '/vanilla/csv-import/index.html'
+            '/vanilla/csv-import/index.html',
+            '/docs/api/reference/index.html',
+            '/storybook/'
           ].map((value) => '/preview' + value)
         )
         expect(
@@ -611,11 +611,11 @@ test.describe('primary destinations on a fresh visit', () => {
 test('Gallery restores the search and applicable filters from the originating gallery', async ({
   page
 }) => {
-  const query = 'Explore without a mouse'
+  const query = 'Explore with the keyboard'
   const demo = '/vanilla/exploration/index.html'
   const gallery = page
     .getByRole('navigation', { name: 'Example documentation' })
-    .getByRole('link', { name: 'Gallery', exact: true })
+    .getByRole('link', { name: 'Examples', exact: true })
   await page.goto(
     '/gallery/?section=vanilla&task=explore&feature=selection#examples'
   )
@@ -627,7 +627,9 @@ test('Gallery restores the search and applicable filters from the originating ga
   await expect(page).toHaveURL(demo)
   await gallery.click()
   await expect(input).toHaveValue(query)
-  await expect(page.locator('#example-task')).toHaveValue('explore')
+  await expect(
+    page.locator('#example-tasks [data-task="interaction"]')
+  ).toHaveAttribute('aria-pressed', 'true')
   await expect(page.locator('#example-feature')).toHaveValue('selection')
   await expect(
     page.locator('#example-filters [data-section="vanilla"]')
@@ -669,7 +671,7 @@ test('Tab reveals each destination inside the narrow Storybook header', async ({
   const tab =
     browserName === 'webkit' && platform() === 'darwin' ? 'Alt+Tab' : 'Tab'
   await nav.getByRole('link', { name: 'Home', exact: true }).focus()
-  for (const name of ['Docs', 'API', 'Examples', 'Storybook', 'Playground']) {
+  for (const name of ['Docs', 'Examples', 'Playground', 'API', 'Storybook']) {
     await page.keyboard.press(tab)
     const item = nav.getByRole('link', { name, exact: true })
     await expect(item).toBeFocused()

@@ -51,15 +51,15 @@ test('public navigation and search, direct links, reload and appearance', async 
   await expect(frame.getByText('Payments selected')).toBeVisible()
   await search.fill('Kanten')
   await expect(
-    frame.getByRole('link', { name: 'Show how busy a link is' })
+    frame.getByRole('link', { name: 'Show link utilization' })
   ).toBeVisible()
   await search.fill('SVG')
   await expect(
-    frame.getByRole('link', { name: 'Draw nodes with SVG icons' })
+    frame.getByRole('link', { name: 'Use SVG icons as nodes' })
   ).toBeVisible()
   await search.fill('Large graph')
   await expect(
-    frame.getByRole('link', { name: 'Select a node in a dense graph' })
+    frame.getByRole('link', { name: 'Test a dense graph' })
   ).toBeVisible()
   await search.fill('WebGL fallback')
   await expect(
@@ -116,7 +116,7 @@ test('public navigation and search, direct links, reload and appearance', async 
   await frame.getByRole('link', { name: 'Storybook', exact: true }).click()
   await frame.getByRole('link', { name: 'Browse public API exports' }).click()
   await expect(
-    frame.getByRole('heading', { name: 'Browse exports' })
+    frame.getByRole('heading', { name: 'Browse public exports' })
   ).toBeVisible()
   expect(errors).toEqual([])
   expect(external).toEqual([])
@@ -147,6 +147,18 @@ test('public navigation and search through the API index and docs links', async 
   await expect(page).toHaveURL('/docs/')
   expect(errors).toEqual([])
   expect(external).toEqual([])
+})
+
+test('the sidebar shows the same name as each story heading', async ({
+  request
+}) => {
+  const { entries } = await (await request.get('/storybook/index.json')).json()
+  // The batches below check that every page heading equals the story title.
+  const different = stories
+    .filter((story) => story.kind !== 'contract' && entries[story.id])
+    .map((story) => [story.id, entries[story.id].name, story.title])
+    .filter(([, name, title]) => name !== title)
+  expect(different).toEqual([])
 })
 
 const shardCount = Math.ceil(stories.length / 42)
@@ -241,7 +253,7 @@ test('the packed Vue 2.7 example selects, updates and remounts its canvas', asyn
     '/storybook/iframe.html?id=integration-demos--vue-standalone-27&viewMode=story'
   )
   await expect(
-    page.getByRole('heading', { name: 'Draw and update a graph in Vue 2.7' })
+    page.getByRole('heading', { name: 'Use the engine in Vue 2.7' })
   ).toBeVisible()
   await expect(page.getByRole('link', { name: 'Read source' })).toHaveAttribute(
     'href',
@@ -622,7 +634,7 @@ test('a typing source is visible in the public API index', async ({ page }) => {
   await expect(row.getByText(/graphology-contracts.ts:/)).toBeVisible()
   await expect(
     row.getByRole('link', {
-      name: 'Map, adopt and export a Graphology snapshot'
+      name: 'Exchange data with Graphology'
     })
   ).toHaveAttribute('href', './?path=/story/graphology-contracts--walk-through')
 })
@@ -679,7 +691,7 @@ test('Spatial React exposes camera changes and paints the requested theme', asyn
   await expect(canvas).toBeVisible()
   await page.getByRole('button', { name: 'Read camera' }).click()
   await expect(result).toContainText('"yaw": 0.5')
-  await page.getByRole('button', { name: 'Set controlled yaw to 1.25' }).click()
+  await page.getByRole('button', { name: 'Turn the camera to 1.25' }).click()
   await page.getByRole('button', { name: 'Read camera' }).click()
   await expect(result).toContainText('"yaw": 1.25')
   const distance = (await result.textContent()) ?? ''
@@ -886,12 +898,12 @@ test('camera and region apply the visible selection bounds and budget', async ({
   await page.mouse.move(box.x + box.width / 2, box.y + box.height - 5)
   await page.mouse.up()
   await expect(surface.locator('[data-graphora-region]')).toBeVisible()
-  await page.getByRole('button', { name: 'Query left half' }).click()
+  await page.getByRole('button', { name: 'Select left half' }).click()
   await expect(result).toContainText('"api"')
   await expect(result).toContainText('"nodeMatch": "center"')
   await expect(surface.locator('[data-graphora-region]')).toBeVisible()
   await page.getByLabel('Limit to one selection ID').check()
-  await page.getByRole('button', { name: 'Query left half' }).click()
+  await page.getByRole('button', { name: 'Select left half' }).click()
   await expect(result).toContainText(/result-budget|selection-budget/)
   await surface.press('Escape')
   await expect(result).toContainText('"operation": "escape"')
@@ -1053,12 +1065,12 @@ test('annotation ledger edits text, navigates owners and distinguishes rejection
   await page.getByRole('button', { name: 'Restore saved notes' }).click()
   await expect(report).toContainText('"savedSchema": 1')
   await page
-    .getByRole('button', { name: 'Reject distant world anchor' })
+    .getByRole('button', { name: 'Try a position that is too far away' })
     .click()
   await expect(report).toContainText('"ceiling": 100000000')
   await expect(report).toContainText('"retainedRevision": true')
   await page
-    .getByRole('button', { name: 'Reject excessive screen offset' })
+    .getByRole('button', { name: 'Try an offset that is too large' })
     .click()
   await expect(report).toContainText('"ceiling": 10000')
   await page
@@ -1456,23 +1468,21 @@ test('geographic frame picks actual graph geometry and exports an attributed com
   await expect(report).toContainText('"zoom": 8')
   await page.getByRole('button', { name: 'Fit survey bounds' }).click()
   await expect(report).toContainText('"zoom": 7')
-  await page.getByRole('button', { name: 'Capture geographic PNG' }).click()
+  await page.getByRole('button', { name: 'Export PNG', exact: true }).click()
   await expect(report).toContainText('"kind": "composite"')
   await expect(report).toContainText('Synthetic local map')
   await expect(report).toContainText('Service survey')
-  await page
-    .getByRole('button', { name: 'Test geographic image budget' })
-    .click()
+  await page.getByRole('button', { name: 'Test the image size limit' }).click()
   await expect(report).toContainText('geo-export-too-large')
   const evidence = page.getByLabel('Host source evidence')
   await evidence.selectOption('failed')
-  await page.getByRole('button', { name: 'Capture geographic PNG' }).click()
+  await page.getByRole('button', { name: 'Export PNG', exact: true }).click()
   await expect(report).toContainText('geo-export-map-error')
   await evidence.selectOption('unknown')
-  await page.getByRole('button', { name: 'Capture geographic PNG' }).click()
+  await page.getByRole('button', { name: 'Export PNG', exact: true }).click()
   await expect(report).toContainText('geo-export-source-readiness-unknown')
   await evidence.selectOption('ready')
-  await page.getByRole('button', { name: 'Capture geographic PNG' }).click()
+  await page.getByRole('button', { name: 'Export PNG', exact: true }).click()
   await expect(report).toContainText('"kind": "composite"')
   await page.getByLabel('Enable map overlay').uncheck()
   await expect(report).toContainText('"status": "disabled"')
@@ -1584,18 +1594,22 @@ test('portable visuals shares a retry and distinguishes omitted and raster SVG e
   await expect(report).toContainText(
     'Device sprite unavailable on the first attempt'
   )
-  await page.getByRole('button', { name: 'Capture fallback bitmap' }).click()
+  await page.getByRole('button', { name: 'Export PNG with fallback' }).click()
   await expect(report).toContainText('"assetFallbacks"')
-  await page.getByRole('button', { name: 'Require ready image' }).click()
+  await page
+    .getByRole('button', { name: 'Export only when images are ready' })
+    .click()
   await expect(report).toContainText('rejected bitmap')
   await page.getByRole('button', { name: 'Retry shared image' }).click()
   await expect(report).toContainText('locally created Canvas')
   await expect(report).toContainText('An asset observer was isolated')
   await expect(report).toContainText('"requests": 2')
-  await page.getByRole('button', { name: 'Capture vector-only SVG' }).click()
+  await page
+    .getByRole('button', { name: 'Export SVG with shapes only' })
+    .click()
   await expect(report).toContainText('"containsRasterImages": false')
   await expect(report).toContainText('"dashedVectorRetained": true')
-  await page.getByRole('button', { name: 'Capture hybrid SVG' }).click()
+  await page.getByRole('button', { name: 'Export SVG with images' }).click()
   await expect(report).toContainText('"containsRasterImages": true')
   await page
     .getByRole('checkbox', { name: 'SVG link annotation', exact: true })
@@ -1603,9 +1617,7 @@ test('portable visuals shares a retry and distinguishes omitted and raster SVG e
   await expect(
     page.locator('svg text[aria-label="SVG link annotation"]')
   ).toBeVisible()
-  await page
-    .getByRole('button', { name: 'Retire the annotation layers' })
-    .click()
+  await page.getByRole('button', { name: 'Remove the notes' }).click()
   await expect(report).toContainText('retired both annotation layers')
   await expect(
     page.locator('svg text[aria-label="SVG link annotation"]')
@@ -1613,7 +1625,7 @@ test('portable visuals shares a retry and distinguishes omitted and raster SVG e
   expect(
     JSON.parse((await report.textContent()) || '{}').retiredLayers
   ).toEqual(['HTML traffic label', 'Canvas legend'])
-  await page.getByRole('button', { name: 'Release asset handles' }).click()
+  await page.getByRole('button', { name: 'Release images' }).click()
   await expect(report).toContainText('"pixels": 0')
   await expect(report).toContainText('"releases": 1')
 })
@@ -1647,7 +1659,7 @@ test('leaving the performance demo safely cancels a pending layout', async ({
       '/storybook/iframe.html?id=start--find-a-feature&viewMode=story'
     )
     await expect(
-      page.getByRole('heading', { name: 'Explore a live graph' })
+      page.getByRole('heading', { name: 'Try a graph' })
     ).toBeVisible()
     expect(errors).toEqual([])
   } finally {

@@ -1,4 +1,7 @@
-# Managed images and reusable Canvas visuals
+# Images and icons on nodes
+
+Load images and icons on nodes with shared caching, cancellation and export
+support. Use it for image nodes and reusable Canvas visuals.
 
 [Try the router and switch SVG example](../guides/network-topology.md): two local SVG files, five image nodes, automatic loading and PNG export.
 

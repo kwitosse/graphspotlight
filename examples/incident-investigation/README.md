@@ -1,7 +1,7 @@
 # Harbor outage handover
 
-In Storybook, open **Explore and filter → Incident investigation → Trace an
-outage across map, time and log**. Find the last archived fault before the
+In Storybook, open **Analysis → Dependencies → Trace outage across
+views**. Find the last archived fault before the
 07:00 UTC ferry alert. Change the window while the archive is loading to see
 how the active query keeps ownership of the results.
 

@@ -4,12 +4,12 @@ import { mountPortableVisuals } from './recipes/portable-visuals'
 import source from './recipes/portable-visuals?raw'
 
 export default {
-  title: 'Nodes and shapes/SVG nodes',
+  title: 'Nodes and edges/Images and SVG',
   id: 'portable-visuals'
 }
 
 export const InspectImageAndSvg = {
-  name: 'Inspect image fallback, retry and safe SVG export',
+  name: 'Handle a missing node image',
   render: function PortableVisuals() {
     const host = useRef<HTMLDivElement>(null)
     const visual = useRef<ReturnType<typeof mountPortableVisuals>>()
@@ -26,10 +26,11 @@ export const InspectImageAndSvg = {
     }, [])
     return (
       <Chrome>
-        <h1>Inspect image fallback, retry and safe SVG export</h1>
+        <h1>Handle a missing node image</h1>
         <p>
-          The first image load fails deliberately. Compare bitmap fallback with
-          strict export, then retry and inspect vector and raster SVG output.
+          The first image fails to load on purpose. See the fallback on the
+          node, retry the load, then compare how PNG and SVG export treat a
+          missing image.
         </p>
         <div className="catalog-controls">
           <label>
@@ -43,22 +44,22 @@ export const InspectImageAndSvg = {
             SVG link annotation
           </label>
           <button type="button" onClick={() => visual.current?.capture(false)}>
-            Capture fallback bitmap
+            Export PNG with fallback
           </button>
           <button type="button" onClick={() => visual.current?.capture(true)}>
-            Require ready image
+            Export only when images are ready
           </button>
           <button type="button" onClick={() => visual.current?.retry()}>
             Retry shared image
           </button>
           <button type="button" onClick={() => visual.current?.svg(false)}>
-            Capture vector-only SVG
+            Export SVG with shapes only
           </button>
           <button type="button" onClick={() => visual.current?.svg(true)}>
-            Capture hybrid SVG
+            Export SVG with images
           </button>
           <button type="button" onClick={() => visual.current?.closeAssets()}>
-            Release asset handles
+            Release images
           </button>
           <button type="button" onClick={() => visual.current?.showMetric()}>
             Draw a logarithmic metric and badge
@@ -85,7 +86,7 @@ export const InspectImageAndSvg = {
               setRetiredLayers(true)
             }}
           >
-            Retire the annotation layers
+            Remove the notes
           </button>
         </div>
         <div

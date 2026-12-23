@@ -194,7 +194,8 @@ async function main(): Promise<void> {
     mount(root) {
       const caption = document.createElement('p')
       caption.className = 'graph-caption'
-      caption.textContent = 'HTML caption is omitted from bitmap exports.'
+      caption.textContent =
+        'The HTML caption is not part of the exported image.'
       root.replaceChildren(caption)
     }
   })

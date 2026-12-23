@@ -5,7 +5,8 @@ interface Scene {
   readonly id: string
   readonly path: string
   readonly settle: (page: Page) => Promise<void>
-  readonly canvas?: string
+  /** `null` for pages that show a preview image and draw no graph. */
+  readonly canvas?: string | null
   readonly keepScroll?: boolean
 }
 
@@ -13,15 +14,10 @@ const scenes: readonly Scene[] = [
   {
     id: 'gallery-waterpipe-card',
     path: '/gallery/?q=waterpipe#examples',
-    canvas: '#hero-graph canvas',
     keepScroll: true,
+    canvas: null,
     async settle(page) {
-      await page.locator('#hero-graph').scrollIntoViewIfNeeded()
-      await expect(page.locator('#hero-graph')).toHaveAttribute(
-        'data-ready',
-        'true'
-      )
-      const card = page.getByRole('heading', { name: /waterpipe/i })
+      const card = page.locator('[data-example-id="vanilla-waterpipe"]')
       await expect(card).toBeVisible()
       await card.scrollIntoViewIfNeeded()
     }
@@ -197,8 +193,11 @@ for (const { viewport, deviceScaleFactor } of profiles) {
           page.on('pageerror', (error) => errors.push(error.message))
           await page.goto(scene.path)
           await scene.settle(page)
-          const canvas = page.locator(scene.canvas ?? '#graph canvas').first()
-          await expect(canvas).toBeVisible()
+          const canvas =
+            scene.canvas === null
+              ? null
+              : page.locator(scene.canvas ?? '#graph canvas').first()
+          if (canvas) await expect(canvas).toBeVisible()
           await page.evaluate(async (keepScroll) => {
             await document.fonts.ready
             if (!keepScroll) window.scrollTo(0, 0)
@@ -222,7 +221,7 @@ for (const { viewport, deviceScaleFactor } of profiles) {
             body: bitmap,
             contentType: 'image/png'
           })
-          const geometry = await canvas.evaluate(
+          const geometry = await canvas?.evaluate(
             (element: HTMLCanvasElement) => ({
               backing: [element.width, element.height],
               theme: document.documentElement.dataset.graphoraTheme ?? 'light',

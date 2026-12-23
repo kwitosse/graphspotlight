@@ -4,12 +4,12 @@ import { inspectStorePublications } from './recipes/store-publications'
 import source from './recipes/store-publications?raw'
 
 export default {
-  title: 'API reference/Playgrounds/Record import',
+  title: 'Editing, import and export/Record updates',
   id: 'store-publications'
 }
 
 export const ReplayInventory = {
-  name: 'Watch inventory edits update the graph',
+  name: 'Turn inventory changes into graph updates',
   render: function ReplayInventory() {
     const [result, setResult] =
       useState<Awaited<ReturnType<typeof inspectStorePublications>>>()
@@ -18,11 +18,10 @@ export const ReplayInventory = {
     }
     return (
       <Chrome>
-        <h1>Watch inventory edits update the graph</h1>
+        <h1>Turn inventory changes into graph updates</h1>
         <p>
-          Map business records into a graph, compare a changed dependency, place
-          neighbors from a local response and read the published changes in
-          order.
+          Start with inventory records, change a dependency and add neighbors
+          from a sample response. The log lists each change in order.
         </p>
         <div className="catalog-controls">
           <button type="button" onClick={() => void run('lifecycle')}>

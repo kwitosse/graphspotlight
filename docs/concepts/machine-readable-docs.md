@@ -1,6 +1,6 @@
 # JSON contracts and executable documentation
 
-Use the versioned Draft-07 downloads for structural checks:
+Validate graph and saved-view JSON with the published Draft-07 schemas, then parse it with the SDK. A schema pass checks structure only. Versioned downloads:
 
 - [RawGraph schema v1](/schemas/v1/raw-graph.schema.json), identity `urn:graphora:schema:raw-graph:v1`.
 - [SavedView schema v1](/schemas/v1/saved-view.schema.json), identity `urn:graphora:schema:saved-view:v1`.

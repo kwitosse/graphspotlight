@@ -1,5 +1,8 @@
 # Load your own data
 
+Turn your records into nodes and edges, load saved JSON and update a running
+view. Use this once the starter graph works and you want your own data in it.
+
 Start from the [JavaScript / TypeScript](../getting-started/vanilla.html) or
 [React](../getting-started/react.html) tutorial. Replace its sample graph with
 your nodes and edges; the renderer and layout can stay the same.

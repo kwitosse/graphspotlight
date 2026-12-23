@@ -4,10 +4,10 @@ import { mountUtcTimeLanes } from './recipes/utc-time-lanes'
 import source from './recipes/utc-time-lanes?raw'
 import styles from './recipes/utc-time-lanes.css?raw'
 
-export default { title: 'Layout/UTC time lanes', id: 'utc-time-lanes' }
+export default { title: 'Layouts/Lanes', id: 'utc-time-lanes' }
 
 export const ExploreDependencies = {
-  name: 'Explore dependencies on a fixed UTC axis',
+  name: 'Place dependencies on a time axis',
   render: function ExploreDependencies() {
     const host = useRef<HTMLDivElement>(null)
     useEffect(() => {
@@ -15,7 +15,7 @@ export const ExploreDependencies = {
     }, [])
     return (
       <Chrome>
-        <h1>Explore dependencies on a fixed UTC axis</h1>
+        <h1>Place dependencies on a time axis</h1>
         <p>
           Scroll to see both days. Filter a day to see which dependencies stay
           visible, or select one in the graph or the list.

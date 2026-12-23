@@ -70,7 +70,7 @@ test('measured Dagre boxes stay separate in the Canvas example', async ({
     (element as HTMLCanvasElement).toDataURL()
   )
 
-  await page.getByRole('button', { name: 'Separate rectangles' }).click()
+  await page.getByRole('button', { name: 'Remove overlaps' }).click()
   await expect(page.locator('#layout-status')).toHaveAttribute(
     'data-state',
     'separated'
@@ -146,20 +146,20 @@ test('packing separates rendered component bounds', async ({ page }) => {
   const status = page.locator('#layout-status')
   await expect(status).toHaveAttribute('data-ready', 'true')
   const pack = page.getByRole('button', {
-    name: 'Pack components',
+    name: 'Pack separate groups',
     exact: true
   })
   await expect(pack).toBeDisabled()
   await expect(page.locator('#pack-help')).toBeVisible()
   await expect(pack).toHaveAccessibleDescription(
-    'Pack components becomes available after Overlap components.'
+    'Pack separate groups becomes available after Overlap separate groups.'
   )
   await page
-    .getByRole('button', { name: 'Overlap components', exact: true })
+    .getByRole('button', { name: 'Overlap separate groups', exact: true })
     .click()
   await expect(status).toHaveAttribute('data-state', 'components-overlap')
   await page
-    .getByRole('button', { name: 'Pack components', exact: true })
+    .getByRole('button', { name: 'Pack separate groups', exact: true })
     .click()
   await expect(status).toHaveText('Packed components: 2')
   await expect
@@ -195,11 +195,9 @@ test('Canvas renders accepted route stages, picks their path and invalidates aft
   await expect(move).toBeDisabled()
   await expect(page.locator('#move-help')).toBeVisible()
   await expect(move).toHaveAccessibleDescription(
-    'Move gateway becomes available after the first Apply routed view.'
+    'Move gateway becomes available after the first Route edges.'
   )
-  await page
-    .getByRole('button', { name: 'Apply routed view', exact: true })
-    .click()
+  await page.getByRole('button', { name: 'Route edges', exact: true }).click()
   await expect(status).toHaveAttribute('data-state', 'artifacts-ready')
   await expect(status).toHaveAttribute('data-route-x', /.+/)
   const x = Number(await status.getAttribute('data-route-x'))

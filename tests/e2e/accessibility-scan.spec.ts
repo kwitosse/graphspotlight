@@ -97,7 +97,7 @@ interface Entry {
 const entries: readonly Entry[] = [
   {
     name: 'landing',
-    path: '/gallery/',
+    path: '/',
     ready: async (page) => {
       await expect(page.locator('#hero-graph')).toHaveAttribute(
         'data-ready',

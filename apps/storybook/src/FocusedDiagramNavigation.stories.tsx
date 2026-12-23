@@ -4,12 +4,12 @@ import { mountFocusedDiagramNavigation } from './recipes/focused-diagram-navigat
 import source from './recipes/focused-diagram-navigation?raw'
 
 export default {
-  title: 'Interaction/Focused diagram navigation',
+  title: 'Interaction and filtering/Pan and zoom',
   id: 'focused-diagram-navigation'
 }
 
 export const NavigateDiagram = {
-  name: 'Pan a focused diagram with Space and wheel',
+  name: 'Pan with the Space key and mouse wheel',
   render: function NavigateDiagram() {
     const surface = useRef<HTMLDivElement>(null)
     const input = useRef<ReturnType<typeof mountFocusedDiagramNavigation>>()
@@ -26,7 +26,7 @@ export const NavigateDiagram = {
 
     return (
       <Chrome>
-        <h1>Pan a focused diagram with Space and wheel</h1>
+        <h1>Pan with the Space key and mouse wheel</h1>
         <p id="diagram-navigation-help">
           Enable diagram navigation and focus the graph. Hold Space to pan
           instead of dragging a node. Scroll to pan, or hold Ctrl or ⌘ while

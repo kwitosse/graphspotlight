@@ -38,7 +38,7 @@ visible arrangement. Source store records are never mutated by the layout.
 Engine application preserves hidden source positions and writes synthetic group
 positions only to view-owned memory. Expanding groups restores their members;
 explicitly release those members for a subsequent local layout. The composable
-filters example includes “Arrange frontend locally (pin Web)” after expansion.
+filters example includes “Arrange Frontend and keep Web in place” after expansion.
 
 Runs yield every eight ticks, allowing `cancel()`, `dispose()`, newer runs and
 `setOptions()` to supersede pending computation. This is chunked CPU work on the

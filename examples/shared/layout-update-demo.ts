@@ -158,9 +158,9 @@ export function createLayoutUpdateDemo(
   const select = document.createElement('select')
   select.setAttribute('aria-label', 'Update policy')
   for (const [value, text] of [
-    ['manual', 'Manual: placement only on an explicit request'],
-    ['new-nodes', 'Automatic: new unpositioned nodes only'],
-    ['local', 'Automatic: new nodes and released Cache neighborhood']
+    ['manual', 'Manual: only when you ask'],
+    ['new-nodes', 'Automatic: new nodes only'],
+    ['local', 'Automatic: new nodes and the area around Cache']
   ]) {
     const option = document.createElement('option')
     option.value = value
@@ -227,7 +227,7 @@ export function createLayoutUpdateDemo(
       loadMessage += ` ${result.error instanceof Error ? result.error.message.slice(0, 256) : 'The loader reported a failure.'}`
     render()
   })
-  const cancel = button('Cancel load and placement', () => {
+  const cancel = button('Cancel loading', () => {
     loader.cancel('gateway')
     updates.cancel()
     busy = false
@@ -235,7 +235,7 @@ export function createLayoutUpdateDemo(
       'Cancellation requested; any committed source data is retained.'
     render()
   })
-  button('Place unpositioned nodes explicitly', async () => {
+  button('Place new nodes', async () => {
     const addedNodeIds = engine
       .snapshot()
       .nodes.filter((node) => node.position === null)
@@ -249,7 +249,7 @@ export function createLayoutUpdateDemo(
       render()
     }
   })
-  button('Arrange all unpinned manually', async () => {
+  button('Arrange all movable nodes', async () => {
     loader.cancel('gateway')
     updates.cancel()
     const view = engine.viewSnapshot()
@@ -276,7 +276,7 @@ export function createLayoutUpdateDemo(
       render()
     }
   })
-  button('Focus new nodes explicitly', () => {
+  button('Show new nodes', () => {
     const keys = new Set(updates.getState().addedNodeIds.map(String))
     const points = engine
       .snapshot()
@@ -317,7 +317,7 @@ export function createLayoutUpdateDemo(
     filter.textContent = hidden ? 'Show additions' : 'Hide additions'
     render()
   })
-  button('Move application-controlled Database', () => {
+  button('Move Database from the app', () => {
     engine.store.updateNodePosition('database', { x: 240, y: 120 })
     loadMessage = 'New controlled coordinates win over older placement work.'
     render()

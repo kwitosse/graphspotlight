@@ -51,8 +51,15 @@ h1 {
 nav {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
+  align-content: start;
   gap: 8px;
   padding: 12px 24px;
+}
+nav label,
+nav input {
+  min-width: 0;
+  max-width: 100%;
 }
 button {
   padding: 8px;

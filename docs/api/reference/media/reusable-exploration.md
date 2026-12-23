@@ -1,10 +1,11 @@
-# Reusable exploration and a semantic companion
+# Search, focus and selection
 
-The example also offers [optional scalar runtime diagnostics](./runtime-diagnostics.md).
+Search, focus and select graph items with shared behavior and accessible lists.
+Vanilla and React applications use the same behavior from the shared interactions
+package.
 
-Search, focus and selection belong to the shared interactions package, so vanilla
-and React applications use the same behavior. Try the
-[accessible exploration example](/vanilla/exploration/).
+Try the [accessible exploration example](/vanilla/exploration/). It also offers
+[optional runtime diagnostics](./runtime-diagnostics.md).
 
 `searchGraph(snapshot, query, options)` is pure: it searches source IDs, labels
 and edge endpoints using all whitespace-separated terms, case-insensitively.
@@ -99,7 +100,7 @@ synchronization. Actual screen-reader and physical assistive-technology testing
 is still required before claiming a fully accessible graph experience. The
 Canvas itself does not gain semantic item DOM from this helper.
 
-## Explicit virtual relationships through hidden intermediates
+## Relationships through hidden nodes
 
 `viewProjection` adds a bounded indirect relationship between visible services
 without creating a source edge. An explicit allowlist identifies both hidden

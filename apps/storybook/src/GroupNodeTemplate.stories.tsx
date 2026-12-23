@@ -8,14 +8,14 @@ import {
 import source from './recipes/group-node-template?raw'
 
 export default {
-  title: 'Nodes and shapes/Grouped templates',
+  title: 'Groups/Templates and layout',
   id: 'group-node-template'
 }
 
 type Recipe = ReturnType<typeof mountGroupNodeTemplate>
 
 export const InspectGroup = {
-  name: 'Compare grouped node templates and native bodies',
+  name: 'Draw a custom shape for a node group',
   render: function GroupNodeTemplate() {
     const host = useRef<HTMLDivElement>(null)
     const recipe = useRef<Recipe>()
@@ -33,11 +33,11 @@ export const InspectGroup = {
 
     return (
       <Chrome>
-        <h1>Compare grouped node templates and native bodies</h1>
+        <h1>Draw a custom shape for a node group</h1>
         <p>
-          The host assigns Intake and Dispatch to a relay pair. Click a plate,
-          then its clipped corner. Switch to native circles or move the pair
-          across the viewport edge to inspect its drawing bounds.{' '}
+          Intake and Dispatch are drawn as a pair of plates. Click a plate, then
+          its cut corner, to see what counts as a hit. Switch to plain circles
+          to compare.{' '}
           <a href="../docs/concepts/group-node-template.html">
             Read the recipe notes
           </a>

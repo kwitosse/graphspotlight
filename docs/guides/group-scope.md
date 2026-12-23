@@ -1,13 +1,16 @@
 # Enter a nested group as its own view
 
+Open a team or subsystem as its own view and return through a visible group
+path. This is an application recipe to copy, not an Engine API.
+
 Use the [Vanilla example](/vanilla/group-scope/index.html) or the
 [React example](/react/group-scope/index.html) to open a team or subsystem,
-inspect only its services, and return through a visible group path. Both pages
+inspect only its services, and return. Both pages
 use the same controller from `examples/shared/group-scope.ts`; React only
 renders its state.
 
-This is an application recipe over public Engine contracts, not a new Engine
-API. Copy the controller into your application and adapt the text.
+The recipe uses public Engine contracts only. Copy the controller into your
+application and adapt the text.
 
 ## How it works
 
@@ -72,25 +75,13 @@ the saved filters, and `restoreSavedView` reports missing node and edge IDs.
   level. A text panel lists sub-groups as buttons, the visible services and the
   boundary relationships, so the whole flow works without the Canvas.
 
-## Decision record for GAP-I15
+## When to use group scope
 
-Investigation task: "Which services in Payments depend on something outside
-the Platform, and who calls into Payments?" with two group levels
-(Company › Platform › Payments).
-
-| Approach                         | Steps for the task                                                                                                                                   | Gaps                                                                                                                      |
-| -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| Collapse + search + list (today) | Expand Company and Platform, collapse siblings, search for each Payments service, read neighbours from the list, then re-collapse by hand to go back | Other groups remain on canvas; crossing edges are not separated; no way back to the earlier camera/focus except bookmarks |
-| Group scope recipe               | Open Platform, open Payments, read the boundary list; Back twice                                                                                     | Group positions are the overview's; no local layout inside the scope                                                      |
-
-Effort: about 700 lines of shared example code (controller, input helper),
-two thin pages and 9 unit tests. No Engine change was needed.
-
-- **Go** for the recipe as documented here.
-- **Defer** an Engine contract. The recipe found no gap that public APIs could
-  not cover. Revisit if applications need a scope that also shows outside
-  endpoints as ghost nodes, or a local layout inside the scope combined with
-  [local group layouts](./local-groups.md).
+Collapsing other groups and searching by hand leaves them on the canvas, does not
+separate crossing edges and cannot return to the earlier camera or focus. The
+scope recipe covers those cases. Group positions stay those of the overview:
+there is no local layout inside the scope, and outside endpoints are not drawn as
+ghost nodes. For a local layout, see [local group layouts](./local-groups.md).
 
 Related: [nested groups](../concepts/nested-groups.md),
 [saved views](../concepts/saved-views.md).
@@ -133,8 +124,7 @@ decisions when extending it.
   the toolbar target after pan or zoom, or keyboard invocation opens it on a
   different item. See [context menus](../concepts/interactions.md#context-menus).
 - **Structured group list.** Use nested lists and named buttons for browsing.
-  The scope path above supplies Back and the current group. Inline label editing
-  (#186) and loading children on demand (#187) have their own examples. Revisit
+  The scope path above supplies Back and the current group. Inline label editing and loading children on demand have their own examples. Revisit
   a tree-navigation helper if lazy expansion or virtualized rows repeatedly lose
   the focused source ID and the host cannot restore it with the group path.
   See [input and accessibility](#input-and-accessibility).
@@ -142,9 +132,9 @@ decisions when extending it.
   groups with one source edit and one Undo. The view groups are rebuilt after
   that edit. A synchronous source-change observer can still see the previous
   grouping until the rebuild finishes. Moving several selected nodes into a
-  nested group belongs to #188. Revisit that workflow when a host needs one
-  preview, permission checks for every member, and a single Undo for the set.
-  In linked views (#197), the host still validates the destination of each move.
+  nested group is covered by the
+  [group assignment recipe](./editing.md#assign-selected-nodes-to-a-group).
+  In linked views, the host still validates the destination of each move.
   See [the single-service recipe](#move-one-service-between-existing-groups).
 - **Drop targets.** The destination list already gives pointer and keyboard
   users an explicit, validated choice. For a drag-based host, use its group
@@ -168,10 +158,7 @@ decisions when extending it.
   selection, or need an intermediate source edit to get a valid preview.
   See [source sizes and resize handles](./editing.md#resize-bend-points-labels-and-palette).
 
-Alignment (#208), insertion into an edge (#209) and port placement (#210)
-operate on geometry or connections. For a selection-wide resize (#211), the
-next case is multiple minimum sizes around one fixed anchor with one Undo. For
-subgraph placement (#212), it is a cancellable preview with remapped IDs and
-internal edges committed together. Each can be evaluated independently of
-membership editing. See [alignment](./editing.md#align-and-distribute-selected-nodes)
-and [clipboard and snapping](./editing.md#clipboard-and-snapping).
+Alignment, insertion into an edge and port placement operate on geometry or
+connections and are independent of membership editing. See
+[alignment](./editing.md#align-and-distribute-selected-nodes) and
+[clipboard and snapping](./editing.md#clipboard-and-snapping).

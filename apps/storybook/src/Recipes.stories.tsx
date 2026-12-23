@@ -9,12 +9,12 @@ import { mountRenderer, type RendererReadout } from './recipes/webgl-renderer'
 import webglSource from './recipes/webgl-renderer?raw'
 
 export default {
-  title: 'API reference/Playgrounds/Graph records',
+  title: 'API reference/Core recipes',
   id: 'recipes'
 }
 
 export const ValidateAndSerializeGraph = {
-  name: 'Validate and serialize graph JSON',
+  name: 'Validate graph JSON',
   render: function JsonInspector() {
     const [preset, setPreset] = useState<keyof typeof graphJsonPresets>('Valid')
     const [input, setInput] = useState(graphJsonPresets.Valid)
@@ -28,10 +28,10 @@ export const ValidateAndSerializeGraph = {
     }
     return (
       <Chrome>
-        <h1>Validate and serialize graph JSON</h1>
+        <h1>Validate graph JSON</h1>
         <p>
-          Choose a preset or edit the sample, then validate the input. A
-          rejected edge reports its field and ID.
+          Choose a sample or edit the JSON, then validate it. An invalid edge
+          shows its ID and the field to fix.
         </p>
         <div className="catalog-controls">
           <label>
@@ -101,7 +101,7 @@ export const ValidateAndSerializeGraph = {
 }
 
 export const BrowserWorkerLayout = {
-  name: 'Compare Worker and CPU force layout',
+  name: 'Compare worker and main-thread layouts',
   render: function WorkerLayout() {
     const [mode, setMode] = useState<'worker' | 'cpu'>('worker')
     const [result, setResult] = useState('Ready to arrange.')
@@ -123,10 +123,10 @@ export const BrowserWorkerLayout = {
     }
     return (
       <Chrome>
-        <h1>Compare Worker and CPU force layout</h1>
+        <h1>Compare worker and main-thread layouts</h1>
         <p>
-          Run the same seeded graph on either backend and compare its resulting
-          positions. The Worker route requires module Worker support.
+          Run the same graph in a worker and on the main thread, then compare
+          the positions. The worker needs a browser with module workers.
         </p>
         <div className="catalog-controls">
           <label>
@@ -167,7 +167,7 @@ export const BrowserWorkerLayout = {
 }
 
 export const WebGlFallback = {
-  name: 'Render with WebGL and Canvas fallback',
+  name: 'Use WebGL with a Canvas fallback',
   render: function WebGl() {
     const [report, setReport] = useState<RendererReadout>()
     const [fallback, setFallback] = useState(false)
@@ -196,10 +196,9 @@ export const WebGlFallback = {
     }, [preference, fallback, generation])
     return (
       <Chrome>
-        <h1>Render with WebGL and Canvas fallback</h1>
+        <h1>Use WebGL with a Canvas fallback</h1>
         <p>
-          Compare the reported backend. Disable WebGL to exercise the Canvas
-          fallback on any supported browser.
+          See which renderer is active. Turn off WebGL to see Canvas take over.
         </p>
         <div className="catalog-controls">
           <label>

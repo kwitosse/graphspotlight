@@ -121,9 +121,7 @@ test('restores and imports the original GraphML sample without reloading', async
   const originalXml = await source.inputValue()
   const original = await snapshot()
 
-  await page
-    .getByRole('button', { name: 'Try unsupported port fixture' })
-    .click()
+  await page.getByRole('button', { name: 'Try a file with ports' }).click()
   await expect(source).toHaveValue(/<port/)
   await expect(status).toHaveAttribute('data-state', 'error')
   await page.keyboard.press('Tab')

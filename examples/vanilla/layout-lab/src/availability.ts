@@ -29,7 +29,7 @@ export function labAvailability({
     load: loading
       ? 'The neighbor batch is loading.'
       : loaded
-        ? 'Neighbors are already loaded. Reset fixture to load them again.'
+        ? 'Neighbors are already loaded. Reset example to load them again.'
         : null,
     reset: loading ? busyLoading : null,
     preview: loading
@@ -57,7 +57,7 @@ export function labAvailability({
         : status === 'applying'
           ? 'Positions are being applied.'
           : status === 'applied'
-            ? 'The arrangement is committed. Reset fixture restores the initial positions.'
+            ? 'The arrangement is committed. Reset example restores the initial positions.'
             : status === 'error' || status === 'stale'
               ? 'The comparison ended without a preview. Nothing is shown to discard.'
               : 'Nothing to discard. Compare and preview first.'
@@ -66,7 +66,7 @@ export function labAvailability({
 
 export const labActionLabels: Record<LabAction, string> = {
   load: 'Load neighbors',
-  reset: 'Reset fixture',
+  reset: 'Reset example',
   preview: 'Compare and preview',
   apply: 'Apply',
   discard: 'Discard'

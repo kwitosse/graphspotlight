@@ -4,7 +4,7 @@ import { inspectServiceRecords } from './recipes/service-records'
 import source from './recipes/service-records?raw'
 
 export default {
-  title: 'Edit graphs/Record updates',
+  title: 'Editing, import and export/Record updates',
   id: 'service-records'
 }
 
@@ -16,15 +16,15 @@ const modes = {
 } as const
 
 export const InspectUpdates = {
-  name: 'Reconcile service records and inspect graph events',
+  name: 'Update a graph from new records',
   render: function ServiceRecords() {
     const [mode, setMode] = useState<keyof typeof modes>('upsert')
     return (
       <Chrome>
-        <h1>Reconcile service records and inspect graph events</h1>
+        <h1>Update a graph from new records</h1>
         <p>
-          Compare a partial upsert, a full replacement and a rejected input.
-          Inspect the resulting graph indices and event payloads.
+          Update some records, replace all of them, or send invalid ones. See
+          what changes in the graph and which events it sends.
         </p>
         <div className="catalog-controls">
           <label>

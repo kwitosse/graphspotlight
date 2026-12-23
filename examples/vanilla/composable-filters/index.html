@@ -11,7 +11,7 @@
     <main class="demo">
       <div class="toolbar">
         <div>
-          <h1>Composable Filters</h1>
+          <h1>Filter the visible graph</h1>
           <p>Filter the visible view while keeping the source graph intact.</p>
         </div>
         <div role="group" class="actions" aria-label="Visible graph filters">
@@ -51,8 +51,8 @@
           </button>
           <button id="bookmark-view" type="button">Bookmark view</button>
           <button id="recall-view" type="button">Recall bookmark</button>
-          <button id="zoom-step" type="button">Zoom gesture step</button>
-          <button id="zoom-end" type="button">End zoom gesture</button>
+          <button id="zoom-step" type="button">Zoom one step</button>
+          <button id="zoom-end" type="button">Finish zooming</button>
         </div>
         <p id="history-back-help">Back requires an earlier recorded view.</p>
         <p id="history-forward-help">Forward requires a later recorded view.</p>
@@ -68,7 +68,7 @@
         >
         <p>
           Back/Forward restores exploration, not source-data edits. Repeated
-          zoom steps coalesce until End zoom gesture. Filter functions use
+          zoom steps coalesce until Finish zooming. Filter functions use
           registered application codecs; only their IDs/configuration are saved.
         </p>
       </details>
@@ -80,15 +80,11 @@
           </button>
           <button id="semantic-overview" type="button">Overview zoom</button>
           <button id="semantic-detail" type="button">Detail zoom</button>
-          <button id="semantic-auto" type="button">
-            Clear manual overrides
-          </button>
+          <button id="semantic-auto" type="button">Clear manual changes</button>
           <button id="semantic-resume" type="button">
             Resume semantic zoom
           </button>
-          <button id="semantic-select" type="button">
-            Select original Web
-          </button>
+          <button id="semantic-select" type="button">Select Web</button>
         </div>
         <output id="semantic-status" aria-live="polite"
           >Semantic zoom disabled.</output

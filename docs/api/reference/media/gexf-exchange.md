@@ -1,8 +1,8 @@
 # Exchange a static GEXF service graph
 
-The optional `@graphspotlight/adapter-gexf` package reads/writes a bounded static 1.3
-subset. Publish only a successful parse result; failed validation returns issues
-and no partial graph. [Try service exchange](../../vanilla/gexf/index.html).
+The optional `@graphspotlight/adapter-gexf` package reads and writes a static subset of GEXF 1.3 with size limits. Use it to
+exchange service graphs with other tools. Failed validation returns issues and
+no partial graph, so apply only a successful parse result. [Try service exchange](../../vanilla/gexf/index.html).
 
 ```ts
 import { parseGexf, serializeGexf } from '@graphspotlight/adapter-gexf'

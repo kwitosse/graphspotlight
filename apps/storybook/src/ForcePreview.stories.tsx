@@ -5,14 +5,14 @@ import source from './recipes/force-preview?raw'
 import workerSource from './recipes/force-preview-worker?raw'
 
 export default {
-  title: 'Layout and groups/Layout options',
+  title: 'Layouts/Force',
   id: 'force-preview'
 }
 
 const controls: [PreviewAction, string][] = [
   ['preview', 'Preview four ticks'],
   ['step', 'Advance four ticks'],
-  ['reheat', 'Reheat and advance'],
+  ['reheat', 'Restart and advance'],
   ['resume', 'Resume for one frame'],
   ['commit', 'Commit preview'],
   ['discard', 'Discard preview'],
@@ -20,7 +20,7 @@ const controls: [PreviewAction, string][] = [
 ]
 
 export const StepAndCommitWorker = {
-  name: 'Step and commit a persistent Worker simulation',
+  name: 'Preview a force layout step by step',
   render: function StepAndCommitWorker() {
     const host = useRef<HTMLDivElement>(null)
     const simulation = useRef<ReturnType<typeof mountForcePreview>>()
@@ -47,11 +47,11 @@ export const StepAndCommitWorker = {
     }
     return (
       <Chrome>
-        <h1>Step and commit a persistent Worker simulation</h1>
+        <h1>Preview a force layout step by step</h1>
         <p>
-          Step through the Worker replies while comparing the drawn relay with
-          its stored position. Commit or discard the preview, or drop a
-          deliberate test reply to observe Worker cleanup.
+          Run the simulation in a worker one step at a time. The drawn node
+          moves while its stored position stays, until you commit or discard the
+          preview. You can also drop a worker reply to test the cleanup.
         </p>
         <div className="catalog-controls">
           {controls.map(([action, label]) => (

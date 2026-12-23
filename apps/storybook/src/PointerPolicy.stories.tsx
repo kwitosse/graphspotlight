@@ -4,12 +4,12 @@ import { mountPointerPolicy } from './recipes/pointer-policy'
 import source from './recipes/pointer-policy?raw'
 
 export default {
-  title: 'API reference/Playgrounds/Pointer policy',
+  title: 'Interaction and filtering/Selection and input',
   id: 'pointer-policy'
 }
 
 export const InspectGestures = {
-  name: 'Inspect pointer capture, drag and region proposals',
+  name: 'Drag, box-select and double-click',
   render: function PointerPolicy() {
     const host = useRef<HTMLDivElement>(null)
     const controls = useRef<ReturnType<typeof mountPointerPolicy>>()
@@ -25,11 +25,11 @@ export const InspectGestures = {
     }, [])
     return (
       <Chrome>
-        <h1>Inspect pointer capture, drag and region proposals</h1>
+        <h1>Drag, box-select and double-click</h1>
         <p>
-          Drag a service, hold Shift to propose a selection rectangle or
+          Drag a service, hold Shift to draw a selection rectangle, or
           double-click the background to zoom. With the graph focused, press R
-          to inspect a source update during a drag.
+          to update the data during a drag.
         </p>
         <div className="catalog-controls">
           <button

@@ -53,18 +53,18 @@ export function attachGraphQueryBuilder<N, E>(
     <button data-preview>Preview query</button><button data-cancel>Cancel</button><button data-reset>Reset</button>
     <p role="status" aria-live="polite" data-query-status>No preview yet.</p><div data-matches></div>
     <form><label>Scope <select name="scope"><option value="visible">Visible original items</option><option value="source">Source graph</option></select></label>
-    <fieldset><legend>Add typed attribute condition</legend>
+    <fieldset><legend>Add a condition</legend>
     <label>Join <select name="join"><option value="and">AND</option><option value="or">OR</option></select></label>
     <label>Attribute <input name="field" maxlength="128" value="team" required></label>
     <label>Operator <select name="op"><option value="eq">Equals</option><option value="gte">Number at least</option><option value="contains">String contains</option><option value="missing">Missing</option></select></label>
-    <label>JSON scalar value <input name="value" maxlength="258" value='"Platform"'></label><button type="submit">Add condition</button></fieldset>
-    <fieldset><legend>Bounded hops</legend><label><input name="hops" type="checkbox" checked>Expand paths</label>
+    <label>Value (JSON) <input name="value" maxlength="258" value='"Platform"'></label><button type="submit">Add condition</button></fieldset>
+    <fieldset><legend>Follow connections</legend><label><input name="hops" type="checkbox" checked>Expand paths</label>
     <label>Direction <select name="direction"><option value="out">Outgoing</option><option value="in">Incoming</option><option value="both">Both</option></select></label>
     <label>Minimum hops <input name="min" type="number" min="0" max="8" value="1"></label><label>Maximum hops <input name="max" type="number" min="0" max="8" value="2"></label></fieldset></form>
     <h3>Active conditions</h3><pre data-conditions></pre>
-    <label>Local query recipe JSON <textarea rows="10" data-json></textarea></label>
-    <button data-save>Save recipe</button><button data-restore>Restore recipe</button>
-    <label>Local view and query JSON <textarea rows="8" data-view-json></textarea></label>
+    <label>Saved query (JSON) <textarea rows="10" data-json></textarea></label>
+    <button data-save>Save query</button><button data-restore>Restore query</button>
+    <label>Saved view and query (JSON) <textarea rows="8" data-view-json></textarea></label>
     <button data-save-view>Save view and query</button><button data-restore-view>Restore view and query</button>
     <p>Save stays in this page. Copy JSON to retain it. Restore validates before changing the builder and does not run the query.</p></section>`
   const find = <T extends HTMLElement>(selector: string) =>

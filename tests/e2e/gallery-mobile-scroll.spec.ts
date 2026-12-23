@@ -55,6 +55,8 @@ async function expectPageScroll(page: Page) {
   const before = await scrollY(page)
   await page.keyboard.press('PageDown')
   await expect.poll(() => scrollY(page)).toBeGreaterThan(before)
+  // The key press starts an animation that would move the page afterwards.
+  await expectSettledScroll(page)
 }
 
 for (const width of [390, 320]) {
@@ -65,7 +67,7 @@ for (const width of [390, 320]) {
       page,
       browserName
     }) => {
-      await page.goto('/gallery/')
+      await page.goto('/')
       const graph = page.locator('#hero-graph[data-ready="true"]')
       const canvas = graph.locator('canvas')
       await canvas.scrollIntoViewIfNeeded()
@@ -84,16 +86,16 @@ for (const width of [390, 320]) {
       }
     })
 
-    test('chapter navigation jumps from Basic Vanilla Graph without taking over touch scrolling', async ({
+    test('categories pan sideways and filter without taking over touch scrolling', async ({
       page,
       browserName
     }) => {
       await page.goto('/gallery/', { waitUntil: 'domcontentloaded' })
       const rail = page.locator('.site-nav .site-links')
-      const playground = rail.getByRole('link', { name: 'Playground' })
+      const last = rail.getByRole('link', { name: 'Storybook' })
       const beforeHorizontal = await scrollY(page)
-      await playground.focus()
-      await expect(playground).toBeFocused()
+      await last.focus()
+      await expect(last).toBeFocused()
       await expect
         .poll(() => rail.evaluate((node) => node.scrollLeft))
         .toBeGreaterThan(20)
@@ -102,22 +104,28 @@ for (const width of [390, 320]) {
       const gallery = '/gallery/?section=vanilla#examples'
       await page.goto(gallery)
 
-      const jump = page.getByRole('form', { name: 'Navigate example chapters' })
-      const picker = jump.getByLabel('Jump to chapter')
-      const go = jump.getByRole('button', { name: 'Go to chapter' })
-      const task = page.getByLabel('Browse by task')
+      const categories = page.getByRole('group', { name: 'Categories' })
+      const frameworks = categories.getByRole('button', {
+        name: 'Frameworks and performance'
+      })
       const basicCard = page.locator('[data-example-id="vanilla-basic"]')
       const basicLink = basicCard.getByRole('link', { name: /^Open example:/ })
 
-      await task.selectOption('first-graph')
-      await expect(jump).toBeHidden()
-      await expect(basicCard).toBeVisible()
-      await task.selectOption('')
-      await expect(page).toHaveURL(/section=vanilla#examples$/)
+      const start = await scrollY(page)
+      await frameworks.focus()
+      await expect(frameworks).toBeInViewport({ ratio: 0.98 })
+      expect(
+        await categories.evaluate((node) => node.scrollLeft)
+      ).toBeGreaterThan(20)
+      expect(await scrollY(page)).toBe(start)
+      await frameworks.tap()
+      await expect(page).toHaveURL(/section=vanilla&task=frameworks#examples$/)
+      await expect(page.locator('.example-section:visible h2')).toHaveText(
+        'Frameworks and performance'
+      )
+
       const cardHeading = basicCard.getByRole('heading')
       await cardHeading.scrollIntoViewIfNeeded()
-      await expect(jump).toBeInViewport({ ratio: 1 })
-
       const idleBorder = await basicCard.evaluate(
         (node) => getComputedStyle(node).borderTopColor
       )
@@ -127,44 +135,12 @@ for (const width of [390, 320]) {
       await expect(basicLink).toBeFocused()
       await expect(basicCard).not.toHaveCSS('border-top-color', idleBorder)
 
-      await picker.focus()
-      const start = await scrollY(page)
-      await picker.selectOption('style')
-      await expect(picker).toBeFocused()
-      expect(await scrollY(page)).toBe(start)
-      await page.keyboard.press('Tab')
-      await expect(go).toBeFocused()
-      await page.keyboard.press('Enter')
-      const design = page.getByRole('heading', {
-        name: 'Design nodes and links'
-      })
-      await expect(design).toBeFocused()
-      await expect(design).toBeInViewport()
-      expect(await scrollY(page)).toBeLessThan(start - 500)
-      await expect
-        .poll(async () => {
-          const headingBox = (await design.boundingBox())!
-          const jumpBox = (await jump.boundingBox())!
-          return headingBox.y - (jumpBox.y + jumpBox.height)
-        })
-        .toBeGreaterThanOrEqual(0)
-
-      await picker.selectOption('first-graph')
-      await go.tap()
-      const integrate = page.getByRole('heading', {
-        name: 'Integrate with your app'
-      })
-      await expect(integrate).toBeFocused()
-      await expect(integrate).toBeInViewport()
-      await expect(page).toHaveURL(/section=vanilla#examples$/)
-
       if (browserName === 'chromium') {
         const beforeVertical = await scrollY(page)
         await swipe(page, { x: width - 3, y: 620 }, { x: 0, y: -174 })
         await expect
           .poll(() => scrollY(page))
           .toBeGreaterThan(beforeVertical + 80)
-        await expect(jump).toBeInViewport({ ratio: 1 })
         // A tap during momentum stops the scroll before it can open a link.
         await expectSettledScroll(page)
       }
@@ -246,7 +222,11 @@ for (const width of [390, 320]) {
           )
           .toBe(true)
         const id = await card.getAttribute('data-example-id')
-        const returnPosition = await scrollY(page)
+        // Text above the card can change height while the web font loads, so
+        // compare where the card sits on screen, not the page offset.
+        const linkTop = () =>
+          link.evaluate((node) => node.getBoundingClientRect().top)
+        const returnTop = await linkTop()
         await link.tap()
         await expect(page).toHaveURL(exampleUrl)
         await expect(page.locator('body')).toHaveAttribute(
@@ -256,7 +236,7 @@ for (const width of [390, 320]) {
         await page.goBack({ waitUntil: 'domcontentloaded' })
         await expect(page).toHaveURL(/\/gallery\/#examples$/)
         await expect
-          .poll(async () => Math.abs((await scrollY(page)) - returnPosition))
+          .poll(async () => Math.abs((await linkTop()) - returnTop))
           .toBeLessThanOrEqual(2)
         await expect(link).toBeInViewport()
         await expectPageScroll(page)
@@ -272,18 +252,13 @@ test.describe('desktop gallery', () => {
     viewport: { width: 1440, height: 900 }
   })
 
-  test('retains the chapter links beside the example cards', async ({
-    page
-  }) => {
+  test('keeps the categories beside the example cards', async ({ page }) => {
     await page.goto('/gallery/#examples')
+    const chapter = page.locator('#chapter-frameworks')
+    await chapter.scrollIntoViewIfNeeded()
     await expect(
-      page.getByRole('form', { name: 'Navigate example chapters' })
-    ).toBeHidden()
-    const chapter = page.locator('#chapter-first-graph')
-    await chapter.getByRole('link', { name: 'Filters ↑' }).click()
-    await expect(
-      page.getByRole('heading', { name: 'Example library' })
-    ).toBeInViewport()
+      page.getByRole('group', { name: 'Categories' })
+    ).toBeInViewport({ ratio: 0.98 })
     const card = chapter.locator('[data-example-id="vanilla-basic"]')
     const idleBorder = await card.evaluate(
       (node) => getComputedStyle(node).borderTopColor

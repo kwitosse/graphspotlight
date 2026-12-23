@@ -42,58 +42,18 @@ const examples = manifest.examples.map((example) => ({
   url: `/${example.path.replace(/^examples\//, '')}/`
 }))
 
-// The catalog displays task-oriented chapter titles while retaining the
-// original manifest names as search terms.
-const chapters = JSON.parse(
-  readFileSync(
-    new URL('../../examples/gallery/chapters.json', import.meta.url),
-    'utf8'
-  )
-) as { examples: { id: string; title: string }[] }[]
-const galleryTitles = new Map(
-  chapters.flatMap(({ examples }) =>
-    examples.map(({ id, title }) => [id, title] as const)
-  )
-)
-
 const vanillaGallery = '/gallery/?section=vanilla#examples'
-const canonicalPages = new Map([
-  [
-    'vanilla-what-if',
-    {
-      title: 'GraphSpotlight What-if Network Outages',
-      heading: 'Reroute a depot trip'
-    }
-  ],
-  [
-    'vanilla-subtree-packing',
-    {
-      title: 'GraphSpotlight · Compact Subtree Packing',
-      heading: 'Compare subtree packing'
-    }
-  ],
-  [
-    'vanilla-elk-layout',
-    {
-      title: 'GraphSpotlight pipeline layouts',
-      heading: 'Explore a release pipeline'
-    }
-  ],
-  [
-    'vanilla-centrality-comparison',
-    {
-      title: 'GraphSpotlight · Compare Network Centrality',
-      heading: 'Compare network centrality'
-    }
-  ]
+const canonicalHeadings = new Map([
+  ['vanilla-what-if', 'Reroute a depot trip'],
+  ['vanilla-subtree-packing', 'Pack subtrees tightly'],
+  ['vanilla-elk-layout', 'Lay out a pipeline with ELK'],
+  ['vanilla-centrality-comparison', 'Compare centrality measures']
 ])
 
 function galleryPreviewLink(page: Page, example: ExampleManifestEntry) {
-  const title = galleryTitles.get(example.id)
-  if (!title) throw new Error(`Missing gallery title for ${example.id}`)
   return page
     .locator(`#examples-list [data-example-id="${example.id}"]:visible`)
-    .getByRole('link', { name: `Open example: ${title}`, exact: true })
+    .getByRole('link', { name: `Open example: ${example.title}`, exact: true })
 }
 
 test.describe('vanilla browser examples', () => {
@@ -105,8 +65,8 @@ test.describe('vanilla browser examples', () => {
       if (example.id === 'vanilla-geographic-infrastructure')
         await stubOpenFreeMap(page)
 
-      const canonicalPage = canonicalPages.get(example.id)
-      if (canonicalPage) {
+      const heading = canonicalHeadings.get(example.id)
+      if (heading) {
         await page.goto(vanillaGallery)
         const link = galleryPreviewLink(page, example)
         await expect(link).toHaveAttribute('href', example.previewPath)
@@ -115,11 +75,11 @@ test.describe('vanilla browser examples', () => {
         await expect(link).toBeFocused()
         await link.press('Enter')
         await expect(page).toHaveURL(destination.href)
-        await expect(page).toHaveTitle(canonicalPage.title)
+        await expect(page).toHaveTitle(`${example.title} | GraphSpotlight`)
         await expect(
           page.getByRole('heading', {
             level: 1,
-            name: canonicalPage.heading,
+            name: heading,
             exact: true
           })
         ).toBeVisible()
@@ -173,6 +133,7 @@ test.describe('vanilla browser examples', () => {
       'vanilla-expand-collapse',
       'vanilla-image-export',
       'vanilla-node-shapes',
+      'vanilla-edge-editing',
       'vanilla-batch-mutations',
       'vanilla-quick-start',
       'vanilla-first-graph',
@@ -194,19 +155,23 @@ test.describe('vanilla browser examples', () => {
 
     await page.goto(vanillaGallery)
     await expect(
-      page.getByRole('button', { name: 'Vanilla JavaScript', exact: true })
+      page.getByRole('button', { name: 'TypeScript', exact: true })
     ).toHaveAttribute('aria-pressed', 'true')
+    // The benchmarks are plain TypeScript too, so the filter keeps them.
+    const visible = page.locator('#examples-list [data-example-id]:visible')
     await expect(
-      page.locator('#examples-list [data-example-id]:visible')
+      visible.and(page.locator('[data-example-id^="vanilla-"]'))
     ).toHaveCount(examples.length)
+    await expect(
+      visible.and(
+        page.locator('[data-example-id^="react-"], [data-example-id^="vue-"]')
+      )
+    ).toHaveCount(0)
     for (const example of examples) {
       const card = page.locator(
         `#examples-list [data-example-id="${example.id}"]:visible`
       )
-      await expect(card).toHaveAttribute('data-original-title', example.title)
-      await expect(card.getByRole('heading')).toHaveText(
-        galleryTitles.get(example.id)!
-      )
+      await expect(card.getByRole('heading')).toHaveText(example.title)
       await expect(galleryPreviewLink(page, example)).toHaveAttribute(
         'href',
         example.previewPath
@@ -251,7 +216,7 @@ test.describe('vanilla browser examples', () => {
     const reload = page.getByRole('button', { name: 'Reload saved JSON' })
     await page.keyboard.press('Shift+Tab')
     await expect(
-      page.getByRole('button', { name: 'Reconcile while keeping positions' })
+      page.getByRole('button', { name: 'Update data and keep positions' })
     ).toBeFocused()
     await page.keyboard.press('Shift+Tab')
     await expect(reload).toBeFocused()

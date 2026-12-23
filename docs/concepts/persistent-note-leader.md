@@ -1,4 +1,7 @@
-# A persistent note with a leader
+# Pinned note with a leader line
+
+Attach a note with a leader line to a node and keep it after reload. This recipe
+handles one sample note attached to a source node.
 
 <a href="../../storybook/?path=/story/persistent-note-leader--follow-source" target="_self">Open the relay note recipe</a> and copy its TypeScript. Both synthetic nodes have the same label. A pointer click or one of the named keyboard controls attaches the sample note to the original node ID. Dragging a node and running the fixture layout both preserve that association.
 

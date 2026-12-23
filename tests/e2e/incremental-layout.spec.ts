@@ -14,7 +14,7 @@ test('local refinement after expanding preserves pinned services and updates act
     .click()
   await page
     .getByRole('button', {
-      name: 'Arrange frontend locally (pin Web)',
+      name: 'Arrange Frontend and keep Web in place',
       exact: true
     })
     .click()
@@ -28,7 +28,7 @@ test('local refinement after expanding preserves pinned services and updates act
   )
   await page
     .getByRole('button', {
-      name: 'Arrange frontend locally (pin Web)',
+      name: 'Arrange Frontend and keep Web in place',
       exact: true
     })
     .click()

@@ -5,7 +5,7 @@ test('follow Orders in the explorer, run a starter and find the comparisons', as
   request
 }) => {
   await page.setViewportSize({ width: 390, height: 844 })
-  await page.goto('/gallery/')
+  await page.goto('/')
   await page
     .getByRole('link', { name: 'Explore dependencies', exact: true })
     .click()

@@ -3,7 +3,7 @@ import { MinCostTransport } from './recipes/min-cost-transport'
 import source from './recipes/min-cost-transport?raw'
 
 export default {
-  title: 'Explore and filter/Min-cost transport',
+  title: 'Analysis/Network flow',
   id: 'min-cost-transport'
 }
 

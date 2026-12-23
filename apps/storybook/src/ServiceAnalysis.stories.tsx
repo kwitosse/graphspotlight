@@ -8,12 +8,12 @@ import {
 import source from './recipes/service-analysis?raw'
 
 export default {
-  title: 'Explore and filter/Dependencies',
+  title: 'Analysis/Paths and routes',
   id: 'service-analysis'
 }
 
 export const PathsFlowAndChange = {
-  name: 'Compare weighted routes, capacity and source changes',
+  name: 'Compare routes and capacity',
   render: function ServiceAnalysis() {
     const [operation, setOperation] = useState('routes')
     const [alternative, setAlternative] = useState(false)
@@ -32,10 +32,10 @@ export const PathsFlowAndChange = {
           : 'Replace node data and rewire an edge'
     return (
       <Chrome>
-        <h1>Compare weighted routes, capacity and source changes</h1>
+        <h1>Compare routes and capacity</h1>
         <p>
-          Inspect parallel routes from API to DB, the throughput bottleneck, or
-          compare two source snapshots.
+          Compare the parallel routes from API to DB, find the bottleneck, or
+          compare two versions of the data.
         </p>
         <div className="catalog-controls">
           <label>

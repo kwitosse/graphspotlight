@@ -4,12 +4,12 @@ import { createTwoSheetPrintDocument } from './recipes/two-sheet-print'
 import source from './recipes/two-sheet-print?raw'
 
 export default {
-  title: 'Import, export and integrate/Two-sheet print',
+  title: 'Editing, import and export/Image and print export',
   id: 'two-sheet-print'
 }
 
 export const FollowAcrossSheets = {
-  name: 'Follow a connection across two printed sheets',
+  name: 'Print a graph across two sheets',
   render: function FollowAcrossSheets() {
     const preview = useRef<HTMLIFrameElement>(null)
     const [documentUrl, setDocumentUrl] = useState('')
@@ -25,7 +25,7 @@ export const FollowAcrossSheets = {
 
     return (
       <Chrome>
-        <h1>Follow a connection across two printed sheets</h1>
+        <h1>Print a graph across two sheets</h1>
         <p>
           Both sheets use the same scale. Match a cut edge by its ID and use the
           incoming or outgoing reference to find the other end.

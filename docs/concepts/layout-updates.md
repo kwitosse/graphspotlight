@@ -1,15 +1,14 @@
-# Explicit layout update policy
+# Layout updates on new data
 
-Newly loaded neighbors can receive positions while held nodes and the current
-camera remain unchanged. The controller is optional and defaults to `manual`:
-installing it does not automatically run a layout. Existing configured layouts
+The layout update controller decides whether and how a layout runs when new nodes arrive. It is optional and defaults to `manual`, so installing it does not run a layout.
+
+Newly loaded neighbors can receive positions while held nodes and the current camera remain unchanged. Existing configured layouts
 and manual Engine APIs remain available.
 
 Try the [Vanilla workflow](../../vanilla/layout-updates/index.html) or the
 [thin React workflow](../../react/layout-updates/index.html). They use the same
 controller, shared input/companion session and actual asynchronous fetch of local
-JSON fixtures. The paginated API is explicitly simulated; no external backend or
-real-user evidence is claimed.
+JSON fixtures. The paginated API is simulated; there is no external backend.
 
 ## Opt in and connect a loader
 
@@ -83,7 +82,7 @@ Removal, replacement, edge-only changes and view changes invalidate obsolete
 work; edge-only changes do not automatically request a new layout. Use atomic
 data batches for node/edge additions. Measurements invalidate stale results,
 without a ResizeObserver/layout feedback loop. Explicit local resize repair is
-possible; a general group/resize policy is outside this slice.
+possible; a general group/resize policy is outside what this controller does.
 
 ## Optional measured insertion
 
@@ -134,8 +133,8 @@ a number or complete per-side padding, in world units. Default remains 8.
 Configuration is copied/validated before ownership, and changed sides advance
 the policy revision. It is not a measurement callback or a source-node field.
 
-In either runnable example, open **Measured local insertion scenarios** and
-choose **Prepare measured fixture**. This explicitly resets the example source
+In either runnable example, open **Add cards to a full area** and
+choose **Load the sample cards**. This explicitly resets the example source
 and filters, while keeping the current camera. Existing `createHtmlNodeLayer`
 cards provide real variable body measurements; the application awaits their
 public Engine reports, with a source-version guard and bounded cancellation/
@@ -150,10 +149,7 @@ are deliberately constant under focus/selection so interaction colors do not
 resize these measured HTML fixtures. Bitmap rendering keeps the existing
 canonical Canvas rectangle fallback; HTML rasterization parity is not implied.
 
-The focused insertion evidence preserves the
-original greedy failure and its bounded correction, public-state JSON and actual
-Canvas/HTML PNGs. Integrated CI is separate; no release or performance acceptance
-follows from these examples.
+These examples are not a performance guarantee.
 
 ## Ownership, cancellation and camera
 
@@ -233,9 +229,4 @@ After dispose, reading the final state performs no Engine/renderer work.
 The examples include source/full-text and no-results recovery, cancelled fetch,
 hidden additions, authoritative offered coordinates, held drag targets and a
 separate focus action. Automated native-DOM/Chromium checks do not establish
-physical touch-device, screen-reader, cross-browser, domain-user or overall
-SOTA24 acceptance.
-
-The focused workflow evidence preserves both the
-initial failures and the corrected subset, including public-state JSON and
-actual Canvas PNGs. Combined integration CI remains a separate check.
+physical touch-device, screen-reader or cross-browser behavior, or acceptance by domain users.

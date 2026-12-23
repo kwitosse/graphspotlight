@@ -6,7 +6,7 @@ import style from './recipes/incident-investigation.css?raw'
 import temporal from '../../../examples/shared/temporal-window?raw'
 
 export default {
-  title: 'Explore and filter/Incident investigation',
+  title: 'Analysis/Dependencies',
   id: 'incident-investigation'
 }
 

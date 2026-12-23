@@ -4,12 +4,12 @@ import { mountSourceBridge } from './recipes/host-source-bridge'
 import source from './recipes/host-source-bridge?raw'
 
 export default {
-  title: 'API reference/Playgrounds/Custom input bridge',
+  title: 'Interaction and filtering/Selection and input',
   id: 'host-source-bridge'
 }
 
 export const PublishLatestSource = {
-  name: 'Publish a source refresh through a custom input bridge',
+  name: 'Delay data updates during a custom drag',
   render: function PublishLatestSource() {
     const surface = useRef<HTMLDivElement>(null)
     const controls = useRef<ReturnType<typeof mountSourceBridge>>()
@@ -25,11 +25,10 @@ export const PublishLatestSource = {
     }, [])
     return (
       <Chrome>
-        <h1>Publish a source refresh through a custom input bridge</h1>
+        <h1>Delay data updates during a custom drag</h1>
         <p>
-          Hold a drag on Edge and press U to queue an updated owner. Press X to
-          discard it, I to retire it before release, or E to make the deferred
-          preparation reject.
+          Hold a drag on Edge and press U to queue an update. Press X to discard
+          it, I to withdraw it before release, or E to make it fail.
         </p>
         <div className="catalog-controls">
           <label>
@@ -49,7 +48,7 @@ export const PublishLatestSource = {
             type="button"
             onClick={() => controls.current?.disposeBridge()}
           >
-            Dispose source updates
+            Stop data updates
           </button>
         </div>
         <div

@@ -120,36 +120,3 @@ second runtime. See the [app-owned mapping](../../source/examples/react/explorer
 [original manifest facts and MIT notice](../../source/examples/react/explorer/src/workspace-dependencies.json.html)
 and [deterministic generator](../../source/scripts/workspace-dependency-dataset.mjs.html)
 for the exact transformation. These sources ship beside the explorer entry.
-
-### Version-matched review recording
-
-A historical review recorded this journey against a pinned dataset and SDK
-revision. To verify a new checkout, run the browser case and record it again.
-
-A capture is evidence only after it has actually run. The review recording must
-use the same code revision as browser acceptance and the dataset revision above.
-No user study or external publication is implied. Record a 30–60 second WebM of
-the five steps above, allowing time to read dependency details. Before recording,
-run the real-workspace browser case in `tests/e2e/explorer.spec.ts` against that
-revision's built site. Use Chromium, a 1440 × 1000 viewport and a clean context.
-
-After a clean source commit and an accepted complete site build, serve that site
-locally and run the bounded capture:
-
-```bash
-node scripts/capture-workspace-showcase.mjs http://127.0.0.1:4173
-```
-
-The script checks `/revision.txt` against Git HEAD, records the real journey,
-checks its assertions, and writes the WebM plus sidecar under the ignored
-`dist/review/workspace-showcase/<code-revision>/` directory. It requires the
-installed Playwright Chromium and `ffprobe`; it performs no install, publication
-or outreach. Intentional reading pauses produce a 30–60 second review artifact.
-Copy the recording and sidecar into an evidence archive only after full playback
-and browser acceptance at the same source revision.
-
-Keep a sidecar JSON containing code revision, dataset revision, capture timestamp,
-Chromium version, viewport, duration in seconds, file SHA-256, the browser case
-result and relative artifact path. Verify the duration using `ffprobe`, and view
-the entire result before treating it as accepted. Capture is an internal review
-artifact; publication/contact is a separate action. Keep the recording and verification together for the captured revision.

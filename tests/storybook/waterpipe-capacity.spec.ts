@@ -15,7 +15,7 @@ test('waterpipe-capacity is discoverable from the guide and the catalog and is c
     new RegExp('/storybook/\\?path=/story/' + storyId)
   )
   const story = page.frameLocator('#storybook-preview-iframe')
-  const title = 'Change link capacity and see the bottleneck'
+  const title = 'Find the capacity bottleneck'
   await expect(story.getByRole('heading', { name: title })).toBeVisible()
 
   await page.goto(

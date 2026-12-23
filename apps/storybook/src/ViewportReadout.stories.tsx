@@ -7,14 +7,14 @@ import {
 import source from './recipes/viewport-readout?raw'
 
 export default {
-  title: 'Navigation and minimap/Pan and zoom',
+  title: 'Interaction and filtering/Pan and zoom',
   id: 'viewport-readout'
 }
 
 const controls: [CameraAction, string][] = [
   ['fit centers', 'Fit node centers'],
-  ['measure fit', 'Measure painted fit'],
-  ['fit rendered', 'Fit painted nodes and labels'],
+  ['measure fit', 'Measure what is drawn'],
+  ['fit rendered', 'Fit nodes and labels'],
   ['animate fit', 'Animate fit below the zoom floor'],
   ['pan', 'Pan by 45 × −25 px'],
   ['zoom', 'Zoom about an anchor'],
@@ -22,7 +22,7 @@ const controls: [CameraAction, string][] = [
 ]
 
 export const FrameMeasuredGraph = {
-  name: 'Frame painted nodes and track camera changes',
+  name: 'Fit nodes and follow camera changes',
   render: function FrameMeasuredGraph() {
     const host = useRef<HTMLDivElement>(null)
     const controlsRef = useRef<ReturnType<typeof mountViewportReadout>>()
@@ -38,12 +38,11 @@ export const FrameMeasuredGraph = {
     }, [])
     return (
       <Chrome>
-        <h1>Frame painted nodes and track camera changes</h1>
+        <h1>Fit nodes and follow camera changes</h1>
         <p>
-          Compare fits for node centers and their painted extents, with
-          different padding on each side. The example records application-owned
-          viewport events using SDK types and shows the world point held during
-          zoom.
+          Fit the view to node centers or to everything that is drawn, with
+          different padding on each side. The log shows each camera change and
+          the point that stays fixed while you zoom.
         </p>
         <div className="catalog-controls">
           {controls.map(([action, label]) => (

@@ -86,7 +86,7 @@ function App() {
   )
   return (
     <main className="demo">
-      <h1>Local group regions with React cards</h1>
+      <h1>Open nested groups in React</h1>
       <div
         id="graph"
         className="demo-stage"
@@ -125,7 +125,7 @@ function App() {
         bounded resize repair; API is pinned and Database is controlled.
       </p>
       <details>
-        <summary>Source, view and measurement evidence</summary>
+        <summary>Graph data and measurements</summary>
         <pre
           id="evidence"
           ref={(n) => {

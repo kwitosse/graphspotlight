@@ -58,7 +58,7 @@ export const FindAFeature = {
     return (
       <Chrome compact>
         <header className="catalog-title">
-          <h1>Explore a live graph</h1>
+          <h1>Try a graph</h1>
           <p>Find Payments or drag a service to move it.</p>
         </header>
         <GraphLab />

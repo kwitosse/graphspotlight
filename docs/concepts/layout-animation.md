@@ -1,6 +1,8 @@
 # Layout and camera animation
 
-Animate a calculated layout result with `engine.animateLayoutResult`:
+`engine.animateLayoutResult` moves the graph smoothly to a calculated layout. Source positions change only once, when the final target is applied.
+
+Animate a calculated layout result:
 
 ```ts
 const result = createCircularLayout({ radius: 160 }).run(engine.viewSnapshot())

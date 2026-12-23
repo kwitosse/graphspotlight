@@ -10,7 +10,7 @@ import source from './recipes/node-signal?raw'
 
 export default {
   id: 'node-signal',
-  title: 'Interaction/Temporary node signal'
+  title: 'Nodes and edges/Badges and charts'
 }
 
 const phaseText = {
@@ -30,7 +30,7 @@ const initial: SignalState = {
 }
 
 export const AcknowledgeMessage = {
-  name: 'Acknowledge one message',
+  name: 'Flash a message on a node',
   render: function AcknowledgeMessage() {
     const host = useRef<HTMLDivElement>(null)
     const handle = useRef<ReturnType<typeof mountNodeSignal>>()
@@ -53,11 +53,11 @@ export const AcknowledgeMessage = {
 
     return (
       <Chrome>
-        <h1>Acknowledge one message</h1>
+        <h1>Flash a message on a node</h1>
         <p>
-          Send a synthetic acknowledgement to Gateway. The dashed contour is
-          temporary. Hover and selection keep their usual colors. A static
-          contour carries the same message when reduced motion is preferred.
+          Send a test message to Gateway and a dashed outline appears for a
+          moment. Hover and selection keep their usual colors. With reduced
+          motion, the outline stays still.
         </p>
         <div className="catalog-controls">
           <button
@@ -86,7 +86,7 @@ export const AcknowledgeMessage = {
             disabled={state.phase === 'disposed'}
             onClick={() => handle.current?.destroy()}
           >
-            Dispose graph
+            Remove graph
           </button>
         </div>
         <div

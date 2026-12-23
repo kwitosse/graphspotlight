@@ -1,8 +1,8 @@
-# Engine Lifecycle
+# Engine lifecycle
 
-The engine is the center of the runtime. It owns or accepts a `GraphStore`,
-adapts graph snapshots into renderer snapshots, coordinates layout execution,
-tracks viewport state, and handles mount/render/resize/teardown lifecycle.
+The engine connects a `GraphStore` to a renderer and layouts and manages mount, render, resize and teardown. Use it directly, or through the framework bindings, whenever a graph has to be shown or driven.
+
+It owns or accepts the store, adapts graph snapshots into renderer snapshots, coordinates layout execution and tracks viewport state.
 
 ```ts
 import { createGraphEngine } from '@graphspotlight/engine'
@@ -35,7 +35,7 @@ engine.onLifecycle('layout:completed', (event) => {
 })
 ```
 
-## Engine-First Flow
+## Typical engine flow
 
 1. Create a graph store directly or pass raw graph data to `createGraphEngine`.
 2. Provide a renderer, layout, viewport, theme, and interaction styles as
@@ -87,7 +87,7 @@ handle. Rendering never starts layout work. Errors while creating the immutable
 render snapshot or drawing emit `render:error` and still propagate to the
 caller or scheduler.
 
-## Layout Execution
+## Layout execution
 
 `runLayout()` calls the configured layout with the current core graph snapshot,
 applies returned positions atomically through the store's bulk position update,
@@ -109,7 +109,7 @@ before `layout:completed`; its `appliedVersion` identifies that publication.
 Viewport fitting is computed and installed before position events, so a
 subscriber that changes the viewport during publication keeps its newer value.
 
-## Observer And Reentrancy Policy
+## Listeners and reentrant calls
 
 Lifecycle listeners are notifications. Their exceptions go to the optional
 `lifecycleObserverErrorHandler`; without one, the platform reporter or an
@@ -122,7 +122,7 @@ during a draw request one later coalesced frame. Unmount or destroy during
 `render:before` prevents the renderer call. `engine:destroyed` is delivered
 once as the final lifecycle event, after required layout terminal delivery.
 
-## Resize And Teardown
+## Resize and teardown
 
 `mount(container)` reads the container size when possible, resizes the renderer,
 and schedules the first render. When `ResizeObserver` exists, the engine watches
@@ -134,7 +134,7 @@ observation. `destroy()` is the final cleanup path.
 Renderer cleanup failures propagate after all cleanup attempts and the final
 destroy notification. Calling `destroy()` again is a no-op.
 
-## Current Boundary
+## What the engine does not do
 
 The engine does not implement drawing algorithms, layout algorithms, DOM
 interaction listeners, React behavior or custom command systems. It owns explicit

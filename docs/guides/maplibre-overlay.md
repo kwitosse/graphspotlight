@@ -1,7 +1,10 @@
-# Attach an app-owned flat MapLibre map
+# Draw a graph on MapLibre
 
-GEO-03/04 adds an optional facade/controller on top of the existing engine and
-Canvas renderer. Use the provider-free `@graphspotlight/adapter-maplibre` root for
+Draw your graph on a flat MapLibre map that your app creates and owns. Use this
+when nodes have longitude and latitude.
+
+The optional adapter adds a facade and controller on top of the engine and Canvas
+renderer. Use the provider-free `@graphspotlight/adapter-maplibre` root for
 WGS84 data diagnostics. Import `/maplibre` only for the browser presentation.
 
 ```ts
@@ -41,8 +44,7 @@ setWorkerUrl(workerUrl)
 ```
 
 That is the tested Vite recipe for the pinned provider. Other bundlers and
-provider/CSP deployments need their own asset and worker configuration; GEO-08
-retains those separate checks.
+provider/CSP deployments need their own asset and worker configuration and need separate checks.
 
 Place an untransformed overlay over the map canvas content box. Normal page
 offsets are supported; transformed/scaled/misaligned surfaces suspend explicitly.
@@ -66,8 +68,8 @@ optional location groups below use the same flat map projection.
 Map movement does not alter source positions or engine camera center/zoom.
 Actual host resize may update engine viewport dimensions through its public API.
 Disabled mode renders current topology, preserving newer source edits rather
-than restoring an old graph. A full saved/reversible map-mode workflow remains
-GEO-06. Engine fit/worldToScreen/layout methods keep their topology meaning.
+than restoring an old graph. For a saved and reversible map mode, see
+[Save and restore geographic mode](#save-and-restore-geographic-mode). Engine fit/worldToScreen/layout methods keep their topology meaning.
 
 Use the explicit methods for geographic actions:
 
@@ -100,7 +102,7 @@ compatibility. Register layers through the facade; existing layer handles remain
 app-owned. Optional renderer methods/frame objects remain receiver-correct and
 missing capabilities stay absent.
 
-Default/hard source limits remain GEO-02's 20k/100k nodes and 100k/250k edges.
+Default/hard source limits are 20k/100k nodes and 100k/250k edges.
 Visible input presentation limits are 5k/20k nodes, 20k/100k edges, 20k/100k labels
 and 1Mi/8Mi identity units, with projected coordinates bounded to 1e9 CSS units.
 At most 256 facade-tracked layers and 256 observers are retained. One current
@@ -252,7 +254,7 @@ tile loading, or general frame rates.
 
 ## Compose native map input and source exploration
 
-GEO-05 adds an explicit input extension on a completed geographic attachment:
+An explicit input extension is available on a completed geographic attachment:
 
 ```ts
 import { attachGraphResultList } from '@graphspotlight/interactions'
@@ -332,7 +334,7 @@ Keep map keyboard navigation on the native canvas. Scope optional graph shortcut
 to a separate companion command region, using the existing keyboard matcher and
 composed-path editable detection. Tab leaves normally; native buttons provide
 selection, explicit Fit/Focus, zoom, reset and return alternatives. Returning here
-is a topology preview, not GEO-06 saved/reversible mode persistence.
+is a topology preview, not saved or reversible mode persistence.
 
 Place app-owned HTML forms outside the native canvas container when they need
 normal page scrolling: MapLibre's own canvas-container touch-action CSS cannot

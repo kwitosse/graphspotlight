@@ -27,7 +27,7 @@ test('opens hop rings from the gallery and copies the executable recipe', async 
   const card = page.locator('[data-example-id="vanilla-hop-rings"]')
   await card.getByRole('link', { name: /open example/i }).click()
   await expect(
-    page.getByRole('heading', { name: 'Explore hop distances' })
+    page.getByRole('heading', { name: 'Measure hop distances' })
   ).toBeVisible()
   const canvas = page.locator('#graph canvas')
   const pixels = () =>
@@ -87,7 +87,7 @@ test('restores the route and rings on browser Back from the gallery', async ({
   await start.selectOption('audit')
   await target.selectOption('gateway')
   await expect(status).toHaveText(unreachable)
-  await page.getByRole('link', { name: 'Gallery', exact: true }).click()
+  await page.getByRole('link', { name: 'Examples', exact: true }).click()
   await expect(page).toHaveURL(/\/gallery\/#examples$/)
   await page.goBack()
 

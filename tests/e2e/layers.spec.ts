@@ -120,11 +120,11 @@ test('repeated remounts release resources and keyboard users can restart after d
   await page.getByRole('button', { name: 'Destroy engine' }).focus()
   await page.keyboard.press('Enter')
   await expect(
-    page.getByRole('button', { name: 'Remount renderer' })
+    page.getByRole('button', { name: 'Recreate renderer' })
   ).toBeDisabled()
   await expect(page.locator('#controls-help')).toBeVisible()
   await expect(
-    page.getByRole('button', { name: 'Remount renderer' })
+    page.getByRole('button', { name: 'Recreate renderer' })
   ).toHaveAccessibleDescription(
     'Controls are unavailable: the engine has been destroyed. Reload this example to start again.'
   )
@@ -150,7 +150,7 @@ test('repeated remounts release resources and keyboard users can restart after d
   await expect(restart).toBeHidden()
   await expect(page.getByLabel('Annotation text')).toHaveValue('Team platform')
   await expect(
-    page.getByRole('button', { name: 'Remount renderer' })
+    page.getByRole('button', { name: 'Recreate renderer' })
   ).toBeEnabled()
   await expect.poll(() => paint(page, 'band')).toEqual([196, 181, 253, 255])
   expect(await state(page)).toMatchObject({

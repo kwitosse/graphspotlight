@@ -6,7 +6,7 @@ import { createGroupAssignmentExample } from './recipes/group-selection'
 import source from './recipes/group-selection?raw'
 
 export default {
-  title: 'Edit a diagram/Assign selected nodes to a group',
+  title: 'Groups/Membership',
   id: 'group-selection'
 }
 
@@ -17,7 +17,7 @@ type Preview = Extract<
 >['preview']
 
 export const AssignSelection = {
-  name: 'Preview and assign selected nodes to a group',
+  name: 'Assign selected nodes to a group',
   render: function AssignSelection() {
     const [demo, setDemo] = useState<Demo>()
     const [, refresh] = useState(0)
@@ -76,7 +76,7 @@ export const AssignSelection = {
 
     return (
       <Chrome>
-        <h1>Preview and assign selected nodes to a group</h1>
+        <h1>Assign selected nodes to a group</h1>
         <p>
           Select services or groups by name. Review each membership change
           before confirming. The drawing keeps its positions and connections.

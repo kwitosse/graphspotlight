@@ -115,11 +115,11 @@ test('persistent-note-leader follows the chosen source through pointer, keyboard
   const east = await lineOf(graph)
   expect(east.owner.x - first.owner.x).toBeCloseTo(144)
   await page
-    .getByRole('button', { name: 'Anchor to west relay' })
+    .getByRole('button', { name: 'Attach to west relay' })
     .press('Space')
   await expect(status).toHaveText('Note visible · relay-west')
   await page
-    .getByRole('button', { name: 'Anchor to east relay' })
+    .getByRole('button', { name: 'Attach to east relay' })
     .press('Enter')
   await expect(status).toHaveText('Note visible · relay-east')
   const save = page.getByRole('button', { name: 'Save note document' })
@@ -150,7 +150,7 @@ test('persistent-note-leader follows the chosen source through pointer, keyboard
   expect(dragged.owner.y - dragged.box.y).toBeCloseTo(east.owner.y - east.box.y)
   await expect(status).toHaveText('Note visible · relay-east')
 
-  await page.getByRole('button', { name: 'Reflow graph' }).click()
+  await page.getByRole('button', { name: 'Rearrange graph' }).click()
   await expect
     .poll(async () => (await lineOf(graph)).owner.y)
     .toBeCloseTo(bounds.height / 2 + 66)
@@ -294,7 +294,7 @@ test('persistent-note-leader rejects a foreign saved owner and keeps controls us
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth)
     ).toBe(320)
-    await page.getByRole('button', { name: 'Anchor to east relay' }).tap()
+    await page.getByRole('button', { name: 'Attach to east relay' }).tap()
     await expect(status).toHaveText('Note visible · relay-east')
     await expect(page.getByLabel('Note text')).toHaveText('Review <route>')
   } finally {

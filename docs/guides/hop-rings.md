@@ -1,5 +1,8 @@
 # Explore hop distances
 
+Show how many hops separate services, arranged in rings around a start node.
+Use this to see what is near, far or unreachable.
+
 [Open the live example](../../vanilla/hop-rings/index.html) ·
 [Copy the TypeScript recipe](/source/examples/vanilla/hop-rings/src/recipe.ts.html)
 

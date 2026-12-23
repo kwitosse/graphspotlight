@@ -845,7 +845,7 @@ function App(): React.ReactElement {
     <main className="explorer">
       <header className="explorer-header">
         <div>
-          <h1>Dependency explorer</h1>
+          <h1>Explore service dependencies</h1>
           <p className="muted">
             {realWorkspace
               ? 'Explore GraphSpotlight packages. Arrows point to the dependencies each package declares.'

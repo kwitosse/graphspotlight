@@ -4,7 +4,7 @@ import { mountSpatialNavigation } from './recipes/spatial-node-navigation'
 import source from './recipes/spatial-node-navigation?raw'
 
 export default {
-  title: 'Interactions/Spatial node navigation',
+  title: 'Interaction and filtering/Selection and input',
   id: 'spatial-node-navigation'
 }
 
@@ -35,7 +35,7 @@ function SpatialNavigationStory() {
   }, [])
   return (
     <Chrome>
-      <h1>Explore nodes by position</h1>
+      <h1>Move between nodes with arrow keys</h1>
       <p id={instructions}>
         Start at Hub and press Right to focus Cache, even though no edge
         connects them. Arrows move to visible nodes by position. Space toggles
@@ -94,4 +94,7 @@ function SpatialNavigationStory() {
   )
 }
 
-export const ExploreByPosition = { render: SpatialNavigationStory }
+export const ExploreByPosition = {
+  name: 'Move between nodes with arrow keys',
+  render: SpatialNavigationStory
+}

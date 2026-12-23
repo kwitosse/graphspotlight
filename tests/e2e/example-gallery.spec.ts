@@ -1,4 +1,5 @@
 import chapters from '../../examples/gallery/chapters.json' with { type: 'json' }
+import aliases from '../../examples/gallery/chapter-aliases.json' with { type: 'json' }
 import { existsSync, readFileSync } from 'node:fs'
 
 import { expect, test } from '@playwright/test'
@@ -32,28 +33,61 @@ test('a shared React saved views link keeps its original three examples', async 
   ])
 })
 
-test('task groups filter independently of the platform and restore on Back', async ({
+test('categories filter independently of the platform and restore on Back', async ({
   page
 }) => {
   await page.goto('/gallery/?section=react#examples')
-  const task = page.getByLabel('Browse by task')
-  await task.selectOption('first-graph')
-  await expect(page).toHaveURL(/section=react&task=first-graph#examples$/)
-  await expect(page.locator('.example-section:visible h3')).toHaveText(
-    'Integrate with your app'
+  const categories = page.getByRole('group', { name: 'Categories' })
+  const frameworks = categories.getByRole('button', {
+    name: 'Frameworks and performance'
+  })
+  await frameworks.click()
+  await expect(page).toHaveURL(/section=react&task=frameworks#examples$/)
+  await expect(page.locator('.example-section:visible h2')).toHaveText(
+    'Frameworks and performance'
   )
   const cards = page.locator('#examples-list [data-example-id]')
-  await expect(cards).toHaveCount(4)
-  await expect(
-    page.locator('[data-example-id="react-first-graph"]')
-  ).toBeVisible()
+  await expect(cards).toHaveCount(2)
+  await expect(page.locator('[data-example-id="react-basic"]')).toBeVisible()
   await page.reload()
-  await expect(task).toHaveValue('first-graph')
-  await task.selectOption('large-graphs')
-  await expect(cards).toHaveCount(0)
+  await expect(frameworks).toHaveAttribute('aria-pressed', 'true')
+  await categories.getByRole('button', { name: 'Layouts' }).click()
+  await expect(frameworks).toHaveAttribute('aria-pressed', 'false')
+  await expect(cards).toHaveCount(1)
   await page.goBack()
-  await expect(task).toHaveValue('first-graph')
-  await expect(cards).toHaveCount(4)
+  await expect(frameworks).toHaveAttribute('aria-pressed', 'true')
+  await expect(cards).toHaveCount(2)
+})
+
+test('links with an earlier category name open its current category', async ({
+  page
+}) => {
+  const ids = new Set(chapters.map(({ id }) => id))
+  for (const [earlier, current] of Object.entries(aliases)) {
+    expect(ids.has(earlier)).toBe(false)
+    expect(ids.has(current)).toBe(true)
+    await page.goto(`/gallery/?task=${earlier}#examples`)
+    await expect(page).toHaveURL(new RegExp(`\\?task=${current}#examples$`))
+    await expect(
+      page.locator(`#example-tasks [data-task="${current}"]`)
+    ).toHaveAttribute('aria-pressed', 'true')
+  }
+})
+
+test('choosing a category from deep in the list shows its first results', async ({
+  page
+}) => {
+  await page.goto('/gallery/#examples')
+  await page
+    .locator('#chapter-frameworks')
+    .evaluate((node) => node.scrollIntoView({ behavior: 'instant' }))
+  await page
+    .getByRole('group', { name: 'Categories' })
+    .getByRole('button', { name: 'Maps and 3D' })
+    .click()
+  await expect(
+    page.getByRole('heading', { name: 'Maps and 3D', exact: true })
+  ).toBeInViewport()
 })
 
 test('combines search, platform and feature, with reset and history', async ({
@@ -69,8 +103,8 @@ test('combines search, platform and feature, with reset and history', async ({
   await search.focus()
   await page.keyboard.type('dependency')
   await expect(search).toBeFocused()
-  await page.keyboard.press('Tab') // All examples
-  await page.keyboard.press('Tab') // Vanilla JavaScript
+  await page.keyboard.press('Tab') // All
+  await page.keyboard.press('Tab') // TypeScript
   await page.keyboard.press('Tab') // React
   await expect(platform).toBeFocused()
   await page.keyboard.press('Space')
@@ -81,7 +115,6 @@ test('combines search, platform and feature, with reset and history', async ({
   ).toBe('solid')
 
   await page.keyboard.press('Tab') // Vue
-  await page.keyboard.press('Tab') // Performance
   await page.keyboard.press('Tab')
   await expect(feature).toBeFocused()
   await page.keyboard.press('m')
@@ -106,7 +139,8 @@ test('combines search, platform and feature, with reset and history', async ({
   const reset = page.getByRole('button', { name: 'Reset filters' })
   await reset.focus()
   await page.keyboard.press('Enter')
-  await expect(reset).toBeFocused()
+  await expect(reset).toBeHidden()
+  await expect(search).toBeFocused()
   await expect(status).toHaveText(`${manifest.examples.length} examples`)
   await expect(page).toHaveURL(/\?campaign=docs#examples$/)
 
@@ -131,7 +165,7 @@ test('derives catalogue entries and filters from the manifest', async ({
   await page.goto('/gallery/?section=unknown&feature=unknown&q=%20#examples')
   await expect(page).toHaveURL(/\/gallery\/#examples$/)
   await expect(
-    page.getByRole('button', { name: 'All examples', exact: true })
+    page.getByRole('button', { name: 'All', exact: true })
   ).toHaveAttribute('aria-pressed', 'true')
   const ids = await page
     .locator('[data-example-id]')
@@ -174,16 +208,13 @@ test('derives catalogue entries and filters from the manifest', async ({
     } else {
       await expect(row.getByText(/Preview unavailable/)).toBeVisible()
     }
-    const display = chapters
-      .flatMap((chapter) => chapter.examples)
-      .find((entry) => entry.id === example.id)!
-    await expect(row.getByRole('heading')).toHaveText(display.title)
+    await expect(row.getByRole('heading')).toHaveText(example.title)
     for (const [name, path] of [
       ['Open example', example.previewPath],
       ['View source', `../source/${example.sourcePath}.html`],
       ['Read guide', example.guidePath ?? '../docs/examples/']
     ] as const) {
-      const link = row.getByRole('link', { name: `${name}: ${display.title}` })
+      const link = row.getByRole('link', { name: `${name}: ${example.title}` })
       await expect(link).toHaveAttribute('href', path)
       const response = await page.request.get(new URL(path, page.url()).href)
       expect(response.ok(), path).toBe(true)
@@ -229,16 +260,16 @@ test('puts search before recommendations and brings filtered cards forward on a 
   await expect(recommendations).toBeVisible()
   await expect
     .poll(async () => (await search.boundingBox())!.y)
-    .toBeLessThan(180)
+    .toBeLessThan(400)
   expect((await search.boundingBox())!.y).toBeLessThan(
     (await recommendations.boundingBox())!.y
   )
 
-  await search.fill('Basic Vanilla Graph')
+  await search.fill('Mount the engine without a framework')
   await expect(recommendations).toBeHidden()
   const card = page.locator('[data-example-id="vanilla-basic"]')
   await expect(card).toBeVisible()
-  await expect.poll(async () => (await card.boundingBox())!.y).toBeLessThan(560)
+  await expect.poll(async () => (await card.boundingBox())!.y).toBeLessThan(720)
   const preview = card.getByRole('img')
   const source = card.getByRole('link', { name: /^View source:/ })
   await expect(preview).toBeVisible()
@@ -250,17 +281,19 @@ test('puts search before recommendations and brings filtered cards forward on a 
   await expect(search).toHaveValue('')
   await expect(recommendations).toBeVisible()
   await page.goForward()
-  await expect(search).toHaveValue('Basic Vanilla Graph')
+  await expect(search).toHaveValue('Mount the engine without a framework')
   await expect(recommendations).toBeHidden()
 })
 
 test('loads static previews at narrow and wide sizes and recovers a broken image', async ({
   page
 }) => {
-  const url = '/gallery/?q=Basic+Vanilla+Graph#examples'
+  const url = '/gallery/?q=Mount+the+engine+without+a+framework#examples'
   await page.goto(url)
   const card = page.locator('[data-example-id="vanilla-basic"]')
-  const image = card.getByRole('img', { name: /Basic Vanilla Graph/ })
+  const image = card.getByRole('img', {
+    name: /Mount the engine without a framework/
+  })
   for (const width of [320, 390, 768, 1440]) {
     await page.setViewportSize({ width, height: 900 })
     await image.scrollIntoViewIfNeeded()
@@ -350,12 +383,10 @@ test('the gallery follows the published chapter order and continues into the nex
     await rows.evaluateAll((cards) =>
       cards.map((card) => card.getAttribute('data-example-id'))
     )
-  ).toEqual(
-    chapters.flatMap((chapter) => chapter.examples.map((entry) => entry.id))
-  )
+  ).toEqual(chapters.flatMap((chapter) => chapter.examples))
   const last = chapters[0].examples.at(-1)!
   await page
-    .locator(`[data-example-id="${last.id}"]`)
+    .locator(`[data-example-id="${last}"]`)
     .getByRole('link', { name: /^Open example:/ })
     .click()
   const footer = page.getByRole('navigation', {
@@ -364,10 +395,12 @@ test('the gallery follows the published chapter order and continues into the nex
   await footer.locator('[rel=next]').click()
   await expect(page.locator('body')).toHaveAttribute(
     'data-example-id',
-    chapters[1].examples[0].id
+    chapters[1].examples[0]
   )
   await footer.locator('.chapter-index').click()
-  await expect(page.locator('#example-task')).toHaveValue(chapters[1].id)
+  await expect(
+    page.locator(`#example-tasks [data-task="${chapters[1].id}"]`)
+  ).toHaveAttribute('aria-pressed', 'true')
 })
 
 for (const width of [320, 1360]) {

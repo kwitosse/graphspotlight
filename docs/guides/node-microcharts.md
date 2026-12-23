@@ -1,5 +1,8 @@
 # Compare workloads on graph nodes
 
+Show the workload mix of each service as a ring or bar chart on its node. Use
+this to compare shares across services at a glance.
+
 <a href="../../storybook/?path=/story/node-microcharts--compare-workloads" target="_self">Open the workload chart recipe</a>
 to switch between a segmented ring and a bar profile. Both views use the same
 synthetic service counts and the same within-service 0–100% scale. Compare

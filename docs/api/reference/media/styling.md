@@ -1,6 +1,9 @@
-# Styling
+# Themes and styles
 
-GraphSpotlight styling is renderer-owned and framework-agnostic. The engine combines
+Set themes, per-item overrides and interaction styles for nodes and edges.
+Styling belongs to the renderer and works with any framework.
+
+The engine combines
 graph data, theme inputs, explicit item overrides, and interaction state into
 resolved render snapshots.
 
@@ -105,7 +108,7 @@ picking or diagnostics. Replacing policy with `setEdgeCrossings` invalidates the
 display cache. The [PNG/SVG example](../../vanilla/image-export/index.html)
 includes an explicit crossing fixture and full relationship inspection.
 
-## Theme And Style Helpers
+## Theme and style helpers
 
 `@graphspotlight/renderer` exposes pure helpers:
 
@@ -127,7 +130,7 @@ Interaction overlays apply in this order: dimmed context, programmatic
 highlight, hover, focus, selection, active drag.
 Later overlays win for the same property only.
 
-## Theme Input
+## Theme input
 
 Pass theme and interaction style inputs through `createGraphEngine`:
 
@@ -204,7 +207,7 @@ the H23 `CanvasGraphRenderer.worldEdgeStroke` option, configure world units on
 the renderer. That policy also applies to native edge widths supplied by
 interaction overlays. Node outline widths use CSS pixels.
 
-## Reusable Light And Dark Presets
+## Reusable light and dark presets
 
 Import `GRAPHORA_LIGHT_THEME` or `GRAPHORA_DARK_THEME` from
 `@graphspotlight/renderer` and pass it directly as `createGraphEngine({ theme })`.
@@ -256,7 +259,7 @@ React provider. A future `@graphspotlight/themes` package needs multiple rendere
 consumers, larger collections, palette dependencies or external reuse demand;
 see ADR `0020` in the product workspace.
 
-## Item Overrides
+## Item overrides
 
 Graph data can opt into item-level style overrides with
 `GRAPHORA_STYLE_ATTRIBUTE`:
@@ -280,7 +283,7 @@ const graph = {
 }
 ```
 
-## V0.1 Style Surface
+## Supported style properties
 
 Nodes support fill, stroke, stroke width, radius, opacity, visibility, and label
 style overrides.
@@ -343,7 +346,7 @@ navigation or a companion text list, as in the
 [custom styles example](../../vanilla/custom-styles/index.html).
 These are per-label work/output limits, not a graph-wide byte/time guarantee.
 
-## Current Boundary
+## What styling rules do not cover
 
 Data-driven rules, palettes, collision/placement and display detail are available
 through their corresponding APIs. Arbitrary rich HTML, rotation and label

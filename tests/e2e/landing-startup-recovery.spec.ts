@@ -35,13 +35,9 @@ for (const width of [320, 390, 1280, 1440]) {
       })
     })
     try {
-      await page.goto('/gallery/', { waitUntil: 'commit' })
+      await page.goto('/', { waitUntil: 'commit' })
       const fallback = page.locator('#hero-fallback')
       await expect(fallback).toBeVisible()
-      await expect(page.locator('#example-count')).toHaveText(
-        String(catalogCount)
-      )
-      await expect(page.locator('#example-search')).toBeEnabled()
       await expect(fallback).toContainText('takes a while')
       await expect(page.locator('#hero-title')).toBeVisible()
       const action = page.getByRole('link', {
@@ -96,7 +92,6 @@ test('an unavailable entrance leaves the catalog and static sample guide usable'
 }) => {
   await page.route('**/gallery/assets/*.js', (route) => route.abort('failed'))
   await page.goto('/gallery/')
-  await expect(page.locator('#hero-fallback')).toBeVisible()
   await expect(page.locator('#example-count')).toHaveText(String(catalogCount))
   await expect(page.locator('#example-search')).toBeEnabled()
   await expect(page.locator('#examples-list [data-example-id]')).toHaveCount(
@@ -104,13 +99,15 @@ test('an unavailable entrance leaves the catalog and static sample guide usable'
   )
   await page
     .getByRole('searchbox', { name: 'Search examples' })
-    .fill('Basic Vanilla Graph')
+    .fill('Mount the engine without a framework')
   await expect(page.locator('#examples-result-count')).toHaveText('1 example')
   await expect(
     page
       .locator('[data-example-id="vanilla-basic"]')
       .getByRole('link', { name: /^Open example:/ })
   ).toBeVisible()
+  await page.goto('/')
+  await expect(page.locator('#hero-fallback')).toBeVisible()
   await page
     .locator('#hero-fallback')
     .getByRole('link', { name: 'Read the getting started guide' })
@@ -119,7 +116,7 @@ test('an unavailable entrance leaves the catalog and static sample guide usable'
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
 })
 
-test('a direct gallery visit uses the catalog before requesting the hero module', async ({
+test('the gallery catalog works before its module and never requests the hero', async ({
   page
 }) => {
   await page.setViewportSize({ width: 390, height: 844 })
@@ -151,23 +148,13 @@ test('a direct gallery visit uses the catalog before requesting the hero module'
   await expect(page.locator('#examples-title')).toBeInViewport()
   await expect(page.locator('html')).toHaveCSS('scroll-behavior', 'smooth')
   await expect(search).toBeInViewport()
-  await search.fill('Basic Vanilla Graph')
+  await search.fill('Mount the engine without a framework')
   await expect(page.locator('#examples-result-count')).toHaveText('1 example')
   await expect(
     page.locator('[data-example-id="vanilla-basic"]')
   ).toBeInViewport()
-  await expect(page.locator('#hero-graph canvas')).toHaveCount(0)
+  await expect(page.locator('#hero-graph')).toHaveCount(0)
   expect(heroRequests).toEqual([])
-
-  await search.blur()
-  await page.keyboard.press('Home')
-  await expect(page.locator('#hero-graph')).toHaveAttribute(
-    'data-ready',
-    'true'
-  )
-  await expect(page.locator('#hero-graph canvas')).toHaveCount(1)
-  expect(heroRequests).toHaveLength(1)
-  await expect(search).toHaveValue('Basic Vanilla Graph')
 })
 
 for (const { width, height, prefiltered } of [
@@ -175,7 +162,7 @@ for (const { width, height, prefiltered } of [
   { width: 390, height: 844, prefiltered: true },
   { width: 1440, height: 900, prefiltered: true }
 ]) {
-  test(`the ${prefiltered ? 'prefiltered' : 'default'} reduced-motion catalog is ready before the held entrance at ${width}px`, async ({
+  test(`the ${prefiltered ? 'prefiltered' : 'default'} reduced-motion catalog is ready before the held module at ${width}px`, async ({
     page
   }) => {
     await page.setViewportSize({ width, height })
@@ -199,8 +186,10 @@ for (const { width, height, prefiltered } of [
     const row = catalog.locator('[data-example-id="vanilla-basic"]')
     const documentTop = () =>
       catalog.evaluate((node) => node.getBoundingClientRect().top + scrollY)
-    const query = prefiltered ? 'Basic Vanilla Graph' : ''
-    const suffix = prefiltered ? '?q=Basic+Vanilla+Graph#examples' : '#examples'
+    const query = prefiltered ? 'Mount the engine without a framework' : ''
+    const suffix = prefiltered
+      ? '?q=Mount+the+engine+without+a+framework#examples'
+      : '#examples'
     const expectedCount = prefiltered ? 1 : catalogCount
     let before: number
     let originalRow
@@ -244,7 +233,7 @@ for (const { width, height, prefiltered } of [
   })
 }
 
-test('an absent inline catalog script keeps all static destinations and the hero usable', async ({
+test('an absent inline catalog script keeps all static destinations usable', async ({
   page
 }) => {
   await page.route(
@@ -265,10 +254,6 @@ test('an absent inline catalog script keeps all static destinations and the hero
     }
   )
   await page.goto('/gallery/')
-  await expect(page.locator('#hero-graph')).toHaveAttribute(
-    'data-ready',
-    'true'
-  )
   await expect(page.locator('#example-search')).toBeDisabled()
   await expect(page.locator('#examples-list [data-example-id]')).toHaveCount(
     catalogCount
@@ -278,37 +263,29 @@ test('an absent inline catalog script keeps all static destinations and the hero
   )
   await page
     .locator('[data-example-id="vanilla-basic"]')
-    .getByRole('link', { name: 'Read guide: Basic Vanilla Graph' })
+    .getByRole('link', {
+      name: 'Read guide: Mount the engine without a framework'
+    })
     .click()
   await expect(page).toHaveURL(/\/docs\/getting-started\/vanilla\.html$/)
 })
 
-test('an unavailable hero module leaves the catalog and appearance controls usable', async ({
+test('an unavailable hero module leaves the appearance controls usable', async ({
   page
 }) => {
   const errors: string[] = []
   page.on('pageerror', (error) => errors.push(error.message))
   await page.route(heroModule, (route) => route.abort('failed'))
-  await page.goto('/gallery/')
+  await page.goto('/')
 
   await expect(page.locator('#runtime-status')).toHaveText('sample unavailable')
   await expect(page.locator('#hero-fallback')).toContainText('could not start')
   await expect(page.locator('#hero-graph canvas')).toHaveCount(0)
-  await expect(page.locator('#example-count')).toHaveText(String(catalogCount))
   await page.getByLabel('Appearance', { exact: true }).selectOption('dark')
   await expect(page.locator('html')).toHaveAttribute(
     'data-graphora-theme',
     'dark'
   )
-  await page
-    .getByRole('searchbox', { name: 'Search examples' })
-    .fill('Basic Vanilla Graph')
-  await expect(page.locator('#examples-result-count')).toHaveText('1 example')
-  await expect(
-    page
-      .locator('[data-example-id="vanilla-basic"]')
-      .getByRole('link', { name: /^Open example:/ })
-  ).toBeVisible()
   expect(errors).toEqual([])
 })
 
@@ -339,7 +316,7 @@ test('a real partially mounted Canvas failure is caught and releases its canvas'
       }
     })
   })
-  await page.goto('/gallery/')
+  await page.goto('/')
   await expect(page.locator('html')).toHaveAttribute(
     'data-partial-hero-canvas',
     'observed'
@@ -378,19 +355,17 @@ test('a real partially mounted Canvas failure is caught and releases its canvas'
 test('the exact recipe opens its real editable three-service example', async ({
   page
 }) => {
-  await page.goto('/gallery/')
+  await page.goto('/')
   await expect(page.locator('#hero-graph')).toHaveAttribute(
     'data-ready',
     'true'
   )
   await expect(page.locator('#hero-fallback')).toBeHidden()
-  await expect(page.locator('#example-count')).toHaveText(String(catalogCount))
-  await expect(page.locator('#example-count')).not.toHaveAttribute('aria-label')
   await expect(
     page.getByRole('link', { name: 'Read the full recipe source' })
   ).toHaveAttribute(
     'href',
-    '../source/examples/vanilla/first-graph/src/main.ts.html'
+    './source/examples/vanilla/first-graph/src/main.ts.html'
   )
   await page.getByRole('link', { name: 'Try the first graph example' }).click()
   await expect(page).toHaveURL(/\/vanilla\/first-graph\/index.html$/)

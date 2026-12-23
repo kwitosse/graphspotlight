@@ -1,6 +1,8 @@
 # Display detail
 
-Choose detail without changing graph membership, positions or picking IDs:
+Display detail hides labels in dense or zoomed-out views without changing graph membership, positions or picking IDs. Arrows stay visible unless you set `hideArrows: true`.
+
+Choose a detail mode:
 
 ```ts
 const engine = createGraphEngine({

@@ -1,5 +1,8 @@
 # Choose a layout preset for a known shape
 
+Compare suggested layouts for star, tree and cycle graphs. Use this to pick a
+starting preset when you already know the shape of your graph.
+
 <a href="/storybook/?path=/story/layout-guidance--compare-shape-presets" target="_self">Open the layout guidance comparison</a>.
 Choose a star, a tree, or a cycle. For a selected seed, all three candidates
 start from identical node IDs, edges and positions. The nine measured square

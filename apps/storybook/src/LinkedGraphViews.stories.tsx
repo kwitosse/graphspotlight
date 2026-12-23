@@ -7,7 +7,7 @@ import {
 import source from './recipes/linked-graph-views?raw'
 
 export default {
-  title: 'Navigation and minimap/Linked graph views',
+  title: 'Interaction and filtering/Minimap and overview',
   id: 'linked-graph-views'
 }
 
@@ -17,7 +17,7 @@ const panels = [
 ] as const
 
 export const CompareViews = {
-  name: 'Navigate two views of the same graph',
+  name: 'Link two views of the same graph',
   render: function CompareViews() {
     const overview = useRef<HTMLDivElement>(null)
     const review = useRef<HTMLDivElement>(null)
@@ -38,14 +38,12 @@ export const CompareViews = {
 
     return (
       <Chrome>
-        <h1>Navigate two views of the same graph</h1>
+        <h1>Link two views of the same graph</h1>
         <p>
-          Both views start independently. Link the camera to share its world
-          center and zoom, or link selection to match visible nodes and
-          connections by source ID. On relink, both views use the last selection
-          or clear action from either view, including while unlinked. Filters
-          only change what each view shows. Reset clears the remembered
-          selection, restores the cameras and filter, and unlinks both controls.
+          Both views start on their own. Link the cameras to move them together,
+          or link the selection to highlight the same items in both. Filters
+          only change the view they belong to. Reset restores the cameras and
+          filter and unlinks the views.
         </p>
         <div className="catalog-controls">
           <label>

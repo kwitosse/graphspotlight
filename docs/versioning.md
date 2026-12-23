@@ -1,5 +1,8 @@
 # Versions and API changes
 
+How GraphSpotlight package versions advance and how changes are announced. Read
+this before you upgrade or prepare a release.
+
 GraphSpotlight is in public alpha on npm. Source checkouts use `0.0.0` for all SDK
 packages; a Git revision identifies a tested checkout. This policy covers how the
 published alpha versions advance.

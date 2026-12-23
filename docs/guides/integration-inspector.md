@@ -1,5 +1,8 @@
 # Local integration inspector
 
+Record which filter and style rules hide or color a node. Use this while
+debugging your integration; recording is off by default.
+
 The [integration inspector example](/vanilla/integration-inspector/index.html) runs
 one three-node engine. Enable recording, then choose **Apply filter** and **Apply
 competing fills**. The source retains three nodes while the committed view has
@@ -39,7 +42,7 @@ the current safe engine diagnostic boundary separately, so destroying the engine
 after inspector disposal still disables its actions. Engine destroy is separate:
 afterward only the safe diagnostics boundary and copied evidence are read.
 
-**Run separate support reproduction** imports the existing
+**Run a separate test case** imports the existing
 [synthetic support recipe](../support-reproduction.md), with browser runtime and
 recording disabled. This is not replay of the current engine. Failures remain
 failed/incomplete, and an app-owned async gate prevents completion after page teardown from updating

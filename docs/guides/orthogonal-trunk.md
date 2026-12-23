@@ -1,4 +1,7 @@
-# Share an orthogonal trunk and keep original edges
+# Share an orthogonal trunk
+
+Let two edges share one straight segment while each original edge stays
+selectable. Use this to reduce parallel lines without merging relationships.
 
 <a href="../../storybook/?path=/story/orthogonal-trunk--inspect-original-edges" target="_self">Open the orthogonal trunk recipe</a>.
 The fixture places two left-to-right relationships on the same horizontal

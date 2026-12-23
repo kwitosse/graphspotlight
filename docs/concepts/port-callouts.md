@@ -1,5 +1,8 @@
 # Port markers and viewport callouts
 
+Mark the connected ends of an edge with port markers and label one end with a
+viewport callout. The recipe covers one directed connection between two devices.
+
 <a href="../../storybook/?path=/story/port-callouts--inspect-port-callout" target="_self">Open the Storybook recipe</a> and copy its TypeScript. It uses two synthetic devices and one directed connection. The demo needs the matching Engine, Renderer, Interactions and Editing packages, plus their Core dependency.
 
 - The port model supplies the world-space edge endpoints from node and edge attributes. A native circle and arrow mark the connected ends. Their sizes use CSS pixels, and the edge stroke supplies their color. Canvas picks the owning edge at either exposed marker. The model also supports unconnected ports, which this viewer does not draw.

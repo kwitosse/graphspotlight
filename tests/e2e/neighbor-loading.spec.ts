@@ -9,7 +9,7 @@ test('neighbor loading exposes error, retry and cancel while retaining the mount
   await canvas.evaluate((element) =>
     element.setAttribute('data-original', 'true')
   )
-  await page.getByLabel('Fail next neighbor request').check()
+  await page.getByLabel('Make the next request fail').check()
   await page
     .getByRole('button', { name: 'Load Gateway neighbors', exact: true })
     .click()
@@ -68,7 +68,7 @@ test('neighbor actions stay available only for their state and keep keyboard foc
   await expect(retry).toHaveAccessibleDescription(/failed or cancelled request/)
   await expect(cancel).toHaveAccessibleDescription(/requires an active request/)
 
-  await page.getByLabel('Fail next neighbor request').check()
+  await page.getByLabel('Make the next request fail').check()
   await load.focus()
   await page.keyboard.press('Enter')
   await expect(status).toContainText('Loading Gateway neighbors')

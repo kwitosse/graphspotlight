@@ -4,7 +4,7 @@ import { mountGraphCompanion } from './recipes/graph-companion'
 import source from './recipes/graph-companion?raw'
 
 export default {
-  title: 'API reference/Playgrounds/Graph companion',
+  title: 'Interaction and filtering/Search and lists',
   id: 'graph-companion'
 }
 
@@ -36,8 +36,8 @@ function CompanionStory({ large = false }: { large?: boolean }) {
     <Chrome>
       <h1>
         {large
-          ? 'Page through graph results'
-          : 'Distinguish same-label connections'}
+          ? 'Page through a long result list'
+          : 'Tell apart connections with the same label'}
       </h1>
       <p>
         {large
@@ -85,7 +85,7 @@ function CompanionStory({ large = false }: { large?: boolean }) {
           type="button"
           onClick={() => fixture.current?.remount(paged ? 25 : undefined)}
         >
-          Remount companion
+          Recreate the list
         </button>
       </div>
       <p>
@@ -104,11 +104,11 @@ function CompanionStory({ large = false }: { large?: boolean }) {
 }
 
 export const DistinguishConnections = {
-  name: 'Distinguish same-label connections',
+  name: 'Tell apart connections with the same label',
   render: () => <CompanionStory />
 }
 
 export const PageResults = {
-  name: 'Page through graph results',
+  name: 'Page through a long result list',
   render: () => <CompanionStory large />
 }

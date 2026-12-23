@@ -4,7 +4,7 @@ import { configureLayout, type LayoutSetting } from './recipes/layout-settings'
 import source from './recipes/layout-settings?raw'
 
 export default {
-  title: 'Layout and groups/Layout options',
+  title: 'Layouts/Choosing a layout',
   id: 'layout-settings'
 }
 
@@ -19,7 +19,7 @@ const examples: Record<LayoutSetting, string> = {
 }
 
 export const CompareArrangements = {
-  name: 'Compare layout settings on one graph',
+  name: 'Compare layout settings',
   render: function LayoutSettings() {
     const [setting, setSetting] = useState<LayoutSetting>('grid')
     const [expanded, setExpanded] = useState(false)
@@ -39,10 +39,10 @@ export const CompareArrangements = {
     const bounds = result?.bounds
     return (
       <Chrome>
-        <h1>Compare layout settings on one graph</h1>
+        <h1>Compare layout settings</h1>
         <p>
-          Change the arrangement and inspect how its geometry, preserved
-          coordinates and decision report change for the same service graph.
+          Change the layout settings for one service graph and see which
+          positions move, which stay and why.
         </p>
         <div className="catalog-controls">
           <label>

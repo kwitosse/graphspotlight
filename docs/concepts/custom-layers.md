@@ -1,5 +1,7 @@
 # Canvas and HTML layers
 
+Layers add your own Canvas drawing or HTML content above or below the graph, for example focus rings or labels. Canvas layer drawings do not become pick targets.
+
 Add scoped drawing and DOM to the existing Canvas renderer:
 
 ```ts
@@ -77,6 +79,7 @@ queued direct redraws. HTML positioning temporarily makes a static host relative
 only an unchanged renderer-owned inline value is restored during cleanup.
 
 Bitmap export includes Canvas layers. HTML remains excluded and its active layer
-IDs appear in `GraphImageExport.omittedLayerIds`. SVG support follows separately.
+IDs appear in `GraphImageExport.omittedLayerIds`. A Canvas layer also appears in
+SVG exports when it provides an `svg` method.
 Try [the layer example](../../vanilla/layers/index.html) for zoom, remount, input
 ownership, colored Canvas layers and export.

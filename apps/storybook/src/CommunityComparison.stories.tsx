@@ -3,12 +3,12 @@ import { CommunityComparison } from './recipes/community-comparison'
 import source from './recipes/community-comparison?raw'
 
 export default {
-  title: 'Explore and filter/Community comparison',
+  title: 'Analysis/Communities and ranking',
   id: 'community-comparison'
 }
 
 export const CompareBoundaries = {
-  name: 'Compare community boundaries',
+  name: 'Compare two ways to find communities',
   render: () => (
     <Chrome>
       <CommunityComparison />

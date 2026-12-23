@@ -9,13 +9,13 @@ test('real Graphology changes adopt only on explicit pull and exported consumer 
   await expect(status).toHaveAttribute('data-source-nodes', '3')
   const version = Number(await status.getAttribute('data-target-version'))
   await page
-    .getByRole('button', { name: 'Change Graphology records', exact: true })
+    .getByRole('button', { name: 'Change the Graphology data', exact: true })
     .click()
   await expect(status).toHaveAttribute('data-source-nodes', '2')
   await expect(status).toHaveAttribute('data-target-nodes', '3')
   await expect(status).toHaveAttribute('data-target-version', String(version))
   await page
-    .getByRole('button', { name: 'Pull Graphology snapshot', exact: true })
+    .getByRole('button', { name: 'Load Graphology changes', exact: true })
     .click()
   await expect(status).toContainText('applied; committed: true')
   await expect(status).toHaveAttribute('data-target-nodes', '2')
@@ -28,7 +28,7 @@ test('real Graphology changes adopt only on explicit pull and exported consumer 
   expect(applied.reconciliation.removedNodeIds).toContain('catalog')
   expect(applied.reconciliation.updatedEdgeIds.length).toBeGreaterThan(0)
   await page
-    .getByRole('button', { name: 'Pull Graphology snapshot', exact: true })
+    .getByRole('button', { name: 'Load Graphology changes', exact: true })
     .click()
   await expect(status).toContainText('unchanged; committed: false')
   await expect(status).toHaveAttribute(
@@ -37,7 +37,7 @@ test('real Graphology changes adopt only on explicit pull and exported consumer 
   )
   await page
     .getByRole('button', {
-      name: 'Export editable Graphology consumer',
+      name: 'Export to Graphology',
       exact: true
     })
     .click()

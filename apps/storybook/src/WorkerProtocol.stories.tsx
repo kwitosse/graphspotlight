@@ -12,12 +12,12 @@ import wireSource from './recipes/layout-wire-worker?raw'
 import forceSource from './recipes/layout-force-wire-worker?raw'
 
 export default {
-  title: 'API reference/Playgrounds/Worker exchange',
+  title: 'API reference/Layout worker',
   id: 'worker-protocol'
 }
 
 export const OwnershipAndWire = {
-  name: 'Watch a layout request travel to a worker',
+  name: 'See what a layout worker receives',
   render: function WorkerProtocol() {
     const [mode, setMode] = useState('wire')
     const [option, setOption] = useState(false)
@@ -51,10 +51,10 @@ export const OwnershipAndWire = {
     }, [mode, option, requireRoutes])
     return (
       <Chrome>
-        <h1>Watch a layout request travel to a worker</h1>
+        <h1>See what a layout worker receives</h1>
         <p>
-          Inspect what crosses the thread boundary, then compare a cancelled run
-          and the lifetime of a shared Worker.
+          See the data sent to the worker and its reply. Then cancel a run, or
+          share one worker between runs.
         </p>
         <label>
           Worker route{' '}

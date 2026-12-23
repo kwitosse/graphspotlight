@@ -7,7 +7,7 @@ import layoutSource from './recipes/packed-group-layout?raw'
 import recipeSource from './recipes/packed-groups?raw'
 
 export default {
-  title: 'Layout and groups/Packed groups',
+  title: 'Groups/Clustering and packing',
   id: 'packed-groups'
 }
 
@@ -63,7 +63,7 @@ const groups: readonly GraphViewGroup[] = [
 ]
 
 export const CompareInventory = {
-  name: 'Compare inventory sizes inside nested groups',
+  name: 'Show nested groups as packed circles',
   render: function CompareInventory() {
     const host = useRef<HTMLDivElement>(null)
     useEffect(() => {
@@ -78,7 +78,7 @@ export const CompareInventory = {
 
     return (
       <Chrome>
-        <h1>Compare inventory sizes inside nested groups</h1>
+        <h1>Show nested groups as packed circles</h1>
         <p>
           Which Platform item accounts for the most inventory? In Packed
           circles, Archive has the largest item area. Open Orders to compare its

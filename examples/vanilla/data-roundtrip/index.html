@@ -11,12 +11,12 @@
     <main>
       <div class="toolbar">
         <div>
-          <h1>Data Roundtrip</h1>
+          <h1>Save and reload a graph as JSON</h1>
           <span>Domain records → RawGraph → JSON → engine</span>
         </div>
         <button id="reload" type="button" disabled>Reload saved JSON</button>
         <button id="reconcile" type="button">
-          Reconcile while keeping positions
+          Update data and keep positions
         </button>
       </div>
       <div class="workspace">
@@ -36,8 +36,8 @@
               Local demo transport: delayed service records, no backend request.
             </p>
             <label
-              ><input id="fail-next" type="checkbox" />Fail next neighbor
-              request</label
+              ><input id="fail-next" type="checkbox" />Make the next request
+              fail</label
             >
             <button
               id="load-neighbors"

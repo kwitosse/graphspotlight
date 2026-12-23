@@ -84,7 +84,7 @@ button?.addEventListener('click', async () => {
   button.disabled = true
   const help = document.querySelector('#lifecycle-help')!
   help.textContent =
-    'Run lifecycle workload is unavailable while its current workload is running.'
+    'Test setup and cleanup is unavailable while its current workload is running.'
   const output = document.querySelector('#lifecycle-status')!
   try {
     const result = await runLifecycleWorkload()

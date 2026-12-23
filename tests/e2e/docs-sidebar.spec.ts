@@ -32,33 +32,40 @@ test.describe('touch navigation', () => {
     const sections = sidebar.getByRole('button')
     await expect(sections).toHaveText([
       'Getting started',
-      'Style a graph',
-      'Add interactions and editing',
-      'Arrange nodes and edges',
-      'Explore and share graphs',
-      'Integrate into an app',
-      'Advanced topics',
+      'Graph data',
+      'Nodes and edges',
+      'Layouts',
+      'Groups',
+      'Interaction and filtering',
+      'Analysis',
+      'Editing, import and export',
+      'Maps and 3D',
+      'Frameworks and performance',
+      'Recipes',
       'Troubleshooting and support',
       'API reference'
     ])
     await expect(sidebar.getByRole('link')).toHaveText([
-      'Start here',
+      'Overview',
+      'Installation',
+      'TypeScript quickstart',
+      'React quickstart',
+      'Map your records in TypeScript',
+      'Map your records in React',
       'How it works',
-      'Your first JavaScript / TypeScript graph',
-      'Your first React graph',
-      'Load your data',
-      'Try your own CSV data',
-      'Browse examples'
+      'Examples',
+      'Compare',
+      'Project status'
     ])
     await expect(sidebar.locator('[aria-current="page"]')).toHaveText(
-      'Start here'
+      'Overview'
     )
 
-    const styling = sidebar.getByRole('button', { name: 'Style a graph' })
+    const styling = sidebar.getByRole('button', { name: 'Nodes and edges' })
     await expect(styling).toHaveAttribute('aria-expanded', 'false')
     await styling.tap()
     await expect(styling).toHaveAttribute('aria-expanded', 'true')
-    const guide = sidebar.getByRole('link', { name: 'Style nodes and edges' })
+    const guide = sidebar.getByRole('link', { name: 'Style from data' })
     await guide.tap()
     await expect(page).toHaveURL(/\/docs\/guides\/styling\.html$/)
     await expect(menu).toHaveAttribute('aria-expanded', 'false')
@@ -75,9 +82,9 @@ test('keyboard can open, traverse and close the narrow Docs menu', async ({
   await page.goto('/docs/support-reproduction.html')
   const menu = page.getByRole('button', { name: 'Docs menu', exact: true })
   const sidebar = page.locator('#VPSidebarNav')
-  const api = sidebar.getByRole('button', { name: 'API reference' })
+  const last = sidebar.getByRole('link', { name: 'Project status' })
   const start = sidebar.getByRole('button', { name: 'Getting started' })
-  const style = sidebar.getByRole('button', { name: 'Style a graph' })
+  const style = sidebar.getByRole('button', { name: 'Nodes and edges' })
 
   await menu.focus()
   await page.keyboard.press('Enter')
@@ -89,18 +96,22 @@ test('keyboard can open, traverse and close the narrow Docs menu', async ({
   await page.keyboard.press('Tab')
   await expect(start).toBeFocused()
   await page.keyboard.press('Shift+Tab')
-  await expect(api).toBeFocused()
+  await expect(last).toBeFocused()
   await page.keyboard.press('Tab')
   await expect(start).toBeFocused()
   await page.keyboard.press('Space')
   await expect(start).toHaveAttribute('aria-expanded', 'false')
+  await page.keyboard.press('Tab')
+  await expect(
+    sidebar.getByRole('button', { name: 'Graph data' })
+  ).toBeFocused()
   await page.keyboard.press('Tab')
   await expect(style).toBeFocused()
   await page.keyboard.press('Enter')
   await expect(style).toHaveAttribute('aria-expanded', 'true')
   await page.keyboard.press('Tab')
   await expect(
-    sidebar.getByRole('link', { name: 'Style nodes and edges' })
+    sidebar.getByRole('link', { name: 'Style from data' })
   ).toBeFocused()
   await page.keyboard.press('Escape')
   await expect(sidebar).toBeHidden()
@@ -151,7 +162,5 @@ test('every sidebar link resolves directly and TypeDoc opens exact signatures', 
   await page.goBack()
   await page.goBack()
   await page.goBack()
-  await expect(sidebar.locator('[aria-current="page"]')).toHaveText(
-    'Start here'
-  )
+  await expect(sidebar.locator('[aria-current="page"]')).toHaveText('Overview')
 })

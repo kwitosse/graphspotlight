@@ -77,7 +77,7 @@ test('source/view staleness, empty results and application errors have separate 
     'gateway-orders-slow'
   )
   await page
-    .getByRole('button', { name: 'Demonstrate invalid edge cost', exact: true })
+    .getByRole('button', { name: 'Try an invalid edge cost', exact: true })
     .click()
   await expect(page.getByRole('alert')).toContainText('Analysis failed')
   expect((await state(page)).resultEdgeIds).toContain('gateway-orders-slow')
@@ -147,7 +147,7 @@ test('native cycle, bridge, community and ranking rows expose algorithm diagnost
   await expect(route).toBeEnabled()
   await page
     .getByRole('button', {
-      name: 'Undirected critical connections',
+      name: 'Critical connections',
       exact: true
     })
     .click()
@@ -156,7 +156,10 @@ test('native cycle, bridge, community and ranking rows expose algorithm diagnost
     'Undirected projection'
   )
   await page
-    .getByRole('button', { name: 'Community containing source', exact: true })
+    .getByRole('button', {
+      name: 'Community of the start service',
+      exact: true
+    })
     .click()
   await expect(page.locator('#results')).toContainText('edge visits')
   await expect(page.locator('#results')).toContainText('Community')

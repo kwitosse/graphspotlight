@@ -12,7 +12,7 @@ import source from './recipes/node-microcharts?raw'
 
 export default {
   id: 'node-microcharts',
-  title: 'Nodes and shapes/Workload charts'
+  title: 'Nodes and edges/Badges and charts'
 }
 
 const modeNames = { ring: 'Segmented ring', bars: 'Bar profile' }
@@ -31,7 +31,7 @@ function download(name: string, url: string) {
 }
 
 export const CompareWorkloads = {
-  name: 'Compare node workloads',
+  name: 'Show charts inside nodes',
   render: function CompareWorkloads() {
     const host = useRef<HTMLDivElement>(null)
     const graph = useRef<ReturnType<typeof mountNodeMicrocharts>>()
@@ -60,7 +60,7 @@ export const CompareWorkloads = {
 
     return (
       <Chrome>
-        <h1>Compare node workloads</h1>
+        <h1>Show charts inside nodes</h1>
         <p>
           Rings and bars use the same service shares, from 0 to 100%. Pick a
           card or choose a service to read its exact counts. Charts group

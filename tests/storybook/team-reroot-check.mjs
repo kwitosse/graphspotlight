@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { expect } from '@playwright/test'
 
 export const teamRerootId = 'team-reroot--change-team-perspective'
-export const teamRerootTitle = 'Change the viewing root of a team tree'
+export const teamRerootTitle = 'Change the root of a tree'
 
 export async function checkTeamReroot(page, { touch = false } = {}) {
   const picker = page.getByRole('combobox', { name: 'View from team' })

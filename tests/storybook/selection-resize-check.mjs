@@ -5,7 +5,7 @@ import { expect } from '@playwright/test'
 
 const id = 'selection-resize--scale-selected-rectangles'
 export const selectionResizeId = id
-export const selectionResizeTitle = 'Scale selected rectangles from one corner'
+export const selectionResizeTitle = 'Resize several nodes at once'
 
 async function downloadSvg(page) {
   const [download] = await Promise.all([

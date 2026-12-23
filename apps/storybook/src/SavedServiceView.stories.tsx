@@ -7,12 +7,12 @@ import {
 import source from './recipes/saved-service-view?raw'
 
 export default {
-  title: 'Explore and filter/Saved views',
+  title: 'Interaction and filtering/Saved views',
   id: 'saved-service-view'
 }
 
 export const RestoreServiceBookmark = {
-  name: 'Save and restore service views with codecs',
+  name: 'Save and restore views',
   render: function RestoreServiceBookmark() {
     const host = useRef<HTMLDivElement>(null)
     const bookmark = useRef<ReturnType<typeof mountSavedServiceView>>()
@@ -33,12 +33,11 @@ export const RestoreServiceBookmark = {
     }
     return (
       <Chrome>
-        <h1>Save and restore service views with codecs</h1>
+        <h1>Save and restore views</h1>
         <p>
-          Capture either a protocol aggregate or a dependency path. Change the
-          active view and use the bookmark to restore its filter, selection and
-          Canvas appearance. Inspect codec IDs, camera clamping and the phase
-          reached when presentation fails.
+          Save a view with its filter, selection and appearance. Change the
+          view, then use the bookmark to go back. The details show how each part
+          is stored and what happens when restoring fails.
         </p>
         <div className="catalog-controls">
           <button type="button" onClick={() => update('aggregate')}>
@@ -66,14 +65,14 @@ export const RestoreServiceBookmark = {
             disabled={saved !== 'aggregate'}
             onClick={() => update('unregistered')}
           >
-            Restore without the traffic codec
+            Restore with a missing format
           </button>
           <button
             type="button"
             disabled={!saved}
             onClick={() => update('broken presentation')}
           >
-            Fail the final presentation phase
+            Make the last step fail
           </button>
         </div>
         <div

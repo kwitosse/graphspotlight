@@ -1,7 +1,9 @@
 # Svelte and Angular bindings
 
-The experimental bindings render an application-owned graph with the shared
-GraphSpotlight engine. Give the component a sized parent.
+Render a graph in Svelte 5 or Angular with the shared GraphSpotlight engine. Both
+bindings are experimental.
+
+Your application owns the graph data. Give the component a sized parent.
 
 ## Svelte 5
 

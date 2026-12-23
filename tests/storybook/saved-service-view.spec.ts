@@ -39,7 +39,7 @@ test('saved service view restores codecs, clamps camera and reports presentation
     visible: { nodes: ['edge', 'proxy', 'store', 'archive'], selected: [] },
     opacity: 1
   })
-  await action('Restore without the traffic codec')
+  await action('Restore with a missing format')
   await expect(report).toContainText('unknown aggregation codec')
   expect((await data()).visible.nodes).toContain('archive')
   await action('Restore bookmark')
@@ -64,7 +64,7 @@ test('saved service view restores codecs, clamps camera and reports presentation
     })
   )
   await action('Clear the active view')
-  await action('Fail the final presentation phase')
+  await action('Make the last step fail')
   expect(await data()).toMatchObject({
     opacity: 1,
     disposals: 2,

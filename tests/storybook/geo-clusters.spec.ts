@@ -97,9 +97,7 @@ test('geo-clusters: opens a map marker and chooses an exact source location by m
   expect((await evidence(page)).paintedFrames).toBe(idle.paintedFrames)
   expect(idle.cameraCalls).toBe(0)
 
-  await page
-    .getByRole('button', { name: 'Dispose map and location groups' })
-    .click()
+  await page.getByRole('button', { name: 'Remove map' }).click()
   await expect(map).toHaveCount(0)
   await expect(list).toHaveCount(0)
   expect(await evidence(page)).toEqual({

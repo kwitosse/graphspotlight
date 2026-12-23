@@ -46,7 +46,7 @@ test('geographic input handles native local map clicks, bounded results and clus
   await expect(report).toContainText('bounded geographic results')
   await expect(report).toContainText('traffic')
   await expect(report).toContainText('Gateway')
-  await action('Activate storage result')
+  await action('Open the storage result')
   expect((await data()).mapActivation).toMatchObject({
     target: { type: 'node', nodeId: 'storage' },
     origin: 'companion'
@@ -78,7 +78,7 @@ test('geographic input handles native local map clicks, bounded results and clus
 
   await action('Fit cluster members')
   await expect(report).toContainText('"action": "fit cluster members"')
-  await action('Capture with explicit credit')
+  await action('Export PNG with map credit')
   await expect(report).toContainText('"action": "captured composite"')
   expect((await data()).result.png).toBe(true)
   expect((await data()).result.attribution).toEqual([
@@ -146,9 +146,9 @@ test('geographic bookmarks preserve scope and retire obsolete work', async ({
     mayPublish: false,
     retired: false
   })
-  await action('Limit to two source anchors')
+  await action('Limit to two locations')
   expect((await data()).result).toMatchObject({ kind: 'limit' })
-  await action('Inspect admitted anchors')
+  await action('List accepted locations')
   expect((await data()).result).toEqual(
     expect.arrayContaining([
       { key: 'storage', location: [10.7, 53.48] },

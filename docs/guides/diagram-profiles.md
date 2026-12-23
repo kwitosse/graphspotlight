@@ -1,5 +1,8 @@
 # Choose building blocks for a domain diagram
 
+Find a matching example and the public building blocks for a domain diagram.
+Use this before you decide what your app has to add itself.
+
 Start with what someone needs to read or decide. The [SDK boundary](../concepts/sdk-boundaries.md) puts topology, layout, drawing and input in GraphSpotlight. Your app owns the source records, notation, validation and workflow rules. The examples below use synthetic data.
 
 | Profile        | Example and public building blocks                                                                                                                                                                                                                                                                                                                             | Host rules and decision                                                                                                                                                                                                                                                  |

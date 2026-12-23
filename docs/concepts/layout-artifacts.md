@@ -75,7 +75,7 @@ render snapshots without importing layout types. Document any fallback if your
 renderer does not consume these fields. Route/label extents do not automatically
 change camera fitting; fit a complete scene bound explicitly when needed.
 
-See the **Apply routed view** and **Move gateway** actions in the measured-layout
+See the **Route edges** and **Move gateway** actions in the measured-layout
 example for stage application, Canvas picking and automatic invalidation.
 
 ## Optional read-only diagnostics

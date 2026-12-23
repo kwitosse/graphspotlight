@@ -8,7 +8,7 @@ import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue'
 import { mountAppearance } from '../../../examples/shared/product-appearance'
 
 const { Layout } = DefaultTheme
-const { page } = useData()
+const { page, theme } = useData()
 const route = useRoute()
 // The site can be mounted under a prefix. Derive the site root for each route,
 // including the first server-rendered visit to a nested guide.
@@ -19,16 +19,19 @@ const siteRoot = computed(() => {
     start < 0 ? page.value.relativePath : path.slice(start + '/docs/'.length)
   return '../'.repeat(relative.split('/').length)
 })
-const sections = new Map([
-  ['getting-started', 'Getting started'],
-  ['concepts', 'Concepts'],
-  ['guides', 'Guides'],
-  ['examples', 'Examples'],
-  ['api', 'API']
-])
-const group = computed(() =>
-  sections.get(page.value.relativePath.split('/')[0])
-)
+// Name the menu group that lists this page, so the breadcrumb and menu agree.
+type MenuItem = { text: string; link?: string; items?: MenuItem[] }
+const lists = (item: MenuItem, link: string): boolean =>
+  item.link === link || !!item.items?.some((child) => lists(child, link))
+const group = computed(() => {
+  const link =
+    '/' +
+    page.value.relativePath
+      .replace(/(^|\/)index\.md$/, '$1')
+      .replace(/\.md$/, '.html')
+  return (theme.value.sidebar as MenuItem[]).find((item) => lists(item, link))
+    ?.text
+})
 const appearance = ref<HTMLSelectElement>()
 let stopAppearance: (() => void) | undefined
 
@@ -159,7 +162,7 @@ onUnmounted(() => {
                 height="360"
                 alt="Gateway connects to Orders, which connects to Database"
               />
-              <span>Vanilla quick start <strong>Open demo →</strong></span>
+              <span>TypeScript quickstart <strong>Open demo →</strong></span>
             </a>
           </template>
         </VPHomeHero>

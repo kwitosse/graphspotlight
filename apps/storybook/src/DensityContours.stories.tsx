@@ -14,12 +14,12 @@ import {
 import source from './recipes/density-contours?raw'
 
 export default {
-  title: 'Navigation and minimap/Density contours',
+  title: 'Interaction and filtering/Minimap and overview',
   id: 'density-contours'
 }
 
 export const CompareHotspots = {
-  name: 'Compare density contours and cells',
+  name: 'Show dense areas as contours or cells',
   render: function CompareDensity() {
     const host = useRef<HTMLDivElement>(null)
     const controls = useRef<{
@@ -115,7 +115,7 @@ export const CompareHotspots = {
 
     return (
       <Chrome>
-        <h1>Compare density contours and cells</h1>
+        <h1>Show dense areas as contours or cells</h1>
         <p>
           Two districts have dense centers with an empty gap between them. Use
           contours to follow each hotspot’s extent, then raise the core

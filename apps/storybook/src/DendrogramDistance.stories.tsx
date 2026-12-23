@@ -10,12 +10,12 @@ import {
 import source from './recipes/dendrogram-distance?raw'
 
 export default {
-  title: 'Layout/Dendrogram distance',
+  title: 'Analysis/Communities and ranking',
   id: 'dendrogram-distance'
 }
 
 export const ReadTheDistanceCut = {
-  name: 'Read a dendrogram distance cut',
+  name: 'Group nodes with a dendrogram',
   render: function ReadTheDistanceCut() {
     const surface = useRef<HTMLDivElement>(null)
     const recipe = useRef<ReturnType<typeof mountDendrogramDistance>>()
@@ -45,10 +45,10 @@ export const ReadTheDistanceCut = {
 
     return (
       <Chrome>
-        <h1>Read a dendrogram distance cut</h1>
+        <h1>Group nodes with a dendrogram</h1>
         <p>
-          Which synthetic services group with the selected service? Move the cut
-          to include merges whose distance is at or below it.
+          Move the cut line to decide how similar services must be to share a
+          group. Select a service to see which others belong to it.
         </p>
         <div className="catalog-controls">
           <label>

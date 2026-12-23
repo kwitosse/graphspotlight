@@ -152,7 +152,7 @@ function App() {
 
   return (
     <main>
-      <h1>Enter a group and return to the overview (React)</h1>
+      <h1>Step inside a group in React</h1>
       <p>
         Same controller as the Vanilla example. React only renders its state and
         forwards button presses.

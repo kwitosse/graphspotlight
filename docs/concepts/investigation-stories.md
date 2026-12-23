@@ -1,7 +1,8 @@
-# Share An Investigation As A Story
+# Investigation stories
 
-An investigation story hands a finding to someone else as an ordered list of
-steps. Each step is an existing [saved view](./saved-views.md) (camera,
+An investigation story hands a finding to someone else as an ordered list of steps. Use it when the receiver has compatible data; it is an application recipe, not a package.
+
+Each step is an existing [saved view](./saved-views.md) (camera,
 filters, selection and focus), an existing [annotations](./annotations.md)
 document (notes anchored to a node, an edge or a world position) and a short
 explanation. The receiver opens the story with compatible data and follows the

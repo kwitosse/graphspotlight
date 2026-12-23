@@ -8,12 +8,12 @@ test('region proposal releases captured geometry and expires at a new source rev
   )
   const report = page.getByRole('status')
   const read = async () => JSON.parse((await report.textContent()) || '{}')
-  await page.getByRole('button', { name: 'Query left half' }).click()
+  await page.getByRole('button', { name: 'Select left half' }).click()
   await expect(report).toContainText('"proposalId": 1')
   expect((await read()).previousSelection).toEqual(['store'])
   expect((await read()).hits.checks).toBeGreaterThan(0)
   await page
-    .getByRole('button', { name: 'Retire a proposal on source change' })
+    .getByRole('button', { name: 'Change data during selection' })
     .click()
   await expect(report).toContainText('"operation": "retire selection"')
   expect(await read()).toMatchObject({
@@ -34,7 +34,7 @@ test('camera controls convert actual screen gestures to graph positions', async 
   const report = page.getByRole('status')
   const read = async () => JSON.parse((await report.textContent()) || '{}')
   await page
-    .getByRole('button', { name: 'Nudge API via graph controls' })
+    .getByRole('button', { name: 'Move API with graph controls' })
     .click()
   await expect(report).toContainText('"operation": "nudge service"')
   const nudge = await read()

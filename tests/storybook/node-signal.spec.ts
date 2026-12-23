@@ -126,7 +126,7 @@ test('disposes the active contour and leaves no scheduled expiry update', async 
     .getByRole('button', { name: 'Receive acknowledgement' })
     .press('Enter')
   await expect(graph.locator('[data-node-signal]')).toBeVisible()
-  await page.getByRole('button', { name: 'Dispose graph' }).press('Enter')
+  await page.getByRole('button', { name: 'Remove graph' }).press('Enter')
   await expect(event).toHaveText('Graph disposed. Contour removed.')
   await expect(graph.locator('canvas, [data-node-signal]')).toHaveCount(0)
   const frames = await graph.getAttribute('data-frames')

@@ -4,12 +4,12 @@ import { mountOffscreenNeighborhood } from './recipes/offscreen-neighborhood'
 import source from './recipes/offscreen-neighborhood?raw'
 
 export default {
-  title: 'Navigation and minimap/Offscreen neighbors',
+  title: 'Interaction and filtering/Minimap and overview',
   id: 'offscreen-neighborhood'
 }
 
 export const FollowNeighbor = {
-  name: 'Follow an offscreen neighbor',
+  name: 'Jump to neighbors outside the view',
   args: { dense: false, corners: false },
   render: function OffscreenNeighborhood({
     dense,
@@ -40,7 +40,7 @@ export const FollowNeighbor = {
 
     return (
       <Chrome>
-        <h1>Follow an offscreen neighbor</h1>
+        <h1>Jump to neighbors outside the view</h1>
         <p>
           Router is the selected anchor. Choose a neighbor at the graph edge to
           bring it into view at the current zoom.

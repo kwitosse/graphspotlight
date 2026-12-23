@@ -76,9 +76,7 @@ test('group-repair compares directed reductions and hysteretic view revisions', 
     '/storybook/iframe.html?id=group-repair--repair-measured-group&viewMode=story'
   )
   const status = page.getByRole('status')
-  await page
-    .getByRole('button', { name: 'Compare topology reductions' })
-    .click()
+  await page.getByRole('button', { name: 'Compare simplified routes' }).click()
   await expect(status).toContainText('"action": "reduce"')
   const result = JSON.parse((await status.textContent()) || '{}')
   expect(result.clusterIds).toContain('cluster:string:billing')

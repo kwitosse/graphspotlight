@@ -1,4 +1,4 @@
-# Graph Data
+# Graph data
 
 GraphSpotlight starts with plain graph data and normalizes it into a `GraphStore`.
 The core package is framework-agnostic; it does not know about Canvas, React,
@@ -16,7 +16,7 @@ const store = createGraphStore({
 })
 ```
 
-## Raw Graph Rules
+## Raw graph rules
 
 - Node IDs and explicit edge IDs can be strings or finite numbers.
 - Internal lookup keys use `String(id)`, so `1` and `"1"` collide.
@@ -34,7 +34,7 @@ supplied with `id: 110` reports the number `110`. When joining those IDs to
 application records indexed by string keys, use `String(nodeId)` on lookup and
 build the index with `String(record.id)`. Use the same rule for edge IDs.
 
-## JSON And Snapshots
+## JSON and snapshots
 
 `RawGraph` is also the save/reload boundary. `parseRawGraphJson` parses and
 validates JSON. `serializeRawGraph` validates input and refuses opaque data
@@ -61,7 +61,7 @@ const saved = serializeRawGraph(snapshotToRawGraph(store.snapshot()), {
 const reloaded = createGraphStore(parseRawGraphJson(saved))
 ```
 
-## Business Records
+## Business records
 
 `createRawGraphFromRecords` is a one-call mapper rather than a second graph
 model. Supply node records and explicit accessors; add edge records with
@@ -74,7 +74,7 @@ The data-roundtrip vanilla example maps service and dependency records, assigns
 generated edge IDs through normalization, saves JSON, and reloads it into a new
 engine.
 
-## Store Capabilities
+## Store selectors and mutations
 
 `GraphStore` exposes deterministic read selectors such as `getNode`,
 `getEdge`, `getNodes`, `getEdges`, adjacency selectors, `getBounds`,
@@ -98,7 +98,7 @@ Successful mutations return `{ ok: true, version }`, increment the version once,
 emit granular events, then emit one `graph:changed` event. Invalid mutations
 throw before state changes or events.
 
-## Collections And Atomic Updates
+## Collections and atomic updates
 
 `store.nodes(ids?)` and `store.edges(ids?)` capture existing normalized IDs.
 `selectNodes(predicate)` and `selectEdges(predicate)` filter current members once.
@@ -148,7 +148,7 @@ keeps the source store and the group visibility state in the application.
 `createCollapsedGraph()` derives the view, including group membership and
 the original IDs behind grouped edges.
 
-## Current Boundary
+## What core does not cover
 
 Core owns data normalization, graph identity, JSON interchange, record mapping,
 mutation semantics, atomic batches, runtime collections, snapshots, events, and bounds. Rendering, layouts,

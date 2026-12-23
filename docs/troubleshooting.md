@@ -1,6 +1,7 @@
 # Troubleshooting
 
-These checks cover the npm alpha and local source checkouts.
+Fix common problems: unresolved packages, a blank Canvas, rejected layouts and
+unresponsive input. These checks cover the npm alpha and local source checkouts.
 
 ## The package cannot be resolved
 

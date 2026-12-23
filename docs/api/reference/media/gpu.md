@@ -5,8 +5,7 @@ imported by the core packages, and each falls back to the Canvas or CPU path
 when WebGL2 is not available.
 
 ::: warning Measure first
-Keep Canvas and CPU layouts as the default. PR #59 added a benchmark and
-measurements from specific Chromium runs. The candidate A/B run failed
+Keep Canvas and CPU layouts as the default. The benchmark measurements come from specific Chromium runs. The candidate A/B run failed
 qualification. Measure the opt-in backend with your own workload and devices.
 :::
 
@@ -117,12 +116,10 @@ pnpm layout:gpu:benchmark -- --gpu  # CPU vs GPU force layout
 pnpm test:e2e:renderer-webgl     # browser checks for all three packages
 ```
 
-The feature matrix was checked on base `2f310742` with synthetic Canvas and
+The feature matrix was checked with synthetic Canvas and
 Chromium/SwiftShader WebGL2 fixtures. Software WebGL proves which code path
-ran. It supplies no hardware timing or production budget. For #10, compare
-Canvas with WebGL and CPU with GPU layouts separately on representative
-devices, recording the GPU, browser, workload and warm-up. For #18, use the
-#192 benchmark workbench and keep long-session memory, worker transfer and
+ran. It supplies no hardware timing or production budget. Compare Canvas with WebGL and CPU with GPU layouts separately on representative
+devices, recording the GPU, browser, workload and warm-up. Keep long-session memory, worker transfer and
 interaction performance as separate measurements.
 
 API reference:

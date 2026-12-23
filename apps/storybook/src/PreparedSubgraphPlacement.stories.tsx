@@ -6,19 +6,18 @@ import vanilla from './recipes/prepared-placement-view?raw'
 import react from './recipes/prepared-placement-react?raw'
 
 export default {
-  title: 'Edit graphs/Prepared subgraph placement',
+  title: 'Editing, import and export/Clipboard and undo',
   id: 'prepared-subgraph-placement'
 }
 
 export const PlaceRelayKit = {
-  name: 'Place a prepared subgraph with a preview',
+  name: 'Insert a prepared group of nodes',
   render: () => (
     <Chrome>
       <h1>{placementTitle}</h1>
       <p>
-        Place a local relay kit with three nodes and two links. The dashed
-        preview shows the proposed anchor and geometry while the live graph
-        keeps its existing nodes and focus.
+        Place a kit with three nodes and two links. The dashed preview shows
+        where it will go. The existing nodes and the focus stay as they are.
       </p>
       <PreparedPlacement />
       <Source source={model} label="prepared-subgraph-placement.ts" />

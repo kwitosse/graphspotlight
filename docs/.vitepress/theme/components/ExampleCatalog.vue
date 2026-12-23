@@ -2,6 +2,7 @@
 import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue'
 import { data as examples } from '../../examples.data'
 import chapters from '../../../../examples/gallery/chapters.json'
+import chapterAliases from '../../../../examples/gallery/chapter-aliases.json'
 
 const previews = import.meta.glob<string>(
   '../../../../examples/gallery/previews/*.webp',
@@ -12,7 +13,7 @@ const previewFor = (id: string) =>
 
 const platforms = {
   all: 'All',
-  vanilla: 'Vanilla TypeScript',
+  vanilla: 'TypeScript',
   react: 'React',
   vue: 'Vue',
   performance: 'Performance'
@@ -24,10 +25,10 @@ const byId = new Map(
 )
 const catalog = chapters.map((chapter) => ({
   ...chapter,
-  examples: chapter.examples.map(({ id, title }) => {
+  examples: chapter.examples.map((id) => {
     const example = byId.get(id)
     if (!example) throw new Error(`Unknown gallery example: ${id}`)
-    return { ...example, title }
+    return example
   })
 }))
 
@@ -48,8 +49,16 @@ const visible = computed(() =>
     .filter((chapter) => chapter.examples.length)
 )
 
+// Categories were renamed. Links shared under an earlier name still resolve.
+function currentAnchor(hash: string) {
+  const parts = hash.split('--')
+  const chapter = parts.pop()!
+  const renamed: Record<string, string> = chapterAliases
+  return [...parts, renamed[chapter] ?? chapter].join('--')
+}
+
 function syncFilter() {
-  const id = location.hash.slice(1)
+  const id = currentAnchor(location.hash.slice(1))
   const [key] = id.split('--')
   platform.value = Object.hasOwn(platforms, key) ? key : 'all'
   // Filtered anchors may not exist when VitePress tries to restore a deep link.
@@ -80,8 +89,8 @@ onUnmounted(() => window.removeEventListener('hashchange', syncFilter))
   </nav>
 
   <details ref="tasks" class="catalog-tasks" open>
-    <summary>Jump to a task</summary>
-    <nav class="catalog-jumps" aria-label="Jump to a task">
+    <summary>Jump to a category</summary>
+    <nav class="catalog-jumps" aria-label="Jump to a category">
       <a
         v-for="chapter in visible"
         :key="chapter.id"
@@ -103,7 +112,7 @@ onUnmounted(() => window.removeEventListener('hashchange', syncFilter))
       <div class="example-section-heading">
         <h2>{{ chapter.label }}</h2>
         <a :href="`#${platform}`"
-          >All tasks <span aria-hidden="true">↑</span></a
+          >All categories <span aria-hidden="true">↑</span></a
         >
       </div>
       <p>{{ chapter.summary }}</p>

@@ -39,7 +39,7 @@ test('measured cards remeasure content, retain fallback geometry and release it 
   expect(gatewayWidth(await data())).toBeGreaterThan(0)
   await action('Zoom in to cards')
   await expect(cards.getByText('Public request gateway')).toBeVisible()
-  await action('Remove HTML layer')
+  await action('Remove HTML cards')
   await expect(report).toContainText('"action": "remove cards"')
   expect(await data()).toMatchObject({
     mounted: 0,
@@ -48,6 +48,6 @@ test('measured cards remeasure content, retain fallback geometry and release it 
   })
   expect((await data()).disconnects).toBeGreaterThanOrEqual(2)
   await expect(cards).toHaveCount(0)
-  await action('Mount HTML layer')
+  await action('Add HTML cards')
   await expect(cards.getByText('Public request gateway')).toBeVisible()
 })

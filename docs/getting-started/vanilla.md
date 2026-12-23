@@ -1,5 +1,8 @@
 # Your first Vanilla graph
 
+Show a three-service graph on a Canvas and inspect one of its dependencies.
+Use this when you work with the DOM directly, without a UI framework.
+
 ## 1. Display a graph
 
 Gateway connects to Orders, which connects to Database. In the assembled docs preview, try the graph

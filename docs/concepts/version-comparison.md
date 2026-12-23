@@ -1,5 +1,8 @@
 # Compare source revisions
 
+Compare two snapshots to see added, removed and changed items. Position changes
+are reported separately.
+
 Retain two source snapshots and compare them without mutating either graph:
 
 ```ts

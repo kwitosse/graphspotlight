@@ -108,7 +108,7 @@
 .outage-controls .outage-panel-heading {
   border-bottom: 1px solid #2b3c55;
 }
-.outage-reset {
+.outage-demo .outage-reset {
   border: 1px solid #4d627e;
   border-radius: 7px;
   background: transparent;
@@ -119,8 +119,9 @@
   font-size: 0.78rem;
   cursor: pointer;
 }
-.outage-reset:hover {
-  background: #22344f;
+.outage-demo .outage-reset:hover {
+  /* Storybook gives every button a light hover color. */
+  background: #22344f !important;
 }
 .outage-demo :focus-visible {
   outline: 2px solid #8af3d9;

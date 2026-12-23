@@ -110,41 +110,33 @@ test('public navigation and search find real features under plain and previous n
     name: 'Search examples by task or feature'
   })
   const lookup = [
-    [
-      'edge width',
-      'Show how busy a link is',
-      'visuals-demos--vanilla-waterpipe'
-    ],
+    ['edge width', 'Show link utilization', 'visuals-demos--vanilla-waterpipe'],
     [
       'Kantenbreite',
-      'Show how busy a link is',
+      'Show link utilization',
       'visuals-demos--vanilla-waterpipe'
     ],
     [
       'Waterpipe · Network Utilization',
-      'Show how busy a link is',
+      'Show link utilization',
       'visuals-demos--vanilla-waterpipe'
     ],
     [
       'HTML-Knoten',
-      'Use editable HTML cards as nodes',
+      'Render HTML cards as nodes',
       'visuals-demos--react-html-nodes'
     ],
     [
       'node badges',
-      'Give nodes shapes, icons and badges',
+      'Customize node shapes',
       'visuals-demos--vanilla-node-shapes'
     ],
     [
       'Kante umhängen',
-      'Connect ports and reconnect edges',
+      'Edit connections and ports',
       'edit-demos--vanilla-edge-editing'
     ],
-    [
-      'MiniMap',
-      'Change how a minimap shows nodes',
-      'visuals-demos--react-minimap-appearance'
-    ]
+    ['MiniMap', 'Add a minimap', 'visuals-demos--react-minimap-appearance']
   ]
   for (const [query, title, id] of lookup) {
     await search.fill(query)
@@ -154,18 +146,18 @@ test('public navigation and search find real features under plain and previous n
   }
   await search.fill('node badges')
   await expect(
-    preview.getByRole('link', { name: 'Show how busy a link is', exact: true })
+    preview.getByRole('link', { name: 'Show link utilization', exact: true })
   ).toHaveCount(0)
   await search.fill('Measure HTML node cards and release their geometry')
   await expect(
     preview.getByRole('link', {
-      name: 'See how HTML node cards are measured',
+      name: 'Measure HTML node cards',
       exact: true
     })
   ).toBeVisible()
 
   await page.goto('/storybook/?path=/story/visuals-demos--vanilla-node-shapes')
-  const title = 'Give nodes shapes, icons and badges'
+  const title = 'Customize node shapes'
   await expect(
     preview.getByRole('heading', { name: title, exact: true })
   ).toBeVisible()
@@ -173,7 +165,7 @@ test('public navigation and search find real features under plain and previous n
   const canvas = example.locator('canvas').first()
   await expect(canvas).toBeVisible()
   await expect(
-    example.getByRole('heading', { name: 'Node Shapes', exact: true })
+    example.getByRole('heading', { name: 'Customize node shapes', exact: true })
   ).toHaveCount(0)
   const pixels = () =>
     canvas.evaluate((node: HTMLCanvasElement) => node.toDataURL())
@@ -185,7 +177,7 @@ test('public navigation and search find real features under plain and previous n
 
   await page.goto('/storybook/?path=/story/edit-demos--vanilla-edge-editing')
   const heading = preview.getByRole('heading', {
-    name: 'Connect ports and reconnect edges'
+    name: 'Edit connections and ports'
   })
   await expect(heading).toBeVisible()
   expect(

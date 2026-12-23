@@ -7,7 +7,7 @@ import {
 import source from './recipes/scaled-edge-art?raw'
 
 export default {
-  title: 'Edges and labels/Edge routing',
+  title: 'Nodes and edges/Edge drawing',
   id: 'scaled-edge-art'
 }
 
@@ -22,7 +22,7 @@ const controls: [EdgeArtAction, string][] = [
 ]
 
 export const CaptureCustomStroke = {
-  name: 'Scale a custom edge for detail and export',
+  name: 'Draw a custom edge at any zoom',
   render: function CaptureCustomStroke() {
     const host = useRef<HTMLDivElement>(null)
     const sample = useRef<ReturnType<typeof mountScaledEdgeArt>>()
@@ -38,11 +38,11 @@ export const CaptureCustomStroke = {
     }, [])
     return (
       <Chrome>
-        <h1>Scale a custom edge for detail and export</h1>
+        <h1>Draw a custom edge at any zoom</h1>
         <p>
-          Compare the full and simplified stroke at different zoom levels. The
-          stroke recovers after crossing the zoom threshold plus hysteresis.
-          Export both formats at a fixed world scale.
+          Zoom out and the custom line switches to a simpler version. Zoom back
+          in and the detail returns. PNG and SVG export both use the same fixed
+          scale.
         </p>
         <div className="catalog-controls">
           {controls.map(([action, label]) => (

@@ -1,6 +1,5 @@
 import chapters from './chapters.json'
 import tour from './tour.json'
-import dataset from '../react/explorer/src/workspace-dependencies.json'
 
 type Example = {
   id: string
@@ -15,63 +14,12 @@ type Example = {
   guidePath?: string
 }
 
-type DocsEntry = {
-  title: string
-  description: string
-  path: string
-  label: string
-  linkLabel: string
-}
-
-const sectionOrder = ['vanilla', 'react', 'vue', 'performance']
+const sectionOrder = ['vanilla', 'react', 'vue']
 const sectionLabels: Record<string, string> = {
-  vanilla: 'Vanilla JavaScript',
+  vanilla: 'TypeScript',
   react: 'React',
-  vue: 'Vue',
-  performance: 'Performance'
+  vue: 'Vue'
 }
-
-const docsEntries: DocsEntry[] = [
-  {
-    title: 'Real workspace showcase',
-    description: `Explore ${dataset.packages.length} GraphSpotlight packages and ${dataset.dependencies.length} declared internal dependencies from the workspace manifests.`,
-    path: '../react/explorer/index.html?dataset=workspace',
-    label: 'Inspect actual package facts',
-    linkLabel: 'Open the real workspace showcase'
-  },
-  {
-    title: 'Explore dependencies',
-    description:
-      'Search a service map, focus on neighbors, follow impact, and change layouts in the complete React example.',
-    path: '../docs/guides/dependency-explorer.html',
-    label: 'Investigate a system',
-    linkLabel: 'Open the explorer guide'
-  },
-  {
-    title: 'Choose a layout',
-    description:
-      'Use force, circular, grid, or hierarchical layout based on the structure you need to reveal.',
-    path: '../docs/guides/layouts.html',
-    label: 'Reveal structure',
-    linkLabel: 'Read the layout guide'
-  },
-  {
-    title: 'Style graph data',
-    description:
-      'Apply themes and data-driven node, edge, label, hover, and selection styles.',
-    path: '../docs/guides/styling.html',
-    label: 'Communicate meaning',
-    linkLabel: 'Read the styling guide'
-  },
-  {
-    title: 'Handle interactions',
-    description:
-      'Connect hover, selection, dragging, pan, zoom, keyboard, tooltip, and context-menu behavior.',
-    path: '../docs/guides/interactions.html',
-    label: 'Make it interactive',
-    linkLabel: 'Read the interaction guide'
-  }
-]
 
 const escapes: Record<string, string> = {
   '&': '&amp;',
@@ -89,6 +37,11 @@ function featureLabel(feature: string): string {
   return feature.replaceAll('-', ' ')
 }
 
+// Performance examples run without a framework, like the other TypeScript ones.
+function platformOf({ section }: Example): string {
+  return section === 'performance' ? 'vanilla' : section
+}
+
 function getSectionLabel(section: string): string {
   return sectionLabels[section] ?? section
 }
@@ -102,22 +55,9 @@ function compareSections(first: string, second: string): number {
   return firstIndex - secondIndex
 }
 
-function docCards(): string {
-  return docsEntries
-    .map(
-      ({ title, description, path, label, linkLabel }) =>
-        `<article class="doc-link"><p class="doc-label">${escapeHtml(label)}</p><h3>${escapeHtml(title)}</h3><p>${escapeHtml(description)}</p><a href="${escapeHtml(path)}">${escapeHtml(linkLabel)}</a></article>`
-    )
-    .join('')
-}
-
-function exampleCard(
-  example: Example,
-  titleText: string,
-  hasPreview: boolean
-): string {
+function exampleCard(example: Example, hasPreview: boolean): string {
   const id = escapeHtml(example.id)
-  const title = escapeHtml(titleText)
+  const title = escapeHtml(example.title)
   const prompt = escapeHtml(example.prompt)
   const preview = hasPreview
     ? `<template><img src="./previews/${id}.webp" alt="Graph preview of ${title}" width="640" height="360" loading="lazy" decoding="async"></template>`
@@ -128,8 +68,8 @@ function exampleCard(
         `<li data-feature="${escapeHtml(feature)}">${escapeHtml(featureLabel(feature))}</li>`
     )
     .join('')
-  return `<article class="example-row" data-example-id="${id}" data-section="${escapeHtml(example.section)}" data-prompt="${prompt}" data-original-title="${escapeHtml(example.title)}">
-<div class="example-content"><span class="doc-label">${escapeHtml(getSectionLabel(example.section))}</span><h4>${title}</h4><p>${escapeHtml(example.description)}</p></div>
+  return `<article class="example-row" data-example-id="${id}" data-section="${escapeHtml(platformOf(example))}" data-prompt="${prompt}">
+<div class="example-content"><span class="doc-label">${escapeHtml(getSectionLabel(platformOf(example)))}</span><h3>${title}</h3><p>${escapeHtml(example.description)}</p></div>
 <div class="example-preview"><p>Preview unavailable. Open the example to see the graph.</p>${preview}</div>
 <div class="example-metadata"><div class="example-actions"><a class="example-action primary" href="${escapeHtml(example.previewPath)}" aria-label="Open example: ${title}">Open example</a><a class="example-action" href="../source/${escapeHtml(example.sourcePath)}.html" aria-label="View source: ${title}">Source</a><a class="example-action" href="${escapeHtml(example.guidePath ?? '../docs/examples/')}" aria-label="Read guide: ${title}">Guide</a></div><details class="card-features"><summary>Features</summary><ul class="feature-list" aria-label="${title} feature tags">${features}</ul></details></div>
 </article>`
@@ -140,9 +80,7 @@ export function populateGalleryCatalog(
   examples: readonly Example[],
   hasPreview: (id: string) => boolean
 ): string {
-  const sections = [...new Set(examples.map(({ section }) => section))].sort(
-    compareSections
-  )
+  const sections = [...new Set(examples.map(platformOf))].sort(compareSections)
   const features = [
     ...new Set(examples.flatMap((example) => example.features))
   ].sort((first, second) =>
@@ -151,7 +89,7 @@ export function populateGalleryCatalog(
   const platforms = ['', ...sections]
     .map(
       (section) =>
-        `<button type="button" data-section="${escapeHtml(section)}" aria-pressed="${!section}" disabled>${escapeHtml(section ? getSectionLabel(section) : 'All examples')}</button>`
+        `<button type="button" data-section="${escapeHtml(section)}" aria-pressed="${!section}" disabled>${escapeHtml(section ? getSectionLabel(section) : 'All')}</button>`
     )
     .join('')
   const options = features
@@ -166,9 +104,10 @@ export function populateGalleryCatalog(
     if (!example) throw new Error('Unknown example in gallery: ' + id)
     return example
   }
-  const taskOptions = chapters
+  const categories = [{ id: '', label: 'All examples', examples }, ...chapters]
     .map(
-      ({ id, label }) => `<option value="${id}">${escapeHtml(label)}</option>`
+      ({ id, label, examples: entries }) =>
+        `<button type="button" data-task="${id}" aria-pressed="${!id}" disabled>${escapeHtml(label)} <span aria-hidden="true">${entries.length}</span></button>`
     )
     .join('')
   const recommendations = tour
@@ -179,15 +118,15 @@ export function populateGalleryCatalog(
     .join('')
   const listed = new Set<string>()
   const rows = chapters
-    .map(({ id, label, summary, examples: entries }, i) => {
+    .map(({ id, label, summary, examples: entries }) => {
       const cards = entries
-        .map(({ id, title }) => {
+        .map((id) => {
           if (listed.has(id)) throw new Error('Duplicate gallery entry: ' + id)
           listed.add(id)
-          return exampleCard(lookup(id), title, hasPreview(id))
+          return exampleCard(lookup(id), hasPreview(id))
         })
         .join('\n')
-      return `<section class="example-section" data-task="${id}" id="chapter-${id}"><header><span class="chapter-number">${String(i + 1).padStart(2, '0')}</span><h3 tabindex="-1">${escapeHtml(label)}</h3><a href="#examples">Filters ↑</a><p>${escapeHtml(summary)}</p></header><div class="example-grid">${cards}</div></section>`
+      return `<section class="example-section" data-task="${id}" id="chapter-${id}"><header><h2>${escapeHtml(label)}</h2><p>${escapeHtml(summary)}</p></header><div class="example-grid">${cards}</div></section>`
     })
     .join('\n')
   for (const id of byId.keys())
@@ -196,11 +135,9 @@ export function populateGalleryCatalog(
   const content = {
     count: String(examples.length),
     results: `${examples.length} ${examples.length === 1 ? 'example' : 'examples'}`,
-    guides: docCards(),
     recommendations,
     platforms,
-    taskOptions,
-    jumpOptions: taskOptions,
+    categories,
     options,
     rows
   }

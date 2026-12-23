@@ -44,9 +44,9 @@ test('spatial bookmarks retain a camera across bindings and release Canvas resou
   await expect(
     page.getByRole('combobox', { name: 'Projection', exact: true })
   ).toHaveValue('perspective')
-  await action('Read malformed bookmark')
+  await action('Try an invalid bookmark')
   expect((await data()).result).toMatchObject({ reason: 'invalid-json' })
-  await action('Release projection')
+  await action('Remove 3D view')
   expect(await data()).toMatchObject({
     rendererDisposed: true,
     sourceDisposed: true,

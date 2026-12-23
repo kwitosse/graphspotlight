@@ -15,12 +15,12 @@ type Captures = Record<
 >
 
 export default {
-  title: 'Import, export and integrate/Export an image',
+  title: 'Editing, import and export/Image and print export',
   id: 'headless-export'
 }
 
 export const ValidateBeforeLaunching = {
-  name: 'Validate a Node.js export request before launch',
+  name: 'Check a Node.js export before running it',
   render: function ExportRequest() {
     const [mode, setMode] = useState<keyof Captures>('invalid')
     const [captures, setCaptures] = useState<Captures>()
@@ -40,10 +40,11 @@ export const ValidateBeforeLaunching = {
     const capture = captures?.[mode]
     return (
       <Chrome>
-        <h1>Validate a Node.js export request before launch</h1>
+        <h1>Check a Node.js export before running it</h1>
         <p>
-          Compare two inputs run against the Node.js package during this site
-          build. Copy the example to reproduce the result in Node.js.
+          Compare a request with invalid graph data and one that was cancelled.
+          Both results come from the Node.js package. Copy the example to run it
+          yourself.
         </p>
         <div className="catalog-controls">
           <label>
@@ -85,9 +86,9 @@ export const VerifiedFormats = {
     <Chrome>
       <h1>Export PNG, SVG and PDF from Node.js</h1>
       <p>
-        Run this example with the published Node.js exporter and a local
-        Chromium executable. It exports the selected service pair, reports each
-        phase and reads image, vector and paper metadata from the same job.
+        Run this example with the published Node.js exporter and a local copy of
+        Chromium. It exports the two selected services, reports each step and
+        reads the size of every file.
       </p>
       <p>
         The installed-consumer check runs this example with the packed SDK. It

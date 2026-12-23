@@ -4,19 +4,20 @@ import { inspectProjectSchedule } from './recipes/critical-path'
 import source from './recipes/critical-path?raw'
 
 export default {
-  title: 'Explore and filter/Critical path',
+  title: 'Analysis/Scheduling and decisions',
   id: 'critical-path'
 }
 
 export const RescheduleActivities = {
-  name: 'Shorten an activity and compare critical paths',
+  name: 'Find the critical path',
   render: function RescheduleActivities() {
     const [shortenReview, setShortenReview] = useState(false)
     const schedule = inspectProjectSchedule(shortenReview ? 4 : 6)
     return (
       <Chrome>
-        <h1>Shorten an activity and compare critical paths</h1>
+        <h1>Find the critical path</h1>
         <p>
+          Shorten an activity and see whether the critical path changes.
           Implementation and security review start after intake. Publishing
           waits for both. Archive notes can start independently.
         </p>

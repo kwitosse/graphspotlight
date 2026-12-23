@@ -5,12 +5,12 @@ import { mountSpatialSurvey } from './recipes/spatial-survey'
 import source from './recipes/spatial-survey?raw'
 
 export default {
-  title: 'Navigation and minimap/Spatial view',
+  title: 'Maps and 3D/3D view',
   id: 'spatial-survey'
 }
 
 export const InspectDepthAndExport = {
-  name: 'Compare measured spatial coordinates and named floors',
+  name: 'Place nodes by height or by floor',
   render: function SpatialSurvey() {
     const host = useRef<HTMLDivElement>(null)
     const controls = useRef<ReturnType<typeof mountSpatialSurvey>>()
@@ -30,10 +30,10 @@ export const InspectDepthAndExport = {
     }, [])
     return (
       <Chrome>
-        <h1>Compare measured spatial coordinates and named floors</h1>
+        <h1>Place nodes by height or by floor</h1>
         <p>
-          Change the source binding and compare exclusions, depth order and
-          picking. Read export capabilities for the current projection.
+          Switch between measured heights and named floors. See which nodes are
+          left out, which are in front and what you can export.
         </p>
         <fieldset className="catalog-controls" disabled={released}>
           <legend>Interactive projection</legend>
@@ -108,7 +108,7 @@ export const InspectDepthAndExport = {
             type="button"
             onClick={() => controls.current?.tryBrokenBookmark()}
           >
-            Read malformed bookmark
+            Try an invalid bookmark
           </button>
           <button
             type="button"
@@ -117,7 +117,7 @@ export const InspectDepthAndExport = {
               setReleased(true)
             }}
           >
-            Release projection
+            Remove 3D view
           </button>
         </fieldset>
         <div ref={host} className="catalog-preview catalog-canvas" />

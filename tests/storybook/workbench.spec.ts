@@ -54,9 +54,7 @@ test('navigation and search keep the graph and its controls within a narrow scre
       }
       await frame.getByRole('link', { name: 'Related API' }).tap()
       await expect(
-        frame
-          .getByRole('link', { name: 'Give nodes shapes, icons and badges' })
-          .first()
+        frame.getByRole('link', { name: 'Customize node shapes' }).first()
       ).toBeVisible()
       await expect(frame.locator('.api-results > li').first()).toBeVisible()
       expect(
@@ -79,7 +77,7 @@ test('copy the edited Waterpipe example and its API evidence from the catalog', 
     .getByRole('searchbox', { name: 'Search examples by task or feature' })
     .fill('Kantenbreite')
   await frame
-    .getByRole('link', { name: 'Show how busy a link is' })
+    .getByRole('link', { name: 'Show link utilization' })
     .press('Enter')
   await expect(page).toHaveURL(water)
   const slider = frame.getByRole('slider', { name: /Maximum width/ })

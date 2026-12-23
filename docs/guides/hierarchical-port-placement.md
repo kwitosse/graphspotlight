@@ -1,5 +1,8 @@
 # Place a pipeline by its ports
 
+Place a left-to-right or top-to-bottom pipeline so each edge connects to a
+specific node port, using ELK. Use this when which port an edge uses matters.
+
 <a href="../../storybook/?path=/story/hierarchical-port-placement--compare-fixed-ports" target="_self">Open the port-aware placement recipe</a>
 to compare two ELK solves of the same flat graph. The node-endpoint comparison uses
 the request built by GraphSpotlight's public ELK adapter. The opt-in solve adds

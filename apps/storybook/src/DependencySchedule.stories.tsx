@@ -5,7 +5,7 @@ import lanes from '../.generated/team-lanes.ts?raw'
 import windowSource from '../.generated/temporal-window.ts?raw'
 
 export default {
-  title: 'Explore and filter/Dependency schedule',
+  title: 'Analysis/Scheduling and decisions',
   id: 'dependency-schedule'
 }
 
