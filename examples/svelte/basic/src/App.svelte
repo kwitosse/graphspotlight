@@ -1,6 +1,6 @@
 <script lang="ts">
   import { DemoGraph, demoBindings } from './demo-bindings'
-  import type { GraphEngine } from '@graphspotlight/engine'
+  import type { GraphEngine, GraphViewFilter } from '@graphspotlight/engine'
   import type { RawGraph } from '@graphspotlight/core'
 
   const initial: RawGraph = {
@@ -19,6 +19,12 @@
   let error = $state('')
   let graphEvent = $state('None')
   let viewportZoom = $state('No wheel input')
+  let hideQueue = $state(false)
+  const viewFilters = $derived<GraphViewFilter[]>(
+    hideQueue
+      ? [{ id: 'queue', kind: 'node-filter', predicate: ({ id }) => id !== 'queue' }]
+      : []
+  )
   function toggle() {
     if (mounted) delete window.graphspotlightExample
     mounted = !mounted
@@ -43,6 +49,7 @@
 <button onclick={() => update(expanded)}>Add queue</button>
 <button onclick={() => update(invalid)}>Submit duplicate node</button>
 <button onclick={() => update(initial)}>Restore graph</button>
+<label><input type="checkbox" bind:checked={hideQueue} /> Hide queue</label>
 <output aria-label="Selection">{selected}</output>
 <output aria-label="Graph event">{graphEvent}</output>
 <output aria-label="Viewport zoom">{viewportZoom}</output>
@@ -50,6 +57,7 @@
 <div class="graph">
   {#if mounted}
     <DemoGraph
+      {viewFilters}
       {...demoBindings(graph, {
         ongraphEvent: (event) => (graphEvent = event.type),
         onviewportChange: (viewport) => (viewportZoom = viewport.zoom.toFixed(3)),

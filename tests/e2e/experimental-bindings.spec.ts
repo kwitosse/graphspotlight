@@ -130,3 +130,18 @@ for (const framework of ['svelte', 'angular']) {
     await expect(page.getByRole('alert')).toHaveCount(0)
   })
 }
+
+test('svelte places a node when its filter is removed', async ({ page }) => {
+  await page.goto('/svelte/basic/')
+  const queue = () =>
+    page.evaluate(() => {
+      const nodes = window.graphspotlightExample?.snapshot().nodes
+      const node = nodes?.find(({ id }) => id === 'queue')
+      return node && (node.position === null ? 'unplaced' : 'placed')
+    })
+  await page.getByLabel('Hide queue').check()
+  await page.getByRole('button', { name: 'Add queue' }).click()
+  await expect.poll(queue).toBe('unplaced')
+  await page.getByLabel('Hide queue').uncheck()
+  await expect.poll(queue).toBe('placed')
+})

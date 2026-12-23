@@ -35,7 +35,7 @@ helpers.
 
 `selection` can be controlled by the application. `defaultSelection` seeds
 uncontrolled selection. `ref` exposes engine-backed helpers such as
-`fitToView`, `runLayout`, `setViewport`, `render`, and selection updates.
+`fitToView`, `centerOnNode`, `exportImage`, `runLayout`, `setViewport`, `render`, and selection updates.
 
 ## Style, filter and open nodes
 
@@ -83,6 +83,22 @@ const viewFilters = useMemo(
 Changes to these props keep the current engine. Keep their references stable
 with `useMemo` or define them outside the component. A new reference on every
 render applies them again each time.
+
+## Center a node and save an image
+
+```tsx
+const view = useRef<GraphRef>(null)
+
+// Moves to the node in 300 ms. Returns false when the node is not visible.
+view.current?.centerOnNode('orders', { zoom: 1.2, durationMs: 300 })
+
+// `dataUrl` holds a PNG of the whole graph.
+const image = view.current?.exportImage({ scope: 'graph', padding: 32 })
+```
+
+Pass `reducedMotion: true` to skip the animation for people who prefer less
+motion. HTML layers are not part of the image. See
+[bitmap export](bitmap-export.md) for all options.
 
 ## Current limits
 

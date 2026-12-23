@@ -323,6 +323,43 @@ describe('Graph React wrapper', () => {
     )
   })
 
+  it('centers a visible node and exports an image through the ref', async () => {
+    const onViewportChange = vi.fn()
+    const { ready, renderer } = await mountGraph({
+      onViewportChange,
+      graph: {
+        nodes: [
+          { id: 'a', position: { x: 40, y: 60 } },
+          { id: 7, position: { x: 0, y: 0 } }
+        ]
+      } as never,
+      viewFilters: [
+        { id: 'hide', kind: 'node-filter', predicate: ({ id }) => id !== 7 }
+      ]
+    })
+    expect(ready().centerOnNode('a', { zoom: 2 })).toBe(true)
+    expect(ready().getViewport()).toMatchObject({
+      center: { x: 40, y: 60 },
+      zoom: 2
+    })
+    expect(onViewportChange).toHaveBeenCalledOnce()
+    expect(ready().centerOnNode(7)).toBe(false)
+    expect(ready().centerOnNode('unknown')).toBe(false)
+
+    onViewportChange.mockClear()
+    ready().setViewport({ center: { x: 0, y: 0 } })
+    ready().centerOnNode('a', { durationMs: 200, reducedMotion: true })
+    await act(async () => {})
+    expect(ready().getViewport()!.center).toEqual({ x: 40, y: 60 })
+    expect(onViewportChange).toHaveBeenCalledTimes(2)
+
+    expect(() => ready().exportImage()).toThrow('not supported')
+    const image = { dataUrl: 'data:image/png;base64,' }
+    renderer.exportImage = vi.fn(() => image as never)
+    expect(ready().exportImage({ scope: 'graph' })).toBe(image)
+    expect(renderer.exportImage).toHaveBeenCalledWith({ scope: 'graph' })
+  })
+
   it('keeps an edge color under highlight with replaced interaction styles', async () => {
     const { ready, renderer } = await mountGraph({
       graph: {

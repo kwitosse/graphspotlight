@@ -40,6 +40,7 @@ import {
   type GraphEngineFitOptions,
   type GraphEngineLayoutOptions,
   type GraphEngineLayoutRun,
+  type GraphEngineViewportAnimationOptions,
   type GraphPositionMemory,
   type GraphPresentation,
   type GraphStyleRules,
@@ -83,11 +84,14 @@ import { layoutsPackageName, type GraphLayout } from '@graphspotlight/layouts'
 import {
   CanvasGraphRenderer,
   createViewport,
+  exportGraphImage,
   fitBounds,
   rendererPackageName,
   screenToWorld,
   worldToScreen,
   type CanvasVisualsOptions,
+  type GraphImageExport,
+  type GraphImageExportOptions,
   type GraphRenderer,
   type InteractionStyleInput,
   type InteractionStyleMode,
@@ -266,12 +270,24 @@ export interface GraphProps<NodeData = unknown, EdgeData = unknown> {
   readonly onError?: (error: unknown) => void
 }
 
+export interface GraphCenterOptions extends GraphEngineViewportAnimationOptions {
+  /** Defaults to the current zoom. */
+  readonly zoom?: number
+}
+
 export interface GraphRef<NodeData = unknown, EdgeData = unknown> {
   getEngine(): GraphEngine<NodeData, EdgeData> | null
   getViewport(): ViewportState | null
   setViewport(viewport: ViewportPartial): ViewportState | null
   /** `extent: 'rendered'` frames node bodies and labels, not only centers. */
   fitToView(options?: GraphEngineFitOptions): ViewportState | null
+  /**
+   * Moves the camera to a visible node. Pass `durationMs` to animate it.
+   * Returns false when the node is hidden, unknown or has no position.
+   */
+  centerOnNode(nodeId: GraphId, options?: GraphCenterOptions): boolean
+  /** Exports the graph as an image. Null while the graph is not mounted. */
+  exportImage(options?: GraphImageExportOptions): GraphImageExport | null
   runLayout(
     options?: GraphEngineLayoutOptions
   ): Promise<GraphEngineLayoutRun | null>
@@ -834,6 +850,33 @@ function createGraphRef<NodeData, EdgeData>(
       latestPropsRef.current.onViewportChange?.(viewport)
 
       return viewport
+    },
+    centerOnNode(nodeId, options = {}) {
+      const runtime = runtimeRef.current
+      if (runtime === null) return false
+      const node = runtime.engine
+        .viewSnapshot()
+        .nodes.find(({ key }) => key === String(nodeId))
+      if (!node?.position) return false
+      const { zoom = runtime.engine.getViewport().zoom, ...animation } = options
+      const target = { center: node.position, zoom }
+      if (!animation.durationMs) {
+        const viewport = runtime.engine.setViewport(target)
+        latestPropsRef.current.onViewportChange?.(viewport)
+      } else
+        void runtime.engine
+          .animateViewport(target, animation)
+          .finished.then(({ status }) => {
+            if (status === 'completed' && runtime.active)
+              latestPropsRef.current.onViewportChange?.(
+                runtime.engine.getViewport()
+              )
+          })
+      return true
+    },
+    exportImage(options) {
+      const runtime = runtimeRef.current
+      return runtime && exportGraphImage(runtime.renderer, options)
     },
     runLayout(options) {
       const runtime = runtimeRef.current

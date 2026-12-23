@@ -91,7 +91,7 @@ With a `selection` prop the component is controlled: user input emits
 `update:selection` and the view only changes when the owner commits it.
 
 A template ref exposes `engine` (reactive), `getEngine`, `getViewport`,
-`setViewport`, `fitToView`, `runLayout`, `clearPositionMemory`, `render`,
+`setViewport`, `fitToView`, `centerOnNode`, `exportImage`, `runLayout`, `clearPositionMemory`, `render`,
 `getSelection`, `setSelection` and `clearSelection`.
 
 ## Composables

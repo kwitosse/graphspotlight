@@ -19,3 +19,7 @@ addition to the click callbacks.
 Set `interactionStyleMode="replace"` in React or Vue, or
 `interactionStyleMode: 'replace'` in `createGraphEngine`, to use only your own
 interaction styles. Highlighted edges then keep their color.
+
+The React `GraphRef` and the Vue template ref have two new functions.
+`centerOnNode(id)` moves the camera to a node and `exportImage()` returns the
+graph as an image.

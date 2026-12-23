@@ -127,6 +127,10 @@ describe('Graph Vue binding', () => {
     expect(
       vi.mocked(mounted.renderer.render).mock.lastCall![0].nodes[0]!.style.fill
     ).toBe('#16a34a')
+    expect(mounted.api().centerOnNode('b')).toBe(true)
+    expect(engine.getViewport().center).toEqual(
+      engine.snapshot().nodes[1]!.position
+    )
     vi.mocked(mounted.renderer.pick).mockImplementation((point) =>
       nodePick(point)
     )
