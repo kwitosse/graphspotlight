@@ -351,7 +351,9 @@ export const Graph = defineComponent({
     const instance = getCurrentInstance()
     const hasListener = (name: string): boolean => {
       const vnodeProps = instance?.vnode.props as Record<string, unknown> | null
-      return typeof vnodeProps?.[name] === 'function'
+      const listener = vnodeProps?.[name]
+      // Vue passes an array when a wrapper adds its own listener.
+      return typeof listener === 'function' || Array.isArray(listener)
     }
     const host = shallowRef<HTMLDivElement | null>(null)
     const engine = shallowRef<AnyEngine | null>(null)
@@ -934,6 +936,8 @@ export const Graph = defineComponent({
         const current = runtime
         if (current === null || lastGraph === graph) return
         lastGraph = graph
+        // The new graph ends this run. That is not a failure to report.
+        if (current.layoutRun) current.layoutRun.replaced = true
         try {
           current.input?.pointerCancel()
           if (current.presentation.viewFilters !== props.viewFilters) {

@@ -24,8 +24,13 @@ const forbidden = [
   /(?:^|[\s"'\x60/(])(?:raw-exports|raw-copies|library-exports)(?:[\s"'\x60/)]|$)/i
 ]
 
+// Package READMEs deliberately link to the public repository.
+const publicRepositoryLink = `[GitHub](${pinnedPublicRepository})`
+
 export function checkReleaseBoundary(location, value) {
-  const content = typeof value === 'string' ? value : value.toString('utf8')
+  const content = (
+    typeof value === 'string' ? value : value.toString('utf8')
+  ).replaceAll(publicRepositoryLink, '[GitHub]')
   for (const candidate of [
     location,
     content,

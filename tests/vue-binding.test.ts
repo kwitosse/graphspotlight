@@ -346,6 +346,28 @@ describe('Graph Vue binding', () => {
     )
   })
 
+  it('stays quiet when a new graph ends the running layout', async () => {
+    const onError = vi.fn()
+    const mounted = mountGraph({
+      graph: { nodes: [{ id: 'a' }, { id: 'b' }] },
+      onError
+    })
+    mounted.props.value = {
+      ...mounted.props.value,
+      graph: { nodes: [{ id: 'c' }, { id: 'd' }] }
+    }
+    await vi.waitFor(() =>
+      expect(
+        mounted
+          .api()
+          .getEngine()!
+          .snapshot()
+          .nodes.every(({ id, position }) => id !== 'a' && position)
+      ).toBe(true)
+    )
+    expect(onError).not.toHaveBeenCalled()
+  })
+
   it('reports layout failures through the error event', async () => {
     const failure = new Error('layout failed')
     const onError = vi.fn()

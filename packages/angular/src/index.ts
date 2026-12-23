@@ -1,5 +1,6 @@
 import {
   afterNextRender,
+  computed,
   Component,
   DestroyRef,
   effect,
@@ -28,6 +29,7 @@ import {
   createSelectionState,
   selectionToInteractionRenderState,
   type GraphNodeDoubleClickEvent,
+  type GraphItemListHandle,
   type GraphItemListOptions,
   type SelectionState
 } from '@graphspotlight/interactions'
@@ -89,6 +91,9 @@ export class GraphComponent {
   private appliedGraph: RawGraph | undefined
   private applied: GraphPresentation = {}
   private readonly layoutRequest = signal(0)
+  private handledLayoutRequest = 0
+  private readonly hasItemList = computed(() => this.itemList() !== false)
+  private readonly listHandle = signal<GraphItemListHandle | null>(null)
   // The initial layout placed the nodes, so it may place revealed ones too.
   private rearrange = false
 
@@ -135,9 +140,8 @@ export class GraphComponent {
 
     effect((onCleanup) => {
       const engine = this.engine()
-      const itemList = this.itemList()
-      if (!engine || itemList === false) return
-      const detach = untracked(() =>
+      if (!engine || !this.hasItemList()) return
+      const handle = untracked(() =>
         attachGraphItemList(
           this.surface().nativeElement,
           engine,
@@ -145,19 +149,28 @@ export class GraphComponent {
             onSelectionChange: (selection) => this.select(engine, selection),
             onViewportChange: (viewport) => this.viewportChange.emit(viewport)
           },
-          itemList
+          this.itemList()
         )
       )
-      onCleanup(detach)
+      this.listHandle.set(handle)
+      onCleanup(() => {
+        this.listHandle.set(null)
+        handle()
+      })
     })
+
+    // New texts must not replace the list, which can have the focus.
+    effect(() => this.listHandle()?.update(this.itemList()))
 
     effect((onCleanup) => {
       const engine = this.engine()
       const graph = this.graph()
       const createLayout = this.createLayout()
-      this.layoutRequest()
+      const request = this.layoutRequest()
       if (!engine) return
       untracked(() => {
+        const onlyPresentationChanged = request !== this.handledLayoutRequest
+        this.handledLayoutRequest = request
         let active = true
         let layout: ReturnType<NonNullable<typeof createLayout>> | undefined
         let cancel: (() => void) | undefined
@@ -193,7 +206,7 @@ export class GraphComponent {
             void job.finished.catch((error: unknown) => {
               if (active) this.error.emit(error)
             })
-          } else {
+          } else if (!onlyPresentationChanged) {
             engine.fitToView()
           }
         } catch (error) {

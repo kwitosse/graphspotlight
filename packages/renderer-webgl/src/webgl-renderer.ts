@@ -524,12 +524,11 @@ export function resolveLabelOptions(
     value === undefined || !Number.isFinite(value) || value < 0
       ? fallback
       : value
+  const { minZoom, ...rest } = options ?? {}
   return {
-    ...options,
+    ...rest,
     // Omitted, the shared label layout picks the default for the mode.
-    ...(options?.minZoom === undefined
-      ? {}
-      : { minZoom: finite(options.minZoom, 0.65) }),
+    ...(finite(minZoom, -1) < 0 ? {} : { minZoom }),
     edgeMinZoom: finite(options?.edgeMinZoom, 1),
     collisionPadding: finite(options?.collisionPadding, 3),
     showEdgeLabels: options?.showEdgeLabels ?? true

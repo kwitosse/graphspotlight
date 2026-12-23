@@ -281,6 +281,7 @@ export function createGraphInputController<N, E>(
   let disposed = false,
     start: Readonly<Point> | null = null,
     suppressClick = false,
+    pressMoved = false,
     longPressed = false
   let pressTarget: {
     readonly type: 'node' | 'edge'
@@ -1377,6 +1378,7 @@ export function createGraphInputController<N, E>(
       deferredDragIds = []
       start = input.point
       suppressClick = false
+      pressMoved = false
       longPressed = false
       if (middlePan) {
         pressTarget = null
@@ -1859,6 +1861,8 @@ export function createGraphInputController<N, E>(
           start !== null &&
           Math.hypot(start.x - input.point.x, start.y - input.point.y) <=
             p.dragThresholdPx
+        // A middle-button pan is no part of a double click.
+        pressMoved = !click && input.button !== 1
         pan = DEFAULT_PAN_STATE
         start = null
         revision = gestureRevision
@@ -2031,7 +2035,8 @@ export function createGraphInputController<N, E>(
       return true
     },
     doubleClick(point, shift = false, nativeEvent) {
-      if (disposed || pointers.size > 0) return false
+      // Browsers also report a double click when the second press was a drag.
+      if (disposed || pointers.size > 0 || pressMoved) return false
       const p = policy()
       const onNode =
         p.click && nativeEvent ? options.onNodeDoubleClick : undefined

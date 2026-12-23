@@ -1369,8 +1369,9 @@ export class SlimCanvasGraphRenderer<
     const view = new MovedViewport(moved, width, height)
     painter.move(moved)
     for (let index = 0; index < snapshot.edges.length; index++) {
-      if (!view.shows(scene.edgeBounds[index])) continue
       const edge = snapshot.edges[index]
+      // Old bounds say nothing about edges that change shape with the zoom.
+      if (!reshaped?.has(edge) && !view.shows(scene.edgeBounds[index])) continue
       const { style } = edge
       if (!style.visible || style.opacity <= 0) continue
       const strokeWidth =

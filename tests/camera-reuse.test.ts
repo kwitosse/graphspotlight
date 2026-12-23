@@ -326,6 +326,37 @@ describe('camera changes over an unchanged graph', () => {
     }
   )
 
+  it('keeps loops that reach into the page from nodes outside it', () => {
+    const wide = scene()
+    // Without markers, the page margin is smaller than a loop.
+    const base = freezeRenderSnapshot({
+      ...wide,
+      edges: wide.edges.map((edge) => ({
+        ...edge,
+        style: resolveEdgeStyle({
+          id: 'item',
+          style: {
+            stroke: edge.sourceKey === edge.targetKey ? '#ff0000' : '#000000',
+            strokeWidth: 1,
+            startMarker: { shape: 'none' },
+            endMarker: { shape: 'none' }
+          }
+        })
+      }))
+    })
+    const moved = mount()
+    moved.render(base)
+    // Loops keep their size on screen, so the last row's now cross the edge.
+    const viewport = camera(1210, -880, 0.2)
+    const loops = (items: Painted[]) =>
+      items.filter(({ style, visible }) => visible && style.includes('#ff0000'))
+    const expected = loops(mount().render(at(base, viewport)))
+    expect(expected.length).toBeGreaterThan(0)
+    expect(loops(moved.render(at(base, viewport)))).toHaveLength(
+      expected.length
+    )
+  })
+
   it('stays exact over many small steps', () => {
     const base = scene()
     const moved = mount()

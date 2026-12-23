@@ -4,6 +4,7 @@ import { measureContainer } from './engine-lifecycle.js'
 import type {
   GraphEngineLayoutHandle,
   GraphEngineLayoutOptions,
+  GraphEngineLayoutRun,
   GraphEngineScopedLayoutOptions
 } from './engine-options.js'
 import type { GraphEngine } from './graph-engine.js'
@@ -16,6 +17,16 @@ const FIT_MAX_ZOOM = 1.25
 // Kept after loading, because a repeated import() finishes a task later. A host
 // that rebuilds its engine on every render would then restart without end.
 let kernel: typeof import('./initial-layout-kernel.js') | undefined
+
+/** Controls the automatic first layout, including its restarts. */
+export interface GraphInitialLayoutHandle {
+  /**
+   * Resolves with `null` when the application placed the nodes in the meantime,
+   * for example with its own layout.
+   */
+  readonly finished: Promise<GraphEngineLayoutRun | null>
+  cancel(): void
+}
 
 /**
  * Starts a deterministic force layout when nothing has placed the nodes yet.
@@ -30,6 +41,9 @@ let kernel: typeof import('./initial-layout-kernel.js') | undefined
  * With `rearrange`, it also starts when some nodes are already placed, for
  * example after a filter revealed more of them. Placed nodes are its starting
  * point and can move.
+ *
+ * It starts again when the graph, its filters or measured node sizes change
+ * before it has finished.
  */
 export function startInitialLayout<NodeData, EdgeData>(
   engine: GraphEngine<NodeData, EdgeData>,
@@ -37,17 +51,8 @@ export function startInitialLayout<NodeData, EdgeData>(
     rearrange = false,
     ...options
   }: GraphEngineScopedLayoutOptions & { readonly rearrange?: boolean } = {}
-): GraphEngineLayoutHandle | undefined {
-  const { nodes } = engine.snapshot()
-  if (
-    nodes.length < 2 ||
-    (!rearrange && nodes.some((node) => node.position !== null))
-  )
-    return undefined
-  const { activeLayouts, simulation } = engine.getDiagnostics().runtime
-  if (activeLayouts > 0 || simulation !== null) return undefined
-  const { width, height } = engine.getViewport()
-  const fits = Math.min(width, height) > 2 * FIT_PADDING
+): GraphInitialLayoutHandle | undefined {
+  const state = engine['state']
   const layout: GraphLayout<NodeData, EdgeData> = {
     name: 'force',
     async run(input, context) {
@@ -57,19 +62,76 @@ export function startInitialLayout<NodeData, EdgeData>(
         .run(input, context)
     }
   }
-  const job = engine.startLayout(layout, {
-    ...options,
-    fitToView:
-      options.fitToView ??
-      (fits && {
-        padding: FIT_PADDING,
-        extent: 'rendered',
-        maxZoom: FIT_MAX_ZOOM
-      })
+  const start = (
+    startOptions: GraphEngineScopedLayoutOptions
+  ): GraphEngineLayoutHandle | undefined => {
+    const { nodes } = engine.snapshot()
+    if (
+      nodes.length < 2 ||
+      (!rearrange && nodes.some((node) => node.position !== null))
+    )
+      return undefined
+    const { activeLayouts, simulation } = engine.getDiagnostics().runtime
+    if (activeLayouts > 0 || simulation !== null || state.animation !== null)
+      return undefined
+    const { width, height } = engine.getViewport()
+    const fits = Math.min(width, height) > 2 * FIT_PADDING
+    return engine.startLayout(layout, {
+      ...startOptions,
+      fitToView:
+        options.fitToView ??
+        (fits && {
+          padding: FIT_PADDING,
+          extent: 'rendered',
+          maxZoom: FIT_MAX_ZOOM
+        })
+    })
+  }
+
+  // Runs that something else ended, as opposed to runs that failed.
+  const interrupted = new Set<number>()
+  const stopListening = engine.onAnyLifecycle((event) => {
+    if (
+      event.type === 'layout:stale' ||
+      (event.type === 'layout:cancelled' && event.reason !== 'destroyed')
+    )
+      interrupted.add(event.runId)
   })
-  const reveal = concealGraph(engine['state'])
-  void job.finished.then(reveal, reveal)
-  return job
+  let job: GraphEngineLayoutHandle | undefined
+  try {
+    job = start(options)
+  } finally {
+    if (job === undefined) stopListening()
+  }
+  if (job === undefined) return undefined
+  const reveal = concealGraph(state)
+  let cancelled = false
+  const finish = async (): Promise<GraphEngineLayoutRun | null> => {
+    try {
+      while (job !== undefined) {
+        try {
+          return await job.finished
+        } catch (error) {
+          if (cancelled || !interrupted.has(job.runId)) throw error
+          // The position revision only described the first start.
+          job = start({ ...options, expectedPositionRevision: undefined })
+        }
+      }
+      return null
+    } finally {
+      stopListening()
+      reveal()
+    }
+  }
+  const finished = finish()
+  void finished.catch(() => undefined)
+  return Object.freeze({
+    finished,
+    cancel() {
+      cancelled = true
+      job?.cancel()
+    }
+  })
 }
 
 /**

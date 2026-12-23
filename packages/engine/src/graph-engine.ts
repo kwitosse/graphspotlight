@@ -415,6 +415,7 @@ export class GraphEngine<
       if (!compareGraphSourceContents(previous, incoming).changed)
         return { ok: true, version: previous.version }
     }
+    this.state.arrangedTogether.clear()
     return this.store.loadGraph(graph)
   }
 
@@ -543,6 +544,8 @@ export class GraphEngine<
   }
 
   pick(point: ScreenPoint): GraphViewPickResult<NodeData, EdgeData> | null {
+    // Until the first layout is ready, every node sits unseen at the origin.
+    if (this.state.concealment !== null) return null
     return pick(this.state, point)
   }
 

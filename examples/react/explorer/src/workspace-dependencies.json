@@ -1,7 +1,7 @@
 {
   "provenance": {
     "repository": "https://github.com/kwitosse/graphspotlight",
-    "revision": "sha256:39969a181bf94fa059d403aafdcb92340349e9df0219b1cccc197c1ffcad8432",
+    "revision": "sha256:f135a8a77dcf6c4cfd6c7353042892554484856e732bbced0cdc0e3f93b386b7",
     "license": "MIT",
     "licensePath": "LICENSE",
     "licenseSha256": "184b9a4a778f5003c2d1942a06944baee0ceab337ab54ae1d5073c16fd6499ab",
@@ -64,7 +64,7 @@
       "license": "MIT",
       "description": "GraphSpotlight: optional angular package",
       "manifestPath": "packages/angular/package.json",
-      "manifestSha256": "d9d2912f8dec7d9c47800442841cd0bd0196504d8dec047a2517aedde40a8f19"
+      "manifestSha256": "6fee7010b33b96f16d5dab4fab5883246c8b82546044605356a9de7787cad5a2"
     },
     {
       "name": "@graphspotlight/core",

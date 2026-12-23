@@ -695,6 +695,9 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
         props.graph,
         preserve ? 'preserve' : 'replace'
       )
+      // The new graph ends this run. That is not a failure to report.
+      if (updated === 'applied' && runtime.layoutRun)
+        runtime.layoutRun.replaced = true
       const runsLayout = (!preserve || firstLayout) && updated === 'applied'
       updatePresentation(runtime, latestPropsRef.current, !runsLayout)
       if (runsLayout) void runLayoutForProps(runtime, latestPropsRef.current)

@@ -1,8 +1,10 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import {
   createGraphEngine,
   frameInitialGraph,
-  startInitialLayout
+  startInitialLayout,
+  updateGraphPresentation,
+  type GraphPresentation
 } from '@graphspotlight/engine'
 
 const element = (tagName: string) => ({
@@ -11,7 +13,7 @@ const element = (tagName: string) => ({
   hasAttribute: () => false
 })
 
-function mounted() {
+function mounted(pick: () => null = () => null) {
   const canvas = element('CANVAS')
   const legend = element('ASIDE')
   const engine = createGraphEngine({
@@ -20,7 +22,7 @@ function mounted() {
       mount() {},
       unmount() {},
       resize() {},
-      pick: () => null,
+      pick,
       render() {}
     },
     resizeObserverFactory: null
@@ -41,6 +43,79 @@ it('hides the drawing, not the app, until the nodes have positions', async () =>
   await job.finished
   expect(canvas.style.visibility).toBe('')
   expect(engine.snapshot().nodes.every((node) => node.position)).toBe(true)
+  engine.destroy()
+})
+
+it('starts again when the graph or the node sizes change meanwhile', async () => {
+  const { canvas, engine } = mounted()
+  const job = startInitialLayout(engine)!
+  engine.store.addNode({ id: 'c' })
+  expect(canvas.style.visibility).toBe('hidden')
+  expect(await job.finished).toMatchObject({ appliedNodeCount: 3 })
+  expect(engine.snapshot().nodes.every((node) => node.position)).toBe(true)
+  engine.destroy()
+})
+
+it('ends quietly when the application places the nodes itself', async () => {
+  const { canvas, engine } = mounted()
+  const job = startInitialLayout(engine)!
+  await engine.startLayout({
+    name: 'own',
+    run: ({ nodes }) => ({
+      positions: nodes.map(({ id, key }, index) => ({
+        id,
+        key,
+        position: { x: index * 500, y: 0 }
+      })),
+      bounds: null
+    })
+  }).finished
+  expect(await job.finished).toBeNull()
+  expect(canvas.style.visibility).toBe('')
+  expect(engine.snapshot().nodes[1].position).toEqual({ x: 500, y: 0 })
+  engine.destroy()
+})
+
+it('picks nothing while the nodes are hidden', async () => {
+  const pick = vi.fn(() => null)
+  const { engine } = mounted(pick)
+  const job = startInitialLayout(engine)!
+  engine.pick({ x: 200, y: 150 })
+  expect(pick).not.toHaveBeenCalled()
+  await job.finished
+  engine.pick({ x: 200, y: 150 })
+  expect(pick).toHaveBeenCalled()
+  engine.destroy()
+})
+
+it('asks for a new layout when separately placed groups are shown together', async () => {
+  const { engine } = mounted()
+  engine.loadGraph({ nodes: ['a1', 'a2', 'b1', 'b2'].map((id) => ({ id })) })
+  const group = (name: string): GraphPresentation => ({
+    viewFilters: [
+      {
+        id: name,
+        kind: 'node-filter',
+        predicate: ({ id }) => String(id).startsWith(name)
+      }
+    ]
+  })
+  const [all, a, b] = [{}, group('a'), group('b')]
+  const needsLayout = (from: GraphPresentation, to: GraphPresentation) =>
+    updateGraphPresentation(engine, from, to).needsLayout
+  const arrange = () =>
+    startInitialLayout(engine, { rearrange: true })!.finished
+
+  expect(needsLayout(all, a)).toBe(true)
+  await arrange()
+  expect(needsLayout(a, b)).toBe(true)
+  await arrange()
+  expect(needsLayout(b, a)).toBe(false)
+  expect(needsLayout(a, all)).toBe(true)
+  await arrange()
+  // One layout placed them all, so hiding and showing keeps their places.
+  expect(needsLayout(all, b)).toBe(false)
+  expect(needsLayout(b, all)).toBe(false)
   engine.destroy()
 })
 
