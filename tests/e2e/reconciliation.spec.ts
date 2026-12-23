@@ -15,7 +15,7 @@ test('JSON reconciliation preserves the live canvas and rejects invalid endpoint
   graph.nodes[0].position = { x: 99999, y: 99999 }
   await editor.fill(JSON.stringify(graph))
   await page
-    .getByRole('button', { name: 'Reconcile while keeping positions' })
+    .getByRole('button', { name: 'Update data and keep positions' })
     .click()
   await expect(page.locator('#status')).toContainText('Reconciled: 0 added')
   await expect(canvas).toHaveAttribute('data-original', 'true')
@@ -23,7 +23,7 @@ test('JSON reconciliation preserves the live canvas and rejects invalid endpoint
   graph.edges[0].target = 'missing'
   await editor.fill(JSON.stringify(graph))
   await page
-    .getByRole('button', { name: 'Reconcile while keeping positions' })
+    .getByRole('button', { name: 'Update data and keep positions' })
     .click()
   await expect(page.locator('#status')).toContainText(
     'Reconciliation rejected:'

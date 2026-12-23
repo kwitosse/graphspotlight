@@ -1,4 +1,4 @@
-# Overview And Detail Without Losing Source Context
+# Semantic zoom
 
 Semantic zoom changes the visible topology: an overview shows groups and exact
 aggregate relationships; zooming in reveals original nodes and edges. It composes
@@ -7,7 +7,7 @@ with display-detail policies for labels, but does not move the camera or run lay
 Open **Semantic zoom** in the
 [composable views example](../../vanilla/composable-filters/index.html).
 Enable the policy, choose Overview/Detail zoom and try the existing group buttons.
-Select original Web in overview: its public selection/focus remains `web`, while
+Select Web in overview: its public selection/focus remains `web`, while
 the visible containing group receives render-only feedback. API highlights remain
 application-owned. The policy is off by default in this shared example.
 
@@ -35,7 +35,7 @@ The default initial mode in the band is detail; `initialMode` can explicitly cho
 overview. Thresholds must be finite positive values with overviewBelow < detailAbove
 and should fit the application's camera limits.
 
-## Manual Actions And Ownership
+## Manual actions and ownership
 
 Automatic overview collapses root groups by default; supply
 `overviewCollapsedGroupIds` for another explicit set. Detail expands automatically
@@ -66,7 +66,7 @@ automatic hooks do not retry every frame. Inspect `getState().error`, fix its ca
 and resume explicitly. Arbitrary app callback side effects are not rolled back.
 Dispose removes hooks; getState remains readable as disposed.
 
-## Preserve Original Selection And Edge Evidence
+## Preserve original selection and edge evidence
 
 `projectGroupedInteraction` is a pure render helper also used by the engine.
 Selected/focused source nodes resolve through visible group provenance. Source edge
@@ -82,7 +82,7 @@ synthetic group/aggregate selections follow existing semantics: they retire when
 their representation/membership changes. Expanding a selected group does **not**
 silently select all its original nodes or edges.
 
-## Optional Community-Derived Groups
+## Optional community-derived groups
 
 ```ts
 import { detectCommunities } from '@graphspotlight/analytics'
@@ -109,7 +109,7 @@ order. Applications needing continuity across changing partitions must assign th
 own persistent group IDs. New unassigned nodes stay visible until the app updates
 membership; source refresh alone does not repartition them.
 
-This completes the topological semantic-zoom slice. Existing label/count/zoom LOD
+This page covers topological semantic zoom. Existing label/count/zoom LOD
 policies remain available independently. Movement-specific and custom-visual detail
-controls still require their separate SOTA-08 contracts; enabling semantic zoom
-does not claim those rendering integrations are complete.
+controls are separate work; enabling semantic zoom does not provide those
+rendering integrations.

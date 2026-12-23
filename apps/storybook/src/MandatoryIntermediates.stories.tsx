@@ -9,12 +9,12 @@ import {
 import source from './recipes/mandatory-intermediates?raw'
 
 export default {
-  title: 'Explore and filter/Mandatory intermediates',
+  title: 'Analysis/Paths and routes',
   id: 'mandatory-intermediates'
 }
 
 export const FindSharedTransfer = {
-  name: 'Find the intermediate nodes every route visits',
+  name: 'Find nodes that every route needs',
   render: function FindSharedTransfer() {
     const host = useRef<HTMLDivElement>(null)
     const recipe = useRef<ReturnType<typeof mountMandatoryIntermediates>>()
@@ -31,11 +31,11 @@ export const FindSharedTransfer = {
 
     return (
       <Chrome>
-        <h1>Find the intermediate nodes every route visits</h1>
+        <h1>Find nodes that every route needs</h1>
         <p>
-          The thick outline marks a node every directed route visits in the
-          analyzed graph. Add a bypass from Branch B to Target to test whether
-          the transfer hub is still mandatory.
+          The thick outline marks a node that every route passes through. Add a
+          bypass from Branch B to Target to see whether the transfer hub is
+          still needed.
         </p>
         <div className="catalog-controls">
           <label>

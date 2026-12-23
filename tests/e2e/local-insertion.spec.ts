@@ -77,11 +77,9 @@ for (const kind of ['vanilla', 'react'] as const)
       const errors: string[] = []
       page.on('pageerror', (error) => errors.push(error.message))
       await page.goto(`/${kind}/layout-updates/`)
+      await page.getByText('Add cards to a full area', { exact: true }).click()
       await page
-        .getByText('Measured local insertion scenarios', { exact: true })
-        .click()
-      await page
-        .getByRole('button', { name: 'Prepare measured fixture', exact: true })
+        .getByRole('button', { name: 'Load the sample cards', exact: true })
         .click()
       await expect(
         page.locator('[data-insertion-fixture-status]')
@@ -100,9 +98,9 @@ for (const kind of ['vanilla', 'react'] as const)
         )
       expect(before).toHaveLength(3)
       const action = {
-        free: 'Insert measured cards in free space',
-        local: 'Create space with explicit local release',
-        blocked: 'Diagnose blocked pinned insertion'
+        free: 'Place cards in free space',
+        local: 'Make room by moving neighbors',
+        blocked: 'Try it with all cards pinned'
       }[scenario]
       await page.getByRole('button', { name: action, exact: true }).click()
       await expect(page.locator('#graph')).toHaveAttribute(

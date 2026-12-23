@@ -4,12 +4,12 @@ import { mountWorldSizedMarks } from './recipes/world-sized-marks'
 import source from './recipes/world-sized-marks?raw'
 
 export default {
-  title: 'Edges and labels/World-sized marks',
+  title: 'Nodes and edges/Labels',
   id: 'world-sized-marks'
 }
 
 export const CompareUnits = {
-  name: 'Compare world sizes and CSS pixels',
+  name: 'Scale marks with zoom or keep their size',
   render: function WorldSizedMarks() {
     const surface = useRef<HTMLDivElement>(null)
     const demo = useRef<ReturnType<typeof mountWorldSizedMarks> | null>(null)
@@ -35,7 +35,7 @@ export const CompareUnits = {
     }, [worldSized, zoom])
     return (
       <Chrome>
-        <h1>Compare world sizes and CSS pixels</h1>
+        <h1>Scale marks with zoom or keep their size</h1>
         <label>
           <input
             type="checkbox"

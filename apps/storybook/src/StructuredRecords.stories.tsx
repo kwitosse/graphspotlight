@@ -7,7 +7,7 @@ import {
 import source from './recipes/structured-records?raw'
 
 export default {
-  title: 'API reference/Playgrounds/Structured records',
+  title: 'Editing, import and export/JSON and Graphology',
   id: 'structured-records'
 }
 
@@ -18,7 +18,7 @@ const presets = {
 } as const
 
 export const InspectInputs = {
-  name: 'Convert trees and adjacency lists to graph records',
+  name: 'Convert trees and lists into a graph',
   render: function StructuredRecordInspector() {
     const [preset, setPreset] = useState<keyof typeof presets>('tree')
     const [result, setResult] = useState<
@@ -35,11 +35,11 @@ export const InspectInputs = {
     }
     return (
       <Chrome>
-        <h1>Convert trees and adjacency lists to graph records</h1>
+        <h1>Convert trees and lists into a graph</h1>
         <p>
-          Compare a tree and an adjacency list for the same services. Inspect
-          generated IDs, nested group membership and the named port assignment.
-          The missing-port preset shows the rejected field.
+          Compare a tree with an adjacency list for the same services. See the
+          generated IDs, nested groups and ports. The missing-port example shows
+          which field is rejected.
         </p>
         <div className="catalog-controls">
           <label>

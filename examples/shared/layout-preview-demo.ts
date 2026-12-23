@@ -129,7 +129,7 @@ export function attachLayoutPreviewDemo(
     if (ownedFocus && document.activeElement === restore) preview.focus()
     message = 'Previous positions restored; graph data retained.'
   })
-  button('Fit shown arrangement', () => {
+  button('Fit arrangement', () => {
     const points = shown().nodes.map((node) => node.position)
     if (!points.length) return
     const minX = Math.min(...points.map((p) => p.x)),
@@ -144,7 +144,7 @@ export function attachLayoutPreviewDemo(
       )
     )
   })
-  button('Focus shown selection', () => {
+  button('Zoom to selection', () => {
     const selected = new Set(
       engine.getInteractionState().selectedNodeIds.map(String)
     )
@@ -155,7 +155,7 @@ export function attachLayoutPreviewDemo(
     }
     engine.setViewport({ center: node.position })
   })
-  button('Export shown SVG', () => {
+  button('Export SVG', () => {
     engine.render()
     const output = renderer.exportSvg({ scope: 'graph' })
     const scope = shown().active ? `preview-${current!.runId}` : 'applied'

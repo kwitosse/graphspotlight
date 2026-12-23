@@ -1,7 +1,9 @@
-# Weighted and structural force policies
+# Weighted force layouts
 
-The existing force solver can use node degree, communities and edge data through
-optional numeric accessors. A policy changes charge, collision radius, centering,
+Tune force layout spacing and pull by node degree, community or edge data. Use it
+when one scalar setting for all nodes and edges is not enough.
+
+The force solver reads these values through optional numeric accessors. A policy changes charge, collision radius, centering,
 relative node mass, link distance or spring strength.
 
 ```ts

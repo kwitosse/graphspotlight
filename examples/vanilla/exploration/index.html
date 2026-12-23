@@ -12,7 +12,7 @@
       <header class="demo-header">
         <div>
           <p class="demo-eyebrow">Vanilla · Accessibility</p>
-          <h1>Explore the same graph through Canvas and semantic lists</h1>
+          <h1>Explore with the keyboard</h1>
           <p class="demo-lead">
             Search includes hidden source items. Focusing and selecting are
             separate actions.
@@ -41,7 +41,7 @@
             Hide backend
           </button>
           <button id="remove" type="button">Remove API</button>
-          <button id="remount" type="button">Remount companion</button>
+          <button id="remount" type="button">Recreate the list</button>
           <button id="reorder" type="button">Reverse item order</button>
         </div>
         <div
@@ -51,23 +51,21 @@
         >
           <span class="demo-section-title">Virtual relationships</span>
           <button id="projection" type="button" aria-pressed="false">
-            Project Docs → API through hidden Web
+            Show Docs → API while Web is hidden
           </button>
           <button id="projection-select" type="button">
-            Select and inspect virtual relationship
+            Select the indirect connection
           </button>
           <button id="projection-export" type="button">
-            Export visible PNG and SVG
+            Export PNG and SVG
           </button>
         </div>
         <div class="demo-toolbar" role="group" aria-label="Aggregation">
           <span class="demo-section-title">Aggregation</span>
           <button id="aggregation-fixture" type="button">
-            Load parallel request fixture
+            Load parallel connections
           </button>
-          <button id="aggregation-enable" type="button">
-            Summarize by relation type
-          </button>
+          <button id="aggregation-enable" type="button">Combine by type</button>
           <button id="aggregation-source" type="button">
             Select original Calls
           </button>
@@ -79,7 +77,7 @@
             Hide Retry member
           </button>
           <button id="aggregation-disable" type="button">
-            Show original relationships
+            Show single connections
           </button>
         </div>
       </nav>
@@ -87,24 +85,22 @@
         >Projection disabled. Original source edges remain canonical.</output
       >
       <details>
-        <summary>Virtual relationship evidence and work report</summary>
+        <summary>Details of the indirect connection</summary>
         <pre id="projection-proof"></pre>
       </details>
       <img id="projection-png" alt="Visible PNG graph export" hidden />
       <img id="projection-svg" alt="Visible SVG graph export" hidden />
       <details class="demo-diagnostics">
-        <summary>Optional runtime diagnostics</summary>
+        <summary>Diagnostics</summary>
         <div class="demo-diagnostics-body">
           <p>
             Reads copy scalar state and existing renderer reports. Recorded
             intervals describe lifecycle wall time, not CPU or physical paint.
             No background polling or telemetry.
           </p>
-          <button id="diagnostics-read" type="button">
-            Read scalar diagnostics
-          </button>
+          <button id="diagnostics-read" type="button">Read diagnostics</button>
           <button id="diagnostics-toggle" type="button" aria-pressed="false">
-            Record lifecycle wall intervals (optional)
+            Record timings
           </button>
           <pre
             id="diagnostics-output"
@@ -116,7 +112,7 @@
         >Semantic aggregation disabled.</output
       >
       <details>
-        <summary>Count, Sum and original contributions</summary>
+        <summary>Count, sum and single connections</summary>
         <pre id="aggregation-proof"></pre>
       </details>
     </main>

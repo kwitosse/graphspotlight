@@ -53,7 +53,7 @@ function App() {
       <header className="demo-header">
         <div>
           <p className="demo-eyebrow">React · Data updates</p>
-          <h1>Layout updates with thin React</h1>
+          <h1>Control layout updates in React</h1>
         </div>
       </header>
       <div className="workspace">
@@ -118,7 +118,7 @@ function App() {
         full unpinned arrangement remain explicit actions.
       </p>
       <details className="demo-diagnostics">
-        <summary>Placement evidence</summary>
+        <summary>Placement details</summary>
         <pre
           id="evidence"
           ref={(node) => {

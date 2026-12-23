@@ -111,7 +111,7 @@ select:focus-visible,
 .dependency-card {
   /* The renderer shell draws the 1px theme stroke around this fixed body. */
   width: 182px;
-  height: 110px;
+  height: 130px;
   overflow: hidden;
   /* Compact rhythm so eyebrow, title, meta and actions fit the fixed body. */
   gap: 4px;

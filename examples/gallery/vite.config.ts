@@ -2,10 +2,9 @@ import { productAppearance } from '../../scripts/product-appearance-head.mjs'
 import { bundleNotices } from '../../scripts/bundle-notices.mjs'
 import { landingRecipe } from '../../scripts/landing-recipe.mjs'
 import { existsSync } from 'node:fs'
-import { readFile } from 'node:fs/promises'
 import { fileURLToPath, URL } from 'node:url'
 
-import { transform, type TransformOptions } from 'esbuild'
+import { build, type BuildOptions } from 'esbuild'
 import { defineConfig } from 'vite'
 import siteLinks from '../shared/site-links.json'
 import manifest from '../manifest.json'
@@ -19,7 +18,7 @@ function packageEntry(packagePath: string): string {
 
 const catalogController = new URL('./src/catalog.ts', import.meta.url)
 const catalogControllerSlot = '<!-- gallery-catalog-controller -->'
-let catalogTarget: TransformOptions['target']
+let catalogTarget: BuildOptions['target']
 
 export default defineConfig({
   build: { assetsInlineLimit: 0 },
@@ -53,15 +52,15 @@ export default defineConfig({
             (id) =>
               existsSync(new URL(`./previews/${id}.webp`, import.meta.url))
           )
-          const { code } = await transform(
-            await readFile(catalogController, 'utf8'),
-            {
-              loader: 'ts',
-              format: 'iife',
-              minify: true,
-              target: catalogTarget
-            }
-          )
+          const { outputFiles } = await build({
+            entryPoints: [fileURLToPath(catalogController)],
+            bundle: true,
+            write: false,
+            format: 'iife',
+            minify: true,
+            target: catalogTarget
+          })
+          const code = outputFiles[0].text
           if (!catalog.includes(catalogControllerSlot))
             throw new Error('Gallery markup is missing its controller slot')
           // A closing tag in an embedded string must stay inside the script.
@@ -79,8 +78,7 @@ export default defineConfig({
     {
       // PERF-09 #130: the hero graph chunk is a dynamic import that otherwise
       // starts downloading only after the HTML, CSS and entry script finished.
-      // Preload it while the long catalog HTML still streams, except for direct
-      // #examples links, which defer the hero until it scrolls into view.
+      // scripts/site-home.mjs keeps this preload on Home only.
       name: 'graphora-gallery-hero-preload',
       transformIndexHtml: {
         order: 'post',
@@ -100,7 +98,7 @@ export default defineConfig({
           // Run before the stylesheet link: an inline script after a pending
           // stylesheet would wait for it before starting the preload.
           const preload =
-            "<script>if (location.hash !== '#examples') {" +
+            '<script id="hero-preload">{' +
             " const link = document.createElement('link');" +
             " link.rel = 'modulepreload'; link.crossOrigin = '';" +
             ` link.href = ${href}; document.head.append(link) }</script>\n    `

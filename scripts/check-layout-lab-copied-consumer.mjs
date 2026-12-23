@@ -148,7 +148,7 @@ try {
               .getAttribute('data-layout-state')
             const sample = JSON.parse(original).shown
             assert.equal(sample.length, 3)
-            await page.getByText('Source and reproducible recipe').click()
+            await page.getByText('Code for these settings').click()
             const sources = {}
             for (const framework of ['vanilla', 'react']) {
               await page.getByLabel('Framework').selectOption(framework)

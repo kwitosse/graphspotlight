@@ -8,10 +8,10 @@ import { DemoShellRenderer } from './demo-shell.js'
 
 /** One engine and the same controls in both Vanilla and the thin React host. */
 export function mountSavedQueryDemo(container: HTMLElement) {
-  container.innerHTML = `<header class="demo-header"><div><h1>Bounded saved graph queries</h1><p class="demo-lead">Find Platform roots matching numeric risk OR missing risk, then follow outgoing dependencies. The cyclic fixture includes parallel original edges.</p></div></header>
+  container.innerHTML = `<header class="demo-header"><div><h1>Save and rerun a query</h1><p class="demo-lead">Find Platform roots matching numeric risk OR missing risk, then follow outgoing dependencies. The cyclic fixture includes parallel original edges.</p></div></header>
     <div class="demo-stage" data-graph tabindex="0" aria-label="Dependency graph"></div>
     <div data-builder></div>
-    <button data-filter>Toggle Commerce visibility</button><button data-source>Change source risk</button><button data-invalid>Toggle invalid view</button>`
+    <button data-filter>Show or hide Commerce</button><button data-source>Change a risk value</button><button data-invalid>Try an invalid view</button>`
   const graph = {
     ...investigationGraph,
     nodes: investigationGraph.nodes.map((node, index) => ({
@@ -108,7 +108,7 @@ export function mountSavedQueryDemo(container: HTMLElement) {
           predicate() {
             if (invalid)
               throw new Error(
-                'Example filter failure. Toggle invalid view to recover.'
+                'Example filter failure. Try an invalid view to recover.'
               )
             return true
           }

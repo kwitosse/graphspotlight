@@ -4,12 +4,12 @@ import { createCutFixture, createLocalCut } from './recipes/local-cut-paste'
 import source from './recipes/local-cut-paste?raw'
 
 export default {
-  title: 'Edit graphs/Local cut and paste',
+  title: 'Editing, import and export/Clipboard and undo',
   id: 'local-cut-paste'
 }
 
 export const IntakeToReview = {
-  name: 'Cut from Intake and confirm paste into Review',
+  name: 'Cut and paste between groups',
   render: function IntakeToReview() {
     const [{ store, cut }] = useState(() => {
       const store = createCutFixture()
@@ -19,7 +19,7 @@ export const IntakeToReview = {
     const [message, setMessage] = useState('Scan and Pack are in Intake.')
     return (
       <Chrome>
-        <h1>Cut from Intake and confirm paste into Review</h1>
+        <h1>Cut and paste between groups</h1>
         <p>
           Preview the new IDs for Scan, Pack and their link. Confirm to move all
           three records together.

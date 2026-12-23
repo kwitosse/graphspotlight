@@ -1,8 +1,10 @@
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { dirname, resolve } from 'node:path'
 
 import { describe, expect, it } from 'vitest'
+import chapters from '../examples/gallery/chapters.json'
+import { taskByDemo, tasks } from '../scripts/storybook-tasks.mjs'
 
 type ExampleManifest = {
   schemaVersion?: number
@@ -200,6 +202,32 @@ describe('examples manifest', () => {
         apiLinks: example.apiLinks,
         buildScript: example.buildScript
       })
+    }
+  })
+
+  it('lists every example once and shares its categories with Storybook', () => {
+    const listed = chapters.flatMap(({ examples }) => examples)
+    expect([...listed].sort()).toEqual(
+      manifest.examples.map(({ id }) => id).sort()
+    )
+    expect(tasks.map(({ id, name }) => ({ id, name }))).toEqual(
+      chapters.map(({ id, label }) => ({ id, name: label }))
+    )
+    for (const { id, examples } of chapters)
+      for (const example of examples)
+        expect(taskByDemo.get(example)?.id, example).toBe(id)
+
+    const groups = new Set([
+      ...chapters.map(({ label }) => label),
+      'API reference'
+    ])
+    const stories = resolve(workspaceRoot, 'apps/storybook/src')
+    for (const file of readdirSync(stories)) {
+      if (!file.endsWith('.stories.tsx')) continue
+      const title = /\btitle: '([^']+)'/.exec(
+        readFileSync(resolve(stories, file), 'utf8')
+      )?.[1]
+      expect(groups, file).toContain(title?.split('/')[0])
     }
   })
 })

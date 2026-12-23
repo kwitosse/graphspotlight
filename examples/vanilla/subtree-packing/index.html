@@ -10,7 +10,7 @@
     <main class="demo">
       <header class="demo-header">
         <div>
-          <h1>Compare subtree packing</h1>
+          <h1>Pack subtrees tightly</h1>
           <p class="demo-lead">
             The catalog and delivery branches are widest at different levels.
             Switch layouts to see how much space they can share.
@@ -20,7 +20,7 @@
       <div class="demo-toolbar">
         <label for="packing">Tree packing</label>
         <select id="packing" disabled>
-          <option value="interval">Whole-subtree intervals</option>
+          <option value="interval">Keep subtrees apart</option>
           <option value="compact">Compact by level</option>
         </select>
         <label class="packing-enlarge">
@@ -56,7 +56,7 @@
         </thead>
         <tbody>
           <tr data-packing="interval">
-            <th scope="row">Whole-subtree intervals</th>
+            <th scope="row">Keep subtrees apart</th>
             <td id="interval-width">—</td>
             <td id="interval-height">—</td>
             <td id="interval-area">—</td>

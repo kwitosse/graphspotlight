@@ -132,7 +132,7 @@ The CSV import example shows these messages, so also run
 ## S3: Restore the sample in the GraphML example
 
 **Problem.** The [GraphML exchange example](../../../examples/vanilla/graphml/)
-has a "Try unsupported port fixture" button. It writes a rejected document into
+has a "Try a file with ports" button. It writes a rejected document into
 the source field, and the graph correctly stays unchanged. After that, or after
 any manual edit, the only way back to the working sample is reloading the page.
 
@@ -168,7 +168,7 @@ pnpm test:e2e:built tests/e2e/graphml.spec.ts
 Include a screenshot of the example with the new button in the PR.
 
 A follow-up of the same shape exists for the GEXF example
-(`examples/vanilla/gexf/`, "Try unsupported hierarchy fixture"). Take it as a
+(`examples/vanilla/gexf/`, "Try a file with groups"). Take it as a
 separate PR once S3 is merged, so both examples behave the same.
 
 ## After a starter task

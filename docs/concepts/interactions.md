@@ -1,7 +1,8 @@
-# Interactions
+# Selection, dragging and menus
 
-Vanilla `attachGraphInput` and the React wrapper share a pointer controller.
-Graph-owned touch supports one-finger drag/pan, anchored two-finger pinch,
+This reference covers selection, dragging, lasso, context menus, tooltips and touch behavior. Use it when you connect pointer and keyboard input to your own UI.
+
+Vanilla `attachGraphInput` and the React wrapper share a pointer controller. Graph-owned touch supports one-finger drag/pan, anchored two-finger pinch,
 safe pointer-count transitions and optional long press. Page-owned touch leaves
 scroll/browser pinch to the page. Nested forms and HTML-layer UI retain pointer
 and wheel ownership. Physical-device touch validation remains a separate gate.
@@ -82,7 +83,7 @@ results, viewport math, and app-owned pointer workflows. The optional
 `attachGraphInput` binding wires DOM input for vanilla applications. Neither
 the helpers nor the binding require React or render UI overlays.
 
-## State Helpers
+## State helpers
 
 Current helpers include:
 
@@ -101,7 +102,7 @@ These helpers return immutable state or payload objects. Most update helpers
 return `{ state, previousState, changed }`, allowing integrations to skip redraw
 work when nothing changed.
 
-## Vanilla DOM Binding
+## Vanilla DOM binding
 
 ```ts
 import { attachGraphInput } from '@graphspotlight/interactions'
@@ -142,7 +143,7 @@ When enabled without a speed override, its maximum is 720 CSS pixels per second.
 See the dependency explorer for searchable DOM alternatives to canvas selection,
 neighbor details, filters, layout switching, and keyboard viewport controls.
 
-## App-Owned Listener Flow
+## Wire your own listeners {#app-owned-listener-flow}
 
 Vanilla integrations usually follow this pattern:
 
@@ -155,20 +156,22 @@ Vanilla integrations usually follow this pattern:
 The vanilla interaction example covers hover, click selection, dragging,
 context menus, tooltips, and app-owned status/menu UI.
 
-## Selection And Drag
+## Selection and drag
 
 Selection state stores selected node IDs and selected edge IDs separately.
 Node dragging tracks one active node, pointer ID, start/current screen points,
 current node position, and zoom-aware world delta. Applying a drag uses
 `GraphStore.updateNodePosition`.
 
-## Lasso Selection
+## Lasso selection
 
 Lasso state tracks rectangle or polygon geometry in screen and world space.
 `nodeIdsInLasso` identifies nodes in the lasso and `applyLassoSelection`
-composes the result with selection state. Edge lasso behavior is deferred.
+composes the result with selection state. These helpers select nodes. To include
+edges, use the pointer controller's region selection with
+`edges: 'both-endpoints'`.
 
-## Context Menus
+## Context menus
 
 `contextMenuEventFromPick` creates node, edge, or canvas menu intent payloads
 with screen point, world point, viewport, and trigger source. Apps own the menu
@@ -284,9 +287,9 @@ the `anchor` when geometry is unavailable.
 
 Tooltip content should not be the only way to access critical graph
 information. See `accessibility-and-input.md` for the current accessibility and
-input-mode quality bar.
+input-mode checklist.
 
-## Current Boundary
+## What the package does not cover
 
 The package intentionally stops before global shortcuts, action registries,
 plugin lifecycles, undo/redo, command palettes, and framework-specific event

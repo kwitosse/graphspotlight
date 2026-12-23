@@ -158,7 +158,7 @@ test('React cards measure real content, preserve input/zoom state and export can
   await expect(note).toHaveValue('app-only draft')
   await page.setViewportSize({ width: 850, height: 850 })
   const exportButton = page.getByRole('button', {
-    name: 'Export fallback bitmap'
+    name: 'Export PNG without cards'
   })
   // Resizing can move a card under the pointer. Let it return to its neutral
   // bounds after moving the pointer to the export control.
@@ -256,7 +256,7 @@ test('filter/remount/reused IDs and offscreen virtualization release React roots
   await expect(card(page, 'api').getByRole('textbox')).toHaveValue('')
   await expect.poll(() => aligned(page, 'api')).toBeLessThan(1)
   for (let index = 0; index < 3; index++) {
-    await page.getByRole('button', { name: 'Remount cards' }).click()
+    await page.getByRole('button', { name: 'Recreate cards' }).click()
     await expect(page.locator('[data-graphora-html-node]')).toHaveCount(2)
     await expect(card(page, 'api')).toBeVisible()
     await expect
@@ -283,7 +283,7 @@ test('vanilla cards share measurement, important-item LOD and size-aware layout 
 }) => {
   await page.goto('/react/html-nodes/')
   await expect(card(page, 'api')).toBeVisible()
-  await page.getByRole('button', { name: 'Use vanilla cards' }).click()
+  await page.getByRole('button', { name: 'Use plain HTML cards' }).click()
   await expect(card(page, 'api')).toBeVisible()
   await expect(
     page.getByRole('button', { name: 'Use React cards' })
@@ -325,7 +325,7 @@ test('exports two typed card projections and omits live DOM state', async ({
     await expect.poll(() => aligned(page, id)).toBeLessThan(1)
   }
   await card(page, 'api').getByRole('textbox').fill('only in the DOM')
-  await page.getByRole('button', { name: 'Export card artwork' }).click()
+  await page.getByRole('button', { name: 'Export PNG with cards' }).click()
   for (const id of ['card-png', 'card-svg'])
     await expect(page.locator('#' + id)).toHaveAttribute(
       'data-omitted',

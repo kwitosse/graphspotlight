@@ -62,6 +62,8 @@ function defineStories(meta, lines, filename, component, importLines = []) {
         literal(meta.title) +
         ', id: ' +
         literal(meta.id) +
+        // Keep generated contract checks addressable without listing them all.
+        (meta.tags ? ', tags: ' + literal(meta.tags) : '') +
         ' }',
       ...lines,
       ''
@@ -120,19 +122,15 @@ assert.deepEqual(
   'Every demo needs one set of catalog copy'
 )
 assert.equal(
-  new Set(Object.values(demoCopy).map(({ title }) => title)).size,
+  new Set(demoSource.map(({ title }) => title)).size,
   demoSource.length,
   'Demo titles must distinguish sibling examples'
 )
 for (const demo of demoSource) {
   const discovery = taskByDemo.get(demo.id)
   assert.ok(discovery, 'Missing discovery task for ' + demo.id)
-  const {
-    title,
-    description,
-    prompt,
-    aliases: searchAliases
-  } = demoCopy[demo.id]
+  const { title, description } = demo
+  const { prompt, aliases: searchAliases } = demoCopy[demo.id]
   assert.ok(
     [title, description, prompt].every(
       (value) => typeof value === 'string' && value.trim()
@@ -165,8 +163,6 @@ for (const demo of demoSource) {
       demo.section,
       demo.id,
       ...demo.features,
-      demo.title,
-      demo.description,
       demo.prompt,
       prompt,
       aliases[demo.id],
@@ -276,7 +272,8 @@ for (const [name, task] of Object.entries(reviewedFixtures)) {
   const fixture = readCases(relative, source, publicEntries)
   const meta = {
     title: 'API reference/Contract checks/' + name.replaceAll('-', ' '),
-    id: 'contract-' + name
+    id: 'contract-' + name,
+    tags: ['!dev']
   }
   write(name + '.cases.ts', fixture.module)
   const definitions = fixture.cases.map(
@@ -336,24 +333,24 @@ const recipes = [
   [
     'validate-and-serialize-graph',
     'data',
-    'Validate and serialize graph JSON',
-    'Edit JSON, inspect validation issues and serialize a normalized snapshot.',
+    'Validate graph JSON',
+    'Check a graph file, see what is wrong with it and save a clean version.',
     'graph-json',
     'JSON validation data input serialization duplicate IDs'
   ],
   [
     'browser-worker-layout',
     'layout',
-    'Compare Worker and CPU force layout',
-    'Arrange the same seeded graph on a browser Worker and on the CPU.',
+    'Compare worker and main-thread layouts',
+    'Run the same layout in a worker and on the main thread and compare the result.',
     'worker-layout',
     'worker cancellation force layout seed'
   ],
   [
     'web-gl-fallback',
     'scale',
-    'Render with WebGL and Canvas fallback',
-    'Read the painting backend and reproduce the Canvas fallback.',
+    'Use WebGL with a Canvas fallback',
+    'See which renderer is active and what happens when WebGL is not available.',
     'webgl-renderer',
     'GPU WebGL2 Canvas fallback large graph'
   ]
@@ -400,10 +397,11 @@ targets.push({
     id: 'fuzzy-search--find-by-label',
     kind: 'recipe',
     task: 'explore',
-    title: 'Find graph items with a typo',
+    title: 'Search with typos',
     description:
-      'Tab through exact node and edge matches before one-edit label matches, with duplicate labels and parallel links identified by source ID.',
-    search: 'search fuzzy typo keyboard label exact parallel edges identity',
+      'Find nodes and connections by name even when the search term has a typo.',
+    search:
+      'search fuzzy typo keyboard label exact parallel edges identity graph items despite',
     test: 'fuzzy-search.spec.ts#fuzzy-search'
   })
 })
@@ -412,8 +410,8 @@ const spatial = claim({
   id: 'spatial-react--controlled-selection',
   kind: 'recipe',
   task: 'layout',
-  title: 'Control selection in a spatial React graph',
-  description: 'Read back the React selection from the spatial renderer.',
+  title: 'Select nodes in a 3D view with React',
+  description: 'Keep the selection of a 3D graph in React state.',
   search: 'React binding spatial 3D controlled selection XYZ',
   test: 'catalog.spec.ts#public-api-playgrounds'
 })
@@ -430,11 +428,11 @@ targets.push({
     id: 'two-sheet-print--follow-across-sheets',
     kind: 'recipe',
     task: 'integration',
-    title: 'Follow a connection across two printed sheets',
+    title: 'Print a graph across two sheets',
     description:
-      'Print adjacent SVG viewports at fixed scale with reciprocal source-edge references at the cut.',
+      'Split a large graph over two pages and mark where each connection continues.',
     search:
-      'print paper PDF pages fixed scale continuation edge ID viewport tiling',
+      'print paper PDF pages fixed scale continuation edge ID viewport tiling follow printed',
     test: 'two-sheet-print.spec.ts#two-sheet-print'
   })
 })
@@ -442,10 +440,11 @@ const headless = claim({
   id: 'headless-export--validate-before-launching',
   kind: 'recipe',
   task: 'integration',
-  title: 'Validate a Node.js export request before launch',
+  title: 'Check a Node.js export before running it',
   description:
-    'Compare the results from the Node.js export package for invalid and cancelled inputs.',
-  search: 'node chromium export validation limits abort offline PDF SVG PNG',
+    'See how the Node.js exporter reports invalid graph data and a cancelled run.',
+  search:
+    'node chromium export validation limits abort offline PDF SVG PNG validate request launch',
   test: 'catalog.spec.ts#public-api-playgrounds'
 })
 targets.push({
@@ -462,7 +461,7 @@ targets.push({
     task: 'integration',
     title: 'Export PNG, SVG and PDF from Node.js',
     description:
-      'Run a bounded selection export in a real installed Node.js consumer with a local Chromium executable and inspect result metadata.',
+      'Export selected nodes to image, vector and print files without opening a browser window.',
     search:
       'node export headless chromium image png svg pdf paper metadata phases offline',
     test: 'storybook:consumer:check#headless-formats'
@@ -472,10 +471,10 @@ const forceFallback = claim({
   id: 'force-fallback--gpu-node-budget',
   kind: 'recipe',
   task: 'scale',
-  title: 'Choose a fallback for the GPU force layout',
+  title: 'Fall back when the GPU limit is reached',
   description:
-    'Compare CPU placement and an explicit error once the GPU node budget is reached.',
-  search: 'WebGL GPU force layout SDK maxNodes fallback CPU',
+    'Switch to the CPU or report an error when a graph is too large for the GPU limit.',
+  search: 'WebGL GPU force layout SDK maxNodes fallback CPU choose',
   test: 'catalog.spec.ts#public-api-playgrounds'
 })
 targets.push({
@@ -486,13 +485,13 @@ targets.push({
 for (const [format, title, description] of [
   [
     'graphml',
-    'Roundtrip typed GraphML data',
-    'Read exact integer values, schema defaults and mixed directions with a bounded parser.'
+    'Import and re-export GraphML',
+    'Read a GraphML file, check its data and export it again.'
   ],
   [
     'gexf',
-    'Roundtrip static GEXF metadata',
-    'Inspect generated edge IDs, typed data and exchange-only edge metadata.'
+    'Import and re-export GEXF',
+    'Read a GEXF file, check its data and export it again.'
   ]
 ]) {
   const story = claim({
@@ -520,11 +519,10 @@ targets.push({
     id: 'xml-exchange--graphml-compounds',
     kind: 'recipe',
     task: 'integration',
-    title: 'Inspect GraphML groups and ports',
-    description:
-      'Inspect atomic rejection of nested group IDs and directed port edges in the flat GraphML adapter.',
+    title: 'See which GraphML files are rejected',
+    description: 'See the error for a file with nested groups and ports.',
     search:
-      'GraphML compound graph nested group hierarchy ports atomic failure',
+      'GraphML compound graph nested group hierarchy ports atomic failure inspect rejection',
     test: 'catalog.spec.ts#graphml-compounds',
     links: ['../docs/guides/graphml-exchange.html#groups-and-ports']
   })
@@ -533,11 +531,10 @@ const xmlBudgets = claim({
   id: 'xml-budgets--compare-input-limits',
   kind: 'recipe',
   task: 'integration',
-  title: 'Compare GraphML and GEXF input limits',
-  description:
-    'Lower each parser budget and compare the terminal diagnostic and truncation between the two SDK adapters.',
+  title: 'Limit GraphML and GEXF imports',
+  description: 'Set limits for large files and compare the error messages.',
   search:
-    'XML GraphML GEXF parser limits budgets diagnostics maxBytes maxElements',
+    'XML GraphML GEXF parser limits budgets diagnostics maxBytes maxElements input',
   test: 'catalog.spec.ts#xml-input-budgets',
   links: [
     '../docs/guides/graphml-exchange.html',
@@ -553,10 +550,10 @@ const csvDiagnostics = claim({
   id: 'csv-diagnostics--inspect-import',
   kind: 'recipe',
   task: 'integration',
-  title: 'Inspect CSV edge import and diagnostics',
-  description:
-    'Inspect edge direction, retained scalar columns, and row-level validation for CSV graph import.',
-  search: 'CSV columns edge directions physical line INVALID_EDGE CSV_SYNTAX',
+  title: 'Import edges from CSV',
+  description: 'Turn CSV rows into connections and see which rows have errors.',
+  search:
+    'CSV columns edge directions physical line INVALID_EDGE CSV_SYNTAX inspect diagnostics',
   test: 'catalog.spec.ts#csv-import-diagnostics'
 })
 targets.push({
@@ -566,9 +563,9 @@ targets.push({
     id: 'csv-export--export-tables',
     kind: 'recipe',
     task: 'integration',
-    title: 'Export source or visible graph to CSV',
+    title: 'Export a graph to CSV',
     description:
-      'Filter a graph, choose the export scope, then export and reimport the node and edge CSV tables.',
+      'Export all or only the visible nodes and edges as CSV and import them again.',
     search: 'CSV export roundtrip source filtered view delimiter spreadsheet',
     test: 'csv-export.spec.ts#csv-export',
     links: ['../docs/guides/csv-import.html#export-two-csv-tables']
@@ -586,10 +583,11 @@ targets.push({
     id: 'csv-diagnostics--table-options',
     kind: 'recipe',
     task: 'integration',
-    title: 'Compare CSV delimiter and parser limits',
+    title: 'Set CSV separators and limits',
     description:
-      'Apply delimiter, input size, row, column and diagnostic limits to CSV tables.',
-    search: 'csv delimiter maxCharacters maxRows maxColumns maxIssues',
+      'Read files with other separators and limit their size, rows and columns.',
+    search:
+      'csv delimiter maxCharacters maxRows maxColumns maxIssues compare parser',
     test: 'catalog.spec.ts#exchange-configuration'
   })
 })
@@ -600,11 +598,11 @@ targets.push({
     id: 'exchange-package-metadata--compare-exports',
     kind: 'recipe',
     task: 'integration',
-    title: 'Read metadata exported by the exchange adapters',
+    title: 'Read adapter package details',
     description:
-      'Read the installed package names, areas and declared dependencies from the public adapter modules.',
+      'Look up the names and dependencies of the import and export packages.',
     search:
-      'package name dependencies exchange adapters CSV GraphML GEXF Graphology',
+      'package name dependencies exchange adapters CSV GraphML GEXF Graphology metadata exported',
     test: 'catalog.spec.ts#exchange-configuration'
   })
 })
@@ -615,11 +613,11 @@ targets.push({
     id: 'graphology-contracts--walk-through',
     kind: 'recipe',
     task: 'integration',
-    title: 'Map, adopt and export a Graphology snapshot',
+    title: 'Exchange data with Graphology',
     description:
-      'Map Graphology attributes, inspect versioned pull results, and reimport a detached export into Graphology.',
+      'Convert between Graphology and GraphSpotlight in both directions.',
     search:
-      'Graphology map node edge attributes snapshots export pull bridge detached rejection',
+      'Graphology map node edge attributes snapshots export pull bridge detached rejection adopt round-trip',
     test: 'catalog.spec.ts#graphology-mapping-pull-export'
   })
 })
@@ -630,11 +628,11 @@ targets.push({
     id: 'spatial-react--controlled-camera',
     kind: 'recipe',
     task: 'layout',
-    title: 'Inspect spatial camera, styling and wheel policy',
+    title: 'Control the 3D camera',
     description:
-      'Read the initial and controlled camera, render custom Canvas styles and compare plain and modifier wheel events.',
+      'Set the camera angle, style the nodes and choose how the mouse wheel zooms.',
     search:
-      'Spatial React camera props yaw wheel with-modifier theme nodeRadius nodeColor',
+      'Spatial React camera props yaw wheel with-modifier theme nodeRadius nodeColor inspect styling policy',
     test: 'catalog.spec.ts#spatial-camera-and-canvas'
   })
 })
@@ -645,11 +643,11 @@ targets.push({
     id: 'overview-layers--density-and-minimap',
     kind: 'recipe',
     task: 'scale',
-    title: 'Inspect density cells and navigate a minimap',
+    title: 'Combine a minimap with a density layer',
     description:
-      'Draw capped and weighted density cells, compare activation thresholds, and steer the graph through a mounted minimap.',
+      'Move around with a minimap and see where many nodes sit close together.',
     search:
-      'density cell opacity color ramp graph size minimap keyboard viewport bounds padding corner',
+      'density cell opacity color ramp graph size minimap keyboard viewport bounds padding corner inspect cells navigate',
     test: 'catalog.spec.ts#density-and-minimap'
   })
 })
@@ -662,7 +660,7 @@ targets.push({
     task: 'explore',
     title: 'Compare Waterpipe and flow bands',
     description:
-      'Compare pipe utilization with volume-proportional bands on one balanced network, and inspect or export the same selected source link.',
+      'Show the same flow as a filled pipe and as a band whose width follows the volume.',
     search:
       'Sankey flow width band measured volume waterpipe percentage capacity source id selection export Mengentreue',
     test: 'flow-band-comparison.spec.ts#flow-band-comparison'
@@ -675,9 +673,9 @@ targets.push({
     id: 'service-analysis--paths-flow-and-change',
     kind: 'recipe',
     task: 'explore',
-    title: 'Compare weighted routes, capacity and source changes',
+    title: 'Compare routes and capacity',
     description:
-      'Compare loopless routes and capacity cuts, apply work budgets, and see which source records were replaced.',
+      'Compare alternative routes, find the bottleneck and see what a data update replaced.',
     search:
       'network weighted routes path search capacity flow minimum cut source changes adjacency indexes',
     test: 'catalog.spec.ts#service-network-analysis'
@@ -690,11 +688,11 @@ targets.push({
     id: 'critical-path--reschedule-activities',
     kind: 'recipe',
     task: 'explore',
-    title: 'Shorten an activity and compare critical paths',
+    title: 'Find the critical path',
     description:
-      'Change a review duration and compare earliest and latest activity times, total slack and tied critical paths.',
+      'Change how long a task takes and see which tasks decide the finish date.',
     search:
-      'critical path CPM DAG activity duration schedule slack time buffer earliest latest finish dependencies',
+      'critical path CPM DAG activity duration schedule slack time buffer earliest latest finish dependencies shorten compare paths',
     test: 'critical-path.spec.ts#critical-path'
   })
 })
@@ -714,7 +712,7 @@ targets.push({
     task: 'explore',
     title: 'Edit a proofing schedule',
     description:
-      'Change one review dependency and inspect the dated jobs, team lanes, critical path and rejected cycle.',
+      'Change one dependency and see the new dates, lanes and critical path.',
     search:
       'dependency schedule calendar team lane workday slack predecessor critical path finish to start',
     test: 'dependency-schedule.spec.ts#dependency-schedule'
@@ -727,11 +725,11 @@ targets.push({
     id: 'proof-decision--follow-checklist-outcome',
     kind: 'recipe',
     task: 'integration',
-    title: 'Follow a proof checklist outcome',
+    title: 'Follow a yes-or-no decision',
     description:
-      'Switch one host-owned checklist input. Follow the labeled outcome and download the two directed branches as SVG.',
+      'Switch one answer, follow the matching branch and download the diagram as SVG.',
     search:
-      'diagram profile decision tree flowchart checklist gate outcome branching directed SVG keyboard',
+      'diagram profile decision tree flowchart checklist gate outcome branching directed SVG keyboard proof',
     test: 'proof-decision.spec.ts#proof-decision',
     links: ['../docs/guides/diagram-profiles.html']
   })
@@ -743,11 +741,10 @@ targets.push({
     id: 'mandatory-intermediates--find-shared-transfer',
     kind: 'recipe',
     task: 'explore',
-    title: 'Find the intermediate nodes every route visits',
-    description:
-      'Compare directed routes through a transfer hub, add a bypass, and inspect how filtering affects the result.',
+    title: 'Find nodes that every route needs',
+    description: 'Find a node that no route can avoid, then add a bypass.',
     search:
-      'mandatory intermediate directed path dominators transfer hub bypass filters source visible work limit',
+      'mandatory intermediate directed path dominators transfer hub bypass filters source visible work limit visits required',
     test: 'mandatory-intermediates.spec.ts#mandatory-intermediates'
   })
 })
@@ -758,9 +755,9 @@ targets.push({
     id: 'k-core--compare-layers',
     kind: 'recipe',
     task: 'explore',
-    title: 'Switch between k-cores of a service network',
+    title: 'Find the k-core of a network',
     description:
-      'Choose a minimum core number, inspect the remaining connections, and read the core number beside each service.',
+      'Choose a minimum number of neighbors and see which services remain.',
     search:
       'k-core coreness shell layers degree pruning undirected neighbors Kern Rand',
     test: 'k-core.spec.ts#k-core'
@@ -773,11 +770,11 @@ targets.push({
     id: 'community-comparison--compare-boundaries',
     kind: 'recipe',
     task: 'explore',
-    title: 'Compare community boundaries',
+    title: 'Compare two ways to find communities',
     description:
-      'Compare seeded label votes with a strong-link cutoff, inspect group membership and measure quality on the same input.',
+      'Group services by an algorithm or by strong links and compare the result.',
     search:
-      'community clustering label propagation seed resolution modularity weak connectivity bound capacity Gewicht Granularität',
+      'community clustering label propagation seed resolution modularity weak connectivity bound capacity Gewicht Granularität boundaries',
     test: 'community-comparison.spec.ts#community-comparison'
   })
 })
@@ -788,9 +785,9 @@ targets.push({
     id: 'waterpipe-capacity--move-the-bottleneck',
     kind: 'recipe',
     task: 'explore',
-    title: 'Change link capacity and see the bottleneck',
+    title: 'Find the capacity bottleneck',
     description:
-      'Adjust a directed link with a slider and see maximum flow and minimum cut update in a fixed Waterpipe graph.',
+      'Change the capacity of a link and see the maximum flow and the bottleneck.',
     search:
       'waterpipe bottleneck kapazitätsengpass capacity maximum flow minimum cut',
     test: 'waterpipe-capacity.spec.ts#waterpipe-capacity'
@@ -802,9 +799,9 @@ const networkOutage = claim({
   task: 'explore',
   title: 'Reroute a depot trip',
   description:
-    'Disable a link in a sample depot network. GraphSpotlight draws the graph and computes reachability, shortest travel time and maximum flow to one destination.',
+    'Disable a link and see the fastest remaining route and how much traffic can get through.',
   search:
-    'network outage simulate network outages ausfall links reachability weighted shortest path travel time maximum flow throughput capacity what-if keyboard React',
+    'network outage simulate network outages ausfall links reachability weighted shortest path travel time maximum flow throughput capacity what-if keyboard React around',
   test: 'network-outage.spec.ts#network-outage'
 })
 for (const relative of ['network-outage.tsx', 'network-outage-model.ts'])
@@ -822,7 +819,7 @@ targets.push({
     task: 'explore',
     title: 'Plan the lowest-cost shipment',
     description:
-      'Balance depot supply and store demand across priced lanes, compare maximum throughput, and inspect infeasible and work-limited outcomes.',
+      'Send goods from depots to stores at the lowest cost and see when no plan is possible.',
     search:
       'minimum cost transport min cost flow capacity supply demand transshipment integer cents work limit cut Stückkosten',
     test: 'min-cost-transport.spec.ts#min-cost-transport'
@@ -835,11 +832,11 @@ targets.push({
     id: 'world-sized-marks--compare-units',
     kind: 'recipe',
     task: 'visuals',
-    title: 'Compare world sizes and CSS pixels',
+    title: 'Scale marks with zoom or keep their size',
     description:
-      'Zoom a graph to compare bounded world-sized labels and native edge strokes with CSS-pixel sizing.',
+      'Compare labels and lines that grow with the zoom with ones that keep their size on screen.',
     search:
-      'world units zoom font label border native edge width screen pixels',
+      'world units zoom font label border native edge width screen pixels sizes css',
     test: 'world-sized-marks.spec.ts#compare-units'
   })
 })
@@ -850,10 +847,10 @@ targets.push({
     id: 'native-world-strokes--compare-renderers',
     kind: 'recipe',
     task: 'visuals',
-    title: 'Compare native stroke widths on Canvas and WebGL',
-    description:
-      'Zoom native edge strokes and Canvas interaction outlines, and trigger the Canvas fallback with a dashed edge.',
-    search: 'native world stroke WebGL Canvas fallback interaction outline',
+    title: 'Compare line widths in Canvas and WebGL',
+    description: 'Zoom in and compare how both renderers draw line widths.',
+    search:
+      'native world stroke WebGL Canvas fallback interaction outline strokes',
     test: 'native-world-strokes.spec.ts#compare-renderers'
   })
 })
@@ -864,11 +861,11 @@ targets.push({
     id: 'edge-label-orientation--path-midpoint',
     kind: 'recipe',
     task: 'visuals',
-    title: 'Follow a dependency edge',
+    title: 'Rotate labels along edges',
     description:
-      'Toggle a centered dependency label between horizontal and upright per-label path alignment.',
+      'Switch an edge label between horizontal and aligned with its edge.',
     search:
-      'edge labels rotation orientation path midpoint tangent pathLabelOverlap backgroundStrokeWidth border',
+      'edge labels rotation orientation path midpoint tangent pathLabelOverlap backgroundStrokeWidth border follow dependency',
     test: 'edge-label-orientation.spec.ts#path-midpoint'
   })
 })
@@ -879,10 +876,11 @@ targets.push({
     id: 'runtime-interaction-styles--switch-palette',
     kind: 'recipe',
     task: 'visuals',
-    title: 'Switch an active interaction palette',
+    title: 'Change hover and selection colors',
     description:
-      'Merge, replace and restore the palette on a mounted graph with selection, hover and highlights.',
-    search: 'runtime theme interaction selection hover highlight label colors',
+      'Change the colors for hover, selection and highlights while the graph is running.',
+    search:
+      'runtime theme interaction selection hover highlight label colors switch active palette',
     test: 'runtime-interaction-styles.spec.ts#switch-palette'
   })
 })
@@ -893,11 +891,11 @@ targets.push({
     id: 'edge-presentation--crossings-and-markers',
     kind: 'recipe',
     task: 'visuals',
-    title: 'Inspect edge crossings, markers and label anchors',
+    title: 'Show edge crossings and arrowheads',
     description:
-      'Draw crossing bridges in a real Canvas and compare path, marker, label anchor and budget diagnostics.',
+      'See how bridges, arrowheads and labels are drawn where two edges cross.',
     search:
-      'renderer crossings edge markers dashed line SVG labels overlay bridge geometry',
+      'renderer crossings edge markers dashed line SVG labels overlay bridge geometry inspect anchors',
     test: 'catalog.spec.ts#edge-presentation'
   })
 })
@@ -908,11 +906,11 @@ targets.push({
     id: 'camera-region--bound-camera-and-pick',
     kind: 'recipe',
     task: 'edit',
-    title: 'Constrain the camera and select a bounded region',
+    title: 'Limit the camera and select an area',
     description:
-      'Drive a real camera and select nodes by visible geometry with a bounded, pointer-transparent overlay.',
+      'Stop users from moving too far and select nodes with a rectangle.',
     search:
-      'camera viewport pan extent bounds region selection overlay lasso fit escape',
+      'camera viewport pan extent bounds region selection overlay lasso fit escape constrain bounded',
     test: 'catalog.spec.ts#camera-region'
   })
 })
@@ -923,11 +921,11 @@ targets.push({
     id: 'spatial-node-navigation--explore-by-position',
     kind: 'recipe',
     task: 'explore',
-    title: 'Explore nodes by position',
+    title: 'Move between nodes with arrow keys',
     description:
-      'Move focus among visible node centers with the arrow keys. Compare the spatial route with the native searchable list and independent selection.',
+      'Move the focus to the next visible node with the arrow keys, or use the list.',
     search:
-      'keyboard spatial directional nearest visible node focus filter move selection graph companion',
+      'keyboard spatial directional nearest visible node focus filter move selection graph companion explore position',
     test: 'spatial-node-navigation.spec.ts#explore-by-position'
   })
 })
@@ -938,11 +936,11 @@ targets.push({
     id: 'offscreen-neighborhood--follow-neighbor',
     kind: 'recipe',
     task: 'edit',
-    title: 'Follow an offscreen neighbor',
+    title: 'Jump to neighbors outside the view',
     description:
-      'Discover direct neighbors beyond the current view and bring one into frame at the same zoom.',
+      'Show hints for connected nodes outside the view and jump to one of them.',
     search:
-      'offscreen neighbor viewport edge hint keyboard disclosure canvas projection pan zoom parallel edges',
+      'offscreen neighbor viewport edge hint keyboard disclosure canvas projection pan zoom parallel edges follow',
     test: 'offscreen-neighborhood.spec.ts#offscreen-neighborhood'
   })
 })
@@ -955,9 +953,9 @@ targets.push({
     task: 'layout',
     title: 'See how layouts handle edits and limits',
     description:
-      'Compare layout defaults, geometry reports, fixed positions, budget rejection and simulation diagnostics.',
+      'Compare three layouts and see what happens when you edit a node or a layout fails.',
     search:
-      'force grid hierarchical local insertion overlap repair simulation budgets diagnostics provenance',
+      'force grid hierarchical local insertion overlap repair simulation budgets diagnostics provenance inspect',
     test: 'catalog.spec.ts#layout-workbench'
   })
 })
@@ -968,11 +966,11 @@ targets.push({
     id: 'layout-workbench--compare-placement-variants',
     kind: 'recipe',
     task: 'layout',
-    title: 'Compare ranks, roots and groups on one service graph',
+    title: 'Compare hierarchy and tree options',
     description:
-      'Inspect stable measured positions for inferred or service-type ranks, explicit tree roots and directions, and subtree packing or group rings.',
+      'Compare settings for levels, roots, direction and group spacing.',
     search:
-      'layout workbench comparison matrix rank service type root direction subtree interval compact contour concentric groups',
+      'layout workbench comparison matrix rank service type root direction subtree interval compact contour concentric groups ranks graph',
     test: 'layout-placement-matrix.spec.ts#layout-placement-matrix'
   })
 })
@@ -980,11 +978,11 @@ const workerProtocol = claim({
   id: 'worker-protocol--ownership-and-wire',
   kind: 'recipe',
   task: 'layout',
-  title: 'Watch a layout request travel to a worker',
+  title: 'See what a layout worker receives',
   description:
-    'Inspect the public DTO, verify Worker cancellation, and compare shared and per-run Worker ownership.',
+    'See the data sent to a worker, cancel a run and share one worker.',
   search:
-    'layout Worker shared scoped incremental force protocol structured clone Worker DTO cancellation',
+    'layout Worker shared scoped incremental force protocol structured clone Worker DTO cancellation watch request travel trace',
   test: 'catalog.spec.ts#layout-worker-exchange'
 })
 for (const file of [
@@ -1005,11 +1003,11 @@ targets.push({
     id: 'layout-guidance--compare-shape-presets',
     kind: 'recipe',
     task: 'layout',
-    title: 'Compare force and shape presets',
+    title: 'Compare layouts on known shapes',
     description:
-      'Compare padded overlaps and drift for a star, a tree and a cycle starting from the same seeded positions.',
+      'Run three layouts on a star, a tree and a cycle and compare overlaps and movement.',
     search:
-      'layout guidance bounded force ticks radial star dependency tree concentric cycle overlap drift seed',
+      'layout guidance bounded force ticks radial star dependency tree concentric cycle overlap drift seed presets',
     test: 'layout-guidance.spec.ts#layout-guidance'
   })
 })
@@ -1017,10 +1015,10 @@ const elkArrangement = claim({
   id: 'elk-arrangement--inspect-exchange',
   kind: 'recipe',
   task: 'layout',
-  title: 'Inspect measured ELK graph and edge-route exchange',
-  description:
-    'Compare measured node-box requests and returned edge sections from a real ELK Worker, including unsupported requests.',
-  search: 'ELK measured boxes edge routing model order preflight Worker JSON',
+  title: 'See what ELK receives and returns',
+  description: 'Compare the request sent to ELK with the edges it returns.',
+  search:
+    'ELK measured boxes edge routing model order preflight Worker JSON inspect graph edge-route exchange routes',
   test: 'catalog.spec.ts#measured-elk'
 })
 targets.push({
@@ -1030,9 +1028,9 @@ targets.push({
     id: 'orthogonal-trunk--inspect-original-edges',
     kind: 'recipe',
     task: 'layout',
-    title: 'Share an orthogonal trunk and keep original edges',
+    title: 'Merge parallel edges into one trunk',
     description:
-      'Route two original edges over a checked common span, select individual branches, and compare blocked-trunk fallback and exports.',
+      'Draw two edges as one shared line while each stays selectable.',
     search:
       'orthogonal obstacle router common trunk backbone branch original edges picking export parallel direction ports',
     test: 'orthogonal-trunk.spec.ts#orthogonal-trunk',
@@ -1053,11 +1051,11 @@ targets.push({
     id: 'hidden-relay-bridges--trace-original-transfers',
     kind: 'recipe',
     task: 'explore',
-    title: 'Trace a hidden relay',
+    title: 'Keep connections through hidden nodes',
     description:
-      'Hide transfer relays, inspect the original directed witness and restore its intermediate nodes.',
+      'Hide nodes and show dashed links where a connection still exists behind them.',
     search:
-      'explicit filter virtual bridge hidden intermediate source edge ID shortest directed witness provenance parallel cycle',
+      'explicit filter virtual bridge hidden intermediate source edge ID shortest directed witness provenance parallel cycle trace relay',
     test: 'hidden-relay-bridges.spec.ts#hidden-relay-bridges'
   })
 })
@@ -1068,11 +1066,11 @@ targets.push({
     id: 'hierarchical-port-placement--compare-fixed-ports',
     kind: 'recipe',
     task: 'layout',
-    title: 'Place a pipeline by its ports',
+    title: 'Order nodes by their ports',
     description:
-      'Compare node-endpoint placement to fixed and alternative outlets with stable parallel edge endpoints and a rejected occupied outlet.',
+      'Sort nodes by the port they connect to so that edges cross less.',
     search:
-      'ELK worker hierarchical fixed position port placement swap ports alternative side parallel edges',
+      'ELK worker hierarchical fixed position port placement swap ports alternative side parallel edges pipeline',
     test: 'hierarchical-port-placement.spec.ts#hierarchical-port-placement',
     links: ['../docs/guides/hierarchical-port-placement.html']
   })
@@ -1084,9 +1082,9 @@ targets.push({
     id: 'semantic-publishing--inspect-provenance',
     kind: 'recipe',
     task: 'explore',
-    title: 'Trace a summary edge back to its source',
+    title: 'Trace a summary edge back to its links',
     description:
-      'Identify a shortest witness or each weighted contribution to parallel and collapsed-group traffic. Format or hide the group label, and verify that rejected replacements preserve the view.',
+      'Select a combined edge and list the original connections behind it.',
     search:
       'view projection edge aggregation source witness adjacency limits traffic collapsed groups label',
     test: 'catalog.spec.ts#semantic-publication'
@@ -1099,11 +1097,11 @@ targets.push({
     id: 'persistent-note-leader--follow-source',
     kind: 'recipe',
     task: 'edit',
-    title: 'Keep a note attached to its source relay',
+    title: 'Attach a note to a node',
     description:
-      'Save a note with its original source ID and follow its leader across drag, layout, zoom, filtering and export.',
+      'Keep a note linked to its node while you drag, zoom, filter or export.',
     search:
-      'persistent annotation source id plain text note leader drag saved filter Canvas PNG SVG cropped export',
+      'persistent annotation source id plain text note leader drag saved filter Canvas PNG SVG cropped export attached relay',
     test: 'persistent-note-leader.spec.ts#persistent-note-leader'
   })
 })
@@ -1114,24 +1112,24 @@ targets.push({
     id: 'annotation-ledger--edit-and-inspect',
     kind: 'recipe',
     task: 'edit',
-    title: 'Edit, restore and audit graph annotations',
+    title: 'Edit and restore annotations',
     description:
-      'Use the native editor and Canvas annotation layer, round-trip saved notes and inspect measured placements, rejected coordinates and observer failures.',
+      'Edit notes on nodes, edges or the background, then save and restore them.',
     search:
-      'annotation editor world anchor screen offset label text geometry committed observer warning saved notes',
+      'annotation editor world anchor screen offset label text geometry committed observer warning saved notes audit graph',
     test: 'catalog.spec.ts#annotation-ledger'
   })
 })
 for (const [id, title, description] of [
   [
     'distinguish-connections',
-    'Distinguish same-label connections',
-    'Distinguish same-label edges and names that match generated qualifiers, then focus and select an exact connection.'
+    'Tell apart connections with the same label',
+    'Find and select the right connection when several share a label.'
   ],
   [
     'page-results',
-    'Page through graph results',
-    'Compare the full native lists with pages of 25 rows, search for the last link, and repeatedly remove the tail of the graph.'
+    'Page through a long result list',
+    'Browse 1,000 nodes in pages of 25 and search the whole list.'
   ]
 ]) {
   targets.push({
@@ -1156,11 +1154,11 @@ targets.push({
     id: 'binding-lifecycle--compare-ownership',
     kind: 'recipe',
     task: 'integration',
-    title: 'Inspect React and Vue binding ownership',
+    title: 'Compare React and Vue lifecycles',
     description:
-      'Exercise React and Vue extension lifetimes, selector equality, mounted React edge overlays and Vue interaction policy.',
+      'See when React and Vue add, update and remove a graph extension.',
     search:
-      'react vue composable hook extension selector equality ownership react edge overlay vue input options',
+      'react vue composable hook extension selector equality ownership react edge overlay vue input options inspect binding',
     test: 'catalog.spec.ts#binding-lifecycle'
   })
 })
@@ -1171,11 +1169,10 @@ targets.push({
     id: 'palette-history--edit-with-keyboard',
     kind: 'recipe',
     task: 'edit',
-    title: 'Add services from a palette and undo safely',
-    description:
-      'Add a service by keyboard or pointer, snap its position in the node factory, inspect node dimensions and undo through the public history binding.',
+    title: 'Add nodes from a palette and undo',
+    description: 'Add nodes with the mouse or the keyboard and undo each step.',
     search:
-      'node palette history keyboard undo redo editing placement pointer label hit geometry',
+      'node palette history keyboard undo redo editing placement pointer label hit geometry services safely',
     test: 'catalog.spec.ts#palette-history'
   })
 })
@@ -1186,11 +1183,10 @@ targets.push({
     id: 'geo-preflight--check-map-configuration',
     kind: 'recipe',
     task: 'integration',
-    title: 'Check which locations can appear on a map',
-    description:
-      'Resolve explicit WGS84 anchors, inspect Mercator exclusions and reject invalid cluster configuration before acquiring host resources.',
+    title: 'Check which locations a map can show',
+    description: 'Check coordinates and settings before the map loads.',
     search:
-      'maplibre geographic anchors options errors projection Mercator clustering resources limits',
+      'maplibre geographic anchors options errors projection Mercator clustering resources limits appear data',
     test: 'catalog.spec.ts#geo-preflight'
   })
 })
@@ -1201,9 +1197,9 @@ targets.push({
     id: 'presentation-timeline--sample-and-export',
     kind: 'recipe',
     task: 'visuals',
-    title: 'Step through edge flow and native color transitions',
+    title: 'Animate edge flow and colors',
     description:
-      'Drive a real Canvas frame scheduler, inspect flow and color transition reports and export the current selection with explicit bitmap and SVG limits.',
+      'Step through moving dots and color changes, then export the selection.',
     search:
       'renderer edge flow style transitions native color paint scheduler viewport capture bitmap SVG budgets',
     test: 'catalog.spec.ts#presentation-timeline'
@@ -1216,11 +1212,11 @@ targets.push({
     id: 'layout-settings--compare-arrangements',
     kind: 'recipe',
     task: 'layout',
-    title: 'Compare layout settings on one graph',
+    title: 'Compare layout settings',
     description:
-      'Compare Grid, Circular, Hierarchical, Tree, Radial, Concentric and constrained DAG settings with real positions and diagnostics.',
+      'Change the settings of seven layouts and see how the positions change.',
     search:
-      'layouts grid center circular angle fixed radial metric tree rooted measured geometry rings rank components packing',
+      'layouts grid center circular angle fixed radial metric tree rooted measured geometry rings rank components packing graph',
     test: 'catalog.spec.ts#layout-settings'
   })
 })
@@ -1231,11 +1227,10 @@ targets.push({
     id: 'engine-journal--inspect-lifecycle',
     kind: 'recipe',
     task: 'scale',
-    title: 'See what happened during a graph update',
-    description:
-      'Inspect a bounded journal of real render, view and layout events, including cancellation, staleness and callback errors.',
+    title: 'Follow events during a graph update',
+    description: 'Read each event as a layout runs, fails or is cancelled.',
     search:
-      'engine lifecycle diagnostics timing retained report render scheduler layout cancel pending stale error',
+      'engine lifecycle diagnostics timing retained report render scheduler layout cancel pending stale error happened',
     test: 'catalog.spec.ts#engine-journal'
   })
 })
@@ -1246,11 +1241,11 @@ targets.push({
     id: 'spatial-survey--inspect-depth-and-export',
     kind: 'recipe',
     task: 'layout',
-    title: 'Compare measured spatial coordinates and named floors',
+    title: 'Place nodes by height or by floor',
     description:
-      'Compare coordinate provenance, layer exclusions, projection depth ordering, hit stacks and PNG export metadata through a mounted spatial renderer.',
+      'Place nodes by measured height or by named floor and see which are left out.',
     search:
-      'spatial 3d orthographic perspective coordinate floor layers picking ray export metadata',
+      'spatial 3d orthographic perspective coordinate floor layers picking ray export metadata compare coordinates floors',
     test: 'catalog.spec.ts#spatial-survey'
   })
 })
@@ -1261,11 +1256,11 @@ targets.push({
     id: 'service-records--inspect-updates',
     kind: 'recipe',
     task: 'data',
-    title: 'Reconcile service records and inspect graph events',
+    title: 'Update a graph from new records',
     description:
-      'Map business records, run graph reconciliation and store mutations, and inspect typed selectors, published event payloads and rejected data.',
+      'Update or replace graph data and see which records are rejected.',
     search:
-      'graph store raw records reconciliation upsert replace graph selectors event callbacks positional updates',
+      'graph store raw records reconciliation upsert replace graph selectors event callbacks positional updates reconcile service inspect events',
     test: 'catalog.spec.ts#service-records'
   })
 })
@@ -1276,9 +1271,9 @@ targets.push({
     id: 'structured-records--inspect-inputs',
     kind: 'recipe',
     task: 'data',
-    title: 'Convert trees and adjacency lists to graph records',
+    title: 'Convert trees and lists into a graph',
     description:
-      'Flatten a tree or adjacency list into stable graph records with nested groups and named ports. Inspect the field reported for a missing port.',
+      'Turn nested or linked records into nodes, edges, groups and ports.',
     search:
       'structured records tree adjacency nested groups port IDs deterministic input validation',
     test: 'structured-records.spec.ts#inspect-inputs'
@@ -1291,11 +1286,10 @@ targets.push({
     id: 'layout-stability--check-constraints',
     kind: 'recipe',
     task: 'layout',
-    title: 'Keep fixed nodes in place while routing edges',
-    description:
-      'Compare measured, bounded incremental positioning with a retained hierarchy and reused obstacle routes.',
+    title: 'Keep fixed nodes in place',
+    description: 'Add nodes and route edges without moving the ones you fixed.',
     search:
-      'stable incremental position drift layout limits hierarchy baseline rank obstacle route geometry',
+      'stable incremental position drift layout limits hierarchy baseline rank obstacle route geometry routing',
     test: 'catalog.spec.ts#layout-stability'
   })
 })
@@ -1306,11 +1300,10 @@ targets.push({
     id: 'geo-frame--pick-and-capture',
     kind: 'recipe',
     task: 'integration',
-    title: 'Pick and export a geographic graph frame',
-    description:
-      'Attach a real geographic adapter to a locally drawn Mercator host, pick a node, move the camera and export a bounded composite PNG.',
+    title: 'Select and export a graph on a map',
+    description: 'Select a node on a map, move the map and export both as PNG.',
     search:
-      'map adapter Mercator projection camera pick composite map PNG attribution raster readiness budgets',
+      'map adapter Mercator projection camera pick composite map PNG attribution raster readiness budgets geographic frame',
     test: 'catalog.spec.ts#geo-frame'
   })
 })
@@ -1322,21 +1315,22 @@ targets.push({
     task: 'explore',
     title: 'Trace an outage across map, time and log',
     description:
-      'Follow one source ID across a local map, UTC time window and native log. Keep selection while archived results arrive or the window changes.',
-    search: 'incident map UTC temporal window stale archive shared selection',
+      'Follow one incident across a map, a timeline and a log with a shared selection.',
+    search:
+      'incident map UTC temporal window stale archive shared selection views',
     test: 'incident-investigation.spec.ts#harbor-handover'
   })
 })
 for (const [id, title, description] of [
   [
     'open-locations',
-    'Open nearby and overlapping map locations',
-    'Open projected groups with a map click or a keyboard and choose a source location from a paginated list.'
+    'Open overlapping map locations',
+    'Open a cluster on the map and choose one of its locations from a list.'
   ],
   [
     'measure-fixture',
-    'Measure synthetic map location groups',
-    'Measure camera and overlay updates for 1,024 synthetic locations with 64 location groups.'
+    'Measure map clustering speed',
+    'Measure how long the map needs to update 1,024 locations.'
   ]
 ]) {
   targets.push({
@@ -1363,7 +1357,7 @@ targets.push({
     task: 'edit',
     title: 'Check which ports can connect',
     description:
-      'Drive the public connection editor with native controls and inspect port capacities, edit plans, protected edges and four native corners or eight Alpha.2 resize handles on an app-owned rectangle.',
+      'Connect nodes by their ports and see why a connection is refused.',
     search:
       'editing port capacity controller connection accessible keyboard programmatic read only handles history',
     test: 'catalog.spec.ts#connection-workbench'
@@ -1376,9 +1370,8 @@ targets.push({
     id: 'inline-node-labels--edit-visible-node',
     kind: 'recipe',
     task: 'edit',
-    title: 'Edit a label on the graph',
-    description:
-      'Edit a visible Canvas node label with a focused native input, preserve background zoom and handle concurrent host updates before saving.',
+    title: 'Rename a node on the graph',
+    description: 'Double-click a node and edit its name in place.',
     search:
       'inline node label rename F2 IME focus filter remove double click zoom host conflict store version',
     test: 'inline-node-labels.spec.ts#inline-node-labels'
@@ -1391,11 +1384,10 @@ targets.push({
     id: 'pointer-policy--inspect-gestures',
     kind: 'recipe',
     task: 'edit',
-    title: 'Inspect pointer capture, drag and region proposals',
-    description:
-      'Map native pointer events into the public controller, then inspect drag lifecycle, wheel and region policy, proposals and group limits.',
+    title: 'Drag, box-select and double-click',
+    description: 'Try the mouse gestures and see which event each one sends.',
     search:
-      'interactions native pointer input capture touch wheel drag callback group controlled region proposal',
+      'interactions native pointer input capture touch wheel drag callback group controlled region proposal inspect proposals',
     test: 'catalog.spec.ts#pointer-policy'
   })
 })
@@ -1406,11 +1398,11 @@ targets.push({
     id: 'port-callouts--inspect-port-callout',
     kind: 'recipe',
     task: 'visuals',
-    title: 'Inspect port markers and a viewport callout',
+    title: 'Add port markers and a callout',
     description:
-      'Anchor a directed link to model ports and compare native marker picking, a viewport leader label and Canvas and SVG exports.',
+      'Mark where an edge connects and add a label that keeps its size on screen.',
     search:
-      'ports arrow marker edge endpoint leader viewport callout bounds PNG SVG',
+      'ports arrow marker edge endpoint leader viewport callout bounds PNG SVG inspect callouts',
     test: 'port-callouts.spec.ts#port-callouts'
   })
 })
@@ -1421,11 +1413,11 @@ targets.push({
     id: 'portable-visuals--inspect-image-and-svg',
     kind: 'recipe',
     task: 'visuals',
-    title: 'Inspect image fallback, retry and safe SVG export',
+    title: 'Handle a missing node image',
     description:
-      'Decode and share local image assets, inspect the actual fallback and compare native SVG paint with embedded raster output.',
+      'Show a fallback when an image fails to load, retry it and export the result.',
     search:
-      'renderer image asset cache origin clean fallback PNG SVG primitives retry export budgets',
+      'renderer image asset cache origin clean fallback PNG SVG primitives retry export budgets inspect safe',
     test: 'catalog.spec.ts#portable-visuals'
   })
 })
@@ -1436,11 +1428,11 @@ targets.push({
     id: 'layout-presentation--layout-transaction',
     kind: 'recipe',
     task: 'layout',
-    title: 'Preview, apply and animate layout changes',
+    title: 'Preview and animate a layout change',
     description:
-      'Compare a rendered and pickable layout overlay with canonical coordinates, make and restore a commit, and replay layout and camera animations step by step with optional manual zoom and fit.',
+      'Preview a new layout, apply or restore it and step through the animation.',
     search:
-      'preview restore apply discard stale layout revision animation scheduler easing reduced motion camera viewport cancellation zoom fit continue layout',
+      'preview restore apply discard stale layout revision animation scheduler easing reduced motion camera viewport cancellation zoom fit continue layout changes layouts',
     test: 'layout-presentation.spec.ts#layout-presentation'
   })
 })
@@ -1451,11 +1443,10 @@ targets.push({
     id: 'webgl-inspection--inspect-surface',
     kind: 'recipe',
     task: 'visuals',
-    title: 'Inspect WebGL picking, fallback and export',
-    description:
-      'Compare Canvas and WebGL feature paths, inspect resolved selection styles and a dashed-frame fallback, and capture PNG and SVG through Canvas.',
+    title: 'Select and export with WebGL',
+    description: 'Select items in WebGL and export them as PNG or SVG.',
     search:
-      'renderer capability matrix webgl canvas managed images label fading label alpha selection color transitions edge dash fallback resize pickLabel PNG SVG geometry buffers',
+      'renderer capability matrix webgl canvas managed images label fading label alpha selection color transitions edge dash fallback resize pickLabel PNG SVG geometry buffers inspect picking',
     test: 'webgl-inspection.spec.ts#webgl-inspection'
   })
 })
@@ -1466,11 +1457,11 @@ targets.push({
     id: 'saved-service-view--restore-service-bookmark',
     kind: 'recipe',
     task: 'explore',
-    title: 'Save and restore service views with codecs',
+    title: 'Save and restore views',
     description:
-      'Serialize a protocol aggregate or a projected dependency path, restore the associated filter and selection, and diagnose an unmet codec or presentation failure.',
+      'Save a filter, selection and appearance as a bookmark and go back to it.',
     search:
-      'saved view bookmark JSON codec serialize restore filter projection edge aggregation presentation camera clamp',
+      'saved view bookmark JSON codec serialize restore filter projection edge aggregation presentation camera clamp service codecs',
     test: 'saved-service-view.spec.ts#saved-service-view'
   })
 })
@@ -1481,11 +1472,11 @@ targets.push({
     id: 'analysis-freshness--investigate-dependencies',
     kind: 'recipe',
     task: 'explore',
-    title: 'Track analysis results across filtering and edits',
+    title: 'See when analysis results are out of date',
     description:
-      'Compare visible- and source-scope investigations, inspect bounded cycle routes and query limits, and distinguish filter changes from an actual topology edit.',
+      'Compare results for the visible and full graph and see when an edit makes them outdated.',
     search:
-      'analytics investigate query budget source visible stale filtering weighted path cycle evidence closed routes reduction what if topology freshness',
+      'analytics investigate query budget source visible stale filtering weighted path cycle evidence closed routes reduction what if topology freshness track across edits after',
     test: 'analysis-freshness.spec.ts#analysis-freshness'
   })
 })
@@ -1496,11 +1487,11 @@ targets.push({
     id: 'node-microcharts--compare-workloads',
     kind: 'recipe',
     task: 'visuals',
-    title: 'Compare node workloads',
+    title: 'Show charts inside nodes',
     description:
-      'Display the same service data as segmented rings and bars, read exact values from native controls, and compare vector and bitmap export.',
+      'Draw small ring and bar charts in nodes and read their exact values.',
     search:
-      'node microchart ring bar workload share missing zero measured card node picking PNG SVG',
+      'node microchart ring bar workload share missing zero measured card node picking PNG SVG compare workloads',
     test: 'node-microcharts.spec.ts#node-microcharts',
     links: ['../docs/guides/node-microcharts.html']
   })
@@ -1512,9 +1503,9 @@ targets.push({
     id: 'node-signal--acknowledge-message',
     kind: 'recipe',
     task: 'visuals',
-    title: 'Acknowledge one message',
+    title: 'Flash a message on a node',
     description:
-      'Show one temporary pass-through contour with a static reduced-motion alternative, independent hover and selection, and explicit PNG and SVG omissions.',
+      'Show a short signal on a node without changing its hover or selection colors.',
     search:
       'temporary outline halo acknowledgement event reduced motion pass-through picking cancel dispose export',
     test: 'node-signal.spec.ts#node-signal',
@@ -1528,11 +1519,11 @@ targets.push({
     id: 'node-badge-actions--inspect-status',
     kind: 'recipe',
     task: 'visuals',
-    title: 'Inspect two statuses on a node',
+    title: 'Add clickable status badges',
     description:
-      'Activate independent alerts and checks on a Canvas card, filter or resize it and inspect the omitted HTML controls in PNG and SVG exports.',
+      'Show alerts and checks on a node that users can click or reach by keyboard.',
     search:
-      'badge status action tooltip HTML overlay Canvas keyboard pointer focus drag picking small card DPR zoom export',
+      'badge status action tooltip HTML overlay Canvas keyboard pointer focus drag picking small card DPR zoom export inspect two statuses activate',
     test: 'node-badge-actions.spec.ts#inspect-status'
   })
 })
@@ -1543,11 +1534,11 @@ targets.push({
     id: 'measured-node-cards--measure-and-dispose',
     kind: 'recipe',
     task: 'visuals',
-    title: 'See how HTML node cards are measured',
+    title: 'Measure HTML node cards',
     description:
-      'Resize and virtualize real HTML service cards over Canvas, retain measured geometry across zoom, and inspect cleanup and bitmap omission.',
+      'Use HTML cards as nodes and keep edges attached when a card changes size.',
     search:
-      'HTML node card resize observer cleanup invalidate content epoch DOM overlay viewport zoom Canvas fallback measurement ownership',
+      'HTML node card resize observer cleanup invalidate content epoch DOM overlay viewport zoom Canvas fallback measurement ownership measured',
     test: 'measured-node-cards.spec.ts#measured-cards'
   })
 })
@@ -1558,11 +1549,10 @@ targets.push({
     id: 'store-publications--replay-inventory',
     kind: 'recipe',
     task: 'data',
-    title: 'Watch inventory edits update the graph',
-    description:
-      'Construct a public store from business records, inspect typed mutation events and comparisons, place locally loaded neighbors, and pass indexed adjacency to a layout.',
+    title: 'Turn inventory changes into graph updates',
+    description: 'Build a graph from inventory records and follow each change.',
     search:
-      'graph store load clear node edge events records mapper normalized keys error neighbor request placement graph comparison layouts adjacency',
+      'graph store load clear node edge events records mapper normalized keys error neighbor request placement graph comparison layouts adjacency watch edits',
     test: 'store-publications.spec.ts#store-publications'
   })
 })
@@ -1573,9 +1563,9 @@ targets.push({
     id: 'scaled-edge-art--capture-custom-stroke',
     kind: 'recipe',
     task: 'visuals',
-    title: 'Scale a custom edge for detail and export',
+    title: 'Draw a custom edge at any zoom',
     description:
-      'Paint and pick a custom edge with detail hysteresis, invalidate a palette from the host, and compare fallback diagnostics at a fixed SVG and PNG scale.',
+      'Draw your own edge style with less detail when zoomed out, and export it.',
     search:
       'CanvasEdgeVisual simplified SVG path line width dynamic palette invalidate fallback export raster scale level of detail hysteresis',
     test: 'scaled-edge-art.spec.ts#scaled-edge-art'
@@ -1588,11 +1578,11 @@ targets.push({
     id: 'dom-source-ownership--handle-refresh',
     kind: 'recipe',
     task: 'edit',
-    title: 'Refresh a graph during DOM pointer capture',
+    title: 'Update data while a node is dragged',
     description:
-      'Retain a native node drag across a deferred data refresh and inspect focus, the overlay wheel policy, background zoom and cancelled pan.',
+      'Load new data during a drag without losing the node or the focus.',
     search:
-      'native DOM pointer ownership capture graph update defer preserve replace wheel overlay pinch focus double click zoom keyboard Escape',
+      'native DOM pointer ownership capture graph update defer preserve replace wheel overlay pinch focus double click zoom keyboard Escape refresh',
     test: 'dom-source-ownership.spec.ts#DOM-input-ownership'
   })
 })
@@ -1603,11 +1593,10 @@ targets.push({
     id: 'group-membership-edit--move-one-service',
     kind: 'recipe',
     task: 'edit',
-    title: 'Move one service between groups',
-    description:
-      'Use a native group list to move one original service, cancel a draft, and undo or redo the membership change.',
+    title: 'Move a node to another group',
+    description: 'Move a service to another group and undo the change.',
     search:
-      'group membership native list keyboard move cancel focus history undo redo source identity',
+      'group membership native list keyboard move cancel focus history undo redo source identity between groups',
     test: 'group-membership-edit.spec.ts#move-one-service'
   })
 })
@@ -1618,11 +1607,11 @@ targets.push({
     id: 'local-cut-paste--intake-to-review',
     kind: 'recipe',
     task: 'edit',
-    title: 'Cut from Intake and confirm paste into Review',
+    title: 'Cut and paste between groups',
     description:
-      'Inspect the original and reserved IDs, cancel the cut or confirm the transfer in one graph batch.',
+      'Move nodes with their connection to another group after a preview.',
     search:
-      'delayed cut paste confirmation source destination host local clipboard collision stale',
+      'delayed cut paste confirmation source destination host local clipboard collision stale intake',
     test: 'local-cut-paste.spec.ts#local-cut-paste'
   })
 })
@@ -1633,11 +1622,11 @@ targets.push({
     id: 'subgraph-edit-history--replay-clipboard',
     kind: 'recipe',
     task: 'edit',
-    title: 'Copy graph records and undo a paste transaction',
+    title: 'Copy, paste and undo',
     description:
-      'Serialize a clipboard, reject foreign and external data, remap the internal edge, and inspect real undo and redo publications.',
+      'Copy connected nodes, paste them with new IDs and undo the change.',
     search:
-      'clipboard copy paste subgraph JSON format version offset edge ID history entry undo redo clear transaction',
+      'clipboard copy paste subgraph JSON format version offset edge ID history entry undo redo clear transaction records',
     test: 'subgraph-edit-history.spec.ts#subgraph-editing'
   })
 })
@@ -1648,9 +1637,9 @@ targets.push({
     id: 'prepared-subgraph-placement--place-relay-kit',
     kind: 'recipe',
     task: 'edit',
-    title: 'Place a prepared subgraph with a preview',
+    title: 'Insert a prepared group of nodes',
     description:
-      'Preview a local relay kit on a grid, reject stale positions and confirm the remapped nodes and links in one undoable edit.',
+      'Preview a ready-made set of nodes, place it and undo it in one step.',
     search:
       'palette prepared subgraph component drag drop snap clipboard keyboard local preview stale cancel focus undo',
     test: 'prepared-subgraph-placement.spec.ts#prepared-subgraph-placement'
@@ -1664,8 +1653,7 @@ targets.push({
     kind: 'recipe',
     task: 'edit',
     title: 'Insert a node into an edge',
-    description:
-      'Review two directed port edges, reject or commit the proposal, and undo the split while keeping the parallel link.',
+    description: 'Split an edge with a new node, or reject the proposal.',
     search:
       'edge split insert node directed ports metadata proposal reject stale atomic transaction undo redo observer',
     test: 'edge-split.spec.ts#edge-split'
@@ -1678,9 +1666,9 @@ targets.push({
     id: 'group-selection--assign-selection',
     kind: 'recipe',
     task: 'edit',
-    title: 'Preview and assign selected nodes to a group',
+    title: 'Assign selected nodes to a group',
     description:
-      'Review multiple original node IDs, confirm one membership batch, and replay it without replacing unrelated host changes.',
+      'Choose several nodes, review the change and assign them in one step.',
     search:
       'group membership reparent nested group node multiselection preview cancel atomic undo redo reconcile keyboard',
     test: 'group-selection.spec.ts#group-selection'
@@ -1693,11 +1681,10 @@ targets.push({
     id: 'node-arrangement--arrange-selected-nodes',
     kind: 'recipe',
     task: 'edit',
-    title: 'Align and distribute selected nodes',
-    description:
-      'Align different-sized rectangles to a fixed anchor, space their edges evenly, and inspect a guarded commit with undo and redo.',
+    title: 'Align and distribute nodes',
+    description: 'Line up nodes or space them evenly, then undo or redo.',
     search:
-      'node arrangement align left top centers distribute equal gap fixed pinned world coordinates keyboard undo redo conflict canvas guide',
+      'node arrangement align left top centers distribute equal gap fixed pinned world coordinates keyboard undo redo conflict canvas guide selected',
     test: 'node-arrangement.spec.ts#node-arrangement'
   })
 })
@@ -1708,11 +1695,11 @@ targets.push({
     id: 'priority-force--compare-impulses',
     kind: 'recipe',
     task: 'layout',
-    title: 'Compare mass and spring strength',
+    title: 'Tune node mass and spring strength',
     description:
-      'Observe a pinned anchor and compare the first movement of two spring endpoints on CPU and Worker.',
+      'Change mass and spring strength and see which nodes move first.',
     search:
-      'force layout pinned priority node mass inertia spring link strength seeded worker',
+      'force layout pinned priority node mass inertia spring link strength seeded worker compare springs',
     test: 'priority-force.spec.ts#priority-force'
   })
 })
@@ -1723,11 +1710,11 @@ targets.push({
     id: 'selection-resize--scale-selected-rectangles',
     kind: 'recipe',
     task: 'edit',
-    title: 'Scale selected rectangles from one corner',
+    title: 'Resize several nodes at once',
     description:
-      'Preview a proportional resize from a fixed corner and apply one undoable edit while preserving port attachments.',
+      'Scale the selected nodes from one corner and undo it in one step.',
     search:
-      'selection frame resize uniform scale source rectangle size port keyboard pointer preview undo redo',
+      'selection frame resize uniform scale source rectangle size port keyboard pointer preview undo redo rectangles',
     test: 'selection-resize.spec.ts#selection-resize'
   })
 })
@@ -1738,11 +1725,11 @@ targets.push({
     id: 'team-reroot--change-team-perspective',
     kind: 'recipe',
     task: 'layout',
-    title: 'Change the viewing root of a team tree',
+    title: 'Change the root of a tree',
     description:
-      'Use a different team as the viewing root while retaining the selected team and original reporting arrows.',
+      'View the same tree from another starting point and keep the selection.',
     search:
-      'tree reroot organization directed reporting links selection native controls',
+      'tree reroot organization directed reporting links selection native controls viewing team re-root',
     test: 'team-reroot.spec.ts#team-reroot'
   })
 })
@@ -1753,11 +1740,11 @@ targets.push({
     id: 'dendrogram-distance--read-the-distance-cut',
     kind: 'recipe',
     task: 'layout',
-    title: 'Read a dendrogram distance cut',
+    title: 'Group nodes with a dendrogram',
     description:
-      'Read a fixed single-linkage fixture on a distance axis, change the cut, and inspect the original services in each group.',
+      'Move a cut line through a cluster tree and see which services form a group.',
     search:
-      'dendrogram single linkage merge distance hierarchy cluster threshold cut group selection',
+      'dendrogram single linkage merge distance hierarchy cluster threshold cut group selection read',
     test: 'dendrogram-distance.spec.ts#dendrogram-distance'
   })
 })
@@ -1765,11 +1752,11 @@ const forcePreview = claim({
   id: 'force-preview--step-and-commit-worker',
   kind: 'recipe',
   task: 'layout',
-  title: 'Step and commit a persistent Worker simulation',
+  title: 'Preview a force layout step by step',
   description:
-    'Run real force ticks in a Worker, compare the presentation and canonical graph, commit or discard, and observe a bounded lost reply.',
+    'Run a force layout in a worker, then keep or discard the result.',
   search:
-    'worker force simulation preview commit fixed controlled nodes typed protocol message numerical convergence max ticks timeout dispose',
+    'worker force simulation preview commit fixed controlled nodes typed protocol message numerical convergence max ticks timeout dispose persistent',
   test: 'force-preview.spec.ts#force-simulation'
 })
 for (const module of ['force-preview', 'force-preview-worker'])
@@ -1785,11 +1772,11 @@ targets.push({
     id: 'linked-graph-views--compare-views',
     kind: 'recipe',
     task: 'explore',
-    title: 'Navigate two views of the same graph',
+    title: 'Link two views of the same graph',
     description:
-      'Link world-space cameras and source selection independently across two differently sized views, including a filtered counterpart.',
+      'Show a graph in two views and link their camera or selection.',
     search:
-      'compare linked graphs synchronized camera pan zoom selection stable ID filter reset responsive independent',
+      'compare linked graphs synchronized camera pan zoom selection stable ID filter reset responsive independent navigate',
     test: 'linked-graph-views.spec.ts#linked-graph-views'
   })
 })
@@ -1800,11 +1787,11 @@ targets.push({
     id: 'utc-time-lanes--explore-dependencies',
     kind: 'recipe',
     task: 'layout',
-    title: 'Explore dependencies on a fixed UTC axis',
+    title: 'Place dependencies on a time axis',
     description:
-      'Position events by UTC time and lane, preserve coordinates under filtering, and inspect conflicting or unplaced dependencies.',
+      'Place services by time and lane and see which dependencies conflict.',
     search:
-      'time timeline UTC lane fixed scale timestamps simultaneous missing dependency filter scroll',
+      'time timeline UTC lane fixed scale timestamps simultaneous missing dependency filter scroll explore over',
     test: 'utc-time-lanes.spec.ts#utc-time-lanes'
   })
 })
@@ -1815,11 +1802,11 @@ targets.push({
     id: 'viewport-readout--frame-measured-graph',
     kind: 'recipe',
     task: 'layout',
-    title: 'Frame painted nodes and track camera changes',
+    title: 'Fit nodes and follow camera changes',
     description:
-      'Compare node and measured label extents and construct application-owned camera event records from real fits, pans and anchored zoom.',
+      'Fit the view with your own padding and log each camera change.',
     search:
-      'viewport events fit bounds zoom anchor asymmetric padding scene extents measured label application journal',
+      'viewport events fit bounds zoom anchor asymmetric padding scene extents measured label application journal frame painted track',
     test: 'viewport-readout.spec.ts#viewport-readout'
   })
 })
@@ -1834,9 +1821,11 @@ for (const [binding, filename] of [
       id: 'binding-events--' + binding.toLowerCase() + '-events',
       kind: 'recipe',
       task: 'integration',
-      title: 'Inspect graph events and host controls in ' + binding,
+      title: 'Listen to graph events in ' + binding,
       description:
-        'Read native node and edge events with application data, compare drag events, and update the graph through the public binding reference.',
+        'Handle clicks and drags in ' +
+        binding +
+        ' and control the graph from your app.',
       search:
         'binding pointer graph context menu hover click long press drag canvas selection viewport render renderer layout focus position memory',
       test: 'binding-events.spec.ts#' + binding.toLowerCase() + '-events'
@@ -1850,11 +1839,11 @@ targets.push({
     id: 'placement-queue--place-within-budget',
     kind: 'recipe',
     task: 'layout',
-    title: 'Place added services within a bounded queue',
+    title: 'Place a new node without moving others',
     description:
-      'Measure an added worker inside a region and inspect queued layout publications, listener recovery, cancellation and resource limits.',
+      'Add a node in a free area and see what happens when a request is cancelled or outdated.',
     search:
-      'incremental layout updates queue placement limits job revision source version cancel stale observer error region measure insertion',
+      'incremental layout updates queue placement limits job revision source version cancel stale observer error region measure insertion added services within bounded',
     test: 'placement-queue.spec.ts#placement-queue'
   })
 })
@@ -1865,11 +1854,11 @@ targets.push({
     id: 'host-source-bridge--publish-latest-source',
     kind: 'recipe',
     task: 'edit',
-    title: 'Publish a source refresh through a custom input bridge',
+    title: 'Delay data updates during a custom drag',
     description:
-      'Wire a native input surface to source update ownership, preserve a dragged node, inspect the compatibility scope, and reject stale or unpreparable updates.',
+      'Connect your own input handling and hold back data updates until the drag ends.',
     search:
-      'custom framework binding source graph update pointer capture released deferred publication snapshot preserve stale discard pending load focus options',
+      'custom framework binding source graph update pointer capture released deferred publication snapshot preserve stale discard pending load focus options publish refresh through bridge',
     test: 'host-source-bridge.spec.ts#host-source-bridge'
   })
 })
@@ -1880,11 +1869,11 @@ targets.push({
     id: 'group-node-template--inspect-group',
     kind: 'recipe',
     task: 'visuals',
-    title: 'Compare grouped node templates and native bodies',
+    title: 'Draw a custom shape for a node group',
     description:
-      'Paint a known group with a rounded background, reuse a node template and compare its hit area, viewport culling and native fallback.',
+      'Draw a background around a pair of nodes and check which area reacts to clicks.',
     search:
-      'group shape node template rounded background hit test bounds culling native fallback PNG SVG',
+      'group shape node template rounded background hit test bounds culling native fallback PNG SVG compare grouped templates bodies',
     test: 'group-node-template.spec.ts#group-node-template'
   })
 })
@@ -1895,11 +1884,11 @@ targets.push({
     id: 'rendered-footprints--measure-canvas',
     kind: 'recipe',
     task: 'visuals',
-    title: 'Measure what the graph actually draws',
+    title: 'Measure what the graph draws',
     description:
-      'Compare drawing and selection footprints, measured label positions and start markers, and frame the resulting extents.',
+      'Compare the drawn size of nodes and labels with their clickable area.',
     search:
-      'renderer custom drawing bounds selection rectangle label geometry placement obstacle measured metrics marker fit viewport theme',
+      'renderer custom drawing bounds selection rectangle label geometry placement obstacle measured metrics marker fit viewport theme actually',
     test: 'rendered-footprints.spec.ts#rendered-footprints'
   })
 })
@@ -1910,11 +1899,11 @@ targets.push({
     id: 'group-repair--repair-measured-group',
     kind: 'recipe',
     task: 'layout',
-    title: 'Repair a measured group without moving its fixed card',
+    title: 'Make room when a card in a group grows',
     description:
-      'Open a measured group, cancel queued layout, grow a fixed body and inspect route-only repair and source provenance.',
+      'Enlarge a card and move only the nodes that are allowed to move.',
     search:
-      'bounded group layout reopen preserved release pins cancel job repair measurements route artifact label provenance source group collapsed',
+      'bounded group layout reopen preserved release pins cancel job repair measurements route artifact label provenance source group collapsed measured moving fixed',
     test: 'group-repair.spec.ts#group-repair'
   })
 })
@@ -1922,11 +1911,11 @@ const packedGroups = claim({
   id: 'packed-groups--compare-inventory',
   kind: 'recipe',
   task: 'layout',
-  title: 'Compare inventory sizes inside nested groups',
+  title: 'Show nested groups as packed circles',
   description:
-    'Compare weighted circle areas in the same nested inventory as the grouped topology. Drill into a group and return to the original graph.',
+    'Compare group sizes as circles and open a group to see its contents.',
   search:
-    'circle packing nested groups inventory hierarchy weighted area keyboard drilldown reset topology empty groups',
+    'circle packing nested groups inventory hierarchy weighted area keyboard drilldown reset topology empty groups inside',
   test: 'packed-groups.spec.ts#packed-groups'
 })
 for (const filename of ['packed-groups', 'packed-group-layout'])
@@ -1941,11 +1930,11 @@ targets.push({
     id: 'lazy-group-loading--load-on-demand',
     kind: 'recipe',
     task: 'layout',
-    title: 'Load a group without moving its neighbors',
+    title: 'Load group members on demand',
     description:
-      'Lazy-load group members with retry and cancellation, then place them locally while preserving the camera and nearby services.',
+      'Load the contents of a group when it opens, with retry and cancel.',
     search:
-      'lazy group async delayed fetch host neighbor loader spinner empty error retry abort collapse remove stale response local placement keyboard focus camera',
+      'lazy group async delayed fetch host neighbor loader spinner empty error retry abort collapse remove stale response local placement keyboard focus camera moving neighbors lazily',
     test: 'lazy-group-loading.spec.ts#lazy-group-loading'
   })
 })
@@ -1956,11 +1945,10 @@ targets.push({
     id: 'shared-corridors--pick-bundled-traffic',
     kind: 'recipe',
     task: 'visuals',
-    title: 'Find the links inside an edge bundle',
-    description:
-      'Trace the painted trunk to its directed source links and compare qualified routes against node and minimum-member limits.',
+    title: 'Find the links inside a bundle',
+    description: 'See which connections run through a shared route.',
     search:
-      'edge bundling corridor shared routing picking direction source references minimum length node budget fallback individual',
+      'edge bundling corridor shared routing picking direction source references minimum length node budget fallback individual inspect bundles',
     test: 'shared-corridors.spec.ts#shared-corridors'
   })
 })
@@ -1971,11 +1959,11 @@ targets.push({
     id: 'revision-playback--play-revisions',
     kind: 'recipe',
     task: 'explore',
-    title: 'Play graph revisions without losing context',
+    title: 'Play through graph versions',
     description:
-      'Step through four revisions on one graph and inspect stable IDs, remembered coordinates, selection and camera.',
+      'Step through four versions while positions and selection stay in place.',
     search:
-      'revision playback comparison reconcile sequence topology motion pause reset versions position memory',
+      'revision playback comparison reconcile sequence topology motion pause reset versions position memory revisions losing context',
     test: 'revision-playback.spec.ts#revision-playback'
   })
 })
@@ -1986,9 +1974,9 @@ targets.push({
     id: 'density-contours--compare-hotspots',
     kind: 'recipe',
     task: 'scale',
-    title: 'Compare density contours and cells',
+    title: 'Show dense areas as contours or cells',
     description:
-      'Trace two spatial hotspots at named thresholds, compare the original density grid, and inspect the underlying graph.',
+      'See where many nodes sit close together and compare two ways to show it.',
     search: 'density contour isoline hotspot grid threshold dashed solid',
     test: 'density-contours.spec.ts#density-contours'
   })

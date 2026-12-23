@@ -155,9 +155,7 @@ for (const framework of ['vanilla', 'react']) {
     }
     await page.locator('#close').click()
     await expect(page.locator('#results button').first()).toBeFocused()
-    await page
-      .getByText('Try validated own-data presets', { exact: true })
-      .click()
+    await page.getByText('Use your own data', { exact: true }).click()
     await page.locator('#load').click()
     await expect(page.locator('#admission')).toContainText('Published 3')
     await expect(page.locator('#restore')).toBeDisabled()
@@ -217,9 +215,7 @@ for (const framework of ['vanilla', 'react']) {
     await expect(page.locator('#status')).toContainText('Fit unavailable')
     await page.locator('#catalog').click()
     await page.locator('#search').fill('')
-    await page
-      .getByText('Try validated own-data presets', { exact: true })
-      .click()
+    await page.getByText('Use your own data', { exact: true }).click()
     await page.evaluate(() => window.scrollTo(0, 0))
     await page.screenshot({ path: `test-results/${framework}-desktop.png` })
     for (const width of [390, 320]) {
@@ -271,10 +267,8 @@ for (const framework of ['vanilla', 'react']) {
       writes.push(text)
     })
     await page.goto(`/${framework}/`)
-    await page
-      .getByText('Copy a public consumer recipe', { exact: true })
-      .click()
-    const selector = page.getByLabel('Complete consumer files')
+    await page.getByText('Copy the code', { exact: true }).click()
+    const selector = page.getByLabel('Files')
     const source = page.locator('#recipe-source')
     const status = page.locator('#recipe-status')
     const copyFile = page.getByRole('button', { name: 'Copy selected file' })

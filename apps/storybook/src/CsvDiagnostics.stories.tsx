@@ -14,12 +14,12 @@ import {
 import tableSource from './recipes/csv-table-options?raw'
 
 export default {
-  title: 'Import, export and integrate/Import data',
+  title: 'Editing, import and export/CSV',
   id: 'csv-diagnostics'
 }
 
 export const InspectImport = {
-  name: 'Inspect CSV edge import and diagnostics',
+  name: 'Import edges from CSV',
   render: function CsvDiagnostics() {
     const [preset, setPreset] = useState<CsvDiagnosticPreset>(
       'Valid undirected edge'
@@ -27,10 +27,10 @@ export const InspectImport = {
     const result = inspectCsvImport(preset)
     return (
       <Chrome>
-        <h1>Inspect CSV edge import and diagnostics</h1>
+        <h1>Import edges from CSV</h1>
         <p>
-          Change the edge record to compare successful import, row syntax and
-          graph validation.
+          Edit the CSV to compare a successful import with a syntax error and an
+          invalid connection.
         </p>
         <label>
           Sample edge{' '}
@@ -55,16 +55,16 @@ export const InspectImport = {
 }
 
 export const TableOptions = {
-  name: 'Compare CSV delimiter and parser limits',
+  name: 'Set CSV separators and limits',
   render: function CsvTableOptions() {
     const [preset, setPreset] = useState<CsvTablePreset>('Delimiter')
     const result = inspectCsvTableOptions(preset)
     return (
       <Chrome>
-        <h1>Compare CSV delimiter and parser limits</h1>
+        <h1>Set CSV separators and limits</h1>
         <p>
-          Switch options to compare a semicolon-delimited record with row,
-          column, input and diagnostic budgets.
+          Switch between options to read a file separated by semicolons, or to
+          limit its rows, columns, size and number of error messages.
         </p>
         <label>
           Table case{' '}

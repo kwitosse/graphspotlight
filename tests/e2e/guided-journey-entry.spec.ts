@@ -69,19 +69,17 @@ for (const width of [1440, 390, 320]) {
     await page.setViewportSize({ width, height: 900 })
     const errors: string[] = []
     page.on('pageerror', (error) => errors.push(error.message))
-    await page.goto('/gallery/')
-    const heroLink = page.getByRole('link', { name: linkName, exact: true })
-    await expect(heroLink).toHaveAttribute('href', journey.previewPath)
-    await expect(page.locator('.investigation-link')).toContainText(
-      'SAMPLE dataset'
-    )
-    await keyboardOpen(page, heroLink)
+    await page.goto('/gallery/?q=dependency+flow&section=vanilla#examples')
+    const card = page.locator('[data-example-id="vanilla-dependency-flow"]')
+    const openCard = card.getByRole('link', { name: /^Open example:/ })
+    await expect(openCard).toHaveAttribute('href', journey.previewPath)
+    await keyboardOpen(page, openCard)
     await expect(page).toHaveURL((url) => url.pathname === journeyPath)
     await expect(
-      page.getByRole('heading', { name: 'Dependency investigation journey' })
+      page.getByRole('heading', { name: 'Load neighbors and find cycles' })
     ).toBeVisible()
 
-    await page.goto('/gallery/')
+    await page.goto('/')
     await keyboardOpen(
       page,
       page.getByRole('link', {
@@ -104,7 +102,7 @@ for (const width of [1440, 390, 320]) {
       /sourceNodeIds/
     )
     const search = page.getByRole('searchbox', {
-      name: 'Search source services and connections',
+      name: 'Search services and connections',
       exact: true
     })
     await search.fill('API gateway')
@@ -114,7 +112,7 @@ for (const width of [1440, 390, 320]) {
     await gateway.getByRole('button').click()
     await gateway.getByRole('checkbox').check()
     await page
-      .getByRole('button', { name: 'Load next neighbor page', exact: true })
+      .getByRole('button', { name: 'Load more neighbors', exact: true })
       .click()
     await expect.poll(async () => (await state(page)).phase).toBe('success')
     expect((await state(page)).sourceNodeIds).toContain('orders')
@@ -122,19 +120,17 @@ for (const width of [1440, 390, 320]) {
     await page
       .getByRole('button', { name: 'Group by teams', exact: true })
       .click()
-    await page
-      .getByRole('button', { name: 'Save investigation view', exact: true })
-      .click()
+    await page.getByRole('button', { name: 'Save view', exact: true }).click()
     await expect
       .poll(async () => (await state(page)).bookmark !== null)
       .toBe(true)
     const saved = (await state(page)).bookmark!
     await page
-      .getByRole('button', { name: 'Semantic overview', exact: true })
+      .getByRole('button', { name: 'Show overview', exact: true })
       .click()
     await expect.poll(async () => (await state(page)).viewport.zoom).toBe(0.35)
     await page
-      .getByRole('button', { name: 'Restore investigation view', exact: true })
+      .getByRole('button', { name: 'Restore saved view', exact: true })
       .click()
     await expect
       .poll(async () => (await state(page)).viewport.center)

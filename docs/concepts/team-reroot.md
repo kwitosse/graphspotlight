@@ -1,5 +1,8 @@
 # Change the viewing root of a team tree
 
+View a team tree from a different root without changing the reporting links. The
+recipe uses a fixed graph of four teams.
+
 In the <a href="/storybook/?path=/story/team-reroot--change-team-perspective" target="_self">team tree recipe</a>, select Platform and open the view from Runtime.
 Runtime moves to the top of the tree and becomes the diamond. Platform stays
 selected, and the arrow from Platform to Runtime now points upward. The

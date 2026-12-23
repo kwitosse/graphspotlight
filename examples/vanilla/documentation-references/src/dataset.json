@@ -1,8 +1,8 @@
 {
   "provenance": {
     "repository": "https://github.com/kwitosse/graphspotlight",
-    "revision": "sha256:1cb60ce02304fe5e6c7cbc41a22189e832f708b25aa6ff2634407024be6f6763",
-    "visibility": "Private source repository; source links require authorization.",
+    "revision": "sha256:88f60f45de34d851a659bb366ab702d3f7b215017ab5237d63bf95c0493ffcd1",
+    "visibility": "Public source repository.",
     "license": "MIT",
     "licensePath": "graph-library/LICENSE",
     "licenseSha256": "184b9a4a778f5003c2d1942a06944baee0ceab337ab54ae1d5073c16fd6499ab",
@@ -30,10 +30,10 @@
     },
     {
       "id": "graph-library/docs/concepts/accessibility-and-input.md",
-      "title": "Accessibility And Input",
+      "title": "Accessibility and input",
       "category": "concepts",
-      "bytes": 10417,
-      "sha256": "bed5be406ab78feaed0744018e95be04b9547b0164d4003a5ef61301b3ad18de",
+      "bytes": 10544,
+      "sha256": "bb1de08bb55f4d04df5765a38a2b681b445d2676c95ad354f27e9674358294dc",
       "exclusions": {
         "external": 1,
         "unsupported": 0,
@@ -42,10 +42,10 @@
     },
     {
       "id": "graph-library/docs/concepts/composable-views.md",
-      "title": "Composable Visible Views",
+      "title": "Filtered views",
       "category": "concepts",
-      "bytes": 3408,
-      "sha256": "3ea1dffce5dcaf2926ad4ad78527956c8caf4569b0a7a742993ef06dca1cee6e",
+      "bytes": 3386,
+      "sha256": "5ec8efa792ac7691e6f6c7f57f26622e35e81d0fc46959ed7c941fb9f3416288",
       "exclusions": {
         "external": 0,
         "unsupported": 0,
@@ -54,10 +54,10 @@
     },
     {
       "id": "graph-library/docs/concepts/graph-data.md",
-      "title": "Graph Data",
+      "title": "Graph data",
       "category": "concepts",
-      "bytes": 6597,
-      "sha256": "e628618d39742217dae61eca5d63fb0f9b1046872d0462654d139d9615aafc43",
+      "bytes": 6616,
+      "sha256": "60b304f8328b426f9fae34466b4121b3f0bcfa9b73db4c89ed94420891e341af",
       "exclusions": {
         "external": 0,
         "unsupported": 0,
@@ -68,8 +68,8 @@
       "id": "graph-library/docs/concepts/graph-investigations.md",
       "title": "Graph investigations",
       "category": "concepts",
-      "bytes": 13009,
-      "sha256": "2c1da294f18eeecdf8481203e67778a9025ac8b31c27079d3e11e1e6421ff67f",
+      "bytes": 13229,
+      "sha256": "86927edd665eee8b359061a21831e4ca7bd05603ebd2e4243f425b50e5fdb9b5",
       "exclusions": {
         "external": 0,
         "unsupported": 0,
@@ -80,8 +80,8 @@
       "id": "graph-library/docs/concepts/machine-readable-docs.md",
       "title": "JSON contracts and executable documentation",
       "category": "concepts",
-      "bytes": 5691,
-      "sha256": "a60b22b82004da66a735e751165f4efab7ca1991a51445c5efc3684279b1dcc3",
+      "bytes": 5789,
+      "sha256": "3aa9409531b475dcef5653867ad3c1af96dca8cf6444016b17742f0284c3b7ca",
       "exclusions": {
         "external": 2,
         "unsupported": 2,
@@ -90,10 +90,10 @@
     },
     {
       "id": "graph-library/docs/concepts/reusable-exploration.md",
-      "title": "Reusable exploration and a semantic companion",
+      "title": "Search, focus and selection",
       "category": "concepts",
-      "bytes": 15307,
-      "sha256": "acc93edbd6576f0289de1f0d66051fcd17a4a9c8a0c3b32cbf0c78f0c17cc640",
+      "bytes": 15291,
+      "sha256": "1267492f92e0f624cc2df3ac31e1eebe71ccdc0fe0d72e46ea0d909345d8707d",
       "exclusions": {
         "external": 0,
         "unsupported": 1,
@@ -104,8 +104,8 @@
       "id": "graph-library/docs/concepts/saved-views.md",
       "title": "Save And Revisit An Exploration",
       "category": "concepts",
-      "bytes": 5876,
-      "sha256": "fe70661f96a613eedbc6ee83fe7a2efefa4c2443c1ac29417936e2be9fcc75e2",
+      "bytes": 5870,
+      "sha256": "e14aa29225b13984d174e655f02037835524d5df7a4792238f6ec08619b44ab8",
       "exclusions": {
         "external": 0,
         "unsupported": 0,
@@ -116,8 +116,8 @@
       "id": "graph-library/docs/concepts/style-scales.md",
       "title": "Style scales and legends",
       "category": "concepts",
-      "bytes": 2509,
-      "sha256": "af4a0a9b0304b456bc73d5f0693858bd2ec0a5018bc11fb2f38d232ebe969d32",
+      "bytes": 2589,
+      "sha256": "47140f29214444e844174fd40a1845477b27563b3afd9bd23a3749e260f4a4a6",
       "exclusions": {
         "external": 0,
         "unsupported": 0,
@@ -128,20 +128,20 @@
       "id": "graph-library/docs/getting-started/index.md",
       "title": "Getting started",
       "category": "getting-started",
-      "bytes": 3141,
-      "sha256": "06175e6c9f09a0c0b441273860ad9501ee6391d6325e8b967557d38a51250ff7",
+      "bytes": 2936,
+      "sha256": "05c946d94e7e64018f7faea76c29b6e1aa9ff521dd70438b0d91d3a8b46540a1",
       "exclusions": {
         "external": 0,
         "unsupported": 2,
-        "outsideCurated": 7
+        "outsideCurated": 13
       }
     },
     {
       "id": "graph-library/docs/getting-started/react.md",
       "title": "Your first React graph",
       "category": "getting-started",
-      "bytes": 5206,
-      "sha256": "b2f7bafde0ca41692379f86f1e448769612d2a5bedb901ff85671405c76f3e71",
+      "bytes": 5323,
+      "sha256": "ff60e75e78ad3d8e28660ae7a4f7df005e2e2c7a8ea19d502379dc790b8a12a4",
       "exclusions": {
         "external": 0,
         "unsupported": 0,
@@ -152,8 +152,8 @@
       "id": "graph-library/docs/getting-started/vanilla.md",
       "title": "Your first Vanilla graph",
       "category": "getting-started",
-      "bytes": 2663,
-      "sha256": "47ac9eb59eb050f51e0da7644b0f93309de65a96e64e13816b899544cde3ea84",
+      "bytes": 2810,
+      "sha256": "22eb417410ff8c0a53d307cfa830daec411fb865b44e89872587cdfdeaacfcb5",
       "exclusions": {
         "external": 0,
         "unsupported": 0,
@@ -164,8 +164,8 @@
       "id": "graph-library/docs/guides/dependency-explorer.md",
       "title": "Explore a dependency graph",
       "category": "guides",
-      "bytes": 8142,
-      "sha256": "89e811af23f2180b12c590740591727f74c70840a02edd2950a9f1e90966fbe6",
+      "bytes": 6288,
+      "sha256": "d1af37523868ffa933eef6cddd2a2276e9e5167894a9d9dbd7edd23f1d96ede0",
       "exclusions": {
         "external": 0,
         "unsupported": 2,
@@ -176,8 +176,8 @@
       "id": "graph-library/docs/guides/geographic-infrastructure.md",
       "title": "Explore geographic infrastructure",
       "category": "guides",
-      "bytes": 14413,
-      "sha256": "95a44b80f187e1b72d209734adbce50bf5662661fc02f4a5ee65a4af67184859",
+      "bytes": 11261,
+      "sha256": "9a1a35d31805743845ec61f73b9fc22f2571d155810b80d6fa65381a6249a080",
       "exclusions": {
         "external": 1,
         "unsupported": 2,
@@ -217,13 +217,13 @@
       "ordinal": 1
     },
     {
-      "id": "graph-library/docs/concepts/accessibility-and-input.md:10:1",
+      "id": "graph-library/docs/concepts/accessibility-and-input.md:9:1",
       "source": "graph-library/docs/concepts/accessibility-and-input.md",
       "target": "graph-library/docs/concepts/reusable-exploration.md",
       "label": "reusable exploration helpers",
       "destination": "reusable-exploration.md",
       "fragment": null,
-      "line": 10,
+      "line": 9,
       "ordinal": 1
     },
     {

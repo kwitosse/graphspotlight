@@ -11,7 +11,7 @@ import graphMlSource from './recipes/graphml-exchange?raw'
 import gexfSource from './recipes/gexf-exchange?raw'
 
 export default {
-  title: 'Import, export and integrate/Import data',
+  title: 'Editing, import and export/GraphML and GEXF',
   id: 'xml-exchange'
 }
 
@@ -20,28 +20,28 @@ const display = {
     sample: graphMlSample,
     run: inspectGraphMl,
     source: graphMlSource,
-    title: 'Roundtrip typed GraphML data',
+    title: 'Import and re-export GraphML',
     guide: '../docs/guides/graphml-exchange.html',
     limit:
-      'GraphML supports one flat graph. Exact long values use decimal strings.'
+      'Edit the GraphML, import it and compare the exported file. Groups are not supported here, and very large numbers are kept as text.'
   },
   'graphml-compounds': {
     sample: graphMlCompoundSample,
     run: inspectGraphMl,
     source: graphMlSource,
-    title: 'Inspect GraphML groups and ports',
+    title: 'See which GraphML files are rejected',
     guide: '../docs/guides/graphml-exchange.html#groups-and-ports',
     limit:
-      'This sample has two nested group IDs and a directed edge between named ports. The flat subset rejects the entire document.'
+      'This file contains nested groups and a connection between ports. GraphSpotlight rejects the whole file instead of dropping parts of it.'
   },
   gexf: {
     sample: gexfSample,
     run: inspectGexf,
     source: gexfSource,
-    title: 'Roundtrip static GEXF metadata',
+    title: 'Import and re-export GEXF',
     guide: '../docs/guides/gexf-exchange.html',
     limit:
-      'The static GEXF 1.3 subset retains edge kinds and weights as exchange metadata.'
+      'Edit the GEXF, import it and compare the exported file. Edge types and weights are kept.'
   }
 }
 
@@ -139,16 +139,16 @@ function ExchangeStory({ format }: { format: keyof typeof display }) {
 }
 
 export const Graphml = {
-  name: 'Roundtrip typed GraphML data',
+  name: 'Import and re-export GraphML',
   render: () => <ExchangeStory key="graphml" format="graphml" />
 }
 export const GraphmlCompounds = {
-  name: 'Inspect GraphML groups and ports',
+  name: 'See which GraphML files are rejected',
   render: () => (
     <ExchangeStory key="graphml-compounds" format="graphml-compounds" />
   )
 }
 export const Gexf = {
-  name: 'Roundtrip static GEXF metadata',
+  name: 'Import and re-export GEXF',
   render: () => <ExchangeStory key="gexf" format="gexf" />
 }

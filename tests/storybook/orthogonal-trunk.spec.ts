@@ -2,7 +2,7 @@ import { expect, test, type Locator } from '@playwright/test'
 
 const story =
   '/storybook/iframe.html?id=orthogonal-trunk--inspect-original-edges&viewMode=story'
-const heading = 'Share an orthogonal trunk and keep original edges'
+const heading = 'Merge parallel edges into one trunk'
 const colors = ['#075985', '#0f766e', '#9a3412', '#6b21a8']
 const selected = '#be185d'
 type Point = { x: number; y: number }

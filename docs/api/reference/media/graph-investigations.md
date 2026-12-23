@@ -1,7 +1,8 @@
 # Graph investigations
 
-The [integrated dependency journey](dependency-flow.md) combines these result
-contracts with loading, incremental animation, rich nodes, semantic grouping,
+`investigateGraph` runs path, cycle, flow and ranking analyses and returns results you can list and highlight on the graph. Use it when an analysis result should stay tied to the exact nodes and edges behind it.
+
+The [dependency investigation walkthrough](dependency-flow.md) combines these result contracts with loading, incremental animation, rich nodes, semantic grouping,
 minimap and view history in both Vanilla and React.
 
 `investigateGraph` from analytics dispatches existing weighted paths, route

@@ -7,12 +7,12 @@ import {
 import source from './recipes/node-arrangement?raw'
 
 export default {
-  title: 'Edit graphs/Node arrangement',
+  title: 'Editing, import and export/Move and resize',
   id: 'node-arrangement'
 }
 
 export const ArrangeSelectedNodes = {
-  name: 'Align and distribute selected nodes',
+  name: 'Align and distribute nodes',
   render: function ArrangeSelectedNodes() {
     const scope = useRef<HTMLElement>(null)
     const surface = useRef<HTMLDivElement>(null)
@@ -40,7 +40,7 @@ export const ArrangeSelectedNodes = {
     return (
       <Chrome>
         <section ref={scope} aria-labelledby="arrange-title">
-          <h1 id="arrange-title">Align and distribute selected nodes</h1>
+          <h1 id="arrange-title">Align and distribute nodes</h1>
           <p>
             Align to Ingress or space the measured rectangles between the
             outermost nodes. Cache stays fixed. Use the checkboxes and buttons

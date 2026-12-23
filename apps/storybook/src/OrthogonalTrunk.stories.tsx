@@ -10,7 +10,7 @@ import source from './recipes/orthogonal-trunk?raw'
 
 export default {
   id: 'orthogonal-trunk',
-  title: 'Layout/Orthogonal trunk'
+  title: 'Nodes and edges/Edge routing'
 }
 
 const modes: Readonly<Record<TrunkMode, string>> = {
@@ -23,7 +23,7 @@ type Mounted = ReturnType<typeof mountOrthogonalTrunk>
 type Capture = ReturnType<Mounted['capture']>
 
 export const InspectOriginalEdges = {
-  name: 'Share an orthogonal trunk and keep original edges',
+  name: 'Merge parallel edges into one trunk',
   render: function OrthogonalTrunk() {
     const surface = useRef<HTMLDivElement>(null)
     const mounted = useRef<Mounted>()
@@ -58,11 +58,11 @@ export const InspectOriginalEdges = {
     }
     return (
       <Chrome>
-        <h1>Share an orthogonal trunk and keep original edges</h1>
+        <h1>Merge parallel edges into one trunk</h1>
         <p>
-          Payload and copy share a route above the wall. Select a branch to
-          inspect its original edge. Where paths overlap, choose the edge by
-          name. Retry and receipt keep their independent routes.
+          Payload and Copy share one route above the wall. Select a branch to
+          see its original edge. Where the lines overlap, choose the edge by
+          name. Retry and Receipt keep their own routes.
         </p>
         <div className="catalog-controls">
           {Object.entries(modes).map(([key, label]) => (

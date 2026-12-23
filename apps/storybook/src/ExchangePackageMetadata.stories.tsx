@@ -3,17 +3,17 @@ import { readExchangePackages } from './recipes/exchange-package-metadata'
 import source from './recipes/exchange-package-metadata?raw'
 
 export default {
-  title: 'API reference/Playgrounds/Package metadata',
+  title: 'API reference/Package metadata',
   id: 'exchange-package-metadata'
 }
 
 export const CompareExports = {
-  name: 'Read metadata exported by the exchange adapters',
+  name: 'Read adapter package details',
   render: function ExchangePackageMetadata() {
     const packages = readExchangePackages()
     return (
       <Chrome>
-        <h1>Read metadata exported by the exchange adapters</h1>
+        <h1>Read adapter package details</h1>
         <p>These values come from the adapters' public module exports.</p>
         <table>
           <caption>Adapter metadata exports</caption>

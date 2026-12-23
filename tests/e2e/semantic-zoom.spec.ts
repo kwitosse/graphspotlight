@@ -15,9 +15,7 @@ test('semantic overview/detail preserves canonical source focus and changes real
   await expect(graph).toHaveAttribute('data-semantic-mode', 'overview')
   await expect(graph).toHaveAttribute('data-visible-count', '2')
   const before = await canvas.screenshot()
-  await page
-    .getByRole('button', { name: 'Select original Web', exact: true })
-    .click()
+  await page.getByRole('button', { name: 'Select Web', exact: true }).click()
   await expect(graph).toHaveAttribute('data-source-selection', 'web')
   await expect(graph).toHaveAttribute('data-source-focus', 'web')
   await expect(graph).toHaveAttribute('data-source-highlights', 'api')
@@ -32,7 +30,7 @@ test('semantic overview/detail preserves canonical source focus and changes real
     .click()
   await expect(graph).toHaveAttribute('data-visible-count', '2')
   await page
-    .getByRole('button', { name: 'Clear manual overrides', exact: true })
+    .getByRole('button', { name: 'Clear manual changes', exact: true })
     .click()
   await expect(graph).toHaveAttribute('data-visible-count', '3')
   await page.getByText('Saved views and navigation', { exact: true }).click()

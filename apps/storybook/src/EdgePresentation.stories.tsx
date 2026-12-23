@@ -9,12 +9,12 @@ import {
 import source from './recipes/edge-presentation?raw'
 
 export default {
-  title: 'Edges and labels/Edge routing',
+  title: 'Nodes and edges/Edge routing',
   id: 'edge-presentation'
 }
 
 export const CrossingsAndMarkers = {
-  name: 'Inspect edge crossings, markers and label anchors',
+  name: 'Show edge crossings and arrowheads',
   render: function EdgePresentation() {
     const [mode, setMode] = useState<CrossingCase>('bridged')
     const [dashed, setDashed] = useState(false)
@@ -30,10 +30,11 @@ export const CrossingsAndMarkers = {
     }, [result])
     return (
       <Chrome>
-        <h1>Inspect edge crossings, markers and label anchors</h1>
+        <h1>Show edge crossings and arrowheads</h1>
         <p>
-          Compare two crossing service links in the Canvas. Inspect their SVG
-          paths, markers and label anchor positions.
+          Two service links cross in the graph. See how the crossing, the
+          arrowheads and the label positions are drawn, and read the matching
+          SVG paths.
         </p>
         <label>
           Crossing policy{' '}

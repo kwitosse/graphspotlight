@@ -14,14 +14,14 @@ import {
 import source from './recipes/layout-guidance?raw'
 
 export default {
-  title: 'Layout and groups/Layout guidance',
+  title: 'Layouts/Choosing a layout',
   id: 'layout-guidance'
 }
 
 type Preview = GuidanceVariant | 'start'
 
 export const CompareShapePresets = {
-  name: 'Compare force and shape presets',
+  name: 'Compare layouts on known shapes',
   render: function CompareShapePresets() {
     const [shape, setShape] = useState<GuidanceShape>('star')
     const [seed, setSeed] = useState<number>(guidanceSeeds[0])
@@ -73,7 +73,7 @@ export const CompareShapePresets = {
 
     return (
       <Chrome>
-        <h1>Compare force and shape presets</h1>
+        <h1>Compare layouts on known shapes</h1>
         <p>
           Choose a known graph shape and compare three layouts from the same
           starting positions.

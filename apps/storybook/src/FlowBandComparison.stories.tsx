@@ -3,7 +3,7 @@ import { FlowBandComparison } from './recipes/flow-band-comparison'
 import source from './recipes/flow-band-comparison?raw'
 
 export default {
-  title: 'Explore and filter/Flow band comparison',
+  title: 'Nodes and edges/Flow and width',
   id: 'flow-band-comparison'
 }
 

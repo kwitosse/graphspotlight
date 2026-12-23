@@ -1,7 +1,6 @@
-# Reconcile Data Without Resetting Exploration
+# Reconcile data by ID
 
-`loadGraph` replaces a complete source graph. Use `reconcileGraph` when stable
-IDs should retain positions, camera and selection while business data changes.
+`reconcileGraph` applies new data while keeping positions, camera and selection by matching stable IDs. Use it instead of `loadGraph` when you do not want to replace the complete source graph.
 
 ```ts
 import { reconcileGraph } from '@graphspotlight/core'
@@ -30,7 +29,7 @@ does not relayout, move the camera or create an interaction controller.
 The optional `@graphspotlight/adapter-graphology` adds `captureGraphologySnapshot`,
 `createGraphologyPullBridge` and `graphSnapshotToGraphology`. The pull bridge
 captures isolated JSON values, detects supported source mutations during mapping
-and applies one ordinary D02 diff. It adopts removals and rewiring while retaining
+and applies one ordinary diff. It adopts removals and rewiring while retaining
 positions by default; repeated unchanged values leave source version untouched.
 It never subscribes a live update loop or writes changes back automatically.
 
@@ -64,7 +63,7 @@ require both source and target; optional `directed` preserves existing direction
 when omitted. They preserve edge IDs/generated-ID provenance and rebuild adjacency
 atomically, including loops, parallel links and subsequent node removals.
 
-Try the “Reconcile while keeping positions” control in the
+Try the “Update data and keep positions” control in the
 [data roundtrip example](../../vanilla/data-roundtrip/index.html). It applies the
 edited JSON to the mounted engine; “Reload saved JSON” demonstrates full reload.
 
@@ -127,7 +126,7 @@ If a host stores an open panel target separately, clear it in the same update
 when its ID appears in the corresponding removal list. Actions should resolve
 their target against the live source store before acting.
 
-## Load Neighbors With Explicit Limits
+## Load neighbors with limits
 
 ```ts
 import { createNeighborLoader } from '@graphspotlight/core'

@@ -1,4 +1,8 @@
-# Bring your own data
+# Import CSV, TSV or JSON
+
+The browser playground turns pasted or uploaded JSON, CSV or TSV into a graph
+by letting you map columns to nodes and edges. Use it to try your own data
+before writing import code.
 
 [Open the own-data playground](../../vanilla/csv-import/index.html).
 

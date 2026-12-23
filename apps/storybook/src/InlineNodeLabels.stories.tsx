@@ -7,12 +7,12 @@ import {
 import source from './recipes/inline-node-labels?raw'
 
 export default {
-  title: 'Edit graphs/Node labels',
+  title: 'Editing, import and export/Move and resize',
   id: 'inline-node-labels'
 }
 
 export const EditVisibleNode = {
-  name: 'Edit a label on the graph',
+  name: 'Rename a node on the graph',
   render: function InlineNodeLabels() {
     const host = useRef<HTMLDivElement>(null)
     const controls = useRef<ReturnType<typeof mountInlineNodeLabels>>()
@@ -40,7 +40,7 @@ export const EditVisibleNode = {
 
     return (
       <Chrome>
-        <h1>Edit a label on the graph</h1>
+        <h1>Rename a node on the graph</h1>
         <p id={instructions}>
           Double-click a node to edit it and double-click the background to
           zoom. Tab to the graph and use Left or Right Arrow to focus a visible

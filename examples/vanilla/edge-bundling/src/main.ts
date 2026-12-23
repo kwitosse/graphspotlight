@@ -198,7 +198,7 @@ required<HTMLButtonElement>('#budget').addEventListener('click', () => {
   renderer.setEdgeBundling({ enabled, maxEdges: edgeBudget })
   required('#budget').textContent =
     edgeBudget === 5000
-      ? 'Allow 15,000 edges (costly opt-in)'
+      ? 'Allow 15,000 edges (slow)'
       : 'Restore 5,000 edge budget'
 })
 required<HTMLButtonElement>('#clear').addEventListener('click', () => {

@@ -29,7 +29,7 @@ export function InspectSpatialCamera() {
     <>
       <div className="catalog-controls">
         <button type="button" onClick={steer}>
-          Set controlled yaw to 1.25
+          Turn the camera to 1.25
         </button>
         <button
           type="button"

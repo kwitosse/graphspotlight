@@ -188,12 +188,11 @@ export function RelayBridgeExplorer() {
   }, [])
   return (
     <section aria-label="Transfer connections">
-      <h1>Trace a hidden relay</h1>
+      <h1>Keep connections through hidden nodes</h1>
       <p>
         Hide the two relays to see which print-room jobs still connect through
-        them. Solid links are originals. A dashed virtual link has one shortest
-        directed witness within three hops. Parallel transfers and equally short
-        alternatives can exist.
+        them. Solid links are originals. A dashed link stands for one shortest
+        path of up to three hops. Other paths of the same length can exist.
       </p>
       <div
         style={{

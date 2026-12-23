@@ -1,5 +1,8 @@
 # Your first React graph
 
+Show a three-service graph with the `Graph` component and inspect one of its
+dependencies. Use this in a React app.
+
 ## 1. Display a graph
 
 Gateway connects to Orders, which connects to Database. In the assembled docs preview, try the graph

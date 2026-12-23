@@ -1,5 +1,8 @@
 # Scale selected rectangles from one corner
 
+Scale selected rectangular nodes together from one corner, by dragging or with the
+keyboard. Your application sets the size limits for each rectangle.
+
 Open the <a href="/storybook/?path=/story/selection-resize--scale-selected-rectangles" target="_self">selection resize recipe</a>. Select Source and Relay, then drag the bottom-right handle. The top-left corner stays fixed. Focus the handle and use the arrow keys to preview changes, Enter to apply, or Escape to discard them. The demo uses the same frame for pointer, touch and keyboard input.
 
 ## Proposal and commit

@@ -86,9 +86,7 @@ try {
         await page
           .locator('#graph[data-ready="true"]')
           .waitFor({ timeout: 120_000 })
-        await page
-          .getByRole('button', { name: 'Run interaction workload' })
-          .click()
+        await page.getByRole('button', { name: 'Test interaction' }).click()
         await page.locator('#graph[data-interaction-ready="true"]').waitFor()
         const evidence = await page.evaluate(
           () => globalThis.__GRAPHORA_PERFORMANCE__

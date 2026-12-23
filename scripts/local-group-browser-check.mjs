@@ -62,7 +62,7 @@ try {
       page.locator('#evidence').textContent().then(JSON.parse)
     const inspect = async () => {
       await page
-        .getByRole('button', { name: 'Inspect source and view', exact: true })
+        .getByRole('button', { name: 'Show graph data', exact: true })
         .click()
       return evidence()
     }
@@ -126,7 +126,7 @@ try {
       14
     )
     await page
-      .getByRole('button', { name: 'Grow pinned API card', exact: true })
+      .getByRole('button', { name: 'Enlarge the API card', exact: true })
       .click()
     await page.waitForFunction(() =>
       JSON.parse(
@@ -137,7 +137,10 @@ try {
     const grown = await inspect()
     assert.ok(['applied', 'no-op', 'conflict'].includes(grown.state.status))
     await page
-      .getByRole('button', { name: 'Oversized card conflict', exact: true })
+      .getByRole('button', {
+        name: 'Try a card that is too large',
+        exact: true
+      })
       .click()
     await page.waitForFunction(
       () =>
@@ -160,10 +163,10 @@ try {
       fullPage: true
     })
     await page
-      .getByRole('button', { name: 'Filter nested member', exact: true })
+      .getByRole('button', { name: 'Hide a nested service', exact: true })
       .click()
     await page
-      .getByRole('button', { name: 'Delete nested member', exact: true })
+      .getByRole('button', { name: 'Delete a nested service', exact: true })
       .click()
     const deleted = await inspect()
     assert.ok(!deleted.source.nodes.some((n) => n.key === 'new'))

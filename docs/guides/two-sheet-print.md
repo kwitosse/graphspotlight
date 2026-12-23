@@ -1,11 +1,14 @@
 # Print a graph across two sheets
 
+Print a graph across two A5 pages with matching continuation marks. Use this
+when one page is too small for a readable export.
+
 <a href="/storybook/?path=/story/two-sheet-print--follow-across-sheets" target="_self">Open the two-sheet print recipe</a>.
 Choose **Print both sheets** and use the browser print dialog. Select 100%
 scale when the dialog offers scaling. Use A5 landscape and disable browser
 headers and footers if the dialog overrides those settings.
 
-## Go for a bounded print recipe
+## How the two-page recipe works
 
 The existing [PNG](../concepts/bitmap-export.md) and [SVG](../concepts/svg-export.md)
 exports cover a viewport, graph or selection. The [headless PDF job](headless-export.md) fits its SVG on one
@@ -31,7 +34,7 @@ policy before a general paginator could support it. Printer scaling,
 printable regions and page imposition depend on the print setup. The checked
 artifact is a two-page Chromium PDF.
 
-## Defer editable Visio exchange
+## Editable Visio export is not included
 
 An imported SVG can provide a visual handoff. An editable Visio handoff
 needs native shapes and connected, directed connectors that retain source

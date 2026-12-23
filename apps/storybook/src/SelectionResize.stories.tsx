@@ -8,12 +8,12 @@ import {
 import source from './recipes/selection-resize?raw'
 
 export default {
-  title: 'Edit graphs/Selection resize',
+  title: 'Editing, import and export/Move and resize',
   id: 'selection-resize'
 }
 
 export const ScaleSelectedRectangles = {
-  name: 'Scale selected rectangles from one corner',
+  name: 'Resize several nodes at once',
   render: function ScaleSelectedRectangles() {
     const surface = useRef<HTMLDivElement>(null)
     const handle = useRef<HTMLButtonElement>(null)
@@ -44,7 +44,7 @@ export const ScaleSelectedRectangles = {
 
     return (
       <Chrome>
-        <h1>Scale selected rectangles from one corner</h1>
+        <h1>Resize several nodes at once</h1>
         <p id="selection-resize-help">
           Drag the bottom-right handle. The top-left corner stays fixed. At the
           handle, use the arrow keys to preview, Enter to apply, or Escape to

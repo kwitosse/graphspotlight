@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 
 const id = 'dendrogram-distance--read-the-distance-cut'
-const title = 'Read a dendrogram distance cut'
+const title = 'Group nodes with a dendrogram'
 
 for (const width of [1120, 320]) {
   test(`dendrogram-distance keeps the cut, picks and SVG aligned at ${width}px`, async ({
@@ -10,7 +10,7 @@ for (const width of [1120, 320]) {
   }) => {
     await page.setViewportSize({ width, height: 780 })
     const index = await (await request.get('/storybook/index.json')).json()
-    expect(index.entries[id].name).toBe(title)
+    expect(index.entries[id].name).toBe('Group nodes with a dendrogram')
     await page.goto('/storybook/iframe.html?id=' + id)
     await expect(
       page.getByRole('heading', { name: title, level: 1 })

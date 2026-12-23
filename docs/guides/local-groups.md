@@ -1,4 +1,7 @@
-# Preserve context when opening and resizing groups
+# Open and resize groups
+
+Open a nested group or enlarge a card while the rest of the graph stays put.
+Use this when people should not lose their place in a large graph.
 
 Use the [Vanilla example](/vanilla/local-groups/index.html) or
 [React card example](/react/local-groups/index.html) to open a nested group,

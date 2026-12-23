@@ -35,7 +35,7 @@ test('explains why Apply, Discard, Load, Reset and Preview are unavailable', asy
   await expect(page.locator('#status')).toContainText('Three neighbors')
   await expect(load).toBeDisabled()
   await expect(load).toHaveAccessibleDescription(
-    'Load neighbors: Neighbors are already loaded. Reset fixture to load them again.'
+    'Load neighbors: Neighbors are already loaded. Reset example to load them again.'
   )
 
   await button(page, 'Compare and preview').click()
@@ -46,10 +46,10 @@ test('explains why Apply, Discard, Load, Reset and Preview are unavailable', asy
   await expect(page.locator('#status')).toContainText('Arrangement applied')
   await expect(apply).toHaveAccessibleDescription(/already applied/)
   await expect(discard).toHaveAccessibleDescription(
-    /Reset fixture restores the initial positions/
+    /Reset example restores the initial positions/
   )
 
-  await button(page, 'Reset fixture').click()
+  await button(page, 'Reset example').click()
   await expect(load).toBeEnabled()
   await expect(page.locator('#load-help')).toBeHidden()
 })
@@ -184,9 +184,7 @@ for (const scenario of ['missing', 'rejecting', 'available'] as const) {
     const errors: string[] = []
     page.on('pageerror', (error) => errors.push(error.message))
     await page.goto('/vanilla/layout-lab/index.html')
-    await page
-      .getByText('Source and reproducible recipe', { exact: true })
-      .click()
+    await page.getByText('Code for these settings', { exact: true }).click()
     await button(page, 'Copy recipe').click()
     const status = page.locator('#source-status')
     if (scenario === 'available') {
@@ -209,9 +207,7 @@ test('Select source text selects the full recipe for manual copying', async ({
   page
 }) => {
   await page.goto('/vanilla/layout-lab/index.html')
-  await page
-    .getByText('Source and reproducible recipe', { exact: true })
-    .click()
+  await page.getByText('Code for these settings', { exact: true }).click()
   await button(page, 'Select source text').click()
   await expect(page.locator('#source-status')).toHaveText(
     'Source text selected. Press Ctrl+C or ⌘C to copy it.'
@@ -237,16 +233,18 @@ test('layout geometry explains actions that wait for the initial layout', async 
   )
   for (const name of [
     'Crowd nodes',
-    'Separate rectangles',
-    'Overlap components',
-    'Apply routed view'
+    'Remove overlaps',
+    'Overlap separate groups',
+    'Route edges'
   ]) {
     await expect(button(page, name)).toBeEnabled()
     await expect(button(page, name)).not.toHaveAttribute('aria-describedby')
   }
   await expect(page.locator('#ready-help')).toBeHidden()
-  await expect(button(page, 'Pack components')).toHaveAccessibleDescription(
-    'Pack components becomes available after Overlap components.'
+  await expect(
+    button(page, 'Pack separate groups')
+  ).toHaveAccessibleDescription(
+    'Pack separate groups becomes available after Overlap separate groups.'
   )
 })
 

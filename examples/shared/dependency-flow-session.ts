@@ -57,7 +57,7 @@ interface ApiCatalog {
   >
 }
 const fixtureApi = new URL('./dependency-api.json', import.meta.url).href
-const body = Object.freeze({ width: 184, height: 112 })
+const body = Object.freeze({ width: 184, height: 132 })
 const cardMinZoom = 0.5
 /** Team tone for the card accent bar and the Canvas fallback body. */
 const teamPalette: Readonly<Record<string, string>> = {
@@ -91,15 +91,15 @@ export function createDependencyFlowSession(
   const guide = slots.guidance.ownerDocument.createElement('details')
   guide.className = 'dependency-guide'
   const summary = slots.guidance.ownerDocument.createElement('summary')
-  summary.textContent = 'Journey guide'
+  summary.textContent = 'How to use this demo'
   const nextAction = slots.guidance.ownerDocument.createElement('p')
   nextAction.className = 'dependency-next-action'
   const steps = slots.guidance.ownerDocument.createElement('ol')
   for (const text of [
     'Search API gateway in source exploration. Focus and select the result; its connections describe the loaded source graph.',
-    'Load next neighbor page adds services from the simulated API. Choose each newly loaded service to explore further; Mark exact dependency cycles lists the original connections in a cycle.',
-    'Group by teams, then Semantic overview to see team relationships. Hidden services remain searchable in the source list; Semantic detail makes their focus controls available again.',
-    'Inspect a service card or focus a source result for details. Save investigation view, explore another detail, then Restore investigation view to return to the saved camera, groups and selection.'
+    'Load more neighbors adds services from the simulated API. Choose each newly loaded service to explore further; Find dependency cycles lists the original connections in a cycle.',
+    'Group by teams, then Show overview to see team relationships. Hidden services remain searchable in the source list; Show details makes their focus controls available again.',
+    'Inspect a service card or focus a source result for details. Save view, explore another detail, then Restore saved view to return to the saved camera, groups and selection.'
   ]) {
     const item = slots.guidance.ownerDocument.createElement('li')
     item.textContent = text
@@ -153,7 +153,7 @@ export function createDependencyFlowSession(
   cleanups.push(
     attachGraphCompanion(slots.source, exploration, {
       label: 'All loaded source services and connections',
-      searchLabel: 'Search source services and connections'
+      searchLabel: 'Search services and connections'
     })
   )
   const resultList = attachGraphResultList(slots.results, {
@@ -282,9 +282,9 @@ export function createDependencyFlowSession(
   const controls = slots.controls.ownerDocument.createElement('div')
   controls.className = 'dependency-controls'
   const label = slots.controls.ownerDocument.createElement('label')
-  label.textContent = 'Load source service '
+  label.textContent = 'Service to load '
   const rootSelect = slots.controls.ownerDocument.createElement('select')
-  rootSelect.setAttribute('aria-label', 'Load source service')
+  rootSelect.setAttribute('aria-label', 'Service to load')
   label.append(rootSelect)
   controls.append(label)
   const buttons = new Map<string, HTMLButtonElement>()
@@ -508,21 +508,21 @@ export function createDependencyFlowSession(
     pendingLoad = pending
     return pending
   }
-  command('load-neighbors', 'Load next neighbor page', load)
-  command('retry-loading', 'Retry uncommitted request', () => load(true))
-  command('cancel-loading', 'Cancel current loading', () => {
+  command('load-neighbors', 'Load more neighbors', load)
+  command('retry-loading', 'Retry loading', () => load(true))
+  command('cancel-loading', 'Cancel loading', () => {
     if (pendingLoad) {
       for (const node of engine.snapshot().nodes) loader.cancel(node.id)
     }
   })
-  command('edit-source', 'Change selected source while loading', () => {
+  command('edit-source', 'Edit the service while loading', () => {
     const node = engine.store.getNode(rootSelect.value)
     if (node)
       engine.store.updateNodeData(node.id, {
         team: `${node.data?.team ?? 'Other'} updated`
       })
   })
-  command('mark-cycles', 'Mark exact dependency cycles', async () => {
+  command('mark-cycles', 'Find dependency cycles', async () => {
     await settle()
     analysis = investigateGraph(engine.snapshot(), engine.viewSnapshot(), {
       kind: 'cycles',
@@ -539,7 +539,7 @@ export function createDependencyFlowSession(
     message = 'Team grouping active; source results remain available.'
     schedule()
   })
-  command('zoom-overview', 'Semantic overview', async () => {
+  command('zoom-overview', 'Show overview', async () => {
     await settle()
     engine.setViewport({ zoom: 0.35 })
     if (grouped) semantic.refresh()
@@ -548,14 +548,14 @@ export function createDependencyFlowSession(
       'Overview hides detail, retaining all source text in the companion.'
     schedule()
   })
-  command('zoom-detail', 'Semantic detail', async () => {
+  command('zoom-detail', 'Show details', async () => {
     await settle()
     engine.setViewport({ zoom: 1 })
     if (grouped) semantic.refresh()
     history.record({ layoutId: 'incremental' })
     schedule()
   })
-  command('save-view', 'Save investigation view', async () => {
+  command('save-view', 'Save view', async () => {
     await settle()
     bookmark = history.bookmark('investigation', { layoutId: 'incremental' })
     history.record({ layoutId: 'incremental' })
@@ -563,7 +563,7 @@ export function createDependencyFlowSession(
       'Saved canonical view; source data and DOM metrics are not serialized.'
     schedule()
   })
-  command('history-back', 'Back in view history', async () => {
+  command('history-back', 'Previous view', async () => {
     await settle()
     semantic.suspend()
     history.back()
@@ -571,7 +571,7 @@ export function createDependencyFlowSession(
       'Previous canonical view restored. Automatic semantic updates are suspended.'
     schedule()
   })
-  command('restore-view', 'Restore investigation view', async () => {
+  command('restore-view', 'Restore saved view', async () => {
     await settle()
     semantic.suspend()
     history.restoreBookmark('investigation')
@@ -579,7 +579,7 @@ export function createDependencyFlowSession(
       'Saved camera, grouping and selection restored. Resume automatic semantics explicitly.'
     schedule()
   })
-  command('resume-semantic', 'Resume automatic semantic zoom', () => {
+  command('resume-semantic', 'Adjust detail to zoom', () => {
     if (grouped) {
       updateGroups()
       semantic.resume()
@@ -587,7 +587,7 @@ export function createDependencyFlowSession(
       schedule()
     }
   })
-  command('dispose-session', 'Dispose journey session', () => {
+  command('dispose-session', 'Close the demo', () => {
     session.dispose()
     onDispose?.()
   })
@@ -675,13 +675,10 @@ export function createDependencyFlowSession(
       pendingLoad !== null
         ? 'Retry: wait for the current neighbor request to finish or cancel it.'
         : lastLoad?.dataCommitted === true
-          ? 'Retry: this result already committed source data; use Load next neighbor page to continue.'
+          ? 'Retry: this result already committed source data; use Load more neighbors to continue.'
           : 'Retry: first a neighbor request must fail or be cancelled before committing source data.'
     )
-    explainDisabled(
-      'restore-view',
-      'Restore: use Save investigation view first.'
-    )
+    explainDisabled('restore-view', 'Restore: use Save view first.')
     explainDisabled(
       'history-back',
       'Back: no earlier view checkpoint is available.'
@@ -696,20 +693,20 @@ export function createDependencyFlowSession(
       nextControl.focus()
     }
     const suggestion = pendingLoad
-      ? 'Wait for the neighbor page and local placement, or Cancel current loading.'
+      ? 'Wait for the neighbor page and local placement, or Cancel loading.'
       : lastLoad?.status === 'error' && !lastLoad.dataCommitted
-        ? 'Retry uncommitted request to fetch the same page; your existing graph and view are retained.'
+        ? 'Retry loading to fetch the same page; your existing graph and view are retained.'
         : bookmark
-          ? 'Explore Semantic detail, then Restore investigation view to return to your saved camera, groups and selection.'
+          ? 'Explore Show details, then Restore saved view to return to your saved camera, groups and selection.'
           : view.provenance.nodes.some((node) => node.kind === 'group')
-            ? 'Search a hidden service in the source list, or use Semantic detail to inspect it. Save investigation view to keep this overview.'
+            ? 'Search a hidden service in the source list, or use Show details to inspect it. Save view to keep this overview.'
             : grouped
-              ? 'Use Semantic overview to see team relationships, then Semantic detail to inspect individual services.'
+              ? 'Use Show overview to see team relationships, then Show details to inspect individual services.'
               : analysis
                 ? 'Read the exact source connections in Dependency cycle results, then Group by teams to compare the overview.'
                 : source.nodes.length > 2
-                  ? 'Choose a loaded service and Load next neighbor page to follow its connections; Mark exact dependency cycles when ready.'
-                  : 'Search API gateway in source exploration, focus and select it, then Load next neighbor page.'
+                  ? 'Choose a loaded service and Load more neighbors to follow its connections; Find dependency cycles when ready.'
+                  : 'Search API gateway in source exploration, focus and select it, then Load more neighbors.'
     if (nextAction.textContent !== suggestion)
       nextAction.textContent = suggestion
     if (status.textContent !== message) status.textContent = message

@@ -10,12 +10,12 @@ import {
 import source from './recipes/team-reroot?raw'
 
 export default {
-  title: 'Layout/Team tree perspective',
+  title: 'Layouts/Trees and rings',
   id: 'team-reroot'
 }
 
 export const ChangeTeamPerspective = {
-  name: 'Change the viewing root of a team tree',
+  name: 'Change the root of a tree',
   render: function ChangeTeamPerspective() {
     const surface = useRef<HTMLDivElement>(null)
     const recipe = useRef<ReturnType<typeof mountTeamReroot>>()
@@ -32,7 +32,7 @@ export const ChangeTeamPerspective = {
 
     return (
       <Chrome>
-        <h1>Change the viewing root of a team tree</h1>
+        <h1>Change the root of a tree</h1>
         <p>
           View the same four teams from another starting point. The diamond
           marks the viewing root. Arrows still point from manager to reporting

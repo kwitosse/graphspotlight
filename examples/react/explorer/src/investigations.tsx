@@ -95,7 +95,7 @@ export function ExplorerInvestigations(props: {
                 'k-shortest-paths': 'Top 3 routes',
                 'maximum-flow': 'Edge-disjoint routes and minimum cut',
                 cycles: 'Dependency cycles',
-                'critical-connections': 'Undirected critical connections',
+                'critical-connections': 'Critical connections',
                 communities: 'Community containing path source',
                 ranking: 'Top 5 PageRank'
               }[kind]

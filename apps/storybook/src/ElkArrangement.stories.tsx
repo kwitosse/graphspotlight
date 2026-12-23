@@ -5,12 +5,12 @@ import source from './recipes/elk-arrangement?raw'
 import worker from './recipes/elk-arrangement-worker?raw'
 
 export default {
-  title: 'Layout and groups/Layout options',
+  title: 'Layouts/ELK',
   id: 'elk-arrangement'
 }
 
 export const InspectExchange = {
-  name: 'Inspect measured ELK graph and edge-route exchange',
+  name: 'See what ELK receives and returns',
   render: function ElkArrangement() {
     const [horizontal, setHorizontal] = useState(false)
     const [unsupported, setUnsupported] = useState(false)
@@ -31,10 +31,11 @@ export const InspectExchange = {
     }, [horizontal, unsupported])
     return (
       <Chrome>
-        <h1>Inspect measured ELK graph and edge-route exchange</h1>
+        <h1>See what ELK receives and returns</h1>
         <p>
-          Compare the measured request with ELK’s reply and GraphSpotlight’s
-          routes. Request unsupported features to see the preflight result.
+          Compare the graph sent to ELK, its reply and the edges GraphSpotlight
+          draws. Request an unsupported feature to see the check that runs
+          first.
         </p>
         <div className="catalog-controls">
           <label>

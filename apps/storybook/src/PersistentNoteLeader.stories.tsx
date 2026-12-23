@@ -7,7 +7,7 @@ import {
 import source from './recipes/persistent-note-leader?raw'
 
 export default {
-  title: 'Edit graphs/Persistent note leader',
+  title: 'Nodes and edges/Annotations',
   id: 'persistent-note-leader'
 }
 
@@ -23,7 +23,7 @@ const labels: Record<PersistentNoteReadout['status'], string> = {
 }
 
 export const FollowSource = {
-  name: 'Keep a note attached to its source relay',
+  name: 'Attach a note to a node',
   render: function PersistentNoteLeader() {
     const surface = useRef<HTMLDivElement>(null)
     const recipe = useRef<Recipe>()
@@ -44,7 +44,7 @@ export const FollowSource = {
     const owner = anchor?.type === 'node' ? String(anchor.id) : undefined
     return (
       <Chrome>
-        <h1>Keep a note attached to its source relay</h1>
+        <h1>Attach a note to a node</h1>
         <p>
           Both nodes are named Relay. Click one or choose its source ID below.
           Drag it, reflow the graph, or hide it to see what the saved note
@@ -63,7 +63,7 @@ export const FollowSource = {
             aria-pressed={owner === 'relay-west'}
             onClick={() => recipe.current?.anchorTo('relay-west')}
           >
-            Anchor to west relay
+            Attach to west relay
           </button>
           <button
             type="button"
@@ -73,10 +73,10 @@ export const FollowSource = {
             aria-pressed={owner === 'relay-east'}
             onClick={() => recipe.current?.anchorTo('relay-east')}
           >
-            Anchor to east relay
+            Attach to east relay
           </button>
           <button type="button" onClick={() => void recipe.current?.reflow()}>
-            Reflow graph
+            Rearrange graph
           </button>
           <button
             type="button"

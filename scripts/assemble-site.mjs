@@ -90,6 +90,11 @@ const destinations = new Map(
     '/' + previewPath.slice(3)
   ])
 )
+function exampleTitle(id) {
+  const example = manifest.examples.find((entry) => entry.id === id)
+  if (!example) throw new Error('Missing gallery example: ' + id)
+  return example.title
+}
 function exampleHref(id) {
   const href = destinations.get(id)
   if (!href) throw new Error('Missing gallery example: ' + id)
@@ -101,10 +106,11 @@ const tour = JSON.parse(
 
 const readingOrder = JSON.parse(
   await readFile(path.join(root, 'examples/gallery/chapters.json'), 'utf8')
-).flatMap(({ id, label, examples }) =>
-  examples.map((entry, i) => ({
-    ...entry,
-    chapter: id,
+).flatMap(({ id: chapter, label, examples }) =>
+  examples.map((id, i) => ({
+    id,
+    title: exampleTitle(id),
+    chapter,
     label,
     position: i + 1,
     total: examples.length
@@ -443,7 +449,7 @@ async function addDemoIntroduction(
         <img class="brand-signature dark" src="/docs/brand/lockup-dark.svg" alt="" width="431" height="64">
       </a>
       <nav aria-label="Example documentation">
-        <a href="${siteRoot}gallery/#examples" data-gallery-filters="${galleryFilters}" target="_top">Gallery</a>
+        <a href="${siteRoot}gallery/#examples" data-gallery-filters="${galleryFilters}" target="_top">Examples</a>
         <a href="/vanilla/csv-import/index.html" target="_top"${id === 'vanilla-csv-import' ? ' aria-current="page"' : ''}>Playground</a>
         <a href="${guidePath}" target="_top" aria-label="Read the guide">Guide</a>
         <a href="${sourceHref}" target="_top" aria-label="View source">Source</a>
@@ -468,6 +474,11 @@ async function addDemoIntroduction(
     previewFile,
     html
       .replace(pickerSlot, '')
+      .replace(/<title>[^<]*<\/title>/, (current) =>
+        example
+          ? `<title>${escapeHtml(example.title)} | GraphSpotlight</title>`
+          : current
+      )
       .replace('</body>', () => chapterFooter(id) + '</body>')
       .replace(
         '</head>',

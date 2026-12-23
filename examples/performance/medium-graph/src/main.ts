@@ -251,7 +251,7 @@ async function main(): Promise<void> {
   selectButton.addEventListener('click', async () => {
     selectButton.disabled = true
     document.querySelector('#interaction-help')!.textContent =
-      'Run interaction workload is unavailable while its current workload is running.'
+      'Test interaction is unavailable while its current workload is running.'
     try {
       evidence.workload = await runInteractionWorkload(
         graph,

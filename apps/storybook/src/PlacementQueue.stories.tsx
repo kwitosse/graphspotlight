@@ -7,20 +7,20 @@ import {
 import source from './recipes/placement-queue?raw'
 
 export default {
-  title: 'Layout and groups/Layout updates',
+  title: 'Layouts/Updates and preview',
   id: 'placement-queue'
 }
 
 const options: [QueueCase, string][] = [
-  ['place', 'Place the measured worker'],
+  ['place', 'Place the new worker'],
   ['cancel job', 'Cancel queued work'],
-  ['obsolete', 'Expire the application request'],
+  ['obsolete', 'Send an outdated request'],
   ['limited', 'Limit the source to two nodes'],
   ['disabled', 'Disable placement and re-enable the queue']
 ]
 
 export const PlaceWithinBudget = {
-  name: 'Place added services within a bounded queue',
+  name: 'Place a new node without moving others',
   render: function PlaceWithinBudget() {
     const [mode, setMode] = useState<QueueCase>('place')
     const [busy, setBusy] = useState(false)
@@ -35,11 +35,11 @@ export const PlaceWithinBudget = {
     }
     return (
       <Chrome>
-        <h1>Place added services within a bounded queue</h1>
+        <h1>Place a new node without moving others</h1>
         <p>
-          Insert a measured worker inside an allowed region while keeping the
-          existing services fixed. Compare successful placement with
-          cancellation, a stale request and the source budget.
+          Add a worker inside an allowed area while the existing services stay
+          where they are. Then compare a cancelled request, an outdated one and
+          one that exceeds the limit.
         </p>
         <div className="catalog-controls">
           <label>

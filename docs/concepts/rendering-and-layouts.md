@@ -1,10 +1,10 @@
-# Rendering And Layouts
+# Rendering and layouts
 
 Rendering and layout are separate package responsibilities. Layouts compute
 world positions from graph snapshots. Renderers draw resolved snapshots and
 perform hit testing.
 
-## Canvas Renderer
+## Canvas renderer
 
 `CanvasGraphRenderer` is the first concrete renderer. It owns one `<canvas>`
 inside the container passed to `mount` and implements the public
@@ -52,7 +52,7 @@ parse raw graph data directly.
 it or expose `undefined` when the capability is unavailable. Both forms are
 valid with TypeScript's `exactOptionalPropertyTypes` enabled.
 
-## Optional WebGL Renderer
+## Optional WebGL renderer
 
 `@graphspotlight/renderer-webgl` implements the same contract with WebGL2 for nodes,
 edges and markers. Canvas stays the default; opt in explicitly:
@@ -70,7 +70,7 @@ frame with dashed strokes, the frame is painted by Canvas and
 and style transitions remain Canvas-only. See the package README for the
 capability matrix and the `renderer:benchmark` comparison.
 
-## Density Overview
+## Density overview
 
 For dense graphs without usable groups, `@graphspotlight/layer-density` adds a
 derived density underlay to the Canvas renderer. Every visible node is counted
@@ -147,7 +147,7 @@ with a text status. Use the completed frame's mode and contour levels for
 the legend so it also follows automatic fallback and recovery. The host
 can also choose **Graph only**.
 
-## Viewport Model
+## Viewport model
 
 The viewport is pure state:
 

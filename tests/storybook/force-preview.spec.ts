@@ -47,7 +47,7 @@ test('force simulation steps a real Worker, commits once and closes on timeout',
   await expect(report).toContainText('"action": "step"')
   expect(await data()).toMatchObject({ progress: { sequence: 2, tick: 8 } })
   const before = await data()
-  await action('Reheat and advance')
+  await action('Restart and advance')
   await expect(report).toContainText('"action": "reheat"')
   expect((await data()).progress.alpha).toBeGreaterThan(before.progress.alpha)
   await action('Resume for one frame')

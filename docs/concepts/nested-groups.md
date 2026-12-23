@@ -1,5 +1,8 @@
 # Nested groups
 
+Group nodes, nest groups and collapse or expand them without changing source
+data. A source node can belong directly to one group only.
+
 Groups compose after source-only view filters. Keep the source store as the
 authority and configure a group forest through `engine.setViewGroups`:
 

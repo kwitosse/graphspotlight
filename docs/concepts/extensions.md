@@ -1,7 +1,6 @@
-# Scoped extensions
+# Engine extensions
 
-Use `installGraphExtension` for resource-owning behaviors and plugins. Pure
-filters, layouts and themes retain their existing contracts.
+`installGraphExtension` adds your own behavior to an engine and cleans up its resources when it is disabled or disposed. Use it for behaviors and plugins that own resources; pure filters, layouts and themes keep their own contracts.
 
 ```ts
 import { installGraphExtension } from '@graphspotlight/engine'

@@ -16,7 +16,7 @@ test('CSV export validates and downloads source and filtered view tables', async
   )
   const scope = page.getByRole('combobox', { name: 'Export scope' })
   const exportButton = page.getByRole('button', {
-    name: 'Export and validate both tables'
+    name: 'Export and check both tables'
   })
   const downloadNodes = page.getByRole('link', { name: 'Download nodes.csv' })
   const downloadEdges = page.getByRole('link', { name: 'Download edges.csv' })

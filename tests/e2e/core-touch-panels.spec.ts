@@ -241,16 +241,15 @@ test('Gallery catalog search, filter and recovery accept actual touch at390', as
   await tap(page.getByRole('button', { name: 'Reset filters' }), events)
   await expect(search).toHaveValue('')
   await expect(
-    page.getByRole('button', { name: 'All examples', exact: true })
+    page.getByRole('button', { name: 'All', exact: true })
   ).toHaveAttribute('aria-pressed', 'true')
   expect(await page.locator('[data-example-id]').count()).toBeGreaterThan(1)
-  const geometry = await visibleCanvas(page)
   await page.screenshot({
     path: testInfo.outputPath('gallery-touch.png'),
     fullPage: true
   })
   await testInfo.attach('gallery-touch.json', {
-    body: JSON.stringify({ geometry, events }, null, 2),
+    body: JSON.stringify({ events }, null, 2),
     contentType: 'application/json'
   })
 })

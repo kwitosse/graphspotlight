@@ -4,7 +4,7 @@ import { mountConnectionWorkbench } from './recipes/connection-workbench'
 import source from './recipes/connection-workbench?raw'
 
 export default {
-  title: 'Edit graphs/Connections',
+  title: 'Editing, import and export/Connections',
   id: 'connection-workbench'
 }
 
@@ -32,8 +32,8 @@ export const VerifyPorts = {
       <Chrome>
         <h1>Check which ports can connect</h1>
         <p>
-          Use native controls to connect an available port, test a full port or
-          inspect a protected link. Select a node to view its editing handles.
+          Connect a free port, try one that is full, or look at a protected
+          link. Select a node to see its editing handles.
         </p>
         <div className="catalog-controls">
           <label>

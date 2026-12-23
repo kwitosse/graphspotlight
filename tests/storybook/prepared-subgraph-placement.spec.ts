@@ -4,7 +4,7 @@ import {
   checkPlacementPointer
 } from './prepared-subgraph-placement-check.mjs'
 
-const title = 'Place a prepared subgraph with a preview'
+const title = 'Insert a prepared group of nodes'
 const id = 'prepared-subgraph-placement--place-relay-kit'
 const story = '/storybook/iframe.html?id=' + id + '&viewMode=story'
 
@@ -13,7 +13,7 @@ test('prepared-subgraph-placement keeps drag-over and drop tentative until confi
   request
 }) => {
   const index = await (await request.get('/storybook/index.json')).json()
-  expect(index.entries[id].name).toBe(title)
+  expect(index.entries[id].name).toBe('Insert a prepared group of nodes')
   const coverage = await (await request.get('/storybook/coverage.json')).json()
   expect(
     coverage.stories.find((story: { id: string }) => story.id === id)?.title

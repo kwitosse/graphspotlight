@@ -13,7 +13,7 @@ for (const worker of [false, true])
     const version = Number(await surface.getAttribute('data-source-version'))
     await page
       .getByRole('button', {
-        name: worker ? 'Start Worker simulation' : 'Start simulation',
+        name: worker ? 'Start simulation in a worker' : 'Start simulation',
         exact: true
       })
       .click()
@@ -152,7 +152,7 @@ for (const worker of [false, true])
       )
       .toBeGreaterThan(Number(tick))
     await page
-      .getByRole('button', { name: 'Stop and commit', exact: true })
+      .getByRole('button', { name: 'Stop and keep positions', exact: true })
       .click()
     await expect(surface).toHaveAttribute('data-committed', 'true')
     await expect(surface).toHaveAttribute(

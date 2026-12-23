@@ -144,7 +144,9 @@ test('investigation, path, table and type-filter state survive System OS changes
   await page
     .getByRole('button', { name: 'Top 5 PageRank', exact: true })
     .click()
-  await page.getByLabel('Search source items', { exact: true }).fill('orders')
+  await page
+    .getByLabel('Search nodes and edges', { exact: true })
+    .fill('orders')
   const result = await page
     .getByRole('region', {
       name: 'Explorer investigation results',
@@ -170,7 +172,7 @@ test('investigation, path, table and type-filter state survive System OS changes
       page.getByRole('checkbox', { name: 'Messaging', exact: true })
     ).not.toBeChecked()
     await expect(
-      page.getByLabel('Search source items', { exact: true })
+      page.getByLabel('Search nodes and edges', { exact: true })
     ).toHaveValue('orders')
     await expect(
       page.getByRole('combobox', { name: /^Investigation scope/ })
@@ -547,7 +549,7 @@ test('appearance follows a shared preference across the product and docs', async
   page
 }) => {
   await page.emulateMedia({ colorScheme: 'light' })
-  await page.goto('/gallery/')
+  await page.goto('/')
   const appearance = page.getByRole('combobox', {
     name: 'Appearance',
     exact: true

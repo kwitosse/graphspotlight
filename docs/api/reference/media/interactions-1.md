@@ -1,5 +1,9 @@
 # Add pointer interactions
 
+Respond to clicks, hover, node dragging, panning and wheel zoom, and connect
+them to your own UI. The pointer binding covers single selection; see
+[interactions](../concepts/interactions.md) for the full reference.
+
 ## Respond to a node click
 
 Start with the live [Vanilla starter](../getting-started/vanilla.md#_2-show-the-selected-dependency)

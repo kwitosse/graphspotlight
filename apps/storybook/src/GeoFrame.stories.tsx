@@ -5,12 +5,12 @@ import { mountGeoFrame } from './recipes/geo-frame'
 import source from './recipes/geo-frame?raw'
 
 export default {
-  title: 'Import, export and integrate/Maps',
+  title: 'Maps and 3D/Maps',
   id: 'geo-frame'
 }
 
 export const PickAndCapture = {
-  name: 'Pick and export a geographic graph frame',
+  name: 'Select and export a graph on a map',
   render: function GeoFrame() {
     const stage = useRef<HTMLDivElement>(null)
     const controls = useRef<ReturnType<typeof mountGeoFrame>>()
@@ -26,11 +26,10 @@ export const PickAndCapture = {
     }, [])
     return (
       <Chrome>
-        <h1>Pick and export a geographic graph frame</h1>
+        <h1>Select and export a graph on a map</h1>
         <p>
-          A local Mercator canvas implements the public MapLibre host interface.
-          Inspect how the adapter picks and exports it with the graph. The
-          gallery also includes a live MapLibre example.
+          Select items on a small built-in map and export the map together with
+          the graph. The gallery also has an example with a live MapLibre map.
         </p>
         <div className="catalog-controls">
           <button type="button" onClick={() => controls.current?.pick()}>
@@ -64,7 +63,7 @@ export const PickAndCapture = {
             type="button"
             onClick={() => controls.current?.activateInput()}
           >
-            Activate storage result
+            Open the storage result
           </button>
           <button
             type="button"
@@ -104,19 +103,19 @@ export const PickAndCapture = {
             type="button"
             onClick={() => void controls.current?.capture(false)}
           >
-            Capture geographic PNG
+            Export PNG
           </button>
           <button
             type="button"
             onClick={() => void controls.current?.capture(false, true)}
           >
-            Capture with explicit credit
+            Export PNG with map credit
           </button>
           <button
             type="button"
             onClick={() => void controls.current?.capture(true)}
           >
-            Test geographic image budget
+            Test the image size limit
           </button>
         </div>
         <details>
@@ -162,13 +161,13 @@ export const PickAndCapture = {
               type="button"
               onClick={() => controls.current?.inspectAnchorBudget(false)}
             >
-              Inspect admitted anchors
+              List accepted locations
             </button>
             <button
               type="button"
               onClick={() => controls.current?.inspectAnchorBudget(true)}
             >
-              Limit to two source anchors
+              Limit to two locations
             </button>
             <button
               type="button"

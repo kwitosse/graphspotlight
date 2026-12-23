@@ -1,7 +1,10 @@
 # Stable incremental layout
 
-`createStableIncrementalLayout` is an explicit, bounded profile over the existing
-incremental solver. It sorts nodes and edges by type-tagged public IDs before
+Add nodes with reproducible positions and limit how far existing nodes move. Use
+it when equivalent input batches must produce the same coordinates.
+
+`createStableIncrementalLayout` is an opt-in profile with work limits over the
+existing incremental solver. It sorts nodes and edges by type-tagged public IDs before
 seeding and force construction. Equivalent input graphs with the same staged
 batches and options reproduce coordinates even when each batch is reordered.
 Numeric IDs precede string IDs; strings use UTF-16 ordering without locale.
@@ -92,6 +95,3 @@ and at most 32 displacement examples. `displacement.max`, `.median` and
 not finish; `budgetEnded:true` means all requested ticks ran, even if final
 validation subsequently conflicts. `verificationChecks` counts final nodes,
 never exceeds admitted nodes, and says nothing about convergence.
-
-Sequence and ownership evidence records the
-actual bounded tests and numerical limits of these claims.

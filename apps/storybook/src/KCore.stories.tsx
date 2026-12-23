@@ -6,7 +6,7 @@ import { inspectServiceCores } from './recipes/k-core'
 import source from './recipes/k-core?raw'
 
 export default {
-  title: 'Explore and filter/K-core layers',
+  title: 'Analysis/Communities and ranking',
   id: 'k-core'
 }
 
@@ -17,7 +17,7 @@ const marks = [
 ] as const
 
 export const CompareLayers = {
-  name: 'Switch between k-cores of a service network',
+  name: 'Find the k-core of a network',
   render: function CompareLayers() {
     const { analysis, selectCore } = useMemo(inspectServiceCores, [])
     const [k, setK] = useState(0)
@@ -40,11 +40,11 @@ export const CompareLayers = {
     }, [k, selectCore])
     return (
       <Chrome>
-        <h1>Switch between k-cores of a service network</h1>
+        <h1>Find the k-core of a network</h1>
         <p>
-          A k-core contains the services that still have at least k neighbors
-          after repeatedly removing services below that threshold. The analysis
-          treats connections in either direction as the same neighbor relation.
+          A k-core is what remains after repeatedly removing every service with
+          fewer than k neighbors. Raise k to see only the most tightly connected
+          services. The direction of a connection does not matter.
         </p>
         <div className="catalog-controls">
           <label htmlFor={layerId}>Minimum core number</label>

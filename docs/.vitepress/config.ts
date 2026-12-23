@@ -111,257 +111,315 @@ export default defineConfig({
       dark: '/brand/lockup-dark.svg',
       alt: 'GraphSpotlight'
     },
-    nav: [
-      {
-        text: 'Guides',
-        items: [
-          { text: 'Getting started', link: '/getting-started/' },
-          { text: 'Layout guides', link: '/guides/layouts.html' },
-          // Keep a following item so the preview overlay can strip the comma-terminated entry.
-          { text: 'Compare', link: '/compare/' },
-          { text: 'Example guides', link: '/examples/' }
-        ]
-      }
-    ],
+    // Group names follow the example categories in examples/gallery/chapters.json.
     sidebar: [
       {
         text: 'Getting started',
         collapsed: false,
         items: [
-          { text: 'Start here', link: '/getting-started/' },
-          { text: 'How it works', link: '/concepts/how-it-works.html' },
+          { text: 'Overview', link: '/getting-started/' },
           {
-            text: 'Your first JavaScript / TypeScript graph',
+            text: 'Installation',
+            link: '/getting-started/isolated-consumers.html'
+          },
+          {
+            text: 'TypeScript quickstart',
             link: '/getting-started/vanilla.html'
           },
+          { text: 'React quickstart', link: '/getting-started/react.html' },
           {
-            text: 'Your first React graph',
-            link: '/getting-started/react.html'
+            text: 'Map your records in TypeScript',
+            link: '/getting-started/vanilla-payments.html'
           },
-          { text: 'Load your data', link: '/guides/data.html' },
-          { text: 'Try your own CSV data', link: '/guides/csv-import.html' },
-          { text: 'Browse examples', link: '/examples/' }
+          {
+            text: 'Map your records in React',
+            link: '/getting-started/react-payments.html'
+          },
+          { text: 'How it works', link: '/concepts/how-it-works.html' },
+          { text: 'Examples', link: '/examples/' }
         ]
       },
       {
-        text: 'Style a graph',
+        text: 'Graph data',
         collapsed: true,
         items: [
-          { text: 'Style nodes and edges', link: '/guides/styling.html' },
-          {
-            text: 'Themes and style overrides',
-            link: '/concepts/styling.html'
-          },
+          { text: 'Load data', link: '/guides/data.html' },
+          { text: 'Data model', link: '/concepts/graph-data.html' },
+          { text: 'Update data', link: '/concepts/data-reconciliation.html' },
+          { text: 'Atomic batches', link: '/migrations/atomic-batches.html' },
+          { text: 'Graphology', link: '/migrations/graphology.html' }
+        ]
+      },
+      {
+        text: 'Nodes and edges',
+        collapsed: true,
+        items: [
+          { text: 'Style from data', link: '/guides/styling.html' },
+          { text: 'Themes and overrides', link: '/concepts/styling.html' },
           { text: 'Scales and legends', link: '/concepts/style-scales.html' },
           {
-            text: 'Draw custom Canvas visuals',
-            link: '/concepts/custom-canvas-visuals.html'
-          },
-          {
-            text: 'Use HTML node cards',
+            text: 'HTML node cards',
             link: '/concepts/measured-html-nodes.html'
           },
           {
-            text: 'Use SVG icons on nodes',
-            link: '/guides/network-topology.html'
+            text: 'Images and icons',
+            link: '/concepts/managed-visual-assets.html'
           },
-          { text: 'Add annotations', link: '/concepts/annotations.html' },
+          { text: 'SVG device icons', link: '/guides/network-topology.html' },
           {
-            text: 'Show activity along edges',
-            link: '/concepts/edge-flow.html'
+            text: 'Custom Canvas shapes',
+            link: '/concepts/custom-canvas-visuals.html'
+          },
+          { text: 'Custom layers', link: '/concepts/custom-layers.html' },
+          { text: 'Annotations', link: '/concepts/annotations.html' },
+          {
+            text: 'Label placement',
+            link: '/concepts/automatic-label-placement.html'
+          },
+          { text: 'Label visibility', link: '/concepts/display-detail.html' },
+          { text: 'Semantic zoom', link: '/concepts/semantic-zoom.html' },
+          { text: 'Edge animation', link: '/concepts/edge-flow.html' },
+          { text: 'Edge bundling', link: '/concepts/edge-bundling.html' },
+          { text: 'Edge routing', link: '/concepts/obstacle-routing.html' }
+        ]
+      },
+      {
+        text: 'Layouts',
+        collapsed: true,
+        items: [
+          { text: 'Choose a layout', link: '/guides/layouts.html' },
+          { text: 'Presets', link: '/guides/layout-guidance.html' },
+          {
+            text: 'Trees and rings',
+            link: '/concepts/structural-layouts.html'
+          },
+          { text: 'Team lanes', link: '/guides/team-lanes.html' },
+          { text: 'Compare layouts', link: '/guides/layout-lab.html' },
+          { text: 'Preview a layout', link: '/layout-preview.html' },
+          {
+            text: 'Layout updates',
+            collapsed: true,
+            items: [
+              {
+                text: 'Update on new data',
+                link: '/concepts/layout-updates.html'
+              },
+              {
+                text: 'Incremental layout',
+                link: '/concepts/incremental-layout.html'
+              },
+              {
+                text: 'Keep nodes in place',
+                link: '/concepts/stable-incremental-layout.html'
+              },
+              {
+                text: 'Stable hierarchies',
+                link: '/concepts/stable-hierarchy-insertion.html'
+              },
+              {
+                text: 'Layout animation',
+                link: '/concepts/layout-animation.html'
+              }
+            ]
           },
           {
-            text: 'Change detail as users zoom',
-            link: '/concepts/semantic-zoom.html'
+            text: 'Advanced layouts',
+            collapsed: true,
+            items: [
+              {
+                text: 'Force simulation',
+                link: '/concepts/continuous-simulation.html'
+              },
+              {
+                text: 'Force weighting',
+                link: '/concepts/structural-force-accessors.html'
+              },
+              {
+                text: 'Layout pipelines',
+                link: '/concepts/layout-pipeline.html'
+              },
+              {
+                text: 'Routes and label positions',
+                link: '/concepts/layout-artifacts.html'
+              },
+              {
+                text: 'Repair routes and labels',
+                link: '/local-artifact-repair.html'
+              },
+              { text: 'Custom layouts', link: '/guides/custom-layouts.html' },
+              { text: 'Layout diagnostics', link: '/layout-diagnostics.html' }
+            ]
           }
         ]
       },
       {
-        text: 'Add interactions and editing',
+        text: 'Groups',
         collapsed: true,
         items: [
+          { text: 'Nested groups', link: '/concepts/nested-groups.html' },
           {
-            text: 'Add pointer interactions',
-            link: '/guides/interactions.html'
+            text: 'Open groups in place',
+            link: '/concepts/local-group-layouts.html'
           },
+          { text: 'Group layout example', link: '/guides/local-groups.html' },
+          { text: 'Drill into a group', link: '/guides/group-scope.html' }
+        ]
+      },
+      {
+        text: 'Interaction and filtering',
+        collapsed: true,
+        items: [
+          { text: 'Pointer events', link: '/guides/interactions.html' },
           {
             text: 'Selection, dragging and menus',
             link: '/concepts/interactions.html'
           },
-          { text: 'Edit edges and ports', link: '/guides/editing.html' },
+          { text: 'Minimap', link: '/concepts/minimap.html' },
           {
-            text: 'Resize selected nodes',
-            link: '/concepts/selection-resize.html'
+            text: 'Search and filter',
+            link: '/concepts/reusable-exploration.html'
+          },
+          { text: 'View filters', link: '/concepts/composable-views.html' },
+          { text: 'Saved queries', link: '/concepts/saved-graph-queries.html' },
+          { text: 'Saved views', link: '/concepts/saved-views.html' },
+          {
+            text: 'Investigation stories',
+            link: '/concepts/investigation-stories.html'
           },
           {
-            text: 'Open a group as its own view',
-            link: '/guides/group-scope.html'
-          },
-          { text: 'Add a minimap', link: '/concepts/minimap.html' },
-          {
-            text: 'Support keyboard and touch',
+            text: 'Keyboard, touch and accessibility',
             link: '/concepts/accessibility-and-input.html'
           },
           {
-            text: 'Add an accessible graph companion',
+            text: 'Accessible graph list',
             link: '/concepts/graph-companion.html'
           }
         ]
       },
       {
-        text: 'Arrange nodes and edges',
+        text: 'Analysis',
         collapsed: true,
         items: [
-          { text: 'Choose and run a layout', link: '/guides/layouts.html' },
+          { text: 'Graph analysis', link: '/guides/analytics.html' },
           {
-            text: 'Choose a layout preset',
-            link: '/guides/layout-guidance.html'
+            text: 'Investigation results',
+            link: '/concepts/graph-investigations.html'
           },
           {
-            text: 'Compare layouts and styles',
-            link: '/guides/layout-lab.html'
+            text: 'Investigation walkthrough',
+            link: '/concepts/dependency-flow.html'
           },
           {
-            text: 'Preview a layout before applying it',
-            link: '/layout-preview.html'
-          },
-          {
-            text: 'Keep groups stable as they open',
-            link: '/guides/local-groups.html'
-          },
-          {
-            text: 'Arrange services in team lanes',
-            link: '/guides/team-lanes.html'
-          },
-          {
-            text: 'Route edges around obstacles',
-            link: '/concepts/obstacle-routing.html'
-          },
-          {
-            text: 'Control when layouts update',
-            link: '/concepts/layout-updates.html'
-          }
-        ]
-      },
-      {
-        text: 'Explore and share graphs',
-        collapsed: true,
-        items: [
-          { text: 'Explore dependencies', link: '/guides/analytics.html' },
-          {
-            text: 'Build a dependency explorer',
+            text: 'Dependency explorer',
             link: '/guides/dependency-explorer.html'
           },
           {
-            text: 'Find and filter graph items',
-            link: '/concepts/reusable-exploration.html'
-          },
-          {
-            text: 'Save and revisit views',
-            link: '/concepts/saved-views.html'
-          },
-          {
-            text: 'Save graph queries',
-            link: '/concepts/saved-graph-queries.html'
-          },
-          {
-            text: 'Compare graph revisions',
+            text: 'Compare versions',
             link: '/concepts/version-comparison.html'
-          },
-          {
-            text: 'Share an investigation as a story',
-            link: '/concepts/investigation-stories.html'
-          },
-          { text: 'Export PNG images', link: '/concepts/bitmap-export.html' },
-          { text: 'Export standalone SVG', link: '/concepts/svg-export.html' }
-        ]
-      },
-      {
-        text: 'Integrate into an app',
-        collapsed: true,
-        items: [
-          {
-            text: 'Install the SDK and configure workers',
-            link: '/getting-started/isolated-consumers.html'
-          },
-          {
-            text: 'Use GraphSpotlight with React',
-            link: '/concepts/react.html'
-          },
-          { text: 'Use GraphSpotlight with Vue', link: '/concepts/vue.html' },
-          {
-            text: 'Use GraphSpotlight with Svelte or Angular',
-            link: '/concepts/svelte-angular.html'
-          },
-          { text: 'Model graph data', link: '/concepts/graph-data.html' },
-          {
-            text: 'Update data without losing context',
-            link: '/concepts/data-reconciliation.html'
-          },
-          {
-            text: 'Import and export GraphML',
-            link: '/guides/graphml-exchange.html'
-          },
-          {
-            text: 'Import and export GEXF',
-            link: '/guides/gexf-exchange.html'
-          },
-          {
-            text: 'Add a graph to a MapLibre map',
-            link: '/guides/maplibre-overlay.html'
-          },
-          {
-            text: 'Explore geographic infrastructure',
-            link: '/guides/geographic-infrastructure.html'
-          },
-          {
-            text: 'Export PNG, SVG and PDF from Node',
-            link: '/guides/headless-export.html'
-          },
-          {
-            text: 'Adapt real workflows and recipes',
-            link: '/guides/real-workflows-and-recipes.html'
           }
         ]
       },
       {
-        text: 'Advanced topics',
+        text: 'Editing, import and export',
+        collapsed: true,
+        items: [
+          { text: 'Edit nodes and edges', link: '/guides/editing.html' },
+          {
+            text: 'Resize a selection',
+            link: '/concepts/selection-resize.html'
+          },
+          { text: 'CSV', link: '/guides/csv-import.html' },
+          { text: 'GraphML', link: '/guides/graphml-exchange.html' },
+          { text: 'GEXF', link: '/guides/gexf-exchange.html' },
+          { text: 'PNG export', link: '/concepts/bitmap-export.html' },
+          { text: 'SVG export', link: '/concepts/svg-export.html' },
+          { text: 'Export from Node.js', link: '/guides/headless-export.html' }
+        ]
+      },
+      {
+        text: 'Maps and 3D',
+        collapsed: true,
+        items: [
+          { text: 'MapLibre overlay', link: '/guides/maplibre-overlay.html' },
+          {
+            text: 'Map resources and CSP',
+            link: '/guides/maplibre-providers.html'
+          },
+          {
+            text: 'Infrastructure map example',
+            link: '/guides/geographic-infrastructure.html'
+          },
+          { text: '3D graphs', link: '/concepts/spatial-graphs.html' }
+        ]
+      },
+      {
+        text: 'Frameworks and performance',
+        collapsed: true,
+        items: [
+          { text: 'React', link: '/concepts/react.html' },
+          { text: 'Vue', link: '/concepts/vue.html' },
+          { text: 'Svelte and Angular', link: '/concepts/svelte-angular.html' },
+          { text: 'Engine lifecycle', link: '/concepts/engine-lifecycle.html' },
+          {
+            text: 'Rendering architecture',
+            link: '/concepts/rendering-and-layouts.html'
+          },
+          { text: 'GPU rendering and layout', link: '/guides/gpu.html' },
+          { text: 'Node.js and SSR', link: '/headless-artifacts.html' },
+          { text: 'Extensions', link: '/concepts/extensions.html' },
+          { text: 'SDK boundaries', link: '/concepts/sdk-boundaries.html' }
+        ]
+      },
+      {
+        text: 'Recipes',
         collapsed: true,
         items: [
           {
-            text: 'Mount, update and dispose a graph',
-            link: '/concepts/engine-lifecycle.html'
+            text: 'Application recipes',
+            link: '/guides/real-workflows-and-recipes.html'
+          },
+          { text: 'Domain diagrams', link: '/guides/diagram-profiles.html' },
+          {
+            text: 'Community boundaries',
+            link: '/guides/community-comparison.html'
+          },
+          { text: 'Hop distances', link: '/guides/hop-rings.html' },
+          { text: 'Hidden relays', link: '/guides/hidden-relay-bridges.html' },
+          {
+            text: 'Transport cost and capacity',
+            link: '/guides/min-cost-transport.html'
+          },
+          { text: 'Flow bands', link: '/guides/flow-band-comparison.html' },
+          {
+            text: 'Proofing schedule',
+            link: '/guides/dependency-schedule.html'
+          },
+          { text: 'Time filter', link: '/guides/temporal-filter.html' },
+          {
+            text: 'Port-aware pipeline',
+            link: '/guides/hierarchical-port-placement.html'
+          },
+          { text: 'Orthogonal trunk', link: '/guides/orthogonal-trunk.html' },
+          {
+            text: 'Dendrogram cut',
+            link: '/concepts/dendrogram-distance.html'
+          },
+          { text: 'Team tree perspective', link: '/concepts/team-reroot.html' },
+          {
+            text: 'Group backgrounds',
+            link: '/concepts/group-node-template.html'
+          },
+          { text: 'Node charts', link: '/guides/node-microcharts.html' },
+          { text: 'Node signal', link: '/guides/node-signal.html' },
+          {
+            text: 'Port markers and callouts',
+            link: '/concepts/port-callouts.html'
           },
           {
-            text: 'How rendering and layout fit together',
-            link: '/concepts/rendering-and-layouts.html'
+            text: 'Pinned note',
+            link: '/concepts/persistent-note-leader.html'
           },
-          {
-            text: 'Keep existing nodes in place',
-            link: '/concepts/stable-incremental-layout.html'
-          },
-          {
-            text: 'Insert nodes into a stable hierarchy',
-            link: '/concepts/stable-hierarchy-insertion.html'
-          },
-          {
-            text: 'Compose layouts into one update',
-            link: '/concepts/layout-pipeline.html'
-          },
-          {
-            text: 'Keep a simulation running',
-            link: '/concepts/continuous-simulation.html'
-          },
-          {
-            text: 'Tune forces by weight and structure',
-            link: '/concepts/structural-force-accessors.html'
-          },
-          {
-            text: 'Write a custom layout',
-            link: '/guides/custom-layouts.html'
-          },
-          { text: 'Use GPU rendering and layout', link: '/guides/gpu.html' },
-          { text: 'Build a 3D graph', link: '/concepts/spatial-graphs.html' }
+          { text: 'Two-page print', link: '/guides/two-sheet-print.html' }
         ]
       },
       {
@@ -370,11 +428,11 @@ export default defineConfig({
         items: [
           { text: 'Troubleshooting', link: '/troubleshooting.html' },
           {
-            text: 'Diagnose runtime problems',
+            text: 'Runtime diagnostics',
             link: '/concepts/runtime-diagnostics.html'
           },
           {
-            text: 'Use the local inspector',
+            text: 'Inspector example',
             link: '/guides/integration-inspector.html'
           },
           { text: 'Reproduce a problem', link: '/support-reproduction.html' }
@@ -385,7 +443,7 @@ export default defineConfig({
         collapsed: true,
         items: [
           { text: 'Find an API by task', link: '/api/tasks.html' },
-          { text: 'Package entry points', link: '/api/README.html' },
+          { text: 'Packages', link: '/api/README.html' },
           {
             text: 'All API symbols',
             link: '/api/reference/index.html',
@@ -395,9 +453,12 @@ export default defineConfig({
             text: 'JSON contracts',
             link: '/concepts/machine-readable-docs.html'
           },
-          { text: 'Agent discovery', link: '/agents.html' }
+          { text: 'Coding agents', link: '/getting-started/agent-start.html' }
         ]
-      }
+      },
+      // Keep a following item so the preview overlay can strip the comma-terminated entry.
+      { text: 'Compare', link: '/compare/' },
+      { text: 'Project status', link: '/project-status.html' }
     ],
     search: {
       provider: 'local',

@@ -88,11 +88,11 @@ async function firstPublishedState(
 }
 async function load(page: Page, node: string) {
   await page
-    .getByRole('combobox', { name: 'Load source service', exact: true })
+    .getByRole('combobox', { name: 'Service to load', exact: true })
     .selectOption(node)
   const before = await publishedStateCount(page)
   await page
-    .getByRole('button', { name: 'Load next neighbor page', exact: true })
+    .getByRole('button', { name: 'Load more neighbors', exact: true })
     .click()
   // The previous load already left `phase: 'success'` behind; only a success
   // published after this click proves that this page committed.
@@ -144,7 +144,7 @@ for (const adapter of ['vanilla', 'react'] as const)
         'Retry: first a neighbor request must fail or be cancelled before committing source data.'
       )
       await expect(page.locator('#restore-view')).toHaveAccessibleDescription(
-        'Restore: use Save investigation view first.'
+        'Restore: use Save view first.'
       )
       await expect(page.locator('#history-back')).toHaveAccessibleDescription(
         'Back: no earlier view checkpoint is available.'
@@ -163,7 +163,7 @@ for (const adapter of ['vanilla', 'react'] as const)
           contentType: 'image/png'
         })
       const search = page.getByRole('searchbox', {
-        name: 'Search source services and connections',
+        name: 'Search services and connections',
         exact: true
       })
       await search.fill('API gateway')
@@ -184,7 +184,7 @@ for (const adapter of ['vanilla', 'react'] as const)
       const initial = (await state(page)).sourcePositions
       let loadStarted = await publishedStateCount(page)
       await page
-        .getByRole('button', { name: 'Load next neighbor page', exact: true })
+        .getByRole('button', { name: 'Load more neighbors', exact: true })
         .click()
       if (width < 400) {
         await expect.poll(async () => (await state(page)).phase).toBe('error')
@@ -193,7 +193,7 @@ for (const adapter of ['vanilla', 'react'] as const)
           'alert'
         )
         await expect(page.locator('#journey-status')).toContainText('HTTP 503')
-        await expect(nextAction).toContainText('Retry uncommitted request')
+        await expect(nextAction).toContainText('Retry loading')
         await expect(page.locator('#retry-loading')).toBeEnabled()
         await expect(page.locator('#retry-loading-reason')).toBeHidden()
         await expect(
@@ -218,7 +218,7 @@ for (const adapter of ['vanilla', 'react'] as const)
         loadStarted = await publishedStateCount(page)
         await page
           .getByRole('button', {
-            name: 'Retry uncommitted request',
+            name: 'Retry loading',
             exact: true
           })
           .click()
@@ -267,7 +267,7 @@ for (const adapter of ['vanilla', 'react'] as const)
       await expect(guide).not.toHaveAttribute('open', '')
       await page
         .getByRole('button', {
-          name: 'Mark exact dependency cycles',
+          name: 'Find dependency cycles',
           exact: true
         })
         .click()
@@ -298,7 +298,7 @@ for (const adapter of ['vanilla', 'react'] as const)
         .getByRole('button', { name: 'Group by teams', exact: true })
         .click()
       await page
-        .getByRole('button', { name: 'Semantic overview', exact: true })
+        .getByRole('button', { name: 'Show overview', exact: true })
         .click()
       await expect
         .poll(async () => (await state(page)).groups.collapsedGroupIds.length)
@@ -315,9 +315,7 @@ for (const adapter of ['vanilla', 'react'] as const)
           '#source-items [data-graphora-item="node:payments"] button'
         )
       ).toBeDisabled()
-      await page
-        .getByRole('button', { name: 'Save investigation view', exact: true })
-        .click()
+      await page.getByRole('button', { name: 'Save view', exact: true }).click()
       await expect
         .poll(async () => (await state(page)).bookmark !== null)
         .toBe(true)
@@ -327,17 +325,17 @@ for (const adapter of ['vanilla', 'react'] as const)
       await expect(page.locator('#history-back')).toBeEnabled()
       await expect(page.locator('#history-back-reason')).toBeHidden()
       await page
-        .getByRole('button', { name: 'Semantic detail', exact: true })
+        .getByRole('button', { name: 'Show details', exact: true })
         .click()
       await expect.poll(async () => (await state(page)).viewport.zoom).toBe(1)
       await page
-        .getByRole('button', { name: 'Back in view history', exact: true })
+        .getByRole('button', { name: 'Previous view', exact: true })
         .click()
       await expect
         .poll(async () => (await state(page)).viewport.zoom)
         .toBe(saved.camera.zoom)
       await page
-        .getByRole('button', { name: 'Semantic detail', exact: true })
+        .getByRole('button', { name: 'Show details', exact: true })
         .click()
       await page
         .locator('#source-items [data-graphora-item="node:payments"] button')
@@ -348,7 +346,7 @@ for (const adapter of ['vanilla', 'react'] as const)
         .check()
       await page
         .getByRole('button', {
-          name: 'Restore investigation view',
+          name: 'Restore saved view',
           exact: true
         })
         .click()
@@ -361,7 +359,7 @@ for (const adapter of ['vanilla', 'react'] as const)
         saved.interaction.selectedNodeIds
       )
       expect((await state(page)).semantic.status).toBe('suspended')
-      await expect(nextAction).toContainText('Restore investigation view')
+      await expect(nextAction).toContainText('Restore saved view')
       if (width < 400) {
         await summary.scrollIntoViewIfNeeded()
         await testInfo.attach('native-restored-view', {
@@ -371,7 +369,7 @@ for (const adapter of ['vanilla', 'react'] as const)
       }
       expect(
         (await state(page)).measurements.every(
-          (size) => size.width === 184 && size.height === 112
+          (size) => size.width === 184 && size.height === 132
         )
       ).toBe(true)
       await expect(
@@ -393,7 +391,7 @@ for (const adapter of ['vanilla', 'react'] as const)
         )
       ).toBe(true)
       await page
-        .getByRole('button', { name: 'Dispose journey session', exact: true })
+        .getByRole('button', { name: 'Close the demo', exact: true })
         .click()
       await expect(page.locator('#evidence')).toHaveAttribute(
         'data-state',
@@ -440,16 +438,16 @@ for (const { adapter, mode } of delayedFetchScenarios)
     })
     await page.goto(`/${adapter}/dependency-flow/`)
     const cancel = page.getByRole('button', {
-      name: 'Cancel current loading',
+      name: 'Cancel loading',
       exact: true
     })
     const edit = page.getByRole('button', {
-      name: 'Change selected source while loading',
+      name: 'Edit the service while loading',
       exact: true
     })
     try {
       await page
-        .getByRole('button', { name: 'Load next neighbor page', exact: true })
+        .getByRole('button', { name: 'Load more neighbors', exact: true })
         .press('Enter')
       await expect.poll(() => requests).toBe(1)
       await expect(page.locator('#load-neighbors')).toHaveAccessibleDescription(
@@ -465,7 +463,7 @@ for (const { adapter, mode } of delayedFetchScenarios)
       if (mode === 'stale') await edit.press('Enter')
       if (mode === 'dispose')
         await page
-          .getByRole('button', { name: 'Dispose journey session', exact: true })
+          .getByRole('button', { name: 'Close the demo', exact: true })
           .click()
       if (mode !== 'dispose') {
         await expect
@@ -479,7 +477,7 @@ for (const { adapter, mode } of delayedFetchScenarios)
         else
           await expect(
             page.getByRole('button', {
-              name: 'Retry uncommitted request',
+              name: 'Retry loading',
               exact: true
             })
           ).toBeFocused()
@@ -514,15 +512,15 @@ test('a failed simulated API request retains its cursor and retries through the 
   })
   await page.goto('/react/dependency-flow/')
   const loadButton = page.getByRole('button', {
-    name: 'Load next neighbor page',
+    name: 'Load more neighbors',
     exact: true
   })
   const retryButton = page.getByRole('button', {
-    name: 'Retry uncommitted request',
+    name: 'Retry loading',
     exact: true
   })
   const cancelButton = page.getByRole('button', {
-    name: 'Cancel current loading',
+    name: 'Cancel loading',
     exact: true
   })
   await loadButton.press('Enter')
@@ -567,7 +565,7 @@ test('cancelling committed local animation retains data/cursor and prevents a la
   )
   await page.clock.pauseAt(Date.now() + 60_000)
   const loadButton = page.getByRole('button', {
-    name: 'Load next neighbor page',
+    name: 'Load more neighbors',
     exact: true
   })
   const loadStarted = await publishedStateCount(page)
@@ -589,7 +587,7 @@ test('cancelling committed local animation retains data/cursor and prevents a la
   })
   expect(cancelled.sourceNodeIds).toContain('orders')
   await expect(page.locator('#retry-loading')).toHaveAccessibleDescription(
-    'Retry: this result already committed source data; use Load next neighbor page to continue.'
+    'Retry: this result already committed source data; use Load more neighbors to continue.'
   )
   await expect(page.locator('#retry-loading-reason')).toBeVisible()
   await expect(loadButton).toBeEnabled()
@@ -606,4 +604,20 @@ test('cancelling committed local animation retains data/cursor and prevents a la
     'orders',
     'queue'
   ])
+})
+
+test('service cards show their full title and connection count', async ({
+  page
+}) => {
+  await page.goto('/vanilla/dependency-flow/')
+  const cards = page.locator('.dependency-card')
+  await expect(cards.first()).toBeVisible()
+  const clipped = await cards.evaluateAll((elements) =>
+    elements.flatMap((card) =>
+      [card, ...card.querySelectorAll('strong, .graphora-node-card__meta')]
+        .filter((part) => part.scrollHeight > part.clientHeight + 1)
+        .map((part) => part.className)
+    )
+  )
+  expect(clipped).toEqual([])
 })

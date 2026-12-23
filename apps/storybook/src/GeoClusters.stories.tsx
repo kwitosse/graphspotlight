@@ -4,7 +4,7 @@ import { mountGeoClusters } from './recipes/geo-clusters'
 import source from './recipes/geo-clusters?raw'
 
 export default {
-  title: 'Import, export and integrate/Map location groups',
+  title: 'Maps and 3D/Map clusters',
   id: 'geo-clusters'
 }
 
@@ -31,12 +31,12 @@ function GeoClusters({ benchmark = false }: { benchmark?: boolean }) {
     <Chrome>
       <h1>
         {benchmark
-          ? 'Measure synthetic map location groups'
-          : 'Open nearby and overlapping map locations'}
+          ? 'Measure map clustering speed'
+          : 'Open overlapping map locations'}
       </h1>
       <p>
         {benchmark
-          ? 'Measure 25 synchronous camera and overlay updates for 64 groups of 16 locations.'
+          ? 'Move the map 25 times with 1,024 locations in 64 groups and measure how long each update takes.'
           : 'Click a map marker or open its group below. Choose a source location to inspect its coordinates and connections.'}
       </p>
       <div className="catalog-controls">
@@ -86,7 +86,7 @@ function GeoClusters({ benchmark = false }: { benchmark?: boolean }) {
             controls.current = undefined
           }}
         >
-          Dispose map and location groups
+          Remove map
         </button>
       </div>
       <div
@@ -111,11 +111,11 @@ function GeoClusters({ benchmark = false }: { benchmark?: boolean }) {
 }
 
 export const OpenLocations = {
-  name: 'Open nearby and overlapping map locations',
+  name: 'Open overlapping map locations',
   render: () => <GeoClusters />
 }
 
 export const MeasureFixture = {
-  name: 'Measure synthetic map location groups',
+  name: 'Measure map clustering speed',
   render: () => <GeoClusters benchmark />
 }

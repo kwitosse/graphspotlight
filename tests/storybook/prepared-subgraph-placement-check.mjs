@@ -1,6 +1,6 @@
 import { expect } from '@playwright/test'
 
-const title = 'Place a prepared subgraph with a preview'
+const title = 'Insert a prepared group of nodes'
 const positions = (anchor) => [
   { id: 'relay-in-copy', position: anchor },
   { id: 'relay-out-copy', position: { x: anchor.x + 64, y: anchor.y } },

@@ -326,7 +326,7 @@ async function main(): Promise<void> {
   }
   container.after(groupControls)
   const arrange = document.createElement('button')
-  arrange.textContent = 'Arrange frontend locally (pin Web)'
+  arrange.textContent = 'Arrange Frontend and keep Web in place'
   arrange.addEventListener('click', () => {
     if (!engine.viewSnapshot().nodes.some((node) => node.key === 'docs')) {
       status.value = 'Expand groups before arranging frontend locally.'
@@ -354,7 +354,7 @@ async function main(): Promise<void> {
   })
   groupControls.append(arrange)
   const animate = document.createElement('button')
-  animate.textContent = 'Animate visible layout'
+  animate.textContent = 'Animate layout'
   let pendingLayout:
     { view: ReturnType<typeof engine.viewSnapshot> } | undefined
   animate.addEventListener('click', () => {

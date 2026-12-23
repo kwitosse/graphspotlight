@@ -8,8 +8,7 @@ source items and reports saved IDs that no longer exist.
 Open **Saved views and navigation** in the
 [composable views example](../../vanilla/composable-filters/index.html).
 Collapse groups, save JSON, change filters, then restore or use Back/Forward.
-Repeated **Zoom gesture step** actions form one history entry until **End zoom
-gesture**. Bookmarks let you return to an investigation independently of history.
+Repeated **Zoom one step** actions form one history entry until **Finish zooming**. Bookmarks let you return to an investigation independently of history.
 
 ```ts
 import { createSavedViewHistory } from '@graphspotlight/engine'
@@ -37,7 +36,7 @@ adding a new bookmark at its separate capacity throws, while replacing an existi
 bookmark is allowed. Count limits are not hard byte limits: each entry includes
 O(source nodes + configured groups + selection/config) state.
 
-## Register Filter Configuration, Never Functions
+## Register filter configuration, never functions
 
 `SavedViewFilterCodec` has `id`, `encode(filter)` and `decode(config, descriptor)`.
 Capture uses `filterCodecIds` to select the registered codec for each filter ID.
@@ -58,7 +57,7 @@ custom objects are rejected by strict JSON validation. Captured/parsed entries a
 defensive frozen copies. Unsupported versions require an explicit `migrate`
 callback; its output is fully revalidated as version 1.
 
-## Restore Against Current Data
+## Restore against current data
 
 Restore prunes missing source positions/group members and unavailable selection or
 focus IDs with `missingNodeIds`/`missingEdgeIds` diagnostics. Source IDs resolve to
@@ -84,7 +83,7 @@ The engine exposes `getViewConfiguration`, combined `setViewConfiguration` and
 Configuration getters freeze arrays and clone/freeze group attributes. Combined
 filter/group publication avoids evaluating an invalid intermediate configuration.
 
-## Validation And Partial Publication
+## Validation and partial publication
 
 Parsing, migration, codec decoding, layout-ID checks and a temporary candidate-view
 evaluation complete before live mutation. The temporary runtime is disposed; no

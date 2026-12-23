@@ -1,6 +1,6 @@
 import { expect, test, type Locator } from '@playwright/test'
 
-const title = 'Place a pipeline by its ports'
+const title = 'Order nodes by their ports'
 const story =
   '/storybook/iframe.html?id=hierarchical-port-placement--compare-fixed-ports&viewMode=story'
 const exactHeading = { level: 1, name: title, exact: true } as const

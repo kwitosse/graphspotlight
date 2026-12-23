@@ -1,7 +1,8 @@
 # Bitmap export
 
-`CanvasGraphRenderer.exportImage()` copies the current viewport bitmap. Use a
-detached repaint to export the whole current visible graph or a selection:
+`CanvasGraphRenderer.exportImage()` exports the viewport, the visible graph or a selection as an image, PNG by default. HTML layers are not included.
+
+The default copies the current viewport bitmap. Use a detached repaint to export the whole current visible graph or a selection:
 
 ```ts
 const image = renderer.exportImage({

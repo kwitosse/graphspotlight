@@ -5,12 +5,12 @@ import recipe from './recipes/node-badge-actions?raw'
 import styles from './recipes/node-badge-actions.css?raw'
 
 export default {
-  title: 'Nodes and shapes/Status badge actions',
+  title: 'Nodes and edges/Badges and charts',
   id: 'node-badge-actions'
 }
 
 export const InspectStatus = {
-  name: 'Inspect two statuses on a node',
+  name: 'Add clickable status badges',
   render: function InspectStatus() {
     const host = useRef<HTMLDivElement>(null)
     const sample = useRef<ReturnType<typeof mountNodeBadgeActions>>()
@@ -26,11 +26,11 @@ export const InspectStatus = {
     }, [])
     return (
       <Chrome>
-        <h1>Inspect two statuses on a node</h1>
+        <h1>Add clickable status badges</h1>
         <p>
-          Click a badge or Tab to it and press Enter or Space for details.
-          Select or drag the Canvas card by its center. Smaller cards show
-          symbols and counts with the same button names.
+          Click a badge, or press Tab to reach it and Enter to open its details.
+          Drag the card by its center. Smaller cards keep the symbols and
+          counts.
         </p>
         <div className="catalog-controls">
           <button type="button" onClick={() => sample.current?.zoom(0.7)}>

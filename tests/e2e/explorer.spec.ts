@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test'
 async function openExplorer(page: Page) {
   await page.goto('/react/explorer/')
   await expect(
-    page.getByRole('heading', { name: 'Dependency explorer' })
+    page.getByRole('heading', { name: 'Explore service dependencies' })
   ).toBeVisible()
   await expect(page.locator('canvas')).toBeVisible()
 }

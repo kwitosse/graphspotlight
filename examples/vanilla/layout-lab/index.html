@@ -9,7 +9,7 @@
   </head>
   <body class="demo-shell">
     <main class="demo">
-      <h1>Layout lab</h1>
+      <h1>Preview a layout before applying it</h1>
       <p>
         Load a neighbor batch and compare three arrangements before committing
         positions. Select Gateway, load neighbors, choose
@@ -28,13 +28,13 @@
       ></div>
       <div class="actions">
         <button id="load">Load neighbors</button>
-        <button id="reset">Reset fixture</button>
+        <button id="reset">Reset example</button>
         <button id="fit">Fit graph</button>
       </div>
       <p class="availability" id="load-help" hidden></p>
       <p class="availability" id="reset-help" hidden></p>
       <section id="profile-panel" aria-labelledby="profile-heading">
-        <h2 id="profile-heading">Goal profile</h2>
+        <h2 id="profile-heading">Start from a goal</h2>
         <label
           >Goal
           <select id="profile" aria-describedby="profile-summary"></select
@@ -143,7 +143,7 @@
         </p>
       </details>
       <details id="lab-source">
-        <summary>Source and reproducible recipe</summary>
+        <summary>Code for these settings</summary>
         <p>
           This entry includes the layout source and the current comparison
           inputs. Add a container with ID <code>graph</code> and an explicit

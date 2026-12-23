@@ -13,7 +13,7 @@ for (const [name, format, fault] of [
     page.on('pageerror', (error) => errors.push(error.message))
     await page.goto('/vanilla/image-export/')
     await expect(page.locator('#graph')).toHaveAttribute('data-ready', 'true')
-    await page.getByRole('button', { name: 'Crop live viewport' }).click()
+    await page.getByRole('button', { name: 'Export current view' }).click()
     await page
       .getByRole('button', { name: 'Dashed relationships + markers' })
       .click()

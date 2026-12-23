@@ -1,8 +1,8 @@
 # Graph annotations
 
-Annotations are independent application-owned notes. They follow a source node,
-source edge or fixed world coordinate without creating graph items or changing
-labels, layout, selection or camera. The
+Annotations attach your own notes to a node, an edge or a fixed world position. They do not create graph items or change labels, layout, selection or camera.
+
+The notes are independent and application-owned; they follow their source node, source edge or world coordinate. The
 [image export example](../../vanilla/image-export/index.html)
 has an opt-in annotation editor and separate saved-view/notes document.
 

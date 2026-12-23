@@ -8,21 +8,20 @@ import {
 import source from './recipes/xml-limits?raw'
 
 export default {
-  title: 'API reference/Playgrounds/XML budgets',
+  title: 'Editing, import and export/GraphML and GEXF',
   id: 'xml-budgets'
 }
 
 export const CompareInputLimits = {
-  name: 'Compare GraphML and GEXF input limits',
+  name: 'Limit GraphML and GEXF imports',
   render: function XmlBudgets() {
     const [budget, setBudget] = useState<XmlBudget>('Graph nodes')
     const results = compareXmlBudgets(budget)
     return (
       <Chrome>
-        <h1>Compare GraphML and GEXF input limits</h1>
+        <h1>Limit GraphML and GEXF imports</h1>
         <p>
-          Lower one parser budget to 1 and compare the SDK diagnostics for the
-          same type of boundary.
+          Lower one limit to 1 and compare the error messages for both formats.
         </p>
         <label>
           Parser budget{' '}

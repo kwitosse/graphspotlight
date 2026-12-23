@@ -10,9 +10,9 @@ test('successful and rejected batches update the canvas atomically', async ({
     (element as HTMLCanvasElement).toDataURL()
   )
 
-  await page.getByRole('button', { name: 'Apply successful batch' }).click()
+  await page.getByRole('button', { name: 'Apply several edits' }).click()
   await expect(page.locator('#graph')).toHaveAttribute('data-node-count', '3')
-  const apply = page.getByRole('button', { name: 'Apply successful batch' })
+  const apply = page.getByRole('button', { name: 'Apply several edits' })
   await expect(apply).toBeDisabled()
   await expect(page.locator('#batch-help')).toBeVisible()
   await expect(apply).toHaveAccessibleDescription(
@@ -30,7 +30,7 @@ test('successful and rejected batches update the canvas atomically', async ({
     (element as HTMLCanvasElement).toDataURL()
   )
 
-  await page.getByRole('button', { name: 'Try rejected batch' }).click()
+  await page.getByRole('button', { name: 'Try an invalid edit' }).click()
   await expect(page.locator('#graph')).toHaveAttribute('data-rollback', 'true')
   await expect(apply).toHaveAccessibleDescription(
     'The successful batch adds its fixture records once. After it commits, reload this example to run it again.'
@@ -77,7 +77,7 @@ test('collection traversal highlights only the direct downstream node on canvas'
   )
   await expect.poll(countPinkPixels).toBeGreaterThan(100)
   // Data added later is visible to a fresh traversal; a second hop is not included.
-  await page.getByRole('button', { name: 'Apply successful batch' }).click()
+  await page.getByRole('button', { name: 'Apply several edits' }).click()
   await page.getByRole('button', { name: 'Highlight downstream' }).click()
   await expect(page.locator('#status')).toHaveText(
     'Highlighted worker from API: 1 collection update at version 4.'

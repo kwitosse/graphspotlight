@@ -15,7 +15,7 @@ test('changes framework and scrolls long source without losing the active previe
   )
   const graph = page.locator('#graph')
   const before = await graph.getAttribute('data-layout-state')
-  const disclosure = page.getByText('Source and reproducible recipe', {
+  const disclosure = page.getByText('Code for these settings', {
     exact: true
   })
   await disclosure.focus()

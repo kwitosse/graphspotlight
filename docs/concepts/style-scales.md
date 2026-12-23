@@ -1,9 +1,10 @@
 # Style scales and legends
 
-[Compare visual recipes and overrides](../guides/layout-lab.md#choose-and-override-a-visual-recipe).
+Map numbers or categories to colors and sizes and build a matching legend. The
+scale and its legend model share one mapping; your application renders the legend.
 
-Use pure renderer scale helpers inside engine style rules. The scale and its
-legend model share one mapping; your application owns the legend UI.
+Use the pure renderer scale helpers inside engine style rules. See also
+[visual recipes and overrides](../guides/layout-lab.md#choose-and-override-a-visual-recipe).
 
 ```ts
 import {

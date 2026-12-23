@@ -8,7 +8,7 @@ import { mountVueEventBridge } from './recipes/vue-event-bridge'
 import vueSource from './recipes/vue-event-bridge?raw'
 
 export default {
-  title: 'API reference/Playgrounds/Binding events',
+  title: 'Frameworks and performance/Binding events',
   id: 'binding-events'
 }
 
@@ -46,7 +46,7 @@ function BindingEventInspector({ framework }: { framework: 'React' | 'Vue' }) {
 
   return (
     <Chrome>
-      <h1>Inspect graph events and host controls in {framework}</h1>
+      <h1>Listen to graph events in {framework}</h1>
       <p>
         Move across the service graph, click a node or link, or drag a selected
         service. The event log shows the application record beside graph and
@@ -140,10 +140,10 @@ function BindingEventInspector({ framework }: { framework: 'React' | 'Vue' }) {
 }
 
 export const ReactEvents = {
-  name: 'Inspect graph events and host controls in React',
+  name: 'Listen to graph events in React',
   render: () => <BindingEventInspector framework="React" />
 }
 export const VueEvents = {
-  name: 'Inspect graph events and host controls in Vue',
+  name: 'Listen to graph events in Vue',
   render: () => <BindingEventInspector framework="Vue" />
 }

@@ -7,7 +7,7 @@ test('repeating the same layout action preserves the in-flight frame and commits
   await page.goto('/vanilla/composable-filters/')
   const graph = page.locator('#graph')
   const animate = page.getByRole('button', {
-    name: 'Animate visible layout',
+    name: 'Animate layout',
     exact: true
   })
   await expect(graph).toHaveAttribute('data-worker-layout', 'complete')
@@ -115,7 +115,7 @@ test('picking follows the actual painted node during an intermediate layout fram
     }
     const initial = center()
     const button = [...document.querySelectorAll('button')].find(
-      (button) => button.textContent === 'Animate visible layout'
+      (button) => button.textContent === 'Animate layout'
     )!
     button.click()
     await new Promise((resolve) => setTimeout(resolve, 150))
@@ -150,7 +150,7 @@ test('animated layout commits once and camera focus redraws without source chang
     (node as HTMLCanvasElement).toDataURL()
   )
   await page
-    .getByRole('button', { name: 'Animate visible layout', exact: true })
+    .getByRole('button', { name: 'Animate layout', exact: true })
     .click()
   await expect(graph).toHaveAttribute('data-layout-animation', 'complete')
   await expect(graph).toHaveAttribute(
@@ -191,7 +191,7 @@ test('Reduced Motion completes layout and camera actions before the next animati
   const beforeVersion = Number(await graph.getAttribute('data-source-version'))
   const beforePositions = await graph.getAttribute('data-node-positions')
   const layout = await page
-    .getByRole('button', { name: 'Animate visible layout', exact: true })
+    .getByRole('button', { name: 'Animate layout', exact: true })
     .evaluate(async (button: HTMLButtonElement) => {
       const graph = button.ownerDocument.querySelector<HTMLElement>('#graph')!
       button.click()

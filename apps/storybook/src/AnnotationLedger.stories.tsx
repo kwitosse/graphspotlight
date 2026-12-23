@@ -4,12 +4,12 @@ import { mountAnnotationLedger } from './recipes/annotation-ledger'
 import source from './recipes/annotation-ledger?raw'
 
 export default {
-  title: 'Edit graphs/Annotations',
+  title: 'Nodes and edges/Annotations',
   id: 'annotation-ledger'
 }
 
 export const EditAndInspect = {
-  name: 'Edit, restore and audit graph annotations',
+  name: 'Edit and restore annotations',
   render: function AnnotationLedger() {
     const surface = useRef<HTMLDivElement>(null)
     const editor = useRef<HTMLDivElement>(null)
@@ -30,10 +30,10 @@ export const EditAndInspect = {
     }, [])
     return (
       <Chrome>
-        <h1>Edit, restore and audit graph annotations</h1>
+        <h1>Edit and restore annotations</h1>
         <p>
-          Edit an incident note or move to its anchor. Inspect how saved notes,
-          geometry and observer failures are reported.
+          Edit an incident note or jump to the item it belongs to. Then save and
+          restore the notes and see which problems are reported.
         </p>
         <div
           ref={surface}
@@ -50,13 +50,13 @@ export const EditAndInspect = {
             type="button"
             onClick={() => active.current?.rejectLimit('world')}
           >
-            Reject distant world anchor
+            Try a position that is too far away
           </button>
           <button
             type="button"
             onClick={() => active.current?.rejectLimit('offset')}
           >
-            Reject excessive screen offset
+            Try an offset that is too large
           </button>
           <button type="button" onClick={() => active.current?.removeRetired()}>
             Remove the retiring service note

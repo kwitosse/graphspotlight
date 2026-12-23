@@ -15,7 +15,7 @@ const connections = [
 test('hero disclosure exposes all canonical services and connection endpoints', async ({
   page
 }) => {
-  await page.goto('/gallery/')
+  await page.goto('/')
   await expect(page.locator('#hero-graph')).toHaveAttribute(
     'data-ready',
     'true'
@@ -61,7 +61,7 @@ test('hero disclosure exposes all canonical services and connection endpoints', 
 test('service picker and text companion share the map inspection state', async ({
   page
 }) => {
-  await page.goto('/gallery/')
+  await page.goto('/')
   const picker = page.getByLabel('Inspect a service')
   const details = page.getByRole('region', { name: 'Service details' })
   await picker.selectOption('checkout')
@@ -88,7 +88,7 @@ test('hero keyboard search, focus and selection retain context through appearanc
 }) => {
   const errors: string[] = []
   page.on('pageerror', (error) => errors.push(error.message))
-  await page.goto('/gallery/')
+  await page.goto('/')
   await expect(page.locator('#hero-graph')).toHaveAttribute(
     'data-ready',
     'true'
@@ -165,7 +165,7 @@ test('hero keyboard search, focus and selection retain context through appearanc
 test('expanded hero text stays locally scrollable in both appearances at narrow widths', async ({
   page
 }) => {
-  await page.goto('/gallery/')
+  await page.goto('/')
   await expect(page.locator('#hero-graph')).toHaveAttribute(
     'data-ready',
     'true'
@@ -221,7 +221,7 @@ test('Tab scrolls the entire focus outline into view inside the hero companion',
   page
 }) => {
   await page.setViewportSize({ width: 320, height: 844 })
-  await page.goto('/gallery/')
+  await page.goto('/')
   await expect(page.locator('#hero-graph')).toHaveAttribute(
     'data-ready',
     'true'

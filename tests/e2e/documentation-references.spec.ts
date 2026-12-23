@@ -77,7 +77,7 @@ test('real question → original directed reference → source line → coupled 
       .getByRole('button')
   ).toHaveCount(1)
   await page
-    .getByRole('searchbox', { name: 'Search source items', exact: true })
+    .getByRole('searchbox', { name: 'Search nodes and edges', exact: true })
     .fill('saved-views')
   await page
     .getByRole('button', { name: 'Show search matches on graph', exact: true })
@@ -98,7 +98,7 @@ test('real question → original directed reference → source line → coupled 
   await expect(page.locator('#topic')).toHaveValue(topicId)
   await expect(page.locator('#query')).toHaveValue('')
   await expect(
-    page.getByRole('searchbox', { name: 'Search source items', exact: true })
+    page.getByRole('searchbox', { name: 'Search nodes and edges', exact: true })
   ).toHaveValue('')
   await expect(
     page.getByRole('button', { name: 'Clear table filter', exact: true })

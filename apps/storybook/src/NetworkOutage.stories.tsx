@@ -5,7 +5,7 @@ import model from './recipes/network-outage-model.ts?raw'
 import styles from './recipes/network-outage.css?raw'
 
 export default {
-  title: 'Explore and filter/Network outages',
+  title: 'Analysis/What-if',
   id: 'network-outage'
 }
 

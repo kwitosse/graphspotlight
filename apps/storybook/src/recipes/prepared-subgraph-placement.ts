@@ -14,7 +14,7 @@ import {
   type PastePlan
 } from '@graphspotlight/editing'
 
-export const placementTitle = 'Place a prepared subgraph with a preview'
+export const placementTitle = 'Insert a prepared group of nodes'
 export const grid = 32
 export const initialAnchor = { x: 0, y: -64 } as const
 const world = { left: -224, right: 224, top: -128, bottom: 128 }

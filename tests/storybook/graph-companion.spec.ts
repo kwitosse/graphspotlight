@@ -104,7 +104,7 @@ test('page-results bounds the row and Tab count and leaves the full list availab
   await expect(next).toHaveCount(0)
   await toggle.check()
   for (let index = 0; index < 3; index++) {
-    await page.getByRole('button', { name: 'Remount companion' }).click()
+    await page.getByRole('button', { name: 'Recreate the list' }).click()
     await expect(region).toHaveCount(1)
     await expect(rows).toHaveCount(25)
   }

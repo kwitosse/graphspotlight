@@ -5,18 +5,18 @@ import { InspectSpatialCamera } from './recipes/spatial-camera'
 import cameraSource from './recipes/spatial-camera?raw'
 
 export default {
-  title: 'Navigation and minimap/Spatial view',
+  title: 'Maps and 3D/3D view',
   id: 'spatial-react'
 }
 
 export const ControlledSelection = {
-  name: 'Control selection in a spatial React graph',
+  name: 'Select nodes in a 3D view with React',
   render: () => (
     <Chrome>
-      <h1>Control selection in a spatial React graph</h1>
+      <h1>Select nodes in a 3D view with React</h1>
       <p>
-        Select Gateway, then read back the selection from the renderer. The app
-        supplies all three coordinates.
+        Select Gateway and see the 3D view report the selection. Your app sets
+        all three coordinates of every node.
       </p>
       <a href="../docs/concepts/spatial-graphs.html">
         Spatial view requirements
@@ -28,13 +28,13 @@ export const ControlledSelection = {
 }
 
 export const ControlledCamera = {
-  name: 'Inspect spatial camera, styling and wheel policy',
+  name: 'Control the 3D camera',
   render: () => (
     <Chrome>
-      <h1>Inspect spatial camera, styling and wheel policy</h1>
+      <h1>Control the 3D camera</h1>
       <p>
-        Read the initial yaw, set a controlled camera, then hold Control or
-        Command while wheeling over the canvas.
+        Read the starting angle, set a new camera position, then hold Ctrl or
+        Command and scroll over the graph to zoom.
       </p>
       <InspectSpatialCamera />
       <Source source={cameraSource} />

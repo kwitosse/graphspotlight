@@ -45,9 +45,7 @@ test('live inspector explains actions, preserves failed view semantics and previ
   await page.getByRole('button', { name: 'Make view stale' }).click()
   await expect(page.locator('#summary')).toContainText('View stale')
   await page.getByRole('button', { name: 'Recover view' }).click()
-  await page
-    .getByRole('button', { name: 'Run separate support reproduction' })
-    .click()
+  await page.getByRole('button', { name: 'Run a separate test case' }).click()
   await expect(page.locator('#repro-status')).toContainText(
     'completed; five correlated scenarios'
   )
@@ -73,7 +71,7 @@ test('live inspector explains actions, preserves failed view semantics and previ
     .getByRole('button', { name: 'Destroy engine', exact: true })
     .click()
   await expect(page.locator('#summary')).toContainText('Engine destroyed')
-  await page.getByRole('button', { name: 'Read once' }).click()
+  await page.getByRole('button', { name: 'Read now' }).click()
   expect(errors).toEqual([])
 })
 test('fits mobile width and inspector disposal leaves the live engine usable', async ({
@@ -84,7 +82,7 @@ test('fits mobile width and inspector disposal leaves the live engine usable', a
   await page
     .getByRole('button', { name: 'Enable recording', exact: true })
     .click()
-  await page.getByRole('button', { name: 'Dispose inspector' }).click()
+  await page.getByRole('button', { name: 'Remove inspector' }).click()
   await expect(page.locator('#summary')).toContainText('inspector disposed')
   await page.getByRole('button', { name: 'Apply filter', exact: true }).click()
   await expect(page.locator('#notice')).toContainText('finished')
@@ -104,7 +102,7 @@ test('fits mobile width and inspector disposal leaves the live engine usable', a
   await expect(
     page.getByRole('button', { name: 'Apply filter', exact: true })
   ).toBeDisabled()
-  await page.getByRole('button', { name: 'Read once' }).click()
+  await page.getByRole('button', { name: 'Read now' }).click()
   await expect(
     page.getByRole('button', { name: 'Apply filter', exact: true })
   ).toBeDisabled()

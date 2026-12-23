@@ -10,14 +10,14 @@
   <body class="demo-shell">
     <main class="demo">
       <header class="demo-header">
-        <h1>Inspectable edge corridors</h1>
+        <h1>Bundle edges into corridors</h1>
         <p>
           Routes share a corridor; edges keep their IDs. Focus restores the
           original connection.
         </p>
         <div class="controls">
           <button id="toggle">Use individual edges</button
-          ><button id="inspect">Inspect largest corridor</button
+          ><button id="inspect">Show the largest bundle</button
           ><button id="clear">Clear focus</button
           ><button id="filter">Keep branch 0</button
           ><button id="zoom">Zoom 2×</button>
@@ -30,7 +30,7 @@
           class="demo-stage"
         ></div>
         <aside>
-          <h2>Corridor inspection</h2>
+          <h2>Connections in this bundle</h2>
           <output id="inspection" aria-live="polite"
             >Inspect a corridor or click its shared stem.</output
           >
@@ -53,8 +53,8 @@
         <button id="small">80 nodes</button
         ><button id="medium">1,000 nodes</button
         ><button id="large">5,000 nodes</button
-        ><button id="budget">Allow 15,000 edges (costly opt-in)</button
-        ><button id="export">Export routed SVG</button>
+        ><button id="budget">Allow 15,000 edges (slow)</button
+        ><button id="export">Export SVG</button>
       </section>
       <output id="status" aria-live="polite"></output>
     </main>

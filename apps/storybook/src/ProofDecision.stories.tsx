@@ -3,15 +3,15 @@ import { ProofDecision } from './recipes/proof-decision'
 import source from './recipes/proof-decision?raw'
 
 export default {
-  title: 'Integration/Proof checklist decision',
+  title: 'Analysis/Scheduling and decisions',
   id: 'proof-decision'
 }
 
 export const FollowChecklistOutcome = {
-  name: 'Follow a proof checklist outcome',
+  name: 'Follow a yes-or-no decision',
   render: () => (
     <Chrome>
-      <h1>Follow a proof checklist outcome</h1>
+      <h1>Follow a yes-or-no decision</h1>
       <ProofDecision />
       <Source source={source} />
     </Chrome>

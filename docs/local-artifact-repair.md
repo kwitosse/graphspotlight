@@ -1,4 +1,7 @@
-# Explicit local route and label repair
+# Repair routes and labels
+
+Recompute edge routes and label positions without moving nodes. Use this after
+node sizes, fonts or styles change.
 
 Create one reusable engine-bound repair layout, install current measurements,
 then run it explicitly through the normal scoped layout API.

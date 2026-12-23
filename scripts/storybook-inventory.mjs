@@ -11,11 +11,11 @@ export const readJson = (filename) => JSON.parse(readFileSync(filename, 'utf8'))
 export const standaloneDemos = [
   {
     id: 'angular-basic',
-    title: 'Angular binding lifecycle',
+    title: 'Use the Angular graph component',
     section: 'angular',
     task: 'integration',
     description:
-      'Inspect bound inputs, observe graph and viewport events, and recover from an invalid update in the Angular graph component.',
+      'Bind graph data and events in Angular, then recover from an invalid update.',
     prompt:
       'Inspect the inputs, select a node, add a service, then submit and recover from an invalid update.',
     previewPath: '../angular/basic/index.html',
@@ -25,11 +25,11 @@ export const standaloneDemos = [
   },
   {
     id: 'svelte-basic',
-    title: 'Svelte binding lifecycle',
+    title: 'Use the Svelte graph component',
     section: 'svelte',
     task: 'integration',
     description:
-      'Change controlled selection in the published Svelte graph component.',
+      'Bind graph data and a controlled selection in Svelte, then remount the component.',
     prompt:
       'Select a node, add a service, then remount and check the new graph.',
     previewPath: '../svelte/basic/index.html',
@@ -39,11 +39,11 @@ export const standaloneDemos = [
   },
   {
     id: 'vue-standalone-27',
-    title: 'Use the standalone SDK in Vue 2.7',
+    title: 'Use the engine in Vue 2.7',
     section: 'vue',
     task: 'integration',
     description:
-      'Use Engine, Canvas and DOM input under Vue 2.7.16. The official Vue binding requires Vue 3.3 or later.',
+      'Run the engine, Canvas renderer and DOM input in Vue 2.7. The Vue component needs Vue 3.3 or later.',
     prompt:
       'Select a node, update the graph, change the camera, then unmount and remount the Canvas.',
     previewPath: '../vue/standalone-2-7/index.html',
@@ -55,20 +55,6 @@ export const standaloneDemos = [
       'graph lifecycle',
       'Canvas and DOM input'
     ]
-  },
-  {
-    id: 'vanilla-edge-editing',
-    title: 'Edit network connections and ports',
-    section: 'vanilla',
-    task: 'edit',
-    description:
-      'Edit connections, move and resize nodes, and record reversible changes in the live network diagram.',
-    prompt:
-      'Turn on editing and place a switch from the palette. Undo the addition and inspect the connections.',
-    previewPath: '../vanilla/edge-editing/index.html',
-    sourcePath: 'examples/vanilla/edge-editing/src/main.ts',
-    guidePath: '/docs/guides/editing.html',
-    features: ['ports', 'connection editing', 'undo and redo']
   }
 ]
 

@@ -1,4 +1,4 @@
-# Vue Binding
+# Vue binding
 
 `@graphspotlight/vue` is a thin Vue 3 adapter over `GraphEngine`, built on the same
 public engine, renderer and interaction contracts as the

@@ -10,7 +10,7 @@
   <body class="demo-shell">
     <main class="demo">
       <header class="demo-header">
-        <h1>Measured structural layouts</h1>
+        <h1>Arrange rings and trees</h1>
         <p>
           Position-only layouts use the actual measured rectangle bodies. Labels
           and edges retain renderer fallbacks.
@@ -28,18 +28,18 @@
         class="demo-stage"
       ></div>
       <div class="controls">
-        <button id="radial">BFS rings from a</button
+        <button id="radial">Rings around a</button
         ><button id="focus">Outgoing rings from c</button
         ><button id="concentric">Degree rings</button
         ><button id="metric">Priority rings</button
         ><button id="pin">Pin a at its current position</button
-        ><button id="tree-tb">Strict forest TB</button
-        ><button id="tree-lr">Strict forest LR</button
-        ><button id="reroot">Undirected root d</button
-        ><button id="spanning">Spanning cyclic graph</button>
-        <button id="dag">Constrained deployment DAG</button>
-        <button id="dag-conflict">Inspect conflicting DAG stage</button>
-        <button id="export">Export current graph PNG</button>
+        ><button id="tree-tb">Trees, top to bottom</button
+        ><button id="tree-lr">Trees, left to right</button
+        ><button id="reroot">Tree from d, ignoring direction</button
+        ><button id="spanning">Tree from a graph with cycles</button>
+        <button id="dag">Deployment stages</button>
+        <button id="dag-conflict">Try a stage conflict</button>
+        <button id="export">Export PNG</button>
       </div>
       <output id="status" aria-live="polite">Preparing measured geometry</output
       ><output id="picked" aria-live="polite">No node picked</output>

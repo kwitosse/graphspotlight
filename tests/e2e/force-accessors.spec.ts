@@ -54,7 +54,7 @@ test('default CPU and real Worker preserve the pre-accessor golden without chang
     .evaluate((canvas) => (canvas as HTMLCanvasElement).toDataURL())
   await page
     .getByRole('button', {
-      name: 'Compare default backend results',
+      name: 'Compare worker and main thread',
       exact: true
     })
     .click()
@@ -86,7 +86,10 @@ test('weighted CPU and real Worker agree from the same seed and preserve origina
   await expect(surface).toHaveAttribute('data-source-version', /\d+/)
   const original = await surface.getAttribute('data-canonical')
   await page
-    .getByRole('button', { name: 'Weighted layout CPU', exact: true })
+    .getByRole('button', {
+      name: 'Weighted layout on the main thread',
+      exact: true
+    })
     .click()
   await expect(surface).toHaveAttribute('data-force-job', 'complete')
   await expect(surface).toHaveAttribute('data-force-backend', 'cpu')
@@ -97,7 +100,7 @@ test('weighted CPU and real Worker agree from the same seed and preserve origina
   await page.mouse.click(box!.x + chosen.screen.x, box!.y + chosen.screen.y)
   await expect(surface).toHaveAttribute('data-picked', 'auth')
   await page
-    .getByRole('button', { name: 'Weighted layout Worker', exact: true })
+    .getByRole('button', { name: 'Weighted layout in a worker', exact: true })
     .click()
   await expect(surface).toHaveAttribute('data-force-backend', 'worker')
   await expect(surface).toHaveAttribute('data-force-job', 'complete')
@@ -145,7 +148,7 @@ for (const backend of ['CPU', 'Worker'])
         name:
           backend === 'CPU'
             ? 'Start weighted simulation'
-            : 'Start weighted Worker simulation',
+            : 'Start weighted simulation in a worker',
         exact: true
       })
       .click()
@@ -161,7 +164,7 @@ for (const backend of ['CPU', 'Worker'])
     await page.getByRole('button', { name: 'Pause', exact: true }).click()
     await expect(surface).toHaveAttribute('data-simulation', 'paused')
     await page
-      .getByRole('button', { name: 'Stop and commit', exact: true })
+      .getByRole('button', { name: 'Stop and keep positions', exact: true })
       .click()
     await expect(surface).toHaveAttribute('data-committed', 'true')
     await expect(surface).toHaveAttribute(

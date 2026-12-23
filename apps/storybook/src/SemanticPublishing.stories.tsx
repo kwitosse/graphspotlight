@@ -7,12 +7,12 @@ import {
 import source from './recipes/semantic-publishing?raw'
 
 export default {
-  title: 'API reference/Playgrounds/View provenance',
+  title: 'Groups/Clustering and packing',
   id: 'semantic-publishing'
 }
 
 export const InspectProvenance = {
-  name: 'Trace a summary edge back to its source',
+  name: 'Trace a summary edge back to its links',
   render: function SemanticPublishing() {
     const [mode, setMode] =
       useState<(typeof publicationModes)[number]>('projection')
@@ -21,7 +21,7 @@ export const InspectProvenance = {
     const report = inspectSemanticPublication(mode, testFailure, showGroupLabel)
     return (
       <Chrome>
-        <h1>Trace a summary edge back to its source</h1>
+        <h1>Trace a summary edge back to its links</h1>
         <p>
           Find the original queue route or trace the contributions to combined
           billing traffic.

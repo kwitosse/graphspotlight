@@ -1,9 +1,8 @@
-# Composable Visible Views
+# Filtered views
 
-GraphSpotlight can derive an ordered, synchronous filtered view while keeping the
-engine's source graph intact. This is useful for exploration controls that hide
-inactive nodes, restrict the graph to one domain, or suppress selected edge
-types without rebuilding the canonical `GraphStore`.
+View filters hide nodes and edges from the view while the engine's source graph stays intact. Use them for controls that hide inactive nodes, restrict the graph to one domain or suppress edge types without rebuilding the `GraphStore`.
+
+Filters run in order and synchronously.
 
 ```ts
 const engine = createGraphEngine({
@@ -44,7 +43,7 @@ against the latest source snapshot. Source mutations also refresh the view
 automatically. When visible membership remains the same, the snapshot rebases
 to the new source records without incrementing the view version.
 
-## Failure And Recovery
+## Failure and recovery
 
 A failed manual filter replacement leaves the installed pipeline and current
 snapshot unchanged. If automatic refresh fails after the source changes, the
@@ -59,7 +58,7 @@ source-backed selection, focus, and highlight IDs while their items are hidden;
 they are projected out of render snapshots and reappear if a later view makes
 them visible.
 
-## Current Boundary
+## Grouping and limits
 
 Source-only node and edge filters can now precede one [nested group
 forest](nested-groups.md). Grouping adds collapse/expand, synthetic nodes and

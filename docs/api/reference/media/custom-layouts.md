@@ -153,11 +153,9 @@ bounded-input synchronous phases, not preemptible phases. Arbitrary accessor
 execution or a never-settling foreign yield remains application-owned work.
 
 Use configured `engine.runLayout()` to obtain source/view/geometry and newer-run
-guards. A late result cannot simply be applied to newer accepted state. The
-per-call `startLayout` API requires the separately integrated LAY-01 engine
-slice and owns its own execution handles. The examples and installed consumer
-here use baseline configured `runLayout` and do not depend on that slice or
-introduce a second runner/cancel API.
+guards. A late result cannot simply be applied to newer accepted state. The per-call `startLayout` API owns its own execution handles. The examples and
+installed consumer here use the configured `runLayout` and do not introduce a
+second runner or cancel API.
 
 If application-owned pins or control policy change during a run, explicitly
 invalidate that application's job and run again with newly captured options.
@@ -186,13 +184,3 @@ See [layout stage ownership](../concepts/layout-artifacts.md),
 [worker execution](./layouts.md). The existing offline artifact consumer compiles
 and runs the same sync/async author module outside the monorepo using installed
 package roots, rather than source aliases or private validator imports.
-
-The archived installed-consumer report
-records clean revision `669fdc68`, Node 22.23.5 and pnpm 11.7.0, with 14 fresh
-guarded imports and 31 actual tarballs. The unchanged example module and compiler
-fixture pass strict NodeNext against installed declarations without skipLibCheck.
-Actual sync/async execution verifies numeric/empty IDs, partial patches, measured
-full bounds, retained pins and explicit app cancellation. The async yield has a
-positive control; cancellation leaves source coordinates/version unchanged.
-Default TypeScript DOM declarations are present, so this is a guarded Node runtime
-and installed-types proof, not a DOM-free declaration or browser certification.

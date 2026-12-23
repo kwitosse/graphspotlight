@@ -60,7 +60,7 @@ export function attachGraphologyDemo<N, E>(
     root.append(element)
   }
   root.append(description)
-  button('Change Graphology records', () => {
+  button('Change the Graphology data', () => {
     const nodes = source.nodes()
     if (nodes.length < 3) {
       status.value =
@@ -79,7 +79,7 @@ export function attachGraphologyDemo<N, E>(
     status.value =
       'External Graphology changed. Graphora stays unchanged until Pull.'
   })
-  button('Pull Graphology snapshot', () => {
+  button('Load Graphology changes', () => {
     const before = engine.getViewport(),
       result = bridge.pull()
     status.value = `${result.status}; committed: ${result.targetCommitted}; target version: ${result.targetVersion}.`
@@ -88,7 +88,7 @@ export function attachGraphologyDemo<N, E>(
       JSON.stringify(before) === JSON.stringify(engine.getViewport())
     )
   })
-  button('Export editable Graphology consumer', () => {
+  button('Export to Graphology', () => {
     const exported = graphSnapshotToGraphology(engine.snapshot()),
       candidate = new Graph(exported.graph.options)
     candidate.import(exported.graph)

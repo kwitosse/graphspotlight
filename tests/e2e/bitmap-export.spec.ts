@@ -9,7 +9,7 @@ test('detached high-resolution graph and selection PNGs decode without changing 
   page.on('pageerror', (error) => errors.push(error.message))
   await page.goto('/vanilla/image-export/')
   await expect(page.locator('#graph')).toHaveAttribute('data-ready', 'true')
-  await page.getByRole('button', { name: 'Crop live viewport' }).click()
+  await page.getByRole('button', { name: 'Export current view' }).click()
   await page.waitForTimeout(100)
   const live = await page
     .locator('#graph canvas')
@@ -77,7 +77,7 @@ test('detached high-resolution graph and selection PNGs decode without changing 
         'html-caption'
       ])
     await expect(
-      page.getByText('HTML caption is omitted from bitmap exports.')
+      page.getByText('The HTML caption is not part of the exported image.')
     ).toHaveCount(1)
     expect(
       await page

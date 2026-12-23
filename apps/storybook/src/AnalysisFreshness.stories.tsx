@@ -7,24 +7,24 @@ import {
 import source from './recipes/analysis-freshness?raw'
 
 export default {
-  title: 'API reference/Playgrounds/Analysis freshness',
+  title: 'Analysis/Dependencies',
   id: 'analysis-freshness'
 }
 
 export const InvestigateDependencies = {
-  name: 'Track analysis results across filtering and edits',
+  name: 'See when analysis results are out of date',
   render: function InvestigateDependencies() {
     const [mode, setMode] = useState<AnalysisCase>('visible')
     const [result, setResult] =
       useState<ReturnType<typeof inspectAnalysisFreshness>>()
     return (
       <Chrome>
-        <h1>Track analysis results across filtering and edits</h1>
+        <h1>See when analysis results are out of date</h1>
         <p>
-          Find a weighted path and query storage services. Compare visible and
-          source scope after hiding a relay, and see which results become stale
-          after editing the topology. Inspect exact closed routes with a
-          per-component limit.
+          Find a weighted path and the storage services. Hide a relay to compare
+          results for the visible and the full graph. Then edit a connection and
+          see which results are out of date. You can also list the closed
+          routes.
         </p>
         <div className="catalog-controls">
           <label>

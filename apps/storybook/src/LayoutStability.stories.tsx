@@ -4,7 +4,7 @@ import { inspectLayoutStability } from './recipes/layout-stability'
 import source from './recipes/layout-stability?raw'
 
 export default {
-  title: 'Layout and groups/Layout updates',
+  title: 'Layouts/Updates and preview',
   id: 'layout-stability'
 }
 
@@ -16,7 +16,7 @@ const choices = {
 } as const
 
 export const CheckConstraints = {
-  name: 'Keep fixed nodes in place while routing edges',
+  name: 'Keep fixed nodes in place',
   render: function LayoutStability() {
     const [mode, setMode] = useState<keyof typeof choices>('bounded')
     const [limited, setLimited] = useState(false)
@@ -40,11 +40,10 @@ export const CheckConstraints = {
     }
     return (
       <Chrome>
-        <h1>Keep fixed nodes in place while routing edges</h1>
+        <h1>Keep fixed nodes in place</h1>
         <p>
-          Compare bounded placement, hierarchy baselines and repeat routing on
-          measured equipment. Inspect budgets, produced geometry and retained
-          positions.
+          Add equipment around fixed nodes and route the edges again. Compare
+          the results and check which positions stayed the same.
         </p>
         <div className="catalog-controls">
           <label>

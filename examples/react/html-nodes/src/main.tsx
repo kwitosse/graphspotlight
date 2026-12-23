@@ -290,7 +290,7 @@ document.querySelector('#mode')!.addEventListener('click', () => {
   installCards()
   document.querySelector('#mode')!.textContent = vanilla
     ? 'Use React cards'
-    : 'Use vanilla cards'
+    : 'Use plain HTML cards'
 })
 document.querySelector('#remount')!.addEventListener('click', () => {
   cards.dispose()

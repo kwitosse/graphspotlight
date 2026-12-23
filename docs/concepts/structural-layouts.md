@@ -1,4 +1,7 @@
-# Measured radial, concentric, forest and constrained DAG layouts
+# Radial, forest and DAG layouts
+
+Arrange graphs as rings, trees or staged workflows. Use these layouts when the
+graph structure should determine node positions.
 
 `createConstrainedDagLayout` places a directed acyclic workflow into exact
 business stages. It uses measured row packing and performs no crossing
@@ -210,7 +213,7 @@ The <a href="../../storybook/?path=/story/visuals-demos--vanilla-subtree-packing
 uses 11 HTML cards with measured widths of 88–179 and heights of 40–64 world
 units. The table compares padded node bounds with top-to-bottom direction,
 24 units for node spacing, 54 for rank spacing and 4 for card padding. The first
-three rows were measured on `main` at `e9ecfbd0` before adding compact packing.
+three rows were measured before compact packing was added.
 
 | Layout                   | Width × height |    Area | Canonical sibling order   | Overlapping card pairs |
 | ------------------------ | -------------: | ------: | ------------------------- | ---------------------: |

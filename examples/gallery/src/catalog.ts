@@ -1,10 +1,12 @@
+import chapterAliases from '../chapter-aliases.json'
+
 const examplesList = document.querySelector('#examples-list')
 const featuredSection =
   document.querySelector<HTMLElement>('#featured-examples')
 const exampleSearch =
   document.querySelector<HTMLInputElement>('#example-search')
 const exampleFilters = document.querySelector('#example-filters')
-const exampleTask = document.querySelector<HTMLSelectElement>('#example-task')
+const exampleTasks = document.querySelector('#example-tasks')
 const exampleFeature =
   document.querySelector<HTMLSelectElement>('#example-feature')
 const exampleReset = document.querySelector<HTMLButtonElement>('#example-reset')
@@ -15,7 +17,7 @@ if (
   featuredSection === null ||
   exampleSearch === null ||
   exampleFilters === null ||
-  exampleTask === null ||
+  exampleTasks === null ||
   exampleFeature === null ||
   exampleReset === null ||
   examplesResultCount === null
@@ -27,39 +29,74 @@ setupExampleCatalog(
   examplesList,
   exampleSearch,
   exampleFilters,
-  exampleTask,
+  exampleTasks,
   exampleFeature,
   exampleReset,
   examplesResultCount,
   featuredSection
 )
-// WebKit can reapply the catalog fragment after restoring the saved offset.
+// Browsers can reapply the catalog fragment after restoring the saved offset.
+// Remember the card in view too: line breaks above it can still change while
+// the web font loads, and scroll anchoring then keeps that card in place.
+type CatalogPosition = { y: number; card?: string; top?: number }
+
 window.addEventListener('pagehide', () => {
-  if (location.hash === '#examples') {
-    history.replaceState({ ...history.state, galleryScrollY: scrollY }, '')
+  if (location.hash !== '#examples') return
+  const position: CatalogPosition = { y: scrollY }
+  for (const card of document.querySelectorAll<HTMLElement>(
+    '[data-example-id]'
+  )) {
+    const { top, bottom } = card.getBoundingClientRect()
+    if (bottom <= innerHeight / 2) continue
+    if (top < innerHeight) {
+      position.card = card.dataset.exampleId
+      position.top = top
+    }
+    break
   }
+  history.replaceState({ ...history.state, galleryPosition: position }, '')
 })
 
 window.addEventListener('pageshow', (event) => {
   const navigation = performance.getEntriesByType('navigation')[0] as
     PerformanceNavigationTiming | undefined
-  const savedY = history.state?.galleryScrollY
+  const saved = history.state?.galleryPosition as CatalogPosition | undefined
   if (
-    location.hash === '#examples' &&
-    (event.persisted || navigation?.type === 'back_forward') &&
-    typeof savedY === 'number'
-  ) {
-    requestAnimationFrame(() => {
-      if (scrollY !== savedY) scrollTo({ top: savedY, behavior: 'instant' })
-    })
+    location.hash !== '#examples' ||
+    !(event.persisted || navigation?.type === 'back_forward') ||
+    !saved
+  )
+    return
+  const restore = () => {
+    const card =
+      saved.card &&
+      document.querySelector(`[data-example-id="${CSS.escape(saved.card)}"]`)
+    const top = card
+      ? scrollY + card.getBoundingClientRect().top - saved.top!
+      : saved.y
+    if (Math.abs(scrollY - top) >= 1) scrollTo({ top, behavior: 'instant' })
   }
+  requestAnimationFrame(restore)
+  // The web font can still change text heights, so align the card once more
+  // unless the reader has already moved on.
+  const moved = new AbortController()
+  for (const type of ['wheel', 'touchstart', 'pointerdown', 'keydown'])
+    addEventListener(type, () => moved.abort(), {
+      once: true,
+      passive: true,
+      signal: moved.signal
+    })
+  void document.fonts.ready.then(() => {
+    if (!moved.signal.aborted) requestAnimationFrame(restore)
+    moved.abort()
+  })
 })
 
 function setupExampleCatalog(
   container: Element,
   search: HTMLInputElement,
   filters: Element,
-  taskSelect: HTMLSelectElement,
+  taskButtons: Element,
   featureSelect: HTMLSelectElement,
   reset: HTMLButtonElement,
   resultCount: Element,
@@ -69,24 +106,20 @@ function setupExampleCatalog(
     ...container.querySelectorAll<HTMLElement>('.example-section')
   ]
   const taskIds = sections.map((element) => element.dataset.task!)
+  const main = container.closest<HTMLElement>('.catalog-main')!
   const sectionIds = Array.from(
     filters.querySelectorAll<HTMLElement>('[data-section]'),
     (button) => button.dataset.section!
   )
   const features = Array.from(featureSelect.options, (option) => option.value)
   const emptyState = container.querySelector<HTMLElement>('.empty-state')!
-  const chapterJump = container.querySelector<HTMLFormElement>('.catalog-jump')!
-  const chapterSelect = chapterJump.querySelector('select')!
-  const chapterGo = chapterJump.querySelector('button')!
-  const chapterOptions = new Map(
-    Array.from(chapterSelect.options, (option) => [option.value, option])
-  )
   let activeSection = ''
+  let activeTask = ''
   let editingSearch = false
 
   const groups = sections.map((element) => {
     const task = element.dataset.task!
-    const heading = element.querySelector('h3')!
+    const heading = element.querySelector('h2')!
     const taskLabel = heading.textContent
     const list = element.querySelector('.example-grid')!
     const cards = [
@@ -97,12 +130,12 @@ function setupExampleCatalog(
       const featureIds = features.map((item) => item.dataset.feature!)
       const content = card.querySelector('.example-content')!
       const searchableText = [
-        content.querySelector('h4')!.textContent,
+        content.querySelector('h3')!.textContent,
         content.querySelector('p')!.textContent,
         card.dataset.prompt,
+        card.dataset.exampleId!.replaceAll('-', ' '),
         section,
         taskLabel,
-        card.dataset.originalTitle,
         ...featureIds,
         ...features.map((item) => item.textContent)
       ]
@@ -111,7 +144,7 @@ function setupExampleCatalog(
       attachPreview(card)
       return { element: card, section, featureIds, searchableText }
     })
-    return { task, element, heading, list, cards }
+    return { task, element, list, cards }
   })
 
   const buttons = [
@@ -127,33 +160,35 @@ function setupExampleCatalog(
     return { section, button }
   })
 
-  chapterSelect.addEventListener('change', () => {
-    chapterGo.disabled = !chapterSelect.value
-  })
-  chapterJump.addEventListener('submit', (event) => {
-    event.preventDefault()
-    const group = groups.find(
-      ({ task, element }) => task === chapterSelect.value && !element.hidden
-    )
-    if (!group) return
-    group.heading.focus({ preventScroll: true })
-    group.heading.scrollIntoView({ block: 'start', behavior: 'instant' })
-    chapterSelect.value = ''
-    chapterGo.disabled = true
-  })
-
-  for (const select of [taskSelect, featureSelect])
-    select.addEventListener('change', () => {
+  const categories = [
+    ...taskButtons.querySelectorAll<HTMLButtonElement>('button[data-task]')
+  ].map((button) => {
+    const task = button.dataset.task!
+    button.addEventListener('click', () => {
+      activeTask = task
       editingSearch = false
       commitFilters('push')
+      // A long list can shrink above the viewport. Show the new results.
+      if (main.getBoundingClientRect().top < 0)
+        main.scrollIntoView({ block: 'start', behavior: 'instant' })
     })
+    button.disabled = false
+    return { task, button }
+  })
+
+  featureSelect.addEventListener('change', () => {
+    editingSearch = false
+    commitFilters('push')
+  })
   reset.addEventListener('click', () => {
     search.value = ''
     activeSection = ''
-    taskSelect.value = ''
+    activeTask = ''
     featureSelect.value = ''
     editingSearch = false
     commitFilters('push')
+    // The button hides itself, so keep keyboard focus in the filters.
+    search.focus()
   })
 
   search.addEventListener('input', (event) => {
@@ -168,7 +203,6 @@ function setupExampleCatalog(
   window.addEventListener('popstate', restoreFilters)
   restoreFilters()
   search.disabled = false
-  taskSelect.disabled = false
   featureSelect.disabled = false
   reset.disabled = false
 
@@ -177,8 +211,9 @@ function setupExampleCatalog(
     search.value = params.get('q')?.trim() ?? ''
     const section = params.get('section') ?? ''
     activeSection = sectionIds.includes(section) ? section : ''
-    const task = params.get('task') ?? ''
-    taskSelect.value = taskIds.includes(task) ? task : ''
+    const requested = params.get('task') ?? ''
+    const task = currentTask(requested)
+    activeTask = taskIds.includes(task) ? task : ''
     const feature = params.get('feature') ?? ''
     featureSelect.value = features.includes(feature) ? feature : ''
     editingSearch = false
@@ -191,7 +226,7 @@ function setupExampleCatalog(
       ['q', search.value.trim()],
       ['section', activeSection],
       ['feature', featureSelect.value],
-      ['task', taskSelect.value]
+      ['task', activeTask]
     ] as const) {
       if (value) url.searchParams.set(key, value)
       else url.searchParams.delete(key)
@@ -210,17 +245,20 @@ function setupExampleCatalog(
       button.setAttribute('aria-pressed', String(section === activeSection))
     }
 
+    for (const { task, button } of categories) {
+      button.setAttribute('aria-pressed', String(task === activeTask))
+    }
+
     const query = search.value.trim().toLowerCase()
     const feature = featureSelect.value
-    recommendations.hidden = Boolean(
-      query || activeSection || feature || taskSelect.value
-    )
+    const filtered = Boolean(query || activeSection || feature || activeTask)
+    recommendations.hidden = filtered
+    reset.hidden = !filtered
     let count = 0
-    let visibleChapters = 0
     for (const { task, element, list, cards } of groups) {
       const visibleCards = cards.filter((card) => {
         const visible =
-          (!taskSelect.value || taskSelect.value === task) &&
+          (!activeTask || activeTask === task) &&
           (!activeSection || activeSection === card.section) &&
           (!feature || card.featureIds.includes(feature)) &&
           card.searchableText.includes(query)
@@ -236,21 +274,19 @@ function setupExampleCatalog(
         else list.insertBefore(card.element, next)
       }
       element.hidden = visibleCards.length === 0
-      const option = chapterOptions.get(task)!
-      option.disabled = option.hidden = element.hidden
-      if (!element.hidden) visibleChapters++
       count += visibleCards.length
     }
-    const hideJump = visibleChapters < 2
-    if (hideJump && chapterJump.contains(document.activeElement)) search.focus()
-    chapterJump.hidden = hideJump
-    if (chapterSelect.selectedOptions[0]?.disabled) chapterSelect.value = ''
-    chapterGo.disabled = !chapterSelect.value
     emptyState.hidden = count > 0
     const message = `${count} ${count === 1 ? 'example' : 'examples'}`
     if (resultCount.textContent?.trim() !== message)
       resultCount.textContent = message
   }
+}
+
+// Categories were renamed. Links shared under an earlier name still resolve.
+function currentTask(task: string): string {
+  const renamed: Record<string, string> = chapterAliases
+  return Object.hasOwn(renamed, task) ? renamed[task] : task
 }
 
 function attachPreview(card: HTMLElement): void {
@@ -271,5 +307,3 @@ function attachPreview(card: HTMLElement): void {
   fallback.hidden = true
   template.replaceWith(template.content)
 }
-
-export {}

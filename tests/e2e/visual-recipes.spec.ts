@@ -45,7 +45,7 @@ test('keeps the screen grid out of print and the downloaded graph PNG', async ({
   const graph = page.locator('#graph')
   const canvas = graph.locator('canvas')
   await expect(graph).toHaveCSS('background-size', '24px 24px')
-  await page.getByText('Reproduce this recipe', { exact: true }).click()
+  await page.getByText('Share this setup', { exact: true }).click()
   const png = page.getByRole('button', { name: 'Download graph PNG' })
   const [download] = await Promise.all([
     page.waitForEvent('download'),
@@ -77,7 +77,7 @@ test('keeps the screen grid out of print and the downloaded graph PNG', async ({
   await expect(canvas).toBeVisible()
   await expect(png).toBeHidden()
   await expect(
-    page.getByRole('heading', { name: 'Graph visual recipes' })
+    page.getByRole('heading', { name: 'Switch visual styles' })
   ).toBeVisible()
 })
 
@@ -146,10 +146,8 @@ test('reopens the selected visual recipe options from a copyable URL', async ({
   await page.getByLabel('Category filter').selectOption('fallback')
   await page.getByLabel('Stronger edge lines').check()
   await page.getByLabel('Reverse source order').check()
-  await page.getByText('Reproduce this recipe', { exact: true }).click()
-  const url = await page
-    .getByRole('textbox', { name: 'Reproduction URL' })
-    .inputValue()
+  await page.getByText('Share this setup', { exact: true }).click()
+  const url = await page.getByRole('textbox', { name: 'Link' }).inputValue()
   expect(Object.fromEntries(new URL(url).searchParams)).toEqual({
     recipe: 'dependencies',
     scene: 'dense',
@@ -176,9 +174,9 @@ test('reopens the selected visual recipe options from a copyable URL', async ({
     'Arrowheads point to dependencies'
   )
   await page.getByRole('button', { name: 'Reset appearance' }).click()
-  await page.getByText('Reproduce this recipe', { exact: true }).click()
+  await page.getByText('Share this setup', { exact: true }).click()
   const reset = new URL(
-    await page.getByRole('textbox', { name: 'Reproduction URL' }).inputValue()
+    await page.getByRole('textbox', { name: 'Link' }).inputValue()
   )
   expect(reset.searchParams.get('recipe')).toBe('network')
   expect(reset.searchParams.has('override')).toBe(false)

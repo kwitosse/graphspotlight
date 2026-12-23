@@ -12,14 +12,14 @@
       <header class="demo-header">
         <div>
           <p class="demo-eyebrow">Vanilla · Layout</p>
-          <h1>Force Layout</h1>
+          <h1>Run a force layout</h1>
           <p class="demo-lead"><span>Network layout with fit-to-view</span></p>
         </div>
         <div class="demo-actions">
           <button id="simulate" class="demo-primary">Start simulation</button>
           <button id="pause">Pause</button>
           <button id="resume">Resume</button>
-          <button id="commit">Stop and commit</button>
+          <button id="commit">Stop and keep positions</button>
           <button id="cancel">Cancel preview</button>
         </div>
       </header>
@@ -35,25 +35,27 @@
         </p>
       </section>
       <details class="demo-diagnostics" open>
-        <summary>Diagnostics · backends and weighted layouts</summary>
+        <summary>More options: worker and weights</summary>
         <section
           class="demo-diagnostics-body simulation"
           aria-label="Continuous simulation controls"
         >
           <div class="demo-toolbar">
-            <button id="simulate-worker">Start Worker simulation</button>
+            <button id="simulate-worker">Start simulation in a worker</button>
             <button id="simulate-weighted">Start weighted simulation</button>
             <button id="simulate-weighted-worker">
-              Start weighted Worker simulation
+              Start weighted simulation in a worker
             </button>
             <button id="step">Step</button>
             <button id="reheat">Reheat</button>
           </div>
           <div class="demo-toolbar">
-            <button id="weighted-cpu">Weighted layout CPU</button>
-            <button id="weighted-worker">Weighted layout Worker</button>
+            <button id="weighted-cpu">
+              Weighted layout on the main thread
+            </button>
+            <button id="weighted-worker">Weighted layout in a worker</button>
             <button id="compare-defaults">
-              Compare default backend results
+              Compare worker and main thread
             </button>
           </div>
           <output id="force-status" aria-live="polite"

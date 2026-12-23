@@ -7,12 +7,12 @@ import {
 import source from './recipes/dom-source-ownership?raw'
 
 export default {
-  title: 'API reference/Playgrounds/Input ownership',
+  title: 'Interaction and filtering/Selection and input',
   id: 'dom-source-ownership'
 }
 
 const controls: [DomSourceAction, string][] = [
-  ['read', 'Read overlay input policy'],
+  ['read', 'Read input settings'],
   ['preserve', 'Refresh and preserve'],
   ['replace', 'Replace the graph'],
   ['reset camera', 'Reset the camera'],
@@ -23,7 +23,7 @@ const controls: [DomSourceAction, string][] = [
 ]
 
 export const HandleRefresh = {
-  name: 'Refresh a graph during DOM pointer capture',
+  name: 'Update data while a node is dragged',
   render: function HandleRefresh() {
     const host = useRef<HTMLDivElement>(null)
     const screen = useRef<ReturnType<typeof mountDomSourceOwnership>>()
@@ -39,13 +39,12 @@ export const HandleRefresh = {
     }, [])
     return (
       <Chrome>
-        <h1>Refresh a graph during DOM pointer capture</h1>
+        <h1>Update data while a node is dragged</h1>
         <p>
-          Drag Gateway and press U before releasing it. The refresh waits for
-          release and the node keeps its dropped position. Double-click the
-          background to zoom, or scroll over the overlay control to pass only
-          wheel input to the graph. Toggle edge paint to inspect its anchor
-          visibility.
+          Drag Gateway and press U before you let go. The update waits for the
+          release and the node keeps its new position. Double-click the
+          background to zoom, or scroll over the overlay control to pass the
+          wheel to the graph. Toggle the edge to check its anchors.
         </p>
         <div className="catalog-controls">
           {controls.map(([action, label]) => (

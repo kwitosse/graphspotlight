@@ -4,12 +4,12 @@ import { mountEngineJournal } from './recipes/engine-journal'
 import source from './recipes/engine-journal?raw'
 
 export default {
-  title: 'API reference/Playgrounds/Engine lifecycle',
+  title: 'API reference/Diagnostics',
   id: 'engine-journal'
 }
 
 export const InspectLifecycle = {
-  name: 'See what happened during a graph update',
+  name: 'Follow events during a graph update',
   render: function EngineJournal() {
     const host = useRef<HTMLDivElement>(null)
     const journal = useRef<ReturnType<typeof mountEngineJournal>>()
@@ -34,10 +34,10 @@ export const InspectLifecycle = {
     }
     return (
       <Chrome>
-        <h1>See what happened during a graph update</h1>
+        <h1>Follow events during a graph update</h1>
         <p>
-          Observe layout completion, cancellation and source invalidation on a
-          local service graph. Journal durations use an example clock.
+          Run, cancel or interrupt a layout and read each event in order. The
+          times come from an example clock.
         </p>
         <div className="catalog-controls">
           <button
@@ -95,7 +95,7 @@ export const InspectLifecycle = {
             type="button"
             onClick={() => journal.current?.auditUnavailableView()}
           >
-            Recover a stale source view
+            Recover from outdated data
           </button>
           <label>
             <input

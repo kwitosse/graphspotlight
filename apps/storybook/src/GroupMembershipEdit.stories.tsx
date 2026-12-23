@@ -5,12 +5,12 @@ import source from './recipes/group-membership-edit?raw'
 import css from './recipes/group-membership-edit.css?raw'
 
 export default {
-  title: 'Edit graphs/Group membership',
+  title: 'Groups/Membership',
   id: 'group-membership-edit'
 }
 
 export const MoveOneService = {
-  name: 'Move one service between groups',
+  name: 'Move a node to another group',
   render: function MoveOneService() {
     const host = useRef<HTMLDivElement>(null)
     useEffect(() => {
@@ -18,7 +18,7 @@ export const MoveOneService = {
     }, [])
     return (
       <Chrome>
-        <h1>Move one service between groups</h1>
+        <h1>Move a node to another group</h1>
         <p>
           Move Ledger worker between Billing and Reporting. Its relationship
           stays connected. Audit is read-only.

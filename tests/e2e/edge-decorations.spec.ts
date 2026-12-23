@@ -236,7 +236,7 @@ test.describe('DPR 1.25 after camera and size changes', () => {
     } = await inspectDashedRelationships(page)
     const graph = page.locator('#graph')
     const canvas = graph.locator('canvas')
-    await page.getByRole('button', { name: 'Crop live viewport' }).click()
+    await page.getByRole('button', { name: 'Export current view' }).click()
     await page.setViewportSize({ width: 1103, height: 721 })
     await expect
       .poll(() =>

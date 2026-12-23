@@ -45,7 +45,7 @@ test('keeps source authority while visible group cards expand, resize, filter an
   await expect(card('Hard pin')).toHaveCount(0)
   await press('Open services')
   await expect(card('Hard pin')).toBeVisible()
-  await press('Grow pinned API card')
+  await press('Enlarge the API card')
   await expect(card('Hard pin')).toHaveCSS('width', '330px')
   await expect
     .poll(
@@ -54,12 +54,12 @@ test('keeps source authority while visible group cards expand, resize, filter an
           ?.width
     )
     .toBeGreaterThan(300)
-  await press('Oversized card conflict')
+  await press('Try a card that is too large')
   await expect(status).toContainText(/conflict|limited/)
-  await press('Filter nested member')
+  await press('Hide a nested service')
   await expect(card('New nested member')).toHaveCount(0)
-  await press('Delete nested member')
-  await press('Filter nested member')
+  await press('Delete a nested service')
+  await press('Hide a nested service')
   await expect(card('New nested member')).toHaveCount(0)
   await expect(page.locator('#graph canvas').first()).toBeVisible()
 

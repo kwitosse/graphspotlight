@@ -4,12 +4,12 @@ import { Chrome } from './Chrome'
 import { mountRuntimeInteractionStyles } from './recipes/runtime-interaction-styles'
 
 export default {
-  title: 'Edges and labels/Runtime interaction styles',
+  title: 'Interaction and filtering/Selection and input',
   id: 'runtime-interaction-styles'
 }
 
 export const SwitchPalette = {
-  name: 'Switch an active interaction palette',
+  name: 'Change hover and selection colors',
   render: function RuntimeInteractionStyles() {
     const surface = useRef<HTMLDivElement>(null)
     const demo = useRef<ReturnType<
@@ -39,7 +39,7 @@ export const SwitchPalette = {
     return (
       <Chrome>
         <header className="catalog-title">
-          <h1>Switch an active interaction palette</h1>
+          <h1>Change hover and selection colors</h1>
           <p>
             Choose a theme, then compare how each palette changes the three
             edges.

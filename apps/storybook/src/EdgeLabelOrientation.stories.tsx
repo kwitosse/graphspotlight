@@ -3,12 +3,12 @@ import { mountEdgeLabelOrientation } from './recipes/edge-label-orientation'
 import { Chrome } from './Chrome'
 
 export default {
-  title: 'Edges and labels/Edge label orientation',
+  title: 'Nodes and edges/Labels',
   id: 'edge-label-orientation'
 }
 
 export const PathMidpoint = {
-  name: 'Follow a dependency edge',
+  name: 'Rotate labels along edges',
   render: function EdgeLabelOrientation() {
     const surface = useRef<HTMLDivElement>(null)
     const [follow, setFollow] = useState(true)
@@ -25,7 +25,7 @@ export const PathMidpoint = {
     }, [follow, nativeOverlap])
     return (
       <Chrome>
-        <h1>Follow a dependency edge</h1>
+        <h1>Rotate labels along edges</h1>
         <label>
           <input
             type="checkbox"

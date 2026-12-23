@@ -44,7 +44,9 @@ test('example → readable source → copy → back to the live example', async 
   )
   expect(await rawResponse.text()).toBe(explorerSource)
 
-  await page.getByRole('link', { name: /Back to Dependency Explorer/ }).click()
+  await page
+    .getByRole('link', { name: /Back to Explore service dependencies/ })
+    .click()
   await expect(page).toHaveURL(/\/react\/explorer\/index\.html$/)
 })
 
@@ -91,7 +93,7 @@ test('supporting files link back to their example and docs links open the viewer
     'workspace-data.ts'
   )
   await expect(
-    page.getByRole('link', { name: /Back to Dependency Explorer/ })
+    page.getByRole('link', { name: /Back to Explore service dependencies/ })
   ).toHaveAttribute('href', '/react/explorer/index.html')
   await expect(page.getByRole('link', { name: 'Guide' })).toHaveAttribute(
     'href',
@@ -102,7 +104,7 @@ test('supporting files link back to their example and docs links open the viewer
 test('landing recipe is highlighted, numbered from main.ts and opens its lines', async ({
   page
 }) => {
-  await page.goto('/gallery/')
+  await page.goto('/')
   const card = page.locator('.recipe-card')
   await card.scrollIntoViewIfNeeded()
   const excerpt = (await card.locator('code').textContent())!

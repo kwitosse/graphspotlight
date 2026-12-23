@@ -99,10 +99,10 @@ const press = async (page, locator) => {
 }
 
 // Interactions are chosen to exercise each page's main client-side work: the
-// hero companion and catalog filter on the landing page (while the hero
-// layout may still be running), search and filters in the gallery, docs
-// navigation chrome, a re-import in the playground and controls of a worker
-// demo. Each step yields one discrete interaction for Event Timing.
+// hero companion on the landing page (while the hero layout may still be
+// running), search and filters in the gallery, docs navigation chrome, a
+// re-import in the playground and controls of a worker demo. Each step yields
+// one discrete interaction for Event Timing.
 const routes = [
   {
     name: 'landing',
@@ -112,10 +112,6 @@ const routes = [
     interact: async (page) => {
       const item = page.locator('#hero-items button, #hero-items [tabindex]')
       if (await item.count()) await press(page, item.first())
-      const search = page.locator('#example-search')
-      await search.scrollIntoViewIfNeeded()
-      await press(page, search)
-      await page.keyboard.type('layout', { delay: 60 })
     }
   },
   {

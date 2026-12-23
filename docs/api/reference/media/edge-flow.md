@@ -1,7 +1,8 @@
 # Directed activity flow
 
-Flow is an explicit application signal on active directed source relationships.
-It changes presentation, not source data, layout, highlights or selection. The
+Activity flow animates dots along the directed edges you mark as active, to show direction and activity. It changes presentation only, not source data, layout, highlights or selection.
+
+The
 [export example](../../vanilla/image-export/index.html)
 provides an opt-in workflow with an accessible source-to-target activity list.
 
@@ -32,7 +33,7 @@ explicitly hidden endpoints do not acquire an inferred direction arrow; their
 flow is suppressed with diagnostics. Keep the app activity list usable when
 motion is disabled.
 
-Dots travel the actual native routed/curved/loop path. R08 raised arcs use their
+Dots travel the actual native routed/curved/loop path. Raised crossing arcs use their
 real semicircle lengths; phase continues across all parts. Own endpoint markers
 are avoided and later upper-edge halos occlude lower-edge dots. Dot picking is
 the ordinary owner path/arc behavior. Dots add no layout/collision obstacles.
@@ -60,7 +61,7 @@ is an error, not implicit consent to continue.
 Defaults/hard ceilings: active IDs 200/1000; source/view edge records combined
 20000/100000; render edges 20000/100000; route points per edge 512/2048; segments
 per edge 256/512 and total 20000/50000; dots per edge 8/32 and total 1000/4000.
-Curve flattening shares R08's 0.5px approximation. Failed subdivision attempts
+Curve flattening shares the crossing arcs' 0.5px approximation. Failed subdivision attempts
 consume their allotted segment work. Unexamined owners receive budget diagnostics
 rather than a false missing result. Source graph preparation/painting still
 scales with graph and route size; there is no guaranteed frame rate.
@@ -68,8 +69,7 @@ scales with graph and route size; there is no guaranteed frame rate.
 Speed ranges 0..240 CSS px/s, radius 1..6px and spacing 12..512px, independent of
 zoom/DPR. Colors are bounded opaque three/six-digit hex values. Phase is finite
 and deterministic; frame deltas clamp to 100ms. Reports identify revision,
-source/view/viewport, phase, accepted dots/owners, pause reason, omissions and
-R08 status. A complete flow report covers its eligible display policy and does
+source/view/viewport, phase, accepted dots/owners, pause reason, omissions and crossing-arc status. A complete flow report covers its eligible display policy and does
 not claim complete crossing analysis or traffic throughput.
 
 PNG/SVG freeze phase/configuration once at entry. Scoped exports resolve their

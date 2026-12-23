@@ -4,7 +4,7 @@ import { mountGroupRepair, type RepairAction } from './recipes/group-repair'
 import source from './recipes/group-repair?raw'
 
 export default {
-  title: 'Layout and groups/Groups',
+  title: 'Groups/Templates and layout',
   id: 'group-repair'
 }
 
@@ -14,11 +14,11 @@ const actions: [RepairAction, string][] = [
   ['cancel', 'Cancel a queued opening'],
   ['repair', 'Grow the billing card and repair'],
   ['route', 'Repair routes and labels'],
-  ['reduce', 'Compare topology reductions']
+  ['reduce', 'Compare simplified routes']
 ]
 
 export const RepairMeasuredGroup = {
-  name: 'Repair a measured group without moving its fixed card',
+  name: 'Make room when a card in a group grows',
   render: function RepairMeasuredGroup() {
     const host = useRef<HTMLDivElement>(null)
     const inspector = useRef<ReturnType<typeof mountGroupRepair>>()
@@ -48,11 +48,10 @@ export const RepairMeasuredGroup = {
     }
     return (
       <Chrome>
-        <h1>Repair a measured group without moving its fixed card</h1>
+        <h1>Make room when a card in a group grows</h1>
         <p>
-          Open the billing group and increase the size of its API card. Only the
-          released worker can move. Inspect source provenance or repair the
-          visible routes and labels separately.
+          Open the billing group and make its API card bigger. Only the worker
+          card moves to make room. Then repair the edges and labels separately.
         </p>
         <div className="catalog-controls">
           {actions.map(([action, label]) => (

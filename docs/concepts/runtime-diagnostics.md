@@ -1,6 +1,7 @@
 # Runtime diagnostics
 
-Read scalar engine state without rendering, picking or evaluating filters:
+Read engine state to find out why a graph is not updating or rendering. The read
+returns counts and statuses without rendering, picking or evaluating filters.
 
 ```ts
 import { createGraphDiagnostics } from '@graphspotlight/engine'

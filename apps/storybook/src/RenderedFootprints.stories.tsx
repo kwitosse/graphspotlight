@@ -7,7 +7,7 @@ import {
 import source from './recipes/rendered-footprints?raw'
 
 export default {
-  title: 'API reference/Playgrounds/Rendered footprints',
+  title: 'API reference/Renderers',
   id: 'rendered-footprints'
 }
 
@@ -21,7 +21,7 @@ const controls: [FootprintAction, string][] = [
 ]
 
 export const MeasureCanvas = {
-  name: 'Measure what the graph actually draws',
+  name: 'Measure what the graph draws',
   render: function MeasureCanvas() {
     const host = useRef<HTMLDivElement>(null)
     const controlsRef = useRef<ReturnType<typeof mountFootprintInspector>>()
@@ -37,11 +37,10 @@ export const MeasureCanvas = {
     }, [])
     return (
       <Chrome>
-        <h1>Measure what the graph actually draws</h1>
+        <h1>Measure what the graph draws</h1>
         <p>
-          Compare the painted gateway with its smaller selection area. Inspect
-          the current labels and marker bounds, then measure a placement
-          obstacle.
+          Compare the drawn size of Gateway with its smaller clickable area.
+          Then measure its labels, its markers and an area to keep free.
         </p>
         <div className="catalog-controls">
           {controls.map(([action, label]) => (

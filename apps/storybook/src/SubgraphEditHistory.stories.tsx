@@ -7,7 +7,7 @@ import {
 import source from './recipes/subgraph-edit-history?raw'
 
 export default {
-  title: 'Edit graphs/Clipboard and undo',
+  title: 'Editing, import and export/Clipboard and undo',
   id: 'subgraph-edit-history'
 }
 
@@ -21,7 +21,7 @@ const actions: [ClipboardAction, string][] = [
 ]
 
 export const ReplayClipboard = {
-  name: 'Copy graph records and undo a paste transaction',
+  name: 'Copy, paste and undo',
   render: function ReplayClipboard() {
     const workspace = useRef<ReturnType<typeof createClipboardExample>>()
     const [result, setResult] = useState<unknown>()
@@ -35,11 +35,10 @@ export const ReplayClipboard = {
     }, [])
     return (
       <Chrome>
-        <h1>Copy graph records and undo a paste transaction</h1>
+        <h1>Copy, paste and undo</h1>
         <p>
-          Copy two services, rewrite the internal link and paste with an offset.
-          Inspect the changed IDs and compare undo, redo and clipboard
-          validation.
+          Copy two connected services and paste them with an offset. See their
+          new IDs, then undo, redo or try to paste invalid data.
         </p>
         <div className="catalog-controls">
           {actions.map(([action, label]) => (

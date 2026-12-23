@@ -6,9 +6,7 @@ test('engine journal surfaces an unavailable view and recovers the last usable c
   await page.goto(
     '/storybook/iframe.html?id=engine-journal--inspect-lifecycle&viewMode=story'
   )
-  await page
-    .getByRole('button', { name: 'Recover a stale source view' })
-    .click()
+  await page.getByRole('button', { name: 'Recover from outdated data' }).click()
   const status = page.getByRole('status')
   await expect(status).toContainText('stale view recovered')
   const data = JSON.parse((await status.textContent()) || '{}')

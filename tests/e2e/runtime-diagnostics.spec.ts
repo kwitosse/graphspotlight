@@ -6,10 +6,10 @@ test('optional diagnostics reads existing state and bounds opt-in observations w
   const errors: string[] = []
   page.on('pageerror', (error) => errors.push(error.message))
   await page.goto('/vanilla/exploration/')
-  await page.getByText('Optional runtime diagnostics', { exact: true }).click()
-  const read = page.getByRole('button', { name: 'Read scalar diagnostics' })
+  await page.getByText('Diagnostics', { exact: true }).click()
+  const read = page.getByRole('button', { name: 'Read diagnostics' })
   const toggle = page.getByRole('button', {
-    name: 'Record lifecycle wall intervals (optional)'
+    name: 'Record timings'
   })
   const output = page.locator('#diagnostics-output')
   const snapshot = async () => JSON.parse((await output.textContent())!)

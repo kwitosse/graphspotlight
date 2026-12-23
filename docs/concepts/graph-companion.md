@@ -1,8 +1,8 @@
-# Native graph companion
+# Graph companion list
 
-Mount `attachGraphCompanion` with a `createGraphExploration` controller to
-offer labeled search, native lists, focus buttons and selection checkboxes
-alongside a graph. See how to wire source and interaction changes in the
+`attachGraphCompanion` adds labeled search, native lists, focus buttons and selection checkboxes beside a graph. Use it with a `createGraphExploration` controller so people can reach graph items without pointing at the Canvas.
+
+See how to wire source and interaction changes in the
 [exploration guide](./reusable-exploration.md).
 
 ```ts

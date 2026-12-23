@@ -13,7 +13,7 @@ for (const width of [320, 1280]) {
       const panel = page.getByRole('region', { name: 'Community comparison' })
       await expect(
         panel.getByRole('heading', {
-          name: 'Compare community boundaries',
+          name: 'Compare two ways to find communities',
           exact: true,
           level: 1
         })

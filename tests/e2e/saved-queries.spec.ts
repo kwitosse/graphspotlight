@@ -20,11 +20,9 @@ for (const flavor of ['vanilla', 'react']) {
       'Exact edges:'
     )
     await builder
-      .getByRole('button', { name: 'Save recipe', exact: true })
+      .getByRole('button', { name: 'Save query', exact: true })
       .click()
-    const original = await builder
-      .getByLabel('Local query recipe JSON')
-      .inputValue()
+    const original = await builder.getByLabel('Saved query (JSON)').inputValue()
     expect(JSON.parse(original)).toMatchObject({ version: 1, scope: 'visible' })
     await builder
       .getByRole('button', { name: 'Save view and query', exact: true })
@@ -45,18 +43,18 @@ for (const flavor of ['vanilla', 'react']) {
     await expect(
       builder.getByRole('combobox', { name: 'Scope', exact: true })
     ).toHaveValue('visible')
-    await builder.getByLabel('Local query recipe JSON').fill('{broken')
+    await builder.getByLabel('Saved query (JSON)').fill('{broken')
     await builder
-      .getByRole('button', { name: 'Restore recipe', exact: true })
+      .getByRole('button', { name: 'Restore query', exact: true })
       .click()
     await expect(status).toContainText('Error:')
-    await builder.getByLabel('Local query recipe JSON').fill(original)
+    await builder.getByLabel('Saved query (JSON)').fill(original)
     await builder
-      .getByRole('button', { name: 'Restore recipe', exact: true })
+      .getByRole('button', { name: 'Restore query', exact: true })
       .click()
     await expect(status).toContainText('validated')
     await builder.getByLabel('Attribute', { exact: true }).fill('team')
-    await builder.getByLabel('JSON scalar value').fill('"No such team"')
+    await builder.getByLabel('Value (JSON)').fill('"No such team"')
     await builder
       .getByRole('button', { name: 'Add condition', exact: true })
       .focus()
@@ -70,22 +68,20 @@ for (const flavor of ['vanilla', 'react']) {
       .getByRole('button', { name: 'Preview query', exact: true })
       .click()
     await expect(status).toContainText('explained matches')
-    await page
-      .getByRole('button', { name: 'Toggle Commerce visibility' })
-      .click()
+    await page.getByRole('button', { name: 'Show or hide Commerce' }).click()
     await expect(status).toContainText('view changed')
     await builder
       .getByRole('button', { name: 'Preview query', exact: true })
       .click()
     await expect(status).toContainText('explained matches')
-    await page.getByRole('button', { name: 'Change source risk' }).click()
+    await page.getByRole('button', { name: 'Change a risk value' }).click()
     await expect(status).toContainText('source changed')
-    await page.getByRole('button', { name: 'Toggle invalid view' }).click()
+    await page.getByRole('button', { name: 'Try an invalid view' }).click()
     await builder
       .getByRole('button', { name: 'Preview query', exact: true })
       .click()
     await expect(status).toContainText('View unavailable')
-    await page.getByRole('button', { name: 'Toggle invalid view' }).click()
+    await page.getByRole('button', { name: 'Try an invalid view' }).click()
     await builder.getByRole('button', { name: 'Reset', exact: true }).click()
     // Queue and cancel in one event turn before the scheduled computation.
     await builder.evaluate((element) => {
@@ -116,18 +112,16 @@ for (const flavor of ['vanilla', 'react']) {
         ]
       }
     }
+    await builder.getByLabel('Saved query (JSON)').fill(JSON.stringify(maximal))
     await builder
-      .getByLabel('Local query recipe JSON')
-      .fill(JSON.stringify(maximal))
-    await builder
-      .getByRole('button', { name: 'Restore recipe', exact: true })
+      .getByRole('button', { name: 'Restore query', exact: true })
       .click()
     await expect(status).toContainText('validated')
     await builder
       .getByRole('button', { name: 'Save view and query', exact: true })
       .click()
     const envelope = JSON.parse(
-      await builder.getByLabel('Local view and query JSON').inputValue()
+      await builder.getByLabel('Saved view and query (JSON)').inputValue()
     )
     expect(envelope.query).toEqual(maximal)
     expect(envelope.view.presentation.config).toEqual({ version: 1 })
@@ -157,7 +151,7 @@ for (const [flavor, width] of [
   ['vanilla', 1280],
   ['react', 390]
 ] as const) {
-  for (const variant of ['recipe', 'view and query'] as const) {
+  for (const variant of ['query', 'view and query'] as const) {
     test(`${flavor}: rejected ${variant} restore preserves the active preview`, async ({
       page
     }) => {
@@ -201,13 +195,13 @@ for (const [flavor, width] of [
         exact: true
       })
       const input = builder.getByLabel(
-        variant === 'recipe'
-          ? 'Local query recipe JSON'
-          : 'Local view and query JSON'
+        variant === 'query'
+          ? 'Saved query (JSON)'
+          : 'Saved view and query (JSON)'
       )
       const valid = await input.inputValue()
       const invalid = JSON.parse(valid)
-      if (variant === 'recipe') {
+      if (variant === 'query') {
         invalid.scope = 'source'
         invalid.version = 2
       } else {
@@ -218,7 +212,7 @@ for (const [flavor, width] of [
         ['{broken', /^Error:/],
         [
           JSON.stringify(invalid),
-          variant === 'recipe'
+          variant === 'query'
             ? /Invalid v1 graph query descriptor/
             : /unknown layoutId/
         ]

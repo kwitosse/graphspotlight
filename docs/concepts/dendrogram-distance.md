@@ -20,12 +20,11 @@ The four synthetic profile values are 0, 2, 9, and 14, in leaf order A–D.
 For points on a line, single linkage joins neighboring groups across the
 smallest remaining gap. That gives A–B at 2, C–D at 5, and the two groups
 at 7. At a cut of 3 the groups are A–B, C, and D. The same tree topology
-from values 0, 5, 12, and 14 gives A, B, and C–D at the same cut. The witness
-test verifies that the SDK's rank-based tree places both topologies identically.
+from values 0, 5, 12, and 14 gives A, B, and C–D at the same cut. A test verifies that the SDK's rank-based tree places both topologies identically.
 
-## Evidence in GraphSpotlight
+## Related features in GraphSpotlight
 
-| Existing path                                                         | What its tests establish                                                                                                                                                                                                                                   | Decision for this issue                                                                                                                                                                                    |
+| Existing path                                                         | What its tests establish                                                                                                                                                                                                                                   | Decision                                                                                                                                                                                                   |
 | --------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Structural layouts, Layout Workbench, and Team Tree Perspective       | Tree positions use depth, measured size and sibling intervals. Rerooting changes the origin for counting links while preserving source IDs, selection and reporting arrows.                                                                                | Use the separate distance-cut recipe for supplied merge distances.                                                                                                                                         |
 | Canvas 2D viewport and portable visuals                               | Translation and zoom map the world plane to pixels. Spatial presets supply a separate projection contract.                                                                                                                                                 | Defer isometric bars until a concrete comparison requires them. A pilot would need a reversible ground-plane pick, overlap ordering, labels, a native value list and export at the same scale.             |
@@ -44,4 +43,4 @@ systems and transformations](https://www.w3.org/TR/SVG/latest/coords.html)
 This is a visual inspection recipe for one synthetic fixture. The host
 supplies the clustering and the meaning of its distance. A pilot with a real
 distance and a recurring cut question would establish whether the axis helps
-users answer accurately compared with a table. Refs #221.
+users answer accurately compared with a table.

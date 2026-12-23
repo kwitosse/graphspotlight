@@ -1,7 +1,9 @@
 # Stable hierarchy insertion
 
-Choose `createStableHierarchyLayout` when extending a directed acyclic dependency
-graph and preserving its business ranks and sibling order matters. The profile
+Add nodes to a dependency hierarchy without changing existing ranks or sibling
+order. Use it for directed acyclic graphs.
+
+Choose `createStableHierarchyLayout` for this. The profile
 reuses `ConstrainedDagLayout`. Directed outward rooted trees are supported as
 single-parent DAGs; this profile does not expose TreeLayout's explicit root
 selection, incoming/undirected traversal or spanning-tree cycle handling.
@@ -70,8 +72,8 @@ XY pins are unsupported. A rejected run returns no partial position result;
 Engine's existing atomic apply and source/view/geometry/drag guards still own
 application. The profile never changes the camera or schedules itself.
 
-Positions only: port placement, compound layout and general constraints belong
-to LAY-10. Required routes/labels are unsupported. Use existing routing stages
+Positions only: port placement, compound layout and general constraints are not
+part of this profile. Required routes/labels are unsupported. Use existing routing stages
 explicitly after an accepted position layout if needed.
 
 Baseline count shares `maxNodes` and `maxConstraints`; layers share `maxLayers`

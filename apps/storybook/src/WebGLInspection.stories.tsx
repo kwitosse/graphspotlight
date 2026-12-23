@@ -8,7 +8,7 @@ import {
 import source from './recipes/webgl-inspection?raw'
 
 export default {
-  title: 'API reference/Playgrounds/WebGL',
+  title: 'API reference/Renderers',
   id: 'webgl-inspection'
 }
 
@@ -23,7 +23,7 @@ const controls: [RendererAction, string][] = [
 ]
 
 export const InspectSurface = {
-  name: 'Inspect WebGL picking, fallback and export',
+  name: 'Select and export with WebGL',
   render: function InspectSurface() {
     const host = useRef<HTMLDivElement>(null)
     const renderer = useRef<ReturnType<typeof mountRendererInspection>>()
@@ -39,10 +39,10 @@ export const InspectSurface = {
     }, [])
     return (
       <Chrome>
-        <h1>Inspect WebGL picking, fallback and export</h1>
+        <h1>Select and export with WebGL</h1>
         <p>
-          Select a node and its edge, then draw dashed edges to compare the
-          reported backend. PNG and SVG export both use Canvas.
+          Select a node and its edge, then draw dashed edges to see which
+          renderer is used. PNG and SVG export both use Canvas.
         </p>
         <div className="catalog-controls">
           {controls.map(([action, label]) => (

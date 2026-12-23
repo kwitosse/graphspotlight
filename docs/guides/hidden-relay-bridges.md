@@ -1,5 +1,9 @@
 # Trace a connection through hidden relays
 
+Hide intermediate relay nodes and still show which services are connected
+through them. Use this when you need a simpler view that can reveal the original
+hops.
+
 <a href="/storybook/?path=/story/hidden-relay-bridges--trace-original-transfers" target="_self">Open the print-room relay explorer</a>. Choose **Hide both relays**. The solid direct transfer from Intake to Print stays visible alongside a dashed, directed virtual link. Open **Virtual link desk → print** for the ordered node IDs and the original edge ID and endpoints of each hop.
 
 **Reveal this path** restores West relay (numeric ID `7`) and its original transfers. East relay stays hidden. The same virtual link can now show the alternate path through East relay. **Show all originals** clears the filter and the limit. The store retains its original IDs, directions and parallel edges throughout.

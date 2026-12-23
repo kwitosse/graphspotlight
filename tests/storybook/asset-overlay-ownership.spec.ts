@@ -30,6 +30,6 @@ test('visual ownership paints the configured meter and releases a mounted edge o
     0
   )
   expect(await data()).toMatchObject({ overlayReleased: 1, layerAborted: 1 })
-  await action('Release asset handles')
+  await action('Release images')
   expect(await data()).toMatchObject({ releases: 1, liveEntries: 0 })
 })

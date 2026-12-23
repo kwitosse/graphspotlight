@@ -93,9 +93,7 @@ for (const kind of ['vanilla', 'react']) {
       'preview'
     )
     const download = page.waitForEvent('download')
-    await page
-      .getByRole('button', { name: 'Export shown SVG', exact: true })
-      .click()
+    await page.getByRole('button', { name: 'Export SVG', exact: true }).click()
     expect((await download).suggestedFilename()).toMatch(/preview-\d+\.svg$/)
     expect(await read(page, 'preview-export-svg')).toContain(
       '<metadata>Graphora arrangement preview-'
@@ -152,7 +150,7 @@ for (const kind of ['vanilla', 'react']) {
       .click()
     await expect(restore).toBeEnabled()
     const fit = page.getByRole('button', {
-      name: 'Fit shown arrangement',
+      name: 'Fit arrangement',
       exact: true
     })
     await fit.focus()
@@ -199,7 +197,7 @@ for (const kind of ['vanilla', 'react']) {
     await preview(page)
     await page
       .getByRole('button', {
-        name: 'Move application-controlled Database',
+        name: 'Move Database from the app',
         exact: true
       })
       .click()

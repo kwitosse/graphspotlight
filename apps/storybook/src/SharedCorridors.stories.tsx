@@ -7,7 +7,7 @@ import {
 import source from './recipes/shared-corridors?raw'
 
 export default {
-  title: 'Edges and labels/Edge bundles',
+  title: 'Nodes and edges/Edge bundling',
   id: 'shared-corridors'
 }
 
@@ -18,7 +18,7 @@ const actions: [CorridorAction, string][] = [
 ]
 
 export const PickBundledTraffic = {
-  name: 'Find the links inside an edge bundle',
+  name: 'Find the links inside a bundle',
   render: function PickBundledTraffic() {
     const surface = useRef<HTMLDivElement>(null)
     const inspector = useRef<ReturnType<typeof mountSharedCorridors>>()
@@ -34,10 +34,10 @@ export const PickBundledTraffic = {
     }, [])
     return (
       <Chrome>
-        <h1>Find the links inside an edge bundle</h1>
+        <h1>Find the links inside a bundle</h1>
         <p>
-          Compare the long connections with one short local link. The shared
-          route hit lists every source link it represents.
+          Bundle the long connections and see which original links the shared
+          route contains. The short local link stays on its own.
         </p>
         <div className="catalog-controls">
           {actions.map(([action, label]) => (

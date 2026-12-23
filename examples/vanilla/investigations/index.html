@@ -9,7 +9,7 @@
   </head>
   <body class="demo-shell">
     <main class="demo">
-      <h1>Dependency investigations</h1>
+      <h1>Compare paths, flows and cycles</h1>
       <div class="workspace">
         <div
           id="graph"
@@ -55,9 +55,9 @@
         >
           Dependency cycles</button
         ><button type="button" data-analysis="critical-connections">
-          Undirected critical connections</button
+          Critical connections</button
         ><button type="button" data-analysis="communities">
-          Community containing source</button
+          Community of the start service</button
         ><button type="button" data-analysis="ranking">Top 5 PageRank</button
         ><button type="button" id="clear">Clear analysis</button>
       </form>
@@ -68,9 +68,7 @@
         ><button id="reset" type="button">Restore source graph</button
         ><button id="larger-source" type="button">
           Load 500 additional nodes</button
-        ><button id="invalid" type="button">
-          Demonstrate invalid edge cost
-        </button>
+        ><button id="invalid" type="button">Try an invalid edge cost</button>
       </nav>
       <div id="graph-table"></div>
       <output id="state" aria-live="off"></output>

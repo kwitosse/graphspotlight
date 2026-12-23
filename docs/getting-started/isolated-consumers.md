@@ -1,7 +1,8 @@
 # Installed consumers, Workers and client boundaries
 
-Use the [npm alpha starter](#run-the-starter-in-a-new-project) in a fresh project.
-The `@alpha` tag resolves to `0.1.0-alpha.1` for all 23 packages. Use the
+Install GraphSpotlight in your own app from npm or from supplied preview
+tarballs, including Worker and Next.js setup. Start with the
+[npm alpha starter](#run-the-starter-in-a-new-project) in a fresh project. The `@alpha` tag resolves to `0.1.0-alpha.1` for all 23 packages. Use the
 private-preview instructions if you received matching preview tarballs. The
 examples and local checks install outside the GraphSpotlight checkout.
 

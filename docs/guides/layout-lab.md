@@ -1,5 +1,8 @@
 # Compare a layout before applying it
 
+The Layout Lab shows how far nodes move under different layouts before you
+apply one. Use it when adding nodes to a graph that people already know.
+
 Open the [Layout Lab](../../vanilla/layout-lab/index.html) and load the
 neighbor batch. Start with **New nodes only** if you already know where to look
 in the graph. Compare its zero movement of positioned nodes with the movement
@@ -27,7 +30,7 @@ belongs to the hierarchical solver and serves a different task.
 
 ## Start from a goal profile
 
-**Goal profile** sets the controls for a common task and explains what it
+**Start from a goal** sets the controls for a common task and explains what it
 needs, what it gives up, and what the lab does not do for it. A profile only
 changes the controls. Nothing moves until you compare and apply, and changing a
 control by hand switches the profile back to **Custom settings**.
@@ -44,7 +47,7 @@ control by hand switches the profile back to **Custom settings**.
 Every disabled lab action shows its reason below the controls and links it as
 the button's description. **Apply** needs a finished preview. **Discard**
 needs a running or shown preview and also cancels a comparison that is still
-computing. **Load neighbors** is used once until **Reset fixture**. **Compare
+computing. **Load neighbors** is used once until **Reset example**. **Compare
 and preview** waits while neighbors load, a comparison runs or positions are
 applied. Applied positions are written in one step without animation, so
 reduced motion needs no separate path.
@@ -80,7 +83,7 @@ before commit. A consumer should handle rejections from both `ready` and
 neighbor-loading policy and [custom layouts](custom-layouts.md) for position
 patches, measurement provenance, and cancellation.
 
-The lab's **Source and reproducible recipe** disclosure includes the actual
+The lab's **Code for these settings** disclosure includes the actual
 solver composition and the comparison's source positions, pins, distance,
 direction, region and card-size setting. Copy a Vanilla or React entry and
 mount it in a container with an explicit height, following the
@@ -132,7 +135,7 @@ Tab to the zoom and **Fit graph** buttons or tap them to change the view.
 Open **Service data** to choose and select a service from native controls and
 read its full label and values. These controls work independently of hover.
 
-Print keeps the graph on a plain background. Under **Reproduce this recipe**,
+Print keeps the graph on a plain background. Under **Share this setup**,
 **Download graph PNG** copies the Canvas viewport with its transparent
 background. The host grid stays outside the file.
 

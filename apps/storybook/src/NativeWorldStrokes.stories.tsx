@@ -4,12 +4,12 @@ import { mountNativeWorldStrokes } from './recipes/native-world-strokes'
 import source from './recipes/native-world-strokes?raw'
 
 export default {
-  title: 'Edges and labels/Native stroke units',
+  title: 'Nodes and edges/Edge drawing',
   id: 'native-world-strokes'
 }
 
 export const CompareRenderers = {
-  name: 'Compare native stroke widths on Canvas and WebGL',
+  name: 'Compare line widths in Canvas and WebGL',
   render: function NativeWorldStrokes() {
     const surface = useRef<HTMLDivElement>(null)
     const demo = useRef<ReturnType<typeof mountNativeWorldStrokes> | null>(null)
@@ -39,7 +39,7 @@ export const CompareRenderers = {
 
     return (
       <Chrome>
-        <h1>Compare native stroke widths on Canvas and WebGL</h1>
+        <h1>Compare line widths in Canvas and WebGL</h1>
         <label>
           Renderer{' '}
           <select

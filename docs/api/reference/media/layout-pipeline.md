@@ -1,8 +1,8 @@
-# Atomic layout composition
+# Layout pipelines
 
-`createLayoutPipeline` combines an explicit position layout, optional measured
-repair and component packing, routing, and an application label layout. It is an
-ordinary `GraphLayout`: use the existing `engine.startLayout` or `runLayout`.
+`createLayoutPipeline` chains placement, overlap removal, routing and labels into one update. Use it when these stages must succeed or fail together.
+
+It combines an explicit position layout, optional measured repair and component packing, routing, and an application label layout. It is an ordinary `GraphLayout`: use the existing `engine.startLayout` or `runLayout`.
 The source graph and camera stay unchanged while stages compute. Only the final
 validated result reaches the Engine. A late error or cancellation publishes none
 of the candidate positions or artifacts.

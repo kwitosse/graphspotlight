@@ -1,4 +1,7 @@
-# App-owned MapLibre resources and constrained hosting
+# MapLibre resources and hosting
+
+Set up the worker, style assets and CSP that the MapLibre adapter depends on.
+Use this when you host the map yourself or deploy under restrictions.
 
 GraphSpotlight's optional adapter uses your MapLibre **6.19.0** instance. Your app
 chooses and operates the style, tiles, glyphs, sprites and worker. There is no
@@ -47,7 +50,7 @@ engine.mount(overlay)
 Give `#map` a real CSS height. Use `.graph-overlay { position:absolute; inset:0;
 pointer-events:none }`. Keep source selection and app forms outside the map
 canvas hierarchy, using the existing [input and saved-mode integration](./maplibre-overlay.md).
-Use the explicit GEO-07 nearest-world policy if the application needs world
+Use the explicit nearest-world policy if the application needs world
 copies; the default fixture uses single-world mode.
 
 Vite configuration for a real subpath:

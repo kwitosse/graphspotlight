@@ -4,20 +4,20 @@ import { inspectGeoPreflight } from './recipes/geo-preflight'
 import source from './recipes/geo-preflight?raw'
 
 export default {
-  title: 'API reference/Playgrounds/Map preflight',
+  title: 'Maps and 3D/Maps',
   id: 'geo-preflight'
 }
 
 export const CheckMapConfiguration = {
-  name: 'Check which locations can appear on a map',
+  name: 'Check which locations a map can show',
   render: function GeoPreflight() {
     const [invalid, setInvalid] = useState(false)
     return (
       <Chrome>
-        <h1>Check which locations can appear on a map</h1>
+        <h1>Check which locations a map can show</h1>
         <p>
-          Check geographic anchors and adapter options independently of the map.
-          A polar coordinate is outside the supported Mercator latitude range.
+          Check coordinates before you put them on a map. Locations close to the
+          poles are outside the area a Mercator map can show.
         </p>
         <div className="catalog-controls">
           <label>

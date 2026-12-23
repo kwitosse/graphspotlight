@@ -1,5 +1,8 @@
 # Agent discovery index
 
+Entry points for coding agents that work with installed GraphSpotlight packages.
+Use this to find the starter, the contracts and the matching documentation.
+
 **Only have installed packages?** Start with the
 [installed-agent quickstart](getting-started/agent-start.md). It explains how to
 match a preview to its docs, find public exports locally, adapt the checked
@@ -8,8 +11,7 @@ React starter, and prove one app view in the browser.
 For a first dependency view, use the exact sources in the
 [Vanilla](getting-started/vanilla.md) or [React](getting-started/react.md) starter.
 Install [matching preview tarballs](getting-started/isolated-consumers.md#run-the-starter-in-a-new-project)
-in a fresh project before copying the files. The GraphSpotlight packages use `0.0.0`
-across revisions. Check the [docs revision](./releases.md#identify-the-preview-you-are-using)
+in a fresh project before copying the files. Several revisions can share one package version. Check the [docs revision](./releases.md#identify-the-preview-you-are-using)
 against the tarball set.
 
 Acceptance: render Gateway → Orders → Database, click the first edge, add

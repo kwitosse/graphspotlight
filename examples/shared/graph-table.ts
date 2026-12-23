@@ -132,7 +132,7 @@ export function attachInvestigationTable<N, E>(
   root.innerHTML = `
     <h2>Graph and table</h2>
     <div class="table-controls">
-      <label>Search source items <input type="search"></label>
+      <label>Search nodes and edges <input type="search"></label>
       <label><input type="checkbox" data-results> Analysis results only</label>
       <button type="button" data-apply>Show search matches on graph</button>
       <button type="button" data-clear>Clear table filter</button>

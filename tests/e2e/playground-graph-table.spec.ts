@@ -65,7 +65,9 @@ test('current imported text survives draft preview and rejection, with complete 
   await expect(node.getByRole('cell').nth(3)).toHaveText('—')
   await expect(table.locator('img, script')).toHaveCount(0)
 
-  const search = table.getByRole('searchbox', { name: 'Search source items' })
+  const search = table.getByRole('searchbox', {
+    name: 'Search nodes and edges'
+  })
   await search.focus()
   await page.keyboard.type('zzzz node')
   // Source search includes edge endpoints as well as IDs and labels.

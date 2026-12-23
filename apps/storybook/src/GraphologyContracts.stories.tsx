@@ -10,12 +10,12 @@ import {
 import source from './recipes/graphology-contracts?raw'
 
 export default {
-  title: 'Import, export and integrate/Import data',
+  title: 'Editing, import and export/JSON and Graphology',
   id: 'graphology-contracts'
 }
 
 export const WalkThrough = {
-  name: 'Map, adopt and export a Graphology snapshot',
+  name: 'Exchange data with Graphology',
   render: function GraphologyContracts() {
     const [mode, setMode] = useState('mapping')
     const [preset, setPreset] = useState<GraphologyPreset>('Normal pull')
@@ -28,10 +28,10 @@ export const WalkThrough = {
           : inspectGraphologyExport(project)
     return (
       <Chrome>
-        <h1>Map, adopt and export a Graphology snapshot</h1>
+        <h1>Exchange data with Graphology</h1>
         <p>
-          Compare attribute conversion, explicit adoption into a Core store, and
-          projection into a second Graphology graph.
+          Convert a Graphology graph, load it into GraphSpotlight and export it
+          as a new Graphology graph.
         </p>
         <label>
           Workflow{' '}

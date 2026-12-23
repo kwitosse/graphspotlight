@@ -15,11 +15,11 @@ test('viewport readout frames measured labels and keeps a zoom anchor fixed', as
     type: 'viewport:fit',
     bounds: { minX: -130, maxX: 115, minY: -40, maxY: 52 }
   })
-  await action('Measure painted fit')
+  await action('Measure what is drawn')
   const measured = await data()
   expect(measured.viewport).toEqual(centered.viewport)
   expect(measured.event).toBeUndefined()
-  await action('Fit painted nodes and labels')
+  await action('Fit nodes and labels')
   const painted = await data()
   expect(painted.viewport).toEqual(measured.target)
   expect(painted.viewport.zoom).toBeLessThan(centered.viewport.zoom)

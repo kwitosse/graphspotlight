@@ -1,15 +1,13 @@
-# Adopt atomic batches for an import chunk
+# Adopt atomic batches for imports
 
-Use this when one logical import adds several nodes and edges and must either
-commit completely or preserve the previous graph. Individual `addNode`/`addEdge`
+Add several nodes and edges in one step that either fully succeeds or changes
+nothing. Use it when one logical import must not leave a partial graph. Individual `addNode`/`addEdge`
 methods remain supported; this is an optional API migration, not a deprecation.
 
-The real historical change is commit
-[`a721d988`](https://github.com/kwitosse/graphspotlight/commit/a721d9888c830f694edd08c4591b329fb67d1e67). Its parent exposed individual mutations;
-that commit added `GraphStore.applyBatch`. Neither revision was an independently
-published npm release. The runnable recipe targets today's packed public core
-API and reproduces both application patterns; it does not pretend to install an
-old registry package.
+`GraphStore.applyBatch` was added after the individual mutation methods. Neither
+state was an independently published npm release. The runnable recipe targets
+today's packed public core API and reproduces both application patterns; it does
+not install an old registry package.
 
 ## Before and after
 

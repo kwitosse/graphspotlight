@@ -13,7 +13,7 @@ import {
 import source from './recipes/layout-workbench?raw'
 
 export default {
-  title: 'Layout and groups/Layout options',
+  title: 'Layouts/Diagnostics',
   id: 'layout-workbench'
 }
 
@@ -48,8 +48,8 @@ export const AlgorithmsAndDiagnostics = {
       <Chrome>
         <h1>See how layouts handle edits and limits</h1>
         <p>
-          Compare three algorithms, then inspect measured repair, local
-          insertion and failure reports on the same service graph.
+          Compare three layouts of the same service graph. Then resize a node,
+          insert one, and see what is reported when a layout fails.
         </p>
         <label>
           Layout operation{' '}
@@ -86,7 +86,7 @@ export const AlgorithmsAndDiagnostics = {
 }
 
 export const ComparePlacementVariants = {
-  name: 'Compare ranks, roots and groups on one service graph',
+  name: 'Compare hierarchy and tree options',
   render: function ComparePlacements() {
     const [choice, setChoice] = useState<PlacementChoice>(defaultPlacement)
     const comparison = comparePlacementVariants(choice)
@@ -106,10 +106,10 @@ export const ComparePlacementVariants = {
 
     return (
       <Chrome>
-        <h1>Compare ranks, roots and groups on one service graph</h1>
+        <h1>Compare hierarchy and tree options</h1>
         <p>
-          Pick a variant to compare its node positions with the first option in
-          that row. All runs use the same three services and measured bodies.
+          Pick an option to compare its node positions with the first one in
+          that row. Every run uses the same three services.
         </p>
         <table aria-label="Layout comparison matrix">
           <thead>

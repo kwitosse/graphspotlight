@@ -1,5 +1,8 @@
 # Edit a proofing schedule
 
+Edit a dependency in a small schedule and see dates move or a cycle get
+rejected. Use this as a recipe for editable schedules in your own app.
+
 <a href="/storybook/?path=/story/dependency-schedule--edit-review-input" target="_self">Open the editable schedule</a>. Four synthetic jobs share two team lanes. Choose **Make proof** and apply the dependency. Review begins on May 13 and handoff moves to May 14. Choose **Hand off** and apply again to see the cycle rejection. **Reset schedule** restores every original date and dependency.
 
 The host owns one editable finish-to-start link, `review-input`. Its target is always `review`. The saved dependency list identifies both endpoints and labels the two fixed links. Applying an edit builds a candidate graph and passes it to `analyzeCriticalPath`. Only an acyclic candidate replaces the saved schedule. The team-lane recipe supplies lane membership and order. The time-window recipe tests the workday slots against each job interval.

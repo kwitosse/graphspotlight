@@ -1,5 +1,9 @@
 # Edit edges and ports
 
+Let people reconnect, create and delete edges between ports, with optional undo,
+clipboard and alignment tools. Use this when your graph is meant to be edited,
+not only viewed.
+
 `@graphspotlight/editing` is an experimental opt-in package. The viewer stays the
 default: nothing becomes editable until you install the extension and enable
 it. It depends on `@graphspotlight/core`, `@graphspotlight/renderer` and
@@ -216,8 +220,8 @@ builds, for example as `public/GRAPHORA-LICENSE.txt` in Vite.
 
 The recipe handles one rigid translation of a known local template. It has no
 system clipboard, remote source, auto-layout or edge rerouting. The fixed-node
-distance check is specific to this fixture. Multi-resize (#211) changes the
-geometry of existing nodes. Group membership (#188) moves existing IDs into a
+distance check is specific to this fixture. Multi-resize changes the
+geometry of existing nodes. Group membership moves existing IDs into a
 container. This recipe adds new IDs and copies only the template's internal edges.
 
 ## Resize, bend points, labels and palette

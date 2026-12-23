@@ -54,7 +54,7 @@ describe('layout lab availability', () => {
     ).toContain('Discard cancels it')
     expect(
       labAvailability({ status: undefined, loaded: true, loading: false }).load
-    ).toContain('Reset fixture')
+    ).toContain('Reset example')
   })
 })
 

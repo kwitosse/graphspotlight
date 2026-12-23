@@ -36,7 +36,7 @@ test('performance example runs force layout in a real browser Worker', async ({
   expect(workerUrls).toHaveLength(1)
   expect(workerUrls[0]).toContain('force-worker')
 
-  await page.getByRole('button', { name: 'Run interaction workload' }).click()
+  await page.getByRole('button', { name: 'Test interaction' }).click()
   await expect(graph).toHaveAttribute('data-interaction-ready', 'true')
   const workloadEvidence = await page.evaluate(
     () => window.__GRAPHORA_PERFORMANCE__

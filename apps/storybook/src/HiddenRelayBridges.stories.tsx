@@ -3,11 +3,11 @@ import { RelayBridgeExplorer } from './recipes/hidden-relay-bridges'
 import source from './recipes/hidden-relay-bridges?raw'
 
 export default {
-  title: 'Explore and filter/Hidden relay bridges',
+  title: 'Interaction and filtering/Filters',
   id: 'hidden-relay-bridges'
 }
 export const TraceOriginalTransfers = {
-  name: 'Trace a hidden relay',
+  name: 'Keep connections through hidden nodes',
   render: () => (
     <Chrome>
       <RelayBridgeExplorer />

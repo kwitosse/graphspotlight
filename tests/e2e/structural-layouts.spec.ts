@@ -8,7 +8,7 @@ test('constrained deployment DAG honors explicit stages on measured Canvas and r
   await page.goto('/vanilla/structural-layouts/')
   await expect(page.locator('#graph')).toHaveAttribute('data-ready', 'true')
   await page
-    .getByRole('button', { name: 'Constrained deployment DAG', exact: true })
+    .getByRole('button', { name: 'Deployment stages', exact: true })
     .click()
   await verifyBodies(page)
   const report = JSON.parse(
@@ -40,7 +40,7 @@ test('constrained deployment DAG honors explicit stages on measured Canvas and r
   const bounds = (await page.locator('#graph').boundingBox())!
   await page.mouse.click(bounds.x + b.screen.x, bounds.y + b.screen.y)
   await expect(page.locator('#picked')).toHaveAttribute('data-node', 'b')
-  await page.getByRole('button', { name: 'Export current graph PNG' }).click()
+  await page.getByRole('button', { name: 'Export PNG' }).click()
   const decoded = await page.locator('#exported').evaluate(async (element) => {
     const image = element as HTMLImageElement
     await image.decode()
@@ -73,9 +73,7 @@ test('constrained deployment DAG honors explicit stages on measured Canvas and r
   expect(decoded.camera).toBe('true')
   expect(decoded.highPriority).toBeGreaterThan(100)
   expect(decoded.mediumPriority).toBeGreaterThan(100)
-  await page
-    .getByRole('button', { name: 'Inspect conflicting DAG stage' })
-    .click()
+  await page.getByRole('button', { name: 'Try a stage conflict' }).click()
   await expect(page.locator('#graph')).toHaveAttribute('data-ready', 'error')
   const conflict = JSON.parse(
     (await page.locator('#diagnostics').textContent())!
@@ -183,7 +181,7 @@ test('tree forests use measured bodies in both axes, reroot undirected trees and
   await page.goto('/vanilla/structural-layouts/')
   await verifyBodies(page)
   await page
-    .getByRole('button', { name: 'Strict forest TB', exact: true })
+    .getByRole('button', { name: 'Trees, top to bottom', exact: true })
     .click()
   await verifyBodies(page)
   let report = JSON.parse(
@@ -200,7 +198,7 @@ test('tree forests use measured bodies in both axes, reroot undirected trees and
     .click()
   await verifyBodies(page)
   await page
-    .getByRole('button', { name: 'Strict forest LR', exact: true })
+    .getByRole('button', { name: 'Trees, left to right', exact: true })
     .click()
   await verifyBodies(page)
   const after = JSON.parse(
@@ -210,7 +208,10 @@ test('tree forests use measured bodies in both axes, reroot undirected trees and
   await page.getByRole('button', { name: 'Release a', exact: true }).click()
   await verifyBodies(page)
   await page
-    .getByRole('button', { name: 'Undirected root d', exact: true })
+    .getByRole('button', {
+      name: 'Tree from d, ignoring direction',
+      exact: true
+    })
     .click()
   await verifyBodies(page)
   report = JSON.parse(
@@ -218,7 +219,7 @@ test('tree forests use measured bodies in both axes, reroot undirected trees and
   )
   expect(report.rootKeys[0]).toBe('d')
   await page
-    .getByRole('button', { name: 'Spanning cyclic graph', exact: true })
+    .getByRole('button', { name: 'Tree from a graph with cycles', exact: true })
     .click()
   await verifyBodies(page)
   report = JSON.parse(

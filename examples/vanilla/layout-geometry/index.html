@@ -11,7 +11,7 @@
       <header class="demo-header">
         <div>
           <p class="eyebrow">Size-aware Dagre</p>
-          <h1>Measured service topology</h1>
+          <h1>Remove node overlaps</h1>
         </div>
       </header>
       <div
@@ -22,9 +22,9 @@
       ></div>
       <div class="controls">
         <button id="crowd-nodes" type="button">Crowd nodes</button>
-        <button id="separate-nodes" type="button">Separate rectangles</button>
+        <button id="separate-nodes" type="button">Remove overlaps</button>
         <button id="overlap-components" type="button" disabled>
-          Overlap components
+          Overlap separate groups
         </button>
         <button
           id="pack-components"
@@ -32,11 +32,9 @@
           disabled
           aria-describedby="pack-help"
         >
-          Pack components
+          Pack separate groups
         </button>
-        <button id="route-view" type="button" disabled>
-          Apply routed view
-        </button>
+        <button id="route-view" type="button" disabled>Route edges</button>
         <button
           id="move-gateway"
           type="button"
@@ -48,14 +46,14 @@
         <output id="layout-status" aria-live="polite">Running layout…</output>
       </div>
       <p id="ready-help" class="availability">
-        Crowd nodes, Separate rectangles, Overlap components and Apply routed
-        view become available when the initial layout is ready.
+        Crowd nodes, Remove overlaps, Overlap separate groups and Route edges
+        become available when the initial layout is ready.
       </p>
       <p id="pack-help">
-        Pack components becomes available after Overlap components.
+        Pack separate groups becomes available after Overlap separate groups.
       </p>
       <p id="move-help">
-        Move gateway becomes available after the first Apply routed view.
+        Move gateway becomes available after the first Route edges.
       </p>
     </main>
     <script type="module" src="./src/main.ts"></script>

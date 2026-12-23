@@ -8,12 +8,12 @@ import {
 import source from './recipes/zoom-label-detail?raw'
 
 export default {
-  title: 'Nodes and shapes/Labels and icons',
+  title: 'Nodes and edges/Labels',
   id: 'zoom-label-detail'
 }
 
 export const InspectLabelsAndIcons = {
-  name: 'Show full labels and load icons when zooming',
+  name: 'Show more detail when zooming in',
   render: function InspectLabelsAndIcons() {
     const host = useRef<HTMLDivElement>(null)
     const demo = useRef<ReturnType<typeof mountZoomLabelDetail>>()
@@ -59,10 +59,10 @@ export const InspectLabelsAndIcons = {
 
     return (
       <Chrome>
-        <h1>Show full labels and load icons when zooming</h1>
+        <h1>Show more detail when zooming in</h1>
         <p>
-          Zoom in for full service names. The queue icon is deliberately
-          unavailable to show its fallback.
+          Zoom in for full service names and icons. The queue icon is missing on
+          purpose to show its fallback.
         </p>
         <div className="catalog-controls">
           <label>

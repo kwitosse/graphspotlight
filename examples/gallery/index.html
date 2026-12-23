@@ -38,7 +38,7 @@
           <div class="site-links"><!-- site-links --></div>
           <span class="site-swipe" aria-hidden="true">↔︎</span>
         </nav>
-        <a class="start-link" href="#quickstart"
+        <a class="start-link" href="../docs/getting-started/"
           >Get started <span aria-hidden="true">→</span></a
         >
         <div class="appearance-controls">
@@ -67,25 +67,25 @@
         </div>
       </header>
 
+      <!-- home -->
       <section class="hero" aria-labelledby="hero-title">
         <div class="hero-copy">
           <a class="preview-note" href="../docs/project-status.html"
             ><span aria-hidden="true"></span>Public source · npm alpha</a
           >
-          <!-- gallery-intro -->
-          <h1 id="hero-title">
-            Build graphs <br />people can <br /><em>explore.</em>
+          <h1 id="hero-title" tabindex="-1">
+            Turn connected data into a map you can <em>explore.</em>
           </h1>
           <p class="hero-lede">
-            GraphSpotlight is a TypeScript library for interactive Canvas
-            graphs. Select a service to trace incoming and outgoing calls.
+            GraphSpotlight is a TypeScript library for interactive graph
+            visualization. Use its engine and Canvas renderer to lay out, style
+            and explore networks in React or plain JavaScript.
           </p>
-          <!-- /gallery-intro -->
           <div class="hero-actions" role="group" aria-label="Primary actions">
             <a class="button button-primary" href="../docs/getting-started/"
               >Build your first graph <span aria-hidden="true">→</span></a
             >
-            <a class="button button-secondary" href="#examples"
+            <a class="button button-secondary" href="../gallery/#examples"
               ><svg
                 aria-hidden="true"
                 width="16"
@@ -190,7 +190,9 @@
       <section class="showcase" aria-labelledby="showcase-title">
         <div class="showcase-head">
           <h2 id="showcase-title">Built with GraphSpotlight</h2>
-          <a href="#examples">All examples <span aria-hidden="true">→</span></a>
+          <a href="../gallery/#examples"
+            >All examples <span aria-hidden="true">→</span></a
+          >
         </div>
         <p class="showcase-context">
           Each app defines its own data and rules. In the depot demo, you close
@@ -293,171 +295,106 @@
           </article>
         </div>
       </section>
-      <!-- gallery-details -->
-      <p class="investigation-link">
-        <a href="../vanilla/dependency-flow/index.html"
-          >Open the sample investigation journey</a
-        ><span
-          >Find a cycle and save your view on a separate SAMPLE dataset.</span
-        >
-      </p>
-      <section
-        id="examples"
-        class="examples-section"
-        aria-labelledby="examples-title"
-      >
-        <div class="section-heading catalog-heading">
-          <h2 id="examples-title">Example library</h2>
-          <p>
-            <span id="example-count"><!-- gallery-count --></span> examples
-          </p>
-          <label
-            >Browse by task
-            <select id="example-task" disabled>
-              <option value="">All tasks</option>
-              <!-- gallery-taskOptions -->
-            </select>
-          </label>
-        </div>
-
-        <div class="catalog-tools" role="search" aria-label="Filter examples">
-          <label for="example-search">Search examples</label>
-          <input
-            id="example-search"
-            type="search"
-            placeholder="Try “outage” or “CSV”"
-            autocomplete="off"
-            disabled
-          />
-          <div
-            id="example-filters"
-            role="group"
-            class="example-filters"
-            aria-label="Filter examples by platform"
-          >
-            <!-- gallery-platforms -->
-          </div>
-          <div class="catalog-feature">
-            <label for="example-feature">Feature</label>
-            <select id="example-feature" disabled>
-              <option value="">All features</option>
-              <!-- gallery-options -->
-            </select>
-          </div>
-          <button
-            class="example-action"
-            id="example-reset"
-            type="button"
-            disabled
-          >
-            Reset filters
-          </button>
-          <p id="examples-result-count" class="result-count" role="status">
-            <!-- gallery-results -->
-          </p>
-        </div>
-        <section
-          id="featured-examples"
-          class="tour"
-          aria-labelledby="tour-title"
-        >
-          <div>
-            <h3 id="tour-title">New to graphs?</h3>
-            <a
-              class="tour-start"
-              href="../vanilla/quick-start/index.html?tour=1"
-              >Start the six-step tour <span aria-hidden="true">→</span></a
-            >
-          </div>
-          <nav aria-label="Graph tour steps">
-            <!-- gallery-recommendations -->
-          </nav>
-        </section>
-
-        <div
-          id="examples-list"
-          class="examples-list"
-          role="group"
-          aria-label="GraphSpotlight examples"
-        >
-          <form
-            class="catalog-jump"
-            aria-label="Navigate example chapters"
-            hidden
-          >
-            <label for="chapter-jump" class="sr-only">Jump to chapter</label>
-            <select id="chapter-jump">
-              <option value="">Jump to chapter</option>
-              <!-- gallery-jumpOptions -->
-            </select>
-            <button type="submit" aria-label="Go to chapter" disabled>
-              Go
-            </button>
-          </form>
-          <p class="empty-state" hidden>
-            No examples match these filters. Try a shorter search, choose
-            another task, platform or feature, or reset filters.
-          </p>
-          <!-- gallery-rows -->
-        </div>
+      <section class="capabilities" aria-labelledby="capabilities-title">
+        <h2 id="capabilities-title">What you can build into your app</h2>
+        <ul>
+          <li>
+            <h3>Layouts</h3>
+            <p>
+              Arrange a network as a hierarchy, tree, ring, grid or force
+              layout. Run heavy layouts in a worker.
+            </p>
+            <nav aria-label="Layouts">
+              <a href="../docs/guides/layouts.html">Guide</a>
+              <a href="../gallery/?task=layouts#examples">Examples</a>
+            </nav>
+          </li>
+          <li>
+            <h3>Nodes and edges</h3>
+            <p>
+              Style shapes, icons, labels, badges and routed edges from your own
+              data.
+            </p>
+            <nav aria-label="Nodes and edges">
+              <a href="../docs/guides/styling.html">Guide</a>
+              <a href="../gallery/?task=nodes-edges#examples">Examples</a>
+            </nav>
+          </li>
+          <li>
+            <h3>Groups</h3>
+            <p>
+              Collapse related nodes, open them in place or step into a group.
+            </p>
+            <nav aria-label="Groups">
+              <a href="../docs/concepts/nested-groups.html">Guide</a>
+              <a href="../gallery/?task=groups#examples">Examples</a>
+            </nav>
+          </li>
+          <li>
+            <h3>Interaction and filtering</h3>
+            <p>
+              Pan, zoom, select, search and filter. Save a view and restore it
+              later.
+            </p>
+            <nav aria-label="Interaction and filtering">
+              <a href="../docs/guides/interactions.html">Guide</a>
+              <a href="../gallery/?task=interaction#examples">Examples</a>
+            </nav>
+          </li>
+          <li>
+            <h3>Analysis</h3>
+            <p>
+              Find paths, cycles and communities, or test what happens when a
+              link fails.
+            </p>
+            <nav aria-label="Analysis">
+              <a href="../docs/guides/analytics.html">Guide</a>
+              <a href="../gallery/?task=analysis#examples">Examples</a>
+            </nav>
+          </li>
+          <li>
+            <h3>Editing, import and export</h3>
+            <p>
+              Edit with undo. Read CSV, GraphML and GEXF. Export images and SVG.
+            </p>
+            <nav aria-label="Editing, import and export">
+              <a href="../docs/guides/editing.html">Guide</a>
+              <a href="../gallery/?task=data#examples">Examples</a>
+            </nav>
+          </li>
+          <li>
+            <h3>Maps and 3D</h3>
+            <p>
+              Place a network on a MapLibre map or show it in three dimensions.
+            </p>
+            <nav aria-label="Maps and 3D">
+              <a href="../docs/guides/geographic-infrastructure.html">Guide</a>
+              <a href="../gallery/?task=maps-3d#examples">Examples</a>
+            </nav>
+          </li>
+          <li>
+            <h3>Frameworks</h3>
+            <p>
+              Use the bindings for React, Vue, Svelte and Angular, or no
+              framework at all.
+            </p>
+            <nav aria-label="Frameworks">
+              <a href="../docs/concepts/react.html">Guide</a>
+              <a href="../gallery/?task=frameworks#examples">Examples</a>
+            </nav>
+          </li>
+        </ul>
       </section>
 
-      <section
-        id="quickstart"
-        class="quickstart"
-        aria-labelledby="quickstart-title"
-      >
-        <div class="section-heading">
-          <p class="eyebrow">Get started</p>
-          <h2 id="quickstart-title">Choose the path that matches your app.</h2>
-        </div>
-        <div class="start-paths">
-          <article class="start-card">
-            <p class="doc-label">JavaScript / TypeScript</p>
-            <h3>Own the engine lifecycle</h3>
-            <p>
-              Create a graph, mount the Canvas renderer, run a layout, and wire
-              browser interactions without a framework.
-            </p>
-            <a href="../docs/getting-started/vanilla.html"
-              >Vanilla quickstart</a
-            >
-          </article>
-          <article class="start-card">
-            <p class="doc-label">React</p>
-            <h3>Add a graph to a component</h3>
-            <p>
-              Render graph data through the React binding and connect callbacks,
-              selection, layouts, and an imperative ref.
-            </p>
-            <a href="../docs/getting-started/react.html">React quickstart</a>
-          </article>
-          <aside class="availability-note">
-            <strong>Install from npm</strong>
-            <p>
-              All 23 SDK packages are available at
-              <code>0.1.0-alpha.1</code> under <code>@alpha</code>. You can also
-              run the examples from a source checkout.
-            </p>
-            <a
-              href="../docs/getting-started/isolated-consumers.html#run-the-starter-in-a-new-project"
-              >Install the npm alpha</a
-            >
-          </aside>
-        </div>
-      </section>
-
-      <section class="quickstart recipe-section" aria-labelledby="recipe-title">
+      <section class="recipe-section" aria-labelledby="recipe-title">
         <div class="recipe-intro">
           <div class="section-heading">
-            <p class="eyebrow">From the working example</p>
-            <h2 id="recipe-title">Mount your first service graph.</h2>
+            <h2 id="recipe-title">Start with a working graph</h2>
           </div>
           <p>
-            This excerpt comes from the Vanilla first graph example. Its full
-            source sets up the container, service records, renderer and theme,
-            then adds layout and click controls. The example starts with three
-            services.
+            Create an engine, choose a layout and mount the Canvas renderer.
+            This excerpt comes from a complete example that you can open, read
+            and copy.
           </p>
           <div class="recipe-actions">
             <a
@@ -471,6 +408,14 @@
               >Read the full recipe source</a
             >
           </div>
+          <nav class="quickstarts" aria-label="Quickstarts">
+            <a href="../docs/getting-started/vanilla.html">TypeScript</a>
+            <a href="../docs/getting-started/react.html">React</a>
+            <a href="../docs/concepts/vue.html">Vue</a>
+            <a href="../docs/concepts/svelte-angular.html"
+              >Svelte and Angular</a
+            >
+          </nav>
         </div>
         <figure class="recipe-card">
           <figcaption>
@@ -505,19 +450,137 @@
         </figure>
       </section>
 
-      <section id="docs" class="docs-section" aria-labelledby="docs-title">
-        <div class="section-heading">
-          <p class="eyebrow">Guides</p>
-          <h2 id="docs-title">Go from a question to a working graph.</h2>
+      <section class="home-details" aria-labelledby="how">
+        <div>
+          <h2 id="how">Built from the ground up</h2>
+          <p>
+            We built the graph engine and Canvas renderer. You can also use
+            layouts powered by Dagre or D3 and connect a MapLibre map.
+          </p>
+          <a href="../docs/concepts/how-it-works.html">How it works →</a>
         </div>
-        <div id="docs-list" class="docs-list"><!-- gallery-guides --></div>
+        <div>
+          <h2>Building a tool for your team?</h2>
+          <p>
+            Add a dependency map or route explorer to your app.
+            <a
+              href="../docs/getting-started/isolated-consumers.html#run-the-starter-in-a-new-project"
+              >Install the npm alpha</a
+            >
+            or try the demos.
+          </p>
+          <a href="../docs/">Read the docs →</a>
+        </div>
+      </section>
+      <!-- /home -->
+
+      <!-- catalog -->
+      <section
+        id="examples"
+        class="examples-section"
+        aria-labelledby="examples-title"
+      >
+        <header class="catalog-heading">
+          <h1 id="examples-title">Examples</h1>
+          <p>
+            <span id="example-count"><!-- gallery-count --></span> working
+            examples with source code. Choose a category or search for a
+            feature.
+          </p>
+        </header>
+
+        <div class="catalog-layout">
+          <div class="catalog-categories">
+            <h2 id="categories-title">Categories</h2>
+            <div
+              id="example-tasks"
+              role="group"
+              aria-labelledby="categories-title"
+            >
+              <!-- gallery-categories -->
+            </div>
+          </div>
+
+          <div class="catalog-main">
+            <div
+              class="catalog-tools"
+              role="search"
+              aria-label="Filter examples"
+            >
+              <label for="example-search" class="sr-only"
+                >Search examples</label
+              >
+              <input
+                id="example-search"
+                type="search"
+                placeholder="Search, for example “outage” or “CSV”"
+                autocomplete="off"
+                disabled
+              />
+              <div
+                id="example-filters"
+                role="group"
+                class="example-filters"
+                aria-label="Filter examples by platform"
+              >
+                <!-- gallery-platforms -->
+              </div>
+              <label for="example-feature" class="sr-only">Feature</label>
+              <select id="example-feature" disabled>
+                <option value="">All features</option>
+                <!-- gallery-options -->
+              </select>
+              <div class="catalog-status">
+                <p
+                  id="examples-result-count"
+                  class="result-count"
+                  role="status"
+                >
+                  <!-- gallery-results -->
+                </p>
+                <button id="example-reset" type="button" disabled hidden>
+                  Reset filters
+                </button>
+              </div>
+            </div>
+            <section
+              id="featured-examples"
+              class="tour"
+              aria-labelledby="tour-title"
+            >
+              <div>
+                <h2 id="tour-title">New to graphs?</h2>
+                <a
+                  class="tour-start"
+                  href="../vanilla/quick-start/index.html?tour=1"
+                  >Start the six-step tour <span aria-hidden="true">→</span></a
+                >
+              </div>
+              <nav aria-label="Graph tour steps">
+                <!-- gallery-recommendations -->
+              </nav>
+            </section>
+
+            <div
+              id="examples-list"
+              class="examples-list"
+              role="group"
+              aria-label="GraphSpotlight examples"
+            >
+              <p class="empty-state" hidden>
+                No examples match these filters. Try a shorter search, choose
+                another category, platform or feature, or reset filters.
+              </p>
+              <!-- gallery-rows -->
+            </div>
+          </div>
+        </div>
       </section>
 
       <!-- gallery-catalog-controller -->
-
-      <!-- /gallery-details -->
+      <!-- /catalog -->
       <footer class="site-footer">
-        <div>
+        <div class="footer-brand">
           <a class="brand" href="#top" aria-label="GraphSpotlight, back to top">
             <img
               class="brand-signature light"
@@ -535,17 +598,28 @@
             />
           </a>
           <p>
-            Explore connected data with a TypeScript library for interactive
-            graphs. Build the full preview SDK from public source.
+            A TypeScript library for interactive graphs. The source is public
+            and the packages are in alpha.
           </p>
         </div>
         <nav aria-label="Project links">
-          <a href="../vanilla/csv-import/index.html">Playground</a>
-          <a href="../docs/">Documentation</a>
-          <a href="#examples">Examples</a>
-          <a href="../docs/project-status.html">Project status</a>
-          <a href="../docs/contributing.html">Contributing</a>
-          <a href="../docs/releases.html">Releases</a>
+          <div>
+            <h2>Learn</h2>
+            <a href="../docs/">Documentation</a>
+            <a href="../docs/getting-started/">Quickstart</a>
+            <a href="../docs/api/reference/index.html">API reference</a>
+          </div>
+          <div>
+            <h2>Explore</h2>
+            <a href="#examples">Examples</a>
+            <a href="../storybook/">Storybook</a>
+            <a href="../vanilla/csv-import/index.html">Playground</a>
+          </div>
+          <div>
+            <h2>Project</h2>
+            <a href="../docs/project-status.html">Project status</a>
+            <a href="../docs/troubleshooting.html">Troubleshooting</a>
+          </div>
         </nav>
       </footer>
     </main>

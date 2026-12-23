@@ -15,7 +15,7 @@ for (const width of [320, 1280]) {
       expect(
         coverage.stories.find(({ id }: { id: string }) => id === storyId).title
       ).toBe(title)
-      expect(index.entries[storyId].name).toBe(title)
+      expect(index.entries[storyId].name).toBe('Plan the lowest-cost shipment')
       await page.goto('/storybook/iframe.html?id=' + storyId)
       const panel = page.getByRole('region', { name: 'Transport planner' })
       await expect(

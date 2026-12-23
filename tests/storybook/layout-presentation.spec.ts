@@ -29,7 +29,7 @@ test('layout presentation previews and restores canonical positions, then advanc
     sourcePosition: { y: 39 },
     details: { layoutName: 'grid', appliedNodeCount: 2, sharesFinished: true }
   })
-  await action('Restore prior positions')
+  await action('Restore previous positions')
   await expect(report).toContainText('"status": "restored"')
   expect(await data()).toMatchObject({
     publications: 2,
@@ -68,7 +68,7 @@ test('layout presentation previews and restores canonical positions, then advanc
   await action('Cancel animation')
   await expect(report).toContainText('"action": "cancelled"')
   expect(await data()).toMatchObject({ clock: { callbacks: 0, cancelled: 1 } })
-  await action('Move with reduced motion')
+  await action('Move without animation')
   await expect(report).toContainText('"action": "completed"')
   expect(await data()).toMatchObject({
     viewport: { zoom: 2 },

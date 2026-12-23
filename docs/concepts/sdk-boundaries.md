@@ -1,9 +1,12 @@
 # SDK boundaries and compatibility notes
 
+Check which tasks GraphSpotlight handles and which your application owns. These
+notes describe the current preview, not a stable API.
+
 Use this page when adapting an existing graph screen, reviewing a change that
 touches several packages, or deciding whether a feature belongs in the SDK.
 The package declarations and linked guides describe the current preview. These
-notes do not announce a registry release or a stable API.
+notes do not announce a registry release.
 
 ## The app owns the workflow
 

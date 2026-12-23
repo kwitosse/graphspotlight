@@ -1,0 +1,11 @@
+{
+  "explore": "interaction",
+  "layout-styling": "layouts",
+  "style": "nodes-edges",
+  "investigate": "analysis",
+  "infrastructure": "maps-3d",
+  "edit": "data",
+  "first-graph": "frameworks",
+  "updates": "groups",
+  "large-graphs": "frameworks"
+}
