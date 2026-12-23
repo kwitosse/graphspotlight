@@ -20,7 +20,12 @@ import {
 import { createColorResolver, type ColorResolver } from './color.js'
 import { WebGLSceneProgram } from './gl.js'
 import { CanvasLabelPainter } from './labels.js'
-import { buildWebGLScene, type WebGLUnsupportedFeature } from './scene.js'
+import type { WebGLUnsupportedFeature } from './scene.js'
+import {
+  buildWorldScene,
+  sceneCoversViewport,
+  type WebGLWorldScene
+} from './world-scene.js'
 
 /** Which backend painted the latest frame. */
 export type GraphRendererBackend = 'webgl' | 'canvas'
@@ -35,11 +40,11 @@ export type WebGLFallbackReason =
 export interface WebGLFrameReport {
   readonly backend: GraphRendererBackend
   readonly fallbackReason?: WebGLFallbackReason
-  /** Node instances and edge triangle vertices uploaded for this frame. */
+  /** Node instances and edge triangle vertices drawn in this frame. */
   readonly nodeInstances: number
   readonly edgeVertices: number
   readonly labels: number
-  /** True when a pan reused the previous GPU buffers with a new offset. */
+  /** True when a pan or zoom reused the previous GPU buffers with a new camera. */
   readonly reusedBuffers: boolean
 }
 
@@ -55,6 +60,7 @@ export interface WebGLGraphRendererOptions {
   readonly disableWebGL?: boolean
 }
 
+const NO_GEOMETRIES: ReturnType<typeof resolveEdgeGeometries> = new Map()
 const DEFAULT_SIZE: ViewportSize = Object.freeze({ width: 1, height: 1 })
 
 /**
@@ -81,6 +87,7 @@ export class WebGLGraphRenderer<
   private gl: WebGL2RenderingContext | null = null
   private program: WebGLSceneProgram | null = null
   private labelPainter: CanvasLabelPainter | null = null
+  private labelsCleared = false
   private contextLost = false
   private unavailable: WebGLFallbackReason | null = null
   private size: ViewportSize = DEFAULT_SIZE
@@ -89,12 +96,12 @@ export class WebGLGraphRenderer<
   private uploaded: {
     nodes: RenderSnapshot['nodes']
     edges: RenderSnapshot<NodeData, EdgeData>['edges']
-    nativeEdges: RenderSnapshot<NodeData, EdgeData>['edges']
+    parallelEdges: RenderSnapshot['theme']['parallelEdges']
+    arrows: boolean
+    scene: WebGLWorldScene
+    /** Zoom that the uploaded curves, loops and anchor stubs were built for. */
     zoom: number
-    width: number
-    height: number
-    centerX: number
-    centerY: number
+    edgeCount: number
   } | null = null
   private report: WebGLFrameReport | null = null
   private invalidationHandler: (() => void) | null = null
@@ -256,7 +263,6 @@ export class WebGLGraphRenderer<
       throw new RangeError('Renderer size must be finite and positive.')
     this.size = { width: size.width, height: size.height }
     this.canvasRenderer.resize(this.size)
-    this.uploaded = null
     this.applySize()
   }
 
@@ -330,86 +336,105 @@ export class WebGLGraphRenderer<
   ): WebGLFrameReport | null {
     const program = this.program!
     const { viewport } = snapshot
-    const uploaded = this.uploaded
-    const reusable =
-      uploaded !== null &&
-      uploaded.nodes === snapshot.nodes &&
-      uploaded.edges === snapshot.edges &&
-      uploaded.zoom === viewport.zoom &&
-      uploaded.width === viewport.width &&
-      uploaded.height === viewport.height
-    const nativeEdges = reusable
-      ? uploaded.nativeEdges
-      : (this.scaleNativeEdges?.(snapshot.edges, viewport.zoom) ??
-        snapshot.edges)
-    const native =
-      nativeEdges === snapshot.edges
-        ? snapshot
-        : { ...snapshot, edges: nativeEdges }
-    let geometries
-    let nodeInstances = this.report?.nodeInstances ?? 0
-    let edgeVertices = this.report?.edgeVertices ?? 0
-    if (!reusable) {
-      const scene = buildWebGLScene(native, this.colors)
+    const arrows = snapshot.displayDetail?.arrows ?? true
+    const { worldEdgeStroke } = this.options
+    const minWorldStroke = worldEdgeStroke
+      ? (worldEdgeStroke.minPixels ?? 0)
+      : null
+    let uploaded = this.uploaded
+    let reusedBuffers = true
+    if (
+      uploaded === null ||
+      uploaded.nodes !== snapshot.nodes ||
+      uploaded.edges !== snapshot.edges ||
+      uploaded.parallelEdges !== snapshot.theme.parallelEdges ||
+      uploaded.arrows !== arrows ||
+      !sceneCoversViewport(uploaded.scene, viewport)
+    ) {
+      const scene = buildWorldScene(snapshot, this.colors, minWorldStroke)
       if (scene.unsupported.length > 0) return null
-      program.upload(scene)
-      geometries = scene.geometries
-      nodeInstances = scene.nodeCount
-      edgeVertices = scene.edgeVertexCount
-      this.uploaded = {
+      program.uploadNodes(scene)
+      program.uploadEdges(scene)
+      reusedBuffers = false
+      uploaded = this.uploaded = {
         nodes: snapshot.nodes,
         edges: snapshot.edges,
-        nativeEdges,
+        parallelEdges: snapshot.theme.parallelEdges,
+        arrows,
+        scene,
         zoom: viewport.zoom,
-        width: viewport.width,
-        height: viewport.height,
-        centerX: viewport.center.x,
-        centerY: viewport.center.y
+        edgeCount: scene.edgeCount
       }
+    } else if (uploaded.zoom !== viewport.zoom) {
+      const next = uploaded.scene.edgesAtZoom(viewport)
+      if (next !== null) {
+        program.uploadEdges(next)
+        reusedBuffers = false
+        uploaded.edgeCount = next.edgeCount
+      }
+      uploaded.zoom = viewport.zoom
     }
-    const base = this.uploaded!
+    const { scene, edgeCount } = uploaded
     this.showBackend('webgl')
     program.draw({
       width: this.size.width,
       height: this.size.height,
       ratio,
-      offsetX: (base.centerX - viewport.center.x) * viewport.zoom,
-      offsetY: (base.centerY - viewport.center.y) * viewport.zoom,
+      scale: viewport.zoom,
+      offsetX:
+        (scene.origin.x - viewport.center.x) * viewport.zoom +
+        viewport.width / 2,
+      offsetY:
+        (scene.origin.y - viewport.center.y) * viewport.zoom +
+        viewport.height / 2,
+      minWorldStroke,
       background: this.colors(snapshot.theme.backgroundColor)
     })
-    const labels = this.paintLabels(native, ratio, geometries)
+    const labels = this.paintLabels(snapshot, ratio)
     return {
       backend: 'webgl',
-      nodeInstances,
-      edgeVertices,
+      nodeInstances: scene.nodeCount,
+      edgeVertices: edgeCount * 6,
       labels,
-      reusedBuffers: reusable
+      reusedBuffers
     }
   }
 
   private paintLabels(
     snapshot: RenderSnapshot<NodeData, EdgeData>,
-    ratio: number,
-    geometries?: ReturnType<typeof buildWebGLScene>['geometries']
+    ratio: number
   ): number {
     const canvas = this.labelCanvas!,
       painter = this.labelPainter!
     const context = canvas.getContext('2d')!
-    context.setTransform(1, 0, 0, 1, 0, 0)
-    context.clearRect(0, 0, canvas.width, canvas.height)
-    if (snapshot.labels.length === 0 && this.labelOptions.mode !== 'placement')
-      return 0
+    const empty =
+      snapshot.labels.length === 0 && this.labelOptions.mode !== 'placement'
+    if (!empty || !this.labelsCleared) {
+      context.setTransform(1, 0, 0, 1, 0, 0)
+      context.clearRect(0, 0, canvas.width, canvas.height)
+    }
+    this.labelsCleared = empty
+    if (empty) return 0
     context.setTransform(ratio, 0, 0, ratio, 0, 0)
+    const { viewport } = snapshot
+    // Node labels never read edge shapes, which are costly on large graphs.
+    const usesEdges =
+      this.labelOptions.mode === 'placement' ||
+      snapshot.labels.some((label) => label.ownerType === 'edge')
+    const edges = usesEdges
+      ? (this.scaleNativeEdges?.(snapshot.edges, viewport.zoom) ??
+        snapshot.edges)
+      : snapshot.edges
     const layouts = painter.layout(
-      snapshot,
+      edges === snapshot.edges ? snapshot : { ...snapshot, edges },
       this.labelOptions,
-      geometries ?? resolveEdgeGeometries(snapshot)
+      usesEdges ? resolveEdgeGeometries(snapshot) : NO_GEOMETRIES
     )
     return painter.paint(
       layouts.labels,
       snapshot.theme.backgroundColor,
-      snapshot.viewport.width,
-      snapshot.viewport.height
+      viewport.width,
+      viewport.height
     )
   }
 

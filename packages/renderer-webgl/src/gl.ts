@@ -1,19 +1,67 @@
+import { NODE_INSTANCE_FLOATS } from './scene.js'
 import {
-  EDGE_VERTEX_FLOATS,
-  NODE_INSTANCE_FLOATS,
-  type WebGLSceneBuffers
-} from './scene.js'
+  EDGE_INSTANCE_BYTES,
+  EDGE_KIND,
+  type WebGLWorldScene
+} from './world-scene.js'
 
+// Positions are world units relative to the scene origin. uScale is the zoom
+// and uOffset the origin in CSS pixels; widths and markers are CSS pixels.
 const EDGE_VERTEX = `#version 300 es
-in vec2 aPosition;
+in vec2 aCorner;
+in vec2 aFrom;
+in vec2 aTo;
+in vec2 aShape;
 in vec4 aColor;
 uniform vec2 uSize;
 uniform vec2 uOffset;
+uniform float uScale;
+uniform float uWorldStroke;
+uniform float uMinStroke;
 out vec4 vColor;
+vec2 circlePoint(float index, float sides) {
+  float angle = 6.283185307179586 * min(index, sides - 1.0) / sides;
+  return vec2(cos(angle), sin(angle));
+}
 void main() {
-  vec2 p = (aPosition + uOffset) / uSize * 2.0 - 1.0;
+  int kind = int(aShape.y);
+  vec2 p = aFrom * uScale;
+  if (kind < ${EDGE_KIND.triangle}) {
+    vec2 delta = aTo - aFrom;
+    float extent = max(abs(delta.x), abs(delta.y));
+    vec2 along = extent > 0.0 ? normalize(delta / extent) : vec2(0.0);
+    bool world = uWorldStroke > 0.0 && (kind & ${EDGE_KIND.fixedWidth}) == 0;
+    float halfWidth =
+      0.5 * (world ? max(uMinStroke, aShape.x * uScale) : aShape.x);
+    float cap = aCorner.x < 0.0
+      ? ((kind & ${EDGE_KIND.capStart}) != 0 ? -1.0 : 0.0)
+      : ((kind & ${EDGE_KIND.capEnd}) != 0 ? 1.0 : 0.0);
+    if (aCorner.x > 0.0) p = aTo * uScale;
+    p += (along * cap + vec2(-along.y, along.x) * aCorner.y) * halfWidth;
+  } else {
+    // Local marker frame: x runs backwards from the tip, y to its side.
+    vec2 local;
+    if (kind == ${EDGE_KIND.triangle}) {
+      local = aCorner.x < 0.0
+        ? vec2(0.0)
+        : vec2(0.9009688679024191, 0.4338837391175581 * aCorner.y);
+    } else if (kind == ${EDGE_KIND.diamond}) {
+      local = aCorner.x * aCorner.y > 0.0
+        ? vec2(aCorner.x < 0.0 ? 0.0 : 1.0, 0.0)
+        : vec2(0.5, 0.5 * aCorner.y);
+    } else {
+      float sides = clamp(ceil(aShape.x), 8.0, 48.0);
+      float first = float(kind - ${EDGE_KIND.circle}) * 2.0 + 1.0;
+      vec2 rim = aCorner.x < 0.0
+        ? (aCorner.y < 0.0 ? circlePoint(first, sides) : circlePoint(0.0, sides))
+        : circlePoint(aCorner.y < 0.0 ? first + 1.0 : first + 2.0, sides);
+      local = vec2(0.5) * rim + vec2(0.5, 0.0);
+    }
+    p += (-aTo * local.x + vec2(-aTo.y, aTo.x) * local.y) * aShape.x;
+  }
+  p = (p + uOffset) / uSize * 2.0 - 1.0;
   gl_Position = vec4(p.x, -p.y, 0.0, 1.0);
-  vColor = aColor;
+  vColor = vec4(aColor.rgb * aColor.a, aColor.a);
 }`
 
 const EDGE_FRAGMENT = `#version 300 es
@@ -30,6 +78,7 @@ in vec4 aFill;
 in vec4 aStroke;
 uniform vec2 uSize;
 uniform vec2 uOffset;
+uniform float uScale;
 uniform float uRatio;
 out vec2 vLocal;
 out vec2 vHalf;
@@ -39,11 +88,12 @@ out vec4 vFill;
 out vec4 vStrokeColor;
 void main() {
   float pad = aShape.y * 0.5 + 1.5 / uRatio;
-  vec2 extent = aBody.zw + vec2(pad);
+  vec2 body = aBody.zw * uScale;
+  vec2 extent = body + vec2(pad);
   vLocal = aCorner * extent;
-  vec2 p = (aBody.xy + vLocal + uOffset) / uSize * 2.0 - 1.0;
+  vec2 p = (aBody.xy * uScale + vLocal + uOffset) / uSize * 2.0 - 1.0;
   gl_Position = vec4(p.x, -p.y, 0.0, 1.0);
-  vHalf = aBody.zw;
+  vHalf = body;
   vShape = aShape.x;
   vStroke = aShape.y;
   vFill = aFill;
@@ -103,7 +153,7 @@ export class WebGLSceneProgram {
   private readonly edgeBuffer: WebGLBuffer
   private readonly nodeBuffer: WebGLBuffer
   private readonly cornerBuffer: WebGLBuffer
-  private edgeVertices = 0
+  private edgeInstances = 0
   private nodeInstances = 0
   private edgeCapacity = 0
   private nodeCapacity = 0
@@ -113,35 +163,54 @@ export class WebGLSceneProgram {
       gl,
       EDGE_VERTEX,
       EDGE_FRAGMENT,
-      ['uSize', 'uOffset'],
-      ['aPosition', 'aColor']
+      ['uSize', 'uOffset', 'uScale', 'uWorldStroke', 'uMinStroke'],
+      ['aCorner', 'aFrom', 'aTo', 'aShape', 'aColor']
     )
     this.nodeProgram = link(
       gl,
       NODE_VERTEX,
       NODE_FRAGMENT,
-      ['uSize', 'uOffset', 'uRatio'],
+      ['uSize', 'uOffset', 'uScale', 'uRatio'],
       ['aCorner', 'aBody', 'aShape', 'aFill', 'aStroke']
     )
     this.edgeBuffer = required(gl.createBuffer(), 'edge buffer')
     this.nodeBuffer = required(gl.createBuffer(), 'node buffer')
     this.cornerBuffer = required(gl.createBuffer(), 'corner buffer')
 
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.cornerBuffer)
+    gl.bufferData(
+      gl.ARRAY_BUFFER,
+      new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]),
+      gl.STATIC_DRAW
+    )
+
     this.edgeVao = required(gl.createVertexArray(), 'edge vertex array')
     gl.bindVertexArray(this.edgeVao)
+    const e = this.edgeProgram.attributes
+    attribute(gl, e.aCorner, 2, 8, 0)
     gl.bindBuffer(gl.ARRAY_BUFFER, this.edgeBuffer)
-    const edgeStride = EDGE_VERTEX_FLOATS * 4
-    attribute(gl, this.edgeProgram.attributes.aPosition, 2, edgeStride, 0)
-    attribute(gl, this.edgeProgram.attributes.aColor, 4, edgeStride, 8)
+    for (const [name, size, offset] of [
+      ['aFrom', 2, 0],
+      ['aTo', 2, 8],
+      ['aShape', 2, 16]
+    ] as const) {
+      attribute(gl, e[name], size, EDGE_INSTANCE_BYTES, offset)
+      gl.vertexAttribDivisor(e[name], 1)
+    }
+    gl.enableVertexAttribArray(e.aColor)
+    gl.vertexAttribPointer(
+      e.aColor,
+      4,
+      gl.UNSIGNED_SHORT,
+      true,
+      EDGE_INSTANCE_BYTES,
+      24
+    )
+    gl.vertexAttribDivisor(e.aColor, 1)
 
     this.nodeVao = required(gl.createVertexArray(), 'node vertex array')
     gl.bindVertexArray(this.nodeVao)
     gl.bindBuffer(gl.ARRAY_BUFFER, this.cornerBuffer)
-    gl.bufferData(
-      gl.ARRAY_BUFFER,
-      new Float32Array([-1, -1, 1, -1, -1, 1, -1, 1, 1, -1, 1, 1]),
-      gl.STATIC_DRAW
-    )
     attribute(gl, this.nodeProgram.attributes.aCorner, 2, 8, 0)
     gl.bindBuffer(gl.ARRAY_BUFFER, this.nodeBuffer)
     const nodeStride = NODE_INSTANCE_FLOATS * 4
@@ -158,34 +227,30 @@ export class WebGLSceneProgram {
     gl.bindVertexArray(null)
   }
 
-  upload(scene: WebGLSceneBuffers): void {
-    const gl = this.gl
-    gl.bindBuffer(gl.ARRAY_BUFFER, this.edgeBuffer)
-    if (scene.edges.byteLength > this.edgeCapacity) {
-      this.edgeCapacity = scene.edges.byteLength * 1.5
-      gl.bufferData(gl.ARRAY_BUFFER, this.edgeCapacity, gl.DYNAMIC_DRAW)
-    }
-    gl.bufferSubData(gl.ARRAY_BUFFER, 0, scene.edges)
-    this.edgeVertices = scene.edgeVertexCount
-    const nodes = scene.nodes.subarray(
-      0,
-      scene.nodeCount * NODE_INSTANCE_FLOATS
-    )
-    gl.bindBuffer(gl.ARRAY_BUFFER, this.nodeBuffer)
-    if (nodes.byteLength > this.nodeCapacity) {
-      this.nodeCapacity = nodes.byteLength * 1.5
-      gl.bufferData(gl.ARRAY_BUFFER, this.nodeCapacity, gl.DYNAMIC_DRAW)
-    }
-    gl.bufferSubData(gl.ARRAY_BUFFER, 0, nodes)
+  uploadNodes(scene: Pick<WebGLWorldScene, 'nodes' | 'nodeCount'>): void {
+    const data = scene.nodes.subarray(0, scene.nodeCount * NODE_INSTANCE_FLOATS)
+    this.nodeCapacity = this.write(this.nodeBuffer, data, this.nodeCapacity)
     this.nodeInstances = scene.nodeCount
+  }
+
+  uploadEdges(scene: Pick<WebGLWorldScene, 'edges' | 'edgeCount'>): void {
+    this.edgeCapacity = this.write(
+      this.edgeBuffer,
+      scene.edges,
+      this.edgeCapacity
+    )
+    this.edgeInstances = scene.edgeCount
   }
 
   draw(options: {
     readonly width: number
     readonly height: number
     readonly ratio: number
+    readonly scale: number
     readonly offsetX: number
     readonly offsetY: number
+    /** CSS-pixel minimum when stroke widths scale with zoom, else null. */
+    readonly minWorldStroke: number | null
     readonly background: readonly [number, number, number, number]
   }): void {
     const gl = this.gl
@@ -195,38 +260,42 @@ export class WebGLSceneProgram {
     gl.clear(gl.COLOR_BUFFER_BIT)
     gl.enable(gl.BLEND)
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA)
-    if (this.edgeVertices > 0) {
-      gl.useProgram(this.edgeProgram.program)
-      gl.uniform2f(
-        this.edgeProgram.uniforms.uSize,
-        options.width,
-        options.height
-      )
-      gl.uniform2f(
-        this.edgeProgram.uniforms.uOffset,
-        options.offsetX,
-        options.offsetY
-      )
+    const camera = ({ program, uniforms }: Program) => {
+      gl.useProgram(program)
+      gl.uniform2f(uniforms.uSize, options.width, options.height)
+      gl.uniform2f(uniforms.uOffset, options.offsetX, options.offsetY)
+      gl.uniform1f(uniforms.uScale, options.scale)
+    }
+    if (this.edgeInstances > 0) {
+      camera(this.edgeProgram)
+      const { uWorldStroke, uMinStroke } = this.edgeProgram.uniforms
+      gl.uniform1f(uWorldStroke, options.minWorldStroke === null ? 0 : 1)
+      gl.uniform1f(uMinStroke, options.minWorldStroke ?? 0)
       gl.bindVertexArray(this.edgeVao)
-      gl.drawArrays(gl.TRIANGLES, 0, this.edgeVertices)
+      gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, this.edgeInstances)
     }
     if (this.nodeInstances > 0) {
-      gl.useProgram(this.nodeProgram.program)
-      gl.uniform2f(
-        this.nodeProgram.uniforms.uSize,
-        options.width,
-        options.height
-      )
-      gl.uniform2f(
-        this.nodeProgram.uniforms.uOffset,
-        options.offsetX,
-        options.offsetY
-      )
+      camera(this.nodeProgram)
       gl.uniform1f(this.nodeProgram.uniforms.uRatio, options.ratio)
       gl.bindVertexArray(this.nodeVao)
-      gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, this.nodeInstances)
+      gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, this.nodeInstances)
     }
     gl.bindVertexArray(null)
+  }
+
+  private write(
+    buffer: WebGLBuffer,
+    data: ArrayBufferView,
+    capacity: number
+  ): number {
+    const gl = this.gl
+    gl.bindBuffer(gl.ARRAY_BUFFER, buffer)
+    if (data.byteLength > capacity) {
+      capacity = Math.ceil(data.byteLength * 1.5)
+      gl.bufferData(gl.ARRAY_BUFFER, capacity, gl.DYNAMIC_DRAW)
+    }
+    gl.bufferSubData(gl.ARRAY_BUFFER, 0, data)
+    return capacity
   }
 
   dispose(): void {
