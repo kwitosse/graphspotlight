@@ -7,6 +7,7 @@ import {
 } from './edge-geometry.js'
 import { arePreparedRecords } from './immutable-snapshot.js'
 import type { ScreenBounds, SpatialScene } from './spatial-scene.js'
+import type { ScreenPoint } from './viewport.js'
 
 /** Below this many edges, resolving them again costs less than a millisecond. */
 export const MIN_REUSED_EDGES = 1_000
@@ -132,16 +133,47 @@ function markerReach({ bounds }: EdgeMarkerGeometry): number {
   return Math.max(bounds.maxX - bounds.minX, bounds.maxY - bounds.minY)
 }
 
-export function movedInViewport(
-  bounds: ScreenBounds,
-  { scale, x, y, margin }: MovedEdges<unknown>,
-  width: number,
-  height: number
-): boolean {
-  return (
-    bounds.maxX * scale + x + margin >= 0 &&
-    bounds.maxY * scale + y + margin >= 0 &&
-    bounds.minX * scale + x - margin <= width &&
-    bounds.minY * scale + y - margin <= height
-  )
+/** Tests resolved shapes against the page, in the coordinates they have. */
+export class MovedViewport {
+  private readonly minX: number
+  private readonly minY: number
+  private readonly maxX: number
+  private readonly maxY: number
+
+  constructor(
+    { scale, x, y, margin }: MovedEdges<unknown>,
+    width: number,
+    height: number
+  ) {
+    this.minX = (-margin - x) / scale
+    this.minY = (-margin - y) / scale
+    this.maxX = (width + margin - x) / scale
+    this.maxY = (height + margin - y) / scale
+  }
+
+  shows(bounds: ScreenBounds): boolean {
+    return (
+      bounds.maxX >= this.minX &&
+      bounds.maxY >= this.minY &&
+      bounds.minX <= this.maxX &&
+      bounds.minY <= this.maxY
+    )
+  }
+
+  /** For a line whose bounds show: whether the line itself crosses the page. */
+  crosses(source: ScreenPoint, target: ScreenPoint): boolean {
+    const dx = target.x - source.x,
+      dy = target.y - source.y
+    const x = (this.minX + this.maxX) / 2 - source.x,
+      y = (this.minY + this.maxY) / 2 - source.y
+    return (
+      Math.abs(dx * y - dy * x) * 2 <=
+      Math.abs(dx) * (this.maxY - this.minY) +
+        Math.abs(dy) * (this.maxX - this.minX)
+    )
+  }
+
+  contains({ x, y }: ScreenPoint): boolean {
+    return x >= this.minX && x <= this.maxX && y >= this.minY && y <= this.maxY
+  }
 }

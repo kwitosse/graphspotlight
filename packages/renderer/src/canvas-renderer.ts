@@ -42,11 +42,7 @@ import type {
   GraphRenderFrame,
   GraphRendererFrameCapability
 } from './contract.js'
-import {
-  CameraScene,
-  movedInViewport,
-  type MovedEdges
-} from './camera-scene.js'
+import { CameraScene, MovedViewport, type MovedEdges } from './camera-scene.js'
 import { CanvasItemPainter } from './item-painter.js'
 import { CanvasLabelMetricsCache } from './canvas-label-metrics.js'
 import {
@@ -1370,10 +1366,10 @@ export class SlimCanvasGraphRenderer<
   ): void {
     const { width, height, zoom } = snapshot.viewport
     const { scene, scale, reshaped } = moved
+    const view = new MovedViewport(moved, width, height)
     painter.move(moved)
     for (let index = 0; index < snapshot.edges.length; index++) {
-      if (!movedInViewport(scene.edgeBounds[index], moved, width, height))
-        continue
+      if (!view.shows(scene.edgeBounds[index])) continue
       const edge = snapshot.edges[index]
       const { style } = edge
       if (!style.visible || style.opacity <= 0) continue
@@ -1396,14 +1392,26 @@ export class SlimCanvasGraphRenderer<
           resolveEdgeMarkerGeometries(painted, geometry, arrows)
         )
         painter.move(moved)
-      } else
+      } else {
+        const geometry = scene.geometries.get(edge.key)!
+        if (
+          geometry.kind === 'line' &&
+          !view.crosses(geometry.source, geometry.target)
+        )
+          continue
+        const markers = scene.edgeMarkers.get(edge.key) ?? NO_MARKERS
         painter.edge(
           style,
           strokeWidth,
-          scene.geometries.get(edge.key)!,
-          scene.edgeMarkers.get(edge.key) ?? NO_MARKERS,
-          scale
+          geometry,
+          markers.some((marker) => view.contains(marker.tip))
+            ? markers
+            : NO_MARKERS,
+          scale,
+          style.stroke,
+          true
         )
+      }
     }
     painter.move(null)
   }

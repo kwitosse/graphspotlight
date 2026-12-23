@@ -18,6 +18,8 @@ export class CanvasItemPainter {
   private defaultFill: CanvasRenderingContext2D['fillStyle'] = ''
   private defaultStroke: CanvasRenderingContext2D['strokeStyle'] = ''
   private transform: { scale: number; x: number; y: number } | null = null
+  private readonly waiting: EdgeMarkerGeometry[] = []
+  private waitingScale = 1
 
   constructor(private readonly context: CanvasRenderingContext2D) {}
 
@@ -29,12 +31,14 @@ export class CanvasItemPainter {
   }
 
   end(): void {
+    this.flushMarkers()
     this.context.restore()
   }
 
   /** Move later edges by a camera change, or stop doing so with null. */
   move(transform: { scale: number; x: number; y: number } | null): void {
     if (transform === this.transform) return
+    this.flushMarkers()
     if (this.transform !== null) {
       this.end()
       this.begin()
@@ -60,7 +64,9 @@ export class CanvasItemPainter {
 
   /**
    * `strokeWidth` and marker sizes are CSS pixels. Pass the scale of an active
-   * `move` so they keep that size.
+   * `move` so they keep that size. With `groupMarkers`, markers of successive
+   * edges with one color and opacity are painted after their lines. Layers of
+   * one color blend the same in any order, and Canvas batches equal shapes.
    */
   edge(
     style: ResolvedEdgeStyle,
@@ -68,10 +74,16 @@ export class CanvasItemPainter {
     geometry: EdgePathGeometry,
     markers: readonly EdgeMarkerGeometry[],
     scale = 1,
-    stroke = style.stroke
+    stroke = style.stroke,
+    groupMarkers = false
   ): void {
     if (strokeWidth <= 0 && markers.length === 0) return
     const { context } = this
+    if (
+      this.waiting.length > 0 &&
+      (this.stroke !== stroke || this.alpha !== Math.min(1, style.opacity))
+    )
+      this.flushMarkers()
     this.setAlpha(style.opacity)
     if (!this.roundCaps) {
       context.lineCap = 'round'
@@ -92,13 +104,32 @@ export class CanvasItemPainter {
       if (style.strokeDash !== undefined) context.setLineDash([])
     }
     if (markers.length === 0) return
-    this.setFill(stroke)
+    if (groupMarkers) {
+      // The next edge compares its color with this one.
+      this.setStroke(stroke)
+      this.waitingScale = scale
+      for (const marker of markers) this.waiting.push(marker)
+    } else this.paintMarkers(markers, stroke, scale)
+  }
+
+  private flushMarkers(): void {
+    if (this.waiting.length === 0) return
+    this.paintMarkers(this.waiting, this.stroke!, this.waitingScale)
+    this.waiting.length = 0
+  }
+
+  private paintMarkers(
+    markers: readonly EdgeMarkerGeometry[],
+    color: string,
+    scale: number
+  ): void {
+    this.setFill(color)
     for (const marker of markers) {
       if (marker.kind === 'segment') {
-        this.setStroke(stroke)
+        this.setStroke(color)
         this.width = undefined
       }
-      drawEdgeMarker(context, marker, scale)
+      drawEdgeMarker(this.context, marker, scale)
     }
   }
 

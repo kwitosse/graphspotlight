@@ -40,7 +40,7 @@ export interface LabelTextMetrics {
   readonly fontBoundingBoxAscent?: number
   readonly fontBoundingBoxDescent?: number
 }
-/** Measures one text fragment in the style of its label. */
+/** What the built-in renderers pass as `measure`: it can also keep layouts. */
 export interface LabelMeasure {
   (text: string, label: RenderLabel): LabelTextMetrics
   /** Finished layouts of frozen labels, dropped when their metrics change. */
