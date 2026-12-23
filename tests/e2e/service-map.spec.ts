@@ -1,0 +1,86 @@
+import { expect, test, type Page } from '@playwright/test'
+
+function watchErrors(page: Page): string[] {
+  const errors: string[] = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  return errors
+}
+
+test('service map shows where failures start and which connection fills up', async ({
+  page
+}) => {
+  const errors = watchErrors(page)
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('/react/service-map/')
+  const details = page.getByRole('complementary', { name: 'Details' })
+  await expect(details.getByRole('heading', { level: 2 })).toHaveText(
+    'Most failures start at cards.example'
+  )
+
+  await page.getByText('Load', { exact: true }).click()
+  const traffic = page.getByRole('slider', { name: 'Traffic' })
+  const canvas = page.locator('.map canvas').first()
+  await expect(details.getByRole('heading', { level: 2 })).toHaveText(
+    'All connections within capacity'
+  )
+  const before = await canvas.screenshot()
+  await traffic.fill('150')
+  await expect(details.getByRole('heading', { level: 2 })).toHaveText(
+    '2 of 20 connections over capacity'
+  )
+  await expect
+    .poll(async () => before.equals(await canvas.screenshot()))
+    .toBe(false)
+
+  await details.getByRole('button', { name: /payment → cards/ }).click()
+  await expect(details.getByText('118% load')).toBeVisible()
+  await details.getByRole('slider', { name: 'Capacity' }).fill('38')
+  await expect(details.getByText('59% load')).toBeVisible()
+  expect(errors).toEqual([])
+})
+
+test('service map opens its menu, replays a trace and reports a bad file', async ({
+  page
+}) => {
+  const errors = watchErrors(page)
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/react/service-map/')
+  await page
+    .locator('.map')
+    .click({ button: 'right', position: { x: 12, y: 12 } })
+  await page.getByRole('menuitem', { name: 'Show load' }).click()
+  await expect(page.getByRole('slider', { name: 'Traffic' })).toBeVisible()
+
+  await page.getByRole('button', { name: /payment → cards/ }).click()
+  await page.getByRole('button', { name: 'Play on map' }).click()
+  const playback = page.getByRole('group', { name: 'Trace playback' })
+  await expect(playback).toContainText('1 of 11')
+  await playback.getByRole('button', { name: 'Next call' }).click()
+  await expect(playback).toContainText('2 of 11')
+  await playback.getByRole('button', { name: 'Close playback' }).click()
+
+  await page.locator('input[type="file"]').setInputFiles({
+    name: 'bad.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from('not json')
+  })
+  await expect(page.getByRole('alert')).toContainText('Could not open bad.json')
+  expect(errors).toEqual([])
+})
+
+test('service map follows the site appearance and fits a phone', async ({
+  page
+}) => {
+  const errors = watchErrors(page)
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.emulateMedia({ colorScheme: 'light' })
+  await page.goto('/react/service-map/')
+  await expect(page.locator('.map canvas').first()).toBeVisible()
+  await expect(page.locator('body')).toHaveCSS('color', 'rgb(16, 25, 50)')
+  await page.getByLabel('Appearance').selectOption('dark')
+  await expect(page.locator('body')).toHaveCSS('color', 'rgb(241, 245, 251)')
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth)
+  ).toBeLessThanOrEqual(390)
+  expect(errors).toEqual([])
+})

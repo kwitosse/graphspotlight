@@ -121,6 +121,12 @@ const recipes = {
       if (await page.locator('.path-tools[open]').count()) await toggle.click()
     }
   },
+  'react-service-map': {
+    async ready(page) {
+      await page.getByText('Load', { exact: true }).click()
+      await page.getByRole('slider', { name: 'Traffic' }).fill('150')
+    }
+  },
   'vanilla-group-scope': groupScope,
   'react-group-scope': groupScope,
   'vanilla-saved-queries': savedQuery,

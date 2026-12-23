@@ -79,6 +79,10 @@
     "prompt": "Load the next neighbor page, then choose Find dependency cycles.",
     "aliases": "Load more dependencies in React Dependency Journey with React"
   },
+  "react-service-map": {
+    "prompt": "Choose Load, then drag Traffic to the right to see which connection fills up first.",
+    "aliases": "Service Map OpenTelemetry traces OTLP load utilization context menu Waterpipe"
+  },
   "vanilla-investigations": {
     "prompt": "Choose Weighted path and compare the graph with the result list.",
     "aliases": "Find the cheapest route through a graph Exact Dependency Investigations"

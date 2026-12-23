@@ -313,6 +313,7 @@ export default defineConfig({
             text: 'Dependency explorer',
             link: '/guides/dependency-explorer.html'
           },
+          { text: 'Service map', link: '/guides/service-map.html' },
           {
             text: 'Compare versions',
             link: '/concepts/version-comparison.html'

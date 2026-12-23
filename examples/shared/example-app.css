@@ -1,0 +1,212 @@
+/* Shared look of the GraphSpotlight example apps. Colors follow the website. */
+:root {
+  color-scheme: light dark;
+  --page: light-dark(#ffffff, #0a1020);
+  --raised: light-dark(#ffffff, #131e34);
+  --subtle: light-dark(#f8faff, #10182b);
+  --line: light-dark(#dce2ef, #26344d);
+  --control: light-dark(#b9c3d6, #4a5a77);
+  --text: light-dark(#101932, #f1f5fb);
+  --muted: light-dark(#52607a, #b6c1d2);
+  --accent: light-dark(#324fe5, #9bb2ff);
+  --accent-soft: light-dark(#eff3ff, #202f55);
+  --on-text: light-dark(#ffffff, #0a1020);
+  --critical: light-dark(#d1293d, #ff7f8a);
+  --critical-text: light-dark(#b01c30, #ff9aa3);
+  --warning: light-dark(#d98200, #ffbd62);
+  --warning-text: light-dark(#955300, #ffbd62);
+  --good-text: light-dark(#0b7350, #5fd3a6);
+  --radius: 6px;
+  --shadow: 0 1px 2px rgb(16 25 50 / 0.06), 0 12px 32px rgb(16 25 50 / 0.14);
+  font:
+    14px/1.45 system-ui,
+    sans-serif;
+  font-synthesis: none;
+  color: var(--text);
+  background: var(--page);
+}
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+:where(body, h1, h2, h3, p, dl, dd, ul, ol, fieldset, legend) {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+:where(ul, ol) {
+  list-style: none;
+}
+h1,
+h2,
+h3 {
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+svg {
+  display: block;
+  flex: none;
+}
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/* One filled button per screen. Everything else is .button or .button.quiet. */
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--text);
+  background: var(--raised);
+  cursor: pointer;
+}
+.button:hover {
+  border-color: var(--control);
+  background: var(--subtle);
+}
+.button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.button.primary {
+  border-color: var(--text);
+  color: var(--on-text);
+  background: var(--text);
+}
+.button.primary:hover {
+  opacity: 0.88;
+}
+.button.quiet {
+  border-color: transparent;
+  background: none;
+}
+.button.quiet:hover {
+  background: var(--accent-soft);
+}
+.button.icon {
+  width: 36px;
+  padding: 0;
+}
+
+/* Tabs for two or three views: text with an underline, no pill. */
+.tabs {
+  display: flex;
+  gap: 20px;
+}
+.tabs label {
+  display: flex;
+  align-items: center;
+  border-bottom: 2px solid transparent;
+  font-weight: 600;
+  color: var(--muted);
+  cursor: pointer;
+}
+.tabs label:hover {
+  color: var(--text);
+}
+.tabs label:has(:checked) {
+  border-color: var(--text);
+  color: var(--text);
+}
+.tabs label:has(:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.tabs input {
+  position: absolute;
+  opacity: 0;
+}
+
+/* Set --fill to the value as a percentage. */
+.range {
+  --fill: 50%;
+  --track: linear-gradient(var(--text), var(--text)) 0 / var(--fill) 100%
+    no-repeat var(--line);
+  appearance: none;
+  width: 100%;
+  height: 24px;
+  margin: 0;
+  background: none;
+  cursor: pointer;
+}
+.range::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--track);
+}
+.range::-moz-range-track {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--track);
+}
+.range::-webkit-slider-thumb {
+  appearance: none;
+  width: 12px;
+  height: 22px;
+  margin-top: -9px;
+  border: 2px solid var(--raised);
+  border-radius: 4px;
+  background: var(--text);
+  box-shadow: 0 0 0 1px var(--control);
+}
+.range::-moz-range-thumb {
+  width: 8px;
+  height: 18px;
+  border: 2px solid var(--raised);
+  border-radius: 4px;
+  background: var(--text);
+  box-shadow: 0 0 0 1px var(--control);
+}
+
+.menu {
+  position: absolute;
+  z-index: 2;
+  min-width: 220px;
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--raised);
+  box-shadow: var(--shadow);
+}
+.menu > p {
+  padding: 6px 10px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.menu button {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  height: 34px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 4px;
+  font: inherit;
+  text-align: left;
+  color: inherit;
+  background: none;
+  cursor: pointer;
+}
+.menu button:hover,
+.menu button:focus {
+  outline: none;
+  background: var(--accent-soft);
+}

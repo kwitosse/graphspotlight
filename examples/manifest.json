@@ -663,6 +663,48 @@
       ]
     },
     {
+      "id": "react-service-map",
+      "title": "Find a failing dependency in your traces",
+      "section": "react",
+      "task": "explore",
+      "description": "Turn OpenTelemetry traces into a service map with errors, latency and load, and replay a failed request.",
+      "features": [
+        "react-wrapper",
+        "canvas-renderer",
+        "hierarchical-layout",
+        "directed-graph",
+        "selection",
+        "node-dragging",
+        "fit-to-view",
+        "style-attributes",
+        "theme"
+      ],
+      "path": "examples/react/service-map",
+      "sourcePath": "examples/react/service-map/src/service-graph.tsx",
+      "previewPath": "../react/service-map/index.html",
+      "buildScript": "examples:build:react-service-map",
+      "qa": {
+        "canvas": true,
+        "interaction": true
+      },
+      "guidePath": "/docs/guides/service-map.html",
+      "prompt": "Choose Load, then drag Traffic to the right to see which connection fills up first.",
+      "dataContext": {
+        "kind": "sample-or-local-input",
+        "description": "Starts with generated traces of a fictional shop. Your own trace files stay in this browser. Connection capacities are assumed, because traces do not contain them."
+      },
+      "apiLinks": [
+        {
+          "label": "React API",
+          "path": "/docs/api/reference/modules/_graphspotlight_react.html"
+        },
+        {
+          "label": "Canvas renderer",
+          "path": "/docs/api/reference/modules/_graphspotlight_renderer.html"
+        }
+      ]
+    },
+    {
       "id": "vanilla-investigations",
       "title": "Compare paths, flows and cycles",
       "section": "vanilla",
