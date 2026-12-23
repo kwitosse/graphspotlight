@@ -333,7 +333,7 @@ test.describe('complete site navigation', () => {
   }
 })
 
-const playgroundPath = '/vanilla/csv-import/index.html'
+const playgroundPath = '/playground/index.html'
 
 async function expectPlaygroundLink(link: Locator): Promise<void> {
   await expect(link).toBeVisible()
@@ -580,7 +580,7 @@ test.describe('primary destinations on a fresh visit', () => {
             '/',
             '/docs/',
             '/gallery/#examples',
-            '/vanilla/csv-import/index.html',
+            '/playground/index.html',
             '/docs/api/reference/index.html',
             '/storybook/'
           ].map((value) => '/preview' + value)

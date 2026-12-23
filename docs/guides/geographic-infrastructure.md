@@ -79,7 +79,7 @@ available. Turn off the schematic layer before exporting the geographic PNG.
 
 ## Bring your own data
 
-Use the existing [JSON/CSV/TSV playground](/vanilla/csv-import/index.html) for
+Use the existing [JSON/CSV/TSV import example](/vanilla/csv-import/index.html) for
 file/paste/drop, column previews, mapping, cancellation and canonical graph
 validation. This example's **Use your own data** accepts the
 playground's exported RawGraph JSON or the fixed CSV schema below; it is a

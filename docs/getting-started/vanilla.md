@@ -57,7 +57,7 @@ steps: color nodes by data, highlight neighbors, center a node, load more data,
 switch to dark mode and download a PNG. Continue with
 [lesson 2](vanilla-payments.md) to map business records, validate JSON and see
 how errors keep the previous graph in place. For files and CSV, use the
-[own-data playground](../guides/csv-import.md).
+[playground](../guides/playground.md).
 
 ## A larger example
 

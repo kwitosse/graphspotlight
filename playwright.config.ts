@@ -17,6 +17,7 @@ const crossBrowserCoreFlows = [
   'keyboard.spec.ts',
   'csv-import.spec.ts',
   'own-data-playground.spec.ts',
+  'playground.spec.ts',
   'bitmap-export.spec.ts',
   'image-export-recovery.spec.ts',
   'site-navigation.spec.ts',
