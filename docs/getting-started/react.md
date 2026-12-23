@@ -1,12 +1,64 @@
 # Your first React graph
 
-Show a three-service graph with the `Graph` component and inspect one of its
-dependencies. Use this in a React app.
+Draw a small service map with the `Graph` component, select a service and
+replace the data with your own.
 
-## 1. Display a graph
+## 1. Install
 
-Gateway connects to Orders, which connects to Database. In the assembled docs preview, try the graph
-below, then [install the npm alpha and run these files in your app](./isolated-consumers.md#run-the-starter-in-a-new-project).
+In an existing React app:
+
+```sh
+npm install @graphspotlight/react@alpha @graphspotlight/layouts@alpha
+```
+
+For a new app, run `npm create vite@latest my-graph -- --template react-ts`
+first and install the packages inside `my-graph`.
+
+[Open this starter in StackBlitz](https://stackblitz.com/github/kwitosse/graphspotlight/tree/main/examples/starters/react)
+to try it without installing anything.
+
+## 2. Draw the graph
+
+These three files are the whole example. Copy them into `src/`.
+
+`src/main.tsx`:
+
+<<< ../../examples/starters/react/src/main.tsx
+
+`src/graph.ts`:
+
+<<< ../../examples/starters/react/src/graph.ts
+
+`src/style.css`:
+
+<<< ../../examples/starters/react/src/style.css
+
+Run `npm run dev` and click a service. The text below the graph names the
+services it calls. If the graph stays blank, check that the element has a
+height and that every node has a unique ID.
+
+Keep the graph, layout and theme objects outside the component or memoize
+them. A new graph object loads the data again, and a new layout or theme
+rebuilds the view.
+
+## 3. Use your own data
+
+Replace the records in `src/graph.ts`. Nodes need an `id` and usually a
+`label`; edges need `source` and `target`. Positions are optional. Without a
+`layout`, `Graph` arranges the nodes by itself.
+
+[Common tasks](../guides/common-tasks.md) has short answers for the usual next
+steps: color nodes by data, highlight neighbors, center a node, load more data,
+switch to dark mode and download a PNG. Continue with
+[lesson 2](react-payments.md) to map business records, validate JSON and see how
+errors keep the previous graph in place. For files and CSV, use the
+[own-data playground](../guides/csv-import.md).
+
+## A larger example
+
+This version adds a service at runtime, supports light and dark mode and keeps
+the selection and camera while data changes. Click the line from Gateway to
+Orders, then select **Add Payments**.
 
 <div class="tutorial-preview quick-start">
   <iframe src="/react/quick-start/embed.html" title="React starter: service dependencies"></iframe>
@@ -14,55 +66,29 @@ below, then [install the npm alpha and run these files in your app](./isolated-c
 
 [Open the standalone preview](../../react/quick-start/index.html)
 
-## 2. Show the selected dependency
-
-Click the line from Gateway to Orders. The inspector reads **Gateway → Orders**.
-You can also activate **Inspect Gateway → Orders** with the keyboard. Give
-the graph host a height. For a blank canvas, check that the host's width and
-height are greater than zero and that the graph has nodes with valid IDs.
+::: details Source files
+It imports demo data and colors from a shared file in the GraphSpotlight
+repository, so read it as a reference instead of copying a single file.
 
 <<< ../../examples/react/quick-start/src/main.tsx
 
-Keep static graph, layout and theme objects outside the component. Parent
-renders and click handlers can change without remounting the graph. The default
-data update runs layout and fits again. For incremental updates that retain
-positions and camera, use [the preserve policy](./react-payments.md#data-that-changes-during-rendering).
-The starter supplies positions for the new node. With unpositioned data,
-call `view.current?.runLayout()` when you want to recompute placement. A real layout
-change can run layout and fit again. Controlled viewport and selection remain
-owned by the parent. For deletions from an authoritative source, see
-[selection cleanup after reconciliation](../concepts/data-reconciliation.md#remove-selections-after-a-source-deletion).
-The component takes care of unmounting its graph runtime, including under StrictMode.
+<<< ../../examples/shared/quick-start.ts
 
-::: details HTML and CSS
 <<< ../../examples/react/quick-start/index.html
 
 <<< ../../examples/react/quick-start/src/style.css
 :::
 
-## 3. Load your data
+The default data update runs the layout and fits again. For incremental updates
+that retain positions and camera, use
+[the preserve policy](./react-payments.md#data-that-changes-during-rendering).
+Controlled viewport and selection remain owned by the parent. For deletions from
+an authoritative source, see
+[selection cleanup after reconciliation](../concepts/data-reconciliation.md#remove-selections-after-a-source-deletion).
+The component takes care of unmounting its graph runtime, including under
+StrictMode.
 
-Select **Add Payments**. The new directed edge from Orders is visible while
-the original Gateway → Orders selection and camera stay in place. The sample
-supplies coordinates and keeps the existing IDs. For your own data, replace
-the shared records and give nodes and edges stable IDs. The app owns data
-fetching, domain rules, and the HTML inspector. GraphSpotlight paints the graph and
-reports and displays selection.
-
-<<< ../../examples/shared/quick-start.ts
-
-Continue with [lesson 2](react-payments.md) to map business records, validate
-JSON and see how errors keep the previous graph in place. For files and CSV,
-use the [own-data playground](../guides/csv-import.md).
-
-## 4. Color by data
-
-Change a node's `data.kind` to `storage`. The example maps that value to teal when building
-the node attributes. Try `service` to get the default blue again.
-
-[Style rules and priorities](../guides/styling.md) · [Camera and input](../guides/interactions.md)
-
-## Open host-owned context actions
+## Open your own context menu
 
 Use `onContextMenu` to receive a node, edge, or canvas event with screen and
 world coordinates, the current viewport, and the native browser event. Call

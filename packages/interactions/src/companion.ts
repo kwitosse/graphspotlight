@@ -177,8 +177,11 @@ export function attachGraphCompanion(
         const focus = () => {
           if (!restoringFocus) controller.focus(created.item.target)
         }
-        const select = () =>
+        const select = () => {
           controller.select(created.item.target, checkbox.checked)
+          // A host that owns the selection may not have accepted the change.
+          checkbox.checked = created.item.selected
+        }
         button.addEventListener('focus', focus)
         button.addEventListener('click', focus)
         checkbox.addEventListener('change', select)

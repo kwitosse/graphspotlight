@@ -127,6 +127,7 @@ export default defineConfig({
             link: '/getting-started/vanilla.html'
           },
           { text: 'React quickstart', link: '/getting-started/react.html' },
+          { text: 'Common tasks', link: '/guides/common-tasks.html' },
           {
             text: 'Map your records in TypeScript',
             link: '/getting-started/vanilla-payments.html'

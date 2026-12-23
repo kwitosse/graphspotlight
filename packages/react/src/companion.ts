@@ -1,10 +1,17 @@
 import * as React from 'react'
+import type { GraphId } from '@graphspotlight/core'
 import {
   attachGraphCompanion,
   createGraphExploration
 } from '@graphspotlight/interactions'
 
-import type { GraphRef } from './index.js'
+import type { GraphRef, GraphSelectionInput } from './index.js'
+
+/** How a graph takes a user's selection, including a controlled `selection`. */
+export const selectionProposals = new WeakMap<
+  object,
+  (selection: GraphSelectionInput) => void
+>()
 
 export interface GraphCompanionProps<NodeData = unknown, EdgeData = unknown> {
   /** The view passed to `onReady` of the graph. Renders nothing while null. */
@@ -14,6 +21,11 @@ export interface GraphCompanionProps<NodeData = unknown, EdgeData = unknown> {
   readonly searchLabel?: string
   /** Maximum result rows per page. Defaults to 25. */
   readonly pageSize?: number
+  /**
+   * `single` replaces the selection, like a plain click on the canvas.
+   * Defaults to `multiple`, where each checkbox adds or removes one item.
+   */
+  readonly selectionMode?: 'multiple' | 'single'
   readonly className?: string
 }
 
@@ -27,6 +39,7 @@ export function GraphCompanion<NodeData = unknown, EdgeData = unknown>({
   label,
   searchLabel,
   pageSize = 25,
+  selectionMode = 'multiple',
   className
 }: GraphCompanionProps<NodeData, EdgeData>): React.ReactElement {
   const root = React.useRef<HTMLDivElement | null>(null)
@@ -39,14 +52,31 @@ export function GraphCompanion<NodeData = unknown, EdgeData = unknown>({
         getViewState: () => engine.getViewState(),
         getInteractionState: () => engine.getInteractionState(),
         setInteractionState(next) {
-          const current = engine.getInteractionState()
-          engine.setInteractionState(next)
-          // Report through the graph so that onSelectionChange runs.
+          const { selectedNodeIds, selectedEdgeIds } =
+            engine.getInteractionState()
           if (
-            current.selectedNodeIds !== next.selectedNodeIds ||
-            current.selectedEdgeIds !== next.selectedEdgeIds
-          )
-            view.setSelection(next)
+            next.selectedNodeIds === selectedNodeIds &&
+            next.selectedEdgeIds === selectedEdgeIds
+          ) {
+            engine.setInteractionState(next)
+            return
+          }
+          engine.setInteractionState({
+            ...next,
+            selectedNodeIds,
+            selectedEdgeIds
+          })
+          const selection =
+            selectionMode === 'single'
+              ? {
+                  selectedNodeIds: added(selectedNodeIds, next.selectedNodeIds),
+                  selectedEdgeIds: added(selectedEdgeIds, next.selectedEdgeIds)
+                }
+              : next
+          // The graph applies it, or only reports it when controlled.
+          const propose = selectionProposals.get(view)
+          if (propose) propose(selection)
+          else view.setSelection(selection)
         }
       },
       {
@@ -71,6 +101,13 @@ export function GraphCompanion<NodeData = unknown, EdgeData = unknown>({
       detach()
       exploration.destroy()
     }
-  }, [view, label, searchLabel, pageSize])
+  }, [view, label, searchLabel, pageSize, selectionMode])
   return React.createElement('div', { ref: root, className })
+}
+
+function added(
+  before: readonly GraphId[],
+  after: readonly GraphId[]
+): readonly GraphId[] {
+  return after.filter((id) => !before.includes(id))
 }

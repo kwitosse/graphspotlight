@@ -77,6 +77,33 @@ describe('Graph Vue binding', () => {
     expect(positions(manual)).toEqual([null, null])
   })
 
+  it('arranges the first data in preserve mode, then keeps those positions', async () => {
+    const nodes = (ids: readonly string[]) => ({
+      nodes: ids.map((id) => ({ id }))
+    })
+    const mounted = mountGraph({
+      graph: nodes([]),
+      graphUpdatePolicy: 'preserve'
+    })
+    const positions = () =>
+      mounted
+        .api()
+        .getEngine()!
+        .snapshot()
+        .nodes.map(({ position }) => position)
+    const update = async (ids: readonly string[]) => {
+      mounted.props.value = { ...mounted.props.value, graph: nodes(ids) }
+      await flush()
+      await flush()
+    }
+    await update(['a', 'b', 'c'])
+    const first = positions()
+    expect(first).not.toContain(null)
+    await update(['a', 'b', 'c', 'd'])
+    expect(positions().slice(0, 3)).toEqual(first)
+    expect(positions()[3]).not.toBeNull()
+  })
+
   it('loads a new graph prop into the same engine and reruns the layout', async () => {
     const run = vi.fn(async () => ({ positions: [], bounds: null }))
     const layout: GraphLayout<TestNodeData> = { name: 'spy', run }

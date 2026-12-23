@@ -7,9 +7,7 @@ feedback for hover, focus, selection, highlight, dimming, and drag.
 [Open the live custom styles example](../../vanilla/custom-styles/index.html) or
 [view its deployed source](../../source/examples/vanilla/custom-styles/src/main.ts.html).
 
-For a first change, set `data.kind` to `storage` in the
-[starter data](../getting-started/vanilla.md#_4-color-by-data). The data mapping
-gives storage nodes a teal fill.
+For a first change, [color nodes by a field in your data](./common-tasks.md#color-nodes-by-data).
 
 ## Set the base theme
 
@@ -41,7 +39,9 @@ const engine = createGraphEngine({ graph, renderer, layout, viewport, theme })
 
 `GRAPHORA_LIGHT_THEME` and `GRAPHORA_DARK_THEME` are immutable presets exported
 by `@graphspotlight/renderer`. There is no runtime theme setter; replace the owning
-engine or React configuration when the theme changes.
+engine or pass another `theme` prop when the theme changes. The components rebuild the
+view for a new theme. Add `graphUpdatePolicy="preserve"` to keep the camera and
+the node positions.
 
 ## Apply ordered rules without changing graph data
 

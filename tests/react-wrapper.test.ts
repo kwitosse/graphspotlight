@@ -907,6 +907,53 @@ describe('Graph React wrapper', () => {
     }
   )
 
+  it('arranges the first data in preserve mode, then keeps those positions', async () => {
+    const run = vi.fn<GraphLayout<TestNodeData>['run']>(({ nodes }) => ({
+      bounds: null,
+      positions: nodes.map(({ id, key }, index) => ({
+        id,
+        key,
+        position: { x: index * 100, y: 0 }
+      }))
+    }))
+    for (const layout of [undefined, { name: 'spy', run }]) {
+      const props = (ids: readonly string[]) => ({
+        graph: { nodes: ids.map((id) => ({ id })) },
+        graphUpdatePolicy: 'preserve' as const,
+        layout
+      })
+      const mounted = await mountGraph(props([]))
+      const positions = () =>
+        mounted
+          .ready()
+          .getEngine()!
+          .snapshot()
+          .nodes.map(({ position }) => position)
+      const update = (ids: readonly string[]) =>
+        act(async () => {
+          mounted.root.update(
+            React.createElement(Graph<TestNodeData>, {
+              rendererFactory: mounted.rendererFactory,
+              ...props(ids)
+            })
+          )
+        })
+      run.mockClear()
+      await update(['a', 'b', 'c'])
+      await vi.waitFor(() => expect(positions()).not.toContain(null))
+      const first = positions()
+      if (layout) {
+        expect(run).toHaveBeenCalledTimes(1)
+        expect(first[2]).toEqual({ x: 200, y: 0 })
+      }
+      await update(['a', 'b', 'c', 'd'])
+      expect(positions().slice(0, 3)).toEqual(first)
+      expect(positions()[3]).not.toBeNull()
+      if (layout) expect(run).toHaveBeenCalledTimes(1)
+      await act(async () => mounted.root.unmount())
+    }
+  })
+
   it('preserves dragged positions, hidden nodes, and viewport across graph updates', async () => {
     const graph = {
       nodes: [

@@ -61,6 +61,39 @@ describe('graph position memory', () => {
     ).toBeCloseTo(40)
   })
 
+  it('keeps new nodes apart from each other and from existing nodes', () => {
+    const memory = createGraphPositionMemory()
+    memory.capture(
+      createGraphStore({
+        nodes: [
+          { id: 'hub', position: { x: 0, y: 0 } },
+          { id: 'near', position: { x: 50, y: 0 } }
+        ]
+      }).snapshot()
+    )
+    const ids = Array.from({ length: 30 }, (_, index) => `device-${index}`)
+    const { nodes } = memory.prepare({
+      nodes: [
+        { id: 'hub' },
+        { id: 'near' },
+        ...ids.map((id) => ({ id })),
+        { id: 'alone' }
+      ],
+      edges: ids.map((id) => ({ id, source: 'hub', target: id }))
+    })
+    const points = nodes.map(({ position }) => position!)
+    points.forEach((point, index) => {
+      for (const other of points.slice(index + 1))
+        expect(
+          Math.hypot(point.x - other.x, point.y - other.y)
+        ).toBeGreaterThanOrEqual(42)
+    })
+    expect(points.slice(0, 2)).toEqual([
+      { x: 0, y: 0 },
+      { x: 50, y: 0 }
+    ])
+  })
+
   it('uses normalized IDs, controlled positions, clear, and immutable input', () => {
     const memory = createGraphPositionMemory()
     memory.capture(

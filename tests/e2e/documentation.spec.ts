@@ -383,7 +383,7 @@ for (const kind of ['vanilla', 'react'] as const) {
     const extension = kind === 'react' ? 'tsx' : 'ts'
     const source = readFileSync(
       new URL(
-        `../../examples/${kind}/quick-start/src/main.${extension}`,
+        `../../examples/starters/${kind}/src/main.${extension}`,
         import.meta.url
       ),
       'utf8'
