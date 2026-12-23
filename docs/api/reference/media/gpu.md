@@ -117,7 +117,7 @@ pnpm layout:gpu:benchmark -- --gpu  # CPU vs GPU force layout
 pnpm test:e2e:renderer-webgl     # browser checks for all three packages
 ```
 
-The feature matrix was checked on base `7911281d` with synthetic Canvas and
+The feature matrix was checked on base `2f310742` with synthetic Canvas and
 Chromium/SwiftShader WebGL2 fixtures. Software WebGL proves which code path
 ran. It supplies no hardware timing or production budget. For #10, compare
 Canvas with WebGL and CPU with GPU layouts separately on representative

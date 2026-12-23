@@ -5,7 +5,7 @@ commit completely or preserve the previous graph. Individual `addNode`/`addEdge`
 methods remain supported; this is an optional API migration, not a deprecation.
 
 The real historical change is commit
-[`4696fa07`](https://github.com/kwitosse/graphspotlight/commit/4696fa07a3c9be1c40df5e5882d8bf724992cfb0). Its parent exposed individual mutations;
+[`a721d988`](https://github.com/kwitosse/graphspotlight/commit/a721d9888c830f694edd08c4591b329fb67d1e67). Its parent exposed individual mutations;
 that commit added `GraphStore.applyBatch`. Neither revision was an independently
 published npm release. The runnable recipe targets today's packed public core
 API and reproduces both application patterns; it does not pretend to install an

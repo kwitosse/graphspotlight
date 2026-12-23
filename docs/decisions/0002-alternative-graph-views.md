@@ -89,6 +89,6 @@ and an installed React consumer.
 
 Repository references
 
-- [Binary records](https://github.com/kwitosse/graphspotlight/blob/73c5e87/packages/core/src/types.ts) and [view provenance](https://github.com/kwitosse/graphspotlight/blob/73c5e87/packages/engine/src/view.ts)
-- [Shortest-path projection](https://github.com/kwitosse/graphspotlight/blob/73c5e87/packages/engine/src/projection.ts) and [GraphML exchange](../guides/graphml-exchange.md)
-- [Dependency Flow browser scenarios](https://github.com/kwitosse/graphspotlight/blob/73c5e87/tests/e2e/dependency-flow.spec.ts) and [Waterpipe utilization](https://github.com/kwitosse/graphspotlight/blob/73c5e87/examples/vanilla/waterpipe/src/waterpipe.ts)
+- [Binary records](https://github.com/kwitosse/graphspotlight/blob/a63d30c/packages/core/src/types.ts) and [view provenance](https://github.com/kwitosse/graphspotlight/blob/a63d30c/packages/engine/src/view.ts)
+- [Shortest-path projection](https://github.com/kwitosse/graphspotlight/blob/a63d30c/packages/engine/src/projection.ts) and [GraphML exchange](../guides/graphml-exchange.md)
+- [Dependency Flow browser scenarios](https://github.com/kwitosse/graphspotlight/blob/a63d30c/tests/e2e/dependency-flow.spec.ts) and [Waterpipe utilization](https://github.com/kwitosse/graphspotlight/blob/a63d30c/examples/vanilla/waterpipe/src/waterpipe.ts)

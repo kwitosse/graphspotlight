@@ -47,7 +47,7 @@ The SDK package versions and integrity hashes can be inspected in
 With the existing Storybook export (#170, catalog #133), you can download
 both CSV tables directly. To **edit the recipe locally**, the comparison
 started in an empty directory with Node.js 22.23.5, npm 11.19.1, and the same
-two SDK tarballs (both version `0.0.0`, SDK base `6526667a`).
+two SDK tarballs (both version `0.0.0`, SDK base `e75d1389`).
 
 | Path             | Actions through the first local CSV export                                                                                                      | Three runs, seconds   |
 | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | --------------------- |

@@ -3,7 +3,7 @@
 The public npm alpha is `0.1.0-alpha.0`. Install with the `alpha` tag using the
 [starter guide](getting-started/isolated-consumers.md#run-the-starter-in-a-new-project).
 That package family was built from revision
-`c487fc33a8cf013a7fe720a97cf75f0428ebf53c`. The examples and docs also record
+`95c32fab3281ce90590ef346844cf9895fad1bb5`. The examples and docs also record
 their own build revision.
 
 ## Identify the preview you are using

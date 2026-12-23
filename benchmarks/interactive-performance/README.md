@@ -3,8 +3,8 @@
 > Historical evidence from PR #59. The PR added the measurement harness and
 > recorded results. The screened renderer/layout candidates did not ship.
 
-The SDK baseline is `b8b21c4bed451c866905c03065f60c74bb1bfbfd`.
-Commit `6b05dfc` adds the identical benchmark instrumentation used to build
+The SDK baseline is `a6ed4eb54f14ab27f5ecc05137554034ed068877`.
+Commit `b9213de` adds the identical benchmark instrumentation used to build
 both sides. The untouched SDK baseline was built before the instrumentation
 and archived locally with its lockfile and executable file hashes. Compare the
 built artifacts served on loopback.

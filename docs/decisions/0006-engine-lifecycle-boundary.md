@@ -4,7 +4,7 @@
 
 **Status** — Implemented in the architecture hill climb for [SDK issue #7](https://github.com/kwitosse/graphspotlight/issues/7).
 
-The baseline was the clean `b8b21c4bed451c866905c03065f60c74bb1bfbfd`
+The baseline was the clean `a6ed4eb54f14ab27f5ecc05137554034ed068877`
 worktree and the same revision on remote `main`. The engine already had
 separate camera, rendering, view and layout modules. The remaining problem in
 this slice was that those modules loaded mount and teardown code to publish
@@ -26,8 +26,8 @@ complete. The dispatcher checks that boundary before sending
 
 ## Measurements
 
-The selected implementation is `c4f560d222b04f326065bb1c8bbb4ab02bb0b9c2`.
-The public shared-store regression was committed independently in `53cb9af`.
+The selected implementation is `8390fc79283e54e68415d401c2e4760576822609`.
+The public shared-store regression was committed independently in `0eb4162`.
 
 | Metric within `packages/engine/src`                 | Baseline | Selected |
 | --------------------------------------------------- | -------: | -------: |
@@ -102,7 +102,7 @@ ordered pair of files counts once, including local re-exports. Type-only
 declarations are omitted for the runtime graph.
 
 ```bash
-python3 - b8b21c4 c4f560d <<'PY'
+python3 - a6ed4eb 8390fc7 <<'PY'
 import re
 import subprocess
 import sys

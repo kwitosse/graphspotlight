@@ -6,7 +6,7 @@ import launch_preview
 from urllib.parse import urljoin, urlsplit
 
 PROFILE = "compact-v1"
-SOURCE = "https://github.com/kwitosse/graphspotlight/blob/d862c72843e3853afe7d0a40de5d44f6ef15e86a/"
+SOURCE = "https://github.com/kwitosse/graphspotlight/blob/d1b1fd6a2535fd36028da2fc9f7c80427b2ef13c/"
 CARDS = (
     ("vanilla/what-if/", "apps/storybook/src/recipes/network-outage-model.ts",
      "concepts/graph-investigations.html#what-if-reachability"),

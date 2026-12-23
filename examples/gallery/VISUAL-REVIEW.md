@@ -2,7 +2,7 @@
 
 > Historical evidence. Measurements apply to the stated revision and test environment.
 
-Baseline `b8b21c4bed451c866905c03065f60c74bb1bfbfd`, clean `hillclimb/visual` before the capture-only changes. Scope is the gallery and the Vanilla Visual Recipes and Waterpipe demos. The private SDK backlog covers visual acceptance, edge and motion checks, and demo shell coverage in issues #17, #19, and #8. Earlier work in PRs #37, #38, #39, #41, and #43 established the existing responsive shell, edge DPR checks, motion guidance, screenshot matrix, and recipe URL. Use the checked-in gallery previews for graph framing and the existing matrix for cross-scene typography and state comparisons.
+Baseline `a6ed4eb54f14ab27f5ecc05137554034ed068877`, clean `hillclimb/visual` before the capture-only changes. Scope is the gallery and the Vanilla Visual Recipes and Waterpipe demos. The private SDK backlog covers visual acceptance, edge and motion checks, and demo shell coverage in issues #17, #19, and #8. Earlier work in PRs #37, #38, #39, #41, and #43 established the existing responsive shell, edge DPR checks, motion guidance, screenshot matrix, and recipe URL. Use the checked-in gallery previews for graph framing and the existing matrix for cross-scene typography and state comparisons.
 
 ## Fixed acceptance rubric
 
@@ -37,13 +37,13 @@ Chromium matrix captured all 36 scenes from the unchanged built examples. Baseli
 
 Iteration 1 retained. The recipe, scene and camera stay above the plot, with a 44 px minimum camera target. In the 390 px light overview the plotting area remains 354 CSS px tall. At 320 px, keyboard Enter/Space and touch taps changed the Canvas and recovered the fitted overview with reduced motion. The two previous recipe workflows and eight overview/selection screenshots passed (11 Chromium checks).
 
-Iteration 2 retained (`c4436b7`). The dense fixture reserves a label lane under every third row and spaces the representative labels over five columns. The selected screenshot shows full service names and horizontal arrowheads in the mobile zoom crop. The painted-text check observed at least three complete names in the center at 390 px. Dimmed text now measures 6.47:1 in light and 8.07:1 in dark. The initial regression run used an exact selector for a wrapped native label and timed out. Matching the visible label then verified that live theme changes repaint dimmed labels while retaining their connection text.
+Iteration 2 retained (`e07f3b7`). The dense fixture reserves a label lane under every third row and spaces the representative labels over five columns. The selected screenshot shows full service names and horizontal arrowheads in the mobile zoom crop. The painted-text check observed at least three complete names in the center at 390 px. Dimmed text now measures 6.47:1 in light and 8.07:1 in dark. The initial regression run used an exact selector for a wrapped native label and timed out. Matching the visible label then verified that live theme changes repaint dimmed labels while retaining their connection text.
 
-Iteration 3 retained (`a4a479c`, with a stable slider name in `0e381a9`). The Waterpipe track and liquid reach 4.29:1 in light and 6.47:1 in dark. The capacity key, percentage badges and selected-link action use the same roles on both palettes. Local browser checks exercised selecting pipes, changing percentages, zooming and fitting with touch and keyboard, opening and dismissing details, dragging, and comparing the PNG byte-for-byte with the visible Canvas. Both refreshed gallery images come from the unchanged preview capture script and the candidate demos.
+Iteration 3 retained (`06d5864`, with a stable slider name in `a3601a3`). The Waterpipe track and liquid reach 4.29:1 in light and 6.47:1 in dark. The capacity key, percentage badges and selected-link action use the same roles on both palettes. Local browser checks exercised selecting pipes, changing percentages, zooming and fitting with touch and keyboard, opening and dismissing details, dragging, and comparing the PNG byte-for-byte with the visible Canvas. Both refreshed gallery images come from the unchanged preview capture script and the candidate demos.
 
 ## Result
 
-Candidate `0e381a958aaca0db07a61ae4f441130090f485c5` satisfies **12/12** fixed criteria, up from **6/12** at `b8b21c4`. The three experiments each earned additional criteria, so the next change can start from this matrix if real-device testing identifies a gap. The two demos own the new styles, fixture geometry and controls.
+Candidate `a3601a33cda6a402d63a46054d9d6c5c3561a8da` satisfies **12/12** fixed criteria, up from **6/12** at `a6ed4eb`. The three experiments each earned additional criteria, so the next change can start from this matrix if real-device testing identifies a gap. The two demos own the new styles, fixture geometry and controls.
 
 - [Dense recipe zoom in mobile light](evidence/visual-hillclimb/recipes-mobile.webp)
 - [Dense recipe overview in desktop dark](evidence/visual-hillclimb/recipes-desktop.webp)
@@ -63,7 +63,7 @@ GRAPHORA_BASE_URL=http://127.0.0.1:4387 pnpm exec playwright test \
 - Chromium passed all 40 candidate matrix cases, 14 focused interaction cases, and four assembled-site browser checks. The assembled-site checks covered gallery links and filters, preview loading and fallback, and Waterpipe's native back-forward cache restore.
 - After initial browser startup timeouts, Firefox and WebKit each passed the dense-label and live Waterpipe theme/camera checks.
 - Axe-core found zero WCAG AA violations in the two demos at 320 px in either theme. Touch and reduced motion were browser-emulated. Physical devices and screen readers remain open.
-- `pnpm build`, `pnpm typecheck` (54 example projects), `pnpm lint`, `pnpm format`, and `pnpm site:check` passed. The isolated documentation consumer installed from 43 packed artifacts offline and checked the installed public exports on clean revision `3912a1a`.
+- `pnpm build`, `pnpm typecheck` (54 example projects), `pnpm lint`, `pnpm format`, and `pnpm site:check` passed. The isolated documentation consumer installed from 43 packed artifacts offline and checked the installed public exports on clean revision `5eec0c7`.
 - The first `pnpm test --maxWorkers=2 --minWorkers=1` run passed 2,649 of 2,665 tests. All 16 affected cases passed in focused reruns with a canonical macOS temp path, a longer host timeout, or after the isolated consumer's SDK rebuild had completed.
 
 If portrait devices expose a reach problem, test moving the service data disclosure next to the selection summary. Measure the tap path, focus order, and retention of at least 300 CSS px of graph height before accepting that change.

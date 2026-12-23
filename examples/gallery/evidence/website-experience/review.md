@@ -8,7 +8,7 @@ The [catalog-first concept](concept-catalog.webp) puts search and framework cont
 
 ## Registered comparisons
 
-Each row pairs the same route, viewport, theme and interaction state. The left side shows base `7051898b9384f6b01b731dba05c39199d7b1d06f`. The right side shows the revised website. Chromium used CSS-pixel viewports at DPR 1 with reduced motion. The sheets scale the desktop screenshots for review.
+Each row pairs the same route, viewport, theme and interaction state. The left side shows base `ae007824ac78d3186018499e40b9db1d14b5a150`. The right side shows the revised website. Chromium used CSS-pixel viewports at DPR 1 with reduced motion. The sheets scale the desktop screenshots for review.
 
 | Viewport and appearance | Product home, library, card, selected demo | Source, running embed, docs home, docs index |
 | ----------------------- | ------------------------------------------ | -------------------------------------------- |

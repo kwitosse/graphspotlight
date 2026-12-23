@@ -8,7 +8,7 @@ first RAF. Neighborhood highlight requires an exact snapshot and render. In
 the same shared-host sample,
 highlight took about 175 ms from dispatch through `render:before` and 82 ms
 inside Canvas painting. These are diagnostic boundaries from the 8,000-node,
-48,000-edge dense fixture at `b8b21c4`.
+48,000-edge dense fixture at `a6ed4eb`.
 [Raw attribution](baseline-attribution.jsonl)
 
 Repeat the same highlight action on a quiet host. Use the scheduler callback

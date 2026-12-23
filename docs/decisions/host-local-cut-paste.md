@@ -12,7 +12,7 @@ into Review** story. <a href="../../storybook/?path=/story/local-cut-paste--inta
   <a href="../../storybook/?path=/story/subgraph-edit-history--replay-clipboard" target="_self">Open the clipboard story</a>.
 - The prepared-placement candidate for #212 previews a copy from a kit and
   confirms insertion in a target graph. The kit stays available for reuse.
-  Reviewed candidate: `4282902b369591e825823b0f1fa25f02ae6f5885`.
+  Reviewed candidate: `0728b796f5cb846977d6943b815b8c3592dbbc30`.
 - The editing package supplies the in-memory copy, an external-link rejection
   policy and a paste planner with host-selected IDs. Source retirement at
   confirmation belongs to the host. See `packages/editing/src/clipboard.ts`.

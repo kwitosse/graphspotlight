@@ -2,7 +2,7 @@
 
 > Historical evidence. Measurements apply to the stated revision and test environment.
 
-Production baseline `b8b21c4bed451c866905c03065f60c74bb1bfbfd`, tree `32b75f8210387c7644327011b40db9344746af24`. The worktree was clean before adding this measurement. Use Node 24.22.3, pnpm 11.7.0 and the frozen lockfile.
+Production baseline `a6ed4eb54f14ab27f5ecc05137554034ed068877`, tree `32b75f8210387c7644327011b40db9344746af24`. The worktree was clean before adding this measurement. Use Node 24.22.3, pnpm 11.7.0 and the frozen lockfile.
 
 ## Fixed acceptance criteria
 
@@ -36,7 +36,7 @@ node --test --test-name-pattern=C3 tests/quality-hillclimb-browser.mjs
 | Q2   | Failed   | Passed    | A real Chromium iframe canvas failed the outer window's constructor check. Its wheel event now changes zoom and is consumed. The target test also rejects nested canvases and SVG elements.                          |
 | Q3   | Failed   | Passed    | The original synchronous retry hit capacity before transport could start. It now commits exactly once through the replacement request. Existing tests retain backpressure until a running transport settles.         |
 
-The fixed scope is 19 possible failure points. The baseline scored **8** and the threshold was **4**. Candidate production SHA `daee4f265d9b017d7d7228e314088d5efa24eaf6` scored **0**. The retained iteration scores were 8 → 5 → 2 → 0. The independent suites passed 174 adapter/interchange tests, 67 interaction/binding/lifecycle tests and 110 Core/recovery/saved-view tests.
+The fixed scope is 19 possible failure points. The baseline scored **8** and the threshold was **4**. Candidate production SHA `cd7b03e936456bdb7f3cf3a2e004ad3d0444e9b6` scored **0**. The retained iteration scores were 8 → 5 → 2 → 0. The independent suites passed 174 adapter/interchange tests, 67 interaction/binding/lifecycle tests and 110 Core/recovery/saved-view tests.
 
 The first Q1 fixture omitted the required empty `edges` element. That result was discarded. The score uses the structurally complete fixture rerun against the unchanged production baseline. No behavior assertion or weight changed. The fixed plan before results were appended had SHA-256 `cd75ad280d1339a4c97620d4fb3fc33e44e1a0f5ae9d15f754d35b34a9a801da`. The scored Vitest file had SHA-256 `78a2b691cd29e289dbf62a3319e715ef306804a65e614bd17705d8afd8d5326a`. The original Chromium fixture SHA-256 was `4cf0388b4bc39d0022b981cd16020f63c244812bbcbbcd93377e237150103f33`. The final browser runner imports Node’s `URL` explicitly for lint. The scenarios and assertions are identical. All three implementation iterations reproduced an improvement.
 

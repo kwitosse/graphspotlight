@@ -70,4 +70,4 @@ conflict and undo outcomes above.
 Repository references
 
 - [SDK ownership](../concepts/sdk-boundaries.md), [editing](../guides/editing.md) and [saved views](../concepts/saved-views.md)
-- [Public graph store](https://github.com/kwitosse/graphspotlight/blob/73c5e87/packages/core/src/graph-store.ts)
+- [Public graph store](https://github.com/kwitosse/graphspotlight/blob/a63d30c/packages/core/src/graph-store.ts)

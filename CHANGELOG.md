@@ -191,7 +191,7 @@ image export, analytics and performance smoke checks followed.
 
 ## History coverage
 
-The reconstruction follows the full ancestry of [`ddd6a9a3`][main], including
+The reconstruction follows the full ancestry of [`6b3433ff`][main], including
 merged side branches. Dates are the first-parent committer dates on `main`. A
 side-branch commit belongs to the period that first made it reachable. Each
 row after the root counts `git rev-list OLD..NEW` from the previous row’s
@@ -199,17 +199,17 @@ boundary. The merge column uses the same range with `--merges`.
 
 | Main integration period | Inclusive end             |   Commits |  Merges |
 | ----------------------- | ------------------------- | --------: | ------: |
-| May 7                   | [`d0bcfcd7`][root]        |         1 |       0 |
-| July 5–8                | [`7b4a651e`][july-end]    |        57 |       7 |
-| September 10–11         | [`2c926b30`][sep]         |        51 |       5 |
-| November 17             | [`708ff15b`][nov17]       |        22 |       0 |
-| November 18             | [`79f625b8`][nov18]       |       286 |      81 |
-| November 19–20          | [`190d5c40`][first-graph] |       258 |     119 |
-| November 23–27          | [`673e08bd`][nov27]       |       313 |     136 |
-| November 29–30          | [`b11915cf`][nov30]       |       275 |     101 |
-| December 1–3            | [`a5b5b573`][lazy]        |       305 |      81 |
-| December 4–6            | [`0110cf9d`][dec6]        |       307 |     109 |
-| December 8–15           | [`ddd6a9a3`][main]        |       104 |      32 |
+| May 7                   | [`b59da5a9`][root]        |         1 |       0 |
+| July 5–8                | [`9528d0ac`][july-end]    |        57 |       7 |
+| September 10–11         | [`7c1614fc`][sep]         |        51 |       5 |
+| November 17             | [`3f0cadcf`][nov17]       |        22 |       0 |
+| November 18             | [`4cf823e1`][nov18]       |       286 |      81 |
+| November 19–20          | [`130c21f5`][first-graph] |       258 |     119 |
+| November 23–27          | [`6ca1f629`][nov27]       |       313 |     136 |
+| November 29–30          | [`c1b442d4`][nov30]       |       275 |     101 |
+| December 1–3            | [`70779209`][lazy]        |       305 |      81 |
+| December 4–6            | [`45693c6c`][dec6]        |       307 |     109 |
+| December 8–15           | [`6b3433ff`][main]        |       104 |      32 |
 | **Total**               |                           | **1,979** | **671** |
 
 The pinned tree holds [54 changeset entries][changesets], plus fixed-family
@@ -217,56 +217,56 @@ prerelease configuration. The reconstruction also checked their history and
 compared Git refs, GitHub Releases, npm metadata and the public site. The
 coverage ends at the snapshot above. It describes observable product changes. Routine maintenance and intermediate fixes are covered by the commit counts.
 
-[changesets]: https://github.com/kwitosse/graphspotlight/tree/ddd6a9a3101093ea4426e09d392e145f0e78314b/.changeset
-[aggregate]: https://github.com/kwitosse/graphspotlight/blob/ddd6a9a3101093ea4426e09d392e145f0e78314b/.changeset/summarize-collapsed-group-edges.md
+[changesets]: https://github.com/kwitosse/graphspotlight/tree/6b3433ff7f952205542af65cffe5c056ca0518a7/.changeset
+[aggregate]: https://github.com/kwitosse/graphspotlight/blob/6b3433ff7f952205542af65cffe5c056ca0518a7/.changeset/summarize-collapsed-group-edges.md
 [npm-core]: https://registry.npmjs.org/@graphspotlight%2Fcore
 [releases]: https://github.com/kwitosse/graphspotlight/releases
 [tags]: https://github.com/kwitosse/graphspotlight/tags
-[main]: https://github.com/kwitosse/graphspotlight/commit/ddd6a9a3101093ea4426e09d392e145f0e78314b
-[root]: https://github.com/kwitosse/graphspotlight/commit/d0bcfcd7671396551cbdeae834b91704b9bc0220
-[model]: https://github.com/kwitosse/graphspotlight/commit/777858044ffc0a988ac09dad04c0341fcdab8f2d
-[canvas]: https://github.com/kwitosse/graphspotlight/commit/4e97db4690636d9598e45a453c4f21a8e332e007
-[react]: https://github.com/kwitosse/graphspotlight/commit/a50b1678e9b05a9a7cc71f675d17b012a3480622
-[july]: https://github.com/kwitosse/graphspotlight/commit/8cd937e9d5d7c1454ac812b6837570c4847394e8
-[july-end]: https://github.com/kwitosse/graphspotlight/commit/7b4a651e73ddd93dc6f1a13c268396be92bce186
-[atomic]: https://github.com/kwitosse/graphspotlight/commit/4696fa07a3c9be1c40df5e5882d8bf724992cfb0
-[guides]: https://github.com/kwitosse/graphspotlight/commit/9a1feedb82779ce892cc17fb3011c8ca6f5c664a
-[sep]: https://github.com/kwitosse/graphspotlight/commit/2c926b305ed55819a98f103f8e9365e1a3d4b039
-[nov17]: https://github.com/kwitosse/graphspotlight/commit/708ff15bed036830d4434197f634db6ff3cc5a1d
-[nov18]: https://github.com/kwitosse/graphspotlight/commit/79f625b834ba936e183866c2c2c7c53a12cce6b7
-[local]: https://github.com/kwitosse/graphspotlight/commit/493edbd23d7a60856201fa06971c8032174c9f12
-[nov-worker]: https://github.com/kwitosse/graphspotlight/commit/b4d139189e0e457bb9704888728173a33b426134
-[first-graph]: https://github.com/kwitosse/graphspotlight/commit/190d5c40342a68ad475453e9e2321ec186fa4860
-[nov27]: https://github.com/kwitosse/graphspotlight/commit/673e08bd72a1a5cbfb25bc64aaeb46d6020afddc
-[waterpipe]: https://github.com/kwitosse/graphspotlight/commit/7fcd7c1dfebeff2205929257300c9a774fd097b8
-[extent]: https://github.com/kwitosse/graphspotlight/commit/b712de480e37f065a2fc6af7229029eb7e4b8bcb
-[gpu]: https://github.com/kwitosse/graphspotlight/commit/8da4dd272dab969a13e9ba391ffb1dc415b7f890
-[spatial]: https://github.com/kwitosse/graphspotlight/commit/171207872f330724ee205b86d64f357a64a08c6b
-[elk]: https://github.com/kwitosse/graphspotlight/commit/924e22d57122067ab2818be6f603db6f65555f00
-[vue]: https://github.com/kwitosse/graphspotlight/commit/c4ea78e39557f032031074d649a9ca2ce12caba8
-[editing]: https://github.com/kwitosse/graphspotlight/commit/39f4eeaf4e7a526d2390cf0aaa203ed916484f64
-[flow]: https://github.com/kwitosse/graphspotlight/commit/3df830da727b52c858e3b2b3bd724cccfde22bee
-[gallery]: https://github.com/kwitosse/graphspotlight/commit/c58c8b769cb7254da21b51334cf59e46d1aa1c8f
-[refresh]: https://github.com/kwitosse/graphspotlight/commit/75feef498efd97cbececd173639fcf3e37eb5769
-[bench]: https://github.com/kwitosse/graphspotlight/commit/584c708b51722d541a4f02a9f11f71a397b2ca37
-[split]: https://github.com/kwitosse/graphspotlight/commit/e2a71ddbe4c1fcd13dd04607f9fd3b6f3df6a96a
-[worker]: https://github.com/kwitosse/graphspotlight/commit/0c11e9d61418218f7460a3577b2b008418ca6346
-[bindings]: https://github.com/kwitosse/graphspotlight/commit/c82acb84262ab3ec23a61da6b0f4efe933abedf0
-[proposals]: https://github.com/kwitosse/graphspotlight/commit/88a5d7e8c3f99d01d45f027d698a771dfa7574b4
-[drag]: https://github.com/kwitosse/graphspotlight/commit/bc78cf81af6304bb2518529a08bf1d2830ffc78a
-[bundles]: https://github.com/kwitosse/graphspotlight/commit/6c257335e84ec8772e50b0be3502ca98ca389afc
-[fit]: https://github.com/kwitosse/graphspotlight/commit/eb707211fb65a5a32ebddad2d2be26c4a1419d84
-[render-cache]: https://github.com/kwitosse/graphspotlight/commit/2b8af25e42c07b49c12e4fbb13a47761f1c57fb5
-[webkit]: https://github.com/kwitosse/graphspotlight/commit/b2dd0d9fb6fc37aad18e15f21d502f7c2622ffc5
-[nov30]: https://github.com/kwitosse/graphspotlight/commit/b11915cf5f747a28fd5ba89aace6d36f06faade2
-[catalog]: https://github.com/kwitosse/graphspotlight/commit/12f0fb63a371bebab69dfd1140877dbfe2ad510d
-[packed]: https://github.com/kwitosse/graphspotlight/commit/c9f4ca7eb7bc11cb6dd82ec92071d6321a065a34
-[arrange]: https://github.com/kwitosse/graphspotlight/commit/19bddcb896124e99482354aa8966c6cc3d9d3e84
-[csv]: https://github.com/kwitosse/graphspotlight/commit/6027dd3603c5a96b0b0a4975ac065cd8d79ab996
-[companion]: https://github.com/kwitosse/graphspotlight/commit/0e7a054df444d59a5dfff3470c54c51bf0d8ded6
-[focus]: https://github.com/kwitosse/graphspotlight/commit/27312d52f2aee2e05f8eee4acbd8131d8d031c10
-[lazy]: https://github.com/kwitosse/graphspotlight/commit/a5b5b57363c2e0a72f4001f325aff68ad04a8f6e
-[dec6]: https://github.com/kwitosse/graphspotlight/commit/0110cf9d4c67a5328d545d791efaaf0ce3ef20bc
+[main]: https://github.com/kwitosse/graphspotlight/commit/6b3433ff7f952205542af65cffe5c056ca0518a7
+[root]: https://github.com/kwitosse/graphspotlight/commit/b59da5a91e1e77aa1909e347f42a73b90adb500e
+[model]: https://github.com/kwitosse/graphspotlight/commit/9570ca845a3ab1ed31f67d846ffd666f1d6e11d4
+[canvas]: https://github.com/kwitosse/graphspotlight/commit/3eb8388c138de0666b5ab5caa85615fc43370f8b
+[react]: https://github.com/kwitosse/graphspotlight/commit/8096adc2ece1f011b2cdc220286f9a66435b6cb4
+[july]: https://github.com/kwitosse/graphspotlight/commit/fc8cfe31796ed38b02add9ea0493fc1e4f389ad1
+[july-end]: https://github.com/kwitosse/graphspotlight/commit/9528d0ac1826b90ebcc0dae2705ce63bb26a51a2
+[atomic]: https://github.com/kwitosse/graphspotlight/commit/a721d9888c830f694edd08c4591b329fb67d1e67
+[guides]: https://github.com/kwitosse/graphspotlight/commit/75ba6a48a9e54bc81a3df866241090457dd776ef
+[sep]: https://github.com/kwitosse/graphspotlight/commit/7c1614fc8b875d3264e8dbcf3adfdee17615b366
+[nov17]: https://github.com/kwitosse/graphspotlight/commit/3f0cadcfb777774390efbf97d03f6f1cef2f27bb
+[nov18]: https://github.com/kwitosse/graphspotlight/commit/4cf823e130c17616b2335a814cf08dd7e8ad7510
+[local]: https://github.com/kwitosse/graphspotlight/commit/a25bd26fbf3a4661e76b2550bd75b68dddb8fc3c
+[nov-worker]: https://github.com/kwitosse/graphspotlight/commit/9fd3099d69ddb9091040853ecc5fc89327510002
+[first-graph]: https://github.com/kwitosse/graphspotlight/commit/130c21f56ff0caf12b9631ae68fa043391d0ea08
+[nov27]: https://github.com/kwitosse/graphspotlight/commit/6ca1f629af25bbf0a550f64c1b454b0a51661ee5
+[waterpipe]: https://github.com/kwitosse/graphspotlight/commit/2364f0dd26a048ff8e21fb717e5126ba77da067d
+[extent]: https://github.com/kwitosse/graphspotlight/commit/150cd6e15b3756119426983cfa275a9190b32996
+[gpu]: https://github.com/kwitosse/graphspotlight/commit/83f7a2c0f149bb4ae57a7644a76055b6244aae18
+[spatial]: https://github.com/kwitosse/graphspotlight/commit/ef3a0bfb955acc60f67086fee1338ba37f2bdfb7
+[elk]: https://github.com/kwitosse/graphspotlight/commit/1756c5b0284e0198d7ddc61cc2052f56ff23feb2
+[vue]: https://github.com/kwitosse/graphspotlight/commit/ec5e45c95435641094eff7b51840ee804a863c16
+[editing]: https://github.com/kwitosse/graphspotlight/commit/995cf49c3fbc81514988d9a6421870057b818bb5
+[flow]: https://github.com/kwitosse/graphspotlight/commit/c48efbdd552cd75eb1efe7a246a918c425eeb2e2
+[gallery]: https://github.com/kwitosse/graphspotlight/commit/a17c4268ca9c6049183b2b61d553b08fd633118b
+[refresh]: https://github.com/kwitosse/graphspotlight/commit/db0bea1b907b01497360be8a265b6b091b98e866
+[bench]: https://github.com/kwitosse/graphspotlight/commit/477933251ba4de3aca59298b5f7e868f246edffc
+[split]: https://github.com/kwitosse/graphspotlight/commit/0d5c788af349418364c41258a7e75a3116d16bb7
+[worker]: https://github.com/kwitosse/graphspotlight/commit/0fe3b794e360915692171180db8b15bf03f14d23
+[bindings]: https://github.com/kwitosse/graphspotlight/commit/1939cbb0b83827ebffeb3dd51aa75e67ea598502
+[proposals]: https://github.com/kwitosse/graphspotlight/commit/26126f6a6eb8f6c21ea864ddf854c020ccc8aa63
+[drag]: https://github.com/kwitosse/graphspotlight/commit/20042839eb2769f0b5a6f62e8533349355e095d6
+[bundles]: https://github.com/kwitosse/graphspotlight/commit/396f417418525614c6804558df9574637e8e6c93
+[fit]: https://github.com/kwitosse/graphspotlight/commit/a0316e2d6393ee082221c8f26a79f41eec7dce54
+[render-cache]: https://github.com/kwitosse/graphspotlight/commit/d59d49a2bd90786922bbf7cb86ff6c8b5293e52b
+[webkit]: https://github.com/kwitosse/graphspotlight/commit/df238094358ca51d7feddfaddc915f05faf7b8a4
+[nov30]: https://github.com/kwitosse/graphspotlight/commit/c1b442d4686faed28e82a72cc4fe210626fbc95c
+[catalog]: https://github.com/kwitosse/graphspotlight/commit/2deb1b8c54b6c49610d142e002d000abd38c6cce
+[packed]: https://github.com/kwitosse/graphspotlight/commit/3762a7a80e885e0e95cff61afbb6051def9674fa
+[arrange]: https://github.com/kwitosse/graphspotlight/commit/7bf3195238cfdd2be28d2f7dc8a823b22a8b4171
+[csv]: https://github.com/kwitosse/graphspotlight/commit/097649566567db705379b73cc55ff64b16675b03
+[companion]: https://github.com/kwitosse/graphspotlight/commit/229c1bb4b3487d704a61da371a630ff64f8e65a7
+[focus]: https://github.com/kwitosse/graphspotlight/commit/eed5725fd19e11c8139570577ba593e16790cf48
+[lazy]: https://github.com/kwitosse/graphspotlight/commit/7077920974302b1357aedf6917d247ed4c0b5300
+[dec6]: https://github.com/kwitosse/graphspotlight/commit/45693c6c36c6851eedc6c0caedf7036d8f05ef3e
 [pairs]: https://github.com/kwitosse/graphspotlight/pull/306
 [dagre]: https://github.com/kwitosse/graphspotlight/pull/303
 [history]: https://github.com/kwitosse/graphspotlight/pull/305
@@ -275,16 +275,16 @@ coverage ends at the snapshot above. It describes observable product changes. Ro
 [live]: https://github.com/kwitosse/graphspotlight/pull/309
 [home]: https://github.com/kwitosse/graphspotlight/pull/325
 [workbench]: https://github.com/kwitosse/graphspotlight/pull/313
-[outage]: https://github.com/kwitosse/graphspotlight/commit/b4bcd83b1d5774d45d4e0bff029a2e64cb4af6e3
+[outage]: https://github.com/kwitosse/graphspotlight/commit/9a2c3e0217e791151b675dd2401f58b206b8b8a1
 [walkthroughs]: https://github.com/kwitosse/graphspotlight/pull/328
-[summary]: https://github.com/kwitosse/graphspotlight/commit/42fb910064484d10b547ef6dc3c8296309a94e61
-[anchors]: https://github.com/kwitosse/graphspotlight/commit/be9cc62d59b23017f2788bbb62ed4e85f503b996
-[route-labels]: https://github.com/kwitosse/graphspotlight/commit/f59edc7a2965c00d147c208e28fbe782efb7f99a
-[edge-split]: https://github.com/kwitosse/graphspotlight/commit/a5341688fcc32a33cab70f62cc883ea08c40c9a4
-[critical-path]: https://github.com/kwitosse/graphspotlight/commit/4ccdc678a454416bd80bae79beeb6ee070d0fa56
-[mass]: https://github.com/kwitosse/graphspotlight/commit/782a668a5d5f5e2085f6c11dbb5f1d2a7ab9d242
-[budget]: https://github.com/kwitosse/graphspotlight/commit/43d0c3abfced09029fc4c4bd56a5956fb8a2d3a2
-[map-export]: https://github.com/kwitosse/graphspotlight/commit/6cd18d5605b067c4e22cc00474e0a85b45719e84
-[solid]: https://github.com/kwitosse/graphspotlight/commit/0fe15deead2dd92672078ab606c78c3625916142
-[alpha-source]: https://github.com/kwitosse/graphspotlight/commit/c487fc33a8cf013a7fe720a97cf75f0428ebf53c
+[summary]: https://github.com/kwitosse/graphspotlight/commit/84500793b51e314ed4936af1b9cbde865ecd118e
+[anchors]: https://github.com/kwitosse/graphspotlight/commit/9faa4669e7773630ad874c5971734b710f59519e
+[route-labels]: https://github.com/kwitosse/graphspotlight/commit/b7fadbd8e9ecef0148606e0b202d19c7c9bb771f
+[edge-split]: https://github.com/kwitosse/graphspotlight/commit/6b94e8c122eaa4089a87b75e35ee6e6cac46727d
+[critical-path]: https://github.com/kwitosse/graphspotlight/commit/68a29db93babb02417a60b85dbbbd8db91591874
+[mass]: https://github.com/kwitosse/graphspotlight/commit/8b2bdc10174d8381bdcb29fe7326c684e78c1f42
+[budget]: https://github.com/kwitosse/graphspotlight/commit/e21b885099de20c4475bd4b25d3df03b46ade238
+[map-export]: https://github.com/kwitosse/graphspotlight/commit/1d626450a7e7e13037505e37aec1749b7ceb0626
+[solid]: https://github.com/kwitosse/graphspotlight/commit/b56d90017369fc36236a9c616b4c29ed8c975be7
+[alpha-source]: https://github.com/kwitosse/graphspotlight/commit/95c32fab3281ce90590ef346844cf9895fad1bb5
 [site-revision]: https://graphspotlight.dev/revision.txt
