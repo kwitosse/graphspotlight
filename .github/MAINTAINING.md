@@ -38,8 +38,9 @@ delegate triage or review as capacity allows.
    - **User need** — record the user’s task, frequency, impact, workaround and
      desired outcome. Add corroborating use cases to the canonical issue. A
      documentation gap can be the smallest sufficient fix.
-   - **Idea** — record the hypothesis, the evidence that would change its
-     priority, and when to revisit it. Keep proposals without a demonstrated
+   - **Idea** — feature ideas arrive in GitHub Discussions under Ideas. Open an
+     issue once an idea is accepted, and link both ways. Record the hypothesis,
+     the evidence that would change its priority, and when to revisit it. Keep proposals without a demonstrated
      need in the backlog for discussion.
 5. Mark a missing actionable detail with `question` and ask one focused
    follow-up. If there is no reply after roughly 14 days, check once more.
@@ -140,7 +141,7 @@ Before accepting outside contributions, the owner should:
   allowed pinned actions and hosted runner availability. Ensure public workflows
   cannot access any self-hosted runner. Conditional YAML is not a substitute for
   runner access controls because a PR can alter its workflow definition.
-- After the rollout reaches `main`, verify the issue chooser, all three forms
+- After the rollout reaches `main`, verify the issue chooser, both issue forms, the Ideas form
   and fork PR entry from an outside account without submitting a report.
   If the owner authorizes a live smoke PR, inspect its current SHA and
   confirm the chosen runner, read-only permissions, approval behavior and

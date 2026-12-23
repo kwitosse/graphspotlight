@@ -1,6 +1,6 @@
 import { type PackageInfo, corePackageName } from '@graphspotlight/core'
 import { rendererPackageName } from '@graphspotlight/renderer'
-import { layoutsPackageName } from '@graphspotlight/layouts'
+import { layoutsPackageName } from '@graphspotlight/layouts/runtime'
 
 export const enginePackageName = '@graphspotlight/engine'
 

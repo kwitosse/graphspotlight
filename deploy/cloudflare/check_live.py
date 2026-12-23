@@ -11,6 +11,13 @@ from prepare import require, url_path
 from site_seo import PAGES, redirects, robots_header
 
 
+def difference(name, expected, body, ray):
+    """Say what the edge returned instead, without printing a whole page."""
+    start = next((i for i, (a, b) in enumerate(zip(expected, body)) if a != b), min(len(expected), len(body)))
+    return (f"Unexpected bytes at {name}: got {len(body)} bytes, expected {len(expected)}, cf-ray {ray}, "
+            f"first difference at byte {start}: {body[start:start + 200]!r}")
+
+
 def smoke(site):
     connection = http.client.HTTPSConnection("graphspotlight.dev", timeout=15)
     worker, = (site / "geo-maplibre/assets").glob("maplibre-gl-worker-*.js")
@@ -39,7 +46,8 @@ def smoke(site):
         require(response.getheader("X-Robots-Tag") == robots_header(route, mode, status) and
                 response.getheader("Cache-Control") == "private, no-store", f"Unexpected headers for {name}")
         if not missing:
-            require(body == (site / name).read_bytes(), f"Unexpected bytes at {name}")
+            expected = (site / name).read_bytes()
+            require(body == expected, difference(name, expected, body, response.getheader("CF-Ray")))
         if name == launch_preview.ASSET:
             require(response.getheader("Content-Type", "").split(";")[0] == launch_preview.MIME,
                     "Wrong preview MIME")

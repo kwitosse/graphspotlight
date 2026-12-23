@@ -79,47 +79,45 @@ test('repeating the same layout action preserves the in-flight frame and commits
 test('picking follows the actual painted node during an intermediate layout frame', async ({
   page
 }) => {
+  // The label is painted right below its node, in every frame.
+  await page.addInitScript(() => {
+    const paint = CanvasRenderingContext2D.prototype.fillText
+    CanvasRenderingContext2D.prototype.fillText = function (text, ...rest) {
+      if (text === 'Web') {
+        const { x, y } = this.getTransform().transformPoint({
+          x: rest[0],
+          y: rest[1]
+        })
+        this.canvas.dataset.webLabel = JSON.stringify({ x, y })
+      }
+      paint.call(this, text, ...rest)
+    }
+  })
   await page.goto('/vanilla/composable-filters/')
   const graph = page.locator('#graph')
   await expect(graph).toHaveAttribute('data-worker-layout', 'complete')
   const result = await graph.evaluate(async (element) => {
     const graph = element as HTMLElement
     const canvas = graph.querySelector('canvas')!
-    const center = () => {
-      const pixels = canvas
-        .getContext('2d')!
-        .getImageData(0, 0, canvas.width, canvas.height).data
-      let x = 0,
-        y = 0,
-        count = 0
-      for (let row = 0; row < canvas.height; row++)
-        for (let column = 0; column < canvas.width; column++) {
-          const i = (row * canvas.width + column) * 4
-          if (
-            pixels[i] === 14 &&
-            pixels[i + 1] === 165 &&
-            pixels[i + 2] === 233 &&
-            pixels[i + 3] === 255
-          ) {
-            x += column
-            y += row
-            count++
-          }
-        }
-      if (!count) throw new Error('No painted Web node pixels found.')
+    const insideNode = () => {
+      const label = JSON.parse(canvas.dataset.webLabel!) as {
+        x: number
+        y: number
+      }
       const rect = canvas.getBoundingClientRect()
+      const scale = rect.width / canvas.width
       return {
-        x: rect.left + ((x / count) * rect.width) / canvas.width,
-        y: rect.top + ((y / count) * rect.height) / canvas.height
+        x: rect.left + label.x * scale,
+        y: rect.top + label.y * scale - 40
       }
     }
-    const initial = center()
+    const initial = insideNode()
     const button = [...document.querySelectorAll('button')].find(
       (button) => button.textContent === 'Animate layout'
     )!
     button.click()
     await new Promise((resolve) => setTimeout(resolve, 150))
-    const middle = center()
+    const middle = insideNode()
     const completed = graph.dataset.layoutAnimation
     graph.dispatchEvent(
       new MouseEvent('click', {

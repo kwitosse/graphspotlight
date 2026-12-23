@@ -1,6 +1,11 @@
 import { readFileSync } from 'node:fs'
 
 import { expect, test } from '@playwright/test'
+import {
+  clipboardPermissions,
+  readClipboard,
+  recordClipboardWrites
+} from './support/clipboard'
 
 test.describe('documentation adoption journey', () => {
   test('the homepage leads to the development changelog and release notes', async ({
@@ -74,17 +79,17 @@ test.describe('documentation adoption journey', () => {
 
   test('copies a runnable setup command from the guide', async ({
     page,
-    context
+    context,
+    browserName
   }) => {
-    await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+    await context.grantPermissions(clipboardPermissions(browserName))
+    await recordClipboardWrites(context)
     await page.goto('/docs/getting-started/')
     const block = page.locator('.vp-doc div.language-bash').first()
     const code = await block.locator('code').innerText()
     await block.hover()
     await block.locator('button.copy').click()
-    await expect
-      .poll(() => page.evaluate(() => navigator.clipboard.readText()))
-      .toBe(code)
+    await expect.poll(() => readClipboard(page, browserName)).toBe(code)
     expect(code).toContain('pnpm')
   })
 
@@ -436,14 +441,16 @@ for (const kind of ['vanilla', 'react'] as const) {
 
 for (const width of [320, 390]) {
   test(`touch documentation at ${width}px copies code and contains wide content`, async ({
-    browser
+    browser,
+    browserName
   }, testInfo) => {
     const context = await browser.newContext({
       viewport: { width, height: 844 },
       hasTouch: true,
-      isMobile: true,
-      permissions: ['clipboard-read', 'clipboard-write']
+      isMobile: browserName !== 'firefox',
+      permissions: clipboardPermissions(browserName)
     })
+    await recordClipboardWrites(context)
     const page = await context.newPage()
     try {
       for (const route of [
@@ -474,7 +481,7 @@ for (const width of [320, 390]) {
       await expect(copy).toHaveCSS('opacity', '1')
       await copy.tap()
       await expect
-        .poll(() => page.evaluate(() => navigator.clipboard.readText()))
+        .poll(() => readClipboard(page, browserName))
         .toContain('createRoot')
       await page.locator('h1').first().scrollIntoViewIfNeeded()
       await page.screenshot({

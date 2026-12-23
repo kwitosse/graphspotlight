@@ -5,8 +5,6 @@
  * @packageDocumentation
  * @mergeModuleWith <project>
  */
-import { corePackageName, type PackageInfo } from '@graphspotlight/core'
-
 export {
   ConstrainedDagLayout,
   createConstrainedDagLayout,
@@ -18,7 +16,11 @@ export type {
   ConstrainedDagDiagnostics
 } from './constrained-dag.js'
 
-export const layoutsPackageName = '@graphspotlight/layouts'
+export {
+  layoutsPackageDependencies,
+  layoutsPackageInfo,
+  layoutsPackageName
+} from './package-info.js'
 export { ForceAccessorError } from './force-accessors.js'
 export type {
   ForceAccessors,
@@ -64,13 +66,6 @@ export type {
   RadialTraversal
 } from './radial.js'
 export type { StructuralLayoutOptions } from './structural.js'
-
-export const layoutsPackageInfo: PackageInfo = {
-  name: layoutsPackageName,
-  area: 'layouts'
-}
-
-export const layoutsPackageDependencies = [corePackageName] as const
 
 export {
   LocalInsertionLayout,

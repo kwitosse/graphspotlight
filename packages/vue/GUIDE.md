@@ -851,6 +851,10 @@ Fit the view after the layout, or the lowest row can end up outside of it. In
 React:
 
 ```tsx
+import { createTreeLayout } from '@graphspotlight/layouts'
+
+const layout = createTreeLayout({ direction: 'TB', traversal: 'incoming' })
+
 <Graph
   graph={graph}
   layout={layout}

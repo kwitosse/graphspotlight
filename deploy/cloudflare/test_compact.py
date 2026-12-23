@@ -14,6 +14,7 @@ class CompactTests(unittest.TestCase):
     def setUp(self):
         self.required = {name: b"" for name in prepare.REQUIRED | compact.REQUIRED}
         self.showcase = b"Public source" + page([
+            compact.IDEAS,
             "/docs/project-status.html", "/docs/concepts/how-it-works.html",
             "/docs/compare/yfiles.html", "/docs/compare/ogma.html",
             *(href for route, path, guide in compact.CARDS
@@ -82,6 +83,15 @@ class CompactTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             compact.checked_html("index.html", self.showcase + page(compact.SOURCES))
 
+    def test_feature_ideas_link_is_exact(self):
+        ideas = compact.IDEAS.encode()
+        gallery = page([compact.IDEAS])
+        self.assertIsNone(FORBIDDEN.search(compact.checked_html(compact.EXAMPLES, gallery)))
+        for replacement in (b"/docs/", ideas + b"/more", ideas.replace(b"kwitosse", b"example")):
+            for name, data in (("index.html", self.showcase), (compact.EXAMPLES, gallery)):
+                with self.subTest(name=name), self.assertRaises(ValueError):
+                    compact.checked_html(name, data.replace(ideas, replacement))
+
     def test_empty_shared_attribution_is_not_an_approved_build(self):
         with self.assertRaisesRegex(ValueError, "Scheduler"):
             compact.check_shared_notices(b"[]", b"MIT")
@@ -108,7 +118,7 @@ class CompactTests(unittest.TestCase):
         self.assertTrue(compact.check_registry_status(compact.ALPHA_GETTING_STARTED))
         with self.assertRaises(ValueError):
             compact.check_registry_status(compact.ALPHA_GETTING_STARTED + old_onboarding)
-        alpha_status = compact.ALPHA_STATUS + b" <code>0.1.0-alpha.0</code> under <code>@alpha</code>."
+        alpha_status = compact.ALPHA_STATUS + b" <code>0.1.0-alpha.1</code>."
         alpha_page = alpha_status + page([compact.INSTALL_ANCHOR])
         compact.checked_html(compact.STATUS, alpha_page, True)
         with self.assertRaises(ValueError):
@@ -130,7 +140,7 @@ class CompactTests(unittest.TestCase):
 
     def test_only_reviewed_npm_command_blocks_are_exempt(self):
         guide = compact.INSTALL
-        for selector in (b"alpha", compact.ALPHA_VERSION):
+        for selector in (b"", b"@" + compact.ALPHA_VERSION):
             vanilla = compact.install_block("vanilla", selector)
             react = compact.install_block("react", selector)
             approved = vanilla + react
@@ -140,7 +150,7 @@ class CompactTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 compact.checked_install_text(guide, approved + react)
             with self.assertRaises(ValueError):
-                compact.checked_install_text(guide, approved.replace(b"renderer@" + selector, b"renderer@latest"))
+                compact.checked_install_text(guide, approved.replace(b"renderer" + selector, b"renderer@latest"))
             with self.assertRaises(ValueError):
                 scan_markers(guide, compact.checked_install_text(guide, approved + b" /workspace/scratch/x"), alpha=True)
         for held in (b"npm install @graphspotlight/core", b"npm i -E @graphspotlight/core@latest",

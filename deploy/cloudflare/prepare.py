@@ -142,7 +142,7 @@ def _stage_filtered(archive, manifest, output, reviewed, canonical=None):
 
 
 def build(archive, manifest, output, reviewed, canonical=None, *, preview=None):
-    from public_export import correct, package, verify
+    from public_export import SOCIAL_TAGS, correct, package, verify
 
     require(not output.exists() and not output.is_symlink(), "Use a fresh output directory")
     require(canonical in (None, reviewed["origin"]), "Unreviewed origin")
@@ -170,7 +170,7 @@ def build(archive, manifest, output, reviewed, canonical=None, *, preview=None):
         package(tree, stage)
         verify(stage, reviewed, stage)
         assets = {name: digest(data) for name, data in files.items() if name != "_headers"}
-        receipt.update(files=len(assets), bytes=sum(len(files[n]) for n in assets), social_tags=3190)
+        receipt.update(files=len(assets), bytes=sum(len(files[n]) for n in assets), social_tags=SOCIAL_TAGS)
         if mode == "launch":
             receipt.update(indexing=mode, headers_sha256=digest(files["_headers"]))
         (stage / "receipt.json").write_text(json.dumps(dict(receipt, assets=assets), sort_keys=True) + "\n")
