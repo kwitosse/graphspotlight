@@ -37,7 +37,7 @@ JS_ASCII_ESCAPE = re.compile(rb"\\(?:x([0-9a-f]{2})|u00([0-9a-f]{2}))", re.I)
 TEXT_SUFFIXES = (".js", ".html", ".txt", ".xml", ".svg", ".css", ".json", ".csv")
 ZIP = "checked.zip"
 SUMS = "checked.SHA256SUMS.txt"
-SOCIAL_TAGS = 3318
+SOCIAL_TAGS = 3320
 
 
 NAME = r"[\w$]+"
@@ -184,7 +184,7 @@ def scan_markers(name, data, alpha=False):
 def audit(tree, pins):
     inventory = {name: data for name, data in tree.items()
                  if re.search("license|notice|legal|third-party-modules", name, re.I)}
-    require(len(inventory) == 220 and digest(checksums(inventory)) == pins["license_inventory_sha256"],
+    require(len(inventory) == 223 and digest(checksums(inventory)) == pins["license_inventory_sha256"],
             "Missing or modified license, notice or module list")
     entries = 0
     for name, data in inventory.items():
@@ -197,7 +197,7 @@ def audit(tree, pins):
     if pins.get("profile") == compact.PROFILE:
         compact.check_shared_notices(tree["public/vanilla/third-party-modules.json"],
                                      tree["public/vanilla/THIRD_PARTY_NOTICES.txt"])
-        require(entries == 213, "Unexpected compact module count")
+        require(entries == 226, "Unexpected compact module count")
     else:
         require(entries == 165, "Unexpected module count")
     fonts = json.loads(tree["public/docs/third-party-fonts.json"])

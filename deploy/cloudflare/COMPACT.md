@@ -17,8 +17,8 @@ The operator-owned upstream filter must supply these additional inputs.
    `pnpm examples:build:analysis-views` before the last `node scripts/assemble-site.mjs`.
    Check the shared directory's notices against the other bundles before
    packaging. Stop if any other attribution would be lost. The checked profile
-   requires the exact React, React DOM, Scheduler and d3-force records, 213 module entries
-   in all, and a reviewed 220-file notice inventory.
+   requires the exact React, React DOM, Scheduler and d3-force records, 226 module entries
+   in all, and a reviewed 223-file notice inventory.
 2. Before rebuilding filtered VitePress pages and search data, replace
    `docs/project-status.md` in the disposable copy with the bytes returned by
    `compact.public_status(original_bytes)`. This checks the reviewed introduction.
@@ -58,7 +58,8 @@ published packages without a tag or version.
 In the compact browser check, follow **Install the npm alpha** on Home and
 open each starter guide. Source-checkout and privately supplied preview
 instructions remain available. Keep raw sources and source archives outside
-the compact export. The earlier preview status and archived release pins
+the compact export. Storybook keeps the code that its examples show for copying.
+The earlier preview status and archived release pins
 remain valid.
 
 ## Review before upload
