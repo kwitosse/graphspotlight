@@ -249,6 +249,33 @@ describe('path-anchored edge labels', () => {
     expect(center(routed, 'call:out').y).toBeLessThan(200)
   })
 
+  it('names the edges whose shape a zoom changes, with their parallel partners', () => {
+    const snapshot = frame({
+      additionalLabels: [],
+      graph: {
+        nodes: [
+          ...graph.nodes!,
+          { id: 'queue', position: { x: 0, y: 140 } },
+          { id: 'cache', position: { x: 0, y: -140 } }
+        ],
+        edges: [
+          { id: 'line', source: 'api', target: 'queue' },
+          { id: 'loop', source: 'db', target: 'db' },
+          { id: 'first', source: 'api', target: 'cache' },
+          { id: 'second', source: 'api', target: 'cache' },
+          { id: 'third', source: 'cache', target: 'api' }
+        ]
+      }
+    })
+    const edges = zoomDependentEdges(snapshot, resolveEdgeGeometries(snapshot))
+    expect([...edges].map(({ id }) => id).sort()).toEqual([
+      'first',
+      'loop',
+      'second',
+      'third'
+    ])
+  })
+
   it('places sides relative to travel direction', () => {
     const left = frame({
       additionalLabels: endLabels('call', { side: 'left' })
@@ -1096,27 +1123,5 @@ describe('pilot edge label compatibility', () => {
     expect(
       pickRenderLabel(labels[0].screenPoint, result, labels)?.label.ownerId
     ).toBe('b')
-  })
-
-  it('names the edges whose shape changes with the zoom level', () => {
-    const straight = frame()
-    expect(
-      zoomDependentEdges(straight, resolveEdgeGeometries(straight)).size
-    ).toBe(0)
-    const mixed = frame({
-      graph: {
-        nodes: [...graph.nodes!, { id: 'cache', position: { x: 0, y: 90 } }],
-        edges: [
-          ...graph.edges!,
-          { id: 'again', source: 'db', target: 'api' },
-          { id: 'single', source: 'api', target: 'cache' }
-        ]
-      },
-      additionalLabels: []
-    })
-    const ids = [
-      ...zoomDependentEdges(mixed, resolveEdgeGeometries(mixed))
-    ].map((edge) => edge.id)
-    expect(ids.sort()).toEqual(['again', 'call'])
   })
 })
