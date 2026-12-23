@@ -97,7 +97,13 @@ test('reuses hover feedback in a custom adapter', async ({ page }) => {
   await list.blur()
   await expect(status).toHaveText('Point at a service.')
   const image = () => graph.locator('canvas').first().evaluate(digest)
-  const before = await image()
+  // The status changes a frame before the focus ring is gone from the canvas.
+  let before = 0
+  await expect(async () => {
+    before = await image()
+    await page.waitForTimeout(100)
+    expect(await image()).toBe(before)
+  }).toPass()
   await page.getByLabel('Dark background').check()
   await expect.poll(image).not.toBe(before)
   await page.getByLabel('Dark background').uncheck()
