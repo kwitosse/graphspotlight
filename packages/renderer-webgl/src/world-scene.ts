@@ -172,12 +172,7 @@ export function buildWorldScene<NodeData, EdgeData>(
   )
   const geometries = resolveEdgeGeometries(snapshot)
   const zoomDependent = zoomDependentEdges(snapshot, geometries)
-  const writeEdge = createEdgeWriter(
-    snapshot,
-    colors,
-    origin,
-    minWorldStroke
-  )
+  const writeEdge = createEdgeWriter(snapshot, colors, origin, minWorldStroke)
   const out = new InstanceWriter(snapshot.edges.length)
   // Instance offsets of each zoom-dependent edge, to splice in its next shape.
   const splices: { edge: RenderEdge<EdgeData>; from: number; to: number }[] = []

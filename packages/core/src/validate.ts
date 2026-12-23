@@ -4,7 +4,7 @@ import {
   isValidGraphId,
   normalizeGraphId
 } from './ids.js'
-import { inspectPlainArray, inspectPlainObject } from './plain-values.js'
+import { everyPlainObjectValue, inspectPlainArray } from './plain-values.js'
 import type {
   GraphAttributeValue,
   GraphId,
@@ -49,12 +49,8 @@ function isGraphAttributeValue(
       )
     }
 
-    const inspection = inspectPlainObject(value)
-    return (
-      inspection.ok &&
-      inspection.values.every((entry) =>
-        isGraphAttributeValue(entry.value, ancestors)
-      )
+    return everyPlainObjectValue(value, (item) =>
+      isGraphAttributeValue(item, ancestors)
     )
   } finally {
     ancestors.delete(value)
@@ -83,13 +79,11 @@ function validateOptionalAttributes(
   issues: GraphIssue[],
   itemType: 'node' | 'edge',
   itemId: GraphId | undefined,
-  index: number
+  index: number,
+  ancestors: Set<object>
 ): void {
   if (attributes === undefined) return
-  if (
-    isRecord(attributes) &&
-    isGraphAttributeValue(attributes, new Set<object>())
-  ) {
+  if (isRecord(attributes) && isGraphAttributeValue(attributes, ancestors)) {
     return
   }
   issues.push({
@@ -143,7 +137,8 @@ function validatePosition(
 function validateNode(
   rawNode: unknown,
   index: number,
-  issues: GraphIssue[]
+  issues: GraphIssue[],
+  ancestors: Set<object>
 ): rawNode is RawNode {
   if (!isRecord(rawNode)) {
     issues.push({
@@ -167,7 +162,14 @@ function validateNode(
 
   validatePosition(rawNode.position, issues, itemId)
   validateOptionalLabel(rawNode.label, issues, 'node', itemId, index)
-  validateOptionalAttributes(rawNode.attributes, issues, 'node', itemId, index)
+  validateOptionalAttributes(
+    rawNode.attributes,
+    issues,
+    'node',
+    itemId,
+    index,
+    ancestors
+  )
 
   return true
 }
@@ -175,7 +177,8 @@ function validateNode(
 function validateEdge(
   rawEdge: unknown,
   index: number,
-  issues: GraphIssue[]
+  issues: GraphIssue[],
+  ancestors: Set<object>
 ): rawEdge is RawEdge {
   if (!isRecord(rawEdge)) {
     issues.push({
@@ -227,7 +230,14 @@ function validateEdge(
       field: 'directed'
     })
   }
-  validateOptionalAttributes(rawEdge.attributes, issues, 'edge', itemId, index)
+  validateOptionalAttributes(
+    rawEdge.attributes,
+    issues,
+    'edge',
+    itemId,
+    index,
+    ancestors
+  )
 
   return true
 }
@@ -268,10 +278,14 @@ export function validateRawGraph<NodeData = unknown, EdgeData = unknown>(
   const rawNodes = Array.isArray(graph.nodes) ? graph.nodes : []
   const rawEdges = Array.isArray(graph.edges) ? graph.edges : []
   const nodeKeys = new Map<string, GraphId>()
+  const ancestors = new Set<object>()
   const explicitEdgeKeys = new Map<string, GraphId>()
 
   for (const [index, rawNode] of rawNodes.entries()) {
-    if (!validateNode(rawNode, index, issues) || !isValidGraphId(rawNode.id)) {
+    if (
+      !validateNode(rawNode, index, issues, ancestors) ||
+      !isValidGraphId(rawNode.id)
+    ) {
       continue
     }
 
@@ -338,9 +352,10 @@ function collectEdgeIssues(
   issues: GraphIssue[],
   edgeIndex: (index: number) => number = (index) => index
 ): void {
+  const ancestors = new Set<object>()
   for (const [inputIndex, rawEdge] of rawEdges.entries()) {
     const index = edgeIndex(inputIndex)
-    if (!validateEdge(rawEdge, index, issues)) {
+    if (!validateEdge(rawEdge, index, issues, ancestors)) {
       continue
     }
 

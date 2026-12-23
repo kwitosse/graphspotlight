@@ -177,7 +177,7 @@ export function probeCacheAccounting(createFixture: () => CacheProbeFixture) {
   // No production limit changes; ordinary normalized-key prefix lengths vary by browser.
   const seed = (length: number) => (cache: AccountingCache) => {
     let units = 0
-    for (let i = 0; i < 2048; i++) {
+    for (let i = 0; i < 16384; i++) {
       const key = String(i).padStart(length, 's')
       cache.entries.set(key, Object.freeze({ width: i }))
       units += key.length
@@ -207,7 +207,7 @@ export function probeCacheAccounting(createFixture: () => CacheProbeFixture) {
         report.totals.evictionsEntries === 0
       )
     },
-    seed(128)
+    seed(16)
   )
   run('unitPredicate', (_fixture, cache, observer) => {
     const measure = pass(cache)
@@ -221,7 +221,7 @@ export function probeCacheAccounting(createFixture: () => CacheProbeFixture) {
       report.totals.evictionsUnits > 0 &&
       report.totals.evictionsEntries === 0 &&
       report.totals.evictionsBoth === 0 &&
-      cache.entries.size < 2048 &&
+      cache.entries.size < 16384 &&
       cache.units <= 262144
     )
   })

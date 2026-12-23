@@ -840,7 +840,10 @@ export class CanvasGraphRenderer<
       const project = createScreenProjector(snapshot.viewport)
       painter.begin()
       native.nodes.forEach((node, index) => {
-        if (scene !== null && !inViewport(scene.nodeBounds[index], width, height))
+        if (
+          scene !== null &&
+          !inViewport(scene.nodeBounds[index], width, height)
+        )
           return
         const center = project(node.position)
         if (

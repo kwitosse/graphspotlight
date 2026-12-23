@@ -73,13 +73,13 @@ export class CanvasItemPainter {
     if (strokeWidth <= 0 && markers.length === 0) return
     const { context } = this
     this.setAlpha(style.opacity)
+    if (!this.roundCaps) {
+      context.lineCap = 'round'
+      this.roundCaps = true
+    }
     if (strokeWidth > 0) {
       this.setStroke(stroke)
       this.setWidth(strokeWidth / scale)
-      if (!this.roundCaps) {
-        context.lineCap = 'round'
-        this.roundCaps = true
-      }
       if (style.strokeDash !== undefined) {
         // The offset has no effect on the solid strokes that follow.
         const { dash, offset } = resolveEdgeDash(style)
