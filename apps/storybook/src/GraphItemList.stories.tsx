@@ -53,8 +53,7 @@ export const AttachInTypeScript = {
       () =>
         mountKeyboardGraph(
           host.current!,
-          ({ selectedNodeIds, selectedEdgeIds }) =>
-            setSelected([...selectedNodeIds, ...selectedEdgeIds].join(', ')),
+          (names) => setSelected(names.join(', ')),
           setZoom
         ),
       []

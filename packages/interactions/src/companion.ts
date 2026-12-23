@@ -3,6 +3,9 @@ import { edgeNames, resultEdgeNames } from './companion-names.js'
 import { companionSource } from './companion-source.js'
 import type { GraphExploration, ExplorationItem } from './exploration.js'
 
+// Radio buttons of two lists on one page must not share a group.
+let groups = 0
+
 /** Mount an optional semantic alternative alongside the Canvas; never owns the engine.
  * Dispose before destroying the controller. DOM focus elsewhere is never captured.
  */
@@ -14,9 +17,14 @@ export function attachGraphCompanion(
     readonly searchLabel?: string
     /** Maximum result rows per page. Omit to show all matches. */
     readonly pageSize?: number
+    /**
+     * Give each item one control that focuses and selects it, instead of a
+     * focus button and a separate checkbox. Also omits empty sections.
+     */
+    readonly compact?: boolean
   } = {}
 ): () => void {
-  const { pageSize } = options
+  const { pageSize, compact = false } = options
   if (
     pageSize !== undefined &&
     (!Number.isSafeInteger(pageSize) || pageSize < 1)
@@ -38,6 +46,7 @@ export function attachGraphCompanion(
   status.setAttribute('aria-live', 'polite')
   status.setAttribute('aria-atomic', 'true')
   const lists = new Map<'node' | 'edge', HTMLUListElement>()
+  const headings = new Map<'node' | 'edge', HTMLHeadingElement>()
   root.append(label, status)
   const pager = pageSize === undefined ? null : document.createElement('div')
   let previous: HTMLButtonElement | undefined
@@ -75,13 +84,15 @@ export function attachGraphCompanion(
     const list = document.createElement('ul')
     list.setAttribute('aria-label', title)
     lists.set(type, list)
+    headings.set(type, heading)
     root.append(heading, list)
   }
   const rows = new Map<
     string,
     {
       element: HTMLLIElement
-      button: HTMLButtonElement
+      name: HTMLElement
+      button: HTMLButtonElement | null
       checkbox: HTMLInputElement
       reason: HTMLSpanElement
       item: ExplorationItem
@@ -89,6 +100,7 @@ export function attachGraphCompanion(
   >()
   const cleanupRows = new Map<string, () => void>()
   const source = companionSource(controller)
+  const group = `graphspotlight-companion-${++groups}`
   let edges: readonly GraphEdge[] | undefined
   let names: ReturnType<typeof edgeNames> = new Map()
   let restoringFocus = false
@@ -165,30 +177,48 @@ export function attachGraphCompanion(
       if (!row) {
         const element = document.createElement('li')
         element.dataset.graphoraItem = item.key
-        const button = document.createElement('button')
-        button.type = 'button'
+        const button = compact ? null : document.createElement('button')
+        const name = button ?? document.createElement('span')
         const selectionLabel = document.createElement('label')
         const checkbox = document.createElement('input')
-        checkbox.type = 'checkbox'
-        selectionLabel.append(checkbox, ' Select')
+        checkbox.type = source?.singleSelection ? 'radio' : 'checkbox'
+        if (source?.singleSelection) checkbox.name = group
         const reason = document.createElement('span')
-        element.append(button, selectionLabel, reason)
-        const created = { element, button, checkbox, reason, item }
+        if (button) {
+          button.type = 'button'
+          selectionLabel.append(checkbox, ' Select')
+          element.append(button, selectionLabel, reason)
+        } else {
+          selectionLabel.append(checkbox, ' ', name)
+          element.append(selectionLabel, reason)
+        }
+        const created = { element, name, button, checkbox, reason, item }
         const focus = () => {
           if (!restoringFocus) controller.focus(created.item.target)
         }
         const select = () => {
           controller.select(created.item.target, checkbox.checked)
-          // A host that owns the selection may not have accepted the change.
-          checkbox.checked = created.item.selected
+          // A host that owns the selection may not have accepted the change,
+          // and a radio button has already cleared the others.
+          for (const { checkbox, item } of rows.values())
+            checkbox.checked = item.selected
         }
-        button.addEventListener('focus', focus)
-        button.addEventListener('click', focus)
+        const onKeyDown = (event: KeyboardEvent) => {
+          if (event.key !== 'Enter') return
+          // Enter would submit a surrounding form instead of selecting.
+          event.preventDefault()
+          if (!event.repeat) checkbox.click()
+        }
+        const focusable = button ?? checkbox
+        focusable.addEventListener('focus', focus)
+        button?.addEventListener('click', focus)
         checkbox.addEventListener('change', select)
+        if (compact) checkbox.addEventListener('keydown', onKeyDown)
         cleanupRows.set(item.key, () => {
-          button.removeEventListener('focus', focus)
-          button.removeEventListener('click', focus)
+          focusable.removeEventListener('focus', focus)
+          button?.removeEventListener('click', focus)
           checkbox.removeEventListener('change', select)
+          checkbox.removeEventListener('keydown', onKeyDown)
         })
         row = created
         rows.set(item.key, row)
@@ -198,8 +228,8 @@ export function attachGraphCompanion(
       const name =
         item.target.type === 'edge' && names.get(String(item.target.edgeId))
       const title = name ? name.title : item.label
-      if (row.button.textContent !== title) row.button.textContent = title
-      row.button.setAttribute(
+      if (row.name.textContent !== title) row.name.textContent = title
+      row.button?.setAttribute(
         'aria-label',
         `Focus ${item.target.type} ${title}`
       )
@@ -213,7 +243,7 @@ export function attachGraphCompanion(
         if (item.visible) focusedRow = row.element
         else fallback = search
       }
-      row.button.disabled = !item.visible
+      if (row.button) row.button.disabled = !item.visible
       row.checkbox.disabled = !item.visible
       row.reason.textContent =
         item.hiddenReason === null ? '' : ` ${item.hiddenReason}`
@@ -226,6 +256,8 @@ export function attachGraphCompanion(
         if (row.element !== anchor) list.insertBefore(row.element, anchor)
         anchor = row.element.nextElementSibling
       }
+      if (compact)
+        headings.get(type)!.hidden = list.hidden = !list.firstElementChild
     }
     if (fallback) fallback.focus()
     else if (active && focusedRow && activeElement() !== active) {

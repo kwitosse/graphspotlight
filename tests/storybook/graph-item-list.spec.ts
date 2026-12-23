@@ -97,7 +97,7 @@ test('attaches the list in plain TypeScript', async ({ page }) => {
   await list.focus()
   await page.keyboard.press('ArrowRight')
   await page.keyboard.press('Enter')
-  await expect(page.getByLabel('Selected items')).toHaveText('orders')
+  await expect(page.getByLabel('Selected items')).toHaveText('Orders')
   await page.keyboard.press('+')
   await expect(page.getByLabel('Zoom', { exact: true })).toHaveText('125%')
   await expect(list).toBeFocused()

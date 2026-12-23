@@ -196,3 +196,26 @@ test('page-results reaches the last exact edge and reconciles focus and shrinkin
     region.getByRole('button', { name: 'Focus edge Link 951' })
   ).toHaveCount(1)
 })
+
+test('chooses one item by name or team with the keyboard', async ({ page }) => {
+  await page.goto(
+    '/storybook/iframe.html?id=graph-companion--choose-one-item&viewMode=story'
+  )
+  const selected = page.getByLabel('Selected service')
+  const search = page.getByRole('searchbox', { name: 'Find a service or team' })
+  await expect(page.getByRole('radio')).toHaveCount(3)
+  await expect(page.getByRole('heading', { name: 'Edges' })).toBeHidden()
+
+  await search.fill('shop')
+  await expect(page.getByRole('radio')).toHaveCount(1)
+  await page.keyboard.press('Tab')
+  await page.keyboard.press('Enter')
+  await expect(selected).toHaveText('orders')
+
+  await search.fill('')
+  await page.getByText('Payments', { exact: true }).click()
+  await expect(selected).toHaveText('payments')
+  await expect(
+    page.getByRole('radio', { name: 'Select node Orders' })
+  ).not.toBeChecked()
+})

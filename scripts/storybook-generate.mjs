@@ -1222,6 +1222,21 @@ for (const [id, title, description] of [
   })
 }
 targets.push({
+  relative: 'apps/storybook/src/recipes/single-choice-list.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'graph-companion--choose-one-item',
+    kind: 'recipe',
+    task: 'explore',
+    title: 'Choose one item from a list',
+    description:
+      'Search by name or team and select one node with the keyboard.',
+    search:
+      'graph companion compact radio single selection keyboard Enter search data',
+    test: 'graph-companion.spec.ts#choose-one-item'
+  })
+})
+targets.push({
   relative: 'apps/storybook/src/recipes/binding-lifecycle.tsx',
   verifyTypeEvidence: true,
   story: claim({

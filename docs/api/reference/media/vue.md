@@ -7,6 +7,12 @@ public engine, renderer and interaction contracts as the
 Use `Graph` when a Vue application wants GraphSpotlight to own the mounted graph view
 while the app owns data, selection state and the surrounding UI.
 
+## Install
+
+```sh
+npm install @graphspotlight/vue@alpha @graphspotlight/layouts@alpha
+```
+
 ## Minimal usage
 
 The package ships render-function components, so it works with or without
@@ -89,7 +95,13 @@ async function addNeighbors(id) {
 ```
 
 `loadNetwork` and `loadNeighbors` are your own functions. Known nodes, the
-selection and the camera stay as they are.
+selection and the camera stay as they are. `v-model:selection` holds
+`selectedNodeIds` and `selectedEdgeIds`. In TypeScript, type the empty graph:
+`shallowRef<RawGraph<Device>>({ nodes: [], edges: [] })` with `RawGraph` from
+`@graphspotlight/core`.
+
+[Common tasks](../guides/common-tasks.md) covers colors, highlights, filters and
+PNG export.
 
 ## Lifecycle
 

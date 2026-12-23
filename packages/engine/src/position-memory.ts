@@ -23,9 +23,10 @@ export interface GraphPositionMemory {
   readonly size: number
 }
 
-const DEFAULT_NEW_NODE_DISTANCE = 56
+const DEFAULT_NEW_NODE_DISTANCE = 72
 // Share of the new-node distance that added nodes keep from every other node.
-const NEW_NODE_CLEARANCE = 0.75
+// The defaults leave room for a short label under each node.
+const NEW_NODE_CLEARANCE = 0.9
 const MAX_PLACEMENT_RINGS = 12
 const GOLDEN_ANGLE = Math.PI * (3 - Math.sqrt(5))
 

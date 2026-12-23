@@ -260,7 +260,7 @@ the group edges. Then call `setViewGroups(undefined)` to show individual source
 edges allowed by the current filters.
 PNG/SVG export the visible summary and its full bucket metrics, including when
 only one original member is selected. Source serialization still exports originals.
-R17a activity flow excludes synthetic summaries.
+The activity flow excludes synthetic summaries.
 
 Virtual projection requires grouping and aggregation to be disabled. Use the
 fourth argument of

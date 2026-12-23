@@ -92,8 +92,10 @@ Import `GraphCompanion` and the `GraphRef` type from `@graphspotlight/react`.
 The list is visible and has no styles of its own, so you decide where it goes.
 
 Each checkbox adds an item to the selection. Pass `selectionMode="single"` when
-your app shows the details of one item, so that the list replaces the selection
-like a click on the graph.
+your app shows the details of one item. The list then shows radio buttons, and a
+choice replaces the selection like a click on the graph. Pass `edges={false}` to
+list only nodes. Search also covers the texts and numbers in `data`, or the text
+that `searchText` returns.
 
 ## Color nodes by data
 

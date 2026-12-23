@@ -176,6 +176,9 @@ export type GraphContextMenuEvent<
   readonly nativeEvent: MouseEvent | KeyboardEvent
 }
 
+// Infer data types from `graph`, so that an untyped layout cannot widen them.
+type FromGraph<Data> = [Data][Data extends unknown ? 0 : never]
+
 export interface GraphProps<NodeData = unknown, EdgeData = unknown> {
   readonly graph: RawGraph<NodeData, EdgeData>
   readonly graphUpdatePolicy?: GraphUpdatePolicy
@@ -184,7 +187,7 @@ export interface GraphProps<NodeData = unknown, EdgeData = unknown> {
    * layout arranges the graph so that nodes do not stack at the origin.
    * Pass `null` to leave placement to the application.
    */
-  readonly layout?: GraphLayout<NodeData, EdgeData> | null
+  readonly layout?: GraphLayout<FromGraph<NodeData>, FromGraph<EdgeData>> | null
   readonly layoutOptions?: GraphEngineLayoutOptions
   readonly fitToViewOnLayout?: boolean | GraphEngineFitOptions
   readonly theme?: RenderThemeInput

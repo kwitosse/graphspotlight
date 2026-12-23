@@ -47,8 +47,10 @@ share one selection:</p>
 <p>Import <code>GraphCompanion</code> and the <code>GraphRef</code> type from <code>@graphspotlight/react</code>.
 The list is visible and has no styles of its own, so you decide where it goes.</p>
 <p>Each checkbox adds an item to the selection. Pass <code>selectionMode=&quot;single&quot;</code> when
-your app shows the details of one item, so that the list replaces the selection
-like a click on the graph.</p>
+your app shows the details of one item. The list then shows radio buttons, and a
+choice replaces the selection like a click on the graph. Pass <code>edges={false}</code> to
+list only nodes. Search also covers the texts and numbers in <code>data</code>, or the text
+that <code>searchText</code> returns.</p>
 <h2 id="color-nodes-by-data" class="tsd-anchor-link">Color nodes by data<a href="#color-nodes-by-data" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h2>
 <p>Compute the style when you build the graph. Install
 <code>@graphspotlight/renderer@alpha</code> for the constant:</p>

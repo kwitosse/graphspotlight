@@ -92,8 +92,7 @@ explicitly fictional and available at its existing entry.
 The checked-in dataset projects GraphSpotlight's own workspace manifests.
 The current snapshot contains 23 packages and 55 directed internal dependencies.
 The dataset identifies its inputs by content hash; links point to the current
-manifest in the private repository. This does not establish production usage,
-public npm availability or a customer case study.
+manifest in the repository.
 
 The graph contains package names, declared versions, descriptions and licenses.
 Edges point **declaring package → dependency** and preserve manifest section and
