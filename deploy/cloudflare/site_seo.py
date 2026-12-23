@@ -121,7 +121,7 @@ ALPHA_PAGES = {
     ),
     compact.STATUS: (
         "GraphSpotlight Alpha Status and npm Availability",
-        f"See which workflows the GraphSpotlight npm alpha supports. All 23 SDK packages are available at {compact.ALPHA_VERSION.decode()} under the alpha tag.",
+        f"See which workflows the GraphSpotlight npm alpha supports. All 23 SDK packages are available at {compact.ALPHA_VERSION.decode()}.",
     ),
 }
 SOCIAL = {

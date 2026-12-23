@@ -17,8 +17,7 @@ async function checkStarter(page, name) {
   if (name === 'React') packages.push('react')
   const expected = [
     'npm install --save-exact',
-    ...packages.map((pkg) => `@graphspotlight/${pkg}@alpha`),
-    ...(name === 'React' ? ['react@18.3.1', 'react-dom@18.3.1'] : [])
+    ...packages.map((pkg) => `@graphspotlight/${pkg}`)
   ].join(' ')
   assert.equal(await command.innerText(), expected)
   const { scrollWidth, clientWidth } = await page
@@ -182,7 +181,7 @@ for (const [type, width] of [
         await expect(page.locator('main h1')).toContainText(name)
         await expect(page.locator('main')).toContainText(
           alpha
-            ? 'is available from npm under @alpha.'
+            ? 'is available from npm.'
             : 'The complete SDK is not yet available on npm.'
         )
         const image = page.locator('main .comparison-proof img:visible')

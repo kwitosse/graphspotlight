@@ -24,11 +24,11 @@ INSTALL_ANCHOR = "/" + INSTALL + "#run-the-starter-in-a-new-project"
 INSTALL_CHUNK = re.compile(r"docs/assets/getting-started_isolated-consumers\.md\.[A-Za-z0-9_-]{8}\.js")
 ALPHA_VERSION = b"0.1.0-alpha.1"
 ALPHA_STATUS = b"GraphSpotlight is in public alpha. All 23 SDK packages are available on npm at"
-ALPHA_GETTING_STARTED = (b"All 23 SDK packages are available as <code>" + ALPHA_VERSION
-                         + b"</code> under <code>@alpha</code>.")
+ALPHA_GETTING_STARTED = (b"All 23 SDK packages are available on npm as <code>" + ALPHA_VERSION
+                         + b"</code>.")
 LEGACY_STATUS = (b"not yet published on npm", b"The complete SDK is not yet available on npm.")
 LEGACY_GETTING_STARTED = (b"not yet published on npm", b"The complete SDK is not yet available")
-ALPHA_STATUS_DIGEST = "a8d05ac77f38ae5cd870d4f3f90dbd0b08f340b0fb488d34101e326430130652"
+ALPHA_STATUS_DIGEST = "7e44e897d304de0ee84b846a2eb2668b732ceb48c8fdd2952176d6d9801ee493"
 SIGMA_CHANGELOG = "https://github.com/jacomyal/sigma.js/blob/main/CHANGELOG.md"
 CITATIONS = {
     "index": set(),
@@ -139,17 +139,15 @@ def install_block(framework, version):
     if framework == "react":
         packages += (b"react",)
     command = b"npm install --save-exact " + b" ".join(
-        b"@graphspotlight/" + package + b"@" + version for package in packages
+        b"@graphspotlight/" + package + version for package in packages
     )
-    if framework == "react":
-        command += b" react@18.3.1 react-dom@18.3.1"
     return b"<pre><code>" + command + b"</code></pre>"
 
 
 def checked_install_text(name, data):
     """Mask two exact commands for marker scans on the reviewed guide and hydration asset."""
     for framework in ("vanilla", "react"):
-        blocks = [install_block(framework, version) for version in (b"alpha", ALPHA_VERSION)]
+        blocks = [install_block(framework, version) for version in (b"", b"@" + ALPHA_VERSION)]
         if sum(data.count(block) for block in blocks) != 1:
             raise ValueError(f"Unexpected {framework} npm command in {name}")
         for block in blocks:
@@ -193,7 +191,7 @@ def checked_html(name, data, alpha=False):
     if name == STATUS:
         status = b" ".join(data.split())
         legacy = any(claim in status for claim in LEGACY_STATUS)
-        alpha_claim = ALPHA_STATUS + b" <code>" + ALPHA_VERSION + b"</code> under <code>@alpha</code>."
+        alpha_claim = ALPHA_STATUS + b" <code>" + ALPHA_VERSION + b"</code>."
         if b"Evidence boundaries" in data or (alpha and (legacy or alpha_claim not in status)) or (
             not alpha and not legacy
         ):
