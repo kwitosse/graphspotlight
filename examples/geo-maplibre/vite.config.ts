@@ -29,6 +29,9 @@ export default defineConfig({
           import.meta.url
         )
       ),
+      '@graphspotlight/layouts/runtime': fileURLToPath(
+        new URL('../../packages/layouts/dist/runtime.js', import.meta.url)
+      ),
       ...Object.fromEntries(
         [
           'core',

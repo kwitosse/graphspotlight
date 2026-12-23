@@ -36,5 +36,7 @@ Without React, pass `new SlimCanvasGraphRenderer()` from
 
 The automatic first layout and the
 [route and label repair](../local-artifact-repair.md) load when they first run.
-This works in bundlers that split code, such as Vite and webpack. Pass a
+This works in bundlers that split code, such as Vite, webpack, the Angular CLI
+and esbuild with `splitting`. In the last two, both load at the start if your app
+imports a layout from `@graphspotlight/layouts`. Pass a
 `layout`, positions or `layout={null}` if you do not want the extra request.

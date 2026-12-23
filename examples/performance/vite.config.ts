@@ -22,6 +22,10 @@ export default defineConfig({
         /index\.js$/,
         'browser.js'
       ),
+      '@graphspotlight/layouts/runtime': packageEntry('layouts').replace(
+        /index\.js$/,
+        'runtime.js'
+      ),
       '@graphspotlight/layouts': packageEntry('layouts'),
       '@graphspotlight/renderer': packageEntry('renderer'),
       '@graphspotlight/renderer-webgl': packageEntry('renderer-webgl'),

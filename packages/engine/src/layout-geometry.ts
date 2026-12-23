@@ -1,13 +1,13 @@
 import { getSourceNodeSize } from '@graphspotlight/core'
 import type { GraphSnapshot, InternalGraphId } from '@graphspotlight/core'
-import {
-  freezeLayoutGeometrySnapshot,
-  type LayoutGeometryProvenance,
-  type LayoutGeometrySnapshot,
-  type LayoutPadding,
-  type LayoutRevision,
-  type LayoutViewIdentity
+import type {
+  LayoutGeometryProvenance,
+  LayoutGeometrySnapshot,
+  LayoutPadding,
+  LayoutRevision,
+  LayoutViewIdentity
 } from '@graphspotlight/layouts'
+import { freezeLayoutGeometrySnapshot } from '@graphspotlight/layouts/runtime'
 import {
   resolveNodeStyle,
   type LabelBoundsMeasurer,
