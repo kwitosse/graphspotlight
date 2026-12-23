@@ -395,6 +395,8 @@ for (const kind of ['vanilla', 'react'] as const) {
     )
     const code = page.locator(`.vp-doc .language-${extension} code`).first()
     expect((await code.innerText()).trim()).toBe(source.trim())
+    // The guide loads its preview only when a reader gets near it.
+    await page.locator('.tutorial-preview iframe').scrollIntoViewIfNeeded()
     const canvas = page
       .frameLocator('.tutorial-preview iframe')
       .locator('canvas')

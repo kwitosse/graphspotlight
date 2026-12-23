@@ -475,6 +475,7 @@ button:focus-visible {
 }
 
 .landing-recipe {
+  counter-reset: line;
   max-width: 100%;
   margin: 0;
   padding: var(--space-4) 0;

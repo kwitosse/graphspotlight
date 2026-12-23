@@ -370,6 +370,7 @@ test('the recipe section leads to a guide with a live, editable three-service ex
   ).toHaveAttribute('href', /stackblitz\.com.*examples\/starters\/react$/)
   await page.getByRole('link', { name: 'Follow the React quickstart' }).click()
   await expect(page).toHaveURL(/\/docs\/getting-started\/react\.html$/)
+  await page.locator('.tutorial-preview iframe').scrollIntoViewIfNeeded()
   await expect(
     page.locator('.tutorial-preview iframe').contentFrame().locator('canvas')
   ).toHaveCount(1)

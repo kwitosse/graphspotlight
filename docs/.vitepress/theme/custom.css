@@ -740,6 +740,10 @@
     left: 24px;
   }
 
+  .vp-doc div[class*='language-'].line-numbers-mode > span.lang {
+    left: 56px;
+  }
+
   .vp-doc div[class*='language-'] > button.copy ~ span.lang {
     opacity: 1;
   }
