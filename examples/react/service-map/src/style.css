@@ -48,6 +48,7 @@ h1 {
 }
 
 main {
+  container: main / inline-size;
   display: flex;
   flex-direction: column;
   min-width: 0;
@@ -150,7 +151,8 @@ main {
 .window {
   position: relative;
   display: grid;
-  grid-template: 44px auto / auto 1fr;
+  grid-template: 44px auto / auto minmax(0, 1fr);
+  align-content: start;
   gap: 8px;
   padding: 14px 12px 12px;
   border-top: 2px solid transparent;
@@ -199,10 +201,6 @@ legend + .window {
 .window-time {
   font-weight: 600;
   white-space: nowrap;
-}
-.window-time span {
-  font-weight: 400;
-  color: var(--muted);
 }
 .window-ok,
 .window-failed {
@@ -488,6 +486,22 @@ tbody th {
   color: var(--muted);
 }
 
+/* Without room for both labels in a row, the failed share moves below. */
+@container main (max-width: 1000px) {
+  .window {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 2px;
+  }
+  .window-bars {
+    margin-bottom: 6px;
+  }
+  .window-ok,
+  .window-failed {
+    text-align: left;
+    white-space: normal;
+  }
+}
+
 @media (max-width: 960px) {
   :root {
     --gutter: 16px;
@@ -520,7 +534,7 @@ tbody th {
     height: 46vh;
   }
   .window {
-    grid-template: 36px auto auto / 1fr;
+    grid-template-rows: 36px;
     gap: 2px;
     padding: 10px 6px 8px;
     font-size: 12px;
@@ -528,14 +542,6 @@ tbody th {
   .window-bars {
     gap: 1px;
     margin-bottom: 6px;
-  }
-  .window-ok,
-  .window-failed {
-    text-align: left;
-    white-space: normal;
-  }
-  .window-time {
-    white-space: normal;
   }
   aside {
     border-top: 1px solid var(--line);
