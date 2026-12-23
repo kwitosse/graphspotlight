@@ -25,9 +25,11 @@ attestation.
 No migration is needed from `0.1.0-alpha.0`. Install all packages in the same
 version.
 
-**Known limitation:** With the experimental `@graphspotlight/renderer-webgl`, the
-React `Graph` component does not respond to mouse dragging. The default Canvas
-renderer is not affected. `0.1.0-alpha.0` has the same limitation.
+**Known limitation:** Graphs that use the experimental
+`@graphspotlight/renderer-webgl` do not respond to pointer or wheel input in the
+framework components or with `attachGraphInput()`. The default Canvas renderer is
+not affected. `0.1.0-alpha.0` has the same limitation. A fix is planned for
+`0.1.0-alpha.2`.
 
 ## Getting started and exploring dependencies
 
