@@ -143,6 +143,13 @@ const entries: readonly Entry[] = [
     }
   },
   {
+    name: 'npm-explorer',
+    path: '/react/npm-explorer/',
+    ready: async (page) => {
+      await expect(page.locator('canvas').first()).toBeVisible()
+    }
+  },
+  {
     name: 'playground',
     path: '/vanilla/csv-import/',
     ready: async (page) => {

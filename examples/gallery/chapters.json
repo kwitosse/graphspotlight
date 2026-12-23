@@ -83,6 +83,7 @@
       "vanilla-dependency-flow",
       "react-dependency-flow",
       "react-service-map",
+      "react-npm-explorer",
       "vanilla-bounded-traversal",
       "vanilla-hop-rings",
       "vanilla-investigations",

@@ -83,6 +83,10 @@
     "prompt": "Choose Load, then drag Traffic to the right to see which connection fills up first.",
     "aliases": "Service Map OpenTelemetry traces OTLP load utilization context menu Waterpipe"
   },
+  "react-npm-explorer": {
+    "prompt": "Search for a package you use, then click a circle to see why it is installed.",
+    "aliases": "npm explorer package dependencies node_modules registry install size deprecated duplicate versions licenses"
+  },
   "vanilla-investigations": {
     "prompt": "Choose Weighted path and compare the graph with the result list.",
     "aliases": "Find the cheapest route through a graph Exact Dependency Investigations"

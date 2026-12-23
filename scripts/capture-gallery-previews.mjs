@@ -128,6 +128,7 @@ const recipes = {
       await page.getByRole('slider', { name: 'Traffic' }).fill('150')
     }
   },
+  'react-npm-explorer': { width: 760 },
   'vanilla-group-scope': groupScope,
   'react-group-scope': groupScope,
   'vanilla-saved-queries': savedQuery,

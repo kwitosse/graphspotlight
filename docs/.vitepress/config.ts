@@ -320,6 +320,7 @@ export default defineConfig({
             link: '/guides/dependency-explorer.html'
           },
           { text: 'Service map', link: '/guides/service-map.html' },
+          { text: 'npm explorer', link: '/guides/npm-explorer.html' },
           {
             text: 'Compare versions',
             link: '/concepts/version-comparison.html'
