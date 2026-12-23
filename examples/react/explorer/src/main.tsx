@@ -1156,6 +1156,8 @@ function App(): React.ReactElement {
             <Graph<ComponentData, ConnectionData>
               ref={api}
               graph={sourceGraph}
+              // The component list and the arrow keys of the frame do this job.
+              itemList={false}
               graphUpdatePolicy="preserve"
               layout={layout}
               rendererFactory={rendererFactory}

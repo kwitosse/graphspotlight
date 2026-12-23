@@ -96,6 +96,9 @@ and disposes the factory result if it has `dispose()`. On unmount it also
 detaches input handlers and destroys the engine. Treat the engine from `ready`
 as borrowed for that mount.
 
-This experimental binding renders the Canvas in the browser. Plan to provide
-your own accessible item list and application controls. See the
+This experimental binding renders the Canvas in the browser. A visually hidden
+list gives keyboard and screen reader users the nodes and edges. Translate its
+texts with `[itemList]`, or turn it off with `[itemList]="false"`. See
+[the built-in item list](../../docs/concepts/accessibility-and-input.md#built-in-item-list)
+and the
 [Svelte and Angular guide](../../docs/concepts/svelte-angular.md).

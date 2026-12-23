@@ -52,11 +52,33 @@ describe('Graph Vue binding', () => {
     expect(api.engine).toBe(engine)
     expect(mounted.ready).toHaveBeenCalledOnce()
     expect(mounted.renderer.mount).toHaveBeenCalledWith(mounted.host())
-    expect(mounted.host().getAttribute('role')).toBe('img')
+    expect(mounted.host().getAttribute('role')).toBe('group')
     expect(mounted.host().getAttribute('aria-label')).toBe('Vue test graph')
     expect(mounted.host().style.touchAction).toBe('none')
     expect(engine.snapshot().nodes.map((node) => node.id)).toEqual(['a'])
     expect(vuePackageInfo).toEqual({ name: '@graphspotlight/vue', area: 'vue' })
+  })
+
+  it('contains a keyboard list that selects like a click', async () => {
+    const mounted = mountGraph()
+    await flush()
+    const host = mounted.host()
+    const list = host.querySelector<HTMLElement>('[role="listbox"]')!
+    expect(host.tabIndex).toBe(-1)
+    list.focus()
+    list.dispatchEvent(new KeyboardEvent('keydown', { key: ' ' }))
+    expect([...mounted.api().getSelection().selectedNodeIds]).toEqual(['a'])
+    for (const app of apps.splice(0)) app.unmount()
+    expect(host.children).toHaveLength(0)
+  })
+
+  it('is a focusable image without the keyboard list', async () => {
+    const mounted = mountGraph({ itemList: false })
+    await flush()
+    const host = mounted.host()
+    expect(host.getAttribute('role')).toBe('img')
+    expect(host.tabIndex).toBe(0)
+    expect(host.querySelector('[role="listbox"]')).toBeNull()
   })
 
   it('arranges nodes without positions unless the layout is null', async () => {

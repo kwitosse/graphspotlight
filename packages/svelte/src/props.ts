@@ -1,6 +1,9 @@
 import type { GraphEvent, RawGraph } from '@graphspotlight/core'
 import type { GraphEngine } from '@graphspotlight/engine'
-import type { SelectionState } from '@graphspotlight/interactions'
+import type {
+  GraphItemListOptions,
+  SelectionState
+} from '@graphspotlight/interactions'
 import type { GraphLayout } from '@graphspotlight/layouts'
 import type { ViewportState } from '@graphspotlight/renderer'
 
@@ -13,6 +16,12 @@ export interface GraphProps {
    */
   readonly createLayout?: (() => GraphLayout & { dispose?(): void }) | null
   readonly ariaLabel?: string
+  /**
+   * Visually hidden list of the nodes and edges for keyboard and screen reader
+   * users. On by default. Pass texts to translate it, or `false` when the app
+   * provides its own keyboard access.
+   */
+  readonly itemList?: boolean | GraphItemListOptions
   readonly onready?: (engine: GraphEngine) => void
   readonly ongraphEvent?: (event: GraphEvent) => void
   readonly onselectionChange?: (selection: SelectionState) => void

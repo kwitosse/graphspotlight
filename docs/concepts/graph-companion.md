@@ -2,6 +2,10 @@
 
 `attachGraphCompanion` adds labeled search, native lists, focus buttons and selection checkboxes beside a graph. Use it with a `createGraphExploration` controller so people can reach graph items without pointing at the Canvas.
 
+The React, Vue, Svelte and Angular components already contain
+[a hidden item list](./accessibility-and-input.md#built-in-item-list). Add the
+companion when people need a visible list with search, for example in a large graph.
+
 In React, render `<GraphCompanion view={view} />` and pass the view that
 `<Graph onReady>` supplies. It creates the controller, keeps one shared
 selection and calls `onSelectionChange`.

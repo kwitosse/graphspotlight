@@ -360,6 +360,24 @@ Supported triggers are `hover`, `focus`, `click`, and `programmatic`. Async
 content remains application-owned: keep pending requests, loading states, and
 DOM or framework rendering outside `@graphspotlight/interactions`.
 
+## Built-in item list
+
+`attachGraphItemList(surface, engine, bindings, texts?)` adds a visually hidden
+list box with the nodes and edges in view, for keyboard and screen reader users.
+The framework components attach it for you. In plain TypeScript, call it after
+mounting and give the surface a name and `role="group"`:
+
+```ts
+const detachList = attachGraphItemList(container, engine, {
+  onSelectionChange: (selection) =>
+    engine.setInteractionState(
+      selectionToInteractionRenderState(selection, engine.getInteractionState())
+    )
+})
+```
+
+See [keys, texts and limits](../../docs/concepts/accessibility-and-input.md#built-in-item-list).
+
 ## Optional keyboard and item focus
 
 `createFocusState`, `moveFocus`, `reconcileFocus`, `clearFocus` and
@@ -395,7 +413,7 @@ The vanilla interaction and React callbacks examples share app-owned wiring in
 selection toggling, fit focused/selected items, and independent focus clearing.
 They remap node-navigation defaults to item-navigation commands. Edge fitting uses
 positioned endpoints. Canvas remains a visual surface; applications own semantic
-companion UI and screen-reader validation.
+the surrounding UI and screen-reader validation.
 
 ## Reusable search and semantic companion
 

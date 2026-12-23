@@ -4,7 +4,7 @@ test('picks node, edge and canvas at their positions before and after changing c
   page
 }) => {
   await page.goto('/?demo=context-menu')
-  const surface = page.getByRole('img', { name: 'Context action graph' })
+  const surface = page.getByRole('group', { name: 'Context action graph' })
   const action = page.getByRole('button', { name: 'Inspect target' })
   const host = page.locator('.menu-host')
   await expect(surface.locator('canvas').first()).toBeVisible()
@@ -54,7 +54,7 @@ test('opens graph actions by keyboard and restores graph focus on Escape', async
   page
 }) => {
   await page.goto('/?demo=context-menu')
-  const surface = page.getByRole('img', { name: 'Context action graph' })
+  const surface = page.getByRole('group', { name: 'Context action graph' })
   const action = page.getByRole('button', { name: 'Inspect target' })
   await surface.focus()
   await page.keyboard.press('Shift+F10')
@@ -92,7 +92,7 @@ test('a Graph without a callback leaves the native context event to the app', as
   page
 }) => {
   await page.goto('/')
-  const surface = page.getByRole('img', { name: 'Connection editor' })
+  const surface = page.getByRole('group', { name: 'Connection editor' })
   await expect(surface.locator('canvas').first()).toBeVisible()
   await page.evaluate(() => {
     document.addEventListener('contextmenu', (event) => {
@@ -115,7 +115,7 @@ test('macOS Control-click reports only the context action', async ({
     !(await page.evaluate(() => navigator.platform.startsWith('Mac'))),
     'macOS browser required'
   )
-  const surface = page.getByRole('img', { name: 'Context action graph' })
+  const surface = page.getByRole('group', { name: 'Context action graph' })
   await expect(surface.locator('canvas').first()).toBeVisible()
   const box = (await surface.boundingBox())!
   await page.keyboard.down('Control')

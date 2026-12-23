@@ -307,5 +307,7 @@ Applications own DOM listeners, editable-target classification, command executio
 and default prevention. See the interactions package README and the shared
 keyboard adapter used by vanilla interaction and React callbacks. Optional
 bindings never capture Tab or install global listeners. A navigation filter is
-shown for keyboard candidates; general screen-reader companion UI remains future
-work.
+shown for keyboard candidates.
+
+The framework components attach [a hidden item list](./accessibility-and-input.md#built-in-item-list)
+with its own keys. Pass `itemList={false}` when your app binds the same keys.

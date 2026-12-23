@@ -133,9 +133,11 @@ inspect the returned `type`.
 
 ## A screen reader cannot reach graph items
 
-The Canvas surface does not create semantic DOM for every node and edge.
-Provide a companion list, details panel, status output, and explicit commands
-for important workflows. Current browser checks do not constitute screen-reader
+The React, Vue, Svelte and Angular components include a hidden list of nodes
+and edges. It is missing when `itemList` is `false` or the React component has
+`role="img"`. In plain TypeScript, call `attachGraphItemList`. Up to 100 items are
+in the page at once, so add a companion list with search for large graphs. Details
+and commands stay in your app. Current browser checks do not constitute screen-reader
 or physical-touch certification. See
 [accessibility and input](./concepts/accessibility-and-input.html).
 

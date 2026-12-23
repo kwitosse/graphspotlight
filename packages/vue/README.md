@@ -52,6 +52,14 @@ Nodes without positions are arranged automatically. Pass a layout from
 `@graphspotlight/layouts` to choose another arrangement, or `:layout="null"` to
 place the nodes yourself.
 
+## Keyboard and screen reader access
+
+`Graph` contains a visually hidden list of its nodes and edges. Arrow keys move
+the focus on the Canvas, Space and Enter select, and Shift with an arrow key
+moves a node. Translate its texts with `:item-list`, or pass
+`:item-list="false"` if your app has its own keyboard access. See
+[the built-in item list](../../docs/concepts/accessibility-and-input.md#built-in-item-list).
+
 ## Selection and events
 
 A thin Vue 3 binding over the GraphSpotlight engine: one `Graph` component plus the

@@ -48,8 +48,11 @@ with valid data. On input replacement the binding cancels its active layout
 and disposes the factory result if it has <code>dispose()</code>. On unmount it also
 detaches input handlers and destroys the engine. Treat the engine from <code>ready</code>
 as borrowed for that mount.</p>
-<p>This experimental binding renders the Canvas in the browser. Plan to provide
-your own accessible item list and application controls. See the
+<p>This experimental binding renders the Canvas in the browser. A visually hidden
+list gives keyboard and screen reader users the nodes and edges. Translate its
+texts with <code>[itemList]</code>, or turn it off with <code>[itemList]=&quot;false&quot;</code>. See
+<a href="../media/accessibility-and-input.md#built-in-item-list">the built-in item list</a>
+and the
 <a href="../media/svelte-angular.md">Svelte and Angular guide</a>.</p>
 </section>
 <details class="tsd-panel-group tsd-member-group tsd-accordion" open><summary class="tsd-accordion-summary" data-key="section-Classes"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>

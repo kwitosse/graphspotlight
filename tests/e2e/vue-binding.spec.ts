@@ -21,7 +21,7 @@ test('Vue binding mounts, updates, selects, resizes and disposes one engine', as
   })
   await page.goto('/vue/basic/')
   const status = page.locator('#vue-status')
-  const surface = page.getByRole('img', { name: 'Vue service graph example' })
+  const surface = page.getByRole('group', { name: 'Vue service graph example' })
   await expect(surface.locator('canvas')).toBeVisible()
   await expect(status).toHaveAttribute('data-ready', '1')
   await expect(status).toHaveAttribute('data-nodes', '4')

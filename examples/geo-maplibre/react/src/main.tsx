@@ -39,6 +39,8 @@ function Example() {
         theme={app.theme}
         rendererFactory={factory}
         interactive={false}
+        // The result list below is the keyboard access for map and graph.
+        itemList={false}
         selection={selection}
         onSelectionChange={app.select}
         onReady={onReady}

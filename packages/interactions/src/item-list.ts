@@ -1,0 +1,509 @@
+import type {
+  GraphEdge,
+  GraphId,
+  GraphNode,
+  GraphSnapshot,
+  Point
+} from '@graphspotlight/core'
+import {
+  worldToScreen,
+  type InteractionRenderState,
+  type ViewportState
+} from '@graphspotlight/renderer'
+import type { GraphInputPolicy } from './pointer-controller.js'
+import { createSelectionState, type SelectionState } from './selection.js'
+
+export type GraphListItem<NodeData = unknown, EdgeData = unknown> =
+  | { readonly type: 'node'; readonly node: GraphNode<NodeData> }
+  | {
+      readonly type: 'edge'
+      readonly edge: GraphEdge<EdgeData>
+      readonly source: GraphNode<NodeData> | undefined
+      readonly target: GraphNode<NodeData> | undefined
+    }
+
+/** Texts that assistive technology reads. The defaults are English. */
+export interface GraphItemListOptions<NodeData = unknown, EdgeData = unknown> {
+  /** Name of the list. Defaults to "Nodes and edges". */
+  readonly label?: string
+  readonly nodesLabel?: string
+  readonly edgesLabel?: string
+  /** Replaces the keyboard help. An empty string removes it. */
+  readonly instructions?: string
+  /** Defaults to the node label, or the edge label with both end nodes. */
+  readonly itemLabel?: (item: GraphListItem<NodeData, EdgeData>) => string
+}
+
+/** Structural bridge: GraphEngine satisfies this without an engine dependency. */
+export interface GraphItemListHost<NodeData = unknown, EdgeData = unknown> {
+  snapshot(): GraphSnapshot<NodeData, EdgeData>
+  getViewState():
+    | {
+        readonly status: 'current'
+        readonly snapshot: GraphSnapshot<NodeData, EdgeData>
+      }
+    | {
+        readonly status: 'stale'
+        readonly lastCommittedSnapshot: GraphSnapshot<NodeData, EdgeData>
+      }
+  getInteractionState(): InteractionRenderState
+  setInteractionState(state: InteractionRenderState): unknown
+  getViewport(): ViewportState
+  setViewport(viewport: ViewportState): ViewportState
+  canDragNode(id: GraphId): boolean
+  updateNodePosition(id: GraphId, position: Point): unknown
+  onAnyLifecycle(
+    handler: (event: {
+      readonly type: string
+      readonly reasons?: readonly string[]
+    }) => void
+  ): () => void
+}
+
+export interface GraphItemListBindings {
+  /** Selection, drag and pan switches shared with pointer input. */
+  readonly policy?: () => GraphInputPolicy
+  /** Applies or proposes the next selection, like a click on the graph. */
+  readonly onSelectionChange: (selection: SelectionState) => void
+  readonly onViewportChange?: (viewport: ViewportState) => void
+}
+
+export interface GraphItemListHandle<NodeData = unknown, EdgeData = unknown> {
+  /** Remove the list. Destroying the engine also removes it. */
+  (): void
+  /** Replace the texts. Graph and selection changes need no call. */
+  update(options?: boolean | GraphItemListOptions<NodeData, EdgeData>): void
+}
+
+const LIST_ATTRIBUTE = 'data-graphspotlight-item-list'
+/** Rows in the document at once, so that large graphs stay cheap. */
+const MAX_ROWS = 100
+const REFRESH_MS = 100
+const PAGE_STEP = 10
+const MOVE_STEP_PX = 10
+const REVEAL_MARGIN_PX = 24
+// Stays in the accessibility tree without taking space or pointer input.
+const HIDDEN_STYLE =
+  'position:absolute;width:1px;height:1px;margin:0;padding:0;border:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;pointer-events:none'
+
+let nextListId = 0
+
+/** True when a key press belongs to the graph: its surface or its item list. */
+export function isGraphKeyTarget(
+  surface: HTMLElement,
+  target: EventTarget | null
+): boolean {
+  if (target === surface) return true
+  const element = target as Element | null
+  return (
+    element?.parentElement === surface && element.hasAttribute(LIST_ATTRIBUTE)
+  )
+}
+
+/**
+ * Adds a visually hidden list box with the nodes and edges in view to a graph
+ * surface. It is one tab stop. Arrow keys focus items on the Canvas, Space and
+ * Enter select them, and Shift with an arrow key moves a node.
+ */
+export function attachGraphItemList<NodeData, EdgeData>(
+  surface: HTMLElement,
+  host: GraphItemListHost<NodeData, EdgeData>,
+  bindings: GraphItemListBindings,
+  options?: boolean | GraphItemListOptions<NodeData, EdgeData>
+): GraphItemListHandle<NodeData, EdgeData> {
+  const document = surface.ownerDocument
+  const id = `graphspotlight-items-${++nextListId}`
+  const create = (role: string) => {
+    const element = document.createElement('div')
+    element.setAttribute('role', role)
+    return element
+  }
+  const list = create('listbox')
+  list.setAttribute(LIST_ATTRIBUTE, '')
+  list.style.cssText = HIDDEN_STYLE
+  const help = document.createElement('div')
+  help.id = `${id}-help`
+  help.hidden = true
+  const status = document.createElement('div')
+  status.setAttribute('aria-live', 'polite')
+  status.style.cssText = HIDDEN_STYLE
+  const groups = { node: create('group'), edge: create('group') }
+  list.append(groups.node, groups.edge)
+
+  let texts = resolveTexts(options)
+  let snapshot = readSnapshot()
+  let interaction: InteractionRenderState | undefined
+  let renderedTexts: unknown
+  let renderedHelp: string | undefined
+  let renderedSelectable: boolean | undefined
+  let active = 0
+  let activeKey: string | undefined
+  let first = 0
+  let focused = false
+  let timer: ReturnType<typeof setTimeout> | undefined
+  let nodesByKey: Map<string, GraphNode<NodeData>> | undefined
+
+  function readSnapshot() {
+    const view = host.getViewState()
+    return view.status === 'current'
+      ? view.snapshot
+      : view.lastCommittedSnapshot
+  }
+  const count = () => snapshot.nodes.length + snapshot.edges.length
+  const policy = () => bindings.policy?.() ?? {}
+  const isSelectable = () => policy().selection !== false
+
+  function itemAt(
+    index: number
+  ): GraphListItem<NodeData, EdgeData> | undefined {
+    const node = snapshot.nodes[index]
+    if (node) return { type: 'node', node }
+    const edge = snapshot.edges[index - snapshot.nodes.length]
+    if (!edge) return undefined
+    nodesByKey ??= new Map(snapshot.nodes.map((entry) => [entry.key, entry]))
+    return {
+      type: 'edge',
+      edge,
+      source: nodesByKey.get(edge.sourceKey),
+      target: nodesByKey.get(edge.targetKey)
+    }
+  }
+  const keyAt = (index: number) => {
+    const node = snapshot.nodes[index]
+    const edge = snapshot.edges[index - snapshot.nodes.length]
+    return node ? `node:${node.key}` : edge && `edge:${edge.key}`
+  }
+  const indexOf = (
+    type: 'node' | 'edge',
+    itemId: GraphId | null | undefined
+  ) => {
+    if (itemId === null || itemId === undefined) return -1
+    const items: readonly { readonly key: string }[] =
+      type === 'node' ? snapshot.nodes : snapshot.edges
+    const index = items.findIndex(({ key }) => key === String(itemId))
+    return index < 0 || type === 'node' ? index : index + snapshot.nodes.length
+  }
+
+  function labelOf(item: GraphListItem<NodeData, EdgeData>): string {
+    if (texts.itemLabel) return texts.itemLabel(item)
+    if (item.type === 'node') return item.node.label ?? String(item.node.id)
+    const { edge, source, target } = item
+    const ends = `${source?.label ?? edge.source} ${edge.directed ? '→' : '—'} ${target?.label ?? edge.target}`
+    return edge.label ? `${edge.label}, ${ends}` : ends
+  }
+
+  function helpText(): string {
+    if (texts.instructions !== undefined) return texts.instructions
+    return [
+      'Use the arrow keys to move through nodes and edges.',
+      isSelectable() && 'Space or Enter selects.',
+      policy().drag !== false && 'Shift with an arrow key moves a node.'
+    ]
+      .filter(Boolean)
+      .join(' ')
+  }
+
+  /** Reuses rows, so unchanged items cause no document changes. */
+  function renderGroup(type: 'node' | 'edge', from: number, to: number) {
+    const group = groups[type]
+    const selected = new Set(
+      (type === 'node'
+        ? interaction!.selectedNodeIds
+        : interaction!.selectedEdgeIds
+      ).map(String)
+    )
+    for (let index = from; index < to; index++) {
+      let row = group.children[index - from] as HTMLElement | undefined
+      if (!row) {
+        row = create('option')
+        group.append(row)
+      }
+      const item = itemAt(index)!
+      const text = labelOf(item)
+      if (row.textContent !== text) row.textContent = text
+      setAttribute(row, 'id', `${id}-${index}`)
+      setAttribute(row, 'aria-posinset', String(index + 1))
+      setAttribute(row, 'aria-setsize', String(count()))
+      const { key } = item.type === 'node' ? item.node : item.edge
+      setAttribute(
+        row,
+        'aria-selected',
+        renderedSelectable ? String(selected.has(key)) : null
+      )
+    }
+    while (group.children.length > Math.max(0, to - from))
+      group.lastElementChild!.remove()
+    group.hidden = to <= from
+  }
+
+  function render() {
+    const total = count()
+    const nodes = snapshot.nodes.length
+    renderedTexts = texts
+    renderedHelp = helpText()
+    renderedSelectable = isSelectable()
+    if (active < first || active >= first + MAX_ROWS)
+      first = active - MAX_ROWS / 2
+    first = Math.max(0, Math.min(first, total - MAX_ROWS))
+    const end = Math.min(first + MAX_ROWS, total)
+    setAttribute(list, 'aria-label', texts.label ?? 'Nodes and edges')
+    setAttribute(
+      list,
+      'aria-multiselectable',
+      renderedSelectable ? 'true' : null
+    )
+    setAttribute(groups.node, 'aria-label', texts.nodesLabel ?? 'Nodes')
+    setAttribute(groups.edge, 'aria-label', texts.edgesLabel ?? 'Edges')
+    if (help.textContent !== renderedHelp) help.textContent = renderedHelp
+    setAttribute(list, 'aria-describedby', renderedHelp ? help.id : null)
+    renderGroup('node', first, Math.min(end, nodes))
+    renderGroup('edge', Math.max(first, nodes), end)
+    setAttribute(list, 'tabindex', total > 0 ? '0' : '-1')
+    list.hidden = total === 0 && !focused
+    setAttribute(
+      list,
+      'aria-activedescendant',
+      focused && total > 0 ? `${id}-${active}` : null
+    )
+  }
+
+  function sync() {
+    clearTimeout(timer)
+    timer = undefined
+    const next = readSnapshot()
+    const state = host.getInteractionState()
+    if (next !== snapshot) {
+      snapshot = next
+      nodesByKey = undefined
+      if (activeKey !== undefined && keyAt(active) !== activeKey) {
+        const [type, ...key] = activeKey.split(':')
+        const index = indexOf(type as 'node' | 'edge', key.join(':'))
+        active = Math.max(0, Math.min(index < 0 ? active : index, count() - 1))
+        activeKey = keyAt(active)
+        if (index < 0 && focused) showFocus()
+      }
+    } else if (
+      renderedTexts === texts &&
+      renderedHelp === helpText() &&
+      renderedSelectable === isSelectable() &&
+      interaction?.selectedNodeIds === state.selectedNodeIds &&
+      interaction.selectedEdgeIds === state.selectedEdgeIds
+    )
+      return
+    interaction = host.getInteractionState()
+    render()
+  }
+
+  function setFocus(item: GraphListItem<NodeData, EdgeData> | undefined) {
+    const current = host.getInteractionState()
+    const focusedNodeId = item?.type === 'node' ? item.node.id : null
+    const focusedEdgeId = item?.type === 'edge' ? item.edge.id : null
+    if (
+      current.focusedNodeId !== focusedNodeId ||
+      current.focusedEdgeId !== focusedEdgeId
+    )
+      host.setInteractionState({ ...current, focusedNodeId, focusedEdgeId })
+  }
+
+  /** Draws the focus on the Canvas and pans only when the item is off screen. */
+  function showFocus() {
+    const item = itemAt(active)
+    setFocus(item)
+    if (!item || policy().pan === false) return
+    const ends = item.type === 'node' ? [item.node] : [item.source, item.target]
+    const [from, to = from] = ends.map((node) => node?.position)
+    if (!from || !to) return
+    const center = { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 }
+    const viewport = host.getViewport()
+    const { x, y } = worldToScreen(viewport, center)
+    const { width, height } = viewport
+    const marginX = Math.min(REVEAL_MARGIN_PX, width / 4)
+    const marginY = Math.min(REVEAL_MARGIN_PX, height / 4)
+    if (
+      x < marginX ||
+      y < marginY ||
+      x > width - marginX ||
+      y > height - marginY
+    )
+      bindings.onViewportChange?.(host.setViewport({ ...viewport, center }))
+  }
+
+  function moveTo(index: number) {
+    active = Math.max(0, Math.min(index, count() - 1))
+    activeKey = keyAt(active)
+    showFocus()
+    interaction = host.getInteractionState()
+    render()
+  }
+
+  function select(additive: boolean) {
+    const item = itemAt(active)
+    if (!item || !isSelectable()) return
+    const { selectedNodeIds, selectedEdgeIds } = host.getInteractionState()
+    const isNode = item.type === 'node'
+    const { id: itemId, key } = isNode ? item.node : item.edge
+    const ids = isNode ? selectedNodeIds : selectedEdgeIds
+    const others = ids.filter((entry) => String(entry) !== key)
+    const remove = others.length < ids.length
+    const keep = additive || remove
+    const next = remove ? others : [...(keep ? others : []), itemId]
+    bindings.onSelectionChange(
+      createSelectionState({
+        selectedNodeIds: isNode ? next : keep ? selectedNodeIds : [],
+        selectedEdgeIds: isNode ? (keep ? selectedEdgeIds : []) : next
+      })
+    )
+    sync()
+  }
+
+  function moveNode(dx: number, dy: number) {
+    const item = itemAt(active)
+    if (
+      item?.type !== 'node' ||
+      !item.node.position ||
+      policy().drag === false ||
+      !host.canDragNode(item.node.id) ||
+      // A collapsed group is in view, but it has no position of its own.
+      !host.snapshot().nodes.some(({ key }) => key === item.node.key)
+    )
+      return
+    // About the same distance on screen at every zoom, on whole coordinates.
+    const step = Math.max(1, Math.round(MOVE_STEP_PX / host.getViewport().zoom))
+    const x = Math.round(item.node.position.x) + dx * step
+    const y = Math.round(item.node.position.y) + dy * step
+    host.updateNodePosition(item.node.id, { x, y })
+    sync()
+    showFocus()
+    status.textContent = `${labelOf(item)}: ${x}, ${y}`
+  }
+
+  const onKeyDown = (event: KeyboardEvent) => {
+    if (
+      event.defaultPrevented ||
+      event.isComposing ||
+      event.altKey ||
+      event.ctrlKey ||
+      event.metaKey
+    )
+      return
+    sync()
+    const { key, shiftKey } = event
+    const dx = key === 'ArrowRight' ? 1 : key === 'ArrowLeft' ? -1 : 0
+    const dy = key === 'ArrowDown' ? 1 : key === 'ArrowUp' ? -1 : 0
+    if (dx || dy) {
+      if (shiftKey) moveNode(dx, dy)
+      else moveTo(active + dx + dy)
+    } else if (shiftKey) return
+    else if (key === 'Home') moveTo(0)
+    else if (key === 'End') moveTo(count() - 1)
+    else if (key === 'PageDown') moveTo(active + PAGE_STEP)
+    else if (key === 'PageUp') moveTo(active - PAGE_STEP)
+    else if (key === ' ') select(true)
+    else if (key === 'Enter') select(false)
+    else if (key === 'Escape') {
+      const state = host.getInteractionState()
+      // Without a selection, Escape stays with the page, such as a dialog.
+      if (
+        !isSelectable() ||
+        state.selectedNodeIds.length + state.selectedEdgeIds.length === 0
+      )
+        return
+      bindings.onSelectionChange(createSelectionState())
+      sync()
+    } else return
+    // A page that pans with the same keys must not act on them as well.
+    event.preventDefault()
+    event.stopPropagation()
+  }
+  const onFocus = () => {
+    focused = true
+    sync()
+    const state = host.getInteractionState()
+    const start = [
+      indexOf('node', state.focusedNodeId),
+      indexOf('edge', state.focusedEdgeId),
+      indexOf('node', state.selectedNodeIds.at(-1)),
+      indexOf('edge', state.selectedEdgeIds.at(-1))
+    ].find((index) => index >= 0)
+    moveTo(start ?? active)
+  }
+  const onBlur = () => {
+    focused = false
+    status.textContent = ''
+    const state = host.getInteractionState()
+    if (
+      (state.focusedNodeId !== null &&
+        `node:${state.focusedNodeId}` === activeKey) ||
+      (state.focusedEdgeId !== null &&
+        `edge:${state.focusedEdgeId}` === activeKey)
+    )
+      setFocus(undefined)
+    render()
+  }
+  // Screen readers activate a row with a click, without moving DOM focus.
+  const onClick = (event: MouseEvent) => {
+    const row = (event.target as Element).closest('[role="option"]')
+    if (!row) return
+    active = Number(row.getAttribute('aria-posinset')) - 1
+    activeKey = keyAt(active)
+    sync()
+    select(false)
+    if (focused) moveTo(active)
+  }
+  // Removing a focused list must not reach a destroyed engine through blur.
+  const listeners = new AbortController()
+  const { signal } = listeners
+  list.addEventListener('keydown', onKeyDown, { signal })
+  list.addEventListener('focus', onFocus, { signal })
+  list.addEventListener('blur', onBlur, { signal })
+  list.addEventListener('click', onClick, { signal })
+  const unsubscribe = host.onAnyLifecycle(({ type, reasons }) => {
+    if (type === 'engine:destroyed') detach()
+    // Camera frames never change the list.
+    else if (
+      type === 'render:after' &&
+      timer === undefined &&
+      reasons?.some(
+        (reason) =>
+          reason !== 'viewport' &&
+          reason !== 'resize' &&
+          reason !== 'renderer-frame'
+      )
+    )
+      timer = setTimeout(sync, REFRESH_MS)
+  })
+  interaction = host.getInteractionState()
+  render()
+  surface.prepend(list, help, status)
+
+  function detach() {
+    clearTimeout(timer)
+    unsubscribe()
+    listeners.abort()
+    list.remove()
+    help.remove()
+    status.remove()
+  }
+  return Object.assign(detach, {
+    update(next?: boolean | GraphItemListOptions<NodeData, EdgeData>) {
+      texts = resolveTexts(next)
+      sync()
+    }
+  })
+}
+
+// One object, so that an unchanged default causes no work.
+const DEFAULT_TEXTS = {}
+
+/** Bindings pass their `itemList` prop, which can also be a switch. */
+function resolveTexts<NodeData, EdgeData>(
+  options: boolean | GraphItemListOptions<NodeData, EdgeData> | undefined
+): GraphItemListOptions<NodeData, EdgeData> {
+  return typeof options === 'object' ? options : DEFAULT_TEXTS
+}
+
+function setAttribute(element: Element, name: string, value: string | null) {
+  if (element.getAttribute(name) === value) return
+  if (value === null) element.removeAttribute(name)
+  else element.setAttribute(name, value)
+}

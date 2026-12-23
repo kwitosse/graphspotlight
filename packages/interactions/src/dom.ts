@@ -6,6 +6,7 @@ import {
   type PickResult,
   type ScreenPoint
 } from '@graphspotlight/renderer'
+import { isGraphKeyTarget } from './item-list.js'
 import { startPan, updatePan, type PanState } from './pan-zoom.js'
 import {
   contextMenuEventFromPick,
@@ -585,7 +586,7 @@ export function attachGraphInput<N, E>(
   const menuKey = (event: KeyboardEvent) => {
     keyboardMenu = undefined
     if (
-      event.target !== surface ||
+      !isGraphKeyTarget(surface, event.target) ||
       event.defaultPrevented ||
       event.repeat ||
       rightPress !== null ||

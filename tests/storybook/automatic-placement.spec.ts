@@ -38,7 +38,7 @@ test('shares one selection between the React list and the graph', async ({
   await expect(selected).toHaveText('orders')
   await expect(orders).toBeChecked()
   await page
-    .getByRole('img', { name: 'Service map' })
+    .getByRole('group', { name: 'Service map' })
     .click({ position: { x: 4, y: 4 } })
   await expect(selected).toHaveText('None')
   await expect(orders).not.toBeChecked()

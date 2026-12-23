@@ -21,6 +21,7 @@ import {
   type GraphPositionMemory
 } from '@graphspotlight/engine'
 import {
+  attachGraphItemList,
   clearSelection,
   clickEventFromPick,
   createGraphInputController,
@@ -37,6 +38,8 @@ import {
   type GraphInputController,
   type GraphInputDragEvent,
   type GraphInputPolicy,
+  type GraphItemListHandle,
+  type GraphItemListOptions,
   type GraphPointerInput,
   type GraphRegionEvent,
   type HighlightStateInput,
@@ -143,6 +146,7 @@ interface Runtime {
   selection: SelectionState
   hover: HoverState
   input: GraphInputController | null
+  itemList: GraphItemListHandle | null
   readonly cleanups: (() => void)[]
 }
 
@@ -237,7 +241,18 @@ const graphProps = {
   rendererFactory: {
     type: Function as PropType<GraphRendererFactory<any, any>>
   },
-  ariaLabel: { type: String, default: 'Graph visualization' }
+  ariaLabel: { type: String, default: 'Graph visualization' },
+  /**
+   * Visually hidden list of the nodes and edges for keyboard and screen reader
+   * users. Pass texts to translate it, or `false` when the app provides its
+   * own keyboard access.
+   */
+  itemList: {
+    type: [Boolean, Object] as PropType<
+      boolean | GraphItemListOptions<any, any>
+    >,
+    default: true
+  }
 }
 
 /* eslint-disable @typescript-eslint/no-unused-vars */
@@ -351,6 +366,21 @@ export const Graph = defineComponent({
       return current.selection
     }
 
+    function proposeSelection(
+      current: Runtime,
+      selection: GraphSelectionInput,
+      proposal?: GraphRegionProposal
+    ): void {
+      if (!resolveInteractionOptions(props.interactive).selection) return
+      if (props.selection !== undefined) {
+        const next = createSelectionState(selection)
+        emit('update:selection', next)
+        emit('selectionChange', next, proposal)
+        return
+      }
+      applySelection(current, selection, true, proposal)
+    }
+
     function pointerEvent(
       current: Runtime,
       input: GraphPointerInput
@@ -438,16 +468,8 @@ export const Graph = defineComponent({
             if (pick !== null)
               handleClick(current, pick, pointer.nativeEvent as PointerEvent)
           },
-          onSelectionChange(selection, proposal) {
-            if (!resolveInteractionOptions(props.interactive).selection) return
-            if (props.selection !== undefined) {
-              const next = createSelectionState(selection)
-              emit('update:selection', next)
-              emit('selectionChange', next, proposal)
-              return
-            }
-            applySelection(current, selection, true, proposal)
-          },
+          onSelectionChange: (selection, proposal) =>
+            proposeSelection(current, selection, proposal),
           selectionControlled: () => props.selection !== undefined,
           onRegionChange: (event) => emit('regionChange', event),
           onDragStart: (drag) =>
@@ -566,6 +588,26 @@ export const Graph = defineComponent({
       })
     }
 
+    function attachItemList(current: Runtime): void {
+      if (host.value === null || props.itemList === false) return
+      current.itemList = attachGraphItemList(
+        host.value,
+        current.engine,
+        {
+          policy: () => resolveInteractionOptions(props.interactive),
+          onSelectionChange: (selection) =>
+            proposeSelection(current, selection),
+          onViewportChange: (viewport) => emit('viewportChange', viewport)
+        },
+        props.itemList
+      )
+    }
+
+    function detachItemList(current: Runtime): void {
+      current.itemList?.()
+      current.itemList = null
+    }
+
     function retire(current: Runtime, hostDestroyed: boolean): void {
       if (!current.active) return
       current.active = false
@@ -590,6 +632,7 @@ export const Graph = defineComponent({
           preservedViewport = current.engine.getViewport()
         })
       }
+      release(() => detachItemList(current))
       for (const cleanup of current.cleanups.splice(0).reverse())
         release(cleanup)
       release(() => current.input?.dispose({ hostDestroyed }))
@@ -638,6 +681,7 @@ export const Graph = defineComponent({
           selection,
           hover: createHoverState(),
           input: null,
+          itemList: null,
           cleanups: []
         }
         current = next
@@ -650,6 +694,7 @@ export const Graph = defineComponent({
         attachInput(next, surface)
         created.mount(surface)
         if (!next.active) return
+        attachItemList(next)
         engine.value = created
         emit('ready', exposed)
         if (!next.active) return
@@ -781,6 +826,19 @@ export const Graph = defineComponent({
     )
 
     watch(
+      () => [props.itemList, props.interactive] as const,
+      ([itemList]) => {
+        const current = runtime
+        if (current === null) return
+        if (itemList === false) detachItemList(current)
+        else if (current.itemList === null) attachItemList(current)
+        else current.itemList.update(itemList)
+      },
+      // After the host has its new tab stop and role.
+      { flush: 'post' }
+    )
+
+    watch(
       () => props.highlight,
       (highlight) => {
         const current = runtime
@@ -798,9 +856,10 @@ export const Graph = defineComponent({
       const policy = resolveInteractionOptions(props.interactive)
       return h('div', {
         ref: host,
-        role: 'img',
+        role: props.itemList === false ? 'img' : 'group',
         'aria-label': props.ariaLabel,
-        tabindex: 0,
+        // The item list is the tab stop. focus() still reaches the graph.
+        tabindex: props.itemList === false ? 0 : -1,
         style: {
           touchAction:
             policy.touch && policy.touchOwnership === 'graph' ? 'none' : 'auto'
