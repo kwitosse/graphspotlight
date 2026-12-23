@@ -166,7 +166,13 @@ const layout = React.useMemo(
   [mode]
 )
 
-return <Graph graph={graph} layout={layout} fitToViewOnLayout />
+return (
+  <Graph
+    graph={graph}
+    layout={layout}
+    fitToViewOnLayout={{ padding: 24, extent: 'rendered' }}
+  />
+)
 ```
 
 For CPU-heavy browser force runs, `createBrowserWorkerForceLayout()` uses the

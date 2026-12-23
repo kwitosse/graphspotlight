@@ -15,14 +15,9 @@ and edges.
 
 ## Run the starter in a new project
 
-Use Node.js 22.13+ and npm. In an existing app, use the command for your
-framework. For a new project, initialize npm and install Vite and TypeScript
-in an empty folder outside the GraphSpotlight checkout:
-
-```sh
-npm init -y
-npm install --save-dev --save-exact vite@5.4.21 typescript@5.9.3
-```
+Use Node.js 22.13+ and npm. For a new project, create a Vite app first. It
+includes the dev server, TypeScript and an `index.html`. In an existing app, skip
+that command and only install the packages.
 
 The commands install the newest release. `--save-exact` records its version in
 your project.
@@ -31,23 +26,28 @@ your project.
 
 ### Vanilla
 
+```sh
+npm create vite@latest my-graph -- --template vanilla-ts
+cd my-graph
+```
+
 <pre><code>npm install --save-exact @graphspotlight/core @graphspotlight/engine @graphspotlight/interactions @graphspotlight/layouts @graphspotlight/renderer</code></pre>
 
-Use the [Vanilla starter guide](./vanilla.md) for the source files and first graph.
+Copy the four files from the [Vanilla starter guide](./vanilla.md#_2-draw-the-graph),
+then run `npm run dev`.
 
 ### React
 
-<pre><code>npm install --save-exact @graphspotlight/core @graphspotlight/engine @graphspotlight/interactions @graphspotlight/layouts @graphspotlight/renderer @graphspotlight/react react@18.3.1 react-dom@18.3.1</code></pre>
-
-Use the [React starter guide](./react.md) for the source files and first graph.
-GraphSpotlight works with React 18.3 and 19. The React starter uses React and React DOM 18.3.1. For a fresh project, the
-command above adds those dependencies. In an existing React project, retain
-your compatible React dependencies. To type-check the starter in a fresh
-project, install its React declarations:
-
 ```sh
-npm install --save-dev --save-exact @types/react@18.3.31 @types/react-dom@18.3.7
+npm create vite@latest my-graph -- --template react-ts
+cd my-graph
 ```
+
+<pre><code>npm install --save-exact @graphspotlight/core @graphspotlight/engine @graphspotlight/interactions @graphspotlight/layouts @graphspotlight/renderer @graphspotlight/react</code></pre>
+
+Copy the three files from the [React starter guide](./react.md#_2-draw-the-graph),
+then run `npm run dev`. The Vite template already contains React and its types.
+GraphSpotlight works with React 18.3 and 19, so an existing app keeps its version.
 
 The [React quickstart](./react.md) and the [TypeScript quickstart](./vanilla.md)
 contain every file you need. You can also copy the folder `examples/starters/react` or
