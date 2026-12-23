@@ -269,7 +269,7 @@ export interface GraphProps<
    * What a new `graph` object does. `relayout`, the default, arranges and frames
    * the graph again. `preserve` keeps the camera, the selection and all known
    * positions, and places new nodes next to their neighbors. Use it for live
-   * data and for apps that switch the theme.
+   * data.
    */
   readonly graphUpdatePolicy?: GraphUpdatePolicy
   /**
