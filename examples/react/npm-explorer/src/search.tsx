@@ -14,12 +14,15 @@ const EXAMPLES: Suggestion[] = [
 export function Search({
   registry,
   value,
-  onOpen
+  onOpen,
+  onProject
 }: {
   registry: Registry
   /** The package that is shown now. */
   value: string
   onOpen(name: string, version: string): void
+  /** Someone pasted a whole package.json into the field. */
+  onProject(text: string): void
 }) {
   const id = useId()
   const input = useRef<HTMLInputElement>(null)
@@ -99,6 +102,14 @@ export function Search({
           event.target.select()
           setActive(-1)
           setOpen(true)
+        }}
+        onPaste={(event) => {
+          const pasted = event.clipboardData.getData('text')
+          if (!pasted.trimStart().startsWith('{')) return
+          // Before the field changes, so that no suggestion is asked for it.
+          event.preventDefault()
+          setOpen(false)
+          onProject(pasted)
         }}
         onBlur={() => setOpen(false)}
         onChange={(event) => {

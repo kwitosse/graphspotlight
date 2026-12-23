@@ -32,7 +32,8 @@ const FINDINGS: Record<Finding['id'], { title: string; about: string }> = {
   },
   unknown: {
     title: 'Not on npm',
-    about: 'These come from Git or an address, or they are no longer published.'
+    about:
+      'These come from Git or an address, are private or are no longer published.'
   }
 }
 

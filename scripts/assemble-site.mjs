@@ -283,6 +283,7 @@ for (const sourcePath of [
   'examples/react/npm-explorer/src/registry.ts',
   'examples/react/npm-explorer/src/resolve.ts',
   'examples/react/npm-explorer/src/insights.ts',
+  'examples/react/npm-explorer/src/project.ts',
   'examples/react/npm-explorer/src/rings.ts',
   'examples/react/npm-explorer/src/link.ts',
   'examples/react/npm-explorer/src/app.tsx',

@@ -14,6 +14,8 @@ one is there and how much it adds.
   dots run along the shortest way to it.
 - Choose **Deprecated** or **Several versions** to find these packages in the graph.
 - Double-click a circle to explore that package on its own.
+- Choose **Your package.json** to see your own project. You can also drop the file on
+  the page.
 - Choose **Share** for a link to the package, its version and your selection.
 
 ## What the numbers mean
@@ -35,6 +37,7 @@ one is there and how much it adds.
 | ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------- |
 | [`registry.ts`](../../source/examples/react/npm-explorer/src/registry.ts)                  | Reads the npm registry, with a queue, a cache and retries           |
 | [`resolve.ts`](../../source/examples/react/npm-explorer/src/resolve.ts)                    | Chooses versions and collects the tree                              |
+| [`project.ts`](../../source/examples/react/npm-explorer/src/project.ts)                    | Reads your own `package.json`                                       |
 | [`insights.ts`](../../source/examples/react/npm-explorer/src/insights.ts)                  | Finds paths, deprecated packages, several versions and added weight |
 | [`rings.ts`](../../source/examples/react/npm-explorer/src/rings.ts)                        | An own layout that puts each level on a ring                        |
 | [`package-graph.tsx`](../../source/examples/react/npm-explorer/src/package-graph.tsx.html) | Draws the graph and highlights the selection                        |
@@ -50,7 +53,13 @@ one is there and how much it adds.
 ## Data and privacy
 
 The page starts with a saved tree and contacts nobody. Once you type a name or open
-a shared link, your browser asks `registry.npmjs.org` directly. If your site sets a
+a shared link, your browser asks `registry.npmjs.org` directly.
+
+Your own `package.json` stays in your browser. npm is asked about each package in it
+by name, private names included, so remove lines that npm should not see. A tree from
+your own file has no share link, and its names never appear in the address.
+
+If your site sets a
 Content Security Policy, allow it:
 
 ```text

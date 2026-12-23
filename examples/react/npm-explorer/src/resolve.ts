@@ -2,7 +2,12 @@ import rcompare from 'semver/functions/rcompare.js'
 import satisfies from 'semver/functions/satisfies.js'
 import valid from 'semver/functions/valid.js'
 import validRange from 'semver/ranges/valid.js'
-import { RegistryError, type Manifest, type Registry } from './registry'
+import {
+  isPackageName,
+  RegistryError,
+  type Manifest,
+  type Registry
+} from './registry'
 
 export interface Package {
   /** `name@version`, unique in a tree. */
@@ -33,6 +38,12 @@ export interface Progress {
   read: number
 }
 
+interface Options {
+  signal?: AbortSignal
+  onProgress?: (progress: Progress) => void
+  limit?: number
+}
+
 export const MAX_PACKAGES = 800
 
 /**
@@ -43,18 +54,26 @@ export async function resolveTree(
   registry: Registry,
   name: string,
   version: string,
-  {
-    signal,
-    onProgress,
-    limit = MAX_PACKAGES
-  }: {
-    signal?: AbortSignal
-    onProgress?: (progress: Progress) => void
-    limit?: number
-  } = {}
+  options: Options = {}
 ): Promise<Tree> {
   const top = await registry.manifest(name, await pick(registry, name, version))
-  const root = `${top.name}@${top.version}`
+  return collect(registry, top, `${top.name}@${top.version}`, options)
+}
+
+/** The same for a package.json that is not on npm. */
+export const resolveProject = (
+  registry: Registry,
+  manifest: Manifest,
+  options: Options = {}
+): Promise<Tree> =>
+  collect(registry, manifest, `${manifest.name} (package.json)`, options)
+
+async function collect(
+  registry: Registry,
+  top: Manifest,
+  root: string,
+  { signal, onProgress, limit = MAX_PACKAGES }: Options
+): Promise<Tree> {
   const packages = new Map<string, Package>([
     [
       root,
@@ -68,7 +87,10 @@ export async function resolveTree(
     ]
   ])
   const requirements: Requirement[] = []
-  const chosen = new Map([[top.name, [top.version]]])
+  // A project does not provide itself, even if npm has a package of that name.
+  const chosen = new Map<string, string[]>(
+    root === `${top.name}@${top.version}` ? [[top.name, [top.version]]] : []
+  )
   let cut = false
   let read = 1
 
@@ -165,7 +187,8 @@ function needs(
     const alias = /^npm:(@?[^@]+)(?:@(.*))?$/.exec(spec)
     const name = alias?.[1] ?? as
     const range = (alias ? (alias[2] ?? '') : spec).trim()
-    return { source, as, name, range, peer, outside: /[:/]/.test(range) }
+    const outside = /[:/]/.test(range) || !isPackageName(name)
+    return { source, as, name, range, peer, outside }
   })
 }
 
