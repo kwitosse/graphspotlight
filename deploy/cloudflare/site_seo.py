@@ -24,6 +24,7 @@ LAUNCH_HEADERS = b"""/*
 /:directory/*
   X-Robots-Tag: noindex, nofollow
 """
+FOLDERS = ("/blog/", "/docs/migrations/")
 FOLDER_HEADERS = b"""
 /blog/*
   ! X-Robots-Tag
@@ -226,7 +227,7 @@ def launch_controls():
     aliases = redirects()
     # One rule covers each folder in which every page is approved: Cloudflare reads at most 100 header rules.
     exceptions = sorted(route for route in (set(urls) | aliases.keys()) - {"/"}
-                        if not route.startswith(("/blog/", "/docs/migrations/")))
+                        if not route.startswith(FOLDERS))
     return {
         "_headers": LAUNCH_HEADERS + "".join(
             f"\n{url}\n  ! X-Robots-Tag\n" for url in exceptions
@@ -371,6 +372,7 @@ def robots_header(route, mode, status):
         return None
     if mode == "launch" and status == 200 and route.partition("?")[0] in {url_path(name) for name in PAGES}:
         return None
-    if mode == "launch" and status == 200 and route.startswith("/blog/") and not route.startswith("/blog/demos/"):
+    # A folder rule also reaches missing pages. The error page itself keeps its noindex tag.
+    if mode == "launch" and route.startswith(FOLDERS) and not route.startswith("/blog/demos/"):
         return None
     return "noindex, nofollow"

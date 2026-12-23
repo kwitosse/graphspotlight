@@ -88,7 +88,8 @@ outside the export. Both modes keep private, no-store caching on content.
   approved pages and their redirects. The blog and the migration guides use one
   rule for each folder, because Cloudflare reads at most 100 header rules. The
   launch stops when such a folder holds a page without approval. Blog demos keep
-  noindex. The home URL is exempt from the
+  noindex. A missing page in one of these folders returns 404 without the header;
+  the error page keeps its noindex tag. The home URL is exempt from the
   non-root noindex rules.
   [Cloudflare HTML handling](https://developers.cloudflare.com/workers/static-assets/routing/advanced/html-handling/),
   [Cloudflare redirects](https://developers.cloudflare.com/workers/static-assets/redirects/),
@@ -121,7 +122,10 @@ outside the export. Both modes keep private, no-store caching on content.
    sitemap again. If pages already entered a search index, de-indexing has its
    own approval and recrawl timeline.
 
-## Readiness verification
+## First readiness verification
+
+These numbers belong to the first launch export. The release PR records the
+current ones.
 
 The checked-export unit suite ran 28 tests with
 `python -B -m unittest discover -s deploy/cloudflare -q`. For the HTTP check,

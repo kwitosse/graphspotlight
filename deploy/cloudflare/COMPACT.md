@@ -59,8 +59,8 @@ In the compact browser check, follow **Install the npm alpha** on Home and
 open each starter guide. Source-checkout and privately supplied preview
 instructions remain available. Keep raw sources and source archives outside
 the compact export. Storybook keeps the code that its examples show for copying.
-The earlier preview status and archived release pins
-remain valid.
+The checks match the current pin only. An archived pin needs the checks from its
+own release commit.
 
 ## Review before upload
 
