@@ -44,7 +44,32 @@ export const DEFAULT_FORCE_LAYOUT_CENTER_STRENGTH = 0.08
 export const DEFAULT_FORCE_LAYOUT_COLLISION_RADIUS = 0
 export const DEFAULT_FORCE_LAYOUT_SEED = 1
 
+export type ForceLayoutSpacing = 'compact' | 'labels'
+
+const COMPACT_SPACING = {
+  linkDistance: DEFAULT_FORCE_LAYOUT_LINK_DISTANCE,
+  chargeStrength: DEFAULT_FORCE_LAYOUT_CHARGE_STRENGTH,
+  collisionRadius: DEFAULT_FORCE_LAYOUT_COLLISION_RADIUS
+} as const
+
+/**
+ * Distances for small graphs with visible labels: enough room for default
+ * node bodies and the names below them.
+ */
+const LABEL_SPACING = {
+  linkDistance: 90,
+  chargeStrength: -320,
+  collisionRadius: 34
+} as const
+
 export interface ForceLayoutBaseOptions {
+  /**
+   * How much room nodes get when `linkDistance`, `chargeStrength` or
+   * `collisionRadius` is not set. `'compact'` (default) suits large graphs.
+   * `'labels'` keeps the nodes of a small graph far enough apart to read their
+   * labels. Distances you set yourself always win.
+   */
+  readonly spacing?: ForceLayoutSpacing
   readonly iterations?: number
   readonly center?: Point
   readonly linkDistance?: number
@@ -299,14 +324,15 @@ function normalizeForceLayoutOptions(
 ): ResolvedForceLayoutOptions {
   const iterations = options.iterations ?? DEFAULT_FORCE_LAYOUT_ITERATIONS
   const center = options.center ?? { x: 0, y: 0 }
-  const linkDistance =
-    options.linkDistance ?? DEFAULT_FORCE_LAYOUT_LINK_DISTANCE
-  const chargeStrength =
-    options.chargeStrength ?? DEFAULT_FORCE_LAYOUT_CHARGE_STRENGTH
+  const { spacing = 'compact' } = options
+  if (spacing !== 'compact' && spacing !== 'labels')
+    throw new TypeError('Force layout spacing must be "compact" or "labels".')
+  const distances = spacing === 'labels' ? LABEL_SPACING : COMPACT_SPACING
+  const linkDistance = options.linkDistance ?? distances.linkDistance
+  const chargeStrength = options.chargeStrength ?? distances.chargeStrength
   const centerStrength =
     options.centerStrength ?? DEFAULT_FORCE_LAYOUT_CENTER_STRENGTH
-  const collisionRadius =
-    options.collisionRadius ?? DEFAULT_FORCE_LAYOUT_COLLISION_RADIUS
+  const collisionRadius = options.collisionRadius ?? distances.collisionRadius
   const seed = options.seed ?? DEFAULT_FORCE_LAYOUT_SEED
 
   validateInteger(iterations, 'Force layout iterations')

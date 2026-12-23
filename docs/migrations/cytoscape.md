@@ -31,7 +31,7 @@ analysis.
 | `curve-style: 'bezier'`                      | Edge `shape: 'curve'`. Parallel edges are spread out without it.                                                      |
 | `target-arrow-shape`                         | Drawn by default. Set `directed: false` on an edge without an arrow.                                                  |
 | Layout `breadthfirst` or the Dagre extension | `createHierarchicalLayout()` or `createTreeLayout()`                                                                  |
-| Layout `cose` or `fcose`                     | `createForceLayout()`                                                                                                 |
+| Layout `cose` or `fcose`                     | `createForceLayout()`, with `spacing: 'labels'` for a small graph                                                     |
 | Layouts `circle`, `concentric`, `grid`       | Circular, concentric and grid [layouts](../guides/layouts.md)                                                         |
 | Layout `preset`                              | Positions in your data and no layout                                                                                  |
 | `cy.on('tap', 'node', …)`                    | `onClick` or `onSelectionChange` in [`attachGraphInput`](../guides/interactions.md)                                   |

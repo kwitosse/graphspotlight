@@ -1,7 +1,9 @@
 import type { GraphLayout } from '@graphspotlight/layouts'
 
+import { measureContainer } from './engine-lifecycle.js'
 import type {
   GraphEngineLayoutHandle,
+  GraphEngineLayoutOptions,
   GraphEngineScopedLayoutOptions
 } from './engine-options.js'
 import type { GraphEngine } from './graph-engine.js'
@@ -9,6 +11,7 @@ import type { EngineState } from './engine-state.js'
 
 // The rendered fit needs room for this padding on both sides.
 const FIT_PADDING = 24
+const FIT_MAX_ZOOM = 1.25
 
 /**
  * Starts a deterministic force layout when nothing has placed the nodes yet.
@@ -53,11 +56,96 @@ export function startInitialLayout<NodeData, EdgeData>(
     ...options,
     fitToView:
       options.fitToView ??
-      (fits && { padding: FIT_PADDING, extent: 'rendered', maxZoom: 1.25 })
+      (fits && {
+        padding: FIT_PADDING,
+        extent: 'rendered',
+        maxZoom: FIT_MAX_ZOOM
+      })
   })
   const reveal = concealGraph(engine['state'])
   void job.finished.then(reveal, reveal)
   return job
+}
+
+/**
+ * Brings a graph with its own positions into view when it is first shown.
+ * Call it once, right after mounting, when the application has not set a
+ * camera. A layout frames its own result, so this stands back while one runs.
+ *
+ * Without `fitToView`, the camera only moves when no positioned node would be
+ * visible. `true` or fit options always frame the graph, and `false` never
+ * does. While the graph is empty, filtered out, not placed yet or its host has
+ * no room, it waits. It moves the camera at most once, and never after
+ * something else has moved it.
+ */
+export function frameInitialGraph<NodeData, EdgeData>(
+  engine: GraphEngine<NodeData, EdgeData>,
+  { fitToView }: Pick<GraphEngineLayoutOptions, 'fitToView'> = {}
+): { readonly pending: boolean } {
+  const { center, zoom } = engine.getViewport()
+  const cameraMoved = () => {
+    const now = engine.getViewport()
+    return (
+      now.zoom !== zoom ||
+      now.center.x !== center.x ||
+      now.center.y !== center.y
+    )
+  }
+  const fit =
+    typeof fitToView === 'object'
+      ? fitToView
+      : fitToView
+        ? {}
+        : ({
+            padding: FIT_PADDING,
+            extent: 'rendered',
+            maxZoom: FIT_MAX_ZOOM
+          } as const)
+  const padding = (side: 'top' | 'right' | 'bottom' | 'left') =>
+    typeof fit.padding === 'number' ? fit.padding : (fit.padding?.[side] ?? 0)
+
+  /** Returns true once there is nothing left to do. */
+  const settle = (): boolean => {
+    if (cameraMoved()) return true
+    const { activeLayouts, simulation } = engine.getDiagnostics().runtime
+    if (activeLayouts > 0 || simulation !== null) return true
+    const { width, height } = engine.getViewport()
+    const container = engine['state'].mountOwner?.container
+    if (
+      !container ||
+      measureContainer(container) === null ||
+      width <= padding('left') + padding('right') ||
+      height <= padding('top') + padding('bottom')
+    )
+      return false
+    const placed = engine
+      .viewSnapshot()
+      .nodes.flatMap(({ position }) => position ?? [])
+    if (placed.length === 0) return false
+    const visible = placed.some(
+      ({ x, y }) =>
+        Math.abs(x - center.x) * zoom <= width / 2 &&
+        Math.abs(y - center.y) * zoom <= height / 2
+    )
+    if (fitToView !== undefined || !visible) engine.fitToView(fit)
+    return true
+  }
+
+  let settled = fitToView === false || settle()
+  if (!settled) {
+    const stop = engine.onLifecycle('render:after', () => {
+      if (settled) return
+      // A fit renders again, so close the door before it can come back here.
+      settled = true
+      settled = settle()
+      if (settled) stop()
+    })
+  }
+  return {
+    get pending() {
+      return !settled && !cameraMoved()
+    }
+  }
 }
 
 /**

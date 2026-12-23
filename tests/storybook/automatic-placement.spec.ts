@@ -52,3 +52,31 @@ test('shares one selection between the React list and the graph', async ({
   await expect(selected).toHaveText('None')
   await expect(orders).not.toBeChecked()
 })
+
+test('brings saved positions into view unless that is off', async ({
+  page
+}) => {
+  await page.goto(
+    '/storybook/iframe.html?id=automatic-placement--own-positions&viewMode=story'
+  )
+  const status = page.getByRole('status')
+  await expect(status).toHaveText('4 of 4 services are visible.')
+  await page.getByLabel('First view').selectOption('never')
+  await expect(status).toHaveText('0 of 4 services are visible.')
+  await page.getByLabel('First view').selectOption('always')
+  await expect(status).toHaveText('4 of 4 services are visible.')
+})
+
+test('leaves room for labels in a force layout', async ({ page }) => {
+  await page.goto(
+    '/storybook/iframe.html?id=automatic-placement--force-spacing&viewMode=story'
+  )
+  const closest = async () =>
+    Number(
+      /are (\d+) units/.exec(await page.getByRole('status').innerText())![1]
+    )
+  await expect.poll(closest).toBeGreaterThan(68)
+  const roomy = await closest()
+  await page.getByLabel('Room for labels').uncheck()
+  await expect.poll(closest).toBeLessThan(roomy)
+})

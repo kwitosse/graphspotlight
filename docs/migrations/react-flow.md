@@ -40,13 +40,14 @@ data. GraphSpotlight then takes over layout, drawing and selection.
 
 Copy this function into your app. It leaves positions out, so that a
 GraphSpotlight layout can arrange the graph. To keep your own, pass
-`keepPositions: true`, turn the layout off and fit the view yourself:
+`keepPositions: true` and turn the layout off. `fitToViewOnLayout` then fits
+the first view:
 
 ```tsx
 <Graph
   graph={graph}
   layout={null}
-  onReady={(view) => view.fitToView({ padding: 24, extent: 'rendered' })}
+  fitToViewOnLayout={{ padding: 24, extent: 'rendered' }}
   style={{ height: 400 }}
 />
 ```

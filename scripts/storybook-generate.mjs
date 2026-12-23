@@ -497,6 +497,35 @@ targets.push({
   })
 })
 targets.push({
+  relative: 'apps/storybook/src/recipes/own-positions.tsx',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'automatic-placement--own-positions',
+    kind: 'recipe',
+    task: 'start',
+    title: 'Show nodes with saved positions',
+    description:
+      'Bring a graph with its own positions into view when it is first shown.',
+    search:
+      'saved own positions layout null fitToViewOnLayout frameInitialGraph blank empty off screen first view camera',
+    test: 'automatic-placement.spec.ts'
+  })
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/force-spacing.tsx',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'automatic-placement--force-spacing',
+    kind: 'recipe',
+    task: 'start',
+    title: 'Leave room for labels in a force layout',
+    description: 'Keep the nodes of a small graph far enough apart to read.',
+    search:
+      'createForceLayout spacing labels compact ForceLayoutSpacing small graph overlap distance',
+    test: 'automatic-placement.spec.ts'
+  })
+})
+targets.push({
   relative: 'apps/storybook/src/recipes/react-graph-companion.tsx',
   verifyTypeEvidence: true,
   story: claim({

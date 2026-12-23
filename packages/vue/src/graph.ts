@@ -13,6 +13,7 @@ import {
 import type { GraphEvent, GraphId, Point, RawGraph } from '@graphspotlight/core'
 import {
   createGraphEngine,
+  frameInitialGraph,
   startInitialLayout,
   updateGraphPresentation,
   createGraphPositionMemory,
@@ -174,6 +175,8 @@ interface Runtime {
   presentation: GraphPresentation
   /** The latest layout run for the props. */
   layoutRun?: { replaced: boolean }
+  /** Set when the graph's own positions decide the first camera. */
+  framing?: { readonly pending: boolean }
   itemList: GraphItemListHandle | null
   readonly cleanups: (() => void)[]
 }
@@ -250,6 +253,12 @@ const graphProps = {
     default: undefined
   },
   layoutOptions: { type: Object as PropType<GraphEngineLayoutOptions> },
+  /**
+   * Brings the graph into view after a layout. Without a layout, it does so
+   * once when the graph is first shown. When omitted, a graph with its own
+   * positions is only brought into view if no node would be visible. A
+   * `viewport` or `defaultViewport` always wins there.
+   */
   fitToViewOnLayout: {
     type: [Boolean, Object] as PropType<boolean | GraphEngineFitOptions>,
     default: undefined
@@ -714,7 +723,10 @@ export const Graph = defineComponent({
       if (!hostDestroyed && props.graphUpdatePolicy === 'preserve') {
         release(() => {
           positionMemory.capture(current.engine.snapshot())
-          preservedViewport = current.engine.getViewport()
+          // Nothing was on screen yet, so the next engine frames the graph.
+          preservedViewport = current.framing?.pending
+            ? null
+            : current.engine.getViewport()
         })
       }
       release(() => detachItemList(current))
@@ -743,6 +755,7 @@ export const Graph = defineComponent({
         props.graph,
         props.layout
       )
+      const keptViewport = preserve ? preservedViewport : null
       let current: Runtime | null = null
       try {
         const renderer = (props.rendererFactory?.() ??
@@ -757,9 +770,7 @@ export const Graph = defineComponent({
           viewport:
             props.viewport !== undefined
               ? createViewport(props.viewport)
-              : preserve && preservedViewport !== null
-                ? preservedViewport
-                : createViewport(props.defaultViewport),
+              : (keptViewport ?? createViewport(props.defaultViewport)),
           theme: props.theme,
           interaction: highlightToInteractionRenderState(
             createHighlightState(props.highlight),
@@ -790,6 +801,13 @@ export const Graph = defineComponent({
         attachInput(next, surface)
         created.mount(surface)
         if (!next.active) return
+        if (
+          props.layout == null &&
+          props.viewport === undefined &&
+          props.defaultViewport === undefined &&
+          keptViewport === null
+        )
+          next.framing = frameInitialGraph(created, layoutOptions())
         attachItemList(next)
         engine.value = created
         emit('ready', exposed)

@@ -34,6 +34,47 @@ function positionById(
 }
 
 describe('force layout', () => {
+  it('offers room for labels without changing the default distances', () => {
+    expect(createForceLayout().options).toEqual(
+      createForceLayout({ spacing: 'compact' }).options
+    )
+    expect(createForceLayout().options).toMatchObject({
+      linkDistance: 80,
+      chargeStrength: -120,
+      collisionRadius: 0
+    })
+    expect(
+      createForceLayout({ spacing: 'labels', linkDistance: 140 }).options
+    ).toMatchObject({
+      linkDistance: 140,
+      chargeStrength: -320,
+      collisionRadius: 34
+    })
+    expect(() => createForceLayout({ spacing: 'wide' as never })).toThrow(
+      'spacing must be "compact" or "labels"'
+    )
+
+    const store = createGraphStore({
+      nodes: ['hub', 'a', 'b', 'c', 'd', 'e'].map((id) => ({ id })),
+      edges: ['a', 'b', 'c', 'd', 'e'].map((target) => ({
+        source: 'hub',
+        target
+      }))
+    })
+    const closest = (spacing: 'compact' | 'labels') => {
+      const { positions } = createForceLayout({ spacing }).run(store.snapshot())
+      return Math.min(
+        ...positions.flatMap((a, index) =>
+          positions
+            .slice(index + 1)
+            .map((b) => distance(a.position, b.position))
+        )
+      )
+    }
+    expect(closest('labels')).toBeGreaterThan(closest('compact'))
+    expect(closest('labels')).toBeGreaterThan(68)
+  })
+
   it('returns no positions and null bounds for an empty graph', () => {
     const store = createGraphStore({ nodes: [] })
     const layout = createForceLayout()

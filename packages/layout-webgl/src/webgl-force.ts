@@ -183,6 +183,7 @@ function baseOptions(options: WebGLForceLayoutOptions): ForceLayoutBaseOptions {
   return {
     iterations: options.iterations,
     center: options.center,
+    spacing: options.spacing,
     linkDistance: options.linkDistance,
     chargeStrength: options.chargeStrength,
     centerStrength: options.centerStrength,
