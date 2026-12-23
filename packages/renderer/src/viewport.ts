@@ -41,6 +41,32 @@ export interface FitBoundsOptions {
    * visible; `'clamp'` keeps `minZoom` and centers the clamped frame.
    */
   readonly belowMinZoom?: 'extend' | 'clamp'
+  /**
+   * Largest zoom the fit may choose, so that a few nodes do not fill the
+   * view. Users can still zoom in up to the viewport's own `maxZoom`.
+   */
+  readonly maxZoom?: number
+}
+
+/** Run a fit with a lower zoom ceiling, then restore the viewport's own. */
+function withFitCeiling(
+  viewport: ViewportState,
+  { maxZoom, ...options }: FitBoundsOptions,
+  fit: (viewport: ViewportState, options: FitBoundsOptions) => ViewportState
+): ViewportState {
+  if (maxZoom === undefined) return fit(viewport, options)
+  if (!Number.isFinite(maxZoom) || maxZoom <= 0)
+    throw new Error('Fit maxZoom must be finite and positive.')
+  const current = validateViewport(viewport)
+  const ceiling = Math.min(current.maxZoom, Math.max(current.minZoom, maxZoom))
+  const limited = setViewport(current, {
+    maxZoom: ceiling,
+    zoom: Math.min(current.zoom, ceiling)
+  })
+  const fitted = fit(limited, options)
+  return fitted === limited
+    ? viewport
+    : setViewport(fitted, { maxZoom: current.maxZoom })
 }
 
 export interface WorldRectangle {
@@ -60,6 +86,10 @@ export function fitWorldRectangle(
   rectangle: WorldRectangle,
   options: FitBoundsOptions = {}
 ): ViewportState {
+  if (options.maxZoom !== undefined)
+    return withFitCeiling(viewport, options, (limited, rest) =>
+      fitWorldRectangle(limited, rectangle, rest)
+    )
   const current = validateViewport(viewport)
   const bounds = rectangleBounds(rectangle)
   const padding = normalizePadding(options.padding)
@@ -355,6 +385,10 @@ export function fitBounds(
   bounds: GraphBounds | null,
   options: FitBoundsOptions = {}
 ): ViewportState {
+  if (options.maxZoom !== undefined && bounds !== null)
+    return withFitCeiling(viewport, options, (limited, rest) =>
+      fitBounds(limited, bounds, rest)
+    )
   const validViewport = validateViewport(viewport)
   const padding = normalizePadding(options.padding)
   validateAvailableArea(validViewport, padding)
@@ -409,6 +443,10 @@ export function fitSceneExtents(
   items: readonly SceneExtentItem[],
   options: FitBoundsOptions = {}
 ): ViewportState {
+  if (options.maxZoom !== undefined && items.length > 0)
+    return withFitCeiling(viewport, options, (limited, rest) =>
+      fitSceneExtents(limited, items, rest)
+    )
   const validViewport = validateViewport(viewport)
   const padding = normalizePadding(options.padding)
   validateAvailableArea(validViewport, padding)
@@ -490,6 +528,17 @@ export function fitMeasuredScene(
   panExtent?: WorldRectangle,
   affineGeometry?: AffineFitGeometry
 ): ViewportState {
+  if (options.maxZoom !== undefined)
+    return withFitCeiling(viewport, options, (limited, rest) =>
+      fitMeasuredScene(
+        limited,
+        rest,
+        measure,
+        origin,
+        panExtent,
+        affineGeometry
+      )
+    )
   const padding = normalizePadding(options.padding)
   validateAvailableArea(viewport, padding)
   fitZoomFloor(viewport, viewport.minZoom, options)

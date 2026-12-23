@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { Chrome, Source } from './Chrome'
 import { mountGraphCompanion } from './recipes/graph-companion'
 import source from './recipes/graph-companion?raw'
+import { ServiceMapWithList } from './recipes/react-graph-companion'
+import reactSource from './recipes/react-graph-companion?raw'
 
 export default {
   title: 'Interaction and filtering/Search and lists',
@@ -111,4 +113,19 @@ export const DistinguishConnections = {
 export const PageResults = {
   name: 'Page through a long result list',
   render: () => <CompanionStory large />
+}
+
+export const AddListInReact = {
+  name: 'Add an accessible list in React',
+  render: () => (
+    <Chrome>
+      <h1>Add an accessible list in React</h1>
+      <p>
+        Search the services and select one with the keyboard. The list and the
+        graph share one selection.
+      </p>
+      <ServiceMapWithList />
+      <Source source={reactSource} />
+    </Chrome>
+  )
 }

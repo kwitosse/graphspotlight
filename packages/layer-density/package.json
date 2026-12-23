@@ -28,7 +28,12 @@
   "keywords": [
     "graphspotlight",
     "graph",
-    "visualization",
-    "layer-density"
+    "graph-visualization",
+    "network-graph",
+    "node-link-diagram",
+    "canvas",
+    "typescript",
+    "layer",
+    "density"
   ]
 }

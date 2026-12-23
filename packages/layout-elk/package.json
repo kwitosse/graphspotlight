@@ -36,7 +36,12 @@
   "keywords": [
     "graphspotlight",
     "graph",
-    "visualization",
-    "layout-elk"
+    "graph-visualization",
+    "network-graph",
+    "node-link-diagram",
+    "canvas",
+    "typescript",
+    "layout",
+    "elk"
   ]
 }

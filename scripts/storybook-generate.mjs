@@ -467,6 +467,50 @@ targets.push({
     test: 'storybook:consumer:check#headless-formats'
   })
 })
+const automaticPlacement = claim({
+  id: 'automatic-placement--nodes-without-positions',
+  kind: 'recipe',
+  task: 'start',
+  title: 'Arrange nodes without positions',
+  description:
+    'Let the component place nodes that have no positions, or choose a layout.',
+  search:
+    'automatic layout initial placement missing position overlap stacked single node measureNodes startInitialLayout null',
+  test: 'automatic-placement.spec.ts'
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/automatic-placement.tsx',
+  verifyTypeEvidence: true,
+  story: automaticPlacement
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/initial-layout.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'automatic-placement--start-initial-layout',
+    kind: 'recipe',
+    task: 'start',
+    title: 'Arrange nodes in plain TypeScript',
+    description: 'Place nodes that have no positions without a UI framework.',
+    search: 'startInitialLayout vanilla engine automatic force layout stacked',
+    test: 'automatic-placement.spec.ts'
+  })
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/react-graph-companion.tsx',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'graph-companion--add-list-in-react',
+    kind: 'recipe',
+    task: 'explore',
+    title: 'Add an accessible list in React',
+    description:
+      'Give keyboard and screen reader users a searchable list next to the graph.',
+    search:
+      'GraphCompanion React accessibility keyboard screen reader list search selection',
+    test: 'automatic-placement.spec.ts'
+  })
+})
 const forceFallback = claim({
   id: 'force-fallback--gpu-node-budget',
   kind: 'recipe',

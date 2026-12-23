@@ -1,10 +1,21 @@
-# Core Package
+# @graphspotlight/core
 
-Package name: `@graphspotlight/core`
+The graph data model of GraphSpotlight: validation, snapshots, mutations and
+JSON. It has no DOM or rendering code, so it also runs in Node.js.
 
-Responsibility: graph data model types, raw graph validation, normalization,
-JSON interchange, business-record mapping, read selectors, snapshots,
-runtime collections, mutations, and graph events.
+[Website](https://graphspotlight.dev/) · [Docs](https://graphspotlight.dev/docs/) · [Examples](https://graphspotlight.dev/gallery/) · [GitHub](https://github.com/kwitosse/graphspotlight)
+
+## Install
+
+```sh
+npm install @graphspotlight/core@alpha
+```
+
+Using React? Start with
+[`@graphspotlight/react`](https://www.npmjs.com/package/@graphspotlight/react),
+which installs this package. This is a public alpha. APIs can change between releases, so pin the exact version.
+
+## API notes
 
 `compareGraphSnapshots(before, after)` compares independently retained source
 revisions without mutation. Semantic field changes and node-position changes

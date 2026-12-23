@@ -17,6 +17,7 @@ import {
   type GraphSvgExportOptions
 } from './svg-export.js'
 import {
+  defaultNodeLabelMinZoom,
   addWorldLabelFitZoomBreaks,
   resolveRenderLabelLayouts,
   estimateLabelTextMetrics,
@@ -2324,7 +2325,10 @@ function resolveLabelOptions(
 ): ResolvedAutomaticLabelOptions {
   return {
     ...options,
-    minZoom: finiteNonNegative(options?.minZoom, 0.65),
+    minZoom: finiteNonNegative(
+      options?.minZoom,
+      defaultNodeLabelMinZoom(options?.mode)
+    ),
     edgeMinZoom: finiteNonNegative(options?.edgeMinZoom, 1),
     collisionPadding: finiteNonNegative(options?.collisionPadding, 3),
     showEdgeLabels: options?.showEdgeLabels ?? true,

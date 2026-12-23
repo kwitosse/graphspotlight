@@ -45,7 +45,12 @@
   "keywords": [
     "graphspotlight",
     "graph",
-    "visualization",
-    "export-browser"
+    "graph-visualization",
+    "network-graph",
+    "node-link-diagram",
+    "canvas",
+    "typescript",
+    "export",
+    "browser"
   ]
 }

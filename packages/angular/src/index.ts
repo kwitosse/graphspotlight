@@ -12,7 +12,11 @@ import {
   viewChild
 } from '@angular/core'
 import type { GraphEvent, RawGraph } from '@graphspotlight/core'
-import { createGraphEngine, type GraphEngine } from '@graphspotlight/engine'
+import {
+  createGraphEngine,
+  startInitialLayout,
+  type GraphEngine
+} from '@graphspotlight/engine'
 import {
   attachGraphInput,
   createSelectionState,
@@ -39,8 +43,14 @@ import {
 })
 export class GraphComponent {
   readonly graph = input.required<RawGraph>()
-  /** Creates a layout owned by this mounted component. */
-  readonly createLayout = input<() => GraphLayout & { dispose?(): void }>()
+  /**
+   * Creates a layout owned by this mounted component. When omitted and no node
+   * has a position, a force layout arranges the graph. Pass `null` to leave
+   * placement to the application.
+   */
+  readonly createLayout = input<
+    (() => GraphLayout & { dispose?(): void }) | null
+  >()
   readonly ariaLabel = input('Graph')
 
   readonly ready = output<GraphEngine>()
@@ -125,8 +135,12 @@ export class GraphComponent {
             this.appliedGraph = graph
           }
           layout = createLayout?.()
-          if (layout) {
-            const job = engine.startLayout(layout, { fitToView: true })
+          const job = layout
+            ? engine.startLayout(layout, { fitToView: true })
+            : createLayout === undefined
+              ? startInitialLayout(engine)
+              : undefined
+          if (job) {
             cancel = job.cancel
             void job.finished.catch((error: unknown) => {
               if (active) this.error.emit(error)

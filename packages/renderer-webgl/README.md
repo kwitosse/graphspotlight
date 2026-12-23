@@ -1,7 +1,6 @@
 # @graphspotlight/renderer-webgl
 
-Optional WebGL2 backend for the existing `GraphRenderer` contract (GAP-R13,
-ADR 0074).
+Optional WebGL2 backend for the existing `GraphRenderer` contract.
 `CanvasGraphRenderer` stays the default; this package is an explicit opt-in.
 
 ```ts

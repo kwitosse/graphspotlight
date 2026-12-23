@@ -76,7 +76,7 @@ export function packageRepositoryMetadata(folder, repository) {
       url: `git+${url}.git`,
       directory: `packages/${folder}`
     },
-    homepage: `${url}#readme`,
+    homepage: 'https://graphspotlight.dev/',
     bugs: { url: `${url}/issues` }
   }
 }
@@ -87,6 +87,17 @@ export function packageMetadata(folder) {
     license: 'MIT',
     author: 'Graphora contributors',
     description: `GraphSpotlight: ${descriptions[folder] ?? `optional ${folder} package`}`,
-    keywords: ['graphspotlight', 'graph', 'visualization', folder]
+    keywords: [
+      ...new Set([
+        'graphspotlight',
+        'graph',
+        'graph-visualization',
+        'network-graph',
+        'node-link-diagram',
+        'canvas',
+        'typescript',
+        ...folder.split('-')
+      ])
+    ]
   }
 }

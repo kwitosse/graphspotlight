@@ -39,7 +39,8 @@ Omitting the mode applies automatic suppression to ordinary labels.
 Explicitly positioned labels with a screen offset, path anchor or layout center
 stay eligible at low zoom and may overlap earlier labels. Setting
 `mode: 'automatic'` also applies zoom and collision checks to those labels.
-`minZoom` applies to node labels and `edgeMinZoom` to edge labels.
+`minZoom` applies to node labels and `edgeMinZoom` to edge labels. The default
+`minZoom` is 0.35 when you omit the mode and 0.65 when you set one.
 `placement` also uses these thresholds. `all` ignores both thresholds and
 honors label and owner visibility and `showEdgeLabels`.
 

@@ -59,6 +59,24 @@ describe('Graph Vue binding', () => {
     expect(vuePackageInfo).toEqual({ name: '@graphspotlight/vue', area: 'vue' })
   })
 
+  it('arranges nodes without positions unless the layout is null', async () => {
+    const graph = { nodes: [{ id: 'a' }, { id: 'b' }] } as never
+    const automatic = mountGraph({ graph })
+    const manual = mountGraph({ graph, layout: null })
+    await flush()
+    await flush()
+    const positions = (mounted: typeof automatic) =>
+      mounted
+        .api()
+        .getEngine()!
+        .snapshot()
+        .nodes.map(({ position }) => position)
+    const [a, b] = positions(automatic)
+    expect(a).not.toBeNull()
+    expect(a).not.toEqual(b)
+    expect(positions(manual)).toEqual([null, null])
+  })
+
   it('loads a new graph prop into the same engine and reruns the layout', async () => {
     const run = vi.fn(async () => ({ positions: [], bounds: null }))
     const layout: GraphLayout<TestNodeData> = { name: 'spy', run }

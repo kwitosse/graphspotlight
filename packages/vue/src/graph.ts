@@ -13,6 +13,7 @@ import {
 import type { GraphEvent, GraphId, Point, RawGraph } from '@graphspotlight/core'
 import {
   createGraphEngine,
+  startInitialLayout,
   createGraphPositionMemory,
   type GraphEngine,
   type GraphEngineLayoutOptions,
@@ -208,7 +209,14 @@ const graphProps = {
     type: String as PropType<GraphUpdatePolicy>,
     default: 'relayout'
   },
-  layout: { type: Object as PropType<GraphLayout<any, any>> },
+  /**
+   * Positions the nodes. When omitted and no node has a position, a force
+   * layout arranges the graph. Pass `null` to leave placement to the app.
+   */
+  layout: {
+    type: Object as PropType<GraphLayout<any, any> | null>,
+    default: undefined
+  },
   layoutOptions: { type: Object as PropType<GraphEngineLayoutOptions> },
   fitToViewOnLayout: {
     type: [Boolean, Object] as PropType<boolean | FitBoundsOptions>,
@@ -281,7 +289,7 @@ export const Graph = defineComponent({
     let lastGraph: AnyGraph | null = null
     let preservedViewport: ViewportState | null = null
     let retiredSelection: SelectionState | null = null
-    let previousLayout: GraphLayout<unknown, unknown> | undefined
+    let previousLayout: GraphLayout<unknown, unknown> | null | undefined
     let unmounted = false
 
     const report = (error: unknown, current: Runtime | null) => {
@@ -296,9 +304,20 @@ export const Graph = defineComponent({
         : { ...props.layoutOptions, fitToView: props.fitToViewOnLayout }
 
     async function runPropsLayout(current: Runtime): Promise<void> {
-      if (props.layout === undefined) return
+      if (props.layout === null) return
       try {
-        await current.engine.runLayout(layoutOptions())
+        if (props.layout === undefined) {
+          const hostOwnsCamera =
+            props.viewport !== undefined || props.defaultViewport !== undefined
+          const job = startInitialLayout(current.engine, {
+            ...(hostOwnsCamera && { fitToView: false }),
+            ...layoutOptions()
+          })
+          if (job === undefined) return
+          await job.finished
+        } else {
+          await current.engine.runLayout(layoutOptions())
+        }
         if (!current.active) return
         positionMemory.capture(current.engine.snapshot())
       } catch (error) {
@@ -598,7 +617,7 @@ export const Graph = defineComponent({
         const created = createGraphEngine<unknown, unknown>({
           graph: preserve ? positionMemory.prepare(props.graph) : props.graph,
           renderer,
-          layout: props.layout,
+          layout: props.layout ?? undefined,
           viewport:
             props.viewport !== undefined
               ? createViewport(props.viewport)

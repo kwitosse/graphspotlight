@@ -1,25 +1,17 @@
 # @graphspotlight/svelte
 
-Experimental Canvas graph component for Svelte 5. The declared peer is
-`svelte` `^5.0.0`. The packed preview is checked with Svelte 5.59.2.
+Experimental Svelte component for interactive node-link graphs, drawn on
+Canvas. Built for Svelte 5.
 
-Put one tarball per package from a single GraphSpotlight preview in
-`graphspotlight-preview/` next to your Svelte app's `package.json`. Install the
-supplied files together. Your app's Svelte compiler processes the packaged
-`.svelte` component.
+[Website](https://graphspotlight.dev/) · [Docs](https://graphspotlight.dev/docs/) · [Examples](https://graphspotlight.dev/gallery/) · [GitHub](https://github.com/kwitosse/graphspotlight)
 
-Run this command from your app root in a POSIX shell. On systems without
-shell glob expansion, substitute the six exact filenames. Each pattern starts
-the version with a digit so the optional WebGL renderer stays out of the install.
+## Install
 
 ```sh
-npm install ./graphspotlight-preview/graphspotlight-svelte-[0-9]*.tgz \
-  ./graphspotlight-preview/graphspotlight-core-[0-9]*.tgz \
-  ./graphspotlight-preview/graphspotlight-engine-[0-9]*.tgz \
-  ./graphspotlight-preview/graphspotlight-interactions-[0-9]*.tgz \
-  ./graphspotlight-preview/graphspotlight-layouts-[0-9]*.tgz \
-  ./graphspotlight-preview/graphspotlight-renderer-[0-9]*.tgz
+npm install @graphspotlight/svelte@alpha @graphspotlight/core@alpha @graphspotlight/engine@alpha
 ```
+
+This is a public alpha. APIs can change between releases, so pin the exact version.
 
 ## Render a graph
 
@@ -73,8 +65,9 @@ nonzero width and height.
 ## Props, callbacks and lifecycle
 
 `graph` is a required `RawGraph` prop. Pass a new graph object for each
-replacement. Without a layout, supply node positions and the component fits
-the node centers to the view. The example uses the rendered bounds after
+replacement. Without a layout, the component
+arranges nodes that have no positions. If you supply positions, it fits the
+node centers to the view. The example uses the rendered bounds after
 mount and resize so the end nodes and labels stay visible. Allow more than
 48 px in each dimension for its 24 px padding on both sides. The listener
 ignores camera changes, so panning and zooming remain under user control.
@@ -98,7 +91,5 @@ detaches input handlers and destroys the engine. Treat the engine from
 
 The experimental binding can render a named container on the server. Canvas
 drawing starts when the component mounts in the browser. Plan to provide your
-own accessible item list and application controls. For the matching preview's
-provenance, see `revision.txt` or `candidate.json` supplied with the tarballs.
-The MIT license is included. The matching source checkout contains
-`examples/svelte/basic/` and `docs/concepts/svelte-angular.md`.
+own accessible item list and application controls. See the
+[Svelte and Angular guide](../../docs/concepts/svelte-angular.md).

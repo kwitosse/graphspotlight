@@ -2,6 +2,11 @@
 
 `attachGraphCompanion` adds labeled search, native lists, focus buttons and selection checkboxes beside a graph. Use it with a `createGraphExploration` controller so people can reach graph items without pointing at the Canvas.
 
+In React, render `<GraphCompanion view={view} />` and pass the view that
+`<Graph onReady>` supplies. It creates the controller, keeps one shared
+selection and calls `onSelectionChange`.
+<a href="/storybook/?path=/story/graph-companion--add-list-in-react" target="_self">Try the React list</a>.
+
 See how to wire source and interaction changes in the
 [exploration guide](./reusable-exploration.md).
 

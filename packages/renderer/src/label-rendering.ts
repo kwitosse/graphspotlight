@@ -136,6 +136,17 @@ function backgroundStrokeWidth(
   return Math.min(width, limit)
 }
 
+/**
+ * Zoom below which ordinary node labels hide. Without an explicit mode the
+ * collision check alone keeps labels sparse, so they stay readable in a graph
+ * that was zoomed out to fit.
+ */
+export function defaultNodeLabelMinZoom(
+  mode: RenderLabelLayoutOptions['mode']
+): number {
+  return mode === undefined ? 0.35 : 0.65
+}
+
 const NODE_LABEL_HALO = { minimum: 2, divisor: 5 }
 const EDGE_LABEL_HALO = { minimum: 3, divisor: 3 }
 const NODE_LABEL_GAP = { minimum: 5, fontScale: 0.4 }
@@ -563,7 +574,7 @@ export function resolveRenderLabelLayouts<NodeData, EdgeData>(
       snapshot.viewport.zoom >=
         (label.ownerType === 'edge'
           ? (options.edgeMinZoom ?? 1)
-          : (options.minZoom ?? 0.65)) ||
+          : (options.minZoom ?? defaultNodeLabelMinZoom(options.mode))) ||
       priorityOf(label) > 0 ||
       isAuthored(label)
     )

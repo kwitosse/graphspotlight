@@ -32,7 +32,12 @@
   "keywords": [
     "graphspotlight",
     "graph",
-    "visualization",
-    "adapter-graphml"
+    "graph-visualization",
+    "network-graph",
+    "node-link-diagram",
+    "canvas",
+    "typescript",
+    "adapter",
+    "graphml"
   ]
 }

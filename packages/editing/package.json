@@ -7,7 +7,11 @@
   "keywords": [
     "graphspotlight",
     "graph",
-    "visualization",
+    "graph-visualization",
+    "network-graph",
+    "node-link-diagram",
+    "canvas",
+    "typescript",
     "editing"
   ],
   "type": "module",

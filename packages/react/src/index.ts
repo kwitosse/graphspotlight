@@ -7,6 +7,9 @@ export type {
 export { GraphResultList } from './result-list.js'
 export type { GraphResultListProps } from './result-list.js'
 
+export { GraphCompanion } from './companion.js'
+export type { GraphCompanionProps } from './companion.js'
+
 export { createReactHtmlNodeLayer } from './html-nodes.js'
 export type {
   GraphHtmlReactRoot,
@@ -30,6 +33,7 @@ import {
   createGraphEngine,
   createGraphPositionMemory,
   enginePackageName,
+  startInitialLayout,
   type GraphEngine,
   type GraphEngineFitOptions,
   type GraphEngineLayoutOptions,
@@ -169,7 +173,12 @@ export type GraphContextMenuEvent<
 export interface GraphProps<NodeData = unknown, EdgeData = unknown> {
   readonly graph: RawGraph<NodeData, EdgeData>
   readonly graphUpdatePolicy?: GraphUpdatePolicy
-  readonly layout?: GraphLayout<NodeData, EdgeData>
+  /**
+   * Positions the nodes. When omitted and no node has a position, a force
+   * layout arranges the graph so that nodes do not stack at the origin.
+   * Pass `null` to leave placement to the application.
+   */
+  readonly layout?: GraphLayout<NodeData, EdgeData> | null
   readonly layoutOptions?: GraphEngineLayoutOptions
   readonly fitToViewOnLayout?: boolean | GraphEngineFitOptions
   readonly theme?: RenderThemeInput
@@ -322,7 +331,7 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
   } | null>(null)
   const preservedViewportRef = React.useRef<ViewportState | null>(null)
   const previousLayoutRef = React.useRef<
-    GraphLayout<NodeData, EdgeData> | undefined
+    GraphLayout<NodeData, EdgeData> | null | undefined
   >(undefined)
 
   if (positionMemoryRef.current === null) {
@@ -376,7 +385,7 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
     const engine = createGraphEngine({
       graph: initialGraph,
       renderer,
-      layout: props.layout,
+      layout: props.layout ?? undefined,
       viewport:
         props.viewport !== undefined
           ? createViewport(props.viewport)
@@ -820,12 +829,21 @@ async function runLayoutForProps<NodeData, EdgeData>(
   runtime: Runtime<NodeData, EdgeData>,
   props: GraphProps<NodeData, EdgeData>
 ): Promise<void> {
-  if (props.layout === undefined) {
-    return
-  }
+  if (props.layout === null) return
 
   try {
-    await runtime.engine.runLayout(layoutOptionsForProps(props))
+    if (props.layout === undefined) {
+      const hostOwnsCamera =
+        props.viewport !== undefined || props.defaultViewport !== undefined
+      const job = startInitialLayout(runtime.engine, {
+        ...(hostOwnsCamera && { fitToView: false }),
+        ...layoutOptionsForProps(props)
+      })
+      if (job === undefined) return
+      await job.finished
+    } else {
+      await runtime.engine.runLayout(layoutOptionsForProps(props))
+    }
     if (!runtime.active) return
     runtime.positionMemory.capture(runtime.engine.snapshot())
   } catch (error) {

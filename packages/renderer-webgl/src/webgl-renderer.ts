@@ -501,7 +501,10 @@ export function resolveLabelOptions(
       : value
   return {
     ...options,
-    minZoom: finite(options?.minZoom, 0.65),
+    // Omitted, the shared label layout picks the default for the mode.
+    ...(options?.minZoom === undefined
+      ? {}
+      : { minZoom: finite(options.minZoom, 0.65) }),
     edgeMinZoom: finite(options?.edgeMinZoom, 1),
     collisionPadding: finite(options?.collisionPadding, 3),
     showEdgeLabels: options?.showEdgeLabels ?? true

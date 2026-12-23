@@ -28,7 +28,12 @@
   "keywords": [
     "graphspotlight",
     "graph",
-    "visualization",
-    "layout-webgl"
+    "graph-visualization",
+    "network-graph",
+    "node-link-diagram",
+    "canvas",
+    "typescript",
+    "layout",
+    "webgl"
   ]
 }

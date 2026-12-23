@@ -1,24 +1,17 @@
 # @graphspotlight/angular
 
-Experimental Canvas graph component for Angular. The declared peer is
-`@angular/core` `^20.3.0`. The packed preview is checked with Angular 20.3.0.
+Experimental Angular component for interactive node-link graphs, drawn on
+Canvas. Built for Angular 20.3.
 
-Put one tarball per package from a single GraphSpotlight preview in
-`graphspotlight-preview/` next to your Angular app's `package.json`. Keep your
-app's Angular packages on matching versions and install the supplied files together.
+[Website](https://graphspotlight.dev/) · [Docs](https://graphspotlight.dev/docs/) · [Examples](https://graphspotlight.dev/gallery/) · [GitHub](https://github.com/kwitosse/graphspotlight)
 
-Run this command from your app root in a POSIX shell. On systems without
-shell glob expansion, substitute the six exact filenames. Each pattern starts
-the version with a digit so the optional WebGL renderer stays out of the install.
+## Install
 
 ```sh
-npm install ./graphspotlight-preview/graphspotlight-angular-[0-9]*.tgz \
-  ./graphspotlight-preview/graphspotlight-core-[0-9]*.tgz \
-  ./graphspotlight-preview/graphspotlight-engine-[0-9]*.tgz \
-  ./graphspotlight-preview/graphspotlight-interactions-[0-9]*.tgz \
-  ./graphspotlight-preview/graphspotlight-layouts-[0-9]*.tgz \
-  ./graphspotlight-preview/graphspotlight-renderer-[0-9]*.tgz
+npm install @graphspotlight/angular@alpha @graphspotlight/core@alpha @graphspotlight/engine@alpha
 ```
+
+This is a public alpha. APIs can change between releases, so pin the exact version.
 
 ## Render a graph
 
@@ -79,8 +72,9 @@ export class ServiceGraphComponent {
 ## Inputs, outputs and lifecycle
 
 `graph` is a required signal input. Pass a new `RawGraph` object for each
-replacement. Without a layout, supply node positions and the component fits
-the node centers to the view. The example uses the rendered bounds after
+replacement. Without a layout, the component
+arranges nodes that have no positions. If you supply positions, it fits the
+node centers to the view. The example uses the rendered bounds after
 mount and resize so the end nodes and labels stay visible. Allow more than
 48 px in each dimension for its 24 px padding on both sides. The listener
 ignores camera changes, so panning and zooming remain under user control.
@@ -103,7 +97,5 @@ detaches input handlers and destroys the engine. Treat the engine from `ready`
 as borrowed for that mount.
 
 This experimental binding renders the Canvas in the browser. Plan to provide
-your own accessible item list and application controls. For the matching
-preview's provenance, see `revision.txt` or `candidate.json` supplied with the
-tarballs. The MIT license is included. The matching source checkout contains
-`examples/angular/basic/` and `docs/concepts/svelte-angular.md`.
+your own accessible item list and application controls. See the
+[Svelte and Angular guide](../../docs/concepts/svelte-angular.md).

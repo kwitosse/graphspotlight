@@ -1,7 +1,6 @@
 # @graphspotlight/layout-webgl
 
-Optional GPU force layout (GAP-L13,
-ADR 0075).
+Optional GPU force layout.
 Same options and forces as `createForceLayout` from `@graphspotlight/layouts`,
 solved with WebGL2 float render targets.
 

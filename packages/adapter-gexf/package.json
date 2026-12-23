@@ -31,7 +31,12 @@
   "keywords": [
     "graphspotlight",
     "graph",
-    "visualization",
-    "adapter-gexf"
+    "graph-visualization",
+    "network-graph",
+    "node-link-diagram",
+    "canvas",
+    "typescript",
+    "adapter",
+    "gexf"
   ]
 }
