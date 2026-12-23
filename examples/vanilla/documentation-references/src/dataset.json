@@ -1,7 +1,7 @@
 {
   "provenance": {
     "repository": "https://github.com/kwitosse/graphspotlight",
-    "revision": "sha256:4c432b0eabd01fbfeb6e43bc8c21b7e0c9a929e31e17ccdaa18c5a403d6a52cc",
+    "revision": "sha256:3c12c834cb462a281772b2327c39225f3b5c241b9056fa0ad780558241f95f26",
     "visibility": "Public source repository.",
     "license": "MIT",
     "licensePath": "graph-library/LICENSE",
@@ -32,8 +32,8 @@
       "id": "graph-library/docs/concepts/accessibility-and-input.md",
       "title": "Accessibility and input",
       "category": "concepts",
-      "bytes": 13770,
-      "sha256": "2d6632b11c4d57e959d505bdd948a40115f259f3d33e7821c2eadf48f5a1837a",
+      "bytes": 13942,
+      "sha256": "26b42f4ae295c7e92c279a2635b3a9ea404a4d354f802fca7eac6402330c4a9d",
       "exclusions": {
         "external": 1,
         "unsupported": 0,
@@ -165,7 +165,7 @@
       "title": "Explore a dependency graph",
       "category": "guides",
       "bytes": 6185,
-      "sha256": "171486f8e884675d464c5d5a8ba829f8bf17a451a9dbf949bbd804ad424c0f13",
+      "sha256": "463b10ca31ec08a9d0abe81159abafeee6a7aa77a58d87bc6695e4a5c7ca87ea",
       "exclusions": {
         "external": 0,
         "unsupported": 2,
@@ -217,13 +217,13 @@
       "ordinal": 1
     },
     {
-      "id": "graph-library/docs/concepts/accessibility-and-input.md:75:1",
+      "id": "graph-library/docs/concepts/accessibility-and-input.md:77:1",
       "source": "graph-library/docs/concepts/accessibility-and-input.md",
       "target": "graph-library/docs/concepts/reusable-exploration.md",
       "label": "reusable exploration helpers",
       "destination": "reusable-exploration.md",
       "fragment": null,
-      "line": 75,
+      "line": 77,
       "ordinal": 1
     },
     {

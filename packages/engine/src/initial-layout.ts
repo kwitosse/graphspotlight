@@ -62,9 +62,7 @@ export function startInitialLayout<NodeData, EdgeData>(
     async run(input, context) {
       kernel ??= await import('./initial-layout-kernel.js')
       return kernel
-        .createFirstLayout<NodeData, EdgeData>(
-          engine.viewSnapshot().groups
-        )
+        .createFirstLayout<NodeData, EdgeData>(engine.viewSnapshot().groups)
         .run(input, context)
     }
   }
