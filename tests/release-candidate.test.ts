@@ -423,6 +423,12 @@ describe('release candidate rehearsal', () => {
         'Compare two graphs and preserve graph positions.'
       )
     ).not.toThrow()
+    const starters =
+      'https://stackblitz.com/github/kwitosse/graphspotlight/tree/main/examples/starters'
+    const guide = (link: string) => () =>
+      checkReleaseBoundary('package/GUIDE.md', `[Open the starter](${link})`)
+    expect(guide(`${starters}/react`)).not.toThrow()
+    expect(guide(`${starters}/private`)).toThrow('excluded release content')
   })
 
   it('links a validated directory to the pinned source tree', () => {

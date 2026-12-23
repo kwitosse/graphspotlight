@@ -281,6 +281,8 @@ for (const framework of ['vanilla', 'react']) {
             exact: true
           })
         ).toBeVisible()
+        // WebKit draws no frames for an iframe that is off screen.
+        await canvas.scrollIntoViewIfNeeded()
         await expect.poll(background).toEqual([248, 250, 255, 255])
 
         if (!touch) await gateway.focus()

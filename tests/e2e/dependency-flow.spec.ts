@@ -172,6 +172,9 @@ for (const adapter of ['vanilla', 'react'] as const)
       )
       await gateway.getByRole('button').click()
       await gateway.getByRole('checkbox').check()
+      await expect
+        .poll(async () => (await state(page)).selectedNodeIds)
+        .toEqual(['gateway'])
       const note = page.getByRole('textbox', {
         name: 'Private note for API gateway',
         exact: true

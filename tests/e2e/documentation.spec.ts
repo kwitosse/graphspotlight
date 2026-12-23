@@ -399,6 +399,8 @@ for (const kind of ['vanilla', 'react'] as const) {
       .frameLocator('.tutorial-preview iframe')
       .locator('canvas')
     await expect(canvas).toBeVisible()
+    // WebKit draws no frames for an iframe that is off screen.
+    await canvas.scrollIntoViewIfNeeded()
     await expect
       .poll(() =>
         canvas.evaluate((element: HTMLCanvasElement) => {
