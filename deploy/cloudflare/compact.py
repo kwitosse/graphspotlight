@@ -31,13 +31,13 @@ GETTING_STARTED = "docs/getting-started/index.html"
 INSTALL = "docs/getting-started/isolated-consumers.html"
 INSTALL_ANCHOR = "/" + INSTALL + "#run-the-starter-in-a-new-project"
 INSTALL_CHUNK = re.compile(r"docs/assets/getting-started_isolated-consumers\.md\.[A-Za-z0-9_-]{8}\.js")
-ALPHA_VERSION = b"0.1.0-alpha.1"
+ALPHA_VERSION = b"0.1.0-alpha.2"
 ALPHA_STATUS = b"GraphSpotlight is in public alpha. All 23 SDK packages are available on npm at"
 ALPHA_GETTING_STARTED = (b"All 23 SDK packages are available on npm as <code>" + ALPHA_VERSION
                          + b"</code>.")
 LEGACY_STATUS = (b"not yet published on npm", b"The complete SDK is not yet available on npm.")
 LEGACY_GETTING_STARTED = (b"not yet published on npm", b"The complete SDK is not yet available")
-ALPHA_STATUS_DIGEST = "7e44e897d304de0ee84b846a2eb2668b732ceb48c8fdd2952176d6d9801ee493"
+ALPHA_STATUS_DIGEST = "51cfd8b87778c20849aa9976e15afb0c198ed261147eae634ed87cd36caf7b42"
 SIGMA_CHANGELOG = "https://github.com/jacomyal/sigma.js/blob/main/CHANGELOG.md"
 CITATIONS = {
     "index": set(),

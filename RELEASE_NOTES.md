@@ -1,13 +1,15 @@
 # GraphSpotlight release notes
 
-The current npm alpha is `0.1.0-alpha.1`. All 23 SDK packages share this
+The current npm alpha is `0.1.0-alpha.2`. All 23 SDK packages share this
 version. Source-checkout manifests use `0.0.0` for
 workspace builds. See [project status](docs/project-status.md) and
 [release policy](docs/releases.md).
 
-## 0.1.0-alpha.2 (in preparation)
+## 0.1.0-alpha.2
 
-Not on npm yet.
+Published on December 23, 2026. All 23 packages carry an npm provenance
+attestation. Installing without a tag gives this version. The `alpha` tag stays on
+`0.1.0-alpha.1`.
 
 **Breaking and changed defaults**
 
@@ -86,7 +88,7 @@ version.
 **Known limitation:** Graphs that use the experimental
 `@graphspotlight/renderer-webgl` do not respond to pointer or wheel input in the
 framework components or with `attachGraphInput()`. The default Canvas renderer is
-not affected. `0.1.0-alpha.0` has the same limitation. A fix is planned for
+not affected. `0.1.0-alpha.0` has the same limitation. Fixed in
 `0.1.0-alpha.2`.
 
 ## Getting started and exploring dependencies
