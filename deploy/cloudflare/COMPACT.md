@@ -43,14 +43,14 @@ The operator-owned upstream filter must supply these additional inputs.
 ## npm alpha content
 
 Keep the same asset, archive and source filters for an alpha export. The
-checked package family is version `0.1.0-alpha.1`. Before pinning a new
+checked package family is version `0.1.0-alpha.2`. Before pinning a new
 export, use the release verification for all 23 exact versions, their
 `alpha` tags and the downloaded tarball checksums.
 
 Project the reviewed alpha status with `compact.public_status`. The
 getting-started page selects the matching checks. The public installer page
 and its single VitePress hydration file may contain the two reviewed
-Vanilla and React commands with `@alpha` or `@0.1.0-alpha.1`. The commands
+Vanilla and React commands with `@alpha` or `@0.1.0-alpha.2`. The commands
 stay in the checked assets. The scan exempts only those exact blocks.
 
 In the compact browser check, follow **Install the npm alpha** on Home and

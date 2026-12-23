@@ -32,7 +32,7 @@ Compare app-owned investigation views, WebGL exploration, grouping and distribut
 | [React Flow](./react-flow.md)         | Editing node-based flows in React, with ports, interactive React components inside nodes and an external layout library. |
 
 GraphSpotlight’s library code is public under the MIT license. All 23 packages
-are available on npm as `0.1.0-alpha.1`.
+are available on npm as `0.1.0-alpha.2`.
 [Install the npm alpha](../getting-started/isolated-consumers.md#run-the-starter-in-a-new-project).
 Integration still requires engineering time for data access, domain rules,
 accessibility, application UI and SDK upgrades.
