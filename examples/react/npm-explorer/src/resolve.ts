@@ -178,14 +178,13 @@ export async function pick(
   const exact = valid(range)
   if (exact) return exact
   // The newest release fits most of the time, and it is a small answer. The
-  // list of all versions can have several megabytes.
-  const latest = await registry.manifest(name, 'latest').catch((error) => {
-    if (orMissing(error) === null) return null
-    throw error
-  })
+  // list of all versions can have several megabytes. A package without a newest
+  // release is not on npm. Browsers cannot read the 404 for its list, which
+  // would look like a lost connection.
+  const latest = await registry.manifest(name, 'latest')
   if (validRange(range) === null)
     return (await registry.manifest(name, range)).version
-  if (latest && !latest.deprecated && satisfies(latest.version, range))
+  if (!latest.deprecated && satisfies(latest.version, range))
     return latest.version
   const fitting = (await registry.versions(name))
     .filter(({ version }) => satisfies(version, range))

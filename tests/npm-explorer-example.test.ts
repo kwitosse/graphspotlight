@@ -151,6 +151,14 @@ describe('npm explorer: versions', () => {
     })
   })
 
+  it('asks only once for a package that is not on npm', async () => {
+    const { registry, paths } = fakeNpm({})
+    await expect(
+      pick(registry, '@corp/secret', '^1.0.0')
+    ).rejects.toMatchObject({ kind: 'missing' })
+    expect(paths).toEqual(['@corp/secret@latest'])
+  })
+
   it('reuses versions, follows cycles, aliases and peers, and keeps gaps', async () => {
     const { registry } = fakeNpm({
       app: {
