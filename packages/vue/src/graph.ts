@@ -1114,8 +1114,9 @@ export const Graph = defineComponent({
         ref: host,
         role: props.itemList === false ? 'img' : 'group',
         'aria-label': props.ariaLabel,
-        // The item list is the tab stop. focus() still reaches the graph.
-        tabindex: props.itemList === false ? 0 : -1,
+        // The item list is the tab stop. Apps with their own keys on the graph
+        // pass `tabindex="0"`. focus() reaches the graph in every case.
+        tabindex: -1,
         style: {
           touchAction:
             policy.touch && policy.touchOwnership === 'graph' ? 'none' : 'auto'

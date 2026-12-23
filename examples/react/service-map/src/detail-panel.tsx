@@ -158,7 +158,8 @@ function Overview({ map, metrics, origin, window, onSelect }: Props) {
           <h2>Most failures start at {source.name}</h2>
           <p>
             In {origin.count} of {origin.failed} failed traces, it is the last
-            failed step. The services that called it fail as a result.
+            step that failed. Look here first. The traces alone do not prove the
+            cause.
           </p>
           <button
             className="button"

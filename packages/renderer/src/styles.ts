@@ -628,8 +628,10 @@ function nodeInteractionOverlays(
       : undefined,
     highlighted ? styles.highlight.node : undefined,
     interaction.hoveredNodeId === input.id ? styles.hover.node : undefined,
-    interaction.focusedNodeId === input.id ? styles.focus.node : undefined,
     selected ? styles.selection.node : undefined,
+    interaction.focusedNodeId === input.id
+      ? focusOverlay(styles.focus.node, selected && styles.selection.node)
+      : undefined,
     interaction.draggingNodeId === input.id ? styles.drag.node : undefined
   ]
 }
@@ -662,9 +664,24 @@ function edgeInteractionOverlays(
       : undefined,
     highlighted ? styles.highlight.edge : undefined,
     interaction.hoveredEdgeId === input.id ? styles.hover.edge : undefined,
-    interaction.focusedEdgeId === input.id ? styles.focus.edge : undefined,
-    selected ? styles.selection.edge : undefined
+    selected ? styles.selection.edge : undefined,
+    interaction.focusedEdgeId === input.id
+      ? focusOverlay(styles.focus.edge, selected && styles.selection.edge)
+      : undefined
   ]
+}
+
+/**
+ * Focus wins over selection, so keyboard users always see where they are. The
+ * stroke of a selected item grows by the selection stroke, so they also see
+ * that Space selected it.
+ */
+function focusOverlay<Style extends { readonly strokeWidth?: number }>(
+  focus: Style | undefined,
+  selection: Style | false | undefined
+): Style | undefined {
+  if (!selection || !focus?.strokeWidth || !selection.strokeWidth) return focus
+  return { ...focus, strokeWidth: focus.strokeWidth + selection.strokeWidth }
 }
 
 function labelInteractionOverlays(

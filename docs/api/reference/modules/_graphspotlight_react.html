@@ -40,7 +40,8 @@ records.</li>
 <p><code>&lt;Graph&gt;</code> contains a visually hidden list of its nodes and edges. It is one tab
 stop: arrow keys move the focus on the Canvas, Space and Enter select, and Shift
 with an arrow key moves a node. Translate its texts with <code>itemList</code>, or pass
-<code>itemList={false}</code> if your app has its own keyboard access. See
+<code>itemList={false}</code> if your app has its own keyboard access, and <code>tabIndex={0}</code> if
+its keys work while the graph has the focus. See
 <a href="../media/accessibility-and-input.md#built-in-item-list">the built-in item list</a>.</p>
 <h2 id="add-a-visible-searchable-list" class="tsd-anchor-link">Add a visible, searchable list<a href="#add-a-visible-searchable-list" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h2>
 <p>For large graphs, <code>GraphCompanion</code> adds a list with search beside the graph. Both

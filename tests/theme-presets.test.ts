@@ -94,11 +94,20 @@ describe('renderer theme presets', () => {
         [
           {
             ...highlight,
-            focusedNodeId: 'a',
             selectedNodeIds: ['a'],
             selectedEdgeIds: ['ab']
           },
           '#7c3aed'
+        ],
+        [
+          {
+            ...highlight,
+            focusedNodeId: 'a',
+            focusedEdgeId: 'ab',
+            selectedNodeIds: ['a'],
+            selectedEdgeIds: ['ab']
+          },
+          '#ad680e'
         ]
       ] as const
       for (const [state, stroke] of cases) {

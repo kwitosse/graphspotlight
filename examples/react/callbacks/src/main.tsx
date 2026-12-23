@@ -120,6 +120,7 @@ function App(): React.ReactElement {
             }}
             // This demo binds its own keys to the graph.
             itemList={false}
+            tabIndex={0}
             onCanvasClick={() => {
               setStatus('Selection cleared')
             }}
