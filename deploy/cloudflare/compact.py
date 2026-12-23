@@ -19,6 +19,7 @@ IDEAS = REPOSITORY + "/discussions/categories/ideas"
 STARTERS = {f"https://stackblitz.com/github/kwitosse/graphspotlight/tree/main/examples/starters/{name}"
             for name in ("react", "vanilla")}
 CONTRIBUTING = "docs/contributing.html"
+ROADMAP = "docs/roadmap.html"
 MIGRATIONS = "docs/migrations/index.html"
 FEED = "blog/feed.xml"
 AGENT_GUIDE = "llms-full.txt"
@@ -118,7 +119,7 @@ POSTS = {
 BLOG = {"blog/index.html": set(), **{f"blog/{slug}/index.html": urls for slug, urls in POSTS.items()}}
 COMPARE = {f"docs/compare/{slug}.html": urls for slug, urls in CITATIONS.items()}
 REQUIRED = {
-    *SHOWCASES, EXAMPLES, *COMPARE, *BLOG, CONTRIBUTING, MIGRATIONS, GUIDE, STATUS, "docs/index.html",
+    *SHOWCASES, EXAMPLES, *COMPARE, *BLOG, CONTRIBUTING, ROADMAP, MIGRATIONS, GUIDE, STATUS, "docs/index.html",
     GETTING_STARTED,
     *(route + "index.html" for route, _, _ in CARDS),
     *("docs/" + guide.split("#")[0] for _, _, guide in CARDS),
@@ -135,6 +136,7 @@ EXTERNAL = {
             "/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22help%20wanted%22",
             "/blob/main/CONTRIBUTING.md", "/issues/new/choose", "/security/policy")),
     },
+    ROADMAP: {IDEAS, REPOSITORY + "/issues/384"},
     MIGRATIONS: {REPOSITORY + "/tree/main/examples/migrations"},
     GETTING_STARTED: STARTERS,
     INSTALL: STARTERS | {

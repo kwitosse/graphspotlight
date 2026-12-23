@@ -24,12 +24,15 @@ LAUNCH_HEADERS = b"""/*
 /:directory/*
   X-Robots-Tag: noindex, nofollow
 """
-BLOG_HEADERS = b"""
+FOLDER_HEADERS = b"""
 /blog/*
   ! X-Robots-Tag
 
 /blog/demos/*
   X-Robots-Tag: noindex, nofollow
+
+/docs/migrations/*
+  ! X-Robots-Tag
 """
 CONTROLS = {"_headers", "_redirects", "sitemap.xml"}
 
@@ -147,6 +150,18 @@ ALPHA_PAGES = {
         PAGES["index.html"][0],
         "Install the GraphSpotlight npm alpha or try interactive TypeScript and React examples for Canvas dependency maps and network exploration.",
     ),
+    "react/npm-explorer/index.html": (
+        "npm Dependency Explorer: See What a Package Installs | GraphSpotlight",
+        "Type an npm package to see everything it installs, why each package is there, how much it adds, and which ones are deprecated or installed twice.",
+    ),
+    "docs/guides/npm-explorer.html": (
+        "Build an npm Dependency Explorer in React | GraphSpotlight",
+        "See how a React example resolves npm packages in the browser and draws them as an interactive graph with paths, sizes and duplicate versions.",
+    ),
+    compact.ROADMAP: (
+        "Roadmap: What Comes Next | GraphSpotlight",
+        "See what we are building for the next GraphSpotlight alpha, what comes later and which ideas you can vote for.",
+    ),
     compact.GETTING_STARTED: (
         PAGES[compact.GETTING_STARTED][0],
         f"Install GraphSpotlight {compact.ALPHA_VERSION.decode()} from npm and build your first Canvas network graph with TypeScript or React.",
@@ -201,12 +216,13 @@ def redirects():
 def launch_controls():
     urls = sorted(url_path(name) for name in PAGES)
     aliases = redirects()
-    # One rule covers the whole blog: Cloudflare reads at most 100 header rules.
-    exceptions = sorted(route for route in (set(urls) | aliases.keys()) - {"/"} if not route.startswith("/blog/"))
+    # One rule covers each folder in which every page is approved: Cloudflare reads at most 100 header rules.
+    exceptions = sorted(route for route in (set(urls) | aliases.keys()) - {"/"}
+                        if not route.startswith(("/blog/", "/docs/migrations/")))
     return {
         "_headers": LAUNCH_HEADERS + "".join(
             f"\n{url}\n  ! X-Robots-Tag\n" for url in exceptions
-        ).encode() + BLOG_HEADERS,
+        ).encode() + FOLDER_HEADERS,
         "_redirects": "".join(f"{alias} {target} 301\n" for alias, target in aliases.items()).encode(),
         "robots.txt": f"User-agent: *\nDisallow:\nSitemap: {ORIGIN}/sitemap.xml\n".encode(),
         "sitemap.xml": (
