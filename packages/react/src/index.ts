@@ -1190,12 +1190,20 @@ async function rearrangeAround<NodeData, EdgeData>(
           .nodes.find(({ key }) => key === String(nodeId))?.position
       : undefined
   const before = place()
+  const camera = runtime.engine.getViewport()
   cancelLayoutForProps(runtime)
   if (!before) return runLayoutForProps(runtime, props)
   await runLayoutForProps(runtime, { ...props, fitToViewOnLayout: false })
   const after = place()
   if (!after || (after.x === before.x && after.y === before.y)) return
-  const { center } = runtime.engine.getViewport()
+  const { center, zoom } = runtime.engine.getViewport()
+  // The app or a person moved the camera during the layout. That move wins.
+  if (
+    zoom !== camera.zoom ||
+    center.x !== camera.center.x ||
+    center.y !== camera.center.y
+  )
+    return
   const viewport = runtime.engine.setViewport({
     center: {
       x: center.x + after.x - before.x,
