@@ -16,6 +16,7 @@ import {
   startInitialLayout,
   createGraphPositionMemory,
   type GraphEngine,
+  type GraphEngineFitOptions,
   type GraphEngineLayoutOptions,
   type GraphEngineLayoutRun,
   type GraphPositionMemory
@@ -120,7 +121,7 @@ export interface GraphExpose<N = unknown, E = unknown> {
   getEngine(): GraphEngine<N, E> | null
   getViewport(): ViewportState | null
   setViewport(viewport: ViewportPartial): ViewportState | null
-  fitToView(options?: FitBoundsOptions): ViewportState | null
+  fitToView(options?: GraphEngineFitOptions): ViewportState | null
   runLayout(
     options?: GraphEngineLayoutOptions
   ): Promise<GraphEngineLayoutRun | null>
@@ -219,7 +220,7 @@ const graphProps = {
   },
   layoutOptions: { type: Object as PropType<GraphEngineLayoutOptions> },
   fitToViewOnLayout: {
-    type: [Boolean, Object] as PropType<boolean | FitBoundsOptions>,
+    type: [Boolean, Object] as PropType<boolean | GraphEngineFitOptions>,
     default: undefined
   },
   theme: { type: Object as PropType<RenderThemeInput> },
@@ -681,9 +682,16 @@ export const Graph = defineComponent({
       fitToView(options) {
         if (runtime === null) return null
         const current = runtime.engine
-        const next = current.setViewport(
-          fitBounds(current.getViewport(), current.snapshot().bounds, options)
-        )
+        const next =
+          options?.extent === 'rendered'
+            ? current.fitToView(options)
+            : current.setViewport(
+                fitBounds(
+                  current.getViewport(),
+                  current.snapshot().bounds,
+                  options
+                )
+              )
         emit('viewportChange', next)
         return next
       },

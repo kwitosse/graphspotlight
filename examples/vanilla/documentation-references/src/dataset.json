@@ -1,7 +1,7 @@
 {
   "provenance": {
     "repository": "https://github.com/kwitosse/graphspotlight",
-    "revision": "sha256:ced200cf86ed28887aafd716de1383dd768a1070f8f863c4f434753ebca52e32",
+    "revision": "sha256:82d0e7d64ba79ac7457b225da550cb63809c29a3e0768a0da14fa24334347965",
     "visibility": "Public source repository.",
     "license": "MIT",
     "licensePath": "graph-library/LICENSE",
@@ -32,8 +32,8 @@
       "id": "graph-library/docs/concepts/accessibility-and-input.md",
       "title": "Accessibility and input",
       "category": "concepts",
-      "bytes": 10544,
-      "sha256": "bb1de08bb55f4d04df5765a38a2b681b445d2676c95ad354f27e9674358294dc",
+      "bytes": 10525,
+      "sha256": "37327b6799378e3258594ec601f8632e782d31274c251a3e1f06fec9fbf7fdd2",
       "exclusions": {
         "external": 1,
         "unsupported": 0,
@@ -92,8 +92,8 @@
       "id": "graph-library/docs/concepts/reusable-exploration.md",
       "title": "Search, focus and selection",
       "category": "concepts",
-      "bytes": 15291,
-      "sha256": "1267492f92e0f624cc2df3ac31e1eebe71ccdc0fe0d72e46ea0d909345d8707d",
+      "bytes": 15290,
+      "sha256": "49739f815770ca095857840b1ab24b9ee7912d999027627796186fee35520a84",
       "exclusions": {
         "external": 0,
         "unsupported": 1,
@@ -164,8 +164,8 @@
       "id": "graph-library/docs/guides/dependency-explorer.md",
       "title": "Explore a dependency graph",
       "category": "guides",
-      "bytes": 6288,
-      "sha256": "d1af37523868ffa933eef6cddd2a2276e9e5167894a9d9dbd7edd23f1d96ede0",
+      "bytes": 6188,
+      "sha256": "b5b10a6e1f02da176f79ca3b506bb05444e08dbecade65431b5a159ab8d0bc98",
       "exclusions": {
         "external": 0,
         "unsupported": 2,

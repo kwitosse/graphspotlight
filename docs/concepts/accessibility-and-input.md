@@ -145,7 +145,7 @@ their versions, plus what you saw or heard.
 
 ## Minimap
 
-Future minimap work should provide an accessible label and should not be the
+Give a minimap an accessible label and do not make it the
 only way to navigate the graph. Keyboard and screen-reader alternatives should
 exist through app-owned controls or companion UI.
 

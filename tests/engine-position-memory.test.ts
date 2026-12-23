@@ -67,7 +67,7 @@ describe('graph position memory', () => {
       createGraphStore({
         nodes: [
           { id: 'hub', position: { x: 0, y: 0 } },
-          { id: 'near', position: { x: 50, y: 0 } }
+          { id: 'near', position: { x: 72, y: 0 } }
         ]
       }).snapshot()
     )
@@ -86,11 +86,11 @@ describe('graph position memory', () => {
       for (const other of points.slice(index + 1))
         expect(
           Math.hypot(point.x - other.x, point.y - other.y)
-        ).toBeGreaterThanOrEqual(42)
+        ).toBeGreaterThanOrEqual(64)
     })
     expect(points.slice(0, 2)).toEqual([
       { x: 0, y: 0 },
-      { x: 50, y: 0 }
+      { x: 72, y: 0 }
     ])
   })
 
