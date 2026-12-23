@@ -201,9 +201,11 @@ async function createRenderer(source, images) {
     html: false,
     linkify: false,
     attrs: { disable: true },
-    emoji: { defs: {}, shortcuts: {} },
     theme: { light: 'github-light', dark: 'github-dark' }
   })
+  // Without any emoji defined, the rule matches empty text and prints
+  // "undefined" in front of a paragraph that starts with bold text.
+  md.core.ruler.disable('emoji')
   const highlightFence = md.renderer.rules.fence
   md.renderer.rules.fence = (tokens, index, options, env, self) => {
     const { info, content } = tokens[index]

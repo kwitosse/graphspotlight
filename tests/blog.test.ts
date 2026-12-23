@@ -37,6 +37,10 @@ const value = 1 // note
 { "src": "/blog/demos/tiny/index.html", "title": "A tiny demo", "height": 320 }
 \`\`\`
 
+**Bold** starts this paragraph and :smile: stays text.
+
+- **Bold** starts this item
+
 [Docs](/docs/index.html)
 `
 
@@ -105,6 +109,9 @@ it('renders a post with the shared shell, figures, code, tables and demos', asyn
   expect(html).not.toMatch(/<p><figure|<p>\s*<\/p>/)
   expect(html).toContain('<div class="post-code-head"><span>App.tsx</span>')
   expect(html).toMatch(/data-copy hidden/)
+  expect(html).toContain('<p><strong>Bold</strong> starts this paragraph')
+  expect(html).toContain(':smile: stays text')
+  expect(html).not.toContain('undefined')
   expect(html).toMatch(/class="post-table"[^>]*tabindex="0"><table>/)
   expect(html).toMatch(
     /<iframe src="\/blog\/demos\/tiny\/index\.html" title="A tiny demo" height="320" loading="lazy">/
