@@ -84,3 +84,32 @@ test('service map follows the site appearance and fits a phone', async ({
   ).toBeLessThanOrEqual(390)
   expect(errors).toEqual([])
 })
+
+test('time windows keep their labels and bars inside at every width', async ({
+  page
+}) => {
+  await page.goto('/react/service-map/')
+  await expect(page.locator('.window')).toHaveCount(6)
+  for (const width of [320, 390, 600, 768, 960, 961, 1100, 1280, 1366, 1440]) {
+    await page.setViewportSize({ width, height: 900 })
+    const outside = await page.locator('.window').evaluateAll((windows) =>
+      windows.flatMap((window) => {
+        const right = window.getBoundingClientRect().right
+        return [...window.querySelectorAll('span')]
+          .filter((item) => {
+            const range = document.createRange()
+            range.selectNodeContents(item)
+            return (
+              Math.max(
+                item.getBoundingClientRect().right,
+                range.getBoundingClientRect().right
+              ) >
+              right + 0.5
+            )
+          })
+          .map((item) => item.textContent || item.className)
+      })
+    )
+    expect(outside, `at ${width}px`).toEqual([])
+  }
+})

@@ -118,7 +118,7 @@ export function App() {
           <p>
             {source.name} · {map.traces.length.toLocaleString('en')}{' '}
             OpenTelemetry traces
-            {map === sampleMap && ', synthetic data'}
+            {map === sampleMap && ', synthetic data'}, times in UTC
           </p>
         </div>
         <div className="actions">

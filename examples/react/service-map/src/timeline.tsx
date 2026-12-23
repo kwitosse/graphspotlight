@@ -64,10 +64,7 @@ export function Timeline({ traces, windows, current, onChange }: Props) {
               </span>
             ))}
           </span>
-          <span className="window-time">
-            {time(window.start)}
-            {index === 0 && <span> UTC</span>}
-          </span>
+          <span className="window-time">{time(window.start)}</span>
           <span className={failed > 0 ? 'window-failed' : 'window-ok'}>
             {total === 0 ? 'No traces' : `${percent(failed / total)} failed`}
           </span>
