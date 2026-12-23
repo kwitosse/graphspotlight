@@ -1,0 +1,138 @@
+[
+  {
+    "id": "node-charts--compare-stations",
+    "file": "BikeStations",
+    "task": "visuals",
+    "title": "Show charts inside nodes",
+    "description": "Draw a ring or bar chart in every node to compare places in a network.",
+    "search": "donut ring bar microchart sparkline custom canvas node visual bike stations"
+  },
+  {
+    "id": "status-badges--open-problems",
+    "file": "StatusBadges",
+    "task": "visuals",
+    "title": "Put status badges on nodes",
+    "description": "Put a problem count on a node and open its details with a click.",
+    "search": "node badge button notification count alert HTML layer addLayer Knoten Badge"
+  },
+  {
+    "id": "node-pulse--show-activity",
+    "file": "LivePulse",
+    "task": "visuals",
+    "title": "Make a node pulse when it reports",
+    "description": "Let rings grow out of a node whenever a live message arrives.",
+    "search": "pulse flash ping signal animation live event realtime sensor HTML layer"
+  },
+  {
+    "id": "photo-nodes--meet-the-team",
+    "file": "Portraits",
+    "task": "visuals",
+    "title": "Use photos as nodes",
+    "description": "Show round portraits with a colored frame for the team.",
+    "search": "image avatar picture photo circle crop createCanvasImageCache node"
+  },
+  {
+    "id": "node-notes--pin-notes",
+    "file": "StickyNotes",
+    "task": "visuals",
+    "title": "Pin notes to nodes",
+    "description": "Attach sticky notes that follow their node while it moves.",
+    "search": "annotation comment sticky note callout overlay HTML layer worldToScreen"
+  },
+  {
+    "id": "edge-styles--read-relations",
+    "file": "LineStyles",
+    "task": "visuals",
+    "title": "Tell relations apart by line style",
+    "description": "Use color, dashes, width and markers to show different relations.",
+    "search": "edge style dashed dotted arrowhead marker strokeDash startMarker endMarker color width"
+  },
+  {
+    "id": "animated-flow--show-movement",
+    "file": "EnergyFlow",
+    "task": "visuals",
+    "title": "Animate what flows along edges",
+    "description": "Send moving dots along the edges to show direction and activity.",
+    "search": "animated edge flow particles moving dots direction setEdgeFlow energy"
+  },
+  {
+    "id": "sankey-diagram--follow-the-money",
+    "file": "MoneyFlow",
+    "task": "visuals",
+    "title": "Draw a Sankey diagram",
+    "description": "Draw bands that are as thick as the amounts they carry.",
+    "search": "sankey flow band proportional width budget money custom edge visual"
+  },
+  {
+    "id": "line-jumps--untangle-cables",
+    "file": "LineJumps",
+    "task": "visuals",
+    "title": "Make crossing lines easy to follow",
+    "description": "Draw small bridges where one line crosses another.",
+    "search": "edge crossing jump bridge hop line overlap setEdgeCrossings"
+  },
+  {
+    "id": "shared-lines--draw-org-chart",
+    "file": "OrgLines",
+    "task": "visuals",
+    "title": "Join edges into shared lines",
+    "description": "Route edges at right angles so that they share one trunk, as in an org chart.",
+    "search": "orthogonal trunk bus org chart right angle elbow connector edgeRoutes polyline"
+  },
+  {
+    "id": "edge-text-direction--follow-trails",
+    "file": "TrailLabels",
+    "task": "visuals",
+    "title": "Write labels along the edges",
+    "description": "Turn edge labels so that the text follows its line.",
+    "search": "edge label rotation along path text orientation rotate"
+  },
+  {
+    "id": "detail-by-zoom--zoom-into-map",
+    "file": "ZoomDetail",
+    "task": "visuals",
+    "title": "Show more detail when zooming in",
+    "description": "Start with short labels and add facts as the reader comes closer.",
+    "search": "semantic zoom level of detail label LOD onViewportChange"
+  },
+  {
+    "id": "data-styles--compare-countries",
+    "file": "DataStyles",
+    "task": "visuals",
+    "title": "Color and size nodes by their data",
+    "description": "Set color and size from each record with one style rule.",
+    "search": "data driven style rules styleRules appearance custom styles color scale size by value encoding"
+  },
+  {
+    "id": "shape-kinds--read-recipe",
+    "file": "ShapeKinds",
+    "task": "visuals",
+    "title": "Give each kind of node a shape",
+    "description": "Use circles, squares, rounded boxes and diamonds to tell kinds apart.",
+    "search": "node shapes circle square rounded rect diamond flowchart"
+  },
+  {
+    "id": "html-cards--plan-move",
+    "file": "TaskCards",
+    "task": "visuals",
+    "title": "Use HTML cards as nodes",
+    "description": "Show your own React components as nodes, with working inputs.",
+    "search": "HTML-Knoten html nodes react components cards createReactHtmlNodeLayer custom node"
+  },
+  {
+    "id": "edge-bundles--calm-map",
+    "file": "FlightBundles",
+    "task": "visuals",
+    "title": "Bundle edges that go the same way",
+    "description": "Join many lines between the same places into a few streams.",
+    "search": "edge bundling createEdgeBundlingRenderer setEdgeBundling hairball flights"
+  },
+  {
+    "id": "pipe-routing--keep-clear",
+    "file": "GardenPipes",
+    "task": "visuals",
+    "title": "Route edges around obstacles",
+    "description": "Lead lines around everything in between, also after a drag.",
+    "search": "obstacle routing createObstacleRouter avoid nodes orthogonal edgeRoutes"
+  }
+]

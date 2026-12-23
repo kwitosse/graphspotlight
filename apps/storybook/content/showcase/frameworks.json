@@ -1,0 +1,18 @@
+[
+  {
+    "id": "graph-events--react-to-clicks",
+    "file": "GraphEvents",
+    "task": "integration",
+    "title": "React to clicks and hovers",
+    "description": "Use what people point at and click in the graph to update the rest of your page.",
+    "search": "event callback onNodeClick onHoverChange listen state react"
+  },
+  {
+    "id": "large-graph--draw-thousands-of-nodes",
+    "file": "LargeGraph",
+    "task": "scale",
+    "title": "Draw thousands of nodes with WebGL",
+    "description": "The graphics card draws the graph, so zooming and moving stay smooth.",
+    "search": "large graph performance gpu webgl renderer big many nodes"
+  }
+]

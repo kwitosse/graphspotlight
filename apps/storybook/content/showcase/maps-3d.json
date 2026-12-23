@@ -1,0 +1,18 @@
+[
+  {
+    "id": "molecule-3d--turn-molecule",
+    "file": "Molecule3D",
+    "task": "visuals",
+    "title": "Turn a molecule in 3D",
+    "description": "Place atoms by their real coordinates, turn the molecule and click an atom.",
+    "search": "3d three dimensional xyz coordinates orbit camera perspective createSpatialRenderer selection"
+  },
+  {
+    "id": "building-floors--stack-floors",
+    "file": "BuildingFloors",
+    "task": "explore",
+    "title": "Stack a building floor by floor",
+    "description": "Show the rooms of a hospital on three levels with the lift between them.",
+    "search": "3d layers floor plan levels storeys SpatialGraphView highlight"
+  }
+]

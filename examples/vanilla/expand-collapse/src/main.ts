@@ -12,11 +12,18 @@ import {
 } from '@graphspotlight/renderer'
 import { observeDemoFit } from '../../../shared/demo-fit'
 import { DemoShellRenderer } from '../../../shared/demo-shell.js'
+import '../../../shared/plain-frame.css'
 import './style.css'
 
 const container = document.querySelector<HTMLDivElement>('#graph')!
 const status = document.querySelector<HTMLOutputElement>('#status')!
 const buttons = document.querySelectorAll<HTMLButtonElement>('[data-group]')
+// The Storybook frame is wide, so the same services spread out there.
+const wide =
+  document.documentElement.dataset.storybookEmbed !== undefined &&
+  window.innerWidth > 640
+const at = (x: number, y: number) =>
+  wide ? { x: x * 2.4, y: y * 0.85 } : { x, y }
 const names = { backend: 'Backend', frontend: 'Frontend' } as const
 type Group = keyof typeof names
 
@@ -25,34 +32,34 @@ const source = createGraphStore<{ area?: Group }>({
     {
       id: 'gateway',
       label: 'Gateway',
-      position: { x: -75, y: -113 },
+      position: at(-75, -113),
       data: { area: 'backend' }
     },
     {
       id: 'jobs',
       label: 'Jobs',
-      position: { x: 75, y: -113 },
+      position: at(75, -113),
       data: { area: 'backend' }
     },
     {
       id: 'cache',
       label: 'Cache',
-      position: { x: 0, y: -26 },
+      position: at(0, -26),
       data: { area: 'backend' }
     },
     {
       id: 'app',
       label: 'App',
-      position: { x: -75, y: 74 },
+      position: at(-75, 74),
       data: { area: 'frontend' }
     },
     {
       id: 'panel',
       label: 'Panel',
-      position: { x: 75, y: 74 },
+      position: at(75, 74),
       data: { area: 'frontend' }
     },
-    { id: 'docs', label: 'Docs', position: { x: 75, y: 161 } }
+    { id: 'docs', label: 'Docs', position: at(75, 161) }
   ],
   edges: [
     { id: 'gateway-jobs', source: 'gateway', target: 'jobs' },
@@ -87,10 +94,10 @@ const stopFit = observeDemoFit(
   container,
   engine,
   () => ({
-    minX: -117,
-    maxX: 117,
-    minY: -156,
-    maxY: 204
+    minX: wide ? -230 : -117,
+    maxX: wide ? 230 : 117,
+    minY: wide ? -135 : -156,
+    maxY: wide ? 185 : 204
   }),
   { afterFit: reportPositions }
 )

@@ -1,12 +1,32 @@
 import { expect, test } from '@playwright/test'
 
-test('compares district rankings and withholds scores at the work limit', async ({
-  page
-}) => {
+test('ranks places by the chosen measure', async ({ page }) => {
   await page.goto(
     '/storybook/iframe.html?id=explore-demos--vanilla-centrality-comparison&viewMode=story'
   )
   const example = page.frameLocator('iframe.catalog-frame')
+  const rank = example.getByLabel('Rank by')
+  const canvas = example.locator('#graph canvas').first()
+  const explanation = example.locator('#explanation')
+  await expect(canvas).toBeVisible()
+  await expect(explanation).toContainText('Market has the most links')
+  const picture = () =>
+    canvas.evaluate((element: HTMLCanvasElement) => element.toDataURL())
+  const before = await picture()
+  await rank.selectOption('betweenness')
+  await expect(explanation).toContainText('Transfer lies on most')
+  await expect.poll(picture).not.toBe(before)
+  await expect(page.getByRole('link', { name: 'Read source' })).toHaveAttribute(
+    'href',
+    '../source/examples/vanilla/centrality-comparison/src/recipe.ts.html'
+  )
+})
+
+test('compares district rankings and withholds scores at the work limit', async ({
+  page
+}) => {
+  await page.goto('/vanilla/centrality-comparison/')
+  const example = page
   const rank = example.getByLabel('Rank by')
   const rows = example.locator('#results tr')
   const leader = example.locator('#results tr[data-leader] th')
@@ -43,10 +63,5 @@ test('compares district rankings and withholds scores at the work limit', async 
   await expect(status).toContainText('Centrality complete')
   await expect(example.getByRole('cell', { name: 'Unavailable' })).toHaveCount(
     0
-  )
-
-  await expect(page.getByRole('link', { name: 'Read source' })).toHaveAttribute(
-    'href',
-    '../source/examples/vanilla/centrality-comparison/src/recipe.ts.html'
   )
 })

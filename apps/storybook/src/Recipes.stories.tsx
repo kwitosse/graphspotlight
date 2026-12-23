@@ -10,7 +10,9 @@ import webglSource from './recipes/webgl-renderer?raw'
 
 export default {
   title: 'API reference/Core recipes',
-  id: 'recipes'
+  id: 'recipes',
+  // A detailed API check: open by direct link, not listed in the sidebar.
+  tags: ['!dev']
 }
 
 export const ValidateAndSerializeGraph = {

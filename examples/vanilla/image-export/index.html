@@ -9,7 +9,7 @@
   </head>
   <body class="demo-shell">
     <main>
-      <div class="toolbar">
+      <div class="toolbar" data-embed-hide>
         <div>
           <h1>Export PNG and SVG</h1>
           <span
@@ -33,7 +33,12 @@
         id="graph"
         aria-label="Exportable GraphSpotlight graph"
       ></div>
-      <div role="group" class="toolbar" aria-label="Export options">
+      <div
+        role="group"
+        class="toolbar"
+        aria-label="Export options"
+        data-embed-hide
+      >
         <button id="export-image" type="button">Export PNG</button>
         <button id="export-graph" type="button">Export whole graph 3×</button>
         <button id="export-selection" type="button">Export selection 2×</button>
@@ -56,9 +61,11 @@
         </button>
         <button id="edge-crossings" type="button">Show crossing jumps</button>
       </div>
-      <output id="export-status" aria-live="polite">Ready to export</output>
-      <output id="crossing-status" aria-live="polite"></output>
-      <output id="edge-style-status" aria-live="polite"
+      <output id="export-status" data-embed-hide aria-live="polite"
+        >Ready to export</output
+      >
+      <output id="crossing-status" data-embed-hide aria-live="polite"></output>
+      <output id="edge-style-status" data-embed-hide aria-live="polite"
         >Click a relationship to inspect it; gaps remain part of the same
         relationship.</output
       >
@@ -68,8 +75,8 @@
           <a id="download-image" download>Download image</a>
         </figcaption>
       </figure>
-      <div id="annotations"></div>
-      <div id="flow-panel"></div>
+      <div id="annotations" data-embed-hide></div>
+      <div id="flow-panel" data-embed-hide></div>
     </main>
   </body>
 </html>

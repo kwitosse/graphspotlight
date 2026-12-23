@@ -4,7 +4,9 @@ import source from './recipes/flow-band-comparison?raw'
 
 export default {
   title: 'Nodes and edges/Flow and width',
-  id: 'flow-band-comparison'
+  id: 'flow-band-comparison',
+  // A detailed API check: open by direct link, not listed in the sidebar.
+  tags: ['!dev']
 }
 
 export const CompareFlowWidths = {

@@ -22,6 +22,11 @@ import {
   type ServiceRecord
 } from '../../../shared/team-lanes-data'
 import './style.css'
+import '../../../shared/layout-frame.css'
+import {
+  colorMode,
+  watchColorMode
+} from '../../../shared/product-appearance.js'
 
 function required<T extends Element>(selector: string): T {
   const element = document.querySelector<T>(selector)
@@ -64,6 +69,18 @@ const state = {
   selected: null as string | null
 }
 
+// The wide Storybook frame shows the lanes side by side, with one service
+// already selected.
+const root = document.documentElement
+const embedded = root.dataset.storybookEmbed !== undefined
+const dark = embedded && colorMode(root) === 'dark'
+if (embedded) {
+  // Lane colors are chosen once, so a new appearance starts afresh.
+  watchColorMode(root, () => location.reload())
+  state.vertical = window.innerWidth > 640
+  state.selected = 'postgres'
+}
+
 function layoutOptions(): TeamLaneLayoutOptions<ServiceRecord> {
   return {
     lane: (node) => node.data?.team,
@@ -98,17 +115,41 @@ function styled(graph: ReturnType<typeof teamGraph>) {
   }
 }
 
-const renderer = new CanvasGraphRenderer<ServiceRecord>()
+const renderer = new CanvasGraphRenderer<ServiceRecord>(
+  embedded ? { labels: { minZoom: 0 } } : {}
+)
 const engine = createGraphEngine<ServiceRecord>({
   renderer,
   layout,
   graph: styled(teamGraph()),
   theme: {
-    label: { fill: '#172033', fontSize: 12, fontWeight: '600' },
-    edge: { stroke: '#64748b', strokeWidth: 1.25, arrow: { end: true } }
+    backgroundColor: dark ? '#131e34' : undefined,
+    label: {
+      fill: dark ? '#f1f5fb' : '#172033',
+      fontSize: 12,
+      fontWeight: '600'
+    },
+    edge: {
+      stroke: dark ? '#9ba9bf' : '#64748b',
+      strokeWidth: 1.25,
+      arrow: { end: true }
+    }
   }
 })
-renderer.addLayer(createLaneBandLayer(() => lanes.getLaneGeometry()))
+renderer.addLayer(
+  createLaneBandLayer(
+    () => lanes.getLaneGeometry(),
+    dark
+      ? {
+          fills: ['#1b2450', '#12352f', '#3a2718', '#3b1c30'],
+          missingFill: '#222d3d',
+          headerFill: 'rgba(255, 255, 255, 0.08)',
+          border: '#54647e',
+          text: '#f1f5fb'
+        }
+      : {}
+  )
+)
 // Highlight the selected service and everything that depends on it.
 let impacted = new Set<string>()
 renderer.addLayer({
@@ -309,8 +350,11 @@ function select(id: string | null): void {
       lane === MISSING.id ? 'nobody (no owner)' : (TEAM_LABELS[lane] ?? lane)
     const teams = Object.keys(grouped)
     impactOutput.value = teams.length
-      ? `If ${id} fails, page ${teams.map(label).join(', ')}: ` +
-        teams.map((t) => `${label(t)} → ${grouped[t].join(', ')}`).join('; ')
+      ? `If ${id} fails, page ${teams.map(label).join(', ')}` +
+        (embedded ? '.' : ': ') +
+        (embedded ? [] : teams)
+          .map((t) => `${label(t)} → ${grouped[t].join(', ')}`)
+          .join('; ')
       : `Nothing depends on ${id}.`
     impactOutput.dataset.impact = JSON.stringify(grouped)
   }

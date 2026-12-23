@@ -11,6 +11,7 @@ import {
   type Packing
 } from './recipe.js'
 import './style.css'
+import '../../../shared/layout-frame.css'
 
 const graph = document.querySelector<HTMLElement>('#graph')!
 const packing = document.querySelector<HTMLSelectElement>('#packing')!

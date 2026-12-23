@@ -9,16 +9,22 @@
   </head>
   <body class="demo-shell">
     <main class="demo">
-      <header class="demo-header">
+      <header class="demo-header" data-embed-hide>
         <div>
           <p class="demo-eyebrow">Vanilla · Layout</p>
           <h1>Arrange nodes in a grid</h1>
           <p class="demo-lead">
-            <span>Deterministic grid with no-overlap post pass</span>
+            <span>Three apps, four stages, one place for each step</span>
           </p>
         </div>
       </header>
-      <section class="demo-stage" aria-label="Graph">
+      <div class="demo-toolbar frame-toolbar">
+        <label>
+          <input id="swap" type="checkbox" />
+          One column per app
+        </label>
+      </div>
+      <section class="demo-stage frame-graph" aria-label="Graph">
         <div
           role="group"
           id="graph"

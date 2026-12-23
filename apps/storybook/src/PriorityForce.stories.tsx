@@ -6,7 +6,9 @@ import source from './recipes/priority-force?raw'
 
 export default {
   title: 'Layouts/Force',
-  id: 'priority-force'
+  id: 'priority-force',
+  // A detailed API check: open by direct link, not listed in the sidebar.
+  tags: ['!dev']
 }
 
 export const CompareImpulses = {

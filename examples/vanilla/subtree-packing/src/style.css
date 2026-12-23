@@ -82,3 +82,18 @@ tr[aria-current='true'] {
   background: var(--product-surface-raised, var(--product-surface));
   font-weight: 700;
 }
+
+:root[data-graphora-theme='dark'] .packing-card {
+  background: #222d3d;
+  color: #f1f5fb;
+}
+
+:root[data-graphora-theme='dark'] .packing-card[data-branch='a'] {
+  border-color: #61e5cb;
+  background: #123f3a;
+}
+
+:root[data-graphora-theme='dark'] .packing-card[data-branch='b'] {
+  border-color: #c9b6ff;
+  background: #37285c;
+}

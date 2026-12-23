@@ -4,7 +4,10 @@ import { Graph, type GraphProps } from '@graphspotlight/svelte'
 
 export const DemoGraph = Graph
 const createLayout: NonNullable<GraphProps['createLayout']> = () => {
-  const layout = createBrowserWorkerForceLayout({ iterations: 12 })
+  const layout = createBrowserWorkerForceLayout({
+    iterations: 200,
+    spacing: 'labels'
+  })
   return {
     name: layout.name,
     capabilities: layout.capabilities,
@@ -23,13 +26,21 @@ type Callbacks = Pick<
   | 'onnodeDoubleClick'
 >
 
-// Edges end at the top of a node instead of at the nearest point.
-const edgeAnchors: NonNullable<GraphProps['edgeAnchors']> = ({ target }) => ({
-  target: {
-    x: target.position.x,
-    y: target.position.y - target.size.height / 2
+// Edges stop a little before the node they point to.
+const edgeAnchors: NonNullable<GraphProps['edgeAnchors']> = ({
+  source,
+  target
+}) => {
+  const x = source.position.x - target.position.x
+  const y = source.position.y - target.position.y
+  const gap = (target.size.height / 2 + 4) / (Math.hypot(x, y) || 1)
+  return {
+    target: {
+      x: target.position.x + x * gap,
+      y: target.position.y + y * gap
+    }
   }
-})
+}
 
 const styleRules: NonNullable<GraphProps['styleRules']> = {
   nodes: [

@@ -273,7 +273,7 @@ export function App({ source }: { source: KnowledgeSource }) {
         </div>
         <Search source={source} onOpen={openResult} />
         <div className="source">
-          <span>{source.name}</span>
+          <span data-embed-hide>{source.name}</span>
           <button type="button" className="button quiet" onClick={startOver}>
             <Icon name="restart" size={16} />
             Start over
@@ -330,6 +330,7 @@ export function App({ source }: { source: KnowledgeSource }) {
           <button
             type="button"
             className="button quiet"
+            data-embed-hide
             aria-label="Utilization"
             aria-pressed={showUtilization}
             title="Draw relationships with a utilization as pipes. Orange from 90 %."
@@ -341,6 +342,7 @@ export function App({ source }: { source: KnowledgeSource }) {
           <button
             type="button"
             className="button quiet"
+            data-embed-hide
             aria-label="Size by importance"
             aria-pressed={sizeByImportance}
             title="Larger nodes have a higher PageRank in the visible graph."
@@ -349,7 +351,7 @@ export function App({ source }: { source: KnowledgeSource }) {
             <Icon name="importance" />
             <span>Importance</span>
           </button>
-          <hr />
+          <hr data-embed-hide />
           <button
             type="button"
             className="button quiet icon"
@@ -362,6 +364,7 @@ export function App({ source }: { source: KnowledgeSource }) {
           <button
             type="button"
             className="button quiet icon"
+            data-embed-hide
             aria-label="Save as image"
             title="Save as image"
             onClick={saveImage}

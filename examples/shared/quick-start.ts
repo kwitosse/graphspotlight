@@ -176,7 +176,8 @@ export const withPayments: StarterGraph = {
 // Reserve space above Orders for its label when Payments is added.
 export const starterFit = {
   padding: { top: 42, bottom: 20, left: 8, right: 8 },
-  extent: 'rendered'
+  extent: 'rendered',
+  maxZoom: 1.6
 } as const
 
 export const interactionStyles = networkStates

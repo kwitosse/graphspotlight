@@ -4,7 +4,9 @@ import source from './recipes/lazy-group-loading?raw'
 
 export default {
   title: 'Groups/Expand and collapse',
-  id: 'lazy-group-loading'
+  id: 'lazy-group-loading',
+  // A detailed API check: open by direct link, not listed in the sidebar.
+  tags: ['!dev']
 }
 
 export const LoadOnDemand = {

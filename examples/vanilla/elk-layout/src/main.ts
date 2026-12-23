@@ -20,6 +20,7 @@ import {
   createViewport
 } from '@graphspotlight/renderer'
 import './style.css'
+import '../../../shared/layout-frame.css'
 
 const container = document.querySelector<HTMLDivElement>('#graph')!
 const status = document.querySelector<HTMLOutputElement>('#layout-status')!
@@ -265,7 +266,11 @@ pinButton.addEventListener('click', () => {
   status.textContent = `Not run: ${check.issues.map((issue) => issue.message).join(' ')}`
 })
 
-void runBuiltin('dagre')
+if (document.documentElement.dataset.storybookEmbed) {
+  // The frame opens with the routed result and without the group box.
+  group.disable()
+  void runElk()
+} else void runBuiltin('dagre')
 
 window.addEventListener('pagehide', (event) => {
   if (event.persisted) return

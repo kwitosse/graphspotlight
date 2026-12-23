@@ -7,8 +7,8 @@
     <script type="module" src="./src/main.ts"></script>
   </head>
   <body>
-    <main>
-      <header>
+    <main class="frame-page">
+      <header data-embed-hide>
         <p class="eyebrow">Time series</p>
         <h1>Filter a network by time</h1>
         <p class="lead">
@@ -18,14 +18,19 @@
         </p>
       </header>
 
-      <div class="workspace">
+      <div class="workspace frame-stage">
         <div
           id="graph"
+          class="frame-graph"
           tabindex="0"
           aria-label="Fibre network graph filtered by time"
         ></div>
-        <form id="time-form" class="controls" aria-label="Time filter">
-          <fieldset class="mode">
+        <form
+          id="time-form"
+          class="controls frame-toolbar"
+          aria-label="Time filter"
+        >
+          <fieldset class="mode" data-embed-hide>
             <legend>Show items</legend>
             <label
               ><input type="radio" name="mode" value="instant" checked /> At one
@@ -36,7 +41,7 @@
               range</label
             >
           </fieldset>
-          <div class="exact">
+          <div class="exact" data-embed-hide>
             <label id="at-field"
               >Moment (UTC)
               <input id="at" type="datetime-local" step="1" required
@@ -53,21 +58,22 @@
           </div>
           <label class="scrub"
             ><span id="scrub-label">Scrub moment</span>
+            <output id="scrub-date"></output>
             <input
               id="scrub"
               type="range"
               aria-describedby="scrub-hint"
               aria-valuetext=""
           /></label>
-          <p id="scrub-hint" class="hint">
+          <p id="scrub-hint" class="hint" data-embed-hide>
             Arrow keys move one day, Page Up/Down 30 days, Home/End jump to the
             ends. No playback is needed.
           </p>
           <div class="actions">
             <button id="previous-event" type="button">Previous event</button>
             <button id="next-event" type="button">Next event</button>
-            <button id="reset" type="button">Reset</button>
-            <label class="undated"
+            <button id="reset" type="button" data-embed-hide>Reset</button>
+            <label class="undated" data-embed-hide
               ><input id="undated" type="checkbox" /> Show items without a
               usable date</label
             >
@@ -75,9 +81,10 @@
           <p id="form-error" class="error" role="alert" hidden></p>
         </form>
 
-        <p id="counts" class="counts" aria-live="polite"></p>
+        <p id="latest" class="frame-status"></p>
+        <p id="counts" class="counts" data-embed-hide aria-live="polite"></p>
 
-        <aside aria-label="Selection and saved view">
+        <aside data-embed-hide aria-label="Selection and saved view">
           <h2>Selection</h2>
           <label class="pick"
             >Select a site or link
@@ -101,14 +108,18 @@
         </aside>
       </div>
 
-      <section class="timeline" aria-labelledby="timeline-title">
+      <section
+        class="timeline"
+        data-embed-hide
+        aria-labelledby="timeline-title"
+      >
         <h2 id="timeline-title">Timeline</h2>
         <div id="timeline-chart"></div>
         <h3>Events</h3>
         <ol id="events" class="events"></ol>
       </section>
 
-      <section aria-labelledby="issues-title">
+      <section data-embed-hide aria-labelledby="issues-title">
         <h2 id="issues-title">Data issues</h2>
         <p class="hint">
           Times are never guessed. These records are hidden unless you show

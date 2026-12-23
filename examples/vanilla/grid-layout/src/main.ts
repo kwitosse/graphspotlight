@@ -1,87 +1,94 @@
-import { networkTheme } from '../../../shared/quick-start.js'
 import { createGraphEngine } from '@graphspotlight/engine'
 import { applyNoOverlap, createGridLayout } from '@graphspotlight/layouts'
-import { createViewport } from '@graphspotlight/renderer'
+import {
+  createViewport,
+  GRAPHORA_STYLE_ATTRIBUTE
+} from '@graphspotlight/renderer'
 
-import { observeDemoFit } from '../../../shared/demo-fit'
+import { observeDemoFit } from '../../../shared/demo-fit.js'
 import { DemoShellRenderer } from '../../../shared/demo-shell.js'
+import { networkTheme } from '../../../shared/quick-start.js'
+import '../../../shared/layout-frame.css'
 
 const container = document.querySelector<HTMLDivElement>('#graph')
-
-if (container === null) {
+const swap = document.querySelector<HTMLInputElement>('#swap')
+if (container === null || swap === null) {
   throw new Error('Missing graph container.')
 }
 
-const teams = [
-  ['ingest', 'Ingest'],
-  ['normalize', 'Normalize'],
-  ['layout', 'Layout'],
-  ['render', 'Render'],
-  ['interact', 'Interact'],
-  ['docs', 'Docs'],
-  ['qa', 'QA'],
-  ['release', 'Release']
-] as const
+const apps = [
+  { name: 'Web', fill: '#3455ef' },
+  { name: 'iOS', fill: '#00796b' },
+  { name: 'Android', fill: '#8450de' }
+]
+const stages = ['design', 'build', 'test', 'release']
 
-void main()
-
-async function main(): Promise<void> {
-  const graph = {
-    nodes: teams.map(([id, label]) => ({ id, label })),
-    edges: [
-      ['ingest', 'normalize'],
-      ['normalize', 'layout'],
-      ['layout', 'render'],
-      ['render', 'interact'],
-      ['docs', 'qa'],
-      ['qa', 'release'],
-      ['interact', 'docs']
-    ].map(([source, target]) => ({
-      id: `${source}-${target}`,
-      source,
-      target
+const narrow = container.clientWidth < 560
+const graph = {
+  nodes: apps.flatMap(({ name, fill }) =>
+    stages.map((stage) => ({
+      id: `${name} ${stage}`,
+      label: `${name} ${stage}`,
+      attributes: { [GRAPHORA_STYLE_ATTRIBUTE]: { fill } }
     }))
-  }
-
-  const renderer = new DemoShellRenderer({
-    labels: { minZoom: 0 }
-  })
-  const engine = createGraphEngine({
-    graph,
-    renderer,
-    viewport: createViewport({
-      width: container.clientWidth,
-      height: container.clientHeight
-    }),
-    theme: { ...networkTheme, node: { ...networkTheme.node, radius: 17 } }
-  })
-
-  engine.mount(container)
-
-  const gridResult = createGridLayout({
-    columns: 4,
-    cellWidth: 100,
-    cellHeight: 86
-  }).run(engine.snapshot())
-  const readableResult = applyNoOverlap(gridResult, {
-    minimumDistance: 92,
-    iterations: 10
-  })
-
-  engine.applyLayoutResult(readableResult)
-  const stopFit = observeDemoFit(container, engine, () => {
-    const bounds = engine.store.getBounds()
-    if (!bounds) return null
-    return {
-      minX: bounds.minX - 46,
-      minY: bounds.minY - 46,
-      maxX: bounds.maxX + 46,
-      maxY: bounds.maxY + 46
-    }
-  })
-  window.addEventListener('pagehide', (event) => {
-    if (event.persisted) return
-    stopFit()
-    engine.destroy()
-  })
+  ),
+  edges: apps.flatMap(({ name }) =>
+    stages.slice(1).map((stage, index) => ({
+      id: `${name} ${stage}`,
+      source: `${name} ${stages[index]}`,
+      target: `${name} ${stage}`
+    }))
+  )
 }
+
+const renderer = new DemoShellRenderer({ labels: { minZoom: 0 } })
+const engine = createGraphEngine({
+  graph,
+  renderer,
+  viewport: createViewport({
+    width: container.clientWidth,
+    height: container.clientHeight
+  }),
+  theme: {
+    ...networkTheme,
+    label: { ...networkTheme.label, fontSize: narrow ? 12 : 14 }
+  }
+})
+engine.mount(container)
+
+/** The grid fills row by row, so the order of the nodes decides the rows. */
+function arrange(columnPerApp: boolean) {
+  const snapshot = engine.snapshot()
+  const nodes = columnPerApp
+    ? stages.flatMap((_, stage) =>
+        apps.map((_, app) => snapshot.nodes[app * stages.length + stage])
+      )
+    : snapshot.nodes
+  const grid = createGridLayout({
+    columns: columnPerApp ? apps.length : stages.length,
+    cellWidth: 150,
+    cellHeight: narrow ? 150 : 105
+  }).run({ ...snapshot, nodes })
+  return applyNoOverlap(grid, { minimumDistance: 92, iterations: 10 })
+}
+
+const fit = { padding: 40, extent: 'rendered' } as const
+swap.checked = narrow
+engine.applyLayoutResult(arrange(swap.checked))
+swap.addEventListener('change', () => {
+  engine.animateLayoutResult(arrange(swap.checked), {
+    durationMs: 600,
+    fitToView: fit
+  })
+})
+const stopFit = observeDemoFit(
+  container,
+  engine,
+  () => engine.store.getBounds(),
+  fit
+)
+window.addEventListener('pagehide', (event) => {
+  if (event.persisted) return
+  stopFit()
+  engine.destroy()
+})

@@ -9,9 +9,9 @@
   </head>
   <body class="demo-shell">
     <main>
-      <div class="toolbar">
+      <div class="toolbar" data-embed-hide>
         <div>
-          <h1>Save and reload a graph as JSON</h1>
+          <h1>Read and write a graph as JSON</h1>
           <span>Domain records → RawGraph → JSON → engine</span>
         </div>
         <button id="reload" type="button" disabled>Reload saved JSON</button>
@@ -21,7 +21,7 @@
       </div>
       <div class="workspace">
         <label>
-          Saved graph JSON
+          <span class="saved-label">Saved graph JSON</span>
           <textarea id="saved-json" spellcheck="false"></textarea>
         </label>
         <div class="preview">
@@ -31,7 +31,7 @@
             aria-label="Reloaded GraphSpotlight graph"
           ></div>
           <p id="status" role="status">Preparing graph…</p>
-          <section aria-label="Lazy neighbors">
+          <section aria-label="Lazy neighbors" data-embed-hide>
             <p>
               Local demo transport: delayed service records, no backend request.
             </p>
@@ -68,7 +68,7 @@
             </p>
             <output id="neighbor-status" aria-live="polite"></output>
           </section>
-          <div id="graphology-panel"></div>
+          <div id="graphology-panel" data-embed-hide></div>
         </div>
       </div>
     </main>

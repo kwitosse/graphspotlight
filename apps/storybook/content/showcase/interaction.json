@@ -1,0 +1,138 @@
+[
+  {
+    "id": "select-area--select-many-nodes",
+    "file": "SelectArea",
+    "task": "edit",
+    "title": "Select many nodes at once",
+    "description": "Draw around nodes to collect them, instead of clicking them one by one.",
+    "search": "lasso rectangle box region select multiple nodes marquee regionSelection"
+  },
+  {
+    "id": "camera-limits--keep-graph-in-view",
+    "file": "KeepInView",
+    "task": "edit",
+    "title": "Keep the graph inside the view",
+    "description": "Nobody gets lost: the camera stops where your content ends.",
+    "search": "camera limits bounds pan extent viewport constraints setViewportConstraints getting lost"
+  },
+  {
+    "id": "scroll-to-pan--scroll-to-pan",
+    "file": "WheelPan",
+    "task": "edit",
+    "title": "Pan with the mouse wheel",
+    "description": "Move around a wide diagram by scrolling, as in most drawing tools.",
+    "search": "wheel scroll trackpad pan pinch zoom panBy figma"
+  },
+  {
+    "id": "fly-to-group--zoom-to-group",
+    "file": "FlyToGroup",
+    "task": "edit",
+    "title": "Zoom to one group of nodes",
+    "description": "Move the camera smoothly to the part that matters and back to the whole graph.",
+    "search": "zoom to fit focus nodes animate camera fly animateViewport fitWorldRectangle"
+  },
+  {
+    "id": "arrow-keys--move-between-nodes",
+    "file": "ArrowKeys",
+    "task": "edit",
+    "title": "Move between nodes with arrow keys",
+    "description": "Each arrow key goes to the closest node in that direction.",
+    "search": "keyboard arrow keys spatial navigation next node direction"
+  },
+  {
+    "id": "screen-reader--read-graph-aloud",
+    "file": "ScreenReader",
+    "task": "edit",
+    "title": "Make a graph work with a screen reader",
+    "description": "Every node and connection can be reached with the keyboard and is read aloud.",
+    "search": "accessibility a11y screen reader aria keyboard itemList graph item list"
+  },
+  {
+    "id": "fade-or-hide--fade-or-hide-others",
+    "file": "FadeOrHide",
+    "task": "explore",
+    "title": "Fade or hide what does not match",
+    "description": "Keep the rest as faint context, or remove it to focus on the matches.",
+    "search": "filter viewFilters styleRules dim fade hide nodes category React"
+  },
+  {
+    "id": "bridge-hidden-nodes--keep-connections",
+    "file": "BridgeHidden",
+    "task": "explore",
+    "title": "Keep connections when you hide nodes",
+    "description": "See who really owns a business, even while the companies in between are hidden.",
+    "search": "projection bridge hidden nodes transitive ownership setViewConfiguration viaNodeIds"
+  },
+  {
+    "id": "find-crowds--show-density",
+    "file": "FindCrowds",
+    "task": "explore",
+    "title": "See where a graph is crowded",
+    "description": "Contour lines reveal the busy places that disappear in 1,400 overlapping dots.",
+    "search": "density contours heatmap hotspots clusters computeDensityGrid layer"
+  },
+  {
+    "id": "linked-views--link-two-views",
+    "file": "LinkedViews",
+    "task": "explore",
+    "title": "Link two views of the same graph",
+    "description": "Select someone in one view and find the same person in the other.",
+    "search": "linked views coordinated brushing shared selection two graphs side by side"
+  },
+  {
+    "id": "offscreen-neighbors--point-to-neighbors",
+    "file": "Offscreen",
+    "task": "explore",
+    "title": "Point to neighbors outside the view",
+    "description": "Signs at the edge show where connections lead and take you there.",
+    "search": "offscreen neighbors edge of view jump centerOnNode navigation signs"
+  },
+  {
+    "id": "save-views--save-and-return",
+    "file": "SaveViews",
+    "task": "explore",
+    "title": "Save a view and return to it",
+    "description": "Bookmark a camera position and selection, then come back with one click.",
+    "search": "saved views bookmarks captureSavedView restoreSavedView camera selection"
+  },
+  {
+    "id": "search-with-typos--find-despite-typos",
+    "file": "SearchTypos",
+    "task": "explore",
+    "title": "Find a node despite typos",
+    "description": "The right composer lights up, even when the name is misspelled.",
+    "search": "fuzzy search typo highlight matches searchGraph"
+  },
+  {
+    "id": "selection-look--style-selection",
+    "file": "SelectionLook",
+    "task": "visuals",
+    "title": "Choose how selected nodes look",
+    "description": "Match hover and selection to your product, from a subtle ring to a solid color.",
+    "search": "selection color hover color interactionStyles highlight style"
+  },
+  {
+    "id": "right-click-menu--open-menu",
+    "file": "RightClickMenu",
+    "task": "edit",
+    "title": "Open a menu on right-click",
+    "description": "Offer the right actions exactly where people point.",
+    "search": "context menu right click node actions onContextMenu long press"
+  },
+  {
+    "id": "list-beside-graph--add-searchable-list",
+    "file": "ListBeside",
+    "task": "explore",
+    "title": "Add a searchable list to a graph",
+    "description": "The list and the graph always show the same selection. One component does the work.",
+    "search": "GraphCompanion list sidebar search accessible selection sync"
+  },
+  {
+    "id": "minimap--add-minimap",
+    "file": "Minimap",
+    "task": "explore",
+    "title": "Keep the overview with a minimap",
+    "description": "See which part of a large graph you are looking at, and jump anywhere.",
+    "search": "mini map minikarte overview navigator createMinimapPlugin viewport"
+  }
+]
