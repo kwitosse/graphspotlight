@@ -18,6 +18,10 @@ async function enableEditing(page: Page) {
       page.evaluate(() => window.__GRAPHORA_EDITING__!.ports().length)
     )
     .toBeGreaterThan(0)
+  // Drags need the whole graph inside the viewport, whatever the fonts.
+  await page
+    .locator('#graph')
+    .evaluate((graph) => graph.scrollIntoView({ block: 'nearest' }))
 }
 
 /** Page coordinates of a port handle from the last overlay draw. */
