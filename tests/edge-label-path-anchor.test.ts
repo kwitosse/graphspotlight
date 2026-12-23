@@ -14,6 +14,7 @@ import {
   resolveEdgeGeometries,
   resolveRenderLabelLayouts,
   samplePath,
+  zoomDependentEdges,
   type EdgeLabelPathAnchor,
   type RenderSnapshot,
   type ScreenPoint
@@ -1095,5 +1096,27 @@ describe('pilot edge label compatibility', () => {
     expect(
       pickRenderLabel(labels[0].screenPoint, result, labels)?.label.ownerId
     ).toBe('b')
+  })
+
+  it('names the edges whose shape changes with the zoom level', () => {
+    const straight = frame()
+    expect(
+      zoomDependentEdges(straight, resolveEdgeGeometries(straight)).size
+    ).toBe(0)
+    const mixed = frame({
+      graph: {
+        nodes: [...graph.nodes!, { id: 'cache', position: { x: 0, y: 90 } }],
+        edges: [
+          ...graph.edges!,
+          { id: 'again', source: 'db', target: 'api' },
+          { id: 'single', source: 'api', target: 'cache' }
+        ]
+      },
+      additionalLabels: []
+    })
+    const ids = [
+      ...zoomDependentEdges(mixed, resolveEdgeGeometries(mixed))
+    ].map((edge) => edge.id)
+    expect(ids.sort()).toEqual(['again', 'call'])
   })
 })
