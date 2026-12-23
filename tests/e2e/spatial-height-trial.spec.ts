@@ -69,16 +69,16 @@ for (const fixture of ['A', 'B']) {
         expect((snapshot.camera.pitch * 180) / Math.PI).toBeCloseTo(89)
         const box = (await canvas.boundingBox())!
         await canvas.press('Escape')
+        // The lower device is drawn about 10 px further down. Click between both.
         const pick = () =>
           page.mouse.click(
             box.x + snapshot.selectedScreen.x,
-            box.y + snapshot.selectedScreen.y
+            box.y + snapshot.selectedScreen.y + 5
           )
         await pick()
         const first = await list.locator('[aria-pressed="true"]').textContent()
         await pick()
         const selected = list.locator('[aria-pressed="true"]')
-        // Firefox can deliver the click after mouse.click() has resolved.
         await expect
           .poll(async () => [first, await selected.textContent()].sort())
           .toEqual([lower[0], higher[0]].sort())

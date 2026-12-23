@@ -374,11 +374,11 @@ test('compares measured devices and retains the unknown record across views', as
   )
   const box = (await canvas.boundingBox())!
   const point = (await state(host)).selectedScreen!
-  const pick = () => page.mouse.click(box.x + point.x, box.y + point.y)
+  // The lower device is drawn about 10 px further down. Click between both.
+  const pick = () => page.mouse.click(box.x + point.x, box.y + point.y + 5)
   await pick()
   const first = (await state(host)).selected
   await pick()
-  // Firefox can deliver the click after mouse.click() has resolved.
   await expect
     .poll(async () => [first, (await state(host)).selected].sort())
     .toEqual(['SYS-209', 'SYS-417'])
