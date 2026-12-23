@@ -549,6 +549,10 @@ tbody th {
   }
 }
 @media (max-width: 600px) {
+  .window {
+    padding-inline: 4px 2px;
+    font-size: 11px;
+  }
   .hint {
     order: 1;
     flex-basis: 100%;
