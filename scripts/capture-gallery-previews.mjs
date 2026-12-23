@@ -131,6 +131,7 @@ const recipes = {
   'react-group-scope': groupScope,
   'vanilla-saved-queries': savedQuery,
   'react-saved-queries': savedQuery,
+  'react-knowledge-graph': { width: 1180 },
   'vanilla-investigations': {
     width: 705,
     ready: (page) => page.locator('[data-analysis="weighted-path"]').click()

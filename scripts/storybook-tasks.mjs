@@ -57,6 +57,7 @@ const topics = {
     'vanilla-temporal-infrastructure': 'Filters',
     'vanilla-saved-queries': 'Saved views',
     'react-saved-queries': 'Saved views',
+    'react-knowledge-graph': 'Search and lists',
     'vanilla-investigation-story': 'Saved views'
   },
   analysis: {

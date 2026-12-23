@@ -119,6 +119,10 @@
     "prompt": "Preview the query, then try Save query and Restore query.",
     "aliases": "Save a graph query in a React app Bounded Saved Graph Queries with Thin React"
   },
+  "react-knowledge-graph": {
+    "prompt": "Double-click a node to load its neighbors, then right-click it for more actions.",
+    "aliases": "knowledge graph Wissensgraph Neo4j Cypher graph database browser context menu utilization slider shortest path"
+  },
   "react-minimap-appearance": {
     "prompt": "Switch from Points to Graph shapes and drag a service.",
     "aliases": "mini map minikarte graph overview minimap appearance Change how a minimap shows nodes Minimap Appearance"

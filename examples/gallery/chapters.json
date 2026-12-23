@@ -69,6 +69,7 @@
       "vanilla-temporal-infrastructure",
       "vanilla-saved-queries",
       "react-saved-queries",
+      "react-knowledge-graph",
       "vanilla-investigation-story"
     ]
   },
