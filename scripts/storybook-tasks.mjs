@@ -16,6 +16,7 @@ const topics = {
     'react-quick-start': 'First graph',
     'vanilla-first-graph': 'Your own data',
     'react-first-graph': 'Your own data',
+    playground: 'Your own data',
     'vanilla-csv-import': 'Your own data'
   },
   'nodes-edges': {

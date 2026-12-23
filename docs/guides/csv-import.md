@@ -1,10 +1,11 @@
 # Import CSV, TSV or JSON
 
-The browser playground turns pasted or uploaded JSON, CSV or TSV into a graph
+This browser example turns pasted or uploaded JSON, CSV or TSV into a graph
 by letting you map columns to nodes and edges. Use it to try your own data
 before writing import code.
 
-[Open the own-data playground](../../vanilla/csv-import/index.html).
+[Open the import example](../../vanilla/csv-import/index.html). To paste data and get a
+styled graph right away, use the [playground](./playground.md) instead.
 
 Choose a format and paste text, choose a file using the keyboard, or drop one
 file per input. JSON uses a single object with `nodes` and optional `edges`
@@ -26,7 +27,7 @@ selected format.
 An invalid or cancelled operation keeps the last graph and its recipe. **Retry**
 repeats the last operation with the current values. **Reset** returns to the
 public starter and clears the draft, selected files and presentation choices.
-The playground processes inputs in a browser worker that can be terminated.
+The example processes inputs in a browser worker that can be terminated.
 Limits per input are 256 KiB/file or 262,144 UTF-16 code units, 1,000 nodes,
 3,000 edges and 64 fields per table. Each job has 10 seconds and displays at most
 12 diagnostic lines.
@@ -38,7 +39,7 @@ React under **Run this graph in your own app**. **Copy recipe** copies the modul
 **Download configuration** saves the applied version 1 presentation as JSON.
 **Download graph** explicitly saves the current normalized graph locally, including
 its data. The recipe carries the chosen layout, palette, size, and label
-visibility into your app. The playground's **Appearance** also changes its
+visibility into your app. The example's **Appearance** also changes its
 graph background and contrast colors. Your app can set its own theme. The
 recipe reads its graph from the local file chooser.
 
@@ -68,7 +69,7 @@ Vanilla module mounts `createGraphEngine` with `CanvasGraphRenderer`. The React
 module renders `Graph`. They reproduce the presentation and graph topology. The
 camera fits the graph to the dimensions of the new container.
 
-The playground keeps files and text in the browser session. The recipe and
+The example keeps files and text in the browser session. The recipe and
 presentation download contain only the applied preset values. Source file names,
 raw data and mapping fields stay out of URLs. The recipe runs as a regular local
 module with public dependencies.

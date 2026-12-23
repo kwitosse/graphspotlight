@@ -90,7 +90,7 @@ also rejected before the view changes. See [graph data](../concepts/graph-data.h
 for ID and data-serialization limits.
 
 This form is a small application recipe. For files, CSV/TSV, configurable mappings
-and downloadable recipes, use the [own-data playground](../guides/csv-import.html)
+and downloadable recipes, use the [import example](../guides/csv-import.html)
 and [data guide](../guides/data.html).
 
 ## Make your first change

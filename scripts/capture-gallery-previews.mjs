@@ -96,6 +96,7 @@ const recipes = {
   'vanilla-layout-geometry': { width: 444 },
   'vanilla-force-layout': { width: 468 },
   'vanilla-interaction': { width: 380 },
+  playground: { width: 1180 },
   'vanilla-csv-import': { width: 410 },
   'vanilla-data-roundtrip': { width: 410 },
   'vanilla-basic': { width: 380 },

@@ -219,6 +219,10 @@
     "prompt": "Explore the small graph, then choose Run the 180-node test.",
     "aliases": "Try groups and rich nodes at scale Combined Quality Fixture"
   },
+  "playground": {
+    "prompt": "Edit a line of the example or paste your own data, then open Look and Code.",
+    "aliases": "playground own data paste CSV spreadsheet edge list JSON Mermaid flowchart org chart share link code generator"
+  },
   "vanilla-csv-import": {
     "prompt": "Choose Load example input, then Import graph.",
     "aliases": "Import a graph from local tables Own-data Playground"
