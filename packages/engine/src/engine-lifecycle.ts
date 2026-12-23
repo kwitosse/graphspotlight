@@ -225,7 +225,15 @@ function observeContainer<NodeData, EdgeData>(
     !runtime.destroyed
   try {
     owner.observer = runtime.resizeObserverFactory((size) => {
-      if (isCurrent()) resizeToContainer(runtime, container, size, isCurrent)
+      // Mounting measures whole pixels, the observer fractions of them. The
+      // difference is no resize and must not move the camera.
+      const { width, height } = runtime.viewport
+      if (
+        isCurrent() &&
+        (Math.abs(size.width - width) >= 1 ||
+          Math.abs(size.height - height) >= 1)
+      )
+        resizeToContainer(runtime, container, size, isCurrent)
     })
     if (isCurrent()) owner.observer?.observe(container)
   } catch (error) {

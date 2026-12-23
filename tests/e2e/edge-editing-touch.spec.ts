@@ -62,6 +62,10 @@ const status = (page: Page) => page.locator('#status')
 test('a finger beside the handle reconnects, resizes and bends', async ({
   page
 }) => {
+  test.skip(
+    test.info().project.name !== 'chromium',
+    'Needs the Chromium DevTools protocol.'
+  )
   await open(page)
   const list = page.getByRole('list', { name: 'Connections' })
   await list.getByRole('button', { name: /^router-switch:/ }).tap()
