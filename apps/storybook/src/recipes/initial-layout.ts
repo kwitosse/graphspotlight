@@ -2,6 +2,7 @@ import {
   createGraphEngine,
   startInitialLayout,
   updateGraphPresentation,
+  type GraphInitialLayoutHandle,
   type GraphPresentation,
   type GraphPresentationUpdate
 } from '@graphspotlight/engine'
@@ -52,9 +53,10 @@ export function mountServices(
     onNodeDoubleClick: ({ nodeId }) => onOpen(String(nodeId))
   })
   let shown = overview
+  let arranging: GraphInitialLayoutHandle | undefined
   return {
     /** Returns undefined once the nodes have positions. */
-    arrange: () => startInitialLayout(engine)?.finished,
+    arrange: () => (arranging = startInitialLayout(engine))?.finished,
     /** Shows or hides Payments and finds a place for it when it needs one. */
     async showPayments(visible: boolean) {
       const next = visible ? everything : overview
@@ -62,8 +64,10 @@ export function mountServices(
         updateGraphPresentation(engine, shown, next)
       shown = next
       if (errors.length > 0) throw errors[0]
-      if (needsLayout)
-        await startInitialLayout(engine, { rearrange: true })?.finished
+      if (needsLayout) {
+        arranging = startInitialLayout(engine, { rearrange: true })
+        await arranging?.finished
+      }
     },
     places: () =>
       new Set(
@@ -72,6 +76,7 @@ export function mountServices(
           .nodes.map(({ position }) => JSON.stringify(position))
       ).size,
     dispose() {
+      arranging?.cancel()
       detach()
       engine.destroy()
     }

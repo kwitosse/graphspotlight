@@ -268,6 +268,10 @@ it('gives an item focused in the item list the same feedback', () => {
   hover('c')
   settle()
   expect(tooltip()?.textContent).toBe('c')
+  // A resting mouse does not block the keyboard.
+  press('ArrowRight')
+  expect(tooltip()?.textContent).toBe('b')
+  press('ArrowLeft')
   hover(null)
   settle()
   expect(tooltip()?.textContent).toBe('Alpha')

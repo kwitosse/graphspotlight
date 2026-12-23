@@ -4,12 +4,14 @@ import {
   type GraphEngineLayout
 } from '@graphspotlight/engine'
 import {
+  attachGraphItemList,
   createGraphHoverEffects,
   createGraphInputController,
   defaultGraphTooltip,
   handleGraphWheel,
   isGraphInputTarget,
   placeGraphTooltip,
+  selectionToInteractionRenderState,
   styleGraphTooltip,
   type GraphHoverEffectHooks,
   type GraphHoverEffectHost,
@@ -49,7 +51,12 @@ export function mountHoverAdapter(surface: HTMLElement, caption: HTMLElement) {
     getViewport: () => engine.getViewport(),
     getInteractionState: () => engine.getInteractionState(),
     setInteractionState: (state) => engine.setInteractionState(state),
-    viewSnapshot: () => engine.viewSnapshot()
+    viewSnapshot: () => engine.viewSnapshot(),
+    // With these two, the keyboard focus in the item list shows the tooltip.
+    pickFocused: (fallback, useRenderedAnchor) =>
+      engine.pickFocused(fallback, useRenderedAnchor),
+    onAnyLifecycle: (notify) =>
+      engine.onAnyLifecycle((event) => notify({ type: event.type }))
   }
   const options: GraphHoverEffectOptions = {
     cursorFeedback: true,
@@ -135,6 +142,15 @@ export function mountHoverAdapter(surface: HTMLElement, caption: HTMLElement) {
   }
 
   engine.mount(surface)
+  const removeItemList = attachGraphItemList(surface, engine, {
+    onSelectionChange: (selection) =>
+      engine.setInteractionState(
+        selectionToInteractionRenderState(
+          selection,
+          engine.getInteractionState()
+        )
+      )
+  })
   arrange(layout)
   hooks.onTooltip?.(null)
 
@@ -158,6 +174,7 @@ export function mountHoverAdapter(surface: HTMLElement, caption: HTMLElement) {
       }),
     destroy() {
       lifetime.abort()
+      removeItemList()
       input.dispose()
       effects.dispose()
       engine.destroy()

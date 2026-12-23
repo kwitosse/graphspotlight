@@ -167,9 +167,10 @@ export function createGraphHoverEffects<N, E>(
   options: () => GraphHoverEffectOptions<N, E>,
   hooks: GraphHoverEffectHooks<N, E> = {}
 ): GraphHoverEffects<N, E> {
-  /** The item under the pointer. It wins over the focused item. */
   let hovered: PickResult<N, E> | null = null
   let focused: PickResult<N, E> | null = null
+  /** A mouse can rest on the graph, so the input that changed last wins. */
+  let focusIsLatest = false
   /** The item that has the highlight and the tooltip. */
   let current: PickResult<N, E> | null = null
   let panning = false
@@ -295,7 +296,7 @@ export function createGraphHoverEffects<N, E>(
   }
 
   const update = (): void => {
-    const next = hovered ?? focused
+    const next = focusIsLatest ? (focused ?? hovered) : (hovered ?? focused)
     const changed = itemKey(next) !== itemKey(current)
     const moved =
       next === focused &&
@@ -328,6 +329,7 @@ export function createGraphHoverEffects<N, E>(
   const updateFocus = (): void => {
     const next = readFocus()
     if (next === null && focused === null) return
+    if (itemKey(next) !== itemKey(focused)) focusIsLatest = true
     focused = next
     update()
   }
@@ -339,7 +341,9 @@ export function createGraphHoverEffects<N, E>(
 
   return {
     hover(pick) {
-      hovered = itemKey(pick) === null ? null : pick
+      const next = itemKey(pick) === null ? null : pick
+      if (itemKey(next) !== itemKey(hovered)) focusIsLatest = false
+      hovered = next
       updateCursor()
       update()
     },
