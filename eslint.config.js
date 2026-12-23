@@ -7,6 +7,7 @@ export default tseslint.config(
       'dist/**',
       'apps/storybook/.generated/**',
       'benchmarks/adoption/dist/**',
+      'benchmarks/library-comparison/dist/**',
       'docs/api/reference/**',
       // Manifest-verified raw captures include original/generated diagnostic code.
       'docs/evidence/**',

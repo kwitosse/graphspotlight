@@ -1,5 +1,6 @@
 dist/
 benchmarks/adoption/dist/
+benchmarks/library-comparison/dist/
 # Raw benchmark JSONL is retained byte-for-byte.
 benchmarks/adoption/results/
 docs/api/reference/
