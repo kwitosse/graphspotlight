@@ -1,7 +1,7 @@
 {
   "provenance": {
     "repository": "https://github.com/kwitosse/graphspotlight",
-    "revision": "sha256:88f60f45de34d851a659bb366ab702d3f7b215017ab5237d63bf95c0493ffcd1",
+    "revision": "sha256:ced200cf86ed28887aafd716de1383dd768a1070f8f863c4f434753ebca52e32",
     "visibility": "Public source repository.",
     "license": "MIT",
     "licensePath": "graph-library/LICENSE",
@@ -128,36 +128,36 @@
       "id": "graph-library/docs/getting-started/index.md",
       "title": "Getting started",
       "category": "getting-started",
-      "bytes": 2936,
-      "sha256": "05c946d94e7e64018f7faea76c29b6e1aa9ff521dd70438b0d91d3a8b46540a1",
+      "bytes": 3033,
+      "sha256": "d6e20c95d8a3711a03d0144934821d00427f58bfc4a29873bbbf5733b3899eee",
       "exclusions": {
         "external": 0,
         "unsupported": 2,
-        "outsideCurated": 13
+        "outsideCurated": 14
       }
     },
     {
       "id": "graph-library/docs/getting-started/react.md",
       "title": "Your first React graph",
       "category": "getting-started",
-      "bytes": 5323,
-      "sha256": "ff60e75e78ad3d8e28660ae7a4f7df005e2e2c7a8ea19d502379dc790b8a12a4",
+      "bytes": 5490,
+      "sha256": "a46ceeaf87110bb8ebdb8e583313c45207b1744e6af85375100e8fb5caba4bac",
       "exclusions": {
-        "external": 0,
+        "external": 1,
         "unsupported": 0,
-        "outsideCurated": 8
+        "outsideCurated": 6
       }
     },
     {
       "id": "graph-library/docs/getting-started/vanilla.md",
-      "title": "Your first Vanilla graph",
+      "title": "Your first TypeScript graph",
       "category": "getting-started",
-      "bytes": 2810,
-      "sha256": "22eb417410ff8c0a53d307cfa830daec411fb865b44e89872587cdfdeaacfcb5",
+      "bytes": 3246,
+      "sha256": "ad28d98e7a7183a03779f71719768c9e78620f4ff9afc4914191fa1db3ad0920",
       "exclusions": {
-        "external": 0,
+        "external": 1,
         "unsupported": 0,
-        "outsideCurated": 6
+        "outsideCurated": 4
       }
     },
     {

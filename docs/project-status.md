@@ -12,8 +12,8 @@ package adoption independently of distribution. Use
 [Browse the examples](./examples/) or open the
 [API reference](./api/reference/index.html). The library-owned implementation
 uses the selected MIT policy; third-party code, fonts and notices keep their
-own terms. Registry authentication and control of the `@graphspotlight` scope are
-not established by a successful build or deployment.
+own terms. The 23 packages are published on npm under `@graphspotlight`
+with provenance.
 
 ## Verified preview capabilities
 

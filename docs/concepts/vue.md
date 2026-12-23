@@ -53,13 +53,52 @@ const nodeCount = useGraphSelector(
 </template>
 ```
 
+Without a `layout`, nodes that have no positions are arranged with a force
+layout. Pass `:layout="null"` to place them yourself.
+
+## Load data and add to it
+
+Start with an empty graph, replace it when the data arrives and add to it later:
+
+```vue
+<script setup>
+import { onMounted, shallowRef } from 'vue'
+import { Graph } from '@graphspotlight/vue'
+
+const network = shallowRef({ nodes: [], edges: [] })
+onMounted(async () => {
+  network.value = await loadNetwork()
+})
+async function addNeighbors(id) {
+  const more = await loadNeighbors(id)
+  network.value = {
+    nodes: [...network.value.nodes, ...more.nodes],
+    edges: [...network.value.edges, ...more.edges]
+  }
+}
+</script>
+
+<template>
+  <Graph
+    :graph="network"
+    graph-update-policy="preserve"
+    style="height: 480px"
+    @node-click="(event) => addNeighbors(event.nodeId)"
+  />
+</template>
+```
+
+`loadNetwork` and `loadNeighbors` are your own functions. Known nodes, the
+selection and the camera stay as they are.
+
 ## Lifecycle
 
 - **Mount:** one engine and one `CanvasGraphRenderer` (or `rendererFactory()`)
   per mounted host `div`. `ready` fires with the exposed handle.
 - **Prop updates:** a new `graph` reference is loaded into the same engine and
-  re-laid out (`graphUpdatePolicy: 'preserve'` keeps positions and viewport
-  instead). `viewport`, `selection` and `highlight` update in place.
+  re-laid out (`graphUpdatePolicy: 'preserve'` arranges and fits only the
+  first data, then keeps positions and viewport and places new nodes next to
+  their neighbors). `viewport`, `selection` and `highlight` update in place.
 - **Recreation:** `layout`, `theme`, `interactionStyles` and `rendererFactory`
   have no live engine setter, so a new reference recreates the engine, exactly
   as in React. Keep these references stable (module scope, `shallowRef`,

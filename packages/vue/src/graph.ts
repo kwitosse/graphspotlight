@@ -610,12 +610,20 @@ export const Graph = defineComponent({
             : props.defaultSelection)
       )
       retiredSelection = null
+      const firstLayout = awaitsFirstLayout(
+        positionMemory,
+        props.graph,
+        props.layout
+      )
       let current: Runtime | null = null
       try {
         const renderer = (props.rendererFactory?.() ??
           new CanvasGraphRenderer()) as AnyRenderer
         const created = createGraphEngine<unknown, unknown>({
-          graph: preserve ? positionMemory.prepare(props.graph) : props.graph,
+          graph:
+            preserve && !firstLayout
+              ? positionMemory.prepare(props.graph)
+              : props.graph,
           renderer,
           layout: props.layout ?? undefined,
           viewport:
@@ -655,7 +663,7 @@ export const Graph = defineComponent({
         if (!next.active) return
         const layoutChanged = previousLayout !== props.layout
         previousLayout = props.layout
-        if (!preserve || layoutChanged) void runPropsLayout(next)
+        if (!preserve || layoutChanged || firstLayout) void runPropsLayout(next)
       } catch (error) {
         report(error, current)
       }
@@ -746,7 +754,10 @@ export const Graph = defineComponent({
           current.input?.pointerCancel()
           if (props.graphUpdatePolicy === 'preserve') {
             positionMemory.capture(current.engine.snapshot())
-            current.engine.loadGraph(positionMemory.prepare(graph))
+            if (awaitsFirstLayout(positionMemory, graph, props.layout)) {
+              current.engine.loadGraph(graph)
+              void runPropsLayout(current)
+            } else current.engine.loadGraph(positionMemory.prepare(graph))
           } else {
             current.engine.loadGraph(graph)
             void runPropsLayout(current)
@@ -825,5 +836,18 @@ function matchesViewportPatch(
     Object.is(patch.maxZoom ?? current.maxZoom, current.maxZoom) &&
     Object.is(center.x, current.center.x) &&
     Object.is(center.y, current.center.y)
+  )
+}
+
+/** Preserve keeps positions. A graph without any still needs its first layout. */
+function awaitsFirstLayout(
+  memory: GraphPositionMemory,
+  graph: AnyGraph,
+  layout: unknown
+): boolean {
+  return (
+    layout !== null &&
+    memory.size === 0 &&
+    graph.nodes.every((node) => node.position === undefined)
   )
 }

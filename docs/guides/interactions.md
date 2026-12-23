@@ -6,8 +6,8 @@ them to your own UI. The pointer binding covers single selection; see
 
 ## Respond to a node click
 
-Start with the live [Vanilla starter](../getting-started/vanilla.md#_2-show-the-selected-dependency)
-or [React starter](../getting-started/react.md#_2-show-the-selected-dependency). Each
+Start with the live [Vanilla starter](../getting-started/vanilla.md#a-larger-example)
+or [React starter](../getting-started/react.md#a-larger-example). Each
 shows the picked node ID in an output next to the graph.
 
 The vanilla `attachGraphInput()` binding adds primary-pointer hover, node and

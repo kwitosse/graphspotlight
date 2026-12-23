@@ -1,12 +1,69 @@
-# Your first Vanilla graph
+# Your first TypeScript graph
 
-Show a three-service graph on a Canvas and inspect one of its dependencies.
-Use this when you work with the DOM directly, without a UI framework.
+Draw a small service map on a Canvas, select a service and replace the data with
+your own. You work with the DOM directly and need no UI framework.
 
-## 1. Display a graph
+## 1. Install
 
-Gateway connects to Orders, which connects to Database. In the assembled docs preview, try the graph
-below, then [install the npm alpha and run these files in your app](./isolated-consumers.md#run-the-starter-in-a-new-project).
+```sh
+npm install @graphspotlight/core@alpha @graphspotlight/engine@alpha \
+  @graphspotlight/interactions@alpha @graphspotlight/layouts@alpha \
+  @graphspotlight/renderer@alpha
+```
+
+For a new app, run `npm create vite@latest my-graph -- --template vanilla-ts`
+first and install the packages inside `my-graph`.
+
+[Open this starter in StackBlitz](https://stackblitz.com/github/kwitosse/graphspotlight/tree/main/examples/starters/vanilla)
+to try it without installing anything.
+
+## 2. Draw the graph
+
+These four files are the whole example.
+
+`src/main.ts`:
+
+<<< ../../examples/starters/vanilla/src/main.ts
+
+`src/graph.ts`:
+
+<<< ../../examples/starters/vanilla/src/graph.ts
+
+`src/style.css`:
+
+<<< ../../examples/starters/vanilla/src/style.css
+
+`index.html`:
+
+<<< ../../examples/starters/vanilla/index.html
+
+Run `npm run dev` and click a service. The text below the graph names the
+services it calls. If the graph stays blank, check that the element has a
+height and that every node has a unique ID.
+
+Each package has one job. The engine holds the graph and its state,
+the renderer draws it, a layout places the nodes and `attachGraphInput` adds
+panning, zooming, dragging and selection. Call the function it returns and
+`engine.destroy()` when you remove the graph.
+
+## 3. Use your own data
+
+Replace the records in `src/graph.ts`. Nodes need an `id` and usually a
+`label`; edges need `source` and `target`. Positions are optional, because
+`engine.runLayout()` computes them.
+
+[Common tasks](../guides/common-tasks.md) has short answers for the usual next
+steps: color nodes by data, highlight neighbors, center a node, load more data,
+switch to dark mode and download a PNG. Continue with
+[lesson 2](vanilla-payments.md) to map business records, validate JSON and see
+how errors keep the previous graph in place. For files and CSV, use the
+[own-data playground](../guides/csv-import.md).
+
+## A larger example
+
+This version adds a service at runtime, supports light and dark mode and keeps
+the selection and camera while data changes. Click the line from Gateway to
+Orders, then select **Add Payments**.
 
 <div class="tutorial-preview quick-start">
   <iframe src="/vanilla/quick-start/embed.html" title="Vanilla starter: service dependencies"></iframe>
@@ -14,51 +71,22 @@ below, then [install the npm alpha and run these files in your app](./isolated-c
 
 [Open the standalone preview](../../vanilla/quick-start/index.html)
 
-## 2. Show the selected dependency
-
-Click the line from Gateway to Orders. The inspector reads **Gateway → Orders**.
-You can also activate **Inspect Gateway → Orders** with the keyboard. Give
-the graph host a height. For a blank canvas, check that the host's width and
-height are greater than zero and that the graph has nodes with valid IDs.
+::: details Source files
+It imports demo data and colors from a shared file in the GraphSpotlight
+repository, so read it as a reference instead of copying a single file.
 
 <<< ../../examples/vanilla/quick-start/src/main.ts
 
-::: details How Vanilla mounts and cleans up
-The helper attaches pointer input, lays out missing positions in a circle and
-fits all nodes on mount. `load()` keeps the camera and loads records with
-explicit positions. Run layout separately if updated data needs placement. The
-engine observes container resizes. Call `dispose()` to cancel pending work,
-remove the input binding and release the canvas. The theme is a construction
-option, so the starter mounts a new engine with `darkColors` when the page
-switches between light and dark, and keeps the data and selected dependency.
-
 <<< ../../examples/vanilla/quick-start/src/mount-graph.ts
-:::
 
-::: details HTML and CSS
+<<< ../../examples/shared/quick-start.ts
+
 <<< ../../examples/vanilla/quick-start/index.html
 
 <<< ../../examples/vanilla/quick-start/src/style.css
 :::
 
-## 3. Load your data
-
-Select **Add Payments**. The new directed edge from Orders is visible while
-the original Gateway → Orders selection and camera stay in place. The sample
-supplies coordinates and keeps the existing IDs. For your own data, replace
-the shared records and give nodes and edges stable IDs. The app owns data
-fetching, domain rules, and the HTML inspector. GraphSpotlight paints the graph and
-reports and displays selection.
-
-<<< ../../examples/shared/quick-start.ts
-
-Continue with [lesson 2](vanilla-payments.md) to map business records, validate
-JSON and see how errors keep the previous graph in place. For files and CSV,
-use the [own-data playground](../guides/csv-import.md).
-
-## 4. Color by data
-
-Change a node's `data.kind` to `storage`. The example maps that value to teal when building
-the node attributes. Try `service` to get the default blue again.
-
-[Style rules and priorities](../guides/styling.md) · [Camera and input](../guides/interactions.md)
+Its `load()` helper keeps the camera and loads records with explicit positions.
+Run a layout separately if updated data needs placement. The theme is a
+construction option, so the example mounts a new engine when the page switches
+between light and dark, and keeps the data and the selection.
