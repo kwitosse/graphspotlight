@@ -14,7 +14,7 @@ class CompactTests(unittest.TestCase):
     def setUp(self):
         self.required = {name: b"" for name in prepare.REQUIRED | compact.REQUIRED}
         self.showcase = b"Public source" + page([
-            compact.IDEAS,
+            compact.IDEAS, *compact.STARTERS,
             "/docs/project-status.html", "/docs/concepts/how-it-works.html",
             "/docs/compare/yfiles.html", "/docs/compare/ogma.html",
             *(href for route, path, guide in compact.CARDS
@@ -63,11 +63,30 @@ class CompactTests(unittest.TestCase):
 
     def test_exempt_only_literal_links_on_two_pages(self):
         for name in compact.SHOWCASES:
-            self.assertIsNone(FORBIDDEN.search(compact.checked_html(name, self.showcase)))
-            retained = compact.checked_html(name, self.showcase + b"<script>kwitosse</script>")
+            self.assertIsNone(FORBIDDEN.search(
+                compact.mask_reviewed(name, compact.checked_html(name, self.showcase))))
+            retained = compact.mask_reviewed(
+                name, compact.checked_html(name, self.showcase + b"<script>kwitosse</script>"))
             self.assertIsNotNone(FORBIDDEN.search(retained))
         with self.assertRaises(ValueError):
             compact.checked_html(compact.GUIDE, self.showcase)
+
+    def test_mask_covers_only_reviewed_links_on_their_page(self):
+        link = f'<a href="{compact.IDEAS}">Ideas</a>'.encode()
+        self.assertIsNone(FORBIDDEN.search(compact.mask_reviewed(compact.CONTRIBUTING, link)))
+        self.assertIsNotNone(FORBIDDEN.search(compact.mask_reviewed(compact.GUIDE, link)))
+        for changed in (link.replace(b"/ideas", b"/ideas/new"), link + b"kwitosse"):
+            self.assertIsNotNone(FORBIDDEN.search(compact.mask_reviewed(compact.CONTRIBUTING, changed)))
+
+    def test_mask_covers_only_commands_for_published_packages(self):
+        for command in (b"npm install @graphspotlight/react @graphspotlight/renderer-webgl</code>",
+                        b"npm install --save-exact @graphspotlight/core\n</code>",
+                        b"npm install @graphspotlight/core \\\n  @graphspotlight/engine</code>"):
+            self.assertEqual(compact.mask_reviewed("docs/any.html", command).strip(), b"</code>")
+        for command in (b"npm install @graphspotlight/unknown</code>", b"npm install @graphspotlight/reactive</code>",
+                        b"npm install @graphspotlight/core@latest</code>",
+                        b"npm install @graphspotlight/core other-package</code>"):
+            self.assertIsNotNone(FORBIDDEN.search(compact.mask_reviewed("docs/any.html", command)))
 
     def test_reject_source_substitutions_and_missing_demos(self):
         source = next(iter(compact.SOURCES)).encode()
@@ -86,7 +105,8 @@ class CompactTests(unittest.TestCase):
     def test_feature_ideas_link_is_exact(self):
         ideas = compact.IDEAS.encode()
         gallery = page([compact.IDEAS])
-        self.assertIsNone(FORBIDDEN.search(compact.checked_html(compact.EXAMPLES, gallery)))
+        self.assertIsNone(FORBIDDEN.search(compact.mask_reviewed(
+            compact.EXAMPLES, compact.checked_html(compact.EXAMPLES, gallery))))
         for replacement in (b"/docs/", ideas + b"/more", ideas.replace(b"kwitosse", b"example")):
             for name, data in (("index.html", self.showcase), (compact.EXAMPLES, gallery)):
                 with self.subTest(name=name), self.assertRaises(ValueError):
@@ -145,8 +165,9 @@ class CompactTests(unittest.TestCase):
             react = compact.install_block("react", selector)
             approved = vanilla + react
             scan_markers(guide, compact.checked_install_text(guide, approved), alpha=True)
-            with self.assertRaises(ValueError):
-                scan_markers("docs/unreviewed.html", approved, alpha=True)
+            if selector:
+                with self.assertRaises(ValueError):
+                    scan_markers("docs/unreviewed.html", approved, alpha=True)
             with self.assertRaises(ValueError):
                 compact.checked_install_text(guide, approved + react)
             with self.assertRaises(ValueError):

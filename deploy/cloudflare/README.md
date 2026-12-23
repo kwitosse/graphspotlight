@@ -47,7 +47,7 @@ each at 25 MiB, total at 200 MiB, ZIP at 32 MiB and manifest at 4 MiB.
   in `service-graph.webp`. Keep the interactive examples and 13 reviewed
   synthetic fixtures. Replace four Storybook icons with the site icon and
   remove four unconfirmed Nunito files and their declarations.
-- Retain the 14 listed OFL Inter files and the pinned 211-file attribution
+- Retain the 14 listed OFL Inter files and the pinned 220-file attribution
   inventory, including module lists. Verify all module records against their
   notices. No rights are inferred for future inputs from passing this test.
 - Two compiled example chunks display paths without private source links.
