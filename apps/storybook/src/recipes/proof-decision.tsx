@@ -15,12 +15,12 @@ const graph = {
     {
       id: 'proof',
       label: outcomes.yes.target,
-      position: { x: 144, y: -110 }
+      position: { x: 144, y: -140 }
     },
     {
       id: 'revise',
       label: outcomes.no.target,
-      position: { x: 144, y: 110 }
+      position: { x: 144, y: 140 }
     }
   ],
   edges: [

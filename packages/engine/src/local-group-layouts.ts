@@ -4,12 +4,14 @@ import type {
   Point,
   Unsubscribe
 } from '@graphspotlight/core'
+import type {
+  LocalInsertionOptions,
+  LocalInsertionReport
+} from '@graphspotlight/layouts'
 import {
   createLocalInsertionLayout,
-  LocalInsertionFailure,
-  type LocalInsertionOptions,
-  type LocalInsertionReport
-} from '@graphspotlight/layouts'
+  LocalInsertionFailure
+} from '@graphspotlight/layouts/runtime'
 import type { HtmlNodeMeasurementHost } from '@graphspotlight/renderer'
 import type { GraphEngine, GraphEngineLayoutHandle } from './index.js'
 import { groupViewNodeId } from './grouped-view.js'

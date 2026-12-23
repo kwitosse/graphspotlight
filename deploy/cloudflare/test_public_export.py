@@ -77,6 +77,30 @@ class PublicExportTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "Changed staged"):
                 export.verify(self.root, pins, self.stage)
 
+    def test_source_links_become_text_whatever_the_build_names_them(self):
+        for link, provenance in (("ow", "fc"), ("$x", "q$")):
+            react = ("const " + link + "=e=>`${" + provenance + ".provenance.repository}/blob/main/${e}`,z=1;"
+                     + "".join('B.jsx("a",{href:' + link + "(" + item + ".data.manifestPath),children:" + item
+                               + ".data.manifestPath})" for item in ("ue", "Ee")))
+            doc = ("const a=1," + link + "=(e,t)=>`${" + provenance + ".provenance.repository}/blob/main/"
+                   '${e.replace(/^graph-library\\//,"")}${t===void 0?"":`#L${t}`}`;'
+                   'const r=document.createElement("a");r.href=' + link + "(t,n),r.textContent=`Immutable source:`")
+            files = {"r.js": react.encode(), "d.js": doc.encode()}
+            export.unlink_sources(files, "r.js", "d.js")
+            self.assertEqual(files["r.js"], b'const z=1;B.jsx("code",{children:ue.data.manifestPath})'
+                             b'B.jsx("code",{children:Ee.data.manifestPath})')
+            self.assertEqual(files["d.js"], b'const a=1;const r=document.createElement("code");'
+                             b"r.textContent=`Source path:`")
+            with self.assertRaisesRegex(ValueError, "Unexpected source links"):
+                export.unlink_sources({"r.js": react.replace("Ee", "ue", 1).encode(), "d.js": doc.encode()},
+                                      "r.js", "d.js")
+
+    def test_compiled_chunk_must_be_unique(self):
+        files = {"x/index-AAAAAAAA.js": b"", "x/index-AAAAAAAA.css": b""}
+        self.assertEqual(export.only_chunk(files, "x/index-"), "x/index-AAAAAAAA.js")
+        with self.assertRaisesRegex(ValueError, "one compiled chunk"):
+            export.only_chunk({**files, "x/index-BBBBBBBB.js": b""}, "x/index-")
+
     def test_reviewed_substitutes(self):
         self.assertEqual(prepare.digest((prepare.HERE / "service-graph.webp").read_bytes()),
                          "abf787648355d624af9a58c987a56bf4a4c7652bc8d8cbe6f753e12531697ae7")

@@ -61,10 +61,8 @@ import {
   type SelectionState,
   type SelectionStateInput
 } from '@graphspotlight/interactions'
-import {
-  isSameLayoutConfiguration,
-  type GraphLayout
-} from '@graphspotlight/layouts'
+import type { GraphLayout } from '@graphspotlight/layouts'
+import { isSameLayoutConfiguration } from '@graphspotlight/layouts/runtime'
 import {
   CanvasGraphRenderer,
   createViewport,

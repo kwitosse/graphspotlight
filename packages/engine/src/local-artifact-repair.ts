@@ -1,13 +1,15 @@
+import type {
+  GraphLayout,
+  LayoutInput,
+  LayoutRunContext,
+  LayoutResult,
+  ObstacleRouterOptions,
+  ObstacleRoutingDiagnostics
+} from '@graphspotlight/layouts'
 import {
   freezeLayoutGeometrySnapshot,
-  resolveObstacleRouterOptions,
-  type GraphLayout,
-  type LayoutInput,
-  type LayoutRunContext,
-  type LayoutResult,
-  type ObstacleRouterOptions,
-  type ObstacleRoutingDiagnostics
-} from '@graphspotlight/layouts'
+  resolveObstacleRouterOptions
+} from '@graphspotlight/layouts/runtime'
 import type {
   LabelPlacementOptions,
   LabelPlacementReport,

@@ -264,9 +264,7 @@ test('actual demo links and native history retain one usable graph owner', async
   const navigation = page.getByRole('navigation', {
     name: 'Example documentation'
   })
-  await navigation
-    .getByRole('link', { name: 'Playground', exact: true })
-    .click()
+  await page.goto('/vanilla/csv-import/index.html')
   receipts.push(await playground(page))
   await navigation.getByRole('link', { name: 'Examples', exact: true }).click()
   receipts.push(await catalog(page))

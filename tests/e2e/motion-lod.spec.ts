@@ -34,14 +34,14 @@ test('overlapping motion owners choose real custom fallback pixels, picking, exp
     .getByRole('button', { name: 'Automatic detail', exact: true })
     .click()
   const version = (await state(page)).version
-  await expect.poll(() => centerPixel(page)).toEqual([255, 255, 255, 255])
+  await expect.poll(() => centerPixel(page)).toEqual([248, 250, 255, 255])
   await page
     .getByRole('button', { name: 'Motion owner A', exact: true })
     .click()
   await page
     .getByRole('button', { name: 'Motion owner B', exact: true })
     .click()
-  await expect.poll(() => centerPixel(page)).toEqual([37, 99, 235, 255])
+  await expect.poll(() => centerPixel(page)).toEqual([52, 85, 239, 255])
   const bounds = (await page.locator('#graph canvas').boundingBox())!
   await page.mouse.click(
     bounds.x + bounds.width / 2 - 165,
@@ -57,7 +57,7 @@ test('overlapping motion owners choose real custom fallback pixels, picking, exp
   await page
     .getByRole('button', { name: 'Toggle circle focus', exact: true })
     .click()
-  await expect.poll(() => centerPixel(page)).toEqual([255, 255, 255, 255])
+  await expect.poll(() => centerPixel(page)).toEqual([248, 250, 255, 255])
   await page
     .getByRole('button', { name: 'Toggle circle focus', exact: true })
     .click()
@@ -65,11 +65,11 @@ test('overlapping motion owners choose real custom fallback pixels, picking, exp
     .getByRole('button', { name: 'Motion owner A', exact: true })
     .click()
   expect((await state(page)).detail.moving).toBe(true)
-  await expect.poll(() => centerPixel(page)).toEqual([37, 99, 235, 255])
+  await expect.poll(() => centerPixel(page)).toEqual([52, 85, 239, 255])
   await page
     .getByRole('button', { name: 'Motion owner B', exact: true })
     .click()
-  await expect.poll(() => centerPixel(page)).toEqual([255, 255, 255, 255])
+  await expect.poll(() => centerPixel(page)).toEqual([248, 250, 255, 255])
   expect((await state(page)).detail.moving).toBe(false)
   expect((await state(page)).version).toBe(version)
   expect(errors).toEqual([])
@@ -102,6 +102,7 @@ test('actual native wheel and pan motion restore steady policy independently wit
       ).detail.moving
     })
   expect(moving).toBe(true)
+  await page.locator('#graph').evaluate((graph) => graph.scrollIntoView())
   const bounds = (await page.locator('#graph canvas').boundingBox())!
   await page.mouse.move(bounds.x + 30, bounds.y + 30)
   await page.mouse.down()

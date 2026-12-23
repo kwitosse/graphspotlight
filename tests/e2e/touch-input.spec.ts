@@ -7,6 +7,10 @@ for (const example of ['vanilla', 'react'] as const)
     page,
     context
   }) => {
+    test.skip(
+      test.info().project.name !== 'chromium',
+      'Needs the Chromium DevTools protocol.'
+    )
     await page.goto(
       example === 'vanilla' ? '/vanilla/interaction/' : '/react/callbacks/'
     )
@@ -54,6 +58,10 @@ test('touch long press suppresses tap and app form controls retain their input',
   page,
   context
 }) => {
+  test.skip(
+    test.info().project.name !== 'chromium',
+    'Needs the Chromium DevTools protocol.'
+  )
   await page.goto('/vanilla/interaction/')
   const host = page.locator('#graph'),
     canvas = host.locator('canvas[data-graphora-renderer="canvas-2d"]')
@@ -93,6 +101,10 @@ test('Vanilla can return touch to the page and take it back without remounting',
   page,
   context
 }) => {
+  test.skip(
+    test.info().project.name !== 'chromium',
+    'Needs the Chromium DevTools protocol.'
+  )
   await page.setViewportSize({ width: 1000, height: 800 })
   await page.goto('/vanilla/interaction/')
   await page.evaluate(() => {

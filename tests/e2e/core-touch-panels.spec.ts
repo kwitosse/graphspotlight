@@ -106,6 +106,10 @@ async function visibleCanvas(page: Page) {
 test('Explorer inspector and open path panel leave actual graph touch usable at narrow and tablet widths', async ({
   browser
 }, testInfo) => {
+  test.skip(
+    test.info().project.name !== 'chromium',
+    'Needs the Chromium DevTools protocol.'
+  )
   test.setTimeout(90_000)
   for (const width of [320, 390, 768]) {
     const context = await browser.newContext({
@@ -245,8 +249,7 @@ test('Gallery catalog search, filter and recovery accept actual touch at390', as
   ).toHaveAttribute('aria-pressed', 'true')
   expect(await page.locator('[data-example-id]').count()).toBeGreaterThan(1)
   await page.screenshot({
-    path: testInfo.outputPath('gallery-touch.png'),
-    fullPage: true
+    path: testInfo.outputPath('gallery-touch.png')
   })
   await testInfo.attach('gallery-touch.json', {
     body: JSON.stringify({ events }, null, 2),

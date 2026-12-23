@@ -1,0 +1,28 @@
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Search the existing ideas first. If yours is already there, upvote it and add your use case in a comment.
+        Describe your graph with made-up data and leave out private details.
+  - type: textarea
+    id: need
+    attributes:
+      label: What are you trying to do?
+      description: Describe the task and where GraphSpotlight stops you today.
+    validations:
+      required: true
+  - type: textarea
+    id: workaround
+    attributes:
+      label: How do you solve it now?
+      description: A workaround, another library, or not at all.
+  - type: textarea
+    id: outcome
+    attributes:
+      label: What would help?
+      description: A rough idea is enough. A code sample of the API you would like is welcome.
+  - type: input
+    id: setup
+    attributes:
+      label: Your setup
+      description: Framework (React, Vue, plain TypeScript, …) and the rough number of nodes and edges.

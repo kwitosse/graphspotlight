@@ -1,5 +1,10 @@
 import { readFileSync } from 'node:fs'
 import { expect, test } from '@playwright/test'
+import {
+  clipboardPermissions,
+  readClipboard,
+  recordClipboardWrites
+} from './support/clipboard'
 
 const explorerSource = readFileSync(
   new URL('../../examples/react/explorer/src/main.tsx', import.meta.url),
@@ -8,9 +13,11 @@ const explorerSource = readFileSync(
 
 test('example → readable source → copy → back to the live example', async ({
   page,
-  context
+  context,
+  browserName
 }) => {
-  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+  await context.grantPermissions(clipboardPermissions(browserName))
+  await recordClipboardWrites(context)
   await page.goto('/react/explorer/index.html')
   await page
     .getByRole('navigation', { name: 'Example documentation' })
@@ -34,7 +41,7 @@ test('example → readable source → copy → back to the live example', async 
 
   await page.getByRole('button', { name: 'Copy source' }).click()
   await expect(page.getByRole('status')).toHaveText('Source copied.')
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
+  expect(await readClipboard(page, browserName)).toBe(
     explorerSource.replace(/\n$/, '')
   )
 

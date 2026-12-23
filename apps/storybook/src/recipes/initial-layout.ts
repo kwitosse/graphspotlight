@@ -2,7 +2,6 @@ import {
   createGraphEngine,
   startInitialLayout,
   updateGraphPresentation,
-  type GraphInitialLayoutHandle,
   type GraphPresentation,
   type GraphPresentationUpdate
 } from '@graphspotlight/engine'
@@ -53,7 +52,7 @@ export function mountServices(
     onNodeDoubleClick: ({ nodeId }) => onOpen(String(nodeId))
   })
   let shown = overview
-  let arranging: GraphInitialLayoutHandle | undefined
+  let arranging: ReturnType<typeof startInitialLayout>
   return {
     /** Returns undefined once the nodes have positions. */
     arrange: () => (arranging = startInitialLayout(engine))?.finished,
