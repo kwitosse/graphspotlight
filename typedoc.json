@@ -1,4 +1,5 @@
 {
+  "excludeProtected": true,
   "$schema": "https://typedoc.org/schema.json",
   "plugin": [
     "./scripts/typedoc-notices.mjs",

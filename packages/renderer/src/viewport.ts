@@ -296,6 +296,26 @@ export function worldToScreen(
   })
 }
 
+/**
+ * worldToScreen for many points of one viewport. It validates the viewport once
+ * and returns plain points, which matters for tens of thousands of edges.
+ */
+export function createScreenProjector(
+  viewport: ViewportState
+): (point: WorldPoint) => ScreenPoint {
+  const { center, zoom, width, height } = validateViewport(viewport)
+  const { x: centerX, y: centerY } = center
+  const middleX = width / 2,
+    middleY = height / 2
+  return (point) => {
+    validatePoint(point, 'World point')
+    return {
+      x: (point.x - centerX) * zoom + middleX,
+      y: (point.y - centerY) * zoom + middleY
+    }
+  }
+}
+
 export function screenToWorld(
   viewport: ViewportState,
   point: ScreenPoint

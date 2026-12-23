@@ -534,7 +534,7 @@ export class EdgeFlowRuntime {
       renderEdges: plan.renderEdges,
       segments: plan.segments,
       omissions: Object.freeze({ ...plan.omissions }),
-      crossingStatus: scene.crossings.status
+      crossingStatus: scene.crossings?.status ?? 'disabled'
     })
     if (live && current) {
       this.cache = { snapshot, scene, revision: capture.revision, plan }
@@ -806,6 +806,10 @@ export class EdgeFlowRuntime {
               : 'owner-missing'
         )
     return plan
+  }
+
+  dotsByEdge(report: EdgeFlowReport) {
+    return groupEdgeFlowDots(report)
   }
 }
 

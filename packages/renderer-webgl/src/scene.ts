@@ -127,38 +127,16 @@ export function buildWebGLScene<NodeData, EdgeData>(
   }
 
   const nodes = new Float32Array(snapshot.nodes.length * NODE_INSTANCE_FLOATS)
-  let nodeCount = 0
   const { viewport } = snapshot
-  const zoom = viewport.zoom
-  const offsetX = viewport.width / 2 - viewport.center.x * zoom
-  const offsetY = viewport.height / 2 - viewport.center.y * zoom
-  for (const node of snapshot.nodes) {
-    const style = node.style
-    if (!style.visible || style.opacity <= 0) continue
-    const extent = nodeHalfExtent(node as RenderNode)
-    if (!(extent.x > 0 && extent.y > 0)) continue
-    const fill = colors(style.fill)
-    const stroke = colors(style.stroke)
-    let i = nodeCount * NODE_INSTANCE_FLOATS
-    nodes[i++] = node.position.x * zoom + offsetX
-    nodes[i++] = node.position.y * zoom + offsetY
-    nodes[i++] = extent.x * zoom
-    nodes[i++] = extent.y * zoom
-    nodes[i++] =
-      node.boundary === 'rectangle'
-        ? NODE_SHAPE_CODES.rectangle
-        : NODE_SHAPE_CODES[style.shape ?? 'circle']
-    nodes[i++] = Math.max(0, style.strokeWidth)
-    nodes[i++] = fill[0]
-    nodes[i++] = fill[1]
-    nodes[i++] = fill[2]
-    nodes[i++] = fill[3] * style.opacity
-    nodes[i++] = stroke[0]
-    nodes[i++] = stroke[1]
-    nodes[i++] = stroke[2]
-    nodes[i++] = stroke[3] * style.opacity
-    nodeCount++
-  }
+  const { zoom } = viewport
+  const nodeCount = writeNodeInstances(
+    nodes,
+    snapshot.nodes as readonly RenderNode[],
+    colors,
+    zoom,
+    viewport.width / 2 - viewport.center.x * zoom,
+    viewport.height / 2 - viewport.center.y * zoom
+  )
   return Object.freeze({
     nodes,
     nodeCount,
@@ -167,6 +145,46 @@ export function buildWebGLScene<NodeData, EdgeData>(
     geometries,
     unsupported
   })
+}
+
+/** Write visible nodes scaled and shifted into `out`; returns their count. */
+export function writeNodeInstances(
+  out: Float32Array,
+  nodes: readonly RenderNode[],
+  colors: ColorResolver,
+  scale: number,
+  offsetX: number,
+  offsetY: number
+): number {
+  let count = 0
+  for (const node of nodes) {
+    const style = node.style
+    if (!style.visible || style.opacity <= 0) continue
+    const extent = nodeHalfExtent(node)
+    if (!(extent.x > 0 && extent.y > 0)) continue
+    const fill = colors(style.fill)
+    const stroke = colors(style.stroke)
+    let i = count * NODE_INSTANCE_FLOATS
+    out[i++] = node.position.x * scale + offsetX
+    out[i++] = node.position.y * scale + offsetY
+    out[i++] = extent.x * scale
+    out[i++] = extent.y * scale
+    out[i++] =
+      node.boundary === 'rectangle'
+        ? NODE_SHAPE_CODES.rectangle
+        : NODE_SHAPE_CODES[style.shape ?? 'circle']
+    out[i++] = Math.max(0, style.strokeWidth)
+    out[i++] = fill[0]
+    out[i++] = fill[1]
+    out[i++] = fill[2]
+    out[i++] = fill[3] * style.opacity
+    out[i++] = stroke[0]
+    out[i++] = stroke[1]
+    out[i++] = stroke[2]
+    out[i++] = stroke[3] * style.opacity
+    count++
+  }
+  return count
 }
 
 function appendEdge(

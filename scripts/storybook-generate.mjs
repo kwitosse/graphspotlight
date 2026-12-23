@@ -511,6 +511,21 @@ targets.push({
     test: 'automatic-placement.spec.ts'
   })
 })
+targets.push({
+  relative: 'apps/storybook/src/recipes/slim-graph.tsx',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'slim-graph--use-slim-graph',
+    kind: 'recipe',
+    task: 'start',
+    title: 'Ship a smaller graph',
+    description:
+      'Draw a graph without the code for export, animation and crossing jumps.',
+    search:
+      'SlimGraph SlimCanvasGraphRenderer bundle size smaller download tree shaking performance',
+    test: 'slim-graph.spec.ts'
+  })
+})
 const forceFallback = claim({
   id: 'force-fallback--gpu-node-budget',
   kind: 'recipe',

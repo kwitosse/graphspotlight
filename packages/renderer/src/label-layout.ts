@@ -1,4 +1,4 @@
-import type { ResolvedLabelStyle } from './contract.js'
+import type { RenderLabel, ResolvedLabelStyle } from './contract.js'
 import type { ViewportPadding } from './viewport.js'
 
 const insetSides = ['top', 'right', 'bottom', 'left'] as const
@@ -39,6 +39,12 @@ export interface LabelTextMetrics {
   readonly actualBoundingBoxRight?: number
   readonly fontBoundingBoxAscent?: number
   readonly fontBoundingBoxDescent?: number
+}
+/** Measures one text fragment in the style of its label. */
+export interface LabelMeasure {
+  (text: string, label: RenderLabel): LabelTextMetrics
+  /** Finished layouts of frozen labels, dropped when their metrics change. */
+  readonly layouts?: WeakMap<RenderLabel, LabelTextLayout>
 }
 export interface LabelTextLine {
   readonly text: string

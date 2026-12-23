@@ -7,8 +7,10 @@ import type {
   RenderSize
 } from './contract.js'
 import { legacyLabelBorderWidth } from './label-box.js'
+import { arePreparedRecords } from './immutable-snapshot.js'
 import { displayDetailAllowsLabel } from './display-detail.js'
 import {
+  renderNodesByKey,
   resolveEdgeGeometries,
   type EdgePathGeometry
 } from './edge-geometry.js'
@@ -30,6 +32,7 @@ import {
 import {
   layoutScaledLabelText,
   normalizeLabelInsets,
+  type LabelMeasure,
   type LabelTextLayout,
   type LabelTextMetrics
 } from './label-layout.js'
@@ -373,6 +376,22 @@ export interface RenderLabelLayouts {
   readonly placementReport: LabelPlacementReport | null
 }
 
+const edgeLabelPresence = new WeakMap<object, boolean>()
+
+/** Whether laying out these labels reads edge shapes. Node labels never do. */
+export function labelsUseEdges(
+  labels: readonly RenderLabel[],
+  options: Pick<RenderLabelLayoutOptions, 'mode'>
+): boolean {
+  if (options.mode === 'placement') return true
+  let present = edgeLabelPresence.get(labels)
+  if (present === undefined) {
+    present = labels.some((label) => label.ownerType === 'edge')
+    if (arePreparedRecords(labels)) edgeLabelPresence.set(labels, present)
+  }
+  return present
+}
+
 const EMPTY_LABEL_LAYOUTS: RenderLabelLayouts = Object.freeze({
   labels: Object.freeze([]),
   placementReport: null
@@ -385,7 +404,7 @@ const EMPTY_LABEL_LAYOUTS: RenderLabelLayouts = Object.freeze({
  */
 export function resolveRenderLabelLayouts<NodeData, EdgeData>(
   snapshot: RenderSnapshot<NodeData, EdgeData>,
-  measure: (text: string, label: RenderLabel) => LabelTextMetrics,
+  measure: LabelMeasure,
   options: RenderLabelLayoutOptions = {},
   geometries: ReadonlyMap<string, EdgePathGeometry> = resolveEdgeGeometries(
     snapshot
@@ -445,15 +464,10 @@ export function resolveRenderLabelLayouts<NodeData, EdgeData>(
     (!Number.isFinite(options.nodeGap) || options.nodeGap < 0)
   )
     throw new RangeError('Node label gap must be finite and nonnegative.')
-  let nodes: Map<string, RenderNode<NodeData>> | undefined
   let edges: Map<string, RenderEdge<EdgeData>> | undefined
-  const nodeOwner = (key: string) => {
-    if (!nodes) {
-      nodes = new Map()
-      for (const node of snapshot.nodes) nodes.set(node.key, node)
-    }
-    return nodes.get(key)
-  }
+  let nodes: ReadonlyMap<string, RenderNode<NodeData>> | undefined
+  const nodeOwner = (key: string) =>
+    (nodes ??= renderNodesByKey(snapshot.nodes)).get(key)
   const edgeOwner = (key: string) => {
     if (!edges) {
       edges = new Map()
@@ -472,7 +486,8 @@ export function resolveRenderLabelLayouts<NodeData, EdgeData>(
   const layouts =
     mode === 'placement' ? new Map<RenderLabel, LabelTextLayout>() : undefined
   const layout = (label: WorldSizedRenderLabel) => {
-    let result = layouts?.get(label)
+    const shared = Object.isFrozen(label) ? measure.layouts : undefined
+    let result = layouts?.get(label) ?? shared?.get(label)
     if (!result) {
       const authored = label[AUTHORED_LABEL] ?? label
       const scale = label.style.fontSize / authored.style.fontSize
@@ -483,6 +498,7 @@ export function resolveRenderLabelLayouts<NodeData, EdgeData>(
         scale
       )
       layouts?.set(label, result)
+      shared?.set(label, result)
     }
     return result
   }

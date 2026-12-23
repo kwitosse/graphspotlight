@@ -18,7 +18,7 @@ What runs where:
 - **GPU:** nodes (circle, square, diamond, rounded-rect, measured rectangles)
   as SDF instances with fill, stroke and opacity; edges (lines, curves,
   parallel edges, self-loops, routed polylines) and all endpoint markers,
-  tessellated from the shared `@graphspotlight/renderer` geometry. Pure pans reuse
+  drawn as instances of the shared `@graphspotlight/renderer` geometry. Pans and zooms reuse
   the uploaded buffers.
 - **Canvas pass:** labels use the shared label layout and collision policy and
   are painted on a Canvas 2D overlay. Picking, PNG and SVG export use the internal

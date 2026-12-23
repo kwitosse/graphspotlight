@@ -216,8 +216,8 @@ function boundary(
   kind: 'entries' | 'units' | 'both',
   rerequestRender?: number
 ) {
-  const keyUnits = kind === 'entries' ? 1 : kind === 'units' ? 4096 : 128
-  const capacity = kind === 'units' ? 64 : 2048,
+  const keyUnits = kind === 'entries' ? 1 : kind === 'units' ? 4096 : 16
+  const capacity = kind === 'units' ? 64 : 16384,
     count = capacity + 1
   const records: InputRecord[] = [attachment()]
   for (let i = 1; i <= count; i++)

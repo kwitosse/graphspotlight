@@ -74,6 +74,33 @@ describe('on-demand engine modules', () => {
   }, 30_000)
 })
 
+describe('slim renderer', () => {
+  it('leaves export, animation and crossing code out of the bundle', async () => {
+    const optional = [
+      'full-canvas-renderer.js',
+      'svg-export.js',
+      'image-export.js',
+      'edge-flow.js',
+      'style-transitions.js',
+      'presentation-environment.js'
+    ]
+    const used = async (name: string) => {
+      const output = await bundle(
+        `import { ${name} } from '@graphspotlight/renderer'\n` +
+          `globalThis.renderer = new ${name}()`
+      )
+      const code = output
+        .filter((item) => item.type === 'chunk')
+        .flatMap((chunk) => Object.entries(chunk.modules))
+        .filter(([, module]) => module.renderedLength > 0)
+        .map(([id]) => path.basename(id))
+      return optional.filter((file) => code.includes(file))
+    }
+    expect(await used('CanvasGraphRenderer')).toEqual(optional)
+    expect(await used('SlimCanvasGraphRenderer')).toEqual([])
+  }, 30_000)
+})
+
 describe('package import-side-effect contract', () => {
   it('declares exactly the evidenced manifest values and worker entries', async () => {
     expect(await checkSideEffectManifests(root)).toEqual([])

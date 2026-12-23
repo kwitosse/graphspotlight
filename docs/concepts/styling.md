@@ -330,7 +330,7 @@ on every render; exact metrics for identical font/text state may be reused witho
 changing the cached world scene. No font listeners are installed automatically.
 Unformatted one-line labels keep existing Canvas top/middle anchors.
 
-The live Canvas metric LRU holds at most 2,048 entries and 262,144 serialized-key
+The live Canvas metric LRU holds at most 16,384 entries and 262,144 serialized-key
 UTF-16 units; individual keys above 4,096 units are measured without caching.
 These are entry/text-unit limits, not a process-memory guarantee. Keys include the
 actual normalized font, direction, spacing and inherited language. Unmount and

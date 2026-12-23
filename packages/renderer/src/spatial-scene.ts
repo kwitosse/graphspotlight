@@ -1,14 +1,13 @@
-import type { RenderSnapshot } from './contract.js'
+import type { RenderNode, RenderSnapshot } from './contract.js'
 import {
   resolveEdgeGeometries,
   edgePathBounds,
   type EdgePathGeometry
 } from './edge-geometry.js'
 import { nodeExtent } from './node-shapes.js'
-import { worldToScreen, type ScreenPoint } from './viewport.js'
+import { createScreenProjector, type ScreenPoint } from './viewport.js'
 import {
-  resolveEdgeCrossings,
-  type EdgeCrossingOptions,
+  type EdgeCrossingContext,
   type EdgeCrossingReport,
   type EdgeCrossingDisplay
 } from './edge-crossings.js'
@@ -108,10 +107,18 @@ function addToBucket<Key>(
   else buckets.set(key, [index])
 }
 
+export type SceneCrossingResolver = (
+  snapshot: RenderSnapshot,
+  geometries: ReadonlyMap<string, EdgePathGeometry>,
+  context?: EdgeCrossingContext
+) => EdgeCrossingReport
+
 export interface SpatialScene {
   readonly geometries: ReadonlyMap<string, EdgePathGeometry>
+  /** Only edges that have at least one marker. */
   readonly edgeMarkers: ReadonlyMap<string, readonly EdgeMarkerGeometry[]>
-  readonly crossings: EdgeCrossingReport
+  /** Null when the renderer has no crossing support. */
+  readonly crossings: EdgeCrossingReport | null
   readonly crossingDisplays: ReadonlyMap<string, EdgeCrossingDisplay>
   readonly labelContext: LabelPlacementContext
   readonly nodeBounds: readonly ScreenBounds[]
@@ -138,25 +145,19 @@ export function createSpatialScene<NodeData, EdgeData>(
     readonly geometries?: ReadonlyMap<string, EdgePathGeometry>
     readonly nodeBounds?: ReadonlyMap<string, ScreenBounds>
     readonly edgeBounds?: ReadonlyMap<string, ScreenBounds>
-    readonly crossings?: EdgeCrossingOptions
+    readonly resolveCrossings?: SceneCrossingResolver
   } = {}
 ): SpatialScene {
   const geometries = overrides.geometries ?? resolveEdgeGeometries(snapshot)
+  const project = createScreenProjector(snapshot.viewport)
   const nodeBounds = snapshot.nodes.map((node) => {
     const custom = overrides.nodeBounds?.get(node.key)
     if (custom) return custom
-    const center = worldToScreen(snapshot.viewport, node.position)
-    const extent = nodeExtent(node)
-    const padding =
-      Math.max(0, node.style.strokeWidth / 2) *
-        (node.style.shape === 'diamond' ? Math.SQRT2 : 1) +
-      1
-    return {
-      minX: center.x - extent.x * snapshot.viewport.zoom - padding,
-      maxX: center.x + extent.x * snapshot.viewport.zoom + padding,
-      minY: center.y - extent.y * snapshot.viewport.zoom - padding,
-      maxY: center.y + extent.y * snapshot.viewport.zoom + padding
-    }
+    return nodeScreenBounds(
+      node,
+      project(node.position),
+      snapshot.viewport.zoom
+    )
   })
   const edgeMarkers = new Map<string, readonly EdgeMarkerGeometry[]>()
   const edgeBounds = snapshot.edges.map((edge) => {
@@ -173,29 +174,27 @@ export function createSpatialScene<NodeData, EdgeData>(
       geometry,
       snapshot.displayDetail?.arrows ?? true
     )
+    const bounds = edgePathBounds(geometry, padding)
+    if (markers.length === 0) return bounds
     edgeMarkers.set(edge.key, markers)
-    const decorated = (bounds: ScreenBounds): ScreenBounds => {
-      const result = { ...bounds }
-      for (const marker of markers) {
-        result.minX = Math.min(result.minX, marker.bounds.minX - 1)
-        result.minY = Math.min(result.minY, marker.bounds.minY - 1)
-        result.maxX = Math.max(result.maxX, marker.bounds.maxX + 1)
-        result.maxY = Math.max(result.maxY, marker.bounds.maxY + 1)
-      }
-      return result
+    for (const marker of markers) {
+      bounds.minX = Math.min(bounds.minX, marker.bounds.minX - 1)
+      bounds.minY = Math.min(bounds.minY, marker.bounds.minY - 1)
+      bounds.maxX = Math.max(bounds.maxX, marker.bounds.maxX + 1)
+      bounds.maxY = Math.max(bounds.maxY, marker.bounds.maxY + 1)
     }
-    return decorated(edgePathBounds(geometry, padding))
+    return bounds
   })
-  const crossings = resolveEdgeCrossings(
-    snapshot,
-    geometries,
-    overrides.crossings,
-    { nodeBounds, markers: edgeMarkers, excludedEdgeKeys: overrides.edgeBounds }
-  )
+  const crossings =
+    overrides.resolveCrossings?.(snapshot, geometries, {
+      nodeBounds,
+      markers: edgeMarkers,
+      excludedEdgeKeys: overrides.edgeBounds
+    }) ?? null
   const crossingDisplays = new Map(
-    crossings.displays.map((display) => [display.edgeKey, display])
+    crossings?.displays.map((display) => [display.edgeKey, display])
   )
-  for (const display of crossings.displays) {
+  for (const display of crossings?.displays ?? []) {
     const bounds = edgeBounds[display.edgeIndex]
     edgeBounds[display.edgeIndex] = {
       minX: Math.min(bounds.minX, display.bounds.minX),
@@ -204,22 +203,21 @@ export function createSpatialScene<NodeData, EdgeData>(
       maxY: Math.max(bounds.maxY, display.bounds.maxY)
     }
   }
-  const labelContext: LabelPlacementContext =
-    crossings.bridges.length === 0
-      ? Object.freeze({})
-      : Object.freeze({
-          geometryTolerance: crossings.approximationError,
-          obstacles: Object.freeze(
-            crossings.bridges.map((bridge) =>
-              Object.freeze({
-                left: bridge.bounds.minX,
-                right: bridge.bounds.maxX,
-                top: bridge.bounds.minY,
-                bottom: bridge.bounds.maxY
-              })
-            )
+  const labelContext: LabelPlacementContext = !crossings?.bridges.length
+    ? Object.freeze({})
+    : Object.freeze({
+        geometryTolerance: crossings.approximationError,
+        obstacles: Object.freeze(
+          crossings.bridges.map((bridge) =>
+            Object.freeze({
+              left: bridge.bounds.minX,
+              right: bridge.bounds.maxX,
+              top: bridge.bounds.minY,
+              bottom: bridge.bounds.maxY
+            })
           )
-        })
+        )
+      })
   let nodes: ScreenIndex | undefined
   let edges: ScreenIndex | undefined
   return {
@@ -236,6 +234,25 @@ export function createSpatialScene<NodeData, EdgeData>(
     get edges() {
       return (edges ??= new ScreenIndex(edgeBounds))
     }
+  }
+}
+
+/** Painted extent of a built-in node body around its projected center. */
+export function nodeScreenBounds(
+  node: RenderNode,
+  center: ScreenPoint,
+  zoom: number
+): ScreenBounds {
+  const extent = nodeExtent(node)
+  const padding =
+    Math.max(0, node.style.strokeWidth / 2) *
+      (node.style.shape === 'diamond' ? Math.SQRT2 : 1) +
+    1
+  return {
+    minX: center.x - extent.x * zoom - padding,
+    maxX: center.x + extent.x * zoom + padding,
+    minY: center.y - extent.y * zoom - padding,
+    maxY: center.y + extent.y * zoom + padding
   }
 }
 

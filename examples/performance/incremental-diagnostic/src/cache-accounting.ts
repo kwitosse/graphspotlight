@@ -8,7 +8,7 @@ export interface AccountingCache {
   readMetrics: Callable
   clear: Callable
 }
-const ENTRY_LIMIT = 2048,
+const ENTRY_LIMIT = 16384,
   UNIT_LIMIT = 262144,
   KEY_LIMIT = 4096
 const DEFAULT_BOUNDS = {
