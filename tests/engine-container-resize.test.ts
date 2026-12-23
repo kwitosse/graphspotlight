@@ -63,6 +63,21 @@ function mountWithObserver(
 }
 
 describe('engine container resize', () => {
+  it('ignores the fractions of a pixel that mounting rounds away', () => {
+    const { container, renderer } = flowContainer({ minHeight: 400, other: 0 })
+    const notify = mountWithObserver(container, renderer)
+    const mounted = vi.mocked(renderer.resize).mock.calls.length
+
+    notify({ width: 639.65625, height: 400.4 })
+    expect(renderer.resize).toHaveBeenCalledTimes(mounted)
+
+    notify({ width: 638.9, height: 400 })
+    expect(renderer.resize).toHaveBeenLastCalledWith({
+      width: 638.9,
+      height: 400
+    })
+  })
+
   it('disconnects a partially registered observer before a mount retry', () => {
     const { container, renderer } = flowContainer({ minHeight: 400, other: 0 })
     const observing = new Set<number>()

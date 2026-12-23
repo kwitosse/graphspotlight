@@ -1,5 +1,11 @@
 blank_issues_enabled: false
 contact_links:
+  - name: Feature idea
+    url: https://github.com/kwitosse/graphspotlight/discussions/categories/ideas
+    about: Suggest a feature or upvote an existing idea.
+  - name: Question
+    url: https://github.com/kwitosse/graphspotlight/discussions/categories/q-a
+    about: Ask how to do something with GraphSpotlight.
   - name: Private security reporting
     url: https://github.com/kwitosse/graphspotlight/security/policy
     about: Follow the security policy for vulnerabilities or exposed credentials.

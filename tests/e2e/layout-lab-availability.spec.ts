@@ -1,4 +1,9 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
+import {
+  clipboardPermissions,
+  readClipboard,
+  recordClipboardWrites
+} from './support/clipboard'
 
 async function evidence(graph: Locator) {
   return JSON.parse((await graph.getAttribute('data-layout-state'))!) as {
@@ -161,7 +166,8 @@ test('goal profiles set the controls by keyboard and apply without motion under 
 for (const scenario of ['missing', 'rejecting', 'available'] as const) {
   test(`copy recipe handles a ${scenario} clipboard API`, async ({
     page,
-    context
+    context,
+    browserName
   }) => {
     if (scenario === 'missing')
       await page.addInitScript(() => {
@@ -179,8 +185,10 @@ for (const scenario of ['missing', 'rejecting', 'available'] as const) {
           })
         })
       })
-    if (scenario === 'available')
-      await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+    if (scenario === 'available') {
+      await context.grantPermissions(clipboardPermissions(browserName))
+      await recordClipboardWrites(context)
+    }
     const errors: string[] = []
     page.on('pageerror', (error) => errors.push(error.message))
     await page.goto('/vanilla/layout-lab/index.html')
@@ -189,9 +197,7 @@ for (const scenario of ['missing', 'rejecting', 'available'] as const) {
     const status = page.locator('#source-status')
     if (scenario === 'available') {
       await expect(status).toHaveText('Recipe copied.')
-      expect(
-        await page.evaluate(() => navigator.clipboard.readText())
-      ).toContain('Layout Lab')
+      expect(await readClipboard(page, browserName)).toContain('Layout Lab')
     } else {
       await expect(status).toContainText('Copy is unavailable here.')
       await expect(status).toContainText('The source text is selected')

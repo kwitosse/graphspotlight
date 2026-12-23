@@ -82,3 +82,10 @@ tr[aria-current='true'] {
   background: var(--product-surface-raised, var(--product-surface));
   font-weight: 700;
 }
+
+@container (width < 360px) {
+  th,
+  td {
+    padding-inline: 0.2rem;
+  }
+}

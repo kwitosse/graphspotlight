@@ -185,7 +185,7 @@ for (const { viewport, deviceScaleFactor } of profiles) {
         colorScheme,
         reducedMotion: 'reduce',
         locale: 'en-US',
-        timezoneId: 'Etc/UTC'
+        timezoneId: 'UTC'
       })
       for (const scene of scenes) {
         test(scene.id, async ({ page, browser }, testInfo) => {
