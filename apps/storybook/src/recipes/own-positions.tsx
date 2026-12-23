@@ -37,7 +37,9 @@ export function SavedServices({
       layout={null}
       // undefined: only move the camera if no node would be visible.
       fitToViewOnLayout={
-        firstView === 'automatic' ? undefined : firstView === 'always'
+        firstView === 'automatic'
+          ? undefined
+          : firstView === 'always' && { padding: 24, extent: 'rendered' }
       }
       ariaLabel="Saved services"
       style={{ width: '100%', height: 360 }}

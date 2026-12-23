@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { Chrome, Source } from './Chrome'
 import { PlacedGraph, type Placement } from './recipes/automatic-placement'
 import source from './recipes/automatic-placement?raw'
+import { mountSavedServices } from './recipes/first-view'
+import firstViewSource from './recipes/first-view?raw'
 import { SpacedServices } from './recipes/force-spacing'
 import spacingSource from './recipes/force-spacing?raw'
 import { SavedServices, type FirstView } from './recipes/own-positions'
@@ -144,6 +146,48 @@ export const OwnPositions = {
         <SavedServices firstView={firstView} onShown={setVisible} />
         <p role="status">{visible} of 4 services are visible.</p>
         <Source source={savedSource} />
+      </Chrome>
+    )
+  }
+}
+
+export const FrameInitialGraph = {
+  name: 'Show saved positions in plain TypeScript',
+  render: function FrameInTypeScript() {
+    const host = useRef<HTMLDivElement>(null)
+    const services = useRef<ReturnType<typeof mountSavedServices>>()
+    const [waiting, setWaiting] = useState(true)
+    useEffect(() => {
+      const mounted = mountSavedServices(host.current!, setWaiting)
+      services.current = mounted
+      return () => mounted.dispose()
+    }, [])
+    return (
+      <Chrome>
+        <h1>Show saved positions in plain TypeScript</h1>
+        <p>
+          The graph starts empty. When the services arrive, the view moves to
+          their saved positions once.
+        </p>
+        <div className="catalog-controls">
+          <button
+            type="button"
+            data-primary
+            onClick={() => services.current?.load()}
+          >
+            Load services
+          </button>
+        </div>
+        <div
+          ref={host}
+          role="img"
+          aria-label="Saved services"
+          style={{ width: '100%', height: 300 }}
+        />
+        <p role="status">
+          {waiting ? 'Waiting for services.' : 'The services are in view.'}
+        </p>
+        <Source source={firstViewSource} />
       </Chrome>
     )
   }

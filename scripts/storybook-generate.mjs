@@ -512,6 +512,20 @@ targets.push({
   })
 })
 targets.push({
+  relative: 'apps/storybook/src/recipes/first-view.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'automatic-placement--frame-initial-graph',
+    kind: 'recipe',
+    task: 'start',
+    title: 'Show saved positions in plain TypeScript',
+    description: 'Bring saved positions into view without a UI framework.',
+    search:
+      'frameInitialGraph vanilla engine saved positions first view camera pending late data',
+    test: 'automatic-placement.spec.ts'
+  })
+})
+targets.push({
   relative: 'apps/storybook/src/recipes/force-spacing.tsx',
   verifyTypeEvidence: true,
   story: claim({

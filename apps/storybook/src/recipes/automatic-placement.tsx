@@ -26,7 +26,9 @@ const graph = {
     directed: true
   }))
 }
+// Keep these outside the component. New objects rebuild the view.
 const layout = createHierarchicalLayout()
+const theme = { label: { fill: '#152440' }, node: { fill: '#dbe5ff' } }
 const fit = { padding: 24, extent: 'rendered', maxZoom: 1.25 } as const
 
 export function PlacedGraph({
@@ -50,7 +52,7 @@ export function PlacedGraph({
       }
       layoutOptions={{ measureNodes: { padding: 12 } }}
       fitToViewOnLayout={fit}
-      theme={{ label: { fill: '#152440' }, node: { fill: '#dbe5ff' } }}
+      theme={theme}
       ariaLabel="Service dependencies"
       style={{ width: '100%', height: 360 }}
       onReady={(view) => {

@@ -67,6 +67,18 @@ test('brings saved positions into view unless that is off', async ({
   await expect(status).toHaveText('4 of 4 services are visible.')
 })
 
+test('frames saved positions that arrive late in plain TypeScript', async ({
+  page
+}) => {
+  await page.goto(
+    '/storybook/iframe.html?id=automatic-placement--frame-initial-graph&viewMode=story'
+  )
+  const status = page.getByRole('status')
+  await expect(status).toHaveText('Waiting for services.')
+  await page.getByRole('button', { name: 'Load services' }).click()
+  await expect(status).toHaveText('The services are in view.')
+})
+
 test('leaves room for labels in a force layout', async ({ page }) => {
   await page.goto(
     '/storybook/iframe.html?id=automatic-placement--force-spacing&viewMode=story'
