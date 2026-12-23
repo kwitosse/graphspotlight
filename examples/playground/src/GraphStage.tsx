@@ -42,7 +42,7 @@ export interface StageHandle {
 const fit: GraphEngineFitOptions = {
   extent: 'rendered',
   maxZoom: 1.4,
-  padding: { top: 78, right: 24, bottom: 56, left: 24 }
+  padding: { top: 72, right: 20, bottom: 52, left: 20 }
 }
 
 const createRenderer = () =>

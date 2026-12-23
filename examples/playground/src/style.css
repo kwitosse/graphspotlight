@@ -737,11 +737,17 @@ textarea::placeholder {
 
 /* Phone and narrow windows: graph on top, panel below. */
 @media (max-width: 800px) {
+  /* The app gets the whole screen. The site bar scrolls away above it. */
   body {
+    height: auto;
     min-height: 0;
   }
+  #root {
+    flex: none;
+    height: 100dvh;
+  }
   .app {
-    grid-template: 52px minmax(180px, 52fr) minmax(0, 48fr) / minmax(0, 1fr);
+    grid-template: 52px minmax(180px, 58fr) minmax(0, 42fr) / minmax(0, 1fr);
     grid-template-areas: 'top' 'stage' 'side';
   }
   .app[data-wide] {
