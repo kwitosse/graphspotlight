@@ -24,13 +24,15 @@ const forbidden = [
   /(?:^|[\s"'\x60/(])(?:raw-exports|raw-copies|library-exports)(?:[\s"'\x60/)]|$)/i
 ]
 
-// Package READMEs deliberately link to the public repository.
+// Package READMEs and guides deliberately link to the public repository.
 const publicRepositoryLink = `[GitHub](${pinnedPublicRepository})`
+const starterLink =
+  /\(https:\/\/stackblitz\.com\/github\/kwitosse\/graphspotlight\/tree\/main\/examples\/starters\/(?:react|vanilla)\)/g
 
 export function checkReleaseBoundary(location, value) {
-  const content = (
-    typeof value === 'string' ? value : value.toString('utf8')
-  ).replaceAll(publicRepositoryLink, '[GitHub]')
+  const content = (typeof value === 'string' ? value : value.toString('utf8'))
+    .replaceAll(publicRepositoryLink, '[GitHub]')
+    .replaceAll(starterLink, '')
   for (const candidate of [
     location,
     content,
