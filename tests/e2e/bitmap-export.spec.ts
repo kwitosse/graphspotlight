@@ -1,5 +1,7 @@
 import { expect, test } from '@playwright/test'
 
+import { settledPixels } from './support/canvas.js'
+
 test.use({ deviceScaleFactor: 2 })
 
 test('detached high-resolution graph and selection PNGs decode without changing the live bitmap', async ({
@@ -99,9 +101,7 @@ test('wide whole-graph 3× export stays sharp and names omissions and revision',
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto('/vanilla/image-export/')
   await expect(page.locator('#graph')).toHaveAttribute('data-ready', 'true')
-  const camera = await page
-    .locator('#graph canvas')
-    .evaluate((canvas: HTMLCanvasElement) => canvas.toDataURL())
+  const camera = await settledPixels(page.locator('#graph canvas'))
   await page
     .getByRole('button', { name: 'Export whole graph 3×', exact: true })
     .click()
@@ -117,9 +117,5 @@ test('wide whole-graph 3× export stays sharp and names omissions and revision',
   await expect(
     page.getByRole('list', { name: 'Node color legend' }).getByRole('listitem')
   ).toHaveText(['Data intake', 'Graph processing', 'Output'])
-  expect(
-    await page
-      .locator('#graph canvas')
-      .evaluate((canvas: HTMLCanvasElement) => canvas.toDataURL())
-  ).toBe(camera)
+  expect(await settledPixels(page.locator('#graph canvas'))).toBe(camera)
 })
