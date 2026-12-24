@@ -124,4 +124,24 @@ describe('WebGLGraphRenderer in a browser', () => {
       expect([canvas.width, canvas.height]).toEqual([500, 320])
     renderer.destroy()
   })
+
+  it('repaints after losing and restoring the context without an engine', () => {
+    const changes: string[] = []
+    const { renderer, gl } = mount({
+      onBackendChange: ({ backend }) => changes.push(backend)
+    })
+    renderer.render(snapshot())
+
+    gl.lost = true
+    gl.dispatchEvent(new Event('webglcontextlost', { cancelable: true }))
+    expect(renderer.getFrameReport()).toMatchObject({
+      backend: 'canvas',
+      fallbackReason: 'context-lost'
+    })
+    gl.lost = false
+    gl.dispatchEvent(new Event('webglcontextrestored'))
+    expect(renderer.backend).toBe('webgl')
+    expect(changes).toEqual(['webgl', 'canvas', 'webgl'])
+    renderer.destroy()
+  })
 })

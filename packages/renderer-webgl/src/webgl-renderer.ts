@@ -113,12 +113,12 @@ export class WebGLGraphRenderer<
     this.contextLost = true
     this.program = null
     this.uploaded = null
-    this.invalidationHandler?.()
+    this.invalidate()
   }
   private readonly onContextRestored = () => {
     this.contextLost = false
     this.initializeProgram()
-    this.invalidationHandler?.()
+    this.invalidate()
   }
 
   constructor(options: WebGLGraphRendererOptions = {}) {
@@ -134,10 +134,12 @@ export class WebGLGraphRenderer<
       worldEdgeStroke: options.worldEdgeStroke,
       ...(options.labels ? { labels: options.labels } : {})
     })
-    this.canvasRenderer.setInvalidationHandler(() => {
-      if (this.invalidationHandler) this.invalidationHandler()
-      else if (this.lastSnapshot) this.render(this.lastSnapshot)
-    })
+    this.canvasRenderer.setInvalidationHandler(() => this.invalidate())
+  }
+
+  private invalidate(): void {
+    if (this.invalidationHandler) this.invalidationHandler()
+    else if (this.lastSnapshot) this.render(this.lastSnapshot)
   }
 
   /** Backend of the latest frame, or the one the next frame will use. */
