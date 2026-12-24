@@ -1274,6 +1274,13 @@ describe('scoped MapLibre facade', () => {
     expect(f.geo.getState().status).toBe('ready')
     f.close()
   })
+  it('returns after a map error that causes no host frame', () => {
+    const f = fixture()
+    f.map.emit('error', { error: new Error('Unknown layer') })
+    f.timer.flush()
+    expect(f.geo.getState().status).toBe('ready')
+    f.close()
+  })
   it('draws on a style that declares no projection', () => {
     const f = fixture({ loaded: false })
     f.map.getProjection = () => undefined as never

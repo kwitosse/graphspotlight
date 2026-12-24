@@ -800,6 +800,8 @@ export function createMapLibreAdapter<
         )
           failedSourceHosts.add(host)
         suspended('host-error')
+        // Many errors, such as a query for a missing layer, cause no host frame.
+        requestRender()
       })
       listen('sourcedata', (payload) => {
         const key = tileKey(payload)
