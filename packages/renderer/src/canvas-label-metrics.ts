@@ -70,7 +70,7 @@ export class CanvasLabelMetricsCache {
   }
 
   /** Resolve inherited language once, and serialize state only when it changes. */
-  createPass(): LabelMeasure {
+  createPass(visibleOnly = false): LabelMeasure {
     const context = this.context
     const canvasLanguage = inheritedLanguage(this.canvas)
     const documentLanguage =
@@ -181,7 +181,7 @@ export class CanvasLabelMetricsCache {
       this.units += key.length
       return result
     }
-    return Object.assign(measure, { layouts: this.layouts })
+    return Object.assign(measure, { layouts: this.layouts, visibleOnly })
   }
 
   /** A short key prefix for this text state, or null if it is oversized. */

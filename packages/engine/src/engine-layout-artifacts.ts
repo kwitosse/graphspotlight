@@ -325,6 +325,7 @@ export function applyLayoutResult<NodeData, EdgeData>(
 export function clearLayoutArtifacts<NodeData, EdgeData>(
   runtime: EngineState<NodeData, EdgeData>
 ): void {
+  if (runtime.layoutArtifacts === EMPTY_LAYOUT_ARTIFACTS) return
   runtime.layoutArtifacts = EMPTY_LAYOUT_ARTIFACTS
   runtime.renderSnapshotCache = null
 }
@@ -361,6 +362,7 @@ export function invalidateNodeMeasurementGeometry<NodeData, EdgeData>(
   runtime.layoutGeometry = null
   runtime.layoutGeometryGeneration++
   clearLayoutArtifacts(runtime)
+  runtime.renderSnapshotCache = null
   if (runtime.layoutCameraTakeover !== null) runtime.animation?.cancel()
   invalidateActiveLayoutsForGeometryChange(runtime)
   scheduleRenderIfMounted(runtime, 'manual')

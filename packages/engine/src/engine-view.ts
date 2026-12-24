@@ -16,6 +16,11 @@ import type {
   ViewEdgeProvenance
 } from './view.js'
 import {
+  isSourceOnlyView,
+  visibleEdgeProvenance,
+  visibleNodeProvenance
+} from './view.js'
+import {
   currentViewIdentity,
   invalidateActiveLayoutsForViewChange,
   cancelActiveLayoutRuns
@@ -520,7 +525,11 @@ export function reconcileSyntheticInteraction<NodeData, EdgeData>(
   snapshot: GraphViewSnapshot<NodeData, EdgeData>
 ): void {
   const previous = runtime.syntheticInteractionMembership
-  const next = collectSyntheticMembership(snapshot.provenance)
+  const next: ReturnType<typeof collectSyntheticMembership> = isSourceOnlyView(
+    snapshot
+  )
+    ? new Map()
+    : collectSyntheticMembership(snapshot.provenance)
   const keep = (id: GraphId | null): boolean =>
     id === null ||
     !previous.has(String(id)) ||
@@ -602,16 +611,12 @@ function addPickProvenance<NodeData, EdgeData>(
   snapshot: GraphViewSnapshot<NodeData, EdgeData>
 ): GraphViewPickResult<NodeData, EdgeData> | null {
   if (picked?.type === 'node') {
-    const provenance = snapshot.provenance.nodes.find(
-      (item) => item.visibleKey === picked.node.key
-    )
+    const provenance = visibleNodeProvenance(snapshot, picked.node.key)
     if (provenance === undefined) return null
     return Object.freeze({ ...picked, provenance })
   }
   if (picked?.type === 'edge') {
-    const provenance = snapshot.provenance.edges.find(
-      (item) => item.visibleKey === picked.edge.key
-    )
+    const provenance = visibleEdgeProvenance(snapshot, picked.edge.key)
     if (provenance === undefined) return null
     return Object.freeze({ ...picked, provenance })
   }

@@ -122,34 +122,6 @@ export interface GraphSelectors<NodeData = unknown, EdgeData = unknown> {
   snapshot(): GraphSnapshot<NodeData, EdgeData>
 }
 
-export interface GraphStoreSnapshot<NodeData = unknown, EdgeData = unknown> {
-  readonly nodeByKey: ReadonlyMap<InternalGraphId, GraphNode<NodeData>>
-  readonly edgeByKey: ReadonlyMap<InternalGraphId, GraphEdge<EdgeData>>
-  readonly nodes: readonly GraphNode<NodeData>[]
-  readonly edges: readonly GraphEdge<EdgeData>[]
-  readonly outgoingEdgeKeysByNodeKey: ReadonlyMap<
-    InternalGraphId,
-    readonly InternalGraphId[]
-  >
-  readonly incomingEdgeKeysByNodeKey: ReadonlyMap<
-    InternalGraphId,
-    readonly InternalGraphId[]
-  >
-  readonly incidentEdgeKeysByNodeKey: ReadonlyMap<
-    InternalGraphId,
-    readonly InternalGraphId[]
-  >
-  readonly directedEdgeKeysByPairKey: ReadonlyMap<
-    string,
-    readonly InternalGraphId[]
-  >
-  readonly undirectedEdgeKeysByPairKey: ReadonlyMap<
-    string,
-    readonly InternalGraphId[]
-  >
-  readonly bounds: GraphBounds | null
-}
-
 export type AttributeUpdateMode = 'merge' | 'replace'
 
 export interface GraphMutationResult {

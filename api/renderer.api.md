@@ -1550,6 +1550,13 @@ interface PositionedRenderLabel extends RenderLabel {
     readonly authoredFontSize?: number;
 }
 
+// RecordChanges @internal
+interface RecordChanges<T> {
+    readonly base: readonly T[];
+    readonly changed: ReadonlyMap<number, T>;
+    readonly raised: readonly number[];
+}
+
 // RenderArrowStyle
 interface RenderArrowStyle {
     readonly end: boolean;
@@ -2024,6 +2031,12 @@ interface WorldStrokeOptions {
     readonly minPixels?: number;
 }
 
+// addIncidentEdges @internal
+function addIncidentEdges(ends: Int32Array, nodeCount: number, node: number, result: Set<number>): void;
+
+// areFewChanges @internal
+function areFewChanges(count: number, total: number): boolean;
+
 // clampViewportZoom
 function clampViewportZoom(viewport: ViewportState): ViewportState;
 
@@ -2079,6 +2092,14 @@ function createEdgeBundlingRenderer<T extends GraphRenderer<N, E>, N = unknown, 
 // createEdgeOverlayLayer
 function createEdgeOverlayLayer<N = unknown, E = unknown>(options: EdgeOverlayLayerOptions<N, E>): HtmlGraphLayer<N, E>;
 
+// createEdgeShaper @internal
+function createEdgeShaper<NodeData, EdgeData>(snapshot: RenderSnapshot<NodeData, EdgeData>): {
+    readonly fans: EdgeFans | null;
+    edgeAt(place: number): RenderEdge<EdgeData>;
+    endsAt(place: number): readonly (RenderNode<NodeData> | undefined)[];
+    shapeAt(place: number): EdgePathGeometry;
+};
+
 // createGraphAnnotationLayer
 function createGraphAnnotationLayer(options: {
     readonly id: string;
@@ -2124,6 +2145,9 @@ function distanceToEdgePath(point: ScreenPoint, geometry: EdgePathGeometry): num
 // edgeCrossingContains
 function edgeCrossingContains(display: EdgeCrossingDisplay, point: ScreenPoint, strokeWidth: number): boolean;
 
+// edgeEndPlaces @internal
+function edgeEndPlaces(edges: RecordChanges<RenderEdge>, nodes: RecordChanges<RenderNode>): Int32Array;
+
 // edgeMarkerContains
 function edgeMarkerContains(marker: EdgeMarkerGeometry, point: ScreenPoint): boolean;
 
@@ -2168,6 +2192,9 @@ function isBuiltInEdgeShape(value: unknown): value is BuiltInEdgeShape;
 
 // isBuiltInNodeShape
 function isBuiltInNodeShape(value: unknown): value is BuiltInNodeShape;
+
+// isZoomDependentEdge @internal
+function isZoomDependentEdge(edge: RenderEdge, kind: EdgePathGeometry['kind'] | undefined): boolean;
 
 // layoutLabelText
 function layoutLabelText(text: string, style: ResolvedLabelStyle, measure: (text: string) => LabelTextMetrics): LabelTextLayout;
@@ -2217,8 +2244,29 @@ function pickRenderLabel<NodeData, EdgeData>(point: ScreenPoint, snapshot: Rende
 // placeRenderLabels
 function placeRenderLabels<NodeData, EdgeData>(snapshot: RenderSnapshot<NodeData, EdgeData>, measure: LabelBoundsMeasurer, options?: LabelPlacementOptions, context?: LabelPlacementContext): LabelPlacementReport;
 
+// prepareEdge @internal
+function prepareEdge<E>(edge: RenderEdge<E>): RenderEdge<E>;
+
+// prepareLabel @internal
+function prepareLabel(label: RenderLabel): RenderLabel;
+
+// prepareNode @internal
+function prepareNode<N>(node: RenderNode<N>): RenderNode<N>;
+
+// raiseRecords @internal
+function raiseRecords<T extends object>(records: readonly T[], places: readonly number[]): readonly T[];
+
 // readAppNodeSize
 const readAppNodeSize: typeof getSourceNodeSize;
+
+// recordChanges @internal
+function recordChanges<T>(records: readonly T[]): RecordChanges<T>;
+
+// recordPlaces @internal
+function recordPlaces({ base }: RecordChanges<RenderEdge | RenderLabel | RenderNode>): ReadonlyMap<GraphId, number>;
+
+// rememberLabelTokens @internal
+function rememberLabelTokens<T extends LabelStyleInput>(tokens: T): T;
 
 // renderColorScheme
 function renderColorScheme(theme: Pick<ResolvedTheme, 'backgroundColor' | 'label'>): RenderColorScheme;
@@ -2233,6 +2281,9 @@ const rendererPackageInfo: PackageInfo;
 
 // rendererPackageName @internal
 const rendererPackageName = "@graphspotlight/renderer";
+
+// replaceRecords @internal
+function replaceRecords<T extends object>(records: readonly T[], replacements: ReadonlyMap<number, T>): readonly T[];
 
 // resolveDisplayDetail
 function resolveDisplayDetail(options: DisplayDetailOptions, context: DisplayDetailContext, previous?: DisplayDetailDecision): DisplayDetailDecision;
@@ -2282,6 +2333,9 @@ function resolveRenderTheme(input?: RenderThemeInput): ResolvedTheme;
 // resolveVisibleLabelIds
 function resolveVisibleLabelIds<NodeData, EdgeData>(snapshot: RenderSnapshot<NodeData, EdgeData>, options?: AutomaticLabelOptions): readonly (number | string)[];
 
+// sameNodeBody @internal
+function sameNodeBody(a: RenderNode, b: RenderNode): boolean;
+
 // samplePath
 function samplePath(geometry: EdgePathGeometry): readonly ScreenPoint[];
 
@@ -2322,6 +2376,14 @@ function zoomDependentEdges<NodeData, EdgeData>(snapshot: RenderSnapshot<NodeDat
 ## Used by the exports, but not exported
 
 ```ts
+// EdgeFans
+interface EdgeFans {
+    readonly order: Uint32Array;
+    readonly index: Uint32Array;
+    readonly count: Uint32Array;
+    readonly centerable: Uint8Array;
+}
+
 // LayerBase
 interface LayerBase {
     readonly id: string;

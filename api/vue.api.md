@@ -246,7 +246,6 @@ const Graph: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
         default: boolean;
     };
 }>> & Readonly<{
-    onError?: ((_error: unknown) => any) | undefined;
     onReady?: ((_api: GraphExpose<any, any>) => any) | undefined;
     onGraphEvent?: ((_event: GraphEvent<any, any>) => any) | undefined;
     onViewportChange?: ((_viewport: ViewportState) => any) | undefined;
@@ -266,10 +265,10 @@ const Graph: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
     onNodeDragEnd?: ((_event: GraphNodeDragEvent<any>) => any) | undefined;
     onDragGroupReject?: ((_reason: string) => any) | undefined;
     onLongPress?: ((_event: GraphLongPressEvent<any, any>) => any) | undefined;
+    onError?: ((_error: unknown) => any) | undefined;
 }>, {
-    layout: CustomGraphLayout<any, any> | null;
-    tooltip: GraphTooltipContent<any, any> | boolean;
     graphUpdatePolicy: GraphUpdatePolicy;
+    layout: CustomGraphLayout<any, any> | null;
     fitToViewOnLayout: GraphEngineFitOptions | boolean;
     groupBackground: GraphGroupBackgroundOptions | boolean;
     collapsible: GraphTreeTraversal | boolean;
@@ -277,6 +276,7 @@ const Graph: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
     interactive: GraphInputPolicy | boolean;
     cursorFeedback: boolean;
     highlightNeighbors: NeighborhoodHighlightMode | boolean;
+    tooltip: GraphTooltipContent<any, any> | boolean;
     ariaLabel: string;
     itemList: GraphItemListOptions<any, any> | boolean;
 }, {}, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
@@ -447,9 +447,9 @@ const GraphMinimap: import("vue").DefineComponent<import("vue").ExtractPropTypes
         type: PropType<GraphExpose<any, any> | null>;
     };
 }>> & Readonly<{}>, {
-    position: GraphPanelPosition;
     width: number;
     height: number;
+    position: GraphPanelPosition;
 }, {}, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
 
 // GraphNodeClickEvent @experimental

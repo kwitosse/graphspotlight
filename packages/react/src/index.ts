@@ -626,12 +626,13 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
     let framesOwnPositions: boolean
     let renderer: GraphRenderer<NodeData, EdgeData>
     let engine: GraphEngine<NodeData, EdgeData>
+    let initialGraph: typeof props.graph
     try {
       renderer =
         props.rendererFactory?.() ??
         new DefaultRenderer({ visuals: props.visuals })
       firstLayout = awaitsFirstLayout(positionMemory, props.graph, props.layout)
-      const initialGraph =
+      initialGraph =
         preserveUpdates && !firstLayout
           ? positionMemory.prepare(props.graph)
           : props.graph
@@ -716,7 +717,13 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
     graphRuntimeProps.set(runtime, latestPropsRef.current)
     runtime.input = createRuntimeInput(runtime, container)
     runtime.sourceUpdates = createGraphSourceUpdates(engine, runtime.input, {
-      initialGraph: props.graph,
+      // Preparing only fills in missing positions. Without any, the engine
+      // already holds this graph and normalizing it again is wasted work.
+      initialGraph:
+        initialGraph === props.graph ||
+        props.graph.nodes.every((node) => node.position !== undefined)
+          ? undefined
+          : props.graph,
       isCurrent: (graph) =>
         runtime.active && latestProps(runtime).graph === graph,
       preparePreservedGraph(graph, live) {

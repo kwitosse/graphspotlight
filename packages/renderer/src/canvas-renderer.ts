@@ -43,7 +43,14 @@ import type {
   GraphRenderFrame,
   GraphRendererFrameCapability
 } from './contract.js'
-import { CameraScene, MovedViewport, type MovedEdges } from './camera-scene.js'
+import {
+  CameraScene,
+  MIN_REUSED_EDGES,
+  MovedViewport,
+  type MovedEdges
+} from './camera-scene.js'
+import { pickCandidates } from './quick-pick.js'
+import { recordChanges } from './record-changes.js'
 import { CanvasItemPainter } from './item-painter.js'
 import { CanvasLabelMetricsCache } from './canvas-label-metrics.js'
 import {
@@ -103,6 +110,7 @@ import {
 } from './viewport.js'
 import { warnUndrawableColor } from './color-warning.js'
 import {
+  createEdgeShaper,
   distanceToEdgePath,
   resolveEdgeGeometries,
   type EdgePathGeometry
@@ -753,7 +761,7 @@ export class SlimCanvasGraphRenderer<
       this.layers.drawCanvas('decoration', context, snapshot, options.layerIds)
       const resolved = resolveRenderLabelLayouts(
         native,
-        options.metrics.createPass(),
+        options.metrics.createPass(true),
         options.live && this.retryingLabels
           ? { ...this.labelOptions, maxPlacementMs: LABEL_RETRY_MS }
           : this.labelOptions,
@@ -1181,14 +1189,17 @@ export class SlimCanvasGraphRenderer<
         const label = this.pickLabel(point, snapshot)
         if (label) return label
       }
-      const scene = this.spatialScene(snapshot)
-      const geometries = scene?.geometries ?? resolveEdgeGeometries(snapshot)
+      const quick = this.quickCandidates(snapshot, worldPoint)
+      const scene = quick ? null : this.spatialScene(snapshot)
+      const geometries = quick
+        ? NO_GEOMETRIES
+        : (scene?.geometries ?? resolveEdgeGeometries(snapshot))
       const visuals = this.visuals.prepare(snapshot, geometries)
-      const native = this.nativeSnapshot(snapshot, visuals)
       const nodeCandidates =
-        scene === null
+        quick?.nodes ??
+        (scene === null
           ? snapshot.nodes
-          : scene.nodes.query(point).map((index) => snapshot.nodes[index])
+          : scene.nodes.query(point).map((index) => snapshot.nodes[index]))
       const node = findPickedNode(nodeCandidates, worldPoint, (node, point) => {
         const custom = visuals?.nodes.get(node.key)
         return custom?.replacesBody
@@ -1208,10 +1219,15 @@ export class SlimCanvasGraphRenderer<
       }
       let picked: RenderEdge<EdgeData> | null = null
       let distance = Number.POSITIVE_INFINITY
+      const edges = quick?.edges() ?? {
+        source: snapshot.edges,
+        native: this.nativeSnapshot(snapshot, visuals).edges,
+        shape: (index: number) => geometries.get(snapshot.edges[index].key)
+      }
       const edgeCandidates =
-        scene === null ? snapshot.edges.keys() : scene.edges.query(point)
+        scene === null ? edges.source.keys() : scene.edges.query(point)
       for (const index of edgeCandidates) {
-        const edge = native.edges[index]
+        const edge = edges.native[index]
         const custom = visuals?.edges.get(edge.key)
         if (
           !edge.style.visible ||
@@ -1222,7 +1238,7 @@ export class SlimCanvasGraphRenderer<
             edge.style.endMarker === undefined)
         )
           continue
-        const geometry = geometries.get(edge.key)
+        const geometry = edges.shape(index)
         if (geometry === undefined) continue
         const crossing = scene?.crossingDisplays.get(edge.key)
         const crossingHit =
@@ -1250,7 +1266,7 @@ export class SlimCanvasGraphRenderer<
           next <= distance &&
           (custom || next <= Math.max(6, edge.style.strokeWidth / 2))
         ) {
-          picked = snapshot.edges[index]
+          picked = edges.source[index]
           distance = next
         }
       }
@@ -1270,6 +1286,46 @@ export class SlimCanvasGraphRenderer<
       type: 'canvas',
       screenPoint: point,
       worldPoint
+    }
+  }
+
+  /**
+   * The few items near a point, without a scene for this camera. Null if that
+   * scene exists already, or if anything but the built-in shapes can be hit.
+   */
+  private quickCandidates(
+    snapshot: RenderSnapshot<NodeData, EdgeData>,
+    worldPoint: WorldPoint
+  ) {
+    if (
+      snapshot.nodes.length + snapshot.edges.length < MIN_REUSED_EDGES ||
+      !isPreparedRenderSnapshot(snapshot) ||
+      this.cachedScene?.snapshot === snapshot ||
+      this.crossingOptions?.enabled ||
+      this.visuals.hasResolvers()
+    )
+      return null
+    const found = pickCandidates(
+      snapshot,
+      worldPoint,
+      this.nativeEdgeStroke?.minimum ?? 0
+    )
+    const nodes = recordChanges(snapshot.nodes)
+    return {
+      nodes: found.nodes.map(
+        (place) => nodes.changed.get(place) ?? nodes.base[place]
+      ),
+      edges: () => {
+        const { edgeAt, shapeAt } = createEdgeShaper(snapshot)
+        const source = found.edges.map(edgeAt)
+        return {
+          source,
+          native:
+            this.nativeEdgeStroke?.scale(source, snapshot.viewport.zoom) ??
+            source,
+          shape: (index: number) => shapeAt(found.edges[index])
+        }
+      }
     }
   }
 
@@ -1311,7 +1367,7 @@ export class SlimCanvasGraphRenderer<
       try {
         labels = resolveRenderLabelLayouts(
           native,
-          metrics.createPass(),
+          metrics.createPass(true),
           this.labelOptions,
           geometries,
           scene?.labelContext

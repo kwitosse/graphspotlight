@@ -1,5 +1,5 @@
 import {
-  createGraphStore,
+  validateRawGraph,
   type GraphAttributeValue,
   type GraphId,
   type GraphSnapshot,
@@ -64,7 +64,7 @@ export function createGraphPositionMemory(
     },
     prepare(graph) {
       // Validate all nodes and edges before publishing anything to memory.
-      createGraphStore(graph)
+      validateRawGraph(graph)
 
       const resolved = new Map<string, Point>()
       // Incoming finite coordinates are controlled values and always win.

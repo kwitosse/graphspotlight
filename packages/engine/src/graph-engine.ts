@@ -92,6 +92,7 @@ import {
 import { assertActive } from './engine-lifecycle-events.js'
 import {
   GraphViewRuntime,
+  isSourceOnlyView,
   type GraphViewSnapshot,
   type GraphViewState,
   type GraphViewFilter,
@@ -298,9 +299,10 @@ export class GraphEngine<
       projection: options.viewProjection,
       edgeAggregation: options.viewEdgeAggregation
     })
-    this.state.syntheticInteractionMembership = collectSyntheticMembership(
-      this.state.viewRuntime.snapshot().provenance
-    )
+    const initialView = this.state.viewRuntime.snapshot()
+    this.state.syntheticInteractionMembership = isSourceOnlyView(initialView)
+      ? new Map()
+      : collectSyntheticMembership(initialView.provenance)
 
     let latestSourceEventVersion = this.store.getVersion()
     let lastReplacementVersion = this.store.getGraphReplacementVersion?.()

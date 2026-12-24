@@ -1,10 +1,14 @@
 import {
+  addIncidentEdges,
+  createEdgeShaper,
+  edgeEndPlaces,
   HALO_OPACITY,
-  resolveEdgeGeometries,
+  isZoomDependentEdge,
+  recordChanges,
   resolveEdgeMarkerGeometries,
+  sameNodeBody,
   traceEdgePath,
   trimsEdgeStroke,
-  zoomDependentEdges,
   type EdgeMarkerGeometry,
   type EdgePathGeometry,
   type RenderEdge,
@@ -17,12 +21,11 @@ import {
 
 import type { ColorResolver } from './color.js'
 import {
-  detectUnsupportedFeatures,
+  hasDash,
   NODE_INSTANCE_FLOATS,
-  nodeInstanceCapacity,
+  nodeInstanceCount,
   PathFlattener,
-  writeNodeInstances,
-  type WebGLUnsupportedFeature
+  writeNodeInstance
 } from './scene.js'
 
 /**
@@ -55,40 +58,28 @@ export const EDGE_KIND = Object.freeze({
 /** Positions lose sub-pixel accuracy in 32-bit floats farther from the origin. */
 const MAX_ORIGIN_DISTANCE_PIXELS = 65_536
 
-/**
- * GPU data in world units relative to `origin`. The camera is applied in the
- * vertex shader, so pan and zoom reuse the same buffers. Only edges whose
- * shape depends on the zoom level (curves, loops, explicit anchors) are
- * rebuilt when it changes.
- */
-export interface WebGLWorldScene {
-  readonly origin: WorldPoint
-  readonly nodes: Float32Array
-  readonly nodeCount: number
-  /** EDGE_INSTANCE_BYTES per instance, strokes and markers in snapshot order. */
-  readonly edges: Uint8Array
-  readonly edgeCount: number
-  readonly unsupported: readonly WebGLUnsupportedFeature[]
-  /** Returns this scene's edges for another zoom, or null if still valid. */
-  readonly edgesAtZoom: (
-    viewport: ViewportState
-  ) => { readonly edges: Uint8Array; readonly edgeCount: number } | null
-}
-
-/** Whether the scene still places visible items accurately for this camera. */
-export function sceneCoversViewport(
-  scene: Pick<WebGLWorldScene, 'origin'>,
-  viewport: ViewportState
-): boolean {
+/** Whether positions relative to `origin` are accurate for this camera. */
+function originCovers(origin: WorldPoint, viewport: ViewportState): boolean {
   return (
     Math.max(
-      Math.abs(viewport.center.x - scene.origin.x),
-      Math.abs(viewport.center.y - scene.origin.y)
+      Math.abs(viewport.center.x - origin.x),
+      Math.abs(viewport.center.y - origin.y)
     ) *
       viewport.zoom <=
     MAX_ORIGIN_DISTANCE_PIXELS
   )
 }
+
+/** Instances to upload again, from and up to these positions. */
+export type InstanceRange = readonly [from: number, to: number]
+
+export interface WorldSceneUpdate {
+  readonly nodes: readonly InstanceRange[]
+  readonly edges: readonly InstanceRange[]
+}
+
+const NO_UPDATE: WorldSceneUpdate = Object.freeze({ nodes: [], edges: [] })
+const NO_PLACES: ReadonlySet<number> = new Set()
 
 class InstanceWriter {
   private floats: Float32Array
@@ -130,13 +121,32 @@ class InstanceWriter {
     this.count++
   }
 
-  copy(source: Uint8Array, from: number, to: number): void {
+  copy(source: InstanceWriter, from: number, to: number): void {
     this.reserve(to - from)
-    new Uint8Array(this.floats.buffer).set(
-      source.subarray(from * EDGE_INSTANCE_BYTES, to * EDGE_INSTANCE_BYTES),
-      this.count * EDGE_INSTANCE_BYTES
+    this.floats.set(
+      source.floats.subarray(from * FLOATS, to * FLOATS),
+      this.count * FLOATS
     )
     this.count += to - from
+  }
+
+  /** Empty instances cover no pixel. */
+  pushEmpty(count: number): void {
+    this.reserve(count)
+    this.clear(this.count, this.count + count)
+    this.count += count
+  }
+
+  clear(from: number, to: number): void {
+    this.floats.fill(0, from * FLOATS, to * FLOATS)
+  }
+
+  /** Overwrites instances from `at`, without changing the count. */
+  replace(at: number, source: InstanceWriter): void {
+    this.floats.set(
+      source.floats.subarray(0, source.count * FLOATS),
+      at * FLOATS
+    )
   }
 
   bytes(): Uint8Array {
@@ -157,88 +167,381 @@ class InstanceWriter {
   }
 }
 
-/** Convert one render snapshot into camera-independent GPU buffers. */
-export function buildWorldScene<NodeData, EdgeData>(
-  snapshot: RenderSnapshot<NodeData, EdgeData>,
-  colors: ColorResolver,
-  /** CSS-pixel minimum when stroke widths scale with zoom, else null. */
-  minWorldStroke: number | null = null
-): WebGLWorldScene {
-  const { viewport } = snapshot
-  const origin = viewport.center
-  const unsupported = detectUnsupportedFeatures(snapshot as RenderSnapshot)
-  const nodes = new Float32Array(
-    nodeInstanceCapacity(snapshot.nodes as readonly RenderNode[]) *
-      NODE_INSTANCE_FLOATS
-  )
-  const nodeCount = writeNodeInstances(
-    nodes,
-    snapshot.nodes as readonly RenderNode[],
-    colors,
-    1,
-    -origin.x,
-    -origin.y
-  )
-  const geometries = resolveEdgeGeometries(snapshot)
-  const zoomDependent = zoomDependentEdges(snapshot, geometries)
-  const writeEdge = createEdgeWriter(snapshot, colors, origin, minWorldStroke)
-  const out = new InstanceWriter(snapshot.edges.length)
-  // Instance offsets of each zoom-dependent edge, to splice in its next shape.
-  const splices: { edge: RenderEdge<EdgeData>; from: number; to: number }[] = []
-  for (const edge of snapshot.edges) {
-    const from = out.count
-    writeEdge(out, edge, geometries.get(edge.key), viewport)
-    if (zoomDependent.has(edge)) splices.push({ edge, from, to: out.count })
-  }
-  const edges = out.bytes()
-  const edgeCount = out.count
-  const dynamicEdges =
-    splices.length === snapshot.edges.length
-      ? snapshot.edges
-      : splices.map(({ edge }) => edge)
-  return {
-    origin,
-    nodes,
-    nodeCount,
-    edges,
-    edgeCount,
-    unsupported,
-    edgesAtZoom(next) {
-      if (splices.length === 0) return null
-      const shapes = resolveEdgeGeometries({
-        ...snapshot,
-        viewport: next,
-        edges: dynamicEdges
-      })
-      const spliced = new InstanceWriter(edgeCount)
-      let copied = 0
-      for (const { edge, from, to } of splices) {
-        if (from > copied) spliced.copy(edges, copied, from)
-        writeEdge(spliced, edge, shapes.get(edge.key), next)
-        copied = to
-      }
-      if (edgeCount > copied) spliced.copy(edges, copied, edgeCount)
-      return { edges: spliced.bytes(), edgeCount: spliced.count }
+/**
+ * GPU data in world units relative to `origin`. The camera is applied in the
+ * vertex shader, so pan and zoom reuse the same buffers. Only edges whose
+ * shape depends on the zoom level (curves, loops, explicit anchors) are
+ * rebuilt when it changes. When a few items change, only theirs are rewritten.
+ *
+ * Every item keeps the instances it got when the scene was built. Raised items
+ * leave theirs empty and follow at the end, so they cover all others. An item
+ * that needs more instances than it has, for example for a glow, also moves to
+ * the end, but the runs still paint it at its place.
+ */
+export class WorldScene {
+  readonly origin: WorldPoint
+  nodes: Float32Array
+  nodeCount: number
+  private readonly nodeBase: readonly RenderNode[]
+  private readonly edgeBase: readonly RenderEdge[]
+  private readonly parallelEdges: RenderSnapshot['theme']['parallelEdges']
+  private readonly arrows: boolean
+  /** First instance of each node, and the end of the last one. */
+  private readonly nodeStarts: Uint32Array
+  /** Instances in paint order. */
+  nodeRuns: readonly InstanceRange[]
+  edgeRuns: readonly InstanceRange[]
+  private writer: InstanceWriter
+  /** First instance of each edge, and the end of the last one. */
+  private edgeStarts: Uint32Array
+  private zoomPlaces: readonly number[] = []
+  private zoom: number
+  // Places whose instances differ from the base records.
+  private dirtyNodes: ReadonlySet<number> = NO_PLACES
+  private dirtyEdges: ReadonlySet<number> = NO_PLACES
+  private raisedNodes: readonly number[] = []
+  private raisedEdges: readonly number[] = []
+  private activeZoomDependent = false
+  private currentNodes: RenderSnapshot['nodes']
+  private currentEdges: RenderSnapshot['edges']
+  private readonly writeEdge: ReturnType<typeof createEdgeWriter>
+  private readonly scratch = new InstanceWriter(16)
+
+  constructor(
+    snapshot: RenderSnapshot,
+    private readonly colors: ColorResolver,
+    /** CSS-pixel minimum when stroke widths scale with zoom, else null. */
+    minWorldStroke: number | null = null
+  ) {
+    this.origin = snapshot.viewport.center
+    this.zoom = snapshot.viewport.zoom
+    this.parallelEdges = snapshot.theme.parallelEdges
+    this.arrows = snapshot.displayDetail?.arrows ?? true
+    this.writeEdge = createEdgeWriter(
+      this.arrows,
+      colors,
+      this.origin,
+      minWorldStroke
+    )
+    const nodes = recordChanges(snapshot.nodes)
+    const edges = recordChanges(snapshot.edges)
+    this.nodeBase = nodes.base
+    this.edgeBase = edges.base
+
+    const count = nodes.base.length
+    const nodeStarts = (this.nodeStarts = new Uint32Array(count + 1))
+    const nodeAt = (place: number) =>
+      nodes.changed.get(place) ?? nodes.base[place]
+    for (let place = 0; place < count; place++)
+      nodeStarts[place + 1] =
+        nodeStarts[place] + nodeInstanceCount(nodeAt(place))
+    this.nodeCount = nodeStarts[count]
+    this.nodes = new Float32Array(this.nodeCount * NODE_INSTANCE_FLOATS)
+    for (let place = 0; place < count; place++)
+      this.writeNode(nodeStarts[place], nodeAt(place))
+    this.nodeRuns = paintRuns(nodeStarts, [], this.nodeCount)
+
+    const { shapeAt } = createEdgeShaper(snapshot)
+    const writer = (this.writer = new InstanceWriter(edges.base.length))
+    const starts = (this.edgeStarts = new Uint32Array(edges.base.length + 1))
+    const zoomPlaces: number[] = []
+    for (let place = 0; place < edges.base.length; place++) {
+      const edge = edges.changed.get(place) ?? edges.base[place]
+      const shape = shapeAt(place)
+      this.writeEdge(writer, edge, shape, snapshot.viewport)
+      // A dragged edge can need more instances soon.
+      if (edges.changed.has(place))
+        writer.pushEmpty(writer.count - starts[place])
+      starts[place + 1] = writer.count
+      if (isZoomDependentEdge(edge, shape.kind)) zoomPlaces.push(place)
     }
+    this.zoomPlaces = zoomPlaces
+    this.edgeRuns = paintRuns(starts, [], writer.count)
+    this.currentNodes = nodes.base
+    this.currentEdges = edges.base
+    this.dirtyNodes = new Set(nodes.changed.keys())
+    this.dirtyEdges = new Set(edges.changed.keys())
+  }
+
+  get edgeCount(): number {
+    return this.writer.count
+  }
+
+  /** EDGE_INSTANCE_BYTES per instance, strokes and markers in paint order. */
+  get edges(): Uint8Array {
+    return this.writer.bytes()
+  }
+
+  /** Whether this scene can be updated to the snapshot. */
+  accepts(snapshot: RenderSnapshot): boolean {
+    return (
+      recordChanges(snapshot.nodes).base === this.nodeBase &&
+      recordChanges(snapshot.edges).base === this.edgeBase &&
+      snapshot.theme.parallelEdges === this.parallelEdges &&
+      (snapshot.displayDetail?.arrows ?? true) === this.arrows &&
+      originCovers(this.origin, snapshot.viewport)
+    )
+  }
+
+  /** Rewrites what changed. Returns null if the scene must be built again. */
+  update(snapshot: RenderSnapshot): WorldSceneUpdate | null {
+    const zoomed = this.zoom !== snapshot.viewport.zoom
+    const changed =
+      this.currentNodes !== snapshot.nodes ||
+      this.currentEdges !== snapshot.edges
+    this.zoom = snapshot.viewport.zoom
+    const reshaped = zoomed && this.zoomPlaces.length > 0
+    if (!changed && !reshaped && !(zoomed && this.activeZoomDependent))
+      return NO_UPDATE
+    const nodes = changed ? this.updateNodes(snapshot) : []
+    if (nodes === null) return null
+    if (reshaped) this.reshapeEdges(snapshot)
+    const edges = this.updateEdges(snapshot)
+    if (edges === null) return null
+    this.currentNodes = snapshot.nodes
+    this.currentEdges = snapshot.edges
+    return { nodes, edges: reshaped ? [[0, this.writer.count]] : edges }
+  }
+
+  private updateNodes(snapshot: RenderSnapshot): InstanceRange[] | null {
+    const { base, changed, raised } = recordChanges(snapshot.nodes)
+    const places = new Set([
+      ...this.dirtyNodes,
+      ...this.raisedNodes,
+      ...changed.keys(),
+      ...raised
+    ])
+    const hidden = new Set(raised)
+    const { nodeStarts } = this
+    const tail = nodeStarts[base.length]
+    const nodeAt = (place: number) => changed.get(place) ?? base[place]
+    const written: InstanceRange[] = []
+    const moved: number[] = []
+    for (const place of places) {
+      const from = nodeStarts[place],
+        to = nodeStarts[place + 1]
+      let count = 0
+      if (!hidden.has(place)) {
+        count = nodeInstanceCount(nodeAt(place))
+        if (count > to - from) {
+          moved.push(place)
+          count = 0
+        } else this.writeNode(from, nodeAt(place))
+      }
+      this.nodes.fill(
+        0,
+        (from + count) * NODE_INSTANCE_FLOATS,
+        to * NODE_INSTANCE_FLOATS
+      )
+      written.push([from, to])
+    }
+    if (moved.length > MAX_MOVED) return null
+    moved.sort((a, b) => a - b)
+    const last = [...moved, ...raised]
+    // Every node has at most two instances.
+    const size = (tail + last.length * 2) * NODE_INSTANCE_FLOATS
+    if (size > this.nodes.length) {
+      const next = new Float32Array(size + 64 * NODE_INSTANCE_FLOATS)
+      next.set(this.nodes)
+      this.nodes = next
+    }
+    this.nodeCount = tail
+    const gaps = last.map((place): PaintGap => {
+      const from = this.nodeCount
+      this.nodeCount += this.writeNode(from, nodeAt(place))
+      return { place, from, to: this.nodeCount }
+    })
+    this.nodeRuns = paintRuns(
+      nodeStarts,
+      gaps.slice(0, moved.length),
+      this.nodeCount
+    )
+    // Moved items stay in the runs only while they are written again.
+    this.dirtyNodes = new Set([...changed.keys(), ...moved])
+    this.raisedNodes = raised
+    return [...mergeRanges(written), [tail, this.nodeCount]]
+  }
+
+  private updateEdges(snapshot: RenderSnapshot): InstanceRange[] | null {
+    const nodes = recordChanges(snapshot.nodes)
+    const edges = recordChanges(snapshot.edges)
+    const { changed, raised } = edges
+    const dirty = new Set(changed.keys())
+    // A larger or differently shaped node also moves the ends of its edges.
+    for (const [place, node] of nodes.changed)
+      if (!sameNodeBody(node, nodes.base[place]))
+        addIncidentEdges(
+          edgeEndPlaces(edges, nodes),
+          nodes.base.length,
+          place,
+          dirty
+        )
+    const { writer, scratch, edgeStarts } = this
+    const { edgeAt, shapeAt } = createEdgeShaper(snapshot)
+    const hidden = new Set(raised)
+    const tail = edgeStarts[edgeStarts.length - 1]
+    const written: InstanceRange[] = []
+    const moved: number[] = []
+    let zoomDependent = false
+    const prepare = (place: number): boolean => {
+      const edge = edgeAt(place)
+      if (hasDash(edge)) return false
+      const shape = shapeAt(place)
+      zoomDependent ||= isZoomDependentEdge(edge, shape.kind)
+      scratch.count = 0
+      this.writeEdge(scratch, edge, shape, snapshot.viewport)
+      return true
+    }
+    for (const place of new Set([
+      ...this.dirtyEdges,
+      ...this.raisedEdges,
+      ...dirty,
+      ...raised
+    ])) {
+      const from = edgeStarts[place],
+        to = edgeStarts[place + 1]
+      let count = 0
+      if (!hidden.has(place)) {
+        if (!prepare(place)) return null
+        if (scratch.count > to - from) moved.push(place)
+        else {
+          writer.replace(from, scratch)
+          count = scratch.count
+        }
+      }
+      writer.clear(from + count, to)
+      written.push([from, to])
+    }
+    if (moved.length > MAX_MOVED) return null
+    writer.count = tail
+    const gaps = moved
+      .sort((a, b) => a - b)
+      .map((place): PaintGap => {
+        const from = writer.count
+        prepare(place)
+        writer.copy(scratch, 0, scratch.count)
+        return { place, from, to: writer.count }
+      })
+    for (const place of raised) {
+      if (!prepare(place)) return null
+      writer.copy(scratch, 0, scratch.count)
+    }
+    this.dirtyEdges = new Set([...dirty, ...moved])
+    this.raisedEdges = raised
+    this.activeZoomDependent = zoomDependent
+    this.edgeRuns = paintRuns(edgeStarts, gaps, writer.count)
+    return [...mergeRanges(written), [tail, writer.count]]
+  }
+
+  /** Writes the zoom-dependent edges again and moves the others along. */
+  private reshapeEdges(snapshot: RenderSnapshot): void {
+    const { edgeAt, shapeAt } = createEdgeShaper(snapshot)
+    const { writer, edgeStarts } = this
+    const next = new InstanceWriter(writer.count)
+    const starts = new Uint32Array(edgeStarts.length)
+    let done = 0
+    const keep = (until: number) => {
+      const shift = next.count - edgeStarts[done]
+      next.copy(writer, edgeStarts[done], edgeStarts[until])
+      for (let place = done; place <= until; place++)
+        starts[place] = edgeStarts[place] + shift
+      done = until
+    }
+    for (const place of this.zoomPlaces) {
+      keep(place)
+      this.writeEdge(next, edgeAt(place), shapeAt(place), snapshot.viewport)
+      const spare = edgeStarts[place + 1] - edgeStarts[place]
+      if (this.dirtyEdges.has(place) && next.count - starts[place] < spare)
+        next.pushEmpty(spare - (next.count - starts[place]))
+      done = place + 1
+      starts[done] = next.count
+    }
+    keep(edgeStarts.length - 1)
+    this.writer = next
+    this.edgeStarts = starts
+  }
+
+  private writeNode(from: number, node: RenderNode): number {
+    return writeNodeInstance(
+      this.nodes,
+      from,
+      node,
+      this.colors,
+      1,
+      -this.origin.x,
+      -this.origin.y
+    )
   }
 }
 
+/** Each moved item interrupts a draw call, so more of them need a new scene. */
+const MAX_MOVED = 256
+
+/** Instances after the end of the base that belong to the place of an item. */
+interface PaintGap {
+  readonly place: number
+  readonly from: number
+  readonly to: number
+}
+
+/** The base with the moved items at their places, then the raised items. */
+function paintRuns(
+  starts: Uint32Array,
+  gaps: readonly PaintGap[],
+  count: number
+): InstanceRange[] {
+  const runs: InstanceRange[] = []
+  const push = (from: number, to: number) => {
+    if (to <= from) return
+    const last = runs[runs.length - 1]
+    if (last?.[1] === from) runs[runs.length - 1] = [last[0], to]
+    else runs.push([from, to])
+  }
+  const tail = starts[starts.length - 1]
+  let done = 0
+  for (const { place, from, to } of gaps) {
+    push(done, starts[place])
+    push(from, to)
+    done = starts[place + 1]
+  }
+  push(done, tail)
+  push(gaps.length > 0 ? gaps[gaps.length - 1].to : tail, count)
+  return runs
+}
+
+// More uploads than this cost more than one large one.
+const MAX_RANGES = 64
+
+function mergeRanges(ranges: InstanceRange[]): InstanceRange[] {
+  if (ranges.length < 2) return ranges
+  ranges.sort((a, b) => a[0] - b[0])
+  if (ranges.length > MAX_RANGES)
+    return [[ranges[0][0], ranges[ranges.length - 1][1]]]
+  const result: InstanceRange[] = []
+  for (const range of ranges) {
+    const last = result[result.length - 1]
+    if (last && last[1] >= range[0])
+      result[result.length - 1] = [last[0], range[1]]
+    else result.push(range)
+  }
+  return result
+}
+
 function createEdgeWriter(
-  snapshot: RenderSnapshot,
+  arrows: boolean,
   colors: ColorResolver,
   origin: WorldPoint,
   minWorldStroke: number | null
 ) {
-  const arrows = snapshot.displayDetail?.arrows ?? true
   const flattener = new PathFlattener()
   return (
     out: InstanceWriter,
     edge: RenderEdge,
-    geometry: EdgePathGeometry | undefined,
+    geometry: EdgePathGeometry,
     viewport: ViewportState
   ): void => {
     const { style } = edge
-    if (geometry === undefined || !style.visible || style.opacity <= 0) return
+    if (!style.visible || style.opacity <= 0) return
     const [r, g, b, alpha] = colors(style.stroke)
     const a = alpha * Math.min(1, style.opacity)
     if (a <= 0) return

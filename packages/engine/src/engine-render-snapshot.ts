@@ -1,6 +1,6 @@
 import { getSourceNodeSize } from '@graphspotlight/core'
 import type { EngineState } from './engine-state.js'
-import type { GraphId } from '@graphspotlight/core'
+import type { GraphEdge, GraphId, GraphNode } from '@graphspotlight/core'
 import {
   type RenderSnapshot,
   resolveNodeStyle,
@@ -16,10 +16,22 @@ import {
   type ResolvedTheme,
   type ResolvedInteractionStyleSet,
   type RenderLabel,
-  resolveLabelStyle
+  resolveLabelStyle,
+  addIncidentEdges,
+  areFewChanges,
+  edgeEndPlaces,
+  prepareEdge,
+  prepareLabel,
+  prepareNode,
+  raiseRecords,
+  recordChanges,
+  recordPlaces,
+  replaceRecords,
+  type RecordChanges
 } from '@graphspotlight/renderer'
 import { getEvaluatedStyles } from './engine-rendering.js'
-import type { GraphViewSnapshot } from './view.js'
+import { isSourceOnlyView, type GraphViewSnapshot } from './view.js'
+import type { GraphLayoutArtifacts } from './layout-artifacts.js'
 import {
   GraphStyleEvaluationError,
   type EvaluatedStyles
@@ -29,6 +41,7 @@ import { projectGroupedInteraction } from './semantic-interaction.js'
 import type { AdditionalLabel } from './additional-labels.js'
 
 const origin = Object.freeze({ x: 0, y: 0 })
+const NO_PROVENANCE = Object.freeze([])
 
 export function createPresentationSnapshot<NodeData, EdgeData>(
   runtime: EngineState<NodeData, EdgeData>,
@@ -130,81 +143,15 @@ export function createRenderSnapshot<NodeData, EdgeData>(
     return runtime.renderSnapshotCache.snapshot
   }
   const interaction = projectInteraction(runtime.interaction, snapshot)
+  const patched = patchRenderSnapshot(runtime, snapshot, interaction)
+  if (patched) return cacheRenderSnapshot(runtime, snapshot, patched)
   const styles = getEvaluatedStyles(runtime, snapshot)
   const cache = runtime.renderRecords
   const renderNodes = new Map<string, RenderNode<NodeData>>()
-  const nodes = snapshot.nodes.map((node): RenderNode<NodeData> => {
-    const position =
-      runtime.previewPositions?.get(node.key) ??
-      runtime.simulationPositions?.get(node.key) ??
-      runtime.animationPositions?.get(node.key) ??
-      node.position ??
-      origin
-    const cached = cache.nodes.get(node)
-    const baseStyle = styles.nodes.get(node.key)?.node
-    const style =
-      cached &&
-      cached.baseStyle === baseStyle &&
-      cached.interaction === interaction &&
-      cached.interactionStyles === interactionStyles &&
-      !(GRAPHORA_STYLE_ATTRIBUTE in node.attributes)
-        ? cached.record.style
-        : resolveNodeStyle({
-            id: node.id,
-            theme: runtime.theme,
-            baseStyle,
-            attributes: node.attributes,
-            interaction,
-            interactionStyles
-          })
-
-    const measurement =
-      getSourceNodeSize(node.attributes) ??
-      runtime.nodeMeasurements.get(node.key)
-    if (
-      cached &&
-      cached.record.position === position &&
-      cached.measurement === measurement &&
-      cached.record.style === style
-    ) {
-      cached.baseStyle = baseStyle
-      cached.interaction = interaction
-      cached.interactionStyles = interactionStyles
-      renderNodes.set(node.key, cached.record)
-      return cached.record
-    }
-
-    const renderNode: RenderNode<NodeData> = Object.freeze({
-      id: node.id,
-      key: node.key,
-      position,
-      radius: measurement
-        ? Math.max(measurement.width, measurement.height) / 2
-        : style.radius,
-      ...(measurement ? { boundary: 'rectangle' as const } : {}),
-      size: Object.freeze(
-        measurement
-          ? { width: measurement.width, height: measurement.height }
-          : {
-              width: style.radius * 2,
-              height: style.radius * 2
-            }
-      ),
-      label: node.label,
-      data: node.data,
-      attributes: node.attributes,
-      needsLayout: node.needsLayout,
-      style
-    })
-    cache.nodes.set(node, {
-      record: renderNode,
-      baseStyle,
-      interaction,
-      interactionStyles,
-      measurement
-    })
-    renderNodes.set(node.key, renderNode)
-    return renderNode
+  const nodes = snapshot.nodes.map((node) => {
+    const record = createNodeRecord(runtime, node, interaction, styles)
+    renderNodes.set(node.key, record)
+    return record
   })
   const routes = new Map(
     runtime.previewPositions === null &&
@@ -224,94 +171,21 @@ export function createRenderSnapshot<NodeData, EdgeData>(
       : []
   )
   const edgeProvenance = cache.edgeProvenance(
-    snapshot.provenance.edges,
+    isSourceOnlyView(snapshot) ? NO_PROVENANCE : snapshot.provenance.edges,
     () => runtime.engine.store.snapshot().edges
   )
-  const edges = snapshot.edges.map((edge): RenderEdge<EdgeData> => {
-    const cached = cache.edges.get(edge)
-    const baseStyle = styles.edges.get(edge.key)?.edge
-    const style =
-      cached &&
-      cached.baseStyle === baseStyle &&
-      cached.interaction === interaction &&
-      cached.interactionStyles === interactionStyles &&
-      !(GRAPHORA_STYLE_ATTRIBUTE in edge.attributes)
-        ? cached.record.style
-        : resolveEdgeStyle({
-            id: edge.id,
-            theme: runtime.theme,
-            baseStyle,
-            attributes: edge.attributes,
-            interaction,
-            interactionStyles
-          })
-
-    const anchorSource = renderNodes.get(edge.sourceKey)
-    const anchorTarget = renderNodes.get(edge.targetKey)
-    const sourcePoint = anchorSource?.position ?? origin
-    const targetPoint = anchorTarget?.position ?? origin
-    const provenance = edgeProvenance.get(edge.key)
-    const route = routes.get(edge.key)?.points
-    const resolveAnchors =
-      runtime.edgeAnchors !== null &&
-      provenance === undefined &&
-      anchorSource !== undefined &&
-      anchorTarget !== undefined
-    if (
-      !resolveAnchors &&
-      cached &&
-      cached.record.sourcePoint === sourcePoint &&
-      cached.record.targetPoint === targetPoint &&
-      cached.record.provenance === provenance &&
-      cached.record.route === route &&
-      cached.record.sourceAnchor === undefined &&
-      cached.record.targetAnchor === undefined &&
-      cached.record.style === style
-    ) {
-      cached.baseStyle = baseStyle
-      cached.interaction = interaction
-      cached.interactionStyles = interactionStyles
-      return cached.record
-    }
-    const anchors = resolveAnchors
-      ? resolveEdgeAnchors(runtime.edgeAnchors, {
-          edge,
-          source: anchorSource,
-          target: anchorTarget
-        })
-      : undefined
-    const record: RenderEdge<EdgeData> = Object.freeze({
-      id: edge.id,
-      key: edge.key,
-      sourceId: edge.source,
-      targetId: edge.target,
-      sourceKey: edge.sourceKey,
-      targetKey: edge.targetKey,
-      sourcePoint,
-      targetPoint,
-      label: edge.label,
-      data: edge.data,
-      attributes: edge.attributes,
-      directed: edge.directed,
-      ...(provenance === undefined ? {} : { provenance }),
-      ...(anchors?.waypoints
-        ? {
-            route: Object.freeze([
-              sourcePoint,
-              ...anchors.waypoints,
-              targetPoint
-            ])
-          }
-        : route === undefined
-          ? {}
-          : { route }),
-      ...(anchors?.sourceAnchor ? { sourceAnchor: anchors.sourceAnchor } : {}),
-      ...(anchors?.targetAnchor ? { targetAnchor: anchors.targetAnchor } : {}),
-      style
-    })
-    cache.edges.set(edge, { record, baseStyle, interaction, interactionStyles })
-    return record
-  })
+  const edges = snapshot.edges.map((edge) =>
+    createEdgeRecord(
+      runtime,
+      edge,
+      renderNodes.get(edge.sourceKey),
+      renderNodes.get(edge.targetKey),
+      edgeProvenance.get(edge.key),
+      routes.get(edge.key)?.points,
+      interaction,
+      styles
+    )
+  )
 
   const renderSnapshot = freezeRenderSnapshot<NodeData, EdgeData>({
     displayDetail: runtime.displayDecision,
@@ -337,18 +211,203 @@ export function createRenderSnapshot<NodeData, EdgeData>(
     ...(snapshot.view === undefined ? {} : { view: snapshot.view }),
     ...(runtime.blendedView === snapshot && { blend: true })
   })
+  return cacheRenderSnapshot(runtime, snapshot, renderSnapshot)
+}
+
+function cacheRenderSnapshot<NodeData, EdgeData>(
+  runtime: EngineState<NodeData, EdgeData>,
+  view: GraphViewSnapshot<NodeData, EdgeData>,
+  snapshot: RenderSnapshot<NodeData, EdgeData>
+): RenderSnapshot<NodeData, EdgeData> {
   const presentation = runtime.raiseActiveItems
-    ? raiseActiveItems(renderSnapshot)
+    ? raiseActiveItems(snapshot)
     : undefined
   runtime.renderSnapshotCache = {
-    view: snapshot,
+    view,
     viewport: runtime.viewport,
     interaction: runtime.interaction,
-    interactionStyles,
-    snapshot: renderSnapshot,
+    interactionStyles: runtime.interactionStyles,
+    layoutArtifacts: runtime.layoutArtifacts,
+    atRest: isAtRest(runtime),
+    snapshot,
     ...(presentation && { presentation })
   }
-  return renderSnapshot
+  return snapshot
+}
+
+function createNodeRecord<NodeData, EdgeData>(
+  runtime: EngineState<NodeData, EdgeData>,
+  node: GraphNode<NodeData>,
+  interaction: InteractionRenderState,
+  styles: EvaluatedStyles
+): RenderNode<NodeData> {
+  const { interactionStyles } = runtime
+  const cache = runtime.renderRecords
+  const position =
+    runtime.previewPositions?.get(node.key) ??
+    runtime.simulationPositions?.get(node.key) ??
+    runtime.animationPositions?.get(node.key) ??
+    node.position ??
+    origin
+  const cached = cache.nodes.get(node)
+  const baseStyle = styles.nodes.get(node.key)?.node
+  const style =
+    cached &&
+    cached.baseStyle === baseStyle &&
+    cached.interaction === interaction &&
+    cached.interactionStyles === interactionStyles &&
+    !(GRAPHORA_STYLE_ATTRIBUTE in node.attributes)
+      ? cached.record.style
+      : resolveNodeStyle({
+          id: node.id,
+          theme: runtime.theme,
+          baseStyle,
+          attributes: node.attributes,
+          interaction,
+          interactionStyles
+        })
+
+  const measurement =
+    getSourceNodeSize(node.attributes) ?? runtime.nodeMeasurements.get(node.key)
+  if (
+    cached &&
+    cached.record.position === position &&
+    cached.measurement === measurement &&
+    cached.record.style === style
+  ) {
+    cached.baseStyle = baseStyle
+    cached.interaction = interaction
+    cached.interactionStyles = interactionStyles
+    return cached.record
+  }
+
+  const renderNode: RenderNode<NodeData> = Object.freeze({
+    id: node.id,
+    key: node.key,
+    position,
+    radius: measurement
+      ? Math.max(measurement.width, measurement.height) / 2
+      : style.radius,
+    ...(measurement ? { boundary: 'rectangle' as const } : {}),
+    size: Object.freeze(
+      measurement
+        ? { width: measurement.width, height: measurement.height }
+        : {
+            width: style.radius * 2,
+            height: style.radius * 2
+          }
+    ),
+    label: node.label,
+    data: node.data,
+    attributes: node.attributes,
+    needsLayout: node.needsLayout,
+    style
+  })
+  cache.nodes.set(node, {
+    record: renderNode,
+    baseStyle,
+    interaction,
+    interactionStyles,
+    measurement
+  })
+  return renderNode
+}
+
+function createEdgeRecord<NodeData, EdgeData>(
+  runtime: EngineState<NodeData, EdgeData>,
+  edge: GraphEdge<EdgeData>,
+  anchorSource: RenderNode<NodeData> | undefined,
+  anchorTarget: RenderNode<NodeData> | undefined,
+  provenance: RenderEdge['provenance'],
+  route: RenderEdge['route'],
+  interaction: InteractionRenderState,
+  styles: EvaluatedStyles
+): RenderEdge<EdgeData> {
+  const { interactionStyles } = runtime
+  const cache = runtime.renderRecords
+  const cached = cache.edges.get(edge)
+  const baseStyle = styles.edges.get(edge.key)?.edge
+  const style =
+    cached &&
+    cached.baseStyle === baseStyle &&
+    cached.interaction === interaction &&
+    cached.interactionStyles === interactionStyles &&
+    !(GRAPHORA_STYLE_ATTRIBUTE in edge.attributes)
+      ? cached.record.style
+      : resolveEdgeStyle({
+          id: edge.id,
+          theme: runtime.theme,
+          baseStyle,
+          attributes: edge.attributes,
+          interaction,
+          interactionStyles
+        })
+
+  const sourcePoint = anchorSource?.position ?? origin
+  const targetPoint = anchorTarget?.position ?? origin
+  const resolveAnchors =
+    runtime.edgeAnchors !== null &&
+    provenance === undefined &&
+    anchorSource !== undefined &&
+    anchorTarget !== undefined
+  const anchors = resolveAnchors
+    ? resolveEdgeAnchors(runtime.edgeAnchors, {
+        edge,
+        source: anchorSource,
+        target: anchorTarget
+      })
+    : undefined
+  if (
+    cached &&
+    cached.record.sourcePoint === sourcePoint &&
+    cached.record.targetPoint === targetPoint &&
+    cached.record.provenance === provenance &&
+    cached.record.style === style &&
+    samePoint(cached.record.sourceAnchor, anchors?.sourceAnchor) &&
+    samePoint(cached.record.targetAnchor, anchors?.targetAnchor) &&
+    // Records with waypoints have a route of their own.
+    anchors?.waypoints === undefined &&
+    cached.record.route === route
+  ) {
+    cached.baseStyle = baseStyle
+    cached.interaction = interaction
+    cached.interactionStyles = interactionStyles
+    return cached.record
+  }
+  const record: RenderEdge<EdgeData> = Object.freeze({
+    id: edge.id,
+    key: edge.key,
+    sourceId: edge.source,
+    targetId: edge.target,
+    sourceKey: edge.sourceKey,
+    targetKey: edge.targetKey,
+    sourcePoint,
+    targetPoint,
+    label: edge.label,
+    data: edge.data,
+    attributes: edge.attributes,
+    directed: edge.directed,
+    ...(provenance === undefined ? {} : { provenance }),
+    ...(anchors?.waypoints
+      ? {
+          route: Object.freeze([sourcePoint, ...anchors.waypoints, targetPoint])
+        }
+      : route === undefined
+        ? {}
+        : { route }),
+    ...(anchors?.sourceAnchor ? { sourceAnchor: anchors.sourceAnchor } : {}),
+    ...(anchors?.targetAnchor ? { targetAnchor: anchors.targetAnchor } : {}),
+    style
+  })
+  cache.edges.set(edge, { record, baseStyle, interaction, interactionStyles })
+  return record
+}
+
+function samePoint(
+  a: RenderEdge['sourceAnchor'],
+  b: RenderEdge['sourceAnchor']
+): boolean {
+  return a === b || (a?.x === b?.x && a?.y === b?.y)
 }
 
 export interface RenderSnapshotCache<NodeData, EdgeData> {
@@ -356,6 +415,9 @@ export interface RenderSnapshotCache<NodeData, EdgeData> {
   readonly viewport: ViewportState | null
   readonly interaction: InteractionRenderState
   readonly interactionStyles: ResolvedInteractionStyleSet
+  readonly layoutArtifacts: GraphLayoutArtifacts
+  /** Whether the nodes were at their own positions, see isAtRest. */
+  readonly atRest: boolean
   readonly snapshot: RenderSnapshot<NodeData, EdgeData>
   readonly presentation?: RenderSnapshot<NodeData, EdgeData>
 }
@@ -375,24 +437,298 @@ function raiseActiveItems<NodeData, EdgeData>(
     : freezeRenderSnapshot({ ...snapshot, nodes, edges })
 }
 
-function raiseSelected<Item extends { readonly key: string }>(
+function raiseSelected<Item extends RenderNode | RenderEdge>(
   items: readonly Item[],
   selectedIds: readonly GraphId[],
   draggedId: GraphId | null = null
 ): readonly Item[] {
   if (selectedIds.length === 0 && draggedId === null) return items
-  const selectedKeys = new Set(selectedIds.map(String))
-  const draggedKey = draggedId === null ? null : String(draggedId)
-  const base: Item[] = []
-  const selected: Item[] = []
-  let dragged: Item | undefined
-  for (const item of items) {
-    if (item.key === draggedKey) dragged = item
-    else if (selectedKeys.has(item.key)) selected.push(item)
-    else base.push(item)
+  const places = recordPlaces(recordChanges(items))
+  const dragged = draggedId === null ? undefined : places.get(String(draggedId))
+  const raised = new Set<number>()
+  for (const id of selectedIds) {
+    const place = places.get(String(id))
+    if (place !== undefined && place !== dragged) raised.add(place)
   }
-  if (dragged) selected.push(dragged)
-  return selected.length === 0 ? items : base.concat(selected)
+  const order = [...raised].sort((a, b) => a - b)
+  if (dragged !== undefined) order.push(dragged)
+  return raiseRecords(items, order)
+}
+
+/** Whether no preview, simulation or animation moves the nodes. */
+function isAtRest(
+  runtime: Pick<
+    EngineState<unknown, unknown>,
+    'previewPositions' | 'animationPositions' | 'simulationPositions'
+  >
+): boolean {
+  return (
+    runtime.previewPositions === null &&
+    runtime.animationPositions === null &&
+    runtime.simulationPositions === null
+  )
+}
+
+/**
+ * Updates the last snapshot when only a few items changed, as with hovering,
+ * selecting or dragging. Returns null when everything needs a new look.
+ */
+function patchRenderSnapshot<NodeData, EdgeData>(
+  runtime: EngineState<NodeData, EdgeData>,
+  view: GraphViewSnapshot<NodeData, EdgeData>,
+  interaction: InteractionRenderState
+): RenderSnapshot<NodeData, EdgeData> | null {
+  const cached = runtime.renderSnapshotCache
+  if (
+    cached === null ||
+    cached.interactionStyles !== runtime.interactionStyles ||
+    cached.layoutArtifacts !== runtime.layoutArtifacts ||
+    runtime.edgeAnchors !== null ||
+    runtime.additionalLabels.length > 0
+  )
+    return null
+  const previous = cached.snapshot
+  const nodePlaces = new Set<number>()
+  const edgePlaces = new Set<number>()
+  if (
+    cached.view !== view &&
+    (!cached.atRest ||
+      !isAtRest(runtime) ||
+      !isSourceOnlyView(cached.view) ||
+      !isSourceOnlyView(view) ||
+      runtime.styleRules.nodes.length > 0 ||
+      runtime.styleRules.edges.length > 0 ||
+      !collectReplaced(cached.view.nodes, view.nodes, nodePlaces) ||
+      !collectReplaced(cached.view.edges, view.edges, edgePlaces))
+  )
+    return null
+
+  const before = previous.interaction
+  if (hasHighlight(before) !== hasHighlight(interaction)) return null
+  const nodeChanges = recordChanges(previous.nodes)
+  const edgeChanges = recordChanges(previous.edges)
+  const strict = !isSourceOnlyView(view)
+  if (
+    !collectActive(
+      nodeChanges,
+      strict,
+      nodePlaces,
+      [before.hoveredNodeId, before.focusedNodeId, before.draggingNodeId],
+      [
+        interaction.hoveredNodeId,
+        interaction.focusedNodeId,
+        interaction.draggingNodeId
+      ],
+      [before.selectedNodeIds, interaction.selectedNodeIds],
+      [before.highlightedNodeIds, interaction.highlightedNodeIds]
+    ) ||
+    !collectActive(
+      edgeChanges,
+      strict,
+      edgePlaces,
+      [before.hoveredEdgeId, before.focusedEdgeId],
+      [interaction.hoveredEdgeId, interaction.focusedEdgeId],
+      [before.selectedEdgeIds, interaction.selectedEdgeIds],
+      [before.highlightedEdgeIds, interaction.highlightedEdgeIds]
+    ) ||
+    !areFewChanges(nodePlaces.size, view.nodes.length)
+  )
+    return null
+
+  const styles = getEvaluatedStyles(runtime, view)
+  const newNodes = new Map<number, RenderNode<NodeData>>()
+  let ends: Int32Array | undefined
+  for (const place of nodePlaces) {
+    const old = previous.nodes[place]
+    const record = keepEqual(
+      nodeChanges.base[place],
+      prepareNode(
+        createNodeRecord(runtime, view.nodes[place], interaction, styles)
+      )
+    )
+    if (record === old) continue
+    newNodes.set(place, record)
+    if (record.position !== old.position) {
+      ends ??= edgeEndPlaces(edgeChanges, nodeChanges)
+      addIncidentEdges(ends, view.nodes.length, place, edgePlaces)
+    }
+  }
+  if (!areFewChanges(edgePlaces.size, view.edges.length)) return null
+  const newEdges = new Map<number, RenderEdge<EdgeData>>()
+  for (const place of edgePlaces) {
+    ends ??= edgeEndPlaces(edgeChanges, nodeChanges)
+    const source = ends[place * 2],
+      target = ends[place * 2 + 1]
+    const old = previous.edges[place]
+    const record = keepEqual(
+      edgeChanges.base[place],
+      prepareEdge(
+        createEdgeRecord(
+          runtime,
+          view.edges[place],
+          newNodes.get(source) ?? previous.nodes[source],
+          newNodes.get(target) ?? previous.nodes[target],
+          old.provenance,
+          old.route,
+          interaction,
+          styles
+        )
+      )
+    )
+    if (record !== old) newEdges.set(place, record)
+  }
+
+  const labelChanges = recordChanges(previous.labels)
+  const newLabels = new Map<number, RenderLabel>()
+  const { theme, interactionStyles } = runtime
+  const updateLabel = (id: string, next: RenderLabel | undefined): boolean => {
+    const place =
+      previous.labels.length > 0
+        ? recordPlaces(labelChanges).get(id)
+        : undefined
+    if (place === undefined || next === undefined)
+      return place === undefined && next === undefined
+    const old = previous.labels[place]
+    const { layoutCenter } = old
+    const label = keepEqual(
+      labelChanges.base[place],
+      prepareLabel(
+        layoutCenter === undefined ? next : { ...next, layoutCenter }
+      )
+    )
+    if (label !== old) newLabels.set(place, label)
+    return true
+  }
+  for (const place of nodePlaces) {
+    const node = newNodes.get(place) ?? previous.nodes[place]
+    if (
+      !updateLabel(
+        `node:${node.key}:label`,
+        createNodeLabel(node, theme, interaction, interactionStyles, styles)
+      )
+    )
+      return null
+  }
+  for (const place of edgePlaces) {
+    const edge = newEdges.get(place) ?? previous.edges[place]
+    if (
+      !updateLabel(
+        `edge:${edge.key}:label`,
+        createEdgeLabel(edge, theme, interaction, interactionStyles, styles)
+      )
+    )
+      return null
+  }
+
+  return freezeRenderSnapshot<NodeData, EdgeData>({
+    displayDetail: runtime.displayDecision,
+    viewport: runtime.viewport,
+    nodes: replaceRecords(previous.nodes, newNodes),
+    edges: replaceRecords(previous.edges, newEdges),
+    labels: replaceRecords(previous.labels, newLabels),
+    theme,
+    interaction,
+    version: view.sourceVersion,
+    sourceVersion: view.sourceVersion,
+    ...(view.view === undefined ? {} : { view: view.view })
+  })
+}
+
+/** Finds replaced items. Fails if items were added, removed or reordered. */
+function collectReplaced<Item extends { readonly key: string }>(
+  before: readonly Item[],
+  after: readonly Item[],
+  places: Set<number>
+): boolean {
+  if (before === after) return true
+  if (before.length !== after.length) return false
+  for (let place = 0; place < after.length; place++) {
+    if (before[place] === after[place]) continue
+    if (before[place].key !== after[place].key) return false
+    places.add(place)
+    if (!areFewChanges(places.size, after.length)) return false
+  }
+  return true
+}
+
+/** Finds items whose interaction state may differ between two states. */
+function collectActive(
+  changes: RecordChanges<RenderNode | RenderEdge>,
+  strict: boolean,
+  places: Set<number>,
+  before: readonly (GraphId | null)[],
+  after: readonly (GraphId | null)[],
+  ...lists: readonly (readonly [readonly GraphId[], readonly GraphId[]])[]
+): boolean {
+  const ids = new Set<GraphId>()
+  before.forEach((old, index) => {
+    const next = after[index]
+    if (old === next) return
+    if (old !== null) ids.add(old)
+    if (next !== null) ids.add(next)
+  })
+  for (const [old, next] of lists) {
+    if (
+      old.length === next.length &&
+      old.every((id, index) => id === next[index])
+    )
+      continue
+    const known = new Set(old)
+    for (const id of next) if (!known.delete(id)) ids.add(id)
+    for (const id of known) ids.add(id)
+  }
+  if (ids.size === 0) return true
+  if (!areFewChanges(ids.size, changes.base.length)) return false
+  const index = recordPlaces(changes)
+  for (const id of ids) {
+    const place = index.get(String(id))
+    if (place !== undefined && changes.base[place].id === id) places.add(place)
+    else if (place !== undefined || strict) return false
+  }
+  return true
+}
+
+function hasHighlight(interaction: InteractionRenderState): boolean {
+  return (
+    interaction.highlightedNodeIds.length > 0 ||
+    interaction.highlightedEdgeIds.length > 0
+  )
+}
+
+/** The base record when the new one says the same, so the change is undone. */
+function keepEqual<Item extends object>(base: Item, next: Item): Item {
+  return equalFields(base, next, ['style', 'size']) ? base : next
+}
+
+const STYLE_FIELDS = [
+  'arrow',
+  'startMarker',
+  'endMarker',
+  'strokeDash',
+  'backgroundInsets'
+]
+
+function equalFields(a: object, b: object, nested: readonly string[]): boolean {
+  if (a === b) return true
+  const left = a as Record<string, unknown>,
+    right = b as Record<string, unknown>
+  const keys = Object.keys(left)
+  return (
+    keys.length === Object.keys(right).length &&
+    keys.every((key) => {
+      const x = left[key],
+        y = right[key]
+      return (
+        x === y ||
+        (nested.includes(key) &&
+          typeof x === 'object' &&
+          typeof y === 'object' &&
+          x !== null &&
+          y !== null &&
+          equalFields(x, y, STYLE_FIELDS))
+      )
+    })
+  )
 }
 
 function projectInteraction<NodeData, EdgeData>(
@@ -461,66 +797,25 @@ function createRenderLabels<NodeData, EdgeData>(
   const labels: RenderLabel[] = []
 
   for (const node of nodes) {
-    if (node.label === undefined || !node.style.visible) {
-      continue
-    }
-
-    const style = resolveLabelStyle({
-      ownerType: 'node',
-      ownerId: node.id,
+    const label = createNodeLabel(
+      node,
       theme,
-      baseStyle: styles.nodes.get(node.key)?.label,
-      attributes: node.attributes,
       interaction,
-      interactionStyles
-    })
-
-    if (!style.visible) {
-      continue
-    }
-
-    labels.push({
-      id: `node:${node.key}:label`,
-      ownerType: 'node',
-      ownerId: node.id,
-      ownerKey: node.key,
-      text: node.label,
-      position: node.position,
-      style
-    })
+      interactionStyles,
+      styles
+    )
+    if (label) labels.push(label)
   }
 
   for (const edge of edges) {
-    if (edge.label === undefined || !edge.style.visible) {
-      continue
-    }
-
-    const style = resolveLabelStyle({
-      ownerType: 'edge',
-      ownerId: edge.id,
+    const label = createEdgeLabel(
+      edge,
       theme,
-      baseStyle: styles.edges.get(edge.key)?.label,
-      attributes: edge.attributes,
       interaction,
-      interactionStyles
-    })
-
-    if (!style.visible) {
-      continue
-    }
-
-    labels.push({
-      id: `edge:${edge.key}:label`,
-      ownerType: 'edge',
-      ownerId: edge.id,
-      ownerKey: edge.key,
-      text: edge.label,
-      position: {
-        x: (edge.sourcePoint.x + edge.targetPoint.x) / 2,
-        y: (edge.sourcePoint.y + edge.targetPoint.y) / 2
-      },
-      style
-    })
+      interactionStyles,
+      styles
+    )
+    if (label) labels.push(label)
   }
 
   if (additionalLabels.length > 0) {
@@ -574,4 +869,65 @@ function createRenderLabels<NodeData, EdgeData>(
     }
   }
   return labels
+}
+
+function createNodeLabel<NodeData>(
+  node: RenderNode<NodeData>,
+  theme: ResolvedTheme,
+  interaction: InteractionRenderState,
+  interactionStyles: ResolvedInteractionStyleSet,
+  styles: EvaluatedStyles
+): RenderLabel | undefined {
+  if (node.label === undefined || !node.style.visible) return undefined
+  const style = resolveLabelStyle({
+    ownerType: 'node',
+    ownerId: node.id,
+    theme,
+    baseStyle: styles.nodes.get(node.key)?.label,
+    attributes: node.attributes,
+    interaction,
+    interactionStyles
+  })
+  if (!style.visible) return undefined
+  return {
+    id: `node:${node.key}:label`,
+    ownerType: 'node',
+    ownerId: node.id,
+    ownerKey: node.key,
+    text: node.label,
+    position: node.position,
+    style
+  }
+}
+
+function createEdgeLabel<EdgeData>(
+  edge: RenderEdge<EdgeData>,
+  theme: ResolvedTheme,
+  interaction: InteractionRenderState,
+  interactionStyles: ResolvedInteractionStyleSet,
+  styles: EvaluatedStyles
+): RenderLabel | undefined {
+  if (edge.label === undefined || !edge.style.visible) return undefined
+  const style = resolveLabelStyle({
+    ownerType: 'edge',
+    ownerId: edge.id,
+    theme,
+    baseStyle: styles.edges.get(edge.key)?.label,
+    attributes: edge.attributes,
+    interaction,
+    interactionStyles
+  })
+  if (!style.visible) return undefined
+  return {
+    id: `edge:${edge.key}:label`,
+    ownerType: 'edge',
+    ownerId: edge.id,
+    ownerKey: edge.key,
+    text: edge.label,
+    position: {
+      x: (edge.sourcePoint.x + edge.targetPoint.x) / 2,
+      y: (edge.sourcePoint.y + edge.targetPoint.y) / 2
+    },
+    style
+  }
 }

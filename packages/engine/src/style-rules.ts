@@ -12,6 +12,7 @@ import {
   resolveNodeStyle,
   normalizeStrokeDash,
   normalizeEdgeMarker,
+  rememberLabelTokens,
   MAX_STROKE_DASH_ENTRIES,
   type ResolvedEdgeMarkerStyle,
   type ResolvedLabelStyle,
@@ -77,7 +78,15 @@ export class GraphStyleEvaluationError extends Error {
 export interface EvaluatedStyles {
   readonly nodes: ReadonlyMap<string, NodeAppearance>
   readonly edges: ReadonlyMap<string, EdgeAppearance>
+  readonly shared?: SharedAppearances
 }
+
+/**
+ * One object for each distinct appearance. Rules often build an equal object
+ * for every item and every frame. Sharing it lets resolved styles and records
+ * of unchanged items be reused.
+ */
+type SharedAppearances = ReadonlyMap<string, object>
 export const EMPTY_EVALUATED_STYLES: EvaluatedStyles = {
   nodes: new Map(),
   edges: new Map()
@@ -387,6 +396,8 @@ function mergeAppearance<A extends NodeAppearance | EdgeAppearance>(
   previous: A | undefined,
   next: A
 ): A {
+  // Frozen by its normalization.
+  if (previous === undefined) return next
   const a = previous as (NodeAppearance & EdgeAppearance) | undefined
   const b = next as NodeAppearance & EdgeAppearance
   return Object.freeze({
@@ -419,11 +430,13 @@ function evaluate<
   rules: readonly GraphStyleRule<Record, A>[],
   kind: 'node' | 'edge',
   normalize: (value: unknown) => A,
-  checkCurrent: () => void
+  checkCurrent: () => void,
+  share: (value: A) => A
 ): ReadonlyMap<string, A> {
   const result = new Map<string, A>()
   if (rules.length === 0) return result
   for (const record of records) {
+    let merged: A | undefined
     for (const rule of rules) {
       try {
         if (rule.when) {
@@ -447,7 +460,7 @@ function evaluate<
           typeof rule.appearance === 'function'
             ? normalize(candidate)
             : candidate
-        result.set(record.key, mergeAppearance(result.get(record.key), value))
+        merged = mergeAppearance(merged, value)
       } catch (cause) {
         throw new GraphStyleEvaluationError(
           `Style rule ${JSON.stringify(rule.id)} failed for ${kind} ${JSON.stringify(record.id)}.`,
@@ -456,28 +469,52 @@ function evaluate<
         )
       }
     }
+    if (merged !== undefined) result.set(record.key, share(merged))
   }
   return result
 }
 export function evaluateStyleRules<N, E>(
   snapshot: GraphSnapshot<N, E>,
   rules: ResolvedGraphStyleRules<N, E>,
-  checkCurrent: () => void
+  checkCurrent: () => void,
+  previous?: SharedAppearances
 ): EvaluatedStyles {
+  // Keeps only what this evaluation uses, so old appearances do not pile up.
+  const shared = new Map<string, object>()
+  const shareOne = <T extends object>(kind: string, value: T): T => {
+    const key = kind + JSON.stringify(value)
+    let known = shared.get(key)
+    if (!known) {
+      known =
+        previous?.get(key) ??
+        (kind === 'label' ? rememberLabelTokens(value) : value)
+      shared.set(key, known)
+    }
+    return known as T
+  }
+  const share = <A extends NodeAppearance | EdgeAppearance>(value: A): A => {
+    const parts: Record<string, object> = {}
+    for (const [kind, part] of Object.entries(value) as [string, object][])
+      parts[kind] = shareOne(kind, part)
+    return Object.freeze(parts) as unknown as A
+  }
   return {
+    shared,
     nodes: evaluate(
       snapshot.nodes,
       rules.nodes,
       'node',
       (value) => appearance(value, 'node'),
-      checkCurrent
+      checkCurrent,
+      share
     ),
     edges: evaluate(
       snapshot.edges,
       rules.edges,
       'edge',
       (value) => appearance(value, 'edge'),
-      checkCurrent
+      checkCurrent,
+      share
     )
   }
 }

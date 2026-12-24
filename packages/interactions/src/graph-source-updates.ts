@@ -1,6 +1,7 @@
 import {
   compareGraphSourceContents,
   createGraphStore,
+  GraphStore,
   type GraphId,
   type GraphEventTarget,
   type GraphSnapshot,
@@ -8,6 +9,26 @@ import {
 } from '@graphspotlight/core'
 import type { InteractionRenderState } from '@graphspotlight/renderer'
 import type { GraphInputController } from './pointer-controller.js'
+
+// Shared with Core only. An older Core checks a replacement graph twice.
+const prepareLoad = Symbol.for('@graphspotlight/internal/prepare-load')
+
+interface PreparedLoad<N, E> {
+  readonly snapshot: GraphSnapshot<N, E>
+  load(publish: () => void): void
+}
+
+function prepareGraphLoad<N, E>(graph: RawGraph<N, E>): PreparedLoad<N, E> {
+  const internal = GraphStore as unknown as {
+    [prepareLoad]?: (graph: RawGraph<N, E>) => PreparedLoad<N, E>
+  }
+  return (
+    internal[prepareLoad]?.(graph) ?? {
+      snapshot: createGraphStore(graph).snapshot(),
+      load: (publish) => publish()
+    }
+  )
+}
 
 export type GraphSourceUpdatePolicy = 'preserve' | 'replace'
 export type GraphSourceUpdateResult =
@@ -97,7 +118,8 @@ export function createGraphSourceUpdates<N, E>(
       if (disposed) return 'disposed'
       if (policy !== 'preserve' && policy !== 'replace')
         throw new TypeError('Unknown graph source update policy.')
-      const incoming = createGraphStore(graph).snapshot()
+      const prepared = prepareGraphLoad(graph)
+      const incoming = prepared.snapshot
       discardPending()
       const owner = revision
       const current = () =>
@@ -107,7 +129,7 @@ export function createGraphSourceUpdates<N, E>(
         if (!current()) return disposed ? 'disposed' : 'unchanged'
         previous = incoming
         options.onPublished?.(graph)
-        publish(graph, false)
+        prepared.load(() => publish(graph, false))
         return 'applied'
       }
 
@@ -152,12 +174,12 @@ export function createGraphSourceUpdates<N, E>(
               : node
           })
         }
-        const prepared =
+        const next =
           options.preparePreservedGraph?.(preserved, live) ?? preserved
         if (!current()) return
         previous = incoming
         options.onPublished?.(graph)
-        publish(prepared, true)
+        publish(next, true)
       }
 
       if (retain !== null) {
