@@ -1471,6 +1471,24 @@ describe('CanvasGraphRenderer', () => {
     })
   })
 
+  it('exports the viewport of a very large screen, unless the limits are set', () => {
+    const renderer = new CanvasGraphRenderer({ pixelRatio: () => 2 })
+    const snapshot = createSnapshot()
+    const viewport = { ...snapshot.viewport, width: 2560, height: 1300 }
+    renderer.mount(
+      new FakeContainer(
+        new FakeCanvas(new FakeCanvasContext())
+      ) as unknown as HTMLElement
+    )
+    renderer.resize(viewport)
+    renderer.render({ ...snapshot, viewport })
+    expect(renderer.exportImage()).toMatchObject({ width: 5120, height: 2600 })
+    expect(() => renderer.exportImage({ maxDimension: 4096 })).toThrow(
+      'allocation limits'
+    )
+    renderer.destroy()
+  })
+
   it('reports image export setup and option failures clearly', () => {
     const context = new FakeCanvasContext()
     const canvas = new FakeCanvas(context)
