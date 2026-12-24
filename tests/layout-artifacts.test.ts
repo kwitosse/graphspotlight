@@ -3,7 +3,7 @@ import {
   createGraphEngine,
   type GraphEngineLayout
 } from '@graphspotlight/engine'
-import type { LayoutResult } from '@graphspotlight/layouts'
+import type { LayoutCapabilities, LayoutResult } from '@graphspotlight/layouts'
 import {
   CanvasGraphRenderer,
   createViewport,
@@ -403,5 +403,62 @@ describe('layout artifact stages', () => {
     complete(result)
     await rejected
     expect(engine.getLayoutArtifacts().edgeRoutes).toBeNull()
+  })
+})
+
+describe('layouts that ask for their routes by default', () => {
+  it('draws the routes without an output request', async () => {
+    const run = async (capabilities: LayoutCapabilities) => {
+      const requests: unknown[] = []
+      const engine = makeEngine({
+        name: 'detour',
+        capabilities,
+        run: (snapshot, context) => {
+          requests.push(context?.output?.edgeRoutes)
+          return {
+            positions: snapshot.nodes.map(({ id, key }, index) => ({
+              id,
+              key,
+              position: { x: index * 200, y: 0 }
+            })),
+            bounds: {
+              minX: 0,
+              minY: 0,
+              maxX: 200,
+              maxY: 0,
+              width: 200,
+              height: 0
+            },
+            ...(context?.output?.edgeRoutes !== 'ignore' && {
+              edgeRoutes: {
+                mode: 'replace' as const,
+                items: snapshot.edges.map(({ id, key }) => ({
+                  id,
+                  key,
+                  kind: 'polyline' as const,
+                  points: [
+                    { x: 0, y: 0 },
+                    { x: 100, y: 80 },
+                    { x: 200, y: 0 }
+                  ]
+                }))
+              }
+            }),
+            ...(context?.geometry && {
+              provenance: context.geometry.provenance
+            })
+          }
+        }
+      })
+      await engine.runLayout()
+      return requests
+    }
+    const asked: LayoutCapabilities = {
+      edgeRoutes: true,
+      edgeRoutesByDefault: true
+    }
+    expect(asked.edgeRoutesByDefault).toBe(true)
+    expect(await run(asked)).toEqual(['if-supported'])
+    expect(await run({ edgeRoutes: true })).not.toEqual(['if-supported'])
   })
 })

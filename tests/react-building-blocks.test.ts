@@ -3,7 +3,10 @@ import * as React from 'react'
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { createTreeLayout } from '@graphspotlight/layouts'
+import {
+  createHierarchicalLayout,
+  createTreeLayout
+} from '@graphspotlight/layouts'
 import {
   Graph,
   GraphControls,
@@ -227,6 +230,95 @@ describe('groups as a prop', () => {
     await click('Shop')
     expect(onCollapsedGroupsChange).toHaveBeenLastCalledWith([])
     expect(visible()).toEqual(['Web', 'Orders', 'Stock'])
+  })
+
+  describe('with a hierarchical layout', () => {
+    const steps = ['a', 'b', 'c', 'd', 'e', 'f']
+    const process = {
+      nodes: steps.map((id) => ({ id })),
+      edges: steps.slice(1).map((target, index) => ({
+        id: target,
+        source: steps[index]!,
+        target,
+        directed: true
+      }))
+    }
+    const teams = [
+      { id: 'one', label: 'One', nodeIds: ['a', 'c'] },
+      { id: 'two', label: 'Two', nodeIds: ['b', 'd'] },
+      { id: 'three', label: 'Three', nodeIds: ['e'] }
+    ]
+    const layout = createHierarchicalLayout({ direction: 'LR' })
+    /** Overlaps of the boxes with each other and with foreign nodes. */
+    const overlaps = () => {
+      const { nodes, groups } = ref.current!.getEngine()!.viewSnapshot()
+      const box = (keys: readonly string[], room: number) => {
+        const points = nodes
+          .filter(({ key }) => keys.includes(key))
+          .map(({ position }) => position!)
+        const x = points.map((point) => point.x)
+        const y = points.map((point) => point.y)
+        return {
+          left: Math.min(...x) - room,
+          right: Math.max(...x) + room,
+          top: Math.min(...y) - room,
+          bottom: Math.max(...y) + room
+        }
+      }
+      const open = groups!.filter(({ collapsed }) => !collapsed)
+      const boxes = [
+        // The default radius of a node is 16, the default padding is 28.
+        ...open.map(({ visibleNodeKeys }) => box(visibleNodeKeys, 16 + 28)),
+        ...nodes
+          .filter(
+            ({ key }) =>
+              !open.some((group) => group.visibleNodeKeys.includes(key))
+          )
+          .map(({ key }) => box([key], 16))
+      ]
+      return boxes.flatMap((a, index) =>
+        boxes
+          .slice(index + 1)
+          .filter(
+            (b) =>
+              a.left < b.right &&
+              b.left < a.right &&
+              a.top < b.bottom &&
+              b.top < a.bottom
+          )
+      ).length
+    }
+
+    it('keeps open groups apart without any option', async () => {
+      await render({ graph: process, groups: teams, layout })
+      expect(visible()).toHaveLength(6)
+      expect(overlaps()).toBe(0)
+    })
+
+    it('makes room again when an old group opens in a newer picture', async () => {
+      await render({
+        graph: process,
+        groups: teams,
+        layout,
+        defaultCollapsedGroupIds: ['three']
+      })
+      const lifecycle = vi.fn()
+      ref.current!.getEngine()!.onAnyLifecycle(({ type }) => {
+        if (type === 'layout:completed') lifecycle()
+      })
+      // Closing keeps the picture, and so does opening the group again.
+      await click('One')
+      await click('One')
+      expect(lifecycle).not.toHaveBeenCalled()
+      await click('One')
+      // This layout places the closed group as one node.
+      await click('Three')
+      expect(lifecycle).toHaveBeenCalledTimes(1)
+      expect(overlaps()).toBe(0)
+      await click('One')
+      expect(lifecycle).toHaveBeenCalledTimes(2)
+      expect(overlaps()).toBe(0)
+    })
   })
 
   it('only proposes a change when the app controls the closed groups', async () => {

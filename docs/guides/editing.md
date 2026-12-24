@@ -144,7 +144,7 @@ Each step restores the exact before and after records of the items it touched.
 If something else changed those items in the meantime, undo refuses the step
 instead of overwriting the newer data. Wrap a node drag in
 `history.begin('Move node')` and `end()` to record it as one step. Start and
-end it in `onDragLifecycle`, which also reports cancelled drags. A step that
+end it in `onDragLifecycle`, which reports the end of every drag. A step that
 stays open blocks undo and every other edit:
 
 ```ts

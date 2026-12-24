@@ -11,6 +11,7 @@ import { createLayoutAbortError } from './abort-error.js'
 import { validatedGeometryForCopy } from './geometry.js'
 import type {
   LayoutGeometrySnapshot,
+  LayoutGroup,
   LayoutInput,
   LayoutOutputRequest,
   LayoutResult,
@@ -64,6 +65,8 @@ export interface LayoutWorkerSnapshotDto {
 export interface LayoutWorkerInput {
   readonly snapshot: LayoutWorkerSnapshotDto
   readonly geometry?: LayoutGeometrySnapshot
+  /** The open groups. Pass them on in the context of a layout. */
+  readonly groups?: readonly LayoutGroup[]
   readonly output?: LayoutOutputRequest
   readonly options?: LayoutWorkerPlainValue
 }
@@ -182,6 +185,16 @@ export function createLayoutWorkerInput<N = unknown, E = unknown>(
     ...(context?.geometry === undefined
       ? {}
       : { geometry: plainGeometry(context.geometry) }),
+    ...(context?.groups === undefined
+      ? {}
+      : {
+          groups: context.groups.map(({ id, parentId, nodeKeys, padding }) => ({
+            id,
+            ...(parentId === undefined ? {} : { parentId }),
+            nodeKeys: [...nodeKeys],
+            padding: { ...padding }
+          }))
+        }),
     ...(context?.output === undefined
       ? {}
       : {

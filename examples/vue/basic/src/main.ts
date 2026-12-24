@@ -200,6 +200,7 @@ const App = defineComponent({
               ariaLabel: 'Vue service graph example',
               tooltip: true,
               highlightNeighbors: true,
+              highlightNeighborsOn: 'hover',
               onReady,
               onNodeClick
             })

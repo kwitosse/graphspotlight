@@ -54,10 +54,7 @@ export function createAnimationController(
     cancelFrame: source.cancelFrame.bind(source)
   }
   const easing = options.easing ?? 'ease-in-out'
-  const reduced =
-    options.reducedMotion ??
-    (typeof matchMedia === 'function' &&
-      matchMedia('(prefers-reduced-motion: reduce)').matches)
+  const reduced = options.reducedMotion ?? prefersReducedMotion()
   let resolve!: (result: GraphAnimationResult) => void
   let reject!: (error: unknown) => void
   const finished = new Promise<GraphAnimationResult>((done, fail) => {
@@ -175,7 +172,11 @@ export function createAnimationController(
   })
 }
 
-const defaultAnimationScheduler: GraphAnimationScheduler = {
+export const prefersReducedMotion = (): boolean =>
+  typeof matchMedia === 'function' &&
+  matchMedia('(prefers-reduced-motion: reduce)').matches
+
+export const defaultAnimationScheduler: GraphAnimationScheduler = {
   now: () =>
     typeof performance === 'undefined' ? Date.now() : performance.now(),
   requestFrame(callback) {

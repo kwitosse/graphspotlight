@@ -44,7 +44,7 @@ React components, more layouts or a view that keeps its shape. You can keep
 | `nodes.update()`, `nodes.add()`                | Keep the `DataSet` as shown below, or call `engine.store` directly                                                                     |
 | `storePositions()`                             | `snapshotToRawGraph(engine.store.snapshot())` contains the positions                                                                   |
 | `cluster()`, `openCluster()`                   | [`engine.setViewGroups()`](../concepts/nested-groups.md) with `collapsedGroupIds`                                                      |
-| `network.fit()`, `focus()`, `moveTo()`         | `engine.fitToView()`, `engine.animateViewport()`                                                                                       |
+| `network.fit()`, `focus()`, `moveTo()`         | `engine.fitToView()`, `engine.animateViewport()`. Pass `nodeIds` for some nodes                                                        |
 | `manipulation`                                 | [Editing package](../guides/editing.md), experimental and without a toolbar                                                            |
 | `network.destroy()`                            | Call the function returned by `attachGraphInput`, then `engine.destroy()`                                                              |
 

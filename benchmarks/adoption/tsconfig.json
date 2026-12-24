@@ -19,6 +19,15 @@
       "@graphspotlight/layouts/browser": [
         "../../packages/layouts/dist/browser.d.ts"
       ],
+      "@graphspotlight/engine/internal": [
+        "../../packages/engine/dist/internal.d.ts"
+      ],
+      "@graphspotlight/interactions/internal": [
+        "../../packages/interactions/dist/internal.d.ts"
+      ],
+      "@graphspotlight/renderer/internal": [
+        "../../packages/renderer/dist/internal.d.ts"
+      ],
       "@graphspotlight/layouts/runtime": [
         "../../packages/layouts/dist/runtime.d.ts"
       ],

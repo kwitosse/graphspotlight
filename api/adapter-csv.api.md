@@ -29,27 +29,27 @@ interface CsvGraphExportOptions {
 
 // CsvGraphExportResult
 type CsvGraphExportResult = CsvFailure | {
-    readonly ok: true;
-    readonly nodes: CsvGraphInput['nodes'];
     readonly edges: NonNullable<CsvGraphInput['edges']>;
+    readonly nodes: CsvGraphInput['nodes'];
+    readonly ok: true;
 };
 
 // CsvGraphInput
 interface CsvGraphInput {
     readonly nodes: {
-        readonly text: string;
         readonly columns: CsvNodeColumns;
+        readonly text: string;
     };
     readonly edges?: {
-        readonly text: string;
         readonly columns: CsvEdgeColumns;
+        readonly text: string;
     };
 }
 
 // CsvGraphResult
 type CsvGraphResult = CsvFailure | {
-    readonly ok: true;
     readonly graph: RawGraph<CsvValues, CsvValues>;
+    readonly ok: true;
 };
 
 // CsvIssue
@@ -105,15 +105,15 @@ type CsvTableResult = CsvFailure | {
 // CsvValues
 type CsvValues = Readonly<Record<string, string>>;
 
-// csvAdapterPackageArea
+// csvAdapterPackageArea @internal @deprecated
 const csvAdapterPackageArea = "adapter";
 
-// csvAdapterPackageDependencies
+// csvAdapterPackageDependencies @internal @deprecated
 const csvAdapterPackageDependencies: readonly [
     "@graphspotlight/core"
 ];
 
-// csvAdapterPackageName
+// csvAdapterPackageName @internal @deprecated
 const csvAdapterPackageName = "@graphspotlight/adapter-csv";
 
 // parseCsvGraph

@@ -101,6 +101,12 @@
     ["nodes", "The input exceeds the configured limit on source nodes."],
     ["work", "The search reached its configured limit on reduction work."]
   ],
+  "@graphspotlight/angular#NeighborhoodHighlightMode": [
+    ["direct", "Highlight the target's immediate graph neighbors."],
+    ["inbound", "Follow relationships toward the target."],
+    ["outbound", "Follow relationships away from the target."],
+    ["all", "Follow relationships in both directions."]
+  ],
   "@graphspotlight/core#AttributeUpdateMode": [
     ["merge", "Apply the patch alongside existing attributes."],
     ["replace", "Use the supplied attributes as the full replacement."]
@@ -397,12 +403,6 @@
       "The computed GPU positions contained a non-finite number."
     ]
   ],
-  "@graphspotlight/layouts#ObstaclePortSide": [
-    ["top", "Route through the top midpoint of the measured rectangle."],
-    ["right", "Route through the right midpoint of the measured rectangle."],
-    ["bottom", "Route through the bottom midpoint of the measured rectangle."],
-    ["left", "Route through the left midpoint of the measured rectangle."]
-  ],
   "@graphspotlight/layouts#CircularLayoutDirection": [
     ["clockwise", "Place nodes clockwise around the circle."],
     ["counterclockwise", "Place nodes counterclockwise around the circle."]
@@ -449,6 +449,12 @@
     ],
     ["work-limit", "The overlap check or repair exhausted its work budget."]
   ],
+  "@graphspotlight/layouts#ObstaclePortSide": [
+    ["top", "Route through the top midpoint of the measured rectangle."],
+    ["right", "Route through the right midpoint of the measured rectangle."],
+    ["bottom", "Route through the bottom midpoint of the measured rectangle."],
+    ["left", "Route through the left midpoint of the measured rectangle."]
+  ],
   "@graphspotlight/layouts#PipelineConstraintKind": [
     ["fixed", "A stage is expected to keep designated nodes fixed."],
     ["movable", "A stage is expected to move only eligible nodes."],
@@ -489,6 +495,12 @@
       "preserve",
       "Preserve existing node positions when reconciling changed graph data."
     ]
+  ],
+  "@graphspotlight/react#NeighborhoodHighlightMode": [
+    ["direct", "Highlight the target's immediate graph neighbors."],
+    ["inbound", "Follow relationships toward the target."],
+    ["outbound", "Follow relationships away from the target."],
+    ["all", "Follow relationships in both directions."]
   ],
   "@graphspotlight/renderer#BuiltInEdgeShape": [
     ["line", "Use a straight built-in edge path where topology permits."],
@@ -688,11 +700,23 @@
       "Zoom only with Control or Command; plain wheel input stays with the page."
     ]
   ],
+  "@graphspotlight/svelte#NeighborhoodHighlightMode": [
+    ["direct", "Highlight the target's immediate graph neighbors."],
+    ["inbound", "Follow relationships toward the target."],
+    ["outbound", "Follow relationships away from the target."],
+    ["all", "Follow relationships in both directions."]
+  ],
   "@graphspotlight/vue#GraphUpdatePolicy": [
     ["relayout", "Run the configured layout again for an updated graph."],
     [
       "preserve",
       "Preserve existing node positions when reconciling changed graph data."
     ]
+  ],
+  "@graphspotlight/vue#NeighborhoodHighlightMode": [
+    ["direct", "Highlight the target's immediate graph neighbors."],
+    ["inbound", "Follow relationships toward the target."],
+    ["outbound", "Follow relationships away from the target."],
+    ["all", "Follow relationships in both directions."]
   ]
 }

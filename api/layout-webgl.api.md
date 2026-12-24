@@ -57,16 +57,16 @@ interface WebGLForceTimings {
 // createWebGLForceLayout @experimental
 function createWebGLForceLayout<NodeData = unknown, EdgeData = unknown>(options?: WebGLForceLayoutOptions): WebGLForceLayout<NodeData, EdgeData>;
 
-// layoutWebGLPackageName @internal
+// layoutWebGLPackageName @internal @deprecated
 const layoutWebGLPackageName = "@graphspotlight/layout-webgl";
 
-// packForceInput @internal
+// packForceInput @internal @deprecated
 function packForceInput(snapshot: Pick<LayoutInput, 'edges' | 'nodes'>, options: ResolvedForceLayoutOptions): {
-    readonly state: Float32Array;
-    readonly offsets: Int32Array;
-    readonly neighbors: Float32Array;
-    readonly width: number;
-    readonly neighborRows: number;
     readonly edgeCount: number;
+    readonly neighborRows: number;
+    readonly neighbors: Float32Array;
+    readonly offsets: Int32Array;
+    readonly state: Float32Array;
+    readonly width: number;
 };
 ```

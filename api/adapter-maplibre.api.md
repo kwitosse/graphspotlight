@@ -45,17 +45,17 @@ type GeoAnchorOutcome = {
     readonly id: GraphId;
     readonly key: string;
 } & ({
-    readonly status: 'invalid' | 'missing';
-    readonly reason: GeoAnchorReason;
-} | {
-    readonly status: 'unsupported-projection';
-    readonly longitude: number;
     readonly latitude: number;
+    readonly longitude: number;
     readonly reason: 'mercator-latitude';
+    readonly status: 'unsupported-projection';
 } | {
-    readonly status: 'valid';
-    readonly longitude: number;
     readonly latitude: number;
+    readonly longitude: number;
+    readonly status: 'valid';
+} | {
+    readonly reason: GeoAnchorReason;
+    readonly status: 'invalid' | 'missing';
 });
 
 // GeoAnchorReason
@@ -69,30 +69,30 @@ interface GeoAnchorSnapshot {
     readonly eligibleEdgeKeys: readonly string[];
     readonly diagnostics: readonly GeoAnchorDiagnostic[];
     readonly report: Readonly<{
-        validNodes: number;
-        missingNodes: number;
-        invalidNodes: number;
-        unsupportedNodes: number;
-        eligibleEdges: number;
-        omittedEdges: number;
         diagnosticCount: number;
         diagnosticsTruncated: boolean;
+        eligibleEdges: number;
         identityUnits: number;
+        invalidNodes: number;
+        missingNodes: number;
+        omittedEdges: number;
+        unsupportedNodes: number;
+        validNodes: number;
     }>;
 }
 
 // GeoSavedCamera
 interface GeoSavedCamera {
     readonly center: {
-        readonly longitude: number;
         readonly latitude: number;
+        readonly longitude: number;
     };
     readonly zoom: number;
     readonly padding: {
-        readonly top: number;
-        readonly right: number;
         readonly bottom: number;
         readonly left: number;
+        readonly right: number;
+        readonly top: number;
     };
 }
 
@@ -116,10 +116,10 @@ class GeoSavedStateError extends Error {
 // MERCATOR_LATITUDE_LIMIT
 const MERCATOR_LATITUDE_LIMIT: number;
 
-// packageArea @internal
+// packageArea @internal @deprecated
 const packageArea = "adapter";
 
-// packageName @internal
+// packageName @internal @deprecated
 const packageName = "@graphspotlight/adapter-maplibre";
 
 // parseGeoSavedCamera

@@ -48,6 +48,14 @@ million characters. These limits belong to the playground, not to the library.
 Click a node or an edge to mark its line in the text. Put the cursor in a line to
 mark its item in the graph. This works for text, tables and Mermaid.
 
+## Find groups and key nodes
+
+Under **Look**, set **Color by** to **Groups found in the graph** to see which
+nodes belong together. Each group is named after its best connected node. Set
+**Size by** to **Shortest routes through it** to find the nodes that link others.
+The results also appear in the details of a node and in the copied code. Read
+[how the analysis works](./analytics.md#show-groups-and-key-nodes).
+
 ## Take the code with you
 
 **Code** shows a complete component for React or Vue, or a TypeScript module, with

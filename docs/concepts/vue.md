@@ -78,6 +78,11 @@ it is first shown, unless a node is already visible. Set `fitToViewOnLayout` to 
 the first view, or to `false` to leave the camera alone. A `viewport` or
 `defaultViewport` wins.
 
+With `follow-new-nodes`, the camera
+[follows live data](../guides/common-tasks.md#follow-live-data-with-the-camera)
+until a person moves it. `fitToView({ nodeIds })` on the handle shows only some
+nodes.
+
 ## Load data and add to it
 
 Start with an empty graph, replace it when the data arrives and add to it later:
@@ -113,8 +118,9 @@ async function addNeighbors(id) {
 `loadNetwork` and `loadNeighbors` are your own functions. Known nodes, the
 selection and the camera stay as they are. `v-model:selection` holds
 `selectedNodeIds` and `selectedEdgeIds`. In TypeScript, type the empty graph:
-`shallowRef<RawGraph<Device>>({ nodes: [], edges: [] })` with `RawGraph` from
-`@graphspotlight/core`.
+`shallowRef<RawGraph<Device>>({ nodes: [], edges: [] })`. `RawGraph`,
+`GraphStyleRules`, `GraphViewFilter` and the other types of the properties come from
+`@graphspotlight/vue`.
 
 [Common tasks](../guides/common-tasks.md) covers colors, highlights, filters and
 PNG export.
@@ -166,9 +172,15 @@ const closed = ref<readonly string[]>(['data'])
 - `:collapse-controls="false"` removes the buttons.
 - `GraphControls` takes `labels` to translate its names, and its slot adds your
   own buttons.
+- `GraphTimeline` adds a slider with a play button along the bottom and shows
+  the graph as it was at one moment. Say when items exist with `node-time` or
+  `edge-time`, for example `:node-time="(node) => node.data?.year"`. A function
+  returns a number, a `Date` or a span such as `{ from: 2019, to: 2023 }`.
+  `@time-change` reports the moment, with dates in milliseconds. A template ref
+  gives `play()`, `pause()` and `setTime()`. It works with every renderer.
 - `useGraphView()` returns the handle of the surrounding graph to your own
-  components in the slot. To place the controls or the minimap somewhere else,
-  pass them the handle from the `ready` event as `view`.
+  components in the slot. To place the controls, the minimap or the timeline
+  somewhere else, pass them the handle from the `ready` event as `view`.
 
 The minimap, the boxes and the collapse buttons need the Canvas renderer, which
 is the default. See
@@ -182,7 +194,8 @@ is the default. See
 - **Prop updates:** a new `graph` reference is loaded into the same engine and
   re-laid out (`graphUpdatePolicy: 'preserve'` arranges and fits only the
   first data, then keeps positions and viewport and places new nodes next to
-  their neighbors). All other props except `rendererFactory` update in place, so
+  their neighbors). Without a `layout`, the new arrangement stays close to the
+  old one. All other props except `rendererFactory` update in place, so
   zoom, selection and moved nodes stay. A built-in layout runs again only when
   its options change. See
   [change the layout or theme](react.md#change-the-layout-or-theme).
@@ -196,7 +209,8 @@ is the default. See
 ## Props, events and handle
 
 Props mirror the React `GraphProps` without the callback props: `graph`,
-`graphUpdatePolicy`, `layout`, `layoutOptions`, `fitToViewOnLayout`, `theme`,
+`graphUpdatePolicy`, `layout`, `layoutOptions`, `fitToViewOnLayout`,
+`followNewNodes`, `theme`,
 `interactionStyles`, `interactionStyleMode`, `styleRules`, `edgeAnchors`,
 `viewFilters`, `groups`, `collapsedGroupIds`, `defaultCollapsedGroupIds`,
 `groupBackground`, `collapsible`, `collapsedNodeIds`, `defaultCollapsedNodeIds`,
@@ -211,8 +225,9 @@ Callbacks become Vue events: `ready`, `graph-event`, `viewport-change`,
 `region-change`, `hover-change`, `node-click`, `node-double-click`, `edge-click`, `canvas-click`,
 `node-drag-start`, `node-drag`, `node-drag-end`, `drag-group-reject`,
 `long-press`, `context-menu` and `error`. Long-press detection only runs while a `long-press`
-listener is attached. Without an `error` listener, synchronous failures throw
-into Vue's error handling.
+listener is attached. The second argument of `viewport-change` tells who moved the
+camera: `'user'`, `'app'` or `'layout'`. Without an `error` listener, failures go to the
+console and the last valid graph stays.
 
 `node-click` carries `groupId` when the node stands for a closed group.
 

@@ -1,17 +1,25 @@
 # @graphspotlight/angular
 
 Experimental Angular component for interactive node-link graphs, drawn on
-Canvas. Built for Angular 20.3.
+Canvas. Works with Angular 20.3, 21 and 22.
 
 **Stability:** experimental. The API can change in any release.
 
 [Website](https://graphspotlight.dev/) · [Docs](https://graphspotlight.dev/docs/) · [Examples](https://graphspotlight.dev/gallery/) · [GitHub](https://github.com/kwitosse/graphspotlight)
 
+Writing code with an AI assistant? Point it to `GUIDE.md` in this package. It
+holds the rules, starters for each framework and copyable recipes for the
+installed version.
+
 ## Install
 
 ```sh
-npm install @graphspotlight/angular @graphspotlight/core @graphspotlight/engine
+npm install @graphspotlight/angular @graphspotlight/core @graphspotlight/engine \
+  @graphspotlight/layouts @graphspotlight/renderer
 ```
+
+The example below needs the first three. `layouts` has the layouts, and `renderer`
+has the dark theme.
 
 This is a public alpha. APIs can change between releases, so pin the exact version.
 
@@ -77,7 +85,8 @@ export class ServiceGraphComponent {
 replacement. Without a layout, the component
 arranges nodes that have no positions. If you supply positions, it fits the
 node centers to the view. `fitToViewOnLayout` takes other fit options, or `false`
-to leave the camera alone. The example uses the rendered bounds after
+to leave the camera alone. `followNewNodes` keeps new nodes of live data in view
+until a person moves the camera. The example uses the rendered bounds after
 mount and resize so the end nodes and labels stay visible. Allow more than
 48 px in each dimension for its 24 px padding on both sides. The listener
 ignores camera changes, so panning and zooming remain under user control.
@@ -96,7 +105,11 @@ graph. `nodeDoubleClick` reports a double click on a node.
 `nodeDrag`, `nodeDragEnd` and `contextMenu` report what people do with the graph.
 Keep the selection in your own state with `[(selection)]`. `theme`, `highlight`,
 `viewport` and `interactionStyles` change the mounted graph. `[interactive]="false"`
-turns all input off.
+turns all input off. `highlightNeighborsOn` set to `selection` keeps the neighbors of
+the selected nodes highlighted. `layoutOptions` applies to every layout run.
+
+The mounted component has `centerOnNode`, `fitToView` and `exportImage`. See
+[center a node and download an image](../../docs/concepts/svelte-angular.md#center-a-node-and-download-an-image).
 
 `graphUpdatePolicy` set to `preserve` keeps positions and camera when live data
 arrives. `layout` takes a layout that your app owns, next to `createLayout`, and
@@ -105,7 +118,9 @@ arrives. `layout` takes a layout that your app owns, next to `createLayout`, and
 
 Put `graphspotlight-controls`, `graphspotlight-minimap` and
 `graphspotlight-panel` inside the graph. `groups` draws named boxes that open and
-close, and `collapsible` does the same for the branches of a tree. See [zoom buttons, minimap, groups and trees](../../docs/concepts/svelte-angular.md#zoom-buttons-minimap-groups-and-trees).
+close, and `collapsible` does the same for the branches of a tree.
+`graphspotlight-timeline` shows the graph at one moment and plays how it changed.
+See [zoom buttons, minimap, groups and trees](../../docs/concepts/svelte-angular.md#zoom-buttons-minimap-groups-and-trees).
 
 `ready` supplies the mounted engine. `graphEvent` forwards engine events.
 `selectionChange` supplies the binding's selection, and `viewportChange`

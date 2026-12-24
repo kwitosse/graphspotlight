@@ -1,13 +1,22 @@
 import { corePackageName, type PackageInfo } from '@graphspotlight/core'
 
-/** @internal */
+/**
+ * @deprecated Read the `package.json` of the package instead.
+ * @internal
+ */
 export const layoutsPackageName = '@graphspotlight/layouts'
 
-/** @internal */
+/**
+ * @deprecated Read the `package.json` of the package instead.
+ * @internal
+ */
 export const layoutsPackageInfo: PackageInfo = {
   name: layoutsPackageName,
   area: 'layouts'
 }
 
-/** @internal */
+/**
+ * @deprecated Read the `package.json` of the package instead.
+ * @internal
+ */
 export const layoutsPackageDependencies = [corePackageName] as const

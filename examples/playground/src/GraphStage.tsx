@@ -54,6 +54,7 @@ const WORKER_NODES = 250
 export function GraphStage({
   handle,
   graph,
+  source,
   edges,
   view,
   dark,
@@ -65,6 +66,8 @@ export function GraphStage({
 }: {
   handle: Ref<StageHandle>
   graph: GraphData
+  /** Changes with the text, but not when only results are added to nodes. */
+  source: object
   edges: readonly DataEdge[]
   view: Presentation
   dark: boolean
@@ -82,7 +85,9 @@ export function GraphStage({
     ids: Set<string>
     run: number
     layout: string
+    source: object
   } | null>(null)
+  const settled = useRef(false)
   const layoutKey = JSON.stringify(view.layout)
   // A new theme rebuilds the view, so it only carries what depends on the mode.
   // Everything else is in the style rules, which change in place.
@@ -101,6 +106,14 @@ export function GraphStage({
     const engine = ref.current?.getEngine()
     if (!engine || graph.nodes.length === 0) return
     const before = arranged.current
+    if (
+      settled.current &&
+      before?.source === source &&
+      before.run === run &&
+      before.layout === layoutKey
+    )
+      return
+    settled.current = false
     const ids = new Set(graph.nodes.map(({ id }) => String(id)))
     const known = before
       ? [...ids].filter((id) => before.ids.has(id)).length
@@ -126,13 +139,16 @@ export function GraphStage({
     let current = true
     const show = (result: LayoutResult) => {
       if (!current) return
-      arranged.current = { ids, run, layout: layoutKey }
+      arranged.current = { ids, run, layout: layoutKey, source }
       const animation = engine.animateLayoutResult(result, {
         durationMs: before && ids.size <= 600 ? 420 : 0,
         reducedMotion,
         fitToView: fit
       })
       stop = () => animation.cancel()
+      void animation.finished.then(({ status }) => {
+        if (current) settled.current = status === 'completed'
+      })
     }
     const result = layout.run(snapshot)
     // A newer layout replaces this one, so its failure no longer matters.

@@ -1,5 +1,17 @@
+/**
+ * @deprecated Read the `package.json` of the package instead.
+ * @internal
+ */
 export const csvAdapterPackageName = '@graphspotlight/adapter-csv'
+/**
+ * @deprecated Read the `package.json` of the package instead.
+ * @internal
+ */
 export const csvAdapterPackageArea = 'adapter'
+/**
+ * @deprecated Read the `package.json` of the package instead.
+ * @internal
+ */
 export const csvAdapterPackageDependencies = ['@graphspotlight/core'] as const
 
 export { parseCsvTable } from './parser.js'

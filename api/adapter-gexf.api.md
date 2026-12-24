@@ -22,8 +22,8 @@ interface GexfDocument {
     readonly edgeMetadata: Readonly<Record<string, GexfEdgeMetadata>>;
     readonly meta?: Readonly<{
         creator?: string;
-        keywords?: string;
         description?: string;
+        keywords?: string;
         lastmodifieddate?: string;
     }>;
 }
@@ -36,11 +36,11 @@ interface GexfEdgeMetadata {
 
 // GexfExportResult
 type GexfExportResult = GexfFailure | {
-    readonly ok: true;
-    readonly xml: string;
     readonly issues: readonly GexfIssue[];
     readonly issuesTruncated: boolean;
+    readonly ok: true;
     readonly report: GexfReport;
+    readonly xml: string;
 };
 
 // GexfFailure
@@ -77,10 +77,10 @@ interface GexfOptions {
 
 // GexfParseResult
 type GexfParseResult = GexfFailure | {
-    readonly ok: true;
     readonly document: GexfDocument;
     readonly issues: readonly GexfIssue[];
     readonly issuesTruncated: boolean;
+    readonly ok: true;
     readonly report: GexfReport;
 };
 
@@ -90,8 +90,8 @@ interface GexfReport {
     readonly normalizedTokens: number;
     readonly dataEntries: number;
     readonly generatedEdgeIds: readonly {
-        readonly ordinal: number;
         readonly id: string;
+        readonly ordinal: number;
     }[];
 }
 
@@ -104,13 +104,13 @@ type GexfType = 'boolean' | 'double' | 'float' | 'integer' | 'long' | 'string';
 // GexfValues
 type GexfValues = Readonly<Record<string, GexfScalar>>;
 
-// gexfAdapterPackageDependencies
+// gexfAdapterPackageDependencies @internal @deprecated
 const gexfAdapterPackageDependencies: readonly [
     "@graphspotlight/core",
     "@federicocarboni/saxe"
 ];
 
-// gexfAdapterPackageName
+// gexfAdapterPackageName @internal @deprecated
 const gexfAdapterPackageName = "@graphspotlight/adapter-gexf";
 
 // parseGexf

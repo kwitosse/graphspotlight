@@ -7,7 +7,6 @@ import type {
 import {
   graphScreenPoint,
   resolveEdgeGeometries,
-  createEdgeAutoPan,
   screenToWorld,
   type EdgeAutoPanOptions,
   type GraphLayer,
@@ -16,6 +15,7 @@ import {
   type RenderSnapshot,
   type ScreenPoint
 } from '@graphspotlight/renderer'
+import { createEdgeAutoPan } from '@graphspotlight/renderer/internal'
 import {
   commitEdgeEdit,
   planCreateEdge,

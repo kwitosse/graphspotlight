@@ -16,9 +16,11 @@ import {
   GraphControls,
   GraphMinimap,
   GraphPanel,
+  GraphTimeline,
   useGraphView,
   type GraphExpose,
-  type GraphPanelPosition
+  type GraphPanelPosition,
+  type GraphTimelineExpose
 } from '@graphspotlight/vue'
 
 const services = {
@@ -400,5 +402,90 @@ describe('collapsible trees', () => {
       ]
     })
     expect(visible()).toEqual(['root', 'left'])
+  })
+})
+
+describe('timeline', () => {
+  const years: Record<string, number> = { web: 2001, orders: 2003, stock: 2005 }
+  const nodeTime = ({ id }: { id: unknown }) => years[String(id)]
+  const text = () =>
+    container.querySelector('[type="range"]')?.getAttribute('aria-valuetext')
+
+  it('shows the graph at one moment and all of it once removed', async () => {
+    const timeline = shallowRef<GraphTimelineExpose | null>(null)
+    const onTimeChange = vi.fn()
+    const onPlayingChange = vi.fn()
+    await render({}, () => [
+      h(GraphTimeline, {
+        ref: timeline,
+        nodeTime,
+        onTimeChange,
+        onPlayingChange
+      })
+    ])
+    expect(text()).toBe('2005')
+    expect(timeline.value!.isPlaying()).toBe(false)
+    const group = container.querySelector<HTMLElement>('[aria-label=Timeline]')!
+    expect(group.parentElement!.style.position).toBe('absolute')
+
+    timeline.value!.setTime(2003)
+    expect(timeline.value!.getTime()).toBe(2003)
+    expect(onTimeChange.mock.calls).toEqual([[2003]])
+    expect(text()).toBe('2003')
+    expect(visible()).toEqual(['Web', 'Orders'])
+    timeline.value!.play()
+    timeline.value!.pause()
+    expect(onPlayingChange.mock.calls).toEqual([[true], [false]])
+
+    await render({})
+    expect(text()).toBeUndefined()
+    expect(visible()).toHaveLength(3)
+  })
+
+  it('takes new props in place', async () => {
+    const own = (labels: object) => () => [
+      h(GraphTimeline, { nodeTime, labels, defaultTime: 2001 })
+    ]
+    await render({}, own({ time: 'Jahr' }))
+    const slider = container.querySelector('[aria-label="Jahr"]')
+    expect(slider).not.toBeNull()
+    await render({}, own({ time: 'Year' }))
+    expect(container.querySelector('[aria-label="Year"]')).toBe(slider)
+    expect(text()).toBe('2001')
+  })
+
+  it('reports a wrong time through the graph', async () => {
+    const onError = vi.fn()
+    await render({ onError }, () => [
+      h(GraphTimeline, { nodeTime: () => Number.NaN })
+    ])
+    expect(String(onError.mock.calls[0]![0])).toContain('not a valid number')
+    expect(text()).toBeNull()
+  })
+
+  it('stays where it is put outside the graph and outlives the engine', async () => {
+    const outside = shallowRef<GraphExpose | null>(null)
+    const hasGraph = ref(true)
+    app = createApp(
+      defineComponent({
+        setup: () => () => [
+          hasGraph.value &&
+            h(Graph, {
+              graph: services,
+              onReady: (ready: GraphExpose) => (outside.value = ready)
+            }),
+          h(GraphTimeline, { view: outside.value, nodeTime, class: 'mine' })
+        ]
+      })
+    )
+    app.mount(container)
+    await settle()
+    const mine = container.querySelector<HTMLElement>('.mine')!
+    expect(mine.style.position).toBe('')
+    expect(text()).toBe('2005')
+    hasGraph.value = false
+    await settle()
+    expect(text()).toBeUndefined()
+    expect(mine.firstElementChild!.getAttribute('style')).toContain('none')
   })
 })

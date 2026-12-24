@@ -358,7 +358,6 @@ export function diagnoseLayout(
         maxChecks: Number.MAX_SAFE_INTEGER,
         maxVisited: 0,
         maxGridPoints: 0,
-        gridTooLarge: false,
         checkpoint: async () => {}
       }
       outer: for (const { route, sourceKey, targetKey } of routes.items)

@@ -22,6 +22,9 @@ function describeId(id: GraphId): string {
   return JSON.stringify(id)
 }
 
+// Attributes are nearly always shallow. A cycle always gets deeper than this,
+// so shallow values need no ancestor bookkeeping.
+const UNTRACKED_ATTRIBUTE_DEPTH = 8
 /** Tells which edge names a missing node. An edge without an id has only its ends. */
 export function missingEdgeEndMessage(
   end: 'source' | 'target',
@@ -34,6 +37,7 @@ export function missingEdgeEndMessage(
 
 function isGraphAttributeValue(
   value: unknown,
+  depth: number,
   ancestors: Set<object>
 ): value is GraphAttributeValue {
   if (
@@ -45,8 +49,12 @@ function isGraphAttributeValue(
     return true
   }
 
-  if (typeof value !== 'object' || ancestors.has(value)) return false
-  ancestors.add(value)
+  if (typeof value !== 'object') return false
+  const tracked = depth >= UNTRACKED_ATTRIBUTE_DEPTH
+  if (tracked) {
+    if (ancestors.has(value)) return false
+    ancestors.add(value)
+  }
 
   try {
     if (Array.isArray(value)) {
@@ -54,16 +62,19 @@ function isGraphAttributeValue(
       return (
         inspection.ok &&
         inspection.values.every((item) =>
-          isGraphAttributeValue(item, ancestors)
+          isGraphAttributeValue(item, depth + 1, ancestors)
         )
       )
     }
 
-    return everyPlainObjectValue(value, (item) =>
-      isGraphAttributeValue(item, ancestors)
+    return everyPlainObjectValue(
+      value,
+      isGraphAttributeValue,
+      depth + 1,
+      ancestors
     )
   } finally {
-    ancestors.delete(value)
+    if (tracked) ancestors.delete(value)
   }
 }
 
@@ -93,7 +104,7 @@ function validateOptionalAttributes(
   ancestors: Set<object>
 ): void {
   if (attributes === undefined) return
-  if (isRecord(attributes) && isGraphAttributeValue(attributes, ancestors)) {
+  if (isRecord(attributes) && isGraphAttributeValue(attributes, 0, ancestors)) {
     return
   }
   issues.push({
@@ -255,6 +266,32 @@ function validateEdge(
 export function validateRawGraph<NodeData = unknown, EdgeData = unknown>(
   graph: unknown
 ): asserts graph is RawGraph<NodeData, EdgeData> {
+  readRawGraph(graph, sameRecord, sameRecord)
+}
+
+interface Identified {
+  readonly id?: GraphId
+}
+
+function sameRecord<Item>(item: Item): Item {
+  return item
+}
+
+/**
+ * Validates a graph and passes each item to its reader in the same pass, up to
+ * the first issue. Returns what the readers made, by normalized explicit ID.
+ */
+export function readRawGraph<
+  NodeRecord extends Identified,
+  EdgeRecord extends Identified
+>(
+  graph: unknown,
+  readNode: (node: RawNode, index: number) => NodeRecord,
+  readEdge: (edge: RawEdge, index: number) => EdgeRecord
+): {
+  readonly nodes: Map<string, NodeRecord>
+  readonly edges: Map<string, EdgeRecord>
+} {
   const issues: GraphIssue[] = []
 
   if (!isRecord(graph)) {
@@ -287,11 +324,13 @@ export function validateRawGraph<NodeData = unknown, EdgeData = unknown>(
 
   const rawNodes = Array.isArray(graph.nodes) ? graph.nodes : []
   const rawEdges = Array.isArray(graph.edges) ? graph.edges : []
-  const nodeKeys = new Map<string, GraphId>()
+  // An item read as invalid is never returned, so its raw form is enough here.
+  const nodesByKey = new Map<string, Identified>()
   const ancestors = new Set<object>()
-  const explicitEdgeKeys = new Map<string, GraphId>()
+  const edgesByKey = new Map<string, Identified>()
 
-  for (const [index, rawNode] of rawNodes.entries()) {
+  for (let index = 0; index < rawNodes.length; index += 1) {
+    const rawNode: unknown = rawNodes[index]
     if (
       !validateNode(rawNode, index, issues, ancestors) ||
       !isValidGraphId(rawNode.id)
@@ -300,7 +339,7 @@ export function validateRawGraph<NodeData = unknown, EdgeData = unknown>(
     }
 
     const key = normalizeGraphId(rawNode.id)
-    const existingId = nodeKeys.get(key)
+    const existingId = nodesByKey.get(key)?.id
 
     if (existingId !== undefined) {
       issues.push({
@@ -313,17 +352,24 @@ export function validateRawGraph<NodeData = unknown, EdgeData = unknown>(
       continue
     }
 
-    nodeKeys.set(key, rawNode.id)
+    nodesByKey.set(
+      key,
+      issues.length === 0 ? readNode(rawNode, index) : rawNode
+    )
   }
 
   collectEdgeIssues(
     rawEdges,
-    (key) => nodeKeys.has(key),
-    explicitEdgeKeys,
-    issues
+    (key) => nodesByKey.has(key),
+    edgesByKey,
+    issues,
+    readEdge
   )
 
-  for (const [index, rawEdge] of rawEdges.entries()) {
+  // Only an explicit id can collide with a generated one.
+  const checkedEdges = edgesByKey.size === 0 ? 0 : rawEdges.length
+  for (let index = 0; index < checkedEdges; index += 1) {
+    const rawEdge: unknown = rawEdges[index]
     if (!isRecord(rawEdge) || rawEdge.id !== undefined) {
       continue
     }
@@ -339,7 +385,7 @@ export function validateRawGraph<NodeData = unknown, EdgeData = unknown>(
     )
     const generatedKey = normalizeGraphId(generatedId)
 
-    if (explicitEdgeKeys.has(generatedKey)) {
+    if (edgesByKey.has(generatedKey)) {
       issues.push({
         code: 'GENERATED_EDGE_ID_COLLISION',
         message: `Generated edge id ${describeId(generatedId)} collides with an explicit edge id.`,
@@ -353,25 +399,32 @@ export function validateRawGraph<NodeData = unknown, EdgeData = unknown>(
   if (issues.length > 0) {
     throw new GraphError(issues)
   }
+  return {
+    nodes: nodesByKey as Map<string, NodeRecord>,
+    edges: edgesByKey as Map<string, EdgeRecord>
+  }
 }
 
 function collectEdgeIssues(
   rawEdges: readonly unknown[],
   hasNode: (key: string) => boolean,
-  explicitEdgeKeys: Map<string, GraphId>,
+  edgesByKey: Map<string, Identified>,
   issues: GraphIssue[],
+  readEdge: (edge: RawEdge, index: number) => Identified,
   edgeIndex: (index: number) => number = (index) => index
 ): void {
   const ancestors = new Set<object>()
-  for (const [inputIndex, rawEdge] of rawEdges.entries()) {
+  for (let inputIndex = 0; inputIndex < rawEdges.length; inputIndex += 1) {
+    const rawEdge = rawEdges[inputIndex]
     const index = edgeIndex(inputIndex)
     if (!validateEdge(rawEdge, index, issues, ancestors)) {
       continue
     }
 
+    let newKey: string | undefined
     if (rawEdge.id !== undefined && isValidGraphId(rawEdge.id)) {
       const key = normalizeGraphId(rawEdge.id)
-      const existingId = explicitEdgeKeys.get(key)
+      const existingId = edgesByKey.get(key)?.id
 
       if (existingId !== undefined) {
         issues.push({
@@ -382,7 +435,7 @@ function collectEdgeIssues(
           field: 'id'
         })
       } else {
-        explicitEdgeKeys.set(key, rawEdge.id)
+        newKey = key
       }
     }
 
@@ -413,6 +466,9 @@ function collectEdgeIssues(
         })
       }
     }
+
+    const record = issues.length === 0 ? readEdge(rawEdge, index) : rawEdge
+    if (newKey !== undefined) edgesByKey.set(newKey, record)
   }
 }
 
@@ -424,6 +480,6 @@ export function validateReconciliationEdges(
   edgeIndex: (index: number) => number
 ): void {
   const issues: GraphIssue[] = []
-  collectEdgeIssues(edges, hasNode, new Map(), issues, edgeIndex)
+  collectEdgeIssues(edges, hasNode, new Map(), issues, sameRecord, edgeIndex)
   if (issues.length > 0) throw new GraphError(issues)
 }

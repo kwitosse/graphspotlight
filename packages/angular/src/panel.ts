@@ -11,7 +11,7 @@ export type GraphPanelPosition =
 export const PANEL_STYLES = `
   :host { position: absolute; z-index: 100; }
   :host([data-position^='top']) { top: 12px; }
-  :host([data-position^='bottom']) { bottom: 12px; }
+  :host([data-position^='bottom']) { bottom: calc(12px + var(--graphspotlight-bottom, 0px)); }
   :host([data-position$='left']) { left: 12px; }
   :host([data-position$='right']) { right: 12px; }
 `

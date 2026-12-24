@@ -11,6 +11,7 @@ import {
 } from '@graphspotlight/layouts'
 import { createBrowserWorkerForceLayout } from '@graphspotlight/layouts/browser'
 import LayoutWorker from '@graphspotlight/layouts/force-worker?worker&inline'
+import type { Boxes } from './boxes'
 import type { EdgeData, GraphData, NodeData, Options } from './model'
 
 type Layout = GraphLayout<NodeData, EdgeData>
@@ -58,7 +59,8 @@ function createForce(count: number): Layout {
 
 export function createLayout(
   { nodes, edges }: GraphData,
-  { layout, direction, hasSizes }: Options
+  { layout, direction, hasSizes }: Options,
+  boxes?: Boxes
 ): Layout {
   const extra = hasSizes ? 34 : 0
   switch (layout) {
@@ -66,6 +68,17 @@ export function createLayout(
       return createForce(nodes.length)
     case 'layers': {
       const across = direction === 'LR' || direction === 'RL'
+      if (boxes) {
+        const { width, height } = boxes
+        const texts = edges.some(({ label }) => label)
+        return createHierarchicalLayout({
+          direction,
+          rankSpacing: across
+            ? width + (texts ? 96 : 56)
+            : height + (texts ? 50 : 36),
+          nodeSpacing: across ? height + 22 : width + 26
+        })
+      }
       return createHierarchicalLayout({
         direction,
         rankSpacing: across ? 160 : 90,

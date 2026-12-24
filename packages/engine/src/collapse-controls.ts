@@ -46,9 +46,13 @@ function nodeCorner<N, E>(
   )
     return null
   const center = layer.worldToScreen(node.position)
+  // On a small node, the button moves outward so that the middle stays free. A
+  // click there selects the node.
+  const offset = (half: number) =>
+    Math.max(half * zoom * 0.85, TARGET_PIXELS / 2 + half * zoom * 0.5)
   return {
-    x: center.x + extent.x * zoom * 0.85,
-    y: center.y - extent.y * zoom * 0.85
+    x: center.x + offset(extent.x),
+    y: center.y - offset(extent.y)
   }
 }
 

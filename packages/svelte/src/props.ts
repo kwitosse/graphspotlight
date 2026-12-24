@@ -1,22 +1,27 @@
 import type { Snippet } from 'svelte'
-import type { GraphEvent, GraphId, RawGraph } from '@graphspotlight/core'
+import type { GraphEvent, GraphId, RawGraphInput } from '@graphspotlight/core'
 import type {
+  GraphCenterOptions,
   GraphControlsOptions,
   GraphEdgeAnchorResolver,
   GraphEngine,
   GraphEngineFitOptions,
+  GraphEngineLayoutOptions,
+  GraphFollowNewNodesOptions,
   GraphGroupBackgroundOptions,
   GraphStyleRules,
+  GraphTime,
+  GraphTimelineOptions,
   GraphTreeTraversal,
   GraphViewFilter,
-  GraphViewGroup
+  GraphViewGroup,
+  GraphViewportChangeSource
 } from '@graphspotlight/engine'
 import type {
   GraphCanvasClickEvent,
   GraphContextMenuRequest,
   GraphEdgeClickEvent,
   GraphItemListOptions,
-  GraphHoverEffectOptions,
   GraphInputPolicy,
   GraphNodeClickEvent,
   GraphNodeDoubleClickEvent,
@@ -26,9 +31,12 @@ import type {
   SelectionState,
   SelectionStateInput
 } from '@graphspotlight/interactions'
+import type { GraphHoverEffectOptions } from '@graphspotlight/interactions/internal'
 import type { MinimapAppearance } from '@graphspotlight/layer-minimap'
 import type { CustomGraphLayout } from '@graphspotlight/layouts'
 import type {
+  GraphImageExport,
+  GraphImageExportOptions,
   GraphRenderer,
   InteractionStyleInput,
   InteractionStyleMode,
@@ -42,7 +50,7 @@ import type {
 /* eslint-disable @typescript-eslint/no-explicit-any */
 /** @experimental */
 export interface GraphProps {
-  readonly graph: RawGraph<any, any>
+  readonly graph: RawGraphInput<any, any>
   /**
    * What a new `graph` object does. `relayout`, the default, arranges and frames
    * the graph again. `preserve` keeps the camera, the selection and all known
@@ -65,11 +73,23 @@ export interface GraphProps {
   readonly createLayout?:
     (() => CustomGraphLayout<any, any> & { dispose?(): void }) | null
   /**
+   * Options for every layout run, for example `{ measureNodes: { padding: 12 } }`
+   * so that a geometry-aware layout leaves room for large nodes.
+   */
+  readonly layoutOptions?: GraphEngineLayoutOptions
+  /**
    * Brings the graph into view after a layout, and when a graph with its own
    * positions is loaded. Pass `extent: 'rendered'` to make room for the labels
    * and the full size of the nodes, or `false` to leave the camera alone.
    */
   readonly fitToViewOnLayout?: boolean | GraphEngineFitOptions
+  /**
+   * Moves the camera when a data update adds nodes that are not in view, as
+   * little as needed and never closer. It pauses when a person pans or zooms,
+   * and continues after `engine.fitToView()`. Off by default. A `viewport` or a
+   * layout that fits the graph wins.
+   */
+  readonly followNewNodes?: boolean | GraphFollowNewNodesOptions
   /** Changing the theme restyles the graph and keeps positions and camera. */
   readonly theme?: RenderThemeInput
   /** The look of selected, highlighted, hovered and dimmed items. */
@@ -148,6 +168,12 @@ export interface GraphProps {
   /** Highlight the neighbors of the hovered node and dim everything else. */
   readonly highlightNeighbors?: GraphHoverEffectOptions['highlightNeighbors']
   /**
+   * Which node `highlightNeighbors` follows. `selection` keeps the neighbors of
+   * the selected nodes highlighted. `both` also follows the pointer. Defaults to
+   * `hover`.
+   */
+  readonly highlightNeighborsOn?: GraphHoverEffectOptions['highlightNeighborsOn']
+  /**
    * Show a tooltip over the hovered node or edge. `true` shows its label. A
    * function returns your own text or element, or null for no tooltip.
    */
@@ -179,8 +205,30 @@ export interface GraphProps {
   readonly onselectionChange?: (selection: SelectionState) => void
   readonly oncollapsedGroupsChange?: (groupIds: readonly string[]) => void
   readonly oncollapsedNodesChange?: (nodeIds: readonly GraphId[]) => void
-  readonly onviewportChange?: (viewport: ViewportState) => void
+  /** `source` tells who moved the camera. */
+  readonly onviewportChange?: (
+    viewport: ViewportState,
+    source?: GraphViewportChangeSource
+  ) => void
   readonly onerror?: (error: unknown) => void
+}
+
+/**
+ * What `bind:this` on `Graph` gives you.
+ *
+ * @experimental
+ */
+export interface GraphHandle {
+  /** The mounted engine, or null before mount and after unmount. */
+  getEngine(): GraphEngine<any, any> | null
+  /**
+   * Moves the camera to a visible node. Pass `durationMs` to animate it.
+   * Returns false when the node is hidden, unknown or has no position.
+   */
+  centerOnNode(nodeId: GraphId, options?: GraphCenterOptions): boolean
+  /** Exports the graph as an image. Null while the graph is not mounted. */
+  exportImage(options?: GraphImageExportOptions): GraphImageExport | null
+  fitToView(options?: GraphEngineFitOptions): ViewportState | null
 }
 
 /** @experimental */
@@ -222,5 +270,37 @@ export interface GraphMinimapProps extends Omit<GraphPanelProps, 'children'> {
    * everything else follows the theme of the graph.
    */
   readonly appearance?: MinimapAppearance<any, any>
+}
+
+/** @experimental */
+export interface GraphTimelineProps extends Omit<
+  GraphTimelineOptions<any, any>,
+  'onTimeChange' | 'onPlayingChange' | 'onError'
+> {
+  /**
+   * Only needed outside `Graph`: the engine passed to `onready`. The timeline
+   * then stays where you put it.
+   */
+  readonly engine?: GraphEngine | null
+  readonly class?: string
+  readonly style?: string
+  /** Dates arrive in milliseconds, so use `new Date(time)`. */
+  readonly ontimeChange?: (time: number) => void
+  readonly onplayingChange?: (playing: boolean) => void
+}
+
+/**
+ * What `bind:this` on a `GraphTimeline` gives.
+ *
+ * @experimental
+ */
+export interface GraphTimelineExports {
+  /** Starts again from the beginning when the end is reached. */
+  play(): void
+  pause(): void
+  isPlaying(): boolean
+  /** Null while no item has a time. */
+  getTime(): number | null
+  setTime(time: GraphTime): void
 }
 /* eslint-enable @typescript-eslint/no-explicit-any */

@@ -15,7 +15,7 @@ import {
   useState,
   type Ref
 } from 'react'
-import { colorOf, palettes } from './colors'
+import { colorOf, palettes, type Palette } from './colors'
 import {
   createFileNames,
   createFolderLayer,
@@ -62,29 +62,45 @@ export function MapGraph({
   groups,
   impact,
   dark,
+  background,
   selected,
   focus,
-  onSelect
+  onSelect,
+  onOpen
 }: {
   handle: Ref<StageHandle>
   map: RepoMap
   links: Links
   groups: readonly Group[]
-  /** Files a change to the selected file could reach, with their distance. */
+  /** Files a change could reach, with their distance from what changes. */
   impact: ReadonlyMap<string, number> | null
   dark: boolean
+  /** Replaces the background of the palette, as `#rrggbb`. */
+  background?: string
   selected: string | null
   /** Files of a folder or a finding that stand out. */
   focus: readonly string[] | null
   onSelect(path: string | null): void
+  /** A click on a file, also when it is selected already. */
+  onOpen?(path: string): void
 }) {
   const view = useRef<GraphRef<NodeData, EdgeData>>(null)
   const reducedMotion = useMedia('(prefers-reduced-motion: reduce)')
   const narrow = useMedia('(max-width: 900px)')
   const fit = narrow ? narrowFit : wideFit
-  const colors = dark ? palettes.dark : palettes.light
+  const colors = useMemo<Palette>(() => {
+    const palette = dark ? palettes.dark : palettes.light
+    return background ? { ...palette, background } : palette
+  }, [dark, background])
 
-  const packing = useMemo(() => packFiles(map.files, map.folder), [map])
+  // A map that is read again keeps its places while no circle changes.
+  const shape = map.files
+    .map((file) => `${file.path} ${radiusOf(file)}`)
+    .join('\n')
+  const packing = useMemo(
+    () => packFiles(map.files, map.folder),
+    [shape, map.folder]
+  )
   const graph = useMemo<RawGraph<NodeData, EdgeData>>(() => {
     const color = new Map(
       groups.flatMap((group) => group.files.map((path) => [path, group.color]))
@@ -135,7 +151,7 @@ export function MapGraph({
     bubbles: [],
     colors,
     dimmed: false,
-    name: null
+    names: []
   })
   const createRenderer = useCallback(() => {
     const renderer = new CanvasGraphRenderer<NodeData, EdgeData>({
@@ -170,6 +186,12 @@ export function MapGraph({
     }
   }, [routes])
 
+  /** Files that change and get a label. Too many would cover the map. */
+  const changed = useMemo(() => {
+    const all = [...(impact ?? [])].filter(([, distance]) => distance === 0)
+    return all.length <= 12 ? all.map(([path]) => path) : []
+  }, [impact])
+
   const theme = useMemo(
     () => ({ backgroundColor: colors.background }),
     [colors]
@@ -184,7 +206,7 @@ export function MapGraph({
             const { file, radius, color } = data!
             const distance = impact?.get(file.path)
             const isNamed =
-              distance === 0 ||
+              changed.includes(file.path) ||
               (focus !== null && focus.length <= 3 && focus.includes(file.path))
             return {
               node: {
@@ -255,16 +277,18 @@ export function MapGraph({
         }
       ]
     }
-  }, [colors, impact, reached, selected, links, focus, isDense])
+  }, [colors, impact, changed, reached, selected, links, focus, isDense])
 
   const highlight = useMemo(() => {
-    if (impact && selected !== null)
+    if (impact)
       return {
         highlightedNodeIds: [
           ...[...impact]
             .filter(([, distance]) => distance <= reached)
             .map(([path]) => path),
-          ...(links.from.get(selected) ?? []).map(({ target }) => target)
+          ...(selected === null ? [] : (links.from.get(selected) ?? [])).map(
+            ({ target }) => target
+          )
         ],
         highlightedEdgeIds: []
       }
@@ -288,10 +312,10 @@ export function MapGraph({
     bubbles: packing.bubbles,
     colors,
     dimmed: impact !== null || focus !== null,
-    name:
-      selected === null
-        ? null
-        : { text: nameOf(selected), ...packing.files.get(selected)! }
+    names: changed.map((path) => ({
+      text: nameOf(path),
+      ...packing.files.get(path)!
+    }))
   })
 
   const interactionStyles = useMemo(
@@ -332,12 +356,16 @@ export function MapGraph({
   }))
 
   const host = useRef<HTMLDivElement>(null)
+  const latest = useRef(packing)
+  latest.current = packing
+  // Another map gets a new view. New files on the same map do not move it.
+  const place = `${map.name}\n${map.folder}`
   useEffect(() => {
     let timer = 0
     const show = () => {
       const engine = view.current?.getEngine()
-      if (engine)
-        frame(engine, whole(packing.bubbles, packing.files.values()), fit, true)
+      const { bubbles, files } = latest.current
+      if (engine) frame(engine, whole(bubbles, files.values()), fit, true)
     }
     show()
     const observer = new ResizeObserver(() => {
@@ -349,7 +377,7 @@ export function MapGraph({
       clearTimeout(timer)
       observer.disconnect()
     }
-  }, [packing, fit])
+  }, [place, fit])
 
   /** Opens the folder under the pointer, one level at a time. */
   function zoomInto(point: { x: number; y: number }) {
@@ -392,6 +420,7 @@ export function MapGraph({
         onSelectionChange={({ selectedNodeIds: [id] }) =>
           onSelect(id === undefined ? null : String(id))
         }
+        onNodeClick={({ nodeId }) => onOpen?.(String(nodeId))}
         onCanvasClick={({ worldPoint }) => {
           if (selected === null) zoomInto(worldPoint)
         }}

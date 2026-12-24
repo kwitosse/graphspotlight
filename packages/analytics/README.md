@@ -33,6 +33,10 @@ Included helpers:
 - mandatory inner nodes between directed endpoints with a work limit
 - bridges and articulation points in an explicit undirected projection
 - seeded weighted label-propagation communities with explicit work limits
+- `optimizeModularity`: connected, seeded modularity communities (Louvain) with
+  a resolution option and a score for how clear the groups are
+- `estimateBetweenness`: seeded, sampled node betweenness for large graphs
+- `createAnalysisStyles`: style rules and a legend from groups and node values
 - weighted PageRank with convergence diagnostics and dangling-node handling
 - bounded, normalized unweighted node betweenness and harmonic reachability
 - critical paths, earliest and latest activity times, and total slack in DAGs
@@ -57,6 +61,28 @@ Examples:
 
 - `examples/vanilla/bounded-traversal/`: direction, hop/result limits, path table
   and Canvas highlights with explicit partial-result explanations
+
+## Groups and key nodes in color
+
+```ts
+import {
+  createAnalysisStyles,
+  estimateBetweenness,
+  optimizeModularity
+} from '@graphspotlight/analytics'
+
+const { communities } = optimizeModularity(snapshot, {
+  projection: 'undirected'
+})
+const { scores } = estimateBetweenness(snapshot, { direction: 'both' })
+const { styleRules, legend } = createAnalysisStyles({
+  groups: communities,
+  sizes: scores.map(({ nodeId, betweenness }) => [nodeId, betweenness])
+})
+// <Graph graph={graph} styleRules={styleRules} /> or engine.setStyleRules(styleRules)
+```
+
+See [the guide](../../docs/guides/analytics.md#show-groups-and-key-nodes).
 
 ## Route alternatives and bottlenecks
 
@@ -124,7 +150,7 @@ shows the backbone as highlights and lists the exact source edges.
 Non-goals:
 
 - renderer, engine, interaction, React, or Graphology dependencies
-- weighted shortest-path centrality or modularity-optimization guarantees
+- weighted shortest-path centrality or a guaranteed optimum for communities
 - a general-purpose algorithm catalog beyond the bounded analyses documented here
 - worker execution or benchmark harnesses
 

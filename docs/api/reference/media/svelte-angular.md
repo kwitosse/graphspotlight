@@ -41,7 +41,7 @@ Both components include [a hidden list of the nodes and edges](./accessibility-a
 for keyboard and screen reader users. Set `itemList` to translate its texts or
 to turn it off.
 
-Both also accept `tooltip`, `highlightNeighbors`, `cursorFeedback` and
+Both also accept `tooltip`, `highlightNeighbors`, `highlightNeighborsOn`, `cursorFeedback` and
 `interactive`, for example `{ wheelAction: 'page' }`. See
 [hover and mouse wheel](react.md#hover-and-mouse-wheel).
 
@@ -83,7 +83,8 @@ In Angular:
 
 `openDetails` and `openMenu` are your own functions. In Angular, `selection` is a
 signal such as `signal<SelectionStateInput>({})`. The type comes from
-`@graphspotlight/interactions`.
+`@graphspotlight/interactions`. The types of the other inputs, such as
+`GraphStyleRules`, `GraphViewFilter` and `RawGraph`, come from the binding itself.
 
 | Svelte                                           | Angular                                    | When                                             |
 | ------------------------------------------------ | ------------------------------------------ | ------------------------------------------------ |
@@ -107,10 +108,11 @@ The payloads are the same as in [React](react.md).
 
 ## Live data
 
-By default, a new `graph` is arranged and framed again. For data that changes
+By default, a new `graph` is arranged and framed again. Without your own layout,
+nodes stay close to where they were. For data that changes
 while people look at it, set `graphUpdatePolicy` to `'preserve'`. Known nodes, the
 selection and the camera stay as they are, and new nodes appear next to their
-neighbors:
+neighbors, [in the direction of the edges](../guides/common-tasks.md#load-more-data-without-moving-the-graph):
 
 ```svelte
 <Graph {graph} graphUpdatePolicy="preserve" />
@@ -126,6 +128,48 @@ update it in `onviewportChange`.
 
 If a new graph is invalid, the last valid one stays. This also works for the first
 graph: the component starts as soon as valid data arrives.
+
+## Center a node and download an image
+
+The mounted component has `centerOnNode`, `fitToView` and `exportImage`.
+
+In Svelte:
+
+```svelte
+<script lang="ts">
+  import { Graph, type GraphHandle } from '@graphspotlight/svelte'
+
+  let view = $state<GraphHandle>()
+
+  function download() {
+    const image = view?.exportImage({ scope: 'graph', scale: 'fit', padding: 24 })
+    if (!image) return
+    const link = document.createElement('a')
+    link.href = image.dataUrl
+    link.download = 'graph.png'
+    link.click()
+  }
+</script>
+
+<Graph bind:this={view} {graph} />
+<button onclick={() => view?.centerOnNode('orders', { durationMs: 200 })}>
+  Show orders
+</button>
+<button onclick={download}>Download PNG</button>
+```
+
+In Angular, read the component with `viewChild`:
+
+```ts
+readonly view = viewChild.required(GraphComponent)
+
+showOrders() {
+  this.view().centerOnNode('orders', { durationMs: 200 })
+}
+```
+
+`exportImage` returns the same object as in
+[React](../guides/common-tasks.md#download-a-png).
 
 ## Zoom buttons, minimap, groups and trees
 
@@ -184,10 +228,25 @@ In Angular, import `GraphControlsComponent`, `GraphMinimapComponent` and
 - `fitToViewOnLayout` changes how the graph is framed after a layout. With
   `{ extent: 'rendered', padding: 24 }`, labels and whole nodes fit into the view.
   It also applies to a graph with its own positions. `false` leaves the camera alone.
+- `followNewNodes` moves the camera along with
+  [live data](../guides/common-tasks.md#follow-live-data-with-the-camera) until a
+  person moves it. Combine it with `graphUpdatePolicy` set to `preserve`,
+  because the default frames the whole graph after each update.
+- `engine.fitToView({ nodeIds })` shows only some nodes.
+- `onviewportChange` in Svelte gets a second argument that tells who moved the
+  camera: `'user'`, `'app'` or `'layout'`. Angular outputs have one value only, so
+  `viewportChange` does not tell.
+- `GraphTimeline` in Svelte and `graphspotlight-timeline`
+  (`GraphTimelineComponent`) in Angular add a slider with a play button along
+  the bottom and show the graph as it was at one moment. Say when items exist
+  with `nodeTime` or `edgeTime`. A function returns a number, a `Date` or a span
+  such as `{ from: 2019, to: 2023 }`. `ontimeChange` in Svelte and
+  `(timeChange)` in Angular report the moment, with dates in milliseconds. The
+  component has `play()`, `pause()` and `setTime()`.
 - `getGraphEngine()` in Svelte and `injectGraphEngine()` in Angular give your own
   components inside the graph its engine. It is null until the graph is ready.
-- To place the controls or the minimap somewhere else, pass them the engine from
-  the ready event as `engine`.
+- To place the controls, the minimap or the timeline somewhere else, pass them
+  the engine from the ready event as `engine`.
 
 Open the example with all parts in [Svelte](../../svelte/building-blocks/index.html)
 or [Angular](../../angular/building-blocks/index.html). See
@@ -204,6 +263,10 @@ not run it.
 For a layout with a Worker, pass a `createLayout` function instead. The component
 owns the layout that the function returns. It cancels an unfinished run and
 disposes the layout when the function changes or the component unmounts.
+
+`layoutOptions` applies to every run. For nodes that are larger than the default
+circles, `{ measureNodes: { padding: 12 } }` makes geometry-aware layouts leave
+room for them.
 
 If both are set, `createLayout` wins. `null` leaves placement to you.
 

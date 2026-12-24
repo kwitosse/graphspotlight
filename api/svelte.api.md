@@ -8,10 +8,15 @@ Entry point: @experimental
 
 ```ts
 // Graph @experimental
-const Graph: Component<GraphProps>;
+const Graph: Component<GraphProps, GraphHandle>;
 
 // GraphCanvasClickEvent
 type GraphCanvasClickEvent = GraphPointerEventBase;
+
+// GraphCenterOptions
+interface GraphCenterOptions extends GraphEngineViewportAnimationOptions {
+    readonly zoom?: number;
+}
 
 // GraphContextMenuEvent
 type GraphContextMenuRequest<N = unknown, E = unknown> = GraphContextMenuEvent<N, E> & {
@@ -37,6 +42,71 @@ interface GraphEdgeClickEvent<E = unknown> extends GraphPointerEventBase {
 interface GraphEngineContext {
     readonly current: GraphEngine | null;
 }
+
+// GraphEngineFitOptions
+interface GraphEngineFitOptions extends FitBoundsOptions {
+    readonly extent?: 'positions' | 'rendered';
+    readonly nodeIds?: readonly GraphId[];
+}
+
+// GraphEngineLayoutOptions
+interface GraphEngineLayoutOptions {
+    readonly measureNodes?: Pick<CreateLayoutGeometryOptions, 'padding'>;
+    readonly fitToView?: GraphEngineFitOptions | boolean;
+    readonly output?: LayoutOutputRequest;
+}
+
+// GraphHandle @experimental
+interface GraphHandle {
+    getEngine(): GraphEngine<any, any> | null;
+    centerOnNode(nodeId: GraphId, options?: GraphCenterOptions): boolean;
+    exportImage(options?: GraphImageExportOptions): GraphImageExport | null;
+    fitToView(options?: GraphEngineFitOptions): ViewportState | null;
+}
+
+// GraphId
+type GraphId = number | string;
+
+// GraphImageExport
+interface GraphImageExport {
+    readonly styleTransitions?: StyleTransitionReport;
+    readonly edgeFlow?: EdgeFlowReport;
+    readonly edgeCrossings?: EdgeCrossingReport;
+    readonly omittedLayerIds?: readonly string[];
+    readonly includedLayerIds?: readonly string[];
+    readonly unboundedLayerIds?: readonly string[];
+    readonly assetFallbacks?: readonly GraphImageAssetFallback[];
+    readonly scope?: 'graph' | 'selection' | 'viewport';
+    readonly empty?: boolean;
+    readonly dataUrl: string;
+    readonly type: GraphImageExportType;
+    readonly width: number;
+    readonly height: number;
+    readonly displayWidth: number;
+    readonly displayHeight: number;
+    readonly pixelRatio: number;
+    readonly backgroundColor: string;
+}
+
+// GraphImageExportOptions
+interface GraphImageExportOptions {
+    readonly type?: GraphImageExportType;
+    readonly quality?: number;
+    readonly scope?: 'graph' | 'selection' | 'viewport';
+    readonly nodeIds?: readonly GraphId[];
+    readonly edgeIds?: readonly GraphId[];
+    readonly scale?: 'fit' | number;
+    readonly pixelRatio?: number;
+    readonly padding?: number;
+    readonly backgroundColor?: string;
+    readonly layers?: 'all' | 'none' | readonly string[];
+    readonly assets?: 'error' | 'fallback';
+    readonly maxDimension?: number;
+    readonly maxPixels?: number;
+}
+
+// GraphItemTime
+type GraphItemTime = GraphTime | GraphTimeSpan | readonly GraphTimeSpan[] | null | undefined;
 
 // GraphMinimap @experimental
 const GraphMinimap: Component<GraphMinimapProps>;
@@ -76,6 +146,7 @@ interface GraphNodeDragEvent<N = unknown> extends GraphPointerEventBase {
     readonly position: Point;
     readonly previousPosition: Point | null;
     readonly group?: GraphInputDragEvent<N>['group'];
+    readonly cancelReason?: string;
 }
 
 // GraphPanel @experimental
@@ -94,13 +165,15 @@ interface GraphPanelProps {
 
 // GraphProps @experimental
 interface GraphProps {
-    readonly graph: RawGraph<any, any>;
+    readonly graph: RawGraphInput<any, any>;
     readonly graphUpdatePolicy?: 'preserve' | 'relayout';
     readonly layout?: CustomGraphLayout<any, any> | null;
     readonly createLayout?: (() => CustomGraphLayout<any, any> & {
         dispose?(): void;
     }) | null;
+    readonly layoutOptions?: GraphEngineLayoutOptions;
     readonly fitToViewOnLayout?: GraphEngineFitOptions | boolean;
+    readonly followNewNodes?: GraphFollowNewNodesOptions | boolean;
     readonly theme?: RenderThemeInput;
     readonly interactionStyles?: InteractionStyleInput;
     readonly interactionStyleMode?: InteractionStyleMode;
@@ -125,6 +198,7 @@ interface GraphProps {
     readonly interactive?: GraphInputPolicy | boolean;
     readonly cursorFeedback?: boolean;
     readonly highlightNeighbors?: GraphHoverEffectOptions['highlightNeighbors'];
+    readonly highlightNeighborsOn?: GraphHoverEffectOptions['highlightNeighborsOn'];
     readonly tooltip?: GraphHoverEffectOptions<any, any>['tooltip'];
     readonly ariaLabel?: string;
     readonly itemList?: GraphItemListOptions<any, any> | boolean;
@@ -142,10 +216,122 @@ interface GraphProps {
     readonly onselectionChange?: (selection: SelectionState) => void;
     readonly oncollapsedGroupsChange?: (groupIds: readonly string[]) => void;
     readonly oncollapsedNodesChange?: (nodeIds: readonly GraphId[]) => void;
-    readonly onviewportChange?: (viewport: ViewportState) => void;
+    readonly onviewportChange?: (viewport: ViewportState, source?: GraphViewportChangeSource) => void;
     readonly onerror?: (error: unknown) => void;
+}
+
+// GraphStyleRules
+interface GraphStyleRules<NodeData = unknown, EdgeData = unknown> {
+    readonly nodes?: readonly NodeStyleRule<NodeData>[];
+    readonly edges?: readonly EdgeStyleRule<EdgeData>[];
+}
+
+// GraphTime
+type GraphTime = Date | number;
+
+// GraphTimeSpan
+interface GraphTimeSpan {
+    readonly from?: GraphTime | null;
+    readonly to?: GraphTime | null;
+}
+
+// GraphTimeline
+const GraphTimeline: Component<GraphTimelineProps, Exports>;
+
+// GraphTimelineExports @experimental
+interface GraphTimelineExports {
+    play(): void;
+    pause(): void;
+    isPlaying(): boolean;
+    getTime(): number | null;
+    setTime(time: GraphTime): void;
+}
+
+// GraphTimelineProps @experimental
+interface GraphTimelineProps extends Omit<GraphTimelineOptions<any, any>, 'onError' | 'onPlayingChange' | 'onTimeChange'> {
+    readonly engine?: GraphEngine | null;
+    readonly class?: string;
+    readonly style?: string;
+    readonly ontimeChange?: (time: number) => void;
+    readonly onplayingChange?: (playing: boolean) => void;
+}
+
+// GraphTooltipContent
+type GraphTooltipContent<N = unknown, E = unknown> = (item: GraphTooltipItem<N, E>) => Node | string | null | undefined;
+
+// GraphTooltipItem
+type GraphTooltipItem<N = unknown, E = unknown> = EdgeTooltipEvent<E> | NodeTooltipEvent<N>;
+
+// GraphViewFilter
+type GraphViewFilter<NodeData = unknown, EdgeData = unknown> = {
+    readonly enabled?: boolean;
+    readonly id: string;
+    readonly kind: 'edge-filter';
+    readonly predicate: (edge: GraphEdge<EdgeData>, context: GraphViewFilterContext<NodeData, EdgeData>) => boolean;
+} | {
+    readonly enabled?: boolean;
+    readonly id: string;
+    readonly kind: 'node-filter';
+    readonly predicate: (node: GraphNode<NodeData>, context: GraphViewFilterContext<NodeData, EdgeData>) => boolean;
+};
+
+// GraphViewGroup
+interface GraphViewGroup {
+    readonly id: string;
+    readonly parentId?: string;
+    readonly nodeIds?: readonly GraphId[];
+    readonly label?: string;
+    readonly attributes?: Readonly<GraphAttributes>;
+}
+
+// HighlightNeighborsTrigger
+type HighlightNeighborsTrigger = 'both' | 'hover' | 'selection';
+
+// HighlightStateInput
+interface HighlightStateInput {
+    readonly highlightedNodeIds?: readonly GraphId[];
+    readonly highlightedEdgeIds?: readonly GraphId[];
+    readonly source?: HighlightSource;
+}
+
+// NeighborhoodHighlightMode
+type NeighborhoodHighlightMode = 'all' | 'direct' | 'inbound' | 'outbound';
+
+// RawGraph
+interface RawGraph<NodeData = unknown, EdgeData = unknown> {
+    nodes: RawNode<NodeData>[];
+    edges?: RawEdge<EdgeData>[];
+}
+
+// RawGraphInput
+interface RawGraphInput<NodeData = unknown, EdgeData = unknown> {
+    readonly nodes: readonly RawNode<NodeData>[];
+    readonly edges?: readonly RawEdge<EdgeData>[];
+}
+
+// RenderThemeInput
+interface RenderThemeInput {
+    readonly backgroundColor?: string;
+    readonly parallelEdges?: ResolvedTheme['parallelEdges'];
+    readonly node?: NodeStyleInput;
+    readonly edge?: EdgeStyleInput;
+    readonly label?: LabelStyleInput;
+    readonly edgeLabel?: LabelStyleInput;
+}
+
+// SelectionState
+interface SelectionState {
+    readonly selectedNodeIds: readonly GraphId[];
+    readonly selectedEdgeIds: readonly GraphId[];
 }
 
 // getGraphEngine @experimental
 function getGraphEngine(): GraphEngineContext;
+```
+
+## Used by the exports, but not exported
+
+```ts
+// Exports
+type Exports = GraphTimelineExports & Record<string, unknown>;
 ```

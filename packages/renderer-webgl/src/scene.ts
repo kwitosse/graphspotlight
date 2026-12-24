@@ -76,15 +76,18 @@ export function detectUnsupportedFeatures(
   snapshot: RenderSnapshot
 ): readonly WebGLUnsupportedFeature[] {
   for (const edge of snapshot.edges)
-    if (
-      edge.style.visible &&
-      edge.style.opacity > 0 &&
-      edge.style.strokeWidth > 0 &&
-      edge.style.strokeDash !== undefined &&
-      edge.style.strokeDash.length > 0
-    )
-      return Object.freeze(['edge-dash'])
+    if (hasDash(edge)) return Object.freeze(['edge-dash'])
   return Object.freeze([])
+}
+
+export function hasDash({ style }: RenderEdge): boolean {
+  return (
+    style.visible &&
+    style.opacity > 0 &&
+    style.strokeWidth > 0 &&
+    style.strokeDash !== undefined &&
+    style.strokeDash.length > 0
+  )
 }
 
 class FloatWriter {
@@ -191,21 +194,52 @@ export function writeNodeInstances(
   offsetY: number
 ): number {
   let count = 0
-  const write = (
-    node: RenderNode,
-    extent: { x: number; y: number },
-    strokeWidth: number,
-    fill: RgbaColor,
-    stroke: RgbaColor,
-    opacity: number
-  ) => {
-    let i = count * NODE_INSTANCE_FLOATS
+  for (const node of nodes)
+    count += writeNodeInstance(
+      out,
+      count,
+      node,
+      colors,
+      scale,
+      offsetX,
+      offsetY
+    )
+  return count
+}
+
+/** Instances of a node: none if it is not drawn, and one more for a glow. */
+export function nodeInstanceCount(node: RenderNode): number {
+  const { style } = node
+  if (!style.visible || style.opacity <= 0) return 0
+  const extent = nodeHalfExtent(node)
+  if (!(extent.x > 0 && extent.y > 0)) return 0
+  return style.haloWidth! > 0 ? 2 : 1
+}
+
+/** Writes the instances of one node from `slot`, and returns their count. */
+export function writeNodeInstance(
+  out: Float32Array,
+  slot: number,
+  node: RenderNode,
+  colors: ColorResolver,
+  scale: number,
+  offsetX: number,
+  offsetY: number
+): number {
+  const count = nodeInstanceCount(node)
+  if (count === 0) return 0
+  const { style } = node
+  const extent = nodeHalfExtent(node)
+  const stroke = colors(style.stroke)
+  const strokeWidth = Math.max(0, style.strokeWidth)
+  let i = slot * NODE_INSTANCE_FLOATS
+  const write = (width: number, fill: RgbaColor, opacity: number) => {
     out[i++] = node.position.x * scale + offsetX
     out[i++] = node.position.y * scale + offsetY
     out[i++] = extent.x * scale
     out[i++] = extent.y * scale
     out[i++] = NODE_SHAPE_CODES[paintedNodeShape(node) ?? 'circle']
-    out[i++] = strokeWidth
+    out[i++] = width
     out[i++] = fill[0]
     out[i++] = fill[1]
     out[i++] = fill[2]
@@ -214,26 +248,14 @@ export function writeNodeInstances(
     out[i++] = stroke[1]
     out[i++] = stroke[2]
     out[i++] = stroke[3] * opacity
-    count++
   }
-  for (const node of nodes) {
-    const style = node.style
-    if (!style.visible || style.opacity <= 0) continue
-    const extent = nodeHalfExtent(node)
-    if (!(extent.x > 0 && extent.y > 0)) continue
-    const stroke = colors(style.stroke)
-    const strokeWidth = Math.max(0, style.strokeWidth)
-    if (style.haloWidth! > 0)
-      write(
-        node,
-        extent,
-        strokeWidth + 2 * style.haloWidth!,
-        NO_FILL,
-        stroke,
-        style.opacity * HALO_OPACITY
-      )
-    write(node, extent, strokeWidth, colors(style.fill), stroke, style.opacity)
-  }
+  if (count === 2)
+    write(
+      strokeWidth + 2 * style.haloWidth!,
+      NO_FILL,
+      style.opacity * HALO_OPACITY
+    )
+  write(strokeWidth, colors(style.fill), style.opacity)
   return count
 }
 

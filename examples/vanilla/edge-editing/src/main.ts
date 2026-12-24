@@ -182,7 +182,7 @@ const detachInput = attachGraphInput(host, engine, renderer, {
   },
   onDragEnd(event) {
     // Snapping happens on drop, inside the same undo step as the drag.
-    if (snapInput.checked) {
+    if (snapInput.checked && event.cancelReason === undefined) {
       const ids = new Set([
         event.nodeId,
         ...engine.getInteractionState().selectedNodeIds
@@ -197,7 +197,7 @@ const detachInput = attachGraphInput(host, engine, renderer, {
     dragStep = null
   },
   onDragLifecycle({ phase }) {
-    // Escape and a lost pointer cancel a drag without calling onDragEnd.
+    // New graph data stops a drag without calling onDragEnd.
     if (phase !== 'cancelled') return
     dragStep?.end()
     dragStep = null

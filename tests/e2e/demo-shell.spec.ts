@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { stubOpenFreeMap } from '../../examples/geo-maplibre/tests/openfreemap-stub.js'
+import { firstPaint } from './support/paint.js'
 
 // Pages that use the shared demo shell (examples/shared/demo-shell.*).
 const shellPages = [
@@ -58,6 +59,7 @@ for (const path of shellPages) {
     page.on('pageerror', (error) => errors.push(error.message))
     await page.emulateMedia({ colorScheme: 'light' })
     await page.goto(`/${path}/`)
+    await firstPaint(page)
     await expect(page.locator('body')).toHaveClass(/demo-shell/)
     await expect(page.locator('body')).toHaveCSS('background-color', lightPage)
     await expect(page.locator('.demo-header h1')).toBeVisible()
@@ -90,6 +92,7 @@ test('dark mode keeps selection and camera; buttons show every state', async ({
 }) => {
   await page.emulateMedia({ colorScheme: 'dark' })
   await page.goto('/vanilla/interaction/')
+  await firstPaint(page)
   const canvas = page.locator('canvas[data-graphora-renderer="canvas-2d"]')
   await expect(canvas).toBeVisible()
   await page.getByRole('button', { name: 'Select Plan + Build' }).click()
@@ -120,6 +123,7 @@ test('diagnostics stay reachable and collapse without losing focus', async ({
   page
 }) => {
   await page.goto('/vanilla/basic/')
+  await firstPaint(page)
   const diagnostics = page.locator('.demo-diagnostics')
   await expect(diagnostics).toHaveAttribute('open', '')
   await expect(page.getByRole('button', { name: 'Render graph' })).toBeVisible()
@@ -140,6 +144,7 @@ test('the graph stays usable next to the side panel on desktop and phone', async
   ]) {
     await page.setViewportSize(viewport)
     await page.goto('/vanilla/exploration/')
+    await firstPaint(page)
     const stage = await page.locator('.demo-stage').boundingBox()
     const panel = await page.locator('.demo-panel').boundingBox()
     expect(stage!.width).toBeGreaterThan(Math.min(viewport.width - 40, 600))
@@ -201,6 +206,7 @@ for (const path of remainingShellPages) {
       await page.setViewportSize(viewport)
       await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' })
       await page.goto(`/${path}/`)
+      await firstPaint(page)
       await expect(page.locator('body')).toHaveClass(/demo-shell/)
       await expect(page.locator('body')).toHaveCSS(
         'background-color',
@@ -253,6 +259,7 @@ test('a themed HTML card keeps its draft and keyboard focus', async ({
 }) => {
   await page.emulateMedia({ colorScheme: 'light' })
   await page.goto('/react/html-nodes/')
+  await firstPaint(page)
   const note = page.getByRole('textbox', { name: 'api note' })
   await note.fill('Keep this draft')
   await page.keyboard.press('Tab')

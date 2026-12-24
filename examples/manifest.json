@@ -830,6 +830,43 @@
       ]
     },
     {
+      "id": "react-npm-time-machine",
+      "title": "See how npm installs grew and shrank",
+      "section": "react",
+      "task": "explore",
+      "description": "Play what npm install webpack and five other packages installed in every month since their first release.",
+      "features": [
+        "react-wrapper",
+        "canvas-renderer",
+        "directed-graph",
+        "composable-filters",
+        "selection",
+        "style-rules",
+        "fit-to-view",
+        "theme"
+      ],
+      "path": "examples/react/npm-time-machine",
+      "sourcePath": "examples/react/npm-time-machine/src/history-graph.tsx",
+      "previewPath": "../react/npm-time-machine/index.html",
+      "buildScript": "examples:build:react-npm-time-machine",
+      "qa": {
+        "canvas": true,
+        "interaction": true
+      },
+      "guidePath": "/docs/guides/npm-time-machine.html",
+      "prompt": "Drag the slider, then choose one of the biggest changes.",
+      "dataContext": {
+        "kind": "sample",
+        "description": "Worked out from the public npm registry and saved with the example. It is not a recording of real installs."
+      },
+      "apiLinks": [
+        {
+          "label": "React API",
+          "path": "/docs/api/reference/modules/_graphspotlight_react.html"
+        }
+      ]
+    },
+    {
       "id": "vanilla-investigations",
       "title": "Compare paths, flows and cycles",
       "section": "vanilla",

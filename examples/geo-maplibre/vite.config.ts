@@ -29,6 +29,15 @@ export default defineConfig({
           import.meta.url
         )
       ),
+      '@graphspotlight/engine/internal': fileURLToPath(
+        new URL('../../packages/engine/dist/internal.js', import.meta.url)
+      ),
+      '@graphspotlight/interactions/internal': fileURLToPath(
+        new URL('../../packages/interactions/dist/internal.js', import.meta.url)
+      ),
+      '@graphspotlight/renderer/internal': fileURLToPath(
+        new URL('../../packages/renderer/dist/internal.js', import.meta.url)
+      ),
       '@graphspotlight/layouts/runtime': fileURLToPath(
         new URL('../../packages/layouts/dist/runtime.js', import.meta.url)
       ),

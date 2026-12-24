@@ -1,3 +1,4 @@
+import { packCircles, type CirclePackItem } from '@graphspotlight/layouts'
 import type { MapFile } from './map'
 import { folderOf } from './paths'
 
@@ -24,15 +25,9 @@ interface Folder {
   folders: Map<string, Folder>
   files: MapFile[]
 }
-interface Packed {
-  r: number
-  /** Everything inside, seen from the middle of this folder. */
-  files: [string, Circle][]
-  bubbles: Bubble[]
-}
 
-export const radiusOf = ({ lines }: MapFile) =>
-  4 + Math.min(26, Math.sqrt(lines) * 0.62)
+export const radiusOf = ({ lines, sizedBy = lines }: MapFile) =>
+  4 + Math.min(26, Math.sqrt(sizedBy) * 0.62)
 
 /** Files are circles inside the circles of their folders. */
 export function packFiles(files: readonly MapFile[], start: string): Packing {
@@ -54,66 +49,51 @@ export function packFiles(files: readonly MapFile[], start: string): Packing {
     }
     at.files.push(file)
   }
-  const { files: placed, bubbles } = packFolder(root, 0)
-  return {
-    files: new Map(placed),
-    bubbles: bubbles
-      .filter(({ depth }) => depth > 0)
-      .sort((a, b) => a.depth - b.depth)
+  const items: CirclePackItem[] = []
+  const folders = new Map<string, Folder>()
+  const counts = new Map<string, number>()
+  /** Lists what is inside a folder and returns the number of files. */
+  const add = (folder: Folder, parentId: string | null): number => {
+    // A folder that only holds one other folder is not worth a circle.
+    while (folder.files.length === 0 && folder.folders.size === 1) {
+      const [only] = folder.folders.values()
+      folder = {
+        ...only!,
+        label: folder.label ? `${folder.label}/${only!.label}` : only!.label
+      }
+    }
+    const id = `${folder.path}/`
+    folders.set(id, folder)
+    items.push({ id, parentId })
+    for (const file of folder.files)
+      items.push({ id: file.path, parentId: id, radius: radiusOf(file) })
+    let count = folder.files.length
+    for (const inner of folder.folders.values()) count += add(inner, id)
+    counts.set(id, count)
+    return count
   }
-}
+  add(root, null)
 
-function packFolder(folder: Folder, depth: number): Packed {
-  while (folder.files.length === 0 && folder.folders.size === 1) {
-    const [only] = folder.folders.values()
-    folder = {
-      ...only!,
-      label: folder.label ? `${folder.label}/${only!.label}` : only!.label
-    }
-  }
-  const items = [
-    ...[...folder.folders.values()].map((inner) => {
-      const packed = packFolder(inner, depth + 1)
-      return { path: inner.path, r: packed.r + 5, packed, x: 0, y: 0 }
-    }),
-    ...folder.files.map((file) => ({
-      path: file.path,
-      r: radiusOf(file) + 2,
-      packed: null,
-      x: 0,
-      y: 0
-    }))
-  ].sort((a, b) => b.r - a.r || (a.path < b.path ? -1 : 1))
-  place(items)
-  const around = enclose(items)
-  const files: Packed['files'] = []
+  const placed = new Map<string, Circle>()
   const bubbles: Bubble[] = []
-  let count = 0
-  for (const item of items) {
-    const x = item.x - around.x
-    const y = item.y - around.y
-    if (!item.packed) {
-      count++
-      files.push([item.path, { x, y, r: item.r - 2 }])
-      continue
-    }
-    for (const [path, circle] of item.packed.files)
-      files.push([path, { ...circle, x: circle.x + x, y: circle.y + y }])
-    for (const bubble of item.packed.bubbles)
-      bubbles.push({ ...bubble, x: bubble.x + x, y: bubble.y + y })
-    count += item.packed.files.length
+  for (const { id, x, y, radius: r, depth } of packCircles(items, {
+    nodeGap: 5,
+    padding: 9
+  })) {
+    const folder = folders.get(String(id))
+    if (!folder) placed.set(String(id), { x, y, r })
+    else if (depth > 0)
+      bubbles.push({
+        path: folder.path,
+        label: nameFor(folder.label, depth),
+        depth,
+        files: counts.get(String(id))!,
+        x,
+        y,
+        r
+      })
   }
-  const r = around.r + 5
-  bubbles.push({
-    path: folder.path,
-    label: nameFor(folder.label, depth),
-    depth,
-    files: count,
-    x: 0,
-    y: 0,
-    r
-  })
-  return { r, files, bubbles }
+  return { files: placed, bubbles }
 }
 
 /** `core/src` is just `core`, and a `src` inside another folder says nothing. */
@@ -125,82 +105,6 @@ function nameFor(label: string, depth: number): string {
     : steps.join('/')
 }
 const GENERIC = /^(src|lib|source|main|java|kotlin)$/
-
-/**
- * Puts circles close together, the largest first. Each one goes to the spot
- * nearest to the middle where it touches two others.
- */
-function place(circles: Circle[]): void {
-  const placed: Circle[] = []
-  let pairs: [Circle, Circle, number][] = []
-  for (const circle of circles) {
-    const { r } = circle
-    if (placed.length === 1) circle.x = placed[0]!.r + r
-    else if (placed.length > 1) {
-      // Later circles are smaller, so a gap that is too wide stays too wide.
-      pairs = pairs.filter(([, , gap]) => gap <= 2 * r)
-      const spots = pairs
-        .flatMap(([a, b]) => touching(a, b, r))
-        .sort((a, b) => a.x * a.x + a.y * a.y - b.x * b.x - b.y * b.y)
-      const spot = spots.find(({ x, y }) =>
-        placed.every(
-          (other) => Math.hypot(other.x - x, other.y - y) > other.r + r - 1e-6
-        )
-      )
-      circle.x = spot?.x ?? enclose(placed).r + r
-      circle.y = spot?.y ?? 0
-    }
-    for (const other of placed)
-      pairs.push([
-        other,
-        circle,
-        Math.hypot(other.x - circle.x, other.y - circle.y) - other.r - r
-      ])
-    placed.push(circle)
-  }
-}
-
-function touching(a: Circle, b: Circle, r: number): Circle[] {
-  const dx = b.x - a.x
-  const dy = b.y - a.y
-  const distance = Math.hypot(dx, dy)
-  const toA = a.r + r
-  const toB = b.r + r
-  const along = (distance ** 2 + toA ** 2 - toB ** 2) / (2 * distance)
-  const aside = toA ** 2 - along ** 2
-  if (aside < 0) return []
-  const height = Math.sqrt(aside)
-  return [-1, 1].map((side) => ({
-    x: a.x + (dx * along - side * dy * height) / distance,
-    y: a.y + (dy * along + side * dx * height) / distance,
-    r
-  }))
-}
-
-/** A small circle around others: walk towards the farthest, ever slower. */
-function enclose(circles: readonly Circle[]): Circle {
-  if (circles.length === 0) return { x: 0, y: 0, r: 0 }
-  let x = 0
-  let y = 0
-  const farthest = () => {
-    let best = circles[0]!
-    let most = -1
-    for (const circle of circles) {
-      const reach = Math.hypot(circle.x - x, circle.y - y) + circle.r
-      if (reach > most) [best, most] = [circle, reach]
-    }
-    return { ...best, reach: most }
-  }
-  for (let step = 1; step <= 160; step++) {
-    const far = farthest()
-    const distance = Math.hypot(far.x - x, far.y - y)
-    if (distance < 1e-6) break
-    const move = far.reach / (step + 1) / distance
-    x += (far.x - x) * Math.min(1, move)
-    y += (far.y - y) * Math.min(1, move)
-  }
-  return { x, y, r: farthest().reach }
-}
 
 /**
  * The bends of a line that runs through the folders both files are in, so that

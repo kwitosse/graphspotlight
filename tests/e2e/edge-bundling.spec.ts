@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { tabToControl } from './support/keyboard.js'
 
 async function report(page: Page) {
   return page
@@ -85,7 +86,7 @@ test('keyboard focus follows the remaining corridor actions when a route becomes
     await page.keyboard.press('Tab')
     await expect(page.getByRole('button', { name, exact: true })).toBeFocused()
   }
-  await page.keyboard.press('Tab')
+  await tabToControl(page)
   await expect(first).toBeFocused()
 
   const focusedEdge = page.locator('#focus')
@@ -128,7 +129,10 @@ test('dense default budget falls back before the explicit 15k-edge opt-in', asyn
       exact: true
     })
     .click()
-  await expect.poll(async () => (await report(page)).bundles).toBeGreaterThan(0)
+  // The button says it is slow: WebKit alone needs four seconds.
+  await expect
+    .poll(async () => (await report(page)).bundles, { timeout: 20_000 })
+    .toBeGreaterThan(0)
   expect((await report(page)).edgeBudget).toBe(15000)
   expect(errors).toEqual([])
 })

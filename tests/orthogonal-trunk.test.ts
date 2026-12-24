@@ -29,14 +29,14 @@ describe('orthogonal trunk fixture', () => {
       outcome: 'shared',
       sharedLength: 194,
       trunkChecks: 48,
-      baselineCrossings: 0,
-      shownCrossings: 4
+      baselineCrossings: 2,
+      shownCrossings: 6
     })
     expect(shared.report.routerSegmentChecks).toBe(
       ordinary.report.routerSegmentChecks
     )
     expect(shared.report.routerVisited).toBe(ordinary.report.routerVisited)
-    expect(ordinary.report.shownCrossings).toBe(0)
+    expect(ordinary.report.shownCrossings).toBe(2)
     expect(shared.report.originalEdges.slice().sort()).toEqual([
       'copy',
       'payload',

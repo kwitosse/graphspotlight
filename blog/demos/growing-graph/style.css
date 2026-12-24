@@ -1,0 +1,108 @@
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  color: var(--product-text);
+  background: var(--product-page);
+  font: 14px/1.4 var(--product-font);
+}
+
+main {
+  display: grid;
+  grid-template-rows: auto 1fr 1fr;
+  gap: 12px;
+  height: 100%;
+  min-height: 480px;
+  padding: 12px;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+button {
+  min-width: 80px;
+  min-height: 42px;
+  color: var(--product-text);
+  background: var(--product-surface);
+  border: 1px solid var(--product-control);
+  border-radius: var(--product-radius);
+  font: 600 14px var(--product-font);
+  cursor: pointer;
+}
+
+button:focus-visible,
+input:focus-visible {
+  outline: 3px solid var(--product-focus);
+  outline-offset: 2px;
+}
+
+input {
+  flex: 1 1 120px;
+  min-width: 0;
+  height: 42px;
+  accent-color: var(--product-accent);
+}
+
+output {
+  min-width: 13em;
+  color: var(--product-muted);
+}
+
+section {
+  display: grid;
+  grid-template: auto minmax(0, 1fr) / 1fr auto;
+  gap: 6px 12px;
+  align-items: baseline;
+  min-height: 0;
+}
+
+h2,
+p {
+  margin: 0;
+  font-size: 14px;
+}
+
+p {
+  color: var(--product-muted);
+}
+
+.graph {
+  grid-column: 1 / -1;
+  align-self: stretch;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--product-surface);
+  border: 1px solid var(--product-line);
+  border-radius: var(--product-radius);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (max-width: 599px) {
+  section {
+    grid-template: auto auto minmax(0, 1fr) / 1fr;
+    gap: 2px;
+  }
+
+  .graph {
+    margin-top: 4px;
+  }
+}

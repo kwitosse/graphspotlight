@@ -1,4 +1,12 @@
+/**
+ * @deprecated Read the `package.json` of the package instead.
+ * @internal
+ */
 export const gexfAdapterPackageName = '@graphspotlight/adapter-gexf'
+/**
+ * @deprecated Read the `package.json` of the package instead.
+ * @internal
+ */
 export const gexfAdapterPackageDependencies = [
   '@graphspotlight/core',
   '@federicocarboni/saxe'
