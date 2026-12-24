@@ -37,6 +37,12 @@
   --stage-node: #aebcff;
   --spotlight: #ffd54a;
   --on-spotlight: #101932;
+  /* Code panels: the same dark ink in light and dark. */
+  --code-panel: #101932;
+  --code-text: #f1f5fb;
+  --code-muted: #b6c1d2;
+  --code-line: #34415f;
+  --code-comment: #a1adbf;
 }
 :root[data-graphora-theme='dark'] {
   --product-page: #0a1020;
@@ -61,6 +67,7 @@
   --stage-line: #5a70de;
   --stage-ring: #2c3fb0;
   --stage-node: #8fa2f5;
+  --code-panel: #131e34;
 }
 
 .brand-signature {

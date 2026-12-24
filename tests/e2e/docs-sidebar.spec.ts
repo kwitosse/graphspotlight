@@ -7,11 +7,11 @@ test.describe('touch navigation', () => {
     hasTouch: true
   })
 
-  test('the overview demo opens when tapped in the middle of its image', async ({
+  test('the overview demo opens when tapped in the middle of its picture', async ({
     page
   }) => {
     await page.goto('/docs/')
-    await page.locator('.starter-preview img').tap()
+    await page.locator('.starter-preview').getByRole('img').tap()
     await expect(page).toHaveURL('/vanilla/quick-start/index.html')
     await expect(page.locator('canvas').first()).toBeVisible()
   })
@@ -20,7 +20,10 @@ test.describe('touch navigation', () => {
     page
   }) => {
     await page.goto('/docs/')
-    await page.getByRole('link', { name: 'Create your first graph' }).tap()
+    await page
+      .locator('.docs-index')
+      .getByRole('link', { name: 'Overview', exact: true })
+      .tap()
     const menu = page.getByRole('button', { name: 'Docs menu', exact: true })
     const sidebar = page.locator('#VPSidebarNav')
     await expect(sidebar).toBeHidden()
@@ -78,6 +81,36 @@ test.describe('touch navigation', () => {
     await expect(guide).toHaveAttribute('aria-current', 'page')
     await expect(guide).toBeInViewport()
   })
+})
+
+test('the start page lists every page of the docs menu in the same order', async ({
+  page
+}) => {
+  const pages = (links: Element[]) =>
+    links.map((link) => [
+      link.textContent!.trim(),
+      new URL((link as HTMLAnchorElement).href).pathname
+    ])
+  await page.goto('/docs/getting-started/')
+  const menu = await page.locator('#VPSidebarNav a[href]').evaluateAll(pages)
+  expect(menu.length).toBeGreaterThan(100)
+
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/docs/')
+  const index = page.locator('.docs-index')
+  expect(await index.locator('li a').evaluateAll(pages)).toEqual(menu)
+  // Phones show the first pages of an area until the reader asks for the rest.
+  const guide = index.getByRole('link', { name: 'Edge routing', exact: true })
+  await expect(guide).toBeHidden()
+  const more = index.getByRole('button', {
+    name: /^Show all 15 pages.*Nodes and edges$/
+  })
+  await more.click()
+  await expect(
+    index.getByRole('button', { name: /^Show fewer pages.*Nodes and edges$/ })
+  ).toHaveAttribute('aria-expanded', 'true')
+  await guide.click()
+  await expect(page).toHaveURL('/docs/concepts/obstacle-routing.html')
 })
 
 test('keyboard can open, traverse and close the narrow Docs menu', async ({

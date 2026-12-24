@@ -11,8 +11,8 @@ The quickstarts use the same data and take you to the same result.
 ## Choose a quickstart
 
 <div class="start-paths">
-  <a href="./vanilla.html"><strong>TypeScript →</strong><span>Create an engine and mount it on a Canvas. No framework needed.</span></a>
-  <a href="./react.html"><strong>React →</strong><span>Render the graph with a component that cleans up after itself.</span></a>
+  <a href="./vanilla.html"><strong>TypeScript</strong><span>Create an engine and mount it on a Canvas. No framework needed.</span></a>
+  <a href="./react.html"><strong>React</strong><span>Render the graph with a component that cleans up after itself.</span></a>
 </div>
 
 To try it without installing anything, edit the
