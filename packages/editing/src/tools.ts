@@ -37,7 +37,7 @@ import {
   type WorldPoint
 } from '@graphspotlight/renderer'
 import type { EdgeEditingLayerRegistrar } from './controller.js'
-import { isEditingTarget } from './dom-events.js'
+import { isEditingTarget, isMacContextPress } from './dom-events.js'
 import {
   createEditHistory,
   type EditHistory,
@@ -558,7 +558,12 @@ export function createDiagramTools<N = unknown, E = unknown>(
       editor !== null
     )
       return
-    if (!event.isPrimary || event.button !== 0 || !allowedTarget(event.target))
+    if (
+      !event.isPrimary ||
+      event.button !== 0 ||
+      isMacContextPress(container, event) ||
+      !allowedTarget(event.target)
+    )
       return
     const at = point(event)
     const exact = hit(at)

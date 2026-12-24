@@ -178,6 +178,22 @@ describe('editing gestures that end early', () => {
     fire('pointerdown', port('out'))
     expect(editing.getState().status).toBe('dragging')
   })
+
+  it('leaves Control-click on macOS to the context menu', () => {
+    const { window, editing, tools, engine, history, paint, fire, port } =
+      mount()
+    Object.defineProperty(window.navigator, 'platform', { value: 'MacIntel' })
+    fire('pointerdown', port('out'), { ctrlKey: true })
+    expect(editing.getState().status).toBe('idle')
+    engine.setInteractionState({
+      ...engine.getInteractionState(),
+      selectedNodeIds: ['a']
+    })
+    paint()
+    const handle = tools.getHandles().find(({ kind }) => kind === 'resize')!
+    fire('pointerdown', handle.point, { ctrlKey: true })
+    expect(history.getState().recording).toBe(false)
+  })
 })
 
 describe('editors in another document', () => {

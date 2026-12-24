@@ -32,7 +32,7 @@ import {
   type EdgeEnd
 } from './connections.js'
 import type { GraphBatchMutationResult } from '@graphspotlight/core'
-import { isEditingTarget } from './dom-events.js'
+import { isEditingTarget, isMacContextPress } from './dom-events.js'
 import type { EditHistory } from './history.js'
 import {
   createPortAnchorResolver,
@@ -836,7 +836,12 @@ export function createEdgeEditing<N = unknown, E = unknown>(
       return
     }
     clearBodyPress()
-    if (!event.isPrimary || event.button !== 0) return
+    if (
+      !event.isPrimary ||
+      event.button !== 0 ||
+      isMacContextPress(container, event)
+    )
+      return
     if (
       !allowedTarget(event.target) ||
       !handlesActive(engine.getViewport().zoom)

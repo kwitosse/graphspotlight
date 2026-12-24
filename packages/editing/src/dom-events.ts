@@ -8,3 +8,17 @@ export function isEditingTarget(
   const element = target as Element | null
   return element?.localName === 'canvas' && element.parentElement === container
 }
+
+/** On macOS the browser reports a primary press before the context menu. */
+export function isMacContextPress(
+  container: HTMLElement,
+  event: PointerEvent
+): boolean {
+  return (
+    event.pointerType === 'mouse' &&
+    event.ctrlKey &&
+    container.ownerDocument?.defaultView?.navigator?.platform.startsWith(
+      'Mac'
+    ) === true
+  )
+}
