@@ -54,6 +54,13 @@ export function foldersOf(file: string): string[] {
   return [...file.matchAll(/\//g)].map(({ index }) => file.slice(0, index + 1))
 }
 
+/** Each name once, the most frequent first. */
+export function byFrequency(names: string[]): string[] {
+  const counts = new Map<string, number>()
+  for (const name of names) counts.set(name, (counts.get(name) ?? 0) + 1)
+  return [...counts.keys()].sort((a, b) => counts.get(b)! - counts.get(a)!)
+}
+
 /** One node per closed folder and per visible file, with their imports merged. */
 export function fold(
   files: string[],

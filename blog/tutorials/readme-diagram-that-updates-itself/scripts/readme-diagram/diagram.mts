@@ -12,7 +12,7 @@ const THEMES = {
   dark: { page: '#0d1117', box: '#1c2b45', line: '#9198a1', text: '#f0f6fc' }
 }
 
-const shortName = (name: string) => name.replace(/^@[^/]+\//, '')
+const withoutScope = (name: string) => name.replace(/^@[^/]+\//, '')
 const round = (value: number) => Math.round(value * 10) / 10
 
 function readGraph(packages: Package[]) {
@@ -40,6 +40,14 @@ function readGraph(packages: Package[]) {
 
 export async function drawDiagram(packages: Package[]) {
   const { names, links } = readGraph(packages)
+  // "@shop/ui" is labelled "ui", unless "@admin/ui" exists as well.
+  const shortNames = names.map(withoutScope)
+  const labelOf = (name: string) => {
+    const label = withoutScope(name)
+    return shortNames.filter((other) => other === label).length > 1
+      ? name
+      : label
+  }
 
   // A package stands one column left of the furthest package it needs.
   const column = new Map(names.map((name) => [name, 0]))
@@ -51,7 +59,7 @@ export async function drawDiagram(packages: Package[]) {
   }
   const widths: number[] = []
   for (const [name, index] of column) {
-    const width = shortName(name).length * LETTER_WIDTH + 20
+    const width = labelOf(name).length * LETTER_WIDTH + 20
     widths[index] = Math.max(widths[index] ?? 0, width)
   }
 
@@ -125,7 +133,7 @@ export async function drawDiagram(packages: Package[]) {
   })
   const labels = names.map((name) => {
     const { left, y, width } = boxes.get(name)!
-    return `<rect x="${left}" y="${y - BOX_HEIGHT / 2}" width="${width}" height="${BOX_HEIGHT}" rx="6"/><text x="${round(left + width / 2)}" y="${y + 5}">${shortName(name)}</text>`
+    return `<rect x="${left}" y="${y - BOX_HEIGHT / 2}" width="${width}" height="${BOX_HEIGHT}" rx="6"/><text x="${round(left + width / 2)}" y="${y + 5}">${labelOf(name)}</text>`
   })
   const width = Math.ceil(bounds.maxX - bounds.minX + 24 - COLUMN_GAP)
   const height = Math.ceil(bounds.maxY - bounds.minY + 24)

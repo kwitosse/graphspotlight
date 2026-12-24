@@ -21,8 +21,12 @@ trim('manifest.json', ({ nodes, sources, exposures, parent_map }) => ({
   exposures: pick(exposures),
   parent_map
 }))
-trim('run_results.json', ({ results }) => ({
-  results: results.map(({ unique_id, status, execution_time }) => {
-    return { unique_id, status, execution_time }
-  })
-}))
+trim('run_results.json', ({ args, results }) => {
+  if (args.which !== 'build')
+    throw new Error(`The last command was "dbt ${args.which}". Run dbt build.`)
+  return {
+    results: results.map(({ unique_id, status, execution_time }) => {
+      return { unique_id, status, execution_time }
+    })
+  }
+})

@@ -6,10 +6,10 @@
     "packages/*"
   ],
   "scripts": {
-    "diagram": "node scripts/readme-diagram.mts",
-    "diagram:check": "node scripts/readme-diagram.mts --check",
-    "diagram:test": "node --test scripts/diagram.test.mts",
-    "diagram:types": "tsc -p scripts"
+    "diagram": "node scripts/readme-diagram/main.mts",
+    "diagram:check": "node scripts/readme-diagram/main.mts --check",
+    "diagram:test": "node --test scripts/readme-diagram/order-test.mts",
+    "diagram:types": "tsc -p scripts/readme-diagram"
   },
   "devDependencies": {
     "@graphspotlight/analytics": "0.1.0-alpha.2",

@@ -1918,11 +1918,6 @@
       "typeOnly": false
     },
     {
-      "from": "src/middleware/jwk/index.ts",
-      "to": "src/context.ts",
-      "typeOnly": true
-    },
-    {
       "from": "src/middleware/jwt/index.ts",
       "to": "src/middleware/jwt/jwt.ts",
       "typeOnly": false
@@ -1931,11 +1926,6 @@
       "from": "src/middleware/jwt/index.ts",
       "to": "src/utils/jwt/jwa.ts",
       "typeOnly": false
-    },
-    {
-      "from": "src/middleware/jwt/index.ts",
-      "to": "src/context.ts",
-      "typeOnly": true
     },
     {
       "from": "src/middleware/language/language.ts",
@@ -1961,11 +1951,6 @@
       "from": "src/middleware/language/index.ts",
       "to": "src/middleware/language/language.ts",
       "typeOnly": false
-    },
-    {
-      "from": "src/middleware/language/index.ts",
-      "to": "src/context.ts",
-      "typeOnly": true
     },
     {
       "from": "src/middleware/logger/index.ts",
@@ -2089,11 +2074,6 @@
       "typeOnly": false
     },
     {
-      "from": "src/middleware/request-id/index.ts",
-      "to": "src/context.ts",
-      "typeOnly": true
-    },
-    {
       "from": "src/middleware/secure-headers/secure-headers.ts",
       "to": "src/context.ts",
       "typeOnly": true
@@ -2117,11 +2097,6 @@
       "from": "src/middleware/secure-headers/index.ts",
       "to": "src/middleware/secure-headers/secure-headers.ts",
       "typeOnly": false
-    },
-    {
-      "from": "src/middleware/secure-headers/index.ts",
-      "to": "src/context.ts",
-      "typeOnly": true
     },
     {
       "from": "src/middleware/serve-static/index.ts",
@@ -2187,11 +2162,6 @@
       "from": "src/middleware/timing/index.ts",
       "to": "src/middleware/timing/timing.ts",
       "typeOnly": false
-    },
-    {
-      "from": "src/middleware/timing/index.ts",
-      "to": "src/context.ts",
-      "typeOnly": true
     },
     {
       "from": "src/middleware/trailing-slash/index.ts",

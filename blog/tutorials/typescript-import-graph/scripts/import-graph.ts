@@ -41,22 +41,42 @@ const shortName = new Map(
   ])
 )
 
-/** Every module named in import, export … from, import() or declare module. */
-const modulesIn = (code: string) =>
-  ts
-    .preProcessFile(code, true, true)
-    .importedFiles.map((entry) => entry.fileName)
+/** Every module named in an import, a re-export, import() or require(). */
+function modulesIn(file: ts.SourceFile): string[] {
+  const names: string[] = []
+  function visit(node: ts.Node) {
+    let name: ts.Node | undefined
+    if (ts.isImportDeclaration(node) || ts.isExportDeclaration(node))
+      name = node.moduleSpecifier
+    else if (ts.isExternalModuleReference(node))
+      name = node.expression // import x = require('./y')
+    else if (ts.isImportTypeNode(node))
+      name = ts.isLiteralTypeNode(node.argument)
+        ? node.argument.literal
+        : undefined
+    else if (
+      ts.isCallExpression(node) &&
+      /^(import|_*require)$/.test(node.expression.getText(file))
+    )
+      name = node.arguments[0]
+    if (name && ts.isStringLiteralLike(name)) names.push(name.text)
+    ts.forEachChild(node, visit)
+  }
+  visit(file)
+  return names
+}
 
 const imports = new Map<string, Import>()
 for (const file of files) {
-  let javascript = ''
+  let atRuntime = new Set<string>()
   const { emitSkipped } = program.emit(file, (name, text) => {
-    if (/\.[cm]?jsx?$/.test(name)) javascript = text
+    if (!/\.[cm]?jsx?$/.test(name)) return
+    const javascript = ts.createSourceFile(name, text, ts.ScriptTarget.Latest)
+    atRuntime = new Set(modulesIn(javascript))
   })
   if (emitSkipped) throw new Error(`Cannot compile ${file.fileName}.`)
-  const atRuntime = new Set(modulesIn(javascript))
 
-  for (const module of modulesIn(file.text)) {
+  for (const module of modulesIn(file)) {
     const { resolvedModule } = ts.resolveModuleName(
       module,
       file.fileName,

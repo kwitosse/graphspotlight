@@ -7,7 +7,7 @@ cover: /blog/media/testing-a-canvas-graph-with-playwright/cover.webp
 coverAlt: A service map with five circles joined by arrows. Payments is red and has a purple ring, and a panel below reads Payments, team Billing, status down.
 ---
 
-Your app draws a graph on a `<canvas>`, and you want a test that selects "Payments" and checks the details panel. `getByText('Payments')` finds nothing, because the name is only pixels. So the graph has no tests, or it has one screenshot of the whole page that fails whenever a font changes.
+Your app draws a graph on a `<canvas>`, and you want a test that selects "Payments" and checks the details panel. In most canvas graphs `getByText('Payments')` finds nothing, because the name is only pixels. So the graph has no tests, or it has one screenshot of the whole page that fails whenever a font changes.
 
 This tutorial builds a small service map in React and a suite for it: nine Playwright tests and one unit test. They select nodes by name, use the keyboard, click the drawn circles and replace the API. One of them compares pixels, in a square of 24 by 24.
 
@@ -21,7 +21,8 @@ You need Node.js 22.12 or newer and no accounts. The graph comes from GraphSpotl
 mkdir canvas-graph-tests && cd canvas-graph-tests
 mkdir -p src e2e public/api
 npm init -y && npm pkg set type=module
-npm install react react-dom @graphspotlight/react@0.1.0-alpha.2 \
+npm install react react-dom
+npm install --save-exact @graphspotlight/react@0.1.0-alpha.2 \
   @graphspotlight/layouts@0.1.0-alpha.2 @graphspotlight/renderer@0.1.0-alpha.2
 npm install -D vite vitest typescript @types/node @types/react @types/react-dom \
   @playwright/test @axe-core/playwright
@@ -83,7 +84,7 @@ This file stands in for your API:
 }
 ```
 
-The next file turns the API's answer into nodes and edges. For your own data, change the two interfaces and the two `map` calls.
+The next file turns the API's answer into nodes and edges. To use your own data later, translate your API's answer into these two interfaces first. The page and the tests can then stay as they are, apart from the names in them.
 
 ```ts [src/graph.ts]
 import type { RawGraph } from '@graphspotlight/react'

@@ -32,7 +32,7 @@ for (let i = 0; i < fields.length; i++) {
 }
 
 // 2. Count the commits of each file and of each pair of files.
-const existing = new Set(git('ls-tree -r -z --name-only HEAD'))
+const existing = new Set(git('ls-tree -r -z --name-only --full-tree HEAD'))
 const nameToday = new Map()
 const changes = new Map()
 const pairs = new Map()

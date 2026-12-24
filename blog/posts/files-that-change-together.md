@@ -98,7 +98,7 @@ Add the counting to the script:
 
 ```js [scripts/cochange.mjs]
 // 2. Count the commits of each file and of each pair of files.
-const existing = new Set(git('ls-tree -r -z --name-only HEAD'))
+const existing = new Set(git('ls-tree -r -z --name-only --full-tree HEAD'))
 const nameToday = new Map()
 const changes = new Map()
 const pairs = new Map()
@@ -159,6 +159,8 @@ node scripts/cochange.mjs ../fastify
 ```
 
 You should see `4563 commits, 47 pairs kept`, and a new file `src/graph.json`.
+
+If your own project ends with `0 pairs kept`, its history is too short or too spread out for these limits. Lower `minShared` first, for example to 3, then `minScore`, and run the script again.
 
 ## 4. Check a few pairs by hand
 
@@ -236,10 +238,26 @@ import { createForceLayout } from '@graphspotlight/layouts'
 import { CanvasGraphRenderer, createAtlasTheme } from '@graphspotlight/renderer'
 import graph from './graph.json'
 
-type Pair = (typeof graph.pairs)[number]
-const pairs = graph.pairs
+interface Pair {
+  id: string
+  source: string
+  target: string
+  commits: string[]
+  score: number
+}
+const pairs: Pair[] = graph.pairs
 const subjects: Record<string, string> = graph.subjects
-const paths = new Set(pairs.flatMap((pair) => [pair.source, pair.target]))
+const paths = [...new Set(pairs.flatMap((pair) => [pair.source, pair.target]))]
+
+// Use the file name, or 'folder/index.ts' if several files are called index.ts.
+const lastParts = (path: string, count: number) =>
+  path.split('/').slice(-count).join('/')
+const names = paths.map((path) => lastParts(path, 1))
+const labelOf = (path: string) => {
+  const name = lastParts(path, 1)
+  const isUnique = names.indexOf(name) === names.lastIndexOf(name)
+  return isUnique ? name : lastParts(path, 2)
+}
 
 const find = <T extends HTMLElement>(id: string) =>
   document.querySelector<T>(`#${id}`)!
@@ -253,10 +271,7 @@ const renderer = new CanvasGraphRenderer<unknown, Pair>({
 })
 const engine = createGraphEngine<unknown, Pair>({
   graph: {
-    nodes: [...paths].map((path) => ({
-      id: path,
-      label: path.slice(path.lastIndexOf('/') + 1)
-    })),
+    nodes: paths.map((path) => ({ id: path, label: labelOf(path) })),
     edges: pairs.map((pair) => ({ ...pair, directed: false, data: pair }))
   },
   renderer,
@@ -365,7 +380,7 @@ summary {
 }
 ```
 
-Run `npm run dev` and open the address it prints. You should see 49 files in small clusters, some joined by thick lines. The list is empty and the slider does nothing yet. Your editor may flag two unused names, which the next step uses.
+Run `npm run dev` and open the address it prints. You should see 49 files in small clusters, some joined by thick lines. A name is left out where it would cover something else. It appears when you zoom in or select the file. The list is empty and the slider does nothing yet. Your editor may flag two unused names, which the next step uses.
 
 ## 6. Show the commits behind a line
 

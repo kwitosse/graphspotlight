@@ -38,22 +38,24 @@ npm install --save-dev --save-exact @graphspotlight/core@0.1.0-alpha.2 \
   yaml typescript @types/node@24
 ```
 
-With pnpm, use `pnpm add -w -D -E` and the same names. The exact versions matter: a new layout version may place a box elsewhere, and you want that change in a pull request of its own.
+With pnpm, use `pnpm add -w -D -E` and the same names. If your package manager refuses versions below a minimum age (`minimumReleaseAge` in pnpm), wait until these are old enough or add them to its list of exceptions. Leave out `typescript` and `@types/node` if you have them already; TypeScript must be 5.8 or newer.
+
+The exact versions matter: a new layout version may place a box elsewhere, and you want that change in a pull request of its own.
 
 GraphSpotlight is mostly used to show interactive graphs in a web page. Here we only take its data store, one layout and one analysis function. They run in plain Node.
 
 Add these scripts to the root `package.json`:
 
 ```json [package.json]
-    "diagram": "node scripts/readme-diagram.mts",
-    "diagram:check": "node scripts/readme-diagram.mts --check",
-    "diagram:test": "node --test scripts/diagram.test.mts",
-    "diagram:types": "tsc -p scripts"
+    "diagram": "node scripts/readme-diagram/main.mts",
+    "diagram:check": "node scripts/readme-diagram/main.mts --check",
+    "diagram:test": "node --test scripts/readme-diagram/order-test.mts",
+    "diagram:types": "tsc -p scripts/readme-diagram"
 ```
 
-And a small configuration for the type check, which does not touch your own:
+All scripts go into a folder of their own, `scripts/readme-diagram/`. Its configuration for the type check covers only that folder and does not touch your own:
 
-```json [scripts/tsconfig.json]
+```json [scripts/readme-diagram/tsconfig.json]
 {
   "compilerOptions": {
     "target": "es2024",
@@ -63,13 +65,14 @@ And a small configuration for the type check, which does not touch your own:
     "allowImportingTsExtensions": true,
     "erasableSyntaxOnly": true,
     "types": ["node"]
-  }
+  },
+  "include": ["*.mts"]
 }
 ```
 
 ## 2. Read the packages
 
-```ts [scripts/workspace.mts]
+```ts [scripts/readme-diagram/workspace.mts]
 import { existsSync, globSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { parse } from 'yaml'
@@ -81,19 +84,28 @@ export interface Package {
   peerDependencies?: Record<string, string>
 }
 
+function read(file: string): unknown {
+  // Some Windows editors put an invisible mark in front of the first character.
+  const text = readFileSync(file, 'utf8').replace(/^\uFEFF/, '')
+  try {
+    return file.endsWith('.json') ? JSON.parse(text) : parse(text)
+  } catch (error) {
+    throw new Error(`Cannot parse ${file}`, { cause: error })
+  }
+}
+
 function workspacePatterns(root: string): string[] {
   const pnpmFile = join(root, 'pnpm-workspace.yaml')
   const isPnpm = existsSync(pnpmFile)
   const file = isPnpm ? pnpmFile : join(root, 'package.json')
-  // JSON is valid YAML, so one parser reads both files.
-  const config = parse(readFileSync(file, 'utf8')) as Record<string, string[]>
+  const config = read(file) as Record<string, string[]>
   return config[isPnpm ? 'packages' : 'workspaces'] ?? []
 }
 
-export function readPackages(root: string): Package[] {
+export function readPackages(root: string, skipPrivate = false): Package[] {
   const patterns = workspacePatterns(root)
   const excluded = patterns.filter((pattern) => pattern.startsWith('!'))
-  return globSync(
+  const files = globSync(
     patterns
       .filter((pattern) => !excluded.includes(pattern))
       .map((pattern) => `${pattern}/package.json`),
@@ -101,17 +113,31 @@ export function readPackages(root: string): Package[] {
       cwd: root,
       exclude: ['**/node_modules', ...excluded.map((p) => p.slice(1))]
     }
-  ).map((file) => JSON.parse(readFileSync(join(root, file), 'utf8')) as Package)
+  )
+  const fileOf = new Map<string, string>()
+  return files.sort().flatMap((file) => {
+    const item = read(join(root, file)) as Package
+    if (!item.name || (skipPrivate && item.private)) return []
+    const other = fileOf.get(item.name)
+    if (other) {
+      console.warn(`${file} skipped: ${other} is also named "${item.name}".`)
+      return []
+    }
+    fileOf.set(item.name, file)
+    return [item]
+  })
 }
 ```
 
 The file ending `.mts` tells Node that this is an ES module, whatever your root `package.json` says. Patterns that start with `!` exclude folders, as in your workspace file.
 
-`globSync` makes no promise about order, so nothing after this step may rely on it. That is why the next file sorts first.
+`globSync` makes no promise about order, so the list is sorted here, and the next file sorts again by name.
+
+A `package.json` without a name is left out. If two have the same name, which happens among examples and test fixtures, the first path wins and the script prints the one it skipped. To keep a whole folder out, add a pattern such as `'**/__tests__'` to `exclude`.
 
 ## 3. Turn them into a graph
 
-```ts [scripts/diagram.mts]
+```ts [scripts/readme-diagram/diagram.mts]
 import { reduceTransitiveEdges } from '@graphspotlight/analytics'
 import { createGraphStore } from '@graphspotlight/core'
 import { createHierarchicalLayout } from '@graphspotlight/layouts'
@@ -126,7 +152,7 @@ const THEMES = {
   dark: { page: '#0d1117', box: '#1c2b45', line: '#9198a1', text: '#f0f6fc' }
 }
 
-const shortName = (name: string) => name.replace(/^@[^/]+\//, '')
+const withoutScope = (name: string) => name.replace(/^@[^/]+\//, '')
 const round = (value: number) => Math.round(value * 10) / 10
 
 function readGraph(packages: Package[]) {
@@ -155,7 +181,7 @@ function readGraph(packages: Package[]) {
 
 Three decisions are in here:
 
-- **Which dependencies count.** `dependencies` and `peerDependencies` do. `devDependencies` don't, because test helpers would connect everything with everything.
+- **Which dependencies count.** `dependencies` and `peerDependencies` do. `devDependencies` don't, because test helpers would connect everything with everything. `optionalDependencies` are ignored too; if your packages use them for each other, add them in both places where `peerDependencies` appears.
 - **Which arrows to draw.** If `react` needs `engine` and `engine` needs `core`, the arrow from `react` to `core` adds a line and little information. `reduceTransitiveEdges` removes such arrows and keeps every "can reach" relation. In our own repository 28 of 55 remain. Say so in your README, because a missing arrow no longer means "no direct dependency".
 - **What happens with a cycle.** The script stops and names the arrows involved. A drawing in columns cannot be honest about a cycle, and you probably want to know about it anyway.
 
@@ -163,9 +189,17 @@ Names are sorted with plain `sort()` and `<`. `localeCompare` can give another o
 
 ## 4. Place the boxes
 
-```ts [scripts/diagram.mts]
+```ts [scripts/readme-diagram/diagram.mts]
 export async function drawDiagram(packages: Package[]) {
   const { names, links } = readGraph(packages)
+  // "@shop/ui" is labelled "ui", unless "@admin/ui" exists as well.
+  const shortNames = names.map(withoutScope)
+  const labelOf = (name: string) => {
+    const label = withoutScope(name)
+    return shortNames.filter((other) => other === label).length > 1
+      ? name
+      : label
+  }
 
   // A package stands one column left of the furthest package it needs.
   const column = new Map(names.map((name) => [name, 0]))
@@ -177,7 +211,7 @@ export async function drawDiagram(packages: Package[]) {
   }
   const widths: number[] = []
   for (const [name, index] of column) {
-    const width = shortName(name).length * LETTER_WIDTH + 20
+    const width = labelOf(name).length * LETTER_WIDTH + 20
     widths[index] = Math.max(widths[index] ?? 0, width)
   }
 
@@ -237,7 +271,7 @@ The layout then gets real box sizes, so boxes do not overlap. The thin slots do 
 
 ## 5. Write the SVG
 
-```ts [scripts/diagram.mts]
+```ts [scripts/readme-diagram/diagram.mts]
   const boxes = new Map(
     positions.map(({ id, position }, index) => {
       const { width } = nodes[index].size
@@ -259,7 +293,7 @@ The layout then gets real box sizes, so boxes do not overlap. The thin slots do 
   })
   const labels = names.map((name) => {
     const { left, y, width } = boxes.get(name)!
-    return `<rect x="${left}" y="${y - BOX_HEIGHT / 2}" width="${width}" height="${BOX_HEIGHT}" rx="6"/><text x="${round(left + width / 2)}" y="${y + 5}">${shortName(name)}</text>`
+    return `<rect x="${left}" y="${y - BOX_HEIGHT / 2}" width="${width}" height="${BOX_HEIGHT}" rx="6"/><text x="${round(left + width / 2)}" y="${y + 5}">${labelOf(name)}</text>`
   })
   const width = Math.ceil(bounds.maxX - bounds.minX + 24 - COLUMN_GAP)
   const height = Math.ceil(bounds.maxY - bounds.minY + 24)
@@ -284,7 +318,7 @@ Coordinates are rounded to one decimal. That keeps the file short and the diffs 
 
 Now the command that ties it together:
 
-```ts [scripts/readme-diagram.mts]
+```ts [scripts/readme-diagram/main.mts]
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { parseArgs } from 'node:util'
@@ -299,9 +333,7 @@ const { values } = parseArgs({
     check: { type: 'boolean', default: false }
   }
 })
-const packages = readPackages(values.root).filter(
-  (item) => !(values['skip-private'] && item.private)
-)
+const packages = readPackages(values.root, values['skip-private'])
 const diagram = await drawDiagram(packages)
 
 for (const theme of ['light', 'dark'] as const) {
@@ -328,7 +360,7 @@ Run it:
 npm run diagram
 ```
 
-You should see two lines, each with the number of packages and the width. Open `docs/architecture-light.svg` in a browser. If your repository has private example or test packages that only add noise, append `--skip-private` to **both** scripts in `package.json`. If your apps are private and belong in the picture, leave it off.
+You should see two lines, each with the number of packages and the width. Open `docs/architecture-light.svg` in a browser. If your repository has private example or test packages that only add noise, append `--skip-private` to `diagram` **and** `diagram:check` in `package.json`. If your apps are private and belong in the picture, leave it off.
 
 To try the script on another checkout, use `npm run diagram -- --root ../other-repo --out .`
 
@@ -357,16 +389,26 @@ Watch the width that the script printed. GitHub shrinks a picture to the width o
 
 ## 7. Prove that the output is stable
 
-A check that compares files is only useful if the same input always gives the same bytes. This test reverses the order of packages and dependencies:
+A check that compares files is only useful if the same input always gives the same bytes. The first test reverses the order of packages and dependencies. The second checks that `@shop/ui` and `@admin/ui` do not both end up as "ui":
 
-```ts [scripts/diagram.test.mts]
+```ts [scripts/readme-diagram/order-test.mts]
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { drawDiagram } from './diagram.mts'
-import { readPackages } from './workspace.mts'
+import type { Package } from './workspace.mts'
+
+const packages: Package[] = [
+  {
+    name: '@shop/website',
+    dependencies: { '@shop/ui': '1', '@shop/api': '1' }
+  },
+  { name: '@shop/api', dependencies: { '@shop/dates': '1' } },
+  { name: '@shop/ui', dependencies: { '@shop/dates': '1' } },
+  { name: '@admin/ui', dependencies: { '@shop/ui': '1', '@shop/api': '1' } },
+  { name: '@shop/dates' }
+]
 
 test('the order of the files does not change the picture', async () => {
-  const packages = readPackages('.')
   const reversed = packages.toReversed().map((item) => ({
     ...item,
     dependencies: Object.fromEntries(
@@ -375,9 +417,16 @@ test('the order of the files does not change the picture', async () => {
   }))
   assert.deepEqual(await drawDiagram(reversed), await drawDiagram(packages))
 })
+
+test('packages with the same last part get their full name', async () => {
+  const { light } = await drawDiagram(packages)
+  for (const label of ['@shop/ui', '@admin/ui', 'dates']) {
+    assert.ok(light.includes(`>${label}</text>`))
+  }
+})
 ```
 
-Run `npm run diagram:test`; it should report one passing test. Then run `npm run diagram` twice, and `git status` shows no change after the second run.
+Run `npm run diagram:test`; it should report two passing tests. The file is called `order-test.mts` because Vitest and Jest would try to run a `.test.mts` file as one of theirs.
 
 One more trap is Git on Windows, which may convert line endings at checkout. This line prevents it, and also folds the SVG diffs in pull requests on GitHub:
 
@@ -385,7 +434,7 @@ One more trap is Git on Windows, which may convert line endings at checkout. Thi
 docs/architecture-*.svg text eol=lf linguist-generated
 ```
 
-Commit the scripts, the lockfile and both pictures.
+Now commit the scripts, `package.json`, the lockfile, `.gitattributes`, the README and both pictures. Then run `npm run diagram` again: `git status` should show no change.
 
 ## 8. Let CI check the picture
 
@@ -426,11 +475,13 @@ docs/architecture-dark.svg is out of date. Run "npm run diagram" and commit it.
 
 The author runs the command, and the new picture is part of the same pull request, where a reviewer can see it.
 
-`contents: read` is the only permission the job gets, and `persist-credentials: false` keeps even that token out of reach of later steps. The workflow uses `pull_request`. Do not change it to `pull_request_target`: that event runs with the rights of your repository, and this job executes code from the pull request.
+The job's token can only read, and `persist-credentials: false` stops the checkout from leaving it in the Git configuration. Keep the event `pull_request`. With `pull_request_target`, the checkout takes the base branch by default, so the check would not even test the pull request. People then add the pull request's head as `ref`, and code from a stranger runs with your repository's rights.
 
 There is no `paths` filter on purpose. If you make the check required, a run skipped by such a filter stays pending and blocks the merge.
 
-For pnpm, add `pnpm/action-setup` before `setup-node` and replace `npm ci` with `pnpm install --frozen-lockfile`, also with `--ignore-scripts`.
+Two open pull requests can each change the picture. After the first is merged, the second has a conflict in the SVG files or fails the check. Don't resolve that by hand: merge `main` into the branch, accept either version of the two files, run `npm run diagram` and commit.
+
+For pnpm, add `pnpm/action-setup` before `setup-node`. It needs a `packageManager` field in your `package.json` or a `version` input. Then replace `npm ci` with `pnpm install --frozen-lockfile`, also with `--ignore-scripts`.
 
 ## 9. Or let CI commit the picture
 
@@ -444,50 +495,84 @@ on:
     branches: [main]
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: readme-diagram
 
 jobs:
-  update:
+  draw:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
           package-manager-cache: false
       - run: npm ci --ignore-scripts
       - run: npm run diagram
-      - name: Commit the pictures if they changed
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: diagram
+          path: |
+            docs/architecture-light.svg
+            docs/architecture-dark.svg
+          if-no-files-found: error
+          retention-days: 1
+
+  commit:
+    needs: draw
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: diagram
+          path: ${{ runner.temp }}/diagram
+      - name: Accept two plain files of at most 200 KB and nothing else
         run: |
+          cd "$RUNNER_TEMP/diagram"
+          expected="$(printf 'f architecture-%s.svg\n' dark light)"
+          found="$(find . -mindepth 1 -size -201k -printf '%y %P\n' | LC_ALL=C sort)"
+          all="$(find . -mindepth 1 | wc -l)"
+          if [ "$found" != "$expected" ] || [ "$all" -ne 2 ]; then
+            echo "Unexpected content:"
+            ls -lA
+            exit 1
+          fi
+      - name: Commit the pictures if they changed
+        run: |
+          cp "$RUNNER_TEMP"/diagram/architecture-{light,dark}.svg docs/
           git add docs/architecture-light.svg docs/architecture-dark.svg
           if git diff --cached --quiet; then exit 0; fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -m "Update the README diagram"
-          git push "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:main
+          git push origin HEAD:main
 ```
 
-It runs only on `main`, never for a pull request. The job may write, but only the checkout and the last step get the token.
+It runs only on `main`, never for a pull request, and it has two jobs for a reason. Steps of one job share a machine. A malicious npm package that runs in one step can plant a Git hook or replace a program on the `PATH`, and a later step then hands over its token. So `draw` runs the npm code with a token that can only read. `commit` starts on a new machine, runs no npm code, and takes over nothing but two plain files with known names and a limited size.
 
-Know these effects before you choose it:
+The long values after `@` are commit SHAs. A tag like `v7` can be moved to other code later, a SHA cannot. To look one up, run `git ls-remote https://github.com/actions/checkout "v7.0.1*"`; if a line ending in `^{}` appears, use that one. Dependabot and Renovate can update the SHA and the version comment together.
 
+Know what is left before you choose this variant:
+
+- The content of the pictures still comes from the job that ran npm code, and nobody reviews it. A bad package could draw something wrong or offensive. It cannot run a script in your README, because browsers don't run scripts in an SVG shown through `<img>`. That protection ends when somebody opens the file directly, so be careful if you also publish `docs/` as a website.
 - A push made with `GITHUB_TOKEN` [does not start other push workflows](https://docs.github.com/en/actions/concepts/security/github_token). So there is no endless loop. It also means that your tests and a deployment on push do not run for that commit.
 - If `main` accepts changes only through pull requests, the push is rejected. Use the check from step 8 then. Don't weaken the branch rule for a picture.
-- If somebody pushes to `main` while the job runs, its own push fails. The run for the newer commit repeats the work.
+- Both jobs work on the commit that started the run. If somebody pushes to `main` meanwhile and the picture changed, the push of the older run is rejected and that run turns red. The run for the newer commit waits for it, then draws the newer state.
 
 ## Limits and larger repositories
 
 The picture shows what `package.json` declares. It does not know about HTTP calls, queues or imports that nobody declared.
 
-Around 25 packages fit a README. With 60, the text gets too small whatever the layout does. Then draw one picture per area by filtering the list after `readPackages`, or leave out the leaves that nobody asks about. For a graph people need to search and expand, a page with an interactive view is the better place, such as our [dependency explorer](/docs/guides/dependency-explorer.html).
+How many packages fit depends on the length of their names and the number of columns, so trust the printed width and not a package count. Our 23 packages need 701 pixels. The 6 in the Apollo Server repository need 962, because their names are long. If yours is too wide, draw one picture per area by filtering the list after `readPackages`, or leave out the leaves that nobody asks about. For a graph people need to search and expand, a page with an interactive view is the better place, such as our [dependency explorer](/docs/guides/dependency-explorer.html).
 
 GraphSpotlight can also [export a complete Canvas scene as SVG, PNG or PDF](/docs/guides/headless-export.html). That package starts a headless Chromium, and its text depends on the fonts of the machine, so we did not use it for a check that compares bytes.
 

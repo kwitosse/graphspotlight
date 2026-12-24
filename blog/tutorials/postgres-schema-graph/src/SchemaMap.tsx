@@ -23,7 +23,7 @@ const createRenderer = () =>
     labels: { minZoom: 0.1, nodeGap: 2, collisionPadding: 0 }
   })
 const fit = { padding: 48 }
-const colors = ['#2563eb', '#be185d', '#0f766e', '#7c3aed', '#c2410c']
+const colors = ['#2563eb', '#be185d', '#0f766e', '#4d7c0f', '#c2410c']
 const schemas = [...new Set(tables.map((table) => table.schema))]
 const colorOf = (schema = '') => colors[schemas.indexOf(schema) % colors.length]
 
@@ -57,7 +57,7 @@ function stylesFor(selected?: string): GraphStyleRules<Table, ForeignKey> {
             return { edge: { stroke: '#2f7de1', strokeWidth: 3 } }
           if (target === selected)
             return { edge: { stroke: '#d9730d', strokeWidth: 3 } }
-          return { edge: { opacity: 0.08 } }
+          return { edge: { opacity: 0.08 }, label: { visible: false } }
         }
       }
     ]

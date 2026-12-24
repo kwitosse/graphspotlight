@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { createForceLayout } from '@graphspotlight/layouts'
 import { Graph, type GraphRef } from '@graphspotlight/react'
-import { findCycles, fold, foldersOf, nodeOf, shortLabel } from './graph'
+import { byFrequency, findCycles, fold } from './graph'
+import { foldersOf, nodeOf, shortLabel } from './graph'
 import type { EdgeData, ImportGraph, NodeData } from './graph'
 import { createColors, createStyleRules, looks } from './look'
 
@@ -13,9 +14,11 @@ const layout = createForceLayout({
 const fit = { padding: 24, extent: 'rendered', maxZoom: 1.2 } as const
 
 export function App({ data, dark }: { data: ImportGraph; dark: boolean }) {
-  const [open, setOpen] = useState(
-    () => new Set(foldersOf(data.files[0] ?? '').slice(0, 1))
-  )
+  const [open, setOpen] = useState(() => {
+    // Start with the largest top folder open.
+    const topFolders = data.files.flatMap((file) => foldersOf(file).slice(0, 1))
+    return new Set(byFrequency(topFolders).slice(0, 1))
+  })
   const [withTypes, setWithTypes] = useState(false)
   const [active, setActive] = useState<string[]>([])
   const [view, setView] = useState<GraphRef<NodeData, EdgeData> | null>(null)

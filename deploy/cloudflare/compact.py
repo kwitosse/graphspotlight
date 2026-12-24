@@ -115,6 +115,27 @@ POSTS = {
         "https://opentelemetry.io/docs/specs/semconv/http/http-spans/",
     },
     "turn-your-data-into-a-graph": set(),
+    "postgres-schema-graph": {
+        "https://github.com/electric-sql/pglite",
+        "https://github.com/lorint/AdventureWorks-for-Postgres",
+        "https://www.postgresql.org/docs/current/infoschema-referential-constraints.html",
+    },
+    "dbt-lineage-graph": {
+        "https://docs.getdbt.com/reference/artifacts/manifest-json",
+        "https://github.com/dbt-labs/jaffle_shop_duckdb",
+    },
+    "typescript-import-graph": {
+        "https://github.com/honojs/hono",
+        "https://github.com/pahen/madge",
+        "https://github.com/sverweij/dependency-cruiser",
+    },
+    "files-that-change-together": {"https://github.com/fastify/fastify"},
+    "readme-diagram-that-updates-itself": {
+        "https://docs.github.com/en/actions/concepts/security/github_token",
+        "https://github.com/changesets/changesets",
+    },
+    "testing-a-canvas-graph-with-playwright": set(),
+    "live-status-graph": set(),
 }
 BLOG = {"blog/index.html": set(), **{f"blog/{slug}/index.html": urls for slug, urls in POSTS.items()}}
 COMPARE = {f"docs/compare/{slug}.html": urls for slug, urls in CITATIONS.items()}

@@ -271,7 +271,7 @@ createServer((request, response) => {
 
 Start it with `npm run server`. In a second terminal, run `curl -N http://127.0.0.1:4000/events`. You should see a `snapshot` event, then a `ping` and a `change` every two seconds. Stop curl, but leave the server running.
 
-To use your own data, replace `sample` with your services and calls, and call `feed.publish` wherever your health checks or job runner report something.
+To use your own data, replace `sample` with your services and calls, remove `randomChange` and the timer that calls it, and call `feed.publish` wherever your health checks or job runner report something.
 
 ## 4. Receive, batch, reconnect
 
@@ -390,18 +390,21 @@ const styleRules: GraphStyleRules<Service> = {
   ]
 }
 
-const toGraph = ({ services, calls }: State): RawGraph<Service> => ({
-  nodes: services.map((service) => ({
-    id: service.id,
-    label: service.id + (service.status === 'ok' ? '' : `\n${service.status}`),
-    data: service
-  })),
-  edges: calls.map(([source, target]) => ({
-    id: `${source}>${target}`,
-    source,
-    target
-  }))
-})
+function toGraph({ services, calls }: State): RawGraph<Service> {
+  const known = new Set(services.map(({ id }) => id))
+  const edges = calls
+    .filter((call) => call.every((id) => known.has(id)))
+    .map(([source, target]) => ({ id: `${source}>${target}`, source, target }))
+  return {
+    nodes: services.map(({ id, status, since }) => ({
+      id,
+      label: id + (status === 'ok' ? '' : `\n${status}`),
+      data: { id, status, since }
+    })),
+    // The Map keeps one edge if the same call is listed twice.
+    edges: [...new Map(edges.map((edge) => [edge.id, edge])).values()]
+  }
+}
 
 const time = (date: string | Date) => new Date(date).toLocaleTimeString()
 
@@ -455,6 +458,7 @@ export function StatusMap(props: { open: OpenStream; mode: 'light' | 'dark' }) {
 ```
 
 - **Status is more than color.** Slow is a diamond and down is a square, and the label says so too. Labels that would overlap are left out on small screens, so the line below the graph names every service in trouble.
+- **Bad data doesn't blank the page.** A call to a service that isn't in the list, or the same call listed twice, would make the graph throw an error. `toGraph` leaves both out.
 - **Positions stay put.** `graphUpdatePolicy="preserve"` keeps nodes, selection and camera in place and puts a new node next to its neighbor. What this costs, and when to rearrange anyway, is in [How to add nodes without moving everything else](/blog/adding-nodes-without-moving-the-graph/).
 - **Details come from the latest data.** We store only the selected ID. The text below the graph changes with the service, and says so when the service is gone.
 - **The page is calm.** Nothing blinks or slides, so there is no motion to switch off for people who set `prefers-reduced-motion`. If you add an animation, check that setting first. Only the connection line has `role="status"`, so a screen reader announces a lost connection and not every change. The graph also contains a hidden list of its nodes and connections that works with the arrow keys.

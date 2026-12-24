@@ -9,10 +9,26 @@ import { createForceLayout } from '@graphspotlight/layouts'
 import { CanvasGraphRenderer, createAtlasTheme } from '@graphspotlight/renderer'
 import graph from './graph.json'
 
-type Pair = (typeof graph.pairs)[number]
-const pairs = graph.pairs
+interface Pair {
+  id: string
+  source: string
+  target: string
+  commits: string[]
+  score: number
+}
+const pairs: Pair[] = graph.pairs
 const subjects: Record<string, string> = graph.subjects
-const paths = new Set(pairs.flatMap((pair) => [pair.source, pair.target]))
+const paths = [...new Set(pairs.flatMap((pair) => [pair.source, pair.target]))]
+
+// Use the file name, or 'folder/index.ts' if several files are called index.ts.
+const lastParts = (path: string, count: number) =>
+  path.split('/').slice(-count).join('/')
+const names = paths.map((path) => lastParts(path, 1))
+const labelOf = (path: string) => {
+  const name = lastParts(path, 1)
+  const isUnique = names.indexOf(name) === names.lastIndexOf(name)
+  return isUnique ? name : lastParts(path, 2)
+}
 
 const find = <T extends HTMLElement>(id: string) =>
   document.querySelector<T>(`#${id}`)!
@@ -26,10 +42,7 @@ const renderer = new CanvasGraphRenderer<unknown, Pair>({
 })
 const engine = createGraphEngine<unknown, Pair>({
   graph: {
-    nodes: [...paths].map((path) => ({
-      id: path,
-      label: path.slice(path.lastIndexOf('/') + 1)
-    })),
+    nodes: paths.map((path) => ({ id: path, label: labelOf(path) })),
     edges: pairs.map((pair) => ({ ...pair, directed: false, data: pair }))
   },
   renderer,

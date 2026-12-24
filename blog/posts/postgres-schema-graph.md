@@ -256,7 +256,7 @@ export const graph = {
 }
 ```
 
-Which way should the arrow point? We draw it from the referencing table to the referenced one, the way the constraint is written: `order_line` references `order`. You can read an arrow as "needs". A row in `order_line` cannot exist without its `order`. When you plan a change, look the other way: the tables whose arrows arrive at yours are the ones that may break.
+Which way should the arrow point? We draw it from the referencing table to the referenced one, the way the constraint is written: `order_line` references `order`. You can read an arrow as "refers to". A row in `order_line` cannot exist without its `order`. When you plan a change, look the other way: the tables whose arrows arrive at yours are the ones that may break.
 
 Edge IDs contain the table because a constraint name does not have to be unique in the database.
 
@@ -292,7 +292,7 @@ const createRenderer = () =>
     labels: { minZoom: 0.1, nodeGap: 2, collisionPadding: 0 }
   })
 const fit = { padding: 48 }
-const colors = ['#2563eb', '#be185d', '#0f766e', '#7c3aed', '#c2410c']
+const colors = ['#2563eb', '#be185d', '#0f766e', '#4d7c0f', '#c2410c']
 const schemas = [...new Set(tables.map((table) => table.schema))]
 const colorOf = (schema = '') => colors[schemas.indexOf(schema) % colors.length]
 
@@ -326,7 +326,7 @@ function stylesFor(selected?: string): GraphStyleRules<Table, ForeignKey> {
             return { edge: { stroke: '#2f7de1', strokeWidth: 3 } }
           if (target === selected)
             return { edge: { stroke: '#d9730d', strokeWidth: 3 } }
-          return { edge: { opacity: 0.08 } }
+          return { edge: { opacity: 0.08 }, label: { visible: false } }
         }
       }
     ]
@@ -516,7 +516,7 @@ form,
 }
 ```
 
-Run `npm run dev` and open the address it prints. You should see your tables in columns. Search for one: its neighbors stay bright, and the panel lists every key with its columns. With the made-up schema, zoom in a little to see this:
+Run `npm run dev` and open the address it prints. You should see your tables in columns. Search for one: its neighbors stay bright, and the panel lists every key with its columns. The made-up schema looks like this:
 
 ![Five tables. order_line points to order with a pair of columns, order points to address twice and to employee once, employee has a loop, and import.log has no lines.](/blog/media/postgres-schema-graph/key-shapes.webp 'The made-up schema: a composite key, two keys between the same tables, a self reference and a table without keys.')
 
@@ -525,7 +525,7 @@ You can also use the keyboard. Press Tab until the graph has the focus, move wit
 ## What it does not tell you
 
 - **Only declared keys.** If your application joins on `customer_id` without a constraint, there is no line. Views, triggers and functions can depend on a table as well, and this query does not look at them.
-- **Keys declared on a single partition** are left out, because partitions are. If you define foreign keys per partition, the parent looks unconnected.
+- **Keys declared on a single partition** are left out, because partitions are. If you define foreign keys on each partition, the parent looks unconnected, and the tables they reference show too few incoming keys.
 - **One moment in time.** The file is a snapshot. Run the `psql` command again after a migration.
 - **Not every name fits.** In the full view of 68 tables, names that would cover each other are hidden until you zoom in or hover. That can also happen to a neighbor of the selected table; the panel always lists all of them. On a phone, the search is easier to use than the small dots.
 

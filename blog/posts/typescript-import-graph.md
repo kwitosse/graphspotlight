@@ -173,22 +173,42 @@ const shortName = new Map(
   ])
 )
 
-/** Every module named in import, export … from, import() or declare module. */
-const modulesIn = (code: string) =>
-  ts
-    .preProcessFile(code, true, true)
-    .importedFiles.map((entry) => entry.fileName)
+/** Every module named in an import, a re-export, import() or require(). */
+function modulesIn(file: ts.SourceFile): string[] {
+  const names: string[] = []
+  function visit(node: ts.Node) {
+    let name: ts.Node | undefined
+    if (ts.isImportDeclaration(node) || ts.isExportDeclaration(node))
+      name = node.moduleSpecifier
+    else if (ts.isExternalModuleReference(node))
+      name = node.expression // import x = require('./y')
+    else if (ts.isImportTypeNode(node))
+      name = ts.isLiteralTypeNode(node.argument)
+        ? node.argument.literal
+        : undefined
+    else if (
+      ts.isCallExpression(node) &&
+      /^(import|_*require)$/.test(node.expression.getText(file))
+    )
+      name = node.arguments[0]
+    if (name && ts.isStringLiteralLike(name)) names.push(name.text)
+    ts.forEachChild(node, visit)
+  }
+  visit(file)
+  return names
+}
 
 const imports = new Map<string, Import>()
 for (const file of files) {
-  let javascript = ''
+  let atRuntime = new Set<string>()
   const { emitSkipped } = program.emit(file, (name, text) => {
-    if (/\.[cm]?jsx?$/.test(name)) javascript = text
+    if (!/\.[cm]?jsx?$/.test(name)) return
+    const javascript = ts.createSourceFile(name, text, ts.ScriptTarget.Latest)
+    atRuntime = new Set(modulesIn(javascript))
   })
   if (emitSkipped) throw new Error(`Cannot compile ${file.fileName}.`)
-  const atRuntime = new Set(modulesIn(javascript))
 
-  for (const module of modulesIn(file.text)) {
+  for (const module of modulesIn(file)) {
     const { resolvedModule } = ts.resolveModuleName(
       module,
       file.fileName,
@@ -216,10 +236,11 @@ writeFileSync(output, JSON.stringify(graph))
 console.log(`${files.length} files, ${imports.size} imports`)
 ```
 
-`preProcessFile` is the compiler's own quick scan for module names. It covers
-static imports, re-exports and `import()` with a fixed string. `resolveModuleName`
-turns each name into a path. Imports of npm packages are dropped, because they
-lead outside the project.
+`modulesIn` walks through the syntax tree of a file. It finds static imports,
+re-exports, and `import()` or `require()` with a fixed string. It also finds types
+written as `import('./user').User`, which count as type-only. `resolveModuleName` turns
+each name into a path. Imports of npm packages are dropped, because they lead
+outside the project.
 
 Try it on Hono, next to your project folder:
 
@@ -228,8 +249,8 @@ git clone --depth 1 https://github.com/honojs/hono ../hono
 npm run graph -- ../hono/tsconfig.build.json
 ```
 
-You should see a line like `157 files, 459 imports`. These are the numbers for
-commit `602ee77`; yours will differ a little. In that version, 189 of the 459
+You should see a line like `157 files, 453 imports`. These are the numbers for
+commit `602ee77`; yours will differ a little. In that version, 183 of the 453
 imports are type-only.
 
 For your own project, pass the path of its `tsconfig.json`. If the script says
@@ -309,6 +330,13 @@ export function foldersOf(file: string): string[] {
   return [...file.matchAll(/\//g)].map(({ index }) => file.slice(0, index + 1))
 }
 
+/** Each name once, the most frequent first. */
+export function byFrequency(names: string[]): string[] {
+  const counts = new Map<string, number>()
+  for (const name of names) counts.set(name, (counts.get(name) ?? 0) + 1)
+  return [...counts.keys()].sort((a, b) => counts.get(b)! - counts.get(a)!)
+}
+
 /** One node per closed folder and per visible file, with their imports merged. */
 export function fold(
   files: string[],
@@ -373,7 +401,7 @@ get a color, cycles get red, and type-only imports are dashed. This is
 ```ts [src/look.ts]
 import type { GraphStyleRules } from '@graphspotlight/react'
 import { createAtlasTheme } from '@graphspotlight/renderer'
-import { foldersOf, type EdgeData, type NodeData } from './graph'
+import { byFrequency, foldersOf, type EdgeData, type NodeData } from './graph'
 
 const red = '#e5383b'
 const gray = '#8592a6'
@@ -405,10 +433,7 @@ export const looks = { light: createLook('light'), dark: createLook('dark') }
 /** Colors for the six largest areas, such as 'src/jsx/'. The rest is gray. */
 export function createColors(files: string[]) {
   const areaOf = (path: string) => foldersOf(path).slice(0, 2).join(' ')
-  const sizes = new Map<string, number>()
-  for (const file of files)
-    sizes.set(areaOf(file), (sizes.get(areaOf(file)) ?? 0) + 1)
-  const areas = [...sizes.keys()].sort((a, b) => sizes.get(b)! - sizes.get(a)!)
+  const areas = byFrequency(files.map(areaOf))
   return (path: string) => palette[areas.indexOf(areaOf(path))] ?? gray
 }
 
@@ -449,7 +474,8 @@ export const createStyleRules = (
 import { useEffect, useMemo, useState } from 'react'
 import { createForceLayout } from '@graphspotlight/layouts'
 import { Graph, type GraphRef } from '@graphspotlight/react'
-import { findCycles, fold, foldersOf, nodeOf, shortLabel } from './graph'
+import { byFrequency, findCycles, fold } from './graph'
+import { foldersOf, nodeOf, shortLabel } from './graph'
 import type { EdgeData, ImportGraph, NodeData } from './graph'
 import { createColors, createStyleRules, looks } from './look'
 
@@ -461,9 +487,11 @@ const layout = createForceLayout({
 const fit = { padding: 24, extent: 'rendered', maxZoom: 1.2 } as const
 
 export function App({ data, dark }: { data: ImportGraph; dark: boolean }) {
-  const [open, setOpen] = useState(
-    () => new Set(foldersOf(data.files[0] ?? '').slice(0, 1))
-  )
+  const [open, setOpen] = useState(() => {
+    // Start with the largest top folder open.
+    const topFolders = data.files.flatMap((file) => foldersOf(file).slice(0, 1))
+    return new Set(byFrequency(topFolders).slice(0, 1))
+  })
   const [withTypes, setWithTypes] = useState(false)
   const [active, setActive] = useState<string[]>([])
   const [view, setView] = useState<GraphRef<NodeData, EdgeData> | null>(null)
@@ -656,6 +684,12 @@ i {
   width: 10px;
   height: 10px;
 }
+@media (max-width: 640px) {
+  .app {
+    grid-template: 55vh auto / minmax(0, 1fr);
+    height: auto;
+  }
+}
 ```
 
 Run `npm run dev` and open the address it prints. You should see nine folders,
@@ -666,9 +700,10 @@ nine files and "Cycles: 7". Two folders have a red border, `src/helper/` and
 
 ## 7. Check the result with a second tool
 
-[madge](https://github.com/pahen/madge) finds cycles too, with its own resolver.
-It counts type-only imports by default, so put this into a file named `.madgerc`
-in the Hono folder:
+[madge](https://github.com/pahen/madge) finds cycles too. For TypeScript files it
+also asks the compiler where an import leads, but it reads the imports with a
+parser of its own. It counts type-only imports by default, so put this into a file
+named `.madgerc` in the Hono folder:
 
 ```json
 { "detectiveOptions": { "ts": { "skipTypeImports": true } } }
@@ -727,6 +762,8 @@ files import each other in a circle, and madge agrees on those seven.
   closes only through `import()` rarely causes the error above.
 - Names that are computed at runtime and aliases that exist only in a bundler
   config are not found. Neither are imports inside `.vue` or `.svelte` files.
+- The script looks for `import` and `require` in the compiled code. A project that
+  still compiles to AMD, UMD or SystemJS would show every import as type-only.
 - We tried the page with up to 305 files. With several thousand, start with the
   `tsconfig.json` of one package. A single folder with hundreds of files stays
   crowded once you open it.

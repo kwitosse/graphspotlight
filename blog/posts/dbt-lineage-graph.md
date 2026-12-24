@@ -44,9 +44,11 @@ python3 -m venv .venv
 
 You should see `manifest.json` and `run_results.json` in the `target` folder.
 The first describes the project, the second what happened in the last run.
-Every command that runs something overwrites `run_results.json`, so `dbt run`
-followed by `dbt test` leaves you with the tests only. `dbt build` puts both in
-one file.
+`dbt build` puts models and tests in one file. Other commands overwrite
+`run_results.json`: after `dbt test` it holds only the tests, and after
+`dbt docs generate` it reports success even if the build before it failed. So
+always run the script from step 2 directly after `dbt build`. It stops if the
+file comes from another command.
 
 We used dbt Core 1.12.8, which writes manifest schema v12 and run results
 schema v6. According to
@@ -63,11 +65,12 @@ versions 1.8 to 2.0 all use manifest v12. These are the fields we rely on:
 
 `attached_node` is missing from the documentation page, but part of the v12
 schema. Tests you write as a SQL file have no such value, so the code falls back
-to their parents.
+to their parents. If such a test reads several models and fails, all of them are
+marked as failed.
 
 ## 2. Create the project and trim the files
 
-In a new, empty folder:
+In a new, empty folder next to your dbt project:
 
 ```sh
 npm init -y
@@ -146,11 +149,15 @@ trim('manifest.json', ({ nodes, sources, exposures, parent_map }) => ({
   exposures: pick(exposures),
   parent_map
 }))
-trim('run_results.json', ({ results }) => ({
-  results: results.map(({ unique_id, status, execution_time }) => {
-    return { unique_id, status, execution_time }
-  })
-}))
+trim('run_results.json', ({ args, results }) => {
+  if (args.which !== 'build')
+    throw new Error(`The last command was "dbt ${args.which}". Run dbt build.`)
+  return {
+    results: results.map(({ unique_id, status, execution_time }) => {
+      return { unique_id, status, execution_time }
+    })
+  }
+})
 ```
 
 ```sh
@@ -165,7 +172,7 @@ there, so treat the page as internal.
 A graph needs nodes and edges. Every source, seed, model, snapshot and exposure
 becomes a node, and every entry in `parent_map` an edge from parent to child.
 
-Tests would add more boxes than the models themselves, 27 of them in the sample.
+Tests would add more boxes than the models themselves, 27 of them in the demo.
 We leave them out and fold their result into the model they check:
 
 ```ts [src/lineage.ts]
@@ -396,7 +403,8 @@ export function App({ lineage, dark, start = '' }: AppProps) {
     setSelected(id)
     // On a phone, or with many models, move close enough to read the card.
     const zoom = view.current?.getViewport()?.zoom ?? 1
-    if (id && zoom < 0.7) view.current?.centerOnNode(id, { zoom: 0.8 })
+    if (!id) view.current?.fitToView(fit)
+    else if (zoom < 0.7) view.current?.centerOnNode(id, { zoom: 0.8 })
   }
 ```
 
@@ -531,8 +539,9 @@ aside {
 Run `npm run dev` and open the address it prints. You should see your project
 from left to right. Click a model: its lineage stays bright, the rest fades, and
 the panel shows both counts and the names downstream. In the unchanged sample,
-`stg_orders` has 1 upstream and 2 downstream. Click the background to clear the
-selection. With the keyboard, press Tab to enter the graph, move with the arrow
+`stg_orders` has 1 upstream and 2 downstream. Nothing there reads from `orders`
+yet, which is why we added exposures and models for the demo. Click the background to clear the
+selection and see everything again. With the keyboard, press Tab to enter the graph, move with the arrow
 keys and select with Enter.
 
 ## 6. Read a failed run

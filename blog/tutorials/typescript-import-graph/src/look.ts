@@ -1,6 +1,6 @@
 import type { GraphStyleRules } from '@graphspotlight/react'
 import { createAtlasTheme } from '@graphspotlight/renderer'
-import { foldersOf, type EdgeData, type NodeData } from './graph'
+import { byFrequency, foldersOf, type EdgeData, type NodeData } from './graph'
 
 const red = '#e5383b'
 const gray = '#8592a6'
@@ -32,10 +32,7 @@ export const looks = { light: createLook('light'), dark: createLook('dark') }
 /** Colors for the six largest areas, such as 'src/jsx/'. The rest is gray. */
 export function createColors(files: string[]) {
   const areaOf = (path: string) => foldersOf(path).slice(0, 2).join(' ')
-  const sizes = new Map<string, number>()
-  for (const file of files)
-    sizes.set(areaOf(file), (sizes.get(areaOf(file)) ?? 0) + 1)
-  const areas = [...sizes.keys()].sort((a, b) => sizes.get(b)! - sizes.get(a)!)
+  const areas = byFrequency(files.map(areaOf))
   return (path: string) => palette[areas.indexOf(areaOf(path))] ?? gray
 }
 

@@ -38,7 +38,8 @@ export function App({ lineage, dark, start = '' }: AppProps) {
     setSelected(id)
     // On a phone, or with many models, move close enough to read the card.
     const zoom = view.current?.getViewport()?.zoom ?? 1
-    if (id && zoom < 0.7) view.current?.centerOnNode(id, { zoom: 0.8 })
+    if (!id) view.current?.fitToView(fit)
+    else if (zoom < 0.7) view.current?.centerOnNode(id, { zoom: 0.8 })
   }
 
   const items = new Map(lineage.nodes.map(({ id, data }) => [id, data]))

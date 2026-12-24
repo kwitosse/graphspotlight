@@ -12,9 +12,7 @@ const { values } = parseArgs({
     check: { type: 'boolean', default: false }
   }
 })
-const packages = readPackages(values.root).filter(
-  (item) => !(values['skip-private'] && item.private)
-)
+const packages = readPackages(values.root, values['skip-private'])
 const diagram = await drawDiagram(packages)
 
 for (const theme of ['light', 'dark'] as const) {

@@ -27,18 +27,21 @@ const styleRules: GraphStyleRules<Service> = {
   ]
 }
 
-const toGraph = ({ services, calls }: State): RawGraph<Service> => ({
-  nodes: services.map((service) => ({
-    id: service.id,
-    label: service.id + (service.status === 'ok' ? '' : `\n${service.status}`),
-    data: service
-  })),
-  edges: calls.map(([source, target]) => ({
-    id: `${source}>${target}`,
-    source,
-    target
-  }))
-})
+function toGraph({ services, calls }: State): RawGraph<Service> {
+  const known = new Set(services.map(({ id }) => id))
+  const edges = calls
+    .filter((call) => call.every((id) => known.has(id)))
+    .map(([source, target]) => ({ id: `${source}>${target}`, source, target }))
+  return {
+    nodes: services.map(({ id, status, since }) => ({
+      id,
+      label: id + (status === 'ok' ? '' : `\n${status}`),
+      data: { id, status, since }
+    })),
+    // The Map keeps one edge if the same call is listed twice.
+    edges: [...new Map(edges.map((edge) => [edge.id, edge])).values()]
+  }
+}
 
 const time = (date: string | Date) => new Date(date).toLocaleTimeString()
 
