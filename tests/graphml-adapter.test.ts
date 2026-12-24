@@ -607,4 +607,18 @@ describe('GraphML scalar multigraph exchange', () => {
     ])
       expect(parseGraphMl(wrap(''), options as GraphMlOptions).ok).toBe(false)
   })
+  it('names the item and key that export rejects', () => {
+    const document = read(wrap('<node id="a"/>', key('flag', 'boolean')))
+    const issue = (node: GraphMlDocument['graph']['nodes'][number]) =>
+      serializeGraphMl({ ...document, graph: { nodes: [node] } }).issues[0]
+    expect(issue({ id: 'a', data: { flag: 'yes' } })).toMatchObject({
+      code: 'GRAPHML_VALUE',
+      itemId: 'a',
+      keyId: 'flag'
+    })
+    expect(issue({ id: 'a', label: 'A' })).toMatchObject({
+      code: 'GRAPHML_UNSUPPORTED',
+      itemId: 'a'
+    })
+  })
 })

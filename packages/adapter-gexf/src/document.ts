@@ -12,7 +12,14 @@ import type {
   GexfEdgeMetadata,
   GexfReport
 } from './types.js'
-import { fail, bytes, identifier, scalar, type Options } from './shared.js'
+import {
+  fail,
+  bytes,
+  identifier,
+  scalar,
+  within,
+  type Options
+} from './shared.js'
 const types = new Set([
   'string',
   'boolean',
@@ -161,7 +168,11 @@ export function normalizeDocument(
       type,
       ...(raw.defaultValue === undefined
         ? {}
-        : { defaultValue: scalar(reserveScalar(raw.defaultValue), type, opt) })
+        : {
+            defaultValue: within({ keyId: key }, () =>
+              scalar(reserveScalar(raw.defaultValue), type, opt)
+            )
+          })
     })
     attributes.push(definition)
     schema[domain].set(key, definition)
@@ -189,7 +200,9 @@ export function normalizeDocument(
         fail('GEXF_REFERENCE', 'Unknown/wrong-domain schema ID.', {
           keyId: key
         })
-      out[key] = scalar(reserveScalar(values[key]), definition.type, opt)
+      out[key] = within({ keyId: key }, () =>
+        scalar(reserveScalar(values[key]), definition.type, opt)
+      )
     }
     for (const definition of schema[domain].values())
       if (
@@ -219,7 +232,7 @@ export function normalizeDocument(
         ...(node.label === undefined
           ? {}
           : { label: normalizeToken(node.label) }),
-        data: copyValues(node.data, 'node')
+        data: within({ itemId: key }, () => copyValues(node.data, 'node'))
       })
     )
   }
@@ -281,7 +294,7 @@ export function normalizeDocument(
         ...(edge.label === undefined
           ? {}
           : { label: normalizeToken(edge.label) }),
-        data: copyValues(edge.data, 'edge')
+        data: within({ itemId: key }, () => copyValues(edge.data, 'edge'))
       })
     )
   }

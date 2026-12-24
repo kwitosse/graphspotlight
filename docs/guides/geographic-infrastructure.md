@@ -153,8 +153,8 @@ on its MapLibre instance and sets an explicit Mercator projection with
 `transformStyle`. It needs network access for the public style, tiles,
 sprites and fonts. The standalone copy recipes use a local style and run
 without a tile service. In your own app, set the MapLibre `style` to your
-provider URL or a local style object, declare Mercator in the style, and pass
-the map instance to GraphSpotlight.
+provider URL or a local style object and pass the map instance to
+GraphSpotlight. A style without a `projection` is drawn in Mercator.
 
 Source/provider/style/binding IDs in saved modes are opaque configuration IDs,
 not credentials or payload containers. Do not put credentials or customer data

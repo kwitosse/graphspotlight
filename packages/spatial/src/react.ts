@@ -77,7 +77,7 @@ export function SpatialGraphView<NodeData = unknown, EdgeData = unknown>(
     const source = createSpatialSceneSource(initial.graph, initial.binding)
     const renderer = createSpatialRenderer({
       container,
-      scene: source as SpatialSceneSource<unknown>,
+      scene: source,
       ...((initial.camera ?? initial.defaultCamera)
         ? { camera: initial.camera ?? initial.defaultCamera }
         : {}),

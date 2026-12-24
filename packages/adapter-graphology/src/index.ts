@@ -204,7 +204,13 @@ export function graphoraAttributesFromGraphology(
       continue
     }
     if (isGraphAttributeValue(value)) {
-      result[key] = value
+      // A plain assignment to "__proto__" would replace the prototype.
+      Object.defineProperty(result, key, {
+        value,
+        enumerable: true,
+        configurable: true,
+        writable: true
+      })
     }
   }
 
@@ -228,7 +234,11 @@ function defaultPosition(attributes: GraphologyAttributes): Point | null {
   return { x, y }
 }
 
-function isGraphAttributeValue(value: unknown): value is GraphAttributeValue {
+/** Same values the core store accepts; dates, class instances and cycles are not among them. */
+function isGraphAttributeValue(
+  value: unknown,
+  ancestors: readonly object[] = []
+): value is GraphAttributeValue {
   if (value === null) {
     return true
   }
@@ -239,14 +249,19 @@ function isGraphAttributeValue(value: unknown): value is GraphAttributeValue {
   ) {
     return Number.isFinite(value as number) || typeof value !== 'number'
   }
-  if (Array.isArray(value)) {
-    return value.every(isGraphAttributeValue)
-  }
-  if (typeof value === 'object') {
-    return Object.values(value as Record<string, unknown>).every(
-      isGraphAttributeValue
-    )
+  if (typeof value !== 'object' || ancestors.includes(value)) {
+    return false
   }
 
-  return false
+  const path = [...ancestors, value]
+  if (Array.isArray(value)) {
+    // Array.from turns the holes of a sparse array into undefined.
+    return Array.from(value).every((item) => isGraphAttributeValue(item, path))
+  }
+
+  const prototype: unknown = Object.getPrototypeOf(value)
+  return (
+    (prototype === Object.prototype || prototype === null) &&
+    Object.values(value).every((item) => isGraphAttributeValue(item, path))
+  )
 }

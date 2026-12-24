@@ -34,6 +34,15 @@ export function fail(
     Object.freeze({ code, message, severity: 'error', ...context })
   )
 }
+/** Name the item or key a failure belongs to, unless it already names one. */
+export function within<T>(context: Partial<GexfIssue>, work: () => T): T {
+  try {
+    return work()
+  } catch (error) {
+    if (!(error instanceof Failure)) throw error
+    throw new Failure(Object.freeze({ ...context, ...error.issue }))
+  }
+}
 export function options(input: GexfOptions = {}): Options {
   if (
     !input ||

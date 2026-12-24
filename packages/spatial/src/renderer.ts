@@ -81,7 +81,7 @@ export type SpatialWheelMode = 'always' | 'with-modifier'
 export interface SpatialRendererOptions {
   readonly container: HTMLElement
   /** A live scene source (recommended) or one immutable scene. */
-  readonly scene: SpatialSceneSource<unknown> | SpatialScene
+  readonly scene: SpatialSceneSource<never> | SpatialScene
   /** Initial camera. Without `target`/`distance` the first scene is fitted. */
   readonly camera?: Partial<SpatialCamera>
   /** Accessible name of the interactive surface. */
@@ -192,8 +192,8 @@ export interface SpatialRenderer {
 
 function isSource(
   value: SpatialRendererOptions['scene']
-): value is SpatialSceneSource<unknown> {
-  return typeof (value as SpatialSceneSource<unknown>).getScene === 'function'
+): value is SpatialSceneSource<never> {
+  return typeof (value as SpatialSceneSource<never>).getScene === 'function'
 }
 
 const ORBIT_STEP = (5 * Math.PI) / 180

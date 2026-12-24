@@ -12,7 +12,8 @@ import {
   identifier,
   valueText,
   fail,
-  failure
+  failure,
+  within
 } from './shared.js'
 import { normalizeDocument } from './document.js'
 import type {
@@ -290,7 +291,12 @@ export function parseGexf(
             ...(attrs.kind === undefined ? {} : { kind: attrs.kind }),
             ...(attrs.weight === undefined
               ? {}
-              : { weight: valueText(attrs.weight, 'double', opt) })
+              : {
+                  weight: within(
+                    attrs.id === undefined ? {} : { itemId: attrs.id },
+                    () => valueText(attrs.weight, 'double', opt)
+                  )
+                })
           }
         })
       } else if (name === 'attvalues') {
@@ -319,7 +325,9 @@ export function parseGexf(
           fail('GEXF_ID', 'Duplicate attribute value.', { keyId: id })
         if (++entries > opt.maxDataEntries)
           fail('GEXF_LIMIT', 'Data-entry budget exceeded.')
-        values[id] = valueText(required('value'), definition.type, opt)
+        values[id] = within({ keyId: id }, () =>
+          valueText(required('value'), definition.type, opt)
+        )
       }
       parent?.children.add(name)
       stack.push(frame)
@@ -349,6 +357,26 @@ export function parseGexf(
           fail('GEXF_VALUE', 'Count hint does not match actual items.')
       }
     }
+    // The parser reports no source positions, so name the enclosing item and key.
+    const located =
+      <Args extends unknown[]>(work: (...args: Args) => void) =>
+      (...args: Args) => {
+        let itemId: string | undefined, keyId: string | undefined
+        for (const { record, key } of stack) {
+          if (typeof record?.id === 'string') itemId = record.id
+          if (key) keyId = key.id
+        }
+        within(
+          {
+            ...(itemId === undefined ? {} : { itemId }),
+            ...(keyId === undefined ? {} : { keyId })
+          },
+          () => work(...args)
+        )
+      }
+    handler.startTag = located(handler.startTag)
+    handler.endTag = located(handler.endTag)
+    handler.text = located(handler.text)
     const parser = new SaxNamespaceParser(handler, {
       dtd: 'prohibit',
       incrementalText: true,

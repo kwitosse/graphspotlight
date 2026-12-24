@@ -512,4 +512,31 @@ describe('bounded static GEXF exchange', () => {
     expect(result.issues[0].message).toHaveLength(1024)
     expect(result.issuesTruncated).toBe(true)
   })
+  it('names the item and attribute of a rejected value', () => {
+    const issue = (nodes: string, edges = '', schema = '') =>
+      parseGexf(wrap(nodes, edges, schema)).issues[0]
+    const flag = definition('flag', 'boolean')
+    const value = '<attvalues><attvalue for="flag" value="maybe"/></attvalues>'
+    expect(
+      issue(`<node id="a"/><node id="b">${value}</node>`, '', flag)
+    ).toMatchObject({ code: 'GEXF_VALUE', itemId: 'b', keyId: 'flag' })
+    expect(issue('<node id="a"><parents/></node>')).toMatchObject({
+      code: 'GEXF_UNSUPPORTED',
+      itemId: 'a'
+    })
+    expect(
+      issue(nodes, '<edge id="e" source="a" target="b" weight="heavy"/>')
+    ).toMatchObject({ code: 'GEXF_VALUE', itemId: 'e' })
+    expect(
+      issue('', '', definition('n', 'long', 'node', '<default>x</default>'))
+    ).toMatchObject({ code: 'GEXF_VALUE', keyId: 'n' })
+
+    const document = read(wrap('<node id="a"/>', '', flag))
+    expect(
+      serializeGexf({
+        ...document,
+        graph: { nodes: [{ id: 'a', data: { flag: 'yes' } }] }
+      }).issues[0]
+    ).toMatchObject({ code: 'GEXF_VALUE', itemId: 'a', keyId: 'flag' })
+  })
 })

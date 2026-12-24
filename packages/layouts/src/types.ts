@@ -23,7 +23,7 @@ export interface GraphLayout<NodeData = unknown, EdgeData = unknown> {
    * the current arrangement. Omit it when options cannot be compared, for
    * example callbacks.
    */
-  readonly configurationKey?: string
+  readonly configurationKey?: string | undefined
   run(
     snapshot: LayoutInput<NodeData, EdgeData>,
     context?: LayoutRunContext
