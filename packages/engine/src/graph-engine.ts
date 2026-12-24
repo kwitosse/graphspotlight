@@ -6,7 +6,6 @@ import type {
   GraphEngineLayoutOptions,
   GraphEngineLayoutApplication,
   GraphEngineLayoutRun,
-  GraphEngineLayout,
   GraphEngineScopedLayoutOptions,
   GraphEngineLayoutHandle
 } from './engine-options.js'
@@ -138,7 +137,8 @@ import {
   invalidateLayoutGeometry,
   createLayoutGeometry,
   setLayoutGeometry,
-  applyLayoutResult
+  applyLayoutResult,
+  completeLayoutResult
 } from './engine-layout-artifacts.js'
 import {
   invalidateActiveLayoutsForGraphChange,
@@ -160,8 +160,9 @@ import type {
 } from './node-measurements.js'
 import type { CreateLayoutGeometryOptions } from './layout-geometry.js'
 import type {
+  CustomGraphLayout,
+  CustomLayoutResult,
   LayoutGeometrySnapshot,
-  LayoutResult,
   SimulationSource
 } from '@graphspotlight/layouts'
 import {
@@ -669,7 +670,7 @@ export class GraphEngine<
   }
 
   /** Replace the layout that `runLayout` uses. This does not start a run. */
-  setLayout(layout?: GraphEngineLayout<NodeData, EdgeData>): void {
+  setLayout(layout?: CustomGraphLayout<NodeData, EdgeData>): void {
     assertActive(this.state)
     this.state.layout = layout
   }
@@ -882,10 +883,14 @@ export class GraphEngine<
 
   /** Animate visible positions without publishing source changes on each frame. */
   animateLayoutResult(
-    result: LayoutResult,
+    result: CustomLayoutResult,
     options: GraphEngineLayoutAnimationOptions = {}
   ): GraphAnimationHandle {
-    return animateLayoutResult(this.state, result, options)
+    return animateLayoutResult(
+      this.state,
+      completeLayoutResult(this.state, result),
+      options
+    )
   }
 
   /** Animate camera focus/zoom, carrying the zoom range of a target from getFitViewport. */
@@ -935,10 +940,14 @@ export class GraphEngine<
   }
 
   applyLayoutResult(
-    result: LayoutResult,
+    result: CustomLayoutResult,
     options: Omit<GraphEngineLayoutOptions, 'measureNodes'> = {}
   ): GraphEngineLayoutApplication {
-    return applyLayoutResult(this.state, result, options)
+    return applyLayoutResult(
+      this.state,
+      completeLayoutResult(this.state, result),
+      options
+    )
   }
 
   async runLayout(
@@ -959,14 +968,14 @@ export class GraphEngine<
 
   /** Compute and hold a position-only presentation until explicit Apply/Discard. */
   startLayoutPreview(
-    layout: GraphEngineLayout<NodeData, EdgeData>,
+    layout: CustomGraphLayout<NodeData, EdgeData>,
     options: GraphEngineScopedLayoutOptions = {}
   ): GraphLayoutPreviewHandle {
     return startLayoutPreview(this.state, layout, options)
   }
 
   startLayout(
-    layout: GraphEngineLayout<NodeData, EdgeData>,
+    layout: CustomGraphLayout<NodeData, EdgeData>,
     options: GraphEngineScopedLayoutOptions = {}
   ): GraphEngineLayoutHandle {
     return startLayout(this.state, layout, options)

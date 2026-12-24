@@ -218,6 +218,9 @@ export type {
 
 export { isSameLayoutConfiguration } from './types.js'
 export type {
+  CustomGraphLayout,
+  CustomLayoutNodePosition,
+  CustomLayoutResult,
   LayoutArtifactRequest,
   LayoutArtifactUpdate,
   LayoutCapabilities,

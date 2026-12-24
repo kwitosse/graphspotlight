@@ -11,6 +11,7 @@ import type {
   InteractionStyleMode
 } from '@graphspotlight/renderer'
 import type {
+  CustomGraphLayout,
   GraphLayout,
   LayoutOutputRequest,
   LayoutNodePosition,
@@ -133,7 +134,7 @@ export interface GraphEngineOptions<NodeData = unknown, EdgeData = unknown> {
   graph?: RawGraph<NodeData, EdgeData>
   store?: GraphStore<NodeData, EdgeData>
   renderer?: GraphRenderer<NodeData, EdgeData>
-  layout?: GraphEngineLayout<NodeData, EdgeData>
+  layout?: CustomGraphLayout<NodeData, EdgeData>
   viewport?: ViewportState
   viewportConstraints?: ViewportConstraints
   displayDetail?: DisplayDetailOptions

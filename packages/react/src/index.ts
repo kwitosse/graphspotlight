@@ -117,7 +117,7 @@ import {
   type SelectionState,
   type SelectionStateInput
 } from '@graphspotlight/interactions'
-import type { GraphLayout } from '@graphspotlight/layouts'
+import type { CustomGraphLayout, GraphLayout } from '@graphspotlight/layouts'
 import {
   isSameLayoutConfiguration,
   layoutsPackageName
@@ -188,6 +188,7 @@ export type {
   GraphEngineFitOptions,
   GraphId,
   GraphImageExportOptions,
+  CustomGraphLayout,
   GraphLayout,
   GraphListItem,
   GraphStyleRules,
@@ -282,7 +283,10 @@ export interface GraphProps<
    * `layout={createForceLayout()}` is safe inline. Memoize layouts that take
    * callbacks: a new callback counts as a new layout and runs again.
    */
-  readonly layout?: GraphLayout<FromGraph<NodeData>, FromGraph<EdgeData>> | null
+  readonly layout?: CustomGraphLayout<
+    FromGraph<NodeData>,
+    FromGraph<EdgeData>
+  > | null
   readonly layoutOptions?: GraphEngineLayoutOptions
   /**
    * Brings the graph into view after a layout. Without a layout, it does so

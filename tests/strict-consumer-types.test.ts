@@ -58,6 +58,48 @@ describe('types in strict applications', () => {
     ).toEqual([])
   }, 60_000)
 
+  it('accepts custom layouts without keys and bounds, and keeps both for readers', () => {
+    expect(
+      diagnostics(
+        `import { createGraphEngine } from '@graphspotlight/engine'
+        import {
+          createGridLayout,
+          createInitialLayout,
+          type CustomGraphLayout,
+          type GraphLayout
+        } from '@graphspotlight/layouts'
+        import type { GraphProps } from '@graphspotlight/react'
+        interface Service { readonly rank: number }
+        const line: CustomGraphLayout<Service> = {
+          name: 'line',
+          run: async (input) => ({
+            positions: input.nodes.map(({ id, data }) => ({
+              id,
+              position: { x: data?.rank ?? 0, y: 0 }
+            }))
+          })
+        }
+        const engine = createGraphEngine<Service>({ layout: line })
+        engine.setLayout(createGridLayout())
+        engine.startLayout(line)
+        engine.applyLayoutResult({ positions: [] })
+        export const layouts: GraphProps<Service>['layout'][] = [
+          line,
+          createGridLayout(),
+          { name: 'inline', run: () => ({ positions: [] }) }
+        ]
+        const strict: GraphLayout = createInitialLayout()
+        const { positions, bounds } = await strict.run(engine.snapshot())
+        export const key: string = positions[0]!.key
+        export const width: number | undefined = bounds?.width
+        export const none: boolean = bounds === null
+        const run = await engine.runLayout()
+        export const applied: string | undefined = run?.result.positions[0]!.key`,
+        { exactOptionalPropertyTypes: true }
+      )
+    ).toEqual([])
+  }, 60_000)
+
   it('renders a spatial scene of typed node data', () => {
     expect(
       diagnostics(
