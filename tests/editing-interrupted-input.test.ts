@@ -1,0 +1,159 @@
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { Window } from 'happy-dom'
+import {
+  createGraphEngine,
+  installGraphExtension
+} from '@graphspotlight/engine'
+import {
+  CanvasGraphRenderer,
+  createViewport,
+  screenToWorld,
+  worldToScreen,
+  type CanvasGraphLayer,
+  type ScreenPoint
+} from '@graphspotlight/renderer'
+import {
+  createDiagramTools,
+  createEdgeEditing,
+  createEditHistory,
+  type EdgeEditingOptions
+} from '@graphspotlight/editing'
+
+const cleanups: (() => unknown)[] = []
+afterEach(async () => {
+  for (const cleanup of cleanups.splice(0).reverse()) await cleanup()
+})
+
+/** Both editors on a real DOM host, with the overlay painted on request. */
+function mount(options: Partial<EdgeEditingOptions> = {}) {
+  const window = new Window()
+  const { document } = window
+  const host = document.createElement('div')
+  host.tabIndex = 0
+  document.body.append(host)
+  host.getBoundingClientRect = () => new window.DOMRect(0, 0, 600, 400)
+  const renderer = new CanvasGraphRenderer()
+  const pick = vi.spyOn(renderer, 'pick')
+  const addLayer = vi.spyOn(renderer, 'addLayer')
+  const viewport = createViewport({ width: 600, height: 400 })
+  const engine = createGraphEngine({
+    renderer,
+    viewport,
+    theme: { node: { shape: 'square', radius: 30 } },
+    graph: {
+      nodes: [
+        {
+          id: 'a',
+          label: 'A',
+          position: { x: -150, y: 0 },
+          attributes: { ports: [{ id: 'out', side: 'right' }] }
+        },
+        {
+          id: 'b',
+          position: { x: 150, y: 0 },
+          attributes: { ports: [{ id: 'in', side: 'left' }] }
+        }
+      ],
+      edges: [{ id: 'ab', source: 'a', target: 'b' }]
+    }
+  })
+  const history = createEditHistory(engine.store)
+  const container = host as unknown as HTMLElement
+  const edits: unknown[] = []
+  const cancels: unknown[] = []
+  const shared = {
+    renderer,
+    container,
+    history,
+    onEdit: (event: { kind: string }) => edits.push(event.kind),
+    onCancel: (event: { reason: string }) => cancels.push(event.reason)
+  }
+  const editing = createEdgeEditing({ ...shared, ...options })
+  const tools = createDiagramTools(shared)
+  installGraphExtension(engine, editing)
+  installGraphExtension(engine, tools)
+  const context = new Proxy(
+    {},
+    { get: () => () => undefined, set: () => true }
+  ) as never
+  const paint = () => {
+    engine.pick({ x: 0, y: 0 })
+    const snapshot = pick.mock.lastCall![1]!
+    for (const [layer] of addLayer.mock.calls)
+      (layer as CanvasGraphLayer).draw(context, {
+        snapshot,
+        viewport,
+        worldToScreen: (point) => worldToScreen(viewport, point),
+        screenToWorld: (point) => screenToWorld(viewport, point),
+        invalidate() {}
+      })
+  }
+  const fire = (
+    type: string,
+    at: ScreenPoint,
+    init: Record<string, unknown> = {},
+    target: { dispatchEvent(event: never): boolean } = host
+  ) => {
+    const event = new window.PointerEvent(type, {
+      bubbles: true,
+      cancelable: true,
+      pointerId: 1,
+      pointerType: 'mouse',
+      isPrimary: true,
+      button: 0,
+      buttons: type === 'pointerup' ? 0 : 1,
+      clientX: at.x,
+      clientY: at.y,
+      ...init
+    })
+    target.dispatchEvent(event as never)
+    return event
+  }
+  const port = (id: string) =>
+    editing.getPortHandles().find((item) => item.portId === id)!.point
+  paint()
+  cleanups.push(async () => {
+    engine.destroy()
+    history.dispose()
+    await window.happyDOM.close()
+  })
+  return {
+    window,
+    document,
+    host,
+    container,
+    engine,
+    history,
+    editing,
+    tools,
+    edits,
+    cancels,
+    paint,
+    fire,
+    port
+  }
+}
+
+describe('editing gestures that end early', () => {
+  it('cancels a resize when the graph is replaced, instead of editing unrecorded', () => {
+    const { engine, tools, history, paint, fire, edits, cancels } = mount()
+    engine.setInteractionState({
+      ...engine.getInteractionState(),
+      selectedNodeIds: ['a']
+    })
+    paint()
+    const at = tools.getHandles().find(({ kind }) => kind === 'resize')!.point
+    fire('pointerdown', at)
+    fire('pointermove', { x: at.x + 10, y: at.y + 10 })
+    engine.loadGraph({ nodes: [{ id: 'a', position: { x: -150, y: 0 } }] })
+    fire('pointermove', { x: at.x + 40, y: at.y + 40 })
+    fire('pointerup', { x: at.x + 40, y: at.y + 40 })
+    expect(engine.store.getNode('a')?.attributes).toEqual({})
+    expect(cancels).toEqual(['source-change'])
+    expect(edits).toEqual([])
+    expect(history.getState()).toMatchObject({
+      canUndo: false,
+      recording: false
+    })
+  })
+})

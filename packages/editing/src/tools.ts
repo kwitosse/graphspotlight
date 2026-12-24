@@ -929,6 +929,9 @@ export function createDiagramTools<N = unknown, E = unknown>(
           activeEngine.store.getNode(rectangle.source.id) !== rectangle.source
         )
           finish(false, 'source-change')
+        // Replacing the graph drops the open history step of this gesture.
+        else if (gesture && !history?.getState().recording)
+          finish(false, 'source-change')
       })
       scope.onCleanup(() => {
         unregisterResize()
