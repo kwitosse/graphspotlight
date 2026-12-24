@@ -95,8 +95,8 @@ interface EdgeTooltipEvent<EdgeData = unknown> extends TooltipEventBase {
 interface ExplorationHost<NodeData = unknown, EdgeData = unknown> {
     snapshot(): GraphSnapshot<NodeData, EdgeData>;
     getViewState(): {
-        readonly status: 'current';
         readonly snapshot: GraphSnapshot<NodeData, EdgeData>;
+        readonly status: 'current';
     } | {
         readonly status: 'stale';
     };
@@ -135,11 +135,11 @@ interface FitNodeInput {
 
 // FocusTarget
 type FocusTarget = {
-    readonly type: 'edge';
     readonly edgeId: GraphId;
+    readonly type: 'edge';
 } | {
-    readonly type: 'node';
     readonly nodeId: GraphId;
+    readonly type: 'node';
 } | null;
 
 // GraphAnnotationEditorOptions
@@ -167,13 +167,13 @@ interface GraphDomInputHandle<N = unknown, E = unknown> {
     (): void;
     readonly controller: GraphInputController;
     syncTouchAction(): void;
-    updateGraph(graph: RawGraph<N, E>, policy?: GraphSourceUpdatePolicy): GraphSourceUpdateResult;
+    updateGraph(graph: RawGraphInput<N, E>, policy?: GraphSourceUpdatePolicy): GraphSourceUpdateResult;
 }
 
 // GraphDomInputOptions
 interface GraphDomInputOptions<N = unknown, E = unknown> extends GraphInputControllerOptions<N, E>, GraphHoverEffectOptions<N, E> {
     readonly focusOnPointerDown?: boolean;
-    readonly initialGraph?: RawGraph<N, E>;
+    readonly initialGraph?: RawGraphInput<N, E>;
     readonly preparePreservedGraph?: GraphSourceUpdateOptions<N, E>['preparePreservedGraph'];
     readonly onDeferredGraphUpdateError?: (error: unknown) => void;
     readonly onContextMenu?: (event: GraphContextMenuEvent<N, E> & {
@@ -208,12 +208,12 @@ interface GraphExplorationOptions<NodeData = unknown, EdgeData = unknown> extend
     readonly singleSelection?: boolean;
 }
 
-// GraphHoverEffectHooks
+// GraphHoverEffectHooks @deprecated
 interface GraphHoverEffectHooks<N = unknown, E = unknown> {
     readonly onTooltip?: (item: GraphTooltipItem<N, E> | null) => void;
 }
 
-// GraphHoverEffectHost
+// GraphHoverEffectHost @deprecated
 interface GraphHoverEffectHost<N = unknown, E = unknown> {
     getViewport(): ViewportState;
     getInteractionState(): InteractionRenderState;
@@ -225,7 +225,7 @@ interface GraphHoverEffectHost<N = unknown, E = unknown> {
     }) => void): () => void;
 }
 
-// GraphHoverEffectOptions
+// GraphHoverEffectOptions @deprecated
 interface GraphHoverEffectOptions<N = unknown, E = unknown> {
     readonly cursorFeedback?: boolean;
     readonly highlightNeighbors?: NeighborhoodHighlightMode | boolean;
@@ -233,7 +233,7 @@ interface GraphHoverEffectOptions<N = unknown, E = unknown> {
     readonly tooltip?: GraphTooltipContent<N, E> | boolean;
 }
 
-// GraphHoverEffects
+// GraphHoverEffects @deprecated
 interface GraphHoverEffects<N = unknown, E = unknown> {
     hover(pick: PickResult<N, E> | null): void;
     pan(active: boolean): void;
@@ -248,18 +248,18 @@ interface GraphInputController {
     pointerUp(input: GraphPointerInput): boolean;
     pointerCancel(pointerId?: number, reason?: 'graph-updated' | 'lost-pointer-capture' | 'pointer-cancel'): void;
     deferGraphUpdate(changed: {
-        readonly node: (id: GraphId) => boolean;
         readonly edge: (id: GraphId) => boolean;
-        readonly nodeRemoved?: (id: GraphId) => boolean;
         readonly edgeRemoved?: (id: GraphId) => boolean;
+        readonly node: (id: GraphId) => boolean;
+        readonly nodeRemoved?: (id: GraphId) => boolean;
     }): readonly GraphId[] | null;
     cancelGesture(reason?: string): boolean;
     pointerLeave(): void;
     wheel(point: Readonly<Point>, deltaY: number, pinch?: boolean, units?: {
-        readonly mode: number;
-        readonly pageHeight: number;
         readonly deltaX?: number;
         readonly metaKey?: boolean;
+        readonly mode: number;
+        readonly pageHeight: number;
     }): boolean;
     doubleClick(point: Readonly<Point>, shift?: boolean, nativeEvent?: MouseEvent): boolean;
     dispose(options?: {
@@ -273,8 +273,8 @@ interface GraphInputControllerOptions<N = unknown, E = unknown> {
     readonly onCapture?: (pointerId: number, captured: boolean) => void;
     readonly onClick?: (pick: PickResult<N, E> | null, input: GraphPointerInput) => void;
     readonly onSelectionChange?: (selection: {
-        readonly selectedNodeIds: readonly GraphId[];
         readonly selectedEdgeIds: readonly GraphId[];
+        readonly selectedNodeIds: readonly GraphId[];
     }, proposal?: GraphRegionProposal) => void;
     readonly selectionControlled?: (() => boolean) | boolean;
     readonly onRegionChange?: (event: GraphRegionEvent) => void;
@@ -306,6 +306,7 @@ interface GraphInputDragEvent<N = unknown> {
     readonly previousPosition: Readonly<Point> | null;
     readonly input: GraphPointerInput;
     readonly group?: GraphNodeDragGroupState;
+    readonly cancelReason?: string;
 }
 
 // GraphInputDragLifecycleEvent
@@ -416,8 +417,8 @@ interface GraphItemListHandle<NodeData = unknown, EdgeData = unknown> {
 // GraphItemListHost
 type GraphItemListHost<NodeData = unknown, EdgeData = unknown> = GraphInputHost<NodeData, EdgeData> & ExplorationHost<NodeData, EdgeData> & {
     onAnyLifecycle(handler: (event: {
-        readonly type: string;
         readonly reasons?: readonly string[];
+        readonly type: string;
     }) => void): () => void;
 };
 
@@ -436,13 +437,13 @@ type GraphKeyboardCommand = 'clearFocus' | 'clearHighlight' | 'clearSelection' |
 
 // GraphListItem
 type GraphListItem<NodeData = unknown, EdgeData = unknown> = {
-    readonly type: 'edge';
     readonly edge: GraphEdge<EdgeData>;
     readonly source: GraphNode<NodeData> | undefined;
     readonly target: GraphNode<NodeData> | undefined;
+    readonly type: 'edge';
 } | {
-    readonly type: 'node';
     readonly node: GraphNode<NodeData>;
+    readonly type: 'node';
 };
 
 // GraphNodeClickEvent
@@ -470,6 +471,7 @@ interface GraphNodeDragEvent<N = unknown> extends GraphPointerEventBase {
     readonly position: Point;
     readonly previousPosition: Point | null;
     readonly group?: GraphInputDragEvent<N>['group'];
+    readonly cancelReason?: string;
 }
 
 // GraphPointerEventBase
@@ -564,33 +566,33 @@ interface GraphSearchResult {
     readonly label: string;
 }
 
-// GraphSourceUpdateHost @internal
+// GraphSourceUpdateHost @internal @deprecated
 interface GraphSourceUpdateHost<N = unknown, E = unknown> {
     snapshot(): GraphSnapshot<N, E>;
-    loadGraph(graph: RawGraph<N, E>): unknown;
-    loadGraphForInput?(graph: RawGraph<N, E>): unknown;
+    loadGraph(graph: RawGraphInput<N, E>): unknown;
+    loadGraphForInput?(graph: RawGraphInput<N, E>): unknown;
     on?: GraphEventTarget<N, E>['on'];
     getInteractionState(): InteractionRenderState;
 }
 
-// GraphSourceUpdateOptions @internal
+// GraphSourceUpdateOptions @internal @deprecated
 interface GraphSourceUpdateOptions<N = unknown, E = unknown> {
-    readonly initialGraph?: RawGraph<N, E>;
-    readonly isCurrent?: (graph: RawGraph<N, E>) => boolean;
-    readonly preparePreservedGraph?: (graph: RawGraph<N, E>, snapshot: GraphSnapshot<N, E>) => RawGraph<N, E>;
-    readonly onPublished?: (graph: RawGraph<N, E>) => void;
+    readonly initialGraph?: RawGraphInput<N, E>;
+    readonly isCurrent?: (graph: RawGraphInput<N, E>) => boolean;
+    readonly preparePreservedGraph?: (graph: RawGraphInput<N, E>, snapshot: GraphSnapshot<N, E>) => RawGraphInput<N, E>;
+    readonly onPublished?: (graph: RawGraphInput<N, E>) => void;
     readonly onDeferredError?: (error: unknown) => void;
 }
 
 // GraphSourceUpdatePolicy
 type GraphSourceUpdatePolicy = 'preserve' | 'replace';
 
-// GraphSourceUpdateResult
+// GraphSourceUpdateResult @deprecated
 type GraphSourceUpdateResult = 'applied' | 'deferred' | 'disposed' | 'unchanged' | 'unsupported-host';
 
-// GraphSourceUpdates @internal
+// GraphSourceUpdates @internal @deprecated
 interface GraphSourceUpdates<N = unknown, E = unknown> {
-    updateGraph(graph: RawGraph<N, E>, policy?: GraphSourceUpdatePolicy): GraphSourceUpdateResult;
+    updateGraph(graph: RawGraphInput<N, E>, policy?: GraphSourceUpdatePolicy): GraphSourceUpdateResult;
     captureReleased(): void;
     discardPending(): void;
     dispose(): void;
@@ -640,13 +642,13 @@ interface HoverStateUpdate {
 
 // HoverTarget
 type HoverTarget = {
-    readonly type: 'edge';
     readonly edgeId: GraphId;
     readonly label?: LabelHit;
+    readonly type: 'edge';
 } | {
-    readonly type: 'node';
-    readonly nodeId: GraphId;
     readonly label?: LabelHit;
+    readonly nodeId: GraphId;
+    readonly type: 'node';
 } | null;
 
 // KeyboardInput
@@ -923,11 +925,11 @@ interface SelectionStateUpdate {
 
 // SelectionTarget
 type SelectionTarget = {
-    readonly type: 'edge';
     readonly edgeId: GraphId;
+    readonly type: 'edge';
 } | {
-    readonly type: 'node';
     readonly nodeId: GraphId;
+    readonly type: 'node';
 };
 
 // TooltipEventBase
@@ -977,10 +979,10 @@ function attachGraphAnnotationEditor(container: HTMLElement, registry: GraphAnno
 
 // attachGraphCompanion
 function attachGraphCompanion(container: HTMLElement, controller: GraphExploration, options?: {
-    readonly label?: string;
-    readonly searchLabel?: string;
-    readonly pageSize?: number;
     readonly compact?: boolean;
+    readonly label?: string;
+    readonly pageSize?: number;
+    readonly searchLabel?: string;
 }): () => void;
 
 // attachGraphInput
@@ -1025,7 +1027,7 @@ function createFocusState(target?: FocusTarget): FocusTarget;
 // createGraphExploration
 function createGraphExploration<NodeData, EdgeData>(host: ExplorationHost<NodeData, EdgeData>, options?: GraphExplorationOptions<NodeData, EdgeData>): GraphExploration;
 
-// createGraphHoverEffects
+// createGraphHoverEffects @deprecated
 function createGraphHoverEffects<N, E>(surface: HTMLElement, host: GraphHoverEffectHost<N, E>, options: () => GraphHoverEffectOptions<N, E>, hooks?: GraphHoverEffectHooks<N, E>): GraphHoverEffects<N, E>;
 
 // createGraphInputController
@@ -1041,7 +1043,7 @@ function createGraphInputEvents<N, E>(host: {
 // createGraphRegionOverlay
 function createGraphRegionOverlay(surface: HTMLElement): GraphRegionOverlay;
 
-// createGraphSourceUpdates @internal
+// createGraphSourceUpdates @internal @deprecated
 function createGraphSourceUpdates<N, E>(host: GraphSourceUpdateHost<N, E>, input: Pick<GraphInputController, 'deferGraphUpdate' | 'pointerCancel'>, options?: GraphSourceUpdateOptions<N, E>): GraphSourceUpdates<N, E>;
 
 // createHighlightState
@@ -1086,10 +1088,10 @@ function focusViewportOnNode(viewport: ViewportState, input: FitNodeInput, optio
 // focusViewportOnNodes
 function focusViewportOnNodes(viewport: ViewportState, nodes: readonly FitNodeInput[], options?: FitBoundsOptions): ViewportControlUpdate;
 
-// handleGraphPointerDown @internal
+// handleGraphPointerDown @internal @deprecated
 function handleGraphPointerDown(surface: HTMLElement, controller: Pick<GraphInputController, 'pointerDown'>, input: GraphPointerInput, preventDefault: () => void, focusOnPointerDown?: boolean): void;
 
-// handleGraphWheel
+// handleGraphWheel @deprecated
 function handleGraphWheel(surface: HTMLElement, controller: Pick<GraphInputController, 'wheel'>, event: WheelEvent): void;
 
 // highlightExplicitTargets
@@ -1104,16 +1106,16 @@ function highlightToInteractionRenderState(highlight: HighlightState, interactio
 // hoverTargetFromPick
 function hoverTargetFromPick(pick: PickResult | null | undefined): HoverTarget;
 
-// interactionsPackageDependencies @internal
+// interactionsPackageDependencies @internal @deprecated
 const interactionsPackageDependencies: readonly [
     "@graphspotlight/core",
     "@graphspotlight/renderer"
 ];
 
-// interactionsPackageInfo @internal
+// interactionsPackageInfo @internal @deprecated
 const interactionsPackageInfo: PackageInfo;
 
-// interactionsPackageName @internal
+// interactionsPackageName @internal @deprecated
 const interactionsPackageName = "@graphspotlight/interactions";
 
 // isClickWithinDragThreshold
@@ -1125,7 +1127,7 @@ function isGraphGestureEscape(event: KeyboardEvent): boolean;
 // isGraphInputTarget
 function isGraphInputTarget(surface: HTMLElement, target: EventTarget | null): boolean;
 
-// isGraphKeyTarget @internal
+// isGraphKeyTarget @internal @deprecated
 function isGraphKeyTarget(surface: HTMLElement, target: EventTarget | null): boolean;
 
 // isGraphWheelTarget
@@ -1161,7 +1163,7 @@ function resolveGraphInputPolicy(interactive: GraphInputPolicy | boolean | undef
 // resolveRegionSelectionPolicy
 function resolveRegionSelectionPolicy(input?: RegionSelectionPolicy): ResolvedRegionSelectionPolicy;
 
-// sameLabelHit @internal
+// sameLabelHit @internal @deprecated
 function sameLabelHit(a: LabelHit | undefined, b: LabelHit | undefined): boolean;
 
 // searchGraph
@@ -1191,7 +1193,7 @@ function toggleSelection(state: SelectionState, target: SelectionTarget): Select
 // tooltipEventFromPick
 function tooltipEventFromPick<NodeData = unknown, EdgeData = unknown>(pick: PickResult<NodeData, EdgeData> | null | undefined, viewport: ViewportState, options?: TooltipOptions): GraphTooltipEvent<NodeData, EdgeData> | null;
 
-// updateHover @internal
+// updateHover @internal @deprecated
 function updateHover(state: HoverState, target: HoverTarget): HoverStateUpdate;
 
 // updateHoverFromPick

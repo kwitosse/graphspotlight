@@ -1,30 +1,32 @@
 import { describe, expect, it } from 'vitest'
 import {
+  createViewport,
+  DEFAULT_RENDER_THEME,
+  freezeRenderSnapshot,
+  mergeInteractionRenderState,
+  resolveEdgeGeometries,
+  resolveLabelStyle,
+  type RenderEdge,
+  type RenderLabel,
+  type RenderNode
+} from '@graphspotlight/renderer'
+import {
   addIncidentEdges,
   areFewChanges,
   createEdgeShaper,
-  createViewport,
-  DEFAULT_RENDER_THEME,
   edgeEndPlaces,
-  freezeRenderSnapshot,
   isZoomDependentEdge,
-  mergeInteractionRenderState,
   prepareEdge,
   prepareLabel,
   prepareNode,
   raiseRecords,
   recordChanges,
+  type RecordChanges,
   recordPlaces,
   rememberLabelTokens,
   replaceRecords,
-  resolveEdgeGeometries,
-  resolveLabelStyle,
-  sameNodeBody,
-  type RecordChanges,
-  type RenderEdge,
-  type RenderLabel,
-  type RenderNode
-} from '@graphspotlight/renderer'
+  sameNodeBody
+} from '@graphspotlight/renderer/internal'
 
 const node = (key: string, x: number, radius = 10): RenderNode => ({
   id: key,

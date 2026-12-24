@@ -16,7 +16,9 @@ import {
   type ResolvedTheme,
   type ResolvedInteractionStyleSet,
   type RenderLabel,
-  resolveLabelStyle,
+  resolveLabelStyle
+} from '@graphspotlight/renderer'
+import {
   addIncidentEdges,
   areFewChanges,
   edgeEndPlaces,
@@ -25,10 +27,10 @@ import {
   prepareNode,
   raiseRecords,
   recordChanges,
+  type RecordChanges,
   recordPlaces,
-  replaceRecords,
-  type RecordChanges
-} from '@graphspotlight/renderer'
+  replaceRecords
+} from '@graphspotlight/renderer/internal'
 import { currentLayoutArtifacts } from './engine-layout-artifacts.js'
 import { getEvaluatedStyles } from './engine-rendering.js'
 import { isSourceOnlyView, type GraphViewSnapshot } from './view.js'

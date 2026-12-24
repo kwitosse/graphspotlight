@@ -721,6 +721,26 @@ describe('Vue graph recovery and menus', () => {
     expect(mounted.ready).toHaveBeenCalledOnce()
   })
 
+  it('logs rejected data without an error listener and keeps the last valid view', async () => {
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const viewFilters = [
+      { id: 'none', kind: 'node-filter' as const, predicate: () => false }
+    ]
+    const mounted = mountGraph({ viewFilters })
+    await flush()
+    mounted.props.value = {
+      ...mounted.props.value,
+      viewFilters: [...viewFilters],
+      graph: { nodes: [{ id: 'a' }, { id: 'a' }] }
+    }
+    await flush()
+    expect(logged).toHaveBeenCalledOnce()
+    const engine = mounted.api().getEngine()!
+    expect(engine.snapshot().nodes).toHaveLength(baseGraph.nodes.length)
+    expect(engine.viewSnapshot().nodes).toHaveLength(0)
+    logged.mockRestore()
+  })
+
   it('finishes or yields an interrupted layout without an error', async () => {
     const onError = vi.fn()
     const nodes = ['a', 'b'].map((id) => ({ id }))

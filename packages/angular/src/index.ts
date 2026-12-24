@@ -20,20 +20,20 @@ import {
   viewChild,
   type OutputEmitterRef
 } from '@angular/core'
-import type { GraphEvent, GraphId, RawGraph } from '@graphspotlight/core'
 import {
-  awaitsFirstLayout,
-  centerGraphOnNode,
+  validateRawGraph,
+  type GraphEvent,
+  type GraphId,
+  type RawGraphInput
+} from '@graphspotlight/core'
+import {
+  createNewNodeFollower,
+  type GraphNewNodeFollower,
   createGraphEngine,
   createGraphPositionMemory,
-  createGraphStructure,
-  createNewNodeFollower,
-  finishLayout,
   frameInitialGraph,
-  getGraphLayers,
   startInitialLayout,
-  updateGraphPresentation,
-  updateGraphViewport,
+  createGraphStructure,
   type GraphCenterOptions,
   type GraphCollapseChange,
   type GraphEdgeAnchorResolver,
@@ -42,13 +42,20 @@ import {
   type GraphEngineLayoutOptions,
   type GraphFollowNewNodesOptions,
   type GraphGroupBackgroundOptions,
-  type GraphNewNodeFollower,
-  type GraphPresentation,
   type GraphStyleRules,
   type GraphTreeTraversal,
   type GraphViewFilter,
   type GraphViewGroup
 } from '@graphspotlight/engine'
+import {
+  awaitsFirstLayout,
+  centerGraphOnNode,
+  finishLayout,
+  getGraphLayers,
+  updateGraphPresentation,
+  updateGraphViewport,
+  type GraphPresentation
+} from '@graphspotlight/engine/internal'
 import {
   attachGraphInput,
   attachGraphItemList,
@@ -67,13 +74,13 @@ import {
   type GraphDomInputHandle,
   type GraphItemListHandle,
   type GraphItemListOptions,
-  type GraphHoverEffectOptions,
   type GraphInputPolicy,
   type HighlightStateInput,
   type HoverTarget,
   type SelectionState,
   type SelectionStateInput
 } from '@graphspotlight/interactions'
+import { type GraphHoverEffectOptions } from '@graphspotlight/interactions/internal'
 import type { CustomGraphLayout } from '@graphspotlight/layouts'
 import { isSameLayoutConfiguration } from '@graphspotlight/layouts/runtime'
 import {
@@ -93,7 +100,7 @@ import {
 import { GRAPH_ENGINE, graphHosts } from './host.js'
 
 // Types that the inputs use, so that an app needs no second import.
-export type { GraphId, RawGraph } from '@graphspotlight/core'
+export type { GraphId, RawGraph, RawGraphInput } from '@graphspotlight/core'
 export type {
   GraphCenterOptions,
   GraphEngineFitOptions,
@@ -191,7 +198,7 @@ export class GraphComponent {
   // The component is not generic. `any` lets an app pass values that are typed
   // with its own records, such as `GraphStyleRules<Service>`.
   /* eslint-disable @typescript-eslint/no-explicit-any */
-  readonly graph = input.required<RawGraph<any, any>>()
+  readonly graph = input.required<RawGraphInput<any, any>>()
   /**
    * What a new `graph` object does. `relayout` arranges and frames the graph
    * again. `preserve` keeps the camera, the selection and all known positions,
@@ -373,7 +380,7 @@ export class GraphComponent {
   /** Without the item list, the menu keys need a tab stop of their own. */
   protected readonly menuListeners = countListeners(this.contextMenu)
   /** The `graph` input that was handled last. A drag can delay showing it. */
-  private appliedGraph: RawGraph | undefined
+  private appliedGraph: RawGraphInput | undefined
   private applied: GraphPresentation = {}
   // What these inputs were when the engine took them over.
   private appliedTheme: RenderThemeInput | undefined
@@ -702,7 +709,7 @@ export class GraphComponent {
     return this.graphUpdatePolicy() === 'preserve'
   }
 
-  private awaitsLayout(graph: RawGraph): boolean {
+  private awaitsLayout(graph: RawGraphInput): boolean {
     const createLayout = this.createLayout()
     return (
       (createLayout === undefined ? this.ownLayout() : createLayout) !== null &&
@@ -892,7 +899,9 @@ export class GraphComponent {
     try {
       if (this.appliedGraph !== graph) {
         if (this.applied.viewFilters !== this.presentation().viewFilters) {
-          // Never run the old filters on the new graph, or the reverse.
+          // Never run the old filters on the new graph, or the reverse. Data that is
+          // rejected here keeps both the old graph and its filters.
+          validateRawGraph(graph)
           engine.setViewFilters([])
           this.applied = { ...this.applied, viewFilters: undefined }
         }

@@ -34,7 +34,7 @@ export type {
   GraphNodeDragEvent
 } from '@graphspotlight/interactions'
 // Types that the props use, so that an app needs no second import.
-export type { GraphId, RawGraph } from '@graphspotlight/core'
+export type { GraphId, RawGraph, RawGraphInput } from '@graphspotlight/core'
 export type {
   GraphCenterOptions,
   GraphEngineFitOptions,

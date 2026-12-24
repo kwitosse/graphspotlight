@@ -4,13 +4,13 @@ import {
   CanvasGraphRenderer,
   createViewport,
   GRAPHORA_STYLE_ATTRIBUTE,
-  recordChanges,
   resolveRenderLabelLayouts,
   type GraphRenderer,
   type InteractionRenderStateInput,
   type RenderLabelLayoutOptions,
   type RenderSnapshot
 } from '@graphspotlight/renderer'
+import { recordChanges } from '@graphspotlight/renderer/internal'
 import {
   createColorResolver,
   NODE_INSTANCE_FLOATS

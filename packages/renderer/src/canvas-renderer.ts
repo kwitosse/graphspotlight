@@ -156,16 +156,24 @@ export class SlimCanvasGraphRenderer<
   NodeData = unknown,
   EdgeData = unknown
 > implements GraphRenderer<NodeData, EdgeData> {
+  /** @internal */
   protected container: HTMLElement | null = null
+  /** @internal */
   protected canvas: HTMLCanvasElement | null = null
   private context: CanvasRenderingContext2D | null = null
   private labelMetrics: CanvasLabelMetricsCache | null = null
+  /** @internal */
   protected size: ViewportSize = DEFAULT_SIZE
   private readonly pixelRatio: (() => number) | undefined
   private canvasPixelRatio: number | null = null
-  /** The next frame resizes the bitmap. Doing it earlier would blank it. */
+  /**
+   * The next frame resizes the bitmap. Doing it earlier would blank it.
+   *
+   * @internal
+   */
   protected resizePending = false
   private stopObservingPixelRatio: (() => void) | null = null
+  /** @internal */
   protected readonly labelOptions: ResolvedAutomaticLabelOptions
   private labelRetry: ReturnType<typeof setTimeout> | null = null
   private retryingLabels = false
@@ -178,12 +186,21 @@ export class SlimCanvasGraphRenderer<
       snapshot: RenderSnapshot<NodeData, EdgeData>
     }
   >()
-  /** Null while crossing jumps are off or not part of this renderer. */
+  /**
+   * Null while crossing jumps are off or not part of this renderer.
+   *
+   * @internal
+   */
   protected crossingOptions: ResolvedEdgeCrossingOptions | null = null
+  /** @internal */
   protected crossingReport: EdgeCrossingReport | null = null
+  /** @internal */
   protected edgeFlow: EdgeFlowRuntime | null = null
+  /** @internal */
   protected styleTransitions: StyleTransitionRuntime | null = null
+  /** @internal */
   protected presentationEnvironment: PresentationEnvironment | null = null
+  /** @internal */
   protected presentationFrame: {
     flow?: GraphRendererFrameCapability
     styles?: GraphRendererFrameCapability
@@ -194,6 +211,7 @@ export class SlimCanvasGraphRenderer<
   /** What the canvas shows, or fades to, until the next paint or resize. */
   private shownSnapshot: RenderSnapshot<NodeData, EdgeData> | null = null
   private readonly cameraScene = new CameraScene<NodeData, EdgeData>()
+  /** @internal */
   protected lastNativePaint: {
     snapshot: RenderSnapshot<NodeData, EdgeData>
     /** Resolved on demand when the frame moved the shapes of an earlier one. */
@@ -208,20 +226,25 @@ export class SlimCanvasGraphRenderer<
   get frame(): GraphRendererFrameCapability | undefined {
     return undefined
   }
+  /** @internal */
   protected lastSnapshot: RenderSnapshot<NodeData, EdgeData> | null = null
+  /** @internal */
   protected cachedScene: {
     readonly snapshot: RenderSnapshot<NodeData, EdgeData>
     readonly scene: SpatialScene
     readonly crossingPolicy: ResolvedEdgeCrossingOptions | null
   } | null = null
   private labelPlacements: LabelPlacementReport | null = null
+  /** @internal */
   protected lastAssetFallbacks: readonly GraphImageAssetFallback[] =
     Object.freeze([])
+  /** @internal */
   protected resolvedLabels: {
     readonly snapshot: RenderSnapshot<NodeData, EdgeData>
     readonly labels: readonly PositionedRenderLabel[]
     readonly crossingPolicy: ResolvedEdgeCrossingOptions | null
   } | null = null
+  /** @internal */
   protected readonly layers = new CanvasLayerRuntime<NodeData, EdgeData>(() =>
     this.invalidateLayers()
   )
@@ -229,6 +252,7 @@ export class SlimCanvasGraphRenderer<
   private invalidationVersion = 0
   private invalidationPending = false
   private destroyed = false
+  /** @internal */
   protected readonly visuals = new CanvasVisualRuntime<NodeData, EdgeData>(
     () => {
       this.cachedScene = null
@@ -292,6 +316,7 @@ export class SlimCanvasGraphRenderer<
     this.invalidateLayers()
   }
 
+  /** @internal */
   protected invalidateLayers(): void {
     if (this.destroyed || !this.container || !this.lastSnapshot) return
     if (this.invalidationHandler) {
@@ -601,6 +626,7 @@ export class SlimCanvasGraphRenderer<
     this.labelRetry = null
   }
 
+  /** @internal */
   protected paintSnapshot(
     context: CanvasRenderingContext2D,
     snapshot: RenderSnapshot<NodeData, EdgeData>,
@@ -933,6 +959,7 @@ export class SlimCanvasGraphRenderer<
     return true
   }
 
+  /** @internal */
   protected imageExportBounds(
     snapshot: RenderSnapshot<NodeData, EdgeData>,
     metrics: CanvasLabelMetricsCache,
@@ -1409,6 +1436,7 @@ export class SlimCanvasGraphRenderer<
     return pickRenderLabel(point, snapshot, labels)
   }
 
+  /** @internal */
   protected spatialScene(
     snapshot: RenderSnapshot<NodeData, EdgeData>
   ): SpatialScene | null {
@@ -1454,7 +1482,11 @@ export class SlimCanvasGraphRenderer<
     return scene
   }
 
-  /** Native paint geometry shared by drawing, placement, picking and export. */
+  /**
+   * Native paint geometry shared by drawing, placement, picking and export.
+   *
+   * @internal
+   */
   protected nativeSnapshot(
     snapshot: RenderSnapshot<NodeData, EdgeData>,
     visuals: ResolvedCanvasVisuals<NodeData, EdgeData> | null
@@ -1571,16 +1603,25 @@ export class SlimCanvasGraphRenderer<
     painter.move(null)
   }
 
-  /** Resolves crossing jumps for a scene. Absent without crossing support. */
+  /**
+   * Resolves crossing jumps for a scene. Absent without crossing support.
+   *
+   * @internal
+   */
   protected readonly resolveCrossings: SceneCrossingResolver | undefined
 
+  /** @internal */
   protected crossingContains?(
     crossing: EdgeCrossingDisplay,
     point: ScreenPoint,
     strokeWidth: number
   ): boolean
 
-  /** Draws an edge with crossing jumps or moving dots on top of its stroke. */
+  /**
+   * Draws an edge with crossing jumps or moving dots on top of its stroke.
+   *
+   * @internal
+   */
   protected drawDecoratedEdge?(
     context: CanvasRenderingContext2D,
     edge: RenderEdge<EdgeData>,
@@ -1787,6 +1828,7 @@ export class SlimCanvasGraphRenderer<
     if (this.lastNativePaint) this.lastNativePaint.rasterEligible = false
   }
 
+  /** @internal */
   protected effectivePixelRatio(): number {
     const ratio =
       this.pixelRatio?.() ??
@@ -1800,6 +1842,7 @@ export class SlimCanvasGraphRenderer<
     )
   }
 
+  /** @internal */
   protected assertActive(): void {
     if (this.destroyed) {
       throw new Error('CanvasGraphRenderer has been destroyed.')

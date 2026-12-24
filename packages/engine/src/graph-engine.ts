@@ -14,7 +14,7 @@ import {
   type GraphStore,
   createGraphStore,
   compareGraphSourceContents,
-  type RawGraph,
+  type RawGraphInput,
   type GraphMutationResult,
   type GraphSnapshot,
   type NodePositionUpdate,
@@ -24,7 +24,6 @@ import {
   type GraphEvent
 } from '@graphspotlight/core'
 import {
-  normalizeDisplayDetailOptions,
   createViewportConstraints,
   createViewport,
   worldToScreen,
@@ -55,6 +54,7 @@ import {
   type GraphNodeDragGroupOptions,
   type GraphNodeDragGroupStart
 } from '@graphspotlight/renderer'
+import { normalizeDisplayDetailOptions } from '@graphspotlight/renderer/internal'
 import {
   normalizeAdditionalLabels,
   type AdditionalLabel,
@@ -426,7 +426,7 @@ export class GraphEngine<
     return destroy(this.state)
   }
 
-  loadGraph(graph: RawGraph<NodeData, EdgeData>): GraphMutationResult {
+  loadGraph(graph: RawGraphInput<NodeData, EdgeData>): GraphMutationResult {
     assertActive(this.state)
 
     if (this.state.cameraAnimationActive) {
@@ -453,7 +453,9 @@ export class GraphEngine<
    *
    * @internal
    */
-  loadGraphForInput(graph: RawGraph<NodeData, EdgeData>): GraphMutationResult {
+  loadGraphForInput(
+    graph: RawGraphInput<NodeData, EdgeData>
+  ): GraphMutationResult {
     const previous = this.snapshot()
     const previousRefresh = this.inputSourceRefresh
     this.inputSourceRefresh = { previous, version: previous.version + 1 }

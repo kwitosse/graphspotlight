@@ -1,12 +1,6 @@
 import {
-  addIncidentEdges,
-  createEdgeShaper,
-  edgeEndPlaces,
   HALO_OPACITY,
-  isZoomDependentEdge,
-  recordChanges,
   resolveEdgeMarkerGeometries,
-  sameNodeBody,
   traceEdgePath,
   trimsEdgeStroke,
   type EdgeMarkerGeometry,
@@ -18,6 +12,14 @@ import {
   type ViewportState,
   type WorldPoint
 } from '@graphspotlight/renderer'
+import {
+  addIncidentEdges,
+  createEdgeShaper,
+  edgeEndPlaces,
+  isZoomDependentEdge,
+  recordChanges,
+  sameNodeBody
+} from '@graphspotlight/renderer/internal'
 
 import type { ColorResolver } from './color.js'
 import {

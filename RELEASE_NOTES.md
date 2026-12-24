@@ -5,6 +5,111 @@ version. Source-checkout manifests use `0.0.0` for
 workspace builds. See [project status](docs/project-status.md) and
 [release policy](docs/releases.md).
 
+## 0.1.0-alpha.5 (not published yet)
+
+**Breaking changes before the beta**
+
+- **Errors in React and Vue:** without `onError` or an `error` listener, failures go
+  to the console and the last valid graph stays. Before, React removed the whole
+  page. To keep the old behavior in React, throw while rendering:
+
+  ```tsx
+  const [error, setError] = useState<unknown>()
+  if (error) throw error
+  return <Graph graph={graph} onError={setError} />
+  ```
+
+- **End of a drag:** `onNodeDragEnd`, `onDragEnd` and their events in Vue, Svelte
+  and Angular follow every drag start once. They now also report a drag of one
+  node that Escape, a second finger or a lost pointer stopped. Code that saves
+  positions can stay as it is. Code that must only run after a completed drag
+  checks the reason:
+
+  ```ts
+  function onNodeDragEnd({ nodeId, position, cancelReason }) {
+    save(nodeId, position)
+    if (cancelReason === undefined) announce('Moved')
+  }
+  ```
+
+  New graph data and unmounting still end a drag without this callback.
+
+- **Readonly data (TypeScript):** the `graph` prop and all functions that load a
+  graph take `RawGraphInput`, so `as const` data fits. Only code that changes
+  `GraphProps['graph']` in place needs a new type: declare that data as `RawGraph`.
+- **Own Canvas renderers (TypeScript):** the types of `CanvasGraphRenderer` and
+  `SlimCanvasGraphRenderer` no longer list protected members. Overriding public
+  methods such as `render` still works.
+
+**Deprecated, will be removed in a later alpha**
+
+- Helpers that only the GraphSpotlight packages share have moved. The old imports
+  still work in this release:
+
+  ```ts
+  // Before
+  import { updateGraphPresentation } from '@graphspotlight/engine'
+  // After
+  import { updateGraphPresentation } from '@graphspotlight/engine/internal'
+  ```
+
+  `@graphspotlight/interactions` and `@graphspotlight/renderer` have the same
+  subpath. These entry points can change in any release, so apps should avoid
+  them.
+
+- Exports with package metadata, such as `reactPackageName`. Read `package.json`
+  instead.
+- `buildWebGLScene`, `createColorResolver`, `parseSerializedColor`,
+  `NODE_INSTANCE_FLOATS`, `EDGE_VERTEX_FLOATS` and `packForceInput`. They have no
+  replacement.
+
+**Changed behavior**
+
+- Graphs with more than 2,000 nodes and no positions get a new first layout. They
+  look different than before. Trees and clusters stay recognizable.
+- Automatic pictures with open groups look different, because group boxes and
+  cards no longer overlap.
+- Long edges in the hierarchical layout bend around nodes. Pass
+  `output: { edgeRoutes: 'ignore' }` to keep them straight.
+- The obstacle router draws different routes, with fewer bends and without edges
+  on top of each other.
+- With measured nodes, the force, circular and grid layouts treat `cellWidth`,
+  `radius`, `linkDistance` and similar options as minimums.
+- New data no longer turns or mirrors an automatically arranged graph.
+- `fitBounds` centers the content in the free area when the padding differs per
+  side.
+- `maxPlacementChecks` defaults to 20,000 instead of 10,000.
+
+**New**
+
+- **Timeline:** `GraphTimeline` in React, Vue and Svelte, `graphspotlight-timeline`
+  in Angular and `attachGraphTimeline` show how a graph changed over time.
+- **Groups and key nodes:** `optimizeModularity`, `estimateBetweenness` and
+  `createAnalysisStyles`, which turns the results into colors and a legend.
+- **Layouts:** `createCirclePackLayout`, `placement: 'subtree'` for the radial
+  layout, `leafPlacement: 'stacked'` for trees, and room for open groups in
+  `createHierarchicalLayout`.
+- **Camera:** `followNewNodes` keeps live data in view, `nodeIds` frames chosen
+  nodes, and viewport callbacks tell whether a person, the app or a layout moved
+  the camera.
+
+**Large graphs**
+
+- Hover, selection, dragging and picking update only what changed.
+- Above 100,000 painted shapes, the WebGL renderer moves the last complete image
+  with the camera and paints the next one in parts. New areas and fine details
+  follow a moment later. Dragging a node and hover are still not fully smooth with
+  100,000 nodes.
+
+**Fixed**
+
+- Labels of edges between the same two nodes no longer cover each other, and
+  label mode `placement` shows far more edge labels.
+- With `graphUpdatePolicy="preserve"`, new nodes no longer cover cards and follow
+  the direction of the picture.
+- In every framework, rejected data that arrives together with new filters no
+  longer shows the previous graph without its filters.
+
 ## 0.1.0-alpha.4
 
 Published on December 24, 2026. All 23 packages carry an npm provenance

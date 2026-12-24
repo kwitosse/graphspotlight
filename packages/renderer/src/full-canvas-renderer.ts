@@ -89,6 +89,7 @@ export class CanvasGraphRenderer<
     this.syncPresentationEnvironment()
   }
 
+  /** @internal */
   protected override readonly resolveCrossings: SceneCrossingResolver = (
     snapshot,
     geometries,
@@ -101,6 +102,7 @@ export class CanvasGraphRenderer<
       context
     )
 
+  /** @internal */
   protected override crossingContains(
     crossing: EdgeCrossingDisplay,
     point: ScreenPoint,
@@ -614,7 +616,11 @@ export class CanvasGraphRenderer<
     }
   }
 
-  /** An edge with crossing jumps or moving dots on top of its stroke. */
+  /**
+   * An edge with crossing jumps or moving dots on top of its stroke.
+   *
+   * @internal
+   */
   protected override drawDecoratedEdge(
     context: CanvasRenderingContext2D,
     edge: RenderEdge<EdgeData>,

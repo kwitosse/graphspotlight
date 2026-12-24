@@ -10,15 +10,17 @@ import {
   toggleSelection,
   hoverTargetFromPick,
   createHoverState,
-  updateHover,
   focusToInteractionRenderState,
   createFocusState,
   reconcileFocus,
-  sameLabelHit,
   type FocusTarget,
   type HoverTarget,
   type SelectionState
 } from '@graphspotlight/interactions'
+import {
+  updateHover,
+  sameLabelHit
+} from '@graphspotlight/interactions/internal'
 import {
   createViewport,
   mergeInteractionRenderState,

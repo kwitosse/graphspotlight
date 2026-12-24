@@ -37,7 +37,8 @@ test('ELK Layered runs in a real Worker and commits routed measured layouts', as
 
   await page.getByRole('button', { name: 'Directed hierarchy' }).click()
   await expect(status).toHaveAttribute('data-layout', 'hierarchical')
-  await expect(status).toHaveAttribute('data-routes', '1')
+  // Keeping the quality checks in their frame leads three edges around cards.
+  await expect(status).toHaveAttribute('data-routes', '3')
   await expect(page.locator('#metric-dagre')).toHaveText(/\d+(\.\d)? ms/)
 
   await page.getByRole('button', { name: 'Check a pinned node' }).click()

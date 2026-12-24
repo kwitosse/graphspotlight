@@ -1,7 +1,5 @@
 import {
-  centerGraphOnNode,
   createGraphEngine,
-  type GraphCenterOptions,
   type GraphEngine,
   type GraphEngineLayout
 } from '@graphspotlight/engine'
@@ -167,12 +165,6 @@ export function mountHoverAdapter(surface: HTMLElement, caption: HTMLElement) {
       ),
     setGrid: (grid: boolean) =>
       arrange(grid ? createGridLayout() : createCircularLayout()),
-    /** Brings one service into the middle. */
-    showOrders() {
-      const options: GraphCenterOptions = { zoom: 1.5 }
-      effects.hideTooltip()
-      centerGraphOnNode(engine, 'orders', options)
-    },
     /** Moves the view like a sideways swipe on a trackpad. */
     moveRight: () =>
       input.wheel({ x: 0, y: 0 }, 0, false, {

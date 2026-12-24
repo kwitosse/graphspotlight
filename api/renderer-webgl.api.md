@@ -15,7 +15,7 @@ interface CreateGraphRendererOptions extends WebGLGraphRendererOptions {
     readonly renderer?: GraphRendererPreference;
 }
 
-// EDGE_VERTEX_FLOATS @internal
+// EDGE_VERTEX_FLOATS @internal @deprecated
 const EDGE_VERTEX_FLOATS = 6;
 
 // GraphRendererBackend @experimental
@@ -24,7 +24,7 @@ type GraphRendererBackend = 'canvas' | 'webgl';
 // GraphRendererPreference @experimental
 type GraphRendererPreference = 'auto' | 'canvas' | 'webgl';
 
-// NODE_INSTANCE_FLOATS @internal
+// NODE_INSTANCE_FLOATS @internal @deprecated
 const NODE_INSTANCE_FLOATS = 14;
 
 // RgbaColor @internal
@@ -102,10 +102,10 @@ interface WebGLSceneBuffers {
 // WebGLUnsupportedFeature @experimental
 type WebGLUnsupportedFeature = 'edge-dash';
 
-// buildWebGLScene @internal
+// buildWebGLScene @internal @deprecated
 function buildWebGLScene<NodeData, EdgeData>(snapshot: RenderSnapshot<NodeData, EdgeData>, colors: ColorResolver): WebGLSceneBuffers;
 
-// createColorResolver @internal
+// createColorResolver @internal @deprecated
 function createColorResolver(document?: Document | undefined, limit?: number): ColorResolver;
 
 // createGraphRenderer @experimental
@@ -120,15 +120,15 @@ function isWebGL2Available(document?: Document | undefined): boolean;
 // parseSerializedColor @internal
 function parseSerializedColor(value: string): RgbaColor | null;
 
-// rendererWebGLPackageDependencies @internal
+// rendererWebGLPackageDependencies @internal @deprecated
 const rendererWebGLPackageDependencies: readonly [
     "@graphspotlight/core",
     "@graphspotlight/renderer"
 ];
 
-// rendererWebGLPackageInfo @internal
+// rendererWebGLPackageInfo @internal @deprecated
 const rendererWebGLPackageInfo: PackageInfo;
 
-// rendererWebGLPackageName @internal
+// rendererWebGLPackageName @internal @deprecated
 const rendererWebGLPackageName = "@graphspotlight/renderer-webgl";
 ```

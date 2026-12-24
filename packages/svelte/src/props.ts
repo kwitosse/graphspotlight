@@ -1,5 +1,5 @@
 import type { Snippet } from 'svelte'
-import type { GraphEvent, GraphId, RawGraph } from '@graphspotlight/core'
+import type { GraphEvent, GraphId, RawGraphInput } from '@graphspotlight/core'
 import type {
   GraphCenterOptions,
   GraphControlsOptions,
@@ -22,7 +22,6 @@ import type {
   GraphContextMenuRequest,
   GraphEdgeClickEvent,
   GraphItemListOptions,
-  GraphHoverEffectOptions,
   GraphInputPolicy,
   GraphNodeClickEvent,
   GraphNodeDoubleClickEvent,
@@ -32,6 +31,7 @@ import type {
   SelectionState,
   SelectionStateInput
 } from '@graphspotlight/interactions'
+import type { GraphHoverEffectOptions } from '@graphspotlight/interactions/internal'
 import type { MinimapAppearance } from '@graphspotlight/layer-minimap'
 import type { CustomGraphLayout } from '@graphspotlight/layouts'
 import type {
@@ -50,7 +50,7 @@ import type {
 /* eslint-disable @typescript-eslint/no-explicit-any */
 /** @experimental */
 export interface GraphProps {
-  readonly graph: RawGraph<any, any>
+  readonly graph: RawGraphInput<any, any>
   /**
    * What a new `graph` object does. `relayout`, the default, arranges and frames
    * the graph again. `preserve` keeps the camera, the selection and all known

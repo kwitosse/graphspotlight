@@ -38,7 +38,7 @@ export {
   type GraphSelectorOptions
 } from './composables.js'
 // Types that the props use, so that an app needs no second import.
-export type { GraphId, RawGraph } from '@graphspotlight/core'
+export type { GraphId, RawGraph, RawGraphInput } from '@graphspotlight/core'
 export type {
   GraphEngineFitOptions,
   GraphEngineLayoutOptions,
@@ -73,16 +73,25 @@ export type {
 } from '@graphspotlight/engine'
 export { useGraphView } from './view.js'
 
-/** @internal */
+/**
+ * @deprecated Read the `package.json` of the package instead.
+ * @internal
+ */
 export const vuePackageName = '@graphspotlight/vue'
 
-/** @internal */
+/**
+ * @deprecated Read the `package.json` of the package instead.
+ * @internal
+ */
 export const vuePackageInfo: PackageInfo = {
   name: vuePackageName,
   area: 'vue'
 }
 
-/** @internal */
+/**
+ * @deprecated Read the `package.json` of the package instead.
+ * @internal
+ */
 export const vuePackageDependencies = [
   corePackageName,
   enginePackageName,

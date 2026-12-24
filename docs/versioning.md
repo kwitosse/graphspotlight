@@ -54,11 +54,11 @@ is made by the present preview.
 
 ## Stability labels and API snapshots
 
-| Label           | Where                                   | What it means                                                                                 |
-| --------------- | --------------------------------------- | --------------------------------------------------------------------------------------------- |
-| No label        | The six core and the optional packages  | Follows the version policy above. The core packages are the candidates for a stable API       |
-| `@experimental` | Every export of an experimental package | Can change in any release. Changes are still announced in the release notes                   |
-| `@internal`     | Single exports and class members        | Only for other GraphSpotlight packages. Can change in any release, so do not use it in an app |
+| Label           | Where                                                      | What it means                                                                                 |
+| --------------- | ---------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| No label        | The six core and the optional packages                     | Follows the version policy above. The core packages are the candidates for a stable API       |
+| `@experimental` | Every export of an experimental package                    | Can change in any release. Changes are still announced in the release notes                   |
+| `@internal`     | `/internal` entry points, single exports and class members | Only for other GraphSpotlight packages. Can change in any release, so do not use it in an app |
 
 Editors and the [API reference](./api/README.md) show the labels, and the README
 of each package names its level.

@@ -146,6 +146,7 @@ interface GraphNodeDragEvent<N = unknown> extends GraphPointerEventBase {
     readonly position: Point;
     readonly previousPosition: Point | null;
     readonly group?: GraphInputDragEvent<N>['group'];
+    readonly cancelReason?: string;
 }
 
 // GraphPanel @experimental
@@ -164,7 +165,7 @@ interface GraphPanelProps {
 
 // GraphProps @experimental
 interface GraphProps {
-    readonly graph: RawGraph<any, any>;
+    readonly graph: RawGraphInput<any, any>;
     readonly graphUpdatePolicy?: 'preserve' | 'relayout';
     readonly layout?: CustomGraphLayout<any, any> | null;
     readonly createLayout?: (() => CustomGraphLayout<any, any> & {
@@ -263,14 +264,14 @@ type GraphTooltipItem<N = unknown, E = unknown> = EdgeTooltipEvent<E> | NodeTool
 
 // GraphViewFilter
 type GraphViewFilter<NodeData = unknown, EdgeData = unknown> = {
+    readonly enabled?: boolean;
     readonly id: string;
     readonly kind: 'edge-filter';
-    readonly enabled?: boolean;
     readonly predicate: (edge: GraphEdge<EdgeData>, context: GraphViewFilterContext<NodeData, EdgeData>) => boolean;
 } | {
+    readonly enabled?: boolean;
     readonly id: string;
     readonly kind: 'node-filter';
-    readonly enabled?: boolean;
     readonly predicate: (node: GraphNode<NodeData>, context: GraphViewFilterContext<NodeData, EdgeData>) => boolean;
 };
 
@@ -300,6 +301,12 @@ type NeighborhoodHighlightMode = 'all' | 'direct' | 'inbound' | 'outbound';
 interface RawGraph<NodeData = unknown, EdgeData = unknown> {
     nodes: RawNode<NodeData>[];
     edges?: RawEdge<EdgeData>[];
+}
+
+// RawGraphInput
+interface RawGraphInput<NodeData = unknown, EdgeData = unknown> {
+    readonly nodes: readonly RawNode<NodeData>[];
+    readonly edges?: readonly RawEdge<EdgeData>[];
 }
 
 // RenderThemeInput

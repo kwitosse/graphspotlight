@@ -226,8 +226,8 @@ Callbacks become Vue events: `ready`, `graph-event`, `viewport-change`,
 `node-drag-start`, `node-drag`, `node-drag-end`, `drag-group-reject`,
 `long-press`, `context-menu` and `error`. Long-press detection only runs while a `long-press`
 listener is attached. The second argument of `viewport-change` tells who moved the
-camera: `'user'`, `'app'` or `'layout'`. Without an `error` listener, synchronous failures throw
-into Vue's error handling.
+camera: `'user'`, `'app'` or `'layout'`. Without an `error` listener, failures go to the
+console and the last valid graph stays.
 
 `node-click` carries `groupId` when the node stands for a closed group.
 

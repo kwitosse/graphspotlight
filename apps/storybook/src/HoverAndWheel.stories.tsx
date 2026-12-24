@@ -66,9 +66,6 @@ export const HoverAdapter = {
         </label>{' '}
         <button type="button" onClick={() => adapter.current?.moveRight()}>
           Move right
-        </button>{' '}
-        <button type="button" onClick={() => adapter.current?.showOrders()}>
-          Center Orders
         </button>
         <div
           className="catalog-preview catalog-canvas"

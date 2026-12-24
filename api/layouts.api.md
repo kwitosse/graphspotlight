@@ -12,13 +12,13 @@ interface BrowserForceLayoutRequest<NodeData = unknown, EdgeData = unknown> exte
 
 // BrowserForceLayoutResponse
 type BrowserForceLayoutResponse = {
-    readonly type: 'error';
-    readonly runId: number;
     readonly message: string;
-} | {
-    readonly type: 'result';
     readonly runId: number;
+    readonly type: 'error';
+} | {
     readonly result: LayoutResult;
+    readonly runId: number;
+    readonly type: 'result';
 };
 
 // BrowserLayoutWorkerOwnership
@@ -86,9 +86,9 @@ interface CirclePackItem {
 class CirclePackLayout<N = unknown, E = unknown> implements GraphLayout<N, E> {
     readonly name = "circle-pack";
     readonly capabilities: Readonly<{
-        nodeGeometry: "optional";
         edgeRoutes: false;
         labelPlacements: false;
+        nodeGeometry: "optional";
     }>;
     constructor(options?: CirclePackLayoutOptions<N, E>);
     get configurationKey(): string | undefined;
@@ -159,11 +159,11 @@ interface ComponentPackingResult {
     readonly result: LayoutResult;
     readonly components: readonly PackedComponent[];
     readonly diagnostics: {
-        readonly status: 'fixed-conflict' | 'packed' | 'work-limit';
         readonly componentCount: number;
-        readonly movedComponents: number;
         readonly fixedConflicts: number | null;
+        readonly movedComponents: number;
         readonly pairChecks: number;
+        readonly status: 'fixed-conflict' | 'packed' | 'work-limit';
     };
 }
 
@@ -171,9 +171,9 @@ interface ComponentPackingResult {
 class ConcentricLayout<N = unknown, E = unknown> implements GraphLayout<N, E> {
     readonly name = "concentric";
     readonly capabilities: Readonly<{
-        nodeGeometry: "optional";
         edgeRoutes: false;
         labelPlacements: false;
+        nodeGeometry: "optional";
     }>;
     constructor(options?: ConcentricLayoutOptions<N, E>);
     get configurationKey(): string | undefined;
@@ -205,9 +205,9 @@ interface ConstrainedDagDiagnostics {
 class ConstrainedDagLayout<N = unknown, E = unknown> implements GraphLayout<N, E> {
     readonly name = "constrained-dag";
     readonly capabilities: Readonly<{
-        nodeGeometry: "optional";
         edgeRoutes: false;
         labelPlacements: false;
+        nodeGeometry: "optional";
     }>;
     constructor(options?: ConstrainedDagLayoutOptions);
     get configurationKey(): string | undefined;
@@ -288,14 +288,14 @@ const DEFAULT_HIERARCHICAL_LAYOUT_RANK_SPACING = 80;
 
 // DEFAULT_LOCAL_INSERTION_LIMITS
 const DEFAULT_LOCAL_INSERTION_LIMITS: Readonly<{
-    readonly nodes: 2000;
+    readonly candidates: 1024;
+    readonly candidatesPerComponent: 129;
+    readonly components: 256;
     readonly edges: 6000;
     readonly movableNodes: 256;
-    readonly components: 256;
-    readonly candidatesPerComponent: 129;
-    readonly candidates: 1024;
-    readonly repairRounds: 8;
+    readonly nodes: 2000;
     readonly pairChecks: 100000;
+    readonly repairRounds: 8;
     readonly stationaryPairChecks: 4096;
 }>;
 
@@ -313,9 +313,9 @@ const DEFAULT_NO_OVERLAP_MINIMUM_DISTANCE = 48;
 
 // DEFAULT_STABLE_INCREMENTAL_LIMITS
 const DEFAULT_STABLE_INCREMENTAL_LIMITS: Readonly<{
-    nodes: 2000;
     edges: 6000;
     movableNodes: 256;
+    nodes: 2000;
 }>;
 
 // DagConstraintError
@@ -329,14 +329,14 @@ class DagConstraintError extends Error {
 // DagConstraints
 interface DagConstraints {
     readonly layers?: readonly {
-        readonly nodeId: GraphId;
         readonly layer: number;
+        readonly nodeId: GraphId;
     }[];
     readonly roots?: readonly GraphId[];
     readonly sinks?: readonly GraphId[];
     readonly order?: readonly {
-        readonly before: GraphId;
         readonly after: GraphId;
+        readonly before: GraphId;
     }[];
     readonly edgeSpans?: readonly {
         readonly edgeId: GraphId;
@@ -421,26 +421,26 @@ interface ForceSimulationOptions<N = unknown, E = unknown> extends Omit<ForceLay
 
 // ForceSimulationWorkerRequest
 type ForceSimulationWorkerRequest = {
-    readonly type: 'init';
-    readonly sequence: 0;
-    readonly snapshot: GraphSnapshot;
     readonly context: Omit<SimulationContext, 'signal'>;
     readonly options: Omit<ForceSimulationOptions, 'accessors'>;
+    readonly sequence: 0;
+    readonly snapshot: GraphSnapshot;
+    readonly type: 'init';
 } | {
-    readonly type: 'step';
-    readonly sequence: number;
     readonly request: SimulationStep;
+    readonly sequence: number;
+    readonly type: 'step';
 };
 
 // ForceSimulationWorkerResponse
 type ForceSimulationWorkerResponse = {
-    readonly type: 'error';
-    readonly sequence: number;
-    readonly message: string;
-} | {
-    readonly type: 'frame';
-    readonly sequence: number;
     readonly frame: SimulationFrame;
+    readonly sequence: number;
+    readonly type: 'frame';
+} | {
+    readonly message: string;
+    readonly sequence: number;
+    readonly type: 'error';
 };
 
 // GraphLayout
@@ -475,11 +475,11 @@ interface GridLayoutOptions {
 class HierarchicalLayout<NodeData = unknown, EdgeData = unknown> implements GraphLayout<NodeData, EdgeData> {
     readonly name = "hierarchical";
     readonly capabilities: Readonly<{
-        nodeGeometry: "optional";
         edgeRoutes: true;
         edgeRoutesByDefault: true;
         groups: true;
         labelPlacements: false;
+        nodeGeometry: "optional";
     }>;
     readonly options: ResolvedHierarchicalLayoutOptions;
     constructor(options?: HierarchicalLayoutOptions);
@@ -519,8 +519,8 @@ interface HierarchyStabilityOptions {
 class IncrementalLayout<N = unknown, E = unknown> implements GraphLayout<N, E> {
     readonly name = "incremental";
     readonly capabilities: Readonly<{
-        nodeGeometry: "optional";
         abortSignal: true;
+        nodeGeometry: "optional";
     }>;
     constructor(options?: IncrementalLayoutOptions);
     setOptions(options: IncrementalLayoutOptions): void;
@@ -570,10 +570,10 @@ type LayoutArtifactRequest = 'if-supported' | 'ignore' | 'required';
 
 // LayoutArtifactUpdate
 type LayoutArtifactUpdate<T> = {
-    readonly mode: 'clear';
-} | {
-    readonly mode: 'replace';
     readonly items: readonly T[];
+    readonly mode: 'replace';
+} | {
+    readonly mode: 'clear';
 };
 
 // LayoutCapabilities
@@ -616,16 +616,16 @@ interface LayoutDiagnosticsInput {
     readonly unchangedKeys?: readonly string[];
     readonly geometry?: LayoutGeometrySnapshot;
     readonly routes?: {
-        readonly provenance: LayoutGeometryProvenance;
         readonly items: readonly {
             readonly route: LayoutEdgeRoute;
             readonly sourceKey: string;
             readonly targetKey: string;
         }[];
+        readonly provenance: LayoutGeometryProvenance;
     };
     readonly labels?: {
-        readonly provenance: LayoutGeometryProvenance;
         readonly items: readonly LayoutLabelPlacement[];
+        readonly provenance: LayoutGeometryProvenance;
     };
 }
 
@@ -652,8 +652,8 @@ interface LayoutDiagnosticsReport {
     };
     readonly edgeBody: LayoutDiagnosticRule;
     readonly labelCoverage: LayoutDiagnosticRule & {
-        readonly ratio: number | null;
         readonly observedPlaced: number;
+        readonly ratio: number | null;
     };
 }
 
@@ -757,11 +757,11 @@ interface LayoutPadding {
 class LayoutPipeline<N = unknown, E = unknown> implements GraphLayout<N, E> {
     readonly name = "pipeline";
     readonly capabilities: Readonly<{
-        groups?: true | undefined;
         abortSignal: true;
-        nodeGeometry: "ignored" | "optional" | "required";
         edgeRoutes: boolean;
+        groups?: true | undefined;
         labelPlacements: boolean;
+        nodeGeometry: "ignored" | "optional" | "required";
     }>;
     constructor(options: LayoutPipelineOptions<N, E>);
     run(input: LayoutInput<N, E>, context?: LayoutRunContext): Promise<LayoutPipelineResult>;
@@ -773,13 +773,13 @@ interface LayoutPipelineConstraints {
     readonly controlledNodeKeys?: readonly string[];
     readonly movableNodeKeys?: readonly string[];
     readonly regions?: readonly {
-        readonly nodeKeys: readonly string[];
         readonly bounds: GraphBounds;
+        readonly nodeKeys: readonly string[];
     }[];
     readonly ranks?: readonly {
-        readonly before: string;
         readonly after: string;
         readonly axis: 'x' | 'y';
+        readonly before: string;
         readonly minimumDistance: number;
     }[];
 }
@@ -918,19 +918,19 @@ type LayoutWorkerRequestMessage = LayoutWorkerCancelMessage | LayoutWorkerRunMes
 
 // LayoutWorkerResponseMessage
 type LayoutWorkerResponseMessage = {
-    readonly protocol: typeof LAYOUT_WORKER_PROTOCOL;
-    readonly type: 'cancelled';
-    readonly runId: number;
-} | {
-    readonly protocol: typeof LAYOUT_WORKER_PROTOCOL;
-    readonly type: 'error';
-    readonly runId: number;
     readonly message: string;
+    readonly protocol: typeof LAYOUT_WORKER_PROTOCOL;
+    readonly runId: number;
+    readonly type: 'error';
 } | {
     readonly protocol: typeof LAYOUT_WORKER_PROTOCOL;
-    readonly type: 'result';
-    readonly runId: number;
     readonly result: LayoutResult;
+    readonly runId: number;
+    readonly type: 'result';
+} | {
+    readonly protocol: typeof LAYOUT_WORKER_PROTOCOL;
+    readonly runId: number;
+    readonly type: 'cancelled';
 };
 
 // LayoutWorkerRunControl
@@ -985,8 +985,8 @@ class LocalInsertionFailure extends Error {
 class LocalInsertionLayout<N = unknown, E = unknown> implements GraphLayout<N, E> {
     readonly name = "local-insertion";
     readonly capabilities: Readonly<{
-        nodeGeometry: "required";
         abortSignal: true;
+        nodeGeometry: "required";
     }>;
     constructor(options: LocalInsertionOptions);
     getReport(): LocalInsertionReport;
@@ -1100,9 +1100,9 @@ interface ObstaclePortSides {
 class ObstacleRouter<NodeData = unknown, EdgeData = unknown> implements GraphLayout<NodeData, EdgeData> {
     readonly name = "obstacle-router";
     readonly capabilities: Readonly<{
-        nodeGeometry: "required";
         edgeRoutes: true;
         labelPlacements: false;
+        nodeGeometry: "required";
     }>;
     readonly options: ResolvedObstacleRouterOptions;
     constructor(options?: ObstacleRouterOptions);
@@ -1170,9 +1170,9 @@ interface RadialComponentDiagnostic {
 class RadialLayout<N = unknown, E = unknown> implements GraphLayout<N, E> {
     readonly name = "radial";
     readonly capabilities: Readonly<{
-        nodeGeometry: "optional";
         edgeRoutes: false;
         labelPlacements: false;
+        nodeGeometry: "optional";
     }>;
     constructor(options?: RadialLayoutOptions);
     get configurationKey(): string;
@@ -1297,9 +1297,9 @@ interface SimulationWorkerLike extends BrowserWorkerLike {
 class StableHierarchyLayout<N = unknown, E = unknown> implements GraphLayout<N, E> {
     readonly name = "stable-hierarchy";
     readonly capabilities: Readonly<{
-        nodeGeometry: "optional";
         edgeRoutes: false;
         labelPlacements: false;
+        nodeGeometry: "optional";
     }>;
     constructor(options?: StableHierarchyLayoutOptions);
     getDiagnostics(): ConstrainedDagDiagnostics | null;
@@ -1329,8 +1329,8 @@ class StableIncrementalFailure extends Error {
 class StableIncrementalLayout<N = unknown, E = unknown> implements GraphLayout<N, E> {
     readonly name = "stable-incremental";
     readonly capabilities: Readonly<{
-        nodeGeometry: "optional";
         abortSignal: true;
+        nodeGeometry: "optional";
     }>;
     constructor(options?: StableIncrementalLayoutOptions);
     getReport(): StableIncrementalReport;
@@ -1560,15 +1560,15 @@ function isLayoutWorkerResponse(value: unknown): value is LayoutWorkerResponseMe
 // isSameLayoutConfiguration
 function isSameLayoutConfiguration(a: Pick<GraphLayout, 'configurationKey' | 'name'> | null | undefined, b: Pick<GraphLayout, 'configurationKey' | 'name'> | null | undefined): boolean;
 
-// layoutsPackageDependencies @internal
+// layoutsPackageDependencies @internal @deprecated
 const layoutsPackageDependencies: readonly [
     "@graphspotlight/core"
 ];
 
-// layoutsPackageInfo @internal
+// layoutsPackageInfo @internal @deprecated
 const layoutsPackageInfo: PackageInfo;
 
-// layoutsPackageName @internal
+// layoutsPackageName @internal @deprecated
 const layoutsPackageName = "@graphspotlight/layouts";
 
 // packCircles
