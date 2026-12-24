@@ -21,7 +21,7 @@ const result = investigateGraph(engine.snapshot(), engine.viewSnapshot(), {
   scope: 'source',
   source: 'web',
   target: 'archive',
-  options: { weight: (edge) => edge.data.cost }
+  options: { weight: (edge) => edge.data?.cost ?? 1 }
 })
 const display = projectGraphInvestigation(
   result,

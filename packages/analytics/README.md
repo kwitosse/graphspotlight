@@ -62,10 +62,10 @@ import { kShortestPaths, maximumFlow } from '@graphspotlight/analytics'
 
 const alternatives = kShortestPaths(snapshot, 'web', 'archive', {
   k: 3,
-  weight: (edge) => edge.data.cost
+  weight: (edge) => edge.data?.cost ?? 1
 })
 const throughput = maximumFlow(snapshot, 'web', 'archive', {
-  capacity: (edge) => edge.data.capacity
+  capacity: (edge) => edge.data?.capacity ?? 0
 })
 throughput?.minimumCut?.edgeIds // exact bottleneck edges
 ```
@@ -98,7 +98,7 @@ import { minimumSpanningForest } from '@graphspotlight/analytics'
 
 const backbone = minimumSpanningForest(snapshot, {
   projection: 'undirected',
-  weight: (edge) => edge.data.cost
+  weight: (edge) => edge.data?.cost ?? 1
 })
 ```
 
