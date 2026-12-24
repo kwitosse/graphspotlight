@@ -153,23 +153,6 @@ OVERRIDES = {
         "npm Dependency Explorer: See What a Package Installs | GraphSpotlight",
         "Type an npm package to see everything it installs, why each package is there, how much it adds, and which ones are deprecated or installed twice.",
     ),
-    # These guides have no frontmatter. Once they do, remove their entry here.
-    "docs/guides/npm-explorer.html": (
-        "Build an npm Dependency Explorer in React | GraphSpotlight",
-        "See how a React example resolves npm packages in the browser and draws them as an interactive graph with paths, sizes and duplicate versions.",
-    ),
-    compact.ROADMAP: (
-        "Roadmap: What Comes Next | GraphSpotlight",
-        "See what we are building for the next GraphSpotlight alpha, what comes later and which ideas you can vote for.",
-    ),
-    "docs/migrations/atomic-batches.html": (
-        "Import Nodes and Edges in One Atomic Step | GraphSpotlight",
-        "Add several nodes and edges to a graph in one step that either succeeds completely or changes nothing.",
-    ),
-    "docs/api/tasks.html": (
-        "Find an API by Task | GraphSpotlight",
-        "Look up GraphSpotlight functions by everyday task. Each entry links a practical guide and the exact API signature.",
-    ),
 }
 BLOG_CARD = re.compile(r"(?:https://graphspotlight\.(?:dev|invalid))?(/blog/social/[a-z0-9-]+-[0-9a-f]{8}\.png)")
 SOCIAL = {
