@@ -141,6 +141,42 @@ describe('shared pointer gestures', () => {
     }
   )
 
+  it('selects with a tap although the page owns touch scrolling', () => {
+    const page = setup({ touchOwnership: 'page' }, node)
+    const { controller } = page
+    // The browser keeps the gesture: nothing is captured or consumed.
+    expect(controller.pointerDown(touch(1, 200))).toBe(false)
+    expect(controller.pointerMove(touch(1, 202))).toBe(false)
+    expect(controller.pointerUp(touch(1, 202))).toBe(false)
+    expect(page.capture).not.toHaveBeenCalled()
+    expect(page.onClick).toHaveBeenCalledOnce()
+    expect(page.onSelectionChange).toHaveBeenCalledWith({
+      selectedNodeIds: ['a'],
+      selectedEdgeIds: []
+    })
+
+    // A scroll, a swipe and a pinch are not taps.
+    controller.pointerDown(touch(1, 200))
+    controller.pointerCancel(1)
+    controller.pointerUp(touch(1, 200))
+    controller.pointerDown(touch(1, 200))
+    controller.pointerMove(touch(1, 240))
+    controller.pointerUp(touch(1, 200))
+    controller.pointerDown(touch(1, 200))
+    controller.pointerDown(touch(2, 300))
+    controller.pointerUp(touch(2, 300))
+    controller.pointerUp(touch(1, 200))
+    expect(page.onClick).toHaveBeenCalledOnce()
+    expect(page.writes).not.toHaveBeenCalled()
+    controller.dispose()
+
+    const off = setup({ touchOwnership: 'page', touch: false }, node)
+    off.controller.pointerDown(touch(1, 200))
+    off.controller.pointerUp(touch(1, 200))
+    expect(off.onClick).not.toHaveBeenCalled()
+    off.controller.dispose()
+  })
+
   it('releases a primary motion handle returned after reentrant disposal', () => {
     const release = vi.fn()
     const input = setup({}, null, undefined, () => {

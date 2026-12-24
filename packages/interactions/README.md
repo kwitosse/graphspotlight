@@ -47,7 +47,9 @@ movement, another pointer or release disarms it. `longPressMs: 0` disables it.
 Keyboard focus/highlight and selection stay independent; touch creates no hover.
 
 Use `touchOwnership: 'page'` or `touch: false` to leave browser scrolling/pinch
-untouched (`touch-action: auto`). Mouse/pen behavior remains configurable.
+untouched (`touch-action: auto`). With `touchOwnership: 'page'` a tap still
+clicks and selects, while `touch: false` ignores every touch. Mouse/pen behavior
+remains configurable.
 When the DOM attachment uses a policy function, call `input.syncTouchAction()`
 after changing touch ownership and before the next gesture. The browser decides
 touch ownership before dispatching the gesture. The attachment restores its

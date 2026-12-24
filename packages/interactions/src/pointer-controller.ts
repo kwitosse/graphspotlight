@@ -97,6 +97,10 @@ export interface GraphInputPolicy {
   /** Whether graph updates cancel an animated double-click zoom. Default 'cancel'. */
   readonly doubleClickZoomGraphUpdates?: 'cancel' | 'continue'
   readonly touch?: boolean
+  /**
+   * `graph`, the default, moves the graph with the fingers. `page` leaves
+   * scrolling and pinching to the browser. A tap still clicks and selects.
+   */
   readonly touchOwnership?: 'graph' | 'page'
   readonly dragThresholdPx?: number
   readonly longPressMs?: number
@@ -310,6 +314,8 @@ export function createGraphInputController<N, E>(
     readonly id: GraphId
   } | null = null
   let modifiedClickSelection: GraphInputPolicy['modifiedClickSelection'] = false
+  /** A touch that the page owns. It is a tap unless the page scrolls. */
+  let pageTouch: GraphPointerInput | null = null
   let drag = DEFAULT_NODE_DRAG_STATE,
     pan = DEFAULT_PAN_STATE
   let dragData: N | undefined
@@ -1331,10 +1337,26 @@ export function createGraphInputController<N, E>(
   }
   const canTouch = (input: GraphPointerInput, p: Required<GraphInputPolicy>) =>
     input.pointerType !== 'touch' || (p.touch && p.touchOwnership === 'graph')
+  const ownedByPage = (
+    input: GraphPointerInput,
+    p: Required<GraphInputPolicy>
+  ) => input.pointerType === 'touch' && p.touch && p.touchOwnership === 'page'
+  const staysInPlace = (
+    from: GraphPointerInput,
+    to: GraphPointerInput,
+    p: Required<GraphInputPolicy>
+  ) =>
+    Math.hypot(to.point.x - from.point.x, to.point.y - from.point.y) <=
+    p.dragThresholdPx
   const controller: GraphInputController = {
     pointerDown(input) {
       if (disposed || input.allowed === false) return false
       const p = policy()
+      if (ownedByPage(input, p)) {
+        pageTouch =
+          pointers.size === 0 && input.isPrimary !== false ? input : null
+        return false
+      }
       const middlePan =
         input.pointerType === 'mouse' &&
         input.button === 1 &&
@@ -1558,6 +1580,11 @@ export function createGraphInputController<N, E>(
       if (disposed) return false
       const p = policy(),
         tracked = pointers.has(input.pointerId)
+      if (
+        pageTouch?.pointerId === input.pointerId &&
+        !staysInPlace(pageTouch, input, p)
+      )
+        pageTouch = null
       if (tracked && input.pointerType === 'mouse' && input.buttons === 0) {
         cancel('pointer-buttons-released')
         return true
@@ -1845,6 +1872,16 @@ export function createGraphInputController<N, E>(
       return true
     },
     pointerUp(input) {
+      if (!disposed && pageTouch?.pointerId === input.pointerId) {
+        const pressed = pageTouch,
+          p = policy()
+        pageTouch = null
+        if (ownedByPage(input, p) && staysInPlace(pressed, input, p)) {
+          invalidatePendingRegion('new-gesture')
+          commitClick(input, p, false, gestureRevision)
+        }
+        return false
+      }
       if (disposed || !pointers.has(input.pointerId)) return false
       if (elementRegionPress) {
         const press = elementRegionPress
@@ -1915,6 +1952,8 @@ export function createGraphInputController<N, E>(
       return true
     },
     pointerCancel(pointerId, reason = 'pointer-cancel') {
+      if (pointerId === undefined || pageTouch?.pointerId === pointerId)
+        pageTouch = null
       if (
         !disposed &&
         pointers.size > 0 &&
