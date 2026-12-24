@@ -19,8 +19,21 @@ async function downloadSvg(page) {
 async function edgeLines(page, svg) {
   return page.evaluate((text) => {
     const xml = new DOMParser().parseFromString(text, 'image/svg+xml')
-    return Array.from(xml.querySelectorAll('path[stroke="#4a6174"]'), (path) =>
-      (path.getAttribute('d')?.match(/-?\d+(?:\.\d+)?/g) ?? []).map(Number)
+    const numbers = (text) =>
+      (text?.match(/-?\d+(?:\.\d+)?/g) ?? []).map(Number)
+    return Array.from(
+      xml.querySelectorAll('path[stroke="#4a6174"]'),
+      (path) => {
+        const line = numbers(path.getAttribute('d'))
+        // The line stops inside its arrow, whose tip marks the port.
+        const arrow = path.parentElement?.querySelector('polygon')
+        return arrow
+          ? [
+              ...line.slice(0, -2),
+              ...numbers(arrow.getAttribute('points')).slice(0, 2)
+            ]
+          : line
+      }
     )
   }, svg)
 }

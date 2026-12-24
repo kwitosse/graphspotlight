@@ -19,6 +19,8 @@ export const GRAPH_ENGINE = new InjectionToken<Signal<GraphEngine | null>>(
  * The engine of the surrounding `graphspotlight-graph`, for your own
  * components inside it. Call it in a field or constructor. The signal is null
  * until the graph is mounted, and outside a graph.
+ *
+ * @experimental
  */
 export function injectGraphEngine(): Signal<GraphEngine | null> {
   return (

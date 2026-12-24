@@ -4,6 +4,9 @@ Interactive node-link graphs for React, drawn on Canvas. Pass nodes and edges
 to `<Graph>` and get layout, pan, zoom, drag and selection. Your app keeps the
 data, the detail panel and the business logic.
 
+**Stability:** stable candidate, one of the six core packages. The API can still
+change during the public alpha.
+
 [Website](https://graphspotlight.dev/) · [Docs](https://graphspotlight.dev/docs/) · [Examples](https://graphspotlight.dev/gallery/) · [GitHub](https://github.com/kwitosse/graphspotlight)
 
 Writing code with an AI assistant? Point it to `GUIDE.md` in this package. It
@@ -322,7 +325,8 @@ so details that do not depend on the camera stay untouched.
 Pointer gestures delegate to the same `@graphspotlight/interactions` controller as
 vanilla DOM: single-touch node drag/pan, anchored two-touch pinch, cancellation
 and optional long press. Use `interactive={{ touchOwnership: 'page' }}` to leave
-browser scrolling/pinch untouched; graph ownership is the default. `onLongPress`
+browser scrolling/pinch untouched, where a tap still clicks and selects; graph
+ownership is the default. `onLongPress`
 exposes an application menu/detail intent and renders no UI. Controlled selection
 proposes changes through `onSelectionChange` until the parent supplies a new
 selection. Nested forms/HTML layers retain pointer and wheel ownership. Physical

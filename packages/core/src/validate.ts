@@ -22,6 +22,16 @@ function describeId(id: GraphId): string {
   return JSON.stringify(id)
 }
 
+/** Tells which edge names a missing node. An edge without an id has only its ends. */
+export function missingEdgeEndMessage(
+  end: 'source' | 'target',
+  edge: Pick<RawEdge, 'id' | 'source' | 'target'>
+): string {
+  const { id, source, target } = edge
+  const name = id === undefined ? 'the edge' : `edge ${JSON.stringify(id)}`
+  return `Edge ${end} ${JSON.stringify(edge[end])} does not reference an existing node. Check ${name} from ${JSON.stringify(source)} to ${JSON.stringify(target)}.`
+}
+
 function isGraphAttributeValue(
   value: unknown,
   ancestors: Set<object>
@@ -382,7 +392,7 @@ function collectEdgeIssues(
       if (!hasNode(sourceKey)) {
         issues.push({
           code: 'MISSING_EDGE_SOURCE',
-          message: `Edge source ${describeId(rawEdge.source)} does not reference an existing node.`,
+          message: missingEdgeEndMessage('source', rawEdge),
           itemType: 'edge',
           itemId: isValidGraphId(rawEdge.id) ? rawEdge.id : undefined,
           field: 'source'
@@ -396,7 +406,7 @@ function collectEdgeIssues(
       if (!hasNode(targetKey)) {
         issues.push({
           code: 'MISSING_EDGE_TARGET',
-          message: `Edge target ${describeId(rawEdge.target)} does not reference an existing node.`,
+          message: missingEdgeEndMessage('target', rawEdge),
           itemType: 'edge',
           itemId: isValidGraphId(rawEdge.id) ? rawEdge.id : undefined,
           field: 'target'

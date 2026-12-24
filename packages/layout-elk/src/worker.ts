@@ -44,6 +44,8 @@ export interface ElkWorkerEngine extends ElkLayoutEngine {
 export function createElkWorkerEngine(worker: ElkWorkerPort): ElkWorkerEngine {
   let sequence = 0
   let disposed = false
+  let answered = false
+  let startError: Error | undefined
   const pending = new Map<
     number,
     {
@@ -55,6 +57,8 @@ export function createElkWorkerEngine(worker: ElkWorkerPort): ElkWorkerEngine {
     const data = event.data as Partial<ElkWorkerResponse> | null
     if (!data || data.protocol !== PROTOCOL || typeof data.id !== 'number')
       return
+    answered = true
+    startError = undefined
     const entry = pending.get(data.id)
     if (entry === undefined) return
     pending.delete(data.id)
@@ -64,11 +68,27 @@ export function createElkWorkerEngine(worker: ElkWorkerPort): ElkWorkerEngine {
       entry.resolve(data.graph)
     }
   }
+  // A worker whose script cannot load only reports an error event and never
+  // answers. Later errors do not stop a worker that already answered.
+  const onError = (event: { readonly type?: string; message?: string }) => {
+    if (event.type !== 'error' || answered) return
+    startError = new Error(
+      `ELK worker failed to start${event.message ? `: ${event.message}` : '.'}`
+    )
+    for (const entry of pending.values()) entry.reject(startError)
+    pending.clear()
+  }
+  const errors = worker as unknown as {
+    addEventListener(type: 'error', listener: typeof onError): void
+    removeEventListener(type: 'error', listener: typeof onError): void
+  }
   worker.addEventListener('message', onMessage)
+  errors.addEventListener('error', onError)
   return {
     layout(graph) {
       if (disposed)
         return Promise.reject(new Error('ELK worker engine was disposed.'))
+      if (startError !== undefined) return Promise.reject(startError)
       const id = ++sequence
       return new Promise<ElkJsonNode>((resolve, reject) => {
         pending.set(id, { resolve, reject })
@@ -83,6 +103,7 @@ export function createElkWorkerEngine(worker: ElkWorkerPort): ElkWorkerEngine {
       if (disposed) return
       disposed = true
       worker.removeEventListener('message', onMessage)
+      errors.removeEventListener('error', onError)
       for (const entry of pending.values())
         entry.reject(new Error('ELK worker engine was disposed.'))
       pending.clear()

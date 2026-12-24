@@ -37,7 +37,10 @@ PAGES = {
     "index.html",
     "gallery/index.html",
     "playground/index.html",
+    "templates/index.html",
+    "react/agent-replay/index.html",
     "react/npm-explorer/index.html",
+    "react/repo-map/index.html",
     *compact.BLOG,
     "docs/api/README.html",
     "docs/api/reference/index.html",
@@ -97,6 +100,7 @@ PAGES = {
     "docs/getting-started/isolated-consumers.html",
     "docs/getting-started/react.html",
     "docs/getting-started/vanilla.html",
+    "docs/guides/agent-replay.html",
     "docs/guides/analytics.html",
     "docs/guides/common-tasks.html",
     "docs/guides/community-comparison.html",
@@ -122,6 +126,7 @@ PAGES = {
     "docs/guides/network-topology.html",
     "docs/guides/npm-explorer.html",
     "docs/guides/playground.html",
+    "docs/guides/repo-map.html",
     "docs/guides/service-map.html",
     "docs/guides/styling.html",
     "docs/guides/team-lanes.html",
@@ -148,6 +153,18 @@ OVERRIDES = {
     "playground/index.html": (
         "Graph Maker: Turn CSV, JSON or Mermaid into a Graph | GraphSpotlight",
         "Paste text, CSV, JSON or a Mermaid flowchart to draw an interactive graph. Adjust the look, copy the code for React, Vue or TypeScript, or share a link.",
+    ),
+    "templates/index.html": (
+        "React Graph Templates to Copy Into Your App | GraphSpotlight",
+        "Copy a ready-made React graph for an org chart, family tree, database schema, network plan, company ownership or fraud detection, then add your own data.",
+    ),
+    "react/repo-map/index.html": (
+        "GitHub Repository Map: See How Files Depend on Each Other | GraphSpotlight",
+        "Paste a GitHub repository to see its files, how they import each other, and which files a change to one of them could reach.",
+    ),
+    "react/agent-replay/index.html": (
+        "AI Agent Replay: Watch a Coding Agent's Run as a Graph | GraphSpotlight",
+        "Play back the run of a coding agent step by step. See every tool call, subagent and file, where it failed, and which files it changed.",
     ),
     "react/npm-explorer/index.html": (
         "npm Dependency Explorer: See What a Package Installs | GraphSpotlight",

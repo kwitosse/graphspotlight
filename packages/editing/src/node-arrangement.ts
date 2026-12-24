@@ -7,7 +7,11 @@ import type {
 } from '@graphspotlight/core'
 import type { GraphEngine } from '@graphspotlight/engine'
 
-/** Arrange selected source nodes along one world axis. */
+/**
+ * Arrange selected source nodes along one world axis.
+ *
+ * @experimental
+ */
 export type NodeArrangementRequest = {
   readonly nodeIds: readonly GraphId[]
   /** Other selected nodes to keep in place. IDs outside the selection are ignored. */
@@ -24,6 +28,7 @@ export type NodeArrangementRequest = {
   | { readonly kind: 'distribute' }
 )
 
+/** @experimental */
 export interface NodeArrangementPlan {
   readonly baseVersion: number
   /** Position changes only, in world coordinates. Empty for an already satisfied arrangement. */
@@ -40,6 +45,7 @@ export interface NodeArrangementPlan {
   )
 }
 
+/** @experimental */
 export interface NodeArrangementFailure {
   readonly ok: false
   readonly reason:
@@ -104,7 +110,11 @@ function readGeometry<N, E>(engine: GraphEngine<N, E>) {
   }
 }
 
-/** Plan one alignment or equal edge-to-edge distribution against current body geometry. */
+/**
+ * Plan one alignment or equal edge-to-edge distribution against current body geometry.
+ *
+ * @experimental
+ */
 export function planNodeArrangement<N, E>(
   engine: GraphEngine<N, E>,
   request: NodeArrangementRequest
@@ -343,7 +353,11 @@ function alignmentOverlaps(
   return false
 }
 
-/** Commit a current plan as one atomic batch without recording history. */
+/**
+ * Commit a current plan as one atomic batch without recording history.
+ *
+ * @experimental
+ */
 export function commitNodeArrangement<N, E>(
   store: GraphStore<N, E>,
   plan: NodeArrangementPlan

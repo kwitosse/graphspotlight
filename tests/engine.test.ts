@@ -531,7 +531,7 @@ describe('GraphEngine', () => {
           id: 'ab',
           style: {
             stroke: '#7c3aed',
-            strokeWidth: 3,
+            strokeWidth: 4,
             arrow: { end: false }
           }
         }
@@ -622,7 +622,7 @@ describe('GraphEngine', () => {
     scheduler.flush()
     expect(draws.at(-1)?.edges[0].style).toMatchObject({
       stroke: '#972',
-      strokeWidth: 3,
+      strokeWidth: 2.5,
       strokeDash: [4, 2]
     })
     expect(draws.at(-1)?.labels).toHaveLength(0)
@@ -644,8 +644,8 @@ describe('GraphEngine', () => {
     engine.setInteractionStyles({})
     scheduler.flush()
     expect(draws.at(-1)?.edges[0].style).toMatchObject({
-      stroke: '#7c3aed',
-      strokeWidth: 3
+      stroke: '#6d28d9',
+      strokeWidth: 2.5
     })
 
     engine.resetInteractionStyles()
@@ -659,7 +659,7 @@ describe('GraphEngine', () => {
     expect(engine.snapshot()).toEqual(source)
     const otherEngine = createGraphEngine()
     expect(otherEngine.getInteractionStyles().selection.edge?.strokeWidth).toBe(
-      3
+      2.5
     )
     otherEngine.destroy()
     engine.destroy()

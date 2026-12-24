@@ -4,6 +4,9 @@ Optional CSV/TSV parsing, explicit table-to-graph mapping and two-table export.
 Only the public `@graphspotlight/core` package is required; no browser, engine or
 spreadsheet runtime is imported.
 
+**Stability:** optional package outside the six core packages. The API can still
+change during the public alpha.
+
 ```ts
 import { parseCsvGraph } from '@graphspotlight/adapter-csv'
 
@@ -35,8 +38,10 @@ records. The returned `RawGraph` follows the existing mutable interchange
 contract; validate it again on publication if you transform it.
 
 Use `{ delimiter: '\t' }` for TSV. Quoted delimiters/newlines, doubled quotes,
-CRLF/LF/CR and an initial BOM are supported. Only physically empty records are
-skipped. Duplicate/empty headers, wrong row widths and malformed quoting fail.
+CRLF/LF/CR and an initial BOM are supported. Physically empty records are
+skipped, as is an Excel `sep=` first line that names the delimiter in use.
+`parseCsvGraph` also ignores rows at the end that hold separators only.
+Duplicate/empty headers, wrong row widths and malformed quoting fail.
 Node IDs and edge endpoints must be nonblank. An optional `directed` edge column
 accepts `true`/`false`, `yes`/`no`, `1`/`0` or `directed`/`undirected` (trimmed,
 any case); blank cells keep core's directed default and other values fail with

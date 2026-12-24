@@ -31,7 +31,7 @@ import DocsStart from './.vitepress/theme/components/DocsStart.vue'
 
 ## Status and changes
 
-All 23 SDK packages are available on npm as `0.1.0-alpha.3`. To try a starter in
+All 23 SDK packages are available on npm as `0.1.0-alpha.4`. To try a starter in
 a new project, [install the npm alpha](/getting-started/isolated-consumers.html#run-the-starter-in-a-new-project).
 [Project status](/project-status.html) lists the supported workflows and current
 limits.

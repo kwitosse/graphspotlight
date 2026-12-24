@@ -244,6 +244,8 @@ export function attachGraphAnnotationEditor(
       }
   }
   const onKey = (event: KeyboardEvent) => {
+    // Escape in an input method only cancels its composition.
+    if (event.isComposing || event.keyCode === 229) return
     if (event.key === 'Escape') {
       event.preventDefault()
       onReload()

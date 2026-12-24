@@ -5,6 +5,7 @@ import type {
 } from './contract.js'
 import type { ScreenPoint } from './viewport.js'
 
+/** The names of all built-in node shapes. */
 export const BUILT_IN_NODE_SHAPES: readonly BuiltInNodeShape[] = Object.freeze([
   'circle',
   'square',

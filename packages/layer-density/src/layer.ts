@@ -14,6 +14,7 @@ import {
   type DensityPaintOptions
 } from './grid.js'
 
+/** @experimental */
 export interface DensityOverviewOptions<NodeData = unknown>
   extends DensityGridOptions<NodeData>, DensityPaintOptions {
   readonly id?: string
@@ -25,6 +26,7 @@ export interface DensityOverviewOptions<NodeData = unknown>
   readonly onChange?: (state: DensityOverviewState) => void
 }
 
+/** @experimental */
 export interface DensityOverviewState {
   readonly active: boolean
   readonly grid: DensityGrid | null
@@ -32,6 +34,7 @@ export interface DensityOverviewState {
   readonly description: string
 }
 
+/** @experimental */
 export interface DensityOverview<NodeData = unknown, EdgeData = unknown> {
   /** Register with `renderer.addLayer(overview.layer)` (Canvas renderer). */
   readonly layer: CanvasGraphLayer<NodeData, EdgeData>
@@ -45,6 +48,8 @@ export interface DensityOverview<NodeData = unknown, EdgeData = unknown> {
  * presentation-only: nodes stay drawn above it and remain pickable, source data
  * and selection are untouched, and cells expose their member ids so apps can
  * drill down explicitly (select members or fit their bounds).
+ *
+ * @experimental
  */
 export function createDensityOverview<NodeData = unknown, EdgeData = unknown>(
   options: DensityOverviewOptions<NodeData> = {}
@@ -62,16 +67,21 @@ export function createDensityOverview<NodeData = unknown, EdgeData = unknown>(
   } | null = null
   let state: DensityOverviewState = inactive()
   let viewport: RenderSnapshot['viewport'] | null = null
+  /** The mounted layer's `invalidate`. Exports draw with another one. */
+  let mounted: (() => void) | null = null
 
-  const resolve = (snapshot: RenderSnapshot<NodeData, EdgeData>) => {
-    viewport = snapshot.viewport
+  const covers = (snapshot: RenderSnapshot<NodeData, EdgeData>) => {
     const visible = snapshot.nodes.reduce(
       (count, node) =>
         node.style.visible && node.style.opacity > 0 ? count + 1 : count,
       0
     )
-    const active = snapshot.viewport.zoom <= maxZoom && visible >= minNodes
-    if (!active) {
+    return snapshot.viewport.zoom <= maxZoom && visible >= minNodes
+  }
+
+  const resolve = (snapshot: RenderSnapshot<NodeData, EdgeData>) => {
+    viewport = snapshot.viewport
+    if (!covers(snapshot)) {
       publish(inactive())
       return null
     }
@@ -109,8 +119,21 @@ export function createDensityOverview<NodeData = unknown, EdgeData = unknown>(
       type: 'canvas',
       order: 'underlay',
       coordinates: 'screen',
+      mount(layer) {
+        mounted = layer.invalidate
+        return () => {
+          mounted = null
+          publish(inactive())
+        }
+      },
       draw(context, layer) {
-        const grid = resolve(layer.snapshot)
+        // An export has its own camera. The state belongs to the screen.
+        const exporting = mounted !== null && layer.invalidate !== mounted
+        const grid = exporting
+          ? covers(layer.snapshot)
+            ? computeDensityGrid(layer.snapshot, options)
+            : null
+          : resolve(layer.snapshot)
         if (grid) paintDensityGrid(context, grid, layer.viewport, options)
       }
     },

@@ -97,7 +97,9 @@ class Element extends EventTarget {
   getContext() {
     return this.context
   }
-  focus() {
+  focusOptions: FocusOptions | undefined
+  focus(options?: FocusOptions) {
+    this.focusOptions = options
     this.ownerDocument.activeElement = this
   }
   setPointerCapture(id: number) {
@@ -497,6 +499,8 @@ describe('scoped minimap plugin', () => {
       clientY: 70
     })
     expect(engine.getViewport().center.x).toBeGreaterThan(50)
+    // Scrolling the page would move the overview away under the pointer.
+    expect(surface.focusOptions).toEqual({ preventScroll: true })
     dispatch(surface, 'pointermove', {
       pointerId: 1,
       clientX: 190,

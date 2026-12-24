@@ -1,7 +1,9 @@
 import {
+  HALO_OPACITY,
   resolveEdgeGeometries,
   resolveEdgeMarkerGeometries,
   traceEdgePath,
+  trimsEdgeStroke,
   zoomDependentEdges,
   type EdgeMarkerGeometry,
   type EdgePathGeometry,
@@ -17,6 +19,7 @@ import type { ColorResolver } from './color.js'
 import {
   detectUnsupportedFeatures,
   NODE_INSTANCE_FLOATS,
+  nodeInstanceCapacity,
   PathFlattener,
   writeNodeInstances,
   type WebGLUnsupportedFeature
@@ -40,10 +43,13 @@ export const EDGE_KIND = Object.freeze({
   capEnd: 2,
   /** The width is CSS pixels even when authored strokes scale with zoom. */
   fixedWidth: 4,
-  triangle: 8,
-  diamond: 9,
+  /** The end lies below an arrow, so the stroke stops before its tip. */
+  trimStart: 8,
+  trimEnd: 16,
+  triangle: 32,
+  diamond: 33,
   /** Circles are fans of quads; the piece index is added to this value. */
-  circle: 16
+  circle: 64
 })
 
 /** Positions lose sub-pixel accuracy in 32-bit floats farther from the origin. */
@@ -161,7 +167,10 @@ export function buildWorldScene<NodeData, EdgeData>(
   const { viewport } = snapshot
   const origin = viewport.center
   const unsupported = detectUnsupportedFeatures(snapshot as RenderSnapshot)
-  const nodes = new Float32Array(snapshot.nodes.length * NODE_INSTANCE_FLOATS)
+  const nodes = new Float32Array(
+    nodeInstanceCapacity(snapshot.nodes as readonly RenderNode[]) *
+      NODE_INSTANCE_FLOATS
+  )
   const nodeCount = writeNodeInstances(
     nodes,
     snapshot.nodes as readonly RenderNode[],
@@ -243,7 +252,8 @@ function createEdgeWriter(
       x1: number,
       y1: number,
       width: number,
-      kind: number
+      kind: number,
+      opacity = 1
     ) => {
       if (x0 === x1 && y0 === y1) return
       out.push(
@@ -256,37 +266,49 @@ function createEdgeWriter(
         r,
         g,
         b,
-        a
+        a * opacity
       )
     }
+    const markers = resolveEdgeMarkerGeometries(edge, geometry, arrows)
     if (style.strokeWidth > 0) {
-      if (geometry.kind === 'line')
-        stroke(
-          geometry.source.x,
-          geometry.source.y,
-          geometry.target.x,
-          geometry.target.y,
-          style.strokeWidth,
-          EDGE_KIND.capStart | EDGE_KIND.capEnd
-        )
-      else {
+      let capStart: number = EDGE_KIND.capStart
+      let capEnd: number = EDGE_KIND.capEnd
+      for (const marker of markers)
+        if (trimsEdgeStroke(style.strokeWidth, marker))
+          if (marker.endpoint === 'start') capStart = EDGE_KIND.trimStart
+          else capEnd = EDGE_KIND.trimEnd
+      let paths: readonly (readonly number[])[]
+      if (geometry.kind === 'line') {
+        const { source, target } = geometry
+        paths = [[source.x, source.y, target.x, target.y]]
+      } else {
         flattener.reset()
         traceEdgePath(flattener, geometry)
+        paths = flattener.paths
+      }
+      const strokePaths = (width: number, opacity: number) => {
         // Only path ends get caps, so translucent curves keep one alpha.
-        for (const path of flattener.paths)
+        for (const path of paths)
           for (let index = 2; index < path.length; index += 2)
             stroke(
               path[index - 2],
               path[index - 1],
               path[index],
               path[index + 1],
-              style.strokeWidth,
-              (index === 2 ? EDGE_KIND.capStart : 0) |
-                (index === path.length - 2 ? EDGE_KIND.capEnd : 0)
+              width,
+              opacity < 1
+                ? 0
+                : (index === 2 ? capStart : 0) |
+                    (index === path.length - 2 ? capEnd : 0),
+              opacity
             )
       }
+      const { haloWidth = 0 } = style
+      if (haloWidth > 0)
+        strokePaths(style.strokeWidth + 2 * haloWidth, HALO_OPACITY)
+      strokePaths(style.strokeWidth, 1)
     }
-    for (const marker of resolveEdgeMarkerGeometries(edge, geometry, arrows)) {
+    for (const marker of markers) {
       if (marker.kind === 'segment') {
         // Bars are as thick as the painted stroke, and at least one pixel.
         const thickness =

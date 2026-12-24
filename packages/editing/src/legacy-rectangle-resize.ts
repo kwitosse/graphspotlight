@@ -4,6 +4,7 @@ import {
   type Point
 } from '@graphspotlight/core'
 
+/** @experimental */
 export type RectangleResizeHandle =
   | 'north-west'
   | 'north'
@@ -25,6 +26,7 @@ export const legacyRectangleDirections = {
   west: [-1, 0]
 } as const satisfies Record<RectangleResizeHandle, readonly [number, number]>
 
+/** @experimental */
 export interface LegacyRectangleResizeOptions {
   readonly minWidth?: number
   readonly maxWidth?: number

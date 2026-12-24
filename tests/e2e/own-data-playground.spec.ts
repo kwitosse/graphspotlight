@@ -17,6 +17,7 @@ import {
   type Page,
   type Route
 } from '@playwright/test'
+import { settledPixels } from './support/canvas.js'
 
 import {
   clipboardPermissions,
@@ -196,9 +197,7 @@ test('JSON file, typed mapping, endpoint and row diagnostics retain the valid ca
   await expect(importGraph(page)).toBeFocused()
 
   const canvas = page.locator('#graph canvas')
-  const before = await canvas.evaluate((surface: HTMLCanvasElement) =>
-    surface.toDataURL()
-  )
+  const before = await settledPixels(canvas)
   await page.getByLabel('Graph JSON').fill(
     JSON.stringify({
       nodes: [{ service: 12 }, { service: '012' }],

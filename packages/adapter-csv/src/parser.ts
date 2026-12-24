@@ -2,6 +2,14 @@ import { CsvIssues } from './issues.js'
 import { normalizeCsvOptions } from './options.js'
 import type { CsvParseOptions, CsvRow, CsvTableResult } from './types.js'
 
+/** Name the delimiter an Excel `sep=` line asks for when another one is in use. */
+export function separatorHint(columns: readonly string[]): string {
+  const hint = columns.length === 1 && /^sep=(.)$/i.exec(columns[0]!)?.[1]
+  return hint
+    ? ` The first line asks for the delimiter ${JSON.stringify(hint)}. Pass { delimiter: ${JSON.stringify(hint)} }.`
+    : ''
+}
+
 /** Parse strict quoted delimited text without coercing cell values or publishing partial tables. */
 export function parseCsvTable(
   text: string,
@@ -33,6 +41,8 @@ export function parseCsvTable(
   let headerLine = 1
   const rows: CsvRow[] = []
   let dataRows = 0
+  // Separator-only records of another width. Harmless at the end of the text.
+  let blankLines: number[] = []
   let fields: string[] = []
   let state: 'bare' | 'quoted' | 'closed' = 'bare'
   let fieldStart = 0
@@ -56,6 +66,12 @@ export function parseCsvTable(
   const record = (end: number): boolean => {
     if (end === recordStart && fields.length === 0 && state === 'bare')
       return true
+    // Excel's delimiter hint. Read as a header it would name an empty column.
+    if (
+      columns === undefined &&
+      input.slice(recordStart, end).toLowerCase() === `sep=${delimiter}`
+    )
+      return true
     fields.push(field(end))
     if (columns === undefined) {
       columns = fields
@@ -65,7 +81,9 @@ export function parseCsvTable(
         if (!column.trim())
           issues.add({
             code: 'CSV_HEADER',
-            message: 'Header names must not be empty.',
+            message: columns.slice(index).some((name) => name.trim())
+              ? 'Header names must not be empty.'
+              : 'Header names must not be empty. Delete the empty columns after the last name and export again.',
             line: recordLine,
             columnIndex: index + 1
           })
@@ -91,12 +109,29 @@ export function parseCsvTable(
       })
       return false
     }
-    if (fields.length !== columns.length) {
+    const expected = columns.length
+    const rowLength = (received: string, line: number, hint = '') =>
       issues.add({
         code: 'CSV_ROW_LENGTH',
-        message: `Expected ${columns.length} fields, received ${fields.length}.`,
-        line: recordLine
+        message: `Expected ${expected} fields, received ${received}.${hint}`,
+        line
       })
+    const blank = fields.every((cell) => cell === '')
+    if (blank && fields.length !== expected) {
+      blankLines.push(recordLine)
+      return true
+    }
+    if (!blank) {
+      for (const blankLine of blankLines)
+        rowLength(
+          'a row of separators only',
+          blankLine,
+          ' Delete the blank row and export again.'
+        )
+      blankLines = []
+    }
+    if (fields.length !== expected) {
+      rowLength(String(fields.length), recordLine, separatorHint(columns))
     } else {
       const values = Object.freeze(
         Object.fromEntries(

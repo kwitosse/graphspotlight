@@ -1,0 +1,67 @@
+name: Update README diagram
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: readme-diagram
+
+jobs:
+  draw:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: npm ci --ignore-scripts
+      - run: npm run diagram
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: diagram
+          path: |
+            docs/architecture-light.svg
+            docs/architecture-dark.svg
+          if-no-files-found: error
+          retention-days: 1
+
+  commit:
+    needs: draw
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: diagram
+          path: ${{ runner.temp }}/diagram
+      - name: Accept two plain files of at most 200 KB and nothing else
+        run: |
+          cd "$RUNNER_TEMP/diagram"
+          expected="$(printf 'f architecture-%s.svg\n' dark light)"
+          found="$(find . -mindepth 1 -size -201k -printf '%y %P\n' | LC_ALL=C sort)"
+          all="$(find . -mindepth 1 | wc -l)"
+          if [ "$found" != "$expected" ] || [ "$all" -ne 2 ]; then
+            echo "Unexpected content:"
+            ls -lA
+            exit 1
+          fi
+      - name: Commit the pictures if they changed
+        run: |
+          cp "$RUNNER_TEMP"/diagram/architecture-{light,dark}.svg docs/
+          git add docs/architecture-light.svg docs/architecture-dark.svg
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Update the README diagram"
+          git push origin HEAD:main

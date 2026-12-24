@@ -64,6 +64,8 @@ The AST supports rectangles, circles, ellipses, lines, polygons, polylines,
 numeric-command paths, text and embedded images. It accepts no raw XML or path
 strings, scripts, event attributes, external links, stylesheets or URL paints.
 Text and attribute values are escaped; paint values must be plain CSS colors.
+The exporter writes colors such as `oklch()` or `color-mix()` unchanged. Current
+browsers draw them, but some desktop SVG editors do not.
 
 Without a hook, `unsupportedVisuals: 'omit'` reports the omitted custom owner in
 `omittedVisuals`; `'error'` rejects. `'raster'` paints that individual custom visual

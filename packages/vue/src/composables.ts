@@ -16,6 +16,7 @@ import {
   type GraphExtensionHandle
 } from '@graphspotlight/engine'
 
+/** @experimental */
 export interface GraphSelectorOptions<Value> {
   readonly isEqual?: (previous: Value, next: Value) => boolean
 }
@@ -24,6 +25,8 @@ export interface GraphSelectorOptions<Value> {
  * Select engine source state into a shallow ref. The ref only changes when the
  * selected value changes (per `isEqual`), and the subscription follows the
  * engine reference and ends with the calling scope or the engine.
+ *
+ * @experimental
  */
 export function useGraphSelector<N, E, Value>(
   engine: MaybeRefOrGetter<GraphEngine<N, E> | null | undefined>,
@@ -70,6 +73,7 @@ export function useGraphSelector<N, E, Value>(
   return selected
 }
 
+/** @experimental */
 export interface GraphExtensionOptions {
   readonly enabled?: MaybeRefOrGetter<boolean>
 }
@@ -77,6 +81,8 @@ export interface GraphExtensionOptions {
 /**
  * Install a fresh extension from `factory` on the current engine. A new engine
  * or factory disposes the previous installation; `enabled` toggles it in place.
+ *
+ * @experimental
  */
 export function useGraphExtension<N, E>(
   engine: MaybeRefOrGetter<GraphEngine<N, E> | null | undefined>,

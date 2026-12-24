@@ -1,0 +1,35 @@
+<?xml version='1.0' encoding='utf-8'?>
+<graphml xmlns="http://graphml.graphdrawing.org/xmlns" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://graphml.graphdrawing.org/xmlns http://graphml.graphdrawing.org/xmlns/1.0/graphml.xsd"><key id="d7" for="edge" attr.name="weight" attr.type="double"/>
+<key id="d6" for="edge" attr.name="kind" attr.type="string"/>
+<key id="d5" for="edge" attr.name="km" attr.type="long"/>
+<key id="d4" for="node" attr.name="label" attr.type="string"/>
+<key id="d3" for="node" attr.name="capital" attr.type="boolean"/>
+<key id="d2" for="node" attr.name="pop" attr.type="double"/>
+<key id="d1" for="graph" attr.name="year" attr.type="long"/>
+<key id="d0" for="graph" attr.name="name" attr.type="string"/>
+<graph edgedefault="directed"><data key="d0">multi</data>
+<data key="d1">2026</data>
+<node id="New York">
+  <data key="d2">8.4</data>
+  <data key="d3">False</data>
+  <data key="d4">NYC</data>
+</node>
+<node id="Paris, FR">
+  <data key="d2">2.1</data>
+  <data key="d3">True</data>
+</node>
+<node id="3"/>
+<edge source="New York" target="Paris, FR" id="0">
+  <data key="d5">5837</data>
+  <data key="d6">air</data>
+</edge>
+<edge source="New York" target="Paris, FR" id="1">
+  <data key="d5">5900</data>
+</edge>
+<edge source="Paris, FR" target="New York" id="0">
+  <data key="d7">inf</data>
+</edge>
+<edge source="3" target="3" id="0">
+  <data key="d7">nan</data>
+</edge>
+</graph></graphml>

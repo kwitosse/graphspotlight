@@ -146,7 +146,11 @@ test('proof-decision uses native keyboard controls and preserves both directed o
     for (const edge of image.edges) {
       expect(edge.from[0]).toBeLessThan(edge.to[0])
       expect(edge.arrow).toHaveLength(6)
-      expect(edge.arrow?.slice(0, 2)).toEqual(edge.to)
+      // The line stops inside the arrow, so that its tip stays sharp.
+      const [x, y] = edge.arrow!
+      const gap = Math.hypot(x - edge.to[0], y - edge.to[1])
+      expect(gap).toBeGreaterThan(edge.width)
+      expect(gap).toBeLessThan(edge.width * 1.4)
     }
     const [, yes, no] = image.edges
     expect(yes.to[1]).toBeLessThan(yes.from[1])
@@ -163,9 +167,8 @@ test('proof-decision uses native keyboard controls and preserves both directed o
     const origin = edges[0].from
     const relative = (coords: number[]) =>
       coords.map((value, i) => Math.round((value - origin[i % 2]) * 1000))
-    return edges.map(({ from, to, arrow }) => ({
+    return edges.map(({ from, arrow }) => ({
       from: relative(from),
-      to: relative(to),
       arrow: relative(arrow!)
     }))
   }

@@ -1,7 +1,7 @@
 {
   "provenance": {
     "repository": "https://github.com/kwitosse/graphspotlight",
-    "revision": "sha256:6e520ac99317d4cd3cb271f95f6b71aa8d46619bd813d0ca9de72b4d570e56ca",
+    "revision": "sha256:2880b420edc6c9e6fbd61d80778b3a21d3bd8cd29ffc592f182d6962f013a64d",
     "visibility": "Public source repository.",
     "license": "MIT",
     "licensePath": "graph-library/LICENSE",
@@ -68,8 +68,8 @@
       "id": "graph-library/docs/concepts/graph-investigations.md",
       "title": "Graph investigations",
       "category": "concepts",
-      "bytes": 13418,
-      "sha256": "44b27b2dcc63334cf96a2ab6b2064bb8c82380e90ca70ab901b5ddb2207fcc61",
+      "bytes": 13424,
+      "sha256": "0647f763bca6e3c7b9c6057abcef12ade1f7a00c4d76340d530da9a823ff0602",
       "exclusions": {
         "external": 0,
         "unsupported": 0,
@@ -92,8 +92,8 @@
       "id": "graph-library/docs/concepts/reusable-exploration.md",
       "title": "Search, focus and selection",
       "category": "concepts",
-      "bytes": 15468,
-      "sha256": "c9df81ddb414ffa75dc0184755b6cf69d3559e716083cf0b4a50872deb774134",
+      "bytes": 15481,
+      "sha256": "7cbc2c31b23770fef730933912925c9d2e2220ca81dc140afacc1b6ada722dcc",
       "exclusions": {
         "external": 0,
         "unsupported": 1,
@@ -128,8 +128,8 @@
       "id": "graph-library/docs/getting-started/index.md",
       "title": "Getting started",
       "category": "getting-started",
-      "bytes": 3580,
-      "sha256": "93003df00f544561a4fef937764bf466101bd7614dfc2abe0c6311d3128d2a02",
+      "bytes": 3588,
+      "sha256": "15980788661f1f57591a832b40c9fa67bc10293bbf9dd0293291f0860c736c3b",
       "exclusions": {
         "external": 2,
         "unsupported": 3,
@@ -176,8 +176,8 @@
       "id": "graph-library/docs/guides/geographic-infrastructure.md",
       "title": "Explore geographic infrastructure",
       "category": "guides",
-      "bytes": 11454,
-      "sha256": "403f2968d2aced073bd4dd86e5f82ca68af9c03ff5a206e4ffb5cdb504cb5748",
+      "bytes": 11475,
+      "sha256": "45626c25a4a8b912f3b8810e0d8d85534eeef4230530e54f34823a946d496b45",
       "exclusions": {
         "external": 1,
         "unsupported": 2,

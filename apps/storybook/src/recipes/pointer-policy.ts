@@ -17,7 +17,11 @@ import {
   type GraphInputPolicy,
   type GraphPointerInput
 } from '@graphspotlight/interactions'
-import { CanvasGraphRenderer, createViewport } from '@graphspotlight/renderer'
+import {
+  CanvasGraphRenderer,
+  createViewport,
+  graphScreenPoint
+} from '@graphspotlight/renderer'
 
 function readableInput(input: GraphPointerInput) {
   const {
@@ -342,8 +346,11 @@ export function mountPointerPolicy(
   const options = { signal: new AbortController() }
   const listenerOptions = { signal: options.signal.signal }
   function point(event: MouseEvent) {
-    const bounds = host.getBoundingClientRect()
-    return { x: event.clientX - bounds.left, y: event.clientY - bounds.top }
+    // Also right when the page scales the graph with CSS.
+    return graphScreenPoint(host, {
+      clientX: event.clientX,
+      clientY: event.clientY
+    })
   }
   function pointer(event: PointerEvent): GraphPointerInput {
     return {

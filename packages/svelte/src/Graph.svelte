@@ -1,12 +1,17 @@
 <script lang="ts">
-  import { onMount, untrack } from 'svelte'
+  import { untrack } from 'svelte'
   import type { RawGraph } from '@graphspotlight/core'
   import {
+    awaitsFirstLayout,
     createGraphEngine,
+    createGraphPositionMemory,
     createGraphStructure,
+    finishLayout,
+    frameInitialGraph,
     getGraphLayers,
     startInitialLayout,
     updateGraphPresentation,
+    updateGraphViewport,
     type GraphCollapseChange,
     type GraphEngine,
     type GraphPresentation
@@ -14,18 +19,30 @@
   import {
     attachGraphInput,
     attachGraphItemList,
+    type GraphDomInputHandle,
     type GraphItemListHandle,
+    createGraphInputEvents,
+    createHighlightState,
     createSelectionState,
+    highlightToInteractionRenderState,
+    resolveGraphInputPolicy,
     selectionToInteractionRenderState,
     type SelectionState
   } from '@graphspotlight/interactions'
-  import { CanvasGraphRenderer } from '@graphspotlight/renderer'
+  import { isSameLayoutConfiguration } from '@graphspotlight/layouts/runtime'
+  import {
+    CanvasGraphRenderer,
+    createViewport,
+    type ViewportState
+  } from '@graphspotlight/renderer'
   import { graphHosts, setGraphEngine } from './host.js'
   import type { GraphProps } from './props.js'
 
-  const props: GraphProps = $props()
+  let { selection = $bindable(), ...props }: GraphProps = $props()
   let surface = $state<HTMLDivElement>()
   let engine = $state.raw<GraphEngine | null>(null)
+  let input = $state.raw<GraphDomInputHandle | null>(null)
+  /** The `graph` prop that was handled last. A drag can delay showing it. */
   let appliedGraph: RawGraph | undefined
   let applied: GraphPresentation = {}
   let layoutRequest = $state(0)
@@ -34,8 +51,40 @@
   // Unchanged values must not rerun effects when a parent spreads its props.
   const graph = $derived(props.graph)
   const createLayout = $derived(props.createLayout)
+  let previousLayout: GraphProps['layout']
+  const layoutProp = $derived.by(() => {
+    // An inline layout with the same options is still the same layout.
+    if (!isSameLayoutConfiguration(previousLayout, props.layout))
+      previousLayout = props.layout
+    return previousLayout
+  })
+  const styleRules = $derived(props.styleRules)
+  const viewFilters = $derived(props.viewFilters)
+  const groups = $derived(props.groups)
   const itemList = $derived(props.itemList)
   const hasItemList = $derived(props.itemList !== false)
+  const rendererFactory = $derived(props.rendererFactory)
+  const theme = $derived(props.theme)
+  const interactionStyles = $derived(props.interactionStyles)
+  const interactionStyleMode = $derived(props.interactionStyleMode)
+  const highlight = $derived(props.highlight)
+  const viewport = $derived(props.viewport)
+  // What these props were when the engine took them over.
+  let appliedTheme: GraphProps['theme']
+  let appliedStyles: readonly unknown[] = []
+  let appliedHighlight: GraphProps['highlight']
+  const positionMemory = createGraphPositionMemory()
+  let run: { cancel(): void; dispose(): void } | undefined
+  /** A layout is still running, so the nodes may have no final place. */
+  let arranging = false
+  /** Set while a new renderer takes over what the old one showed. */
+  let restored = false
+  let keptViewport: ViewportState | null = null
+  /** Set when the graph's own positions decide the first camera. */
+  let framing: { readonly pending: boolean } | undefined
+  let keptSelection: SelectionState | undefined
+  let failed = false
+  let attempt = $state(0)
   // The initial layout placed the nodes, so it may place revealed ones too.
   let rearrange = false
   // Changes when someone opens or closes a group or branch of its own.
@@ -43,11 +92,16 @@
   const readOwnCollapse = () => ownCollapse
   /** The next layout keeps the node in place whose branch was pressed. */
   let collapse: GraphCollapseChange | undefined
+  function report(error: unknown) {
+    if (props.onerror) props.onerror(error)
+    else console.error(error)
+  }
+
   const structure = createGraphStructure({
     onChange: () => (ownCollapse += 1),
     onCollapsedGroupsChange: (ids) => props.oncollapsedGroupsChange?.(ids),
     onCollapsedNodesChange: (ids) => props.oncollapsedNodesChange?.(ids),
-    onError: (error) => props.onerror?.(error)
+    onError: (error) => report(error)
   })
 
   setGraphEngine({
@@ -55,6 +109,16 @@
       return engine
     }
   })
+
+  const policy = () => resolveGraphInputPolicy(props.interactive)
+  const preserves = () => props.graphUpdatePolicy === 'preserve'
+  const appOwnsCamera = () =>
+    props.viewport !== undefined || props.defaultViewport !== undefined
+  const awaitsLayout = (graph: RawGraph) =>
+    (createLayout === undefined ? layoutProp : createLayout) !== null &&
+    awaitsFirstLayout(positionMemory, graph)
+  const reportViewport = (viewport: ViewportState) =>
+    props.onviewportChange?.(viewport)
 
   const presentation = (): GraphPresentation => {
     // svelte-package drops a bare read of the state itself.
@@ -70,33 +134,87 @@
     const previous = applied
     applied = presentation()
     const result = updateGraphPresentation(mounted, previous, applied)
-    for (const error of result.errors) props.onerror?.(error)
+    for (const error of result.errors) report(error)
     return result.needsLayout
   }
 
-  function select(target: GraphEngine, selection: SelectionState) {
-    const next = createSelectionState(selection)
+  function showSelection(target: GraphEngine, next: GraphProps['selection']) {
     target.setInteractionState(
-      selectionToInteractionRenderState(next, target.getInteractionState())
+      selectionToInteractionRenderState(
+        createSelectionState(next),
+        target.getInteractionState()
+      )
     )
+  }
+
+  function select(target: GraphEngine, proposed: SelectionState) {
+    const next = createSelectionState(proposed)
+    selection = next
+    // An app that binds with a setter can decline the change.
+    showSelection(target, selection ?? next)
     props.onselectionChange?.(next)
   }
 
-  onMount(() => {
-    if (!surface) return
-    const renderer = new CanvasGraphRenderer()
-    const graph = props.graph
-    let mounted: GraphEngine
+  function stopLayout() {
+    const stopped = run
+    run = undefined
+    arranging = false
     try {
+      stopped?.cancel()
+    } finally {
+      stopped?.dispose()
+    }
+  }
+
+  function start(factory: GraphProps['rendererFactory']) {
+    if (!surface) return
+    const graph = props.graph
+    let renderer: ReturnType<NonNullable<typeof factory>>
+    let mounted: GraphEngine
+    const camera = keptViewport
+    keptViewport = null
+    framing = undefined
+    try {
+      renderer = factory?.() ?? new CanvasGraphRenderer()
       applied = presentation()
-      mounted = createGraphEngine({ graph, renderer, ...applied })
+      appliedTheme = theme
+      appliedStyles = [interactionStyles, interactionStyleMode]
+      appliedHighlight = highlight
+      mounted = createGraphEngine({
+        graph:
+          preserves() && !awaitsLayout(graph)
+            ? positionMemory.prepare(graph)
+            : graph,
+        renderer,
+        viewport:
+          viewport === undefined
+            ? (camera ?? createViewport(props.defaultViewport))
+            : createViewport(viewport),
+        theme,
+        interaction: highlightToInteractionRenderState(
+          createHighlightState(highlight),
+          selectionToInteractionRenderState(
+            createSelectionState(
+              selection ?? keptSelection ?? props.defaultSelection
+            )
+          )
+        ),
+        interactionStyles,
+        interactionStyleMode,
+        ...applied
+      })
     } catch (error) {
-      props.onerror?.(error)
+      failed = true
+      report(error)
       return
     }
+    failed = false
+    keptSelection = undefined
     appliedGraph = graph
     const detach = attachGraphInput(surface, mounted, renderer, {
-      policy: () => props.interactive ?? {},
+      // A long press only opens a menu when the app has one.
+      policy: () =>
+        props.oncontextMenu ? policy() : { ...policy(), longPressMs: 0 },
       get cursorFeedback() {
         return props.cursorFeedback ?? true
       },
@@ -106,17 +224,40 @@
       get tooltip() {
         return props.tooltip
       },
+      ...(preserves() && { initialGraph: graph }),
+      preparePreservedGraph(graph, live) {
+        positionMemory.capture(live)
+        return awaitsLayout(graph) ? graph : positionMemory.prepare(graph)
+      },
+      onDeferredGraphUpdateError: report,
+      ...createGraphInputEvents(mounted, {
+        onNodeClick: (event) => props.onnodeClick?.(event),
+        onEdgeClick: (event) => props.onedgeClick?.(event),
+        onCanvasClick: (event) => props.oncanvasClick?.(event),
+        onHoverChange: (target) => props.onhoverChange?.(target),
+        onNodeDragStart: (event) => props.onnodeDragStart?.(event),
+        onNodeDrag: (event) => props.onnodeDrag?.(event),
+        onNodeDragEnd: (event) => props.onnodeDragEnd?.(event)
+      }),
+      onContextMenu: (event) => void props.oncontextMenu?.(event),
       onSelectionChange: (selection) => select(mounted, selection),
       get onNodeDoubleClick() {
         return props.onnodeDoubleClick
       },
-      onViewportChange: (viewport) => props.onviewportChange?.(viewport)
+      onViewportChange: reportViewport
     })
     const unsubscribe = mounted.onAny((event) => props.ongraphEvent?.(event))
     let unmountStructure: (() => void) | undefined
     const dispose = () => {
+      input = null
       engine = null
+      restored =
+        preserves() &&
+        !arranging &&
+        !framing?.pending &&
+        positionMemory.size > 0
       try {
+        stopLayout()
         unmountStructure?.()
         unsubscribe()
         detach()
@@ -129,17 +270,54 @@
       const layers = getGraphLayers(renderer)
       graphHosts.set(mounted, {
         layers,
-        onViewportChange: (viewport) => props.onviewportChange?.(viewport),
-        onError: (error) => props.onerror?.(error)
+        onViewportChange: reportViewport,
+        onError: (error) => report(error)
       })
       unmountStructure = structure.mount(mounted, layers)
+      input = detach
       engine = mounted
       props.onready?.(mounted)
     } catch (error) {
       dispose()
-      props.onerror?.(error)
+      report(error)
+      return
     }
-    return dispose
+    return () => {
+      // A new renderer continues where this one stops.
+      if (preserves()) {
+        positionMemory.capture(mounted.snapshot())
+        // Nothing was on screen yet, so the next engine frames the graph.
+        keptViewport = framing?.pending ? null : mounted.getViewport()
+        const { selectedNodeIds, selectedEdgeIds } =
+          mounted.getInteractionState()
+        keptSelection = createSelectionState({
+          selectedNodeIds,
+          selectedEdgeIds
+        })
+      }
+      dispose()
+    }
+  }
+
+  // Input that the engine rejects at first can be repaired with new props.
+  $effect(() => {
+    const inputs = [
+      graph,
+      createLayout,
+      layoutProp,
+      theme,
+      styleRules,
+      viewFilters,
+      groups
+    ]
+    untrack(() => {
+      if (inputs && failed) attempt += 1
+    })
+  })
+
+  $effect(() => {
+    const [factory] = [rendererFactory, attempt]
+    return untrack(() => start(factory))
   })
 
   $effect(() => {
@@ -151,9 +329,9 @@
         host,
         mounted,
         {
-          policy: () => props.interactive ?? {},
+          policy,
           onSelectionChange: (selection) => select(mounted, selection),
-          onViewportChange: (viewport) => props.onviewportChange?.(viewport)
+          onViewportChange: reportViewport
         },
         itemList
       )
@@ -172,71 +350,192 @@
     if (props.interactive !== null) listHandle?.update(itemList)
   })
 
+  // The browser reads the touch style before a touch begins.
+  $effect(() => {
+    input?.syncTouchAction()
+    if (policy().hover === false) input?.controller.pointerLeave()
+  })
+
   $effect(() => {
     const mounted = engine
-    const inputs = { graph, createLayout }
-    const request = layoutRequest
-    if (!mounted) return
-    return untrack(() => {
-      const { graph, createLayout } = inputs
-      const onlyPresentationChanged = request !== handledLayoutRequest
-      handledLayoutRequest = request
-      let active = true
-      let layout: ReturnType<NonNullable<GraphProps['createLayout']>> | undefined
-      let cancel: (() => void) | undefined
-      try {
-        if (appliedGraph !== graph) {
-          if (applied.viewFilters !== presentation().viewFilters) {
-            // Never run the old filters on the new graph, or the reverse.
-            mounted.setViewFilters([])
-            applied = { ...applied, viewFilters: undefined }
-          }
+    const inputs = [graph, createLayout, layoutProp, layoutRequest]
+    if (mounted && inputs) untrack(() => arrange(mounted))
+  })
+
+  let arrangedEngine: GraphEngine | undefined
+  let arrangedLayout: readonly unknown[] = []
+
+  /** Shows a new graph or layout, and arranges the nodes where that needs it. */
+  function arrange(mounted: GraphEngine) {
+    const first = arrangedEngine !== mounted
+    const preserve = preserves()
+    const layoutChanged =
+      arrangedLayout[0] !== createLayout || arrangedLayout[1] !== layoutProp
+    const requested = layoutRequest !== handledLayoutRequest
+    const settled = first && restored
+    let needsLayout = !preserve || (first && !settled) || layoutChanged || requested
+    let layout: ReturnType<NonNullable<GraphProps['createLayout']>> | undefined
+    try {
+      if (appliedGraph !== graph) {
+        if (applied.viewFilters !== presentation().viewFilters) {
+          // Never run the old filters on the new graph, or the reverse.
+          mounted.setViewFilters([])
+          applied = { ...applied, viewFilters: undefined }
+        }
+        if (preserve) {
+          positionMemory.capture(mounted.snapshot())
+          if (awaitsLayout(graph)) needsLayout = true
+          input?.updateGraph(graph)
+        } else {
+          // The dragged node can be gone or somewhere else.
+          input?.controller.pointerCancel(undefined, 'graph-updated')
           mounted.loadGraph(graph)
-          appliedGraph = graph
           rearrange = false
-          updatePresentation(mounted)
-          structure.takeCollapseChange()
-          collapse = undefined
         }
-        const change = collapse
+        appliedGraph = graph
+        if (updatePresentation(mounted)) needsLayout = true
+        structure.takeCollapseChange()
         collapse = undefined
-        layout = createLayout?.()
-        const job = layout
-          ? mounted.startLayout(layout, {
-              fitToView: change?.hasAnchor ? false : (props.fitToViewOnLayout ?? true)
-            })
-          : createLayout === undefined
-            ? startInitialLayout(mounted, {
-                rearrange,
-                ...(props.fitToViewOnLayout !== undefined && {
-                  fitToView: props.fitToViewOnLayout
-                })
-              })
-            : undefined
-        if (job) {
-          rearrange = createLayout === undefined
-          cancel = job.cancel
-          void job.finished
-            .then(() => {
-              const viewport = active && change?.restoreAnchor()
-              if (viewport) props.onviewportChange?.(viewport)
-            })
-            .catch((error: unknown) => {
-              if (active) props.onerror?.(error)
-            })
-        } else if (!onlyPresentationChanged) {
-          mounted.fitToView()
-        }
-      } catch (error) {
-        props.onerror?.(error)
       }
-      return () => {
-        active = false
-        try {
-          cancel?.()
-        } finally {
-          layout?.dispose?.()
+      // A rejected graph skips this, so that the next one makes up for it.
+      arrangedEngine = mounted
+      arrangedLayout = [createLayout, layoutProp]
+      handledLayoutRequest = layoutRequest
+      restored = false
+      if (!needsLayout) return
+      stopLayout()
+      const change = collapse
+      collapse = undefined
+      const fit = props.fitToViewOnLayout ?? (appOwnsCamera() ? false : undefined)
+      layout = createLayout?.()
+      const chosen = layout ?? (createLayout === undefined ? layoutProp : null)
+      let current = true
+      const own = {
+        cancel() {
+          current = false
+        },
+        dispose: () => layout?.dispose?.()
+      }
+      run = own
+      let finished: Promise<unknown> | undefined
+      if (chosen) {
+        rearrange = false
+        finished = finishLayout(
+          mounted,
+          () => {
+            const job = mounted.startLayout(chosen, {
+              fitToView: change?.hasAnchor ? false : (fit ?? true)
+            })
+            own.cancel = () => {
+              current = false
+              job.cancel()
+            }
+            return job.finished
+          },
+          () => current
+        )
+      } else if (chosen === undefined) {
+        const job = startInitialLayout(mounted, {
+          rearrange,
+          ...(fit !== undefined && { fitToView: fit })
+        })
+        if (job) {
+          rearrange = true
+          finished = job.finished
+          own.cancel = () => {
+            current = false
+            job.cancel()
+          }
         }
+      }
+      if (finished) {
+        arranging = true
+        void finished
+          .then(() => {
+            const viewport = current && change?.restoreAnchor()
+            if (viewport) reportViewport(viewport)
+          })
+          .catch((error: unknown) => {
+            if (current) report(error)
+          })
+          .finally(() => {
+            if (current) arranging = false
+          })
+      } else if (
+        !appOwnsCamera() &&
+        ((first && preserve) ||
+          (!requested && mounted.snapshot().nodes.some(({ position }) => position)))
+      ) {
+        // Waits while the graph is empty or has no size, for example in a
+        // hidden tab.
+        framing = frameInitialGraph(mounted, { fitToView: fit ?? true })
+      }
+    } catch (error) {
+      report(error)
+    }
+  }
+
+  $effect(() => {
+    const mounted = engine
+    const next = theme
+    if (!mounted || next === appliedTheme) return
+    untrack(() => {
+      appliedTheme = next
+      try {
+        // A running layout may have measured the old node sizes.
+        if (mounted.setTheme(next) && arranging) layoutRequest += 1
+      } catch (error) {
+        report(error)
+      }
+    })
+  })
+
+  $effect(() => {
+    const mounted = engine
+    const next = [interactionStyles, interactionStyleMode] as const
+    if (!mounted || next.every((value, i) => value === appliedStyles[i])) return
+    untrack(() => {
+      appliedStyles = next
+      try {
+        mounted.setInteractionStyles(next[0] ?? {}, next[1])
+      } catch (error) {
+        report(error)
+      }
+    })
+  })
+
+  // These copies also notice when the app changes a reactive object in place.
+  $effect(() => {
+    const next = selection && createSelectionState(selection)
+    const mounted = engine
+    if (mounted && next) untrack(() => showSelection(mounted, next))
+  })
+
+  $effect(() => {
+    const next = createHighlightState(highlight)
+    const mounted = engine
+    if (!mounted || (!highlight && !appliedHighlight)) return
+    untrack(() => {
+      appliedHighlight = highlight
+      mounted.setInteractionState(
+        highlightToInteractionRenderState(next, mounted.getInteractionState())
+      )
+    })
+  })
+
+  $effect(() => {
+    const next = viewport && {
+      ...viewport,
+      ...(viewport.center && { center: { ...viewport.center } })
+    }
+    const mounted = engine
+    if (!mounted || !next) return
+    untrack(() => {
+      try {
+        const changed = updateGraphViewport(mounted, next)
+        if (changed) reportViewport(changed)
+      } catch (error) {
+        report(error)
       }
     })
   })
@@ -249,15 +548,18 @@
       const needsLayout = updatePresentation(mounted)
       const change = structure.takeCollapseChange()
       // A tree that got smaller or larger is arranged again by its own layout.
-      if (change && createLayout) collapse = change
+      if (change && (createLayout ?? layoutProp)) collapse = change
       if (needsLayout || collapse) layoutRequest += 1
     })
   })
 </script>
 
+<!-- Without the item list, the menu keys need a tab stop of their own. -->
+<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 <div
   bind:this={surface}
   role="region"
   aria-label={props.ariaLabel ?? 'Graph'}
+  tabindex={!hasItemList && props.oncontextMenu ? 0 : undefined}
   style="position: relative; width: 100%; height: 100%; min-width: 0; min-height: 0;"
 >{@render props.children?.()}</div>

@@ -85,7 +85,7 @@ async function importGraph(): Promise<void> {
   engine.loadGraph({
     nodes: result.document.graph.nodes.map((node) => ({
       ...node,
-      label: String(node.data?.name ?? node.id)
+      label: String(node.data?.name ?? node.label ?? node.id)
     })),
     edges: result.document.graph.edges
   })

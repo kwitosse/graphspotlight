@@ -3,6 +3,8 @@
 Optional WebGL2 backend for the existing `GraphRenderer` contract.
 `CanvasGraphRenderer` stays the default; this package is an explicit opt-in.
 
+**Stability:** experimental. The API can change in any release.
+
 ```ts
 import { createGraphEngine } from '@graphspotlight/engine'
 import { createGraphRenderer } from '@graphspotlight/renderer-webgl'
@@ -21,7 +23,8 @@ What runs where:
   drawn as instances of the shared `@graphspotlight/renderer` geometry. Pans and zooms reuse
   the uploaded buffers.
 - **Canvas pass:** labels use the shared label layout and collision policy and
-  are painted on a Canvas 2D overlay. Picking, PNG and SVG export use the internal
+  are painted on a Canvas 2D overlay. Call `renderer.invalidateLabels()`
+  after fonts load, as with the default renderer. Picking, PNG and SVG export use the internal
   `CanvasGraphRenderer`. Export renders the snapshot on Canvas rather than
   copying pixels from the WebGL framebuffer.
 - **Canvas fallback:** without WebGL2, after initialization failure or context

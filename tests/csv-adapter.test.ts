@@ -170,6 +170,65 @@ describe('CSV table parser', () => {
   })
 })
 
+describe('spreadsheet exports', () => {
+  it('reads past the Excel sep= line for the delimiter in use only', () => {
+    expect(table('\ufeffsep=;\r\nid;label\r\na;b', { delimiter: ';' })).toEqual(
+      {
+        columns: ['id', 'label'],
+        headerLine: 2,
+        rows: [{ line: 3, values: { id: 'a', label: 'b' } }]
+      }
+    )
+    expect(table('SEP=,\nid,label\na,b').columns).toEqual(['id', 'label'])
+    // These are ordinary tables with one column and stay that way.
+    expect(table('sep=;\nid;label').columns).toEqual(['sep=;'])
+    expect(table('"sep=,"\na').columns).toEqual(['sep=,'])
+    expect(
+      parseCsvGraph(
+        { nodes: { text: 'sep=,\nid,label', columns: { id: 'id' } } },
+        { delimiter: ';' }
+      )
+    ).toMatchObject({
+      ok: false,
+      issues: [{ message: expect.stringContaining('{ delimiter: "," }') }]
+    })
+  })
+
+  it('ignores trailing rows of separators and names earlier ones', () => {
+    const read = (nodes: string, edges = 'from,to\na,b\n,\n,,,\n,\n') =>
+      parseCsvGraph({
+        nodes: { text: nodes, columns: { id: 'id' } },
+        edges: { text: edges, columns: { source: 'from', target: 'to' } }
+      })
+    expect(read('id,label\na,A\nb,B\n,\n,,,,\n,\r\n')).toMatchObject({
+      ok: true,
+      graph: { nodes: { length: 2 }, edges: { length: 1 } }
+    })
+    expect(read('id,label\na,A\n,\nb,B')).toMatchObject({
+      ok: false,
+      issues: [{ code: 'INVALID_NODE', line: 3 }]
+    })
+    expect(read('id,label\na,A\n,,,\nb,B')).toMatchObject({
+      ok: false,
+      issues: [
+        {
+          code: 'CSV_ROW_LENGTH',
+          line: 3,
+          message: expect.stringContaining('Delete the blank row')
+        }
+      ]
+    })
+    // The table itself still lists rows of the right width.
+    expect(table('id,label\na,A\n,').rows).toHaveLength(2)
+    expect(parseCsvTable('id,label,,\na,A,,')).toMatchObject({
+      issues: [
+        { message: expect.stringContaining('Delete the empty columns') },
+        {}
+      ]
+    })
+  })
+})
+
 describe('atomic CSV graph mapping', () => {
   it('maps custom columns without coercing IDs, labels or original data', () => {
     const result = parseCsvGraph({

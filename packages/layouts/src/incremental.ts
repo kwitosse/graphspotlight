@@ -8,6 +8,10 @@ import {
   type SimulationNodeDatum,
   type SimulationLinkDatum
 } from 'd3-force'
+import {
+  createLayoutAbortError,
+  type LayoutAbortReason
+} from './abort-error.js'
 import { freezeLayoutGeometrySnapshot } from './geometry.js'
 import type {
   GraphLayout,
@@ -61,7 +65,7 @@ export class IncrementalLayout<N = unknown, E = unknown> implements GraphLayout<
     abortSignal: true
   })
   private options: IncrementalLayoutOptions
-  private generation = 0
+  private activeRun?: { stopped?: LayoutAbortReason }
   private resumePendingChunk?: () => void
   private disposed = false
   constructor(options: IncrementalLayoutOptions = {}) {
@@ -74,12 +78,16 @@ export class IncrementalLayout<N = unknown, E = unknown> implements GraphLayout<
     this.options = candidate
   }
   cancel(): void {
-    this.generation++
-    this.resumePendingChunk?.()
+    this.stop('cancelled')
   }
   dispose(): void {
-    this.cancel()
+    this.stop('destroyed')
     this.disposed = true
+  }
+  private stop(reason: LayoutAbortReason): void {
+    if (this.activeRun) this.activeRun.stopped = reason
+    this.activeRun = undefined
+    this.resumePendingChunk?.()
   }
   async run(
     snapshot: LayoutInput<N, E>,
@@ -88,12 +96,18 @@ export class IncrementalLayout<N = unknown, E = unknown> implements GraphLayout<
     this.assertActive()
     const signal = context?.signal
     if (signal?.aborted)
-      throw new Error('Incremental layout was cancelled or superseded.')
-    this.cancel()
-    const generation = this.generation
+      throw createLayoutAbortError(
+        'Incremental layout was cancelled or superseded.',
+        'cancelled'
+      )
+    this.stop('superseded')
+    const run: { stopped?: LayoutAbortReason } = (this.activeRun = {})
     const assertCurrent = (): void => {
-      if (generation !== this.generation || signal?.aborted)
-        throw new Error('Incremental layout was cancelled or superseded.')
+      if (run.stopped || signal?.aborted)
+        throw createLayoutAbortError(
+          'Incremental layout was cancelled or superseded.',
+          run.stopped ?? 'cancelled'
+        )
     }
     const options = this.options
     const geometry =
@@ -393,6 +407,10 @@ function createIncrementalSimulation(
     )
 }
 
+/**
+ * Creates a layout that rearranges a small part of the graph and keeps the
+ * other nodes in place.
+ */
 export function createIncrementalLayout<N = unknown, E = unknown>(
   options: IncrementalLayoutOptions = {}
 ): IncrementalLayout<N, E> {

@@ -1,5 +1,6 @@
 """Launch and preview contracts through the checked export entry points."""
 import unittest
+from html import escape
 from unittest.mock import patch
 from xml.etree import ElementTree
 
@@ -166,7 +167,7 @@ class SiteSeoTests(unittest.TestCase):
         _, launch = self.package("launch")
         self.assertLessEqual(seo.OVERRIDES.keys(), seo.PAGES)
         for name, (title, _) in seo.OVERRIDES.items():
-            self.assertIn(f"<title>{title}</title>".encode(), launch[name])
+            self.assertIn(f"<title>{escape(title)}</title>".encode(), launch[name])
 
     def test_launch_needs_distinct_copy_for_every_search_page(self):
         files, name = self.release.files, "docs/guides/large-graphs.html"
@@ -182,6 +183,7 @@ class SiteSeoTests(unittest.TestCase):
 
     def test_headers_hold_previews_and_let_hashed_files_be_reused(self):
         for route, header in (("/docs/?q=graph", None), ("/docs/assets/app.1.js", None),
+                              ("/react/repo-map/", None), ("/react/agent-replay/", None), ("/templates/", None),
                               ("/storybook/?path=/story/x", "noindex, nofollow"),
                               ("/blog/demos/stable-update/", "noindex, nofollow"),
                               ("/blog/missing", None), ("/react/npm-explorer/", None),

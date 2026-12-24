@@ -97,6 +97,10 @@ export interface GraphInputPolicy {
   /** Whether graph updates cancel an animated double-click zoom. Default 'cancel'. */
   readonly doubleClickZoomGraphUpdates?: 'cancel' | 'continue'
   readonly touch?: boolean
+  /**
+   * `graph`, the default, moves the graph with the fingers. `page` leaves
+   * scrolling and pinching to the browser. A tap still clicks and selects.
+   */
   readonly touchOwnership?: 'graph' | 'page'
   readonly dragThresholdPx?: number
   readonly longPressMs?: number
@@ -229,6 +233,10 @@ export interface GraphInputControllerOptions<N = unknown, E = unknown> {
   readonly onPanLifecycle?: (event: GraphInputPanLifecycleEvent) => void
   readonly onDragStart?: (event: GraphInputDragEvent<N>) => void
   readonly onDrag?: (event: GraphInputDragEvent<N>) => void
+  /**
+   * Ends a completed drag. A cancelled drag of one node does not call this, but
+   * most cancelled group drags do. Use `onDragLifecycle` to hear about every end.
+   */
   readonly onDragEnd?: (event: GraphInputDragEvent<N>) => void
   /** Observe one start and one terminal event per drag that crosses the movement threshold. */
   readonly onDragLifecycle?: (event: GraphInputDragLifecycleEvent<N>) => void
@@ -280,6 +288,15 @@ export interface GraphInputController {
   dispose(options?: { readonly hostDestroyed?: boolean }): void
 }
 
+/** A graph store can tell; a smaller custom host keeps its own rules. */
+function isRemoved(store: GraphInputHost['store'], id: GraphId): boolean {
+  return (
+    'getNode' in store &&
+    typeof store.getNode === 'function' &&
+    store.getNode(id) === undefined
+  )
+}
+
 /** One pointer state machine, shared by native DOM and React adapters. */
 export function createGraphInputController<N, E>(
   host: GraphInputHost<N, E>,
@@ -297,6 +314,8 @@ export function createGraphInputController<N, E>(
     readonly id: GraphId
   } | null = null
   let modifiedClickSelection: GraphInputPolicy['modifiedClickSelection'] = false
+  /** A touch that the page owns. It is a tap unless the page scrolls. */
+  let pageTouch: GraphPointerInput | null = null
   let drag = DEFAULT_NODE_DRAG_STATE,
     pan = DEFAULT_PAN_STATE
   let dragData: N | undefined
@@ -1318,10 +1337,26 @@ export function createGraphInputController<N, E>(
   }
   const canTouch = (input: GraphPointerInput, p: Required<GraphInputPolicy>) =>
     input.pointerType !== 'touch' || (p.touch && p.touchOwnership === 'graph')
+  const ownedByPage = (
+    input: GraphPointerInput,
+    p: Required<GraphInputPolicy>
+  ) => input.pointerType === 'touch' && p.touch && p.touchOwnership === 'page'
+  const staysInPlace = (
+    from: GraphPointerInput,
+    to: GraphPointerInput,
+    p: Required<GraphInputPolicy>
+  ) =>
+    Math.hypot(to.point.x - from.point.x, to.point.y - from.point.y) <=
+    p.dragThresholdPx
   const controller: GraphInputController = {
     pointerDown(input) {
       if (disposed || input.allowed === false) return false
       const p = policy()
+      if (ownedByPage(input, p)) {
+        pageTouch =
+          pointers.size === 0 && input.isPrimary !== false ? input : null
+        return false
+      }
       const middlePan =
         input.pointerType === 'mouse' &&
         input.button === 1 &&
@@ -1545,6 +1580,11 @@ export function createGraphInputController<N, E>(
       if (disposed) return false
       const p = policy(),
         tracked = pointers.has(input.pointerId)
+      if (
+        pageTouch?.pointerId === input.pointerId &&
+        !staysInPlace(pageTouch, input, p)
+      )
+        pageTouch = null
       if (tracked && input.pointerType === 'mouse' && input.buttons === 0) {
         cancel('pointer-buttons-released')
         return true
@@ -1686,6 +1726,11 @@ export function createGraphInputController<N, E>(
       if (input.pointerType === 'touch' && !moved) return true
       if (drag.draggingNodeId !== null && p.drag) {
         if (!moved && !legacyDragStarted) return true
+        // The app can remove the node, or replace the graph, during the drag.
+        if (!group && isRemoved(host.store, drag.draggingNodeId)) {
+          cancel('graph-updated')
+          return false
+        }
         const revision = gestureRevision
         const lifecycle = dragLifecycle
         if (lifecycle) {
@@ -1827,6 +1872,16 @@ export function createGraphInputController<N, E>(
       return true
     },
     pointerUp(input) {
+      if (!disposed && pageTouch?.pointerId === input.pointerId) {
+        const pressed = pageTouch,
+          p = policy()
+        pageTouch = null
+        if (ownedByPage(input, p) && staysInPlace(pressed, input, p)) {
+          invalidatePendingRegion('new-gesture')
+          commitClick(input, p, false, gestureRevision)
+        }
+        return false
+      }
       if (disposed || !pointers.has(input.pointerId)) return false
       if (elementRegionPress) {
         const press = elementRegionPress
@@ -1897,6 +1952,8 @@ export function createGraphInputController<N, E>(
       return true
     },
     pointerCancel(pointerId, reason = 'pointer-cancel') {
+      if (pointerId === undefined || pageTouch?.pointerId === pointerId)
+        pageTouch = null
       if (
         !disposed &&
         pointers.size > 0 &&

@@ -5,6 +5,9 @@ entrypoint resolves explicit WGS84 anchors without importing MapLibre or DOM
 types. The separate `/maplibre` subpath provides a scoped renderer facade and
 explicit geographic controller. Core/Engine/React gain no map dependency.
 
+**Stability:** optional package outside the six core packages. The API can still
+change during the public alpha.
+
 ```ts
 import { createGraphStore } from '@graphspotlight/core'
 import { resolveGeoAnchors } from '@graphspotlight/adapter-maplibre'

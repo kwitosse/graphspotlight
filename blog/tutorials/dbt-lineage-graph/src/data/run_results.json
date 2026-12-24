@@ -1,0 +1,229 @@
+{
+  "results": [
+    {
+      "unique_id": "model.jaffle_shop.stg_support_tickets",
+      "status": "success",
+      "execution_time": 0.0920567512512207
+    },
+    {
+      "unique_id": "model.jaffle_shop.stg_web_sessions",
+      "status": "success",
+      "execution_time": 0.03239107131958008
+    },
+    {
+      "unique_id": "seed.jaffle_shop.raw_customers",
+      "status": "success",
+      "execution_time": 0.07486367225646973
+    },
+    {
+      "unique_id": "seed.jaffle_shop.raw_orders",
+      "status": "success",
+      "execution_time": 0.028414249420166016
+    },
+    {
+      "unique_id": "seed.jaffle_shop.raw_payments",
+      "status": "success",
+      "execution_time": 0.024314403533935547
+    },
+    {
+      "unique_id": "test.jaffle_shop.accepted_values_stg_support_tickets_priority__low__normal__high.9c9e3997a8",
+      "status": "fail",
+      "execution_time": 0.03916430473327637
+    },
+    {
+      "unique_id": "test.jaffle_shop.not_null_stg_support_tickets_ticket_id.7830ecbac2",
+      "status": "pass",
+      "execution_time": 0.024340391159057617
+    },
+    {
+      "unique_id": "test.jaffle_shop.unique_stg_support_tickets_ticket_id.eed19dcb0a",
+      "status": "pass",
+      "execution_time": 0.022432565689086914
+    },
+    {
+      "unique_id": "test.jaffle_shop.not_null_stg_web_sessions_session_id.a0b07623e1",
+      "status": "pass",
+      "execution_time": 0.020074844360351562
+    },
+    {
+      "unique_id": "test.jaffle_shop.unique_stg_web_sessions_session_id.56e6128cc6",
+      "status": "pass",
+      "execution_time": 0.02136373519897461
+    },
+    {
+      "unique_id": "model.jaffle_shop.stg_customers",
+      "status": "success",
+      "execution_time": 0.024860620498657227
+    },
+    {
+      "unique_id": "model.jaffle_shop.stg_orders",
+      "status": "success",
+      "execution_time": 0.02489328384399414
+    },
+    {
+      "unique_id": "model.jaffle_shop.stg_payments",
+      "status": "success",
+      "execution_time": 0.02332019805908203
+    },
+    {
+      "unique_id": "test.jaffle_shop.not_null_stg_customers_customer_id.e2cfb1f9aa",
+      "status": "pass",
+      "execution_time": 0.018406391143798828
+    },
+    {
+      "unique_id": "test.jaffle_shop.unique_stg_customers_customer_id.c7614daada",
+      "status": "pass",
+      "execution_time": 0.018726587295532227
+    },
+    {
+      "unique_id": "test.jaffle_shop.accepted_values_stg_orders_status__placed__shipped__completed__return_pending__returned.080fb20aad",
+      "status": "pass",
+      "execution_time": 0.018886089324951172
+    },
+    {
+      "unique_id": "test.jaffle_shop.not_null_stg_orders_order_id.81cfe2fe64",
+      "status": "pass",
+      "execution_time": 0.018642663955688477
+    },
+    {
+      "unique_id": "test.jaffle_shop.unique_stg_orders_order_id.e3b841c71a",
+      "status": "pass",
+      "execution_time": 0.01898479461669922
+    },
+    {
+      "unique_id": "test.jaffle_shop.accepted_values_stg_payments_payment_method__credit_card__coupon__bank_transfer__gift_card.3c3820f278",
+      "status": "pass",
+      "execution_time": 0.01917886734008789
+    },
+    {
+      "unique_id": "test.jaffle_shop.not_null_stg_payments_payment_id.c19cc50075",
+      "status": "pass",
+      "execution_time": 0.019214153289794922
+    },
+    {
+      "unique_id": "test.jaffle_shop.unique_stg_payments_payment_id.3744510712",
+      "status": "pass",
+      "execution_time": 0.017741918563842773
+    },
+    {
+      "unique_id": "snapshot.jaffle_shop.orders_snapshot",
+      "status": "success",
+      "execution_time": 0.10394096374511719
+    },
+    {
+      "unique_id": "model.jaffle_shop.customers",
+      "status": "success",
+      "execution_time": 0.09692025184631348
+    },
+    {
+      "unique_id": "model.jaffle_shop.orders",
+      "status": "success",
+      "execution_time": 0.038895368576049805
+    },
+    {
+      "unique_id": "model.jaffle_shop.order_status_history",
+      "status": "success",
+      "execution_time": 0.03554224967956543
+    },
+    {
+      "unique_id": "test.jaffle_shop.not_null_customers_customer_id.5c9bf9911d",
+      "status": "pass",
+      "execution_time": 0.018570899963378906
+    },
+    {
+      "unique_id": "test.jaffle_shop.unique_customers_customer_id.c5af1ff4b1",
+      "status": "pass",
+      "execution_time": 0.018845081329345703
+    },
+    {
+      "unique_id": "test.jaffle_shop.accepted_values_orders_status__placed__shipped__completed__return_pending__returned.be6b5b5ec3",
+      "status": "pass",
+      "execution_time": 0.020409584045410156
+    },
+    {
+      "unique_id": "test.jaffle_shop.not_null_orders_amount.106140f9fd",
+      "status": "pass",
+      "execution_time": 0.022358179092407227
+    },
+    {
+      "unique_id": "test.jaffle_shop.not_null_orders_bank_transfer_amount.7743500c49",
+      "status": "pass",
+      "execution_time": 0.01784038543701172
+    },
+    {
+      "unique_id": "test.jaffle_shop.not_null_orders_coupon_amount.ab90c90625",
+      "status": "pass",
+      "execution_time": 0.01766371726989746
+    },
+    {
+      "unique_id": "test.jaffle_shop.not_null_orders_credit_card_amount.d3ca593b59",
+      "status": "pass",
+      "execution_time": 0.01718759536743164
+    },
+    {
+      "unique_id": "test.jaffle_shop.not_null_orders_customer_id.c5f02694af",
+      "status": "pass",
+      "execution_time": 0.01656031608581543
+    },
+    {
+      "unique_id": "test.jaffle_shop.not_null_orders_gift_card_amount.413a0d2d7a",
+      "status": "pass",
+      "execution_time": 0.018035173416137695
+    },
+    {
+      "unique_id": "test.jaffle_shop.not_null_orders_order_id.cf6c17daed",
+      "status": "pass",
+      "execution_time": 0.017555952072143555
+    },
+    {
+      "unique_id": "test.jaffle_shop.relationships_orders_customer_id__customer_id__ref_customers_.c6ec7f58f2",
+      "status": "pass",
+      "execution_time": 0.021126747131347656
+    },
+    {
+      "unique_id": "test.jaffle_shop.unique_orders_order_id.fed79b3a6e",
+      "status": "pass",
+      "execution_time": 0.01697707176208496
+    },
+    {
+      "unique_id": "model.jaffle_shop.customer_health",
+      "status": "skipped",
+      "execution_time": 0
+    },
+    {
+      "unique_id": "model.jaffle_shop.channel_attribution",
+      "status": "success",
+      "execution_time": 3.39028263092041
+    },
+    {
+      "unique_id": "model.jaffle_shop.daily_revenue",
+      "status": "success",
+      "execution_time": 0.04088640213012695
+    },
+    {
+      "unique_id": "exposure.jaffle_shop.churn_model",
+      "status": "skipped",
+      "execution_time": 0
+    },
+    {
+      "unique_id": "exposure.jaffle_shop.campaign_report",
+      "status": "no-op",
+      "execution_time": 0.002146005630493164
+    },
+    {
+      "unique_id": "exposure.jaffle_shop.revenue_dashboard",
+      "status": "no-op",
+      "execution_time": 0.001543283462524414
+    },
+    {
+      "unique_id": "test.jaffle_shop.not_null_daily_revenue_order_date.3c69a0ce71",
+      "status": "pass",
+      "execution_time": 0.03179025650024414
+    },
+    {
+      "unique_id": "test.jaffle_shop.unique_daily_revenue_order_date.059107fd56",
+      "status": "pass",
+      "execution_time": 0.043288469314575195
+    }
+  ]
+}

@@ -10,12 +10,11 @@ what we are still deciding. It is a plan, not a promise, and it has no dates.
 
 ## Next
 
-React building blocks for the following alpha:
+- Smoother work with very large graphs
+- Better layouts, edge routing and camera movement
+- Fixes for problems we find while testing
 
-- A minimap and zoom buttons
-- Groups as a `Graph` prop
-- More node shapes
-- Trees that expand and collapse
+The [project status](./project-status.html) lists what is already available.
 
 ## Later
 

@@ -41,7 +41,11 @@ export interface SimulationSource<N = unknown, E = unknown> {
   ): SimulationSession | Promise<SimulationSession>
 }
 
-/** Shared finite allocation/numerical guard, including untrusted Worker replies. */
+/**
+ * Shared finite allocation/numerical guard, including untrusted Worker replies.
+ *
+ * @internal
+ */
 export function validateSimulationFrame(
   frame: SimulationFrame,
   expected: ReadonlyMap<InternalGraphId, LayoutNodePosition['id']>,

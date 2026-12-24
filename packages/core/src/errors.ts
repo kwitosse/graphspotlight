@@ -21,6 +21,10 @@ export interface GraphIssue {
   field?: string
 }
 
+/**
+ * Thrown when graph data or a change to it is invalid. `code` names the first
+ * problem and `issues` lists all of them.
+ */
 export class GraphError extends Error {
   readonly code: GraphErrorCode
   readonly issues: readonly GraphIssue[]

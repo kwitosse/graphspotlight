@@ -1,0 +1,37 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<gexf xmlns="http://www.gexf.net/1.3" version="1.3" xmlns:viz="http://www.gexf.net/1.3/viz" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.gexf.net/1.3 http://www.gexf.net/1.3/gexf.xsd">
+  <meta lastmodifieddate="2026-03-20+01:00">
+    <creator>Gephi 0.9</creator>
+    <description>Hand-written in the structure of a Gephi export</description>
+  </meta>
+  <graph defaultedgetype="undirected" mode="static">
+    <attributes class="node" mode="static">
+      <attribute id="modularity_class" title="Modularity Class" type="integer"/>
+      <attribute id="tags" title="Tags" type="liststring"/>
+      <attribute id="clustering" title="Clustering" type="double"/>
+    </attributes>
+    <nodes>
+      <node id="11" label="Valjean">
+        <attvalues>
+          <attvalue for="modularity_class" value="1"></attvalue>
+          <attvalue for="tags" value="[lead, convict]"></attvalue>
+          <attvalue for="clustering" value="NaN"></attvalue>
+        </attvalues>
+        <viz:size value="100.0"></viz:size>
+        <viz:position x="-87.93029" y="6.8120565" z="2.5"></viz:position>
+        <viz:color r="245" g="91" b="91"></viz:color>
+      </node>
+      <node id="48" label="Gavroche">
+        <viz:size value="61.600006"></viz:size>
+        <viz:position x="387.89572" y="-110.462326"></viz:position>
+        <viz:color r="91" g="245" b="91" a="0.6"></viz:color>
+      </node>
+    </nodes>
+    <edges>
+      <edge id="0" source="11" target="48" weight="3.0">
+        <viz:thickness value="1.5"></viz:thickness>
+        <viz:color r="153" g="153" b="153"></viz:color>
+      </edge>
+    </edges>
+  </graph>
+</gexf>

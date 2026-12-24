@@ -4,6 +4,8 @@ Optional GPU force layout.
 Same options and forces as `createForceLayout` from `@graphspotlight/layouts`,
 solved with WebGL2 float render targets.
 
+**Stability:** experimental. The API can change in any release.
+
 ```ts
 import { createWebGLForceLayout } from '@graphspotlight/layout-webgl'
 

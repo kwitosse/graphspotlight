@@ -8,6 +8,9 @@ import {
   selectedPoint
 } from './support/hero'
 
+// These checks read Canvas pixels at CSS positions.
+test.use({ deviceScaleFactor: 1 })
+
 const key = 'graphora:appearance:v1'
 const evidence = process.env.GRAPHORA_APPEARANCE_EVIDENCE
 const nodeColor = { light: '127,148,226', dark: '109,132,216' }

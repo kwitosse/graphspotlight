@@ -1,5 +1,6 @@
 import type { GraphBounds, InternalGraphId, Point } from '@graphspotlight/core'
 import {
+  createLayoutAbortError,
   freezeLayoutGeometrySnapshot,
   type GraphLayout,
   type LayoutEdgeRoute,
@@ -599,11 +600,8 @@ function freezeResult(
 }
 
 function throwIfAborted(signal: AbortSignal | undefined): void {
-  if (signal?.aborted) {
-    const error = new Error('ELK layout was cancelled.')
-    error.name = 'AbortError'
-    throw error
-  }
+  if (signal?.aborted)
+    throw createLayoutAbortError('ELK layout was cancelled.', 'cancelled')
 }
 
 function raceAbort<T>(
@@ -612,11 +610,8 @@ function raceAbort<T>(
 ): Promise<T> {
   if (signal === undefined) return promise
   return new Promise<T>((resolve, reject) => {
-    const onAbort = () => {
-      const error = new Error('ELK layout was cancelled.')
-      error.name = 'AbortError'
-      reject(error)
-    }
+    const onAbort = () =>
+      reject(createLayoutAbortError('ELK layout was cancelled.', 'cancelled'))
     if (signal.aborted) return onAbort()
     signal.addEventListener('abort', onAbort, { once: true })
     promise.then(

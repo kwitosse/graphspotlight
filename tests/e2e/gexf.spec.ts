@@ -75,9 +75,8 @@ test('GEXF service multigraph roundtrips downloaded XML and rejects unsupported 
   ).toBe(canvas)
   await expect(page.locator('#evidence')).toContainText('GEXF_UNSUPPORTED')
   for (const invalid of [
-    actual.replace('<gexf ', '<gexf xmlns:y="urn:proprietary" '),
     actual.replace('mode="static"', 'mode="dynamic"'),
-    actual.replace('<gexf ', '<gexf xmlns:viz="http://gexf.net/1.3/viz" '),
+    actual.replace('version="1.3"', 'version="2.0"'),
     '<!DOCTYPE gexf SYSTEM "https://example.invalid/external.dtd">' +
       actual.replace(/<\?xml.*?\?>/, '')
   ]) {

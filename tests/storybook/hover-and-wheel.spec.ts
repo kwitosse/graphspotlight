@@ -46,7 +46,14 @@ test('shows hover feedback, keeps the view and hands the wheel to the page', asy
   await graph.hover({ position: { x: 20, y: height - 20 } })
   await expect(graph).toHaveCSS('cursor', 'auto')
   const scroll = () => page.evaluate(() => window.scrollY)
-  const before = { image: await image(), scroll: await scroll() }
+  // The hover colors fade out first.
+  let still = 0
+  await expect(async () => {
+    const last = still
+    still = await image()
+    expect(still).toBe(last)
+  }).toPass({ intervals: [200] })
+  const before = { image: still, scroll: await scroll() }
   await page.mouse.wheel(0, 60)
   await expect.poll(scroll).toBeGreaterThan(before.scroll)
   expect(await image()).toBe(before.image)

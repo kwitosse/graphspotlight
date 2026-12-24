@@ -23,6 +23,8 @@ import { PANEL_STYLES, type GraphPanelPosition } from './panel.js'
 /**
  * Buttons that zoom in, zoom out and bring the whole graph into view. Put it
  * inside `graphspotlight-graph`. Its content appears below the buttons.
+ *
+ * @experimental
  */
 @Component({
   selector: 'graphspotlight-controls',
@@ -36,7 +38,8 @@ export class GraphControlsComponent {
   /** Corner of the graph. */
   readonly position = input<GraphPanelPosition>('bottom-left')
   /** Only needed outside the graph: the engine from its `ready` output. */
-  readonly engine = input<GraphEngine | null>()
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- See GraphComponent.
+  readonly engine = input<GraphEngine<any, any> | null>()
   readonly orientation = input<'vertical' | 'horizontal'>('vertical')
   readonly showZoom = input(true)
   readonly showFitToView = input(true)

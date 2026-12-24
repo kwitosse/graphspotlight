@@ -360,7 +360,7 @@ function createLayer<N, E>(
         if (!inside) navigate(point)
         canvas.setPointerCapture(pointer.pointerId)
         canvas.style.cursor = 'grabbing'
-        canvas.focus()
+        canvas.focus({ preventScroll: true })
         pointer.preventDefault()
       })
       listen(canvas, 'pointermove', (event) => {

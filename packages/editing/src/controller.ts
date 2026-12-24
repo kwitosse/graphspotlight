@@ -5,6 +5,7 @@ import type {
   GraphExtension
 } from '@graphspotlight/engine'
 import {
+  graphScreenPoint,
   resolveEdgeGeometries,
   createEdgeAutoPan,
   screenToWorld,
@@ -32,6 +33,7 @@ import {
   type EdgeEnd
 } from './connections.js'
 import type { GraphBatchMutationResult } from '@graphspotlight/core'
+import { isEditingTarget, isFieldKey, isMacContextPress } from './dom-events.js'
 import type { EditHistory } from './history.js'
 import {
   createPortAnchorResolver,
@@ -46,11 +48,16 @@ import {
   siblingHandleDistance
 } from './resize-handle-claims.js'
 
-/** Layer registration surface; a `CanvasGraphRenderer` satisfies it. */
+/**
+ * Layer registration surface; a `CanvasGraphRenderer` satisfies it.
+ *
+ * @experimental
+ */
 export interface EdgeEditingLayerRegistrar<N = unknown, E = unknown> {
   addLayer(layer: GraphLayer<N, E>): GraphLayerHandle
 }
 
+/** @experimental */
 export interface EdgeEditingColors {
   readonly portFill: string
   readonly portIn: string
@@ -73,7 +80,11 @@ const DEFAULT_COLORS: EdgeEditingColors = Object.freeze({
   preview: '#0f172a'
 })
 
-/** Screen-space port handle from the most recent overlay draw. */
+/**
+ * Screen-space port handle from the most recent overlay draw.
+ *
+ * @experimental
+ */
 export interface PortHandle {
   readonly nodeId: GraphId
   readonly nodeKey: string
@@ -82,15 +93,21 @@ export interface PortHandle {
   readonly point: ScreenPoint
 }
 
-/** Screen-space grab handle at one end of a selected or hovered edge. */
+/**
+ * Screen-space grab handle at one end of a selected or hovered edge.
+ *
+ * @experimental
+ */
 export interface EndpointHandle {
   readonly edgeId: GraphId
   readonly end: EdgeEnd
   readonly point: ScreenPoint
 }
 
+/** @experimental */
 export type EdgeEditingGesture = 'reconnect' | 'create'
 
+/** @experimental */
 export type EdgeEditingState =
   | { readonly status: 'idle' }
   | {
@@ -107,6 +124,7 @@ export type EdgeEditingState =
       readonly validation: ConnectionValidation | null
     }
 
+/** @experimental */
 export type EdgeEditingCancelReason =
   | 'escape'
   | 'pointer-cancel'
@@ -117,19 +135,25 @@ export type EdgeEditingCancelReason =
   | 'disabled'
   | 'api'
 
+/** @experimental */
 export interface EdgeEditEvent<N = unknown, E = unknown> {
   readonly kind: 'create' | 'reconnect' | 'delete'
   readonly plan: EdgeEditPlan<N, E>
   readonly result: GraphBatchMutationResult
 }
 
-/** A validated edit offered to a host that owns graph data. */
+/**
+ * A validated edit offered to a host that owns graph data.
+ *
+ * @experimental
+ */
 export interface EdgeEditProposal<N = unknown, E = unknown> {
   readonly plan: EdgeEditPlan<N, E>
   /** Check again before applying an asynchronously handled proposal. */
   isCurrent(): boolean
 }
 
+/** @experimental */
 export interface EdgeEditCancelEvent {
   readonly gesture: EdgeEditingGesture | 'delete'
   readonly reason: EdgeEditingCancelReason
@@ -137,7 +161,11 @@ export interface EdgeEditCancelEvent {
   readonly message?: string
 }
 
-/** Begin an edit by ID. Starting from an input-only port moves the source end. */
+/**
+ * Begin an edit by ID. Starting from an input-only port moves the source end.
+ *
+ * @experimental
+ */
 export type EdgeConnectionStart =
   | { readonly kind: 'create'; readonly from: ConnectionEndpoint }
   | {
@@ -146,6 +174,7 @@ export type EdgeConnectionStart =
       readonly end: EdgeEnd
     }
 
+/** @experimental */
 export interface EdgeConnectionFailure {
   readonly ok: false
   readonly reason:
@@ -157,7 +186,11 @@ export interface EdgeConnectionFailure {
   readonly message: string
 }
 
-/** A single edit attempt for host controls such as native buttons and selects. */
+/**
+ * A single edit attempt for host controls such as native buttons and selects.
+ *
+ * @experimental
+ */
 export interface EdgeConnectionSession<N = unknown, E = unknown> {
   /** Select and validate a target. Failed choices can be replaced. */
   chooseTarget(
@@ -169,6 +202,7 @@ export interface EdgeConnectionSession<N = unknown, E = unknown> {
   cancel(reason?: 'api' | 'escape'): boolean
 }
 
+/** @experimental */
 export interface EdgeEditingOptions<N = unknown, E = unknown> extends Omit<
   ConnectionRules<N, E>,
   'ports'
@@ -224,6 +258,7 @@ export interface EdgeEditingOptions<N = unknown, E = unknown> extends Omit<
   readonly onStateChange?: (state: EdgeEditingState) => void
 }
 
+/** @experimental */
 export interface EdgeEditingController<
   N = unknown,
   E = unknown
@@ -311,19 +346,15 @@ function nonNegative(
 const distance = (a: ScreenPoint, b: ScreenPoint) =>
   Math.hypot(a.x - b.x, a.y - b.y)
 
-function isEditableTarget(target: EventTarget | null): boolean {
-  const element = target as Element | null
-  return Boolean(
-    element?.closest?.(
-      'input,textarea,select,[contenteditable]:not([contenteditable="false"]),[data-graphora-layer]'
-    )
-  )
-}
+const editableSelector =
+  'input,textarea,select,[contenteditable]:not([contenteditable="false"]),[data-graphora-layer]'
 
 /**
  * Optional edge editing mode: drag an edge end to reconnect it, drag from a
  * port to create an edge, and delete selected edges. Install it with
  * `installGraphExtension`; disabling it returns to the plain viewer.
+ *
+ * @experimental
  */
 export function createEdgeEditing<N = unknown, E = unknown>(
   options: EdgeEditingOptions<N, E>
@@ -419,18 +450,9 @@ export function createEdgeEditing<N = unknown, E = unknown>(
     cursorOwned = true
     container.style.cursor = cursor
   }
-  const point = (event: MouseEvent): ScreenPoint => {
-    const box = container.getBoundingClientRect()
-    return { x: event.clientX - box.left, y: event.clientY - box.top }
-  }
-  const allowedTarget = (target: EventTarget | null) => {
-    if (target === container) return true
-    return (
-      typeof HTMLCanvasElement !== 'undefined' &&
-      target instanceof HTMLCanvasElement &&
-      target.parentElement === container
-    )
-  }
+  const point = (event: MouseEvent) => graphScreenPoint(container, event)
+  const allowedTarget = (target: EventTarget | null) =>
+    isEditingTarget(container, target)
   const nearest = <T extends { readonly point: ScreenPoint }>(
     items: readonly T[],
     at: ScreenPoint,
@@ -751,6 +773,15 @@ export function createEdgeEditing<N = unknown, E = unknown>(
       endOwner(null)
       options.onEdit?.({ kind, plan: planned.plan, result: committed.result })
       return planned
+    } catch (error) {
+      // A throwing host rule, history or observer must not keep the pointer.
+      if (owner && 'pointerId' in owner && isOwned())
+        if (pending.applying && !isCurrent()) end(null)
+        else
+          end('invalid-target', {
+            message: error instanceof Error ? error.message : String(error)
+          })
+      throw error
     } finally {
       if (pendingEdit === pending) pendingEdit = null
     }
@@ -832,7 +863,12 @@ export function createEdgeEditing<N = unknown, E = unknown>(
       return
     }
     clearBodyPress()
-    if (!event.isPrimary || event.button !== 0) return
+    if (
+      !event.isPrimary ||
+      event.button !== 0 ||
+      isMacContextPress(container, event)
+    )
+      return
     if (
       !allowedTarget(event.target) ||
       !handlesActive(engine.getViewport().zoom)
@@ -1098,7 +1134,7 @@ export function createEdgeEditing<N = unknown, E = unknown>(
       event.altKey ||
       event.ctrlKey ||
       event.metaKey ||
-      isEditableTarget(event.target)
+      isFieldKey(event, editableSelector)
     )
       return
     const selected = engine.getInteractionState().selectedEdgeIds

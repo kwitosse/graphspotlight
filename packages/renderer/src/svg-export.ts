@@ -23,12 +23,14 @@ import {
 } from './edge-crossings.js'
 import {
   resolveEdgeDash,
-  resolveEdgeMarkerGeometries
+  resolveEdgeMarkerGeometries,
+  strokedEdgeGeometry
 } from './edge-decorations.js'
 import type { CanvasLayerOrder, CanvasLayerRuntime } from './layers.js'
 import type { LabelPlacementReport } from './label-placement.js'
 import { resolveLabelHaloWidth } from './label-rendering.js'
 import { inViewport, type ScreenBounds } from './spatial-scene.js'
+import { HALO_OPACITY } from './item-painter.js'
 import { traceNodeShape } from './node-shapes.js'
 import { createViewport, worldToScreen, type ScreenPoint } from './viewport.js'
 import {
@@ -36,6 +38,7 @@ import {
   escapeSvg,
   svgNumber,
   svgPaint,
+  xmlSafeText,
   type GraphSvgPathCommand
 } from './svg-primitives.js'
 
@@ -212,12 +215,14 @@ export function paintSvgSnapshot<N, E>(input: {
   writer.append(
     `<rect width="${num(width)}" height="${num(height)}" fill="${svgPaint(snapshot.theme.backgroundColor)}"/>`
   )
+  // Exports can share one page, so equal ids must mean equal clips.
+  const clipId = `graphora-viewport-${num(view.width)}x${num(view.height)}`
   writer.append(
-    `<defs><clipPath id="graphora-viewport"><rect width="${num(view.width)}" height="${num(view.height)}"/></clipPath></defs>`,
+    `<defs><clipPath id="${clipId}"><rect width="${num(view.width)}" height="${num(view.height)}"/></clipPath></defs>`,
     3
   )
   writer.append(
-    `<g transform="translate(${num(offset)} ${num(offset)})"><g clip-path="url(#graphora-viewport)">`,
+    `<g transform="translate(${num(offset)} ${num(offset)})"><g clip-path="url(#${clipId})">`,
     2
   )
   const layer = (order: CanvasLayerOrder) =>
@@ -287,13 +292,28 @@ export function paintSvgSnapshot<N, E>(input: {
     const dots = flowDots.get(edge.key) ?? []
     const separate = crossing !== undefined || dots.length > 0
     if (crossing) traceEdgeCrossingDisplay(path, crossing)
-    else traceEdgePath(path, geometry)
+    else
+      traceEdgePath(
+        path,
+        strokedEdgeGeometry(geometry, markers, edge.style.strokeWidth)
+      )
     writer.append(
       separate
         ? `<g opacity="1" stroke-linecap="round"><g opacity="${num(edge.style.opacity)}">`
         : `<g opacity="${num(edge.style.opacity)}" stroke-linecap="round">`,
       separate ? 2 : 1
     )
+    if (edge.style.strokeWidth > 0 && edge.style.haloWidth! > 0)
+      writer.primitives([
+        {
+          type: 'path',
+          commands: path.commands,
+          fill: 'none',
+          stroke,
+          strokeWidth: edge.style.strokeWidth + 2 * edge.style.haloWidth!,
+          opacity: HALO_OPACITY
+        }
+      ])
     if (edge.style.strokeWidth > 0)
       writer.primitives([
         {
@@ -370,7 +390,7 @@ export function paintSvgSnapshot<N, E>(input: {
             fill: 'none',
             stroke,
             strokeWidth: edge.style.strokeWidth,
-            opacity: edge.style.opacity
+            opacity: Math.min(1, edge.style.opacity)
           }
         ])
       }
@@ -408,8 +428,19 @@ export function paintSvgSnapshot<N, E>(input: {
         fill: paint?.fill ?? node.style.fill,
         stroke: paint?.stroke ?? node.style.stroke,
         strokeWidth: input.nativeNodes[index].style.strokeWidth,
-        opacity: node.style.opacity
+        opacity: Math.min(1, node.style.opacity)
       } as const
+      if (node.style.haloWidth! > 0)
+        writer.primitives([
+          {
+            ...base,
+            fill: 'none',
+            strokeWidth:
+              Math.max(0, base.strokeWidth) + 2 * node.style.haloWidth!,
+            strokeLineJoin: 'round',
+            opacity: Math.min(1, node.style.opacity) * HALO_OPACITY
+          }
+        ])
       if (managedVector && node.style.opacity < 1 && base.strokeWidth > 0) {
         writer.primitives([
           { ...base, stroke: 'none' },
@@ -495,11 +526,11 @@ export function paintSvgSnapshot<N, E>(input: {
     const x = num(label.screenPoint.x / scale)
     const transform = scale === 1 ? '' : ` transform="scale(${num(scale)})"`
     writer.append(
-      `<text${transform} x="${x}" xml:space="preserve" text-anchor="middle" direction="${layout.direction}" unicode-bidi="plaintext" font-family="${escapeSvg(style.fontFamily)}" font-size="${num(fontSize)}" font-weight="${escapeSvg(String(style.fontWeight))}" fill="${svgPaint(style.fill)}" stroke="${svgPaint(style.backgroundFill ?? snapshot.theme.backgroundColor)}" stroke-width="${num((label.haloWidth ?? resolveLabelHaloWidth(label)) / scale)}" stroke-linejoin="round" paint-order="stroke fill">`
+      `<text${transform} x="${x}" xml:space="preserve" text-anchor="middle" direction="${layout.direction}" font-family="${escapeSvg(style.fontFamily)}" font-size="${num(fontSize)}" font-weight="${escapeSvg(String(style.fontWeight))}" fill="${svgPaint(style.fill)}" stroke="${svgPaint(style.backgroundFill ?? snapshot.theme.backgroundColor)}" stroke-width="${num((label.haloWidth ?? resolveLabelHaloWidth(label)) / scale)}" stroke-linejoin="round" paint-order="stroke fill">`
     )
     for (const line of layout.lines)
       writer.append(
-        `<tspan x="${num((label.screenPoint.x + line.x) / scale)}" y="${num((label.screenPoint.y + line.baseline) / scale)}">${escapeSvg(line.text)}</tspan>`
+        `<tspan x="${num((label.screenPoint.x + line.x) / scale)}" y="${num((label.screenPoint.y + line.baseline) / scale)}">${escapeSvg(xmlSafeText(line.text))}</tspan>`
       )
     writer.append('</text>', 0)
     if (label.rotation) writer.append('</g>', 0)

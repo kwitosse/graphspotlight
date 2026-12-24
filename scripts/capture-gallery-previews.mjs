@@ -112,6 +112,7 @@ const recipes = {
   'vanilla-documentation-references': { width: 900, zoom: 1, cover: true },
   'vanilla-visual-recipes': { width: 560 },
   'vanilla-hop-rings': { width: 700, zoom: 1, cover: true },
+  'react-templates': { width: 1180, surface: ['.stage'] },
   'vanilla-csv-import': { width: 410 },
   'vanilla-data-roundtrip': { width: 410 },
   'vanilla-basic': { width: 380 },
@@ -150,6 +151,17 @@ const recipes = {
     zoom: 2,
     cover: true,
     css: '.tools, .legend { visibility: hidden }'
+  },
+  'react-repo-map': {
+    width: 980,
+    ready: (page) => page.addStyleTag({ content: '.tools { display: none }' })
+  },
+  'react-agent-replay': {
+    width: 980,
+    ready: (page) =>
+      page.addStyleTag({
+        content: '.tools, .legend { visibility: hidden }'
+      })
   },
   'vanilla-group-scope': groupScope,
   'react-group-scope': groupScope,

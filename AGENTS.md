@@ -13,6 +13,7 @@ graphs. It does not own the application's data, detail panels, or business logic
   persisted storage keys, schema identities or codec identifiers as cosmetic work.
 - Add regression tests through public entry points where possible. Run
   `pnpm build`, `pnpm typecheck`, `pnpm test`, `pnpm lint` and `pnpm format`.
+  After a public export changes, run `pnpm api:update` and commit `api/`.
   Regenerate API docs with `pnpm docs:api` after public API or package README edits.
 - For a new or changed public capability, option, event or interaction, update
   its executable Storybook variation, coverage mapping, copyable example and

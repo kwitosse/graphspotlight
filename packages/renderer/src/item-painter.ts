@@ -1,8 +1,12 @@
+import { warnUndrawableColor } from './color-warning.js'
 import type { RenderNode, ResolvedEdgeStyle } from './contract.js'
 import { resolveEdgeDash, type EdgeMarkerGeometry } from './edge-decorations.js'
 import { traceEdgePath, type EdgePathGeometry } from './edge-geometry.js'
 import { traceNodeShape } from './node-shapes.js'
 import type { ScreenPoint } from './viewport.js'
+
+/** Opacity of the glow around active items, relative to the item. */
+export const HALO_OPACITY = 0.24
 
 /**
  * Paints built-in nodes and edges inside one saved Canvas state and sets only
@@ -91,6 +95,14 @@ export class CanvasItemPainter {
     }
     if (strokeWidth > 0) {
       this.setStroke(stroke)
+      if (style.haloWidth! > 0) {
+        this.setAlpha(style.opacity * HALO_OPACITY)
+        this.setWidth((strokeWidth + 2 * style.haloWidth!) / scale)
+        context.beginPath()
+        traceEdgePath(context, geometry)
+        context.stroke()
+        this.setAlpha(style.opacity)
+      }
       this.setWidth(strokeWidth / scale)
       if (style.strokeDash !== undefined) {
         // The offset has no effect on the solid strokes that follow.
@@ -141,10 +153,19 @@ export class CanvasItemPainter {
   ): void {
     const { context } = this
     const { style } = node
-    this.setAlpha(style.opacity)
-    this.setFill(paint?.fill ?? style.fill)
     context.beginPath()
     traceNodeShape(context, node, center, zoom)
+    if (style.haloWidth! > 0) {
+      this.setAlpha(style.opacity * HALO_OPACITY)
+      this.setStroke(paint?.stroke ?? style.stroke)
+      this.setWidth(Math.max(0, style.strokeWidth) + 2 * style.haloWidth!)
+      // Sharp corners would send the glow far past the node.
+      context.lineJoin = 'round'
+      context.stroke()
+      context.lineJoin = 'miter'
+    }
+    this.setAlpha(style.opacity)
+    this.setFill(paint?.fill ?? style.fill)
     context.fill()
     if (style.strokeWidth > 0) {
       this.setStroke(paint?.stroke ?? style.stroke)
@@ -169,12 +190,14 @@ export class CanvasItemPainter {
   // keeps such an item from taking the color of the one before it.
   private setFill(value: string): void {
     if (this.fill === value) return
+    warnUndrawableColor(value)
     this.context.fillStyle = this.defaultFill
     this.context.fillStyle = this.fill = value
   }
 
   private setStroke(value: string): void {
     if (this.stroke === value) return
+    warnUndrawableColor(value)
     this.context.strokeStyle = this.defaultStroke
     this.context.strokeStyle = this.stroke = value
   }

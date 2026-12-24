@@ -25,6 +25,8 @@ import { PANEL_STYLES, type GraphPanelPosition } from './panel.js'
 /**
  * A small overview with the visible area. People drag in it to move the
  * camera. Put it inside `graphspotlight-graph`.
+ *
+ * @experimental
  */
 @Component({
   selector: 'graphspotlight-minimap',
@@ -37,7 +39,8 @@ export class GraphMinimapComponent {
   /** Corner of the graph. */
   readonly position = input<GraphPanelPosition>('bottom-right')
   /** Only needed outside the graph: the engine from its `ready` output. */
-  readonly engine = input<GraphEngine | null>()
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- See GraphComponent.
+  readonly engine = input<GraphEngine<any, any> | null>()
   readonly width = input(180)
   readonly height = input(120)
   /** Accessible name. Defaults to `Graph overview`. */
@@ -46,7 +49,10 @@ export class GraphMinimapComponent {
    * Colors and node drawing. By default, nodes keep their color and shape, and
    * everything else follows the theme of the graph.
    */
-  readonly appearance = input<MinimapAppearance>({ nodeMode: 'graph' })
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- See GraphComponent.
+  readonly appearance = input<MinimapAppearance<any, any>>({
+    nodeMode: 'graph'
+  })
 
   private readonly container =
     viewChild.required<ElementRef<HTMLElement>>('container')

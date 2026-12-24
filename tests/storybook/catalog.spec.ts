@@ -514,6 +514,21 @@ for (const [format, label] of [
   )
 }
 
+test('GEXF visuals from Gephi roundtrip and name the skipped edge shape', async ({
+  page
+}) => {
+  await page.goto(
+    '/storybook/iframe.html?id=xml-exchange--gexf-visuals&viewMode=story'
+  )
+  await page.getByRole('button', { name: 'Inspect roundtrip' }).click()
+  await expect(page.locator('.result')).toHaveText('GEXF roundtrip completed')
+  const parsed = page.locator('details').filter({
+    hasText: 'Parsed fields and report'
+  })
+  await expect(parsed).toContainText('"fill": "#f55b5b"')
+  await expect(parsed).toContainText('Skipped the edge shape')
+})
+
 test('GraphML compounds and missing ports fail without a partial document', async ({
   page
 }) => {

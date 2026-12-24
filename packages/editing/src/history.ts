@@ -10,6 +10,7 @@ import type {
   InternalGraphId
 } from '@graphspotlight/core'
 import type { EdgeEditPlan, EdgeEditCommitResult } from './connections.js'
+import { isFieldKey } from './dom-events.js'
 import {
   currentSplitEntry,
   type EdgeSplitFailure,
@@ -39,13 +40,18 @@ interface ItemChange<T> {
   readonly after: T | undefined
 }
 
-/** One undoable step: every node and edge it touched, before and after. */
+/**
+ * One undoable step: every node and edge it touched, before and after.
+ *
+ * @experimental
+ */
 export interface EditHistoryEntry {
   readonly label: string
   readonly nodes: readonly ItemChange<GraphNode<unknown>>[]
   readonly edges: readonly ItemChange<GraphEdge<unknown>>[]
 }
 
+/** @experimental */
 export interface EditHistoryState {
   readonly canUndo: boolean
   readonly canRedo: boolean
@@ -57,6 +63,7 @@ export interface EditHistoryState {
   readonly recording: boolean
 }
 
+/** @experimental */
 export type EditHistoryResult =
   | {
       readonly ok: true
@@ -69,7 +76,11 @@ export type EditHistoryResult =
       readonly message: string
     }
 
-/** An open recording; everything mutated until `end()` becomes one step. */
+/**
+ * An open recording; everything mutated until `end()` becomes one step.
+ *
+ * @experimental
+ */
 export interface EditTransaction {
   readonly label: string
   /** Close and record. Returns null when nothing changed. */
@@ -78,6 +89,7 @@ export interface EditTransaction {
   rollback(): void
 }
 
+/** @experimental */
 export interface EditHistoryOptions {
   /** Oldest entries are dropped beyond this. Default 100. */
   readonly limit?: number
@@ -92,6 +104,8 @@ export interface EditHistoryOptions {
  * step is a retryable conflict. Loading or clearing the graph
  * resets the history, including during an undo or redo. Nested undo or redo
  * calls from store listeners return a busy result while a restore publishes.
+ *
+ * @experimental
  */
 export interface EditHistory<NodeData = unknown, EdgeData = unknown> {
   getState(): EditHistoryState
@@ -424,6 +438,7 @@ function restoreOperations<N, E>(
   }
 }
 
+/** @experimental */
 export function createEditHistory<NodeData = unknown, EdgeData = unknown>(
   store: GraphStore<NodeData, EdgeData>,
   options: EditHistoryOptions = {}
@@ -780,6 +795,8 @@ export function createEditHistory<NodeData = unknown, EdgeData = unknown>(
 /**
  * Bind Ctrl/Cmd+Z, Shift+Ctrl/Cmd+Z and Ctrl+Y on an element. Editable
  * descendants keep their own text undo.
+ *
+ * @experimental
  */
 export function bindHistoryKeys(
   target: HTMLElement,
@@ -788,14 +805,17 @@ export function bindHistoryKeys(
 ): () => void {
   const listener = (event: KeyboardEvent) => {
     if (!(event.ctrlKey || event.metaKey) || event.altKey) return
-    const element = event.target as Element | null
     if (
-      element?.closest?.(
+      isFieldKey(
+        event,
         'input,textarea,select,[contenteditable]:not([contenteditable="false"])'
       )
     )
       return
-    const key = event.key.toLowerCase()
+    // Cyrillic or Greek layouts report their own letter for the Z and Y keys.
+    const key = /^\P{ASCII}$/u.test(event.key)
+      ? event.code.replace('Key', '').toLowerCase()
+      : event.key.toLowerCase()
     const direction =
       key === 'z'
         ? event.shiftKey

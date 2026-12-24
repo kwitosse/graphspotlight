@@ -8,10 +8,15 @@ import {
   layoutProvenanceEquals
 } from './layout-geometry.js'
 import type {
+  CustomLayoutNodePosition,
+  CustomLayoutResult,
   LayoutGeometrySnapshot,
   LayoutResult
 } from '@graphspotlight/layouts'
-import { freezeLayoutGeometrySnapshot } from '@graphspotlight/layouts/runtime'
+import {
+  createLayoutAbortError,
+  freezeLayoutGeometrySnapshot
+} from '@graphspotlight/layouts/runtime'
 import { assertActive } from './engine-lifecycle-events.js'
 import {
   getEvaluatedStyles,
@@ -41,6 +46,7 @@ import { finishViewRefresh } from './engine-view.js'
 import type { GraphViewIdentity, GraphViewSnapshot } from './view.js'
 import type { ViewportState } from '@graphspotlight/renderer'
 import type {
+  GraphBounds,
   GraphSnapshot,
   InternalGraphId,
   Point,
@@ -180,13 +186,19 @@ export function applyLayoutResult<NodeData, EdgeData>(
       ? runtime.positionOwnerSequence
       : ++runtime.positionOwnerSequence
   if (ownLayout && (ownLayout.terminal || ownLayout.positionOwner !== owner))
-    throw new Error('Layout publication lost position ownership.')
+    throw createLayoutAbortError(
+      'Layout publication lost position ownership.',
+      'superseded'
+    )
   if (!ownSimulationCommit) runtime.simulation?.cancel('layout-applied')
   if (animation === undefined) runtime.animation?.cancel()
   else if (!animation.current()) return null
   assertActive(runtime)
   if (owner !== runtime.positionOwnerSequence)
-    throw new Error('Layout application was superseded reentrantly.')
+    throw createLayoutAbortError(
+      'Layout application was superseded reentrantly.',
+      'superseded'
+    )
   const snapshotBefore = runtime.engine.viewSnapshot()
   const geometryBefore = runtime.layoutGeometry
   const geometryGeneration = runtime.layoutGeometryGeneration
@@ -244,7 +256,10 @@ export function applyLayoutResult<NodeData, EdgeData>(
         runtime.simulationCommit.entered = sourcePositions.length > 0
       }
       if (owner !== runtime.positionOwnerSequence || ownLayout?.terminal)
-        throw new Error('Layout publication was superseded before commit.')
+        throw createLayoutAbortError(
+          'Layout publication was superseded before commit.',
+          'superseded'
+        )
       if (ownLayout) ownLayout.commitEntered = true
       appliedVersion =
         runtime.engine.store.updateNodePositions(sourcePositions).version
@@ -315,7 +330,9 @@ export function clearLayoutArtifacts<NodeData, EdgeData>(
 }
 
 export function invalidateLayoutGeometry<NodeData, EdgeData>(
-  runtime: EngineState<NodeData, EdgeData>
+  runtime: EngineState<NodeData, EdgeData>,
+  /** New sizes or labels leave every node in place, so a camera may move on. */
+  positionsKept = false
 ): void {
   for (const run of [...runtime.activeLayoutRuns.values()]) {
     if (run.preview)
@@ -327,7 +344,10 @@ export function invalidateLayoutGeometry<NodeData, EdgeData>(
       )
   }
   runtime.simulation?.cancel('geometry-changed')
-  if (!runtime.cameraAnimationContinuesOnGraphUpdates)
+  if (
+    !runtime.cameraAnimationContinuesOnGraphUpdates &&
+    !(positionsKept && runtime.cameraAnimationActive)
+  )
     runtime.animation?.cancel()
   clearLayoutArtifacts(runtime)
   if (runtime.layoutGeometry === null) return
@@ -383,6 +403,57 @@ export function validateGeometryAwareBounds<NodeData, EdgeData>(
       'A geometry-aware layout result cannot use null bounds while active nodes remain positioned.'
     )
   }
+}
+
+/** Fills in what a custom layout may leave out. Complete results stay as is. */
+export function completeLayoutResult<NodeData, EdgeData>(
+  runtime: EngineState<NodeData, EdgeData>,
+  result: CustomLayoutResult
+): LayoutResult {
+  if (typeof result !== 'object' || result === null)
+    throw new TypeError('Layout result must be an object.')
+  // Anything else is reported by the validation that follows.
+  if (!Array.isArray(result.positions)) return result as LayoutResult
+  let { positions } = result
+  if (positions.some((item) => item?.key === undefined))
+    positions = positions.map((item) =>
+      item?.key === undefined ? { ...item, key: String(item?.id) } : item
+    )
+  const { bounds = positionBounds(runtime, result, positions) } = result
+  return positions === result.positions && bounds === result.bounds
+    ? (result as LayoutResult)
+    : ({ ...result, positions, bounds } as LayoutResult)
+}
+
+/** Every placed node counts, because a layout may move only some of them. */
+function positionBounds<NodeData, EdgeData>(
+  runtime: EngineState<NodeData, EdgeData>,
+  { provenance }: CustomLayoutResult,
+  positions: readonly CustomLayoutNodePosition[]
+): GraphBounds | null {
+  const points = new Map(positions.map(({ key, position }) => [key, position]))
+  for (const { key, position } of runtime.engine.viewSnapshot().nodes)
+    if (position && !points.has(key)) points.set(key, position)
+  const boxes = new Map(
+    provenance && runtime.layoutGeometry?.nodes.map((node) => [node.key, node])
+  )
+  let minX = Infinity,
+    minY = Infinity,
+    maxX = -Infinity,
+    maxY = -Infinity
+  for (const [key, point] of points) {
+    const { size, padding } = boxes.get(key!) ?? {}
+    const x = (size?.width ?? 0) / 2
+    const y = (size?.height ?? 0) / 2
+    minX = Math.min(minX, point?.x - x - (padding?.left ?? 0))
+    minY = Math.min(minY, point?.y - y - (padding?.top ?? 0))
+    maxX = Math.max(maxX, point?.x + x + (padding?.right ?? 0))
+    maxY = Math.max(maxY, point?.y + y + (padding?.bottom ?? 0))
+  }
+  // Invalid positions are reported by the validation that follows.
+  if (!Number.isFinite(maxX - minX) || !Number.isFinite(maxY - minY))
+    return null
+  return { minX, minY, maxX, maxY, width: maxX - minX, height: maxY - minY }
 }
 
 export function validateLayoutResultForView<NodeData, EdgeData>(

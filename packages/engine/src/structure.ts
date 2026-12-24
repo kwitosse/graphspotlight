@@ -100,7 +100,11 @@ export interface GraphStructure<NodeData = unknown, EdgeData = unknown> {
 
 const NONE: readonly never[] = Object.freeze([])
 
-/** The renderer's layers, or null when it draws without them. */
+/**
+ * The renderer's layers, or null when it draws without them.
+ *
+ * @internal
+ */
 export function getGraphLayers<NodeData, EdgeData>(
   renderer: object
 ): GraphLayerRegistrar<NodeData, EdgeData> | null {
@@ -109,6 +113,11 @@ export function getGraphLayers<NodeData, EdgeData>(
     : null
 }
 
+/**
+ * The error for a feature that needs renderer layers when the renderer has none.
+ *
+ * @internal
+ */
 export function missingLayersError(feature: string): Error {
   return new Error(
     `${feature} needs the Canvas renderer. This renderer has no layers.`
@@ -219,8 +228,6 @@ export function createGraphStructure<NodeData = unknown, EdgeData = unknown>(
   }
 
   function syncLayers(): void {
-    if (mounted === null) return
-    const { engine, layers, handles } = mounted
     const { groupBackground, collapseControls = true } = options
     const hasGroups = groups !== undefined
     const drawsBoxes = hasGroups && groupBackground !== false
@@ -230,6 +237,10 @@ export function createGraphStructure<NodeData = unknown, EdgeData = unknown>(
       fill,
       stroke
     } = typeof groupBackground === 'object' ? groupBackground : {}
+    // A reactive host only calls again for options that were read, so this comes
+    // after them.
+    if (mounted === null) return
+    const { engine, layers, handles } = mounted
     const hasGroupButtons = hasGroups && collapseControls
     const hasTreeButtons = collapsedNodeIds !== null && collapseControls
     const direction = traversal()

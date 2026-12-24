@@ -828,6 +828,22 @@ targets.push({
     links: ['../docs/guides/graphml-exchange.html#groups-and-ports']
   })
 })
+targets.push({
+  relative: 'apps/storybook/src/recipes/gexf-exchange.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'xml-exchange--gexf-visuals',
+    kind: 'recipe',
+    task: 'integration',
+    title: 'Import positions and colors from Gephi',
+    description:
+      'Read positions, sizes and colors from a Gephi file and see what is skipped.',
+    search:
+      'GEXF 1.2 Gephi NetworkX viz position color size thickness notices info issues',
+    test: 'catalog.spec.ts#gexf-visuals',
+    links: ['../docs/guides/gexf-exchange.html#files-from-gephi-and-networkx']
+  })
+})
 const xmlBudgets = claim({
   id: 'xml-budgets--compare-input-limits',
   kind: 'recipe',
@@ -1183,6 +1199,21 @@ targets.push({
     search:
       'runtime theme interaction selection hover highlight label colors switch active palette',
     test: 'runtime-interaction-styles.spec.ts#switch-palette'
+  })
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/glow-and-fade.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'glow-and-fade--select-and-hover',
+    kind: 'recipe',
+    task: 'visuals',
+    title: 'Make selected items glow',
+    description:
+      'Change the glow around selected and hovered items, and how softly it appears.',
+    search:
+      'halo haloWidth glow fade transition interactionFadeMs edgeLabel theme dark light selection hover',
+    test: 'glow-and-fade.spec.ts#select-and-hover'
   })
 })
 targets.push({

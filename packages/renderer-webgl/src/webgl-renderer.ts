@@ -1,6 +1,7 @@
 import {
   CanvasGraphRenderer,
   createWorldStrokeScaler,
+  fitCanvasPixelRatio,
   resolveEdgeGeometries,
   type AutomaticLabelOptions,
   type GraphImageExport,
@@ -9,6 +10,7 @@ import {
   type GraphSvgExport,
   type GraphSvgExportOptions,
   type LabelPickResult,
+  type LabelPlacementReport,
   type PickResult,
   type RenderLabelLayoutOptions,
   type RenderSnapshot,
@@ -27,16 +29,25 @@ import {
   type WebGLWorldScene
 } from './world-scene.js'
 
-/** Which backend painted the latest frame. */
+/**
+ * Which backend painted the latest frame.
+ *
+ * @experimental
+ */
 export type GraphRendererBackend = 'webgl' | 'canvas'
 
-/** Why a frame was painted by the Canvas 2D fallback instead of WebGL. */
+/**
+ * Why a frame was painted by the Canvas 2D fallback instead of WebGL.
+ *
+ * @experimental
+ */
 export type WebGLFallbackReason =
   | 'webgl-unavailable'
   | 'initialization-failed'
   | 'context-lost'
   | WebGLUnsupportedFeature
 
+/** @experimental */
 export interface WebGLFrameReport {
   readonly backend: GraphRendererBackend
   readonly fallbackReason?: WebGLFallbackReason
@@ -48,6 +59,7 @@ export interface WebGLFrameReport {
   readonly reusedBuffers: boolean
 }
 
+/** @experimental */
 export interface WebGLGraphRendererOptions {
   readonly pixelRatio?: () => number
   /** Same label policy as CanvasGraphRenderer, so both backends place identical labels. */
@@ -60,6 +72,9 @@ export interface WebGLGraphRendererOptions {
   readonly disableWebGL?: boolean
 }
 
+// As in CanvasGraphRenderer: one more placement with more time once it rests.
+const LABEL_RETRY_DELAY_MS = 100
+const LABEL_RETRY_MS = 60
 const NO_GEOMETRIES: ReturnType<typeof resolveEdgeGeometries> = new Map()
 const DEFAULT_SIZE: ViewportSize = Object.freeze({ width: 1, height: 1 })
 
@@ -69,6 +84,8 @@ const DEFAULT_SIZE: ViewportSize = Object.freeze({ width: 1, height: 1 })
  * picking and image/SVG export delegate to an internal CanvasGraphRenderer so
  * results stay identical to the default backend. Any frame the GPU slice
  * cannot draw (no WebGL2, context loss, dashed edges) is painted by Canvas.
+ *
+ * @experimental
  */
 export class WebGLGraphRenderer<
   NodeData = unknown,
@@ -88,10 +105,17 @@ export class WebGLGraphRenderer<
   private program: WebGLSceneProgram | null = null
   private labelPainter: CanvasLabelPainter | null = null
   private labelsCleared = false
+  private labelPlacements: LabelPlacementReport | null = null
+  private labelRetry: ReturnType<typeof setTimeout> | null = null
+  private retryingLabels = false
+  private invalidatingLabels = false
+  private labelRedrawPending = false
   private contextLost = false
   private unavailable: WebGLFallbackReason | null = null
   private size: ViewportSize = DEFAULT_SIZE
   private canvasPixelRatio: number | null = null
+  /** The next frame resizes the bitmaps. Doing it earlier would blank them. */
+  private resizePending = false
   private lastSnapshot: RenderSnapshot<NodeData, EdgeData> | null = null
   private uploaded: {
     nodes: RenderSnapshot['nodes']
@@ -111,12 +135,12 @@ export class WebGLGraphRenderer<
     this.contextLost = true
     this.program = null
     this.uploaded = null
-    this.invalidationHandler?.()
+    this.invalidate()
   }
   private readonly onContextRestored = () => {
     this.contextLost = false
     this.initializeProgram()
-    this.invalidationHandler?.()
+    this.invalidate()
   }
 
   constructor(options: WebGLGraphRendererOptions = {}) {
@@ -133,9 +157,13 @@ export class WebGLGraphRenderer<
       ...(options.labels ? { labels: options.labels } : {})
     })
     this.canvasRenderer.setInvalidationHandler(() => {
-      if (this.invalidationHandler) this.invalidationHandler()
-      else if (this.lastSnapshot) this.render(this.lastSnapshot)
+      if (!this.invalidatingLabels) this.invalidate()
     })
+  }
+
+  private invalidate(): void {
+    if (this.invalidationHandler) this.invalidationHandler()
+    else if (this.lastSnapshot) this.render(this.lastSnapshot)
   }
 
   /** Backend of the latest frame, or the one the next frame will use. */
@@ -149,6 +177,30 @@ export class WebGLGraphRenderer<
 
   setInvalidationHandler(handler: (() => void) | null): void {
     this.invalidationHandler = handler
+  }
+
+  /** Remeasure labels after fonts become ready or application font changes. */
+  invalidateLabels(): void {
+    this.assertActive()
+    this.labelPainter?.clear()
+    // Its own request for a frame would only repeat the one below.
+    this.invalidatingLabels = true
+    try {
+      this.canvasRenderer.invalidateLabels()
+    } finally {
+      this.invalidatingLabels = false
+    }
+    if (this.lastSnapshot === null) return
+    if (this.invalidationHandler) {
+      this.invalidationHandler()
+      return
+    }
+    if (this.labelRedrawPending) return
+    this.labelRedrawPending = true
+    queueMicrotask(() => {
+      this.labelRedrawPending = false
+      if (this.lastSnapshot) this.render(this.lastSnapshot)
+    })
   }
 
   mount(container: HTMLElement): void {
@@ -210,6 +262,8 @@ export class WebGLGraphRenderer<
   }
 
   unmount(): void {
+    this.cancelLabelRetry()
+    this.retryingLabels = false
     if (this.glCanvas) {
       this.glCanvas.removeEventListener('webglcontextlost', this.onContextLost)
       this.glCanvas.removeEventListener(
@@ -234,6 +288,7 @@ export class WebGLGraphRenderer<
       this.glCanvas = null
       this.labelCanvas = null
       this.canvasPixelRatio = null
+      this.resizePending = false
       this.fallbackHost = null
       this.container = null
       this.lastSnapshot = null
@@ -263,18 +318,22 @@ export class WebGLGraphRenderer<
       throw new RangeError('Renderer size must be finite and positive.')
     this.size = { width: size.width, height: size.height }
     this.canvasRenderer.resize(this.size)
-    this.applySize()
+    if (this.report === null) this.applySize()
+    else {
+      this.resizePending = true
+      this.applyDisplaySize()
+    }
   }
 
   render(snapshot: RenderSnapshot<NodeData, EdgeData>): void {
     this.assertActive()
     this.lastSnapshot = snapshot
+    this.labelPlacements = null
     if (this.root === null) return
     const ratio = this.ratio()
-    if (this.canvasPixelRatio !== ratio) {
-      this.canvasRenderer.resize(this.size)
+    if (this.canvasPixelRatio !== ratio) this.canvasRenderer.resize(this.size)
+    if (this.canvasPixelRatio !== ratio || this.resizePending)
       this.applySize(ratio)
-    }
     const previous = this.report?.backend
     const reason = this.fallbackReason()
     let report: WebGLFrameReport
@@ -283,6 +342,7 @@ export class WebGLGraphRenderer<
       report = painted ?? this.paintCanvas(snapshot, 'edge-dash')
     } else report = this.paintCanvas(snapshot, reason)
     this.report = Object.freeze(report)
+    this.retryLabelsWhenIdle()
     if (previous !== report.backend) this.options.onBackendChange?.(this.report)
   }
 
@@ -317,7 +377,32 @@ export class WebGLGraphRenderer<
   }
 
   getLabelPlacements() {
-    return this.canvasRenderer.getLabelPlacements()
+    return this.report?.backend === 'webgl'
+      ? this.labelPlacements
+      : this.canvasRenderer.getLabelPlacements()
+  }
+
+  /** A slow first frame can leave labels out, so place them once more. */
+  private retryLabelsWhenIdle(): void {
+    this.cancelLabelRetry()
+    const retried = this.retryingLabels
+    this.retryingLabels = false
+    if (
+      retried ||
+      this.labelPlacements?.exhausted !== 'time' ||
+      this.labelOptions.maxPlacementMs !== undefined
+    )
+      return
+    this.labelRetry = setTimeout(() => {
+      this.labelRetry = null
+      this.retryingLabels = true
+      this.invalidate()
+    }, LABEL_RETRY_DELAY_MS)
+  }
+
+  private cancelLabelRetry(): void {
+    if (this.labelRetry !== null) clearTimeout(this.labelRetry)
+    this.labelRetry = null
   }
 
   private prepareCanvasExport(): void {
@@ -427,9 +512,12 @@ export class WebGLGraphRenderer<
       : snapshot.edges
     const layouts = painter.layout(
       edges === snapshot.edges ? snapshot : { ...snapshot, edges },
-      this.labelOptions,
+      this.retryingLabels
+        ? { ...this.labelOptions, maxPlacementMs: LABEL_RETRY_MS }
+        : this.labelOptions,
       usesEdges ? resolveEdgeGeometries(snapshot) : NO_GEOMETRIES
     )
+    this.labelPlacements = layouts.placementReport
     return painter.paint(
       layouts.labels,
       snapshot.theme.backgroundColor,
@@ -491,14 +579,18 @@ export class WebGLGraphRenderer<
       if (canvas === null) continue
       if (canvas.width !== width) canvas.width = width
       if (canvas.height !== height) canvas.height = height
-      canvas.style.width = `${this.size.width}px`
-      canvas.style.height = `${this.size.height}px`
     }
-    if (this.root) {
-      this.root.style.width = `${this.size.width}px`
-      this.root.style.height = `${this.size.height}px`
-    }
+    this.applyDisplaySize()
     this.canvasPixelRatio = ratio
+    this.resizePending = false
+  }
+
+  private applyDisplaySize(): void {
+    for (const element of [this.glCanvas, this.labelCanvas, this.root]) {
+      if (element === null) continue
+      element.style.width = `${this.size.width}px`
+      element.style.height = `${this.size.height}px`
+    }
   }
 
   private ratio(): number {
@@ -507,7 +599,10 @@ export class WebGLGraphRenderer<
       this.container?.ownerDocument?.defaultView?.devicePixelRatio ??
       globalThis.devicePixelRatio ??
       1
-    return Number.isFinite(ratio) && ratio > 0 ? ratio : 1
+    return fitCanvasPixelRatio(
+      Number.isFinite(ratio) && ratio > 0 ? ratio : 1,
+      this.size
+    )
   }
 
   private assertActive(): void {
@@ -535,7 +630,11 @@ export function resolveLabelOptions(
   } as RenderLabelLayoutOptions
 }
 
-/** Whether this document can create a WebGL2 context. */
+/**
+ * Whether this document can create a WebGL2 context.
+ *
+ * @experimental
+ */
 export function isWebGL2Available(
   document: Document | undefined = globalThis.document
 ): boolean {
@@ -551,8 +650,10 @@ export function isWebGL2Available(
   }
 }
 
+/** @experimental */
 export type GraphRendererPreference = 'canvas' | 'webgl' | 'auto'
 
+/** @experimental */
 export interface CreateGraphRendererOptions extends WebGLGraphRendererOptions {
   /** `canvas` (default) keeps CanvasGraphRenderer; `webgl` opts in; `auto` uses WebGL2 when available. */
   readonly renderer?: GraphRendererPreference
@@ -561,6 +662,8 @@ export interface CreateGraphRendererOptions extends WebGLGraphRendererOptions {
 /**
  * Choose a renderer by explicit preference. Canvas stays the default; WebGL is
  * opt-in and still falls back to Canvas per frame when it cannot paint.
+ *
+ * @experimental
  */
 export function createGraphRenderer<NodeData = unknown, EdgeData = unknown>(
   options: CreateGraphRendererOptions = {}

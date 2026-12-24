@@ -49,6 +49,7 @@ export interface GraphViewGroupSnapshot {
 }
 const emptyEdgeAttributes: Readonly<GraphAttributes> = Object.freeze({})
 
+/** The id of the node that stands for a closed view group. */
 export const groupViewNodeId = (id: string): string =>
   JSON.stringify(['graphora', 'group', id])
 

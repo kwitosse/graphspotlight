@@ -7,6 +7,7 @@ import type {
   InternalGraphId,
   Point
 } from '@graphspotlight/core'
+import { createLayoutAbortError } from './abort-error.js'
 import { validatedGeometryForCopy } from './geometry.js'
 import type {
   LayoutGeometrySnapshot,
@@ -126,7 +127,10 @@ export function createLayoutWorkerInput<N = unknown, E = unknown>(
 ): LayoutWorkerInput {
   const assertCurrent = (): void => {
     if (!isCurrent())
-      throw new Error('Layout Worker input was cancelled while compiling.')
+      throw createLayoutAbortError(
+        'Layout Worker input was cancelled while compiling.',
+        'cancelled'
+      )
   }
   if (!Number.isFinite(snapshot.version))
     throw new TypeError('Layout Worker snapshot version must be finite.')

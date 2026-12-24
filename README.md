@@ -8,96 +8,111 @@
 
 <p align="center">
   <strong>Interactive graphs for TypeScript and React</strong><br />
-  Select a service to trace incoming and outgoing calls.
+  For service maps, dependencies and other networks that people read and explore.
 </p>
 
 <p align="center">
-  <a href="https://graphspotlight.dev/">graphspotlight.dev</a> ·
-  <a href="https://graphspotlight.dev/gallery/"><strong>Try the demos</strong></a>
+  <a href="https://graphspotlight.dev/react/npm-explorer/"><strong>Try the npm explorer</strong></a> ·
+  <a href="https://stackblitz.com/github/kwitosse/graphspotlight/tree/main/examples/starters/react">Edit a starter online</a> ·
+  <a href="https://graphspotlight.dev/docs/">Docs</a> ·
+  <a href="https://graphspotlight.dev/gallery/">All demos</a>
 </p>
 
 <p align="center">
-  <a href="https://graphspotlight.dev/react/service-map/">
+  <a href="https://graphspotlight.dev/react/npm-explorer/">
     <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="examples/gallery/showcase/react-service-map-dark.webp" />
-      <img src="examples/gallery/showcase/react-service-map-light.webp" alt="Service map of a sample shop. The failing path runs from storefront through checkout and payment to cards.example." />
+      <source media="(min-width: 641px) and (prefers-color-scheme: dark)" srcset=".github/media/npm-explorer-dark.png" />
+      <source media="(min-width: 641px)" srcset=".github/media/npm-explorer-light.png" />
+      <source media="(prefers-color-scheme: dark)" srcset=".github/media/npm-explorer-compact-dark.png" />
+      <img src=".github/media/npm-explorer-compact-light.png" alt="The npm explorer with the 64 packages that create-react-app installs. Seven deprecated packages are red. Packages with several versions are orange." />
     </picture>
   </a>
 </p>
 
-<p align="center">
-  <a href="docs/concepts/how-it-works.md"><strong>How it works</strong></a> ·
-  <a href="#build-your-first-graph">Install</a> ·
-  <a href="#what-you-can-build">Demos</a>
-</p>
+The [npm explorer](https://graphspotlight.dev/react/npm-explorer/) is one of the
+example apps. Type a package name to see everything it installs, why each package
+is there and which ones are deprecated. [View its source](examples/react/npm-explorer).
 
-GraphSpotlight draws your data on Canvas. Supply node positions or use a built-in
-layout, then use selections to filter a table, open a trace or update a detail panel.
-
-[7s clip of a service map](.github/media/commerce-map.webm) ·
-[Watch the feature preview (16s, silent)](.github/media/launch-preview.mp4)
-
-## Run the home page
-
-**Build from source** with Node.js 22.13+ and pnpm 11.7.0. This uses the local
-workspace packages. See [project status](docs/project-status.md) for release information.
+## Get started
 
 ```sh
-git clone https://github.com/kwitosse/graphspotlight.git
-cd graphspotlight
-pnpm install --frozen-lockfile
-pnpm build
-pnpm exec vite examples/gallery
+npm install @graphspotlight/react
 ```
 
-Open the URL Vite prints and type **chalk** into **Find a package**. The graph
-shows how `jest` reaches that package and which packages need it.
+```tsx
+import { Graph } from '@graphspotlight/react'
 
-Vite serves the gallery alone. [Build the full site](#develop-locally)
-to open the linked demos, guides and [Storybook](#storybook).
+const graph = {
+  nodes: [
+    { id: 'web', label: 'Web' },
+    { id: 'api', label: 'API' },
+    { id: 'orders', label: 'Orders' },
+    { id: 'payments', label: 'Payments' }
+  ],
+  edges: [
+    { id: 'web-api', source: 'web', target: 'api' },
+    { id: 'api-orders', source: 'api', target: 'orders' },
+    { id: 'api-payments', source: 'api', target: 'payments' },
+    { id: 'orders-payments', source: 'orders', target: 'payments' }
+  ]
+}
 
-## Build your first graph
+export function ServiceMap() {
+  return (
+    <Graph
+      graph={graph}
+      graphUpdatePolicy="preserve"
+      ariaLabel="Service dependencies"
+      onSelectionChange={({ selectedNodeIds }) => console.log(selectedNodeIds)}
+      style={{ height: 400 }}
+    />
+  )
+}
+```
 
-Start with the [React guide](docs/getting-started/react.md) or the
-[TypeScript guide](docs/getting-started/vanilla.md). Both use the same
-[three service records](examples/shared/quick-start.ts).
+You don't need to supply positions. With `graphUpdatePolicy="preserve"`, new nodes
+appear next to their neighbors, and the nodes, selection and camera that are already
+there stay in place.
 
-**Try it without installing anything:** edit the [React starter](https://stackblitz.com/github/kwitosse/graphspotlight/tree/main/examples/starters/react)
-or the [TypeScript starter](https://stackblitz.com/github/kwitosse/graphspotlight/tree/main/examples/starters/vanilla)
-in StackBlitz. Change `src/graph.ts` to show your own nodes and edges.
+Continue with the [React guide](docs/getting-started/react.md) or the
+[TypeScript guide](docs/getting-started/vanilla.md). You can also
+[edit the TypeScript starter online](https://stackblitz.com/github/kwitosse/graphspotlight/tree/main/examples/starters/vanilla).
 
-All 23 SDK packages are on npm as `0.1.0-alpha.3`.
-[Install the alpha and run a starter](docs/getting-started/isolated-consumers.md#run-the-starter-in-a-new-project).
-If you received a private preview, use the
-[matching tarball instructions](docs/getting-started/preview-tarballs.md#install-a-supplied-preview-in-your-app).
+## What you get
+
+- **Updates that keep your place.** Merge new data by ID and place only what is new.
+  [How it works, with a demo](https://graphspotlight.dev/blog/adding-nodes-without-moving-the-graph/)
+- **Layouts included.** Force, hierarchical, tree, radial, grid and more, or
+  [write your own](docs/guides/custom-layouts.md).
+- **Keyboard access from the start.** The React, Vue, Svelte and Angular components
+  include a list of all nodes and edges that works with the keyboard. It has not
+  been tested with real screen readers yet.
+  [Accessibility and input](docs/concepts/accessibility-and-input.md)
+- **Building blocks.** Minimap, zoom controls, collapsible groups and trees, and PNG
+  and SVG export.
+- **Not tied to React.** The engine, Canvas renderer and layouts work without a
+  framework. Bindings for Vue, Svelte and Angular are experimental.
+
+## When to use something else
+
+| You want to                                                | Look at      |
+| ---------------------------------------------------------- | ------------ |
+| Let people build workflows, with React components as nodes | React Flow   |
+| Run many graph algorithms, also on a server                | Cytoscape.js |
+| Draw very large networks with WebGL                        | Sigma.js     |
+
+The [comparison pages](docs/compare/index.md) go into detail. Download size, speed and
+keyboard support are measured in a [benchmark you can run yourself](benchmarks/library-comparison).
+Coming from another library? See the [migration guides](docs/migrations/index.md).
+
+## More demos
+
+- [Service map](https://graphspotlight.dev/react/service-map/) from OpenTelemetry traces
+- [Knowledge graph](https://graphspotlight.dev/react/knowledge-graph/) that grows as you explore it
+- [Playground](https://graphspotlight.dev/playground/) for your own CSV or JSON
 
 <details>
-<summary>Run a starter from this checkout</summary>
-
-After the initial build, run one starter from the repository root.
-
-**[React](examples/react/quick-start)**
-
-```sh
-pnpm exec vite examples/react/quick-start \
-  --config examples/react/vite.config.ts
-```
-
-**[Vanilla TypeScript](examples/vanilla/quick-start)**
-
-```sh
-pnpm exec vite examples/vanilla/quick-start \
-  --config examples/vanilla/vite.config.ts
-```
-
-Select **Gateway → Orders**, then choose **Add Payments**. The new dependency
-appears while the original selection stays in place.
-
-</details>
-
-## What you can build
-
-### Compare link utilization
+<summary>Compare link utilization</summary>
 
 [Open Waterpipe](https://graphspotlight.dev/vanilla/waterpipe/) and select each
 **Link** in turn. Set **Utilization** to 20% for Primary and 85% for Secondary.
@@ -114,19 +129,12 @@ The wider band shows which link uses more of its capacity.
   </a>
 </p>
 
-<details>
-<summary>Run Waterpipe locally</summary>
-
-```sh
-pnpm exec vite examples/vanilla/waterpipe \
-  --config examples/vanilla/vite.config.ts
-```
-
 [Example source](examples/vanilla/waterpipe) · [Custom Canvas visuals](docs/concepts/custom-canvas-visuals.md#waterpipe-edges)
 
 </details>
 
-### Reroute a delivery
+<details>
+<summary>Reroute a delivery</summary>
 
 [Open the depot demo](https://graphspotlight.dev/vanilla/what-if/) and choose
 **Disable S → A**. The fastest trip to T now takes five minutes instead of two.
@@ -145,89 +153,40 @@ Choose **Reset scenario** to restore the original route.
 
 [Example source](examples/vanilla/what-if) · [How the route is calculated](apps/storybook/src/recipes/network-outage-model.ts)
 
-### Explore more examples
+</details>
 
-[Start the six-step tour](https://graphspotlight.dev/vanilla/quick-start/?tour=1) or jump straight to the source.
+See [all demos](https://graphspotlight.dev/gallery/), the
+[React examples](examples/react) and the [TypeScript examples](examples/vanilla).
 
-1. [Connect services](examples/vanilla/quick-start) and add a dependency.
-2. [Map JSON records](examples/vanilla/first-graph) without tying labels to IDs.
-3. [Compare layouts](examples/vanilla/layout-lab) as new neighbors appear.
-4. [Filter a network](examples/vanilla/composable-filters) down to the frontend.
-5. [Trace a request](examples/react/explorer) from Storefront to Payments.
-6. [Export a PNG](examples/vanilla/image-export) of the viewport or the entire graph.
+## Project status
 
-You can also [investigate an outage](examples/vanilla/team-lanes),
-[map service locations](examples/geo-maplibre) or
-[import your own CSV](examples/vanilla/csv-import).
+GraphSpotlight is in public alpha. All 23 packages are on npm as `0.1.0-alpha.4`. The
+API can still change, so pin an exact version. [Project status](docs/project-status.md)
+lists what is experimental and which browsers are tested.
 
-[Vanilla examples](examples/vanilla) · [React examples](examples/react) · [Developer guides](docs/guides)
+[Roadmap](docs/roadmap.md) · [Release notes](RELEASE_NOTES.md) · [API reference](docs/api/README.md)
 
-## API and bindings
+## Contribute
 
-The graph engine, Canvas renderer, layouts and interactions work independently
-of React. The [API index](docs/api/README.md) covers the core packages, React,
-optional adapters and experimental Vue, Svelte and Angular bindings.
+[Suggest a feature or upvote an idea](https://github.com/kwitosse/graphspotlight/discussions/categories/ideas),
+or pick a [good first issue](https://github.com/kwitosse/graphspotlight/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22).
+[CONTRIBUTING.md](CONTRIBUTING.md) explains the setup.
 
-## Develop locally
+### Develop locally
 
-After the initial install, add the geographic example's dependencies and build
-the complete site.
+You need Node.js 22.13+ and pnpm 11.7.0. This builds the packages and serves the
+complete site with all demos, docs and Storybook:
 
 ```sh
+git clone https://github.com/kwitosse/graphspotlight.git
+cd graphspotlight
+pnpm install --frozen-lockfile
 pnpm --dir examples/geo-maplibre install --frozen-lockfile
+pnpm build
 pnpm site:build
 pnpm exec vite preview --outDir dist/site --port 4173 --strictPort
 ```
 
-### Storybook
-
-Open `/storybook/` on the preview server and search for a task or an API
-symbol. Follow a story to its example, source and docs. See the
-[catalog guide](docs/contributing.md#maintain-the-storybook-catalog)
-for authoring and local checks.
-
-### Contributing and CI
-
-Missing a feature? [Suggest it or upvote an existing idea](https://github.com/kwitosse/graphspotlight/discussions/categories/ideas).
-To send a change, start with [CONTRIBUTING.md](CONTRIBUTING.md). Run these
-checks before you open a pull request:
-
-```sh
-pnpm typecheck
-pnpm test
-pnpm lint
-pnpm format
-```
-
-- **On pull requests**, Storybook builds the site, runs browser and packed
-  consumer tests, and checks that public APIs and examples have working stories.
-- **On manual runs**, SDK verification also checks generated API docs and
-  a first graph in a separate app. The showcase workflow smoke-tests a build
-  from `main`.
-
-<details>
-<summary>Inspect the original Canvas and reproduce the README media</summary>
-
-![Checkout and its direct connections in the sample. API calls Checkout, which calls Orders, Inventory and Payments.](.github/media/commerce-map.png)
-
-The service map pictures and the clip show the start page of
-`0.1.0-alpha.2`. The current page shows npm packages instead, so these files stay
-as they are. With the full site running on port 4173 and Playwright Chromium
-installed, refresh the other pictures from another terminal:
-
-```sh
-node scripts/capture-readme-graphs.mjs
-```
-
-This renders the [two links](scripts/readme-waterpipe.ts), the
-[route comparison](scripts/readme-depot.ts), the logo fallback for readers
-without `<picture>` support and the social card. Use `--waterpipe`, `--depot` or
-`--social` for one of them. The two SDK renders use README-specific layouts and
-colors and need no preview server.
-
-</details>
-
-[Contributing](CONTRIBUTING.md) · [Agent guide](AGENTS.md) ·
-[Development changelog](CHANGELOG.md) · [Release checklist](docs/launch-checklist.md) · [MIT License](LICENSE)
+[Agent guide](AGENTS.md) · [Development changelog](CHANGELOG.md) · [MIT License](LICENSE)
 
 Third-party notices apply to the corresponding code and assets.

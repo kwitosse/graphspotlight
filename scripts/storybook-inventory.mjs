@@ -500,11 +500,10 @@ function* vueComponentMembers(declaration) {
   }
 }
 
-export function inventory(base = root) {
+/** Read every published entry point and its declaration files from the export maps. */
+export function publicEntries(base = root) {
   const packages = []
   const entries = []
-  const symbols = []
-  const typeOrigins = new Map()
   const packageRoots = []
   const pkgRoot = path.join(base, 'packages')
 
@@ -541,6 +540,13 @@ export function inventory(base = root) {
       })
     }
   }
+  return { packages, packageRoots, entries }
+}
+
+export function inventory(base = root) {
+  const { packages, packageRoots, entries } = publicEntries(base)
+  const symbols = []
+  const typeOrigins = new Map()
 
   const program = ts.createProgram(
     entries.flatMap((entry) => entry.declarations),
@@ -588,8 +594,8 @@ export function inventory(base = root) {
           exposed.flags & ts.SymbolFlags.Alias
             ? checker.getAliasedSymbol(exposed)
             : exposed
-        const declarations =
-          target.getDeclarations()?.filter((node) => !isPrivate(node)) ?? []
+        // An export tagged @internal still ships, so it stays covered.
+        const declarations = target.getDeclarations() ?? []
         if (!declarations.length)
           throw new Error(
             'Review unlocated public symbol ' + entry.id + '#' + exposed.name

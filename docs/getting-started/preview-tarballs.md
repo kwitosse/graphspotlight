@@ -44,7 +44,7 @@ with the matching set.
 ## Lock a versioned React preview with npm
 
 Use relative paths with the exact archive filenames and keep the tarballs next
-to the app's lockfile. This example uses `0.1.0-alpha.3`. Replace all six
+to the app's lockfile. This example uses `0.1.0-alpha.4`. Replace all six
 filenames together when adopting another candidate. A candidate's
 `candidate.json` records the source revision and `SHA256SUMS` verifies its bytes.
 
@@ -53,12 +53,12 @@ Merge these entries into the application manifest:
 ```json
 {
   "dependencies": {
-    "@graphspotlight/core": "file:./graphspotlight-preview/graphspotlight-core-0.1.0-alpha.3.tgz",
-    "@graphspotlight/engine": "file:./graphspotlight-preview/graphspotlight-engine-0.1.0-alpha.3.tgz",
-    "@graphspotlight/interactions": "file:./graphspotlight-preview/graphspotlight-interactions-0.1.0-alpha.3.tgz",
-    "@graphspotlight/layouts": "file:./graphspotlight-preview/graphspotlight-layouts-0.1.0-alpha.3.tgz",
-    "@graphspotlight/react": "file:./graphspotlight-preview/graphspotlight-react-0.1.0-alpha.3.tgz",
-    "@graphspotlight/renderer": "file:./graphspotlight-preview/graphspotlight-renderer-0.1.0-alpha.3.tgz"
+    "@graphspotlight/core": "file:./graphspotlight-preview/graphspotlight-core-0.1.0-alpha.4.tgz",
+    "@graphspotlight/engine": "file:./graphspotlight-preview/graphspotlight-engine-0.1.0-alpha.4.tgz",
+    "@graphspotlight/interactions": "file:./graphspotlight-preview/graphspotlight-interactions-0.1.0-alpha.4.tgz",
+    "@graphspotlight/layouts": "file:./graphspotlight-preview/graphspotlight-layouts-0.1.0-alpha.4.tgz",
+    "@graphspotlight/react": "file:./graphspotlight-preview/graphspotlight-react-0.1.0-alpha.4.tgz",
+    "@graphspotlight/renderer": "file:./graphspotlight-preview/graphspotlight-renderer-0.1.0-alpha.4.tgz"
   },
   "overrides": {
     "@graphspotlight/core": "$@graphspotlight/core",

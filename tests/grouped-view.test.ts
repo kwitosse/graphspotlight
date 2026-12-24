@@ -824,4 +824,25 @@ describe('classified group boundaries', () => {
     expect(engine.setViewGroups(grouped).ok).toBe(true)
     engine.destroy()
   })
+
+  it('places a closed group once its members have positions', () => {
+    const grouping = { groups: [{ id: 'g', nodeIds: ['a', 'b'] }] }
+    const engine = createGraphEngine({
+      graph: { nodes: [{ id: 'a' }, { id: 'b' }] },
+      viewGroups: { ...grouping, collapsedGroupIds: ['g'] }
+    })
+    const position = () =>
+      engine
+        .viewSnapshot()
+        .nodes.find(({ key }) => key === groupViewNodeId('g'))?.position
+    expect(position()).toBeNull()
+    engine.setViewGroups(grouping)
+    engine.store.updateNodePositions([
+      { id: 'a', position: { x: 0, y: 10 } },
+      { id: 'b', position: { x: 40, y: 10 } }
+    ])
+    engine.setViewGroups({ ...grouping, collapsedGroupIds: ['g'] })
+    expect(position()).toEqual({ x: 20, y: 10 })
+    engine.destroy()
+  })
 })

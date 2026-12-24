@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { expect, test } from 'vitest'
 
 const root = new URL('../', import.meta.url)
@@ -11,14 +11,32 @@ function dimensions(path: string, maxBytes: number) {
   return [png.readUInt32BE(16), png.readUInt32BE(20)]
 }
 
-test('README keeps the original Canvas capture and description', () => {
-  const path = '.github/media/commerce-map.png'
-  expect(readme).toContain('![Checkout and its direct connections')
-  expect(readme).toContain('](' + path + ')')
-  const [width, height] = dimensions(path, 100_000)
-  expect(width).toBeGreaterThanOrEqual(640)
-  expect(width).toBeLessThanOrEqual(780)
-  expect(height).toBeLessThan(width)
+test('README opens with the npm explorer in both color schemes and sizes', () => {
+  const [hero] =
+    /<a href="https:\/\/graphspotlight\.dev\/react\/npm-explorer\/">\s*<picture>[\s\S]*?<\/picture>/.exec(
+      readme
+    ) ?? []
+  expect(hero).toContain('create-react-app')
+  for (const mode of ['light', 'dark']) {
+    for (const [name, size] of [
+      ['npm-explorer', [2400, 1440]],
+      ['npm-explorer-compact', [780, 1280]]
+    ] as const) {
+      const path = `.github/media/${name}-${mode}.png`
+      expect(hero).toContain(`="${path}"`)
+      expect(dimensions(path, 450_000)).toEqual(size)
+    }
+  }
+})
+
+test('README links to files that exist', () => {
+  const targets = Array.from(
+    readme.matchAll(/\]\((?!https?:|#)([^)#]+)/g),
+    ([, target]) => target!
+  )
+  expect(targets.length).toBeGreaterThan(10)
+  for (const target of targets)
+    expect(existsSync(new URL(target, root)), target).toBe(true)
 })
 
 test('README opens with the service map app in both appearances', () => {
