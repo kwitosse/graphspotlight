@@ -7,11 +7,18 @@ workspace builds. See [project status](docs/project-status.md) and
 
 ## 0.1.0-alpha.4 (not published yet)
 
-This release prepares the beta: it fixes about 80 bugs and changes little that
-existing apps rely on.
+This release prepares the beta: it brings a new default look and fixes about 80
+bugs.
 
 **Changed behavior**
 
+- Graphs without your own styles look different: new colors for nodes, edges,
+  labels, hover, focus and selection, and smaller arrows. The colors follow the
+  background of the theme. Pass `theme` or `interactionStyles` to keep your own
+  values.
+- Canvas renderers fade between interaction states for 140 ms, except in graphs
+  with more than 2,000 items and with reduced motion. Set `interactionFadeMs` to
+  change it.
 - A stopped layout rejects with an error named `AbortError` and a `reason`, for
   example `superseded`. `isLayoutAbortError` recognizes it. The message texts stay.
 - An added bend needs a drag. A plain click on the middle of a selected edge no
@@ -23,6 +30,8 @@ existing apps rely on.
 
 **New**
 
+- **Look:** `haloWidth` on nodes and edges, `edgeLabel` in the theme, and
+  `renderColorScheme(theme)`.
 - **Svelte and Angular:** `selection`, `theme`, `highlight`, `viewport`,
   `graphUpdatePolicy`, `rendererFactory`, `layout`, and events for clicks, hover,
   drags and context menus.
