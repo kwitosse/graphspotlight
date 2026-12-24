@@ -142,6 +142,20 @@ const entries: readonly Entry[] = [
       await expect(page.locator('canvas')).toBeVisible()
     }
   },
+  ...[
+    'org-chart',
+    'family-tree',
+    'network-plan',
+    'fraud-detection',
+    'company-ownership',
+    'database-schema'
+  ].map((id) => ({
+    name: `template ${id}`,
+    path: `/templates/#${id}`,
+    ready: async (page: Page) => {
+      await expect(page.locator('.stage canvas').first()).toBeVisible()
+    }
+  })),
   {
     name: 'npm-explorer',
     path: '/react/npm-explorer/',

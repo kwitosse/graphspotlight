@@ -1,0 +1,51 @@
+.org-chart {
+  --org-chart-background: #f7f9fd;
+  --org-chart-surface: #ffffff;
+  --org-chart-border: #b9c3d6;
+  --org-chart-text: #101932;
+  --org-chart-muted: #52607a;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 360px;
+  color: var(--org-chart-text);
+  background: var(--org-chart-background);
+  text-align: start;
+}
+.org-chart[data-theme='dark'] {
+  --org-chart-background: #0d1426;
+  --org-chart-surface: #17223a;
+  --org-chart-border: #4a5a77;
+  --org-chart-text: #f1f5fb;
+  --org-chart-muted: #b0bccf;
+  color-scheme: dark;
+}
+.org-chart-graph {
+  flex: 1;
+  min-height: 0;
+}
+.org-chart input {
+  box-sizing: border-box;
+  width: 200px;
+  height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--org-chart-border);
+  border-radius: 6px;
+  font: inherit;
+  font-size: 14px;
+  color: inherit;
+  background: var(--org-chart-surface);
+}
+.org-chart-path {
+  margin: 0;
+  padding: 12px 16px;
+  border-top: 1px solid
+    color-mix(in srgb, var(--org-chart-border) 50%, transparent);
+  font-size: 14px;
+  color: var(--org-chart-muted);
+}
+
+/* The focus is shown on a node, not around the whole graph. */
+.org-chart .org-chart-graph {
+  outline: none;
+}

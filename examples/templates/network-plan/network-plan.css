@@ -1,0 +1,74 @@
+.network-plan {
+  --network-plan-background: #f7f9fd;
+  --network-plan-border: #b9c3d6;
+  --network-plan-text: #101932;
+  --network-plan-muted: #52607a;
+  --network-plan-normal: #5b76c9;
+  --network-plan-busy: #a86300;
+  --network-plan-full: #c9283f;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 360px;
+  color: var(--network-plan-text);
+  background: var(--network-plan-background);
+  text-align: start;
+}
+.network-plan[data-theme='dark'] {
+  --network-plan-background: #0d1426;
+  --network-plan-border: #4a5a77;
+  --network-plan-text: #f1f5fb;
+  --network-plan-muted: #b0bccf;
+  --network-plan-normal: #8aa2ee;
+  --network-plan-busy: #f0ac3c;
+  --network-plan-full: #ff7085;
+  color-scheme: dark;
+}
+.network-plan-graph {
+  flex: 1;
+  min-height: 0;
+}
+.network-plan-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 6px 24px;
+  padding: 12px 16px;
+  border-top: 1px solid
+    color-mix(in srgb, var(--network-plan-border) 50%, transparent);
+  font-size: 14px;
+  color: var(--network-plan-muted);
+}
+.network-plan-footer p {
+  flex: 1 1 320px;
+  margin: 0;
+}
+.network-plan-legend {
+  display: flex;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  white-space: nowrap;
+}
+.network-plan-legend li::before {
+  content: '';
+  display: inline-block;
+  width: 18px;
+  height: 4px;
+  margin-right: 6px;
+  border-radius: 2px;
+  vertical-align: middle;
+  background: var(--network-plan-normal);
+}
+.network-plan-legend .busy::before {
+  background: var(--network-plan-busy);
+}
+.network-plan-legend .full::before {
+  background: var(--network-plan-full);
+}
+
+/* The focus is shown on a node, not around the whole graph. */
+.network-plan .network-plan-graph {
+  outline: none;
+}
