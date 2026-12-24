@@ -1,0 +1,22 @@
+{
+  "name": "readme-diagram-example",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "diagram": "node scripts/readme-diagram.mts",
+    "diagram:check": "node scripts/readme-diagram.mts --check",
+    "diagram:test": "node --test scripts/diagram.test.mts",
+    "diagram:types": "tsc -p scripts"
+  },
+  "devDependencies": {
+    "@graphspotlight/analytics": "0.1.0-alpha.2",
+    "@graphspotlight/core": "0.1.0-alpha.2",
+    "@graphspotlight/layouts": "0.1.0-alpha.2",
+    "@types/node": "24.19.5",
+    "typescript": "7.1.2",
+    "yaml": "2.9.1"
+  }
+}

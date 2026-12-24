@@ -1,0 +1,10 @@
+{
+  "name": "@bike-shop/admin",
+  "version": "1.0.0",
+  "type": "module",
+  "dependencies": {
+    "@bike-shop/booking": "1.0.0",
+    "@bike-shop/ui": "1.0.0",
+    "@bike-shop/invoices": "1.0.0"
+  }
+}

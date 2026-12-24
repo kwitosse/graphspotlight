@@ -1,0 +1,100 @@
+:root {
+  color-scheme: light dark;
+}
+
+body {
+  margin: 0;
+  color: light-dark(#182741, #eff5ff);
+  background: light-dark(#fafbfe, #101924);
+  font:
+    14px/1.4 system-ui,
+    sans-serif;
+}
+
+.app {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  height: 100vh;
+}
+
+aside {
+  overflow: auto;
+  padding: 16px;
+  border-left: 1px solid light-dark(#d5deeb, #2b3a4f);
+}
+
+h2 {
+  margin: 20px 0 8px;
+  font-size: 15px;
+}
+
+ul {
+  display: grid;
+  gap: 6px;
+  margin: 10px 0;
+  padding: 0;
+  list-style: none;
+}
+
+.folders {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+button {
+  width: 100%;
+  min-height: 32px;
+  padding: 6px 10px;
+  color: inherit;
+  overflow-wrap: anywhere;
+  text-align: left;
+  background: transparent;
+  border: 1px solid light-dark(#7d8ba1, #6f8099);
+  border-radius: 6px;
+  font: inherit;
+  cursor: pointer;
+}
+
+button:hover,
+button[aria-pressed='true'] {
+  background: light-dark(#e2edff, #1c3357);
+}
+
+button[aria-pressed='true'] {
+  border-color: #e5383b;
+}
+
+button:focus-visible {
+  outline: 3px solid light-dark(#2855bb, #91bcff);
+  outline-offset: 1px;
+}
+
+i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+}
+
+/* The graph needs a height. Without one the canvas stays blank. */
+.graph {
+  height: 100%;
+}
+
+@media (max-width: 640px) {
+  .app {
+    grid-template-rows: 50vh auto;
+    grid-template-columns: minmax(0, 1fr);
+    height: auto;
+  }
+
+  .graph {
+    position: sticky;
+    z-index: 1;
+    top: 0;
+  }
+
+  aside {
+    border-left: 0;
+  }
+}

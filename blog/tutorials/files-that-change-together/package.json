@@ -1,0 +1,22 @@
+{
+  "name": "files-that-change-together",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc && vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@graphspotlight/analytics": "0.1.0-alpha.2",
+    "@graphspotlight/engine": "0.1.0-alpha.2",
+    "@graphspotlight/interactions": "0.1.0-alpha.2",
+    "@graphspotlight/layouts": "0.1.0-alpha.2",
+    "@graphspotlight/renderer": "0.1.0-alpha.2"
+  },
+  "devDependencies": {
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6"
+  }
+}

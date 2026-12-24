@@ -1,0 +1,43 @@
+:root {
+  color-scheme: light dark;
+  color: light-dark(#0f172a, #f1f5f9);
+  background: light-dark(#fafbfe, #101924);
+  font:
+    15px/1.5 system-ui,
+    sans-serif;
+}
+
+body {
+  margin: 0;
+}
+
+.lineage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  height: 100vh;
+}
+
+/* The graph needs a height. Without one the canvas stays blank. */
+.graph {
+  height: 100%;
+}
+
+aside {
+  box-sizing: border-box;
+  padding: 16px;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  border-left: 1px solid light-dark(#cbd5e1, #334155);
+}
+
+@media (max-width: 900px) {
+  .lineage {
+    grid-template: 55vh auto / minmax(0, 1fr);
+    height: auto;
+  }
+
+  aside {
+    border-top: 1px solid light-dark(#cbd5e1, #334155);
+    border-left: 0;
+  }
+}

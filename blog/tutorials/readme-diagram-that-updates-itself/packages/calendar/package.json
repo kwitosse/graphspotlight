@@ -1,0 +1,8 @@
+{
+  "name": "@bike-shop/calendar",
+  "version": "1.0.0",
+  "type": "module",
+  "dependencies": {
+    "@bike-shop/dates": "1.0.0"
+  }
+}

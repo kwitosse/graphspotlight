@@ -1,0 +1,351 @@
+{
+  "nodes": {
+    "model.jaffle_shop.orders": {
+      "name": "orders",
+      "resource_type": "model"
+    },
+    "model.jaffle_shop.customers": {
+      "name": "customers",
+      "resource_type": "model"
+    },
+    "model.jaffle_shop.order_status_history": {
+      "name": "order_status_history",
+      "resource_type": "model"
+    },
+    "model.jaffle_shop.customer_health": {
+      "name": "customer_health",
+      "resource_type": "model"
+    },
+    "model.jaffle_shop.channel_attribution": {
+      "name": "channel_attribution",
+      "resource_type": "model"
+    },
+    "model.jaffle_shop.daily_revenue": {
+      "name": "daily_revenue",
+      "resource_type": "model"
+    },
+    "model.jaffle_shop.stg_support_tickets": {
+      "name": "stg_support_tickets",
+      "resource_type": "model"
+    },
+    "model.jaffle_shop.stg_payments": {
+      "name": "stg_payments",
+      "resource_type": "model"
+    },
+    "model.jaffle_shop.stg_web_sessions": {
+      "name": "stg_web_sessions",
+      "resource_type": "model"
+    },
+    "model.jaffle_shop.stg_customers": {
+      "name": "stg_customers",
+      "resource_type": "model"
+    },
+    "model.jaffle_shop.stg_orders": {
+      "name": "stg_orders",
+      "resource_type": "model"
+    },
+    "seed.jaffle_shop.raw_payments": {
+      "name": "raw_payments",
+      "resource_type": "seed"
+    },
+    "seed.jaffle_shop.raw_customers": {
+      "name": "raw_customers",
+      "resource_type": "seed"
+    },
+    "seed.jaffle_shop.raw_orders": {
+      "name": "raw_orders",
+      "resource_type": "seed"
+    },
+    "snapshot.jaffle_shop.orders_snapshot": {
+      "name": "orders_snapshot",
+      "resource_type": "snapshot"
+    },
+    "test.jaffle_shop.unique_stg_support_tickets_ticket_id.eed19dcb0a": {
+      "name": "unique_stg_support_tickets_ticket_id",
+      "resource_type": "test",
+      "attached_node": "model.jaffle_shop.stg_support_tickets"
+    },
+    "test.jaffle_shop.not_null_stg_support_tickets_ticket_id.7830ecbac2": {
+      "name": "not_null_stg_support_tickets_ticket_id",
+      "resource_type": "test",
+      "attached_node": "model.jaffle_shop.stg_support_tickets"
+    },
+    "test.jaffle_shop.accepted_values_stg_support_tickets_priority__low__normal__high.9c9e3997a8": {
+      "name": "accepted_values_stg_support_tickets_priority__low__normal__high",
+      "resource_type": "test",
+      "attached_node": "model.jaffle_shop.stg_support_tickets"
+    },
+    "test.jaffle_shop.unique_stg_web_sessions_session_id.56e6128cc6": {
+      "name": "unique_stg_web_sessions_session_id",
+      "resource_type": "test",
+      "attached_node": "model.jaffle_shop.stg_web_sessions"
+    },
+    "test.jaffle_shop.not_null_stg_web_sessions_session_id.a0b07623e1": {
+      "name": "not_null_stg_web_sessions_session_id",
+      "resource_type": "test",
+      "attached_node": "model.jaffle_shop.stg_web_sessions"
+    },
+    "test.jaffle_shop.unique_daily_revenue_order_date.059107fd56": {
+      "name": "unique_daily_revenue_order_date",
+      "resource_type": "test",
+      "attached_node": "model.jaffle_shop.daily_revenue"
+    },
+    "test.jaffle_shop.not_null_daily_revenue_order_date.3c69a0ce71": {
+      "name": "not_null_daily_revenue_order_date",
+      "resource_type": "test",
+      "attached_node": "model.jaffle_shop.daily_revenue"
+    },
+    "test.jaffle_shop.unique_customers_customer_id.c5af1ff4b1": {
+      "name": "unique_customers_customer_id",
+      "resource_type": "test",
+      "attached_node": "model.jaffle_shop.customers"
+    },
+    "test.jaffle_shop.not_null_customers_customer_id.5c9bf9911d": {
+      "name": "not_null_customers_customer_id",
+      "resource_type": "test",
+      "attached_node": "model.jaffle_shop.customers"
+    },
+    "test.jaffle_shop.unique_orders_order_id.fed79b3a6e": {
+      "name": "unique_orders_order_id",
+      "resource_type": "test",
+      "attached_node": "model.jaffle_shop.orders"
+    },
+    "test.jaffle_shop.not_null_orders_order_id.cf6c17daed": {
+      "name": "not_null_orders_order_id",
+      "resource_type": "test",
+      "attached_node": "model.jaffle_shop.orders"
+    },
+    "test.jaffle_shop.not_null_orders_customer_id.c5f02694af": {
+      "name": "not_null_orders_customer_id",
+      "resource_type": "test",
+      "attached_node": "model.jaffle_shop.orders"
+    },
+    "test.jaffle_shop.relationships_orders_customer_id__customer_id__ref_customers_.c6ec7f58f2": {
+      "name": "relationships_orders_customer_id__customer_id__ref_customers_",
+      "resource_type": "test",
+      "attached_node": "model.jaffle_shop.orders"
+    },
+    "test.jaffle_shop.accepted_values_orders_status__placed__shipped__completed__return_pending__returned.be6b5b5ec3": {
+      "name": "accepted_values_orders_status__placed__shipped__completed__return_pending__returned",
+      "resource_type": "test",
+      "attached_node": "model.jaffle_shop.orders"
+    },
+    "test.jaffle_shop.not_null_orders_amount.106140f9fd": {
+      "name": "not_null_orders_amount",
+      "resource_type": "test",
+      "attached_node": "model.jaffle_shop.orders"
+    },
+    "test.jaffle_shop.not_null_orders_credit_card_amount.d3ca593b59": {
+      "name": "not_null_orders_credit_card_amount",
+      "resource_type": "test",
+      "attached_node": "model.jaffle_shop.orders"
+    },
+    "test.jaffle_shop.not_null_orders_coupon_amount.ab90c90625": {
+      "name": "not_null_orders_coupon_amount",
+      "resource_type": "test",
+      "attached_node": "model.jaffle_shop.orders"
+    },
+    "test.jaffle_shop.not_null_orders_bank_transfer_amount.7743500c49": {
+      "name": "not_null_orders_bank_transfer_amount",
+      "resource_type": "test",
+      "attached_node": "model.jaffle_shop.orders"
+    },
+    "test.jaffle_shop.not_null_orders_gift_card_amount.413a0d2d7a": {
+      "name": "not_null_orders_gift_card_amount",
+      "resource_type": "test",
+      "attached_node": "model.jaffle_shop.orders"
+    },
+    "test.jaffle_shop.unique_stg_customers_customer_id.c7614daada": {
+      "name": "unique_stg_customers_customer_id",
+      "resource_type": "test",
+      "attached_node": "model.jaffle_shop.stg_customers"
+    },
+    "test.jaffle_shop.not_null_stg_customers_customer_id.e2cfb1f9aa": {
+      "name": "not_null_stg_customers_customer_id",
+      "resource_type": "test",
+      "attached_node": "model.jaffle_shop.stg_customers"
+    },
+    "test.jaffle_shop.unique_stg_orders_order_id.e3b841c71a": {
+      "name": "unique_stg_orders_order_id",
+      "resource_type": "test",
+      "attached_node": "model.jaffle_shop.stg_orders"
+    },
+    "test.jaffle_shop.not_null_stg_orders_order_id.81cfe2fe64": {
+      "name": "not_null_stg_orders_order_id",
+      "resource_type": "test",
+      "attached_node": "model.jaffle_shop.stg_orders"
+    },
+    "test.jaffle_shop.accepted_values_stg_orders_status__placed__shipped__completed__return_pending__returned.080fb20aad": {
+      "name": "accepted_values_stg_orders_status__placed__shipped__completed__return_pending__returned",
+      "resource_type": "test",
+      "attached_node": "model.jaffle_shop.stg_orders"
+    },
+    "test.jaffle_shop.unique_stg_payments_payment_id.3744510712": {
+      "name": "unique_stg_payments_payment_id",
+      "resource_type": "test",
+      "attached_node": "model.jaffle_shop.stg_payments"
+    },
+    "test.jaffle_shop.not_null_stg_payments_payment_id.c19cc50075": {
+      "name": "not_null_stg_payments_payment_id",
+      "resource_type": "test",
+      "attached_node": "model.jaffle_shop.stg_payments"
+    },
+    "test.jaffle_shop.accepted_values_stg_payments_payment_method__credit_card__coupon__bank_transfer__gift_card.3c3820f278": {
+      "name": "accepted_values_stg_payments_payment_method__credit_card__coupon__bank_transfer__gift_card",
+      "resource_type": "test",
+      "attached_node": "model.jaffle_shop.stg_payments"
+    }
+  },
+  "sources": {
+    "source.jaffle_shop.app.support_tickets": {
+      "name": "support_tickets",
+      "resource_type": "source"
+    },
+    "source.jaffle_shop.app.web_sessions": {
+      "name": "web_sessions",
+      "resource_type": "source"
+    }
+  },
+  "exposures": {
+    "exposure.jaffle_shop.revenue_dashboard": {
+      "name": "revenue_dashboard",
+      "resource_type": "exposure"
+    },
+    "exposure.jaffle_shop.churn_model": {
+      "name": "churn_model",
+      "resource_type": "exposure"
+    },
+    "exposure.jaffle_shop.campaign_report": {
+      "name": "campaign_report",
+      "resource_type": "exposure"
+    }
+  },
+  "parent_map": {
+    "model.jaffle_shop.orders": [
+      "model.jaffle_shop.stg_orders",
+      "model.jaffle_shop.stg_payments"
+    ],
+    "model.jaffle_shop.customers": [
+      "model.jaffle_shop.stg_customers",
+      "model.jaffle_shop.stg_orders",
+      "model.jaffle_shop.stg_payments"
+    ],
+    "model.jaffle_shop.order_status_history": [
+      "snapshot.jaffle_shop.orders_snapshot"
+    ],
+    "model.jaffle_shop.customer_health": [
+      "model.jaffle_shop.customers",
+      "model.jaffle_shop.stg_support_tickets"
+    ],
+    "model.jaffle_shop.channel_attribution": [
+      "model.jaffle_shop.orders",
+      "model.jaffle_shop.stg_web_sessions"
+    ],
+    "model.jaffle_shop.daily_revenue": ["model.jaffle_shop.orders"],
+    "model.jaffle_shop.stg_support_tickets": [
+      "source.jaffle_shop.app.support_tickets"
+    ],
+    "model.jaffle_shop.stg_payments": ["seed.jaffle_shop.raw_payments"],
+    "model.jaffle_shop.stg_web_sessions": [
+      "source.jaffle_shop.app.web_sessions"
+    ],
+    "model.jaffle_shop.stg_customers": ["seed.jaffle_shop.raw_customers"],
+    "model.jaffle_shop.stg_orders": ["seed.jaffle_shop.raw_orders"],
+    "seed.jaffle_shop.raw_payments": [],
+    "seed.jaffle_shop.raw_customers": [],
+    "seed.jaffle_shop.raw_orders": [],
+    "snapshot.jaffle_shop.orders_snapshot": ["model.jaffle_shop.stg_orders"],
+    "test.jaffle_shop.unique_stg_support_tickets_ticket_id.eed19dcb0a": [
+      "model.jaffle_shop.stg_support_tickets"
+    ],
+    "test.jaffle_shop.not_null_stg_support_tickets_ticket_id.7830ecbac2": [
+      "model.jaffle_shop.stg_support_tickets"
+    ],
+    "test.jaffle_shop.accepted_values_stg_support_tickets_priority__low__normal__high.9c9e3997a8": [
+      "model.jaffle_shop.stg_support_tickets"
+    ],
+    "test.jaffle_shop.unique_stg_web_sessions_session_id.56e6128cc6": [
+      "model.jaffle_shop.stg_web_sessions"
+    ],
+    "test.jaffle_shop.not_null_stg_web_sessions_session_id.a0b07623e1": [
+      "model.jaffle_shop.stg_web_sessions"
+    ],
+    "test.jaffle_shop.unique_daily_revenue_order_date.059107fd56": [
+      "model.jaffle_shop.daily_revenue"
+    ],
+    "test.jaffle_shop.not_null_daily_revenue_order_date.3c69a0ce71": [
+      "model.jaffle_shop.daily_revenue"
+    ],
+    "test.jaffle_shop.unique_customers_customer_id.c5af1ff4b1": [
+      "model.jaffle_shop.customers"
+    ],
+    "test.jaffle_shop.not_null_customers_customer_id.5c9bf9911d": [
+      "model.jaffle_shop.customers"
+    ],
+    "test.jaffle_shop.unique_orders_order_id.fed79b3a6e": [
+      "model.jaffle_shop.orders"
+    ],
+    "test.jaffle_shop.not_null_orders_order_id.cf6c17daed": [
+      "model.jaffle_shop.orders"
+    ],
+    "test.jaffle_shop.not_null_orders_customer_id.c5f02694af": [
+      "model.jaffle_shop.orders"
+    ],
+    "test.jaffle_shop.relationships_orders_customer_id__customer_id__ref_customers_.c6ec7f58f2": [
+      "model.jaffle_shop.customers",
+      "model.jaffle_shop.orders"
+    ],
+    "test.jaffle_shop.accepted_values_orders_status__placed__shipped__completed__return_pending__returned.be6b5b5ec3": [
+      "model.jaffle_shop.orders"
+    ],
+    "test.jaffle_shop.not_null_orders_amount.106140f9fd": [
+      "model.jaffle_shop.orders"
+    ],
+    "test.jaffle_shop.not_null_orders_credit_card_amount.d3ca593b59": [
+      "model.jaffle_shop.orders"
+    ],
+    "test.jaffle_shop.not_null_orders_coupon_amount.ab90c90625": [
+      "model.jaffle_shop.orders"
+    ],
+    "test.jaffle_shop.not_null_orders_bank_transfer_amount.7743500c49": [
+      "model.jaffle_shop.orders"
+    ],
+    "test.jaffle_shop.not_null_orders_gift_card_amount.413a0d2d7a": [
+      "model.jaffle_shop.orders"
+    ],
+    "test.jaffle_shop.unique_stg_customers_customer_id.c7614daada": [
+      "model.jaffle_shop.stg_customers"
+    ],
+    "test.jaffle_shop.not_null_stg_customers_customer_id.e2cfb1f9aa": [
+      "model.jaffle_shop.stg_customers"
+    ],
+    "test.jaffle_shop.unique_stg_orders_order_id.e3b841c71a": [
+      "model.jaffle_shop.stg_orders"
+    ],
+    "test.jaffle_shop.not_null_stg_orders_order_id.81cfe2fe64": [
+      "model.jaffle_shop.stg_orders"
+    ],
+    "test.jaffle_shop.accepted_values_stg_orders_status__placed__shipped__completed__return_pending__returned.080fb20aad": [
+      "model.jaffle_shop.stg_orders"
+    ],
+    "test.jaffle_shop.unique_stg_payments_payment_id.3744510712": [
+      "model.jaffle_shop.stg_payments"
+    ],
+    "test.jaffle_shop.not_null_stg_payments_payment_id.c19cc50075": [
+      "model.jaffle_shop.stg_payments"
+    ],
+    "test.jaffle_shop.accepted_values_stg_payments_payment_method__credit_card__coupon__bank_transfer__gift_card.3c3820f278": [
+      "model.jaffle_shop.stg_payments"
+    ],
+    "source.jaffle_shop.app.support_tickets": [],
+    "source.jaffle_shop.app.web_sessions": [],
+    "exposure.jaffle_shop.revenue_dashboard": [
+      "model.jaffle_shop.customers",
+      "model.jaffle_shop.daily_revenue"
+    ],
+    "exposure.jaffle_shop.churn_model": ["model.jaffle_shop.customer_health"],
+    "exposure.jaffle_shop.campaign_report": [
+      "model.jaffle_shop.channel_attribution"
+    ]
+  }
+}
