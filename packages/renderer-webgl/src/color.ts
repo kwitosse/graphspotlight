@@ -53,6 +53,14 @@ function clamp01(value: number): number {
   return value < 0 ? 0 : value > 1 ? 1 : value
 }
 
+/** Browsers keep `oklch()`, `lab()` and the like as written, so paint them. */
+function paintedColor(context: CanvasRenderingContext2D): RgbaColor {
+  context.clearRect(0, 0, 1, 1)
+  context.fillRect(0, 0, 1, 1)
+  const [r, g, b, a] = context.getImageData(0, 0, 1, 1).data
+  return Object.freeze([r / 255, g / 255, b / 255, a / 255]) as RgbaColor
+}
+
 export type ColorResolver = (css: string) => RgbaColor
 
 /**
@@ -73,11 +81,16 @@ export function createColorResolver(
     let resolved = parseSerializedColor(css)
     if (resolved === null) {
       if (context === undefined)
-        context = document?.createElement('canvas').getContext('2d') ?? null
+        context =
+          document
+            ?.createElement('canvas')
+            .getContext('2d', { willReadFrequently: true }) ?? null
       if (context) {
         context.fillStyle = '#000000'
         context.fillStyle = css
-        resolved = parseSerializedColor(String(context.fillStyle)) ?? BLACK
+        resolved =
+          parseSerializedColor(String(context.fillStyle)) ??
+          paintedColor(context)
       } else resolved = BLACK
     }
     if (cache.size >= limit) cache.delete(cache.keys().next().value!)
