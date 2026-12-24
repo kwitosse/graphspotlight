@@ -51,6 +51,11 @@ custom UI without DOM. Model values are immutable and clone-safe. Each projected
 node exposes its scaled width and height, shape, fill and opacity. The composable
 filters example offers a “Show overview” button and uses the same public plugin.
 
+Set `compact: true` for a plain overview: no zoom buttons, hidden status text and
+the colors of the graph theme. `onViewportChange` reports camera moves that start
+in the minimap. The React, Vue, Svelte and Angular packages have a ready
+component for it.
+
 ## Appearance
 
 Without options the minimap draws 5 CSS pixel points and straight edges with the

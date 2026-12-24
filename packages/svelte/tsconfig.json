@@ -23,6 +23,9 @@
     },
     {
       "path": "../interactions"
+    },
+    {
+      "path": "../layer-minimap"
     }
   ]
 }

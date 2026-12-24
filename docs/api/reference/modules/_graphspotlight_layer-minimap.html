@@ -40,6 +40,10 @@ outside this package.</p>
 custom UI without DOM. Model values are immutable and clone-safe. Each projected
 node exposes its scaled width and height, shape, fill and opacity. The composable
 filters example offers a “Show overview” button and uses the same public plugin.</p>
+<p>Set <code>compact: true</code> for a plain overview: no zoom buttons, hidden status text and
+the colors of the graph theme. <code>onViewportChange</code> reports camera moves that start
+in the minimap. The React, Vue, Svelte and Angular packages have a ready
+component for it.</p>
 <h2 id="appearance" class="tsd-anchor-link">Appearance<a href="#appearance" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h2>
 <p>Without options the minimap draws 5 CSS pixel points and straight edges with the
 original palette. The React comparison example in <code>examples/react/minimap-appearance</code> switches between points, graph shapes and custom Canvas visuals in either theme.</p>

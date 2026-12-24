@@ -127,8 +127,10 @@ The style priority order is:
 4. interaction overlays
 
 Interaction overlays apply in this order: dimmed context, programmatic
-highlight, hover, focus, selection, active drag.
-Later overlays win for the same property only.
+highlight, hover, selection, focus, active drag.
+Later overlays win for the same property only. For an item that is selected and
+focused, both stroke widths add up, so that keyboard users see the focus and the
+selection. On labels, selection wins over focus.
 
 ## Theme input
 

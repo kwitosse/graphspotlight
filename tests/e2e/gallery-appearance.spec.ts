@@ -71,11 +71,12 @@ test('appearance retains the real hero across live changes', async ({
   for (const mode of ['dark', 'light', 'dark']) {
     await page.getByLabel('Appearance', { exact: true }).selectOption(mode)
     await expect(canvas).toHaveAttribute('data-retained', 'yes')
+    // The new colors appear with the next drawn frame.
+    await expect
+      .poll(async () => (await paint(page, before.palette)).corner)
+      .toEqual(mode === 'dark' ? [16, 24, 43, 255] : [248, 250, 255, 255])
     const after = await paint(page, before.palette)
     expect(after.retainedFills).toBe(true)
-    expect(after.corner).toEqual(
-      mode === 'dark' ? [16, 24, 43, 255] : [248, 250, 255, 255]
-    )
   }
   await expect(page.getByLabel('Appearance', { exact: true })).toHaveValue(
     'dark'

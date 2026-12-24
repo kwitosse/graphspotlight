@@ -1,133 +1,295 @@
-# Your first React graph
+# React binding
 
-Draw a small service map with the `Graph` component, select a service and
-replace the data with your own.
+Use the `<Graph />` component to mount a graph in React. GraphSpotlight owns the
+mounted graph view; your application keeps the data, callbacks and surrounding UI
+state.
 
-## 1. Install
+The React package is a thin adapter over `GraphEngine`.
 
-In an existing React app:
+## Responsibilities
 
-```sh
-npm install @graphspotlight/react @graphspotlight/layouts
+React owns:
+
+- the root `div`
+- engine and renderer creation
+- prop updates
+- callback delivery
+- ref access
+
+The engine, renderer, layouts, and interactions still own graph normalization,
+layout execution, drawing, picking, viewport math, and interaction state
+helpers.
+
+## Minimal API
+
+```tsx
+import { createCircularLayout } from '@graphspotlight/layouts'
+import { Graph } from '@graphspotlight/react'
+
+const graph = {
+  nodes: [
+    { id: 'gateway', label: 'Gateway' },
+    { id: 'orders', label: 'Orders' },
+    { id: 'database', label: 'Database' }
+  ],
+  edges: [
+    { id: 'gateway-orders', source: 'gateway', target: 'orders' },
+    { id: 'orders-database', source: 'orders', target: 'database' }
+  ]
+}
+const layout = createCircularLayout()
+
+export function ServiceMap() {
+  return (
+    <Graph
+      graph={graph}
+      layout={layout}
+      fitToViewOnLayout={{ padding: 24, extent: 'rendered' }}
+      onSelectionChange={({ selectedNodeIds }) => {
+        console.log(selectedNodeIds)
+      }}
+      style={{ height: 400 }}
+    />
+  )
+}
 ```
 
-For a new app, run `npm create vite@latest my-graph -- --template react-ts`
-first and install the packages inside `my-graph`.
+- Without a height, the graph stays blank.
+- Keep `graph` outside the component or memoize it. A new object reloads the data.
+  Built-in layouts and themes can be created inline. See
+  [change the layout or theme](#change-the-layout-or-theme).
+- `extent: 'rendered'` also makes room for the labels and the full size of the
+  nodes. `fitToViewOnLayout` without options fits only the node centers, so
+  outer nodes can be cut off.
 
-[Open this starter in StackBlitz](https://stackblitz.com/github/kwitosse/graphspotlight/tree/main/examples/starters/react)
-to try it without installing anything.
+`selection` can be controlled by the application. `defaultSelection` seeds
+uncontrolled selection. `ref` exposes engine-backed helpers such as
+`fitToView`, `centerOnNode`, `exportImage`, `runLayout`, `setViewport`, `render`, and selection updates.
 
-## 2. Draw the graph
+If your nodes have their own positions, the component brings them into view when
+it is first shown, unless a node is already visible. Set `fitToViewOnLayout` to always fit
+the first view, or to `false` to leave the camera alone. A `viewport` or
+`defaultViewport` wins.
 
-These three files are the whole example. Copy them into `src/`.
+## Style, filter and open nodes
 
-`src/main.tsx`:
+Install `@graphspotlight/engine` and `@graphspotlight/core` for the types:
 
-<<< ../../examples/starters/react/src/main.tsx
+```tsx
+import { useMemo } from 'react'
+import type { GraphId, RawGraph } from '@graphspotlight/core'
+import type { GraphStyleRules, GraphViewFilter } from '@graphspotlight/engine'
+import { Graph } from '@graphspotlight/react'
 
-`src/graph.ts`:
+interface Service {
+  team: string
+  failing: boolean
+}
 
-<<< ../../examples/starters/react/src/graph.ts
+const styleRules: GraphStyleRules<Service> = {
+  nodes: [
+    {
+      id: 'failing',
+      when: (node) => node.data?.failing === true,
+      appearance: { node: { fill: '#dc2626' } }
+    }
+  ]
+}
 
-`src/style.css`:
+export function TeamMap(props: {
+  graph: RawGraph<Service>
+  team: string
+  openDetails: (id: GraphId) => void
+}) {
+  const { graph, team, openDetails } = props
+  const viewFilters = useMemo<GraphViewFilter<Service>[]>(
+    () => [
+      {
+        id: 'team',
+        kind: 'node-filter',
+        predicate: (node) => node.data?.team === team
+      }
+    ],
+    [team]
+  )
+  return (
+    <Graph
+      graph={graph}
+      styleRules={styleRules}
+      viewFilters={viewFilters}
+      onNodeDoubleClick={({ nodeId }) => openDetails(nodeId)}
+      style={{ height: 400 }}
+    />
+  )
+}
+```
 
-<<< ../../examples/starters/react/src/style.css
+- `styleRules` sets colors, sizes and labels from your data. See
+  [ordered rules](../guides/styling.md#apply-ordered-rules-without-changing-graph-data).
+- `viewFilters` hides nodes and edges and leaves `graph` as it is. When a filter
+  reveals nodes that have no position yet, the layout runs again.
+- `edgeAnchors` returns the points where an edge starts and ends, for example
+  ports.
+- `onNodeDoubleClick` runs after the two `onNodeClick` calls of the same double
+  click.
 
-Run `npm run dev` and click a service. The text below the graph names the
-services it calls. If the graph stays blank, check that the element has a
-height and that every node has a unique ID.
+Changes to these props keep the current engine. Keep their references stable
+with `useMemo` or define them outside the component. A new reference on every
+render applies them again each time.
 
-Keep the graph object outside the component or memoize it. A new graph object
-loads the data and arranges the nodes again.
+## Zoom buttons, minimap and your own content
 
-## 3. Use your own data
+Put the parts you need inside `Graph`:
 
-Replace the records in `src/graph.ts`. Nodes need an `id` and usually a
-`label`; edges need `source` and `target`. Positions are optional. Without a
-`layout`, `Graph` arranges the nodes by itself.
+```tsx
+import {
+  Graph,
+  GraphControls,
+  GraphMinimap,
+  GraphPanel
+} from '@graphspotlight/react'
 
-[Common tasks](../guides/common-tasks.md) has short answers for the usual next
-steps: color nodes by data, highlight neighbors, center a node, load more data,
-switch to dark mode and download a PNG. Continue with
-[lesson 2](react-payments.md) to map business records, validate JSON and see how
-errors keep the previous graph in place. For files and CSV, use the
-[playground](../guides/playground.md).
+;<Graph graph={graph} style={{ height: 400 }}>
+  <GraphPanel position="top-left">12 services</GraphPanel>
+  <GraphControls />
+  <GraphMinimap />
+</Graph>
+```
 
-## A larger example
+- `GraphControls` zooms in and out and shows the whole graph. Pass `labels` to
+  translate the names, and children to add your own buttons.
+- `GraphMinimap` shows an overview. Drag in it to move the camera. Its colors
+  follow the theme.
+- `GraphPanel` places any content in a corner: `top-left`, `top-right`,
+  `bottom-left` or `bottom-right`.
+- `useGraphView()` returns the view to your own components inside `Graph`, with
+  the same methods as the ref. It is null until the graph is ready.
+- To place the controls or the minimap somewhere else, pass them the view from
+  `onReady` as `view`.
 
-This version adds a service at runtime, supports light and dark mode and keeps
-the selection and camera while data changes. Click the line from Gateway to
-Orders, then select **Add Payments**.
+The minimap needs the Canvas renderer, which is the default. With the WebGL
+renderer it stays empty, and `onError` reports why.
 
-<div class="tutorial-preview quick-start">
-  <iframe src="/react/quick-start/embed.html" title="React starter: service dependencies"></iframe>
-</div>
+## Group nodes
 
-[Open the standalone preview](../../react/quick-start/index.html)
+Pass `groups` to draw named boxes around nodes. Each box has a button that
+closes the group into one node and opens it again:
 
-::: details Source files
-It imports demo data and colors from a shared file in the GraphSpotlight
-repository, so read it as a reference instead of copying a single file.
+```tsx
+const groups = [
+  { id: 'shop', label: 'Shop', nodeIds: ['orders', 'payments'] },
+  { id: 'data', label: 'Databases', parentId: 'shop', nodeIds: ['orders-db'] }
+]
 
-<<< ../../examples/react/quick-start/src/main.tsx
+;<Graph
+  graph={graph}
+  groups={groups}
+  defaultCollapsedGroupIds={['data']}
+  style={{ height: 400 }}
+/>
+```
 
-<<< ../../examples/shared/quick-start.ts
+- `parentId` puts a group inside another one. A node can belong directly to one
+  group only.
+- The first automatic arrangement keeps the members of a group together. A
+  `layout` that you pass decides about the places itself, so boxes can overlap.
+- To keep the closed groups in your state, use `collapsedGroupIds` with
+  `onCollapsedGroupsChange`.
+- `groupBackground` sets the room around the members and the colors. `false`
+  draws no boxes. `collapseControls={false}` removes the buttons.
+- `onNodeClick` contains `groupId` when someone clicks a closed group.
 
-<<< ../../examples/react/quick-start/index.html
+See [nested groups](nested-groups.md) for how connections of a closed group are
+merged.
 
-<<< ../../examples/react/quick-start/src/style.css
-:::
+## Open and close a tree
 
-The default data update runs the layout and fits again. For incremental updates
-that retain positions and camera, use
-[the preserve policy](./react-payments.md#data-that-changes-during-rendering).
-Controlled viewport and selection remain owned by the parent. For deletions from
-an authoritative source, see
-[selection cleanup after reconciliation](../concepts/data-reconciliation.md#remove-selections-after-a-source-deletion).
-The component takes care of unmounting its graph runtime, including under
-StrictMode.
+Set `collapsible` to give every node with children a button:
 
-## Open your own context menu
+```tsx
+import { createTreeLayout } from '@graphspotlight/layouts'
 
-Use `onContextMenu` to receive a node, edge, or canvas event with screen and
-world coordinates, the current viewport, and the native browser event. Call
-`event.nativeEvent.preventDefault()` when your app handles the menu. The
-callback leaves the graph's drag and selection state alone.
+const layout = createTreeLayout()
 
-Shift+F10 or the Context Menu key requests the menu for the focused item, for
-example the one reached with the arrow keys. If no visible item has the focus,
-the menu belongs to the last clicked item, as long as it is still at that point,
-and otherwise to the canvas. Your app owns the menu and its focus.
-The React host editor example shows the interaction in `?demo=context-menu`.
+;<Graph
+  graph={graph}
+  layout={layout}
+  collapsible
+  defaultCollapsedNodeIds={['sales']}
+  style={{ height: 400 }}
+/>
+```
 
-## Observe node drags
+- Edges point from parent to child. If yours point the other way, use
+  `collapsible="incoming"` and `createTreeLayout({ traversal: 'incoming' })`.
+- The `layout` you pass runs again after each change, and the node you pressed
+  stays in place. Without a `layout`, the other nodes do not move.
+- To keep the closed nodes in your state, use `collapsedNodeIds` with
+  `onCollapsedNodesChange`.
+- A node with several parents stays visible while one of them is open.
 
-Use `onNodeDragLifecycle` when the host needs to distinguish a click, a
-completed drag, and an interrupted drag. A drag emits `started` after it
-crosses `interactive.dragThresholdPx`. It then emits either `completed` on
-pointer release or `cancelled` with a reason. This applies to single nodes and
-to selected-node group drags.
+The boxes and buttons need the Canvas renderer. With WebGL, groups and branches
+still open and close through the props. [Vue](vue.md#zoom-buttons-minimap-groups-and-trees)
+and [Svelte and Angular](svelte-angular.md#zoom-buttons-minimap-groups-and-trees)
+have the same parts.
 
-The callback installed on pointer down receives both phases, including when
-props change mid-gesture. Common cancellation reasons are `graph-updated`,
-`escape`, `pointer-cancel`, `lost-pointer-capture`, and `disposed` for unmount
-or runtime replacement. Cancellation reports the last drag position. Positions
-already published by the drag stay in the SDK store until changed by the host
-or another graph update. The event's coordinates use the drag's last
-observed viewport. On programmatic cancellation, `nativeEvent` is the last
-tracked pointer event.
+## Center a node and save an image
 
-The existing `onNodeDragStart`, `onNodeDrag` and `onNodeDragEnd` callbacks
-retain their pointer-based behavior. Use `onNodeDragLifecycle` to track the
-gesture and `onNodeDrag` if you also need movement updates.
+```tsx
+const view = useRef<GraphRef>(null)
 
-## Modify selection with a click
+// Moves to the node in 300 ms. Returns false when the node is not visible.
+view.current?.centerOnNode('orders', { zoom: 1.2, durationMs: 300 })
 
-Set `modifiedClickSelection` to `'add'` in `interactive` to keep the current
-node and edge selection when clicking a node or edge with Control or Command.
-Use `'toggle'` to add an unselected target or remove a selected one. The
-modifier is read on pointer down. Modified item gestures leave pan and node
-drag inactive. Move past the click threshold to suppress the click. Plain
-clicks and clicks on the canvas keep their usual behavior, as does Shift
-background region selection. With a controlled `selection` prop,
-`onSelectionChange` receives one proposed selection per click.
+// `dataUrl` holds a PNG of the whole graph.
+const image = view.current?.exportImage({ scope: 'graph', padding: 32 })
+```
+
+Pass `reducedMotion: true` to skip the animation for people who prefer less
+motion. HTML layers are not part of the image. See
+[bitmap export](bitmap-export.md) for all options.
+
+## Change the layout or theme
+
+A new `theme` or `interactionStyles` prop restyles the mounted graph. Zoom,
+selection and moved nodes stay as they are. The same is true for a built-in
+layout with unchanged options, so you can create it inline.
+
+- When the layout options change, the new layout runs. With
+  `graphUpdatePolicy="relayout"`, the default, it starts from the positions in
+  `graph`. With `"preserve"` it starts from the current ones.
+- Memoize layouts that take functions, such as `accessors` or `metric`, and your
+  own layouts. GraphSpotlight cannot compare functions, so a new layout object
+  runs again. A custom layout can set `configurationKey` to opt in.
+- To run the same layout again, call `ref.current.runLayout()`.
+- A theme that changes node sizes does not move nodes. Call `runLayout()` if you
+  need new spacing.
+- Keep `rendererFactory` stable. A new function replaces the renderer and
+  rebuilds the graph view.
+
+## Hover and mouse wheel
+
+```tsx
+<Graph
+  graph={graph}
+  tooltip
+  highlightNeighbors
+  interactive={{ wheelAction: 'page' }}
+/>
+```
+
+- `tooltip` shows the label of the hovered node or edge. Pass a function to
+  return your own content, or `null` for no tooltip.
+- `highlightNeighbors` highlights the neighbors of the hovered node and dims the
+  rest. Use `"outbound"` or `"inbound"` to follow one direction.
+- `wheelAction` sets what the mouse wheel does: `'zoom'` (default), `'pan'` or
+  `'page'`. See [mouse wheel and trackpad](interactions.md#mouse-wheel-and-trackpad).
+- The cursor changes over nodes and edges and while panning. Turn this off with
+  `cursorFeedback={false}` or set your own `style.cursor`.
+
+## Current limits
+
+- `createReactHtmlNodeLayer` and `createReactEdgeOverlayLayer` render React
+  content over the Canvas. Canvas image and SVG exports leave this content out.
+- Context menus and lasso selection come from `@graphspotlight/interactions`.
+  Your app connects them and renders its own menu.

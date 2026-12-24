@@ -12,7 +12,12 @@ import {
 import { bootstrapApplication } from '@angular/platform-browser'
 import type { GraphEngine } from '@graphspotlight/engine'
 import type { RawGraph } from '@graphspotlight/core'
-import { GraphComponent } from '@graphspotlight/angular'
+import {
+  GraphComponent,
+  GraphControlsComponent,
+  GraphMinimapComponent,
+  GraphPanelComponent
+} from '@graphspotlight/angular'
 import { createBrowserWorkerForceLayout } from '@graphspotlight/layouts/browser'
 import type { SelectionState } from '@graphspotlight/interactions'
 
@@ -84,6 +89,18 @@ const hideQueue: ReturnType<GraphComponent['viewFilters']> = [
     <button data-embed-hide (click)="tryInvalidGraph()">
       Reject an invalid graph
     </button>
+    <button data-embed-hide (click)="toggleParts()">
+      Show or hide building blocks
+    </button>
+    <output data-embed-hide aria-label="Building blocks">{{
+      partSummary()
+    }}</output>
+    <output data-embed-hide aria-label="Closed group">{{
+      closedGroups()
+    }}</output>
+    <output data-embed-hide aria-label="Closed branch">{{
+      closedNodes()
+    }}</output>
     <output data-embed-hide aria-label="Binding readiness">{{
       initialized() ? 'Ready' : 'Waiting for mount'
     }}</output>
@@ -108,11 +125,19 @@ const hideQueue: ReturnType<GraphComponent['viewFilters']> = [
     <div class="graph">
       <ng-container #surface></ng-container>
     </div>
+    <!-- Building blocks outside the graph position themselves in here. -->
+    <div
+      [style]="{ position: 'relative', height: partSummary() ? '10rem' : 0 }"
+    >
+      <ng-container #outside></ng-container>
+    </div>
   `
 })
 class Example {
   @ViewChild('surface', { read: ViewContainerRef, static: true })
   private surface?: ViewContainerRef
+  @ViewChild('outside', { read: ViewContainerRef, static: true })
+  private outside?: ViewContainerRef
   private component: ComponentRef<GraphComponent> | undefined
   private graph = initial
   readonly mounted = signal(true)
@@ -124,6 +149,9 @@ class Example {
   readonly zoom = signal('1.00')
   readonly inputSummary = signal('')
   readonly ownership = signal('')
+  readonly partSummary = signal('')
+  readonly closedGroups = signal('None')
+  readonly closedNodes = signal('None')
   readonly disposedLayouts = signal(0)
   readonly createLayout: NonNullable<
     ReturnType<GraphComponent['createLayout']>
@@ -162,6 +190,12 @@ class Example {
     graph.error.subscribe((error) => this.report(error))
     graph.nodeDoubleClick.subscribe(({ nodeId }) =>
       this.opened.set(String(nodeId))
+    )
+    graph.collapsedGroupIdsChange.subscribe((ids) =>
+      this.closedGroups.set(ids.join(', ') || 'None')
+    )
+    graph.collapsedNodeIdsChange.subscribe((ids) =>
+      this.closedNodes.set(ids.join(', ') || 'None')
     )
     view.setInput('graph', this.graph)
     view.setInput('styleRules', styleRules)
@@ -205,20 +239,96 @@ class Example {
     )
   }
 
+  toggleParts(): void {
+    const view = this.component
+    const engine = window.graphspotlightExample
+    if (!view || !engine || !this.outside) return
+    if (this.partSummary()) {
+      this.outside.clear()
+      for (const input of ['groups', 'groupBackground', 'collapsible'])
+        view.setInput(input, undefined)
+      this.partSummary.set('')
+      return
+    }
+    const graph = view.instance
+    view.setInput('groups', [
+      { id: 'backend', label: 'Backend', nodeIds: ['worker'] }
+    ])
+    view.setInput('groupBackground', { padding: 24 })
+    view.setInput('collapsible', true)
+
+    const controls = this.outside.createComponent(GraphControlsComponent)
+    controls.setInput('engine', engine)
+    controls.setInput('position', 'top-right')
+    controls.setInput('orientation', 'horizontal')
+    controls.setInput('labels', { group: 'Outside controls' })
+    controls.setInput('fitOptions', { padding: 36 })
+    const minimap = this.outside.createComponent(GraphMinimapComponent)
+    minimap.setInput('engine', engine)
+    minimap.setInput('position', 'top-left')
+    minimap.setInput('width', 180)
+    minimap.setInput('height', 120)
+    minimap.setInput('label', 'Outside overview')
+    minimap.setInput('appearance', { nodeMode: 'dots' })
+    const panel = this.outside.createComponent(GraphPanelComponent)
+
+    const { instance: buttons } = controls
+    const { instance: overview } = minimap
+    this.partSummary.set(
+      [
+        `${graph.groups()?.length} group`,
+        graph.groupBackground() && 'group background',
+        graph.collapsible() && 'collapsible',
+        graph.collapseControls() && 'collapse buttons',
+        `closed by the app: ${
+          [
+            ...(graph.collapsedGroupIds() ?? []),
+            ...(graph.collapsedNodeIds() ?? []),
+            ...(graph.defaultCollapsedGroupIds() ?? []),
+            ...(graph.defaultCollapsedNodeIds() ?? [])
+          ].length
+        }`,
+        graph.fitToViewOnLayout() === undefined && 'default fit',
+        `${buttons.labels()?.group}: ${buttons.orientation()}, ${buttons.position()}`,
+        buttons.showZoom() && buttons.showFitToView() && 'all buttons',
+        `padding ${buttons.fitOptions()?.padding}`,
+        `${overview.label()}: ${overview.width()} by ${overview.height()}, ${overview.position()}`,
+        overview.appearance() && 'own appearance',
+        buttons.engine() === overview.engine() && 'same graph',
+        `panel ${panel.instance.position()}`
+      ]
+        .filter(Boolean)
+        .join(' · ')
+    )
+  }
+
   inspectOwnership(): void {
     // Angular owns the compiled declarations. Inspect registration through its public reflection API.
     const declaration = 'ɵcmp' in GraphComponent && GraphComponent.ɵcmp
     const factory = 'ɵfac' in GraphComponent ? GraphComponent.ɵfac : undefined
     const mounted = this.component?.instance instanceof GraphComponent
     const registration = reflectComponentType(GraphComponent)
-    let direct = 'unexpected direct mount'
-    try {
-      new GraphComponent()
-    } catch (error) {
-      if (!(error instanceof Error) || !error.message.includes('NG0203'))
-        throw error
-      direct = 'direct construction requires Angular injection'
-    }
+    let direct = 'direct construction requires Angular injection'
+    for (const construct of [
+      () => new GraphComponent(),
+      () => new GraphControlsComponent(),
+      () => new GraphMinimapComponent()
+    ])
+      try {
+        construct()
+        direct = 'unexpected direct mount'
+      } catch (error) {
+        if (!(error instanceof Error) || !error.message.includes('NG0203'))
+          throw error
+      }
+    const parts = [
+      'ɵcmp' in GraphControlsComponent && GraphControlsComponent.ɵcmp,
+      'ɵfac' in GraphControlsComponent && GraphControlsComponent.ɵfac,
+      'ɵcmp' in GraphMinimapComponent && GraphMinimapComponent.ɵcmp,
+      'ɵfac' in GraphMinimapComponent && GraphMinimapComponent.ɵfac,
+      'ɵcmp' in GraphPanelComponent && GraphPanelComponent.ɵcmp,
+      'ɵfac' in GraphPanelComponent && GraphPanelComponent.ɵfac
+    ].filter(Boolean)
     this.ownership.set(
       [
         registration?.selector,
@@ -226,6 +336,7 @@ class Example {
         declaration && typeof factory === 'function' && mounted
           ? 'compiled graph mounted'
           : 'missing compiled graph',
+        `${parts.length / 2} compiled building blocks`,
         direct
       ]
         .filter(Boolean)
@@ -240,6 +351,10 @@ class Example {
 
   toggle(): void {
     if (this.component) {
+      this.outside?.clear()
+      this.partSummary.set('')
+      this.closedGroups.set('None')
+      this.closedNodes.set('None')
       this.component.destroy()
       this.component = undefined
       delete window.graphspotlightExample

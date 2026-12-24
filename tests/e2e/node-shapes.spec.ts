@@ -39,3 +39,30 @@ test('shape fills and pointer picking agree in the browser', async ({
     expect(background).toBe(!candidate.hit)
   }
 })
+
+test('the other built-in shapes fill and pick their own outline', async ({
+  page
+}) => {
+  await page.goto('/vanilla/node-shapes/')
+  const canvas = page.locator('#graph canvas')
+  await expect(canvas).toBeVisible()
+  const box = (await canvas.boundingBox())!
+  // Each `outside` point lies within the bounding box but not in the shape.
+  const cases = [
+    { name: 'ellipse', x: -110, y: -135, outside: { x: 32, y: 17 } },
+    { name: 'pill', x: 0, y: -135, outside: { x: 36, y: 20 } },
+    { name: 'triangle', x: 110, y: -135, outside: { x: 20, y: -18 } },
+    { name: 'pentagon', x: -110, y: 130, outside: { x: 22, y: -22 } },
+    { name: 'hexagon', x: 0, y: 130, outside: { x: 25, y: 20 } },
+    { name: 'octagon', x: 110, y: 130, outside: { x: 25, y: 25 } }
+  ]
+  for (const { name, x, y, outside } of cases) {
+    const center = { x: box.width / 2 + x, y: box.height / 2 + y }
+    await canvas.click({ position: center })
+    await expect(page.locator('#picked')).toHaveText(`Node: ${name}`)
+    await canvas.click({
+      position: { x: center.x + outside.x, y: center.y + outside.y }
+    })
+    await expect(page.locator('#picked')).toHaveText('Canvas')
+  }
+})
