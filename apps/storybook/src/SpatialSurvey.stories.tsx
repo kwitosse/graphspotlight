@@ -6,7 +6,9 @@ import source from './recipes/spatial-survey?raw'
 
 export default {
   title: 'Maps and 3D/3D view',
-  id: 'spatial-survey'
+  id: 'spatial-survey',
+  // A detailed API check: open by direct link, not listed in the sidebar.
+  tags: ['!dev']
 }
 
 export const InspectDepthAndExport = {

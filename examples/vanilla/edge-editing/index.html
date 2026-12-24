@@ -3,13 +3,14 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1.0" />
+    <!-- product-appearance:follow -->
     <title>GraphSpotlight Edge Editing with Ports</title>
     <script type="module" src="/src/main.ts"></script>
   </head>
   <body>
-    <main>
-      <h1>Edit connections and ports</h1>
-      <details class="editing-help">
+    <main class="frame-page">
+      <h1>Move a connection to another port</h1>
+      <details class="editing-help" data-embed-hide>
         <summary>Editing controls and keyboard shortcuts</summary>
         <p id="instructions">
           Turn on edit mode. Select a connection and drag its orange end to
@@ -28,21 +29,33 @@
           receive, and some ports accept only one connection.
         </p>
       </details>
-      <div class="toolbar">
-        <button id="mode" type="button" aria-pressed="false">
+      <div class="toolbar frame-toolbar">
+        <button id="mode" type="button" data-embed-hide aria-pressed="false">
           Turn on edit mode
         </button>
         <button id="undo" type="button" disabled>Undo</button>
-        <button id="redo" type="button" disabled>Redo</button>
-        <button id="copy" type="button">Copy nodes</button>
-        <button id="paste" type="button">Paste</button>
-        <button id="duplicate" type="button">Duplicate</button>
-        <label><input id="snap" type="checkbox" /> Snap to grid</label>
-        <button id="delete" type="button" disabled>Delete connection</button>
-        <button id="reset" type="button">Reset connections</button>
-        <button id="export" type="button">Export JSON</button>
+        <button id="redo" type="button" data-embed-hide disabled>Redo</button>
+        <button id="copy" type="button" data-embed-hide>Copy nodes</button>
+        <button id="paste" type="button" data-embed-hide>Paste</button>
+        <button id="duplicate" type="button" data-embed-hide>Duplicate</button>
+        <label data-embed-hide
+          ><input id="snap" type="checkbox" /> Snap to grid</label
+        >
+        <button id="delete" type="button" data-embed-hide disabled>
+          Delete connection
+        </button>
+        <button id="reset" type="button" data-embed-hide>
+          Reset connections
+        </button>
+        <button id="export" type="button" data-embed-hide>Export JSON</button>
       </div>
-      <div id="palette" class="palette" aria-label="Node palette" role="group">
+      <div
+        id="palette"
+        data-embed-hide
+        class="palette"
+        aria-label="Node palette"
+        role="group"
+      >
         <span>Drag onto the diagram:</span>
         <button type="button" data-graphora-palette-item="switch">
           Switch
@@ -54,16 +67,19 @@
           Monitor
         </button>
       </div>
-      <output id="status" aria-live="polite">Viewer mode.</output>
+      <output id="status" class="frame-status" aria-live="polite"
+        >Viewer mode.</output
+      >
       <div
         id="graph"
+        class="frame-graph"
         role="group"
         aria-describedby="instructions"
         aria-label="Network diagram with ports"
         tabindex="0"
       ></div>
-      <h2 id="edges-heading">Connections</h2>
-      <ul id="edges" aria-labelledby="edges-heading"></ul>
+      <h2 id="edges-heading" data-embed-hide>Connections</h2>
+      <ul id="edges" data-embed-hide aria-labelledby="edges-heading"></ul>
       <pre id="json" hidden></pre>
     </main>
   </body>

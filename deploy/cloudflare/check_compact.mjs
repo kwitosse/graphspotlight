@@ -9,8 +9,11 @@ async function checkStarter(page, name) {
     page.getByRole('heading', { name: 'Run the starter in a new project' })
   ).toBeVisible()
   await page.locator('main').getByRole('link', { name, exact: true }).click()
-  const slug = name.toLowerCase()
-  const command = page.locator(`main h3#${slug} + pre code`)
+  // Vanilla comes first. Only the React command installs the React package.
+  const command = page
+    .locator('main pre code')
+    .filter({ hasText: 'npm install --save-exact' })
+    .nth(name === 'React' ? 1 : 0)
   await expect(command).toBeVisible()
   await command.evaluate((el) => el.ownerDocument.fonts.ready)
   const packages =
@@ -52,7 +55,9 @@ async function checkStarter(page, name) {
   await page
     .getByRole('link', { name: name + ' starter guide', exact: true })
     .click()
-  await expect(page.locator('main h1')).toContainText(name)
+  await expect(page.locator('main h1')).toContainText(
+    `Your first ${name === 'React' ? 'React' : 'TypeScript'} graph`
+  )
   await page
     .getByRole('link', { name: 'Open the standalone preview', exact: true })
     .click()
@@ -60,6 +65,24 @@ async function checkStarter(page, name) {
   await expect(page.locator('#clicked')).toContainText('Gateway → Orders')
   await page.getByRole('button', { name: 'Add Payments' }).click()
   await expect(page.locator('#updated-text')).toContainText('Payments added.')
+}
+
+async function checkPlayground(page) {
+  await page.goto('/playground/')
+  await expect(page.locator('main canvas').first()).toBeVisible()
+  await expect(page.getByText('14 nodes, 15 edges')).toBeVisible()
+}
+
+async function checkBlog(page) {
+  await page.goto('/blog/')
+  await expect(page.locator('main h1')).toHaveText('Blog')
+  await page
+    .getByRole('link', { name: /How to add nodes/ })
+    .first()
+    .click()
+  await expect(page.locator('main h1')).toContainText('How to add nodes')
+  await page.goto('/blog/demos/stable-update/')
+  await expect(page.locator('canvas').first()).toBeVisible()
 }
 
 const baseURL = 'http://127.0.0.1:8787'
@@ -159,7 +182,7 @@ for (const [type, width] of [
       'GraphSpotlight is in public alpha.'
     )
     if (alpha) {
-      await expect(page.locator('main')).toContainText('0.1.0-alpha.1')
+      await expect(page.locator('main')).toContainText('0.1.0-alpha.2')
       await checkStarter(page, 'Vanilla')
       await checkStarter(page, 'React')
     } else {
@@ -167,6 +190,8 @@ for (const [type, width] of [
         /not yet (?:published|available) on npm/
       )
     }
+    await checkPlayground(page)
+    await checkBlog(page)
     await page.goto('/')
     await page.getByRole('link', { name: 'How it works' }).click()
     await expect(page.locator('.graph-flow li')).toHaveCount(5)

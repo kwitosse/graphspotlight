@@ -9,7 +9,7 @@
   <body>
     <main>
       <h1>Share a guided walkthrough</h1>
-      <p class="lede">
+      <p class="lede" data-embed-hide>
         A story is a local JSON file: ordered steps, each with a saved view
         (camera, filters, selection), item- or world-anchored notes and an
         explanation. Before anything is restored, the story is checked against
@@ -23,18 +23,23 @@
           aria-describedby="step-text"
         ></div>
         <section id="story" aria-labelledby="story-title">
-          <p class="eyebrow">Story</p>
+          <p class="eyebrow" data-embed-hide>Story</p>
           <h2 id="story-title">No story open</h2>
-          <p id="story-data" class="meta"></p>
-          <div id="diagnosis" role="status" aria-live="polite"></div>
-          <ol id="steps" aria-label="Story steps"></ol>
+          <p id="story-data" class="meta" data-embed-hide></p>
+          <div
+            id="diagnosis"
+            data-embed-hide
+            role="status"
+            aria-live="polite"
+          ></div>
+          <ol id="steps" data-embed-hide aria-label="Story steps"></ol>
           <article id="step" aria-labelledby="step-title">
             <h3 id="step-title" tabindex="-1">Before the first step</h3>
             <p id="step-text">
               Choose Next or a step to move the camera. The camera only moves
               when you navigate.
             </p>
-            <dl id="step-summary"></dl>
+            <dl id="step-summary" data-embed-hide></dl>
             <div id="confirm" hidden>
               <p id="confirm-text"></p>
               <button id="apply-anyway" type="button">
@@ -45,15 +50,17 @@
           <nav aria-label="Story navigation" class="navigation">
             <button id="previous" type="button">Previous</button
             ><button id="next" type="button">Next</button
-            ><button id="reset" type="button">Reset to my view</button>
+            ><button id="reset" type="button" data-embed-hide>
+              Reset to my view
+            </button>
           </nav>
-          <p class="hint">
+          <p class="hint" data-embed-hide>
             Keyboard: focus a step or the navigation, then use ← and → to move,
             Home to reset.
           </p>
         </section>
       </div>
-      <div class="panels">
+      <div class="panels" data-embed-hide>
         <section aria-labelledby="open-title">
           <h2 id="open-title">Open a story</h2>
           <div class="row">

@@ -21,6 +21,7 @@ const layout = createCircularLayout({
   radius: 120,
   startAngle: (5 * Math.PI) / 6
 })
+const fit = { padding: 40, extent: 'rendered', maxZoom: 1.5 } as const
 const theme = themes.blue // Choose themes.teal for a different default node color.
 
 function App(): React.ReactElement {
@@ -35,13 +36,12 @@ function App(): React.ReactElement {
   React.useEffect(() => {
     const engine = view.current?.getEngine()
     return engine?.onLifecycle('render:after', ({ reasons }) => {
-      if (reasons.includes('resize')) engine.fitToView({ padding: 48 })
+      if (reasons.includes('resize')) engine.fitToView(fit)
     })
   }, [dark])
   // A new theme object recreates the engine, so keep one per color scheme.
   const graphTheme = React.useMemo(() => themeFor(theme, dark), [dark])
-  function load(event: React.FormEvent): void {
-    event.preventDefault()
+  function load(): void {
     try {
       const next = graphFromText(text) // Validate before changing React state.
       setGraph(next)
@@ -58,7 +58,7 @@ function App(): React.ReactElement {
         rendererFactory={createServiceRenderer}
         graph={graph}
         layout={layout}
-        fitToViewOnLayout={{ padding: 48 }}
+        fitToViewOnLayout={fit}
         ariaLabel="Service dependency graph"
         className="graph-surface"
         theme={graphTheme}
@@ -67,14 +67,16 @@ function App(): React.ReactElement {
         onCanvasClick={() => setClicked('Canvas: selection cleared.')}
         onError={(error) => setStatus(`Graph failed: ${String(error)}`)}
       />
-      <form id="data-form" onSubmit={load}>
+      <form id="data-form">
         <label htmlFor="records">Your service records (JSON)</label>
         <textarea
           id="records"
           value={text}
           onChange={(event) => setText(event.target.value)}
         />
-        <button type="submit">Load records</button>
+        <button type="button" onClick={load}>
+          Load records
+        </button>
       </form>
       <output id="status" aria-live="polite">
         {status}

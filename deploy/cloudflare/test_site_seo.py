@@ -32,6 +32,14 @@ class SiteSeoTests(unittest.TestCase):
             if name.endswith(".html"):
                 files[name] = html.replace(b"Old title", f"{name} &amp; more".encode()).replace(
                     b"Old", f"About {name} &amp; more".encode())
+        for name in compact.BLOG:
+            slug = name.split("/")[1]
+            if slug != "index.html":
+                card = f"/blog/social/{slug}-0123abcd.png"
+                files[name] = files[name].replace(b"</head>", (
+                    f'<meta property="og:image" content="https://graphspotlight.invalid{card}">'
+                    '<meta property="og:image:alt" content="A graph"></head>').encode())
+                files[card[1:]] = (prepare.HERE.parents[1] / "scripts" / "site-social-gallery.png").read_bytes()
         for image in seo.SOCIAL:
             variant = image.rsplit("/", 1)[1]
             files[image[1:]] = (prepare.HERE.parents[1] / "scripts" / f"site-social-{variant}").read_bytes()
@@ -105,6 +113,17 @@ class SiteSeoTests(unittest.TestCase):
         self.assertIn(b'/docs/getting-started/index.html /docs/getting-started/ 301\n',
                       launch["_redirects"])
 
+    def test_blog_pages_keep_their_own_card_and_demos_stay_unindexed(self):
+        preview, launch = self.package("launch")
+        post = next(name for name in sorted(compact.BLOG) if name != "blog/index.html")
+        slug = post.split("/")[1]
+        self.assertIn(f"{seo.ORIGIN}/blog/social/{slug}-0123abcd.png".encode(), launch[post])
+        self.assertIn(b'<meta property="og:type" content="article">', launch[post])
+        with self.assertRaisesRegex(ValueError, "Unexpected card"):
+            seo.enable_launch({**preview, post: preview[post].replace(b"/blog/social/", b"/social/")})
+        with self.assertRaisesRegex(ValueError, "Unreviewed blog"):
+            seo.enable_launch({**preview, "blog/new/index.html": preview[post]})
+
     def test_alpha_head_copy_keeps_preview_controls_and_launch_routes(self):
         files = self.release.files
         onboarding = compact.GETTING_STARTED
@@ -151,6 +170,8 @@ class SiteSeoTests(unittest.TestCase):
 
     def test_headers_hold_previews_and_let_hashed_files_be_reused(self):
         for route, header in (("/docs/?q=graph", None), ("/docs/assets/app.1.js", None),
+                              ("/blog/choosing-a-graph-layout/", None), ("/blog/demos/x/", "noindex, nofollow"),
+                              ("/react/npm-explorer/", None), ("/react/npm-explorer.html", None),
                               ("/storybook/?path=/story/x", "noindex, nofollow"),
                               ("/react/basic/", "noindex, nofollow")):
             with self.subTest(route=route):

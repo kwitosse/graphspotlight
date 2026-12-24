@@ -37,7 +37,7 @@ Only `public/` supplies the Web files.
 `wrangler.json` stays above the webroot.
 [Free limits](https://developers.cloudflare.com/workers/platform/limits/) apply
 even on a larger account. The guard caps the assets directory at 20,000 files,
-each at 25 MiB, total at 200 MiB, ZIP at 32 MiB and manifest at 4 MiB.
+each at 25 MiB, total at 200 MiB, ZIP at 48 MiB and manifest at 4 MiB.
 
 ## Content boundary
 
@@ -48,7 +48,7 @@ each at 25 MiB, total at 200 MiB, ZIP at 32 MiB and manifest at 4 MiB.
   synthetic fixtures. Replace four Storybook icons with the site icon and
   remove four unconfirmed Nunito files and their declarations.
 - The site uses system fonts, so the export refuses every font file. Retain
-  the pinned 210-file attribution inventory, including module lists. Verify all module records against their
+  the pinned 222-file attribution inventory, including module lists. Verify all module records against their
   notices. No rights are inferred for future inputs from passing this test.
 - Two compiled example chunks display paths without private source links.
   Both onboarding HTML and hydration code explain that this preview has no

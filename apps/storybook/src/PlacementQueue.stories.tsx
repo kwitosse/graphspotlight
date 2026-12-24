@@ -8,7 +8,9 @@ import source from './recipes/placement-queue?raw'
 
 export default {
   title: 'Layouts/Updates and preview',
-  id: 'placement-queue'
+  id: 'placement-queue',
+  // A detailed API check: open by direct link, not listed in the sidebar.
+  tags: ['!dev']
 }
 
 const options: [QueueCase, string][] = [

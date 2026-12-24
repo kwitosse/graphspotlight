@@ -1,7 +1,8 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { Meta } from '@storybook/react-vite'
-import { Chrome } from './Chrome'
-import { GraphLab } from './GraphLab'
+import { Chrome, Source } from './Chrome'
+import { ServiceMap } from './showcase/ServiceMap'
+import source from './showcase/ServiceMap?raw'
 import data from '../.generated/index-data.json'
 
 const meta = { title: 'Getting started', id: 'start' } satisfies Meta
@@ -21,6 +22,15 @@ export const FindAFeature = {
   render: function BrowseTasks() {
     const [query, setQuery] = useState('')
     const [selectedTask, setTask] = useState('')
+    const results = useRef<HTMLDivElement>(null)
+    // The list opens below the cards, often outside the visible area.
+    useEffect(() => {
+      if (selectedTask)
+        results.current?.scrollIntoView({
+          block: 'nearest',
+          behavior: 'smooth'
+        })
+    }, [selectedTask])
     const words = normalize(query).split(' ').filter(Boolean)
     const matchesQuery = (text: string) => {
       const index = normalize(text)
@@ -57,11 +67,14 @@ export const FindAFeature = {
       (query.trim() ? '&q=' + encodeURIComponent(query.trim()) : '')
     return (
       <Chrome compact>
-        <header className="catalog-title">
+        <header className="example-heading">
           <h1>Try a graph</h1>
-          <p>Find Payments or drag a service to move it.</p>
+          <p>
+            An online shop and the services behind it. Click one, drag it, or
+            find it by name.
+          </p>
         </header>
-        <GraphLab />
+        <ServiceMap />
         <section className="task-browser" aria-labelledby="browse-tasks">
           <div className="task-heading">
             <h2 id="browse-tasks">Find an example</h2>
@@ -80,7 +93,14 @@ export const FindAFeature = {
             placeholder="Search by task or feature…"
           />
           {!words.length && (
-            <div className="task-grid" aria-label="Example tasks">
+            <div
+              className="task-grid"
+              aria-label="Example tasks"
+              style={{
+                gridTemplateColumns:
+                  'repeat(auto-fit, minmax(min(100%, 18rem), 1fr))'
+              }}
+            >
               {data.groups.map(({ task, name, summary }) => (
                 <button
                   key={task}
@@ -105,21 +125,23 @@ export const FindAFeature = {
                     : ' matching API playgrounds')}
             </p>
           )}
-          {groups.map((group) => (
-            <section key={group.task} aria-label={group.name}>
-              <h3>{group.name}</h3>
-              <ul className="catalog-index">
-                {group.stories.map((story) => (
-                  <li key={story.id}>
-                    <a href={'./?path=/story/' + story.id} target="_top">
-                      {story.title}
-                    </a>
-                    <span className="muted">{story.description}</span>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          ))}
+          <div ref={results}>
+            {groups.map((group) => (
+              <section key={group.task} aria-label={group.name}>
+                <h3>{group.name}</h3>
+                <ul className="catalog-index">
+                  {group.stories.map((story) => (
+                    <li key={story.id}>
+                      <a href={'./?path=/story/' + story.id} target="_top">
+                        {story.title}
+                      </a>
+                      <span className="muted">{story.description}</span>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ))}
+          </div>
           {playgrounds.length > 0 && (
             <section aria-labelledby="matching-playgrounds">
               <h3 id="matching-playgrounds">API playgrounds</h3>
@@ -136,6 +158,7 @@ export const FindAFeature = {
             </section>
           )}
         </section>
+        <Source label="Show the code of this graph" source={source} />
       </Chrome>
     )
   }

@@ -82,3 +82,38 @@ body {
   outline: 3px solid light-dark(#2847ce, #ffdb79);
   outline-offset: 3px;
 }
+
+/* The Storybook frame shows only the graph and the button that changes it. */
+:root[data-storybook-embed] {
+  & body {
+    --starter-width: 100%;
+    background: var(--product-page);
+  }
+  & .controls {
+    position: absolute;
+    inset: 0 0 auto;
+    margin: 0;
+    justify-content: flex-start;
+    gap: 16px;
+    height: 56px;
+    padding: 0 12px;
+    border-bottom: 1px solid var(--line);
+  }
+  & .controls :is(button:not([aria-describedby]), #clicked) {
+    display: none;
+  }
+  & .controls button {
+    width: auto;
+    min-height: 38px;
+    padding: 6px 14px;
+  }
+  & #updated {
+    flex-basis: auto;
+  }
+  & body[data-example-id] .graph {
+    height: calc(100vh - 56px);
+    margin: 56px 0 0;
+    border: 0;
+    border-radius: 0;
+  }
+}

@@ -9,7 +9,9 @@ import source from './recipes/group-node-template?raw'
 
 export default {
   title: 'Groups/Templates and layout',
-  id: 'group-node-template'
+  id: 'group-node-template',
+  // A detailed API check: open by direct link, not listed in the sidebar.
+  tags: ['!dev']
 }
 
 type Recipe = ReturnType<typeof mountGroupNodeTemplate>

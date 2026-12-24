@@ -525,3 +525,11 @@ body[data-example-id$='-quick-start'] output {
 :is([data-guided-tour], [data-storybook-embed]) .chapter-footer {
   display: none;
 }
+
+/*
+ * Inside the Storybook frame a demo shows its graph and the few controls that
+ * carry its message. Everything else stays on the full demo page.
+ */
+:root[data-storybook-embed] [data-embed-hide] {
+  display: none !important;
+}

@@ -4,7 +4,9 @@ import source from './recipes/react-graph-props?raw'
 
 export default {
   title: 'Interaction and filtering/Filters',
-  id: 'react-graph-props'
+  id: 'react-graph-props',
+  // A detailed API check: open by direct link, not listed in the sidebar.
+  tags: ['!dev']
 }
 
 export const StyleAndFilter = {

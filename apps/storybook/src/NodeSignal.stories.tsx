@@ -10,7 +10,9 @@ import source from './recipes/node-signal?raw'
 
 export default {
   id: 'node-signal',
-  title: 'Nodes and edges/Badges and charts'
+  title: 'Nodes and edges/Badges and charts',
+  // A detailed API check: open by direct link, not listed in the sidebar.
+  tags: ['!dev']
 }
 
 const phaseText = {

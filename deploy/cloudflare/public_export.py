@@ -17,7 +17,7 @@ from prepare import HERE, MAX_FILE, MAX_FILES, MAX_TOTAL, digest, read_manifest,
 from site_seo import CONTROLS, indexing_mode, verify_policy
 
 SOCIAL = re.compile(rb'(<meta (?:property="og:image"|name="twitter:image") content=")'
-                    rb'https://graphspotlight\.invalid(/social/(?:gallery|dependency-explorer)\.png")')
+                    rb'https://graphspotlight\.invalid(/(?:social/(?:gallery|dependency-explorer)|blog/social/[a-z0-9-]+-[0-9a-f]{8})\.png")')
 FORBIDDEN = re.compile(
     rb"sslip\.io|/workspace/scratch/|/home/(?:agent|graphspotlightci)/|/Users/[^/\s\"']+/|"
     rb"raw-exports|raw-copies|research/library-exports|graph-tool-research|"
@@ -34,10 +34,11 @@ SDK_INSTALL = re.compile(
 CODE_SPANS = re.compile(rb"</?span\b[^>]*>", re.I)
 SHELL_CONTINUATION = re.compile(rb"\\(?:\r?\n|\\n)")
 JS_ASCII_ESCAPE = re.compile(rb"\\(?:x([0-9a-f]{2})|u00([0-9a-f]{2}))", re.I)
-TEXT_SUFFIXES = (".js", ".html", ".txt", ".svg", ".css", ".json", ".csv")
+TEXT_SUFFIXES = (".js", ".html", ".txt", ".xml", ".svg", ".css", ".json", ".csv")
 ZIP = "checked.zip"
 SUMS = "checked.SHA256SUMS.txt"
-SOCIAL_TAGS = 3194
+SOCIAL_TAGS = 3320
+SAMPLE_PDF = "eaba030d58ed91907cc5d7a26afd93be7188e4a7b098d4206911fd0b3b94356b"
 
 
 NAME = r"[\w$]+"
@@ -91,6 +92,9 @@ def correct(original, origin, profile=None):
             tags += count
     require(tags == SOCIAL_TAGS, "Unexpected social metadata count")
     if profile == compact.PROFILE:
+        feed, count = re.subn(rb"https://graphspotlight\.invalid(?=/blog/)", origin.encode(), files[compact.FEED])
+        require(count == 2 * len(compact.BLOG) + 1, "Unexpected addresses in the blog feed")
+        files[compact.FEED] = feed
         # The current Storybook artifact step already removes upstream fonts.
         require(not any("nunito-sans-" in name for name in files), "Unexpected font file")
         # Preserve official Markdown citations while hiding local source downloads.
@@ -128,18 +132,13 @@ def correct(original, origin, profile=None):
         edit(react, "Private source repository; unpublished SDK preview.",
              "Public source repository; SDK alpha available on npm." if alpha
              else "Public source repository; unpublished SDK preview.")
-        # The guide also ships as a hydration chunk. Correct both copies.
-        for slug, before, after in (
-            ("dependency-explorer", "links point to the current manifest in the private repository",
-             "paths identify the corresponding manifests in the public repository"),
-            ("real-workflows-and-recipes", "content-hashed snapshot, MIT; private repository",
-             "content-hashed snapshot, MIT; public repository"),
-        ):
+        # These guides now describe the public repository at source. Neither copy may fall back.
+        for slug in ("dependency-explorer", "real-workflows-and-recipes"):
             chunks = [name for name in files if name.startswith("docs/assets/guides_" + slug + ".md.")
                       and name.endswith(".js") and not name.endswith(".lean.js")]
             require(len(chunks) == 1, f"Expected one hydration chunk for {slug}")
             for name in (f"docs/guides/{slug}.html", chunks[0]):
-                edit(name, before, after)
+                require(b"private repository" not in files[name], f"Unexpected content in {name}")
     edit(doc, "Private repository; source links require access.",
          "Source paths identify the reviewed files. No source downloads." if profile == compact.PROFILE else
          "Private repository. Paths identify the reviewed files. No source downloads.")
@@ -180,13 +179,13 @@ def scan_markers(name, data, alpha=False):
             lambda match: bytes.fromhex((match[1] or match[2]).decode()), normalized
         )
         normalized = SHELL_CONTINUATION.sub(b" ", CODE_SPANS.sub(b"", normalized))
-        require(not SDK_INSTALL.search(normalized), f"Unreviewed SDK install in {name}")
+        require(not SDK_INSTALL.search(compact.SDK_COMMAND.sub(b"", normalized)), f"Unreviewed SDK install in {name}")
 
 
 def audit(tree, pins):
     inventory = {name: data for name, data in tree.items()
                  if re.search("license|notice|legal|third-party-modules", name, re.I)}
-    require(len(inventory) == 210 and digest(checksums(inventory)) == pins["license_inventory_sha256"],
+    require(len(inventory) == 222 and digest(checksums(inventory)) == pins["license_inventory_sha256"],
             "Missing or modified license, notice or module list")
     entries = 0
     for name, data in inventory.items():
@@ -199,7 +198,7 @@ def audit(tree, pins):
     if pins.get("profile") == compact.PROFILE:
         compact.check_shared_notices(tree["public/vanilla/third-party-modules.json"],
                                      tree["public/vanilla/THIRD_PARTY_NOTICES.txt"])
-        require(entries == 180, "Unexpected compact module count")
+        require(entries == 226, "Unexpected compact module count")
     else:
         require(entries == 165, "Unexpected module count")
     # The site uses the reader's system fonts, so any font file is unreviewed.
@@ -219,6 +218,10 @@ def audit(tree, pins):
             data = compact.checked_html(relative, data, alpha)
         if name in install_assets:
             data = compact.checked_install_text(name, data)
+        if is_compact:
+            data = compact.mask_reviewed(relative, data, alpha)
+        # One Storybook example shows a PDF that was printed from its own sample data.
+        require(not name.endswith(".pdf") or digest(tree[name]) == SAMPLE_PDF, f"Unreviewed PDF {name}")
         scan_markers(name, data, alpha)
         if name.endswith(TEXT_SUFFIXES):
             require(not re.search(rb"(?m)^\s*//[#@]\s*sourceMappingURL=|/\*[#@]\s*sourceMappingURL=", data),
@@ -240,7 +243,7 @@ def package(tree, folder):
 
 def verify(folder, pins, stage=None):
     archive, manifest = folder / ZIP, folder / SUMS
-    require(archive.stat().st_size <= 32 * 1024**2 and manifest.stat().st_size <= 4 * 1024**2,
+    require(archive.stat().st_size <= 48 * 1024**2 and manifest.stat().st_size <= 4 * 1024**2,
             "Oversized export")
     payload, sums = archive.read_bytes(), manifest.read_bytes()
     require(digest(payload) == pins["export_sha256"], "Unreviewed ZIP")

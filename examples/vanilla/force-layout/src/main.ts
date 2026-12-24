@@ -27,6 +27,7 @@ import {
 } from '../../../shared/force-accessor-fixture.js'
 
 import { DemoShellRenderer } from '../../../shared/demo-shell.js'
+import '../../../shared/layout-frame.css'
 
 function required<T extends Element>(selector: string): T {
   const element = document.querySelector<T>(selector)
@@ -39,10 +40,12 @@ void main()
 
 async function main(): Promise<void> {
   const graph = createServiceForceGraph()
+  // The Storybook frame has no buttons there: dragging a node is enough.
+  const embedded = document.documentElement.dataset.storybookEmbed !== undefined
   const forceOptions = {
-    iterations: 120,
-    linkDistance: 96,
-    chargeStrength: -260,
+    iterations: embedded ? 300 : 120,
+    linkDistance: embedded ? 150 : 96,
+    chargeStrength: embedded ? -350 : -260,
     collisionRadius: 30,
     seed: 4
   }
@@ -89,7 +92,9 @@ async function main(): Promise<void> {
 
   const initialSnapshot = engine.viewSnapshot()
   engine.mount(container)
-  await engine.runLayout({ fitToView: { padding: 32, extent: 'rendered' } })
+  await engine.runLayout({
+    fitToView: { padding: embedded ? 72 : 32, extent: 'rendered' }
+  })
   const surface = container
   let simulation: GraphSimulationHandle | null = null
   let closing = false,
@@ -181,6 +186,16 @@ async function main(): Promise<void> {
     surface.dataset.simulation = 'running'
     updateCoordinates()
   }
+  if (embedded)
+    // Capture runs before the graph starts the drag.
+    surface.addEventListener(
+      'pointerdown',
+      () => {
+        if (simulation?.getStatus() === 'running') simulation.reheat()
+        else start(false)
+      },
+      { capture: true }
+    )
   listen('simulate', () => start(false))
   listen('simulate-worker', () => start(true))
   listen('simulate-weighted', () => start(false, true))

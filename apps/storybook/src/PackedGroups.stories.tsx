@@ -8,7 +8,9 @@ import recipeSource from './recipes/packed-groups?raw'
 
 export default {
   title: 'Groups/Clustering and packing',
-  id: 'packed-groups'
+  id: 'packed-groups',
+  // A detailed API check: open by direct link, not listed in the sidebar.
+  tags: ['!dev']
 }
 
 const graph: RawGraph<{ units: number }> = {

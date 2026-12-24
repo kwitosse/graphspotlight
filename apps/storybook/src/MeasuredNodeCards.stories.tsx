@@ -8,7 +8,9 @@ import source from './recipes/measured-node-cards?raw'
 
 export default {
   title: 'Nodes and edges/HTML cards',
-  id: 'measured-node-cards'
+  id: 'measured-node-cards',
+  // A detailed API check: open by direct link, not listed in the sidebar.
+  tags: ['!dev']
 }
 
 const controls: [CardsAction, string][] = [

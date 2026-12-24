@@ -44,8 +44,8 @@ claims about performance, feature parity, production support or npm availability
 | Find a supported API or install path | GraphSpotlight TypeScript API, GraphSpotlight npm or alpha status                                                                         | `/docs/api/reference/` or `/docs/project-status` → task-based docs or source setup  |
 
 These are intent hypotheses grounded in the available workflows. The public
-registry check on December 23 returned `0.1.0-alpha.1` under the `alpha` tag
-for all 23 packages. Install commands name `@alpha`. Recheck registry availability before approving launch.
+registry check on December 23 returned `0.1.0-alpha.2` under the `latest` tag
+for all 23 packages. Install commands name no tag. Recheck registry availability before approving launch.
 
 ## Crawl policy
 
@@ -61,9 +61,10 @@ checked output. Build-site sitemap output stays in the development artifact.
 In launch mode the `PAGES` set in [site_seo.py](site_seo.py) defines both
 the exact sitemap entries and the only HTML paths exempt from the default
 noindex policy. It lists Home, Gallery, and the public guides, concepts,
-starters, comparisons, migration guides and API hubs of the docs. Each page
+starters, comparisons, migration guides and API hubs of the docs, plus the blog,
+the playground, the npm explorer and the roadmap. Each page
 brings its own title and description from its source, for docs pages from the
-frontmatter. The export stops if one is missing, repeated or the site-wide
+frontmatter. `OVERRIDES` holds the copy for generated pages and apps. The export stops if one is missing, repeated or the site-wide
 default. Home also carries `WebSite` structured data and docs pages a
 breadcrumb. All listed URLs resolve
 directly without queries or fragments. Storybook, embeds, standalone demos,
@@ -129,7 +130,10 @@ corrects a few of them without renaming them.
    sitemap again. If pages already entered a search index, de-indexing has its
    own approval and recrawl timeline.
 
-## Readiness verification
+## First readiness verification
+
+These numbers belong to the first launch export. The release PR records the
+current ones.
 
 The checked-export unit suite ran 28 tests with
 `python -B -m unittest discover -s deploy/cloudflare -q`. For the HTTP check,

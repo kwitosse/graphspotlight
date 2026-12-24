@@ -153,3 +153,97 @@ output {
 #flow-panel:not(:empty) {
   padding: 16px 24px;
 }
+
+/* Storybook frame: the graph, the exported file beside it, one row of controls. */
+:root[data-storybook-embed] main {
+  display: grid;
+  grid-template: minmax(0, 1fr) auto / minmax(0, 1fr) minmax(0, 1fr);
+  max-width: none;
+  height: 100vh;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+}
+:root[data-storybook-embed] #graph {
+  height: 100%;
+  min-height: 0;
+}
+:root[data-storybook-embed] #export-preview {
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  padding: 28px;
+  border-left: 1px solid var(--product-line);
+  background: var(--product-active);
+}
+:root[data-storybook-embed] #export-preview figcaption {
+  display: none;
+}
+:root[data-storybook-embed] #export-preview img {
+  max-width: 100%;
+  max-height: 100%;
+  min-height: 0;
+  margin: 0;
+  border-radius: 4px;
+  box-shadow: 0 6px 24px rgb(16 25 50 / 18%);
+}
+.export-bar {
+  display: flex;
+  grid-column: 1 / -1;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 8px 16px;
+  border-top: 1px solid var(--product-line);
+  background: var(--product-surface);
+}
+.export-bar p {
+  margin: 0 auto 0 0;
+  font-size: 15px;
+}
+.export-choice {
+  display: flex;
+  padding: 3px;
+  border-radius: var(--product-radius);
+  background: var(--product-active);
+}
+.export-choice button {
+  min-height: 34px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 7px;
+  background: none;
+  color: var(--product-muted);
+  font: 600 14px/1.2 var(--product-font);
+}
+.export-choice button[aria-pressed='true'] {
+  background: var(--product-surface);
+  box-shadow: 0 1px 2px rgb(16 25 50 / 18%);
+  color: var(--product-text);
+}
+.export-bar a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: var(--product-radius);
+  background: var(--product-accent);
+  color: var(--product-on-accent);
+  font: 600 14px/1.2 var(--product-font);
+  text-decoration: none;
+}
+@media (max-width: 640px) {
+  :root[data-storybook-embed] main {
+    grid-template: minmax(0, 1fr) minmax(0, 1fr) auto / minmax(0, 1fr);
+  }
+  :root[data-storybook-embed] #export-preview {
+    padding: 14px;
+    border-top: 1px solid var(--product-line);
+    border-left: 0;
+  }
+  .export-bar p {
+    flex-basis: 100%;
+  }
+}

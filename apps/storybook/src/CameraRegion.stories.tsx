@@ -10,7 +10,9 @@ import source from './recipes/camera-region?raw'
 
 export default {
   title: 'Interaction and filtering/Pan and zoom',
-  id: 'camera-region'
+  id: 'camera-region',
+  // A detailed API check: open by direct link, not listed in the sidebar.
+  tags: ['!dev']
 }
 
 export const BoundCameraAndPick = {

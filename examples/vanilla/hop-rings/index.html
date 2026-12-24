@@ -8,7 +8,7 @@
   </head>
   <body class="demo-shell">
     <main class="demo hop-demo">
-      <header class="demo-header">
+      <header class="demo-header" data-embed-hide>
         <div>
           <h1>Measure hop distances</h1>
           <p class="demo-lead">
@@ -22,7 +22,7 @@
         <select id="start"></select>
         <label for="target">Destination service</label>
         <select id="target"></select>
-        <button id="reset" type="button">Reset</button>
+        <button id="reset" type="button" data-embed-hide>Reset</button>
       </div>
       <div class="demo-layout">
         <div
@@ -33,15 +33,20 @@
         ></div>
         <aside class="demo-panel" aria-label="Route and ring details">
           <section aria-labelledby="route-heading">
-            <h2 id="route-heading">Shortest route</h2>
+            <h2 id="route-heading" data-embed-hide>Shortest route</h2>
             <output
               id="route-status"
               for="start target"
               aria-atomic="true"
             ></output>
-            <ol id="route-edges" aria-label="Route edge IDs" hidden></ol>
+            <ol
+              id="route-edges"
+              data-embed-hide
+              aria-label="Route edge IDs"
+              hidden
+            ></ol>
           </section>
-          <details class="demo-diagnostics" open>
+          <details class="demo-diagnostics" data-embed-hide open>
             <summary>Ring legend</summary>
             <div class="demo-diagnostics-body">
               <p>

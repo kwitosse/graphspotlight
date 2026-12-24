@@ -11,7 +11,9 @@ import source from './recipes/dendrogram-distance?raw'
 
 export default {
   title: 'Analysis/Communities and ranking',
-  id: 'dendrogram-distance'
+  id: 'dendrogram-distance',
+  // A detailed API check: open by direct link, not listed in the sidebar.
+  tags: ['!dev']
 }
 
 export const ReadTheDistanceCut = {

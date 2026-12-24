@@ -15,12 +15,14 @@ CARDS = (
 )
 SOURCES = {SOURCE + path for _, path, _ in CARDS}
 REPOSITORY = "https://github.com/kwitosse/graphspotlight"
-STARTERS = REPOSITORY + "/tree/main/examples/starters"
-ONLINE_STARTERS = {
-    framework: f"https://stackblitz.com/github/kwitosse/graphspotlight/tree/main/examples/starters/{framework}"
-    for framework in ("react", "vanilla")
-}
-IDEAS = "https://github.com/kwitosse/graphspotlight/discussions/categories/ideas"
+IDEAS = REPOSITORY + "/discussions/categories/ideas"
+STARTERS = {f"https://stackblitz.com/github/kwitosse/graphspotlight/tree/main/examples/starters/{name}"
+            for name in ("react", "vanilla")}
+CONTRIBUTING = "docs/contributing.html"
+ROADMAP = "docs/roadmap.html"
+MIGRATIONS = "docs/migrations/index.html"
+FEED = "blog/feed.xml"
+AGENT_GUIDE = "llms-full.txt"
 SHOWCASES = {"index.html"}
 EXAMPLES = "gallery/index.html"
 STATUS = "docs/project-status.html"
@@ -29,13 +31,13 @@ GETTING_STARTED = "docs/getting-started/index.html"
 INSTALL = "docs/getting-started/isolated-consumers.html"
 INSTALL_ANCHOR = "/" + INSTALL + "#run-the-starter-in-a-new-project"
 INSTALL_CHUNK = re.compile(r"docs/assets/getting-started_isolated-consumers\.md\.[A-Za-z0-9_-]{8}\.js")
-ALPHA_VERSION = b"0.1.0-alpha.1"
+ALPHA_VERSION = b"0.1.0-alpha.2"
 ALPHA_STATUS = b"GraphSpotlight is in public alpha. All 23 SDK packages are available on npm at"
 ALPHA_GETTING_STARTED = (b"All 23 SDK packages are available on npm as <code>" + ALPHA_VERSION
                          + b"</code>.")
 LEGACY_STATUS = (b"not yet published on npm", b"The complete SDK is not yet available on npm.")
 LEGACY_GETTING_STARTED = (b"not yet published on npm", b"The complete SDK is not yet available")
-ALPHA_STATUS_DIGEST = "f75f34f92508316c9bcbe0e24b45cfc5132ad482f43b6a3dc5ced8d2d3ab801d"
+ALPHA_STATUS_DIGEST = "4b6a583797f80155a25d1f395b520603b8c2cbd9bfaa551a55aa11680dba1bee"
 HOME_INSTALL = b"npm install @graphspotlight/react @graphspotlight/layouts"
 SIGMA_CHANGELOG = "https://github.com/jacomyal/sigma.js/blob/main/CHANGELOG.md"
 CITATIONS = {
@@ -79,33 +81,117 @@ CITATIONS = {
         "https://reactflow.dev/whats-new/2026-11-16",
     },
 }
+# Every published post, with the outbound links reviewed for it.
+YFILES = "https://www.yfiles.com/"
+YWORKS_DOCS = "https://docs.yfiles.com/yfiles-html/dguide/"
+OGMA = "https://doc.linkurious.com/ogma/latest/"
+POSTS = {
+    "adding-nodes-without-moving-the-graph": set(),
+    "choosing-a-graph-layout": set(),
+    "exploring-a-knowledge-graph-in-react": {
+        "https://neo4j.com/docs/cypher-manual/current/functions/scalar/",
+    },
+    "graphspotlight-yfiles-and-ogma": {
+        *(YFILES + path for path in (
+            "the-yfiles-sdk/web/yfiles-for-html", "the-yfiles-sdk/web/yfiles-for-html/vsdx-export",
+            "the-yfiles-sdk/features/interaction", "the-yfiles-sdk/features/automatic-layouts",
+            "the-yfiles-sdk/technologies/frameworks", "the-yfiles-sdk/support", "pricing", "pricing.html",
+            "demos/application-features/folding/", "demos/application-features/accessibility/")),
+        *(YWORKS_DOCS + path for path in ("layout-features/", "io/", "io-loading_saving/", "analysis/")),
+        "https://docs.yworks.com/yfiles-html/api/EdgeRouter/",
+        "https://live.yworks.com/demos/complete/map/",
+        "https://www.yworks.com/products/yfiles-for-html/sla",
+        *(OGMA + path for path in (
+            "", "compare/sigmajs.html", "tutorials/transformations/", "tutorials/renderer-state/",
+            "changelog.html", "api/ogma/algorithms.html", "api/ogma/layouts.html",
+            "api/types/edgesroutingstyle.html", "examples/undo-redo.html", "examples/connect-nodes.html",
+            "examples/accessibility.html")),
+        "https://resources.linkurious.com/ogma-free-trial", "https://linkurious.com/pricing/",
+        "https://linkurious.com/blog/open-source-graph-library-vs-commercial-graph-library/",
+        "https://linkurious.com/blog/ogma-1-6-radial-layout-dijkstra-algorithm/",
+    },
+    "making-10000-nodes-easier-to-pan": set(),
+    "making-a-canvas-graph-work-with-the-keyboard": {REPOSITORY + "/issues/new/choose"},
+    "moving-a-read-only-graph-from-react-flow": set(),
+    "service-map-from-opentelemetry-traces": {
+        "https://opentelemetry.io/docs/specs/otel/protocol/file-exporter/",
+        "https://opentelemetry.io/docs/specs/semconv/http/http-spans/",
+    },
+    "turn-your-data-into-a-graph": set(),
+}
+BLOG = {"blog/index.html": set(), **{f"blog/{slug}/index.html": urls for slug, urls in POSTS.items()}}
 COMPARE = {f"docs/compare/{slug}.html": urls for slug, urls in CITATIONS.items()}
 REQUIRED = {
-    *SHOWCASES, EXAMPLES, *COMPARE, GUIDE, STATUS, "docs/index.html", GETTING_STARTED,
+    *SHOWCASES, EXAMPLES, *COMPARE, *BLOG, CONTRIBUTING, ROADMAP, MIGRATIONS, GUIDE, STATUS, "docs/index.html",
+    GETTING_STARTED,
     *(route + "index.html" for route, _, _ in CARDS),
     *("docs/" + guide.split("#")[0] for _, _, guide in CARDS),
 }
 ALPHA_LINK_PAGES = {"index.html", "docs/index.html", GETTING_STARTED, STATUS, *COMPARE}
-INSTALL_REPOSITORY_LINKS = {STARTERS, *ONLINE_STARTERS.values()}
 EXTERNAL = {
     **COMPARE,
-    INSTALL: {
+    **{name: urls | {IDEAS} for name, urls in BLOG.items()},
+    CONTRIBUTING: {
+        "http://127.0.0.1:6006/", "http://127.0.0.1:6006/storybook/",  # the reader's own Storybook
+        IDEAS, *(REPOSITORY + path for path in (
+            "/discussions/categories/q-a",
+            "/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22good%20first%20issue%22",
+            "/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22help%20wanted%22",
+            "/blob/main/CONTRIBUTING.md", "/issues/new/choose", "/security/policy")),
+    },
+    ROADMAP: {IDEAS, REPOSITORY + "/issues/384"},
+    MIGRATIONS: {REPOSITORY + "/tree/main/examples/migrations"},
+    GETTING_STARTED: STARTERS,
+    INSTALL: STARTERS | {
+        REPOSITORY + "/tree/main/examples/starters",
         "https://nextjs.org/docs/app/api-reference/directives/use-client",
         "https://nextjs.org/docs/app/getting-started/server-and-client-components",
-        *INSTALL_REPOSITORY_LINKS,
     },
-    GETTING_STARTED: set(ONLINE_STARTERS.values()),
-    **{name: SOURCES | {IDEAS, REPOSITORY, *ONLINE_STARTERS.values()} for name in SHOWCASES},
+    **{name: SOURCES | STARTERS | {IDEAS, REPOSITORY} for name in SHOWCASES},
     EXAMPLES: {IDEAS, REPOSITORY},
     "docs/guides/geographic-infrastructure.html": {"https://openfreemap.org/"},
 }
+# Pages outside REQUIRED that may name the public repository, only in these links.
+REPOSITORY_LINKS = {
+    **{name: {url for url in urls if "/kwitosse/" in url and url not in SOURCES} for name, urls in EXTERNAL.items()},
+    "docs/getting-started/react.html": STARTERS,
+    "docs/getting-started/vanilla.html": STARTERS,
+    "docs/guides/layouts.html": {REPOSITORY + "/tree/main/examples/performance"},
+    "docs/guides/layout-guidance.html": {REPOSITORY + "/tree/main/examples/performance"},
+    AGENT_GUIDE: STARTERS,
+}
+VITEPRESS_CHUNK = re.compile(r"docs/assets/([\w-]+)\.md\.[\w-]{8}(?:\.lean)?\.js")
+CHUNK_PAGES = {name.removeprefix("docs/").removesuffix(".html").replace("/", "_"): name
+               for name in REPOSITORY_LINKS if name.startswith("docs/")}
+API_MODULE = re.compile(r"docs/api/reference/modules/_graphspotlight_[\w-]+\.html")
+PUBLISHED = (
+    "adapter-csv", "adapter-gexf", "adapter-graphml", "adapter-graphology", "adapter-maplibre", "analytics",
+    "angular", "core", "editing", "engine", "export-browser", "interactions", "layer-density", "layer-minimap",
+    "layout-elk", "layout-webgl", "layouts", "react", "renderer", "renderer-webgl", "spatial", "svelte", "vue",
+)
+SDK_PACKAGE = rb"@graphspotlight/(?:" + "|".join(sorted(PUBLISHED, reverse=True)).encode() + rb")"
+# A complete command that names nothing but published packages. A line may only
+# wrap after a backslash, and the next line must not look like another package.
+SDK_COMMAND = re.compile(
+    rb"npm install(?: --save-exact)?(?:(?:[ \t\\]|(?<=\\)\r?\n|\\n|<br/>)+" + SDK_PACKAGE + rb")+"
+    rb"(?=\s*</code>|`|\n(?:```|npm |\s*\n))")
+
+
+def mask_reviewed(name, data, alpha=True):
+    """Hide reviewed repository links and install commands from the marker scan, nothing else."""
+    chunk = VITEPRESS_CHUNK.fullmatch(name)
+    page = CHUNK_PAGES.get(chunk[1], name) if chunk else name
+    links = {REPOSITORY} if API_MODULE.fullmatch(name) else REPOSITORY_LINKS.get(page, set())
+    for link in links:
+        data = re.sub(rb"(?<=[\"(])" + re.escape(link.encode()) + rb"(?=[\")])", b"", data)
+    return SDK_COMMAND.sub(b"", data) if alpha else data
 
 
 def check_shared_notices(modules, notices):
-    """Protect the React dependencies of the shared vanilla analysis bundle."""
-    if (sha256(modules).hexdigest() != "81a7af397bffaf458d9764cd5313957f452331c6a472e0fb473479c11ce0f724" or
-            sha256(notices).hexdigest() != "18cdcbc8017b2aca3cde043528035b6ebd0c9aa9014f8b50773e6b87777491e0"):
-        raise ValueError("Missing or modified shared React, React DOM and Scheduler notices")
+    """Protect the React and d3-force notices of the shared vanilla analysis bundle."""
+    if (sha256(modules).hexdigest() != "aee02da76aafd82b5d43258520ac375503586db1e791c61245b2b0f62143fd07" or
+            sha256(notices).hexdigest() != "26e4e3e34682ef7786ce79ff5136e3d1338ebde5f3a8dd28314b08be94319ac9"):
+        raise ValueError("Missing or modified shared React, Scheduler and d3-force notices")
 
 
 def public_status(source):
@@ -159,25 +245,15 @@ def install_block(framework, version):
     return b"<pre><code>" + command + b"</code></pre>"
 
 
-def mask_links(name, data, links):
-    """Blank reviewed links that name the repository, each used exactly once."""
-    for link in sorted(links):
-        literal = f'href="{link}"'.encode()
-        if data.count(literal) != 1:
-            raise ValueError(f"Unexpected repository link in {name}")
-        data = data.replace(literal, b'href=""')
-    return data
-
-
 def checked_install_text(name, data):
-    """Mask two exact commands and the starter links on the reviewed guide and hydration asset."""
+    """Mask two exact commands for marker scans on the reviewed guide and hydration asset."""
     for framework in ("vanilla", "react"):
         blocks = [install_block(framework, version) for version in (b"", b"@" + ALPHA_VERSION)]
         if sum(data.count(block) for block in blocks) != 1:
             raise ValueError(f"Unexpected {framework} npm command in {name}")
         for block in blocks:
             data = data.replace(block, b"<pre><code></code></pre>")
-    return mask_links(name, data, INSTALL_REPOSITORY_LINKS)
+    return data
 
 
 def checked_html(name, data, alpha=False):
@@ -205,17 +281,18 @@ def checked_html(name, data, alpha=False):
     if name in SHOWCASES:
         if "/" + STATUS not in local or b"MIT license" not in data:
             raise ValueError(f"Missing public status link in {name}")
-        for route, _, guide in CARDS:
+        for route, path, guide in CARDS:
+            url = SOURCE + path
+            literal = f'href="{url}"'.encode()
+            if parser.hrefs.count(url) != 1 or data.count(literal) != 1:
+                raise ValueError(f"Unexpected source link in {name}")
             if "/" + route + "index.html" not in local or "/docs/" + guide not in local:
                 raise ValueError(f"Missing demo or guide in {name}")
+            data = data.replace(literal, b'href=""')
         if data.count(HOME_INSTALL) != 1:
             raise ValueError(f"Unexpected npm command in {name}")
-        data = data.replace(HOME_INSTALL, b"")
-    if name in {*SHOWCASES, EXAMPLES, GETTING_STARTED}:
-        links = {link for link in expected if "/kwitosse/" in link}
-        if any(parser.hrefs.count(link) != 1 for link in links):
-            raise ValueError(f"Duplicate repository link in {name}")
-        data = mask_links(name, data, links)
+    if IDEAS in expected and parser.hrefs.count(IDEAS) != 1:
+        raise ValueError(f"Unexpected feature ideas link in {name}")
     if name == STATUS:
         status = b" ".join(data.split())
         legacy = any(claim in status for claim in LEGACY_STATUS)
@@ -224,7 +301,9 @@ def checked_html(name, data, alpha=False):
             not alpha and not legacy
         ):
             raise ValueError("Unexpected status page")
-    if alpha and name in ALPHA_LINK_PAGES and INSTALL_ANCHOR not in local:
+    # Getting started links to the whole installation guide, the other pages to its first section.
+    install_link = "/" + INSTALL if name == GETTING_STARTED else INSTALL_ANCHOR
+    if alpha and name in ALPHA_LINK_PAGES and install_link not in local:
         raise ValueError(f"Missing npm starter link in {name}")
     if alpha and name in COMPARE and any(claim in b" ".join(data.split()) for claim in LEGACY_STATUS):
         raise ValueError(f"Obsolete npm status in {name}")

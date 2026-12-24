@@ -16,7 +16,9 @@ type Captures = Record<
 
 export default {
   title: 'Editing, import and export/Image and print export',
-  id: 'headless-export'
+  id: 'headless-export',
+  // A detailed API check: open by direct link, not listed in the sidebar.
+  tags: ['!dev']
 }
 
 export const ValidateBeforeLaunching = {

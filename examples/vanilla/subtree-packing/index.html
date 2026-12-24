@@ -8,7 +8,7 @@
   </head>
   <body class="demo-shell">
     <main class="demo">
-      <header class="demo-header">
+      <header class="demo-header" data-embed-hide>
         <div>
           <h1>Pack subtrees tightly</h1>
           <p class="demo-lead">
@@ -17,13 +17,13 @@
           </p>
         </div>
       </header>
-      <div class="demo-toolbar">
+      <div class="demo-toolbar frame-toolbar">
         <label for="packing">Tree packing</label>
         <select id="packing" disabled>
           <option value="interval">Keep subtrees apart</option>
           <option value="compact">Compact by level</option>
         </select>
-        <label class="packing-enlarge">
+        <label class="packing-enlarge" data-embed-hide>
           <input
             id="enlarge-cards"
             type="checkbox"
@@ -31,18 +31,20 @@
           />
           Enlarge cards
         </label>
-        <output id="status" for="packing">Measuring cards…</output>
+        <output id="status" for="packing" data-embed-hide
+          >Measuring cards…</output
+        >
       </div>
       <div
         id="service-tree"
-        class="packing-scroll demo-stage"
+        class="packing-scroll demo-stage frame-graph"
         tabindex="0"
         role="region"
         aria-label="Service tree"
       >
         <div id="graph" class="demo-graph"></div>
       </div>
-      <table aria-busy="true">
+      <table aria-busy="true" data-embed-hide>
         <caption>
           Padded card bounds in world units
         </caption>

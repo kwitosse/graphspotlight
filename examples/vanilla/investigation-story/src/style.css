@@ -227,3 +227,69 @@ a {
     transition: border-color 120ms ease;
   }
 }
+
+/* The Storybook frame shows the graph next to the current step, nothing else. */
+:root[data-storybook-embed] main {
+  max-width: none;
+  padding: 0;
+}
+:root[data-storybook-embed] .workspace {
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: 0;
+  align-items: stretch;
+  height: 100vh;
+}
+:root[data-storybook-embed] #graph {
+  height: auto;
+  border: 0;
+  border-radius: 0;
+}
+:root[data-storybook-embed] #story {
+  display: flex;
+  flex-direction: column;
+  padding: 28px 24px;
+  border: 0;
+  border-left: 1px solid var(--product-line);
+  border-radius: 0;
+}
+:root[data-storybook-embed] #story-title {
+  margin-bottom: 20px;
+  color: var(--product-muted);
+  font-size: 0.95rem;
+}
+:root[data-storybook-embed] #step {
+  padding: 0 0 20px;
+  border: 0;
+}
+:root[data-storybook-embed] #step-title {
+  margin-bottom: 10px;
+  font-size: 1.35rem;
+  line-height: 1.25;
+  text-wrap: balance;
+}
+:root[data-storybook-embed] #step-text {
+  font-size: 1rem;
+}
+@media (max-width: 640px) {
+  :root[data-storybook-embed] .workspace {
+    grid-template: minmax(0, 1fr) 270px / minmax(0, 1fr);
+  }
+  :root[data-storybook-embed] #story {
+    padding: 14px 16px;
+    border-top: 1px solid var(--product-line);
+    border-left: 0;
+  }
+  :root[data-storybook-embed] #story-title {
+    margin-bottom: 6px;
+  }
+  :root[data-storybook-embed] #step-title {
+    margin-bottom: 4px;
+    font-size: 1.1rem;
+  }
+  :root[data-storybook-embed] #step-text {
+    font-size: 0.95rem;
+  }
+  :root[data-storybook-embed] .navigation {
+    margin-top: auto;
+  }
+}

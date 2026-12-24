@@ -1,4 +1,4 @@
-import { createGraphStore } from '@graphspotlight/core'
+import { createGraphStore, type GraphId } from '@graphspotlight/core'
 import { createClusteredGraph, createGraphEngine } from '@graphspotlight/engine'
 import { createCircularLayout } from '@graphspotlight/layouts'
 import {
@@ -8,6 +8,7 @@ import {
 
 import { observeDemoFit } from '../../../shared/demo-fit'
 import { DemoShellRenderer } from '../../../shared/demo-shell.js'
+import '../../../shared/plain-frame.css'
 
 interface ServiceNodeData {
   readonly domain: 'ingest' | 'model' | 'ops' | 'external'
@@ -23,6 +24,21 @@ if (container === null || status === null) {
   throw new Error('Missing clustering example elements.')
 }
 
+// The Storybook frame has room for a larger set of the same services.
+const embedded = document.documentElement.dataset.storybookEmbed !== undefined
+const more: [ServiceNodeData['domain'], string, string[]][] = embedded
+  ? [
+      ['ingest', 'Uploads', ['queue', 'features']],
+      ['ingest', 'Webhooks', ['queue', 'api']],
+      ['model', 'Trainer', ['ranker', 'worker']],
+      ['model', 'Embeddings', ['trainer', 'ranker']],
+      ['model', 'Evaluator', ['ranker', 'monitor']],
+      ['ops', 'Alerts', ['monitor']],
+      ['ops', 'Backups', ['worker']]
+    ]
+  : []
+const domainOrder = ['external', 'ingest', 'model', 'ops']
+
 void main()
 
 async function main(): Promise<void> {
@@ -34,8 +50,18 @@ async function main(): Promise<void> {
       { id: 'ranker', label: 'Ranker', data: { domain: 'model' } },
       { id: 'worker', label: 'Worker', data: { domain: 'ops' } },
       { id: 'monitor', label: 'Monitor', data: { domain: 'ops' } },
-      { id: 'partner', label: 'Partner', data: { domain: 'external' } }
-    ],
+      { id: 'partner', label: 'Partner', data: { domain: 'external' } },
+      ...more.map(([domain, label]) => ({
+        id: label.toLowerCase(),
+        label,
+        data: { domain }
+      }))
+    ].sort(
+      (a, b) =>
+        (embedded ? 1 : 0) *
+        (domainOrder.indexOf(a.data.domain) -
+          domainOrder.indexOf(b.data.domain))
+    ),
     edges: [
       { id: 'api-queue', source: 'api', target: 'queue' },
       { id: 'queue-features', source: 'queue', target: 'features' },
@@ -43,7 +69,14 @@ async function main(): Promise<void> {
       { id: 'features-ranker', source: 'features', target: 'ranker' },
       { id: 'ranker-worker', source: 'ranker', target: 'worker' },
       { id: 'worker-monitor', source: 'worker', target: 'monitor' },
-      { id: 'partner-api', source: 'partner', target: 'api' }
+      { id: 'partner-api', source: 'partner', target: 'api' },
+      ...more.flatMap(([, label, targets]) =>
+        targets.map((target) => ({
+          id: label.toLowerCase() + '-' + target,
+          source: label.toLowerCase(),
+          target
+        }))
+      )
     ]
   })
   const clusteredGraph = createClusteredGraph(source.snapshot(), {
@@ -74,7 +107,10 @@ async function main(): Promise<void> {
   const engine = createGraphEngine({
     graph: clusteredGraph,
     renderer,
-    layout: createCircularLayout({ radius: 150, startAngle: -Math.PI / 2 }),
+    layout: createCircularLayout({
+      radius: embedded ? 190 : 150,
+      startAngle: -Math.PI / 2
+    }),
     viewport: createViewport({
       width: container.clientWidth,
       height: container.clientHeight
@@ -100,10 +136,17 @@ async function main(): Promise<void> {
     }
   }
   const stopFit = observeDemoFit(container, engine, sceneBounds)
+  const domainOf = (id: GraphId) => source.getNode(id)?.data?.domain
+  const ingestToModel = source
+    .getEdges()
+    .filter(
+      (edge) =>
+        domainOf(edge.source) === 'ingest' && domainOf(edge.target) === 'model'
+    ).length
   function describe(expanded: boolean) {
     status!.textContent = expanded
-      ? '7 original services. Both links from ingest to model are visible.'
-      : '3 clusters and Partner. The thicker ingest-to-model edge represents 2 original links.'
+      ? `${source.getNodes().length} original services. ${embedded ? 'All' : 'Both'} links from ingest to model are visible.`
+      : `3 clusters and Partner. The thicker ingest-to-model edge represents ${ingestToModel} original links.`
   }
   let expanded = false
   compare.addEventListener('click', async () => {

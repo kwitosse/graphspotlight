@@ -9,7 +9,9 @@ import singleChoiceSource from './recipes/single-choice-list?raw'
 
 export default {
   title: 'Interaction and filtering/Search and lists',
-  id: 'graph-companion'
+  id: 'graph-companion',
+  // A detailed API check: open by direct link, not listed in the sidebar.
+  tags: ['!dev']
 }
 
 function CompanionStory({ large = false }: { large?: boolean }) {

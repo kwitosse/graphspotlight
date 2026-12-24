@@ -132,3 +132,62 @@ textarea {
     min-height: 360px;
   }
 }
+
+/* Storybook frame: the text on the left, the graph on the right. */
+:root[data-storybook-embed] main {
+  display: block;
+  max-width: none;
+  height: 100vh;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+}
+:root[data-storybook-embed] .workspace {
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  height: 100%;
+  min-height: 0;
+}
+:root[data-storybook-embed] .workspace > label {
+  display: block;
+  min-height: 0;
+  padding: 0;
+}
+:root[data-storybook-embed] .saved-label {
+  position: absolute;
+  clip-path: inset(50%);
+}
+:root[data-storybook-embed] textarea {
+  display: block;
+  height: 100%;
+  min-height: 0;
+  padding: 16px 18px;
+  border: 0;
+  border-radius: 0;
+  background: var(--product-surface);
+  color: var(--product-text);
+  font: 13px/1.75 var(--demo-mono);
+  white-space: pre;
+}
+:root[data-storybook-embed] textarea:focus-visible {
+  outline: 2px solid var(--product-focus);
+  outline-offset: -2px;
+}
+:root[data-storybook-embed] .preview {
+  grid-template-rows: minmax(0, 1fr) auto;
+  min-height: 0;
+}
+:root[data-storybook-embed] #graph {
+  min-height: 0;
+}
+:root[data-storybook-embed] #status {
+  padding: 10px 16px;
+  border-block: 1px solid var(--product-line);
+  border-bottom: 0;
+  color: var(--product-text);
+  font-size: 15px;
+}
+@media (max-width: 760px) {
+  :root[data-storybook-embed] .workspace {
+    grid-template: minmax(0, 1.2fr) minmax(0, 1fr) / minmax(0, 1fr);
+  }
+}

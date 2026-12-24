@@ -57,7 +57,13 @@ export function groupScopeGraph(): RawGraph<ScopeService, unknown> {
 }
 
 const groupStyle = {
-  [GRAPHORA_STYLE_ATTRIBUTE]: { fill: '#f59e0b', shape: 'square', radius: 22 }
+  [GRAPHORA_STYLE_ATTRIBUTE]: {
+    fill: '#e2edff',
+    stroke: '#2855bb',
+    strokeWidth: 2,
+    shape: 'square',
+    radius: 26
+  }
 }
 
 /** Collapsed groups draw as amber squares so they read as enterable. */
@@ -142,7 +148,7 @@ export const groupScopeFilterOptions: SavedViewOptions<ScopeService, unknown> =
 
 export const groupScopeTheme = {
   backgroundColor: '#f8fafc',
-  node: { fill: '#2563eb', radius: 18, strokeWidth: 2 },
+  node: { fill: '#d5f3ec', stroke: '#0b7566', radius: 18, strokeWidth: 2 },
   edge: { stroke: '#64748b', strokeWidth: 1.5 },
-  label: { fontSize: 12 }
+  label: { fontSize: 13 }
 }

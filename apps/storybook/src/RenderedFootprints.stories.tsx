@@ -8,7 +8,9 @@ import source from './recipes/rendered-footprints?raw'
 
 export default {
   title: 'API reference/Renderers',
-  id: 'rendered-footprints'
+  id: 'rendered-footprints',
+  // A detailed API check: open by direct link, not listed in the sidebar.
+  tags: ['!dev']
 }
 
 const controls: [FootprintAction, string][] = [

@@ -1,0 +1,42 @@
+[
+  {
+    "id": "moons-on-demand--load-when-opened",
+    "file": "LoadOnOpen",
+    "task": "data",
+    "title": "Load a group only when it opens",
+    "description": "Click a planet to fetch its moons and add them without moving the rest.",
+    "search": "lazy loading expand on demand load children fetch neighbors incremental graphUpdatePolicy preserve"
+  },
+  {
+    "id": "busiest-airports--show-packed-circles",
+    "file": "PackedCircles",
+    "task": "visuals",
+    "title": "Pack nested groups into circles",
+    "description": "Airports inside countries inside regions, sized by passengers. Click to fly in.",
+    "search": "circle packing bubble chart nested hierarchy treemap zoom centerOnNode"
+  },
+  {
+    "id": "summary-edges--list-links-behind-edge",
+    "file": "SummaryEdges",
+    "task": "explore",
+    "title": "See the links behind a summary edge",
+    "description": "Combine trains between cities into one edge per pair of countries and list them on click.",
+    "search": "aggregate edges cluster collapsed groups provenance createCollapsedGraph edge weight"
+  },
+  {
+    "id": "camp-cabins--drag-to-group",
+    "file": "CampCabins",
+    "task": "edit",
+    "title": "Drag a node into another group",
+    "description": "Move a child to another cabin by dragging and see which friends are still apart.",
+    "search": "membership change group assign drag and drop onNodeDragEnd"
+  },
+  {
+    "id": "group-outlines--draw-outlines",
+    "file": "GroupOutlines",
+    "task": "visuals",
+    "title": "Draw an outline around each group",
+    "description": "Draw a soft outline or a box around the animals of each habitat.",
+    "search": "convex hull bubble sets group background region canvas layer addLayer"
+  }
+]

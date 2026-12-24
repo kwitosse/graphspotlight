@@ -7,7 +7,7 @@ description: Install GraphSpotlight in a new or existing React, TypeScript or Ne
 
 Install GraphSpotlight from npm in a new or existing app. This page also covers
 workers, Next.js and a content security policy. All 23 packages are on npm as
-`0.1.0-alpha.1`. If you received tarballs instead, see
+`0.1.0-alpha.2`. If you received tarballs instead, see
 [Install from tarballs](./preview-tarballs.md).
 
 | You use                   | You need                                                                                      |

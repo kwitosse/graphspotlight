@@ -8,9 +8,9 @@
   </head>
   <body class="demo-shell">
     <main class="demo">
-      <header class="demo-header">
+      <header class="demo-header" data-embed-hide>
         <div>
-          <h1>Compare centrality measures</h1>
+          <h1>Find the most important nodes</h1>
           <p class="demo-lead">
             Rank the same places by links, influence, shortest routes or
             reachability.
@@ -20,16 +20,16 @@
       <div class="demo-toolbar">
         <label for="metric">Rank by</label>
         <select id="metric">
-          <option value="degree">Degree</option>
-          <option value="pageRank">PageRank</option>
-          <option value="betweenness">Betweenness</option>
-          <option value="harmonicReachability">Harmonic reachability</option>
+          <option value="degree">Most links (degree)</option>
+          <option value="pageRank">Influence (PageRank)</option>
+          <option value="betweenness">On most routes (betweenness)</option>
+          <option value="harmonicReachability">Easiest reach (harmonic)</option>
         </select>
-        <label
+        <label data-embed-hide
           ><input type="checkbox" id="limit-work" /> Limit centrality to 50 work
           units</label
         >
-        <output id="analysis-status" for="limit-work"></output>
+        <output id="analysis-status" for="limit-work" data-embed-hide></output>
       </div>
       <div
         class="centrality-scroll demo-stage"
@@ -42,6 +42,7 @@
       <p id="explanation" role="status"></p>
       <div
         class="centrality-scroll"
+        data-embed-hide
         role="region"
         aria-label="Route ranking results"
         tabindex="0"

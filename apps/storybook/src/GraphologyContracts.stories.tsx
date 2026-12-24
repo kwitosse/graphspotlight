@@ -11,7 +11,9 @@ import source from './recipes/graphology-contracts?raw'
 
 export default {
   title: 'Editing, import and export/JSON and Graphology',
-  id: 'graphology-contracts'
+  id: 'graphology-contracts',
+  // A detailed API check: open by direct link, not listed in the sidebar.
+  tags: ['!dev']
 }
 
 export const WalkThrough = {

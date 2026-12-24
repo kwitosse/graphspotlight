@@ -8,7 +8,9 @@ import source from './recipes/persistent-note-leader?raw'
 
 export default {
   title: 'Nodes and edges/Annotations',
-  id: 'persistent-note-leader'
+  id: 'persistent-note-leader',
+  // A detailed API check: open by direct link, not listed in the sidebar.
+  tags: ['!dev']
 }
 
 type Recipe = ReturnType<typeof mountPersistentNote>

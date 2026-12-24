@@ -1,0 +1,154 @@
+import { expect, test, type Page } from '@playwright/test'
+
+test.use({
+  viewport: { width: 1280, height: 900 },
+  contextOptions: { reducedMotion: 'reduce' }
+})
+
+async function open(page: Page, id: string) {
+  await page.goto('/storybook/iframe.html?id=' + id + '&viewMode=story')
+  const canvas = page.locator('.surface canvas').first()
+  await expect(canvas).toBeVisible()
+  const picture = () =>
+    canvas.evaluate((element: HTMLCanvasElement) => element.toDataURL())
+  /** A point given in percent of the graph surface. */
+  const point = async (x: number, y: number) => {
+    const box = (await canvas.boundingBox())!
+    return {
+      x: box.x + (box.width * x) / 100,
+      y: box.y + (box.height * y) / 100
+    }
+  }
+  // The first frame after the fit is the state the reader sees.
+  let last = ''
+  await expect
+    .poll(async () => {
+      const previous = last
+      last = await picture()
+      return last === previous
+    })
+    .toBe(true)
+  return {
+    picture,
+    point,
+    status: page.locator('.example-stage p[role=status]'),
+    choose: (name: string) => page.getByRole('radio', { name }).check(),
+    drag: async (from: [number, number], to: [number, number]) => {
+      const start = await point(...from)
+      const end = await point(...to)
+      await page.mouse.move(start.x, start.y)
+      await page.mouse.down()
+      await page.mouse.move(end.x, end.y, { steps: 8 })
+      await page.mouse.up()
+    }
+  }
+}
+
+// Stories where one control changes the picture.
+for (const [id, name] of [
+  ['node-charts--compare-stations', 'Bars'],
+  ['edge-text-direction--follow-trails', 'Level'],
+  ['edge-styles--read-relations', 'Feud'],
+  ['shared-lines--draw-org-chart', 'Direct']
+])
+  test(id + ' shows ' + name, async ({ page }) => {
+    const { picture, choose } = await open(page, id)
+    const before = await picture()
+    await choose(name)
+    await expect.poll(picture).not.toBe(before)
+  })
+
+for (const id of [
+  'line-jumps--untangle-cables',
+  'shape-kinds--read-recipe',
+  'edge-bundles--calm-map'
+])
+  test(id + ' can be switched off', async ({ page }) => {
+    const { picture } = await open(page, id)
+    const before = await picture()
+    await page.getByRole('checkbox').uncheck()
+    await expect.poll(picture).not.toBe(before)
+  })
+
+test('in the evening the battery and the grid feed the house', async ({
+  page
+}) => {
+  const { status, choose } = await open(page, 'animated-flow--show-movement')
+  await expect(status).toContainText('The roof makes 6.7 kW')
+  await choose('Evening')
+  await expect(status).toContainText('the grid delivers 3.8 kW')
+})
+
+test('land area changes the size of the countries', async ({ page }) => {
+  const { status, picture, choose } = await open(
+    page,
+    'data-styles--compare-countries'
+  )
+  const before = await picture()
+  await choose('Land area')
+  await expect(status).toContainText('France is the largest')
+  await expect.poll(picture).not.toBe(before)
+})
+
+test('pointing at a stream follows its money', async ({ page }) => {
+  const { status, point } = await open(page, 'sankey-diagram--follow-the-money')
+  const before = await status.textContent()
+  const food = await point(57.5, 64)
+  await page.mouse.move(food.x, food.y, { steps: 4 })
+  await expect(status).toContainText('Food')
+  expect(await status.textContent()).not.toBe(before)
+})
+
+test('a badge names the open problem', async ({ page }) => {
+  const { status } = await open(page, 'status-badges--open-problems')
+  await page.getByRole('button', { name: /^Shipping, / }).click()
+  await expect(status).toContainText('Shipping:')
+})
+
+test('the doorbell pulses when it is clicked', async ({ page }) => {
+  const { status, point } = await open(page, 'node-pulse--show-activity')
+  await page.getByRole('checkbox').uncheck()
+  const bell = await point(25.5, 53.5)
+  await page.mouse.click(bell.x, bell.y)
+  await expect(status).toContainText(/bell/i)
+})
+
+test('a dragged portrait takes its lines along', async ({ page }) => {
+  const { picture, drag } = await open(page, 'photo-nodes--meet-the-team')
+  const before = await picture()
+  await drag([49, 49], [60, 60])
+  await expect.poll(picture).not.toBe(before)
+})
+
+test('a note follows its node', async ({ page }) => {
+  const { drag } = await open(page, 'node-notes--pin-notes')
+  const note = page.getByText('No alibi. Ask about the pills!', { exact: true })
+  const before = (await note.boundingBox())!
+  await drag([76.6, 39.4], [76.6, 60])
+  await expect
+    .poll(async () => (await note.boundingBox())!.y)
+    .toBeGreaterThan(before.y + 40)
+})
+
+test('zooming in adds facts to the labels', async ({ page }) => {
+  const { status } = await open(page, 'detail-by-zoom--zoom-into-map')
+  const before = (await status.textContent())!
+  await page.getByRole('slider').fill('2')
+  await expect(status).not.toHaveText(before)
+})
+
+test('finishing a task starts the next one', async ({ page }) => {
+  const { status } = await open(page, 'html-cards--plan-move')
+  const paint = page.getByRole('checkbox', { name: 'Paint the walls is done' })
+  await expect(paint).toBeDisabled()
+  await page.getByRole('checkbox', { name: 'Sign the lease is done' }).click()
+  await expect(paint).toBeEnabled()
+  await expect(status).toHaveText('3 of 6 tasks done')
+})
+
+test('pipes find a new way around the pond', async ({ page }) => {
+  const { picture, drag } = await open(page, 'pipe-routing--keep-clear')
+  const before = await picture()
+  await drag([47.7, 47], [38, 47])
+  await expect.poll(picture).not.toBe(before)
+})

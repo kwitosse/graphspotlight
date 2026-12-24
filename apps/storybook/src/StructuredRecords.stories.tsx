@@ -8,7 +8,9 @@ import source from './recipes/structured-records?raw'
 
 export default {
   title: 'Editing, import and export/JSON and Graphology',
-  id: 'structured-records'
+  id: 'structured-records',
+  // A detailed API check: open by direct link, not listed in the sidebar.
+  tags: ['!dev']
 }
 
 const presets = {

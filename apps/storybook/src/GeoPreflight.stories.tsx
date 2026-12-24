@@ -5,7 +5,9 @@ import source from './recipes/geo-preflight?raw'
 
 export default {
   title: 'Maps and 3D/Maps',
-  id: 'geo-preflight'
+  id: 'geo-preflight',
+  // A detailed API check: open by direct link, not listed in the sidebar.
+  tags: ['!dev']
 }
 
 export const CheckMapConfiguration = {
@@ -28,7 +30,7 @@ export const CheckMapConfiguration = {
             />{' '}
             Try a negative cluster radius
           </label>
-          <a href="../vanilla/geographic-infrastructure/index.html">
+          <a href="../geo-maplibre/vanilla/index.html">
             Open the live geographic example
           </a>
         </div>

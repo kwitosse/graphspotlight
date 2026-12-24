@@ -4,7 +4,9 @@ import source from './recipes/waterpipe-capacity.tsx?raw'
 
 export default {
   title: 'Analysis/Network flow',
-  id: 'waterpipe-capacity'
+  id: 'waterpipe-capacity',
+  // A detailed API check: open by direct link, not listed in the sidebar.
+  tags: ['!dev']
 }
 
 export const MoveTheBottleneck = {

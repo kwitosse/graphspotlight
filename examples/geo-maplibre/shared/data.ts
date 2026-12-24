@@ -93,6 +93,41 @@ export const catalog: RawGraph<ServiceData> = {
     }
   ]
 }
+/** Offices of a fictional company for the Storybook frame: a head office, five regional offices and their branches. */
+const offices: [string, [number, number], string?][] = [
+  ['Frankfurt', [8.68, 50.11]],
+  ['Amsterdam', [4.9, 52.37], 'Frankfurt'],
+  ['Cologne', [6.96, 50.94], 'Frankfurt'],
+  ['Paris', [2.35, 48.86], 'Frankfurt'],
+  ['Munich', [11.58, 48.14], 'Frankfurt'],
+  ['Berlin', [13.4, 52.52], 'Frankfurt'],
+  ['Rotterdam', [4.48, 51.92], 'Amsterdam'],
+  ['Utrecht', [5.12, 52.09], 'Amsterdam'],
+  ['Düsseldorf', [6.78, 51.23], 'Cologne'],
+  ['Bonn', [7.1, 50.73], 'Cologne'],
+  ['London', [-0.13, 51.51], 'Paris'],
+  ['Lyon', [4.84, 45.76], 'Paris'],
+  ['Zurich', [8.54, 47.38], 'Munich'],
+  ['Milan', [9.19, 45.46], 'Munich'],
+  ['Hamburg', [9.99, 53.55], 'Berlin'],
+  ['Prague', [14.42, 50.09], 'Berlin']
+]
+export const officeNetwork: RawGraph<ServiceData> = {
+  // Without the map the offices form a tree: head office, regions, branches.
+  nodes: offices.map(([label, [longitude, latitude], parent], index) => ({
+    id: label,
+    label,
+    position: !parent
+      ? { x: 0, y: -150 }
+      : parent === 'Frankfurt'
+        ? { x: (index - 3) * 130, y: -20 }
+        : { x: (index - 10.5) * 65, y: index % 2 ? 160 : 110 },
+    data: { service: 'Office', location: { longitude, latitude } }
+  })),
+  edges: offices.flatMap(([label, , parent]) =>
+    parent ? [{ id: `${parent}-${label}`, source: parent, target: label }] : []
+  )
+}
 export function nestedLocation(node: { data?: ServiceData }) {
   return node.data?.location
 }

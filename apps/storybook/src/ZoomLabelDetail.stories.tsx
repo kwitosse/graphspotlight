@@ -9,7 +9,9 @@ import source from './recipes/zoom-label-detail?raw'
 
 export default {
   title: 'Nodes and edges/Labels',
-  id: 'zoom-label-detail'
+  id: 'zoom-label-detail',
+  // A detailed API check: open by direct link, not listed in the sidebar.
+  tags: ['!dev']
 }
 
 export const InspectLabelsAndIcons = {

@@ -103,3 +103,27 @@ for (const example of [
     }
     await page.screenshot({ path: test.info().outputPath('page.png') })
   })
+
+test('react-flow/before shows a service selected with the keyboard', async ({
+  page
+}) => {
+  await page.goto('/react-flow/before.html')
+  await page.locator('.react-flow__node', { hasText: 'Checkout' }).focus()
+  await page.keyboard.press('Enter')
+  await expect(page.getByText('Checkout: slow')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page.getByText('Select a service.')).toBeVisible()
+})
+
+test('react-flow/after shows a service selected with the keyboard', async ({
+  page
+}) => {
+  await page.goto('/react-flow/after.html')
+  await settled(page, slow)
+  await page.getByRole('listbox').focus()
+  // The list starts at the first service. Checkout is the third.
+  await page.keyboard.press('ArrowDown')
+  await page.keyboard.press('ArrowDown')
+  await page.keyboard.press('Space')
+  await expect(page.getByText('Checkout: slow')).toBeVisible()
+})

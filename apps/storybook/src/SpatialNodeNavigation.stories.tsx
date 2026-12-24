@@ -5,7 +5,9 @@ import source from './recipes/spatial-node-navigation?raw'
 
 export default {
   title: 'Interaction and filtering/Selection and input',
-  id: 'spatial-node-navigation'
+  id: 'spatial-node-navigation',
+  // A detailed API check: open by direct link, not listed in the sidebar.
+  tags: ['!dev']
 }
 
 function SpatialNavigationStory() {

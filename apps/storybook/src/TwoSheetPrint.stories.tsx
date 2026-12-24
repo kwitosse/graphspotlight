@@ -5,7 +5,9 @@ import source from './recipes/two-sheet-print?raw'
 
 export default {
   title: 'Editing, import and export/Image and print export',
-  id: 'two-sheet-print'
+  id: 'two-sheet-print',
+  // A detailed API check: open by direct link, not listed in the sidebar.
+  tags: ['!dev']
 }
 
 export const FollowAcrossSheets = {

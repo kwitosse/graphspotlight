@@ -7,7 +7,9 @@ import temporal from '../../../examples/shared/temporal-window?raw'
 
 export default {
   title: 'Analysis/Dependencies',
-  id: 'incident-investigation'
+  id: 'incident-investigation',
+  // A detailed API check: open by direct link, not listed in the sidebar.
+  tags: ['!dev']
 }
 
 export const HarborHandover = {

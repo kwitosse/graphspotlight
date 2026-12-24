@@ -13,7 +13,9 @@ import workerSource from './recipes/elk-arrangement-worker?raw'
 
 export default {
   id: 'hierarchical-port-placement',
-  title: 'Layouts/Ports'
+  title: 'Layouts/Ports',
+  // A detailed API check: open by direct link, not listed in the sidebar.
+  tags: ['!dev']
 }
 
 type Report = Awaited<ReturnType<typeof qualifyHierarchicalPortPlacement>>

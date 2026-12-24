@@ -74,3 +74,47 @@
     grid-column: 2;
   }
 }
+
+/* In the Storybook frame: one toolbar, the graph and one line of text. */
+:root[data-storybook-embed='hop-rings'] {
+  & body,
+  & main {
+    display: grid;
+    grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr);
+    gap: 0;
+    height: 100vh;
+    max-width: none;
+    margin: 0;
+    padding: 0;
+    background: var(--product-surface);
+  }
+  & body {
+    display: block;
+  }
+  & .demo-toolbar {
+    padding: 10px 16px;
+    border-bottom: 1px solid var(--product-line);
+  }
+  & .demo-stage,
+  & .demo-panel {
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+  & #graph {
+    height: 100%;
+    min-height: 0;
+  }
+  & .demo-layout {
+    display: contents;
+  }
+  & .demo-panel {
+    display: block;
+    padding: 10px 16px;
+    border-top: 1px solid var(--product-line);
+  }
+  & #route-status {
+    margin: 0;
+  }
+}
