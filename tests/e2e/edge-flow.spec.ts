@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { framesSettled } from './support/paint.js'
 
 test.use({ deviceScaleFactor: 2 })
 
@@ -8,19 +9,10 @@ test('activity dots really move, pause without extra frames and export one froze
   await page.goto('/vanilla/image-export/')
   await expect(page.locator('#graph')).toHaveAttribute('data-ready', 'true')
   const status = page.locator('#flow-status')
-  // A slow browser draws the last starting frame late. After that, a paused
-  // flow must not draw again.
-  const drawn = async () => Number(await status.getAttribute('data-frames'))
-  await expect
-    .poll(async () => {
-      const before = await drawn()
-      await page.waitForTimeout(300)
-      return before > 0 && (await drawn()) === before
-    })
-    .toBe(true)
-  const initial = await drawn()
+  // After its last starting frame, a paused flow must not draw again.
+  const initial = await framesSettled(status)
   await page.waitForTimeout(200)
-  expect(await drawn()).toBe(initial)
+  await expect(status).toHaveAttribute('data-frames', String(initial))
   await expect(status).toHaveAttribute('data-demand', 'false')
   const version = await status.getAttribute('data-source-version')
   await page
