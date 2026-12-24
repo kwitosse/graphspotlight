@@ -27,7 +27,7 @@ import {
 } from './world-strokes.js'
 import { pickRenderLabel } from './label-picking.js'
 import type { PresentationEnvironment } from './presentation-environment.js'
-import { observeDevicePixelRatio } from './pixel-ratio.js'
+import { fitCanvasPixelRatio, observeDevicePixelRatio } from './pixel-ratio.js'
 import type {
   StylePaintSample,
   StyleTransitionRuntime
@@ -1687,7 +1687,10 @@ export class SlimCanvasGraphRenderer<
       globalThis.devicePixelRatio ??
       1
 
-    return Number.isFinite(ratio) && ratio > 0 ? ratio : 1
+    return fitCanvasPixelRatio(
+      Number.isFinite(ratio) && ratio > 0 ? ratio : 1,
+      this.size
+    )
   }
 
   protected assertActive(): void {

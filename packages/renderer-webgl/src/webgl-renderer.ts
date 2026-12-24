@@ -1,6 +1,7 @@
 import {
   CanvasGraphRenderer,
   createWorldStrokeScaler,
+  fitCanvasPixelRatio,
   resolveEdgeGeometries,
   type AutomaticLabelOptions,
   type GraphImageExport,
@@ -586,7 +587,10 @@ export class WebGLGraphRenderer<
       this.container?.ownerDocument?.defaultView?.devicePixelRatio ??
       globalThis.devicePixelRatio ??
       1
-    return Number.isFinite(ratio) && ratio > 0 ? ratio : 1
+    return fitCanvasPixelRatio(
+      Number.isFinite(ratio) && ratio > 0 ? ratio : 1,
+      this.size
+    )
   }
 
   private assertActive(): void {
