@@ -2,8 +2,11 @@
 import '@angular/compiler'
 import {
   createComponent,
+  EventEmitter,
+  NgZone,
   provideZonelessChangeDetection,
-  type ApplicationRef
+  type ApplicationRef,
+  type Provider
 } from '@angular/core'
 import { createApplication } from '@angular/platform-browser'
 import { mount, unmount } from 'svelte'
@@ -64,10 +67,14 @@ async function mountSvelte(
 
 async function mountAngular(
   initial: Inputs,
-  onerror?: (error: unknown) => void
+  onerror?: (error: unknown) => void,
+  extra: {
+    readonly providers?: Provider[]
+    readonly listen?: (graph: GraphComponent) => void
+  } = {}
 ): Promise<Mounted> {
   const app: ApplicationRef = await createApplication({
-    providers: [provideZonelessChangeDetection()]
+    providers: [provideZonelessChangeDetection(), ...(extra.providers ?? [])]
   })
   const view = createComponent(GraphComponent, {
     environmentInjector: app.injector,
@@ -76,6 +83,7 @@ async function mountAngular(
   let engine: GraphEngine | undefined
   view.instance.ready.subscribe((ready) => (engine = ready))
   if (onerror) view.instance.error.subscribe(onerror)
+  extra.listen?.(view.instance)
   const set = (inputs: Partial<Inputs>) => {
     for (const [name, value] of Object.entries(inputs))
       view.setInput(name, value)
@@ -218,5 +226,56 @@ describe.each([
     await handled.update({ graph: invalid })
     expect(onerror).toHaveBeenCalledOnce()
     expect(log).toHaveBeenCalledOnce()
+  })
+})
+
+describe('Angular listeners', () => {
+  it('run inside the zone, which refreshes templates with plain fields', async () => {
+    let inside = false
+    // Stands in for the zone of an app that loads zone.js.
+    const zone = {
+      onUnstable: new EventEmitter(),
+      onMicrotaskEmpty: new EventEmitter(),
+      onStable: new EventEmitter(),
+      onError: new EventEmitter(),
+      hasPendingMicrotasks: false,
+      hasPendingMacrotasks: false,
+      isStable: true,
+      run<T>(callback: () => T): T {
+        const outer = inside
+        inside = true
+        try {
+          return callback()
+        } finally {
+          inside = outer
+        }
+      },
+      runGuarded: <T>(callback: () => T) => callback(),
+      runTask: <T>(callback: () => T) => callback(),
+      runOutsideAngular<T>(callback: () => T): T {
+        const outer = inside
+        inside = false
+        try {
+          return callback()
+        } finally {
+          inside = outer
+        }
+      }
+    }
+    const heard: [string, boolean][] = []
+    await mountAngular({ graph: placed(['a', 'b']) }, undefined, {
+      providers: [{ provide: NgZone, useValue: zone }],
+      listen(graph) {
+        graph.ready.subscribe(() => heard.push(['ready', inside]))
+        graph.selectionChange.subscribe(() => heard.push(['select', inside]))
+      }
+    })
+    const list = container.querySelector<HTMLElement>('[role="listbox"]')!
+    list.focus()
+    list.dispatchEvent(new KeyboardEvent('keydown', { key: ' ' }))
+    expect(heard).toEqual([
+      ['ready', true],
+      ['select', true]
+    ])
   })
 })

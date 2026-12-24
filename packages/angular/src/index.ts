@@ -7,10 +7,12 @@ import {
   ElementRef,
   inject,
   input,
+  NgZone,
   output,
   signal,
   untracked,
-  viewChild
+  viewChild,
+  type OutputEmitterRef
 } from '@angular/core'
 import type { GraphEvent, GraphId, RawGraph } from '@graphspotlight/core'
 import {
@@ -56,6 +58,17 @@ export { GraphControlsComponent } from './controls.js'
 export { injectGraphEngine } from './host.js'
 export { GraphMinimapComponent } from './minimap.js'
 export { GraphPanelComponent, type GraphPanelPosition } from './panel.js'
+
+/**
+ * The graph runs outside the Angular zone, so that pointer moves do not check
+ * the whole app. Its listeners have to run inside, or a template with plain
+ * fields does not show what they changed.
+ */
+function listenInZone<T>(target: OutputEmitterRef<T>, zone: NgZone): void {
+  const { subscribe } = target
+  target.subscribe = (listener) =>
+    subscribe.call(target, (value: T) => zone.run(() => listener(value)))
+}
 
 /** Angular standalone component for an application-owned graph. */
 @Component({
@@ -197,6 +210,15 @@ export class GraphComponent {
   })
 
   constructor() {
+    const zone = inject(NgZone)
+    listenInZone(this.ready, zone)
+    listenInZone(this.graphEvent, zone)
+    listenInZone(this.nodeDoubleClick, zone)
+    listenInZone(this.selectionChange, zone)
+    listenInZone(this.collapsedGroupIdsChange, zone)
+    listenInZone(this.collapsedNodeIdsChange, zone)
+    listenInZone(this.viewportChange, zone)
+    listenInZone(this.error, zone)
     const { error } = this
     const { subscribe } = error
     error.subscribe = (listener) => {
