@@ -314,6 +314,8 @@ export class GraphComponent {
               engine.setViewFilters([])
               this.applied = { ...this.applied, viewFilters: undefined }
             }
+            // The dragged node can be gone or somewhere else.
+            this.input()?.controller.pointerCancel(undefined, 'graph-updated')
             engine.loadGraph(graph)
             this.appliedGraph = graph
             this.rearrange = false

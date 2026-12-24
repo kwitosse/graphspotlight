@@ -198,6 +198,8 @@
             mounted.setViewFilters([])
             applied = { ...applied, viewFilters: undefined }
           }
+          // The dragged node can be gone or somewhere else.
+          input?.controller.pointerCancel(undefined, 'graph-updated')
           mounted.loadGraph(graph)
           appliedGraph = graph
           rearrange = false

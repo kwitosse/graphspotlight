@@ -148,4 +148,38 @@ describe.each([
     await graph.update({ interactive: {} })
     expect(graph.surface().style.touchAction).toBe('none')
   })
+  it('ends a drag when a new graph arrives', async () => {
+    const graph = await mountGraph({
+      graph: placed(['a', 'b']),
+      createLayout: null
+    })
+    const engine = graph.engine()
+    engine.setViewport({ center: { x: 0, y: 0 }, zoom: 1 })
+    engine.render()
+    const pointer = (type: string, x: number) =>
+      graph.surface().dispatchEvent(
+        new PointerEvent(type, {
+          clientX: x,
+          clientY: 200,
+          pointerId: 1,
+          pointerType: 'mouse',
+          buttons: 1,
+          isPrimary: true,
+          bubbles: true
+        })
+      )
+    const failure = vi.fn((event: Event) => event.preventDefault())
+    window.addEventListener('error', failure)
+    cleanups.push(() => window.removeEventListener('error', failure))
+    pointer('pointerdown', 300)
+    pointer('pointermove', 320)
+    expect(engine.snapshot().nodes[0]!.position?.x).toBe(20)
+    await graph.update({ graph: placed(['b', 'c'], 40) })
+    const position = () => engine.snapshot().nodes.map((n) => n.position?.x)
+    pointer('pointermove', 350)
+    pointer('pointerup', 350)
+    expect(failure).not.toHaveBeenCalled()
+    expect(position()).toEqual([40, 240])
+    expect(engine.getInteractionState().draggingNodeId).toBeNull()
+  })
 })
