@@ -1,5 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 
+import { settledPixels } from './support/canvas.js'
+
 async function waitForCanvasPaint(page: Page): Promise<void> {
   await page.evaluate(
     () =>
@@ -22,14 +24,12 @@ for (const example of [
       'No focused item'
     )
     const canvas = host.locator('canvas')
-    await waitForCanvasPaint(page)
-    const withoutFocus = await canvas.evaluate((element) => element.toDataURL())
+    const withoutFocus = await settledPixels(canvas)
     await host.focus()
     await page.keyboard.press('ArrowRight')
     await expect(host).toHaveAttribute('data-focus', 'node:plan')
     await expect(host).toHaveAttribute('data-keyboard-selection', '')
-    await waitForCanvasPaint(page)
-    const withFocus = await canvas.evaluate((element) => element.toDataURL())
+    const withFocus = await settledPixels(canvas)
     expect(withFocus).not.toBe(withoutFocus)
     await page.keyboard.press('Shift+Escape')
     await expect(host).toHaveAttribute('data-focus', '')
@@ -58,8 +58,7 @@ for (const example of [
     await page.keyboard.press('ArrowRight')
     await expect(host).toHaveAttribute('data-focus', 'node:build')
     await expect(host).toHaveAttribute('data-keyboard-selection', 'plan')
-    await waitForCanvasPaint(page)
-    const beforeFit = await canvas.evaluate((element) => element.toDataURL())
+    const beforeFit = await settledPixels(canvas)
     await page.keyboard.press('Enter')
     await expect
       .poll(() => canvas.evaluate((element) => element.toDataURL()))
