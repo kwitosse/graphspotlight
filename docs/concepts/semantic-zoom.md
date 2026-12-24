@@ -1,3 +1,8 @@
+---
+title: Semantic Zoom for Network Graphs
+description: Show groups and combined edges in the overview and reveal the original nodes when people zoom in.
+---
+
 # Semantic zoom
 
 Semantic zoom changes the visible topology: an overview shows groups and exact

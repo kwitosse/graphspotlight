@@ -1,3 +1,8 @@
+---
+title: Use GraphSpotlight With an AI Assistant
+description: Point Claude, Cursor, Copilot or another coding assistant at the current GraphSpotlight API so it writes code that works.
+---
+
 # Use GraphSpotlight with an AI assistant
 
 Claude, Cursor, Copilot and similar assistants write better code when they can
@@ -64,7 +69,7 @@ For migration boundaries, see [GraphSpotlight and React Flow](../compare/react-f
 ## Hand off an offline preview
 
 Install all six matching SDK tarballs from one commit and verify their
-checksums. Use the [private-preview instructions](isolated-consumers.md#install-a-supplied-preview-in-your-app)
+checksums. Use the [private-preview instructions](preview-tarballs.md#install-a-supplied-preview-in-your-app)
 and preserve your project's existing React dependencies.
 
 Alongside the tarballs, source revision and checksums, provide this guide, the

@@ -1,3 +1,8 @@
+---
+title: Search and Focus Nodes in a Graph
+description: Add node search, focus and selection with accessible lists. The same behavior works in React and plain TypeScript.
+---
+
 # Search, focus and selection
 
 Search, focus and select graph items with shared behavior and accessible lists.

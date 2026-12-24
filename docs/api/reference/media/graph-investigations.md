@@ -1,3 +1,8 @@
+---
+title: Path, Cycle and Impact Analysis on a Graph
+description: Run path, cycle, flow, ranking and what-if analyses, list the results and highlight the nodes and edges behind them.
+---
+
 # Graph investigations
 
 `investigateGraph` runs path, cycle, flow and ranking analyses and returns results you can list and highlight on the graph. Use it when an analysis result should stay tied to the exact nodes and edges behind it.

@@ -1,5 +1,10 @@
 import { readFileSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
+import {
+  clipboardPermissions,
+  readClipboard,
+  recordClipboardWrites
+} from './support/clipboard'
 
 const manifest = JSON.parse(
   readFileSync(new URL('../../examples/manifest.json', import.meta.url), 'utf8')
@@ -31,7 +36,7 @@ test.describe('GraphSpotlight landing page', () => {
     await expect(page).toHaveTitle(/GraphSpotlight/)
     await expect(
       page.getByRole('heading', {
-        name: 'Turn connected data into a map you can explore.'
+        name: 'Turn connected data into a graph you can explore.'
       })
     ).toBeVisible()
     await expect(
@@ -81,6 +86,25 @@ test.describe('GraphSpotlight landing page', () => {
         .toBe(true)
     }
     expect(runtimeErrors).toEqual([])
+  })
+
+  test('copies the install command', async ({ browser, browserName }, info) => {
+    const context = await browser.newContext({
+      permissions: clipboardPermissions(browserName)
+    })
+    await recordClipboardWrites(context)
+    const page = await context.newPage()
+    try {
+      await page.goto(new URL('/', info.project.use.baseURL).href)
+      const button = page.locator('#install-copy')
+      await button.click()
+      await expect
+        .poll(() => readClipboard(page, browserName))
+        .toBe('npm install @graphspotlight/react @graphspotlight/layouts')
+      await expect(button).toContainText('Copied')
+    } finally {
+      await context.close()
+    }
   })
 
   test('each featured graph opens its matching live example', async ({

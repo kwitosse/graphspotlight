@@ -1,3 +1,8 @@
+---
+title: Build a Service Map From OpenTelemetry Traces
+description: A React example that turns OTLP JSON traces into a service map with latency, error rates and connection load. Includes the source code.
+---
+
 # Build a service map from traces
 
 This React example turns OpenTelemetry traces into a map of services and calls.

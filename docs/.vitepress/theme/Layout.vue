@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import siteLinks from '../../../examples/shared/site-links.json'
-import DefaultTheme, { VPHomeFeatures, VPHomeHero } from 'vitepress/theme'
+import DefaultTheme, {
+  VPHomeFeatures,
+  VPHomeHero
+} from 'vitepress/theme-without-fonts'
 import DocsSidebar from './components/DocsSidebar.vue'
 import starterPreview from '../../../examples/gallery/previews/vanilla-quick-start.webp'
 import { useData, useRoute } from 'vitepress'
@@ -225,8 +228,8 @@ onUnmounted(() => {
         <p class="missing-page-code">404</p>
         <h1 id="missing-page-title">This page could not be found</h1>
         <p>
-          The link may be incomplete or belong to a different GraphSpotlight
-          preview.
+          The link may be incomplete, or the page may have moved. Search the
+          docs or start from one of these pages.
         </p>
         <nav aria-label="Page recovery">
           <a href="/docs/" target="_self">Open documentation</a>

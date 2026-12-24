@@ -16,8 +16,10 @@ async function checkStarter(page, name) {
     .nth(name === 'React' ? 1 : 0)
   await expect(command).toBeVisible()
   await command.evaluate((el) => el.ownerDocument.fonts.ready)
-  const packages = ['core', 'engine', 'interactions', 'layouts', 'renderer']
-  if (name === 'React') packages.push('react')
+  const packages =
+    name === 'React'
+      ? ['react', 'layouts']
+      : ['core', 'engine', 'interactions', 'layouts', 'renderer']
   const expected = [
     'npm install --save-exact',
     ...packages.map((pkg) => `@graphspotlight/${pkg}`)
@@ -180,7 +182,7 @@ for (const [type, width] of [
       'GraphSpotlight is in public alpha.'
     )
     if (alpha) {
-      await expect(page.locator('main')).toContainText('0.1.0-alpha.2')
+      await expect(page.locator('main')).toContainText('0.1.0-alpha.3')
       await checkStarter(page, 'Vanilla')
       await checkStarter(page, 'React')
     } else {

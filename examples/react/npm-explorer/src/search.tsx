@@ -148,8 +148,9 @@ export function Search({
             id={`${id}-${index}`}
             role="option"
             aria-selected={index === active}
-            // Keeps the focus in the field until the click arrives.
-            onPointerDown={(event) => event.preventDefault()}
+            // Keeps the focus in the field until the click arrives. Losing it on
+            // mousedown would close the list first.
+            onMouseDown={(event) => event.preventDefault()}
             onClick={() => choose(name)}
           >
             <strong>{name}</strong>

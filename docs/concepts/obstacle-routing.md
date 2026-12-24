@@ -1,3 +1,8 @@
+---
+title: Route Edges Around Nodes
+description: Route graph edges around measured node rectangles as polylines that drawing, clicks and image export share.
+---
+
 # Obstacle-aware routing
 
 `createObstacleRouter` is a layout stage that preserves positions and routes edges

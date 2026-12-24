@@ -29,6 +29,7 @@ test('follow Orders in the explorer, run a starter and find the comparisons', as
     .locator('.start-paths')
     .getByRole('link', { name: /^React/ })
     .click()
+  await page.locator('iframe[title^="React starter"]').scrollIntoViewIfNeeded()
   const graph = page.frameLocator('iframe[title^="React starter"]')
   await expect(graph.locator('canvas')).toBeVisible()
   await graph.getByRole('button', { name: 'Inspect Gateway → Orders' }).click()

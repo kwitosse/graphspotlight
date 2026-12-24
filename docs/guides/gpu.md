@@ -1,3 +1,8 @@
+---
+title: WebGL Graph Rendering and GPU Layout
+description: Optional, experimental packages that draw a graph with WebGL2, run a force layout on the GPU and show a density overview.
+---
+
 # GPU rendering and layout
 
 Three experimental opt-in packages move work to the GPU. None of them is

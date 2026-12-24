@@ -1,3 +1,8 @@
+---
+title: Live Force Simulation for Graphs
+description: Run a force layout step by step, drag nodes while neighbors react, and move the simulation to a worker. Includes size limits.
+---
+
 # Continuous simulation
 
 Use an explicit simulation when people need to watch a force layout progress or

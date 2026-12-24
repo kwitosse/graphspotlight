@@ -1,6 +1,6 @@
 ---
-title: Examples
-description: Working GraphSpotlight examples by category, from a first graph to large networks. Run each demo and read its source.
+title: Graph Visualization Code Examples
+description: Find a working graph example for TypeScript, React or Vue, open the live demo and read its source code and guide.
 aside: false
 ---
 

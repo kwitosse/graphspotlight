@@ -1,3 +1,8 @@
+---
+title: Import and Export GEXF in TypeScript
+description: Read and write a static subset of GEXF 1.3 in TypeScript, with validation, size limits and preserved node and edge IDs.
+---
+
 # Exchange a static GEXF service graph
 
 The optional `@graphspotlight/adapter-gexf` package reads and writes a static subset of GEXF 1.3 with size limits. Use it to

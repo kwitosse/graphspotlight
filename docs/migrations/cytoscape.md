@@ -1,3 +1,8 @@
+---
+title: Migrate From Cytoscape.js
+description: Map elements, styles and layouts to GraphSpotlight, convert your data, or keep Cytoscape.js for analysis. Includes reasons to stay.
+---
+
 # Move from Cytoscape.js
 
 Use this guide when your Cytoscape.js app shows dependencies or other networks

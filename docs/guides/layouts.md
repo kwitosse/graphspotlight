@@ -1,3 +1,8 @@
+---
+title: 'Graph Layouts: Force, Hierarchical, Tree'
+description: Choose force, hierarchical, tree, radial, circular or grid layout. Switch layouts, remove node overlaps and run a layout in a Web Worker.
+---
+
 # Choose and run a layout
 
 A GraphSpotlight layout reads a graph snapshot and returns node positions. It does not

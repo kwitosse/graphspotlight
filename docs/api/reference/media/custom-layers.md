@@ -1,3 +1,8 @@
+---
+title: Add Canvas and HTML Layers to a Graph
+description: Draw your own Canvas content or place HTML above or below the graph, for example focus rings, notes or labels.
+---
+
 # Canvas and HTML layers
 
 Layers add your own Canvas drawing or HTML content above or below the graph, for example focus rings or labels. Canvas layer drawings do not become pick targets.

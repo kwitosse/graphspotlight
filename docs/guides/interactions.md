@@ -1,3 +1,8 @@
+---
+title: Handle Clicks, Hover and Drag on a Graph
+description: Respond to clicks, hover, node dragging, panning and wheel zoom in a network graph and connect them to your own panels and menus.
+---
+
 # Add pointer interactions
 
 Respond to clicks, hover, node dragging, panning and wheel zoom, and connect
@@ -75,14 +80,14 @@ GraphSpotlight exposes picking and pure payload helpers for UI that belongs in t
 application. For example, a context-menu listener can call
 `renderer.pick(screenPoint)`, then pass the result and current viewport to
 `contextMenuEventFromPick()`. `tooltipEventFromPick()` follows the same pattern.
-Your application owns menu or tooltip DOM, content, dismissal, focus management,
-and async loading.
+Your application owns the menu: its DOM, content, dismissal, focus and async
+loading. The same applies to a tooltip you build yourself.
 
 The React `Graph` component already integrates hover, click, selection, drag,
 pan, and zoom. Use callbacks such as `onNodeClick`, `onEdgeClick`,
-`onCanvasClick`, `onSelectionChange`, and `onNodeDragEnd`. Context-menu, tooltip,
-and keyboard UI remain app integrations rather than first-class React
-overlays.
+`onCanvasClick`, `onSelectionChange`, and `onNodeDragEnd`. Set the `tooltip` prop
+to [show the label of the hovered item](./common-tasks.md#highlight-the-neighbors-of-a-node).
+Context menus and richer tooltips stay in your app.
 
 ## Refine selection with a bounded region
 

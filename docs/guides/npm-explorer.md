@@ -1,3 +1,8 @@
+---
+title: 'Build an npm Dependency Explorer in React'
+description: See how a React example resolves npm packages in the browser and draws them as an interactive graph with paths, sizes and duplicate versions.
+---
+
 # Explore the dependencies of an npm package
 
 This React example shows every package that comes with an npm package, why each

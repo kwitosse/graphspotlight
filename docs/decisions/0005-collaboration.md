@@ -1,3 +1,7 @@
+---
+search: false
+---
+
 # 0005 Shared investigation and collaboration
 
 > Decision record. For current behavior, check the linked guides and public API.

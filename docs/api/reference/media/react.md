@@ -1,3 +1,8 @@
+---
+title: 'React Graph Component: Props and Refs'
+description: 'Use the Graph component in React: style, filter and open nodes, center a node, save an image, change the layout or theme, handle hover and wheel.'
+---
+
 # React binding
 
 Use the `<Graph />` component to mount a graph in React. GraphSpotlight owns the

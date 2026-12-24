@@ -1,3 +1,8 @@
+---
+title: Custom Node and Edge Shapes on Canvas
+description: Draw your own nodes and edges on Canvas with matching click areas when the built-in shapes and styles are not enough.
+---
+
 # Custom Canvas node and edge visuals
 
 `CanvasGraphRenderer.setVisuals({ node, edge })` draws your own nodes and edges on Canvas with matching click areas. Use it when the built-in shapes and styles are not enough.

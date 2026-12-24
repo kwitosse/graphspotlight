@@ -1,3 +1,7 @@
+---
+search: false
+---
+
 # Experimental Svelte and Angular bindings
 
 > Decision record. For current behavior, check the linked guides and public API.

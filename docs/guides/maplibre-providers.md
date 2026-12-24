@@ -1,3 +1,8 @@
+---
+title: MapLibre Worker, Styles and CSP Setup
+description: Set up the worker, map style files and content security policy when you host a MapLibre map with a graph yourself.
+---
+
 # MapLibre resources and hosting
 
 Set up the worker, style assets and CSP that the MapLibre adapter depends on.

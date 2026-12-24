@@ -1,3 +1,8 @@
+---
+title: React Graph Visualization Quickstart
+description: Draw an interactive network graph in React with the Graph component. Three files to copy, node selection, and a starter that opens in StackBlitz.
+---
+
 # Your first React graph
 
 Draw a small service map with the `Graph` component, select a service and
@@ -60,7 +65,7 @@ the selection and camera while data changes. Click the line from Gateway to
 Orders, then select **Add Payments**.
 
 <div class="tutorial-preview quick-start">
-  <iframe src="/react/quick-start/embed.html" title="React starter: service dependencies"></iframe>
+  <iframe loading="lazy" src="/react/quick-start/embed.html" title="React starter: service dependencies"></iframe>
 </div>
 
 [Open the standalone preview](../../react/quick-start/index.html)

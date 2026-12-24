@@ -1,3 +1,8 @@
+---
+title: Export a Graph as PNG in the Browser
+description: Save the viewport, the visible graph or a selection as a PNG, JPEG or WebP image, with size limits and what is left out.
+---
+
 # Bitmap export
 
 `CanvasGraphRenderer.exportImage()` exports the viewport, the visible graph or a selection as an image, PNG by default. HTML layers are not included.

@@ -1,3 +1,8 @@
+---
+title: Graph Themes and Style Overrides
+description: Reference for themes, light and dark presets, per-item style overrides and hover and selection styles of nodes and edges.
+---
+
 # Themes and styles
 
 Set themes, per-item overrides and interaction styles for nodes and edges.
@@ -210,7 +215,8 @@ interaction overlays. Node outline widths use CSS pixels.
 
 ## Reusable light and dark presets
 
-Import `GRAPHORA_LIGHT_THEME` or `GRAPHORA_DARK_THEME` from
+The constants still carry the project's earlier name, Graphora. Import
+`GRAPHORA_LIGHT_THEME` or `GRAPHORA_DARK_THEME` from
 `@graphspotlight/renderer` and pass it directly as `createGraphEngine({ theme })`.
 Light is the canonical `DEFAULT_RENDER_THEME`; both presets and all nested
 objects are frozen. Resolution copies caller overrides into immutable tokens.

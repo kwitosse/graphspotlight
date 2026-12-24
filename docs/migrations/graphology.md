@@ -1,3 +1,8 @@
+---
+title: Render a Graphology Graph
+description: Convert a Graphology graph with the adapter package, restyle it and hand it back. Lists what carries over and what your app maps itself.
+---
+
 # Move a Graphology graph into GraphSpotlight
 
 Use this when an app already keeps its network in

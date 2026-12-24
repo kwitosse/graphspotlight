@@ -1,3 +1,8 @@
+---
+title: Radial, Tree and DAG Graph Layouts
+description: Arrange a graph as rings, trees, forests or staged DAG workflows in TypeScript. Covers layer constraints and compact subtrees.
+---
+
 # Radial, forest and DAG layouts
 
 Arrange graphs as rings, trees or staged workflows. Use these layouts when the

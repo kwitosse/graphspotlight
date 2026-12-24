@@ -1,3 +1,7 @@
+---
+search: false
+---
+
 # GraphSpotlight launch checklist
 
 The GitHub repository starts private. Verification is separate from making the

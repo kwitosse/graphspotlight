@@ -25,17 +25,18 @@ class SiteSeoTests(unittest.TestCase):
             b'<meta name="twitter:card" content="summary"></head><body><h1>Page</h1></body></html>'
         )
         files = self.release.files
-        for name in files.keys() | compact.REQUIRED | seo.PAGES.keys() | {
+        for name in files.keys() | compact.REQUIRED | seo.PAGES | {
             "docs/api/reference/classes/Engine.html", "docs/guides/unreviewed.html",
             "react/basic/index.html", "gallery/demo/embed.html"
         }:
             if name.endswith(".html"):
-                files[name] = html
+                files[name] = html.replace(b"Old title", f"{name} &amp; more".encode()).replace(
+                    b"Old", f"About {name} &amp; more".encode())
         for name in compact.BLOG:
             slug = name.split("/")[1]
             if slug != "index.html":
                 card = f"/blog/social/{slug}-0123abcd.png"
-                files[name] = html.replace(b"</head>", (
+                files[name] = files[name].replace(b"</head>", (
                     f'<meta property="og:image" content="https://graphspotlight.invalid{card}">'
                     '<meta property="og:image:alt" content="A graph"></head>').encode())
                 files[card[1:]] = (prepare.HERE.parents[1] / "scripts" / "site-social-gallery.png").read_bytes()
@@ -85,7 +86,7 @@ class SiteSeoTests(unittest.TestCase):
         self.assertEqual(locations, sorted({seo.ORIGIN + seo.url_path(n) for n in seo.PAGES}))
         self.assertEqual(launch.keys() - preview.keys(), {"sitemap.xml", "_redirects"})
         self.assertEqual({n for n in preview if preview[n] != launch[n]},
-                         seo.PAGES.keys() | {"_headers", "robots.txt"})
+                         seo.PAGES | {"_headers", "robots.txt"})
         self.assertIn(f"Sitemap: {seo.ORIGIN}/sitemap.xml".encode(), launch["robots.txt"])
         for path in ("docs/guides/unreviewed.html", "storybook/index.html", "storybook/iframe.html",
                      "docs/api/reference/classes/Engine.html", "404.html", "react/basic/index.html",
@@ -97,7 +98,11 @@ class SiteSeoTests(unittest.TestCase):
         self.assertIn(b'<link rel="canonical" href="' + url + b'">', launch[name])
         self.assertIn(b'<meta property="og:url" content="' + url + b'">', launch[name])
         self.assertEqual(launch[name].count(b'<meta name="description"'), 1)
-        self.assertIn(b'<title>Build a Network Graph in React | GraphSpotlight</title>', launch[name])
+        self.assertIn(f'<title>{name} &amp; more</title>'.encode(), launch[name])
+        self.assertIn(f'<meta name="description" content="About {name} &amp; more">'.encode(), launch[name])
+        self.assertEqual(launch[name].count(b'<title>'), 1)
+        self.assertIn(b'"@type": "BreadcrumbList"', launch[name])
+        self.assertIn(b'"@type": "WebSite"', launch["index.html"])
         self.assertIn(b'https://graphspotlight.dev/social/dependency-explorer.png', launch[name])
         self.assertIn(b'<meta name="twitter:card" content="summary_large_image">', launch[name])
         self.assertIn(b'<meta property="og:image:width" content="2400">', launch[name])
@@ -114,29 +119,10 @@ class SiteSeoTests(unittest.TestCase):
         slug = post.split("/")[1]
         self.assertIn(f"{seo.ORIGIN}/blog/social/{slug}-0123abcd.png".encode(), launch[post])
         self.assertIn(b'<meta property="og:type" content="article">', launch[post])
-        self.assertIsNone(seo.robots_header("/" + post.removesuffix("index.html"), "launch", 200))
-        self.assertIsNotNone(seo.robots_header("/blog/demos/stable-update/", "launch", 200))
-        for route, header in (("/blog/missing", None), ("/docs/migrations/missing", None),
-                              ("/blog/demos/missing", "noindex, nofollow"), ("/docs/missing", "noindex, nofollow")):
-            self.assertEqual(seo.robots_header(route, "launch", 404), header)
         with self.assertRaisesRegex(ValueError, "Unexpected card"):
             seo.enable_launch({**preview, post: preview[post].replace(b"/blog/social/", b"/social/")})
-        for change in (lambda d: d.replace(b'name="description"', b'name="other"'),
-                       lambda d: d.replace(b"Old title", b"")):
-            with self.assertRaisesRegex(ValueError, "Missing title or description|Expected one"):
-                seo.page_meta(change(preview[post]))
-
-    def test_folder_rules_need_every_page_approved(self):
-        preview, _ = self.package("launch")
-        page = preview["docs/migrations/index.html"]
-        for extra in ("docs/migrations/new.html", "blog/new/index.html"):
-            with self.subTest(extra=extra), self.assertRaisesRegex(ValueError, "Unreviewed"):
-                seo.enable_launch({**preview, extra: page})
-        self.assertLessEqual(seo.ALPHA_PAGES.keys(), seo.PAGES.keys())
-
-    def test_header_rules_fit_the_host_limit(self):
-        lines = seo.launch_controls()["_headers"].decode().splitlines()
-        self.assertLessEqual(sum(line.startswith("/") for line in lines), 100)
+        with self.assertRaisesRegex(ValueError, "Unreviewed blog"):
+            seo.enable_launch({**preview, "blog/new/index.html": preview[post]})
 
     def test_alpha_head_copy_keeps_preview_controls_and_launch_routes(self):
         files = self.release.files
@@ -151,8 +137,6 @@ class SiteSeoTests(unittest.TestCase):
         seo.verify_policy(launch, "launch")
         self.assertEqual(launch["_headers"], seo.launch_controls()["_headers"])
         self.assertEqual(launch["sitemap.xml"], seo.launch_controls()["sitemap.xml"])
-        self.assertIn(b"Install GraphSpotlight 0.1.0-alpha.2", launch[onboarding])
-        self.assertIn(b"All 23 SDK packages are available at 0.1.0-alpha.2", launch[compact.STATUS])
         self.assertIn(seo.ROBOTS, files[onboarding])
 
     def test_launch_fails_closed_for_unreviewed_mode_and_tampered_controls(self):
@@ -171,6 +155,31 @@ class SiteSeoTests(unittest.TestCase):
             seo.verify_policy({n: d for n, d in files.items() if n != "docs/index.html"}, "launch")
         with self.assertRaisesRegex(ValueError, "shadows"):
             seo.verify_policy({**files, "docs.html": b"shadow"}, "launch")
-        self.assertEqual(seo.robots_header("/docs/?q=graph", "launch", 200), None)
-        self.assertEqual(seo.robots_header("/storybook/?path=/story/x", "launch", 200), "noindex, nofollow")
-        self.assertEqual(seo.robots_header("/docs/", "preview", 200), "noindex, nofollow")
+
+    def test_launch_needs_distinct_copy_for_every_search_page(self):
+        files, name = self.release.files, "docs/guides/large-graphs.html"
+        other = "docs/guides/layouts.html"
+        for text in (seo.SITE_DESCRIPTION, "", f"About {other} &amp; more"):
+            changed = files[name].replace(f"About {name} &amp; more".encode(), text.encode())
+            with self.subTest(text=text), self.assertRaisesRegex(ValueError, "description"):
+                seo.enable_launch({**files, name: changed})
+        untitled = files[name].replace(b"<title>", b"<b>").replace(b"</title>", b"</b>")
+        with self.assertRaisesRegex(ValueError, "page title"):
+            seo.enable_launch({**files, name: untitled})
+        self.assertNotIn("</script><b>", seo.structured_data(name, "</script><b>", seo.ORIGIN))
+
+    def test_headers_hold_previews_and_let_hashed_files_be_reused(self):
+        for route, header in (("/docs/?q=graph", None), ("/docs/assets/app.1.js", None),
+                              ("/blog/choosing-a-graph-layout/", None), ("/blog/demos/x/", "noindex, nofollow"),
+                              ("/react/npm-explorer/", None), ("/react/npm-explorer.html", None),
+                              ("/storybook/?path=/story/x", "noindex, nofollow"),
+                              ("/react/basic/", "noindex, nofollow")):
+            with self.subTest(route=route):
+                self.assertEqual(seo.robots_header(route, "launch"), header)
+                self.assertEqual(seo.robots_header(route, "preview"), "noindex, nofollow")
+                self.assertEqual(seo.cache_header(route, "preview"), "private, no-store")
+        self.assertEqual(seo.cache_header("/docs/assets/app.1.js", "launch"), seo.REUSE)
+        self.assertEqual(seo.cache_header("/docs/", "launch"), seo.REVALIDATE)
+        # Cloudflare ignores rules after the first 100.
+        rules = [line for line in seo.launch_headers().decode().splitlines() if line.startswith("/")]
+        self.assertLessEqual(len(rules), 100)

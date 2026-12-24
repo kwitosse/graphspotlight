@@ -31,9 +31,14 @@ drew without a GPU, because such timings say nothing about real devices.
 
 ## Results
 
-[Mac with Apple M5, 23 December 2026](results/2026-12-23-apple-m5.md) has the
-timings for GraphSpotlight `0.1.0-alpha.1`. Version `0.1.0-alpha.2` changed how
-large graphs are drawn and has not been timed with this kit yet.
+Timings from a Mac with Apple M5:
+[`0.1.0-alpha.2`, 24 December 2026](results/2026-12-24-apple-m5.md) and
+[`0.1.0-alpha.1`, 23 December 2026](results/2026-12-23-apple-m5.md).
+
+At up to 2,000 nodes GraphSpotlight shows its first image fastest. At 10,000
+nodes Sigma.js shows its first image fastest, and it pans and zooms faster than
+GraphSpotlight's default renderer. The optional WebGL renderer pans and
+zooms as smoothly as Sigma.js.
 
 Download size and keyboard support do not depend on the computer. These values
 are for `0.1.0-alpha.2`, React Flow 13.1.0, Cytoscape.js 3.35.1 and Sigma.js

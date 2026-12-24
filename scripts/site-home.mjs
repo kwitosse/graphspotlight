@@ -53,7 +53,7 @@ export async function writeHome(output) {
       .replace(heroPreload, '')
       .replace(
         /<title>[^<]*<\/title>/,
-        '<title>Examples | GraphSpotlight</title>'
+        '<title>Interactive Graph Visualization Examples | GraphSpotlight</title>'
       )
       .replace(
         /(<meta\s+name="description"\s+content=")[^"]*/,

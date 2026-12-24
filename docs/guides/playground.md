@@ -1,3 +1,8 @@
+---
+title: 'Graph Playground: Paste CSV, JSON or Mermaid'
+description: Paste text, CSV, JSON or a Mermaid flowchart and get a graph you can explore, restyle, share as a link and copy as code. No account needed.
+---
+
 # Try your data in the playground
 
 Paste your data and get a graph you can explore, restyle, share and turn into
