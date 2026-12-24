@@ -369,4 +369,13 @@ describe('node palette input', () => {
     fire('pointerup', { x: 300, y: 300 }, { pointerType: 'touch' }, item)
     expect(move()).toBe(true)
   })
+
+  it('adds nothing when the pointer is released on a palette over the graph', () => {
+    const { document, item, fire, added, cancelled } = palette()
+    document.elementFromPoint = () => item
+    fire('pointerdown', { x: 20, y: 20 }, {}, item)
+    fire('pointerup', { x: 20, y: 20 }, {}, item)
+    expect(added).toEqual([])
+    expect(cancelled).toEqual(['outside'])
+  })
 })

@@ -1099,7 +1099,13 @@ export function attachNodePalette<N = unknown, E = unknown>(
     const key = drag.key
     stop()
     const box = container.getBoundingClientRect()
+    // A palette can float over the graph. A node dropped there would be hidden.
+    const over = document.elementFromPoint?.(event.clientX, event.clientY)
+    const onPalette =
+      palette.contains(over ?? null) &&
+      !(palette.contains(container) && container.contains(over ?? null))
     const inside =
+      !onPalette &&
       event.clientX >= box.left &&
       event.clientX <= box.right &&
       event.clientY >= box.top &&
