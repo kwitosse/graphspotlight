@@ -16,6 +16,7 @@ export declare class Tool {
   run(options: Options): 'x' | null
 }
 export declare const gone: number
+export declare const props: { b: 1; a(x: 1): 1; a(x: 2): 2 }
 `
 
 function snapshots(declaration: string): Map<string, string> {
@@ -75,10 +76,11 @@ it('names added, removed and changed exports', () => {
   ])
 }, 30_000)
 
-it('ignores comments and the order of union members', () => {
+it('ignores comments and the order of union and object members', () => {
   const after = before
     .replace("'b' | 'a'", "'a' | 'b'")
     .replace("'x' | null", "null | 'x'")
+    .replace('b: 1; a(x: 1): 1; a(x: 2): 2', 'a(x: 1): 1; a(x: 2): 2; b: 1')
     .replace('/** Doc. */', '')
   expect(compareSnapshots(snapshots(before), snapshots(after))).toEqual([])
 }, 30_000)

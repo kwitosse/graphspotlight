@@ -62,11 +62,11 @@ const layoutWebGLPackageName = "@graphspotlight/layout-webgl";
 
 // packForceInput @internal @deprecated
 function packForceInput(snapshot: Pick<LayoutInput, 'edges' | 'nodes'>, options: ResolvedForceLayoutOptions): {
-    readonly state: Float32Array;
-    readonly offsets: Int32Array;
-    readonly neighbors: Float32Array;
-    readonly width: number;
-    readonly neighborRows: number;
     readonly edgeCount: number;
+    readonly neighborRows: number;
+    readonly neighbors: Float32Array;
+    readonly offsets: Int32Array;
+    readonly state: Float32Array;
+    readonly width: number;
 };
 ```

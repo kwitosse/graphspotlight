@@ -66,178 +66,178 @@ class GraphComponent {
     constructor();
     static ɵfac: i0.ɵɵFactoryDeclaration<GraphComponent, never>;
     static ɵcmp: i0.ɵɵComponentDeclaration<GraphComponent, "graphspotlight-graph", never, {
-        "graph": {
-            "alias": "graph";
-            "required": true;
+        "ariaLabel": {
+            "alias": "ariaLabel";
             "isSignal": true;
-        };
-        "graphUpdatePolicy": {
-            "alias": "graphUpdatePolicy";
             "required": false;
-            "isSignal": true;
-        };
-        "layout": {
-            "alias": "layout";
-            "required": false;
-            "isSignal": true;
-        };
-        "createLayout": {
-            "alias": "createLayout";
-            "required": false;
-            "isSignal": true;
-        };
-        "fitToViewOnLayout": {
-            "alias": "fitToViewOnLayout";
-            "required": false;
-            "isSignal": true;
-        };
-        "theme": {
-            "alias": "theme";
-            "required": false;
-            "isSignal": true;
-        };
-        "interactionStyles": {
-            "alias": "interactionStyles";
-            "required": false;
-            "isSignal": true;
-        };
-        "interactionStyleMode": {
-            "alias": "interactionStyleMode";
-            "required": false;
-            "isSignal": true;
-        };
-        "highlight": {
-            "alias": "highlight";
-            "required": false;
-            "isSignal": true;
-        };
-        "selection": {
-            "alias": "selection";
-            "required": false;
-            "isSignal": true;
-        };
-        "defaultSelection": {
-            "alias": "defaultSelection";
-            "required": false;
-            "isSignal": true;
-        };
-        "viewport": {
-            "alias": "viewport";
-            "required": false;
-            "isSignal": true;
-        };
-        "defaultViewport": {
-            "alias": "defaultViewport";
-            "required": false;
-            "isSignal": true;
-        };
-        "rendererFactory": {
-            "alias": "rendererFactory";
-            "required": false;
-            "isSignal": true;
-        };
-        "styleRules": {
-            "alias": "styleRules";
-            "required": false;
-            "isSignal": true;
-        };
-        "edgeAnchors": {
-            "alias": "edgeAnchors";
-            "required": false;
-            "isSignal": true;
-        };
-        "viewFilters": {
-            "alias": "viewFilters";
-            "required": false;
-            "isSignal": true;
-        };
-        "groups": {
-            "alias": "groups";
-            "required": false;
-            "isSignal": true;
-        };
-        "collapsedGroupIds": {
-            "alias": "collapsedGroupIds";
-            "required": false;
-            "isSignal": true;
-        };
-        "defaultCollapsedGroupIds": {
-            "alias": "defaultCollapsedGroupIds";
-            "required": false;
-            "isSignal": true;
-        };
-        "groupBackground": {
-            "alias": "groupBackground";
-            "required": false;
-            "isSignal": true;
-        };
-        "collapsible": {
-            "alias": "collapsible";
-            "required": false;
-            "isSignal": true;
-        };
-        "collapsedNodeIds": {
-            "alias": "collapsedNodeIds";
-            "required": false;
-            "isSignal": true;
-        };
-        "defaultCollapsedNodeIds": {
-            "alias": "defaultCollapsedNodeIds";
-            "required": false;
-            "isSignal": true;
         };
         "collapseControls": {
             "alias": "collapseControls";
-            "required": false;
             "isSignal": true;
+            "required": false;
         };
-        "interactive": {
-            "alias": "interactive";
-            "required": false;
+        "collapsedGroupIds": {
+            "alias": "collapsedGroupIds";
             "isSignal": true;
+            "required": false;
+        };
+        "collapsedNodeIds": {
+            "alias": "collapsedNodeIds";
+            "isSignal": true;
+            "required": false;
+        };
+        "collapsible": {
+            "alias": "collapsible";
+            "isSignal": true;
+            "required": false;
+        };
+        "createLayout": {
+            "alias": "createLayout";
+            "isSignal": true;
+            "required": false;
         };
         "cursorFeedback": {
             "alias": "cursorFeedback";
-            "required": false;
             "isSignal": true;
+            "required": false;
+        };
+        "defaultCollapsedGroupIds": {
+            "alias": "defaultCollapsedGroupIds";
+            "isSignal": true;
+            "required": false;
+        };
+        "defaultCollapsedNodeIds": {
+            "alias": "defaultCollapsedNodeIds";
+            "isSignal": true;
+            "required": false;
+        };
+        "defaultSelection": {
+            "alias": "defaultSelection";
+            "isSignal": true;
+            "required": false;
+        };
+        "defaultViewport": {
+            "alias": "defaultViewport";
+            "isSignal": true;
+            "required": false;
+        };
+        "edgeAnchors": {
+            "alias": "edgeAnchors";
+            "isSignal": true;
+            "required": false;
+        };
+        "fitToViewOnLayout": {
+            "alias": "fitToViewOnLayout";
+            "isSignal": true;
+            "required": false;
+        };
+        "graph": {
+            "alias": "graph";
+            "isSignal": true;
+            "required": true;
+        };
+        "graphUpdatePolicy": {
+            "alias": "graphUpdatePolicy";
+            "isSignal": true;
+            "required": false;
+        };
+        "groupBackground": {
+            "alias": "groupBackground";
+            "isSignal": true;
+            "required": false;
+        };
+        "groups": {
+            "alias": "groups";
+            "isSignal": true;
+            "required": false;
+        };
+        "highlight": {
+            "alias": "highlight";
+            "isSignal": true;
+            "required": false;
         };
         "highlightNeighbors": {
             "alias": "highlightNeighbors";
-            "required": false;
             "isSignal": true;
+            "required": false;
         };
-        "tooltip": {
-            "alias": "tooltip";
-            "required": false;
+        "interactionStyleMode": {
+            "alias": "interactionStyleMode";
             "isSignal": true;
+            "required": false;
         };
-        "ariaLabel": {
-            "alias": "ariaLabel";
-            "required": false;
+        "interactionStyles": {
+            "alias": "interactionStyles";
             "isSignal": true;
+            "required": false;
+        };
+        "interactive": {
+            "alias": "interactive";
+            "isSignal": true;
+            "required": false;
         };
         "itemList": {
             "alias": "itemList";
-            "required": false;
             "isSignal": true;
+            "required": false;
+        };
+        "layout": {
+            "alias": "layout";
+            "isSignal": true;
+            "required": false;
+        };
+        "rendererFactory": {
+            "alias": "rendererFactory";
+            "isSignal": true;
+            "required": false;
+        };
+        "selection": {
+            "alias": "selection";
+            "isSignal": true;
+            "required": false;
+        };
+        "styleRules": {
+            "alias": "styleRules";
+            "isSignal": true;
+            "required": false;
+        };
+        "theme": {
+            "alias": "theme";
+            "isSignal": true;
+            "required": false;
+        };
+        "tooltip": {
+            "alias": "tooltip";
+            "isSignal": true;
+            "required": false;
+        };
+        "viewFilters": {
+            "alias": "viewFilters";
+            "isSignal": true;
+            "required": false;
+        };
+        "viewport": {
+            "alias": "viewport";
+            "isSignal": true;
+            "required": false;
         };
     }, {
-        "ready": "ready";
-        "graphEvent": "graphEvent";
-        "nodeClick": "nodeClick";
-        "nodeDoubleClick": "nodeDoubleClick";
-        "edgeClick": "edgeClick";
         "canvasClick": "canvasClick";
-        "hoverChange": "hoverChange";
-        "nodeDragStart": "nodeDragStart";
-        "nodeDrag": "nodeDrag";
-        "nodeDragEnd": "nodeDragEnd";
-        "contextMenu": "contextMenu";
-        "selectionChange": "selectionChange";
         "collapsedGroupIdsChange": "collapsedGroupIdsChange";
         "collapsedNodeIdsChange": "collapsedNodeIdsChange";
-        "viewportChange": "viewportChange";
+        "contextMenu": "contextMenu";
+        "edgeClick": "edgeClick";
         "error": "error";
+        "graphEvent": "graphEvent";
+        "hoverChange": "hoverChange";
+        "nodeClick": "nodeClick";
+        "nodeDoubleClick": "nodeDoubleClick";
+        "nodeDrag": "nodeDrag";
+        "nodeDragEnd": "nodeDragEnd";
+        "nodeDragStart": "nodeDragStart";
+        "ready": "ready";
+        "selectionChange": "selectionChange";
+        "viewportChange": "viewportChange";
     }, never, [
         "*"
     ], true, never>;
@@ -260,40 +260,40 @@ class GraphControlsComponent {
     constructor();
     static ɵfac: i0.ɵɵFactoryDeclaration<GraphControlsComponent, never>;
     static ɵcmp: i0.ɵɵComponentDeclaration<GraphControlsComponent, "graphspotlight-controls", never, {
-        "position": {
-            "alias": "position";
-            "required": false;
-            "isSignal": true;
-        };
         "engine": {
             "alias": "engine";
-            "required": false;
             "isSignal": true;
-        };
-        "orientation": {
-            "alias": "orientation";
             "required": false;
-            "isSignal": true;
-        };
-        "showZoom": {
-            "alias": "showZoom";
-            "required": false;
-            "isSignal": true;
-        };
-        "showFitToView": {
-            "alias": "showFitToView";
-            "required": false;
-            "isSignal": true;
         };
         "fitOptions": {
             "alias": "fitOptions";
-            "required": false;
             "isSignal": true;
+            "required": false;
         };
         "labels": {
             "alias": "labels";
-            "required": false;
             "isSignal": true;
+            "required": false;
+        };
+        "orientation": {
+            "alias": "orientation";
+            "isSignal": true;
+            "required": false;
+        };
+        "position": {
+            "alias": "position";
+            "isSignal": true;
+            "required": false;
+        };
+        "showFitToView": {
+            "alias": "showFitToView";
+            "isSignal": true;
+            "required": false;
+        };
+        "showZoom": {
+            "alias": "showZoom";
+            "isSignal": true;
+            "required": false;
         };
     }, {}, never, [
         "*"
@@ -317,35 +317,35 @@ class GraphMinimapComponent {
     constructor();
     static ɵfac: i0.ɵɵFactoryDeclaration<GraphMinimapComponent, never>;
     static ɵcmp: i0.ɵɵComponentDeclaration<GraphMinimapComponent, "graphspotlight-minimap", never, {
-        "position": {
-            "alias": "position";
-            "required": false;
+        "appearance": {
+            "alias": "appearance";
             "isSignal": true;
+            "required": false;
         };
         "engine": {
             "alias": "engine";
-            "required": false;
             "isSignal": true;
-        };
-        "width": {
-            "alias": "width";
             "required": false;
-            "isSignal": true;
         };
         "height": {
             "alias": "height";
-            "required": false;
             "isSignal": true;
+            "required": false;
         };
         "label": {
             "alias": "label";
-            "required": false;
             "isSignal": true;
+            "required": false;
         };
-        "appearance": {
-            "alias": "appearance";
-            "required": false;
+        "position": {
+            "alias": "position";
             "isSignal": true;
+            "required": false;
+        };
+        "width": {
+            "alias": "width";
+            "isSignal": true;
+            "required": false;
         };
     }, {}, never, never, true, never>;
 }
@@ -385,8 +385,8 @@ class GraphPanelComponent {
     static ɵcmp: i0.ɵɵComponentDeclaration<GraphPanelComponent, "graphspotlight-panel", never, {
         "position": {
             "alias": "position";
-            "required": false;
             "isSignal": true;
+            "required": false;
         };
     }, {}, never, [
         "*"

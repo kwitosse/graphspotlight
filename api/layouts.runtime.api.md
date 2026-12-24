@@ -9,14 +9,14 @@ Entry point: @internal
 ```ts
 // DEFAULT_LOCAL_INSERTION_LIMITS
 const DEFAULT_LOCAL_INSERTION_LIMITS: Readonly<{
-    readonly nodes: 2000;
+    readonly candidates: 1024;
+    readonly candidatesPerComponent: 129;
+    readonly components: 256;
     readonly edges: 6000;
     readonly movableNodes: 256;
-    readonly components: 256;
-    readonly candidatesPerComponent: 129;
-    readonly candidates: 1024;
-    readonly repairRounds: 8;
+    readonly nodes: 2000;
     readonly pairChecks: 100000;
+    readonly repairRounds: 8;
     readonly stationaryPairChecks: 4096;
 }>;
 

@@ -44,12 +44,12 @@ interface ConnectionRules<NodeData = unknown, EdgeData = unknown> {
 
 // ConnectionValidation @experimental
 type ConnectionValidation<NodeData = unknown, EdgeData = unknown> = {
+    readonly candidate: ConnectionCandidate<NodeData, EdgeData>;
+    readonly ok: true;
+} | {
+    readonly message: string;
     readonly ok: false;
     readonly reason: ConnectionRejectionReason;
-    readonly message: string;
-} | {
-    readonly ok: true;
-    readonly candidate: ConnectionCandidate<NodeData, EdgeData>;
 };
 
 // ConnectionValidator @experimental
@@ -62,12 +62,12 @@ interface CopySubgraphOptions {
 
 // CopySubgraphResult @experimental
 type CopySubgraphResult<N, E> = {
+    readonly clipboard: SubgraphClipboard<N, E>;
+    readonly ok: true;
+} | {
+    readonly message: string;
     readonly ok: false;
     readonly reason: 'empty' | 'external-edges' | 'missing-node';
-    readonly message: string;
-} | {
-    readonly ok: true;
-    readonly clipboard: SubgraphClipboard<N, E>;
 };
 
 // CreateEdgeRequest @experimental
@@ -106,8 +106,8 @@ type DiagramToolKind = 'bend-add' | 'bend-move' | 'bend-remove' | 'label' | 'res
 interface DiagramToolsController<N = unknown, E = unknown> extends GraphExtension<N, E> {
     getHandles(): readonly DiagramToolHandle[];
     resizeRectangle(id: GraphId, size: {
-        width: number;
         height: number;
+        width: number;
     }, corner?: ResizeCorner): boolean;
     editLabel(itemType: 'edge' | 'node', id: GraphId): boolean;
     cancel(): boolean;
@@ -121,9 +121,9 @@ interface DiagramToolsOptions<N = unknown, E = unknown> {
     readonly ports?: PortModel<N>;
     readonly history?: EditHistory<N, E>;
     readonly tools?: {
-        readonly resize?: boolean;
         readonly bends?: boolean;
         readonly labels?: boolean;
+        readonly resize?: boolean;
     };
     readonly rectangles?: Omit<RectangleResizeOptions, 'aspectRatio'>;
     readonly minRadius?: number;
@@ -155,12 +155,12 @@ interface EdgeConnectionSession<N = unknown, E = unknown> {
 
 // EdgeConnectionStart @experimental
 type EdgeConnectionStart = {
-    readonly kind: 'create';
-    readonly from: ConnectionEndpoint;
-} | {
-    readonly kind: 'reconnect';
     readonly edgeId: GraphId;
     readonly end: EdgeEnd;
+    readonly kind: 'reconnect';
+} | {
+    readonly from: ConnectionEndpoint;
+    readonly kind: 'create';
 };
 
 // EdgeEditCancelEvent @experimental
@@ -173,9 +173,9 @@ interface EdgeEditCancelEvent {
 
 // EdgeEditCommitResult @experimental
 type EdgeEditCommitResult = {
+    readonly message: string;
     readonly ok: false;
     readonly reason: 'stale';
-    readonly message: string;
 } | {
     readonly ok: true;
     readonly result: GraphBatchMutationResult;
@@ -199,9 +199,9 @@ interface EdgeEditPlan<NodeData = unknown, EdgeData = unknown> {
 
 // EdgeEditPlanResult @experimental
 type EdgeEditPlanResult<NodeData = unknown, EdgeData = unknown> = {
+    readonly message: string;
     readonly ok: false;
     readonly reason: ConnectionRejectionReason;
-    readonly message: string;
 } | {
     readonly ok: true;
     readonly plan: EdgeEditPlan<NodeData, EdgeData>;
@@ -259,10 +259,10 @@ interface EdgeEditingOptions<N = unknown, E = unknown> extends Omit<ConnectionRu
     readonly id?: string;
     readonly ports?: PortModel<N>;
     readonly gestures?: {
-        readonly reconnect?: boolean;
         readonly create?: boolean;
         readonly createFromNode?: ((node: GraphNode<N>, event: PointerEvent) => boolean) | boolean;
         readonly delete?: boolean;
+        readonly reconnect?: boolean;
     };
     readonly installAnchors?: boolean;
     readonly showPorts?: boolean;
@@ -287,12 +287,12 @@ interface EdgeEditingOptions<N = unknown, E = unknown> extends Omit<ConnectionRu
 
 // EdgeEditingState @experimental
 type EdgeEditingState = {
-    readonly status: 'confirming' | 'dragging';
-    readonly gesture: EdgeEditingGesture;
     readonly edgeId?: GraphId;
     readonly end: EdgeEnd;
     readonly fixed: ConnectionEndpoint;
+    readonly gesture: EdgeEditingGesture;
     readonly pointer: ScreenPoint;
+    readonly status: 'confirming' | 'dragging';
     readonly target: ConnectionEndpoint | null;
     readonly validation: ConnectionValidation | null;
 } | {
@@ -364,13 +364,13 @@ interface EditHistoryOptions {
 
 // EditHistoryResult @experimental
 type EditHistoryResult = {
+    readonly label: string;
+    readonly ok: true;
+    readonly result: GraphBatchMutationResult;
+} | {
+    readonly message: string;
     readonly ok: false;
     readonly reason: 'busy' | 'conflict' | 'empty';
-    readonly message: string;
-} | {
-    readonly ok: true;
-    readonly label: string;
-    readonly result: GraphBatchMutationResult;
 };
 
 // EditHistoryState @experimental
@@ -437,23 +437,23 @@ interface NodeArrangementPlan {
     readonly guide: {
         readonly axis: 'x' | 'y';
     } & ({
-        readonly kind: 'align';
         readonly coordinate: number;
+        readonly kind: 'align';
     } | {
-        readonly kind: 'distribute';
         readonly gap: number;
+        readonly kind: 'distribute';
     });
 }
 
 // NodeArrangementRequest @experimental
 type NodeArrangementRequest = {
-    readonly nodeIds: readonly GraphId[];
-    readonly fixedNodeIds?: readonly GraphId[];
     readonly axis: 'x' | 'y';
+    readonly fixedNodeIds?: readonly GraphId[];
+    readonly nodeIds: readonly GraphId[];
 } & ({
-    readonly kind: 'align';
-    readonly anchorId: GraphId;
     readonly align: 'center' | 'start';
+    readonly anchorId: GraphId;
+    readonly kind: 'align';
 } | {
     readonly kind: 'distribute';
 });
@@ -624,9 +624,9 @@ function createPortModel<NodeData = unknown>(options?: PortModelOptions<NodeData
 
 // nodeHalfExtent @experimental
 function nodeHalfExtent(node: RenderNode): {
+    rectangular: boolean;
     x: number;
     y: number;
-    rectangular: boolean;
 };
 
 // parseSubgraphClipboard @experimental

@@ -95,8 +95,8 @@ interface EdgeTooltipEvent<EdgeData = unknown> extends TooltipEventBase {
 interface ExplorationHost<NodeData = unknown, EdgeData = unknown> {
     snapshot(): GraphSnapshot<NodeData, EdgeData>;
     getViewState(): {
-        readonly status: 'current';
         readonly snapshot: GraphSnapshot<NodeData, EdgeData>;
+        readonly status: 'current';
     } | {
         readonly status: 'stale';
     };
@@ -135,11 +135,11 @@ interface FitNodeInput {
 
 // FocusTarget
 type FocusTarget = {
-    readonly type: 'edge';
     readonly edgeId: GraphId;
+    readonly type: 'edge';
 } | {
-    readonly type: 'node';
     readonly nodeId: GraphId;
+    readonly type: 'node';
 } | null;
 
 // GraphAnnotationEditorOptions
@@ -247,18 +247,18 @@ interface GraphInputController {
     pointerUp(input: GraphPointerInput): boolean;
     pointerCancel(pointerId?: number, reason?: 'graph-updated' | 'lost-pointer-capture' | 'pointer-cancel'): void;
     deferGraphUpdate(changed: {
-        readonly node: (id: GraphId) => boolean;
         readonly edge: (id: GraphId) => boolean;
-        readonly nodeRemoved?: (id: GraphId) => boolean;
         readonly edgeRemoved?: (id: GraphId) => boolean;
+        readonly node: (id: GraphId) => boolean;
+        readonly nodeRemoved?: (id: GraphId) => boolean;
     }): readonly GraphId[] | null;
     cancelGesture(reason?: string): boolean;
     pointerLeave(): void;
     wheel(point: Readonly<Point>, deltaY: number, pinch?: boolean, units?: {
-        readonly mode: number;
-        readonly pageHeight: number;
         readonly deltaX?: number;
         readonly metaKey?: boolean;
+        readonly mode: number;
+        readonly pageHeight: number;
     }): boolean;
     doubleClick(point: Readonly<Point>, shift?: boolean, nativeEvent?: MouseEvent): boolean;
     dispose(options?: {
@@ -272,8 +272,8 @@ interface GraphInputControllerOptions<N = unknown, E = unknown> {
     readonly onCapture?: (pointerId: number, captured: boolean) => void;
     readonly onClick?: (pick: PickResult<N, E> | null, input: GraphPointerInput) => void;
     readonly onSelectionChange?: (selection: {
-        readonly selectedNodeIds: readonly GraphId[];
         readonly selectedEdgeIds: readonly GraphId[];
+        readonly selectedNodeIds: readonly GraphId[];
     }, proposal?: GraphRegionProposal) => void;
     readonly selectionControlled?: (() => boolean) | boolean;
     readonly onRegionChange?: (event: GraphRegionEvent) => void;
@@ -416,8 +416,8 @@ interface GraphItemListHandle<NodeData = unknown, EdgeData = unknown> {
 // GraphItemListHost
 type GraphItemListHost<NodeData = unknown, EdgeData = unknown> = GraphInputHost<NodeData, EdgeData> & ExplorationHost<NodeData, EdgeData> & {
     onAnyLifecycle(handler: (event: {
-        readonly type: string;
         readonly reasons?: readonly string[];
+        readonly type: string;
     }) => void): () => void;
 };
 
@@ -436,13 +436,13 @@ type GraphKeyboardCommand = 'clearFocus' | 'clearHighlight' | 'clearSelection' |
 
 // GraphListItem
 type GraphListItem<NodeData = unknown, EdgeData = unknown> = {
-    readonly type: 'edge';
     readonly edge: GraphEdge<EdgeData>;
     readonly source: GraphNode<NodeData> | undefined;
     readonly target: GraphNode<NodeData> | undefined;
+    readonly type: 'edge';
 } | {
-    readonly type: 'node';
     readonly node: GraphNode<NodeData>;
+    readonly type: 'node';
 };
 
 // GraphNodeClickEvent
@@ -638,13 +638,13 @@ interface HoverStateUpdate {
 
 // HoverTarget
 type HoverTarget = {
-    readonly type: 'edge';
     readonly edgeId: GraphId;
     readonly label?: LabelHit;
+    readonly type: 'edge';
 } | {
-    readonly type: 'node';
-    readonly nodeId: GraphId;
     readonly label?: LabelHit;
+    readonly nodeId: GraphId;
+    readonly type: 'node';
 } | null;
 
 // KeyboardInput
@@ -921,11 +921,11 @@ interface SelectionStateUpdate {
 
 // SelectionTarget
 type SelectionTarget = {
-    readonly type: 'edge';
     readonly edgeId: GraphId;
+    readonly type: 'edge';
 } | {
-    readonly type: 'node';
     readonly nodeId: GraphId;
+    readonly type: 'node';
 };
 
 // TooltipEventBase
@@ -975,10 +975,10 @@ function attachGraphAnnotationEditor(container: HTMLElement, registry: GraphAnno
 
 // attachGraphCompanion
 function attachGraphCompanion(container: HTMLElement, controller: GraphExploration, options?: {
-    readonly label?: string;
-    readonly searchLabel?: string;
-    readonly pageSize?: number;
     readonly compact?: boolean;
+    readonly label?: string;
+    readonly pageSize?: number;
+    readonly searchLabel?: string;
 }): () => void;
 
 // attachGraphInput

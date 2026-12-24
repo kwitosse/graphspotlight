@@ -13,15 +13,15 @@ interface SceneExtentItem {
     readonly halfWidth: number;
     readonly halfHeight: number;
     readonly labelBelow?: {
-        readonly width: number;
         readonly height: number;
+        readonly width: number;
     };
 }
 
 // createEdgeAutoPan @hidden
 function createEdgeAutoPan(getViewport: () => ViewportState, apply: (viewport: ViewportState) => boolean): {
-    update(point: Readonly<Point>, options: EdgeAutoPanOptions | false): void;
     stop(): void;
+    update(point: Readonly<Point>, options: EdgeAutoPanOptions | false): void;
 };
 
 // createWorldStrokeScaler @hidden

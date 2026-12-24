@@ -70,53 +70,53 @@ interface GraphBatchMutationResult extends GraphMutationResult {
 
 // GraphBatchOperation
 type GraphBatchOperation<NodeData = unknown, EdgeData = unknown> = {
-    readonly type: 'add-edge';
-    readonly edge: RawEdge<EdgeData>;
-} | {
-    readonly type: 'add-node';
-    readonly node: RawNode<NodeData>;
-} | {
-    readonly type: 'remove-edge';
-    readonly id: GraphId;
-} | {
-    readonly type: 'remove-node';
-    readonly id: GraphId;
-} | {
-    readonly type: 'update-edge-attributes';
-    readonly id: GraphId;
     readonly attributes: GraphAttributes;
-    readonly mode?: AttributeUpdateMode;
-} | {
-    readonly type: 'update-edge-data';
     readonly id: GraphId;
-    readonly data: EdgeData;
+    readonly mode?: AttributeUpdateMode;
+    readonly type: 'update-edge-attributes';
 } | {
-    readonly type: 'update-edge-endpoints';
+    readonly attributes: GraphAttributes;
+    readonly id: GraphId;
+    readonly mode?: AttributeUpdateMode;
+    readonly type: 'update-node-attributes';
+} | {
+    readonly data: EdgeData;
+    readonly id: GraphId;
+    readonly type: 'update-edge-data';
+} | {
+    readonly data: NodeData;
+    readonly id: GraphId;
+    readonly type: 'update-node-data';
+} | {
+    readonly directed?: boolean;
     readonly id: GraphId;
     readonly source: GraphId;
     readonly target: GraphId;
-    readonly directed?: boolean;
+    readonly type: 'update-edge-endpoints';
 } | {
+    readonly edge: RawEdge<EdgeData>;
+    readonly type: 'add-edge';
+} | {
+    readonly id: GraphId;
+    readonly label: string | undefined;
     readonly type: 'update-edge-label';
+} | {
     readonly id: GraphId;
     readonly label: string | undefined;
-} | {
-    readonly type: 'update-node-attributes';
-    readonly id: GraphId;
-    readonly attributes: GraphAttributes;
-    readonly mode?: AttributeUpdateMode;
-} | {
-    readonly type: 'update-node-data';
-    readonly id: GraphId;
-    readonly data: NodeData;
-} | {
     readonly type: 'update-node-label';
-    readonly id: GraphId;
-    readonly label: string | undefined;
 } | {
-    readonly type: 'update-node-position';
     readonly id: GraphId;
     readonly position: Point | null;
+    readonly type: 'update-node-position';
+} | {
+    readonly id: GraphId;
+    readonly type: 'remove-edge';
+} | {
+    readonly id: GraphId;
+    readonly type: 'remove-node';
+} | {
+    readonly node: RawNode<NodeData>;
+    readonly type: 'add-node';
 };
 
 // GraphBatchOptions
@@ -618,8 +618,8 @@ function createRawGraphFromRecords<NodeRecord, EdgeRecord = never, NodeData = No
 
 // getSourceNodeSize
 function getSourceNodeSize(attributes: Readonly<GraphAttributes>): {
-    readonly width: number;
     readonly height: number;
+    readonly width: number;
 } | undefined;
 
 // parseRawGraphJson

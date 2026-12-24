@@ -62,16 +62,16 @@ class ElkLayout<NodeData = unknown, EdgeData = unknown> implements GraphLayout<N
     readonly name = "elk-layered";
     readonly capabilities: Readonly<{
         abortSignal: true;
-        nodeGeometry: "optional";
         edgeRoutes: true;
         labelPlacements: false;
+        nodeGeometry: "optional";
     }>;
     readonly options: ResolvedElkLayoutOptions;
     constructor(options: ElkLayoutOptions);
     run(snapshot: LayoutInput<NodeData, EdgeData>, context?: LayoutRunContext): Promise<LayoutResult>;
     createElkGraph(snapshot: LayoutInput<NodeData, EdgeData>, boxes: readonly {
-        readonly width: number;
         readonly height: number;
+        readonly width: number;
     }[]): ElkJsonNode;
 }
 

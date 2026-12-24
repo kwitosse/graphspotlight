@@ -202,9 +202,9 @@ interface GraphControlsOptions {
 
 // GraphDiagnosticReport
 type GraphDiagnosticReport = {
-    readonly status: 'available';
-    readonly state: string;
     readonly counts: Readonly<Record<string, number>>;
+    readonly state: string;
+    readonly status: 'available';
 } | {
     readonly status: 'error' | 'malformed' | 'unavailable' | 'unsupported';
 };
@@ -294,11 +294,11 @@ class GraphEngine<NodeData = unknown, EdgeData = unknown> implements GraphEventT
     getDiagnostics(options?: GraphDiagnosticsReadOptions): GraphEngineDiagnostics;
     setViewFilters(filters: readonly GraphViewFilter<NodeData, EdgeData>[]): GraphViewRefreshResult<NodeData, EdgeData>;
     getViewConfiguration(): {
+        readonly edgeAggregation: GraphViewEdgeAggregation<NodeData, EdgeData> | undefined;
         readonly filters: readonly GraphViewFilter<NodeData, EdgeData>[];
         readonly grouping: GraphViewGrouping | undefined;
-        readonly projection: GraphViewProjection | undefined;
-        readonly edgeAggregation: GraphViewEdgeAggregation<NodeData, EdgeData> | undefined;
         readonly groupingRevision: number;
+        readonly projection: GraphViewProjection | undefined;
         readonly syntheticPositions: readonly NodePositionUpdate[];
     };
     setViewConfiguration(filters: readonly GraphViewFilter<NodeData, EdgeData>[], grouping: GraphViewGrouping | undefined, projection?: GraphViewProjection | null, edgeAggregation?: GraphViewEdgeAggregation<NodeData, EdgeData> | null): GraphViewRefreshResult<NodeData, EdgeData>;
@@ -383,30 +383,30 @@ interface GraphEngineDestroyedEvent {
 // GraphEngineDiagnostics
 interface GraphEngineDiagnostics {
     readonly source: Readonly<{
-        version: number;
-        nodeCount: number;
         edgeCount: number;
+        nodeCount: number;
+        version: number;
     }> | null;
     readonly view: Readonly<{
-        status: 'current' | 'stale';
-        sourceVersion: number;
-        viewVersion: number | null;
-        nodeCount: number;
         edgeCount: number;
+        nodeCount: number;
+        sourceVersion: number;
+        status: 'current' | 'stale';
+        viewVersion: number | null;
     }> | null;
     readonly runtime: Readonly<{
-        mounted: boolean;
-        destroyed: boolean;
-        rendering: boolean;
-        renderPending: boolean;
         activeLayouts: number;
         animation: boolean;
-        simulation: GraphSimulationStatus | null;
+        destroyed: boolean;
         motionOwners: number;
+        mounted: boolean;
+        renderPending: boolean;
+        rendering: boolean;
+        simulation: GraphSimulationStatus | null;
     }>;
     readonly extensions: Readonly<{
-        installed: number;
         enabled: number;
+        installed: number;
     }>;
     readonly renderer: GraphRendererDiagnostics;
 }
@@ -581,22 +581,22 @@ interface GraphEngineScopedLayoutOptions extends GraphEngineLayoutOptions {
 
 // GraphEngineSimulationEvent
 type GraphEngineSimulationEvent = {
-    readonly type: 'simulation:progress';
-    readonly runId: number;
-    readonly simulationName: string;
-    readonly snapshotVersion: number;
     readonly progress: GraphSimulationProgress;
-} | {
-    readonly type: 'simulation:started';
     readonly runId: number;
     readonly simulationName: string;
     readonly snapshotVersion: number;
+    readonly type: 'simulation:progress';
 } | {
-    readonly type: 'simulation:terminal';
-    readonly runId: number;
-    readonly simulationName: string;
-    readonly snapshotVersion: number;
     readonly result: GraphSimulationResult;
+    readonly runId: number;
+    readonly simulationName: string;
+    readonly snapshotVersion: number;
+    readonly type: 'simulation:terminal';
+} | {
+    readonly runId: number;
+    readonly simulationName: string;
+    readonly snapshotVersion: number;
+    readonly type: 'simulation:started';
 };
 
 // GraphEngineViewChangedEvent
@@ -808,12 +808,12 @@ interface GraphPresentationUpdate {
 
 // GraphRendererDiagnostics
 type GraphRendererDiagnostics = {
-    readonly status: 'destroyed' | 'not-requested' | 'reentrant' | 'superseded';
-} | {
-    readonly status: 'inspected';
-    readonly labels: GraphDiagnosticReport;
     readonly crossings: GraphDiagnosticReport;
     readonly flow: GraphDiagnosticReport;
+    readonly labels: GraphDiagnosticReport;
+    readonly status: 'inspected';
+} | {
+    readonly status: 'destroyed' | 'not-requested' | 'reentrant' | 'superseded';
 };
 
 // GraphSimulationHandle
@@ -896,9 +896,9 @@ class GraphStyleEvaluationError extends Error {
     readonly itemType?: 'edge' | 'node';
     readonly itemId?: GraphId;
     constructor(message: string, context?: {
-        ruleId?: string;
-        itemType?: 'edge' | 'node';
         itemId?: GraphId;
+        itemType?: 'edge' | 'node';
+        ruleId?: string;
     }, cause?: unknown);
 }
 
@@ -963,14 +963,14 @@ interface GraphViewEdgeAggregation<N = unknown, E = unknown> {
 
 // GraphViewFilter
 type GraphViewFilter<NodeData = unknown, EdgeData = unknown> = {
+    readonly enabled?: boolean;
     readonly id: string;
     readonly kind: 'edge-filter';
-    readonly enabled?: boolean;
     readonly predicate: (edge: GraphEdge<EdgeData>, context: GraphViewFilterContext<NodeData, EdgeData>) => boolean;
 } | {
+    readonly enabled?: boolean;
     readonly id: string;
     readonly kind: 'node-filter';
-    readonly enabled?: boolean;
     readonly predicate: (node: GraphNode<NodeData>, context: GraphViewFilterContext<NodeData, EdgeData>) => boolean;
 };
 
@@ -1064,10 +1064,10 @@ type GraphViewRefreshReason = 'filters' | 'refresh' | 'source';
 
 // GraphViewRefreshResult
 type GraphViewRefreshResult<NodeData = unknown, EdgeData = unknown> = {
-    readonly ok: false;
-    readonly lastCommittedSnapshot: GraphViewSnapshot<NodeData, EdgeData>;
     readonly attemptedSourceVersion: number;
     readonly error: unknown;
+    readonly lastCommittedSnapshot: GraphViewSnapshot<NodeData, EdgeData>;
+    readonly ok: false;
 } | {
     readonly ok: true;
     readonly snapshot: GraphViewSnapshot<NodeData, EdgeData>;
@@ -1086,13 +1086,13 @@ interface GraphViewSnapshot<NodeData = unknown, EdgeData = unknown> extends Grap
 
 // GraphViewState
 type GraphViewState<NodeData = unknown, EdgeData = unknown> = {
-    readonly status: 'current';
-    readonly snapshot: GraphViewSnapshot<NodeData, EdgeData>;
-} | {
-    readonly status: 'stale';
-    readonly lastCommittedSnapshot: GraphViewSnapshot<NodeData, EdgeData>;
     readonly attemptedSourceVersion: number;
     readonly error: unknown;
+    readonly lastCommittedSnapshot: GraphViewSnapshot<NodeData, EdgeData>;
+    readonly status: 'stale';
+} | {
+    readonly snapshot: GraphViewSnapshot<NodeData, EdgeData>;
+    readonly status: 'current';
 };
 
 // GraphViewUnavailableError
@@ -1203,10 +1203,10 @@ type LayoutUpdateStatus = 'applied' | 'cancelled' | 'conflict' | 'disabled' | 'd
 class LocalArtifactRepair<N = unknown, E = unknown> implements GraphLayout<N, E> {
     readonly name = "local-artifact-repair";
     readonly capabilities: Readonly<{
-        nodeGeometry: "required";
+        abortSignal: true;
         edgeRoutes: true;
         labelPlacements: true;
-        abortSignal: true;
+        nodeGeometry: "required";
     }>;
     constructor(snapshot: () => RenderSnapshot<N, E>, options?: LocalArtifactRepairOptions);
     getDiagnostics(): LocalArtifactRepairReport | null;
@@ -1291,8 +1291,8 @@ interface ProjectionViewEdgeProvenance {
     readonly sourceNodeKeys: readonly string[];
     readonly sourceEdgeKeys: readonly string[];
     readonly witness: {
-        readonly nodeKeys: readonly string[];
         readonly edgeKeys: readonly string[];
+        readonly nodeKeys: readonly string[];
     };
 }
 
@@ -1317,10 +1317,10 @@ interface SavedView {
     readonly edgeAggregation?: SavedViewEdgeAggregation | null;
     readonly presentation?: SavedViewPresentation | null;
     readonly interaction: {
-        readonly selectedNodeIds: readonly GraphId[];
-        readonly selectedEdgeIds: readonly GraphId[];
-        readonly focusedNodeId: GraphId | null;
         readonly focusedEdgeId: GraphId | null;
+        readonly focusedNodeId: GraphId | null;
+        readonly selectedEdgeIds: readonly GraphId[];
+        readonly selectedNodeIds: readonly GraphId[];
     };
     readonly layoutId: string | null;
 }
@@ -1365,10 +1365,10 @@ interface SavedViewHistory {
     readonly restoreBookmark: (id: string) => SavedViewRestoreResult;
     readonly deleteBookmark: (id: string) => boolean;
     readonly getState: () => {
-        readonly entries: readonly SavedView[];
-        readonly cursor: number;
         readonly canBack: boolean;
         readonly canForward: boolean;
+        readonly cursor: number;
+        readonly entries: readonly SavedView[];
         readonly layoutId: string | null;
     };
     readonly getBookmarks: () => readonly {
@@ -1410,8 +1410,8 @@ interface SavedViewPresentationCodec<N = unknown, E = unknown> {
     readonly id: string;
     capture(): SavedViewJson | null;
     prepare(config: SavedViewJson | null, context: {
-        readonly state: SavedView;
         readonly source: GraphSnapshot<N, E>;
+        readonly state: SavedView;
         readonly view: GraphViewSnapshot<N, E>;
     }): SavedViewPresentationTransaction;
 }
@@ -1521,27 +1521,27 @@ interface SourceViewNodeProvenance {
 
 // ViewEdgeProvenance
 type ViewEdgeProvenance = ProjectionViewEdgeProvenance | SourceViewEdgeProvenance | {
+    readonly aggregation?: EdgeAggregationSummary;
     readonly kind: 'aggregate';
     readonly relationship?: {
         readonly attribute: string;
-        readonly value: string | null;
         readonly count: number;
         readonly sourceEdgeIds: readonly GraphId[];
+        readonly value: string | null;
     };
-    readonly aggregation?: EdgeAggregationSummary;
-    readonly visibleKey: string;
+    readonly sourceEdgeKeys: readonly string[];
     readonly sourceNodeKeys: readonly [
     ];
-    readonly sourceEdgeKeys: readonly string[];
+    readonly visibleKey: string;
 };
 
 // ViewNodeProvenance
 type ViewNodeProvenance = SourceViewNodeProvenance | {
-    readonly kind: 'group';
     readonly groupId: string;
-    readonly visibleKey: string;
-    readonly sourceNodeKeys: readonly string[];
+    readonly kind: 'group';
     readonly sourceEdgeKeys: readonly string[];
+    readonly sourceNodeKeys: readonly string[];
+    readonly visibleKey: string;
 };
 
 // attachGraphControls
@@ -1581,22 +1581,22 @@ function createGraphStructure<NodeData = unknown, EdgeData = unknown>(host: Grap
 
 // createGroupBackgroundLayer
 function createGroupBackgroundLayer<N, E>(options: {
-    readonly id?: string;
-    readonly snapshot: () => GraphViewSnapshot<N, E>;
-    readonly padding?: number;
-    readonly nestedPadding?: number;
     readonly fill?: string;
-    readonly stroke?: string;
+    readonly id?: string;
     readonly labels?: boolean;
+    readonly nestedPadding?: number;
+    readonly padding?: number;
+    readonly snapshot: () => GraphViewSnapshot<N, E>;
+    readonly stroke?: string;
 }): CanvasGraphLayer<N, E>;
 
 // createGroupControlLayer
 function createGroupControlLayer<N = unknown, E = unknown>(options: {
     readonly id?: string;
-    readonly snapshot: () => GraphViewSnapshot<N, E>;
+    readonly nestedPadding?: number;
     readonly onToggle: (groupId: string) => void;
     readonly padding?: number;
-    readonly nestedPadding?: number;
+    readonly snapshot: () => GraphViewSnapshot<N, E>;
 }): HtmlGraphLayer<N, E>;
 
 // createLayoutUpdateController
@@ -1613,17 +1613,17 @@ function createSemanticZoomController<N, E>(engine: GraphEngine<N, E>, options: 
 
 // createTreeCollapseFilter
 function createTreeCollapseFilter<NodeData = unknown, EdgeData = unknown>(collapsedNodeIds: Iterable<GraphId>, { traversal, id }?: {
-    readonly traversal?: GraphTreeTraversal;
     readonly id?: string;
+    readonly traversal?: GraphTreeTraversal;
 }): GraphViewFilter<NodeData, EdgeData>;
 
 // createTreeControlLayer
 function createTreeControlLayer<N = unknown, E = unknown>(options: {
-    readonly id?: string;
-    readonly snapshot: () => GraphSnapshot<N, E>;
     readonly collapsedNodeIds: () => readonly GraphId[];
-    readonly traversal?: GraphTreeTraversal;
+    readonly id?: string;
     readonly onToggle: (nodeId: GraphId) => void;
+    readonly snapshot: () => GraphSnapshot<N, E>;
+    readonly traversal?: GraphTreeTraversal;
 }): HtmlGraphLayer<N, E>;
 
 // enginePackageDependencies @internal @deprecated

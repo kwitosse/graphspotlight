@@ -50,14 +50,14 @@ interface CriticalPathOptions<NodeData = unknown> {
 type CriticalPathResult = {
     readonly graphVersion: number;
 } & ({
-    readonly status: 'complete';
-    readonly totalDuration: number;
-    readonly timings: readonly CriticalPathNodeTiming[];
-    readonly criticalNodeIds: readonly GraphId[];
-    readonly criticalEdgeIds: readonly GraphId[];
-} | {
-    readonly status: 'cyclic';
     readonly blockedNodeIds: readonly GraphId[];
+    readonly status: 'cyclic';
+} | {
+    readonly criticalEdgeIds: readonly GraphId[];
+    readonly criticalNodeIds: readonly GraphId[];
+    readonly status: 'complete';
+    readonly timings: readonly CriticalPathNodeTiming[];
+    readonly totalDuration: number;
 });
 
 // DegreeMetrics
@@ -142,34 +142,34 @@ interface GraphInvestigationProjection {
 type GraphInvestigationRequest<E = unknown> = {
     readonly scope: InvestigationScope;
 } & ({
+    readonly containingNode?: GraphId;
     readonly kind: 'communities';
     readonly options: CommunityOptions<E>;
-    readonly containingNode?: GraphId;
+} | {
+    readonly cycleEvidence?: DependencyCycleEvidenceOptions;
+    readonly kind: 'cycles';
 } | {
     readonly kind: 'critical-connections';
     readonly projection: 'undirected';
 } | {
-    readonly kind: 'cycles';
-    readonly cycleEvidence?: DependencyCycleEvidenceOptions;
-} | {
     readonly kind: 'k-shortest-paths';
+    readonly options?: KShortestPathsOptions<E>;
     readonly source: GraphId;
     readonly target: GraphId;
-    readonly options?: KShortestPathsOptions<E>;
 } | {
     readonly kind: 'maximum-flow';
+    readonly options?: MaximumFlowOptions<E>;
     readonly source: GraphId;
     readonly target: GraphId;
-    readonly options?: MaximumFlowOptions<E>;
 } | {
     readonly kind: 'ranking';
     readonly options?: PageRankOptions<E>;
     readonly topK?: number;
 } | {
     readonly kind: 'weighted-path';
+    readonly options?: WeightedPathOptions<E>;
     readonly source: GraphId;
     readonly target: GraphId;
-    readonly options?: WeightedPathOptions<E>;
 });
 
 // GraphInvestigationResult
@@ -191,11 +191,11 @@ interface GraphInvestigationRow {
     readonly key: string;
     readonly origin: 'source' | 'visible';
     readonly target: {
-        readonly type: 'edge';
         readonly edgeId: GraphId;
+        readonly type: 'edge';
     } | {
-        readonly type: 'node';
         readonly nodeId: GraphId;
+        readonly type: 'node';
     };
     readonly label: string;
     readonly description: string;
@@ -211,26 +211,26 @@ interface GraphQueryBudget {
 
 // GraphQueryCondition
 type GraphQueryCondition = {
-    readonly kind: 'and' | 'or';
     readonly conditions: readonly GraphQueryCondition[];
+    readonly kind: 'and' | 'or';
 } | {
-    readonly kind: 'attribute';
     readonly field: string;
+    readonly kind: 'attribute';
     readonly op: 'contains';
     readonly value: string;
 } | {
-    readonly kind: 'attribute';
     readonly field: string;
+    readonly kind: 'attribute';
     readonly op: 'eq';
     readonly value: GraphQueryScalar;
 } | {
-    readonly kind: 'attribute';
     readonly field: string;
+    readonly kind: 'attribute';
     readonly op: 'gte';
     readonly value: number;
 } | {
-    readonly kind: 'attribute';
     readonly field: string;
+    readonly kind: 'attribute';
     readonly op: 'missing';
 };
 
@@ -241,8 +241,8 @@ interface GraphQueryRecipe {
     readonly where: GraphQueryCondition;
     readonly hops: {
         readonly direction: 'both' | 'in' | 'out';
-        readonly minDepth: number;
         readonly maxDepth: number;
+        readonly minDepth: number;
     } | null;
 }
 
@@ -255,10 +255,10 @@ interface GraphQueryResult {
     readonly nodeIds: readonly GraphId[];
     readonly edgeIds: readonly GraphId[];
     readonly matches: readonly {
+        readonly edgeIds: readonly GraphId[];
+        readonly nodeIds: readonly GraphId[];
         readonly rootId: GraphId;
         readonly targetId: GraphId;
-        readonly nodeIds: readonly GraphId[];
-        readonly edgeIds: readonly GraphId[];
     }[];
     readonly source: GraphSnapshot;
     readonly visible: GraphSnapshot;
@@ -324,11 +324,11 @@ type MandatoryIntermediatesResult = {
     readonly targetId: GraphId | null;
     readonly work: number;
 } & ({
-    readonly status: 'budget-exceeded';
-} | {
-    readonly status: 'complete';
     readonly mandatoryNodeIds: readonly GraphId[];
+    readonly status: 'complete';
     readonly topology: string;
+} | {
+    readonly status: 'budget-exceeded';
 } | {
     readonly status: 'missing-endpoint';
 } | {
@@ -512,11 +512,11 @@ type UnweightedCentralityResult = {
     readonly graphVersion: number;
     readonly work: number;
 } & ({
-    readonly status: 'complete';
-    readonly scores: readonly UnweightedCentralityScore[];
-} | {
-    readonly status: 'incomplete';
     readonly reason: 'edges' | 'nodes' | 'work';
+    readonly status: 'incomplete';
+} | {
+    readonly scores: readonly UnweightedCentralityScore[];
+    readonly status: 'complete';
 });
 
 // UnweightedCentralityScore
@@ -550,8 +550,8 @@ interface WhatIfAnalysis {
     readonly removedEdgeIds: readonly GraphId[];
     readonly detachedEdgeIds: readonly GraphId[];
     readonly unknownIds: {
-        readonly nodes: readonly GraphId[];
         readonly edges: readonly GraphId[];
+        readonly nodes: readonly GraphId[];
         readonly roots: readonly GraphId[];
     };
     readonly baseline: WhatIfReachability;
@@ -675,10 +675,10 @@ function projectGraphInvestigation<N, E>(result: GraphInvestigationResult, sourc
 
 // projectGraphQuery
 function projectGraphQuery(result: GraphQueryResult, source: GraphSnapshot, visible: GraphSnapshot | null, signal?: AbortSignal): Readonly<{
-    staleReason: "cancelled" | "source" | "view" | null;
-    message: string;
-    highlightedNodeIds: readonly GraphId[];
     highlightedEdgeIds: readonly GraphId[];
+    highlightedNodeIds: readonly GraphId[];
+    message: string;
+    staleReason: "cancelled" | "source" | "view" | null;
 }>;
 
 // queryGraph

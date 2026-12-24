@@ -69,20 +69,20 @@ interface GraphologyPullResult {
 interface GraphologySerializedSnapshot {
     attributes: GraphologyExportAttributes;
     options: {
-        type: 'mixed';
-        multi: true;
         allowSelfLoops: true;
+        multi: true;
+        type: 'mixed';
     };
     nodes: {
-        key: string;
         attributes: GraphologyExportAttributes;
+        key: string;
     }[];
     edges: {
+        attributes: GraphologyExportAttributes;
         key: string;
         source: string;
         target: string;
         undirected: boolean;
-        attributes: GraphologyExportAttributes;
     }[];
 }
 
@@ -103,12 +103,12 @@ class GraphologySnapshotError extends Error {
 interface GraphologySnapshotExport {
     readonly graph: GraphologySerializedSnapshot;
     readonly report: Readonly<{
-        nodes: number;
+        edgeDataOmitted: number;
         edges: number;
         nodeDataOmitted: number;
-        edgeDataOmitted: number;
-        numericNodeKeys: number;
+        nodes: number;
         numericEdgeKeys: number;
+        numericNodeKeys: number;
         omittedDataSampleIds: readonly string[];
         samplesTruncated: boolean;
     }>;
