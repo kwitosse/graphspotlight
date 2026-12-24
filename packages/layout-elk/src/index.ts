@@ -32,6 +32,7 @@ export type {
   ElkLayoutRequirements
 } from './support.js'
 
+/** @internal */
 export const layoutElkPackageName = '@graphspotlight/layout-elk'
 export { createElkWorkerEngine, serveElkLayoutRequests } from './worker.js'
 export type {

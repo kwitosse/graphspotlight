@@ -67,6 +67,10 @@ export const DEFAULT_NODE_DRAG_STATE: NodeDragState = freezeNodeDragState({
   viewportZoom: null
 })
 
+/**
+ * Starts dragging a node from its current position. Pass the returned state to
+ * `updateNodeDrag`.
+ */
 export function startNodeDrag(input: NodeDragStartInput): NodeDragStateUpdate {
   const pointerId = input.pointerId ?? null
   validatePoint(input.screenPoint, 'Drag screen point')
@@ -88,6 +92,10 @@ export function startNodeDrag(input: NodeDragStartInput): NodeDragStateUpdate {
   )
 }
 
+/**
+ * Moves the dragged node with the pointer, taking the zoom into account.
+ * Ignores other pointers.
+ */
 export function updateNodeDrag(
   state: NodeDragState,
   input: NodeDragUpdateInput
@@ -145,6 +153,10 @@ export function cancelNodeDrag(
   return endNodeDrag(state, input)
 }
 
+/**
+ * Writes the current drag position to the store. Returns null when no node is
+ * being dragged.
+ */
 export function applyNodeDragPosition<NodeData = unknown, EdgeData = unknown>(
   store: GraphStore<NodeData, EdgeData>,
   state: NodeDragState

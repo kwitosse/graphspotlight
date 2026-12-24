@@ -1,3 +1,10 @@
+/**
+ * Density overview for zoomed-out dense graphs.
+ *
+ * @packageDocumentation
+ * @experimental
+ */
+/** @internal */
 export const layerDensityPackageName = '@graphspotlight/layer-density'
 
 export { computeDensityGrid, densityCellAt, paintDensityGrid } from './grid.js'

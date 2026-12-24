@@ -74,6 +74,11 @@ export interface LocalInsertionReport {
   readonly examplesTruncated: boolean
   readonly components: readonly LocalInsertionComponentReport[]
 }
+
+/**
+ * Thrown when a local insertion finds no place, reaches a limit or is cancelled.
+ * `report` says why.
+ */
 export class LocalInsertionFailure extends Error {
   constructor(readonly report: LocalInsertionReport) {
     super(
@@ -801,6 +806,12 @@ export class LocalInsertionLayout<
     }
   }
 }
+
+/**
+ * Creates a layout that places new nodes in free space around the existing
+ * ones. It needs measured node sizes, and moves an existing node only if you
+ * allow it.
+ */
 export function createLocalInsertionLayout<N = unknown, E = unknown>(
   options: LocalInsertionOptions
 ): LocalInsertionLayout<N, E> {

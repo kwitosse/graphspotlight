@@ -4,6 +4,9 @@ Optional static GEXF 1.3 import/export through `parseGexf` and `serializeGexf`.
 Public Core validation plus exactly `@federicocarboni/saxe` 0.8.0; no engine,
 DOM, layout or network ownership. Foundation packages do not depend on it.
 
+**Stability:** optional package outside the six core packages. The API can still
+change during the public alpha.
+
 One flat static graph supports original IDs, mixed directed/undirected edges,
 self-loops and parallel relationships with explicit distinct kinds. The mixed
 slot policy is an intentionally narrower subset: undirected edges reserve both

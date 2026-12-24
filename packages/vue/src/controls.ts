@@ -25,6 +25,7 @@ import {
 import type { GraphExpose } from './graph.js'
 import { graphHosts, useGraphView } from './view.js'
 
+/** @experimental */
 export type GraphPanelPosition =
   'top-left' | 'top-right' | 'bottom-left' | 'bottom-right'
 
@@ -54,7 +55,11 @@ function useEngine(props: { readonly view?: GraphExpose | null }) {
   return computed(() => (props.view ?? surrounding)?.engine ?? null)
 }
 
-/** Places your own content in a corner, inside `Graph` and above the drawing. */
+/**
+ * Places your own content in a corner, inside `Graph` and above the drawing.
+ *
+ * @experimental
+ */
 export const GraphPanel = /* @__PURE__ */ defineComponent({
   name: 'GraphPanel',
   props: {
@@ -73,6 +78,8 @@ export const GraphPanel = /* @__PURE__ */ defineComponent({
 /**
  * Buttons that zoom in, zoom out and bring the whole graph into view. Put it
  * in the slot of `Graph`. Its own slot appears below the buttons.
+ *
+ * @experimental
  */
 export const GraphControls = /* @__PURE__ */ defineComponent({
   name: 'GraphControls',
@@ -136,6 +143,8 @@ const DEFAULT_APPEARANCE: MinimapAppearance = { nodeMode: 'graph' }
  * A small overview with the visible area. People drag in it to move the
  * camera. Put it in the slot of `Graph`. It needs the Canvas renderer and
  * emits `error` on the graph with the WebGL renderer.
+ *
+ * @experimental
  */
 export const GraphMinimap = /* @__PURE__ */ defineComponent({
   name: 'GraphMinimap',

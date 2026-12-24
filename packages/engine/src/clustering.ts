@@ -61,6 +61,11 @@ interface InternalEdgeGroup<EdgeData> {
   readonly edges: GraphEdge<EdgeData>[]
 }
 
+/**
+ * Builds a new graph in which each cluster with at least `minClusterSize`
+ * members is one node. `getClusterId` assigns nodes to clusters. The snapshot
+ * stays unchanged.
+ */
 export function createClusteredGraph<NodeData = unknown, EdgeData = unknown>(
   snapshot: GraphSnapshot<NodeData, EdgeData>,
   options: ClusteredGraphOptions<NodeData, EdgeData>

@@ -14,9 +14,17 @@ import {
 
 import type { ColorResolver, RgbaColor } from './color.js'
 
-/** Floats per node instance: center(2) half extents(2) shape stroke fill(4) stroke(4). */
+/**
+ * Floats per node instance: center(2) half extents(2) shape stroke fill(4) stroke(4).
+ *
+ * @internal
+ */
 export const NODE_INSTANCE_FLOATS = 14
-/** Floats per edge vertex: position(2) premultiplied color(4). */
+/**
+ * Floats per edge vertex: position(2) premultiplied color(4).
+ *
+ * @internal
+ */
 export const EDGE_VERTEX_FLOATS = 6
 
 export const NODE_SHAPE_CODES = Object.freeze({
@@ -32,9 +40,14 @@ export const NODE_SHAPE_CODES = Object.freeze({
   octagon: 9
 })
 
-/** Snapshot features this backend cannot draw; any one makes the frame use Canvas. */
+/**
+ * Snapshot features this backend cannot draw; any one makes the frame use Canvas.
+ *
+ * @experimental
+ */
 export type WebGLUnsupportedFeature = 'edge-dash'
 
+/** @internal */
 export interface WebGLSceneBuffers {
   /** Instance data, NODE_INSTANCE_FLOATS per visible node, in snapshot order. */
   readonly nodes: Float32Array
@@ -52,7 +65,11 @@ export function nodeHalfExtent(node: RenderNode): { x: number; y: number } {
   return nodeBodyExtent(node)
 }
 
-/** Features in this snapshot that the WebGL slice does not draw. */
+/**
+ * Features in this snapshot that the WebGL slice does not draw.
+ *
+ * @experimental
+ */
 export function detectUnsupportedFeatures(
   snapshot: RenderSnapshot
 ): readonly WebGLUnsupportedFeature[] {
@@ -98,6 +115,8 @@ class FloatWriter {
 /**
  * Convert one render snapshot into GPU-ready buffers in screen CSS pixels.
  * Pure and DOM-free: the same geometry, clipping and marker rules as Canvas.
+ *
+ * @internal
  */
 export function buildWebGLScene<NodeData, EdgeData>(
   snapshot: RenderSnapshot<NodeData, EdgeData>,

@@ -22,6 +22,7 @@ import type { SpatialScene, SpatialSceneNode } from './scene.js'
 import type { SpatialSceneSource } from './scene-source.js'
 import type { Vec3 } from './vector.js'
 
+/** @experimental */
 export interface SpatialTheme {
   readonly background: string
   readonly edge: string
@@ -38,6 +39,7 @@ export interface SpatialTheme {
   readonly font: string
 }
 
+/** @experimental */
 export const lightSpatialTheme: SpatialTheme = Object.freeze({
   background: '#f8fafc',
   edge: '#475569',
@@ -54,6 +56,7 @@ export const lightSpatialTheme: SpatialTheme = Object.freeze({
   font: '12px system-ui, sans-serif'
 })
 
+/** @experimental */
 export const darkSpatialTheme: SpatialTheme = Object.freeze({
   background: '#0f172a',
   edge: '#94a3b8',
@@ -70,14 +73,18 @@ export const darkSpatialTheme: SpatialTheme = Object.freeze({
   font: '12px system-ui, sans-serif'
 })
 
+/** @experimental */
 export type SpatialLabelMode = 'auto' | 'all' | 'selection'
 
 /**
  * `always`: the wheel zooms whenever the pointer is over the canvas.
  * `with-modifier`: only Ctrl/⌘+wheel zooms; a plain wheel scrolls the page.
+ *
+ * @experimental
  */
 export type SpatialWheelMode = 'always' | 'with-modifier'
 
+/** @experimental */
 export interface SpatialRendererOptions {
   readonly container: HTMLElement
   /** A live scene source (recommended) or one immutable scene. */
@@ -104,6 +111,7 @@ export interface SpatialRendererOptions {
   readonly onFrame?: (stats: SpatialFrameStats) => void
 }
 
+/** @experimental */
 export interface SpatialFrameStats {
   readonly frame: number
   readonly durationMs: number
@@ -114,7 +122,11 @@ export interface SpatialFrameStats {
   readonly viewport: SpatialViewport
 }
 
-/** What the spatial renderer supports, for UI and export decisions. */
+/**
+ * What the spatial renderer supports, for UI and export decisions.
+ *
+ * @experimental
+ */
 export interface SpatialCapabilities {
   readonly available: boolean
   readonly backend: 'canvas-2d'
@@ -131,7 +143,11 @@ export interface SpatialCapabilities {
   readonly editing: false
 }
 
-/** Data that describes an exported spatial image; contains no node attributes. */
+/**
+ * Data that describes an exported spatial image; contains no node attributes.
+ *
+ * @experimental
+ */
 export interface SpatialExportMetadata {
   readonly format: 'graphora-spatial-export'
   readonly version: 1
@@ -150,6 +166,7 @@ export interface SpatialExportMetadata {
   readonly limitations: readonly string[]
 }
 
+/** @experimental */
 export interface SpatialRenderer {
   readonly canvas: HTMLCanvasElement
   getScene(): SpatialScene
@@ -219,6 +236,7 @@ function formatNumber(value: number): string {
     : value.toFixed(2).replace(/\.?0+$/, '')
 }
 
+/** @experimental */
 export function describeSpatialNode(
   node: SpatialSceneNode,
   scene: SpatialScene
@@ -244,6 +262,8 @@ const collator = new Intl.Collator(undefined, {
  * input on that canvas, a ResizeObserver, an IntersectionObserver and at most
  * one pending animation frame. It only reads scenes; it never writes graph
  * data or 2D positions.
+ *
+ * @experimental
  */
 export function createSpatialRenderer(
   options: SpatialRendererOptions

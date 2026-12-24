@@ -98,16 +98,23 @@ import {
 
 import { graphHosts, graphViewKey } from './view.js'
 
+/** @experimental */
 export type GraphRendererFactory<
   N = unknown,
   E = unknown
 > = () => GraphRenderer<N, E>
+/** @experimental */
 export type GraphInteractionOptions = GraphInputPolicy
+/** @experimental */
 export type GraphSelectionInput = SelectionStateInput
+/** @experimental */
 export type GraphSelectionState = SelectionState
+/** @experimental */
 export type GraphHoverTarget = HoverTarget
+/** @experimental */
 export type GraphUpdatePolicy = 'relayout' | 'preserve'
 
+/** @experimental */
 export interface GraphPointerEventBase {
   readonly label?: LabelHit
   readonly screenPoint: ScreenPoint
@@ -116,6 +123,7 @@ export interface GraphPointerEventBase {
   readonly nativeEvent: PointerEvent | MouseEvent | WheelEvent
 }
 
+/** @experimental */
 export interface GraphNodeClickEvent<
   N = unknown
 > extends GraphPointerEventBase {
@@ -123,6 +131,7 @@ export interface GraphNodeClickEvent<
   readonly data: N | undefined
 }
 
+/** @experimental */
 export interface GraphEdgeClickEvent<
   E = unknown
 > extends GraphPointerEventBase {
@@ -132,8 +141,10 @@ export interface GraphEdgeClickEvent<
 
 export type { GraphNodeDoubleClickEvent }
 
+/** @experimental */
 export type GraphCanvasClickEvent = GraphPointerEventBase
 
+/** @experimental */
 export interface GraphNodeDragEvent<N = unknown> extends GraphPointerEventBase {
   readonly nodeId: GraphId
   readonly data: N | undefined
@@ -142,6 +153,7 @@ export interface GraphNodeDragEvent<N = unknown> extends GraphPointerEventBase {
   readonly group?: GraphInputDragEvent<N>['group']
 }
 
+/** @experimental */
 export interface GraphLongPressEvent<
   N = unknown,
   E = unknown
@@ -149,6 +161,7 @@ export interface GraphLongPressEvent<
   readonly target: PickResult<N, E> | null
 }
 
+/** @experimental */
 export interface GraphCenterOptions extends GraphEngineViewportAnimationOptions {
   /** Defaults to the current zoom. */
   readonly zoom?: number
@@ -157,7 +170,11 @@ export interface GraphCenterOptions extends GraphEngineViewportAnimationOptions 
 /** Tells the types of `ref` and `reactive` that they keep the value as it is. */
 type MarkedRaw = ReturnType<typeof markRaw<object>>
 
-/** Imperative handle exposed through a template ref (`ref="graph"`). */
+/**
+ * Imperative handle exposed through a template ref (`ref="graph"`).
+ *
+ * @experimental
+ */
 export interface GraphExpose<N = unknown, E = unknown> extends MarkedRaw {
   /** Reactive current engine (null before mount, after unmount or during recreation). */
   readonly engine: GraphEngine<N, E> | null
@@ -239,6 +256,7 @@ const DEFAULT_INTERACTION_OPTIONS: Required<GraphInputPolicy> = Object.freeze({
   regionSelection: false
 })
 
+/** @experimental */
 export function resolveInteractionOptions(
   input: boolean | GraphInteractionOptions | undefined
 ): Required<GraphInputPolicy> {
@@ -432,6 +450,8 @@ const graphEmits = {
  * host element, forwards props through public engine/interaction contracts and
  * destroys the engine on unmount. Only a new renderer factory recreates the
  * engine, matching `@graphspotlight/react`.
+ *
+ * @experimental
  */
 export const Graph = /* @__PURE__ */ defineComponent({
   name: 'GraphoraGraph',
@@ -1296,6 +1316,7 @@ export const Graph = /* @__PURE__ */ defineComponent({
   }
 })
 
+/** @experimental */
 export type GraphInstance = InstanceType<typeof Graph> & GraphExpose
 
 function matchesViewportPatch(

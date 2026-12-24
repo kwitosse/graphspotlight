@@ -317,6 +317,10 @@ export function runForceKernel(
   )
 }
 
+/**
+ * Creates a force-directed layout: edges pull nodes together and nodes push
+ * each other apart. Suits general networks without a clear direction.
+ */
 export function createForceLayout<NodeData = unknown, EdgeData = unknown>(
   options: ForceLayoutOptions<NodeData, EdgeData> = {}
 ): ForceLayout<NodeData, EdgeData> {

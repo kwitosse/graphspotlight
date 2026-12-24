@@ -67,6 +67,11 @@ export interface LayoutPipelineStageDiagnostic {
 export interface LayoutPipelineResult extends LayoutResult {
   readonly pipeline: readonly LayoutPipelineStageDiagnostic[]
 }
+
+/**
+ * Thrown when a stage of a layout pipeline fails. `stage` names it, `completed`
+ * lists the finished stages and `cause` holds the original error.
+ */
 export class LayoutPipelineFailure extends Error {
   constructor(
     readonly stage: string,
@@ -300,6 +305,11 @@ export class LayoutPipeline<N = unknown, E = unknown> implements GraphLayout<
     }
   }
 }
+
+/**
+ * Creates a layout that runs several stages, such as positioning, repair and
+ * edge routing, and returns one final result.
+ */
 export function createLayoutPipeline<N = unknown, E = unknown>(
   options: LayoutPipelineOptions<N, E>
 ): LayoutPipeline<N, E> {

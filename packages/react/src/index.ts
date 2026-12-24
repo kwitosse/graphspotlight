@@ -156,13 +156,16 @@ import {
 export type { GraphTooltipRender } from './tooltip.js'
 export type { GraphTooltipItem } from '@graphspotlight/interactions'
 
+/** @internal */
 export const reactPackageName = '@graphspotlight/react'
 
+/** @internal */
 export const reactPackageInfo: PackageInfo = {
   name: reactPackageName,
   area: 'react'
 }
 
+/** @internal */
 export const reactPackageDependencies = [
   corePackageName,
   enginePackageName,
@@ -1282,6 +1285,12 @@ async function rearrangeAround<NodeData, EdgeData>(
 
 // The pure annotations let bundlers drop the component an app does not import,
 // together with its renderer.
+
+/**
+ * Draws an interactive graph from nodes and edges. The element around it needs
+ * a height. Without a `layout` and without positions, a force layout arranges
+ * the nodes.
+ */
 export const Graph = /* @__PURE__ */ createGraphComponent(CanvasGraphRenderer)
 
 /**

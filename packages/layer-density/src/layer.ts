@@ -14,6 +14,7 @@ import {
   type DensityPaintOptions
 } from './grid.js'
 
+/** @experimental */
 export interface DensityOverviewOptions<NodeData = unknown>
   extends DensityGridOptions<NodeData>, DensityPaintOptions {
   readonly id?: string
@@ -25,6 +26,7 @@ export interface DensityOverviewOptions<NodeData = unknown>
   readonly onChange?: (state: DensityOverviewState) => void
 }
 
+/** @experimental */
 export interface DensityOverviewState {
   readonly active: boolean
   readonly grid: DensityGrid | null
@@ -32,6 +34,7 @@ export interface DensityOverviewState {
   readonly description: string
 }
 
+/** @experimental */
 export interface DensityOverview<NodeData = unknown, EdgeData = unknown> {
   /** Register with `renderer.addLayer(overview.layer)` (Canvas renderer). */
   readonly layer: CanvasGraphLayer<NodeData, EdgeData>
@@ -45,6 +48,8 @@ export interface DensityOverview<NodeData = unknown, EdgeData = unknown> {
  * presentation-only: nodes stay drawn above it and remain pickable, source data
  * and selection are untouched, and cells expose their member ids so apps can
  * drill down explicitly (select members or fit their bounds).
+ *
+ * @experimental
  */
 export function createDensityOverview<NodeData = unknown, EdgeData = unknown>(
   options: DensityOverviewOptions<NodeData> = {}

@@ -97,6 +97,7 @@ export class GridLayout<
   }
 }
 
+/** Creates a layout that places nodes in rows and columns. */
 export function createGridLayout<NodeData = unknown, EdgeData = unknown>(
   options: GridLayoutOptions = {}
 ): GridLayout<NodeData, EdgeData> {

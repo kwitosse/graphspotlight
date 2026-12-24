@@ -25,6 +25,8 @@ import { PANEL_STYLES, type GraphPanelPosition } from './panel.js'
 /**
  * A small overview with the visible area. People drag in it to move the
  * camera. Put it inside `graphspotlight-graph`.
+ *
+ * @experimental
  */
 @Component({
   selector: 'graphspotlight-minimap',

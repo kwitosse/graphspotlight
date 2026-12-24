@@ -324,6 +324,11 @@ export function resolveGraphAnnotations(
     layoutLabelText(annotation.text, style, (text) => measureText(text, style))
   )
 }
+
+/**
+ * Creates a Canvas layer that draws the notes of an annotation registry. Add it
+ * with `renderer.addLayer`.
+ */
 export function createGraphAnnotationLayer(options: {
   readonly id: string
   readonly registry: GraphAnnotations

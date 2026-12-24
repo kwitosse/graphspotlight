@@ -3,6 +3,9 @@
 Arranges GraphSpotlight graphs: force, hierarchical, tree, radial, circular,
 grid and constrained DAG layouts. They run in the browser and in Node.js.
 
+**Stability:** stable candidate, one of the six core packages. The API can still
+change during the public alpha.
+
 [Website](https://graphspotlight.dev/) · [Docs](https://graphspotlight.dev/docs/) · [Examples](https://graphspotlight.dev/gallery/) · [GitHub](https://github.com/kwitosse/graphspotlight)
 
 ## Install

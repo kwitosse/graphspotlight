@@ -3,6 +3,8 @@
 Experimental Angular component for interactive node-link graphs, drawn on
 Canvas. Built for Angular 20.3.
 
+**Stability:** experimental. The API can change in any release.
+
 [Website](https://graphspotlight.dev/) · [Docs](https://graphspotlight.dev/docs/) · [Examples](https://graphspotlight.dev/gallery/) · [GitHub](https://github.com/kwitosse/graphspotlight)
 
 ## Install

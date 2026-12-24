@@ -84,6 +84,10 @@ export interface GraphRendererFrameCapability {
 
 export type GraphImageExportType = 'image/png' | 'image/jpeg' | 'image/webp'
 
+/**
+ * Exports the current drawing as SVG. Throws when the renderer does not support
+ * it.
+ */
 export function exportGraphSvg(
   renderer: GraphRenderer,
   options?: GraphSvgExportOptions
@@ -454,6 +458,10 @@ export type LabelPickResult<NodeData = unknown, EdgeData = unknown> = (
   NodePickResult<NodeData> | EdgePickResult<EdgeData>
 ) & { readonly label: LabelHit }
 
+/**
+ * Exports the current drawing as a bitmap image. Throws when the renderer does
+ * not support it.
+ */
 export function exportGraphImage(
   renderer: Pick<GraphRenderer, 'exportImage'>,
   options?: GraphImageExportOptions
@@ -465,6 +473,7 @@ export function exportGraphImage(
   return renderer.exportImage(options)
 }
 
+/** The light theme that renderers use when you pass none. */
 export const DEFAULT_RENDER_THEME: ResolvedTheme = Object.freeze({
   backgroundColor: '#ffffff',
   node: Object.freeze({
@@ -497,6 +506,10 @@ export const DEFAULT_RENDER_THEME: ResolvedTheme = Object.freeze({
   })
 })
 
+/**
+ * Interaction state with nothing hovered, selected, focused, highlighted or
+ * dragged.
+ */
 export const DEFAULT_INTERACTION_RENDER_STATE: InteractionRenderState =
   Object.freeze({
     hoveredNodeId: null,

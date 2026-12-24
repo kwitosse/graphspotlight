@@ -3,6 +3,9 @@
 Optional structural adapter for translating Graphology-like graph instances
 into GraphSpotlight `RawGraph` input, explicit snapshot pulls and consumer-owned export.
 
+**Stability:** optional package outside the six core packages. The API can still
+change during the public alpha.
+
 ## Purpose
 
 - keep Graphology support outside `@graphspotlight/core`

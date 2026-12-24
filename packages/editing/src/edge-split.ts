@@ -18,7 +18,11 @@ import {
 import type { EditHistoryEntry } from './history.js'
 import { createPortModel } from './ports.js'
 
-/** Insert a new node between the existing source and target of one edge. */
+/**
+ * Insert a new node between the existing source and target of one edge.
+ *
+ * @experimental
+ */
 export interface EdgeSplitRequest<N = unknown, E = unknown> {
   readonly edgeId: GraphId
   readonly node: RawNode<N>
@@ -36,12 +40,17 @@ export interface EdgeSplitRequest<N = unknown, E = unknown> {
   }
 }
 
-/** A reviewable proposal for one edge split, tied to the source store and version. */
+/**
+ * A reviewable proposal for one edge split, tied to the source store and version.
+ *
+ * @experimental
+ */
 export interface EdgeSplitPlan<N = unknown, E = unknown> {
   readonly baseVersion: number
   readonly operations: readonly GraphBatchOperation<N, E>[]
 }
 
+/** @experimental */
 export interface EdgeSplitFailure {
   readonly ok: false
   readonly reason:
@@ -104,6 +113,8 @@ function copyAttributes(
  * and call `history.commitEdgeSplit(plan)` only if the host accepts them.
  * Port attributes are set from the endpoints. Other metadata is supplied per
  * segment. Opaque `data` values remain app-owned references.
+ *
+ * @experimental
  */
 export function planEdgeSplit<N, E>(
   store: GraphStore<N, E>,

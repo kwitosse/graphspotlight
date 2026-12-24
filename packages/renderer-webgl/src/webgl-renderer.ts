@@ -28,16 +28,25 @@ import {
   type WebGLWorldScene
 } from './world-scene.js'
 
-/** Which backend painted the latest frame. */
+/**
+ * Which backend painted the latest frame.
+ *
+ * @experimental
+ */
 export type GraphRendererBackend = 'webgl' | 'canvas'
 
-/** Why a frame was painted by the Canvas 2D fallback instead of WebGL. */
+/**
+ * Why a frame was painted by the Canvas 2D fallback instead of WebGL.
+ *
+ * @experimental
+ */
 export type WebGLFallbackReason =
   | 'webgl-unavailable'
   | 'initialization-failed'
   | 'context-lost'
   | WebGLUnsupportedFeature
 
+/** @experimental */
 export interface WebGLFrameReport {
   readonly backend: GraphRendererBackend
   readonly fallbackReason?: WebGLFallbackReason
@@ -49,6 +58,7 @@ export interface WebGLFrameReport {
   readonly reusedBuffers: boolean
 }
 
+/** @experimental */
 export interface WebGLGraphRendererOptions {
   readonly pixelRatio?: () => number
   /** Same label policy as CanvasGraphRenderer, so both backends place identical labels. */
@@ -73,6 +83,8 @@ const DEFAULT_SIZE: ViewportSize = Object.freeze({ width: 1, height: 1 })
  * picking and image/SVG export delegate to an internal CanvasGraphRenderer so
  * results stay identical to the default backend. Any frame the GPU slice
  * cannot draw (no WebGL2, context loss, dashed edges) is painted by Canvas.
+ *
+ * @experimental
  */
 export class WebGLGraphRenderer<
   NodeData = unknown,
@@ -586,7 +598,11 @@ export function resolveLabelOptions(
   } as RenderLabelLayoutOptions
 }
 
-/** Whether this document can create a WebGL2 context. */
+/**
+ * Whether this document can create a WebGL2 context.
+ *
+ * @experimental
+ */
 export function isWebGL2Available(
   document: Document | undefined = globalThis.document
 ): boolean {
@@ -602,8 +618,10 @@ export function isWebGL2Available(
   }
 }
 
+/** @experimental */
 export type GraphRendererPreference = 'canvas' | 'webgl' | 'auto'
 
+/** @experimental */
 export interface CreateGraphRendererOptions extends WebGLGraphRendererOptions {
   /** `canvas` (default) keeps CanvasGraphRenderer; `webgl` opts in; `auto` uses WebGL2 when available. */
   readonly renderer?: GraphRendererPreference
@@ -612,6 +630,8 @@ export interface CreateGraphRendererOptions extends WebGLGraphRendererOptions {
 /**
  * Choose a renderer by explicit preference. Canvas stays the default; WebGL is
  * opt-in and still falls back to Canvas per frame when it cannot paint.
+ *
+ * @experimental
  */
 export function createGraphRenderer<NodeData = unknown, EdgeData = unknown>(
   options: CreateGraphRendererOptions = {}

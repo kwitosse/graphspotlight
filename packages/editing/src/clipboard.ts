@@ -8,7 +8,11 @@ import type {
   RawNode
 } from '@graphspotlight/core'
 
-/** Versioned, app-owned clipboard content for a copied subgraph. */
+/**
+ * Versioned, app-owned clipboard content for a copied subgraph.
+ *
+ * @experimental
+ */
 export interface SubgraphClipboard<NodeData = unknown, EdgeData = unknown> {
   readonly format: 'graphora-subgraph'
   readonly version: 1
@@ -19,11 +23,13 @@ export interface SubgraphClipboard<NodeData = unknown, EdgeData = unknown> {
   readonly droppedEdgeCount: number
 }
 
+/** @experimental */
 export interface CopySubgraphOptions {
   /** Also copy external edges' count only (default) or reject them. */
   readonly externalEdges?: 'drop' | 'reject'
 }
 
+/** @experimental */
 export type CopySubgraphResult<N, E> =
   | { readonly ok: true; readonly clipboard: SubgraphClipboard<N, E> }
   | {
@@ -38,6 +44,8 @@ const cloneAttributes = (attributes: Readonly<GraphAttributes>) =>
 /**
  * Copy nodes and the edges between them. Ids, ports, labels, positions and
  * attributes are kept; data is copied by reference (app-owned, opaque).
+ *
+ * @experimental
  */
 export function copySubgraph<NodeData, EdgeData>(
   store: GraphStore<NodeData, EdgeData>,
@@ -105,6 +113,7 @@ export function copySubgraph<NodeData, EdgeData>(
   }
 }
 
+/** @experimental */
 export interface PasteSubgraphOptions {
   /** World offset applied to copied positions. Default `{ x: 40, y: 40 }`. */
   readonly offset?: Point
@@ -116,6 +125,7 @@ export interface PasteSubgraphOptions {
   ) => GraphId
 }
 
+/** @experimental */
 export interface PastePlan<NodeData = unknown, EdgeData = unknown> {
   readonly operations: readonly GraphBatchOperation<NodeData, EdgeData>[]
   readonly nodeIds: ReadonlyMap<GraphId, GraphId>
@@ -137,6 +147,8 @@ function defaultId(
  * Plan pasting a clipboard with fresh ids. Internal edges are rewritten to
  * the new nodes and keep their ports. Apply the operations as one batch, for
  * example through `history.apply('Paste', plan.operations)`.
+ *
+ * @experimental
  */
 export function planPasteSubgraph<NodeData, EdgeData>(
   store: GraphStore<NodeData, EdgeData>,
@@ -215,6 +227,8 @@ export function planPasteSubgraph<NodeData, EdgeData>(
 /**
  * JSON text for the system clipboard. Node and edge data must be JSON-safe;
  * apps with opaque data keep the in-memory clipboard instead.
+ *
+ * @experimental
  */
 export function serializeSubgraphClipboard(
   clipboard: SubgraphClipboard
@@ -222,7 +236,11 @@ export function serializeSubgraphClipboard(
   return JSON.stringify(clipboard)
 }
 
-/** Parse and validate clipboard JSON; returns null for foreign content. */
+/**
+ * Parse and validate clipboard JSON; returns null for foreign content.
+ *
+ * @experimental
+ */
 export function parseSubgraphClipboard(text: string): SubgraphClipboard | null {
   let value: unknown
   try {
@@ -252,7 +270,11 @@ export function parseSubgraphClipboard(text: string): SubgraphClipboard | null {
   return candidate as SubgraphClipboard
 }
 
-/** Round a world position to the nearest grid point (zoom independent). */
+/**
+ * Round a world position to the nearest grid point (zoom independent).
+ *
+ * @experimental
+ */
 export function snapToGrid(point: Point, grid: number | Point): Point {
   const size = typeof grid === 'number' ? { x: grid, y: grid } : grid
   if (!(size.x > 0) || !(size.y > 0) || !Number.isFinite(size.x + size.y))

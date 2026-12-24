@@ -187,6 +187,10 @@ import type {
 } from './lifecycle.js'
 import { EngineState } from './engine-state.js'
 
+/**
+ * Creates a graph engine. Pass a `graph` and a `renderer`, then call `mount`
+ * with the element to draw into.
+ */
 export function createGraphEngine<NodeData = unknown, EdgeData = unknown>(
   options: GraphEngineOptions<NodeData, EdgeData> = {}
 ): GraphEngine<NodeData, EdgeData> {
@@ -215,6 +219,11 @@ function observeStoreCommit<
   )
 }
 
+/**
+ * Connects a graph store with a layout and a renderer. Use it to load data, run
+ * layouts, move the camera, filter and group the view, and draw into a mounted
+ * element. Call `destroy` when you are done.
+ */
 export class GraphEngine<
   NodeData = unknown,
   EdgeData = unknown
@@ -422,7 +431,11 @@ export class GraphEngine<
     return this.store.loadGraph(graph)
   }
 
-  /** Publish a preserve-mode source refresh, with a compatibility scope for editing extensions. */
+  /**
+   * Publish a preserve-mode source refresh, with a compatibility scope for editing extensions.
+   *
+   * @internal
+   */
   loadGraphForInput(graph: RawGraph<NodeData, EdgeData>): GraphMutationResult {
     const previous = this.snapshot()
     const previousRefresh = this.inputSourceRefresh
@@ -434,7 +447,11 @@ export class GraphEngine<
     }
   }
 
-  /** Compare the actual source records of a preserve-mode load during its synchronous store event. */
+  /**
+   * Compare the actual source records of a preserve-mode load during its synchronous store event.
+   *
+   * @internal
+   */
   isGraphInputRefreshCompatible(
     version: number,
     nodes: readonly GraphId[],
@@ -904,7 +921,11 @@ export class GraphEngine<
     return startSimulation(this.state, source, options)
   }
 
-  /** Bounded CSS-center capture for the shared optional region-selection controller. */
+  /**
+   * Bounded CSS-center capture for the shared optional region-selection controller.
+   *
+   * @internal
+   */
   captureRegionSelection(
     options: GraphRegionCaptureOptions = {}
   ): GraphRegionCaptureStart {

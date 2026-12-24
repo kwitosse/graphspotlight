@@ -368,6 +368,10 @@ export class ObstacleRouter<
   }
 }
 
+/**
+ * Creates a layout that keeps the node positions and routes the edges around
+ * the measured nodes.
+ */
 export function createObstacleRouter<NodeData = unknown, EdgeData = unknown>(
   options: ObstacleRouterOptions = {}
 ): ObstacleRouter<NodeData, EdgeData> {

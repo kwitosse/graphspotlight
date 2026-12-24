@@ -4,6 +4,9 @@ Optional bounded exchange of one flat GraphML multigraph with original textual
 IDs, mixed directions and explicitly typed scalar data. Depends only on Core
 and pinned `@federicocarboni/saxe` 0.8.0; foundation packages gain no dependency.
 
+**Stability:** optional package outside the six core packages. The API can still
+change during the public alpha.
+
 ```ts
 import { parseGraphMl, serializeGraphMl } from '@graphspotlight/adapter-graphml'
 const result = parseGraphMl(xml)

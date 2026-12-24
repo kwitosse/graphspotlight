@@ -393,6 +393,10 @@ function createIncrementalSimulation(
     )
 }
 
+/**
+ * Creates a layout that rearranges a small part of the graph and keeps the
+ * other nodes in place.
+ */
 export function createIncrementalLayout<N = unknown, E = unknown>(
   options: IncrementalLayoutOptions = {}
 ): IncrementalLayout<N, E> {

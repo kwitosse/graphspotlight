@@ -25,6 +25,7 @@ import type { ViewportState } from '@graphspotlight/renderer'
 // Component props are not generic here. `any` lets an app pass values that are
 // typed with its own records, such as `GraphStyleRules<Service>`.
 /* eslint-disable @typescript-eslint/no-explicit-any */
+/** @experimental */
 export interface GraphProps {
   readonly graph: RawGraph<any, any>
   /**
@@ -109,9 +110,11 @@ export interface GraphProps {
   readonly onerror?: (error: unknown) => void
 }
 
+/** @experimental */
 export type GraphPanelPosition =
   'top-left' | 'top-right' | 'bottom-left' | 'bottom-right'
 
+/** @experimental */
 export interface GraphPanelProps {
   /** Corner of the graph. Defaults to `top-left`. */
   readonly position?: GraphPanelPosition
@@ -120,6 +123,7 @@ export interface GraphPanelProps {
   readonly children?: Snippet
 }
 
+/** @experimental */
 export interface GraphControlsProps
   extends GraphPanelProps, Omit<GraphControlsOptions, 'onViewportChange'> {
   /** Defaults to `bottom-left`. */
@@ -128,6 +132,7 @@ export interface GraphControlsProps
   readonly engine?: GraphEngine<any, any> | null
 }
 
+/** @experimental */
 export interface GraphMinimapProps extends Omit<GraphPanelProps, 'children'> {
   /** Defaults to `bottom-right`. */
   readonly position?: GraphPanelPosition

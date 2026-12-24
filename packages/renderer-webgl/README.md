@@ -3,6 +3,8 @@
 Optional WebGL2 backend for the existing `GraphRenderer` contract.
 `CanvasGraphRenderer` stays the default; this package is an explicit opt-in.
 
+**Stability:** experimental. The API can change in any release.
+
 ```ts
 import { createGraphEngine } from '@graphspotlight/engine'
 import { createGraphRenderer } from '@graphspotlight/renderer-webgl'

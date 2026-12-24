@@ -4,6 +4,7 @@ export {
   readAppNodeSize
 } from '@graphspotlight/core'
 
+/** @internal */
 export const rendererPackageName = '@graphspotlight/renderer'
 export { graphScreenPoint } from './surface-point.js'
 export { createEdgeAutoPan, type EdgeAutoPanOptions } from './edge-auto-pan.js'
@@ -55,11 +56,13 @@ export type {
   ColorScaleOptions
 } from './scales.js'
 
+/** @internal */
 export const rendererPackageInfo: PackageInfo = {
   name: rendererPackageName,
   area: 'renderer'
 }
 
+/** @internal */
 export const rendererPackageDependencies = [corePackageName] as const
 
 export {

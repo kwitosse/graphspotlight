@@ -100,7 +100,11 @@ export interface GraphStructure<NodeData = unknown, EdgeData = unknown> {
 
 const NONE: readonly never[] = Object.freeze([])
 
-/** The renderer's layers, or null when it draws without them. */
+/**
+ * The renderer's layers, or null when it draws without them.
+ *
+ * @internal
+ */
 export function getGraphLayers<NodeData, EdgeData>(
   renderer: object
 ): GraphLayerRegistrar<NodeData, EdgeData> | null {
@@ -109,6 +113,11 @@ export function getGraphLayers<NodeData, EdgeData>(
     : null
 }
 
+/**
+ * The error for a feature that needs renderer layers when the renderer has none.
+ *
+ * @internal
+ */
 export function missingLayersError(feature: string): Error {
   return new Error(
     `${feature} needs the Canvas renderer. This renderer has no layers.`

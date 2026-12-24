@@ -21,6 +21,10 @@ import { normalizeLabelInsets } from './label-layout.js'
 
 import { normalizeStrokeDash, normalizeEdgeMarker } from './edge-decorations.js'
 
+/**
+ * The attribute key for the style of a single node or edge, as in `attributes:
+ * { [GRAPHORA_STYLE_ATTRIBUTE]: { fill: '#f00' } }`.
+ */
 export const GRAPHORA_STYLE_ATTRIBUTE = 'graphora:style'
 
 export type NodeStyleInput = Partial<ResolvedNodeStyle>

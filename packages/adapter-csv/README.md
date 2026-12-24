@@ -4,6 +4,9 @@ Optional CSV/TSV parsing, explicit table-to-graph mapping and two-table export.
 Only the public `@graphspotlight/core` package is required; no browser, engine or
 spreadsheet runtime is imported.
 
+**Stability:** optional package outside the six core packages. The API can still
+change during the public alpha.
+
 ```ts
 import { parseCsvGraph } from '@graphspotlight/adapter-csv'
 

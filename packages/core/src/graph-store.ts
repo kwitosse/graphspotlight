@@ -413,6 +413,10 @@ function unsubscribeOnce(cleanup: Unsubscribe | undefined): Unsubscribe {
   }
 }
 
+/**
+ * Holds the nodes and edges of one graph. Every change is validated, produces a
+ * new immutable snapshot and notifies listeners. Has no DOM or drawing code.
+ */
 export class GraphStore<NodeData = unknown, EdgeData = unknown>
   implements
     GraphSelectors<NodeData, EdgeData>,
@@ -1800,6 +1804,10 @@ export class GraphStore<NodeData = unknown, EdgeData = unknown>
   }
 }
 
+/**
+ * Creates a store that validates, holds and updates one graph. Starts empty
+ * when you pass no graph, and throws a `GraphError` for invalid data.
+ */
 export function createGraphStore<NodeData = unknown, EdgeData = unknown>(
   graph?: RawGraph<NodeData, EdgeData>
 ): GraphStore<NodeData, EdgeData> {

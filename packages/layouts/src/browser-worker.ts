@@ -375,6 +375,10 @@ export class BrowserWorkerForceLayoutTransport<
   }
 }
 
+/**
+ * Creates a force layout that runs in a bundled module Worker, so that the page
+ * stays responsive. Call `dispose` when you no longer need it.
+ */
 export function createBrowserWorkerForceLayout<
   NodeData = unknown,
   EdgeData = unknown

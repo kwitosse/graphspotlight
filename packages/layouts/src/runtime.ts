@@ -9,6 +9,7 @@
  * the root entry.
  *
  * @packageDocumentation
+ * @internal
  */
 export { freezeLayoutGeometrySnapshot } from './geometry.js'
 export { createIncrementalLayout } from './incremental.js'

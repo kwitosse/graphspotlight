@@ -1,6 +1,10 @@
 import type { LabelHit } from '@graphspotlight/renderer'
 
-/** Target metadata changes matter even while the owner remains hovered. */
+/**
+ * Target metadata changes matter even while the owner remains hovered.
+ *
+ * @internal
+ */
 export function sameLabelHit(
   a: LabelHit | undefined,
   b: LabelHit | undefined

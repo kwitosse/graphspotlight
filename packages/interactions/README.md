@@ -2,6 +2,9 @@
 
 Pan, zoom, drag, selection, keyboard and touch input for GraphSpotlight graphs.
 
+**Stability:** stable candidate, one of the six core packages. The API can still
+change during the public alpha.
+
 [Website](https://graphspotlight.dev/) · [Docs](https://graphspotlight.dev/docs/) · [Examples](https://graphspotlight.dev/gallery/) · [GitHub](https://github.com/kwitosse/graphspotlight)
 
 ## Install

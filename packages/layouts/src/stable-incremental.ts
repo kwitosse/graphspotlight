@@ -61,6 +61,11 @@ export interface StableIncrementalReport {
   readonly displacement: LayoutDisplacementDiagnostic | null
   readonly conflictKeys: readonly string[]
 }
+
+/**
+ * Thrown when a stable incremental layout cannot meet its limits. `report` says
+ * why.
+ */
 export class StableIncrementalFailure extends Error {
   constructor(readonly report: StableIncrementalReport) {
     super(`Stable incremental ${report.status}: ${report.reason}.`)
@@ -549,6 +554,11 @@ export class StableIncrementalLayout<
     }
   }
 }
+
+/**
+ * Creates an incremental layout with reproducible positions and a limit on how
+ * far existing nodes move.
+ */
 export function createStableIncrementalLayout<N = unknown, E = unknown>(
   options: StableIncrementalLayoutOptions = {}
 ): StableIncrementalLayout<N, E> {

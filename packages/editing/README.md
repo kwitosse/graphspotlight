@@ -3,6 +3,8 @@
 Optional ports and validated edge editing for GraphSpotlight. The viewer stays the
 default: nothing changes until you install the extension.
 
+**Stability:** experimental. The API can change in any release.
+
 Depends on `@graphspotlight/core`, `@graphspotlight/renderer` and `@graphspotlight/engine`.
 
 ```ts

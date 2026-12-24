@@ -1,3 +1,9 @@
+/**
+ * Angular graph component and its building blocks.
+ *
+ * @packageDocumentation
+ * @experimental
+ */
 import {
   afterNextRender,
   computed,
@@ -70,7 +76,11 @@ function listenInZone<T>(target: OutputEmitterRef<T>, zone: NgZone): void {
     subscribe.call(target, (value: T) => zone.run(() => listener(value)))
 }
 
-/** Angular standalone component for an application-owned graph. */
+/**
+ * Angular standalone component for an application-owned graph.
+ *
+ * @experimental
+ */
 @Component({
   selector: 'graphspotlight-graph',
   standalone: true,

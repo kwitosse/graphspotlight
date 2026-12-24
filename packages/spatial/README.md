@@ -5,6 +5,8 @@ XYZ coordinates with units, or named layers stacked over the existing 2D
 positions. It reads one canonical `GraphStore`, never writes to it, and is not
 imported by any other GraphSpotlight package.
 
+**Stability:** experimental. The API can change in any release.
+
 ```ts
 import {
   attributeCoordinates,

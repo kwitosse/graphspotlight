@@ -1,5 +1,8 @@
 # @graphspotlight/analytics
 
+**Stability:** optional package outside the six core packages. The API can still
+change during the public alpha.
+
 Purpose:
 
 - optional graph analysis helpers for visual exploration workflows

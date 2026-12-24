@@ -1,3 +1,9 @@
+/**
+ * React component for the 3D view.
+ *
+ * @packageDocumentation
+ * @experimental
+ */
 import {
   createElement,
   useEffect,
@@ -19,6 +25,7 @@ import {
   type SpatialSceneSource
 } from './scene-source.js'
 
+/** @experimental */
 export interface SpatialGraphViewProps<NodeData = unknown, EdgeData = unknown> {
   /** The canonical graph store (for example `engine.store`). Never written to. */
   readonly graph: SpatialGraphSource<NodeData, EdgeData>
@@ -60,6 +67,8 @@ function sameCamera(a: SpatialCamera, b: SpatialCamera): boolean {
  * Thin React binding over {@link createSpatialRenderer}. All behaviour lives
  * in the framework-independent renderer; this component only owns mount,
  * prop synchronisation and cleanup (StrictMode safe).
+ *
+ * @experimental
  */
 export function SpatialGraphView<NodeData = unknown, EdgeData = unknown>(
   props: SpatialGraphViewProps<NodeData, EdgeData>

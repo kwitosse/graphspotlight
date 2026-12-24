@@ -115,6 +115,10 @@ export interface CanvasTooltipEvent extends TooltipEventBase {
   readonly type: 'canvas:tooltip'
 }
 
+/**
+ * Whether the pointer moved no farther than `threshold` CSS pixels (4 by
+ * default), so that a press still counts as a click.
+ */
 export function isClickWithinDragThreshold(
   startPoint: ScreenPoint,
   endPoint: ScreenPoint,
@@ -134,6 +138,10 @@ export function isClickWithinDragThreshold(
   )
 }
 
+/**
+ * Turns a pick result into a click event for a node or an edge. Returns null
+ * for a miss.
+ */
 export function clickEventFromPick<NodeData = unknown, EdgeData = unknown>(
   pick: PickResult<NodeData, EdgeData> | null | undefined,
   viewport: ViewportState
@@ -174,6 +182,10 @@ export function clickEventFromPick<NodeData = unknown, EdgeData = unknown>(
   })
 }
 
+/**
+ * Turns a pick result into a context menu event for a node or an edge. Returns
+ * null for a miss.
+ */
 export function contextMenuEventFromPick<
   NodeData = unknown,
   EdgeData = unknown
@@ -226,6 +238,10 @@ export function contextMenuEventFromPick<
   })
 }
 
+/**
+ * Turns a pick result into a tooltip event with its show and hide delays.
+ * Returns null for a miss.
+ */
 export function tooltipEventFromPick<NodeData = unknown, EdgeData = unknown>(
   pick: PickResult<NodeData, EdgeData> | null | undefined,
   viewport: ViewportState,

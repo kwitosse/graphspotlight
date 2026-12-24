@@ -1831,6 +1831,11 @@ function findPickedNode<NodeData>(
   }
   return null
 }
+
+/**
+ * The ids of the labels that automatic placement shows for this snapshot. Text
+ * widths are estimated, so the result can differ from a drawn Canvas.
+ */
 export function resolveVisibleLabelIds<NodeData, EdgeData>(
   snapshot: RenderSnapshot<NodeData, EdgeData>,
   options: AutomaticLabelOptions = {}

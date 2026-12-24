@@ -1,13 +1,16 @@
 import { corePackageName, type PackageInfo } from '@graphspotlight/core'
 import { rendererPackageName } from '@graphspotlight/renderer'
 
+/** @internal */
 export const interactionsPackageName = '@graphspotlight/interactions'
 
+/** @internal */
 export const interactionsPackageInfo: PackageInfo = {
   name: interactionsPackageName,
   area: 'interactions'
 }
 
+/** @internal */
 export const interactionsPackageDependencies = [
   corePackageName,
   rendererPackageName

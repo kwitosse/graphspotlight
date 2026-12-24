@@ -32,10 +32,13 @@ export type {
 export { GraphologySnapshotError } from './snapshot-json.js'
 export type { GraphologySnapshotLimits } from './snapshot-json.js'
 
+/** @internal */
 export const graphologyAdapterPackageName = '@graphspotlight/adapter-graphology'
 
+/** @internal */
 export const graphologyAdapterPackageArea = 'adapter'
 
+/** @internal */
 export const graphologyAdapterPackageDependencies = [
   '@graphspotlight/core'
 ] as const

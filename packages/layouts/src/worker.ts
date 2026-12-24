@@ -117,6 +117,10 @@ export class WorkerLayout<
   }
 }
 
+/**
+ * Creates a layout that runs through your own Worker transport. For ready-made
+ * Workers, use `@graphspotlight/layouts/browser`.
+ */
 export function createWorkerLayout<NodeData = unknown, EdgeData = unknown>(
   options: WorkerLayoutOptions<NodeData, EdgeData>
 ): WorkerLayout<NodeData, EdgeData> {

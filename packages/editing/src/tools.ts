@@ -51,15 +51,18 @@ import {
   siblingHandleDistance
 } from './resize-handle-claims.js'
 
+/** @experimental */
 export type DiagramToolKind =
   'resize' | 'bend-move' | 'bend-add' | 'bend-remove' | 'label'
 
+/** @experimental */
 export interface DiagramToolEvent {
   readonly kind: DiagramToolKind
   readonly itemType: 'node' | 'edge'
   readonly id: GraphId
 }
 
+/** @experimental */
 export interface DiagramToolHandle {
   readonly kind: 'resize' | 'bend' | 'bend-add'
   readonly itemType: 'node' | 'edge'
@@ -72,6 +75,7 @@ export interface DiagramToolHandle {
   readonly point: ScreenPoint
 }
 
+/** @experimental */
 export interface DiagramToolsOptions<N = unknown, E = unknown> {
   readonly renderer: EdgeEditingLayerRegistrar<N, E>
   readonly container: HTMLElement
@@ -110,7 +114,11 @@ export interface DiagramToolsOptions<N = unknown, E = unknown> {
   }) => void
 }
 
-/** Diagram tools using the Alpha.2 rectangle handle and cancellation contract. */
+/**
+ * Diagram tools using the Alpha.2 rectangle handle and cancellation contract.
+ *
+ * @experimental
+ */
 export interface LegacyDiagramToolsOptions<
   N = unknown,
   E = unknown
@@ -123,6 +131,7 @@ export interface LegacyDiagramToolsOptions<
   }) => void
 }
 
+/** @experimental */
 export interface DiagramToolsController<
   N = unknown,
   E = unknown
@@ -140,7 +149,11 @@ export interface DiagramToolsController<
   cancel(): boolean
 }
 
-/** Delta-based rectangle resizing for the explicit Alpha.2 opt-in. */
+/**
+ * Delta-based rectangle resizing for the explicit Alpha.2 opt-in.
+ *
+ * @experimental
+ */
 export interface LegacyDiagramToolsController<
   N = unknown,
   E = unknown
@@ -185,15 +198,19 @@ function styleOf(attributes: Readonly<GraphAttributes>): GraphAttributes {
  * add/move/remove bend points of selected edges, and edit labels inline by
  * double-click. Every finished action is one atomic undo step; Escape or
  * pointer cancel restores the start state.
+ *
+ * @experimental
  */
 export function createDiagramTools<N = unknown, E = unknown>(
   options: LegacyDiagramToolsOptions<N, E> &
     Partial<Record<'rectangles', never>>
 ): LegacyDiagramToolsController<N, E>
+/** @experimental */
 export function createDiagramTools<N = unknown, E = unknown>(
   options: DiagramToolsOptions<N, E> &
     Partial<Record<'resizeRectangles', never>>
 ): DiagramToolsController<N, E>
+/** @experimental */
 export function createDiagramTools<N = unknown, E = unknown>(
   options:
     | (DiagramToolsOptions<N, E> & Partial<Record<'resizeRectangles', never>>)
@@ -1004,6 +1021,7 @@ export function createDiagramTools<N = unknown, E = unknown>(
   return controller
 }
 
+/** @experimental */
 export interface NodePaletteOptions<N = unknown, E = unknown> {
   readonly engine: GraphEngine<N, E>
   /** Graph host; a drop inside it adds the node. */
@@ -1020,6 +1038,8 @@ export interface NodePaletteOptions<N = unknown, E = unknown> {
  * onto the graph to add a node there; dropping outside or Escape cancels.
  * The factory receives the drop point or, for Enter/Space, the viewport center.
  * A position returned by the factory takes precedence.
+ *
+ * @experimental
  */
 export function attachNodePalette<N = unknown, E = unknown>(
   palette: HTMLElement,

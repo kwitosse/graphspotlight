@@ -1,13 +1,22 @@
+/**
+ * WebGL2 renderer that falls back to Canvas.
+ *
+ * @packageDocumentation
+ * @experimental
+ */
 import { corePackageName, type PackageInfo } from '@graphspotlight/core'
 import { rendererPackageName } from '@graphspotlight/renderer'
 
+/** @internal */
 export const rendererWebGLPackageName = '@graphspotlight/renderer-webgl'
 
+/** @internal */
 export const rendererWebGLPackageInfo: PackageInfo = {
   name: rendererWebGLPackageName,
   area: 'renderer'
 }
 
+/** @internal */
 export const rendererWebGLPackageDependencies = [
   corePackageName,
   rendererPackageName

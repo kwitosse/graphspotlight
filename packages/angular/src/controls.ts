@@ -23,6 +23,8 @@ import { PANEL_STYLES, type GraphPanelPosition } from './panel.js'
 /**
  * Buttons that zoom in, zoom out and bring the whole graph into view. Put it
  * inside `graphspotlight-graph`. Its content appears below the buttons.
+ *
+ * @experimental
  */
 @Component({
   selector: 'graphspotlight-controls',

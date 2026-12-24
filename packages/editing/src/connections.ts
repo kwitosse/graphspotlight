@@ -9,17 +9,29 @@ import type {
 } from '@graphspotlight/core'
 import { createPortModel, type PortModel, type ResolvedPort } from './ports.js'
 
-/** Which end of an edge a gesture moves or a request names. */
+/**
+ * Which end of an edge a gesture moves or a request names.
+ *
+ * @experimental
+ */
 export type EdgeEnd = 'source' | 'target'
 
-/** One end of a proposed connection. */
+/**
+ * One end of a proposed connection.
+ *
+ * @experimental
+ */
 export interface ConnectionEndpoint {
   readonly nodeId: GraphId
   /** Omit for nodes without declared ports. */
   readonly portId?: string
 }
 
-/** A fully described proposed connection, as passed to app validation. */
+/**
+ * A fully described proposed connection, as passed to app validation.
+ *
+ * @experimental
+ */
 export interface ConnectionCandidate<NodeData = unknown, EdgeData = unknown> {
   readonly kind: 'create' | 'reconnect'
   /** The existing edge for reconnects. */
@@ -37,6 +49,7 @@ export interface ConnectionCandidate<NodeData = unknown, EdgeData = unknown> {
   }
 }
 
+/** @experimental */
 export type ConnectionRejectionReason =
   | 'missing-edge'
   | 'missing-node'
@@ -51,6 +64,7 @@ export type ConnectionRejectionReason =
   | 'rejected'
   | 'stale'
 
+/** @experimental */
 export type ConnectionValidation<NodeData = unknown, EdgeData = unknown> =
   | {
       readonly ok: true
@@ -62,12 +76,20 @@ export type ConnectionValidation<NodeData = unknown, EdgeData = unknown> =
       readonly message: string
     }
 
-/** App-owned synchronous rule; return false or a message to reject. */
+/**
+ * App-owned synchronous rule; return false or a message to reject.
+ *
+ * @experimental
+ */
 export type ConnectionValidator<NodeData = unknown, EdgeData = unknown> = (
   candidate: ConnectionCandidate<NodeData, EdgeData>
 ) => boolean | string
 
-/** Structural rules shared by validation, gestures and plans. */
+/**
+ * Structural rules shared by validation, gestures and plans.
+ *
+ * @experimental
+ */
 export interface ConnectionRules<NodeData = unknown, EdgeData = unknown> {
   readonly ports?: PortModel<NodeData>
   /** Default false. */
@@ -84,12 +106,14 @@ export interface ConnectionRules<NodeData = unknown, EdgeData = unknown> {
   readonly validate?: ConnectionValidator<NodeData, EdgeData>
 }
 
+/** @experimental */
 export interface ReconnectRequest {
   readonly edgeId: GraphId
   readonly end: EdgeEnd
   readonly to: ConnectionEndpoint
 }
 
+/** @experimental */
 export interface CreateEdgeRequest<EdgeData = unknown> {
   readonly source: ConnectionEndpoint
   readonly target: ConnectionEndpoint
@@ -102,7 +126,11 @@ export interface CreateEdgeRequest<EdgeData = unknown> {
   readonly attributes?: GraphAttributes
 }
 
-/** An atomic, version-bound edit that has passed validation. */
+/**
+ * An atomic, version-bound edit that has passed validation.
+ *
+ * @experimental
+ */
 export interface EdgeEditPlan<NodeData = unknown, EdgeData = unknown> {
   readonly kind: 'create' | 'reconnect' | 'delete'
   readonly baseVersion: number
@@ -112,6 +140,7 @@ export interface EdgeEditPlan<NodeData = unknown, EdgeData = unknown> {
   readonly edgeIds: readonly GraphId[]
 }
 
+/** @experimental */
 export type EdgeEditPlanResult<NodeData = unknown, EdgeData = unknown> =
   | { readonly ok: true; readonly plan: EdgeEditPlan<NodeData, EdgeData> }
   | {
@@ -155,7 +184,11 @@ export function resolveEndpoint<NodeData, EdgeData>(
   return { node, port }
 }
 
-/** Count edge ends attached to a node port, optionally ignoring one edge end. */
+/**
+ * Count edge ends attached to a node port, optionally ignoring one edge end.
+ *
+ * @experimental
+ */
 export function countPortConnections<NodeData, EdgeData>(
   store: GraphStore<NodeData, EdgeData>,
   model: PortModel<NodeData>,
@@ -187,6 +220,8 @@ export function countPortConnections<NodeData, EdgeData>(
 /**
  * Validate a proposed connection without mutating anything. Gestures call this
  * for previews; plans call it again immediately before commit.
+ *
+ * @experimental
  */
 export function validateConnection<NodeData, EdgeData>(
   store: GraphStore<NodeData, EdgeData>,
@@ -335,7 +370,11 @@ export function withPorts(
   return next
 }
 
-/** Validate and plan moving one end of an edge to another node or port. */
+/**
+ * Validate and plan moving one end of an edge to another node or port.
+ *
+ * @experimental
+ */
 export function planReconnect<NodeData, EdgeData>(
   store: GraphStore<NodeData, EdgeData>,
   request: ReconnectRequest,
@@ -389,7 +428,11 @@ export function planReconnect<NodeData, EdgeData>(
   }
 }
 
-/** Validate and plan a new edge between two nodes or ports. */
+/**
+ * Validate and plan a new edge between two nodes or ports.
+ *
+ * @experimental
+ */
 export function planCreateEdge<NodeData, EdgeData>(
   store: GraphStore<NodeData, EdgeData>,
   request: CreateEdgeRequest<EdgeData>,
@@ -436,7 +479,11 @@ export function planCreateEdge<NodeData, EdgeData>(
   }
 }
 
-/** Validate and plan removing edges; all must exist and be editable. */
+/**
+ * Validate and plan removing edges; all must exist and be editable.
+ *
+ * @experimental
+ */
 export function planDeleteEdges<NodeData, EdgeData>(
   store: GraphStore<NodeData, EdgeData>,
   edgeIds: readonly GraphId[],
@@ -467,6 +514,7 @@ export function planDeleteEdges<NodeData, EdgeData>(
   }
 }
 
+/** @experimental */
 export type EdgeEditCommitResult =
   | { readonly ok: true; readonly result: GraphBatchMutationResult }
   | {
@@ -478,6 +526,8 @@ export type EdgeEditCommitResult =
 /**
  * Commit a plan as one atomic store batch. A plan made against an older
  * graph version is refused instead of applied to changed data.
+ *
+ * @experimental
  */
 export function commitEdgeEdit<NodeData, EdgeData>(
   store: GraphStore<NodeData, EdgeData>,

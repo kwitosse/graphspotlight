@@ -14,7 +14,11 @@ const validDashes = new WeakSet<object>()
 const EMPTY_DASH: readonly number[] = Object.freeze([])
 validDashes.add(EMPTY_DASH)
 
-/** Defensive numeric dash validation, shared by themes/rules/attributes/SVG. */
+/**
+ * Defensive numeric dash validation, shared by themes/rules/attributes/SVG.
+ *
+ * @internal
+ */
 export function normalizeStrokeDash(
   input: readonly number[]
 ): readonly number[] {
@@ -43,6 +47,11 @@ export function normalizeStrokeDash(
   return result
 }
 
+/**
+ * Validates a marker and fills missing parts from `base`.
+ *
+ * @internal
+ */
 export function normalizeEdgeMarker(
   input: Partial<ResolvedEdgeMarkerStyle>,
   base?: Partial<ResolvedEdgeMarkerStyle>

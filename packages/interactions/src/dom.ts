@@ -144,7 +144,11 @@ export interface GraphDomInputOptions<N = unknown, E = unknown>
 // Both SDK packages see the original DOM event, including through React.
 const nodeBodyPressKey = Symbol.for('graphspotlight.editing.nodeBodyPress')
 
-/** Apply the shared DOM ownership and focus rules for an accepted pointer down. */
+/**
+ * Apply the shared DOM ownership and focus rules for an accepted pointer down.
+ *
+ * @internal
+ */
 export function handleGraphPointerDown(
   surface: HTMLElement,
   controller: Pick<GraphInputController, 'pointerDown'>,
@@ -200,6 +204,11 @@ function hasGraphSource<N, E>(
   )
 }
 
+/**
+ * Adds mouse, touch and wheel input to an element: pan, zoom, select and drag.
+ * `host` is usually the engine. Dispose the returned handle to remove the
+ * listeners.
+ */
 export function attachGraphInput<N, E>(
   surface: HTMLElement,
   host: GraphInputHost<N, E>,

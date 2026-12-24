@@ -6,6 +6,7 @@ import type {
   ViewportState
 } from '@graphspotlight/renderer'
 
+/** @experimental */
 export interface DensityGridOptions<NodeData = unknown> {
   /** Target cell edge in CSS pixels; snapped to a power-of-two world size. Default 24. */
   readonly cellSize?: number
@@ -15,6 +16,7 @@ export interface DensityGridOptions<NodeData = unknown> {
   readonly maxCells?: number
 }
 
+/** @experimental */
 export interface DensityCellBounds {
   readonly minX: number
   readonly minY: number
@@ -22,6 +24,7 @@ export interface DensityCellBounds {
   readonly maxY: number
 }
 
+/** @experimental */
 export interface DensityCell {
   readonly column: number
   readonly row: number
@@ -33,7 +36,11 @@ export interface DensityCell {
   readonly bounds: DensityCellBounds
 }
 
-/** Derived, presentation-only aggregation of visible nodes into world cells. */
+/**
+ * Derived, presentation-only aggregation of visible nodes into world cells.
+ *
+ * @experimental
+ */
 export interface DensityGrid {
   readonly worldCellSize: number
   readonly cells: readonly DensityCell[]
@@ -48,6 +55,8 @@ const DEFAULT_MAX_CELLS = 20_000
  * Bin visible nodes into a world-aligned grid. The world cell size is a power
  * of two derived from the zoom, so panning never changes the binning and the
  * same snapshot always yields the same cells (deterministic, no sampling).
+ *
+ * @experimental
  */
 export function computeDensityGrid<NodeData, EdgeData>(
   snapshot: RenderSnapshot<NodeData, EdgeData>,
@@ -123,7 +132,11 @@ function bin<NodeData>(
   })
 }
 
-/** The occupied cell under a screen point, or null. */
+/**
+ * The occupied cell under a screen point, or null.
+ *
+ * @experimental
+ */
 export function densityCellAt(
   grid: DensityGrid,
   viewport: ViewportState,
@@ -139,6 +152,7 @@ export function densityCellAt(
   )
 }
 
+/** @experimental */
 export interface DensityPaintOptions {
   /** Low and high colors of the ramp, as [r, g, b]. */
   readonly ramp?: readonly [readonly number[], readonly number[]]
@@ -150,7 +164,11 @@ const DEFAULT_RAMP: readonly [readonly number[], readonly number[]] = [
   [30, 64, 175]
 ]
 
-/** Paint occupied cells in screen CSS pixels with a square-root ramp. */
+/**
+ * Paint occupied cells in screen CSS pixels with a square-root ramp.
+ *
+ * @experimental
+ */
 export function paintDensityGrid(
   context: CanvasRenderingContext2D,
   grid: DensityGrid,

@@ -241,6 +241,10 @@ function resolveNodeGeometry<NodeData, EdgeData>(
   return resolved
 }
 
+/**
+ * Creates a layered layout for directed graphs, such as dependencies and
+ * processes.
+ */
 export function createHierarchicalLayout<
   NodeData = unknown,
   EdgeData = unknown
