@@ -164,11 +164,11 @@ interface ToolGesture {
   readonly id: GraphId
   readonly index: number
   readonly transaction: EditTransaction
-  /** Set until a touch press beyond the exact handle moves. */
+  /** Set until a press on an add handle moves. */
   pendingBend?: ScreenPoint
 }
 
-const touchBendThreshold = 4
+const addBendThreshold = 4
 
 const distance = (a: ScreenPoint, b: ScreenPoint) =>
   Math.hypot(a.x - b.x, a.y - b.y)
@@ -616,10 +616,6 @@ export function createDiagramTools<N = unknown, E = unknown>(
           : 'Move bend'
     )
     const index = handle.index ?? 0
-    // A tap in the wider touch area must not change the edge.
-    const pendingBend = kind === 'bend-add' && exact === null
-    if (kind === 'bend-add' && !pendingBend)
-      insertBend(handle.id, index, handle.point)
     gesture = {
       pointerId: event.pointerId,
       kind,
@@ -627,7 +623,8 @@ export function createDiagramTools<N = unknown, E = unknown>(
       id: handle.id,
       index,
       transaction,
-      ...(pendingBend ? { pendingBend: at } : {})
+      // A click or double click must not change the edge.
+      ...(kind === 'bend-add' ? { pendingBend: at } : {})
     }
     try {
       container.setPointerCapture?.(event.pointerId)
@@ -709,7 +706,7 @@ export function createDiagramTools<N = unknown, E = unknown>(
       )
     } else {
       if (current.pendingBend) {
-        if (distance(current.pendingBend, at) <= touchBendThreshold) return
+        if (distance(current.pendingBend, at) <= addBendThreshold) return
         current.pendingBend = undefined
         insertBend(current.id, current.index, at)
       }

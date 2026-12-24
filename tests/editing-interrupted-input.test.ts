@@ -271,6 +271,32 @@ describe('inline label editor', () => {
     expect(focus).toHaveBeenCalledOnce()
   })
 
+  it('opens on the middle of a selected edge without adding a bend', () => {
+    const { window, host, engine, tools, history, paint, fire } = mount()
+    engine.setInteractionState({
+      ...engine.getInteractionState(),
+      selectedEdgeIds: ['ab']
+    })
+    paint()
+    const handle = tools.getHandles().find(({ kind }) => kind === 'bend-add')!
+    const { x, y } = handle.point
+    for (let press = 0; press < 2; press += 1) {
+      fire('pointerdown', { x, y })
+      fire('pointerup', { x, y })
+      paint()
+    }
+    host.dispatchEvent(
+      new window.MouseEvent('dblclick', {
+        bubbles: true,
+        clientX: x,
+        clientY: y
+      })
+    )
+    expect(labelInput(host)).not.toBeNull()
+    expect(engine.store.getEdge('ab')?.attributes).toEqual({})
+    expect(history.getState().undoCount).toBe(0)
+  })
+
   it('leaves a double click on a derived node to the viewer', () => {
     const { window, host, engine } = mount()
     engine.pick = ((point: ScreenPoint) => ({
