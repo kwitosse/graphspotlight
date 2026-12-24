@@ -124,7 +124,11 @@ an outstanding plan.
 ## Undo and redo
 
 ```ts
-import { bindHistoryKeys, createEditHistory } from '@graphspotlight/editing'
+import {
+  bindHistoryKeys,
+  createEditHistory,
+  type EditTransaction
+} from '@graphspotlight/editing'
 
 const history = createEditHistory(engine.store)
 createEdgeEditing({ renderer, container: host, ports, history })
@@ -134,7 +138,20 @@ bindHistoryKeys(host, history) // Ctrl/Cmd+Z, Ctrl/Cmd+Shift+Z, Ctrl+Y
 Each step restores the exact before and after records of the items it touched.
 If something else changed those items in the meantime, undo refuses the step
 instead of overwriting the newer data. Wrap a node drag in
-`history.begin('Move node')` and `end()` to record it as one step.
+`history.begin('Move node')` and `end()` to record it as one step. Start and
+end it in `onDragLifecycle`, which also reports cancelled drags. A step that
+stays open blocks undo and every other edit:
+
+```ts
+let drag: EditTransaction | undefined
+attachGraphInput(host, engine, renderer, {
+  onDragLifecycle({ phase }) {
+    if (phase === 'started') drag = history.begin('Move node')
+    else drag?.end()
+  }
+})
+```
+
 A source replacement through `engine.loadGraph(graph)` clears both undo and
 redo stacks. Clearing the graph also resets both stacks, including when a
 listener throws during the graph replacement. For edits that must remain

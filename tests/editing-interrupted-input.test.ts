@@ -12,13 +12,15 @@ import {
   type CanvasGraphLayer,
   type ScreenPoint
 } from '@graphspotlight/renderer'
+import { attachGraphInput } from '@graphspotlight/interactions'
 import {
   attachNodePalette,
   bindHistoryKeys,
   createDiagramTools,
   createEdgeEditing,
   createEditHistory,
-  type EdgeEditingOptions
+  type EdgeEditingOptions,
+  type EditTransaction
 } from '@graphspotlight/editing'
 
 const cleanups: (() => unknown)[] = []
@@ -201,6 +203,30 @@ describe('editing gestures that end early', () => {
     const handle = tools.getHandles().find(({ kind }) => kind === 'resize')!
     fire('pointerdown', handle.point, { ctrlKey: true })
     expect(history.getState().recording).toBe(false)
+  })
+})
+
+describe('a node drag recorded as one step', () => {
+  it('closes the step when Escape cancels the drag', () => {
+    const { window, host, container, engine, history, fire } = mount()
+    let drag: EditTransaction | undefined
+    // The recipe from the editing guide.
+    attachGraphInput(container, engine, engine, {
+      onDragLifecycle({ phase }) {
+        if (phase === 'started') drag = history.begin('Move node')
+        else drag?.end()
+      }
+    })
+    const from = { x: 150, y: 200 }
+    fire('pointerdown', from)
+    fire('pointermove', { x: 170, y: 200 })
+    expect(history.getState().recording).toBe(true)
+    host.dispatchEvent(
+      new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true })
+    )
+    expect(history.getState()).toMatchObject({ recording: false, undoCount: 1 })
+    expect(history.undo().ok).toBe(true)
+    expect(engine.store.getNode('a')?.position).toEqual({ x: -150, y: 0 })
   })
 })
 
