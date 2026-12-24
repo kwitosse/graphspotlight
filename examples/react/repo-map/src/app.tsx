@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { chooseFiles, type Entry } from './choose-files'
+import { chooseFiles, MAX_FILES, type Entry } from './choose-files'
 import { palettes } from './colors'
 import { createGitHub, GitHubError } from './github'
 import { groupFiles } from './groups'
@@ -227,7 +227,8 @@ export function App() {
   const placeOf = (show: string | null): Place => ({
     repo: map.name,
     ref,
-    folder: map.folder || null,
+    // Everything is only worth a word when the map would choose a folder.
+    folder: map.folder || (map.files.length >= MAX_FILES ? '' : null),
     show
   })
   const select = (path: string | null) => {
@@ -438,7 +439,7 @@ function folderWith(entries: Entry[], path: string): string | null {
     const { folder, folders } = chooseFiles(entries, at)
     const files = folders.find((item) => item.folder === at)?.files ?? 0
     if (folder !== at) continue
-    if (files > 1000) break
+    if (files > MAX_FILES) break
     best = at
   }
   return best

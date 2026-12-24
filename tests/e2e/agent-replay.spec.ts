@@ -63,7 +63,7 @@ test('plays the example at once and can be paused and searched', async ({
   await page.getByRole('button', { name: 'Pause' }).click()
   const stopped = await time.inputValue()
   await page.getByRole('button', { name: 'Next step' }).click()
-  expect(await time.inputValue()).not.toBe(stopped)
+  await expect(time).not.toHaveValue(stopped)
 
   await time.focus()
   await time.press('End')

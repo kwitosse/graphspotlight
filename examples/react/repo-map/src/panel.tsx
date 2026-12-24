@@ -1,4 +1,5 @@
 import { useMemo, useState, type CSSProperties, type ReactNode } from 'react'
+import { MAX_FILES } from './choose-files'
 import type { Group } from './groups'
 import { Icon } from './icon'
 import {
@@ -310,15 +311,22 @@ export function Details({
 }
 
 function LeftOut({ map }: { map: RepoMap }) {
+  const isFull = map.files.length >= MAX_FILES && map.missing > 0
   const parts = [
     map.tests > 0 && `${map.tests} test ${map.tests === 1 ? 'file' : 'files'}`,
-    map.missing > 0 &&
+    !isFull &&
+      map.missing > 0 &&
       `${map.missing} ${map.missing === 1 ? 'file that is' : 'files that are'} too large or could not be read`
   ].filter(Boolean)
   return (
     <>
       {parts.length > 0 && (
         <p className="hint">Without {parts.join(' and ')}.</p>
+      )}
+      {isFull && (
+        <p className="hint">
+          {map.missing} more files do not fit. Choose a folder to see them.
+        </p>
       )}
       {map.cut && (
         <p className="hint">
