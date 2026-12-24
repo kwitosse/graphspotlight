@@ -230,6 +230,7 @@ function setupExampleCatalog(
     restoring = false
   }
 
+  let settling = 0
   function commitFilters(mode: 'push' | 'replace'): boolean {
     const url = new URL(location.href)
     for (const [key, value] of [
@@ -253,15 +254,22 @@ function setupExampleCatalog(
       updateCatalog()
       return changed
     }
-    // WebKit's own scroll anchoring would move the page a second time.
+    // The browser's own scroll anchoring would move the page a second time.
     const root = document.documentElement
     root.style.setProperty('overflow-anchor', 'none')
     updateCatalog()
     const moved = Math.round(main.getBoundingClientRect().top - top)
     if (moved) scrollBy({ top: moved, behavior: 'instant' })
-    requestAnimationFrame(() =>
-      requestAnimationFrame(() => root.style.removeProperty('overflow-anchor'))
-    )
+    cancelAnimationFrame(settling)
+    settling = requestAnimationFrame(() => {
+      settling = requestAnimationFrame(() => {
+        // WebKit can still do it. Undo a jump of that size, not a small scroll.
+        const extra = Math.round(main.getBoundingClientRect().top - top)
+        if (moved && Math.abs(extra) > Math.abs(moved) / 2)
+          scrollBy({ top: extra, behavior: 'instant' })
+        root.style.removeProperty('overflow-anchor')
+      })
+    })
     return changed
   }
 

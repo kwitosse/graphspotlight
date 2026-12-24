@@ -62,7 +62,7 @@ export async function expectPackage(page: Page, name: string): Promise<void> {
 
 /**
  * The middle of the selected package on the canvas, in CSS pixels. The selected
- * node is the only solid patch of the accent color.
+ * node is the only patch of the accent color that is wider than a line or letter.
  */
 export async function selectedPoint(
   page: Page
@@ -84,11 +84,11 @@ export async function selectedPoint(
         return color.every((value, channel) => pixels[i + channel] === value)
       }
       const found: [number, number][] = []
-      for (let y = 2; y < height - 2; y++)
-        for (let x = 2; x < width - 2; x++)
+      for (let y = 3; y < height - 3; y++)
+        for (let x = 3; x < width - 3; x++)
           if (
-            [-2, 0, 2].every((dy) =>
-              [-2, 0, 2].every((dx) => marked(x + dx, y + dy))
+            [-3, 0, 3].every((dy) =>
+              [-3, 0, 3].every((dx) => marked(x + dx, y + dy))
             )
           )
             found.push([x, y])

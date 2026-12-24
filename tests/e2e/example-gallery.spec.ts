@@ -308,10 +308,14 @@ test('filtering from the list keeps the search where it was', async ({
   const before = await top()
   await search.fill('layout')
   await expect(page.locator('#apps')).toBeHidden()
-  expect(Math.abs((await top()) - before)).toBeLessThan(1)
+  await expect
+    .poll(async () => Math.abs((await top()) - before))
+    .toBeLessThan(1)
   await search.fill('')
   await expect(page.locator('#apps')).toBeVisible()
-  expect(Math.abs((await top()) - before)).toBeLessThan(1)
+  await expect
+    .poll(async () => Math.abs((await top()) - before))
+    .toBeLessThan(1)
 })
 
 test('the whole card opens its example', async ({ page }) => {
