@@ -280,6 +280,15 @@ export interface GraphInputController {
   dispose(options?: { readonly hostDestroyed?: boolean }): void
 }
 
+/** A graph store can tell; a smaller custom host keeps its own rules. */
+function isRemoved(store: GraphInputHost['store'], id: GraphId): boolean {
+  return (
+    'getNode' in store &&
+    typeof store.getNode === 'function' &&
+    store.getNode(id) === undefined
+  )
+}
+
 /** One pointer state machine, shared by native DOM and React adapters. */
 export function createGraphInputController<N, E>(
   host: GraphInputHost<N, E>,
@@ -1686,6 +1695,11 @@ export function createGraphInputController<N, E>(
       if (input.pointerType === 'touch' && !moved) return true
       if (drag.draggingNodeId !== null && p.drag) {
         if (!moved && !legacyDragStarted) return true
+        // The app can remove the node, or replace the graph, during the drag.
+        if (!group && isRemoved(host.store, drag.draggingNodeId)) {
+          cancel('graph-updated')
+          return false
+        }
         const revision = gestureRevision
         const lifecycle = dragLifecycle
         if (lifecycle) {
