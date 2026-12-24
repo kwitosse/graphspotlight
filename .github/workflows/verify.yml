@@ -54,12 +54,22 @@ jobs:
       - run: pnpm --dir examples/geo-maplibre install --frozen-lockfile
       - run: pnpm site:build
       - run: pnpm exec playwright install --with-deps ${{ matrix.browser }}
-      - run: pnpm exec playwright test --project ${{ matrix.browser }} --shard ${{ matrix.shard }}/4 --retries 0 --trace off --pass-with-no-tests ${GREP:+--grep "$GREP"}
+      - run: pnpm exec playwright test --project ${{ matrix.browser }} --shard ${{ matrix.shard }}/4 --retries 0 --trace off --pass-with-no-tests $SKIP ${GREP:+--grep "$GREP"}
         env:
           GRAPHORA_SKIP_BUILD: '1'
           GRAPHORA_E2E_ALL: '1'
           GRAPHORA_E2E_BROWSERS: ${{ matrix.browser }}
           GREP: ${{ inputs.grep }}
+          # The map examples run in the next step, unless you pick tests by name.
+          SKIP: ${{ matrix.browser == 'firefox' && !inputs.grep && '--grep-invert geographic' || '' }}
+      # Firefox offers WebGL, which the map examples need, only with a display.
+      # Other tests stay headless: visible windows take the focus from each other.
+      - if: ${{ !cancelled() && matrix.browser == 'firefox' && matrix.shard == 1 && !inputs.grep }}
+        run: xvfb-run -a pnpm exec playwright test --project firefox --grep geographic --headed --workers 1 --retries 0 --trace off --output test-results/geographic
+        env:
+          GRAPHORA_SKIP_BUILD: '1'
+          GRAPHORA_E2E_ALL: '1'
+          GRAPHORA_E2E_BROWSERS: firefox
       - if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

@@ -49,7 +49,11 @@ for (const kind of ['vanilla', 'react'] as const) {
     await graph.focus()
     const status = page.getByRole('status')
     for (let step = 0; step < 8; step++) {
+      const previous = await status.innerText()
       await page.keyboard.press('ArrowRight')
+      // The status follows the focus a moment later. Reading it too early
+      // walks past the group and presses Enter on another node.
+      await expect(status).not.toHaveText(previous)
       if ((await status.innerText()).includes('Enter opens')) break
     }
     await page.keyboard.press('Enter')

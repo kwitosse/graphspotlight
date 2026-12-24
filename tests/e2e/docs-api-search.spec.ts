@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { reloadInPage } from './support/history.js'
 
 test('local search connects a public symbol to its task and exact API signature', async ({
   page
@@ -48,7 +49,7 @@ test('local search connects a public symbol to its task and exact API signature'
   )
   await expect(page.locator('#createsavedviewhistory')).toBeInViewport()
   // Direct URL and browser return retain a real destination, including fragment.
-  await page.reload()
+  await reloadInPage(page)
   await expect(page.locator('#createsavedviewhistory')).toBeVisible()
   await page.goBack()
   await expect(heading).toBeVisible()

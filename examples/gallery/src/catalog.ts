@@ -40,7 +40,11 @@ setupExampleCatalog(
 // the web font loads, and scroll anchoring then keeps that card in place.
 type CatalogPosition = { y: number; card?: string; top?: number }
 
-window.addEventListener('pagehide', () => {
+// Save while the visitor reads, not on pagehide: when leaving with Back, WebKit
+// has already moved on, and the write would replace the other page's state.
+let positionTimer = 0
+function rememberPosition(): void {
+  clearTimeout(positionTimer)
   if (location.hash !== '#examples') return
   const position: CatalogPosition = { y: scrollY }
   for (const card of document.querySelectorAll<HTMLElement>(
@@ -55,7 +59,23 @@ window.addEventListener('pagehide', () => {
     break
   }
   history.replaceState({ ...history.state, galleryPosition: position }, '')
-})
+}
+addEventListener(
+  'scroll',
+  () => {
+    clearTimeout(positionTimer)
+    positionTimer = window.setTimeout(rememberPosition, 150)
+  },
+  { passive: true }
+)
+addEventListener(
+  'click',
+  ({ target }) => {
+    if (target instanceof Element && target.closest('a')) rememberPosition()
+  },
+  { capture: true }
+)
+addEventListener('pagehide', () => clearTimeout(positionTimer))
 
 window.addEventListener('pageshow', (event) => {
   const navigation = performance.getEntriesByType('navigation')[0] as

@@ -8,11 +8,19 @@ test('activity dots really move, pause without extra frames and export one froze
   await page.goto('/vanilla/image-export/')
   await expect(page.locator('#graph')).toHaveAttribute('data-ready', 'true')
   const status = page.locator('#flow-status')
-  await page.waitForTimeout(100)
-  const initial = Number(await status.getAttribute('data-frames'))
-  expect(initial).toBeGreaterThan(0)
-  await page.waitForTimeout(100)
-  expect(Number(await status.getAttribute('data-frames'))).toBe(initial)
+  // A slow browser draws the last starting frame late. After that, a paused
+  // flow must not draw again.
+  const drawn = async () => Number(await status.getAttribute('data-frames'))
+  await expect
+    .poll(async () => {
+      const before = await drawn()
+      await page.waitForTimeout(300)
+      return before > 0 && (await drawn()) === before
+    })
+    .toBe(true)
+  const initial = await drawn()
+  await page.waitForTimeout(200)
+  expect(await drawn()).toBe(initial)
   await expect(status).toHaveAttribute('data-demand', 'false')
   const version = await status.getAttribute('data-source-version')
   await page

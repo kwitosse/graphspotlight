@@ -257,56 +257,59 @@ test('Gallery catalog search, filter and recovery accept actual touch at390', as
   })
 })
 
-test('CSV mapping and import retain form ownership under actual touch at320', async ({
-  page,
-  browser
-}, testInfo) => {
-  await page.setViewportSize({ width: 320, height: 960 })
-  const events = await observeTouch(page)
-  await page.goto('/vanilla/csv-import/')
-  const nodes = page.getByLabel('Node table', { exact: true })
-  const csv = 'id,label\na,Touch Gateway\nb,Touch Worker'
-  await tap(nodes, events)
-  await nodes.fill(csv)
-  const edges = page.getByLabel('Edge table', { exact: true })
-  await tap(edges, events)
-  await edges.fill('source,target\na,b')
-  await tap(
-    page.getByRole('button', { name: 'Read columns', exact: true }),
-    events
-  )
-  await expect(
-    page.getByRole('combobox', { name: 'Node label', exact: true })
-  ).toHaveValue('label')
-  await tap(
-    page.getByRole('button', { name: 'Import graph', exact: true }),
-    events
-  )
-  await expect(page.locator('#status')).toHaveText(
-    'Imported 2 nodes and 1 edge.'
-  )
-  await expect(page.locator('#graph')).toHaveAttribute(
-    'data-node-ids',
-    '["a","b"]'
-  )
-  await expect(nodes).toHaveValue(csv)
-  await expect(edges).toHaveValue('source,target\na,b')
-  const geometry = await visibleCanvas(page)
-  await page.screenshot({
-    path: testInfo.outputPath('csv-touch.png'),
-    fullPage: true
-  })
-  await testInfo.attach('csv-touch.json', {
-    body: JSON.stringify(
-      {
-        browser: browser.version(),
-        executable: browser.browserType().executablePath(),
-        geometry,
-        events
-      },
-      null,
-      2
-    ),
-    contentType: 'application/json'
+test.describe('320px touch viewport', () => {
+  test.use({ viewport: { width: 320, height: 960 } })
+
+  test('CSV mapping and import retain form ownership under actual touch at320', async ({
+    page,
+    browser
+  }, testInfo) => {
+    const events = await observeTouch(page)
+    await page.goto('/vanilla/csv-import/')
+    const nodes = page.getByLabel('Node table', { exact: true })
+    const csv = 'id,label\na,Touch Gateway\nb,Touch Worker'
+    await tap(nodes, events)
+    await nodes.fill(csv)
+    const edges = page.getByLabel('Edge table', { exact: true })
+    await tap(edges, events)
+    await edges.fill('source,target\na,b')
+    await tap(
+      page.getByRole('button', { name: 'Read columns', exact: true }),
+      events
+    )
+    await expect(
+      page.getByRole('combobox', { name: 'Node label', exact: true })
+    ).toHaveValue('label')
+    await tap(
+      page.getByRole('button', { name: 'Import graph', exact: true }),
+      events
+    )
+    await expect(page.locator('#status')).toHaveText(
+      'Imported 2 nodes and 1 edge.'
+    )
+    await expect(page.locator('#graph')).toHaveAttribute(
+      'data-node-ids',
+      '["a","b"]'
+    )
+    await expect(nodes).toHaveValue(csv)
+    await expect(edges).toHaveValue('source,target\na,b')
+    const geometry = await visibleCanvas(page)
+    await page.screenshot({
+      path: testInfo.outputPath('csv-touch.png'),
+      fullPage: true
+    })
+    await testInfo.attach('csv-touch.json', {
+      body: JSON.stringify(
+        {
+          browser: browser.version(),
+          executable: browser.browserType().executablePath(),
+          geometry,
+          events
+        },
+        null,
+        2
+      ),
+      contentType: 'application/json'
+    })
   })
 })

@@ -37,6 +37,7 @@ for (const control of [start, target]) {
 }
 start.value = initialStart
 target.value = initialTarget
+restoreChoice()
 
 let view = createHopView(snapshot, start.value)
 for (const layer of createHopRingLayers(
@@ -49,6 +50,26 @@ for (const layer of createHopRingLayers(
 ))
   renderer.addLayer(layer)
 engine.mount(graph)
+
+/**
+ * Keep the choice with this history entry. Browsers do not agree on restoring
+ * options that a script added, so Back and reload could otherwise lose it.
+ */
+function rememberChoice(): void {
+  history.replaceState(
+    { ...history.state, hopRoute: [start.value, target.value] },
+    ''
+  )
+}
+
+function restoreChoice(): void {
+  const saved: unknown = history.state?.hopRoute
+  if (!Array.isArray(saved)) return
+  for (const [index, control] of [start, target].entries()) {
+    const known = Array.from(control.options, (option) => option.value)
+    if (known.includes(saved[index])) control.value = saved[index]
+  }
+}
 
 function fitRings(): void {
   const width = graph.clientWidth
@@ -137,16 +158,23 @@ function paintSelection(): void {
   paintRoute(startId, targetId)
 }
 
-start.addEventListener('change', paintSelection)
-target.addEventListener('change', paintSelection)
+for (const control of [start, target])
+  control.addEventListener('change', () => {
+    rememberChoice()
+    paintSelection()
+  })
 reset.addEventListener('click', () => {
   start.value = initialStart
   target.value = initialTarget
+  rememberChoice()
   paintSelection()
 })
 window.addEventListener('pageshow', () => {
   // The browser can restore both select values after dispatching pageshow.
-  requestAnimationFrame(paintSelection)
+  requestAnimationFrame(() => {
+    restoreChoice()
+    paintSelection()
+  })
 })
 new ResizeObserver(fitRings).observe(graph)
 paintRings()
