@@ -1256,6 +1256,14 @@ describe('scoped MapLibre facade', () => {
     expect(f.geo.getState().status).toBe('ready')
     f.close()
   })
+  it('draws on a style that declares no projection', () => {
+    const f = fixture({ loaded: false })
+    f.map.getProjection = () => undefined as never
+    f.map.loaded = true
+    f.map.emit('render')
+    expect(f.geo.getState()).toMatchObject({ status: 'ready', reason: 'ready' })
+    f.close()
+  })
   it.each([
     'pitch',
     'bearing',

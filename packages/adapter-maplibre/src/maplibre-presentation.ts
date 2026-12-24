@@ -79,7 +79,9 @@ export function hostCapability(
   worldPolicy: 'single' | 'nearest' = 'single'
 ): string | null {
   if (map.version !== '6.19.0') return 'map-version'
-  if (map.getProjection()?.type !== 'mercator') return 'projection'
+  // MapLibre reports no projection when the style declares none and draws Mercator.
+  if ((map.getProjection()?.type ?? 'mercator') !== 'mercator')
+    return 'projection'
   if (map.getBearing() !== 0) return 'bearing'
   if (map.getPitch() !== 0) return 'pitch'
   if (map.getRoll() !== 0) return 'roll'
