@@ -503,7 +503,7 @@ export function attachGeoInput<N, E>(
       ownedHover = null
     }
   }
-  const fault = (error: unknown) => {
+  const fault = (error: unknown, rethrown = false) => {
     failed = true
     try {
       if (control) control.disable()
@@ -512,14 +512,24 @@ export function attachGeoInput<N, E>(
       // All scope inverses are attempted; a refusing host must not throw through DOM.
     } finally {
       try {
-        callbacks().onError?.(
-          new GeoAdapterError('state', 'Geographic input callback failed.')
-        )
+        let onError: GeoInputCallbacks<N, E>['onError']
+        try {
+          onError = callbacks().onError
+        } catch {
+          // A failing reader has no handler to offer.
+        }
+        if (onError)
+          onError(
+            new GeoAdapterError('state', 'Geographic input callback failed.', {
+              cause: error
+            })
+          )
+        // Input stays off after a failure, so show it as an uncaught error.
+        else if (!rethrown) globalThis.reportError?.(error)
       } catch {
         /* Errors do not escape native event dispatch. */
       }
     }
-    void error
   }
   const pathAllowed = (event: Event): boolean =>
     !event.defaultPrevented &&
@@ -886,7 +896,7 @@ export function attachGeoInput<N, E>(
         if (accepted && current(token, accepted))
           hooks.onActivate?.(owner, origin as 'companion' | 'programmatic')
       } catch (error) {
-        fault(error)
+        fault(error, true)
         throw error
       }
     },
@@ -927,7 +937,7 @@ export function attachGeoInput<N, E>(
           hooks.onFocusChange?.(next)
         }
       } catch (error) {
-        fault(error)
+        fault(error, true)
         throw error
       }
     }

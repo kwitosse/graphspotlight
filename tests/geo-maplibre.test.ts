@@ -2735,6 +2735,31 @@ describe('native MapLibre input composition', () => {
     expect(f.map.listenerCount()).toBe(baseline)
     f.close()
   })
+  it('hands over the original callback error, or reports it without onError', () => {
+    const thrown = Error('app bug'),
+      failed = vi.fn(),
+      reported = vi.fn(),
+      onCanvasClick = () => {
+        throw thrown
+      }
+    vi.stubGlobal('reportError', reported)
+    try {
+      const handled = inputFixture({
+        callbacks: () => ({ onCanvasClick, onError: failed })
+      })
+      handled.click({ x: 20, y: 20 })
+      expect(failed.mock.calls[0][0].cause).toBe(thrown)
+      expect(reported).not.toHaveBeenCalled()
+      handled.close()
+
+      const unhandled = inputFixture({ callbacks: () => ({ onCanvasClick }) })
+      unhandled.click({ x: 20, y: 20 })
+      expect(reported.mock.calls).toEqual([[thrown]])
+      unhandled.close()
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
   it('clears owned hover when its source owner is filtered and releases it on input disposal', () => {
     const changed = vi.fn(),
       f = inputFixture({ callbacks: () => ({ onHoverChange: changed }) }),
