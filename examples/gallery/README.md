@@ -45,4 +45,5 @@ run `node scripts/capture-gallery-previews.mjs <id>` for its small pictures in
 
 The Templates section appears when `examples/templates/templates.json` exists.
 `readTemplates()` in `catalog-html.ts` is the only place that knows its field
-names.
+names. The pictures are `examples/templates/previews/<id>-light.webp` and
+`<id>-dark.webp`.

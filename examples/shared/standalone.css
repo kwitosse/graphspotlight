@@ -227,6 +227,7 @@ body[data-example-id] {
 /* Companion pages reached from the framework guides. */
 body:is(
   [data-example-id='angular-basic'],
+  [data-example-id$='-building-blocks'],
   [data-example-id='svelte-basic'],
   [data-example-id='vue-standalone-27']
 ) {
@@ -236,6 +237,7 @@ body:is(
 }
 :is(
     [data-example-id='angular-basic'],
+    [data-example-id$='-building-blocks'],
     [data-example-id='svelte-basic'],
     [data-example-id='vue-standalone-27']
   )
@@ -245,6 +247,7 @@ body:is(
 }
 :is(
     [data-example-id='angular-basic'],
+    [data-example-id$='-building-blocks'],
     [data-example-id='svelte-basic'],
     [data-example-id='vue-standalone-27']
   )
@@ -253,7 +256,11 @@ body:is(
   margin: 6px 6px 6px 0;
   padding: 8px 12px;
 }
-:is([data-example-id='angular-basic'], [data-example-id='svelte-basic'])
+:is(
+    [data-example-id='angular-basic'],
+    [data-example-id='svelte-basic'],
+    [data-example-id$='-building-blocks']
+  )
   output:not(:empty) {
   display: inline-block;
   max-width: 100%;
@@ -264,13 +271,18 @@ body:is(
   font: 13px/1.5 var(--product-mono);
   border-radius: 6px;
 }
-:is([data-example-id='angular-basic'], [data-example-id='svelte-basic'])
+:is(
+    [data-example-id='angular-basic'],
+    [data-example-id='svelte-basic'],
+    [data-example-id$='-building-blocks']
+  )
   output:not(:empty)::before {
   content: attr(aria-label) ' ';
   color: var(--product-muted);
 }
 [data-example-id='angular-basic'] example-app > div,
 [data-example-id='svelte-basic'] main > .graph,
+[data-example-id$='-building-blocks'] .graph,
 [data-example-id='vue-standalone-27'] .graph,
 [data-example-id='vanilla-edge-editing'] #graph {
   box-sizing: border-box;

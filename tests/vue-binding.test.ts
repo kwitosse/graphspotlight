@@ -77,7 +77,7 @@ describe('Graph Vue binding', () => {
     await flush()
     const host = mounted.host()
     expect(host.getAttribute('role')).toBe('img')
-    expect(host.tabIndex).toBe(0)
+    expect(host.tabIndex).toBe(-1)
     expect(host.querySelector('[role="listbox"]')).toBeNull()
   })
 

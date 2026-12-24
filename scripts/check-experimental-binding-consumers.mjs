@@ -1,5 +1,12 @@
 import { execFileSync } from 'node:child_process'
-import { mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises'
+import {
+  copyFile,
+  mkdtemp,
+  readFile,
+  readdir,
+  rm,
+  writeFile
+} from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import process from 'node:process'
@@ -22,6 +29,7 @@ try {
     'renderer',
     'layouts',
     'interactions',
+    'layer-minimap',
     'angular',
     'svelte'
   ])
@@ -78,19 +86,20 @@ try {
   await writeFile(
     path.join(consumer, 'consumer.ts'),
     `import type { Component } from 'svelte'
-import { Graph, type GraphProps } from '@graphspotlight/svelte'
-import { GraphComponent } from '@graphspotlight/angular'
+import { Graph, GraphControls, type GraphControlsProps, type GraphProps } from '@graphspotlight/svelte'
+import { GraphComponent, GraphMinimapComponent } from '@graphspotlight/angular'
 import type { RawGraph } from '@graphspotlight/core'
 
 const graph = { nodes: [{ id: 'api' }], edges: [] } satisfies RawGraph
 const view: Component<GraphProps> = Graph
-const input: GraphProps = { graph, onselectionChange: (state) => state.selectedNodeIds }
+const controls: Component<GraphControlsProps> = GraphControls
+const input: GraphProps = { groups: [{ id: 'all', nodeIds: ['api'] }], graph, onselectionChange: (state) => state.selectedNodeIds }
 function angular(component: GraphComponent) {
 const current: RawGraph = component.graph()
 component.selectionChange.subscribe((state) => console.log(state.selectedNodeIds))
 return current
 }
-void [view, input, angular]
+void [view, controls, input, angular, GraphMinimapComponent]
 `
   )
   run(
@@ -122,21 +131,23 @@ assert.ok(metadata.outputs.some((output) => output.templateName === 'selectionCh
 `
   )
   run(process.execPath, ['angular.mjs'], consumer)
+  await copyFile(
+    path.join(root, 'scripts/framework-artifact-fixtures/svelte-loader.mjs'),
+    path.join(consumer, 'svelte-loader.mjs')
+  )
   await writeFile(
     path.join(consumer, 'svelte.mjs'),
     `import assert from 'node:assert/strict'
-import { readFile, writeFile } from 'node:fs/promises'
-import { compile } from 'svelte/compiler'
+import { register } from 'node:module'
 import { render } from 'svelte/server'
-const sourceUrl = new URL('./Graph.svelte', import.meta.resolve('@graphspotlight/svelte'))
-const source = await readFile(sourceUrl, 'utf8')
-const { js } = compile(source, { filename: 'Graph.svelte', generate: 'server' })
-await writeFile('graph.ssr.mjs', js.code)
-const { default: Graph } = await import('./graph.ssr.mjs')
+register('./svelte-loader.mjs', import.meta.url)
+const { Graph, GraphControls, GraphMinimap } = await import('@graphspotlight/svelte')
 const { body } = render(Graph, {
   props: { graph: { nodes: [], edges: [] }, ariaLabel: 'Installed graph' }
 })
 assert.match(body, /aria-label="Installed graph"/)
+for (const part of [GraphControls, GraphMinimap])
+  assert.match(render(part).body, /position:absolute/)
 `
   )
   run(process.execPath, ['svelte.mjs'], consumer)

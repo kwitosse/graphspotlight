@@ -15,7 +15,11 @@ import type {
   GraphEngine
 } from '@graphspotlight/engine'
 import { createHierarchicalLayout } from '@graphspotlight/layouts'
-import { Graph, type GraphRef } from '@graphspotlight/react'
+import {
+  Graph,
+  type GraphItemListOptions,
+  type GraphRef
+} from '@graphspotlight/react'
 import {
   GRAPHORA_STYLE_ATTRIBUTE,
   CanvasGraphRenderer,
@@ -35,7 +39,14 @@ import {
 } from './service-map'
 import { loadHealth, type Load } from './load'
 import { ContextMenu, type Menu, type MenuItem } from './context-menu'
-import { healthMark, percent, rate, cardSummary } from './format'
+import {
+  cardSummary,
+  healthMark,
+  healthText,
+  loadText,
+  percent,
+  rate
+} from './format'
 import { Icon, iconPaths } from './icon'
 import { ReplayBar } from './replay-bar'
 
@@ -496,6 +507,31 @@ export function ServiceGraph(props: Props) {
       : id
   }
 
+  // Keyboard and screen reader users hear the text that the cards draw.
+  const itemList = useMemo<GraphItemListOptions<NodeData, EdgeData>>(
+    () => ({
+      label: 'Services and connections',
+      nodesLabel: 'Services',
+      edgesLabel: 'Connections',
+      itemLabel: (item) => {
+        if (item.type === 'edge') {
+          const load = item.edge.data?.load
+          const name = connectionName(String(item.edge.id))
+          return load === undefined
+            ? name
+            : `${name}, ${percent(load / 100)} load`
+        }
+        const { peer, health, detail } = item.node.data!
+        const texts = mode === 'load' && !step ? loadText : healthText
+        const bad = health === 'failing' || health === 'slow'
+        return [peer.name, bad && texts[health], detail]
+          .filter(Boolean)
+          .join(', ')
+      }
+    }),
+    [map, mode, step]
+  )
+
   function openMenu(
     point: { x: number; y: number },
     target: { type: 'node' | 'edge'; id: string } | null
@@ -662,6 +698,7 @@ export function ServiceGraph(props: Props) {
           fitToViewOnLayout={fit}
           theme={theme}
           interactionStyles={interactionStyles}
+          itemList={itemList}
           rendererFactory={createRenderer}
           selection={selected}
           onReady={(api) => {

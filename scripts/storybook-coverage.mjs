@@ -134,10 +134,15 @@ export async function typeEvidenceErrors(map, workspace = root) {
               /^examples\/shared\/(?:dependency-flow-session|layout-update-demo|local-group-demo)\.ts$/.test(
                 proof.source
               ) ||
-              (proof.source === 'examples/angular/basic/src/main.ts' &&
-                proof.story === 'integration-demos--angular-basic') ||
-              (proof.source === 'examples/svelte/basic/src/demo-bindings.ts' &&
-                proof.story === 'integration-demos--svelte-basic')) &&
+              {
+                'examples/angular/basic/src/main.ts': 'angular-basic',
+                'examples/angular/building-blocks/src/main.ts':
+                  'angular-building-blocks',
+                'examples/svelte/basic/src/demo-bindings.ts': 'svelte-basic',
+                'examples/svelte/building-blocks/src/graphs.ts':
+                  'svelte-building-blocks'
+              }[proof.source] ===
+                proof.story?.replace('integration-demos--', '')) &&
             scenario?.kind === 'demo' &&
             Array.isArray(scenario.links) &&
             scenario.links.includes('../source/' + proof.source)

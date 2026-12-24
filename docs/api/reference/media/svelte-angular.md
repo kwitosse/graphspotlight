@@ -45,6 +45,74 @@ Both also accept `tooltip`, `highlightNeighbors`, `cursorFeedback` and
 `interactive`, for example `{ wheelAction: 'page' }`. See
 [hover and mouse wheel](react.md#hover-and-mouse-wheel).
 
+## Zoom buttons, minimap, groups and trees
+
+Put the zoom buttons, the minimap and your own content inside the graph.
+`groups` draws named boxes that close into one node.
+
+In Svelte:
+
+```svelte
+<script lang="ts">
+  import { Graph, GraphControls, GraphMinimap, GraphPanel } from '@graphspotlight/svelte'
+
+  const groups = [
+    { id: 'shop', label: 'Shop', nodeIds: ['orders', 'payments'] }
+  ]
+  let closed = $state.raw<readonly string[]>([])
+</script>
+
+<Graph
+  {graph}
+  {groups}
+  collapsedGroupIds={closed}
+  oncollapsedGroupsChange={(ids) => (closed = ids)}
+>
+  <GraphPanel position="top-left">Services</GraphPanel>
+  <GraphControls />
+  <GraphMinimap />
+</Graph>
+```
+
+In Angular, import `GraphControlsComponent`, `GraphMinimapComponent` and
+`GraphPanelComponent` next to `GraphComponent`:
+
+```html
+<graphspotlight-graph
+  [graph]="graph()"
+  [groups]="groups"
+  [(collapsedGroupIds)]="closed"
+>
+  <graphspotlight-panel position="top-left">Services</graphspotlight-panel>
+  <graphspotlight-controls />
+  <graphspotlight-minimap />
+</graphspotlight-graph>
+```
+
+- `collapsible` gives every node with children a button that hides its branch.
+  Use `'incoming'` when edges point from child to parent. The layout from
+  `createLayout` runs again after each change, and the node you pressed stays in
+  place.
+- To keep the closed nodes in your state, use `collapsedNodeIds` with
+  `oncollapsedNodesChange` in Svelte or `[(collapsedNodeIds)]` in Angular.
+- Without your own state, the graph keeps track itself, starting from
+  `defaultCollapsedGroupIds` and `defaultCollapsedNodeIds`.
+- `groupBackground` sets the room and the colors of the boxes.
+  `collapseControls` set to `false` removes the buttons.
+- `fitToViewOnLayout` changes how the graph is framed after a layout. With
+  `{ extent: 'rendered', padding: 24 }`, labels and whole nodes fit into the view.
+- `getGraphEngine()` in Svelte and `injectGraphEngine()` in Angular give your own
+  components inside the graph its engine. It is null until the graph is ready.
+- To place the controls or the minimap somewhere else, pass them the engine from
+  the ready event as `engine`.
+
+Open the example with all parts in [Svelte](../../svelte/building-blocks/index.html)
+or [Angular](../../angular/building-blocks/index.html). See
+[nested groups](nested-groups.md) for how connections of a closed group are
+merged.
+
+## Run a layout in a Worker
+
 For a Worker layout, pass a `createLayout` factory. Each binding cancels an
 unfinished run and disposes its factory-created layout when the inputs change
 or the component unmounts.

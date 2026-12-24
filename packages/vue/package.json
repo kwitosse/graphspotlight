@@ -2,6 +2,7 @@
   "name": "@graphspotlight/vue",
   "version": "0.0.0",
   "type": "module",
+  "sideEffects": false,
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {
@@ -23,6 +24,7 @@
     "@graphspotlight/core": "workspace:*",
     "@graphspotlight/engine": "workspace:*",
     "@graphspotlight/interactions": "workspace:*",
+    "@graphspotlight/layer-minimap": "workspace:*",
     "@graphspotlight/layouts": "workspace:*",
     "@graphspotlight/renderer": "workspace:*"
   },

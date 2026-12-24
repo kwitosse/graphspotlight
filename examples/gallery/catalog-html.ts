@@ -34,9 +34,7 @@ export type ShowcaseEntry = {
 type Template = {
   id: string
   title: string
-  text: string
-  image?: string
-  imageDark?: string
+  description: string
 }
 
 const homeApps = 5
@@ -95,13 +93,13 @@ export function readTemplates(source: string): Template[] {
   if (!Array.isArray(entries))
     throw new Error('templates.json must be a list or hold one in "templates"')
   return entries.map((entry: Record<string, unknown>, index) => {
-    const { id, title, text, image, imageDark } = entry
-    for (const [name, value] of Object.entries({ id, title, text }))
+    const { id, title, description } = entry
+    for (const [name, value] of Object.entries({ id, title, description }))
       if (typeof value !== 'string' || !value)
         throw new Error(
           `templates.json: entry ${index + 1} (${String(id ?? 'no id')}) needs "${name}" for the gallery. Adapt readTemplates() in examples/gallery/catalog-html.ts if the field has another name.`
         )
-    return { id, title, text, image, imageDark } as Template
+    return { id, title, description } as Template
   })
 }
 
@@ -147,18 +145,16 @@ function showcaseGrid(
 
 function templateSection(templates: readonly Template[]): string {
   if (!templates.length) return ''
-  const cards = templates.map(({ id, title, text, image, imageDark }) => {
-    const shot = (src: string, mode: string) => {
-      if (!existsSync(new URL(src, templatesFolder)))
-        throw new Error(
-          `templates.json: missing image examples/templates/${src} of ${id}`
-        )
-      return `<img class="${mode}" src="../templates/${escapeHtml(src)}" alt="" loading="lazy" decoding="async">`
-    }
-    const picture = image
-      ? `<div class="shot">${shot(image, imageDark ? 'light' : '')}${imageDark ? shot(imageDark, 'dark') : ''}</div>`
-      : ''
-    return `<article class="showcase-card" data-template="${escapeHtml(id)}">${picture}<h3><a href="../templates/#${escapeHtml(id)}">${escapeHtml(title)}</a></h3><p>${escapeHtml(text)}</p></article>`
+  const cards = templates.map(({ id, title, description }) => {
+    const shots = ['light', 'dark']
+      .map((mode) => {
+        const file = `previews/${id}-${mode}.webp`
+        if (!existsSync(new URL(file, templatesFolder)))
+          throw new Error(`Missing picture examples/templates/${file}`)
+        return `<img class="${mode}" src="../templates/${escapeHtml(file)}" width="1200" height="750" alt="" loading="lazy" decoding="async">`
+      })
+      .join('')
+    return `<article class="showcase-card" data-template="${escapeHtml(id)}"><div class="shot">${shots}</div><h3><a href="../templates/#${escapeHtml(id)}">${escapeHtml(title)}</a></h3><p>${escapeHtml(description)}</p></article>`
   })
   return `<section id="templates" class="gallery-part" aria-labelledby="templates-title"><header class="part-head"><h2 id="templates-title">Templates</h2><p>Start from a finished graph and put your own data in.</p></header><div class="showcase-grid">${cards.join('')}</div></section>`
 }

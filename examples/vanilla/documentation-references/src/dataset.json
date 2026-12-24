@@ -1,7 +1,7 @@
 {
   "provenance": {
     "repository": "https://github.com/kwitosse/graphspotlight",
-    "revision": "sha256:ff179548a44136bc2418412a63a5a7ac0d668a2b5db3b85d9dd89023397411fb",
+    "revision": "sha256:50d3d5741fa3ecc6e3c9c9a6e6b72c8068f8081cda715b6bf504249ead93984f",
     "visibility": "Public source repository.",
     "license": "MIT",
     "licensePath": "graph-library/LICENSE",
@@ -32,8 +32,8 @@
       "id": "graph-library/docs/concepts/accessibility-and-input.md",
       "title": "Accessibility and input",
       "category": "concepts",
-      "bytes": 13955,
-      "sha256": "4e81ded00aace8515b28b0f427205a69b492cf1c79241629a8f10280cf349eed",
+      "bytes": 14127,
+      "sha256": "c3c4212e1fdb9de96c5bdf7be827cd399daaff449f4368f58faf5cc855924e25",
       "exclusions": {
         "external": 1,
         "unsupported": 0,
@@ -128,8 +128,8 @@
       "id": "graph-library/docs/getting-started/index.md",
       "title": "Getting started",
       "category": "getting-started",
-      "bytes": 3588,
-      "sha256": "a35236e6a9e81c251c58ab4ddc7f39e34788a7f6c73d165cc5658e282aa977ca",
+      "bytes": 3580,
+      "sha256": "bfeb11c38f9e0ff8e680009fdc0e35b60eba9547f726eef71519d1b6f30de3f7",
       "exclusions": {
         "external": 2,
         "unsupported": 3,
@@ -165,7 +165,7 @@
       "title": "Explore a dependency graph",
       "category": "guides",
       "bytes": 6379,
-      "sha256": "6d5e48a7126042d34aef53e43e3d1e7412888b8531c5bebd3a8d399fc2bb26f4",
+      "sha256": "f7aed6c5a270edfa8e98cc1e32d3f9c7900edc09708616cdceaa2d398616fe16",
       "exclusions": {
         "external": 0,
         "unsupported": 2,
@@ -217,13 +217,13 @@
       "ordinal": 1
     },
     {
-      "id": "graph-library/docs/concepts/accessibility-and-input.md:80:1",
+      "id": "graph-library/docs/concepts/accessibility-and-input.md:82:1",
       "source": "graph-library/docs/concepts/accessibility-and-input.md",
       "target": "graph-library/docs/concepts/reusable-exploration.md",
       "label": "reusable exploration helpers",
       "destination": "reusable-exploration.md",
       "fragment": null,
-      "line": 80,
+      "line": 82,
       "ordinal": 1
     },
     {

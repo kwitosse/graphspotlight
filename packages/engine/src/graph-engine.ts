@@ -43,6 +43,7 @@ import {
   type RenderThemeInput,
   type InteractionStyleMode,
   type ResolvedInteractionStyleSet,
+  type ResolvedTheme,
   type DisplayDetailOptions,
   type ViewportPartial,
   type ViewportConstraints,
@@ -650,6 +651,12 @@ export class GraphEngine<
   /** Reevaluate pure rules after application-owned captured state changes. */
   refreshStyles(): void {
     return refreshStyles(this.state)
+  }
+
+  /** Read the resolved theme, for example to match your own controls to it. */
+  getTheme(): ResolvedTheme {
+    assertActive(this.state)
+    return this.state.theme
   }
 
   /**

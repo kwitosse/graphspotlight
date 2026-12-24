@@ -1,2 +1,12 @@
 export { default as Graph } from './Graph.svelte'
-export type { GraphProps } from './props.js'
+export { default as GraphControls } from './GraphControls.svelte'
+export { default as GraphMinimap } from './GraphMinimap.svelte'
+export { default as GraphPanel } from './GraphPanel.svelte'
+export { getGraphEngine, type GraphEngineContext } from './host.js'
+export type {
+  GraphControlsProps,
+  GraphMinimapProps,
+  GraphPanelPosition,
+  GraphPanelProps,
+  GraphProps
+} from './props.js'

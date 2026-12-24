@@ -1182,6 +1182,7 @@ function App(): React.ReactElement {
               graph={sourceGraph}
               // The component list and the arrow keys of the frame do this job.
               itemList={false}
+              tabIndex={0}
               graphUpdatePolicy="preserve"
               layout={layout}
               rendererFactory={rendererFactory}

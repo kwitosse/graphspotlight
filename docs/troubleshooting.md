@@ -91,8 +91,9 @@ await engine.runLayout({ measureNodes: { padding: 12 } })
 ```
 
 In React and Vue, pass the same object as `layoutOptions`. The hierarchical
-layout uses these measurements. The force layout ignores them. For a small graph
-with labels, use `createForceLayout({ spacing: 'labels' })`. For larger nodes,
+layout uses these measurements. The automatic first layout already reserves the
+size of measured nodes and of nodes with a size attribute.
+`createForceLayout()` ignores sizes. For a small graph with labels, use `createForceLayout({ spacing: 'labels' })`. For larger nodes,
 set its `collisionRadius` and `linkDistance`.
 
 ## A layout run is rejected

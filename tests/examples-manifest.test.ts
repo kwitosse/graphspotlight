@@ -285,7 +285,7 @@ describe('examples manifest', () => {
   })
 
   it('reads graph templates and names the entry and field that is missing', () => {
-    const entry = { id: 'org-chart', title: 'Org chart', text: 'Teams.' }
+    const entry = { id: 'org-chart', title: 'Org chart', description: 'Teams.' }
     expect(readTemplates(JSON.stringify([entry]))).toMatchObject([entry])
     expect(readTemplates(JSON.stringify({ templates: [entry] }))).toMatchObject(
       [entry]

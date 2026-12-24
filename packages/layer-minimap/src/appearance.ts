@@ -1,8 +1,9 @@
-import type {
-  CanvasImageAsset,
-  CanvasNodeVisual,
-  RenderNode,
-  RenderSnapshot
+import {
+  NODE_SHAPE_OUTLINES,
+  type CanvasImageAsset,
+  type CanvasNodeVisual,
+  type RenderNode,
+  type RenderSnapshot
 } from '@graphspotlight/renderer'
 import type {
   MinimapNode,
@@ -192,6 +193,7 @@ function paintNodeBody(
   context.beginPath()
   switch (shape) {
     case 'circle':
+    case 'ellipse':
       context.ellipse(x, y, w, h, 0, 0, Math.PI * 2)
       break
     case 'diamond':
@@ -200,6 +202,17 @@ function paintNodeBody(
       context.lineTo(x, y + h)
       context.lineTo(x - w, y)
       context.closePath()
+      break
+    case 'triangle':
+    case 'pentagon':
+    case 'hexagon':
+    case 'octagon':
+      for (const point of NODE_SHAPE_OUTLINES[shape])
+        context.lineTo(x + point.x * w, y + point.y * h)
+      context.closePath()
+      break
+    case 'pill':
+      context.roundRect(x - w, y - h, 2 * w, 2 * h, Math.min(w, h))
       break
     case 'rounded-rect':
       context.roundRect(x - w, y - h, 2 * w, 2 * h, Math.min(w, h) / 4)

@@ -12,16 +12,23 @@ import {
   untracked,
   viewChild
 } from '@angular/core'
-import type { GraphEvent, RawGraph } from '@graphspotlight/core'
+import type { GraphEvent, GraphId, RawGraph } from '@graphspotlight/core'
 import {
   createGraphEngine,
+  createGraphStructure,
+  getGraphLayers,
   startInitialLayout,
   updateGraphPresentation,
+  type GraphCollapseChange,
   type GraphEdgeAnchorResolver,
   type GraphEngine,
+  type GraphEngineFitOptions,
+  type GraphGroupBackgroundOptions,
   type GraphPresentation,
   type GraphStyleRules,
-  type GraphViewFilter
+  type GraphTreeTraversal,
+  type GraphViewFilter,
+  type GraphViewGroup
 } from '@graphspotlight/engine'
 import {
   attachGraphInput,
@@ -41,6 +48,13 @@ import {
   type ViewportState
 } from '@graphspotlight/renderer'
 
+import { GRAPH_ENGINE, graphHosts } from './host.js'
+
+export { GraphControlsComponent } from './controls.js'
+export { injectGraphEngine } from './host.js'
+export { GraphMinimapComponent } from './minimap.js'
+export { GraphPanelComponent, type GraphPanelPosition } from './panel.js'
+
 /** Angular standalone component for an application-owned graph. */
 @Component({
   selector: 'graphspotlight-graph',
@@ -49,9 +63,17 @@ import {
     #surface
     role="region"
     [attr.aria-label]="ariaLabel()"
-    style="width: 100%; height: 100%; min-width: 0; min-height: 0;"
-  ></div>`,
-  styles: [':host { display: block; width: 100%; height: 100%; }']
+    style="position: relative; width: 100%; height: 100%; min-width: 0; min-height: 0;"
+  >
+    <ng-content />
+  </div>`,
+  styles: [':host { display: block; width: 100%; height: 100%; }'],
+  providers: [
+    {
+      provide: GRAPH_ENGINE,
+      useFactory: () => inject(GraphComponent).mountedEngine
+    }
+  ]
 })
 export class GraphComponent {
   readonly graph = input.required<RawGraph>()
@@ -63,6 +85,11 @@ export class GraphComponent {
   readonly createLayout = input<
     (() => GraphLayout & { dispose?(): void }) | null
   >()
+  /**
+   * Brings the graph into view after a layout. Pass `extent: 'rendered'` to
+   * make room for the labels and the full size of the nodes.
+   */
+  readonly fitToViewOnLayout = input<boolean | GraphEngineFitOptions>()
   /** Styles nodes, edges and labels from their data. Changes apply in place. */
   readonly styleRules = input<GraphStyleRules>()
   /** Attaches edges at your own points, for example ports. */
@@ -72,6 +99,39 @@ export class GraphComponent {
    * a filter reveals nodes without a position.
    */
   readonly viewFilters = input<readonly GraphViewFilter[]>()
+  /**
+   * Named sets of nodes, drawn as boxes. Set `parentId` to put a group inside
+   * another one. A node can belong directly to one group only.
+   */
+  readonly groups = input<readonly GraphViewGroup[]>()
+  /**
+   * Closed groups. Each is drawn as one node, and its connections to the
+   * outside are merged. Use `[(collapsedGroupIds)]` to keep them in your state.
+   */
+  readonly collapsedGroupIds = input<readonly string[]>()
+  /** Groups that are closed at first when the graph keeps track itself. */
+  readonly defaultCollapsedGroupIds = input<readonly string[]>()
+  /** The boxes behind open groups. `false` draws none. */
+  readonly groupBackground = input<boolean | GraphGroupBackgroundOptions>(true)
+  /**
+   * Lets people close the branches of a tree. Every node with children gets a
+   * button. `true` means that edges point from parent to child. Use `incoming`
+   * when they point from child to parent. The layout from `createLayout` runs
+   * again after each change, and the node that was pressed stays in place.
+   */
+  readonly collapsible = input<boolean | GraphTreeTraversal>(false)
+  /**
+   * Nodes whose branches are closed. Use `[(collapsedNodeIds)]` to keep them in
+   * your state.
+   */
+  readonly collapsedNodeIds = input<readonly GraphId[]>()
+  /** Nodes that are closed at first when the graph keeps track itself. */
+  readonly defaultCollapsedNodeIds = input<readonly GraphId[]>()
+  /**
+   * The buttons that open and close groups and branches. Pass `false` when the
+   * app has its own.
+   */
+  readonly collapseControls = input(true)
   /** What input does, for example `{ wheelAction: 'page' }`. */
   readonly interactive = input<GraphInputPolicy>({})
   /** Show a pointer over nodes and edges. Defaults to true. */
@@ -96,12 +156,16 @@ export class GraphComponent {
   readonly graphEvent = output<GraphEvent>()
   readonly nodeDoubleClick = output<GraphNodeDoubleClickEvent>()
   readonly selectionChange = output<SelectionState>()
+  readonly collapsedGroupIdsChange = output<readonly string[]>()
+  readonly collapsedNodeIdsChange = output<readonly GraphId[]>()
   readonly viewportChange = output<ViewportState>()
   readonly error = output<unknown>()
 
   private readonly surface =
     viewChild.required<ElementRef<HTMLDivElement>>('surface')
   private readonly engine = signal<GraphEngine | null>(null)
+  /** @internal For `injectGraphEngine`. */
+  readonly mountedEngine = this.engine.asReadonly()
   private appliedGraph: RawGraph | undefined
   private applied: GraphPresentation = {}
   private readonly layoutRequest = signal(0)
@@ -110,6 +174,16 @@ export class GraphComponent {
   private readonly listHandle = signal<GraphItemListHandle | null>(null)
   // The initial layout placed the nodes, so it may place revealed ones too.
   private rearrange = false
+  // Changes when someone opens or closes a group or branch of its own.
+  private readonly ownCollapse = signal(0)
+  /** The next layout keeps the node in place whose branch was pressed. */
+  private collapse: GraphCollapseChange | undefined
+  private readonly structure = createGraphStructure({
+    onChange: () => this.ownCollapse.update((count) => count + 1),
+    onCollapsedGroupsChange: (ids) => this.collapsedGroupIdsChange.emit(ids),
+    onCollapsedNodesChange: (ids) => this.collapsedNodeIdsChange.emit(ids),
+    onError: (error) => this.error.emit(error)
+  })
 
   constructor() {
     const lifetime = inject(DestroyRef)
@@ -143,9 +217,11 @@ export class GraphComponent {
         onViewportChange: (viewport) => this.viewportChange.emit(viewport)
       })
       const unsubscribe = engine.onAny((event) => this.graphEvent.emit(event))
+      let unmountStructure: (() => void) | undefined
       const dispose = () => {
         this.engine.set(null)
         try {
+          unmountStructure?.()
           unsubscribe()
           detach()
         } finally {
@@ -154,6 +230,13 @@ export class GraphComponent {
       }
       try {
         engine.mount(surface)
+        const layers = getGraphLayers(renderer)
+        graphHosts.set(engine, {
+          layers,
+          onViewportChange: (viewport) => this.viewportChange.emit(viewport),
+          onError: (error) => this.error.emit(error)
+        })
+        unmountStructure = this.structure.mount(engine, layers)
         lifetime.onDestroy(dispose)
         this.engine.set(engine)
         this.ready.emit(engine)
@@ -214,7 +297,7 @@ export class GraphComponent {
         })
         try {
           if (this.appliedGraph !== graph) {
-            if (this.applied.viewFilters !== this.viewFilters()) {
+            if (this.applied.viewFilters !== this.presentation().viewFilters) {
               // Never run the old filters on the new graph, or the reverse.
               engine.setViewFilters([])
               this.applied = { ...this.applied, viewFilters: undefined }
@@ -223,19 +306,34 @@ export class GraphComponent {
             this.appliedGraph = graph
             this.rearrange = false
             this.updatePresentation(engine)
+            this.structure.takeCollapseChange()
+            this.collapse = undefined
           }
+          const change = this.collapse
+          const fit = this.fitToViewOnLayout()
+          this.collapse = undefined
           layout = createLayout?.()
           const job = layout
-            ? engine.startLayout(layout, { fitToView: true })
+            ? engine.startLayout(layout, {
+                fitToView: change?.hasAnchor ? false : (fit ?? true)
+              })
             : createLayout === undefined
-              ? startInitialLayout(engine, { rearrange: this.rearrange })
+              ? startInitialLayout(engine, {
+                  rearrange: this.rearrange,
+                  ...(fit !== undefined && { fitToView: fit })
+                })
               : undefined
           if (job) {
             this.rearrange = createLayout === undefined
             cancel = job.cancel
-            void job.finished.catch((error: unknown) => {
-              if (active) this.error.emit(error)
-            })
+            void job.finished
+              .then(() => {
+                const viewport = active && change?.restoreAnchor()
+                if (viewport) this.viewportChange.emit(viewport)
+              })
+              .catch((error: unknown) => {
+                if (active) this.error.emit(error)
+              })
           } else if (!onlyPresentationChanged) {
             engine.fitToView()
           }
@@ -250,17 +348,32 @@ export class GraphComponent {
       this.presentation()
       if (!engine) return
       untracked(() => {
-        if (this.updatePresentation(engine))
+        const needsLayout = this.updatePresentation(engine)
+        const change = this.structure.takeCollapseChange()
+        // A tree that got smaller or larger is arranged again by its own layout.
+        if (change && this.createLayout()) this.collapse = change
+        if (needsLayout || this.collapse)
           this.layoutRequest.update((count) => count + 1)
       })
     })
   }
 
   private presentation(): GraphPresentation {
+    this.ownCollapse()
     return {
       styleRules: this.styleRules(),
       edgeAnchors: this.edgeAnchors(),
-      viewFilters: this.viewFilters()
+      ...this.structure.update({
+        viewFilters: this.viewFilters(),
+        groups: this.groups(),
+        collapsedGroupIds: this.collapsedGroupIds(),
+        defaultCollapsedGroupIds: this.defaultCollapsedGroupIds(),
+        groupBackground: this.groupBackground(),
+        collapsible: this.collapsible(),
+        collapsedNodeIds: this.collapsedNodeIds(),
+        defaultCollapsedNodeIds: this.defaultCollapsedNodeIds(),
+        collapseControls: this.collapseControls()
+      })
     }
   }
 

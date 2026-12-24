@@ -1,0 +1,357 @@
+// @vitest-environment happy-dom
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import {
+  createApp,
+  defineComponent,
+  h,
+  ref,
+  shallowRef,
+  type App,
+  type Ref,
+  type VNode
+} from 'vue'
+import { createTreeLayout } from '@graphspotlight/layouts'
+import {
+  Graph,
+  GraphControls,
+  GraphMinimap,
+  GraphPanel,
+  useGraphView,
+  type GraphExpose,
+  type GraphPanelPosition
+} from '@graphspotlight/vue'
+
+const services = {
+  nodes: [
+    { id: 'web', label: 'Web', position: { x: 0, y: 0 } },
+    { id: 'orders', label: 'Orders', position: { x: 100, y: 0 } },
+    { id: 'stock', label: 'Stock', position: { x: 200, y: 0 } }
+  ],
+  edges: [
+    { id: 'a', source: 'web', target: 'orders' },
+    { id: 'b', source: 'orders', target: 'stock' }
+  ]
+}
+const shop = [{ id: 'shop', label: 'Shop', nodeIds: ['orders', 'stock'] }]
+const tree = {
+  nodes: ['root', 'left', 'right', 'leaf'].map((id) => ({ id, label: id })),
+  edges: [
+    ['root', 'left'],
+    ['root', 'right'],
+    ['left', 'leaf']
+  ].map(([source, target]) => ({
+    id: target!,
+    source: source!,
+    target: target!
+  }))
+}
+
+let app: App | undefined
+let container: HTMLElement
+let view: Ref<GraphExpose | null>
+let props: Ref<Record<string, unknown>>
+let slot: Ref<(() => VNode[]) | undefined>
+
+const settle = () => new Promise((resolve) => setTimeout(resolve, 60))
+async function render(
+  next: Record<string, unknown>,
+  children?: () => VNode[]
+): Promise<void> {
+  props.value = { graph: services, ...next }
+  slot.value = children
+  if (!app) {
+    app = createApp(
+      defineComponent({
+        setup: () => () =>
+          h(Graph, { ...props.value, ref: view } as never, {
+            ...(slot.value && { default: slot.value })
+          })
+      })
+    )
+    app.mount(container)
+  }
+  await settle()
+}
+const button = (name: string) =>
+  container.querySelector<HTMLButtonElement>(`button[aria-label="${name}"]`)
+const click = async (name: string) => {
+  button(name)!.click()
+  await settle()
+}
+const engine = () => view.value!.getEngine()!
+const visible = () =>
+  engine()
+    .viewSnapshot()
+    .nodes.map(({ label }) => label)
+
+beforeEach(() => {
+  // happy-dom has no Canvas. Any call and any property is fine here.
+  const context: unknown = new Proxy(
+    {},
+    {
+      get: (_, key) =>
+        key === 'measureText'
+          ? (text: string) => ({ width: text.length * 6 })
+          : () => undefined,
+      set: () => true
+    }
+  )
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(
+    () => context as never
+  )
+  vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(600)
+  vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(400)
+  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(
+    new DOMRect(0, 0, 600, 400)
+  )
+  container = document.createElement('div')
+  document.body.append(container)
+  view = shallowRef(null)
+  props = shallowRef({})
+  slot = shallowRef(undefined)
+})
+afterEach(() => {
+  app?.unmount()
+  app = undefined
+  container.remove()
+  vi.restoreAllMocks()
+})
+
+describe('controls in the slot of the graph', () => {
+  it('zooms, fits and reports the camera', async () => {
+    const onViewportChange = vi.fn()
+    const labels = ref({ zoomIn: 'Vergrößern' })
+    await render({ onViewportChange }, () => [
+      h(GraphControls, { labels: labels.value }, () => h('i', 'mine'))
+    ])
+    const before = engine().getViewport().zoom
+    await click('Vergrößern')
+    expect(engine().getViewport().zoom).toBeCloseTo(before * 1.3)
+    expect(onViewportChange).toHaveBeenCalledOnce()
+    await click('Zoom out')
+    expect(engine().getViewport().zoom).toBeCloseTo(before)
+    await click('Show whole graph')
+    expect(onViewportChange).toHaveBeenCalledTimes(3)
+
+    const zoomIn = button('Vergrößern')!
+    zoomIn.focus()
+    labels.value = { zoomIn: 'Größer' }
+    await settle()
+    expect(button('Größer')).toBe(zoomIn)
+    expect(document.activeElement).toBe(zoomIn)
+    const group = container.querySelector('[aria-label="Graph controls"]')!
+    expect(group.lastElementChild!.textContent).toBe('mine')
+  })
+
+  it('stops at the largest zoom without losing the focused button', async () => {
+    await render({ defaultViewport: { zoom: 2, maxZoom: 2 } }, () => [
+      h(GraphControls)
+    ])
+    expect(button('Zoom in')!.getAttribute('aria-disabled')).toBe('true')
+    expect(button('Zoom in')!.disabled).toBe(false)
+    await click('Zoom in')
+    expect(engine().getViewport().zoom).toBe(2)
+  })
+
+  it('keeps one minimap and reports camera changes made in it', async () => {
+    const onViewportChange = vi.fn()
+    const children = () => [h(GraphMinimap, { label: 'Overview' })]
+    const count = () =>
+      container.querySelectorAll('[role="group"][aria-label="Overview"]').length
+    await render({ onViewportChange }, children)
+    expect(count()).toBe(1)
+    container
+      .querySelector('[aria-label="Overview navigation"]')!
+      .dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true })
+      )
+    expect(onViewportChange).toHaveBeenCalledOnce()
+    await render({ theme: { backgroundColor: '#000000' } }, children)
+    expect(count()).toBe(1)
+    await render({})
+    expect(count()).toBe(0)
+    expect(container.querySelector('canvas')).not.toBeNull()
+  })
+
+  it('tells the app when the renderer cannot show a minimap', async () => {
+    const onError = vi.fn()
+    const rendererFactory = () => ({
+      mount: vi.fn(),
+      unmount: vi.fn(),
+      render: vi.fn(),
+      resize: vi.fn(),
+      pick: vi.fn(() => null),
+      destroy: vi.fn()
+    })
+    await render({ onError, rendererFactory, groups: shop }, () => [
+      h(GraphMinimap)
+    ])
+    const messages = onError.mock.calls.map(([error]) => String(error))
+    expect(messages).toHaveLength(2)
+    expect(messages.join()).toContain('GraphMinimap needs')
+    expect(messages.join()).toContain('Drawing groups')
+  })
+
+  it('gives own components the view and never sits in an image', async () => {
+    let inner: GraphExpose | null = null
+    const Probe = defineComponent(() => {
+      inner = useGraphView()
+      const position: GraphPanelPosition = 'top-right'
+      return () => h(GraphPanel, { position, class: 'mine' }, () => 'Hi')
+    })
+    await render({ itemList: false }, () => [h(Probe)])
+    expect(inner!.engine).toBe(engine())
+    const panel = container.querySelector<HTMLElement>('.mine')!
+    expect(panel.textContent).toBe('Hi')
+    expect(panel.style.right).toBe('12px')
+    expect(container.firstElementChild!.getAttribute('role')).toBe('group')
+  })
+
+  it('works outside the graph with a view kept in a deep ref', async () => {
+    const outside = ref<GraphExpose | null>(null)
+    const onViewportChange = vi.fn()
+    app = createApp(
+      defineComponent({
+        setup: () => () => [
+          h(Graph, {
+            graph: services,
+            onReady: (ready: GraphExpose) => (outside.value = ready),
+            onViewportChange
+          }),
+          h(GraphControls, { view: outside.value as GraphExpose | null })
+        ]
+      })
+    )
+    app.mount(container)
+    await settle()
+    const before = outside.value!.getViewport()!.zoom
+    await click('Zoom in')
+    expect(outside.value!.getViewport()!.zoom).toBeGreaterThan(before)
+    expect(onViewportChange).toHaveBeenCalledOnce()
+  })
+})
+
+describe('groups as a prop', () => {
+  it('closes and opens a group and keeps the keyboard focus', async () => {
+    const changed = vi.fn()
+    await render({ groups: shop, 'onUpdate:collapsedGroupIds': changed })
+    expect(visible()).toEqual(['Web', 'Orders', 'Stock'])
+    button('Shop')!.focus()
+    await click('Shop')
+    expect(changed).toHaveBeenLastCalledWith(['shop'])
+    expect(visible()).toEqual(['Web', 'Shop'])
+    expect(document.activeElement).toBe(button('Shop'))
+    expect(button('Shop')!.getAttribute('aria-expanded')).toBe('false')
+    expect(button('Shop')!.textContent).toBe('+2')
+    await click('Shop')
+    expect(changed).toHaveBeenLastCalledWith([])
+    expect(visible()).toEqual(['Web', 'Orders', 'Stock'])
+  })
+
+  it('only proposes a change when the app controls the closed groups', async () => {
+    const changed = vi.fn()
+    const own = { groups: shop, 'onUpdate:collapsedGroupIds': changed }
+    await render({ ...own, collapsedGroupIds: [] })
+    await click('Shop')
+    expect(changed.mock.calls).toEqual([[['shop']]])
+    expect(visible()).toHaveLength(3)
+    await render({ ...own, collapsedGroupIds: ['shop', 'gone'] })
+    expect(visible()).toEqual(['Web', 'Shop'])
+  })
+
+  it('follows arrays that the app changes in place', async () => {
+    const closed = ref<string[]>([])
+    const groups = ref(shop.map((group) => ({ ...group })))
+    await render({ groups: groups.value, collapsedGroupIds: closed.value })
+    closed.value.push('shop')
+    await settle()
+    expect(visible()).toEqual(['Web', 'Shop'])
+    groups.value[0]!.nodeIds = ['stock']
+    await settle()
+    expect(visible()).toEqual(['Web', 'Orders', 'Shop'])
+  })
+
+  it('does not refresh the view for equal inline groups', async () => {
+    const inline = () => shop.map((group) => ({ ...group }))
+    await render({ groups: inline() })
+    const refresh = vi.spyOn(engine(), 'setViewGroups')
+    await render({ groups: inline() })
+    expect(refresh).not.toHaveBeenCalled()
+    await render({ groups: [{ ...inline()[0]!, nodeIds: ['stock'] }] })
+    expect(refresh).toHaveBeenCalledOnce()
+    await render({})
+    expect(button('Shop')).toBeNull()
+  })
+
+  it('takes a new graph and its groups together', async () => {
+    const onError = vi.fn()
+    await render({ onError, groups: shop, defaultCollapsedGroupIds: ['shop'] })
+    await render({
+      onError,
+      graph: tree,
+      groups: [{ id: 'ends', label: 'Ends', nodeIds: ['right', 'leaf'] }]
+    })
+    expect(visible()).toEqual(['root', 'left', 'right', 'leaf'])
+    expect(button('Ends')).not.toBeNull()
+    expect(onError).not.toHaveBeenCalled()
+  })
+
+  it('leaves the buttons out on request', async () => {
+    await render({ groups: shop, collapseControls: false })
+    expect(button('Shop')).toBeNull()
+  })
+})
+
+describe('collapsible trees', () => {
+  it('hides a branch, arranges the rest and keeps the pressed node in place', async () => {
+    const changed = vi.fn()
+    await render({
+      graph: tree,
+      layout: createTreeLayout(),
+      collapsible: true,
+      defaultCollapsedNodeIds: ['left'],
+      'onUpdate:collapsedNodeIds': changed
+    })
+    expect(visible()).toEqual(['root', 'left', 'right'])
+    expect(button('left')!.textContent).toBe('+1')
+    expect(button('right')).toBeNull()
+    const onScreen = () => {
+      const { center, zoom } = engine().getViewport()
+      const { position } = engine()
+        .viewSnapshot()
+        .nodes.find(({ id }) => id === 'left')!
+      return [(position!.x - center.x) * zoom, (position!.y - center.y) * zoom]
+    }
+    const before = onScreen()
+    await click('left')
+    expect(changed).toHaveBeenLastCalledWith([])
+    expect(visible()).toEqual(['root', 'left', 'right', 'leaf'])
+    const after = onScreen()
+    expect(after[0]).toBeCloseTo(before[0]!)
+    expect(after[1]).toBeCloseTo(before[1]!)
+    expect(
+      engine()
+        .snapshot()
+        .nodes.every((node) => node.position)
+    ).toBe(true)
+    await click('root')
+    expect(visible()).toEqual(['root'])
+    expect(button('root')!.textContent).toBe('+3')
+  })
+
+  it('combines with own filters', async () => {
+    await render({
+      graph: tree,
+      collapsible: true,
+      collapsedNodeIds: ['left'],
+      viewFilters: [
+        {
+          id: 'own',
+          kind: 'node-filter',
+          predicate: ({ id }: { id: unknown }) => id !== 'right'
+        }
+      ]
+    })
+    expect(visible()).toEqual(['root', 'left'])
+  })
+})

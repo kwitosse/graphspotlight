@@ -234,6 +234,11 @@ h3 {
     width: 158px;
   }
 }
+@media (max-width: 350px) {
+  .site-nav .brand-signature {
+    width: 128px;
+  }
+}
 
 /* Buttons */
 .button {
