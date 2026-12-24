@@ -92,6 +92,8 @@ interface Entry {
   readonly ready: (page: Page) => Promise<void>
   /** Demo pages without an appearance control only render light. */
   readonly lightOnly?: boolean
+  /** TypeDoc puts a permalink into each collapsible heading of its template. */
+  readonly typedoc?: boolean
 }
 
 const entries: readonly Entry[] = [
@@ -124,6 +126,65 @@ const entries: readonly Entry[] = [
     path: '/docs/guides/layouts.html',
     ready: async (page) => {
       await expect(page.locator('.vp-doc h1').first()).toBeVisible()
+    }
+  },
+  {
+    name: 'docs-quickstart',
+    path: '/docs/getting-started/react.html',
+    ready: async (page) => {
+      await expect(page.locator('.vp-doc h1').first()).toBeVisible()
+    }
+  },
+  {
+    name: 'docs-comparison',
+    path: '/docs/compare/ogma.html',
+    ready: async (page) => {
+      await expect(page.locator('.vp-doc h1').first()).toBeVisible()
+    }
+  },
+  {
+    name: 'docs-catalog',
+    path: '/docs/examples/',
+    ready: async (page) => {
+      await expect(page.locator('.example-card h3').first()).toBeVisible()
+    }
+  },
+  {
+    name: 'docs-missing',
+    path: '/docs/404.html',
+    ready: async (page) => {
+      await expect(page.locator('#missing-page-title').first()).toBeVisible()
+    }
+  },
+  {
+    name: 'api-index',
+    typedoc: true,
+    path: '/docs/api/reference/index.html',
+    ready: async (page) => {
+      await expect(page.locator('.api-intro').first()).toBeVisible()
+    }
+  },
+  {
+    name: 'api-class',
+    typedoc: true,
+    path: '/docs/api/reference/classes/_graphspotlight_engine.GraphEngine.html',
+    ready: async (page) => {
+      await expect(page.locator('.tsd-page-title h1').first()).toBeVisible()
+    }
+  },
+  {
+    name: 'api-module',
+    typedoc: true,
+    path: '/docs/api/reference/modules/_graphspotlight_react.html',
+    ready: async (page) => {
+      await expect(page.locator('.tsd-page-title h1').first()).toBeVisible()
+    }
+  },
+  {
+    name: 'source',
+    path: '/source/examples/react/explorer/src/data.ts.html',
+    ready: async (page) => {
+      await expect(page.locator('.source-title h1').first()).toBeVisible()
     }
   },
   {
@@ -181,7 +242,10 @@ for (const scheme of ['light', 'dark'] as const) {
           scheme
         )
 
-      const results = await new AxeBuilder({ page }).withTags(tags).analyze()
+      const results = await new AxeBuilder({ page })
+        .withTags(tags)
+        .disableRules(entry.typedoc ? ['nested-interactive'] : [])
+        .analyze()
       const violations = results.violations.map((violation) => ({
         id: violation.id,
         impact: violation.impact,

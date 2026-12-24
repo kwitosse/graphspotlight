@@ -60,18 +60,38 @@ test.describe('complete site navigation', () => {
       await page.getByRole('link', { name: 'All examples' }).click()
       await expect(page).toHaveURL('/gallery/#examples')
       await expect(page.locator('#example-search')).toBeVisible()
-      await page.goto('/')
-      await page.getByRole('link', { name: 'How it works' }).click()
+    })
+
+    test(`the docs start page and a guide lead to each other at ${width}px`, async ({
+      page
+    }) => {
+      await page.setViewportSize({ width, height: 844 })
+      await page.goto('/docs/concepts/how-it-works.html')
       await expect(page.locator('.graph-flow li')).toHaveCount(5)
-      await page.getByRole('link', { name: 'Developer guides' }).click()
-      await expect(page).toHaveURL('/docs/')
-      await expect(page.locator('.starter-preview img')).toBeVisible()
       const sidebar = page.locator('#VPSidebarNav')
       if (width < 960)
         await page
           .getByRole('button', { name: 'Docs menu', exact: true })
           .click()
-      await sidebar.getByRole('link', { name: 'How it works' }).click()
+      await expect(sidebar.locator('[aria-current="page"]')).toHaveText(
+        'How it works'
+      )
+      if (width < 960) await page.keyboard.press('Escape')
+      await page
+        .getByRole('navigation', { name: 'Breadcrumb' })
+        .getByRole('link', { name: 'Docs', exact: true })
+        .click()
+      await expect(page).toHaveURL('/docs/')
+      await expect(
+        page.locator('.starter-preview').getByRole('img')
+      ).toBeVisible()
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth)
+      ).toBeLessThanOrEqual(width)
+      await page
+        .locator('.docs-stage')
+        .getByRole('link', { name: 'How it works' })
+        .click()
       await expect(page).toHaveURL('/docs/concepts/how-it-works.html')
       expect(
         await page.evaluate(() => document.documentElement.scrollWidth)
@@ -461,7 +481,7 @@ for (const width of [1280, 1200, 960, 768, 767, 390, 320]) {
     await expect(page.locator('.vp-doc h1')).toBeVisible()
     const mobile = width < 1200
     const menu = page.getByRole('button', {
-      name: 'mobile navigation',
+      name: 'Menu',
       exact: true
     })
     if (mobile) {
@@ -561,8 +581,8 @@ test.describe('primary destinations on a fresh visit', () => {
         await root.evaluate((el) =>
           el.scrollTo({ top: el.scrollHeight, behavior: 'instant' })
         )
-        if (path.startsWith('/docs/getting') && width < 1200) {
-          const menu = page.getByRole('button', { name: 'mobile navigation' })
+        if (!story && width < 900) {
+          const menu = page.getByRole('button', { name: 'Menu', exact: true })
           await expect(menu).toBeInViewport()
           await menu.tap()
         }
@@ -606,7 +626,7 @@ test.describe('primary destinations on a fresh visit', () => {
           await root.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)
         ).toBe(true)
         const rail = nav.locator('.site-links')
-        if (width < 500 && !path.startsWith('/docs/getting')) {
+        if (width < 500 && story) {
           await expect(nav.locator('.site-swipe')).toBeVisible()
           expect(
             await rail.evaluate((el) => el.scrollWidth > el.clientWidth)

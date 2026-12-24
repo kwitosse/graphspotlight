@@ -1,14 +1,43 @@
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vitepress'
 import { appearanceHead } from '../../scripts/product-appearance-head.mjs'
 import { bundleNotices } from '../../scripts/bundle-notices.mjs'
 import { vitepressInterNotices } from '../../scripts/vitepress-inter-notices.mjs'
 
+const shared = (file: string) =>
+  fileURLToPath(new URL(`../../examples/shared/${file}`, import.meta.url))
+
 export default defineConfig({
   vite: {
-    plugins: [bundleNotices(), vitepressInterNotices()],
-    worker: { plugins: () => [bundleNotices({ worker: true })] }
+    plugins: [
+      bundleNotices(),
+      vitepressInterNotices(),
+      {
+        // The assembled site serves the heading font from its root.
+        name: 'graphspotlight-dev-fonts',
+        configureServer(server) {
+          server.middlewares.use((request, response, next) => {
+            if (request.url !== '/fonts/familjen-grotesk.woff2') return next()
+            response.setHeader('content-type', 'font/woff2')
+            response.end(readFileSync(shared('fonts/familjen-grotesk.woff2')))
+          })
+        }
+      }
+    ],
+    worker: { plugins: () => [bundleNotices({ worker: true })] },
+    resolve: {
+      alias: [
+        {
+          // The site header says "Menu" next to the icon.
+          find: /^.*\/VPNavBarHamburger\.vue$/,
+          replacement: fileURLToPath(
+            new URL('./theme/components/MenuButton.vue', import.meta.url)
+          )
+        }
+      ]
+    }
   },
   // VitePress 1.6 leaves the 404 app shell empty for client routing. Reuse its
   // rendered theme in noscript so recovery links also work without JavaScript.
@@ -60,12 +89,56 @@ export default defineConfig({
   srcExclude: ['api/reference/**', 'task-plans/**'],
   head: [
     ['script', {}, appearanceHead('docs')],
-    ['meta', { name: 'theme-color', content: '#324fe5' }],
+    [
+      'link',
+      {
+        rel: 'preload',
+        href: '/fonts/familjen-grotesk.woff2',
+        as: 'font',
+        type: 'font/woff2',
+        crossorigin: ''
+      }
+    ],
+    ['meta', { name: 'theme-color', content: '#2f4be0' }],
     ['meta', { name: 'color-scheme', content: 'light dark' }]
   ],
   markdown: {
-    lineNumbers: true,
+    // Code sits on the same dark ink panel in both appearances.
+    theme: 'github-dark',
     config(md) {
+      // A paragraph that only names a file ("`src/main.tsx`:") becomes the
+      // title of the code block below it.
+      md.core.ruler.push('code-file-names', ({ tokens }) => {
+        for (let i = 3; i < tokens.length; i++) {
+          if (
+            tokens[i].type !== 'fence' ||
+            tokens[i - 1].type !== 'paragraph_close'
+          )
+            continue
+          const file = tokens[i - 2].content.match(/^`([\w./-]+\.\w+)`:$/)?.[1]
+          if (!file) continue
+          tokens[i].meta = { ...tokens[i].meta, file }
+          tokens.splice(i - 3, 3)
+          i -= 3
+        }
+      })
+      const renderFence = md.renderer.rules.fence!
+      md.renderer.rules.fence = (...args) => {
+        const [tokens, index] = args
+        const { meta, content } = tokens[index]
+        let html = renderFence(...args)
+        if (meta?.file)
+          html = html.replace(
+            /<span class="lang">[^<]*<\/span>/,
+            () => `<span class="lang file">${meta.file}</span>`
+          )
+        else if (!content.trim().includes('\n'))
+          html = html.replace(
+            '<div class="language-',
+            '<div class="one-line language-'
+          )
+        return html
+      }
       const renderLink = md.renderer.rules.link_open!
       md.renderer.rules.link_open = (tokens, index, options, env, renderer) => {
         const token = tokens[index]
