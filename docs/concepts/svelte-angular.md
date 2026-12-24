@@ -184,10 +184,17 @@ In Angular, import `GraphControlsComponent`, `GraphMinimapComponent` and
 - `fitToViewOnLayout` changes how the graph is framed after a layout. With
   `{ extent: 'rendered', padding: 24 }`, labels and whole nodes fit into the view.
   It also applies to a graph with its own positions. `false` leaves the camera alone.
+- `GraphTimeline` in Svelte and `graphspotlight-timeline`
+  (`GraphTimelineComponent`) in Angular add a slider with a play button along
+  the bottom and show the graph as it was at one moment. Say when items exist
+  with `nodeTime` or `edgeTime`. A function returns a number, a `Date` or a span
+  such as `{ from: 2019, to: 2023 }`. `ontimeChange` in Svelte and
+  `(timeChange)` in Angular report the moment, with dates in milliseconds. The
+  component has `play()`, `pause()` and `setTime()`.
 - `getGraphEngine()` in Svelte and `injectGraphEngine()` in Angular give your own
   components inside the graph its engine. It is null until the graph is ready.
-- To place the controls or the minimap somewhere else, pass them the engine from
-  the ready event as `engine`.
+- To place the controls, the minimap or the timeline somewhere else, pass them
+  the engine from the ready event as `engine`.
 
 Open the example with all parts in [Svelte](../../svelte/building-blocks/index.html)
 or [Angular](../../angular/building-blocks/index.html). See

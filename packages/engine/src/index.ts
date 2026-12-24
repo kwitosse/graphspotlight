@@ -143,6 +143,18 @@ export type {
   GraphControlsOptions,
   GraphControlTexts
 } from './graph-controls.js'
+export { attachGraphTimeline } from './graph-timeline.js'
+export type {
+  GraphTimelineHandle,
+  GraphTimelineOptions,
+  GraphTimelineTexts
+} from './graph-timeline.js'
+export type {
+  GraphItemTime,
+  GraphTime,
+  GraphTimeSource,
+  GraphTimeSpan
+} from './timeline-times.js'
 export {
   createGraphStructure,
   getGraphLayers,

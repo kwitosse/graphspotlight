@@ -201,6 +201,8 @@ export class GraphViewRuntime<NodeData = unknown, EdgeData = unknown> {
   private readonly viewId: string
   private filters: readonly GraphViewFilter<NodeData, EdgeData>[] =
     Object.freeze([])
+  /** Filters of the timeline. They run first and are not configuration. */
+  private timeFilters: readonly GraphViewFilter<NodeData, EdgeData>[] = []
   private currentSnapshot: GraphViewSnapshot<NodeData, EdgeData> | null
   private state: GraphViewState<NodeData, EdgeData> | null
   private viewVersion = 0
@@ -292,6 +294,29 @@ export class GraphViewRuntime<NodeData = unknown, EdgeData = unknown> {
     if (result.ok) {
       this.filters = candidate
     }
+    return result
+  }
+
+  get hasTimeFilters(): boolean {
+    return this.timeFilters.length > 0
+  }
+
+  setTimeFilters(
+    source: GraphSnapshot<NodeData, EdgeData>,
+    filters: readonly GraphViewFilter<NodeData, EdgeData>[]
+  ): GraphViewRefreshResult<NodeData, EdgeData> {
+    this.assertActive()
+    this.latestSourceVersion = source.version
+    if (this.evaluating) return this.rejectReentrant(source.version)
+    const previous = this.timeFilters
+    this.timeFilters = filters
+    const result = this.evaluate({
+      source,
+      filters: this.filters,
+      configurationChanged: true,
+      markStaleOnFailure: false
+    })
+    if (!result.ok) this.timeFilters = previous
     return result
   }
 
@@ -524,6 +549,7 @@ export class GraphViewRuntime<NodeData = unknown, EdgeData = unknown> {
     this.destroyed = true
     this.evaluationGeneration += 1
     this.filters = Object.freeze([])
+    this.timeFilters = []
     this.grouping = undefined
     this.projection = undefined
     this.edgeAggregation = undefined
@@ -540,9 +566,10 @@ export class GraphViewRuntime<NodeData = unknown, EdgeData = unknown> {
     this.evaluating = true
 
     try {
-      const enabledFilters = options.filters.filter(
-        (filter) => filter.enabled !== false
-      )
+      const enabledFilters = [
+        ...this.timeFilters,
+        ...options.filters.filter((filter) => filter.enabled !== false)
+      ]
       let nodes = options.source.nodes
       let edges = options.source.edges
 

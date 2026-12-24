@@ -306,6 +306,9 @@ interface GraphEdgeClickEvent<E = unknown> extends GraphPointerEventBase {
     readonly data: E | undefined;
 }
 
+// GraphItemTime
+type GraphItemTime = GraphTime | GraphTimeSpan | readonly GraphTimeSpan[] | null | undefined;
+
 // GraphMinimapComponent @experimental
 class GraphMinimapComponent {
     readonly position: import("@angular/core").InputSignal<GraphPanelPosition>;
@@ -394,6 +397,96 @@ class GraphPanelComponent {
 
 // GraphPanelPosition @experimental
 type GraphPanelPosition = 'bottom-left' | 'bottom-right' | 'top-left' | 'top-right';
+
+// GraphTime
+type GraphTime = Date | number;
+
+// GraphTimeSpan
+interface GraphTimeSpan {
+    readonly from?: GraphTime | null;
+    readonly to?: GraphTime | null;
+}
+
+// GraphTimelineComponent @experimental
+class GraphTimelineComponent {
+    readonly engine: import("@angular/core").InputSignal<GraphEngine<unknown, unknown> | null | undefined>;
+    readonly nodeTime: import("@angular/core").InputSignal<((node: import("packages/core/dist/types.js").GraphNode<any>) => import("@graphspotlight/engine").GraphItemTime) | undefined>;
+    readonly edgeTime: import("@angular/core").InputSignal<((edge: import("packages/core/dist/types.js").GraphEdge<any>) => import("@graphspotlight/engine").GraphItemTime) | undefined>;
+    readonly range: import("@angular/core").InputSignal<readonly [
+        GraphTime,
+        GraphTime
+    ] | undefined>;
+    readonly step: import("@angular/core").InputSignal<number | undefined>;
+    readonly defaultTime: import("@angular/core").InputSignal<GraphTime | undefined>;
+    readonly autoPlay: import("@angular/core").InputSignal<boolean>;
+    readonly playDurationMs: import("@angular/core").InputSignal<number | undefined>;
+    readonly formatTime: import("@angular/core").InputSignal<((time: number) => string) | undefined>;
+    readonly labels: import("@angular/core").InputSignal<GraphTimelineTexts | undefined>;
+    readonly timeChange: import("@angular/core").OutputEmitterRef<number>;
+    readonly playingChange: import("@angular/core").OutputEmitterRef<boolean>;
+    constructor();
+    play(): void;
+    pause(): void;
+    isPlaying(): boolean;
+    getTime(): number | null;
+    setTime(time: GraphTime): void;
+    static ɵfac: i0.ɵɵFactoryDeclaration<GraphTimelineComponent, never>;
+    static ɵcmp: i0.ɵɵComponentDeclaration<GraphTimelineComponent, "graphspotlight-timeline", never, {
+        "engine": {
+            "alias": "engine";
+            "required": false;
+            "isSignal": true;
+        };
+        "nodeTime": {
+            "alias": "nodeTime";
+            "required": false;
+            "isSignal": true;
+        };
+        "edgeTime": {
+            "alias": "edgeTime";
+            "required": false;
+            "isSignal": true;
+        };
+        "range": {
+            "alias": "range";
+            "required": false;
+            "isSignal": true;
+        };
+        "step": {
+            "alias": "step";
+            "required": false;
+            "isSignal": true;
+        };
+        "defaultTime": {
+            "alias": "defaultTime";
+            "required": false;
+            "isSignal": true;
+        };
+        "autoPlay": {
+            "alias": "autoPlay";
+            "required": false;
+            "isSignal": true;
+        };
+        "playDurationMs": {
+            "alias": "playDurationMs";
+            "required": false;
+            "isSignal": true;
+        };
+        "formatTime": {
+            "alias": "formatTime";
+            "required": false;
+            "isSignal": true;
+        };
+        "labels": {
+            "alias": "labels";
+            "required": false;
+            "isSignal": true;
+        };
+    }, {
+        "timeChange": "timeChange";
+        "playingChange": "playingChange";
+    }, never, never, true, never>;
+}
 
 // injectGraphEngine @experimental
 function injectGraphEngine(): Signal<GraphEngine | null>;

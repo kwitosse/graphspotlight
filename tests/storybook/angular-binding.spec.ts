@@ -20,7 +20,7 @@ test('Angular binding observes real inputs, graph events and recoverable errors'
 
   await graph.getByRole('button', { name: 'Inspect Angular ownership' }).click()
   await expect(detect('Angular ownership')).toHaveText(
-    'graphspotlight-graph · standalone · compiled graph mounted · 3 compiled building blocks · direct construction requires Angular injection'
+    'graphspotlight-graph · standalone · compiled graph mounted · 4 compiled building blocks · direct construction requires Angular injection'
   )
 
   const point = await page.evaluate(() => {

@@ -41,7 +41,11 @@ export function GraphPanel({
       className,
       style: {
         position: 'absolute',
-        [vertical]: 12,
+        // A timeline at the bottom of the graph moves the panels up.
+        [vertical]:
+          vertical === 'top'
+            ? 12
+            : 'calc(12px + var(--graphspotlight-bottom, 0px))',
         [horizontal]: 12,
         // Above the layers of the renderer.
         zIndex: 100,

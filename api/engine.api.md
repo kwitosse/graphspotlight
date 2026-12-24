@@ -663,6 +663,9 @@ interface GraphInitialLayoutHandle {
     cancel(): void;
 }
 
+// GraphItemTime
+type GraphItemTime = GraphTime | GraphTimeSpan | readonly GraphTimeSpan[] | null | undefined;
+
 // GraphLayerRegistrar
 interface GraphLayerRegistrar<NodeData = unknown, EdgeData = unknown> {
     addLayer(layer: GraphLayer<NodeData, EdgeData>): GraphLayerHandle;
@@ -913,6 +916,57 @@ interface GraphStyleRule<Record, Appearance> {
 interface GraphStyleRules<NodeData = unknown, EdgeData = unknown> {
     readonly nodes?: readonly NodeStyleRule<NodeData>[];
     readonly edges?: readonly EdgeStyleRule<EdgeData>[];
+}
+
+// GraphTime
+type GraphTime = Date | number;
+
+// GraphTimeSource
+interface GraphTimeSource<NodeData = unknown, EdgeData = unknown> {
+    readonly nodeTime?: (node: GraphNode<NodeData>) => GraphItemTime;
+    readonly edgeTime?: (edge: GraphEdge<EdgeData>) => GraphItemTime;
+}
+
+// GraphTimeSpan
+interface GraphTimeSpan {
+    readonly from?: GraphTime | null;
+    readonly to?: GraphTime | null;
+}
+
+// GraphTimelineHandle
+interface GraphTimelineHandle<NodeData = unknown, EdgeData = unknown> {
+    (): void;
+    update(options: GraphTimelineOptions<NodeData, EdgeData>): void;
+    play(): void;
+    pause(): void;
+    isPlaying(): boolean;
+    getTime(): number | null;
+    setTime(time: GraphTime): void;
+}
+
+// GraphTimelineOptions
+interface GraphTimelineOptions<NodeData = unknown, EdgeData = unknown> extends GraphTimeSource<NodeData, EdgeData> {
+    readonly range?: readonly [
+        GraphTime,
+        GraphTime
+    ];
+    readonly step?: number;
+    readonly defaultTime?: GraphTime;
+    readonly autoPlay?: boolean;
+    readonly playDurationMs?: number;
+    readonly formatTime?: (time: number) => string;
+    readonly labels?: GraphTimelineTexts;
+    readonly onTimeChange?: (time: number) => void;
+    readonly onPlayingChange?: (playing: boolean) => void;
+    readonly onError?: (error: unknown) => void;
+}
+
+// GraphTimelineTexts
+interface GraphTimelineTexts {
+    readonly group?: string;
+    readonly play?: string;
+    readonly pause?: string;
+    readonly time?: string;
 }
 
 // GraphTreeBranch
@@ -1546,6 +1600,9 @@ type ViewNodeProvenance = SourceViewNodeProvenance | {
 
 // attachGraphControls
 function attachGraphControls<NodeData, EdgeData>(element: HTMLElement, engine: GraphEngine<NodeData, EdgeData>, initialOptions?: GraphControlsOptions): GraphControlsHandle;
+
+// attachGraphTimeline
+function attachGraphTimeline<NodeData, EdgeData>(element: HTMLElement, engine: GraphEngine<NodeData, EdgeData>, initialOptions: GraphTimelineOptions<NodeData, EdgeData>): GraphTimelineHandle<NodeData, EdgeData>;
 
 // awaitsFirstLayout
 function awaitsFirstLayout(memory: Pick<GraphPositionMemory, 'size'>, graph: RawGraph): boolean;

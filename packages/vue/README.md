@@ -72,7 +72,8 @@ moves a node. Translate its texts with `:item-list`, or pass
 
 Put `GraphControls`, `GraphMinimap` and `GraphPanel` in the slot of `Graph`.
 `groups` draws named boxes that open and close, and `collapsible` does the same
-for the branches of a tree. See [zoom buttons, minimap, groups and trees](../../docs/concepts/vue.md#zoom-buttons-minimap-groups-and-trees).
+for the branches of a tree. `GraphTimeline` shows the graph at one moment and
+plays how it changed. See [zoom buttons, minimap, groups and trees](../../docs/concepts/vue.md#zoom-buttons-minimap-groups-and-trees).
 
 ## Selection and events
 

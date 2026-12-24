@@ -23,6 +23,10 @@
   Groups are the `groups` prop, and `collapsible` opens and closes a tree. Vue
   and Svelte have the same names. Angular has `graphspotlight-controls`,
   `graphspotlight-minimap` and `graphspotlight-panel`.
+- To show a graph over time, put `GraphTimeline` inside `Graph` with
+  `nodeTime={(node) => node.data?.year}` or `edgeTime`. It returns a number, a
+  `Date` or a span `{ from, to }`. Angular has `graphspotlight-timeline`. Do not
+  filter `graph` by time yourself.
 - Node shapes are `circle`, `ellipse`, `square`, `rounded-rect`, `pill`,
   `diamond`, `triangle`, `pentagon`, `hexagon` and `octagon`.
 - Layouts are functions from `@graphspotlight/layouts`:

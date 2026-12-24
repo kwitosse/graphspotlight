@@ -178,6 +178,14 @@ const entries: readonly Entry[] = [
     }
   },
   {
+    name: 'npm-time-machine',
+    path: '/react/npm-time-machine/',
+    ready: async (page) => {
+      await expect(page.locator('canvas').first()).toBeVisible()
+      await expect(page.locator('.side .rows').first()).toBeVisible()
+    }
+  },
+  {
     name: 'playground',
     path: '/vanilla/csv-import/',
     ready: async (page) => {

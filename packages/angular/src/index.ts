@@ -87,6 +87,12 @@ export { GraphControlsComponent } from './controls.js'
 export { injectGraphEngine } from './host.js'
 export { GraphMinimapComponent } from './minimap.js'
 export { GraphPanelComponent, type GraphPanelPosition } from './panel.js'
+export { GraphTimelineComponent } from './timeline.js'
+export type {
+  GraphItemTime,
+  GraphTime,
+  GraphTimeSpan
+} from '@graphspotlight/engine'
 export type {
   GraphCanvasClickEvent,
   GraphContextMenuRequest as GraphContextMenuEvent,

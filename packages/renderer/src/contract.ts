@@ -158,6 +158,8 @@ export interface RenderSnapshot<NodeData = unknown, EdgeData = unknown> {
   readonly version?: number
   readonly sourceVersion?: number
   readonly view?: RenderViewIdentity
+  /** Other items than before may fade in and out instead of switching. */
+  readonly blend?: boolean
 }
 
 export interface RenderViewIdentity {

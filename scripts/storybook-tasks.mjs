@@ -70,6 +70,7 @@ const topics = {
     'react-npm-explorer': 'Dependencies',
     'react-repo-map': 'Dependencies',
     'react-agent-replay': 'Paths and routes',
+    'react-npm-time-machine': 'Version comparison',
     'vanilla-bounded-traversal': 'Dependencies',
     'vanilla-hop-rings': 'Dependencies',
     'vanilla-investigations': 'Paths and routes',

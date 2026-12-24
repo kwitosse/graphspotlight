@@ -1,14 +1,16 @@
 import { createApp, defineComponent, h, shallowRef } from 'vue'
-import type { GraphId } from '@graphspotlight/core'
+import type { GraphId, GraphNode } from '@graphspotlight/core'
 import { createTreeLayout } from '@graphspotlight/layouts'
 import {
   Graph,
   GraphControls,
   GraphMinimap,
   GraphPanel,
+  GraphTimeline,
   useGraphView,
   type GraphExpose,
-  type GraphPanelPosition
+  type GraphPanelPosition,
+  type GraphTimelineExpose
 } from '@graphspotlight/vue'
 
 const services = {
@@ -190,9 +192,56 @@ const FixedChart = defineComponent(() => {
   ]
 })
 
+const history = {
+  nodes: [
+    { id: 'site', label: 'Website', data: { year: 2019 } },
+    { id: 'search', label: 'Search', data: { year: 2021 } },
+    { id: 'chat', label: 'Chat', data: { year: 2024 } }
+  ],
+  edges: [
+    { id: 'site-search', source: 'site', target: 'search' },
+    { id: 'site-chat', source: 'site', target: 'chat' }
+  ]
+}
+const yearOf = (node: GraphNode<{ year: number }>) => node.data?.year
+
+const TimelineGraph = defineComponent(() => {
+  const year = shallowRef(2024)
+  const timeline = shallowRef<GraphTimelineExpose | null>(null)
+  const goBack = () =>
+    timeline.value?.setTime((timeline.value.getTime() ?? 2024) - 1)
+  const togglePlaying = () => {
+    if (timeline.value?.isPlaying()) timeline.value.pause()
+    else timeline.value?.play()
+  }
+  return () => [
+    h('h2', 'Show how a graph grew'),
+    h(
+      Graph,
+      {
+        graph: history,
+        ariaLabel: 'Services over time',
+        class: 'graph',
+        style: 'height: 26rem'
+      },
+      () =>
+        h(GraphTimeline, {
+          ref: timeline,
+          nodeTime: yearOf,
+          onTimeChange: (time: number) => (year.value = time)
+        })
+    ),
+    // Your own buttons can move the timeline too.
+    h('button', { type: 'button', onClick: goBack }, 'One year back'),
+    h('button', { type: 'button', onClick: togglePlaying }, 'Play or pause'),
+    h('output', { 'aria-label': 'Shown year' }, year.value)
+  ]
+})
+
 createApp(() => [
   h('h1', 'Groups, controls and trees in Vue'),
   h(ServiceMap),
   h(OrgChart),
-  h(FixedChart)
+  h(FixedChart),
+  h(TimelineGraph)
 ]).mount('#app')

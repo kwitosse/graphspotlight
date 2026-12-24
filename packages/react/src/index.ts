@@ -37,6 +37,13 @@ import {
 export { useGraphView } from './view.js'
 
 export { GraphControls, GraphMinimap, GraphPanel } from './controls.js'
+export { GraphTimeline } from './timeline.js'
+export type { GraphTimelineProps, GraphTimelineRef } from './timeline.js'
+export type {
+  GraphItemTime,
+  GraphTime,
+  GraphTimeSpan
+} from '@graphspotlight/engine'
 export type {
   GraphControlLabels,
   GraphControlsProps,
@@ -1488,7 +1495,8 @@ function createGraphRef<NodeData, EdgeData>(
     onViewportChange: (viewport) =>
       latestPropsRef.current.onViewportChange?.(viewport),
     reportMissingLayers: (feature) =>
-      reportMissingLayers(feature, latestPropsRef.current.onError)
+      reportMissingLayers(feature, latestPropsRef.current.onError),
+    onError: (error) => handleError(error, latestPropsRef.current)
   })
   selectionProposals.set(view, (selection) => {
     const runtime = runtimeRef.current
