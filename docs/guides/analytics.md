@@ -87,7 +87,7 @@ count more. Direction is ignored.
 Prefer it to `detectCommunities` when groups are linked by more than a few edges.
 Label propagation then tends to merge everything into one group. On the karate
 club network, `optimizeModularity` reaches the best known score of 0.4198 with
-four groups for each of the 40 seeds tried. Label propagation found one to three
+four groups for each of the 40 seeds tried. Label propagation found one to four
 groups, depending on the seed. The method is still a heuristic. Other groupings
 can score equally well, and in large graphs it can merge very small groups.
 
