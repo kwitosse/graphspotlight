@@ -450,6 +450,7 @@ interface Runtime<NodeData, EdgeData> {
   readonly positionMemory: GraphPositionMemory
   selection: SelectionState
   hover: HoverState
+  hoverPick: PickResult<NodeData, EdgeData> | null
   contextMenuAnchor?: {
     readonly type: 'node' | 'edge'
     readonly id: GraphId
@@ -563,9 +564,23 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
 
   React.useImperativeHandle(
     ref,
-    () => createGraphRef(runtimeRef, latestPropsRef),
+    () => createGraphRef(runtimeRef, latestPropsRef, containerRef),
     []
   )
+
+  // Input that the engine rejects at first can be repaired with new props.
+  const failedRef = React.useRef(false)
+  const [attempt, retry] = React.useState(0)
+  React.useEffect(() => {
+    if (failedRef.current) retry((count) => count + 1)
+  }, [
+    props.graph,
+    props.layout,
+    props.theme,
+    props.styleRules,
+    props.viewFilters,
+    props.viewGroups
+  ])
 
   React.useEffect(() => {
     const container = containerRef.current
@@ -583,47 +598,55 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
       props.selection ??
         (keepSelection ? retired.selection : props.defaultSelection)
     )
-    const renderer =
-      props.rendererFactory?.() ??
-      new DefaultRenderer({ visuals: props.visuals })
     const positionMemory = positionMemoryRef.current!
-    const firstLayout = awaitsFirstLayout(
-      positionMemory,
-      props.graph,
-      props.layout
-    )
-    const initialGraph =
-      preserveUpdates && !firstLayout
-        ? positionMemory.prepare(props.graph)
-        : props.graph
-    const preservedViewport = preserveUpdates
-      ? preservedViewportRef.current
-      : null
-    const framesOwnPositions =
-      props.layout == null &&
-      props.viewport === undefined &&
-      props.defaultViewport === undefined &&
-      preservedViewport === null
-    const engine = createGraphEngine({
-      graph: initialGraph,
-      renderer,
-      layout: props.layout ?? undefined,
-      viewport:
-        props.viewport !== undefined
-          ? createViewport(props.viewport)
-          : (preservedViewport ?? createViewport(props.defaultViewport)),
-      theme: props.theme,
-      interaction: highlightToInteractionRenderState(
-        createHighlightState(props.highlight),
-        selectionToInteractionRenderState(initialSelection)
-      ),
-      interactionStyles: props.interactionStyles,
-      interactionStyleMode: props.interactionStyleMode,
-      styleRules: props.styleRules,
-      edgeAnchors: props.edgeAnchors,
-      viewFilters: props.viewFilters,
-      viewGroups: props.viewGroups
-    })
+    let firstLayout: boolean
+    let framesOwnPositions: boolean
+    let renderer: GraphRenderer<NodeData, EdgeData>
+    let engine: GraphEngine<NodeData, EdgeData>
+    try {
+      renderer =
+        props.rendererFactory?.() ??
+        new DefaultRenderer({ visuals: props.visuals })
+      firstLayout = awaitsFirstLayout(positionMemory, props.graph, props.layout)
+      const initialGraph =
+        preserveUpdates && !firstLayout
+          ? positionMemory.prepare(props.graph)
+          : props.graph
+      const preservedViewport = preserveUpdates
+        ? preservedViewportRef.current
+        : null
+      framesOwnPositions =
+        props.layout == null &&
+        props.viewport === undefined &&
+        props.defaultViewport === undefined &&
+        preservedViewport === null
+      engine = createGraphEngine({
+        graph: initialGraph,
+        renderer,
+        layout: props.layout ?? undefined,
+        viewport:
+          props.viewport !== undefined
+            ? createViewport(props.viewport)
+            : (preservedViewport ?? createViewport(props.defaultViewport)),
+        theme: props.theme,
+        interaction: highlightToInteractionRenderState(
+          createHighlightState(props.highlight),
+          selectionToInteractionRenderState(initialSelection)
+        ),
+        interactionStyles: props.interactionStyles,
+        interactionStyleMode: props.interactionStyleMode,
+        styleRules: props.styleRules,
+        edgeAnchors: props.edgeAnchors,
+        viewFilters: props.viewFilters,
+        viewGroups: props.viewGroups
+      })
+    } catch (error) {
+      failedRef.current = true
+      handleError(error, latestPropsRef.current)
+      return () => {
+        failedRef.current = false
+      }
+    }
     const runtime: Runtime<NodeData, EdgeData> = {
       active: true,
       engine,
@@ -632,6 +655,7 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
       positionMemory,
       selection: initialSelection,
       hover: createHoverState(),
+      hoverPick: null,
       input: null as unknown as GraphInputController,
       presentation: presentationProps(props),
       initialLayout: initialLayoutRef.current,
@@ -749,7 +773,7 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
         )
       if (runtime.active) {
         latestPropsRef.current.onReady?.(
-          createGraphRef(runtimeRef, latestPropsRef)
+          createGraphRef(runtimeRef, latestPropsRef, containerRef)
         )
       }
       if (runtime.active) {
@@ -768,7 +792,7 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
     }
 
     return () => retireRuntime(false)
-  }, [props.rendererFactory])
+  }, [props.rendererFactory, attempt])
 
   React.useEffect(() => {
     const runtime = runtimeRef.current
@@ -863,10 +887,14 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
               preserve ? 'preserve' : 'replace'
             )
           : undefined
+      const interruptsLayout =
+        updated === 'applied' && runtime.layoutRun !== null
       // The new graph ends this run. That is not a failure to report.
-      if (updated === 'applied') runtime.layoutRun = null
+      if (interruptsLayout) runtime.layoutRun = null
       const runsLayout =
-        layoutChanged || ((!preserve || firstLayout) && updated === 'applied')
+        layoutChanged ||
+        interruptsLayout ||
+        ((!preserve || firstLayout) && updated === 'applied')
       if (graphChanged || layoutChanged)
         updatePresentation(runtime, latestPropsRef.current, !runsLayout)
       if (runsLayout) void runLayoutForProps(runtime, latestPropsRef.current)
@@ -899,6 +927,32 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
     collapsedNodeIds
   ])
 
+  const hasHover = resolveInteractionOptions(props.interactive).hover
+  const hasTooltip = Boolean(props.tooltip)
+  // The pointer can rest on an item while its feedback is turned on or off.
+  React.useEffect(() => {
+    const runtime = runtimeRef.current
+    if (!runtime?.hoverPick) return
+    if (!hasHover) {
+      runtime.input.pointerLeave()
+      return
+    }
+    const pick = runtime.hoverPick
+    runtime.hoverEffects.hover(null)
+    runtime.hoverEffects.hover(pick)
+  }, [hasHover, hasTooltip, props.highlightNeighbors])
+
+  // Nothing else ends the hover of an item that disappears under the pointer.
+  React.useEffect(() => {
+    const runtime = runtimeRef.current
+    const { hoveredNodeId, hoveredEdgeId } = runtime?.hover ?? {}
+    const id = String(hoveredNodeId ?? hoveredEdgeId ?? '')
+    if (!runtime || id === '') return
+    const { nodes, edges } = runtime.engine.viewSnapshot()
+    const items = hoveredNodeId != null ? nodes : edges
+    if (!items.some(({ key }) => key === id)) runtime.input.pointerLeave()
+  }, [props.graph, props.viewFilters, props.viewGroups])
+
   React.useEffect(() => {
     const runtime = runtimeRef.current
 
@@ -907,9 +961,12 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
     }
 
     try {
-      if (matchesViewportPatch(runtime.engine.getViewport(), props.viewport))
-        return
-      const viewport = runtime.engine.setViewport(props.viewport)
+      const camera = withoutHostSize(containerRef.current, props.viewport)
+      const before = runtime.engine.getViewport()
+      if (matchesViewportPatch(before, camera)) return
+      const viewport = runtime.engine.setViewport(camera)
+      // A value outside the zoom limits never matches, but changes nothing.
+      if (matchesViewportPatch(before, viewport)) return
       latestPropsRef.current.onViewportChange?.(viewport)
     } catch (error) {
       handleError(error, latestPropsRef.current)
@@ -968,10 +1025,10 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
       if (itemListRef.current === handle) itemListRef.current = null
       handle()
     }
-  }, [hasItemList, props.rendererFactory])
+  }, [hasItemList, props.rendererFactory, attempt])
 
   // Everything that belongs to one engine. Matches the runtime effect.
-  const engineKey = [props.rendererFactory]
+  const engineKey = [props.rendererFactory, attempt]
   useStructureLayers(
     () => {
       const runtime = runtimeRef.current
@@ -997,7 +1054,9 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
       container?.ownerDocument?.defaultView?.getComputedStyle(container)
     if (style?.position === 'static') container!.style.position = 'relative'
     // A new object tells the children about a new engine.
-    setView(createGraphRef(runtimeRef, latestPropsRef) as GraphRef)
+    setView(
+      createGraphRef(runtimeRef, latestPropsRef, containerRef) as GraphRef
+    )
   }, [...engineKey, hasChildren])
 
   React.useEffect(() => {
@@ -1245,6 +1304,19 @@ function createGraphComponent(
   }) as GraphComponent
 }
 
+/**
+ * A stored viewport also holds the size the graph had back then. A host with a
+ * size of its own keeps that, because nothing would correct the drawing later.
+ */
+function withoutHostSize(
+  container: HTMLElement | null,
+  viewport: ViewportPartial
+): ViewportPartial {
+  if (!container?.clientWidth || !container.clientHeight) return viewport
+  const { center, zoom, minZoom, maxZoom } = viewport
+  return { center, zoom, minZoom, maxZoom }
+}
+
 function matchesViewportPatch(
   current: ViewportState,
   patch: ViewportPartial
@@ -1263,7 +1335,8 @@ function matchesViewportPatch(
 
 function createGraphRef<NodeData, EdgeData>(
   runtimeRef: React.MutableRefObject<Runtime<NodeData, EdgeData> | null>,
-  latestPropsRef: React.MutableRefObject<GraphProps<NodeData, EdgeData>>
+  latestPropsRef: React.MutableRefObject<GraphProps<NodeData, EdgeData>>,
+  containerRef: React.RefObject<HTMLElement>
 ): GraphRef<NodeData, EdgeData> {
   const view: GraphRef<NodeData, EdgeData> = {
     getEngine() {
@@ -1279,7 +1352,9 @@ function createGraphRef<NodeData, EdgeData>(
         return null
       }
 
-      const nextViewport = runtime.engine.setViewport(viewport)
+      const nextViewport = runtime.engine.setViewport(
+        withoutHostSize(containerRef.current, viewport)
+      )
       latestPropsRef.current.onViewportChange?.(nextViewport)
 
       return nextViewport
@@ -1446,7 +1521,7 @@ async function runLayoutForProps<NodeData, EdgeData>(
         await job.finished
       }
     } else {
-      await runtime.engine.runLayout(layoutOptionsForProps(props))
+      await finishLayout(runtime, run, layoutOptionsForProps(props))
     }
     if (!runtime.active) return
     runtime.positionMemory.capture(runtime.engine.snapshot())
@@ -1457,6 +1532,45 @@ async function runLayoutForProps<NodeData, EdgeData>(
       handleError(error, latestProps(runtime))
   } finally {
     if (runtime.layoutRun === run) runtime.layoutRun = null
+  }
+}
+
+/**
+ * Runs the `layout` prop to its end. It starts again when the data or a node
+ * size changes underneath, and gives way when the app starts its own layout or
+ * a person drags a node.
+ */
+async function finishLayout<NodeData, EdgeData>(
+  runtime: Runtime<NodeData, EdgeData>,
+  run: object,
+  options: GraphEngineLayoutOptions | undefined
+): Promise<void> {
+  let runId: number | undefined
+  let interrupted: 'layout:stale' | 'layout:cancelled' | undefined
+  const stopListening = runtime.engine.onAnyLifecycle((event) => {
+    if (event.type === 'layout:started') runId ??= event.runId
+    else if (
+      (event.type === 'layout:stale' || event.type === 'layout:cancelled') &&
+      event.runId === runId
+    )
+      interrupted = event.type
+  })
+  try {
+    do {
+      runId = interrupted = undefined
+      try {
+        await runtime.engine.runLayout(options)
+      } catch (error) {
+        if (
+          interrupted === undefined ||
+          !runtime.active ||
+          runtime.layoutRun !== run
+        )
+          throw error
+      }
+    } while (interrupted === 'layout:stale')
+  } finally {
+    stopListening()
   }
 }
 
@@ -1632,6 +1746,7 @@ function updateRuntimeHover<NodeData, EdgeData>(
   const update = updateHoverFromPick(runtime.hover, pick)
 
   runtime.hover = update.state
+  runtime.hoverPick = pick
   runtime.hoverEffects.hover(pick)
   latestProps(runtime).onHoverChange?.(hoverTargetFromPick(pick))
 }

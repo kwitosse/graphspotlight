@@ -249,12 +249,13 @@ export function createSpatialRenderer(
   options: SpatialRendererOptions
 ): SpatialRenderer {
   const { container } = options
-  const theme: SpatialTheme = { ...lightSpatialTheme, ...options.theme }
-  const nodeRadius = options.nodeRadius ?? 6
+  // The React binding passes live options, so each frame reads them again.
+  let themeInput = options.theme
+  let theme: SpatialTheme = { ...lightSpatialTheme, ...themeInput }
+  let nodeRadius = options.nodeRadius ?? 6
   const labelMode = options.labels ?? 'auto'
   const labelLimit = options.labelLimit ?? 60
   const dropLines = options.dropLines ?? true
-  const wheelMode = options.wheel ?? 'always'
   const source = isSource(options.scene) ? options.scene : null
   let staticScene = isSource(options.scene) ? null : options.scene
 
@@ -670,6 +671,14 @@ export function createSpatialRenderer(
     const started = performanceNow()
     const ctx = contextLost ? null : context
     const scene = currentScene()
+    if (themeInput !== options.theme) {
+      themeInput = options.theme
+      theme = { ...lightSpatialTheme, ...themeInput }
+    }
+    if (nodeRadius !== (options.nodeRadius ?? 6)) {
+      nodeRadius = options.nodeRadius ?? 6
+      projected = null
+    }
     const data = getProjected()
     let drawnLabels = 0
     if (ctx) {
@@ -1002,7 +1011,7 @@ export function createSpatialRenderer(
   }
 
   const onWheel = (event: WheelEvent) => {
-    if (wheelMode === 'with-modifier' && !event.ctrlKey && !event.metaKey)
+    if (options.wheel === 'with-modifier' && !event.ctrlKey && !event.metaKey)
       return
     event.preventDefault()
     const delta = event.deltaMode === 1 ? event.deltaY * 16 : event.deltaY

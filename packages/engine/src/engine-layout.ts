@@ -12,7 +12,7 @@ import {
   createLayoutPreviewGate,
   type LayoutPreviewGate
 } from './layout-preview.js'
-import { validateFitOptions } from './engine-camera.js'
+import { awaitsHostSize, validateFitOptions } from './engine-camera.js'
 import { fitBounds } from '@graphspotlight/renderer'
 import { assertActive, emitLifecycle } from './engine-lifecycle-events.js'
 import {
@@ -86,7 +86,8 @@ export function startScopedLayout<NodeData, EdgeData>(
   )
     throw new TypeError('fitToView must be boolean or fit options.')
   if (fit && fit !== true) validateFitOptions(fit)
-  if (fit) fitBounds(runtime.viewport, null, fit === true ? {} : fit)
+  if (fit && !awaitsHostSize(runtime))
+    fitBounds(runtime.viewport, null, fit === true ? {} : fit)
   options = {
     ...options,
     output: normalizeLayoutOutputRequest(options.output)

@@ -14,6 +14,7 @@ import type {
   GraphRendererFrameCapability
 } from '@graphspotlight/renderer'
 import type {
+  GraphEngineFitOptions,
   GraphEngineLayout,
   GraphEngineRenderScheduler,
   GraphEngineResizeObserverFactory
@@ -150,6 +151,8 @@ export class EngineState<NodeData, EdgeData> {
   viewportConstraints!: Readonly<ViewportConstraints> | undefined
 
   viewportGeneration = 0
+  /** The fit of the last layout, while the host has no size yet. */
+  fitWhenSized: GraphEngineFitOptions | null = null
   readonly fitViewportTargets = new WeakSet<object>()
 
   interaction!: InteractionRenderState
