@@ -22,28 +22,32 @@ import type { MinimapAppearance } from '@graphspotlight/layer-minimap'
 import type { GraphLayout } from '@graphspotlight/layouts'
 import type { ViewportState } from '@graphspotlight/renderer'
 
+// Component props are not generic here. `any` lets an app pass values that are
+// typed with its own records, such as `GraphStyleRules<Service>`.
+/* eslint-disable @typescript-eslint/no-explicit-any */
 export interface GraphProps {
-  readonly graph: RawGraph
+  readonly graph: RawGraph<any, any>
   /**
    * Creates a layout owned by this mounted component. When omitted and no node
    * has a position, a force layout arranges the graph. Pass `null` to leave
    * placement to the application.
    */
-  readonly createLayout?: (() => GraphLayout & { dispose?(): void }) | null
+  readonly createLayout?:
+    (() => GraphLayout<any, any> & { dispose?(): void }) | null
   /**
    * Brings the graph into view after a layout. Pass `extent: 'rendered'` to
    * make room for the labels and the full size of the nodes.
    */
   readonly fitToViewOnLayout?: boolean | GraphEngineFitOptions
   /** Styles nodes, edges and labels from their data. Changes apply in place. */
-  readonly styleRules?: GraphStyleRules
+  readonly styleRules?: GraphStyleRules<any, any>
   /** Attaches edges at your own points, for example ports. */
-  readonly edgeAnchors?: GraphEdgeAnchorResolver | null
+  readonly edgeAnchors?: GraphEdgeAnchorResolver<any, any> | null
   /**
    * Hides nodes and edges without changing `graph`. The layout runs again when
    * a filter reveals nodes without a position.
    */
-  readonly viewFilters?: readonly GraphViewFilter[]
+  readonly viewFilters?: readonly GraphViewFilter<any, any>[]
   /**
    * Named sets of nodes, drawn as boxes. Set `parentId` to put a group inside
    * another one. A node can belong directly to one group only.
@@ -86,17 +90,17 @@ export interface GraphProps {
    * Show a tooltip over the hovered node or edge. `true` shows its label. A
    * function returns your own text or element, or null for no tooltip.
    */
-  readonly tooltip?: GraphHoverEffectOptions['tooltip']
+  readonly tooltip?: GraphHoverEffectOptions<any, any>['tooltip']
   readonly ariaLabel?: string
   /**
    * Visually hidden list of the nodes and edges for keyboard and screen reader
    * users. On by default. Pass texts to translate it, or `false` when the app
    * provides its own keyboard access.
    */
-  readonly itemList?: boolean | GraphItemListOptions
-  readonly onready?: (engine: GraphEngine) => void
-  readonly ongraphEvent?: (event: GraphEvent) => void
-  readonly onnodeDoubleClick?: (event: GraphNodeDoubleClickEvent) => void
+  readonly itemList?: boolean | GraphItemListOptions<any, any>
+  readonly onready?: (engine: GraphEngine<any, any>) => void
+  readonly ongraphEvent?: (event: GraphEvent<any, any>) => void
+  readonly onnodeDoubleClick?: (event: GraphNodeDoubleClickEvent<any>) => void
   readonly onselectionChange?: (selection: SelectionState) => void
   readonly oncollapsedGroupsChange?: (groupIds: readonly string[]) => void
   readonly oncollapsedNodesChange?: (nodeIds: readonly GraphId[]) => void
@@ -120,14 +124,14 @@ export interface GraphControlsProps
   /** Defaults to `bottom-left`. */
   readonly position?: GraphPanelPosition
   /** Only needed outside `Graph`: the engine passed to `onready`. */
-  readonly engine?: GraphEngine | null
+  readonly engine?: GraphEngine<any, any> | null
 }
 
 export interface GraphMinimapProps extends Omit<GraphPanelProps, 'children'> {
   /** Defaults to `bottom-right`. */
   readonly position?: GraphPanelPosition
   /** Only needed outside `Graph`: the engine passed to `onready`. */
-  readonly engine?: GraphEngine | null
+  readonly engine?: GraphEngine<any, any> | null
   /** Defaults to 180. */
   readonly width?: number
   /** Defaults to 120. */
@@ -138,5 +142,6 @@ export interface GraphMinimapProps extends Omit<GraphPanelProps, 'children'> {
    * Colors and node drawing. By default, nodes keep their color and shape, and
    * everything else follows the theme of the graph.
    */
-  readonly appearance?: MinimapAppearance
+  readonly appearance?: MinimapAppearance<any, any>
 }
+/* eslint-enable @typescript-eslint/no-explicit-any */

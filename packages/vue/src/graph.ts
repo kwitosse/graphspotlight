@@ -153,8 +153,11 @@ export interface GraphCenterOptions extends GraphEngineViewportAnimationOptions 
   readonly zoom?: number
 }
 
+/** Tells the types of `ref` and `reactive` that they keep the value as it is. */
+type MarkedRaw = ReturnType<typeof markRaw<object>>
+
 /** Imperative handle exposed through a template ref (`ref="graph"`). */
-export interface GraphExpose<N = unknown, E = unknown> {
+export interface GraphExpose<N = unknown, E = unknown> extends MarkedRaw {
   /** Reactive current engine (null before mount, after unmount or during recreation). */
   readonly engine: GraphEngine<N, E> | null
   getEngine(): GraphEngine<N, E> | null

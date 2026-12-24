@@ -76,14 +76,17 @@ export { GraphPanelComponent, type GraphPanelPosition } from './panel.js'
   ]
 })
 export class GraphComponent {
-  readonly graph = input.required<RawGraph>()
+  // The component is not generic. `any` lets an app pass values that are typed
+  // with its own records, such as `GraphStyleRules<Service>`.
+  /* eslint-disable @typescript-eslint/no-explicit-any */
+  readonly graph = input.required<RawGraph<any, any>>()
   /**
    * Creates a layout owned by this mounted component. When omitted and no node
    * has a position, a force layout arranges the graph. Pass `null` to leave
    * placement to the application.
    */
   readonly createLayout = input<
-    (() => GraphLayout & { dispose?(): void }) | null
+    (() => GraphLayout<any, any> & { dispose?(): void }) | null
   >()
   /**
    * Brings the graph into view after a layout. Pass `extent: 'rendered'` to
@@ -91,14 +94,14 @@ export class GraphComponent {
    */
   readonly fitToViewOnLayout = input<boolean | GraphEngineFitOptions>()
   /** Styles nodes, edges and labels from their data. Changes apply in place. */
-  readonly styleRules = input<GraphStyleRules>()
+  readonly styleRules = input<GraphStyleRules<any, any>>()
   /** Attaches edges at your own points, for example ports. */
-  readonly edgeAnchors = input<GraphEdgeAnchorResolver | null>()
+  readonly edgeAnchors = input<GraphEdgeAnchorResolver<any, any> | null>()
   /**
    * Hides nodes and edges without changing `graph`. The layout runs again when
    * a filter reveals nodes without a position.
    */
-  readonly viewFilters = input<readonly GraphViewFilter[]>()
+  readonly viewFilters = input<readonly GraphViewFilter<any, any>[]>()
   /**
    * Named sets of nodes, drawn as boxes. Set `parentId` to put a group inside
    * another one. A node can belong directly to one group only.
@@ -143,23 +146,25 @@ export class GraphComponent {
    * Show a tooltip over the hovered node or edge. `true` shows its label. A
    * function returns your own text or element, or null for no tooltip.
    */
-  readonly tooltip = input<GraphHoverEffectOptions['tooltip']>()
+  readonly tooltip = input<GraphHoverEffectOptions<any, any>['tooltip']>()
   readonly ariaLabel = input('Graph')
   /**
    * Visually hidden list of the nodes and edges for keyboard and screen reader
    * users. Pass texts to translate it, or `false` when the app provides its
    * own keyboard access.
    */
-  readonly itemList = input<boolean | GraphItemListOptions>(true)
+  readonly itemList = input<boolean | GraphItemListOptions<any, any>>(true)
 
-  readonly ready = output<GraphEngine>()
-  readonly graphEvent = output<GraphEvent>()
-  readonly nodeDoubleClick = output<GraphNodeDoubleClickEvent>()
+  readonly ready = output<GraphEngine<any, any>>()
+  readonly graphEvent = output<GraphEvent<any, any>>()
+  readonly nodeDoubleClick = output<GraphNodeDoubleClickEvent<any>>()
   readonly selectionChange = output<SelectionState>()
   readonly collapsedGroupIdsChange = output<readonly string[]>()
   readonly collapsedNodeIdsChange = output<readonly GraphId[]>()
   readonly viewportChange = output<ViewportState>()
   readonly error = output<unknown>()
+
+  /* eslint-enable @typescript-eslint/no-explicit-any */
 
   private readonly surface =
     viewChild.required<ElementRef<HTMLDivElement>>('surface')
