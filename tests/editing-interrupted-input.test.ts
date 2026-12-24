@@ -13,6 +13,7 @@ import {
   type ScreenPoint
 } from '@graphspotlight/renderer'
 import {
+  attachNodePalette,
   bindHistoryKeys,
   createDiagramTools,
   createEdgeEditing,
@@ -330,5 +331,42 @@ describe('editors in another document', () => {
     host.append(canvas)
     fire('pointerdown', port('out'), {}, canvas)
     expect(editing.getState().status).toBe('dragging')
+  })
+})
+
+describe('node palette input', () => {
+  function palette(id: number | string = 'relay') {
+    const fixture = mount()
+    const { document, container, engine } = fixture
+    const element = document.createElement('div')
+    const item = document.createElement('button')
+    item.dataset.graphoraPaletteItem = 'relay'
+    element.append(item)
+    document.body.append(element)
+    const added: unknown[] = []
+    const cancelled: string[] = []
+    cleanups.push(
+      attachNodePalette(element as unknown as HTMLElement, {
+        container,
+        engine,
+        createNode: () => ({ id }),
+        onAdd: (nodeId) => added.push(nodeId),
+        onCancel: (reason) => cancelled.push(reason)
+      })
+    )
+    return { ...fixture, element, item, added, cancelled }
+  }
+
+  it('keeps a finger drag from scrolling the page, which would cancel it', () => {
+    const { window, item, fire } = palette()
+    const move = () =>
+      item.dispatchEvent(
+        new window.Event('touchmove', { bubbles: true, cancelable: true })
+      )
+    expect(move()).toBe(true)
+    fire('pointerdown', { x: 5, y: 5 }, { pointerType: 'touch' }, item)
+    expect(move()).toBe(false)
+    fire('pointerup', { x: 300, y: 300 }, { pointerType: 'touch' }, item)
+    expect(move()).toBe(true)
   })
 })

@@ -1116,6 +1116,10 @@ export function attachNodePalette<N = unknown, E = unknown>(
       })
     )
   }
+  // Scrolling would take a finger away from the drag.
+  const onTouchMove = (event: TouchEvent) => {
+    if (drag && event.cancelable) event.preventDefault()
+  }
   const onCancel = (event: PointerEvent) => {
     if (drag && event.pointerId === drag.pointerId) {
       stop()
@@ -1140,9 +1144,11 @@ export function attachNodePalette<N = unknown, E = unknown>(
   }
   palette.addEventListener('pointerdown', onDown)
   palette.addEventListener('click', onClick)
+  palette.addEventListener('touchmove', onTouchMove, { passive: false })
   return () => {
     stop()
     palette.removeEventListener('pointerdown', onDown)
     palette.removeEventListener('click', onClick)
+    palette.removeEventListener('touchmove', onTouchMove)
   }
 }
