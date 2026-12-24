@@ -135,7 +135,8 @@ test('the hero controls stay in the page with a visible outline at narrow widths
         await expect(control).toBeInViewport({ ratio: 0.98 })
         await expect(control).toHaveCSS('outline-style', 'solid')
         const bounds = (await control.boundingBox())!
-        expect(bounds.height).toBeGreaterThanOrEqual(44)
+        // Firefox reports 43.99997 for a height of 44.
+        expect(bounds.height).toBeGreaterThan(43.99)
         expect(bounds.x).toBeGreaterThanOrEqual(0)
         expect(bounds.x + bounds.width).toBeLessThanOrEqual(width)
       }
