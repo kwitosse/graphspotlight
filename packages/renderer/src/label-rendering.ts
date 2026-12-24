@@ -18,7 +18,6 @@ import {
   createLabelPriority,
   edgeLabelFrame,
   labelCollisionBox,
-  labelBoxesOverlap,
   rotatedLabelSize,
   loopCenter,
   pathAnchorCandidates,
@@ -37,7 +36,18 @@ import {
   type LabelTextMetrics
 } from './label-layout.js'
 import { nodeExtent, nodeStrokeReach } from './node-shapes.js'
-import { worldToScreen, screenToWorld, type ScreenPoint } from './viewport.js'
+import {
+  createScreenProjector,
+  worldToScreen,
+  screenToWorld,
+  type ScreenPoint
+} from './viewport.js'
+import {
+  isPlainNodeLabel,
+  labelIndexOf,
+  readLabelFields
+} from './label-index.js'
+import { LABEL_FIELDS, LabelCollisions, LabelView } from './label-scan.js'
 
 /**
  * Opt-in scaling of node label font sizes with node size.
@@ -254,15 +264,17 @@ export function resolveNodeLabelSize(
   return { basis, reference, min, max }
 }
 
-function sizeNodeLabels<NodeData, EdgeData>(
-  snapshot: RenderSnapshot<NodeData, EdgeData>,
-  options: Required<NodeLabelSizeOptions>
-): RenderSnapshot<NodeData, EdgeData> {
-  const nodes = new Map(snapshot.nodes.map((node) => [node.key, node]))
-  let changed = false
-  const labels = snapshot.labels.map((label) => {
+/** Resolves the drawn size of a label. Returns the label itself if it fits. */
+type LabelSizer = (label: RenderLabel) => RenderLabel
+
+function nodeLabelSizer(
+  options: Required<NodeLabelSizeOptions>,
+  zoom: number,
+  nodeOwner: (key: string) => RenderNode | undefined
+): LabelSizer {
+  return (label) => {
     if (label.ownerType !== 'node') return label
-    const node = nodes.get(label.ownerKey)
+    const node = nodeOwner(label.ownerKey)
     if (node === undefined) return label
     const extent = nodeExtent(node)
     const scale = Math.min(
@@ -271,12 +283,11 @@ function sizeNodeLabels<NodeData, EdgeData>(
         options.min,
         (2 *
           Math.min(extent.x, extent.y) *
-          (options.basis === 'screen' ? snapshot.viewport.zoom : 1)) /
+          (options.basis === 'screen' ? zoom : 1)) /
           options.reference
       )
     )
     if (scale === 1) return label
-    changed = true
     return {
       ...label,
       style: {
@@ -287,14 +298,21 @@ function sizeNodeLabels<NodeData, EdgeData>(
           : {})
       }
     }
-  })
-  return changed ? { ...snapshot, labels } : snapshot
+  }
 }
 
-function worldSizedLabels<NodeData, EdgeData>(
-  snapshot: RenderSnapshot<NodeData, EdgeData>,
-  options: WorldLabelSizeOptions
-): RenderSnapshot<NodeData, EdgeData> {
+function worldFontSize(
+  fontSize: number,
+  zoom: number,
+  { minPixels = 0, maxPixels = Infinity }: WorldLabelSizeOptions
+): number {
+  return Math.min(maxPixels, Math.max(minPixels, fontSize * zoom))
+}
+
+function worldLabelSizer(
+  options: WorldLabelSizeOptions,
+  zoom: number
+): LabelSizer | null {
   const { minPixels, maxPixels, minBackgroundStrokePixels } = options
   for (const value of [minPixels, maxPixels, minBackgroundStrokePixels])
     if (value !== undefined && (!Number.isFinite(value) || value < 0))
@@ -308,75 +326,78 @@ function worldSizedLabels<NodeData, EdgeData>(
     throw new RangeError(
       'Label world size requires a positive maximum at least as large as the minimum.'
     )
-  const zoom = snapshot.viewport.zoom
   if (
     zoom === 1 &&
     minPixels === undefined &&
     maxPixels === undefined &&
     minBackgroundStrokePixels === undefined
   )
-    return snapshot
-  const minimum = minPixels ?? 0
-  const maximum = maxPixels ?? Infinity
+    return null
   const minimumBorder = minBackgroundStrokePixels ?? 0
   const styles = new Map<RenderLabel['style'], RenderLabel['style']>()
-  return {
-    ...snapshot,
-    labels: snapshot.labels.map((label) => {
-      const style = label.style
-      if (!style.visible || !label.text) return label
-      let resolved = styles.get(style)
-      if (resolved === undefined) {
-        const fontSize = Math.min(
-          maximum,
-          Math.max(minimum, style.fontSize * zoom)
-        )
-        const scale = fontSize / style.fontSize
-        const border = style.backgroundStrokeWidth ?? 1
-        const scaledBorder =
-          border > 0 ? Math.max(minimumBorder, border * scale) : border
-        resolved =
-          scale === 1 && scaledBorder === border
-            ? style
-            : {
-                ...style,
-                fontSize,
-                lineHeight:
-                  style.lineHeight === undefined
-                    ? undefined
-                    : style.lineHeight * scale,
-                maxWidth:
-                  style.maxWidth === undefined
-                    ? undefined
-                    : style.maxWidth * scale,
-                backgroundPadding:
-                  style.backgroundPadding === undefined
-                    ? undefined
-                    : style.backgroundPadding * scale,
-                backgroundInsets:
-                  style.backgroundInsets &&
-                  Object.fromEntries(
-                    Object.entries(
-                      normalizeLabelInsets(style.backgroundInsets)
-                    ).map(([side, inset]) => [side, inset * scale])
-                  ),
-                backgroundStrokeWidth: scaledBorder
-              }
-        styles.set(style, resolved)
-      }
-      if (resolved === style) return label
-      return {
-        ...label,
-        [AUTHORED_LABEL]: label,
-        authoredFontSize: style.fontSize,
-        style: resolved
-      }
-    })
+  return (label) => {
+    const style = label.style
+    if (!style.visible || !label.text) return label
+    let resolved = styles.get(style)
+    if (resolved === undefined) {
+      const fontSize = worldFontSize(style.fontSize, zoom, options)
+      const scale = fontSize / style.fontSize
+      const border = style.backgroundStrokeWidth ?? 1
+      const scaledBorder =
+        border > 0 ? Math.max(minimumBorder, border * scale) : border
+      resolved =
+        scale === 1 && scaledBorder === border
+          ? style
+          : {
+              ...style,
+              fontSize,
+              lineHeight:
+                style.lineHeight === undefined
+                  ? undefined
+                  : style.lineHeight * scale,
+              maxWidth:
+                style.maxWidth === undefined
+                  ? undefined
+                  : style.maxWidth * scale,
+              backgroundPadding:
+                style.backgroundPadding === undefined
+                  ? undefined
+                  : style.backgroundPadding * scale,
+              backgroundInsets:
+                style.backgroundInsets &&
+                Object.fromEntries(
+                  Object.entries(
+                    normalizeLabelInsets(style.backgroundInsets)
+                  ).map(([side, inset]) => [side, inset * scale])
+                ),
+              backgroundStrokeWidth: scaledBorder
+            }
+      styles.set(style, resolved)
+    }
+    if (resolved === style) return label
+    return {
+      ...label,
+      [AUTHORED_LABEL]: label,
+      authoredFontSize: style.fontSize,
+      style: resolved
+    } as WorldSizedRenderLabel
   }
 }
 export interface RenderLabelLayouts {
   readonly labels: readonly PositionedRenderLabel[]
   readonly placementReport: LabelPlacementReport | null
+}
+
+const edgeMaps = new WeakMap<object, ReadonlyMap<string, RenderEdge>>()
+
+function renderEdgesByKey<EdgeData>(
+  edges: readonly RenderEdge<EdgeData>[]
+): ReadonlyMap<string, RenderEdge<EdgeData>> {
+  const cached = edgeMaps.get(edges)
+  if (cached) return cached as ReadonlyMap<string, RenderEdge<EdgeData>>
+  const result = new Map(edges.map((edge) => [edge.key, edge]))
+  if (arePreparedRecords(edges)) edgeMaps.set(edges, result)
+  return result
 }
 
 const edgeLabelPresence = new WeakMap<object, boolean>()
@@ -420,12 +441,10 @@ export function resolveRenderLabelLayouts<NodeData, EdgeData>(
   const mode = options.mode ?? 'automatic'
   if (mode !== 'placement' && snapshot.labels.length === 0)
     return EMPTY_LABEL_LAYOUTS
-  if (options.worldSize !== undefined)
-    snapshot = worldSizedLabels(snapshot, options.worldSize)
-  else {
-    const nodeSize = resolveNodeLabelSize(options.sizeToNode)
-    if (nodeSize !== null) snapshot = sizeNodeLabels(snapshot, nodeSize)
-  }
+  const { width, height, zoom } = snapshot.viewport
+  const { worldSize } = options
+  const nodeSize =
+    worldSize === undefined ? resolveNodeLabelSize(options.sizeToNode) : null
   const centeredBorderWidth = (style: RenderLabel['style']) =>
     options.worldSize === undefined ? legacyLabelBorderWidth(style) : undefined
   function orientationAndBorder(
@@ -467,17 +486,16 @@ export function resolveRenderLabelLayouts<NodeData, EdgeData>(
     (!Number.isFinite(options.nodeGap) || options.nodeGap < 0)
   )
     throw new RangeError('Node label gap must be finite and nonnegative.')
-  let edges: Map<string, RenderEdge<EdgeData>> | undefined
+  let edges: ReadonlyMap<string, RenderEdge<EdgeData>> | undefined
   let nodes: ReadonlyMap<string, RenderNode<NodeData>> | undefined
   const nodeOwner = (key: string) =>
     (nodes ??= renderNodesByKey(snapshot.nodes)).get(key)
-  const edgeOwner = (key: string) => {
-    if (!edges) {
-      edges = new Map()
-      for (const edge of snapshot.edges) edges.set(edge.key, edge)
-    }
-    return edges.get(key)
-  }
+  const edgeOwner = (key: string) =>
+    (edges ??= renderEdgesByKey(snapshot.edges)).get(key)
+  const sizer = worldSize
+    ? worldLabelSizer(worldSize, zoom)
+    : nodeSize && nodeLabelSizer(nodeSize, zoom, nodeOwner)
+  const sized = (label: RenderLabel) => (sizer ? sizer(label) : label)
   const priorityOf = createLabelPriority(snapshot.interaction)
   // Keep authored detail labels in the default mode. Explicitly choosing the
   // automatic policy still applies the host's configured zoom and collision rules.
@@ -506,7 +524,10 @@ export function resolveRenderLabelLayouts<NodeData, EdgeData>(
     }
     return result
   }
+  const nodeMinZoom = options.minZoom ?? defaultNodeLabelMinZoom(options.mode)
+  const edgeMinZoom = options.edgeMinZoom ?? 1
   if (mode === 'placement') {
+    if (sizer) snapshot = { ...snapshot, labels: snapshot.labels.map(sizer) }
     const byId = new Map(snapshot.labels.map((label) => [label.id, label]))
     const fixedOffset = (label: RenderLabel) =>
       label.screenOffset !== undefined &&
@@ -579,27 +600,34 @@ export function resolveRenderLabelLayouts<NodeData, EdgeData>(
       placementReport: report
     })
   }
-  function eligible(label: RenderLabel, zoom: boolean): boolean {
-    const owner =
-      label.ownerType === 'node'
-        ? nodeOwner(label.ownerKey)
-        : edgeOwner(label.ownerKey)
-    if (
-      !displayDetailAllowsLabel(snapshot, label) ||
-      !isVisibleLabel(label, owner, options)
-    )
-      return false
+  function eligible(label: RenderLabel, zoomed: boolean): boolean {
+    // The owner lookup is the slow part on large graphs, so it comes last.
     return (
-      !zoom ||
-      snapshot.viewport.zoom >=
-        (label.ownerType === 'edge'
-          ? (options.edgeMinZoom ?? 1)
-          : (options.minZoom ?? defaultNodeLabelMinZoom(options.mode))) ||
-      priorityOf(label) > 0 ||
-      isAuthored(label)
+      displayDetailAllowsLabel(snapshot, label) &&
+      (!zoomed ||
+        zoom >= (label.ownerType === 'edge' ? edgeMinZoom : nodeMinZoom) ||
+        priorityOf(label) > 0 ||
+        isAuthored(label)) &&
+      isVisibleLabel(
+        label,
+        label.ownerType === 'node'
+          ? nodeOwner(label.ownerKey)
+          : edgeOwner(label.ownerKey),
+        options
+      )
     )
   }
-  function anchor(label: RenderLabel, block: LabelTextLayout): ScreenPoint {
+  function nodeLabelGap(fontSize: number): number {
+    return (
+      options.nodeGap ??
+      Math.max(NODE_LABEL_GAP.minimum, fontSize * NODE_LABEL_GAP.fontScale)
+    )
+  }
+  function anchor(
+    label: RenderLabel,
+    block: LabelTextLayout,
+    node?: RenderNode
+  ): ScreenPoint {
     if (
       label.screenOffset !== undefined &&
       (!Number.isFinite(label.screenOffset.x) ||
@@ -635,7 +663,7 @@ export function resolveRenderLabelLayouts<NodeData, EdgeData>(
             worldToScreen(snapshot.viewport, label.position))
           : worldToScreen(snapshot.viewport, label.position)
     if (label.ownerType === 'node' && label.layoutCenter === undefined) {
-      const node = nodeOwner(label.ownerKey)
+      node ??= nodeOwner(label.ownerKey)
       point = {
         x: point.x,
         y:
@@ -644,11 +672,7 @@ export function resolveRenderLabelLayouts<NodeData, EdgeData>(
             ? nodeExtent(node).y * snapshot.viewport.zoom +
               Math.max(0, node.style.strokeWidth) / 2
             : 0) +
-          (options.nodeGap ??
-            Math.max(
-              NODE_LABEL_GAP.minimum,
-              label.style.fontSize * NODE_LABEL_GAP.fontScale
-            )) +
+          nodeLabelGap(label.style.fontSize) +
           block.nodeAnchorOffset
       }
     }
@@ -697,10 +721,10 @@ export function resolveRenderLabelLayouts<NodeData, EdgeData>(
       }
     return point
   }
-  const position = (label: RenderLabel) => {
+  const position = (label: RenderLabel, node?: RenderNode) => {
     const block = layout(label)
     const frame = edgeLabelFrame(label, options, geometries)
-    const point = frame?.point ?? anchor(label, block)
+    const point = frame?.point ?? anchor(label, block, node)
     return {
       label,
       block,
@@ -729,62 +753,117 @@ export function resolveRenderLabelLayouts<NodeData, EdgeData>(
       textLayout: block,
       haloWidth: halo
     })
-  if (mode !== 'automatic')
-    return Object.freeze({
-      labels: Object.freeze(
-        snapshot.labels
-          .filter((label) => eligible(label, false))
-          .map((label) => positioned(position(label)))
-      ),
-      placementReport: null
-    })
-
-  const { width, height } = snapshot.viewport
-  const clear = options.avoidNodeOverlap
-  const candidates: (ReturnType<typeof position> & { priority: number })[] = []
-  for (const label of snapshot.labels) {
-    if (!eligible(label, true)) continue
-    const candidate = position(label)
-    const extent = candidate.screenExtent ?? candidate.block
-    const priority = priorityOf(label)
-    const { x, y } = candidate.point
-    if (
+  const onScreen = (
+    { point: { x, y }, screenExtent, block }: ReturnType<typeof position>,
+    orBelow?: boolean
+  ) => {
+    const extent = screenExtent ?? block
+    return !(
       x + extent.width / 2 < 0 ||
       x - extent.width / 2 > width ||
       y + extent.height / 2 < 0 ||
-      (y - extent.height / 2 > height &&
-        !(clear && priority > 0 && label.ownerType === 'node'))
+      (y - extent.height / 2 > height && !orBelow)
     )
-      continue
-    candidates.push({ ...candidate, priority })
   }
-  candidates.sort((a, b) => b.priority - a.priority)
-  const rowHeight = 32
-  const occupied = new Map<number, LabelRectangle[]>()
+  // Only renderers skip labels by an estimated size. Other callers may measure
+  // anything, and expect every label to be measured.
+  const estimate = layoutCache !== undefined
+  const view = new LabelView(snapshot.viewport, {
+    small: worldSize ? zoom : Math.min(1, nodeSize?.min ?? 1),
+    large: worldSize ? zoom : Math.max(1, nodeSize?.max ?? 1),
+    minPixels: worldSize?.minPixels ?? 0,
+    maxPixels: worldSize?.maxPixels ?? Infinity,
+    gap: options.nodeGap,
+    minGap: NODE_LABEL_GAP.minimum,
+    gapScale: NODE_LABEL_GAP.fontScale,
+    inset: 4 + (worldSize?.minBackgroundStrokePixels ?? 0)
+  })
+  const { labels: source } = snapshot
+  const visibleOnly = (measure as LabelMeasure).visibleOnly === true
+  const index =
+    estimate && (mode === 'automatic' || visibleOnly)
+      ? labelIndexOf(source, snapshot.nodes)
+      : null
+  const nodeDetail = snapshot.displayDetail?.nodeLabels ?? 'all'
+  const ordinaryNodes =
+    nodeDetail === 'all' && (mode === 'all' || zoom >= nodeMinZoom)
+  const active = index?.activeLabels(snapshot.interaction) ?? []
+
+  if (mode !== 'automatic') {
+    const labels: PositionedRenderLabel[] = []
+    const add = (label: RenderLabel) => {
+      if (!eligible(label, false)) return
+      const entry = position(sized(label))
+      if (!visibleOnly || onScreen(entry)) labels.push(positioned(entry))
+    }
+    if (index)
+      for (const at of index.select(
+        view,
+        ordinaryNodes,
+        [],
+        [...index.rest, ...active]
+      ))
+        add(source[at])
+    else source.forEach(add)
+    return Object.freeze({
+      labels: Object.freeze(labels),
+      placementReport: null
+    })
+  }
+
+  const clear = options.avoidNodeOverlap
+  const candidates: (ReturnType<typeof position> & {
+    priority: number
+    at: number
+  })[] = []
+  const plain: number[] = []
+  const sort = (label: RenderLabel, at: number) => {
+    if (!eligible(label, true)) return
+    const priority = priorityOf(label)
+    if (priority === 0) {
+      plain.push(at)
+      return
+    }
+    const candidate = position(sized(label))
+    // An active label below the viewport can still move above its node.
+    if (onScreen(candidate, clear && label.ownerType === 'node'))
+      candidates.push({ ...candidate, priority, at })
+  }
+  if (index) {
+    for (const at of index.rest) sort(source[at], at)
+    for (const at of active) sort(source[at], at)
+  } else source.forEach(sort)
+  const queue = index?.select(view, ordinaryNodes, active, plain) ?? plain
+  candidates.sort((a, b) => b.priority - a.priority || a.at - b.at)
   const pathBoxes =
     options.pathLabelOverlap === 'allow' && new Set<LabelRectangle>()
   const padding = options.collisionPadding ?? 3
   const labels: PositionedRenderLabel[] = []
-  // Reuse the automatic policy's row buckets. Bound the number of rows even
-  // for a very large world-space node or a host-provided virtual viewport.
-  const rowSize = clear ? Math.max(rowHeight, height / 256) : rowHeight
-  const reserve = (bounds: LabelRectangle) => {
-    const firstRow = Math.floor(Math.max(0, bounds.top) / rowSize)
-    const lastRow = Math.floor(Math.min(height, bounds.bottom) / rowSize)
-    for (let row = firstRow; row <= lastRow; row++) {
-      const entries = occupied.get(row)
-      if (entries) entries.push(bounds)
-      else occupied.set(row, [bounds])
-    }
-  }
+  const project = createScreenProjector(snapshot.viewport)
+  const collisions = new LabelCollisions(
+    width,
+    height,
+    clear === true,
+    queue.length > 500
+  )
   const reserveNodes = () => {
     for (const node of snapshot.nodes) {
       if (!node.style.visible || node.style.opacity <= 0) continue
-      const point = worldToScreen(snapshot.viewport, node.position)
+      const point = project(node.position)
       const size = nodeExtent(node)
+      // The exact stroke reach is slow, and never above the miter limit.
+      const farthest =
+        Math.max(size.x, size.y) * zoom + node.style.strokeWidth * 5
+      if (
+        point.x + farthest < 0 ||
+        point.x - farthest > width ||
+        point.y + farthest < 0 ||
+        point.y - farthest > height
+      )
+        continue
       const stroke = (node.style.strokeWidth * nodeStrokeReach(node)) / 2
-      const x = size.x * snapshot.viewport.zoom + stroke
-      const y = size.y * snapshot.viewport.zoom + stroke
+      const x = size.x * zoom + stroke
+      const y = size.y * zoom + stroke
       if (
         point.x + x < 0 ||
         point.x - x > width ||
@@ -792,21 +871,18 @@ export function resolveRenderLabelLayouts<NodeData, EdgeData>(
         point.y - y > height
       )
         continue
-      reserve({
-        left: point.x - x,
-        right: point.x + x,
-        top: point.y - y,
-        bottom: point.y + y
-      })
+      collisions.add(
+        {
+          left: point.x - x,
+          right: point.x + x,
+          top: point.y - y,
+          bottom: point.y + y
+        },
+        true
+      )
     }
   }
-  let bodiesPending = clear
-  for (const entry of candidates) {
-    // Active labels go first, so dense bodies can never evict the selection.
-    if (bodiesPending && entry.priority === 0) {
-      reserveNodes()
-      bodiesPending = false
-    }
+  const place = (entry: ReturnType<typeof position>, priority: number) => {
     const { label, rotation, backgroundBorderWidth } = entry
     let bounds = labelCollisionBox(
       entry.point,
@@ -823,50 +899,28 @@ export function resolveRenderLabelLayouts<NodeData, EdgeData>(
       rotation !== undefined &&
       label.style.rotation !== 'along-edge' &&
       label.style.pathLabelOverlap === undefined
-    const blocked = (box: LabelRectangle) => {
-      if (
-        clear &&
+    const taken = () =>
+      (clear &&
         context.clipToViewport !== false &&
-        (box.left < 0 ||
-          box.top < 0 ||
-          box.right > width ||
-          box.bottom > height)
-      )
-        return true
-      if (allowLegacyOverlap) return false
-      const firstRow = Math.floor(Math.max(0, box.top) / rowSize)
-      const lastRow = Math.floor(Math.min(height, box.bottom) / rowSize)
-      for (let row = firstRow; row <= lastRow; row++) {
-        if (
-          occupied
-            .get(row)
-            ?.some(
-              (other) =>
-                !(allowPathOverlap && pathBoxes.has(other)) &&
-                labelBoxesOverlap(box, other)
-            )
-        )
-          return true
-      }
-      return false
-    }
-    if (
-      !isAuthored(label) &&
-      (clear || entry.priority === 0) &&
-      blocked(bounds)
-    ) {
+        (bounds.left < 0 ||
+          bounds.top < 0 ||
+          bounds.right > width ||
+          bounds.bottom > height)) ||
+      (!allowLegacyOverlap &&
+        collisions.hits(bounds, allowPathOverlap ? pathBoxes : undefined))
+    if (!isAuthored(label) && (clear || priority === 0) && taken()) {
       // Try the opposite side of the same active node before suppressing it.
       if (
         !clear ||
-        entry.priority === 0 ||
+        priority === 0 ||
         label.ownerType !== 'node' ||
         label.screenOffset ||
         label.layoutCenter
       )
-        continue
+        return
       const center = worldToScreen(snapshot.viewport, label.position)
       if (center.x < 0 || center.x > width || center.y < 0 || center.y > height)
-        continue
+        return
       const margin = (bounds.right - bounds.left) / 2
       const x = Math.min(width - margin, Math.max(margin, entry.point.x))
       const y =
@@ -880,11 +934,58 @@ export function resolveRenderLabelLayouts<NodeData, EdgeData>(
         0,
         padding + (backgroundBorderWidth ?? 0) / 2
       )
-      if (blocked(bounds)) continue
+      if (taken()) return
     }
     if (allowPathOverlap) pathBoxes.add(bounds)
-    reserve(bounds)
+    collisions.add(bounds, !rotation)
     labels.push(positioned(entry))
+  }
+  // Active labels go first, so dense bodies can never evict the selection.
+  for (const entry of candidates) place(entry, entry.priority)
+  if (clear && queue.length) reserveNodes()
+  const sizes =
+    layoutCache &&
+    index?.measured(
+      layoutCache,
+      JSON.stringify([
+        options.nodeGap,
+        worldSize,
+        nodeSize,
+        (worldSize || nodeSize?.basis === 'screen') && zoom
+      ])
+    )
+  const fields = { values: new Float64Array(LABEL_FIELDS), from: 0 }
+  const fieldsOf = (at: number) => {
+    const label = source[at]
+    const owner =
+      estimate && isPlainNodeLabel(label)
+        ? nodeOwner(label.ownerKey)
+        : undefined
+    return owner && readLabelFields(label, owner, fields.values, 0)
+      ? fields
+      : null
+  }
+  const next = (from: number) =>
+    collisions.nextOpen(
+      view,
+      queue,
+      from,
+      padding,
+      fieldsOf,
+      index?.values,
+      sizes
+    )
+  for (let i = next(0); i < queue.length; i = next(i + 1)) {
+    const at = queue[i]
+    const entry = position(sized(source[at]), index?.owners[at])
+    if (sizes) {
+      const extent = entry.screenExtent ?? entry.block
+      sizes[at * 3] = extent.width
+      sizes[at * 3 + 1] = extent.height
+      sizes[at * 3 + 2] =
+        nodeLabelGap(entry.label.style.fontSize) + entry.block.nodeAnchorOffset
+    }
+    if (onScreen(entry)) place(entry, 0)
   }
   return Object.freeze({ labels: Object.freeze(labels), placementReport: null })
 }

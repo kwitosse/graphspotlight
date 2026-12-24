@@ -417,10 +417,7 @@ export class WebGLGraphRenderer<
     if (empty) return 0
     context.setTransform(ratio, 0, 0, ratio, 0, 0)
     const { viewport } = snapshot
-    // Node labels never read edge shapes, which are costly on large graphs.
-    const usesEdges =
-      this.labelOptions.mode === 'placement' ||
-      snapshot.labels.some((label) => label.ownerType === 'edge')
+    const usesEdges = painter.usesEdges(snapshot.labels, this.labelOptions)
     const edges = usesEdges
       ? (this.scaleNativeEdges?.(snapshot.edges, viewport.zoom) ??
         snapshot.edges)

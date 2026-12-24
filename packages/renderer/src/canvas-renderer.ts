@@ -725,7 +725,7 @@ export class SlimCanvasGraphRenderer<
       this.layers.drawCanvas('decoration', context, snapshot, options.layerIds)
       const resolved = resolveRenderLabelLayouts(
         native,
-        options.metrics.createPass(),
+        options.metrics.createPass(true),
         options.live && this.retryingLabels
           ? { ...this.labelOptions, maxPlacementMs: LABEL_RETRY_MS }
           : this.labelOptions,
@@ -1282,7 +1282,7 @@ export class SlimCanvasGraphRenderer<
       try {
         labels = resolveRenderLabelLayouts(
           native,
-          metrics.createPass(),
+          metrics.createPass(true),
           this.labelOptions,
           geometries,
           scene?.labelContext
