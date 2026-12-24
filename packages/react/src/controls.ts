@@ -60,11 +60,14 @@ export interface GraphControlLabels {
   readonly fitToView?: string
 }
 
-export interface GraphControlsProps extends Omit<GraphPanelProps, 'position'> {
+export interface GraphControlsProps<
+  NodeData = unknown,
+  EdgeData = unknown
+> extends Omit<GraphPanelProps, 'position'> {
   /** Defaults to `bottom-left`. */
   readonly position?: GraphPanelPosition
   /** Only needed outside `Graph`: the view passed to `onReady`. */
-  readonly view?: GraphRef | null
+  readonly view?: GraphRef<NodeData, EdgeData> | null
   /** Defaults to `vertical`. */
   readonly orientation?: 'vertical' | 'horizontal'
   readonly showZoom?: boolean
@@ -77,7 +80,7 @@ export interface GraphControlsProps extends Omit<GraphPanelProps, 'position'> {
 
 const ZOOM_STEP = 1.3
 /** The boxes of open groups reach past their nodes and need more room. */
-function defaultFit(engine: GraphEngine): GraphEngineFitOptions {
+function defaultFit<N, E>(engine: GraphEngine<N, E>): GraphEngineFitOptions {
   const { width, height } = engine.getViewport()
   const hasBoxes = engine
     .viewSnapshot()
@@ -98,7 +101,7 @@ const ICONS = {
  * Buttons that zoom in, zoom out and bring the whole graph into view. Put it
  * inside `Graph`. Its children appear below the buttons.
  */
-export function GraphControls({
+export function GraphControls<NodeData = unknown, EdgeData = unknown>({
   view: viewProp,
   position = 'bottom-left',
   orientation = 'vertical',
@@ -109,8 +112,8 @@ export function GraphControls({
   className,
   style,
   children
-}: GraphControlsProps): React.ReactElement | null {
-  const contextView = useGraphView()
+}: GraphControlsProps<NodeData, EdgeData>): React.ReactElement | null {
+  const contextView = useGraphView<NodeData, EdgeData>()
   const view = viewProp ?? contextView
   const engine = view?.getEngine() ?? null
   const subscribe = React.useCallback(
