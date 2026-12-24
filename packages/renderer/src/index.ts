@@ -138,6 +138,7 @@ export type {
   GraphImageExportOptions,
   GraphImageExportType,
   GraphRenderer,
+  RenderedFitOptions,
   GraphItemRef,
   GraphItemAnchor,
   GraphItemAnchorResult,
