@@ -5,7 +5,9 @@ import source from './recipes/connection-workbench?raw'
 
 export default {
   title: 'Editing, import and export/Connections',
-  id: 'connection-workbench'
+  id: 'connection-workbench',
+  // A detailed API check: open by direct link, not listed in the sidebar.
+  tags: ['!dev']
 }
 
 export const VerifyPorts = {

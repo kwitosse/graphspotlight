@@ -5,7 +5,9 @@ import source from './recipes/portable-visuals?raw'
 
 export default {
   title: 'Nodes and edges/Images and SVG',
-  id: 'portable-visuals'
+  id: 'portable-visuals',
+  // A detailed API check: open by direct link, not listed in the sidebar.
+  tags: ['!dev']
 }
 
 export const InspectImageAndSvg = {

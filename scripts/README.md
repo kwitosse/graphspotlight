@@ -20,7 +20,8 @@
   retains generated files and a hash manifest. This is not a performance test.
 
 - `assemble-site.mjs`: assemble `dist/site` from the landing page, runnable
-  examples, VitePress docs, generated TypeDoc reference, and legacy Markdown.
+  examples, VitePress docs, generated TypeDoc reference, the
+  [blog](../blog/README.md) and legacy Markdown.
 - `check-site.mjs`: check the complete artifact, or a supplied public site URL,
   including internal links, the docs route contract, local search, manifest
   previews, sources, legacy paths, deployment size limits, and revision.

@@ -1,0 +1,1865 @@
+{
+  "date": "2026-12-23",
+  "root": "create-react-app@5.1.0",
+  "packages": [
+    {
+      "id": "create-react-app@5.1.0",
+      "name": "create-react-app",
+      "version": "5.1.0",
+      "depth": 0,
+      "manifest": {
+        "name": "create-react-app",
+        "version": "5.1.0",
+        "description": "Create React apps with no build configuration.",
+        "license": "MIT",
+        "size": 39252,
+        "deprecated": null,
+        "installScript": false,
+        "dependencies": {
+          "tmp": "^0.2.1",
+          "chalk": "^4.1.2",
+          "semver": "^7.3.5",
+          "envinfo": "^7.8.1",
+          "prompts": "^2.4.2",
+          "fs-extra": "^10.0.0",
+          "tar-pack": "^3.4.1",
+          "commander": "^4.1.1",
+          "hyperquest": "^2.1.3",
+          "cross-spawn": "^7.0.3",
+          "validate-npm-package-name": "^3.0.0"
+        },
+        "peers": {},
+        "optionalCount": 0
+      }
+    },
+    {
+      "id": "tmp@0.2.7",
+      "name": "tmp",
+      "version": "0.2.7",
+      "depth": 1,
+      "manifest": {
+        "name": "tmp",
+        "version": "0.2.7",
+        "description": "Temporary file and directory creator",
+        "license": "MIT",
+        "size": 40248,
+        "deprecated": null,
+        "installScript": false,
+        "dependencies": {},
+        "peers": {},
+        "optionalCount": 0
+      }
+    },
+    {
+      "id": "chalk@4.1.2",
+      "name": "chalk",
+      "version": "4.1.2",
+      "depth": 1,
+      "manifest": {
+        "name": "chalk",
+        "version": "4.1.2",
+        "description": "Terminal string styling done right",
+        "license": "MIT",
+        "size": 35047,
+        "deprecated": null,
+        "installScript": false,
+        "dependencies": {
+          "ansi-styles": "^4.1.0",
+          "supports-color": "^7.1.0"
+        },
+        "peers": {},
+        "optionalCount": 0
+      }
+    },
+    {
+      "id": "semver@7.8.6",
+      "name": "semver",
+      "version": "7.8.6",
+      "depth": 1,
+      "manifest": {
+        "name": "semver",
+        "version": "7.8.6",
+        "description": "The semantic version parser used by npm.",
+        "license": "ISC",
+        "size": 118657,
+        "deprecated": null,
+        "installScript": false,
+        "dependencies": {},
+        "peers": {},
+        "optionalCount": 0
+      }
+    },
+    {
+      "id": "envinfo@7.21.0",
+      "name": "envinfo",
+      "version": "7.21.0",
+      "depth": 1,
+      "manifest": {
+        "name": "envinfo",
+        "version": "7.21.0",
+        "description": "Info about your dev environment for debugging purposes",
+        "license": "MIT",
+        "size": 167836,
+        "deprecated": null,
+        "installScript": false,
+        "dependencies": {},
+        "peers": {},
+        "optionalCount": 0
+      }
+    },
+    {
+      "id": "prompts@2.4.2",
+      "name": "prompts",
+      "version": "2.4.2",
+      "depth": 1,
+      "manifest": {
+        "name": "prompts",
+        "version": "2.4.2",
+        "description": "Lightweight, beautiful and user-friendly prompts",
+        "license": "MIT",
+        "size": 186815,
+        "deprecated": null,
+        "installScript": false,
+        "dependencies": {
+          "kleur": "^3.0.3",
+          "sisteransi": "^1.0.5"
+        },
+        "peers": {},
+        "optionalCount": 0
+      }
+    },
+    {
+      "id": "fs-extra@10.1.0",
+      "name": "fs-extra",
+      "version": "10.1.0",
+      "depth": 1,
+      "manifest": {
+        "name": "fs-extra",
+        "version": "10.1.0",
+        "description": "fs-extra contains methods that aren't included in the vanilla Node.js fs package. Such as recursive mkdir, copy, and remove.",
+        "license": "MIT",
+        "size": 63278,
+        "deprecated": null,
+        "installScript": false,
+        "dependencies": {
+          "jsonfile": "^6.0.1",
+          "graceful-fs": "^4.2.0",
+          "universalify": "^2.0.0"
+        },
+        "peers": {},
+        "optionalCount": 0
+      }
+    },
+    {
+      "id": "tar-pack@3.4.1",
+      "name": "tar-pack",
+      "version": "3.4.1",
+      "depth": 1,
+      "manifest": {
+        "name": "tar-pack",
+        "version": "3.4.1",
+        "description": "Package and un-package modules of some sort (in tar/gz bundles).",
+        "license": "BSD-2-Clause",
+        "size": null,
+        "deprecated": null,
+        "installScript": false,
+        "dependencies": {
+          "tar": "^2.2.1",
+          "once": "^1.3.3",
+          "debug": "^2.2.0",
+          "rimraf": "^2.5.1",
+          "fstream": "^1.0.10",
+          "uid-number": "^0.0.6",
+          "fstream-ignore": "^1.0.5",
+          "readable-stream": "^2.1.4"
+        },
+        "peers": {},
+        "optionalCount": 0
+      }
+    },
+    {
+      "id": "commander@4.1.1",
+      "name": "commander",
+      "version": "4.1.1",
+      "depth": 1,
+      "manifest": {
+        "name": "commander",
+        "version": "4.1.1",
+        "description": "the complete solution for node.js command-line programs",
+        "license": "MIT",
+        "size": 93231,
+        "deprecated": null,
+        "installScript": false,
+        "dependencies": {},
+        "peers": {},
+        "optionalCount": 0
+      }
+    },
+    {
+      "id": "hyperquest@2.1.3",
+      "name": "hyperquest",
+      "version": "2.1.3",
+      "depth": 1,
+      "manifest": {
+        "name": "hyperquest",
+        "version": "2.1.3",
+        "description": "make streaming http requests",
+        "license": "MIT",
+        "size": null,
+        "deprecated": null,
+        "installScript": false,
+        "dependencies": {
+          "through2": "~0.6.3",
+          "duplexer2": "~0.0.2",
+          "buffer-from": "^0.1.1"
+        },
+        "peers": {},
+        "optionalCount": 0
+      }
+    },
+    {
+      "id": "cross-spawn@7.1.2",
+      "name": "cross-spawn",
+      "version": "7.1.2",
+      "depth": 1,
+      "manifest": {
+        "name": "cross-spawn",
+        "version": "7.1.2",
+        "description": "Cross platform child_process#spawn and child_process#spawnSync",
+        "license": "MIT",
+        "size": 23410,
+        "deprecated": null,
+        "installScript": false,
+        "dependencies": {
+          "which": "^2.0.1",
+          "path-key": "^3.1.0",
+          "shebang-command": "^2.0.0"
+        },
+        "peers": {},
+        "optionalCount": 0
+      }
+    },
+    {
+      "id": "validate-npm-package-name@3.0.0",
+      "name": "validate-npm-package-name",
+      "version": "3.0.0",
+      "depth": 1,
+      "manifest": {
+        "name": "validate-npm-package-name",
+        "version": "3.0.0",
+        "description": "Give me a string and I'll tell you if it's a valid npm package name",
+        "license": "ISC",
+        "size": null,
+        "deprecated": null,
+        "installScript": false,
+        "dependencies": {
+          "builtins": "^1.0.3"
+        },
+        "peers": {},
+        "optionalCount": 0
+      }
+    },
+    {
+      "id": "ansi-styles@4.3.0",
+      "name": "ansi-styles",
+      "version": "4.3.0",
+      "depth": 2,
+      "manifest": {
+        "name": "ansi-styles",
+        "version": "4.3.0",
+        "description": "ANSI escape codes for styling strings in the terminal",
+        "license": "MIT",
+        "size": 16978,
+        "deprecated": null,
+        "installScript": false,
+        "dependencies": {
+          "color-convert": "^2.0.1"
+        },
+        "peers": {},
+        "optionalCount": 0
+      }
+    },
+    {
+      "id": "supports-color@7.2.0",
+      "name": "supports-color",
+      "version": "7.2.0",
+      "depth": 2,
+      "manifest": {
+        "name": "supports-color",
+        "version": "7.2.0",
+        "description": "Detect whether a terminal supports color",
+        "license": "MIT",
+        "size": 7035,
+        "deprecated": null,
+        "installScript": false,
+        "dependencies": {
+          "has-flag": "^4.0.0"
+        },
+        "peers": {},
+        "optionalCount": 0
+      }
+    },
+    {
+      "id": "kleur@3.0.3",
+      "name": "kleur",
+      "version": "3.0.3",
+      "depth": 2,
+      "manifest": {
+        "name": "kleur",
+        "version": "3.0.3",
+        "description": "The fastest Node.js library for formatting terminal text with ANSI colors~!",
+        "license": "MIT",
+        "size": 9893,
+        "deprecated": null,
+        "installScript": false,
+        "dependencies": {},
+        "peers": {},
+        "optionalCount": 0
+      }
+    },
+    {
+      "id": "sisteransi@1.0.5",
+      "name": "sisteransi",
+      "version": "1.0.5",
+      "depth": 2,
+      "manifest": {
+        "name": "sisteransi",
+        "version": "1.0.5",
+        "description": "ANSI escape codes for some terminal swag",
+        "license": "MIT",
+        "size": 6791,
+        "deprecated": null,
+        "installScript": false,
+        "dependencies": {},
+        "peers": {},
+        "optionalCount": 0
+      }
+    },
+    {
+      "id": "jsonfile@6.2.1",
+      "name": "jsonfile",
+      "version": "6.2.1",
+      "depth": 2,
+      "manifest": {
+        "name": "jsonfile",
+        "version": "6.2.1",
+        "description": "Easily read/write JSON files.",
+        "license": "MIT",
+        "size": 10943,
+        "deprecated": null,
+        "installScript": false,
+        "dependencies": {
+          "universalify": "^2.0.0"
+        },
+        "peers": {},
+        "optionalCount": 1
+      }
+    },
+    {
+      "id": "graceful-fs@4.2.12",
+      "name": "graceful-fs",
+      "version": "4.2.12",
+      "depth": 2,
+      "manifest": {
+        "name": "graceful-fs",
+        "version": "4.2.12",
+        "description": "A drop-in replacement for fs, making various improvements.",
+        "license": "BlueOak-1.0.0",
+        "size": 33272,
+        "deprecated": null,
+        "installScript": false,
+        "dependencies": {},
+        "peers": {},
+        "optionalCount": 0
+      }
+    },
+    {
+      "id": "universalify@2.0.1",
+      "name": "universalify",
+      "version": "2.0.1",
+      "depth": 2,
+      "manifest": {
+        "name": "universalify",
+        "version": "2.0.1",
+        "description": "Make a callback- or promise-based function support both promises and callbacks.",
+        "license": "MIT",
+        "size": 4675,
+        "deprecated": null,
+        "installScript": false,
+        "dependencies": {},
+        "peers": {},
+        "optionalCount": 0
+      }
+    },
+    {
+      "id": "tar@2.2.2",
+      "name": "tar",
+      "version": "2.2.2",
+      "depth": 2,
+      "manifest": {
+        "name": "tar",
+        "version": "2.2.2",
+        "description": "tar for node",
+        "license": "ISC",
+        "size": 1304644,
+        "deprecated": "Old versions of tar are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me",
+        "installScript": false,
+        "dependencies": {
+          "fstream": "^1.0.12",
+          "inherits": "2",
+          "block-stream": "*"
+        },
+        "peers": {},
+        "optionalCount": 0
+      }
+    },
+    {
+      "id": "once@1.4.0",
+      "name": "once",
+      "version": "1.4.0",
+      "depth": 2,
+      "manifest": {
+        "name": "once",
+        "version": "1.4.0",
+        "description": "Run a function exactly one time",
+        "license": "ISC",
+        "size": null,
+        "deprecated": null,
+        "installScript": false,
+        "dependencies": {
+          "wrappy": "1"
+        },
+        "peers": {},
+        "optionalCount": 0
+      }
+    },
+    {
+      "id": "debug@2.6.9",
+      "name": "debug",
+      "version": "2.6.9",
+      "depth": 2,
+      "manifest": {
+        "name": "debug",
+        "version": "2.6.9",
+        "description": "small debugging utility",
+        "license": "MIT",
+        "size": null,
+        "deprecated": null,
+        "installScript": false,
+        "dependencies": {
+          "ms": "2.0.0"
+        },
+        "peers": {},
+        "optionalCount": 0
+      }
+    },
+    {
+      "id": "rimraf@2.7.1",
+      "name": "rimraf",
+      "version": "2.7.1",
+      "depth": 2,
+      "manifest": {
+        "name": "rimraf",
+        "version": "2.7.1",
+        "description": "A deep deletion module for node (like `rm -rf`)",
+        "license": "ISC",
+        "size": 15463,
+        "deprecated": "Rimraf versions prior to v4 are no longer supported",
+        "installScript": false,
+        "dependencies": {
+          "glob": "^7.1.3"
+        },
+        "peers": {},
+        "optionalCount": 0
+      }
+    },
+    {
+      "id": "fstream@1.0.12",
+      "name": "fstream",
+      "version": "1.0.12",
+      "depth": 2,
+      "manifest": {
+        "name": "fstream",
+        "version": "1.0.12",
+        "description": "Advanced file system stream things",
+        "license": "ISC",
+        "size": 63485,
+        "deprecated": "This package is no longer supported.",
+        "installScript": false,
+        "dependencies": {
+          "mkdirp": ">=0.5 0",
+          "rimraf": "2",
+          "inherits": "~2.0.0",
+          "graceful-fs": "^4.1.2"
+        },
+        "peers": {},
+        "optionalCount": 0
+      }
+    },
+    {
+      "id": "uid-number@0.0.6",
+      "name": "uid-number",
+      "version": "0.0.6",
+      "depth": 2,
+      "manifest": {
+        "name": "uid-number",
+        "version": "0.0.6",
+        "description": "Convert a username/group name to a uid/gid number",
+        "license": "ISC",
+        "size": null,
+        "deprecated": "This package is no longer supported.",
+        "installScript": false,
+        "dependencies": {},
+        "peers": {},
+        "optionalCount": 0
+      }
+    },
+    {
+      "id": "fstream-ignore@1.0.5",
+      "name": "fstream-ignore",
+      "version": "1.0.5",
+      "depth": 2,
+      "manifest": {
+        "name": "fstream-ignore",
+        "version": "1.0.5",
+        "description": "A thing for ignoring files based on globs",
+        "license": "ISC",
+        "size": null,
+        "deprecated": "This package is no longer supported.",
+        "installScript": false,
+        "dependencies": {
+          "fstream": "^1.0.0",
+          "inherits": "2",
+          "minimatch": "^3.0.0"
+        },
+        "peers": {},
+        "optionalCount": 0
+      }
+    },
+    {
+      "id": "readable-stream@2.3.8",
+      "name": "readable-stream",
+      "version": "2.3.8",
+      "depth": 2,
+      "manifest": {
+        "name": "readable-stream",
+        "version": "2.3.8",
+        "description": "Streams3, a user-land copy of the stream library from Node.js",
+        "license": "MIT",
+        "size": 88115,
+        "deprecated": null,
+        "installScript": false,
+        "dependencies": {
+          "isarray": "~1.0.0",
+          "inherits": "~2.0.3",
+          "safe-buffer": "~5.1.1",
+          "core-util-is": "~1.0.0",
+          "string_decoder": "~1.1.1",
+          "util-deprecate": "~1.0.1",
+          "process-nextick-args": "~2.0.0"
+        },
+        "peers": {},
+        "optionalCount": 0
+      }
+    },
+    {
+      "id": "through2@0.6.5",
+      "name": "through2",
+      "version": "0.6.5",
+      "depth": 2,
+      "manifest": {
+        "name": "through2",
+        "version": "0.6.5",
+        "description": "A tiny wrapper around Node streams2 Transform to avoid explicit subclassing noise",
+        "license": "MIT",
+        "size": null,
+        "deprecated": null,
+        "installScript": false,
+        "dependencies": {
+          "xtend": ">=4.0.0 <4.1.0-0",
+          "readable-stream": ">=1.0.33-1 <1.1.0-0"
+        },
+        "peers": {},
+        "optionalCount": 0
+      }
+    },
+    {
+      "id": "duplexer2@0.0.2",
+      "name": "duplexer2",
+      "version": "0.0.2",
+      "depth": 2,
+      "manifest": {
+        "name": "duplexer2",
+        "version": "0.0.2",
+        "description": "Like duplexer (http://npm.im/duplexer) but using streams2",
+        "license": "BSD",
+        "size": null,
+        "deprecated": null,
+        "installScript": false,
+        "dependencies": {
+          "readable-stream": "~1.1.9"
+        },
+        "peers": {},
+        "optionalCount": 0
+      }
+    },
+    {
+      "id": "buffer-from@0.1.2",
+      "name": "buffer-from",
+      "version": "0.1.2",
+      "depth": 2,
+      "manifest": {
+        "name": "buffer-from",
+        "version": "0.1.2",
+        "description": "A [ponyfill](https://ponyfill.com) for `Buffer.from`, uses native implementation if available.",
+        "license": "MIT",
+        "size": 4250,
+        "deprecated": null,
+        "installScript": false,
+        "dependencies": {},
+        "peers": {},
+        "optionalCount": 0
+      }
+    },
+    {
+      "id": "which@2.0.2",
+      "name": "which",
+      "version": "2.0.2",
+      "depth": 2,
+      "manifest": {
+        "name": "which",
+        "version": "2.0.2",
+        "description": "Like which(1) unix command. Find the first instance of an executable in the PATH.",
+        "license": "ISC",
+        "size": 9975,
+        "deprecated": null,
+        "installScript": false,
+        "dependencies": {
+          "isexe": "^2.0.0"
+        },
+        "peers": {},
+        "optionalCount": 0
+      }
+    },
+    {
+      "id": "path-key@3.1.1",
+      "name": "path-key",
+      "version": "3.1.1",
+      "depth": 2,
+      "manifest": {
+        "name": "path-key",
+        "version": "3.1.1",
+        "description": "Get the PATH environment variable key cross-platform",
+        "license": "MIT",
+        "size": 4553,
+        "deprecated": null,
+        "installScript": false,
+        "dependencies": {},
+        "peers": {},
+        "optionalCount": 0
+      }
+    },
+    {
+      "id": "shebang-command@2.0.0",
+      "name": "shebang-command",
+      "version": "2.0.0",
+      "depth": 2,
+      "manifest": {
+        "name": "shebang-command",
+        "version": "2.0.0",
+        "description": "Get the command from a shebang",
+        "license": "MIT",
+        "size": 2556,
+        "deprecated": null,
+        "installScript": false,
+        "dependencies": {
+          "shebang-regex": "^3.0.0"
+        },
+        "peers": {},
+        "optionalCount": 0
+      }
+    },
+    {
+      "id": "builtins@1.0.3",
+      "name": "builtins",
+      "version": "1.0.3",
+      "depth": 2,
+      "manifest": {
+        "name": "builtins",
+        "version": "1.0.3",
+        "description": "List of node.js builtin modules",
+        "license": "MIT",
+        "size": null,
+        "deprecated": null,
+        "installScript": false,
+        "dependencies": {},
+        "peers": {},
+        "optionalCount": 0
+      }
+    },
+    {
+      "id": "color-convert@2.0.1",
+      "name": "color-convert",
+      "version": "2.0.1",
+      "depth": 3,
+      "manifest": {
+        "name": "color-convert",
+        "version": "2.0.1",
+        "description": "Plain color conversion functions",
+        "license": "MIT",
+        "size": 27189,
+        "deprecated": null,
+        "installScript": false,
+        "dependencies": {
+          "color-name": "~1.1.4"
+        },
+        "peers": {},
+        "optionalCount": 0
+      }
+    },
+    {
+      "id": "has-flag@4.0.0",
+      "name": "has-flag",
+      "version": "4.0.0",
+      "depth": 3,
+      "manifest": {
+        "name": "has-flag",
+        "version": "4.0.0",
+        "description": "Check if argv has a specific flag",
+        "license": "MIT",
+        "size": 4419,
+        "deprecated": null,
+        "installScript": false,
+        "dependencies": {},
+        "peers": {},
+        "optionalCount": 0
+      }
+    },
+    {
+      "id": "inherits@2.0.4",
+      "name": "inherits",
+      "version": "2.0.4",
+      "depth": 3,
+      "manifest": {
+        "name": "inherits",
+        "version": "2.0.4",
+        "description": "Browser-friendly inheritance fully compatible with standard node.js inherits()",
+        "license": "ISC",
+        "size": 3958,
+        "deprecated": null,
+        "installScript": false,
+        "dependencies": {},
+        "peers": {},
+        "optionalCount": 0
+      }
+    },
+    {
+      "id": "block-stream@0.0.9",
+      "name": "block-stream",
+      "version": "0.0.9",
+      "depth": 3,
+      "manifest": {
+        "name": "block-stream",
+        "version": "0.0.9",
+        "description": "a stream of blocks",
+        "license": "ISC",
+        "size": null,
+        "deprecated": null,
+        "installScript": false,
+        "dependencies": {
+          "inherits": "~2.0.0"
+        },
+        "peers": {},
+        "optionalCount": 0
+      }
+    },
+    {
+      "id": "wrappy@1.0.2",
+      "name": "wrappy",
+      "version": "1.0.2",
+      "depth": 3,
+      "manifest": {
+        "name": "wrappy",
+        "version": "1.0.2",
+        "description": "Callback wrapping utility",
+        "license": "ISC",
+        "size": null,
+        "deprecated": null,
+        "installScript": false,
+        "dependencies": {},
+        "peers": {},
+        "optionalCount": 0
+      }
+    },
+    {
+      "id": "ms@2.0.0",
+      "name": "ms",
+      "version": "2.0.0",
+      "depth": 3,
+      "manifest": {
+        "name": "ms",
+        "version": "2.0.0",
+        "description": "Tiny milisecond conversion utility",
+        "license": "MIT",
+        "size": null,
+        "deprecated": null,
+        "installScript": false,
+        "dependencies": {},
+        "peers": {},
+        "optionalCount": 0
+      }
+    },
+    {
+      "id": "glob@7.2.3",
+      "name": "glob",
+      "version": "7.2.3",
+      "depth": 3,
+      "manifest": {
+        "name": "glob",
+        "version": "7.2.3",
+        "description": "a little globber",
+        "license": "ISC",
+        "size": 55064,
+        "deprecated": "Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me",
+        "installScript": false,
+        "dependencies": {
+          "once": "^1.3.0",
+          "inflight": "^1.0.4",
+          "inherits": "2",
+          "minimatch": "^3.1.1",
+          "fs.realpath": "^1.0.0",
+          "path-is-absolute": "^1.0.0"
+        },
+        "peers": {},
+        "optionalCount": 0
+      }
+    },
+    {
+      "id": "mkdirp@0.5.6",
+      "name": "mkdirp",
+      "version": "0.5.6",
+      "depth": 3,
+      "manifest": {
+        "name": "mkdirp",
+        "version": "0.5.6",
+        "description": "Recursively mkdir, like `mkdir -p`",
+        "license": "MIT",
+        "size": 7688,
+        "deprecated": null,
+        "installScript": false,
+        "dependencies": {
+          "minimist": "^1.2.6"
+        },
+        "peers": {},
+        "optionalCount": 0
+      }
+    },
+    {
+      "id": "minimatch@3.1.5",
+      "name": "minimatch",
+      "version": "3.1.5",
+      "depth": 3,
+      "manifest": {
+        "name": "minimatch",
+        "version": "3.1.5",
+        "description": "a glob matcher in javascript",
+        "license": "ISC",
+        "size": 37677,
+        "deprecated": null,
+        "installScript": false,
+        "dependencies": {
+          "brace-expansion": "^1.1.7"
+        },
+        "peers": {},
+        "optionalCount": 0
+      }
+    },
+    {
+      "id": "isarray@1.0.0",
+      "name": "isarray",
+      "version": "1.0.0",
+      "depth": 3,
+      "manifest": {
+        "name": "isarray",
+        "version": "1.0.0",
+        "description": "Array#isArray for older browsers",
+        "license": "MIT",
+        "size": null,
+        "deprecated": null,
+        "installScript": false,
+        "dependencies": {},
+        "peers": {},
+        "optionalCount": 0
+      }
+    },
+    {
+      "id": "safe-buffer@5.1.2",
+      "name": "safe-buffer",
+      "version": "5.1.2",
+      "depth": 3,
+      "manifest": {
+        "name": "safe-buffer",
+        "version": "5.1.2",
+        "description": "Safer Node.js Buffer API",
+        "license": "MIT",
+        "size": 31686,
+        "deprecated": null,
+        "installScript": false,
+        "dependencies": {},
+        "peers": {},
+        "optionalCount": 0
+      }
+    },
+    {
+      "id": "core-util-is@1.0.3",
+      "name": "core-util-is",
+      "version": "1.0.3",
+      "depth": 3,
+      "manifest": {
+        "name": "core-util-is",
+        "version": "1.0.3",
+        "description": "The `util.is*` functions introduced in Node v0.12.",
+        "license": "MIT",
+        "size": 4982,
+        "deprecated": null,
+        "installScript": false,
+        "dependencies": {},
+        "peers": {},
+        "optionalCount": 0
+      }
+    },
+    {
+      "id": "string_decoder@1.1.1",
+      "name": "string_decoder",
+      "version": "1.1.1",
+      "depth": 3,
+      "manifest": {
+        "name": "string_decoder",
+        "version": "1.1.1",
+        "description": "The string_decoder module from Node core",
+        "license": "MIT",
+        "size": 15298,
+        "deprecated": null,
+        "installScript": false,
+        "dependencies": {
+          "safe-buffer": "~5.1.0"
+        },
+        "peers": {},
+        "optionalCount": 0
+      }
+    },
+    {
+      "id": "util-deprecate@1.0.2",
+      "name": "util-deprecate",
+      "version": "1.0.2",
+      "depth": 3,
+      "manifest": {
+        "name": "util-deprecate",
+        "version": "1.0.2",
+        "description": "The Node.js `util.deprecate()` function with browser support",
+        "license": "MIT",
+        "size": null,
+        "deprecated": null,
+        "installScript": false,
+        "dependencies": {},
+        "peers": {},
+        "optionalCount": 0
+      }
+    },
+    {
+      "id": "process-nextick-args@2.0.1",
+      "name": "process-nextick-args",
+      "version": "2.0.1",
+      "depth": 3,
+      "manifest": {
+        "name": "process-nextick-args",
+        "version": "2.0.1",
+        "description": "process.nextTick but always with args",
+        "license": "MIT",
+        "size": 3175,
+        "deprecated": null,
+        "installScript": false,
+        "dependencies": {},
+        "peers": {},
+        "optionalCount": 0
+      }
+    },
+    {
+      "id": "xtend@4.0.2",
+      "name": "xtend",
+      "version": "4.0.2",
+      "depth": 3,
+      "manifest": {
+        "name": "xtend",
+        "version": "4.0.2",
+        "description": "extend like a boss",
+        "license": "MIT",
+        "size": 6465,
+        "deprecated": null,
+        "installScript": false,
+        "dependencies": {},
+        "peers": {},
+        "optionalCount": 0
+      }
+    },
+    {
+      "id": "readable-stream@1.0.34",
+      "name": "readable-stream",
+      "version": "1.0.34",
+      "depth": 3,
+      "manifest": {
+        "name": "readable-stream",
+        "version": "1.0.34",
+        "description": "Streams2, a user-land copy of the stream library from Node.js v0.10.x",
+        "license": "MIT",
+        "size": null,
+        "deprecated": null,
+        "installScript": false,
+        "dependencies": {
+          "isarray": "0.0.1",
+          "inherits": "~2.0.1",
+          "core-util-is": "~1.0.0",
+          "string_decoder": "~0.10.x"
+        },
+        "peers": {},
+        "optionalCount": 0
+      }
+    },
+    {
+      "id": "readable-stream@1.1.14",
+      "name": "readable-stream",
+      "version": "1.1.14",
+      "depth": 3,
+      "manifest": {
+        "name": "readable-stream",
+        "version": "1.1.14",
+        "description": "Streams3, a user-land copy of the stream library from Node.js v0.11.x",
+        "license": "MIT",
+        "size": null,
+        "deprecated": null,
+        "installScript": false,
+        "dependencies": {
+          "isarray": "0.0.1",
+          "inherits": "~2.0.1",
+          "core-util-is": "~1.0.0",
+          "string_decoder": "~0.10.x"
+        },
+        "peers": {},
+        "optionalCount": 0
+      }
+    },
+    {
+      "id": "isexe@2.0.0",
+      "name": "isexe",
+      "version": "2.0.0",
+      "depth": 3,
+      "manifest": {
+        "name": "isexe",
+        "version": "2.0.0",
+        "description": "Minimal module to check if a file is executable.",
+        "license": "ISC",
+        "size": null,
+        "deprecated": null,
+        "installScript": false,
+        "dependencies": {},
+        "peers": {},
+        "optionalCount": 0
+      }
+    },
+    {
+      "id": "shebang-regex@3.0.0",
+      "name": "shebang-regex",
+      "version": "3.0.0",
+      "depth": 3,
+      "manifest": {
+        "name": "shebang-regex",
+        "version": "3.0.0",
+        "description": "Regular expression for matching a shebang line",
+        "license": "MIT",
+        "size": 2828,
+        "deprecated": null,
+        "installScript": false,
+        "dependencies": {},
+        "peers": {},
+        "optionalCount": 0
+      }
+    },
+    {
+      "id": "color-name@1.1.4",
+      "name": "color-name",
+      "version": "1.1.4",
+      "depth": 4,
+      "manifest": {
+        "name": "color-name",
+        "version": "1.1.4",
+        "description": "A list of color names and its values",
+        "license": "MIT",
+        "size": 6693,
+        "deprecated": null,
+        "installScript": false,
+        "dependencies": {},
+        "peers": {},
+        "optionalCount": 0
+      }
+    },
+    {
+      "id": "inflight@1.0.6",
+      "name": "inflight",
+      "version": "1.0.6",
+      "depth": 4,
+      "manifest": {
+        "name": "inflight",
+        "version": "1.0.6",
+        "description": "Add callbacks to requests in flight to avoid async duplication",
+        "license": "ISC",
+        "size": null,
+        "deprecated": "This module is not supported, and leaks memory. Do not use it. Check out lru-cache if you want a good and tested way to coalesce async requests by a key value, which is much more comprehensive and powerful.",
+        "installScript": false,
+        "dependencies": {
+          "once": "^1.3.0",
+          "wrappy": "1"
+        },
+        "peers": {},
+        "optionalCount": 0
+      }
+    },
+    {
+      "id": "fs.realpath@1.0.0",
+      "name": "fs.realpath",
+      "version": "1.0.0",
+      "depth": 4,
+      "manifest": {
+        "name": "fs.realpath",
+        "version": "1.0.0",
+        "description": "Use node's fs.realpath, but fall back to the JS implementation if the native one fails",
+        "license": "ISC",
+        "size": null,
+        "deprecated": null,
+        "installScript": false,
+        "dependencies": {},
+        "peers": {},
+        "optionalCount": 0
+      }
+    },
+    {
+      "id": "path-is-absolute@1.0.1",
+      "name": "path-is-absolute",
+      "version": "1.0.1",
+      "depth": 4,
+      "manifest": {
+        "name": "path-is-absolute",
+        "version": "1.0.1",
+        "description": "Node.js 0.12 path.isAbsolute() ponyfill",
+        "license": "MIT",
+        "size": null,
+        "deprecated": null,
+        "installScript": false,
+        "dependencies": {},
+        "peers": {},
+        "optionalCount": 0
+      }
+    },
+    {
+      "id": "minimist@1.2.8",
+      "name": "minimist",
+      "version": "1.2.8",
+      "depth": 4,
+      "manifest": {
+        "name": "minimist",
+        "version": "1.2.8",
+        "description": "parse argument options",
+        "license": "MIT",
+        "size": 54477,
+        "deprecated": null,
+        "installScript": false,
+        "dependencies": {},
+        "peers": {},
+        "optionalCount": 0
+      }
+    },
+    {
+      "id": "brace-expansion@1.1.22",
+      "name": "brace-expansion",
+      "version": "1.1.22",
+      "depth": 4,
+      "manifest": {
+        "name": "brace-expansion",
+        "version": "1.1.22",
+        "description": "Brace expansion as known from sh/bash",
+        "license": "MIT",
+        "size": 31346,
+        "deprecated": null,
+        "installScript": false,
+        "dependencies": {
+          "concat-map": "0.0.1",
+          "balanced-match": "^1.0.0"
+        },
+        "peers": {},
+        "optionalCount": 0
+      }
+    },
+    {
+      "id": "isarray@0.0.1",
+      "name": "isarray",
+      "version": "0.0.1",
+      "depth": 4,
+      "manifest": {
+        "name": "isarray",
+        "version": "0.0.1",
+        "description": "Array#isArray for older browsers",
+        "license": "MIT",
+        "size": null,
+        "deprecated": null,
+        "installScript": false,
+        "dependencies": {},
+        "peers": {},
+        "optionalCount": 0
+      }
+    },
+    {
+      "id": "string_decoder@0.10.31",
+      "name": "string_decoder",
+      "version": "0.10.31",
+      "depth": 4,
+      "manifest": {
+        "name": "string_decoder",
+        "version": "0.10.31",
+        "description": "The string_decoder module from Node core",
+        "license": "MIT",
+        "size": null,
+        "deprecated": null,
+        "installScript": false,
+        "dependencies": {},
+        "peers": {},
+        "optionalCount": 0
+      }
+    },
+    {
+      "id": "concat-map@0.0.1",
+      "name": "concat-map",
+      "version": "0.0.1",
+      "depth": 5,
+      "manifest": {
+        "name": "concat-map",
+        "version": "0.0.1",
+        "description": "concatenative mapdashery",
+        "license": "MIT",
+        "size": null,
+        "deprecated": null,
+        "installScript": false,
+        "dependencies": {},
+        "peers": {},
+        "optionalCount": 0
+      }
+    },
+    {
+      "id": "balanced-match@1.0.2",
+      "name": "balanced-match",
+      "version": "1.0.2",
+      "depth": 5,
+      "manifest": {
+        "name": "balanced-match",
+        "version": "1.0.2",
+        "description": "Match balanced character pairs, like \"{\" and \"}\"",
+        "license": "MIT",
+        "size": 6939,
+        "deprecated": null,
+        "installScript": false,
+        "dependencies": {},
+        "peers": {},
+        "optionalCount": 0
+      }
+    }
+  ],
+  "requirements": [
+    {
+      "id": "create-react-app@5.1.0 tmp",
+      "source": "create-react-app@5.1.0",
+      "target": "tmp@0.2.7",
+      "range": "^0.2.1",
+      "peer": false
+    },
+    {
+      "id": "create-react-app@5.1.0 chalk",
+      "source": "create-react-app@5.1.0",
+      "target": "chalk@4.1.2",
+      "range": "^4.1.2",
+      "peer": false
+    },
+    {
+      "id": "create-react-app@5.1.0 semver",
+      "source": "create-react-app@5.1.0",
+      "target": "semver@7.8.6",
+      "range": "^7.3.5",
+      "peer": false
+    },
+    {
+      "id": "create-react-app@5.1.0 envinfo",
+      "source": "create-react-app@5.1.0",
+      "target": "envinfo@7.21.0",
+      "range": "^7.8.1",
+      "peer": false
+    },
+    {
+      "id": "create-react-app@5.1.0 prompts",
+      "source": "create-react-app@5.1.0",
+      "target": "prompts@2.4.2",
+      "range": "^2.4.2",
+      "peer": false
+    },
+    {
+      "id": "create-react-app@5.1.0 fs-extra",
+      "source": "create-react-app@5.1.0",
+      "target": "fs-extra@10.1.0",
+      "range": "^10.0.0",
+      "peer": false
+    },
+    {
+      "id": "create-react-app@5.1.0 tar-pack",
+      "source": "create-react-app@5.1.0",
+      "target": "tar-pack@3.4.1",
+      "range": "^3.4.1",
+      "peer": false
+    },
+    {
+      "id": "create-react-app@5.1.0 commander",
+      "source": "create-react-app@5.1.0",
+      "target": "commander@4.1.1",
+      "range": "^4.1.1",
+      "peer": false
+    },
+    {
+      "id": "create-react-app@5.1.0 hyperquest",
+      "source": "create-react-app@5.1.0",
+      "target": "hyperquest@2.1.3",
+      "range": "^2.1.3",
+      "peer": false
+    },
+    {
+      "id": "create-react-app@5.1.0 cross-spawn",
+      "source": "create-react-app@5.1.0",
+      "target": "cross-spawn@7.1.2",
+      "range": "^7.0.3",
+      "peer": false
+    },
+    {
+      "id": "create-react-app@5.1.0 validate-npm-package-name",
+      "source": "create-react-app@5.1.0",
+      "target": "validate-npm-package-name@3.0.0",
+      "range": "^3.0.0",
+      "peer": false
+    },
+    {
+      "id": "chalk@4.1.2 ansi-styles",
+      "source": "chalk@4.1.2",
+      "target": "ansi-styles@4.3.0",
+      "range": "^4.1.0",
+      "peer": false
+    },
+    {
+      "id": "chalk@4.1.2 supports-color",
+      "source": "chalk@4.1.2",
+      "target": "supports-color@7.2.0",
+      "range": "^7.1.0",
+      "peer": false
+    },
+    {
+      "id": "prompts@2.4.2 kleur",
+      "source": "prompts@2.4.2",
+      "target": "kleur@3.0.3",
+      "range": "^3.0.3",
+      "peer": false
+    },
+    {
+      "id": "prompts@2.4.2 sisteransi",
+      "source": "prompts@2.4.2",
+      "target": "sisteransi@1.0.5",
+      "range": "^1.0.5",
+      "peer": false
+    },
+    {
+      "id": "fs-extra@10.1.0 jsonfile",
+      "source": "fs-extra@10.1.0",
+      "target": "jsonfile@6.2.1",
+      "range": "^6.0.1",
+      "peer": false
+    },
+    {
+      "id": "fs-extra@10.1.0 graceful-fs",
+      "source": "fs-extra@10.1.0",
+      "target": "graceful-fs@4.2.12",
+      "range": "^4.2.0",
+      "peer": false
+    },
+    {
+      "id": "fs-extra@10.1.0 universalify",
+      "source": "fs-extra@10.1.0",
+      "target": "universalify@2.0.1",
+      "range": "^2.0.0",
+      "peer": false
+    },
+    {
+      "id": "tar-pack@3.4.1 tar",
+      "source": "tar-pack@3.4.1",
+      "target": "tar@2.2.2",
+      "range": "^2.2.1",
+      "peer": false
+    },
+    {
+      "id": "tar-pack@3.4.1 once",
+      "source": "tar-pack@3.4.1",
+      "target": "once@1.4.0",
+      "range": "^1.3.3",
+      "peer": false
+    },
+    {
+      "id": "tar-pack@3.4.1 debug",
+      "source": "tar-pack@3.4.1",
+      "target": "debug@2.6.9",
+      "range": "^2.2.0",
+      "peer": false
+    },
+    {
+      "id": "tar-pack@3.4.1 rimraf",
+      "source": "tar-pack@3.4.1",
+      "target": "rimraf@2.7.1",
+      "range": "^2.5.1",
+      "peer": false
+    },
+    {
+      "id": "tar-pack@3.4.1 fstream",
+      "source": "tar-pack@3.4.1",
+      "target": "fstream@1.0.12",
+      "range": "^1.0.10",
+      "peer": false
+    },
+    {
+      "id": "tar-pack@3.4.1 uid-number",
+      "source": "tar-pack@3.4.1",
+      "target": "uid-number@0.0.6",
+      "range": "^0.0.6",
+      "peer": false
+    },
+    {
+      "id": "tar-pack@3.4.1 fstream-ignore",
+      "source": "tar-pack@3.4.1",
+      "target": "fstream-ignore@1.0.5",
+      "range": "^1.0.5",
+      "peer": false
+    },
+    {
+      "id": "tar-pack@3.4.1 readable-stream",
+      "source": "tar-pack@3.4.1",
+      "target": "readable-stream@2.3.8",
+      "range": "^2.1.4",
+      "peer": false
+    },
+    {
+      "id": "hyperquest@2.1.3 through2",
+      "source": "hyperquest@2.1.3",
+      "target": "through2@0.6.5",
+      "range": "~0.6.3",
+      "peer": false
+    },
+    {
+      "id": "hyperquest@2.1.3 duplexer2",
+      "source": "hyperquest@2.1.3",
+      "target": "duplexer2@0.0.2",
+      "range": "~0.0.2",
+      "peer": false
+    },
+    {
+      "id": "hyperquest@2.1.3 buffer-from",
+      "source": "hyperquest@2.1.3",
+      "target": "buffer-from@0.1.2",
+      "range": "^0.1.1",
+      "peer": false
+    },
+    {
+      "id": "cross-spawn@7.1.2 which",
+      "source": "cross-spawn@7.1.2",
+      "target": "which@2.0.2",
+      "range": "^2.0.1",
+      "peer": false
+    },
+    {
+      "id": "cross-spawn@7.1.2 path-key",
+      "source": "cross-spawn@7.1.2",
+      "target": "path-key@3.1.1",
+      "range": "^3.1.0",
+      "peer": false
+    },
+    {
+      "id": "cross-spawn@7.1.2 shebang-command",
+      "source": "cross-spawn@7.1.2",
+      "target": "shebang-command@2.0.0",
+      "range": "^2.0.0",
+      "peer": false
+    },
+    {
+      "id": "validate-npm-package-name@3.0.0 builtins",
+      "source": "validate-npm-package-name@3.0.0",
+      "target": "builtins@1.0.3",
+      "range": "^1.0.3",
+      "peer": false
+    },
+    {
+      "id": "ansi-styles@4.3.0 color-convert",
+      "source": "ansi-styles@4.3.0",
+      "target": "color-convert@2.0.1",
+      "range": "^2.0.1",
+      "peer": false
+    },
+    {
+      "id": "supports-color@7.2.0 has-flag",
+      "source": "supports-color@7.2.0",
+      "target": "has-flag@4.0.0",
+      "range": "^4.0.0",
+      "peer": false
+    },
+    {
+      "id": "jsonfile@6.2.1 universalify",
+      "source": "jsonfile@6.2.1",
+      "target": "universalify@2.0.1",
+      "range": "^2.0.0",
+      "peer": false
+    },
+    {
+      "id": "tar@2.2.2 fstream",
+      "source": "tar@2.2.2",
+      "target": "fstream@1.0.12",
+      "range": "^1.0.12",
+      "peer": false
+    },
+    {
+      "id": "tar@2.2.2 inherits",
+      "source": "tar@2.2.2",
+      "target": "inherits@2.0.4",
+      "range": "2",
+      "peer": false
+    },
+    {
+      "id": "tar@2.2.2 block-stream",
+      "source": "tar@2.2.2",
+      "target": "block-stream@0.0.9",
+      "range": "*",
+      "peer": false
+    },
+    {
+      "id": "once@1.4.0 wrappy",
+      "source": "once@1.4.0",
+      "target": "wrappy@1.0.2",
+      "range": "1",
+      "peer": false
+    },
+    {
+      "id": "debug@2.6.9 ms",
+      "source": "debug@2.6.9",
+      "target": "ms@2.0.0",
+      "range": "2.0.0",
+      "peer": false
+    },
+    {
+      "id": "rimraf@2.7.1 glob",
+      "source": "rimraf@2.7.1",
+      "target": "glob@7.2.3",
+      "range": "^7.1.3",
+      "peer": false
+    },
+    {
+      "id": "fstream@1.0.12 mkdirp",
+      "source": "fstream@1.0.12",
+      "target": "mkdirp@0.5.6",
+      "range": ">=0.5 0",
+      "peer": false
+    },
+    {
+      "id": "fstream@1.0.12 rimraf",
+      "source": "fstream@1.0.12",
+      "target": "rimraf@2.7.1",
+      "range": "2",
+      "peer": false
+    },
+    {
+      "id": "fstream@1.0.12 inherits",
+      "source": "fstream@1.0.12",
+      "target": "inherits@2.0.4",
+      "range": "~2.0.0",
+      "peer": false
+    },
+    {
+      "id": "fstream@1.0.12 graceful-fs",
+      "source": "fstream@1.0.12",
+      "target": "graceful-fs@4.2.12",
+      "range": "^4.1.2",
+      "peer": false
+    },
+    {
+      "id": "fstream-ignore@1.0.5 fstream",
+      "source": "fstream-ignore@1.0.5",
+      "target": "fstream@1.0.12",
+      "range": "^1.0.0",
+      "peer": false
+    },
+    {
+      "id": "fstream-ignore@1.0.5 inherits",
+      "source": "fstream-ignore@1.0.5",
+      "target": "inherits@2.0.4",
+      "range": "2",
+      "peer": false
+    },
+    {
+      "id": "fstream-ignore@1.0.5 minimatch",
+      "source": "fstream-ignore@1.0.5",
+      "target": "minimatch@3.1.5",
+      "range": "^3.0.0",
+      "peer": false
+    },
+    {
+      "id": "readable-stream@2.3.8 isarray",
+      "source": "readable-stream@2.3.8",
+      "target": "isarray@1.0.0",
+      "range": "~1.0.0",
+      "peer": false
+    },
+    {
+      "id": "readable-stream@2.3.8 inherits",
+      "source": "readable-stream@2.3.8",
+      "target": "inherits@2.0.4",
+      "range": "~2.0.3",
+      "peer": false
+    },
+    {
+      "id": "readable-stream@2.3.8 safe-buffer",
+      "source": "readable-stream@2.3.8",
+      "target": "safe-buffer@5.1.2",
+      "range": "~5.1.1",
+      "peer": false
+    },
+    {
+      "id": "readable-stream@2.3.8 core-util-is",
+      "source": "readable-stream@2.3.8",
+      "target": "core-util-is@1.0.3",
+      "range": "~1.0.0",
+      "peer": false
+    },
+    {
+      "id": "readable-stream@2.3.8 string_decoder",
+      "source": "readable-stream@2.3.8",
+      "target": "string_decoder@1.1.1",
+      "range": "~1.1.1",
+      "peer": false
+    },
+    {
+      "id": "readable-stream@2.3.8 util-deprecate",
+      "source": "readable-stream@2.3.8",
+      "target": "util-deprecate@1.0.2",
+      "range": "~1.0.1",
+      "peer": false
+    },
+    {
+      "id": "readable-stream@2.3.8 process-nextick-args",
+      "source": "readable-stream@2.3.8",
+      "target": "process-nextick-args@2.0.1",
+      "range": "~2.0.0",
+      "peer": false
+    },
+    {
+      "id": "through2@0.6.5 xtend",
+      "source": "through2@0.6.5",
+      "target": "xtend@4.0.2",
+      "range": ">=4.0.0 <4.1.0-0",
+      "peer": false
+    },
+    {
+      "id": "through2@0.6.5 readable-stream",
+      "source": "through2@0.6.5",
+      "target": "readable-stream@1.0.34",
+      "range": ">=1.0.33-1 <1.1.0-0",
+      "peer": false
+    },
+    {
+      "id": "duplexer2@0.0.2 readable-stream",
+      "source": "duplexer2@0.0.2",
+      "target": "readable-stream@1.1.14",
+      "range": "~1.1.9",
+      "peer": false
+    },
+    {
+      "id": "which@2.0.2 isexe",
+      "source": "which@2.0.2",
+      "target": "isexe@2.0.0",
+      "range": "^2.0.0",
+      "peer": false
+    },
+    {
+      "id": "shebang-command@2.0.0 shebang-regex",
+      "source": "shebang-command@2.0.0",
+      "target": "shebang-regex@3.0.0",
+      "range": "^3.0.0",
+      "peer": false
+    },
+    {
+      "id": "color-convert@2.0.1 color-name",
+      "source": "color-convert@2.0.1",
+      "target": "color-name@1.1.4",
+      "range": "~1.1.4",
+      "peer": false
+    },
+    {
+      "id": "block-stream@0.0.9 inherits",
+      "source": "block-stream@0.0.9",
+      "target": "inherits@2.0.4",
+      "range": "~2.0.0",
+      "peer": false
+    },
+    {
+      "id": "glob@7.2.3 once",
+      "source": "glob@7.2.3",
+      "target": "once@1.4.0",
+      "range": "^1.3.0",
+      "peer": false
+    },
+    {
+      "id": "glob@7.2.3 inflight",
+      "source": "glob@7.2.3",
+      "target": "inflight@1.0.6",
+      "range": "^1.0.4",
+      "peer": false
+    },
+    {
+      "id": "glob@7.2.3 inherits",
+      "source": "glob@7.2.3",
+      "target": "inherits@2.0.4",
+      "range": "2",
+      "peer": false
+    },
+    {
+      "id": "glob@7.2.3 minimatch",
+      "source": "glob@7.2.3",
+      "target": "minimatch@3.1.5",
+      "range": "^3.1.1",
+      "peer": false
+    },
+    {
+      "id": "glob@7.2.3 fs.realpath",
+      "source": "glob@7.2.3",
+      "target": "fs.realpath@1.0.0",
+      "range": "^1.0.0",
+      "peer": false
+    },
+    {
+      "id": "glob@7.2.3 path-is-absolute",
+      "source": "glob@7.2.3",
+      "target": "path-is-absolute@1.0.1",
+      "range": "^1.0.0",
+      "peer": false
+    },
+    {
+      "id": "mkdirp@0.5.6 minimist",
+      "source": "mkdirp@0.5.6",
+      "target": "minimist@1.2.8",
+      "range": "^1.2.6",
+      "peer": false
+    },
+    {
+      "id": "minimatch@3.1.5 brace-expansion",
+      "source": "minimatch@3.1.5",
+      "target": "brace-expansion@1.1.22",
+      "range": "^1.1.7",
+      "peer": false
+    },
+    {
+      "id": "string_decoder@1.1.1 safe-buffer",
+      "source": "string_decoder@1.1.1",
+      "target": "safe-buffer@5.1.2",
+      "range": "~5.1.0",
+      "peer": false
+    },
+    {
+      "id": "readable-stream@1.0.34 isarray",
+      "source": "readable-stream@1.0.34",
+      "target": "isarray@0.0.1",
+      "range": "0.0.1",
+      "peer": false
+    },
+    {
+      "id": "readable-stream@1.0.34 inherits",
+      "source": "readable-stream@1.0.34",
+      "target": "inherits@2.0.4",
+      "range": "~2.0.1",
+      "peer": false
+    },
+    {
+      "id": "readable-stream@1.0.34 core-util-is",
+      "source": "readable-stream@1.0.34",
+      "target": "core-util-is@1.0.3",
+      "range": "~1.0.0",
+      "peer": false
+    },
+    {
+      "id": "readable-stream@1.0.34 string_decoder",
+      "source": "readable-stream@1.0.34",
+      "target": "string_decoder@0.10.31",
+      "range": "~0.10.x",
+      "peer": false
+    },
+    {
+      "id": "readable-stream@1.1.14 isarray",
+      "source": "readable-stream@1.1.14",
+      "target": "isarray@0.0.1",
+      "range": "0.0.1",
+      "peer": false
+    },
+    {
+      "id": "readable-stream@1.1.14 inherits",
+      "source": "readable-stream@1.1.14",
+      "target": "inherits@2.0.4",
+      "range": "~2.0.1",
+      "peer": false
+    },
+    {
+      "id": "readable-stream@1.1.14 core-util-is",
+      "source": "readable-stream@1.1.14",
+      "target": "core-util-is@1.0.3",
+      "range": "~1.0.0",
+      "peer": false
+    },
+    {
+      "id": "readable-stream@1.1.14 string_decoder",
+      "source": "readable-stream@1.1.14",
+      "target": "string_decoder@0.10.31",
+      "range": "~0.10.x",
+      "peer": false
+    },
+    {
+      "id": "inflight@1.0.6 once",
+      "source": "inflight@1.0.6",
+      "target": "once@1.4.0",
+      "range": "^1.3.0",
+      "peer": false
+    },
+    {
+      "id": "inflight@1.0.6 wrappy",
+      "source": "inflight@1.0.6",
+      "target": "wrappy@1.0.2",
+      "range": "1",
+      "peer": false
+    },
+    {
+      "id": "brace-expansion@1.1.22 concat-map",
+      "source": "brace-expansion@1.1.22",
+      "target": "concat-map@0.0.1",
+      "range": "0.0.1",
+      "peer": false
+    },
+    {
+      "id": "brace-expansion@1.1.22 balanced-match",
+      "source": "brace-expansion@1.1.22",
+      "target": "balanced-match@1.0.2",
+      "range": "^1.0.0",
+      "peer": false
+    }
+  ],
+  "cut": false
+}

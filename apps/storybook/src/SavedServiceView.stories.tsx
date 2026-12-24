@@ -8,7 +8,9 @@ import source from './recipes/saved-service-view?raw'
 
 export default {
   title: 'Interaction and filtering/Saved views',
-  id: 'saved-service-view'
+  id: 'saved-service-view',
+  // A detailed API check: open by direct link, not listed in the sidebar.
+  tags: ['!dev']
 }
 
 export const RestoreServiceBookmark = {

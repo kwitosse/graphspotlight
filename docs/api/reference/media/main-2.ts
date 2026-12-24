@@ -1,5 +1,18 @@
-import { networkTheme } from '../../../shared/quick-start.js'
-import { computed, createApp, defineComponent, h, ref, shallowRef } from 'vue'
+import {
+  darkNetwork,
+  networkTheme,
+  prefersDark,
+  watchColorScheme
+} from '../../../shared/quick-start.js'
+import {
+  computed,
+  createApp,
+  defineComponent,
+  h,
+  onUnmounted,
+  ref,
+  shallowRef
+} from 'vue'
 
 import type { GraphId, RawGraph } from '@graphspotlight/core'
 import { createCircularLayout } from '@graphspotlight/layouts'
@@ -46,6 +59,7 @@ const withAudit: RawGraph<Service> = {
 
 const themes = {
   light: networkTheme,
+  dark: darkNetwork,
   contrast: {
     backgroundColor: '#ffffff',
     node: { fill: '#7a2e8e', radius: 22 },
@@ -61,7 +75,9 @@ const App = defineComponent({
   name: 'VueGraphExample',
   setup() {
     const graph = shallowRef(baseGraph)
-    const theme = ref<keyof typeof themes>('light')
+    const theme = ref<'light' | 'contrast'>('light')
+    const dark = ref(prefersDark())
+    onUnmounted(watchColorScheme((next) => (dark.value = next)))
     const visible = ref(true)
     const narrow = ref(false)
     const selection = shallowRef<GraphSelectionState | undefined>(undefined)
@@ -109,6 +125,9 @@ const App = defineComponent({
     }
     const button = (label: string, onClick: () => void, disabled = false) =>
       h('button', { type: 'button', onClick, disabled }, label)
+    // Only on the full demo page, not in the Storybook frame.
+    const extra = (label: string, onClick: () => void) =>
+      h('button', { type: 'button', onClick, 'data-embed-hide': '' }, label)
 
     return () =>
       h('section', { class: 'vue-example' }, [
@@ -121,7 +140,7 @@ const App = defineComponent({
               () => (graph.value = withAudit),
               graph.value === withAudit
             ),
-            button('Toggle theme', () => {
+            extra('Toggle theme', () => {
               theme.value = theme.value === 'light' ? 'contrast' : 'light'
             }),
             button('Select model', () => {
@@ -130,13 +149,13 @@ const App = defineComponent({
                 selectedEdgeIds: []
               }
             }),
-            button('Fit to view', () =>
+            extra('Fit to view', () =>
               graphRef.value?.fitToView({ padding: 48 })
             ),
-            button(narrow.value ? 'Widen graph' : 'Narrow graph', () => {
+            extra(narrow.value ? 'Widen graph' : 'Narrow graph', () => {
               narrow.value = !narrow.value
             }),
-            button(visible.value ? 'Unmount graph' : 'Mount graph', () => {
+            extra(visible.value ? 'Unmount graph' : 'Mount graph', () => {
               visible.value = !visible.value
             })
           ]
@@ -169,8 +188,11 @@ const App = defineComponent({
               ],
               graph: graph.value,
               layout,
-              theme: themes[theme.value],
-              fitToViewOnLayout: { padding: 56 },
+              theme:
+                themes[
+                  theme.value === 'light' && dark.value ? 'dark' : theme.value
+                ],
+              fitToViewOnLayout: { padding: 40, extent: 'rendered' },
               selection: selection.value,
               'onUpdate:selection': (next: GraphSelectionState) => {
                 selection.value = next

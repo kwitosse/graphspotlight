@@ -1,0 +1,136 @@
+import { expect, test, type Page } from '@playwright/test'
+
+// The positions below belong to this window size.
+test.use({ viewport: { width: 1280, height: 900 } })
+
+const open = async (page: Page, id: string) => {
+  await page.goto('/storybook/iframe.html?id=' + id + '&viewMode=story')
+  const surface = page.locator('.surface')
+  await expect(surface.locator('canvas').first()).toBeVisible()
+  const pixels = () =>
+    surface
+      .locator('canvas')
+      .first()
+      .evaluate((node: HTMLCanvasElement) => node.toDataURL())
+  // The first layout has settled when two reads in a row agree.
+  let previous = ''
+  await expect
+    .poll(async () => {
+      const current = await pixels()
+      const settled = current === previous
+      previous = current
+      return settled
+    })
+    .toBe(true)
+  return {
+    surface,
+    pixels,
+    status: page.locator('.example-stage [role="status"].status')
+  }
+}
+
+/** Click or drag a node, found by its position in the desktop stage. */
+async function at(page: Page, x: number, y: number) {
+  const box = (await page.locator('.surface').boundingBox())!
+  return { x: box.x + box.width * x, y: box.y + box.height * y }
+}
+
+test('choose a layout moves the same nodes into each arrangement', async ({
+  page
+}) => {
+  const { pixels, status } = await open(page, 'choose-layout--compare-layouts')
+  const seen = new Set([await pixels()])
+  for (const [name, text] of [
+    ['Rings', 'Rings show'],
+    ['Circle', 'A circle'],
+    ['Force', 'A force layout'],
+    ['Tree', 'A tree']
+  ]) {
+    await page.getByRole('radio', { name }).check({ force: true })
+    await expect(status).toContainText(text)
+    await expect.poll(async () => seen.has(await pixels())).toBe(false)
+    seen.add(await pixels())
+  }
+})
+
+test('new devices join without changing the known ones', async ({ page }) => {
+  const { pixels, status } = await open(page, 'grow-graph--add-without-moving')
+  const before = await pixels()
+  const add = page.getByRole('button', { name: 'Add a device' })
+  await add.click()
+  await expect(status).toHaveText('Vacuum joined Hall. Nothing else moved.')
+  await expect.poll(pixels).not.toBe(before)
+  for (let count = 0; count < 4; count++) await add.click()
+  await expect(add).toBeDisabled()
+})
+
+test('shops follow a warehouse that was dragged', async ({ page }) => {
+  const { pixels } = await open(page, 'fixed-nodes--arrange-around-fixed')
+  const from = await at(page, 0.721, 0.379)
+  const to = await at(page, 0.87, 0.6)
+  await page.mouse.move(from.x, from.y)
+  await page.mouse.down()
+  await page.mouse.move(to.x, to.y, { steps: 8 })
+  const dragging = await pixels()
+  await page.mouse.up()
+  // Only the shops move after the release.
+  await expect.poll(pixels).not.toBe(dragging)
+})
+
+test('a click puts another person at the top of the tree', async ({ page }) => {
+  const { pixels, status } = await open(page, 'reroot-tree--put-anyone-on-top')
+  await expect(status).toContainText('Olivia leads the company')
+  const before = await pixels()
+  const aisha = await at(page, 0.45, 0.592)
+  await page.mouse.click(aisha.x, aisha.y)
+  await expect(status).toHaveText(
+    'Aisha reports to Priya and manages Yuki, Omar, Ruth.'
+  )
+  await expect.poll(pixels).not.toBe(before)
+})
+
+test('the number of passes changes the distances', async ({ page }) => {
+  const { pixels, status } = await open(page, 'pass-map--pull-closer')
+  await expect(status).toContainText('26 passes')
+  const before = await pixels()
+  await page.getByRole('radio', { name: 'Same for all' }).check({ force: true })
+  await expect(status).toContainText('same target length')
+  await expect.poll(pixels).not.toBe(before)
+})
+
+test('overlapping cities move apart and back', async ({ page }) => {
+  const { pixels, status } = await open(page, 'remove-overlaps--separate-nodes')
+  const before = await pixels()
+  const toggle = page.getByRole('checkbox', { name: 'Remove overlaps' })
+  await toggle.check()
+  await expect(status).toContainText('No two cities overlap')
+  await expect.poll(pixels).not.toBe(before)
+  await toggle.uncheck()
+  await expect(status).toContainText('exact place')
+})
+
+test('a click on the timeline shows which tasks wait', async ({ page }) => {
+  const { pixels, status } = await open(page, 'time-axis--place-on-timeline')
+  await expect(status).toContainText('If Manuscript is late, 5 tasks wait')
+  const before = await pixels()
+  const cover = await at(page, 0.295, 0.62)
+  await page.mouse.click(cover.x, cover.y)
+  await expect(status).toHaveText(
+    'If Cover ideas is late, 3 tasks wait: Cover, Paper order, Printing.'
+  )
+  await expect.poll(pixels).not.toBe(before)
+})
+
+test('the grid demo swaps rows and columns in the frame', async ({ page }) => {
+  await page.goto(
+    '/storybook/iframe.html?id=visuals-demos--vanilla-grid-layout&viewMode=story'
+  )
+  const frame = page.frameLocator('iframe.catalog-frame')
+  const canvas = frame.locator('canvas').first()
+  await expect(canvas).toBeVisible()
+  const pixels = () =>
+    canvas.evaluate((node: HTMLCanvasElement) => node.toDataURL())
+  const before = await pixels()
+  await frame.getByRole('checkbox', { name: 'One column per app' }).check()
+  await expect.poll(pixels).not.toBe(before)
+})

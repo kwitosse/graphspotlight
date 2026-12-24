@@ -5,7 +5,9 @@ import source from './recipes/service-records?raw'
 
 export default {
   title: 'Editing, import and export/Record updates',
-  id: 'service-records'
+  id: 'service-records',
+  // A detailed API check: open by direct link, not listed in the sidebar.
+  tags: ['!dev']
 }
 
 const modes = {

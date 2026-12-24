@@ -17,6 +17,7 @@ import { createViewport } from '@graphspotlight/renderer'
 import { DemoShellRenderer } from '../../../shared/demo-shell.js'
 import './style.css'
 import { attachGraphologyDemo } from './graphology-demo.js'
+import { showGraphBesideText } from './side-by-side.js'
 
 interface ServiceRecord {
   readonly key: string
@@ -114,7 +115,10 @@ retryNeighborButton.addEventListener('click', () => void loadNeighbors(true))
 cancelNeighborButton.addEventListener('click', () =>
   neighbors?.cancel('gateway')
 )
-void renderSavedJson()
+// The Storybook frame shows the text and the graph side by side.
+if (document.documentElement.dataset.storybookEmbed)
+  showGraphBesideText(container, editor, status)
+else void renderSavedJson()
 
 function updateNeighborActions(): void {
   const focused = document.activeElement

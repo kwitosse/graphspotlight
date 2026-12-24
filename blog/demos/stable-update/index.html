@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <!-- product-appearance:follow -->
+    <title>GraphSpotlight · Add nodes without moving the rest</title>
+    <script type="module" src="./main.ts"></script>
+  </head>
+  <body>
+    <main>
+      <h1 class="visually-hidden">Add nodes without moving the rest</h1>
+      <div class="toolbar">
+        <button id="add" type="button" class="primary" disabled>
+          Add Fraud and Ledger
+        </button>
+        <button id="reset" type="button" disabled>Reset</button>
+        <ul class="key" aria-label="Key">
+          <li><span class="mark edge"></span>Edge being read</li>
+          <li><span class="mark new"></span>New service</li>
+          <li><span class="mark ghost"></span>Old position</li>
+        </ul>
+      </div>
+      <div class="panels">
+        <section aria-labelledby="full-title">
+          <h2 id="full-title">Full layout</h2>
+          <p id="full-status" role="status">Loading</p>
+          <div id="full" class="graph" role="img"></div>
+        </section>
+        <section aria-labelledby="local-title">
+          <h2 id="local-title">Place only the new nodes</h2>
+          <p id="local-status" role="status">Loading</p>
+          <div id="local" class="graph" role="img"></div>
+        </section>
+      </div>
+    </main>
+  </body>
+</html>

@@ -13,7 +13,9 @@ import vanillaSource from './recipes/initial-layout?raw'
 
 export default {
   title: 'Getting started/First graph',
-  id: 'automatic-placement'
+  id: 'automatic-placement',
+  // A detailed API check: open by direct link, not listed in the sidebar.
+  tags: ['!dev']
 }
 
 export const NodesWithoutPositions = {

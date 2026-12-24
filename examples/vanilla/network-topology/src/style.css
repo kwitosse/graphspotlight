@@ -155,3 +155,35 @@ a {
     height: 420px;
   }
 }
+
+/* In the Storybook frame: the icon key, the graph and one line of text. */
+:root[data-storybook-embed='network-topology'] {
+  & main {
+    display: flex;
+    flex-direction: column;
+    max-width: none;
+    height: 100vh;
+    padding: 0;
+  }
+  & .network {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+    border: 0;
+    border-radius: 0;
+  }
+  & .legend {
+    min-height: 0;
+    background: var(--surface);
+  }
+  & #graph {
+    flex: 1;
+    height: auto;
+    min-height: 0;
+  }
+  & .inventory {
+    padding: 14px 20px;
+    border-top: 1px solid var(--line);
+  }
+}

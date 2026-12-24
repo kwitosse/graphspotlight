@@ -4,7 +4,9 @@ import source from './recipes/proof-decision?raw'
 
 export default {
   title: 'Analysis/Scheduling and decisions',
-  id: 'proof-decision'
+  id: 'proof-decision',
+  // A detailed API check: open by direct link, not listed in the sidebar.
+  tags: ['!dev']
 }
 
 export const FollowChecklistOutcome = {

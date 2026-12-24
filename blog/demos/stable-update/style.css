@@ -1,0 +1,184 @@
+:root {
+  --demo-paper: #fafbfe;
+  --demo-new: #f7c58c;
+  --demo-new-stroke: #a34a00;
+  --demo-ghost: #75829a;
+  --demo-selected: #006553;
+}
+
+:root[data-graphora-theme='dark'] {
+  --demo-paper: #101924;
+  --demo-new: #7a4312;
+  --demo-new-stroke: #ffbd62;
+  --demo-ghost: #8fa0ba;
+  --demo-selected: #61e5cb;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  color: var(--product-text);
+  background: var(--product-page);
+  font: 14px/1.4 var(--product-font);
+}
+
+main {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  height: 100%;
+  min-height: 420px;
+  padding: 12px;
+}
+
+.toolbar,
+.key {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+button {
+  min-height: 40px;
+  padding: 0 16px;
+  color: var(--product-text);
+  background: var(--product-surface);
+  border: 1px solid var(--product-control);
+  border-radius: var(--product-radius);
+  font: 600 14px/1 var(--product-font);
+  cursor: pointer;
+}
+
+button.primary {
+  color: var(--product-on-accent);
+  background: var(--product-accent);
+  border-color: var(--product-accent);
+}
+
+button:disabled {
+  color: var(--product-muted);
+  background: var(--product-subtle);
+  border-color: var(--product-line);
+  cursor: default;
+}
+
+button:focus-visible {
+  outline: 3px solid var(--product-focus);
+  outline-offset: 2px;
+}
+
+.key {
+  gap: 4px 16px;
+  margin: 0 0 0 auto;
+  padding: 0;
+  color: var(--product-muted);
+  font-size: 13px;
+  list-style: none;
+}
+
+.key li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.mark {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+}
+
+.mark.edge {
+  width: 18px;
+  height: 3px;
+  background: var(--demo-selected);
+  border-radius: 2px;
+}
+
+.mark.new {
+  background: var(--demo-new);
+  border: 2px solid var(--demo-new-stroke);
+}
+
+.mark.ghost {
+  border: 1.5px dashed var(--demo-ghost);
+}
+
+.panels {
+  display: grid;
+  flex: 1;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  min-height: 0;
+}
+
+section {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--demo-paper);
+  border: 1px solid var(--product-line);
+  border-radius: var(--product-radius);
+}
+
+h2,
+section p {
+  margin: 0;
+  padding: 0 12px;
+}
+
+h2 {
+  padding-top: 10px;
+  font-size: 15px;
+  line-height: 1.4;
+}
+
+section p {
+  color: var(--product-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.graph {
+  flex: 1;
+  min-height: 0;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (max-width: 599px) {
+  main {
+    height: auto;
+  }
+
+  .key {
+    margin-left: 0;
+  }
+
+  .panels {
+    flex: none;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .graph {
+    flex: none;
+    height: 290px;
+  }
+}

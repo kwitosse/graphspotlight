@@ -1,0 +1,114 @@
+[
+  {
+    "id": "typed-outline--turn-list-into-tree",
+    "file": "TypedOutline",
+    "task": "data",
+    "title": "Turn an indented list into a tree",
+    "description": "Type or paste an indented list and see it as a tree while you type.",
+    "search": "outline text to graph mind map hierarchy import tree createTreeLayout parse nested records"
+  },
+  {
+    "id": "align-cards--align-and-space",
+    "file": "AlignCards",
+    "task": "edit",
+    "title": "Align and space out nodes",
+    "description": "Align selected nodes and space them evenly, like in a design app.",
+    "search": "align distribute arrange figma toolbar planNodeArrangement multi select undo Knoten ausrichten verteilen"
+  },
+  {
+    "id": "floor-plan--resize-by-corner",
+    "file": "FloorPlan",
+    "task": "edit",
+    "title": "Resize boxes by dragging a corner",
+    "description": "Drag a corner to change a box. It snaps to a grid and keeps to your limits.",
+    "search": "resize handles rectangle snap grid floor plan createDiagramTools node size Größe ändern"
+  },
+  {
+    "id": "rename-pages--rename-by-double-click",
+    "file": "RenamePages",
+    "task": "edit",
+    "title": "Rename a node with a double click",
+    "description": "Edit a node label right on the graph. Enter saves and Escape cancels.",
+    "search": "inline edit label rename double click text field createDiagramTools F2 umbenennen"
+  },
+  {
+    "id": "patch-cables--connect-by-dragging",
+    "file": "PatchCables",
+    "task": "edit",
+    "title": "Connect nodes by dragging",
+    "description": "Drag from port to port to connect two nodes. Ports that do not fit refuse.",
+    "search": "create edge ports connect drag handle validation createEdgeEditing input output verbinden"
+  },
+  {
+    "id": "insert-step--drop-on-connection",
+    "file": "InsertStep",
+    "task": "edit",
+    "title": "Drop a node onto a connection",
+    "description": "Insert a step into a flow. The line splits and reconnects itself.",
+    "search": "split edge insert node palette drag and drop planEdgeSplit workflow editor"
+  },
+  {
+    "id": "duplicate-group--copy-and-paste",
+    "file": "DuplicateGroup",
+    "task": "edit",
+    "title": "Copy and paste part of a graph",
+    "description": "Duplicate selected nodes together with the connections between them.",
+    "search": "clipboard duplicate copy paste undo redo history copySubgraph planPasteSubgraph kopieren"
+  },
+  {
+    "id": "seating-plan--place-templates",
+    "file": "SeatingPlan",
+    "task": "edit",
+    "title": "Place ready-made groups with a click",
+    "description": "Choose a template and click to drop a whole group of nodes.",
+    "search": "template stamp insert subgraph snippet library planPasteSubgraph prepared nodes Vorlage"
+  },
+  {
+    "id": "fix-csv-rows--show-mistakes-in-the-row",
+    "file": "FixCsvRows",
+    "task": "data",
+    "title": "Show CSV mistakes next to the row",
+    "description": "See which row and column of an import is wrong and fix it on the spot.",
+    "search": "csv import error validation line column parseCsvGraph diagnostics missing node"
+  },
+  {
+    "id": "download-csv--download-what-you-see",
+    "file": "DownloadCsv",
+    "task": "data",
+    "title": "Download what you see as CSV",
+    "description": "Export the visible part of a graph as two tables for a spreadsheet.",
+    "search": "csv export excel spreadsheet table download serializeCsvGraph filter"
+  },
+  {
+    "id": "live-orders--follow-records",
+    "file": "LiveOrders",
+    "task": "data",
+    "title": "Keep the graph in step with your records",
+    "description": "Pass the latest records and keep every known node in its place.",
+    "search": "live data update records realtime preserve positions createRawGraphFromRecords reconcile refresh polling"
+  },
+  {
+    "id": "novel-characters--show-graphology",
+    "file": "NovelCharacters",
+    "task": "data",
+    "title": "Show a graph from Graphology",
+    "description": "Pass a Graphology graph on and keep editing it with its own methods.",
+    "search": "graphology adapter graphologyToRawGraph sigma convert import"
+  },
+  {
+    "id": "server-export--export-from-node",
+    "file": "ServerExport",
+    "task": "data",
+    "title": "Create graph images on a server",
+    "description": "Write PNG, SVG and PDF files from a Node.js script.",
+    "search": "node.js headless export server side render png svg pdf runGraphExportJob report batch cron"
+  },
+  {
+    "id": "two-pages--print-across-pages",
+    "file": "TwoPages",
+    "task": "data",
+    "title": "Print a wide graph on two pages",
+    "description": "Split a wide graph into two sheets with the same scale.",
+    "search": "print poster paper tile multiple pages svg export viewport drucken"
+  }
+]

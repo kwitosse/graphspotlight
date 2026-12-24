@@ -5,7 +5,9 @@ import source from './recipes/layout-stability?raw'
 
 export default {
   title: 'Layouts/Updates and preview',
-  id: 'layout-stability'
+  id: 'layout-stability',
+  // A detailed API check: open by direct link, not listed in the sidebar.
+  tags: ['!dev']
 }
 
 const choices = {

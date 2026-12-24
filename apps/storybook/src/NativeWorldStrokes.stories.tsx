@@ -5,7 +5,9 @@ import source from './recipes/native-world-strokes?raw'
 
 export default {
   title: 'Nodes and edges/Edge drawing',
-  id: 'native-world-strokes'
+  id: 'native-world-strokes',
+  // A detailed API check: open by direct link, not listed in the sidebar.
+  tags: ['!dev']
 }
 
 export const CompareRenderers = {

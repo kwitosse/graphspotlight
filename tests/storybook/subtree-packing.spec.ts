@@ -21,7 +21,7 @@ test('compares compact packing with the default on measured HTML cards', async (
   await expect(graph).toHaveAttribute('data-packing', 'compact')
   await expect(
     example.locator('[data-packing="compact"][aria-current="true"]')
-  ).toBeVisible()
+  ).toHaveCount(1)
   await expect(graph.getByText('Search index')).toBeVisible()
   await expect(graph.getByText('Delivery tracker')).toBeVisible()
   const cardBoxes = await cards.evaluateAll((elements) =>

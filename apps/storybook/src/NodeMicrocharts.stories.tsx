@@ -12,7 +12,9 @@ import source from './recipes/node-microcharts?raw'
 
 export default {
   id: 'node-microcharts',
-  title: 'Nodes and edges/Badges and charts'
+  title: 'Nodes and edges/Badges and charts',
+  // A detailed API check: open by direct link, not listed in the sidebar.
+  tags: ['!dev']
 }
 
 const modeNames = { ring: 'Segmented ring', bars: 'Bar profile' }

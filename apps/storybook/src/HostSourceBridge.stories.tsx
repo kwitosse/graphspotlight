@@ -5,7 +5,9 @@ import source from './recipes/host-source-bridge?raw'
 
 export default {
   title: 'Interaction and filtering/Selection and input',
-  id: 'host-source-bridge'
+  id: 'host-source-bridge',
+  // A detailed API check: open by direct link, not listed in the sidebar.
+  tags: ['!dev']
 }
 
 export const PublishLatestSource = {

@@ -4,8 +4,19 @@
   import type { RawGraph } from '@graphspotlight/core'
 
   const initial: RawGraph = {
-    nodes: [{ id: 'api', label: 'API' }, { id: 'worker', label: 'Worker' }],
-    edges: [{ id: 'calls', source: 'api', target: 'worker' }]
+    nodes: [
+      { id: 'api', label: 'API' },
+      { id: 'web', label: 'Web shop' },
+      { id: 'worker', label: 'Worker' },
+      { id: 'orders', label: 'Orders' },
+      { id: 'mail', label: 'Mail' }
+    ],
+    edges: [
+      { id: 'visits', source: 'web', target: 'api' },
+      { id: 'calls', source: 'api', target: 'worker' },
+      { id: 'reads', source: 'api', target: 'orders' },
+      { id: 'sends', source: 'worker', target: 'mail' }
+    ]
   }
   const expanded: RawGraph = {
     ...initial,
@@ -41,15 +52,16 @@
 </script>
 
 <h1>Svelte graph</h1>
-<button onclick={toggle}>{mounted ? 'Unmount graph' : 'Mount graph'}</button>
+<button data-embed-hide onclick={toggle}>{mounted ? 'Unmount graph' : 'Mount graph'}</button>
 <button onclick={() => update(expanded)}>Add queue</button>
-<button onclick={() => update(invalid)}>Submit duplicate node</button>
-<button onclick={() => update(initial)}>Restore graph</button>
-<label><input type="checkbox" bind:checked={hideQueue} /> Hide queue</label>
-<output aria-label="Selection">{selected}</output>
-<output aria-label="Opened node">{opened}</output>
-<output aria-label="Graph event">{graphEvent}</output>
-<output aria-label="Viewport zoom">{viewportZoom}</output>
+<span class="selection">Selected: {selected}</span>
+<button data-embed-hide onclick={() => update(invalid)}>Submit duplicate node</button>
+<button data-embed-hide onclick={() => update(initial)}>Restore graph</button>
+<label data-embed-hide><input type="checkbox" bind:checked={hideQueue} /> Hide queue</label>
+<output data-embed-hide aria-label="Selection">{selected}</output>
+<output data-embed-hide aria-label="Opened node">{opened}</output>
+<output data-embed-hide aria-label="Graph event">{graphEvent}</output>
+<output data-embed-hide aria-label="Viewport zoom">{viewportZoom}</output>
 {#if error}<p role="alert">{error}</p>{/if}
 <div class="graph">
   {#if mounted}
@@ -65,7 +77,3 @@
     />
   {/if}
 </div>
-
-<style>
-  .graph { width: min(100%, 48rem); height: 22rem; border: 1px solid; }
-</style>

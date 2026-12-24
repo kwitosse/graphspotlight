@@ -5,7 +5,9 @@ import source from './recipes/annotation-ledger?raw'
 
 export default {
   title: 'Nodes and edges/Annotations',
-  id: 'annotation-ledger'
+  id: 'annotation-ledger',
+  // A detailed API check: open by direct link, not listed in the sidebar.
+  tags: ['!dev']
 }
 
 export const EditAndInspect = {

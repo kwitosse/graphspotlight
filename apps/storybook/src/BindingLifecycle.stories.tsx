@@ -4,7 +4,9 @@ import source from './recipes/binding-lifecycle?raw'
 
 export default {
   title: 'Frameworks and performance/Binding lifecycle',
-  id: 'binding-lifecycle'
+  id: 'binding-lifecycle',
+  // A detailed API check: open by direct link, not listed in the sidebar.
+  tags: ['!dev']
 }
 
 export const CompareOwnership = {

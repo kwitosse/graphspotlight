@@ -7,7 +7,9 @@ import react from './recipes/prepared-placement-react?raw'
 
 export default {
   title: 'Editing, import and export/Clipboard and undo',
-  id: 'prepared-subgraph-placement'
+  id: 'prepared-subgraph-placement',
+  // A detailed API check: open by direct link, not listed in the sidebar.
+  tags: ['!dev']
 }
 
 export const PlaceRelayKit = {

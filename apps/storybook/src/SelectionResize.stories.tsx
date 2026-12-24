@@ -9,7 +9,9 @@ import source from './recipes/selection-resize?raw'
 
 export default {
   title: 'Editing, import and export/Move and resize',
-  id: 'selection-resize'
+  id: 'selection-resize',
+  // A detailed API check: open by direct link, not listed in the sidebar.
+  tags: ['!dev']
 }
 
 export const ScaleSelectedRectangles = {

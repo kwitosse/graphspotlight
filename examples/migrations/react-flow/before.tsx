@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react'
+import { useCallback } from 'react'
 import { createRoot } from 'react-dom/client'
 import dagre from '@dagrejs/dagre'
 import {
@@ -42,7 +42,8 @@ function App() {
     arrange(data.nodes, data.edges)
   )
   const [edges, setEdges, onEdgesChange] = useEdgesState(data.edges)
-  const [details, setDetails] = useState('Select a service.')
+  // Follows the mouse and the keyboard, unlike onNodeClick.
+  const selected = nodes.find((node) => node.selected)
 
   const addPayments = useCallback(() => {
     const nextEdges = [...edges, data.paymentsCall]
@@ -59,9 +60,6 @@ function App() {
           onNodesChange={onNodesChange}
           onEdgesChange={onEdgesChange}
           defaultEdgeOptions={defaultEdgeOptions}
-          onNodeClick={(_event, node) =>
-            setDetails(`${node.data.label}: ${node.data.status}`)
-          }
           nodesConnectable={false}
           fitView
         />
@@ -69,7 +67,11 @@ function App() {
       <button disabled={nodes.length > 6} onClick={addPayments}>
         Add Payments
       </button>
-      <p aria-live="polite">{details}</p>
+      <p aria-live="polite">
+        {selected
+          ? `${selected.data.label}: ${selected.data.status}`
+          : 'Select a service.'}
+      </p>
     </>
   )
 }

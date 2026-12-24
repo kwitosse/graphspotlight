@@ -2,7 +2,8 @@ import {
   createGraphEngine,
   createGroupBackgroundLayer
 } from '@graphspotlight/engine'
-import { CanvasGraphRenderer, createViewport } from '@graphspotlight/renderer'
+import { createViewport } from '@graphspotlight/renderer'
+import { DemoShellRenderer } from '../../../shared/demo-shell.js'
 import {
   createGroupScopeController,
   type GroupScopeState
@@ -20,12 +21,15 @@ import {
   describeBoundaryEdge
 } from '../../../shared/group-scope-demo.js'
 import '../../../shared/group-scope.css'
+import '../../../shared/plain-frame.css'
 
 const el = <T extends HTMLElement = HTMLElement>(id: string) =>
   document.getElementById(id) as T
 const surface = el('graph')
 const status = el('status')
-const renderer = new CanvasGraphRenderer<ScopeService, unknown>()
+const renderer = new DemoShellRenderer<ScopeService, unknown>({
+  labels: { minZoom: 0.2 }
+})
 const engine = createGraphEngine<ScopeService, unknown>({
   graph: groupScopeGraph(),
   renderer,
@@ -36,21 +40,27 @@ const engine = createGraphEngine<ScopeService, unknown>({
     height: surface.clientHeight
   })
 })
-renderer.addLayer(
-  createGroupBackgroundLayer({ snapshot: () => engine.viewSnapshot() })
-)
+// The Storybook frame opens with every team closed and without group boxes.
+const embedded = document.documentElement.dataset.storybookEmbed !== undefined
+if (!embedded)
+  renderer.addLayer(
+    createGroupBackgroundLayer({ snapshot: () => engine.viewSnapshot() })
+  )
 engine.mount(surface)
 engine.setViewGroups({
   groups: groupScopeGroups,
-  collapsedGroupIds: ['platform', 'storefront']
+  collapsedGroupIds: embedded
+    ? ['payments', 'identity', 'data', 'storefront', 'operations']
+    : ['platform', 'storefront']
 })
+const margin = surface.clientWidth < 500 ? 45 : 80
 const bounds = engine.store.getBounds()
 if (bounds)
   engine.zoomToRectangle({
-    minX: bounds.minX - 80,
-    minY: bounds.minY - 80,
-    maxX: bounds.maxX + 80,
-    maxY: bounds.maxY + 80
+    minX: bounds.minX - margin,
+    minY: bounds.minY - margin,
+    maxX: bounds.maxX + margin,
+    maxY: bounds.maxY + margin
   })
 const scope = createGroupScopeController(engine, {
   groups: groupScopeGroups,

@@ -13,20 +13,29 @@ const explanation =
 const results = document.querySelector<HTMLTableSectionElement>('#results')!
 
 const metrics = {
-  degree:
-    'Market has the most links. Degree counts incoming and outgoing incidences, including parallel links.',
+  degree: 'Market has the most links, counting both directions.',
   pageRank:
-    'Depot receives links from prominent places. PageRank follows individual links and redistributes visits from dead ends.',
+    'Depot is linked from other important places, so visitors end up there most often.',
   betweenness:
-    'Transfer lies on the most shortest routes between other places, including routes between the two districts.',
+    'Transfer lies on most of the shortest routes, because it joins the two districts.',
   harmonicReachability:
-    'Short routes to both districts and a direct link to Terminal put Park first. Terminal has no outgoing route, so its harmonic reachability is zero.'
+    'Park gets to all other places in the fewest steps. No route leads out of Terminal.'
 } as const
 type Metric = keyof typeof metrics
 const format = new Intl.NumberFormat('en', { maximumFractionDigits: 3 })
 
+// Phones are tall, so the same map runs from top to bottom there.
+const tall = window.innerWidth < 700
 const engine = createGraphEngine({
-  graph: districtRoutes,
+  graph: tall
+    ? {
+        ...districtRoutes,
+        nodes: districtRoutes.nodes.map(({ position: { x, y }, ...node }) => ({
+          ...node,
+          position: { x: 280 - y * 1.25, y: x }
+        }))
+      }
+    : districtRoutes,
   renderer: new DemoShellRenderer({ labels: { minZoom: 0 } }),
   theme: {
     node: { radius: 13, fill: '#cddbe6', stroke: '#475569', strokeWidth: 2 },
@@ -38,7 +47,10 @@ engine.mount(graph)
 const stopFit = observeDemoFit(
   graph,
   engine,
-  () => ({ minX: 80, minY: 32, maxX: 840, maxY: 280 }),
+  () =>
+    tall
+      ? { minX: -75, minY: 80, maxX: 245, maxY: 850 }
+      : { minX: 80, minY: 32, maxX: 840, maxY: 280 },
   { padding: 12, extent: 'rendered' }
 )
 
@@ -100,10 +112,20 @@ function displayResults(): void {
     ],
     nodes: [
       {
+        // The higher the score, the larger the place.
+        id: 'score',
+        appearance: (node) => {
+          const score =
+            comparison.rows.find(({ name }) => name === node.id)?.[selected] ??
+            0
+          return { node: { radius: best ? 11 + (11 * score) / best : 13 } }
+        }
+      },
+      {
         id: 'leader',
         when: (node) => leaders.has(String(node.id)),
         appearance: {
-          node: { radius: 17, fill: '#f5bf59', stroke: '#854d0e' }
+          node: { fill: '#f5bf59', stroke: '#854d0e' }
         }
       }
     ]

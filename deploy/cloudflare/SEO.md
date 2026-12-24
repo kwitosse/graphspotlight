@@ -44,8 +44,8 @@ claims about performance, feature parity, production support or npm availability
 | Find a supported API or install path | GraphSpotlight TypeScript API, GraphSpotlight npm or alpha status                                                                         | `/docs/api/reference/` or `/docs/project-status` → task-based docs or source setup  |
 
 These are intent hypotheses grounded in the available workflows. The public
-registry check on December 23 returned `0.1.0-alpha.1` under the `alpha` tag
-for all 23 packages. Install commands name `@alpha`. Recheck registry availability before approving launch.
+registry check on December 23 returned `0.1.0-alpha.2` under the `latest` tag
+for all 23 packages. Install commands name no tag. Recheck registry availability before approving launch.
 
 ## Crawl policy
 
@@ -60,12 +60,16 @@ checked output. Build-site sitemap output stays in the development artifact.
 
 In launch mode the `PAGES` set in [site_seo.py](site_seo.py) defines both
 the exact sitemap entries and the only HTML paths exempt from the default
-noindex policy. It lists Home, Gallery, and the public guides, concepts,
-starters, comparisons, migration guides and API hubs of the docs. Each page
-brings its own title and description from its source, for docs pages from the
-frontmatter. The export stops if one is missing, repeated or the site-wide
-default. Home also carries `WebSite` structured data and docs pages a
-breadcrumb. All listed URLs resolve
+noindex policy. It lists Home, Gallery, the blog, the playground, the npm
+explorer, the roadmap, and the public guides, concepts, starters, comparisons,
+migration guides and API hubs of the docs. Each page brings its own title and
+description from its source: docs pages from the frontmatter, posts from the
+blog build. `OVERRIDES` holds the reviewed copy for the few pages whose source
+has none, such as the playground and the npm explorer. The export stops if a
+title or description is missing, a description is repeated or it is the
+site-wide default. It also stops at a blog post or migration guide that the set
+does not name. Posts keep their own share card. Home also carries `WebSite`
+structured data and docs pages a breadcrumb. All listed URLs resolve
 directly without queries or fragments. Storybook, embeds, standalone demos,
 individual generated API symbols, other docs and errors keep noindex. The
 robots file leaves the public artifact crawlable so crawlers can read those
@@ -73,8 +77,11 @@ directives. Source downloads, research, evidence and unpublished files stay
 outside the export.
 
 Held pages carry a noindex tag of their own. The launch headers repeat it for
-folders that never hold a search page, because Cloudflare reads at most 100
-header rules and a rule for each approved page would exceed that.
+whole folders of previews and embeds, including `/blog/demos/`. A rule for each
+approved page would exceed the 100 header rules that Cloudflare reads. Only an
+approved page inside such a folder, currently the npm explorer, gets exact rules
+that lift the header again. A missing page elsewhere returns 404 without the
+header, and the error page keeps its noindex tag.
 
 Preview keeps private, no-store caching. In launch mode browsers may store
 pages but ask before they reuse them, and get a short 304 answer when nothing
@@ -129,7 +136,10 @@ corrects a few of them without renaming them.
    sitemap again. If pages already entered a search index, de-indexing has its
    own approval and recrawl timeline.
 
-## Readiness verification
+## First readiness verification
+
+These numbers belong to the first launch export. The release PR records the
+current ones.
 
 The checked-export unit suite ran 28 tests with
 `python -B -m unittest discover -s deploy/cloudflare -q`. For the HTTP check,

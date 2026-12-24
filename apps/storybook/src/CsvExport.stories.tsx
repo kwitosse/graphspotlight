@@ -5,7 +5,9 @@ import source from './recipes/csv-export?raw'
 
 export default {
   title: 'Editing, import and export/CSV',
-  id: 'csv-export'
+  id: 'csv-export',
+  // A detailed API check: open by direct link, not listed in the sidebar.
+  tags: ['!dev']
 }
 
 export const ExportTables = {

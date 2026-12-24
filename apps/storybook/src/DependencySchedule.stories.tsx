@@ -6,7 +6,9 @@ import windowSource from '../.generated/temporal-window.ts?raw'
 
 export default {
   title: 'Analysis/Scheduling and decisions',
-  id: 'dependency-schedule'
+  id: 'dependency-schedule',
+  // A detailed API check: open by direct link, not listed in the sidebar.
+  tags: ['!dev']
 }
 
 export const EditReviewInput = {

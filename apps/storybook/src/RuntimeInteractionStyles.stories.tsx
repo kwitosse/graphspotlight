@@ -5,7 +5,9 @@ import { mountRuntimeInteractionStyles } from './recipes/runtime-interaction-sty
 
 export default {
   title: 'Interaction and filtering/Selection and input',
-  id: 'runtime-interaction-styles'
+  id: 'runtime-interaction-styles',
+  // A detailed API check: open by direct link, not listed in the sidebar.
+  tags: ['!dev']
 }
 
 export const SwitchPalette = {

@@ -25,9 +25,17 @@ declare global {
 const initial: RawGraph = {
   nodes: [
     { id: 'api', label: 'API' },
-    { id: 'worker', label: 'Worker' }
+    { id: 'web', label: 'Web shop' },
+    { id: 'worker', label: 'Worker' },
+    { id: 'orders', label: 'Orders' },
+    { id: 'mail', label: 'Mail' }
   ],
-  edges: [{ id: 'calls', source: 'api', target: 'worker' }]
+  edges: [
+    { id: 'visits', source: 'web', target: 'api' },
+    { id: 'calls', source: 'api', target: 'worker' },
+    { id: 'reads', source: 'api', target: 'orders' },
+    { id: 'sends', source: 'worker', target: 'mail' }
+  ]
 }
 
 const styleRules: ReturnType<GraphComponent['styleRules']> = {
@@ -39,15 +47,21 @@ const styleRules: ReturnType<GraphComponent['styleRules']> = {
     }
   ]
 }
-// Edges end at the top of a node instead of at the nearest point.
+// Edges stop a little before the node they point to.
 const edgeAnchors: ReturnType<GraphComponent['edgeAnchors']> = ({
+  source,
   target
-}) => ({
-  target: {
-    x: target.position.x,
-    y: target.position.y - target.size.height / 2
+}) => {
+  const x = source.position.x - target.position.x
+  const y = source.position.y - target.position.y
+  const gap = (target.size.height / 2 + 4) / (Math.hypot(x, y) || 1)
+  return {
+    target: {
+      x: target.position.x + x * gap,
+      y: target.position.y + y * gap
+    }
   }
-})
+}
 const hideQueue: ReturnType<GraphComponent['viewFilters']> = [
   { id: 'queue', kind: 'node-filter', predicate: ({ id }) => id !== 'queue' }
 ]
@@ -57,28 +71,41 @@ const hideQueue: ReturnType<GraphComponent['viewFilters']> = [
   standalone: true,
   template: `
     <h1>Angular graph</h1>
-    <button (click)="toggle()">
+    <button data-embed-hide (click)="toggle()">
       {{ mounted() ? 'Unmount graph' : 'Mount graph' }}
     </button>
     <button (click)="expand()">Add queue</button>
-    <button (click)="toggleQueue()">Hide or show queue</button>
-    <button (click)="inspect()">Inspect bound inputs</button>
-    <button (click)="inspectOwnership()">Inspect Angular ownership</button>
-    <button (click)="tryInvalidGraph()">Reject an invalid graph</button>
-    <output aria-label="Binding readiness">{{
+    <span class="selection">Selected: {{ selected() }}</span>
+    <button data-embed-hide (click)="toggleQueue()">Hide or show queue</button>
+    <button data-embed-hide (click)="inspect()">Inspect bound inputs</button>
+    <button data-embed-hide (click)="inspectOwnership()">
+      Inspect Angular ownership
+    </button>
+    <button data-embed-hide (click)="tryInvalidGraph()">
+      Reject an invalid graph
+    </button>
+    <output data-embed-hide aria-label="Binding readiness">{{
       initialized() ? 'Ready' : 'Waiting for mount'
     }}</output>
-    <output aria-label="Bound inputs">{{ inputSummary() }}</output>
-    <output aria-label="Angular ownership">{{ ownership() }}</output>
-    <output aria-label="Opened node">{{ opened() }}</output>
-    <output aria-label="Graph event">{{ graphEventType() }}</output>
-    <output aria-label="Viewport zoom">{{ zoom() }}</output>
-    <output aria-label="Disposed layout count">{{ disposedLayouts() }}</output>
-    <output aria-label="Selection">{{ selected() }}</output>
+    <output data-embed-hide aria-label="Bound inputs">{{
+      inputSummary()
+    }}</output>
+    <output data-embed-hide aria-label="Angular ownership">{{
+      ownership()
+    }}</output>
+    <output data-embed-hide aria-label="Opened node">{{ opened() }}</output>
+    <output data-embed-hide aria-label="Graph event">{{
+      graphEventType()
+    }}</output>
+    <output data-embed-hide aria-label="Viewport zoom">{{ zoom() }}</output>
+    <output data-embed-hide aria-label="Disposed layout count">{{
+      disposedLayouts()
+    }}</output>
+    <output data-embed-hide aria-label="Selection">{{ selected() }}</output>
     @if (error()) {
       <p role="alert">{{ error() }}</p>
     }
-    <div style="width: min(100%, 48rem); height: 22rem; border: 1px solid;">
+    <div class="graph">
       <ng-container #surface></ng-container>
     </div>
   `
@@ -101,7 +128,10 @@ class Example {
   readonly createLayout: NonNullable<
     ReturnType<GraphComponent['createLayout']>
   > = () => {
-    const layout = createBrowserWorkerForceLayout({ iterations: 12 })
+    const layout = createBrowserWorkerForceLayout({
+      iterations: 200,
+      spacing: 'labels'
+    })
     return {
       name: layout.name,
       capabilities: layout.capabilities,

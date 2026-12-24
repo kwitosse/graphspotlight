@@ -7,7 +7,7 @@
       "title": "Show link utilization",
       "section": "vanilla",
       "task": "layout-styling",
-      "description": "Draw links as pipes whose fill shows used capacity, change the load and export a PNG.",
+      "description": "Draw each link as a pipe. Its fill shows at a glance how much of the capacity is in use.",
       "features": [
         "canvas-renderer",
         "graph-input",
@@ -41,7 +41,7 @@
       "title": "Use SVG icons as nodes",
       "section": "vanilla",
       "task": "layout-styling",
-      "description": "Show routers and switches as SVG symbols and select one to inspect its role.",
+      "description": "Draw each device with its own SVG symbol and keep it sharp at every zoom.",
       "features": [
         "canvas-renderer",
         "graph-input",
@@ -114,7 +114,7 @@
       "title": "Show a network on a map",
       "section": "vanilla",
       "task": "explore",
-      "description": "Switch between a MapLibre map and a topology view of the same services.",
+      "description": "Place a network on a MapLibre map, or view the same links as a plain diagram.",
       "features": ["geo-maplibre", "selection", "saved-views", "graph-input"],
       "path": "examples/geo-maplibre/vanilla",
       "sourcePath": "examples/geo-maplibre/vanilla/src/main.ts",
@@ -246,7 +246,7 @@
       "title": "Step inside a group",
       "section": "vanilla",
       "task": "explore",
-      "description": "Open a group as its own view and return to the previous camera position.",
+      "description": "Open a group as its own view, then return to where you were.",
       "features": [
         "expand-collapse",
         "composable-filters",
@@ -488,7 +488,7 @@
       "title": "Pack subtrees tightly",
       "section": "vanilla",
       "task": "layout-styling",
-      "description": "Compare two tree packing modes and the area each one needs.",
+      "description": "Let neighboring branches share free space, so a wide tree needs less room.",
       "features": [
         "subtree-packing",
         "tree-layout",
@@ -559,7 +559,7 @@
       "title": "Group services into lanes",
       "section": "vanilla",
       "task": "layout-styling",
-      "description": "Place services in team lanes and list the teams affected by a failure.",
+      "description": "See which team owns which service and who is affected when one of them fails.",
       "features": [
         "canvas-renderer",
         "constrained-dag-layout",
@@ -667,7 +667,7 @@
       "title": "Find a failing dependency in your traces",
       "section": "react",
       "task": "explore",
-      "description": "Turn OpenTelemetry traces into a service map with errors, latency and load, and replay a failed request.",
+      "description": "Turn OpenTelemetry traces into a service map that shows where errors start.",
       "features": [
         "react-wrapper",
         "canvas-renderer",
@@ -701,6 +701,47 @@
         {
           "label": "Canvas renderer",
           "path": "/docs/api/reference/modules/_graphspotlight_renderer.html"
+        }
+      ]
+    },
+    {
+      "id": "react-npm-explorer",
+      "title": "See what an npm package brings along",
+      "section": "react",
+      "task": "explore",
+      "description": "Search for any npm package and see every package it installs, why each one is there and what it adds.",
+      "features": [
+        "react-wrapper",
+        "canvas-renderer",
+        "directed-graph",
+        "selection",
+        "style-rules",
+        "image-export",
+        "fit-to-view",
+        "theme"
+      ],
+      "path": "examples/react/npm-explorer",
+      "sourcePath": "examples/react/npm-explorer/src/package-graph.tsx",
+      "previewPath": "../react/npm-explorer/index.html",
+      "buildScript": "examples:build:react-npm-explorer",
+      "qa": {
+        "canvas": true,
+        "interaction": true
+      },
+      "guidePath": "/docs/guides/npm-explorer.html",
+      "prompt": "Search for a package you use, then click a circle to see why it is installed.",
+      "dataContext": {
+        "kind": "sample-or-local-input",
+        "description": "Starts with a saved tree of create-react-app. A search reads the public npm registry directly from your browser."
+      },
+      "apiLinks": [
+        {
+          "label": "React API",
+          "path": "/docs/api/reference/modules/_graphspotlight_react.html"
+        },
+        {
+          "label": "Layouts",
+          "path": "/docs/api/reference/modules/_graphspotlight_layouts.html"
         }
       ]
     },
@@ -923,10 +964,10 @@
     },
     {
       "id": "vanilla-data-roundtrip",
-      "title": "Save and reload a graph as JSON",
+      "title": "Read and write a graph as JSON",
       "section": "vanilla",
       "task": "edit",
-      "description": "Serialize the graph, edit the JSON and load it again while keeping known positions.",
+      "description": "Drag a node and the text follows. Edit the text and the graph follows.",
       "features": [
         "graph-input",
         "business-data-builder",
@@ -958,10 +999,10 @@
     },
     {
       "id": "vanilla-force-layout",
-      "title": "Run a force layout",
+      "title": "Drag nodes in a live force layout",
       "section": "vanilla",
       "task": "layout-styling",
-      "description": "Run, pause and commit a live simulation, drag nodes and compare link strengths.",
+      "description": "Move one service and its neighbors follow, as if every line were a spring.",
       "features": [
         "force-layout",
         "fit-to-view",
@@ -997,7 +1038,7 @@
       "title": "Arrange nodes in a grid",
       "section": "vanilla",
       "task": "layout-styling",
-      "description": "Place a release pipeline in rows and columns without overlapping nodes.",
+      "description": "Give every step a fixed row and column, so three release pipelines are easy to compare.",
       "features": ["grid-layout", "no-overlap", "fit-to-view"],
       "path": "examples/vanilla/grid-layout",
       "sourcePath": "examples/vanilla/grid-layout/src/main.ts",
@@ -1187,7 +1228,7 @@
       "title": "Filter a network by time",
       "section": "vanilla",
       "task": "explore",
-      "description": "Move a timeline to see which sites and connections existed at a given moment.",
+      "description": "Move a slider to see which sites and connections existed on any date.",
       "features": [
         "canvas-renderer",
         "graph-input",
@@ -1226,7 +1267,7 @@
       "title": "Cluster nodes by category",
       "section": "vanilla",
       "task": "large-graphs",
-      "description": "Collapse services by domain and combine the edges between clusters.",
+      "description": "Fold services into one node per area and count the links between areas.",
       "features": [
         "clustering",
         "derived-graph",
@@ -1260,7 +1301,7 @@
       "title": "Expand and collapse groups",
       "section": "vanilla",
       "task": "explore",
-      "description": "Open a group node into its services and see which edges belong to each one.",
+      "description": "Open a group node into its services and watch its edges reconnect.",
       "features": [
         "expand-collapse",
         "derived-graph",
@@ -1294,7 +1335,7 @@
       "title": "Export PNG and SVG",
       "section": "vanilla",
       "task": "edit",
-      "description": "Export the viewport, a selection or the whole graph, with an optional title and legend.",
+      "description": "Turn the graph into a PNG or SVG file, with a title and a legend if you like.",
       "features": [
         "image-export",
         "canvas-renderer",
@@ -1352,10 +1393,10 @@
     },
     {
       "id": "vanilla-edge-editing",
-      "title": "Edit connections and ports",
+      "title": "Move a connection to another port",
       "section": "vanilla",
       "task": "edit",
-      "description": "Add, connect, move and resize network devices, with undo and redo.",
+      "description": "Rewire a network by dragging the end of a connection from one device to another.",
       "features": [
         "canvas-renderer",
         "graph-input",
@@ -1497,7 +1538,7 @@
       "title": "Sync selection with Vue",
       "section": "vue",
       "task": "first-graph",
-      "description": "Bind the selection with v-model, update the graph and mount it again.",
+      "description": "Bind the selection with v-model. Your page and the graph always agree.",
       "features": [
         "vue-wrapper",
         "callbacks",
@@ -1570,7 +1611,7 @@
       "title": "Explore service dependencies",
       "section": "react",
       "task": "explore",
-      "description": "Search services, trace paths and switch layouts in a complete React app.",
+      "description": "Search for a service and trace the path from one service to another.",
       "features": [
         "react-wrapper",
         "force-layout",
@@ -1610,7 +1651,7 @@
       "title": "Create your first graph",
       "section": "vanilla",
       "task": "first-graph",
-      "description": "Draw three services, select a connection and add a fourth service at runtime.",
+      "description": "Start with three nodes in plain TypeScript, then add one while the graph is on screen.",
       "features": [
         "graph-input",
         "canvas-renderer",
@@ -1644,7 +1685,7 @@
       "title": "Turn records into a graph",
       "section": "vanilla",
       "task": "first-graph",
-      "description": "Edit service records as JSON and reload them as nodes and edges.",
+      "description": "Your own JSON records become nodes and connections.",
       "features": [
         "graph-input",
         "canvas-renderer",
@@ -1678,7 +1719,7 @@
       "title": "Create your first graph in React",
       "section": "react",
       "task": "first-graph",
-      "description": "Render the starter graph with the Graph component and add a service through React state.",
+      "description": "Pass nodes and edges to one component. Change the data and the graph follows.",
       "features": [
         "graph-input",
         "canvas-renderer",
@@ -1778,10 +1819,10 @@
     },
     {
       "id": "vanilla-elk-layout",
-      "title": "Lay out a pipeline with ELK",
+      "title": "Route edges around nodes with ELK",
       "section": "vanilla",
       "task": "layout-styling",
-      "description": "Compare ELK, hierarchical and radial layouts, including routed edges between card borders.",
+      "description": "Every line runs in clean right angles and never crosses a node.",
       "features": [
         "canvas-renderer",
         "hierarchical-layout",
@@ -1849,10 +1890,10 @@
     },
     {
       "id": "vanilla-centrality-comparison",
-      "title": "Compare centrality measures",
+      "title": "Find the most important nodes",
       "section": "vanilla",
       "task": "explore",
-      "description": "Rank places by four centrality measures and limit how much work each may do.",
+      "description": "Rank places by links, influence, position on routes or reach. The larger the node, the higher its score.",
       "features": ["bounded-centrality", "canvas-renderer"],
       "path": "examples/vanilla/centrality-comparison",
       "sourcePath": "examples/vanilla/centrality-comparison/src/recipe.ts",
@@ -1947,7 +1988,7 @@
       "title": "Turn your own data into a graph",
       "section": "react",
       "task": "edit",
-      "description": "Paste text, CSV, JSON or a Mermaid flowchart, adjust the look, copy the code and share the result as a link.",
+      "description": "Type or paste text, CSV, JSON or Mermaid and see the graph grow.",
       "features": [
         "react-wrapper",
         "canvas-renderer",
@@ -1981,10 +2022,10 @@
     },
     {
       "id": "vanilla-csv-import",
-      "title": "Import your own data",
+      "title": "Import CSV tables",
       "section": "vanilla",
       "task": "edit",
-      "description": "Load CSV, TSV or JSON in the browser, map the columns and copy the matching code.",
+      "description": "One table lists the nodes, the other one connects them. The import runs in the browser.",
       "features": ["csv-import", "canvas-renderer", "directed-graph"],
       "path": "examples/vanilla/csv-import",
       "sourcePath": "examples/vanilla/csv-import/src/main.ts",
@@ -2012,7 +2053,7 @@
       "title": "Import and export GraphML",
       "section": "vanilla",
       "task": "edit",
-      "description": "Validate a GraphML file, load it and export the graph with its typed attributes.",
+      "description": "Open a GraphML file from another tool, change it and download it again.",
       "features": [
         "canvas-renderer",
         "graph-input",
@@ -2046,7 +2087,7 @@
       "title": "Import and export GEXF",
       "section": "vanilla",
       "task": "edit",
-      "description": "Validate a GEXF file, load it and export the graph with its parallel edges.",
+      "description": "Open a GEXF file from Gephi, change it and download it again.",
       "features": [
         "canvas-renderer",
         "graph-input",
@@ -2263,7 +2304,7 @@
       "title": "Share a guided walkthrough",
       "section": "vanilla",
       "task": "explore",
-      "description": "Replay saved views with notes step by step and check them against newer data.",
+      "description": "Lead readers through a graph step by step, with saved views and notes.",
       "features": [
         "canvas-renderer",
         "saved-views",
@@ -2299,7 +2340,7 @@
       "title": "View a network in 3D",
       "section": "vanilla",
       "task": "large-graphs",
-      "description": "Show data-center devices at their physical heights and find what loses its uplink.",
+      "description": "See where each device stands in a data center and what depends on it.",
       "features": [
         "spatial-scene",
         "click-selection",

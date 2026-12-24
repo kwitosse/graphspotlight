@@ -14,7 +14,7 @@ class CompactTests(unittest.TestCase):
     def setUp(self):
         self.required = {name: b"" for name in prepare.REQUIRED | compact.REQUIRED}
         self.showcase = b"MIT license" + compact.HOME_INSTALL + page([
-            compact.IDEAS, compact.REPOSITORY, *compact.ONLINE_STARTERS.values(),
+            compact.IDEAS, compact.REPOSITORY, *compact.STARTERS,
             "/docs/project-status.html", "/docs/concepts/how-it-works.html",
             "/docs/compare/yfiles.html", "/docs/compare/ogma.html",
             *(href for route, path, guide in compact.CARDS
@@ -63,11 +63,37 @@ class CompactTests(unittest.TestCase):
 
     def test_exempt_only_literal_links_on_two_pages(self):
         for name in compact.SHOWCASES:
-            self.assertIsNone(FORBIDDEN.search(compact.checked_html(name, self.showcase)))
-            retained = compact.checked_html(name, self.showcase + b"<script>kwitosse</script>")
+            self.assertIsNone(FORBIDDEN.search(
+                compact.mask_reviewed(name, compact.checked_html(name, self.showcase))))
+            retained = compact.mask_reviewed(
+                name, compact.checked_html(name, self.showcase + b"<script>kwitosse</script>"))
             self.assertIsNotNone(FORBIDDEN.search(retained))
         with self.assertRaises(ValueError):
             compact.checked_html(compact.GUIDE, self.showcase)
+
+    def test_mask_covers_only_reviewed_links_on_their_page(self):
+        link = f'<a href="{compact.IDEAS}">Ideas</a>'.encode()
+        self.assertIsNone(FORBIDDEN.search(compact.mask_reviewed(compact.CONTRIBUTING, link)))
+        self.assertIsNotNone(FORBIDDEN.search(compact.mask_reviewed(compact.GUIDE, link)))
+        for changed in (link.replace(b"/ideas", b"/ideas/new"), link + b"kwitosse"):
+            self.assertIsNotNone(FORBIDDEN.search(compact.mask_reviewed(compact.CONTRIBUTING, changed)))
+
+    def test_mask_covers_only_commands_for_published_packages(self):
+        for command in (b"npm install @graphspotlight/react @graphspotlight/renderer-webgl</code>",
+                        b"npm install --save-exact @graphspotlight/core\n</code>",
+                        b"npm install @graphspotlight/core \\\n  @graphspotlight/engine</code>"):
+            self.assertEqual(compact.mask_reviewed("docs/any.html", command).strip(), b"</code>")
+        for command in (b"npm install @graphspotlight/unknown</code>", b"npm install @graphspotlight/reactive</code>",
+                        b"npm install @graphspotlight/core@latest</code>",
+                        b"npm install @graphspotlight/core other-package</code>",
+                        b"npm install @graphspotlight/core\n@graphspotlight/unknown</code>",
+                        b"npm install @graphspotlight/core\n@graphspotlight/engine@0.0.1</code>",
+                        b"npm install @graphspotlight/core\nother-package</code>"):
+            self.assertIsNotNone(FORBIDDEN.search(compact.mask_reviewed("docs/any.html", command)))
+
+    def test_commands_stay_held_before_the_npm_alpha(self):
+        command = b"npm install @graphspotlight/core</code>"
+        self.assertIsNotNone(FORBIDDEN.search(compact.mask_reviewed("docs/any.html", command, False)))
 
     def test_reject_source_substitutions_and_missing_demos(self):
         source = next(iter(compact.SOURCES)).encode()
@@ -86,11 +112,20 @@ class CompactTests(unittest.TestCase):
     def test_feature_ideas_link_is_exact(self):
         ideas = compact.IDEAS.encode()
         gallery = page([compact.IDEAS, compact.REPOSITORY])
-        self.assertIsNone(FORBIDDEN.search(compact.checked_html(compact.EXAMPLES, gallery)))
+        self.assertIsNone(FORBIDDEN.search(compact.mask_reviewed(
+            compact.EXAMPLES, compact.checked_html(compact.EXAMPLES, gallery))))
         for replacement in (b"/docs/", ideas + b"/more", ideas.replace(b"kwitosse", b"example")):
             for name, data in (("index.html", self.showcase), (compact.EXAMPLES, gallery)):
                 with self.subTest(name=name), self.assertRaises(ValueError):
                     compact.checked_html(name, data.replace(ideas, replacement))
+
+    def test_repository_links_appear_once(self):
+        for name in (compact.GETTING_STARTED, compact.INSTALL, compact.EXAMPLES):
+            links = compact.EXTERNAL[name]
+            compact.checked_html(name, page(links))
+            for link in compact.REPOSITORY_LINKS[name]:
+                with self.subTest(name=name, link=link), self.assertRaisesRegex(ValueError, "Duplicate"):
+                    compact.checked_html(name, page([*links, link]))
 
     def test_home_install_command_is_exact(self):
         command = compact.HOME_INSTALL
@@ -111,7 +146,6 @@ class CompactTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 compact.checked_html(compact.STATUS, data)
 
-
     def test_public_alpha_status_uses_a_reviewed_projection(self):
         source = (Path(__file__).resolve().parents[2] / "docs/project-status.md").read_bytes()
         projected = compact.public_status(source)
@@ -126,7 +160,7 @@ class CompactTests(unittest.TestCase):
         self.assertTrue(compact.check_registry_status(compact.ALPHA_GETTING_STARTED))
         with self.assertRaises(ValueError):
             compact.check_registry_status(compact.ALPHA_GETTING_STARTED + old_onboarding)
-        alpha_status = compact.ALPHA_STATUS + b" <code>0.1.0-alpha.1</code>."
+        alpha_status = compact.ALPHA_STATUS + b" <code>0.1.0-alpha.2</code>."
         alpha_page = alpha_status + page([compact.INSTALL_ANCHOR])
         compact.checked_html(compact.STATUS, alpha_page, True)
         with self.assertRaises(ValueError):
@@ -151,16 +185,18 @@ class CompactTests(unittest.TestCase):
         for selector in (b"", b"@" + compact.ALPHA_VERSION):
             vanilla = compact.install_block("vanilla", selector)
             react = compact.install_block("react", selector)
-            approved = vanilla + react + page(sorted(compact.INSTALL_REPOSITORY_LINKS))
-            scan_markers(guide, compact.checked_install_text(guide, approved), alpha=True)
-            with self.assertRaises(ValueError):
-                scan_markers("docs/unreviewed.html", approved, alpha=True)
+            approved = vanilla + react + page(sorted(compact.REPOSITORY_LINKS[guide]))
+            scan_markers(guide, compact.mask_reviewed(guide, compact.checked_install_text(guide, approved)), alpha=True)
+            if selector:
+                with self.assertRaises(ValueError):
+                    scan_markers("docs/unreviewed.html", approved, alpha=True)
             with self.assertRaises(ValueError):
                 compact.checked_install_text(guide, approved + react)
             with self.assertRaises(ValueError):
                 compact.checked_install_text(guide, approved.replace(b"renderer" + selector, b"renderer@latest"))
-            with self.assertRaises(ValueError):
-                scan_markers(guide, compact.checked_install_text(guide, approved + b" /workspace/scratch/x"), alpha=True)
+            changed = compact.checked_install_text(guide, approved + b" /workspace/scratch/x")
+            with self.assertRaisesRegex(ValueError, "Held marker"):
+                scan_markers(guide, compact.mask_reviewed(guide, changed), alpha=True)
         for held in (b"npm install @graphspotlight/core", b"npm i -E @graphspotlight/core@latest",
                      b"<span>npm</span> <span>install</span> @graphspotlight/core",
                      rb"npm\x20install \u0040graphspotlight/core",

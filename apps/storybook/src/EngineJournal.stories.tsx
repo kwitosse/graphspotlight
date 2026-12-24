@@ -5,7 +5,9 @@ import source from './recipes/engine-journal?raw'
 
 export default {
   title: 'API reference/Diagnostics',
-  id: 'engine-journal'
+  id: 'engine-journal',
+  // A detailed API check: open by direct link, not listed in the sidebar.
+  tags: ['!dev']
 }
 
 export const InspectLifecycle = {

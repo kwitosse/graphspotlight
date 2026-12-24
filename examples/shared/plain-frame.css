@@ -1,0 +1,65 @@
+/*
+ * Inside the Storybook frame: one toolbar row, then the graph over the full
+ * width, then one status line. No cards, no shadows and no scrolling.
+ * Mark the parts with frame-page, frame-toolbar, frame-graph and frame-status.
+ */
+:root[data-storybook-embed] body {
+  margin: 0;
+  background: var(--product-surface);
+}
+:root[data-storybook-embed] main.frame-page {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  width: auto;
+  max-width: none;
+  height: 100vh;
+  margin: 0;
+  padding: 0;
+}
+:root[data-storybook-embed] .frame-toolbar {
+  display: flex;
+  flex: none;
+  flex-flow: row wrap;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px 20px;
+  min-height: 56px;
+  margin: 0;
+  padding: 8px 14px;
+  border: 0;
+  border-bottom: 1px solid var(--product-line);
+}
+:root[data-storybook-embed] .frame-stage {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: var(--product-subtle);
+  box-shadow: none;
+}
+:root[data-storybook-embed] .frame-graph {
+  flex: 1;
+  width: auto;
+  height: auto;
+  min-height: 0;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: var(--product-subtle);
+}
+:root[data-storybook-embed] .frame-status {
+  flex: none;
+  margin: 0;
+  padding: 10px 16px;
+  border: 0;
+  border-top: 1px solid var(--product-line);
+  background: var(--product-surface);
+  color: var(--product-text);
+  font-size: 15px;
+}

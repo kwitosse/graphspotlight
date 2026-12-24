@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <!-- product-appearance:follow -->
+    <title>GraphSpotlight · One graph in five layouts</title>
+    <script type="module" src="./main.ts"></script>
+  </head>
+  <body>
+    <main>
+      <h1 class="visually-hidden">One graph in five layouts</h1>
+      <div class="toolbar">
+        <fieldset>
+          <legend class="visually-hidden">Layout</legend>
+          <label
+            ><input type="radio" name="layout" value="hierarchy" checked /><span
+              >Hierarchy</span
+            ></label
+          >
+          <label
+            ><input type="radio" name="layout" value="force" /><span
+              >Force</span
+            ></label
+          >
+          <label
+            ><input type="radio" name="layout" value="rings" /><span
+              >Rings</span
+            ></label
+          >
+          <label
+            ><input type="radio" name="layout" value="circle" /><span
+              >Circle</span
+            ></label
+          >
+          <label
+            ><input type="radio" name="layout" value="grid" /><span
+              >Grid</span
+            ></label
+          >
+        </fieldset>
+        <label class="marked"
+          >Marked
+          <select id="marked"></select
+        ></label>
+      </div>
+      <p id="status" role="status"></p>
+      <div id="graph" role="img"></div>
+      <ul class="key" aria-label="Key">
+        <li><span class="mark source"></span>Source</li>
+        <li><span class="mark table"></span>Table</li>
+        <li><span class="mark model"></span>Model</li>
+        <li><span class="mark report"></span>Report</li>
+      </ul>
+    </main>
+  </body>
+</html>

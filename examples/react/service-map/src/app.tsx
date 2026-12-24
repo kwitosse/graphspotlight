@@ -112,7 +112,7 @@ export function App() {
 
   return (
     <div className="app">
-      <header className="top">
+      <header className="top" data-embed-hide>
         <div className="title">
           <h1>Find a failing dependency in your traces</h1>
           <p>

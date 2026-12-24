@@ -912,3 +912,91 @@ button.primary:hover:not(:disabled) {
     padding-inline: 7px;
   }
 }
+
+/* In the Storybook frame: search and path in one row, then the graph. */
+:root[data-storybook-embed='explorer'] {
+  & .appearance-controls,
+  & .investigation-tools,
+  & .explorer > :not(.workspace) {
+    display: none;
+  }
+  & body,
+  & .explorer {
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    padding: 0;
+  }
+  & .workspace {
+    display: block;
+    width: 100%;
+  }
+  & .canvas-panel {
+    display: grid;
+    grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr) auto;
+    height: 100vh;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+  & .component-search,
+  & .toolbar {
+    padding: 10px 16px;
+    border-bottom: 1px solid var(--border);
+  }
+  & .component-search {
+    display: block;
+  }
+  & .component-search label,
+  & .path-tools-popover label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    font-size: 14px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  & .component-search input {
+    width: min(100%, 15rem);
+  }
+  & .path-tools-popover {
+    position: static;
+    display: flex;
+    gap: 16px;
+    width: auto;
+    padding: 0;
+    border: 0;
+    box-shadow: none;
+  }
+  & .graph-frame {
+    grid-column: 1 / -1;
+    min-height: 0;
+  }
+  & .graph-surface {
+    height: 100%;
+    min-height: 0;
+  }
+  & .highlight-result {
+    grid-column: 1 / -1;
+    padding: 10px 16px;
+    border-top: 1px solid var(--border);
+    font-size: 15px;
+  }
+}
+@media (max-width: 650px) {
+  :root[data-storybook-embed='explorer'] {
+    & .canvas-panel {
+      grid-template: auto auto minmax(0, 1fr) auto / minmax(0, 1fr);
+    }
+    & .component-search {
+      border: 0;
+      padding-bottom: 0;
+    }
+    & .path-tools,
+    & .path-tools-popover label {
+      flex: 1;
+      min-width: 0;
+    }
+  }
+}

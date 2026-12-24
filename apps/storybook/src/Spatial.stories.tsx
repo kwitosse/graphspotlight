@@ -6,7 +6,9 @@ import cameraSource from './recipes/spatial-camera?raw'
 
 export default {
   title: 'Maps and 3D/3D view',
-  id: 'spatial-react'
+  id: 'spatial-react',
+  // A detailed API check: open by direct link, not listed in the sidebar.
+  tags: ['!dev']
 }
 
 export const ControlledSelection = {
