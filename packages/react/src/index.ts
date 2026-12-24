@@ -563,7 +563,7 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
 
   React.useImperativeHandle(
     ref,
-    () => createGraphRef(runtimeRef, latestPropsRef),
+    () => createGraphRef(runtimeRef, latestPropsRef, containerRef),
     []
   )
 
@@ -771,7 +771,7 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
         )
       if (runtime.active) {
         latestPropsRef.current.onReady?.(
-          createGraphRef(runtimeRef, latestPropsRef)
+          createGraphRef(runtimeRef, latestPropsRef, containerRef)
         )
       }
       if (runtime.active) {
@@ -933,9 +933,9 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
     }
 
     try {
-      if (matchesViewportPatch(runtime.engine.getViewport(), props.viewport))
-        return
-      const viewport = runtime.engine.setViewport(props.viewport)
+      const camera = withoutHostSize(containerRef.current, props.viewport)
+      if (matchesViewportPatch(runtime.engine.getViewport(), camera)) return
+      const viewport = runtime.engine.setViewport(camera)
       latestPropsRef.current.onViewportChange?.(viewport)
     } catch (error) {
       handleError(error, latestPropsRef.current)
@@ -1023,7 +1023,9 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
       container?.ownerDocument?.defaultView?.getComputedStyle(container)
     if (style?.position === 'static') container!.style.position = 'relative'
     // A new object tells the children about a new engine.
-    setView(createGraphRef(runtimeRef, latestPropsRef) as GraphRef)
+    setView(
+      createGraphRef(runtimeRef, latestPropsRef, containerRef) as GraphRef
+    )
   }, [...engineKey, hasChildren])
 
   React.useEffect(() => {
@@ -1271,6 +1273,19 @@ function createGraphComponent(
   }) as GraphComponent
 }
 
+/**
+ * A stored viewport also holds the size the graph had back then. A host with a
+ * size of its own keeps that, because nothing would correct the drawing later.
+ */
+function withoutHostSize(
+  container: HTMLElement | null,
+  viewport: ViewportPartial
+): ViewportPartial {
+  if (!container?.clientWidth || !container.clientHeight) return viewport
+  const { center, zoom, minZoom, maxZoom } = viewport
+  return { center, zoom, minZoom, maxZoom }
+}
+
 function matchesViewportPatch(
   current: ViewportState,
   patch: ViewportPartial
@@ -1289,7 +1304,8 @@ function matchesViewportPatch(
 
 function createGraphRef<NodeData, EdgeData>(
   runtimeRef: React.MutableRefObject<Runtime<NodeData, EdgeData> | null>,
-  latestPropsRef: React.MutableRefObject<GraphProps<NodeData, EdgeData>>
+  latestPropsRef: React.MutableRefObject<GraphProps<NodeData, EdgeData>>,
+  containerRef: React.RefObject<HTMLElement>
 ): GraphRef<NodeData, EdgeData> {
   const view: GraphRef<NodeData, EdgeData> = {
     getEngine() {
@@ -1305,7 +1321,9 @@ function createGraphRef<NodeData, EdgeData>(
         return null
       }
 
-      const nextViewport = runtime.engine.setViewport(viewport)
+      const nextViewport = runtime.engine.setViewport(
+        withoutHostSize(containerRef.current, viewport)
+      )
       latestPropsRef.current.onViewportChange?.(nextViewport)
 
       return nextViewport

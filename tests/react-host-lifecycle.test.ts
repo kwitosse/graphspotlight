@@ -240,3 +240,17 @@ describe('data that the engine rejects at first', () => {
     expect(container.querySelector('button[title="Zoom in"]')).not.toBeNull()
   })
 })
+
+it('keeps the size of the host when a stored viewport is applied', async () => {
+  await render({ viewport: { center: { x: 0, y: 0 }, zoom: 1 } })
+  const stored = ref.current!.getViewport()!
+  await resizeHost(300, 200)
+  const now = () => {
+    const { width, height, zoom } = ref.current!.getViewport()!
+    return { width, height, zoom }
+  }
+  await render({ viewport: { ...stored, zoom: 1.5 } })
+  expect(now()).toEqual({ width: 300, height: 200, zoom: 1.5 })
+  ref.current!.setViewport({ ...stored, zoom: 2 })
+  expect(now()).toEqual({ width: 300, height: 200, zoom: 2 })
+})
