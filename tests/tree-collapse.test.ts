@@ -153,4 +153,26 @@ describe('presentation', () => {
       engine.viewSnapshot().nodes.map(({ id, label }) => label ?? id)
     ).toEqual(['a', 'G'])
   })
+
+  it('follows an edge filter in front of a closed branch', () => {
+    const engine = engineFor([
+      ['a', 'b'],
+      ['b', 'c']
+    ])
+    engine.setViewFilters([
+      {
+        id: 'cut',
+        kind: 'edge-filter',
+        enabled: false,
+        predicate: (edge) => edge.id !== 'e0'
+      },
+      createTreeCollapseFilter(['a'])
+    ])
+    const shown = () => engine.viewSnapshot().nodes.map(({ id }) => id)
+    expect(shown()).toEqual(['a'])
+    engine.setViewFilterEnabled('cut', true)
+    expect(shown()).toEqual(['a', 'b', 'c'])
+    engine.setViewFilterEnabled('cut', false)
+    expect(shown()).toEqual(['a'])
+  })
 })
