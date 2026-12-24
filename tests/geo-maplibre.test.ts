@@ -1256,6 +1256,24 @@ describe('scoped MapLibre facade', () => {
     expect(f.geo.getState().status).toBe('ready')
     f.close()
   })
+  it('follows the map while its tiles are still loading', () => {
+    const f = fixture()
+    // MapLibre reports an unloaded style while any tile is pending.
+    f.map.loaded = false
+    f.map.center = { lng: 1, lat: 0 }
+    f.map.emit('move')
+    f.map.emit('render')
+    expect(f.geo.getState()).toMatchObject({ status: 'ready', reason: 'ready' })
+    expect(f.geo.pickGeo({ x: 400, y: 300 })).not.toBeNull()
+    f.map.emit('styledataloading')
+    f.map.emit('render')
+    expect(f.geo.getState().revision).toBeNull()
+    // The last frame of a new style can come before its tiles settle.
+    f.map.emit('style.load')
+    f.map.emit('render')
+    expect(f.geo.getState().status).toBe('ready')
+    f.close()
+  })
   it('draws on a style that declares no projection', () => {
     const f = fixture({ loaded: false })
     f.map.getProjection = () => undefined as never

@@ -163,6 +163,7 @@ export function createMapLibreAdapter<
     contextLost = false,
     awaitingHostRender = false,
     cameraDirty = false,
+    styleReady = false,
     status: GeoAdapterState['status'] = 'detached',
     reason = 'not-attached',
     notifying = false,
@@ -356,6 +357,10 @@ export function createMapLibreAdapter<
       runtimeFailure()
     }
   }
+  // MapLibre reports a style as loaded only while no tile is pending. Its geometry
+  // stays valid while tiles load, so ask again only after a style replacement.
+  const styleUsable = (host: MapLibreHost) =>
+    (styleReady ||= host.isStyleLoaded() === true)
   const cameraStamp = (host: MapLibreHost) => {
     const center = host.getCenter(),
       canvas = host.getCanvas(),
@@ -451,7 +456,7 @@ export function createMapLibreAdapter<
     }
     guard()
     if (contextLost) return suspended('context-lost')
-    if (host.isStyleLoaded() !== true) return suspended('style-not-loaded')
+    if (!styleUsable(host)) return suspended('style-not-loaded')
     const capability = hostCapability(host, worldPolicy)
     if (capability) return suspended(capability)
     if ((cameraDirty || awaitingHostRender) && !fromMap)
@@ -591,6 +596,7 @@ export function createMapLibreAdapter<
       host = map,
       ownedRoot = root
     let initialFrameRequested = false
+    styleReady = false
     activeScope = scope
     activation++
     epoch++
@@ -733,7 +739,7 @@ export function createMapLibreAdapter<
           })
       })
       listen('render', () => {
-        if (host.isStyleLoaded() !== true || contextLost) return
+        if (!styleUsable(host) || contextLost) return
         // This host frame has committed even if the newest engine input arrives later.
         cameraDirty = false
         awaitingHostRender = false
@@ -743,6 +749,7 @@ export function createMapLibreAdapter<
           requestRender()
       })
       listen('styledataloading', () => {
+        styleReady = false
         styleRevision++
         cameraDirty = true
         markDirty('style')
@@ -753,6 +760,7 @@ export function createMapLibreAdapter<
         markDirty('style')
       })
       listen('style.load', () => {
+        styleReady = true
         tileErrors.clear()
         // A new style reinitializes sources. Source-data events also fire for
         // coordinate-only updates and cannot establish that an image loaded.
@@ -1249,7 +1257,7 @@ export function createMapLibreAdapter<
         engine.viewSnapshot() === published.view &&
         !hostCapability(map, worldPolicy) &&
         !contextLost &&
-        map.isStyleLoaded() === true &&
+        styleUsable(map) &&
         cameraStamp(map) === published.camera
       )
     } catch {
