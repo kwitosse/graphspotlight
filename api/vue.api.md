@@ -18,7 +18,7 @@ const Graph: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
         default: string;
     };
     layout: {
-        type: PropType<GraphLayout<any, any> | null>;
+        type: PropType<CustomGraphLayout<any, any> | null>;
         default: undefined;
     };
     layoutOptions: {
@@ -131,6 +131,7 @@ const Graph: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
     nodeDoubleClick: (_event: GraphNodeDoubleClickEvent<any>) => boolean;
     edgeClick: (_event: GraphEdgeClickEvent<any>) => boolean;
     canvasClick: (_event: GraphCanvasClickEvent) => boolean;
+    contextMenu: (_event: GraphContextMenuEvent<any, any>) => boolean;
     nodeDragStart: (_event: GraphNodeDragEvent<any>) => boolean;
     nodeDrag: (_event: GraphNodeDragEvent<any>) => boolean;
     nodeDragEnd: (_event: GraphNodeDragEvent<any>) => boolean;
@@ -147,7 +148,7 @@ const Graph: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
         default: string;
     };
     layout: {
-        type: PropType<GraphLayout<any, any> | null>;
+        type: PropType<CustomGraphLayout<any, any> | null>;
         default: undefined;
     };
     layoutOptions: {
@@ -258,6 +259,7 @@ const Graph: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
     onNodeDoubleClick?: ((_event: GraphNodeDoubleClickEvent<any>) => any) | undefined;
     onEdgeClick?: ((_event: GraphEdgeClickEvent<any>) => any) | undefined;
     onCanvasClick?: ((_event: GraphPointerEventBase) => any) | undefined;
+    onContextMenu?: ((_event: GraphContextMenuEvent<any, any>) => any) | undefined;
     onNodeDragStart?: ((_event: GraphNodeDragEvent<any>) => any) | undefined;
     onNodeDrag?: ((_event: GraphNodeDragEvent<any>) => any) | undefined;
     onNodeDragEnd?: ((_event: GraphNodeDragEvent<any>) => any) | undefined;
@@ -266,7 +268,7 @@ const Graph: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
     onError?: ((_error: unknown) => any) | undefined;
 }>, {
     graphUpdatePolicy: GraphUpdatePolicy;
-    layout: GraphLayout<any, any> | null;
+    layout: CustomGraphLayout<any, any> | null;
     fitToViewOnLayout: GraphEngineFitOptions | boolean;
     groupBackground: GraphGroupBackgroundOptions | boolean;
     collapsible: GraphTreeTraversal | boolean;
@@ -286,6 +288,9 @@ type GraphCanvasClickEvent = GraphPointerEventBase;
 interface GraphCenterOptions extends GraphEngineViewportAnimationOptions {
     readonly zoom?: number;
 }
+
+// GraphContextMenuEvent @experimental
+type GraphContextMenuEvent<N = unknown, E = unknown> = GraphContextMenuRequest<N, E>;
 
 // GraphControls @experimental
 const GraphControls: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
@@ -448,6 +453,7 @@ const GraphMinimap: import("vue").DefineComponent<import("vue").ExtractPropTypes
 interface GraphNodeClickEvent<N = unknown> extends GraphPointerEventBase {
     readonly nodeId: GraphId;
     readonly data: N | undefined;
+    readonly groupId?: string;
 }
 
 // GraphNodeDoubleClickEvent

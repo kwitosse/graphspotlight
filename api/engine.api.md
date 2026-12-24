@@ -316,7 +316,7 @@ class GraphEngine<NodeData = unknown, EdgeData = unknown> implements GraphEventT
     refreshStyles(): void;
     getTheme(): ResolvedTheme;
     setTheme(theme?: RenderThemeInput): boolean;
-    setLayout(layout?: GraphEngineLayout<NodeData, EdgeData>): void;
+    setLayout(layout?: CustomGraphLayout<NodeData, EdgeData>): void;
     getInteractionStyles(): ResolvedInteractionStyleSet;
     setInteractionStyles(styles: InteractionStyleInput, mode?: InteractionStyleMode): void;
     resetInteractionStyles(): void;
@@ -350,7 +350,7 @@ class GraphEngine<NodeData = unknown, EdgeData = unknown> implements GraphEventT
     setEdgeAnchors(resolver: GraphEdgeAnchorResolver<NodeData, EdgeData> | null): void;
     invalidateRender(): void;
     render(): void;
-    animateLayoutResult(result: LayoutResult, options?: GraphEngineLayoutAnimationOptions): GraphAnimationHandle;
+    animateLayoutResult(result: CustomLayoutResult, options?: GraphEngineLayoutAnimationOptions): GraphAnimationHandle;
     animateViewport(target: Pick<ViewportPartial, 'center' | 'maxZoom' | 'minZoom' | 'zoom'>, options?: GraphEngineViewportAnimationOptions): GraphAnimationHandle;
     startSimulation(source: SimulationSource<NodeData, EdgeData>, options?: GraphSimulationOptions): GraphSimulationHandle;
     // @internal
@@ -358,12 +358,12 @@ class GraphEngine<NodeData = unknown, EdgeData = unknown> implements GraphEventT
     startNodeDragGroup(options: GraphNodeDragGroupOptions): GraphNodeDragGroupStart;
     canDragNode(id: GraphId): boolean;
     updateNodePosition(id: GraphId, position: Point): void;
-    applyLayoutResult(result: LayoutResult, options?: Omit<GraphEngineLayoutOptions, 'measureNodes'>): GraphEngineLayoutApplication;
+    applyLayoutResult(result: CustomLayoutResult, options?: Omit<GraphEngineLayoutOptions, 'measureNodes'>): GraphEngineLayoutApplication;
     runLayout(options?: GraphEngineLayoutOptions): Promise<GraphEngineLayoutRun | null>;
     getPositionRevision(): number;
     cancelPositionWork(): number;
-    startLayoutPreview(layout: GraphEngineLayout<NodeData, EdgeData>, options?: GraphEngineScopedLayoutOptions): GraphLayoutPreviewHandle;
-    startLayout(layout: GraphEngineLayout<NodeData, EdgeData>, options?: GraphEngineScopedLayoutOptions): GraphEngineLayoutHandle;
+    startLayoutPreview(layout: CustomGraphLayout<NodeData, EdgeData>, options?: GraphEngineScopedLayoutOptions): GraphLayoutPreviewHandle;
+    startLayout(layout: CustomGraphLayout<NodeData, EdgeData>, options?: GraphEngineScopedLayoutOptions): GraphEngineLayoutHandle;
     onLifecycle<TType extends GraphEngineLifecycleEvent['type']>(type: TType, handler: (event: Extract<GraphEngineLifecycleEvent, {
         type: TType;
     }>) => void): Unsubscribe;
@@ -501,7 +501,7 @@ interface GraphEngineOptions<NodeData = unknown, EdgeData = unknown> {
     graph?: RawGraph<NodeData, EdgeData>;
     store?: GraphStore<NodeData, EdgeData>;
     renderer?: GraphRenderer<NodeData, EdgeData>;
-    layout?: GraphEngineLayout<NodeData, EdgeData>;
+    layout?: CustomGraphLayout<NodeData, EdgeData>;
     viewport?: ViewportState;
     viewportConstraints?: ViewportConstraints;
     displayDetail?: DisplayDetailOptions;
@@ -1100,6 +1100,15 @@ class GraphViewUnavailableError extends Error {
     constructor();
 }
 
+// LayoutAbortError
+interface LayoutAbortError extends Error {
+    readonly name: 'AbortError';
+    readonly reason: LayoutAbortReason;
+}
+
+// LayoutAbortReason
+type LayoutAbortReason = 'cancelled' | 'destroyed' | 'geometry-changed' | 'graph-changed' | 'superseded' | 'view-changed';
+
 // LayoutUpdateController
 interface LayoutUpdateController {
     request(input: LayoutUpdateRequest): LayoutUpdateJob;
@@ -1538,6 +1547,9 @@ type ViewNodeProvenance = SourceViewNodeProvenance | {
 // attachGraphControls
 function attachGraphControls<NodeData, EdgeData>(element: HTMLElement, engine: GraphEngine<NodeData, EdgeData>, initialOptions?: GraphControlsOptions): GraphControlsHandle;
 
+// awaitsFirstLayout
+function awaitsFirstLayout(memory: Pick<GraphPositionMemory, 'size'>, graph: RawGraph): boolean;
+
 // captureSavedView
 function captureSavedView<N, E>(engine: GraphEngine<N, E>, options?: SavedViewOptions<N, E> & {
     readonly layoutId?: string | null;
@@ -1630,6 +1642,9 @@ const enginePackageName = "@graphspotlight/engine";
 // expandGroup
 function expandGroup(state: CollapseState, groupId: GraphId): CollapseState;
 
+// finishLayout
+function finishLayout<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, start: () => Promise<GraphEngineLayoutRun | null>, isCurrent: () => boolean): Promise<GraphEngineLayoutRun | null>;
+
 // frameInitialGraph
 function frameInitialGraph<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, { fitToView }?: Pick<GraphEngineLayoutOptions, 'fitToView'>): {
     readonly pending: boolean;
@@ -1651,6 +1666,9 @@ function installGraphExtension<NodeData, EdgeData>(engine: GraphEngine<NodeData,
 
 // isGroupCollapsed
 function isGroupCollapsed(state: CollapseState, groupId: GraphId): boolean;
+
+// isLayoutAbortError
+function isLayoutAbortError(error: unknown): error is LayoutAbortError;
 
 // missingLayersError @internal
 function missingLayersError(feature: string): Error;
@@ -1677,6 +1695,9 @@ function toggleCollapsedGroup(state: CollapseState, groupId: GraphId): CollapseS
 
 // updateGraphPresentation @internal
 function updateGraphPresentation<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, previous: GraphPresentation<NodeData, EdgeData>, next: GraphPresentation<NodeData, EdgeData>): GraphPresentationUpdate;
+
+// updateGraphViewport
+function updateGraphViewport<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, { center, zoom, minZoom, maxZoom }: ViewportPartial): ViewportState | null;
 ```
 
 ## Used by the exports, but not exported

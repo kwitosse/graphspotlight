@@ -23,17 +23,24 @@ const DEFAULT_LOCAL_INSERTION_LIMITS: Readonly<{
 // LocalInsertionFailure
 class LocalInsertionFailure extends Error {
     readonly report: LocalInsertionReport;
-    constructor(report: LocalInsertionReport);
+    readonly reason?: LayoutAbortReason;
+    constructor(report: LocalInsertionReport, abortReason?: LayoutAbortReason);
 }
 
 // createIncrementalLayout
 function createIncrementalLayout<N = unknown, E = unknown>(options?: IncrementalLayoutOptions): IncrementalLayout<N, E>;
+
+// createLayoutAbortError
+function createLayoutAbortError(message: string, reason: LayoutAbortReason, options?: ErrorOptions): LayoutAbortError;
 
 // createLocalInsertionLayout
 function createLocalInsertionLayout<N = unknown, E = unknown>(options: LocalInsertionOptions): LocalInsertionLayout<N, E>;
 
 // freezeLayoutGeometrySnapshot
 function freezeLayoutGeometrySnapshot(snapshot: LayoutGeometrySnapshot): LayoutGeometrySnapshot;
+
+// isLayoutAbortError
+function isLayoutAbortError(error: unknown): error is LayoutAbortError;
 
 // isSameLayoutConfiguration
 function isSameLayoutConfiguration(a: Pick<GraphLayout, 'configurationKey' | 'name'> | null | undefined, b: Pick<GraphLayout, 'configurationKey' | 'name'> | null | undefined): boolean;

@@ -40,6 +40,88 @@ Both also accept `tooltip`, `highlightNeighbors`, `cursorFeedback` and
 `interactive`, for example `{ wheelAction: 'page' }`. See
 [hover and mouse wheel](react.md#hover-and-mouse-wheel).
 
+## Selection, clicks and menus
+
+`selection` holds the selected nodes and edges in your own state. The events tell
+your application what was pressed.
+
+In Svelte:
+
+```svelte
+<script lang="ts">
+  import { Graph, type GraphProps } from '@graphspotlight/svelte'
+
+  let selection = $state.raw<GraphProps['selection']>()
+</script>
+
+<Graph
+  {graph}
+  bind:selection
+  onnodeClick={({ nodeId, data }) => openDetails(nodeId, data)}
+  oncontextMenu={(event) => {
+    event.nativeEvent.preventDefault()
+    if (event.type === 'node:context-menu') openMenu(event.nodeId, event.screenPoint)
+  }}
+/>
+```
+
+In Angular:
+
+```html
+<graphspotlight-graph
+  [graph]="graph()"
+  [(selection)]="selection"
+  (nodeClick)="openDetails($event.nodeId, $event.data)"
+  (contextMenu)="openMenu($event)"
+/>
+```
+
+`openDetails` and `openMenu` are your own functions. In Angular, `selection` is a
+signal such as `signal<SelectionStateInput>({})`. The type comes from
+`@graphspotlight/interactions`.
+
+| Svelte                                           | Angular                                    | When                                             |
+| ------------------------------------------------ | ------------------------------------------ | ------------------------------------------------ |
+| `onnodeClick`, `onedgeClick`, `oncanvasClick`    | `nodeClick`, `edgeClick`, `canvasClick`    | A click. A closed group also carries `groupId`.  |
+| `onnodeDoubleClick`                              | `nodeDoubleClick`                          | A double click on a node                         |
+| `onhoverChange`                                  | `hoverChange`                              | The pointer moved to another item, or to nothing |
+| `onnodeDragStart`, `onnodeDrag`, `onnodeDragEnd` | `nodeDragStart`, `nodeDrag`, `nodeDragEnd` | A person moves a node                            |
+| `oncontextMenu`                                  | `contextMenu`                              | A right click, a long press or the menu key      |
+
+The payloads are the same as in [React](react.md).
+
+- `defaultSelection` sets what is selected at first when the graph keeps track
+  itself.
+- A set `selection` in Angular only changes when your application changes it. In
+  Svelte without `bind:`, a click changes what the graph shows until you pass a
+  new value. A [function binding](https://svelte.dev/docs/svelte/bind#Function-bindings)
+  can decline a change.
+- `highlight` emphasizes nodes and edges and dims the rest. `theme` and
+  `interactionStyles` change the look and keep positions and camera.
+- `interactive` set to `false` turns all pointer and touch input off.
+
+## Live data
+
+By default, a new `graph` is arranged and framed again. For data that changes
+while people look at it, set `graphUpdatePolicy` to `'preserve'`. Known nodes, the
+selection and the camera stay as they are, and new nodes appear next to their
+neighbors:
+
+```svelte
+<Graph {graph} graphUpdatePolicy="preserve" />
+```
+
+```html
+<graphspotlight-graph [graph]="graph()" graphUpdatePolicy="preserve" />
+```
+
+`viewport` moves the camera whenever its value changes, and `defaultViewport` sets
+only the first one. In Angular, `[(viewport)]` keeps your state in line. In Svelte,
+update it in `onviewportChange`.
+
+If a new graph is invalid, the last valid one stays. This also works for the first
+graph: the component starts as soon as valid data arrives.
+
 ## Zoom buttons, minimap, groups and trees
 
 Put the zoom buttons, the minimap and your own content inside the graph.
@@ -85,8 +167,8 @@ In Angular, import `GraphControlsComponent`, `GraphMinimapComponent` and
 ```
 
 - `collapsible` gives every node with children a button that hides its branch.
-  Use `'incoming'` when edges point from child to parent. The layout from
-  `createLayout` runs again after each change, and the node you pressed stays in
+  Use `'incoming'` when edges point from child to parent. The layout
+  you pass runs again after each change, and the node you pressed stays in
   place.
 - To keep the closed nodes in your state, use `collapsedNodeIds` with
   `oncollapsedNodesChange` in Svelte or `[(collapsedNodeIds)]` in Angular.
@@ -107,8 +189,29 @@ or [Angular](../../angular/building-blocks/index.html). See
 [nested groups](nested-groups.md) for how connections of a closed group are
 merged.
 
-## Run a layout in a Worker
+## Choose a layout
 
-For a Worker layout, pass a `createLayout` factory. Each binding cancels an
-unfinished run and disposes its factory-created layout when the inputs change
-or the component unmounts.
+Pass a layout as `layout`, for example `createTreeLayout()` from
+`@graphspotlight/layouts`. Your application owns it. The component runs it and never
+disposes it, so several graphs can share one. Setting an equal layout again does
+not run it.
+
+For a layout with a Worker, pass a `createLayout` function instead. The component
+owns the layout that the function returns. It cancels an unfinished run and
+disposes the layout when the function changes or the component unmounts.
+
+If both are set, `createLayout` wins. `null` leaves placement to you.
+
+## Draw with WebGL
+
+`rendererFactory` returns the renderer. Keep the function outside the Svelte
+component or in an Angular field, because a new function creates the graph again.
+
+```ts
+import { createGraphRenderer } from '@graphspotlight/renderer-webgl'
+
+const createRenderer = () => createGraphRenderer({ renderer: 'webgl' })
+```
+
+The minimap, the boxes and the collapse buttons need the Canvas renderer, which is
+the default.

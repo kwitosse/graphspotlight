@@ -7,13 +7,27 @@ Entry point: @experimental
 ## Exports
 
 ```ts
+// GraphCanvasClickEvent
+type GraphCanvasClickEvent = GraphPointerEventBase;
+
 // GraphComponent @experimental
 class GraphComponent {
     readonly graph: import("@angular/core").InputSignal<RawGraph<any, any>>;
-    readonly createLayout: import("@angular/core").InputSignal<(() => GraphLayout<any, any> & {
+    readonly graphUpdatePolicy: import("@angular/core").InputSignal<"preserve" | "relayout">;
+    readonly layout: import("@angular/core").InputSignal<CustomGraphLayout<any, any> | null | undefined>;
+    readonly createLayout: import("@angular/core").InputSignal<(() => CustomGraphLayout<any, any> & {
         dispose?(): void;
     }) | null | undefined>;
     readonly fitToViewOnLayout: import("@angular/core").InputSignal<GraphEngineFitOptions | boolean | undefined>;
+    readonly theme: import("@angular/core").InputSignal<RenderThemeInput | undefined>;
+    readonly interactionStyles: import("@angular/core").InputSignal<InteractionStyleInput | undefined>;
+    readonly interactionStyleMode: import("@angular/core").InputSignal<InteractionStyleMode | undefined>;
+    readonly highlight: import("@angular/core").InputSignal<HighlightStateInput | undefined>;
+    readonly selection: import("@angular/core").InputSignal<SelectionStateInput | undefined>;
+    readonly defaultSelection: import("@angular/core").InputSignal<SelectionStateInput | undefined>;
+    readonly viewport: import("@angular/core").InputSignal<ViewportPartial | undefined>;
+    readonly defaultViewport: import("@angular/core").InputSignal<ViewportPartial | undefined>;
+    readonly rendererFactory: import("@angular/core").InputSignal<(() => GraphRenderer<any, any>) | undefined>;
     readonly styleRules: import("@angular/core").InputSignal<GraphStyleRules<any, any> | undefined>;
     readonly edgeAnchors: import("@angular/core").InputSignal<GraphEdgeAnchorResolver<any, any> | null | undefined>;
     readonly viewFilters: import("@angular/core").InputSignal<readonly GraphViewFilter<any, any>[] | undefined>;
@@ -25,7 +39,7 @@ class GraphComponent {
     readonly collapsedNodeIds: import("@angular/core").InputSignal<readonly GraphId[] | undefined>;
     readonly defaultCollapsedNodeIds: import("@angular/core").InputSignal<readonly GraphId[] | undefined>;
     readonly collapseControls: import("@angular/core").InputSignal<boolean>;
-    readonly interactive: import("@angular/core").InputSignal<GraphInputPolicy>;
+    readonly interactive: import("@angular/core").InputSignalWithTransform<GraphInputPolicy, GraphInputPolicy | boolean>;
     readonly cursorFeedback: import("@angular/core").InputSignal<boolean>;
     readonly highlightNeighbors: import("@angular/core").InputSignal<boolean | import("@graphspotlight/interactions").NeighborhoodHighlightMode | undefined>;
     readonly tooltip: import("@angular/core").InputSignal<boolean | import("@graphspotlight/interactions").GraphTooltipContent<any, any> | undefined>;
@@ -33,7 +47,15 @@ class GraphComponent {
     readonly itemList: import("@angular/core").InputSignal<GraphItemListOptions<any, any> | boolean>;
     readonly ready: OutputEmitterRef<GraphEngine<any, any>>;
     readonly graphEvent: OutputEmitterRef<GraphEvent<any, any>>;
+    readonly nodeClick: OutputEmitterRef<GraphNodeClickEvent<any>>;
     readonly nodeDoubleClick: OutputEmitterRef<GraphNodeDoubleClickEvent<any>>;
+    readonly edgeClick: OutputEmitterRef<GraphEdgeClickEvent<any>>;
+    readonly canvasClick: OutputEmitterRef<import("@graphspotlight/interactions").GraphPointerEventBase>;
+    readonly hoverChange: OutputEmitterRef<HoverTarget>;
+    readonly nodeDragStart: OutputEmitterRef<GraphNodeDragEvent<any>>;
+    readonly nodeDrag: OutputEmitterRef<GraphNodeDragEvent<any>>;
+    readonly nodeDragEnd: OutputEmitterRef<GraphNodeDragEvent<any>>;
+    readonly contextMenu: OutputEmitterRef<GraphContextMenuRequest<any, any>>;
     readonly selectionChange: OutputEmitterRef<SelectionState>;
     readonly collapsedGroupIdsChange: OutputEmitterRef<readonly string[]>;
     readonly collapsedNodeIdsChange: OutputEmitterRef<readonly GraphId[]>;
@@ -49,6 +71,16 @@ class GraphComponent {
             "required": true;
             "isSignal": true;
         };
+        "graphUpdatePolicy": {
+            "alias": "graphUpdatePolicy";
+            "required": false;
+            "isSignal": true;
+        };
+        "layout": {
+            "alias": "layout";
+            "required": false;
+            "isSignal": true;
+        };
         "createLayout": {
             "alias": "createLayout";
             "required": false;
@@ -56,6 +88,51 @@ class GraphComponent {
         };
         "fitToViewOnLayout": {
             "alias": "fitToViewOnLayout";
+            "required": false;
+            "isSignal": true;
+        };
+        "theme": {
+            "alias": "theme";
+            "required": false;
+            "isSignal": true;
+        };
+        "interactionStyles": {
+            "alias": "interactionStyles";
+            "required": false;
+            "isSignal": true;
+        };
+        "interactionStyleMode": {
+            "alias": "interactionStyleMode";
+            "required": false;
+            "isSignal": true;
+        };
+        "highlight": {
+            "alias": "highlight";
+            "required": false;
+            "isSignal": true;
+        };
+        "selection": {
+            "alias": "selection";
+            "required": false;
+            "isSignal": true;
+        };
+        "defaultSelection": {
+            "alias": "defaultSelection";
+            "required": false;
+            "isSignal": true;
+        };
+        "viewport": {
+            "alias": "viewport";
+            "required": false;
+            "isSignal": true;
+        };
+        "defaultViewport": {
+            "alias": "defaultViewport";
+            "required": false;
+            "isSignal": true;
+        };
+        "rendererFactory": {
+            "alias": "rendererFactory";
             "required": false;
             "isSignal": true;
         };
@@ -147,7 +224,15 @@ class GraphComponent {
     }, {
         "ready": "ready";
         "graphEvent": "graphEvent";
+        "nodeClick": "nodeClick";
         "nodeDoubleClick": "nodeDoubleClick";
+        "edgeClick": "edgeClick";
+        "canvasClick": "canvasClick";
+        "hoverChange": "hoverChange";
+        "nodeDragStart": "nodeDragStart";
+        "nodeDrag": "nodeDrag";
+        "nodeDragEnd": "nodeDragEnd";
+        "contextMenu": "contextMenu";
         "selectionChange": "selectionChange";
         "collapsedGroupIdsChange": "collapsedGroupIdsChange";
         "collapsedNodeIdsChange": "collapsedNodeIdsChange";
@@ -157,6 +242,11 @@ class GraphComponent {
         "*"
     ], true, never>;
 }
+
+// GraphContextMenuEvent
+type GraphContextMenuRequest<N = unknown, E = unknown> = GraphContextMenuEvent<N, E> & {
+    readonly nativeEvent: KeyboardEvent | MouseEvent;
+};
 
 // GraphControlsComponent @experimental
 class GraphControlsComponent {
@@ -210,6 +300,12 @@ class GraphControlsComponent {
     ], true, never>;
 }
 
+// GraphEdgeClickEvent
+interface GraphEdgeClickEvent<E = unknown> extends GraphPointerEventBase {
+    readonly edgeId: GraphId;
+    readonly data: E | undefined;
+}
+
 // GraphMinimapComponent @experimental
 class GraphMinimapComponent {
     readonly position: import("@angular/core").InputSignal<GraphPanelPosition>;
@@ -252,6 +348,33 @@ class GraphMinimapComponent {
             "isSignal": true;
         };
     }, {}, never, never, true, never>;
+}
+
+// GraphNodeClickEvent
+interface GraphNodeClickEvent<N = unknown> extends GraphPointerEventBase {
+    readonly nodeId: GraphId;
+    readonly data: N | undefined;
+    readonly groupId?: string;
+}
+
+// GraphNodeDoubleClickEvent
+interface GraphNodeDoubleClickEvent<N = unknown> {
+    readonly nodeId: GraphId;
+    readonly data: N | undefined;
+    readonly label?: LabelHit;
+    readonly screenPoint: ScreenPoint;
+    readonly worldPoint: WorldPoint;
+    readonly viewport: ViewportState;
+    readonly nativeEvent: MouseEvent;
+}
+
+// GraphNodeDragEvent
+interface GraphNodeDragEvent<N = unknown> extends GraphPointerEventBase {
+    readonly nodeId: GraphId;
+    readonly data: N | undefined;
+    readonly position: Point;
+    readonly previousPosition: Point | null;
+    readonly group?: GraphInputDragEvent<N>['group'];
 }
 
 // GraphPanelComponent @experimental

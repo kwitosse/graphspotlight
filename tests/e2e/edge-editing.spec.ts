@@ -30,7 +30,7 @@ async function port(
   nodeId: string,
   portId: string
 ): Promise<Point> {
-  const box = (await page.locator('#graph').boundingBox())!
+  const box = (await page.locator('#graph canvas').first().boundingBox())!
   const handle = await page.evaluate(
     ([node, id]) =>
       window
@@ -43,7 +43,7 @@ async function port(
 }
 
 async function endpoint(page: Page, edgeId: string, end: 'source' | 'target') {
-  const box = (await page.locator('#graph').boundingBox())!
+  const box = (await page.locator('#graph canvas').first().boundingBox())!
   await expect
     .poll(() =>
       page.evaluate(
@@ -74,7 +74,7 @@ async function drag(page: Page, from: Point, to: Point, release = true) {
 }
 
 async function nodePoint(page: Page, id: string): Promise<Point> {
-  const box = (await page.locator('#graph').boundingBox())!
+  const box = (await page.locator('#graph canvas').first().boundingBox())!
   const center = await page.evaluate(
     (id) => window.__GRAPHORA_EDITING__!.nodeScreen(id)!,
     id
@@ -194,7 +194,7 @@ test('rejects invalid drops and cancels without mutating the graph', async ({
   await page.mouse.up()
 
   // Releasing on empty canvas is a cancel as well.
-  const box = (await page.locator('#graph').boundingBox())!
+  const box = (await page.locator('#graph canvas').first().boundingBox())!
   await drag(page, await endpoint(page, 'switch-server', 'target'), {
     x: box.x + 12,
     y: box.y + box.height - 12
@@ -439,7 +439,7 @@ async function toolHandle(
   id: string,
   index?: number
 ): Promise<Point> {
-  const box = (await page.locator('#graph').boundingBox())!
+  const box = (await page.locator('#graph canvas').first().boundingBox())!
   await expect
     .poll(() =>
       page.evaluate(
@@ -549,7 +549,7 @@ test('resizes nodes, edits bends and labels, and adds nodes from the palette', a
   expect((await info('firewall'))!.label).toBe('Edge firewall')
 
   // Palette: drag a Switch onto empty canvas; dropping outside adds nothing.
-  const box = (await page.locator('#graph').boundingBox())!
+  const box = (await page.locator('#graph canvas').first().boundingBox())!
   const item = page.locator('#palette [data-graphora-palette-item="switch"]')
   const itemBox = (await item.boundingBox())!
   const from = { x: itemBox.x + 10, y: itemBox.y + 10 }

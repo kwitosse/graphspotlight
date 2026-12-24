@@ -10,6 +10,14 @@ Entry point: @experimental
 // Graph @experimental
 const Graph: Component<GraphProps>;
 
+// GraphCanvasClickEvent
+type GraphCanvasClickEvent = GraphPointerEventBase;
+
+// GraphContextMenuEvent
+type GraphContextMenuRequest<N = unknown, E = unknown> = GraphContextMenuEvent<N, E> & {
+    readonly nativeEvent: KeyboardEvent | MouseEvent;
+};
+
 // GraphControls @experimental
 const GraphControls: Component<GraphControlsProps>;
 
@@ -17,6 +25,12 @@ const GraphControls: Component<GraphControlsProps>;
 interface GraphControlsProps extends GraphPanelProps, Omit<GraphControlsOptions, 'onViewportChange'> {
     readonly position?: GraphPanelPosition;
     readonly engine?: GraphEngine<any, any> | null;
+}
+
+// GraphEdgeClickEvent
+interface GraphEdgeClickEvent<E = unknown> extends GraphPointerEventBase {
+    readonly edgeId: GraphId;
+    readonly data: E | undefined;
 }
 
 // GraphEngineContext @experimental
@@ -37,6 +51,33 @@ interface GraphMinimapProps extends Omit<GraphPanelProps, 'children'> {
     readonly appearance?: MinimapAppearance<any, any>;
 }
 
+// GraphNodeClickEvent
+interface GraphNodeClickEvent<N = unknown> extends GraphPointerEventBase {
+    readonly nodeId: GraphId;
+    readonly data: N | undefined;
+    readonly groupId?: string;
+}
+
+// GraphNodeDoubleClickEvent
+interface GraphNodeDoubleClickEvent<N = unknown> {
+    readonly nodeId: GraphId;
+    readonly data: N | undefined;
+    readonly label?: LabelHit;
+    readonly screenPoint: ScreenPoint;
+    readonly worldPoint: WorldPoint;
+    readonly viewport: ViewportState;
+    readonly nativeEvent: MouseEvent;
+}
+
+// GraphNodeDragEvent
+interface GraphNodeDragEvent<N = unknown> extends GraphPointerEventBase {
+    readonly nodeId: GraphId;
+    readonly data: N | undefined;
+    readonly position: Point;
+    readonly previousPosition: Point | null;
+    readonly group?: GraphInputDragEvent<N>['group'];
+}
+
 // GraphPanel @experimental
 const GraphPanel: Component<GraphPanelProps>;
 
@@ -54,10 +95,21 @@ interface GraphPanelProps {
 // GraphProps @experimental
 interface GraphProps {
     readonly graph: RawGraph<any, any>;
-    readonly createLayout?: (() => GraphLayout<any, any> & {
+    readonly graphUpdatePolicy?: 'preserve' | 'relayout';
+    readonly layout?: CustomGraphLayout<any, any> | null;
+    readonly createLayout?: (() => CustomGraphLayout<any, any> & {
         dispose?(): void;
     }) | null;
     readonly fitToViewOnLayout?: GraphEngineFitOptions | boolean;
+    readonly theme?: RenderThemeInput;
+    readonly interactionStyles?: InteractionStyleInput;
+    readonly interactionStyleMode?: InteractionStyleMode;
+    readonly highlight?: HighlightStateInput;
+    readonly selection?: SelectionStateInput;
+    readonly defaultSelection?: SelectionStateInput;
+    readonly viewport?: ViewportPartial;
+    readonly defaultViewport?: ViewportPartial;
+    readonly rendererFactory?: () => GraphRenderer<any, any>;
     readonly styleRules?: GraphStyleRules<any, any>;
     readonly edgeAnchors?: GraphEdgeAnchorResolver<any, any> | null;
     readonly viewFilters?: readonly GraphViewFilter<any, any>[];
@@ -70,7 +122,7 @@ interface GraphProps {
     readonly defaultCollapsedNodeIds?: readonly GraphId[];
     readonly collapseControls?: boolean;
     readonly children?: Snippet;
-    readonly interactive?: GraphInputPolicy;
+    readonly interactive?: GraphInputPolicy | boolean;
     readonly cursorFeedback?: boolean;
     readonly highlightNeighbors?: GraphHoverEffectOptions['highlightNeighbors'];
     readonly tooltip?: GraphHoverEffectOptions<any, any>['tooltip'];
@@ -78,7 +130,15 @@ interface GraphProps {
     readonly itemList?: GraphItemListOptions<any, any> | boolean;
     readonly onready?: (engine: GraphEngine<any, any>) => void;
     readonly ongraphEvent?: (event: GraphEvent<any, any>) => void;
+    readonly onnodeClick?: (event: GraphNodeClickEvent<any>) => void;
     readonly onnodeDoubleClick?: (event: GraphNodeDoubleClickEvent<any>) => void;
+    readonly onedgeClick?: (event: GraphEdgeClickEvent<any>) => void;
+    readonly oncanvasClick?: (event: GraphCanvasClickEvent) => void;
+    readonly onhoverChange?: (target: HoverTarget) => void;
+    readonly onnodeDragStart?: (event: GraphNodeDragEvent<any>) => void;
+    readonly onnodeDrag?: (event: GraphNodeDragEvent<any>) => void;
+    readonly onnodeDragEnd?: (event: GraphNodeDragEvent<any>) => void;
+    readonly oncontextMenu?: (event: GraphContextMenuRequest<any, any>) => void;
     readonly onselectionChange?: (selection: SelectionState) => void;
     readonly oncollapsedGroupsChange?: (groupIds: readonly string[]) => void;
     readonly oncollapsedNodesChange?: (nodeIds: readonly GraphId[]) => void;

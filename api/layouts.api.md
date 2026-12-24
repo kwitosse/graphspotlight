@@ -182,6 +182,22 @@ interface ConstrainedDagLayoutOptions {
     readonly controlledNodeKeys?: readonly string[];
 }
 
+// CustomGraphLayout
+interface CustomGraphLayout<NodeData = unknown, EdgeData = unknown> extends Omit<GraphLayout<NodeData, EdgeData>, 'run'> {
+    run(snapshot: LayoutInput<NodeData, EdgeData>, context?: LayoutRunContext): CustomLayoutResult | Promise<CustomLayoutResult>;
+}
+
+// CustomLayoutNodePosition
+interface CustomLayoutNodePosition extends Omit<LayoutNodePosition, 'key'> {
+    readonly key?: InternalGraphId | undefined;
+}
+
+// CustomLayoutResult
+interface CustomLayoutResult extends Omit<LayoutResult, 'bounds' | 'positions'> {
+    readonly positions: readonly CustomLayoutNodePosition[];
+    readonly bounds?: GraphBounds | null | undefined;
+}
+
 // DEFAULT_CIRCULAR_LAYOUT_RADIUS
 const DEFAULT_CIRCULAR_LAYOUT_RADIUS = 100;
 
@@ -481,6 +497,15 @@ interface IncrementalLayoutRegion {
 // LAYOUT_WORKER_PROTOCOL
 const LAYOUT_WORKER_PROTOCOL = "graphora-layout-worker/1";
 
+// LayoutAbortError
+interface LayoutAbortError extends Error {
+    readonly name: 'AbortError';
+    readonly reason: LayoutAbortReason;
+}
+
+// LayoutAbortReason
+type LayoutAbortReason = 'cancelled' | 'destroyed' | 'geometry-changed' | 'graph-changed' | 'superseded' | 'view-changed';
+
 // LayoutArtifactRequest
 type LayoutArtifactRequest = 'if-supported' | 'ignore' | 'required';
 
@@ -700,6 +725,7 @@ interface LayoutPipelineContext extends LayoutRunContext {
 class LayoutPipelineFailure extends Error {
     readonly stage: string;
     readonly completed: readonly LayoutPipelineStageDiagnostic[];
+    readonly reason?: LayoutAbortReason;
     constructor(stage: string, completed: readonly LayoutPipelineStageDiagnostic[], cause: unknown);
 }
 
@@ -879,7 +905,8 @@ interface LocalInsertionComponentReport {
 // LocalInsertionFailure
 class LocalInsertionFailure extends Error {
     readonly report: LocalInsertionReport;
-    constructor(report: LocalInsertionReport);
+    readonly reason?: LayoutAbortReason;
+    constructor(report: LocalInsertionReport, abortReason?: LayoutAbortReason);
 }
 
 // LocalInsertionLayout
@@ -1212,7 +1239,8 @@ interface StableIncrementalBaseline {
 // StableIncrementalFailure
 class StableIncrementalFailure extends Error {
     readonly report: StableIncrementalReport;
-    constructor(report: StableIncrementalReport);
+    readonly reason?: LayoutAbortReason;
+    constructor(report: StableIncrementalReport, abortReason?: LayoutAbortReason);
 }
 
 // StableIncrementalLayout
@@ -1398,6 +1426,9 @@ function createIncrementalLayout<N = unknown, E = unknown>(options?: Incremental
 // createInitialLayout
 function createInitialLayout<NodeData = unknown, EdgeData = unknown>(): GraphLayout<NodeData, EdgeData>;
 
+// createLayoutAbortError
+function createLayoutAbortError(message: string, reason: LayoutAbortReason, options?: ErrorOptions): LayoutAbortError;
+
 // createLayoutInputFromWorkerDto
 function createLayoutInputFromWorkerDto(dto: LayoutWorkerSnapshotDto): LayoutInput;
 
@@ -1436,6 +1467,9 @@ function freezeLayoutGeometryProvenance(provenance: LayoutGeometryProvenance): L
 
 // freezeLayoutGeometrySnapshot
 function freezeLayoutGeometrySnapshot(snapshot: LayoutGeometrySnapshot): LayoutGeometrySnapshot;
+
+// isLayoutAbortError
+function isLayoutAbortError(error: unknown): error is LayoutAbortError;
 
 // isLayoutWorkerResponse
 function isLayoutWorkerResponse(value: unknown): value is LayoutWorkerResponseMessage;

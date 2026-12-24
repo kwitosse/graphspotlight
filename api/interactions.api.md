@@ -148,11 +148,19 @@ interface GraphAnnotationEditorOptions {
     readonly onNavigate?: (annotation: GraphAnnotation) => void;
 }
 
+// GraphCanvasClickEvent
+type GraphCanvasClickEvent = GraphPointerEventBase;
+
 // GraphClickEvent
 type GraphClickEvent<NodeData = unknown, EdgeData = unknown> = CanvasClickEvent | EdgeClickEvent<EdgeData> | NodeClickEvent<NodeData>;
 
 // GraphContextMenuEvent
 type GraphContextMenuEvent<NodeData = unknown, EdgeData = unknown> = CanvasContextMenuEvent | EdgeContextMenuEvent<EdgeData> | NodeContextMenuEvent<NodeData>;
+
+// GraphContextMenuRequest
+type GraphContextMenuRequest<N = unknown, E = unknown> = GraphContextMenuEvent<N, E> & {
+    readonly nativeEvent: KeyboardEvent | MouseEvent;
+};
 
 // GraphDomInputHandle
 interface GraphDomInputHandle<N = unknown, E = unknown> {
@@ -166,6 +174,7 @@ interface GraphDomInputHandle<N = unknown, E = unknown> {
 interface GraphDomInputOptions<N = unknown, E = unknown> extends GraphInputControllerOptions<N, E>, GraphHoverEffectOptions<N, E> {
     readonly focusOnPointerDown?: boolean;
     readonly initialGraph?: RawGraph<N, E>;
+    readonly preparePreservedGraph?: GraphSourceUpdateOptions<N, E>['preparePreservedGraph'];
     readonly onDeferredGraphUpdateError?: (error: unknown) => void;
     readonly onContextMenu?: (event: GraphContextMenuEvent<N, E> & {
         readonly nativeEvent: KeyboardEvent | MouseEvent;
@@ -174,6 +183,12 @@ interface GraphDomInputOptions<N = unknown, E = unknown> extends GraphInputContr
     readonly includeItemAnchor?: boolean;
     readonly contextMenuBlocked?: () => boolean;
     readonly rightButtonPan?: boolean;
+}
+
+// GraphEdgeClickEvent
+interface GraphEdgeClickEvent<E = unknown> extends GraphPointerEventBase {
+    readonly edgeId: GraphId;
+    readonly data: E | undefined;
 }
 
 // GraphExploration
@@ -302,6 +317,17 @@ type GraphInputDragLifecycleEvent<N = unknown> = GraphInputDragEvent<N> & {
     readonly phase: 'completed' | 'started';
 });
 
+// GraphInputEventListeners
+interface GraphInputEventListeners<N = unknown, E = unknown> {
+    readonly onNodeClick?: (event: GraphNodeClickEvent<N>) => void;
+    readonly onEdgeClick?: (event: GraphEdgeClickEvent<E>) => void;
+    readonly onCanvasClick?: (event: GraphCanvasClickEvent) => void;
+    readonly onHoverChange?: (target: HoverTarget) => void;
+    readonly onNodeDragStart?: (event: GraphNodeDragEvent<N>) => void;
+    readonly onNodeDrag?: (event: GraphNodeDragEvent<N>) => void;
+    readonly onNodeDragEnd?: (event: GraphNodeDragEvent<N>) => void;
+}
+
 // GraphInputHost
 interface GraphInputHost<N = unknown, E = unknown> {
     getViewport(): ViewportState;
@@ -418,6 +444,13 @@ type GraphListItem<NodeData = unknown, EdgeData = unknown> = {
     readonly node: GraphNode<NodeData>;
 };
 
+// GraphNodeClickEvent
+interface GraphNodeClickEvent<N = unknown> extends GraphPointerEventBase {
+    readonly nodeId: GraphId;
+    readonly data: N | undefined;
+    readonly groupId?: string;
+}
+
 // GraphNodeDoubleClickEvent
 interface GraphNodeDoubleClickEvent<N = unknown> {
     readonly nodeId: GraphId;
@@ -427,6 +460,24 @@ interface GraphNodeDoubleClickEvent<N = unknown> {
     readonly worldPoint: WorldPoint;
     readonly viewport: ViewportState;
     readonly nativeEvent: MouseEvent;
+}
+
+// GraphNodeDragEvent
+interface GraphNodeDragEvent<N = unknown> extends GraphPointerEventBase {
+    readonly nodeId: GraphId;
+    readonly data: N | undefined;
+    readonly position: Point;
+    readonly previousPosition: Point | null;
+    readonly group?: GraphInputDragEvent<N>['group'];
+}
+
+// GraphPointerEventBase
+interface GraphPointerEventBase {
+    readonly label?: LabelHit;
+    readonly screenPoint: ScreenPoint;
+    readonly worldPoint: WorldPoint;
+    readonly viewport: ViewportState;
+    readonly nativeEvent: MouseEvent | PointerEvent | WheelEvent;
 }
 
 // GraphPointerInput
@@ -978,6 +1029,11 @@ function createGraphInputController<N, E>(host: GraphInputHost<N, E>, renderer: 
     pick(point: Readonly<Point>): PickResult<N, E> | null;
 }, options?: GraphInputControllerOptions<N, E>): GraphInputController;
 
+// createGraphInputEvents
+function createGraphInputEvents<N, E>(host: {
+    getViewport(): ViewportState;
+}, listeners: GraphInputEventListeners<N, E>): Required<Pick<GraphInputControllerOptions<N, E>, 'onClick' | 'onDrag' | 'onDragEnd' | 'onDragStart' | 'onHoverChange'>>;
+
 // createGraphRegionOverlay
 function createGraphRegionOverlay(surface: HTMLElement): GraphRegionOverlay;
 
@@ -1094,6 +1150,9 @@ function replaceHighlight(state: HighlightState, input: HighlightStateInput): Hi
 
 // replaceSelection
 function replaceSelection(state: SelectionState, input: SelectionStateInput): SelectionStateUpdate;
+
+// resolveGraphInputPolicy
+function resolveGraphInputPolicy(interactive: GraphInputPolicy | boolean | undefined): GraphInputPolicy;
 
 // resolveRegionSelectionPolicy
 function resolveRegionSelectionPolicy(input?: RegionSelectionPolicy): ResolvedRegionSelectionPolicy;

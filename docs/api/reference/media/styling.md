@@ -345,6 +345,16 @@ navigation or a companion text list, as in the
 [custom styles example](../../vanilla/custom-styles/index.html).
 These are per-label work/output limits, not a graph-wide byte/time guarantee.
 
+Colors are CSS colors as Canvas reads them, so CSS variables such as
+`var(--brand)` do not work. Resolve them first:
+
+```ts
+const brand = getComputedStyle(container).getPropertyValue('--brand').trim()
+```
+
+The renderers name every color they cannot draw once in the console. Use
+`transparent` to leave out a fill.
+
 ## What styling rules do not cover
 
 Data-driven rules, palettes, collision/placement and display detail are available

@@ -10,7 +10,7 @@
 <ul class="tsd-breadcrumb" aria-label="Breadcrumb">
 <li><a href="../modules/_graphspotlight_vue.html">@graphspotlight/vue</a></li>
 <li><a href="" aria-current="page">GraphExpose</a></li></ul>
-<h1>Interface GraphExpose&lt;N, E&gt;</h1></div>
+<h1>Interface GraphExpose&lt;N, E&gt;<code class="tsd-tag">Experimental</code></h1></div>
 <section class="tsd-panel tsd-comment">
 <div class="tsd-comment tsd-typography"><p>Imperative handle exposed through a template ref (<code>ref=&quot;graph&quot;</code>).</p>
 </div></section>
@@ -20,7 +20,7 @@
 <ul class="tsd-type-parameter-list">
 <li><span id="n"><span class="tsd-kind-type-parameter">N</span> = <span class="tsd-signature-type">unknown</span></span></li>
 <li><span id="e"><span class="tsd-kind-type-parameter">E</span> = <span class="tsd-signature-type">unknown</span></span></li></ul></section>
-<section class="tsd-panel tsd-hierarchy" data-refl="23719">
+<section class="tsd-panel tsd-hierarchy" data-refl="24329">
 <h4>Hierarchy</h4>
 <ul class="tsd-hierarchy">
 <li class="tsd-hierarchy-item"><span class="tsd-signature-type">MarkedRaw</span>
@@ -55,11 +55,11 @@
 <h2 class="tsd-anchor-link" id="properties-1">Properties<a href="#properties-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h2></summary>
 <section>
 <section class="tsd-panel tsd-member tsd-is-inherited tsd-is-external">
-<h3 class="tsd-anchor-link" id="rawsymbol"><code class="tsd-tag">Optional</code><span>[<wbr/>Raw<wbr/>Symbol]</span><a href="#rawsymbol" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<h3 class="tsd-anchor-link" id="rawsymbol"><code class="tsd-tag">Optional</code> <code class="tsd-tag">Experimental</code><span>[<wbr/>Raw<wbr/>Symbol]</span><a href="#rawsymbol" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">&quot;[RawSymbol]&quot;</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">true</span></div><aside class="tsd-sources">
 <p>Inherited from MarkedRaw.[RawSymbol]</p></aside></section>
 <section class="tsd-panel tsd-member">
-<h3 class="tsd-anchor-link" id="engine"><code class="tsd-tag">Readonly</code><span>engine</span><a href="#engine" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<h3 class="tsd-anchor-link" id="engine"><code class="tsd-tag">Readonly</code> <code class="tsd-tag">Experimental</code><span>engine</span><a href="#engine" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">engine</span><span class="tsd-signature-symbol">:</span> <a href="../classes/_graphspotlight_engine.GraphEngine.html" class="tsd-signature-type tsd-kind-class">GraphEngine</a><span class="tsd-signature-symbol">&lt;</span><a class="tsd-signature-type tsd-kind-type-parameter" href="#n">N</a><span class="tsd-signature-symbol">,</span> <a class="tsd-signature-type tsd-kind-type-parameter" href="#e">E</a><span class="tsd-signature-symbol">&gt;</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">null</span></div>
 <div class="tsd-comment tsd-typography"><p>Reactive current engine (null before mount, after unmount or during recreation).</p>
 </div></section></section></details>
@@ -71,7 +71,7 @@
 <ul class="tsd-signatures">
 <li class="">
 <div class="tsd-signature tsd-anchor-link" id="centeronnode-1"><span class="tsd-kind-call-signature">centerOnNode</span><span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">nodeId</span><span class="tsd-signature-symbol">:</span> <a href="../types/_graphspotlight_core.GraphId.html" class="tsd-signature-type tsd-kind-type-alias">GraphId</a><span class="tsd-signature-symbol">,</span> <span class="tsd-kind-parameter">options</span><span class="tsd-signature-symbol">?:</span> <a href="_graphspotlight_vue.GraphCenterOptions.html" class="tsd-signature-type tsd-kind-interface">GraphCenterOptions</a><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">boolean</span><a href="#centeronnode-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
-<div class="tsd-description">
+<div class="tsd-description"><code class="tsd-tag">Experimental</code>
 <div class="tsd-comment tsd-typography"><p>Moves the camera to a visible node. Pass <code>durationMs</code> to animate it.
 Returns false when the node is hidden, unknown or has no position.</p>
 </div>
@@ -86,21 +86,21 @@ Returns false when the node is hidden, unknown or has no position.</p>
 <ul class="tsd-signatures">
 <li class="">
 <div class="tsd-signature tsd-anchor-link" id="clearpositionmemory-1"><span class="tsd-kind-call-signature">clearPositionMemory</span><span class="tsd-signature-symbol">()</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">void</span><a href="#clearpositionmemory-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
-<div class="tsd-description">
+<div class="tsd-description"><code class="tsd-tag">Experimental</code>
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">void</span></h4></div></li></ul></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="clearselection"><span>clear<wbr/>Selection</span><a href="#clearselection" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
 <li class="">
 <div class="tsd-signature tsd-anchor-link" id="clearselection-1"><span class="tsd-kind-call-signature">clearSelection</span><span class="tsd-signature-symbol">()</span><span class="tsd-signature-symbol">:</span> <a href="_graphspotlight_interactions.SelectionState.html" class="tsd-signature-type tsd-kind-interface">SelectionState</a><a href="#clearselection-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
-<div class="tsd-description">
+<div class="tsd-description"><code class="tsd-tag">Experimental</code>
 <h4 class="tsd-returns-title">Returns <a href="_graphspotlight_interactions.SelectionState.html" class="tsd-signature-type tsd-kind-interface">SelectionState</a></h4></div></li></ul></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="exportimage"><span>export<wbr/>Image</span><a href="#exportimage" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
 <li class="">
 <div class="tsd-signature tsd-anchor-link" id="exportimage-1"><span class="tsd-kind-call-signature">exportImage</span><span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">options</span><span class="tsd-signature-symbol">?:</span> <a href="_graphspotlight_renderer.GraphImageExportOptions.html" class="tsd-signature-type tsd-kind-interface">GraphImageExportOptions</a><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <a href="_graphspotlight_renderer.GraphImageExport.html" class="tsd-signature-type tsd-kind-interface">GraphImageExport</a> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">null</span><a href="#exportimage-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
-<div class="tsd-description">
+<div class="tsd-description"><code class="tsd-tag">Experimental</code>
 <div class="tsd-comment tsd-typography"><p>Exports the graph as an image. Null while the graph is not mounted.</p>
 </div>
 <div class="tsd-parameters">
@@ -113,7 +113,7 @@ Returns false when the node is hidden, unknown or has no position.</p>
 <ul class="tsd-signatures">
 <li class="">
 <div class="tsd-signature tsd-anchor-link" id="fittoview-1"><span class="tsd-kind-call-signature">fitToView</span><span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">options</span><span class="tsd-signature-symbol">?:</span> <a href="_graphspotlight_engine.GraphEngineFitOptions.html" class="tsd-signature-type tsd-kind-interface">GraphEngineFitOptions</a><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <a href="_graphspotlight_renderer.ViewportState.html" class="tsd-signature-type tsd-kind-interface">ViewportState</a> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">null</span><a href="#fittoview-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
-<div class="tsd-description">
+<div class="tsd-description"><code class="tsd-tag">Experimental</code>
 <div class="tsd-parameters">
 <h4 class="tsd-parameters-title">Parameters</h4>
 <ul class="tsd-parameter-list">
@@ -124,35 +124,35 @@ Returns false when the node is hidden, unknown or has no position.</p>
 <ul class="tsd-signatures">
 <li class="">
 <div class="tsd-signature tsd-anchor-link" id="getengine-1"><span class="tsd-kind-call-signature">getEngine</span><span class="tsd-signature-symbol">()</span><span class="tsd-signature-symbol">:</span> <a href="../classes/_graphspotlight_engine.GraphEngine.html" class="tsd-signature-type tsd-kind-class">GraphEngine</a><span class="tsd-signature-symbol">&lt;</span><a class="tsd-signature-type tsd-kind-type-parameter" href="#n">N</a><span class="tsd-signature-symbol">,</span> <a class="tsd-signature-type tsd-kind-type-parameter" href="#e">E</a><span class="tsd-signature-symbol">&gt;</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">null</span><a href="#getengine-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
-<div class="tsd-description">
+<div class="tsd-description"><code class="tsd-tag">Experimental</code>
 <h4 class="tsd-returns-title">Returns <a href="../classes/_graphspotlight_engine.GraphEngine.html" class="tsd-signature-type tsd-kind-class">GraphEngine</a><span class="tsd-signature-symbol">&lt;</span><a class="tsd-signature-type tsd-kind-type-parameter" href="#n">N</a><span class="tsd-signature-symbol">,</span> <a class="tsd-signature-type tsd-kind-type-parameter" href="#e">E</a><span class="tsd-signature-symbol">&gt;</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">null</span></h4></div></li></ul></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="getselection"><span>get<wbr/>Selection</span><a href="#getselection" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
 <li class="">
 <div class="tsd-signature tsd-anchor-link" id="getselection-1"><span class="tsd-kind-call-signature">getSelection</span><span class="tsd-signature-symbol">()</span><span class="tsd-signature-symbol">:</span> <a href="_graphspotlight_interactions.SelectionState.html" class="tsd-signature-type tsd-kind-interface">SelectionState</a><a href="#getselection-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
-<div class="tsd-description">
+<div class="tsd-description"><code class="tsd-tag">Experimental</code>
 <h4 class="tsd-returns-title">Returns <a href="_graphspotlight_interactions.SelectionState.html" class="tsd-signature-type tsd-kind-interface">SelectionState</a></h4></div></li></ul></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="getviewport"><span>get<wbr/>Viewport</span><a href="#getviewport" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
 <li class="">
 <div class="tsd-signature tsd-anchor-link" id="getviewport-1"><span class="tsd-kind-call-signature">getViewport</span><span class="tsd-signature-symbol">()</span><span class="tsd-signature-symbol">:</span> <a href="_graphspotlight_renderer.ViewportState.html" class="tsd-signature-type tsd-kind-interface">ViewportState</a> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">null</span><a href="#getviewport-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
-<div class="tsd-description">
+<div class="tsd-description"><code class="tsd-tag">Experimental</code>
 <h4 class="tsd-returns-title">Returns <a href="_graphspotlight_renderer.ViewportState.html" class="tsd-signature-type tsd-kind-interface">ViewportState</a> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">null</span></h4></div></li></ul></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="render"><span>render</span><a href="#render" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
 <li class="">
 <div class="tsd-signature tsd-anchor-link" id="render-1"><span class="tsd-kind-call-signature">render</span><span class="tsd-signature-symbol">()</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">void</span><a href="#render-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
-<div class="tsd-description">
+<div class="tsd-description"><code class="tsd-tag">Experimental</code>
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">void</span></h4></div></li></ul></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="runlayout"><span>run<wbr/>Layout</span><a href="#runlayout" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
 <li class="">
 <div class="tsd-signature tsd-anchor-link" id="runlayout-1"><span class="tsd-kind-call-signature">runLayout</span><span class="tsd-signature-symbol">(</span><br/>    <span class="tsd-kind-parameter">options</span><span class="tsd-signature-symbol">?:</span> <a href="_graphspotlight_engine.GraphEngineLayoutOptions.html" class="tsd-signature-type tsd-kind-interface">GraphEngineLayoutOptions</a><span class="tsd-signature-symbol">,</span><br/><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><a href="_graphspotlight_engine.GraphEngineLayoutRun.html" class="tsd-signature-type tsd-kind-interface">GraphEngineLayoutRun</a> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">null</span><span class="tsd-signature-symbol">&gt;</span><a href="#runlayout-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
-<div class="tsd-description">
+<div class="tsd-description"><code class="tsd-tag">Experimental</code>
 <div class="tsd-parameters">
 <h4 class="tsd-parameters-title">Parameters</h4>
 <ul class="tsd-parameter-list">
@@ -163,7 +163,7 @@ Returns false when the node is hidden, unknown or has no position.</p>
 <ul class="tsd-signatures">
 <li class="">
 <div class="tsd-signature tsd-anchor-link" id="setselection-1"><span class="tsd-kind-call-signature">setSelection</span><span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">selection</span><span class="tsd-signature-symbol">:</span> <a href="_graphspotlight_interactions.SelectionStateInput.html" class="tsd-signature-type tsd-kind-interface">SelectionStateInput</a><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <a href="_graphspotlight_interactions.SelectionState.html" class="tsd-signature-type tsd-kind-interface">SelectionState</a><a href="#setselection-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
-<div class="tsd-description">
+<div class="tsd-description"><code class="tsd-tag">Experimental</code>
 <div class="tsd-parameters">
 <h4 class="tsd-parameters-title">Parameters</h4>
 <ul class="tsd-parameter-list">
@@ -174,7 +174,7 @@ Returns false when the node is hidden, unknown or has no position.</p>
 <ul class="tsd-signatures">
 <li class="">
 <div class="tsd-signature tsd-anchor-link" id="setviewport-1"><span class="tsd-kind-call-signature">setViewport</span><span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">viewport</span><span class="tsd-signature-symbol">:</span> <a href="../types/_graphspotlight_renderer.ViewportPartial.html" class="tsd-signature-type tsd-kind-type-alias">ViewportPartial</a><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <a href="_graphspotlight_renderer.ViewportState.html" class="tsd-signature-type tsd-kind-interface">ViewportState</a> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">null</span><a href="#setviewport-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
-<div class="tsd-description">
+<div class="tsd-description"><code class="tsd-tag">Experimental</code>
 <div class="tsd-parameters">
 <h4 class="tsd-parameters-title">Parameters</h4>
 <ul class="tsd-parameter-list">

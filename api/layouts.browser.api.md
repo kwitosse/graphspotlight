@@ -82,7 +82,7 @@ class BrowserWorkerLayoutTransport<N = unknown, E = unknown> implements WorkerLa
     constructor(options: BrowserWorkerLayoutOptions<N, E>);
     get workerCount(): number;
     run(request: WorkerLayoutRequest<N, E>): Promise<LayoutResult>;
-    cancel(runId: number, reason?: string): void;
+    cancel(runId: number, error?: Error): void;
     dispose(): void;
 }
 

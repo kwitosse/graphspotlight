@@ -27,7 +27,7 @@ import type {
   SelectionStateInput
 } from '@graphspotlight/interactions'
 import type { MinimapAppearance } from '@graphspotlight/layer-minimap'
-import type { GraphLayout } from '@graphspotlight/layouts'
+import type { CustomGraphLayout } from '@graphspotlight/layouts'
 import type {
   GraphRenderer,
   InteractionStyleInput,
@@ -56,14 +56,14 @@ export interface GraphProps {
    * placement to the application. Use either this or `createLayout`, which wins
    * when both are set.
    */
-  readonly layout?: GraphLayout<any, any> | null
+  readonly layout?: CustomGraphLayout<any, any> | null
   /**
    * Creates a layout owned by this mounted component. When omitted and no node
    * has a position, a force layout arranges the graph. Pass `null` to leave
    * placement to the application.
    */
   readonly createLayout?:
-    (() => GraphLayout<any, any> & { dispose?(): void }) | null
+    (() => CustomGraphLayout<any, any> & { dispose?(): void }) | null
   /**
    * Brings the graph into view after a layout, and when a graph with its own
    * positions is loaded. Pass `extent: 'rendered'` to make room for the labels

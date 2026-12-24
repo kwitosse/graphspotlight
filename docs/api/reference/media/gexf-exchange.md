@@ -1,6 +1,6 @@
 # Exchange a static GEXF service graph
 
-The optional `@graphspotlight/adapter-gexf` package reads and writes a static subset of GEXF 1.3 with size limits. Use it to
+The optional `@graphspotlight/adapter-gexf` package reads static GEXF 1.1 to 1.3 and writes GEXF 1.3, with size limits. Use it to
 exchange service graphs with other tools. Failed validation returns issues and
 no partial graph, so apply only a successful parse result. [Try service exchange](../../vanilla/gexf/index.html).
 
@@ -16,6 +16,57 @@ if (result.ok) {
 } else showIssues(result.issues, result.issuesTruncated)
 ```
 
+## Files from Gephi and NetworkX
+
+These files import without an option, including the older namespaces Gephi and
+NetworkX write. The `viz` module maps to the graph:
+
+| In the file                 | Result                                                  |
+| --------------------------- | ------------------------------------------------------- |
+| `viz:position` x and y      | `position`                                              |
+| `viz:color` of a node, edge | `fill` or `stroke` in `attributes['graphora:style']`    |
+| `viz:size`                  | `radius` in `attributes['graphora:style']`              |
+| `viz:shape` of a node       | `shape`, for `disc`, `square`, `triangle` and `diamond` |
+| `viz:thickness`             | `strokeWidth` in `attributes['graphora:style']`         |
+| z, images, edge line styles | Skipped                                                 |
+| Lists and other types       | Kept as text in a `string` attribute                    |
+| `NaN` and infinity          | Left out, or a failure when the attribute has a default |
+| Parallel edges, no `kind`   | Imported. Export needs a kind for each, see below       |
+| Dynamic or nested graphs    | The whole import fails                                  |
+
+A successful result lists everything that was skipped or changed in `issues`,
+each with `severity: 'info'`. One entry stands for all places of the same kind:
+it names the first item and the count.
+
+Call `loadGraph` without a layout run to keep the positions. Gephi draws y
+upward and GraphSpotlight downward. The values stay as they are in the file, so
+negate y before loading if the picture should match Gephi:
+
+```ts
+const nodes = result.document.graph.nodes.map((node) =>
+  node.position
+    ? { ...node, position: { x: node.position.x, y: -node.position.y } }
+    : node
+)
+engine.loadGraph({ ...result.document.graph, nodes })
+```
+
+Export writes the same visual fields back. Other attributes, other style fields
+and colors not written as `#rrggbb` or `rgba(r, g, b, a)` fail. NetworkX
+multigraphs carry no edge kinds. Set them before export:
+
+```ts
+const edgeMetadata = Object.fromEntries(
+  (result.document.graph.edges ?? []).map(({ id }) => [
+    id,
+    { ...result.document.edgeMetadata[String(id)], kind: String(id) }
+  ])
+)
+serializeGexf({ ...result.document, edgeMetadata })
+```
+
+## The document
+
 `GexfDocument` contains `graph`, `attributes`, `edgeDefault`, `edgeMetadata` and
 optional `meta`. Data maps use schema IDs, not display titles. Node/edge schema
 domains may reuse an ID. Defaults materialize into effective data; output may
@@ -30,8 +81,8 @@ those IDs; later imports are stable. These are adapter-generated source IDs,
 not view-transform provenance.
 
 Direction defaults to undirected when absent. Mixed directions, reverse directed
-pairs, self-loops and parallel relationships are supported. Parallel edges need
-explicit distinct `kind` strings; different IDs alone are insufficient. In this
+pairs, self-loops and parallel relationships are supported. For export, parallel
+edges need explicit distinct `kind` strings; different IDs alone are insufficient. In this
 **narrower conservative subset**, an undirected edge reserves both endpoint
 orientations, so an overlapping directed edge also needs a distinct kind. Export
 without the app's kind mapping fails rather than inventing a business type.
@@ -45,18 +96,17 @@ alter Core presentation, force parameters, activity flow or analytics.
 String values preserve decoded whitespace and Unicode; booleans accept
 true/false/1/0. XSD integer is an exact canonical decimal string of bounded
 lexical length; long is an exact int64 decimal string. Float rounds to finite
-binary32; double is a finite Number, including signed zero. Nonfinite values,
-lists, bigdecimal/biginteger/short/byte/char/anyURI and type inference are outside
-this slice. Token-valued labels/kinds collapse XML whitespace and report
+binary32; double is a finite Number, including signed zero. Values are not
+converted by guesswork. Token-valued labels/kinds collapse XML whitespace and report
 normalizations. Character references preserve explicit attribute tabs/newlines;
 literal whitespace follows normal XML attribute normalization.
 
 Semantic roundtrip covers admitted IDs, topology, directions, schema/defaults,
-effective values, labels, meta and edge metadata. XML spelling, comments,
+effective values, labels, visual fields, meta and edge metadata. XML spelling, comments,
 prefixes and explicit-versus-default syntax may change. Dynamics/time slices,
-hierarchy/pid/parents, viz namespaces, foreign extensions and unsupported export
-fields fail explicitly. Export accepts the narrower exchange model and rejects
-Core positions/ports/attributes/tags and nested data. Construct an exchange subset
+hierarchy/pid/parents and unsupported export fields fail explicitly. Export
+accepts the narrower exchange model and rejects ports, tags, other attributes and
+nested data. Construct an exchange subset
 explicitly when needed. The example retains its canonical document separately
 from display labels and positions.
 

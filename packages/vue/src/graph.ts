@@ -78,7 +78,7 @@ import {
   type SelectionState,
   type SelectionStateInput
 } from '@graphspotlight/interactions'
-import type { GraphLayout } from '@graphspotlight/layouts'
+import type { CustomGraphLayout } from '@graphspotlight/layouts'
 import { isSameLayoutConfiguration } from '@graphspotlight/layouts/runtime'
 import {
   CanvasGraphRenderer,
@@ -237,7 +237,7 @@ interface Runtime {
   itemList: GraphItemListHandle | null
   hoverEffects: GraphHoverEffects | null
   /** The layout prop the engine currently reflects. */
-  layout: GraphLayout<unknown, unknown> | null | undefined
+  layout: CustomGraphLayout<unknown, unknown> | null | undefined
   /** Identifies the pending layout run started for the props. */
   layoutRun: object | null
   readonly cleanups: (() => void)[]
@@ -317,7 +317,7 @@ const graphProps = {
    * counts as a new layout and runs again.
    */
   layout: {
-    type: Object as PropType<GraphLayout<any, any> | null>,
+    type: Object as PropType<CustomGraphLayout<any, any> | null>,
     default: undefined
   },
   layoutOptions: { type: Object as PropType<GraphEngineLayoutOptions> },

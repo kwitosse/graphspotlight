@@ -67,6 +67,7 @@ class WebGLGraphRenderer<NodeData = unknown, EdgeData = unknown> implements Grap
     get backend(): GraphRendererBackend;
     getFrameReport(): WebGLFrameReport | null;
     setInvalidationHandler(handler: (() => void) | null): void;
+    invalidateLabels(): void;
     mount(container: HTMLElement): void;
     unmount(): void;
     destroy(): void;

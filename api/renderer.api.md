@@ -2130,6 +2130,12 @@ function exportGraphSvg(renderer: GraphRenderer, options?: GraphSvgExportOptions
 // fitBounds
 function fitBounds(viewport: ViewportState, bounds: GraphBounds | null, options?: FitBoundsOptions): ViewportState;
 
+// fitCanvasPixelRatio
+function fitCanvasPixelRatio(ratio: number, { width, height }: {
+    readonly width: number;
+    readonly height: number;
+}): number;
+
 // fitSceneExtents @internal
 function fitSceneExtents(viewport: ViewportState, items: readonly SceneExtentItem[], options?: FitBoundsOptions): ViewportState;
 
@@ -2275,6 +2281,9 @@ function traceEdgeCrossingDisplay(sink: EdgeCrossingPathSink, display: EdgeCross
 
 // traceEdgePath
 function traceEdgePath(context: Pick<CanvasRenderingContext2D, 'arc' | 'lineTo' | 'moveTo' | 'quadraticCurveTo'>, geometry: EdgePathGeometry): void;
+
+// warnUndrawableColor
+function warnUndrawableColor(color: string): void;
 
 // withCanvasNodeBadge
 function withCanvasNodeBadge<N = unknown, E = unknown>(base: CanvasNodeVisual<N, E>, options: CanvasNodeBadgeOptions): CanvasNodeVisual<N, E>;

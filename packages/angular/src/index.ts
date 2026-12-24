@@ -68,7 +68,7 @@ import {
   type SelectionState,
   type SelectionStateInput
 } from '@graphspotlight/interactions'
-import type { GraphLayout } from '@graphspotlight/layouts'
+import type { CustomGraphLayout } from '@graphspotlight/layouts'
 import { isSameLayoutConfiguration } from '@graphspotlight/layouts/runtime'
 import {
   CanvasGraphRenderer,
@@ -166,14 +166,14 @@ export class GraphComponent {
    * placement to the application. Use either this or `createLayout`, which wins
    * when both are set.
    */
-  readonly layout = input<GraphLayout<any, any> | null>()
+  readonly layout = input<CustomGraphLayout<any, any> | null>()
   /**
    * Creates a layout owned by this mounted component. When omitted and no node
    * has a position, a force layout arranges the graph. Pass `null` to leave
    * placement to the application.
    */
   readonly createLayout = input<
-    (() => GraphLayout<any, any> & { dispose?(): void }) | null
+    (() => CustomGraphLayout<any, any> & { dispose?(): void }) | null
   >()
   /**
    * Brings the graph into view after a layout, and when a graph with its own

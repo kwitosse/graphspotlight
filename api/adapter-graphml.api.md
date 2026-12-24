@@ -82,6 +82,11 @@ type GraphMlParseResult = GraphMlFailure | {
 interface GraphMlReport {
     readonly normalizedNumericIds: number;
     readonly dataEntries: number;
+    readonly generatedEdgeIds: readonly {
+        readonly ordinal: number;
+        readonly id: string;
+        readonly originalId?: string;
+    }[];
 }
 
 // GraphMlScalar
