@@ -934,8 +934,11 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
 
     try {
       const camera = withoutHostSize(containerRef.current, props.viewport)
-      if (matchesViewportPatch(runtime.engine.getViewport(), camera)) return
+      const before = runtime.engine.getViewport()
+      if (matchesViewportPatch(before, camera)) return
       const viewport = runtime.engine.setViewport(camera)
+      // A value outside the zoom limits never matches, but changes nothing.
+      if (matchesViewportPatch(before, viewport)) return
       latestPropsRef.current.onViewportChange?.(viewport)
     } catch (error) {
       handleError(error, latestPropsRef.current)

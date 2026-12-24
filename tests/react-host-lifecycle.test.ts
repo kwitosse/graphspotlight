@@ -254,3 +254,12 @@ it('keeps the size of the host when a stored viewport is applied', async () => {
   ref.current!.setViewport({ ...stored, zoom: 2 })
   expect(now()).toEqual({ width: 300, height: 200, zoom: 2 })
 })
+
+it('reports a viewport beyond the zoom limits once', async () => {
+  const onViewportChange = vi.fn()
+  await render({ viewport: { zoom: 1 }, onViewportChange })
+  for (let i = 0; i < 3; i++)
+    await render({ viewport: { zoom: 100 }, onViewportChange })
+  expect(onViewportChange).toHaveBeenCalledOnce()
+  expect(onViewportChange.mock.calls[0]![0].zoom).toBe(8)
+})
