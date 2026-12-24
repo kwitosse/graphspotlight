@@ -669,7 +669,13 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
     graphRuntimeProps.set(runtime, latestPropsRef.current)
     runtime.input = createRuntimeInput(runtime, container)
     runtime.sourceUpdates = createGraphSourceUpdates(engine, runtime.input, {
-      initialGraph: props.graph,
+      // Preparing only fills in missing positions. Without any, the engine
+      // already holds this graph and normalizing it again is wasted work.
+      initialGraph:
+        initialGraph === props.graph ||
+        props.graph.nodes.every((node) => node.position !== undefined)
+          ? undefined
+          : props.graph,
       isCurrent: (graph) =>
         runtime.active && latestProps(runtime).graph === graph,
       preparePreservedGraph(graph, live) {
