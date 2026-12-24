@@ -88,14 +88,14 @@ try {
     `import type { Component } from 'svelte'
 import { Graph, GraphControls, type GraphControlsProps, type GraphProps } from '@graphspotlight/svelte'
 import { GraphComponent, GraphMinimapComponent } from '@graphspotlight/angular'
-import type { RawGraph } from '@graphspotlight/core'
+import type { RawGraph, RawGraphInput } from '@graphspotlight/core'
 
 const graph = { nodes: [{ id: 'api' }], edges: [] } satisfies RawGraph
 const view: Component<GraphProps> = Graph
 const controls: Component<GraphControlsProps> = GraphControls
 const input: GraphProps = { groups: [{ id: 'all', nodeIds: ['api'] }], graph, onselectionChange: (state) => state.selectedNodeIds }
 function angular(component: GraphComponent) {
-const current: RawGraph = component.graph()
+const current: RawGraphInput = component.graph()
 component.selectionChange.subscribe((state) => console.log(state.selectedNodeIds))
 return current
 }
