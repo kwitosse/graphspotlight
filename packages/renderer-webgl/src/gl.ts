@@ -1,5 +1,7 @@
 import { NODE_SHAPE_OUTLINES } from '@graphspotlight/renderer'
 
+import type { CameraPlacement } from './camera-frames.js'
+import { linkProgram, required, type GlProgram } from './gl-program.js'
 import { NODE_INSTANCE_FLOATS, NODE_SHAPE_CODES } from './scene.js'
 import {
   EDGE_INSTANCE_BYTES,
@@ -181,16 +183,10 @@ void main() {
   outColor = color;
 }`
 
-interface Program {
-  readonly program: WebGLProgram
-  readonly uniforms: Record<string, WebGLUniformLocation | null>
-  readonly attributes: Record<string, number>
-}
-
 /** GPU resources for one context; recreated after context restoration. */
 export class WebGLSceneProgram {
-  private readonly edgeProgram: Program
-  private readonly nodeProgram: Program
+  private readonly edgeProgram: GlProgram
+  private readonly nodeProgram: GlProgram
   private readonly edgeVao: WebGLVertexArrayObject
   private readonly nodeVao: WebGLVertexArrayObject
   private readonly edgeBuffer: WebGLBuffer
@@ -202,14 +198,14 @@ export class WebGLSceneProgram {
   private nodeCapacity = 0
 
   constructor(private readonly gl: WebGL2RenderingContext) {
-    this.edgeProgram = link(
+    this.edgeProgram = linkProgram(
       gl,
       EDGE_VERTEX,
       EDGE_FRAGMENT,
       ['uSize', 'uOffset', 'uScale', 'uWorldStroke', 'uMinStroke'],
       ['aCorner', 'aFrom', 'aTo', 'aShape', 'aColor']
     )
-    this.nodeProgram = link(
+    this.nodeProgram = linkProgram(
       gl,
       NODE_VERTEX,
       NODE_FRAGMENT,
@@ -231,43 +227,62 @@ export class WebGLSceneProgram {
     gl.bindVertexArray(this.edgeVao)
     const e = this.edgeProgram.attributes
     attribute(gl, e.aCorner, 2, 8, 0)
-    gl.bindBuffer(gl.ARRAY_BUFFER, this.edgeBuffer)
-    for (const [name, size, offset] of [
-      ['aFrom', 2, 0],
-      ['aTo', 2, 8],
-      ['aShape', 2, 16]
-    ] as const) {
-      attribute(gl, e[name], size, EDGE_INSTANCE_BYTES, offset)
+    this.pointEdges(0)
+    for (const name of ['aFrom', 'aTo', 'aShape', 'aColor'])
       gl.vertexAttribDivisor(e[name], 1)
-    }
-    gl.enableVertexAttribArray(e.aColor)
-    gl.vertexAttribPointer(
-      e.aColor,
-      4,
-      gl.UNSIGNED_SHORT,
-      true,
-      EDGE_INSTANCE_BYTES,
-      24
-    )
-    gl.vertexAttribDivisor(e.aColor, 1)
 
     this.nodeVao = required(gl.createVertexArray(), 'node vertex array')
     gl.bindVertexArray(this.nodeVao)
     gl.bindBuffer(gl.ARRAY_BUFFER, this.cornerBuffer)
     attribute(gl, this.nodeProgram.attributes.aCorner, 2, 8, 0)
+    this.pointNodes(0)
+    for (const name of ['aBody', 'aShape', 'aFill', 'aStroke']) {
+      const location = this.nodeProgram.attributes[name]
+      if (location >= 0) gl.vertexAttribDivisor(location, 1)
+    }
+    gl.bindVertexArray(null)
+  }
+
+  /** WebGL2 cannot start at an instance, so the attributes move there. */
+  private pointEdges(first: number): void {
+    const { gl } = this
+    const { attributes } = this.edgeProgram
+    const start = first * EDGE_INSTANCE_BYTES
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.edgeBuffer)
+    for (const [name, offset] of [
+      ['aFrom', 0],
+      ['aTo', 8],
+      ['aShape', 16]
+    ] as const)
+      attribute(gl, attributes[name], 2, EDGE_INSTANCE_BYTES, start + offset)
+    gl.enableVertexAttribArray(attributes.aColor)
+    gl.vertexAttribPointer(
+      attributes.aColor,
+      4,
+      gl.UNSIGNED_SHORT,
+      true,
+      EDGE_INSTANCE_BYTES,
+      start + 24
+    )
+  }
+
+  private pointNodes(first: number): void {
+    const { gl } = this
+    const stride = NODE_INSTANCE_FLOATS * 4
     gl.bindBuffer(gl.ARRAY_BUFFER, this.nodeBuffer)
-    const nodeStride = NODE_INSTANCE_FLOATS * 4
-    const a = this.nodeProgram.attributes
     for (const [name, size, offset] of [
       ['aBody', 4, 0],
       ['aShape', 2, 16],
       ['aFill', 4, 24],
       ['aStroke', 4, 40]
-    ] as const) {
-      attribute(gl, a[name], size, nodeStride, offset)
-      if (a[name] >= 0) gl.vertexAttribDivisor(a[name], 1)
-    }
-    gl.bindVertexArray(null)
+    ] as const)
+      attribute(
+        gl,
+        this.nodeProgram.attributes[name],
+        size,
+        stride,
+        first * stride + offset
+      )
   }
 
   /** Without `ranges` everything is new. */
@@ -293,43 +308,61 @@ export class WebGLSceneProgram {
     this.edgeInstances = scene.edgeCount
   }
 
-  draw(options: {
-    readonly width: number
-    readonly height: number
-    readonly ratio: number
-    readonly scale: number
-    readonly offsetX: number
-    readonly offsetY: number
-    /** CSS-pixel minimum when stroke widths scale with zoom, else null. */
-    readonly minWorldStroke: number | null
-    readonly background: readonly [number, number, number, number]
-  }): void {
+  get instances(): number {
+    return this.edgeInstances + this.nodeInstances
+  }
+
+  /** Paints into the bound framebuffer, all or only a share from 0 to 1. */
+  draw(
+    options: CameraPlacement & {
+      readonly width: number
+      readonly height: number
+      readonly ratio: number
+      /** CSS-pixel minimum when stroke widths scale with zoom, else null. */
+      readonly minWorldStroke: number | null
+      readonly background: readonly [number, number, number, number]
+    },
+    { from, to }: { readonly from: number; readonly to: number } = {
+      from: 0,
+      to: 1
+    }
+  ): void {
     const gl = this.gl
     gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight)
-    const [r, g, b, a] = options.background
-    gl.clearColor(r * a, g * a, b * a, a)
-    gl.clear(gl.COLOR_BUFFER_BIT)
+    if (from === 0) {
+      const [r, g, b, a] = options.background
+      gl.clearColor(r * a, g * a, b * a, a)
+      gl.clear(gl.COLOR_BUFFER_BIT)
+    }
     gl.enable(gl.BLEND)
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA)
-    const camera = ({ program, uniforms }: Program) => {
+    const camera = ({ program, uniforms }: GlProgram) => {
       gl.useProgram(program)
       gl.uniform2f(uniforms.uSize, options.width, options.height)
       gl.uniform2f(uniforms.uOffset, options.offsetX, options.offsetY)
       gl.uniform1f(uniforms.uScale, options.scale)
     }
-    if (this.edgeInstances > 0) {
+    // Edges come first, so that nodes cover them.
+    const first = Math.round(from * this.instances)
+    const end = Math.round(to * this.instances)
+    const edgeEnd = Math.min(end, this.edgeInstances)
+    const firstNode = Math.max(0, first - this.edgeInstances)
+    const nodeEnd = end - this.edgeInstances
+    if (first < edgeEnd) {
       camera(this.edgeProgram)
       const { uWorldStroke, uMinStroke } = this.edgeProgram.uniforms
       gl.uniform1f(uWorldStroke, options.minWorldStroke === null ? 0 : 1)
       gl.uniform1f(uMinStroke, options.minWorldStroke ?? 0)
       gl.bindVertexArray(this.edgeVao)
-      gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, this.edgeInstances)
+      this.pointEdges(first)
+      gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, edgeEnd - first)
     }
-    if (this.nodeInstances > 0) {
+    if (firstNode < nodeEnd) {
       camera(this.nodeProgram)
       gl.uniform1f(this.nodeProgram.uniforms.uRatio, options.ratio)
       gl.bindVertexArray(this.nodeVao)
-      gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, this.nodeInstances)
+      this.pointNodes(firstNode)
+      gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, nodeEnd - firstNode)
     }
     gl.bindVertexArray(null)
   }
@@ -381,55 +414,4 @@ function attribute(
   if (location < 0) return
   gl.enableVertexAttribArray(location)
   gl.vertexAttribPointer(location, size, gl.FLOAT, false, stride, offset)
-}
-
-function link(
-  gl: WebGL2RenderingContext,
-  vertexSource: string,
-  fragmentSource: string,
-  uniforms: readonly string[],
-  attributes: readonly string[]
-): Program {
-  const program = required(gl.createProgram(), 'program')
-  const shaders = [
-    compile(gl, gl.VERTEX_SHADER, vertexSource),
-    compile(gl, gl.FRAGMENT_SHADER, fragmentSource)
-  ]
-  for (const shader of shaders) gl.attachShader(program, shader)
-  gl.linkProgram(program)
-  for (const shader of shaders) gl.deleteShader(shader)
-  if (!gl.getProgramParameter(program, gl.LINK_STATUS))
-    throw new Error(
-      `WebGL program failed to link: ${gl.getProgramInfoLog(program) ?? ''}`
-    )
-  return {
-    program,
-    uniforms: Object.fromEntries(
-      uniforms.map((name) => [name, gl.getUniformLocation(program, name)])
-    ),
-    attributes: Object.fromEntries(
-      attributes.map((name) => [name, gl.getAttribLocation(program, name)])
-    )
-  }
-}
-
-function compile(
-  gl: WebGL2RenderingContext,
-  type: number,
-  source: string
-): WebGLShader {
-  const shader = required(gl.createShader(type), 'shader')
-  gl.shaderSource(shader, source)
-  gl.compileShader(shader)
-  if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
-    const log = gl.getShaderInfoLog(shader) ?? ''
-    gl.deleteShader(shader)
-    throw new Error(`WebGL shader failed to compile: ${log}`)
-  }
-  return shader
-}
-
-function required<T>(value: T | null, what: string): T {
-  if (value === null) throw new Error(`WebGL could not create a ${what}.`)
-  return value
 }

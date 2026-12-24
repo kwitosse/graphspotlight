@@ -24,6 +24,7 @@ import {
   detectUnsupportedFeatures,
   type WebGLUnsupportedFeature
 } from './scene.js'
+import { CameraFrames, type CameraPlacement } from './camera-frames.js'
 import { WorldScene } from './world-scene.js'
 
 /** Which backend painted the latest frame. */
@@ -60,6 +61,15 @@ export interface WebGLGraphRendererOptions {
 }
 
 const NO_GEOMETRIES: ReturnType<typeof resolveEdgeGeometries> = new Map()
+
+/**
+ * Scenes with more instances than this are painted in parts while the camera
+ * moves. Smaller ones are always painted completely.
+ */
+const LARGE_SCENE = 100_000
+/** How long the camera rests before a large scene is painted completely. */
+const REST_MS = 120
+
 const DEFAULT_SIZE: ViewportSize = Object.freeze({ width: 1, height: 1 })
 
 /**
@@ -93,6 +103,10 @@ export class WebGLGraphRenderer<
   private canvasPixelRatio: number | null = null
   private lastSnapshot: RenderSnapshot<NodeData, EdgeData> | null = null
   private scene: WorldScene | null = null
+  private cameraFrames: CameraFrames | null = null
+  /** Camera and look of the last painted frame of a large scene. */
+  private lastView: string | null = null
+  private restTimer: ReturnType<typeof setTimeout> | undefined
   private report: WebGLFrameReport | null = null
   private invalidationHandler: (() => void) | null = null
   private destroyed = false
@@ -100,6 +114,8 @@ export class WebGLGraphRenderer<
     event.preventDefault()
     this.contextLost = true
     this.program = null
+    this.cameraFrames = null
+    this.clearCameraFrames()
     this.scene = null
     this.invalidationHandler?.()
   }
@@ -207,9 +223,12 @@ export class WebGLGraphRenderer<
         this.onContextRestored
       )
     }
+    this.clearCameraFrames()
     try {
       this.program?.dispose()
+      if (this.gl && !this.gl.isContextLost()) this.cameraFrames?.dispose()
     } finally {
+      this.cameraFrames = null
       this.program = null
       if (this.gl && !this.gl.isContextLost())
         this.gl.getExtension('WEBGL_lose_context')?.loseContext()
@@ -348,20 +367,25 @@ export class WebGLGraphRenderer<
       reusedBuffers = false
     }
     this.showBackend('webgl')
-    program.draw({
-      width: this.size.width,
-      height: this.size.height,
-      ratio,
-      scale: viewport.zoom,
-      offsetX:
-        (scene.origin.x - viewport.center.x) * viewport.zoom +
-        viewport.width / 2,
-      offsetY:
-        (scene.origin.y - viewport.center.y) * viewport.zoom +
-        viewport.height / 2,
-      minWorldStroke,
-      background: this.colors(snapshot.theme.backgroundColor)
-    })
+    this.paintScene(
+      program,
+      {
+        scale: viewport.zoom,
+        offsetX:
+          (scene.origin.x - viewport.center.x) * viewport.zoom +
+          viewport.width / 2,
+        offsetY:
+          (scene.origin.y - viewport.center.y) * viewport.zoom +
+          viewport.height / 2
+      },
+      {
+        ...this.size,
+        ratio,
+        minWorldStroke,
+        background: this.colors(snapshot.theme.backgroundColor)
+      },
+      reusedBuffers
+    )
     const labels = this.paintLabels(snapshot, ratio)
     return {
       backend: 'webgl',
@@ -370,6 +394,57 @@ export class WebGLGraphRenderer<
       labels,
       reusedBuffers
     }
+  }
+
+  private paintScene(
+    program: WebGLSceneProgram,
+    camera: CameraPlacement,
+    look: Omit<Parameters<WebGLSceneProgram['draw']>[0], keyof CameraPlacement>,
+    reusedBuffers: boolean
+  ): void {
+    if (program.instances <= LARGE_SCENE) {
+      this.clearCameraFrames()
+      program.draw({ ...camera, ...look })
+      return
+    }
+    // The last image is of use only if nothing but the camera changed.
+    const lookKey = JSON.stringify(look)
+    const view = lookKey + JSON.stringify(camera)
+    const moved =
+      reusedBuffers &&
+      this.lastView !== view &&
+      this.lastView?.startsWith(lookKey) === true
+    this.lastView = view
+    clearTimeout(this.restTimer)
+    this.restTimer = undefined
+    const frames = (this.cameraFrames ??= new CameraFrames(this.gl!))
+    if (
+      moved &&
+      frames.paint(
+        camera,
+        look,
+        look.background,
+        performance.now(),
+        (at, part) => program.draw({ ...at, ...look }, part)
+      )
+    ) {
+      this.restTimer = setTimeout(() => {
+        this.restTimer = undefined
+        // The graph is unchanged, so the engine has nothing to prepare again.
+        if (this.lastSnapshot) this.render(this.lastSnapshot)
+      }, REST_MS)
+      return
+    }
+    this.gl!.bindFramebuffer(this.gl!.FRAMEBUFFER, null)
+    program.draw({ ...camera, ...look })
+    frames.capture(camera)
+  }
+
+  private clearCameraFrames(): void {
+    clearTimeout(this.restTimer)
+    this.restTimer = undefined
+    this.lastView = null
+    this.cameraFrames?.reset()
   }
 
   private paintLabels(
@@ -412,6 +487,7 @@ export class WebGLGraphRenderer<
     reason: WebGLFallbackReason
   ): WebGLFrameReport {
     this.showBackend('canvas')
+    this.clearCameraFrames()
     this.scene = null
     this.canvasRenderer.render(snapshot)
     return {
