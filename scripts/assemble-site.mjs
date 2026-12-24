@@ -10,7 +10,7 @@ import { renderDemoContext } from './demo-context.mjs'
 import { writeSiteAgentDocs } from './agent-docs.mjs'
 import { writeHome } from './site-home.mjs'
 import { applySiteMetadata, SITE_ORIGIN } from './site-metadata.mjs'
-import { buildBlog } from '../blog/build.mjs'
+import { buildBlog, loadPosts } from '../blog/build.mjs'
 import { createRootRecoveryPage } from './recovery-page.mjs'
 import { sourceViewerHref, writeSourceViewers } from './source-viewer.mjs'
 import { fileURLToPath, URL } from 'node:url'
@@ -82,6 +82,10 @@ await cp(
   path.join(root, 'examples/shared/standalone.css'),
   path.join(output, 'standalone.css')
 )
+// Every page loads its heading font from here.
+await cp(path.join(root, 'examples/shared/fonts'), path.join(output, 'fonts'), {
+  recursive: true
+})
 const galleryReturnScript = await readFile(
   path.join(root, 'examples/shared/gallery-return.js'),
   'utf8'
@@ -375,7 +379,7 @@ const sourceViewers = await writeSourceViewers({
 })
 process.stdout.write(`Rendered ${sourceViewers} source viewer pages\n`)
 await writeFile(path.join(output, 'revision.txt'), `${revision}\n`)
-await writeHome(output)
+await writeHome(output, (await loadPosts()).posts)
 const articles = await buildBlog({
   demos: path.join(root, 'dist/blog/demos'),
   output,

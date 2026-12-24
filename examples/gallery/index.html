@@ -34,13 +34,19 @@
             alt=""
           />
         </a>
-        <nav class="site-rail" aria-label="Primary">
-          <div class="site-links"><!-- site-links --></div>
-          <span class="site-swipe" aria-hidden="true">↔︎</span>
-        </nav>
-        <a class="start-link" href="../docs/getting-started/"
-          >Get started <span aria-hidden="true">→</span></a
+        <button
+          class="menu-toggle"
+          type="button"
+          aria-expanded="false"
+          aria-controls="site-menu"
+          hidden
         >
+          <span class="menu-icon" aria-hidden="true"></span>Menu
+        </button>
+        <nav id="site-menu" class="site-links" aria-label="Primary">
+          <!-- site-links -->
+        </nav>
+        <a class="start-link" href="../docs/getting-started/">Get started</a>
         <div class="appearance-controls">
           <label for="appearance" class="sr-only">Appearance</label>
           <svg
@@ -65,40 +71,51 @@
               document.documentElement.dataset.appearancePreference || 'system'
           </script>
         </div>
+        <script>
+          {
+            // The blog shares this header, so its menu needs no module. Without
+            // JavaScript the button stays hidden and the links wrap.
+            const header = document.currentScript.parentElement
+            const toggle = header.querySelector('.menu-toggle')
+            const set = (open) => {
+              toggle.setAttribute('aria-expanded', open)
+              header.dataset.menu = open ? 'open' : 'closed'
+            }
+            toggle.hidden = false
+            set(false)
+            toggle.addEventListener('click', () =>
+              set(header.dataset.menu !== 'open')
+            )
+            header.addEventListener('keydown', (event) => {
+              if (event.key !== 'Escape' || header.dataset.menu !== 'open')
+                return
+              set(false)
+              toggle.focus()
+            })
+            document.addEventListener('click', (event) => {
+              const link = event.target.closest?.('.site-links a')
+              if (link || !header.contains(event.target)) set(false)
+            })
+          }
+        </script>
       </header>
 
       <!-- home -->
       <section class="hero" aria-labelledby="hero-title">
         <div class="hero-copy">
-          <a class="preview-note" href="../docs/project-status.html"
-            ><span aria-hidden="true"></span>MIT license · npm alpha</a
-          >
           <h1 id="hero-title" tabindex="-1">
-            Turn connected data into a graph you can <em>explore.</em>
+            Turn connected data into a graph you can explore.
           </h1>
           <p class="hero-lede">
             GraphSpotlight is a TypeScript library for service maps,
-            dependencies and other networks that come from your data. Layouts,
-            selection and a Canvas renderer are included. Use it in React or
-            plain JavaScript.
+            dependencies and other networks that come from your data. Use it in
+            React, Vue, Svelte, Angular or plain JavaScript.
           </p>
           <div class="hero-actions" role="group" aria-label="Primary actions">
             <a class="button button-primary" href="../docs/getting-started/"
-              >Build your first graph <span aria-hidden="true">→</span></a
+              >Build your first graph</a
             >
             <a class="button button-secondary" href="../gallery/#examples"
-              ><svg
-                aria-hidden="true"
-                width="16"
-                height="16"
-                viewBox="0 0 16 16"
-                stroke="currentColor"
-                fill="none"
-                stroke-width="1.5"
-              >
-                <path
-                  d="M1 1h5v5H1zM10 1h5v5h-5zM1 10h5v5H1zM10 10h5v5h-5z"
-                /></svg
               >Browse examples</a
             >
           </div>
@@ -110,199 +127,108 @@
               Copy<span class="sr-only"> install command</span>
             </button>
           </div>
-        </div>
-
-        <aside
-          class="hero-visual"
-          aria-label="Interactive service dependency map"
-        >
-          <div class="visual-header">
-            <span class="map-title"
-              ><svg
-                aria-hidden="true"
-                viewBox="0 0 24 24"
-                width="19"
-                height="19"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-              >
-                <circle cx="5" cy="12" r="3" />
-                <circle cx="18" cy="5" r="3" />
-                <circle cx="18" cy="19" r="3" />
-                <path d="M8 11l7-5M8 13l7 5" /></svg
-              >Commerce service map</span
-            >
-            <span id="runtime-status" role="status">loading graph</span>
-          </div>
-          <div class="map-workspace">
-            <div id="hero-graph" class="hero-graph" data-ready="false">
-              <div id="hero-fallback" class="hero-fallback">
-                <p>
-                  The interactive sample is starting. If it takes a while or
-                  does not appear, you can still explore the demos and guides.
-                </p>
-                <a href="../react/explorer/index.html"
-                  >Explore the dependency demo</a
-                >
-                <a href="../docs/getting-started/"
-                  >Read the getting started guide</a
-                >
-              </div>
-            </div>
-            <section class="service-inspector" aria-label="Service details">
-              <label class="sr-only" for="service-picker"
-                >Inspect a service</label
-              >
-              <select id="service-picker" disabled>
-                <option value="">All services</option>
-              </select>
-              <div id="service-detail" aria-live="polite">
-                <h2>Commerce network</h2>
-                <p>
-                  Seven services carry a request from the storefront to
-                  fulfillment.
-                </p>
-              </div>
-              <button
-                id="map-fit"
-                type="button"
-                disabled
-                aria-label="Fit map"
-                title="Fit map"
-              >
-                <svg
-                  aria-hidden="true"
-                  width="18"
-                  height="18"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                  stroke-width="2"
-                  fill="none"
-                >
-                  <path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6" />
-                  <circle cx="12" cy="12" r="3" />
-                </svg>
-              </button>
-            </section>
-          </div>
-          <details class="hero-items">
-            <summary>Explore sample services and connections as text</summary>
-            <p id="hero-items-status" role="status">
-              Graph items will appear here when the sample starts. The demos and
-              guides above are available while it loads.
-            </p>
-            <div id="hero-items"></div>
-          </details>
-        </aside>
-      </section>
-      <section class="showcase" aria-labelledby="showcase-title">
-        <div class="showcase-head">
-          <h2 id="showcase-title">Built with GraphSpotlight</h2>
-          <a href="../gallery/#examples"
-            >All examples <span aria-hidden="true">→</span></a
+          <a class="hero-license" href="../docs/project-status.html"
+            >MIT license, npm alpha</a
           >
         </div>
-        <p class="showcase-context">
-          Each app defines its own data and rules. In the first demo, you close
-          a link. GraphSpotlight draws the network, checks which destinations
-          you can reach and finds the fastest remaining route.
-        </p>
-        <div class="scenes">
-          <article>
-            <a href="../vanilla/what-if/index.html" aria-label="Reroute a trip">
-              <img
-                loading="lazy"
-                src="./previews/vanilla-what-if.webp"
-                width="640"
-                height="360"
-                alt=""
-              />
-              <span
-                >Reroute a trip<small
-                  >Try it <span aria-hidden="true">↗︎</span></small
-                ></span
-              >
+
+        <section class="stage" aria-label="What npm install jest brings along">
+          <div
+            id="hero-graph"
+            class="hero-graph"
+            data-ready="false"
+            role="img"
+            aria-label="269 npm packages in rings around jest. A beam of light points at one package and shows how jest leads to it."
+          >
+            <div id="hero-fallback" class="hero-fallback">
               <p>
-                Disable <strong>S → A</strong> to reroute the trip through B and
-                see the travel time change from <strong>2 to 5 minutes</strong>.
+                The interactive sample is starting. If it takes a while or does
+                not appear, you can still explore the demos and guides.
               </p>
-            </a>
-            <nav aria-label="Reroute a trip resources">
-              <a
-                href="https://github.com/kwitosse/graphspotlight/blob/d1b1fd6a2535fd36028da2fc9f7c80427b2ef13c/apps/storybook/src/recipes/network-outage-model.ts"
-                >View source</a
+              <a href="../react/npm-explorer/index.html"
+                >Open the npm explorer</a
               >
-              <a
-                href="../docs/concepts/graph-investigations.html#what-if-reachability"
-                >Build this</a
+              <a href="../docs/getting-started/"
+                >Read the getting started guide</a
               >
-            </nav>
-          </article>
-          <article>
-            <a
-              href="../react/explorer/index.html"
-              aria-label="Explore dependencies"
+            </div>
+          </div>
+          <div class="stage-card">
+            <div class="stage-facts">
+              <h2 id="hero-name">jest</h2>
+              <p id="hero-way">Loading the packages</p>
+              <p id="hero-facts" role="status"></p>
+            </div>
+            <div class="stage-find">
+              <label for="hero-find"
+                ><code>npm install jest</code> brings 268 packages</label
+              >
+              <div>
+                <input
+                  id="hero-find"
+                  type="search"
+                  list="hero-packages"
+                  placeholder="Find a package"
+                  autocomplete="off"
+                  disabled
+                />
+                <button id="hero-tour" type="button" hidden></button>
+              </div>
+              <datalist id="hero-packages"></datalist>
+              <a id="hero-open" href="../react/npm-explorer/index.html"
+                >Open in the npm explorer</a
+              >
+            </div>
+          </div>
+        </section>
+      </section>
+
+      <section class="showcase" aria-labelledby="showcase-title">
+        <header class="section-head">
+          <h2 id="showcase-title">Built with GraphSpotlight</h2>
+          <a href="../gallery/">All demos and examples</a>
+        </header>
+        <!-- showcase-home -->
+      </section>
+
+      <section class="layouts" aria-labelledby="layouts-title">
+        <div class="layouts-copy">
+          <h2 id="layouts-title">One dataset, five ways to read it</h2>
+          <p>
+            Each layout answers a different question. Switch between them and
+            follow the nodes to their new places. Click a node to mark it.
+          </p>
+          <div class="layout-choice" role="radiogroup" aria-label="Layout">
+            <label
+              ><input
+                type="radio"
+                name="layout"
+                value="hierarchy"
+                checked
+              />Hierarchy</label
             >
-              <img
-                loading="lazy"
-                src="./previews/react-explorer.webp"
-                width="640"
-                height="360"
-                alt=""
-              />
-              <span
-                >Explore dependencies<small
-                  >Try it <span aria-hidden="true">↗︎</span></small
-                ></span
-              >
-              <p>
-                Select <strong>Orders</strong> and trace its call to Payments to
-                see how checkout works.
-              </p>
-            </a>
-            <nav aria-label="Explore dependencies resources">
-              <a
-                href="https://github.com/kwitosse/graphspotlight/blob/d1b1fd6a2535fd36028da2fc9f7c80427b2ef13c/examples/react/explorer/src/main.tsx"
-                >View source</a
-              >
-              <a href="../docs/guides/dependency-explorer.html">Build this</a>
-            </nav>
-          </article>
-          <article>
-            <a
-              href="../geo-maplibre/vanilla/index.html"
-              aria-label="Map infrastructure"
+            <label
+              ><input type="radio" name="layout" value="force" />Force</label
             >
-              <img
-                loading="lazy"
-                src="./previews/vanilla-geographic-infrastructure.webp"
-                width="640"
-                height="360"
-                alt=""
-              />
-              <span
-                >Map infrastructure<small
-                  >Try it <span aria-hidden="true">↗︎</span></small
-                ></span
-              >
-              <p>
-                Select <strong>Berlin gateway</strong> and choose
-                <strong>Show topology</strong> to see connections that have no
-                map coordinates.
-              </p>
-            </a>
-            <nav aria-label="Map infrastructure resources">
-              <a
-                href="https://github.com/kwitosse/graphspotlight/blob/d1b1fd6a2535fd36028da2fc9f7c80427b2ef13c/examples/geo-maplibre/shared/app.ts"
-                >View source</a
-              >
-              <a href="../docs/guides/geographic-infrastructure.html"
-                >Build this</a
-              >
-            </nav>
-          </article>
+            <label
+              ><input type="radio" name="layout" value="rings" />Rings</label
+            >
+            <label
+              ><input type="radio" name="layout" value="circle" />Circle</label
+            >
+            <label><input type="radio" name="layout" value="grid" />Grid</label>
+          </div>
+          <p id="layout-meaning" class="layout-meaning" role="status">
+            Data flows from left to right, from the sources to the reports.
+          </p>
+          <a href="../docs/guides/layouts.html">Choose a layout</a>
         </div>
+        <div
+          id="layout-graph"
+          class="layout-graph"
+          role="img"
+          aria-label="A reporting pipeline with 18 nodes and 21 links"
+        ></div>
       </section>
       <section class="recipe-section" aria-labelledby="recipe-title">
         <div class="recipe-intro">
@@ -497,28 +423,7 @@
         </ul>
       </section>
 
-      <section class="home-details" aria-labelledby="how">
-        <div>
-          <h2 id="how">Built from the ground up</h2>
-          <p>
-            We built the graph engine and Canvas renderer. You can also use
-            layouts powered by Dagre or D3 and connect a MapLibre map.
-          </p>
-          <a href="../docs/concepts/how-it-works.html">How it works →</a>
-        </div>
-        <div>
-          <h2>Building a tool for your team?</h2>
-          <p>
-            Add a dependency map or route explorer to your app.
-            <a
-              href="../docs/getting-started/isolated-consumers.html#run-the-starter-in-a-new-project"
-              >Install the npm alpha</a
-            >
-            or try the demos.
-          </p>
-          <a href="../docs/">Read the docs →</a>
-        </div>
-      </section>
+      <!-- home-posts -->
       <!-- /home -->
 
       <!-- catalog -->

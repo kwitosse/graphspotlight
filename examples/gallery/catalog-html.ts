@@ -1,4 +1,5 @@
 import chapters from './chapters.json'
+import showcase from './showcase.json'
 import tour from './tour.json'
 
 type Example = {
@@ -116,6 +117,14 @@ export function populateGalleryCatalog(
         `<a href="${escapeHtml(lookup(id).previewPath)}?tour=1" aria-label="Step ${i + 1}: ${escapeHtml(label)} — ${escapeHtml(goal)}"><span>${String(i + 1).padStart(2, '0')}</span> ${escapeHtml(label)}</a>`
     )
     .join('')
+  // The first two apps are shown larger.
+  const showcaseHome = `<div class="showcase-grid">${showcase
+    .map(({ id, title, text }, index) => {
+      const shot = (mode: string) =>
+        `<img class="${mode}" src="./showcase/${id}-${mode}.webp" width="1200" height="750" alt="" loading="lazy" decoding="async">`
+      return `<article class="showcase-card${index < 2 ? ' wide' : ''}" data-showcase="${id}"><div class="shot">${shot('light')}${shot('dark')}</div><h3><a href="${escapeHtml(lookup(id).previewPath)}">${escapeHtml(title)}</a></h3><p>${escapeHtml(text)}</p></article>`
+    })
+    .join('')}</div>`
   const listed = new Set<string>()
   const rows = chapters
     .map(({ id, label, summary, examples: entries }) => {
@@ -141,6 +150,7 @@ export function populateGalleryCatalog(
     options,
     rows
   }
+  html = html.replace('<!-- showcase-home -->', () => showcaseHome)
   for (const [section, markup] of Object.entries(content)) {
     const marker = `<!-- gallery-${section} -->`
     if (!html.includes(marker))

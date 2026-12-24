@@ -1,0 +1,27 @@
+[
+  {
+    "id": "react-service-map",
+    "title": "Find the service that breaks checkout",
+    "text": "A service map from OpenTelemetry traces. It follows the errors back to the service that causes them."
+  },
+  {
+    "id": "react-npm-explorer",
+    "title": "See what an npm package brings along",
+    "text": "Type a package name and get its whole dependency tree, live from the npm registry."
+  },
+  {
+    "id": "react-knowledge-graph",
+    "title": "Walk through a knowledge graph",
+    "text": "Start with one node and load its neighbors step by step."
+  },
+  {
+    "id": "playground",
+    "title": "Draw your own data",
+    "text": "Paste text, CSV, JSON or Mermaid. Copy the code when it looks right."
+  },
+  {
+    "id": "vanilla-geographic-infrastructure",
+    "title": "Put a network on a map",
+    "text": "Sites and lines on a MapLibre map, next to parts that have no location."
+  }
+]

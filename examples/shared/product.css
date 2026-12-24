@@ -1,6 +1,13 @@
+/* The one web font of the site, for headings. License: /fonts/OFL.txt */
+@font-face {
+  font-family: 'Familjen Grotesk';
+  src: url('/fonts/familjen-grotesk.woff2') format('woff2');
+  font-weight: 400 700;
+  font-display: swap;
+}
 :root {
   --product-font: ui-sans-serif, system-ui, sans-serif;
-  --product-display: var(--product-font);
+  --product-display: 'Familjen Grotesk', var(--product-font);
   --product-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --product-radius: 9px;
   --product-gap: 16px;
@@ -20,6 +27,16 @@
   --product-edge: #74829f;
   --product-node-outline: #fff;
   --product-error: #991b1b;
+  /* The stage: a field of cobalt with one warm light. Home and the footer. */
+  --stage: #2f4be0;
+  --stage-deep: #2239bd;
+  --stage-text: #ffffff;
+  --stage-muted: #dde4ff;
+  --stage-line: #7f94f8;
+  --stage-ring: #4a64ea;
+  --stage-node: #aebcff;
+  --spotlight: #ffd54a;
+  --on-spotlight: #101932;
 }
 :root[data-graphora-theme='dark'] {
   --product-page: #0a1020;
@@ -38,6 +55,12 @@
   --product-edge: #9ba9bf;
   --product-node-outline: #e3e9f3;
   --product-error: #fca5a5;
+  --stage: #1a2a8f;
+  --stage-deep: #131f6d;
+  --stage-muted: #cdd7ff;
+  --stage-line: #5a70de;
+  --stage-ring: #2c3fb0;
+  --stage-node: #8fa2f5;
 }
 
 .brand-signature {

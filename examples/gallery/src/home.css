@@ -1,0 +1,646 @@
+/* Home: a stage with one live graph, then the proof below it. */
+.home .site-nav {
+  border-color: transparent;
+  color: var(--stage-text);
+  background: var(--stage);
+}
+.home .site-nav a:hover {
+  color: var(--spotlight);
+}
+.home .site-nav .start-link {
+  color: var(--on-spotlight);
+  background: var(--spotlight);
+}
+.home .site-nav .start-link:hover {
+  color: var(--on-spotlight);
+  background: #fff;
+}
+.home .site-nav #appearance:hover {
+  background: var(--stage-deep);
+}
+.home .site-nav :focus-visible,
+.hero :focus-visible {
+  outline-color: var(--spotlight);
+}
+
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 11fr) minmax(0, 14fr);
+  gap: 0 32px;
+  align-items: center;
+  margin-inline: calc(-1 * var(--gutter));
+  padding-inline: var(--gutter);
+  overflow: clip;
+  color: var(--stage-text);
+  background: var(--stage);
+}
+.hero-copy {
+  position: relative;
+  z-index: 1;
+  padding-block: 40px 64px;
+}
+.hero h1 {
+  margin: 0;
+  font-size: clamp(44px, 5.4vw, 80px);
+  font-weight: 600;
+  letter-spacing: -0.035em;
+  line-height: 0.98;
+  outline: none;
+}
+.hero-lede {
+  max-width: 44ch;
+  margin: 26px 0 0;
+  color: var(--stage-muted);
+  font-size: clamp(17px, 1.35vw, 20px);
+  line-height: 1.5;
+}
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 32px;
+}
+.hero .button {
+  border-color: var(--stage-muted);
+}
+.hero .button-primary {
+  border-color: var(--spotlight);
+  color: var(--on-spotlight);
+  background: var(--spotlight);
+}
+.hero .button:hover {
+  border-color: #fff;
+  color: var(--on-spotlight);
+  background: #fff;
+}
+.hero-install {
+  display: flex;
+  width: fit-content;
+  max-width: 100%;
+  margin-top: 28px;
+  border-radius: 14px;
+  background: var(--stage-deep);
+}
+.hero-install code {
+  min-width: 0;
+  padding: 13px 18px;
+  overflow-wrap: anywhere;
+  font: 14px/1.5 var(--product-mono);
+}
+.hero-install button {
+  flex: none;
+  min-height: 44px;
+  padding-inline: 14px 18px;
+  border: 0;
+  color: var(--spotlight);
+  background: none;
+  font: 650 14px var(--product-font);
+  cursor: pointer;
+}
+.hero-license {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-top: 6px;
+  color: var(--stage-muted);
+  font-size: 14px;
+}
+.hero-license:hover {
+  color: var(--stage-text);
+}
+
+.stage {
+  min-width: 0;
+  padding-bottom: 32px;
+}
+.hero-graph {
+  position: relative;
+  height: clamp(480px, calc(100svh - 250px), 720px);
+  /* The graph has no camera of its own, so the page always scrolls. */
+  touch-action: pan-y !important;
+  cursor: crosshair;
+}
+.hero-fallback:not([hidden]) {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  justify-content: center;
+  padding: 24px;
+}
+[data-ready='false'] .hero-fallback {
+  animation: appear 0.3s 1.2s both;
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+.stage-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 290px);
+  gap: 16px 32px;
+  align-items: start;
+}
+.stage-find label {
+  display: block;
+  margin-bottom: 8px;
+  color: var(--stage-muted);
+  font-size: 14px;
+}
+.stage-find code {
+  color: var(--stage-text);
+  font: 600 13px var(--product-mono);
+}
+.stage-find > div {
+  display: flex;
+  gap: 8px;
+}
+.stage-find input {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  padding-inline: 14px;
+  border: 1.5px solid var(--stage-line);
+  border-radius: 12px;
+  color: var(--stage-text);
+  background: var(--stage-deep);
+  color-scheme: dark;
+  font: 16px var(--product-font);
+}
+.stage-find input::placeholder {
+  color: var(--stage-muted);
+  opacity: 1;
+}
+.stage-find a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--stage-muted);
+  font-size: 14px;
+  text-decoration-color: var(--spotlight);
+}
+.stage-find a:hover {
+  color: var(--spotlight);
+}
+.stage-facts {
+  min-height: 108px;
+}
+.stage-facts h2 {
+  margin: 0;
+  overflow-wrap: anywhere;
+  color: var(--spotlight);
+  font-size: 30px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+.stage-facts p {
+  margin: 6px 0 0;
+  overflow-wrap: anywhere;
+  font-size: 15px;
+  line-height: 1.4;
+}
+.stage-facts p + p {
+  margin-top: 2px;
+  color: var(--stage-muted);
+}
+#hero-tour:not([hidden]) {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border: 1.5px solid var(--stage-line);
+  border-radius: 22px;
+  color: var(--stage-text);
+  background: none;
+  cursor: pointer;
+}
+#hero-tour:hover {
+  background: var(--stage-deep);
+}
+#hero-tour::before {
+  width: 12px;
+  height: 14px;
+  background: currentColor;
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+  content: '';
+}
+#hero-tour[data-playing='true']::before {
+  clip-path: polygon(
+    0 0,
+    33% 0,
+    33% 100%,
+    67% 100%,
+    67% 0,
+    100% 0,
+    100% 100%,
+    0 100%
+  );
+}
+
+/* Sections */
+.home :is(.showcase, .recipe-section, .fit, .capabilities, .home-posts) {
+  margin-top: clamp(72px, 9vw, 128px);
+}
+.section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 32px;
+  margin-bottom: clamp(24px, 3vw, 40px);
+}
+.home
+  :is(.section-head, .layouts, .recipe-section, .fit, .capabilities)
+  h2:not(.x) {
+  margin: 0;
+  font-size: clamp(34px, 4vw, 56px);
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1.02;
+}
+.section-head a,
+.layouts-copy > a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--product-accent);
+  font-weight: 650;
+  text-underline-offset: 5px;
+}
+
+/* Showcase: pictures of real apps, the whole card is the link. */
+.showcase-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: clamp(28px, 3vw, 44px) clamp(16px, 2vw, 28px);
+}
+.showcase-card {
+  position: relative;
+  grid-column: span 2;
+  min-width: 0;
+}
+.showcase-card.wide {
+  grid-column: span 3;
+}
+.showcase-card picture,
+.showcase-card .shot {
+  display: block;
+  overflow: hidden;
+  aspect-ratio: 16 / 10;
+  border: 1px solid var(--product-line);
+  border-radius: 16px;
+  background: var(--product-subtle);
+}
+.showcase-card img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
+  transition: transform 0.4s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.shot .dark,
+.dark .shot .light {
+  display: none;
+}
+.dark .shot .dark {
+  display: block;
+}
+.showcase-card h3 {
+  margin: 18px 0 0;
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  line-height: 1.15;
+}
+.showcase-card.wide h3 {
+  font-size: 28px;
+}
+.showcase-card h3 a {
+  text-decoration: none;
+}
+.showcase-card h3 a::after {
+  position: absolute;
+  inset: 0;
+  content: '';
+}
+.showcase-card p {
+  max-width: 52ch;
+  margin: 6px 0 0;
+  color: var(--product-muted);
+  font-size: 16px;
+  line-height: 1.5;
+}
+.showcase-card h3 a:focus-visible {
+  outline: none;
+}
+.showcase-card:has(h3 a:focus-visible) {
+  outline: 3px solid var(--product-focus);
+  outline-offset: 6px;
+  border-radius: 16px;
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .showcase-card:hover img {
+    transform: scale(1.025);
+  }
+}
+
+/* Layout switch */
+/* The graph reads these colors from the root. */
+:root {
+  --layouts-paper: #eff3ff;
+  --demo-source: #ffd54a;
+  --demo-source-stroke: #8a6400;
+  --demo-table: #cfdaff;
+  --demo-table-stroke: #2f4be0;
+  --demo-model: #fff;
+  --demo-model-stroke: #101932;
+  --demo-report: #101932;
+  --demo-report-stroke: #101932;
+}
+.layouts {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 9fr);
+  gap: 32px clamp(32px, 5vw, 80px);
+  align-items: center;
+  margin: clamp(72px, 9vw, 128px) calc(-1 * var(--gutter)) 0;
+  padding: clamp(56px, 6vw, 88px) var(--gutter);
+  background: var(--layouts-paper);
+}
+:root[data-graphora-theme='dark'] {
+  --layouts-paper: #121b36;
+  --demo-source-stroke: #ffd54a;
+  --demo-source: #6b5312;
+  --demo-table: #2b3f9e;
+  --demo-table-stroke: #9bb2ff;
+  --demo-model: #131e34;
+  --demo-model-stroke: #f1f5fb;
+  --demo-report: #f1f5fb;
+  --demo-report-stroke: #f1f5fb;
+}
+.layouts p {
+  max-width: 44ch;
+  margin: 20px 0 0;
+  color: var(--product-muted);
+  font-size: 18px;
+  line-height: 1.5;
+}
+.layouts .layout-meaning {
+  min-height: 3em;
+  margin-top: 16px;
+  color: var(--product-text);
+  font-size: 17px;
+}
+.layout-choice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 28px;
+}
+.layout-choice label {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding-inline: 18px;
+  border: 1.5px solid var(--product-control);
+  border-radius: 22px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.layout-choice input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.layout-choice label:hover {
+  border-color: var(--product-text);
+}
+.layout-choice label:has(:checked) {
+  border-color: var(--product-accent);
+  color: var(--product-on-accent);
+  background: var(--product-accent);
+}
+.layout-choice label:has(:focus-visible) {
+  outline: 3px solid var(--product-focus);
+  outline-offset: 2px;
+}
+.layout-graph {
+  height: clamp(400px, 40vw, 560px);
+  touch-action: pan-y !important;
+}
+
+/* Code */
+.recipe-section {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 9fr);
+  gap: 32px clamp(32px, 5vw, 80px);
+  align-items: center;
+}
+.recipe-intro > p {
+  max-width: 44ch;
+  margin: 20px 0 0;
+  color: var(--product-muted);
+  font-size: 18px;
+  line-height: 1.5;
+}
+.recipe-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 28px;
+}
+.quickstarts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 20px;
+  margin-top: 16px;
+}
+.quickstarts a,
+.capabilities nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--product-accent);
+  font-size: 15px;
+  font-weight: 600;
+}
+.recipe-card {
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  border-radius: 18px;
+  color: #f1f5fb;
+  background: #101932;
+}
+.dark .recipe-card {
+  background: #131e34;
+}
+.recipe-card figcaption {
+  padding: 16px 24px 0;
+  color: #b6c1d2;
+  font: 14px var(--product-mono);
+}
+.landing-recipe {
+  margin: 0;
+  padding: 16px 24px 24px;
+  overflow-x: auto;
+  font: 14.5px/1.7 var(--product-mono);
+  tab-size: 2;
+}
+.landing-recipe:focus-visible {
+  outline: 3px solid var(--spotlight);
+  outline-offset: -4px;
+  border-radius: 18px;
+}
+.landing-recipe code {
+  font: inherit;
+}
+.landing-recipe span[style] {
+  color: var(--shiki-dark);
+}
+.landing-recipe span[style*='--shiki-dark:#6A737D'] {
+  color: #a1adbf;
+}
+
+/* The right library */
+.fit-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 32px clamp(32px, 6vw, 96px);
+  margin-top: clamp(24px, 3vw, 40px);
+}
+.fit h3,
+.capabilities h3 {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+.fit ul {
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.fit li {
+  padding-block: 14px;
+  border-top: 1px solid var(--product-line);
+  font-size: 17px;
+  line-height: 1.5;
+}
+.fit a {
+  color: var(--product-accent);
+  font-weight: 600;
+}
+
+/* Features as an index */
+.capabilities ul {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 40px clamp(20px, 3vw, 48px);
+  margin: clamp(24px, 3vw, 40px) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.capabilities li {
+  display: flex;
+  flex-direction: column;
+  padding-top: 16px;
+  border-top: 2px solid var(--product-text);
+}
+.capabilities p {
+  flex: 1;
+  margin: 8px 0 6px;
+  color: var(--product-muted);
+  font-size: 16px;
+  line-height: 1.5;
+}
+.capabilities nav {
+  display: flex;
+  gap: 20px;
+}
+@media (max-width: 1080px) {
+  .capabilities ul {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 940px) {
+  .hero,
+  .layouts,
+  .recipe-section,
+  .fit-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .hero-copy {
+    padding-block: 28px 12px;
+  }
+  .hero-graph {
+    /* The circle is as wide as the screen. */
+    height: min(100vw, 640px);
+    margin-inline: calc(-1 * var(--gutter));
+  }
+  .showcase-card,
+  .showcase-card.wide {
+    grid-column: span 3;
+  }
+}
+@media (max-width: 620px) {
+  .hero h1 {
+    font-size: clamp(38px, 11.4vw, 56px);
+  }
+  .hero-lede {
+    margin-top: 18px;
+  }
+  .hero-actions {
+    margin-top: 24px;
+  }
+  .hero-actions .button {
+    padding-inline: 18px;
+  }
+  .hero-install {
+    margin-top: 18px;
+  }
+  .hero-install code {
+    font-size: 13px;
+  }
+  .stage-card {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+  .stage-facts {
+    min-height: 100px;
+  }
+  .showcase-card,
+  .showcase-card.wide {
+    grid-column: 1 / -1;
+  }
+  .showcase-card.wide h3 {
+    font-size: 24px;
+  }
+  .layout-choice label {
+    padding-inline: 15px;
+  }
+  .layout-graph {
+    height: 440px;
+    margin-inline: -8px;
+  }
+  .recipe-card {
+    margin-inline: calc(-1 * var(--gutter));
+    border-radius: 0;
+  }
+  .landing-recipe {
+    padding-inline: 20px;
+    font-size: 13px;
+  }
+  .capabilities ul {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 28px;
+  }
+}
