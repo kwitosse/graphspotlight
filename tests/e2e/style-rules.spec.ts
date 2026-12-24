@@ -68,9 +68,9 @@ async function body(page: Page, color: [number, number, number]) {
           ) {
             const i = (y * width + x) * 4
             if (
-              pixels[i] === 124 &&
-              pixels[i + 1] === 58 &&
-              pixels[i + 2] === 237
+              pixels[i] === 109 &&
+              pixels[i + 1] === 40 &&
+              pixels[i + 2] === 217
             )
               selection++
           }

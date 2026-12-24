@@ -531,7 +531,7 @@ describe('GraphEngine', () => {
           id: 'ab',
           style: {
             stroke: '#7c3aed',
-            strokeWidth: 2.5,
+            strokeWidth: 4,
             arrow: { end: false }
           }
         }

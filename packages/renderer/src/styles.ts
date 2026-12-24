@@ -147,6 +147,28 @@ function rememberLabelTokens<T extends LabelStyleInput>(tokens: T): T {
   return tokens
 }
 
+/**
+ * Overlays whose stroke width is a built-in default. It is a minimum there, so
+ * that a line which is wide because of its data does not shrink when active.
+ */
+const minimumWidthOverlays = new WeakSet<object>()
+
+function withMinimumWidth<T extends object | undefined>(overlay: T): T {
+  if (overlay !== undefined) minimumWidthOverlays.add(overlay)
+  return overlay
+}
+
+/** The width that an overlay paints on an item with its own width. */
+function overlayWidth(
+  overlay: { readonly strokeWidth?: number } | undefined,
+  own: number,
+  painted: number
+): number {
+  return overlay?.strokeWidth !== undefined && minimumWidthOverlays.has(overlay)
+    ? Math.max(own, painted)
+    : painted
+}
+
 interface InteractionColors {
   readonly highlight: string
   readonly focus: string
@@ -163,7 +185,7 @@ function interactionPalette(
     edge: { stroke, strokeWidth: 2.5, haloWidth: haloWidth - 1 }
   })
   const bold = rememberLabelTokens({ fontWeight: '600' })
-  return deepFreeze({
+  const styles = deepFreeze<ResolvedInteractionStyleSet>({
     dimmed: {
       node: { opacity: 0.3 },
       edge: { opacity: 0.26 },
@@ -188,6 +210,11 @@ function interactionPalette(
       node: { stroke: colors.highlight, strokeWidth: 2, haloWidth: 8 }
     }
   })
+  for (const { node, edge } of Object.values(styles)) {
+    withMinimumWidth(node)
+    withMinimumWidth(edge)
+  }
+  return styles
 }
 
 const DEFAULT_INTERACTION_STYLES = interactionPalette({
@@ -382,8 +409,14 @@ export function resolveNodeStyle(
     style = { ...style, stroke: visibleStroke(style.fill, theme) }
 
   const shape = style.shape
+  const own = style.strokeWidth
   for (const overlay of overlays) {
-    style = { ...mergeNodeStyle(style, overlay), shape }
+    const next = mergeNodeStyle(style, overlay)
+    style = {
+      ...next,
+      shape,
+      strokeWidth: overlayWidth(overlay, own, next.strokeWidth)
+    }
   }
 
   const resolved = Object.freeze(style)
@@ -414,8 +447,15 @@ export function resolveEdgeStyle(
 
   const shape = style.shape
   const curved = style.curved
+  const own = style.strokeWidth
   for (const overlay of overlays) {
-    style = { ...mergeEdgeStyle(style, overlay), shape, curved }
+    const next = mergeEdgeStyle(style, overlay)
+    style = {
+      ...next,
+      shape,
+      curved,
+      strokeWidth: overlayWidth(overlay, own, next.strokeWidth)
+    }
   }
 
   Object.freeze(style.arrow)
@@ -527,9 +567,13 @@ function mergeInteractionItemStyle(
   base: InteractionItemStyleInput | undefined,
   input?: InteractionItemStyleInput
 ): InteractionItemStyleInput {
+  const node = mergeOptionalNodeStyle(base?.node, input?.node)
+  const edge = mergeOptionalEdgeStyle(base?.edge, input?.edge)
   return {
-    node: mergeOptionalNodeStyle(base?.node, input?.node),
-    edge: mergeOptionalEdgeStyle(base?.edge, input?.edge),
+    node:
+      input?.node?.strokeWidth === undefined ? withMinimumWidth(node) : node,
+    edge:
+      input?.edge?.strokeWidth === undefined ? withMinimumWidth(edge) : edge,
     label: mergeOptionalLabelStyle(base?.label, input?.label)
   }
 }
@@ -791,7 +835,13 @@ function focusOverlay<Style extends { readonly strokeWidth?: number }>(
   selection: Style | false | undefined
 ): Style | undefined {
   if (!selection || !focus?.strokeWidth || !selection.strokeWidth) return focus
-  return { ...focus, strokeWidth: focus.strokeWidth + selection.strokeWidth }
+  const both = {
+    ...focus,
+    strokeWidth: focus.strokeWidth + selection.strokeWidth
+  }
+  return minimumWidthOverlays.has(focus) && minimumWidthOverlays.has(selection)
+    ? withMinimumWidth(both)
+    : both
 }
 
 function labelInteractionOverlays(

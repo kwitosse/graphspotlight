@@ -208,7 +208,9 @@ geometry remain stable while overlays are active.
 
 Your interaction styles are added to the built-in ones, so highlighted edges turn
 blue unless you set another stroke. The built-in colors follow the theme's
-`backgroundColor`: a dark background gets lighter ones. Pass `interactionStyleMode: 'replace'` to
+`backgroundColor`: a dark background gets lighter ones.
+Their line widths are minimums, so an edge that is wide because of its data stays
+wide. A width you set yourself is used as it is. Pass `interactionStyleMode: 'replace'` to
 use only your own styles. Highlighted edges then keep their color.
 
 ### Glow and fade
