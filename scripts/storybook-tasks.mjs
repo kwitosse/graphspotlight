@@ -67,6 +67,8 @@ const topics = {
     'react-dependency-flow': 'Dependencies',
     'react-service-map': 'Dependencies',
     'react-npm-explorer': 'Dependencies',
+    'react-repo-map': 'Dependencies',
+    'react-agent-replay': 'Paths and routes',
     'vanilla-bounded-traversal': 'Dependencies',
     'vanilla-hop-rings': 'Dependencies',
     'vanilla-investigations': 'Paths and routes',

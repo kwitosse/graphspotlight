@@ -119,8 +119,8 @@ it('preserves every original project and admits the additional example projects'
       'utf8'
     )
   ) as string[]
-  expect(projects).toHaveLength(64)
-  expect(new Set(projects).size).toBe(64)
+  expect(projects).toHaveLength(66)
+  expect(new Set(projects).size).toBe(66)
   expect(projects[0]).toBe('examples/react/explorer/tsconfig.json')
   const baseline = JSON.parse(
     await readFile(
@@ -151,6 +151,8 @@ it('preserves every original project and admits the additional example projects'
     'examples/react/quick-start/tsconfig.json',
     'examples/react/service-map/tsconfig.json',
     'examples/react/npm-explorer/tsconfig.json',
+    'examples/react/repo-map/tsconfig.json',
+    'examples/react/agent-replay/tsconfig.json',
     'examples/vanilla/network-topology/tsconfig.json',
     'examples/vanilla/waterpipe/tsconfig.json',
     'examples/vanilla/what-if/tsconfig.json',
