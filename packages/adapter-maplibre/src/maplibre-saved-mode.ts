@@ -41,6 +41,7 @@ export interface GeoModeOwner {
   readonly worldPolicy: 'single' | 'nearest'
   owns(): boolean
   stamp(): GeoModeStamp
+  styleUsable(): boolean
   bindingId(): string | null
   mode(value: boolean): void
   hold(): () => void
@@ -190,7 +191,7 @@ export function attachGeoSavedMode<N, E>(
     const unsupported = hostCapability(h, worldPolicy)
     if (p.stamp().contextLost)
       throw new GeoAdapterError('unsupported', 'context-lost')
-    if (unsupported || h.isStyleLoaded() !== true)
+    if (unsupported || !p.styleUsable())
       throw new GeoAdapterError(
         'unsupported',
         unsupported ?? 'style-not-loaded'

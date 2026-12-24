@@ -1585,6 +1585,7 @@ export function createMapLibreAdapter<
                 contextLost,
                 enabled
               }),
+            styleUsable: () => styleUsable(host),
             bindingId: () => binding?.id ?? null,
             mode: (value) => {
               if (!owns())

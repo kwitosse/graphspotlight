@@ -550,6 +550,26 @@ describe('saved geographic mode over the existing view pipeline', () => {
     expect(f.map.savedCalls).toEqual({ stop: 1, jump: 1 })
     f.close()
   })
+  it('restores and captures a saved map view while tiles are still loading', () => {
+    const f = fixture(),
+      bridge = f.geo.attachSavedMode(savedModeOptions())
+    const state = captureSavedView(f.engine, {
+      presentationCodec: bridge.codec
+    })
+    f.map.center = { lng: 1, lat: 0 }
+    f.map.emit('move')
+    f.map.emit('render')
+    // MapLibre reports an unloaded style while any tile is pending.
+    f.map.loaded = false
+    restoreSavedView(f.engine, state, { presentationCodec: bridge.codec })
+    expect(f.map.center).toEqual({ lng: 0, lat: 0 })
+    bridge.resetGeo()
+    expect(f.map.center).toEqual({ lng: 2, lat: 3 })
+    // A style that was replaced has to load first.
+    f.map.emit('styledataloading')
+    expect(() => bridge.resetGeo()).toThrow('style-not-loaded')
+    f.close()
+  })
   it('leaves a newer pending Engine owner alive when a stale native command is disposed', async () => {
     const f = fixture(),
       bridge = f.geo.attachSavedMode(savedModeOptions())
