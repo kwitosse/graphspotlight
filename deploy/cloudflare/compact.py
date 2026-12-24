@@ -130,7 +130,7 @@ REQUIRED = {
 ALPHA_LINK_PAGES = {"index.html", "docs/index.html", GETTING_STARTED, STATUS, *COMPARE}
 EXTERNAL = {
     **COMPARE,
-    **{name: urls | {IDEAS} for name, urls in BLOG.items()},
+    **{name: urls | {IDEAS, REPOSITORY} for name, urls in BLOG.items()},
     CONTRIBUTING: {
         "http://127.0.0.1:6006/", "http://127.0.0.1:6006/storybook/",  # the reader's own Storybook
         IDEAS, *(REPOSITORY + path for path in (
