@@ -40,5 +40,10 @@
     "canvas",
     "typescript",
     "renderer"
-  ]
+  ],
+  "typedocOptions": {
+    "entryPoints": [
+      "src/index.ts"
+    ]
+  }
 }

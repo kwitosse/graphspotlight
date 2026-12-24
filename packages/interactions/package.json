@@ -41,5 +41,10 @@
     "canvas",
     "typescript",
     "interactions"
-  ]
+  ],
+  "typedocOptions": {
+    "entryPoints": [
+      "src/index.ts"
+    ]
+  }
 }

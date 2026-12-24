@@ -17,11 +17,11 @@ frames node centers only; <code>'rendered'</code> frames what is drawn: node bod
 at their resolved size plus node labels below them, so start views never
 cut off edge nodes or their labels.</p>
 </div></section>
-<div class="tsd-signature"><span class="tsd-signature-keyword">interface</span> <span class="tsd-kind-interface">GraphEngineFitOptions</span> <span class="tsd-signature-symbol">{</span><br/>    <a class="tsd-kind-property" href="#belowminzoom">belowMinZoom</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">&quot;extend&quot;</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">&quot;clamp&quot;</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#extent">extent</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">&quot;rendered&quot;</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">&quot;positions&quot;</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#maxzoom">maxZoom</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#padding">padding</a><span class="tsd-signature-symbol">?:</span> <a href="../types/_graphspotlight_renderer..ViewportPaddingInput.html" class="tsd-signature-type tsd-kind-type-alias">ViewportPaddingInput</a><span class="tsd-signature-symbol">;</span><br/><span class="tsd-signature-symbol">}</span></div>
-<section class="tsd-panel tsd-hierarchy" data-refl="23670">
+<div class="tsd-signature"><span class="tsd-signature-keyword">interface</span> <span class="tsd-kind-interface">GraphEngineFitOptions</span> <span class="tsd-signature-symbol">{</span><br/>    <a class="tsd-kind-property" href="#belowminzoom">belowMinZoom</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">&quot;extend&quot;</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">&quot;clamp&quot;</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#extent">extent</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">&quot;rendered&quot;</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">&quot;positions&quot;</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#maxzoom">maxZoom</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#padding">padding</a><span class="tsd-signature-symbol">?:</span> <a href="../types/_graphspotlight_renderer.ViewportPaddingInput.html" class="tsd-signature-type tsd-kind-type-alias">ViewportPaddingInput</a><span class="tsd-signature-symbol">;</span><br/><span class="tsd-signature-symbol">}</span></div>
+<section class="tsd-panel tsd-hierarchy" data-refl="23602">
 <h4>Hierarchy (<a href="../hierarchy.html#@graphspotlight/react.GraphEngineFitOptions">View Summary</a>)</h4>
 <ul class="tsd-hierarchy">
-<li class="tsd-hierarchy-item"><a href="_graphspotlight_renderer..FitBoundsOptions.html" class="tsd-signature-type tsd-kind-interface">FitBoundsOptions</a>
+<li class="tsd-hierarchy-item"><a href="_graphspotlight_renderer.FitBoundsOptions.html" class="tsd-signature-type tsd-kind-interface">FitBoundsOptions</a>
 <ul class="tsd-hierarchy">
 <li class="tsd-hierarchy-item"><span class="tsd-hierarchy-target">GraphEngineFitOptions</span></li></ul></li></ul></section>
 <section class="tsd-panel-group tsd-index-group">
@@ -46,7 +46,7 @@ cut off edge nodes or their labels.</p>
 (default) lowers <code>minZoom</code> to the fitting zoom so the whole scene is
 visible; <code>'clamp'</code> keeps <code>minZoom</code> and centers the clamped frame.</p>
 </div><aside class="tsd-sources">
-<p>Inherited from <a href="_graphspotlight_renderer..FitBoundsOptions.html">FitBoundsOptions</a>.<a href="_graphspotlight_renderer..FitBoundsOptions.html#belowminzoom">belowMinZoom</a></p></aside></section>
+<p>Inherited from <a href="_graphspotlight_renderer.FitBoundsOptions.html">FitBoundsOptions</a>.<a href="_graphspotlight_renderer.FitBoundsOptions.html#belowminzoom">belowMinZoom</a></p></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="extent"><code class="tsd-tag">Optional</code> <code class="tsd-tag">Readonly</code><span>extent</span><a href="#extent" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">extent</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">&quot;rendered&quot;</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">&quot;positions&quot;</span></div></section>
@@ -56,11 +56,11 @@ visible; <code>'clamp'</code> keeps <code>minZoom</code> and centers the clamped
 <div class="tsd-comment tsd-typography"><p>Largest zoom the fit may choose, so that a few nodes do not fill the
 view. Users can still zoom in up to the viewport's own <code>maxZoom</code>.</p>
 </div><aside class="tsd-sources">
-<p>Inherited from <a href="_graphspotlight_renderer..FitBoundsOptions.html">FitBoundsOptions</a>.<a href="_graphspotlight_renderer..FitBoundsOptions.html#maxzoom">maxZoom</a></p></aside></section>
+<p>Inherited from <a href="_graphspotlight_renderer.FitBoundsOptions.html">FitBoundsOptions</a>.<a href="_graphspotlight_renderer.FitBoundsOptions.html#maxzoom">maxZoom</a></p></aside></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="padding"><code class="tsd-tag">Optional</code> <code class="tsd-tag">Readonly</code><span>padding</span><a href="#padding" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
-<div class="tsd-signature"><span class="tsd-kind-property">padding</span><span class="tsd-signature-symbol">?:</span> <a href="../types/_graphspotlight_renderer..ViewportPaddingInput.html" class="tsd-signature-type tsd-kind-type-alias">ViewportPaddingInput</a></div><aside class="tsd-sources">
-<p>Inherited from <a href="_graphspotlight_renderer..FitBoundsOptions.html">FitBoundsOptions</a>.<a href="_graphspotlight_renderer..FitBoundsOptions.html#padding">padding</a></p></aside></section></section></details></div>
+<div class="tsd-signature"><span class="tsd-kind-property">padding</span><span class="tsd-signature-symbol">?:</span> <a href="../types/_graphspotlight_renderer.ViewportPaddingInput.html" class="tsd-signature-type tsd-kind-type-alias">ViewportPaddingInput</a></div><aside class="tsd-sources">
+<p>Inherited from <a href="_graphspotlight_renderer.FitBoundsOptions.html">FitBoundsOptions</a>.<a href="_graphspotlight_renderer.FitBoundsOptions.html#padding">padding</a></p></aside></section></section></details></div>
 <div class="col-sidebar">
 <div class="page-menu">
 <div class="tsd-navigation settings">
