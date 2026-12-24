@@ -1,6 +1,8 @@
 import { expect, test, type Page } from '@playwright/test'
 import { writeFile } from 'node:fs/promises'
 
+import { settledPixels } from './support/canvas.js'
+
 // These checks read Canvas pixels at CSS positions.
 test.use({ deviceScaleFactor: 1 })
 
@@ -68,6 +70,7 @@ test('appearance retains the real hero across live changes', async ({
   await page.mouse.down()
   await page.mouse.move(box.x + 65, box.y + 50, { steps: 4 })
   await page.mouse.up()
+  await settledPixels(canvas)
   const before = await paint(page)
   for (const points of Object.values(before.palette))
     expect(points.length).toBeGreaterThan(100)
