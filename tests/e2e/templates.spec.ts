@@ -16,7 +16,7 @@ const selections = [
   ['org-chart', 'Elif Kaya', 'Ines Moreau › Luis Ortega › Sara Lindqvist'],
   ['family-tree', 'Elin Boadu', '6 ancestors and 2 descendants'],
   ['network-plan', 'Data switch', 'If Data switch fails, 3 devices lose'],
-  ['fraud-detection', 'Vera Moss', 'Mill Lane'],
+  ['fraud-detection', 'Vera Moss', 'Vera Moss, risk 71, opened'],
   ['company-ownership', 'Lena Vogt', '100 % × 60 % × 55 % + 8 %'],
   ['database-schema', 'orders', 'orders points to customers and addresses']
 ] as const
@@ -28,10 +28,16 @@ for (const [id, name, answer] of selections)
     const errors: string[] = []
     page.on('pageerror', (error) => errors.push(error.message))
     await open(page, id)
-    const item = stage(page)
-      .getByRole('option', { name: new RegExp(`^${name}\\b`) })
-      .first()
-    await item.focus()
+    const list = stage(page).getByRole('listbox')
+    await list.focus()
+    await page.keyboard.press('Home')
+    // Walks through the items like a person with a keyboard.
+    for (let step = 0; step < 40; step += 1) {
+      const active = await list.getAttribute('aria-activedescendant')
+      const text = await page.locator(`[id="${active}"]`).textContent()
+      if (text?.startsWith(name) && !text.includes('→')) break
+      await page.keyboard.press('ArrowDown')
+    }
     await page.keyboard.press('Enter')
     await expect(stage(page).getByText(answer)).toBeVisible()
     expect(errors).toEqual([])

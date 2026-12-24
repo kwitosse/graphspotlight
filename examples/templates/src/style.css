@@ -1,4 +1,8 @@
 /* Layout of the templates page. Colors and controls are in shared/example-app.css. */
+/* The page has its own title, so the site leaves out its introduction. */
+body[data-example-id] .example-task {
+  display: none;
+}
 .app {
   display: grid;
   grid-template: auto 1fr / 200px minmax(0, 1fr);
@@ -17,19 +21,19 @@
   font-size: 17px;
   color: var(--muted);
 }
-h1 {
+.app h1 {
   font-size: clamp(28px, 4vw, 38px);
   line-height: 1.15;
 }
-nav {
+.app nav {
   grid-area: nav;
 }
-nav ul {
+.app nav ul {
   position: sticky;
   top: 24px;
   margin: 0 -12px;
 }
-nav a {
+.app nav a {
   display: flex;
   align-items: center;
   height: 40px;
@@ -40,20 +44,20 @@ nav a {
   text-decoration: none;
   color: var(--muted);
 }
-nav a:hover {
+.app nav a:hover {
   color: var(--text);
   background: var(--subtle);
 }
-nav a[aria-current] {
+.app nav a[aria-current] {
   font-weight: 600;
   color: var(--text);
   background: var(--accent-soft);
 }
-main {
+.app main {
   grid-area: main;
   min-width: 0;
 }
-h2 {
+.app h2 {
   font-size: 24px;
 }
 .lead {
@@ -134,22 +138,22 @@ code {
     display: block;
     padding: 24px 16px 56px;
   }
-  nav {
+  .app nav {
     margin: 20px -16px 24px;
     overflow-x: auto;
     border-bottom: 1px solid var(--line);
   }
-  nav ul {
+  .app nav ul {
     position: static;
     display: flex;
     margin: 0;
     padding: 0 8px;
   }
-  nav a {
+  .app nav a {
     height: 44px;
     border-radius: 0;
   }
-  nav a[aria-current] {
+  .app nav a[aria-current] {
     background: none;
     box-shadow: inset 0 -2px var(--text);
   }

@@ -6,6 +6,7 @@ Finished React views to copy into an app. Each folder is one template:
 - `<id>.css` styles everything outside the drawing. Class names start with the template ID.
 - `<id>-data.ts` is invented sample data.
 - `demo.tsx` shows the shortest way to use the component.
+- `previews/` has a light and a dark picture of every template for cards that link here.
 
 `templates.json` holds the order and the texts of the page. The build also writes one file per
 template to `r/<id>.json`, so that `npx shadcn@latest add <address>` can install it.
