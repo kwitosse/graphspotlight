@@ -191,6 +191,78 @@ describe('Graph Vue binding', () => {
     expect(run).toHaveBeenCalledTimes(2)
   })
 
+  it('keeps a drag going while live data arrives', async () => {
+    const dragEnd = vi.fn()
+    const live = (count: number) => ({
+      nodes: ['a', 'b', 'c', 'd'].slice(0, count).map((id) => ({ id }))
+    })
+    const mounted = mountGraph({
+      graph: live(2),
+      layout: null,
+      graphUpdatePolicy: 'preserve',
+      onNodeDragEnd: dragEnd
+    })
+    await flush()
+    vi.mocked(mounted.renderer.pick).mockImplementation((point) =>
+      nodePick(point)
+    )
+    const engine = mounted.api().getEngine()!
+    const update = async (props: object) => {
+      mounted.props.value = { ...mounted.props.value, ...props }
+      await flush()
+    }
+    const pointer = (type: string, x: number) =>
+      mounted.host().dispatchEvent(
+        new PointerEvent(type, {
+          clientX: x,
+          pointerId: 1,
+          pointerType: 'mouse',
+          buttons: 1,
+          isPrimary: true,
+          bubbles: true
+        })
+      )
+    pointer('pointerdown', 0)
+    pointer('pointermove', 20)
+    await update({ graph: live(3) })
+    pointer('pointermove', 50)
+    pointer('pointerup', 50)
+    expect(dragEnd).toHaveBeenCalledOnce()
+    expect(engine.snapshot().nodes).toHaveLength(3)
+    expect(engine.snapshot().nodes[0]!.position?.x).toBe(50)
+
+    // `defer` waits for the release and takes only the latest data.
+    await update({ interactive: { dragGraphUpdate: 'defer' } })
+    pointer('pointerdown', 0)
+    pointer('pointermove', 20)
+    await update({ graph: live(1) })
+    await update({ graph: live(4) })
+    expect(engine.snapshot().nodes).toHaveLength(3)
+    pointer('pointerup', 20)
+    await flush()
+    expect(engine.snapshot().nodes).toHaveLength(4)
+  })
+
+  it('styles records again that the app changed in place', async () => {
+    const record = { label: 'Alpha' }
+    const graph = () => ({ nodes: [{ id: 'a', data: record }] })
+    const when = vi.fn(() => true)
+    const mounted = mountGraph({
+      graph: graph(),
+      layout: null,
+      graphUpdatePolicy: 'preserve',
+      styleRules: { nodes: [{ id: 'all', when, appearance: {} }] }
+    })
+    await flush()
+    mounted.api().render()
+    when.mockClear()
+    record.label = 'Beta'
+    mounted.props.value = { ...mounted.props.value, graph: graph() }
+    await flush()
+    mounted.api().render()
+    expect(when).toHaveBeenCalled()
+  })
+
   it('styles, filters and reports double clicks through props', async () => {
     const doubleClick = vi.fn()
     const graph = { nodes: [{ id: 'a' }, { id: 'b' }, { id: 'c' }] } as never

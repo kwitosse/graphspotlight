@@ -42,6 +42,7 @@ import {
   clickEventFromPick,
   createGraphHoverEffects,
   createGraphInputController,
+  createGraphSourceUpdates,
   handleGraphWheel,
   createHighlightState,
   createHoverState,
@@ -61,6 +62,7 @@ import {
   type GraphItemListOptions,
   type GraphPointerInput,
   type GraphRegionEvent,
+  type GraphSourceUpdates,
   type GraphTooltipContent,
   type HighlightStateInput,
   type HoverState,
@@ -187,6 +189,7 @@ interface Runtime {
   selection: SelectionState
   hover: HoverState
   input: GraphInputController | null
+  sourceUpdates?: GraphSourceUpdates
   presentation: GraphPresentation
   /** Set when the graph's own positions decide the first camera. */
   framing?: { readonly pending: boolean }
@@ -442,7 +445,10 @@ export const Graph = /* @__PURE__ */ defineComponent({
     const engine = shallowRef<AnyEngine | null>(null)
     const positionMemory: GraphPositionMemory = createGraphPositionMemory()
     let runtime: Runtime | null = null
+    /** The graph prop that the engine shows. */
     let lastGraph: AnyGraph | null = null
+    /** The graph prop that was handled last. A drag can delay showing it. */
+    let handledGraph: AnyGraph | null = null
     let preservedViewport: ViewportState | null = null
     let retiredSelection: SelectionState | null = null
     // The last layout that finished. A run cut short by a new renderer starts again.
@@ -666,7 +672,10 @@ export const Graph = /* @__PURE__ */ defineComponent({
         })
     }
 
-    function attachInput(current: Runtime, surface: HTMLDivElement): void {
+    function attachInput(
+      current: Runtime,
+      surface: HTMLDivElement
+    ): GraphInputController {
       const cursorByDefault = surface.style.cursor === ''
       const effects = createGraphHoverEffects(surface, current.engine, () => ({
         cursorFeedback: props.cursorFeedback ?? cursorByDefault,
@@ -692,6 +701,7 @@ export const Graph = /* @__PURE__ */ defineComponent({
               surface.hasPointerCapture(id)
             )
               surface.releasePointerCapture?.(id)
+            if (!active) current.sourceUpdates?.captureReleased()
           },
           onViewportChange(viewport) {
             effects.hideTooltip()
@@ -728,7 +738,6 @@ export const Graph = /* @__PURE__ */ defineComponent({
             })
         }
       )
-      current.input = input
       const point = (event: MouseEvent): ScreenPoint => {
         const box = surface.getBoundingClientRect()
         return { x: event.clientX - box.left, y: event.clientY - box.top }
@@ -815,6 +824,7 @@ export const Graph = /* @__PURE__ */ defineComponent({
         for (const [type, listener, options] of listeners)
           surface.removeEventListener(type, listener, options)
       })
+      return input
     }
 
     function attachItemList(current: Runtime): void {
@@ -840,6 +850,7 @@ export const Graph = /* @__PURE__ */ defineComponent({
     function retire(current: Runtime, hostDestroyed: boolean): void {
       if (!current.active) return
       current.active = false
+      current.sourceUpdates?.dispose()
       if (runtime === current) {
         if (!hostDestroyed) retiredSelection = current.selection
         runtime = null
@@ -934,11 +945,26 @@ export const Graph = /* @__PURE__ */ defineComponent({
         current = next
         runtime = next
         lastGraph = props.graph
+        handledGraph = props.graph
         next.cleanups.push(created.onAny((event) => emit('graphEvent', event)))
         next.cleanups.push(
           created.onLifecycle('engine:destroyed', () => retire(next, true))
         )
-        attachInput(next, surface)
+        next.input = attachInput(next, surface)
+        next.sourceUpdates = createGraphSourceUpdates(created, next.input, {
+          initialGraph: props.graph,
+          isCurrent: (graph) => next.active && props.graph === graph,
+          preparePreservedGraph(graph, live) {
+            positionMemory.capture(live)
+            return awaitsFirstLayout(positionMemory, graph, props.layout)
+              ? graph
+              : positionMemory.prepare(graph)
+          },
+          onPublished: (graph) => {
+            lastGraph = graph
+          },
+          onDeferredError: (error) => report(error, next)
+        })
         // The panels in the slot are placed relative to the graph.
         if (
           surface.ownerDocument.defaultView?.getComputedStyle(surface)
@@ -1101,7 +1127,7 @@ export const Graph = /* @__PURE__ */ defineComponent({
       },
       () => {
         // A new graph applies them itself, after the old one is gone.
-        if (runtime !== null && lastGraph === props.graph)
+        if (runtime !== null && handledGraph === props.graph)
           updatePresentation(runtime, true)
       }
     )
@@ -1133,34 +1159,43 @@ export const Graph = /* @__PURE__ */ defineComponent({
             current.engine.setLayout(layout ?? undefined)
           }
           if (layoutChanged) cancelPropsLayout(current)
-          let firstLayout = false
-          // A new layout starts from the source graph, like a new graph does.
-          if (graphChanged || (layoutChanged && !preserve)) {
-            lastGraph = graph
-            current.input?.pointerCancel()
-            if (
-              current.presentation.viewFilters !==
-              presentationProps().viewFilters
-            ) {
-              // Never run the old filters on the new graph, or the reverse.
-              current.engine.setViewFilters([])
-              current.presentation = {
-                ...current.presentation,
-                viewFilters: undefined
-              }
+          handledGraph = graph
+          if (!graphChanged) current.sourceUpdates?.discardPending()
+          if (graphChanged && preserve)
+            positionMemory.capture(current.engine.snapshot())
+          const firstLayout =
+            graphChanged &&
+            preserve &&
+            awaitsFirstLayout(positionMemory, graph, layout)
+          if (
+            (graphChanged || (layoutChanged && !preserve)) &&
+            current.presentation.viewFilters !== presentationProps().viewFilters
+          ) {
+            // Never run the old filters on the new graph, or the reverse.
+            current.engine.setViewFilters([])
+            current.presentation = {
+              ...current.presentation,
+              viewFilters: undefined
             }
-            if (preserve) {
-              positionMemory.capture(current.engine.snapshot())
-              firstLayout = awaitsFirstLayout(positionMemory, graph, layout)
-            }
-            current.engine.loadGraph(
-              preserve && !firstLayout ? positionMemory.prepare(graph) : graph
-            )
           }
+          // A new layout starts from the source graph, like a new graph does.
+          const updated =
+            graphChanged || (layoutChanged && !preserve)
+              ? current.sourceUpdates?.updateGraph(
+                  graph,
+                  preserve ? 'preserve' : 'replace'
+                )
+              : undefined
           // The new graph ends this run. That is not a failure to report.
-          if (graphChanged) current.layoutRun = null
+          if (updated === 'applied') current.layoutRun = null
+          if (updated === 'unchanged') {
+            // The app may have changed the records themselves.
+            current.engine.refreshStyles()
+            current.engine.refreshView()
+          }
           const runsLayout =
-            layoutChanged || (graphChanged && (!preserve || firstLayout))
+            layoutChanged ||
+            ((!preserve || firstLayout) && updated === 'applied')
           if (graphChanged || layoutChanged)
             updatePresentation(current, !runsLayout)
           if (runsLayout) void runPropsLayout(current)
