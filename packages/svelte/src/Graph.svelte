@@ -14,6 +14,7 @@
   import {
     attachGraphInput,
     attachGraphItemList,
+    type GraphDomInputHandle,
     type GraphItemListHandle,
     createSelectionState,
     selectionToInteractionRenderState,
@@ -26,6 +27,7 @@
   const props: GraphProps = $props()
   let surface = $state<HTMLDivElement>()
   let engine = $state.raw<GraphEngine | null>(null)
+  let input = $state.raw<GraphDomInputHandle | null>(null)
   let appliedGraph: RawGraph | undefined
   let applied: GraphPresentation = {}
   let layoutRequest = $state(0)
@@ -115,6 +117,7 @@
     const unsubscribe = mounted.onAny((event) => props.ongraphEvent?.(event))
     let unmountStructure: (() => void) | undefined
     const dispose = () => {
+      input = null
       engine = null
       try {
         unmountStructure?.()
@@ -133,6 +136,7 @@
         onError: (error) => props.onerror?.(error)
       })
       unmountStructure = structure.mount(mounted, layers)
+      input = detach
       engine = mounted
       props.onready?.(mounted)
     } catch (error) {
@@ -171,6 +175,9 @@
   $effect(() => {
     if (props.interactive !== null) listHandle?.update(itemList)
   })
+
+  // The browser reads the touch style before a touch begins.
+  $effect(() => input?.syncTouchAction())
 
   $effect(() => {
     const mounted = engine

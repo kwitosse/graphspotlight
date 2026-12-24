@@ -36,6 +36,7 @@ import {
   createSelectionState,
   selectionToInteractionRenderState,
   type GraphNodeDoubleClickEvent,
+  type GraphDomInputHandle,
   type GraphItemListHandle,
   type GraphItemListOptions,
   type GraphHoverEffectOptions,
@@ -169,6 +170,7 @@ export class GraphComponent {
   private readonly surface =
     viewChild.required<ElementRef<HTMLDivElement>>('surface')
   private readonly engine = signal<GraphEngine | null>(null)
+  private readonly input = signal<GraphDomInputHandle | null>(null)
   /** @internal For `injectGraphEngine`. */
   readonly mountedEngine = this.engine.asReadonly()
   private appliedGraph: RawGraph | undefined
@@ -224,6 +226,7 @@ export class GraphComponent {
       const unsubscribe = engine.onAny((event) => this.graphEvent.emit(event))
       let unmountStructure: (() => void) | undefined
       const dispose = () => {
+        this.input.set(null)
         this.engine.set(null)
         try {
           unmountStructure?.()
@@ -243,6 +246,7 @@ export class GraphComponent {
         })
         unmountStructure = this.structure.mount(engine, layers)
         lifetime.onDestroy(dispose)
+        this.input.set(detach)
         this.engine.set(engine)
         this.ready.emit(engine)
       } catch (error) {
@@ -279,6 +283,9 @@ export class GraphComponent {
       this.interactive()
       this.listHandle()?.update(this.itemList())
     })
+
+    // The browser reads the touch style before a touch begins.
+    effect(() => this.input()?.syncTouchAction())
 
     effect((onCleanup) => {
       const engine = this.engine()

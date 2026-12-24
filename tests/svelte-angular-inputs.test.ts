@@ -1,0 +1,151 @@
+// @vitest-environment happy-dom
+import '@angular/compiler'
+import {
+  createComponent,
+  provideZonelessChangeDetection,
+  type ApplicationRef
+} from '@angular/core'
+import { createApplication } from '@angular/platform-browser'
+import { mount, unmount } from 'svelte'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { GraphComponent } from '@graphspotlight/angular'
+import type { GraphEngine } from '@graphspotlight/engine'
+import type { GraphProps } from '@graphspotlight/svelte'
+
+import SvelteHost from './fixtures/SvelteGraphHost.svelte'
+
+// Without the browser condition, `svelte` is its server build.
+vi.mock(
+  'svelte',
+  () => import('../node_modules/svelte/src/index-client.js' as string)
+)
+
+type Inputs = Omit<GraphProps, 'children' | `on${string}`>
+
+interface Mounted {
+  readonly engine: () => GraphEngine
+  readonly surface: () => HTMLElement
+  update(inputs: Partial<Inputs>): Promise<void>
+}
+
+const settle = () => new Promise((resolve) => setTimeout(resolve, 60))
+let container: HTMLElement
+let size: { width: number; height: number }
+let cleanups: (() => void)[]
+
+const surface = () => container.querySelector<HTMLElement>('[role="region"]')!
+
+async function mountSvelte(
+  initial: Inputs,
+  onerror?: (error: unknown) => void
+): Promise<Mounted> {
+  let engine: GraphEngine | undefined
+  const host = mount(SvelteHost, {
+    target: container,
+    props: {
+      initial: {
+        ...initial,
+        onready: (ready: GraphEngine) => (engine = ready),
+        ...(onerror && { onerror })
+      }
+    }
+  }) as { update(inputs: Partial<Inputs>): void }
+  cleanups.push(() => void unmount(host))
+  await settle()
+  return {
+    engine: () => engine!,
+    surface,
+    async update(inputs) {
+      host.update(inputs)
+      await settle()
+    }
+  }
+}
+
+async function mountAngular(
+  initial: Inputs,
+  onerror?: (error: unknown) => void
+): Promise<Mounted> {
+  const app: ApplicationRef = await createApplication({
+    providers: [provideZonelessChangeDetection()]
+  })
+  const view = createComponent(GraphComponent, {
+    environmentInjector: app.injector,
+    hostElement: container.appendChild(document.createElement('div'))
+  })
+  let engine: GraphEngine | undefined
+  view.instance.ready.subscribe((ready) => (engine = ready))
+  if (onerror) view.instance.error.subscribe(onerror)
+  const set = (inputs: Partial<Inputs>) => {
+    for (const [name, value] of Object.entries(inputs))
+      view.setInput(name, value)
+  }
+  set(initial)
+  app.attachView(view.hostView)
+  cleanups.push(() => app.destroy())
+  await settle()
+  return {
+    engine: () => engine!,
+    surface,
+    async update(inputs) {
+      set(inputs)
+      await settle()
+    }
+  }
+}
+
+beforeEach(() => {
+  cleanups = []
+  size = { width: 600, height: 400 }
+  // happy-dom has no Canvas. Any call and any property is fine here.
+  const context: unknown = new Proxy(
+    {},
+    {
+      get: (_, key) =>
+        key === 'measureText'
+          ? (text: string) => ({ width: text.length * 6 })
+          : () => undefined,
+      set: () => true
+    }
+  )
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(
+    () => context as never
+  )
+  vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(
+    () => size.width
+  )
+  vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockImplementation(
+    () => size.height
+  )
+  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(
+    () => new DOMRect(0, 0, size.width, size.height)
+  )
+  container = document.body.appendChild(document.createElement('div'))
+})
+afterEach(() => {
+  for (const cleanup of cleanups) cleanup()
+  container.remove()
+  vi.restoreAllMocks()
+})
+
+const placed = (ids: readonly string[], x = 0) => ({
+  nodes: ids.map((id, index) => ({
+    id,
+    label: id,
+    position: { x: x + index * 200, y: 0 }
+  }))
+})
+
+describe.each([
+  ['Svelte', mountSvelte],
+  ['Angular', mountAngular]
+])('%s inputs', (_name, mountGraph) => {
+  it('gives touch to the page and back after mounting', async () => {
+    const graph = await mountGraph({ graph: placed(['a', 'b']) })
+    expect(graph.surface().style.touchAction).toBe('none')
+    await graph.update({ interactive: { touchOwnership: 'page' } })
+    expect(graph.surface().style.touchAction).toBe('auto')
+    await graph.update({ interactive: {} })
+    expect(graph.surface().style.touchAction).toBe('none')
+  })
+})
