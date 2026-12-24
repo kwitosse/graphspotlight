@@ -28,6 +28,7 @@ import type {
 import type { GraphEngine, GraphExtension } from '@graphspotlight/engine'
 import {
   GRAPHORA_STYLE_ATTRIBUTE,
+  graphScreenPoint,
   resolveEdgeGeometries,
   screenToWorld,
   worldToScreen,
@@ -37,6 +38,7 @@ import {
   type WorldPoint
 } from '@graphspotlight/renderer'
 import type { EdgeEditingLayerRegistrar } from './controller.js'
+import { isEditingTarget, isMacContextPress } from './dom-events.js'
 import {
   createEditHistory,
   type EditHistory,
@@ -162,11 +164,11 @@ interface ToolGesture {
   readonly id: GraphId
   readonly index: number
   readonly transaction: EditTransaction
-  /** Set until a touch press beyond the exact handle moves. */
+  /** Set until a press on an add handle moves. */
   pendingBend?: ScreenPoint
 }
 
-const touchBendThreshold = 4
+const addBendThreshold = 4
 
 const distance = (a: ScreenPoint, b: ScreenPoint) =>
   Math.hypot(a.x - b.x, a.y - b.y)
@@ -254,15 +256,9 @@ export function createDiagramTools<N = unknown, E = unknown>(
     const grid = options.grid?.() ?? null
     return grid && grid > 0 ? Math.round(value / grid) * grid : value
   }
-  const point = (event: MouseEvent): ScreenPoint => {
-    const box = container.getBoundingClientRect()
-    return { x: event.clientX - box.left, y: event.clientY - box.top }
-  }
+  const point = (event: MouseEvent) => graphScreenPoint(container, event)
   const allowedTarget = (target: EventTarget | null) =>
-    target === container ||
-    (typeof HTMLCanvasElement !== 'undefined' &&
-      target instanceof HTMLCanvasElement &&
-      target.parentElement === container)
+    isEditingTarget(container, target)
   const invalidate = () => {
     try {
       engine?.invalidateRender()
@@ -560,7 +556,12 @@ export function createDiagramTools<N = unknown, E = unknown>(
       editor !== null
     )
       return
-    if (!event.isPrimary || event.button !== 0 || !allowedTarget(event.target))
+    if (
+      !event.isPrimary ||
+      event.button !== 0 ||
+      isMacContextPress(container, event) ||
+      !allowedTarget(event.target)
+    )
       return
     const at = point(event)
     const exact = hit(at)
@@ -615,10 +616,6 @@ export function createDiagramTools<N = unknown, E = unknown>(
           : 'Move bend'
     )
     const index = handle.index ?? 0
-    // A tap in the wider touch area must not change the edge.
-    const pendingBend = kind === 'bend-add' && exact === null
-    if (kind === 'bend-add' && !pendingBend)
-      insertBend(handle.id, index, handle.point)
     gesture = {
       pointerId: event.pointerId,
       kind,
@@ -626,7 +623,8 @@ export function createDiagramTools<N = unknown, E = unknown>(
       id: handle.id,
       index,
       transaction,
-      ...(pendingBend ? { pendingBend: at } : {})
+      // A click or double click must not change the edge.
+      ...(kind === 'bend-add' ? { pendingBend: at } : {})
     }
     try {
       container.setPointerCapture?.(event.pointerId)
@@ -708,7 +706,7 @@ export function createDiagramTools<N = unknown, E = unknown>(
       )
     } else {
       if (current.pendingBend) {
-        if (distance(current.pendingBend, at) <= touchBendThreshold) return
+        if (distance(current.pendingBend, at) <= addBendThreshold) return
         current.pendingBend = undefined
         insertBend(current.id, current.index, at)
       }
@@ -781,7 +779,7 @@ export function createDiagramTools<N = unknown, E = unknown>(
       document.defaultView?.getComputedStyle(container).position === 'static'
     if (restorePosition) container.style.position = 'relative'
     let closed = false
-    const close = (commit: boolean) => {
+    const close = (commit: boolean, refocus = true) => {
       if (closed) return
       closed = true
       editor = null
@@ -811,10 +809,12 @@ export function createDiagramTools<N = unknown, E = unknown>(
         )
         options.onEdit?.({ kind: 'label', itemType, id: itemId })
       }
-      container.focus?.()
+      if (refocus) container.focus?.()
     }
     const onEditorKey = (event: KeyboardEvent) => {
       event.stopPropagation()
+      // The input method owns its keys. Safari reports them as code 229.
+      if (event.isComposing || event.keyCode === 229) return
       if (event.key === 'Enter') {
         event.preventDefault()
         close(true)
@@ -823,7 +823,8 @@ export function createDiagramTools<N = unknown, E = unknown>(
         close(false)
       }
     }
-    const onBlur = () => close(true)
+    // Leave the focus with the control the person moved to.
+    const onBlur = (event: FocusEvent) => close(true, !event.relatedTarget)
     input.addEventListener('keydown', onEditorKey)
     input.addEventListener('blur', onBlur)
     container.append(input)
@@ -867,13 +868,15 @@ export function createDiagramTools<N = unknown, E = unknown>(
     if (!tools.labels) return
     const picked = engine.pick(at)
     if (picked?.type !== 'node' && picked?.type !== 'edge') return
-    event.preventDefault()
-    event.stopImmediatePropagation()
-    openEditor(
+    const opened = openEditor(
       picked.type,
       picked.type === 'node' ? picked.nodeId : picked.edgeId,
       at
     )
+    // A derived item, such as a collapsed group, has no label to edit.
+    if (!opened) return
+    event.preventDefault()
+    event.stopImmediatePropagation()
   }
 
   let windowTarget: Window | null = null
@@ -928,6 +931,9 @@ export function createDiagramTools<N = unknown, E = unknown>(
           rectangle &&
           activeEngine.store.getNode(rectangle.source.id) !== rectangle.source
         )
+          finish(false, 'source-change')
+        // Replacing the graph drops the open history step of this gesture.
+        else if (gesture && !history?.getState().recording)
           finish(false, 'source-change')
       })
       scope.onCleanup(() => {
@@ -1024,7 +1030,8 @@ export function attachNodePalette<N = unknown, E = unknown>(
   const view = document.defaultView
   let drag: { pointerId: number; key: string; ghost: HTMLElement } | null = null
 
-  const freshId = (base: GraphId) => {
+  const freshId = (base: GraphId): GraphId => {
+    if (engine.store.getNode(base) === undefined) return base
     let id = String(base)
     for (let index = 2; engine.store.getNode(id) !== undefined; index += 1)
       id = `${String(base)}-${String(index)}`
@@ -1088,7 +1095,13 @@ export function attachNodePalette<N = unknown, E = unknown>(
     const key = drag.key
     stop()
     const box = container.getBoundingClientRect()
+    // A palette can float over the graph. A node dropped there would be hidden.
+    const over = document.elementFromPoint?.(event.clientX, event.clientY)
+    const onPalette =
+      palette.contains(over ?? null) &&
+      !(palette.contains(container) && container.contains(over ?? null))
     const inside =
+      !onPalette &&
       event.clientX >= box.left &&
       event.clientX <= box.right &&
       event.clientY >= box.top &&
@@ -1099,11 +1112,12 @@ export function attachNodePalette<N = unknown, E = unknown>(
     }
     add(
       key,
-      screenToWorld(engine.getViewport(), {
-        x: event.clientX - box.left,
-        y: event.clientY - box.top
-      })
+      screenToWorld(engine.getViewport(), graphScreenPoint(container, event))
     )
+  }
+  // Scrolling would take a finger away from the drag.
+  const onTouchMove = (event: TouchEvent) => {
+    if (drag && event.cancelable) event.preventDefault()
   }
   const onCancel = (event: PointerEvent) => {
     if (drag && event.pointerId === drag.pointerId) {
@@ -1129,9 +1143,11 @@ export function attachNodePalette<N = unknown, E = unknown>(
   }
   palette.addEventListener('pointerdown', onDown)
   palette.addEventListener('click', onClick)
+  palette.addEventListener('touchmove', onTouchMove, { passive: false })
   return () => {
     stop()
     palette.removeEventListener('pointerdown', onDown)
     palette.removeEventListener('click', onClick)
+    palette.removeEventListener('touchmove', onTouchMove)
   }
 }

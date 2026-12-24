@@ -90,6 +90,7 @@ import {
   type PickResult,
   type RenderThemeInput,
   type ScreenPoint,
+  graphScreenPoint,
   type ViewportPartial,
   type ViewportState,
   type WorldPoint
@@ -746,10 +747,7 @@ export const Graph = /* @__PURE__ */ defineComponent({
             })
         }
       )
-      const point = (event: MouseEvent): ScreenPoint => {
-        const box = surface.getBoundingClientRect()
-        return { x: event.clientX - box.left, y: event.clientY - box.top }
-      }
+      const point = (event: MouseEvent) => graphScreenPoint(surface, event)
       const pointer = (event: PointerEvent): GraphPointerInput => ({
         pointerId: event.pointerId,
         pointerType: event.pointerType,

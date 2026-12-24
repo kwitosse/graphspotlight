@@ -93,8 +93,11 @@ cancellation. The React host editor demonstrates this in `/?demo=keyboard`.
 const history = createEditHistory(engine.store)
 createEdgeEditing({ renderer, container: host, ports, history })
 attachGraphInput(host, engine, renderer, {
-  onDragStart: () => (drag = history.begin('Move node')),
-  onDragEnd: () => drag?.end()
+  // Escape and a lost pointer cancel a drag without calling onDragEnd.
+  onDragLifecycle: ({ phase }) => {
+    if (phase === 'started') drag = history.begin('Move node')
+    else drag?.end()
+  }
 })
 bindHistoryKeys(host, history) // Ctrl/Cmd+Z, Ctrl/Cmd+Shift+Z, Ctrl+Y
 ```
@@ -182,7 +185,6 @@ same limits and history. An optional `grid` snaps dimensions in world units.
 With `rectangles.preserveAspectRatio`, the dominant axis snaps and the other
 follows the source ratio. Incompatible limits leave the rectangle untouched.
 
-Pass `edgeAnchors: createPortAnchorResolver(engine.store, ports)` to the
-engine so bend points route edges. Each gesture is one undo step; Escape
-cancels it. Details in the
-clipboard, snapping and tools spec.
+Pass `edgeAnchors: createPortAnchorResolver(ports)` to the engine so bend
+points route edges. Each gesture is one undo step; Escape cancels it. Details
+in the clipboard, snapping and tools spec.

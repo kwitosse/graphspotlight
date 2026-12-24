@@ -5,6 +5,7 @@ import type {
   GraphExtension
 } from '@graphspotlight/engine'
 import {
+  graphScreenPoint,
   resolveEdgeGeometries,
   createEdgeAutoPan,
   screenToWorld,
@@ -32,6 +33,7 @@ import {
   type EdgeEnd
 } from './connections.js'
 import type { GraphBatchMutationResult } from '@graphspotlight/core'
+import { isEditingTarget, isFieldKey, isMacContextPress } from './dom-events.js'
 import type { EditHistory } from './history.js'
 import {
   createPortAnchorResolver,
@@ -311,14 +313,8 @@ function nonNegative(
 const distance = (a: ScreenPoint, b: ScreenPoint) =>
   Math.hypot(a.x - b.x, a.y - b.y)
 
-function isEditableTarget(target: EventTarget | null): boolean {
-  const element = target as Element | null
-  return Boolean(
-    element?.closest?.(
-      'input,textarea,select,[contenteditable]:not([contenteditable="false"]),[data-graphora-layer]'
-    )
-  )
-}
+const editableSelector =
+  'input,textarea,select,[contenteditable]:not([contenteditable="false"]),[data-graphora-layer]'
 
 /**
  * Optional edge editing mode: drag an edge end to reconnect it, drag from a
@@ -419,18 +415,9 @@ export function createEdgeEditing<N = unknown, E = unknown>(
     cursorOwned = true
     container.style.cursor = cursor
   }
-  const point = (event: MouseEvent): ScreenPoint => {
-    const box = container.getBoundingClientRect()
-    return { x: event.clientX - box.left, y: event.clientY - box.top }
-  }
-  const allowedTarget = (target: EventTarget | null) => {
-    if (target === container) return true
-    return (
-      typeof HTMLCanvasElement !== 'undefined' &&
-      target instanceof HTMLCanvasElement &&
-      target.parentElement === container
-    )
-  }
+  const point = (event: MouseEvent) => graphScreenPoint(container, event)
+  const allowedTarget = (target: EventTarget | null) =>
+    isEditingTarget(container, target)
   const nearest = <T extends { readonly point: ScreenPoint }>(
     items: readonly T[],
     at: ScreenPoint,
@@ -751,6 +738,15 @@ export function createEdgeEditing<N = unknown, E = unknown>(
       endOwner(null)
       options.onEdit?.({ kind, plan: planned.plan, result: committed.result })
       return planned
+    } catch (error) {
+      // A throwing host rule, history or observer must not keep the pointer.
+      if (owner && 'pointerId' in owner && isOwned())
+        if (pending.applying && !isCurrent()) end(null)
+        else
+          end('invalid-target', {
+            message: error instanceof Error ? error.message : String(error)
+          })
+      throw error
     } finally {
       if (pendingEdit === pending) pendingEdit = null
     }
@@ -832,7 +828,12 @@ export function createEdgeEditing<N = unknown, E = unknown>(
       return
     }
     clearBodyPress()
-    if (!event.isPrimary || event.button !== 0) return
+    if (
+      !event.isPrimary ||
+      event.button !== 0 ||
+      isMacContextPress(container, event)
+    )
+      return
     if (
       !allowedTarget(event.target) ||
       !handlesActive(engine.getViewport().zoom)
@@ -1098,7 +1099,7 @@ export function createEdgeEditing<N = unknown, E = unknown>(
       event.altKey ||
       event.ctrlKey ||
       event.metaKey ||
-      isEditableTarget(event.target)
+      isFieldKey(event, editableSelector)
     )
       return
     const selected = engine.getInteractionState().selectedEdgeIds

@@ -10,6 +10,7 @@ import type {
   InternalGraphId
 } from '@graphspotlight/core'
 import type { EdgeEditPlan, EdgeEditCommitResult } from './connections.js'
+import { isFieldKey } from './dom-events.js'
 import {
   currentSplitEntry,
   type EdgeSplitFailure,
@@ -788,14 +789,17 @@ export function bindHistoryKeys(
 ): () => void {
   const listener = (event: KeyboardEvent) => {
     if (!(event.ctrlKey || event.metaKey) || event.altKey) return
-    const element = event.target as Element | null
     if (
-      element?.closest?.(
+      isFieldKey(
+        event,
         'input,textarea,select,[contenteditable]:not([contenteditable="false"])'
       )
     )
       return
-    const key = event.key.toLowerCase()
+    // Cyrillic or Greek layouts report their own letter for the Z and Y keys.
+    const key = /^\P{ASCII}$/u.test(event.key)
+      ? event.code.replace('Key', '').toLowerCase()
+      : event.key.toLowerCase()
     const direction =
       key === 'z'
         ? event.shiftKey
