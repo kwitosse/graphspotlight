@@ -784,7 +784,7 @@ export function createDiagramTools<N = unknown, E = unknown>(
       document.defaultView?.getComputedStyle(container).position === 'static'
     if (restorePosition) container.style.position = 'relative'
     let closed = false
-    const close = (commit: boolean) => {
+    const close = (commit: boolean, refocus = true) => {
       if (closed) return
       closed = true
       editor = null
@@ -814,7 +814,7 @@ export function createDiagramTools<N = unknown, E = unknown>(
         )
         options.onEdit?.({ kind: 'label', itemType, id: itemId })
       }
-      container.focus?.()
+      if (refocus) container.focus?.()
     }
     const onEditorKey = (event: KeyboardEvent) => {
       event.stopPropagation()
@@ -828,7 +828,8 @@ export function createDiagramTools<N = unknown, E = unknown>(
         close(false)
       }
     }
-    const onBlur = () => close(true)
+    // Leave the focus with the control the person moved to.
+    const onBlur = (event: FocusEvent) => close(true, !event.relatedTarget)
     input.addEventListener('keydown', onEditorKey)
     input.addEventListener('blur', onBlur)
     container.append(input)

@@ -223,6 +223,25 @@ describe('inline label editor', () => {
     expect(labelInput(host)).toBeNull()
     expect(engine.store.getNode('a')?.label).toBe('日本')
   })
+
+  it('does not take the focus from the control the person chose', () => {
+    const { window, document, host, tools, engine } = mount()
+    const other = document.createElement('input')
+    document.body.append(other)
+    const focus = vi.spyOn(host, 'focus')
+    tools.editLabel('node', 'a')
+    const input = labelInput(host)!
+    input.value = 'Renamed'
+    input.dispatchEvent(
+      new window.FocusEvent('blur', { relatedTarget: other as never })
+    )
+    expect(engine.store.getNode('a')?.label).toBe('Renamed')
+    expect(focus).not.toHaveBeenCalled()
+    // Without a next control, the graph keeps the keyboard as before.
+    tools.editLabel('node', 'a')
+    labelInput(host)!.dispatchEvent(new window.FocusEvent('blur'))
+    expect(focus).toHaveBeenCalledOnce()
+  })
 })
 
 describe('editors in another document', () => {
