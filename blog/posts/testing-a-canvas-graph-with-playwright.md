@@ -22,8 +22,8 @@ mkdir canvas-graph-tests && cd canvas-graph-tests
 mkdir -p src e2e public/api
 npm init -y && npm pkg set type=module
 npm install react react-dom
-npm install --save-exact @graphspotlight/react@0.1.0-alpha.2 \
-  @graphspotlight/layouts@0.1.0-alpha.2 @graphspotlight/renderer@0.1.0-alpha.2
+npm install --save-exact @graphspotlight/react@0.1.0-alpha.3 \
+  @graphspotlight/layouts@0.1.0-alpha.3 @graphspotlight/renderer@0.1.0-alpha.3
 npm install -D vite vitest typescript @types/node @types/react @types/react-dom \
   @playwright/test @axe-core/playwright
 npx playwright install chromium
@@ -394,7 +394,7 @@ Run `npx playwright test`. You should see two passed tests.
 
 Neither test touched the canvas with the mouse. If a loading overlay stays on top of it, both still pass while your users can't click anything. So one test should click the circle itself, and for that it needs a position.
 
-That is the job of `src/test-access.ts`. It combines three public parts of alpha.2:
+That is the job of `src/test-access.ts`. It combines three public parts of the library:
 
 - `viewSnapshot()` on the engine lists the visible nodes with their positions in the graph.
 - `worldToScreen()` from `@graphspotlight/renderer` turns such a position into pixels inside the graph element, for the current pan and zoom.

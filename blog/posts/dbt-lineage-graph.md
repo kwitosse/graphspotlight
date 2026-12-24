@@ -75,9 +75,9 @@ In a new, empty folder next to your dbt project:
 ```sh
 npm init -y
 npm pkg set type=module scripts.dev=vite scripts.build="tsc && vite build"
-npm install --save-exact @graphspotlight/react@0.1.0-alpha.2 \
-  @graphspotlight/analytics@0.1.0-alpha.2 @graphspotlight/core@0.1.0-alpha.2 \
-  @graphspotlight/layouts@0.1.0-alpha.2 @graphspotlight/renderer@0.1.0-alpha.2
+npm install --save-exact @graphspotlight/react@0.1.0-alpha.3 \
+  @graphspotlight/analytics@0.1.0-alpha.3 @graphspotlight/core@0.1.0-alpha.3 \
+  @graphspotlight/layouts@0.1.0-alpha.3 @graphspotlight/renderer@0.1.0-alpha.3
 npm install react react-dom
 npm install -D vite typescript @types/react @types/react-dom
 mkdir -p src/data scripts
