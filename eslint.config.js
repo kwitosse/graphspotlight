@@ -8,6 +8,8 @@ export default tseslint.config(
       'apps/storybook/.generated/**',
       'benchmarks/adoption/dist/**',
       'docs/api/reference/**',
+      'python/src/graphspotlight/static/**',
+      'python/dist/**',
       // Manifest-verified raw captures include original/generated diagnostic code.
       'docs/evidence/**',
       'packages/*/dist/**',

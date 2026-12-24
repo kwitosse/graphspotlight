@@ -10,6 +10,8 @@
     "examples:build:exploration": "vite build examples/vanilla/exploration --config examples/vanilla/vite.config.ts --outDir ../../../dist/examples/vanilla/exploration --emptyOutDir --base ./",
     "build": "tsc -b && pnpm --filter @graphspotlight/angular build && pnpm --filter @graphspotlight/svelte build && node packages/export-browser/build-browser.mjs",
     "batch:diagnostic": "pnpm build && node scripts/batch-mutation-diagnostic.mjs",
+    "python:build": "tsc -p python/js && vite build --config python/js/vite.config.ts",
+    "python:check": "node scripts/check-python-notebook.mjs",
     "clean": "tsc -b --clean && rimraf \"packages/*/dist\"",
     "docs:agents": "node scripts/agent-docs.mjs",
     "docs:agents:check": "node scripts/agent-docs.mjs --check",

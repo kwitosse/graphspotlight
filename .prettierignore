@@ -3,6 +3,7 @@ benchmarks/adoption/dist/
 # Raw benchmark JSONL is retained byte-for-byte.
 benchmarks/adoption/results/
 docs/api/reference/
+python/src/graphspotlight/static/
 packages/*/dist/
 node_modules/
 pnpm-lock.yaml
