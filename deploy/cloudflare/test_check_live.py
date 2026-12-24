@@ -14,6 +14,8 @@ class LiveCheckTests(unittest.TestCase):
         self.addCleanup(release.doCleanups)
         release.stage(release.package())
         site = release.output / "public"
+        release.files["index.html"] = BeaconTests.PAGE
+        (site / "index.html").write_bytes(BeaconTests.PAGE)
         bodies = {check_live.url_path(name): data for name, data in release.files.items()}
         headers = {"X-Robots-Tag": "noindex, nofollow", "Cache-Control": "private, no-store",
                    "Content-Type": "application/javascript"}
@@ -37,7 +39,7 @@ class LiveCheckTests(unittest.TestCase):
             connection.request.assert_any_call("GET", route)
         connection.close.assert_called_once()
 
-        overrides = {"/": (200, bodies["/"].replace(b"</body>", BeaconTests.TAG + b"</body>"), {})}
+        overrides = {"/": (200, BeaconTests.PAGE.replace(b"</body>", BeaconTests.TAG + b"</body>"), {})}
         check_live.smoke(site)
 
         for route, status, body, changes, error in (
