@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
+import { scrollSettled } from './support/paint.js'
 
 interface SpatialState {
   view: '3d' | '2d'
@@ -45,6 +46,8 @@ async function clickDrawnNode(page: Page, host: Locator, label: string) {
   await host.locator('canvas').focus()
   await page.keyboard.press('Escape')
   await expect.poll(async () => (await state(host)).selected).toBeNull()
+  // Moving the focus from the list to the canvas scrolled the page.
+  await scrollSettled(page)
   const box = (await host.locator('canvas').boundingBox())!
   await page.mouse.click(
     box.x + selectedScreen!.x + 2,

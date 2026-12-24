@@ -1,6 +1,5 @@
 import { expect, test } from '@playwright/test'
-
-import { settledPixels } from './support/canvas.js'
+import { framesSettled } from './support/paint.js'
 
 test.use({ deviceScaleFactor: 2 })
 test('native color states paint intermediate pixels, export one sample and finish without a timer', async ({
@@ -65,11 +64,9 @@ test('native color states paint intermediate pixels, export one sample and finis
     expect(exported.svg).toContain(paint.current)
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await expect(status).toHaveAttribute('data-demand', 'false')
-  // The media change can still paint once after the status says it is done.
-  await settledPixels(page.locator('#graph canvas'))
-  const frames = await status.getAttribute('data-frames')
-  await page.waitForTimeout(100)
-  await expect(status).toHaveAttribute('data-frames', frames!)
+  const frames = await framesSettled(status)
+  await page.waitForTimeout(200)
+  await expect(status).toHaveAttribute('data-frames', String(frames))
   await expect(status).toHaveAttribute('data-version', version!)
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   await expect(status).toHaveAttribute('data-demand', 'false')

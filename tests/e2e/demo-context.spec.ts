@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { settledPixels } from './support/canvas.js'
 
 for (const path of [
   'vanilla/basic',
@@ -98,9 +99,7 @@ for (const dataset of ['commerce', 'workspace']) {
       .getByRole('button', { name: 'Clear selection', exact: true })
       .click()
     const original = await canvas.elementHandle()
-    const pixels = await canvas.evaluate((element: HTMLCanvasElement) =>
-      element.toDataURL()
-    )
+    const pixels = await settledPixels(canvas)
     const zoom = await page.getByLabel('Zoom level').textContent()
     const table = await page
       .getByRole('table', { name: 'Source graph items' })
@@ -112,9 +111,7 @@ for (const dataset of ['commerce', 'workspace']) {
     expect(
       await canvas.evaluate((element, old) => element === old, original)
     ).toBe(true)
-    expect(
-      await canvas.evaluate((element: HTMLCanvasElement) => element.toDataURL())
-    ).toBe(pixels)
+    expect(await settledPixels(canvas)).toBe(pixels)
     // The public result action centers the known node. Selection clearing does
     // not move camera. Opening the disclosure changes only the DOM offset.
     await canvas.scrollIntoViewIfNeeded()
