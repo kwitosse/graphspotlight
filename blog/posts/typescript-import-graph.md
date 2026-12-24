@@ -715,7 +715,7 @@ used outside a function. If so, move the shared value into a third file that bot
 import.
 
 Now check "Include type-only imports". In Hono, the largest tangle grows from 4
-files to 17. None of that exists at runtime. It can still matter to you when you
+files to 17. The added links don't exist at runtime. It can still matter to you when you
 want to move a folder into its own package.
 
 Our own code has a cycle as well. In the engine package of GraphSpotlight, seven
