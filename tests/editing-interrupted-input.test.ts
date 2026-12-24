@@ -298,6 +298,26 @@ describe('editing keys', () => {
     expect(engine.store.getEdge('ab')).toBeUndefined()
     expect(engine.store.getNode('a')?.label).toBe('A')
   })
+
+  it('undoes and redoes on keyboards without Latin letters', () => {
+    const { window, host, container, engine, history } = mount()
+    bindHistoryKeys(container, history)
+    history.apply('Rename', [
+      { type: 'update-node-label', id: 'a', label: 'New' }
+    ])
+    const press = (init: object) =>
+      host.dispatchEvent(
+        new window.KeyboardEvent('keydown', { ctrlKey: true, ...init })
+      )
+    press({ key: 'я', code: 'KeyZ' })
+    expect(engine.store.getNode('a')?.label).toBe('A')
+    press({ key: 'Я', code: 'KeyZ', shiftKey: true })
+    expect(engine.store.getNode('a')?.label).toBe('New')
+    // A Latin layout decides by its letter, wherever the key is.
+    press({ key: 'w', code: 'KeyZ' })
+    press({ key: ';', code: 'KeyZ' })
+    expect(engine.store.getNode('a')?.label).toBe('New')
+  })
 })
 
 describe('editors in another document', () => {
