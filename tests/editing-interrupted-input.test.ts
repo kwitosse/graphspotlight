@@ -179,3 +179,16 @@ describe('editing gestures that end early', () => {
     expect(editing.getState().status).toBe('dragging')
   })
 })
+
+describe('editors in another document', () => {
+  it('accepts presses on a canvas from the window of an iframe', () => {
+    const { document, host, editing, fire, port } = mount()
+    // The class of this window differs from the class of the page's script.
+    vi.stubGlobal('HTMLCanvasElement', class {})
+    cleanups.push(() => vi.unstubAllGlobals())
+    const canvas = document.createElement('canvas')
+    host.append(canvas)
+    fire('pointerdown', port('out'), {}, canvas)
+    expect(editing.getState().status).toBe('dragging')
+  })
+})

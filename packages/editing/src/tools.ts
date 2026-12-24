@@ -37,6 +37,7 @@ import {
   type WorldPoint
 } from '@graphspotlight/renderer'
 import type { EdgeEditingLayerRegistrar } from './controller.js'
+import { isEditingTarget } from './dom-events.js'
 import {
   createEditHistory,
   type EditHistory,
@@ -259,10 +260,7 @@ export function createDiagramTools<N = unknown, E = unknown>(
     return { x: event.clientX - box.left, y: event.clientY - box.top }
   }
   const allowedTarget = (target: EventTarget | null) =>
-    target === container ||
-    (typeof HTMLCanvasElement !== 'undefined' &&
-      target instanceof HTMLCanvasElement &&
-      target.parentElement === container)
+    isEditingTarget(container, target)
   const invalidate = () => {
     try {
       engine?.invalidateRender()

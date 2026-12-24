@@ -32,6 +32,7 @@ import {
   type EdgeEnd
 } from './connections.js'
 import type { GraphBatchMutationResult } from '@graphspotlight/core'
+import { isEditingTarget } from './dom-events.js'
 import type { EditHistory } from './history.js'
 import {
   createPortAnchorResolver,
@@ -423,14 +424,8 @@ export function createEdgeEditing<N = unknown, E = unknown>(
     const box = container.getBoundingClientRect()
     return { x: event.clientX - box.left, y: event.clientY - box.top }
   }
-  const allowedTarget = (target: EventTarget | null) => {
-    if (target === container) return true
-    return (
-      typeof HTMLCanvasElement !== 'undefined' &&
-      target instanceof HTMLCanvasElement &&
-      target.parentElement === container
-    )
-  }
+  const allowedTarget = (target: EventTarget | null) =>
+    isEditingTarget(container, target)
   const nearest = <T extends { readonly point: ScreenPoint }>(
     items: readonly T[],
     at: ScreenPoint,
