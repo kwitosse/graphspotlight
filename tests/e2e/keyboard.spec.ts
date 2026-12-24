@@ -29,8 +29,11 @@ for (const example of [
     await page.keyboard.press('ArrowRight')
     await expect(host).toHaveAttribute('data-focus', 'node:plan')
     await expect(host).toHaveAttribute('data-keyboard-selection', '')
-    const withFocus = await settledPixels(canvas)
-    expect(withFocus).not.toBe(withoutFocus)
+    await waitForCanvasPaint(page)
+    // The first picture of the fade still equals the one without focus.
+    await expect
+      .poll(() => canvas.evaluate((element) => element.toDataURL()))
+      .not.toBe(withoutFocus)
     await page.keyboard.press('Shift+Escape')
     await expect(host).toHaveAttribute('data-focus', '')
     await waitForCanvasPaint(page)
