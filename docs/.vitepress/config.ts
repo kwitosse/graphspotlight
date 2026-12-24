@@ -321,6 +321,8 @@ export default defineConfig({
           },
           { text: 'Service map', link: '/guides/service-map.html' },
           { text: 'npm explorer', link: '/guides/npm-explorer.html' },
+          { text: 'Repository map', link: '/guides/repo-map.html' },
+          { text: 'Agent replay', link: '/guides/agent-replay.html' },
           {
             text: 'Compare versions',
             link: '/concepts/version-comparison.html'

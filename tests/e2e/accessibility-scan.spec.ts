@@ -150,6 +150,20 @@ const entries: readonly Entry[] = [
     }
   },
   {
+    name: 'repo-map',
+    path: '/react/repo-map/',
+    ready: async (page) => {
+      await expect(page.locator('canvas').first()).toBeVisible()
+    }
+  },
+  {
+    name: 'agent-replay',
+    path: '/react/agent-replay/',
+    ready: async (page) => {
+      await expect(page.locator('canvas').first()).toBeVisible()
+    }
+  },
+  {
     name: 'playground',
     path: '/vanilla/csv-import/',
     ready: async (page) => {

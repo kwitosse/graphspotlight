@@ -87,6 +87,14 @@
     "prompt": "Search for a package you use, then click a circle to see why it is installed.",
     "aliases": "npm explorer package dependencies node_modules registry install size deprecated duplicate versions licenses"
   },
+  "react-repo-map": {
+    "prompt": "Click a circle to see which files a change would reach.",
+    "aliases": "GitHub repository map codebase files imports import cycles circular dependencies change impact folders circle packing"
+  },
+  "react-agent-replay": {
+    "prompt": "Drag the slider, then click a red step to see what failed.",
+    "aliases": "AI agent replay Claude Code session transcript tool calls subagents timeline trace"
+  },
   "vanilla-investigations": {
     "prompt": "Choose Weighted path and compare the graph with the result list.",
     "aliases": "Find the cheapest route through a graph Exact Dependency Investigations"

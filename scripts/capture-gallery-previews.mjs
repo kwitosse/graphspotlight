@@ -133,6 +133,17 @@ const recipes = {
     ready: (page) =>
       page.addStyleTag({ content: '.tools, .legend { visibility: hidden }' })
   },
+  'react-repo-map': {
+    width: 980,
+    ready: (page) => page.addStyleTag({ content: '.tools { display: none }' })
+  },
+  'react-agent-replay': {
+    width: 980,
+    ready: (page) =>
+      page.addStyleTag({
+        content: '.tools, .legend { visibility: hidden }'
+      })
+  },
   'vanilla-group-scope': groupScope,
   'react-group-scope': groupScope,
   'vanilla-saved-queries': savedQuery,
