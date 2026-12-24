@@ -1,8 +1,13 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { Window } from 'happy-dom'
 import { createGraphEngine } from '@graphspotlight/engine'
-import { CanvasGraphRenderer, createViewport } from '@graphspotlight/renderer'
 import {
+  CanvasGraphRenderer,
+  createGraphAnnotations,
+  createViewport
+} from '@graphspotlight/renderer'
+import {
+  attachGraphAnnotationEditor,
   attachGraphInput,
   type GraphDomInputOptions
 } from '@graphspotlight/interactions'
@@ -150,4 +155,33 @@ describe('pointer coordinates', () => {
       expect(center.y - 200 / zoom).toBeCloseTo(-200)
     }
   )
+})
+
+describe('text and focus in the native panels', () => {
+  it('keeps an annotation draft when Escape cancels a composition', () => {
+    const { window, document, container } = open()
+    const annotations = createGraphAnnotations({
+      version: 1,
+      annotations: [
+        {
+          id: 'n',
+          text: 'Saved',
+          anchor: { type: 'world', position: { x: 0, y: 0 } }
+        }
+      ]
+    })
+    cleanups.push(attachGraphAnnotationEditor(container, annotations))
+    document.querySelector<never>('li button')!['click' as never]()
+    const textarea = document.querySelector('textarea')!
+    const escape = (init: object) =>
+      textarea.dispatchEvent(
+        new window.KeyboardEvent('keydown', { key: 'Escape', ...init })
+      )
+    textarea.value = 'Draft にほ'
+    escape({ isComposing: true })
+    escape({ keyCode: 229 })
+    expect(textarea.value).toBe('Draft にほ')
+    escape({})
+    expect(textarea.value).toBe('Saved')
+  })
 })
