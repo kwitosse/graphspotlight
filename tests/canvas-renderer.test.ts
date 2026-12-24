@@ -1378,6 +1378,42 @@ describe('CanvasGraphRenderer', () => {
     )
   })
 
+  it('keeps the painted frame after a resize until the next frame replaces it', () => {
+    const canvas = new FakeCanvas(new FakeCanvasContext())
+    // Assigning a dimension clears a real bitmap, even with the same value.
+    let clears = 0
+    for (const name of ['width', 'height'] as const) {
+      let value = 0
+      Object.defineProperty(canvas, name, {
+        get: () => value,
+        set: (next: number) => {
+          value = next
+          clears++
+        }
+      })
+    }
+    const renderer = new CanvasGraphRenderer({ pixelRatio: () => 2 })
+    const snapshot = createSnapshot()
+    renderer.mount(new FakeContainer(canvas) as unknown as HTMLElement)
+    renderer.resize({ width: 300, height: 200 })
+    renderer.render(snapshot)
+    clears = 0
+
+    renderer.resize({ width: 320, height: 240 })
+    expect(clears).toBe(0)
+    expect(canvas.style).toMatchObject({ width: '320px', height: '240px' })
+    // The bitmap still has the old size, so an export draws its own.
+    expect(renderer.exportImage()).toMatchObject({ width: 600, height: 400 })
+    expect(canvas.dataUrlRequests).toEqual([])
+
+    renderer.render({
+      ...snapshot,
+      viewport: { ...snapshot.viewport, width: 320, height: 240 }
+    })
+    expect([canvas.width, canvas.height]).toEqual([640, 480])
+    renderer.destroy()
+  })
+
   it('clears and draws background, edges, arrows, nodes, and labels from a render snapshot', () => {
     const context = new FakeCanvasContext()
     const canvas = new FakeCanvas(context)
@@ -1433,6 +1469,24 @@ describe('CanvasGraphRenderer', () => {
       pixelRatio: 2,
       backgroundColor: snapshot.theme.backgroundColor
     })
+  })
+
+  it('exports the viewport of a very large screen, unless the limits are set', () => {
+    const renderer = new CanvasGraphRenderer({ pixelRatio: () => 2 })
+    const snapshot = createSnapshot()
+    const viewport = { ...snapshot.viewport, width: 2560, height: 1300 }
+    renderer.mount(
+      new FakeContainer(
+        new FakeCanvas(new FakeCanvasContext())
+      ) as unknown as HTMLElement
+    )
+    renderer.resize(viewport)
+    renderer.render({ ...snapshot, viewport })
+    expect(renderer.exportImage()).toMatchObject({ width: 5120, height: 2600 })
+    expect(() => renderer.exportImage({ maxDimension: 4096 })).toThrow(
+      'allocation limits'
+    )
+    renderer.destroy()
   })
 
   it('reports image export setup and option failures clearly', () => {

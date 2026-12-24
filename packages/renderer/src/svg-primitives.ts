@@ -156,6 +156,14 @@ export function snapshotSvgVectors(
   })
 }
 
+/** Replace what XML cannot carry. Canvas draws such labels, so they must export. */
+export function xmlSafeText(value: string): string {
+  return value.replace(
+    /[^\t\n\r\u{20}-\u{D7FF}\u{E000}-\u{FFFD}\u{10000}-\u{10FFFF}]/gu,
+    '\uFFFD'
+  )
+}
+
 export function escapeSvg(value: string): string {
   for (let i = 0; i < value.length; i++) {
     const code = value.charCodeAt(i)
@@ -195,7 +203,7 @@ export function svgPaint(value: string): string {
   if (
     typeof value !== 'string' ||
     value.length > 256 ||
-    !/^(?:[a-z]+|#[\da-f]{3,8}|(?:rgb|rgba|hsl|hsla)\([\d\s.,%+\-/]*\))$/i.test(
+    !/^(?:[a-z]+|#[\da-f]{3,8}|(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color(?:-mix)?)\([a-z\d\s.,%+\-/#]*\))$/i.test(
       value
     )
   )
@@ -350,7 +358,7 @@ export class SvgWriter {
         if (p.direction !== undefined) {
           if (p.direction !== 'ltr' && p.direction !== 'rtl')
             throw new TypeError('Invalid SVG text direction.')
-          attributes += ` direction="${p.direction}" unicode-bidi="plaintext"`
+          attributes += ` direction="${p.direction}"`
         }
         if (p.fontFamily !== undefined) {
           if (typeof p.fontFamily !== 'string' || p.fontFamily.length > 512)

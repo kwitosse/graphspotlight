@@ -62,16 +62,21 @@ export function createDensityOverview<NodeData = unknown, EdgeData = unknown>(
   } | null = null
   let state: DensityOverviewState = inactive()
   let viewport: RenderSnapshot['viewport'] | null = null
+  /** The mounted layer's `invalidate`. Exports draw with another one. */
+  let mounted: (() => void) | null = null
 
-  const resolve = (snapshot: RenderSnapshot<NodeData, EdgeData>) => {
-    viewport = snapshot.viewport
+  const covers = (snapshot: RenderSnapshot<NodeData, EdgeData>) => {
     const visible = snapshot.nodes.reduce(
       (count, node) =>
         node.style.visible && node.style.opacity > 0 ? count + 1 : count,
       0
     )
-    const active = snapshot.viewport.zoom <= maxZoom && visible >= minNodes
-    if (!active) {
+    return snapshot.viewport.zoom <= maxZoom && visible >= minNodes
+  }
+
+  const resolve = (snapshot: RenderSnapshot<NodeData, EdgeData>) => {
+    viewport = snapshot.viewport
+    if (!covers(snapshot)) {
       publish(inactive())
       return null
     }
@@ -109,8 +114,21 @@ export function createDensityOverview<NodeData = unknown, EdgeData = unknown>(
       type: 'canvas',
       order: 'underlay',
       coordinates: 'screen',
+      mount(layer) {
+        mounted = layer.invalidate
+        return () => {
+          mounted = null
+          publish(inactive())
+        }
+      },
       draw(context, layer) {
-        const grid = resolve(layer.snapshot)
+        // An export has its own camera. The state belongs to the screen.
+        const exporting = mounted !== null && layer.invalidate !== mounted
+        const grid = exporting
+          ? covers(layer.snapshot)
+            ? computeDensityGrid(layer.snapshot, options)
+            : null
+          : resolve(layer.snapshot)
         if (grid) paintDensityGrid(context, grid, layer.viewport, options)
       }
     },

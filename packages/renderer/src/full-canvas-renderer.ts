@@ -299,6 +299,7 @@ export class CanvasGraphRenderer<
       .filter((layer) => layer.enabled && !included.includes(layer.id))
       .map((layer) => layer.id)
     const legacy =
+      !this.resizePending &&
       config.scope === 'viewport' &&
       config.padding === 0 &&
       options.pixelRatio === undefined &&
@@ -316,7 +317,9 @@ export class CanvasGraphRenderer<
       this.lastSnapshot.edges.length === 0
     let dataUrl: string
     if (legacy) {
-      planImageExport(this.lastSnapshot, null, config)
+      // The default limits bound a new bitmap. This one is already on screen.
+      if (options.maxDimension !== undefined || options.maxPixels !== undefined)
+        planImageExport(this.lastSnapshot, null, config)
       if (config.assets === 'error' && fallbacks.length)
         throw new Error(
           'Image export has unavailable managed visual assets: ' +

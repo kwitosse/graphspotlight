@@ -9,6 +9,7 @@ import {
   type GraphSvgExport,
   type GraphSvgExportOptions,
   type LabelPickResult,
+  type LabelPlacementReport,
   type PickResult,
   type RenderLabelLayoutOptions,
   type RenderSnapshot,
@@ -60,6 +61,9 @@ export interface WebGLGraphRendererOptions {
   readonly disableWebGL?: boolean
 }
 
+// As in CanvasGraphRenderer: one more placement with more time once it rests.
+const LABEL_RETRY_DELAY_MS = 100
+const LABEL_RETRY_MS = 60
 const NO_GEOMETRIES: ReturnType<typeof resolveEdgeGeometries> = new Map()
 const DEFAULT_SIZE: ViewportSize = Object.freeze({ width: 1, height: 1 })
 
@@ -88,10 +92,15 @@ export class WebGLGraphRenderer<
   private program: WebGLSceneProgram | null = null
   private labelPainter: CanvasLabelPainter | null = null
   private labelsCleared = false
+  private labelPlacements: LabelPlacementReport | null = null
+  private labelRetry: ReturnType<typeof setTimeout> | null = null
+  private retryingLabels = false
   private contextLost = false
   private unavailable: WebGLFallbackReason | null = null
   private size: ViewportSize = DEFAULT_SIZE
   private canvasPixelRatio: number | null = null
+  /** The next frame resizes the bitmaps. Doing it earlier would blank them. */
+  private resizePending = false
   private lastSnapshot: RenderSnapshot<NodeData, EdgeData> | null = null
   private uploaded: {
     nodes: RenderSnapshot['nodes']
@@ -111,12 +120,12 @@ export class WebGLGraphRenderer<
     this.contextLost = true
     this.program = null
     this.uploaded = null
-    this.invalidationHandler?.()
+    this.invalidate()
   }
   private readonly onContextRestored = () => {
     this.contextLost = false
     this.initializeProgram()
-    this.invalidationHandler?.()
+    this.invalidate()
   }
 
   constructor(options: WebGLGraphRendererOptions = {}) {
@@ -132,10 +141,12 @@ export class WebGLGraphRenderer<
       worldEdgeStroke: options.worldEdgeStroke,
       ...(options.labels ? { labels: options.labels } : {})
     })
-    this.canvasRenderer.setInvalidationHandler(() => {
-      if (this.invalidationHandler) this.invalidationHandler()
-      else if (this.lastSnapshot) this.render(this.lastSnapshot)
-    })
+    this.canvasRenderer.setInvalidationHandler(() => this.invalidate())
+  }
+
+  private invalidate(): void {
+    if (this.invalidationHandler) this.invalidationHandler()
+    else if (this.lastSnapshot) this.render(this.lastSnapshot)
   }
 
   /** Backend of the latest frame, or the one the next frame will use. */
@@ -210,6 +221,8 @@ export class WebGLGraphRenderer<
   }
 
   unmount(): void {
+    this.cancelLabelRetry()
+    this.retryingLabels = false
     if (this.glCanvas) {
       this.glCanvas.removeEventListener('webglcontextlost', this.onContextLost)
       this.glCanvas.removeEventListener(
@@ -234,6 +247,7 @@ export class WebGLGraphRenderer<
       this.glCanvas = null
       this.labelCanvas = null
       this.canvasPixelRatio = null
+      this.resizePending = false
       this.fallbackHost = null
       this.container = null
       this.lastSnapshot = null
@@ -263,18 +277,22 @@ export class WebGLGraphRenderer<
       throw new RangeError('Renderer size must be finite and positive.')
     this.size = { width: size.width, height: size.height }
     this.canvasRenderer.resize(this.size)
-    this.applySize()
+    if (this.report === null) this.applySize()
+    else {
+      this.resizePending = true
+      this.applyDisplaySize()
+    }
   }
 
   render(snapshot: RenderSnapshot<NodeData, EdgeData>): void {
     this.assertActive()
     this.lastSnapshot = snapshot
+    this.labelPlacements = null
     if (this.root === null) return
     const ratio = this.ratio()
-    if (this.canvasPixelRatio !== ratio) {
-      this.canvasRenderer.resize(this.size)
+    if (this.canvasPixelRatio !== ratio) this.canvasRenderer.resize(this.size)
+    if (this.canvasPixelRatio !== ratio || this.resizePending)
       this.applySize(ratio)
-    }
     const previous = this.report?.backend
     const reason = this.fallbackReason()
     let report: WebGLFrameReport
@@ -283,6 +301,7 @@ export class WebGLGraphRenderer<
       report = painted ?? this.paintCanvas(snapshot, 'edge-dash')
     } else report = this.paintCanvas(snapshot, reason)
     this.report = Object.freeze(report)
+    this.retryLabelsWhenIdle()
     if (previous !== report.backend) this.options.onBackendChange?.(this.report)
   }
 
@@ -317,7 +336,32 @@ export class WebGLGraphRenderer<
   }
 
   getLabelPlacements() {
-    return this.canvasRenderer.getLabelPlacements()
+    return this.report?.backend === 'webgl'
+      ? this.labelPlacements
+      : this.canvasRenderer.getLabelPlacements()
+  }
+
+  /** A slow first frame can leave labels out, so place them once more. */
+  private retryLabelsWhenIdle(): void {
+    this.cancelLabelRetry()
+    const retried = this.retryingLabels
+    this.retryingLabels = false
+    if (
+      retried ||
+      this.labelPlacements?.exhausted !== 'time' ||
+      this.labelOptions.maxPlacementMs !== undefined
+    )
+      return
+    this.labelRetry = setTimeout(() => {
+      this.labelRetry = null
+      this.retryingLabels = true
+      this.invalidate()
+    }, LABEL_RETRY_DELAY_MS)
+  }
+
+  private cancelLabelRetry(): void {
+    if (this.labelRetry !== null) clearTimeout(this.labelRetry)
+    this.labelRetry = null
   }
 
   private prepareCanvasExport(): void {
@@ -427,9 +471,12 @@ export class WebGLGraphRenderer<
       : snapshot.edges
     const layouts = painter.layout(
       edges === snapshot.edges ? snapshot : { ...snapshot, edges },
-      this.labelOptions,
+      this.retryingLabels
+        ? { ...this.labelOptions, maxPlacementMs: LABEL_RETRY_MS }
+        : this.labelOptions,
       usesEdges ? resolveEdgeGeometries(snapshot) : NO_GEOMETRIES
     )
+    this.labelPlacements = layouts.placementReport
     return painter.paint(
       layouts.labels,
       snapshot.theme.backgroundColor,
@@ -491,14 +538,18 @@ export class WebGLGraphRenderer<
       if (canvas === null) continue
       if (canvas.width !== width) canvas.width = width
       if (canvas.height !== height) canvas.height = height
-      canvas.style.width = `${this.size.width}px`
-      canvas.style.height = `${this.size.height}px`
     }
-    if (this.root) {
-      this.root.style.width = `${this.size.width}px`
-      this.root.style.height = `${this.size.height}px`
-    }
+    this.applyDisplaySize()
     this.canvasPixelRatio = ratio
+    this.resizePending = false
+  }
+
+  private applyDisplaySize(): void {
+    for (const element of [this.glCanvas, this.labelCanvas, this.root]) {
+      if (element === null) continue
+      element.style.width = `${this.size.width}px`
+      element.style.height = `${this.size.height}px`
+    }
   }
 
   private ratio(): number {
