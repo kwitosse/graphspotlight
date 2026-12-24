@@ -47,6 +47,14 @@ export function mountLayoutSwitch(container: HTMLElement): () => void {
       show(1000)
     })
   }
+  // Safari drops :focus-visible when the arrow keys move between the choices.
+  const group = document.querySelector<HTMLElement>('.layout-choice')!
+  group.addEventListener('keydown', () =>
+    group.setAttribute('data-keyboard', '')
+  )
+  group.addEventListener('pointerdown', () =>
+    group.removeAttribute('data-keyboard')
+  )
   container.addEventListener('click', (event) => {
     const name = view.nodeAt(event)
     if (name === null || name === marked) return

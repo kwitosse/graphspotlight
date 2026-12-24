@@ -116,6 +116,8 @@
 .hero-graph {
   position: relative;
   height: clamp(480px, calc(100svh - 250px), 720px);
+  /* While the window narrows, the canvas is wider than the page for a frame. */
+  overflow: clip;
   /* The graph has no camera of its own, so the page always scrolls. */
   touch-action: pan-y !important;
   cursor: crosshair;
@@ -428,12 +430,14 @@
   color: var(--product-on-accent);
   background: var(--product-accent);
 }
-.layout-choice label:has(:focus-visible) {
+.layout-choice label:has(:focus-visible),
+.layout-choice[data-keyboard] label:has(:focus) {
   outline: 3px solid var(--product-focus);
   outline-offset: 2px;
 }
 .layout-graph {
   height: clamp(400px, 40vw, 560px);
+  overflow: clip;
   touch-action: pan-y !important;
 }
 

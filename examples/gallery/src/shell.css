@@ -28,6 +28,8 @@
 }
 html {
   scroll-padding-top: calc(var(--gallery-nav-clearance) + 12px);
+  /* Safari otherwise stops with a focused field cut off at the lower edge. */
+  scroll-padding-bottom: 24px;
 }
 @media (prefers-reduced-motion: no-preference) {
   html {

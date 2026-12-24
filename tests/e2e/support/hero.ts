@@ -96,6 +96,20 @@ export async function selectedPoint(
         y: (middle(1) * canvas.clientHeight) / height
       }
     })
-  await expect.poll(read).not.toBeNull()
-  return (await read())!
+  // The text changes at once, the canvas with one of the next frames.
+  let last = await read()
+  await expect
+    .poll(async () => {
+      await page.evaluate(
+        () =>
+          new Promise((done) =>
+            requestAnimationFrame(() => requestAnimationFrame(done))
+          )
+      )
+      const before = last
+      last = await read()
+      return last !== null && last.x === before?.x && last.y === before.y
+    })
+    .toBe(true)
+  return last!
 }

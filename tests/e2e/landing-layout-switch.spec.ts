@@ -88,7 +88,7 @@ test('the arrow keys go through five layouts, each with its own picture and mean
   }
   expect(pictures.size).toBe(5)
   await expect(
-    page.locator('.layout-choice label:has(:focus-visible)')
+    page.locator('.layout-choice label', { hasText: layouts.at(-1) })
   ).toHaveCSS('outline-style', 'solid')
 })
 
