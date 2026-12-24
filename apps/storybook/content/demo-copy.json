@@ -271,6 +271,18 @@
     "prompt": "Choose Add queue, then click a node to see its name next to the button.",
     "aliases": "Change graph data and selection in Svelte"
   },
+  "vue-building-blocks": {
+    "prompt": "Close Shop with its button, then close Ben in the org chart.",
+    "aliases": "Vue minimap zoom buttons controls panel groups collapse expand tree org chart GraphControls GraphMinimap GraphPanel"
+  },
+  "svelte-building-blocks": {
+    "prompt": "Close Shop with its button, then close Ben in the org chart.",
+    "aliases": "Svelte minimap zoom buttons controls panel groups collapse expand tree org chart GraphControls GraphMinimap GraphPanel"
+  },
+  "angular-building-blocks": {
+    "prompt": "Close Shop with its button, then close Ben in the org chart.",
+    "aliases": "Angular minimap zoom buttons controls panel groups collapse expand tree org chart GraphControls GraphMinimap GraphPanel"
+  },
   "vue-standalone-27": {
     "prompt": "Choose Update graph, then select a node.",
     "aliases": "Draw and update a graph in Vue 2.7"

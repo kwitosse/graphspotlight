@@ -3,8 +3,11 @@
   import type { RawGraph } from '@graphspotlight/core'
   import {
     createGraphEngine,
+    createGraphStructure,
+    getGraphLayers,
     startInitialLayout,
     updateGraphPresentation,
+    type GraphCollapseChange,
     type GraphEngine,
     type GraphPresentation
   } from '@graphspotlight/engine'
@@ -17,6 +20,7 @@
     type SelectionState
   } from '@graphspotlight/interactions'
   import { CanvasGraphRenderer } from '@graphspotlight/renderer'
+  import { graphHosts, setGraphEngine } from './host.js'
   import type { GraphProps } from './props.js'
 
   const props: GraphProps = $props()
@@ -34,12 +38,33 @@
   const hasItemList = $derived(props.itemList !== false)
   // The initial layout placed the nodes, so it may place revealed ones too.
   let rearrange = false
-
-  const presentation = (): GraphPresentation => ({
-    styleRules: props.styleRules,
-    edgeAnchors: props.edgeAnchors,
-    viewFilters: props.viewFilters
+  // Changes when someone opens or closes a group or branch of its own.
+  let ownCollapse = $state(0)
+  const readOwnCollapse = () => ownCollapse
+  /** The next layout keeps the node in place whose branch was pressed. */
+  let collapse: GraphCollapseChange | undefined
+  const structure = createGraphStructure({
+    onChange: () => (ownCollapse += 1),
+    onCollapsedGroupsChange: (ids) => props.oncollapsedGroupsChange?.(ids),
+    onCollapsedNodesChange: (ids) => props.oncollapsedNodesChange?.(ids),
+    onError: (error) => props.onerror?.(error)
   })
+
+  setGraphEngine({
+    get current() {
+      return engine
+    }
+  })
+
+  const presentation = (): GraphPresentation => {
+    // svelte-package drops a bare read of the state itself.
+    readOwnCollapse()
+    return {
+      styleRules: props.styleRules,
+      edgeAnchors: props.edgeAnchors,
+      ...structure.update(props)
+    }
+  }
 
   function updatePresentation(mounted: GraphEngine): boolean {
     const previous = applied
@@ -88,9 +113,11 @@
       onViewportChange: (viewport) => props.onviewportChange?.(viewport)
     })
     const unsubscribe = mounted.onAny((event) => props.ongraphEvent?.(event))
+    let unmountStructure: (() => void) | undefined
     const dispose = () => {
       engine = null
       try {
+        unmountStructure?.()
         unsubscribe()
         detach()
       } finally {
@@ -99,6 +126,13 @@
     }
     try {
       mounted.mount(surface)
+      const layers = getGraphLayers(renderer)
+      graphHosts.set(mounted, {
+        layers,
+        onViewportChange: (viewport) => props.onviewportChange?.(viewport),
+        onError: (error) => props.onerror?.(error)
+      })
+      unmountStructure = structure.mount(mounted, layers)
       engine = mounted
       props.onready?.(mounted)
     } catch (error) {
@@ -152,7 +186,7 @@
       let cancel: (() => void) | undefined
       try {
         if (appliedGraph !== graph) {
-          if (applied.viewFilters !== props.viewFilters) {
+          if (applied.viewFilters !== presentation().viewFilters) {
             // Never run the old filters on the new graph, or the reverse.
             mounted.setViewFilters([])
             applied = { ...applied, viewFilters: undefined }
@@ -161,19 +195,35 @@
           appliedGraph = graph
           rearrange = false
           updatePresentation(mounted)
+          structure.takeCollapseChange()
+          collapse = undefined
         }
+        const change = collapse
+        collapse = undefined
         layout = createLayout?.()
         const job = layout
-          ? mounted.startLayout(layout, { fitToView: true })
+          ? mounted.startLayout(layout, {
+              fitToView: change?.hasAnchor ? false : (props.fitToViewOnLayout ?? true)
+            })
           : createLayout === undefined
-            ? startInitialLayout(mounted, { rearrange })
+            ? startInitialLayout(mounted, {
+                rearrange,
+                ...(props.fitToViewOnLayout !== undefined && {
+                  fitToView: props.fitToViewOnLayout
+                })
+              })
             : undefined
         if (job) {
           rearrange = createLayout === undefined
           cancel = job.cancel
-          void job.finished.catch((error: unknown) => {
-            if (active) props.onerror?.(error)
-          })
+          void job.finished
+            .then(() => {
+              const viewport = active && change?.restoreAnchor()
+              if (viewport) props.onviewportChange?.(viewport)
+            })
+            .catch((error: unknown) => {
+              if (active) props.onerror?.(error)
+            })
         } else if (!onlyPresentationChanged) {
           mounted.fitToView()
         }
@@ -196,7 +246,11 @@
     void presentation()
     if (!mounted) return
     untrack(() => {
-      if (updatePresentation(mounted)) layoutRequest += 1
+      const needsLayout = updatePresentation(mounted)
+      const change = structure.takeCollapseChange()
+      // A tree that got smaller or larger is arranged again by its own layout.
+      if (change && createLayout) collapse = change
+      if (needsLayout || collapse) layoutRequest += 1
     })
   })
 </script>
@@ -205,5 +259,5 @@
   bind:this={surface}
   role="region"
   aria-label={props.ariaLabel ?? 'Graph'}
-  style="width: 100%; height: 100%; min-width: 0; min-height: 0;"
-></div>
+  style="position: relative; width: 100%; height: 100%; min-width: 0; min-height: 0;"
+>{@render props.children?.()}</div>

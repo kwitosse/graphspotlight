@@ -6,6 +6,8 @@ export const healthText: Record<Health, string> = {
   healthy: 'Healthy',
   idle: 'No calls'
 }
+/** The same states when the map shows load. */
+export const loadText = { failing: 'Over capacity', slow: 'Busy' }
 export const kindText: Record<PeerKind, string> = {
   service: 'Service',
   database: 'Database',

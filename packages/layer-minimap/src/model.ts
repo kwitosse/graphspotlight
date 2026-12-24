@@ -1,9 +1,16 @@
 import type { GraphBounds, GraphId, Point } from '@graphspotlight/core'
-import type {
-  BuiltInNodeShape,
-  RenderSnapshot,
-  ViewportState
+import {
+  paintedNodeShape,
+  type BuiltInNodeShape,
+  type RenderNode,
+  type RenderSnapshot,
+  type ViewportState
 } from '@graphspotlight/renderer'
+
+function minimapShape(node: RenderNode): MinimapNodeShape {
+  const shape = paintedNodeShape(node) ?? 'circle'
+  return node.boundary && shape === 'square' ? node.boundary : shape
+}
 
 export interface MinimapModelOptions {
   readonly width?: number
@@ -163,7 +170,7 @@ export function createMinimapContent<N, E>(
         y,
         width: nodeWidth,
         height: nodeHeight,
-        shape: node.boundary ?? node.style.shape ?? 'circle',
+        shape: minimapShape(node),
         fill: node.style.fill,
         opacity: node.style.opacity
       })

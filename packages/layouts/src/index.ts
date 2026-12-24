@@ -43,6 +43,7 @@ export type {
   SimulationSession,
   SimulationSource
 } from './simulation.js'
+export { createInitialLayout } from './initial.js'
 export { TreeLayout, createTreeLayout } from './tree.js'
 export type {
   TreeLayoutOptions,

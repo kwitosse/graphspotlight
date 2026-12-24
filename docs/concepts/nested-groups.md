@@ -3,6 +3,11 @@
 Group nodes, nest groups and collapse or expand them without changing source
 data. A source node can belong directly to one group only.
 
+In React, pass [`groups` to `Graph`](react.md#group-nodes).
+[Vue](vue.md#zoom-buttons-minimap-groups-and-trees) and
+[Svelte and Angular](svelte-angular.md#zoom-buttons-minimap-groups-and-trees)
+have the same input. This page describes the engine underneath.
+
 Groups compose after source-only view filters. Keep the source store as the
 authority and configure a group forest through `engine.setViewGroups`:
 
@@ -119,3 +124,39 @@ positions around each placed sibling and checks them against the other siblings.
 Layout time therefore depends on the largest sibling set. Dense or tiny circles
 can omit their Canvas labels, while the current group's buttons retain names
 and weights.
+
+## Buttons that open and close
+
+`createGroupControlLayer` adds a button to every group. Your code changes the
+collapsed groups:
+
+```ts
+let collapsedGroupIds: readonly string[] = []
+
+renderer.addLayer(
+  createGroupBackgroundLayer({
+    snapshot: () => engine.viewSnapshot(),
+    labels: true
+  })
+)
+renderer.addLayer(
+  createGroupControlLayer({
+    snapshot: () => engine.viewSnapshot(),
+    onToggle(groupId) {
+      collapsedGroupIds = collapsedGroupIds.includes(groupId)
+        ? collapsedGroupIds.filter((id) => id !== groupId)
+        : [...collapsedGroupIds, groupId]
+      engine.setViewGroups({ groups, collapsedGroupIds })
+    }
+  })
+)
+```
+
+To let the SDK keep track of closed groups and branches, use
+`createGraphStructure`. It returns the filters and groups for the engine and
+adds these layers itself. The Vue, Svelte and Angular components are built on it.
+
+Pass the same `padding` and `nestedPadding` to both layers. For the branches of
+a tree, use `createTreeControlLayer` together with `createTreeCollapseFilter`.
+These layers need the Canvas renderer. At most 300 buttons are shown at once,
+and nodes that are only a few pixels large get none.

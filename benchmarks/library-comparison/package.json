@@ -1,0 +1,36 @@
+{
+  "name": "graph-library-comparison",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "vite build",
+    "sizes": "node sizes.mjs",
+    "a11y": "node a11y.mjs",
+    "measure": "node run.mjs",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@graphspotlight/core": "0.1.0-alpha.2",
+    "@graphspotlight/engine": "0.1.0-alpha.2",
+    "@graphspotlight/interactions": "0.1.0-alpha.2",
+    "@graphspotlight/layouts": "0.1.0-alpha.2",
+    "@graphspotlight/renderer": "0.1.0-alpha.2",
+    "@graphspotlight/renderer-webgl": "0.1.0-alpha.2",
+    "@graphspotlight/react": "0.1.0-alpha.2",
+    "@xyflow/react": "13.1.0",
+    "cytoscape": "3.35.1",
+    "graphology": "0.26.0",
+    "sigma": "4.1.4",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.61.1",
+    "esbuild": "0.25.12",
+    "typescript": "5.9.3",
+    "vite": "5.4.21",
+    "@types/react": "^19",
+    "@types/react-dom": "^19"
+  }
+}

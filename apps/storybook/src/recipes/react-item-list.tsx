@@ -32,7 +32,11 @@ const german: GraphItemListOptions = {
   itemLabel: (item) =>
     item.type === 'node'
       ? String(item.node.label)
-      : `${item.source?.label} nutzt ${item.target?.label}`
+      : `${item.source?.label} nutzt ${item.target?.label}`,
+  movedLabel: (item, { x, y }) =>
+    item.type === 'node'
+      ? `${item.node.label}: ${x} nach rechts, ${y} nach unten`
+      : ''
 }
 
 export function KeyboardServiceMap({
@@ -51,6 +55,8 @@ export function KeyboardServiceMap({
         graph={graph}
         ariaLabel="Service map"
         itemList={itemList}
+        // Without the list, let Tab reach the graph for your own keys.
+        tabIndex={access === 'off' ? 0 : undefined}
         style={{ width: '100%', height: 260 }}
         onSelectionChange={({ selectedNodeIds, selectedEdgeIds }) =>
           setSelected([...selectedNodeIds, ...selectedEdgeIds].join(', '))

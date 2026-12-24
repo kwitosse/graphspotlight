@@ -78,7 +78,8 @@ Nodes without positions are arranged automatically. Three things to know:
 `<Graph>` contains a visually hidden list of its nodes and edges. It is one tab
 stop: arrow keys move the focus on the Canvas, Space and Enter select, and Shift
 with an arrow key moves a node. Translate its texts with `itemList`, or pass
-`itemList={false}` if your app has its own keyboard access. See
+`itemList={false}` if your app has its own keyboard access, and `tabIndex={0}` if
+its keys work while the graph has the focus. See
 [the built-in item list](../../docs/concepts/accessibility-and-input.md#built-in-item-list).
 
 ## Add a visible, searchable list
@@ -108,6 +109,29 @@ your app shows the details of one item. The list then shows radio buttons, and a
 choice replaces the selection like a click on the graph. Pass `edges={false}` to
 list only nodes. Search also covers the texts and numbers in `data`, or the text
 that `searchText` returns.
+
+## Zoom buttons, minimap, groups and trees
+
+```tsx
+import { Graph, GraphControls, GraphMinimap } from '@graphspotlight/react'
+
+const groups = [{ id: 'shop', label: 'Shop', nodeIds: ['orders', 'payments'] }]
+
+export function GroupedServices() {
+  return (
+    <Graph graph={graph} groups={groups} style={{ height: 400 }}>
+      <GraphControls />
+      <GraphMinimap />
+    </Graph>
+  )
+}
+```
+
+A button on each box closes the group into one node. Set `collapsible` to open
+and close the branches of a tree in the same way. `GraphPanel` places your own
+content in a corner, and `useGraphView` gives your components the view. Minimap,
+boxes and buttons need the default Canvas renderer. See
+[the React guide](../../docs/concepts/react.md#zoom-buttons-minimap-and-your-own-content).
 
 ## Style nodes and edges by data
 

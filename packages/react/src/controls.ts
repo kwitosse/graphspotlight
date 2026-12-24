@@ -1,0 +1,310 @@
+import * as React from 'react'
+import {
+  installGraphExtension,
+  type GraphEngine,
+  type GraphEngineFitOptions
+} from '@graphspotlight/engine'
+import {
+  createMinimapPlugin,
+  type MinimapAppearance,
+  type MinimapPlugin
+} from '@graphspotlight/layer-minimap'
+
+import type { GraphRef } from './index.js'
+import { graphViewInternals, useGraphView } from './view.js'
+
+export type GraphPanelPosition =
+  'top-left' | 'top-right' | 'bottom-left' | 'bottom-right'
+
+export interface GraphPanelProps {
+  /** Corner of the graph. Defaults to `top-left`. */
+  readonly position?: GraphPanelPosition
+  readonly className?: string
+  readonly style?: React.CSSProperties
+  readonly children?: React.ReactNode
+}
+
+/** Places your own content in a corner, inside `Graph` and above the drawing. */
+export function GraphPanel({
+  position = 'top-left',
+  className,
+  style,
+  children
+}: GraphPanelProps): React.ReactElement {
+  const [vertical, horizontal] = position.split('-') as [
+    'top' | 'bottom',
+    'left' | 'right'
+  ]
+  return React.createElement(
+    'div',
+    {
+      className,
+      style: {
+        position: 'absolute',
+        [vertical]: 12,
+        [horizontal]: 12,
+        // Above the layers of the renderer.
+        zIndex: 100,
+        ...style
+      }
+    },
+    children
+  )
+}
+
+export interface GraphControlLabels {
+  /** Name of the button group. */
+  readonly group?: string
+  readonly zoomIn?: string
+  readonly zoomOut?: string
+  readonly fitToView?: string
+}
+
+export interface GraphControlsProps extends Omit<GraphPanelProps, 'position'> {
+  /** Defaults to `bottom-left`. */
+  readonly position?: GraphPanelPosition
+  /** Only needed outside `Graph`: the view passed to `onReady`. */
+  readonly view?: GraphRef | null
+  /** Defaults to `vertical`. */
+  readonly orientation?: 'vertical' | 'horizontal'
+  readonly showZoom?: boolean
+  readonly showFitToView?: boolean
+  /** Defaults to the rendered graph with some padding. */
+  readonly fitOptions?: GraphEngineFitOptions
+  /** Translate the names that screen readers announce. */
+  readonly labels?: GraphControlLabels
+}
+
+const ZOOM_STEP = 1.3
+/** The boxes of open groups reach past their nodes and need more room. */
+function defaultFit(engine: GraphEngine): GraphEngineFitOptions {
+  const { width, height } = engine.getViewport()
+  const hasBoxes = engine
+    .viewSnapshot()
+    .groups?.some((group) => !group.collapsed)
+  return {
+    padding: Math.min(hasBoxes ? 80 : 24, Math.min(width, height) / 4),
+    extent: 'rendered',
+    maxZoom: 1.25
+  }
+}
+const ICONS = {
+  zoomIn: 'M8 3v10M3 8h10',
+  zoomOut: 'M3 8h10',
+  fitToView: 'M3 6V3h3M10 3h3v3M13 10v3h-3M6 13H3v-3'
+}
+
+/**
+ * Buttons that zoom in, zoom out and bring the whole graph into view. Put it
+ * inside `Graph`. Its children appear below the buttons.
+ */
+export function GraphControls({
+  view: viewProp,
+  position = 'bottom-left',
+  orientation = 'vertical',
+  showZoom = true,
+  showFitToView = true,
+  fitOptions,
+  labels,
+  className,
+  style,
+  children
+}: GraphControlsProps): React.ReactElement | null {
+  const contextView = useGraphView()
+  const view = viewProp ?? contextView
+  const engine = view?.getEngine() ?? null
+  const subscribe = React.useCallback(
+    (notify: () => void) => engine?.onLifecycle('render:after', notify) ?? noop,
+    [engine]
+  )
+  const read = <Value>(select: () => Value) => {
+    // The engine of a removed graph no longer answers.
+    const current = () => (view?.getEngine() === engine ? select() : undefined)
+    return React.useSyncExternalStore(subscribe, current, () => undefined)
+  }
+  const theme = read(() => engine?.getTheme())
+  const atMinimum = read(() => {
+    const viewport = engine?.getViewport()
+    return viewport && viewport.zoom <= viewport.minZoom
+  })
+  const atMaximum = read(() => {
+    const viewport = engine?.getViewport()
+    return viewport && viewport.zoom >= viewport.maxZoom
+  })
+  if (!view || !engine || !theme) return null
+
+  const zoomBy = (factor: number) => {
+    const viewport = view.getViewport()
+    if (viewport) view.setViewport({ zoom: viewport.zoom * factor })
+  }
+  const button = (
+    icon: keyof typeof ICONS,
+    label: string,
+    onClick: () => void,
+    disabled = false
+  ) =>
+    React.createElement(
+      'button',
+      {
+        key: icon,
+        type: 'button',
+        'aria-label': label,
+        title: label,
+        // A disabled button would lose the keyboard focus at the last step.
+        'aria-disabled': disabled || undefined,
+        onClick: disabled ? undefined : onClick,
+        style: {
+          display: 'grid',
+          placeItems: 'center',
+          width: 28,
+          height: 28,
+          padding: 0,
+          border: 0,
+          borderRadius: 4,
+          background: 'none',
+          color: 'inherit',
+          cursor: disabled ? 'default' : 'pointer'
+        }
+      },
+      React.createElement(
+        'svg',
+        {
+          width: 16,
+          height: 16,
+          viewBox: '0 0 16 16',
+          fill: 'none',
+          stroke: 'currentColor',
+          strokeWidth: 1.5,
+          strokeLinecap: 'round',
+          strokeLinejoin: 'round',
+          opacity: disabled ? 0.4 : 1,
+          'aria-hidden': true
+        },
+        React.createElement('path', { d: ICONS[icon] })
+      )
+    )
+  return React.createElement(
+    GraphPanel,
+    { position, className, style },
+    React.createElement(
+      'div',
+      {
+        role: 'group',
+        'aria-label': labels?.group ?? 'Graph controls',
+        style: {
+          display: 'flex',
+          flexDirection: orientation === 'vertical' ? 'column' : 'row',
+          padding: 2,
+          border: `1px solid ${theme.edge.stroke}`,
+          borderRadius: 6,
+          background: theme.backgroundColor,
+          color: theme.label.fill
+        }
+      },
+      showZoom &&
+        button(
+          'zoomIn',
+          labels?.zoomIn ?? 'Zoom in',
+          () => zoomBy(ZOOM_STEP),
+          atMaximum
+        ),
+      showZoom &&
+        button(
+          'zoomOut',
+          labels?.zoomOut ?? 'Zoom out',
+          () => zoomBy(1 / ZOOM_STEP),
+          atMinimum
+        ),
+      showFitToView &&
+        button('fitToView', labels?.fitToView ?? 'Show whole graph', () =>
+          view.fitToView(fitOptions ?? defaultFit(engine))
+        ),
+      children
+    )
+  )
+}
+
+const noop = () => {}
+
+export interface GraphMinimapProps<
+  NodeData = unknown,
+  EdgeData = unknown
+> extends Omit<GraphPanelProps, 'position' | 'children'> {
+  /** Defaults to `bottom-right`. */
+  readonly position?: GraphPanelPosition
+  /** Only needed outside `Graph`: the view passed to `onReady`. */
+  readonly view?: GraphRef<NodeData, EdgeData> | null
+  /** Defaults to 180. */
+  readonly width?: number
+  /** Defaults to 120. */
+  readonly height?: number
+  /** Accessible name. Defaults to `Graph overview`. */
+  readonly label?: string
+  /**
+   * Colors and node drawing. By default, nodes keep their color and shape, and
+   * everything else follows the theme of the graph.
+   */
+  readonly appearance?: MinimapAppearance<NodeData, EdgeData>
+}
+
+const DEFAULT_APPEARANCE: MinimapAppearance = { nodeMode: 'graph' }
+
+/**
+ * A small overview with the visible area. People drag in it to move the
+ * camera. Put it inside `Graph`. It needs the Canvas renderer and reports an
+ * error to `onError` with the WebGL renderer.
+ */
+export function GraphMinimap<NodeData = unknown, EdgeData = unknown>({
+  view: viewProp,
+  position = 'bottom-right',
+  width = 180,
+  height = 120,
+  label,
+  appearance = DEFAULT_APPEARANCE as MinimapAppearance<NodeData, EdgeData>,
+  className,
+  style
+}: GraphMinimapProps<NodeData, EdgeData>): React.ReactElement {
+  const contextView = useGraphView<NodeData, EdgeData>()
+  const view = viewProp ?? contextView
+  const [host, setHost] = React.useState<HTMLDivElement | null>(null)
+  const pluginRef = React.useRef<MinimapPlugin<NodeData, EdgeData> | null>(null)
+  const appearanceRef = React.useRef(appearance)
+
+  React.useEffect(() => {
+    const engine = view?.getEngine()
+    const internals = view && graphViewInternals.get(view)
+    if (!engine || !internals || !host) return
+    if (!internals.layers) {
+      internals.reportMissingLayers('GraphMinimap')
+      return
+    }
+    const plugin = createMinimapPlugin<NodeData, EdgeData>({
+      renderer: internals.layers,
+      container: host,
+      width,
+      height,
+      label,
+      compact: true,
+      appearance: appearanceRef.current,
+      onViewportChange: (viewport) => internals.onViewportChange(viewport)
+    })
+    const handle = installGraphExtension(engine, plugin)
+    pluginRef.current = plugin
+    return () => {
+      pluginRef.current = null
+      handle.dispose()
+    }
+  }, [view, host, width, height, label])
+
+  React.useEffect(() => {
+    if (appearanceRef.current === appearance) return
+    appearanceRef.current = appearance
+    pluginRef.current?.setAppearance(appearance)
+  }, [appearance])
+
+  return React.createElement(
+    GraphPanel,
+    { position, className, style },
+    React.createElement('div', { ref: setHost })
+  )
+}

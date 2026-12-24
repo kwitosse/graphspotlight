@@ -125,7 +125,6 @@ export function RunGraph({
   const view = useRef<GraphRef<NodeData, EdgeData>>(null)
   const renderer = useRef<CanvasGraphRenderer<NodeData, EdgeData> | null>(null)
   const reducedMotion = useMedia('(prefers-reduced-motion: reduce)')
-  const touch = useMedia('(pointer: coarse)')
   const narrow = useMedia('(max-width: 800px)')
   const colors = dark ? palettes.dark : palettes.light
   const [following, setFollowing] = useState(true)
@@ -480,7 +479,7 @@ export function RunGraph({
         layout={null}
         rendererFactory={createRenderer}
         theme={theme}
-        focusOnPointerDown={!touch}
+        focusOnPointerDown={false}
         styleRules={styleRules}
         viewFilters={viewFilters}
         edgeAnchors={edgeAnchors}

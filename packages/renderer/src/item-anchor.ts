@@ -1,7 +1,11 @@
 import type { GraphItemAnchor, RenderNode } from './contract.js'
 import { flattenEdgePath, isTransparentEdgePaint } from './edge-crossings.js'
 import type { EdgePathGeometry } from './edge-geometry.js'
-import { nodeExtent, paintedNodeShape } from './node-shapes.js'
+import {
+  NODE_SHAPE_OUTLINES,
+  nodeExtent,
+  paintedNodeShape
+} from './node-shapes.js'
 import {
   worldToScreen,
   type ScreenPoint,
@@ -42,6 +46,113 @@ function halfSpan(
   return along - corner + corner * Math.sqrt(Math.max(0, 1 - ratio * ratio))
 }
 
+/** Clockwise corners around the center, or undefined for the other shapes. */
+function convexOutline(
+  shape: ReturnType<typeof paintedNodeShape>,
+  width: number,
+  height: number
+): readonly ScreenPoint[] | undefined {
+  if (shape === 'ellipse') {
+    // Tangents enclose the curve, so nothing visible is missed.
+    const sides = 32
+    const scale = 1 / Math.cos(Math.PI / sides)
+    return Array.from({ length: sides }, (_, i) => {
+      const angle = ((i + 0.5) / sides) * Math.PI * 2
+      return {
+        x: Math.cos(angle) * width * scale,
+        y: Math.sin(angle) * height * scale
+      }
+    })
+  }
+  return NODE_SHAPE_OUTLINES[shape as keyof typeof NODE_SHAPE_OUTLINES]?.map(
+    ({ x, y }) => ({ x: x * width, y: y * height })
+  )
+}
+
+interface Side {
+  /** Unit normal pointing outward, and the distance from the center. */
+  readonly x: number
+  readonly y: number
+  readonly distance: number
+}
+
+function visibleOutlineAnchor(
+  outline: readonly ScreenPoint[],
+  center: ScreenPoint,
+  stroke: number,
+  hasFill: boolean,
+  view: ViewportState
+): GraphItemAnchor | null | undefined {
+  const sides = outline.map((from, i): Side => {
+    const to = outline[(i + 1) % outline.length]
+    const length = Math.hypot(to.x - from.x, to.y - from.y)
+    const x = (to.y - from.y) / length
+    const y = (from.x - to.x) / length
+    return { x, y, distance: from.x * x + from.y * y }
+  })
+  const left = -center.x,
+    top = -center.y
+  let visible: ScreenPoint[] = [
+    { x: left, y: top },
+    { x: left + view.width, y: top },
+    { x: left + view.width, y: top + view.height },
+    { x: left, y: top + view.height }
+  ]
+  const past = (side: Side, point: ScreenPoint, reach: number) =>
+    point.x * side.x + point.y * side.y - side.distance - reach
+  if (
+    !hasFill &&
+    visible.every((corner) =>
+      sides.every((side) => past(side, corner, -stroke) < 0)
+    )
+  )
+    return null
+  for (const side of sides) {
+    const rest: ScreenPoint[] = []
+    visible.forEach((from, i) => {
+      const to = visible[(i + 1) % visible.length]
+      const a = past(side, from, stroke),
+        b = past(side, to, stroke)
+      if (a <= 0) rest.push(from)
+      if (a < 0 !== b < 0 && a !== b) {
+        const t = a / (a - b)
+        rest.push({
+          x: from.x + (to.x - from.x) * t,
+          y: from.y + (to.y - from.y) * t
+        })
+      }
+    })
+    visible = rest
+    if (visible.length === 0) return null
+  }
+  const x = visible.map((point) => point.x)
+  const y = visible.map((point) => point.y)
+  const topLeft = clippedPoint(
+    { x: center.x + Math.min(...x), y: center.y + Math.min(...y) },
+    view
+  )
+  const bottomRight = clippedPoint(
+    { x: center.x + Math.max(...x), y: center.y + Math.max(...y) },
+    view
+  )
+  if (
+    !topLeft ||
+    !bottomRight ||
+    topLeft.x >= bottomRight.x ||
+    topLeft.y >= bottomRight.y
+  )
+    return undefined
+  return {
+    type: 'node',
+    bounds: {
+      left: topLeft.x,
+      top: topLeft.y,
+      right: bottomRight.x,
+      bottom: bottomRight.y
+    }
+  }
+}
+
 /** A null result certifies that the native body and stroke miss the viewport. */
 export function visibleNodeAnchor(
   node: RenderNode,
@@ -67,14 +178,19 @@ export function visibleNodeAnchor(
   if (!hasFill && stroke === 0) return null
 
   const shape = paintedNodeShape(node)
+  const outline = convexOutline(shape, width, height)
+  if (outline)
+    return visibleOutlineAnchor(outline, center, stroke, hasFill, view)
   const diamond = shape === 'diamond'
   const padding = diamond ? stroke * Math.SQRT2 : stroke
   const corner =
     shape === 'circle'
       ? width
-      : shape === 'rounded-rect'
-        ? Math.min(width, height) / 4
-        : 0
+      : shape === 'pill'
+        ? Math.min(width, height)
+        : shape === 'rounded-rect'
+          ? Math.min(width, height) / 4
+          : 0
   const x = [-center.x, view.width - center.x] as const
   const y = [-center.y, view.height - center.y] as const
   const clipAxis = (

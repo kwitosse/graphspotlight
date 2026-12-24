@@ -80,7 +80,6 @@ export function MapGraph({
 }) {
   const view = useRef<GraphRef<NodeData, EdgeData>>(null)
   const reducedMotion = useMedia('(prefers-reduced-motion: reduce)')
-  const touch = useMedia('(pointer: coarse)')
   const narrow = useMedia('(max-width: 900px)')
   const fit = narrow ? narrowFit : wideFit
   const colors = dark ? palettes.dark : palettes.light
@@ -374,8 +373,8 @@ export function MapGraph({
         fitToViewOnLayout={false}
         rendererFactory={createRenderer}
         theme={theme}
-        // A tap needs no focus ring around the whole graph.
-        focusOnPointerDown={!touch}
+        // A click needs no focus ring around the whole graph.
+        focusOnPointerDown={false}
         styleRules={styleRules}
         edgeAnchors={edgeAnchors}
         interactionStyleMode="replace"

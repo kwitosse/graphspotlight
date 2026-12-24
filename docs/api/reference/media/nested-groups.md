@@ -1,0 +1,162 @@
+# Nested groups
+
+Group nodes, nest groups and collapse or expand them without changing source
+data. A source node can belong directly to one group only.
+
+In React, pass [`groups` to `Graph`](react.md#group-nodes).
+[Vue](vue.md#zoom-buttons-minimap-groups-and-trees) and
+[Svelte and Angular](svelte-angular.md#zoom-buttons-minimap-groups-and-trees)
+have the same input. This page describes the engine underneath.
+
+Groups compose after source-only view filters. Keep the source store as the
+authority and configure a group forest through `engine.setViewGroups`:
+
+```ts
+const groups = [
+  { id: 'company' },
+  { id: 'team', parentId: 'company' },
+  { id: 'services', parentId: 'team', nodeIds: ['api', 'worker'] }
+]
+engine.setViewGroups({ groups, collapsedGroupIds: ['services'] })
+```
+
+The highest collapsed ancestor replaces its visible descendants. Empty groups
+draw nothing. A source node may belong directly to one group only; numeric and
+string aliases use the source store's canonical identity. Unknown parent groups,
+cycles and duplicate memberships are errors. Missing source nodes are tolerated.
+Check the returned refresh result before updating application controls.
+
+`engine.pick` returns `provenance.kind === 'group'` or `'aggregate'` for synthetic
+objects, with authoritative original node/edge keys. Metadata in user attributes
+is never trusted as provenance. Original self-loops survive; edges internal to a
+collapsed group are available through that group's provenance. Directed crossing
+edges aggregate by ordered endpoints, undirected edges by canonical endpoints.
+A crossing edge with multiple visible members has no data or label and has empty
+attributes. It uses the view's normal styling. Read its sorted `sourceEdgeKeys`
+to look up the original edges and compute application metrics. If only one
+crossing edge is visible after filtering, its data, label and attributes carry
+over to the synthetic edge. Its endpoints still refer to the visible nodes and
+its ID stays the same as membership changes within that endpoint and direction
+bucket. `setViewEdgeAggregation` provides explicit semantic summaries in a
+separate view configuration.
+
+Synthetic IDs are stable encoded strings. `groupViewNodeId(id)` is available for
+explicit selection or inspection. A collision with any source node or edge ID,
+even a filtered source item, fails refresh atomically. Resolve the collision and
+refresh; never treat a stale Canvas as the current graph.
+
+Source selections remain recoverable while hidden. Selecting a group does not
+select members. Expanding a selected group retires that synthetic selection.
+Layouts write visible source positions to the store and group positions to
+view-owned memory. Expand/collapse preserves hidden source positions and group
+positions. Group backgrounds have no independent layout constraints or dragging.
+
+```ts
+renderer.addLayer(
+  createGroupBackgroundLayer({
+    snapshot: () => engine.viewSnapshot()
+  })
+)
+```
+
+The Canvas underlay follows current rendered node bounds, filters and camera
+changes and is included in bitmap export. The existing composable-filters example
+demonstrates three group levels, collapse/expand, source picking and filtering.
+
+## Inspect relationship types separately
+
+Use a top-level source edge attribute to split crossing relationships after
+filtering. The application supplies the attribute name and a string value such
+as `call` or `message`. Missing and null values share an unclassified bucket.
+An empty string is a distinct value. Other value types reject the refresh.
+
+```ts
+const result = engine.setViewGroups({
+  groups,
+  collapsedGroupIds: ['services'],
+  edgeTypeAttribute: 'relationship'
+})
+if (!result.ok) throw result.error
+for (const edge of engine.viewSnapshot().provenance.edges) {
+  if (edge.kind === 'aggregate' && edge.relationship) {
+    const { value, count, sourceEdgeIds } = edge.relationship
+    console.log(value, count, sourceEdgeIds)
+  }
+}
+```
+
+The same provenance is returned by edge picking. IDs retain their source types.
+A bucket's identity includes its attribute name, value, visible endpoints and
+direction. Reordering or filtering members preserves that identity while at
+least one member remains. Saved views record the attribute name. Omitting the
+option retains the original grouping and IDs, including when loading older views.
+Classification is bounded to 20,000 crossing edges, 5,000 distinct visible
+relationships, 1,024 characters per name or value, 4,096 per visible endpoint key and 1 Mi characters in retained
+bucket IDs. A rejected refresh publishes no partial result.
+
+## Compare inventory sizes in packed circles
+
+The <a href="../../storybook/?path=/story/packed-groups--compare-inventory" target="_self">packed inventory story</a>
+uses the same graph and group forest for the built-in grouped topology and an
+optional Canvas layer. Compare item quantities in the circles, then switch to
+the grouped topology to follow the original links. The story provides both
+copyable recipe files.
+
+Pass the validated forest and the source inventory you want to show to
+`mountPackedGroups(host, { graph, groups, weight })`. The recipe mounts its own
+Canvas and takes a snapshot of the inventory. By default, every item has equal
+weight. A weight callback can assign positive finite quantities, and missing or
+invalid weights use one. Item area represents its weight above a minimum
+visible size. Group circles enclose their children with padding, so their area
+includes space between items. A dashed group with zero items remains available
+to open. Items without a group appear in the topology view.
+
+Tab to a named button and press Enter or Space to open a group or select an
+item. The same actions are available by clicking the circles directly inside
+the current group. Escape returns to the parent and restores focus to the
+group button. Escape at the overview takes you back to the topology. Reset
+returns to the packed overview and keeps the selected source ID. The packed
+view fits its own circles to the surface and preserves source positions across
+view changes.
+
+This host recipe targets small inventories. It samples a fixed set of tangent
+positions around each placed sibling and checks them against the other siblings.
+Layout time therefore depends on the largest sibling set. Dense or tiny circles
+can omit their Canvas labels, while the current group's buttons retain names
+and weights.
+
+## Buttons that open and close
+
+`createGroupControlLayer` adds a button to every group. Your code changes the
+collapsed groups:
+
+```ts
+let collapsedGroupIds: readonly string[] = []
+
+renderer.addLayer(
+  createGroupBackgroundLayer({
+    snapshot: () => engine.viewSnapshot(),
+    labels: true
+  })
+)
+renderer.addLayer(
+  createGroupControlLayer({
+    snapshot: () => engine.viewSnapshot(),
+    onToggle(groupId) {
+      collapsedGroupIds = collapsedGroupIds.includes(groupId)
+        ? collapsedGroupIds.filter((id) => id !== groupId)
+        : [...collapsedGroupIds, groupId]
+      engine.setViewGroups({ groups, collapsedGroupIds })
+    }
+  })
+)
+```
+
+To let the SDK keep track of closed groups and branches, use
+`createGraphStructure`. It returns the filters and groups for the engine and
+adds these layers itself. The Vue, Svelte and Angular components are built on it.
+
+Pass the same `padding` and `nestedPadding` to both layers. For the branches of
+a tree, use `createTreeControlLayer` together with `createTreeCollapseFilter`.
+These layers need the Canvas renderer. At most 300 buttons are shown at once,
+and nodes that are only a few pixels large get none.

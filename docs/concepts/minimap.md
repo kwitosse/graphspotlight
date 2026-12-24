@@ -3,6 +3,12 @@
 Add a small overview of the graph that shows the current viewport and lets users
 pan and zoom. It does not replace accessible node and edge lists.
 
+In React, put
+[`<GraphMinimap />` inside `Graph`](react.md#zoom-buttons-minimap-and-your-own-content).
+[Vue](vue.md#zoom-buttons-minimap-groups-and-trees) and
+[Svelte and Angular](svelte-angular.md#zoom-buttons-minimap-groups-and-trees)
+have the same component. Everywhere else, install the plugin described here.
+
 The optional `@graphspotlight/layer-minimap` package builds the overview using public
 engine extensions and renderer HTML layers. The filtered/grouped render snapshot
 remains its only graph source. No layouts or extra engine run.
@@ -33,6 +39,13 @@ drag. Graph-bound or minimap-size changes end the current drag safely.
 Disable, dispose and engine destruction release DOM/listeners/pointer capture.
 HTML-layer lifecycle also cleans up across unmount/remount. The widget is
 excluded from main Canvas image export through the existing omitted-layer list.
+
+Set `compact: true` for a plain overview without zoom buttons and visible
+status text, in the colors of the graph theme. `onViewportChange` reports every
+camera move that starts in the minimap.
+
+The minimap needs a renderer with HTML layers, such as `CanvasGraphRenderer`.
+The WebGL renderer has none.
 
 ### Share one container across graph views
 
