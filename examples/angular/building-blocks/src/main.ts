@@ -10,11 +10,12 @@ import {
   GraphControlsComponent,
   GraphMinimapComponent,
   GraphPanelComponent,
+  GraphTimelineComponent,
   injectGraphEngine,
   type GraphContextMenuEvent,
   type GraphPanelPosition
 } from '@graphspotlight/angular'
-import type { GraphId, RawGraph } from '@graphspotlight/core'
+import type { GraphId, GraphNode, RawGraph } from '@graphspotlight/core'
 import type { GraphEngine } from '@graphspotlight/engine'
 import type { HoverTarget } from '@graphspotlight/interactions'
 import { createCircularLayout, createTreeLayout } from '@graphspotlight/layouts'
@@ -67,6 +68,18 @@ const teams: NonNullable<ReturnType<GraphComponent['groups']>> = [
   { id: 'cleo', label: "Cleo's team", nodeIds: ['Gus', 'Hana'] }
 ]
 
+const history: RawGraph = {
+  nodes: [
+    { id: 'site', label: 'Website', data: { year: 2019 } },
+    { id: 'search', label: 'Search', data: { year: 2021 } },
+    { id: 'chat', label: 'Chat', data: { year: 2024 } }
+  ],
+  edges: [
+    { id: 'site-search', source: 'site', target: 'search' },
+    { id: 'site-chat', source: 'site', target: 'chat' }
+  ]
+}
+
 const orders: RawGraph = {
   nodes: [
     { id: 'shop', label: 'Shop' },
@@ -111,7 +124,8 @@ class CenterButton {
     GraphComponent,
     GraphControlsComponent,
     GraphMinimapComponent,
-    GraphPanelComponent
+    GraphPanelComponent,
+    GraphTimelineComponent
   ],
   template: `
     <h1>Groups, controls and trees in Angular</h1>
@@ -187,6 +201,17 @@ class CenterButton {
       />
     </div>
 
+    <h2>Show how a graph grew</h2>
+    <div class="graph">
+      <graphspotlight-graph [graph]="history" ariaLabel="Services over time">
+        <graphspotlight-timeline
+          [nodeTime]="yearOf"
+          (timeChange)="year.set($event)"
+        />
+      </graphspotlight-graph>
+    </div>
+    <output aria-label="Shown year">{{ year() }}</output>
+
     <h2>Live data, clicks and menus</h2>
     <div class="graph">
       <!-- New data keeps every position. The app hears about each action. -->
@@ -228,6 +253,9 @@ class CenterButton {
 })
 class Example {
   readonly services = services
+  readonly history = history
+  readonly year = signal(2024)
+  readonly yearOf = (node: GraphNode<{ year: number }>) => node.data?.year
   readonly groups = groups
   readonly team = team
   readonly teams = teams

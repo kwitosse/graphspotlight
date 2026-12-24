@@ -38,6 +38,9 @@ interface GraphEngineContext {
     readonly current: GraphEngine | null;
 }
 
+// GraphItemTime
+type GraphItemTime = GraphTime | GraphTimeSpan | readonly GraphTimeSpan[] | null | undefined;
+
 // GraphMinimap @experimental
 const GraphMinimap: Component<GraphMinimapProps>;
 
@@ -146,6 +149,43 @@ interface GraphProps {
     readonly onerror?: (error: unknown) => void;
 }
 
+// GraphTime
+type GraphTime = Date | number;
+
+// GraphTimeSpan
+interface GraphTimeSpan {
+    readonly from?: GraphTime | null;
+    readonly to?: GraphTime | null;
+}
+
+// GraphTimeline
+const GraphTimeline: Component<GraphTimelineProps, Exports>;
+
+// GraphTimelineExports @experimental
+interface GraphTimelineExports {
+    play(): void;
+    pause(): void;
+    isPlaying(): boolean;
+    getTime(): number | null;
+    setTime(time: GraphTime): void;
+}
+
+// GraphTimelineProps @experimental
+interface GraphTimelineProps extends Omit<GraphTimelineOptions<any, any>, 'onError' | 'onPlayingChange' | 'onTimeChange'> {
+    readonly engine?: GraphEngine | null;
+    readonly class?: string;
+    readonly style?: string;
+    readonly ontimeChange?: (time: number) => void;
+    readonly onplayingChange?: (playing: boolean) => void;
+}
+
 // getGraphEngine @experimental
 function getGraphEngine(): GraphEngineContext;
+```
+
+## Used by the exports, but not exported
+
+```ts
+// Exports
+type Exports = GraphTimelineExports & Record<string, unknown>;
 ```

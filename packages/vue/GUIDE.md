@@ -29,6 +29,10 @@ This file holds the rules, two complete starters and copyable recipes for this v
   Groups are the `groups` prop, and `collapsible` opens and closes a tree. Vue
   and Svelte have the same names. Angular has `graphspotlight-controls`,
   `graphspotlight-minimap` and `graphspotlight-panel`.
+- To show a graph over time, put `GraphTimeline` inside `Graph` with
+  `nodeTime={(node) => node.data?.year}` or `edgeTime`. It returns a number, a
+  `Date` or a span `{ from, to }`. Angular has `graphspotlight-timeline`. Do not
+  filter `graph` by time yourself.
 - Node shapes are `circle`, `ellipse`, `square`, `rounded-rect`, `pill`,
   `diamond`, `triangle`, `pentagon`, `hexagon` and `octagon`.
 - Layouts are functions from `@graphspotlight/layouts`:
@@ -697,6 +701,28 @@ function MapWithControls() {
 Without a component, `attachGraphControls(element, engine)` from
 `@graphspotlight/engine` adds the zoom buttons to an element, and
 [the minimap plugin](https://graphspotlight.dev/docs/concepts/minimap.html) adds the overview.
+
+### Show how a graph changed over time
+
+In React, put `GraphTimeline` inside `Graph` and say when each node exists:
+
+```tsx
+import { Graph, GraphTimeline } from '@graphspotlight/react'
+
+function TeamHistory() {
+  return (
+    <Graph graph={graph} style={{ height: 400 }}>
+      <GraphTimeline<{ joined: number }>
+        nodeTime={(node) => node.data?.joined}
+      />
+    </Graph>
+  )
+}
+```
+
+People can drag the slider or press play. Nodes keep their places. Without a
+component, call `attachGraphTimeline(element, engine, options)` from
+`@graphspotlight/engine`. See [the timeline guide](https://graphspotlight.dev/docs/guides/timeline.html).
 
 ### Load more data without moving the graph
 

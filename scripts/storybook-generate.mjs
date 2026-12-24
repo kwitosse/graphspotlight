@@ -680,6 +680,66 @@ targets.push({
   })
 })
 targets.push({
+  relative: 'apps/storybook/src/recipes/graph-timeline.tsx',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'react-building-blocks--timeline',
+    kind: 'recipe',
+    task: 'explore',
+    title: 'Play how a graph changed',
+    description:
+      'See which nodes and edges existed in each year, with a slider and a play button.',
+    search:
+      'GraphTimeline nodeTime React time slider temporal dynamic graph history over time evolution animation years play',
+    test: 'graph-timeline.spec.ts'
+  })
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/live-timeline.tsx',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'react-building-blocks--live-timeline',
+    kind: 'recipe',
+    task: 'explore',
+    title: 'Follow live events on a timeline',
+    description:
+      'Give only the edges a time and let new ones arrive while the timeline follows.',
+    search:
+      'GraphTimeline edgeTime React live streaming real time events messages log replay',
+    test: 'graph-timeline.spec.ts'
+  })
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/custom-timeline.tsx',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'react-building-blocks--customize-timeline',
+    kind: 'recipe',
+    task: 'explore',
+    title: 'Adapt the timeline',
+    description:
+      'Translate the timeline, choose range and step, and control it with your own buttons.',
+    search:
+      'GraphTimeline GraphTimelineRef labels translation formatTime range step weeks dates several spans outside view play pause',
+    test: 'graph-timeline.spec.ts'
+  })
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/engine-timeline.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'react-building-blocks--timeline-without-react',
+    kind: 'recipe',
+    task: 'explore',
+    title: 'Add a timeline without React',
+    description:
+      'Attach the timeline to an element of your page and control it from code.',
+    search:
+      'attachGraphTimeline GraphTimelineHandle vanilla JavaScript time slider play pause update',
+    test: 'graph-timeline.spec.ts'
+  })
+})
+targets.push({
   relative: 'apps/storybook/src/recipes/react-graph-props.tsx',
   verifyTypeEvidence: true,
   story: claim({

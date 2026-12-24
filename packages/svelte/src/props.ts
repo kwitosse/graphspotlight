@@ -7,6 +7,8 @@ import type {
   GraphEngineFitOptions,
   GraphGroupBackgroundOptions,
   GraphStyleRules,
+  GraphTime,
+  GraphTimelineOptions,
   GraphTreeTraversal,
   GraphViewFilter,
   GraphViewGroup
@@ -222,5 +224,37 @@ export interface GraphMinimapProps extends Omit<GraphPanelProps, 'children'> {
    * everything else follows the theme of the graph.
    */
   readonly appearance?: MinimapAppearance<any, any>
+}
+
+/** @experimental */
+export interface GraphTimelineProps extends Omit<
+  GraphTimelineOptions<any, any>,
+  'onTimeChange' | 'onPlayingChange' | 'onError'
+> {
+  /**
+   * Only needed outside `Graph`: the engine passed to `onready`. The timeline
+   * then stays where you put it.
+   */
+  readonly engine?: GraphEngine | null
+  readonly class?: string
+  readonly style?: string
+  /** Dates arrive in milliseconds, so use `new Date(time)`. */
+  readonly ontimeChange?: (time: number) => void
+  readonly onplayingChange?: (playing: boolean) => void
+}
+
+/**
+ * What `bind:this` on a `GraphTimeline` gives.
+ *
+ * @experimental
+ */
+export interface GraphTimelineExports {
+  /** Starts again from the beginning when the end is reached. */
+  play(): void
+  pause(): void
+  isPlaying(): boolean
+  /** Null while no item has a time. */
+  getTime(): number | null
+  setTime(time: GraphTime): void
 }
 /* eslint-enable @typescript-eslint/no-explicit-any */

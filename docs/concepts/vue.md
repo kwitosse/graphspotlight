@@ -166,9 +166,15 @@ const closed = ref<readonly string[]>(['data'])
 - `:collapse-controls="false"` removes the buttons.
 - `GraphControls` takes `labels` to translate its names, and its slot adds your
   own buttons.
+- `GraphTimeline` adds a slider with a play button along the bottom and shows
+  the graph as it was at one moment. Say when items exist with `node-time` or
+  `edge-time`, for example `:node-time="(node) => node.data?.year"`. A function
+  returns a number, a `Date` or a span such as `{ from: 2019, to: 2023 }`.
+  `@time-change` reports the moment, with dates in milliseconds. A template ref
+  gives `play()`, `pause()` and `setTime()`. It works with every renderer.
 - `useGraphView()` returns the handle of the surrounding graph to your own
-  components in the slot. To place the controls or the minimap somewhere else,
-  pass them the handle from the `ready` event as `view`.
+  components in the slot. To place the controls, the minimap or the timeline
+  somewhere else, pass them the handle from the `ready` event as `view`.
 
 The minimap, the boxes and the collapse buttons need the Canvas renderer, which
 is the default. See

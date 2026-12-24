@@ -1664,6 +1664,7 @@ interface RenderSnapshot<NodeData = unknown, EdgeData = unknown> {
     readonly version?: number;
     readonly sourceVersion?: number;
     readonly view?: RenderViewIdentity;
+    readonly blend?: boolean;
 }
 
 // RenderThemeInput

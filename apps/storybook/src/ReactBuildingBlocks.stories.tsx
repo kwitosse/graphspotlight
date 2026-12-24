@@ -8,10 +8,18 @@ import { BillOfMaterials, StoreFloors } from './recipes/controlled-tree'
 import controlledSource from './recipes/controlled-tree?raw'
 import { CityMap } from './recipes/custom-controls'
 import customSource from './recipes/custom-controls?raw'
+import { ProjectTeam } from './recipes/custom-timeline'
+import customTimelineSource from './recipes/custom-timeline?raw'
+import { mountUpgrade } from './recipes/engine-timeline'
+import engineTimelineSource from './recipes/engine-timeline?raw'
 import { ServiceMapWithControls } from './recipes/graph-controls'
 import controlsSource from './recipes/graph-controls?raw'
 import { GroupedServices } from './recipes/graph-groups'
 import groupsSource from './recipes/graph-groups?raw'
+import { EuropeanUnion } from './recipes/graph-timeline'
+import timelineSource from './recipes/graph-timeline?raw'
+import { LiveMessages } from './recipes/live-timeline'
+import liveSource from './recipes/live-timeline?raw'
 
 export default {
   title: 'Getting started/React building blocks',
@@ -121,6 +129,98 @@ export const WithoutReact = {
         <div ref={overview} style={{ width: 200, border: '1px solid' }} />
         <output aria-label="Branches">{branches}</output>
         <Source source={layersSource} />
+      </Chrome>
+    )
+  }
+}
+
+export const Timeline = {
+  name: 'Play how a graph changed',
+  render: () => (
+    <Chrome>
+      <h1>Play how a graph changed</h1>
+      <p>
+        Member states of the European Union and the land borders between them.
+        Press play, or move the slider to a year. The United Kingdom is there
+        from 1973 to 2020. Point at a country without a name to read it.
+      </p>
+      <EuropeanUnion />
+      <Source source={timelineSource} />
+    </Chrome>
+  )
+}
+
+export const LiveTimeline = {
+  name: 'Follow live events on a timeline',
+  render: () => (
+    <Chrome>
+      <h1>Follow live events on a timeline</h1>
+      <p>
+        The messages are invented. Only they have a time, and a service appears
+        with its first message. At the end, the timeline follows new messages.
+        Move it back to stay at an earlier moment.
+      </p>
+      <LiveMessages />
+      <Source source={liveSource} />
+    </Chrome>
+  )
+}
+
+export const CustomizeTimeline = {
+  name: 'Adapt the timeline',
+  render: () => (
+    <Chrome>
+      <h1>Adapt the timeline</h1>
+      <p>
+        Translate it, move in weeks, place it next to the graph and control it
+        with your own buttons. In this invented team, Ben is away for a while
+        and comes back.
+      </p>
+      <ProjectTeam />
+      <Source source={customTimelineSource} />
+    </Chrome>
+  )
+}
+
+export const TimelineWithoutReact = {
+  name: 'Add a timeline without React',
+  render: function TimelineWithoutReact() {
+    const host = useRef<HTMLDivElement>(null)
+    const bar = useRef<HTMLDivElement>(null)
+    const upgrade = useRef<ReturnType<typeof mountUpgrade>>()
+    const [state, setState] = useState('')
+    useEffect(() => {
+      const mounted = mountUpgrade(host.current!, bar.current!, setState)
+      upgrade.current = mounted
+      return mounted.destroy
+    }, [])
+    return (
+      <Chrome>
+        <h1>Add a timeline without React</h1>
+        <p>
+          Give the engine an empty element for the timeline. The example is an
+          invented server upgrade in six steps.
+        </p>
+        <div
+          ref={host}
+          role="group"
+          aria-label="Server upgrade"
+          style={{ position: 'relative', height: 320 }}
+        />
+        <div style={{ margin: '12px 0' }}>
+          <div ref={bar} />
+        </div>
+        <button type="button" onClick={() => upgrade.current?.toggle()}>
+          Play or pause
+        </button>{' '}
+        <button type="button" onClick={() => upgrade.current?.restart()}>
+          Back to step 1
+        </button>{' '}
+        <button type="button" onClick={() => upgrade.current?.slower()}>
+          Play slower
+        </button>{' '}
+        <output aria-label="Upgrade state">{state}</output>
+        <Source source={engineTimelineSource} />
       </Chrome>
     )
   }

@@ -334,7 +334,8 @@ export function createRenderSnapshot<NodeData, EdgeData>(
     interaction,
     version: snapshot.sourceVersion,
     sourceVersion: snapshot.sourceVersion,
-    ...(snapshot.view === undefined ? {} : { view: snapshot.view })
+    ...(snapshot.view === undefined ? {} : { view: snapshot.view }),
+    ...(runtime.blendedView === snapshot && { blend: true })
   })
   const presentation = runtime.raiseActiveItems
     ? raiseActiveItems(renderSnapshot)

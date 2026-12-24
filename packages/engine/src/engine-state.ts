@@ -156,6 +156,18 @@ export class EngineState<NodeData, EdgeData> {
   viewportConstraints!: Readonly<ViewportConstraints> | undefined
 
   viewportGeneration = 0
+  /** Height in pixels that a bar covers at the bottom. Fits leave it free. */
+  bottomInset = 0
+  /** The last fit. A new inset repeats it while the camera is untouched. */
+  lastFit: {
+    readonly viewport: ViewportState
+    readonly options: GraphEngineFitOptions
+    readonly ofLayout: boolean
+  } | null = null
+  /** Shows everything while a layout runs, so that it places every item. */
+  suspendTimeline: (() => void) | null = null
+  /** The view that playback just reached. Its picture blends in. */
+  blendedView: object | null = null
   /** The fit of the last layout, while the host has no size yet. */
   fitWhenSized: GraphEngineFitOptions | null = null
   readonly fitViewportTargets = new WeakSet<object>()

@@ -5,7 +5,12 @@
   const corner = $derived(
     (props.position ?? 'top-left')
       .split('-')
-      .map((side) => `${side}:12px;`)
+      // A timeline at the bottom of the graph moves the panels up.
+      .map((side) =>
+        side === 'bottom'
+          ? 'bottom:calc(12px + var(--graphspotlight-bottom, 0px));'
+          : `${side}:12px;`
+      )
       .join('')
   )
 </script>

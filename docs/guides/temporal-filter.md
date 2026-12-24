@@ -13,6 +13,10 @@ A fictional town fibre network from 2018 to 2025: 13 sites, 17 links and 8
 events. Scrub the timeline or type an exact UTC moment or range. Only the
 visible membership changes; positions, camera and selection stay.
 
+For a slider with a play button in one line, use
+[`GraphTimeline`](./timeline.md). This page is for exact UTC rules, time ranges,
+undated items and saved views.
+
 This is an application recipe, not a package API. Copy
 `examples/shared/temporal-window.ts` and adapt the attribute names. It is built
 from two public building blocks: [composable view
@@ -110,8 +114,8 @@ is.
 
 - The app owns data history. The recipe reads lifetimes from the current
   source attributes; the store version is not a time axis.
-- Time-based layout and animated playback are separate follow-ups. Every
-  control in the example works with the keyboard and nothing animates, so
+- Time-based layout is a separate follow-up. For playback, use
+  [`GraphTimeline`](./timeline.md). Every control in the example works with the keyboard and nothing animates, so
   reduced motion needs no special path.
 - The full contract is in `product/specs/temporal-filter-timeline.md`.
 

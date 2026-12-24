@@ -463,6 +463,12 @@ children for your own controls. `createGraphStructure` combines all of this and
 keeps track of what is closed, and `attachGraphControls` adds zoom buttons. See
 [nested groups](../../docs/concepts/nested-groups.md#buttons-that-open-and-close).
 
+## Timeline
+
+`attachGraphTimeline(element, engine, { nodeTime, edgeTime })` turns an element
+into a slider with a play button. The graph shows what existed at the chosen
+moment, and nothing else moves. See [the timeline guide](../../docs/guides/timeline.md).
+
 ## Resource-owning extensions
 
 `installGraphExtension` installs explicit behavior/plugin objects with scoped

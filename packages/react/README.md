@@ -136,6 +136,25 @@ content in a corner, and `useGraphView` gives your components the view. Minimap,
 boxes and buttons need the default Canvas renderer. See
 [the React guide](../../docs/concepts/react.md#zoom-buttons-minimap-and-your-own-content).
 
+## Show changes over time
+
+```tsx
+import { Graph, GraphTimeline } from '@graphspotlight/react'
+
+export function TeamHistory() {
+  return (
+    <Graph graph={graph} style={{ height: 400 }}>
+      <GraphTimeline<{ joined: number }>
+        nodeTime={(node) => node.data?.joined}
+      />
+    </Graph>
+  )
+}
+```
+
+This adds a slider with a play button. Nodes appear and disappear without moving
+the others. See [the timeline guide](../../docs/guides/timeline.md).
+
 ## Style nodes and edges by data
 
 Pass rules that read your record. Keep the object outside the component:

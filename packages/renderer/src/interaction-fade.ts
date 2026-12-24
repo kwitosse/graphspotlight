@@ -4,8 +4,8 @@ import type { InteractionRenderState, RenderSnapshot } from './contract.js'
 const MAX_FADE_ITEMS = 2000
 
 /**
- * Blends the picture before a hover, focus, selection or highlight change into
- * the picture after it. It works on finished pixels, so its cost depends on the
+ * Blends the picture before a hover, focus, selection or highlight change, or
+ * before a step of a timeline, into the picture after it. It works on finished pixels, so its cost depends on the
  * canvas size and not on how many items change their look.
  */
 export class InteractionFade {
@@ -16,7 +16,7 @@ export class InteractionFade {
 
   constructor(private readonly durationMs: number) {}
 
-  /** Keep what the canvas shows now, if only the interaction changes next. */
+  /** Keep what the canvas shows now, if the next change may fade. */
   capture(
     surface: HTMLCanvasElement,
     from: RenderSnapshot | null,
@@ -27,7 +27,8 @@ export class InteractionFade {
       this.durationMs > 0 &&
       from !== null &&
       typeof view?.requestAnimationFrame === 'function' &&
-      onlyInteractionChanged(from, to) &&
+      sameFrame(from, to) &&
+      (blendsItems(from, to) || onlyInteractionChanged(from, to)) &&
       view.matchMedia?.('(prefers-reduced-motion: reduce)').matches !== true
     ) {
       this.before = copyCanvas(surface, this.before)
@@ -101,10 +102,7 @@ export class InteractionFade {
   }
 }
 
-function onlyInteractionChanged(
-  from: RenderSnapshot,
-  to: RenderSnapshot
-): boolean {
+function sameFrame(from: RenderSnapshot, to: RenderSnapshot): boolean {
   const a = from.viewport,
     b = to.viewport
   return (
@@ -113,7 +111,19 @@ function onlyInteractionChanged(
     a.height === b.height &&
     a.zoom === b.zoom &&
     a.center.x === b.center.x &&
-    a.center.y === b.center.y &&
+    a.center.y === b.center.y
+  )
+}
+
+function blendsItems(from: RenderSnapshot, to: RenderSnapshot): boolean {
+  return to.blend === true && from.view?.version !== to.view?.version
+}
+
+function onlyInteractionChanged(
+  from: RenderSnapshot,
+  to: RenderSnapshot
+): boolean {
+  return (
     from.nodes.length === to.nodes.length &&
     from.edges.length === to.edges.length &&
     to.nodes.length + to.edges.length <= MAX_FADE_ITEMS &&

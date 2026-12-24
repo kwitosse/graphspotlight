@@ -442,11 +442,22 @@ export function fitBounds(
     bounds.height > 0 ? availableHeight / bounds.height : validViewport.maxZoom
   const nextZoom = Math.min(widthZoom, heightZoom)
 
-  return setViewport(validViewport, {
+  const fitted = setViewport(validViewport, {
     center,
     zoom: nextZoom,
     ...fitZoomFloor(validViewport, nextZoom, options)
   })
+  // Uneven padding moves the graph into the middle of the free area.
+  const right = padding.left - padding.right
+  const down = padding.top - padding.bottom
+  return right === 0 && down === 0
+    ? fitted
+    : setViewport(fitted, {
+        center: {
+          x: center.x - right / 2 / fitted.zoom,
+          y: center.y - down / 2 / fitted.zoom
+        }
+      })
 }
 
 /**

@@ -345,6 +345,28 @@ Without a component, `attachGraphControls(element, engine)` from
 `@graphspotlight/engine` adds the zoom buttons to an element, and
 [the minimap plugin](../concepts/minimap.md) adds the overview.
 
+## Show how a graph changed over time
+
+In React, put `GraphTimeline` inside `Graph` and say when each node exists:
+
+```tsx
+import { Graph, GraphTimeline } from '@graphspotlight/react'
+
+function TeamHistory() {
+  return (
+    <Graph graph={graph} style={{ height: 400 }}>
+      <GraphTimeline<{ joined: number }>
+        nodeTime={(node) => node.data?.joined}
+      />
+    </Graph>
+  )
+}
+```
+
+People can drag the slider or press play. Nodes keep their places. Without a
+component, call `attachGraphTimeline(element, engine, options)` from
+`@graphspotlight/engine`. See [the timeline guide](./timeline.md).
+
 ## Load more data without moving the graph
 
 Set `graphUpdatePolicy="preserve"` in React or

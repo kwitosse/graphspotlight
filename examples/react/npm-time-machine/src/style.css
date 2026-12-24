@@ -1,0 +1,243 @@
+/* Layout of the time machine. Colors, type and controls are in shared/example-app.css. */
+:root {
+  --stage: light-dark(#fafbfe, #0d1426);
+  --package: light-dark(#257de0, #4b9bf0);
+  --recent: light-dark(#f2a600, #ffbd62);
+}
+body {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  min-height: 560px;
+}
+/* The site adds its own bar above and links below an example. */
+body[data-example-id] .example-task,
+body[data-example-id] .chapter-footer {
+  display: none;
+}
+#root {
+  flex: 1;
+  min-height: 0;
+}
+.app {
+  display: grid;
+  grid-template: 60px minmax(0, 1fr) / minmax(0, 1fr) 340px;
+  grid-template-areas: 'top top' 'stage side';
+  height: 100%;
+}
+.top {
+  grid-area: top;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--line);
+}
+.top h1 {
+  font-size: 17px;
+  white-space: nowrap;
+}
+.choose {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-right: auto;
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  white-space: nowrap;
+}
+.choose select {
+  height: 36px;
+  padding: 0 8px;
+  border: 1px solid var(--control);
+  border-radius: var(--radius);
+  font: inherit;
+  /* Smaller text makes iPhones zoom in. */
+  font-size: 16px;
+  color: inherit;
+  background: var(--raised);
+}
+.stage {
+  grid-area: stage;
+  position: relative;
+  min-width: 0;
+  overflow: hidden;
+  background: var(--stage);
+}
+.graph {
+  position: absolute;
+  inset: 0;
+}
+.legend {
+  position: absolute;
+  top: 14px;
+  left: 18px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  max-width: calc(100% - 80px);
+  font-size: 13px;
+  color: var(--muted);
+  pointer-events: none;
+}
+.legend li {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.legend i {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--package);
+}
+.legend [data-tone='root'] {
+  background: var(--text);
+}
+.legend [data-tone='recent'] {
+  background: var(--recent);
+}
+.status {
+  position: absolute;
+  inset: 45% 24px auto;
+  text-align: center;
+}
+
+.side {
+  grid-area: side;
+  padding: 20px;
+  overflow-y: auto;
+  border-left: 1px solid var(--line);
+}
+.side h2 {
+  font-size: 19px;
+  overflow-wrap: anywhere;
+}
+.side h3 {
+  margin: 24px 0 6px;
+  font-size: 13px;
+  letter-spacing: 0;
+}
+.when {
+  color: var(--muted);
+}
+.total {
+  font-weight: 500;
+}
+.total strong {
+  font-size: 44px;
+  font-weight: 650;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+.back {
+  margin: -8px 0 8px -14px;
+}
+.note {
+  margin-top: 12px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.note a {
+  color: var(--accent);
+}
+.rows button {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 36px;
+  padding: 4px 8px;
+  margin: 0 -8px;
+  width: calc(100% + 16px);
+  border: 0;
+  border-radius: 4px;
+  font: inherit;
+  text-align: left;
+  color: inherit;
+  background: none;
+  cursor: pointer;
+}
+.rows button:hover {
+  background: var(--accent-soft);
+}
+.rows span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.rows small {
+  margin-left: 8px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.rows b {
+  font-variant-numeric: tabular-nums;
+}
+.rows i {
+  position: absolute;
+  bottom: 2px;
+  left: 8px;
+  max-width: calc(100% - 16px);
+  height: 2px;
+  background: var(--package);
+}
+.chart {
+  position: relative;
+  height: 90px;
+  margin: 14px 0 34px;
+}
+.chart svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.chart .area {
+  fill: var(--package);
+  opacity: 0.16;
+}
+.chart .line {
+  fill: none;
+  stroke: var(--package);
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+.chart i {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  margin: -6px;
+  border: 2px solid var(--page);
+  border-radius: 50%;
+  background: var(--text);
+}
+.chart figcaption {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+@media (max-width: 800px) {
+  body {
+    height: auto;
+  }
+  .app {
+    grid-template: 60px 62dvh auto / minmax(0, 1fr);
+    grid-template-areas: 'top' 'stage' 'side';
+  }
+  .top {
+    gap: 12px;
+  }
+  .top h1 {
+    display: none;
+  }
+  .side {
+    border-top: 1px solid var(--line);
+    border-left: 0;
+  }
+  .rows button {
+    min-height: 44px;
+  }
+}

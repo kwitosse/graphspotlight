@@ -391,6 +391,9 @@ type GraphInstance = InstanceType<typeof Graph> & GraphExpose;
 // GraphInteractionOptions @experimental
 type GraphInteractionOptions = GraphInputPolicy;
 
+// GraphItemTime
+type GraphItemTime = GraphTime | GraphTimeSpan | readonly GraphTimeSpan[] | null | undefined;
+
 // GraphLongPressEvent @experimental
 interface GraphLongPressEvent<N = unknown, E = unknown> extends GraphPointerEventBase {
     readonly target: PickResult<N, E> | null;
@@ -519,6 +522,101 @@ interface GraphSelectorOptions<Value> {
     readonly isEqual?: (previous: Value, next: Value) => boolean;
 }
 
+// GraphTime
+type GraphTime = Date | number;
+
+// GraphTimeSpan
+interface GraphTimeSpan {
+    readonly from?: GraphTime | null;
+    readonly to?: GraphTime | null;
+}
+
+// GraphTimeline @experimental
+const GraphTimeline: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
+    view: {
+        type: PropType<GraphExpose<any, any> | null>;
+    };
+    nodeTime: {
+        type: PropType<TimelineOptions["nodeTime"]>;
+    };
+    edgeTime: {
+        type: PropType<TimelineOptions["edgeTime"]>;
+    };
+    range: {
+        type: PropType<TimelineOptions["range"]>;
+    };
+    step: {
+        type: NumberConstructor;
+    };
+    defaultTime: {
+        type: PropType<GraphTime>;
+    };
+    autoPlay: {
+        type: BooleanConstructor;
+        default: boolean;
+    };
+    playDurationMs: {
+        type: NumberConstructor;
+    };
+    formatTime: {
+        type: PropType<TimelineOptions["formatTime"]>;
+    };
+    labels: {
+        type: PropType<GraphTimelineTexts>;
+    };
+}>, () => import("vue").VNode<import("vue").RendererNode, import("vue").RendererElement, {
+    [key: string]: any;
+}>, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {
+    timeChange: (_time: number) => true;
+    playingChange: (_playing: boolean) => true;
+}, string, import("vue").PublicProps, Readonly<import("vue").ExtractPropTypes<{
+    view: {
+        type: PropType<GraphExpose<any, any> | null>;
+    };
+    nodeTime: {
+        type: PropType<TimelineOptions["nodeTime"]>;
+    };
+    edgeTime: {
+        type: PropType<TimelineOptions["edgeTime"]>;
+    };
+    range: {
+        type: PropType<TimelineOptions["range"]>;
+    };
+    step: {
+        type: NumberConstructor;
+    };
+    defaultTime: {
+        type: PropType<GraphTime>;
+    };
+    autoPlay: {
+        type: BooleanConstructor;
+        default: boolean;
+    };
+    playDurationMs: {
+        type: NumberConstructor;
+    };
+    formatTime: {
+        type: PropType<TimelineOptions["formatTime"]>;
+    };
+    labels: {
+        type: PropType<GraphTimelineTexts>;
+    };
+}>> & Readonly<{
+    onTimeChange?: ((_time: number) => any) | undefined;
+    onPlayingChange?: ((_playing: boolean) => any) | undefined;
+}>, {
+    autoPlay: boolean;
+}, {}, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
+
+// GraphTimelineExpose @experimental
+interface GraphTimelineExpose {
+    play(): void;
+    pause(): void;
+    isPlaying(): boolean;
+    getTime(): number | null;
+    setTime(time: GraphTime): void;
+}
+
 // GraphUpdatePolicy @experimental
 type GraphUpdatePolicy = 'preserve' | 'relayout';
 
@@ -555,4 +653,7 @@ const vuePackageName = "@graphspotlight/vue";
 ```ts
 // MarkedRaw
 type MarkedRaw = ReturnType<typeof markRaw<object>>;
+
+// TimelineOptions
+type TimelineOptions = GraphTimelineOptions<any, any>;
 ```
