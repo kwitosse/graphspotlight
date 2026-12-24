@@ -392,6 +392,10 @@ export interface GraphProps<
   ) => void
   readonly onNodeDragStart?: (event: GraphNodeDragEvent<NodeData>) => void
   readonly onNodeDrag?: (event: GraphNodeDragEvent<NodeData>) => void
+  /**
+   * Ends a completed drag. A cancelled drag of one node does not call this, but
+   * most cancelled group drags do. Use `onNodeDragLifecycle` to hear about every end.
+   */
   readonly onNodeDragEnd?: (event: GraphNodeDragEvent<NodeData>) => void
   /** Starts after the movement threshold and always reports a terminal outcome. */
   readonly onNodeDragLifecycle?: (
@@ -429,6 +433,10 @@ export interface GraphRef<NodeData = unknown, EdgeData = unknown> {
   ): Promise<GraphEngineLayoutRun | null>
   clearPositionMemory(): void
   render(): void
+  /**
+   * The selected IDs. They stay selected when the graph no longer contains them,
+   * so a node that comes back is selected again.
+   */
   getSelection(): GraphSelectionState
   setSelection(selection: GraphSelectionInput): GraphSelectionState
   clearSelection(): GraphSelectionState
