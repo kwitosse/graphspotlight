@@ -61,9 +61,14 @@ test('plays the example at once and can be paused and searched', async ({
     .poll(async () => Number(await time.inputValue()))
     .toBeGreaterThan(500)
   await page.getByRole('button', { name: 'Pause' }).click()
-  const stopped = await time.inputValue()
+
+  // The slider rounds to 100 ms, so a pause right before a step can show the
+  // same value as that step. Start from a fixed time.
+  await time.focus()
+  await time.press('Home')
+  await expect(time).toHaveValue('0')
   await page.getByRole('button', { name: 'Next step' }).click()
-  await expect(time).not.toHaveValue(stopped)
+  await expect(time).not.toHaveValue('0')
 
   await time.focus()
   await time.press('End')

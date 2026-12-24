@@ -24,6 +24,7 @@ import {
   separateGroups,
   type GroupBranch
 } from './hierarchical-groups.js'
+import { rankNodes } from './hierarchical-ranks.js'
 import { routeRankedEdges, type RankedBox } from './hierarchical-routes.js'
 
 export const DEFAULT_HIERARCHICAL_LAYOUT_DIRECTION = 'TB'
@@ -106,6 +107,8 @@ export class HierarchicalLayout<
     })
     graph.setGraph({
       rankdir: this.options.direction,
+      // Dagre also takes a function here, which its types leave out.
+      ...(groups !== undefined && { ranker: rankNodes as unknown as string }),
       ranksep: this.options.rankSpacing,
       nodesep: this.options.nodeSpacing,
       edgesep: this.options.edgeSpacing
