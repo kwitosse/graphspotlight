@@ -286,6 +286,7 @@ export async function insertAudit(limited: boolean) {
     const received = new LocalInsertionFailure(structuredClone(error.report))
     return {
       report: inspectInsertion(received.report),
+      reason: error.reason,
       message: received.message
     }
   } finally {
@@ -401,6 +402,7 @@ export async function validateLayoutDiagnostics(reject: boolean) {
     pipeline = {
       stage: received.stage,
       completed: received.completed,
+      reason: error.reason,
       message: received.message
     }
   } finally {
