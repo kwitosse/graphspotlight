@@ -14,6 +14,8 @@ class LiveCheckTests(unittest.TestCase):
         self.addCleanup(release.doCleanups)
         release.stage(release.package())
         site = release.output / "public"
+        release.files["index.html"] = BeaconTests.PAGE
+        (site / "index.html").write_bytes(BeaconTests.PAGE)
         bodies = {check_live.url_path(name): data for name, data in release.files.items()}
         headers = {"X-Robots-Tag": "noindex, nofollow", "Cache-Control": "private, no-store",
                    "Content-Type": "application/javascript"}
@@ -37,6 +39,9 @@ class LiveCheckTests(unittest.TestCase):
             connection.request.assert_any_call("GET", route)
         connection.close.assert_called_once()
 
+        overrides = {"/": (200, BeaconTests.PAGE.replace(b"</body>", BeaconTests.TAG + b"</body>"), {})}
+        check_live.smoke(site)
+
         for route, status, body, changes, error in (
             ("/revision.txt", 503, bodies["/revision.txt"], {}, "Wrong status"),
             ("/source/", 200, b"", {}, "Wrong status"),
@@ -48,6 +53,33 @@ class LiveCheckTests(unittest.TestCase):
                 overrides = {route: (status, body, changes)}
                 with self.assertRaisesRegex(ValueError, error):
                     check_live.smoke(site)
+
+
+class BeaconTests(unittest.TestCase):
+    PAGE = b"<p>Hi</p>\n</body>\n</html>\n"
+    TAG = (b'<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c43" '
+           b'integrity="sha512-UKNk8Gbx+/w==" data-cf-beacon=\'{"version":"2024.11.0","token":"0"}\' '
+           b'crossorigin="anonymous"></script>\n')
+
+    def served(self, tag):
+        return self.PAGE.replace(b"</body>", tag + b"</body>")
+
+    def test_ignores_the_analytics_tag_on_pages(self):
+        for tag in (b"", self.TAG, self.TAG.rstrip()):
+            self.assertEqual(check_live.without_beacon("index.html", self.served(tag)), self.PAGE)
+
+    def test_reports_everything_else(self):
+        for name, body in (
+            ("index.html", self.served(self.TAG * 2)),
+            ("index.html", self.served(self.TAG.replace(b"cloudflareinsights.com", b"example.com"))),
+            ("index.html", self.served(self.TAG.replace(b"></script>", b">alert(1)</script>"))),
+            ("index.html", self.served(self.TAG.replace(b"crossorigin=", b'onload="alert(1)" crossorigin='))),
+            ("index.html", self.TAG + self.PAGE),
+            ("index.html", self.served(self.TAG).replace(b"Hi", b"Ho")),
+            ("robots.txt", self.served(self.TAG)),
+        ):
+            with self.subTest(name=name, body=body):
+                self.assertNotEqual(check_live.without_beacon(name, body), self.PAGE)
 
 
 class DifferenceTests(unittest.TestCase):
