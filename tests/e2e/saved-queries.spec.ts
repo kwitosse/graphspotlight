@@ -185,7 +185,13 @@ for (const [flavor, width] of [
       await expect
         .poll(async () => (await readFrame()) !== unhighlightedFrame)
         .toBe(true)
-      const highlightedFrame = await readFrame()
+      // The highlight fades in, so wait for two equal pictures.
+      let highlightedFrame = ''
+      await expect(async () => {
+        const last = highlightedFrame
+        highlightedFrame = await readFrame()
+        expect(highlightedFrame === last).toBe(true)
+      }).toPass({ intervals: [200] })
 
       await builder
         .getByRole('button', { name: `Save ${variant}`, exact: true })

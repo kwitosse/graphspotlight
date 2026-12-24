@@ -17,6 +17,7 @@ const topics = {
     'vanilla-first-graph': 'Your own data',
     'react-first-graph': 'Your own data',
     playground: 'Your own data',
+    'react-templates': 'Templates',
     'vanilla-csv-import': 'Your own data'
   },
   'nodes-edges': {
@@ -67,6 +68,8 @@ const topics = {
     'react-dependency-flow': 'Dependencies',
     'react-service-map': 'Dependencies',
     'react-npm-explorer': 'Dependencies',
+    'react-repo-map': 'Dependencies',
+    'react-agent-replay': 'Paths and routes',
     'vanilla-bounded-traversal': 'Dependencies',
     'vanilla-hop-rings': 'Dependencies',
     'vanilla-investigations': 'Paths and routes',

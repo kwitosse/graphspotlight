@@ -468,6 +468,18 @@ test('the live hero remains selectable and appearance listeners clean up', async
   await expect(page.locator('#service-detail h2')).toHaveText(
     'Commerce network'
   )
+  // Selection colors fade, so wait for two equal pictures.
+  const settled = async () => {
+    let picture = ''
+    await expect(async () => {
+      const last = picture
+      picture = await canvas.evaluate((node: HTMLCanvasElement) =>
+        node.toDataURL()
+      )
+      expect(picture === last).toBe(true)
+    }).toPass({ intervals: [200] })
+  }
+  await settled()
   const point = await canvas.evaluate((node: HTMLCanvasElement) => {
     const data = node
       .getContext('2d')!
@@ -510,6 +522,7 @@ test('the live hero remains selectable and appearance listeners clean up', async
   await expect(page.locator('#service-detail')).toContainText(
     'Orders · Inventory · Payments'
   )
+  await settled()
   const selected = (await selectionPixels()) - unselected
   await page.getByLabel('Appearance', { exact: true }).selectOption('dark')
   // Outline antialiasing changes at its boundary against the new background.

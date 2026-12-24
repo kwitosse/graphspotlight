@@ -26,7 +26,7 @@ test('arranges, draws and selects with the slim component', async ({
         for (let x = 0; x < width; x++) {
           const at = (y * width + x) * 4
           if (
-            pixels[at]! < 60 &&
+            pixels[at]! < 70 &&
             pixels[at + 1]! > 80 &&
             pixels[at + 1]! < 120 &&
             pixels[at + 2]! > 220 &&

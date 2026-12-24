@@ -1,0 +1,33 @@
+name: Python package
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'python/**'
+      - 'scripts/check-python-notebook.mjs'
+      - '.github/workflows/python.yml'
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22.23.5
+      - run: npm install --global pnpm@11.7.0
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build && pnpm python:build
+      - run: python3 -m venv "$RUNNER_TEMP/python"
+      - run: |
+          "$RUNNER_TEMP/python/bin/pip" install build
+          "$RUNNER_TEMP/python/bin/python" -m build python
+          wheel=$(ls python/dist/*.whl)
+          "$RUNNER_TEMP/python/bin/pip" install "$wheel[test]" jupyterlab
+      - run: '"$RUNNER_TEMP/python/bin/python" -m pytest python/tests'
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm python:check "$RUNNER_TEMP/python/bin/python"

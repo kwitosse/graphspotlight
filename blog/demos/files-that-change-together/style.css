@@ -1,0 +1,87 @@
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  color: var(--product-text);
+  background: var(--product-page);
+  font: 14px/1.45 var(--product-font);
+}
+
+main {
+  display: grid;
+  grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) 280px;
+  gap: 12px;
+  height: 100vh;
+  min-height: 420px;
+  padding: 12px;
+}
+
+label {
+  display: flex;
+  flex-wrap: wrap;
+  grid-column: 1 / -1;
+  gap: 4px 12px;
+  align-items: center;
+  font-weight: 600;
+}
+
+input {
+  height: 32px;
+  accent-color: var(--product-accent);
+}
+
+output {
+  color: var(--product-muted);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+
+:focus-visible {
+  outline: 3px solid var(--product-focus);
+  outline-offset: -3px;
+}
+
+#graph {
+  overflow: hidden;
+  border: 1px solid var(--product-line);
+  border-radius: var(--product-radius);
+}
+
+#pairs {
+  position: relative;
+  overflow: auto;
+}
+
+details {
+  border-bottom: 1px solid var(--product-line);
+}
+
+summary {
+  padding: 8px 4px;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+details ul {
+  margin: 0 0 12px;
+  padding-left: 20px;
+  color: var(--product-muted);
+  overflow-wrap: anywhere;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (max-width: 599px) {
+  main {
+    grid-template: auto minmax(0, 3fr) minmax(0, 2fr) / minmax(0, 1fr);
+  }
+}

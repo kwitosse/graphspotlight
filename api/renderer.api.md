@@ -1252,6 +1252,9 @@ interface GraphSvgVisualReference {
     readonly ownerId: GraphId;
 }
 
+// HALO_OPACITY
+const HALO_OPACITY = 0.24;
+
 // HtmlGraphLayer
 interface HtmlGraphLayer<NodeData = unknown, EdgeData = unknown> extends LayerBase {
     readonly type: 'html';
@@ -1553,6 +1556,9 @@ interface RenderArrowStyle {
     readonly size: number;
 }
 
+// RenderColorScheme
+type RenderColorScheme = 'dark' | 'light';
+
 // RenderEdge
 interface RenderEdge<EdgeData = unknown> {
     readonly provenance?: {
@@ -1667,6 +1673,7 @@ interface RenderThemeInput {
     readonly node?: NodeStyleInput;
     readonly edge?: EdgeStyleInput;
     readonly label?: LabelStyleInput;
+    readonly edgeLabel?: LabelStyleInput;
 }
 
 // RenderViewIdentity
@@ -1722,6 +1729,7 @@ interface ResolvedEdgeMarkerStyle {
 
 // ResolvedEdgeStyle
 interface ResolvedEdgeStyle {
+    readonly haloWidth?: number;
     readonly strokeDash?: readonly number[];
     readonly strokeDashOffset?: number;
     readonly startMarker?: ResolvedEdgeMarkerStyle;
@@ -1787,6 +1795,7 @@ interface ResolvedNodeStyle {
     readonly radius: number;
     readonly opacity: number;
     readonly visible: boolean;
+    readonly haloWidth?: number;
 }
 
 // ResolvedTheme
@@ -1796,6 +1805,7 @@ interface ResolvedTheme {
     readonly node: ResolvedNodeStyle;
     readonly edge: ResolvedEdgeStyle;
     readonly label: ResolvedLabelStyle;
+    readonly edgeLabel?: ResolvedLabelStyle;
 }
 
 // ScaleLegendEntry
@@ -1852,6 +1862,7 @@ class SlimCanvasGraphRenderer<NodeData = unknown, EdgeData = unknown> implements
 interface SlimCanvasGraphRendererOptions<NodeData = unknown, EdgeData = unknown> {
     readonly pixelRatio?: () => number;
     readonly labels?: AutomaticLabelOptions;
+    readonly interactionFadeMs?: number;
     readonly worldEdgeStroke?: WorldStrokeOptions;
     readonly worldInteractionNodeStroke?: WorldStrokeOptions;
     readonly visuals?: CanvasVisualsOptions<NodeData, EdgeData>;
@@ -2208,6 +2219,9 @@ function placeRenderLabels<NodeData, EdgeData>(snapshot: RenderSnapshot<NodeData
 // readAppNodeSize
 const readAppNodeSize: typeof getSourceNodeSize;
 
+// renderColorScheme
+function renderColorScheme(theme: Pick<ResolvedTheme, 'backgroundColor' | 'label'>): RenderColorScheme;
+
 // rendererPackageDependencies @internal
 const rendererPackageDependencies: readonly [
     "@graphspotlight/core"
@@ -2250,7 +2264,7 @@ function resolveGraphItemAnchor<NodeData, EdgeData>(renderer: Pick<GraphRenderer
 function resolveGraphRegionLimits(input?: GraphRegionLimits): ResolvedGraphRegionLimits;
 
 // resolveInteractionStyles
-function resolveInteractionStyles(input?: InteractionStyleInput, mode?: InteractionStyleMode): ResolvedInteractionStyleSet;
+function resolveInteractionStyles(input?: InteractionStyleInput, mode?: InteractionStyleMode, scheme?: RenderColorScheme): ResolvedInteractionStyleSet;
 
 // resolveLabelStyle
 function resolveLabelStyle(input: ResolveLabelStyleInput): ResolvedLabelStyle;
@@ -2276,11 +2290,17 @@ function screenToWorld(viewport: ViewportState, point: ScreenPoint): WorldPoint;
 // setViewport
 function setViewport(viewport: ViewportState, partial: ViewportPartial): ViewportState;
 
+// strokedEdgeGeometry
+function strokedEdgeGeometry(geometry: EdgePathGeometry, markers: readonly EdgeMarkerGeometry[], strokeWidth: number, scale?: number): EdgePathGeometry;
+
 // traceEdgeCrossingDisplay
 function traceEdgeCrossingDisplay(sink: EdgeCrossingPathSink, display: EdgeCrossingDisplay): void;
 
 // traceEdgePath
 function traceEdgePath(context: Pick<CanvasRenderingContext2D, 'arc' | 'lineTo' | 'moveTo' | 'quadraticCurveTo'>, geometry: EdgePathGeometry): void;
+
+// trimsEdgeStroke
+function trimsEdgeStroke(strokeWidth: number, marker: EdgeMarkerGeometry): boolean;
 
 // warnUndrawableColor
 function warnUndrawableColor(color: string): void;

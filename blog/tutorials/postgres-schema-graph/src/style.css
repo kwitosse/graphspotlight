@@ -1,0 +1,100 @@
+:root {
+  color-scheme: light dark;
+}
+
+body {
+  margin: 0;
+  font:
+    15px/1.4 system-ui,
+    sans-serif;
+}
+
+.schema-map {
+  display: grid;
+  grid-template: auto auto minmax(0, 1fr) / minmax(0, 1fr) 320px;
+  gap: 8px 16px;
+  box-sizing: border-box;
+  height: 100vh;
+  padding: 12px;
+}
+
+form,
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  grid-column: 1 / -1;
+  gap: 8px;
+  align-items: center;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+form input,
+form button {
+  min-height: 36px;
+  font: inherit;
+}
+
+.legend {
+  gap: 4px 16px;
+}
+
+.legend li {
+  padding-left: 6px;
+  border-left: 12px solid;
+}
+
+/* The graph needs a height. Here the grid row gives it one. */
+.graph {
+  min-height: 0;
+  border: 1px solid #8886;
+  border-radius: 8px;
+}
+
+.details {
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+
+.details h2 {
+  margin: 0;
+  font-size: 18px;
+}
+
+.details h3 {
+  margin: 12px 0 4px;
+  font-size: 15px;
+}
+
+.details p {
+  margin: 0;
+  padding: 4px 0;
+}
+
+.details section {
+  margin-top: 12px;
+  padding-left: 10px;
+  border-left: 4px solid #2f7de1;
+}
+
+.details .to {
+  border-color: #d9730d;
+}
+
+.details section button {
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  text-decoration: underline;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+@media (max-width: 800px) {
+  .schema-map {
+    grid-template: auto auto minmax(0, 3fr) minmax(0, 2fr) / minmax(0, 1fr);
+  }
+}

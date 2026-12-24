@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="509" height="186" viewBox="0 0 509 186">
+<style>path{fill:none;stroke:#9198a1;marker-end:url(#tip)}rect{fill:#1c2b45;stroke:#9198a1}text{fill:#f0f6fc;font:14px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;text-anchor:middle}</style>
+<marker id="tip" viewBox="0 0 8 8" refX="8" refY="4" markerWidth="8" markerHeight="8" orient="auto"><polygon points="0,0 8,4 0,8" fill="#9198a1"/></marker>
+<rect width="509" height="186" style="fill:#0d1117;stroke:none"/>
+<path d="M92.9 109H92.9C116.9 109 116.9 96 140.9 96"/>
+<path d="M92.9 109H92.9C116.9 109 116.9 149 140.9 149H221.8C245.8 149 245.8 149 269.8 149"/>
+<path d="M92.9 109H92.9C116.9 109 116.9 41 140.9 41H221.8C245.8 41 245.8 27 269.8 27"/>
+<path d="M221.8 96H221.8C245.8 96 245.8 107 269.8 107"/>
+<path d="M221.8 96H221.8C245.8 96 245.8 77 269.8 77H359.4C383.4 77 383.4 93 407.4 93"/>
+<path d="M359.4 107H359.4C383.4 107 383.4 31 407.4 31"/>
+<path d="M359.4 149H359.4C383.4 149 383.4 93 407.4 93"/>
+<path d="M359.4 149H359.4C383.4 149 383.4 159 407.4 159"/>
+<path d="M359.4 27H359.4C383.4 27 383.4 31 407.4 31"/>
+<path d="M92.9 27H92.9C116.9 27 116.9 96 140.9 96"/>
+<path d="M92.9 27H92.9C116.9 27 116.9 21 140.9 21H221.8C245.8 21 245.8 27 269.8 27"/>
+<rect x="12" y="94" width="80.9" height="30" rx="6"/><text x="52.5" y="114">admin</text>
+<rect x="140.9" y="81" width="80.9" height="30" rx="6"/><text x="181.4" y="101">booking</text>
+<rect x="269.8" y="92" width="89.6" height="30" rx="6"/><text x="314.6" y="112">calendar</text>
+<rect x="407.4" y="78" width="89.6" height="30" rx="6"/><text x="452.2" y="98">database</text>
+<rect x="407.4" y="16" width="89.6" height="30" rx="6"/><text x="452.2" y="36">dates</text>
+<rect x="269.8" y="134" width="89.6" height="30" rx="6"/><text x="314.6" y="154">invoices</text>
+<rect x="407.4" y="144" width="89.6" height="30" rx="6"/><text x="452.2" y="164">mail</text>
+<rect x="269.8" y="12" width="89.6" height="30" rx="6"/><text x="314.6" y="32">ui</text>
+<rect x="12" y="12" width="80.9" height="30" rx="6"/><text x="52.5" y="32">website</text>
+</svg>

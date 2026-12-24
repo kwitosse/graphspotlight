@@ -125,9 +125,12 @@ async function check(baseline) {
     )
   const svg = () =>
     new DOMParser().parseFromString(renderer.exportSvg().svg, 'image/svg+xml')
-  const edgeWidth = (color) => {
-    const path = svg().querySelector('path[stroke="' + color + '"]')
-    return path === null ? null : Number(path.getAttribute('stroke-width'))
+  // The glow below an active edge is a wider path of the same color.
+  const edgeWidth = (color, at = 0) => {
+    const path = svg().querySelectorAll(
+      'path[fill="none"][stroke="' + color + '"]:not([opacity="0.24"])'
+    )[at]
+    return path ? Number(path.getAttribute('stroke-width')) : null
   }
   const renderedZooms = []
   for (const zoom of [0.5, 1, 2]) {
@@ -137,12 +140,12 @@ async function check(baseline) {
     // The startup palette supplies only the selected edge color.
     expected(
       widths.get('#7c2d12'),
-      { width: 3, backing: 3 * devicePixelRatio },
+      { width: 2.5, backing: 2.5 * devicePixelRatio },
       'Canvas CSS width'
     )
-    expected(edgeWidth('#7c2d12'), 3, 'inherited SVG CSS width')
-    expected(edgeWidth('#0284c7'), 2, 'default hover width')
-    expected(edgeWidth('#0f766e'), 4, 'default highlight width')
+    expected(edgeWidth('#7c2d12'), 2.5, 'inherited SVG CSS width')
+    expected(edgeWidth('#1d3fc4'), 2, 'default hover width')
+    expected(edgeWidth('#1d3fc4', 1), 2.25, 'default highlight width')
     renderedZooms.push(zoom)
   }
   expected(
@@ -178,8 +181,8 @@ async function check(baseline) {
     setPalette('replace')
     await waitForPaint()
     expected(edgeWidth('#b91c1c'), 5, 'replace keeps explicit stroke')
-    expected(edgeWidth('#0284c7'), null, 'replace omits default hover')
-    expected(edgeWidth('#0f766e'), null, 'replace omits default highlight')
+    expected(edgeWidth('#1d3fc4'), null, 'replace omits default hover')
+    expected(edgeWidth('#1d3fc4', 1), null, 'replace omits default highlight')
     const beforeInvalid = renderer.exportSvg().svg
     let invalidRejected = false
     try {
@@ -232,8 +235,8 @@ async function check(baseline) {
     )
     setPalette('reset')
     await waitForPaint()
-    expected(edgeWidth('#7c2d12'), 3, 'reset restores constructor palette')
-    expected(edgeWidth('#0284c7'), 2, 'reset restores default hover')
+    expected(edgeWidth('#7c2d12'), 2.5, 'reset restores constructor palette')
+    expected(edgeWidth('#1d3fc4'), 2, 'reset restores default hover')
     expected(
       engine.getInteractionState() === interaction,
       true,

@@ -17,6 +17,8 @@ import {
   createCanvasIconVisual,
   createCanvasImageCache,
   createCanvasImageVisual,
+  GRAPHORA_DARK_THEME,
+  GRAPHORA_LIGHT_THEME,
   GRAPHORA_STYLE_ATTRIBUTE,
   type RenderThemeInput
 } from '@graphspotlight/renderer'
@@ -123,9 +125,9 @@ const palettes: Record<'light' | 'dark', MinimapPalette> = {
     viewportStroke: '#7dd3fc'
   }
 }
-const graphTheme: RenderThemeInput = {
-  backgroundColor: 'transparent',
-  label: { fill: 'CanvasText' }
+const graphThemes: Record<'light' | 'dark', RenderThemeInput> = {
+  light: { ...GRAPHORA_LIGHT_THEME, backgroundColor: 'transparent' },
+  dark: { ...GRAPHORA_DARK_THEME, backgroundColor: 'transparent' }
 }
 const groups = [{ id: 'frontend', label: 'Frontend', nodeIds: ['web', 'docs'] }]
 const renderer = new CanvasGraphRenderer<Service>()
@@ -272,7 +274,7 @@ function App() {
             role="group"
             ariaLabel="Service dependencies"
             graph={graph}
-            theme={graphTheme}
+            theme={graphThemes[theme]}
             rendererFactory={rendererFactory}
             onReady={(api: GraphRef<Service>) => setEngine(api.getEngine())}
             onNodeDragEnd={({ nodeId }) => setDragged(String(nodeId))}

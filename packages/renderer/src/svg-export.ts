@@ -23,12 +23,14 @@ import {
 } from './edge-crossings.js'
 import {
   resolveEdgeDash,
-  resolveEdgeMarkerGeometries
+  resolveEdgeMarkerGeometries,
+  strokedEdgeGeometry
 } from './edge-decorations.js'
 import type { CanvasLayerOrder, CanvasLayerRuntime } from './layers.js'
 import type { LabelPlacementReport } from './label-placement.js'
 import { resolveLabelHaloWidth } from './label-rendering.js'
 import { inViewport, type ScreenBounds } from './spatial-scene.js'
+import { HALO_OPACITY } from './item-painter.js'
 import { traceNodeShape } from './node-shapes.js'
 import { createViewport, worldToScreen, type ScreenPoint } from './viewport.js'
 import {
@@ -290,13 +292,28 @@ export function paintSvgSnapshot<N, E>(input: {
     const dots = flowDots.get(edge.key) ?? []
     const separate = crossing !== undefined || dots.length > 0
     if (crossing) traceEdgeCrossingDisplay(path, crossing)
-    else traceEdgePath(path, geometry)
+    else
+      traceEdgePath(
+        path,
+        strokedEdgeGeometry(geometry, markers, edge.style.strokeWidth)
+      )
     writer.append(
       separate
         ? `<g opacity="1" stroke-linecap="round"><g opacity="${num(edge.style.opacity)}">`
         : `<g opacity="${num(edge.style.opacity)}" stroke-linecap="round">`,
       separate ? 2 : 1
     )
+    if (edge.style.strokeWidth > 0 && edge.style.haloWidth! > 0)
+      writer.primitives([
+        {
+          type: 'path',
+          commands: path.commands,
+          fill: 'none',
+          stroke,
+          strokeWidth: edge.style.strokeWidth + 2 * edge.style.haloWidth!,
+          opacity: HALO_OPACITY
+        }
+      ])
     if (edge.style.strokeWidth > 0)
       writer.primitives([
         {
@@ -413,6 +430,17 @@ export function paintSvgSnapshot<N, E>(input: {
         strokeWidth: input.nativeNodes[index].style.strokeWidth,
         opacity: Math.min(1, node.style.opacity)
       } as const
+      if (node.style.haloWidth! > 0)
+        writer.primitives([
+          {
+            ...base,
+            fill: 'none',
+            strokeWidth:
+              Math.max(0, base.strokeWidth) + 2 * node.style.haloWidth!,
+            strokeLineJoin: 'round',
+            opacity: Math.min(1, node.style.opacity) * HALO_OPACITY
+          }
+        ])
       if (managedVector && node.style.opacity < 1 && base.strokeWidth > 0) {
         writer.primitives([
           { ...base, stroke: 'none' },

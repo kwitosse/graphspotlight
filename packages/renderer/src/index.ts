@@ -98,6 +98,7 @@ export {
   GRAPHORA_STYLE_ATTRIBUTE,
   mergeInteractionRenderState,
   resolveEdgeStyle,
+  renderColorScheme,
   resolveInteractionStyles,
   resolveLabelStyle,
   resolveNodeStyle,
@@ -156,6 +157,7 @@ export type {
   InteractionStyleMode,
   LabelStyleInput,
   NodeStyleInput,
+  RenderColorScheme,
   RenderThemeInput,
   ResolveEdgeStyleInput,
   ResolveLabelStyleInput,
@@ -212,6 +214,8 @@ export {
   isBuiltInNodeShape,
   isBuiltInEdgeShape
 } from './node-shapes.js'
+export { strokedEdgeGeometry, trimsEdgeStroke } from './edge-decorations.js'
+export { HALO_OPACITY } from './item-painter.js'
 export { GRAPHORA_LIGHT_THEME, GRAPHORA_DARK_THEME } from './themes.js'
 
 export { freezeRenderSnapshot } from './immutable-snapshot.js'

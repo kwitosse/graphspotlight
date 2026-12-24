@@ -19,6 +19,7 @@ import {
 import { isBuiltInNodeShape, isBuiltInEdgeShape } from './node-shapes.js'
 import { normalizeLabelInsets } from './label-layout.js'
 
+import { parseOpaqueColor } from './opaque-color.js'
 import { normalizeStrokeDash, normalizeEdgeMarker } from './edge-decorations.js'
 
 /**
@@ -48,6 +49,8 @@ export interface RenderThemeInput {
   readonly node?: NodeStyleInput
   readonly edge?: EdgeStyleInput
   readonly label?: LabelStyleInput
+  /** Labels on edges. Fields you omit follow `label`, then the defaults. */
+  readonly edgeLabel?: LabelStyleInput
 }
 
 export interface InteractionItemStyleInput {
@@ -124,7 +127,10 @@ export interface ResolveLabelStyleInput {
 }
 
 // Identity is only a proof for label records constructed and frozen here.
-const ownedLabelStyles = new WeakSet<object>([DEFAULT_RENDER_THEME.label])
+const ownedLabelStyles = new WeakSet<object>([
+  DEFAULT_RENDER_THEME.label,
+  DEFAULT_RENDER_THEME.edgeLabel!
+])
 const labelStyleMerges = new WeakMap<
   ResolvedLabelStyle,
   WeakMap<LabelStyleInput, ResolvedLabelStyle>
@@ -145,34 +151,140 @@ function rememberLabelTokens<T extends LabelStyleInput>(tokens: T): T {
   return tokens
 }
 
-const DEFAULT_INTERACTION_STYLES: ResolvedInteractionStyleSet = deepFreeze({
-  dimmed: {
-    node: { opacity: 0.2 },
-    edge: { opacity: 0.12 },
-    label: rememberLabelTokens({ fill: '#8a8a82' })
-  },
-  highlight: {
-    node: { stroke: '#0f766e', strokeWidth: 4, opacity: 1 },
-    edge: { stroke: '#0f766e', strokeWidth: 4, opacity: 1 },
-    label: rememberLabelTokens({ fill: '#134e4a', fontWeight: '700' })
-  },
-  hover: {
-    node: { stroke: '#0284c7', strokeWidth: 2.5 },
-    edge: { stroke: '#0284c7', strokeWidth: 2 }
-  },
-  focus: {
-    node: { stroke: '#ad680e', strokeWidth: 4 },
-    edge: { stroke: '#ad680e', strokeWidth: 4 },
-    label: rememberLabelTokens({ fontWeight: '700' })
-  },
-  selection: {
-    node: { stroke: '#7c3aed', strokeWidth: 3 },
-    edge: { stroke: '#7c3aed', strokeWidth: 3 }
-  },
-  drag: {
-    node: { opacity: 0.82, stroke: '#ea580c', strokeWidth: 3 }
+/**
+ * Overlays whose stroke width is a built-in default. It is a minimum there, so
+ * that a line which is wide because of its data does not shrink when active.
+ */
+const minimumWidthOverlays = new WeakSet<object>()
+
+function withMinimumWidth<T extends object | undefined>(overlay: T): T {
+  if (overlay !== undefined) minimumWidthOverlays.add(overlay)
+  return overlay
+}
+
+/** The width that an overlay paints on an item with its own width. */
+function overlayWidth(
+  overlay: { readonly strokeWidth?: number } | undefined,
+  own: number,
+  painted: number
+): number {
+  return overlay?.strokeWidth !== undefined && minimumWidthOverlays.has(overlay)
+    ? Math.max(own, painted)
+    : painted
+}
+
+interface InteractionColors {
+  readonly highlight: string
+  readonly focus: string
+  readonly selection: string
+  readonly dimmedLabel: string
+  readonly activeLabel: string
+}
+
+function interactionPalette(
+  colors: InteractionColors
+): ResolvedInteractionStyleSet {
+  const active = (stroke: string, haloWidth: number) => ({
+    node: { stroke, strokeWidth: 3, haloWidth },
+    edge: { stroke, strokeWidth: 2.5, haloWidth: haloWidth - 1 }
+  })
+  const bold = rememberLabelTokens({ fontWeight: '600' })
+  const styles = deepFreeze<ResolvedInteractionStyleSet>({
+    dimmed: {
+      node: { opacity: 0.3 },
+      edge: { opacity: 0.26 },
+      label: rememberLabelTokens({ fill: colors.dimmedLabel })
+    },
+    highlight: {
+      node: { stroke: colors.highlight, strokeWidth: 2, opacity: 1 },
+      edge: { stroke: colors.highlight, strokeWidth: 2.25, opacity: 1 },
+      label: rememberLabelTokens({
+        fill: colors.activeLabel,
+        fontWeight: '600'
+      })
+    },
+    hover: {
+      node: { stroke: colors.highlight, strokeWidth: 2, haloWidth: 5 },
+      edge: { stroke: colors.highlight, strokeWidth: 2, haloWidth: 3 }
+    },
+    // These keep the color of the label, which can lie inside a dark node.
+    focus: { ...active(colors.focus, 6), label: bold },
+    selection: { ...active(colors.selection, 4), label: bold },
+    drag: {
+      node: { stroke: colors.highlight, strokeWidth: 2, haloWidth: 8 }
+    }
+  })
+  for (const { node, edge } of Object.values(styles)) {
+    withMinimumWidth(node)
+    withMinimumWidth(edge)
   }
+  return styles
+}
+
+const DEFAULT_INTERACTION_STYLES = interactionPalette({
+  highlight: '#1d3fc4',
+  focus: '#9a3412',
+  selection: '#6d28d9',
+  dimmedLabel: '#667287',
+  activeLabel: '#0f172a'
 })
+
+let darkInteractionStyles: ResolvedInteractionStyleSet | undefined
+
+export type RenderColorScheme = 'light' | 'dark'
+
+/** Built-in interaction colors that stay readable on the background. */
+function defaultInteractionStyles(
+  scheme: RenderColorScheme
+): ResolvedInteractionStyleSet {
+  if (scheme !== 'dark') return DEFAULT_INTERACTION_STYLES
+  return (darkInteractionStyles ??= interactionPalette({
+    highlight: '#b9c7ff',
+    focus: '#fbbf24',
+    selection: '#d8b4fe',
+    dimmedLabel: '#7a879c',
+    activeLabel: '#ffffff'
+  }))
+}
+
+/**
+ * Whether a theme is light or dark, judged by its background. A see-through
+ * background says nothing, but the label color on it does.
+ */
+export function renderColorScheme(
+  theme: Pick<ResolvedTheme, 'backgroundColor' | 'label'>
+): RenderColorScheme {
+  return backgroundLightness(theme) < 0.45 ? 'dark' : 'light'
+}
+
+function lightness(color: string): number | null {
+  const rgb = parseOpaqueColor(color)
+  return rgb && (rgb[0] * 0.299 + rgb[1] * 0.587 + rgb[2] * 0.114) / 255
+}
+
+function backgroundLightness(
+  theme: Pick<ResolvedTheme, 'backgroundColor' | 'label'>
+): number {
+  return (
+    lightness(theme.backgroundColor) ??
+    ((lightness(theme.label.fill) ?? 0) > 0.6 ? 0 : 1)
+  )
+}
+
+/** Fills closer than this to the background need an outline to be seen. */
+const MIN_FILL_DIFFERENCE = 0.2
+
+/**
+ * The default outline has the color of the background. A node with its own pale
+ * fill would disappear with it, so that node gets the edge color instead.
+ */
+function visibleStroke(fill: string, theme: ResolvedTheme): string {
+  const value = lightness(fill)
+  return value !== null &&
+    Math.abs(value - backgroundLightness(theme)) >= MIN_FILL_DIFFERENCE
+    ? theme.node.stroke
+    : theme.edge.stroke
+}
 
 interface InteractionMembership {
   readonly selectedNodeIds: ReadonlySet<GraphId>
@@ -187,40 +299,50 @@ const interactionMembershipCache = new WeakMap<
 >()
 
 export function resolveRenderTheme(input?: RenderThemeInput): ResolvedTheme {
+  const backgroundColor =
+    typeof input?.backgroundColor === 'string'
+      ? input.backgroundColor
+      : DEFAULT_RENDER_THEME.backgroundColor
   return deepFreeze({
-    backgroundColor:
-      typeof input?.backgroundColor === 'string'
-        ? input.backgroundColor
-        : DEFAULT_RENDER_THEME.backgroundColor,
+    backgroundColor,
     ...(input?.parallelEdges === 'symmetric' ||
     input?.parallelEdges === 'offset'
       ? { parallelEdges: input.parallelEdges }
       : {}),
-    node: mergeNodeStyle(DEFAULT_RENDER_THEME.node, input?.node),
+    node: mergeNodeStyle(
+      { ...DEFAULT_RENDER_THEME.node, stroke: backgroundColor },
+      input?.node
+    ),
     edge: mergeEdgeStyle(DEFAULT_RENDER_THEME.edge, input?.edge),
     label: rememberLabelTokens(
       mergeLabelStyle(DEFAULT_RENDER_THEME.label, input?.label)
+    ),
+    edgeLabel: rememberLabelTokens(
+      mergeLabelStyle(
+        mergeLabelStyle(DEFAULT_RENDER_THEME.edgeLabel!, input?.label),
+        input?.edgeLabel
+      )
     )
   })
 }
 
 export function resolveInteractionStyles(
   input?: InteractionStyleInput,
-  mode: InteractionStyleMode = 'merge'
+  mode: InteractionStyleMode = 'merge',
+  /** Background that the built-in colors have to suit. */
+  scheme: RenderColorScheme = 'light'
 ): ResolvedInteractionStyleSet {
   if (mode !== 'merge' && mode !== 'replace')
     throw new TypeError('Interaction style mode must be merge or replace.')
-  const base = mode === 'merge' ? DEFAULT_INTERACTION_STYLES : undefined
+  const defaults = defaultInteractionStyles(scheme)
+  const base = mode === 'merge' ? defaults : undefined
   return deepFreeze({
     dimmed: mergeInteractionItemStyle(base?.dimmed, input?.dimmed),
     highlight: mergeInteractionItemStyle(base?.highlight, input?.highlight),
     hover: mergeInteractionItemStyle(base?.hover, input?.hover),
     // Without any focus style, keyboard users cannot see where they are.
     focus: mergeInteractionItemStyle(
-      base?.focus ??
-        (input?.focus === undefined
-          ? DEFAULT_INTERACTION_STYLES.focus
-          : undefined),
+      base?.focus ?? (input?.focus === undefined ? defaults.focus : undefined),
       input?.focus
     ),
     selection: mergeInteractionItemStyle(base?.selection, input?.selection),
@@ -264,10 +386,13 @@ export function resolveNodeStyle(
 ): ResolvedNodeStyle {
   const theme = input.theme ?? DEFAULT_RENDER_THEME
   const overlays = nodeInteractionOverlays(input)
+  const attribute: NodeStyleInput | undefined = styleAttributeObject(
+    input.attributes
+  )
   const memo = styleMemoEntry(nodeStyleMemo, [
-    theme.node,
+    theme,
     input.baseStyle,
-    styleAttributeObject(input.attributes),
+    attribute,
     input.style,
     ...overlays
   ])
@@ -276,13 +401,26 @@ export function resolveNodeStyle(
     input.baseStyle === undefined
       ? theme.node
       : mergeNodeStyle(theme.node, input.baseStyle),
-    styleAttributeObject(input.attributes)
+    attribute
   )
   if (input.style !== undefined) style = mergeNodeStyle(style, input.style)
+  if (
+    theme.node.stroke === theme.backgroundColor &&
+    input.baseStyle?.stroke === undefined &&
+    attribute?.stroke === undefined &&
+    input.style?.stroke === undefined
+  )
+    style = { ...style, stroke: visibleStroke(style.fill, theme) }
 
   const shape = style.shape
+  const own = style.strokeWidth
   for (const overlay of overlays) {
-    style = { ...mergeNodeStyle(style, overlay), shape }
+    const next = mergeNodeStyle(style, overlay)
+    style = {
+      ...next,
+      shape,
+      strokeWidth: overlayWidth(overlay, own, next.strokeWidth)
+    }
   }
 
   const resolved = Object.freeze(style)
@@ -313,8 +451,15 @@ export function resolveEdgeStyle(
 
   const shape = style.shape
   const curved = style.curved
+  const own = style.strokeWidth
   for (const overlay of overlays) {
-    style = { ...mergeEdgeStyle(style, overlay), shape, curved }
+    const next = mergeEdgeStyle(style, overlay)
+    style = {
+      ...next,
+      shape,
+      curved,
+      strokeWidth: overlayWidth(overlay, own, next.strokeWidth)
+    }
   }
 
   Object.freeze(style.arrow)
@@ -401,7 +546,10 @@ export function resolveLabelStyle(
   input: ResolveLabelStyleInput
 ): ResolvedLabelStyle {
   const theme = input.theme ?? DEFAULT_RENDER_THEME
-  let style = mergeRenderLabelStyle(theme.label, input.baseStyle)
+  let style = mergeRenderLabelStyle(
+    input.ownerType === 'edge' ? (theme.edgeLabel ?? theme.label) : theme.label,
+    input.baseStyle
+  )
   const attribute = styleAttributeObject(input.attributes)?.label
   style = mergeRenderLabelStyle(
     style,
@@ -423,9 +571,13 @@ function mergeInteractionItemStyle(
   base: InteractionItemStyleInput | undefined,
   input?: InteractionItemStyleInput
 ): InteractionItemStyleInput {
+  const node = mergeOptionalNodeStyle(base?.node, input?.node)
+  const edge = mergeOptionalEdgeStyle(base?.edge, input?.edge)
   return {
-    node: mergeOptionalNodeStyle(base?.node, input?.node),
-    edge: mergeOptionalEdgeStyle(base?.edge, input?.edge),
+    node:
+      input?.node?.strokeWidth === undefined ? withMinimumWidth(node) : node,
+    edge:
+      input?.edge?.strokeWidth === undefined ? withMinimumWidth(edge) : edge,
     label: mergeOptionalLabelStyle(base?.label, input?.label)
   }
 }
@@ -490,6 +642,7 @@ function mergeNodeStyle<TBase extends NodeStyleInput>(
     assignString(result, input, 'stroke')
     assignNumber(result, input, 'strokeWidth')
     assignNumber(result, input, 'radius')
+    assignNumber(result, input, 'haloWidth')
     assignNumber(result, input, 'opacity')
     assignBoolean(result, input, 'visible')
   }
@@ -518,6 +671,7 @@ function mergeEdgeStyle<TBase extends EdgeStyleInput>(
   const arrow: Mutable<NonNullable<EdgeStyleInput['arrow']>> = { ...base.arrow }
   if (input !== undefined) {
     assignString(result, input, 'stroke')
+    assignNumber(result, input, 'haloWidth')
     assignNumber(result, input, 'strokeWidth')
     assignNumber(result, input, 'opacity')
     assignBoolean(result, input, 'visible')
@@ -685,7 +839,13 @@ function focusOverlay<Style extends { readonly strokeWidth?: number }>(
   selection: Style | false | undefined
 ): Style | undefined {
   if (!selection || !focus?.strokeWidth || !selection.strokeWidth) return focus
-  return { ...focus, strokeWidth: focus.strokeWidth + selection.strokeWidth }
+  const both = {
+    ...focus,
+    strokeWidth: focus.strokeWidth + selection.strokeWidth
+  }
+  return minimumWidthOverlays.has(focus) && minimumWidthOverlays.has(selection)
+    ? withMinimumWidth(both)
+    : both
 }
 
 function labelInteractionOverlays(

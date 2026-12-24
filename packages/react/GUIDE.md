@@ -735,26 +735,8 @@ import {
 
 With an engine, call `engine.setTheme(theme)`.
 
-The built-in label color for highlighted nodes suits a light
-background. If you highlight nodes in dark mode, set a brighter one and keep the
-object outside the component:
-
-```tsx
-const darkInteraction = {
-  highlight: { label: { fill: '#99f6e4', fontWeight: '700' } }
-}
-
-function DarkMap() {
-  return (
-    <Graph
-      graph={graph}
-      theme={GRAPHORA_DARK_THEME}
-      interactionStyles={darkInteraction}
-      style={{ height: 400 }}
-    />
-  )
-}
-```
+The built-in colors for hover, focus, selection and highlighting follow the
+theme's background, so they stay readable in dark mode.
 
 The background around the graph belongs to your page. The
 [styling guide](https://graphspotlight.dev/docs/guides/styling.html) lists what a theme can change.

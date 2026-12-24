@@ -34,7 +34,7 @@ import {
   screenToWorld,
   resolveRenderTheme,
   mergeInteractionRenderState,
-  resolveInteractionStyles,
+  renderColorScheme,
   type ScreenPoint,
   type ViewportState,
   type InteractionRenderState,
@@ -70,6 +70,8 @@ import {
   defaultRenderScheduler,
   setStyleRules,
   setTheme,
+  resolveInteractionPalettes,
+  type InteractionStylePalettes,
   refreshStyles,
   updateInteractionStyles,
   updateNodeMeasurements,
@@ -232,7 +234,7 @@ export class GraphEngine<
   readonly store: GraphStore<NodeData, EdgeData>
 
   private readonly state = new EngineState(this)
-  private readonly startupInteractionStyles: ResolvedInteractionStyleSet
+  private readonly startupInteractionStyles: InteractionStylePalettes
   private inputSourceRefresh: {
     readonly previous: GraphSnapshot<NodeData, EdgeData>
     readonly version: number
@@ -268,11 +270,13 @@ export class GraphEngine<
       options.styleRules === undefined ? {} : options.styleRules
     )
     this.state.interaction = mergeInteractionRenderState(options.interaction)
-    this.startupInteractionStyles = resolveInteractionStyles(
+    this.startupInteractionStyles = resolveInteractionPalettes(
       options.interactionStyles,
       options.interactionStyleMode
     )
-    this.state.interactionStyles = this.startupInteractionStyles
+    this.state.interactionPalettes = this.startupInteractionStyles
+    this.state.interactionStyles =
+      this.startupInteractionStyles[renderColorScheme(this.state.theme)]
     this.state.raiseActiveItems = options.raiseActiveItems ?? false
     this.state.renderScheduler =
       options.renderScheduler ?? defaultRenderScheduler
@@ -709,7 +713,7 @@ export class GraphEngine<
     mode: InteractionStyleMode = 'merge'
   ): void {
     updateInteractionStyles(this.state, () =>
-      resolveInteractionStyles(normalizeInteractionStyles(styles), mode)
+      resolveInteractionPalettes(normalizeInteractionStyles(styles), mode)
     )
   }
 

@@ -30,7 +30,8 @@ async function readSvg(link: Locator, strokes: string[]) {
       parserError: doc.querySelector('parsererror') !== null,
       edges: colors.map((stroke) =>
         Array.from(
-          doc.querySelectorAll('path[stroke="' + stroke + '"]'),
+          // The glow of a selected edge is a second, translucent path.
+          doc.querySelectorAll('path[stroke="' + stroke + '"]:not([opacity])'),
           (path) => path.getAttribute('d')
         )
       ),

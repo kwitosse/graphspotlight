@@ -120,7 +120,8 @@ async function main(
       ...preset,
       node: { ...preset.node, radius: 22 },
       edge: { ...preset.edge, arrow: { ...preset.edge.arrow, size: 10 } },
-      label: { ...preset.label, fontSize: 13 }
+      label: { ...preset.label, fontSize: 13 },
+      edgeLabel: { ...preset.edgeLabel, fontSize: 12 }
     },
     // Presets configure base tokens, while overlays keep their own precedence.
     // Bright highlight labels remain readable against the dark background.
