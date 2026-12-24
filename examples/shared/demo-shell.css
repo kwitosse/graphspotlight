@@ -16,8 +16,8 @@
 @import './product.css';
 
 :root {
-  --demo-radius: 10px;
-  --demo-panel-radius: 16px;
+  --demo-radius: var(--product-radius);
+  --demo-panel-radius: var(--product-panel);
   --demo-control-height: 44px;
   --demo-compact-height: 30px;
   --demo-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
@@ -288,7 +288,7 @@ body.demo-shell {
   margin: 0;
   padding: 0 16px;
   border: 1px solid var(--product-control);
-  border-radius: calc(var(--demo-control-height) / 2);
+  border-radius: var(--demo-radius);
   background: var(--product-surface);
   color: var(--product-text);
   cursor: pointer;

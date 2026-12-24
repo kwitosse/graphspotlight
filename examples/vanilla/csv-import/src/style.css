@@ -106,7 +106,7 @@ main :is(section, form, h2, #current-graph-table) {
   border-left: 1px solid var(--product-line);
   padding: 22px;
   background: var(--product-subtle);
-  border-radius: 0 16px 16px 0;
+  border-radius: 0 14px 14px 0;
 }
 #theme-help,
 .current-data p,
@@ -231,13 +231,13 @@ output {
   }
   #graph {
     height: 300px;
-    border-radius: 14px 16px 0 0;
+    border-radius: 14px 14px 0 0;
   }
   .presentation-settings {
     padding: 16px;
     border: 0;
     border-top: 1px solid var(--product-line);
-    border-radius: 0 0 16px 16px;
+    border-radius: 0 0 14px 14px;
   }
   #presentation {
     grid-template-columns: repeat(2, minmax(0, 1fr));

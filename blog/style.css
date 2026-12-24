@@ -538,7 +538,7 @@ body > [role='status'] {
     border-top: 1px solid var(--product-line);
   }
   .blog-entry:nth-child(n + 4) .blog-cover {
-    border-radius: 10px;
+    border-radius: 9px;
   }
   .blog-entry:nth-child(n + 4) h2 {
     margin: 0 0 6px;
@@ -584,7 +584,7 @@ body > [role='status'] {
   .post-end .blog-cover {
     grid-row: 1 / 3;
     align-self: start;
-    border-radius: 10px;
+    border-radius: 9px;
   }
   .post-end .post-meta {
     margin-top: 0;

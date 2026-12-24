@@ -18,7 +18,7 @@
   --warning: light-dark(#d98200, #ffbd62);
   --warning-text: light-dark(#955300, #ffbd62);
   --good-text: light-dark(#0b7350, #5fd3a6);
-  --radius: 10px;
+  --radius: 9px;
   --shadow: none;
   /* The site serves this font. Copied into another app, headings use the
      system font. */
@@ -211,7 +211,7 @@ svg {
   height: 34px;
   padding: 0 10px;
   border: 0;
-  border-radius: 8px;
+  border-radius: 9px;
   font: inherit;
   text-align: left;
   color: inherit;

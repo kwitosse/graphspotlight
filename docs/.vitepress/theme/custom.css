@@ -307,7 +307,7 @@ body {
 }
 .VPSidebar .VPSidebarItem > .item {
   align-items: center;
-  border-radius: 10px;
+  border-radius: 9px;
 }
 .VPSidebar .VPSidebarItem .text {
   padding-block: 5px;
@@ -354,7 +354,7 @@ body {
 .VPSidebar :is(a, [role='button']):focus-visible {
   outline-width: 2px;
   outline-offset: -2px;
-  border-radius: 10px;
+  border-radius: 9px;
 }
 @media (max-width: 959px) {
   .VPSidebar:not(.open) {
@@ -913,7 +913,7 @@ body {
   font-size: 16px !important;
 }
 .VPLocalSearchBox .result {
-  border-radius: 10px !important;
+  border-radius: 9px !important;
 }
 
 /* Two starts */

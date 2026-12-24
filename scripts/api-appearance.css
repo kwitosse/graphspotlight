@@ -369,7 +369,7 @@ body {
   font: 16px var(--reader-font);
 }
 #tsd-search-results > li {
-  border-radius: 10px;
+  border-radius: 9px;
 }
 #tsd-search-results > li:nth-child(even):not(:hover, [aria-selected='true']) {
   background: none;
@@ -382,7 +382,7 @@ body {
 .tsd-navigation a,
 .tsd-page-navigation a,
 .tsd-navigation summary {
-  border-radius: 10px;
+  border-radius: 9px;
   font-size: 15px;
   line-height: 1.45;
   overflow-wrap: anywhere;
