@@ -7,11 +7,19 @@ import {
 
 test.use({
   launchOptions: [
-    async ({ launchOptions }, use) =>
-      use({
-        ...launchOptions,
-        args: [...(launchOptions.args ?? []), '--disable-back-forward-cache']
-      }),
+    async ({ launchOptions, browserName }, use) =>
+      use(
+        // Other browsers refuse to start with an unknown option.
+        browserName === 'chromium'
+          ? {
+              ...launchOptions,
+              args: [
+                ...(launchOptions.args ?? []),
+                '--disable-back-forward-cache'
+              ]
+            }
+          : launchOptions
+      ),
     { scope: 'worker' }
   ]
 })

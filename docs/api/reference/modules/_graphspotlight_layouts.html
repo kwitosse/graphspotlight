@@ -149,7 +149,9 @@ route/label updates are rejected. No minimum-area packing guarantee is made.</p>
 Run <code>pnpm component-packing:diagnostic -- --nodes 2000</code> for a deterministic fixture.</p>
 <p>The hierarchical layout uses Dagre behind a Graphora-owned adapter for directed
 dependency graphs and DAGs. It returns node positions only; edge routing,
-labels, ports, groups, and incremental layout remain separate concerns. The
+labels, ports, groups, and incremental layout remain separate concerns. To keep
+long edges from running behind nodes, add <code>createObstacleRouter()</code> as the
+<code>routing</code> stage of <code>createLayoutPipeline</code>. The
 adapter also produces deterministic, finite positions for cyclic graphs,
 disconnected components, self-loops, and parallel edges, but cyclic edges
 cannot all follow the chosen rank direction.</p>

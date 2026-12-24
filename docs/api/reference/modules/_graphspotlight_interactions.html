@@ -43,7 +43,9 @@ remain; cancellation does not undo graph data. Long press is callback-only;
 movement, another pointer or release disarms it. <code>longPressMs: 0</code> disables it.
 Keyboard focus/highlight and selection stay independent; touch creates no hover.</p>
 <p>Use <code>touchOwnership: 'page'</code> or <code>touch: false</code> to leave browser scrolling/pinch
-untouched (<code>touch-action: auto</code>). Mouse/pen behavior remains configurable.
+untouched (<code>touch-action: auto</code>). With <code>touchOwnership: 'page'</code> a tap still
+clicks and selects, while <code>touch: false</code> ignores every touch. Mouse/pen behavior
+remains configurable.
 When the DOM attachment uses a policy function, call <code>input.syncTouchAction()</code>
 after changing touch ownership and before the next gesture. The browser decides
 touch ownership before dispatching the gesture. The attachment restores its

@@ -568,3 +568,34 @@ test('resizes nodes, edits bends and labels, and adds nodes from the palette', a
   await expect(page.locator('#status')).toContainText('Created')
   expect(errors).toEqual([])
 })
+
+test('resizes at the pointer when the page scales the graph', async ({
+  page
+}) => {
+  await open(page)
+  await enableEditing(page)
+  await page.locator('#mode').focus()
+  await page.evaluate(() =>
+    window.__GRAPHORA_EDITING__!.selectNodes(['server'])
+  )
+  await toolHandle(page, 'resize', 'server')
+  const scale = 0.5
+  await page.locator('#graph').evaluate((host, factor) => {
+    host.style.transformOrigin = '0 0'
+    host.style.transform = `scale(${factor})`
+  }, scale)
+  const canvas = page.locator('#graph canvas').first()
+  const box = (await canvas.boundingBox())!
+  const { point } = await page.evaluate(() =>
+    window
+      .__GRAPHORA_EDITING__!.toolHandles()
+      .find((h) => h.kind === 'resize' && h.id === 'server')!
+  )
+  const corner = { x: box.x + point.x * scale, y: box.y + point.y * scale }
+  await drag(page, corner, { x: corner.x + 10, y: corner.y + 10 })
+  await expect(page.locator('#status')).toHaveText('Resized server.')
+  // 10 px on the page are 20 px in the graph, as in the unscaled test above.
+  expect(
+    await page.evaluate(() => window.__GRAPHORA_EDITING__!.nodeInfo('server'))
+  ).toMatchObject({ attributes: { 'graphora:style': { radius: 50 } } })
+})

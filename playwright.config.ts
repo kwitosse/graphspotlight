@@ -45,7 +45,9 @@ const crossBrowserProjects = (process.env.GRAPHORA_E2E_BROWSERS ?? '')
         : crossBrowserCoreFlows,
     grepInvert: chromiumOnlyChecks,
     use: {
-      ...devices[name === 'firefox' ? 'Desktop Firefox' : 'Desktop Safari']
+      ...devices[name === 'firefox' ? 'Desktop Firefox' : 'Desktop Safari'],
+      // Several checks read Canvas pixels at CSS positions.
+      deviceScaleFactor: 1
     }
   }))
 

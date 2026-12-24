@@ -53,6 +53,8 @@ test('real Canvas wraps CJK/RTL, truncates and retains accessible full text afte
           (element as HTMLCanvasElement).dataset.textDraws ?? '[]'
         ) as Draw[]
     )
+  // Labels can follow a moment after the first frame.
+  await expect.poll(async () => (await draws()).length).toBeGreaterThan(5)
   const initial = await draws()
   expect(initial.length).toBeGreaterThanOrEqual(6)
   expect(initial.length).toBeLessThanOrEqual(9)
