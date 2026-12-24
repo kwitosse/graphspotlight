@@ -205,9 +205,19 @@ Callbacks become Vue events: `ready`, `graph-event`, `viewport-change`,
 `update:collapsed-group-ids`, `update:collapsed-node-ids`,
 `region-change`, `hover-change`, `node-click`, `node-double-click`, `edge-click`, `canvas-click`,
 `node-drag-start`, `node-drag`, `node-drag-end`, `drag-group-reject`,
-`long-press` and `error`. Long-press detection only runs while a `long-press`
+`long-press`, `context-menu` and `error`. Long-press detection only runs while a `long-press`
 listener is attached. Without an `error` listener, synchronous failures throw
 into Vue's error handling.
+
+`node-click` carries `groupId` when the node stands for a closed group.
+
+`context-menu` fires for a right click, a long press and the menu key. Its `type` is
+`node:context-menu`, `edge:context-menu` or `canvas:context-menu`, with `nodeId` or
+`edgeId`. Call `event.nativeEvent.preventDefault()` and show your own menu at
+`event.screenPoint`. `@contextmenu` without the hyphen is still the plain DOM event.
+
+An invalid graph is reported and the last valid one stays. If the first graph is
+invalid, the component starts as soon as valid data arrives.
 
 With a `selection` prop the component is controlled: user input emits
 `update:selection` and the view only changes when the owner commits it.
@@ -229,8 +239,7 @@ A template ref exposes `engine` (reactive), `getEngine`, `getViewport`,
 ## Current limits
 
 `Graph` has no `visuals` prop. Pass a stable `rendererFactory` that returns
-`new CanvasGraphRenderer({ visuals })` instead. The `contextmenu` event is the plain
-DOM event. Call `pick` on the engine to find the node or edge under it.
+`new CanvasGraphRenderer({ visuals })` instead.
 
 There are no Vue counterparts yet for `GraphResultList` or the measured HTML
 node layer. Use the framework-independent presenters from

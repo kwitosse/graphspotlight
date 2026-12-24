@@ -9,6 +9,7 @@ export {
   resolveInteractionOptions,
   type GraphCanvasClickEvent,
   type GraphCenterOptions,
+  type GraphContextMenuEvent,
   type GraphEdgeClickEvent,
   type GraphExpose,
   type GraphHoverTarget,

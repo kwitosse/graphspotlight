@@ -706,6 +706,71 @@ describe('Vue graph recovery and menus', () => {
     await wait()
     expect(positions(mounted)).toEqual([0, 100, 200])
   })
+
+  it('asks for a menu with the item under the pointer or the selected one', async () => {
+    const contextMenu = vi.fn()
+    const native = vi.fn()
+    const mounted = mountGraph({
+      onContextmenu: native,
+      defaultSelection: { selectedNodeIds: ['a'] },
+      itemList: false
+    })
+    await flush()
+    const host = mounted.host()
+    vi.mocked(mounted.renderer.pick).mockImplementation(nodePick)
+    const open = () => {
+      const event = new MouseEvent('contextmenu', {
+        clientX: 20,
+        clientY: 30,
+        button: 2,
+        bubbles: true,
+        cancelable: true
+      })
+      host.dispatchEvent(event)
+      return event
+    }
+    open()
+    expect(host.tabIndex).toBe(-1)
+    mounted.props.value = {
+      ...mounted.props.value,
+      onContextmenu: undefined,
+      onContextMenu: contextMenu
+    }
+    await flush()
+    expect(host.tabIndex).toBe(0)
+    const nativeEvent = open()
+    expect(native).toHaveBeenCalledOnce()
+    expect(contextMenu.mock.calls).toEqual([
+      [
+        expect.objectContaining({
+          type: 'node:context-menu',
+          nodeId: 'a',
+          trigger: 'pointer',
+          screenPoint: { x: 20, y: 30 },
+          nativeEvent
+        })
+      ]
+    ])
+    const key = () =>
+      host.dispatchEvent(new KeyboardEvent('keydown', { key: 'ContextMenu' }))
+    key()
+    expect(contextMenu.mock.lastCall![0]).toMatchObject({
+      type: 'node:context-menu',
+      nodeId: 'a',
+      trigger: 'keyboard'
+    })
+    mounted.api().clearSelection()
+    key()
+    expect(contextMenu.mock.lastCall![0]).toMatchObject({
+      type: 'canvas:context-menu',
+      trigger: 'keyboard'
+    })
+    contextMenu.mockClear()
+    mounted.app.unmount()
+    apps = apps.filter((app) => app !== mounted.app)
+    open()
+    expect(contextMenu).not.toHaveBeenCalled()
+  })
 })
 
 describe('Vue graph composables', () => {

@@ -122,6 +122,36 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
+it('names the closed group in a click', async () => {
+  const onNodeClick = vi.fn()
+  await render({
+    groups: shop,
+    collapsedGroupIds: ['shop'],
+    viewport: { center: { x: 0, y: 0 }, zoom: 1 },
+    onNodeClick
+  })
+  engine().render()
+  const press = (label: string) => {
+    const { position } = engine()
+      .viewSnapshot()
+      .nodes.find((node) => node.label === label)!
+    const init = {
+      clientX: 300 + position!.x,
+      clientY: 200 + position!.y,
+      pointerId: 1,
+      pointerType: 'mouse',
+      isPrimary: true,
+      bubbles: true
+    }
+    const host = container.firstElementChild!
+    host.dispatchEvent(new PointerEvent('pointerdown', init))
+    host.dispatchEvent(new PointerEvent('pointerup', init))
+    return onNodeClick.mock.lastCall![0]
+  }
+  expect(press('Shop').groupId).toBe('shop')
+  expect(press('Web')).not.toHaveProperty('groupId')
+})
+
 describe('controls in the slot of the graph', () => {
   it('zooms, fits and reports the camera', async () => {
     const onViewportChange = vi.fn()
