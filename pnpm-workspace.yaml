@@ -1,6 +1,7 @@
 packages:
   - 'packages/*'
   - 'apps/storybook'
+  - 'mcp'
 
 onlyBuiltDependencies:
   - esbuild

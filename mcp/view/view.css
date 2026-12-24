@@ -1,0 +1,170 @@
+:root {
+  --ink: var(--color-text-primary, light-dark(#1b2540, #e8edf7));
+  --quiet: var(--color-text-secondary, light-dark(#5a6680, #a3aec3));
+  --line: var(--color-border-tertiary, light-dark(#d5dbe7, #313c52));
+  --soft: var(--color-background-secondary, light-dark(#eef2f9, #222c40));
+  color-scheme: light dark;
+}
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+}
+* {
+  box-sizing: border-box;
+}
+[hidden] {
+  display: none !important;
+}
+/* The chat shines through. */
+body {
+  margin: 0;
+  background: transparent;
+  color: var(--ink);
+  font:
+    14px/1.4 system-ui,
+    sans-serif;
+}
+#view {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+h1,
+h2,
+p,
+ul {
+  margin: 0;
+}
+h1 {
+  font-size: 16px;
+  font-weight: 600;
+}
+.status {
+  color: var(--quiet);
+}
+.graph {
+  height: min(
+    clamp(300px, var(--wanted, min(62vw, 460px)), 620px),
+    var(--most, 620px)
+  );
+}
+.graph > .graphspotlight {
+  height: 100% !important;
+}
+
+/* A page of its own, or a place whose height the host decides. */
+:root:is([data-place='page'], [data-place='fullscreen'], [data-fixed='true']) {
+  height: 100%;
+  body,
+  #view {
+    height: 100%;
+  }
+  .graph {
+    flex: 1;
+    height: auto;
+    min-height: 0;
+  }
+  .details {
+    max-height: 40%;
+    overflow: auto;
+  }
+}
+:root[data-place='page'] {
+  background: light-dark(#ffffff, #0b1018);
+  body {
+    padding: 16px;
+  }
+}
+/* Only where the host saves files for the view. */
+:root[data-images='false'] .graphspotlight-bar [aria-label='Save as PNG'] {
+  display: none;
+}
+@media (pointer: coarse) {
+  .graphspotlight-bar button {
+    width: 44px;
+    height: 44px;
+  }
+  /* Two fingers do the same. */
+  .graphspotlight-bar [aria-label^='Zoom'] {
+    display: none;
+  }
+}
+/* Phones: one row of controls, and more room for the graph. */
+@media (max-width: 520px) {
+  .graph {
+    height: min(max(420px, var(--wanted, 0px)), 620px, var(--most, 620px));
+  }
+  .graphspotlight-bar input {
+    flex: 1;
+  }
+  .graphspotlight-bar :is(.graphspotlight-count, [aria-label='Arrange again']) {
+    display: none;
+  }
+}
+
+.details {
+  display: grid;
+  gap: 8px;
+}
+.details-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+}
+.details h2 {
+  font-size: 14px;
+  font-weight: 600;
+}
+.details-group {
+  color: var(--quiet);
+}
+.details-text {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.details-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  list-style: none;
+}
+.details button {
+  min-height: 30px;
+  padding: 3px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.details button:hover {
+  background: var(--soft);
+}
+.details button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 1px;
+}
+.details button span {
+  color: var(--quiet);
+}
+.details .details-ask {
+  margin-left: auto;
+  font-weight: 600;
+}
+@media (pointer: coarse) {
+  .details button {
+    min-height: 44px;
+  }
+}
+
+/* The colors explain themselves. */
+.graphspotlight-legend strong:empty {
+  display: none;
+}

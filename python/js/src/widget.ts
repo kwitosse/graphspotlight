@@ -8,6 +8,7 @@ import {
 import {
   attachGraphInput,
   attachGraphItemList,
+  type GraphListItem,
   createSelectionState,
   selectionToInteractionRenderState,
   type SelectionState
@@ -17,6 +18,13 @@ import {
   createColorStyleScale,
   exportGraphImage
 } from '@graphspotlight/renderer'
+import {
+  boxAttributes,
+  createBoxText,
+  measureBoxes,
+  tint,
+  type Boxes
+} from './boxes'
 import { createToolbar, renderLegend } from './controls'
 import { createLayout, LARGE_NODES } from './layout'
 import type {
@@ -35,6 +43,7 @@ import {
   PALETTE,
   RANGE,
   renderTheme,
+  SURFACE,
   watchMode,
   type Mode
 } from './theme'
@@ -71,13 +80,15 @@ function render({ model, el }: { model: Model; el: HTMLElement }) {
     fit: () => frame(),
     arrange: () => void arrange(true),
     saveImage() {
-      const link = document.createElement('a')
-      link.href = exportGraphImage(renderer, {
+      const { dataUrl } = exportGraphImage(renderer, {
         scope: 'graph',
         scale: 'fit',
         pixelRatio: 2,
         padding: 32
-      }).dataUrl
+      })
+      if (model.save_image) return model.save_image(dataUrl)
+      const link = document.createElement('a')
+      link.href = dataUrl
       link.download = 'graph.png'
       link.click()
     },
@@ -103,11 +114,18 @@ function render({ model, el }: { model: Model; el: HTMLElement }) {
   let run = 0
   let cancelLayout = () => {}
 
+  let boxes = getBoxes(graph, options)
+
+  const boxText = createBoxText(
+    () => boxes,
+    () => renderTheme(mode, false).label!.fill!
+  )
   const renderer = new CanvasGraphRenderer<NodeData, EdgeData>({
-    labels: { minZoom: 0.1, edgeMinZoom: 0.6 }
+    labels: { minZoom: 0.1, edgeMinZoom: 0.6 },
+    visuals: { node: () => (boxes ? boxText : null) }
   })
   const engine = createGraphEngine<NodeData, EdgeData>({
-    graph: toRawGraph(graph, model.get('_positions'), options),
+    graph: toRawGraph(graph, model.get('_positions'), options, boxes),
     renderer
   })
   const updates = createLayoutUpdateController(engine)
@@ -192,7 +210,7 @@ function render({ model, el }: { model: Model; el: HTMLElement }) {
   async function arrange(animate: boolean) {
     cancelLayout()
     const current = ++run
-    const layout = createLayout(graph, options)
+    const layout = createLayout(graph, options, boxes)
     const controller = new AbortController()
     cancelLayout = () => controller.abort()
     if (!animate && graph.nodes.length > LARGE_NODES) {
@@ -244,6 +262,17 @@ function render({ model, el }: { model: Model; el: HTMLElement }) {
       : ranges[mode].map(value)
   }
 
+  function paint(color: string | undefined) {
+    if (!boxes) return { fill: color }
+    // Boxes hold text. Only a tint of the palette is quiet enough for that.
+    const known = color && /^#[0-9a-f]{6}$/i.test(color) ? color : OTHER[mode]
+    return {
+      fill: tint(known, SURFACE[mode], mode === 'dark' ? 0.28 : 0.14),
+      stroke: known,
+      strokeWidth: 1.5
+    }
+  }
+
   function updateLook() {
     mode = options.theme === 'auto' ? detectMode(el) : options.theme
     root.dataset.mode = mode
@@ -262,7 +291,7 @@ function render({ model, el }: { model: Model; el: HTMLElement }) {
           id: 'data',
           appearance: ({ data }) => ({
             node: defined({
-              fill: color(data?.color, nodeColor),
+              ...paint(color(data?.color, nodeColor)),
               radius: hasSizes
                 ? RADIUS.min +
                   // The area grows with the value, because people compare areas.
@@ -292,7 +321,20 @@ function render({ model, el }: { model: Model; el: HTMLElement }) {
         }
       ]
     }
-    engine.setTheme(renderTheme(mode, large))
+    const theme = renderTheme(mode, large)
+    engine.setTheme(
+      boxes
+        ? {
+            ...theme,
+            edge: {
+              ...theme.edge,
+              shape: /[LR]/.test(options.direction[0]!)
+                ? 'curve-horizontal'
+                : 'curve-vertical'
+            }
+          }
+        : theme
+    )
     engine.setInteractionStyles(interactionStyles(mode))
     engine.setStyleRules(rules)
   }
@@ -302,9 +344,12 @@ function render({ model, el }: { model: Model; el: HTMLElement }) {
     const known = new Set(graph.nodes.map(({ id }) => id))
     graph = model.get('_graph')
     options = model.get('_options')
+    boxes = getBoxes(graph, options)
     const placed = engine.snapshot().nodes.length > 0
     // Positions from Python win. Everything else stays where it is.
-    input.updateGraph(toRawGraph(graph, currentPositions(engine), options))
+    input.updateGraph(
+      toRawGraph(graph, currentPositions(engine), options, boxes)
+    )
     updateLook()
     selectionFromModel()
     message.textContent = ''
@@ -372,10 +417,21 @@ function render({ model, el }: { model: Model; el: HTMLElement }) {
       if (phase === 'completed') savePositions()
     }
   })
-  const list = attachGraphItemList(stage, engine, {
-    policy,
-    onSelectionChange: select
-  })
+  const nameOf = (id: unknown) =>
+    graph.nodes.find((node) => node.id === id)?.label || String(id)
+  // Boxes draw the name themselves, so the nodes have no label.
+  const itemLabel = (item: GraphListItem<NodeData, EdgeData>) => {
+    if (item.type === 'node') return nameOf(item.node.id)
+    const { edge } = item
+    const ends = `${nameOf(edge.source)} ${edge.directed ? '→' : '—'} ${nameOf(edge.target)}`
+    return edge.label ? `${edge.label}, ${ends}` : ends
+  }
+  const list = attachGraphItemList(
+    stage,
+    engine,
+    { policy, onSelectionChange: select },
+    { itemLabel }
+  )
   const stopWatching = watchMode(el, updateLook)
   // Notebooks bind arrow keys and single letters to their cells.
   const keepKeys = (event: KeyboardEvent) => event.stopPropagation()
@@ -458,10 +514,14 @@ function currentPositions(engine: {
   )
 }
 
+const getBoxes = (graph: GraphData, options: Options) =>
+  options.boxes && options.layout === 'layers' ? measureBoxes(graph) : undefined
+
 function toRawGraph(
   { nodes, edges }: GraphData,
   positions: Readonly<Record<string, readonly [number, number]>>,
-  { layout, hasSizes }: Options
+  { layout, hasSizes }: Options,
+  boxes: Boxes | undefined
 ): RawGraph<NodeData, EdgeData> {
   // Names compete for space, and the first nodes win. The other layouts use
   // the order of the data.
@@ -471,7 +531,7 @@ function toRawGraph(
       const at = position ?? positions[id]
       return {
         id,
-        label,
+        ...(boxes ? { attributes: boxAttributes(boxes) } : { label }),
         data,
         ...(at ? { position: { x: at[0], y: at[1] } } : {})
       }
