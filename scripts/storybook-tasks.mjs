@@ -17,6 +17,7 @@ const topics = {
     'vanilla-first-graph': 'Your own data',
     'react-first-graph': 'Your own data',
     playground: 'Your own data',
+    'react-templates': 'Templates',
     'vanilla-csv-import': 'Your own data'
   },
   'nodes-edges': {

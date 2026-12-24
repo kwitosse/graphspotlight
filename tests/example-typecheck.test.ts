@@ -143,6 +143,7 @@ it('preserves every original project and admits the additional example projects'
     'examples/react/saved-queries/tsconfig.json',
     'examples/react/knowledge-graph/tsconfig.json',
     'examples/playground/tsconfig.json',
+    'examples/templates/tsconfig.json',
     'examples/vanilla/visual-recipes/tsconfig.json',
     'examples/vanilla/documentation-references/tsconfig.json',
     'examples/vanilla/integration-inspector/tsconfig.json',

@@ -10,6 +10,7 @@
   min-height: 360px;
   color: var(--org-chart-text);
   background: var(--org-chart-background);
+  text-align: start;
 }
 .org-chart[data-theme='dark'] {
   --org-chart-background: #0d1426;
@@ -42,4 +43,9 @@
     color-mix(in srgb, var(--org-chart-border) 50%, transparent);
   font-size: 14px;
   color: var(--org-chart-muted);
+}
+
+/* The focus is shown on a node, not around the whole graph. */
+.org-chart .org-chart-graph {
+  outline: none;
 }

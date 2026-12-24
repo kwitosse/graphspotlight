@@ -36,7 +36,7 @@ export interface OrgChartProps {
 }
 
 // Change the look here.
-const CARD = { width: 188, height: 60 }
+const CARD = { width: 196, height: 60 }
 const GAP = { column: 28, row: 14, level: 52, indent: 28 }
 const FONT = 'system-ui, sans-serif'
 const LOOK = {
@@ -311,10 +311,10 @@ function createLook(mode: 'light' | 'dark', teams: readonly string[]) {
       context.textAlign = 'left'
       context.fillStyle = colors.name
       context.font = `650 14px ${FONT}`
-      context.fillText(shorten(context, person.name, 116), left + 60, -9)
+      context.fillText(shorten(context, person.name, 124), left + 60, -9)
       context.fillStyle = colors.role
       context.font = `12px ${FONT}`
-      context.fillText(shorten(context, person.role, 116), left + 60, 10)
+      context.fillText(shorten(context, person.role, 124), left + 60, 10)
     },
     hitTest: () => true
   }

@@ -2,7 +2,8 @@ import { Suspense, useEffect, useState, useSyncExternalStore } from 'react'
 import { useCopy, useDarkMode } from '../../playground/src/hooks'
 import { templates, type Template } from './templates'
 
-const INSTALL = 'npm install @graphspotlight/react @graphspotlight/layouts'
+const INSTALL =
+  'npm install @graphspotlight/react @graphspotlight/layouts @graphspotlight/renderer'
 
 /** The selected template is part of the address, so links lead to it. */
 function useTemplate(): Template {

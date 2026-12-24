@@ -1,0 +1,75 @@
+import { expect, test, type Page } from '@playwright/test'
+import {
+  clipboardPermissions,
+  readClipboard,
+  recordClipboardWrites
+} from './support/clipboard.js'
+
+const stage = (page: Page) => page.locator('.stage')
+const open = async (page: Page, id: string) => {
+  await page.goto(`/templates/#${id}`)
+  await expect(stage(page).locator('canvas').first()).toBeVisible()
+}
+
+// One selection per template with the sentence that must follow.
+const selections = [
+  ['org-chart', 'Elif Kaya', 'Ines Moreau › Luis Ortega › Sara Lindqvist'],
+  ['family-tree', 'Elin Boadu', '6 ancestors and 2 descendants'],
+  ['network-plan', 'Data switch', 'If Data switch fails, 3 devices lose'],
+  ['fraud-detection', 'Vera Moss', 'Mill Lane'],
+  ['company-ownership', 'Lena Vogt', '100 % × 60 % × 55 % + 8 %'],
+  ['database-schema', 'orders', 'orders points to customers and addresses']
+] as const
+
+for (const [id, name, answer] of selections)
+  test(`${id} explains a selection made with the keyboard`, async ({
+    page
+  }) => {
+    const errors: string[] = []
+    page.on('pageerror', (error) => errors.push(error.message))
+    await open(page, id)
+    const item = stage(page)
+      .getByRole('option', { name: new RegExp(`^${name}\\b`) })
+      .first()
+    await item.focus()
+    await page.keyboard.press('Enter')
+    await expect(stage(page).getByText(answer)).toBeVisible()
+    expect(errors).toEqual([])
+  })
+
+test('a search opens closed teams on a phone', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await open(page, 'org-chart')
+  await expect(
+    stage(page).getByRole('button', { name: 'Tariq Aziz' })
+  ).toHaveAttribute('aria-expanded', 'false')
+  await stage(page).getByLabel('Find a person').fill('Ravi Menon')
+  await expect(
+    stage(page).getByText('Ines Moreau › Tariq Aziz › Mei Tanaka › Ravi Menon')
+  ).toBeVisible()
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth)
+  ).toBeLessThanOrEqual(390)
+})
+
+test('the page and the shadcn file give the same code', async ({
+  page,
+  context,
+  browserName
+}) => {
+  await context.grantPermissions(clipboardPermissions(browserName))
+  await recordClipboardWrites(page)
+  await open(page, 'network-plan')
+  await page.getByRole('button', { name: 'Copy network-plan.tsx' }).click()
+  const response = await page.request.get('/templates/r/network-plan.json')
+  const { files } = (await response.json()) as {
+    files: { target: string; content: string }[]
+  }
+  expect(files.map(({ target }) => target)).toEqual([
+    'components/network-plan/network-plan.tsx',
+    'components/network-plan/network-plan.css',
+    'components/network-plan/network-plan-data.ts'
+  ])
+  expect(await readClipboard(page, browserName)).toBe(files[0]!.content)
+  await expect(page.getByText('/templates/r/network-plan.json')).toBeVisible()
+})

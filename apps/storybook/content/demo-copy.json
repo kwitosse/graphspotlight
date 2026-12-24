@@ -227,6 +227,10 @@
     "prompt": "Add the line “Cart -> Coupons” and watch the new node appear.",
     "aliases": "playground own data paste CSV spreadsheet edge list JSON Mermaid flowchart org chart share link code generator"
   },
+  "react-templates": {
+    "prompt": "Choose a template, select a node, then copy the files below it.",
+    "aliases": "templates copy paste shadcn org chart organigram family tree genealogy network plan topology fraud ring ownership beneficial owner UBO database schema ER diagram"
+  },
   "vanilla-csv-import": {
     "prompt": "Add “dairy,market” as the last line under Edge table, then choose Import graph.",
     "aliases": "Import your own data Import a graph from local tables Own-data Playground"

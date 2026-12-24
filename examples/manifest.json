@@ -2021,6 +2021,41 @@
       ]
     },
     {
+      "id": "react-templates",
+      "title": "Copy a finished view",
+      "section": "react",
+      "task": "layout-styling",
+      "description": "Take an org chart, family tree, network plan and more into your app and fill it with your data.",
+      "features": [
+        "react-wrapper",
+        "canvas-renderer",
+        "selection",
+        "fit-to-view",
+        "labels",
+        "style-rules"
+      ],
+      "path": "examples/templates",
+      "sourcePath": "examples/templates/org-chart/org-chart.tsx",
+      "previewPath": "../templates/index.html",
+      "buildScript": "examples:build:templates",
+      "qa": {
+        "canvas": true,
+        "interaction": true
+      },
+      "guidePath": "/docs/guides/templates.html",
+      "prompt": "Choose a template, select a node, then copy the files below it.",
+      "dataContext": {
+        "kind": "sample",
+        "description": "Invented people, companies, devices, accounts and tables."
+      },
+      "apiLinks": [
+        {
+          "label": "React Graph",
+          "path": "/docs/api/reference/modules/_graphspotlight_react.html"
+        }
+      ]
+    },
+    {
       "id": "vanilla-csv-import",
       "title": "Import CSV tables",
       "section": "vanilla",
