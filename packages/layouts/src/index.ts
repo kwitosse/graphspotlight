@@ -43,6 +43,8 @@ export type {
   SimulationSession,
   SimulationSource
 } from './simulation.js'
+export { createLayoutAbortError, isLayoutAbortError } from './abort-error.js'
+export type { LayoutAbortError, LayoutAbortReason } from './abort-error.js'
 export { createInitialLayout } from './initial.js'
 export { TreeLayout, createTreeLayout } from './tree.js'
 export type {

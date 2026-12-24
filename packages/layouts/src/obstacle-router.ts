@@ -1,4 +1,8 @@
 import type { GraphId, Point } from '@graphspotlight/core'
+import {
+  createLayoutAbortError,
+  type LayoutAbortReason
+} from './abort-error.js'
 import { freezeLayoutGeometrySnapshot } from './geometry.js'
 import { resolveMeasuredNodes } from './no-overlap.js'
 import {
@@ -70,7 +74,7 @@ export class ObstacleRouter<
     labelPlacements: false
   })
   readonly options: ResolvedObstacleRouterOptions
-  private generation = 0
+  private activeRun?: { stopped?: LayoutAbortReason }
   private disposed = false
   private cache = new Map<string, CachedRoute>()
   private groups = new Map<string, readonly string[]>()
@@ -84,14 +88,19 @@ export class ObstacleRouter<
     return this.diagnostics
   }
   cancel(): void {
-    this.generation++
+    this.stop('cancelled')
   }
   dispose(): void {
-    this.cancel()
+    this.stop('destroyed')
     this.disposed = true
     this.cache.clear()
     this.groups.clear()
     this.diagnostics = null
+  }
+
+  private stop(reason: LayoutAbortReason): void {
+    if (this.activeRun) this.activeRun.stopped = reason
+    this.activeRun = undefined
   }
 
   async run(
@@ -99,14 +108,15 @@ export class ObstacleRouter<
     context?: ObstacleRoutingContext
   ): Promise<LayoutResult> {
     if (this.disposed) throw new Error('ObstacleRouter has been disposed.')
-    const generation = ++this.generation
+    this.stop('superseded')
+    const run: { stopped?: LayoutAbortReason } = (this.activeRun = {})
     const signal = context?.signal
     const check = () => {
-      if (generation !== this.generation || signal?.aborted || this.disposed) {
-        const error = new Error('Obstacle routing was cancelled or superseded.')
-        error.name = 'AbortError'
-        throw error
-      }
+      if (run.stopped || signal?.aborted)
+        throw createLayoutAbortError(
+          'Obstacle routing was cancelled or superseded.',
+          run.stopped ?? 'cancelled'
+        )
     }
     check()
     if (context?.output?.edgeRoutes === 'ignore')

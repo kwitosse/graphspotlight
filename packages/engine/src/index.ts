@@ -275,4 +275,9 @@ export {
   type GraphEngineResizeObserverFactory,
   type GraphEngineOptions
 } from './engine-options.js'
+export { isLayoutAbortError } from '@graphspotlight/layouts/runtime'
+export type {
+  LayoutAbortError,
+  LayoutAbortReason
+} from '@graphspotlight/layouts'
 export { GraphEngine, createGraphEngine } from './graph-engine.js'

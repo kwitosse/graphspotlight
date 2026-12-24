@@ -11,7 +11,10 @@ import type {
   LayoutGeometrySnapshot,
   LayoutResult
 } from '@graphspotlight/layouts'
-import { freezeLayoutGeometrySnapshot } from '@graphspotlight/layouts/runtime'
+import {
+  createLayoutAbortError,
+  freezeLayoutGeometrySnapshot
+} from '@graphspotlight/layouts/runtime'
 import { assertActive } from './engine-lifecycle-events.js'
 import {
   getEvaluatedStyles,
@@ -180,13 +183,19 @@ export function applyLayoutResult<NodeData, EdgeData>(
       ? runtime.positionOwnerSequence
       : ++runtime.positionOwnerSequence
   if (ownLayout && (ownLayout.terminal || ownLayout.positionOwner !== owner))
-    throw new Error('Layout publication lost position ownership.')
+    throw createLayoutAbortError(
+      'Layout publication lost position ownership.',
+      'superseded'
+    )
   if (!ownSimulationCommit) runtime.simulation?.cancel('layout-applied')
   if (animation === undefined) runtime.animation?.cancel()
   else if (!animation.current()) return null
   assertActive(runtime)
   if (owner !== runtime.positionOwnerSequence)
-    throw new Error('Layout application was superseded reentrantly.')
+    throw createLayoutAbortError(
+      'Layout application was superseded reentrantly.',
+      'superseded'
+    )
   const snapshotBefore = runtime.engine.viewSnapshot()
   const geometryBefore = runtime.layoutGeometry
   const geometryGeneration = runtime.layoutGeometryGeneration
@@ -244,7 +253,10 @@ export function applyLayoutResult<NodeData, EdgeData>(
         runtime.simulationCommit.entered = sourcePositions.length > 0
       }
       if (owner !== runtime.positionOwnerSequence || ownLayout?.terminal)
-        throw new Error('Layout publication was superseded before commit.')
+        throw createLayoutAbortError(
+          'Layout publication was superseded before commit.',
+          'superseded'
+        )
       if (ownLayout) ownLayout.commitEntered = true
       appliedVersion =
         runtime.engine.store.updateNodePositions(sourcePositions).version

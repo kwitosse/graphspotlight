@@ -26,6 +26,7 @@ import type {
   LayoutOutputRequest,
   LayoutCapabilities
 } from '@graphspotlight/layouts'
+import { createLayoutAbortError } from '@graphspotlight/layouts/runtime'
 import {
   validateLayoutResultForView,
   validateResultProvenance,
@@ -190,14 +191,28 @@ export async function executeLayout<NodeData, EdgeData>(
   const cancellation = runtime.positionWorkCancellation
   if (runtime.lifecycleEvents.dispatching) {
     await Promise.resolve()
+    if (runtime.destroyed)
+      throw createLayoutAbortError(
+        'GraphEngine has been destroyed.',
+        'destroyed'
+      )
   }
   assertActive(runtime)
   if (cancellation !== runtime.positionWorkCancellation)
-    throw new Error('Layout run was cancelled before execution.')
+    throw createLayoutAbortError(
+      'Layout run was cancelled before execution.',
+      'cancelled'
+    )
   if (request?.cancelled)
-    throw new Error('Layout run was cancelled before execution.')
+    throw createLayoutAbortError(
+      'Layout run was cancelled before execution.',
+      'cancelled'
+    )
   if (request && request.runId !== runtime.layoutRunSequence)
-    throw new Error('Layout run was superseded before execution.')
+    throw createLayoutAbortError(
+      'Layout run was superseded before execution.',
+      'superseded'
+    )
   if (
     options.expectedPositionRevision !== undefined &&
     options.expectedPositionRevision !== runtime.positionOwnerSequence
@@ -211,7 +226,10 @@ export async function executeLayout<NodeData, EdgeData>(
   runtime.animation?.cancel()
   assertActive(runtime)
   if (owner !== runtime.positionOwnerSequence)
-    throw new Error('Layout start was superseded reentrantly.')
+    throw createLayoutAbortError(
+      'Layout start was superseded reentrantly.',
+      'superseded'
+    )
 
   if (!layout) {
     return null
@@ -221,7 +239,10 @@ export async function executeLayout<NodeData, EdgeData>(
   if (request) {
     cancelLayoutRunsBefore(runtime, runId)
     if (owner !== runtime.positionOwnerSequence)
-      throw new Error('Layout start was superseded reentrantly.')
+      throw createLayoutAbortError(
+        'Layout start was superseded reentrantly.',
+        'superseded'
+      )
   }
   const snapshot = runtime.engine.viewSnapshot()
   const snapshotVersion = snapshot.sourceVersion
@@ -242,11 +263,15 @@ export async function executeLayout<NodeData, EdgeData>(
       before !== runtime.layoutGeometryGeneration ||
       !isCurrentViewIdentity(runtime.viewRuntime.getState(), snapshot.view)
     )
-      throw new Error('Layout measurement was superseded reentrantly.')
+      throw createLayoutAbortError(
+        'Layout measurement was superseded reentrantly.',
+        'superseded'
+      )
     runtime.engine.setLayoutGeometry(measured)
     if (owner !== runtime.positionOwnerSequence)
-      throw new Error(
-        'Layout measurement installation was superseded reentrantly.'
+      throw createLayoutAbortError(
+        'Layout measurement installation was superseded reentrantly.',
+        'superseded'
       )
   }
   if (
@@ -294,7 +319,10 @@ export async function executeLayout<NodeData, EdgeData>(
         }
   )
   if (owner !== runtime.positionOwnerSequence)
-    throw new Error('Layout preparation was superseded reentrantly.')
+    throw createLayoutAbortError(
+      'Layout preparation was superseded reentrantly.',
+      'superseded'
+    )
   const geometryGeneration = runtime.layoutGeometryGeneration
   const run = createActiveLayoutRun(
     runtime,
@@ -606,12 +634,13 @@ export function cancelLayoutRun<NodeData, EdgeData>(
     })
   } finally {
     run.rejectCancellation(
-      new Error(
+      createLayoutAbortError(
         reason === 'superseded'
           ? 'Layout run was superseded by a newer layout run.'
           : reason === 'cancelled'
             ? 'Layout run was cancelled.'
-            : 'GraphEngine has been destroyed.'
+            : 'GraphEngine has been destroyed.',
+        reason
       )
     )
   }
@@ -685,12 +714,13 @@ export function staleLayoutRun<NodeData, EdgeData>(
     })
   } finally {
     run.rejectCancellation(
-      new Error(
+      createLayoutAbortError(
         reason === 'graph-changed'
           ? 'Layout run was superseded by a graph change.'
           : reason === 'view-changed'
             ? 'Layout run was superseded by a graph view change.'
-            : 'Layout run was superseded by a layout geometry change.'
+            : 'Layout run was superseded by a layout geometry change.',
+        reason
       )
     )
   }

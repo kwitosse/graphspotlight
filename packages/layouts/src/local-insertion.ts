@@ -1,4 +1,5 @@
 import type { Point } from '@graphspotlight/core'
+import type { LayoutAbortReason } from './abort-error.js'
 import { freezeLayoutGeometrySnapshot } from './geometry.js'
 import {
   createIncrementalLayout,
@@ -75,11 +76,19 @@ export interface LocalInsertionReport {
   readonly components: readonly LocalInsertionComponentReport[]
 }
 export class LocalInsertionFailure extends Error {
-  constructor(readonly report: LocalInsertionReport) {
+  /** Set when the run was stopped, so `isLayoutAbortError` matches. */
+  readonly reason?: LayoutAbortReason
+  constructor(
+    readonly report: LocalInsertionReport,
+    abortReason?: LayoutAbortReason
+  ) {
     super(
       `Local insertion ${report.status}: ${report.reason ?? 'unspecified'}.`
     )
-    this.name = 'LocalInsertionFailure'
+    if (abortReason) {
+      this.name = 'AbortError'
+      this.reason = abortReason
+    } else this.name = 'LocalInsertionFailure'
   }
 }
 export const DEFAULT_LOCAL_INSERTION_LIMITS = Object.freeze({
@@ -256,6 +265,8 @@ export class LocalInsertionLayout<
   })
   private readonly config: Config
   private generation = 0
+  /** Why the previous run ended early. */
+  private stopReason: LayoutAbortReason = 'cancelled'
   private activeRun: number | null = null
   private disposed = false
   private report = emptyReport()
@@ -269,11 +280,13 @@ export class LocalInsertionLayout<
   }
   cancel(): void {
     this.generation++
+    this.stopReason = 'cancelled'
     this.activeSeed?.cancel()
   }
   dispose(): void {
     if (this.disposed) return
     this.cancel()
+    this.stopReason = 'destroyed'
     this.disposed = true
   }
   async run(
@@ -282,6 +295,7 @@ export class LocalInsertionLayout<
   ): Promise<LayoutResult> {
     if (this.disposed) throw new Error('Local insertion layout is disposed.')
     this.cancel()
+    this.stopReason = 'superseded'
     const generation = this.generation,
       { config } = this,
       limits = config.limits
@@ -309,7 +323,14 @@ export class LocalInsertionLayout<
       reason: string
     ): never => {
       report = { ...report, status, reason }
-      throw new LocalInsertionFailure(publish())
+      throw new LocalInsertionFailure(
+        publish(),
+        status !== 'cancelled'
+          ? undefined
+          : context?.signal?.aborted
+            ? 'cancelled'
+            : this.stopReason
+      )
     }
     const current = () => {
       if (

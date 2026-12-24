@@ -7,6 +7,7 @@ import type {
   ObstacleRoutingDiagnostics
 } from '@graphspotlight/layouts'
 import {
+  createLayoutAbortError,
   freezeLayoutGeometrySnapshot,
   resolveObstacleRouterOptions
 } from '@graphspotlight/layouts/runtime'
@@ -68,11 +69,11 @@ export class LocalArtifactRepair<
   ): Promise<LayoutResult> {
     const generation = ++this.generation
     const check = () => {
-      if (context.signal?.aborted || generation !== this.generation) {
-        const error = new Error('Artifact repair was cancelled or superseded.')
-        error.name = 'AbortError'
-        throw error
-      }
+      if (context.signal?.aborted || generation !== this.generation)
+        throw createLayoutAbortError(
+          'Artifact repair was cancelled or superseded.',
+          generation === this.generation ? 'cancelled' : 'superseded'
+        )
     }
     check()
     if (
