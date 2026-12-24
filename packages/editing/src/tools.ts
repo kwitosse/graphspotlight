@@ -873,13 +873,15 @@ export function createDiagramTools<N = unknown, E = unknown>(
     if (!tools.labels) return
     const picked = engine.pick(at)
     if (picked?.type !== 'node' && picked?.type !== 'edge') return
-    event.preventDefault()
-    event.stopImmediatePropagation()
-    openEditor(
+    const opened = openEditor(
       picked.type,
       picked.type === 'node' ? picked.nodeId : picked.edgeId,
       at
     )
+    // A derived item, such as a collapsed group, has no label to edit.
+    if (!opened) return
+    event.preventDefault()
+    event.stopImmediatePropagation()
   }
 
   let windowTarget: Window | null = null

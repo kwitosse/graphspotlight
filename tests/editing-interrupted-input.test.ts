@@ -242,6 +242,26 @@ describe('inline label editor', () => {
     labelInput(host)!.dispatchEvent(new window.FocusEvent('blur'))
     expect(focus).toHaveBeenCalledOnce()
   })
+
+  it('leaves a double click on a derived node to the viewer', () => {
+    const { window, host, engine } = mount()
+    engine.pick = ((point: ScreenPoint) => ({
+      type: 'node',
+      nodeId: 'cluster',
+      node: { id: 'cluster', key: 'cluster' },
+      screenPoint: point,
+      worldPoint: point
+    })) as never
+    const viewer = vi.fn()
+    host.addEventListener('dblclick', viewer)
+    const event = new window.MouseEvent('dblclick', {
+      bubbles: true,
+      cancelable: true
+    })
+    host.dispatchEvent(event)
+    expect(viewer).toHaveBeenCalledOnce()
+    expect(event.defaultPrevented).toBe(false)
+  })
 })
 
 describe('editors in another document', () => {
