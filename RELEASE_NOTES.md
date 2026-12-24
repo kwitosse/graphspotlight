@@ -63,8 +63,50 @@ workspace builds. See [project status](docs/project-status.md) and
   `NODE_INSTANCE_FLOATS`, `EDGE_VERTEX_FLOATS` and `packForceInput`. They have no
   replacement.
 
+**Changed behavior**
+
+- Graphs with more than 2,000 nodes and no positions get a new first layout. They
+  look different than before. Trees and clusters stay recognizable.
+- Automatic pictures with open groups look different, because group boxes and
+  cards no longer overlap.
+- Long edges in the hierarchical layout bend around nodes. Pass
+  `output: { edgeRoutes: 'ignore' }` to keep them straight.
+- The obstacle router draws different routes, with fewer bends and without edges
+  on top of each other.
+- With measured nodes, the force, circular and grid layouts treat `cellWidth`,
+  `radius`, `linkDistance` and similar options as minimums.
+- New data no longer turns or mirrors an automatically arranged graph.
+- `fitBounds` centers the content in the free area when the padding differs per
+  side.
+- `maxPlacementChecks` defaults to 20,000 instead of 10,000.
+
+**New**
+
+- **Timeline:** `GraphTimeline` in React, Vue and Svelte, `graphspotlight-timeline`
+  in Angular and `attachGraphTimeline` show how a graph changed over time.
+- **Groups and key nodes:** `optimizeModularity`, `estimateBetweenness` and
+  `createAnalysisStyles`, which turns the results into colors and a legend.
+- **Layouts:** `createCirclePackLayout`, `placement: 'subtree'` for the radial
+  layout, `leafPlacement: 'stacked'` for trees, and room for open groups in
+  `createHierarchicalLayout`.
+- **Camera:** `followNewNodes` keeps live data in view, `nodeIds` frames chosen
+  nodes, and viewport callbacks tell whether a person, the app or a layout moved
+  the camera.
+
+**Large graphs**
+
+- Hover, selection, dragging and picking update only what changed.
+- Above 100,000 painted shapes, the WebGL renderer moves the last complete image
+  with the camera and paints the next one in parts. New areas and fine details
+  follow a moment later. Dragging a node and hover are still not fully smooth with
+  100,000 nodes.
+
 **Fixed**
 
+- Labels of edges between the same two nodes no longer cover each other, and
+  label mode `placement` shows far more edge labels.
+- With `graphUpdatePolicy="preserve"`, new nodes no longer cover cards and follow
+  the direction of the picture.
 - In every framework, rejected data that arrives together with new filters no
   longer shows the previous graph without its filters.
 
