@@ -1102,7 +1102,7 @@ interface GraphRenderer<NodeData = unknown, EdgeData = unknown> {
     render(snapshot: RenderSnapshot<NodeData, EdgeData>, frame?: GraphRenderFrame): void;
     exportImage?(options?: GraphImageExportOptions): GraphImageExport;
     exportSvg?(options?: GraphSvgExportOptions): GraphSvgExport;
-    getRenderedFitViewport?(snapshot: RenderSnapshot<NodeData, EdgeData>, options?: FitBoundsOptions, panExtent?: WorldRectangle, withoutLayers?: boolean): ViewportState | undefined;
+    getRenderedFitViewport?(snapshot: RenderSnapshot<NodeData, EdgeData>, options?: RenderedFitOptions, panExtent?: WorldRectangle): ViewportState | undefined;
     getLayerBounds?(snapshot: RenderSnapshot<NodeData, EdgeData>): readonly GraphLayerBounds[];
     pick(point: ScreenPoint, snapshot?: RenderSnapshot<NodeData, EdgeData>): PickResult<NodeData, EdgeData> | null;
     getItemAnchor?(item: GraphItemRef, viewport?: ViewportState): GraphItemAnchor | undefined;
@@ -1699,6 +1699,11 @@ interface RenderViewIdentity {
     readonly version: number;
 }
 
+// RenderedFitOptions
+interface RenderedFitOptions extends FitBoundsOptions {
+    readonly layers?: 'all' | 'none';
+}
+
 // ResolveEdgeStyleInput
 interface ResolveEdgeStyleInput {
     readonly id: GraphId;
@@ -1872,7 +1877,7 @@ class SlimCanvasGraphRenderer<NodeData = unknown, EdgeData = unknown> implements
     resize(size: ViewportSize): void;
     render(snapshot: RenderSnapshot<NodeData, EdgeData>, frame?: GraphRenderFrame): void;
     getLabelPlacements(): LabelPlacementReport | null;
-    getRenderedFitViewport(snapshot: RenderSnapshot<NodeData, EdgeData>, options?: FitBoundsOptions, panExtent?: WorldRectangle, withoutLayers?: boolean): ViewportState | undefined;
+    getRenderedFitViewport(snapshot: RenderSnapshot<NodeData, EdgeData>, options?: RenderedFitOptions, panExtent?: WorldRectangle): ViewportState | undefined;
     getLayerBounds(snapshot: RenderSnapshot<NodeData, EdgeData>): readonly GraphLayerBounds[];
     getItemAnchor(item: GraphItemRef, viewport?: ViewportState): GraphItemAnchor | undefined;
     getItemAnchorResult(item: GraphItemRef, snapshot?: RenderSnapshot<NodeData, EdgeData>, viewport?: ViewportState): GraphItemAnchorResult;
