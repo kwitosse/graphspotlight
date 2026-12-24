@@ -1,4 +1,4 @@
-import type { GraphEdge, GraphId, GraphNode } from '@graphspotlight/core'
+import type { GraphEdge, GraphId, GraphNode, Point } from '@graphspotlight/core'
 import {
   worldToScreen,
   type InteractionRenderState,
@@ -27,6 +27,15 @@ export interface GraphItemListOptions<NodeData = unknown, EdgeData = unknown> {
   readonly instructions?: string
   /** Defaults to the node label, or the edge label with both end nodes. */
   readonly itemLabel?: (item: GraphListItem<NodeData, EdgeData>) => string
+  /**
+   * Announces a node that moved with the keyboard. `offset` is its total
+   * distance in graph units since the list reached it. Positive `x` is right
+   * and positive `y` is down. Defaults to "Orders moved 20 right, 10 up".
+   */
+  readonly movedLabel?: (
+    item: GraphListItem<NodeData, EdgeData>,
+    offset: Point
+  ) => string
 }
 
 /** GraphEngine satisfies this. */
@@ -125,6 +134,7 @@ export function attachGraphItemList<NodeData, EdgeData>(
   let first = 0
   let focused = false
   let timer: ReturnType<typeof setTimeout> | undefined
+  let moved: { readonly key: string; readonly from: Point } | undefined
   let nodesByKey: Map<string, GraphNode<NodeData>> | undefined
 
   function readSnapshot() {
@@ -173,6 +183,17 @@ export function attachGraphItemList<NodeData, EdgeData>(
     const { edge, source, target } = item
     const ends = `${source?.label || edge.source} ${edge.directed ? '→' : '—'} ${target?.label || edge.target}`
     return edge.label ? `${edge.label}, ${ends}` : ends
+  }
+
+  function movedText(item: GraphListItem<NodeData, EdgeData>, offset: Point) {
+    if (texts.movedLabel) return texts.movedLabel(item, offset)
+    const parts = [
+      offset.x && `${Math.abs(offset.x)} ${offset.x > 0 ? 'right' : 'left'}`,
+      offset.y && `${Math.abs(offset.y)} ${offset.y > 0 ? 'down' : 'up'}`
+    ].filter(Boolean)
+    return parts.length > 0
+      ? `${labelOf(item)} moved ${parts.join(', ')}`
+      : `${labelOf(item)} is back where it was`
   }
 
   function helpText(): string {
@@ -314,6 +335,7 @@ export function attachGraphItemList<NodeData, EdgeData>(
   }
 
   function moveTo(index: number) {
+    moved = undefined
     active = Math.max(0, Math.min(index, count() - 1))
     activeKey = keyAt(active)
     showFocus()
@@ -354,13 +376,21 @@ export function attachGraphItemList<NodeData, EdgeData>(
       return
     // About the same distance on screen at every zoom, on whole coordinates.
     const step = Math.max(1, Math.round(MOVE_STEP_PX / host.getViewport().zoom))
-    const x = Math.round(item.node.position.x) + dx * step
-    const y = Math.round(item.node.position.y) + dy * step
+    const from = {
+      x: Math.round(item.node.position.x),
+      y: Math.round(item.node.position.y)
+    }
+    const x = from.x + dx * step
+    const y = from.y + dy * step
+    if (moved?.key !== item.node.key) moved = { key: item.node.key, from }
     if (host.updateNodePosition) host.updateNodePosition(item.node.id, { x, y })
     else host.store.updateNodePosition(item.node.id, { x, y })
     sync()
     showFocus()
-    status.textContent = `${labelOf(item)}: ${x}, ${y}`
+    status.textContent = movedText(item, {
+      x: x - moved.from.x,
+      y: y - moved.from.y
+    })
   }
 
   const onKeyDown = (event: KeyboardEvent) => {

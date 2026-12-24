@@ -11,7 +11,7 @@ import {
   resolveEdgeGeometries,
   type EdgePathGeometry
 } from './edge-geometry.js'
-import { nodeExtent } from './node-shapes.js'
+import { nodeExtent, nodeStrokeReach } from './node-shapes.js'
 import { resolveEdgeMarkerGeometries } from './edge-decorations.js'
 import { interactionMembership } from './styles.js'
 import {
@@ -153,10 +153,7 @@ export function placeLabelsWithGeometry<NodeData, EdgeData>(
       .map((node) => {
         const point = worldToScreen(snapshot.viewport, node.position)
         const size = nodeExtent(node)
-        const stroke =
-          (node.style.strokeWidth *
-            (node.style.shape === 'diamond' ? Math.SQRT2 : 1)) /
-          2
+        const stroke = (node.style.strokeWidth * nodeStrokeReach(node)) / 2
         return [
           node.key,
           {

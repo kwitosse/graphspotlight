@@ -5,6 +5,41 @@ version. Source-checkout manifests use `0.0.0` for
 workspace builds. See [project status](docs/project-status.md) and
 [release policy](docs/releases.md).
 
+## 0.1.0-alpha.3 (in preparation)
+
+Not on npm yet.
+
+**Breaking and changed defaults**
+
+- A graph without positions and without a `layout` looks different: the first
+  layout has fewer folds and crossings and reserves the size of cards and other
+  sized nodes. Saved positions and your own layouts do not change.
+- `itemList={false}` no longer leaves an empty tab stop. If your app handles keys
+  while the graph has the focus, pass `tabIndex={0}` in React or `tabindex="0"`
+  in Vue. In React, a graph with `onContextMenu` stays a tab stop.
+- After a move with Shift and an arrow key, the item list announces the distance
+  instead of coordinates. `movedLabel` translates the text.
+
+**New**
+
+- **Building blocks for React, Vue, Svelte and Angular:** zoom buttons, a minimap
+  and panels for your own content inside the graph. In Angular they are
+  `graphspotlight-controls`, `graphspotlight-minimap` and
+  `graphspotlight-panel`.
+- **Groups and trees:** `groups` draws named, nested boxes that close into one
+  node. `collapsible` opens and closes the branches of a tree and keeps the
+  pressed node in place. Both need the Canvas renderer.
+- **Node shapes:** `ellipse`, `pill`, `triangle`, `pentagon`, `hexagon` and
+  `octagon` on Canvas, WebGL, in SVG exports and in the minimap.
+- **Layout:** `createInitialLayout()` offers the new first layout for your own
+  calls.
+- **Svelte and Angular:** the components accept `fitToViewOnLayout`.
+
+**Fixed**
+
+- The keyboard focus stays visible on selected nodes and edges.
+- The first layout of a large graph no longer blocks the page.
+
 ## 0.1.0-alpha.2
 
 Published on December 23, 2026. All 23 packages carry an npm provenance

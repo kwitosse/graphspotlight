@@ -12,6 +12,7 @@
     { "path": "../engine" },
     { "path": "../renderer" },
     { "path": "../layouts" },
-    { "path": "../interactions" }
+    { "path": "../interactions" },
+    { "path": "../layer-minimap" }
   ]
 }

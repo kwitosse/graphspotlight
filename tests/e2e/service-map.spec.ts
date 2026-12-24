@@ -39,6 +39,20 @@ test('service map shows where failures start and which connection fills up', asy
   expect(errors).toEqual([])
 })
 
+test('service map names its services and connections for screen readers', async ({
+  page
+}) => {
+  await page.goto('/react/service-map/')
+  const list = page.getByRole('listbox', { name: 'Services and connections' })
+  await expect(
+    list.getByRole('option', { name: /^cards\.example, Failing, / })
+  ).toHaveCount(1)
+  await expect(
+    list.getByRole('option', { name: 'payment → cards.example' })
+  ).toHaveCount(1)
+  await expect(list.getByRole('option', { name: /service:/ })).toHaveCount(0)
+})
+
 test('service map opens its menu, replays a trace and reports a bad file', async ({
   page
 }) => {

@@ -201,6 +201,10 @@ export type {
 export {
   BUILT_IN_NODE_SHAPES,
   BUILT_IN_EDGE_SHAPES,
+  NODE_SHAPE_OUTLINES,
+  nodeBoundary as nodeBodyBoundary,
+  nodeExtent as nodeBodyExtent,
+  paintedNodeShape,
   isBuiltInNodeShape,
   isBuiltInEdgeShape
 } from './node-shapes.js'

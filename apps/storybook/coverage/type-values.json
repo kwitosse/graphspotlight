@@ -506,7 +506,13 @@
     ["circle", "Draw a circular node around its position."],
     ["square", "Draw a square body around the node's position."],
     ["diamond", "Draw a diamond-shaped node body."],
-    ["rounded-rect", "Draw a rectangular node body with rounded corners."]
+    ["rounded-rect", "Draw a rectangular node body with rounded corners."],
+    ["ellipse", "Draw an oval that fills the node's own width and height."],
+    ["pill", "Draw a rectangle with fully round ends."],
+    ["triangle", "Draw a triangle that points up."],
+    ["pentagon", "Draw a five-sided node body."],
+    ["hexagon", "Draw a six-sided node body."],
+    ["octagon", "Draw an eight-sided node body."]
   ],
   "@graphspotlight/renderer#CanvasIconKind": [
     ["server", "Draw the built-in server icon."],

@@ -167,9 +167,11 @@ describe('graph item list', () => {
     press('ArrowRight', { shiftKey: true })
     press('ArrowDown', { shiftKey: true })
     expect(engine!.snapshot().nodes[0]!.position).toEqual({ x: 10, y: 10 })
-    expect(surface.querySelector('[aria-live]')!.textContent).toBe(
-      'Gateway: 10, 10'
-    )
+    const status = surface.querySelector('[aria-live]')!
+    expect(status.textContent).toBe('Gateway moved 10 right, 10 down')
+    press('ArrowLeft', { shiftKey: true })
+    press('ArrowUp', { shiftKey: true })
+    expect(status.textContent).toBe('Gateway is back where it was')
     press('End')
     const before = engine!.snapshot().version
     press('ArrowRight', { shiftKey: true })

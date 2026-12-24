@@ -30,6 +30,9 @@ export {
   type GraphExtensionOptions,
   type GraphSelectorOptions
 } from './composables.js'
+export { GraphControls, GraphMinimap, GraphPanel } from './controls.js'
+export type { GraphPanelPosition } from './controls.js'
+export { useGraphView } from './view.js'
 
 export const vuePackageName = '@graphspotlight/vue'
 

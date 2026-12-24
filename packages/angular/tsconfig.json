@@ -24,6 +24,9 @@
     },
     {
       "path": "../interactions"
+    },
+    {
+      "path": "../layer-minimap"
     }
   ],
   "angularCompilerOptions": {
