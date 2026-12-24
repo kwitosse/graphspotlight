@@ -73,6 +73,7 @@ class BeaconTests(unittest.TestCase):
             ("index.html", self.served(self.TAG * 2)),
             ("index.html", self.served(self.TAG.replace(b"cloudflareinsights.com", b"example.com"))),
             ("index.html", self.served(self.TAG.replace(b"></script>", b">alert(1)</script>"))),
+            ("index.html", self.served(self.TAG.replace(b"crossorigin=", b'onload="alert(1)" crossorigin='))),
             ("index.html", self.TAG + self.PAGE),
             ("index.html", self.served(self.TAG).replace(b"Hi", b"Ho")),
             ("robots.txt", self.served(self.TAG)),

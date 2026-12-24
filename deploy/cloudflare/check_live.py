@@ -14,7 +14,8 @@ from site_seo import PAGES, redirects, robots_header
 
 # Cloudflare Web Analytics is on for this zone: the edge adds this one tag before </body>.
 BEACON = re.compile(rb'<script type="module" src="https://static\.cloudflareinsights\.com/beacon\.min\.js/'
-                    rb'[0-9a-z]+"[^<>]*></script>\n?(?=</body>)')
+                    rb'[0-9a-z]+"(?: (?:integrity|data-cf-beacon|crossorigin)(?:="[^"<>]*"|=\'[^\'<>]*\')?)*'
+                    rb'></script>\n?(?=</body>)')
 
 
 def without_beacon(name, body):
