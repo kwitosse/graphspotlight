@@ -1,0 +1,79 @@
+:root {
+  color-scheme: light dark;
+  --line: #dce2ef;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --line: #30405b;
+  }
+}
+
+body {
+  margin: 0;
+  font:
+    14px/1.45 system-ui,
+    sans-serif;
+}
+
+main {
+  display: grid;
+  grid-template: auto auto 1fr / minmax(0, 1fr) 360px;
+  gap: 12px;
+  box-sizing: border-box;
+  height: 100vh;
+  padding: 12px;
+}
+
+h1,
+label {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: 18px;
+}
+
+label {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  align-items: center;
+  font-size: 14px;
+}
+
+/* The graph needs a height. Without one the canvas stays blank. */
+#graph {
+  min-height: 0;
+  border: 1px solid var(--line);
+}
+
+#pairs {
+  position: relative;
+  overflow: auto;
+}
+
+summary {
+  padding: 6px 0;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+details ul {
+  margin: 0 0 12px;
+  padding-left: 18px;
+}
+
+@media (max-width: 700px) {
+  main {
+    display: block;
+    height: auto;
+  }
+
+  #graph {
+    height: 55vh;
+    margin: 12px 0;
+  }
+
+  #pairs {
+    max-height: 40vh;
+  }
+}

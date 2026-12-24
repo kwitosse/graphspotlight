@@ -116,7 +116,7 @@ The browser focus stays on the list, and `aria-activedescendant` says which row 
 
 ## What the built-in list does
 
-In alpha.2, the React, Vue, Svelte and Angular components contain such a list by default. In React, this is a complete example:
+Since alpha.2, the React, Vue, Svelte and Angular components contain such a list by default. In React, this is a complete example:
 
 ```tsx [ServiceMap.tsx]
 import { useState } from 'react'
@@ -204,8 +204,6 @@ Keep it outside the component, as here.
 ## Where it falls short
 
 - **Structure.** The list names items and connections. It does not convey clusters, distance or anything else you see at a glance. A sentence that states the main point helps everyone.
-- **Focus on selected items.** The selection color currently covers the focus ring. A selected node with the focus only gets a bold label, and a selected edge shows no difference.
-- **Moving nodes.** After a move, the live region gives the name and raw coordinates, which say little about the new place.
 - **Large graphs.** The list keeps at most 100 rows in the page and tells assistive technology the full count. In a graph with 5,000 nodes the arrow keys reach all of them, but nobody wants to press a key 3,000 times. Such a graph needs search.
 
 ## Replace it with a visible list
@@ -244,7 +242,7 @@ export function MapWithList({ graph }: Pick<GraphProps, 'graph'>) {
 
 ![A service map beside a search field with the text orders. Below it are one matching node, checked, and three matching connections. The focused connection is orange in the map.](/blog/media/making-a-canvas-graph-work-with-the-keyboard/visible-list.webp 'The visible list after a search, arranged and spaced with a little CSS. Focus and selection are shared with the map.')
 
-Each result is a normal checkbox with its own Tab stop, up to 25 per page. With the hidden list off, the graph itself becomes a single focusable image again. Use `itemList={false}` only when something else gives access to the items.
+Each result is a normal checkbox with its own Tab stop, up to 25 per page. With the hidden list off, the graph itself is no longer a Tab stop. Use `itemList={false}` only when something else gives access to the items.
 
 ## Test it in a minute
 

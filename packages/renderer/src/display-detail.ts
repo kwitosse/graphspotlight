@@ -35,7 +35,11 @@ export interface DisplayDetailDecision {
   }>
 }
 
-/** Validate and copy configuration so later application mutations cannot change it. */
+/**
+ * Validate and copy configuration so later application mutations cannot change it.
+ *
+ * @internal
+ */
 export function normalizeDisplayDetailOptions(
   options: DisplayDetailOptions = {}
 ): Readonly<Required<DisplayDetailOptions>> {

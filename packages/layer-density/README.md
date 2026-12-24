@@ -5,6 +5,8 @@ It bins every visible node into a deterministic world-aligned grid and paints
 the cells as a Canvas underlay below the nodes when zoomed out. Nodes stay
 drawn and pickable; cells expose their member ids for explicit drill-down.
 
+**Stability:** experimental. The API can change in any release.
+
 ```ts
 import { CanvasGraphRenderer, fitBounds } from '@graphspotlight/renderer'
 import { createDensityOverview } from '@graphspotlight/layer-density'

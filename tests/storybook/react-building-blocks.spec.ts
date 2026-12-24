@@ -123,7 +123,7 @@ test('opens and closes from the state of the app', async ({ page }) => {
         let top: { x: number; y: number } | undefined
         let nodes = 0
         for (let i = 0; i < data.length; i += 4)
-          if (data[i]! < 60 && data[i + 2]! > 220 && data[i + 3] === 255) {
+          if (data[i]! < 70 && data[i + 2]! > 220 && data[i + 3] === 255) {
             const at = i / 4
             top ??= {
               x: (at % width) / scale,

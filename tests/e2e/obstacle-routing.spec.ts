@@ -9,7 +9,11 @@ async function point(page: Page) {
   }
 }
 async function expectRoutePaint(page: Page) {
-  const painted = await page.evaluate(() => {
+  // Hover and selection colors fade into each other.
+  await expect.poll(() => routeIsPainted(page)).toBe(true)
+}
+function routeIsPainted(page: Page) {
+  return page.evaluate(() => {
     const point = window.__GRAPHORA_ROUTING__!.point
     const canvas = document.querySelector<HTMLCanvasElement>('#graph canvas')!
     const ratio = canvas.width / canvas.clientWidth
@@ -38,7 +42,6 @@ async function expectRoutePaint(page: Page) {
     }
     return false
   })
-  expect(painted).toBe(true)
 }
 
 test('obstacle routes draw and pick consistently after blocker movement and drag', async ({

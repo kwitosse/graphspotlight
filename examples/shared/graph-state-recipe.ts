@@ -10,6 +10,7 @@ export const exampleInteractionStyles: InteractionStyleInput = {
     label: { fill: '#77776e' }
   },
   highlight: {
+    node: { stroke: '#16877d' },
     edge: { stroke: '#16877d', strokeWidth: 3.5 },
     label: { fill: '#134e4a', backgroundFill: '#e6f5f1', backgroundPadding: 2 }
   }

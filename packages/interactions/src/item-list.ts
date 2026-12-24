@@ -80,7 +80,11 @@ const HIDDEN_STYLE =
 
 let nextListId = 0
 
-/** True when a key press belongs to the graph: its surface or its item list. */
+/**
+ * True when a key press belongs to the graph: its surface or its item list.
+ *
+ * @internal
+ */
 export function isGraphKeyTarget(
   surface: HTMLElement,
   target: EventTarget | null

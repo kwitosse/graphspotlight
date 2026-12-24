@@ -19,7 +19,7 @@ import type {
   GraphMlIssue
 } from './types.js'
 import {
-  GRAPHML_NS,
+  GRAPHML_NAMESPACES,
   XMLNS_NS,
   XML_NS,
   XSI_NS,
@@ -29,8 +29,12 @@ import {
   valueText,
   fail,
   failure,
-  Failure
+  Failure,
+  Notices,
+  isNameToken,
+  nonfinite
 } from './shared.js'
+import { YED_NS, YedGraphics } from './yed.js'
 
 type Frame = {
   name: string
@@ -42,7 +46,15 @@ type Frame = {
   key?: GraphMlKey
   edge?: RawEdge<GraphMlValues>
   hadDefault?: boolean
+  /** The key declares no type, so structured content is not a contradiction. */
+  untyped?: boolean
+  /** Extension content that is counted against the budgets and then dropped. */
+  skipped?: boolean
+  /** Set on the data element while it is read, and kept on its node or edge. */
+  graphics?: YedGraphics
+  visuals?: YedGraphics
 }
+const byDomain = { nodegraphics: 'node', edgegraphics: 'edge' } as const
 /** Namespace-aware SAX subset. No DOM, external resource resolution or parser recovery. */
 export function parseGraphMl(
   text: string,
@@ -63,10 +75,16 @@ export function parseGraphMl(
     const handler = {} as SaxNamespaceHandler
     const nodes: RawNode<GraphMlValues>[] = [],
       edges: RawEdge<GraphMlValues>[] = [],
+      edgeFrames: Frame[] = [],
+      generatedEdgeIds: { ordinal: number; id: string; originalId?: string }[] =
+        [],
+      notices = new Notices(maxIssues),
       keys: GraphMlKey[] = []
     const nodeIds = new Set<string>(),
       edgeIds = new Set<string>(),
       keyById = new Map<string, GraphMlKey>(),
+      untypedKeys = new Set<string>(),
+      extensionKeys = new Map<string, 'node' | 'edge' | undefined>(),
       stack: Frame[] = []
     const defaults: Record<'node' | 'edge' | 'graph', GraphMlKey[]> = {
       node: [],
@@ -77,6 +95,8 @@ export function parseGraphMl(
       textCharacters = 0,
       dataEntries = 0,
       roots = 0,
+      foreign = 0,
+      namespace: string | undefined,
       graphs = 0,
       graphId: string | undefined,
       edgeDefault: 'directed' | 'undirected' = 'directed',
@@ -92,6 +112,35 @@ export function parseGraphMl(
       }
     }
     const current = () => stack.at(-1)!
+    const owner = () => {
+      let found: Frame | undefined
+      for (const frame of stack)
+        if (['node', 'edge', 'graph'].includes(frame.name)) found = frame
+      return found
+    }
+    const skip = (message: string, keyId?: string) =>
+      notices.add('GRAPHML_UNSUPPORTED', message, owner(), keyId)
+    /** IDs that XML tools may refuse are kept. Say so once per document. */
+    const id = (value: string, keyId?: string): string => {
+      identifier(value, opt)
+      if (!isNameToken(value))
+        notices.add(
+          'GRAPHML_ID',
+          'IDs with spaces or symbols are kept, though the GraphML schema only allows name tokens.',
+          keyId === undefined ? { id: value } : undefined,
+          keyId
+        )
+      return value
+    }
+    /** Leaving a value out must not turn it into the key's default. */
+    const dropValue = (key: GraphMlKey) => {
+      if (key.defaultValue !== undefined)
+        fail(
+          'GRAPHML_UNSUPPORTED',
+          'Structured data cannot replace a scalar default.',
+          { ...where(), keyId: key.id }
+        )
+    }
     const materialize = (
       frame: Frame,
       domain: Exclude<GraphMlDomain, 'all'>
@@ -121,11 +170,12 @@ export function parseGraphMl(
       textCharacters += a.value.length
       if (textCharacters > opt.maxTextCharacters)
         fail('GRAPHML_LIMIT', 'Total decoded text limit exceeded.')
-      if (a.uri === XMLNS_NS && ![GRAPHML_NS, XSI_NS, XML_NS].includes(a.value))
-        fail(
-          'GRAPHML_UNSUPPORTED',
-          'Foreign namespace declarations are outside this subset.',
-          where()
+      if (
+        a.uri === XMLNS_NS &&
+        ![...GRAPHML_NAMESPACES, XSI_NS, XML_NS, YED_NS].includes(a.value)
+      )
+        skip(
+          `Content in the namespace ${JSON.stringify(a.value)} is not imported.`
         )
     }
     handler.xmlDecl = (declaration) => {
@@ -154,6 +204,11 @@ export function parseGraphMl(
     const textEvent = (value: string) => {
       countText(value)
       const frame = current()
+      if (foreign) {
+        frame?.graphics?.characters(value)
+        return
+      }
+      if (frame?.skipped) return
       if (frame && (frame.name === 'data' || frame.name === 'default')) {
         frame.textLength += value.length
         if (frame.textLength > opt.maxValueCharacters)
@@ -177,17 +232,57 @@ export function parseGraphMl(
         }))
       }
       for (const attribute of element.attributes) checkAttribute(attribute)
-      if (++elements > opt.maxElements || stack.length >= opt.maxDepth)
+      if (
+        ++elements > opt.maxElements ||
+        stack.length + foreign >= opt.maxDepth
+      )
         fail('GRAPHML_LIMIT', 'Element/depth budget exceeded.', where())
-      if (element.uri !== GRAPHML_NS)
+      const name = element.local,
+        parent = current(),
+        scalarOwner =
+          parent && (parent.name === 'data' || parent.name === 'default')
+      if (!parent && GRAPHML_NAMESPACES.includes(element.uri ?? '')) {
+        namespace = element.uri ?? ''
+        if (!namespace)
+          skip('The file declares no GraphML namespace and is read as GraphML.')
+      }
+      if (
+        foreign ||
+        parent?.skipped ||
+        (parent && (element.uri ?? '') !== namespace) ||
+        (parent && !scalarOwner && name === 'desc')
+      ) {
+        // Skipped content stays inside every budget, but opens no frame.
+        if (parent.graphics)
+          parent.graphics.open(
+            name,
+            new Map(element.attributes.map((a) => [a.local, a.value]))
+          )
+        else if (!foreign && !parent.skipped) {
+          if (scalarOwner && !parent.untyped)
+            fail(
+              'GRAPHML_UNSUPPORTED',
+              'A key with a scalar type cannot hold elements.',
+              where()
+            )
+          if (scalarOwner && parent.name === 'data') dropValue(parent.key!)
+          if (scalarOwner) parent.skipped = true
+          skip(
+            `Skipped <${qualified.name ?? name}> in <${parent.name}>.`,
+            parent.key?.id
+          )
+        } else if (!foreign && parent.name === 'key')
+          skip(`Skipped <${name}> of an extension key.`, parent.keyId)
+        foreign++
+        return
+      }
+      if ((element.uri ?? '') !== namespace)
         fail(
           'GRAPHML_UNSUPPORTED',
           'Element is outside the GraphML namespace.',
           where()
         )
-      const name = element.local,
-        parent = current(),
-        attrs: Record<string, string> = Object.create(null)
+      const attrs: Record<string, string> = Object.create(null)
       const allowed: Record<string, readonly string[]> = {
         graphml: [],
         graph: ['id', 'edgedefault'],
@@ -209,6 +304,8 @@ export function parseGraphMl(
           `Unsupported GraphML element ${name}.`,
           where()
         )
+      const unknown: string[] = []
+      let extension: string | undefined
       for (const a of element.attributes) {
         if (a.uri === XMLNS_NS) continue
         if (
@@ -242,12 +339,15 @@ export function parseGraphMl(
             itemId === undefined ? where() : { itemId }
           )
         }
-        if (a.uri || !allowed[name].includes(a.local))
-          fail(
-            'GRAPHML_UNSUPPORTED',
-            `Unsupported ${name} attribute ${a.name}.`,
-            where()
-          )
+        if (a.uri === XML_NS && a.local === 'space') continue
+        if (name === 'key' && a.name === 'yfiles.type') {
+          extension = a.value
+          continue
+        }
+        if (a.uri || !allowed[name].includes(a.local)) {
+          unknown.push(a.name)
+          continue
+        }
         attrs[a.local] = a.value
       }
       const frame: Frame = {
@@ -256,6 +356,13 @@ export function parseGraphMl(
         text: [],
         textLength: 0
       }
+      for (const attribute of unknown)
+        notices.add(
+          'GRAPHML_UNSUPPORTED',
+          `Skipped attribute ${attribute} on <${name}>.`,
+          name === 'node' || name === 'edge' ? frame : owner(),
+          name === 'key' ? attrs.id : name === 'data' ? attrs.key : undefined
+        )
       const required = (attribute: string) => {
         if (!Object.hasOwn(attrs, attribute))
           fail('GRAPHML_STRUCTURE', `Missing ${name} ${attribute}.`, where())
@@ -275,18 +382,35 @@ export function parseGraphMl(
             'Keys must precede the single graph.',
             where()
           )
-        if (keys.length >= opt.maxKeys)
+        if (keys.length + extensionKeys.size >= opt.maxKeys)
           fail('GRAPHML_LIMIT', 'Key budget exceeded.', where())
-        if (attrs['attr.type'] === undefined)
-          fail(
-            'GRAPHML_UNSUPPORTED',
-            'This subset requires explicitly typed scalar keys.'
-          )
-        const id = identifier(required('id'), opt),
-          domain = (attrs.for ?? 'all') as GraphMlDomain,
-          type = required('attr.type') as GraphMlType
-        if (keyById.has(id))
-          fail('GRAPHML_ID', 'Duplicate key ID.', { ...where(), keyId: id })
+        const keyId = identifier(required('id'), opt),
+          domain = (attrs.for ?? 'all') as GraphMlDomain
+        if (keyById.has(keyId) || extensionKeys.has(keyId))
+          fail('GRAPHML_ID', 'Duplicate key ID.', { ...where(), keyId })
+        const graphics = byDomain[extension as keyof typeof byDomain]
+        if (
+          extension !== undefined ||
+          ['port', 'endpoint', 'hyperedge', 'graphml'].includes(domain)
+        ) {
+          const read = graphics !== undefined && graphics === domain
+          extensionKeys.set(keyId, read ? graphics : undefined)
+          if (!read)
+            skip(
+              `Skipped the definition of a ${extension ?? domain} key.`,
+              keyId
+            )
+          frame.skipped = true
+          frame.keyId = keyId
+          stack.push(frame)
+          return
+        }
+        const untyped = attrs['attr.type'] === undefined,
+          type = (attrs['attr.type'] ?? 'string') as GraphMlType
+        if (untyped) {
+          untypedKeys.add(keyId)
+          skip('The key has no attr.type and is read as string.', keyId)
+        }
         if (
           !['node', 'edge', 'graph', 'all'].includes(domain) ||
           !['string', 'boolean', 'int', 'long', 'float', 'double'].includes(
@@ -299,14 +423,14 @@ export function parseGraphMl(
             where()
           )
         frame.key = {
-          id,
+          id: id(keyId, keyId),
           domain,
           type,
           ...(attrs['attr.name'] === undefined
             ? {}
             : { name: attrs['attr.name'] })
         }
-        keyById.set(id, frame.key)
+        keyById.set(keyId, frame.key)
         keys.push(frame.key)
       } else if (name === 'graph') {
         if (parent?.name === 'node')
@@ -325,7 +449,7 @@ export function parseGraphMl(
         if (direction !== 'directed' && direction !== 'undirected')
           fail('GRAPHML_STRUCTURE', 'Invalid default direction.', where())
         edgeDefault = direction
-        graphId = attrs.id === undefined ? undefined : identifier(attrs.id, opt)
+        graphId = attrs.id === undefined ? undefined : id(attrs.id)
         frame.id = graphId
       } else if (name === 'node' || name === 'edge') {
         if (parent?.name !== 'graph')
@@ -334,35 +458,40 @@ export function parseGraphMl(
             'Only flat graph nodes/edges are supported.',
             where()
           )
-        if (name === 'edge' && !Object.hasOwn(attrs, 'id'))
-          fail(
-            'GRAPHML_UNSUPPORTED',
-            'Anonymous edges require an explicit ID in this subset.',
-            where()
-          )
-        const id = identifier(required('id'), opt),
-          seen = name === 'node' ? nodeIds : edgeIds
-        if (seen.has(id))
-          fail('GRAPHML_ID', `Duplicate ${name} ID.`, {
-            ...where(),
-            itemId: id
-          })
-        seen.add(id)
-        frame.id = id
+        const itemId =
+          name === 'edge' && attrs.id === undefined
+            ? undefined
+            : id(required('id'))
+        if (name === 'node' && nodeIds.has(itemId!))
+          fail('GRAPHML_ID', 'Duplicate node ID.', { ...where(), itemId })
+        // Repeated and missing edge IDs are replaced once all IDs are known.
+        const repeated = name === 'edge' && edgeIds.has(itemId!)
+        if (itemId !== undefined && !repeated) {
+          ;(name === 'node' ? nodeIds : edgeIds).add(itemId)
+          frame.id = itemId
+        }
         if (name === 'node') {
           if (nodeIds.size > opt.maxNodes)
             fail('GRAPHML_LIMIT', 'Node budget exceeded.', where())
         } else {
-          if (edgeIds.size > opt.maxEdges)
+          edgeFrames.push(frame)
+          if (repeated)
+            generatedEdgeIds.push({
+              ordinal: edgeFrames.length - 1,
+              id: '',
+              originalId: itemId
+            })
+          else if (itemId === undefined)
+            generatedEdgeIds.push({ ordinal: edgeFrames.length - 1, id: '' })
+          if (edgeFrames.length > opt.maxEdges)
             fail('GRAPHML_LIMIT', 'Edge budget exceeded.', where())
           const direction = attrs.directed
           if (
             direction !== undefined &&
             !['true', 'false', '0', '1'].includes(direction)
           )
-            fail('GRAPHML_VALUE', 'Invalid edge direction.', { itemId: id })
+            fail('GRAPHML_VALUE', 'Invalid edge direction.', { itemId })
           frame.edge = {
-            id,
             source: identifier(required('source'), opt),
             target: identifier(required('target'), opt),
             directed:
@@ -372,6 +501,24 @@ export function parseGraphMl(
           }
         }
       } else if (name === 'data') {
+        const id = identifier(required('key'), opt)
+        if (parent && extensionKeys.has(id)) {
+          if (++dataEntries > opt.maxDataEntries)
+            fail('GRAPHML_LIMIT', 'Data-entry budget exceeded.', where())
+          const domain = extensionKeys.get(id)
+          if (domain !== undefined && domain === parent.name) {
+            if (parent.visuals)
+              fail('GRAPHML_REFERENCE', 'Duplicate data key.', {
+                ...where(),
+                keyId: id
+              })
+            parent.visuals = new YedGraphics(domain, parent, notices)
+            frame.graphics = parent.visuals
+          } else skip(`Skipped extension data in <${parent.name}>.`, id)
+          frame.skipped = true
+          stack.push(frame)
+          return
+        }
         if (!parent || !['node', 'edge', 'graph'].includes(parent.name))
           fail(
             'GRAPHML_UNSUPPORTED',
@@ -380,8 +527,7 @@ export function parseGraphMl(
           )
         if (++dataEntries > opt.maxDataEntries)
           fail('GRAPHML_LIMIT', 'Data-entry budget exceeded.', where())
-        const id = identifier(required('key'), opt),
-          definition = keyById.get(id)
+        const definition = keyById.get(id)
         if (!definition)
           fail('GRAPHML_REFERENCE', 'Unknown data key.', {
             ...where(),
@@ -399,6 +545,7 @@ export function parseGraphMl(
           })
         frame.keyId = id
         frame.key = definition
+        frame.untyped = untypedKeys.has(id)
       } else if (name === 'default') {
         if (parent?.name !== 'key' || parent.hadDefault)
           fail(
@@ -408,12 +555,33 @@ export function parseGraphMl(
           )
         parent.hadDefault = true
         frame.key = parent.key
+        frame.untyped = untypedKeys.has(parent.key!.id)
       }
       stack.push(frame)
     }
     handler.endTag = () => {
+      if (foreign) {
+        foreign--
+        current()?.graphics?.close()
+        return
+      }
       const frame = stack.pop()!,
         parent = current()
+      if (frame.skipped) return
+      if (
+        frame.name === 'data' &&
+        ['float', 'double'].includes(frame.key!.type) &&
+        frame.key!.defaultValue === undefined &&
+        nonfinite(frame.text.join(''))
+      ) {
+        notices.add(
+          'GRAPHML_VALUE',
+          `Left out the value ${frame.text.join('').trim()}, which is not a finite number.`,
+          parent,
+          frame.keyId
+        )
+        return
+      }
       if (frame.name === 'data' || frame.name === 'default') {
         let value: GraphMlScalar
         try {
@@ -445,12 +613,18 @@ export function parseGraphMl(
               defaults[domain].push(frozen)
       } else if (frame.name === 'node')
         nodes.push(
-          Object.freeze({ id: frame.id!, data: materialize(frame, 'node') })
+          Object.freeze({
+            id: frame.id!,
+            ...frame.visuals?.result(),
+            data: materialize(frame, 'node')
+          })
         )
       else if (frame.name === 'edge')
-        edges.push(
-          Object.freeze({ ...frame.edge!, data: materialize(frame, 'edge') })
-        )
+        edges.push({
+          ...frame.edge!,
+          ...frame.visuals?.result(),
+          data: materialize(frame, 'edge')
+        })
       else if (frame.name === 'graph') graphData = materialize(frame, 'graph')
     }
     const parser = new SaxNamespaceParser(handler, {
@@ -472,6 +646,25 @@ export function parseGraphMl(
         'GRAPHML_STRUCTURE',
         'Expected a complete GraphML document and graph.'
       )
+    let counter = 0
+    for (const entry of generatedEdgeIds) {
+      do {
+        entry.id = identifier(`graphml:edge:${counter++}`, opt)
+      } while (edgeIds.has(entry.id))
+      edgeIds.add(entry.id)
+      const frame = edgeFrames[entry.ordinal]!
+      frame.id = entry.id
+      notices.add(
+        'GRAPHML_ID',
+        entry.originalId === undefined
+          ? 'Generated an ID for an edge without one. report.generatedEdgeIds lists all.'
+          : 'Generated an ID for an edge that repeats one. report.generatedEdgeIds lists all.',
+        frame
+      )
+      Object.freeze(entry)
+    }
+    for (let i = 0; i < edges.length; i++)
+      edges[i] = Object.freeze({ id: edgeFrames[i]!.id!, ...edges[i]! })
     for (const edge of edges)
       if (
         !nodeIds.has(String(edge.source)) ||
@@ -492,12 +685,17 @@ export function parseGraphMl(
       graphData,
       ...(graphId === undefined ? {} : { graphId })
     })
+    const issuesTruncated = notices.report(issues)
     return Object.freeze({
       ok: true,
       document,
       issues: Object.freeze(issues),
-      issuesTruncated: false,
-      report: Object.freeze({ normalizedNumericIds: 0, dataEntries })
+      issuesTruncated,
+      report: Object.freeze({
+        normalizedNumericIds: 0,
+        dataEntries,
+        generatedEdgeIds: Object.freeze(generatedEdgeIds)
+      })
     })
   } catch (error) {
     return failure(error, issues, maxIssues)

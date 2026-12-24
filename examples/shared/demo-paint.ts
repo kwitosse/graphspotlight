@@ -22,6 +22,8 @@ import type { RenderSnapshot } from '@graphspotlight/renderer'
 export function darkPaint(color: string): string {
   const cached = cache.get(color)
   if (cached !== undefined) return cached
+  // The built-in highlight has its own dark counterpart.
+  if (color === '#1d3fc4') return '#b9c7ff'
   const rgba = parseColor(color)
   let result = color
   if (rgba !== null) {

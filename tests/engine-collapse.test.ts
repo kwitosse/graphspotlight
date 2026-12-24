@@ -210,4 +210,23 @@ describe('engine expand/collapse helpers', () => {
       })
     ).toThrow('Collapse minGroupSize must be an integer of at least 2.')
   })
+
+  it('keeps self-loops of nodes outside every group', () => {
+    const snapshot = createGraphStore({
+      nodes: [{ id: 'solo' }, { id: 'x' }, { id: 'y' }],
+      edges: [
+        { id: 'retry', source: 'solo', target: 'solo', label: 'retry' },
+        { id: 'again', source: 'solo', target: 'solo', directed: false },
+        { id: 'inside', source: 'x', target: 'x' }
+      ]
+    }).snapshot()
+    const graph = createCollapsedGraph(snapshot, {
+      getGroupId: (node) => (node.id === 'solo' ? null : 'group'),
+      state: createCollapseState({ collapsedGroupIds: ['group'] })
+    })
+    expect(graph.edges?.map(({ id, label }) => [id, label])).toEqual([
+      ['retry', 'retry'],
+      ['again', undefined]
+    ])
+  })
 })

@@ -1,6 +1,7 @@
 import type { SpatialBounds } from './scene.js'
 import { add, cross, dot, normalize, scale, sub, type Vec3 } from './vector.js'
 
+/** @experimental */
 export type SpatialProjection = 'orthographic' | 'perspective'
 
 /**
@@ -12,6 +13,8 @@ export type SpatialProjection = 'orthographic' | 'perspective'
  * - `distance`: world units from target to eye. In orthographic projection it
  *   sets the visible height (`2 · distance · tan(fovY / 2)`), so switching
  *   projection keeps the apparent size at the target.
+ *
+ * @experimental
  */
 export interface SpatialCamera {
   readonly target: Vec3
@@ -22,13 +25,21 @@ export interface SpatialCamera {
   readonly fovY: number
 }
 
-/** Size of the drawing surface in CSS pixels. */
+/**
+ * Size of the drawing surface in CSS pixels.
+ *
+ * @experimental
+ */
 export interface SpatialViewport {
   readonly width: number
   readonly height: number
 }
 
-/** Projected screen position in CSS pixels relative to the viewport. */
+/**
+ * Projected screen position in CSS pixels relative to the viewport.
+ *
+ * @experimental
+ */
 export interface ScreenProjection {
   readonly x: number
   readonly y: number
@@ -40,11 +51,13 @@ export interface ScreenProjection {
   readonly visible: boolean
 }
 
+/** @experimental */
 export interface SpatialRay {
   readonly origin: Vec3
   readonly direction: Vec3
 }
 
+/** @experimental */
 export interface CameraFrame {
   readonly eye: Vec3
   readonly forward: Vec3
@@ -60,6 +73,7 @@ export const MAX_PITCH = (89 * Math.PI) / 180
 export const MIN_DISTANCE = 1e-3
 const NEAR = 1e-3
 
+/** @experimental */
 export const defaultSpatialCamera: SpatialCamera = Object.freeze({
   target: Object.freeze({ x: 0, y: 0, z: 0 }),
   yaw: -Math.PI / 4,
@@ -73,7 +87,11 @@ function clampPitch(pitch: number): number {
   return Math.min(MAX_PITCH, Math.max(-MAX_PITCH, pitch))
 }
 
-/** Normalises and validates a camera; throws on non-finite values. */
+/**
+ * Normalises and validates a camera; throws on non-finite values.
+ *
+ * @experimental
+ */
 export function normalizeCamera(camera: SpatialCamera): SpatialCamera {
   const { target, yaw, pitch, distance, fovY, projection } = camera
   if (
@@ -96,6 +114,7 @@ export function normalizeCamera(camera: SpatialCamera): SpatialCamera {
   })
 }
 
+/** @experimental */
 export function cameraFrame(
   camera: SpatialCamera,
   viewport: SpatialViewport
@@ -128,6 +147,7 @@ export function cameraFrame(
   }
 }
 
+/** @experimental */
 export function projectPoint(
   frame: CameraFrame,
   point: Vec3
@@ -159,7 +179,11 @@ export function projectPoint(
   }
 }
 
-/** World ray through a viewport pixel; the inverse of {@link projectPoint}. */
+/**
+ * World ray through a viewport pixel; the inverse of {@link projectPoint}.
+ *
+ * @experimental
+ */
 export function screenRay(
   frame: CameraFrame,
   screen: { readonly x: number; readonly y: number }
@@ -179,7 +203,11 @@ export function screenRay(
   }
 }
 
-/** Rotates around the target. Angles in radians. */
+/**
+ * Rotates around the target. Angles in radians.
+ *
+ * @experimental
+ */
 export function orbitCamera(
   camera: SpatialCamera,
   deltaYaw: number,
@@ -192,7 +220,11 @@ export function orbitCamera(
   })
 }
 
-/** Moves the target so the scene follows a pointer drag of `dx`/`dy` CSS pixels. */
+/**
+ * Moves the target so the scene follows a pointer drag of `dx`/`dy` CSS pixels.
+ *
+ * @experimental
+ */
 export function panCamera(
   camera: SpatialCamera,
   viewport: SpatialViewport,
@@ -211,7 +243,11 @@ export function panCamera(
   return normalizeCamera({ ...camera, target: add(camera.target, move) })
 }
 
-/** `factor > 1` zooms in. */
+/**
+ * `factor > 1` zooms in.
+ *
+ * @experimental
+ */
 export function zoomCamera(
   camera: SpatialCamera,
   factor: number
@@ -224,6 +260,8 @@ export function zoomCamera(
 /**
  * Centers the bounds and chooses a distance so that all eight bounding-box
  * corners are inside the viewport for the camera's current orientation.
+ *
+ * @experimental
  */
 export function fitCamera(
   camera: SpatialCamera,
@@ -255,9 +293,14 @@ export function fitCamera(
   return normalizeCamera({ ...centered, distance })
 }
 
+/** @experimental */
 export type SpatialViewPreset = 'top' | 'front' | 'side' | 'isometric'
 
-/** Named orientations; target and distance are kept. */
+/**
+ * Named orientations; target and distance are kept.
+ *
+ * @experimental
+ */
 export function presetCamera(
   camera: SpatialCamera,
   preset: SpatialViewPreset

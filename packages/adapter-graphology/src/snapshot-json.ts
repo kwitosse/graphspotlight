@@ -37,12 +37,15 @@ export function snapshotLimits(
     'maxStringUnits',
     'maxDiagnosticIds'
   ])
+  // One capture visits every value about five times: source, mapped graph,
+  // second source read and comparison. The entry and string defaults cover the
+  // default node and edge counts with about six short attributes per item.
   const bounds = {
     maxNodes: [10000, 100000],
     maxEdges: [50000, 500000],
     maxDepth: [32, 128],
-    maxEntries: [200000, 2000000],
-    maxStringUnits: [2000000, 16000000],
+    maxEntries: [4000000, 40000000],
+    maxStringUnits: [32000000, 320000000],
     maxDiagnosticIds: [100, 1000]
   } as const
   const result = {} as Record<keyof SnapshotLimits, number>
@@ -82,7 +85,7 @@ export class JsonWork {
     if (this.stringUnits > this.limits.maxStringUnits)
       throw new GraphologySnapshotError(
         'string-budget',
-        'Snapshot string budget exceeded.'
+        'Snapshot string budget exceeded. Raise limits.maxStringUnits.'
       )
   }
   copy<T>(input: T, freeze = true, rootPath: readonly string[] = []): T {
@@ -115,7 +118,7 @@ export class JsonWork {
         if (++this.entries > this.limits.maxEntries)
           throw new GraphologySnapshotError(
             'value-budget',
-            'Snapshot value budget exceeded.'
+            'Snapshot value budget exceeded. Raise limits.maxEntries.'
           )
         if (job.depth > this.limits.maxDepth)
           throw new GraphologySnapshotError(
@@ -199,7 +202,7 @@ export class JsonWork {
         if (this.entries + jobs.length + names.length > this.limits.maxEntries)
           throw new GraphologySnapshotError(
             'value-budget',
-            'Snapshot value budget exceeded.'
+            'Snapshot value budget exceeded. Raise limits.maxEntries.'
           )
         const output = array ? [] : {}
         Object.defineProperty(job.target, job.key, {

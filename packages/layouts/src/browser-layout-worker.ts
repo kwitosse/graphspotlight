@@ -1,4 +1,5 @@
 import type { GraphEdge, GraphNode } from '@graphspotlight/core'
+import { createLayoutAbortError } from './abort-error.js'
 import {
   freezeWorkerLayoutResult,
   type BrowserWorkerLike
@@ -81,7 +82,7 @@ export class BrowserWorkerLayoutTransport<
   private readonly plainOptions?: LayoutWorkerPlainValue
   private readonly protectedKeys: ReadonlySet<string>
   private readonly active = new Map<number, ActiveRun>()
-  private setup?: { readonly runId: number; cancellation?: string }
+  private setup?: { readonly runId: number; cancellation?: Error }
   private shared?: WorkerSlot
   private disposed = false
 
@@ -125,18 +126,30 @@ export class BrowserWorkerLayoutTransport<
     const signal = request.context?.signal
     if (signal?.aborted)
       return Promise.reject(
-        new Error('Browser Worker layout request was aborted.')
+        createLayoutAbortError(
+          'Browser Worker layout request was aborted.',
+          'cancelled'
+        )
       )
     const setup: NonNullable<typeof this.setup> = { runId: request.runId }
     this.setup = setup
     const setupFailure = () =>
       setup.cancellation ??
       (this.disposed
-        ? 'Browser Worker layout is disposed.'
+        ? createLayoutAbortError(
+            'Browser Worker layout is disposed.',
+            'destroyed'
+          )
         : signal?.aborted
-          ? 'Browser Worker layout request was aborted.'
+          ? createLayoutAbortError(
+              'Browser Worker layout request was aborted.',
+              'cancelled'
+            )
           : this.setup !== setup
-            ? 'Browser Worker layout run was superseded.'
+            ? createLayoutAbortError(
+                'Browser Worker layout run was superseded.',
+                'superseded'
+              )
             : undefined)
     const clearSetup = () => {
       if (this.setup === setup) this.setup = undefined
@@ -146,10 +159,16 @@ export class BrowserWorkerLayoutTransport<
     try {
       for (const runId of [...this.active.keys()]) {
         if (setupFailure() !== undefined) break
-        this.cancelActive(runId, 'Browser Worker layout run was canceled.')
+        this.cancelActive(
+          runId,
+          createLayoutAbortError(
+            'Browser Worker layout run was canceled.',
+            'superseded'
+          )
+        )
       }
       const failure = setupFailure()
-      if (failure !== undefined) throw new Error(failure)
+      if (failure !== undefined) throw failure
       message = {
         protocol: LAYOUT_WORKER_PROTOCOL,
         type: 'run',
@@ -181,10 +200,9 @@ export class BrowserWorkerLayoutTransport<
       const existing = this.shared
       try {
         const priorFailure = setupFailure()
-        if (priorFailure !== undefined) throw new Error(priorFailure)
+        if (priorFailure !== undefined) throw priorFailure
         slot = existing ?? this.createSlot(setupFailure)
-        const failure = setupFailure()
-        const error = failure === undefined ? slot.failure : new Error(failure)
+        const error = setupFailure() ?? slot.failure
         if (error !== undefined) {
           if (slot !== existing) this.releaseUnclaimedSlot(slot)
           throw error
@@ -198,7 +216,13 @@ export class BrowserWorkerLayoutTransport<
       }
       let settled = false
       const onAbort = (): void => {
-        this.cancel(request.runId, 'Browser Worker layout request was aborted.')
+        this.cancel(
+          request.runId,
+          createLayoutAbortError(
+            'Browser Worker layout request was aborted.',
+            'cancelled'
+          )
+        )
       }
       const run: ActiveRun = {
         slot,
@@ -238,16 +262,19 @@ export class BrowserWorkerLayoutTransport<
 
   cancel(
     runId: number,
-    reason = 'Browser Worker layout run was canceled.'
+    error: Error = createLayoutAbortError(
+      'Browser Worker layout run was canceled.',
+      'cancelled'
+    )
   ): void {
-    if (this.setup?.runId === runId) this.setup.cancellation = reason
-    this.cancelActive(runId, reason)
+    if (this.setup?.runId === runId) this.setup.cancellation = error
+    this.cancelActive(runId, error)
   }
 
-  private cancelActive(runId: number, reason: string): void {
+  private cancelActive(runId: number, error: Error): void {
     const run = this.active.get(runId)
     if (run === undefined) return
-    run.settle({ error: new Error(reason) })
+    run.settle({ error })
     if (run.slot === this.shared) {
       try {
         run.slot.worker.postMessage({
@@ -265,7 +292,13 @@ export class BrowserWorkerLayoutTransport<
     if (this.disposed) return
     this.disposed = true
     for (const runId of [...this.active.keys()])
-      this.cancel(runId, 'Browser Worker layout was disposed.')
+      this.cancel(
+        runId,
+        createLayoutAbortError(
+          'Browser Worker layout was disposed.',
+          'destroyed'
+        )
+      )
     if (this.shared !== undefined) {
       const slot = this.shared
       this.shared = undefined
@@ -273,7 +306,7 @@ export class BrowserWorkerLayoutTransport<
     }
   }
 
-  private createSlot(setupFailure: () => string | undefined): WorkerSlot {
+  private createSlot(setupFailure: () => Error | undefined): WorkerSlot {
     const worker = this.options.createWorker()
     if (
       !worker ||
@@ -311,7 +344,10 @@ export class BrowserWorkerLayoutTransport<
       }
       if (data.type === 'cancelled') {
         run.settle({
-          error: new Error('Browser Worker layout run was canceled.')
+          error: createLayoutAbortError(
+            'Browser Worker layout run was canceled.',
+            'cancelled'
+          )
         })
         return
       }
@@ -345,7 +381,7 @@ export class BrowserWorkerLayoutTransport<
     }
     const assertSetupCurrent = () => {
       const failure = setupFailure()
-      if (failure !== undefined) throw new Error(failure)
+      if (failure !== undefined) throw failure
       if (slot.failure !== undefined) throw slot.failure
     }
     try {

@@ -97,6 +97,7 @@ const recipes = {
   'vanilla-force-layout': { width: 468 },
   'vanilla-interaction': { width: 380 },
   playground: { width: 1180 },
+  'react-templates': { width: 1180, surface: ['.stage'] },
   'vanilla-csv-import': { width: 410 },
   'vanilla-data-roundtrip': { width: 410 },
   'vanilla-basic': { width: 380 },
@@ -132,6 +133,17 @@ const recipes = {
     width: 760,
     ready: (page) =>
       page.addStyleTag({ content: '.tools, .legend { visibility: hidden }' })
+  },
+  'react-repo-map': {
+    width: 980,
+    ready: (page) => page.addStyleTag({ content: '.tools { display: none }' })
+  },
+  'react-agent-replay': {
+    width: 980,
+    ready: (page) =>
+      page.addStyleTag({
+        content: '.tools, .legend { visibility: hidden }'
+      })
   },
   'vanilla-group-scope': groupScope,
   'react-group-scope': groupScope,

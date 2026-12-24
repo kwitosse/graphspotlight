@@ -1,6 +1,5 @@
 import type { EngineState } from './engine-state.js'
 import {
-  type GraphEngineLayout,
   type GraphEngineScopedLayoutOptions,
   type GraphEngineLayoutHandle,
   GraphLayoutOwnershipError,
@@ -12,7 +11,7 @@ import {
   createLayoutPreviewGate,
   type LayoutPreviewGate
 } from './layout-preview.js'
-import { validateFitOptions } from './engine-camera.js'
+import { awaitsHostSize, validateFitOptions } from './engine-camera.js'
 import { fitBounds } from '@graphspotlight/renderer'
 import { assertActive, emitLifecycle } from './engine-lifecycle-events.js'
 import {
@@ -20,13 +19,17 @@ import {
   layoutProvenanceEquals
 } from './layout-geometry.js'
 import type {
+  CustomGraphLayout,
+  CustomLayoutResult,
   LayoutRunContext,
   LayoutResult,
   LayoutNodePosition,
   LayoutOutputRequest,
   LayoutCapabilities
 } from '@graphspotlight/layouts'
+import { createLayoutAbortError } from '@graphspotlight/layouts/runtime'
 import {
+  completeLayoutResult,
   validateLayoutResultForView,
   validateResultProvenance,
   validateGeometryAwareBounds
@@ -39,7 +42,7 @@ import type { GraphEngineLifecycleEvent } from './lifecycle.js'
 
 export function startLayoutPreview<NodeData, EdgeData>(
   runtime: EngineState<NodeData, EdgeData>,
-  layout: GraphEngineLayout<NodeData, EdgeData>,
+  layout: CustomGraphLayout<NodeData, EdgeData>,
   options: GraphEngineScopedLayoutOptions = {}
 ): GraphLayoutPreviewHandle {
   const preview = createLayoutPreviewGate()
@@ -55,7 +58,7 @@ export function startLayoutPreview<NodeData, EdgeData>(
 
 export function startLayout<NodeData, EdgeData>(
   runtime: EngineState<NodeData, EdgeData>,
-  layout: GraphEngineLayout<NodeData, EdgeData>,
+  layout: CustomGraphLayout<NodeData, EdgeData>,
   options: GraphEngineScopedLayoutOptions = {}
 ): GraphEngineLayoutHandle {
   return startScopedLayout(runtime, layout, options)
@@ -63,7 +66,7 @@ export function startLayout<NodeData, EdgeData>(
 
 export function startScopedLayout<NodeData, EdgeData>(
   runtime: EngineState<NodeData, EdgeData>,
-  layout: GraphEngineLayout<NodeData, EdgeData>,
+  layout: CustomGraphLayout<NodeData, EdgeData>,
   options: GraphEngineScopedLayoutOptions = {},
   preview?: LayoutPreviewGate
 ): GraphEngineLayoutHandle {
@@ -86,7 +89,8 @@ export function startScopedLayout<NodeData, EdgeData>(
   )
     throw new TypeError('fitToView must be boolean or fit options.')
   if (fit && fit !== true) validateFitOptions(fit)
-  if (fit) fitBounds(runtime.viewport, null, fit === true ? {} : fit)
+  if (fit && !awaitsHostSize(runtime))
+    fitBounds(runtime.viewport, null, fit === true ? {} : fit)
   options = {
     ...options,
     output: normalizeLayoutOutputRequest(options.output)
@@ -181,7 +185,7 @@ export function startScopedLayout<NodeData, EdgeData>(
 
 export async function executeLayout<NodeData, EdgeData>(
   runtime: EngineState<NodeData, EdgeData>,
-  layout: GraphEngineLayout<NodeData, EdgeData> | undefined,
+  layout: CustomGraphLayout<NodeData, EdgeData> | undefined,
   options: GraphEngineScopedLayoutOptions,
   request?: ScopedLayoutRequest
 ): Promise<GraphEngineLayoutRun | null> {
@@ -189,14 +193,28 @@ export async function executeLayout<NodeData, EdgeData>(
   const cancellation = runtime.positionWorkCancellation
   if (runtime.lifecycleEvents.dispatching) {
     await Promise.resolve()
+    if (runtime.destroyed)
+      throw createLayoutAbortError(
+        'GraphEngine has been destroyed.',
+        'destroyed'
+      )
   }
   assertActive(runtime)
   if (cancellation !== runtime.positionWorkCancellation)
-    throw new Error('Layout run was cancelled before execution.')
+    throw createLayoutAbortError(
+      'Layout run was cancelled before execution.',
+      'cancelled'
+    )
   if (request?.cancelled)
-    throw new Error('Layout run was cancelled before execution.')
+    throw createLayoutAbortError(
+      'Layout run was cancelled before execution.',
+      'cancelled'
+    )
   if (request && request.runId !== runtime.layoutRunSequence)
-    throw new Error('Layout run was superseded before execution.')
+    throw createLayoutAbortError(
+      'Layout run was superseded before execution.',
+      'superseded'
+    )
   if (
     options.expectedPositionRevision !== undefined &&
     options.expectedPositionRevision !== runtime.positionOwnerSequence
@@ -210,7 +228,10 @@ export async function executeLayout<NodeData, EdgeData>(
   runtime.animation?.cancel()
   assertActive(runtime)
   if (owner !== runtime.positionOwnerSequence)
-    throw new Error('Layout start was superseded reentrantly.')
+    throw createLayoutAbortError(
+      'Layout start was superseded reentrantly.',
+      'superseded'
+    )
 
   if (!layout) {
     return null
@@ -220,7 +241,10 @@ export async function executeLayout<NodeData, EdgeData>(
   if (request) {
     cancelLayoutRunsBefore(runtime, runId)
     if (owner !== runtime.positionOwnerSequence)
-      throw new Error('Layout start was superseded reentrantly.')
+      throw createLayoutAbortError(
+        'Layout start was superseded reentrantly.',
+        'superseded'
+      )
   }
   const snapshot = runtime.engine.viewSnapshot()
   const snapshotVersion = snapshot.sourceVersion
@@ -241,11 +265,15 @@ export async function executeLayout<NodeData, EdgeData>(
       before !== runtime.layoutGeometryGeneration ||
       !isCurrentViewIdentity(runtime.viewRuntime.getState(), snapshot.view)
     )
-      throw new Error('Layout measurement was superseded reentrantly.')
+      throw createLayoutAbortError(
+        'Layout measurement was superseded reentrantly.',
+        'superseded'
+      )
     runtime.engine.setLayoutGeometry(measured)
     if (owner !== runtime.positionOwnerSequence)
-      throw new Error(
-        'Layout measurement installation was superseded reentrantly.'
+      throw createLayoutAbortError(
+        'Layout measurement installation was superseded reentrantly.',
+        'superseded'
       )
   }
   if (
@@ -293,7 +321,10 @@ export async function executeLayout<NodeData, EdgeData>(
         }
   )
   if (owner !== runtime.positionOwnerSequence)
-    throw new Error('Layout preparation was superseded reentrantly.')
+    throw createLayoutAbortError(
+      'Layout preparation was superseded reentrantly.',
+      'superseded'
+    )
   const geometryGeneration = runtime.layoutGeometryGeneration
   const run = createActiveLayoutRun(
     runtime,
@@ -351,7 +382,7 @@ export async function executeLayout<NodeData, EdgeData>(
     return run.cancellation
   }
 
-  let layoutPromise: Promise<LayoutResult>
+  let layoutPromise: Promise<CustomLayoutResult>
   try {
     layoutPromise = Promise.resolve(layout.run(snapshot, context))
   } catch (error) {
@@ -360,7 +391,7 @@ export async function executeLayout<NodeData, EdgeData>(
   }
 
   try {
-    let result = await Promise.race([layoutPromise, run.cancellation])
+    const returned = await Promise.race([layoutPromise, run.cancellation])
     if (!run.terminal && owner !== runtime.positionOwnerSequence)
       cancelLayoutRun(runtime, run, 'superseded')
 
@@ -382,6 +413,7 @@ export async function executeLayout<NodeData, EdgeData>(
       return run.cancellation
     }
 
+    let result = completeLayoutResult(runtime, returned)
     if (geometry !== undefined && geometry !== null) {
       if (result.provenance === undefined) {
         throw new Error(
@@ -605,12 +637,13 @@ export function cancelLayoutRun<NodeData, EdgeData>(
     })
   } finally {
     run.rejectCancellation(
-      new Error(
+      createLayoutAbortError(
         reason === 'superseded'
           ? 'Layout run was superseded by a newer layout run.'
           : reason === 'cancelled'
             ? 'Layout run was cancelled.'
-            : 'GraphEngine has been destroyed.'
+            : 'GraphEngine has been destroyed.',
+        reason
       )
     )
   }
@@ -684,12 +717,13 @@ export function staleLayoutRun<NodeData, EdgeData>(
     })
   } finally {
     run.rejectCancellation(
-      new Error(
+      createLayoutAbortError(
         reason === 'graph-changed'
           ? 'Layout run was superseded by a graph change.'
           : reason === 'view-changed'
             ? 'Layout run was superseded by a graph view change.'
-            : 'Layout run was superseded by a layout geometry change.'
+            : 'Layout run was superseded by a layout geometry change.',
+        reason
       )
     )
   }

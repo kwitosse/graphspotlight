@@ -355,6 +355,11 @@ function modelAddNode(model: Model, raw: RawNode<Data>): void {
   })
 }
 
+function sequenceAfter(id: GraphId): number {
+  const match = /^__edge:.*:(\d+)$/.exec(key(id))
+  return match === null ? 0 : Number(match[1]) + 1
+}
+
 function modelAddEdge(model: Model, raw: RawEdge<Data>): void {
   const sourceKey = key(raw.source)
   const targetKey = key(raw.target)
@@ -377,7 +382,7 @@ function modelAddEdge(model: Model, raw: RawEdge<Data>): void {
     label: raw.label,
     data: raw.data
   })
-  if (generated) model.sequence += 1
+  model.sequence = Math.max(model.sequence, sequenceAfter(id))
 }
 
 function modelRemoveNode(model: Model, id: GraphId): void {
@@ -503,7 +508,13 @@ function applyToModel(model: Model, step: Step): Model {
           data: edge.data
         })
       }
-      next.sequence = Math.max(next.sequence, edges.length)
+      next.sequence = Math.max(
+        next.sequence,
+        edges.length,
+        ...edges.map((edge) =>
+          edge.id === undefined ? 0 : sequenceAfter(edge.id)
+        )
+      )
       break
     }
     case 'clear':

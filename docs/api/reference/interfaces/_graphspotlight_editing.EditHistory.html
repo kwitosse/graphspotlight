@@ -10,7 +10,7 @@
 <ul class="tsd-breadcrumb" aria-label="Breadcrumb">
 <li><a href="../modules/_graphspotlight_editing.html">@graphspotlight/editing</a></li>
 <li><a href="" aria-current="page">EditHistory</a></li></ul>
-<h1>Interface EditHistory&lt;NodeData, EdgeData&gt;</h1></div>
+<h1>Interface EditHistory&lt;NodeData, EdgeData&gt;<code class="tsd-tag">Experimental</code></h1></div>
 <section class="tsd-panel tsd-comment">
 <div class="tsd-comment tsd-typography"><p>Data undo/redo over a graph store. Each entry stores the touched items'
 before/after records, so undo and redo are exact inverse batches. Changes
@@ -54,7 +54,7 @@ calls from store listeners return a busy result while a restore publishes.</p>
 <ul class="tsd-signatures">
 <li class="">
 <div class="tsd-signature tsd-anchor-link" id="apply-1"><span class="tsd-kind-call-signature">apply</span><span class="tsd-signature-symbol">(</span><br/>    <span class="tsd-kind-parameter">label</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">,</span><br/>    <span class="tsd-kind-parameter">operations</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-keyword">readonly</span> <a href="../types/_graphspotlight_core.GraphBatchOperation.html" class="tsd-signature-type tsd-kind-type-alias">GraphBatchOperation</a><span class="tsd-signature-symbol">&lt;</span><a class="tsd-signature-type tsd-kind-type-parameter" href="#nodedata">NodeData</a><span class="tsd-signature-symbol">,</span> <a class="tsd-signature-type tsd-kind-type-parameter" href="#edgedata">EdgeData</a><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">[]</span><span class="tsd-signature-symbol">,</span><br/><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <a href="_graphspotlight_core.GraphBatchMutationResult.html" class="tsd-signature-type tsd-kind-interface">GraphBatchMutationResult</a><a href="#apply-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
-<div class="tsd-description">
+<div class="tsd-description"><code class="tsd-tag">Experimental</code>
 <div class="tsd-comment tsd-typography"><p>Apply operations as one atomic, undoable step.</p>
 </div>
 <div class="tsd-parameters">
@@ -68,7 +68,7 @@ calls from store listeners return a busy result while a restore publishes.</p>
 <ul class="tsd-signatures">
 <li class="">
 <div class="tsd-signature tsd-anchor-link" id="begin-1"><span class="tsd-kind-call-signature">begin</span><span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">label</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <a href="_graphspotlight_editing.EditTransaction.html" class="tsd-signature-type tsd-kind-interface">EditTransaction</a><a href="#begin-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
-<div class="tsd-description">
+<div class="tsd-description"><code class="tsd-tag">Experimental</code>
 <div class="tsd-comment tsd-typography"><p>Record arbitrary store mutations, such as a node drag, as one step.</p>
 </div>
 <div class="tsd-parameters">
@@ -81,14 +81,14 @@ calls from store listeners return a busy result while a restore publishes.</p>
 <ul class="tsd-signatures">
 <li class="">
 <div class="tsd-signature tsd-anchor-link" id="clear-1"><span class="tsd-kind-call-signature">clear</span><span class="tsd-signature-symbol">()</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">void</span><a href="#clear-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
-<div class="tsd-description">
+<div class="tsd-description"><code class="tsd-tag">Experimental</code>
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">void</span></h4></div></li></ul></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="commit"><span>commit</span><a href="#commit" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
 <li class="">
 <div class="tsd-signature tsd-anchor-link" id="commit-1"><span class="tsd-kind-call-signature">commit</span><span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">plan</span><span class="tsd-signature-symbol">:</span> <a href="_graphspotlight_editing.EdgeEditPlan.html" class="tsd-signature-type tsd-kind-interface">EdgeEditPlan</a><span class="tsd-signature-symbol">&lt;</span><a class="tsd-signature-type tsd-kind-type-parameter" href="#nodedata">NodeData</a><span class="tsd-signature-symbol">,</span> <a class="tsd-signature-type tsd-kind-type-parameter" href="#edgedata">EdgeData</a><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <a href="../types/_graphspotlight_editing.EdgeEditCommitResult.html" class="tsd-signature-type tsd-kind-type-alias">EdgeEditCommitResult</a><a href="#commit-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
-<div class="tsd-description">
+<div class="tsd-description"><code class="tsd-tag">Experimental</code>
 <div class="tsd-comment tsd-typography"><p>Commit a validated edge edit plan as one undoable step.</p>
 </div>
 <div class="tsd-parameters">
@@ -101,7 +101,7 @@ calls from store listeners return a busy result while a restore publishes.</p>
 <ul class="tsd-signatures">
 <li class="">
 <div class="tsd-signature tsd-anchor-link" id="commitedgesplit-1"><span class="tsd-kind-call-signature">commitEdgeSplit</span><span class="tsd-signature-symbol">(</span><br/>    <span class="tsd-kind-parameter">plan</span><span class="tsd-signature-symbol">:</span> <a href="_graphspotlight_editing.EdgeSplitPlan.html" class="tsd-signature-type tsd-kind-interface">EdgeSplitPlan</a><span class="tsd-signature-symbol">&lt;</span><a class="tsd-signature-type tsd-kind-type-parameter" href="#nodedata">NodeData</a><span class="tsd-signature-symbol">,</span> <a class="tsd-signature-type tsd-kind-type-parameter" href="#edgedata">EdgeData</a><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">,</span><br/><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <a href="_graphspotlight_editing.EdgeSplitFailure.html" class="tsd-signature-type tsd-kind-interface">EdgeSplitFailure</a> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-symbol">{</span> <span class="tsd-kind-property">ok</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">true</span><span class="tsd-signature-symbol">;</span> <span class="tsd-kind-property">result</span><span class="tsd-signature-symbol">:</span> <a href="_graphspotlight_core.GraphBatchMutationResult.html" class="tsd-signature-type tsd-kind-interface">GraphBatchMutationResult</a> <span class="tsd-signature-symbol">}</span><a href="#commitedgesplit-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
-<div class="tsd-description">
+<div class="tsd-description"><code class="tsd-tag">Experimental</code>
 <div class="tsd-comment tsd-typography"><p>Commit a current split as one undoable step.</p>
 </div>
 <div class="tsd-parameters">
@@ -114,7 +114,7 @@ calls from store listeners return a busy result while a restore publishes.</p>
 <ul class="tsd-signatures">
 <li class="">
 <div class="tsd-signature tsd-anchor-link" id="commitnodearrangement-1"><span class="tsd-kind-call-signature">commitNodeArrangement</span><span class="tsd-signature-symbol">(</span><br/>    <span class="tsd-kind-parameter">plan</span><span class="tsd-signature-symbol">:</span> <a href="_graphspotlight_editing.NodeArrangementPlan.html" class="tsd-signature-type tsd-kind-interface">NodeArrangementPlan</a><span class="tsd-signature-symbol">,</span><br/><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <a href="_graphspotlight_editing.NodeArrangementFailure.html" class="tsd-signature-type tsd-kind-interface">NodeArrangementFailure</a> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-symbol">{</span> <span class="tsd-kind-property">ok</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">true</span><span class="tsd-signature-symbol">;</span> <span class="tsd-kind-property">result</span><span class="tsd-signature-symbol">:</span> <a href="_graphspotlight_core.GraphBatchMutationResult.html" class="tsd-signature-type tsd-kind-interface">GraphBatchMutationResult</a> <span class="tsd-signature-symbol">}</span><a href="#commitnodearrangement-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
-<div class="tsd-description">
+<div class="tsd-description"><code class="tsd-tag">Experimental</code>
 <div class="tsd-comment tsd-typography"><p>Commit a current node arrangement as one undoable step of position changes.</p>
 </div>
 <div class="tsd-parameters">
@@ -127,21 +127,21 @@ calls from store listeners return a busy result while a restore publishes.</p>
 <ul class="tsd-signatures">
 <li class="">
 <div class="tsd-signature tsd-anchor-link" id="dispose-1"><span class="tsd-kind-call-signature">dispose</span><span class="tsd-signature-symbol">()</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">void</span><a href="#dispose-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
-<div class="tsd-description">
+<div class="tsd-description"><code class="tsd-tag">Experimental</code>
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">void</span></h4></div></li></ul></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="getstate"><span>get<wbr/>State</span><a href="#getstate" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
 <li class="">
 <div class="tsd-signature tsd-anchor-link" id="getstate-1"><span class="tsd-kind-call-signature">getState</span><span class="tsd-signature-symbol">()</span><span class="tsd-signature-symbol">:</span> <a href="_graphspotlight_editing.EditHistoryState.html" class="tsd-signature-type tsd-kind-interface">EditHistoryState</a><a href="#getstate-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
-<div class="tsd-description">
+<div class="tsd-description"><code class="tsd-tag">Experimental</code>
 <h4 class="tsd-returns-title">Returns <a href="_graphspotlight_editing.EditHistoryState.html" class="tsd-signature-type tsd-kind-interface">EditHistoryState</a></h4></div></li></ul></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="onchange"><span>on<wbr/>Change</span><a href="#onchange" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
 <li class="">
 <div class="tsd-signature tsd-anchor-link" id="onchange-1"><span class="tsd-kind-call-signature">onChange</span><span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">listener</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">state</span><span class="tsd-signature-symbol">:</span> <a href="_graphspotlight_editing.EditHistoryState.html" class="tsd-signature-type tsd-kind-interface">EditHistoryState</a><span class="tsd-signature-symbol">)</span> <span class="tsd-signature-symbol">=&gt;</span> <span class="tsd-signature-type">void</span><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-symbol">()</span> <span class="tsd-signature-symbol">=&gt;</span> <span class="tsd-signature-type">void</span><a href="#onchange-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
-<div class="tsd-description">
+<div class="tsd-description"><code class="tsd-tag">Experimental</code>
 <div class="tsd-parameters">
 <h4 class="tsd-parameters-title">Parameters</h4>
 <ul class="tsd-parameter-list">
@@ -152,14 +152,14 @@ calls from store listeners return a busy result while a restore publishes.</p>
 <ul class="tsd-signatures">
 <li class="">
 <div class="tsd-signature tsd-anchor-link" id="redo-1"><span class="tsd-kind-call-signature">redo</span><span class="tsd-signature-symbol">()</span><span class="tsd-signature-symbol">:</span> <a href="../types/_graphspotlight_editing.EditHistoryResult.html" class="tsd-signature-type tsd-kind-type-alias">EditHistoryResult</a><a href="#redo-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
-<div class="tsd-description">
+<div class="tsd-description"><code class="tsd-tag">Experimental</code>
 <h4 class="tsd-returns-title">Returns <a href="../types/_graphspotlight_editing.EditHistoryResult.html" class="tsd-signature-type tsd-kind-type-alias">EditHistoryResult</a></h4></div></li></ul></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="undo"><span>undo</span><a href="#undo" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
 <li class="">
 <div class="tsd-signature tsd-anchor-link" id="undo-1"><span class="tsd-kind-call-signature">undo</span><span class="tsd-signature-symbol">()</span><span class="tsd-signature-symbol">:</span> <a href="../types/_graphspotlight_editing.EditHistoryResult.html" class="tsd-signature-type tsd-kind-type-alias">EditHistoryResult</a><a href="#undo-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
-<div class="tsd-description">
+<div class="tsd-description"><code class="tsd-tag">Experimental</code>
 <h4 class="tsd-returns-title">Returns <a href="../types/_graphspotlight_editing.EditHistoryResult.html" class="tsd-signature-type tsd-kind-type-alias">EditHistoryResult</a></h4></div></li></ul></section></section></details></div>
 <div class="col-sidebar">
 <div class="page-menu">

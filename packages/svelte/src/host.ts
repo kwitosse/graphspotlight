@@ -11,7 +11,11 @@ export interface GraphHost {
 
 export const graphHosts = new WeakMap<GraphEngine, GraphHost>()
 
-/** `current` is reactive. It is null until the graph is mounted. */
+/**
+ * `current` is reactive. It is null until the graph is mounted.
+ *
+ * @experimental
+ */
 export interface GraphEngineContext {
   readonly current: GraphEngine | null
 }
@@ -25,6 +29,8 @@ export function setGraphEngine(context: GraphEngineContext): void {
 /**
  * The engine of the surrounding `Graph`, for your own components inside it.
  * Call it while the component initializes. Outside `Graph`, `current` is null.
+ *
+ * @experimental
  */
 export function getGraphEngine(): GraphEngineContext {
   return getContext<GraphEngineContext | undefined>(key) ?? { current: null }

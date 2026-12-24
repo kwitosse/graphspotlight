@@ -16,6 +16,7 @@ export interface GraphPresentation<NodeData = unknown, EdgeData = unknown> {
   readonly viewGroups?: GraphViewGrouping
 }
 
+/** @internal */
 export interface GraphPresentationUpdate {
   /**
    * True when the change stopped a running layout, or shows nodes that no
@@ -30,6 +31,8 @@ export interface GraphPresentationUpdate {
  * Applies the inputs whose reference differs from `previous`. An input that is
  * undefined in both is left to the application. The framework bindings use
  * this for their props.
+ *
+ * @internal
  */
 export function updateGraphPresentation<NodeData, EdgeData>(
   engine: GraphEngine<NodeData, EdgeData>,

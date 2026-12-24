@@ -36,8 +36,10 @@ void main() {
     float halfWidth =
       0.5 * (world ? max(uMinStroke, aShape.x * uScale) : aShape.x);
     float cap = aCorner.x < 0.0
-      ? ((kind & ${EDGE_KIND.capStart}) != 0 ? -1.0 : 0.0)
-      : ((kind & ${EDGE_KIND.capEnd}) != 0 ? 1.0 : 0.0);
+      ? ((kind & ${EDGE_KIND.capStart}) != 0 ? -1.0
+        : (kind & ${EDGE_KIND.trimStart}) != 0 ? 1.4 : 0.0)
+      : ((kind & ${EDGE_KIND.capEnd}) != 0 ? 1.0
+        : (kind & ${EDGE_KIND.trimEnd}) != 0 ? -1.4 : 0.0);
     if (aCorner.x > 0.0) p = aTo * uScale;
     p += (along * cap + vec2(-along.y, along.x) * aCorner.y) * halfWidth;
   } else {

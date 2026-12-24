@@ -207,8 +207,6 @@ describe('GraphML scalar multigraph exchange', () => {
     ['long', '1e3'],
     ['float', '3.5e38'],
     ['double', '1e999'],
-    ['double', 'NaN'],
-    ['double', 'INF'],
     ['double', '0x10'],
     ['boolean', 'TRUE']
   ])('rejects invalid %s value %s', (type, value) => {
@@ -259,9 +257,6 @@ describe('GraphML scalar multigraph exchange', () => {
     '<node id="n"><graph edgedefault="directed"/></node>',
     '<hyperedge id="h"/>',
     '<locator/>',
-    '<node id="n" custom="x"/>',
-    '<node id="n"><desc>text</desc></node>',
-    '<node id="n"/><edge source="n" target="n"/>',
     '<node id="n"/><edge id="e" source="n" target="n" sourceport="p"/>',
     '<node id="n"><data key="x"><foreign/></data></node>'
   ])(
@@ -307,7 +302,7 @@ describe('GraphML scalar multigraph exchange', () => {
       '<node id="n"><data key="x">a</data></node>',
       key('x', 'string', 'edge')
     ),
-    wrap('<node id=" n "/>')
+    wrap('<node id=""/>')
   ])('reports identity/reference errors %#', (xml) => {
     const result = parseGraphMl(xml)
     expect(result.ok).toBe(false)
@@ -554,7 +549,7 @@ describe('GraphML scalar multigraph exchange', () => {
     expect(failed.issues[0].severity).toBe('error')
     expect(failed.issuesTruncated).toBe(true)
   })
-  it('normalizes only numeric item IDs and rejects invalid XML IDs without renaming', () => {
+  it('normalizes only numeric item IDs and rejects empty and non-text IDs without renaming', () => {
     const document: GraphMlDocument = {
       keys: [],
       edgeDefault: 'undirected',
@@ -572,7 +567,7 @@ describe('GraphML scalar multigraph exchange', () => {
       expect(parsed.graph.nodes[0].id).toBe('0')
       expect(parsed.graph.edges![0].id).toBe('0')
     }
-    for (const id of ['', 'space id', 'bad<id', Infinity])
+    for (const id of ['', 'bad\u0000id', Infinity])
       expect(
         serializeGraphMl({ ...document, graph: { nodes: [{ id }] } }).ok
       ).toBe(false)
@@ -606,5 +601,19 @@ describe('GraphML scalar multigraph exchange', () => {
       { unknown: 1 }
     ])
       expect(parseGraphMl(wrap(''), options as GraphMlOptions).ok).toBe(false)
+  })
+  it('names the item and key that export rejects', () => {
+    const document = read(wrap('<node id="a"/>', key('flag', 'boolean')))
+    const issue = (node: GraphMlDocument['graph']['nodes'][number]) =>
+      serializeGraphMl({ ...document, graph: { nodes: [node] } }).issues[0]
+    expect(issue({ id: 'a', data: { flag: 'yes' } })).toMatchObject({
+      code: 'GRAPHML_VALUE',
+      itemId: 'a',
+      keyId: 'flag'
+    })
+    expect(issue({ id: 'a', label: 'A' })).toMatchObject({
+      code: 'GRAPHML_UNSUPPORTED',
+      itemId: 'a'
+    })
   })
 })

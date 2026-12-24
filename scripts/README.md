@@ -19,6 +19,14 @@
   network denial and owned-browser cleanup. An optional output-directory argument
   retains generated files and a hash manifest. This is not a performance test.
 
+- `capture-readme-explorer.mjs`: capture the npm explorer at the top of the README
+  in both color schemes and two sizes. Its header has the command.
+- `capture-readme-graphs.mjs`: render the README pictures of the
+  [two links](readme-waterpipe.ts) and the [route comparison](readme-depot.ts), and
+  the social card. `--waterpipe`, `--depot` and `--commerce` select one of them.
+- `capture-readme-hero.mjs` and `capture-commerce-map.mjs`: capture the service map
+  and its clip from the gallery, and the logo fallback for the README.
+
 - `assemble-site.mjs`: assemble `dist/site` from the landing page, runnable
   examples, VitePress docs, generated TypeDoc reference, the
   [blog](../blog/README.md) and legacy Markdown.

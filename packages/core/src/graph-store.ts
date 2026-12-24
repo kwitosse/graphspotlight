@@ -10,7 +10,8 @@ import {
   GENERATED_EDGE_ID_PREFIX,
   createUndirectedPairKey,
   isValidGraphId,
-  normalizeGraphId
+  normalizeGraphId,
+  sequenceAfterEdgeId
 } from './ids.js'
 import {
   calculateBounds,
@@ -49,7 +50,7 @@ import type {
   RawNode,
   Unsubscribe
 } from './types.js'
-import { validateRawGraph } from './validate.js'
+import { missingEdgeEndMessage, validateRawGraph } from './validate.js'
 
 // Shared only by the Core batch implementation and the SDK's edit history.
 const captureBatchCommit = Symbol.for(
@@ -412,6 +413,10 @@ function unsubscribeOnce(cleanup: Unsubscribe | undefined): Unsubscribe {
   }
 }
 
+/**
+ * Holds the nodes and edges of one graph. Every change is validated, produces a
+ * new immutable snapshot and notifies listeners. Has no DOM or drawing code.
+ */
 export class GraphStore<NodeData = unknown, EdgeData = unknown>
   implements
     GraphSelectors<NodeData, EdgeData>,
@@ -459,10 +464,15 @@ export class GraphStore<NodeData = unknown, EdgeData = unknown>
   loadGraph(graph: RawGraph<NodeData, EdgeData>): GraphMutationResult {
     validateRawGraph<NodeData, EdgeData>(graph)
     const nextState = normalizeRawGraph(graph)
-    const nextGeneratedEdgeSequence = Math.max(
+    let nextGeneratedEdgeSequence = Math.max(
       this.nextGeneratedEdgeSequence,
       graph.edges?.length ?? 0
     )
+    for (const edge of nextState.edges)
+      nextGeneratedEdgeSequence = sequenceAfterEdgeId(
+        nextGeneratedEdgeSequence,
+        edge.id
+      )
 
     this.state = nextState
     this.nextGeneratedEdgeSequence = nextGeneratedEdgeSequence
@@ -592,7 +602,7 @@ export class GraphStore<NodeData = unknown, EdgeData = unknown>
     if (!this.state.nodeByKey.has(sourceKey)) {
       throwGraphError({
         code: 'MISSING_EDGE_SOURCE',
-        message: `Edge source ${JSON.stringify(edge.source)} does not reference an existing node.`,
+        message: missingEdgeEndMessage('source', edge),
         itemType: 'edge',
         itemId,
         field: 'source'
@@ -602,7 +612,7 @@ export class GraphStore<NodeData = unknown, EdgeData = unknown>
     if (!this.state.nodeByKey.has(targetKey)) {
       throwGraphError({
         code: 'MISSING_EDGE_TARGET',
-        message: `Edge target ${JSON.stringify(edge.target)} does not reference an existing node.`,
+        message: missingEdgeEndMessage('target', edge),
         itemType: 'edge',
         itemId,
         field: 'target'
@@ -639,9 +649,10 @@ export class GraphStore<NodeData = unknown, EdgeData = unknown>
 
     this.state = withAppendedEdge(this.state, nextEdge)
 
-    if (generatedId) {
-      this.nextGeneratedEdgeSequence += 1
-    }
+    this.nextGeneratedEdgeSequence = sequenceAfterEdgeId(
+      this.nextGeneratedEdgeSequence,
+      nextEdge.id
+    )
 
     return this.commit(
       [
@@ -1122,7 +1133,7 @@ export class GraphStore<NodeData = unknown, EdgeData = unknown>
           if (!draftNodes.has(sourceKey)) {
             throwGraphError({
               code: 'MISSING_EDGE_SOURCE',
-              message: `Edge source ${JSON.stringify(rawEdge.source)} does not reference an existing node.`,
+              message: missingEdgeEndMessage('source', rawEdge),
               itemType: 'edge',
               itemId,
               field: 'source'
@@ -1131,7 +1142,7 @@ export class GraphStore<NodeData = unknown, EdgeData = unknown>
           if (!draftNodes.has(targetKey)) {
             throwGraphError({
               code: 'MISSING_EDGE_TARGET',
-              message: `Edge target ${JSON.stringify(rawEdge.target)} does not reference an existing node.`,
+              message: missingEdgeEndMessage('target', rawEdge),
               itemType: 'edge',
               itemId,
               field: 'target'
@@ -1182,7 +1193,10 @@ export class GraphStore<NodeData = unknown, EdgeData = unknown>
           })
           draftEdges.set(edgeKey, edge)
           attachDraftEdge(edge)
-          if (generatingId) generatedEdgeSequence += 1
+          generatedEdgeSequence = sequenceAfterEdgeId(
+            generatedEdgeSequence,
+            edgeId
+          )
           affectEdge(edge)
           addReason('edge:add')
           break
@@ -1790,6 +1804,10 @@ export class GraphStore<NodeData = unknown, EdgeData = unknown>
   }
 }
 
+/**
+ * Creates a store that validates, holds and updates one graph. Starts empty
+ * when you pass no graph, and throws a `GraphError` for invalid data.
+ */
 export function createGraphStore<NodeData = unknown, EdgeData = unknown>(
   graph?: RawGraph<NodeData, EdgeData>
 ): GraphStore<NodeData, EdgeData> {

@@ -893,28 +893,37 @@ export function createLayoutUpdateController<N = unknown, E = unknown>(
             cancelAll('graph-admission', 'limited')
             return
           }
-          const removal = reasons.some((reason) =>
-            ['load', 'clear', 'node:remove'].includes(reason)
-          )
-          if (removal || !reasons.includes('node:add')) {
+          const replaced = reasons.includes('load') || reasons.includes('clear')
+          const retired =
+            replaced ||
+            reasons.includes('node:remove') ||
+            !reasons.includes('node:add')
+          let due = [
+            ...(active?.additions.values() ?? []),
+            ...((retired && pending?.additions.values()) || []),
+            ...added
+          ]
+          if (retired) {
+            // The jobs are obsolete, but nodes they had yet to place still
+            // need a position. Nothing else would ask for one.
+            const unplaced = new Set(
+              source.nodes
+                .filter((node) => !replaced && node.position === null)
+                .map((node) => node.key)
+            )
+            due = due.filter((id) => unplaced.has(String(id)))
             cancelAll('source-changed', 'stale')
-            return
-          }
-          const retry = active ? [...active.additions.values()] : []
-          if (active) stop(active, 'stale', 'source-changed')
+          } else if (active) stop(active, 'stale', 'source-changed')
           if (
             ready &&
-            added.length &&
+            due.length &&
             host &&
             enabled &&
             !disposed &&
             generation === ownGeneration &&
             automatic()
           )
-            enqueue(
-              [...retry, ...added],
-              policy.mode === 'local' ? 'local' : 'new-nodes'
-            )
+            enqueue(due, policy.mode === 'local' ? 'local' : 'new-nodes')
         })
       )
       scope.onCleanup(

@@ -1,0 +1,80 @@
+name: Publish Python package
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Expected version in python/pyproject.toml
+        required: true
+        type: string
+      revision:
+        description: Full SHA of the reviewed main commit to publish
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-python
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.repository == 'kwitosse/graphspotlight' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Require the reviewed revision
+        env:
+          REVISION: ${{ inputs.revision }}
+        run: test "$GITHUB_SHA" = "$REVISION"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22.23.5
+          package-manager-cache: false
+      - run: npm install --global pnpm@11.7.0
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build && pnpm python:build
+      - name: Build the wheel and the source archive
+        run: |
+          python3 -m venv "$RUNNER_TEMP/python"
+          "$RUNNER_TEMP/python/bin/pip" install build twine
+          "$RUNNER_TEMP/python/bin/python" -m build python
+          "$RUNNER_TEMP/python/bin/twine" check --strict python/dist/*
+      - name: Require the expected version
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          test -f "python/dist/graphspotlight-$VERSION-py3-none-any.whl"
+          test -f "python/dist/graphspotlight-$VERSION.tar.gz"
+      - name: Check the installed wheel
+        run: |
+          wheel=$(ls python/dist/*.whl)
+          "$RUNNER_TEMP/python/bin/pip" install "$wheel[test]" jupyterlab
+          "$RUNNER_TEMP/python/bin/python" -m pytest python/tests
+          pnpm exec playwright install --with-deps chromium
+          pnpm python:check "$RUNNER_TEMP/python/bin/python"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: python-package
+          path: python/dist/
+          if-no-files-found: error
+          retention-days: 14
+
+  # Only this job can request a PyPI credential. It runs no project code and
+  # publishes the files that the build job checked.
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: python-package
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3

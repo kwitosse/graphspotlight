@@ -1,3 +1,9 @@
+/**
+ * 3D views for graphs with XYZ coordinates or named layers.
+ *
+ * @packageDocumentation
+ * @experimental
+ */
 export type { Vec3 } from './vector.js'
 export {
   attributeCoordinates,

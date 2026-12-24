@@ -601,6 +601,10 @@
     ["screen", "Read layer positions in viewport CSS pixels."],
     ["world", "Read layer positions in graph world coordinates."]
   ],
+  "@graphspotlight/renderer#RenderColorScheme": [
+    ["light", "Use the built-in interaction colors for a light background."],
+    ["dark", "Use the built-in interaction colors for a dark background."]
+  ],
   "@graphspotlight/renderer#RenderItemKind": [
     ["node", "The presentation item belongs to a graph node."],
     ["edge", "The presentation item belongs to a graph edge."]

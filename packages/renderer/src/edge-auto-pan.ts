@@ -8,7 +8,11 @@ export interface EdgeAutoPanOptions {
   readonly speedPxPerSecond?: number
 }
 
-/** A browser-frame loop shared by graph input and connection editing. */
+/**
+ * A browser-frame loop shared by graph input and connection editing.
+ *
+ * @internal
+ */
 export function createEdgeAutoPan(
   getViewport: () => ViewportState,
   apply: (viewport: ViewportState) => boolean

@@ -67,6 +67,7 @@ mounted bitmap. Export padding applies uniformly to all sides; configure
 asymmetric framing on the camera before exporting a viewport if needed.
 
 Allocation defaults are 4096 pixels per dimension and 16 million pixels total.
+They do not apply to the default viewport copy, which allocates no new bitmap.
 `maxDimension`/`maxPixels` can lower these or raise them up to hard ceilings of
 8192 and 32 million pixels. Pixel ratio is finite and at most 8. Allocation checks
 run before setting the detached Canvas backing dimensions. Output metadata

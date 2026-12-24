@@ -1,4 +1,6 @@
+/** @internal */
 export const packageName = '@graphspotlight/adapter-maplibre'
+/** @internal */
 export const packageArea = 'adapter'
 export {
   parseGeoSavedState,

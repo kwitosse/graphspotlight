@@ -7,12 +7,17 @@ import type {
 } from '@graphspotlight/core'
 import { isFiniteVec3, type Vec3 } from './vector.js'
 
-/** Human-readable meaning of one world axis, shown in legends and status. */
+/**
+ * Human-readable meaning of one world axis, shown in legends and status.
+ *
+ * @experimental
+ */
 export interface SpatialAxis {
   readonly label: string
   readonly unit?: string
 }
 
+/** @experimental */
 export interface SpatialAxes {
   readonly x: SpatialAxis
   readonly y: SpatialAxis
@@ -23,6 +28,8 @@ export interface SpatialAxes {
  * Domain coordinates supplied by the application, for example a device
  * position in metres. The accessor reads source data; the scene never writes
  * these values back.
+ *
+ * @experimental
  */
 export interface XyzSpatialBinding<NodeData = unknown> {
   readonly kind: 'xyz'
@@ -35,6 +42,7 @@ export interface XyzSpatialBinding<NodeData = unknown> {
   readonly origin?: string
 }
 
+/** @experimental */
 export interface SpatialLayerDefinition {
   readonly id: string
   readonly label: string
@@ -43,6 +51,8 @@ export interface SpatialLayerDefinition {
 /**
  * Named, ordered layers stacked along Z. X/Y come from the node's existing 2D
  * graph position (layout output or source position), Z from the layer order.
+ *
+ * @experimental
  */
 export interface LayerSpatialBinding<NodeData = unknown> {
   readonly kind: 'layers'
@@ -55,9 +65,11 @@ export interface LayerSpatialBinding<NodeData = unknown> {
   readonly origin?: string
 }
 
+/** @experimental */
 export type SpatialBinding<NodeData = unknown> =
   XyzSpatialBinding<NodeData> | LayerSpatialBinding<NodeData>
 
+/** @experimental */
 export type SpatialCoordinateProvenance =
   /** Read unchanged from the binding's coordinate accessor. */
   | 'source-coordinates'
@@ -66,6 +78,7 @@ export type SpatialCoordinateProvenance =
   /** Derived from the node's named layer index and the layer spacing. */
   | 'layer-index'
 
+/** @experimental */
 export interface SpatialSceneNode {
   readonly id: GraphId
   readonly key: InternalGraphId
@@ -79,6 +92,7 @@ export interface SpatialSceneNode {
   readonly attributes: Readonly<GraphAttributes>
 }
 
+/** @experimental */
 export interface SpatialSceneEdge {
   readonly id: GraphId
   readonly key: InternalGraphId
@@ -90,6 +104,7 @@ export interface SpatialSceneEdge {
   readonly label?: string
 }
 
+/** @experimental */
 export type SpatialExclusionReason =
   | 'missing-coordinates'
   | 'invalid-coordinates'
@@ -97,6 +112,7 @@ export type SpatialExclusionReason =
   | 'unknown-layer'
   | 'missing-graph-position'
 
+/** @experimental */
 export interface SpatialExclusion {
   readonly id: GraphId
   readonly key: InternalGraphId
@@ -104,12 +120,14 @@ export interface SpatialExclusion {
   readonly reason: SpatialExclusionReason
 }
 
+/** @experimental */
 export interface SpatialSceneLayer extends SpatialLayerDefinition {
   readonly index: number
   readonly z: number
   readonly nodeCount: number
 }
 
+/** @experimental */
 export interface SpatialBounds {
   readonly min: Vec3
   readonly max: Vec3
@@ -121,6 +139,8 @@ export interface SpatialBounds {
 /**
  * Immutable spatial snapshot derived from one graph snapshot version. It is
  * a presentation of the canonical store, not a second store.
+ *
+ * @experimental
  */
 export interface SpatialScene {
   readonly kind: SpatialBinding['kind']
@@ -168,6 +188,8 @@ function nodeLabel(node: GraphNode<unknown>): string {
 /**
  * Validates a binding up front so that configuration errors are reported
  * once, not as per-node exclusions.
+ *
+ * @experimental
  */
 export function validateSpatialBinding(binding: SpatialBinding<never>): void {
   if (binding.kind === 'xyz') {
@@ -214,6 +236,8 @@ export function validateSpatialBinding(binding: SpatialBinding<never>): void {
  * Reads `{ x, y, z }` from three node attributes. Returns `null` when all
  * three are absent; partially present or non-numeric values are reported as
  * `invalid-coordinates` by {@link createSpatialScene}.
+ *
+ * @experimental
  */
 export function attributeCoordinates(
   xKey: string,
@@ -266,6 +290,8 @@ function computeBounds(
  * Derives a spatial scene from a graph snapshot. Pure: the snapshot and the
  * nodes' 2D positions are never modified. Nodes that cannot be placed are
  * listed in `excludedNodes` with a reason instead of being guessed.
+ *
+ * @experimental
  */
 export function createSpatialScene<NodeData, EdgeData>(
   snapshot: GraphSnapshot<NodeData, EdgeData>,

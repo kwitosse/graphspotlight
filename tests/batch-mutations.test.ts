@@ -193,7 +193,7 @@ describe('atomic graph batches', () => {
     expect(store.getEdges()[0]?.id).toBe('__edge:a->b:0')
   })
 
-  it('rolls back after a generated edge ID collision in a later operation', () => {
+  it('rolls back generated edge IDs after a later operation collides', () => {
     const reserved = '__edge:a->b:1'
     const store = createGraphStore({
       nodes: [{ id: 'a' }, { id: 'b' }],
@@ -206,16 +206,20 @@ describe('atomic graph batches', () => {
     expect(() =>
       store.applyBatch([
         { type: 'update-node-data', id: 'a', data: { valid: true } },
-        { type: 'add-edge', edge: { source: 'a', target: 'b' } }
+        { type: 'add-edge', edge: { source: 'a', target: 'b' } },
+        {
+          type: 'add-edge',
+          edge: { id: reserved, source: 'a', target: 'b' }
+        }
       ])
-    ).toThrowError(/Generated edge id .* collides/)
+    ).toThrowError(/Edge id .* already exists/)
     expect(store.snapshot()).toEqual(before)
     expect(store.getVersion()).toBe(1)
     expect(events).toEqual([])
 
     store.removeEdge(reserved)
     store.addEdge({ source: 'a', target: 'b' })
-    expect(store.getEdges()[0]?.id).toBe(reserved)
+    expect(store.getEdges()[0]?.id).toBe('__edge:a->b:2')
   })
 
   it('preserves first-seen stored ID representations across remove and re-add', () => {

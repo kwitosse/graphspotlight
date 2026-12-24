@@ -728,16 +728,15 @@ export class GraphViewRuntime<NodeData = unknown, EdgeData = unknown> {
       }
       if (grouped !== undefined) {
         // Grouping emits each node and its provenance in the same order.
+        // A group without a position takes one as soon as its members have one.
         for (const [index, provenance] of grouped.provenance.nodes.entries()) {
+          const { position } = grouped.nodes[index]
           if (
             provenance.kind === 'group' &&
+            position !== null &&
             !this.syntheticPositions.has(provenance.visibleKey)
-          ) {
-            this.syntheticPositions.set(
-              provenance.visibleKey,
-              grouped.nodes[index].position
-            )
-          }
+          )
+            this.syntheticPositions.set(provenance.visibleKey, position)
         }
       }
       this.currentSnapshot = snapshot

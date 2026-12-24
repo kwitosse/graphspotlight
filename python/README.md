@@ -1,0 +1,159 @@
+# GraphSpotlight for Python
+
+Interactive network graphs for Jupyter that stay put when your data changes.
+
+```python
+import networkx as nx
+from graphspotlight import Graph
+
+characters = nx.les_miserables_graph()
+
+Graph(
+    characters,
+    node_color=nx.community.louvain_communities(characters, seed=1),
+    node_size=characters.degree,
+    edge_width="weight",
+)
+```
+
+- **Your data as it is.** NetworkX and igraph graphs, pandas and Polars tables, or
+  a list of pairs.
+- **Updates without a jump.** `view.update(...)` keeps every known node, the camera
+  and the selection where they are, and places new nodes next to their neighbors.
+- **Works both ways.** Select nodes in the picture and read `view.selected_nodes` in
+  the next cell, or set it from Python.
+- **Offline and private.** The package contains everything the browser needs. It
+  loads nothing from the network and sends no usage data.
+- **Easy to share.** `view.to_html("graph.html")` writes one page that works without
+  Python.
+
+This package is an early alpha. Names and options can change.
+
+## Install
+
+```sh
+pip install graphspotlight
+```
+
+Python 3.10 or newer is required.
+
+### From the repository
+
+You also need Node.js 22 and pnpm 11.
+
+```sh
+pnpm install
+pnpm build
+pnpm python:build
+pip install ./python
+```
+
+Then open [the example notebook](https://github.com/kwitosse/graphspotlight/blob/main/python/examples/introduction.ipynb).
+
+## Load data
+
+```python
+Graph(networkx_graph)
+Graph(igraph_graph)
+Graph([("a", "b"), ("b", "c")], directed=True)
+
+# One row per edge. Columns called source and target are found automatically.
+Graph(calls, source="caller", target="service", directed=True)
+
+# A second table describes the nodes.
+Graph(calls, services, node_id="name", node_color="team")
+
+# Plain dictionaries, for example from a JSON file.
+Graph({"nodes": [{"id": 1, "label": "One"}, {"id": 2}], "edges": [(1, 2)]})
+```
+
+Edges of NetworkX graphs are identified by `(source, target)`, or by
+`(source, target, key)` in a multigraph. In all other cases, an edge is identified by
+its row number, starting at 0.
+
+## Colors, sizes and texts
+
+| Option                         | What it does                                                       |
+| ------------------------------ | ------------------------------------------------------------------ |
+| `node_color`, `edge_color`     | A color, or values that become categories or a color range         |
+| `node_size`, `edge_width`      | Numbers. The largest value gets the largest size                   |
+| `node_label`, `edge_label`     | Texts. Nodes show `label` or their ID by default, `False` hides it |
+| `node_tooltip`, `edge_tooltip` | A list of attributes, your own texts, or `False`                   |
+
+Each option accepts:
+
+- the name of an attribute or column, such as `"team"`. For nodes, `"degree"` always works
+- a dictionary by node or edge, such as `nx.pagerank(graph)`
+- a list in the order of the nodes or edges
+- a function that receives the node or edge and its attributes
+- for `node_color`, a list of sets, such as the communities NetworkX returns
+
+A legend explains the colors. With more than eight categories, the eight most
+frequent ones get a color. Numbers that count groups without a gap, such as 0, 1, 2, are categories. All other
+numbers become a color range.
+
+## Layouts
+
+`layout` is `"force"` (default), `"layers"`, `"circle"`, `"rings"` or `"grid"`. Layers
+follow the direction of the edges, and `direction` is `"down"`, `"right"`, `"up"` or
+`"left"`.
+
+Use your own positions with `positions=nx.spring_layout(graph)`. `view.positions`
+returns the current ones, also after dragging. Pass them to another `Graph` to show it
+in the same arrangement:
+
+```python
+Graph(next_week, positions=view.positions)
+```
+
+## Update a view
+
+```python
+view = Graph(graph)
+view            # shows the graph
+
+view.update(new_graph)
+view.update(node_color="team")
+view.focus("Valjean")
+```
+
+With `"force"`, nodes that are still there do not move. The other layouts arrange the
+graph again when nodes are added or removed.
+
+React to a selection with `view.observe(handler, "selected_nodes")`, for example to
+update a table next to the graph.
+
+## Use the view
+
+Drag nodes and the background, and click to select. The wheel scrolls the notebook.
+Ctrl or Command with the wheel zooms, and `scroll_zoom=True` zooms without a key. Press
+Tab to reach the graph and the arrow keys to move between nodes and edges.
+
+## Good to know
+
+- The notebook file does not store the picture unless you save the widget state.
+  JupyterLab has **Settings > Save Widget State Automatically** for that. GitHub does
+  not show interactive widgets.
+- An exported page contains all labels and tooltips. Limit them with `node_tooltip` and
+  `edge_tooltip` before you share it.
+- Above 250 nodes, the view leaves out arrowheads and arranges the graph in the
+  background. In our cloud test, 3,000 nodes with 6,000 edges appeared after 4 seconds
+  and 10,000 nodes with 10,000 edges after 9 seconds.
+- Tested with JupyterLab 4 and marimo in Chromium. VS Code, Google Colab and other
+  notebooks that support [anywidget](https://anywidget.dev) should work, but are not
+  tested yet.
+
+## Work on this package
+
+The browser part is in `js/`. After a change, run `pnpm python:build`, then:
+
+```sh
+pip install -e "./python[test]" jupyterlab
+pytest python/tests
+pnpm python:check python3
+```
+
+The last command opens the example notebook in a real JupyterLab.
+
+MIT licensed. The licenses of the included JavaScript libraries are in
+`graphspotlight/static/THIRD_PARTY_NOTICES.txt`.

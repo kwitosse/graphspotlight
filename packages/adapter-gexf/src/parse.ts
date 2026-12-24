@@ -7,14 +7,21 @@ import {
   XMLNS_NS,
   XSI_NS,
   XML_NS,
+  isGexfNamespace,
+  isVizNamespace,
+  nonfinite,
+  Notices,
+  type Owner,
   options,
   bytes,
   identifier,
   valueText,
   fail,
-  failure
+  failure,
+  within
 } from './shared.js'
-import { normalizeDocument } from './document.js'
+import { calendar, normalizeDocument } from './document.js'
+import { readViz, type Visuals } from './viz.js'
 import type {
   GexfOptions,
   GexfParseResult,
@@ -32,6 +39,9 @@ type Frame = {
   record?: Record<string, unknown>
   key?: GexfAttribute
 }
+const scalarTypes = ['string', 'boolean', 'integer', 'long', 'float', 'double']
+/** Dropping these would change what the graph says, so they still reject. */
+const temporal = /^(?:start|end)(?:open)?$|^timestamps?$|^intervals?$/
 /** Namespace-aware strict static subset; XML grammar belongs to the admitted SAX parser. */
 export function parseGexf(
   text: string,
@@ -47,6 +57,7 @@ export function parseGexf(
     if (text.length > opt.maxBytes || bytes(text) > opt.maxBytes)
       fail('GEXF_LIMIT', 'Input byte limit exceeded.')
     if (text.charCodeAt(0) === 0xfeff) text = text.slice(1)
+    const notices = new Notices(maxIssues)
     const stack: Frame[] = [],
       attributes: GexfAttribute[] = [],
       nodes: Record<string, unknown>[] = [],
@@ -66,12 +77,33 @@ export function parseGexf(
       characters = 0,
       entries = 0,
       edgeDefault: 'directed' | 'undirected' = 'undirected',
+      namespace: string | undefined,
+      foreign = 0,
       hadMeta = false
     const current = () => stack.at(-1),
       countText = (value: string) => {
         if ((characters += value.length) > opt.maxTextCharacters)
           fail('GEXF_LIMIT', 'Decoded text budget exceeded.')
       }
+    /** The node or edge being read. Its ID may be generated later. */
+    const owningItem = () => {
+      let found: Record<string, unknown> | undefined
+      for (const { record } of stack) if (record) found = record
+      return found
+    }
+    const skip = (message: string, keyId?: string) =>
+      notices.add('GEXF_UNSUPPORTED', message, owningItem(), keyId)
+    /** True for a value to drop. With a default, dropping it would invent one. */
+    const leaveOut = (value: string, item: Owner, key?: GexfAttribute) => {
+      if (key?.defaultValue !== undefined || !nonfinite(value)) return false
+      notices.add(
+        'GEXF_VALUE',
+        `Left out the ${key ? 'value' : 'weight'} ${value.trim()}, which is not a finite number.`,
+        item,
+        key?.id
+      )
+      return true
+    }
     const handler = {} as SaxNamespaceHandler
     handler.xmlDecl = (declaration) => {
       if (
@@ -89,6 +121,7 @@ export function parseGexf(
     handler.comment = countText
     handler.text = (value) => {
       countText(value)
+      if (foreign) return
       const frame = current()
       if (
         frame &&
@@ -103,14 +136,58 @@ export function parseGexf(
     handler.startTag = (qualified, xmlAttributes) => {
       if (
         ++elements > opt.maxElements ||
-        stack.length >= opt.maxDepth ||
+        stack.length + foreign >= opt.maxDepth ||
         xmlAttributes.size > opt.maxAttributes
       )
         fail('GEXF_LIMIT', 'Element/depth/attribute budget exceeded.')
-      if (qualified.namespace !== GEXF_NS)
-        fail('GEXF_UNSUPPORTED', 'Unsupported element namespace.')
       const name = qualified.localName,
         parent = current(),
+        elementNamespace = qualified.namespace ?? ''
+      if (!parent) {
+        if (!isGexfNamespace(elementNamespace))
+          fail('GEXF_UNSUPPORTED', 'Unsupported element namespace.')
+        namespace = elementNamespace
+      }
+      // Skipped content stays inside every budget, but opens no frame.
+      if (
+        parent &&
+        (foreign ||
+          elementNamespace !== namespace ||
+          (parent.name === 'attribute' && name === 'options'))
+      ) {
+        for (const value of xmlAttributes.values()) {
+          if (value.length > opt.maxValueCharacters)
+            fail('GEXF_LIMIT', 'Attribute value budget exceeded.')
+          bytes(value)
+          countText(value)
+        }
+        if (!foreign) {
+          if (
+            isVizNamespace(elementNamespace) &&
+            parent.record &&
+            (parent.name === 'node' || parent.name === 'edge')
+          )
+            readViz(
+              name,
+              new Map(
+                [...xmlAttributes]
+                  .filter(([key]) => key.namespace !== XMLNS_NS)
+                  .map(([key, value]) => [key.localName, value])
+              ),
+              parent.name,
+              parent.record as Visuals,
+              notices
+            )
+          else
+            skip(
+              `Skipped <${qualified.name ?? name}> in <${parent.name}>.`,
+              parent.key?.id
+            )
+        }
+        foreign++
+        return
+      }
+      const unknown: string[] = [],
         attrs: Record<string, string> = Object.create(null),
         vocabulary: Record<string, readonly string[]> = {
           gexf: ['version'],
@@ -143,10 +220,13 @@ export function parseGexf(
         bytes(value)
         countText(value)
         if (uri === XMLNS_NS) {
-          if (![GEXF_NS, XSI_NS, XML_NS].includes(value))
-            fail(
-              'GEXF_UNSUPPORTED',
-              'Foreign/viz namespace declarations are outside this subset.'
+          if (
+            !isGexfNamespace(value) &&
+            !isVizNamespace(value) &&
+            ![XSI_NS, XML_NS].includes(value)
+          )
+            skip(
+              `Content in the namespace ${JSON.stringify(value)} is not imported.`
             )
           continue
         }
@@ -162,11 +242,19 @@ export function parseGexf(
             )
           continue
         }
-        if (uri || !vocabulary[name].includes(local))
-          fail(
-            'GEXF_UNSUPPORTED',
-            'Unsupported namespaced or temporal/extension attribute.'
-          )
+        if (!uri && !vocabulary[name].includes(local)) {
+          if (temporal.test(local))
+            fail(
+              'GEXF_UNSUPPORTED',
+              `Dynamic graphs are not supported: <${name}> has the attribute ${local}.`
+            )
+          if (local === 'pid')
+            fail('GEXF_UNSUPPORTED', 'Hierarchical nodes are not supported.')
+        }
+        if (uri || !vocabulary[name].includes(local)) {
+          unknown.push(qualified.name)
+          continue
+        }
         attrs[local] = value
       }
       const required = (key: string) => {
@@ -182,14 +270,26 @@ export function parseGexf(
       if (name === 'gexf') {
         if (parent || ++roots !== 1)
           fail('GEXF_STRUCTURE', 'Expected one GEXF root.')
-        if (required('version') !== '1.3')
-          fail('GEXF_UNSUPPORTED', 'Only GEXF1.3 is supported.')
+        if (!/^1\.[123](?:draft)?$/.test(required('version')))
+          fail('GEXF_UNSUPPORTED', 'Only GEXF 1.1 to 1.3 is supported.')
+        if (attrs.version !== '1.3' || namespace !== GEXF_NS)
+          skip(
+            `Read as GEXF ${attrs.version}. Export writes GEXF 1.3 in the namespace ${GEXF_NS}.`
+          )
       } else if (name === 'meta') {
         once('gexf')
         if (graphs) fail('GEXF_STRUCTURE', 'Meta must precede graph.')
         hadMeta = true
-        if (attrs.lastmodifieddate !== undefined)
-          meta.lastmodifieddate = attrs.lastmodifieddate
+        const date = attrs.lastmodifieddate
+        if (date !== undefined) {
+          const day = date.trim().slice(0, 10)
+          if (calendar(day)) meta.lastmodifieddate = day
+          if (day !== date)
+            notices.add(
+              'GEXF_VALUE',
+              `lastmodifieddate ${JSON.stringify(date.slice(0, 64))} is not a plain YYYY-MM-DD date. ${calendar(day) ? 'Only the day is kept.' : 'It is left out.'}`
+            )
+        }
       } else if (['creator', 'keywords', 'description'].includes(name))
         once('meta')
       else if (name === 'graph') {
@@ -197,12 +297,13 @@ export function parseGexf(
         if (++graphs !== 1) fail('GEXF_STRUCTURE', 'Expected one graph.')
         if (
           (attrs.mode ?? 'static') !== 'static' ||
-          (attrs.idtype ?? 'string') !== 'string'
+          !['string', 'integer'].includes(attrs.idtype ?? 'string')
         )
           fail(
             'GEXF_UNSUPPORTED',
-            'Only static string-ID graphs are supported.'
+            'Only static graphs with string or integer IDs are supported.'
           )
+        if (attrs.idtype === 'integer') skip('Integer IDs are kept as strings.')
         const direction = attrs.defaultedgetype ?? 'undirected'
         if (direction !== 'directed' && direction !== 'undirected')
           fail('GEXF_UNSUPPORTED', 'Mutual/unknown direction is unsupported.')
@@ -225,13 +326,15 @@ export function parseGexf(
           fail('GEXF_LIMIT', 'Schema budget exceeded.')
         const domain = parent.attrs.class as 'node' | 'edge',
           id = identifier(required('id'), opt),
-          type = required('type') as GexfType
-        if (
-          !['string', 'boolean', 'integer', 'long', 'float', 'double'].includes(
-            type
+          declared = required('type'),
+          type = (
+            scalarTypes.includes(declared) ? declared : 'string'
+          ) as GexfType
+        if (type !== declared)
+          skip(
+            `Values of type ${JSON.stringify(declared)} are kept as text.`,
+            id
           )
-        )
-          fail('GEXF_UNSUPPORTED', 'Unsupported attribute type.', { keyId: id })
         if (schemas[domain].has(id))
           fail('GEXF_ID', 'Duplicate schema ID.', { keyId: id })
         frame.key = { id, domain, title: required('title'), type }
@@ -288,9 +391,15 @@ export function parseGexf(
           edge: frame.record,
           meta: {
             ...(attrs.kind === undefined ? {} : { kind: attrs.kind }),
-            ...(attrs.weight === undefined
+            ...(attrs.weight === undefined ||
+            leaveOut(attrs.weight, frame.record)
               ? {}
-              : { weight: valueText(attrs.weight, 'double', opt) })
+              : {
+                  weight: within(
+                    attrs.id === undefined ? {} : { itemId: attrs.id },
+                    () => valueText(attrs.weight, 'double', opt)
+                  )
+                })
           }
         })
       } else if (name === 'attvalues') {
@@ -319,12 +428,29 @@ export function parseGexf(
           fail('GEXF_ID', 'Duplicate attribute value.', { keyId: id })
         if (++entries > opt.maxDataEntries)
           fail('GEXF_LIMIT', 'Data-entry budget exceeded.')
-        values[id] = valueText(required('value'), definition.type, opt)
+        if (
+          !['float', 'double'].includes(definition.type) ||
+          !leaveOut(required('value'), owner.record, definition)
+        )
+          values[id] = within({ keyId: id }, () =>
+            valueText(required('value'), definition.type, opt)
+          )
       }
+      for (const attribute of unknown)
+        notices.add(
+          'GEXF_UNSUPPORTED',
+          `Skipped attribute ${attribute} on <${name}>.`,
+          frame.record ?? owningItem(),
+          frame.key?.id
+        )
       parent?.children.add(name)
       stack.push(frame)
     }
     handler.endTag = () => {
+      if (foreign) {
+        foreign--
+        return
+      }
       const frame = stack.pop()!,
         parent = current()
       if (frame.name === 'default')
@@ -349,6 +475,26 @@ export function parseGexf(
           fail('GEXF_VALUE', 'Count hint does not match actual items.')
       }
     }
+    // The parser reports no source positions, so name the enclosing item and key.
+    const located =
+      <Args extends unknown[]>(work: (...args: Args) => void) =>
+      (...args: Args) => {
+        let itemId: string | undefined, keyId: string | undefined
+        for (const { record, key } of stack) {
+          if (typeof record?.id === 'string') itemId = record.id
+          if (key) keyId = key.id
+        }
+        within(
+          {
+            ...(itemId === undefined ? {} : { itemId }),
+            ...(keyId === undefined ? {} : { keyId })
+          },
+          () => work(...args)
+        )
+      }
+    handler.startTag = located(handler.startTag)
+    handler.endTag = located(handler.endTag)
+    handler.text = located(handler.text)
     const parser = new SaxNamespaceParser(handler, {
       dtd: 'prohibit',
       incrementalText: true,
@@ -390,14 +536,21 @@ export function parseGexf(
         ...(hadMeta ? { meta } : {})
       },
       opt,
-      { normalizedTokens: 0, generatedEdgeIds: Object.freeze(generatedEdgeIds) }
+      {
+        report: {
+          normalizedTokens: 0,
+          generatedEdgeIds: Object.freeze(generatedEdgeIds)
+        },
+        notices
+      }
     )
+    const issuesTruncated = notices.report(issues)
     return Object.freeze({
       ok: true,
       document,
       report,
       issues: Object.freeze(issues),
-      issuesTruncated: false
+      issuesTruncated
     })
   } catch (error) {
     return failure(error, issues, maxIssues)

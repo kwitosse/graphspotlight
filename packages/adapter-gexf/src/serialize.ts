@@ -14,6 +14,7 @@ import {
   failure
 } from './shared.js'
 import { normalizeDocument } from './document.js'
+import { VIZ_NS, vizElements, type Visuals } from './viz.js'
 /** Bounded fixed-vocabulary XML writer. Never accepts raw markup from app data. */
 export function serializeGexf(
   input: GexfDocument,
@@ -63,7 +64,15 @@ export function serializeGexf(
     const close = () => write('</' + stack.pop()! + '>')
     const content = (text: string) => write(value(text, opt.maxValueCharacters))
     write('<?xml version="1.0" encoding="UTF-8"?>')
-    open('gexf', { xmlns: GEXF_NS, version: '1.3' })
+    const visual = [
+      ...document.graph.nodes,
+      ...(document.graph.edges ?? [])
+    ].some((item) => 'position' in item || item.attributes !== undefined)
+    open('gexf', {
+      xmlns: GEXF_NS,
+      ...(visual ? { 'xmlns:viz': VIZ_NS } : {}),
+      version: '1.3'
+    })
     if (document.meta !== undefined) {
       open(
         'meta',
@@ -130,6 +139,12 @@ export function serializeGexf(
         close()
       }
     }
+    const viz = (item: Visuals, domain: 'node' | 'edge') => {
+      for (const [name, attrs] of vizElements(item, domain)) {
+        open(name, attrs)
+        close()
+      }
+    }
     open('nodes', { count: String(document.graph.nodes.length) })
     for (const node of document.graph.nodes) {
       open('node', {
@@ -137,6 +152,7 @@ export function serializeGexf(
         ...(node.label === undefined ? {} : { label: node.label })
       })
       values(node.data, 'node')
+      viz(node, 'node')
       close()
     }
     close()
@@ -155,6 +171,7 @@ export function serializeGexf(
           : { weight: numberText(metadata.weight) })
       })
       values(edge.data, 'edge')
+      viz(edge, 'edge')
       close()
     }
     close()

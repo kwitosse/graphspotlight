@@ -471,4 +471,16 @@ describe('bounded saved-view navigation', () => {
       engine.destroy()
     }
   )
+
+  it('captures a selection that names an item twice', () => {
+    const engine = fixture()
+    engine.setInteractionState({
+      selectedNodeIds: [1, 'b', '1', 'b'],
+      selectedEdgeIds: ['ab', 'ab']
+    })
+    expect(captureSavedView(engine).interaction).toMatchObject({
+      selectedNodeIds: [1, 'b'],
+      selectedEdgeIds: ['ab']
+    })
+  })
 })

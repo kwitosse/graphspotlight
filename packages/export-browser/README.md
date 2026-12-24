@@ -5,6 +5,9 @@ single-page PDF printed from the same SVG by Chromium. Reuses public
 Core/Engine/Renderer/Layout APIs and ships its built browser bundle in dist.
 Consumers need no checkout, source aliases or bundler.
 
+**Stability:** optional package outside the six core packages. The API can still
+change during the public alpha.
+
 ```ts
 import { runGraphExportJob } from '@graphspotlight/export-browser'
 const result = await runGraphExportJob({

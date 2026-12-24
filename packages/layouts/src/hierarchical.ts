@@ -86,7 +86,7 @@ export class HierarchicalLayout<
 
     for (const node of snapshot.nodes) {
       const measured = geometry.get(node.key)
-      graph.setNode(node.key, {
+      graph.setNode(dagreKey(node.key), {
         width:
           geometrySnapshot === undefined
             ? 1
@@ -116,7 +116,12 @@ export class HierarchicalLayout<
       if (existing === undefined) {
         const label = { weight: 1 }
         dagreEdges.set(pair, label)
-        graph.setEdge(edge.sourceKey, edge.targetKey, label, edge.key)
+        graph.setEdge(
+          dagreKey(edge.sourceKey),
+          dagreKey(edge.targetKey),
+          label,
+          dagreKey(edge.key)
+        )
       } else {
         existing.weight++
       }
@@ -125,7 +130,7 @@ export class HierarchicalLayout<
     runDagreLayout(graph)
 
     const dagreNodes = snapshot.nodes.map((node) => {
-      const position = graph.node(node.key)
+      const position = graph.node(dagreKey(node.key))
       const measured = geometry.get(node.key)
 
       if (
@@ -195,6 +200,15 @@ export class HierarchicalLayout<
   }
 }
 
+/**
+ * Dagre stores nodes in plain objects, where a key such as "constructor" or
+ * "__proto__" reaches the object prototype. Only integer keys stay as they
+ * are: they are safe, and objects list them in numeric order.
+ */
+function dagreKey(key: string): string {
+  return /^(?:0|[1-9]\d*)$/.test(key) ? key : `n:${key}`
+}
+
 function resolveNodeGeometry<NodeData, EdgeData>(
   snapshot: LayoutInput<NodeData, EdgeData>,
   geometry: LayoutGeometrySnapshot | undefined
@@ -227,6 +241,10 @@ function resolveNodeGeometry<NodeData, EdgeData>(
   return resolved
 }
 
+/**
+ * Creates a layered layout for directed graphs, such as dependencies and
+ * processes.
+ */
 export function createHierarchicalLayout<
   NodeData = unknown,
   EdgeData = unknown

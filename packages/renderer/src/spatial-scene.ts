@@ -167,7 +167,8 @@ export function createSpatialScene<NodeData, EdgeData>(
     const padding =
       Math.max(
         MIN_EDGE_BOUNDS_PADDING,
-        edge.style.strokeWidth * EDGE_BOUNDS_PADDING_PER_STROKE
+        edge.style.strokeWidth * EDGE_BOUNDS_PADDING_PER_STROKE,
+        edge.style.strokeWidth / 2 + (edge.style.haloWidth ?? 0)
       ) + 1
     const markers = resolveEdgeMarkerGeometries(
       edge,
@@ -245,7 +246,10 @@ export function nodeScreenBounds(
 ): ScreenBounds {
   const extent = nodeExtent(node)
   const padding =
-    Math.max(0, node.style.strokeWidth / 2) * nodeStrokeReach(node) + 1
+    Math.max(
+      Math.max(0, node.style.strokeWidth / 2) * nodeStrokeReach(node),
+      Math.max(0, node.style.strokeWidth / 2) + (node.style.haloWidth ?? 0)
+    ) + 1
   return {
     minX: center.x - extent.x * zoom - padding,
     maxX: center.x + extent.x * zoom + padding,

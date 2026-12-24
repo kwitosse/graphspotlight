@@ -52,6 +52,23 @@ that decision, incompatible public changes require a major family version;
 compatible additions use minor and fixes use patch. No `1.0` stability promise
 is made by the present preview.
 
+## Stability labels and API snapshots
+
+| Label           | Where                                   | What it means                                                                                 |
+| --------------- | --------------------------------------- | --------------------------------------------------------------------------------------------- |
+| No label        | The six core and the optional packages  | Follows the version policy above. The core packages are the candidates for a stable API       |
+| `@experimental` | Every export of an experimental package | Can change in any release. Changes are still announced in the release notes                   |
+| `@internal`     | Single exports and class members        | Only for other GraphSpotlight packages. Can change in any release, so do not use it in an app |
+
+Editors and the [API reference](./api/README.md) show the labels, and the README
+of each package names its level.
+
+The files in `api/` record every public export of every entry point with its
+signature and label. `pnpm api:check` compares them with the built packages. It
+runs on every pull request and fails when an export was added, removed or
+changed. `pnpm api:update` records an intended change. Then use the table above
+to decide whether it is breaking, and add a changeset.
+
 ## Deprecation and saved data
 
 Prefer an additive replacement before removing a public API. Mark the retained

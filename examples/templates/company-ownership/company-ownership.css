@@ -1,0 +1,164 @@
+.company-ownership {
+  --company-ownership-background: #f7f9fd;
+  --company-ownership-surface: #ffffff;
+  --company-ownership-border: #b9c3d6;
+  --company-ownership-text: #101932;
+  --company-ownership-muted: #52607a;
+  --company-ownership-accent: #324fe5;
+  --company-ownership-line: color-mix(
+    in srgb,
+    var(--company-ownership-border) 50%,
+    transparent
+  );
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 360px;
+  font-size: 14px;
+  color: var(--company-ownership-text);
+  background: var(--company-ownership-background);
+  text-align: start;
+}
+.company-ownership[data-theme='dark'] {
+  --company-ownership-background: #0d1426;
+  --company-ownership-surface: #17223a;
+  --company-ownership-border: #4a5a77;
+  --company-ownership-text: #f1f5fb;
+  --company-ownership-muted: #b0bccf;
+  --company-ownership-accent: #9bb2ff;
+  color-scheme: dark;
+}
+.company-ownership-main {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+.company-ownership-graph {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+.company-ownership-panel {
+  box-sizing: border-box;
+  width: 264px;
+  padding: 16px;
+  overflow: auto;
+  border-left: 1px solid var(--company-ownership-line);
+}
+.company-ownership label {
+  display: grid;
+  gap: 8px;
+  font-weight: 650;
+}
+.company-ownership select {
+  box-sizing: border-box;
+  width: 100%;
+  height: 36px;
+  padding: 0 8px;
+  border: 1px solid var(--company-ownership-border);
+  border-radius: 6px;
+  font: inherit;
+  font-weight: 400;
+  color: inherit;
+  background: var(--company-ownership-surface);
+}
+.company-ownership ul {
+  display: grid;
+  gap: 8px;
+  margin: 16px 0 8px;
+  padding: 0;
+  list-style: none;
+}
+.company-ownership button[aria-pressed] {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 8px;
+  align-content: center;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--company-ownership-line);
+  border-radius: 6px;
+  font: inherit;
+  text-align: left;
+  color: inherit;
+  background: var(--company-ownership-surface);
+  cursor: pointer;
+}
+.company-ownership button[aria-pressed]:hover {
+  border-color: var(--company-ownership-accent);
+}
+.company-ownership button[aria-pressed='true'] {
+  border-color: var(--company-ownership-accent);
+  box-shadow: inset 0 0 0 1px var(--company-ownership-accent);
+}
+.company-ownership small {
+  grid-column: 1 / -1;
+  font-size: 12px;
+  font-weight: 650;
+  color: var(--company-ownership-accent);
+}
+.company-ownership-panel b {
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.company-ownership-panel p {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0;
+  padding: 4px 13px;
+  color: var(--company-ownership-muted);
+}
+.company-ownership-panel .company-ownership-note {
+  margin-top: 8px;
+  padding: 12px 0 0;
+  border-top: 1px solid var(--company-ownership-line);
+  font-size: 12px;
+}
+.company-ownership-text {
+  margin: 0;
+  padding: 12px 16px;
+  border-top: 1px solid var(--company-ownership-line);
+  color: var(--company-ownership-muted);
+}
+@media (max-width: 640px) {
+  .company-ownership-main {
+    display: contents;
+  }
+  .company-ownership-graph {
+    flex: 0 0 58%;
+  }
+  .company-ownership-panel {
+    flex: 1;
+    width: 100%;
+    min-height: 0;
+    padding: 8px 12px;
+    border-top: 1px solid var(--company-ownership-line);
+    border-left: 0;
+  }
+  .company-ownership label {
+    grid-template-columns: auto 1fr;
+    align-items: center;
+  }
+  .company-ownership ul {
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    margin: 8px 0 4px;
+  }
+  .company-ownership button[aria-pressed] {
+    padding: 4px 10px;
+    gap: 0 8px;
+  }
+  .company-ownership-panel .company-ownership-note {
+    display: none;
+  }
+  .company-ownership-text {
+    padding: 8px 12px;
+  }
+}
+
+/* The focus is shown on a node, not around the whole graph. */
+.company-ownership .company-ownership-graph {
+  outline: none;
+}

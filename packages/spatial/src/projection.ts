@@ -11,6 +11,7 @@ import {
 import type { SpatialScene, SpatialSceneNode } from './scene.js'
 import type { Vec3 } from './vector.js'
 
+/** @experimental */
 export interface ProjectedSpatialNode {
   readonly node: SpatialSceneNode
   readonly x: number
@@ -25,6 +26,8 @@ export interface ProjectedSpatialNode {
  * Screen geometry shared by drawing and picking for one camera, viewport and
  * scene version. Rendering and hit testing must use the same instance so
  * that what is drawn is exactly what can be picked.
+ *
+ * @experimental
  */
 export interface ProjectedSpatialScene {
   readonly scene: SpatialScene
@@ -35,6 +38,7 @@ export interface ProjectedSpatialScene {
   readonly depthRange: { readonly near: number; readonly far: number }
 }
 
+/** @experimental */
 export interface ProjectSceneOptions {
   /** Node radius in CSS pixels at the camera target distance. Default 6. */
   readonly nodeRadius?: number
@@ -42,6 +46,7 @@ export interface ProjectSceneOptions {
   readonly perspectiveScaleRange?: readonly [number, number]
 }
 
+/** @experimental */
 export function projectScene(
   scene: SpatialScene,
   camera: SpatialCamera,
@@ -90,6 +95,7 @@ export function projectScene(
   })
 }
 
+/** @experimental */
 export interface SpatialHit {
   readonly kind: 'node'
   readonly id: GraphId
@@ -109,6 +115,8 @@ export interface SpatialHit {
  * Returns the front-most node whose drawn disc contains the point (plus
  * `tolerance` pixels), or `null`. Front-most wins over closest-to-center so
  * that an occluded node is never picked through the one in front of it.
+ *
+ * @experimental
  */
 export function pickSpatialNode(
   projected: ProjectedSpatialScene,
@@ -149,6 +157,8 @@ export function pickSpatialNode(
  * All nodes whose drawn disc contains the point, front to back. Use it to
  * disambiguate stacked or overlapping nodes (for example by cycling through
  * the hits on repeated clicks or listing them in a chooser).
+ *
+ * @experimental
  */
 export function pickSpatialNodes(
   projected: ProjectedSpatialScene,

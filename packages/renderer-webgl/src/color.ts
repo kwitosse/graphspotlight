@@ -1,4 +1,10 @@
-/** Straight (non-premultiplied) RGBA channels in [0, 1]. */
+import { warnUndrawableColor } from '@graphspotlight/renderer'
+
+/**
+ * Straight (non-premultiplied) RGBA channels in [0, 1].
+ *
+ * @internal
+ */
 export type RgbaColor = readonly [number, number, number, number]
 
 const TRANSPARENT: RgbaColor = Object.freeze([0, 0, 0, 0]) as RgbaColor
@@ -8,6 +14,8 @@ const BLACK: RgbaColor = Object.freeze([0, 0, 0, 1]) as RgbaColor
  * Parse the serialized forms a Canvas 2D context produces (`#rrggbb`,
  * `rgba(r, g, b, a)`) plus short hex, 8-digit hex and `transparent`.
  * Returns null for anything else so callers can normalize through Canvas.
+ *
+ * @internal
  */
 export function parseSerializedColor(value: string): RgbaColor | null {
   const text = value.trim().toLowerCase()
@@ -53,6 +61,15 @@ function clamp01(value: number): number {
   return value < 0 ? 0 : value > 1 ? 1 : value
 }
 
+/** Browsers keep `oklch()`, `lab()` and the like as written, so paint them. */
+function paintedColor(context: CanvasRenderingContext2D): RgbaColor {
+  context.clearRect(0, 0, 1, 1)
+  context.fillRect(0, 0, 1, 1)
+  const [r, g, b, a] = context.getImageData(0, 0, 1, 1).data
+  return Object.freeze([r / 255, g / 255, b / 255, a / 255]) as RgbaColor
+}
+
+/** @internal */
 export type ColorResolver = (css: string) => RgbaColor
 
 /**
@@ -60,6 +77,8 @@ export type ColorResolver = (css: string) => RgbaColor
  * through `fillStyle`, with a bounded cache. Without a document only the
  * serialized forms are understood and unknown colors become opaque black,
  * matching Canvas' fallback for an invalid first assignment.
+ *
+ * @internal
  */
 export function createColorResolver(
   document: Document | undefined = globalThis.document,
@@ -72,12 +91,18 @@ export function createColorResolver(
     if (cached) return cached
     let resolved = parseSerializedColor(css)
     if (resolved === null) {
+      warnUndrawableColor(css)
       if (context === undefined)
-        context = document?.createElement('canvas').getContext('2d') ?? null
+        context =
+          document
+            ?.createElement('canvas')
+            .getContext('2d', { willReadFrequently: true }) ?? null
       if (context) {
         context.fillStyle = '#000000'
         context.fillStyle = css
-        resolved = parseSerializedColor(String(context.fillStyle)) ?? BLACK
+        resolved =
+          parseSerializedColor(String(context.fillStyle)) ??
+          paintedColor(context)
       } else resolved = BLACK
     }
     if (cache.size >= limit) cache.delete(cache.keys().next().value!)

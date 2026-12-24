@@ -12,6 +12,24 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { createPackage } from '../scripts/create-package.mjs'
 
 const roots: string[] = []
+
+it('lets CommonJS and unknown tools resolve every published entry point', async () => {
+  const packages = new URL('../packages/', import.meta.url)
+  for (const name of await readdir(packages)) {
+    const manifest = JSON.parse(
+      await readFile(new URL(`${name}/package.json`, packages), 'utf8')
+    )
+    for (const [entry, conditions] of Object.entries<Record<string, string>>(
+      manifest.exports
+    )) {
+      const names = Object.keys(conditions)
+      expect(names[0], name + entry).toBe('types')
+      expect(names.at(-1), name + entry).toBe('default')
+      expect(conditions.default, name + entry).toBe(conditions.import)
+      expect(names.includes('svelte'), name + entry).toBe(name === 'svelte')
+    }
+  }
+})
 async function workspace() {
   const root = await mkdtemp(path.join(tmpdir(), 'graphora-package-test-'))
   roots.push(root)

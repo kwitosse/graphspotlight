@@ -85,6 +85,11 @@ interface OverlapScan {
   readonly pairChecks: number
 }
 
+/**
+ * Moves the positions of a layout result apart until they keep
+ * `minimumDistance`, or `iterations` is used up. Returns a new result and does
+ * not consider node sizes.
+ */
 export function applyNoOverlap(
   result: LayoutResult,
   options: NoOverlapOptions = {}

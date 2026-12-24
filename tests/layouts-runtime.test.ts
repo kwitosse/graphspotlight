@@ -3,6 +3,8 @@ import * as layouts from '@graphspotlight/layouts'
 import {
   createIncrementalLayout,
   createLocalInsertionLayout,
+  createLayoutAbortError,
+  isLayoutAbortError,
   DEFAULT_LOCAL_INSERTION_LIMITS,
   freezeLayoutGeometrySnapshot,
   isSameLayoutConfiguration,
@@ -25,6 +27,8 @@ it('exports the same startup helpers as the root entry', () => {
   )
   expect(validateSimulationFrame).toBe(layouts.validateSimulationFrame)
   expect(LocalInsertionFailure).toBe(layouts.LocalInsertionFailure)
+  expect(createLayoutAbortError).toBe(layouts.createLayoutAbortError)
+  expect(isLayoutAbortError).toBe(layouts.isLayoutAbortError)
 })
 
 it('keeps the insertion limits and reports why an insertion failed', () => {
@@ -43,4 +47,7 @@ it('keeps the insertion limits and reports why an insertion failed', () => {
   const failure = new LocalInsertionFailure(report)
   expect(failure.report).toBe(report)
   expect(failure.message).toBe('Local insertion unrun: unspecified.')
+  // Only a stopped insertion has a stop reason.
+  expect(failure.reason).toBeUndefined()
+  expect(isLayoutAbortError(failure)).toBe(false)
 })

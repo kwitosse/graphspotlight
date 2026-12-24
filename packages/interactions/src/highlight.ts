@@ -28,6 +28,9 @@ export interface NeighborhoodHighlightInput {
   readonly source?: HighlightSource
 }
 
+/**
+ * Creates a highlight state from node and edge ids. Repeated ids are dropped.
+ */
 export function createHighlightState(
   input: HighlightStateInput = {}
 ): HighlightState {
@@ -46,6 +49,7 @@ export function replaceHighlight(
   return createHighlightState(input)
 }
 
+/** Returns an empty highlight state. */
 export function clearHighlight(state?: HighlightState): HighlightState {
   void state
   return createHighlightState()
@@ -57,6 +61,10 @@ export function highlightExplicitTargets(
   return createHighlightState(input)
 }
 
+/**
+ * Highlights a node, its direct neighbors and the edges that connect them.
+ * `mode` limits this to incoming or outgoing edges.
+ */
 export function highlightNeighborhood<NodeData = unknown, EdgeData = unknown>(
   graph: GraphSnapshot<NodeData, EdgeData>,
   input: NeighborhoodHighlightInput
@@ -101,6 +109,10 @@ export function highlightNeighborhood<NodeData = unknown, EdgeData = unknown>(
   })
 }
 
+/**
+ * Copies the highlighted ids into the interaction state that a renderer draws.
+ * Other fields of `interaction` are kept.
+ */
 export function highlightToInteractionRenderState(
   highlight: HighlightState,
   interaction: InteractionRenderState = DEFAULT_INTERACTION_RENDER_STATE

@@ -50,6 +50,7 @@ let app: App | undefined
 let container: HTMLElement
 let view: Ref<GraphExpose | null>
 let props: Ref<Record<string, unknown>>
+let fills: unknown[]
 let slot: Ref<(() => VNode[]) | undefined>
 
 const settle = () => new Promise((resolve) => setTimeout(resolve, 60))
@@ -85,6 +86,7 @@ const visible = () =>
     .nodes.map(({ label }) => label)
 
 beforeEach(() => {
+  fills = []
   // happy-dom has no Canvas. Any call and any property is fine here.
   const context: unknown = new Proxy(
     {},
@@ -93,7 +95,10 @@ beforeEach(() => {
         key === 'measureText'
           ? (text: string) => ({ width: text.length * 6 })
           : () => undefined,
-      set: () => true
+      set: (_, key, value) => {
+        if (key === 'fillStyle') fills.push(value)
+        return true
+      }
     }
   )
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(
@@ -115,6 +120,36 @@ afterEach(() => {
   app = undefined
   container.remove()
   vi.restoreAllMocks()
+})
+
+it('names the closed group in a click', async () => {
+  const onNodeClick = vi.fn()
+  await render({
+    groups: shop,
+    collapsedGroupIds: ['shop'],
+    viewport: { center: { x: 0, y: 0 }, zoom: 1 },
+    onNodeClick
+  })
+  engine().render()
+  const press = (label: string) => {
+    const { position } = engine()
+      .viewSnapshot()
+      .nodes.find((node) => node.label === label)!
+    const init = {
+      clientX: 300 + position!.x,
+      clientY: 200 + position!.y,
+      pointerId: 1,
+      pointerType: 'mouse',
+      isPrimary: true,
+      bubbles: true
+    }
+    const host = container.firstElementChild!
+    host.dispatchEvent(new PointerEvent('pointerdown', init))
+    host.dispatchEvent(new PointerEvent('pointerup', init))
+    return onNodeClick.mock.lastCall![0]
+  }
+  expect(press('Shop').groupId).toBe('shop')
+  expect(press('Web')).not.toHaveProperty('groupId')
 })
 
 describe('controls in the slot of the graph', () => {
@@ -294,6 +329,18 @@ describe('groups as a prop', () => {
     expect(visible()).toEqual(['root', 'left', 'right', 'leaf'])
     expect(button('Ends')).not.toBeNull()
     expect(onError).not.toHaveBeenCalled()
+  })
+
+  it('follows the boxes and buttons after mounting', async () => {
+    await render({ groups: shop })
+    expect(button('Shop')).not.toBeNull()
+    await render({ groups: shop, collapseControls: false })
+    expect(button('Shop')).toBeNull()
+    await render({ groups: shop, collapseControls: true })
+    expect(button('Shop')).not.toBeNull()
+
+    await render({ groups: shop, groupBackground: { fill: '#123456' } })
+    expect(fills).toContain('#123456')
   })
 
   it('leaves the buttons out on request', async () => {

@@ -9,7 +9,9 @@
  * the root entry.
  *
  * @packageDocumentation
+ * @internal
  */
+export { createLayoutAbortError, isLayoutAbortError } from './abort-error.js'
 export { freezeLayoutGeometrySnapshot } from './geometry.js'
 export { createIncrementalLayout } from './incremental.js'
 export {

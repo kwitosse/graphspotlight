@@ -2,6 +2,8 @@
 
 Interactive node-link graphs for Vue 3, drawn on Canvas.
 
+**Stability:** experimental. The API can change in any release.
+
 [Website](https://graphspotlight.dev/) · [Docs](https://graphspotlight.dev/docs/) · [Examples](https://graphspotlight.dev/gallery/) · [GitHub](https://github.com/kwitosse/graphspotlight)
 
 Writing code with an AI assistant? Point it to `GUIDE.md` in this package. It

@@ -39,7 +39,7 @@ async function touchDrag(page: Page, from: Point, to: Point) {
 }
 
 async function onPage(page: Page, at: Point): Promise<Point> {
-  const box = (await page.locator('#graph').boundingBox())!
+  const box = (await page.locator('#graph canvas').first().boundingBox())!
   return { x: box.x + at.x, y: box.y + at.y }
 }
 

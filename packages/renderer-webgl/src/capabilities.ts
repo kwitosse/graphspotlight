@@ -1,6 +1,11 @@
-/** Support level of one renderer capability in the WebGL backend. */
+/**
+ * Support level of one renderer capability in the WebGL backend.
+ *
+ * @experimental
+ */
 export type WebGLCapabilitySupport = 'gpu' | 'canvas-pass' | 'canvas-fallback'
 
+/** @experimental */
 export interface WebGLCapability {
   readonly feature: string
   readonly support: WebGLCapabilitySupport
@@ -12,6 +17,8 @@ export interface WebGLCapability {
  * `canvas-pass`: the WebGL backend delegates this part to Canvas 2D with the
  * shared contract code. `canvas-fallback`: the whole frame is painted by the
  * internal CanvasGraphRenderer, or the option is not offered.
+ *
+ * @experimental
  */
 export const WEBGL_RENDERER_CAPABILITIES: readonly WebGLCapability[] =
   Object.freeze(

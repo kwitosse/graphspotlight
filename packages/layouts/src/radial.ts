@@ -400,11 +400,21 @@ export class ConcentricLayout<N = unknown, E = unknown> implements GraphLayout<
     return finished.result
   }
 }
+
+/**
+ * Creates a layout that places nodes on rings around a root, by their distance
+ * from it.
+ */
 export function createRadialLayout<N = unknown, E = unknown>(
   options: RadialLayoutOptions = {}
 ): RadialLayout<N, E> {
   return new RadialLayout<N, E>(options)
 }
+
+/**
+ * Creates a layout that places nodes on rings around a common center, by the
+ * value of `metric`.
+ */
 export function createConcentricLayout<N = unknown, E = unknown>(
   options: ConcentricLayoutOptions<N, E> = {}
 ): ConcentricLayout<N, E> {

@@ -111,6 +111,9 @@ const hideQueue: ReturnType<GraphComponent['viewFilters']> = [
       ownership()
     }}</output>
     <output data-embed-hide aria-label="Opened node">{{ opened() }}</output>
+    <output data-embed-hide aria-label="Last input"
+      >{{ lastInput() }}{{ hovering() ? ', pointer on graph' : '' }}</output
+    >
     <output data-embed-hide aria-label="Graph event">{{
       graphEventType()
     }}</output>
@@ -144,6 +147,8 @@ class Example {
   readonly selected = signal('None')
   readonly opened = signal('None')
   readonly error = signal('')
+  readonly lastInput = signal('None')
+  readonly hovering = signal(false)
   readonly initialized = signal(false)
   readonly graphEventType = signal('None')
   readonly zoom = signal('1.00')
@@ -191,6 +196,24 @@ class Example {
     graph.nodeDoubleClick.subscribe(({ nodeId }) =>
       this.opened.set(String(nodeId))
     )
+    graph.nodeClick.subscribe(({ nodeId, groupId }) =>
+      this.lastInput.set(groupId ? `group ${groupId}` : `node ${nodeId}`)
+    )
+    graph.edgeClick.subscribe(({ edgeId }) =>
+      this.lastInput.set(`edge ${edgeId}`)
+    )
+    graph.canvasClick.subscribe(() => this.lastInput.set('background'))
+    graph.hoverChange.subscribe((target) => this.hovering.set(target !== null))
+    graph.nodeDragStart.subscribe(({ nodeId }) =>
+      this.lastInput.set(`drag ${nodeId}`)
+    )
+    graph.nodeDrag.subscribe(({ position }) =>
+      this.lastInput.set(`drag to ${Math.round(position.x)}`)
+    )
+    graph.nodeDragEnd.subscribe(({ nodeId }) =>
+      this.lastInput.set(`drop ${nodeId}`)
+    )
+    graph.contextMenu.subscribe(({ type }) => this.lastInput.set(type))
     graph.collapsedGroupIdsChange.subscribe((ids) =>
       this.closedGroups.set(ids.join(', ') || 'None')
     )

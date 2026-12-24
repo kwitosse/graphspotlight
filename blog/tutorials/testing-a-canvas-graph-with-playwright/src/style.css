@@ -1,0 +1,32 @@
+body {
+  margin: 0;
+  color: #1b2333;
+  background: #fff;
+  font-family: system-ui, sans-serif;
+}
+
+main {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 1rem;
+}
+
+/* The graph needs a height. Without one the canvas stays blank. */
+.graph {
+  height: 340px;
+  margin: 1rem 0;
+  border: 1px solid #ccd3e0;
+  border-radius: 8px;
+}
+
+section {
+  padding: 0.75rem 1rem;
+  border-left: 4px solid #3455ef;
+  background: #f3f5fb;
+}
+
+select,
+button {
+  padding: 0.4rem 0.6rem;
+  font: inherit;
+}
