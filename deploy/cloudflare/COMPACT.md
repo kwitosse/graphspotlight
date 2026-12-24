@@ -27,12 +27,12 @@ The operator-owned upstream filter must supply these additional inputs.
    citation links in the output, including the Sigma changelog.
 3. Keep the external links listed in `compact.EXTERNAL`. Home links to
    the repository, the feature ideas and the two online starters, never to source files.
-   The docs home links to the repository in its footer. `compact.APPS` lists the nine
+   The docs home links to the repository in its footer. `compact.APPS` lists the eight
    app cards of the Gallery page in order. Home shows the first five and three
    published blog posts.
    The Gallery page and the blog link to the repository and the feature ideas.
    Getting started and the installation guide link to the starters. Home also shows
-   one npm command, `compact.HOME_INSTALL`, and `npm install jest` twice as sample text. `compact.checked_html` validates the
+   one npm command, `compact.HOME_INSTALL`, and `npm install jest` once as sample text. `compact.checked_html` validates the
    links and `compact.mask_reviewed` then exempts only those literal addresses from
    the private-identifier checks. Use both results for scanning
    only. Preserve the actual links in the site. Do not allow an entire GitHub

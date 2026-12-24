@@ -23,7 +23,7 @@ class CompactTests(unittest.TestCase):
         self.posts = [f"./blog/{slug}/" for slug in sorted(compact.POSTS)[:3]]
         self.showcase = (
             b'<a class="eyebrow" href="./docs/project-status.html"\n>MIT license \xc2\xb7 npm alpha</a\n>'
-            + compact.HOME_INSTALL + b"</code>" + compact.HOME_SAMPLE * 2 + app_cards(compact.APPS[:5]) + page([
+            + compact.HOME_INSTALL + b"</code>" + compact.HOME_SAMPLE + app_cards(compact.APPS[:5]) + page([
                 compact.IDEAS, compact.REPOSITORY, *compact.STARTERS, "./docs/getting-started/", "./blog/",
                 "/docs/compare/yfiles.html", "/docs/compare/ogma.html", *self.posts]))
 

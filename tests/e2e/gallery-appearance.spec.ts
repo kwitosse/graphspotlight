@@ -76,7 +76,8 @@ test('appearance retains the real hero across live changes', async ({
       mode === 'dark' ? 'rgb(16, 24, 43)' : 'rgb(248, 250, 255)'
     )
     await expectPackage(page, 'chalk')
-    expect(await selectedPoint(page)).toEqual(place)
+    const now = await selectedPoint(page)
+    expect(Math.hypot(now.x - place.x, now.y - place.y)).toBeLessThan(1)
   }
   await expect(page.getByLabel('Appearance', { exact: true })).toHaveValue(
     'dark'

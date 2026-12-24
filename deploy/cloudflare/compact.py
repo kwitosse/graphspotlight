@@ -44,7 +44,7 @@ LEGACY_STATUS = (b"not yet published on npm", b"The complete SDK is not yet avai
 LEGACY_GETTING_STARTED = (b"not yet published on npm", b"The complete SDK is not yet available")
 ALPHA_STATUS_DIGEST = "67b3a35d18ebc9a96d85176c9cc882429bb8efe63e3630bc3f0c1883cbdba6a5"
 HOME_INSTALL = b"npm install @graphspotlight/react @graphspotlight/layouts"
-# Sample text for the package graph on Home, once as a label and once for screen readers.
+# The title of the package graph on Home.
 HOME_SAMPLE = b"npm install jest"
 HOME_STATUS = re.compile(rb'<a\b[^>]*\bhref="\./docs/project-status\.html"[^>]*>\s*MIT license \xc2\xb7 npm alpha\s*</a\s*>')
 INSTALL_WORDS = re.compile(rb"\b(?:npm|pnpm|yarn|bun)\s+(?:install|i|add)\b", re.I)
@@ -289,7 +289,7 @@ def checked_home(data, local):
     if len(posts) != 3 or not posts <= {f"/blog/{slug}/" for slug in POSTS}:
         raise ValueError("Expected three published posts on Home")
     if not (data.count(HOME_INSTALL) == len(re.findall(re.escape(HOME_INSTALL) + rb"\s*</code", data)) == 1
-            and data.count(HOME_SAMPLE) == 2):
+            and data.count(HOME_SAMPLE) == 1):
         raise ValueError("Unexpected npm command on Home")
     data = data.replace(HOME_INSTALL, b"").replace(HOME_SAMPLE, b"")
     if INSTALL_WORDS.search(data):

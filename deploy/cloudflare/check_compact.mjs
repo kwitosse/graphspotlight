@@ -171,7 +171,7 @@ for (const [type, width] of [
     )
     await expect(page.locator('.home-posts article')).toHaveCount(3)
     await page.goto('/gallery/')
-    await expect(cards).toHaveCount(9)
+    await expect(cards).toHaveCount(8)
     await page.goto('/')
     await page.getByRole('link', { name: 'MIT license · npm alpha' }).click()
     await expect(page.locator('main h1')).toHaveText(/Project status/)
