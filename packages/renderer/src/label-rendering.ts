@@ -487,7 +487,7 @@ export function resolveRenderLabelLayouts<NodeData, EdgeData>(
   )
     throw new RangeError('Node label gap must be finite and nonnegative.')
   let edges: ReadonlyMap<string, RenderEdge<EdgeData>> | undefined
-  let nodes: ReadonlyMap<string, RenderNode<NodeData>> | undefined
+  let nodes: ReturnType<typeof renderNodesByKey<NodeData>> | undefined
   const nodeOwner = (key: string) =>
     (nodes ??= renderNodesByKey(snapshot.nodes)).get(key)
   const edgeOwner = (key: string) =>

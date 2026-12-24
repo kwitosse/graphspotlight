@@ -4,7 +4,8 @@ import { NODE_INSTANCE_FLOATS, NODE_SHAPE_CODES } from './scene.js'
 import {
   EDGE_INSTANCE_BYTES,
   EDGE_KIND,
-  type WebGLWorldScene
+  type InstanceRange,
+  type WorldScene
 } from './world-scene.js'
 
 // Positions are world units relative to the scene origin. uScale is the zoom
@@ -269,17 +270,25 @@ export class WebGLSceneProgram {
     gl.bindVertexArray(null)
   }
 
-  uploadNodes(scene: Pick<WebGLWorldScene, 'nodes' | 'nodeCount'>): void {
-    const data = scene.nodes.subarray(0, scene.nodeCount * NODE_INSTANCE_FLOATS)
-    this.nodeCapacity = this.write(this.nodeBuffer, data, this.nodeCapacity)
+  /** Without `ranges` everything is new. */
+  uploadNodes(scene: WorldScene, ranges?: readonly InstanceRange[]): void {
+    const floats = NODE_INSTANCE_FLOATS
+    this.nodeCapacity = this.write(
+      this.nodeBuffer,
+      scene.nodes.subarray(0, scene.nodeCount * floats),
+      this.nodeCapacity,
+      ranges?.map(([from, to]) => [from * floats, to * floats])
+    )
     this.nodeInstances = scene.nodeCount
   }
 
-  uploadEdges(scene: Pick<WebGLWorldScene, 'edges' | 'edgeCount'>): void {
+  uploadEdges(scene: WorldScene, ranges?: readonly InstanceRange[]): void {
+    const bytes = EDGE_INSTANCE_BYTES
     this.edgeCapacity = this.write(
       this.edgeBuffer,
       scene.edges,
-      this.edgeCapacity
+      this.edgeCapacity,
+      ranges?.map(([from, to]) => [from * bytes, to * bytes])
     )
     this.edgeInstances = scene.edgeCount
   }
@@ -327,16 +336,25 @@ export class WebGLSceneProgram {
 
   private write(
     buffer: WebGLBuffer,
-    data: ArrayBufferView,
-    capacity: number
+    data: Float32Array | Uint8Array,
+    capacity: number,
+    ranges: readonly InstanceRange[] = [[0, data.length]]
   ): number {
     const gl = this.gl
     gl.bindBuffer(gl.ARRAY_BUFFER, buffer)
     if (data.byteLength > capacity) {
       capacity = Math.ceil(data.byteLength * 1.5)
       gl.bufferData(gl.ARRAY_BUFFER, capacity, gl.DYNAMIC_DRAW)
+      ranges = [[0, data.length]]
     }
-    gl.bufferSubData(gl.ARRAY_BUFFER, 0, data)
+    for (const [from, to] of ranges)
+      gl.bufferSubData(
+        gl.ARRAY_BUFFER,
+        from * data.BYTES_PER_ELEMENT,
+        data,
+        from,
+        to - from
+      )
     return capacity
   }
 

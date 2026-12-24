@@ -1,6 +1,7 @@
 import type {
   RenderNode,
   RenderEdge,
+  RenderLabel,
   RenderSnapshot,
   ResolvedEdgeStyle
 } from './contract.js'
@@ -45,37 +46,7 @@ export function freezeRenderSnapshot<NodeData, EdgeData>(
       : Object.freeze(snapshot.edges.map(prepareEdge)),
     labels: prepared.has(snapshot.labels)
       ? snapshot.labels
-      : Object.freeze(
-          snapshot.labels.map((label) =>
-            Object.freeze({
-              ...label,
-              position: point(label.position),
-              ...(label.screenOffset === undefined
-                ? {}
-                : { screenOffset: point(label.screenOffset) }),
-              ...(label.pathAnchor === undefined
-                ? {}
-                : { pathAnchor: Object.freeze({ ...label.pathAnchor }) }),
-              style:
-                Object.isFrozen(label.style) &&
-                Object.isFrozen(label.style.backgroundInsets)
-                  ? label.style
-                  : Object.freeze({
-                      ...label.style,
-                      ...(label.style.backgroundInsets === undefined
-                        ? {}
-                        : {
-                            backgroundInsets: Object.freeze({
-                              ...label.style.backgroundInsets
-                            })
-                          })
-                    }),
-              ...(label.layoutCenter === undefined
-                ? {}
-                : { layoutCenter: point(label.layoutCenter) })
-            })
-          )
-        ),
+      : Object.freeze(snapshot.labels.map(prepareLabel)),
     theme: Object.freeze({
       ...snapshot.theme,
       node: Object.freeze({ ...snapshot.theme.node }),
@@ -112,7 +83,12 @@ export function arePreparedRecords(records: readonly unknown[]): boolean {
   return prepared.has(records)
 }
 
-function prepareNode<N>(node: RenderNode<N>): RenderNode<N> {
+/** Freezes an array whose records are all frozen already. */
+export function prepareRecords(records: readonly unknown[]): void {
+  prepared.add(Object.freeze(records))
+}
+
+export function prepareNode<N>(node: RenderNode<N>): RenderNode<N> {
   if (preparedNodes.has(node)) return node
   const result =
     Object.isFrozen(node) &&
@@ -132,7 +108,7 @@ function prepareNode<N>(node: RenderNode<N>): RenderNode<N> {
   return result
 }
 
-function prepareEdge<E>(edge: RenderEdge<E>): RenderEdge<E> {
+export function prepareEdge<E>(edge: RenderEdge<E>): RenderEdge<E> {
   if (preparedEdges.has(edge)) return edge
   const result =
     (edge.provenance === undefined ||
@@ -176,6 +152,36 @@ function prepareEdge<E>(edge: RenderEdge<E>): RenderEdge<E> {
         })
   preparedEdges.add(result)
   return result
+}
+
+export function prepareLabel(label: RenderLabel): RenderLabel {
+  return Object.freeze({
+    ...label,
+    position: point(label.position),
+    ...(label.screenOffset === undefined
+      ? {}
+      : { screenOffset: point(label.screenOffset) }),
+    ...(label.pathAnchor === undefined
+      ? {}
+      : { pathAnchor: Object.freeze({ ...label.pathAnchor }) }),
+    style:
+      Object.isFrozen(label.style) &&
+      Object.isFrozen(label.style.backgroundInsets)
+        ? label.style
+        : Object.freeze({
+            ...label.style,
+            ...(label.style.backgroundInsets === undefined
+              ? {}
+              : {
+                  backgroundInsets: Object.freeze({
+                    ...label.style.backgroundInsets
+                  })
+                })
+          }),
+    ...(label.layoutCenter === undefined
+      ? {}
+      : { layoutCenter: point(label.layoutCenter) })
+  })
 }
 
 function point(value: WorldPoint): WorldPoint {

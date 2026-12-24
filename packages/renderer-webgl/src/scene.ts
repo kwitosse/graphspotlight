@@ -57,15 +57,18 @@ export function detectUnsupportedFeatures(
   snapshot: RenderSnapshot
 ): readonly WebGLUnsupportedFeature[] {
   for (const edge of snapshot.edges)
-    if (
-      edge.style.visible &&
-      edge.style.opacity > 0 &&
-      edge.style.strokeWidth > 0 &&
-      edge.style.strokeDash !== undefined &&
-      edge.style.strokeDash.length > 0
-    )
-      return Object.freeze(['edge-dash'])
+    if (hasDash(edge)) return Object.freeze(['edge-dash'])
   return Object.freeze([])
+}
+
+export function hasDash({ style }: RenderEdge): boolean {
+  return (
+    style.visible &&
+    style.opacity > 0 &&
+    style.strokeWidth > 0 &&
+    style.strokeDash !== undefined &&
+    style.strokeDash.length > 0
+  )
 }
 
 class FloatWriter {
@@ -158,31 +161,48 @@ export function writeNodeInstances(
   offsetY: number
 ): number {
   let count = 0
-  for (const node of nodes) {
-    const style = node.style
-    if (!style.visible || style.opacity <= 0) continue
-    const extent = nodeHalfExtent(node)
-    if (!(extent.x > 0 && extent.y > 0)) continue
-    const fill = colors(style.fill)
-    const stroke = colors(style.stroke)
-    let i = count * NODE_INSTANCE_FLOATS
-    out[i++] = node.position.x * scale + offsetX
-    out[i++] = node.position.y * scale + offsetY
-    out[i++] = extent.x * scale
-    out[i++] = extent.y * scale
-    out[i++] = NODE_SHAPE_CODES[paintedNodeShape(node) ?? 'circle']
-    out[i++] = Math.max(0, style.strokeWidth)
-    out[i++] = fill[0]
-    out[i++] = fill[1]
-    out[i++] = fill[2]
-    out[i++] = fill[3] * style.opacity
-    out[i++] = stroke[0]
-    out[i++] = stroke[1]
-    out[i++] = stroke[2]
-    out[i++] = stroke[3] * style.opacity
-    count++
-  }
+  for (const node of nodes)
+    if (writeNodeInstance(out, count, node, colors, scale, offsetX, offsetY))
+      count++
   return count
+}
+
+/**
+ * Writes one instance. Returns false, and writes nothing, for a node that is
+ * not drawn. Without `out` it only tests that.
+ */
+export function writeNodeInstance(
+  out: Float32Array | null,
+  slot: number,
+  node: RenderNode,
+  colors: ColorResolver,
+  scale: number,
+  offsetX: number,
+  offsetY: number
+): boolean {
+  const style = node.style
+  if (!style.visible || style.opacity <= 0) return false
+  const extent = nodeHalfExtent(node)
+  if (!(extent.x > 0 && extent.y > 0)) return false
+  if (out === null) return true
+  const fill = colors(style.fill)
+  const stroke = colors(style.stroke)
+  let i = slot * NODE_INSTANCE_FLOATS
+  out[i++] = node.position.x * scale + offsetX
+  out[i++] = node.position.y * scale + offsetY
+  out[i++] = extent.x * scale
+  out[i++] = extent.y * scale
+  out[i++] = NODE_SHAPE_CODES[paintedNodeShape(node) ?? 'circle']
+  out[i++] = Math.max(0, style.strokeWidth)
+  out[i++] = fill[0]
+  out[i++] = fill[1]
+  out[i++] = fill[2]
+  out[i++] = fill[3] * style.opacity
+  out[i++] = stroke[0]
+  out[i++] = stroke[1]
+  out[i++] = stroke[2]
+  out[i] = stroke[3] * style.opacity
+  return true
 }
 
 function appendEdge(

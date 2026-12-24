@@ -85,6 +85,8 @@ export {
 export { CanvasGraphRenderer } from './full-canvas-renderer.js'
 export {
   resolveEdgeGeometries,
+  createEdgeShaper,
+  isZoomDependentEdge,
   zoomDependentEdges,
   distanceToEdgePath,
   traceEdgePath,
@@ -205,12 +207,28 @@ export {
   nodeBoundary as nodeBodyBoundary,
   nodeExtent as nodeBodyExtent,
   paintedNodeShape,
+  sameNodeBody,
   isBuiltInNodeShape,
   isBuiltInEdgeShape
 } from './node-shapes.js'
 export { GRAPHORA_LIGHT_THEME, GRAPHORA_DARK_THEME } from './themes.js'
 
-export { freezeRenderSnapshot } from './immutable-snapshot.js'
+export {
+  freezeRenderSnapshot,
+  prepareEdge,
+  prepareLabel,
+  prepareNode
+} from './immutable-snapshot.js'
+export {
+  addIncidentEdges,
+  areFewChanges,
+  edgeEndPlaces,
+  raiseRecords,
+  recordChanges,
+  recordPlaces,
+  replaceRecords,
+  type RecordChanges
+} from './record-changes.js'
 
 export { createHtmlNodeLayer } from './html-nodes.js'
 export {

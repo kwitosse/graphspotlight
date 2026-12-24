@@ -7,6 +7,12 @@ import {
 import type { RenderEdge, RenderNode, RenderSnapshot } from './contract.js'
 import { arePreparedRecords } from './immutable-snapshot.js'
 import {
+  edgeEndPlaces,
+  recordChanges,
+  recordPlaces,
+  type RecordChanges
+} from './record-changes.js'
+import {
   createScreenProjector,
   worldToScreen,
   type ScreenPoint,
@@ -49,65 +55,148 @@ export type EdgePathGeometry =
       readonly label: ScreenPoint
     }
 
-/** An edge's place among all edges between the same two nodes. */
-interface EdgeSlot<EdgeData> {
-  readonly edge: RenderEdge<EdgeData>
-  readonly index: number
-  readonly count: number
-  /** Every edge of an odd group is unrouted, so its middle one may be straight. */
-  readonly centerable: boolean
+/**
+ * The place of each edge among all edges between the same two nodes. Null when
+ * no two edges share their nodes.
+ */
+interface EdgeFans {
+  /** Edge places, fan by fan. */
+  readonly order: Uint32Array
+  readonly index: Uint32Array
+  readonly count: Uint32Array
+  /** Every edge of an odd fan is unrouted, so its middle one may be straight. */
+  readonly centerable: Uint8Array
 }
 
 // The camera changes on every frame of a pan or zoom, but frozen records do not.
-const nodeMaps = new WeakMap<object, ReadonlyMap<string, RenderNode>>()
-const edgeSlots = new WeakMap<object, readonly EdgeSlot<unknown>[]>()
+const edgeFans = new WeakMap<object, EdgeFans | null>()
 
-/** Nodes by key, shared between frames that use the same frozen records. */
+/** Finds nodes by key, with an index shared by frames of the same graph. */
 export function renderNodesByKey<NodeData>(
   nodes: readonly RenderNode<NodeData>[]
-): ReadonlyMap<string, RenderNode<NodeData>> {
-  const cached = nodeMaps.get(nodes)
-  if (cached) return cached as ReadonlyMap<string, RenderNode<NodeData>>
-  const result = new Map<string, RenderNode<NodeData>>()
-  for (const node of nodes) result.set(node.key, node)
-  if (arePreparedRecords(nodes)) nodeMaps.set(nodes, result)
+): { get(key: string): RenderNode<NodeData> | undefined } {
+  const changes = recordChanges(nodes)
+  const places = recordPlaces(changes)
+  const { base, changed } = changes
+  return {
+    get(key) {
+      const place = places.get(key)
+      return place === undefined
+        ? undefined
+        : (changed.get(place) ?? base[place])
+    }
+  }
+}
+
+function resolveEdgeFans(
+  { base }: RecordChanges<RenderEdge>,
+  ends: Int32Array
+): EdgeFans | null {
+  const cached = edgeFans.get(base)
+  if (cached !== undefined) return cached
+  const count = base.length
+  let nodeCount = 0
+  for (const end of ends) if (end >= nodeCount) nodeCount = end + 1
+  // Sort by the lower end. Edges with the same higher end in one run then share
+  // both nodes.
+  const starts = new Uint32Array(nodeCount + 1)
+  for (let i = 0; i < count; i++)
+    starts[Math.min(ends[i * 2], ends[i * 2 + 1])]++
+  let sum = 0
+  for (let node = 0; node <= nodeCount; node++)
+    starts[node] = sum += starts[node]
+  const sorted = new Uint32Array(count)
+  for (let i = count - 1; i >= 0; i--)
+    sorted[--starts[Math.min(ends[i * 2], ends[i * 2 + 1])]] = i
+  const seenBy = new Int32Array(nodeCount).fill(-1)
+  const seenFirst = new Uint32Array(nodeCount)
+  let fans: Map<number, number[]> | undefined
+  for (let node = 0; node < nodeCount; node++)
+    for (let at = starts[node]; at < starts[node + 1]; at++) {
+      const place = sorted[at]
+      const other = Math.max(ends[place * 2], ends[place * 2 + 1])
+      if (seenBy[other] !== node) {
+        seenBy[other] = node
+        seenFirst[other] = place
+        continue
+      }
+      fans ??= new Map()
+      const fan = fans.get(seenFirst[other])
+      if (fan) fan.push(place)
+      else fans.set(seenFirst[other], [seenFirst[other], place])
+    }
+  const result = fans ? orderFans(base, fans) : null
+  if (arePreparedRecords(base)) edgeFans.set(base, result)
   return result
 }
 
-function resolveEdgeSlots<EdgeData>(
-  edges: readonly RenderEdge<EdgeData>[]
-): readonly EdgeSlot<EdgeData>[] {
-  const cached = edgeSlots.get(edges)
-  if (cached) return cached as readonly EdgeSlot<EdgeData>[]
-  const groups = new Map<string, RenderEdge<EdgeData>[]>()
-  for (const edge of edges) {
-    const forward = edge.sourceKey <= edge.targetKey
-    const first = forward ? edge.sourceKey : edge.targetKey
-    const second = forward ? edge.targetKey : edge.sourceKey
-    // Length-prefix the first endpoint so arbitrary IDs cannot alias a pair.
-    const key = `${first.length}:${first}${second}`
-    const group = groups.get(key)
-    if (group === undefined) groups.set(key, [edge])
-    else group.push(edge)
-  }
-  const result: EdgeSlot<EdgeData>[] = []
-  for (const group of groups.values()) {
-    const count = group.length
-    if (count > 1) group.sort((a, b) => compareKeys(a.key, b.key))
-    const centerable =
-      count > 1 &&
-      count % 2 === 1 &&
-      group.every(
-        (edge) =>
-          edge.route === undefined &&
-          edge.sourceAnchor === undefined &&
-          edge.targetAnchor === undefined
+function orderFans(
+  edges: readonly RenderEdge[],
+  fans: ReadonlyMap<number, number[]>
+): EdgeFans {
+  const order = new Uint32Array(edges.length)
+  const index = new Uint32Array(edges.length)
+  const count = new Uint32Array(edges.length).fill(1)
+  const centerable = new Uint8Array(edges.length)
+  for (const fan of fans.values()) {
+    fan.sort((a, b) => compareKeys(edges[a].key, edges[b].key))
+    const unrouted =
+      fan.length % 2 === 1 &&
+      fan.every(
+        (place) =>
+          edges[place].route === undefined &&
+          edges[place].sourceAnchor === undefined &&
+          edges[place].targetAnchor === undefined
       )
-    for (let index = 0; index < count; index += 1)
-      result.push({ edge: group[index], index, count, centerable })
+    fan.forEach((place, at) => {
+      index[place] = at
+      count[place] = fan.length
+      centerable[place] = Number(unrouted)
+    })
   }
-  if (arePreparedRecords(edges)) edgeSlots.set(edges, result)
-  return result
+  let next = 0
+  for (let place = 0; place < edges.length; place++) {
+    if (count[place] === 1) order[next++] = place
+    else for (const member of fans.get(place) ?? []) order[next++] = member
+  }
+  return { order, index, count, centerable }
+}
+
+/** Resolves edge shapes one by one, by place in the base of the edge array. */
+export function createEdgeShaper<NodeData, EdgeData>(
+  snapshot: RenderSnapshot<NodeData, EdgeData>
+): {
+  readonly fans: EdgeFans | null
+  edgeAt(place: number): RenderEdge<EdgeData>
+  endsAt(place: number): readonly (RenderNode<NodeData> | undefined)[]
+  shapeAt(place: number): EdgePathGeometry
+} {
+  const edges = recordChanges(snapshot.edges)
+  const nodes = recordChanges(snapshot.nodes)
+  const ends = edgeEndPlaces(edges, nodes)
+  const fans = resolveEdgeFans(edges, ends)
+  const project = createScreenProjector(snapshot.viewport)
+  const symmetric = snapshot.theme.parallelEdges === 'symmetric'
+  const edgeAt = (place: number) =>
+    edges.changed.get(place) ?? edges.base[place]
+  const nodeAt = (place: number): RenderNode<NodeData> | undefined =>
+    nodes.changed.get(place) ?? nodes.base[place]
+  return {
+    fans,
+    edgeAt,
+    endsAt: (place) => [nodeAt(ends[place * 2]), nodeAt(ends[place * 2 + 1])],
+    shapeAt: (place) =>
+      edgePath(
+        snapshot,
+        project,
+        edgeAt(place),
+        nodeAt(ends[place * 2]),
+        nodeAt(ends[place * 2 + 1]),
+        fans?.index[place] ?? 0,
+        fans?.count[place] ?? 1,
+        symmetric && fans?.centerable[place] === 1
+      )
+  }
 }
 
 export function resolveEdgeGeometries<NodeData, EdgeData>(
@@ -115,25 +204,27 @@ export function resolveEdgeGeometries<NodeData, EdgeData>(
 ): ReadonlyMap<string, EdgePathGeometry> {
   const result = new Map<string, EdgePathGeometry>()
   if (snapshot.edges.length === 0) return result
-  const nodes = renderNodesByKey(snapshot.nodes)
-  const project = createScreenProjector(snapshot.viewport)
-  const symmetric = snapshot.theme.parallelEdges === 'symmetric'
-  for (const { edge, index, count, centerable } of resolveEdgeSlots(
-    snapshot.edges
-  ))
-    result.set(
-      edge.key,
-      edgePath(
-        snapshot,
-        project,
-        edge,
-        nodes,
-        index,
-        count,
-        symmetric && centerable
-      )
-    )
+  const { fans, edgeAt, shapeAt } = createEdgeShaper(snapshot)
+  for (let at = 0; at < snapshot.edges.length; at++) {
+    const place = fans?.order[at] ?? at
+    result.set(edgeAt(place).key, shapeAt(place))
+  }
   return result
+}
+
+/** Whether zooming changes the shape itself, see zoomDependentEdges. */
+export function isZoomDependentEdge(
+  edge: RenderEdge,
+  kind: EdgePathGeometry['kind'] | undefined
+): boolean {
+  return (
+    kind === 'quadratic' ||
+    kind === 'loop' ||
+    edge.sourceAnchor !== undefined ||
+    edge.targetAnchor !== undefined ||
+    edge.style.startMarker?.shape === 'bar' ||
+    edge.style.endMarker?.shape === 'bar'
+  )
 }
 
 /**
@@ -147,18 +238,9 @@ export function zoomDependentEdges<NodeData, EdgeData>(
   geometries: ReadonlyMap<string, EdgePathGeometry>
 ): ReadonlySet<RenderEdge<EdgeData>> {
   const result = new Set<RenderEdge<EdgeData>>()
-  for (const edge of snapshot.edges) {
-    const kind = geometries.get(edge.key)?.kind
-    if (
-      kind === 'quadratic' ||
-      kind === 'loop' ||
-      edge.sourceAnchor !== undefined ||
-      edge.targetAnchor !== undefined ||
-      edge.style.startMarker?.shape === 'bar' ||
-      edge.style.endMarker?.shape === 'bar'
-    )
+  for (const edge of snapshot.edges)
+    if (isZoomDependentEdge(edge, geometries.get(edge.key)?.kind))
       result.add(edge)
-  }
   if (result.size === 0 || result.size === snapshot.edges.length) return result
   const partners = new Map<string, Set<string>>()
   const connect = (from: string, to: string) => {
@@ -179,15 +261,14 @@ function edgePath<NodeData, EdgeData>(
   snapshot: RenderSnapshot<NodeData, EdgeData>,
   project: (point: WorldPoint) => ScreenPoint,
   edge: RenderEdge<EdgeData>,
-  nodes: ReadonlyMap<string, RenderNode<NodeData>>,
+  sourceNode: RenderNode<NodeData> | undefined,
+  targetNode: RenderNode<NodeData> | undefined,
   index: number,
   count: number,
   symmetric: boolean
 ): EdgePathGeometry {
   const source = project(edge.sourcePoint)
   const rawTarget = project(edge.targetPoint)
-  const targetNode = nodes.get(edge.targetKey)
-  const sourceNode = nodes.get(edge.sourceKey)
   const zoom = snapshot.viewport.zoom
   const sideCurve =
     edge.style.shape === 'curve-horizontal' ||
@@ -234,7 +315,7 @@ function edgePath<NodeData, EdgeData>(
   }
 
   if (edge.sourceKey === edge.targetKey) {
-    const node = nodes.get(edge.sourceKey)
+    const node = sourceNode
     const extent = node === undefined ? { x: 12, y: 12 } : nodeExtent(node)
     const nodeRadius = extent.y * zoom
     const radius =

@@ -1002,6 +1002,43 @@ interface ProvenanceCell {
 const provenanceCells = new WeakMap<GraphViewProvenance, ProvenanceCell>()
 const noKeys = Object.freeze([]) as readonly []
 
+function sourceNodeProvenance(key: InternalGraphId): ViewNodeProvenance {
+  return Object.freeze({
+    kind: 'source',
+    visibleKey: key,
+    sourceNodeKeys: Object.freeze([key] as const),
+    sourceEdgeKeys: noKeys
+  })
+}
+
+function sourceEdgeProvenance(key: InternalGraphId): ViewEdgeProvenance {
+  return Object.freeze({
+    kind: 'source',
+    visibleKey: key,
+    sourceNodeKeys: noKeys,
+    sourceEdgeKeys: Object.freeze([key] as const)
+  })
+}
+
+/** The entry of one visible node, without building the whole list for it. */
+export function visibleNodeProvenance(
+  snapshot: GraphViewSnapshot,
+  key: InternalGraphId
+): ViewNodeProvenance | undefined {
+  return isSourceOnlyView(snapshot)
+    ? sourceNodeProvenance(key)
+    : snapshot.provenance.nodes.find((item) => item.visibleKey === key)
+}
+
+export function visibleEdgeProvenance(
+  snapshot: GraphViewSnapshot,
+  key: InternalGraphId
+): ViewEdgeProvenance | undefined {
+  return isSourceOnlyView(snapshot)
+    ? sourceEdgeProvenance(key)
+    : snapshot.provenance.edges.find((item) => item.visibleKey === key)
+}
+
 // Large graphs without a derived view never need these lists for drawing, so
 // each is built on first access.
 function createProvenance(
@@ -1021,13 +1058,7 @@ function createProvenance(
         cell.builtNodes = Object.freeze(
           cell.nodes.map(
             ({ key }, index): ViewNodeProvenance =>
-              reuse(key, index) ??
-              Object.freeze({
-                kind: 'source',
-                visibleKey: key,
-                sourceNodeKeys: Object.freeze([key] as const),
-                sourceEdgeKeys: noKeys
-              })
+              reuse(key, index) ?? sourceNodeProvenance(key)
           )
         )
         previousNodes = undefined
@@ -1042,12 +1073,7 @@ function createProvenance(
             ({ key }, index): ViewEdgeProvenance =>
               derivedEdge?.(key) ??
               reuse(key, index) ??
-              Object.freeze({
-                kind: 'source',
-                visibleKey: key,
-                sourceNodeKeys: noKeys,
-                sourceEdgeKeys: Object.freeze([key] as const)
-              })
+              sourceEdgeProvenance(key)
           )
         )
         previousEdges = undefined

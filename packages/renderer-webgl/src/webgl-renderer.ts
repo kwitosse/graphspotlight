@@ -20,12 +20,11 @@ import {
 import { createColorResolver, type ColorResolver } from './color.js'
 import { WebGLSceneProgram } from './gl.js'
 import { CanvasLabelPainter } from './labels.js'
-import type { WebGLUnsupportedFeature } from './scene.js'
 import {
-  buildWorldScene,
-  sceneCoversViewport,
-  type WebGLWorldScene
-} from './world-scene.js'
+  detectUnsupportedFeatures,
+  type WebGLUnsupportedFeature
+} from './scene.js'
+import { WorldScene } from './world-scene.js'
 
 /** Which backend painted the latest frame. */
 export type GraphRendererBackend = 'webgl' | 'canvas'
@@ -93,16 +92,7 @@ export class WebGLGraphRenderer<
   private size: ViewportSize = DEFAULT_SIZE
   private canvasPixelRatio: number | null = null
   private lastSnapshot: RenderSnapshot<NodeData, EdgeData> | null = null
-  private uploaded: {
-    nodes: RenderSnapshot['nodes']
-    edges: RenderSnapshot<NodeData, EdgeData>['edges']
-    parallelEdges: RenderSnapshot['theme']['parallelEdges']
-    arrows: boolean
-    scene: WebGLWorldScene
-    /** Zoom that the uploaded curves, loops and anchor stubs were built for. */
-    zoom: number
-    edgeCount: number
-  } | null = null
+  private scene: WorldScene | null = null
   private report: WebGLFrameReport | null = null
   private invalidationHandler: (() => void) | null = null
   private destroyed = false
@@ -110,7 +100,7 @@ export class WebGLGraphRenderer<
     event.preventDefault()
     this.contextLost = true
     this.program = null
-    this.uploaded = null
+    this.scene = null
     this.invalidationHandler?.()
   }
   private readonly onContextRestored = () => {
@@ -224,7 +214,7 @@ export class WebGLGraphRenderer<
       if (this.gl && !this.gl.isContextLost())
         this.gl.getExtension('WEBGL_lose_context')?.loseContext()
       this.gl = null
-      this.uploaded = null
+      this.scene = null
       this.contextLost = false
       this.canvasRenderer.unmount()
       this.labelPainter?.clear()
@@ -336,45 +326,27 @@ export class WebGLGraphRenderer<
   ): WebGLFrameReport | null {
     const program = this.program!
     const { viewport } = snapshot
-    const arrows = snapshot.displayDetail?.arrows ?? true
     const { worldEdgeStroke } = this.options
     const minWorldStroke = worldEdgeStroke
       ? (worldEdgeStroke.minPixels ?? 0)
       : null
-    let uploaded = this.uploaded
+    const records = snapshot as RenderSnapshot
+    let scene = this.scene?.accepts(records) ? this.scene : null
+    const update = scene?.update(records)
     let reusedBuffers = true
-    if (
-      uploaded === null ||
-      uploaded.nodes !== snapshot.nodes ||
-      uploaded.edges !== snapshot.edges ||
-      uploaded.parallelEdges !== snapshot.theme.parallelEdges ||
-      uploaded.arrows !== arrows ||
-      !sceneCoversViewport(uploaded.scene, viewport)
-    ) {
-      const scene = buildWorldScene(snapshot, this.colors, minWorldStroke)
-      if (scene.unsupported.length > 0) return null
+    if (!scene || !update) {
+      if (detectUnsupportedFeatures(records).length > 0) return null
+      scene = this.scene = new WorldScene(records, this.colors, minWorldStroke)
+      // Puts raised items on top.
+      scene.update(records)
       program.uploadNodes(scene)
       program.uploadEdges(scene)
       reusedBuffers = false
-      uploaded = this.uploaded = {
-        nodes: snapshot.nodes,
-        edges: snapshot.edges,
-        parallelEdges: snapshot.theme.parallelEdges,
-        arrows,
-        scene,
-        zoom: viewport.zoom,
-        edgeCount: scene.edgeCount
-      }
-    } else if (uploaded.zoom !== viewport.zoom) {
-      const next = uploaded.scene.edgesAtZoom(viewport)
-      if (next !== null) {
-        program.uploadEdges(next)
-        reusedBuffers = false
-        uploaded.edgeCount = next.edgeCount
-      }
-      uploaded.zoom = viewport.zoom
+    } else if (update.nodes.length > 0 || update.edges.length > 0) {
+      program.uploadNodes(scene, update.nodes)
+      program.uploadEdges(scene, update.edges)
+      reusedBuffers = false
     }
-    const { scene, edgeCount } = uploaded
     this.showBackend('webgl')
     program.draw({
       width: this.size.width,
@@ -394,7 +366,7 @@ export class WebGLGraphRenderer<
     return {
       backend: 'webgl',
       nodeInstances: scene.nodeCount,
-      edgeVertices: edgeCount * 6,
+      edgeVertices: scene.edgeCount * 6,
       labels,
       reusedBuffers
     }
@@ -440,7 +412,7 @@ export class WebGLGraphRenderer<
     reason: WebGLFallbackReason
   ): WebGLFrameReport {
     this.showBackend('canvas')
-    this.uploaded = null
+    this.scene = null
     this.canvasRenderer.render(snapshot)
     return {
       backend: 'canvas',
@@ -474,7 +446,7 @@ export class WebGLGraphRenderer<
     if (this.gl === null) return
     try {
       this.program = new WebGLSceneProgram(this.gl)
-      this.uploaded = null
+      this.scene = null
     } catch {
       this.program = null
       if (!this.gl.isContextLost()) this.unavailable = 'initialization-failed'

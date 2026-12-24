@@ -5,6 +5,7 @@ import { arePreparedRecords } from './immutable-snapshot.js'
 import { labelStyleBox } from './label-layout.js'
 import { LABEL_FIELDS, type LabelView } from './label-scan.js'
 import { nodeExtent } from './node-shapes.js'
+import { recordChanges, type RecordChanges } from './record-changes.js'
 
 // Letters are at most about 1.5 em wide even in wide fonts. Some signs outside
 // the common blocks, such as U+FDFD, are far wider.
@@ -76,13 +77,23 @@ const CELL_FIELDS = LABEL_FIELDS + 2
 /**
  * Spatial index over the node labels of one frozen label array. It holds only
  * labels that can be drawn at all. `rest` lists the labels it cannot place.
+ * When a few labels or nodes change, `update` rewrites only theirs.
  */
 export class LabelIndex {
   /** The node of each indexed label, by position in the label array. */
   readonly owners: (RenderNode | undefined)[]
   /** LABEL_FIELDS numbers for each indexed label, in that order. */
   readonly values: Float64Array<ArrayBufferLike>
-  readonly rest: number[] = []
+  rest: readonly number[]
+  private readonly unplaced: readonly number[]
+  /** Indexed labels that changed since. They count as `rest` meanwhile. */
+  private readonly replaced = new Map<
+    number,
+    { readonly owner: RenderNode; readonly values: Float64Array }
+  >()
+  private changedLabels: ReadonlyMap<number, unknown> = new Map()
+  private changedNodes: ReadonlyMap<number, unknown> = new Map()
+  private labelsByNode: ReadonlyMap<string, readonly number[]> | null = null
   private blocks: {
     cache: object
     options: string
@@ -103,6 +114,7 @@ export class LabelIndex {
     readonly nodes: readonly RenderNode[]
   ) {
     const count = labels.length
+    const unplaced: number[] = []
     const owners = (this.owners = new Array<RenderNode | undefined>(count).fill(
       undefined
     ))
@@ -131,7 +143,7 @@ export class LabelIndex {
         !isPlainNodeLabel(label) ||
         !readLabelFields(label, owner, values, i * LABEL_FIELDS)
       ) {
-        this.rest.push(i)
+        unplaced.push(i)
         continue
       }
       owners[i] = owner
@@ -175,12 +187,74 @@ export class LabelIndex {
         if (values[from + field] > cells[at + 2 + field])
           cells[at + 2 + field] = values[from + field]
     }
+    this.rest = this.unplaced = unplaced
     // Counting sort. Filling from the back leaves each start in place.
     let sum = 0
     for (let cell = 0; cell < starts.length; cell++)
       starts[cell] = sum += starts[cell]
     for (let i = count - 1; i >= 0; i--)
       if (owners[i]) order[--starts[cellOf[i]]] = i
+  }
+
+  /** Switches to other arrays with the same base records. */
+  update(
+    { changed: labels }: RecordChanges<RenderLabel>,
+    { changed: nodes }: RecordChanges<RenderNode>
+  ): void {
+    if (labels === this.changedLabels && nodes === this.changedNodes) return
+    this.changedLabels = labels
+    this.changedNodes = nodes
+    this.active = null
+    const { owners, values, replaced } = this
+    for (const [at, old] of replaced) {
+      owners[at] = old.owner
+      values.set(old.values, at * LABEL_FIELDS)
+      this.blocks?.sizes.fill(0, at * 3, at * 3 + 3)
+    }
+    replaced.clear()
+    const places = new Set(labels.keys())
+    for (const place of nodes.keys())
+      for (const at of this.labelsOf(this.nodes[place].key)) places.add(at)
+    for (const at of places) {
+      this.blocks?.sizes.fill(0, at * 3, at * 3 + 3)
+      const owner = owners[at]
+      if (!owner) continue
+      const from = at * LABEL_FIELDS,
+        to = from + LABEL_FIELDS
+      replaced.set(at, { owner, values: values.slice(from, to) })
+      owners[at] = undefined
+      values.fill(0, from, to)
+    }
+    // Includes labels that were hidden before.
+    for (const at of places) if (this.isUnplaced(at)) places.delete(at)
+    this.rest = places.size > 0 ? [...this.unplaced, ...places] : this.unplaced
+  }
+
+  /** Binary search, because the list is in label order. */
+  private isUnplaced(at: number): boolean {
+    let low = 0,
+      high = this.unplaced.length
+    while (low < high) {
+      const middle = (low + high) >>> 1
+      if (this.unplaced[middle] < at) low = middle + 1
+      else high = middle
+    }
+    return this.unplaced[low] === at
+  }
+
+  private labelsOf(nodeKey: string): readonly number[] {
+    let known = this.labelsByNode
+    if (!known) {
+      const groups = new Map<string, number[]>()
+      this.labels.forEach(({ ownerType, ownerKey }, at) => {
+        if (ownerType !== 'node') return
+        const group = groups.get(ownerKey)
+        if (group) group.push(at)
+        else groups.set(ownerKey, [at])
+      })
+      known = this.labelsByNode = groups
+    }
+    return known.get(nodeKey) ?? []
   }
 
   /**
@@ -216,6 +290,8 @@ export class LabelIndex {
           for (let i = starts[cell]; i < end; i++)
             bits[order[i] >>> 5] |= 1 << (order[i] & 31)
       }
+    for (const index of this.replaced.keys())
+      bits[index >>> 5] &= ~(1 << (index & 31))
     for (const index of hidden) bits[index >>> 5] &= ~(1 << (index & 31))
     for (const index of extra) bits[index >>> 5] |= 1 << (index & 31)
     let count = 0
@@ -254,22 +330,27 @@ export class LabelIndex {
 const indexes = new WeakMap<object, LabelIndex | object>()
 
 /**
- * The index of these arrays, or null. A drag or animation brings new arrays
- * with every frame, so the index waits until the same ones come back.
+ * The index of these arrays, or null. An animation brings new arrays with every
+ * frame, so the index waits until the same ones, or changes of them, come back.
  */
 export function labelIndexOf(
   labels: readonly RenderLabel[],
   nodes: readonly RenderNode[]
 ): LabelIndex | null {
   if (!arePreparedRecords(labels) || !arePreparedRecords(nodes)) return null
-  const known = indexes.get(labels)
-  if (known instanceof LabelIndex) {
-    if (known.nodes === nodes) return known
-  } else if (known === nodes) {
-    const index = new LabelIndex(labels, nodes)
-    indexes.set(labels, index)
-    return index
+  const labelChanges = recordChanges(labels)
+  const nodeChanges = recordChanges(nodes)
+  const { base } = labelChanges
+  let index = indexes.get(base)
+  if (!(index instanceof LabelIndex) || index.nodes !== nodeChanges.base) {
+    if (index !== nodeChanges.base) {
+      indexes.set(base, nodeChanges.base)
+      return null
+    }
+    index = new LabelIndex(base, nodeChanges.base)
+    indexes.set(base, index)
   }
-  indexes.set(labels, nodes)
-  return null
+  const found = index as LabelIndex
+  found.update(labelChanges, nodeChanges)
+  return found
 }
