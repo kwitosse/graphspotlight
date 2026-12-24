@@ -217,6 +217,11 @@ export type {
   CollapseStateInput,
   CollapsedGraphOptions
 } from './collapse.js'
+export {
+  awaitsFirstLayout,
+  finishLayout,
+  updateGraphViewport
+} from './binding-props.js'
 export { createGraphPositionMemory } from './position-memory.js'
 export {
   frameInitialGraph,

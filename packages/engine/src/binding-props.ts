@@ -1,0 +1,79 @@
+import type { RawGraph } from '@graphspotlight/core'
+import type { ViewportPartial, ViewportState } from '@graphspotlight/renderer'
+
+import type { GraphEngineLayoutRun } from './engine-options.js'
+import type { GraphEngine } from './graph-engine.js'
+import type { GraphPositionMemory } from './position-memory.js'
+
+/**
+ * Runs the layout that an app passed to a component to its end. It starts again
+ * when the data or a node size changes underneath. It gives way, with `null`,
+ * when a person drags a node, when something else starts a layout, or once
+ * `isCurrent` returns false. A layout that fails still rejects.
+ */
+export async function finishLayout<NodeData, EdgeData>(
+  engine: GraphEngine<NodeData, EdgeData>,
+  start: () => Promise<GraphEngineLayoutRun | null>,
+  isCurrent: () => boolean
+): Promise<GraphEngineLayoutRun | null> {
+  let runId: number | undefined
+  let interrupted: 'layout:stale' | 'layout:cancelled' | undefined
+  const stopListening = engine.onAnyLifecycle((event) => {
+    if (event.type === 'layout:started') runId ??= event.runId
+    else if (
+      (event.type === 'layout:stale' || event.type === 'layout:cancelled') &&
+      event.runId === runId
+    )
+      interrupted = event.type
+  })
+  try {
+    do {
+      runId = interrupted = undefined
+      try {
+        return await start()
+      } catch (error) {
+        if (isCurrent() && interrupted === undefined) throw error
+      }
+    } while (isCurrent() && interrupted === 'layout:stale')
+    return null
+  } finally {
+    stopListening()
+  }
+}
+
+/**
+ * True when a graph that keeps its positions has none yet, neither remembered
+ * nor in its data. It still needs its first layout.
+ */
+export function awaitsFirstLayout(
+  memory: Pick<GraphPositionMemory, 'size'>,
+  graph: RawGraph
+): boolean {
+  return (
+    memory.size === 0 &&
+    graph.nodes.every((node) => node.position === undefined)
+  )
+}
+
+/**
+ * Moves the camera to a viewport that the app controls. Returns the new
+ * viewport, or null when nothing changed. A stored viewport also holds the size
+ * the graph had back then, so a mounted graph keeps its own size.
+ */
+export function updateGraphViewport<NodeData, EdgeData>(
+  engine: GraphEngine<NodeData, EdgeData>,
+  { center, zoom, minZoom, maxZoom }: ViewportPartial
+): ViewportState | null {
+  const before = engine.getViewport()
+  const same = (next: ViewportPartial) =>
+    (next.zoom ?? before.zoom) === before.zoom &&
+    (next.minZoom ?? before.minZoom) === before.minZoom &&
+    (next.maxZoom ?? before.maxZoom) === before.maxZoom &&
+    (next.center ?? before.center).x === before.center.x &&
+    (next.center ?? before.center).y === before.center.y
+  const camera = { center, zoom, minZoom, maxZoom }
+  if (same(camera)) return null
+  const after = engine.setViewport(camera)
+  // A value outside the zoom limits never matches, but changes nothing.
+  return same(after) ? null : after
+}
