@@ -41,7 +41,7 @@ export async function writeSourceViewers({ siteRoot, manifest, revision }) {
     (file) => !file.endsWith(sourceViewerSuffix)
   )
   const highlighter = await createHighlighter({
-    themes: ['github-dark'],
+    themes: ['github-light', 'github-dark'],
     langs: [...new Set(languages.values())]
   })
   const toClass = transformerStyleToClass({ classPrefix: 'sv-' })
@@ -50,8 +50,8 @@ export async function writeSourceViewers({ siteRoot, manifest, revision }) {
     const text = await readFile(file, 'utf8')
     const code = highlighter.codeToHtml(text.replace(/\n$/, ''), {
       lang: sourceLanguage(relative),
-      themes: { dark: 'github-dark' },
-      defaultColor: 'dark',
+      themes: { light: 'github-light', dark: 'github-dark' },
+      defaultColor: false,
       transformers: [
         toClass,
         {
@@ -76,9 +76,8 @@ export async function writeSourceViewers({ siteRoot, manifest, revision }) {
   await writeFile(
     path.join(siteRoot, sourceViewerStylesheet),
     (await readFile(new URL('./source-viewer.css', import.meta.url), 'utf8')) +
-      '\n/* Generated token colors (github-dark). */\n' +
-      // Its comments are too faint on the code panel (3:1).
-      toClass.getCSS().replace(/#6A737D/gi, 'var(--code-comment)')
+      '\n/* Generated token colors (github-light / github-dark). */\n' +
+      tokenCss(toClass.getCSS())
   )
   await writeFile(
     path.join(siteRoot, sourceViewerScript),
@@ -88,6 +87,27 @@ export async function writeSourceViewers({ siteRoot, manifest, revision }) {
     )
   )
   return files.length
+}
+
+// Token classes carry both theme colors; pick one per appearance.
+function tokenCss(css) {
+  const tokens = '.source-code [class^="sv-"], .source-code [class*=" sv-"]'
+  const dark = (prefix) =>
+    tokens.replaceAll('.source-code', `${prefix} .source-code`)
+  return (
+    css
+      .replace(/--shiki-light:/g, '--sv-light:')
+      .replace(/--shiki-dark:/g, '--sv-dark:')
+      // Parameters in github-light are too faint on white (3.5:1).
+      .replace(/--sv-light:#E36209/gi, '--sv-light:#a64200')
+      // github-dark comments are too faint on the product surface (3:1).
+      .replace(/--sv-dark:#6A737D/gi, '--sv-dark:#9aa5b5') +
+    `\n${tokens} { color: var(--sv-light); }\n` +
+    `${dark(':root[data-graphora-theme="dark"]')} { color: var(--sv-dark); }\n` +
+    '@media (prefers-color-scheme: dark) {\n' +
+    `  ${dark(':root:not([data-graphora-theme])')} { color: var(--sv-dark); }\n` +
+    '}\n'
+  )
 }
 
 export function sourceContext(relative, manifest) {

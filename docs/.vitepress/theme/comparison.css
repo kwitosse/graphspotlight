@@ -15,7 +15,7 @@
 .vp-doc .comparison-choice :is(h2, h3) {
   margin: 0;
   font-size: 25px;
-  letter-spacing: -0.015em;
+  letter-spacing: -0.025em;
   line-height: 1.12;
 }
 .vp-doc .comparison-choice p {
@@ -36,7 +36,7 @@
   margin: 24px 0 0;
   overflow: hidden;
   border: 1px solid var(--product-line);
-  border-radius: 16px;
+  border-radius: 14px;
   background: var(--product-surface);
 }
 .comparison-proof img {
@@ -84,7 +84,7 @@
   min-height: 50px;
   max-width: 100%;
   padding: 8px 24px;
-  border-radius: 25px;
+  border-radius: 9px;
   color: var(--product-on-accent);
   background: var(--product-accent);
   font-size: 16px;

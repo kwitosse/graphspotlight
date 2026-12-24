@@ -46,7 +46,7 @@ ALPHA_STATUS_DIGEST = "67b3a35d18ebc9a96d85176c9cc882429bb8efe63e3630bc3f0c1883c
 HOME_INSTALL = b"npm install @graphspotlight/react @graphspotlight/layouts"
 # Sample text for the package graph on Home, once as a label and once for screen readers.
 HOME_SAMPLE = b"npm install jest"
-HOME_STATUS = re.compile(rb'<a\b[^>]*\bhref="\./docs/project-status\.html"[^>]*>\s*MIT license, npm alpha\s*</a\s*>')
+HOME_STATUS = re.compile(rb'<a\b[^>]*\bhref="\./docs/project-status\.html"[^>]*>\s*MIT license \xc2\xb7 npm alpha\s*</a\s*>')
 INSTALL_WORDS = re.compile(rb"\b(?:npm|pnpm|yarn|bun)\s+(?:install|i|add)\b", re.I)
 SIGMA_CHANGELOG = "https://github.com/jacomyal/sigma.js/blob/main/CHANGELOG.md"
 CITATIONS = {

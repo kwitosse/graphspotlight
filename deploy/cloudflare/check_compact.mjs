@@ -170,21 +170,10 @@ for (const [type, width] of [
       (await page.locator('html').evaluate((el) => el.scrollWidth)) <= width
     )
     await expect(page.locator('.home-posts article')).toHaveCount(3)
-    // The heading font is the only font the site serves.
-    assert.ok(
-      await page.evaluate(async () => {
-        const { fonts } = globalThis.document
-        await fonts.ready
-        return [...fonts].every(
-          (font) =>
-            font.family.includes('Familjen Grotesk') && font.status === 'loaded'
-        )
-      })
-    )
     await page.goto('/gallery/')
     await expect(cards).toHaveCount(9)
     await page.goto('/')
-    await page.getByRole('link', { name: 'MIT license, npm alpha' }).click()
+    await page.getByRole('link', { name: 'MIT license · npm alpha' }).click()
     await expect(page.locator('main h1')).toHaveText(/Project status/)
     const alpha = (await page.locator('main').textContent()).includes(
       'GraphSpotlight is in public alpha.'

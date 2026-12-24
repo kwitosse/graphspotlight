@@ -19,7 +19,7 @@
 .blog-cover {
   overflow: hidden;
   border: 1px solid var(--product-line);
-  border-radius: 16px;
+  border-radius: 14px;
 }
 .blog-cover img {
   display: block;
@@ -40,44 +40,27 @@ body > [role='status'] {
   top: 0;
 }
 
-/* Index: the newest post on the stage, the others below it. */
-.blog-heading,
-.blog-lead {
-  margin-inline: calc(-1 * var(--gutter));
-  padding-inline: var(--gutter);
-  color: var(--stage-text);
-  background: var(--stage);
-}
+/* Index: the newest post large, the others below it. */
 .blog-heading {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 4px 28px;
-  padding-top: 36px;
+  padding-top: clamp(36px, 4.6vw, 64px);
 }
 .blog-heading h1 {
   margin: 0;
-  font-size: 34px;
-  font-weight: 600;
-  letter-spacing: -0.02em;
+  font-size: clamp(38px, 4.6vw, 60px);
+  font-weight: 750;
+  letter-spacing: -0.05em;
   line-height: 1.1;
 }
 .blog-heading p {
-  margin: 0;
-  color: var(--stage-muted);
-  font-size: 16px;
-  line-height: 1.5;
+  max-width: 60ch;
+  margin: 12px 0 0;
+  color: var(--product-muted);
+  font-size: 17px;
+  line-height: 1.55;
 }
 .blog-heading a {
-  color: var(--stage-text);
-  text-decoration-color: var(--spotlight);
+  color: var(--product-accent);
   white-space: nowrap;
-}
-.blog-heading a:hover {
-  color: var(--spotlight);
-}
-.blog-heading a:focus-visible {
-  outline-color: var(--spotlight);
 }
 .blog-list {
   display: grid;
@@ -97,15 +80,15 @@ body > [role='status'] {
 }
 .blog-summary h2 {
   margin: 18px 0 0;
-  font-size: 25px;
-  font-weight: 600;
-  letter-spacing: -0.015em;
+  font-size: 21px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
   line-height: 1.12;
 }
 .blog-entry:is(:nth-child(2), :nth-child(3)) h2 {
-  font-size: clamp(25px, 2.5vw, 34px);
-  letter-spacing: -0.025em;
-  line-height: 1.08;
+  font-size: clamp(22px, 2.1vw, 28px);
+  letter-spacing: -0.035em;
+  line-height: 1.1;
 }
 .blog-summary h2 a {
   text-decoration: none;
@@ -121,7 +104,7 @@ body > [role='status'] {
 .blog-entry:has(a:focus-visible) {
   outline: 3px solid var(--product-focus);
   outline-offset: 6px;
-  border-radius: 16px;
+  border-radius: 14px;
 }
 .blog-summary > p:not(.post-meta) {
   max-width: 52ch;
@@ -136,32 +119,19 @@ body > [role='status'] {
   grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
   gap: clamp(28px, 4vw, 64px);
   align-items: center;
-  padding-block: 32px clamp(48px, 5vw, 72px);
-}
-.blog-lead .blog-cover {
-  border: 0;
-  border-radius: 18px;
+  padding-block: 32px clamp(40px, 4vw, 56px);
+  border-bottom: 1px solid var(--product-line);
 }
 .blog-lead h2 {
   margin: 0;
-  font-size: clamp(36px, 4.1vw, 62px);
-  letter-spacing: -0.035em;
-  line-height: 1;
-}
-.blog-lead h2 a:hover {
-  color: var(--spotlight);
+  font-size: clamp(29px, 3.2vw, 44px);
+  letter-spacing: -0.05em;
+  line-height: 1.1;
 }
 .blog-lead .blog-summary > p:not(.post-meta) {
   margin: 22px 0 18px;
-  color: var(--stage-muted);
+  color: var(--product-muted);
   font-size: clamp(17px, 1.35vw, 20px);
-}
-.blog-lead .post-meta {
-  color: var(--stage-muted);
-}
-.blog-lead:has(a:focus-visible) {
-  outline-color: var(--spotlight);
-  outline-offset: -8px;
 }
 
 /* Post. Text keeps a comfortable measure; pictures and demos use the full
@@ -193,10 +163,10 @@ body > [role='status'] {
 }
 .post-header h1 {
   margin: 10px 0 0;
-  font-size: clamp(38px, 5.2vw, 74px);
-  font-weight: 600;
-  letter-spacing: -0.035em;
-  line-height: 1;
+  font-size: clamp(34px, 4.4vw, 58px);
+  font-weight: 700;
+  letter-spacing: -0.05em;
+  line-height: 1.1;
 }
 .post-lede {
   max-width: 36em;
@@ -215,7 +185,7 @@ body > [role='status'] {
   width: 100%;
   height: auto;
   border: 1px solid var(--product-line);
-  border-radius: 16px;
+  border-radius: 14px;
 }
 .post article > .post-aside {
   grid-row: 3;
@@ -297,14 +267,14 @@ body > [role='status'] {
 }
 .post-body h2 {
   margin-block: 1.7em 0.45em;
-  font-size: clamp(28px, 2.7vw, 38px);
-  letter-spacing: -0.025em;
-  line-height: 1.08;
+  font-size: clamp(25px, 2.3vw, 31px);
+  letter-spacing: -0.035em;
+  line-height: 1.1;
 }
 .post-body h3 {
   margin-block: 1.6em 0.4em;
-  font-size: 25px;
-  letter-spacing: -0.015em;
+  font-size: 21px;
+  letter-spacing: -0.025em;
   line-height: 1.15;
 }
 .post-body .header-anchor {
@@ -349,7 +319,7 @@ body > [role='status'] {
   display: block;
   width: 100%;
   border: 1px solid var(--product-line);
-  border-radius: 16px;
+  border-radius: 14px;
   background: var(--product-page);
 }
 
@@ -362,21 +332,19 @@ body > [role='status'] {
 .post-code {
   margin-block: 32px;
   overflow: hidden;
-  border-radius: 18px;
-  color: #f1f5fb;
-  background: #101932;
-}
-.dark .post-code {
-  background: #131e34;
+  border: 1px solid var(--product-line);
+  border-radius: 14px;
+  background: var(--product-surface);
 }
 .post-code-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
   min-height: 44px;
-  padding: 8px 12px 0 24px;
-  color: #b6c1d2;
-  font: 14px var(--product-mono);
+  padding: 0 6px 0 20px;
+  border-bottom: 1px solid var(--product-line);
+  color: var(--product-muted);
+  font: 13px var(--product-mono);
 }
 .post-code-head > span {
   min-width: 0;
@@ -388,18 +356,18 @@ body > [role='status'] {
   min-height: 44px;
   padding-inline: 14px;
   border: 0;
-  border-radius: 22px;
-  color: #ffd54a;
+  border-radius: 9px;
+  color: var(--product-accent);
   background: none;
   font: 650 14px var(--product-font);
   cursor: pointer;
 }
 .post-code button:hover {
-  background: #26334f;
+  background: var(--product-active);
 }
 .post-code pre {
   margin: 0;
-  padding: 10px 24px 24px;
+  padding: 16px 20px 18px;
   overflow-x: auto;
   font: 14.5px/1.7 var(--product-mono);
   tab-size: 2;
@@ -408,12 +376,21 @@ body > [role='status'] {
   font: inherit;
 }
 .post-code span[style] {
+  color: var(--shiki-light);
+}
+/* github-light writes parameters in an orange that is too faint on white. */
+.post-code span[style*='--shiki-light:#E36209' i] {
+  color: #a64200;
+}
+.dark .post-code span[style] {
   color: var(--shiki-dark);
 }
+.dark .post-code span[style*='--shiki-dark:#6A737D' i] {
+  color: var(--code-comment);
+}
 .post-code :is(button, pre):focus-visible {
-  outline: 3px solid #ffd54a;
-  outline-offset: -4px;
-  border-radius: 18px;
+  outline: 3px solid var(--product-focus);
+  outline-offset: -3px;
 }
 .post-table:focus-visible,
 .post-body iframe:focus-visible {
@@ -462,10 +439,10 @@ body > [role='status'] {
 }
 .post-end h2 {
   margin: 0;
-  font-size: clamp(34px, 4vw, 56px);
-  font-weight: 600;
-  letter-spacing: -0.03em;
-  line-height: 1.02;
+  font-size: clamp(28px, 3vw, 42px);
+  font-weight: 700;
+  letter-spacing: -0.045em;
+  line-height: 1.1;
 }
 .post-end header p {
   margin: 0;
@@ -493,9 +470,9 @@ body > [role='status'] {
 }
 .post-end h3 {
   margin: 4px 0 0;
-  font-size: 24px;
-  font-weight: 600;
-  letter-spacing: -0.015em;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
   line-height: 1.12;
 }
 .post-end h3 a {
@@ -512,7 +489,7 @@ body > [role='status'] {
 .post-end li:has(a:focus-visible) {
   outline: 3px solid var(--product-focus);
   outline-offset: 6px;
-  border-radius: 16px;
+  border-radius: 14px;
 }
 
 @media (max-width: 1080px) {
@@ -586,14 +563,6 @@ body > [role='status'] {
   }
   .post-body iframe[style] {
     height: var(--phone-height);
-  }
-  /* Code gets the full width of the screen. */
-  .post-body > .post-code {
-    margin-inline: calc(-1 * var(--gutter));
-    border-radius: 0;
-  }
-  .post-code-head {
-    padding-inline: 20px 6px;
   }
   .post-code pre {
     padding-inline: 20px;

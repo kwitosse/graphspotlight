@@ -101,20 +101,6 @@ class PublicExportTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "one compiled chunk"):
             export.only_chunk({**files, "x/index-BBBBBBBB.js": b""}, "x/index-")
 
-    def test_only_the_reviewed_font_ships_and_only_with_its_license(self):
-        folder = prepare.HERE.parents[1] / "examples/shared/fonts"
-        fonts = {"public/fonts/" + path.name: path.read_bytes() for path in folder.iterdir()}
-        export.check_fonts({**fonts, "public/index.html": b"page"})
-        for name in fonts:
-            for changed in ({k: v for k, v in fonts.items() if k != name}, {**fonts, name: fonts[name] + b" "}):
-                with self.subTest(name=name), self.assertRaisesRegex(ValueError, "font"):
-                    export.check_fonts(changed)
-        copy = fonts["public/fonts/familjen-grotesk.woff2"]
-        for extra in ("public/fonts/other.woff2", "public/fonts/notes.txt", "public/docs/assets/x.WOFF",
-                      "public/storybook/familjen-grotesk.woff2", "public/a.ttf"):
-            with self.subTest(extra=extra), self.assertRaisesRegex(ValueError, "font"):
-                export.check_fonts({**fonts, extra: copy})
-
     def test_every_map_picture_is_recognized_whatever_its_hash(self):
         names = ["docs/assets/react-geographic-infrastructure.COED8x8G.webp",
                  "gallery/assets/react-geographic-infrastructure-CO-D8x8G.webp"]

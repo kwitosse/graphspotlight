@@ -24,8 +24,8 @@ body[data-example-id] {
 
 [data-example-id] main h1 {
   margin-block: 0 6px;
-  font: 600 clamp(27px, 2.6vw, 38px) / 1.1 var(--product-display);
-  letter-spacing: -0.025em;
+  font: 700 clamp(27px, 2.6vw, 38px) / 1.1 var(--product-display);
+  letter-spacing: -0.035em;
 }
 
 [data-example-id] main .eyebrow {
@@ -70,7 +70,7 @@ body[data-example-id] {
 /* The attribute counts twice, to win over the shared rule above. */
 [data-example-id][data-example-id] main button:not(.outage-demo *, .events *) {
   padding-inline: 16px;
-  border-radius: 20px;
+  border-radius: 9px;
   font-weight: 600;
   cursor: pointer;
 }
@@ -107,7 +107,7 @@ body[data-example-id] {
 /* Measurements and region fixtures intentionally use a fixed graph palette.
    Keep the drawing surface light even when the surrounding controls turn dark. */
 [data-example-id] :is(.scope-graph, .graph-surface, #graph) {
-  border-radius: 16px;
+  border-radius: 14px;
   border-color: var(--product-line);
   overflow: clip;
 }
@@ -123,7 +123,7 @@ body[data-example-id] {
 [data-example-id] #results {
   background: var(--product-subtle);
   border: 1px solid var(--product-line);
-  border-radius: 16px;
+  border-radius: 14px;
 }
 
 [data-example-id$='group-scope'] .scope-panel {

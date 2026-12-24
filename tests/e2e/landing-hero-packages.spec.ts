@@ -8,7 +8,7 @@ import {
 } from './support/hero'
 
 const find = (page: Page) =>
-  page.getByRole('combobox', { name: 'npm install jest brings 268 packages' })
+  page.getByRole('combobox', { name: 'Find a package' })
 const tour = (page: Page) => page.locator('#hero-tour')
 
 test('the search offers every package and describes the chosen one in text', async ({
@@ -49,7 +49,7 @@ test('the keyboard reaches the search, the tour and the explorer link in order',
   page
 }) => {
   await openHome(page)
-  await page.locator('.hero-license').focus()
+  await page.locator('#install-copy').focus()
   await page.keyboard.press('Tab')
   await expect(find(page)).toBeFocused()
   await page.keyboard.type('semver')

@@ -1,25 +1,25 @@
 :root {
-  --demo-paper: #eff3ff;
-  --demo-source: #ffd54a;
-  --demo-source-stroke: #8a6400;
-  --demo-table: #cfdaff;
-  --demo-table-stroke: #2f4be0;
-  --demo-model: #fff;
-  --demo-model-stroke: #101932;
-  --demo-report: #101932;
-  --demo-report-stroke: #101932;
+  --demo-paper: #f8faff;
+  --demo-source: #ffe3bd;
+  --demo-source-stroke: #9a5200;
+  --demo-table: #d8e6ff;
+  --demo-table-stroke: #2855bb;
+  --demo-model: #ecdcff;
+  --demo-model-stroke: #7340b5;
+  --demo-report: #44546e;
+  --demo-report-stroke: #44546e;
 }
 
 :root[data-graphora-theme='dark'] {
-  --demo-paper: #121b36;
-  --demo-source: #6b5312;
-  --demo-source-stroke: #ffd54a;
-  --demo-table: #2b3f9e;
-  --demo-table-stroke: #9bb2ff;
-  --demo-model: #131e34;
-  --demo-model-stroke: #f1f5fb;
-  --demo-report: #f1f5fb;
-  --demo-report-stroke: #f1f5fb;
+  --demo-paper: #10182b;
+  --demo-source: #5a3a12;
+  --demo-source-stroke: #ffbd62;
+  --demo-table: #1c3357;
+  --demo-table-stroke: #91bcff;
+  --demo-model: #41286a;
+  --demo-model-stroke: #cdb0ff;
+  --demo-report: #c3cfdf;
+  --demo-report-stroke: #c3cfdf;
 }
 
 * {
@@ -84,8 +84,8 @@ fieldset span {
   place-items: center;
   min-height: 42px;
   padding: 0 16px;
-  border: 1.5px solid var(--product-control);
-  border-radius: 21px;
+  border: 1px solid var(--product-control);
+  border-radius: 9px;
   font-weight: 600;
 }
 
@@ -134,7 +134,7 @@ p {
   min-height: 0;
   overflow: hidden;
   background: var(--demo-paper);
-  border-radius: 12px;
+  border-radius: 9px;
 }
 
 .key {

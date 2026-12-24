@@ -24,6 +24,7 @@ body {
 }
 
 main {
+  box-sizing: border-box;
   max-width: 1252px;
   margin: clamp(0.9rem, 3vw, 2rem) auto;
   padding: 0 1rem;
@@ -50,7 +51,7 @@ h1 {
   font-size: clamp(1.85rem, 4vw, 2.6rem);
   font-weight: 720;
   line-height: 1.12;
-  letter-spacing: -0.035em;
+  letter-spacing: -0.05em;
 }
 
 section {

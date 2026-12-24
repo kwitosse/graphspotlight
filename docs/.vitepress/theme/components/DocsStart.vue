@@ -34,26 +34,29 @@ function toggle(name: string) {
 
 <template>
   <main class="docs-start">
-    <section class="docs-stage" aria-labelledby="docs-title">
-      <div class="docs-stage-copy">
-        <h1 id="docs-title">Build your first graph</h1>
+    <section class="docs-hero" aria-labelledby="docs-title">
+      <div class="docs-hero-copy">
+        <p class="eyebrow">Developer guides</p>
+        <h1 id="docs-title">Build your <em>first graph.</em></h1>
         <p>
           Connect three services, inspect a dependency and add a payment service
           without losing your selection.
         </p>
-        <div class="docs-stage-actions">
+        <div class="docs-hero-actions">
           <a
-            class="stage-button primary"
+            class="docs-button primary"
             :href="withBase('/getting-started/react.html')"
-            >Start with React</a
+            >Start with React <span aria-hidden="true">→</span></a
           >
           <a
-            class="stage-button"
+            class="docs-button"
             :href="withBase('/getting-started/vanilla.html')"
             >Start with TypeScript</a
           >
         </div>
-        <a class="stage-link" :href="withBase('/concepts/how-it-works.html')"
+        <a
+          class="docs-hero-link"
+          :href="withBase('/concepts/how-it-works.html')"
           >How it works</a
         >
       </div>
@@ -63,12 +66,27 @@ function toggle(name: string) {
         href="/vanilla/quick-start/index.html"
         target="_self"
       >
+        <span
+          ><svg
+            aria-hidden="true"
+            viewBox="0 0 24 24"
+            width="19"
+            height="19"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+          >
+            <circle cx="5" cy="12" r="3" />
+            <circle cx="18" cy="5" r="3" />
+            <circle cx="18" cy="19" r="3" />
+            <path d="M8 11l7-5M8 13l7 5" /></svg
+          >Service dependencies</span
+        >
         <svg
-          viewBox="0 0 640 430"
+          viewBox="0 70 640 366"
           role="img"
           aria-label="Gateway connects to Orders, which connects to Database. The connection from Orders to Database is selected. Payments can be added."
         >
-          <path class="beam" d="M640 -40 L282 104 L350 214 Z" />
           <g class="link">
             <path d="M136 292 L268 176" />
             <path class="next" d="M356 168 L528 168" />
@@ -77,7 +95,7 @@ function toggle(name: string) {
           <g class="link chosen"><path d="M344 196 L461 304" /></g>
           <path class="head chosen" d="M475 317 l-22 -8 l14 -15 Z" />
 
-          <g transform="translate(104 320)">
+          <g class="gateway" transform="translate(104 320)">
             <circle r="42" />
             <path
               class="mark"
@@ -86,16 +104,17 @@ function toggle(name: string) {
             />
             <text y="76">Gateway</text>
           </g>
-          <g class="chosen" transform="translate(308 164)">
+          <g class="orders" transform="translate(308 164)">
+            <circle class="halo" r="60" style="fill: none" />
             <circle r="52" />
             <path
               class="mark"
               transform="scale(3.8)"
               d="M-4 -6H2L5 -3V6H-4ZM1 -5V-2H4M-2 1H3M-2 4H2"
             />
-            <text y="92">Orders</text>
+            <text y="94">Orders</text>
           </g>
-          <g transform="translate(506 346)">
+          <g class="database" transform="translate(506 346)">
             <circle r="42" />
             <path
               class="mark"
@@ -110,7 +129,7 @@ function toggle(name: string) {
             <text y="68">Payments</text>
           </g>
         </svg>
-        <span>Open the finished graph</span>
+        <span>TypeScript quickstart <strong>Open demo →</strong></span>
       </a>
     </section>
 

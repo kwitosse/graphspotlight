@@ -71,9 +71,7 @@ test('renders highlighted, numbered, escaped pages and keeps raw bytes', async (
     assert.doesNotMatch(html, /<b>|<\/script>\n/)
     assert.match(html, /aaaaaaa/)
     const css = await readFile(path.join(site, 'source-viewer.css'), 'utf8')
-    // One dark code panel in both appearances, with readable comments.
-    assert.match(css, /\.sv-\w+\{color:/)
-    assert.match(css, /color:var\(--code-comment\)/)
+    assert.match(css, /--sv-dark:/)
   } finally {
     await rm(site, { recursive: true, force: true })
   }

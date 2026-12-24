@@ -12,7 +12,7 @@ main h2,
 main h3 {
   margin: 0 0 12px;
   font-size: 21px;
-  letter-spacing: -0.025em;
+  letter-spacing: -0.035em;
 }
 main h3 {
   font-size: 17px;
@@ -86,12 +86,12 @@ main :is(section, form, h2, #current-graph-table) {
   gap: 0;
   background: var(--product-surface);
   border: 1px solid var(--product-line);
-  border-radius: 16px;
+  border-radius: 14px;
 }
 #graph {
   height: 400px;
   border: 0;
-  border-radius: 16px 0 0;
+  border-radius: 14px 0 0;
   background: var(--product-page);
   box-shadow: none;
 }
@@ -231,7 +231,7 @@ output {
   }
   #graph {
     height: 300px;
-    border-radius: 16px 16px 0 0;
+    border-radius: 14px 16px 0 0;
   }
   .presentation-settings {
     padding: 16px;
@@ -322,7 +322,7 @@ input[type='file'] {
 }
 #current-graph-table .table-scroll {
   border: 1px solid var(--product-line);
-  border-radius: 12px;
+  border-radius: 9px;
 }
 #current-graph-table table {
   font-size: 14px;

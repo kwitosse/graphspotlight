@@ -22,7 +22,7 @@ class CompactTests(unittest.TestCase):
         self.required = {name: b"" for name in prepare.REQUIRED | compact.REQUIRED}
         self.posts = [f"./blog/{slug}/" for slug in sorted(compact.POSTS)[:3]]
         self.showcase = (
-            b'<a class="hero-license" href="./docs/project-status.html"\n>MIT license, npm alpha</a\n>'
+            b'<a class="eyebrow" href="./docs/project-status.html"\n>MIT license \xc2\xb7 npm alpha</a\n>'
             + compact.HOME_INSTALL + b"</code>" + compact.HOME_SAMPLE * 2 + app_cards(compact.APPS[:5]) + page([
                 compact.IDEAS, compact.REPOSITORY, *compact.STARTERS, "./docs/getting-started/", "./blog/",
                 "/docs/compare/yfiles.html", "/docs/compare/ogma.html", *self.posts]))
@@ -125,7 +125,7 @@ class CompactTests(unittest.TestCase):
         source = compact.REPOSITORY + "/blob/main/examples/react/explorer/src/main.tsx"
         with self.assertRaisesRegex(ValueError, "external link"):
             compact.checked_html(compact.HOME, self.showcase + page([source]))
-        for part in (b"/docs/compare/ogma.html", b"./docs/getting-started/", b"MIT license, npm alpha",
+        for part in (b"/docs/compare/ogma.html", b"./docs/getting-started/", b"MIT license \xc2\xb7 npm alpha",
                      self.posts[0].encode(), b"./docs/project-status.html"):
             with self.subTest(part=part), self.assertRaises(ValueError):
                 compact.checked_html(compact.HOME, self.showcase.replace(part, b""))

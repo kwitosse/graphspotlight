@@ -45,8 +45,8 @@ body[data-example-id] .chapter-footer {
   padding: 0 8px;
   border: 1px solid transparent;
   border-radius: var(--radius);
-  font: 600 21px/1.2 var(--display);
-  letter-spacing: -0.015em;
+  font: 700 18px/1.2 var(--display);
+  letter-spacing: -0.025em;
   text-overflow: ellipsis;
   color: inherit;
   background: none;
@@ -121,7 +121,7 @@ textarea::placeholder {
   min-height: 32px;
   padding: 0 11px;
   border: 1px solid transparent;
-  border-radius: 20px;
+  border-radius: 9px;
   font: inherit;
   font-size: 13px;
   color: var(--text);
@@ -161,7 +161,7 @@ textarea::placeholder {
   margin-right: -10px;
 }
 .details h2 {
-  font-size: 20px;
+  font-size: 17px;
   overflow-wrap: anywhere;
 }
 .details h3 {
@@ -286,7 +286,7 @@ textarea::placeholder {
   min-height: 32px;
   padding: 0 11px;
   border: 1px solid transparent;
-  border-radius: 20px;
+  border-radius: 9px;
   font: inherit;
   font-weight: 600;
   color: var(--text);
@@ -474,7 +474,7 @@ textarea::placeholder {
   height: 32px;
   padding: 0 10px;
   border: 1px solid var(--control);
-  border-radius: 16px;
+  border-radius: 14px;
   font: inherit;
   color: var(--text);
   background: var(--raised);
@@ -679,7 +679,7 @@ textarea::placeholder {
   width: min(480px, calc(100% - 32px));
   padding: 0;
   border: 1px solid var(--control);
-  border-radius: 18px;
+  border-radius: 14px;
   color: var(--text);
   background: var(--raised);
   box-shadow: var(--shadow);
@@ -694,7 +694,7 @@ textarea::placeholder {
   padding: 24px;
 }
 .share h2 {
-  font-size: 26px;
+  font-size: 22px;
 }
 .link {
   display: flex;
@@ -737,7 +737,7 @@ textarea::placeholder {
   display: grid;
   place-items: center;
   border: 3px solid var(--accent);
-  font: 600 32px var(--display);
+  font: 700 27px var(--display);
   background: color-mix(in srgb, var(--page) 88%, transparent);
   pointer-events: none;
 }

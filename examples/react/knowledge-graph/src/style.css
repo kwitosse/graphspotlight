@@ -30,7 +30,7 @@ body[data-example-id] .example-introduction {
 }
 
 h1 {
-  font-size: 21px;
+  font-size: 18px;
   white-space: nowrap;
 }
 
@@ -66,7 +66,7 @@ input[type='search'] {
   color: inherit;
   background: var(--subtle);
   border: 1px solid var(--control);
-  border-radius: 22px;
+  border-radius: 9px;
 }
 
 input[type='search']::placeholder {
@@ -340,7 +340,7 @@ main {
   padding: 6px 6px 6px 16px;
   background: var(--raised);
   border: 1px solid var(--control);
-  border-radius: 22px;
+  border-radius: 9px;
   pointer-events: auto;
 }
 
@@ -379,9 +379,9 @@ main {
 }
 
 h2 {
-  font-size: 30px;
-  line-height: 1.05;
-  letter-spacing: -0.025em;
+  font-size: 26px;
+  line-height: 1.1;
+  letter-spacing: -0.035em;
   overflow-wrap: anywhere;
   text-wrap: balance;
 }
@@ -508,8 +508,8 @@ dd {
 }
 
 .utilization.large output {
-  font: 600 40px/1.1 var(--display);
-  letter-spacing: -0.025em;
+  font: 700 34px/1.1 var(--display);
+  letter-spacing: -0.035em;
   text-align: left;
 }
 

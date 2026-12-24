@@ -1,5 +1,5 @@
 /* The API reference and the source viewer. examples/shared/product.css with the
-   font and the tokens is prepended when the site is assembled. */
+   tokens is prepended when the site is assembled. */
 :root {
   --reader-page: var(--product-page);
   --reader-surface: var(--product-subtle);
@@ -11,7 +11,7 @@
   --reader-active: var(--product-active);
   --reader-focus: var(--product-focus);
   --reader-font: var(--product-font);
-  --reader-gutter: max(20px, calc((100vw - 1280px) / 2), 4vw);
+  --reader-gutter: max(16px, calc((100vw - 1220px) / 2), 4.5vw);
 }
 /* Without JavaScript, the system theme still covers both reading surfaces. */
 @media (prefers-color-scheme: dark) {
@@ -26,7 +26,8 @@
     --product-on-accent: #0a1020;
     --product-active: #202f55;
     --product-focus: #ffbd62;
-    --code-panel: #131e34;
+    --product-surface: #131e34;
+    --code-comment: #a1adbf;
   }
   :root:not([data-graphora-theme]) .reader-brand img:first-child {
     display: none;
@@ -111,16 +112,18 @@ body {
   text-underline-offset: 7px;
 }
 .reader-nav .reader-start {
+  gap: 9px;
   flex: none;
   padding-inline: 18px;
-  border-radius: 22px;
-  color: var(--product-on-accent);
-  background: var(--reader-accent);
-  font-weight: 650;
-}
-.reader-nav .reader-start:hover {
+  border-radius: 9px;
   color: var(--reader-page);
   background: var(--reader-text);
+  font-size: 14px;
+  font-weight: 600;
+}
+.reader-nav .reader-start:hover {
+  color: var(--product-on-accent);
+  background: var(--reader-accent);
 }
 .reader-menu {
   display: none;
@@ -171,8 +174,8 @@ body {
   width: 44px;
   height: 44px;
   padding: 0;
-  border: 0;
-  border-radius: 22px;
+  border: 1px solid var(--reader-rule);
+  border-radius: 9px;
   color: var(--reader-text);
   background: none;
   font: inherit;
@@ -216,10 +219,9 @@ body {
     padding-block: 4px 20px;
   }
   [data-menu='open'] .reader-links a {
-    min-height: 56px;
+    min-height: 52px;
     padding: 0;
-    font: 600 24px var(--product-display);
-    letter-spacing: -0.015em;
+    font: 650 18px var(--product-font);
   }
 }
 /* Phones keep the wordmark, search and one menu. */
@@ -236,7 +238,7 @@ body {
     justify-content: center;
     width: 100%;
     min-height: 50px;
-    border-radius: 25px;
+    border-radius: 9px;
     font-size: 16px;
   }
   [data-menu='open'] .reader-mode {
@@ -260,7 +262,7 @@ body {
     width: auto;
     padding-inline: 12px;
     border: 1px solid var(--reader-control);
-    border-radius: 12px;
+    border-radius: 9px;
     background: var(--reader-page);
     font-size: 16px;
     text-indent: 0;
@@ -315,7 +317,7 @@ body {
   justify-content: center;
   width: 44px;
   height: 44px;
-  border-radius: 22px;
+  border-radius: 9px;
   color: var(--reader-text);
   opacity: 1;
 }
@@ -357,13 +359,13 @@ body {
 }
 #tsd-search[open] {
   padding: 16px;
-  border-radius: 16px;
+  border-radius: 14px;
 }
 #tsd-search-input {
   height: 48px;
   padding-inline: 14px;
-  border: 1.5px solid var(--reader-control);
-  border-radius: 12px;
+  border: 1px solid var(--reader-control);
+  border-radius: 9px;
   font: 16px var(--reader-font);
 }
 #tsd-search-results > li {
@@ -434,7 +436,7 @@ body {
 }
 .col-content :is(h1, h2, h3) {
   font-family: var(--product-display);
-  font-weight: 600;
+  font-weight: 700;
 }
 .tsd-breadcrumb {
   font-size: 15px;
@@ -451,9 +453,9 @@ body {
 }
 .tsd-page-title h1 {
   margin: 14px 0 0;
-  font-size: clamp(31px, 3.4vw, 50px);
-  letter-spacing: -0.03em;
-  line-height: 1.06;
+  font-size: clamp(30px, 3.2vw, 46px);
+  letter-spacing: -0.045em;
+  line-height: 1.1;
 }
 .tsd-page-title h1:first-child {
   margin-top: 0;
@@ -479,12 +481,12 @@ body {
 }
 .tsd-panel-group > .tsd-accordion-summary h2,
 .tsd-panel > h2 {
-  font-size: 31px;
-  letter-spacing: -0.02em;
+  font-size: 27px;
+  letter-spacing: -0.03em;
 }
 .tsd-panel h3 {
-  font-size: 24px;
-  letter-spacing: -0.015em;
+  font-size: 20px;
+  letter-spacing: -0.025em;
 }
 .tsd-panel.tsd-member {
   margin-bottom: 0;
@@ -552,15 +554,15 @@ a.tsd-signature-type:hover {
 .tsd-signatures .tsd-signature + .tsd-signature {
   margin-top: 8px;
 }
-/* An example is code to copy: the dark ink panel of the docs. */
+/* An example is code to copy: the code panel of the docs. */
 .tsd-panel pre,
 .tsd-typography pre {
   margin-block: 20px;
-  padding: 20px 22px;
-  border: 0;
+  padding: 18px 20px;
+  border: 1px solid var(--reader-rule);
   border-radius: 14px;
-  color: var(--code-text);
-  background: var(--code-panel);
+  color: var(--product-text);
+  background: var(--product-surface);
   font-size: 14px;
   line-height: 1.7;
 }
@@ -573,18 +575,18 @@ pre > code {
   min-height: 44px;
   padding-inline: 14px;
   border: 0;
-  border-radius: 22px;
+  border-radius: 9px;
   opacity: 1;
-  color: var(--code-text);
-  background: var(--code-panel);
+  color: var(--product-text);
+  background: var(--product-surface);
   font: 600 14px var(--reader-font);
   cursor: pointer;
 }
 .tsd-panel pre > button:hover {
-  color: var(--spotlight);
+  color: var(--product-accent);
 }
 .tsd-panel pre > button:focus-visible {
-  outline-color: var(--spotlight);
+  outline-color: var(--product-accent);
   outline-offset: -4px;
 }
 ul.tsd-parameter-list,
@@ -712,8 +714,8 @@ a.tsd-index-link,
     min-height: 44px;
     margin-left: auto;
     padding-inline: 18px;
-    border: 1.5px solid var(--reader-control);
-    border-radius: 22px;
+    border: 1px solid var(--reader-control);
+    border-radius: 9px;
     color: var(--reader-text);
     background: none;
     font: 600 15px var(--reader-font);

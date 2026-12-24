@@ -153,15 +153,16 @@ try {
       .site-nav { position: absolute; top: 56px; z-index: 2; background: none }
       .brand-signature { width: 300px }
       .menu-toggle, .site-links, .start-link, .appearance-controls,
-      .hero-lede, .hero-actions, .hero-install, .hero-license, .stage-card { display: none !important }
-      .hero { height: 630px; grid-template-columns: 570px 1fr }
+      .hero-lede, .hero-actions, .hero-install, .hero .eyebrow, .stage-head, .stage-card { display: none !important }
+      .site-nav { border: 0 }
+      .hero { height: 630px; padding: 0; gap: 24px; grid-template-columns: 548px 1fr }
       .hero-copy { padding: 84px 0 0 }
       .hero h1 { font-size: 72px }
-      .stage { padding: 0 }
-      .hero-graph { height: 606px; margin: 0 }
+      .stage { margin-right: -16px }
+      .hero-graph { height: 550px }
     `
     })
-    await expect(graph.locator('canvas')).toHaveCSS('height', '606px')
+    await expect(graph.locator('canvas')).toHaveCSS('height', '550px')
     await page.screenshot({
       path: localFile('./site-social-gallery.png'),
       animations: 'disabled'

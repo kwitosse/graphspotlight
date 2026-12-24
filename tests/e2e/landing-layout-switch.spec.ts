@@ -121,7 +121,7 @@ test('a click marks another node and the mark survives layout and appearance cha
           ...canvas.getContext('2d')!.getImageData(1, 1, 1, 1).data
         ])
     )
-    .toEqual([18, 27, 54, 255])
+    .toEqual([16, 24, 43, 255])
 })
 
 test('the layout switch fits narrow screens and leaves scrolling to the page', async ({

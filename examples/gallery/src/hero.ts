@@ -80,12 +80,12 @@ function palette() {
   const css = getComputedStyle(document.documentElement)
   const color = (name: string) => css.getPropertyValue(name).trim()
   return {
-    stage: color('--stage'),
-    quiet: color('--stage-node'),
-    line: color('--stage-line'),
-    text: color('--stage-text'),
-    light: color('--spotlight'),
-    ring: color('--stage-ring')
+    page: color('--product-subtle'),
+    quiet: color('--hero-node'),
+    line: color('--hero-link'),
+    text: color('--product-text'),
+    marked: color('--product-accent'),
+    ring: color('--product-line')
   }
 }
 
@@ -140,13 +140,12 @@ export function mountHeroGraph(elements: HeroElements) {
         if (beam.length > 0) {
           const { angle, length, half } = beam
           for (const [spread, alpha] of [
-            [1.7, 0.2],
-            [1, 0.5]
+            [1.7, 0.1],
+            [1, 0.22]
           ]) {
             const glow = context.createRadialGradient(0, 0, 0, 0, 0, length)
-            glow.addColorStop(0, paint.light)
-            glow.addColorStop(0.3, '#fff0b8cc')
-            glow.addColorStop(1, '#ffffff00')
+            glow.addColorStop(0, paint.marked)
+            glow.addColorStop(1, `${paint.marked}00`)
             context.globalAlpha = alpha
             context.fillStyle = glow
             context.beginPath()
@@ -183,8 +182,8 @@ export function mountHeroGraph(elements: HeroElements) {
         context.save()
         context.beginPath()
         context.arc(x, y, spotSize(selected, zoom) / zoom, 0, TURN)
-        context.fillStyle = paint.light
-        context.strokeStyle = paint.stage
+        context.fillStyle = paint.marked
+        context.strokeStyle = paint.page
         context.lineWidth = 2 / zoom
         context.fill()
         context.stroke()
@@ -199,29 +198,29 @@ export function mountHeroGraph(elements: HeroElements) {
     renderer.addLayer(spot)
     const interactions = () => ({
       highlight: {
-        node: { fill: paint.text, stroke: paint.stage, strokeWidth: 2 },
-        edge: { stroke: paint.text, strokeWidth: 1.6, opacity: 0.75 },
+        node: { fill: paint.text, stroke: paint.page, strokeWidth: 2 },
+        edge: { stroke: paint.text, strokeWidth: 1.2, opacity: 0.6 },
         label: { fill: paint.text }
       },
       dimmed: { node: { opacity: 1 } },
       selection: {
         node: {
-          fill: paint.light,
-          stroke: paint.stage,
+          fill: paint.marked,
+          stroke: paint.page,
           strokeWidth: 2
         },
-        edge: { stroke: paint.light, strokeWidth: 3, opacity: 1 },
-        label: { fill: paint.light }
+        edge: { stroke: paint.marked, strokeWidth: 3, opacity: 1 },
+        label: { fill: paint.marked }
       }
     })
     const colors = () => ({
       nodes: [
         {
-          id: 'stage',
-          appearance: { node: { fill: paint.quiet, stroke: paint.stage } }
+          id: 'package',
+          appearance: { node: { fill: paint.quiet, stroke: paint.page } }
         }
       ],
-      edges: [{ id: 'stage', appearance: { edge: { stroke: paint.line } } }]
+      edges: [{ id: 'package', appearance: { edge: { stroke: paint.line } } }]
     })
     const engine = createGraphEngine({
       graph: {
@@ -250,7 +249,7 @@ export function mountHeroGraph(elements: HeroElements) {
       }),
       interactionStyles: interactions(),
       theme: {
-        // The stage behind the canvas belongs to the page.
+        // The panel behind the canvas belongs to the page.
         backgroundColor: 'transparent',
         node: { strokeWidth: 1.5 },
         edge: { strokeWidth: 0.8, arrow: { end: false } }
@@ -334,9 +333,9 @@ export function mountHeroGraph(elements: HeroElements) {
           style: {
             fontSize,
             fontWeight: chosen ? '700' : '600',
-            fill: chosen ? paint.light : paint.text,
+            fill: chosen ? paint.marked : paint.text,
             // Lines end at a name instead of running through it.
-            backgroundFill: paint.stage
+            backgroundFill: paint.page
           },
           screenOffset: {
             x: place.x - dot.x,

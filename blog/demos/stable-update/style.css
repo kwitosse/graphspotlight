@@ -52,8 +52,8 @@ button {
   padding: 0 16px;
   color: var(--product-text);
   background: var(--product-surface);
-  border: 1.5px solid var(--product-control);
-  border-radius: 20px;
+  border: 1px solid var(--product-control);
+  border-radius: 9px;
   font: 600 14px/1 var(--product-font);
   cursor: pointer;
 }
@@ -128,7 +128,7 @@ section {
   min-height: 0;
   overflow: hidden;
   background: var(--demo-paper);
-  border-radius: 12px;
+  border-radius: 9px;
 }
 
 h2,
@@ -141,7 +141,7 @@ h2 {
   padding-top: 10px;
   font-family: var(--product-display);
   font-size: 19px;
-  font-weight: 600;
+  font-weight: 700;
   line-height: 1.4;
 }
 

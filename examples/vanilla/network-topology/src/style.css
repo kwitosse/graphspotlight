@@ -87,7 +87,7 @@ a:focus-visible {
 .network {
   overflow: hidden;
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: 9px;
   background: var(--canvas);
 }
 .legend {

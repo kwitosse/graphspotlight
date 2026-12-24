@@ -37,7 +37,7 @@ body[data-example-id] .example-introduction {
   gap: 2px 12px;
 }
 h1 {
-  font-size: 21px;
+  font-size: 18px;
 }
 .title p {
   color: var(--muted);
@@ -88,8 +88,8 @@ main {
 }
 .traffic output {
   min-width: 52px;
-  font: 600 21px var(--display);
-  letter-spacing: -0.015em;
+  font: 700 18px var(--display);
+  letter-spacing: -0.025em;
   font-variant-numeric: tabular-nums;
 }
 .traffic-range {
@@ -236,16 +236,16 @@ aside:focus {
   outline: none;
 }
 aside h2 {
-  font-size: 32px;
-  line-height: 1.05;
-  letter-spacing: -0.025em;
+  font-size: 27px;
+  line-height: 1.1;
+  letter-spacing: -0.035em;
   overflow-wrap: anywhere;
   text-wrap: balance;
 }
 aside h3 {
   margin: 32px 0 8px;
   font-size: 15px;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.015em;
 }
 .lead p {
   margin-top: 10px;
@@ -273,8 +273,8 @@ dt {
 }
 dd {
   margin-top: 2px;
-  font: 600 28px/1.15 var(--display);
-  letter-spacing: -0.02em;
+  font: 700 24px/1.15 var(--display);
+  letter-spacing: -0.03em;
   white-space: nowrap;
 }
 
@@ -565,7 +565,7 @@ tbody th {
     flex-wrap: wrap;
   }
   h1 {
-    font-size: 23px;
+    font-size: 20px;
     line-height: 1.1;
   }
   .title p {

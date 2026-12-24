@@ -47,11 +47,7 @@ each at 25 MiB, total at 200 MiB, ZIP at 48 MiB and manifest at 4 MiB.
   in `service-graph.webp`. Keep the interactive examples and 13 reviewed
   synthetic fixtures. Replace four Storybook icons with the site icon and
   remove four unconfirmed Nunito files and their declarations.
-- The site serves one web font, Familjen Grotesk under the SIL Open Font
-  License 1.1. `public_export.FONTS` pins `fonts/familjen-grotesk.woff2` and the
-  license beside it, `fonts/OFL.txt`, by SHA-256. The export refuses any other
-  font and any other file in that folder. The license has its own pin and is
-  not part of the inventory below, which covers the notices of bundled code.
+- The site uses system fonts, so the export refuses every font file.
 - Retain the pinned 222-file attribution inventory, including module lists. Verify all module records against their
   notices. No rights are inferred for future inputs from passing this test.
 - Two compiled example chunks display paths without private source links.

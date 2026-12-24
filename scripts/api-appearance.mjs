@@ -16,7 +16,6 @@ const siteLinks = JSON.parse(
 // docs/ pristine and apply the product shell only when assembling the site.
 export const readerHead =
   `<script>${appearanceHead('docs')};document.documentElement.dataset.theme=document.documentElement.dataset.graphoraTheme</script>` +
-  '<link rel="preload" href="/fonts/familjen-grotesk.woff2" as="font" type="font/woff2" crossorigin>' +
   '<link rel="stylesheet" href="/api-appearance.css">' +
   '<script defer src="/api-appearance.js"></script>'
 
@@ -32,7 +31,7 @@ export function readerNavigation(api = false, root = '/') {
     <nav id="site-menu" class="reader-links" aria-label="Primary">
       ${siteLinks.map(({ label, path }) => `<a href="${root}${path}"${api && label === 'API' ? ' aria-current="location"' : ''}>${label}</a>`).join('')}
     </nav>
-    <a class="reader-start" href="${root}docs/getting-started/">Get started</a>
+    <a class="reader-start" href="${root}docs/getting-started/">Get started <span aria-hidden="true">→</span></a>
     <div class="reader-mode" title="Appearance"><span aria-hidden="true">Appearance</span><select aria-label="Appearance" class="reader-appearance" hidden>
       <option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option>
     </select></div>
@@ -101,32 +100,6 @@ export function styleApiPage(html, index, root = '/') {
     : result
 }
 
-// TypeDoc writes one numbered color per token and theme. Give its examples the
-// github-dark colors of the code panels in the guides.
-const tokenColors = {
-  '#c586c0': '#f97583',
-  '#569cd6': '#f97583',
-  '#d4d4d4': '#e1e4e8',
-  '#9cdcfe': '#e1e4e8',
-  '#ce9178': '#9ecbff',
-  '#d16969': '#9ecbff',
-  '#4fc1ff': '#79b8ff',
-  '#b5cea8': '#79b8ff',
-  '#4ec9b0': '#b392f0',
-  '#dcdcaa': '#b392f0',
-  '#6a9955': '#a1adbf',
-  '#808080': '#a1adbf'
-}
-export function apiCodeColors(highlight) {
-  const colors = [...highlight.matchAll(/--dark-hl-(\d+): (#[\da-f]{6});/gi)]
-  return `\n:is(.tsd-panel, .tsd-typography) pre {\n${colors
-    .map(
-      ([, id, color]) =>
-        `  --hl-${id}: ${tokenColors[color.toLowerCase()] ?? color};\n`
-    )
-    .join('')}}\n`
-}
-
 export async function applyApiAppearance(siteRoot) {
   const reference = path.join(siteRoot, 'docs/api/reference')
   const bundle = await build({
@@ -148,13 +121,7 @@ export async function applyApiAppearance(siteRoot) {
       new URL('../examples/shared/product.css', import.meta.url),
       'utf8'
     )) +
-      (await readFile(
-        new URL('./api-appearance.css', import.meta.url),
-        'utf8'
-      )) +
-      apiCodeColors(
-        await readFile(path.join(reference, 'assets/highlight.css'), 'utf8')
-      )
+      (await readFile(new URL('./api-appearance.css', import.meta.url), 'utf8'))
   )
   for (const file of await readdir(reference, { recursive: true })) {
     if (!file.endsWith('.html')) continue

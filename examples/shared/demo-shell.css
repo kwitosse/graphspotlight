@@ -70,8 +70,8 @@ body.demo-shell {
 
 .demo-header h1 {
   margin: 0;
-  font: 600 clamp(27px, 2.6vw, 38px)/1.1 var(--product-display);
-  letter-spacing: -0.025em;
+  font: 700 clamp(27px, 2.6vw, 38px)/1.1 var(--product-display);
+  letter-spacing: -0.035em;
 }
 
 .demo-lead {
@@ -145,8 +145,8 @@ body.demo-shell {
 .demo-panel h2,
 .demo-section-title {
   margin: 0;
-  font: 600 19px/1.2 var(--product-display);
-  letter-spacing: -0.01em;
+  font: 700 19px/1.2 var(--product-display);
+  letter-spacing: -0.015em;
 }
 
 .demo-panel > p {
@@ -287,7 +287,7 @@ body.demo-shell {
   min-height: var(--demo-control-height);
   margin: 0;
   padding: 0 16px;
-  border: 1.5px solid var(--product-control);
+  border: 1px solid var(--product-control);
   border-radius: calc(var(--demo-control-height) / 2);
   background: var(--product-surface);
   color: var(--product-text);

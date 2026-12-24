@@ -6,26 +6,9 @@ import { appearanceHead } from '../../scripts/product-appearance-head.mjs'
 import { bundleNotices } from '../../scripts/bundle-notices.mjs'
 import { vitepressInterNotices } from '../../scripts/vitepress-inter-notices.mjs'
 
-const shared = (file: string) =>
-  fileURLToPath(new URL(`../../examples/shared/${file}`, import.meta.url))
-
 export default defineConfig({
   vite: {
-    plugins: [
-      bundleNotices(),
-      vitepressInterNotices(),
-      {
-        // The assembled site serves the heading font from its root.
-        name: 'graphspotlight-dev-fonts',
-        configureServer(server) {
-          server.middlewares.use((request, response, next) => {
-            if (request.url !== '/fonts/familjen-grotesk.woff2') return next()
-            response.setHeader('content-type', 'font/woff2')
-            response.end(readFileSync(shared('fonts/familjen-grotesk.woff2')))
-          })
-        }
-      }
-    ],
+    plugins: [bundleNotices(), vitepressInterNotices()],
     worker: { plugins: () => [bundleNotices({ worker: true })] },
     resolve: {
       alias: [
@@ -89,22 +72,11 @@ export default defineConfig({
   srcExclude: ['api/reference/**', 'task-plans/**'],
   head: [
     ['script', {}, appearanceHead('docs')],
-    [
-      'link',
-      {
-        rel: 'preload',
-        href: '/fonts/familjen-grotesk.woff2',
-        as: 'font',
-        type: 'font/woff2',
-        crossorigin: ''
-      }
-    ],
-    ['meta', { name: 'theme-color', content: '#2f4be0' }],
+    ['meta', { name: 'theme-color', content: '#324fe5' }],
     ['meta', { name: 'color-scheme', content: 'light dark' }]
   ],
   markdown: {
-    // Code sits on the same dark ink panel in both appearances.
-    theme: 'github-dark',
+    lineNumbers: true,
     config(md) {
       // A paragraph that only names a file ("`src/main.tsx`:") becomes the
       // title of the code block below it.

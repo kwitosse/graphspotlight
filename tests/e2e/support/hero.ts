@@ -62,7 +62,7 @@ export async function expectPackage(page: Page, name: string): Promise<void> {
 
 /**
  * The middle of the selected package on the canvas, in CSS pixels. The selected
- * node is the only solid patch of the spotlight color.
+ * node is the only solid patch of the accent color.
  */
 export async function selectedPoint(
   page: Page
@@ -73,18 +73,22 @@ export async function selectedPoint(
       const { data: pixels } = canvas
         .getContext('2d')!
         .getImageData(0, 0, width, height)
-      const light = (x: number, y: number) => {
+      const accent = getComputedStyle(document.documentElement)
+        .getPropertyValue('--product-accent')
+        .trim()
+      const color = [1, 3, 5].map((at) =>
+        parseInt(accent.slice(at, at + 2), 16)
+      )
+      const marked = (x: number, y: number) => {
         const i = (y * width + x) * 4
-        return (
-          pixels[i] === 255 && pixels[i + 1] === 213 && pixels[i + 2] === 74
-        )
+        return color.every((value, channel) => pixels[i + channel] === value)
       }
       const found: [number, number][] = []
       for (let y = 2; y < height - 2; y++)
         for (let x = 2; x < width - 2; x++)
           if (
             [-2, 0, 2].every((dy) =>
-              [-2, 0, 2].every((dx) => light(x + dx, y + dy))
+              [-2, 0, 2].every((dx) => marked(x + dx, y + dy))
             )
           )
             found.push([x, y])

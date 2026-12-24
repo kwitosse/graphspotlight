@@ -40,8 +40,8 @@ test.describe('complete site navigation', () => {
       await page.setViewportSize({ width, height: 844 })
       await page.goto('/')
       await expect(page).toHaveURL('/')
-      await expect(page.locator('.hero-license')).toHaveText(
-        'MIT license, npm alpha'
+      await expect(page.locator('.hero .eyebrow')).toHaveText(
+        'MIT license · npm alpha'
       )
       await expect(page.locator('#hero-graph')).toHaveAttribute(
         'data-ready',
@@ -129,7 +129,7 @@ test.describe('complete site navigation', () => {
         await page.evaluate(() => document.documentElement.scrollWidth)
       ).toBeLessThanOrEqual(width)
       await page
-        .locator('.docs-stage')
+        .locator('.docs-hero')
         .getByRole('link', { name: 'How it works' })
         .click()
       await expect(page).toHaveURL('/docs/concepts/how-it-works.html')
@@ -185,7 +185,7 @@ test.describe('complete site navigation', () => {
       ).toBeVisible()
     }
     await page.goto('/')
-    await page.locator('.hero-license').click()
+    await page.locator('.hero .eyebrow').click()
     await expect(page.locator('main')).toContainText(
       'GraphSpotlight is in public alpha.'
     )
@@ -233,9 +233,19 @@ test.describe('complete site navigation', () => {
         .getByRole('heading', { level: 1 })
         .evaluate(async (heading) => {
           await document.fonts.ready
-          const text = heading.firstChild!
           const outer = heading.getBoundingClientRect()
-          return [...text.textContent!.matchAll(/\S+/g)].map((match) => {
+          // The last word has a color of its own.
+          const texts = [
+            heading.firstChild!,
+            heading.lastElementChild!.firstChild!
+          ]
+          const found = texts.flatMap((text) =>
+            [...text.textContent!.matchAll(/\S+/g)].map((match) => ({
+              text,
+              match
+            }))
+          )
+          return found.map(({ text, match }) => {
             const range = document.createRange()
             range.setStart(text, match.index)
             range.setEnd(text, match.index + match[0].length)

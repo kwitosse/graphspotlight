@@ -42,7 +42,7 @@
 
 #storybook-explorer-searchfield {
   min-height: 40px;
-  border-radius: 20px;
+  border-radius: 9px;
   font-family: var(--product-font);
 }
 
@@ -60,7 +60,7 @@
 .sb-bar button[aria-label='Open navigation menu'] {
   min-height: 36px;
   padding-inline: 14px;
-  border-radius: 18px;
+  border-radius: 14px;
   color: var(--product-on-accent);
   background: var(--product-accent);
 }

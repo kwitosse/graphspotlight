@@ -82,10 +82,6 @@ await cp(
   path.join(root, 'examples/shared/standalone.css'),
   path.join(output, 'standalone.css')
 )
-// Every page loads its heading font from here.
-await cp(path.join(root, 'examples/shared/fonts'), path.join(output, 'fonts'), {
-  recursive: true
-})
 const galleryReturnScript = await readFile(
   path.join(root, 'examples/shared/gallery-return.js'),
   'utf8'

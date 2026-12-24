@@ -8,7 +8,7 @@
       name="description"
       content="Open-source TypeScript library for interactive graphs such as service maps and dependencies. Layouts, selection and a Canvas renderer, for React and plain JS."
     />
-    <meta name="theme-color" content="#3455ef" />
+    <meta name="theme-color" content="#324fe5" />
     <title>GraphSpotlight | Graph visualization for TypeScript and React</title>
     <script type="module" src="/src/main.ts"></script>
   </head>
@@ -46,7 +46,9 @@
         <nav id="site-menu" class="site-links" aria-label="Primary">
           <!-- site-links -->
         </nav>
-        <a class="start-link" href="../docs/getting-started/">Get started</a>
+        <a class="start-link" href="../docs/getting-started/"
+          >Get started <span aria-hidden="true">→</span></a
+        >
         <div class="appearance-controls">
           <label for="appearance" class="sr-only">Appearance</label>
           <svg
@@ -103,8 +105,11 @@
       <!-- home -->
       <section class="hero" aria-labelledby="hero-title">
         <div class="hero-copy">
+          <a class="eyebrow" href="../docs/project-status.html"
+            >MIT license · npm alpha</a
+          >
           <h1 id="hero-title" tabindex="-1">
-            Turn connected data into a graph you can explore.
+            Turn connected data into a graph you can <em>explore.</em>
           </h1>
           <p class="hero-lede">
             GraphSpotlight is a TypeScript library for service maps,
@@ -113,7 +118,7 @@
           </p>
           <div class="hero-actions" role="group" aria-label="Primary actions">
             <a class="button button-primary" href="../docs/getting-started/"
-              >Build your first graph</a
+              >Build your first graph <span aria-hidden="true">→</span></a
             >
             <a class="button button-secondary" href="../gallery/#examples"
               >Browse examples</a
@@ -127,18 +132,35 @@
               Copy<span class="sr-only"> install command</span>
             </button>
           </div>
-          <a class="hero-license" href="../docs/project-status.html"
-            >MIT license, npm alpha</a
-          >
         </div>
 
-        <section class="stage" aria-label="What npm install jest brings along">
+        <section class="stage" aria-labelledby="stage-title">
+          <header class="stage-head">
+            <h2 id="stage-title">
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 24 24"
+                width="19"
+                height="19"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+              >
+                <circle cx="5" cy="12" r="3" />
+                <circle cx="18" cy="5" r="3" />
+                <circle cx="18" cy="19" r="3" />
+                <path d="M8 11l7-5M8 13l7 5" />
+              </svg>
+              <code>npm install jest</code>
+            </h2>
+            <p>268 packages come along</p>
+          </header>
           <div
             id="hero-graph"
             class="hero-graph"
             data-ready="false"
             role="img"
-            aria-label="269 npm packages in rings around jest. A beam of light points at one package and shows how jest leads to it."
+            aria-label="269 npm packages in rings around jest. One package is marked and shows how jest leads to it."
           >
             <div id="hero-fallback" class="hero-fallback">
               <p>
@@ -155,14 +177,12 @@
           </div>
           <div class="stage-card">
             <div class="stage-facts" role="status">
-              <h2 id="hero-name">jest</h2>
+              <h3 id="hero-name">jest</h3>
               <p id="hero-way">Loading the packages</p>
               <p id="hero-facts"></p>
             </div>
             <div class="stage-find">
-              <label for="hero-find"
-                ><code>npm install jest</code> brings 268 packages</label
-              >
+              <label for="hero-find" class="sr-only">Find a package</label>
               <div>
                 <input
                   id="hero-find"
@@ -186,7 +206,9 @@
       <section class="showcase" aria-labelledby="showcase-title">
         <header class="section-head">
           <h2 id="showcase-title">Built with GraphSpotlight</h2>
-          <a href="../gallery/">All demos and examples</a>
+          <a href="../gallery/"
+            >All demos and examples <span aria-hidden="true">→</span></a
+          >
         </header>
         <!-- showcase-home -->
       </section>

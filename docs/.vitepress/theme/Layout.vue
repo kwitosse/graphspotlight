@@ -132,7 +132,9 @@ onUnmounted(() => {
       <SiteLinks class="docs-primary" />
     </template>
     <template #nav-bar-content-after>
-      <a class="docs-start-link" href="/docs/getting-started/">Get started</a>
+      <a class="docs-start-link" href="/docs/getting-started/"
+        >Get started <span aria-hidden="true">→</span></a
+      >
       <div class="docs-appearance">
         <svg
           aria-hidden="true"
@@ -155,7 +157,9 @@ onUnmounted(() => {
     </template>
     <template #nav-screen-content-before>
       <SiteLinks class="docs-primary-mobile" />
-      <a class="docs-start-link" href="/docs/getting-started/">Get started</a>
+      <a class="docs-start-link" href="/docs/getting-started/"
+        >Get started <span aria-hidden="true">→</span></a
+      >
       <label class="docs-menu-appearance">
         Appearance
         <select :value="appearance?.value" @change="chooseAppearance">

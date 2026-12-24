@@ -41,12 +41,6 @@ SOCIAL_TAGS = 3426
 SAMPLE_PDF = "eaba030d58ed91907cc5d7a26afd93be7188e4a7b098d4206911fd0b3b94356b"
 
 
-# The one web font (Familjen Grotesk, SIL OFL 1.1) and the license that must sit beside it.
-FONTS = {
-    "public/fonts/OFL.txt": "3775f2441de413d148650ae0c5688c1065fe9db6cfc54d99eeeb92d97f832cc4",
-    "public/fonts/familjen-grotesk.woff2": "414d5dfe5f3d02a327f99ad9121bd77ae931b5b754565578fb0ce4fede2de268",
-}
-FONT_SUFFIXES = (".woff2", ".woff", ".ttf", ".otf", ".ttc", ".eot")
 MAP_PICTURE = re.compile(r"[.-][\w-]{8}(?=\.webp$)")
 MAP_PICTURES = ["docs/assets/react-geographic-infrastructure.webp",
                 "gallery/assets/react-geographic-infrastructure.webp"]
@@ -195,13 +189,6 @@ def scan_markers(name, data, alpha=False):
         require(not SDK_INSTALL.search(compact.SDK_COMMAND.sub(b"", normalized)), f"Unreviewed SDK install in {name}")
 
 
-def check_fonts(tree):
-    """Accept the reviewed font with its license. Any other font file is unreviewed."""
-    fonts = {name: digest(data) for name, data in tree.items()
-             if name.startswith("public/fonts/") or name.lower().endswith(FONT_SUFFIXES)}
-    require(fonts == FONTS, "Missing, changed or unexpected font or font license")
-
-
 def audit(tree, pins):
     inventory = {name: data for name, data in tree.items()
                  if re.search("license|notice|legal|third-party-modules", name, re.I)}
@@ -221,7 +208,8 @@ def audit(tree, pins):
         require(entries == 232, "Unexpected compact module count")
     else:
         require(entries == 165, "Unexpected module count")
-    check_fonts(tree)
+    # The site uses the reader's system fonts, so any font file is unreviewed.
+    require(not any(name.lower().endswith((".woff2", ".woff", ".ttf", ".otf")) for name in tree), "Unexpected fonts")
     for name, sha in json.loads((HERE / "synthetic-demo-assets.json").read_bytes()).items():
         require(digest(tree["public/" + name]) == sha, f"Unreviewed sample {name}")
     is_compact = pins.get("profile") == compact.PROFILE
