@@ -432,18 +432,56 @@
         class="examples-section"
         aria-labelledby="examples-title"
       >
-        <header class="catalog-heading">
-          <h1 id="examples-title">Examples</h1>
-          <p>
-            <span id="example-count"><!-- gallery-count --></span> working
-            examples with source code. Choose a category or search for a
-            feature.
-          </p>
+        <header class="gallery-head">
+          <div>
+            <h1 id="examples-title">Examples</h1>
+            <p>
+              Complete apps to try, and
+              <span id="example-count"><!-- gallery-count --></span> small
+              examples with their source code.
+            </p>
+          </div>
+          <a class="button button-secondary unfiltered" href="#all-examples"
+            >Search all examples</a
+          >
         </header>
 
-        <div class="catalog-layout">
+        <section
+          id="apps"
+          class="gallery-part unfiltered"
+          aria-labelledby="apps-title"
+        >
+          <h2 id="apps-title" class="sr-only">Apps</h2>
+          <!-- gallery-apps -->
+        </section>
+
+        <!-- gallery-templates -->
+
+        <section
+          id="featured-examples"
+          class="tour unfiltered"
+          aria-labelledby="tour-title"
+        >
+          <div>
+            <h2 id="tour-title">New to graphs?</h2>
+            <p>Six short demos, from a first connection to a finished image.</p>
+            <a
+              class="button tour-start"
+              href="../vanilla/quick-start/index.html?tour=1"
+              >Start the six-step tour</a
+            >
+          </div>
+          <nav aria-label="Graph tour steps">
+            <ol>
+              <!-- gallery-recommendations -->
+            </ol>
+          </nav>
+        </section>
+
+        <div id="all-examples" class="catalog-layout">
+          <h2 class="catalog-title unfiltered">All examples</h2>
           <div class="catalog-categories">
-            <h2 id="categories-title">Categories</h2>
+            <h2 id="categories-title" class="sr-only">Categories</h2>
             <div
               id="example-tasks"
               role="group"
@@ -479,7 +517,7 @@
               </div>
               <label for="example-feature" class="sr-only">Feature</label>
               <select id="example-feature" disabled>
-                <option value="">All features</option>
+                <option value="">Features</option>
                 <!-- gallery-options -->
               </select>
               <div class="catalog-status">
@@ -495,24 +533,6 @@
                 </button>
               </div>
             </div>
-            <section
-              id="featured-examples"
-              class="tour"
-              aria-labelledby="tour-title"
-            >
-              <div>
-                <h2 id="tour-title">New to graphs?</h2>
-                <a
-                  class="tour-start"
-                  href="../vanilla/quick-start/index.html?tour=1"
-                  >Start the six-step tour <span aria-hidden="true">→</span></a
-                >
-              </div>
-              <nav aria-label="Graph tour steps">
-                <!-- gallery-recommendations -->
-              </nav>
-            </section>
-
             <div
               id="examples-list"
               class="examples-list"

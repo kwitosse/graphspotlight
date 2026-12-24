@@ -49,8 +49,12 @@ export default defineConfig({
                 .join('')
             ),
             manifest.examples,
-            (id) =>
-              existsSync(new URL(`./previews/${id}.webp`, import.meta.url))
+            (id) => {
+              const exists = (file: string) =>
+                existsSync(new URL(`./previews/${file}.webp`, import.meta.url))
+              if (!exists(id)) return false
+              return exists(`dark/${id}`) ? 'both' : 'light'
+            }
           )
           const { outputFiles } = await build({
             entryPoints: [fileURLToPath(catalogController)],

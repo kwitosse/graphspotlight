@@ -1,6 +1,11 @@
+import { existsSync, readFileSync } from 'node:fs'
+
 import chapters from './chapters.json'
-import showcase from './showcase.json'
+import showcaseEntries from './showcase.json'
 import tour from './tour.json'
+
+/** Pictures that exist for an example. */
+export type Preview = false | 'light' | 'both'
 
 type Example = {
   id: string
@@ -14,6 +19,28 @@ type Example = {
   sourcePath: string
   guidePath?: string
 }
+
+/** One entry of showcase.json. README.md explains how to add one. */
+export type ShowcaseEntry = {
+  id: string
+  title: string
+  text: string
+  /** Page to open. Left out, the example with the same id. */
+  href?: string
+  /** false keeps an app off Home, which shows the first five others. */
+  home?: boolean
+}
+
+type Template = {
+  id: string
+  title: string
+  text: string
+  image?: string
+  imageDark?: string
+}
+
+const homeApps = 5
+const templatesFolder = new URL('../templates/', import.meta.url)
 
 const sectionOrder = ['vanilla', 'react', 'vue']
 const sectionLabels: Record<string, string> = {
@@ -56,30 +83,107 @@ function compareSections(first: string, second: string): number {
   return firstIndex - secondIndex
 }
 
-function exampleCard(example: Example, hasPreview: boolean): string {
+/**
+ * The only place that knows the field names of templates.json. Adapt it when
+ * that file changes. Image paths are relative to examples/templates/.
+ */
+export function readTemplates(source: string): Template[] {
+  const parsed: unknown = JSON.parse(source)
+  const entries = Array.isArray(parsed)
+    ? parsed
+    : (parsed as { templates?: unknown }).templates
+  if (!Array.isArray(entries))
+    throw new Error('templates.json must be a list or hold one in "templates"')
+  return entries.map((entry: Record<string, unknown>, index) => {
+    const { id, title, text, image, imageDark } = entry
+    for (const [name, value] of Object.entries({ id, title, text }))
+      if (typeof value !== 'string' || !value)
+        throw new Error(
+          `templates.json: entry ${index + 1} (${String(id ?? 'no id')}) needs "${name}" for the gallery. Adapt readTemplates() in examples/gallery/catalog-html.ts if the field has another name.`
+        )
+    return { id, title, text, image, imageDark } as Template
+  })
+}
+
+function loadTemplates(): Template[] {
+  const file = new URL('templates.json', templatesFolder)
+  return existsSync(file) ? readTemplates(readFileSync(file, 'utf8')) : []
+}
+
+// Two large pictures, then three, and so on. The last row is always full.
+export function rowSizes(count: number): number[] {
+  const rows: number[] = []
+  for (let left = count, size = 2; left > 0; size = 5 - size) {
+    const row = left <= 3 ? left : left === 4 ? 2 : size
+    rows.push(row)
+    left -= row
+  }
+  return rows
+}
+
+function showcaseGrid(
+  entries: readonly ShowcaseEntry[],
+  hrefOf: (entry: ShowcaseEntry) => string
+): string {
+  const wide = rowSizes(entries.length).flatMap((size) =>
+    Array<boolean>(size).fill(size < 3)
+  )
+  const cards = entries.map((entry, index) => {
+    const id = escapeHtml(entry.id)
+    const shots = ['light', 'dark']
+      .map((mode) => {
+        const file = `./showcase/${entry.id}-${mode}.webp`
+        if (!existsSync(new URL(file, import.meta.url)))
+          throw new Error(
+            `Missing picture examples/gallery/${file.slice(2)}. Run scripts/capture-showcase.mjs ${entry.id}.`
+          )
+        return `<img class="${mode}" src="${escapeHtml(file)}" width="1200" height="750" alt="" loading="lazy" decoding="async">`
+      })
+      .join('')
+    return `<article class="showcase-card${wide[index] ? ' wide' : ''}" data-showcase="${id}"><div class="shot">${shots}</div><h3><a href="${escapeHtml(hrefOf(entry))}">${escapeHtml(entry.title)}</a></h3><p>${escapeHtml(entry.text)}</p></article>`
+  })
+  return `<div class="showcase-grid">${cards.join('')}</div>`
+}
+
+function templateSection(templates: readonly Template[]): string {
+  if (!templates.length) return ''
+  const cards = templates.map(({ id, title, text, image, imageDark }) => {
+    const shot = (src: string, mode: string) => {
+      if (!existsSync(new URL(src, templatesFolder)))
+        throw new Error(
+          `templates.json: missing image examples/templates/${src} of ${id}`
+        )
+      return `<img class="${mode}" src="../templates/${escapeHtml(src)}" alt="" loading="lazy" decoding="async">`
+    }
+    const picture = image
+      ? `<div class="shot">${shot(image, imageDark ? 'light' : '')}${imageDark ? shot(imageDark, 'dark') : ''}</div>`
+      : ''
+    return `<article class="showcase-card" data-template="${escapeHtml(id)}">${picture}<h3><a href="../templates/#${escapeHtml(id)}">${escapeHtml(title)}</a></h3><p>${escapeHtml(text)}</p></article>`
+  })
+  return `<section id="templates" class="gallery-part" aria-labelledby="templates-title"><header class="part-head"><h2 id="templates-title">Templates</h2><p>Start from a finished graph and put your own data in.</p></header><div class="showcase-grid">${cards.join('')}</div></section>`
+}
+
+function exampleCard(example: Example, preview: Preview): string {
   const id = escapeHtml(example.id)
   const title = escapeHtml(example.title)
-  const prompt = escapeHtml(example.prompt)
-  const preview = hasPreview
-    ? `<template><img src="./previews/${id}.webp" alt="Graph preview of ${title}" width="640" height="360" loading="lazy" decoding="async"></template>`
-    : ''
-  const features = example.features
-    .map(
-      (feature) =>
-        `<li data-feature="${escapeHtml(feature)}">${escapeHtml(featureLabel(feature))}</li>`
-    )
-    .join('')
-  return `<article class="example-row" data-example-id="${id}" data-section="${escapeHtml(platformOf(example))}" data-prompt="${prompt}">
-<div class="example-content"><span class="doc-label">${escapeHtml(getSectionLabel(platformOf(example)))}</span><h3>${title}</h3><p>${escapeHtml(example.description)}</p></div>
-<div class="example-preview"><p>Preview unavailable. Open the example to see the graph.</p>${preview}</div>
-<div class="example-metadata"><div class="example-actions"><a class="example-action primary" href="${escapeHtml(example.previewPath)}" aria-label="Open example: ${title}">Open example</a><a class="example-action" href="../source/${escapeHtml(example.sourcePath)}.html" aria-label="View source: ${title}">Source</a><a class="example-action" href="${escapeHtml(example.guidePath ?? '../docs/examples/')}" aria-label="Read guide: ${title}">Guide</a></div><details class="card-features"><summary>Features</summary><ul class="feature-list" aria-label="${title} feature tags">${features}</ul></details></div>
+  const image = (mode: string, src: string) =>
+    `<img${mode && ` class="${mode}"`} src="./previews/${src}.webp" alt="Graph preview of ${title}" width="640" height="360" loading="lazy" decoding="async">`
+  const images = !preview
+    ? ''
+    : preview === 'both'
+      ? image('light', id) + image('dark', `dark/${id}`)
+      : image('', id)
+  return `<article class="example-row" data-example-id="${id}" data-section="${escapeHtml(platformOf(example))}" data-prompt="${escapeHtml(example.prompt)}" data-features="${escapeHtml(example.features.join(' '))}">
+<div class="example-preview shot"><p${preview ? ' hidden' : ''}>Preview unavailable. Open the example to see the graph.</p>${images}</div>
+<div class="example-content"><h3><a href="${escapeHtml(example.previewPath)}" aria-label="Open example: ${title}">${title}</a></h3><p>${escapeHtml(example.description)}</p></div>
+<div class="example-links"><span>${escapeHtml(getSectionLabel(platformOf(example)))}</span><a href="../source/${escapeHtml(example.sourcePath)}.html" aria-label="View source: ${title}">Source</a><a href="${escapeHtml(example.guidePath ?? '../docs/examples/')}" aria-label="Read guide: ${title}">Guide</a></div>
 </article>`
 }
 
 export function populateGalleryCatalog(
   html: string,
   examples: readonly Example[],
-  hasPreview: (id: string) => boolean
+  previewOf: (id: string) => Preview
 ): string {
   const sections = [...new Set(examples.map(platformOf))].sort(compareSections)
   const features = [
@@ -114,17 +218,15 @@ export function populateGalleryCatalog(
   const recommendations = tour
     .map(
       ({ id, label, goal }, i) =>
-        `<a href="${escapeHtml(lookup(id).previewPath)}?tour=1" aria-label="Step ${i + 1}: ${escapeHtml(label)} — ${escapeHtml(goal)}"><span>${String(i + 1).padStart(2, '0')}</span> ${escapeHtml(label)}</a>`
+        `<li><a href="${escapeHtml(lookup(id).previewPath)}?tour=1" aria-label="Step ${i + 1}: ${escapeHtml(label)}, ${escapeHtml(goal)}"><b>${escapeHtml(label)}</b><span>${escapeHtml(goal)}</span></a></li>`
     )
     .join('')
-  // The first two apps are shown larger.
-  const showcaseHome = `<div class="showcase-grid">${showcase
-    .map(({ id, title, text }, index) => {
-      const shot = (mode: string) =>
-        `<img class="${mode}" src="./showcase/${id}-${mode}.webp" width="1200" height="750" alt="" loading="lazy" decoding="async">`
-      return `<article class="showcase-card${index < 2 ? ' wide' : ''}" data-showcase="${id}"><div class="shot">${shot('light')}${shot('dark')}</div><h3><a href="${escapeHtml(lookup(id).previewPath)}">${escapeHtml(title)}</a></h3><p>${escapeHtml(text)}</p></article>`
-    })
-    .join('')}</div>`
+  const showcase: readonly ShowcaseEntry[] = showcaseEntries
+  const hrefOf = ({ id, href }: ShowcaseEntry) => href ?? lookup(id).previewPath
+  const showcaseHome = showcaseGrid(
+    showcase.filter(({ home }) => home !== false).slice(0, homeApps),
+    hrefOf
+  )
   const listed = new Set<string>()
   const rows = chapters
     .map(({ id, label, summary, examples: entries }) => {
@@ -132,7 +234,7 @@ export function populateGalleryCatalog(
         .map((id) => {
           if (listed.has(id)) throw new Error('Duplicate gallery entry: ' + id)
           listed.add(id)
-          return exampleCard(lookup(id), hasPreview(id))
+          return exampleCard(lookup(id), previewOf(id))
         })
         .join('\n')
       return `<section class="example-section" data-task="${id}" id="chapter-${id}"><header><h2>${escapeHtml(label)}</h2><p>${escapeHtml(summary)}</p></header><div class="example-grid">${cards}</div></section>`
@@ -142,6 +244,8 @@ export function populateGalleryCatalog(
     if (!listed.has(id))
       throw new Error('Add example to a gallery chapter: ' + id)
   const content = {
+    apps: showcaseGrid(showcase, hrefOf),
+    templates: templateSection(loadTemplates()),
     count: String(examples.length),
     results: `${examples.length} ${examples.length === 1 ? 'example' : 'examples'}`,
     recommendations,

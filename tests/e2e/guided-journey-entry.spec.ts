@@ -23,8 +23,11 @@ async function keyboardOpen(page: Page, link: Locator) {
   expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(
     page.viewportSize()!.width
   )
+  // A gallery card is one large link, so the card carries the focus outline.
   const outline = await link.evaluate((node) => {
-    const style = getComputedStyle(node)
+    const style = getComputedStyle(
+      node.closest('article[data-example-id]') ?? node
+    )
     return { width: parseFloat(style.outlineWidth), style: style.outlineStyle }
   })
   expect(outline.width).toBeGreaterThan(0)

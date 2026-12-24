@@ -151,6 +151,7 @@ test('the gallery catalog works before its module and never requests the hero', 
   const search = page.getByRole('searchbox', { name: 'Search examples' })
   await expect(page.locator('#examples-title')).toBeInViewport()
   await expect(page.locator('html')).toHaveCSS('scroll-behavior', 'smooth')
+  await page.getByRole('link', { name: 'Search all examples' }).click()
   await expect(search).toBeInViewport()
   await search.fill('Mount the engine without a framework')
   await expect(page.locator('#examples-result-count')).toHaveText('1 example')
@@ -213,6 +214,7 @@ for (const { width, height, prefiltered } of [
       ).toBeVisible()
       if (prefiltered) {
         await expect(page.locator('#featured-examples')).toBeHidden()
+        await expect(page.locator('#apps')).toBeHidden()
         await expect(page.locator('#examples-result-count')).toHaveText(
           '1 example'
         )
