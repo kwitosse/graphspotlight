@@ -537,6 +537,8 @@ We ran the query on Postgres 16.16 with `psql`, and on Postgres 19.0 inside [PGl
 
 With several hundred tables, one picture stops being readable. The simplest cut is by schema: add `and n.nspname in ('sales', 'person')` to the first part of the query. Keys to tables outside the selection then disappear too, so remember that the picture has an edge. You can also keep the full file and hide tables on the page with [view filters](/docs/concepts/composable-views.html).
 
+If you would rather see the columns of each table as cards, there is a finished [database schema template](/templates/index.html#database-schema) to copy into a React app. It takes tables, columns and keys as plain records.
+
 From here, [Common tasks](/docs/guides/common-tasks.html) has short recipes for exporting a PNG, centering a table or drawing nodes as cards. If columns from left to right do not suit your schema, [Choosing a graph layout](/blog/choosing-a-graph-layout/index.html) compares the alternatives. GraphSpotlight is still an alpha, and its API can change, which is why `package.json` pins the exact version.
 
 _Drafted with AI assistance. The code samples and numbers were run before publishing._

@@ -770,6 +770,11 @@ files import each other in a circle, and madge agrees on those seven.
 - GraphSpotlight is a public alpha, so its API can change. The versions above are
   pinned for that reason.
 
+To see a public repository without writing code, open the
+[repository map](/react/repo-map/index.html). It draws files inside their folders, and
+[Drawing 1,356 imports without a hairball](/blog/lines-through-folders/index.html)
+explains how.
+
 From here, the [analytics guide](/docs/guides/analytics.html) shows how to find
 everything that depends on one file, and the
 [layout guide](/docs/guides/layouts.html) has alternatives to the force layout, such
