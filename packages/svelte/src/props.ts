@@ -35,8 +35,9 @@ export interface GraphProps {
   readonly createLayout?:
     (() => GraphLayout<any, any> & { dispose?(): void }) | null
   /**
-   * Brings the graph into view after a layout. Pass `extent: 'rendered'` to
-   * make room for the labels and the full size of the nodes.
+   * Brings the graph into view after a layout, and when a graph with its own
+   * positions is loaded. Pass `extent: 'rendered'` to make room for the labels
+   * and the full size of the nodes, or `false` to leave the camera alone.
    */
   readonly fitToViewOnLayout?: boolean | GraphEngineFitOptions
   /** Styles nodes, edges and labels from their data. Changes apply in place. */

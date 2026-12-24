@@ -16,6 +16,7 @@ import type { GraphEvent, GraphId, RawGraph } from '@graphspotlight/core'
 import {
   createGraphEngine,
   createGraphStructure,
+  frameInitialGraph,
   getGraphLayers,
   startInitialLayout,
   updateGraphPresentation,
@@ -90,8 +91,9 @@ export class GraphComponent {
     (() => GraphLayout<any, any> & { dispose?(): void }) | null
   >()
   /**
-   * Brings the graph into view after a layout. Pass `extent: 'rendered'` to
-   * make room for the labels and the full size of the nodes.
+   * Brings the graph into view after a layout, and when a graph with its own
+   * positions is loaded. Pass `extent: 'rendered'` to make room for the labels
+   * and the full size of the nodes, or `false` to leave the camera alone.
    */
   readonly fitToViewOnLayout = input<boolean | GraphEngineFitOptions>()
   /** Styles nodes, edges and labels from their data. Changes apply in place. */
@@ -348,8 +350,12 @@ export class GraphComponent {
               .catch((error: unknown) => {
                 if (active) this.error.emit(error)
               })
-          } else if (!onlyPresentationChanged) {
-            engine.fitToView()
+          } else if (
+            !onlyPresentationChanged &&
+            engine.snapshot().nodes.some(({ position }) => position)
+          ) {
+            // Waits while the graph has no size, for example in a hidden tab.
+            frameInitialGraph(engine, { fitToView: fit ?? true })
           }
         } catch (error) {
           this.error.emit(error)

@@ -4,6 +4,7 @@
   import {
     createGraphEngine,
     createGraphStructure,
+    frameInitialGraph,
     getGraphLayers,
     startInitialLayout,
     updateGraphPresentation,
@@ -233,8 +234,12 @@
             .catch((error: unknown) => {
               if (active) props.onerror?.(error)
             })
-        } else if (!onlyPresentationChanged) {
-          mounted.fitToView()
+        } else if (
+          !onlyPresentationChanged &&
+          mounted.snapshot().nodes.some(({ position }) => position)
+        ) {
+          // Waits while the graph has no size, for example in a hidden tab.
+          frameInitialGraph(mounted, { fitToView: props.fitToViewOnLayout ?? true })
         }
       } catch (error) {
         props.onerror?.(error)

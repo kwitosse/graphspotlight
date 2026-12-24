@@ -182,4 +182,27 @@ describe.each([
     expect(position()).toEqual([40, 240])
     expect(engine.getInteractionState().draggingNodeId).toBeNull()
   })
+  it('frames own positions as asked', async () => {
+    const own = placed(['a', 'b'], 900)
+    const graph = await mountGraph({ graph: own, fitToViewOnLayout: false })
+    expect(graph.engine().getViewport().center.x).toBe(0)
+    await graph.update({
+      fitToViewOnLayout: { padding: 100 },
+      graph: { ...own }
+    })
+    const { center, zoom } = graph.engine().getViewport()
+    expect(center.x).toBe(1000)
+    expect(zoom).toBe(2)
+  })
+
+  it('frames own positions once a hidden graph is shown', async () => {
+    size = { width: 0, height: 0 }
+    const graph = await mountGraph({ graph: placed(['a', 'b'], 900) })
+    size = { width: 600, height: 400 }
+    const engine = graph.engine()
+    engine.resize(size)
+    engine.render()
+    expect(engine.getViewport().center.x).toBe(1000)
+    expect(engine.getViewport().zoom).toBe(3)
+  })
 })
