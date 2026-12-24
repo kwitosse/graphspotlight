@@ -1,0 +1,162 @@
+/* Layout of the templates page. Colors and controls are in shared/example-app.css. */
+.app {
+  display: grid;
+  grid-template: auto 1fr / 200px minmax(0, 1fr);
+  grid-template-areas: 'intro intro' 'nav main';
+  gap: 32px 40px;
+  max-width: 1360px;
+  margin: 0 auto;
+  padding: 40px 32px 80px;
+}
+.intro {
+  grid-area: intro;
+}
+.intro p {
+  max-width: 62ch;
+  margin-top: 8px;
+  font-size: 17px;
+  color: var(--muted);
+}
+h1 {
+  font-size: clamp(28px, 4vw, 38px);
+  line-height: 1.15;
+}
+nav {
+  grid-area: nav;
+}
+nav ul {
+  position: sticky;
+  top: 24px;
+  margin: 0 -12px;
+}
+nav a {
+  display: flex;
+  align-items: center;
+  height: 40px;
+  padding: 0 12px;
+  border-radius: var(--radius);
+  font-size: 15px;
+  white-space: nowrap;
+  text-decoration: none;
+  color: var(--muted);
+}
+nav a:hover {
+  color: var(--text);
+  background: var(--subtle);
+}
+nav a[aria-current] {
+  font-weight: 600;
+  color: var(--text);
+  background: var(--accent-soft);
+}
+main {
+  grid-area: main;
+  min-width: 0;
+}
+h2 {
+  font-size: 24px;
+}
+.lead {
+  max-width: 68ch;
+  margin: 4px 0 16px;
+  font-size: 15px;
+  color: var(--muted);
+}
+.stage {
+  height: clamp(460px, 72vh, 720px);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.code {
+  max-width: 860px;
+}
+.code h3 {
+  margin-top: 40px;
+  font-size: 18px;
+}
+.code p {
+  margin: 6px 0 10px;
+  font-size: 15px;
+  color: var(--muted);
+}
+.command,
+.snippet {
+  position: relative;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--subtle);
+}
+.command {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 20px;
+  padding: 6px 6px 6px 16px;
+}
+.command code {
+  flex: 1;
+  overflow-x: auto;
+  white-space: nowrap;
+}
+code {
+  font:
+    13px/1.6 ui-monospace,
+    'SF Mono',
+    Menlo,
+    monospace;
+}
+.snippet pre {
+  max-height: 520px;
+  margin: 0;
+  padding: 16px;
+  overflow: auto;
+}
+.snippet .button {
+  position: absolute;
+  top: 8px;
+  right: 20px;
+}
+.code .tabs {
+  height: 40px;
+  margin-top: 8px;
+  overflow-x: auto;
+}
+.code .tabs label {
+  white-space: nowrap;
+}
+.code .tabs + .snippet {
+  margin-top: 12px;
+}
+
+@media (max-width: 800px) {
+  .app {
+    display: block;
+    padding: 24px 16px 56px;
+  }
+  nav {
+    margin: 20px -16px 24px;
+    overflow-x: auto;
+    border-bottom: 1px solid var(--line);
+  }
+  nav ul {
+    position: static;
+    display: flex;
+    margin: 0;
+    padding: 0 8px;
+  }
+  nav a {
+    height: 44px;
+    border-radius: 0;
+  }
+  nav a[aria-current] {
+    background: none;
+    box-shadow: inset 0 -2px var(--text);
+  }
+  .stage {
+    height: 540px;
+    margin: 0 -16px;
+    border-width: 1px 0;
+    border-radius: 0;
+  }
+}
