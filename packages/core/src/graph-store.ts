@@ -50,7 +50,7 @@ import type {
   RawNode,
   Unsubscribe
 } from './types.js'
-import { validateRawGraph } from './validate.js'
+import { missingEdgeEndMessage, validateRawGraph } from './validate.js'
 
 // Shared only by the Core batch implementation and the SDK's edit history.
 const captureBatchCommit = Symbol.for(
@@ -602,7 +602,7 @@ export class GraphStore<NodeData = unknown, EdgeData = unknown>
     if (!this.state.nodeByKey.has(sourceKey)) {
       throwGraphError({
         code: 'MISSING_EDGE_SOURCE',
-        message: `Edge source ${JSON.stringify(edge.source)} does not reference an existing node.`,
+        message: missingEdgeEndMessage('source', edge),
         itemType: 'edge',
         itemId,
         field: 'source'
@@ -612,7 +612,7 @@ export class GraphStore<NodeData = unknown, EdgeData = unknown>
     if (!this.state.nodeByKey.has(targetKey)) {
       throwGraphError({
         code: 'MISSING_EDGE_TARGET',
-        message: `Edge target ${JSON.stringify(edge.target)} does not reference an existing node.`,
+        message: missingEdgeEndMessage('target', edge),
         itemType: 'edge',
         itemId,
         field: 'target'
@@ -1133,7 +1133,7 @@ export class GraphStore<NodeData = unknown, EdgeData = unknown>
           if (!draftNodes.has(sourceKey)) {
             throwGraphError({
               code: 'MISSING_EDGE_SOURCE',
-              message: `Edge source ${JSON.stringify(rawEdge.source)} does not reference an existing node.`,
+              message: missingEdgeEndMessage('source', rawEdge),
               itemType: 'edge',
               itemId,
               field: 'source'
@@ -1142,7 +1142,7 @@ export class GraphStore<NodeData = unknown, EdgeData = unknown>
           if (!draftNodes.has(targetKey)) {
             throwGraphError({
               code: 'MISSING_EDGE_TARGET',
-              message: `Edge target ${JSON.stringify(rawEdge.target)} does not reference an existing node.`,
+              message: missingEdgeEndMessage('target', rawEdge),
               itemType: 'edge',
               itemId,
               field: 'target'
