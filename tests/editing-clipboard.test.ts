@@ -142,4 +142,17 @@ describe('clipboard input', () => {
       target: '2-copy'
     })
   })
+
+  it('refuses text with nodes that have no id', () => {
+    const text = (nodes: unknown[]) =>
+      JSON.stringify({
+        format: 'graphora-subgraph',
+        version: 1,
+        nodes,
+        edges: []
+      })
+    expect(parseSubgraphClipboard(text([null]))).toBeNull()
+    expect(parseSubgraphClipboard(text([{ label: 'A' }]))).toBeNull()
+    expect(parseSubgraphClipboard(text([{ id: 1 }]))).not.toBeNull()
+  })
 })

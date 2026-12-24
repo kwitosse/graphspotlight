@@ -239,7 +239,13 @@ export function parseSubgraphClipboard(text: string): SubgraphClipboard | null {
     !Array.isArray(candidate.edges)
   )
     return null
-  const ids = new Set(candidate.nodes.map((node) => String(node?.id)))
+  if (
+    !candidate.nodes.every((node) =>
+      ['string', 'number'].includes(typeof node?.id)
+    )
+  )
+    return null
+  const ids = new Set(candidate.nodes.map((node) => String(node.id)))
   for (const edge of candidate.edges)
     if (!ids.has(String(edge?.source)) || !ids.has(String(edge?.target)))
       return null
