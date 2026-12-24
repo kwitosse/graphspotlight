@@ -311,6 +311,19 @@ describe('an item that changes under a resting pointer', () => {
     expect(onHoverChange).toHaveBeenLastCalledWith(null)
   })
 
+  it('turns the highlight around the selection on and off', async () => {
+    const selected = {
+      ...base,
+      defaultSelection: { selectedNodeIds: ['web'] }
+    }
+    await render(selected)
+    expect(highlighted()).toEqual([])
+    await render({ ...selected, highlightNeighborsOn: 'selection' })
+    expect(highlighted()).toEqual(['web', 'orders'])
+    await render({ ...selected, highlightNeighborsOn: 'hover' })
+    expect(highlighted()).toEqual([])
+  })
+
   it('follows feedback that is turned off and on', async () => {
     await render(base)
     await hoverWeb()

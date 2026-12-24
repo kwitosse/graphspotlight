@@ -65,7 +65,8 @@ renderer.addLayer(
 ```
 
 The Canvas underlay follows current rendered node bounds, filters and camera
-changes and is included in bitmap export. The existing composable-filters example
+changes and is included in bitmap export. `fitToView({ extent: 'rendered' })` and
+the export of a whole graph make room for the boxes and their names. The existing composable-filters example
 demonstrates three group levels, collapse/expand, source picking and filtering.
 
 ## Layouts and open groups

@@ -17,7 +17,8 @@ import {
   GraphControlsComponent,
   GraphMinimapComponent,
   GraphPanelComponent,
-  GraphTimelineComponent
+  GraphTimelineComponent,
+  type GraphCenterOptions
 } from '@graphspotlight/angular'
 import { createBrowserWorkerForceLayout } from '@graphspotlight/layouts/browser'
 import type { SelectionState } from '@graphspotlight/interactions'
@@ -122,6 +123,10 @@ const hideQueue: ReturnType<GraphComponent['viewFilters']> = [
     <output data-embed-hide aria-label="Disposed layout count">{{
       disposedLayouts()
     }}</output>
+    <button data-embed-hide (click)="showApi()">Go to API</button>
+    <button data-embed-hide (click)="showAll()">Show all</button>
+    <button data-embed-hide (click)="measureImage()">Measure image</button>
+    <output data-embed-hide aria-label="Image size">{{ imageSize() }}</output>
     <output data-embed-hide aria-label="Selection">{{ selected() }}</output>
     @if (error()) {
       <p role="alert">{{ error() }}</p>
@@ -166,6 +171,7 @@ class Example {
   readonly inputSummary = signal('')
   readonly ownership = signal('')
   readonly partSummary = signal('')
+  readonly imageSize = signal('None')
   readonly timelineState = signal('')
   private timeline?: GraphTimelineComponent
   readonly closedGroups = signal('None')
@@ -259,6 +265,20 @@ class Example {
     this.component?.setInput('viewFilters', hidden ? undefined : hideQueue)
   }
 
+  showApi(): void {
+    const closeUp: GraphCenterOptions = { zoom: 1.5, durationMs: 300 }
+    this.component?.instance.centerOnNode('api', closeUp)
+  }
+
+  showAll(): void {
+    this.component?.instance.fitToView({ padding: 36, extent: 'rendered' })
+  }
+
+  measureImage(): void {
+    const image = this.component?.instance.exportImage({ scope: 'graph' })
+    this.imageSize.set(image ? `${image.width} by ${image.height} pixels` : '')
+  }
+
   inspect(): void {
     const graph = this.component?.instance
     if (!graph) return
@@ -270,6 +290,8 @@ class Example {
         (graph.createLayout() ? 'layout configured' : 'no layout') +
         (graph.tooltip() ? ', tooltip' : '') +
         (graph.highlightNeighbors() ? ', neighbors' : '') +
+        (graph.highlightNeighborsOn() === 'both' ? ' of the selection' : '') +
+        (graph.layoutOptions() ? ', layout options' : '') +
         (graph.cursorFeedback() ? ', cursor' : '') +
         (graph.followNewNodes() ? ', follows new nodes' : '') +
         `, wheel: ${graph.interactive().wheelAction}`

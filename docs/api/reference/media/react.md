@@ -299,9 +299,12 @@ layout with unchanged options, so you can create it inline.
 ```
 
 - `tooltip` shows the label of the hovered node or edge. Pass a function to
-  return your own content, or `null` for no tooltip.
+  return your own content, or `null` for no tooltip. See
+  [the example](../guides/common-tasks.md#show-your-own-tooltip).
 - `highlightNeighbors` highlights the neighbors of the hovered node and dims the
   rest. Use `"outbound"` or `"inbound"` to follow one direction.
+- `highlightNeighborsOn` set to `"selection"` does this for the selected nodes,
+  so that it stays after a click. `"both"` follows the pointer and the selection.
 - `wheelAction` sets what the mouse wheel does: `'zoom'` (default), `'pan'` or
   `'page'`. See [mouse wheel and trackpad](interactions.md#mouse-wheel-and-trackpad).
 - The cursor changes over nodes and edges and while panning. Turn this off with

@@ -385,6 +385,7 @@ export type {
   GraphLayerHandle,
   GraphLayerCoordinates,
   CanvasLayerOrder,
+  GraphLayerBounds,
   GraphLayerContext,
   GraphLayerMountContext
 } from './layers.js'

@@ -78,6 +78,7 @@ import {
   type HighlightStateInput,
   type HoverState,
   type HoverTarget,
+  type HighlightNeighborsTrigger,
   type NeighborhoodHighlightMode,
   type SelectionState,
   type SelectionStateInput
@@ -424,6 +425,12 @@ const graphProps = {
     type: [Boolean, String] as PropType<boolean | NeighborhoodHighlightMode>,
     default: undefined
   },
+  /**
+   * Which node `highlightNeighbors` follows. `selection` keeps the neighbors of
+   * the selected nodes highlighted. `both` also follows the pointer. Defaults to
+   * `hover`.
+   */
+  highlightNeighborsOn: String as PropType<HighlightNeighborsTrigger>,
   /**
    * Show a tooltip over the hovered node or edge. `true` shows its label. A
    * function returns your own text or element, or null for no tooltip.
@@ -785,6 +792,7 @@ export const Graph = /* @__PURE__ */ defineComponent({
       const effects = createGraphHoverEffects(surface, current.engine, () => ({
         cursorFeedback: props.cursorFeedback ?? cursorByDefault,
         highlightNeighbors: props.highlightNeighbors,
+        highlightNeighborsOn: props.highlightNeighborsOn,
         tooltip: props.tooltip
       }))
       current.hoverEffects = effects
@@ -1391,6 +1399,12 @@ export const Graph = /* @__PURE__ */ defineComponent({
           report(error, current)
         }
       }
+    )
+
+    // A drawn frame also updates the highlight that follows the selection.
+    watch(
+      () => [props.highlightNeighbors, props.highlightNeighborsOn],
+      () => runtime?.engine.render()
     )
 
     watch(followNewNodes, (options) => runtime?.follower.update(options))

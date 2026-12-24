@@ -7,11 +7,19 @@ Canvas. Built for Svelte 5.
 
 [Website](https://graphspotlight.dev/) · [Docs](https://graphspotlight.dev/docs/) · [Examples](https://graphspotlight.dev/gallery/) · [GitHub](https://github.com/kwitosse/graphspotlight)
 
+Writing code with an AI assistant? Point it to `GUIDE.md` in this package. It
+holds the rules, starters for each framework and copyable recipes for the
+installed version.
+
 ## Install
 
 ```sh
-npm install @graphspotlight/svelte @graphspotlight/core @graphspotlight/engine
+npm install @graphspotlight/svelte @graphspotlight/core @graphspotlight/engine \
+  @graphspotlight/layouts @graphspotlight/renderer
 ```
+
+The example below needs the first three. `layouts` has the layouts, and `renderer`
+has the dark theme.
 
 This is a public alpha. APIs can change between releases, so pin the exact version.
 
@@ -90,7 +98,11 @@ graph. `onnodeDoubleClick` reports a double click on a node.
 `onnodeDrag`, `onnodeDragEnd` and `oncontextMenu` report what people do with the graph.
 Keep the selection in your own state with `bind:selection`. `theme`, `highlight`,
 `viewport` and `interactionStyles` change the mounted graph. `interactive={false}`
-turns all input off.
+turns all input off. `highlightNeighborsOn` set to `selection` keeps the neighbors of
+the selected nodes highlighted. `layoutOptions` applies to every layout run.
+
+The mounted component has `centerOnNode`, `fitToView` and `exportImage`. See
+[center a node and download an image](../../docs/concepts/svelte-angular.md#center-a-node-and-download-an-image).
 
 `graphUpdatePolicy` set to `preserve` keeps positions and camera when live data
 arrives. `layout` takes a layout that your app owns, next to `createLayout`, and

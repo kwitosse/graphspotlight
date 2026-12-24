@@ -116,71 +116,66 @@ attachGraphInput(container, engine, renderer, {
 })
 ```
 
-[Hover and mouse wheel](../concepts/react.md#hover-and-mouse-wheel) explains how
-to follow one direction or show your own tooltip.
+Use `'outbound'` or `'inbound'` instead of `true` to follow one direction.
 
-To highlight them after a click, give the graph the nodes and edges. Everything
-else is dimmed while a highlight is set.
+To keep the neighbors of the selected node highlighted after a click, set
+`highlightNeighborsOn`. It works with groups and filters, and a click on the
+empty background clears it:
 
 ```tsx
-import { useState } from 'react'
-import { Graph } from '@graphspotlight/react'
-
-function ServiceMap() {
-  const [active, setActive] = useState<string>()
-  const near = graph.edges.filter(
-    (edge) => edge.source === active || edge.target === active
-  )
-  return (
-    <Graph
-      graph={graph}
-      style={{ height: 400 }}
-      highlight={
-        active === undefined
-          ? {}
-          : {
-              highlightedNodeIds: [
-                active,
-                ...near.flatMap((edge) => [edge.source, edge.target])
-              ],
-              highlightedEdgeIds: near.map((edge) => edge.id)
-            }
-      }
-      onSelectionChange={({ selectedNodeIds }) =>
-        setActive(selectedNodeIds[0]?.toString())
-      }
-    />
-  )
-}
+<Graph
+  graph={graph}
+  highlightNeighbors
+  highlightNeighborsOn="selection"
+  style={{ height: 400 }}
+/>
 ```
 
-With an engine, `highlightNeighborhood` finds the neighbors in both directions.
-An `onSelectionChange` callback replaces the built-in selection, so set the
-selection there too. `setInteractionState` replaces the whole state, so spread the
+`"both"` also follows the pointer. In Vue the property is
+`highlight-neighbors-on`. Svelte, Angular and `attachGraphInput` use the same
+name as React.
+
+To highlight something else, such as a path, pass its IDs. Everything else is
+dimmed while a highlight is set:
+
+```tsx
+const path = {
+  highlightedNodeIds: ['gateway', 'orders'],
+  highlightedEdgeIds: ['gateway-orders']
+}
+
+<Graph graph={graph} highlight={path} style={{ height: 400 }} />
+```
+
+With an engine, `setInteractionState` replaces the whole state, so spread the
 current one:
 
 ```ts
-import {
-  attachGraphInput,
-  highlightNeighborhood
-} from '@graphspotlight/interactions'
-
-attachGraphInput(container, engine, renderer, {
-  onSelectionChange(selection) {
-    const nodeId = selection.selectedNodeIds[0]
-    const { highlightedNodeIds, highlightedEdgeIds } =
-      nodeId === undefined
-        ? { highlightedNodeIds: [], highlightedEdgeIds: [] }
-        : highlightNeighborhood(engine.snapshot(), { nodeId })
-    engine.setInteractionState({
-      ...engine.getInteractionState(),
-      ...selection,
-      highlightedNodeIds,
-      highlightedEdgeIds
-    })
-  }
+engine.setInteractionState({
+  ...engine.getInteractionState(),
+  highlightedNodeIds: ['gateway', 'orders'],
+  highlightedEdgeIds: ['gateway-orders']
 })
 ```
+
+## Show your own tooltip
+
+Pass a function as `tooltip`. `item.type` tells whether it describes a node or an
+edge, and your record is in `data`. Return `null` for no tooltip:
+
+```tsx
+import { Graph, type GraphTooltipItem } from '@graphspotlight/react'
+
+const tooltip = (item: GraphTooltipItem<Service, Call>) =>
+  item.type === 'node:tooltip'
+    ? `${item.node.label}: ${item.node.data?.status}`
+    : `${item.edge.data?.requests} requests per minute`
+
+<Graph graph={graph} tooltip={tooltip} style={{ height: 400 }} />
+```
+
+In React the function can return any React content. Everywhere else it returns
+text or a DOM element. Text can have several lines, separated by `\n`.
 
 ## Open details on double click
 
@@ -202,6 +197,9 @@ In React, keep the view from `<Graph ref={view}>` with
 ```ts
 view.current?.centerOnNode('orders', { zoom: 1.2, durationMs: 200 })
 ```
+
+Vue has the same method on the template ref, Svelte on `bind:this` and Angular on
+the component from `viewChild(GraphComponent)`.
 
 With an engine, move the camera to the position of the node. This version also
 selects it, for example after a search:
@@ -271,7 +269,9 @@ function TeamMap({ team }: { team?: string }) {
 }
 ```
 
-With an engine, call `engine.setViewFilters(viewFilters)`. The camera stays
+With an engine, call `engine.setViewFilters(viewFilters)`. `engine.viewSnapshot()`
+then returns the visible nodes, and `engine.snapshot()` still returns all of them.
+The camera stays
 where it is, so call `fitToView` to frame the visible nodes. See
 [filtered views](../concepts/composable-views.md).
 
@@ -331,6 +331,11 @@ function GroupedMap() {
 }
 ```
 
+The automatic arrangement and `createHierarchicalLayout` keep the groups apart.
+Other layouts that you pass do not know the groups, so their boxes can overlap and
+contain nodes of other groups. See
+[layouts and open groups](../concepts/nested-groups.md#layouts-and-open-groups).
+
 `defaultCollapsedGroupIds` closes groups at first. To keep them in your state,
 pass `collapsedGroupIds` and `onCollapsedGroupsChange`. With an engine, call
 `engine.setViewGroups`. See [nested groups](../concepts/nested-groups.md).
@@ -359,6 +364,19 @@ function MapWithControls() {
 Without a component, `attachGraphControls(element, engine)` from
 `@graphspotlight/engine` adds the zoom buttons to an element, and
 [the minimap plugin](../concepts/minimap.md) adds the overview.
+
+Both lie on top of the graph. To keep nodes out from under them, reserve room when
+you fit the graph, for example:
+
+```tsx
+<Graph
+  graph={graph}
+  fitToViewOnLayout={{
+    extent: 'rendered',
+    padding: { top: 24, right: 24, bottom: 150, left: 60 }
+  }}
+/>
+```
 
 ## Show how a graph changed over time
 
@@ -397,8 +415,28 @@ graph.
 
 Change the graph by creating a new object, for example
 `{ nodes: [...graph.nodes, ...more.nodes], edges: [...graph.edges, ...more.edges] }`.
-With an engine, `createGraphPositionMemory` does the same work. See
-[update data](../concepts/data-reconciliation.md).
+See [update data](../concepts/data-reconciliation.md).
+
+With an engine, let a controller place the new nodes and add them in one batch.
+Nothing else moves:
+
+```ts
+import { createLayoutUpdateController } from '@graphspotlight/engine'
+
+createLayoutUpdateController(engine, { mode: 'new-nodes', insertion: {} })
+
+engine.store.applyBatch([
+  { type: 'add-node', node: { id: 'reviews', label: 'Reviews' } },
+  {
+    type: 'add-edge',
+    edge: { id: 'reviews-orders', source: 'reviews', target: 'orders' }
+  }
+])
+```
+
+Create the controller once. A node that a filter hides gets its place when it is
+shown. Without a controller or a `position`, new nodes are drawn at the origin, on
+top of each other. See [layout updates](../concepts/layout-updates.md).
 
 New nodes follow these rules:
 
@@ -543,7 +581,9 @@ function download() {
 
 `scope: 'graph'` exports the whole graph, not only the visible part.
 `scale: 'fit'` makes a large graph smaller instead of failing at the size limit.
-In TypeScript, call `renderer.exportImage()` with the same options. HTML around
+Vue has the same method on the template ref, Svelte on `bind:this` and Angular on
+the component from `viewChild(GraphComponent)`. In TypeScript, call
+`renderer.exportImage()` with the same options. HTML around
 the graph, such as a legend, is not part of the image. The current selection and
 highlight are. See [image export](../concepts/bitmap-export.md) for sizes and
 limits.
@@ -656,8 +696,15 @@ cards made of HTML, with links or inputs inside, see
 
 ## Show a label for every node
 
-Labels that would cover each other are hidden until you zoom in. Give the layout more room, for
-example `createHierarchicalLayout({ nodeSpacing: 100 })`, or draw all of them. With an engine, use
+Labels that would cover each other are hidden until you zoom in. Give the layout more
+room. Labels are wide, so what helps is space from left to right:
+
+- `createHierarchicalLayout({ direction: 'LR', rankSpacing: 160 })` when the layers
+  run from left to right. `rankSpacing` is the distance between layers.
+- `createHierarchicalLayout({ nodeSpacing: 100 })` when they run from top to bottom.
+  `nodeSpacing` is the distance inside a layer.
+
+You can also draw all labels, even where they overlap. With an engine, use
 `new CanvasGraphRenderer({ labels: { mode: 'all' } })`. In React, create that
 renderer in a stable function:
 

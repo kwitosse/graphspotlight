@@ -240,6 +240,7 @@ export {
   startInitialLayout,
   type GraphInitialLayoutHandle
 } from './initial-layout.js'
+export { centerGraphOnNode, type GraphCenterOptions } from './center-on-node.js'
 export {
   createNewNodeFollower,
   type GraphFollowNewNodesOptions,

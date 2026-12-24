@@ -99,6 +99,15 @@ for (const framework of ['svelte', 'angular']) {
     await canvas.click({ position: point })
     await expect(page.getByLabel('Selection')).toHaveText('api')
 
+    const zoom = () =>
+      page.evaluate(() => window.graphspotlightExample?.getViewport().zoom)
+    await page.getByRole('button', { name: 'Go to API' }).click()
+    await expect.poll(zoom).toBe(1.5)
+    await page.getByRole('button', { name: 'Show all' }).click()
+    await expect.poll(zoom).not.toBe(1.5)
+    await page.getByRole('button', { name: 'Measure image' }).click()
+    await expect(page.getByLabel('Image size')).toHaveText(/\d+ by \d+ pixels/)
+
     await page.getByRole('button', { name: 'Add queue' }).click()
     await expect
       .poll(() =>

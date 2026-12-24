@@ -23,6 +23,7 @@ import {
 import type { GraphEvent, GraphId, RawGraph } from '@graphspotlight/core'
 import {
   awaitsFirstLayout,
+  centerGraphOnNode,
   createGraphEngine,
   createGraphPositionMemory,
   createGraphStructure,
@@ -33,10 +34,12 @@ import {
   startInitialLayout,
   updateGraphPresentation,
   updateGraphViewport,
+  type GraphCenterOptions,
   type GraphCollapseChange,
   type GraphEdgeAnchorResolver,
   type GraphEngine,
   type GraphEngineFitOptions,
+  type GraphEngineLayoutOptions,
   type GraphFollowNewNodesOptions,
   type GraphGroupBackgroundOptions,
   type GraphNewNodeFollower,
@@ -76,6 +79,9 @@ import { isSameLayoutConfiguration } from '@graphspotlight/layouts/runtime'
 import {
   CanvasGraphRenderer,
   createViewport,
+  exportGraphImage,
+  type GraphImageExport,
+  type GraphImageExportOptions,
   type GraphRenderer,
   type InteractionStyleInput,
   type InteractionStyleMode,
@@ -86,6 +92,29 @@ import {
 
 import { GRAPH_ENGINE, graphHosts } from './host.js'
 
+// Types that the inputs use, so that an app needs no second import.
+export type { GraphId, RawGraph } from '@graphspotlight/core'
+export type {
+  GraphCenterOptions,
+  GraphEngineFitOptions,
+  GraphEngineLayoutOptions,
+  GraphStyleRules,
+  GraphViewFilter,
+  GraphViewGroup
+} from '@graphspotlight/engine'
+export type {
+  GraphTooltipContent,
+  GraphTooltipItem,
+  HighlightNeighborsTrigger,
+  HighlightStateInput,
+  NeighborhoodHighlightMode,
+  SelectionState
+} from '@graphspotlight/interactions'
+export type {
+  GraphImageExport,
+  GraphImageExportOptions,
+  RenderThemeInput
+} from '@graphspotlight/renderer'
 export { GraphControlsComponent } from './controls.js'
 export { injectGraphEngine } from './host.js'
 export { GraphMinimapComponent } from './minimap.js'
@@ -185,6 +214,11 @@ export class GraphComponent {
     (() => CustomGraphLayout<any, any> & { dispose?(): void }) | null
   >()
   /**
+   * Options for every layout run, for example `{ measureNodes: { padding: 12 } }`
+   * so that a geometry-aware layout leaves room for large nodes.
+   */
+  readonly layoutOptions = input<GraphEngineLayoutOptions>()
+  /**
    * Brings the graph into view after a layout, and when a graph with its own
    * positions is loaded. Pass `extent: 'rendered'` to make room for the labels
    * and the full size of the nodes, or `false` to leave the camera alone.
@@ -280,6 +314,13 @@ export class GraphComponent {
   readonly highlightNeighbors =
     input<GraphHoverEffectOptions['highlightNeighbors']>()
   /**
+   * Which node `highlightNeighbors` follows. `selection` keeps the neighbors of
+   * the selected nodes highlighted. `both` also follows the pointer. Defaults to
+   * `hover`.
+   */
+  readonly highlightNeighborsOn =
+    input<GraphHoverEffectOptions['highlightNeighborsOn']>()
+  /**
    * Show a tooltip over the hovered node or edge. `true` shows its label. A
    * function returns your own text or element, or null for no tooltip.
    */
@@ -350,6 +391,7 @@ export class GraphComponent {
   private keptViewport: ViewportState | null = null
   private keptSelection: SelectionState | undefined
   private follower: GraphNewNodeFollower | undefined
+  private renderer: GraphRenderer | null = null
   /** Set when the graph's own positions decide the first camera. */
   private framing: { readonly pending: boolean } | undefined
   /** `failed` when the engine rejected the first inputs. */
@@ -462,6 +504,16 @@ export class GraphComponent {
       if (this.engine()) untracked(() => this.follower?.update(options))
     })
 
+    // A drawn frame also updates the highlight that follows the selection.
+    let appliedNeighbors: string | undefined
+    effect(() => {
+      const next = `${this.highlightNeighbors()} ${this.highlightNeighborsOn()}`
+      const changed =
+        appliedNeighbors !== undefined && next !== appliedNeighbors
+      appliedNeighbors = next
+      if (changed) untracked(() => this.engine()?.render())
+    })
+
     effect(() => {
       const engine = this.engine()
       const inputs = [
@@ -555,6 +607,31 @@ export class GraphComponent {
           this.layoutRequest.update((count) => count + 1)
       })
     })
+  }
+
+  /**
+   * Moves the camera to a visible node. Pass `durationMs` to animate it.
+   * Returns false when the node is hidden, unknown or has no position.
+   */
+  centerOnNode(nodeId: GraphId, options?: GraphCenterOptions): boolean {
+    const engine = this.engine()
+    return (
+      engine !== null &&
+      centerGraphOnNode(engine, nodeId, options, (viewport) =>
+        this.viewportChange.emit(viewport)
+      )
+    )
+  }
+
+  /** Exports the graph as an image. Null while the graph is not mounted. */
+  exportImage(options?: GraphImageExportOptions): GraphImageExport | null {
+    return this.renderer && exportGraphImage(this.renderer, options)
+  }
+
+  fitToView(options?: GraphEngineFitOptions): ViewportState | null {
+    const viewport = this.engine()?.fitToView(options) ?? null
+    if (viewport) this.viewportChange.emit(viewport)
+    return viewport
   }
 
   private report(error: unknown): void {
@@ -697,7 +774,8 @@ export class GraphComponent {
     this.keptSelection = undefined
     this.appliedGraph = graph
     const follower = (this.follower = createNewNodeFollower(engine))
-    const { interactive, cursorFeedback, highlightNeighbors, tooltip } = this
+    const { interactive, cursorFeedback, tooltip } = this
+    const { highlightNeighbors, highlightNeighborsOn } = this
     const detach = attachGraphInput(surface, engine, renderer, {
       // A long press only opens a menu when the app has one.
       policy: () => {
@@ -709,6 +787,9 @@ export class GraphComponent {
       },
       get highlightNeighbors() {
         return highlightNeighbors()
+      },
+      get highlightNeighborsOn() {
+        return highlightNeighborsOn()
       },
       get tooltip() {
         return tooltip()
@@ -741,6 +822,7 @@ export class GraphComponent {
       this.stop = undefined
       this.input.set(null)
       this.engine.set(null)
+      this.renderer = null
       this.restored =
         this.preserves() &&
         !this.arranging &&
@@ -783,6 +865,7 @@ export class GraphComponent {
         dispose()
       }
       this.input.set(detach)
+      this.renderer = renderer
       this.engine.set(engine)
       this.ready.emit(engine)
     } catch (error) {
@@ -837,8 +920,11 @@ export class GraphComponent {
       this.stopLayout()
       const change = this.collapse
       this.collapse = undefined
+      const { fitToView, ...layoutOptions } = this.layoutOptions() ?? {}
       const fit =
-        this.fitToViewOnLayout() ?? (this.appOwnsCamera() ? false : undefined)
+        this.fitToViewOnLayout() ??
+        fitToView ??
+        (this.appOwnsCamera() ? false : undefined)
       const created = createLayout?.()
       const layout =
         created ?? (createLayout === undefined ? layoutInput : null)
@@ -857,6 +943,7 @@ export class GraphComponent {
           engine,
           () => {
             const job = engine.startLayout(layout, {
+              ...layoutOptions,
               fitToView: change?.hasAnchor ? false : (fit ?? true)
             })
             run.cancel = () => {
@@ -869,6 +956,7 @@ export class GraphComponent {
         )
       } else if (layout === undefined) {
         const job = startInitialLayout(engine, {
+          ...layoutOptions,
           rearrange: this.rearrange,
           ...(fit !== undefined && { fitToView: fit })
         })

@@ -64,6 +64,7 @@ interface CanvasEdgeVisualContext<NodeData = unknown, EdgeData = unknown> {
 interface CanvasGraphLayer<NodeData = unknown, EdgeData = unknown> extends LayerBase {
     readonly type: 'canvas';
     readonly order?: CanvasLayerOrder;
+    bounds?(context: GraphLayerContext<NodeData, EdgeData>): readonly GraphLayerBounds[];
     svg?(context: GraphLayerContext<NodeData, EdgeData>): readonly GraphSvgPrimitive[];
     mount?(context: GraphLayerMountContext<NodeData, EdgeData>): (() => void) | void;
     draw(context: CanvasRenderingContext2D, layer: GraphLayerContext<NodeData, EdgeData>): void;
@@ -914,6 +915,20 @@ interface GraphItemRef {
 // GraphLayer
 type GraphLayer<NodeData = unknown, EdgeData = unknown> = CanvasGraphLayer<NodeData, EdgeData> | HtmlGraphLayer<NodeData, EdgeData>;
 
+// GraphLayerBounds
+interface GraphLayerBounds {
+    readonly x: number;
+    readonly y: number;
+    readonly width: number;
+    readonly height: number;
+    readonly margin?: {
+        readonly top?: number;
+        readonly right?: number;
+        readonly bottom?: number;
+        readonly left?: number;
+    };
+}
+
 // GraphLayerContext
 interface GraphLayerContext<NodeData = unknown, EdgeData = unknown> {
     readonly snapshot: RenderSnapshot<NodeData, EdgeData>;
@@ -1087,7 +1102,8 @@ interface GraphRenderer<NodeData = unknown, EdgeData = unknown> {
     render(snapshot: RenderSnapshot<NodeData, EdgeData>, frame?: GraphRenderFrame): void;
     exportImage?(options?: GraphImageExportOptions): GraphImageExport;
     exportSvg?(options?: GraphSvgExportOptions): GraphSvgExport;
-    getRenderedFitViewport?(snapshot: RenderSnapshot<NodeData, EdgeData>, options?: FitBoundsOptions, panExtent?: WorldRectangle): ViewportState | undefined;
+    getRenderedFitViewport?(snapshot: RenderSnapshot<NodeData, EdgeData>, options?: FitBoundsOptions, panExtent?: WorldRectangle, withoutLayers?: boolean): ViewportState | undefined;
+    getLayerBounds?(snapshot: RenderSnapshot<NodeData, EdgeData>): readonly GraphLayerBounds[];
     pick(point: ScreenPoint, snapshot?: RenderSnapshot<NodeData, EdgeData>): PickResult<NodeData, EdgeData> | null;
     getItemAnchor?(item: GraphItemRef, viewport?: ViewportState): GraphItemAnchor | undefined;
     getItemAnchorResult?(item: GraphItemRef, snapshot?: RenderSnapshot<NodeData, EdgeData>, viewport?: ViewportState): GraphItemAnchorResult;
@@ -1832,6 +1848,12 @@ interface SceneExtentItem {
         readonly width: number;
         readonly height: number;
     };
+    readonly margin?: {
+        readonly top?: number;
+        readonly right?: number;
+        readonly bottom?: number;
+        readonly left?: number;
+    };
 }
 
 // ScreenPoint
@@ -1857,7 +1879,8 @@ class SlimCanvasGraphRenderer<NodeData = unknown, EdgeData = unknown> implements
     resize(size: ViewportSize): void;
     render(snapshot: RenderSnapshot<NodeData, EdgeData>, frame?: GraphRenderFrame): void;
     getLabelPlacements(): LabelPlacementReport | null;
-    getRenderedFitViewport(snapshot: RenderSnapshot<NodeData, EdgeData>, options?: FitBoundsOptions, panExtent?: WorldRectangle): ViewportState | undefined;
+    getRenderedFitViewport(snapshot: RenderSnapshot<NodeData, EdgeData>, options?: FitBoundsOptions, panExtent?: WorldRectangle, withoutLayers?: boolean): ViewportState | undefined;
+    getLayerBounds(snapshot: RenderSnapshot<NodeData, EdgeData>): readonly GraphLayerBounds[];
     getItemAnchor(item: GraphItemRef, viewport?: ViewportState): GraphItemAnchor | undefined;
     getItemAnchorResult(item: GraphItemRef, snapshot?: RenderSnapshot<NodeData, EdgeData>, viewport?: ViewportState): GraphItemAnchorResult;
     getCustomNodeBounds(snapshot: RenderSnapshot<NodeData, EdgeData>): ReadonlyMap<string, NonNullable<GraphRegionNode['bounds']>>;

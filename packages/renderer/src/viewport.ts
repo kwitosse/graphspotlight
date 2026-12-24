@@ -474,6 +474,13 @@ export interface SceneExtentItem {
   readonly halfHeight: number
   /** Label block below the body, in screen CSS pixels; the gap is included in `height`. */
   readonly labelBelow?: { readonly width: number; readonly height: number }
+  /** Extra room around the body, in screen CSS pixels. */
+  readonly margin?: {
+    readonly top?: number
+    readonly right?: number
+    readonly bottom?: number
+    readonly left?: number
+  }
 }
 
 /**
@@ -518,18 +525,22 @@ export function fitSceneExtents(
     let top = Infinity
     let bottom = -Infinity
     for (const item of items) {
+      const { margin } = item
       const half = Math.max(
         item.halfWidth * zoom,
         (item.labelBelow?.width ?? 0) / 2
       )
       const x = item.center.x * zoom
       const y = item.center.y * zoom
-      left = Math.min(left, x - half)
-      right = Math.max(right, x + half)
-      top = Math.min(top, y - item.halfHeight * zoom)
+      left = Math.min(left, x - half - (margin?.left ?? 0))
+      right = Math.max(right, x + half + (margin?.right ?? 0))
+      top = Math.min(top, y - item.halfHeight * zoom - (margin?.top ?? 0))
       bottom = Math.max(
         bottom,
-        y + item.halfHeight * zoom + (item.labelBelow?.height ?? 0)
+        y +
+          item.halfHeight * zoom +
+          (item.labelBelow?.height ?? 0) +
+          (margin?.bottom ?? 0)
       )
     }
     return { left, right, top, bottom }

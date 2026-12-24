@@ -259,7 +259,8 @@ export function getFitViewport<NodeData, EdgeData>(
     measured = renderer.getRenderedFitViewport(
       scene,
       fit,
-      runtime.viewportConstraints?.panExtent
+      runtime.viewportConstraints?.panExtent,
+      Boolean(nodeIds)
     )
   }
   const target = constrainCamera(
@@ -328,7 +329,35 @@ export function fitViewport<NodeData, EdgeData>(
       result ? result.bounds : runtime.engine.viewSnapshot().bounds,
       options
     )
-  const items = sceneExtentItems(runtime, undefined, positions)
+  const scene = createRenderSnapshot(runtime)
+  const items: SceneExtentItem[] = sceneExtentItems(
+    runtime,
+    undefined,
+    positions,
+    scene
+  )
+  if (runtime.renderer?.getLayerBounds) {
+    // Layers read the places that the layout is about to give the nodes.
+    const nodes = result
+      ? scene.nodes.map((node) => ({
+          ...node,
+          position: positions.get(node.key) ?? node.position
+        }))
+      : scene.nodes
+    for (const {
+      x,
+      y,
+      width,
+      height,
+      margin
+    } of runtime.renderer.getLayerBounds({ ...scene, nodes }))
+      items.push({
+        center: { x: x + width / 2, y: y + height / 2 },
+        halfWidth: width / 2,
+        halfHeight: height / 2,
+        margin
+      })
+  }
   if (items.length === 0 && result !== null)
     return fitBounds(viewport, result.bounds, options)
   return fitSceneExtents(viewport, items, options)
@@ -338,9 +367,9 @@ export function fitViewport<NodeData, EdgeData>(
 export function sceneExtentItems<NodeData, EdgeData>(
   runtime: EngineState<NodeData, EdgeData>,
   keys?: ReadonlySet<string>,
-  positions?: ReadonlyMap<string, Point>
+  positions?: ReadonlyMap<string, Point>,
+  render = createRenderSnapshot(runtime)
 ): (SceneExtentItem & { readonly key: string })[] {
-  const render = createRenderSnapshot(runtime)
   const labels = new Map(
     render.labels
       .filter(

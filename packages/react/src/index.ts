@@ -109,6 +109,7 @@ import {
   createGraphHoverEffects,
   handleGraphWheel,
   type GraphHoverEffects,
+  type HighlightNeighborsTrigger,
   type NeighborhoodHighlightMode,
   type GraphInputController,
   type GraphContextMenuEvent as InteractionContextMenuEvent,
@@ -210,6 +211,8 @@ export type {
   GraphViewFilter,
   GraphViewGroup,
   GraphViewportChangeSource,
+  HighlightNeighborsTrigger,
+  NeighborhoodHighlightMode,
   RawGraph
 }
 export type GraphUpdatePolicy = 'relayout' | 'preserve'
@@ -354,6 +357,12 @@ export interface GraphProps<
    * `true` uses direct neighbors in both directions.
    */
   readonly highlightNeighbors?: boolean | NeighborhoodHighlightMode
+  /**
+   * Which node `highlightNeighbors` follows. `selection` keeps the neighbors of
+   * the selected nodes highlighted. `both` also follows the pointer. Defaults to
+   * `hover`.
+   */
+  readonly highlightNeighborsOn?: HighlightNeighborsTrigger
   /**
    * Show a tooltip over the hovered node or edge. `true` shows its label. A
    * function returns your own content, or null for no tooltip.
@@ -515,6 +524,8 @@ interface Runtime<NodeData, EdgeData> {
   readonly follower: GraphNewNodeFollower
   /** Set when the graph's own positions decide the first camera. */
   framing?: { readonly pending: boolean }
+  /** The camera before and after framing, to frame again with group boxes. */
+  framed?: { readonly before: ViewportState; readonly after: ViewportState }
 }
 
 type ResolvedInteractionOptions = Required<GraphInputPolicy>
@@ -710,6 +721,7 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
             cursorFeedback:
               current.cursorFeedback ?? current.style?.cursor === undefined,
             highlightNeighbors: current.highlightNeighbors,
+            highlightNeighborsOn: current.highlightNeighborsOn,
             tooltip: Boolean(current.tooltip)
           }
         },
@@ -816,11 +828,15 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
 
     try {
       engine.mount(container)
-      if (runtime.active && framesOwnPositions)
+      if (runtime.active && framesOwnPositions) {
+        const before = engine.getViewport()
         runtime.framing = frameInitialGraph(
           engine,
           layoutOptionsForProps(props)
         )
+        const after = engine.getViewport()
+        if (after !== before) runtime.framed = { before, after }
+      }
       if (runtime.active) {
         latestPropsRef.current.onReady?.(
           createGraphRef(runtimeRef, latestPropsRef, containerRef)
@@ -996,7 +1012,21 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
     const pick = runtime.hoverPick
     runtime.hoverEffects.hover(null)
     runtime.hoverEffects.hover(pick)
-  }, [hasHover, hasTooltip, props.highlightNeighbors])
+  }, [
+    hasHover,
+    hasTooltip,
+    props.highlightNeighbors,
+    props.highlightNeighborsOn
+  ])
+
+  // A drawn frame also updates the highlight that follows the selection.
+  const neighborsFollow = `${props.highlightNeighbors} ${props.highlightNeighborsOn}`
+  const appliedNeighborsRef = React.useRef(neighborsFollow)
+  React.useEffect(() => {
+    if (appliedNeighborsRef.current === neighborsFollow) return
+    appliedNeighborsRef.current = neighborsFollow
+    runtimeRef.current?.engine.render()
+  }, [neighborsFollow])
 
   // Nothing else ends the hover of an item that disappears under the pointer.
   React.useEffect(() => {
@@ -1098,6 +1128,27 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
     structure,
     engineKey
   )
+
+  // The first frame came before the boxes around groups, so make room for them.
+  React.useEffect(() => {
+    const runtime = runtimeRef.current
+    const framed = runtime?.framed
+    if (!runtime || !framed) return
+    delete runtime.framed
+    const { engine } = runtime
+    if (
+      structure.viewGroups === undefined ||
+      props.groupBackground === false ||
+      engine.getViewport() !== framed.after
+    )
+      return
+    engine.setViewport(framed.before)
+    runtime.framing = frameInitialGraph(
+      engine,
+      layoutOptionsForProps(latestPropsRef.current)
+    )
+    if (runtime.framing.pending) engine.setViewport(framed.after)
+  }, engineKey)
 
   const hasChildren = React.Children.count(props.children) > 0
   const [view, setView] = React.useState<GraphRef | null>(null)

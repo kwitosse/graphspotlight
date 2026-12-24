@@ -170,6 +170,11 @@ interface GraphAnimationScheduler {
     cancelFrame(handle: unknown): void;
 }
 
+// GraphCenterOptions
+interface GraphCenterOptions extends GraphEngineViewportAnimationOptions {
+    readonly zoom?: number;
+}
+
 // GraphCollapseChange
 interface GraphCollapseChange {
     readonly hasAnchor: boolean;
@@ -1630,6 +1635,9 @@ function awaitsFirstLayout(memory: Pick<GraphPositionMemory, 'size'>, graph: Raw
 function captureSavedView<N, E>(engine: GraphEngine<N, E>, options?: SavedViewOptions<N, E> & {
     readonly layoutId?: string | null;
 }): SavedView;
+
+// centerGraphOnNode @internal
+function centerGraphOnNode<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, nodeId: GraphId, options?: GraphCenterOptions, onViewportChange?: (viewport: ViewportState) => void): boolean;
 
 // collapseGroup
 function collapseGroup(state: CollapseState, groupId: GraphId): CollapseState;

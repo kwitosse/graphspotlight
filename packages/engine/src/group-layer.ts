@@ -1,5 +1,6 @@
 import type {
   CanvasGraphLayer,
+  GraphLayerBounds,
   GraphLayerContext,
   GraphSvgPrimitive
 } from '@graphspotlight/renderer'
@@ -36,7 +37,7 @@ export function groupLevels(
   return levels
 }
 
-/** World rectangles around the visible members of open groups,. */
+/** World rectangles around the visible members of open groups. */
 export function groupRectangles<N, E>(
   groups: readonly GraphViewGroupSnapshot[],
   layer: Pick<GraphLayerContext<N, E>, 'snapshot'>,
@@ -89,6 +90,8 @@ export function groupRectangles<N, E>(
 /** Leaves room for the button of `createGroupControlLayer`, in CSS pixels. */
 const GROUP_LABEL_INSET = 28
 const GROUP_LABEL_SIZE = 12
+/** Half the height of the button on the top border, in CSS pixels. */
+const GROUP_TOP_MARGIN = 12
 
 /** Non-interactive group backgrounds; reads current positions on every draw. */
 export function createGroupBackgroundLayer<N, E>(options: {
@@ -130,6 +133,27 @@ export function createGroupBackgroundLayer<N, E>(options: {
     type: 'canvas',
     coordinates: 'world',
     order: 'underlay',
+    bounds: (layer) =>
+      rectangles(layer).flatMap((rect): GraphLayerBounds[] => {
+        const { x, y, width, height } = rect
+        const box = { x, y, width, height }
+        if (!options.labels) return [box]
+        const { text } = label(layer, rect)
+        return [
+          { ...box, margin: { top: GROUP_TOP_MARGIN } },
+          // The name keeps its size on screen and can be wider than the box.
+          {
+            x,
+            y,
+            width: 0,
+            height: 0,
+            margin: {
+              top: GROUP_TOP_MARGIN,
+              right: GROUP_LABEL_INSET + text.length * GROUP_LABEL_SIZE * 0.62
+            }
+          }
+        ]
+      }),
     svg(layer): readonly GraphSvgPrimitive[] {
       return rectangles(layer).flatMap((rect): GraphSvgPrimitive[] => {
         const { x, y, width, height } = rect

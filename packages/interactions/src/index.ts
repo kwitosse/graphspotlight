@@ -167,6 +167,7 @@ export type {
   GraphHoverEffectHost,
   GraphHoverEffectHooks,
   GraphHoverEffectOptions,
+  HighlightNeighborsTrigger,
   GraphHoverEffects,
   GraphTooltipContent,
   GraphTooltipItem

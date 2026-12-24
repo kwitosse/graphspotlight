@@ -1,3 +1,4 @@
+import type { GraphLayerBounds } from './layers.js'
 import type { DisplayDetailDecision } from './display-detail.js'
 import type { GraphSvgExport, GraphSvgExportOptions } from './svg-export.js'
 import type { EdgeCrossingReport } from './edge-crossings.js'
@@ -37,8 +38,14 @@ export interface GraphRenderer<NodeData = unknown, EdgeData = unknown> {
   getRenderedFitViewport?(
     snapshot: RenderSnapshot<NodeData, EdgeData>,
     options?: FitBoundsOptions,
-    panExtent?: WorldRectangle
+    panExtent?: WorldRectangle,
+    /** Leave out what layers fill. */
+    withoutLayers?: boolean
   ): ViewportState | undefined
+  /** World rectangles that layers fill, such as boxes around groups. */
+  getLayerBounds?(
+    snapshot: RenderSnapshot<NodeData, EdgeData>
+  ): readonly GraphLayerBounds[]
   pick(
     point: ScreenPoint,
     snapshot?: RenderSnapshot<NodeData, EdgeData>
