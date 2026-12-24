@@ -249,9 +249,19 @@ function setupExampleCatalog(
       if (mode === 'push') history.pushState(history.state, '', url)
       else history.replaceState(history.state, '', url)
     }
+    if (restoring) {
+      updateCatalog()
+      return changed
+    }
+    // WebKit's own scroll anchoring would move the page a second time.
+    const root = document.documentElement
+    root.style.setProperty('overflow-anchor', 'none')
     updateCatalog()
-    const moved = main.getBoundingClientRect().top - top
-    if (moved && !restoring) scrollBy({ top: moved, behavior: 'instant' })
+    const moved = Math.round(main.getBoundingClientRect().top - top)
+    if (moved) scrollBy({ top: moved, behavior: 'instant' })
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() => root.style.removeProperty('overflow-anchor'))
+    )
     return changed
   }
 
