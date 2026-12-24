@@ -1,3 +1,8 @@
+---
+title: 'Map a GitHub Repository as a Graph in React'
+description: See how a React example reads a public GitHub repository in the browser and draws its files, imports and the reach of a change.
+---
+
 # Map a GitHub repository
 
 This React example shows the files of a repository as circles inside their

@@ -26,7 +26,7 @@ REUSE = "public, max-age=86400"
 HELD_FOLDERS = ("_binding-assets", "angular", "blog/demos", "first-graph-assets", "geo-maplibre", "performance", "react",
                 "storybook", "svelte", "vanilla", "vue")
 # Approved pages inside a held folder, with their redirects.
-OPEN_ROUTES = ("/react/npm-explorer",)
+OPEN_ROUTES = ("/react/agent-replay", "/react/npm-explorer", "/react/repo-map")
 ASSET_FOLDERS = ("docs/assets", "gallery/assets", "storybook/assets")
 CONTROLS = {"_headers", "_redirects", "sitemap.xml"}
 SITE_DESCRIPTION = "Build interactive network graphs with JavaScript and React."
@@ -132,19 +132,36 @@ PAGES = {
     "docs/project-status.html",
     "docs/troubleshooting.html",
     "playground/index.html",
+    "templates/index.html",
+    "react/agent-replay/index.html",
     "react/npm-explorer/index.html",
+    "react/repo-map/index.html",
+    "docs/guides/agent-replay.html",
     "docs/guides/npm-explorer.html",
+    "docs/guides/repo-map.html",
     "docs/migrations/atomic-batches.html",
     compact.ROADMAP,
     *compact.BLOG,
 }
 BLOG_CARD = re.compile(r"(?:https://graphspotlight\.(?:dev|invalid))?(/blog/social/[a-z0-9-]+-[0-9a-f]{8}\.png)")
-# TypeDoc writes the API page and offers no way to set its description. The two
+# TypeDoc writes the API page and offers no way to set its description. The
 # apps use a short title of their own in the browser tab.
 OVERRIDES = {
     "playground/index.html": (
         "Graph Maker: Turn CSV, JSON or Mermaid into a Graph | GraphSpotlight",
         "Paste text, CSV, JSON or a Mermaid flowchart to draw an interactive graph. Adjust the look, copy the code for React, Vue or TypeScript, or share a link.",
+    ),
+    "templates/index.html": (
+        "React Graph Templates to Copy Into Your App | GraphSpotlight",
+        "Copy a ready-made React graph for an org chart, family tree, database schema, network plan, company ownership or fraud detection, then add your own data.",
+    ),
+    "react/repo-map/index.html": (
+        "GitHub Repository Map: See How Files Depend on Each Other | GraphSpotlight",
+        "Paste a GitHub repository to see its files, how they import each other, and which files a change to one of them could reach.",
+    ),
+    "react/agent-replay/index.html": (
+        "AI Agent Replay: Watch a Coding Agent's Run as a Graph | GraphSpotlight",
+        "Play back the run of a coding agent step by step. See every tool call, subagent and file, where it failed, and which files it changed.",
     ),
     "react/npm-explorer/index.html": (
         "npm Dependency Explorer: See What a Package Installs | GraphSpotlight",

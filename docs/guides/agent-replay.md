@@ -1,3 +1,8 @@
+---
+title: 'Replay an AI Agent Run as a Graph in React'
+description: See how a React example turns the log of a coding agent into a graph that plays back every step, tool call, subagent and file.
+---
+
 # Watch an AI agent work
 
 This React example plays the run of a coding agent as a graph. Every step, tool
