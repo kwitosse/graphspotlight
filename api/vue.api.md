@@ -10,7 +10,7 @@ Entry point: @experimental
 // Graph @experimental
 const Graph: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
     graph: {
-        type: PropType<RawGraph<any, any>>;
+        type: PropType<RawGraphInput<any, any>>;
         required: true;
     };
     graphUpdatePolicy: {
@@ -140,7 +140,7 @@ const Graph: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
     error: (_error: unknown) => boolean;
 }, string, import("vue").PublicProps, Readonly<import("vue").ExtractPropTypes<{
     graph: {
-        type: PropType<RawGraph<any, any>>;
+        type: PropType<RawGraphInput<any, any>>;
         required: true;
     };
     graphUpdatePolicy: {
@@ -474,6 +474,7 @@ interface GraphNodeDragEvent<N = unknown> extends GraphPointerEventBase {
     readonly position: Point;
     readonly previousPosition: Point | null;
     readonly group?: GraphInputDragEvent<N>['group'];
+    readonly cancelReason?: string;
 }
 
 // GraphPanel @experimental
@@ -534,7 +535,7 @@ function useGraphSelector<N, E, Value>(engine: MaybeRefOrGetter<GraphEngine<N, E
 // useGraphView @experimental
 function useGraphView<N = unknown, E = unknown>(): GraphExpose<N, E> | null;
 
-// vuePackageDependencies @internal
+// vuePackageDependencies @internal @deprecated
 const vuePackageDependencies: readonly [
     "@graphspotlight/core",
     "@graphspotlight/engine",
@@ -543,10 +544,10 @@ const vuePackageDependencies: readonly [
     "@graphspotlight/interactions"
 ];
 
-// vuePackageInfo @internal
+// vuePackageInfo @internal @deprecated
 const vuePackageInfo: PackageInfo;
 
-// vuePackageName @internal
+// vuePackageName @internal @deprecated
 const vuePackageName = "@graphspotlight/vue";
 ```
 

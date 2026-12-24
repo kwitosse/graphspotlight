@@ -165,15 +165,15 @@ const fromGraphology: typeof graphologyToRawGraph;
 // graphSnapshotToGraphology
 function graphSnapshotToGraphology<N, E>(snapshot: GraphSnapshot<N, E>, options?: GraphologySnapshotExportOptions<N, E>): GraphologySnapshotExport;
 
-// graphologyAdapterPackageArea @internal
+// graphologyAdapterPackageArea @internal @deprecated
 const graphologyAdapterPackageArea = "adapter";
 
-// graphologyAdapterPackageDependencies @internal
+// graphologyAdapterPackageDependencies @internal @deprecated
 const graphologyAdapterPackageDependencies: readonly [
     "@graphspotlight/core"
 ];
 
-// graphologyAdapterPackageName @internal
+// graphologyAdapterPackageName @internal @deprecated
 const graphologyAdapterPackageName = "@graphspotlight/adapter-graphology";
 
 // graphologyToRawGraph

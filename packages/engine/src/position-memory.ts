@@ -5,6 +5,7 @@ import {
   type GraphSnapshot,
   type Point,
   type RawGraph,
+  type RawGraphInput,
   type RawNode
 } from '@graphspotlight/core'
 
@@ -17,7 +18,7 @@ export interface GraphPositionMemoryOptions {
 export interface GraphPositionMemory {
   capture(snapshot: GraphSnapshot): void
   prepare<NodeData, EdgeData>(
-    graph: RawGraph<NodeData, EdgeData>
+    graph: RawGraphInput<NodeData, EdgeData>
   ): RawGraph<NodeData, EdgeData>
   clear(): void
   readonly size: number
@@ -164,7 +165,7 @@ export function createGraphPositionMemory(
 }
 
 function neighborKeys<NodeData, EdgeData>(
-  graph: RawGraph<NodeData, EdgeData>
+  graph: RawGraphInput<NodeData, EdgeData>
 ): ReadonlyMap<string, ReadonlySet<string>> {
   const result = new Map<string, Set<string>>()
   const visible = new Set(graph.nodes.map((node) => normalizedKey(node.id)))

@@ -116,10 +116,10 @@ class GeoSavedStateError extends Error {
 // MERCATOR_LATITUDE_LIMIT
 const MERCATOR_LATITUDE_LIMIT: number;
 
-// packageArea @internal
+// packageArea @internal @deprecated
 const packageArea = "adapter";
 
-// packageName @internal
+// packageName @internal @deprecated
 const packageName = "@graphspotlight/adapter-maplibre";
 
 // parseGeoSavedCamera

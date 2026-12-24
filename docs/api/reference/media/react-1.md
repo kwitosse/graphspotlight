@@ -122,9 +122,10 @@ or another graph update. The event's coordinates use the drag's last
 observed viewport. On programmatic cancellation, `nativeEvent` is the last
 tracked pointer event.
 
-The existing `onNodeDragStart`, `onNodeDrag` and `onNodeDragEnd` callbacks
-retain their pointer-based behavior. Use `onNodeDragLifecycle` to track the
-gesture and `onNodeDrag` if you also need movement updates.
+`onNodeDragEnd` follows every `onNodeDragStart` once, so it is the place to save
+positions. After an interrupted drag, the event has a `cancelReason` and
+`position` is where the node is now. It is not called when new graph data or an
+unmount stops the drag. Use `onNodeDrag` if you also need movement updates.
 
 ## Modify selection with a click
 

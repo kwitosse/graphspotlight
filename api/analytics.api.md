@@ -592,15 +592,15 @@ interface WhatIfScenario {
     readonly removedEdgeIds?: readonly GraphId[];
 }
 
-// analyticsPackageArea @internal
+// analyticsPackageArea @internal @deprecated
 const analyticsPackageArea = "analytics";
 
-// analyticsPackageDependencies @internal
+// analyticsPackageDependencies @internal @deprecated
 const analyticsPackageDependencies: readonly [
     "@graphspotlight/core"
 ];
 
-// analyticsPackageName @internal
+// analyticsPackageName @internal @deprecated
 const analyticsPackageName = "@graphspotlight/analytics";
 
 // analyzeCriticalPath

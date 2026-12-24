@@ -21,6 +21,15 @@ export interface RawGraph<NodeData = unknown, EdgeData = unknown> {
   edges?: RawEdge<EdgeData>[]
 }
 
+/**
+ * Graph data that the library only reads, such as an `as const` literal. Every
+ * `RawGraph` fits. The `graph` prop and all functions that load a graph take it.
+ */
+export interface RawGraphInput<NodeData = unknown, EdgeData = unknown> {
+  readonly nodes: readonly RawNode<NodeData>[]
+  readonly edges?: readonly RawEdge<EdgeData>[]
+}
+
 export interface RawNode<NodeData = unknown> {
   id: GraphId
   data?: NodeData

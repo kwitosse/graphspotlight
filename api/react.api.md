@@ -189,6 +189,7 @@ interface GraphNodeDragEvent<NodeData = unknown> extends GraphPointerEventBase {
     readonly position: Point;
     readonly previousPosition: Point | null;
     readonly group?: GraphInputDragEvent<NodeData>['group'];
+    readonly cancelReason?: string;
 }
 
 // GraphNodeDragLifecycleEvent
@@ -225,7 +226,7 @@ interface GraphPointerEventBase {
 // GraphProps
 interface GraphProps<NodeData = unknown, EdgeData = unknown> extends GraphStructureProps {
     readonly children?: React.ReactNode;
-    readonly graph: RawGraph<NodeData, EdgeData>;
+    readonly graph: RawGraphInput<NodeData, EdgeData>;
     readonly graphUpdatePolicy?: GraphUpdatePolicy;
     readonly layout?: CustomGraphLayout<FromGraph<NodeData>, FromGraph<EdgeData>> | null;
     readonly layoutOptions?: GraphEngineLayoutOptions;
@@ -374,6 +375,12 @@ interface RawGraph<NodeData = unknown, EdgeData = unknown> {
     edges?: RawEdge<EdgeData>[];
 }
 
+// RawGraphInput
+interface RawGraphInput<NodeData = unknown, EdgeData = unknown> {
+    readonly nodes: readonly RawNode<NodeData>[];
+    readonly edges?: readonly RawEdge<EdgeData>[];
+}
+
 // ReactEdgeOverlayLayerOptions
 interface ReactEdgeOverlayLayerOptions<N = unknown, E = unknown> extends Omit<EdgeOverlayLayerOptions<N, E>, 'overlay' | 'override'> {
     readonly createRoot: (element: Element) => GraphHtmlReactRoot;
@@ -408,7 +415,7 @@ function createReactEdgeOverlayLayer<N = unknown, E = unknown>(options: ReactEdg
 // createReactHtmlNodeLayer
 function createReactHtmlNodeLayer<N = unknown, E = unknown>(options: ReactHtmlNodeLayerOptions<N, E>): HtmlGraphLayer<N, E>;
 
-// reactPackageDependencies @internal
+// reactPackageDependencies @internal @deprecated
 const reactPackageDependencies: readonly [
     "@graphspotlight/core",
     "@graphspotlight/engine",
@@ -417,10 +424,10 @@ const reactPackageDependencies: readonly [
     "@graphspotlight/interactions"
 ];
 
-// reactPackageInfo @internal
+// reactPackageInfo @internal @deprecated
 const reactPackageInfo: PackageInfo;
 
-// reactPackageName @internal
+// reactPackageName @internal @deprecated
 const reactPackageName = "@graphspotlight/react";
 
 // useGraphExtension

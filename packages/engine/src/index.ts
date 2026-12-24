@@ -145,12 +145,15 @@ export type {
 } from './graph-controls.js'
 export {
   createGraphStructure,
+  /** @deprecated Moved to `@graphspotlight/engine/internal`. */
   getGraphLayers,
+  /** @deprecated Moved to `@graphspotlight/engine/internal`. */
   missingLayersError
 } from './structure.js'
 export type {
   GraphCollapseChange,
   GraphGroupBackgroundOptions,
+  /** @deprecated Moved to `@graphspotlight/engine/internal`. */
   GraphLayerRegistrar,
   GraphStructure,
   GraphStructureHost,
@@ -218,8 +221,11 @@ export type {
   CollapsedGraphOptions
 } from './collapse.js'
 export {
+  /** @deprecated Moved to `@graphspotlight/engine/internal`. */
   awaitsFirstLayout,
+  /** @deprecated Moved to `@graphspotlight/engine/internal`. */
   finishLayout,
+  /** @deprecated Moved to `@graphspotlight/engine/internal`. */
   updateGraphViewport
 } from './binding-props.js'
 export { createGraphPositionMemory } from './position-memory.js'
@@ -229,8 +235,11 @@ export {
   type GraphInitialLayoutHandle
 } from './initial-layout.js'
 export {
+  /** @deprecated Moved to `@graphspotlight/engine/internal`. */
   updateGraphPresentation,
+  /** @deprecated Moved to `@graphspotlight/engine/internal`. */
   type GraphPresentation,
+  /** @deprecated Moved to `@graphspotlight/engine/internal`. */
   type GraphPresentationUpdate
 } from './presentation-update.js'
 export type {

@@ -13,16 +13,19 @@ import {
   type StyleValue
 } from 'vue'
 
-import type { GraphEvent, GraphId, Point, RawGraph } from '@graphspotlight/core'
+import {
+  validateRawGraph,
+  type GraphEvent,
+  type GraphId,
+  type Point,
+  type RawGraphInput
+} from '@graphspotlight/core'
 import {
   createGraphEngine,
-  createGraphStructure,
-  finishLayout,
   frameInitialGraph,
-  getGraphLayers,
   startInitialLayout,
-  updateGraphPresentation,
   createGraphPositionMemory,
+  createGraphStructure,
   type GraphCollapseChange,
   type GraphEdgeAnchorResolver,
   type GraphEngine,
@@ -32,7 +35,6 @@ import {
   type GraphEngineViewportAnimationOptions,
   type GraphGroupBackgroundOptions,
   type GraphPositionMemory,
-  type GraphPresentation,
   type GraphStyleRules,
   type GraphTreeTraversal,
   type GraphViewFilter,
@@ -40,15 +42,17 @@ import {
   type ViewNodeProvenance
 } from '@graphspotlight/engine'
 import {
+  finishLayout,
+  getGraphLayers,
+  updateGraphPresentation,
+  type GraphPresentation
+} from '@graphspotlight/engine/internal'
+import {
   attachGraphItemList,
   clearSelection,
   clickEventFromPick,
   contextMenuEventFromPick,
-  createGraphHoverEffects,
   createGraphInputController,
-  createGraphSourceUpdates,
-  handleGraphPointerDown,
-  handleGraphWheel,
   createHighlightState,
   createHoverState,
   createSelectionState,
@@ -56,11 +60,9 @@ import {
   hoverTargetFromPick,
   isGraphGestureEscape,
   isGraphInputTarget,
-  isGraphKeyTarget,
   selectionToInteractionRenderState,
   updateHoverFromPick,
   type GraphContextMenuRequest,
-  type GraphHoverEffects,
   type GraphInputController,
   type GraphInputDragEvent,
   type GraphInputPolicy,
@@ -69,7 +71,6 @@ import {
   type GraphItemListOptions,
   type GraphPointerInput,
   type GraphRegionEvent,
-  type GraphSourceUpdates,
   type GraphTooltipContent,
   type HighlightStateInput,
   type HoverState,
@@ -78,6 +79,15 @@ import {
   type SelectionState,
   type SelectionStateInput
 } from '@graphspotlight/interactions'
+import {
+  createGraphHoverEffects,
+  createGraphSourceUpdates,
+  handleGraphPointerDown,
+  handleGraphWheel,
+  isGraphKeyTarget,
+  type GraphHoverEffects,
+  type GraphSourceUpdates
+} from '@graphspotlight/interactions/internal'
 import type { CustomGraphLayout } from '@graphspotlight/layouts'
 import { isSameLayoutConfiguration } from '@graphspotlight/layouts/runtime'
 import {
@@ -170,6 +180,11 @@ export interface GraphNodeDragEvent<N = unknown> extends GraphPointerEventBase {
   readonly position: Point
   readonly previousPosition: Point | null
   readonly group?: GraphInputDragEvent<N>['group']
+  /**
+   * Only at the end of a drag that something interrupted, for example `escape`
+   * or a second finger. `position` is where the node is now.
+   */
+  readonly cancelReason?: string
 }
 
 /** @experimental */
@@ -218,7 +233,7 @@ export interface GraphExpose<N = unknown, E = unknown> extends MarkedRaw {
   clearSelection(): GraphSelectionState
 }
 
-type AnyGraph = RawGraph<unknown, unknown>
+type AnyGraph = RawGraphInput<unknown, unknown>
 type AnyEngine = GraphEngine<unknown, unknown>
 type AnyRenderer = GraphRenderer<unknown, unknown>
 type AnyPick = PickResult<unknown, unknown>
@@ -301,7 +316,7 @@ export function resolveInteractionOptions(
 /* eslint-disable @typescript-eslint/no-explicit-any */
 const graphProps = {
   graph: {
-    type: Object as PropType<RawGraph<any, any>>,
+    type: Object as PropType<RawGraphInput<any, any>>,
     required: true as const
   },
   graphUpdatePolicy: {
@@ -511,7 +526,7 @@ export const Graph = /* @__PURE__ */ defineComponent({
     const report = (error: unknown, current: Runtime | null) => {
       if (current !== null && !current.active) return
       if (hasListener('onError')) emit('error', error)
-      else throw error
+      else console.error(error)
     }
 
     const layoutOptions = (): GraphEngineLayoutOptions | undefined =>
@@ -693,7 +708,10 @@ export const Graph = /* @__PURE__ */ defineComponent({
         data: drag.data,
         position: drag.position,
         previousPosition: drag.previousPosition,
-        ...(drag.group ? { group: drag.group } : {})
+        ...(drag.group ? { group: drag.group } : {}),
+        ...(drag.cancelReason === undefined
+          ? {}
+          : { cancelReason: drag.cancelReason })
       }
     }
 
@@ -1324,7 +1342,9 @@ export const Graph = /* @__PURE__ */ defineComponent({
             (graphChanged || (layoutChanged && !preserve)) &&
             current.presentation.viewFilters !== presentationProps().viewFilters
           ) {
-            // Never run the old filters on the new graph, or the reverse.
+            // Never run the old filters on the new graph, or the reverse. Data that is
+            // rejected here keeps both the old graph and its filters.
+            validateRawGraph(graph)
             current.engine.setViewFilters([])
             current.presentation = {
               ...current.presentation,

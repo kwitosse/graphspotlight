@@ -1815,7 +1815,7 @@ interface ScaleLegendEntry<Input, Output> {
     readonly output: Output;
 }
 
-// SceneExtentItem @internal
+// SceneExtentItem @hidden @deprecated
 interface SceneExtentItem {
     readonly center: WorldPoint;
     readonly halfWidth: number;
@@ -2063,7 +2063,7 @@ function createCategoricalStyleScale(options: {
 // createColorStyleScale
 function createColorStyleScale(options: ColorScaleOptions): StyleScale<number, string>;
 
-// createEdgeAutoPan @internal
+// createEdgeAutoPan @hidden @deprecated
 function createEdgeAutoPan(getViewport: () => ViewportState, apply: (viewport: ViewportState) => boolean): {
     update(point: Readonly<Point>, options: EdgeAutoPanOptions | false): void;
     stop(): void;
@@ -2110,7 +2110,7 @@ function createViewportConstraints(value: ViewportConstraints): Readonly<Viewpor
 // createWaterpipeEdgeVisual
 function createWaterpipeEdgeVisual<NodeData = unknown, EdgeData = unknown>(options: WaterpipeEdgeOptions<NodeData, EdgeData>): NonNullable<CanvasVisualsOptions<NodeData, EdgeData>['edge']>;
 
-// createWorldStrokeScaler @internal
+// createWorldStrokeScaler @hidden @deprecated
 function createWorldStrokeScaler(options: WorldStrokeOptions | undefined, optionName?: string): (<Mark extends {
     readonly style: {
         readonly strokeWidth: number;
@@ -2147,7 +2147,7 @@ function fitCanvasPixelRatio(ratio: number, { width, height }: {
     readonly height: number;
 }): number;
 
-// fitSceneExtents @internal
+// fitSceneExtents @hidden @deprecated
 function fitSceneExtents(viewport: ViewportState, items: readonly SceneExtentItem[], options?: FitBoundsOptions): ViewportState;
 
 // fitWorldRectangle
@@ -2183,16 +2183,16 @@ function nodeExtent(node: Pick<RenderNode, 'boundary' | 'radius' | 'size' | 'sty
     y: number;
 };
 
-// normalizeDisplayDetailOptions @internal
+// normalizeDisplayDetailOptions @hidden @deprecated
 function normalizeDisplayDetailOptions(options?: DisplayDetailOptions): Readonly<Required<DisplayDetailOptions>>;
 
 // normalizeEdgeCrossingOptions
 function normalizeEdgeCrossingOptions(input?: EdgeCrossingOptions): ResolvedEdgeCrossingOptions;
 
-// normalizeEdgeMarker @internal
+// normalizeEdgeMarker @hidden @deprecated
 function normalizeEdgeMarker(input: Partial<ResolvedEdgeMarkerStyle>, base?: Partial<ResolvedEdgeMarkerStyle>): ResolvedEdgeMarkerStyle;
 
-// normalizeStrokeDash @internal
+// normalizeStrokeDash @hidden @deprecated
 function normalizeStrokeDash(input: readonly number[]): readonly number[];
 
 // paintedNodeShape
@@ -2222,15 +2222,15 @@ const readAppNodeSize: typeof getSourceNodeSize;
 // renderColorScheme
 function renderColorScheme(theme: Pick<ResolvedTheme, 'backgroundColor' | 'label'>): RenderColorScheme;
 
-// rendererPackageDependencies @internal
+// rendererPackageDependencies @hidden @deprecated
 const rendererPackageDependencies: readonly [
     "@graphspotlight/core"
 ];
 
-// rendererPackageInfo @internal
+// rendererPackageInfo @hidden @deprecated
 const rendererPackageInfo: PackageInfo;
 
-// rendererPackageName @internal
+// rendererPackageName @hidden @deprecated
 const rendererPackageName = "@graphspotlight/renderer";
 
 // resolveDisplayDetail
@@ -2260,7 +2260,7 @@ function resolveGraphAnnotations(snapshot: RenderSnapshot, context: GraphAnnotat
 // resolveGraphItemAnchor
 function resolveGraphItemAnchor<NodeData, EdgeData>(renderer: Pick<GraphRenderer<NodeData, EdgeData>, 'getItemAnchor' | 'getItemAnchorResult'>, item: GraphItemRef, viewport: ViewportState, snapshot?: RenderSnapshot<NodeData, EdgeData>): GraphItemAnchorResult;
 
-// resolveGraphRegionLimits @internal
+// resolveGraphRegionLimits @hidden @deprecated
 function resolveGraphRegionLimits(input?: GraphRegionLimits): ResolvedGraphRegionLimits;
 
 // resolveInteractionStyles
@@ -2314,7 +2314,7 @@ function worldToScreen(viewport: ViewportState, point: WorldPoint): ScreenPoint;
 // zoomAt
 function zoomAt(viewport: ViewportState, screenPoint: ScreenPoint, nextZoom: number): ViewportState;
 
-// zoomDependentEdges @internal
+// zoomDependentEdges @hidden @deprecated
 function zoomDependentEdges<NodeData, EdgeData>(snapshot: RenderSnapshot<NodeData, EdgeData>, geometries: ReadonlyMap<string, EdgePathGeometry>): ReadonlySet<RenderEdge<EdgeData>>;
 ```
 

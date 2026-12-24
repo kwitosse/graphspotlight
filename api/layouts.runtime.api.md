@@ -45,7 +45,7 @@ function isLayoutAbortError(error: unknown): error is LayoutAbortError;
 // isSameLayoutConfiguration
 function isSameLayoutConfiguration(a: Pick<GraphLayout, 'configurationKey' | 'name'> | null | undefined, b: Pick<GraphLayout, 'configurationKey' | 'name'> | null | undefined): boolean;
 
-// layoutsPackageName @internal
+// layoutsPackageName @internal @deprecated
 const layoutsPackageName = "@graphspotlight/layouts";
 
 // resolveObstacleRouterOptions @internal

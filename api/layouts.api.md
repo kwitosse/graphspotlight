@@ -1477,15 +1477,15 @@ function isLayoutWorkerResponse(value: unknown): value is LayoutWorkerResponseMe
 // isSameLayoutConfiguration
 function isSameLayoutConfiguration(a: Pick<GraphLayout, 'configurationKey' | 'name'> | null | undefined, b: Pick<GraphLayout, 'configurationKey' | 'name'> | null | undefined): boolean;
 
-// layoutsPackageDependencies @internal
+// layoutsPackageDependencies @internal @deprecated
 const layoutsPackageDependencies: readonly [
     "@graphspotlight/core"
 ];
 
-// layoutsPackageInfo @internal
+// layoutsPackageInfo @internal @deprecated
 const layoutsPackageInfo: PackageInfo;
 
-// layoutsPackageName @internal
+// layoutsPackageName @internal @deprecated
 const layoutsPackageName = "@graphspotlight/layouts";
 
 // resolveObstacleRouterOptions @internal

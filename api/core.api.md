@@ -363,8 +363,8 @@ interface GraphSnapshotComparison<N = unknown, E = unknown> {
 
 // GraphStore
 class GraphStore<NodeData = unknown, EdgeData = unknown> implements GraphSelectors<NodeData, EdgeData>, GraphEventTarget<NodeData, EdgeData> {
-    constructor(graph?: RawGraph<NodeData, EdgeData>);
-    loadGraph(graph: RawGraph<NodeData, EdgeData>): GraphMutationResult;
+    constructor(graph?: RawGraphInput<NodeData, EdgeData>);
+    loadGraph(graph: RawGraphInput<NodeData, EdgeData>): GraphMutationResult;
     clear(): GraphMutationResult;
     addNode(node: RawNode<NodeData>): GraphMutationResult;
     addEdge(edge: RawEdge<EdgeData>): GraphMutationResult;
@@ -512,7 +512,7 @@ interface NodeUpdatedEvent<NodeData = unknown> extends GraphEventBase {
     readonly change: 'attributes' | 'data';
 }
 
-// PackageInfo @internal
+// PackageInfo @internal @deprecated
 interface PackageInfo {
     readonly name: string;
     readonly area: 'core' | 'engine' | 'interactions' | 'layouts' | 'react' | 'renderer' | 'vue';
@@ -550,6 +550,12 @@ interface RawEdgeRecordMapper<EdgeRecord, EdgeData = EdgeRecord> {
 interface RawGraph<NodeData = unknown, EdgeData = unknown> {
     nodes: RawNode<NodeData>[];
     edges?: RawEdge<EdgeData>[];
+}
+
+// RawGraphInput
+interface RawGraphInput<NodeData = unknown, EdgeData = unknown> {
+    readonly nodes: readonly RawNode<NodeData>[];
+    readonly edges?: readonly RawEdge<EdgeData>[];
 }
 
 // RawGraphRecordsInput
@@ -595,14 +601,14 @@ function compareGraphSnapshots<N = unknown, E = unknown>(before: GraphSnapshot<N
 // compareGraphSourceContents
 function compareGraphSourceContents<N, E>(previous: GraphSnapshot<N, E>, incoming: GraphSnapshot<N, E>): GraphSnapshotChanges;
 
-// corePackageInfo @internal
+// corePackageInfo @internal @deprecated
 const corePackageInfo: PackageInfo;
 
-// corePackageName @internal
+// corePackageName @internal @deprecated
 const corePackageName = "@graphspotlight/core";
 
 // createGraphStore
-function createGraphStore<NodeData = unknown, EdgeData = unknown>(graph?: RawGraph<NodeData, EdgeData>): GraphStore<NodeData, EdgeData>;
+function createGraphStore<NodeData = unknown, EdgeData = unknown>(graph?: RawGraphInput<NodeData, EdgeData>): GraphStore<NodeData, EdgeData>;
 
 // createNeighborLoader
 function createNeighborLoader<N = unknown, E = unknown>(options: NeighborLoaderOptions<N, E>): NeighborLoader;
@@ -623,10 +629,10 @@ function parseRawGraphJson<NodeData = unknown, EdgeData = unknown>(json: string)
 const readAppNodeSize: typeof getSourceNodeSize;
 
 // reconcileGraph
-function reconcileGraph<N = unknown, E = unknown>(store: GraphReconciliationTarget<N, E>, input: RawGraph<N, E>, options?: GraphReconciliationOptions<N, E>): GraphReconciliationResult;
+function reconcileGraph<N = unknown, E = unknown>(store: GraphReconciliationTarget<N, E>, input: RawGraphInput<N, E>, options?: GraphReconciliationOptions<N, E>): GraphReconciliationResult;
 
 // serializeRawGraph
-function serializeRawGraph<NodeData = unknown, EdgeData = unknown>(graph: RawGraph<NodeData, EdgeData>, options?: SerializeRawGraphOptions): string;
+function serializeRawGraph<NodeData = unknown, EdgeData = unknown>(graph: RawGraphInput<NodeData, EdgeData>, options?: SerializeRawGraphOptions): string;
 
 // snapshotToRawGraph
 function snapshotToRawGraph<NodeData = unknown, EdgeData = unknown>(snapshot: GraphSnapshot<NodeData, EdgeData>): RawGraph<NodeData, EdgeData>;

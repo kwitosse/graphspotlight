@@ -12,7 +12,7 @@ type GraphCanvasClickEvent = GraphPointerEventBase;
 
 // GraphComponent @experimental
 class GraphComponent {
-    readonly graph: import("@angular/core").InputSignal<RawGraph<any, any>>;
+    readonly graph: import("@angular/core").InputSignal<RawGraphInput<any, any>>;
     readonly graphUpdatePolicy: import("@angular/core").InputSignal<"preserve" | "relayout">;
     readonly layout: import("@angular/core").InputSignal<CustomGraphLayout<any, any> | null | undefined>;
     readonly createLayout: import("@angular/core").InputSignal<(() => CustomGraphLayout<any, any> & {
@@ -375,6 +375,7 @@ interface GraphNodeDragEvent<N = unknown> extends GraphPointerEventBase {
     readonly position: Point;
     readonly previousPosition: Point | null;
     readonly group?: GraphInputDragEvent<N>['group'];
+    readonly cancelReason?: string;
 }
 
 // GraphPanelComponent @experimental

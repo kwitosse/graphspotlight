@@ -172,7 +172,7 @@ const elkLayoutSupport: Readonly<{
     unsupported: readonly string[];
 }>;
 
-// layoutElkPackageName @internal
+// layoutElkPackageName @internal @deprecated
 const layoutElkPackageName = "@graphspotlight/layout-elk";
 
 // preflightElkLayout

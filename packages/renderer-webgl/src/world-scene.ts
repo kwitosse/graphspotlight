@@ -4,7 +4,6 @@ import {
   resolveEdgeMarkerGeometries,
   traceEdgePath,
   trimsEdgeStroke,
-  zoomDependentEdges,
   type EdgeMarkerGeometry,
   type EdgePathGeometry,
   type RenderEdge,
@@ -14,6 +13,7 @@ import {
   type ViewportState,
   type WorldPoint
 } from '@graphspotlight/renderer'
+import { zoomDependentEdges } from '@graphspotlight/renderer/internal'
 
 import type { ColorResolver } from './color.js'
 import {

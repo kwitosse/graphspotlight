@@ -8,11 +8,8 @@ import {
   untracked,
   viewChild
 } from '@angular/core'
-import {
-  installGraphExtension,
-  missingLayersError,
-  type GraphEngine
-} from '@graphspotlight/engine'
+import { installGraphExtension, type GraphEngine } from '@graphspotlight/engine'
+import { missingLayersError } from '@graphspotlight/engine/internal'
 import {
   createMinimapPlugin,
   type MinimapAppearance,

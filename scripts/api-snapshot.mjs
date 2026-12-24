@@ -15,7 +15,7 @@ import { publicEntries, root } from './storybook-inventory.mjs'
 
 const directory = path.join(root, 'api')
 const extension = '.api.md'
-const stabilityTags = ['internal', 'experimental', 'deprecated']
+const stabilityTags = ['internal', 'hidden', 'experimental', 'deprecated']
 const printer = ts.createPrinter({
   newLine: ts.NewLineKind.LineFeed,
   removeComments: true

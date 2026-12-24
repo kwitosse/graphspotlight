@@ -453,7 +453,7 @@ export function fitBounds(
  * One drawn item for {@link fitSceneExtents}: a body that scales with zoom
  * plus an optional label block in screen CSS pixels hanging below it.
  *
- * @internal
+ * @hidden
  */
 export interface SceneExtentItem {
   readonly center: WorldPoint
@@ -471,7 +471,7 @@ export interface SceneExtentItem {
  * label inside the padded viewport is searched directly. Empty input keeps the
  * viewport like {@link fitBounds} with null bounds.
  *
- * @internal
+ * @hidden
  */
 export function fitSceneExtents(
   viewport: ViewportState,

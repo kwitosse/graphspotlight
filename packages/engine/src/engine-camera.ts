@@ -8,7 +8,6 @@ import {
 } from './engine-rendering.js'
 import {
   type DisplayDetailOptions,
-  normalizeDisplayDetailOptions,
   type ViewportPartial,
   type ViewportState,
   setViewport as updateViewport,
@@ -19,11 +18,14 @@ import {
   type FitBoundsOptions,
   fitWorldRectangle,
   fitBounds,
-  type SceneExtentItem,
-  fitSceneExtents,
   type ViewportSize,
   type RenderLabel
 } from '@graphspotlight/renderer'
+import {
+  normalizeDisplayDetailOptions,
+  type SceneExtentItem,
+  fitSceneExtents
+} from '@graphspotlight/renderer/internal'
 import { measureContainer } from './engine-lifecycle.js'
 import { invalidateRegion } from './engine-position-work.js'
 import type {

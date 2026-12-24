@@ -1,0 +1,23 @@
+/**
+ * Helpers that the framework bindings share. They can change in any
+ * release and are not part of the public API.
+ *
+ * @packageDocumentation
+ * @internal
+ */
+
+export {
+  getGraphLayers,
+  missingLayersError,
+  type GraphLayerRegistrar
+} from './structure.js'
+export {
+  awaitsFirstLayout,
+  finishLayout,
+  updateGraphViewport
+} from './binding-props.js'
+export {
+  updateGraphPresentation,
+  type GraphPresentation,
+  type GraphPresentationUpdate
+} from './presentation-update.js'

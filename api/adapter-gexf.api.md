@@ -104,13 +104,13 @@ type GexfType = 'boolean' | 'double' | 'float' | 'integer' | 'long' | 'string';
 // GexfValues
 type GexfValues = Readonly<Record<string, GexfScalar>>;
 
-// gexfAdapterPackageDependencies
+// gexfAdapterPackageDependencies @internal @deprecated
 const gexfAdapterPackageDependencies: readonly [
     "@graphspotlight/core",
     "@federicocarboni/saxe"
 ];
 
-// gexfAdapterPackageName
+// gexfAdapterPackageName @internal @deprecated
 const gexfAdapterPackageName = "@graphspotlight/adapter-gexf";
 
 // parseGexf

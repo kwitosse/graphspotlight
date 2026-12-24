@@ -46,7 +46,7 @@ import type {
   NodePositionUpdate,
   Point,
   RawEdge,
-  RawGraph,
+  RawGraphInput,
   RawNode,
   Unsubscribe
 } from './types.js'
@@ -453,7 +453,7 @@ export class GraphStore<NodeData = unknown, EdgeData = unknown>
     })
   }
 
-  constructor(graph?: RawGraph<NodeData, EdgeData>) {
+  constructor(graph?: RawGraphInput<NodeData, EdgeData>) {
     this.state = createEmptySnapshot()
 
     if (graph !== undefined) {
@@ -461,7 +461,7 @@ export class GraphStore<NodeData = unknown, EdgeData = unknown>
     }
   }
 
-  loadGraph(graph: RawGraph<NodeData, EdgeData>): GraphMutationResult {
+  loadGraph(graph: RawGraphInput<NodeData, EdgeData>): GraphMutationResult {
     validateRawGraph<NodeData, EdgeData>(graph)
     const nextState = normalizeRawGraph(graph)
     let nextGeneratedEdgeSequence = Math.max(
@@ -1809,7 +1809,7 @@ export class GraphStore<NodeData = unknown, EdgeData = unknown>
  * when you pass no graph, and throws a `GraphError` for invalid data.
  */
 export function createGraphStore<NodeData = unknown, EdgeData = unknown>(
-  graph?: RawGraph<NodeData, EdgeData>
+  graph?: RawGraphInput<NodeData, EdgeData>
 ): GraphStore<NodeData, EdgeData> {
   return new GraphStore(graph)
 }

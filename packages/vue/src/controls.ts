@@ -10,12 +10,12 @@ import {
 import {
   attachGraphControls,
   installGraphExtension,
-  missingLayersError,
   type GraphControlsHandle,
   type GraphControlsOptions,
   type GraphControlTexts,
   type GraphEngineFitOptions
 } from '@graphspotlight/engine'
+import { missingLayersError } from '@graphspotlight/engine/internal'
 import {
   createMinimapPlugin,
   type MinimapAppearance,

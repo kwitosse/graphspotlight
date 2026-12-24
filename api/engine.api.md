@@ -283,9 +283,9 @@ class GraphEngine<NodeData = unknown, EdgeData = unknown> implements GraphEventT
     mount(container: HTMLElement): void;
     unmount(): void;
     destroy(): void;
-    loadGraph(graph: RawGraph<NodeData, EdgeData>): GraphMutationResult;
+    loadGraph(graph: RawGraphInput<NodeData, EdgeData>): GraphMutationResult;
     // @internal
-    loadGraphForInput(graph: RawGraph<NodeData, EdgeData>): GraphMutationResult;
+    loadGraphForInput(graph: RawGraphInput<NodeData, EdgeData>): GraphMutationResult;
     // @internal
     isGraphInputRefreshCompatible(version: number, nodes: readonly GraphId[], edgeId?: GraphId): boolean;
     snapshot(): GraphSnapshot<NodeData, EdgeData>;
@@ -498,7 +498,7 @@ type GraphEngineLifecycleObserverErrorHandler = (error: unknown, event: GraphEng
 
 // GraphEngineOptions
 interface GraphEngineOptions<NodeData = unknown, EdgeData = unknown> {
-    graph?: RawGraph<NodeData, EdgeData>;
+    graph?: RawGraphInput<NodeData, EdgeData>;
     store?: GraphStore<NodeData, EdgeData>;
     renderer?: GraphRenderer<NodeData, EdgeData>;
     layout?: CustomGraphLayout<NodeData, EdgeData>;
@@ -663,7 +663,7 @@ interface GraphInitialLayoutHandle {
     cancel(): void;
 }
 
-// GraphLayerRegistrar
+// GraphLayerRegistrar @deprecated
 interface GraphLayerRegistrar<NodeData = unknown, EdgeData = unknown> {
     addLayer(layer: GraphLayer<NodeData, EdgeData>): GraphLayerHandle;
 }
@@ -782,7 +782,7 @@ interface GraphNodeMeasurementOptions {
 // GraphPositionMemory
 interface GraphPositionMemory {
     capture(snapshot: GraphSnapshot): void;
-    prepare<NodeData, EdgeData>(graph: RawGraph<NodeData, EdgeData>): RawGraph<NodeData, EdgeData>;
+    prepare<NodeData, EdgeData>(graph: RawGraphInput<NodeData, EdgeData>): RawGraph<NodeData, EdgeData>;
     clear(): void;
     readonly size: number;
 }
@@ -792,7 +792,7 @@ interface GraphPositionMemoryOptions {
     readonly newNodeDistance?: number;
 }
 
-// GraphPresentation
+// GraphPresentation @deprecated
 interface GraphPresentation<NodeData = unknown, EdgeData = unknown> {
     readonly styleRules?: GraphStyleRules<NodeData, EdgeData>;
     readonly edgeAnchors?: GraphEdgeAnchorResolver<NodeData, EdgeData> | null;
@@ -800,7 +800,7 @@ interface GraphPresentation<NodeData = unknown, EdgeData = unknown> {
     readonly viewGroups?: GraphViewGrouping;
 }
 
-// GraphPresentationUpdate @internal
+// GraphPresentationUpdate @internal @deprecated
 interface GraphPresentationUpdate {
     readonly needsLayout: boolean;
     readonly errors: readonly unknown[];
@@ -1547,8 +1547,8 @@ type ViewNodeProvenance = SourceViewNodeProvenance | {
 // attachGraphControls
 function attachGraphControls<NodeData, EdgeData>(element: HTMLElement, engine: GraphEngine<NodeData, EdgeData>, initialOptions?: GraphControlsOptions): GraphControlsHandle;
 
-// awaitsFirstLayout
-function awaitsFirstLayout(memory: Pick<GraphPositionMemory, 'size'>, graph: RawGraph): boolean;
+// awaitsFirstLayout @deprecated
+function awaitsFirstLayout(memory: Pick<GraphPositionMemory, 'size'>, graph: RawGraphInput): boolean;
 
 // captureSavedView
 function captureSavedView<N, E>(engine: GraphEngine<N, E>, options?: SavedViewOptions<N, E> & {
@@ -1626,23 +1626,23 @@ function createTreeControlLayer<N = unknown, E = unknown>(options: {
     readonly onToggle: (nodeId: GraphId) => void;
 }): HtmlGraphLayer<N, E>;
 
-// enginePackageDependencies @internal
+// enginePackageDependencies @internal @deprecated
 const enginePackageDependencies: readonly [
     "@graphspotlight/core",
     "@graphspotlight/renderer",
     "@graphspotlight/layouts"
 ];
 
-// enginePackageInfo @internal
+// enginePackageInfo @internal @deprecated
 const enginePackageInfo: PackageInfo;
 
-// enginePackageName @internal
+// enginePackageName @internal @deprecated
 const enginePackageName = "@graphspotlight/engine";
 
 // expandGroup
 function expandGroup(state: CollapseState, groupId: GraphId): CollapseState;
 
-// finishLayout
+// finishLayout @deprecated
 function finishLayout<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, start: () => Promise<GraphEngineLayoutRun | null>, isCurrent: () => boolean): Promise<GraphEngineLayoutRun | null>;
 
 // frameInitialGraph
@@ -1650,7 +1650,7 @@ function frameInitialGraph<NodeData, EdgeData>(engine: GraphEngine<NodeData, Edg
     readonly pending: boolean;
 };
 
-// getGraphLayers @internal
+// getGraphLayers @internal @deprecated
 function getGraphLayers<NodeData, EdgeData>(renderer: object): GraphLayerRegistrar<NodeData, EdgeData> | null;
 
 // getTreeBranches
@@ -1670,7 +1670,7 @@ function isGroupCollapsed(state: CollapseState, groupId: GraphId): boolean;
 // isLayoutAbortError
 function isLayoutAbortError(error: unknown): error is LayoutAbortError;
 
-// missingLayersError @internal
+// missingLayersError @internal @deprecated
 function missingLayersError(feature: string): Error;
 
 // parseSavedView
@@ -1693,10 +1693,10 @@ function startInitialLayout<NodeData, EdgeData>(engine: GraphEngine<NodeData, Ed
 // toggleCollapsedGroup
 function toggleCollapsedGroup(state: CollapseState, groupId: GraphId): CollapseState;
 
-// updateGraphPresentation @internal
+// updateGraphPresentation @internal @deprecated
 function updateGraphPresentation<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, previous: GraphPresentation<NodeData, EdgeData>, next: GraphPresentation<NodeData, EdgeData>): GraphPresentationUpdate;
 
-// updateGraphViewport
+// updateGraphViewport @deprecated
 function updateGraphViewport<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, { center, zoom, minZoom, maxZoom }: ViewportPartial): ViewportState | null;
 ```
 

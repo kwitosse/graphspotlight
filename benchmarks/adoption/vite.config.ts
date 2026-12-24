@@ -12,6 +12,17 @@ export default defineConfig({
   base: './',
   resolve: {
     alias: {
+      '@graphspotlight/engine/internal': packageEntry('engine').replace(
+        /index\.js$/,
+        'internal.js'
+      ),
+      '@graphspotlight/interactions/internal': packageEntry(
+        'interactions'
+      ).replace(/index\.js$/, 'internal.js'),
+      '@graphspotlight/renderer/internal': packageEntry('renderer').replace(
+        /index\.js$/,
+        'internal.js'
+      ),
       '@graphspotlight/layouts/browser': packageEntry('layouts').replace(
         /index\.js$/,
         'browser.js'

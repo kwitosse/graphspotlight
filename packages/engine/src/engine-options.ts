@@ -19,7 +19,7 @@ import type {
 } from '@graphspotlight/layouts'
 import type { GraphAnimationOptions } from './animation.js'
 import type { CreateLayoutGeometryOptions } from './layout-geometry.js'
-import type { RawGraph, GraphStore } from '@graphspotlight/core'
+import type { RawGraphInput, GraphStore } from '@graphspotlight/core'
 import type { GraphStyleRules } from './style-rules.js'
 import type { AdditionalLabel } from './additional-labels.js'
 import type { GraphEdgeAnchorResolver } from './edge-anchors.js'
@@ -131,7 +131,7 @@ export type GraphEngineResizeObserverFactory = (
 ) => GraphEngineResizeObserver | null
 
 export interface GraphEngineOptions<NodeData = unknown, EdgeData = unknown> {
-  graph?: RawGraph<NodeData, EdgeData>
+  graph?: RawGraphInput<NodeData, EdgeData>
   store?: GraphStore<NodeData, EdgeData>
   renderer?: GraphRenderer<NodeData, EdgeData>
   layout?: CustomGraphLayout<NodeData, EdgeData>

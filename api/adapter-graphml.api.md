@@ -98,13 +98,13 @@ type GraphMlType = 'boolean' | 'double' | 'float' | 'int' | 'long' | 'string';
 // GraphMlValues
 type GraphMlValues = Readonly<Record<string, GraphMlScalar>>;
 
-// graphmlAdapterPackageDependencies @internal
+// graphmlAdapterPackageDependencies @internal @deprecated
 const graphmlAdapterPackageDependencies: readonly [
     "@graphspotlight/core",
     "@federicocarboni/saxe"
 ];
 
-// graphmlAdapterPackageName @internal
+// graphmlAdapterPackageName @internal @deprecated
 const graphmlAdapterPackageName = "@graphspotlight/adapter-graphml";
 
 // parseGraphMl

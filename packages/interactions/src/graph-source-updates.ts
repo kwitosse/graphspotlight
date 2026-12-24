@@ -4,7 +4,7 @@ import {
   type GraphId,
   type GraphEventTarget,
   type GraphSnapshot,
-  type RawGraph
+  type RawGraphInput
 } from '@graphspotlight/core'
 import type { InteractionRenderState } from '@graphspotlight/renderer'
 import type { GraphInputController } from './pointer-controller.js'
@@ -16,9 +16,9 @@ export type GraphSourceUpdateResult =
 /** @internal */
 export interface GraphSourceUpdateHost<N = unknown, E = unknown> {
   snapshot(): GraphSnapshot<N, E>
-  loadGraph(graph: RawGraph<N, E>): unknown
+  loadGraph(graph: RawGraphInput<N, E>): unknown
   /** Optional engine publication scope for extensions that have their own capture. */
-  loadGraphForInput?(graph: RawGraph<N, E>): unknown
+  loadGraphForInput?(graph: RawGraphInput<N, E>): unknown
   /** Observe direct reloads and clears when supported by the host. */
   on?: GraphEventTarget<N, E>['on']
   getInteractionState(): InteractionRenderState
@@ -26,20 +26,20 @@ export interface GraphSourceUpdateHost<N = unknown, E = unknown> {
 
 /** @internal */
 export interface GraphSourceUpdateOptions<N = unknown, E = unknown> {
-  readonly initialGraph?: RawGraph<N, E>
-  readonly isCurrent?: (graph: RawGraph<N, E>) => boolean
+  readonly initialGraph?: RawGraphInput<N, E>
+  readonly isCurrent?: (graph: RawGraphInput<N, E>) => boolean
   readonly preparePreservedGraph?: (
-    graph: RawGraph<N, E>,
+    graph: RawGraphInput<N, E>,
     snapshot: GraphSnapshot<N, E>
-  ) => RawGraph<N, E>
-  readonly onPublished?: (graph: RawGraph<N, E>) => void
+  ) => RawGraphInput<N, E>
+  readonly onPublished?: (graph: RawGraphInput<N, E>) => void
   readonly onDeferredError?: (error: unknown) => void
 }
 
 /** @internal */
 export interface GraphSourceUpdates<N = unknown, E = unknown> {
   updateGraph(
-    graph: RawGraph<N, E>,
+    graph: RawGraphInput<N, E>,
     policy?: GraphSourceUpdatePolicy
   ): GraphSourceUpdateResult
   captureReleased(): void
@@ -81,7 +81,7 @@ export function createGraphSourceUpdates<N, E>(
   const offLoaded = host.on?.('graph:loaded', sourceReset)
   const offCleared = host.on?.('graph:cleared', sourceReset)
 
-  const publish = (graph: RawGraph<N, E>, preserve: boolean) => {
+  const publish = (graph: RawGraphInput<N, E>, preserve: boolean) => {
     const outerVersion = publishingVersion
     publishingVersion = host.snapshot().version + 1
     try {

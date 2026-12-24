@@ -5,6 +5,7 @@ import type {
   GraphSnapshot,
   RawEdge,
   RawGraph,
+  RawGraphInput,
   RawNode
 } from './types.js'
 import { validateRawGraph } from './validate.js'
@@ -37,7 +38,7 @@ export function parseRawGraphJson<NodeData = unknown, EdgeData = unknown>(
 
 /** Serialize a validated RawGraph, rejecting opaque values JSON would lose. */
 export function serializeRawGraph<NodeData = unknown, EdgeData = unknown>(
-  graph: RawGraph<NodeData, EdgeData>,
+  graph: RawGraphInput<NodeData, EdgeData>,
   options: SerializeRawGraphOptions = {}
 ): string {
   validateRawGraph<NodeData, EdgeData>(graph)
@@ -95,7 +96,7 @@ function invalidJsonError(message: string): GraphError {
 }
 
 function copyRawGraphStructure<NodeData, EdgeData>(
-  graph: RawGraph<NodeData, EdgeData>
+  graph: RawGraphInput<NodeData, EdgeData>
 ): RawGraph<NodeData, EdgeData> {
   const copy: RawGraph<NodeData, EdgeData> = {
     nodes: graph.nodes.map((node) => {

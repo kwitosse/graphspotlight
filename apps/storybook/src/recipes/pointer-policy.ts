@@ -294,7 +294,10 @@ export function mountPointerPolicy(
         announce('drag move', movement(event))
       },
       onDragEnd(event) {
-        announce('drag end', movement(event))
+        announce('drag end', {
+          ...movement(event),
+          cancelReason: event.cancelReason
+        })
       },
       onDragLifecycle(event) {
         announce('drag lifecycle', {

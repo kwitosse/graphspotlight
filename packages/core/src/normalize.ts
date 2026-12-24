@@ -14,7 +14,7 @@ import type {
   InternalGraphId,
   Point,
   RawEdge,
-  RawGraph,
+  RawGraphInput,
   RawNode
 } from './types.js'
 
@@ -227,7 +227,7 @@ export function createGraphStoreSnapshotFromRecords<
 }
 
 export function normalizeRawGraph<NodeData = unknown, EdgeData = unknown>(
-  graph: RawGraph<NodeData, EdgeData>
+  graph: RawGraphInput<NodeData, EdgeData>
 ): GraphStoreSnapshot<NodeData, EdgeData> {
   const nodes = graph.nodes.map((rawNode, index) =>
     createGraphNode(rawNode, index)

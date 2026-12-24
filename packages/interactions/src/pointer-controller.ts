@@ -3,7 +3,6 @@ import {
   panBy,
   screenToWorld,
   zoomAt,
-  createEdgeAutoPan,
   type EdgeAutoPanOptions,
   setViewport,
   type PickResult,
@@ -14,6 +13,7 @@ import {
   type WorldPoint,
   type ViewportState
 } from '@graphspotlight/renderer'
+import { createEdgeAutoPan } from '@graphspotlight/renderer/internal'
 import type {
   GraphNodeDragGroupOptions,
   GraphNodeDragGroupSession,
@@ -169,6 +169,11 @@ export interface GraphInputDragEvent<N = unknown> {
   readonly previousPosition: Readonly<Point> | null
   readonly input: GraphPointerInput
   readonly group?: GraphNodeDragGroupState
+  /**
+   * Only at the end of a drag that something interrupted, for example `escape`
+   * or a second finger. `position` is where the node is now.
+   */
+  readonly cancelReason?: string
 }
 /** Threshold-based drag notification. Cancellation reports the resulting position. */
 export type GraphInputDragLifecycleEvent<N = unknown> =
@@ -234,8 +239,9 @@ export interface GraphInputControllerOptions<N = unknown, E = unknown> {
   readonly onDragStart?: (event: GraphInputDragEvent<N>) => void
   readonly onDrag?: (event: GraphInputDragEvent<N>) => void
   /**
-   * Ends a completed drag. A cancelled drag of one node does not call this, but
-   * most cancelled group drags do. Use `onDragLifecycle` to hear about every end.
+   * Follows every `onDragStart` once. After a cancelled drag, `cancelReason` is
+   * set and `position` is the current one. It is not called when new graph data
+   * or the end of the graph stops the drag; `onDragLifecycle` reports those too.
    */
   readonly onDragEnd?: (event: GraphInputDragEvent<N>) => void
   /** Observe one start and one terminal event per drag that crosses the movement threshold. */
@@ -1158,8 +1164,7 @@ export function createGraphInputController<N, E>(
   const endDrag = (
     input: GraphPointerInput,
     reason: string | null = null,
-    hostActive = true,
-    legacyEnd = true
+    hostActive = true
   ): void => {
     const lifecycle = dragLifecycle
     const legacyStarted = legacyDragStarted
@@ -1225,8 +1230,13 @@ export function createGraphInputController<N, E>(
             }
           : event
         try {
-          if (hostActive && legacyEnd && legacyStarted)
-            options.onDragEnd?.(finalEvent)
+          // After new data, the dragged position is out of date.
+          if (hostActive && legacyStarted && reason !== 'graph-updated')
+            options.onDragEnd?.(
+              reason === null
+                ? finalEvent
+                : { ...finalEvent, cancelReason: reason }
+            )
         } finally {
           if (lifecycle?.started)
             lifecycle.observe({
@@ -1287,15 +1297,7 @@ export function createGraphInputController<N, E>(
     suppressClick = true
     longPressed = false
     const dragInput = captured?.input ?? lastInput
-    if (dragInput)
-      attempt(() =>
-        endDrag(
-          dragInput,
-          reason,
-          hostActive,
-          captured !== null && reason !== 'graph-updated'
-        )
-      )
+    if (dragInput) attempt(() => endDrag(dragInput, reason, hostActive))
     const hadLabel = hoverLabel !== undefined
     hoverLabel = undefined
     if (hostActive) {
