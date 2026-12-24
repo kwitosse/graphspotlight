@@ -17,6 +17,7 @@ import type { GraphEvent, GraphId, Point, RawGraph } from '@graphspotlight/core'
 import {
   createGraphEngine,
   createGraphStructure,
+  finishLayout,
   frameInitialGraph,
   getGraphLayers,
   startInitialLayout,
@@ -459,6 +460,8 @@ export const Graph = /* @__PURE__ */ defineComponent({
     // The last layout that finished. A run cut short by a new renderer starts again.
     let settledLayout: { layout: typeof props.layout } | null = null
     let unmounted = false
+    /** The engine rejected the first inputs. New ones can repair that. */
+    let failed = false
     // True while the current positions come from the automatic first layout.
     let initialLayoutStarted = false
 
@@ -558,15 +561,20 @@ export const Graph = /* @__PURE__ */ defineComponent({
             await job.finished
           }
         } else {
-          await current.engine.runLayout(
-            keepCamera
-              ? { ...layoutOptions(), fitToView: false }
-              : layoutOptions()
+          await finishLayout(
+            current.engine,
+            () =>
+              current.engine.runLayout(
+                keepCamera
+                  ? { ...layoutOptions(), fitToView: false }
+                  : layoutOptions()
+              ),
+            () => current.active && current.layoutRun === run
           )
         }
-        if (!current.active) return
+        if (!current.active || current.layoutRun !== run) return
         positionMemory.capture(current.engine.snapshot())
-        if (current.layoutRun === run) settledLayout = { layout }
+        settledLayout = { layout }
       } catch (error) {
         // A newer run for changed props replaced this one on purpose.
         if (current.layoutRun !== run) return
@@ -903,6 +911,7 @@ export const Graph = /* @__PURE__ */ defineComponent({
             : props.defaultSelection)
       )
       retiredSelection = null
+      failed = false
       const firstLayout = awaitsFirstLayout(
         positionMemory,
         props.graph,
@@ -1005,6 +1014,7 @@ export const Graph = /* @__PURE__ */ defineComponent({
         )
           void runPropsLayout(next)
       } catch (error) {
+        failed = current === null
         report(error, current)
       }
     }
@@ -1110,6 +1120,20 @@ export const Graph = /* @__PURE__ */ defineComponent({
     )
 
     watch(
+      () => [
+        props.graph,
+        currentLayout(),
+        props.theme,
+        props.styleRules,
+        props.viewFilters,
+        props.groups
+      ],
+      () => {
+        if (failed) start(false)
+      }
+    )
+
+    watch(
       () => props.theme,
       (theme) => {
         const current = runtime
@@ -1192,8 +1216,10 @@ export const Graph = /* @__PURE__ */ defineComponent({
                   preserve ? 'preserve' : 'replace'
                 )
               : undefined
+          const interruptsLayout =
+            updated === 'applied' && current.layoutRun !== null
           // The new graph ends this run. That is not a failure to report.
-          if (updated === 'applied') current.layoutRun = null
+          if (interruptsLayout) current.layoutRun = null
           if (updated === 'unchanged') {
             // The app may have changed the records themselves.
             current.engine.refreshStyles()
@@ -1201,6 +1227,7 @@ export const Graph = /* @__PURE__ */ defineComponent({
           }
           const runsLayout =
             layoutChanged ||
+            interruptsLayout ||
             ((!preserve || firstLayout) && updated === 'applied')
           if (graphChanged || layoutChanged)
             updatePresentation(current, !runsLayout)
