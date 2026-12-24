@@ -92,6 +92,8 @@ export class WebGLGraphRenderer<
   private unavailable: WebGLFallbackReason | null = null
   private size: ViewportSize = DEFAULT_SIZE
   private canvasPixelRatio: number | null = null
+  /** The next frame resizes the bitmaps. Doing it earlier would blank them. */
+  private resizePending = false
   private lastSnapshot: RenderSnapshot<NodeData, EdgeData> | null = null
   private uploaded: {
     nodes: RenderSnapshot['nodes']
@@ -234,6 +236,7 @@ export class WebGLGraphRenderer<
       this.glCanvas = null
       this.labelCanvas = null
       this.canvasPixelRatio = null
+      this.resizePending = false
       this.fallbackHost = null
       this.container = null
       this.lastSnapshot = null
@@ -263,7 +266,11 @@ export class WebGLGraphRenderer<
       throw new RangeError('Renderer size must be finite and positive.')
     this.size = { width: size.width, height: size.height }
     this.canvasRenderer.resize(this.size)
-    this.applySize()
+    if (this.report === null) this.applySize()
+    else {
+      this.resizePending = true
+      this.applyDisplaySize()
+    }
   }
 
   render(snapshot: RenderSnapshot<NodeData, EdgeData>): void {
@@ -271,10 +278,9 @@ export class WebGLGraphRenderer<
     this.lastSnapshot = snapshot
     if (this.root === null) return
     const ratio = this.ratio()
-    if (this.canvasPixelRatio !== ratio) {
-      this.canvasRenderer.resize(this.size)
+    if (this.canvasPixelRatio !== ratio) this.canvasRenderer.resize(this.size)
+    if (this.canvasPixelRatio !== ratio || this.resizePending)
       this.applySize(ratio)
-    }
     const previous = this.report?.backend
     const reason = this.fallbackReason()
     let report: WebGLFrameReport
@@ -491,14 +497,18 @@ export class WebGLGraphRenderer<
       if (canvas === null) continue
       if (canvas.width !== width) canvas.width = width
       if (canvas.height !== height) canvas.height = height
-      canvas.style.width = `${this.size.width}px`
-      canvas.style.height = `${this.size.height}px`
     }
-    if (this.root) {
-      this.root.style.width = `${this.size.width}px`
-      this.root.style.height = `${this.size.height}px`
-    }
+    this.applyDisplaySize()
     this.canvasPixelRatio = ratio
+    this.resizePending = false
+  }
+
+  private applyDisplaySize(): void {
+    for (const element of [this.glCanvas, this.labelCanvas, this.root]) {
+      if (element === null) continue
+      element.style.width = `${this.size.width}px`
+      element.style.height = `${this.size.height}px`
+    }
   }
 
   private ratio(): number {

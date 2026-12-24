@@ -299,6 +299,7 @@ export class CanvasGraphRenderer<
       .filter((layer) => layer.enabled && !included.includes(layer.id))
       .map((layer) => layer.id)
     const legacy =
+      !this.resizePending &&
       config.scope === 'viewport' &&
       config.padding === 0 &&
       options.pixelRatio === undefined &&

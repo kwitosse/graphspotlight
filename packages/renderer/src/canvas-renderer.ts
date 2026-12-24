@@ -149,6 +149,8 @@ export class SlimCanvasGraphRenderer<
   protected size: ViewportSize = DEFAULT_SIZE
   private readonly pixelRatio: (() => number) | undefined
   private canvasPixelRatio: number | null = null
+  /** The next frame resizes the bitmap. Doing it earlier would blank it. */
+  protected resizePending = false
   private stopObservingPixelRatio: (() => void) | null = null
   protected readonly labelOptions: ResolvedAutomaticLabelOptions
   private labelRetry: ReturnType<typeof setTimeout> | null = null
@@ -350,6 +352,7 @@ export class SlimCanvasGraphRenderer<
     }
     this.stopObservingPixelRatio = null
     this.canvasPixelRatio = null
+    this.resizePending = false
     try {
       this.styleTransitions?.unmount()
     } catch (error) {
@@ -423,8 +426,12 @@ export class SlimCanvasGraphRenderer<
     this.labelPlacements = null
     this.size = { width: size.width, height: size.height }
     this.resolvedLabels = null
-    this.applyCanvasSize()
     this.crossingReport = null
+    if (this.canvas !== null && this.lastNativePaint !== null) {
+      this.resizePending = true
+      this.canvas.style.width = `${size.width}px`
+      this.canvas.style.height = `${size.height}px`
+    } else this.applyCanvasSize()
   }
 
   render(
@@ -440,7 +447,8 @@ export class SlimCanvasGraphRenderer<
     this.lastAssetFallbacks = Object.freeze([])
     if (this.context === null || this.canvas === null) return
     const ratio = this.effectivePixelRatio()
-    if (ratio !== this.canvasPixelRatio) this.applyCanvasSize(ratio)
+    if (ratio !== this.canvasPixelRatio || this.resizePending)
+      this.applyCanvasSize(ratio)
     const context = this.context,
       surface = this.canvas
     const rasterEligible =
@@ -1024,6 +1032,7 @@ export class SlimCanvasGraphRenderer<
     if (
       !paint ||
       paint.snapshot !== this.lastSnapshot ||
+      this.resizePending ||
       !this.canvas ||
       (expectedSnapshot && expectedSnapshot !== paint.snapshot)
     )
@@ -1660,6 +1669,7 @@ export class SlimCanvasGraphRenderer<
     this.canvas.style.height = `${this.size.height}px`
     this.context.setTransform(ratio, 0, 0, ratio, 0, 0)
     this.canvasPixelRatio = ratio
+    this.resizePending = false
   }
 
   private invalidateViewportRaster(): void {
