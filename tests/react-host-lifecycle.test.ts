@@ -3,7 +3,7 @@ import * as React from 'react'
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { createGridLayout } from '@graphspotlight/layouts'
+import { createGridLayout, type GraphLayout } from '@graphspotlight/layouts'
 import { Graph, type GraphProps, type GraphRef } from '@graphspotlight/react'
 
 const graph = {
@@ -153,5 +153,62 @@ describe('a graph in a host without a size', () => {
     ref.current!.setViewport({ zoom: 3 })
     await resizeHost(600, 400)
     expect(ref.current!.getViewport()!.zoom).toBe(3)
+  })
+})
+
+describe('a layout that takes a while', () => {
+  /** Places every node in one row, like a layout in a Web Worker would. */
+  const slowRow = (y = 0): GraphLayout => ({
+    name: 'slow-row',
+    capabilities: { abortSignal: true },
+    async run({ nodes }) {
+      await new Promise((resolve) => setTimeout(resolve, 80))
+      return {
+        positions: nodes.map(({ id, key }, i) => ({
+          id,
+          key,
+          position: { x: i * 100, y }
+        })),
+        bounds: null
+      }
+    }
+  })
+
+  it('gives way to a layout the app starts, without an error', async () => {
+    const onError = vi.fn()
+    await render({ layout: slowRow(), onError }, 20)
+    await act(async () => {
+      await ref.current!.getEngine()!.runLayout()
+    })
+    await settle(100)
+    expect(onError).not.toHaveBeenCalled()
+    expect(positions()).not.toContain(null)
+  })
+
+  it('starts again when the app adds a node to the engine', async () => {
+    const onError = vi.fn()
+    await render({ layout: slowRow(), onError }, 20)
+    ref.current!.getEngine()!.store.addNode({ id: 'late' })
+    await settle(200)
+    expect(onError).not.toHaveBeenCalled()
+    expect(positions()).toHaveLength(4)
+    expect(positions()).not.toContain(null)
+  })
+
+  it('applies a new layout although live data arrives meanwhile', async () => {
+    const placed = {
+      ...graph,
+      nodes: graph.nodes.map((node, i) => ({
+        ...node,
+        position: { x: 0, y: i * 50 }
+      }))
+    }
+    const props = { graphUpdatePolicy: 'preserve', layout: null } as const
+    await render({ ...props, graph: placed })
+    const layout = slowRow(7)
+    await render({ ...props, graph: placed, layout }, 20)
+    const nodes = [...placed.nodes, { id: 'new', position: { x: 1, y: 1 } }]
+    await render({ ...props, graph: { ...placed, nodes }, layout }, 200)
+    expect(positions().map((position) => position!.y)).toEqual([7, 7, 7, 7])
   })
 })

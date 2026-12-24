@@ -863,10 +863,14 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
               preserve ? 'preserve' : 'replace'
             )
           : undefined
+      const interruptsLayout =
+        updated === 'applied' && runtime.layoutRun !== null
       // The new graph ends this run. That is not a failure to report.
-      if (updated === 'applied') runtime.layoutRun = null
+      if (interruptsLayout) runtime.layoutRun = null
       const runsLayout =
-        layoutChanged || ((!preserve || firstLayout) && updated === 'applied')
+        layoutChanged ||
+        interruptsLayout ||
+        ((!preserve || firstLayout) && updated === 'applied')
       if (graphChanged || layoutChanged)
         updatePresentation(runtime, latestPropsRef.current, !runsLayout)
       if (runsLayout) void runLayoutForProps(runtime, latestPropsRef.current)
@@ -1446,7 +1450,7 @@ async function runLayoutForProps<NodeData, EdgeData>(
         await job.finished
       }
     } else {
-      await runtime.engine.runLayout(layoutOptionsForProps(props))
+      await finishLayout(runtime, run, layoutOptionsForProps(props))
     }
     if (!runtime.active) return
     runtime.positionMemory.capture(runtime.engine.snapshot())
@@ -1457,6 +1461,45 @@ async function runLayoutForProps<NodeData, EdgeData>(
       handleError(error, latestProps(runtime))
   } finally {
     if (runtime.layoutRun === run) runtime.layoutRun = null
+  }
+}
+
+/**
+ * Runs the `layout` prop to its end. It starts again when the data or a node
+ * size changes underneath, and gives way when the app starts its own layout or
+ * a person drags a node.
+ */
+async function finishLayout<NodeData, EdgeData>(
+  runtime: Runtime<NodeData, EdgeData>,
+  run: object,
+  options: GraphEngineLayoutOptions | undefined
+): Promise<void> {
+  let runId: number | undefined
+  let interrupted: 'layout:stale' | 'layout:cancelled' | undefined
+  const stopListening = runtime.engine.onAnyLifecycle((event) => {
+    if (event.type === 'layout:started') runId ??= event.runId
+    else if (
+      (event.type === 'layout:stale' || event.type === 'layout:cancelled') &&
+      event.runId === runId
+    )
+      interrupted = event.type
+  })
+  try {
+    do {
+      runId = interrupted = undefined
+      try {
+        await runtime.engine.runLayout(options)
+      } catch (error) {
+        if (
+          interrupted === undefined ||
+          !runtime.active ||
+          runtime.layoutRun !== run
+        )
+          throw error
+      }
+    } while (interrupted === 'layout:stale')
+  } finally {
+    stopListening()
   }
 }
 
