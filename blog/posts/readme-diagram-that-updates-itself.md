@@ -4,14 +4,14 @@ description: Draw your monorepo's packages as an SVG with a Node script, show it
 date: 2026-12-24
 topic: Tutorial
 cover: /blog/media/readme-diagram-that-updates-itself/cover.webp
-coverAlt: Diagram of 23 packages in four columns. Framework packages on the left point to interactions and engine, then to renderer and layouts, and everything ends at core on the right.
+coverAlt: Diagram of 23 packages in five columns. The framework packages on the left point to layer-minimap and interactions, then come engine, renderer and layouts, and everything ends at core on the right.
 ---
 
 Somebody drew the architecture diagram in your README once, in a drawing tool, on a good day. Since then two packages were split, one was deleted, and the picture still shows the old state. Nobody notices in review, because a pull request that changes a `package.json` does not touch the picture.
 
 A monorepo already contains the facts for that diagram: every `package.json` lists which other packages it needs. In this tutorial you write a Node script that reads them and draws the picture as an SVG, once for light and once for dark mode. Then a GitHub Actions workflow fails when the committed picture no longer matches the code.
 
-![A README section in dark mode with the diagram of 23 GraphSpotlight packages in four columns, arrows pointing right to core](/blog/media/readme-diagram-that-updates-itself/readme-dark.webp 'The GraphSpotlight repository, drawn by the script below. Rendered locally with the github-markdown-css package, not on github.com.')
+![A README section in dark mode with the diagram of 23 GraphSpotlight packages in five columns, arrows pointing right to core](/blog/media/readme-diagram-that-updates-itself/readme-dark.webp 'The GraphSpotlight repository, drawn by the script below. Rendered locally with the github-markdown-css package, not on github.com.')
 
 You need Node 22.18 or newer, which runs TypeScript files directly, and an npm or pnpm workspace. The script needs no browser and no account.
 
@@ -33,8 +33,8 @@ It is plain text, it reviews well, and it follows the reader's color mode. You c
 In the root of your monorepo:
 
 ```sh
-npm install --save-dev --save-exact @graphspotlight/core@0.1.0-alpha.2 \
-  @graphspotlight/layouts@0.1.0-alpha.2 @graphspotlight/analytics@0.1.0-alpha.2 \
+npm install --save-dev --save-exact @graphspotlight/core@0.1.0-alpha.3 \
+  @graphspotlight/layouts@0.1.0-alpha.3 @graphspotlight/analytics@0.1.0-alpha.3 \
   yaml typescript @types/node@24
 ```
 
@@ -182,7 +182,7 @@ function readGraph(packages: Package[]) {
 Three decisions are in here:
 
 - **Which dependencies count.** `dependencies` and `peerDependencies` do. `devDependencies` don't, because test helpers would connect everything with everything. `optionalDependencies` are ignored too; if your packages use them for each other, add them in both places where `peerDependencies` appears.
-- **Which arrows to draw.** If `react` needs `engine` and `engine` needs `core`, the arrow from `react` to `core` adds a line and little information. `reduceTransitiveEdges` removes such arrows and keeps every "can reach" relation. In our own repository 28 of 55 remain. Say so in your README, because a missing arrow no longer means "no direct dependency".
+- **Which arrows to draw.** If `react` needs `engine` and `engine` needs `core`, the arrow from `react` to `core` adds a line and little information. `reduceTransitiveEdges` removes such arrows and keeps every "can reach" relation. In our own repository 28 of 59 remain. Say so in your README, because a missing arrow no longer means "no direct dependency".
 - **What happens with a cycle.** The script stops and names the arrows involved. A drawing in columns cannot be honest about a cycle, and you probably want to know about it anyway.
 
 Names are sorted with plain `sort()` and `<`. `localeCompare` can give another order on a machine with another language setting.
@@ -381,11 +381,11 @@ To try the script on another checkout, use `npm run diagram -- --root ../other-r
 
 GitHub picks the source that fits the reader's color mode. Keep numbers and package names out of the `alt` text, or you have a second thing that goes stale. If the structure matters to your readers, also describe it in a sentence or two of prose.
 
-Watch the width that the script printed. GitHub shrinks a picture to the width of the README column. We plan with 830 pixels for a wide desktop window. Our diagram is 701 pixels wide and shows its text at the full 14 pixels.
+Watch the width that the script printed. GitHub shrinks a picture to the width of the README column. We plan with 830 pixels for a wide desktop window. Our diagram is exactly 830 pixels wide and shows its text at the full 14 pixels. One release earlier it had four columns and 701 pixels. Then the framework packages began to use `layer-minimap`, which is the kind of change nobody redraws a picture for.
 
 ![The 20 public packages of Changesets in five columns, from cli on the left to types on the right, with smaller but readable text](/blog/media/readme-diagram-that-updates-itself/changesets.webp 'Changesets at 830 pixels. Lines that skip a column keep their own row.')
 
-[Changesets](https://github.com/changesets/changesets), an MIT-licensed monorepo, comes out at 1,047 pixels for its 20 public packages. Shrunk to 830, the text is 11 pixels high. That is still readable on a desktop. On a phone neither is: at 342 pixels even our own diagram has text under 7 pixels, and you have to zoom.
+[Changesets](https://github.com/changesets/changesets), an MIT-licensed monorepo, comes out at 1,047 pixels for its 20 public packages. Shrunk to 830, the text is 11 pixels high. That is still readable on a desktop. On a phone neither is: at 342 pixels even our own diagram has text under 6 pixels, and you have to zoom.
 
 ## 7. Prove that the output is stable
 
@@ -572,7 +572,7 @@ Know what is left before you choose this variant:
 
 The picture shows what `package.json` declares. It does not know about HTTP calls, queues or imports that nobody declared.
 
-How many packages fit depends on the length of their names and the number of columns, so trust the printed width and not a package count. Our 23 packages need 701 pixels. The 6 in the Apollo Server repository need 962, because their names are long. If yours is too wide, draw one picture per area by filtering the list after `readPackages`, or leave out the leaves that nobody asks about. For a graph people need to search and expand, a page with an interactive view is the better place, such as our [dependency explorer](/docs/guides/dependency-explorer.html).
+How many packages fit depends on the length of their names and the number of columns, so trust the printed width and not a package count. Our 23 packages need 830 pixels. The 6 in the Apollo Server repository need 962, because their names are long. If yours is too wide, draw one picture per area by filtering the list after `readPackages`, or leave out the leaves that nobody asks about. For a graph people need to search and expand, a page with an interactive view is the better place, such as our [dependency explorer](/docs/guides/dependency-explorer.html).
 
 GraphSpotlight can also [export a complete Canvas scene as SVG, PNG or PDF](/docs/guides/headless-export.html). That package starts a headless Chromium, and its text depends on the fonts of the machine, so we did not use it for a check that compares bytes.
 

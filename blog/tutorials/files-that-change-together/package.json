@@ -9,11 +9,11 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@graphspotlight/analytics": "0.1.0-alpha.2",
-    "@graphspotlight/engine": "0.1.0-alpha.2",
-    "@graphspotlight/interactions": "0.1.0-alpha.2",
-    "@graphspotlight/layouts": "0.1.0-alpha.2",
-    "@graphspotlight/renderer": "0.1.0-alpha.2"
+    "@graphspotlight/analytics": "0.1.0-alpha.3",
+    "@graphspotlight/engine": "0.1.0-alpha.3",
+    "@graphspotlight/interactions": "0.1.0-alpha.3",
+    "@graphspotlight/layouts": "0.1.0-alpha.3",
+    "@graphspotlight/renderer": "0.1.0-alpha.3"
   },
   "devDependencies": {
     "typescript": "^7.1.2",

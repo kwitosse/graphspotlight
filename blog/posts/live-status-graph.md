@@ -46,9 +46,9 @@ Create an empty folder with these four files:
     "preview": "vite preview"
   },
   "dependencies": {
-    "@graphspotlight/layouts": "0.1.0-alpha.2",
-    "@graphspotlight/react": "0.1.0-alpha.2",
-    "@graphspotlight/renderer": "0.1.0-alpha.2",
+    "@graphspotlight/layouts": "0.1.0-alpha.3",
+    "@graphspotlight/react": "0.1.0-alpha.3",
+    "@graphspotlight/renderer": "0.1.0-alpha.3",
     "react": "^19.3.1",
     "react-dom": "^19.3.0"
   },

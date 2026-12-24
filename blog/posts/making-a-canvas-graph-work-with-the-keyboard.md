@@ -116,7 +116,7 @@ The browser focus stays on the list, and `aria-activedescendant` says which row 
 
 ## What the built-in list does
 
-In alpha.2, the React, Vue, Svelte and Angular components contain such a list by default. In React, this is a complete example:
+Since alpha.2, the React, Vue, Svelte and Angular components contain such a list by default. In React, this is a complete example:
 
 ```tsx [ServiceMap.tsx]
 import { useState } from 'react'
