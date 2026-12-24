@@ -36,8 +36,8 @@ test('light and dark presets render defaults, preserve item fills and toggle rea
   const light = page.locator('#graph canvas')
   const dark = page.locator('#dark-graph canvas')
   for (const [canvas, background, fill, label] of [
-    [light, '#ffffff', '#2563eb', '#0f172a'],
-    [dark, '#0f172a', '#60a5fa', '#f1f5f9']
+    [light, '#ffffff', '#3f63f2', '#1e293b'],
+    [dark, '#0f172a', '#7c96ff', '#e2e8f0']
   ] as const) {
     await expect
       .poll(() => colorCount(canvas, background))
@@ -54,7 +54,7 @@ test('light and dark presets render defaults, preserve item fills and toggle rea
   await expect(toggle).toHaveAttribute('aria-pressed', 'true')
   await expect.poll(() => colorCount(dark, '#5eead4')).toBeGreaterThan(100)
   await expect.poll(() => colorCount(dark, '#99f6e4')).toBeGreaterThan(5)
-  await expect.poll(() => colorCount(light, '#0f766e')).toBeGreaterThan(100)
+  await expect.poll(() => colorCount(light, '#1d3fc4')).toBeGreaterThan(100)
   await expect.poll(() => colorCount(dark, '#14b8a6')).toBeGreaterThan(100)
   await toggle.click()
   await expect

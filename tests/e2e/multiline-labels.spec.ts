@@ -85,7 +85,7 @@ test('real Canvas wraps CJK/RTL, truncates and retains accessible full text afte
       for (let i = 0; i < pixels.length; i += 4) {
         if (pixels[i] === 224 && pixels[i + 1] === 242 && pixels[i + 2] === 254)
           backing++
-        if (pixels[i] === 15 && pixels[i + 1] === 23 && pixels[i + 2] === 42)
+        if (pixels[i] === 30 && pixels[i + 1] === 41 && pixels[i + 2] === 59)
           darkText++
       }
       return backing > 1000 && darkText > 50

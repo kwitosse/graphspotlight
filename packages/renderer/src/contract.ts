@@ -267,6 +267,8 @@ export interface ResolvedTheme {
   readonly node: ResolvedNodeStyle
   readonly edge: ResolvedEdgeStyle
   readonly label: ResolvedLabelStyle
+  /** Labels on edges. Omitted by legacy snapshots: `label`. */
+  readonly edgeLabel?: ResolvedLabelStyle
 }
 
 /**
@@ -301,9 +303,19 @@ export interface ResolvedNodeStyle {
   readonly radius: number
   readonly opacity: number
   readonly visible: boolean
+  /**
+   * Soft glow around the body in CSS pixels, in the stroke color. The built-in
+   * hover, focus, selection and drag styles use it. Omitted: no glow.
+   */
+  readonly haloWidth?: number
 }
 
 export interface ResolvedEdgeStyle {
+  /**
+   * Soft glow along both sides in CSS pixels, in the stroke color. The built-in
+   * hover, focus and selection styles use it. Omitted: no glow.
+   */
+  readonly haloWidth?: number
   readonly strokeDash?: readonly number[]
   readonly strokeDashOffset?: number
   readonly startMarker?: ResolvedEdgeMarkerStyle
@@ -469,29 +481,37 @@ export const DEFAULT_RENDER_THEME: ResolvedTheme = Object.freeze({
   backgroundColor: '#ffffff',
   node: Object.freeze({
     shape: 'circle',
-    fill: '#2563eb',
-    stroke: '#1e3a8a',
-    strokeWidth: 1,
+    fill: '#3f63f2',
+    // The background color, so that nodes on top of each other stay apart.
+    stroke: '#ffffff',
+    strokeWidth: 1.5,
     radius: 16,
     opacity: 1,
     visible: true
   }),
   edge: Object.freeze({
     shape: 'line',
-    stroke: '#64748b',
+    stroke: '#7b879a',
     strokeWidth: 1.25,
     opacity: 1,
     visible: true,
     curved: false,
     arrow: Object.freeze({
       end: true,
-      size: 9
+      size: 8
     })
   }),
   label: Object.freeze({
-    fill: '#0f172a',
+    fill: '#1e293b',
     fontFamily: 'system-ui, sans-serif',
     fontSize: 12,
+    fontWeight: '500',
+    visible: true
+  }),
+  edgeLabel: Object.freeze({
+    fill: '#526077',
+    fontFamily: 'system-ui, sans-serif',
+    fontSize: 11,
     fontWeight: '500',
     visible: true
   })

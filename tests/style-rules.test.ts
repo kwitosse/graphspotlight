@@ -202,7 +202,7 @@ describe('data-driven style rules', () => {
     engine.render()
     expect(frame().nodes[0].style).toMatchObject({
       fill: '#00ff00',
-      stroke: '#7c3aed'
+      stroke: '#6d28d9'
     })
     expect(frame().labels[0].style.fill).toBe('#00ff00')
     expect(

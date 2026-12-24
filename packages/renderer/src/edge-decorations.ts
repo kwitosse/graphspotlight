@@ -106,6 +106,106 @@ export function resolveEdgeDash(
   return { dash, offset: remainder < 0 ? remainder + cycle : remainder }
 }
 
+/** Strokes up to this width end inside the tip of an arrow without showing. */
+const MAX_UNTRIMMED_STROKE = 1.5
+/** Far enough behind a tip that a round line end fits inside the arrow. */
+const TRIM_PER_STROKE = 1.2
+
+/** Whether a stroke has to end before the tip of its arrow to keep it sharp. */
+export function trimsEdgeStroke(
+  strokeWidth: number,
+  marker: EdgeMarkerGeometry
+): boolean {
+  if (strokeWidth <= MAX_UNTRIMMED_STROKE || marker.kind !== 'polygon')
+    return false
+  // A line this wide would no longer reach the arrow after the cut.
+  const [tip, side] = marker.points
+  return strokeWidth < Math.hypot(side.x - tip.x, side.y - tip.y) * 1.2
+}
+
+/**
+ * The path to stroke below the markers. A wide line would otherwise blunt the
+ * tip of its arrow. `strokeWidth` uses the units of the geometry.
+ */
+export function strokedEdgeGeometry(
+  geometry: EdgePathGeometry,
+  markers: readonly EdgeMarkerGeometry[],
+  strokeWidth: number,
+  scale = 1
+): EdgePathGeometry {
+  let result = geometry
+  for (const marker of markers)
+    if (trimsEdgeStroke(strokeWidth, marker))
+      result = trimEdge(
+        result,
+        marker.endpoint,
+        (strokeWidth / scale) * TRIM_PER_STROKE
+      )
+  return result
+}
+
+function trimEdge(
+  geometry: EdgePathGeometry,
+  endpoint: 'start' | 'end',
+  distance: number
+): EdgePathGeometry {
+  if (geometry.kind === 'loop') {
+    const angle =
+      (distance / geometry.radius) *
+      (geometry.counterclockwise === (endpoint === 'end') ? 1 : -1)
+    return endpoint === 'end'
+      ? { ...geometry, endAngle: geometry.endAngle + angle }
+      : { ...geometry, startAngle: geometry.startAngle + angle }
+  }
+  const end = endpoint === 'end'
+  const tip = end ? geometry.target : geometry.source
+  const towards = (from: ScreenPoint, to: ScreenPoint, t: number) => ({
+    x: from.x + (to.x - from.x) * t,
+    y: from.y + (to.y - from.y) * t
+  })
+  if (geometry.kind === 'quadratic') {
+    // Near its end a curve covers twice the way to its control point.
+    const t =
+      distance /
+      (2 * Math.hypot(geometry.control.x - tip.x, geometry.control.y - tip.y))
+    if (!(t < 0.5)) return geometry
+    const far = end ? geometry.source : geometry.target
+    const control = towards(geometry.control, far, t)
+    const cut = towards(towards(tip, geometry.control, t), control, t)
+    return end
+      ? { ...geometry, control, target: cut }
+      : { ...geometry, control, source: cut }
+  }
+  if (geometry.kind === 'line') {
+    const far = end ? geometry.source : geometry.target
+    const t = distance / Math.hypot(far.x - tip.x, far.y - tip.y)
+    if (!(t < 0.5)) return geometry
+    const cut = towards(tip, far, t)
+    return end ? { ...geometry, target: cut } : { ...geometry, source: cut }
+  }
+  const points = end ? [...geometry.points].reverse() : [...geometry.points]
+  let rest = distance
+  while (points.length > 1) {
+    const length = Math.hypot(
+      points[1].x - points[0].x,
+      points[1].y - points[0].y
+    )
+    if (length > rest) {
+      points[0] = towards(points[0], points[1], rest / length)
+      if (end) points.reverse()
+      return {
+        ...geometry,
+        points,
+        source: points[0],
+        target: points[points.length - 1]
+      }
+    }
+    rest -= length
+    points.shift()
+  }
+  return geometry
+}
+
 export interface EdgeMarkerBounds {
   readonly minX: number
   readonly minY: number
