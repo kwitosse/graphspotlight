@@ -1035,7 +1035,8 @@ export function attachNodePalette<N = unknown, E = unknown>(
   const view = document.defaultView
   let drag: { pointerId: number; key: string; ghost: HTMLElement } | null = null
 
-  const freshId = (base: GraphId) => {
+  const freshId = (base: GraphId): GraphId => {
+    if (engine.store.getNode(base) === undefined) return base
     let id = String(base)
     for (let index = 2; engine.store.getNode(id) !== undefined; index += 1)
       id = `${String(base)}-${String(index)}`

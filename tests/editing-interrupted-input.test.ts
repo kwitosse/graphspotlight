@@ -378,4 +378,14 @@ describe('node palette input', () => {
     expect(added).toEqual([])
     expect(cancelled).toEqual(['outside'])
   })
+
+  it('keeps a free numeric id numeric', () => {
+    const { engine, item, fire, added } = palette(5)
+    for (let index = 0; index < 2; index += 1) {
+      fire('pointerdown', { x: 20, y: 420 }, {}, item)
+      fire('pointerup', { x: 300, y: 300 }, {}, item)
+    }
+    expect(added).toEqual([5, '5-2'])
+    expect(engine.store.getNode(5)?.id).toBe(5)
+  })
 })
