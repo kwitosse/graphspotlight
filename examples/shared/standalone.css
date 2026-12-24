@@ -67,7 +67,9 @@ body[data-example-id] {
   border-radius: var(--product-radius);
 }
 
-[data-example-id] main button:not(.outage-demo *, .events *) {
+/* The attribute counts twice, to win over the shared rule above. */
+[data-example-id][data-example-id] main button:not(.outage-demo *, .events *) {
+  padding-inline: 16px;
   border-radius: 20px;
   font-weight: 600;
   cursor: pointer;
@@ -165,7 +167,14 @@ body[data-example-id] {
 [data-example-id='vanilla-team-lanes'] main > header,
 [data-example-id='vanilla-elk-layout']
   main
-  > :is(header, .controls, #metrics, #support-note),
+  > :is(header, .controls, #metrics, #support-note) {
+  background: none;
+  border-color: var(--product-line);
+}
+[data-example-id='vanilla-elk-layout'] main > .notice {
+  padding-inline: 24px;
+}
+
 [data-example-id='performance-medium-graph'] :is(.toolbar, #lifecycle-status) {
   background: var(--product-surface);
   border-color: var(--product-line);

@@ -35,6 +35,11 @@
   }
 }
 
+/* The announcement for screen readers must not add height below the footer. */
+body > [role='status'] {
+  top: 0;
+}
+
 /* Index: the newest post on the stage, the others below it. */
 .blog-heading,
 .blog-lead {
@@ -545,6 +550,32 @@
   .blog-entry,
   .blog-entry:is(:nth-child(2), :nth-child(3)) {
     grid-column: 1 / -1;
+  }
+  /* After three large stories, the older ones become a list. */
+  .blog-entry:nth-child(n + 4) {
+    display: grid;
+    grid-template-columns: 116px minmax(0, 1fr);
+    gap: 16px;
+    align-items: start;
+    padding-top: 20px;
+    border-top: 1px solid var(--product-line);
+  }
+  .blog-entry:nth-child(n + 4) .blog-cover {
+    border-radius: 10px;
+  }
+  .blog-entry:nth-child(n + 4) h2 {
+    margin: 0 0 6px;
+    font-size: 20px;
+  }
+  .blog-entry:nth-child(n + 4) time,
+  .blog-entry:nth-child(n + 4) .blog-summary > p:not(.post-meta) {
+    display: none;
+  }
+  .blog-list {
+    row-gap: 32px;
+  }
+  .blog-entry:nth-child(n + 5) {
+    margin-top: -12px;
   }
   .post-body {
     font-size: 18px;

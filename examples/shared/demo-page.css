@@ -196,6 +196,11 @@
 .example-menu-toggle {
   display: none;
 }
+/* A demo may mark its own expandable buttons with a sign. */
+.example-bar .example-menu-toggle::before,
+.example-bar .example-menu-toggle::after {
+  content: none !important;
+}
 
 .example-task {
   padding: 12px var(--frame-gutter) 0;
@@ -233,6 +238,12 @@ body[data-example-id] main.demo > h1 + p {
 .example-task h1 {
   margin: 6px 0;
   font-size: clamp(27px, 2.6vw, 38px);
+}
+@media (max-width: 900px) {
+  .example-context-body {
+    right: 0;
+    left: auto;
+  }
 }
 @media (max-width: 720px) {
   .example-bar {

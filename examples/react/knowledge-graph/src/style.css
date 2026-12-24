@@ -584,7 +584,7 @@ body[data-example-id] .app {
 
   main {
     order: 1;
-    height: 68dvh;
+    height: clamp(420px, 62dvh, 560px);
   }
 
   .toolbar {

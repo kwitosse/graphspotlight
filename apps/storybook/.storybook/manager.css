@@ -4,7 +4,7 @@
   height: auto;
 }
 
-.sidebar-container .sidebar-subheading {
+.sidebar-container .sidebar-subheading > button {
   color: var(--product-muted);
   letter-spacing: normal;
   font-family: var(--product-font);

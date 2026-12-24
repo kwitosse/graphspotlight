@@ -84,13 +84,20 @@ export function Chrome({
       aria-label="Primary"
       data-menu={menuOpen ? 'open' : 'closed'}
     >
-      <img
+      {/* brand/mark.svg in the text color, for light and dark pages. */}
+      <svg
         className="catalog-mark"
-        src="./brand/mark.svg"
-        alt=""
-        width="24"
-        height="24"
-      />
+        aria-hidden="true"
+        width="26"
+        height="26"
+        viewBox="0 0 64 64"
+      >
+        <path
+          fill="currentColor"
+          d="M16 16C28 16 29 4 45 4H62L56 15H47C37 15 36 23 26 23A17 17 0 0 0 16 16ZM28 27H61L55 37H28A17 17 0 0 0 28 27ZM16 48C28 48 29 60 45 60H56L62 49H47C37 49 36 41 26 41A17 17 0 0 1 16 48Z"
+        />
+        <circle cx="12" cy="32" r="11" fill="var(--product-accent)" />
+      </svg>
       <button
         ref={toggle}
         className="catalog-menu"

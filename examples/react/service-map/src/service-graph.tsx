@@ -113,8 +113,8 @@ const wide = createMeasures(
 // On a phone the whole map is drawn at about 40 percent. Narrower cards with
 // larger text and shorter gaps keep the names readable.
 const compact = createMeasures(
-  { width: 158, height: 74, gap: 34, turn: 12, lane: 7 },
-  22,
+  { width: 172, height: 74, gap: 34, turn: 12, lane: 7 },
+  30,
   8
 )
 const narrowScreen = '(max-width: 600px)'
@@ -625,7 +625,7 @@ export function ServiceGraph(props: Props) {
               </label>
             ) : (
               <p className="hint">
-                Right-click or long-press a service or connection for more.
+                Right-click or long-press the map for more.
               </p>
             )}
             {focusId !== null && (
@@ -764,12 +764,12 @@ function createCardVisual(
         context.restore()
       }
 
-      const textLeft = left + (small ? 16 : 58)
-      const room = width / 2 - textLeft - 6
+      const textLeft = left + (small ? 14 : 58)
+      const room = width / 2 - textLeft - 5
       context.textAlign = 'left'
       context.textBaseline = 'middle'
       context.fillStyle = colors.text
-      context.font = `600 ${small ? 22 : 17}px ${font}`
+      context.font = `600 ${small ? 20.5 : 17}px ${font}`
       context.fillText(
         shorten(context, data.peer.name, room),
         textLeft,

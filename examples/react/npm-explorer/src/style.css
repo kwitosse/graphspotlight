@@ -1,6 +1,6 @@
 /* Layout of the explorer. Colors, type and controls are in shared/example-app.css. */
 :root {
-  --stage: light-dark(#fafbfe, #0d1426);
+  --canvas: light-dark(#fafbfe, #0d1426);
 }
 /* The site frame starts at the same edge as the app. */
 body[data-example-id] .example-introduction {
@@ -214,7 +214,7 @@ body[data-example-id] .chapter-footer {
   min-width: 0;
   min-height: 0;
   overflow: hidden;
-  background: var(--stage);
+  background: var(--canvas);
 }
 .graph-host,
 .graph {
@@ -234,7 +234,7 @@ body[data-example-id] .chapter-footer {
   display: flex;
   gap: 2px;
   border-radius: var(--radius);
-  background: var(--stage);
+  background: var(--canvas);
 }
 .tools .button {
   width: 40px;

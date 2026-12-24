@@ -46,10 +46,13 @@ for (const example of manifest.examples) {
         sourceHref = `/source/revisions/${revision}/${example.sourcePath}.html`
       }
       await expect(
-        intro.getByRole('link', { name: 'View source' })
+        intro.getByRole('link', { name: 'View source', includeHidden: true })
       ).toHaveAttribute('href', sourceHref)
       await expect(
-        intro.getByRole('link', { name: 'Read the guide' })
+        intro.getByRole('link', {
+          name: 'Read the guide',
+          includeHidden: true
+        })
       ).toHaveAttribute('href', example.guidePath ?? '/docs/examples/')
       const canvas = page
         .locator('canvas[data-graphora-renderer="canvas-2d"]')
@@ -59,22 +62,37 @@ for (const example of manifest.examples) {
       for (const width of [390, 320, 768, 1440, 390]) {
         await page.setViewportSize({ width, height: 844 })
         if (width <= 390) {
+          // Closed, the menu is one row. Open, it lies over the demo, so the
+          // graph keeps its place and size.
+          const menu = intro.getByRole('button', { name: 'Menu' })
           const navigation = intro.getByRole('navigation')
-          await expect(navigation.getByRole('link')).toHaveCount(4)
-          await expect
-            .poll(() =>
-              navigation
-                .getByRole('link')
-                .evaluateAll(
-                  (links) =>
-                    new Set(
-                      links.map((link) =>
-                        Math.round(link.getBoundingClientRect().top)
-                      )
-                    ).size
-                )
-            )
-            .toBe(1)
+          await expect(navigation).toBeHidden()
+          expect(
+            (await intro.locator('.example-bar').boundingBox())!.height
+          ).toBeLessThanOrEqual(60)
+          await menu.click()
+          const links = navigation.getByRole('link')
+          await expect(links).toHaveCount(4)
+          for (const link of await links.all()) {
+            const box = (await link.boundingBox())!
+            expect(box.height).toBeGreaterThanOrEqual(44)
+            expect(box.x).toBeGreaterThanOrEqual(0)
+            expect(box.x + box.width).toBeLessThanOrEqual(width)
+          }
+          // Compare both states in one frame, since some demos keep loading.
+          const [open, closed] = await canvas.evaluate((element) => {
+            const bar = document.querySelector<HTMLElement>('.example-bar')!
+            const measure = () => element.getBoundingClientRect().toJSON()
+            const open = measure()
+            bar.dataset.menu = 'closed'
+            const closed = measure()
+            bar.dataset.menu = 'open'
+            return [open, closed]
+          })
+          expect(open).toEqual(closed)
+          await page.keyboard.press('Escape')
+          await expect(navigation).toBeHidden()
+          await expect(menu).toBeFocused()
         }
         await expect
           .poll(
