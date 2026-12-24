@@ -28,7 +28,7 @@ hierarchical, tree, radial, grid and constrained DAG layouts, incremental and
 local insertion for new data, and a smaller analytics set (traversal, shortest
 and weighted paths, components, degree, PageRank, communities). GraphSpotlight's
 library code is MIT. The SDK is available on npm as
-`0.1.0-alpha.2`. Test upgrades in your application.
+`0.1.0-alpha.3`. Test upgrades in your application.
 
 ## Choose Cytoscape.js when
 

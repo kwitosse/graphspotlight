@@ -95,7 +95,7 @@ test.describe('complete site navigation', () => {
         await expect(page).toHaveURL('/docs/compare/' + slug + '.html')
         await expect(page.locator('h1')).toContainText(name)
         await expect(page.locator('main')).toContainText(
-          'GraphSpotlight 0.1.0-alpha.2 is available from npm.'
+          'GraphSpotlight 0.1.0-alpha.3 is available from npm.'
         )
         await page.goBack()
       }
@@ -103,7 +103,7 @@ test.describe('complete site navigation', () => {
     await page.goto('/')
     await page.getByRole('link', { name: 'Get started', exact: true }).click()
     await expect(page.locator('main')).toContainText(
-      'All 23 SDK packages are available on npm as 0.1.0-alpha.2.'
+      'All 23 SDK packages are available on npm as 0.1.0-alpha.3.'
     )
     await page.goto('/')
     await page.getByRole('link', { name: 'Install the npm alpha' }).click()

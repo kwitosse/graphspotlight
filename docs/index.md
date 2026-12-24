@@ -38,7 +38,7 @@ features:
 
 [Install the npm alpha](/getting-started/isolated-consumers.html#run-the-starter-in-a-new-project)
 to run a starter in a new project. All 23 SDK packages are available at
-`0.1.0-alpha.2`. [Project status](/project-status.html) lists the
+`0.1.0-alpha.3`. [Project status](/project-status.html) lists the
 supported workflows and current limits.
 
 ## Find a topic

@@ -151,8 +151,8 @@ class SiteSeoTests(unittest.TestCase):
         seo.verify_policy(launch, "launch")
         self.assertEqual(launch["_headers"], seo.launch_controls()["_headers"])
         self.assertEqual(launch["sitemap.xml"], seo.launch_controls()["sitemap.xml"])
-        self.assertIn(b"Install GraphSpotlight 0.1.0-alpha.2", launch[onboarding])
-        self.assertIn(b"All 23 SDK packages are available at 0.1.0-alpha.2", launch[compact.STATUS])
+        self.assertIn(b"Install GraphSpotlight 0.1.0-alpha.3", launch[onboarding])
+        self.assertIn(b"All 23 SDK packages are available at 0.1.0-alpha.3", launch[compact.STATUS])
         self.assertIn(seo.ROBOTS, files[onboarding])
 
     def test_launch_fails_closed_for_unreviewed_mode_and_tampered_controls(self):
