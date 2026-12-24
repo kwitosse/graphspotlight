@@ -35,7 +35,8 @@ import {
  * straight-alpha color as four normalized 16-bit integers.
  */
 export const EDGE_INSTANCE_BYTES = 32
-const FLOATS = EDGE_INSTANCE_BYTES / 4
+export const EDGE_INSTANCE_FLOATS = EDGE_INSTANCE_BYTES / 4
+const FLOATS = EDGE_INSTANCE_FLOATS
 const SHORTS = EDGE_INSTANCE_BYTES / 2
 
 /**
@@ -76,12 +77,25 @@ function originCovers(origin: WorldPoint, viewport: ViewportState): boolean {
 export type InstanceRange = readonly [from: number, to: number]
 
 export interface WorldSceneUpdate {
+  /** Only if it was asked for and is worth using. */
+  readonly changes?: SceneChanges
   readonly nodes: readonly InstanceRange[]
   readonly edges: readonly InstanceRange[]
 }
 
+/** What changed items looked like before an update, by their place. */
+export interface SceneChanges {
+  /** False if too much changed to record it. */
+  complete: boolean
+  readonly nodes: Map<number, Float32Array>
+  readonly edges: Map<number, Float32Array>
+}
+
 const NO_UPDATE: WorldSceneUpdate = Object.freeze({ nodes: [], edges: [] })
 const NO_PLACES: ReadonlySet<number> = new Set()
+const NOT_MOVED: ReadonlyMap<number, InstanceRange> = new Map()
+/** With more changed items than this, a complete paint is simpler. */
+const MAX_TRACKED = 2_000
 
 class InstanceWriter {
   private floats: Float32Array
@@ -151,6 +165,11 @@ class InstanceWriter {
     )
   }
 
+  /** Colors are packed into the last two of FLOATS. */
+  view(): Float32Array {
+    return this.floats
+  }
+
   bytes(): Uint8Array {
     return new Uint8Array(
       this.floats.buffer,
@@ -204,6 +223,9 @@ export class WorldScene {
   private raisedNodes: readonly number[] = []
   private raisedEdges: readonly number[] = []
   private activeZoomDependent = false
+  /** Where items are that moved out of their place. */
+  private movedNodes: ReadonlyMap<number, InstanceRange> = NOT_MOVED
+  private movedEdges: ReadonlyMap<number, InstanceRange> = NOT_MOVED
   private currentNodes: RenderSnapshot['nodes']
   private currentEdges: RenderSnapshot['edges']
   private readonly writeEdge: ReturnType<typeof createEdgeWriter>
@@ -274,6 +296,56 @@ export class WorldScene {
     return this.writer.bytes()
   }
 
+  /** The instances of one item. */
+  look(kind: 'nodes' | 'edges', place: number): Float32Array {
+    const [from, to] = this.rangeOf(kind, place)
+    return kind === 'nodes'
+      ? this.nodes.slice(from * NODE_INSTANCE_FLOATS, to * NODE_INSTANCE_FLOATS)
+      : this.writer.view().slice(from * FLOATS, to * FLOATS)
+  }
+
+  inPaintOrder(kind: 'nodes' | 'edges', places: Iterable<number>): number[] {
+    const raised = kind === 'nodes' ? this.raisedNodes : this.raisedEdges
+    const last = new Set(raised)
+    const all = new Set(places)
+    return [
+      ...[...all].filter((place) => !last.has(place)).sort((a, b) => a - b),
+      ...raised.filter((place) => all.has(place))
+    ]
+  }
+
+  /** The instances of all other items, in paint order. */
+  runsWithout(
+    kind: 'nodes' | 'edges',
+    places: Iterable<number>
+  ): InstanceRange[] {
+    const gaps = Array.from(places, (place) => this.rangeOf(kind, place)).sort(
+      (a, b) => a[0] - b[0]
+    )
+    const result: InstanceRange[] = []
+    for (const [from, to] of kind === 'nodes' ? this.nodeRuns : this.edgeRuns) {
+      let done = from
+      for (const [start, end] of gaps) {
+        if (end <= done || start >= to) continue
+        if (start > done) result.push([done, start])
+        done = end
+      }
+      if (done < to) result.push([done, to])
+    }
+    return result
+  }
+
+  private rangeOf(kind: 'nodes' | 'edges', place: number): InstanceRange {
+    const nodes = kind === 'nodes'
+    const starts = nodes ? this.nodeStarts : this.edgeStarts
+    return (
+      (nodes ? this.movedNodes : this.movedEdges).get(place) ?? [
+        starts[place],
+        starts[place + 1]
+      ]
+    )
+  }
+
   /** Whether this scene can be updated to the snapshot. */
   accepts(snapshot: RenderSnapshot): boolean {
     return (
@@ -285,8 +357,11 @@ export class WorldScene {
     )
   }
 
-  /** Rewrites what changed. Returns null if the scene must be built again. */
-  update(snapshot: RenderSnapshot): WorldSceneUpdate | null {
+  /**
+   * Rewrites what changed. Returns null if the scene must be built again. With
+   * `track` it also tells what the changed items looked like before.
+   */
+  update(snapshot: RenderSnapshot, track = false): WorldSceneUpdate | null {
     const zoomed = this.zoom !== snapshot.viewport.zoom
     const changed =
       this.currentNodes !== snapshot.nodes ||
@@ -295,17 +370,28 @@ export class WorldScene {
     const reshaped = zoomed && this.zoomPlaces.length > 0
     if (!changed && !reshaped && !(zoomed && this.activeZoomDependent))
       return NO_UPDATE
-    const nodes = changed ? this.updateNodes(snapshot) : []
+    const changes: SceneChanges | undefined =
+      track && !zoomed
+        ? { complete: true, nodes: new Map(), edges: new Map() }
+        : undefined
+    const nodes = changed ? this.updateNodes(snapshot, changes) : []
     if (nodes === null) return null
     if (reshaped) this.reshapeEdges(snapshot)
-    const edges = this.updateEdges(snapshot)
+    const edges = this.updateEdges(snapshot, changes)
     if (edges === null) return null
     this.currentNodes = snapshot.nodes
     this.currentEdges = snapshot.edges
-    return { nodes, edges: reshaped ? [[0, this.writer.count]] : edges }
+    return {
+      nodes,
+      edges: reshaped ? [[0, this.writer.count]] : edges,
+      ...(changes?.complete && { changes })
+    }
   }
 
-  private updateNodes(snapshot: RenderSnapshot): InstanceRange[] | null {
+  private updateNodes(
+    snapshot: RenderSnapshot,
+    changes: SceneChanges | undefined
+  ): InstanceRange[] | null {
     const { base, changed, raised } = recordChanges(snapshot.nodes)
     const places = new Set([
       ...this.dirtyNodes,
@@ -315,6 +401,15 @@ export class WorldScene {
     ])
     const hidden = new Set(raised)
     const { nodeStarts } = this
+    const painted = () =>
+      copyPainted(
+        places,
+        nodeStarts,
+        this.movedNodes,
+        this.nodes,
+        NODE_INSTANCE_FLOATS
+      )
+    const before = changes && painted()
     const tail = nodeStarts[base.length]
     const nodeAt = (place: number) => changed.get(place) ?? base[place]
     const written: InstanceRange[] = []
@@ -361,10 +456,15 @@ export class WorldScene {
     // Moved items stay in the runs only while they are written again.
     this.dirtyNodes = new Set([...changed.keys(), ...moved])
     this.raisedNodes = raised
+    this.movedNodes = rangesByPlace(gaps)
+    if (changes) addChanges(changes, 'nodes', before, painted())
     return [...mergeRanges(written), [tail, this.nodeCount]]
   }
 
-  private updateEdges(snapshot: RenderSnapshot): InstanceRange[] | null {
+  private updateEdges(
+    snapshot: RenderSnapshot,
+    changes: SceneChanges | undefined
+  ): InstanceRange[] | null {
     const nodes = recordChanges(snapshot.nodes)
     const edges = recordChanges(snapshot.edges)
     const { changed, raised } = edges
@@ -394,12 +494,16 @@ export class WorldScene {
       this.writeEdge(scratch, edge, shape, snapshot.viewport)
       return true
     }
-    for (const place of new Set([
+    const places = new Set([
       ...this.dirtyEdges,
       ...this.raisedEdges,
       ...dirty,
       ...raised
-    ])) {
+    ])
+    const painted = () =>
+      copyPainted(places, edgeStarts, this.movedEdges, writer.view(), FLOATS)
+    const before = changes && painted()
+    for (const place of places) {
       const from = edgeStarts[place],
         to = edgeStarts[place + 1]
       let count = 0
@@ -424,14 +528,19 @@ export class WorldScene {
         writer.copy(scratch, 0, scratch.count)
         return { place, from, to: writer.count }
       })
+    const raisedGaps: PaintGap[] = []
     for (const place of raised) {
       if (!prepare(place)) return null
+      const from = writer.count
       writer.copy(scratch, 0, scratch.count)
+      raisedGaps.push({ place, from, to: writer.count })
     }
     this.dirtyEdges = new Set([...dirty, ...moved])
     this.raisedEdges = raised
     this.activeZoomDependent = zoomDependent
     this.edgeRuns = paintRuns(edgeStarts, gaps, writer.count)
+    this.movedEdges = rangesByPlace([...gaps, ...raisedGaps])
+    if (changes) addChanges(changes, 'edges', before, painted())
     return [...mergeRanges(written), [tail, writer.count]]
   }
 
@@ -486,6 +595,54 @@ interface PaintGap {
   readonly to: number
 }
 
+function rangesByPlace(
+  gaps: readonly PaintGap[]
+): ReadonlyMap<number, InstanceRange> {
+  return new Map(gaps.map(({ place, from, to }) => [place, [from, to]]))
+}
+
+function copyPainted(
+  places: ReadonlySet<number>,
+  starts: Uint32Array,
+  moved: ReadonlyMap<number, InstanceRange>,
+  data: Float32Array,
+  floats: number
+): ReadonlyMap<number, Float32Array> | undefined {
+  if (places.size > MAX_TRACKED) return undefined
+  const result = new Map<number, Float32Array>()
+  for (const place of places) {
+    const [from, to] = moved.get(place) ?? [starts[place], starts[place + 1]]
+    result.set(place, data.slice(from * floats, to * floats))
+  }
+  return result
+}
+
+function addChanges(
+  changes: SceneChanges,
+  kind: 'nodes' | 'edges',
+  before: ReadonlyMap<number, Float32Array> | undefined,
+  after: ReadonlyMap<number, Float32Array> | undefined
+): void {
+  if (!before || !after) {
+    changes.complete = false
+    return
+  }
+  for (const [place, look] of after) {
+    const old = before.get(place)!
+    if (!sameBits(old, look)) changes[kind].set(place, old)
+  }
+}
+
+/** Compares bits, because packed colors can look like NaN. */
+export function sameBits(a: Float32Array, b: Float32Array): boolean {
+  if (a.length !== b.length) return false
+  const left = new Uint32Array(a.buffer, a.byteOffset, a.length),
+    right = new Uint32Array(b.buffer, b.byteOffset, b.length)
+  for (let index = 0; index < left.length; index++)
+    if (left[index] !== right[index]) return false
+  return true
+}
+
 /** The base with the moved items at their places, then the raised items. */
 function paintRuns(
   starts: Uint32Array,
@@ -514,7 +671,7 @@ function paintRuns(
 // More uploads than this cost more than one large one.
 const MAX_RANGES = 64
 
-function mergeRanges(ranges: InstanceRange[]): InstanceRange[] {
+export function mergeRanges(ranges: InstanceRange[]): InstanceRange[] {
   if (ranges.length < 2) return ranges
   ranges.sort((a, b) => a[0] - b[0])
   if (ranges.length > MAX_RANGES)

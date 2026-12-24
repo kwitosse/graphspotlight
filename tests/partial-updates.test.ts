@@ -20,6 +20,7 @@ import {
   EDGE_INSTANCE_BYTES,
   WorldScene
 } from '../packages/renderer-webgl/src/world-scene.js'
+import { ActiveItems } from '../packages/renderer-webgl/src/active-items.js'
 
 function randomizer(seed: number) {
   let state = seed
@@ -268,6 +269,67 @@ describe('updates of a few items', () => {
       expect(kept).toBeGreaterThan(10)
       expect(reused).toBeGreaterThan(10)
       if (!raise) expect(glowing).toBeGreaterThan(5)
+      engine.destroy()
+    }
+  )
+
+  it.each(cases)(
+    'know which items an earlier image does not show ($bent, $raise)',
+    ({ bent, raise, seed }) => {
+      const random = randomizer(seed + 20)
+      const graph = randomGraph(random, 80, bent)
+      const { engine, frame } = createRecorder(graph, raise)
+      const colors = createColorResolver(undefined)
+      const active = new ActiveItems()
+      const looks = (scene: WorldScene, updated: RenderSnapshot) =>
+        (['nodes', 'edges'] as const).map((kind) =>
+          updated[kind].map((_, place) => [
+            ...new Uint32Array(scene.look(kind, place).buffer)
+          ])
+        )
+      let scene: WorldScene | undefined
+      let image: number[][][] = []
+      let compared = 0
+      for (let step = 0; step < 60; step++) {
+        randomStep(random, engine, graph)
+        const updated = frame()
+        const changes = scene?.accepts(updated)
+          ? scene.update(updated, true)?.changes
+          : undefined
+        if (!scene || !changes) {
+          scene = new WorldScene(updated, colors)
+          scene.update(updated)
+          active.clear()
+          image = looks(scene, updated)
+          continue
+        }
+        active.add(changes)
+        const now = looks(scene, updated)
+        const different = now.map((all, kind) =>
+          all.flatMap((look, place) =>
+            JSON.stringify(look) === JSON.stringify(image[kind][place])
+              ? []
+              : [place]
+          )
+        )
+        const { nodes, edges } = active.instances(scene)!
+        const length = (kind: number) =>
+          different[kind].reduce((sum, p) => sum + now[kind][p].length, 0)
+        expect(nodes.length).toBe(length(0))
+        expect(edges.length).toBe(length(1))
+        expect(active.count).toBe(different.flat().length)
+        // Everything else is what an image without these items shows.
+        const count = (runs: readonly (readonly [number, number])[]) =>
+          runs.reduce((sum, [from, to]) => sum + to - from, 0)
+        expect(count(scene.runsWithout('nodes', different[0]))).toBe(
+          count(scene.nodeRuns) - nodes.length / NODE_INSTANCE_FLOATS
+        )
+        expect(count(scene.runsWithout('edges', different[1]))).toBe(
+          count(scene.edgeRuns) - edges.length / (EDGE_INSTANCE_BYTES / 4)
+        )
+        if (different.flat().length > 0) compared++
+      }
+      expect(compared).toBeGreaterThan(10)
       engine.destroy()
     }
   )
