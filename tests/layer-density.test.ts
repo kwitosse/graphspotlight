@@ -96,6 +96,27 @@ describe('@graphspotlight/layer-density', () => {
     renderer.destroy()
   })
 
+  it('turns off when its layer is disabled', () => {
+    const renderer = new CanvasGraphRenderer({ pixelRatio: () => 1 })
+    const active: boolean[] = []
+    const overview = createDensityOverview({
+      minNodes: 1,
+      maxZoom: 1,
+      onChange: (state) => active.push(state.active)
+    })
+    const handle = renderer.addLayer(overview.layer)
+    renderer.mount(host())
+    renderer.resize({ width: 400, height: 300 })
+    renderer.render(snapshotOf(cluster, 0.5))
+    expect(overview.getState().active).toBe(true)
+
+    handle.disable()
+    expect(overview.getState().active).toBe(false)
+    expect(overview.cellAt({ x: 201, y: 151 })).toBeNull()
+    expect(active).toEqual([true, false])
+    renderer.destroy()
+  })
+
   it('exports its package name', () => {
     expect(layerDensityPackageName).toBe('@graphspotlight/layer-density')
   })

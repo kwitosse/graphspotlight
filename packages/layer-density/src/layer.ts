@@ -116,6 +116,10 @@ export function createDensityOverview<NodeData = unknown, EdgeData = unknown>(
       coordinates: 'screen',
       mount(layer) {
         mounted = layer.invalidate
+        return () => {
+          mounted = null
+          publish(inactive())
+        }
       },
       draw(context, layer) {
         // An export has its own camera. The state belongs to the screen.
