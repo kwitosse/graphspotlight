@@ -131,6 +131,20 @@ test('a shared link opens the same package and selection', async ({
   )
 })
 
+test('keeps the suggestions open until a slow click ends', async ({ page }) => {
+  await fakeNpm(page)
+  await page.goto(path)
+  const field = page.getByRole('combobox', { name: 'Package name' })
+  await field.click()
+  const option = page.getByRole('option', { name: /^express/ })
+  await option.hover()
+  await page.mouse.down()
+  await expect(field).toBeFocused()
+  await expect(option).toBeVisible()
+  await page.mouse.up()
+  await expect(field).toHaveValue('express')
+})
+
 test('fits a phone and works by touch', async ({ browser }) => {
   const context = await browser.newContext({
     viewport: { width: 390, height: 844 },
