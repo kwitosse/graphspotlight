@@ -256,6 +256,61 @@ test.describe('optional WebGL renderer', () => {
     }
   })
 
+  test('paints what a rebuild paints after hovering, selecting and dragging', async ({
+    page
+  }) => {
+    const results = await page.evaluate(async () => {
+      const { engine } = window.__graphoraRendererComparison!
+      const surface = Array.from(
+        document.querySelectorAll<HTMLCanvasElement>('#graph canvas')
+      ).find((canvas) => canvas.getContext('webgl2') !== null)!
+      const pixels = () => {
+        const copy = new OffscreenCanvas(surface.width, surface.height)
+        const context = copy.getContext('2d')!
+        context.drawImage(surface, 0, 0)
+        return context.getImageData(0, 0, copy.width, copy.height).data
+      }
+      const count = (a: Uint8ClampedArray, b: Uint8ClampedArray) => {
+        let differing = 0
+        for (let index = 0; index < a.length; index++)
+          if (Math.abs(a[index] - b[index]) > 32) differing++
+        return differing
+      }
+      const { nodes, edges } = engine.viewSnapshot()
+      const steps: (() => void)[] = [
+        () => engine.setInteractionState({ hoveredNodeId: nodes[3].id }),
+        () => engine.setInteractionState({ hoveredEdgeId: edges[5].id }),
+        () => engine.setInteractionState({ selectedNodeIds: [nodes[8].id] }),
+        () =>
+          engine.updateNodePosition(nodes[8].id, {
+            x: (nodes[8].position?.x ?? 0) + 60,
+            y: (nodes[8].position?.y ?? 0) + 40
+          }),
+        () => engine.setInteractionState({ selectedNodeIds: [] })
+      ]
+      const found: { changed: number; differing: number }[] = []
+      engine.render()
+      let before = pixels()
+      for (const step of steps) {
+        step()
+        await new Promise((resolve) => requestAnimationFrame(resolve))
+        const updated = pixels()
+        // An explicit render resolves every record again and uploads it.
+        engine.render()
+        found.push({
+          changed: count(before, updated),
+          differing: count(updated, pixels())
+        })
+        before = updated
+      }
+      return found
+    })
+    for (const { changed, differing } of results) {
+      expect(changed).toBeGreaterThan(20)
+      expect(differing).toBe(0)
+    }
+  })
+
   test('releases its WebGL contexts on unmount and destroy', async ({
     page
   }) => {

@@ -78,6 +78,7 @@
   "ranking": "explore",
   "reconciliation": "data",
   "rectangle-resize": "edit",
+  "render-record-changes": "visuals",
   "renderer-frame": "visuals",
   "renderer-styles": "visuals",
   "renderer-webgl": "scale",
