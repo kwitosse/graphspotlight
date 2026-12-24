@@ -96,6 +96,7 @@ In Angular, import `GraphControlsComponent`, `GraphMinimapComponent` and
   `collapseControls` set to `false` removes the buttons.
 - `fitToViewOnLayout` changes how the graph is framed after a layout. With
   `{ extent: 'rendered', padding: 24 }`, labels and whole nodes fit into the view.
+  It also applies to a graph with its own positions. `false` leaves the camera alone.
 - `getGraphEngine()` in Svelte and `injectGraphEngine()` in Angular give your own
   components inside the graph its engine. It is null until the graph is ready.
 - To place the controls or the minimap somewhere else, pass them the engine from

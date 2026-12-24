@@ -529,7 +529,8 @@ const itemList = {
 />
 ```
 
-With an engine, pass `visuals` to `new CanvasGraphRenderer({ visuals })`. For
+With an engine, pass `visuals` to `new CanvasGraphRenderer({ visuals })`. `Graph` in
+Vue has no `visuals` prop. Create that renderer in its `rendererFactory`. For
 cards made of HTML, with links or inputs inside, see
 [measured HTML nodes](../concepts/measured-html-nodes.md).
 
