@@ -1052,3 +1052,27 @@ it('keeps the clips of differently sized exports apart on one page', () => {
   expect(ids[0]).not.toBe(ids[1])
   renderer.destroy()
 })
+
+it.each([undefined, 'rtl'] as const)(
+  'orders mixed-direction labels like Canvas with direction %s',
+  (direction) => {
+    const { renderer } = mounted()
+    const snapshot = fixture()
+    const label = snapshot.labels[0]!
+    renderer.render({
+      ...snapshot,
+      labels: [
+        {
+          ...label,
+          text: 'שלום (abc) 12!',
+          style: { ...label.style, ...(direction ? { direction } : {}) }
+        }
+      ]
+    })
+    const { svg } = renderer.exportSvg()
+    // `plaintext` would take the base direction from the first letter instead.
+    expect(svg).toContain(` direction="${direction ?? 'ltr'}"`)
+    expect(svg).not.toContain('unicode-bidi')
+    renderer.destroy()
+  }
+)

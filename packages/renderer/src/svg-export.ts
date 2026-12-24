@@ -498,7 +498,7 @@ export function paintSvgSnapshot<N, E>(input: {
     const x = num(label.screenPoint.x / scale)
     const transform = scale === 1 ? '' : ` transform="scale(${num(scale)})"`
     writer.append(
-      `<text${transform} x="${x}" xml:space="preserve" text-anchor="middle" direction="${layout.direction}" unicode-bidi="plaintext" font-family="${escapeSvg(style.fontFamily)}" font-size="${num(fontSize)}" font-weight="${escapeSvg(String(style.fontWeight))}" fill="${svgPaint(style.fill)}" stroke="${svgPaint(style.backgroundFill ?? snapshot.theme.backgroundColor)}" stroke-width="${num((label.haloWidth ?? resolveLabelHaloWidth(label)) / scale)}" stroke-linejoin="round" paint-order="stroke fill">`
+      `<text${transform} x="${x}" xml:space="preserve" text-anchor="middle" direction="${layout.direction}" font-family="${escapeSvg(style.fontFamily)}" font-size="${num(fontSize)}" font-weight="${escapeSvg(String(style.fontWeight))}" fill="${svgPaint(style.fill)}" stroke="${svgPaint(style.backgroundFill ?? snapshot.theme.backgroundColor)}" stroke-width="${num((label.haloWidth ?? resolveLabelHaloWidth(label)) / scale)}" stroke-linejoin="round" paint-order="stroke fill">`
     )
     for (const line of layout.lines)
       writer.append(

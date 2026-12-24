@@ -358,7 +358,7 @@ export class SvgWriter {
         if (p.direction !== undefined) {
           if (p.direction !== 'ltr' && p.direction !== 'rtl')
             throw new TypeError('Invalid SVG text direction.')
-          attributes += ` direction="${p.direction}" unicode-bidi="plaintext"`
+          attributes += ` direction="${p.direction}"`
         }
         if (p.fontFamily !== undefined) {
           if (typeof p.fontFamily !== 'string' || p.fontFamily.length > 512)

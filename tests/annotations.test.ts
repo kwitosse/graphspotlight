@@ -216,9 +216,7 @@ describe('annotation anchors and layer ownership', () => {
       ).toThrow()
     const valid = new SvgWriter(100, 10000, 10000)
     valid.primitives([{ ...primitive, textAnchor: 'middle', direction: 'rtl' }])
-    expect(valid.toString()).toContain(
-      'text-anchor="middle" direction="rtl" unicode-bidi="plaintext"'
-    )
+    expect(valid.toString()).toContain('text-anchor="middle" direction="rtl"')
   })
   it('closes every mounted subscription across repeated remounts', () => {
     const { engine, frame, context } = harness(),
