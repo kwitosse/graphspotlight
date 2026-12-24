@@ -17,8 +17,8 @@ export interface FolderScene {
   bubbles: readonly Bubble[]
   colors: Palette
   dimmed: boolean
-  /** The label of the selected file, which needs its room. */
-  name: { text: string; x: number; y: number; r: number } | null
+  /** The labels of changed files, which need their room. */
+  names: readonly { text: string; x: number; y: number; r: number }[]
 }
 
 /** The round areas behind the files. */
@@ -121,8 +121,7 @@ export function createFolderNames(scene: FolderScene): CanvasGraphLayer {
       const taken: [number, number, number, number][] = []
       context.textAlign = 'center'
       context.textBaseline = 'middle'
-      if (scene.name) {
-        const { text, x, y, r } = scene.name
+      for (const { text, x, y, r } of scene.names) {
         context.font = '700 14px system-ui, sans-serif'
         const half = context.measureText(text).width / 2 + 6
         const at = worldToScreen({ x, y: y + r })

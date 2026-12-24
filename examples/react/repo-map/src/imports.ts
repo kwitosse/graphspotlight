@@ -5,6 +5,10 @@ type Texts = ReadonlyMap<string, string>
 interface Found {
   target: string
   typeOnly?: boolean
+  /** The names that are used. Missing when it may be everything. */
+  names?: string[]
+  /** Names that others can import from here, with their name in `target`. */
+  passesOn?: Map<string, string> | 'all'
 }
 type Reader = (path: string, text: string) => Found[]
 
@@ -12,21 +16,157 @@ type Reader = (path: string, text: string) => Found[]
  * Finds which file imports which. It reads the text instead of running a
  * compiler, so an import that is put together while the code runs is missed.
  */
-export function findImports(files: Texts, settings: Texts): Import[] {
+export function findImports(
+  files: Texts,
+  settings: Texts,
+  { throughIndex = false }: ImportOptions = {}
+): Import[] {
   const readers = createReaders(files, settings)
+  const all = new Map<string, Found[]>()
+  for (const [source, text] of files)
+    all.set(
+      source,
+      (readers[extensionOf(source)]?.(source, text) ?? []).filter(
+        ({ target }) => target !== source && files.has(target)
+      )
+    )
+  const origins = throughIndex ? createOrigins(files, all) : null
   const imports: Import[] = []
-  for (const [source, text] of files) {
-    const reader = readers[extensionOf(source)]
-    if (!reader) continue
-    const found = new Map<string, boolean>()
-    for (const { target, typeOnly = false } of reader(source, text))
-      if (target !== source && files.has(target))
-        // One import that is needed when the code runs is enough.
-        found.set(target, typeOnly && (found.get(target) ?? true))
-    for (const [target, typeOnly] of found)
-      imports.push({ id: `${source}\n${target}`, source, target, typeOnly })
+  for (const [source, items] of all) {
+    const found = new Map<string, { typeOnly: boolean; via: Set<string> }>()
+    const add = (target: string, typeOnly: boolean, via?: string) => {
+      const entry = found.get(target) ?? { typeOnly: true, via: new Set() }
+      // One import that is needed when the code runs is enough.
+      entry.typeOnly &&= typeOnly
+      if (via) entry.via.add(via)
+      found.set(target, entry)
+    }
+    for (const { target, typeOnly = false, names, passesOn } of items) {
+      const homes = passesOn ? null : origins?.(target, names)
+      if (!homes) add(target, typeOnly)
+      else
+        for (const home of homes)
+          if (home !== source)
+            add(home, typeOnly, home === target ? undefined : target)
+    }
+    for (const [target, { typeOnly, via }] of found)
+      imports.push({
+        id: `${source}\n${target}`,
+        source,
+        target,
+        typeOnly,
+        ...(via.size > 0 && { via: [...via] })
+      })
   }
   return imports
+}
+export interface ImportOptions {
+  /**
+   * Many folders have an index file that only passes on what other files
+   * export. This links to those files, so that a change in one of them does
+   * not seem to reach everybody who imports the index.
+   */
+  throughIndex?: boolean
+}
+
+/** Finds the files that names really come from. Null when that is unclear. */
+function createOrigins(files: Texts, all: ReadonlyMap<string, Found[]>) {
+  const passers = new Map<string, Found[]>()
+  for (const [path, items] of all) {
+    const passing = items.filter(({ passesOn }) => passesOn)
+    if (passing.length > 0) passers.set(path, passing)
+  }
+  const own = new Map<string, ReadonlySet<string>>()
+  const defines = (path: string, name: string) => {
+    if (!own.has(path)) own.set(path, exportsOf(path, files.get(path)!))
+    return own.get(path)!.has(name)
+  }
+  const origin = (
+    path: string,
+    name: string,
+    seen: ReadonlySet<string>
+  ): string | null => {
+    if (seen.has(path)) return null
+    const passing = passers.get(path)
+    // What a file writes itself wins over what it passes on.
+    if (defines(path, name)) return path
+    if (!passing) return null
+    const next = new Set([...seen, path])
+    for (const { target, passesOn } of passing) {
+      if (passesOn === 'all') continue
+      const inner = passesOn!.get(name)
+      if (inner === undefined) continue
+      return inner === '*' ? target : (origin(target, inner, next) ?? target)
+    }
+    if (name !== 'default')
+      for (const { target, passesOn } of passing)
+        if (passesOn === 'all') {
+          const home = origin(target, name, next)
+          if (home) return home
+        }
+    return null
+  }
+  return (path: string, names: string[] | undefined): Set<string> | null => {
+    if (!names || names.length === 0 || !passers.has(path)) return null
+    // Without a clear answer the index itself stays the target.
+    return new Set(names.map((name) => origin(path, name, new Set()) ?? path))
+  }
+}
+
+/** Names that a file defines for others. */
+function exportsOf(path: string, text: string): Set<string> {
+  const names = new Set<string>()
+  if (path.endsWith('.py')) {
+    for (const [, name] of text.matchAll(
+      /^(?:async[ \t]+def|def|class)[ \t]+(\w+)/gm
+    ))
+      names.add(name!)
+    for (const [, name] of text.matchAll(/^(\w+)[ \t]*(?::[^=\n]+)?=(?!=)/gm))
+      names.add(name!)
+    return names
+  }
+  const code = withoutComments(text)
+  for (const [, name] of code.matchAll(
+    /\bexport\s+(?:declare\s+)?(?:abstract\s+)?(?:async\s+)?(?:const\s+enum|function\s*\*?|class|const|let|var|type|interface|enum|namespace)\s+([\w$]+)/g
+  ))
+    names.add(name!)
+  if (/\bexport\s+default\b/.test(code) || /\.(vue|svelte|astro)$/.test(path))
+    names.add('default')
+  for (const [, list = ''] of code.matchAll(
+    /\bexport\s+(?:type\s+)?\{([^{}]*)\}(?!\s*from\b)/g
+  ))
+    for (const [, outer] of readNames(list)) names.add(outer)
+  return names
+}
+
+/** `a, type b as c` becomes `[a, a]` and `[b, c]`. */
+function readNames(list: string): [string, string][] {
+  return list.split(',').flatMap((item): [string, string][] => {
+    const match =
+      /^\s*(?:type\s+(?!as\b))?([\w$]+)(?:\s+as\s+([\w$]+))?\s*$/.exec(item)
+    return match ? [[match[1]!, match[2] ?? match[1]!]] : []
+  })
+}
+
+/** What stands between `import` or `export` and `from`. */
+function readClause(statement: string): Pick<Found, 'names' | 'passesOn'> {
+  const isExport = statement.startsWith('export')
+  const clause = statement
+    .replace(/^(?:import|export)\s+(?:type\s+(?!from\b|,))?/, '')
+    .replace(/\bfrom\s*["'][^"']*["']$/, '')
+    .trim()
+  const list = /\{([^{}]*)\}/.exec(clause)?.[1]
+  const pairs = list === undefined ? [] : readNames(list)
+  if (isExport) {
+    if (clause === '*') return { passesOn: 'all' }
+    const whole = /^\*\s*as\s+([\w$]+)$/.exec(clause)?.[1]
+    if (whole) return { passesOn: new Map([[whole, '*']]) }
+    return { passesOn: new Map(pairs.map(([inner, outer]) => [outer, inner])) }
+  }
+  if (clause.includes('*')) return {}
+  const names = pairs.map(([inner]) => inner)
+  if (/^[\w$]/.test(clause)) names.push('default')
+  return { names }
 }
 
 const extensionOf = (path: string) =>
@@ -209,12 +349,16 @@ function scriptReader(files: Texts, settings: Texts): Reader {
   return (source, text) => {
     const code = withoutComments(text)
     const found: Found[] = []
-    const add = (name: string | undefined, typeOnly: boolean) => {
+    const add = (
+      name: string | undefined,
+      typeOnly: boolean,
+      clause: Pick<Found, 'names' | 'passesOn'> = {}
+    ) => {
       const target = name && resolve(source, name)
-      if (target) found.push({ target, typeOnly })
+      if (target) found.push({ target, typeOnly, ...clause })
     }
-    for (const [, type, , name] of code.matchAll(FROM))
-      add(name, type !== undefined)
+    for (const [statement, type, , name] of code.matchAll(FROM))
+      add(name, type !== undefined, readClause(statement))
     for (const [, , plain, , called] of code.matchAll(DIRECT))
       add(plain ?? called, false)
     return found
@@ -300,6 +444,7 @@ function pythonReader(files: Texts): Reader {
     ].map(({ index, 0: block }) => [index, index + block.length] as const)
     const isTyping = (index: number) =>
       blocks.some(([start, end]) => index >= start && index < end)
+    const isPackage = nameOf(source) === '__init__.py'
     const found: Found[] = []
     for (const match of code.matchAll(
       /^[ \t]*from[ \t]+(\.*)([\w.]*)[ \t]+import[ \t]+(?:\(([^)]*)\)|([^\n;]+))/gm
@@ -308,12 +453,26 @@ function pythonReader(files: Texts): Reader {
       const typeOnly = isTyping(match.index)
       const home = find(dots.length, name)
       for (const item of (group ?? line ?? '').split(',')) {
-        const part = /^\s*(\w+)/.exec(item)?.[1]
+        const [, part, alias = part] =
+          /^\s*(\w+)(?:\s+as\s+(\w+))?/.exec(item) ?? []
         // `from package import module` points to the module.
         const inner =
           part && find(dots.length, [name, part].filter(Boolean).join('.'))
         const target = inner || home
-        if (target) found.push({ target, typeOnly })
+        if (!target) continue
+        const isAll = item.trim() === '*'
+        found.push({
+          target,
+          typeOnly,
+          ...(part && !inner && { names: [part] }),
+          // A package can import a name only to offer it to others.
+          ...(isPackage &&
+            (isAll
+              ? { passesOn: 'all' as const }
+              : alias && {
+                  passesOn: new Map([[alias, inner ? '*' : part!]])
+                }))
+        })
       }
     }
     for (const { index, 1: names = '' } of code.matchAll(

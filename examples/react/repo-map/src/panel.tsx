@@ -11,7 +11,7 @@ import {
   type Links
 } from './insights'
 import type { MapFile, RepoMap } from './map'
-import { folderOf, nameOf } from './paths'
+import { clearNameOf, folderOf, nameOf } from './paths'
 
 export interface Focus {
   id: string
@@ -19,6 +19,7 @@ export interface Focus {
 }
 
 export function Overview({
+  children,
   map,
   links,
   groups,
@@ -27,6 +28,8 @@ export function Overview({
   onFolder,
   onSelect
 }: {
+  /** Shown above the findings. */
+  children?: ReactNode
   map: RepoMap
   links: Links
   groups: readonly Group[]
@@ -110,6 +113,7 @@ export function Overview({
 
       {!words && (
         <>
+          {children}
           {reach.length > 0 && (
             <section>
               <h3>Changes here reach the most</h3>
@@ -121,7 +125,7 @@ export function Overview({
                       title={file.path}
                       onClick={() => onSelect(file.path)}
                     >
-                      <span>{nameOf(file.path)}</span>{' '}
+                      <span>{clearNameOf(file.path)}</span>{' '}
                       <span>
                         {all} of {map.files.length - 1} files
                       </span>
@@ -149,7 +153,7 @@ export function Overview({
                       count={files.length}
                       onClick={() => toggle(id, files)}
                     >
-                      Import cycle around {nameOf(files[0]!)}
+                      Import cycle around {clearNameOf(files[0]!)}
                     </Row>
                     {focus?.id === id && (
                       <div className="finding">
@@ -218,12 +222,15 @@ export function Overview({
 }
 
 export function Details({
+  children,
   map,
   links,
   file,
   impact,
   onSelect
 }: {
+  /** Shown below what a change could reach. */
+  children?: ReactNode
   map: RepoMap
   links: Links
   file: MapFile
@@ -232,14 +239,7 @@ export function Details({
 }) {
   const uses = links.from.get(file.path) ?? []
   const usedBy = links.to.get(file.path) ?? []
-  const steps = [
-    ...Map.groupBy(
-      [...impact].filter(([, distance]) => distance > 0),
-      ([, distance]) => distance
-    )
-  ]
   const all = impact.size - 1
-  const most = Math.max(1, ...steps.map(([, files]) => files.length))
   return (
     <>
       <button type="button" className="back" onClick={() => onSelect(null)}>
@@ -262,20 +262,11 @@ export function Details({
               <strong>{all}</strong> {all === 1 ? 'file' : 'files'} could
               notice, {share(all, map.files.length - 1)} of the map.
             </p>
-            <ol className="steps">
-              {steps.map(([distance, files]) => (
-                <li key={distance}>
-                  <span>
-                    {distance === 1 ? 'Directly' : `${distance} steps away`}
-                  </span>
-                  <i style={{ width: `${(files.length / most) * 100}%` }} />
-                  <span>{files.length}</span>
-                </li>
-              ))}
-            </ol>
+            <Steps impact={impact} />
           </>
         )}
       </section>
+      {children}
 
       <Imports
         title="Used by"
@@ -307,6 +298,28 @@ export function Details({
         </div>
       )}
     </>
+  )
+}
+
+/** How many files are how far away. */
+export function Steps({ impact }: { impact: ReadonlyMap<string, number> }) {
+  const steps = [
+    ...Map.groupBy(
+      [...impact].filter(([, distance]) => distance > 0),
+      ([, distance]) => distance
+    )
+  ]
+  const most = Math.max(1, ...steps.map(([, files]) => files.length))
+  return (
+    <ol className="steps">
+      {steps.map(([distance, files]) => (
+        <li key={distance}>
+          <span>{distance === 1 ? 'Directly' : `${distance} steps away`}</span>
+          <i style={{ width: `${(files.length / most) * 100}%` }} />
+          <span>{files.length}</span>
+        </li>
+      ))}
+    </ol>
   )
 }
 
@@ -400,7 +413,7 @@ function Imports({
   )
 }
 
-function FileList({
+export function FileList({
   paths,
   note,
   onSelect
@@ -452,7 +465,7 @@ function Way({
       {paths.map((path, index) => (
         <li key={index}>
           <button type="button" title={path} onClick={() => onSelect(path)}>
-            {nameOf(path)}
+            {clearNameOf(path)}
           </button>
         </li>
       ))}
