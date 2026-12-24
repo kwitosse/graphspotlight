@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs'
-import { test, expect } from '@playwright/test'
+import { test, expect, type FrameLocator } from '@playwright/test'
 
 interface PublishedStory {
   id: string
@@ -11,6 +11,12 @@ const { stories } = JSON.parse(
   readFileSync('dist/site/storybook/coverage.json', 'utf8')
 ) as {
   stories: PublishedStory[]
+}
+
+/** Phones keep the links behind a button. */
+async function openMenu(frame: FrameLocator) {
+  const menu = frame.getByRole('button', { name: 'Menu', exact: true })
+  if (await menu.isVisible()) await menu.click()
 }
 
 test('public navigation and search, direct links, reload and appearance', async ({
@@ -113,6 +119,7 @@ test('public navigation and search, direct links, reload and appearance', async 
     'data-result',
     'idle'
   )
+  await openMenu(frame)
   await frame.getByRole('link', { name: 'Storybook', exact: true }).click()
   await frame.getByRole('link', { name: 'Browse public API exports' }).click()
   await expect(
@@ -143,6 +150,7 @@ test('public navigation and search through the API index and docs links', async 
   await expect(
     frame.getByText('createGraphStore', { exact: true })
   ).toBeVisible()
+  await openMenu(frame)
   await frame.getByRole('link', { name: 'Docs', exact: true }).click()
   await expect(page).toHaveURL('/docs/')
   expect(errors).toEqual([])
