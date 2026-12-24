@@ -74,9 +74,11 @@ terminal so repeated calls cannot accumulate scopes. Dispose releases live
 source/store/mapping ownership; later calls expose the last diagnostic version.
 
 Defaults/hard ceilings for `limits`: nodes 10000/100000, edges 50000/500000,
-JSON depth 32/128, visited entries 200000/2000000, total string units
-2000000/16000000, diagnostic sample IDs 100/1000. Node/edge limits also cover the
-existing target before diff work. App iterator/callback execution time is not
+JSON depth 32/128, visited entries 4000000/40000000, total string units
+32000000/320000000, diagnostic sample IDs 100/1000. Node/edge limits also cover the
+existing target before diff work. A capture reads every value about five times,
+so the default entry and string budgets fit 10,000 nodes and 50,000 edges with
+about six short attributes each. App iterator/callback execution time is not
 bounded by these counters. Graph-level attributes have no Core counterpart and
 are counted as excluded.
 
