@@ -1,3 +1,5 @@
+import { warnUndrawableColor } from '@graphspotlight/renderer'
+
 /** Straight (non-premultiplied) RGBA channels in [0, 1]. */
 export type RgbaColor = readonly [number, number, number, number]
 
@@ -80,6 +82,7 @@ export function createColorResolver(
     if (cached) return cached
     let resolved = parseSerializedColor(css)
     if (resolved === null) {
+      warnUndrawableColor(css)
       if (context === undefined)
         context =
           document

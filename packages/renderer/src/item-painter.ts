@@ -1,3 +1,4 @@
+import { warnUndrawableColor } from './color-warning.js'
 import type { RenderNode, ResolvedEdgeStyle } from './contract.js'
 import { resolveEdgeDash, type EdgeMarkerGeometry } from './edge-decorations.js'
 import { traceEdgePath, type EdgePathGeometry } from './edge-geometry.js'
@@ -169,12 +170,14 @@ export class CanvasItemPainter {
   // keeps such an item from taking the color of the one before it.
   private setFill(value: string): void {
     if (this.fill === value) return
+    warnUndrawableColor(value)
     this.context.fillStyle = this.defaultFill
     this.context.fillStyle = this.fill = value
   }
 
   private setStroke(value: string): void {
     if (this.stroke === value) return
+    warnUndrawableColor(value)
     this.context.strokeStyle = this.defaultStroke
     this.context.strokeStyle = this.stroke = value
   }

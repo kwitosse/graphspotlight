@@ -99,6 +99,7 @@ import {
   type ScreenPoint,
   type ViewportSize
 } from './viewport.js'
+import { warnUndrawableColor } from './color-warning.js'
 import {
   distanceToEdgePath,
   resolveEdgeGeometries,
@@ -617,6 +618,7 @@ export class SlimCanvasGraphRenderer<
       context.globalAlpha = 1
       if (options.live) {
         context.clearRect(0, 0, width, height)
+        warnUndrawableColor(snapshot.theme.backgroundColor)
         context.fillStyle = snapshot.theme.backgroundColor
         context.fillRect(0, 0, width, height)
       }
@@ -1569,6 +1571,7 @@ export class SlimCanvasGraphRenderer<
       context.rotate(label.rotation)
       context.translate(-label.screenPoint.x, -label.screenPoint.y)
     }
+    warnUndrawableColor(label.style.fill)
     context.fillStyle = label.style.fill
     const fontSize = label.authoredFontSize ?? label.style.fontSize
     const scale = label.style.fontSize / fontSize
