@@ -61,14 +61,15 @@ test('plays the example at once and can be paused and searched', async ({
     .poll(async () => Number(await time.inputValue()))
     .toBeGreaterThan(500)
   await page.getByRole('button', { name: 'Pause' }).click()
-
-  // The slider rounds to 100 ms, so a pause right before a step can show the
-  // same value as that step. Start from a fixed time.
-  await time.focus()
-  await time.press('Home')
-  await expect(time).toHaveValue('0')
+  // Count steps, not slider notches: the next step can be a few ms away.
+  const shown = async () =>
+    Number(
+      /(\d+) of 29 steps/.exec((await graph.getAttribute('aria-label'))!)![1]
+    )
+  await expect(page.getByRole('button', { name: 'Play' })).toBeVisible()
+  const stopped = await shown()
   await page.getByRole('button', { name: 'Next step' }).click()
-  await expect(time).not.toHaveValue('0')
+  await expect.poll(shown).toBe(stopped + 1)
 
   await time.focus()
   await time.press('End')

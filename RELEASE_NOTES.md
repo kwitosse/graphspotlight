@@ -92,6 +92,10 @@ workspace builds. See [project status](docs/project-status.md) and
 - **Camera:** `followNewNodes` keeps live data in view, `nodeIds` frames chosen
   nodes, and viewport callbacks tell whether a person, the app or a layout moved
   the camera.
+- **Neighbors:** `highlightNeighborsOn` keeps the neighbors of the selected nodes
+  highlighted.
+- **Svelte and Angular:** `centerOnNode`, `fitToView`, `exportImage` and
+  `layoutOptions`. Both packages contain a `GUIDE.md` for coding assistants.
 
 **Large graphs**
 
@@ -107,6 +111,8 @@ workspace builds. See [project status](docs/project-status.md) and
   label mode `placement` shows far more edge labels.
 - With `graphUpdatePolicy="preserve"`, new nodes no longer cover cards and follow
   the direction of the picture.
+- Fitting and exporting show group boxes and their names in full.
+- A click on the middle of a small closed group selects it instead of opening it.
 - In every framework, rejected data that arrives together with new filters no
   longer shows the previous graph without its filters.
 

@@ -225,7 +225,8 @@ export function createVisitorApp(
     map?.remove()
     map = null
     mapFailed = true
-    basemapStatus.textContent = ''
+    basemapStatus.textContent =
+      'The map renderer could not load. Showing the source topology.'
     element('status').textContent =
       'Map unavailable. Source results and topology remain available.'
   }

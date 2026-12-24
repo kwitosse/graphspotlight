@@ -405,6 +405,9 @@ for (const framework of ['vanilla', 'react']) {
     })
     await page.goto(`/${framework}/`)
     await expect(page.locator('#status')).toContainText('Map unavailable')
+    await expect(page.locator('#basemap-status')).toHaveText(
+      'The map renderer could not load. Showing the source topology.'
+    )
     await expect(page.locator('#mode-availability')).toContainText(
       'map could not start'
     )
