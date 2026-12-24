@@ -260,11 +260,16 @@ function setupExampleCatalog(
     updateCatalog()
     const moved = Math.round(main.getBoundingClientRect().top - top)
     if (moved) scrollBy({ top: moved, behavior: 'instant' })
+    // The caller can still scroll to the results or move the focus.
+    let settled = top
+    queueMicrotask(() => {
+      settled = main.getBoundingClientRect().top
+    })
     cancelAnimationFrame(settling)
     settling = requestAnimationFrame(() => {
       settling = requestAnimationFrame(() => {
         // WebKit can still do it. Undo a jump of that size, not a small scroll.
-        const extra = Math.round(main.getBoundingClientRect().top - top)
+        const extra = Math.round(main.getBoundingClientRect().top - settled)
         if (moved && Math.abs(extra) > Math.abs(moved) / 2)
           scrollBy({ top: extra, behavior: 'instant' })
         root.style.removeProperty('overflow-anchor')

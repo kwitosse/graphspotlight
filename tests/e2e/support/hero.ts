@@ -62,7 +62,8 @@ export async function expectPackage(page: Page, name: string): Promise<void> {
 
 /**
  * The middle of the selected package on the canvas, in CSS pixels. The selected
- * node is the only patch of the accent color that is wider than a line or letter.
+ * node is the largest patch of the accent color, so spots away from the median, where
+ * lines cross, do not count.
  */
 export async function selectedPoint(
   page: Page
@@ -84,17 +85,28 @@ export async function selectedPoint(
         return color.every((value, channel) => pixels[i + channel] === value)
       }
       const found: [number, number][] = []
-      for (let y = 3; y < height - 3; y++)
-        for (let x = 3; x < width - 3; x++)
+      for (let y = 2; y < height - 2; y++)
+        for (let x = 2; x < width - 2; x++)
           if (
-            [-3, 0, 3].every((dy) =>
-              [-3, 0, 3].every((dx) => marked(x + dx, y + dy))
+            [-2, 0, 2].every((dy) =>
+              [-2, 0, 2].every((dx) => marked(x + dx, y + dy))
             )
           )
             found.push([x, y])
       if (found.length === 0) return null
+      const median = ([0, 1] as const).map(
+        (axis) =>
+          found.map((point) => point[axis]).sort((a, b) => a - b)[
+            found.length >> 1
+          ]!
+      )
+      const reach = (12 * width) / canvas.clientWidth
+      const node = found.filter((point) =>
+        point.every((value, axis) => Math.abs(value - median[axis]!) < reach)
+      )
+      if (node.length === 0) return null
       const middle = (axis: 0 | 1) =>
-        found.reduce((sum, point) => sum + point[axis], 0) / found.length
+        node.reduce((sum, point) => sum + point[axis], 0) / node.length
       return {
         x: (middle(0) * canvas.clientWidth) / width,
         y: (middle(1) * canvas.clientHeight) / height
