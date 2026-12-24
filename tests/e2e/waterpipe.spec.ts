@@ -83,13 +83,13 @@ test('Waterpipe updates, follows the graph, picks the pipe and exports Canvas fi
 
   const exportButton = page.getByRole('button', { name: 'Export PNG' })
   await exportButton.hover()
-  await page.evaluate(
-    () =>
-      new Promise<void>((resolve) => {
-        requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
-      })
-  )
-  const backingImage = await snapshot()
+  // The hover colors fade out, so wait for two equal pictures.
+  let backingImage = ''
+  await expect(async () => {
+    const last = backingImage
+    backingImage = await snapshot()
+    expect(backingImage === last).toBe(true)
+  }).toPass({ intervals: [200] })
   const downloadEvent = page.waitForEvent('download')
   await exportButton.click()
   const download = await downloadEvent

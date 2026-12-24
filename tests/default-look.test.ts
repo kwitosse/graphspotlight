@@ -11,6 +11,7 @@ import {
   HALO_OPACITY,
   mergeInteractionRenderState,
   renderColorScheme,
+  resolveEdgeStyle,
   resolveInteractionStyles,
   resolveLabelStyle,
   resolveNodeStyle,
@@ -137,6 +138,49 @@ describe('node outline', () => {
     ).toBe('#ffffff')
     const theme = resolveRenderTheme({ node: { stroke: '#123456' } })
     expect(stroke('#ffffff', theme)).toBe('#123456')
+  })
+})
+
+describe('width of an active item', () => {
+  const width = (
+    own: number,
+    interaction: Parameters<typeof mergeInteractionRenderState>[0],
+    styles: Parameters<typeof resolveInteractionStyles>[0] = {}
+  ) =>
+    resolveEdgeStyle({
+      id: 'ab',
+      style: { strokeWidth: own },
+      interaction: mergeInteractionRenderState(interaction),
+      interactionStyles: resolveInteractionStyles(styles)
+    }).strokeWidth
+
+  it('grows a thin line and keeps a line that is wide because of its data', () => {
+    for (const state of [
+      { hoveredEdgeId: 'ab' },
+      { highlightedEdgeIds: ['ab'] },
+      { selectedEdgeIds: ['ab'] },
+      { selectedEdgeIds: ['ab'], focusedEdgeId: 'ab' }
+    ]) {
+      expect(width(1, state)).toBeGreaterThan(1)
+      expect(width(12, state)).toBe(12)
+    }
+    expect(
+      resolveNodeStyle({
+        id: 'a',
+        style: { strokeWidth: 8 },
+        interaction: mergeInteractionRenderState({ selectedNodeIds: ['a'] })
+      }).strokeWidth
+    ).toBe(8)
+  })
+
+  it('uses a width from the application as it is', () => {
+    const selected = { selectedEdgeIds: ['ab'] }
+    expect(
+      width(12, selected, { selection: { edge: { strokeWidth: 4 } } })
+    ).toBe(4)
+    expect(
+      width(12, selected, { selection: { edge: { stroke: '#be185d' } } })
+    ).toBe(12)
   })
 })
 
