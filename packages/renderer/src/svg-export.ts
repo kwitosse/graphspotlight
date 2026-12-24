@@ -36,6 +36,7 @@ import {
   escapeSvg,
   svgNumber,
   svgPaint,
+  xmlSafeText,
   type GraphSvgPathCommand
 } from './svg-primitives.js'
 
@@ -499,7 +500,7 @@ export function paintSvgSnapshot<N, E>(input: {
     )
     for (const line of layout.lines)
       writer.append(
-        `<tspan x="${num((label.screenPoint.x + line.x) / scale)}" y="${num((label.screenPoint.y + line.baseline) / scale)}">${escapeSvg(line.text)}</tspan>`
+        `<tspan x="${num((label.screenPoint.x + line.x) / scale)}" y="${num((label.screenPoint.y + line.baseline) / scale)}">${escapeSvg(xmlSafeText(line.text))}</tspan>`
       )
     writer.append('</text>', 0)
     if (label.rotation) writer.append('</g>', 0)

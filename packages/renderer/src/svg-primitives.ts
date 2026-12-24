@@ -156,6 +156,14 @@ export function snapshotSvgVectors(
   })
 }
 
+/** Replace what XML cannot carry. Canvas draws such labels, so they must export. */
+export function xmlSafeText(value: string): string {
+  return value.replace(
+    /[^\t\n\r\u{20}-\u{D7FF}\u{E000}-\u{FFFD}\u{10000}-\u{10FFFF}]/gu,
+    '\uFFFD'
+  )
+}
+
 export function escapeSvg(value: string): string {
   for (let i = 0; i < value.length; i++) {
     const code = value.charCodeAt(i)

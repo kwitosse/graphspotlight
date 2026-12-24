@@ -1012,3 +1012,14 @@ it.each([
   expect(renderer.exportSvg().svg).toContain(`fill="${fill}"`)
   renderer.destroy()
 })
+
+it('exports labels with characters that XML cannot carry', () => {
+  const { renderer } = mounted()
+  const snapshot = fixture()
+  renderer.render({
+    ...snapshot,
+    labels: [{ ...snapshot.labels[0]!, text: 'a\u0008b \ud83d c \u{1F600}' }]
+  })
+  expect(renderer.exportSvg().svg).toContain('a\uFFFDb \uFFFD c \u{1F600}')
+  renderer.destroy()
+})
