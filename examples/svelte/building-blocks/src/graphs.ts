@@ -1,7 +1,8 @@
 import type { Snippet } from 'svelte'
 import type { RawGraph } from '@graphspotlight/core'
 import type { GraphEngine } from '@graphspotlight/engine'
-import { createTreeLayout } from '@graphspotlight/layouts'
+import { createCircularLayout, createTreeLayout } from '@graphspotlight/layouts'
+import { CanvasGraphRenderer } from '@graphspotlight/renderer'
 import {
   getGraphEngine,
   Graph,
@@ -115,6 +116,78 @@ export function fixedChart(
     children,
     onready,
     ariaLabel: 'Fixed org chart'
+  }
+}
+
+export const orders: RawGraph = {
+  nodes: [
+    { id: 'shop', label: 'Shop' },
+    { id: 'orders', label: 'Orders' },
+    { id: 'stock', label: 'Stock' }
+  ],
+  edges: [
+    { id: 'buy', source: 'shop', target: 'orders' },
+    { id: 'reserve', source: 'orders', target: 'stock' }
+  ]
+}
+export const withMail: RawGraph = {
+  nodes: [...orders.nodes, { id: 'mail', label: 'Mail' }],
+  edges: [
+    ...(orders.edges ?? []),
+    { id: 'confirm', source: 'stock', target: 'mail' }
+  ]
+}
+
+// Your own layout and renderer factory stay the same object between updates.
+const ring = createCircularLayout({ radius: 90 })
+const createRenderer: Change<'rendererFactory'> = () =>
+  new CanvasGraphRenderer({ labels: { mode: 'placement' } })
+
+type LiveProps = Pick<
+  GraphProps,
+  'graph' | 'selection' | 'viewport' | 'onselectionChange'
+>
+
+/** New data keeps every position. The app hears about each action. */
+export function liveOrders(
+  { graph, selection, viewport, onselectionChange }: LiveProps,
+  report: (action: string) => void
+): GraphProps {
+  return {
+    graph,
+    graphUpdatePolicy: 'preserve',
+    layout: ring,
+    rendererFactory: createRenderer,
+    selection,
+    defaultSelection: { selectedNodeIds: ['shop'] },
+    onselectionChange,
+    viewport,
+    defaultViewport: { zoom: 1 },
+    highlight: {
+      highlightedNodeIds: ['shop', 'orders'],
+      highlightedEdgeIds: ['buy']
+    },
+    theme: { node: { fill: '#0f766e', stroke: '#134e4a' } },
+    interactionStyles: { selection: { node: { stroke: '#f59e0b' } } },
+    interactionStyleMode: 'merge',
+    onnodeClick: ({ nodeId }) => report(`Clicked ${nodeId}`),
+    onedgeClick: ({ edgeId }) => report(`Clicked connection ${edgeId}`),
+    oncanvasClick: () => report('Clicked the background'),
+    onhoverChange: (target) => {
+      if (target?.type === 'node') report(`Over ${target.nodeId}`)
+    },
+    onnodeDragStart: ({ nodeId }) => report(`Picked up ${nodeId}`),
+    onnodeDrag: ({ nodeId }) => report(`Dragging ${nodeId}`),
+    onnodeDragEnd: ({ nodeId }) => report(`Dropped ${nodeId}`),
+    oncontextMenu: (event) => {
+      event.nativeEvent.preventDefault()
+      report(
+        event.type === 'node:context-menu'
+          ? `Menu for ${event.nodeId}`
+          : 'Menu opened'
+      )
+    },
+    ariaLabel: 'Live orders'
   }
 }
 

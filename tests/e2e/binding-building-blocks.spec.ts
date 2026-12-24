@@ -70,3 +70,42 @@ for (const framework of ['vue', 'svelte', 'angular'])
     ).toBeVisible()
     expect(errors).toEqual([])
   })
+
+for (const framework of ['svelte', 'angular'])
+  test(`${framework} live data, selection, clicks and menus`, async ({
+    page
+  }) => {
+    await page.goto(`/${framework}/building-blocks/`)
+    const button = (name: string) =>
+      page.getByRole('button', { name, exact: true })
+    const action = page.getByLabel('Last action')
+    const graph = page.getByRole('region', { name: 'Live orders', exact: true })
+    const canvas = graph.locator('canvas').first()
+    await canvas.scrollIntoViewIfNeeded()
+    const box = (await canvas.boundingBox())!
+
+    await button('Select orders').click()
+    await button('Look closer').click()
+    await button('Add mail').click()
+    await expect(
+      graph.getByRole('option', { name: /Mail/ }).first()
+    ).toBeAttached()
+    // The circle has a radius of 90, so its middle is empty.
+    const middle = { x: box.width / 2, y: box.height / 2 }
+    await canvas.click({ position: middle })
+    await expect(action).toHaveText('Clicked the background')
+    // The first node lies on the circle, above the middle or beside it.
+    const spots = [
+      [0, -135],
+      [135, 0]
+    ].map(([x, y]) => ({ x: middle.x + x!, y: middle.y + y! }))
+    let hit = spots[0]!
+    for (const spot of spots) {
+      await canvas.click({ position: spot })
+      hit = spot
+      if (/Clicked shop/.test((await action.textContent()) ?? '')) break
+    }
+    await expect(action).toHaveText('Clicked shop')
+    await canvas.click({ position: hit, button: 'right' })
+    await expect(action).toHaveText('Menu for shop')
+  })

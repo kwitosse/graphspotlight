@@ -90,6 +90,17 @@ graph. `nodeDoubleClick` reports a double click on a node.
 `tooltip`, `highlightNeighbors` and `cursorFeedback` control hover feedback.
 `[interactive]="{ wheelAction: 'page' }"` lets the mouse wheel scroll the page.
 
+`nodeClick`, `edgeClick`, `canvasClick`, `hoverChange`, `nodeDragStart`,
+`nodeDrag`, `nodeDragEnd` and `contextMenu` report what people do with the graph.
+Keep the selection in your own state with `[(selection)]`. `theme`, `highlight`,
+`viewport` and `interactionStyles` change the mounted graph. `[interactive]="false"`
+turns all input off.
+
+`graphUpdatePolicy` set to `preserve` keeps positions and camera when live data
+arrives. `layout` takes a layout that your app owns, next to `createLayout`, and
+`rendererFactory` draws with another renderer such as WebGL. See
+[selection, live data and layouts](../../docs/concepts/svelte-angular.md#selection-clicks-and-menus).
+
 Put `graphspotlight-controls`, `graphspotlight-minimap` and
 `graphspotlight-panel` inside the graph. `groups` draws named boxes that open and
 close, and `collapsible` does the same for the branches of a tree. See [zoom buttons, minimap, groups and trees](../../docs/concepts/svelte-angular.md#zoom-buttons-minimap-groups-and-trees).
@@ -102,8 +113,7 @@ the binding.
 
 `error` reports graph validation, mount and layout failures handled by the
 binding. After an invalid update, the previous graph remains loaded. Pass a
-corrected graph object. After an invalid initial graph, remount the component
-with valid data. On input replacement the binding cancels its active layout
+corrected graph object. This also works when the first graph was invalid. On input replacement the binding cancels its active layout
 and disposes the factory result if it has `dispose()`. On unmount it also
 detaches input handlers and destroys the engine. Treat the engine from `ready`
 as borrowed for that mount.
