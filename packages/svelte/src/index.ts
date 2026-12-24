@@ -16,3 +16,11 @@ export type {
   GraphPanelProps,
   GraphProps
 } from './props.js'
+export type {
+  GraphCanvasClickEvent,
+  GraphContextMenuRequest as GraphContextMenuEvent,
+  GraphEdgeClickEvent,
+  GraphNodeClickEvent,
+  GraphNodeDoubleClickEvent,
+  GraphNodeDragEvent
+} from '@graphspotlight/interactions'

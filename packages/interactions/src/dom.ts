@@ -30,6 +30,7 @@ import {
 import {
   createGraphSourceUpdates,
   type GraphSourceUpdateHost,
+  type GraphSourceUpdateOptions,
   type GraphSourceUpdatePolicy,
   type GraphSourceUpdateResult
 } from './graph-source-updates.js'
@@ -118,6 +119,11 @@ export interface GraphDomInputOptions<N = unknown, E = unknown>
   readonly focusOnPointerDown?: boolean
   /** Original host data, before an optional layout or local source edits. */
   readonly initialGraph?: RawGraph<N, E>
+  /** Completes a preserved graph before it is loaded, for example new nodes. */
+  readonly preparePreservedGraph?: GraphSourceUpdateOptions<
+    N,
+    E
+  >['preparePreservedGraph']
   readonly onDeferredGraphUpdateError?: (error: unknown) => void
   /** Return true or prevent the native event when the host opens a menu. */
   readonly onContextMenu?: (
@@ -367,6 +373,7 @@ export function attachGraphInput<N, E>(
   const updates = hasGraphSource(host)
     ? createGraphSourceUpdates(host, controller, {
         initialGraph: options.initialGraph,
+        preparePreservedGraph: options.preparePreservedGraph,
         onDeferredError: options.onDeferredGraphUpdateError
       })
     : undefined

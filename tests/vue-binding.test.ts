@@ -628,6 +628,151 @@ describe('Graph Vue binding', () => {
   })
 })
 
+describe('Vue graph recovery and menus', () => {
+  const positions = (mounted: ReturnType<typeof mountGraph>) =>
+    mounted
+      .api()
+      .getEngine()!
+      .snapshot()
+      .nodes.map(({ position }) => position?.x ?? null)
+  const slowRow = (distance = 100): GraphLayout => ({
+    name: 'slow-row',
+    capabilities: { abortSignal: true },
+    async run({ nodes }) {
+      await new Promise((resolve) => setTimeout(resolve, 60))
+      return {
+        positions: nodes.map(({ id, key }, index) => ({
+          id,
+          key,
+          position: { x: index * distance, y: 0 }
+        })),
+        bounds: null
+      }
+    }
+  })
+  const wait = () => new Promise((resolve) => setTimeout(resolve, 150))
+
+  it('shows valid data after the first graph was rejected', async () => {
+    const onError = vi.fn()
+    const mounted = mountGraph({
+      graph: { nodes: [{ id: 'a' }, { id: 'a' }] },
+      onError
+    })
+    await flush()
+    expect(onError).toHaveBeenCalledOnce()
+    // Other props do not report the same data again.
+    mounted.props.value = { ...mounted.props.value, ariaLabel: 'Services' }
+    await flush()
+    expect(onError).toHaveBeenCalledOnce()
+    mounted.props.value = { ...mounted.props.value, graph: baseGraph }
+    await flush()
+    expect(onError).toHaveBeenCalledOnce()
+    expect(positions(mounted)).toEqual([0])
+    expect(mounted.ready).toHaveBeenCalledOnce()
+  })
+
+  it('finishes or yields an interrupted layout without an error', async () => {
+    const onError = vi.fn()
+    const nodes = ['a', 'b'].map((id) => ({ id }))
+    const mounted = mountGraph({ graph: { nodes }, layout: slowRow(), onError })
+    await flush()
+    const engine = mounted.api().getEngine()!
+    engine.store.addNode({ id: 'late' })
+    await wait()
+    expect(positions(mounted)).toEqual([0, 100, 200])
+
+    mounted.props.value = { ...mounted.props.value, layout: slowRow(50) }
+    await flush()
+    await engine.startLayout(createGridLayout()).finished
+    await wait()
+    expect(positions(mounted)).not.toContain(null)
+    expect(onError).not.toHaveBeenCalled()
+  })
+
+  it('applies a new layout although live data arrives meanwhile', async () => {
+    const placed = (ids: readonly string[]) => ({
+      nodes: ids.map((id) => ({ id, position: { x: 1, y: 1 } }))
+    })
+    const mounted = mountGraph({
+      graph: placed(['a', 'b']),
+      layout: null,
+      graphUpdatePolicy: 'preserve'
+    })
+    await flush()
+    mounted.props.value = { ...mounted.props.value, layout: slowRow() }
+    await flush()
+    const graph = placed(['a', 'b', 'c'])
+    mounted.props.value = { ...mounted.props.value, graph }
+    await wait()
+    expect(positions(mounted)).toEqual([0, 100, 200])
+  })
+
+  it('asks for a menu with the item under the pointer or the selected one', async () => {
+    const contextMenu = vi.fn()
+    const native = vi.fn()
+    const mounted = mountGraph({
+      onContextmenu: native,
+      defaultSelection: { selectedNodeIds: ['a'] },
+      itemList: false
+    })
+    await flush()
+    const host = mounted.host()
+    vi.mocked(mounted.renderer.pick).mockImplementation(nodePick)
+    const open = () => {
+      const event = new MouseEvent('contextmenu', {
+        clientX: 20,
+        clientY: 30,
+        button: 2,
+        bubbles: true,
+        cancelable: true
+      })
+      host.dispatchEvent(event)
+      return event
+    }
+    open()
+    expect(host.tabIndex).toBe(-1)
+    mounted.props.value = {
+      ...mounted.props.value,
+      onContextmenu: undefined,
+      onContextMenu: contextMenu
+    }
+    await flush()
+    expect(host.tabIndex).toBe(0)
+    const nativeEvent = open()
+    expect(native).toHaveBeenCalledOnce()
+    expect(contextMenu.mock.calls).toEqual([
+      [
+        expect.objectContaining({
+          type: 'node:context-menu',
+          nodeId: 'a',
+          trigger: 'pointer',
+          screenPoint: { x: 20, y: 30 },
+          nativeEvent
+        })
+      ]
+    ])
+    const key = () =>
+      host.dispatchEvent(new KeyboardEvent('keydown', { key: 'ContextMenu' }))
+    key()
+    expect(contextMenu.mock.lastCall![0]).toMatchObject({
+      type: 'node:context-menu',
+      nodeId: 'a',
+      trigger: 'keyboard'
+    })
+    mounted.api().clearSelection()
+    key()
+    expect(contextMenu.mock.lastCall![0]).toMatchObject({
+      type: 'canvas:context-menu',
+      trigger: 'keyboard'
+    })
+    contextMenu.mockClear()
+    mounted.app.unmount()
+    apps = apps.filter((app) => app !== mounted.app)
+    open()
+    expect(contextMenu).not.toHaveBeenCalled()
+  })
+})
+
 describe('Vue graph composables', () => {
   it('selects source state into a ref that follows the engine', async () => {
     const engine = createGraphEngine<unknown, unknown>({

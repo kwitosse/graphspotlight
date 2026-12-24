@@ -17,6 +17,7 @@ import type { GraphEvent, GraphId, Point, RawGraph } from '@graphspotlight/core'
 import {
   createGraphEngine,
   createGraphStructure,
+  finishLayout,
   frameInitialGraph,
   getGraphLayers,
   startInitialLayout,
@@ -35,15 +36,18 @@ import {
   type GraphStyleRules,
   type GraphTreeTraversal,
   type GraphViewFilter,
-  type GraphViewGroup
+  type GraphViewGroup,
+  type ViewNodeProvenance
 } from '@graphspotlight/engine'
 import {
   attachGraphItemList,
   clearSelection,
   clickEventFromPick,
+  contextMenuEventFromPick,
   createGraphHoverEffects,
   createGraphInputController,
   createGraphSourceUpdates,
+  handleGraphPointerDown,
   handleGraphWheel,
   createHighlightState,
   createHoverState,
@@ -52,8 +56,10 @@ import {
   hoverTargetFromPick,
   isGraphGestureEscape,
   isGraphInputTarget,
+  isGraphKeyTarget,
   selectionToInteractionRenderState,
   updateHoverFromPick,
+  type GraphContextMenuRequest,
   type GraphHoverEffects,
   type GraphInputController,
   type GraphInputDragEvent,
@@ -129,6 +135,8 @@ export interface GraphNodeClickEvent<
 > extends GraphPointerEventBase {
   readonly nodeId: GraphId
   readonly data: N | undefined
+  /** Set when the node stands for a closed group. */
+  readonly groupId?: string
 }
 
 /** @experimental */
@@ -143,6 +151,17 @@ export type { GraphNodeDoubleClickEvent }
 
 /** @experimental */
 export type GraphCanvasClickEvent = GraphPointerEventBase
+
+/**
+ * A request for a menu on a node, an edge or the background. Call
+ * `nativeEvent.preventDefault()` to suppress the menu of the browser.
+ *
+ * @experimental
+ */
+export type GraphContextMenuEvent<
+  N = unknown,
+  E = unknown
+> = GraphContextMenuRequest<N, E>
 
 /** @experimental */
 export interface GraphNodeDragEvent<N = unknown> extends GraphPointerEventBase {
@@ -435,6 +454,7 @@ const graphEmits = {
   nodeDoubleClick: (_event: GraphNodeDoubleClickEvent<any>) => true,
   edgeClick: (_event: GraphEdgeClickEvent<any>) => true,
   canvasClick: (_event: GraphCanvasClickEvent) => true,
+  contextMenu: (_event: GraphContextMenuEvent<any, any>) => true,
   nodeDragStart: (_event: GraphNodeDragEvent<any>) => true,
   nodeDrag: (_event: GraphNodeDragEvent<any>) => true,
   nodeDragEnd: (_event: GraphNodeDragEvent<any>) => true,
@@ -479,6 +499,8 @@ export const Graph = /* @__PURE__ */ defineComponent({
     // The last layout that finished. A run cut short by a new renderer starts again.
     let settledLayout: { layout: typeof props.layout } | null = null
     let unmounted = false
+    /** The engine rejected the first inputs. New ones can repair that. */
+    let failed = false
     // True while the current positions come from the automatic first layout.
     let initialLayoutStarted = false
 
@@ -578,15 +600,20 @@ export const Graph = /* @__PURE__ */ defineComponent({
             await job.finished
           }
         } else {
-          await current.engine.runLayout(
-            keepCamera
-              ? { ...layoutOptions(), fitToView: false }
-              : layoutOptions()
+          await finishLayout(
+            current.engine,
+            () =>
+              current.engine.runLayout(
+                keepCamera
+                  ? { ...layoutOptions(), fitToView: false }
+                  : layoutOptions()
+              ),
+            () => current.active && current.layoutRun === run
           )
         }
-        if (!current.active) return
+        if (!current.active || current.layoutRun !== run) return
         positionMemory.capture(current.engine.snapshot())
-        if (current.layoutRun === run) settledLayout = { layout }
+        settledLayout = { layout }
       } catch (error) {
         // A newer run for changed props replaced this one on purpose.
         if (current.layoutRun !== run) return
@@ -684,7 +711,8 @@ export const Graph = /* @__PURE__ */ defineComponent({
         emit('nodeClick', {
           ...base,
           nodeId: click.nodeId,
-          data: click.node.data
+          data: click.node.data,
+          ...groupOf(pick)
         })
       else if (click.type === 'edge:clicked')
         emit('edgeClick', {
@@ -699,6 +727,31 @@ export const Graph = /* @__PURE__ */ defineComponent({
           viewport: click.viewport,
           nativeEvent: event
         })
+    }
+
+    /** What the menu key means: the focused or selected item, or the graph. */
+    function menuTarget(current: Runtime): AnyPick | null {
+      const { selectedNodeIds, selectedEdgeIds } = current.selection
+      const node = selectedNodeIds.at(-1)
+      const edge = selectedEdgeIds.at(-1)
+      const focused = current.engine.pickFocused(
+        node !== undefined
+          ? { type: 'node', id: node }
+          : edge !== undefined
+            ? { type: 'edge', id: edge }
+            : undefined
+      )
+      if (focused) return focused
+      const viewport = current.engine.getViewport()
+      const screenPoint = {
+        x: Math.min(16, viewport.width / 2),
+        y: Math.min(16, viewport.height / 2)
+      }
+      return {
+        type: 'canvas',
+        screenPoint,
+        worldPoint: screenToWorld(viewport, screenPoint)
+      }
     }
 
     function attachInput(
@@ -782,12 +835,70 @@ export const Graph = /* @__PURE__ */ defineComponent({
         ctrlKey: event.ctrlKey,
         metaKey: event.metaKey
       })
+      const openMenu = (
+        pick: AnyPick | null,
+        nativeEvent: MouseEvent | KeyboardEvent
+      ) => {
+        const event = contextMenuEventFromPick(
+          pick,
+          current.engine.getViewport(),
+          { trigger: 'key' in nativeEvent ? 'keyboard' : 'pointer' }
+        )
+        if (event) emit('contextMenu', { ...event, nativeEvent })
+      }
+      // Browsers follow the menu key with a contextmenu event of their own.
+      let menuKeyHandled = false
       const listeners: [string, EventListener, AddEventListenerOptions?][] = [
+        [
+          'contextmenu',
+          (event) => {
+            const press = event as MouseEvent
+            const fromKey = menuKeyHandled
+            menuKeyHandled = false
+            if (
+              (fromKey && press.button !== 2) ||
+              !hasListener('onContextMenu') ||
+              press.defaultPrevented ||
+              !isGraphInputTarget(surface, press.target)
+            )
+              return
+            openMenu(current.engine.pick(point(press)), press)
+          }
+        ],
+        [
+          'keydown',
+          (event) => {
+            const key = event as KeyboardEvent
+            menuKeyHandled = false
+            if (
+              !hasListener('onContextMenu') ||
+              !isGraphKeyTarget(surface, key.target) ||
+              key.defaultPrevented ||
+              key.repeat ||
+              key.isComposing ||
+              key.altKey ||
+              key.ctrlKey ||
+              key.metaKey ||
+              (key.key !== 'ContextMenu' &&
+                !(key.shiftKey && key.key === 'F10'))
+            )
+              return
+            menuKeyHandled = true
+            openMenu(menuTarget(current), key)
+          }
+        ],
+        ['pointerdown', () => (menuKeyHandled = false)],
         [
           'pointerdown',
           (event) => {
-            if (input.pointerDown(pointer(event as PointerEvent)))
-              event.preventDefault()
+            // Leaves Control-click on a Mac to the menu.
+            handleGraphPointerDown(
+              surface,
+              input,
+              pointer(event as PointerEvent),
+              () => event.preventDefault(),
+              false
+            )
           }
         ],
         [
@@ -923,6 +1034,7 @@ export const Graph = /* @__PURE__ */ defineComponent({
             : props.defaultSelection)
       )
       retiredSelection = null
+      failed = false
       const firstLayout = awaitsFirstLayout(
         positionMemory,
         props.graph,
@@ -1025,6 +1137,7 @@ export const Graph = /* @__PURE__ */ defineComponent({
         )
           void runPropsLayout(next)
       } catch (error) {
+        failed = current === null
         report(error, current)
       }
     }
@@ -1130,6 +1243,20 @@ export const Graph = /* @__PURE__ */ defineComponent({
     )
 
     watch(
+      () => [
+        props.graph,
+        currentLayout(),
+        props.theme,
+        props.styleRules,
+        props.viewFilters,
+        props.groups
+      ],
+      () => {
+        if (failed) start(false)
+      }
+    )
+
+    watch(
       () => props.theme,
       (theme) => {
         const current = runtime
@@ -1212,8 +1339,10 @@ export const Graph = /* @__PURE__ */ defineComponent({
                   preserve ? 'preserve' : 'replace'
                 )
               : undefined
+          const interruptsLayout =
+            updated === 'applied' && current.layoutRun !== null
           // The new graph ends this run. That is not a failure to report.
-          if (updated === 'applied') current.layoutRun = null
+          if (interruptsLayout) current.layoutRun = null
           if (updated === 'unchanged') {
             // The app may have changed the records themselves.
             current.engine.refreshStyles()
@@ -1221,6 +1350,7 @@ export const Graph = /* @__PURE__ */ defineComponent({
           }
           const runsLayout =
             layoutChanged ||
+            interruptsLayout ||
             ((!preserve || firstLayout) && updated === 'applied')
           if (graphChanged || layoutChanged)
             updatePresentation(current, !runsLayout)
@@ -1301,8 +1431,10 @@ export const Graph = /* @__PURE__ */ defineComponent({
           role: props.itemList === false && !hasControls ? 'img' : 'group',
           'aria-label': props.ariaLabel,
           // The item list is the tab stop. Apps with their own keys on the graph
-          // pass `tabindex="0"`. focus() reaches the graph in every case.
-          tabindex: -1,
+          // pass `tabindex="0"`. focus() reaches the graph in every case. Without
+          // the list, the menu keys still need a tab stop.
+          tabindex:
+            props.itemList === false && hasListener('onContextMenu') ? 0 : -1,
           style: {
             touchAction:
               policy.touch && policy.touchOwnership === 'graph'
@@ -1318,6 +1450,11 @@ export const Graph = /* @__PURE__ */ defineComponent({
 
 /** @experimental */
 export type GraphInstance = InstanceType<typeof Graph> & GraphExpose
+
+function groupOf(pick: object): { readonly groupId?: string } {
+  const { provenance } = pick as { provenance?: ViewNodeProvenance }
+  return provenance?.kind === 'group' ? { groupId: provenance.groupId } : {}
+}
 
 function matchesViewportPatch(
   current: ViewportState,

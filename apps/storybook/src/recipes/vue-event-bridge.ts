@@ -3,6 +3,7 @@ import {
   Graph,
   type GraphCanvasClickEvent,
   type GraphCenterOptions,
+  type GraphContextMenuEvent,
   type GraphEdgeClickEvent,
   type GraphExpose,
   type GraphHoverTarget,
@@ -170,6 +171,7 @@ export function mountVueEventBridge(
           onNodeClick: (event: GraphNodeClickEvent<Service>) =>
             publish('node', {
               nodeId: event.nodeId,
+              groupId: event.groupId,
               team: event.data?.team,
               ...pointer(event)
             }),
@@ -191,6 +193,12 @@ export function mountVueEventBridge(
             publish('drag move', drag(event)),
           onNodeDragEnd: (event: GraphNodeDragEvent<Service>) =>
             publish('drag end', drag(event)),
+          onContextMenu: (
+            event: GraphContextMenuEvent<Service, Dependency>
+          ) => {
+            event.nativeEvent.preventDefault()
+            publish('context menu', { type: event.type })
+          },
           onLongPress: (event: GraphLongPressEvent<Service, Dependency>) =>
             publish('long press', {
               target: event.target?.type,
