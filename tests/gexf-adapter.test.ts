@@ -199,11 +199,19 @@ describe('bounded static GEXF exchange', () => {
     '<edge id="x" source="a" target="b" kind="same"/><edge id="y" source="b" target="a" kind="same" type="directed"/>',
     '<edge id="x" source="a" target="a" kind="same"/><edge id="y" source="a" target="a" kind="same"/>'
   ])(
-    'rejects ambiguous parallel slots rather than inventing kinds %#',
+    'imports ambiguous parallel slots, but does not invent kinds on export %#',
     (edges) => {
       const result = parseGexf(wrap(nodes, edges))
-      expect(result.ok).toBe(false)
-      if (!result.ok) expect(result.issues[0].code).toBe('GEXF_UNSUPPORTED')
+      expect(result).toMatchObject({
+        ok: true,
+        issues: [{ code: 'GEXF_UNSUPPORTED', severity: 'info' }]
+      })
+      if (!result.ok) return
+      expect(result.document.graph.edges).toHaveLength(2)
+      expect(serializeGexf(result.document)).toMatchObject({
+        ok: false,
+        issues: [{ code: 'GEXF_UNSUPPORTED', itemId: expect.any(String) }]
+      })
     }
   )
   it('retains metadata and XML-normalized token labels but preserves scalar string whitespace', () => {
@@ -273,10 +281,22 @@ describe('bounded static GEXF exchange', () => {
     'byte',
     'char',
     'anyURI'
-  ])('rejects unsupported declared types %s', (type) => {
-    const result = parseGexf(wrap('', '', definition('v', type)))
-    expect(result.ok).toBe(false)
-    if (!result.ok) expect(result.issues[0].code).toBe('GEXF_UNSUPPORTED')
+  ])('keeps values of the type %s as text and says so', (type) => {
+    const result = parseGexf(
+      wrap(
+        '<node id="a"/>',
+        '',
+        definition('v', type, 'node', '<default>1|2</default>')
+      )
+    )
+    expect(result).toMatchObject({
+      ok: true,
+      document: {
+        attributes: [{ id: 'v', type: 'string', defaultValue: '1|2' }],
+        graph: { nodes: [{ data: { v: '1|2' } }] }
+      },
+      issues: [{ code: 'GEXF_UNSUPPORTED', severity: 'info', keyId: 'v' }]
+    })
   })
   it('keeps prototype-like schema/record keys as own scalar data', () => {
     const doc = read(
@@ -291,11 +311,11 @@ describe('bounded static GEXF exchange', () => {
     expect(read(encoded(doc))).toEqual(doc)
   })
   it.each([
-    (x: string) => x.replace('version="1.3"', 'version="1.2"'),
+    (x: string) => x.replace('version="1.3"', 'version="2.0"'),
     (x: string) => x.replace('<graph ', '<graph mode="dynamic" '),
     (x: string) => x.replace('<graph ', '<graph mode="slice" '),
     (x: string) => x.replace('<graph ', '<graph start="0" '),
-    (x: string) => x.replace('<graph ', '<graph idtype="integer" '),
+    (x: string) => x.replace('<graph ', '<graph idtype="date" '),
     (x: string) => x.replace('<node id="a"', '<node pid="b" id="a"'),
     (x: string) =>
       x.replace(
@@ -304,13 +324,6 @@ describe('bounded static GEXF exchange', () => {
       ),
     (x: string) => x.replace('<node id="a"/>', '<node id="a"><nodes/></node>'),
     (x: string) => x.replace('<graph ', '<graph defaultedgetype="mutual" '),
-    (x: string) =>
-      x.replace('<gexf ', '<gexf xmlns:viz="http://gexf.net/1.3/viz" '),
-    (x: string) =>
-      x.replace(
-        '<gexf ',
-        '<gexf xmlns:vendor="https://example.invalid/vendor" '
-      ),
     (x: string) => x.replace('</graph>', '<vendor/></graph>'),
     (x: string) => x.replace('<node id="a"/>', '<node id="a"><spells/></node>')
   ])(
@@ -321,6 +334,18 @@ describe('bounded static GEXF exchange', () => {
       expect(result).not.toHaveProperty('document')
     }
   )
+  it('imports a graph that declares extensions or integer IDs and says so', () => {
+    const plain = read(wrap(nodes))
+    for (const [from, to, notices] of [
+      ['<gexf ', '<gexf xmlns:viz="http://gexf.net/1.3/viz" ', 0],
+      ['<gexf ', '<gexf xmlns:v="https://example.invalid/v" ', 1],
+      ['<graph ', '<graph idtype="integer" ', 1]
+    ] as const) {
+      const result = parseGexf(wrap(nodes).replace(from, to))
+      expect(result).toMatchObject({ ok: true, document: plain })
+      expect(result.issues).toHaveLength(notices)
+    }
+  })
   it.each([
     '<node id="a"/><node id="a"/>',
     '<node/>',

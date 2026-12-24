@@ -9,11 +9,14 @@ import type {
   GraphMlExportResult,
   GraphMlKey,
   GraphMlDomain,
+  GraphMlIssue,
   GraphMlValues,
   GraphMlScalar
 } from './types.js'
 import {
   GRAPHML_NS,
+  Notices,
+  isNameToken,
   options,
   bytes,
   identifier,
@@ -46,6 +49,17 @@ export function serializeGraphMl(
         'GRAPHML_STRUCTURE',
         'Expected a GraphML document with graph and keys.'
       )
+    const notices = new Notices(maxIssues)
+    const exportId = (value: unknown): string => {
+      const id = identifier(value, opt)
+      if (!isNameToken(id))
+        notices.add(
+          'GRAPHML_ID',
+          'IDs with spaces or symbols are written unchanged. Tools that enforce the GraphML schema may refuse them.',
+          { id }
+        )
+      return id
+    }
     const { graph } = document,
       edges = graph.edges ?? []
     const fields = (value: object, names: readonly string[]) => {
@@ -80,7 +94,7 @@ export function serializeGraphMl(
       document.edgeDefault !== 'undirected'
     )
       fail('GRAPHML_STRUCTURE', 'Invalid default direction.')
-    if (document.graphId !== undefined) identifier(document.graphId, opt)
+    if (document.graphId !== undefined) exportId(document.graphId)
     let textCharacters = 0,
       validationCharacters = 0,
       elements = 0,
@@ -163,7 +177,7 @@ export function serializeGraphMl(
       reserve(key.id)
       if (key.name !== undefined) reserve(key.name)
       if (Object.hasOwn(key, 'defaultValue')) reserve(key.defaultValue)
-      const id = identifier(key.id, opt)
+      const id = exportId(key.id)
       if (definitions.has(id))
         fail('GRAPHML_ID', 'Duplicate key ID.', { keyId: id })
       if (
@@ -252,7 +266,7 @@ export function serializeGraphMl(
         fail('GRAPHML_ID', 'Explicit graph ID required.')
       const text = String(id)
       reserve(text)
-      return identifier(text, opt)
+      return exportId(text)
     }
     const exchangeOnly = (
       item: RawNode<GraphMlValues> | RawEdge<GraphMlValues>
@@ -367,12 +381,18 @@ export function serializeGraphMl(
       write('</edge>')
     }
     write('</graph></graphml>')
+    const issues: GraphMlIssue[] = []
+    const issuesTruncated = notices.report(issues)
     return Object.freeze({
       ok: true,
       xml: chunks.join(''),
-      issues: Object.freeze([]),
-      issuesTruncated: false,
-      report: Object.freeze({ normalizedNumericIds, dataEntries })
+      issues: Object.freeze(issues),
+      issuesTruncated,
+      report: Object.freeze({
+        normalizedNumericIds,
+        dataEntries,
+        generatedEdgeIds: Object.freeze([])
+      })
     })
   } catch (error) {
     return failure(error, [], maxIssues)

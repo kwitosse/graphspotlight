@@ -7,6 +7,12 @@ import type {
 import { GraphError } from '@graphspotlight/core'
 import { SaxError } from '@federicocarboni/saxe'
 export const GRAPHML_NS = 'http://graphml.graphdrawing.org/xmlns'
+/** Element namespaces read as GraphML. Export always writes the first one. */
+export const GRAPHML_NAMESPACES: readonly string[] = [
+  GRAPHML_NS,
+  'http://graphml.graphdrawing.org/xmlns/graphml',
+  ''
+]
 export const XMLNS_NS = 'http://www.w3.org/2000/xmlns/'
 export const XSI_NS = 'http://www.w3.org/2001/XMLSchema-instance'
 export const XML_NS = 'http://www.w3.org/XML/1998/namespace'
@@ -21,7 +27,8 @@ const limits = {
   maxTextCharacters: [1048576, 4194304],
   maxValueCharacters: [32768, 131072],
   maxIdCharacters: [1024, 4096],
-  maxAttributes: [16, 64],
+  // yEd writes up to 23 attributes on one label.
+  maxAttributes: [32, 64],
   maxIssues: [100, 1000]
 } as const
 export type Options = Required<GraphMlOptions>
@@ -109,6 +116,12 @@ function nameChar(n: number): boolean {
     (n >= 0x10000 && n <= 0xeffff)
   )
 }
+/** Whether an ID is a legal XML NMTOKEN, as the GraphML schema asks for. */
+export function isNameToken(value: string): boolean {
+  for (const char of value) if (!nameChar(char.codePointAt(0)!)) return false
+  return true
+}
+/** NetworkX and others write any text as an ID, so spaces are kept, not rejected. */
 export function identifier(value: unknown, opt: Options): string {
   if (
     typeof value !== 'string' ||
@@ -116,12 +129,59 @@ export function identifier(value: unknown, opt: Options): string {
     value.length > opt.maxIdCharacters
   )
     fail('GRAPHML_ID', 'GraphML IDs must be bounded nonempty strings.')
-  for (const char of value)
-    if (!nameChar(char.codePointAt(0)!))
-      fail('GRAPHML_ID', 'ID is outside the GraphML NMTOKEN subset.', {
-        itemId: value.slice(0, opt.maxIdCharacters)
-      })
+  bytes(value)
   return value
+}
+/** The item a notice is about. Its ID may be assigned after the notice. */
+export interface Owner {
+  readonly id?: unknown
+}
+/** One entry per kind of skipped or changed content: first place and count. */
+export class Notices {
+  private readonly found = new Map<
+    string,
+    { issue: Partial<GraphMlIssue>; owner?: Owner; count: number }
+  >()
+  private truncated = false
+  constructor(private readonly limit: number) {}
+
+  add(
+    code: GraphMlIssue['code'],
+    message: string,
+    owner?: Owner,
+    keyId?: string
+  ): void {
+    const kind = `${message}\0${keyId ?? ''}`,
+      known = this.found.get(kind)
+    if (known) known.count++
+    else if (this.found.size >= this.limit) this.truncated = true
+    else
+      this.found.set(kind, {
+        issue: { code, message, ...(keyId === undefined ? {} : { keyId }) },
+        owner,
+        count: 1
+      })
+  }
+
+  /** Append to the issues reported so far, within the shared budget. */
+  report(issues: GraphMlIssue[]): boolean {
+    for (const { issue, owner, count } of this.found.values()) {
+      if (issues.length >= this.limit) return true
+      issues.push(
+        Object.freeze({
+          code: issue.code!,
+          message:
+            count === 1
+              ? issue.message!
+              : `${issue.message} ${count} places, the first is named here.`,
+          severity: 'info' as const,
+          ...(owner?.id === undefined ? {} : { itemId: String(owner.id) }),
+          ...(issue.keyId === undefined ? {} : { keyId: issue.keyId })
+        })
+      )
+    }
+    return this.truncated
+  }
 }
 export function valueText(
   text: string,
@@ -134,8 +194,9 @@ export function valueText(
   if (type === 'string') return text
   const value = text.trim()
   if (type === 'boolean') {
-    if (value === 'true' || value === '1') return true
-    if (value === 'false' || value === '0') return false
+    // NetworkX writes Python's spelling.
+    if (value === 'true' || value === '1' || value === 'True') return true
+    if (value === 'false' || value === '0' || value === 'False') return false
     fail('GRAPHML_VALUE', 'Invalid boolean scalar.')
   }
   if (type === 'int' || type === 'long') {
@@ -163,6 +224,9 @@ export function valueText(
     fail('GRAPHML_VALUE', 'Nonfinite scalar values are unsupported.')
   return number
 }
+/** Spellings of NaN and infinity in Java, Python and C. */
+export const nonfinite = (text: string): boolean =>
+  /^[+-]?(?:nan|inf|infinity)$/i.test(text.trim())
 export function scalar(
   value: unknown,
   type: GraphMlType,

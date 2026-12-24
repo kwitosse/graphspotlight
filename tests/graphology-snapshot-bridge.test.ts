@@ -89,6 +89,31 @@ describe('isolated Graphology snapshots and explicit adoption', () => {
     source.removeAllListeners()
     bridge.dispose()
   })
+  it('captures and pulls the advertised maximum with default limits', () => {
+    const source = new Graph()
+    for (let i = 0; i < 10000; i++)
+      source.addNode('node-' + i, {
+        label: 'Service ' + i,
+        x: i,
+        y: 1,
+        size: 5
+      })
+    for (let i = 0; i < 50000; i++)
+      source.addEdgeWithKey(
+        'edge-' + i,
+        'node-' + (i % 10000),
+        'node-' + ((i * 7 + 1) % 10000),
+        { label: 'calls', weight: 1.5, color: '#999999', kind: 'http' }
+      )
+    const store = createGraphStore(),
+      bridge = createGraphologyPullBridge({ source, store })
+    expect(bridge.pull()).toMatchObject({
+      status: 'applied',
+      report: { nodes: 10000, edges: 50000 }
+    })
+    expect(bridge.pull().status).toBe('unchanged')
+    bridge.dispose()
+  }, 60000)
   it('rejects non-JSON data, accessors, cycles and bounded deep/value/graph input before target writes', () => {
     const source = sourceGraph(),
       store = createGraphStore()

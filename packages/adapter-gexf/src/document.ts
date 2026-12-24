@@ -18,8 +18,10 @@ import {
   identifier,
   scalar,
   within,
+  type Notices,
   type Options
 } from './shared.js'
+import { copyVisuals } from './viz.js'
 const types = new Set([
   'string',
   'boolean',
@@ -81,8 +83,12 @@ export function calendar(value: string): boolean {
 export function normalizeDocument(
   input: unknown,
   opt: Options,
-  importedReport?: Pick<GexfReport, 'normalizedTokens' | 'generatedEdgeIds'>
+  imported?: {
+    readonly report: Pick<GexfReport, 'normalizedTokens' | 'generatedEdgeIds'>
+    readonly notices: Notices
+  }
 ) {
+  const importedReport = imported?.report
   const doc = fields(input, [
       'graph',
       'attributes',
@@ -222,7 +228,13 @@ export function normalizeDocument(
     edgeIds = new Set<string>(),
     edgeMetadata = Object.create(null) as Record<string, GexfEdgeMetadata>
   for (let i = 0; i < rawNodes.length; i++) {
-    const node = fields(rawNodes[i], ['id', 'label', 'data']),
+    const node = fields(rawNodes[i], [
+        'id',
+        'label',
+        'data',
+        'position',
+        'attributes'
+      ]),
       key = id(node.id)
     if (nodeIds.has(key)) fail('GEXF_ID', 'Duplicate node ID.', { itemId: key })
     nodeIds.add(key)
@@ -232,6 +244,7 @@ export function normalizeDocument(
         ...(node.label === undefined
           ? {}
           : { label: normalizeToken(node.label) }),
+        ...within({ itemId: key }, () => copyVisuals(node, 'node', fields)),
         data: within({ itemId: key }, () => copyValues(node.data, 'node'))
       })
     )
@@ -244,7 +257,8 @@ export function normalizeDocument(
         'target',
         'directed',
         'label',
-        'data'
+        'data',
+        'attributes'
       ]),
       key = id(edge.id),
       source = id(edge.source),
@@ -294,23 +308,33 @@ export function normalizeDocument(
         ...(edge.label === undefined
           ? {}
           : { label: normalizeToken(edge.label) }),
+        ...within({ itemId: key }, () => copyVisuals(edge, 'edge', fields)),
         data: within({ itemId: key }, () => copyValues(edge.data, 'edge'))
       })
     )
   }
+  const ambiguous = new Set<string>()
   for (const list of slots.values())
     if (list.length > 1) {
       const kinds = new Set<string>()
       for (const edge of list) {
-        if (edge.kind === undefined || kinds.has(edge.kind))
-          fail(
-            'GEXF_UNSUPPORTED',
-            'Parallel/overlapping slots require explicit distinct kinds (conservative mixed-direction subset).',
-            { itemId: edge.id }
-          )
-        kinds.add(edge.kind)
+        if (edge.kind === undefined || kinds.has(edge.kind)) {
+          if (!imported)
+            fail(
+              'GEXF_UNSUPPORTED',
+              'Parallel/overlapping slots require explicit distinct kinds (conservative mixed-direction subset). Set edgeMetadata[id].kind.',
+              { itemId: edge.id }
+            )
+          ambiguous.add(edge.id)
+        } else kinds.add(edge.kind)
       }
     }
+  for (const id of ambiguous)
+    imported!.notices.add(
+      'GEXF_UNSUPPORTED',
+      'Parallel edge without its own kind. It is imported, but export needs a distinct edgeMetadata[id].kind.',
+      { id }
+    )
   for (const key of Object.keys(metadata))
     if (!edgeIds.has(key))
       fail('GEXF_REFERENCE', 'Metadata references unknown edge.', {
