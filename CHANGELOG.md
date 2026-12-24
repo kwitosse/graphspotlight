@@ -29,6 +29,9 @@ arrange themselves, and the notes list changed defaults and new options.
 `0.1.0-alpha.3` followed on December 24, 2026, with a clearer first layout, building
 blocks for all four frameworks and six more node shapes.
 
+`0.1.0-alpha.4` was also published on December 24, 2026. It brings a new default look
+and fixes about 80 bugs.
+
 The public GitHub [Releases][releases] and [Tags][tags] listings were empty at
 the history audit.
 
