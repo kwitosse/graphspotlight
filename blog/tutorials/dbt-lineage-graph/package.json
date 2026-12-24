@@ -1,0 +1,27 @@
+{
+  "name": "dbt-lineage-graph",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "trim": "node scripts/trim-artifacts.mjs",
+    "dev": "vite",
+    "build": "tsc && vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@graphspotlight/analytics": "0.1.0-alpha.2",
+    "@graphspotlight/core": "0.1.0-alpha.2",
+    "@graphspotlight/layouts": "0.1.0-alpha.2",
+    "@graphspotlight/react": "0.1.0-alpha.2",
+    "@graphspotlight/renderer": "0.1.0-alpha.2",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6"
+  }
+}

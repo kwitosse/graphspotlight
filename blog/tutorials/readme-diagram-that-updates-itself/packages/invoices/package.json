@@ -1,0 +1,9 @@
+{
+  "name": "@bike-shop/invoices",
+  "version": "1.0.0",
+  "type": "module",
+  "dependencies": {
+    "@bike-shop/database": "1.0.0",
+    "@bike-shop/mail": "1.0.0"
+  }
+}

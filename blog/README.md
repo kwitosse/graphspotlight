@@ -32,6 +32,15 @@ A demo lives in `blog/demos/<name>/` with an `index.html` and a `main.ts` or
 `main.tsx`. Put `<!-- product-appearance:follow -->` in its head to follow the
 site's light and dark setting. Share a demo between posts where you can.
 
+A tutorial keeps its finished project in `blog/tutorials/<slug>/`, with exact
+package versions. A code block with a file name must match that file, and
+`tests/blog-tutorials.test.ts` checks this. Demos can import the same files.
+After a package release, update the versions, build each project with the
+packages from npm and look at the result.
+
+New posts and their external links also belong in `POSTS` in
+`deploy/cloudflare/compact.py`.
+
 The build stops with the file name and the reason when a field, picture, alt
 text, demo or social card is missing or invalid. Posts with the same date are
 sorted by file name.

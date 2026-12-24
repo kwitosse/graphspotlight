@@ -1,3 +1,4 @@
+import { readdirSync } from 'node:fs'
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
 
@@ -67,21 +68,17 @@ test('copies the code of a post', async ({ page, context, browserName }) => {
   )
 })
 
-for (const colorScheme of ['light', 'dark'] as const) {
-  test(`every page fits a phone and passes axe in ${colorScheme} mode`, async ({
+const posts = readdirSync(new URL('../../blog/posts', import.meta.url))
+for (const route of ['', ...posts.map((file) => file.replace(/\.md$/, '/'))]) {
+  test(`/blog/${route} fits a phone and passes axe in both modes`, async ({
     page
   }) => {
-    await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' })
     await page.setViewportSize({ width: 320, height: 700 })
-    await page.goto('/blog/')
-    const routes = await page
-      .locator('.blog-list h2 a')
-      .evaluateAll((links) => links.map((link) => link.getAttribute('href')!))
-    for (const route of ['/blog/', ...routes]) {
-      await page.goto(route)
+    for (const colorScheme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' })
+      await page.goto(`/blog/${route}`)
       expect(
-        await page.evaluate(() => document.documentElement.scrollWidth),
-        route
+        await page.evaluate(() => document.documentElement.scrollWidth)
       ).toBe(320)
       const { violations } = await new AxeBuilder({ page })
         // Demos are separate pages.
