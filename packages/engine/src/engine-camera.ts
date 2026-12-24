@@ -24,6 +24,7 @@ import {
   type ViewportSize,
   type RenderLabel
 } from '@graphspotlight/renderer'
+import { measureContainer } from './engine-lifecycle.js'
 import { invalidateRegion } from './engine-position-work.js'
 import type {
   GraphEngineFitOptions,
@@ -101,6 +102,9 @@ export function setViewport<NodeData, EdgeData>(
     runtime.animation?.cancel()
   }
 
+  // A camera that the app sets replaces the fit of a layout.
+  if (viewport.center !== undefined || viewport.zoom !== undefined)
+    runtime.fitWhenSized = null
   const previousViewport = runtime.viewport
   runtime.viewport =
     camera ??
@@ -250,7 +254,51 @@ export function fitViewportAfterLayout<NodeData, EdgeData>(
     return viewport
   const fit = options.fitToView === true ? {} : options.fitToView
   validateFitOptions(fit)
+  if (awaitsHostSize(runtime)) {
+    runtime.fitWhenSized = fit
+    return viewport
+  }
+  runtime.fitWhenSized = null
   return fitViewport(runtime, viewport, result, fit)
+}
+
+/** Whether the host never had a size, for example inside a hidden tab. */
+export function awaitsHostSize<NodeData, EdgeData>(
+  runtime: EngineState<NodeData, EdgeData>
+): boolean {
+  const { width, height } = runtime.viewport
+  // A viewport without a size measures one pixel.
+  return (
+    runtime.mountOwner !== null &&
+    width === 1 &&
+    height === 1 &&
+    measureContainer(runtime.mountOwner.container) === null
+  )
+}
+
+/** Makes up for the fit of a layout that finished while the host had no size. */
+function fitOnceSized<NodeData, EdgeData>(
+  runtime: EngineState<NodeData, EdgeData>
+): void {
+  const fit = runtime.fitWhenSized
+  if (fit === null) return
+  const { padding = 0 } = fit
+  const { width, height } = runtime.viewport
+  const {
+    top = 0,
+    right = 0,
+    bottom = 0,
+    left = 0
+  } = typeof padding === 'number'
+    ? { top: padding, right: padding, bottom: padding, left: padding }
+    : padding
+  // A host that opens with an animation can still be too small.
+  if (width <= left + right || height <= top + bottom) return
+  runtime.fitWhenSized = null
+  runtime.viewport = constrainCamera(
+    runtime,
+    fitViewport(runtime, runtime.viewport, null, fit)
+  )
 }
 
 export function constrainCamera<NodeData, EdgeData>(
@@ -278,6 +326,7 @@ export function resize<NodeData, EdgeData>(
   runtime.animation?.cancel()
 
   resizeRenderer(runtime, size)
+  fitOnceSized(runtime)
   scheduleRenderIfMounted(runtime, 'resize')
 
   return runtime.viewport
