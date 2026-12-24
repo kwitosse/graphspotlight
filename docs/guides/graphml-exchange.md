@@ -29,23 +29,79 @@ Roundtrip preserves textual IDs, topology, directions, key types/domains,
 defaults and effective scalar values. Mixed directed/undirected edges, parallel
 edges and self-loops preserve separate IDs. A node and edge may both be `001`:
 their ID namespaces are independent. Leading zeroes and legal Unicode stay
-strings. IDs must satisfy NMTOKEN; empty/whitespace IDs reject rather than being
-renamed. Anonymous edges are unsupported. Numeric Core IDs export as canonical
-text with a normalization count; import always returns strings.
+strings. IDs with spaces or symbols import and export unchanged with a notice,
+because the GraphML schema only allows name tokens (NMTOKEN). Empty IDs reject.
+Numeric Core IDs export as canonical text with a normalization count; import
+always returns strings.
 
 `string` preserves decoded whitespace and Unicode; booleans accept
-`true`/`false`/`1`/`0`; `int` is signed32; `long` is an exact signed64 canonical
+`true`/`false`/`1`/`0` and Python's `True`/`False`; `int` is signed32; `long` is an exact signed64 canonical
 decimal **string**, with type retained in the schema. `float` returns a finite
-binary32 Number and `double` a finite Number, including signed zero. Nonfinite
-values, out-of-range integers and type mismatches fail. Numeric spelling can
+binary32 Number and `double` a finite Number, including signed zero. `NaN` and
+infinity are left out of `data` with a notice, or fail when the key has a
+default. Out-of-range integers and type mismatches fail. Numeric spelling can
 canonicalize and defaults may export explicitly. XML bytes/comments and
 explicit-versus-inherited spelling are not roundtrip properties.
 
-No key automatically becomes a label, position or renderer style. Export
+No declared key automatically becomes a label, position or renderer style. Only
+[yEd graphics](#files-from-networkx-igraph-and-yed) do. Export
 rejects defined Core labels, non-null positions and nonempty attributes instead
 of silently losing them. Express exchange fields as declared scalar data. The
 example keeps its original document separate from display labels/circle layout
 positions and exports the document, not the decorated engine snapshot.
+
+### Files from NetworkX, igraph and yEd
+
+These files import without an option. A successful result lists everything that
+was skipped or changed in `issues`, each with `severity: 'info'`. One entry
+stands for all places of the same kind: it names the first item and the count.
+Show them to the person who chose the file:
+
+```ts
+const result = parseGraphMl(xml)
+if (result.ok) {
+  engine.loadGraph(result.document.graph)
+  for (const { message, itemId, keyId } of result.issues)
+    console.info(message, itemId, keyId)
+}
+```
+
+| In the file                                         | Result                                                                                                                                                           |
+| --------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Edge without an ID (igraph, NetworkX)               | Gets `graphml:edge:N`. The same file always gives the same IDs, and they never repeat an ID in the file. `report.generatedEdgeIds` lists each with its position. |
+| Edge ID used twice (NetworkX multigraphs)           | The first edge keeps it. Later ones get a generated ID, and `originalId` in the report keeps the text from the file.                                             |
+| Key without `attr.type`                             | Read as `string`. Structured values are left out.                                                                                                                |
+| Unknown attributes, `<desc>`, foreign namespaces    | Skipped                                                                                                                                                          |
+| yEd node: label, geometry, fill, border, shape      | `label`, `position` (the center), `attributes['graphora:nodeSize']` and `attributes['graphora:style']`                                                           |
+| yEd edge: label, line color and width               | `label` and `attributes['graphora:style']`                                                                                                                       |
+| Other yEd graphics: bends, arrowheads, fonts, icons | Skipped                                                                                                                                                          |
+| yEd groups, ports, hyperedges                       | The whole import fails. Ungroup in yEd before saving.                                                                                                            |
+
+Call `loadGraph` without a layout run to keep the yEd positions. The values from
+yEd are not scalar data, so `serializeGraphMl` rejects such a document. To save
+it, declare keys and move the fields you need into `data`:
+
+```ts
+const output = serializeGraphMl({
+  ...result.document,
+  keys: [
+    ...result.document.keys,
+    { id: 'label', name: 'label', domain: 'all', type: 'string' }
+  ],
+  graph: {
+    nodes: result.document.graph.nodes.map(({ id, label, data }) => ({
+      id,
+      data: { ...data, ...(label === undefined ? {} : { label }) }
+    })),
+    edges: result.document.graph.edges?.map(
+      ({ label, attributes, data, ...edge }) => ({
+        ...edge,
+        data: { ...data, ...(label === undefined ? {} : { label }) }
+      })
+    )
+  }
+})
+```
 
 ### Coordinates, card sizes and groups
 
@@ -123,9 +179,8 @@ can retain the pair. Adopt that host profile only when both sender and receiver
 can preserve and validate the paired files.
 
 Namespaces are recognized by URI. Only one flat graph is supported. Ports,
-compound/nested graphs, hyperedges, locators, proprietary namespaces/attributes,
-structured XML data/defaults, descriptions, parseinfo and root-level data are
-rejected. An `xsi:schemaLocation` hint is reported and omitted, never fetched.
+compound/nested graphs, hyperedges, locators and structured XML in a typed key
+are rejected. Skipped content counts toward every limit below. An `xsi:schemaLocation` hint is reported and omitted, never fetched.
 DOCTYPE/custom/external entities are prohibited. XML predefined/numeric
 references and CDATA stay data; exported content is escaped, never raw markup.
 
@@ -133,7 +188,7 @@ Both functions return `ok: false` with bounded issues and no partial document/XM
 on error. Codes distinguish syntax, unsupported structure, values, identity,
 references, options and limits. The parser exposes no source-position API:
 known item/key context is included without fabricated lines/columns. Successful
-reports contain `dataEntries` and `normalizedNumericIds`.
+reports contain `dataEntries`, `normalizedNumericIds` and `generatedEdgeIds`.
 
 | Option                                                                   | Default | Hard ceiling |
 | ------------------------------------------------------------------------ | ------: | -----------: |
@@ -147,7 +202,7 @@ reports contain `dataEntries` and `normalizedNumericIds`.
 | `maxTextCharacters`                                                      |    1 Mi |         4 Mi |
 | `maxValueCharacters`, one scalar                                         |   32 Ki |       128 Ki |
 | `maxIdCharacters`, IDs/all attribute values including namespace metadata |   1,024 |        4,096 |
-| `maxAttributes` per tag                                                  |      16 |           64 |
+| `maxAttributes` per tag                                                  |      32 |           64 |
 | `maxIssues`                                                              |     100 |        1,000 |
 
 Counts are checked before adapter-owned accumulation, defaults before expansion,

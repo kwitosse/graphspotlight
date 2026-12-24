@@ -45,6 +45,7 @@ export interface GraphMlIssue {
     | 'GRAPHML_OPTIONS'
     | 'SCHEMA_HINT_IGNORED'
   readonly message: string
+  /** Successful results carry `info` only: content that was skipped or changed. */
   readonly severity: 'error' | 'info'
   readonly line?: number
   readonly column?: number
@@ -54,6 +55,15 @@ export interface GraphMlIssue {
 export interface GraphMlReport {
   readonly normalizedNumericIds: number
   readonly dataEntries: number
+  /**
+   * Edges that were missing an ID or repeated one, by position in the file.
+   * `originalId` holds a repeated ID. Always empty for exports.
+   */
+  readonly generatedEdgeIds: readonly {
+    readonly ordinal: number
+    readonly id: string
+    readonly originalId?: string
+  }[]
 }
 export interface GraphMlFailure {
   readonly ok: false

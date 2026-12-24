@@ -26,11 +26,16 @@ floats have binary32 semantics, and doubles preserve signed zero. Original
 GraphML IDs remain strings, including leading zeroes. Numeric Core item IDs
 export as canonical strings with a normalization count.
 
-This subset requires explicit edge IDs. Nested graphs, port declarations and
-port edge references fail atomically with `GRAPHML_UNSUPPORTED` and the
-owning group, node or edge ID when available. Proprietary or structured XML
-and unknown keys are also rejected. Visual fields require explicit mapping.
-Unmapped labels, positions and styles fail export. Roundtrip means equivalent
+Files from NetworkX, igraph and yEd import as they are. Edges without an ID, or
+with a repeated one, get a stable generated ID listed in
+`report.generatedEdgeIds`. IDs may contain spaces. yEd labels, geometry, colors
+and basic shapes become labels, positions and style attributes. Everything
+skipped is named in `issues` with `severity: 'info'`.
+
+Nested graphs, port declarations and port edge references fail atomically with
+`GRAPHML_UNSUPPORTED` and the owning group, node or edge ID when available, as do
+references to undeclared keys. Labels, positions and styles are not scalar data
+and fail export until you map them to declared keys. Roundtrip means equivalent
 topology/schema/effective scalars, not original formatting or default spelling.
 GEXF remains separate. The parser exposes no source-position API, so diagnostics
 provide known item/key context without inventing line/column metadata.

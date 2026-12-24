@@ -52,6 +52,7 @@ export interface GexfIssue {
     | 'GEXF_OPTIONS'
     | 'SCHEMA_HINT_IGNORED'
   readonly message: string
+  /** Successful results carry `info` only: content that was skipped or changed. */
   readonly severity: 'error' | 'info'
   readonly itemId?: string
   readonly keyId?: string

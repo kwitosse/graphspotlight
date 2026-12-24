@@ -828,6 +828,22 @@ targets.push({
     links: ['../docs/guides/graphml-exchange.html#groups-and-ports']
   })
 })
+targets.push({
+  relative: 'apps/storybook/src/recipes/gexf-exchange.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'xml-exchange--gexf-visuals',
+    kind: 'recipe',
+    task: 'integration',
+    title: 'Import positions and colors from Gephi',
+    description:
+      'Read positions, sizes and colors from a Gephi file and see what is skipped.',
+    search:
+      'GEXF 1.2 Gephi NetworkX viz position color size thickness notices info issues',
+    test: 'catalog.spec.ts#gexf-visuals',
+    links: ['../docs/guides/gexf-exchange.html#files-from-gephi-and-networkx']
+  })
+})
 const xmlBudgets = claim({
   id: 'xml-budgets--compare-input-limits',
   kind: 'recipe',
