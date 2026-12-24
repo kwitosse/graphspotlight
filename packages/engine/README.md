@@ -452,6 +452,14 @@ does not mutate the source store and does not implement nested folding,
 drilldown graph views, parent-relative editor geometry, or selection expansion
 policies.
 
+For groups inside groups, use `setViewGroups` with `createGroupBackgroundLayer`
+and `createGroupControlLayer`, which adds a button to each group. For trees,
+`createTreeCollapseFilter` hides everything below the given nodes, and
+`createTreeControlLayer` adds the buttons. `getTreeBranches` lists the nodes with
+children for your own controls. `createGraphStructure` combines all of this and
+keeps track of what is closed, and `attachGraphControls` adds zoom buttons. See
+[nested groups](../../docs/concepts/nested-groups.md#buttons-that-open-and-close).
+
 ## Resource-owning extensions
 
 `installGraphExtension` installs explicit behavior/plugin objects with scoped

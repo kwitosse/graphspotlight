@@ -112,7 +112,7 @@ describe('renderer style resolution', () => {
     })
   })
 
-  it('applies hover, focus, selection, and drag overlays in priority order', () => {
+  it('applies hover, selection, focus, and drag overlays in priority order', () => {
     const interaction = mergeInteractionRenderState({
       hoveredNodeId: 'a',
       focusedNodeId: 'a',
@@ -133,7 +133,8 @@ describe('renderer style resolution', () => {
 
     expect(style).toMatchObject({
       fill: '#38bdf8',
-      stroke: '#7c3aed',
+      stroke: '#f59e0b',
+      strokeWidth: 7,
       opacity: 1
     })
 

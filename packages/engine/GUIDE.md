@@ -25,6 +25,12 @@ This file holds the rules, two complete starters and copyable recipes for this v
   again.
 - To hide nodes, use `viewFilters` instead of a smaller `graph`. Hidden nodes
   come back in the same place.
+- In React, `GraphControls`, `GraphMinimap` and `GraphPanel` go inside `Graph`.
+  Groups are the `groups` prop, and `collapsible` opens and closes a tree. Vue
+  and Svelte have the same names. Angular has `graphspotlight-controls`,
+  `graphspotlight-minimap` and `graphspotlight-panel`.
+- Node shapes are `circle`, `ellipse`, `square`, `rounded-rect`, `pill`,
+  `diamond`, `triangle`, `pentagon`, `hexagon` and `octagon`.
 - Layouts are functions from `@graphspotlight/layouts`:
   `createForceLayout()`, `createHierarchicalLayout({ direction: 'LR' })`
   (`'TB'`, `'BT'`, `'LR'` or `'RL'`), `createTreeLayout()`,
@@ -609,30 +615,88 @@ where it is, so call `fitToView` to frame the visible nodes. See
 
 ### Collapse a branch
 
-Hide everything below a node with a node filter. The other nodes stay in place,
-also when the branch opens again. `parentOf` is a `Map` from each ID to the ID of its parent:
+In React, set `collapsible`. Every node with children gets a button that hides
+or shows everything below it. Edges point from parent to child:
 
 ```tsx
-const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set())
+import { createTreeLayout } from '@graphspotlight/layouts'
+import { Graph } from '@graphspotlight/react'
 
-const viewFilters = useMemo<GraphViewFilter<Person>[]>(() => {
-  const isHidden = (id: string) => {
-    for (let up = parentOf.get(id); up; up = parentOf.get(up))
-      if (collapsed.has(up)) return true
-    return false
-  }
-  return [
-    {
-      id: 'collapsed',
-      kind: 'node-filter',
-      predicate: (node) => !isHidden(String(node.id))
-    }
-  ]
-}, [collapsed])
+const layout = createTreeLayout()
+
+function OrgChart() {
+  return (
+    <Graph
+      graph={graph}
+      layout={layout}
+      collapsible
+      defaultCollapsedNodeIds={['sales']}
+      style={{ height: 400 }}
+    />
+  )
+}
 ```
 
-Change `collapsed` in `onNodeClick`. To replace a group of nodes with one
-summary node instead, see [nested groups](https://graphspotlight.dev/docs/concepts/nested-groups.html).
+Use `collapsible="incoming"` and `createTreeLayout({ traversal: 'incoming' })`
+when edges point from child to parent. To keep the closed nodes in your state,
+pass `collapsedNodeIds` and `onCollapsedNodesChange`.
+
+`Graph` has the same props in
+[Vue](https://graphspotlight.dev/docs/concepts/vue.html#zoom-buttons-minimap-groups-and-trees) and in
+[Svelte and Angular](https://graphspotlight.dev/docs/concepts/svelte-angular.html#zoom-buttons-minimap-groups-and-trees).
+
+Without a component, hide the branches with a filter:
+
+```ts
+import { createTreeCollapseFilter } from '@graphspotlight/engine'
+
+engine.setViewFilters([createTreeCollapseFilter(['sales'])])
+```
+
+### Group nodes
+
+In React, pass `groups`. Each group is drawn as a named box with a button that
+closes it into one node:
+
+```tsx
+const groups = [
+  { id: 'shop', label: 'Shop', nodeIds: ['orders', 'payments'] },
+  { id: 'data', label: 'Data', parentId: 'shop', nodeIds: ['orders-db'] }
+]
+
+function GroupedMap() {
+  return <Graph graph={graph} groups={groups} style={{ height: 400 }} />
+}
+```
+
+`defaultCollapsedGroupIds` closes groups at first. To keep them in your state,
+pass `collapsedGroupIds` and `onCollapsedGroupsChange`. With an engine, call
+`engine.setViewGroups`. See [nested groups](https://graphspotlight.dev/docs/concepts/nested-groups.html).
+
+### Add zoom buttons and a minimap
+
+In React, put the parts inside `Graph`:
+
+```tsx
+import { Graph, GraphControls, GraphMinimap } from '@graphspotlight/react'
+
+function MapWithControls() {
+  return (
+    <Graph graph={graph} style={{ height: 400 }}>
+      <GraphControls />
+      <GraphMinimap />
+    </Graph>
+  )
+}
+```
+
+`GraphPanel` places your own content in a corner. The same three parts exist for
+[Vue](https://graphspotlight.dev/docs/concepts/vue.html#zoom-buttons-minimap-groups-and-trees) and for
+[Svelte and Angular](https://graphspotlight.dev/docs/concepts/svelte-angular.html#zoom-buttons-minimap-groups-and-trees).
+
+Without a component, `attachGraphControls(element, engine)` from
+`@graphspotlight/engine` adds the zoom buttons to an element, and
+[the minimap plugin](https://graphspotlight.dev/docs/concepts/minimap.html) adds the overview.
 
 ### Load more data without moving the graph
 

@@ -1,4 +1,6 @@
-import { NODE_INSTANCE_FLOATS } from './scene.js'
+import { NODE_SHAPE_OUTLINES } from '@graphspotlight/renderer'
+
+import { NODE_INSTANCE_FLOATS, NODE_SHAPE_CODES } from './scene.js'
 import {
   EDGE_INSTANCE_BYTES,
   EDGE_KIND,
@@ -87,7 +89,9 @@ out float vStroke;
 out vec4 vFill;
 out vec4 vStrokeColor;
 void main() {
-  float pad = aShape.y * 0.5 + 1.5 / uRatio;
+  // Sharp polygon corners reach farther than the stroke is wide.
+  float reach = aShape.x > ${NODE_SHAPE_CODES.triangle}.0 - 0.5 ? 2.0 : 0.5;
+  float pad = aShape.y * reach + 1.5 / uRatio;
   vec2 body = aBody.zw * uScale;
   vec2 extent = body + vec2(pad);
   vLocal = aCorner * extent;
@@ -99,6 +103,33 @@ void main() {
   vFill = aFill;
   vStrokeColor = aStroke;
 }`
+
+/** Distance to a convex outline: the farthest of its sides. */
+function polygonSource(): string {
+  const shapes = ['triangle', 'pentagon', 'hexagon', 'octagon'] as const
+  const points = shapes.flatMap((shape) => NODE_SHAPE_OUTLINES[shape])
+  let first = 0
+  const ranges = shapes.map((shape) => {
+    const count = NODE_SHAPE_OUTLINES[shape].length
+    const range = `ivec2(${first}, ${count})`
+    first += count
+    return range
+  })
+  return `const vec2 POINTS[${points.length}] = vec2[${points.length}](${points
+    .map(({ x, y }) => `vec2(${x.toFixed(4)}, ${y.toFixed(4)})`)
+    .join(', ')});
+const ivec2 RANGES[${ranges.length}] = ivec2[${ranges.length}](${ranges.join(', ')});
+float polygon(vec2 p, vec2 b) {
+  ivec2 range = RANGES[int(vShape + 0.5) - ${NODE_SHAPE_CODES.triangle}];
+  float d = -1e9;
+  for (int i = 0; i < range.y; i++) {
+    vec2 from = POINTS[range.x + i] * b;
+    vec2 side = POINTS[range.x + (i + 1) % range.y] * b - from;
+    d = max(d, dot(p - from, normalize(vec2(side.y, -side.x))));
+  }
+  return d;
+}`
+}
 
 const NODE_FRAGMENT = `#version 300 es
 precision highp float;
@@ -114,6 +145,7 @@ float box(vec2 p, vec2 b) {
   vec2 q = abs(p) - b;
   return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0);
 }
+${polygonSource()}
 float body(vec2 p, vec2 b) {
   if (vShape < 0.5) return length(p) - b.x;
   if (vShape < 1.5) return box(p, b);
@@ -121,7 +153,17 @@ float body(vec2 p, vec2 b) {
     vec2 a = abs(p);
     return (a.x * b.y + a.y * b.x - b.x * b.y) / length(b);
   }
-  float r = min(b.x, b.y) * 0.25;
+  if (vShape < 3.5) {
+    float corner = min(b.x, b.y) * 0.25;
+    return box(p, b - vec2(corner)) - corner;
+  }
+  if (vShape < 4.5) {
+    float k = length(p / b);
+    float slope = length(p / (b * b));
+    return slope > 0.0 ? k * (k - 1.0) / slope : -min(b.x, b.y);
+  }
+  if (vShape > 5.5) return polygon(p, b);
+  float r = min(b.x, b.y);
   return box(p, b - vec2(r)) - r;
 }
 void main() {

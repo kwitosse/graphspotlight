@@ -335,9 +335,12 @@ clamped maximum zoom.
 ## Built-in node shapes
 
 Set `theme.node.shape` or `attributes['graphora:style'].shape` to `circle`
-(default), `square`, `diamond`, or `rounded-rect`. Radius defines the half-size
-of the first three; rounded rectangles use the snapshot's size (the engine
-currently resolves this to diameter × diameter). Fill, stroke, opacity, labels
+(default), `ellipse`, `square`, `rounded-rect`, `pill`, `diamond`, `triangle`,
+`pentagon`, `hexagon` or `octagon`. Without an own size, the radius defines the
+size. `ellipse`, `pill`, `rounded-rect` and the polygons fill the width and
+height of a sized node. A sized `circle` or `diamond` is drawn as a rectangle.
+Custom drawing code can read the body of a node from `paintedNodeShape`,
+`nodeBodyExtent`, `nodeBodyBoundary` and `NODE_SHAPE_OUTLINES`. Fill, stroke, opacity, labels
 and interaction emphasis continue to compose normally; interaction overlays
 cannot switch shapes.
 

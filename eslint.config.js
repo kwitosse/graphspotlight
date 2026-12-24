@@ -7,6 +7,7 @@ export default tseslint.config(
       'dist/**',
       'apps/storybook/.generated/**',
       'benchmarks/adoption/dist/**',
+      'benchmarks/library-comparison/dist/**',
       'docs/api/reference/**',
       'python/src/graphspotlight/static/**',
       'python/dist/**',
