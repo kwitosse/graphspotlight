@@ -10,8 +10,8 @@ what we are still deciding. It is a plan, not a promise, and it has no dates.
 
 ## Next
 
-- A new default look for nodes, edges and selection
-- Graph templates to copy into a React app
+- Smoother work with very large graphs
+- Better layouts, edge routing and camera movement
 - Fixes for problems we find while testing
 
 The [project status](./project-status.html) lists what is already available.
