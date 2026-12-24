@@ -5,6 +5,7 @@ import {
   defineComponent,
   h,
   nextTick,
+  reactive,
   ref,
   shallowRef,
   type App,
@@ -501,6 +502,24 @@ describe('Graph Vue binding', () => {
     expect(
       mounted.api().getEngine()!.getInteractionState().selectedNodeIds
     ).toEqual(['a'])
+  })
+
+  it('follows a selection, highlight and viewport changed in place', async () => {
+    const selection = reactive({ selectedNodeIds: [] as string[] })
+    const highlight = reactive({ highlightedNodeIds: [] as string[] })
+    const viewport = reactive({ center: { x: 0, y: 0 }, zoom: 1 })
+    const mounted = mountGraph({ selection, highlight, viewport })
+    await flush()
+    selection.selectedNodeIds.push('a')
+    highlight.highlightedNodeIds = ['a']
+    viewport.center.x = 40
+    await flush()
+    const engine = mounted.api().getEngine()!
+    expect(engine.getInteractionState()).toMatchObject({
+      selectedNodeIds: ['a'],
+      highlightedNodeIds: ['a']
+    })
+    expect(engine.getViewport().center).toEqual({ x: 40, y: 0 })
   })
 
   it('applies controlled viewport patches without echoing equivalent ones', async () => {

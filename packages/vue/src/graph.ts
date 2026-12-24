@@ -1210,8 +1210,13 @@ export const Graph = /* @__PURE__ */ defineComponent({
       }
     )
 
+    // These copies also notice when the app changes a reactive object in place.
     watch(
-      () => props.viewport,
+      () =>
+        props.viewport && {
+          ...props.viewport,
+          ...(props.viewport.center && { center: { ...props.viewport.center } })
+        },
       (viewport) => {
         const current = runtime
         if (current === null || viewport === undefined) return
@@ -1226,7 +1231,7 @@ export const Graph = /* @__PURE__ */ defineComponent({
     )
 
     watch(
-      () => props.selection,
+      () => props.selection && createSelectionState(props.selection),
       (selection) => {
         if (runtime === null || selection === undefined) return
         applySelection(runtime, selection, false)
@@ -1247,13 +1252,13 @@ export const Graph = /* @__PURE__ */ defineComponent({
     )
 
     watch(
-      () => props.highlight,
+      () => createHighlightState(props.highlight),
       (highlight) => {
         const current = runtime
         if (current === null) return
         current.engine.setInteractionState(
           highlightToInteractionRenderState(
-            createHighlightState(highlight),
+            highlight,
             current.engine.getInteractionState()
           )
         )
