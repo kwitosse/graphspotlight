@@ -126,7 +126,11 @@ const labelStyleMerges = new WeakMap<
   WeakMap<LabelStyleInput, ResolvedLabelStyle>
 >()
 
-function rememberLabelTokens<T extends LabelStyleInput>(tokens: T): T {
+/**
+ * Lets later merges with a plain label style be reused. Only for objects made
+ * by this SDK, because others could have getters.
+ */
+export function rememberLabelTokens<T extends LabelStyleInput>(tokens: T): T {
   if (
     Object.values(tokens).every(
       (value) =>

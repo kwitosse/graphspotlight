@@ -320,4 +320,78 @@ describe('updates of a few items', () => {
       engine.destroy()
     }
   )
+
+  it('keep records whose rules return an equal appearance again', () => {
+    let shown = 2
+    let fill = '#111111'
+    let latest: RenderSnapshot | undefined
+    let anchor = 5
+    const engine = createGraphEngine({
+      graph: {
+        nodes: ['a', 'b', 'c'].map((id, index) => ({
+          id,
+          label: id,
+          position: { x: index * 100, y: 0 }
+        })),
+        edges: [
+          { id: 'ab', source: 'a', target: 'b' },
+          { id: 'bc', source: 'b', target: 'c' }
+        ]
+      },
+      viewFilters: [
+        {
+          id: 'shown',
+          kind: 'node-filter',
+          predicate: ({ id }) => ['a', 'b', 'c'].indexOf(String(id)) < shown
+        }
+      ],
+      styleRules: {
+        nodes: [
+          {
+            id: 'look',
+            appearance: () => ({ node: { fill }, label: { fontSize: 11 } })
+          }
+        ],
+        edges: [
+          {
+            id: 'look',
+            appearance: () => ({ edge: { stroke: fill, arrow: { size: 5 } } })
+          }
+        ]
+      },
+      edgeAnchors: ({ source }) => ({
+        source: { x: source.position.x + anchor, y: 0 }
+      }),
+      renderer: {
+        mount() {},
+        unmount() {},
+        resize() {},
+        render(snapshot) {
+          latest = snapshot
+        },
+        pick: () => null
+      }
+    })
+    const frame = () => {
+      engine.refreshView()
+      engine.render()
+      return latest!
+    }
+    const first = frame()
+    shown = 3
+    const grown = frame()
+    expect(grown.nodes).toHaveLength(3)
+    expect(grown.nodes[0]).toBe(first.nodes[0])
+    expect(grown.edges[0]).toBe(first.edges[0])
+    expect(grown.nodes[2].style).toBe(grown.nodes[0].style)
+    expect(grown.labels[2].style).toBe(grown.labels[0].style)
+
+    fill = '#222222'
+    const recolored = frame()
+    expect(recolored.nodes[0].style.fill).toBe('#222222')
+    expect(recolored.edges[0].style.stroke).toBe('#222222')
+    anchor = 9
+    expect(frame().edges[0].sourceAnchor).toEqual({ x: 9, y: 0 })
+    engine.destroy()
+  })
 })

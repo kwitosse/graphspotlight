@@ -349,22 +349,6 @@ function createEdgeRecord<NodeData, EdgeData>(
     provenance === undefined &&
     anchorSource !== undefined &&
     anchorTarget !== undefined
-  if (
-    !resolveAnchors &&
-    cached &&
-    cached.record.sourcePoint === sourcePoint &&
-    cached.record.targetPoint === targetPoint &&
-    cached.record.provenance === provenance &&
-    cached.record.route === route &&
-    cached.record.sourceAnchor === undefined &&
-    cached.record.targetAnchor === undefined &&
-    cached.record.style === style
-  ) {
-    cached.baseStyle = baseStyle
-    cached.interaction = interaction
-    cached.interactionStyles = interactionStyles
-    return cached.record
-  }
   const anchors = resolveAnchors
     ? resolveEdgeAnchors(runtime.edgeAnchors, {
         edge,
@@ -372,6 +356,23 @@ function createEdgeRecord<NodeData, EdgeData>(
         target: anchorTarget
       })
     : undefined
+  if (
+    cached &&
+    cached.record.sourcePoint === sourcePoint &&
+    cached.record.targetPoint === targetPoint &&
+    cached.record.provenance === provenance &&
+    cached.record.style === style &&
+    samePoint(cached.record.sourceAnchor, anchors?.sourceAnchor) &&
+    samePoint(cached.record.targetAnchor, anchors?.targetAnchor) &&
+    // Records with waypoints have a route of their own.
+    anchors?.waypoints === undefined &&
+    cached.record.route === route
+  ) {
+    cached.baseStyle = baseStyle
+    cached.interaction = interaction
+    cached.interactionStyles = interactionStyles
+    return cached.record
+  }
   const record: RenderEdge<EdgeData> = Object.freeze({
     id: edge.id,
     key: edge.key,
@@ -399,6 +400,13 @@ function createEdgeRecord<NodeData, EdgeData>(
   })
   cache.edges.set(edge, { record, baseStyle, interaction, interactionStyles })
   return record
+}
+
+function samePoint(
+  a: RenderEdge['sourceAnchor'],
+  b: RenderEdge['sourceAnchor']
+): boolean {
+  return a === b || (a?.x === b?.x && a?.y === b?.y)
 }
 
 export interface RenderSnapshotCache<NodeData, EdgeData> {

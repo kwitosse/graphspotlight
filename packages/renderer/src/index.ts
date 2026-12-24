@@ -95,6 +95,7 @@ export {
 export {
   GRAPHORA_STYLE_ATTRIBUTE,
   mergeInteractionRenderState,
+  rememberLabelTokens,
   resolveEdgeStyle,
   resolveInteractionStyles,
   resolveLabelStyle,
