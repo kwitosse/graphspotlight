@@ -10,7 +10,8 @@ import {
   GENERATED_EDGE_ID_PREFIX,
   createUndirectedPairKey,
   isValidGraphId,
-  normalizeGraphId
+  normalizeGraphId,
+  sequenceAfterEdgeId
 } from './ids.js'
 import {
   calculateBounds,
@@ -459,10 +460,15 @@ export class GraphStore<NodeData = unknown, EdgeData = unknown>
   loadGraph(graph: RawGraph<NodeData, EdgeData>): GraphMutationResult {
     validateRawGraph<NodeData, EdgeData>(graph)
     const nextState = normalizeRawGraph(graph)
-    const nextGeneratedEdgeSequence = Math.max(
+    let nextGeneratedEdgeSequence = Math.max(
       this.nextGeneratedEdgeSequence,
       graph.edges?.length ?? 0
     )
+    for (const edge of nextState.edges)
+      nextGeneratedEdgeSequence = sequenceAfterEdgeId(
+        nextGeneratedEdgeSequence,
+        edge.id
+      )
 
     this.state = nextState
     this.nextGeneratedEdgeSequence = nextGeneratedEdgeSequence
@@ -639,9 +645,10 @@ export class GraphStore<NodeData = unknown, EdgeData = unknown>
 
     this.state = withAppendedEdge(this.state, nextEdge)
 
-    if (generatedId) {
-      this.nextGeneratedEdgeSequence += 1
-    }
+    this.nextGeneratedEdgeSequence = sequenceAfterEdgeId(
+      this.nextGeneratedEdgeSequence,
+      nextEdge.id
+    )
 
     return this.commit(
       [
@@ -1182,7 +1189,10 @@ export class GraphStore<NodeData = unknown, EdgeData = unknown>
           })
           draftEdges.set(edgeKey, edge)
           attachDraftEdge(edge)
-          if (generatingId) generatedEdgeSequence += 1
+          generatedEdgeSequence = sequenceAfterEdgeId(
+            generatedEdgeSequence,
+            edgeId
+          )
           affectEdge(edge)
           addReason('edge:add')
           break

@@ -21,6 +21,19 @@ export function createGeneratedEdgeId(
   return `${GENERATED_EDGE_ID_PREFIX}${sourceKey}->${targetKey}:${sequence}`
 }
 
+/**
+ * The first sequence that cannot collide with an existing edge ID. A reloaded
+ * graph supplies the generated IDs of an earlier store as explicit IDs.
+ */
+export function sequenceAfterEdgeId(sequence: number, id: GraphId): number {
+  if (typeof id !== 'string' || !id.startsWith(GENERATED_EDGE_ID_PREFIX))
+    return sequence
+  const used = Number(/:(\d+)$/.exec(id)?.[1])
+  return used >= sequence && Number.isSafeInteger(used + 1)
+    ? used + 1
+    : sequence
+}
+
 export function createDirectedPairKey(
   sourceKey: InternalGraphId,
   targetKey: InternalGraphId
