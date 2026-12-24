@@ -34,12 +34,14 @@ intersections between the planned polylines, excluding shared spans and
 touches at vertices. It is a fixture comparison, alongside the length of the
 authored common span. The recipe runs the stock router every time.
 
-On the open fixture, independent routes have zero proper crossings. The
-shared candidate has four and adds 48 rectangle checks to the router's
-1,343 checks. In the blocked fixture, 12 candidate checks detect the gate;
-the 1,423 checks in the independent router yield four routes with zero proper
-crossings. A host adopting this policy needs to decide whether the common
-span is worth the added intersections.
+On the open fixture, independent routes have two proper crossings, both
+between retry and receipt. These two share the bottom ports of the same nodes,
+and the router draws them on separate lines. The shared candidate has six
+crossings and adds 48 rectangle checks to the router's 314 checks. In the
+blocked fixture, 12 candidate checks detect the gate; the 332 checks in the
+independent router yield four routes with two proper crossings. A host adopting
+this policy needs to decide whether the common span is worth the added
+intersections.
 
 A host with a known corridor and explicit member edges can copy this recipe.
 Finding corridors automatically, choosing among competing trunks, reserving

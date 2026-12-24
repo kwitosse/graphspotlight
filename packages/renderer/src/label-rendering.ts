@@ -36,6 +36,7 @@ import {
   type LabelTextMetrics
 } from './label-layout.js'
 import { nodeExtent, nodeStrokeReach } from './node-shapes.js'
+import { parallelLabelPoint } from './parallel-labels.js'
 import {
   createScreenProjector,
   worldToScreen,
@@ -655,13 +656,17 @@ export function resolveRenderLabelLayouts<NodeData, EdgeData>(
         if (preferred !== undefined) return preferred
       }
     }
+    const shape =
+      label.ownerType === 'edge' && label.layoutCenter === undefined
+        ? geometries.get(label.ownerKey)
+        : undefined
+    // Authored offsets and edgeLabelGap count from the middle of the edge.
     let point =
-      label.layoutCenter !== undefined
-        ? worldToScreen(snapshot.viewport, label.layoutCenter)
-        : label.ownerType === 'edge'
-          ? (geometries.get(label.ownerKey)?.label ??
-            worldToScreen(snapshot.viewport, label.position))
-          : worldToScreen(snapshot.viewport, label.position)
+      shape === undefined
+        ? worldToScreen(snapshot.viewport, label.layoutCenter ?? label.position)
+        : gap === undefined && label.screenOffset === undefined
+          ? parallelLabelPoint(shape, block, centeredBorderWidth(label.style))
+          : shape.label
     if (label.ownerType === 'node' && label.layoutCenter === undefined) {
       node ??= nodeOwner(label.ownerKey)
       point = {

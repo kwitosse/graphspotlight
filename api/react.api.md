@@ -75,11 +75,19 @@ interface GraphEdgeClickEvent<EdgeData = unknown> extends GraphPointerEventBase 
 // GraphEngineFitOptions
 interface GraphEngineFitOptions extends FitBoundsOptions {
     readonly extent?: 'positions' | 'rendered';
+    readonly nodeIds?: readonly GraphId[];
 }
 
 // GraphExtensionHookOptions
 interface GraphExtensionHookOptions {
     readonly enabled?: boolean;
+}
+
+// GraphFollowNewNodesOptions
+interface GraphFollowNewNodesOptions {
+    readonly padding?: FitBoundsOptions['padding'];
+    readonly durationMs?: number;
+    readonly maxZoom?: number;
 }
 
 // GraphGroupBackground
@@ -234,6 +242,7 @@ interface GraphProps<NodeData = unknown, EdgeData = unknown> extends GraphStruct
     readonly layout?: CustomGraphLayout<FromGraph<NodeData>, FromGraph<EdgeData>> | null;
     readonly layoutOptions?: GraphEngineLayoutOptions;
     readonly fitToViewOnLayout?: GraphEngineFitOptions | boolean;
+    readonly followNewNodes?: GraphFollowNewNodesOptions | boolean;
     readonly theme?: RenderThemeInput;
     readonly styleRules?: GraphStyleRules<NodeData, EdgeData>;
     readonly edgeAnchors?: GraphEdgeAnchorResolver<NodeData, EdgeData> | null;
@@ -260,7 +269,7 @@ interface GraphProps<NodeData = unknown, EdgeData = unknown> extends GraphStruct
     readonly tabIndex?: number;
     readonly onReady?: (api: GraphRef<NodeData, EdgeData>) => void;
     readonly onGraphEvent?: (event: GraphEvent<NodeData, EdgeData>) => void;
-    readonly onViewportChange?: (viewport: ViewportState) => void;
+    readonly onViewportChange?: (viewport: ViewportState, source?: GraphViewportChangeSource) => void;
     readonly onDoubleClickZoomLifecycle?: (event: GraphInputDoubleClickZoomEvent) => void;
     readonly onPanCancel?: (reason: string) => void;
     readonly onSelectionChange?: (selection: GraphSelectionState, proposal?: GraphRegionProposal) => void;
@@ -399,6 +408,9 @@ interface GraphViewGroup {
     readonly label?: string;
     readonly attributes?: Readonly<GraphAttributes>;
 }
+
+// GraphViewportChangeSource
+type GraphViewportChangeSource = 'app' | 'layout' | 'user';
 
 // RawGraph
 interface RawGraph<NodeData = unknown, EdgeData = unknown> {

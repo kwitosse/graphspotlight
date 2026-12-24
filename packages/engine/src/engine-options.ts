@@ -19,7 +19,7 @@ import type {
 } from '@graphspotlight/layouts'
 import type { GraphAnimationOptions } from './animation.js'
 import type { CreateLayoutGeometryOptions } from './layout-geometry.js'
-import type { RawGraphInput, GraphStore } from '@graphspotlight/core'
+import type { GraphId, RawGraphInput, GraphStore } from '@graphspotlight/core'
 import type { GraphStyleRules } from './style-rules.js'
 import type { AdditionalLabel } from './additional-labels.js'
 import type { GraphEdgeAnchorResolver } from './edge-anchors.js'
@@ -47,6 +47,12 @@ export type GraphEngineLayout<
  */
 export interface GraphEngineFitOptions extends FitBoundsOptions {
   readonly extent?: 'positions' | 'rendered'
+  /**
+   * Frames only these nodes, by default with their whole bodies and labels and
+   * at most at zoom 1.25. A node in a closed group stands for that group.
+   * Unknown and hidden nodes are ignored. When none is left, the camera stays.
+   */
+  readonly nodeIds?: readonly GraphId[]
 }
 
 export interface GraphEngineLayoutOptions {

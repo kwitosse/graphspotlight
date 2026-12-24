@@ -139,6 +139,7 @@ import {
   invalidateNodeMeasurementGeometry,
   invalidateLayoutGeometry,
   createLayoutGeometry,
+  currentLayoutArtifacts,
   setLayoutGeometry,
   applyLayoutResult,
   completeLayoutResult
@@ -434,8 +435,17 @@ export class GraphEngine<
       if (!compareGraphSourceContents(previous, incoming).changed)
         return { ok: true, version: previous.version }
     }
-    this.state.arrangedTogether.clear()
-    return this.store.loadGraph(graph)
+    const { arrangedTogether, viewRuntime } = this.state
+    const view = viewRuntime.getState()
+    arrangedTogether.replace([
+      ...this.store.snapshot().nodes,
+      // Closed groups only exist in the view.
+      ...(view.status === 'current' ? view.snapshot.nodes : [])
+    ])
+    const result = this.store.loadGraph(graph)
+    if (this.store.snapshot().nodes.some(({ position }) => position !== null))
+      arrangedTogether.forgetPrevious()
+    return result
   }
 
   /**
@@ -784,7 +794,7 @@ export class GraphEngine<
 
   getLayoutArtifacts(): GraphLayoutArtifacts {
     assertActive(this.state)
-    return this.state.layoutArtifacts
+    return currentLayoutArtifacts(this.state)
   }
 
   getLayoutGeometry(): LayoutGeometrySnapshot | null {

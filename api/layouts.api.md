@@ -75,13 +75,62 @@ interface BrowserWorkerLike {
     addEventListener(type: 'messageerror', listener: (event: MessageEvent<unknown>) => void): void;
 }
 
+// CirclePackItem
+interface CirclePackItem {
+    readonly id: GraphId;
+    readonly parentId?: GraphId | null;
+    readonly radius?: number;
+}
+
+// CirclePackLayout
+class CirclePackLayout<N = unknown, E = unknown> implements GraphLayout<N, E> {
+    readonly name = "circle-pack";
+    readonly capabilities: Readonly<{
+        edgeRoutes: false;
+        labelPlacements: false;
+        nodeGeometry: "optional";
+    }>;
+    constructor(options?: CirclePackLayoutOptions<N, E>);
+    get configurationKey(): string | undefined;
+    getDiagnostics(): CirclePackLayoutDiagnostics | null;
+    run(snapshot: LayoutInput<N, E>, context?: LayoutRunContext): LayoutResult;
+}
+
+// CirclePackLayoutDiagnostics
+interface CirclePackLayoutDiagnostics {
+    readonly circles: readonly PackedCircle[];
+    readonly rootKeys: readonly string[];
+    readonly referenceEdgeKeys: readonly string[];
+    readonly pointNodeKeys: readonly string[];
+}
+
+// CirclePackLayoutOptions
+interface CirclePackLayoutOptions<N = unknown, E = unknown> extends Pick<StructuralLayoutOptions, 'maxEdges' | 'maxNodes' | 'nodeGap' | 'origin'> {
+    readonly parentId?: (node: GraphNode<N>, snapshot: LayoutInput<N, E>) => GraphId | null | undefined;
+    readonly mode?: 'spanning' | 'strict';
+    readonly traversal?: TreeTraversal;
+    readonly rootIds?: readonly GraphId[];
+    readonly radius?: ((node: GraphNode<N>, snapshot: LayoutInput<N, E>) => number) | number;
+    readonly padding?: number;
+}
+
+// CirclePackSpacing
+interface CirclePackSpacing {
+    readonly origin?: Point;
+    readonly nodeGap?: number;
+    readonly padding?: number;
+}
+
 // CircularLayout
 class CircularLayout<NodeData = unknown, EdgeData = unknown> implements GraphLayout<NodeData, EdgeData> {
     readonly name = "circular";
+    readonly capabilities: Readonly<{
+        nodeGeometry: "optional";
+    }>;
     readonly options: ResolvedCircularLayoutOptions;
     constructor(options?: CircularLayoutOptions);
     get configurationKey(): string;
-    run(snapshot: LayoutInput<NodeData, EdgeData>): LayoutResult;
+    run(snapshot: LayoutInput<NodeData, EdgeData>, context?: LayoutRunContext): LayoutResult;
 }
 
 // CircularLayoutDirection
@@ -326,7 +375,7 @@ interface ForceEdgeContext<N = unknown> {
 class ForceLayout<NodeData = unknown, EdgeData = unknown> implements GraphLayout<NodeData, EdgeData> {
     readonly name = "force";
     readonly options: ResolvedForceLayoutOptions;
-    readonly capabilities?: LayoutCapabilities;
+    readonly capabilities: LayoutCapabilities;
     constructor(options?: ForceLayoutOptions<NodeData, EdgeData>);
     get configurationKey(): string | undefined;
     run(snapshot: LayoutInput<NodeData, EdgeData>, context?: LayoutRunContext): LayoutResult;
@@ -405,10 +454,13 @@ interface GraphLayout<NodeData = unknown, EdgeData = unknown> {
 // GridLayout
 class GridLayout<NodeData = unknown, EdgeData = unknown> implements GraphLayout<NodeData, EdgeData> {
     readonly name = "grid";
+    readonly capabilities: Readonly<{
+        nodeGeometry: "optional";
+    }>;
     readonly options: ResolvedGridLayoutOptions;
     constructor(options?: GridLayoutOptions);
     get configurationKey(): string;
-    run(snapshot: LayoutInput<NodeData, EdgeData>): LayoutResult;
+    run(snapshot: LayoutInput<NodeData, EdgeData>, context?: LayoutRunContext): LayoutResult;
 }
 
 // GridLayoutOptions
@@ -423,7 +475,9 @@ interface GridLayoutOptions {
 class HierarchicalLayout<NodeData = unknown, EdgeData = unknown> implements GraphLayout<NodeData, EdgeData> {
     readonly name = "hierarchical";
     readonly capabilities: Readonly<{
-        edgeRoutes: false;
+        edgeRoutes: true;
+        edgeRoutesByDefault: true;
+        groups: true;
         labelPlacements: false;
         nodeGeometry: "optional";
     }>;
@@ -494,6 +548,11 @@ interface IncrementalLayoutRegion {
     readonly bounds: GraphBounds;
 }
 
+// InitialLayoutOptions
+interface InitialLayoutOptions {
+    readonly previousPositions?: ReadonlyMap<string, Point>;
+}
+
 // LAYOUT_WORKER_PROTOCOL
 const LAYOUT_WORKER_PROTOCOL = "graphora-layout-worker/1";
 
@@ -522,7 +581,9 @@ interface LayoutCapabilities {
     readonly abortSignal?: boolean;
     readonly nodeGeometry?: 'ignored' | 'optional' | 'required';
     readonly edgeRoutes?: boolean;
+    readonly edgeRoutesByDefault?: boolean;
     readonly labelPlacements?: boolean;
+    readonly groups?: boolean;
 }
 
 // LayoutDiagnosticExample
@@ -628,6 +689,14 @@ interface LayoutGeometrySnapshot {
     readonly labels: readonly LayoutLabelGeometry[];
 }
 
+// LayoutGroup
+interface LayoutGroup {
+    readonly id: string;
+    readonly parentId?: string;
+    readonly nodeKeys: readonly InternalGraphId[];
+    readonly padding: LayoutPadding;
+}
+
 // LayoutInput
 type LayoutInput<NodeData = unknown, EdgeData = unknown> = (GraphSnapshot<NodeData, EdgeData> | LayoutGraphSnapshot<NodeData, EdgeData>) & {
     readonly view?: LayoutViewIdentity;
@@ -690,6 +759,7 @@ class LayoutPipeline<N = unknown, E = unknown> implements GraphLayout<N, E> {
     readonly capabilities: Readonly<{
         abortSignal: true;
         edgeRoutes: boolean;
+        groups?: true | undefined;
         labelPlacements: boolean;
         nodeGeometry: "ignored" | "optional" | "required";
     }>;
@@ -771,6 +841,7 @@ type LayoutRevision = number | string;
 // LayoutRunContext
 interface LayoutRunContext {
     readonly geometry?: LayoutGeometrySnapshot;
+    readonly groups?: readonly LayoutGroup[];
     readonly output?: LayoutOutputRequest;
     readonly signal?: AbortSignal;
 }
@@ -816,6 +887,7 @@ type LayoutWorkerHandler = (input: LayoutWorkerInput, control: LayoutWorkerRunCo
 interface LayoutWorkerInput {
     readonly snapshot: LayoutWorkerSnapshotDto;
     readonly geometry?: LayoutGeometrySnapshot;
+    readonly groups?: readonly LayoutGroup[];
     readonly output?: LayoutOutputRequest;
     readonly options?: LayoutWorkerPlainValue;
 }
@@ -1062,6 +1134,15 @@ interface ObstacleRoutingDiagnostics {
     readonly visited: number;
 }
 
+// PackedCircle
+interface PackedCircle {
+    readonly id: GraphId;
+    readonly x: number;
+    readonly y: number;
+    readonly radius: number;
+    readonly depth: number;
+}
+
 // PackedComponent
 interface PackedComponent {
     readonly nodeKeys: readonly string[];
@@ -1111,6 +1192,7 @@ interface RadialLayoutDiagnostics {
 interface RadialLayoutOptions extends StructuralLayoutOptions {
     readonly rootId?: GraphId;
     readonly traversal?: RadialTraversal;
+    readonly placement?: 'even' | 'subtree';
     readonly ringGap?: number;
     readonly startAngle?: number;
     readonly direction?: 'clockwise' | 'counterclockwise';
@@ -1314,11 +1396,7 @@ interface TreeComponentDiagnostic {
 // TreeLayout
 class TreeLayout<N = unknown, E = unknown> implements GraphLayout<N, E> {
     readonly name = "tree";
-    readonly capabilities: Readonly<{
-        edgeRoutes: false;
-        labelPlacements: false;
-        nodeGeometry: "optional";
-    }>;
+    readonly capabilities: LayoutCapabilities;
     constructor(options?: TreeLayoutOptions);
     get configurationKey(): string;
     getDiagnostics(): TreeLayoutDiagnostics | null;
@@ -1349,6 +1427,8 @@ interface TreeLayoutOptions extends StructuralLayoutOptions {
     readonly direction?: TreeLayoutDirection;
     readonly levelGap?: number;
     readonly subtreePacking?: 'compact' | 'interval';
+    readonly leafPlacement?: 'row' | 'stacked';
+    readonly maxLeavesPerColumn?: number;
 }
 
 // TreeTraversal
@@ -1399,6 +1479,9 @@ function applyNoOverlap(result: LayoutResult, options?: NoOverlapOptions): Layou
 // captureHierarchyBaseline
 function captureHierarchyBaseline<N, E>(snapshot: LayoutInput<N, E>, diagnostics: ConstrainedDagDiagnostics): HierarchyBaseline;
 
+// createCirclePackLayout
+function createCirclePackLayout<N = unknown, E = unknown>(options?: CirclePackLayoutOptions<N, E>): CirclePackLayout<N, E>;
+
 // createCircularLayout
 function createCircularLayout<NodeData = unknown, EdgeData = unknown>(options?: CircularLayoutOptions): CircularLayout<NodeData, EdgeData>;
 
@@ -1424,7 +1507,7 @@ function createHierarchicalLayout<NodeData = unknown, EdgeData = unknown>(option
 function createIncrementalLayout<N = unknown, E = unknown>(options?: IncrementalLayoutOptions): IncrementalLayout<N, E>;
 
 // createInitialLayout
-function createInitialLayout<NodeData = unknown, EdgeData = unknown>(): GraphLayout<NodeData, EdgeData>;
+function createInitialLayout<NodeData = unknown, EdgeData = unknown>({ previousPositions }?: InitialLayoutOptions): GraphLayout<NodeData, EdgeData>;
 
 // createLayoutAbortError
 function createLayoutAbortError(message: string, reason: LayoutAbortReason, options?: ErrorOptions): LayoutAbortError;
@@ -1487,6 +1570,9 @@ const layoutsPackageInfo: PackageInfo;
 
 // layoutsPackageName @internal @deprecated
 const layoutsPackageName = "@graphspotlight/layouts";
+
+// packCircles
+function packCircles(items: readonly CirclePackItem[], options?: CirclePackSpacing): readonly PackedCircle[];
 
 // resolveObstacleRouterOptions @internal
 function resolveObstacleRouterOptions(options?: ObstacleRouterOptions): ResolvedObstacleRouterOptions;

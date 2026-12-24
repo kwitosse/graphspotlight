@@ -64,6 +64,19 @@ test('new devices join without changing the known ones', async ({ page }) => {
   await expect(add).toBeDisabled()
 })
 
+test('new services join along the arrows', async ({ page }) => {
+  const { pixels, status } = await open(page, 'grow-flow--follow-the-arrows')
+  const before = await pixels()
+  const add = page.getByRole('button', { name: 'Add a service' })
+  await add.click()
+  await expect(status).toHaveText(
+    'Partners calls API, so it lands on the left.'
+  )
+  await expect.poll(pixels).not.toBe(before)
+  for (let count = 0; count < 8; count++) await add.click()
+  await expect(add).toBeDisabled()
+})
+
 test('shops follow a warehouse that was dragged', async ({ page }) => {
   const { pixels } = await open(page, 'fixed-nodes--arrange-around-fixed')
   const from = await at(page, 0.721, 0.379)

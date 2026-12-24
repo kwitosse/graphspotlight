@@ -14,6 +14,28 @@ export interface GroupRectangle {
   readonly height: number
 }
 
+/** Paddings of the boxes that the framework bindings draw. */
+export const GROUP_PADDING = 28
+export const NESTED_GROUP_PADDING = 24
+
+/** How many levels of these groups lie inside each of them. */
+export function groupLevels(
+  groups: readonly GraphViewGroupSnapshot[]
+): ReadonlyMap<string, number> {
+  const parents = new Map(groups.map(({ id, parentId }) => [id, parentId]))
+  const levels = new Map<string, number>()
+  for (const group of groups) {
+    let level = 0
+    let id: string | undefined = group.id
+    while (id !== undefined && level >= (levels.get(id) ?? 0)) {
+      levels.set(id, level)
+      level += 1
+      id = parents.get(id)
+    }
+  }
+  return levels
+}
+
 /** World rectangles around the visible members of open groups,. */
 export function groupRectangles<N, E>(
   groups: readonly GraphViewGroupSnapshot[],
@@ -27,24 +49,15 @@ export function groupRectangles<N, E>(
       .filter(({ style }) => style.visible && style.opacity > 0)
       .map((node) => [node.key, node])
   )
-  const parents = new Map(groups.map(({ id, parentId }) => [id, parentId]))
-  // How many levels of open groups lie inside each group.
-  const levels = new Map<string, number>()
-  if (nestedPadding > 0)
-    for (const group of groups) {
-      if (
-        group.collapsed ||
-        !group.visibleNodeKeys.some((key) => nodes.has(key))
-      )
-        continue
-      let level = 0
-      let id: string | undefined = group.id
-      while (id !== undefined && level >= (levels.get(id) ?? 0)) {
-        levels.set(id, level)
-        level += 1
-        id = parents.get(id)
-      }
-    }
+  const levels = groupLevels(
+    nestedPadding > 0
+      ? groups.filter(
+          (group) =>
+            !group.collapsed &&
+            group.visibleNodeKeys.some((key) => nodes.has(key))
+        )
+      : []
+  )
   const result: GroupRectangle[] = []
   for (const group of groups) {
     if (group.collapsed) continue

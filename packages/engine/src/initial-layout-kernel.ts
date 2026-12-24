@@ -1,37 +1,139 @@
+import { getSourceNodeSize, type Point } from '@graphspotlight/core'
 import {
-  createForceLayout,
   createInitialLayout,
   type GraphLayout,
   type LayoutInput,
-  type LayoutNodePosition,
-  type LayoutResult
+  type LayoutResult,
+  type LayoutRunContext
 } from '@graphspotlight/layouts'
+import type { PreviousArrangement } from './arranged-nodes.js'
 import type { GraphViewGroupSnapshot } from './grouped-view.js'
+import { separateBoxes, type MovableBox } from './separate-boxes.js'
 
-// Room around a node for its body and the label below it.
-const NODE_ROOM = { x: 44, y: 44 }
-// Room around the members of a group for its box, its name and a gap. The box
-// grows with every level of groups inside it.
-const GROUP_ROOM = { x: 52, y: 56 }
-const LEVEL_ROOM = 26
-const MAX_PASSES = 60
-// Comparing all pairs would block the page for larger graphs.
-const MAX_UNITS = 400
+/** Room for a node that does not have its own size. */
+const DEFAULT_SIZE = { width: 32, height: 32 }
+/** Room around a node for the label below it and a gap to a group. */
+const NODE_GAP = { x: 28, y: 28 }
+/** Two nodes come closer to each other than to a group. */
+const CARD_SLACK = 20
+/** Nodes without their own size still need room for the label below them. */
+const DEFAULT_SLACK = 10
+/** Room around the members of a group for its box, its name and a gap. */
+const GROUP_GAP = { x: 36, y: 40 }
+/** The box of a group grows with every level of groups inside it. */
+const LEVEL_GAP = 26
+
+/** With fewer known nodes than this share, groups are arranged from scratch. */
+const MIN_KNOWN_SHARE = 0.5
 
 // Loaded on demand, so graphs that bring their own positions or layout do not
 // ship the force simulation.
 export function createFirstLayout<NodeData, EdgeData>(
-  groups: readonly GraphViewGroupSnapshot[] = []
+  groups: readonly GraphViewGroupSnapshot[] = [],
+  /** The picture before new data replaced it. The new one stays close to it. */
+  previous?: PreviousArrangement,
+  structure?: number
 ): GraphLayout<NodeData, EdgeData> {
-  const open = groups.filter(
+  const open = openGroups(groups)
+  const known = previous?.positions
+  const layout = createInitialLayout<NodeData, EdgeData>(
+    known && { previousPositions: known }
+  )
+  // The first picture without groups needs no more work.
+  if (open.length === 0 && !previous) return layout
+  return {
+    name: layout.name,
+    async run(input, context) {
+      const kept = known
+        ? input.nodes.filter(({ key }) => known.has(key)).length
+        : 0
+      // Only names or data changed, so every node keeps its place.
+      if (
+        known &&
+        kept === input.nodes.length &&
+        previous.structure === structure
+      )
+        return withPositions(input, context, known)
+
+      const graph = withHubs(input, open)
+      let result = await layout.run(graph, context)
+      if (open.length > 0) {
+        // A second, gentler run draws the groups closer together. If there was
+        // a picture before, it starts there and only makes room for changes.
+        const keeps = kept > input.nodes.length * MIN_KNOWN_SHARE
+        const places = new Map(
+          result.positions.map(({ key, position }) => [
+            key,
+            (keeps && known?.get(key)) || position
+          ])
+        )
+        if (keeps)
+          for (const { id, visibleNodeKeys } of open)
+            places.set(
+              hubKey(id),
+              middle(visibleNodeKeys.flatMap((key) => places.get(key) ?? []))
+            )
+        const nodes = graph.nodes.map((node) => ({
+          ...node,
+          position: places.get(node.key)!
+        }))
+        result = await createInitialLayout<NodeData, EdgeData>({
+          previousPositions: places
+        }).run({ ...graph, nodes }, context)
+      }
+      const positions = new Map(
+        result.positions.map(({ key, position }) => [key, { ...position }])
+      )
+      separate(createUnits(input, context, positions, open), open)
+      return withPositions(input, context, positions)
+    }
+  }
+}
+
+function openGroups(
+  groups: readonly GraphViewGroupSnapshot[]
+): readonly GraphViewGroupSnapshot[] {
+  return groups.filter(
     (group) => !group.collapsed && group.visibleNodeKeys.length > 0
   )
-  if (open.length === 0) return createInitialLayout<NodeData, EdgeData>()
-  const force = createForceLayout<NodeData, EdgeData>({ spacing: 'labels' })
-  return {
-    name: force.name,
-    run: (input) => arrangeGroups(force.run(withHubs(input, open)), open)
+}
+
+/**
+ * A number that is equal for graphs with the same nodes, sizes, edges and open
+ * groups, in any order.
+ */
+export function describeStructure(
+  { nodes, edges }: LayoutInput,
+  context: LayoutRunContext | undefined,
+  groups: readonly GraphViewGroupSnapshot[] = []
+): number {
+  let sum = 0
+  // JSON keeps the parts apart, whatever the keys contain.
+  const add = (...parts: unknown[]) => {
+    let hash = 2166136261
+    for (const char of JSON.stringify(parts))
+      hash = Math.imul(hash ^ char.codePointAt(0)!, 16777619)
+    sum += hash >>> 0
   }
+  const sizeOf = nodeSizes(context)
+  for (const node of nodes) {
+    const size = sizeOf(node)
+    add(node.key, size?.width, size?.height)
+  }
+  for (const { sourceKey, targetKey } of edges)
+    if (sourceKey !== targetKey) add('edge', sourceKey, targetKey)
+  for (const { id, parentId, visibleNodeKeys } of openGroups(groups))
+    add('group', id, parentId, ...visibleNodeKeys)
+  return sum
+}
+
+/** Sizes that were measured, or that the application gave its nodes. */
+function nodeSizes(context: LayoutRunContext | undefined) {
+  const measured = new Map(
+    context?.geometry?.nodes.map(({ key, size }) => [key, size])
+  )
+  return ({ key, attributes }: LayoutInput['nodes'][number]) =>
+    measured.get(key) ?? getSourceNodeSize(attributes)
 }
 
 const hubKey = (id: string) => `\0group:${id}`
@@ -42,13 +144,13 @@ function withHubs<N, E>(
   groups: readonly GraphViewGroupSnapshot[]
 ): LayoutInput<N, E> {
   const [node] = input.nodes
-  if (!node) return input
+  if (!node || groups.length === 0) return input
   const known = new Set(input.nodes.map(({ key }) => key))
   const nodes = [...input.nodes]
   const edges = [...input.edges]
   for (const { id, visibleNodeKeys } of groups) {
     const key = hubKey(id)
-    nodes.push({ ...node, id: key, key, position: null })
+    nodes.push({ ...node, id: key, key, position: null, attributes: {} })
     for (const member of visibleNodeKeys)
       if (known.has(member))
         edges.push({
@@ -65,51 +167,63 @@ function withHubs<N, E>(
   return { ...input, nodes, edges }
 }
 
-interface Unit {
-  /** Levels of groups inside, 0 for a single node. */
-  readonly levels: number
-  readonly members: LayoutNodePosition[]
-  left: number
-  right: number
-  top: number
-  bottom: number
+function middle(points: readonly Point[]): Point {
+  let x = 0
+  let y = 0
+  for (const point of points) {
+    x += point.x / points.length
+    y += point.y / points.length
+  }
+  return { x, y }
 }
 
-/** Drops the extra nodes and moves whole groups until none overlaps another. */
-function arrangeGroups(
-  result: LayoutResult,
+interface Unit extends MovableBox {
+  /** Levels of groups inside, 0 for a single node. */
+  readonly levels: number
+  /** Room between the box and the nodes in it. */
+  readonly gap: Point
+}
+
+/** The boxes of the nodes that must not overlap. */
+function createUnits(
+  { nodes }: LayoutInput,
+  context: LayoutRunContext | undefined,
+  positions: ReadonlyMap<string, Point>,
   groups: readonly GraphViewGroupSnapshot[]
-): LayoutResult {
-  const hubs = new Set(groups.map(({ id }) => hubKey(id)))
-  const positions = new Map(
-    result.positions.flatMap((item) =>
-      hubs.has(item.key)
-        ? []
-        : [[item.key, { ...item, position: { ...item.position } }] as const]
-    )
-  )
-  const taken = new Set<string>()
-  const unit = (
-    members: LayoutNodePosition[],
-    room: { x: number; y: number },
-    levels = 0
-  ): Unit => {
-    const xs = members.map(({ position }) => position.x)
-    const ys = members.map(({ position }) => position.y)
-    return {
-      levels,
-      members,
-      left: Math.min(...xs) - room.x,
-      right: Math.max(...xs) + room.x,
-      top: Math.min(...ys) - room.y,
-      bottom: Math.max(...ys) + room.y
-    }
+): Map<string, Unit> {
+  const sizeOf = nodeSizes(context)
+  const units = new Map<string, Unit>()
+  for (const node of nodes) {
+    const point = positions.get(node.key)!
+    const size = sizeOf(node)
+    // The layout already spaced nodes of the usual size.
+    if (!size && groups.length === 0) continue
+    const { width, height } = size ?? DEFAULT_SIZE
+    const x = width / 2 + NODE_GAP.x
+    const y = height / 2 + NODE_GAP.y
+    units.set(node.key, {
+      levels: 0,
+      gap: NODE_GAP,
+      points: [point],
+      slack: size ? CARD_SLACK : DEFAULT_SLACK,
+      left: point.x - x,
+      right: point.x + x,
+      top: point.y - y,
+      bottom: point.y + y
+    })
   }
-  const single = (key: string): Unit[] => {
-    const item = positions.get(key)
-    if (!item || taken.has(key)) return []
-    taken.add(key)
-    return [unit([item], NODE_ROOM)]
+  return units
+}
+
+/** Moves nodes and whole groups until none overlaps another. */
+function separate(
+  waiting: Map<string, Unit>,
+  groups: readonly GraphViewGroupSnapshot[]
+): void {
+  const take = (key: string): Unit[] => {
+    const unit = waiting.get(key)
+    waiting.delete(key)
+    return unit ? [unit] : []
   }
   const openIds = new Set(groups.map(({ id }) => id))
   const inside = (parent: string | undefined): Unit[] =>
@@ -122,70 +236,55 @@ function arrangeGroups(
       .flatMap((group) => {
         const units = [
           ...inside(group.id),
-          ...group.visibleNodeKeys.flatMap(single)
+          ...group.visibleNodeKeys.flatMap(take)
         ]
-        separate(units)
-        const members = units.flatMap((item) => item.members)
-        if (members.length === 0) return []
-        const levels = 1 + Math.max(...units.map((item) => item.levels))
-        const extra = LEVEL_ROOM * (levels - 1)
-        const room = { x: GROUP_ROOM.x + extra, y: GROUP_ROOM.y + extra }
-        return [unit(members, room, levels)]
+        if (units.length === 0) return []
+        separateBoxes(units)
+        return [surround(units)]
       })
-  const units = inside(undefined)
-  separate([...units, ...[...positions.keys()].flatMap(single)])
+  separateBoxes([...inside(undefined), ...waiting.values()])
+}
 
-  const placed = [...positions.values()]
-  const xs = placed.map(({ position }) => position.x)
-  const ys = placed.map(({ position }) => position.y)
-  const minX = Math.min(...xs),
-    maxX = Math.max(...xs),
-    minY = Math.min(...ys),
-    maxY = Math.max(...ys)
+/** One box around the units of a group. */
+function surround(units: readonly Unit[]): Unit {
+  const levels = 1 + Math.max(...units.map((unit) => unit.levels))
+  const extra = LEVEL_GAP * (levels - 1)
+  const gap = { x: GROUP_GAP.x + extra, y: GROUP_GAP.y + extra }
   return {
-    ...result,
-    positions: placed,
-    bounds: placed.length
-      ? { minX, maxX, minY, maxY, width: maxX - minX, height: maxY - minY }
-      : null
+    levels,
+    gap,
+    points: units.flatMap(({ points }) => points),
+    slack: 0,
+    left: Math.min(...units.map((unit) => unit.left + unit.gap.x)) - gap.x,
+    right: Math.max(...units.map((unit) => unit.right - unit.gap.x)) + gap.x,
+    top: Math.min(...units.map((unit) => unit.top + unit.gap.y)) - gap.y,
+    bottom: Math.max(...units.map((unit) => unit.bottom - unit.gap.y)) + gap.y
   }
 }
 
-function separate(units: readonly Unit[]): void {
-  if (units.length > MAX_UNITS) return
-  for (let pass = 0; pass < MAX_PASSES; pass += 1) {
-    let moved = false
-    for (let i = 0; i < units.length; i += 1)
-      for (let j = i + 1; j < units.length; j += 1) {
-        const a = units[i]!,
-          b = units[j]!
-        // Only groups are kept apart. The simulation already spaced the nodes.
-        if (a.levels === 0 && b.levels === 0) continue
-        const x = Math.min(a.right, b.right) - Math.max(a.left, b.left)
-        const y = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top)
-        if (x <= 0.5 || y <= 0.5) continue
-        moved = true
-        const forward =
-          x < y
-            ? a.left + a.right <= b.left + b.right
-            : a.top + a.bottom <= b.top + b.bottom
-        const share = a.members.length / (a.members.length + b.members.length)
-        const push = (forward ? 1 : -1) * Math.min(x, y)
-        shift(a, x < y, -push * (1 - share))
-        shift(b, x < y, push * share)
-      }
-    if (!moved) return
+function withPositions(
+  { nodes }: LayoutInput,
+  context: LayoutRunContext | undefined,
+  positions: ReadonlyMap<string, Point>
+): LayoutResult {
+  const points = nodes.map(({ key }) => positions.get(key)!)
+  let minX = Infinity
+  let minY = Infinity
+  let maxX = -Infinity
+  let maxY = -Infinity
+  for (const { x, y } of points) {
+    minX = Math.min(minX, x)
+    minY = Math.min(minY, y)
+    maxX = Math.max(maxX, x)
+    maxY = Math.max(maxY, y)
   }
-}
-
-function shift(unit: Unit, horizontal: boolean, by: number): void {
-  if (horizontal) {
-    unit.left += by
-    unit.right += by
-  } else {
-    unit.top += by
-    unit.bottom += by
+  return {
+    positions: nodes.map(({ id, key }, index) => ({
+      id,
+      key,
+      position: points[index]!
+    })),
+    bounds: { minX, minY, maxX, maxY, width: maxX - minX, height: maxY - minY },
+    ...(context?.geometry && { provenance: context.geometry.provenance })
   }
-  for (const { position } of unit.members)
-    (position as { x: number; y: number })[horizontal ? 'x' : 'y'] += by
 }

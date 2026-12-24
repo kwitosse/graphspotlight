@@ -27,6 +27,8 @@ import {
   type RawGraphInput
 } from '@graphspotlight/core'
 import {
+  createNewNodeFollower,
+  type GraphNewNodeFollower,
   createGraphEngine,
   createGraphPositionMemory,
   frameInitialGraph,
@@ -36,6 +38,7 @@ import {
   type GraphEdgeAnchorResolver,
   type GraphEngine,
   type GraphEngineFitOptions,
+  type GraphFollowNewNodesOptions,
   type GraphGroupBackgroundOptions,
   type GraphStyleRules,
   type GraphTreeTraversal,
@@ -194,6 +197,13 @@ export class GraphComponent {
    * and the full size of the nodes, or `false` to leave the camera alone.
    */
   readonly fitToViewOnLayout = input<boolean | GraphEngineFitOptions>()
+  /**
+   * Moves the camera when a data update adds nodes that are not in view, as
+   * little as needed and never closer. It pauses when a person pans or zooms,
+   * and continues after `engine.fitToView()`. Off by default. A `viewport` or a
+   * layout that fits the graph wins.
+   */
+  readonly followNewNodes = input<boolean | GraphFollowNewNodesOptions>(false)
   /** Changing the theme restyles the graph and keeps positions and camera. */
   readonly theme = input<RenderThemeInput>()
   /** The look of selected, highlighted, hovered and dimmed items. */
@@ -346,6 +356,7 @@ export class GraphComponent {
   private restored = false
   private keptViewport: ViewportState | null = null
   private keptSelection: SelectionState | undefined
+  private follower: GraphNewNodeFollower | undefined
   /** Set when the graph's own positions decide the first camera. */
   private framing: { readonly pending: boolean } | undefined
   /** `failed` when the engine rejected the first inputs. */
@@ -425,7 +436,7 @@ export class GraphComponent {
           {
             policy: () => this.interactive(),
             onSelectionChange: (selection) => this.select(engine, selection),
-            onViewportChange: (viewport) => this.viewportChange.emit(viewport)
+            onViewportChange: (viewport) => this.reportUserMove(viewport)
           },
           this.itemList()
         )
@@ -450,6 +461,12 @@ export class GraphComponent {
       const { hover } = this.interactive()
       input?.syncTouchAction()
       if (hover === false) untracked(() => input?.controller.pointerLeave())
+    })
+
+    effect(() => {
+      // A camera that the app controls cannot follow anything.
+      const options = this.viewport() === undefined && this.followNewNodes()
+      if (this.engine()) untracked(() => this.follower?.update(options))
     })
 
     effect(() => {
@@ -602,6 +619,11 @@ export class GraphComponent {
     )
   }
 
+  private reportUserMove(viewport: ViewportState): void {
+    this.follower?.pause()
+    this.viewportChange.emit(viewport)
+  }
+
   private appOwnsCamera(): boolean {
     return this.viewport() !== undefined || this.defaultViewport() !== undefined
   }
@@ -681,6 +703,7 @@ export class GraphComponent {
     }
     this.keptSelection = undefined
     this.appliedGraph = graph
+    const follower = (this.follower = createNewNodeFollower(engine))
     const { interactive, cursorFeedback, highlightNeighbors, tooltip } = this
     const detach = attachGraphInput(surface, engine, renderer, {
       // A long press only opens a menu when the app has one.
@@ -699,7 +722,7 @@ export class GraphComponent {
       },
       ...(this.preserves() && { initialGraph: graph }),
       preparePreservedGraph: (graph, live) => {
-        this.positionMemory.capture(live)
+        this.positionMemory.capture(live, engine.getNodeMeasurements())
         return this.awaitsLayout(graph)
           ? graph
           : this.positionMemory.prepare(graph)
@@ -717,7 +740,7 @@ export class GraphComponent {
       onContextMenu: (event) => this.contextMenu.emit(event),
       onSelectionChange: (selection) => this.select(engine, selection),
       onNodeDoubleClick: (event) => this.nodeDoubleClick.emit(event),
-      onViewportChange: (viewport) => this.viewportChange.emit(viewport)
+      onViewportChange: (viewport) => this.reportUserMove(viewport)
     })
     const unsubscribe = engine.onAny((event) => this.graphEvent.emit(event))
     let unmountStructure: (() => void) | undefined
@@ -732,6 +755,7 @@ export class GraphComponent {
         this.positionMemory.size > 0
       try {
         this.stopLayout()
+        follower.dispose()
         unmountStructure?.()
         unsubscribe()
         detach()
@@ -744,7 +768,7 @@ export class GraphComponent {
       const layers = getGraphLayers(renderer)
       graphHosts.set(engine, {
         layers,
-        onViewportChange: (viewport) => this.viewportChange.emit(viewport),
+        onViewportChange: (viewport) => this.reportUserMove(viewport),
         onError: (error) => this.report(error)
       })
       unmountStructure = this.structure.mount(engine, layers)

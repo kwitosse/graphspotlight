@@ -247,6 +247,12 @@ export {
   type GraphInitialLayoutHandle
 } from './initial-layout.js'
 export {
+  createNewNodeFollower,
+  type GraphFollowNewNodesOptions,
+  type GraphNewNodeFollower,
+  type GraphViewportChangeSource
+} from './follow-new-nodes.js'
+export {
   /** @deprecated Moved to `@graphspotlight/engine/internal`. */
   updateGraphPresentation,
   /** @deprecated Moved to `@graphspotlight/engine/internal`. */

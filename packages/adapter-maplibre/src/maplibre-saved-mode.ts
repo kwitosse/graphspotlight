@@ -488,10 +488,9 @@ export function attachGeoSavedMode<N, E>(
               artifacts = current.getLayoutArtifacts()
             if (
               (weakId(geometry) !== c.geometry && geometry !== null) ||
+              // Routes that outlived the position change have no provenance.
               (weakId(artifacts) !== c.artifacts &&
-                (artifacts.edgeRoutes !== null ||
-                  artifacts.labelPlacements !== null ||
-                  artifacts.provenance !== null))
+                artifacts.provenance !== null)
             )
               throw new GeoAdapterError(
                 'stale',

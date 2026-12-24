@@ -121,6 +121,7 @@ export function mountVueEventBridge(
           ref: surface,
           graph: data.value,
           graphUpdatePolicy: 'preserve',
+          followNewNodes: { padding: 24 },
           theme,
           tooltip: true,
           highlightNeighbors: true,

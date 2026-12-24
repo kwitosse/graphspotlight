@@ -4,8 +4,14 @@ import type {
   GraphLayout,
   LayoutInput,
   LayoutNodePosition,
-  LayoutResult
+  LayoutResult,
+  LayoutRunContext
 } from './types.js'
+import {
+  MEASURED_NODE_GAP,
+  placeMeasuredNodes,
+  type MeasuredBody
+} from './measured-nodes.js'
 import {
   boundsFromPoints,
   clonePoint,
@@ -20,6 +26,10 @@ export const DEFAULT_CIRCULAR_LAYOUT_RADIUS = 100
 export type CircularLayoutDirection = 'clockwise' | 'counterclockwise'
 
 export interface CircularLayoutOptions {
+  /**
+   * Distance of the nodes from the center. Default 100. With measured nodes, the
+   * circle gets larger when the nodes need more room.
+   */
   readonly radius?: number
   readonly center?: Point
   readonly startAngle?: number
@@ -40,6 +50,9 @@ export class CircularLayout<
   EdgeData = unknown
 > implements GraphLayout<NodeData, EdgeData> {
   readonly name = 'circular'
+  readonly capabilities = Object.freeze({
+    nodeGeometry: 'optional' as const
+  })
 
   readonly options: ResolvedCircularLayoutOptions
 
@@ -51,7 +64,43 @@ export class CircularLayout<
     return JSON.stringify(this.options)
   }
 
-  run(snapshot: LayoutInput<NodeData, EdgeData>): LayoutResult {
+  run(
+    snapshot: LayoutInput<NodeData, EdgeData>,
+    context?: LayoutRunContext
+  ): LayoutResult {
+    const result = this.placePoints(snapshot)
+    if (context?.geometry === undefined) return result
+    const { center, preserveExistingPositions } = this.options
+    return placeMeasuredNodes(
+      snapshot,
+      result,
+      context.geometry,
+      'Circular layout',
+      (nodes) => {
+        const keeps = snapshot.nodes.map(
+          ({ position }) => preserveExistingPositions && position !== null
+        )
+        const angles = nodes.map((_node, index) =>
+          this.angle(index, nodes.length)
+        )
+        const radius =
+          nodes.length === 1
+            ? 0
+            : fittingRadius(nodes, angles, keeps, this.options.radius)
+        return nodes.map((_node, index) =>
+          keeps[index] ? null : pointOnCircle(center, radius, angles[index])
+        )
+      }
+    )
+  }
+
+  private angle(index: number, count: number): number {
+    const directionMultiplier = this.options.direction === 'clockwise' ? -1 : 1
+    const step = (Math.PI * 2) / count
+    return this.options.startAngle + step * index * directionMultiplier
+  }
+
+  private placePoints(snapshot: LayoutInput<NodeData, EdgeData>): LayoutResult {
     const nodes = snapshot.nodes
 
     if (nodes.length === 0) {
@@ -77,8 +126,6 @@ export class CircularLayout<
       )
     }
 
-    const directionMultiplier = this.options.direction === 'clockwise' ? -1 : 1
-    const step = (Math.PI * 2) / nodes.length
     const positions = nodes.map((node, index): LayoutNodePosition => {
       const position =
         this.options.preserveExistingPositions && node.position !== null
@@ -86,7 +133,7 @@ export class CircularLayout<
           : pointOnCircle(
               this.options.center,
               this.options.radius,
-              this.options.startAngle + step * index * directionMultiplier
+              this.angle(index, nodes.length)
             )
 
       return {
@@ -103,7 +150,10 @@ export class CircularLayout<
   }
 }
 
-/** Creates a layout that places all nodes on one circle. */
+/**
+ * Creates a layout that places all nodes on one circle. With measured nodes, for
+ * example from `measureNodes`, the circle grows so that they do not overlap.
+ */
 export function createCircularLayout<NodeData = unknown, EdgeData = unknown>(
   options: CircularLayoutOptions = {}
 ): CircularLayout<NodeData, EdgeData> {
@@ -136,6 +186,49 @@ function normalizeCircularLayoutOptions(
     direction,
     preserveExistingPositions
   })
+}
+
+/** The smallest radius, from `minimum` up, at which no two nodes overlap. */
+function fittingRadius(
+  nodes: readonly MeasuredBody[],
+  angles: readonly number[],
+  keeps: readonly boolean[],
+  minimum: number
+): number {
+  const count = nodes.length
+  const cos = angles.map(Math.cos)
+  const sin = angles.map(Math.sin)
+  let widest = 0
+  let highest = 0
+  for (const { width, height } of nodes) {
+    widest = Math.max(widest, width)
+    highest = Math.max(highest, height)
+  }
+  const reach = Math.hypot(
+    widest + MEASURED_NODE_GAP,
+    highest + MEASURED_NODE_GAP
+  )
+  let radius = minimum
+  for (let steps = 1; steps <= count / 2; steps++) {
+    // Nodes this far apart along the circle cannot touch any more.
+    if (2 * radius * Math.sin((Math.PI * steps) / count) >= reach) break
+    for (let first = 0; first < count; first++) {
+      const second = (first + steps) % count
+      if (keeps[first] || keeps[second]) continue
+      const a = nodes[first]
+      const b = nodes[second]
+      const width = (a.width + b.width) / 2 + MEASURED_NODE_GAP
+      const height = (a.height + b.height) / 2 + MEASURED_NODE_GAP
+      radius = Math.max(
+        radius,
+        Math.min(
+          width / Math.abs(cos[first] - cos[second]),
+          height / Math.abs(sin[first] - sin[second])
+        )
+      )
+    }
+  }
+  return radius
 }
 
 function pointOnCircle(center: Point, radius: number, angle: number): Point {

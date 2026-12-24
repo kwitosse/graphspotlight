@@ -1,0 +1,628 @@
+import type { Point } from '@graphspotlight/core'
+
+/** World units between a route and a node, unless the spacing is smaller. */
+const MAX_CLEARANCE = 10
+/** A straight line this close to a node body still counts as clear. */
+const STRAIGHT_CLEARANCE = 4
+/** Distance between routes that connect the same two nodes. */
+const MAX_LANE_SPACING = 10
+/** Bounds the shortcut search of an edge that spans very many ranks. */
+const MAX_SHORTCUT = 48
+/** Free gaps to try in each rank, counted from the straight line. */
+const NEAR_GAPS = 2
+/** Extra cost of a sideways step, so that a route does not weave. */
+const STEP_COST = 30
+/** What a route accepts to save one bend or one crossing, in world units. */
+const BEND_COST = 150
+const CROSSING_COST = 100
+/** Lines closer than this over a longer stretch look like one line. */
+const SAME_LINE = 3
+const SAME_LINE_LENGTH = 20
+
+interface Size {
+  readonly width: number
+  readonly height: number
+}
+
+export interface RankedBox {
+  readonly key: string
+  /** Center of the box that Dagre placed, including padding. */
+  readonly box: Point
+  readonly boxSize: Size
+  /** Center of the node body, where its edges start and end. */
+  readonly center: Point
+  readonly bodySize: Size
+}
+
+export interface RankedEdge {
+  readonly key: string
+  readonly sourceKey: string
+  readonly targetKey: string
+  /** Dagre's points from border to border, or undefined without a path. */
+  readonly points: readonly Point[] | undefined
+}
+
+export interface RankedRouteOptions {
+  readonly horizontal: boolean
+  readonly rankSpacing: number
+  readonly edgeSpacing: number
+  /** The nodes are no longer where Dagre put them, so its points are useless. */
+  readonly moved?: boolean
+}
+
+/** A point by its position along the rank direction and across it. */
+interface Spot {
+  readonly along: number
+  readonly across: number
+}
+
+interface Obstacle {
+  readonly key: string
+  readonly center: Spot
+  readonly start: number
+  readonly end: number
+  readonly low: number
+  readonly high: number
+}
+
+const ANYWHERE: readonly Gap[] = [{ low: -Infinity, high: Infinity }]
+
+/** All nodes of one rank, with their clearance, in order across the rank. */
+interface Rank {
+  start: number
+  end: number
+  readonly boxes: Obstacle[]
+}
+
+interface Gap {
+  readonly low: number
+  readonly high: number
+}
+
+/**
+ * Bend points for the edges whose straight line would pass behind a node. Every
+ * route first follows the gaps that Dagre reserved for its edge. A shorter way
+ * through other free gaps replaces it if the drawing does not get more
+ * crossings. Every route cuts the corners that it does not need. Edges with a
+ * clear straight line and self-loops are left out. A route includes both node
+ * centers.
+ */
+export function routeRankedEdges(
+  boxes: readonly RankedBox[],
+  edges: readonly RankedEdge[],
+  options: RankedRouteOptions
+): Map<string, Point[]> {
+  const spot = (point: Point): Spot =>
+    options.horizontal
+      ? { along: point.x, across: point.y }
+      : { along: point.y, across: point.x }
+  const clearance = Math.min(MAX_CLEARANCE, options.edgeSpacing / 2)
+  // Neighboring ranks must keep a gap in which a route can move sideways.
+  const rankClearance = Math.min(clearance, options.rankSpacing / 4)
+  const obstacles = new Map<string, Obstacle>()
+  const bodies: Obstacle[] = []
+  for (const { key, box, boxSize, center, bodySize } of boxes) {
+    const obstacle = (
+      middle: Point,
+      size: Size,
+      alongMargin: number,
+      acrossMargin: number
+    ): Obstacle => {
+      const { along, across } = spot(middle)
+      const [halfAlong, halfAcross] = options.horizontal
+        ? [size.width / 2, size.height / 2]
+        : [size.height / 2, size.width / 2]
+      return {
+        key,
+        center: spot(center),
+        start: along - halfAlong - alongMargin,
+        end: along + halfAlong + alongMargin,
+        low: across - halfAcross - acrossMargin,
+        high: across + halfAcross + acrossMargin
+      }
+    }
+    obstacles.set(key, obstacle(box, boxSize, rankClearance, clearance))
+    const margin = Math.min(STRAIGHT_CLEARANCE, rankClearance, clearance)
+    bodies.push(obstacle(center, bodySize, margin, margin))
+  }
+  const ranks = collectRanks([...obstacles.values()])
+  const bodyRanks = collectRanks(bodies)
+
+  const siblings = new Map<string, string[]>()
+  for (const edge of edges) {
+    const keys = siblings.get(pairKey(edge))
+    if (keys) keys.push(edge.key)
+    else siblings.set(pairKey(edge), [edge.key])
+  }
+  /** Edges by the ranks they touch, to compare only those that can meet. */
+  const lines: Line[] = []
+  const linesByRank = ranks.map((): Line[] => [])
+  const bent: { readonly line: Line; readonly job: RouteJob }[] = []
+  for (const edge of edges) {
+    const source = obstacles.get(edge.sourceKey)
+    const target = obstacles.get(edge.targetKey)
+    if (!edge.points || !source || !target || source === target) continue
+    const line: Line = { route: routeOf([source.center, target.center]) }
+    const first = rankAt(ranks, source.center.along)
+    const last = rankAt(ranks, target.center.along)
+    lines.push(line)
+    for (
+      let index = Math.max(0, Math.min(first, last));
+      index <= Math.max(first, last);
+      index++
+    )
+      linesByRank[index].push(line)
+    const blocked = countBlocking(
+      bodyRanks,
+      source.center,
+      target.center,
+      source,
+      target
+    )
+    if (blocked === 0 || first < 0 || last < 0 || first === last) continue
+    const keys = siblings.get(pairKey(edge))!
+    const job: RouteJob = {
+      edge,
+      source,
+      target,
+      blocked,
+      first,
+      last,
+      lane:
+        (keys.indexOf(edge.key) - (keys.length - 1) / 2) *
+        Math.min(MAX_LANE_SPACING, options.edgeSpacing / keys.length)
+    }
+    if (options.moved) {
+      // The search for a shorter way below finds the first way as well.
+      bent.push({ line, job })
+      continue
+    }
+    const reserved: Spot[] = [source.center, rankSide(job, first, false)]
+    for (const point of edge.points) {
+      const { along, across } = spot(point)
+      const index = rankAt(ranks, along)
+      if (index < 0 || index === first || index === last) continue
+      reserved.push(...crossRank(job, index, across + job.lane))
+    }
+    reserved.push(rankSide(job, last, true), target.center)
+    const route = cutCorners(reserved, job)
+    if (route === undefined) continue
+    line.route = routeOf(route)
+    bent.push({ line, job })
+  }
+
+  const spacing = Math.min(MAX_LANE_SPACING, options.edgeSpacing)
+  const gaps = ranks.map((rank) => freeGaps(rank.boxes))
+  /** Where edges pass each rank, in order. */
+  const used = ranks.map((): number[] => [])
+  for (const { route } of lines) passRanks(route.points, true)
+  // Short routes have the fewest ways to go, so they choose first.
+  bent.sort(
+    (a, b) =>
+      Math.abs(a.job.last - a.job.first) - Math.abs(b.job.last - b.job.first)
+  )
+  let added = 0
+  for (const { line, job } of bent) {
+    passRanks(line.route.points, false)
+    const rivals: Line[] = []
+    for (
+      let index = Math.min(job.first, job.last);
+      index <= Math.max(job.first, job.last);
+      index++
+    )
+      for (const other of linesByRank[index])
+        if (other !== line && other.seenBy !== line) {
+          other.seenBy = line
+          rivals.push(other)
+        }
+    const points = cutCorners(shortestWay(job), job)
+    if (points !== undefined) {
+      const route = routeOf(points)
+      const before = countMeetings(line.route, rivals)
+      const after = countMeetings(route, rivals)
+      const more = after.crossings - before.crossings
+      // No line on top of another one, and no more crossings in the whole drawing.
+      const isStraight = line.route.points.length < 3
+      if (
+        isStraight ||
+        (after.shared <= before.shared &&
+          added + more <= 0 &&
+          routeCost(route, after) < routeCost(line.route, before))
+      ) {
+        line.route = route
+        if (!isStraight) added += more
+      }
+    }
+    passRanks(line.route.points, true)
+  }
+  return new Map(
+    bent
+      .filter(({ line }) => line.route.points.length > 2)
+      .map(({ line, job }) => [
+        job.edge.key,
+        line.route.points.map(({ along, across }) =>
+          options.horizontal ? { x: along, y: across } : { x: across, y: along }
+        )
+      ])
+  )
+
+  /** Where a route enters or leaves the rank of one of its own nodes. */
+  function rankSide(job: RouteJob, index: number, entering: boolean): Spot {
+    const { start, end } = ranks[index]
+    const node = entering ? job.target : job.source
+    return {
+      along: job.first < job.last === entering ? start : end,
+      across: node.center.across + job.lane
+    }
+  }
+
+  /** Crosses a rank at a right angle, so that wide nodes stay clear. */
+  function crossRank(job: RouteJob, index: number, across: number): Spot[] {
+    const { start, end } = ranks[index]
+    const [enter, leave] = job.first < job.last ? [start, end] : [end, start]
+    return [
+      { along: enter, across },
+      { along: leave, across }
+    ]
+  }
+
+  /** The shortest way through the free gaps near the straight line. */
+  function shortestWay(job: RouteJob): Spot[] {
+    const { source, target, first, last } = job
+    const step = first < last ? 1 : -1
+    const from = rankSide(job, first, false)
+    const to = rankSide(job, last, true)
+    let ways: Way[] = [{ across: from.across, cost: 0, before: undefined }]
+    let along = from.along
+    for (let index = first + step; index !== last; index += step) {
+      const { start, end } = ranks[index]
+      const line =
+        from.across +
+        ((to.across - from.across) * ((start + end) / 2 - from.along)) /
+          (to.along - from.along || 1)
+      let places = passages(gaps[index], used[index], line, spacing)
+      if (places.length === 0)
+        places = passages(ANYWHERE, used[index], line, spacing)
+      const [enter, leave] = step > 0 ? [start, end] : [end, start]
+      const length = enter - along
+      ways = places.map((across) => cheapest(ways, across, length))
+      along = leave
+    }
+    const path: Spot[] = [target.center, to]
+    let way = cheapest(ways, to.across, to.along - along).before
+    for (let index = last - step; index !== first; index -= step) {
+      path.push(...crossRank(job, index, way!.across).reverse())
+      way = way!.before
+    }
+    path.push(from, source.center)
+    return path.reverse()
+  }
+
+  /**
+   * Leaves out every point that the route does not need. Returns undefined for a
+   * route that is no better than the straight line.
+   */
+  function cutCorners(
+    path: readonly Spot[],
+    { source, target, blocked }: RouteJob
+  ): Spot[] | undefined {
+    // The cheapest way to each point, over straight lines that are clear.
+    const costs = [0]
+    const before = [-1]
+    for (let at = 1; at < path.length; at++) {
+      let best = Infinity
+      let from = at - 1
+      for (
+        let other = at - 1;
+        other >= Math.max(0, at - MAX_SHORTCUT);
+        other--
+      ) {
+        const cost = costs[other] + distance(path[other], path[at]) + BEND_COST
+        if (
+          cost < best &&
+          (other === at - 1 ||
+            countBlocking(ranks, path[other], path[at], source, target) === 0)
+        ) {
+          best = cost
+          from = other
+        }
+      }
+      costs.push(best)
+      before.push(from)
+    }
+    const route: Spot[] = []
+    let stillBlocked = 0
+    for (let at = path.length - 1; at >= 0; at = before[at]) {
+      route.push(path[at])
+      if (at > 0 && before[at] === at - 1)
+        stillBlocked += countBlocking(
+          bodyRanks,
+          path[at - 1],
+          path[at],
+          source,
+          target
+        )
+    }
+    route.reverse()
+    return route.length < 3 || stillBlocked >= blocked ? undefined : route
+  }
+
+  /** Adds or removes the places where a route passes the ranks between its ends. */
+  function passRanks(route: readonly Spot[], add: boolean): void {
+    const forward = route[0].along < route[route.length - 1].along
+    const path = forward ? route : [...route].reverse()
+    const last = rankAt(ranks, path[path.length - 1].along)
+    let at = 1
+    for (
+      let index = rankAt(ranks, path[0].along) + 1;
+      index > 0 && index < last;
+      index++
+    ) {
+      const middle = (ranks[index].start + ranks[index].end) / 2
+      while (at < path.length - 1 && path[at].along < middle) at++
+      const place = acrossAt(path[at - 1], path[at], middle)
+      const places = used[index]
+      const position = firstIndex(
+        places.length,
+        (item) => places[item] >= place
+      )
+      if (add) places.splice(position, 0, place)
+      else places.splice(position, 1)
+    }
+  }
+}
+
+interface Route {
+  readonly points: readonly Spot[]
+  /** The stretch that the route covers across the ranks. */
+  readonly low: number
+  readonly high: number
+}
+
+function routeOf(points: readonly Spot[]): Route {
+  let low = Infinity
+  let high = -Infinity
+  for (const { across } of points) {
+    low = Math.min(low, across)
+    high = Math.max(high, across)
+  }
+  return { points, low, high }
+}
+
+/** The current route of an edge, in rank coordinates. */
+interface Line {
+  route: Route
+  /** The edge that last listed this one, so that each is listed once. */
+  seenBy?: Line
+}
+
+/** An edge whose straight line passes behind other nodes. */
+interface RouteJob {
+  readonly edge: RankedEdge
+  readonly source: Obstacle
+  readonly target: Obstacle
+  readonly blocked: number
+  readonly first: number
+  readonly last: number
+  /** Offset that keeps edges between the same two nodes side by side. */
+  readonly lane: number
+}
+
+function acrossAt(a: Spot, b: Spot, along: number): number {
+  const length = b.along - a.along
+  return length === 0
+    ? a.across
+    : a.across + ((b.across - a.across) * (along - a.along)) / length
+}
+
+function distance(a: Spot, b: Spot): number {
+  const along = b.along - a.along
+  const across = b.across - a.across
+  return Math.sqrt(along * along + across * across)
+}
+
+function routeCost({ points }: Route, met: Meetings): number {
+  let cost = (points.length - 2) * BEND_COST + met.crossings * CROSSING_COST
+  for (let at = 1; at < points.length; at++)
+    cost += distance(points[at - 1], points[at])
+  return cost
+}
+
+interface Meetings {
+  /** Lines that the route crosses. */
+  readonly crossings: number
+  /** Longer stretches on top of another line. */
+  readonly shared: number
+}
+
+function countMeetings(route: Route, others: readonly Line[]): Meetings {
+  let crossings = 0
+  let shared = 0
+  for (const { route: other } of others) {
+    if (
+      other.low > route.high + SAME_LINE ||
+      other.high < route.low - SAME_LINE
+    )
+      continue
+    for (let at = 1; at < route.points.length; at++) {
+      const a = route.points[at - 1]
+      const b = route.points[at]
+      const low = Math.min(a.along, b.along)
+      const high = Math.max(a.along, b.along)
+      for (let index = 1; index < other.points.length; index++) {
+        const c = other.points[index - 1]
+        const d = other.points[index]
+        // Both lines run along the ranks: compare them where both exist.
+        const start = Math.max(low, Math.min(c.along, d.along))
+        const end = Math.min(high, Math.max(c.along, d.along))
+        if (start >= end) continue
+        const before = acrossAt(a, b, start) - acrossAt(c, d, start)
+        const after = acrossAt(a, b, end) - acrossAt(c, d, end)
+        const nearest = Math.min(Math.abs(before), Math.abs(after))
+        if (before * after < 0 && nearest > 1e-6) crossings++
+        else if (
+          end - start > SAME_LINE_LENGTH &&
+          Math.max(Math.abs(before), Math.abs(after)) < SAME_LINE
+        )
+          shared++
+      }
+    }
+  }
+  return { crossings, shared }
+}
+
+/** The cheapest way to one place in a rank. */
+interface Way {
+  readonly across: number
+  readonly cost: number
+  readonly before: Way | undefined
+}
+
+function cheapest(ways: readonly Way[], across: number, distance: number): Way {
+  let best = ways[0]
+  let cost = Infinity
+  for (const way of ways) {
+    const aside = across - way.across
+    const next =
+      way.cost +
+      Math.sqrt(aside * aside + distance * distance) +
+      (Math.abs(aside) > 1e-6 ? STEP_COST : 0)
+    if (next < cost) {
+      best = way
+      cost = next
+    }
+  }
+  return { across, cost, before: best }
+}
+
+/** Free stretches between the boxes of one rank. */
+function freeGaps(boxes: readonly Obstacle[]): Gap[] {
+  const gaps: Gap[] = []
+  let low = -Infinity
+  for (const box of boxes) {
+    if (box.low >= low) gaps.push({ low, high: box.low })
+    low = Math.max(low, box.high)
+  }
+  gaps.push({ low, high: Infinity })
+  return gaps
+}
+
+/** Places near a line where a route can pass a rank beside earlier routes. */
+function passages(
+  gaps: readonly Gap[],
+  used: readonly number[],
+  line: number,
+  spacing: number
+): number[] {
+  const places: number[] = []
+  const next = firstIndex(gaps.length, (index) => gaps[index].high >= line)
+  const near = Math.min(next, gaps.length - 1)
+  for (
+    let index = Math.max(0, near - NEAR_GAPS);
+    index <= Math.min(gaps.length - 1, near + NEAR_GAPS);
+    index++
+  ) {
+    const { low, high } = gaps[index]
+    // Start at the side that is closest to the line and step away from it.
+    const start = Math.max(low, Math.min(high, line))
+    for (const direction of [1, -1]) {
+      let place = start
+      for (
+        let at =
+          direction > 0
+            ? firstIndex(used.length, (item) => used[item] > start - spacing)
+            : firstIndex(used.length, (item) => used[item] >= start + spacing) -
+              1;
+        at >= 0 &&
+        at < used.length &&
+        (used[at] - place) * direction < spacing - 1e-6;
+        at += direction
+      )
+        place = used[at] + direction * spacing
+      if (place >= low && place <= high && !places.includes(place))
+        places.push(place)
+    }
+  }
+  return places
+}
+
+function pairKey({ sourceKey, targetKey }: RankedEdge): string {
+  return JSON.stringify(
+    sourceKey < targetKey ? [sourceKey, targetKey] : [targetKey, sourceKey]
+  )
+}
+
+function collectRanks(obstacles: readonly Obstacle[]): Rank[] {
+  const ranks: Rank[] = []
+  for (const box of [...obstacles].sort(
+    (a, b) => a.start + a.end - (b.start + b.end)
+  )) {
+    const rank = ranks[ranks.length - 1]
+    // Dagre centers the nodes of a rank on one line.
+    if (rank && (box.start + box.end) / 2 < rank.end) {
+      rank.start = Math.min(rank.start, box.start)
+      rank.end = Math.max(rank.end, box.end)
+      rank.boxes.push(box)
+    } else ranks.push({ start: box.start, end: box.end, boxes: [box] })
+  }
+  for (const rank of ranks) rank.boxes.sort((a, b) => a.low - b.low)
+  return ranks
+}
+
+/** Index of the rank that contains this position, or -1 in a gap. */
+function rankAt(ranks: readonly Rank[], along: number): number {
+  const index = firstIndex(ranks.length, (at) => ranks[at].end >= along)
+  return index < ranks.length && ranks[index].start <= along ? index : -1
+}
+
+/** Number of nodes that a segment touches, apart from the edge's own ends. */
+function countBlocking(
+  ranks: readonly Rank[],
+  a: Spot,
+  b: Spot,
+  source: Obstacle,
+  target: Obstacle
+): number {
+  const [from, to] = a.along <= b.along ? [a, b] : [b, a]
+  const length = to.along - from.along
+  const slope = length === 0 ? 0 : (to.across - from.across) / length
+  // The part of the segment between two positions along the rank direction.
+  const span = (start: number, end: number): [number, number] => {
+    const first =
+      from.across + slope * (Math.max(start, from.along) - from.along)
+    const last = from.across + slope * (Math.min(end, to.along) - from.along)
+    return first < last ? [first, last] : [last, first]
+  }
+  let count = 0
+  for (
+    let at = firstIndex(ranks.length, (index) => ranks[index].end > from.along);
+    at < ranks.length && ranks[at].start < to.along;
+    at += 1
+  ) {
+    const { start, end, boxes } = ranks[at]
+    const [low, high] = span(start, end)
+    for (
+      let index = firstIndex(boxes.length, (item) => boxes[item].high > low);
+      index < boxes.length && boxes[index].low < high;
+      index += 1
+    ) {
+      const box = boxes[index]
+      if (box.key === source.key || box.key === target.key) continue
+      if (box.start >= to.along || box.end <= from.along) continue
+      const [boxLow, boxHigh] = span(box.start, box.end)
+      if (boxLow < box.high && boxHigh > box.low) count += 1
+    }
+  }
+  return count
+}
+
+function firstIndex(length: number, matches: (index: number) => boolean) {
+  let low = 0
+  let high = length
+  while (low < high) {
+    const middle = (low + high) >> 1
+    if (matches(middle)) high = middle
+    else low = middle + 1
+  }
+  return low
+}

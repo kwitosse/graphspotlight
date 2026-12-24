@@ -36,7 +36,7 @@ interface BrowserWorkerForceLayoutOptions<N = unknown, E = unknown> extends Forc
 
 // BrowserWorkerForceLayoutTransport
 class BrowserWorkerForceLayoutTransport<NodeData = unknown, EdgeData = unknown> implements WorkerLayoutTransport<NodeData, EdgeData> {
-    readonly capabilities?: LayoutCapabilities;
+    readonly capabilities: LayoutCapabilities;
     constructor(options?: BrowserWorkerForceLayoutOptions<NodeData, EdgeData>);
     run(request: WorkerLayoutRequest<NodeData, EdgeData>): Promise<LayoutResult>;
     cancel(runId: number): void;

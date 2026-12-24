@@ -73,7 +73,8 @@ At small zoom levels offer a larger target in a list or inspector.
   quadratic paths in automatic and all modes. Atlas reserves 9 CSS pixels
   from the centerline. Increase this for wide Waterpipe tracks. Loops,
   polylines, explicit anchors, offsets and rotated labels keep their own
-  placement. Omitting the gap keeps the original midpoint behavior.
+  placement. Without a gap, labels sit on their edges and labels of parallel
+  edges move apart.
 - For Waterpipe use undirected links if the visual encodes utilization
   alone. Supply percentage labels and the original data in a companion
   view. A custom edge visual owns direction markers. Native directed edges

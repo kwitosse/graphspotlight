@@ -18,16 +18,17 @@ import {
   type FitBoundsOptions,
   fitWorldRectangle,
   fitBounds,
-  type ViewportSize,
-  type RenderLabel
+  type ViewportSize
 } from '@graphspotlight/renderer'
 import {
   normalizeDisplayDetailOptions,
   type SceneExtentItem,
   fitSceneExtents
 } from '@graphspotlight/renderer/internal'
+import type { GraphId, Point } from '@graphspotlight/core'
 import { measureContainer } from './engine-lifecycle.js'
 import { invalidateRegion } from './engine-position-work.js'
+import { estimateNodeLabelBlock } from './node-label-block.js'
 import type {
   GraphEngineFitOptions,
   GraphEngineLayoutOptions
@@ -37,6 +38,9 @@ import {
   createPresentationSnapshot,
   createRenderSnapshot
 } from './engine-render-snapshot.js'
+
+/** Keeps a few small nodes from filling the view. */
+export const FIT_MAX_ZOOM = 1.25
 
 export function acquireMotion<NodeData, EdgeData>(
   runtime: EngineState<NodeData, EdgeData>,
@@ -172,20 +176,24 @@ export function fitToView<NodeData, EdgeData>(
 ): ViewportState {
   assertActive(runtime)
   validateFitOptions(options)
-  const viewport = runtime.engine.setZoomViewport(
-    fitViewport(
-      runtime,
-      runtime.viewport,
-      null,
-      aboveInset(runtime, runtime.viewport, options)
-    )
+  const target = fitViewport(
+    runtime,
+    runtime.viewport,
+    null,
+    aboveInset(runtime, runtime.viewport, options)
   )
+  if (options.nodeIds)
+    return target === runtime.viewport
+      ? target
+      : runtime.engine.setZoomViewport(target)
+  const viewport = runtime.engine.setZoomViewport(target)
+  runtime.wholeGraphViewport = viewport
   runtime.lastFit = { viewport, options, ofLayout: false }
   return viewport
 }
 
 /** Keeps the fitted graph clear of a bar at the bottom, if there is room. */
-function aboveInset<NodeData, EdgeData>(
+export function aboveInset<NodeData, EdgeData>(
   runtime: EngineState<NodeData, EdgeData>,
   viewport: ViewportState,
   options: GraphEngineFitOptions
@@ -229,42 +237,111 @@ export function getFitViewport<NodeData, EdgeData>(
 ): ViewportState {
   assertActive(runtime)
   validateFitOptions(options)
-  const fit = {
+  const { nodeIds, ...fit } = {
     ...aboveInset(runtime, runtime.viewport, options),
-    extent: options.extent ?? ('rendered' as const)
+    extent: options.extent ?? ('rendered' as const),
+    ...(options.nodeIds && { maxZoom: options.maxZoom ?? FIT_MAX_ZOOM })
   }
   const renderer = runtime.renderer
-  const measured =
-    fit.extent === 'rendered' && renderer?.getRenderedFitViewport
-      ? renderer.getRenderedFitViewport(
-          createPresentationSnapshot(runtime),
-          fit,
-          runtime.viewportConstraints?.panExtent
-        )
-      : undefined
+  let measured: ViewportState | undefined
+  if (fit.extent === 'rendered' && renderer?.getRenderedFitViewport) {
+    let scene = createPresentationSnapshot(runtime)
+    if (nodeIds) {
+      const keys = visibleNodeKeys(runtime, nodeIds)
+      const nodes = scene.nodes.filter(
+        ({ key, needsLayout, style }) =>
+          keys.has(key) && !needsLayout && style.visible
+      )
+      if (nodes.length === 0) return runtime.viewport
+      const labels = scene.labels.filter(
+        ({ ownerType, ownerKey }) => ownerType === 'node' && keys.has(ownerKey)
+      )
+      scene = { ...scene, nodes, labels, edges: [] }
+    }
+    measured = renderer.getRenderedFitViewport(
+      scene,
+      fit,
+      runtime.viewportConstraints?.panExtent
+    )
+  }
   const target = constrainCamera(
     runtime,
-    measured ?? fitViewport(runtime, runtime.viewport, null, fit)
+    measured ??
+      fitViewport(
+        runtime,
+        runtime.viewport,
+        null,
+        nodeIds ? { ...fit, nodeIds } : fit
+      )
   )
   runtime.fitViewportTargets.add(target)
   return target
+}
+
+/**
+ * The nodes on screen that stand for these ids. A closed group stands for its
+ * members. Unknown and hidden nodes are left out.
+ */
+export function visibleNodeKeys<NodeData, EdgeData>(
+  runtime: EngineState<NodeData, EdgeData>,
+  nodeIds: Iterable<GraphId>
+): ReadonlySet<string> {
+  const wanted = new Set(Array.from(nodeIds, String))
+  return new Set(
+    runtime.engine
+      .viewSnapshot()
+      .provenance.nodes.filter(
+        ({ kind, visibleKey, sourceNodeKeys }) =>
+          wanted.has(visibleKey) ||
+          (kind === 'group' && sourceNodeKeys.some((key) => wanted.has(key)))
+      )
+      .map(({ visibleKey }) => visibleKey)
+  )
 }
 
 export function fitViewport<NodeData, EdgeData>(
   runtime: EngineState<NodeData, EdgeData>,
   viewport: ViewportState,
   result: LayoutResult | null,
-  options: GraphEngineFitOptions
+  { nodeIds, ...options }: GraphEngineFitOptions
 ): ViewportState {
+  const positions = new Map(
+    result?.positions.map((item) => [item.key, item.position])
+  )
+  if (nodeIds) {
+    const fit = { ...options, maxZoom: options.maxZoom ?? FIT_MAX_ZOOM }
+    const items = sceneExtentItems(
+      runtime,
+      visibleNodeKeys(runtime, nodeIds),
+      positions
+    )
+    if (items.length === 0) return viewport
+    return fitSceneExtents(
+      viewport,
+      options.extent === 'positions'
+        ? items.map(({ center }) => ({ center, halfWidth: 0, halfHeight: 0 }))
+        : items,
+      fit
+    )
+  }
   if (options.extent !== 'rendered')
     return fitBounds(
       viewport,
       result ? result.bounds : runtime.engine.viewSnapshot().bounds,
       options
     )
-  const positions = new Map(
-    result?.positions.map((item) => [item.key, item.position])
-  )
+  const items = sceneExtentItems(runtime, undefined, positions)
+  if (items.length === 0 && result !== null)
+    return fitBounds(viewport, result.bounds, options)
+  return fitSceneExtents(viewport, items, options)
+}
+
+/** The bodies and labels of all drawn nodes, or of the placed ones with these keys. */
+export function sceneExtentItems<NodeData, EdgeData>(
+  runtime: EngineState<NodeData, EdgeData>,
+  keys?: ReadonlySet<string>,
+  positions?: ReadonlyMap<string, Point>
+): (SceneExtentItem & { readonly key: string })[] {
   const render = createRenderSnapshot(runtime)
   const labels = new Map(
     render.labels
@@ -274,12 +351,19 @@ export function fitViewport<NodeData, EdgeData>(
       )
       .map((label) => [label.ownerKey, label])
   )
-  const items: SceneExtentItem[] = []
+  const items: (SceneExtentItem & { readonly key: string })[] = []
   for (const node of render.nodes) {
-    if (!node.style.visible) continue
+    if (
+      !node.style.visible ||
+      (keys &&
+        (!keys.has(node.key) ||
+          (node.needsLayout && !positions?.has(node.key))))
+    )
+      continue
     const label = labels.get(node.key)
     items.push({
-      center: positions.get(node.key) ?? node.position,
+      key: node.key,
+      center: positions?.get(node.key) ?? node.position,
       halfWidth: node.size.width / 2,
       halfHeight: node.size.height / 2,
       ...(label
@@ -289,9 +373,7 @@ export function fitViewport<NodeData, EdgeData>(
         : {})
     })
   }
-  if (items.length === 0 && result !== null)
-    return fitBounds(viewport, result.bounds, options)
-  return fitSceneExtents(viewport, items, options)
+  return items
 }
 
 export function fitViewportAfterLayout<NodeData, EdgeData>(
@@ -419,42 +501,6 @@ export function validateFitOptions(options: GraphEngineFitOptions): void {
     options.extent !== 'rendered'
   )
     throw new TypeError('Fit extent must be "positions" or "rendered".')
-}
-
-/** Conservative screen-pixel block of a node label hung below its node. */
-function estimateNodeLabelBlock(
-  label: RenderLabel,
-  nodeStrokeWidth: number
-): {
-  width: number
-  height: number
-} {
-  const style = label.style
-  const lineHeight = style.lineHeight ?? style.fontSize * 1.25
-  // Engine has no text metrics; 0.6em per character covers common UI fonts.
-  const natural = Array.from(label.text).length * style.fontSize * 0.6
-  const lines =
-    style.maxWidth !== undefined && natural > style.maxWidth
-      ? Math.min(
-          Math.ceil(natural / style.maxWidth),
-          style.maxLines ?? Infinity
-        )
-      : 1
-  const width = Math.min(natural, style.maxWidth ?? natural)
-  const padding = style.backgroundPadding ?? 0
-  const insets = style.backgroundInsets
-  const horizontal = (insets?.left ?? padding) + (insets?.right ?? padding)
-  const vertical = (insets?.top ?? padding) + (insets?.bottom ?? padding)
-  const offsetY = Math.max(0, label.screenOffset?.y ?? 0)
-  // Gap below the body covers the Canvas label anchor before and after VIS-04
-  // (#354): half the node outline plus max(5, 0.4em), which is never smaller
-  // than the earlier max(4, 0.25em). The halo uses VIS-04's default width,
-  // max(3, fontSize / 3). A larger renderer `nodeGap` is not visible here.
-  const gap =
-    Math.max(0, nodeStrokeWidth) / 2 + Math.max(5, style.fontSize * 0.4)
-  const halo = Math.max(3, style.fontSize / 3)
-  return {
-    width: width + horizontal + halo + 2 * Math.abs(label.screenOffset?.x ?? 0),
-    height: gap + lines * lineHeight + vertical + halo + offsetY
-  }
+  if (options.nodeIds !== undefined && !Array.isArray(options.nodeIds))
+    throw new TypeError('Fit nodeIds must be an array of node ids.')
 }

@@ -5,13 +5,15 @@ import type {
   GraphEdgeAnchorResolver,
   GraphEngine,
   GraphEngineFitOptions,
+  GraphFollowNewNodesOptions,
   GraphGroupBackgroundOptions,
   GraphStyleRules,
   GraphTime,
   GraphTimelineOptions,
   GraphTreeTraversal,
   GraphViewFilter,
-  GraphViewGroup
+  GraphViewGroup,
+  GraphViewportChangeSource
 } from '@graphspotlight/engine'
 import type {
   GraphCanvasClickEvent,
@@ -72,6 +74,13 @@ export interface GraphProps {
    * and the full size of the nodes, or `false` to leave the camera alone.
    */
   readonly fitToViewOnLayout?: boolean | GraphEngineFitOptions
+  /**
+   * Moves the camera when a data update adds nodes that are not in view, as
+   * little as needed and never closer. It pauses when a person pans or zooms,
+   * and continues after `engine.fitToView()`. Off by default. A `viewport` or a
+   * layout that fits the graph wins.
+   */
+  readonly followNewNodes?: boolean | GraphFollowNewNodesOptions
   /** Changing the theme restyles the graph and keeps positions and camera. */
   readonly theme?: RenderThemeInput
   /** The look of selected, highlighted, hovered and dimmed items. */
@@ -181,7 +190,11 @@ export interface GraphProps {
   readonly onselectionChange?: (selection: SelectionState) => void
   readonly oncollapsedGroupsChange?: (groupIds: readonly string[]) => void
   readonly oncollapsedNodesChange?: (nodeIds: readonly GraphId[]) => void
-  readonly onviewportChange?: (viewport: ViewportState) => void
+  /** `source` tells who moved the camera. */
+  readonly onviewportChange?: (
+    viewport: ViewportState,
+    source?: GraphViewportChangeSource
+  ) => void
   readonly onerror?: (error: unknown) => void
 }
 

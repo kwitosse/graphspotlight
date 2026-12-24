@@ -414,6 +414,7 @@ interface GraphEngineDiagnostics {
 // GraphEngineFitOptions
 interface GraphEngineFitOptions extends FitBoundsOptions {
     readonly extent?: 'positions' | 'rendered';
+    readonly nodeIds?: readonly GraphId[];
 }
 
 // GraphEngineLayout
@@ -649,6 +650,13 @@ interface GraphExtensionHandle {
     dispose(): void;
 }
 
+// GraphFollowNewNodesOptions
+interface GraphFollowNewNodesOptions {
+    readonly padding?: FitBoundsOptions['padding'];
+    readonly durationMs?: number;
+    readonly maxZoom?: number;
+}
+
 // GraphGroupBackgroundOptions
 interface GraphGroupBackgroundOptions {
     readonly padding?: number;
@@ -709,6 +717,14 @@ interface GraphLayoutPreviewState {
 
 // GraphLayoutPreviewStatus
 type GraphLayoutPreviewStatus = 'applied' | 'applying' | 'computing' | 'discarded' | 'error' | 'preview' | 'restored' | 'stale';
+
+// GraphNewNodeFollower
+interface GraphNewNodeFollower {
+    update(options: GraphFollowNewNodesOptions | boolean | undefined): void;
+    pause(): void;
+    resume(): void;
+    dispose(): void;
+}
 
 // GraphNodeDragGroupMember
 interface GraphNodeDragGroupMember {
@@ -784,7 +800,7 @@ interface GraphNodeMeasurementOptions {
 
 // GraphPositionMemory
 interface GraphPositionMemory {
-    capture(snapshot: GraphSnapshot): void;
+    capture(snapshot: GraphSnapshot, measurements?: readonly GraphNodeMeasurement[]): void;
     prepare<NodeData, EdgeData>(graph: RawGraphInput<NodeData, EdgeData>): RawGraph<NodeData, EdgeData>;
     clear(): void;
     readonly size: number;
@@ -1153,6 +1169,9 @@ type GraphViewState<NodeData = unknown, EdgeData = unknown> = {
 class GraphViewUnavailableError extends Error {
     constructor();
 }
+
+// GraphViewportChangeSource
+type GraphViewportChangeSource = 'app' | 'layout' | 'user';
 
 // LayoutAbortError
 interface LayoutAbortError extends Error {
@@ -1661,6 +1680,9 @@ function createLayoutUpdateController<N = unknown, E = unknown>(engine: GraphEng
 
 // createLocalGroupLayoutController
 function createLocalGroupLayoutController<N = unknown, E = unknown>(engine: GraphEngine<N, E>, options: LocalGroupLayoutOptions): LocalGroupLayoutController;
+
+// createNewNodeFollower
+function createNewNodeFollower<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>): GraphNewNodeFollower;
 
 // createSavedViewHistory
 function createSavedViewHistory<N, E>(engine: GraphEngine<N, E>, options?: SavedViewHistoryOptions<N, E>): SavedViewHistory;

@@ -50,6 +50,10 @@ const Graph: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
         default: undefined;
         type: PropType<GraphEngineFitOptions | boolean>;
     };
+    followNewNodes: {
+        default: boolean;
+        type: PropType<GraphFollowNewNodesOptions | boolean>;
+    };
     graph: {
         required: true;
         type: PropType<RawGraphInput<any, any>>;
@@ -137,7 +141,7 @@ const Graph: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
     ready: (_api: GraphExpose<any, any>) => boolean;
     regionChange: (_event: GraphRegionEvent) => boolean;
     selectionChange: (_selection: GraphSelectionState, _proposal?: GraphRegionProposal) => boolean;
-    viewportChange: (_viewport: ViewportState) => boolean;
+    viewportChange: (_viewport: ViewportState, _source?: GraphViewportChangeSource) => boolean;
 }, string, import("vue").PublicProps, Readonly<import("vue").ExtractPropTypes<{
     ariaLabel: {
         default: string;
@@ -179,6 +183,10 @@ const Graph: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
     fitToViewOnLayout: {
         default: undefined;
         type: PropType<GraphEngineFitOptions | boolean>;
+    };
+    followNewNodes: {
+        default: boolean;
+        type: PropType<GraphFollowNewNodesOptions | boolean>;
     };
     graph: {
         required: true;
@@ -265,13 +273,14 @@ const Graph: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
     onReady?: ((_api: GraphExpose<any, any>) => any) | undefined;
     onRegionChange?: ((_event: GraphRegionEvent) => any) | undefined;
     onSelectionChange?: ((_selection: SelectionState, _proposal?: GraphRegionProposal | undefined) => any) | undefined;
-    onViewportChange?: ((_viewport: ViewportState) => any) | undefined;
+    onViewportChange?: ((_viewport: ViewportState, _source?: GraphViewportChangeSource | undefined) => any) | undefined;
 }>, {
     ariaLabel: string;
     collapseControls: boolean;
     collapsible: GraphTreeTraversal | boolean;
     cursorFeedback: boolean;
     fitToViewOnLayout: GraphEngineFitOptions | boolean;
+    followNewNodes: GraphFollowNewNodesOptions | boolean;
     graphUpdatePolicy: GraphUpdatePolicy;
     groupBackground: GraphGroupBackgroundOptions | boolean;
     highlightNeighbors: NeighborhoodHighlightMode | boolean;

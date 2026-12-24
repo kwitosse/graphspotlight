@@ -548,6 +548,35 @@ targets.push({
   })
 })
 targets.push({
+  relative: 'apps/storybook/src/recipes/follow-new-nodes.tsx',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'follow-new-nodes--follow-live-data',
+    kind: 'recipe',
+    task: 'start',
+    title: 'Follow live data',
+    description:
+      'Move the camera along with new nodes until a person looks elsewhere.',
+    search:
+      'followNewNodes live streaming data new nodes camera follow auto scroll pan fitToView nodeIds onViewportChange source user',
+    test: 'follow-new-nodes.spec.ts'
+  })
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/follow-in-typescript.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'follow-new-nodes--follow-in-type-script',
+    kind: 'recipe',
+    task: 'start',
+    title: 'Follow live data in plain TypeScript',
+    description: 'Keep added nodes in view without a UI framework.',
+    search:
+      'createNewNodeFollower vanilla engine live streaming new nodes camera follow pause resume getFitViewport nodeIds',
+    test: 'follow-new-nodes.spec.ts'
+  })
+})
+targets.push({
   relative: 'apps/storybook/src/recipes/force-spacing.tsx',
   verifyTypeEvidence: true,
   story: claim({
@@ -617,6 +646,21 @@ targets.push({
     description: 'Draw named boxes around nodes and close them into one node.',
     search:
       'React groups prop parentId subflow compound nodes collapse expand cluster box onCollapsedGroupsChange',
+    test: 'react-building-blocks.spec.ts'
+  })
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/layered-groups.tsx',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'react-building-blocks--layered-groups',
+    kind: 'recipe',
+    task: 'layout',
+    title: 'Arrange groups in reading order',
+    description:
+      'Combine groups with the hierarchical layout, without overlapping boxes.',
+    search:
+      'createHierarchicalLayout groups swimlanes lanes bands teams process dagre compound cluster subgraph overlap boxes nested',
     test: 'react-building-blocks.spec.ts'
   })
 })
@@ -2138,6 +2182,36 @@ targets.push({
     search:
       'tree reroot organization directed reporting links selection native controls viewing team re-root',
     test: 'team-reroot.spec.ts#team-reroot'
+  })
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/org-chart.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'org-chart--arrange-a-company',
+    kind: 'recipe',
+    task: 'layout',
+    title: 'Arrange an organization chart',
+    description:
+      'Stack people under their team, or give each team its own part of a circle.',
+    search:
+      'organization org chart tree stacked leaves leafPlacement maxLeavesPerColumn radial placement subtree wedge crossings elbow cards',
+    test: 'org-chart.spec.ts#org-chart'
+  })
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/circle-pack.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'circle-pack--arrange-by-folder',
+    kind: 'recipe',
+    task: 'layout',
+    title: 'Arrange circles inside circles',
+    description:
+      'Place files inside their folders and size them by lines of code.',
+    search:
+      'circle packing pack enclosure bubble nested hierarchy folder files parentId radius d3.pack createCirclePackLayout',
+    test: 'circle-pack.spec.ts#circle-pack'
   })
 })
 targets.push({

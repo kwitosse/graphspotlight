@@ -9,6 +9,7 @@ import {
   type MinimapAppearance,
   type MinimapPlugin
 } from '@graphspotlight/layer-minimap'
+import type { ViewportState } from '@graphspotlight/renderer'
 
 import type { GraphRef } from './index.js'
 import { graphViewInternals, useGraphView } from './view.js'
@@ -140,10 +141,11 @@ export function GraphControls<NodeData = unknown, EdgeData = unknown>({
   })
   if (!view || !engine || !theme) return null
 
-  const zoomBy = (factor: number) => {
-    const viewport = view.getViewport()
-    if (viewport) view.setViewport({ zoom: viewport.zoom * factor })
-  }
+  /** The ref methods count as moves by the app. These buttons do not. */
+  const report = (viewport: ViewportState) =>
+    graphViewInternals.get(view)?.onViewportChange(viewport)
+  const zoomBy = (factor: number) =>
+    report(engine.setViewport({ zoom: engine.getViewport().zoom * factor }))
   const button = (
     icon: keyof typeof ICONS,
     label: string,
@@ -224,7 +226,7 @@ export function GraphControls<NodeData = unknown, EdgeData = unknown>({
         ),
       showFitToView &&
         button('fitToView', labels?.fitToView ?? 'Show whole graph', () =>
-          view.fitToView(fitOptions ?? defaultFit(engine))
+          report(engine.fitToView(fitOptions ?? defaultFit(engine)))
         ),
       children
     )

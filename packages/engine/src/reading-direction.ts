@@ -1,0 +1,305 @@
+import type { Point, RawEdge } from '@graphspotlight/core'
+import type { NodeRoom, OccupiedPlaces } from './occupied-places.js'
+
+type Axis = 'x' | 'y'
+
+/** Where the arrows of a picture point, and how far they usually go. */
+export interface ReadingDirection {
+  readonly axis: Axis
+  readonly sign: 1 | -1
+  readonly step: number
+}
+
+/** Fewer arrows than this can point the same way by chance. */
+const MIN_ARROWS = 3
+const MAJORITY = 0.8
+/** Columns beyond the first that a search for a free place looks at. */
+const MAX_COLUMNS = 64
+
+/**
+ * Finds the direction that most arrows share. In a layered picture they all go
+ * at least one layer further, however wide they fan out. In a force layout the
+ * steps vary and point everywhere.
+ */
+export function findReadingDirection(
+  arrows: readonly { readonly from: Point; readonly to: Point }[]
+): ReadingDirection | null {
+  if (arrows.length < MIN_ARROWS) return null
+  let best: ReadingDirection | null = null
+  let bestTotal = 0
+  for (const axis of ['x', 'y'] as const) {
+    const steps = arrows.map(({ from, to }) => to[axis] - from[axis])
+    const typical = median(steps.map(Math.abs))
+    for (const sign of [1, -1] as const) {
+      const forward = steps
+        .map((step) => step * sign)
+        .filter((step) => step > 0 && step >= typical / 2)
+      if (forward.length < arrows.length * MAJORITY) continue
+      const total = forward.reduce((sum, step) => sum + step, 0)
+      if (total <= bestTotal || !Number.isFinite(total)) continue
+      bestTotal = total
+      best = { axis, sign, step: median(forward) }
+    }
+  }
+  return best
+}
+
+export interface DirectedGrowthInput {
+  readonly edges: readonly RawEdge<unknown>[]
+  readonly neighbors: ReadonlyMap<string, ReadonlySet<string>>
+  /** Known places. `place` adds to them. */
+  readonly placed: ReadonlyMap<string, Point>
+  readonly pending: ReadonlySet<string>
+  readonly occupied: OccupiedPlaces
+  roomOf(key: string): NodeRoom
+  /** Whether a node belongs to one place, like a member of a collapsed group. */
+  isAnchored(key: string): boolean
+  /** Gives a node a place, without a direction if there is no point. */
+  place(key: string, point: Point | null): void
+}
+
+/**
+ * Places new nodes in the reading direction of the picture: the source of an
+ * arrow before its target, and a node between two others in the middle. Returns
+ * null for a picture without a direction. The result does not depend on the
+ * order of nodes and edges.
+ */
+export function createDirectedGrowth(
+  input: DirectedGrowthInput
+): ((from?: string) => void) | null {
+  const { neighbors, placed, pending, occupied } = input
+  const arrows: { from: Point; to: Point; source: string; target: string }[] =
+    []
+  const sources = new Map<string, Set<string>>()
+  const targets = new Map<string, Set<string>>()
+  for (const edge of input.edges) {
+    const source = String(edge.source)
+    const target = String(edge.target)
+    if (edge.directed === false || source === target) continue
+    const from = placed.get(source)
+    const to = placed.get(target)
+    if (from && to) arrows.push({ from, to, source, target })
+    if (!to) append(sources, target, source)
+    if (!from) append(targets, source, target)
+  }
+  const direction = findReadingDirection(arrows)
+  if (!direction) return null
+
+  const { axis, sign, step } = direction
+  const laneAxis = axis === 'x' ? 'y' : 'x'
+  const columnOf = (point: Point) => point[axis] * sign
+  const pointAt = (column: number, lane: number): Point =>
+    axis === 'x' ? { x: column * sign, y: lane } : { x: lane, y: column * sign }
+
+  // New nodes line up with the placed targets or sources of the same node.
+  const ahead = new Map<string, number>()
+  const behind = new Map<string, number>()
+  for (const { from, to, source, target } of arrows) {
+    const gap = columnOf(to) - columnOf(from)
+    if (gap < step / 2 || gap > step * 1.5) continue
+    for (const [gaps, key] of [
+      [ahead, source],
+      [behind, target]
+    ] as const)
+      if (Math.abs(gap - step) < Math.abs((gaps.get(key) ?? 0) - step))
+        gaps.set(key, gap)
+  }
+
+  const findLane = createLaneSearch(occupied, laneAxis, pointAt)
+
+  const findPoint = (key: string): Point | null => {
+    if (input.isAnchored(key)) return null
+    const room = input.roomOf(key)
+    const before = [...(sources.get(key) ?? [])].filter((id) => placed.has(id))
+    const after = [...(targets.get(key) ?? [])].filter(
+      (id) => placed.has(id) && !sources.get(key)?.has(id)
+    )
+    if (before.length + after.length === 0) return null
+    const columnBeside = (id: string, gaps: Map<string, number>, way: 1 | -1) =>
+      columnOf(placed.get(id)!) +
+      way *
+        Math.max(
+          gaps.get(id) ?? step,
+          bodyGap(input.roomOf(id), room, axis, occupied)
+        )
+    let column: number
+    if (after.length === 0)
+      column = maximum(before.map((id) => columnBeside(id, ahead, 1)))
+    else if (before.length === 0)
+      column = -maximum(after.map((id) => -columnBeside(id, behind, -1)))
+    else {
+      const start = maximum(before.map((id) => columnOf(placed.get(id)!)))
+      const end = -maximum(after.map((id) => -columnOf(placed.get(id)!)))
+      const gaps = Math.max(1, Math.round((end - start) / step))
+      const share = gaps === 1 ? 0.5 : Math.floor(gaps / 2) / gaps
+      column = start + (end - start) * share
+    }
+    // Adds up in a fixed order, so that rounding is always the same.
+    const lanes = [...before, ...after]
+      .map((id) => placed.get(id)![laneAxis])
+      .sort((a, b) => a - b)
+    const lane = lanes.reduce((sum, value) => sum + value, 0) / lanes.length
+
+    // The next column is worth a look when the free place in this one is twice as
+    // far away. A node between two others would leave its side there.
+    const between = before.length > 0 && after.length > 0
+    const columnCost = step * (between ? 8 : 2)
+    let point: Point | null = null
+    let cost = Infinity
+    for (let index = 0; index <= MAX_COLUMNS; index += 1) {
+      const extra = columnCost * index
+      if (extra >= cost) break
+      const ways =
+        index === 0
+          ? [0]
+          : after.length === 0
+            ? [1]
+            : before.length === 0
+              ? [-1]
+              : [1, -1]
+      for (const way of ways) {
+        const at = column + way * index * step
+        for (const side of [1, -1] as const) {
+          const found = findLane(at, lane, side, room, cost - extra)
+          const total = extra + Math.abs(found - lane)
+          if (total >= cost) continue
+          cost = total
+          point = pointAt(at, found)
+        }
+      }
+    }
+    return point
+  }
+
+  /** Lets a chain grow from its placed end, instead of meeting in the middle. */
+  const waits = (key: string, wave: ReadonlySet<string>): boolean => {
+    const isPlaced = (id: string) => placed.has(id)
+    const isWaiting = (id: string) => wave.has(id)
+    const before = [...(sources.get(key) ?? [])]
+    const after = [...(targets.get(key) ?? [])]
+    if (before.some(isPlaced))
+      return !after.some(isPlaced) && before.some(isWaiting)
+    return after.some(isPlaced) && after.some(isWaiting)
+  }
+
+  return (from) => {
+    const wave = new Set<string>()
+    if (from !== undefined) {
+      for (const key of neighbors.get(from) ?? [])
+        if (pending.has(key)) wave.add(key)
+    } else
+      for (const key of pending)
+        for (const other of neighbors.get(key) ?? [])
+          if (placed.has(other)) {
+            wave.add(key)
+            break
+          }
+    while (wave.size > 0) {
+      const sorted = [...wave].sort()
+      const ready = sorted.filter((key) => !waits(key, wave))
+      for (const key of ready.length > 0 ? ready : [sorted[0]!]) {
+        input.place(key, findPoint(key))
+        wave.delete(key)
+        for (const next of neighbors.get(key) ?? [])
+          if (pending.has(next)) wave.add(next)
+      }
+    }
+  }
+}
+
+/** Room between two nodes in the direction. Labels only count sideways. */
+function bodyGap(
+  a: NodeRoom,
+  b: NodeRoom,
+  axis: Axis,
+  occupied: OccupiedPlaces
+): number {
+  return a.size || b.size
+    ? occupied.apart({ size: a.size }, { size: b.size }, axis)
+    : 0
+}
+
+/**
+ * Finds the nearest free lane of a column on one side. Places never become free
+ * again, so stretches without room are skipped in later searches.
+ */
+function createLaneSearch(
+  occupied: OccupiedPlaces,
+  laneAxis: Axis,
+  pointAt: (column: number, lane: number) => Point
+) {
+  const fullByColumn = new Map<string, (readonly [number, number])[]>()
+
+  return (
+    column: number,
+    lane: number,
+    side: 1 | -1,
+    room: NodeRoom,
+    limit: number
+  ): number => {
+    const { size, label } = room
+    const id = [
+      column,
+      size?.width,
+      size?.height,
+      label?.width,
+      label?.height
+    ].join()
+    const full = fullByColumn.get(id) ?? []
+    let at = lane
+    let found = Infinity
+    while (Math.abs(at - lane) < limit) {
+      const stretch = full.find(([start, end]) => start < at && at < end)
+      if (stretch) {
+        at = stretch[side === 1 ? 1 : 0]
+        continue
+      }
+      const other = occupied.blocker(pointAt(column, at), room)
+      if (!other) {
+        found = at
+        break
+      }
+      const next =
+        other[laneAxis] +
+        side *
+          (side === 1
+            ? occupied.apart(other.room, room, laneAxis)
+            : occupied.apart(room, other.room, laneAxis)) *
+          (1 + 1e-9)
+      // A huge number can swallow the step.
+      if ((next - at) * side <= 0) return Infinity
+      at = next
+    }
+    if (at !== lane) {
+      let start = Math.min(at, lane)
+      let end = Math.max(at, lane)
+      const rest = full.filter((stretch) => {
+        if (stretch[0] >= end || stretch[1] <= start) return true
+        start = Math.min(start, stretch[0])
+        end = Math.max(end, stretch[1])
+        return false
+      })
+      rest.push([start, end])
+      fullByColumn.set(id, rest)
+    }
+    return found
+  }
+}
+
+function append(
+  map: Map<string, Set<string>>,
+  key: string,
+  value: string
+): void {
+  const values = map.get(key)
+  if (values) values.add(value)
+  else map.set(key, new Set([value]))
+}
+
+function maximum(values: readonly number[]): number {
+  return values.reduce((a, b) => Math.max(a, b), -Infinity)
+}
+
+function median(values: number[]): number {
+  return values.sort((a, b) => a - b)[Math.floor(values.length / 2)]!
+}

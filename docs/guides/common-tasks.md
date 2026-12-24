@@ -227,6 +227,21 @@ engine:
 engine.fitToView({ padding: 24, extent: 'rendered' })
 ```
 
+To show only some nodes, pass their ids. Whole nodes and labels fit into the
+view, at zoom 1.25 at most. Set `maxZoom` for another limit. Hidden and unknown
+ids are ignored, and a closed group stands for its members:
+
+```ts
+engine.fitToView({ nodeIds: ['orders', 'stock'], padding: 40 })
+```
+
+To move there smoothly, animate to the same view:
+
+```ts
+const target = engine.getFitViewport({ nodeIds: ['orders', 'stock'] })
+engine.animateViewport(target, { durationMs: 300 })
+```
+
 ## Filter nodes
 
 Pass a filter that keeps the nodes you want to see. Their edges are hidden for
@@ -372,8 +387,9 @@ component, call `attachGraphTimeline(element, engine, options)` from
 Set `graphUpdatePolicy="preserve"` in React or
 `graph-update-policy="preserve"` in Vue. The first data is arranged and
 fitted. Later updates keep the camera, the selection and every known position,
-and new nodes appear next to their neighbors. They can land outside the visible
-area, so offer a button that shows the whole graph.
+and new nodes appear next to their neighbors, on the nearest free spot. New
+nodes can land outside the visible area, so offer a button that shows the whole
+graph.
 
 ```tsx
 <Graph graph={graph} graphUpdatePolicy="preserve" style={{ height: 400 }} />
@@ -383,6 +399,101 @@ Change the graph by creating a new object, for example
 `{ nodes: [...graph.nodes, ...more.nodes], edges: [...graph.edges, ...more.edges] }`.
 With an engine, `createGraphPositionMemory` does the same work. See
 [update data](../concepts/data-reconciliation.md).
+
+New nodes follow these rules:
+
+- **Direction.** If at least three edges have a direction and most of them point
+  the same way, as in a tree or a layered graph, new nodes continue that way.
+  From left to right, a new caller lands to the left of its target and a new
+  dependency to the right of its source. A node between two others lands between
+  them, and a chain grows on. In other pictures, new nodes use the space around
+  their neighbors.
+- **Undirected edges.** Edges with `directed: false` have no say in this.
+- **Labels.** Each new node keeps room for its label below. The width is an
+  estimate for the default font at zoom 1 and ends at 200 pixels, so a very long
+  label can still reach over another node.
+- **Size.** Cards and other nodes with a `graphora:nodeSize` attribute, and nodes
+  measured with `updateNodeMeasurements`, get the room they need. Set the
+  attribute too when `styleRules` draw nodes much larger than the default radius
+  of 16.
+- **Groups.** The boxes of open groups are not avoided. A new node can land in
+  the box of a group that it does not belong to.
+
+## Follow live data with the camera
+
+When new nodes can land outside the view, turn on `followNewNodes`. It works the
+same in React, Vue, Svelte and Angular:
+
+```tsx
+<Graph graph={graph} graphUpdatePolicy="preserve" followNewNodes />
+```
+
+- The camera moves only when a new node is out of view, and only as far as
+  needed. It zooms out when the new nodes do not fit, and never zooms in.
+- It waits until the update is arranged. More nodes can arrive during a move.
+- When people prefer reduced motion, the camera jumps.
+- It pauses as soon as a person drags the background, zooms or uses the minimap
+  or keyboard list. It continues when the whole graph is shown, with the button
+  in `GraphControls` or `fitToView()` without `nodeIds`. Turning the option off
+  and on, or loading a graph with other nodes, also ends the pause.
+- With a `viewport` from your app, nothing is followed. `defaultViewport` is fine.
+- A layout that fits the graph, for example with `fitToViewOnLayout`, decides the
+  camera for that update.
+
+Change the defaults with an object:
+
+```tsx
+<Graph
+  graph={graph}
+  graphUpdatePolicy="preserve"
+  followNewNodes={{ padding: 40, durationMs: 400, maxZoom: 1.5 }}
+/>
+```
+
+`maxZoom` lets a move also zoom out when the camera is closer than that.
+
+For a "Follow" button of your own, turn the option off when a person moves the
+camera. The second argument of `onViewportChange` is `'user'`, `'app'` or
+`'layout'`:
+
+```tsx
+import { useState } from 'react'
+import { Graph, type GraphProps } from '@graphspotlight/react'
+
+export function LiveGraph({ graph }: Pick<GraphProps, 'graph'>) {
+  const [following, setFollowing] = useState(true)
+  return (
+    <>
+      <button disabled={following} onClick={() => setFollowing(true)}>
+        Follow
+      </button>
+      <Graph
+        graph={graph}
+        graphUpdatePolicy="preserve"
+        followNewNodes={following}
+        onViewportChange={(viewport, source) => {
+          if (source === 'user') setFollowing(false)
+        }}
+        style={{ height: 400 }}
+      />
+    </>
+  )
+}
+```
+
+With an engine, create the follower yourself and tell it when a person moves the
+camera:
+
+```ts
+import { createNewNodeFollower } from '@graphspotlight/engine'
+import { attachGraphInput } from '@graphspotlight/interactions'
+
+const follower = createNewNodeFollower(engine)
+follower.update(true)
+attachGraphInput(container, engine, renderer, {
+  onViewportChange: () => follower.pause()
+})
+```
 
 ## Switch to dark mode
 
