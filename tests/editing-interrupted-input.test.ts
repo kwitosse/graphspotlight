@@ -156,4 +156,26 @@ describe('editing gestures that end early', () => {
       recording: false
     })
   })
+
+  it('releases a confirmed connection when the commit throws', async () => {
+    const { editing, history, fire, port, cancels } = mount({
+      confirm: () => Promise.resolve(true)
+    })
+    // An app that forgot to end its own step makes the history throw.
+    const step = history.begin('Move node')
+    const rejected = vi.fn()
+    process.on('unhandledRejection', rejected)
+    cleanups.push(() => process.off('unhandledRejection', rejected))
+    fire('pointerdown', port('out'))
+    fire('pointermove', port('in'))
+    fire('pointerup', port('in'))
+    expect(editing.getState().status).toBe('confirming')
+    await new Promise((resolve) => setTimeout(resolve, 5))
+    expect(rejected).toHaveBeenCalledOnce()
+    expect(editing.getState().status).toBe('idle')
+    expect(cancels).toEqual(['invalid-target'])
+    step.end()
+    fire('pointerdown', port('out'))
+    expect(editing.getState().status).toBe('dragging')
+  })
 })

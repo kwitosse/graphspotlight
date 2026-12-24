@@ -751,6 +751,15 @@ export function createEdgeEditing<N = unknown, E = unknown>(
       endOwner(null)
       options.onEdit?.({ kind, plan: planned.plan, result: committed.result })
       return planned
+    } catch (error) {
+      // A throwing host rule, history or observer must not keep the pointer.
+      if (owner && 'pointerId' in owner && isOwned())
+        if (pending.applying && !isCurrent()) end(null)
+        else
+          end('invalid-target', {
+            message: error instanceof Error ? error.message : String(error)
+          })
+      throw error
     } finally {
       if (pendingEdit === pending) pendingEdit = null
     }
