@@ -25,3 +25,15 @@ export async function framesSettled(status: Locator): Promise<number> {
     .toBe(true)
   return drawn()
 }
+
+/** Waits until the page has kept its scroll position for five frames. */
+export async function scrollSettled(page: Page): Promise<void> {
+  await page.evaluate(async () => {
+    let previous = NaN
+    for (let same = 0; same < 5;) {
+      await new Promise((resolve) => requestAnimationFrame(resolve))
+      same = scrollY === previous ? same + 1 : 0
+      previous = scrollY
+    }
+  })
+}
