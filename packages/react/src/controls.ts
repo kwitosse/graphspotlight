@@ -247,6 +247,18 @@ export interface GraphMinimapProps<
   readonly appearance?: MinimapAppearance<NodeData, EdgeData>
 }
 
+/** The minimaps on each engine. Every one needs its own extension ID. */
+const minimapSlots = new WeakMap<object, Set<number>>()
+
+function claimMinimapSlot(engine: object): [number, () => void] {
+  const slots = minimapSlots.get(engine) ?? new Set<number>()
+  minimapSlots.set(engine, slots)
+  let slot = 1
+  while (slots.has(slot)) slot++
+  slots.add(slot)
+  return [slot, () => slots.delete(slot)]
+}
+
 const DEFAULT_APPEARANCE: MinimapAppearance = { nodeMode: 'graph' }
 
 /**
@@ -278,7 +290,9 @@ export function GraphMinimap<NodeData = unknown, EdgeData = unknown>({
       internals.reportMissingLayers('GraphMinimap')
       return
     }
+    const [slot, releaseSlot] = claimMinimapSlot(engine)
     const plugin = createMinimapPlugin<NodeData, EdgeData>({
+      ...(slot > 1 && { id: `graphora-minimap-${slot}` }),
       renderer: internals.layers,
       container: host,
       width,
@@ -292,6 +306,7 @@ export function GraphMinimap<NodeData = unknown, EdgeData = unknown>({
     pluginRef.current = plugin
     return () => {
       pluginRef.current = null
+      releaseSlot()
       handle.dispose()
     }
   }, [view, host, width, height, label])
