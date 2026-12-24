@@ -195,7 +195,7 @@ export function svgPaint(value: string): string {
   if (
     typeof value !== 'string' ||
     value.length > 256 ||
-    !/^(?:[a-z]+|#[\da-f]{3,8}|(?:rgb|rgba|hsl|hsla)\([\d\s.,%+\-/]*\))$/i.test(
+    !/^(?:[a-z]+|#[\da-f]{3,8}|(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color(?:-mix)?)\([a-z\d\s.,%+\-/#]*\))$/i.test(
       value
     )
   )

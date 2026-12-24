@@ -992,3 +992,23 @@ describe('standalone vector export', () => {
     expect(() => exportGraphSvg({} as never)).toThrow('not supported')
   })
 })
+
+it.each([
+  'oklch(0.7 0.2 150)',
+  'hsl(120deg 100% 40%)',
+  'lab(60% 40 20 / 50%)',
+  'color(display-p3 0 1 0)',
+  'color-mix(in srgb, #f00 40%, blue)'
+])('exports the color %s that Canvas draws', (fill) => {
+  const { renderer } = mounted()
+  const snapshot = fixture()
+  renderer.render({
+    ...snapshot,
+    nodes: snapshot.nodes.map((node) => ({
+      ...node,
+      style: { ...node.style, fill }
+    }))
+  })
+  expect(renderer.exportSvg().svg).toContain(`fill="${fill}"`)
+  renderer.destroy()
+})
