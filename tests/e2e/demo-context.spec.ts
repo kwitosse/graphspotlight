@@ -76,6 +76,8 @@ for (const dataset of ['commerce', 'workspace']) {
     page
   }) => {
     await page.setViewportSize({ width: 1440, height: 1000 })
+    // Without the selection fade, every picture below is final at once.
+    await page.emulateMedia({ reducedMotion: 'reduce' })
     await page.goto(`/react/explorer/?dataset=${dataset}`)
     const canvas = page.locator('canvas')
     await expect(canvas).toBeVisible()
@@ -96,15 +98,9 @@ for (const dataset of ['commerce', 'workspace']) {
       .getByRole('button', { name: 'Clear selection', exact: true })
       .click()
     const original = await canvas.elementHandle()
-    // The selection fades out, so wait for two equal pictures.
-    let pixels = ''
-    await expect(async () => {
-      const last = pixels
-      pixels = await canvas.evaluate((element: HTMLCanvasElement) =>
-        element.toDataURL()
-      )
-      expect(pixels === last).toBe(true)
-    }).toPass({ intervals: [200] })
+    const pixels = await canvas.evaluate((element: HTMLCanvasElement) =>
+      element.toDataURL()
+    )
     const zoom = await page.getByLabel('Zoom level').textContent()
     const table = await page
       .getByRole('table', { name: 'Source graph items' })
