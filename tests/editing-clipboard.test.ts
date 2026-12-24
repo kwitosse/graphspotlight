@@ -125,3 +125,21 @@ describe('subgraph clipboard', () => {
     expect(() => snapToGrid({ x: 0, y: 0 }, 0)).toThrow('positive')
   })
 })
+
+describe('clipboard input', () => {
+  it('pastes edges that name a numeric node id as text', () => {
+    const store = createGraphStore({
+      nodes: [{ id: 1 }, { id: 2 }],
+      edges: [{ id: 'e', source: '1', target: '2' }]
+    })
+    const copied = copySubgraph(store, [1, 2])
+    if (!copied.ok) throw new Error(copied.message)
+    const plan = planPasteSubgraph(store, copied.clipboard)
+    store.applyBatch(plan.operations)
+    expect(plan.nodeIds.get(1)).toBe('1-copy')
+    expect(store.getEdge('e-copy')).toMatchObject({
+      source: '1-copy',
+      target: '2-copy'
+    })
+  })
+})

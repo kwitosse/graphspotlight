@@ -159,11 +159,14 @@ export function planPasteSubgraph<NodeData, EdgeData>(
     return id
   }
   const nodeIds = new Map<GraphId, GraphId>()
+  // An edge can name the numeric id of its node as text.
+  const nodeIdsByKey = new Map<string, GraphId>()
   const edgeIds = new Map<GraphId, GraphId>()
   const operations: GraphBatchOperation<NodeData, EdgeData>[] = []
   for (const node of clipboard.nodes) {
     const id = fresh(node.id, 'node')
     nodeIds.set(node.id, id)
+    nodeIdsByKey.set(String(node.id), id)
     operations.push({
       type: 'add-node',
       node: {
@@ -182,8 +185,8 @@ export function planPasteSubgraph<NodeData, EdgeData>(
     })
   }
   for (const edge of clipboard.edges) {
-    const source = nodeIds.get(edge.source)
-    const target = nodeIds.get(edge.target)
+    const source = nodeIdsByKey.get(String(edge.source))
+    const target = nodeIdsByKey.get(String(edge.target))
     if (source === undefined || target === undefined)
       throw new TypeError('Clipboard edge references a node outside it.')
     const id = fresh(
