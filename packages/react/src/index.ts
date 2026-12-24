@@ -450,6 +450,7 @@ interface Runtime<NodeData, EdgeData> {
   readonly positionMemory: GraphPositionMemory
   selection: SelectionState
   hover: HoverState
+  hoverPick: PickResult<NodeData, EdgeData> | null
   contextMenuAnchor?: {
     readonly type: 'node' | 'edge'
     readonly id: GraphId
@@ -654,6 +655,7 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
       positionMemory,
       selection: initialSelection,
       hover: createHoverState(),
+      hoverPick: null,
       input: null as unknown as GraphInputController,
       presentation: presentationProps(props),
       initialLayout: initialLayoutRef.current,
@@ -924,6 +926,32 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
     props.viewGroups,
     collapsedNodeIds
   ])
+
+  const hasHover = resolveInteractionOptions(props.interactive).hover
+  const hasTooltip = Boolean(props.tooltip)
+  // The pointer can rest on an item while its feedback is turned on or off.
+  React.useEffect(() => {
+    const runtime = runtimeRef.current
+    if (!runtime?.hoverPick) return
+    if (!hasHover) {
+      runtime.input.pointerLeave()
+      return
+    }
+    const pick = runtime.hoverPick
+    runtime.hoverEffects.hover(null)
+    runtime.hoverEffects.hover(pick)
+  }, [hasHover, hasTooltip, props.highlightNeighbors])
+
+  // Nothing else ends the hover of an item that disappears under the pointer.
+  React.useEffect(() => {
+    const runtime = runtimeRef.current
+    const { hoveredNodeId, hoveredEdgeId } = runtime?.hover ?? {}
+    const id = String(hoveredNodeId ?? hoveredEdgeId ?? '')
+    if (!runtime || id === '') return
+    const { nodes, edges } = runtime.engine.viewSnapshot()
+    const items = hoveredNodeId != null ? nodes : edges
+    if (!items.some(({ key }) => key === id)) runtime.input.pointerLeave()
+  }, [props.graph, props.viewFilters, props.viewGroups])
 
   React.useEffect(() => {
     const runtime = runtimeRef.current
@@ -1718,6 +1746,7 @@ function updateRuntimeHover<NodeData, EdgeData>(
   const update = updateHoverFromPick(runtime.hover, pick)
 
   runtime.hover = update.state
+  runtime.hoverPick = pick
   runtime.hoverEffects.hover(pick)
   latestProps(runtime).onHoverChange?.(hoverTargetFromPick(pick))
 }

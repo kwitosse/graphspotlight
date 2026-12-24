@@ -263,3 +263,63 @@ it('reports a viewport beyond the zoom limits once', async () => {
   expect(onViewportChange).toHaveBeenCalledOnce()
   expect(onViewportChange.mock.calls[0]![0].zoom).toBe(8)
 })
+
+describe('an item that changes under a resting pointer', () => {
+  const placed = {
+    ...graph,
+    nodes: graph.nodes.map((node, i) => ({
+      ...node,
+      position: { x: i * 100, y: 0 }
+    }))
+  }
+  const base = {
+    graph: placed,
+    tooltip: true,
+    highlightNeighbors: true,
+    defaultViewport: { center: { x: 0, y: 0 }, zoom: 1 }
+  }
+  const tooltip = () =>
+    container.querySelector('[role="tooltip"]')?.textContent ?? null
+  const highlighted = () =>
+    ref.current!.getEngine()!.getInteractionState().highlightedNodeIds
+  const hoverWeb = async () => {
+    await act(async () =>
+      container.firstElementChild!.dispatchEvent(
+        new PointerEvent('pointermove', {
+          bubbles: true,
+          clientX: 300,
+          clientY: 200,
+          pointerId: 1,
+          pointerType: 'mouse',
+          isPrimary: true
+        })
+      )
+    )
+    await settle(250)
+    expect(tooltip()).toBe('web')
+    expect(highlighted()).toEqual(['web', 'orders'])
+  }
+
+  it('ends the hover of a removed node', async () => {
+    const onHoverChange = vi.fn()
+    await render({ ...base, onHoverChange })
+    await hoverWeb()
+    const nodes = placed.nodes.slice(1)
+    await render({ ...base, onHoverChange, graph: { nodes, edges: [] } })
+    expect(tooltip()).toBeNull()
+    expect(highlighted()).toEqual([])
+    expect(onHoverChange).toHaveBeenLastCalledWith(null)
+  })
+
+  it('follows feedback that is turned off and on', async () => {
+    await render(base)
+    await hoverWeb()
+    await render({ ...base, highlightNeighbors: false })
+    expect(highlighted()).toEqual([])
+    await render({ ...base, highlightNeighbors: true })
+    expect(highlighted()).toEqual(['web', 'orders'])
+    await render({ ...base, interactive: false })
+    expect(highlighted()).toEqual([])
+    expect(tooltip()).toBeNull()
+  })
+})
