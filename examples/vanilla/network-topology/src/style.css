@@ -48,11 +48,9 @@ p {
   color: var(--muted);
 }
 .eyebrow {
-  color: var(--accent);
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 1.5px;
-  text-transform: uppercase;
+  color: var(--product-muted);
+  font-size: 14px;
+  font-weight: 500;
 }
 .actions,
 #devices,

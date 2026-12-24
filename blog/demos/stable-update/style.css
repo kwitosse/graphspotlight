@@ -1,5 +1,5 @@
 :root {
-  --demo-paper: #fafbfe;
+  --demo-paper: #f8faff;
   --demo-new: #f7c58c;
   --demo-new-stroke: #a34a00;
   --demo-ghost: #75829a;
@@ -7,7 +7,7 @@
 }
 
 :root[data-graphora-theme='dark'] {
-  --demo-paper: #101924;
+  --demo-paper: #10182b;
   --demo-new: #7a4312;
   --demo-new-stroke: #ffbd62;
   --demo-ghost: #8fa0ba;
@@ -52,8 +52,8 @@ button {
   padding: 0 16px;
   color: var(--product-text);
   background: var(--product-surface);
-  border: 1px solid var(--product-control);
-  border-radius: var(--product-radius);
+  border: 1.5px solid var(--product-control);
+  border-radius: 20px;
   font: 600 14px/1 var(--product-font);
   cursor: pointer;
 }
@@ -128,8 +128,7 @@ section {
   min-height: 0;
   overflow: hidden;
   background: var(--demo-paper);
-  border: 1px solid var(--product-line);
-  border-radius: var(--product-radius);
+  border-radius: 12px;
 }
 
 h2,
@@ -140,7 +139,9 @@ section p {
 
 h2 {
   padding-top: 10px;
-  font-size: 15px;
+  font-family: var(--product-display);
+  font-size: 19px;
+  font-weight: 600;
   line-height: 1.4;
 }
 

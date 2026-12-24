@@ -1,4 +1,13 @@
 /* Layout of this app. Colors, type, buttons, slider and menu are in shared/example-app.css. */
+/* The site frame starts at the same edge as the app. */
+body[data-example-id] .example-introduction {
+  --frame-gutter: 24px;
+}
+body[data-example-id] .example-introduction {
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+}
+
 .app {
   display: grid;
   grid-template: 56px minmax(0, 1fr) / 248px minmax(0, 1fr) 328px;
@@ -21,7 +30,7 @@
 }
 
 h1 {
-  font-size: 16px;
+  font-size: 21px;
   white-space: nowrap;
 }
 
@@ -56,8 +65,8 @@ input[type='search'] {
   font: inherit;
   color: inherit;
   background: var(--subtle);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
+  border: 1px solid var(--control);
+  border-radius: 22px;
 }
 
 input[type='search']::placeholder {
@@ -66,7 +75,7 @@ input[type='search']::placeholder {
 }
 
 input[type='search']:hover {
-  border-color: var(--control);
+  border-color: var(--text);
 }
 
 .search .menu {
@@ -146,7 +155,7 @@ fieldset label:hover {
 }
 
 fieldset label:has(:focus-visible) {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--focus);
 }
 
 fieldset input {
@@ -330,8 +339,8 @@ main {
   gap: 12px;
   padding: 6px 6px 6px 16px;
   background: var(--raised);
-  border: 1px solid var(--line);
-  border-radius: 8px;
+  border: 1px solid var(--control);
+  border-radius: 22px;
   pointer-events: auto;
 }
 
@@ -370,8 +379,9 @@ main {
 }
 
 h2 {
-  font-size: 22px;
-  line-height: 1.2;
+  font-size: 30px;
+  line-height: 1.05;
+  letter-spacing: -0.025em;
   overflow-wrap: anywhere;
   text-wrap: balance;
 }
@@ -498,9 +508,8 @@ dd {
 }
 
 .utilization.large output {
-  font-size: 26px;
-  font-weight: 650;
-  letter-spacing: -0.02em;
+  font: 600 40px/1.1 var(--display);
+  letter-spacing: -0.025em;
   text-align: left;
 }
 
@@ -510,10 +519,14 @@ body[data-example-id] .brand svg {
 }
 
 body[data-example-id] .app {
-  height: max(600px, calc(100dvh - 112px));
+  height: max(600px, calc(100dvh - 107px));
 }
 
 @media (max-width: 1180px) {
+  body[data-example-id] .example-introduction {
+    --frame-gutter: 16px;
+  }
+
   .app {
     grid-template-columns: 208px minmax(0, 1fr) 280px;
   }
@@ -571,7 +584,7 @@ body[data-example-id] .app {
 
   main {
     order: 1;
-    height: 76dvh;
+    height: 68dvh;
   }
 
   .toolbar {

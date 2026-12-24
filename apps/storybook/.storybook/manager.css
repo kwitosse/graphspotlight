@@ -1,19 +1,22 @@
 .sidebar-header img {
-  width: 154px;
+  width: 162px;
   max-width: 100%;
   height: auto;
 }
 
 .sidebar-container .sidebar-subheading {
   color: var(--product-muted);
-  letter-spacing: 0.06em;
-  font-size: 11px;
+  letter-spacing: normal;
+  font-family: var(--product-font);
+  font-size: 13px;
+  font-weight: 600;
+  text-transform: none;
 }
 
 .sidebar-container .sidebar-item,
 .sidebar-container .search-result-item,
 .sb-bar button {
-  border-radius: 7px;
+  border-radius: 10px;
 }
 
 .sidebar-container .sidebar-item {
@@ -24,7 +27,7 @@
 .sidebar-container .search-result-item[aria-selected='true'] {
   color: var(--product-accent);
   background: var(--product-active);
-  box-shadow: inset 3px 0 var(--product-accent);
+  font-weight: 650;
 }
 
 .sidebar-container .sidebar-item[data-selected='true'] :is(a, svg, button),
@@ -38,12 +41,13 @@
 }
 
 #storybook-explorer-searchfield {
-  min-height: 36px;
+  min-height: 40px;
+  border-radius: 20px;
   font-family: var(--product-font);
 }
 
 #root :is(button, a, input, [tabindex]):focus-visible {
-  outline: 2px solid var(--product-focus);
+  outline: 3px solid var(--product-focus);
   outline-offset: -2px;
 }
 
@@ -55,8 +59,10 @@
 
 .sb-bar button[aria-label='Open navigation menu'] {
   min-height: 36px;
-  color: var(--product-accent);
-  background: var(--product-active);
+  padding-inline: 14px;
+  border-radius: 18px;
+  color: var(--product-on-accent);
+  background: var(--product-accent);
 }
 
 .sb-bar button[aria-label='Open navigation menu']::before {

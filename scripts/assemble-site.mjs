@@ -90,6 +90,10 @@ const galleryReturnScript = await readFile(
   path.join(root, 'examples/shared/gallery-return.js'),
   'utf8'
 )
+const demoMenuScript = await readFile(
+  path.join(root, 'examples/shared/demo-menu.js'),
+  'utf8'
+)
 const destinations = new Map(
   manifest.examples.map(({ id, previewPath }) => [
     id,
@@ -131,15 +135,15 @@ function chapterFooter(id) {
     if (!entry) return ''
     const label =
       rel === 'prev'
-        ? '← Previous'
+        ? 'Previous'
         : entry.chapter === current.chapter
-          ? 'Next →'
-          : 'Next chapter →'
+          ? 'Next'
+          : 'Next chapter'
     return `<a href="${exampleHref(entry.id)}" rel="${rel}"><span>${label}</span>${escapeHtml(entry.title)}</a>`
   }
   return `<nav class="chapter-footer" aria-label="Continue exploring examples">
-    <a class="chapter-index" href="/gallery/?task=${current.chapter}#examples"><span>Example ${current.position} of ${current.total}</span>${escapeHtml(current.label)}</a>
-    ${link(readingOrder[index - 1], 'prev')}${link(readingOrder[index + 1], 'next')}
+    <a class="chapter-index" href="/gallery/?task=${current.chapter}#examples">${escapeHtml(current.label)}, example ${current.position} of ${current.total}</a>
+    ${link(readingOrder[index + 1], 'next')}${link(readingOrder[index - 1], 'prev')}
   </nav>`
 }
 
@@ -155,7 +159,7 @@ function tourPanel(id) {
     <nav aria-label="Graph tour">
       <a href="/gallery/#examples">Exit tour</a>
       ${previous ? `<a href="${previous.href}" rel="prev">Back</a>` : ''}
-      ${next ? `<a href="${next.href}" rel="next">Next · ${escapeHtml(next.label)} →</a>` : '<a href="/playground/index.html">Try your data →</a>'}
+      ${next ? `<a href="${next.href}" rel="next">Next: ${escapeHtml(next.label)}</a>` : '<a href="/playground/index.html">Try your data</a>'}
     </nav>
   </div>
   <script>if(new URLSearchParams(location.search).get('tour')==='1')document.documentElement.dataset.guidedTour=''</script>`
@@ -496,7 +500,8 @@ async function addDemoIntroduction(
         <img class="brand-signature light" src="/docs/brand/lockup-light.svg" alt="" width="431" height="64">
         <img class="brand-signature dark" src="/docs/brand/lockup-dark.svg" alt="" width="431" height="64">
       </a>
-      <nav aria-label="Example documentation">
+      <button class="example-menu-toggle" type="button" aria-expanded="false" aria-controls="example-menu" hidden><span class="menu-icon" aria-hidden="true"></span>Menu</button>
+      <nav id="example-menu" aria-label="Example documentation">
         <a href="${siteRoot}gallery/#examples" data-gallery-filters="${galleryFilters}" target="_top">Examples</a>
         <a href="/playground/index.html" target="_top"${id === 'playground' ? ' aria-current="page"' : ''}>Playground</a>
         <a href="${guidePath}" target="_top" aria-label="Read the guide">Guide</a>
@@ -505,6 +510,7 @@ async function addDemoIntroduction(
       </nav>
       ${galleryFilters ? `<script>${galleryReturnScript}</script>` : ''}
       <div class="example-appearance" title="Appearance">${picker}</div>
+      <script>${demoMenuScript}</script>
     </div>
     <div class="example-task">
       ${title ? `<h1>${escapeHtml(title)}</h1>` : ''}

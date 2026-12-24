@@ -9,10 +9,6 @@ mountAppearance(
   () => globalThis.localStorage
 )
 
-// On phones the links scroll sideways and Blog comes last.
-const links = document.querySelector('.site-links')
-if (links) links.scrollLeft = links.scrollWidth
-
 const status = document.createElement('p')
 status.className = 'sr-only'
 status.setAttribute('role', 'status')
