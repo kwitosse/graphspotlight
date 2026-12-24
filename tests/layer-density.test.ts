@@ -1,6 +1,7 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { createGraphEngine } from '@graphspotlight/engine'
 import {
+  CanvasGraphRenderer,
   createViewport,
   type GraphRenderer,
   type RenderSnapshot
@@ -45,6 +46,23 @@ function snapshotOf(
   return frames.at(-1)!
 }
 
+/** A container whose Canvas contexts accept every call. */
+function host(): HTMLElement {
+  const createElement = () => ({
+    style: {},
+    setAttribute() {},
+    getContext: () =>
+      new Proxy({ measureText: () => ({ width: 8 }) } as object, {
+        get: (target, key) => Reflect.get(target, key) ?? (() => {})
+      }),
+    toDataURL: () => 'data:image/png;base64,AA=='
+  })
+  return {
+    ownerDocument: { createElement },
+    appendChild() {}
+  } as unknown as HTMLElement
+}
+
 const cluster = [
   { id: 'a', position: { x: 1, y: 1 } },
   { id: 'b', position: { x: 5, y: 3 } },
@@ -54,6 +72,30 @@ const cluster = [
 ]
 
 describe('@graphspotlight/layer-density', () => {
+  it('keeps its on-screen state while an image export draws it', () => {
+    const renderer = new CanvasGraphRenderer({ pixelRatio: () => 1 })
+    const onChange = vi.fn()
+    const overview = createDensityOverview({
+      minNodes: 1,
+      maxZoom: 1,
+      onChange
+    })
+    renderer.addLayer(overview.layer)
+    renderer.mount(host())
+    renderer.resize({ width: 400, height: 300 })
+    renderer.render(snapshotOf(cluster, 0.5))
+    const state = overview.getState()
+    const point = { x: 201, y: 151 }
+    expect(overview.cellAt(point)?.nodeIds).toEqual(['a', 'b', 'c'])
+
+    renderer.exportImage({ scope: 'graph' })
+    renderer.exportImage({ scope: 'graph', scale: 2 })
+    expect(overview.getState()).toBe(state)
+    expect(overview.cellAt(point)?.nodeIds).toEqual(['a', 'b', 'c'])
+    expect(onChange).toHaveBeenCalledTimes(1)
+    renderer.destroy()
+  })
+
   it('exports its package name', () => {
     expect(layerDensityPackageName).toBe('@graphspotlight/layer-density')
   })
