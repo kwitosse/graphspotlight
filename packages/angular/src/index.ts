@@ -7,15 +7,18 @@ import {
   ElementRef,
   inject,
   input,
+  NgZone,
   output,
   signal,
   untracked,
-  viewChild
+  viewChild,
+  type OutputEmitterRef
 } from '@angular/core'
 import type { GraphEvent, GraphId, RawGraph } from '@graphspotlight/core'
 import {
   createGraphEngine,
   createGraphStructure,
+  frameInitialGraph,
   getGraphLayers,
   startInitialLayout,
   updateGraphPresentation,
@@ -36,6 +39,7 @@ import {
   createSelectionState,
   selectionToInteractionRenderState,
   type GraphNodeDoubleClickEvent,
+  type GraphDomInputHandle,
   type GraphItemListHandle,
   type GraphItemListOptions,
   type GraphHoverEffectOptions,
@@ -54,6 +58,17 @@ export { GraphControlsComponent } from './controls.js'
 export { injectGraphEngine } from './host.js'
 export { GraphMinimapComponent } from './minimap.js'
 export { GraphPanelComponent, type GraphPanelPosition } from './panel.js'
+
+/**
+ * The graph runs outside the Angular zone, so that pointer moves do not check
+ * the whole app. Its listeners have to run inside, or a template with plain
+ * fields does not show what they changed.
+ */
+function listenInZone<T>(target: OutputEmitterRef<T>, zone: NgZone): void {
+  const { subscribe } = target
+  target.subscribe = (listener) =>
+    subscribe.call(target, (value: T) => zone.run(() => listener(value)))
+}
 
 /** Angular standalone component for an application-owned graph. */
 @Component({
@@ -76,29 +91,33 @@ export { GraphPanelComponent, type GraphPanelPosition } from './panel.js'
   ]
 })
 export class GraphComponent {
-  readonly graph = input.required<RawGraph>()
+  // The component is not generic. `any` lets an app pass values that are typed
+  // with its own records, such as `GraphStyleRules<Service>`.
+  /* eslint-disable @typescript-eslint/no-explicit-any */
+  readonly graph = input.required<RawGraph<any, any>>()
   /**
    * Creates a layout owned by this mounted component. When omitted and no node
    * has a position, a force layout arranges the graph. Pass `null` to leave
    * placement to the application.
    */
   readonly createLayout = input<
-    (() => GraphLayout & { dispose?(): void }) | null
+    (() => GraphLayout<any, any> & { dispose?(): void }) | null
   >()
   /**
-   * Brings the graph into view after a layout. Pass `extent: 'rendered'` to
-   * make room for the labels and the full size of the nodes.
+   * Brings the graph into view after a layout, and when a graph with its own
+   * positions is loaded. Pass `extent: 'rendered'` to make room for the labels
+   * and the full size of the nodes, or `false` to leave the camera alone.
    */
   readonly fitToViewOnLayout = input<boolean | GraphEngineFitOptions>()
   /** Styles nodes, edges and labels from their data. Changes apply in place. */
-  readonly styleRules = input<GraphStyleRules>()
+  readonly styleRules = input<GraphStyleRules<any, any>>()
   /** Attaches edges at your own points, for example ports. */
-  readonly edgeAnchors = input<GraphEdgeAnchorResolver | null>()
+  readonly edgeAnchors = input<GraphEdgeAnchorResolver<any, any> | null>()
   /**
    * Hides nodes and edges without changing `graph`. The layout runs again when
    * a filter reveals nodes without a position.
    */
-  readonly viewFilters = input<readonly GraphViewFilter[]>()
+  readonly viewFilters = input<readonly GraphViewFilter<any, any>[]>()
   /**
    * Named sets of nodes, drawn as boxes. Set `parentId` to put a group inside
    * another one. A node can belong directly to one group only.
@@ -143,29 +162,34 @@ export class GraphComponent {
    * Show a tooltip over the hovered node or edge. `true` shows its label. A
    * function returns your own text or element, or null for no tooltip.
    */
-  readonly tooltip = input<GraphHoverEffectOptions['tooltip']>()
+  readonly tooltip = input<GraphHoverEffectOptions<any, any>['tooltip']>()
   readonly ariaLabel = input('Graph')
   /**
    * Visually hidden list of the nodes and edges for keyboard and screen reader
    * users. Pass texts to translate it, or `false` when the app provides its
    * own keyboard access.
    */
-  readonly itemList = input<boolean | GraphItemListOptions>(true)
+  readonly itemList = input<boolean | GraphItemListOptions<any, any>>(true)
 
-  readonly ready = output<GraphEngine>()
-  readonly graphEvent = output<GraphEvent>()
-  readonly nodeDoubleClick = output<GraphNodeDoubleClickEvent>()
+  readonly ready = output<GraphEngine<any, any>>()
+  readonly graphEvent = output<GraphEvent<any, any>>()
+  readonly nodeDoubleClick = output<GraphNodeDoubleClickEvent<any>>()
   readonly selectionChange = output<SelectionState>()
   readonly collapsedGroupIdsChange = output<readonly string[]>()
   readonly collapsedNodeIdsChange = output<readonly GraphId[]>()
   readonly viewportChange = output<ViewportState>()
   readonly error = output<unknown>()
 
+  /* eslint-enable @typescript-eslint/no-explicit-any */
+
   private readonly surface =
     viewChild.required<ElementRef<HTMLDivElement>>('surface')
   private readonly engine = signal<GraphEngine | null>(null)
+  private readonly input = signal<GraphDomInputHandle | null>(null)
   /** @internal For `injectGraphEngine`. */
   readonly mountedEngine = this.engine.asReadonly()
+  /** An output does not tell whether anyone listens. */
+  private errorListeners = 0
   private appliedGraph: RawGraph | undefined
   private applied: GraphPresentation = {}
   private readonly layoutRequest = signal(0)
@@ -182,10 +206,31 @@ export class GraphComponent {
     onChange: () => this.ownCollapse.update((count) => count + 1),
     onCollapsedGroupsChange: (ids) => this.collapsedGroupIdsChange.emit(ids),
     onCollapsedNodesChange: (ids) => this.collapsedNodeIdsChange.emit(ids),
-    onError: (error) => this.error.emit(error)
+    onError: (error) => this.report(error)
   })
 
   constructor() {
+    const zone = inject(NgZone)
+    listenInZone(this.ready, zone)
+    listenInZone(this.graphEvent, zone)
+    listenInZone(this.nodeDoubleClick, zone)
+    listenInZone(this.selectionChange, zone)
+    listenInZone(this.collapsedGroupIdsChange, zone)
+    listenInZone(this.collapsedNodeIdsChange, zone)
+    listenInZone(this.viewportChange, zone)
+    listenInZone(this.error, zone)
+    const { error } = this
+    const { subscribe } = error
+    error.subscribe = (listener) => {
+      this.errorListeners++
+      const subscription = subscribe.call(error, listener)
+      return {
+        unsubscribe: () => {
+          this.errorListeners--
+          subscription.unsubscribe()
+        }
+      }
+    }
     const lifetime = inject(DestroyRef)
     afterNextRender(() => {
       const surface = this.surface().nativeElement
@@ -196,7 +241,7 @@ export class GraphComponent {
         this.applied = this.presentation()
         engine = createGraphEngine({ graph, renderer, ...this.applied })
       } catch (error) {
-        this.error.emit(error)
+        this.report(error)
         return
       }
       this.appliedGraph = graph
@@ -219,6 +264,7 @@ export class GraphComponent {
       const unsubscribe = engine.onAny((event) => this.graphEvent.emit(event))
       let unmountStructure: (() => void) | undefined
       const dispose = () => {
+        this.input.set(null)
         this.engine.set(null)
         try {
           unmountStructure?.()
@@ -234,15 +280,16 @@ export class GraphComponent {
         graphHosts.set(engine, {
           layers,
           onViewportChange: (viewport) => this.viewportChange.emit(viewport),
-          onError: (error) => this.error.emit(error)
+          onError: (error) => this.report(error)
         })
         unmountStructure = this.structure.mount(engine, layers)
         lifetime.onDestroy(dispose)
+        this.input.set(detach)
         this.engine.set(engine)
         this.ready.emit(engine)
       } catch (error) {
         dispose()
-        this.error.emit(error)
+        this.report(error)
       }
     })
 
@@ -275,6 +322,9 @@ export class GraphComponent {
       this.listHandle()?.update(this.itemList())
     })
 
+    // The browser reads the touch style before a touch begins.
+    effect(() => this.input()?.syncTouchAction())
+
     effect((onCleanup) => {
       const engine = this.engine()
       const graph = this.graph()
@@ -302,6 +352,8 @@ export class GraphComponent {
               engine.setViewFilters([])
               this.applied = { ...this.applied, viewFilters: undefined }
             }
+            // The dragged node can be gone or somewhere else.
+            this.input()?.controller.pointerCancel(undefined, 'graph-updated')
             engine.loadGraph(graph)
             this.appliedGraph = graph
             this.rearrange = false
@@ -332,13 +384,17 @@ export class GraphComponent {
                 if (viewport) this.viewportChange.emit(viewport)
               })
               .catch((error: unknown) => {
-                if (active) this.error.emit(error)
+                if (active) this.report(error)
               })
-          } else if (!onlyPresentationChanged) {
-            engine.fitToView()
+          } else if (
+            !onlyPresentationChanged &&
+            engine.snapshot().nodes.some(({ position }) => position)
+          ) {
+            // Waits while the graph has no size, for example in a hidden tab.
+            frameInitialGraph(engine, { fitToView: fit ?? true })
           }
         } catch (error) {
-          this.error.emit(error)
+          this.report(error)
         }
       })
     })
@@ -356,6 +412,11 @@ export class GraphComponent {
           this.layoutRequest.update((count) => count + 1)
       })
     })
+  }
+
+  private report(error: unknown): void {
+    if (this.errorListeners > 0) this.error.emit(error)
+    else console.error(error)
   }
 
   private presentation(): GraphPresentation {
@@ -385,7 +446,7 @@ export class GraphComponent {
       previous,
       this.applied
     )
-    for (const error of errors) this.error.emit(error)
+    for (const error of errors) this.report(error)
     return needsLayout
   }
 

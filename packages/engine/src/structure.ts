@@ -219,8 +219,6 @@ export function createGraphStructure<NodeData = unknown, EdgeData = unknown>(
   }
 
   function syncLayers(): void {
-    if (mounted === null) return
-    const { engine, layers, handles } = mounted
     const { groupBackground, collapseControls = true } = options
     const hasGroups = groups !== undefined
     const drawsBoxes = hasGroups && groupBackground !== false
@@ -230,6 +228,10 @@ export function createGraphStructure<NodeData = unknown, EdgeData = unknown>(
       fill,
       stroke
     } = typeof groupBackground === 'object' ? groupBackground : {}
+    // A reactive host only calls again for options that were read, so this comes
+    // after them.
+    if (mounted === null) return
+    const { engine, layers, handles } = mounted
     const hasGroupButtons = hasGroups && collapseControls
     const hasTreeButtons = collapsedNodeIds !== null && collapseControls
     const direction = traversal()

@@ -74,7 +74,8 @@ export class ServiceGraphComponent {
 `graph` is a required signal input. Pass a new `RawGraph` object for each
 replacement. Without a layout, the component
 arranges nodes that have no positions. If you supply positions, it fits the
-node centers to the view. The example uses the rendered bounds after
+node centers to the view. `fitToViewOnLayout` takes other fit options, or `false`
+to leave the camera alone. The example uses the rendered bounds after
 mount and resize so the end nodes and labels stay visible. Allow more than
 48 px in each dimension for its 24 px padding on both sides. The listener
 ignores camera changes, so panning and zooming remain under user control.

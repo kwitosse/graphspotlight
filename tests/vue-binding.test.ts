@@ -5,6 +5,8 @@ import {
   defineComponent,
   h,
   nextTick,
+  reactive,
+  ref,
   shallowRef,
   type App,
   type ShallowRef
@@ -189,6 +191,78 @@ describe('Graph Vue binding', () => {
     expect(mounted.api().getEngine()).toBe(engine)
     expect(engine.snapshot().nodes.map((node) => node.id)).toEqual(['a', 'b'])
     expect(run).toHaveBeenCalledTimes(2)
+  })
+
+  it('keeps a drag going while live data arrives', async () => {
+    const dragEnd = vi.fn()
+    const live = (count: number) => ({
+      nodes: ['a', 'b', 'c', 'd'].slice(0, count).map((id) => ({ id }))
+    })
+    const mounted = mountGraph({
+      graph: live(2),
+      layout: null,
+      graphUpdatePolicy: 'preserve',
+      onNodeDragEnd: dragEnd
+    })
+    await flush()
+    vi.mocked(mounted.renderer.pick).mockImplementation((point) =>
+      nodePick(point)
+    )
+    const engine = mounted.api().getEngine()!
+    const update = async (props: object) => {
+      mounted.props.value = { ...mounted.props.value, ...props }
+      await flush()
+    }
+    const pointer = (type: string, x: number) =>
+      mounted.host().dispatchEvent(
+        new PointerEvent(type, {
+          clientX: x,
+          pointerId: 1,
+          pointerType: 'mouse',
+          buttons: 1,
+          isPrimary: true,
+          bubbles: true
+        })
+      )
+    pointer('pointerdown', 0)
+    pointer('pointermove', 20)
+    await update({ graph: live(3) })
+    pointer('pointermove', 50)
+    pointer('pointerup', 50)
+    expect(dragEnd).toHaveBeenCalledOnce()
+    expect(engine.snapshot().nodes).toHaveLength(3)
+    expect(engine.snapshot().nodes[0]!.position?.x).toBe(50)
+
+    // `defer` waits for the release and takes only the latest data.
+    await update({ interactive: { dragGraphUpdate: 'defer' } })
+    pointer('pointerdown', 0)
+    pointer('pointermove', 20)
+    await update({ graph: live(1) })
+    await update({ graph: live(4) })
+    expect(engine.snapshot().nodes).toHaveLength(3)
+    pointer('pointerup', 20)
+    await flush()
+    expect(engine.snapshot().nodes).toHaveLength(4)
+  })
+
+  it('styles records again that the app changed in place', async () => {
+    const record = { label: 'Alpha' }
+    const graph = () => ({ nodes: [{ id: 'a', data: record }] })
+    const when = vi.fn(() => true)
+    const mounted = mountGraph({
+      graph: graph(),
+      layout: null,
+      graphUpdatePolicy: 'preserve',
+      styleRules: { nodes: [{ id: 'all', when, appearance: {} }] }
+    })
+    await flush()
+    mounted.api().render()
+    when.mockClear()
+    record.label = 'Beta'
+    mounted.props.value = { ...mounted.props.value, graph: graph() }
+    await flush()
+    mounted.api().render()
+    expect(when).toHaveBeenCalled()
   })
 
   it('styles, filters and reports double clicks through props', async () => {
@@ -430,6 +504,24 @@ describe('Graph Vue binding', () => {
     ).toEqual(['a'])
   })
 
+  it('follows a selection, highlight and viewport changed in place', async () => {
+    const selection = reactive({ selectedNodeIds: [] as string[] })
+    const highlight = reactive({ highlightedNodeIds: [] as string[] })
+    const viewport = reactive({ center: { x: 0, y: 0 }, zoom: 1 })
+    const mounted = mountGraph({ selection, highlight, viewport })
+    await flush()
+    selection.selectedNodeIds.push('a')
+    highlight.highlightedNodeIds = ['a']
+    viewport.center.x = 40
+    await flush()
+    const engine = mounted.api().getEngine()!
+    expect(engine.getInteractionState()).toMatchObject({
+      selectedNodeIds: ['a'],
+      highlightedNodeIds: ['a']
+    })
+    expect(engine.getViewport().center).toEqual({ x: 40, y: 0 })
+  })
+
   it('applies controlled viewport patches without echoing equivalent ones', async () => {
     const viewportChange = vi.fn()
     const mounted = mountGraph({
@@ -450,6 +542,33 @@ describe('Graph Vue binding', () => {
     expect(viewportChange).toHaveBeenLastCalledWith(
       expect.objectContaining({ zoom: 1.5 })
     )
+  })
+
+  it('runs a layout that the app keeps in a deep ref', async () => {
+    // Worker layouts recognize their running job like this.
+    class JobLayout implements GraphLayout<TestNodeData> {
+      readonly name = 'job'
+      private job: object | null = null
+      async run() {
+        const job = {}
+        this.job = job
+        await Promise.resolve()
+        if (this.job !== job) throw new Error('superseded')
+        return {
+          positions: [{ id: 'a', key: 'a', position: { x: 70, y: 0 } }],
+          bounds: null
+        }
+      }
+    }
+    const onError = vi.fn()
+    const layout = ref(new JobLayout())
+    const mounted = mountGraph({ layout: layout.value, onError })
+    await flush()
+    expect(onError).not.toHaveBeenCalled()
+    expect(mounted.api().getEngine()!.snapshot().nodes[0]!.position).toEqual({
+      x: 70,
+      y: 0
+    })
   })
 
   it('stays quiet when a new graph ends the running layout', async () => {
