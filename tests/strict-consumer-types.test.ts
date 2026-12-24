@@ -57,4 +57,23 @@ describe('types in strict applications', () => {
       )
     ).toEqual([])
   }, 60_000)
+
+  it('renders a spatial scene of typed node data', () => {
+    expect(
+      diagnostics(
+        `import { createGraphStore } from '@graphspotlight/core'
+        import {
+          createSpatialRenderer,
+          createSpatialSceneSource
+        } from '@graphspotlight/spatial'
+        const store = createGraphStore<{ x: number; y: number; z: number }>()
+        const scene = createSpatialSceneSource(store, {
+          kind: 'xyz',
+          units: 'm',
+          coordinates: (node) => node.data
+        })
+        createSpatialRenderer({ container: document.body, scene })`
+      )
+    ).toEqual([])
+  }, 60_000)
 })
