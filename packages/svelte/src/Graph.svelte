@@ -1,21 +1,23 @@
 <script lang="ts">
   import { untrack } from 'svelte'
-  import type { RawGraph } from '@graphspotlight/core'
+  import { validateRawGraph, type RawGraphInput } from '@graphspotlight/core'
   import {
-    awaitsFirstLayout,
     createGraphEngine,
     createGraphPositionMemory,
-    createGraphStructure,
-    finishLayout,
     frameInitialGraph,
-    getGraphLayers,
     startInitialLayout,
+    createGraphStructure,
+    type GraphCollapseChange,
+    type GraphEngine
+  } from '@graphspotlight/engine'
+  import {
+    awaitsFirstLayout,
+    finishLayout,
+    getGraphLayers,
     updateGraphPresentation,
     updateGraphViewport,
-    type GraphCollapseChange,
-    type GraphEngine,
     type GraphPresentation
-  } from '@graphspotlight/engine'
+  } from '@graphspotlight/engine/internal'
   import {
     attachGraphInput,
     attachGraphItemList,
@@ -43,7 +45,7 @@
   let engine = $state.raw<GraphEngine | null>(null)
   let input = $state.raw<GraphDomInputHandle | null>(null)
   /** The `graph` prop that was handled last. A drag can delay showing it. */
-  let appliedGraph: RawGraph | undefined
+  let appliedGraph: RawGraphInput | undefined
   let applied: GraphPresentation = {}
   let layoutRequest = $state(0)
   let handledLayoutRequest = 0
@@ -114,7 +116,7 @@
   const preserves = () => props.graphUpdatePolicy === 'preserve'
   const appOwnsCamera = () =>
     props.viewport !== undefined || props.defaultViewport !== undefined
-  const awaitsLayout = (graph: RawGraph) =>
+  const awaitsLayout = (graph: RawGraphInput) =>
     (createLayout === undefined ? layoutProp : createLayout) !== null &&
     awaitsFirstLayout(positionMemory, graph)
   const reportViewport = (viewport: ViewportState) =>
@@ -378,7 +380,9 @@
     try {
       if (appliedGraph !== graph) {
         if (applied.viewFilters !== presentation().viewFilters) {
-          // Never run the old filters on the new graph, or the reverse.
+          // Never run the old filters on the new graph, or the reverse. Data that is
+          // rejected here keeps both the old graph and its filters.
+          validateRawGraph(graph)
           mounted.setViewFilters([])
           applied = { ...applied, viewFilters: undefined }
         }

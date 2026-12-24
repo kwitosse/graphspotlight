@@ -124,6 +124,13 @@ describe('events of a graph component', () => {
       undefined
     ])
     expect(last.position.x - (drags[0]?.previousPosition?.x ?? 0)).toBe(20)
+    expect(last.cancelReason).toBeUndefined()
+
+    input.pointerDown(press(70))
+    input.pointerMove({ ...press(90, 'pointermove'), buttons: 1 })
+    input.cancelGesture('escape')
+    const cancelled = drags.at(-1)!
+    expect(cancelled.cancelReason).toBe('escape')
     input.dispose()
     engine.destroy()
   })

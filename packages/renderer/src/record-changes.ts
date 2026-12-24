@@ -7,7 +7,7 @@ import { arePreparedRecords, prepareRecords } from './immutable-snapshot.js'
  * or dragging one item of a large graph changes a few records, so caches and
  * GPU buffers built for `base` stay usable.
  *
- * @internal
+ * @hidden
  */
 export interface RecordChanges<T> {
   readonly base: readonly T[]
@@ -20,7 +20,7 @@ export interface RecordChanges<T> {
 /**
  * Whether so few records changed that keeping the base is worth it.
  *
- * @internal
+ * @hidden
  */
 export function areFewChanges(count: number, total: number): boolean {
   return count <= Math.max(256, total / 8)
@@ -29,7 +29,7 @@ export function areFewChanges(count: number, total: number): boolean {
 const unchanged = new Map<number, never>()
 const known = new WeakMap<object, RecordChanges<unknown>>()
 
-/** @internal */
+/** @hidden */
 export function recordChanges<T>(records: readonly T[]): RecordChanges<T> {
   return (
     (known.get(records) as RecordChanges<T> | undefined) ?? {
@@ -44,7 +44,7 @@ export function recordChanges<T>(records: readonly T[]): RecordChanges<T> {
  * Copies frozen records with some of them replaced. Every place keeps its key.
  * A replacement identical to the base record undoes an earlier change.
  *
- * @internal
+ * @hidden
  */
 export function replaceRecords<T extends object>(
   records: readonly T[],
@@ -71,7 +71,7 @@ export function replaceRecords<T extends object>(
 /**
  * Copies frozen records with those at `places` moved to the end.
  *
- * @internal
+ * @hidden
  */
 export function raiseRecords<T extends object>(
   records: readonly T[],
@@ -101,7 +101,7 @@ const placeMaps = new WeakMap<object, ReadonlyMap<GraphId, number>>()
 /**
  * Places by key, shared by all arrays with the same base. Labels use IDs.
  *
- * @internal
+ * @hidden
  */
 export function recordPlaces({
   base
@@ -130,7 +130,7 @@ const edgeEnds = new WeakMap<
  * Two node places per edge of the base, for its source and its target. Keys
  * without a node get numbers above all places.
  *
- * @internal
+ * @hidden
  */
 export function edgeEndPlaces(
   edges: RecordChanges<RenderEdge>,
@@ -165,7 +165,7 @@ const incidence = new WeakMap<
 /**
  * Adds the places of all edges at a node.
  *
- * @internal
+ * @hidden
  */
 export function addIncidentEdges(
   ends: Int32Array,

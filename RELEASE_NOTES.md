@@ -5,6 +5,69 @@ version. Source-checkout manifests use `0.0.0` for
 workspace builds. See [project status](docs/project-status.md) and
 [release policy](docs/releases.md).
 
+## 0.1.0-alpha.5 (not published yet)
+
+**Breaking changes before the beta**
+
+- **Errors in React and Vue:** without `onError` or an `error` listener, failures go
+  to the console and the last valid graph stays. Before, React removed the whole
+  page. To keep the old behavior in React, throw while rendering:
+
+  ```tsx
+  const [error, setError] = useState<unknown>()
+  if (error) throw error
+  return <Graph graph={graph} onError={setError} />
+  ```
+
+- **End of a drag:** `onNodeDragEnd`, `onDragEnd` and their events in Vue, Svelte
+  and Angular follow every drag start once. They now also report a drag of one
+  node that Escape, a second finger or a lost pointer stopped. Code that saves
+  positions can stay as it is. Code that must only run after a completed drag
+  checks the reason:
+
+  ```ts
+  function onNodeDragEnd({ nodeId, position, cancelReason }) {
+    save(nodeId, position)
+    if (cancelReason === undefined) announce('Moved')
+  }
+  ```
+
+  New graph data and unmounting still end a drag without this callback.
+
+- **Readonly data (TypeScript):** the `graph` prop and all functions that load a
+  graph take `RawGraphInput`, so `as const` data fits. Only code that changes
+  `GraphProps['graph']` in place needs a new type: declare that data as `RawGraph`.
+- **Own Canvas renderers (TypeScript):** the types of `CanvasGraphRenderer` and
+  `SlimCanvasGraphRenderer` no longer list protected members. Overriding public
+  methods such as `render` still works.
+
+**Deprecated, will be removed in a later alpha**
+
+- Helpers that only the GraphSpotlight packages share have moved. The old imports
+  still work in this release:
+
+  ```ts
+  // Before
+  import { updateGraphPresentation } from '@graphspotlight/engine'
+  // After
+  import { updateGraphPresentation } from '@graphspotlight/engine/internal'
+  ```
+
+  `@graphspotlight/interactions` and `@graphspotlight/renderer` have the same
+  subpath. These entry points can change in any release, so apps should avoid
+  them.
+
+- Exports with package metadata, such as `reactPackageName`. Read `package.json`
+  instead.
+- `buildWebGLScene`, `createColorResolver`, `parseSerializedColor`,
+  `NODE_INSTANCE_FLOATS`, `EDGE_VERTEX_FLOATS` and `packForceInput`. They have no
+  replacement.
+
+**Fixed**
+
+- In every framework, rejected data that arrives together with new filters no
+  longer shows the previous graph without its filters.
+
 ## 0.1.0-alpha.4
 
 Published on December 24, 2026. All 23 packages carry an npm provenance

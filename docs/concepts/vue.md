@@ -217,8 +217,8 @@ Callbacks become Vue events: `ready`, `graph-event`, `viewport-change`,
 `region-change`, `hover-change`, `node-click`, `node-double-click`, `edge-click`, `canvas-click`,
 `node-drag-start`, `node-drag`, `node-drag-end`, `drag-group-reject`,
 `long-press`, `context-menu` and `error`. Long-press detection only runs while a `long-press`
-listener is attached. Without an `error` listener, synchronous failures throw
-into Vue's error handling.
+listener is attached. Without an `error` listener, failures go to the
+console and the last valid graph stays.
 
 `node-click` carries `groupId` when the node stands for a closed group.
 

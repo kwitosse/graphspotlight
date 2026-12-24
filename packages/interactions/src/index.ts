@@ -1,16 +1,25 @@
 import { corePackageName, type PackageInfo } from '@graphspotlight/core'
 import { rendererPackageName } from '@graphspotlight/renderer'
 
-/** @internal */
+/**
+ * @deprecated Read the `package.json` of the package instead.
+ * @internal
+ */
 export const interactionsPackageName = '@graphspotlight/interactions'
 
-/** @internal */
+/**
+ * @deprecated Read the `package.json` of the package instead.
+ * @internal
+ */
 export const interactionsPackageInfo: PackageInfo = {
   name: interactionsPackageName,
   area: 'interactions'
 }
 
-/** @internal */
+/**
+ * @deprecated Read the `package.json` of the package instead.
+ * @internal
+ */
 export const interactionsPackageDependencies = [
   corePackageName,
   rendererPackageName
@@ -66,6 +75,7 @@ export {
   DEFAULT_HOVER_STATE,
   createHoverState,
   hoverTargetFromPick,
+  /** @deprecated Moved to `@graphspotlight/interactions/internal`. */
   updateHover,
   updateHoverFromPick,
   clearHover
@@ -153,30 +163,44 @@ export type {
 
 export {
   attachGraphInput,
+  /** @deprecated Moved to `@graphspotlight/interactions/internal`. */
   handleGraphPointerDown,
+  /** @deprecated Moved to `@graphspotlight/interactions/internal`. */
   handleGraphWheel
 } from './dom.js'
 export type { GraphDomInputHandle, GraphDomInputOptions } from './dom.js'
 export {
+  /** @deprecated Moved to `@graphspotlight/interactions/internal`. */
   createGraphHoverEffects,
   defaultGraphTooltip,
   placeGraphTooltip,
   styleGraphTooltip
 } from './hover-effects.js'
 export type {
+  /** @deprecated Moved to `@graphspotlight/interactions/internal`. */
   GraphHoverEffectHost,
+  /** @deprecated Moved to `@graphspotlight/interactions/internal`. */
   GraphHoverEffectHooks,
+  /** @deprecated Moved to `@graphspotlight/interactions/internal`. */
   GraphHoverEffectOptions,
+  /** @deprecated Moved to `@graphspotlight/interactions/internal`. */
   GraphHoverEffects,
   GraphTooltipContent,
   GraphTooltipItem
 } from './hover-effects.js'
-export { createGraphSourceUpdates } from './graph-source-updates.js'
+export {
+  /** @deprecated Moved to `@graphspotlight/interactions/internal`. */
+  createGraphSourceUpdates
+} from './graph-source-updates.js'
 export type {
+  /** @deprecated Moved to `@graphspotlight/interactions/internal`. */
   GraphSourceUpdateHost,
+  /** @deprecated Moved to `@graphspotlight/interactions/internal`. */
   GraphSourceUpdateOptions,
   GraphSourceUpdatePolicy,
+  /** @deprecated Moved to `@graphspotlight/interactions/internal`. */
   GraphSourceUpdateResult,
+  /** @deprecated Moved to `@graphspotlight/interactions/internal`. */
   GraphSourceUpdates
 } from './graph-source-updates.js'
 export { attachGraphResultList } from './result-list.js'
@@ -266,7 +290,11 @@ export type {
 export { attachGraphCompanion } from './companion.js'
 export { attachGraphAnnotationEditor } from './annotation-editor.js'
 export type { GraphAnnotationEditorOptions } from './annotation-editor.js'
-export { attachGraphItemList, isGraphKeyTarget } from './item-list.js'
+export {
+  attachGraphItemList,
+  /** @deprecated Moved to `@graphspotlight/interactions/internal`. */
+  isGraphKeyTarget
+} from './item-list.js'
 export type {
   GraphItemListBindings,
   GraphItemListHandle,
@@ -274,4 +302,7 @@ export type {
   GraphItemListOptions,
   GraphListItem
 } from './item-list.js'
-export { sameLabelHit } from './label-hit.js'
+export {
+  /** @deprecated Moved to `@graphspotlight/interactions/internal`. */
+  sameLabelHit
+} from './label-hit.js'

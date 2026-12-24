@@ -289,6 +289,36 @@ describe('shared pointer gestures', () => {
     expect(input.onSelectionChange).not.toHaveBeenCalled()
     input.controller.dispose()
   })
+  it.each(['escape', 'lost-pointer-capture', 'pointer-cancel'] as const)(
+    'ends a drag of one node with the reason %s and its current position',
+    (reason) => {
+      const input = setup({}, node)
+      input.controller.pointerDown(touch(1, 200))
+      input.controller.pointerMove(touch(1, 220))
+      if (reason === 'escape') input.controller.cancelGesture(reason)
+      else input.controller.pointerCancel(1, reason)
+      input.controller.pointerUp(touch(1, 240))
+      expect(input.onDragEnd).toHaveBeenCalledOnce()
+      expect(input.onDragEnd.mock.calls[0]![0]).toMatchObject({
+        cancelReason: reason,
+        position: { x: 30, y: 20 }
+      })
+      input.controller.dispose()
+    }
+  )
+  it('ends a completed drag without a cancel reason, and stays silent after new graph data', () => {
+    const input = setup({}, node)
+    input.controller.pointerDown(touch(1, 200))
+    input.controller.pointerMove(touch(1, 220))
+    input.controller.pointerUp(touch(1, 220))
+    expect(input.onDragEnd).toHaveBeenCalledOnce()
+    expect(input.onDragEnd.mock.calls[0]![0]).not.toHaveProperty('cancelReason')
+    input.controller.pointerDown(touch(1, 200))
+    input.controller.pointerMove(touch(1, 220))
+    input.controller.pointerCancel(1, 'graph-updated')
+    expect(input.onDragEnd).toHaveBeenCalledOnce()
+    input.controller.dispose()
+  })
   it('ends node drag once when a second finger starts pinch and never resumes the old drag', () => {
     const input = setup({}, node)
     input.controller.pointerDown(touch(1, 200))
@@ -296,6 +326,10 @@ describe('shared pointer gestures', () => {
     expect(input.writes).toHaveBeenLastCalledWith('a', { x: 30, y: 20 })
     input.controller.pointerDown(touch(2, 300))
     expect(input.onDragEnd).toHaveBeenCalledOnce()
+    expect(input.onDragEnd.mock.calls[0]![0]).toMatchObject({
+      cancelReason: 'pinch',
+      position: { x: 30, y: 20 }
+    })
     const count = input.writes.mock.calls.length
     input.controller.pointerMove(touch(2, 350))
     input.controller.pointerUp(touch(2, 350))

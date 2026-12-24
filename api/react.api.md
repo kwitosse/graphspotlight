@@ -145,13 +145,13 @@ interface GraphLayout<NodeData = unknown, EdgeData = unknown> {
 
 // GraphListItem
 type GraphListItem<NodeData = unknown, EdgeData = unknown> = {
-    readonly type: 'edge';
     readonly edge: GraphEdge<EdgeData>;
     readonly source: GraphNode<NodeData> | undefined;
     readonly target: GraphNode<NodeData> | undefined;
+    readonly type: 'edge';
 } | {
-    readonly type: 'node';
     readonly node: GraphNode<NodeData>;
+    readonly type: 'node';
 };
 
 // GraphMinimap
@@ -192,6 +192,7 @@ interface GraphNodeDragEvent<NodeData = unknown> extends GraphPointerEventBase {
     readonly position: Point;
     readonly previousPosition: Point | null;
     readonly group?: GraphInputDragEvent<NodeData>['group'];
+    readonly cancelReason?: string;
 }
 
 // GraphNodeDragLifecycleEvent
@@ -228,7 +229,7 @@ interface GraphPointerEventBase {
 // GraphProps
 interface GraphProps<NodeData = unknown, EdgeData = unknown> extends GraphStructureProps {
     readonly children?: React.ReactNode;
-    readonly graph: RawGraph<NodeData, EdgeData>;
+    readonly graph: RawGraphInput<NodeData, EdgeData>;
     readonly graphUpdatePolicy?: GraphUpdatePolicy;
     readonly layout?: CustomGraphLayout<FromGraph<NodeData>, FromGraph<EdgeData>> | null;
     readonly layoutOptions?: GraphEngineLayoutOptions;
@@ -379,14 +380,14 @@ type GraphUpdatePolicy = 'preserve' | 'relayout';
 
 // GraphViewFilter
 type GraphViewFilter<NodeData = unknown, EdgeData = unknown> = {
+    readonly enabled?: boolean;
     readonly id: string;
     readonly kind: 'edge-filter';
-    readonly enabled?: boolean;
     readonly predicate: (edge: GraphEdge<EdgeData>, context: GraphViewFilterContext<NodeData, EdgeData>) => boolean;
 } | {
+    readonly enabled?: boolean;
     readonly id: string;
     readonly kind: 'node-filter';
-    readonly enabled?: boolean;
     readonly predicate: (node: GraphNode<NodeData>, context: GraphViewFilterContext<NodeData, EdgeData>) => boolean;
 };
 
@@ -405,6 +406,12 @@ interface RawGraph<NodeData = unknown, EdgeData = unknown> {
     edges?: RawEdge<EdgeData>[];
 }
 
+// RawGraphInput
+interface RawGraphInput<NodeData = unknown, EdgeData = unknown> {
+    readonly nodes: readonly RawNode<NodeData>[];
+    readonly edges?: readonly RawEdge<EdgeData>[];
+}
+
 // ReactEdgeOverlayLayerOptions
 interface ReactEdgeOverlayLayerOptions<N = unknown, E = unknown> extends Omit<EdgeOverlayLayerOptions<N, E>, 'overlay' | 'override'> {
     readonly createRoot: (element: Element) => GraphHtmlReactRoot;
@@ -417,8 +424,8 @@ type ReactEdgeOverlayVisual<N = unknown, E = unknown> = {
     readonly anchor?: number;
     readonly component: ComponentType<EdgeOverlayContext<N, E>>;
 } & ({
-    readonly kind: 'html';
     readonly interactive?: boolean;
+    readonly kind: 'html';
 } | {
     readonly kind: 'svg';
 });
@@ -439,7 +446,7 @@ function createReactEdgeOverlayLayer<N = unknown, E = unknown>(options: ReactEdg
 // createReactHtmlNodeLayer
 function createReactHtmlNodeLayer<N = unknown, E = unknown>(options: ReactHtmlNodeLayerOptions<N, E>): HtmlGraphLayer<N, E>;
 
-// reactPackageDependencies @internal
+// reactPackageDependencies @internal @deprecated
 const reactPackageDependencies: readonly [
     "@graphspotlight/core",
     "@graphspotlight/engine",
@@ -448,10 +455,10 @@ const reactPackageDependencies: readonly [
     "@graphspotlight/interactions"
 ];
 
-// reactPackageInfo @internal
+// reactPackageInfo @internal @deprecated
 const reactPackageInfo: PackageInfo;
 
-// reactPackageName @internal
+// reactPackageName @internal @deprecated
 const reactPackageName = "@graphspotlight/react";
 
 // useGraphExtension

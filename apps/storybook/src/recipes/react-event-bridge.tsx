@@ -64,12 +64,13 @@ function pointer(event: GraphPointerEventBase) {
   }
 }
 function drag(event: GraphNodeDragEvent<Service>) {
-  const { nodeId, data, position, previousPosition } = event
+  const { nodeId, data, position, previousPosition, cancelReason } = event
   return {
     nodeId,
     team: data?.team,
     position,
     previousPosition,
+    cancelReason,
     ...pointer(event)
   }
 }

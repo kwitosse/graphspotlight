@@ -58,7 +58,9 @@ import {
   type GraphId,
   type PackageInfo,
   type Point,
-  type RawGraph
+  type RawGraph,
+  type RawGraphInput,
+  validateRawGraph
 } from '@graphspotlight/core'
 import {
   createGraphEngine,
@@ -66,7 +68,6 @@ import {
   enginePackageName,
   frameInitialGraph,
   startInitialLayout,
-  updateGraphPresentation,
   type GraphEdgeAnchorResolver,
   type GraphEngine,
   type GraphEngineFitOptions,
@@ -74,23 +75,22 @@ import {
   type GraphEngineLayoutRun,
   type GraphEngineViewportAnimationOptions,
   type GraphPositionMemory,
-  type GraphPresentation,
   type GraphStyleRules,
   type GraphViewFilter,
   type GraphViewGroup,
   type GraphViewGrouping,
   type ViewNodeProvenance
 } from '@graphspotlight/engine'
+import {
+  updateGraphPresentation,
+  type GraphPresentation
+} from '@graphspotlight/engine/internal'
 import type { MinimapLayerRegistrar } from '@graphspotlight/layer-minimap'
 import {
   attachGraphItemList,
   createGraphInputController,
-  createGraphSourceUpdates,
-  type GraphSourceUpdates,
   contextMenuEventFromPick,
   isGraphInputTarget,
-  isGraphKeyTarget,
-  handleGraphPointerDown,
   isGraphGestureEscape,
   clickEventFromPick,
   clearSelection,
@@ -102,9 +102,6 @@ import {
   interactionsPackageName,
   selectionToInteractionRenderState,
   updateHoverFromPick,
-  createGraphHoverEffects,
-  handleGraphWheel,
-  type GraphHoverEffects,
   type NeighborhoodHighlightMode,
   type GraphInputController,
   type GraphContextMenuEvent as InteractionContextMenuEvent,
@@ -124,6 +121,15 @@ import {
   type SelectionState,
   type SelectionStateInput
 } from '@graphspotlight/interactions'
+import {
+  createGraphSourceUpdates,
+  type GraphSourceUpdates,
+  isGraphKeyTarget,
+  handleGraphPointerDown,
+  createGraphHoverEffects,
+  handleGraphWheel,
+  type GraphHoverEffects
+} from '@graphspotlight/interactions/internal'
 import type { CustomGraphLayout, GraphLayout } from '@graphspotlight/layouts'
 import {
   isSameLayoutConfiguration,
@@ -163,16 +169,25 @@ import {
 export type { GraphTooltipRender } from './tooltip.js'
 export type { GraphTooltipItem } from '@graphspotlight/interactions'
 
-/** @internal */
+/**
+ * @deprecated Read the `package.json` of the package instead.
+ * @internal
+ */
 export const reactPackageName = '@graphspotlight/react'
 
-/** @internal */
+/**
+ * @deprecated Read the `package.json` of the package instead.
+ * @internal
+ */
 export const reactPackageInfo: PackageInfo = {
   name: reactPackageName,
   area: 'react'
 }
 
-/** @internal */
+/**
+ * @deprecated Read the `package.json` of the package instead.
+ * @internal
+ */
 export const reactPackageDependencies = [
   corePackageName,
   enginePackageName,
@@ -204,7 +219,8 @@ export type {
   GraphStyleRules,
   GraphViewFilter,
   GraphViewGroup,
-  RawGraph
+  RawGraph,
+  RawGraphInput
 }
 export type GraphUpdatePolicy = 'relayout' | 'preserve'
 
@@ -235,6 +251,11 @@ export interface GraphNodeDragEvent<
   readonly position: Point
   readonly previousPosition: Point | null
   readonly group?: GraphInputDragEvent<NodeData>['group']
+  /**
+   * Only at the end of a drag that something interrupted, for example `escape`
+   * or a second finger. `position` is where the node is now.
+   */
+  readonly cancelReason?: string
 }
 
 /** Observe threshold-based drags independently of the legacy pointer callbacks. */
@@ -276,7 +297,7 @@ export interface GraphProps<
    * Nodes with a unique `id`, edges with `source` and `target`. Your own record
    * goes in `data`. Keep the reference stable: a new object loads the data again.
    */
-  readonly graph: RawGraph<NodeData, EdgeData>
+  readonly graph: RawGraphInput<NodeData, EdgeData>
   /**
    * What a new `graph` object does. `relayout`, the default, arranges and frames
    * the graph again. `preserve` keeps the camera, the selection and all known
@@ -403,8 +424,9 @@ export interface GraphProps<
   readonly onNodeDragStart?: (event: GraphNodeDragEvent<NodeData>) => void
   readonly onNodeDrag?: (event: GraphNodeDragEvent<NodeData>) => void
   /**
-   * Ends a completed drag. A cancelled drag of one node does not call this, but
-   * most cancelled group drags do. Use `onNodeDragLifecycle` to hear about every end.
+   * Follows every `onNodeDragStart` once. After a cancelled drag, `cancelReason`
+   * is set and `position` is the current one. It is not called when new graph
+   * data or an unmount stops the drag; `onNodeDragLifecycle` reports those too.
    */
   readonly onNodeDragEnd?: (event: GraphNodeDragEvent<NodeData>) => void
   /** Starts after the movement threshold and always reports a terminal outcome. */
@@ -417,6 +439,10 @@ export interface GraphProps<
       readonly target: PickResult<NodeData, EdgeData> | null
     }
   ) => void
+  /**
+   * Reports invalid data and failed layouts. The last valid graph stays on
+   * screen. Without this prop, the error goes to the console.
+   */
   readonly onError?: (error: unknown) => void
 }
 
@@ -554,10 +580,12 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
   const containerRef = React.useRef<HTMLDivElement | null>(null)
   const runtimeRef = React.useRef<Runtime<NodeData, EdgeData> | null>(null)
   const latestPropsRef = React.useRef(props)
-  const lastGraphRef = React.useRef<RawGraph<NodeData, EdgeData> | null>(null)
+  const lastGraphRef = React.useRef<RawGraphInput<NodeData, EdgeData> | null>(
+    null
+  )
   const positionMemoryRef = React.useRef<GraphPositionMemory | null>(null)
   const retiredSelectionRef = React.useRef<{
-    graph: RawGraph<NodeData, EdgeData> | null
+    graph: RawGraphInput<NodeData, EdgeData> | null
     selection: SelectionState
   } | null>(null)
   const initialLayoutRef = React.useRef({ started: false })
@@ -902,7 +930,9 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
         graphChanged &&
         runtime.presentation.viewFilters !== props.viewFilters
       ) {
-        // Never run the old filters on the new graph, or the reverse.
+        // Never run the old filters on the new graph, or the reverse. Data that is
+        // rejected here keeps both the old graph and its filters.
+        validateRawGraph(props.graph)
         runtime.engine.setViewFilters([])
         runtime.presentation = {
           ...runtime.presentation,
@@ -1519,7 +1549,7 @@ function createGraphRef<NodeData, EdgeData>(
 /** Preserve keeps positions. A graph without any still needs its first layout. */
 function awaitsFirstLayout(
   memory: GraphPositionMemory,
-  graph: RawGraph<unknown, unknown>,
+  graph: RawGraphInput<unknown, unknown>,
   layout: unknown
 ): boolean {
   return (
@@ -1688,7 +1718,10 @@ function createRuntimeInput<N, E>(
     data: drag.data,
     position: drag.position,
     previousPosition: drag.previousPosition,
-    ...(drag.group ? { group: drag.group } : {})
+    ...(drag.group ? { group: drag.group } : {}),
+    ...(drag.cancelReason === undefined
+      ? {}
+      : { cancelReason: drag.cancelReason })
   })
   return createGraphInputController(runtime.engine, runtime.renderer, {
     policy: () => {
@@ -1955,7 +1988,8 @@ function handleError<NodeData, EdgeData>(
     return
   }
 
-  throw error
+  // Throwing here would unmount the whole React root.
+  console.error(error)
 }
 
 const graphRuntimeProps = new WeakMap<object, unknown>()

@@ -129,7 +129,7 @@ export function nodeExtent(
 /**
  * Whether both bodies clip an edge at the same points.
  *
- * @internal
+ * @hidden
  */
 export function sameNodeBody(a: RenderNode, b: RenderNode): boolean {
   if (paintedNodeShape(a) !== paintedNodeShape(b)) return false

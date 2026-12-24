@@ -10,9 +10,6 @@ import {
   resolveEdgeStyle,
   resolveLabelStyle,
   resolveNodeStyle,
-  normalizeStrokeDash,
-  normalizeEdgeMarker,
-  rememberLabelTokens,
   MAX_STROKE_DASH_ENTRIES,
   type ResolvedEdgeMarkerStyle,
   type ResolvedLabelStyle,
@@ -22,6 +19,11 @@ import {
   type NodeStyleInput,
   type ResolvedTheme
 } from '@graphspotlight/renderer'
+import {
+  normalizeEdgeMarker,
+  normalizeStrokeDash,
+  rememberLabelTokens
+} from '@graphspotlight/renderer/internal'
 
 export interface NodeAppearance {
   readonly node?: NodeStyleInput

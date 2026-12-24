@@ -1,7 +1,13 @@
-/** @internal */
+/**
+ * @deprecated Read the `package.json` of the package instead.
+ * @internal
+ */
 export const corePackageName = '@graphspotlight/core'
 
-/** @internal */
+/**
+ * @deprecated Read the `package.json` of the package instead.
+ * @internal
+ */
 export interface PackageInfo {
   readonly name: string
   readonly area:
@@ -14,7 +20,10 @@ export interface PackageInfo {
     | 'vue'
 }
 
-/** @internal */
+/**
+ * @deprecated Read the `package.json` of the package instead.
+ * @internal
+ */
 export const corePackageInfo: PackageInfo = {
   name: corePackageName,
   area: 'core'
@@ -112,6 +121,7 @@ export type {
   Point,
   RawEdge,
   RawGraph,
+  RawGraphInput,
   RawNode,
   Unsubscribe
 } from './types.js'

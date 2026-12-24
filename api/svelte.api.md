@@ -79,6 +79,7 @@ interface GraphNodeDragEvent<N = unknown> extends GraphPointerEventBase {
     readonly position: Point;
     readonly previousPosition: Point | null;
     readonly group?: GraphInputDragEvent<N>['group'];
+    readonly cancelReason?: string;
 }
 
 // GraphPanel @experimental
@@ -97,7 +98,7 @@ interface GraphPanelProps {
 
 // GraphProps @experimental
 interface GraphProps {
-    readonly graph: RawGraph<any, any>;
+    readonly graph: RawGraphInput<any, any>;
     readonly graphUpdatePolicy?: 'preserve' | 'relayout';
     readonly layout?: CustomGraphLayout<any, any> | null;
     readonly createLayout?: (() => CustomGraphLayout<any, any> & {

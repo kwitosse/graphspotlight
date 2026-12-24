@@ -48,7 +48,7 @@ import type {
   NodePositionUpdate,
   Point,
   RawEdge,
-  RawGraph,
+  RawGraphInput,
   RawNode,
   Unsubscribe
 } from './types.js'
@@ -79,7 +79,7 @@ let preparedLoad:
  * during `load` takes over the result instead of checking the graph again.
  */
 function prepareGraphLoad<NodeData, EdgeData>(
-  graph: RawGraph<NodeData, EdgeData>
+  graph: RawGraphInput<NodeData, EdgeData>
 ) {
   const state = normalizeRawGraph(graph)
   return {
@@ -97,7 +97,7 @@ function prepareGraphLoad<NodeData, EdgeData>(
 }
 
 function takePreparedLoad<NodeData, EdgeData>(
-  graph: RawGraph<NodeData, EdgeData>
+  graph: RawGraphInput<NodeData, EdgeData>
 ): GraphStoreState<NodeData, EdgeData> | undefined {
   if (preparedLoad === undefined || preparedLoad.graph !== graph)
     return undefined
@@ -389,7 +389,7 @@ export class GraphStore<NodeData = unknown, EdgeData = unknown>
     Object.defineProperty(this, prepareLoad, { value: prepareGraphLoad })
   }
 
-  constructor(graph?: RawGraph<NodeData, EdgeData>) {
+  constructor(graph?: RawGraphInput<NodeData, EdgeData>) {
     this.state = createEmptySnapshot()
 
     if (graph !== undefined) {
@@ -397,7 +397,7 @@ export class GraphStore<NodeData = unknown, EdgeData = unknown>
     }
   }
 
-  loadGraph(graph: RawGraph<NodeData, EdgeData>): GraphMutationResult {
+  loadGraph(graph: RawGraphInput<NodeData, EdgeData>): GraphMutationResult {
     const nextState = takePreparedLoad(graph) ?? normalizeRawGraph(graph)
     let nextGeneratedEdgeSequence = Math.max(
       this.nextGeneratedEdgeSequence,
@@ -1734,7 +1734,7 @@ export class GraphStore<NodeData = unknown, EdgeData = unknown>
  * when you pass no graph, and throws a `GraphError` for invalid data.
  */
 export function createGraphStore<NodeData = unknown, EdgeData = unknown>(
-  graph?: RawGraph<NodeData, EdgeData>
+  graph?: RawGraphInput<NodeData, EdgeData>
 ): GraphStore<NodeData, EdgeData> {
   return new GraphStore(graph)
 }

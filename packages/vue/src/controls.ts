@@ -11,7 +11,6 @@ import {
   attachGraphControls,
   attachGraphTimeline,
   installGraphExtension,
-  missingLayersError,
   type GraphControlsHandle,
   type GraphControlsOptions,
   type GraphControlTexts,
@@ -21,6 +20,7 @@ import {
   type GraphTimelineOptions,
   type GraphTimelineTexts
 } from '@graphspotlight/engine'
+import { missingLayersError } from '@graphspotlight/engine/internal'
 import {
   createMinimapPlugin,
   type MinimapAppearance,

@@ -10,7 +10,7 @@ import type {
   InternalGraphId,
   Point,
   RawEdge,
-  RawGraph,
+  RawGraphInput,
   RawNode
 } from './types.js'
 
@@ -168,7 +168,7 @@ function matchesAttributes(
 /** Whether a graph still has the item fields that these records came from. */
 export function matchesRawGraph<NodeData, EdgeData>(
   { nodes, edges }: GraphStoreState<NodeData, EdgeData>,
-  graph: RawGraph<NodeData, EdgeData>
+  graph: RawGraphInput<NodeData, EdgeData>
 ): boolean {
   const rawEdges = graph.edges ?? []
   return (
@@ -202,7 +202,7 @@ export function matchesRawGraph<NodeData, EdgeData>(
 
 /** Validates the graph and normalizes it in the same pass. */
 export function normalizeRawGraph<NodeData = unknown, EdgeData = unknown>(
-  graph: RawGraph<NodeData, EdgeData>
+  graph: RawGraphInput<NodeData, EdgeData>
 ): GraphStoreState<NodeData, EdgeData> {
   const nodes: GraphNode<NodeData>[] = []
   const edges: GraphEdge<EdgeData>[] = []

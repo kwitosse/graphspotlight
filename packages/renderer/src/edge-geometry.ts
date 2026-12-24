@@ -165,7 +165,7 @@ function orderFans(
 /**
  * Resolves edge shapes one by one, by place in the base of the edge array.
  *
- * @internal
+ * @hidden
  */
 export function createEdgeShaper<NodeData, EdgeData>(
   snapshot: RenderSnapshot<NodeData, EdgeData>
@@ -223,7 +223,7 @@ export function resolveEdgeGeometries<NodeData, EdgeData>(
 /**
  * Whether zooming changes the shape itself, see zoomDependentEdges.
  *
- * @internal
+ * @hidden
  */
 export function isZoomDependentEdge(
   edge: RenderEdge,
@@ -245,7 +245,7 @@ export function isZoomDependentEdge(
  * markers have sizes in CSS pixels. Edges between the same nodes share one fan,
  * so they stay together.
  *
- * @internal
+ * @hidden
  */
 export function zoomDependentEdges<NodeData, EdgeData>(
   snapshot: RenderSnapshot<NodeData, EdgeData>,

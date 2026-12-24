@@ -1,4 +1,4 @@
-import type { GraphId, RawGraph } from '@graphspotlight/core'
+import type { GraphId, RawGraphInput } from '@graphspotlight/core'
 import {
   graphScreenPoint,
   resolveGraphItemAnchor,
@@ -118,7 +118,7 @@ export interface GraphDomInputOptions<N = unknown, E = unknown>
   /** Focus the surface after it accepts pointer input. Default true. */
   readonly focusOnPointerDown?: boolean
   /** Original host data, before an optional layout or local source edits. */
-  readonly initialGraph?: RawGraph<N, E>
+  readonly initialGraph?: RawGraphInput<N, E>
   /** Completes a preserved graph before it is loaded, for example new nodes. */
   readonly preparePreservedGraph?: GraphSourceUpdateOptions<
     N,
@@ -194,7 +194,7 @@ export interface GraphDomInputHandle<N = unknown, E = unknown> {
   syncTouchAction(): void
   /** Uses preserve mode by default. Requires snapshot and loadGraph on the host. */
   updateGraph(
-    graph: RawGraph<N, E>,
+    graph: RawGraphInput<N, E>,
     policy?: GraphSourceUpdatePolicy
   ): GraphSourceUpdateResult
 }
@@ -726,7 +726,10 @@ export function attachGraphInput<N, E>(
   return Object.assign(detach, {
     controller,
     syncTouchAction,
-    updateGraph: (graph: RawGraph<N, E>, policy?: GraphSourceUpdatePolicy) =>
+    updateGraph: (
+      graph: RawGraphInput<N, E>,
+      policy?: GraphSourceUpdatePolicy
+    ) =>
       disposed
         ? 'disposed'
         : (updates?.updateGraph(graph, policy) ?? 'unsupported-host')

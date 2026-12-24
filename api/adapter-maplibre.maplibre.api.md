@@ -26,22 +26,22 @@ interface GeoAdapterState {
     readonly paintedFrames: number;
     readonly initialRepaints: number;
     readonly resources: Readonly<{
-        mapListeners: number;
-        engineListeners: number;
         domListeners: number;
+        engineListeners: number;
+        mapListeners: number;
         observers: number;
-        roots: number;
         pendingFrames: 0;
+        roots: number;
     }>;
 }
 
 // GeoCameraOptions
 interface GeoCameraOptions {
     readonly padding?: number | {
-        top: number;
-        right: number;
         bottom: number;
         left: number;
+        right: number;
+        top: number;
     };
     readonly maxZoom?: number;
     readonly duration?: number;
@@ -56,10 +56,10 @@ interface GeoCluster {
     readonly anchor: GeoCoordinate;
     readonly spiderfied: boolean;
     readonly bounds: Readonly<{
-        west: number;
-        south: number;
         east: number;
         north: number;
+        south: number;
+        west: number;
     }>;
 }
 
@@ -95,8 +95,8 @@ interface GeoCompositeExport {
     readonly attribution: readonly string[];
     readonly revision: GeoPresentationRevision;
     readonly camera: Readonly<{
-        longitude: number;
         latitude: number;
+        longitude: number;
         zoom: number;
     }>;
     readonly omittedLayerIds?: readonly string[];
@@ -106,12 +106,12 @@ interface GeoCompositeExport {
 
 // GeoCompositeExportCapability
 type GeoCompositeExportCapability = Readonly<{
-    status: 'available';
-    scope: 'map+graph+attribution';
-}> | Readonly<{
-    status: 'unavailable';
-    reason: GeoCompositeExportUnavailableReason;
     detail: string;
+    reason: GeoCompositeExportUnavailableReason;
+    status: 'unavailable';
+}> | Readonly<{
+    scope: 'map+graph+attribution';
+    status: 'available';
 }>;
 
 // GeoCompositeExportOptions
@@ -139,12 +139,12 @@ interface GeoCoordinate {
 // GeoInputCallbacks
 interface GeoInputCallbacks<N = unknown, E = unknown> {
     readonly onNodeClick?: (event: GeoPointerEvent<N, E> & {
-        readonly nodeId: GraphId;
         readonly data: N | undefined;
+        readonly nodeId: GraphId;
     }) => void;
     readonly onEdgeClick?: (event: GeoPointerEvent<N, E> & {
-        readonly edgeId: GraphId;
         readonly data: E | undefined;
+        readonly edgeId: GraphId;
     }) => void;
     readonly onCanvasClick?: (event: GeoPointerEvent<N, E>) => void;
     readonly onClusterClick?: (event: GeoPointerEvent<N, E> & {
@@ -160,8 +160,8 @@ interface GeoInputCallbacks<N = unknown, E = unknown> {
 // GeoInputHandle
 interface GeoInputHandle<N = unknown, E = unknown> extends GraphExtensionHandle {
     activate(target: GeoInputTarget, options?: {
-        readonly selection?: 'preserve' | 'replace' | 'toggle';
         readonly origin?: 'companion' | 'programmatic';
+        readonly selection?: 'preserve' | 'replace' | 'toggle';
     }): void;
     focus(target: FocusTarget): void;
     getResults(options?: GeoInputResultOptions<N, E>): GraphResultListState;
@@ -305,16 +305,16 @@ interface MapLibreAdapter<N = unknown, E = unknown, T extends GraphRenderer<N, E
     unprojectGeo(point: ScreenPoint): GeoCoordinate;
     pickGeo(point: ScreenPoint): GeoPickResult<N, E> | null;
     fitGeoBounds(bounds: {
-        west: number;
-        south: number;
         east: number;
         north: number;
+        south: number;
+        west: number;
     }, options?: GeoCameraOptions): void;
     focusGeo(target: GeoCoordinate | {
         nodeId: GraphId;
     }, options?: {
-        zoom?: number;
         duration?: number;
+        zoom?: number;
     }): void;
     setClustering(options: GeoClusteringOptions | null): void;
     fitGeoCluster(clusterId: string, options?: GeoCameraOptions): void;
@@ -344,8 +344,8 @@ interface MapLibreHost {
     getCanvas(): HTMLCanvasElement;
     getCanvasContainer(): HTMLElement;
     getCenter(): {
-        readonly lng: number;
         readonly lat: number;
+        readonly lng: number;
     };
     getZoom(): number;
     getMinZoom(): number;
@@ -360,10 +360,10 @@ interface MapLibreHost {
     getRenderWorldCopies(): boolean;
     getPixelRatio(): number;
     getPadding(): {
-        readonly top?: number;
-        readonly right?: number;
         readonly bottom?: number;
         readonly left?: number;
+        readonly right?: number;
+        readonly top?: number;
     };
     triggerRepaint(): void;
     stop?(): unknown;
@@ -372,13 +372,13 @@ interface MapLibreHost {
             number,
             number
         ];
-        zoom: number;
         padding: {
-            top: number;
-            right: number;
             bottom: number;
             left: number;
+            right: number;
+            top: number;
         };
+        zoom: number;
     }, eventData?: {
         readonly graphoraGeoModeIntent: object;
     }): unknown;
@@ -387,8 +387,8 @@ interface MapLibreHost {
     isMoving?(): boolean;
     getStyle?(): unknown;
     project(point: {
-        lng: number;
         lat: number;
+        lng: number;
     }): {
         readonly x: number;
         readonly y: number;
@@ -397,8 +397,8 @@ interface MapLibreHost {
         number,
         number
     ]): {
-        readonly lng: number;
         readonly lat: number;
+        readonly lng: number;
     };
     fitBounds(bounds: [
         [
@@ -415,8 +415,8 @@ interface MapLibreHost {
             number,
             number
         ];
-        zoom?: number;
         duration?: number;
+        zoom?: number;
     }): unknown;
 }
 

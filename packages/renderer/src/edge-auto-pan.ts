@@ -11,7 +11,7 @@ export interface EdgeAutoPanOptions {
 /**
  * A browser-frame loop shared by graph input and connection editing.
  *
- * @internal
+ * @hidden
  */
 export function createEdgeAutoPan(
   getViewport: () => ViewportState,

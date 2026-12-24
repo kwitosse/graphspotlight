@@ -12,6 +12,18 @@ const settings = consumer
   : {
       resolveDir: root,
       alias: {
+        '@graphspotlight/engine/internal': path.join(
+          root,
+          'packages/engine/dist/internal.js'
+        ),
+        '@graphspotlight/interactions/internal': path.join(
+          root,
+          'packages/interactions/dist/internal.js'
+        ),
+        '@graphspotlight/renderer/internal': path.join(
+          root,
+          'packages/renderer/dist/internal.js'
+        ),
         '@graphspotlight/layouts/runtime': path.join(
           root,
           'packages/layouts/dist/runtime.js'

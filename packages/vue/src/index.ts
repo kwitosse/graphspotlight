@@ -51,16 +51,25 @@ export type {
 } from '@graphspotlight/engine'
 export { useGraphView } from './view.js'
 
-/** @internal */
+/**
+ * @deprecated Read the `package.json` of the package instead.
+ * @internal
+ */
 export const vuePackageName = '@graphspotlight/vue'
 
-/** @internal */
+/**
+ * @deprecated Read the `package.json` of the package instead.
+ * @internal
+ */
 export const vuePackageInfo: PackageInfo = {
   name: vuePackageName,
   area: 'vue'
 }
 
-/** @internal */
+/**
+ * @deprecated Read the `package.json` of the package instead.
+ * @internal
+ */
 export const vuePackageDependencies = [
   corePackageName,
   enginePackageName,

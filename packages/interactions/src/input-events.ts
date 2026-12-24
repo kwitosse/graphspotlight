@@ -56,6 +56,11 @@ export interface GraphNodeDragEvent<N = unknown> extends GraphPointerEventBase {
   readonly position: Point
   readonly previousPosition: Point | null
   readonly group?: GraphInputDragEvent<N>['group']
+  /**
+   * Only at the end of a drag that something interrupted, for example `escape`
+   * or a second finger. `position` is where the node is now.
+   */
+  readonly cancelReason?: string
 }
 
 /**
@@ -101,7 +106,10 @@ export function createGraphInputEvents<N, E>(
       data: drag.data,
       position: drag.position,
       previousPosition: drag.previousPosition,
-      ...(drag.group ? { group: drag.group } : {})
+      ...(drag.group ? { group: drag.group } : {}),
+      ...(drag.cancelReason === undefined
+        ? {}
+        : { cancelReason: drag.cancelReason })
     }
   }
   return {

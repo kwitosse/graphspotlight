@@ -1,6 +1,5 @@
 import {
   CanvasGraphRenderer,
-  createWorldStrokeScaler,
   fitCanvasPixelRatio,
   resolveEdgeGeometries,
   type AutomaticLabelOptions,
@@ -18,6 +17,7 @@ import {
   type ViewportSize,
   type WorldStrokeOptions
 } from '@graphspotlight/renderer'
+import { createWorldStrokeScaler } from '@graphspotlight/renderer/internal'
 
 import { createColorResolver, type ColorResolver } from './color.js'
 import { WebGLSceneProgram } from './gl.js'
