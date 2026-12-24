@@ -226,14 +226,6 @@ const engine = createGraphEngine({
       ...GRAPHORA_DARK_THEME.edge,
       arrow: { ...GRAPHORA_DARK_THEME.edge.arrow, size: 10 }
     }
-  },
-  interactionStyles: {
-    highlight: {
-      node: { stroke: '#5eead4' },
-      edge: { stroke: '#5eead4' },
-      label: { fill: '#99f6e4' }
-    },
-    dimmed: { label: { fill: '#94a3b8' } }
   }
 })
 ```
@@ -244,12 +236,14 @@ then fall back to built-in light defaults. Nested arrow overrides work the same
 way. No merge helper is needed for the existing small token surface.
 
 A node's explicit `GRAPHORA_STYLE_ATTRIBUTE` fill still wins over the preset
-fill. Interaction overlays remain higher priority and independent of presets:
-the example above supplies bright highlight labels for a dark background.
-Review application-specific hover, focus, selection and drag colors alongside
-any item colors you introduce. Presets do not automatically choose overlays or
-follow OS color preferences. The engine accepts theme configuration at creation;
-this slice adds no runtime theme setter.
+fill. Interaction overlays remain higher priority. Their built-in colors come in
+a light and a dark set, picked from the theme's `backgroundColor`, or from the
+label color if the background is transparent. `renderColorScheme(theme)` returns
+the set that applies. Your own `interactionStyles` are the same for both. Presets do
+not follow OS color preferences. Call `engine.setTheme(theme)` to switch later.
+
+`haloWidth` on nodes and edges paints a soft glow in the stroke color. Edge
+labels take `edgeLabel` from the theme; omitted fields follow `label`.
 
 The custom-styles vanilla example compares both presets and toggles path
 highlighting. Themes remain renderer configuration, with no new package or

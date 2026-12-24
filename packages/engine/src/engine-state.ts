@@ -43,7 +43,10 @@ import { RenderRecordCache } from './render-record-cache.js'
 import type { RenderSnapshotCache } from './engine-render-snapshot.js'
 import type { GraphEdgeAnchorResolver } from './edge-anchors.js'
 import { LifecycleEventDispatcher } from './engine-lifecycle-events.js'
-import type { PendingRender } from './engine-rendering.js'
+import type {
+  InteractionStylePalettes,
+  PendingRender
+} from './engine-rendering.js'
 import {
   type GraphLayoutArtifacts,
   EMPTY_LAYOUT_ARTIFACTS
@@ -79,6 +82,8 @@ export class EngineState<NodeData, EdgeData> {
   additionalLabels!: readonly AdditionalLabel[]
 
   interactionStyles!: ResolvedInteractionStyleSet
+  /** The theme decides which of them is active. */
+  interactionPalettes!: InteractionStylePalettes
 
   raiseActiveItems = false
 

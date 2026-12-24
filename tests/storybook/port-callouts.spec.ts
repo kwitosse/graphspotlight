@@ -141,8 +141,11 @@ for (const ratio of [1, 2]) {
       await expect(output).toHaveText('Canvas background')
       await click(tip.x, tip.y)
       await expect(output).toHaveText('Edge handoff')
-      expect(await pixel(canvas, note)).toEqual([231, 226, 251, 255])
-      expect(await pixel(canvas, leader)).toEqual([118, 86, 174, 255])
+      // The selection fades in.
+      await expect.poll(() => pixel(canvas, note)).toEqual([231, 226, 251, 255])
+      await expect
+        .poll(() => pixel(canvas, leader))
+        .toEqual([118, 86, 174, 255])
 
       const hostBounds = (await hostNote.boundingBox())!
       const png = await page

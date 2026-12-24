@@ -1,8 +1,10 @@
 import {
+  HALO_OPACITY,
   nodeBodyExtent,
   paintedNodeShape,
   resolveEdgeGeometries,
   resolveEdgeMarkerGeometries,
+  strokedEdgeGeometry,
   traceEdgePath,
   type EdgeMarkerGeometry,
   type EdgePathGeometry,
@@ -127,7 +129,10 @@ export function buildWebGLScene<NodeData, EdgeData>(
     )
   }
 
-  const nodes = new Float32Array(snapshot.nodes.length * NODE_INSTANCE_FLOATS)
+  const nodes = new Float32Array(
+    nodeInstanceCapacity(snapshot.nodes as readonly RenderNode[]) *
+      NODE_INSTANCE_FLOATS
+  )
   const { viewport } = snapshot
   const { zoom } = viewport
   const nodeCount = writeNodeInstances(
@@ -148,7 +153,16 @@ export function buildWebGLScene<NodeData, EdgeData>(
   })
 }
 
-/** Write visible nodes scaled and shifted into `out`; returns their count. */
+const NO_FILL: RgbaColor = [0, 0, 0, 0]
+
+/** Instances that fit every node, including one more for each glow. */
+export function nodeInstanceCapacity(nodes: readonly RenderNode[]): number {
+  let count = nodes.length
+  for (const { style } of nodes) if (style.haloWidth! > 0) count++
+  return count
+}
+
+/** Write visible nodes scaled and shifted into `out`; returns the instance count. */
 export function writeNodeInstances(
   out: Float32Array,
   nodes: readonly RenderNode[],
@@ -158,29 +172,48 @@ export function writeNodeInstances(
   offsetY: number
 ): number {
   let count = 0
-  for (const node of nodes) {
-    const style = node.style
-    if (!style.visible || style.opacity <= 0) continue
-    const extent = nodeHalfExtent(node)
-    if (!(extent.x > 0 && extent.y > 0)) continue
-    const fill = colors(style.fill)
-    const stroke = colors(style.stroke)
+  const write = (
+    node: RenderNode,
+    extent: { x: number; y: number },
+    strokeWidth: number,
+    fill: RgbaColor,
+    stroke: RgbaColor,
+    opacity: number
+  ) => {
     let i = count * NODE_INSTANCE_FLOATS
     out[i++] = node.position.x * scale + offsetX
     out[i++] = node.position.y * scale + offsetY
     out[i++] = extent.x * scale
     out[i++] = extent.y * scale
     out[i++] = NODE_SHAPE_CODES[paintedNodeShape(node) ?? 'circle']
-    out[i++] = Math.max(0, style.strokeWidth)
+    out[i++] = strokeWidth
     out[i++] = fill[0]
     out[i++] = fill[1]
     out[i++] = fill[2]
-    out[i++] = fill[3] * style.opacity
+    out[i++] = fill[3] * opacity
     out[i++] = stroke[0]
     out[i++] = stroke[1]
     out[i++] = stroke[2]
-    out[i++] = stroke[3] * style.opacity
+    out[i++] = stroke[3] * opacity
     count++
+  }
+  for (const node of nodes) {
+    const style = node.style
+    if (!style.visible || style.opacity <= 0) continue
+    const extent = nodeHalfExtent(node)
+    if (!(extent.x > 0 && extent.y > 0)) continue
+    const stroke = colors(style.stroke)
+    const strokeWidth = Math.max(0, style.strokeWidth)
+    if (style.haloWidth! > 0)
+      write(
+        node,
+        extent,
+        strokeWidth + 2 * style.haloWidth!,
+        NO_FILL,
+        stroke,
+        style.opacity * HALO_OPACITY
+      )
+    write(node, extent, strokeWidth, colors(style.fill), stroke, style.opacity)
   }
   return count
 }
@@ -200,28 +233,33 @@ function appendEdge(
     g = color[1] * alpha,
     b = color[2] * alpha
   const width = edge.style.strokeWidth
+  const markers = resolveEdgeMarkerGeometries(edge, geometry, arrows)
   if (width > 0) {
     flattener.reset()
-    traceEdgePath(flattener, geometry)
-    for (const path of flattener.paths)
-      for (let index = 2; index < path.length; index += 2)
-        appendSegment(
-          out,
-          path[index - 2],
-          path[index - 1],
-          path[index],
-          path[index + 1],
-          width,
-          r,
-          g,
-          b,
-          alpha,
-          index === 2,
-          index === path.length - 2
-        )
+    traceEdgePath(flattener, strokedEdgeGeometry(geometry, markers, width))
+    const strokePath = (width: number, opacity: number) => {
+      for (const path of flattener.paths)
+        for (let index = 2; index < path.length; index += 2)
+          appendSegment(
+            out,
+            path[index - 2],
+            path[index - 1],
+            path[index],
+            path[index + 1],
+            width,
+            r * opacity,
+            g * opacity,
+            b * opacity,
+            alpha * opacity,
+            index === 2,
+            index === path.length - 2
+          )
+    }
+    const { haloWidth = 0 } = edge.style
+    if (haloWidth > 0) strokePath(width + 2 * haloWidth, HALO_OPACITY)
+    strokePath(width, 1)
   }
-  for (const marker of resolveEdgeMarkerGeometries(edge, geometry, arrows))
-    appendMarker(out, marker, r, g, b, alpha)
+  for (const marker of markers) appendMarker(out, marker, r, g, b, alpha)
 }
 
 /**

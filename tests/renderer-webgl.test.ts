@@ -205,8 +205,8 @@ describe('@graphspotlight/renderer-webgl', () => {
       {
         interactionStyles: {
           selection: {
-            node: { fill: '#ff00ff', opacity: 0.5 },
-            edge: { stroke: '#00ffff', strokeWidth: 4 }
+            node: { fill: '#ff00ff', opacity: 0.5, haloWidth: 0 },
+            edge: { stroke: '#00ffff', strokeWidth: 4, haloWidth: 0 }
           }
         }
       }

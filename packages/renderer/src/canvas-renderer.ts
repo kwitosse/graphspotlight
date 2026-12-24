@@ -25,6 +25,7 @@ import {
   createWorldStrokeScaler,
   type WorldStrokeOptions
 } from './world-strokes.js'
+import { InteractionFade } from './interaction-fade.js'
 import { pickRenderLabel } from './label-picking.js'
 import type { PresentationEnvironment } from './presentation-environment.js'
 import { observeDevicePixelRatio } from './pixel-ratio.js'
@@ -53,6 +54,7 @@ import {
 } from './edge-crossings.js'
 import {
   resolveEdgeMarkerGeometries,
+  strokedEdgeGeometry,
   edgeMarkerContains,
   type EdgeMarkerGeometry
 } from './edge-decorations.js'
@@ -111,6 +113,7 @@ const NO_GEOMETRIES: ReadonlyMap<string, EdgePathGeometry> = new Map()
 // moving frame may spend.
 const LABEL_RETRY_DELAY_MS = 100
 const LABEL_RETRY_MS = 60
+const DEFAULT_INTERACTION_FADE_MS = 140
 const DEFAULT_SIZE: ViewportSize = Object.freeze({ width: 1, height: 1 })
 const UNKNOWN_ANCHOR = Object.freeze({ status: 'unknown' } as const)
 const HIDDEN_ANCHOR = Object.freeze({ status: 'hidden' } as const)
@@ -174,6 +177,9 @@ export class SlimCanvasGraphRenderer<
     value: GraphRendererFrameCapability
   } | null = null
   private readonly viewportRaster = new CanvasViewportRaster()
+  private readonly interactionFade: InteractionFade
+  /** What the canvas shows, or fades to, until the next paint or resize. */
+  private shownSnapshot: RenderSnapshot<NodeData, EdgeData> | null = null
   private readonly cameraScene = new CameraScene<NodeData, EdgeData>()
   protected lastNativePaint: {
     snapshot: RenderSnapshot<NodeData, EdgeData>
@@ -225,6 +231,10 @@ export class SlimCanvasGraphRenderer<
   ) {
     this.pixelRatio = options.pixelRatio
     this.labelOptions = resolveLabelOptions(options.labels)
+    const fadeMs = options.interactionFadeMs ?? DEFAULT_INTERACTION_FADE_MS
+    if (!Number.isFinite(fadeMs) || fadeMs < 0)
+      throw new RangeError('interactionFadeMs must be finite and nonnegative.')
+    this.interactionFade = new InteractionFade(fadeMs)
     this.nativeEdgeStroke = canvasWorldStroke(
       options.worldEdgeStroke,
       'worldEdgeStroke'
@@ -338,6 +348,8 @@ export class SlimCanvasGraphRenderer<
 
   unmount(): void {
     this.cancelLabelRetry()
+    this.interactionFade.clear()
+    this.shownSnapshot = null
     this.retryingLabels = false
     this.viewportRaster.clear()
     this.invalidationVersion++
@@ -417,8 +429,10 @@ export class SlimCanvasGraphRenderer<
   resize(size: ViewportSize): void {
     this.assertActive()
     validateSize(size)
-    if (this.size.width !== size.width || this.size.height !== size.height)
+    if (this.size.width !== size.width || this.size.height !== size.height) {
+      this.interactionFade.cancel()
       this.invalidateViewportRaster()
+    }
 
     this.labelPlacements = null
     this.size = { width: size.width, height: size.height }
@@ -443,6 +457,8 @@ export class SlimCanvasGraphRenderer<
     if (ratio !== this.canvasPixelRatio) this.applyCanvasSize(ratio)
     const context = this.context,
       surface = this.canvas
+    this.interactionFade.capture(surface, this.shownSnapshot, snapshot)
+    this.shownSnapshot = null
     const rasterEligible =
       snapshot.nodes.length + snapshot.edges.length >=
         MIN_VIEWPORT_RASTER_ITEMS &&
@@ -535,6 +551,8 @@ export class SlimCanvasGraphRenderer<
       crossingPolicy: this.crossingOptions
     }
     this.crossingReport = painted.crossings
+    this.shownSnapshot = snapshot
+    this.interactionFade.start(surface, context)
   }
 
   /**
@@ -1424,11 +1442,12 @@ export class SlimCanvasGraphRenderer<
             ? edge
             : { ...edge, style: { ...style, strokeWidth } }
         painter.move(null)
+        const markers = resolveEdgeMarkerGeometries(painted, geometry, arrows)
         painter.edge(
           style,
           strokeWidth,
-          geometry,
-          resolveEdgeMarkerGeometries(painted, geometry, arrows)
+          strokedEdgeGeometry(geometry, markers, strokeWidth),
+          markers
         )
         painter.move(moved)
       } else {
@@ -1442,7 +1461,7 @@ export class SlimCanvasGraphRenderer<
         painter.edge(
           style,
           strokeWidth,
-          geometry,
+          strokedEdgeGeometry(geometry, markers, strokeWidth, scale),
           markers.some((marker) => view.contains(marker.tip))
             ? markers
             : NO_MARKERS,
@@ -1506,7 +1525,7 @@ export class SlimCanvasGraphRenderer<
       painter.edge(
         edge.style,
         edge.style.strokeWidth,
-        geometry,
+        strokedEdgeGeometry(geometry, markers, edge.style.strokeWidth),
         markers,
         1,
         paintStroke
@@ -1646,16 +1665,18 @@ export class SlimCanvasGraphRenderer<
 
     if (
       this.canvasPixelRatio !== ratio ||
-      !this.lastNativePaint?.rasterEligible ||
       this.canvas.width !== width ||
       this.canvas.height !== height
     ) {
-      // Reassigning an unchanged canvas dimension clears its backing store.
+      // Reassigning an unchanged canvas dimension would clear its backing store,
+      // which holds the picture that the next interaction change fades from.
       this.invalidateViewportRaster()
+      this.shownSnapshot = null
       this.lastNativePaint = null
       this.canvas.width = width
       this.canvas.height = height
-    }
+    } else if (!this.lastNativePaint?.rasterEligible)
+      this.lastNativePaint = null
     this.canvas.style.width = `${this.size.width}px`
     this.canvas.style.height = `${this.size.height}px`
     this.context.setTransform(ratio, 0, 0, ratio, 0, 0)
@@ -1745,6 +1766,13 @@ export interface SlimCanvasGraphRendererOptions<
 > {
   readonly pixelRatio?: () => number
   readonly labels?: AutomaticLabelOptions
+  /**
+   * Milliseconds in which hover, focus, selection and highlight changes fade
+   * in. Default 140, `0` turns it off. Graphs with more than 2,000 nodes and
+   * edges change at once, and so does every graph for people who prefer
+   * reduced motion.
+   */
+  readonly interactionFadeMs?: number
   /** Interpret native edge stroke widths as world units, with an optional CSS-pixel floor. */
   readonly worldEdgeStroke?: WorldStrokeOptions
   /** Interpret native outlines of selected, highlighted, hovered, focused and dragged nodes as world units. */
