@@ -371,7 +371,7 @@ export function paintSvgSnapshot<N, E>(input: {
             fill: 'none',
             stroke,
             strokeWidth: edge.style.strokeWidth,
-            opacity: edge.style.opacity
+            opacity: Math.min(1, edge.style.opacity)
           }
         ])
       }
@@ -409,7 +409,7 @@ export function paintSvgSnapshot<N, E>(input: {
         fill: paint?.fill ?? node.style.fill,
         stroke: paint?.stroke ?? node.style.stroke,
         strokeWidth: input.nativeNodes[index].style.strokeWidth,
-        opacity: node.style.opacity
+        opacity: Math.min(1, node.style.opacity)
       } as const
       if (managedVector && node.style.opacity < 1 && base.strokeWidth > 0) {
         writer.primitives([

@@ -1023,3 +1023,17 @@ it('exports labels with characters that XML cannot carry', () => {
   expect(renderer.exportSvg().svg).toContain('a\uFFFDb \uFFFD c \u{1F600}')
   renderer.destroy()
 })
+
+it('exports nodes with an opacity above one like Canvas draws them', () => {
+  const { renderer } = mounted()
+  const snapshot = fixture()
+  renderer.render({
+    ...snapshot,
+    nodes: snapshot.nodes.map((node) => ({
+      ...node,
+      style: { ...node.style, opacity: 1.5 }
+    }))
+  })
+  expect(renderer.exportSvg().svg).toContain('opacity="1"')
+  renderer.destroy()
+})
