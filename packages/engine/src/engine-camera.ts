@@ -260,9 +260,8 @@ export function getFitViewport<NodeData, EdgeData>(
     }
     measured = renderer.getRenderedFitViewport(
       scene,
-      fit,
-      runtime.viewportConstraints?.panExtent,
-      Boolean(nodeIds)
+      nodeIds ? { ...fit, layers: 'none' } : fit,
+      runtime.viewportConstraints?.panExtent
     )
   }
   const target = constrainCamera(

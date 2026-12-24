@@ -89,6 +89,7 @@ import type { ScreenBounds } from './spatial-scene.js'
 import type {
   GraphImageAssetFallback,
   GraphRenderer,
+  RenderedFitOptions,
   GraphItemRef,
   GraphItemAnchor,
   GraphItemAnchorResult,
@@ -103,7 +104,6 @@ import {
   fitMeasuredScene,
   screenToWorld,
   worldToScreen,
-  type FitBoundsOptions,
   type ViewportState,
   type WorldPoint,
   type WorldRectangle,
@@ -832,11 +832,10 @@ export class SlimCanvasGraphRenderer<
   /** Measure uncut scene content with detached text metrics at candidate zooms. */
   getRenderedFitViewport(
     snapshot: RenderSnapshot<NodeData, EdgeData>,
-    options: FitBoundsOptions = {},
-    panExtent?: WorldRectangle,
-    withoutLayers = false
+    options: RenderedFitOptions = {},
+    panExtent?: WorldRectangle
   ) {
-    const layerIds = withoutLayers ? new Set<string>() : undefined
+    const layerIds = options.layers === 'none' ? new Set<string>() : undefined
     this.assertActive()
     if (!this.container || !this.canvas) return undefined
     const scratch = createCanvas(this.container)

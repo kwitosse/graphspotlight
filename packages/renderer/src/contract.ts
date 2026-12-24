@@ -20,6 +20,11 @@ import type {
   WorldPoint
 } from './viewport.js'
 
+export interface RenderedFitOptions extends FitBoundsOptions {
+  /** `none` makes no room for what layers fill. Defaults to `all`. */
+  readonly layers?: 'all' | 'none'
+}
+
 export interface GraphRenderer<NodeData = unknown, EdgeData = unknown> {
   readonly frame?: GraphRendererFrameCapability | undefined
   mount(container: HTMLElement): void
@@ -37,10 +42,8 @@ export interface GraphRenderer<NodeData = unknown, EdgeData = unknown> {
   /** Measure a fitted camera without painting or changing the current scene. */
   getRenderedFitViewport?(
     snapshot: RenderSnapshot<NodeData, EdgeData>,
-    options?: FitBoundsOptions,
-    panExtent?: WorldRectangle,
-    /** Leave out what layers fill. */
-    withoutLayers?: boolean
+    options?: RenderedFitOptions,
+    panExtent?: WorldRectangle
   ): ViewportState | undefined
   /** World rectangles that layers fill, such as boxes around groups. */
   getLayerBounds?(
