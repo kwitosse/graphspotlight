@@ -75,6 +75,11 @@ change, look at the result at desktop and mobile sizes. The root
 `AGENTS.md` lists the rules for public API changes, and coding agents should
 start there.
 
+The files in `api/` list every public export with its signature. When a change to
+them is intended, run `pnpm api:update` and commit the result, so that a
+reviewer sees it. `pnpm api:check` compares them with the built packages and
+names every added, removed or changed export.
+
 Generated API pages come from the public package entrypoints and documentation
 comments. Update those sources, then run `pnpm docs:api`; do not hand-edit the
 reference HTML.

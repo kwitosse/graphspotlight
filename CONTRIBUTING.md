@@ -25,7 +25,9 @@ synthetic graph data, and the expected and observed behavior. The
    [setup steps](docs/contributing.md#set-up-the-project).
 3. Make one focused change. Add a regression test for a bug fix. If you use a
    coding agent, point it at [AGENTS.md](AGENTS.md).
-4. Run the [checks](docs/contributing.md#check-your-change) and open a pull
+4. If you changed a public export, run `pnpm api:update` and commit the result in
+   `api/`. The pull request check fails when these files do not match the code.
+5. Run the [checks](docs/contributing.md#check-your-change) and open a pull
    request against `main`. Link the issue and say what you checked. A draft with
    open questions is fine.
 

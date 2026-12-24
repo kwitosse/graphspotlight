@@ -179,6 +179,8 @@ jobs:
           printf '%s\n' "XDG_CACHE_HOME=$job_dir/cache" "XDG_DATA_HOME=$job_dir/data" "npm_config_cache=$job_dir/npm-cache" "PLAYWRIGHT_BROWSERS_PATH=$job_dir/browsers" >> "$GITHUB_ENV"
       - run: pnpm install --frozen-lockfile
       - run: pnpm --dir examples/geo-maplibre install --frozen-lockfile
+      - name: Check the public API against the reviewed snapshot
+        run: pnpm build && pnpm api:check
       - run: pnpm site:build
       - name: Verify combined API documentation
         if: ${{ runner.environment == 'self-hosted' && github.event.pull_request.number == 301 && github.event.pull_request.head.ref == 'design/canvas-atlas' }}
