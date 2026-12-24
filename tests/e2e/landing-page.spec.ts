@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs'
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Locator, type Page } from '@playwright/test'
 import {
   clipboardPermissions,
   readClipboard,
@@ -36,6 +36,17 @@ interface CanvasSummary {
   readonly clientWidth: number
   readonly clientHeight: number
   readonly differentSamples: number
+}
+
+/** Firefox rejects decode() while a lazy picture has not started to load. */
+async function expectLoaded(image: Locator) {
+  await expect
+    .poll(() =>
+      image.evaluate(
+        (img: HTMLImageElement) => img.complete && img.naturalWidth > 0
+      )
+    )
+    .toBe(true)
 }
 
 test.describe('GraphSpotlight landing page', () => {
@@ -149,7 +160,7 @@ test.describe('GraphSpotlight landing page', () => {
         const image = card.locator('img.' + mode)
         await expect(card.locator('img.' + hidden)).toBeHidden()
         await image.scrollIntoViewIfNeeded()
-        await image.evaluate((img: HTMLImageElement) => img.decode())
+        await expectLoaded(image)
       }
       const response = await page.request.get(
         new URL(path, new URL('/gallery/', page.url())).href
@@ -168,7 +179,7 @@ test.describe('GraphSpotlight landing page', () => {
     for (const post of await posts.getByRole('article').all()) {
       const image = post.locator('img')
       await image.scrollIntoViewIfNeeded()
-      await image.evaluate((img: HTMLImageElement) => img.decode())
+      await expectLoaded(image)
     }
     const newest = posts.getByRole('article').first().getByRole('link')
     const title = (await newest.textContent())!

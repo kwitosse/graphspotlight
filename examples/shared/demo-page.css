@@ -251,7 +251,13 @@ body[data-example-id] main.demo > h1 + p {
     gap: 0 6px;
     min-height: 56px;
   }
+  /* With the menu button the bar is one row, however wide the system font is. */
+  .example-bar[data-menu] {
+    flex-wrap: nowrap;
+  }
   .example-brand {
+    flex-shrink: 1;
+    min-width: 0;
     margin-right: auto;
   }
   .example-brand img.brand-signature {
