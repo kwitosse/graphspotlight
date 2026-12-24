@@ -122,6 +122,7 @@ code {
   right: 20px;
 }
 .code .tabs {
+  min-width: 0;
   height: 40px;
   margin-top: 8px;
   overflow-x: auto;
