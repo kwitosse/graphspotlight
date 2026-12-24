@@ -421,6 +421,7 @@ export function resolveNodeStyle(
   const shape = style.shape
   const own = style.strokeWidth
   for (const overlay of overlays) {
+    if (overlay === undefined) continue
     const next = mergeNodeStyle(style, overlay)
     style = {
       ...next,
@@ -459,6 +460,7 @@ export function resolveEdgeStyle(
   const curved = style.curved
   const own = style.strokeWidth
   for (const overlay of overlays) {
+    if (overlay === undefined) continue
     const next = mergeEdgeStyle(style, overlay)
     style = {
       ...next,
