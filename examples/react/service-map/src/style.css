@@ -4,6 +4,14 @@
   --bar: light-dark(#c5cfe2, #3b4c6c);
   --gutter: 24px;
 }
+/* The site frame starts at the same edge as the app. */
+body[data-example-id] .example-introduction {
+  --frame-gutter: var(--gutter);
+}
+body[data-example-id] .example-introduction {
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+}
 .app {
   display: grid;
   grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) 400px;
@@ -29,7 +37,7 @@
   gap: 2px 12px;
 }
 h1 {
-  font-size: 16px;
+  font-size: 21px;
 }
 .title p {
   color: var(--muted);
@@ -43,7 +51,7 @@ h1 {
   gap: 8px;
 }
 .button:focus-within {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
 
@@ -80,8 +88,8 @@ main {
 }
 .traffic output {
   min-width: 52px;
-  font-size: 18px;
-  letter-spacing: -0.02em;
+  font: 600 21px var(--display);
+  letter-spacing: -0.015em;
   font-variant-numeric: tabular-nums;
 }
 .traffic-range {
@@ -173,7 +181,7 @@ legend + .window {
   background: var(--accent-soft);
 }
 .window:has(:focus-visible) {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--focus);
   outline-offset: -4px;
 }
 .window-bars {
@@ -228,15 +236,15 @@ aside:focus {
   outline: none;
 }
 aside h2 {
-  font-size: 24px;
-  line-height: 1.15;
-  letter-spacing: -0.03em;
+  font-size: 32px;
+  line-height: 1.05;
+  letter-spacing: -0.025em;
   overflow-wrap: anywhere;
   text-wrap: balance;
 }
 aside h3 {
   margin: 32px 0 8px;
-  font-size: 14px;
+  font-size: 15px;
   letter-spacing: -0.01em;
 }
 .lead p {
@@ -265,10 +273,8 @@ dt {
 }
 dd {
   margin-top: 2px;
-  font-size: 22px;
-  font-weight: 600;
-  line-height: 1.2;
-  letter-spacing: -0.03em;
+  font: 600 28px/1.15 var(--display);
+  letter-spacing: -0.02em;
   white-space: nowrap;
 }
 
@@ -529,9 +535,10 @@ tbody th {
   .replay p {
     flex-basis: 100%;
   }
+  /* The map is about as tall as it is drawn at this width. */
   .map {
     flex: none;
-    height: 46vh;
+    height: clamp(300px, 100vw, 480px);
   }
   .window {
     grid-template-rows: 36px;
@@ -549,6 +556,31 @@ tbody th {
   }
 }
 @media (max-width: 600px) {
+  .top {
+    flex-wrap: nowrap;
+    align-items: start;
+    padding-block: 12px;
+  }
+  .top:has(.error, .actions > :nth-child(2)) {
+    flex-wrap: wrap;
+  }
+  h1 {
+    font-size: 23px;
+    line-height: 1.1;
+  }
+  .title p {
+    margin-top: 4px;
+    font-size: 13px;
+  }
+  /* The label keeps its name for screen readers. */
+  .actions .primary {
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    gap: 0;
+    overflow: hidden;
+    font-size: 0;
+  }
   .window {
     padding-inline: 4px 2px;
     font-size: 11px;

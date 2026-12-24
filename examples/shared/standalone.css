@@ -24,15 +24,15 @@ body[data-example-id] {
 
 [data-example-id] main h1 {
   margin-block: 0 6px;
-  font: 720 clamp(23px, 2.4vw, 36px) / 1.14 var(--product-display);
-  letter-spacing: -0.04em;
+  font: 600 clamp(27px, 2.6vw, 38px) / 1.1 var(--product-display);
+  letter-spacing: -0.025em;
 }
 
 [data-example-id] main .eyebrow {
-  color: var(--product-accent);
-  font: 650 12px/1.5 var(--product-mono);
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
+  color: var(--product-muted);
+  font: 500 14px/1.5 var(--product-font);
+  text-transform: none;
+  letter-spacing: normal;
 }
 
 [data-example-id] main :is(.lead, .lede, .route, .toolbar span),
@@ -67,7 +67,10 @@ body[data-example-id] {
   border-radius: var(--product-radius);
 }
 
-[data-example-id] main button:not(.outage-demo *, .events *) {
+/* The attribute counts twice, to win over the shared rule above. */
+[data-example-id][data-example-id] main button:not(.outage-demo *, .events *) {
+  padding-inline: 16px;
+  border-radius: 20px;
   font-weight: 600;
   cursor: pointer;
 }
@@ -104,7 +107,7 @@ body[data-example-id] {
 /* Measurements and region fixtures intentionally use a fixed graph palette.
    Keep the drawing surface light even when the surrounding controls turn dark. */
 [data-example-id] :is(.scope-graph, .graph-surface, #graph) {
-  border-radius: 12px;
+  border-radius: 16px;
   border-color: var(--product-line);
   overflow: clip;
 }
@@ -120,7 +123,7 @@ body[data-example-id] {
 [data-example-id] #results {
   background: var(--product-subtle);
   border: 1px solid var(--product-line);
-  border-radius: 12px;
+  border-radius: 16px;
 }
 
 [data-example-id$='group-scope'] .scope-panel {
@@ -164,7 +167,14 @@ body[data-example-id] {
 [data-example-id='vanilla-team-lanes'] main > header,
 [data-example-id='vanilla-elk-layout']
   main
-  > :is(header, .controls, #metrics, #support-note),
+  > :is(header, .controls, #metrics, #support-note) {
+  background: none;
+  border-color: var(--product-line);
+}
+[data-example-id='vanilla-elk-layout'] main > .notice {
+  padding-inline: 24px;
+}
+
 [data-example-id='performance-medium-graph'] :is(.toolbar, #lifecycle-status) {
   background: var(--product-surface);
   border-color: var(--product-line);
@@ -185,10 +195,17 @@ body[data-example-id] {
 
 @media (max-width: 600px) {
   [data-example-id] main h1 {
-    font-size: 22px;
+    font-size: 27px;
   }
-  [data-example-id] main :is(button, select):not(.outage-demo *, .events *) {
-    font-size: 13px;
+  /* Below 16 px, phones zoom in when a field gets the focus. */
+  [data-example-id]
+    main
+    :is(
+      select,
+      textarea,
+      input:not([type='range'], [type='radio'], [type='checkbox'])
+    ):not(.outage-demo *, .events *) {
+    font-size: 16px;
   }
   [data-example-id='vanilla-elk-layout']
     main

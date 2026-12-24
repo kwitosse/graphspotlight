@@ -87,7 +87,6 @@ main :is(section, form, h2, #current-graph-table) {
   background: var(--product-surface);
   border: 1px solid var(--product-line);
   border-radius: 16px;
-  box-shadow: var(--demo-raised);
 }
 #graph {
   height: 400px;

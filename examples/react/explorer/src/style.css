@@ -97,10 +97,8 @@ p {
   margin: 0;
 }
 .eyebrow {
-  text-transform: uppercase;
-  color: var(--accent);
-  letter-spacing: 0.06em;
-  font: 650 12px var(--product-mono);
+  color: var(--product-muted);
+  font: 500 14px var(--product-font);
 }
 .muted,
 .journey-entry,

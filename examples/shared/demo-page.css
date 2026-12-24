@@ -1,10 +1,12 @@
 /* Navigation is part of the published site, outside the example's own app. */
 .example-introduction {
-  --content: min(1220px, calc(100% - 32px));
-  border-bottom: 1px solid var(--product-line);
-  background: var(--product-subtle);
+  /* The same left edge as the content of a demo page. Full-screen tools set
+     their own. */
+  --frame-gutter: max(16px, 2vw, (100% - 1220px) / 2);
   color: var(--product-text);
-  font: 14px/1.5 var(--product-font);
+  background: var(--product-page);
+  font: 15px/1.5 var(--product-font);
+  letter-spacing: normal;
   text-align: left;
 }
 .example-introduction,
@@ -12,95 +14,142 @@
   box-sizing: border-box;
 }
 .example-bar {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: start;
-  gap: 24px;
-  padding: 10px max(16px, calc((100% - 1220px) / 2));
+  position: relative;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  gap: 0 24px;
+  min-height: 60px;
+  padding-inline: var(--frame-gutter);
   border-bottom: 1px solid var(--product-line);
   background: var(--product-page);
 }
 .example-introduction a,
 .example-introduction summary {
   color: var(--product-text);
+  font: 500 15px/1.45 var(--product-font);
   text-decoration: none;
-  font: 600 14px/1.45 var(--product-font);
   cursor: pointer;
 }
-.example-bar > a,
-.example-bar nav > a {
+.example-brand {
   display: inline-flex;
+  flex: none;
   align-items: center;
   min-height: 44px;
 }
 .example-brand img.brand-signature {
-  width: 174px;
+  width: 162px;
 }
 .example-bar nav {
   display: flex;
+  flex: 1;
   flex-wrap: wrap;
-  justify-content: flex-end;
   align-items: center;
-  gap: 0 clamp(16px, 2.1vw, 30px);
+  gap: 0 4px;
+  min-width: 0;
   margin: 0;
   padding: 0;
-  background: none;
   border: 0;
+  background: var(--product-page);
 }
-.example-introduction a:hover,
-.example-introduction summary:hover,
-.example-bar a[aria-current] {
+.example-bar nav > a,
+.example-context summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding-inline: 10px;
+}
+.example-bar nav > span {
+  min-width: 0;
+  color: var(--product-muted);
+  overflow-wrap: anywhere;
+}
+.example-introduction :is(a, summary):hover {
   color: var(--product-accent);
+}
+.example-bar a[aria-current] {
+  font-weight: 650;
   text-decoration: underline;
-  text-underline-offset: 5px;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 7px;
 }
 .example-introduction :is(a, summary, button, select, textarea):focus-visible {
   outline: 3px solid var(--product-focus);
   outline-offset: 2px;
 }
+
+/* Data and API: a small panel over the page, so the demo does not move. */
 .example-introduction .example-context {
-  padding: 0;
+  position: relative;
   margin: 0;
+  padding: 0;
   border: 0;
-  background: none;
   color: inherit;
+  background: none;
   box-shadow: none;
 }
 .example-context summary {
-  display: list-item;
-  align-content: center;
-  min-height: 44px;
+  gap: 8px;
+  list-style: none;
+  white-space: nowrap;
 }
-.example-context[open] {
-  flex-basis: 100%;
+.example-context summary::-webkit-details-marker {
+  display: none;
+}
+.example-context summary::after {
+  width: 6px;
+  height: 6px;
+  margin-top: -4px;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg);
+  content: '';
+}
+.example-context[open] summary::after {
+  margin-top: 3px;
+  transform: rotate(-135deg);
 }
 .example-context-body {
-  padding: 10px 16px;
-  border-radius: var(--product-radius);
-  background: var(--product-subtle);
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  width: 340px;
+  padding: 14px 18px;
+  border: 1px solid var(--product-control);
+  border-radius: 14px;
+  background: var(--product-surface);
   overflow-wrap: anywhere;
 }
 .example-context-body p {
   margin: 4px 0;
   color: var(--product-muted);
+  font-size: 14px;
+}
+.example-context-body strong {
+  color: var(--product-text);
+  font-weight: 650;
 }
 .example-context-body a,
 .example-source-panel a {
-  color: var(--product-accent);
-  text-decoration: underline;
-  text-underline-offset: 3px;
   display: inline-block;
   min-height: 28px;
+  color: var(--product-accent);
+  font-size: 14px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
+
 .example-appearance {
   position: relative;
   display: grid;
+  flex: none;
   place-items: center;
+  margin-right: -13px;
 }
 .example-appearance .appearance-controls {
+  display: block;
   margin: 0;
   padding: 0;
-  display: block;
 }
 .example-appearance label {
   position: absolute;
@@ -111,137 +160,169 @@
 }
 .example-appearance::after {
   position: absolute;
-  content: '';
-  width: 12px;
-  height: 12px;
-  border: 2px solid currentColor;
+  width: 16px;
+  height: 16px;
+  border: 1.8px solid currentColor;
   border-radius: 50%;
   background: linear-gradient(to right, currentColor 50%, transparent 50%);
+  content: '';
   pointer-events: none;
 }
 .example-appearance :is(#appearance, #demo-appearance) {
-  appearance: none;
-  cursor: pointer;
   display: block;
+  width: 44px;
+  min-width: 0;
+  height: 44px;
+  min-height: 44px;
   margin: 0;
   padding: 0;
-  min-width: 0;
-  width: 44px;
-  min-height: 44px;
-  height: 44px;
-  border-radius: var(--product-radius);
-  border: 1px solid var(--product-line);
-  background: var(--product-page);
+  appearance: none;
+  border: 0;
+  border-radius: 22px;
   color: var(--product-text);
-  text-indent: -12em;
+  background: transparent;
   font-size: 14px;
+  text-indent: -12em;
+  cursor: pointer;
 }
 .example-appearance :is(#appearance, #demo-appearance):hover {
   background: var(--product-active);
 }
 .example-appearance option {
+  color: var(--product-text);
+  background: var(--product-surface);
   text-indent: 0;
 }
+.example-menu-toggle {
+  display: none;
+}
+/* A demo may mark its own expandable buttons with a sign. */
+.example-bar .example-menu-toggle::before,
+.example-bar .example-menu-toggle::after {
+  content: none !important;
+}
+
 .example-task {
-  margin-inline: auto;
-  width: var(--content);
-  padding: 12px 0;
+  padding: 12px var(--frame-gutter) 0;
   overflow-wrap: anywhere;
 }
 .example-task p {
   margin: 0;
   color: var(--product-muted);
-  line-height: 1.55;
-  font-size: 14px;
+  font-size: 15px;
+  line-height: 1.45;
 }
 .example-task strong {
-  font-weight: 700;
-  color: var(--product-accent);
-  margin-right: 8px;
-  white-space: nowrap;
-}
-.example-task strong::before {
-  content: '↳' / '';
   margin-right: 6px;
+  color: var(--product-text);
+  font-weight: 650;
+  white-space: nowrap;
 }
 .example-task h1,
 body[data-example-id] h1 {
-  font-family: var(--product-display);
-  font-weight: 720;
-  letter-spacing: -0.04em;
   color: var(--product-text);
-  line-height: 1.16;
+  font-family: var(--product-display);
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  line-height: 1.1;
 }
 body[data-example-id] main.demo > h1 {
   margin: 0;
-  font-size: clamp(26px, 2.6vw, 38px);
+  font-size: clamp(27px, 2.6vw, 38px);
 }
 body[data-example-id] main.demo > h1 + p {
+  max-width: 72ch;
   margin: -8px 0 0;
   color: var(--product-muted);
-  max-width: 72ch;
 }
 .example-task h1 {
   margin: 6px 0;
-  font-size: clamp(24px, 2.5vw, 36px);
+  font-size: clamp(27px, 2.6vw, 38px);
 }
-@media (max-width: 800px) {
-  .example-bar {
-    position: relative;
-    grid-template-columns: 1fr auto;
-    gap: 0;
-    padding-block: 6px 0;
+@media (max-width: 900px) {
+  .example-context-body {
+    right: 0;
+    left: auto;
   }
-  .example-appearance {
-    grid-column: 2;
-    grid-row: 1;
+}
+@media (max-width: 720px) {
+  .example-bar {
+    flex-wrap: wrap;
+    gap: 0 6px;
+    min-height: 56px;
+  }
+  .example-brand {
+    margin-right: auto;
   }
   .example-brand img.brand-signature {
-    width: clamp(132px, 39vw, 154px);
+    width: 150px;
   }
+  .example-appearance {
+    order: 1;
+    margin-right: 0;
+  }
+  .example-menu-toggle:not([hidden]) {
+    display: inline-flex;
+    order: 2;
+    gap: 9px;
+    align-items: center;
+    min-height: 44px;
+    margin: 0;
+    padding: 0 0 0 10px;
+    border: 0;
+    color: inherit;
+    background: none;
+    font: 600 15px var(--product-font);
+    cursor: pointer;
+  }
+  .example-menu-toggle .menu-icon {
+    width: 18px;
+    height: 12px;
+    border-block: 2px solid;
+  }
+  [data-menu='open'] .menu-icon {
+    height: 2px;
+    border-bottom: 0;
+  }
+  /* Without JavaScript the button stays hidden and the links wrap. */
   .example-bar nav {
-    grid-row: 2;
-    grid-column: 1/-1;
-    display: grid;
-    grid-template-columns: repeat(4, auto);
-    justify-content: space-between;
-    gap: 0 10px;
+    order: 3;
+    flex-basis: 100%;
+    margin-inline: -10px;
   }
-  .example-bar nav:has(> span) {
-    grid-template-columns: repeat(3, max-content) minmax(0, 1fr);
+  .example-bar[data-menu='closed'] nav {
+    display: none;
   }
-  .example-bar nav > span {
-    overflow-wrap: anywhere;
-  }
-  .example-bar nav > a,
-  .example-introduction summary {
-    font-size: 13px;
-  }
-  .example-context {
-    grid-column: 1/-1;
-  }
-  .example-context summary {
+  /* The open menu lies over the demo, which keeps its size and place. */
+  .example-bar[data-menu='open'] nav {
     position: absolute;
-    top: 6px;
-    right: 72px;
+    top: 100%;
+    right: 0;
+    left: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    max-height: calc(100dvh - 56px);
+    margin: 0;
+    padding: 4px var(--frame-gutter) 16px;
+    overflow-y: auto;
+    border-bottom: 1px solid var(--product-control);
   }
-  .example-context[open] {
-    margin-bottom: 10px;
+  .example-bar[data-menu='open'] nav > a,
+  .example-bar[data-menu='open'] summary {
+    min-height: 52px;
+    padding: 0;
+    font: 600 22px var(--product-display);
   }
-  .example-task {
-    padding: 9px 0;
+  .example-bar .example-context {
+    grid-column: 1 / -1;
+    min-width: 0;
   }
-  .example-task p {
-    font-size: 13px;
-  }
-}
-@media (max-width: 359px) {
-  .example-context summary {
-    font-size: 12px;
-    right: 65px;
-  }
-  .example-bar nav > a {
-    font-size: 12px;
+  .example-context-body {
+    position: static;
+    width: auto;
+    padding: 0 0 8px;
+    border: 0;
+    background: none;
   }
 }
 
@@ -279,7 +360,7 @@ body[data-example-id$='-quick-start'] .graph {
   width: var(--starter-width);
   margin: 18px auto;
   border: 1px solid var(--product-line);
-  border-radius: 14px;
+  border-radius: 16px;
   overflow: hidden;
   box-sizing: border-box;
 }
@@ -297,7 +378,7 @@ body[data-example-id$='-quick-start'] .graph {
   margin: 8px 0;
 }
 .example-source-panel summary {
-  min-height: 32px;
+  min-height: 36px;
   align-content: center;
   color: var(--product-accent);
 }
@@ -321,24 +402,24 @@ body[data-example-id$='-first-graph'] textarea {
 .example-source-panel :is(button, select),
 body[data-example-id$='-first-graph'] button,
 body[data-example-id$='-quick-start'] button {
-  border-radius: var(--product-radius);
-  border: 1px solid var(--product-line);
+  border-radius: 22px;
+  border: 1.5px solid var(--product-control);
   background: var(--product-surface);
   color: var(--product-text);
   font: 600 14px var(--product-font);
-  padding: 8px 14px;
+  padding: 8px 18px;
   min-height: 44px;
   cursor: pointer;
 }
 body[data-example-id$='-first-graph'] button,
 body[data-example-id$='-quick-start'] button:first-child {
+  border-color: var(--product-accent);
   background: var(--product-accent);
   color: var(--product-on-accent);
 }
 body:is([data-example-id$='-first-graph'], [data-example-id$='-quick-start'])
   button:hover {
-  border-color: var(--product-accent);
-  box-shadow: 0 2px 6px #324fe532;
+  border-color: var(--product-text);
 }
 body[data-example-id$='-first-graph'] output,
 body[data-example-id$='-quick-start'] output {
@@ -411,23 +492,23 @@ body[data-example-id$='-quick-start'] output {
   max-width: 76ch;
 }
 .tour-step b {
-  font-size: 16px;
-  letter-spacing: -0.02em;
+  font: 600 21px/1.2 var(--product-display);
+  letter-spacing: -0.015em;
 }
 .tour-step .step-index {
-  display: inline-block;
-  color: var(--product-accent);
-  font: 650 13px var(--product-mono);
-  margin-right: 12px;
+  display: block;
+  margin-bottom: 2px;
+  color: var(--product-muted);
+  font-size: 14px;
 }
 .tour-step p {
   margin-top: 4px;
 }
 .tour-step nav {
   display: flex;
-  align-items: center;
   flex-wrap: wrap;
-  gap: 6px clamp(14px, 2vw, 24px);
+  align-items: center;
+  gap: 6px 22px;
 }
 .tour-step nav a {
   display: inline-flex;
@@ -435,28 +516,15 @@ body[data-example-id$='-quick-start'] output {
   min-height: 44px;
 }
 .tour-step nav a:last-child {
-  padding: 0 14px;
-  background: var(--product-accent);
+  padding-inline: 20px;
+  border-radius: 22px;
   color: var(--product-on-accent);
-  border-radius: var(--product-radius);
+  background: var(--product-accent);
+  font-weight: 650;
 }
 .tour-step nav a:last-child:hover {
-  background: var(--product-hover);
-}
-.tour-step nav a:focus-visible {
-  outline: 3px solid var(--product-focus);
-  outline-offset: 3px;
-}
-@media (max-width: 500px) {
-  .tour-step nav a {
-    font-size: 13px;
-  }
-  .tour-step nav a:last-child {
-    padding-inline: 10px;
-  }
-  .tour-step b {
-    display: block;
-  }
+  color: var(--product-page);
+  background: var(--product-text);
 }
 /* The tour already explains the task. Keep the active graph above the fold. */
 [data-guided-tour] [data-example-id='vanilla-layout-lab'] main > h1 + p,
@@ -468,58 +536,86 @@ body[data-example-id$='-quick-start'] output {
   display: none;
 }
 
+/* What comes next, on the cobalt stage of the site footer. */
 .chapter-footer {
-  display: flex;
-  align-items: stretch;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  width: min(1220px, calc(100% - 32px));
-  margin: 32px auto;
-  padding: 18px 0;
-  gap: 20px;
-  border-top: 1px solid var(--product-line);
-  background: var(--product-page);
-  font: 600 15px/1.5 var(--product-font);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 64px;
+  align-items: end;
+  box-sizing: border-box;
+  margin-top: 64px;
+  padding: 40px max(16px, 2vw, (100% - 1220px) / 2) 44px;
+  /* Some demos give the page a margin. The field still reaches both sides. */
+  box-shadow: 0 0 0 100vmax var(--stage);
+  clip-path: inset(0 -100vmax -100px);
+  color: var(--stage-text);
+  background: var(--stage);
+  font: 15px/1.5 var(--product-font);
+  text-align: left;
 }
 .chapter-footer a {
-  display: block;
-  color: var(--product-text);
+  color: var(--stage-text);
   text-decoration: none;
+}
+.chapter-footer .chapter-index {
+  grid-column: 1 / -1;
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
   min-height: 44px;
+  color: var(--stage-muted);
+}
+.chapter-footer a[rel] {
+  display: block;
+  font: 600 22px/1.15 var(--product-display);
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+.chapter-footer a[rel='next'] {
+  font-size: clamp(32px, 4.4vw, 60px);
+  letter-spacing: -0.03em;
+  line-height: 1.02;
+}
+.chapter-footer a[rel='prev'] {
+  grid-column: 2;
+  max-width: 16em;
 }
 .chapter-footer span {
   display: block;
-  color: var(--product-accent);
-  font: 600 13px/1.6 var(--product-mono);
+  margin-bottom: 6px;
+  color: var(--stage-muted);
+  font: 15px/1.4 var(--product-font);
+  letter-spacing: normal;
+}
+.chapter-footer a[rel='next'] span {
+  color: var(--spotlight);
+  font-weight: 650;
 }
 .chapter-footer a:hover {
   text-decoration: underline;
-  text-underline-offset: 4px;
+  text-decoration-color: var(--spotlight);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 5px;
 }
 .chapter-footer a:focus-visible {
-  outline: 3px solid var(--product-focus);
-  outline-offset: 3px;
-}
-.chapter-footer .chapter-index {
-  order: 1;
-  text-align: center;
-}
-.chapter-footer a[rel='next'] {
-  order: 2;
-  text-align: right;
-}
-.chapter-footer a[rel] {
-  flex: 1;
+  outline: 3px solid var(--spotlight);
+  outline-offset: 4px;
 }
 @media (max-width: 680px) {
-  .chapter-footer .chapter-index {
-    order: -1;
-    width: 100%;
-    text-align: left;
-  }
   .chapter-footer {
-    gap: 12px;
-    font-size: 14px;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+    margin-top: 40px;
+    padding-block: 20px 36px;
+  }
+  .chapter-footer .chapter-index {
+    margin-bottom: -16px;
+  }
+  .chapter-footer a[rel='prev'] {
+    grid-column: 1;
+    padding-top: 20px;
+    border-top: 1px solid var(--stage-line);
+    max-width: none;
   }
 }
 :is([data-guided-tour], [data-storybook-embed]) .chapter-footer {

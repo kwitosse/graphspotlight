@@ -373,8 +373,15 @@ async function expectPlayground(page: Page): Promise<void> {
   await expect(page.locator('.graph canvas').first()).toBeVisible()
   await expect(
     page
-      .getByRole('navigation', { name: 'Example documentation' })
-      .getByRole('link', { name: 'Playground', exact: true })
+      .getByRole('navigation', {
+        name: 'Example documentation',
+        includeHidden: true
+      })
+      .getByRole('link', {
+        name: 'Playground',
+        exact: true,
+        includeHidden: true
+      })
   ).toHaveAttribute('aria-current', 'page')
 }
 
@@ -591,6 +598,8 @@ test.describe('primary destinations on a fresh visit', () => {
           exact: true
         })
         await expect(nav).toBeInViewport()
+        if (story && width < 500)
+          await nav.getByRole('button', { name: 'Menu' }).tap()
         const links = nav.getByRole('link').filter({ hasText: /\S/ })
         await expect(links).toHaveText([
           'Home',
@@ -625,13 +634,16 @@ test.describe('primary destinations on a fresh visit', () => {
         expect(
           await root.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)
         ).toBe(true)
-        const rail = nav.locator('.site-links')
-        if (width < 500 && story) {
-          await expect(nav.locator('.site-swipe')).toBeVisible()
-          expect(
-            await rail.evaluate((el) => el.scrollWidth > el.clientWidth)
-          ).toBe(true)
-        }
+        // The links never pan sideways, on any page.
+        expect(
+          await nav.evaluate((el) =>
+            [el, ...el.querySelectorAll('*')].every(
+              (part) =>
+                getComputedStyle(part).overflowX !== 'auto' ||
+                part.scrollWidth <= part.clientWidth
+            )
+          )
+        ).toBe(true)
         const last = links.last()
         await last.focus()
         await expect(last).toBeInViewport({ ratio: 0.98 })
@@ -697,7 +709,7 @@ test('direct demo links ignore untrusted gallery return destinations', async ({
   }
 })
 
-test('Tab reveals each destination inside the narrow Storybook header', async ({
+test('the menu of the narrow Storybook header opens every destination', async ({
   page,
   browserName
 }) => {
@@ -707,6 +719,10 @@ test('Tab reveals each destination inside the narrow Storybook header', async ({
   const nav = frame.getByRole('navigation', { name: 'Primary' })
   const tab =
     browserName === 'webkit' && platform() === 'darwin' ? 'Alt+Tab' : 'Tab'
+  const menu = nav.getByRole('button', { name: 'Menu' })
+  await expect(nav.getByRole('link')).toHaveCount(0)
+  await menu.press('Enter')
+  await expect(menu).toHaveAttribute('aria-expanded', 'true')
   await nav.getByRole('link', { name: 'Home', exact: true }).focus()
   for (const name of [
     'Docs',
@@ -722,4 +738,7 @@ test('Tab reveals each destination inside the narrow Storybook header', async ({
     await expect(item).toBeInViewport({ ratio: 0.98 })
     await expect(item).toHaveCSS('outline-style', 'solid')
   }
+  await page.keyboard.press('Escape')
+  await expect(nav.getByRole('link')).toHaveCount(0)
+  await expect(menu).toBeFocused()
 })

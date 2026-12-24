@@ -162,6 +162,7 @@ for (const path of [
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth)
     ).toBeLessThanOrEqual(320)
+    await bar.getByRole('button', { name: 'Menu' }).click()
     await bar.getByRole('link', { name: 'View source' }).click()
     await expect(page.locator('[data-raw-source]')).toBeVisible()
     await expect(page.getByLabel('Appearance')).toHaveValue('dark')
