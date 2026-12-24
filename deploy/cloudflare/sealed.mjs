@@ -11,7 +11,7 @@ import { lstatSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import process from 'node:process'
 
-const zipLimit = 32 * 1024 ** 2
+const zipLimit = 48 * 1024 ** 2
 const sumsLimit = 4 * 1024 ** 2
 const digest = (b) => createHash('sha256').update(b).digest('hex')
 const output = { flag: 'wx', mode: 0o600 }

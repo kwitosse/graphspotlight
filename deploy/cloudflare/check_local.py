@@ -17,6 +17,7 @@ MISSING = (
     "/storybook/project.json", "/storybook/assets/iframe.js.map", "/storybook/.storybook/manager.ts",
     "/evidence/", "/research/", "/raw/", "/sitemap.xml", "/wrangler.json", "/receipt.json",
     "/_headers", "/_redirects", "/PUBLIC-PREVIEW-SHA256SUMS", "/missing/deep/link",
+    "/blog/missing", "/blog/demos/missing", "/docs/migrations/missing",
 )
 
 

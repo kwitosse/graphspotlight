@@ -38,6 +38,7 @@ TEXT_SUFFIXES = (".js", ".html", ".txt", ".xml", ".svg", ".css", ".json", ".csv"
 ZIP = "checked.zip"
 SUMS = "checked.SHA256SUMS.txt"
 SOCIAL_TAGS = 3320
+SAMPLE_PDF = "eaba030d58ed91907cc5d7a26afd93be7188e4a7b098d4206911fd0b3b94356b"
 
 
 NAME = r"[\w$]+"
@@ -220,7 +221,9 @@ def audit(tree, pins):
         if name in install_assets:
             data = compact.checked_install_text(name, data)
         if is_compact:
-            data = compact.mask_reviewed(relative, data)
+            data = compact.mask_reviewed(relative, data, alpha)
+        # One Storybook example shows a PDF that was printed from its own sample data.
+        require(not name.endswith(".pdf") or digest(tree[name]) == SAMPLE_PDF, f"Unreviewed PDF {name}")
         scan_markers(name, data, alpha)
         if name.endswith(TEXT_SUFFIXES):
             require(not re.search(rb"(?m)^\s*//[#@]\s*sourceMappingURL=|/\*[#@]\s*sourceMappingURL=", data),
@@ -242,7 +245,7 @@ def package(tree, folder):
 
 def verify(folder, pins, stage=None):
     archive, manifest = folder / ZIP, folder / SUMS
-    require(archive.stat().st_size <= 32 * 1024**2 and manifest.stat().st_size <= 4 * 1024**2,
+    require(archive.stat().st_size <= 48 * 1024**2 and manifest.stat().st_size <= 4 * 1024**2,
             "Oversized export")
     payload, sums = archive.read_bytes(), manifest.read_bytes()
     require(digest(payload) == pins["export_sha256"], "Unreviewed ZIP")

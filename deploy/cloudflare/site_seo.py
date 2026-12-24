@@ -24,6 +24,7 @@ LAUNCH_HEADERS = b"""/*
 /:directory/*
   X-Robots-Tag: noindex, nofollow
 """
+FOLDERS = ("/blog/", "/docs/migrations/")
 FOLDER_HEADERS = b"""
 /blog/*
   ! X-Robots-Tag
@@ -141,15 +142,6 @@ PAGES.update({
         "Move a Network Graph from vis-network | GraphSpotlight",
         "Map vis-network data sets, options and events to GraphSpotlight, with before and after code and a converter for your data.",
     ),
-})
-# Blog pages carry their own reviewed title, description and card.
-PAGES.update(dict.fromkeys(compact.BLOG))
-BLOG_CARD = re.compile(r"(?:https://graphspotlight\.(?:dev|invalid))?(/blog/social/[a-z0-9-]+-[0-9a-f]{8}\.png)")
-ALPHA_PAGES = {
-    "index.html": (
-        PAGES["index.html"][0],
-        "Install the GraphSpotlight npm alpha or try interactive TypeScript and React examples for Canvas dependency maps and network exploration.",
-    ),
     "react/npm-explorer/index.html": (
         "npm Dependency Explorer: See What a Package Installs | GraphSpotlight",
         "Type an npm package to see everything it installs, why each package is there, how much it adds, and which ones are deprecated or installed twice.",
@@ -161,6 +153,23 @@ ALPHA_PAGES = {
     compact.ROADMAP: (
         "Roadmap: What Comes Next | GraphSpotlight",
         "See what we are building for the next GraphSpotlight alpha, what comes later and which ideas you can vote for.",
+    ),
+    "docs/migrations/graphology.html": (
+        "Show a Graphology Graph in GraphSpotlight | GraphSpotlight",
+        "Render and explore a network that your app keeps in Graphology, for example behind a Sigma.js view, and hand changes back to it.",
+    ),
+    "docs/migrations/atomic-batches.html": (
+        "Import Nodes and Edges in One Atomic Step | GraphSpotlight",
+        "Add several nodes and edges to a graph in one step that either succeeds completely or changes nothing.",
+    ),
+})
+# Blog pages carry their own reviewed title, description and card.
+PAGES.update(dict.fromkeys(compact.BLOG))
+BLOG_CARD = re.compile(r"(?:https://graphspotlight\.(?:dev|invalid))?(/blog/social/[a-z0-9-]+-[0-9a-f]{8}\.png)")
+ALPHA_PAGES = {
+    "index.html": (
+        PAGES["index.html"][0],
+        "Install the GraphSpotlight npm alpha or try interactive TypeScript and React examples for Canvas dependency maps and network exploration.",
     ),
     compact.GETTING_STARTED: (
         PAGES[compact.GETTING_STARTED][0],
@@ -218,7 +227,7 @@ def launch_controls():
     aliases = redirects()
     # One rule covers each folder in which every page is approved: Cloudflare reads at most 100 header rules.
     exceptions = sorted(route for route in (set(urls) | aliases.keys()) - {"/"}
-                        if not route.startswith(("/blog/", "/docs/migrations/")))
+                        if not route.startswith(FOLDERS))
     return {
         "_headers": LAUNCH_HEADERS + "".join(
             f"\n{url}\n  ! X-Robots-Tag\n" for url in exceptions
@@ -322,6 +331,10 @@ def launch_pages(files):
              and not name.startswith("blog/demos/")}
     if posts != compact.BLOG.keys():
         raise ValueError(f"Unreviewed blog pages: {sorted(posts ^ compact.BLOG.keys())}")
+    # One header rule opens this folder, so every page in it needs its own approval.
+    guides = {name for name in files if name.startswith("docs/migrations/") and name.endswith(".html")}
+    if guides - PAGES.keys():
+        raise ValueError(f"Unreviewed migration pages: {sorted(guides - PAGES.keys())}")
     # Fail if an alias would hide a distinct reviewed asset.
     if redirects().keys() & {url_path(name) for name in files}:
         raise ValueError("Search redirect shadows a reviewed route")
@@ -359,6 +372,7 @@ def robots_header(route, mode, status):
         return None
     if mode == "launch" and status == 200 and route.partition("?")[0] in {url_path(name) for name in PAGES}:
         return None
-    if mode == "launch" and status == 200 and route.startswith("/blog/") and not route.startswith("/blog/demos/"):
+    # A folder rule also reaches missing pages. The error page itself keeps its noindex tag.
+    if mode == "launch" and route.startswith(FOLDERS) and not route.startswith("/blog/demos/"):
         return None
     return "noindex, nofollow"

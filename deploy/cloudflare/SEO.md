@@ -62,7 +62,8 @@ In launch mode the `PAGES` table in [site_seo.py](site_seo.py) defines both
 the exact sitemap entries and the only HTML paths exempt from the default
 noindex policy. The table includes Home, Gallery, the docs hub and selected
 guides, the Getting Started hub and two starters, the comparison hub and five
-comparisons, project status, and two API hubs. All listed URLs resolve
+comparisons, the migration guides, the blog, the playground, the npm explorer,
+the roadmap, project status, and two API hubs. All listed URLs resolve
 directly without queries or fragments. Storybook, embeds, standalone demos,
 individual generated API symbols, other docs and errors keep noindex. The
 robots file leaves the public artifact crawlable so crawlers can read those
@@ -84,7 +85,11 @@ outside the export. Both modes keep private, no-store caching on content.
   [Google noindex guidance](https://developers.google.com/search/docs/crawling-indexing/block-indexing).
 - Cloudflare serves its automatic aliases as 307s and applies explicit
   redirects before custom headers. Launch exceptions match exact paths for the
-  approved pages and their redirects. The home URL is exempt from the
+  approved pages and their redirects. The blog and the migration guides use one
+  rule for each folder, because Cloudflare reads at most 100 header rules. The
+  launch stops when such a folder holds a page without approval. Blog demos keep
+  noindex. A missing page in one of these folders returns 404 without the header;
+  the error page keeps its noindex tag. The home URL is exempt from the
   non-root noindex rules.
   [Cloudflare HTML handling](https://developers.cloudflare.com/workers/static-assets/routing/advanced/html-handling/),
   [Cloudflare redirects](https://developers.cloudflare.com/workers/static-assets/redirects/),
@@ -117,7 +122,10 @@ outside the export. Both modes keep private, no-store caching on content.
    sitemap again. If pages already entered a search index, de-indexing has its
    own approval and recrawl timeline.
 
-## Readiness verification
+## First readiness verification
+
+These numbers belong to the first launch export. The release PR records the
+current ones.
 
 The checked-export unit suite ran 28 tests with
 `python -B -m unittest discover -s deploy/cloudflare -q`. For the HTTP check,
