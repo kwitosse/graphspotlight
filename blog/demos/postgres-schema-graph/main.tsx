@@ -16,7 +16,7 @@ function Demo() {
     (changed) => watchColorMode(root, changed),
     () => colorMode(root)
   )
-  return <SchemaMap dark={mode === 'dark'} />
+  return <SchemaMap dark={mode === 'dark'} start="sales.salesorderheader" />
 }
 
 createRoot(document.querySelector('#root')!).render(<Demo />)

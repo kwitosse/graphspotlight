@@ -341,9 +341,11 @@ A hierarchical layout from left to right follows the arrows. Tables that referen
 The component goes below, in the same file:
 
 ```tsx [src/SchemaMap.tsx]
-export function SchemaMap({ dark }: { dark: boolean }) {
+type SchemaMapProps = { dark: boolean; start?: string }
+
+export function SchemaMap({ dark, start }: SchemaMapProps) {
   const view = useRef<GraphRef<Table, ForeignKey>>(null)
-  const [selected, setSelected] = useState<string>()
+  const [selected, setSelected] = useState(start)
   const [message, setMessage] = useState('')
   const styleRules = useMemo(() => stylesFor(selected), [selected])
 
@@ -403,7 +405,7 @@ export function SchemaMap({ dark }: { dark: boolean }) {
 }
 ```
 
-The search tries an exact name first and then any ID that contains the text. If two schemas have a table of the same name, type the full ID or pick it from the suggestions. `tooltip` shows the name of a table under the pointer, and the columns of a key.
+The search tries an exact name first and then any ID that contains the text. If two schemas have a table of the same name, type the full ID or pick it from the suggestions. The optional `start` selects a table when the page opens, as in the demo above. `tooltip` shows the name of a table under the pointer, and the columns of a key.
 
 ## 6. Show columns and keys
 

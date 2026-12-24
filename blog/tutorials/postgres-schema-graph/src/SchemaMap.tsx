@@ -64,9 +64,11 @@ function stylesFor(selected?: string): GraphStyleRules<Table, ForeignKey> {
   }
 }
 
-export function SchemaMap({ dark }: { dark: boolean }) {
+type SchemaMapProps = { dark: boolean; start?: string }
+
+export function SchemaMap({ dark, start }: SchemaMapProps) {
   const view = useRef<GraphRef<Table, ForeignKey>>(null)
-  const [selected, setSelected] = useState<string>()
+  const [selected, setSelected] = useState(start)
   const [message, setMessage] = useState('')
   const styleRules = useMemo(() => stylesFor(selected), [selected])
 
