@@ -46,11 +46,16 @@
   const readOwnCollapse = () => ownCollapse
   /** The next layout keeps the node in place whose branch was pressed. */
   let collapse: GraphCollapseChange | undefined
+  function report(error: unknown) {
+    if (props.onerror) props.onerror(error)
+    else console.error(error)
+  }
+
   const structure = createGraphStructure({
     onChange: () => (ownCollapse += 1),
     onCollapsedGroupsChange: (ids) => props.oncollapsedGroupsChange?.(ids),
     onCollapsedNodesChange: (ids) => props.oncollapsedNodesChange?.(ids),
-    onError: (error) => props.onerror?.(error)
+    onError: (error) => report(error)
   })
 
   setGraphEngine({
@@ -73,7 +78,7 @@
     const previous = applied
     applied = presentation()
     const result = updateGraphPresentation(mounted, previous, applied)
-    for (const error of result.errors) props.onerror?.(error)
+    for (const error of result.errors) report(error)
     return result.needsLayout
   }
 
@@ -94,7 +99,7 @@
       applied = presentation()
       mounted = createGraphEngine({ graph, renderer, ...applied })
     } catch (error) {
-      props.onerror?.(error)
+      report(error)
       return
     }
     appliedGraph = graph
@@ -134,7 +139,7 @@
       graphHosts.set(mounted, {
         layers,
         onViewportChange: (viewport) => props.onviewportChange?.(viewport),
-        onError: (error) => props.onerror?.(error)
+        onError: (error) => report(error)
       })
       unmountStructure = structure.mount(mounted, layers)
       input = detach
@@ -142,7 +147,7 @@
       props.onready?.(mounted)
     } catch (error) {
       dispose()
-      props.onerror?.(error)
+      report(error)
     }
     return dispose
   })
@@ -232,7 +237,7 @@
               if (viewport) props.onviewportChange?.(viewport)
             })
             .catch((error: unknown) => {
-              if (active) props.onerror?.(error)
+              if (active) report(error)
             })
         } else if (
           !onlyPresentationChanged &&
@@ -242,7 +247,7 @@
           frameInitialGraph(mounted, { fitToView: props.fitToViewOnLayout ?? true })
         }
       } catch (error) {
-        props.onerror?.(error)
+        report(error)
       }
       return () => {
         active = false

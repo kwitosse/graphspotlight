@@ -205,4 +205,18 @@ describe.each([
     expect(engine.getViewport().center.x).toBe(1000)
     expect(engine.getViewport().zoom).toBe(3)
   })
+  it('logs an invalid graph unless the app listens for errors', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const invalid = { nodes: [{ id: 'a' }, { id: 'a' }] }
+    const silent = await mountGraph({ graph: placed(['a']) })
+    await silent.update({ graph: invalid })
+    expect(log).toHaveBeenCalledOnce()
+    expect(String(log.mock.calls[0]![0])).toContain('duplicates existing node')
+
+    const onerror = vi.fn()
+    const handled = await mountGraph({ graph: placed(['a']) }, onerror)
+    await handled.update({ graph: invalid })
+    expect(onerror).toHaveBeenCalledOnce()
+    expect(log).toHaveBeenCalledOnce()
+  })
 })

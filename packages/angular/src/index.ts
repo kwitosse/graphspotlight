@@ -175,6 +175,8 @@ export class GraphComponent {
   private readonly input = signal<GraphDomInputHandle | null>(null)
   /** @internal For `injectGraphEngine`. */
   readonly mountedEngine = this.engine.asReadonly()
+  /** An output does not tell whether anyone listens. */
+  private errorListeners = 0
   private appliedGraph: RawGraph | undefined
   private applied: GraphPresentation = {}
   private readonly layoutRequest = signal(0)
@@ -191,10 +193,22 @@ export class GraphComponent {
     onChange: () => this.ownCollapse.update((count) => count + 1),
     onCollapsedGroupsChange: (ids) => this.collapsedGroupIdsChange.emit(ids),
     onCollapsedNodesChange: (ids) => this.collapsedNodeIdsChange.emit(ids),
-    onError: (error) => this.error.emit(error)
+    onError: (error) => this.report(error)
   })
 
   constructor() {
+    const { error } = this
+    const { subscribe } = error
+    error.subscribe = (listener) => {
+      this.errorListeners++
+      const subscription = subscribe.call(error, listener)
+      return {
+        unsubscribe: () => {
+          this.errorListeners--
+          subscription.unsubscribe()
+        }
+      }
+    }
     const lifetime = inject(DestroyRef)
     afterNextRender(() => {
       const surface = this.surface().nativeElement
@@ -205,7 +219,7 @@ export class GraphComponent {
         this.applied = this.presentation()
         engine = createGraphEngine({ graph, renderer, ...this.applied })
       } catch (error) {
-        this.error.emit(error)
+        this.report(error)
         return
       }
       this.appliedGraph = graph
@@ -244,7 +258,7 @@ export class GraphComponent {
         graphHosts.set(engine, {
           layers,
           onViewportChange: (viewport) => this.viewportChange.emit(viewport),
-          onError: (error) => this.error.emit(error)
+          onError: (error) => this.report(error)
         })
         unmountStructure = this.structure.mount(engine, layers)
         lifetime.onDestroy(dispose)
@@ -253,7 +267,7 @@ export class GraphComponent {
         this.ready.emit(engine)
       } catch (error) {
         dispose()
-        this.error.emit(error)
+        this.report(error)
       }
     })
 
@@ -348,7 +362,7 @@ export class GraphComponent {
                 if (viewport) this.viewportChange.emit(viewport)
               })
               .catch((error: unknown) => {
-                if (active) this.error.emit(error)
+                if (active) this.report(error)
               })
           } else if (
             !onlyPresentationChanged &&
@@ -358,7 +372,7 @@ export class GraphComponent {
             frameInitialGraph(engine, { fitToView: fit ?? true })
           }
         } catch (error) {
-          this.error.emit(error)
+          this.report(error)
         }
       })
     })
@@ -376,6 +390,11 @@ export class GraphComponent {
           this.layoutRequest.update((count) => count + 1)
       })
     })
+  }
+
+  private report(error: unknown): void {
+    if (this.errorListeners > 0) this.error.emit(error)
+    else console.error(error)
   }
 
   private presentation(): GraphPresentation {
@@ -405,7 +424,7 @@ export class GraphComponent {
       previous,
       this.applied
     )
-    for (const error of errors) this.error.emit(error)
+    for (const error of errors) this.report(error)
     return needsLayout
   }
 
