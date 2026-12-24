@@ -1281,6 +1281,23 @@ describe('scoped MapLibre facade', () => {
     expect(f.geo.getState().status).toBe('ready')
     f.close()
   })
+  it('covers a map container with a fractional size', () => {
+    const f = fixture({ mount: false })
+    // The browser rounds clientWidth, and MapLibre sizes its canvas to it.
+    const { left, top, width, height } = f.host
+    f.map.canvas.getBoundingClientRect = () => ({ left, top, width, height })
+    f.host.getBoundingClientRect = () => ({
+      left,
+      top,
+      width: width + 0.4,
+      height: height - 0.3
+    })
+    f.engine.mount(f.host as unknown as HTMLElement)
+    f.timer.flush()
+    f.map.emit('render')
+    expect(f.geo.getState()).toMatchObject({ status: 'ready', reason: 'ready' })
+    f.close()
+  })
   it('draws on a style that declares no projection', () => {
     const f = fixture({ loaded: false })
     f.map.getProjection = () => undefined as never

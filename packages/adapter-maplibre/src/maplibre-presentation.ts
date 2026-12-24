@@ -61,8 +61,9 @@ export function surface(map: MapLibreHost, root: HTMLElement): GeoSurface {
     Math.abs(box.height - height) > 0.01 ||
     Math.abs(box.left - overlay.left) > 0.01 ||
     Math.abs(box.top - overlay.top) > 0.01 ||
-    Math.abs(overlay.width - width) > 0.01 ||
-    Math.abs(overlay.height - height) > 0.01 ||
+    // MapLibre sizes its canvas to the rounded size of a fractional container.
+    Math.abs(overlay.width - width) >= 1 ||
+    Math.abs(overlay.height - height) >= 1 ||
     root.clientWidth !== width ||
     root.clientHeight !== height
   )
