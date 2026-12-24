@@ -143,7 +143,9 @@ engine.applyLayoutResult(result, {
 ```
 
 Hierarchical directions are `TB`, `BT`, `LR`, and `RL`. Cycles are accepted, but
-their edges cannot all follow the requested rank direction.
+their edges cannot all follow the requested rank direction. The layout returns
+no edge routes, so a long edge can pass behind the nodes between its ends. See
+[route around measured obstacles](#route-around-measured-obstacles).
 
 ## Add a no-overlap pass
 

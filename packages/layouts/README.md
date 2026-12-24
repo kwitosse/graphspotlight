@@ -241,7 +241,9 @@ Run `pnpm component-packing:diagnostic -- --nodes 2000` for a deterministic fixt
 
 The hierarchical layout uses Dagre behind a Graphora-owned adapter for directed
 dependency graphs and DAGs. It returns node positions only; edge routing,
-labels, ports, groups, and incremental layout remain separate concerns. The
+labels, ports, groups, and incremental layout remain separate concerns. To keep
+long edges from running behind nodes, add `createObstacleRouter()` as the
+`routing` stage of `createLayoutPipeline`. The
 adapter also produces deterministic, finite positions for cyclic graphs,
 disconnected components, self-loops, and parallel edges, but cyclic edges
 cannot all follow the chosen rank direction.
