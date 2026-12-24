@@ -1,3 +1,8 @@
+---
+title: Edge Bundling for Dense Graphs
+description: Route long connections through shared corridors to reduce clutter while every edge stays selectable. Covers options and limits.
+---
+
 # Edge bundling
 
 Edge bundling routes long connections through shared corridors to reduce clutter while each edge stays inspectable. It is optional and does not merge edges or change source data or the filtered/grouped view.

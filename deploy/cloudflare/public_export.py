@@ -185,7 +185,7 @@ def scan_markers(name, data, alpha=False):
 def audit(tree, pins):
     inventory = {name: data for name, data in tree.items()
                  if re.search("license|notice|legal|third-party-modules", name, re.I)}
-    require(len(inventory) == 223 and digest(checksums(inventory)) == pins["license_inventory_sha256"],
+    require(len(inventory) == 222 and digest(checksums(inventory)) == pins["license_inventory_sha256"],
             "Missing or modified license, notice or module list")
     entries = 0
     for name, data in inventory.items():
@@ -201,10 +201,8 @@ def audit(tree, pins):
         require(entries == 226, "Unexpected compact module count")
     else:
         require(entries == 165, "Unexpected module count")
-    fonts = json.loads(tree["public/docs/third-party-fonts.json"])
-    allowed = {"public/docs/" + f["fileName"]: f["sha256"] for f in fonts["assets"]}
-    require(fonts["license"] == "OFL-1.1" and len(allowed) == 14 and
-            {n: digest(d) for n, d in tree.items() if n.endswith(".woff2")} == allowed, "Unexpected fonts")
+    # The site uses the reader's system fonts, so any font file is unreviewed.
+    require(not any(name.endswith((".woff2", ".woff", ".ttf", ".otf")) for name in tree), "Unexpected fonts")
     for name, sha in json.loads((HERE / "synthetic-demo-assets.json").read_bytes()).items():
         require(digest(tree["public/" + name]) == sha, f"Unreviewed sample {name}")
     is_compact = pins.get("profile") == compact.PROFILE

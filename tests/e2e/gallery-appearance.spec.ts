@@ -307,7 +307,7 @@ test('native modes retain readable responsive navigation and keyboard focus', as
       ).toBe(true)
       await expect(
         page.getByRole('heading', {
-          name: 'Turn connected data into a map you can explore.'
+          name: 'Turn connected data into a graph you can explore.'
         })
       ).toBeVisible()
       await expect(

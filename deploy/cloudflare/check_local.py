@@ -7,7 +7,7 @@ from pathlib import Path
 from urllib.parse import quote, urlsplit, urljoin
 
 from prepare import digest, require, url_path
-from site_seo import PAGES, redirects, robots_header
+from site_seo import PAGES, cache_header, redirects, robots_header
 
 MISSING = (
     "/media/other.mp4", "/media/push.mp3", "/media/source.zip",
@@ -37,9 +37,9 @@ def check(manifest):
         response = client.getresponse()
         body = response.read()
         require(response.status == status, f"{route} returned {response.status}, expected {status}")
-        require(response.getheader("X-Robots-Tag") == robots_header(route, mode, status),
+        require(response.getheader("X-Robots-Tag") == robots_header(route, mode),
                 f"Unexpected indexing header at {route}")
-        require(response.getheader("Cache-Control") == "private, no-store", f"{route} lost Cache-Control")
+        require(response.getheader("Cache-Control") == cache_header(route, mode), f"{route} lost Cache-Control")
         if asset:
             require(digest(body) == files[asset], f"Wrong content at {route}")
             if asset == launch_preview.ASSET:

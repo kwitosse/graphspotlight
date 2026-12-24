@@ -1,3 +1,7 @@
+---
+search: false
+---
+
 # GraphSpotlight React offline preview v1
 
 This guide travels with the React starter source archive and six preview tarballs from one SDK commit. Check the full source commit in `revision.txt` (or the `revision` field in an alpha candidate's `candidate.json`). From the artifact directory, run `shasum -a 256 -c SHA256SUMS` or `sha256sum -c SHA256SUMS` against the supplied manifest. Keep one matching tarball for each of `core`, `engine`, `interactions`, `layouts`, `renderer` and `react`. Keep the lockfile with that set.

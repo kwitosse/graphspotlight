@@ -2,13 +2,25 @@
 import http.client
 import compact
 import launch_preview
+import re
 import sys
 import time
 from pathlib import Path
 
 from check_local import MISSING
 from prepare import require, url_path
-from site_seo import PAGES, redirects, robots_header
+from site_seo import PAGES, cache_header, redirects, robots_header
+
+
+# Cloudflare Web Analytics is on for this zone: the edge adds this one tag before </body>.
+BEACON = re.compile(rb'<script type="module" src="https://static\.cloudflareinsights\.com/beacon\.min\.js/'
+                    rb'[0-9a-z]+"(?: (?:integrity|data-cf-beacon|crossorigin)(?:="[^"<>]*"|=\'[^\'<>]*\')?)*'
+                    rb'></script>\n?(?=</body>)')
+
+
+def without_beacon(name, body):
+    """Remove at most one analytics tag from a page. Every other byte must still match the release."""
+    return BEACON.sub(b"", body, count=1) if name.endswith(".html") else body
 
 
 def difference(name, expected, body, ray):
@@ -24,10 +36,12 @@ def smoke(site):
     targets = ["revision.txt", "robots.txt", "index.html", "docs/index.html", "docs/api/reference/index.html",
                "gallery/index.html", "storybook/index.html", "storybook/iframe.html", "storybook/index.json",
                "geo-maplibre/react/index.html", "geo-maplibre/vanilla/index.html", worker.relative_to(site).as_posix()]
+    # One file with a content hash in its name, which browsers may keep for a day.
+    targets.extend(path.relative_to(site).as_posix() for path in sorted((site / "docs/assets").glob("*.css"))[:1])
     mode = "launch" if (site / "sitemap.xml").is_file() else "preview"
     negatives = [route for route in MISSING if mode == "preview" or route != "/sitemap.xml"]
     if mode == "launch":
-        targets = sorted(set(targets) | PAGES.keys() | {"sitemap.xml", "social/gallery.png",
+        targets = sorted(set(targets) | PAGES | {"sitemap.xml", "social/gallery.png",
                                                         "social/dependency-explorer.png"})
     if (site / launch_preview.ASSET).is_file():
         targets.append(launch_preview.ASSET)
@@ -43,10 +57,11 @@ def smoke(site):
         response = connection.getresponse()
         body = response.read()
         require(response.status == status, f"Wrong status for {name}")
-        require(response.getheader("X-Robots-Tag") == robots_header(route, mode, status) and
-                response.getheader("Cache-Control") == "private, no-store", f"Unexpected headers for {name}")
+        require(response.getheader("X-Robots-Tag") == robots_header(route, mode) and
+                response.getheader("Cache-Control") == cache_header(route, mode), f"Unexpected headers for {name}")
         if not missing:
             expected = (site / name).read_bytes()
+            body = without_beacon(name, body)
             require(body == expected, difference(name, expected, body, response.getheader("CF-Ray")))
         if name == launch_preview.ASSET:
             require(response.getheader("Content-Type", "").split(";")[0] == launch_preview.MIME,
@@ -66,7 +81,7 @@ def smoke(site):
             require(response.status == 301 and response.getheader("Location") == target + query,
                     f"Unexpected canonical redirect for {alias}")
             require(response.getheader("X-Robots-Tag") is None and
-                    response.getheader("Cache-Control") == "private, no-store",
+                    response.getheader("Cache-Control") == cache_header(alias, mode),
                     f"Unexpected headers for alias {alias}")
     connection.close()
 

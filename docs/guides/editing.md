@@ -1,3 +1,8 @@
+---
+title: 'Edit a Graph: Connect Nodes With Undo'
+description: Let people reconnect, create and delete edges between ports, with optional undo, clipboard, snapping and alignment.
+---
+
 # Edit edges and ports
 
 Let people reconnect, create and delete edges between ports, with optional undo,

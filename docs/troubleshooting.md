@@ -1,3 +1,8 @@
+---
+title: 'Troubleshooting: Blank or Overlapping Graphs'
+description: 'Fix common problems with a graph: a blank canvas, overlapping nodes, missing packages, rejected layouts and input that does not respond.'
+---
+
 # Troubleshooting
 
 Fix common problems: unresolved packages, a blank Canvas, rejected layouts and
@@ -170,10 +175,10 @@ or physical-touch certification. See
 
 ## Get help or report a problem
 
-Developers with repository access can use the **Issues** tab and the bug-report
-or documentation-feedback template. Include the revision, browser, smallest
-reproduction, and relevant console output. See [contributing](./contributing.html).
-A public support route will be documented when the repository opens.
+Open a [GitHub issue](https://github.com/kwitosse/graphspotlight/issues) with the
+bug report or documentation template. Include the package version, the browser,
+the smallest example that shows the problem and any console output. See
+[contributing](./contributing.html).
 
 Do not post suspected vulnerabilities or credentials in a public issue. The
 current security policy directs reporters to the private maintainer channel

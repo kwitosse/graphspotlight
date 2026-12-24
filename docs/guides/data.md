@@ -1,3 +1,8 @@
+---
+title: Load Graph Data From JSON or Records
+description: Turn records, trees or adjacency lists into nodes and edges, load and validate saved JSON, and update a graph that is already on screen.
+---
+
 # Load your own data
 
 Turn your records into nodes and edges, load saved JSON and update a running

@@ -1,3 +1,8 @@
+---
+title: Import and Export GraphML in TypeScript
+description: Read and write a flat GraphML graph with typed data in TypeScript. Covers coordinates, card sizes, groups, ports and what is rejected.
+---
+
 # Exchange a GraphML service graph
 
 The optional `@graphspotlight/adapter-graphml` package reads and writes one flat

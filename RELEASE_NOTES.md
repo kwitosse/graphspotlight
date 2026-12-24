@@ -1,13 +1,61 @@
 # GraphSpotlight release notes
 
-The current npm alpha is `0.1.0-alpha.2`. All 23 SDK packages share this
+The current npm alpha is `0.1.0-alpha.3`. All 23 SDK packages share this
 version. Source-checkout manifests use `0.0.0` for
 workspace builds. See [project status](docs/project-status.md) and
 [release policy](docs/releases.md).
 
-## 0.1.0-alpha.3 (in preparation)
+## 0.1.0-alpha.4 (not published yet)
 
-Not on npm yet.
+This release prepares the beta: it fixes about 80 bugs and changes little that
+existing apps rely on.
+
+**Changed behavior**
+
+- A stopped layout rejects with an error named `AbortError` and a `reason`, for
+  example `superseded`. `isLayoutAbortError` recognizes it. The message texts stay.
+- An added bend needs a drag. A plain click on the middle of a selected edge no
+  longer changes it.
+- With `touchOwnership: 'page'`, a tap selects. Scrolling stays with the page.
+- In Vue, Control-click on a Mac opens the context menu and no longer selects.
+- GraphML, GEXF and CSV files that were rejected can now import. The import report
+  lists what was skipped or generated.
+
+**New**
+
+- **Svelte and Angular:** `selection`, `theme`, `highlight`, `viewport`,
+  `graphUpdatePolicy`, `rendererFactory`, `layout`, and events for clicks, hover,
+  drags and context menus.
+- **Vue:** a `context-menu` event with its target, and `groupId` when a closed
+  group is clicked.
+- **Files from other tools:** GraphML and GEXF import accept edges without IDs,
+  IDs with spaces and foreign extensions, as NetworkX, igraph, yEd and Gephi write
+  them. yEd groups and dynamic GEXF are still rejected.
+- **WebGL:** `invalidateLabels()` measures the labels again after a font loads.
+- **Own layouts:** results may omit `key` and `bounds`.
+- **Unusable colors:** the console names a color that the browser cannot draw.
+- **CommonJS:** `require()` works in Node.js versions that can load ES modules,
+  except for the Angular and Svelte packages.
+
+**Fixed**
+
+- The three known limitations of alpha.3: a second `GraphMinimap`, a typed `view`
+  for `GraphControls`, and group options in Vue.
+- Graphs that start in a hidden tab, dialog or host without a height are arranged
+  and brought into view once they have a size.
+- Invalid data in the first `graph` can be repaired with valid data in every
+  framework. In React this needs `onError`.
+- The graph no longer goes blank while its container is resized.
+- Clicks and drags hit the right item when the page scales the graph with CSS.
+- MapLibre: the graph stays visible while tiles load, with styles that declare no
+  projection and in containers with a fractional size.
+- SVG and PNG export: `oklch()` and similar colors, very large screens and mixed
+  writing directions.
+
+## 0.1.0-alpha.3
+
+Published on December 24, 2026. All 23 packages carry an npm provenance
+attestation.
 
 **Breaking and changed defaults**
 
@@ -40,11 +88,17 @@ Not on npm yet.
 - The keyboard focus stays visible on selected nodes and edges.
 - The first layout of a large graph no longer blocks the page.
 
+**Known limitations**, to be fixed in the next alpha:
+
+- A second `GraphMinimap` in the same React graph removes the whole graph.
+- In React, `GraphControls` rejects a typed `view` in TypeScript.
+- In Vue, the options for group boxes and collapse buttons do not react to changes
+  after mounting.
+
 ## 0.1.0-alpha.2
 
 Published on December 23, 2026. All 23 packages carry an npm provenance
-attestation. Installing without a tag gives this version. The `alpha` tag stays on
-`0.1.0-alpha.1`.
+attestation. The `alpha` tag stays on `0.1.0-alpha.1`.
 
 **Breaking and changed defaults**
 

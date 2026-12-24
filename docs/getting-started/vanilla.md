@@ -1,3 +1,8 @@
+---
+title: 'TypeScript Network Graph on Canvas: Quickstart'
+description: Mount an interactive node-link graph on Canvas without a UI framework. Four files to copy, node selection, and a StackBlitz starter.
+---
+
 # Your first TypeScript graph
 
 Draw a small service map on a Canvas, select a service and replace the data with
@@ -66,7 +71,7 @@ the selection and camera while data changes. Click the line from Gateway to
 Orders, then select **Add Payments**.
 
 <div class="tutorial-preview quick-start">
-  <iframe src="/vanilla/quick-start/embed.html" title="Vanilla starter: service dependencies"></iframe>
+  <iframe loading="lazy" src="/vanilla/quick-start/embed.html" title="Vanilla starter: service dependencies"></iframe>
 </div>
 
 [Open the standalone preview](../../vanilla/quick-start/index.html)

@@ -1,3 +1,8 @@
+---
+title: Export a Graph as SVG
+description: Export the current graph as a standalone SVG file when you need vector output for print or design tools.
+---
+
 # Standalone SVG export
 
 Export the current graph as a standalone SVG file. Use it when you need vector

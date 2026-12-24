@@ -1,3 +1,8 @@
+---
+title: Update Graph Data Without Losing the View
+description: Apply new data by matching stable IDs and keep positions, camera and selection. Also covers loading neighbors with limits.
+---
+
 # Reconcile data by ID
 
 `reconcileGraph` applies new data while keeping positions, camera and selection by matching stable IDs. Use it instead of `loadGraph` when you do not want to replace the complete source graph.

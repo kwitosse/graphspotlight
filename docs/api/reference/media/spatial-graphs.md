@@ -1,3 +1,8 @@
+---
+title: 3D Network Graphs in TypeScript
+description: Show a graph in three dimensions when depth has a meaning, such as height or layers. Experimental package with its own camera.
+---
+
 # Spatial graphs (3D)
 
 The experimental, opt-in `@graphspotlight/spatial` package shows a graph in three dimensions when

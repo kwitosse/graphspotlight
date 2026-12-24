@@ -1,3 +1,8 @@
+---
+title: Export a Graph as PNG, SVG or PDF in Node.js
+description: Render PNG, SVG and PDF files from graph JSON in Node.js with an optional package that runs Chromium. No visible browser needed.
+---
+
 # Export PNG, SVG and PDF from Node
 
 Render PNG, SVG and PDF files from GraphSpotlight JSON in Node with the optional

@@ -1,3 +1,8 @@
+---
+title: Infrastructure Map With MapLibre and a Graph
+description: Show a network on a MapLibre map and as a topology view from the same data, including services without a location.
+---
+
 # Explore geographic infrastructure
 
 Explore a fictional infrastructure network on a map, including services without

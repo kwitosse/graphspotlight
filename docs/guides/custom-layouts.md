@@ -1,3 +1,8 @@
+---
+title: Write a Custom Graph Layout
+description: Write your own layout as a plain TypeScript object that reads a snapshot and returns positions, synchronously or in a worker.
+---
+
 # Author a custom layout
 
 A custom layout is an ordinary TypeScript object implementing `GraphLayout`.

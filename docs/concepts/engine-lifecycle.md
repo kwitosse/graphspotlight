@@ -1,3 +1,8 @@
+---
+title: Graph Engine Lifecycle
+description: How the engine connects graph data, renderer and layouts, and how mount, render, resize and teardown work.
+---
+
 # Engine lifecycle
 
 The engine connects a `GraphStore` to a renderer and layouts and manages mount, render, resize and teardown. Use it directly, or through the framework bindings, whenever a graph has to be shown or driven.

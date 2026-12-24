@@ -1,3 +1,8 @@
+---
+title: Filter a Network Graph by Time
+description: Show only the nodes and edges that exist at a chosen time or range and explore how a network changed.
+---
+
 # Filter a graph by time
 
 Show only the items that exist at a chosen time or time range. Use this to

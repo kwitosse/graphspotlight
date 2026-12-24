@@ -1,3 +1,8 @@
+---
+title: Compare Two Versions of a Graph
+description: See which nodes and edges were added, removed or changed between two graph snapshots, with position changes listed separately.
+---
+
 # Compare source revisions
 
 Compare two snapshots to see added, removed and changed items. Position changes

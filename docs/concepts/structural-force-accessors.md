@@ -1,3 +1,8 @@
+---
+title: Force Layout Weighted by Node and Edge Data
+description: Tune force layout spacing and pull by node degree, community or edge data when one setting for all is not enough.
+---
+
 # Weighted force layouts
 
 Tune force layout spacing and pull by node degree, community or edge data. Use it

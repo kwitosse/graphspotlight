@@ -1,3 +1,8 @@
+---
+title: When to Run a Layout on New Data
+description: 'Decide whether and how a layout runs when new nodes arrive: manually, automatically or only for the new part.'
+---
+
 # Layout updates on new data
 
 The layout update controller decides whether and how a layout runs when new nodes arrive. It is optional and defaults to `manual`, so installing it does not run a layout.

@@ -1,3 +1,8 @@
+---
+title: Animated Edges to Show Direction
+description: Animate dots along active edges to show direction and activity without changing data, layout or selection.
+---
+
 # Directed activity flow
 
 Activity flow animates dots along the directed edges you mark as active, to show direction and activity. It changes presentation only, not source data, layout, highlights or selection.

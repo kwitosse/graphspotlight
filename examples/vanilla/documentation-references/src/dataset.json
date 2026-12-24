@@ -1,7 +1,7 @@
 {
   "provenance": {
     "repository": "https://github.com/kwitosse/graphspotlight",
-    "revision": "sha256:5a690fe385a457f0ab4bbce7fe3f315ed880602e89d6329170c662dfa73c2978",
+    "revision": "sha256:8395586063a21b8a0ada4b544f9ce8954befeaf3b998d2c7b4d847ab3e559bd5",
     "visibility": "Public source repository.",
     "license": "MIT",
     "licensePath": "graph-library/LICENSE",
@@ -32,8 +32,8 @@
       "id": "graph-library/docs/concepts/accessibility-and-input.md",
       "title": "Accessibility and input",
       "category": "concepts",
-      "bytes": 13942,
-      "sha256": "26b42f4ae295c7e92c279a2635b3a9ea404a4d354f802fca7eac6402330c4a9d",
+      "bytes": 14127,
+      "sha256": "c3c4212e1fdb9de96c5bdf7be827cd399daaff449f4368f58faf5cc855924e25",
       "exclusions": {
         "external": 1,
         "unsupported": 0,
@@ -44,8 +44,8 @@
       "id": "graph-library/docs/concepts/composable-views.md",
       "title": "Filtered views",
       "category": "concepts",
-      "bytes": 3386,
-      "sha256": "5ec8efa792ac7691e6f6c7f57f26622e35e81d0fc46959ed7c941fb9f3416288",
+      "bytes": 3566,
+      "sha256": "29087a17dd0ff6cf866dc3e981649f6bb47c947bfb26c8085fce815bb0864a11",
       "exclusions": {
         "external": 0,
         "unsupported": 0,
@@ -56,8 +56,8 @@
       "id": "graph-library/docs/concepts/graph-data.md",
       "title": "Graph data",
       "category": "concepts",
-      "bytes": 6616,
-      "sha256": "60b304f8328b426f9fae34466b4121b3f0bcfa9b73db4c89ed94420891e341af",
+      "bytes": 6796,
+      "sha256": "9351221235202ee5ed5f6f34705f81ee20f250af62500175b03e77d41d2c11fa",
       "exclusions": {
         "external": 0,
         "unsupported": 0,
@@ -68,8 +68,8 @@
       "id": "graph-library/docs/concepts/graph-investigations.md",
       "title": "Graph investigations",
       "category": "concepts",
-      "bytes": 13235,
-      "sha256": "02ccf4c86a84ca1c3c9c47b3a4f08549cd660606d07efbbcafa659e9c4895c65",
+      "bytes": 13424,
+      "sha256": "0647f763bca6e3c7b9c6057abcef12ade1f7a00c4d76340d530da9a823ff0602",
       "exclusions": {
         "external": 0,
         "unsupported": 0,
@@ -92,8 +92,8 @@
       "id": "graph-library/docs/concepts/reusable-exploration.md",
       "title": "Search, focus and selection",
       "category": "concepts",
-      "bytes": 15303,
-      "sha256": "7b9bae283130eac6d182ce838dc80b16fbf4426b451d24a4c54ebf6a775217a7",
+      "bytes": 15481,
+      "sha256": "7cbc2c31b23770fef730933912925c9d2e2220ca81dc140afacc1b6ada722dcc",
       "exclusions": {
         "external": 0,
         "unsupported": 1,
@@ -104,8 +104,8 @@
       "id": "graph-library/docs/concepts/saved-views.md",
       "title": "Save And Revisit An Exploration",
       "category": "concepts",
-      "bytes": 5870,
-      "sha256": "e14aa29225b13984d174e655f02037835524d5df7a4792238f6ec08619b44ab8",
+      "bytes": 6048,
+      "sha256": "68acdc4167ce98fcf3a0ea38fa90f8577c729254a4e96d7ed8e783319b032d17",
       "exclusions": {
         "external": 0,
         "unsupported": 0,
@@ -116,8 +116,8 @@
       "id": "graph-library/docs/concepts/style-scales.md",
       "title": "Style scales and legends",
       "category": "concepts",
-      "bytes": 2589,
-      "sha256": "47140f29214444e844174fd40a1845477b27563b3afd9bd23a3749e260f4a4a6",
+      "bytes": 2757,
+      "sha256": "dd4c626442def67852e7b47b481c11f8af251e02bc2960f46345dc0986f67b3e",
       "exclusions": {
         "external": 0,
         "unsupported": 0,
@@ -128,8 +128,8 @@
       "id": "graph-library/docs/getting-started/index.md",
       "title": "Getting started",
       "category": "getting-started",
-      "bytes": 3419,
-      "sha256": "f125cc47d6c6ada02678346ff5343df7b866fbebcaf7511d27abdaa82197d0d2",
+      "bytes": 3588,
+      "sha256": "cd225d36c60b5c1c0ad465cb55e1e6d6d397d414440851f872aea061391714b5",
       "exclusions": {
         "external": 2,
         "unsupported": 3,
@@ -140,8 +140,8 @@
       "id": "graph-library/docs/getting-started/react.md",
       "title": "Your first React graph",
       "category": "getting-started",
-      "bytes": 5510,
-      "sha256": "0f855ce2a6e48b0de40ec3f3cfe45380cf49fb01c1a27f52313c6c84eb05abc1",
+      "bytes": 5737,
+      "sha256": "06976dfd99ee690fd54ad2b0f795ccb61c2ffc9e83b1c6f267f1a825bdbe4460",
       "exclusions": {
         "external": 1,
         "unsupported": 0,
@@ -152,8 +152,8 @@
       "id": "graph-library/docs/getting-started/vanilla.md",
       "title": "Your first TypeScript graph",
       "category": "getting-started",
-      "bytes": 3207,
-      "sha256": "53b9c6fe4f3117662da4d655225c5bd8024607808bc06a0247d471f0c1c2954d",
+      "bytes": 3433,
+      "sha256": "05c6b8d7a9ac37efd11b358fad8f79c404a4c6882457cb7419fc0fe53e73c56c",
       "exclusions": {
         "external": 1,
         "unsupported": 0,
@@ -164,8 +164,8 @@
       "id": "graph-library/docs/guides/dependency-explorer.md",
       "title": "Explore a dependency graph",
       "category": "guides",
-      "bytes": 6185,
-      "sha256": "ecaa619aef99ad4c79bac0e9e105673500b9e2d01f4580f00253c2e30ed00e5a",
+      "bytes": 6379,
+      "sha256": "f7aed6c5a270edfa8e98cc1e32d3f9c7900edc09708616cdceaa2d398616fe16",
       "exclusions": {
         "external": 0,
         "unsupported": 2,
@@ -176,8 +176,8 @@
       "id": "graph-library/docs/guides/geographic-infrastructure.md",
       "title": "Explore geographic infrastructure",
       "category": "guides",
-      "bytes": 11286,
-      "sha256": "10f0849085e1651897a9cabb7ad5f1c6a25a840741a2f5a7965e4a05620c2bf0",
+      "bytes": 11475,
+      "sha256": "45626c25a4a8b912f3b8810e0d8d85534eeef4230530e54f34823a946d496b45",
       "exclusions": {
         "external": 1,
         "unsupported": 2,
@@ -217,13 +217,13 @@
       "ordinal": 1
     },
     {
-      "id": "graph-library/docs/concepts/accessibility-and-input.md:77:1",
+      "id": "graph-library/docs/concepts/accessibility-and-input.md:82:1",
       "source": "graph-library/docs/concepts/accessibility-and-input.md",
       "target": "graph-library/docs/concepts/reusable-exploration.md",
       "label": "reusable exploration helpers",
       "destination": "reusable-exploration.md",
       "fragment": null,
-      "line": 77,
+      "line": 82,
       "ordinal": 1
     },
     {
@@ -257,13 +257,13 @@
       "ordinal": 2
     },
     {
-      "id": "graph-library/docs/guides/dependency-explorer.md:38:1",
+      "id": "graph-library/docs/guides/dependency-explorer.md:43:1",
       "source": "graph-library/docs/guides/dependency-explorer.md",
       "target": "graph-library/docs/concepts/graph-investigations.md",
       "label": "Couple the graph and table",
       "destination": "../concepts/graph-investigations.html#couple-the-graph-and-table",
       "fragment": "couple-the-graph-and-table",
-      "line": 38,
+      "line": 43,
       "ordinal": 1
     }
   ]

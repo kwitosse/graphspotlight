@@ -1,3 +1,8 @@
+---
+title: Annotate Nodes and Edges in a Graph
+description: Attach notes to a node, an edge or a fixed position without changing the graph, its layout or the selection.
+---
+
 # Graph annotations
 
 Annotations attach your own notes to a node, an edge or a fixed world position. They do not create graph items or change labels, layout, selection or camera.

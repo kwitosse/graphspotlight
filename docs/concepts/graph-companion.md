@@ -1,3 +1,8 @@
+---
+title: Accessible Search and List for a Graph
+description: Add a labelled search, node and edge lists and selection checkboxes beside a graph for keyboard and screen reader users.
+---
+
 # Graph companion list
 
 `attachGraphCompanion` adds labeled search, native lists, focus buttons and selection checkboxes beside a graph. Use it with a `createGraphExploration` controller so people can reach graph items without pointing at the Canvas.

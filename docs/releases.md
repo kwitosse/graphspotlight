@@ -1,9 +1,13 @@
+---
+search: false
+---
+
 # Releases
 
-The public npm alpha is `0.1.0-alpha.2`. Install it with the
+The public npm alpha is `0.1.0-alpha.3`. Install it with the
 [starter guide](getting-started/isolated-consumers.md#run-the-starter-in-a-new-project).
 That package family was built from revision
-`8af76e958b4dec68c6dd8045dc526dbbe9da6b6a`. The examples and docs also record
+`1febdeeb4b791bfa33334408bd27133f48488134`. The examples and docs also record
 their own build revision.
 
 ## Identify the preview you are using
@@ -70,7 +74,7 @@ Every user-visible change adds a changeset (`pnpm changeset`). To rehearse the
 next fixed-family prerelease from a clean checkout of the committed revision:
 
 ```sh
-pnpm release:candidate -- --expect 0.1.0-alpha.3
+pnpm release:candidate -- --expect 0.1.0-alpha.4
 ```
 
 The output in `dist/release-candidate/` holds the tarballs, their hashes, the
@@ -125,8 +129,8 @@ new run for a partly published version, because repacking changes archive bytes.
 - Package namespace: `@graphspotlight/*`. All 23 packages were first published on
   December 15, 2026 as the fixed family `0.1.0-alpha.0`.
 - Development versions stay `0.0.0`. `0.1.0-alpha.1` and `0.1.0-alpha.2`
-  were published on December 23, 2026. The next registry candidate is
-  `0.1.0-alpha.3`.
+  were published on December 23, 2026, and `0.1.0-alpha.3` on December 24. The
+  next registry candidate is `0.1.0-alpha.4`.
 - The root MIT notice retains its original contributor attribution. Verify the
   author and repository fields in each packed manifest against the approved
   public source and retained notices before release.

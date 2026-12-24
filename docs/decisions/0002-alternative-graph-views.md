@@ -1,3 +1,7 @@
+---
+search: false
+---
+
 # 0002 Alternative graph views
 
 > Decision record. For current behavior, check the linked guides and public API.

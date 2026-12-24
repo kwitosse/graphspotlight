@@ -1,3 +1,8 @@
+---
+title: Expand Groups Without Moving the Graph
+description: Open a nested group or enlarge a card while the rest of the graph stays in place, so people keep their bearings.
+---
+
 # Open and resize groups
 
 Open a nested group or enlarge a card while the rest of the graph stays put.

@@ -395,6 +395,8 @@ for (const kind of ['vanilla', 'react'] as const) {
     )
     const code = page.locator(`.vp-doc .language-${extension} code`).first()
     expect((await code.innerText()).trim()).toBe(source.trim())
+    // The guide loads its preview only when a reader gets near it.
+    await page.locator('.tutorial-preview iframe').scrollIntoViewIfNeeded()
     const canvas = page
       .frameLocator('.tutorial-preview iframe')
       .locator('canvas')
@@ -481,6 +483,14 @@ for (const width of [320, 390]) {
       const copy = page.locator('.vp-doc .language-tsx button.copy').first()
       await copy.scrollIntoViewIfNeeded()
       await expect(copy).toHaveCSS('opacity', '1')
+      // The button is always visible on touch screens, so it must not cover code.
+      const button = (await copy.boundingBox())!
+      const firstLine = (await copy
+        .locator('xpath=..')
+        .locator('code .line')
+        .first()
+        .boundingBox())!
+      expect(firstLine.y).toBeGreaterThanOrEqual(button.y + button.height)
       await copy.tap()
       await expect
         .poll(() => readClipboard(page, browserName))

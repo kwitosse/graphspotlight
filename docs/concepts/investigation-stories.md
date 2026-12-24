@@ -1,3 +1,8 @@
+---
+title: Share a Graph Finding Step by Step
+description: Turn an investigation into an ordered list of graph views that someone else with the same data can step through.
+---
+
 # Investigation stories
 
 An investigation story hands a finding to someone else as an ordered list of steps. Use it when the receiver has compatible data; it is an application recipe, not a package.

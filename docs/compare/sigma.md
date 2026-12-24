@@ -1,12 +1,18 @@
 ---
-sidebar: false
+title: GraphSpotlight vs. Sigma.js
+description: Compare a Canvas SDK with built-in layouts to a WebGL renderer built on Graphology, and hand the same graph to both.
 ---
 
 # GraphSpotlight or Sigma.js
 
-**Evaluate Sigma.js** when your application already uses Graphology or when you
-want a WebGL renderer and can supply positions and manage view updates in your
-app. Sigma consumes a Graphology graph. Declare an arrow extremity, map it in
+Sigma.js is a WebGL renderer for Graphology graphs. GraphSpotlight combines a
+Canvas renderer with layouts, selection and data updates.
+
+## What Sigma.js offers
+
+Sigma.js fits when your application already uses Graphology, or when you want a
+WebGL renderer and can supply positions and manage view updates in your app.
+Sigma consumes a Graphology graph. Declare an arrow extremity, map it in
 the edge styles and opt in to edge events if the inspector needs clicks on
 directed links.
 [Sigma rendering](https://www.sigmajs.org/concepts/rendering/) ·
@@ -14,7 +20,9 @@ directed links.
 [Sigma edge extremities](https://www.sigmajs.org/how-to/edges/extremities/) ·
 [Graphology mutation API](https://graphology.github.io/mutation.html)
 
-**Evaluate GraphSpotlight** when you want layout, rendering, picking, selection and
+## What GraphSpotlight offers
+
+GraphSpotlight fits when you want layout, rendering, picking, selection and
 controlled updates coordinated by the same engine. Run the
 [Vanilla or React starter](../getting-started/isolated-consumers.md#run-the-starter-in-a-new-project)
 with the published npm alpha. Click **Gateway → Orders**, then add Payments
