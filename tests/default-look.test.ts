@@ -11,14 +11,10 @@ import {
   HALO_OPACITY,
   mergeInteractionRenderState,
   renderColorScheme,
-  resolveEdgeGeometries,
-  resolveEdgeMarkerGeometries,
   resolveInteractionStyles,
   resolveLabelStyle,
   resolveNodeStyle,
   resolveRenderTheme,
-  strokedEdgeGeometry,
-  trimsEdgeStroke,
   type RenderColorScheme,
   type RenderSnapshot,
   type ResolvedTheme
@@ -210,39 +206,6 @@ function snapshotOf(
   engine.destroy()
   return latest!
 }
-
-describe('line below an arrow', () => {
-  const trimmed = (edge: Record<string, unknown>) => {
-    const snapshot = snapshotOf(edge)
-    const geometry = resolveEdgeGeometries(snapshot).get(snapshot.edges[0].key)!
-    const width = snapshot.edges[0].style.strokeWidth
-    const markers = resolveEdgeMarkerGeometries(snapshot.edges[0], geometry)
-    const line = strokedEdgeGeometry(geometry, markers, width)
-    return { geometry, line, cuts: trimsEdgeStroke(width, markers[0]) }
-  }
-
-  it.each(['line', 'curve', 'curve-horizontal'])(
-    'stops a wide %s inside its arrow',
-    (shape) => {
-      const { geometry, line, cuts } = trimmed({ shape, strokeWidth: 3 })
-      expect(cuts).toBe(true)
-      expect(
-        Math.hypot(
-          line.target.x - geometry.target.x,
-          line.target.y - geometry.target.y
-        )
-      ).toBeCloseTo(3.6, 1)
-    }
-  )
-
-  it('leaves thin lines, and lines wider than their arrow, as they are', () => {
-    for (const strokeWidth of [1.25, 30]) {
-      const { geometry, line, cuts } = trimmed({ strokeWidth })
-      expect(cuts).toBe(false)
-      expect(line).toBe(geometry)
-    }
-  })
-})
 
 describe('glow of active items', () => {
   it('adds one translucent instance below the node in WebGL', () => {

@@ -1186,6 +1186,21 @@ targets.push({
   })
 })
 targets.push({
+  relative: 'apps/storybook/src/recipes/glow-and-fade.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'glow-and-fade--select-and-hover',
+    kind: 'recipe',
+    task: 'visuals',
+    title: 'Make selected items glow',
+    description:
+      'Change the glow around selected and hovered items, and how softly it appears.',
+    search:
+      'halo haloWidth glow fade transition interactionFadeMs edgeLabel theme dark light selection hover',
+    test: 'glow-and-fade.spec.ts#select-and-hover'
+  })
+})
+targets.push({
   relative: 'apps/storybook/src/recipes/edge-presentation.ts',
   verifyTypeEvidence: true,
   story: claim({

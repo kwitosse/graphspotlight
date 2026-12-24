@@ -22,7 +22,13 @@ test('explore-by-position focuses named visible nodes independently of selection
   await expect(status).toContainText('Focused Hub.')
   const painted = () =>
     graph.locator('canvas').evaluate((canvas) => canvas.toDataURL())
-  const hubPaint = await painted()
+  // Focus colors fade in, so wait for two equal pictures.
+  let hubPaint = ''
+  await expect(async () => {
+    const last = hubPaint
+    hubPaint = await painted()
+    expect(hubPaint).toBe(last)
+  }).toPass({ intervals: [200] })
   for (const [key, label] of [
     ['ArrowUp', 'Index'],
     ['ArrowDown', 'Hub'],

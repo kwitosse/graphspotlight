@@ -37,6 +37,12 @@ const theme = {
 const engine = createGraphEngine({ graph, renderer, layout, viewport, theme })
 ```
 
+Without a theme, nodes get an outline in the background color, so overlapping
+nodes stay apart. A node whose fill is hard to see on the background gets an
+outline in the edge color instead. Edge labels are smaller and quieter than node
+labels. Set `edgeLabel` in the theme to style them on their own; properties you
+leave out follow `label`.
+
 `GRAPHORA_LIGHT_THEME` and `GRAPHORA_DARK_THEME` are immutable presets exported
 by `@graphspotlight/renderer`. To change the theme later, call `engine.setTheme(theme)`
 or pass another `theme` prop in React or Vue. The camera and the node positions stay
@@ -201,8 +207,33 @@ this order: dimmed, highlight, hover, focus, selection, drag. Shape and curve
 geometry remain stable while overlays are active.
 
 Your interaction styles are added to the built-in ones, so highlighted edges turn
-green unless you set another stroke. Pass `interactionStyleMode: 'replace'` to
+blue unless you set another stroke. The built-in colors follow the theme's
+`backgroundColor`: a dark background gets lighter ones. Pass `interactionStyleMode: 'replace'` to
 use only your own styles. Highlighted edges then keep their color.
+
+### Glow and fade
+
+`haloWidth` paints a soft glow around a node or edge, in its stroke color and in
+graph units. The built-in hover, focus, selection and drag styles use it. Set it
+to `0` to remove the glow, or use it in your own styles:
+
+```ts
+const interactionStyles = {
+  selection: {
+    node: { stroke: '#be185d', haloWidth: 10 },
+    edge: { stroke: '#be185d', haloWidth: 6 }
+  },
+  hover: { node: { haloWidth: 0 } }
+}
+```
+
+The Canvas renderer fades between interaction states for 140 milliseconds. It
+does not fade graphs with more than 2,000 nodes and edges, or for people who ask
+their system for reduced motion. Change the duration, or turn it off with `0`:
+
+```ts
+const renderer = new CanvasGraphRenderer({ interactionFadeMs: 0 })
+```
 
 The current model is a compact set of properties, not a selector or stylesheet
 engine. See `RenderThemeInput`, `InteractionStyleInput`, and the resolved style

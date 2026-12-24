@@ -151,7 +151,7 @@ describe('renderer style resolution', () => {
       })
     ).toMatchObject({
       fill: '#38bdf8',
-      stroke: '#ea580c',
+      stroke: '#1d3fc4',
       opacity: 0.5
     })
   })
