@@ -1,0 +1,218 @@
+import type { Point } from '@graphspotlight/core'
+
+/** Up to this many nodes, every pair of nodes counts. */
+const DENSE_NODE_LIMIT = 600
+/** In larger graphs, distances to this many spread-out nodes stand in. */
+const PIVOT_COUNT = 50
+const PASSES = 30
+const FINAL_STEP = 0.1
+const GOLDEN_ANGLE = Math.PI * (3 - Math.sqrt(5))
+/** How many small steps to take before the caller may pause the work. */
+const STEPS_PER_TURN = 20_000
+
+/**
+ * Finds starting positions whose distances match the number of links between
+ * nodes. A force layout that starts here has little left to unfold. Started
+ * from a circle, it often keeps folds and avoidable crossings.
+ *
+ * This is stress reduction by stochastic gradient descent. It is deterministic,
+ * and it yields between chunks of work so that the caller can pause it.
+ */
+export function* arrangeByDistance(
+  nodeCount: number,
+  links: readonly (readonly [source: number, target: number])[],
+  /** How far apart linked nodes should be. */
+  linkLength: number
+): Generator<void, Point[]> {
+  const neighbors = buildNeighbors(nodeCount, links)
+  const random = createRandom()
+  const x = new Float64Array(nodeCount)
+  const y = new Float64Array(nodeCount)
+  const components = findComponents(nodeCount, neighbors)
+  components.sort((a, b) => b.length - a.length)
+
+  let occupiedArea = 0
+  for (const [index, nodes] of components.entries()) {
+    yield* arrangeComponent(nodes, neighbors, linkLength, x, y, random)
+    const radius = centerComponent(nodes, x, y) + linkLength / 2
+    // The largest part sits in the middle, the others around it.
+    const distance =
+      index === 0 ? 0 : Math.sqrt(occupiedArea / Math.PI) + radius
+    for (const node of nodes) {
+      x[node] += Math.cos(index * GOLDEN_ANGLE) * distance
+      y[node] += Math.sin(index * GOLDEN_ANGLE) * distance
+    }
+    occupiedArea += Math.PI * radius * radius
+  }
+  return Array.from(x, (value, node) => ({ x: value, y: y[node]! }))
+}
+
+interface Neighbors {
+  /** Neighbors of node `n` are `targets[offsets[n]]` to `offsets[n + 1]`. */
+  readonly offsets: Uint32Array
+  readonly targets: Uint32Array
+}
+
+function buildNeighbors(
+  nodeCount: number,
+  links: readonly (readonly [number, number])[]
+): Neighbors {
+  const offsets = new Uint32Array(nodeCount + 1)
+  for (const [source, target] of links) {
+    offsets[source + 1]!++
+    offsets[target + 1]!++
+  }
+  for (let node = 0; node < nodeCount; node++)
+    offsets[node + 1]! += offsets[node]!
+  const next = offsets.slice()
+  const targets = new Uint32Array(links.length * 2)
+  for (const [source, target] of links) {
+    targets[next[source]!++] = target
+    targets[next[target]!++] = source
+  }
+  return { offsets, targets }
+}
+
+/** Visits a component breadth first and records the distance of each node. */
+function visitFrom(
+  start: number,
+  { offsets, targets }: Neighbors,
+  distances: Int32Array
+): number[] {
+  const visited = [start]
+  distances[start] = 0
+  for (const node of visited)
+    for (let at = offsets[node]!; at < offsets[node + 1]!; at++) {
+      const neighbor = targets[at]!
+      if (distances[neighbor] !== -1) continue
+      distances[neighbor] = distances[node]! + 1
+      visited.push(neighbor)
+    }
+  return visited
+}
+
+function findComponents(nodeCount: number, neighbors: Neighbors): number[][] {
+  const distances = new Int32Array(nodeCount).fill(-1)
+  const components: number[][] = []
+  for (let node = 0; node < nodeCount; node++)
+    if (distances[node] === -1)
+      components.push(visitFrom(node, neighbors, distances))
+  return components
+}
+
+function* arrangeComponent(
+  nodes: readonly number[],
+  neighbors: Neighbors,
+  linkLength: number,
+  x: Float64Array,
+  y: Float64Array,
+  random: () => number
+): Generator<void, void> {
+  const size = nodes.length
+  if (size === 1) return
+  const spread = Math.sqrt(size) * linkLength
+  for (const node of nodes) {
+    x[node] = random() * spread
+    y[node] = random() * spread
+  }
+
+  const dense = size <= DENSE_NODE_LIMIT
+  const pivotCount = dense ? size : PIVOT_COUNT
+  const pivots = new Uint32Array(pivotCount)
+  const hops = new Int32Array(size * pivotCount)
+  const distances = new Int32Array(x.length)
+  const nearest = new Int32Array(size).fill(size)
+  let longest = 1
+  let pivotIndex = 0
+  for (let pivot = 0; pivot < pivotCount; pivot++) {
+    pivots[pivot] = nodes[pivotIndex]!
+    for (const node of nodes) distances[node] = -1
+    visitFrom(nodes[pivotIndex]!, neighbors, distances)
+    // The next pivot is the node farthest from all pivots so far.
+    let farthest = -1
+    for (let index = 0; index < size; index++) {
+      const distance = distances[nodes[index]!]!
+      hops[pivot * size + index] = distance
+      if (distance > longest) longest = distance
+      if (distance < nearest[index]!) nearest[index] = distance
+      if (nearest[index]! > farthest) {
+        farthest = nearest[index]!
+        pivotIndex = index
+      }
+    }
+    if ((pivot + 1) % Math.ceil(STEPS_PER_TURN / size) === 0) yield
+  }
+
+  const decay = Math.log((longest * longest) / FINAL_STEP) / (PASSES - 1)
+  const order = new Uint32Array(dense ? size * size : pivotCount)
+  for (let at = 0; at < order.length; at++) order[at] = at
+  /** Pulls a node, and with `both` also the pivot, to their distance. */
+  const pull = (pivot: number, index: number, step: number, both: boolean) => {
+    const hop = hops[pivot * size + index]!
+    if (hop === 0) return
+    const node = nodes[index]!
+    const other = pivots[pivot]!
+    const dx = x[node]! - x[other]!
+    const dy = y[node]! - y[other]!
+    const length = Math.sqrt(dx * dx + dy * dy) || 1e-9
+    const share =
+      (Math.min(1, step / (hop * hop)) * (length - hop * linkLength)) /
+      (2 * length)
+    x[node]! -= share * dx
+    y[node]! -= share * dy
+    if (!both) return
+    x[other]! += share * dx
+    y[other]! += share * dy
+  }
+  for (let pass = 0; pass < PASSES; pass++) {
+    const step = longest * longest * Math.exp(-decay * pass)
+    // The order has to be random, or the drawing drifts into a fold.
+    for (let at = order.length - 1; at >= 0; at--) {
+      const other = Math.floor(random() * (at + 1))
+      const next = order[other]!
+      order[other] = order[at]!
+      order[at] = next
+      if (dense) {
+        pull(Math.floor(next / size), next % size, step, true)
+        if (at % STEPS_PER_TURN === 0) yield
+      } else {
+        // A pivot stands in for many nodes, so single nodes do not move it.
+        for (let index = 0; index < size; index++)
+          pull(next, index, step, false)
+        yield
+      }
+    }
+  }
+}
+
+/** Moves a component's center to the origin and returns its radius. */
+function centerComponent(
+  nodes: readonly number[],
+  x: Float64Array,
+  y: Float64Array
+): number {
+  let centerX = 0
+  let centerY = 0
+  for (const node of nodes) {
+    centerX += x[node]! / nodes.length
+    centerY += y[node]! / nodes.length
+  }
+  let radius = 0
+  for (const node of nodes) {
+    x[node]! -= centerX
+    y[node]! -= centerY
+    radius = Math.max(radius, Math.hypot(x[node]!, y[node]!))
+  }
+  return radius
+}
+
+/** A small seeded generator (mulberry32), so equal graphs look the same. */
+function createRandom(): () => number {
+  let state = 1
+  return () => {
+    state = (state + 0x6d2b79f5) | 0
+    let mixed = Math.imul(state ^ (state >>> 15), 1 | state)
+    mixed = (mixed + Math.imul(mixed ^ (mixed >>> 7), 61 | mixed)) ^ mixed
+    return ((mixed ^ (mixed >>> 14)) >>> 0) / 4294967296
+  }
+}

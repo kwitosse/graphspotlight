@@ -8,7 +8,13 @@ import type {
   GraphEdgeAnchorResolver,
   GraphEdgeAnchors
 } from '@graphspotlight/engine'
-import type { RenderNode, WorldPoint } from '@graphspotlight/renderer'
+import {
+  nodeBodyBoundary,
+  nodeBodyExtent,
+  paintedNodeShape,
+  type RenderNode,
+  type WorldPoint
+} from '@graphspotlight/renderer'
 
 /** Node side on which a port sits. */
 export type PortSide = 'top' | 'right' | 'bottom' | 'left'
@@ -233,18 +239,11 @@ export function nodeHalfExtent(node: RenderNode): {
   y: number
   rectangular: boolean
 } {
-  const rectangular =
-    node.boundary === 'rectangle' ||
-    node.style.shape === 'rounded-rect' ||
-    node.style.shape === 'square'
-  if (node.boundary === 'rectangle' || node.style.shape === 'rounded-rect')
-    return {
-      x: Math.max(0, node.size.width / 2),
-      y: Math.max(0, node.size.height / 2),
-      rectangular
-    }
-  const radius = Math.max(0, node.radius)
-  return { x: radius, y: radius, rectangular }
+  const shape = paintedNodeShape(node)
+  return {
+    ...nodeBodyExtent(node),
+    rectangular: shape === 'rounded-rect' || shape === 'square'
+  }
 }
 
 const SIDE_ANGLE: Record<PortSide, number> = {
@@ -256,8 +255,8 @@ const SIDE_ANGLE: Record<PortSide, number> = {
 
 /**
  * World position of a port. Uses the model's finite override when supplied.
- * By default, rectangular bodies place it along the side and round and diamond
- * bodies along the matching quarter arc.
+ * By default, rectangular bodies place it along the side and all others
+ * on the outline within the matching quarter turn.
  */
 export function portPosition<NodeData = unknown>(
   node: RenderNode<NodeData>,
@@ -290,13 +289,12 @@ export function portPosition<NodeData = unknown>(
     port.side === 'bottom' || port.side === 'left'
       ? SIDE_ANGLE[port.side] - sweep
       : SIDE_ANGLE[port.side] + sweep
-  if (node.style.shape === 'diamond') {
-    const cx = Math.cos(angle),
-      cy = Math.sin(angle)
-    const scale = 1 / (Math.abs(cx) / (w || 1) + Math.abs(cy) / (h || 1))
-    return { x: x + cx * scale, y: y + cy * scale }
-  }
-  return { x: x + Math.cos(angle) * w, y: y + Math.sin(angle) * h }
+  return nodeBodyBoundary(
+    node,
+    { x, y },
+    { x: x + Math.cos(angle), y: y + Math.sin(angle) },
+    1
+  )
 }
 
 /**

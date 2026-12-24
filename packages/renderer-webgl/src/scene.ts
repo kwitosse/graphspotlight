@@ -1,4 +1,6 @@
 import {
+  nodeBodyExtent,
+  paintedNodeShape,
   resolveEdgeGeometries,
   resolveEdgeMarkerGeometries,
   traceEdgePath,
@@ -22,7 +24,12 @@ export const NODE_SHAPE_CODES = Object.freeze({
   square: 1,
   diamond: 2,
   'rounded-rect': 3,
-  rectangle: 1
+  ellipse: 4,
+  pill: 5,
+  triangle: 6,
+  pentagon: 7,
+  hexagon: 8,
+  octagon: 9
 })
 
 /** Snapshot features this backend cannot draw; any one makes the frame use Canvas. */
@@ -42,13 +49,7 @@ export interface WebGLSceneBuffers {
 
 /** Measured body half extents in world units, matching the Canvas renderer. */
 export function nodeHalfExtent(node: RenderNode): { x: number; y: number } {
-  const radius = Math.max(0, node.radius)
-  return node.boundary === 'rectangle' || node.style.shape === 'rounded-rect'
-    ? {
-        x: Math.max(0, node.size.width / 2),
-        y: Math.max(0, node.size.height / 2)
-      }
-    : { x: radius, y: radius }
+  return nodeBodyExtent(node)
 }
 
 /** Features in this snapshot that the WebGL slice does not draw. */
@@ -169,10 +170,7 @@ export function writeNodeInstances(
     out[i++] = node.position.y * scale + offsetY
     out[i++] = extent.x * scale
     out[i++] = extent.y * scale
-    out[i++] =
-      node.boundary === 'rectangle' && style.shape !== 'rounded-rect'
-        ? NODE_SHAPE_CODES.rectangle
-        : NODE_SHAPE_CODES[style.shape ?? 'circle']
+    out[i++] = NODE_SHAPE_CODES[paintedNodeShape(node) ?? 'circle']
     out[i++] = Math.max(0, style.strokeWidth)
     out[i++] = fill[0]
     out[i++] = fill[1]

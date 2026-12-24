@@ -28,12 +28,20 @@ const engine = createGraphEngine({
     nodes: BUILT_IN_NODE_SHAPES.map((shape, index) => ({
       id: shape,
       label: shape === 'rounded-rect' ? 'rounded rect' : shape,
-      position: { x: (index - 1.5) * 110, y: 0 },
+      // Four shapes in the middle, three above and three below them.
+      position:
+        index < 4
+          ? { x: (index - 1.5) * 110, y: 0 }
+          : { x: (((index - 4) % 3) - 1) * 110, y: index < 7 ? -135 : 130 },
       attributes: {
         [GRAPHORA_STYLE_ATTRIBUTE]: {
           shape,
           radius: 28
-        }
+        },
+        // These two differ from a circle only when they are wider than high.
+        ...(shape === 'ellipse' || shape === 'pill'
+          ? { size: { width: 76, height: 44 } }
+          : {})
       }
     })),
     edges: [
@@ -57,7 +65,7 @@ const engine = createGraphEngine({
         target: 'diamond',
         directed: true
       },
-      ...BUILT_IN_NODE_SHAPES.map((shape) => ({
+      ...BUILT_IN_NODE_SHAPES.slice(0, 4).map((shape) => ({
         id: `loop-${shape}`,
         source: shape,
         target: shape,

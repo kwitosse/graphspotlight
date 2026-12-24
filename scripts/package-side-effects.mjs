@@ -25,6 +25,8 @@ const contract = {
   ],
   interactions: false,
   react: false,
+  vue: false,
+  angular: false,
   analytics: false,
   'adapter-csv': false,
   'adapter-gexf': false,
@@ -32,6 +34,14 @@ const contract = {
   'adapter-graphology': false,
   'adapter-maplibre': false,
   'layer-minimap': false
+}
+
+// Peer dependencies that write their own globals when they load. The app loads
+// them anyway, so the probe imports them before it starts to observe. Angular
+// packages are compiled by the app's build, or by this compiler without one.
+const frameworks = {
+  vue: ['vue'],
+  angular: ['@angular/compiler', '@angular/core']
 }
 
 /** Return the declared manifest value, or undefined for undeclared packages. */
@@ -70,6 +80,7 @@ const marker = '@@graphora-side-effect-findings@@'
 const probe = `
 const marker = ${JSON.stringify(marker)}
 const files = JSON.parse(process.argv[1])
+for (const name of JSON.parse(process.argv[2])) await import(name)
 const calls = []
 const spy = (owner, name, label = name) => {
   const original = owner[name]
@@ -121,11 +132,17 @@ for (const file of files) {
 process.stdout.write('\\n' + marker + JSON.stringify(findings))
 `
 
-function runProbe(files, cwd) {
+function runProbe(files, cwd, preload = []) {
   return new Promise((resolve, reject) => {
     const child = spawn(
       process.execPath,
-      ['--input-type=module', '-e', probe, JSON.stringify(files)],
+      [
+        '--input-type=module',
+        '-e',
+        probe,
+        JSON.stringify(files),
+        JSON.stringify(preload)
+      ],
       { cwd, stdio: ['ignore', 'pipe', 'pipe'] }
     )
     let stdout = ''
@@ -156,7 +173,8 @@ export async function inspectImportSideEffects(root) {
     modules += files.length
     for (const finding of await runProbe(
       files,
-      path.join(root, 'packages', folder)
+      path.join(root, 'packages', folder),
+      frameworks[folder]
     ))
       findings.push({ ...finding, file: path.relative(root, finding.file) })
   }

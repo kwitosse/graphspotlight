@@ -548,7 +548,9 @@ function nodeSide<NodeData>(
     const contains = (along: number) =>
       nodeContains(
         node,
-        main === 'x' ? { x: along, y: offset } : { x: offset, y: along }
+        main === 'x'
+          ? { x: side * along, y: offset }
+          : { x: offset, y: side * along }
       )
     distance = extent
     if (!contains(extent)) {
@@ -656,10 +658,8 @@ function anchorStub<NodeData>(
     ny = dy
   if (node !== undefined) {
     const extent = nodeExtent(node)
-    const rectangular =
-      node.boundary === 'rectangle' ||
-      node.style.shape === 'square' ||
-      node.style.shape === 'rounded-rect'
+    const shape = paintedNodeShape(node)
+    const rectangular = shape === 'square' || shape === 'rounded-rect'
     if (rectangular && extent.x > 0 && extent.y > 0) {
       // Leave along the normal of the side the anchor sits on.
       const rx = Math.abs(dx) / (extent.x * zoom),

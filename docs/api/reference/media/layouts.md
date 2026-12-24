@@ -87,6 +87,28 @@ The force layout is bounded and deterministic for the same input, options, and
 seed. More iterations usually cost more CPU time. Tune against your own data and
 target devices.
 
+## Use the automatic first layout yourself
+
+A graph without positions and without a layout is arranged automatically. The
+same layout is available as `createInitialLayout()`, for example to arrange the
+graph again after a large change:
+
+```ts
+import { createInitialLayout } from '@graphspotlight/layouts'
+
+await engine.startLayout(createInitialLayout(), { fitToView: true }).finished
+```
+
+It first places nodes by how many links lie between them, then refines the
+result with forces. This leaves fewer folds and crossings than
+`createForceLayout()`, which starts from a circle. Nodes that already have
+positions are its starting point. It has no options. Use `createForceLayout()`
+to tune distances.
+
+The work is split into short slices on the main thread, so the page keeps
+responding. A single step still takes longer in graphs with tens of thousands
+of nodes.
+
 ## Frame what is drawn, not only node centers
 
 `fitToView` frames node positions by default. Positions are node centers, so

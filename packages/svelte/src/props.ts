@@ -1,9 +1,15 @@
-import type { GraphEvent, RawGraph } from '@graphspotlight/core'
+import type { Snippet } from 'svelte'
+import type { GraphEvent, GraphId, RawGraph } from '@graphspotlight/core'
 import type {
+  GraphControlsOptions,
   GraphEdgeAnchorResolver,
   GraphEngine,
+  GraphEngineFitOptions,
+  GraphGroupBackgroundOptions,
   GraphStyleRules,
-  GraphViewFilter
+  GraphTreeTraversal,
+  GraphViewFilter,
+  GraphViewGroup
 } from '@graphspotlight/engine'
 import type {
   GraphItemListOptions,
@@ -12,6 +18,7 @@ import type {
   GraphNodeDoubleClickEvent,
   SelectionState
 } from '@graphspotlight/interactions'
+import type { MinimapAppearance } from '@graphspotlight/layer-minimap'
 import type { GraphLayout } from '@graphspotlight/layouts'
 import type { ViewportState } from '@graphspotlight/renderer'
 
@@ -23,6 +30,11 @@ export interface GraphProps {
    * placement to the application.
    */
   readonly createLayout?: (() => GraphLayout & { dispose?(): void }) | null
+  /**
+   * Brings the graph into view after a layout. Pass `extent: 'rendered'` to
+   * make room for the labels and the full size of the nodes.
+   */
+  readonly fitToViewOnLayout?: boolean | GraphEngineFitOptions
   /** Styles nodes, edges and labels from their data. Changes apply in place. */
   readonly styleRules?: GraphStyleRules
   /** Attaches edges at your own points, for example ports. */
@@ -32,6 +44,38 @@ export interface GraphProps {
    * a filter reveals nodes without a position.
    */
   readonly viewFilters?: readonly GraphViewFilter[]
+  /**
+   * Named sets of nodes, drawn as boxes. Set `parentId` to put a group inside
+   * another one. A node can belong directly to one group only.
+   */
+  readonly groups?: readonly GraphViewGroup[]
+  /**
+   * Closed groups. Each is drawn as one node, and its connections to the
+   * outside are merged. Update it in `oncollapsedGroupsChange`.
+   */
+  readonly collapsedGroupIds?: readonly string[]
+  /** Groups that are closed at first when the graph keeps track itself. */
+  readonly defaultCollapsedGroupIds?: readonly string[]
+  /** The boxes behind open groups. `false` draws none. */
+  readonly groupBackground?: boolean | GraphGroupBackgroundOptions
+  /**
+   * Lets people close the branches of a tree. Every node with children gets a
+   * button. `true` means that edges point from parent to child. Use `incoming`
+   * when they point from child to parent. The layout from `createLayout` runs
+   * again after each change, and the node that was pressed stays in place.
+   */
+  readonly collapsible?: boolean | GraphTreeTraversal
+  /** Nodes whose branches are closed. Update it in `oncollapsedNodesChange`. */
+  readonly collapsedNodeIds?: readonly GraphId[]
+  /** Nodes that are closed at first when the graph keeps track itself. */
+  readonly defaultCollapsedNodeIds?: readonly GraphId[]
+  /**
+   * The buttons that open and close groups and branches. Pass `false` when the
+   * app has its own. Defaults to true.
+   */
+  readonly collapseControls?: boolean
+  /** `GraphControls`, `GraphMinimap`, `GraphPanel` or your own components. */
+  readonly children?: Snippet
   /** What input does, for example `{ wheelAction: 'page' }`. */
   readonly interactive?: GraphInputPolicy
   /** Show a pointer over nodes and edges. Defaults to true. */
@@ -54,6 +98,45 @@ export interface GraphProps {
   readonly ongraphEvent?: (event: GraphEvent) => void
   readonly onnodeDoubleClick?: (event: GraphNodeDoubleClickEvent) => void
   readonly onselectionChange?: (selection: SelectionState) => void
+  readonly oncollapsedGroupsChange?: (groupIds: readonly string[]) => void
+  readonly oncollapsedNodesChange?: (nodeIds: readonly GraphId[]) => void
   readonly onviewportChange?: (viewport: ViewportState) => void
   readonly onerror?: (error: unknown) => void
+}
+
+export type GraphPanelPosition =
+  'top-left' | 'top-right' | 'bottom-left' | 'bottom-right'
+
+export interface GraphPanelProps {
+  /** Corner of the graph. Defaults to `top-left`. */
+  readonly position?: GraphPanelPosition
+  readonly class?: string
+  readonly style?: string
+  readonly children?: Snippet
+}
+
+export interface GraphControlsProps
+  extends GraphPanelProps, Omit<GraphControlsOptions, 'onViewportChange'> {
+  /** Defaults to `bottom-left`. */
+  readonly position?: GraphPanelPosition
+  /** Only needed outside `Graph`: the engine passed to `onready`. */
+  readonly engine?: GraphEngine | null
+}
+
+export interface GraphMinimapProps extends Omit<GraphPanelProps, 'children'> {
+  /** Defaults to `bottom-right`. */
+  readonly position?: GraphPanelPosition
+  /** Only needed outside `Graph`: the engine passed to `onready`. */
+  readonly engine?: GraphEngine | null
+  /** Defaults to 180. */
+  readonly width?: number
+  /** Defaults to 120. */
+  readonly height?: number
+  /** Accessible name. Defaults to `Graph overview`. */
+  readonly label?: string
+  /**
+   * Colors and node drawing. By default, nodes keep their color and shape, and
+   * everything else follows the theme of the graph.
+   */
+  readonly appearance?: MinimapAppearance
 }

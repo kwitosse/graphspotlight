@@ -16,8 +16,8 @@ data. GraphSpotlight then takes over layout, drawing and selection.
 - Your nodes contain forms, buttons or charts. React Flow nodes are React
   components. GraphSpotlight draws nodes on a Canvas and can place
   [HTML cards](../concepts/measured-html-nodes.md) on top of them.
-- You depend on its ready-made parts, such as `Controls`, `Background`,
-  `NodeResizer` or `NodeToolbar`, or style everything with CSS.
+- You depend on its ready-made parts, such as `Background`, `NodeResizer` or
+  `NodeToolbar`, or style everything with CSS.
 - You need a stable release. GraphSpotlight is a public alpha.
 
 ## What maps to what
@@ -33,14 +33,15 @@ data. GraphSpotlight then takes over layout, drawing and selection.
 | `edgeTypes`, for example `smoothstep`     | Edge `shape` in the style: `line`, `curve`, `curve-horizontal` or `curve-vertical`                                          |
 | `markerEnd`                               | Drawn by default. Set `directed: false` on an edge without an arrow.                                                        |
 | `Handle`                                  | [`edgeAnchors`](../concepts/react.md#style-filter-and-open-nodes) for fixed points, or ports in the editing package         |
-| `parentId` with `type: 'group'`           | [Groups](../concepts/nested-groups.md), set on the engine                                                                   |
+| `parentId` with `type: 'group'`           | [`groups`](../concepts/react.md#group-nodes) on `Graph`                                                                     |
 | `onNodesChange`, `applyNodeChanges`       | Not needed to show, drag or select. Use `onSelectionChange` and `onNodeDragEnd` if your app needs the result.               |
 | `onNodeClick`, `onNodeDoubleClick`        | Same names, with one event object that contains `nodeId` and `data`                                                         |
 | `fitView`                                 | `fitToViewOnLayout`, and `fitToView()` on the ref                                                                           |
 | `panOnScroll`, `preventScrolling={false}` | `wheelAction: 'pan'` or `'page'` in `interactive`. See [mouse wheel](../concepts/interactions.md#mouse-wheel-and-trackpad). |
 | Your own tooltip or hover highlight       | [`tooltip` and `highlightNeighbors`](../concepts/react.md#hover-and-mouse-wheel)                                            |
-| `useReactFlow()`                          | A ref: `useRef<GraphRef>(null)`                                                                                             |
-| `<MiniMap>`                               | [Minimap package](../concepts/minimap.md), attached to the engine and renderer                                              |
+| `useReactFlow()`                          | `useGraphView()` inside `Graph`, or a ref: `useRef<GraphRef>(null)`                                                         |
+| `<MiniMap>`                               | `<GraphMinimap />` inside `Graph`                                                                                           |
+| `<Controls>`, `<Panel>`                   | [`<GraphControls />`, `<GraphPanel>`](../concepts/react.md#zoom-buttons-minimap-and-your-own-content)                       |
 | Tab moves between nodes, arrows move them | [Built-in item list](../concepts/accessibility-and-input.md#built-in-item-list): Tab once, then arrows move between items   |
 
 Open details from `onSelectionChange`. It also reports selection by keyboard,
@@ -69,7 +70,8 @@ Two things need a decision:
 - A label that is a React element cannot be drawn on a Canvas. The function
   uses the node ID instead.
 - Parent nodes become ordinary nodes, and their children keep their place. Turn
-  parents into [groups](../concepts/nested-groups.md) if they should collapse.
+  parents into [`groups`](../concepts/react.md#group-nodes) if you want boxes that
+  close.
 
 ## The same graph before and after
 

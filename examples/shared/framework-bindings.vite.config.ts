@@ -10,8 +10,11 @@ const examples = [
   'react/basic',
   'react/callbacks',
   'vue/basic',
+  'vue/building-blocks',
   'svelte/basic',
-  'angular/basic'
+  'svelte/building-blocks',
+  'angular/basic',
+  'angular/building-blocks'
 ]
 const root = fileURLToPath(new URL('../', import.meta.url))
 const assetsDir = '_binding-assets'

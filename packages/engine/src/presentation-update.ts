@@ -1,13 +1,19 @@
 import type { GraphEdgeAnchorResolver } from './edge-anchors.js'
 import type { GraphEngine } from './graph-engine.js'
+import type { GraphViewGrouping } from './grouped-view.js'
 import type { GraphStyleRules } from './style-rules.js'
-import type { GraphViewFilter } from './view.js'
+import type {
+  GraphViewFilter,
+  GraphViewRefreshResult,
+  GraphViewSnapshot
+} from './view.js'
 
 /** Declarative view inputs that change without replacing the engine. */
 export interface GraphPresentation<NodeData = unknown, EdgeData = unknown> {
   readonly styleRules?: GraphStyleRules<NodeData, EdgeData>
   readonly edgeAnchors?: GraphEdgeAnchorResolver<NodeData, EdgeData> | null
   readonly viewFilters?: readonly GraphViewFilter<NodeData, EdgeData>[]
+  readonly viewGroups?: GraphViewGrouping
 }
 
 export interface GraphPresentationUpdate {
@@ -40,8 +46,10 @@ export function updateGraphPresentation<NodeData, EdgeData>(
   }
   const activeLayouts = () => engine.getDiagnostics().runtime.activeLayouts
   const filtersChanged = previous.viewFilters !== next.viewFilters
+  const groupsChanged = previous.viewGroups !== next.viewGroups
   if (
     !filtersChanged &&
+    !groupsChanged &&
     previous.edgeAnchors === next.edgeAnchors &&
     previous.styleRules === next.styleRules
   )
@@ -49,15 +57,31 @@ export function updateGraphPresentation<NodeData, EdgeData>(
 
   const wasRunning = activeLayouts() > 0
   let revealed = false
-  if (filtersChanged)
+  const refresh = (
+    update: () => GraphViewRefreshResult<NodeData, EdgeData>,
+    needsLayout: (
+      nodes: GraphViewSnapshot<NodeData, EdgeData>['nodes']
+    ) => boolean
+  ) =>
     attempt(() => {
-      const result = engine.setViewFilters(next.viewFilters ?? [])
+      const result = update()
       if (!result.ok) throw result.error
-      const { nodes } = result.snapshot
-      revealed =
-        nodes.some((node) => node.position === null) ||
-        engine['state'].arrangedTogether.areMixed(nodes)
+      revealed = needsLayout(result.snapshot.nodes)
     })
+  const unplaced = (nodes: readonly { readonly position: unknown }[]) =>
+    nodes.some((node) => node.position === null)
+  if (filtersChanged)
+    refresh(
+      () => engine.setViewFilters(next.viewFilters ?? []),
+      (nodes) =>
+        unplaced(nodes) || engine['state'].arrangedTogether.areMixed(nodes)
+    )
+  // A closed group keeps its place, so only new nodes call for a layout.
+  if (groupsChanged)
+    refresh(
+      () => engine.setViewGroups(next.viewGroups),
+      (nodes) => revealed || unplaced(nodes)
+    )
   if (previous.edgeAnchors !== next.edgeAnchors)
     attempt(() => engine.setEdgeAnchors(next.edgeAnchors ?? null))
   if (previous.styleRules !== next.styleRules)

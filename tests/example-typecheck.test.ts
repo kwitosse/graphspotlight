@@ -119,8 +119,8 @@ it('preserves every original project and admits the additional example projects'
       'utf8'
     )
   ) as string[]
-  expect(projects).toHaveLength(64)
-  expect(new Set(projects).size).toBe(64)
+  expect(projects).toHaveLength(67)
+  expect(new Set(projects).size).toBe(67)
   expect(projects[0]).toBe('examples/react/explorer/tsconfig.json')
   const baseline = JSON.parse(
     await readFile(
@@ -162,6 +162,9 @@ it('preserves every original project and admits the additional example projects'
     'examples/vue/basic/tsconfig.json',
     'examples/svelte/basic/tsconfig.json',
     'examples/angular/basic/tsconfig.json',
+    'examples/vue/building-blocks/tsconfig.json',
+    'examples/svelte/building-blocks/tsconfig.json',
+    'examples/angular/building-blocks/tsconfig.json',
     'examples/performance/renderer-comparison/tsconfig.json',
     'examples/performance/layout-comparison/tsconfig.json',
     'examples/performance/neighborhood-view/tsconfig.json',
