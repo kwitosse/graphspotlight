@@ -125,6 +125,28 @@ describe('WebGLGraphRenderer in a browser', () => {
     renderer.destroy()
   })
 
+  it('places labels again that a slow first frame left out', () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    let now = 0
+    // The first frame spends the whole placement budget at once.
+    const clock = vi.spyOn(performance, 'now').mockImplementation(() => {
+      now += 20
+      return now
+    })
+    const { renderer, labels } = mount({ labels: { mode: 'placement' } })
+    renderer.render(snapshot())
+    expect(renderer.backend).toBe('webgl')
+    expect(renderer.getLabelPlacements()?.exhausted).toBe('time')
+    expect(labels.text).toEqual([])
+
+    clock.mockImplementation(() => now)
+    vi.advanceTimersByTime(200)
+    expect(labels.text).toEqual(['Alpha'])
+    expect(renderer.getLabelPlacements()?.exhausted).toBeNull()
+    expect(vi.getTimerCount()).toBe(0)
+    renderer.destroy()
+  })
+
   it('repaints after losing and restoring the context without an engine', () => {
     const changes: string[] = []
     const { renderer, gl } = mount({

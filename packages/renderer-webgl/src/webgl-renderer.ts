@@ -9,6 +9,7 @@ import {
   type GraphSvgExport,
   type GraphSvgExportOptions,
   type LabelPickResult,
+  type LabelPlacementReport,
   type PickResult,
   type RenderLabelLayoutOptions,
   type RenderSnapshot,
@@ -60,6 +61,9 @@ export interface WebGLGraphRendererOptions {
   readonly disableWebGL?: boolean
 }
 
+// As in CanvasGraphRenderer: one more placement with more time once it rests.
+const LABEL_RETRY_DELAY_MS = 100
+const LABEL_RETRY_MS = 60
 const NO_GEOMETRIES: ReturnType<typeof resolveEdgeGeometries> = new Map()
 const DEFAULT_SIZE: ViewportSize = Object.freeze({ width: 1, height: 1 })
 
@@ -88,6 +92,9 @@ export class WebGLGraphRenderer<
   private program: WebGLSceneProgram | null = null
   private labelPainter: CanvasLabelPainter | null = null
   private labelsCleared = false
+  private labelPlacements: LabelPlacementReport | null = null
+  private labelRetry: ReturnType<typeof setTimeout> | null = null
+  private retryingLabels = false
   private contextLost = false
   private unavailable: WebGLFallbackReason | null = null
   private size: ViewportSize = DEFAULT_SIZE
@@ -214,6 +221,8 @@ export class WebGLGraphRenderer<
   }
 
   unmount(): void {
+    this.cancelLabelRetry()
+    this.retryingLabels = false
     if (this.glCanvas) {
       this.glCanvas.removeEventListener('webglcontextlost', this.onContextLost)
       this.glCanvas.removeEventListener(
@@ -278,6 +287,7 @@ export class WebGLGraphRenderer<
   render(snapshot: RenderSnapshot<NodeData, EdgeData>): void {
     this.assertActive()
     this.lastSnapshot = snapshot
+    this.labelPlacements = null
     if (this.root === null) return
     const ratio = this.ratio()
     if (this.canvasPixelRatio !== ratio) this.canvasRenderer.resize(this.size)
@@ -291,6 +301,7 @@ export class WebGLGraphRenderer<
       report = painted ?? this.paintCanvas(snapshot, 'edge-dash')
     } else report = this.paintCanvas(snapshot, reason)
     this.report = Object.freeze(report)
+    this.retryLabelsWhenIdle()
     if (previous !== report.backend) this.options.onBackendChange?.(this.report)
   }
 
@@ -325,7 +336,32 @@ export class WebGLGraphRenderer<
   }
 
   getLabelPlacements() {
-    return this.canvasRenderer.getLabelPlacements()
+    return this.report?.backend === 'webgl'
+      ? this.labelPlacements
+      : this.canvasRenderer.getLabelPlacements()
+  }
+
+  /** A slow first frame can leave labels out, so place them once more. */
+  private retryLabelsWhenIdle(): void {
+    this.cancelLabelRetry()
+    const retried = this.retryingLabels
+    this.retryingLabels = false
+    if (
+      retried ||
+      this.labelPlacements?.exhausted !== 'time' ||
+      this.labelOptions.maxPlacementMs !== undefined
+    )
+      return
+    this.labelRetry = setTimeout(() => {
+      this.labelRetry = null
+      this.retryingLabels = true
+      this.invalidate()
+    }, LABEL_RETRY_DELAY_MS)
+  }
+
+  private cancelLabelRetry(): void {
+    if (this.labelRetry !== null) clearTimeout(this.labelRetry)
+    this.labelRetry = null
   }
 
   private prepareCanvasExport(): void {
@@ -435,9 +471,12 @@ export class WebGLGraphRenderer<
       : snapshot.edges
     const layouts = painter.layout(
       edges === snapshot.edges ? snapshot : { ...snapshot, edges },
-      this.labelOptions,
+      this.retryingLabels
+        ? { ...this.labelOptions, maxPlacementMs: LABEL_RETRY_MS }
+        : this.labelOptions,
       usesEdges ? resolveEdgeGeometries(snapshot) : NO_GEOMETRIES
     )
+    this.labelPlacements = layouts.placementReport
     return painter.paint(
       layouts.labels,
       snapshot.theme.backgroundColor,
