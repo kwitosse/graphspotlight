@@ -9,6 +9,8 @@ export default tseslint.config(
       'benchmarks/adoption/dist/**',
       'benchmarks/library-comparison/dist/**',
       'docs/api/reference/**',
+      'python/src/graphspotlight/static/**',
+      'python/dist/**',
       // Manifest-verified raw captures include original/generated diagnostic code.
       'docs/evidence/**',
       'packages/*/dist/**',

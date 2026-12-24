@@ -1,0 +1,92 @@
+"""Writes introduction.ipynb. Run it after changing the cells below."""
+
+import json
+from pathlib import Path
+
+CELLS = [
+    """# GraphSpotlight in a notebook
+
+Hover over a node to see its neighbors, drag nodes, and click to select. Scrolling
+moves the notebook. Hold Ctrl or Command to zoom.""",
+    "import networkx as nx\nfrom graphspotlight import Graph",
+    """## A NetworkX graph
+
+Colors, sizes and widths come from attributes, dictionaries or metrics.""",
+    """characters = nx.les_miserables_graph()
+
+view = Graph(
+    characters,
+    node_color=nx.community.louvain_communities(characters, seed=1),
+    node_size=characters.degree,
+    edge_width="weight",
+)
+view""",
+    """## Work with the selection
+
+Select nodes above, then run the next cell. It also works the other way round.""",
+    "view.selected_nodes",
+    'view.selected_nodes = ["Valjean", "Javert"]\nview.focus(view.selected_nodes)',
+    """## Change the data, keep the picture
+
+`update` changes the view above. Nodes that are still there keep their place, and
+new ones appear next to their neighbors.""",
+    """grown = characters.copy()
+grown.add_edge("Valjean", "New character", weight=5)
+grown.add_edge("Javert", "New character", weight=2)
+
+view.update(
+    grown,
+    node_color=nx.community.louvain_communities(grown, seed=1),
+    node_size=grown.degree,
+)""",
+    "## A table of edges",
+    """import pandas as pd
+
+calls = pd.DataFrame(
+    {
+        "source": ["Web shop", "Web shop", "Gateway", "Gateway", "Checkout", "Checkout", "Catalog"],
+        "target": ["Gateway", "Images", "Checkout", "Catalog", "Payments", "Database", "Database"],
+        "requests": [900, 640, 210, 690, 180, 200, 650],
+    }
+)
+services = Graph(
+    calls,
+    directed=True,
+    layout="layers",
+    direction="right",
+    edge_width="requests",
+    edge_label="requests",
+    height=360,
+)
+services""",
+    """## Share it
+
+The page works without Python and without a network connection.""",
+    'view.to_html("characters.html");',
+]
+
+
+def cell(index: int, source: str) -> dict:
+    kind = "markdown" if index in (0, 2, 4, 7, 9, 11) else "code"
+    extra = {} if kind == "markdown" else {"execution_count": None, "outputs": []}
+    return {
+        "cell_type": kind,
+        "id": f"cell-{index}",
+        "metadata": {},
+        "source": source.splitlines(keepends=True),
+        **extra,
+    }
+
+
+notebook = {
+    "cells": [cell(index, source) for index, source in enumerate(CELLS)],
+    "metadata": {
+        "kernelspec": {"display_name": "Python 3", "language": "python", "name": "python3"},
+        "language_info": {"name": "python"},
+    },
+    "nbformat": 4,
+    "nbformat_minor": 5,
+}
+Path(__file__).with_suffix(".ipynb").write_text(
+    json.dumps(notebook, indent=1, ensure_ascii=False) + "\n", encoding="utf-8"
+)
