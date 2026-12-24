@@ -7,6 +7,7 @@ import {
   onMounted,
   provide,
   shallowRef,
+  toRaw,
   watch,
   type PropType,
   type StyleValue
@@ -457,6 +458,10 @@ export const Graph = /* @__PURE__ */ defineComponent({
     // True while the current positions come from the automatic first layout.
     let initialLayoutStarted = false
 
+    // Layouts such as the Worker ones compare their own state by identity, which
+    // fails behind the proxy of a deep `ref` or `data()`.
+    const currentLayout = () => toRaw(props.layout)
+
     const report = (error: unknown, current: Runtime | null) => {
       if (current !== null && !current.active) return
       if (hasListener('onError')) emit('error', error)
@@ -526,7 +531,7 @@ export const Graph = /* @__PURE__ */ defineComponent({
       revealed = false,
       keepCamera = false
     ): Promise<void> {
-      const { layout } = props
+      const layout = currentLayout()
       if (layout === null) {
         settledLayout = { layout }
         return
@@ -900,7 +905,7 @@ export const Graph = /* @__PURE__ */ defineComponent({
       const firstLayout = awaitsFirstLayout(
         positionMemory,
         props.graph,
-        props.layout
+        currentLayout()
       )
       const keptViewport = preserve ? preservedViewport : null
       let current: Runtime | null = null
@@ -914,7 +919,7 @@ export const Graph = /* @__PURE__ */ defineComponent({
               ? positionMemory.prepare(props.graph)
               : props.graph,
           renderer,
-          layout: props.layout ?? undefined,
+          layout: currentLayout() ?? undefined,
           viewport:
             props.viewport !== undefined
               ? createViewport(props.viewport)
@@ -938,7 +943,7 @@ export const Graph = /* @__PURE__ */ defineComponent({
           presentation,
           itemList: null,
           hoverEffects: null,
-          layout: props.layout,
+          layout: currentLayout(),
           layoutRun: null,
           cleanups: []
         }
@@ -956,7 +961,7 @@ export const Graph = /* @__PURE__ */ defineComponent({
           isCurrent: (graph) => next.active && props.graph === graph,
           preparePreservedGraph(graph, live) {
             positionMemory.capture(live)
-            return awaitsFirstLayout(positionMemory, graph, props.layout)
+            return awaitsFirstLayout(positionMemory, graph, currentLayout())
               ? graph
               : positionMemory.prepare(graph)
           },
@@ -995,7 +1000,7 @@ export const Graph = /* @__PURE__ */ defineComponent({
           !preserve ||
           firstLayout ||
           settledLayout === null ||
-          !isSameLayoutConfiguration(settledLayout.layout, props.layout)
+          !isSameLayoutConfiguration(settledLayout.layout, currentLayout())
         )
           void runPropsLayout(next)
       } catch (error) {
@@ -1146,7 +1151,7 @@ export const Graph = /* @__PURE__ */ defineComponent({
     )
 
     watch(
-      () => [props.graph, props.layout] as const,
+      () => [props.graph, currentLayout()] as const,
       ([graph, layout]) => {
         const current = runtime
         if (current === null) return

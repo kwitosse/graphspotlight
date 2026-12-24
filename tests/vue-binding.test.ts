@@ -5,6 +5,7 @@ import {
   defineComponent,
   h,
   nextTick,
+  ref,
   shallowRef,
   type App,
   type ShallowRef
@@ -522,6 +523,33 @@ describe('Graph Vue binding', () => {
     expect(viewportChange).toHaveBeenLastCalledWith(
       expect.objectContaining({ zoom: 1.5 })
     )
+  })
+
+  it('runs a layout that the app keeps in a deep ref', async () => {
+    // Worker layouts recognize their running job like this.
+    class JobLayout implements GraphLayout<TestNodeData> {
+      readonly name = 'job'
+      private job: object | null = null
+      async run() {
+        const job = {}
+        this.job = job
+        await Promise.resolve()
+        if (this.job !== job) throw new Error('superseded')
+        return {
+          positions: [{ id: 'a', key: 'a', position: { x: 70, y: 0 } }],
+          bounds: null
+        }
+      }
+    }
+    const onError = vi.fn()
+    const layout = ref(new JobLayout())
+    const mounted = mountGraph({ layout: layout.value, onError })
+    await flush()
+    expect(onError).not.toHaveBeenCalled()
+    expect(mounted.api().getEngine()!.snapshot().nodes[0]!.position).toEqual({
+      x: 70,
+      y: 0
+    })
   })
 
   it('stays quiet when a new graph ends the running layout', async () => {
