@@ -6,6 +6,7 @@ export default tseslint.config(
     ignores: [
       'dist/**',
       'apps/storybook/.generated/**',
+      'apps/vscode/dist/**',
       'benchmarks/adoption/dist/**',
       'benchmarks/library-comparison/dist/**',
       'docs/api/reference/**',

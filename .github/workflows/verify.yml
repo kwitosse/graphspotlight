@@ -29,6 +29,7 @@ jobs:
       - run: pnpm --dir examples/geo-maplibre install --frozen-lockfile
       - run: pnpm build && pnpm typecheck && pnpm test && pnpm lint && pnpm format
       - run: pnpm docs:api:check
+      - run: pnpm --filter graphspotlight-project-graph build
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm consumer:first-graph:check
       - run: pnpm --dir examples/migrations install --frozen-lockfile

@@ -1,10 +1,12 @@
 import type { Choice, FolderChoice } from './choose-files'
 import { languageOf } from './choose-files'
-import { findImports } from './imports'
+import { findImports, type ImportOptions } from './imports'
 
 export interface MapFile {
   path: string
   lines: number
+  /** Lines that set the size of the circle, when it should not follow edits. */
+  sizedBy?: number
   language: string
 }
 export interface Import {
@@ -13,6 +15,8 @@ export interface Import {
   target: string
   /** Only for the type checker. It is gone when the code runs. */
   typeOnly: boolean
+  /** Index files that the import is written to, when they only pass it on. */
+  via?: string[]
 }
 export interface RepoMap {
   /** `owner/name`, or the name of a folder on this computer. */
@@ -31,7 +35,8 @@ export interface RepoMap {
 export function createMap(
   about: { name: string; commit: string | null; cut: boolean },
   choice: Choice,
-  texts: ReadonlyMap<string, string>
+  texts: ReadonlyMap<string, string>,
+  options?: ImportOptions
 ): RepoMap {
   const code = new Map(
     choice.code.flatMap(({ path }) => {
@@ -56,7 +61,7 @@ export function createMap(
       lines: countLines(text),
       language: languageOf(path)!
     })),
-    imports: findImports(code, settings),
+    imports: findImports(code, settings, options),
     tests: choice.tests,
     missing: Math.max(0, expected - code.size)
   }

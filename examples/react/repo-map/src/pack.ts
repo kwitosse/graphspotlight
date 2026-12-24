@@ -31,8 +31,8 @@ interface Packed {
   bubbles: Bubble[]
 }
 
-export const radiusOf = ({ lines }: MapFile) =>
-  4 + Math.min(26, Math.sqrt(lines) * 0.62)
+export const radiusOf = ({ lines, sizedBy = lines }: MapFile) =>
+  4 + Math.min(26, Math.sqrt(sizedBy) * 0.62)
 
 /** Files are circles inside the circles of their folders. */
 export function packFiles(files: readonly MapFile[], start: string): Packing {
@@ -132,35 +132,66 @@ const GENERIC = /^(src|lib|source|main|java|kotlin)$/
  */
 function place(circles: Circle[]): void {
   const placed: Circle[] = []
-  let pairs: [Circle, Circle, number][] = []
+  let pairs: Pair[] = []
+  const isFree = (x: number, y: number, r: number, other: Circle) =>
+    Math.hypot(other.x - x, other.y - y) > other.r + r - 1e-6
   for (const circle of circles) {
     const { r } = circle
     if (placed.length === 1) circle.x = placed[0]!.r + r
     else if (placed.length > 1) {
       // Later circles are smaller, so a gap that is too wide stays too wide.
-      pairs = pairs.filter(([, , gap]) => gap <= 2 * r)
-      const spots = pairs
-        .flatMap(([a, b]) => touching(a, b, r))
-        .sort((a, b) => a.x * a.x + a.y * a.y - b.x * b.x - b.y * b.y)
-      const spot = spots.find(({ x, y }) =>
-        placed.every(
-          (other) => Math.hypot(other.x - x, other.y - y) > other.r + r - 1e-6
-        )
-      )
-      circle.x = spot?.x ?? enclose(placed).r + r
-      circle.y = spot?.y ?? 0
+      pairs = pairs.filter(({ gap }) => gap <= 2 * r)
+      let nearest = Infinity
+      for (const pair of pairs)
+        for (const side of [0, 1] as const) {
+          const spot = touching(pair, r, side)
+          if (!spot) continue
+          const { x, y } = spot
+          const distance = x * x + y * y
+          if (distance >= nearest) continue
+          // What was in the way for the last circle mostly still is.
+          const known = pair.inTheWay[side]
+          if (known && !isFree(x, y, r, known)) continue
+          const other = placed.find((item) => !isFree(x, y, r, item))
+          pair.inTheWay[side] = other
+          if (other) continue
+          nearest = distance
+          circle.x = x
+          circle.y = y
+        }
+      if (nearest === Infinity) {
+        circle.x = enclose(placed).r + r
+        circle.y = 0
+      }
     }
-    for (const other of placed)
-      pairs.push([
-        other,
-        circle,
+    for (const other of placed) {
+      const gap =
         Math.hypot(other.x - circle.x, other.y - circle.y) - other.r - r
-      ])
+      if (gap <= 2 * r)
+        pairs.push({
+          a: other,
+          b: circle,
+          gap,
+          inTheWay: [undefined, undefined]
+        })
+    }
     placed.push(circle)
   }
 }
+interface Pair {
+  a: Circle
+  b: Circle
+  gap: number
+  /** A circle that covers the spot on each side. */
+  inTheWay: [Circle | undefined, Circle | undefined]
+}
 
-function touching(a: Circle, b: Circle, r: number): Circle[] {
+/** The middle of a circle that touches both, on one side of them. */
+function touching(
+  { a, b }: Pair,
+  r: number,
+  side: 0 | 1
+): { x: number; y: number } | null {
   const dx = b.x - a.x
   const dy = b.y - a.y
   const distance = Math.hypot(dx, dy)
@@ -168,13 +199,12 @@ function touching(a: Circle, b: Circle, r: number): Circle[] {
   const toB = b.r + r
   const along = (distance ** 2 + toA ** 2 - toB ** 2) / (2 * distance)
   const aside = toA ** 2 - along ** 2
-  if (aside < 0) return []
-  const height = Math.sqrt(aside)
-  return [-1, 1].map((side) => ({
-    x: a.x + (dx * along - side * dy * height) / distance,
-    y: a.y + (dy * along + side * dx * height) / distance,
-    r
-  }))
+  if (aside < 0) return null
+  const height = (side === 0 ? -1 : 1) * Math.sqrt(aside)
+  return {
+    x: a.x + (dx * along - height * dy) / distance,
+    y: a.y + (dy * along + height * dx) / distance
+  }
 }
 
 /** A small circle around others: walk towards the farthest, ever slower. */
