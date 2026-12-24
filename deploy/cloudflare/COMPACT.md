@@ -17,7 +17,7 @@ The operator-owned upstream filter must supply these additional inputs.
    `pnpm examples:build:analysis-views` before the last `node scripts/assemble-site.mjs`.
    Check the shared directory's notices against the other bundles before
    packaging. Stop if any other attribution would be lost. The checked profile
-   requires the exact React, React DOM, Scheduler and d3-force records, 226 module entries
+   requires the exact React, React DOM, Scheduler and d3-force records, 232 module entries
    in all, and a reviewed 222-file notice inventory.
 2. Before rebuilding filtered VitePress pages and search data, replace
    `docs/project-status.md` in the disposable copy with the bytes returned by
@@ -25,11 +25,14 @@ The operator-owned upstream filter must supply these additional inputs.
    Keep that route, How it works and the six explicit comparison pages in
    `compact.COMPARE`. Keep all other held pages out. Preserve the reviewed
    citation links in the output, including the Sigma changelog.
-3. Keep the external links listed in `compact.EXTERNAL`. Home links to three
-   example sources, the repository, the feature ideas and the two online starters.
+3. Keep the external links listed in `compact.EXTERNAL`. Home links to
+   the repository, the feature ideas and the two online starters, never to source files.
+   The docs home links to the repository in its footer. `compact.APPS` lists the nine
+   app cards of the Gallery page in order. Home shows the first five and three
+   published blog posts.
    The Gallery page and the blog link to the repository and the feature ideas.
    Getting started and the installation guide link to the starters. Home also shows
-   one npm command, `compact.HOME_INSTALL`. `compact.checked_html` validates the
+   one npm command, `compact.HOME_INSTALL`, and `npm install jest` twice as sample text. `compact.checked_html` validates the
    links and `compact.mask_reviewed` then exempts only those literal addresses from
    the private-identifier checks. Use both results for scanning
    only. Preserve the actual links in the site. Do not allow an entire GitHub
@@ -42,13 +45,15 @@ The operator-owned upstream filter must supply these additional inputs.
    source panels, source archives, source maps, evidence or coverage files.
    Keep the existing preview stylesheet without rules hiding comparisons or
    project status. The exporter corrects the Markdown rule for the one approved
-   changelog. Review the synthetic map thumbnail, 13 pinned sample fixtures,
+   changelog. Review the synthetic map picture, 13 pinned sample fixtures,
    icon replacements and notices as for the original release.
 
 ## npm alpha content
 
 Keep the same asset, archive and source filters for an alpha export. The
-checked package family is version `0.1.0-alpha.2`. Before pinning a new
+checked package family is version `0.1.0-alpha.2`. Change `ALPHA_VERSION`
+and the status digest in `compact.py` only after a newer version is on npm and
+the docs name it. Before pinning a new
 export, use the release verification for all 23 exact versions, their
 `latest` tags and the downloaded tarball checksums.
 
@@ -60,8 +65,8 @@ stay in the checked assets. Elsewhere the scan
 accepts a complete `npm install` command only when it names nothing but the 23
 published packages without a tag or version.
 
-In the compact browser check, follow **Install the npm alpha** on Home and
-open each starter guide. Source-checkout and privately supplied preview
+In the compact browser check, follow **Build your first graph** on Home, then
+**installation guide**, and open each starter guide. Source-checkout and privately supplied preview
 instructions remain available. Keep raw sources and source archives outside
 the compact export. Storybook keeps the code that its examples show for copying.
 The checks match the current pin only. An archived pin needs the checks from its

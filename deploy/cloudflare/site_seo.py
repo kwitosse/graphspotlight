@@ -250,7 +250,7 @@ def launch_controls():
 
 
 def social_tags(files, name, title, description, url, card=None):
-    image = card[0] if card else "/social/gallery.png" if name in {*compact.SHOWCASES, compact.EXAMPLES} else "/social/dependency-explorer.png"
+    image = card[0] if card else "/social/gallery.png" if name in {compact.HOME, compact.EXAMPLES} else "/social/dependency-explorer.png"
     png = files.get(image[1:], b"")
     if len(png) < 24 or png[:8] != b"\x89PNG\r\n\x1a\n" or png[12:16] != b"IHDR":
         raise ValueError(f"Missing or invalid card asset {image}")

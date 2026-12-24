@@ -68,7 +68,7 @@ blog build. `OVERRIDES` holds the reviewed copy for the few pages whose source
 has none, such as the playground and the npm explorer. The export stops if a
 title or description is missing, a description is repeated or it is the
 site-wide default. It also stops at a blog post or migration guide that the set
-does not name. Posts keep their own share card. Home also carries `WebSite`
+does not name. Any other new page, such as a templates page, stays out of search until it is added. Posts keep their own share card. Home also carries `WebSite`
 structured data and docs pages a breadcrumb. All listed URLs resolve
 directly without queries or fragments. Storybook, embeds, standalone demos,
 individual generated API symbols, other docs and errors keep noindex. The

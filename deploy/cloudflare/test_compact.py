@@ -1,3 +1,4 @@
+import json
 import unittest
 from pathlib import Path
 
@@ -10,16 +11,21 @@ def page(links):
     return "".join(f'<a href="{href}">Example</a>' for href in links).encode()
 
 
+def app_cards(apps, prefix="./"):
+    return "".join(f'<article class="showcase-card" data-showcase="{app}"><div></div>'
+                   f'<h3><a href="{prefix}{route}index.html">Example</a></h3></article>'
+                   for app, route, _ in apps).encode()
+
+
 class CompactTests(unittest.TestCase):
     def setUp(self):
         self.required = {name: b"" for name in prepare.REQUIRED | compact.REQUIRED}
-        self.showcase = b"MIT license" + compact.HOME_INSTALL + page([
-            compact.IDEAS, compact.REPOSITORY, *compact.STARTERS,
-            "/docs/project-status.html", "/docs/concepts/how-it-works.html",
-            "/docs/compare/yfiles.html", "/docs/compare/ogma.html",
-            *(href for route, path, guide in compact.CARDS
-              for href in ("/" + route + "index.html", compact.SOURCE + path, "/docs/" + guide))
-        ])
+        self.posts = [f"./blog/{slug}/" for slug in sorted(compact.POSTS)[:3]]
+        self.showcase = (
+            b'<a class="hero-license" href="./docs/project-status.html"\n>MIT license, npm alpha</a\n>'
+            + compact.HOME_INSTALL + b"</code>" + compact.HOME_SAMPLE * 2 + app_cards(compact.APPS[:5]) + page([
+                compact.IDEAS, compact.REPOSITORY, *compact.STARTERS, "./docs/getting-started/", "./blog/",
+                "/docs/compare/yfiles.html", "/docs/compare/ogma.html", *self.posts]))
 
     def test_profile_is_explicit_and_complete(self):
         sums = checksums(self.required)
@@ -53,21 +59,21 @@ class CompactTests(unittest.TestCase):
                     compact.checked_html(name, page([]))
 
     def test_demos_and_build_guides_use_only_reviewed_links(self):
-        for route, _, guide in compact.CARDS:
-            for name in (route + "index.html", "docs/" + guide.split("#")[0]):
+        for _, route, guide in compact.APPS:
+            for name in (route + "index.html", "docs/" + guide):
                 links = {"https://openfreemap.org/"} if route.startswith("geo-") and name.startswith("docs/") else set()
                 with self.subTest(name=name):
                     self.assertEqual(compact.checked_html(name, page(links)), page(links))
                     with self.assertRaises(ValueError):
                         compact.checked_html(name, page(links | {"https://unreviewed.example/"}))
 
-    def test_exempt_only_literal_links_on_two_pages(self):
-        for name in compact.SHOWCASES:
-            self.assertIsNone(FORBIDDEN.search(
-                compact.mask_reviewed(name, compact.checked_html(name, self.showcase))))
-            retained = compact.mask_reviewed(
-                name, compact.checked_html(name, self.showcase + b"<script>kwitosse</script>"))
-            self.assertIsNotNone(FORBIDDEN.search(retained))
+    def test_exempt_only_literal_links_on_home(self):
+        name = compact.HOME
+        self.assertIsNone(FORBIDDEN.search(
+            compact.mask_reviewed(name, compact.checked_html(name, self.showcase))))
+        retained = compact.mask_reviewed(
+            name, compact.checked_html(name, self.showcase + b"<script>kwitosse</script>"))
+        self.assertIsNotNone(FORBIDDEN.search(retained))
         with self.assertRaises(ValueError):
             compact.checked_html(compact.GUIDE, self.showcase)
 
@@ -95,23 +101,55 @@ class CompactTests(unittest.TestCase):
         command = b"npm install @graphspotlight/core</code>"
         self.assertIsNotNone(FORBIDDEN.search(compact.mask_reviewed("docs/any.html", command, False)))
 
-    def test_reject_source_substitutions_and_missing_demos(self):
-        source = next(iter(compact.SOURCES)).encode()
-        for replacement in (source + b"?raw=true", source + b"/more", source.replace(b"/blob/", b"/raw/"),
-                            source.replace(b"github.com", b"github.com.example.org"),
-                            source.replace(b"kwitosse", b"%6bwitosse"), b"/source/index.html"):
-            with self.assertRaises(ValueError):
-                compact.checked_html("index.html", self.showcase.replace(source, replacement))
-        for href in (b"/docs/compare/ogma.html", b"/docs/concepts/how-it-works.html",
-                     b"/react/explorer/index.html", b"/docs/guides/geographic-infrastructure.html"):
-            with self.assertRaises(ValueError):
-                compact.checked_html("index.html", self.showcase.replace(href, b""))
-        with self.assertRaises(ValueError):
-            compact.checked_html("index.html", self.showcase + page(compact.SOURCES))
+    def test_apps_match_the_gallery_source(self):
+        root = Path(__file__).resolve().parents[2] / "examples"
+        manifest = {entry["id"]: entry for entry in json.loads((root / "manifest.json").read_bytes())["examples"]}
+        apps = json.loads((root / "gallery/showcase.json").read_bytes())
+        self.assertEqual(
+            [(app["id"], *(manifest[app["id"]][key] for key in ("previewPath", "guidePath"))) for app in apps],
+            [(app, f"../{route}index.html", "/docs/" + guide) for app, route, guide in compact.APPS])
+        self.assertEqual([app["id"] for app in apps if app.get("home", True)],
+                         [app for app, _, _ in compact.APPS[:compact.HOME_APPS]])
+
+    def test_home_and_gallery_show_the_reviewed_apps(self):
+        gallery = app_cards(compact.APPS, "../") + page([compact.IDEAS, compact.REPOSITORY])
+        compact.checked_html(compact.EXAMPLES, gallery)
+        for name, data in ((compact.HOME, self.showcase), (compact.EXAMPLES, gallery)):
+            for before, after in ((b"react-npm-explorer", b"react-other"), (b"/playground/", b"/react/explorer/"),
+                                  (b'data-showcase="playground"', b""), (b"</article>", b"</article>" + app_cards(
+                                      compact.APPS[:1]))):
+                with self.subTest(name=name, after=after), self.assertRaisesRegex(ValueError, "app cards"):
+                    compact.checked_html(name, data.replace(before, after, 1))
+
+    def test_home_has_no_source_link_and_keeps_its_routes(self):
+        source = compact.REPOSITORY + "/blob/main/examples/react/explorer/src/main.tsx"
+        with self.assertRaisesRegex(ValueError, "external link"):
+            compact.checked_html(compact.HOME, self.showcase + page([source]))
+        for part in (b"/docs/compare/ogma.html", b"./docs/getting-started/", b"MIT license, npm alpha",
+                     self.posts[0].encode(), b"./docs/project-status.html"):
+            with self.subTest(part=part), self.assertRaises(ValueError):
+                compact.checked_html(compact.HOME, self.showcase.replace(part, b""))
+        for post in (f"./blog/{sorted(compact.POSTS)[3]}/", "./blog/unreviewed/"):
+            with self.subTest(post=post), self.assertRaisesRegex(ValueError, "three published posts"):
+                compact.checked_html(compact.HOME, self.showcase + page([post]))
+
+    def test_docs_home_links_and_footer_script(self):
+        name = "docs/index.html"
+        links = [compact.REPOSITORY, "/" + compact.GUIDE, compact.INSTALL_ANCHOR,
+                 "/docs/compare/ogma.html", "/docs/compare/yfiles.html"]
+        self.assertIsNone(FORBIDDEN.search(
+            compact.mask_reviewed(name, compact.checked_html(name, page(links), True))))
+        for link in links:
+            with self.subTest(link=link), self.assertRaises(ValueError):
+                compact.checked_html(name, page([other for other in links if other != link]), True)
+        script = b'["GitHub","' + compact.REPOSITORY.encode() + b'"]'
+        self.assertIsNone(FORBIDDEN.search(compact.mask_reviewed("docs/assets/chunks/theme.CUUYaajr.js", script)))
+        for held in ("docs/assets/chunks/framework.CUUYaajr.js", "docs/theme.js"):
+            self.assertIsNotNone(FORBIDDEN.search(compact.mask_reviewed(held, script)))
 
     def test_feature_ideas_link_is_exact(self):
         ideas = compact.IDEAS.encode()
-        gallery = page([compact.IDEAS, compact.REPOSITORY])
+        gallery = app_cards(compact.APPS, "../") + page([compact.IDEAS, compact.REPOSITORY])
         self.assertIsNone(FORBIDDEN.search(compact.mask_reviewed(
             compact.EXAMPLES, compact.checked_html(compact.EXAMPLES, gallery))))
         for replacement in (b"/docs/", ideas + b"/more", ideas.replace(b"kwitosse", b"example")):
@@ -122,14 +160,17 @@ class CompactTests(unittest.TestCase):
     def test_repository_links_appear_once(self):
         for name in (compact.GETTING_STARTED, compact.INSTALL, compact.EXAMPLES):
             links = compact.EXTERNAL[name]
-            compact.checked_html(name, page(links))
+            cards = app_cards(compact.APPS, "../") if name == compact.EXAMPLES else b""
+            compact.checked_html(name, cards + page(links))
             for link in compact.REPOSITORY_LINKS[name]:
                 with self.subTest(name=name, link=link), self.assertRaisesRegex(ValueError, "Duplicate"):
-                    compact.checked_html(name, page([*links, link]))
+                    compact.checked_html(name, cards + page([*links, link]))
 
     def test_home_install_command_is_exact(self):
         command = compact.HOME_INSTALL
-        for replacement in (b"", command + command, command.replace(b"layouts", b"unknown")):
+        for replacement in (b"", command + command, command.replace(b"layouts", b"unknown"),
+                            command + b" other", command + b"</code>npm i jest", command + b"</code>pnpm add jest",
+                            command + b"</code>" + compact.HOME_SAMPLE):
             with self.subTest(replacement=replacement), self.assertRaises(ValueError):
                 compact.checked_html("index.html", self.showcase.replace(command, replacement))
         with self.assertRaises(ValueError):

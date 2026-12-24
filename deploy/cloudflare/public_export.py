@@ -37,8 +37,21 @@ JS_ASCII_ESCAPE = re.compile(rb"\\(?:x([0-9a-f]{2})|u00([0-9a-f]{2}))", re.I)
 TEXT_SUFFIXES = (".js", ".html", ".txt", ".xml", ".svg", ".css", ".json", ".csv")
 ZIP = "checked.zip"
 SUMS = "checked.SHA256SUMS.txt"
-SOCIAL_TAGS = 3320
+SOCIAL_TAGS = 3426
 SAMPLE_PDF = "eaba030d58ed91907cc5d7a26afd93be7188e4a7b098d4206911fd0b3b94356b"
+
+
+# The one web font (Familjen Grotesk, SIL OFL 1.1) and the license that must sit beside it.
+FONTS = {
+    "public/fonts/OFL.txt": "3775f2441de413d148650ae0c5688c1065fe9db6cfc54d99eeeb92d97f832cc4",
+    "public/fonts/familjen-grotesk.woff2": "414d5dfe5f3d02a327f99ad9121bd77ae931b5b754565578fb0ce4fede2de268",
+}
+FONT_SUFFIXES = (".woff2", ".woff", ".ttf", ".otf", ".ttc", ".eot")
+# Vite writes equal pictures once, so the light and dark card of the map app share one file.
+MAP_PICTURE = re.compile(r"(?:-(?:light|dark))?[.-][\w-]{8}(?=\.webp$)")
+MAP_PICTURES = ["docs/assets/react-geographic-infrastructure.webp",
+                "gallery/assets/react-geographic-infrastructure.webp",
+                "gallery/assets/vanilla-geographic-infrastructure.webp"]
 
 
 NAME = r"[\w$]+"
@@ -109,11 +122,13 @@ def correct(original, origin, profile=None):
     for sub in ("", "sb-common-assets/"):
         for icon in ("favicon.svg", "favicon-wrapper.svg"):
             files["storybook/" + sub + icon] = files["favicon.svg"]
-    images = [n for n in files if n.endswith(".webp") and "geographic-infrastructure" in n]
-    require(len(images) == 2 and files[images[0]] == files[images[1]], "Unexpected map previews")
-    for name in images:
+    # The map pictures show third-party map data, so none of them is shipped.
+    images = sorted(MAP_PICTURE.sub("", n) for n in files if n.endswith(".webp") and "geographic-infrastructure" in n)
+    require(images == MAP_PICTURES, "Unexpected map previews")
+    maps = {n: data for n, data in files.items() if n.endswith(".webp") and "geographic-infrastructure" in n}
+    for name in maps:
         files[name] = (HERE / "service-graph.webp").read_bytes()
-    require(original[images[0]] not in files.values(), "Uncleared map preview")
+    require(not set(maps.values()) & set(files.values()), "Uncleared map preview")
 
     # The filtered manifest pins these compiled chunks. Build hashes and minified
     # names change with every release, so locate each edit by its exact structure.
@@ -182,6 +197,13 @@ def scan_markers(name, data, alpha=False):
         require(not SDK_INSTALL.search(compact.SDK_COMMAND.sub(b"", normalized)), f"Unreviewed SDK install in {name}")
 
 
+def check_fonts(tree):
+    """Accept the reviewed font with its license. Any other font file is unreviewed."""
+    fonts = {name: digest(data) for name, data in tree.items()
+             if name.startswith("public/fonts/") or name.lower().endswith(FONT_SUFFIXES)}
+    require(fonts == FONTS, "Missing, changed or unexpected font or font license")
+
+
 def audit(tree, pins):
     inventory = {name: data for name, data in tree.items()
                  if re.search("license|notice|legal|third-party-modules", name, re.I)}
@@ -198,11 +220,10 @@ def audit(tree, pins):
     if pins.get("profile") == compact.PROFILE:
         compact.check_shared_notices(tree["public/vanilla/third-party-modules.json"],
                                      tree["public/vanilla/THIRD_PARTY_NOTICES.txt"])
-        require(entries == 226, "Unexpected compact module count")
+        require(entries == 232, "Unexpected compact module count")
     else:
         require(entries == 165, "Unexpected module count")
-    # The site uses the reader's system fonts, so any font file is unreviewed.
-    require(not any(name.endswith((".woff2", ".woff", ".ttf", ".otf")) for name in tree), "Unexpected fonts")
+    check_fonts(tree)
     for name, sha in json.loads((HERE / "synthetic-demo-assets.json").read_bytes()).items():
         require(digest(tree["public/" + name]) == sha, f"Unreviewed sample {name}")
     is_compact = pins.get("profile") == compact.PROFILE
