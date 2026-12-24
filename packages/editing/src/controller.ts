@@ -32,7 +32,7 @@ import {
   type EdgeEnd
 } from './connections.js'
 import type { GraphBatchMutationResult } from '@graphspotlight/core'
-import { isEditingTarget, isMacContextPress } from './dom-events.js'
+import { isEditingTarget, isFieldKey, isMacContextPress } from './dom-events.js'
 import type { EditHistory } from './history.js'
 import {
   createPortAnchorResolver,
@@ -312,14 +312,8 @@ function nonNegative(
 const distance = (a: ScreenPoint, b: ScreenPoint) =>
   Math.hypot(a.x - b.x, a.y - b.y)
 
-function isEditableTarget(target: EventTarget | null): boolean {
-  const element = target as Element | null
-  return Boolean(
-    element?.closest?.(
-      'input,textarea,select,[contenteditable]:not([contenteditable="false"]),[data-graphora-layer]'
-    )
-  )
-}
+const editableSelector =
+  'input,textarea,select,[contenteditable]:not([contenteditable="false"]),[data-graphora-layer]'
 
 /**
  * Optional edge editing mode: drag an edge end to reconnect it, drag from a
@@ -1107,7 +1101,7 @@ export function createEdgeEditing<N = unknown, E = unknown>(
       event.altKey ||
       event.ctrlKey ||
       event.metaKey ||
-      isEditableTarget(event.target)
+      isFieldKey(event, editableSelector)
     )
       return
     const selected = engine.getInteractionState().selectedEdgeIds

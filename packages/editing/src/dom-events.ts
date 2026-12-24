@@ -22,3 +22,11 @@ export function isMacContextPress(
     ) === true
   )
 }
+
+/** True when the pressed key belongs to a field, also inside a web component. */
+export function isFieldKey(event: KeyboardEvent, selector: string): boolean {
+  // Outside its shadow tree, a field reports only the component element.
+  return [event.target, event.composedPath?.()[0]].some((target) =>
+    Boolean((target as Element | null | undefined)?.closest?.(selector))
+  )
+}

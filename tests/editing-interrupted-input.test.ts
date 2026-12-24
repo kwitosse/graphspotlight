@@ -13,6 +13,7 @@ import {
   type ScreenPoint
 } from '@graphspotlight/renderer'
 import {
+  bindHistoryKeys,
   createDiagramTools,
   createEdgeEditing,
   createEditHistory,
@@ -261,6 +262,41 @@ describe('inline label editor', () => {
     host.dispatchEvent(event)
     expect(viewer).toHaveBeenCalledOnce()
     expect(event.defaultPrevented).toBe(false)
+  })
+})
+
+describe('editing keys', () => {
+  it('leaves keys to a text field inside a web component', () => {
+    const { window, document, host, container, engine, history } = mount()
+    bindHistoryKeys(container, history)
+    const field = document.createElement('x-field')
+    host.append(field)
+    const input = document.createElement('input')
+    engine.setInteractionState({
+      ...engine.getInteractionState(),
+      selectedEdgeIds: ['ab']
+    })
+    history.apply('Rename', [
+      { type: 'update-node-label', id: 'a', label: 'New' }
+    ])
+    const press = (init: object, inner?: typeof input) => {
+      const event = new window.KeyboardEvent('keydown', {
+        bubbles: true,
+        cancelable: true,
+        ...init
+      })
+      // Outside its shadow tree, a field reports only the component element.
+      if (inner) event.composedPath = () => [inner, field, host]
+      return (inner ? field : host).dispatchEvent(event)
+    }
+    expect(press({ key: 'Backspace' }, input)).toBe(true)
+    expect(press({ key: 'z', ctrlKey: true }, input)).toBe(true)
+    expect(engine.store.getEdge('ab')).toBeDefined()
+    expect(engine.store.getNode('a')?.label).toBe('New')
+    press({ key: 'z', ctrlKey: true })
+    press({ key: 'Backspace' })
+    expect(engine.store.getEdge('ab')).toBeUndefined()
+    expect(engine.store.getNode('a')?.label).toBe('A')
   })
 })
 
