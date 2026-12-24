@@ -18,6 +18,7 @@ import {
   bytes,
   identifier,
   scalar,
+  within,
   numberText,
   escaped,
   fail,
@@ -175,7 +176,11 @@ export function serializeGraphMl(
         Object.freeze({
           ...key,
           ...(Object.hasOwn(key, 'defaultValue')
-            ? { defaultValue: scalar(key.defaultValue, key.type, opt) }
+            ? {
+                defaultValue: within({ keyId: id }, () =>
+                  scalar(key.defaultValue, key.type, opt)
+                )
+              }
             : {})
         })
       )
@@ -221,7 +226,10 @@ export function serializeGraphMl(
             )
           reserve(id)
           reserve(descriptor.value)
-          result.set(id, scalar(descriptor.value, key.type, opt))
+          result.set(
+            id,
+            within({ keyId: id }, () => scalar(descriptor.value, key.type, opt))
+          )
         }
       }
       const missing = defaults[domain].filter((key) => !result.has(key.id))
@@ -259,11 +267,17 @@ export function serializeGraphMl(
           'Unmapped labels/positions/attributes cannot be preserved. Use declared scalar data.'
         )
     }
+    const owner = (item: { readonly id?: unknown }) =>
+      typeof item.id === 'string' || typeof item.id === 'number'
+        ? { itemId: String(item.id).slice(0, opt.maxIdCharacters) }
+        : {}
     const nodes = graph.nodes.map((node) => {
       if (!node) fail('GRAPHML_STRUCTURE', 'Invalid node.')
       fields(node, ['id', 'data', 'label', 'position', 'attributes'])
-      exchangeOnly(node)
-      return { id: coreId(node.id), data: values(node.data, 'node') }
+      return within(owner(node), () => {
+        exchangeOnly(node)
+        return { id: coreId(node.id), data: values(node.data, 'node') }
+      })
     })
     const edgeRecords = edges.map((edge) => {
       if (!edge) fail('GRAPHML_STRUCTURE', 'Invalid edge.')
@@ -276,14 +290,16 @@ export function serializeGraphMl(
         'directed',
         'attributes'
       ])
-      exchangeOnly(edge)
-      return {
-        id: coreId(edge.id),
-        source: coreId(edge.source, false),
-        target: coreId(edge.target, false),
-        directed: edge.directed ?? true,
-        data: values(edge.data, 'edge')
-      }
+      return within(owner(edge), () => {
+        exchangeOnly(edge)
+        return {
+          id: coreId(edge.id),
+          source: coreId(edge.source, false),
+          target: coreId(edge.target, false),
+          directed: edge.directed ?? true,
+          data: values(edge.data, 'edge')
+        }
+      })
     })
     const graphValues = values(document.graphData, 'graph')
     validateRawGraph(graph)
