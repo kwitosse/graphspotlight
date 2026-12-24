@@ -1037,3 +1037,18 @@ it('exports nodes with an opacity above one like Canvas draws them', () => {
   expect(renderer.exportSvg().svg).toContain('opacity="1"')
   renderer.destroy()
 })
+
+it('keeps the clips of differently sized exports apart on one page', () => {
+  const { renderer } = mounted()
+  renderer.render(fixture())
+  const ids = [
+    renderer.exportSvg(),
+    renderer.exportSvg({ scope: 'selection', nodeIds: ['a'] })
+  ].map(({ svg }) => {
+    const id = /<clipPath id="([^"]+)"/.exec(svg)![1]!
+    expect(svg).toContain(`clip-path="url(#${id})"`)
+    return id
+  })
+  expect(ids[0]).not.toBe(ids[1])
+  renderer.destroy()
+})

@@ -213,12 +213,14 @@ export function paintSvgSnapshot<N, E>(input: {
   writer.append(
     `<rect width="${num(width)}" height="${num(height)}" fill="${svgPaint(snapshot.theme.backgroundColor)}"/>`
   )
+  // Exports can share one page, so equal ids must mean equal clips.
+  const clipId = `graphora-viewport-${num(view.width)}x${num(view.height)}`
   writer.append(
-    `<defs><clipPath id="graphora-viewport"><rect width="${num(view.width)}" height="${num(view.height)}"/></clipPath></defs>`,
+    `<defs><clipPath id="${clipId}"><rect width="${num(view.width)}" height="${num(view.height)}"/></clipPath></defs>`,
     3
   )
   writer.append(
-    `<g transform="translate(${num(offset)} ${num(offset)})"><g clip-path="url(#graphora-viewport)">`,
+    `<g transform="translate(${num(offset)} ${num(offset)})"><g clip-path="url(#${clipId})">`,
     2
   )
   const layer = (order: CanvasLayerOrder) =>
