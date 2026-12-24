@@ -40,24 +40,64 @@ test.describe('complete site navigation', () => {
       await page.setViewportSize({ width, height: 844 })
       await page.goto('/')
       await expect(page).toHaveURL('/')
-      await expect(page.locator('.preview-note')).toHaveText(
-        'MIT license · npm alpha'
-      )
-      await expect(page.locator('.showcase-context')).toContainText(
-        'Each app defines its own data and rules.'
+      await expect(page.locator('.hero-license')).toHaveText(
+        'MIT license, npm alpha'
       )
       await expect(page.locator('#hero-graph')).toHaveAttribute(
         'data-ready',
         'true'
       )
-      await expect(page.locator('.scenes article > a')).toHaveCount(3)
+      await expect(page.locator('.showcase [data-showcase] h3 a')).toHaveCount(
+        5
+      )
+      const menu = page.getByRole('button', { name: 'Menu', exact: true })
+      const primary = page.getByRole('navigation', { name: 'Primary' })
+      const links = [
+        'Home',
+        'Docs',
+        'Examples',
+        'Playground',
+        'API',
+        'Storybook',
+        'Blog'
+      ]
+      if (width <= 940) {
+        await expect(primary).toBeHidden()
+        await menu.press('Enter')
+        await expect(menu).toHaveAttribute('aria-expanded', 'true')
+        await expect(primary.getByRole('link')).toHaveText(links)
+        await expect(
+          primary.getByRole('link', { name: 'Blog' })
+        ).toBeInViewport({ ratio: 1 })
+        expect(
+          await page.evaluate(
+            () => document.documentElement.scrollWidth <= innerWidth
+          )
+        ).toBe(true)
+        await page.keyboard.press('Escape')
+        await expect(primary).toBeHidden()
+        await expect(menu).toBeFocused()
+        await menu.click()
+        await page.locator('#hero-title').click()
+        await expect(menu).toHaveAttribute('aria-expanded', 'false')
+      } else {
+        await expect(menu).toBeHidden()
+        await expect(primary.getByRole('link')).toHaveText(links)
+      }
+      await expect(
+        page.locator('#site-menu a[aria-current="page"]')
+      ).toHaveText('Home')
       await expect(
         page.locator('#examples-list, #gallery-catalog-controller')
       ).toHaveCount(0)
+      // A new visit starts the keyboard at the top of the page.
+      await page.reload()
       await page.keyboard.press('Tab')
       await page.keyboard.press('Enter')
       await expect(page.locator('#hero-title')).toBeFocused()
-      await page.getByRole('link', { name: 'All examples' }).click()
+      await page
+        .getByRole('link', { name: 'Browse examples', exact: true })
+        .click()
       await expect(page).toHaveURL('/gallery/#examples')
       await expect(page.locator('#example-search')).toBeVisible()
     })
@@ -126,7 +166,11 @@ test.describe('complete site navigation', () => {
       'All 23 SDK packages are available on npm as 0.1.0-alpha.2.'
     )
     await page.goto('/')
-    await page.getByRole('link', { name: 'Install the npm alpha' }).click()
+    await page.getByRole('link', { name: 'Build your first graph' }).click()
+    await page
+      .locator('main')
+      .getByRole('link', { name: 'installation guide' })
+      .click()
     await expect(
       page.getByRole('heading', { name: 'Run the starter in a new project' })
     ).toBeVisible()
@@ -141,21 +185,20 @@ test.describe('complete site navigation', () => {
       ).toBeVisible()
     }
     await page.goto('/')
-    await page.locator('.preview-note').click()
+    await page.locator('.hero-license').click()
     await expect(page.locator('main')).toContainText(
       'GraphSpotlight is in public alpha.'
     )
   })
 
-  test('the featured depot example reroutes and resets using its visible controls', async ({
+  test('the depot app reroutes and resets using its visible controls', async ({
     page
   }) => {
     await page.goto('/')
-    const cards = page.locator('.scenes article')
-    await expect(cards.getByText('View source', { exact: true })).toHaveCount(3)
-    await expect(cards.getByText('Build this', { exact: true })).toHaveCount(3)
-    await cards
-      .getByRole('link', { name: 'Reroute a trip', exact: true })
+    await page.getByRole('link', { name: 'All demos and examples' }).click()
+    await expect(page).toHaveURL('/gallery/')
+    await page
+      .getByRole('link', { name: 'Close a road and find the next route' })
       .click()
     await expect(page.getByTestId('route')).toHaveText('S → A → T')
     await expect(page.getByTestId('minutes')).toHaveText('2 min')
@@ -177,7 +220,7 @@ test.describe('complete site navigation', () => {
     await expect(page.locator('body')).toContainText('@graphspotlight/engine')
   })
 
-  test('keeps the hero heading intact beside the rendered graph', async ({
+  test('keeps the words of the hero heading whole beside the rendered graph', async ({
     page
   }) => {
     for (const width of [320, 390, 768, 981, 1280, 1440]) {
@@ -186,25 +229,34 @@ test.describe('complete site navigation', () => {
       await expect(
         page.locator('#hero-graph[data-ready="true"] canvas')
       ).toBeVisible()
-      const word = await page
+      const words = await page
         .getByRole('heading', { level: 1 })
-        .getByText('explore.', { exact: true })
-        .evaluate(async (word) => {
+        .evaluate(async (heading) => {
           await document.fonts.ready
-          const bounds = word.getBoundingClientRect()
-          const heading = word.parentElement!.getBoundingClientRect()
-          return {
-            lines: word.getClientRects().length,
-            overflow: Math.max(
-              heading.left - bounds.left,
-              bounds.right - heading.right
-            )
-          }
+          const text = heading.firstChild!
+          const outer = heading.getBoundingClientRect()
+          return [...text.textContent!.matchAll(/\S+/g)].map((match) => {
+            const range = document.createRange()
+            range.setStart(text, match.index)
+            range.setEnd(text, match.index + match[0].length)
+            const bounds = range.getBoundingClientRect()
+            return {
+              word: match[0],
+              lines: range.getClientRects().length,
+              overflow: Math.max(
+                outer.left - bounds.left,
+                bounds.right - outer.right
+              )
+            }
+          })
         })
-      expect(word.lines, `explore. at ${width}px`).toBe(1)
-      expect(word.overflow, `hero overflow at ${width}px`).toBeLessThanOrEqual(
-        0
-      )
+      expect(words.at(-1)!.word).toBe('explore.')
+      for (const { word, lines, overflow } of words) {
+        expect(lines, `${word} at ${width}px`).toBe(1)
+        expect(overflow, `${word} overflow at ${width}px`).toBeLessThanOrEqual(
+          0.5
+        )
+      }
     }
   })
 
@@ -365,6 +417,17 @@ async function expectPlaygroundLink(link: Locator): Promise<void> {
   ).toBe(playgroundPath)
 }
 
+/** Demo pages move their links into a menu on phones. */
+async function openDemoLinks(page: Page): Promise<Locator> {
+  const links = page.getByRole('navigation', { name: 'Example documentation' })
+  if (page.viewportSize()!.width <= 720) {
+    await expect(links).toBeHidden()
+    await page.getByRole('button', { name: 'Menu', exact: true }).click()
+  }
+  await expect(links).toBeVisible()
+  return links
+}
+
 async function expectPlayground(page: Page): Promise<void> {
   await expect(page).toHaveURL(
     new RegExp(`${playgroundPath.replaceAll('.', '\\.')}$`)
@@ -416,6 +479,10 @@ for (const width of [1280, 1200, 960, 768, 767, 390, 320]) {
     const footer = page
       .getByRole('navigation', { name: 'Project links' })
       .getByRole('link', { name: 'Playground', exact: true })
+    if (width <= 940) {
+      await expect(primary).toBeHidden()
+      await page.getByRole('button', { name: 'Menu', exact: true }).click()
+    }
     await expectPlaygroundLink(primary)
     await expectPlaygroundLink(footer)
     await page.screenshot({
@@ -429,9 +496,7 @@ for (const width of [1280, 1200, 960, 768, 767, 390, 320]) {
       path: testInfo.outputPath('playground.png'),
       animations: 'disabled'
     })
-    const documentation = page.getByRole('navigation', {
-      name: 'Example documentation'
-    })
+    const documentation = await openDemoLinks(page)
     await expect(
       documentation.getByRole('link', { name: 'Read the guide' })
     ).toHaveAttribute('href', '/docs/guides/playground.html')
@@ -454,7 +519,7 @@ for (const width of [1280, 1200, 960, 768, 767, 390, 320]) {
     expect(revisionResponse.ok()).toBe(true)
     const revision = (await revisionResponse.text()).trim()
     expect(revision).toMatch(/^(local|[a-f0-9]{40})$/)
-    const demo = page.getByRole('navigation', { name: 'Example documentation' })
+    const demo = await openDemoLinks(page)
     const entry = demo.getByRole('link', { name: 'Playground', exact: true })
     await expectPlaygroundLink(entry)
     await expect(entry).not.toHaveAttribute('aria-current', 'page')
@@ -471,6 +536,8 @@ for (const width of [1280, 1200, 960, 768, 767, 390, 320]) {
     await expectPlayground(page)
     await page.goBack()
     await expect(page).toHaveURL(/\/vanilla\/first-graph\/index.html$/)
+    // The browser may restore the page with its menu open or closed.
+    if (!(await demo.isVisible())) await openDemoLinks(page)
     await expect(
       demo.getByRole('link', { name: 'Examples', exact: true })
     ).toBeVisible()

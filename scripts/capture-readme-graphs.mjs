@@ -1,14 +1,16 @@
-// Render the SDK illustration and capture the commerce demo from the local site.
+// Render the SDK illustrations and the logo fallback, and capture the social
+// card from the start page of the local site.
 import { chromium, expect } from '@playwright/test'
 import { build } from 'esbuild'
+import { readFile } from 'node:fs/promises'
 import process from 'node:process'
 import { fileURLToPath, URL } from 'node:url'
 
-const commerceOnly = process.argv[2] === '--commerce'
+const socialOnly = process.argv[2] === '--social'
 const depotOnly = process.argv[2] === '--depot'
 const waterpipeOnly = process.argv[2] === '--waterpipe'
 const origin = new URL(
-  (waterpipeOnly || depotOnly || commerceOnly
+  (waterpipeOnly || depotOnly || socialOnly
     ? process.argv[3]
     : process.argv[2]) ?? 'http://127.0.0.1:4173'
 )
@@ -18,7 +20,9 @@ if (
 )
   throw new Error('Use a local preview URL.')
 
-const browser = await chromium.launch()
+const browser = await chromium.launch({
+  executablePath: process.env.GRAPHORA_CHROMIUM
+})
 try {
   const context = await browser.newContext({
     viewport: { width: 390, height: 844 },
@@ -34,11 +38,12 @@ try {
   const page = await context.newPage()
 
   const localFile = (path) => fileURLToPath(new URL(path, import.meta.url))
-  if (!commerceOnly) {
+  if (!socialOnly) {
     if (!depotOnly) await captureExample('waterpipe')
     if (!waterpipeOnly) await captureExample('depot')
   }
-  if (!waterpipeOnly && !depotOnly) await captureCommerce()
+  if (!waterpipeOnly && !depotOnly) await captureSocialCard()
+  if (!waterpipeOnly && !depotOnly && !socialOnly) await captureLogo()
 
   async function captureExample(name) {
     const depot = name === 'depot'
@@ -117,40 +122,46 @@ try {
     }
   }
 
-  async function captureCommerce() {
-    await page.goto(new URL('/gallery/', origin).href)
-    const commerce = page.locator('#hero-graph')
-    await expect(commerce).toHaveAttribute('data-ready', 'true')
-    await page.getByLabel('Inspect a service').selectOption('checkout')
-    const details = page.locator('#service-detail')
-    await expect(details.getByRole('heading')).toHaveText('Checkout')
-    await expect(details).toContainText('Orders · Inventory · Payments')
-    await commerce.screenshot({
-      path: localFile('../.github/media/commerce-map.png'),
-      animations: 'disabled'
+  // Readers without <picture> may use a dark background with the light logo.
+  async function captureLogo() {
+    const lockup = await readFile(
+      localFile('../docs/public/brand/lockup-light.svg'),
+      'base64'
+    )
+    const logo = await browser.newPage({ deviceScaleFactor: 2 })
+    await logo.setContent(
+      `<img src="data:image/svg+xml;base64,${lockup}" width="431" alt="GraphSpotlight"
+          style="display:block;padding:8px 12px;background:white;border-radius:12px">`
+    )
+    await logo.locator('img').screenshot({
+      path: localFile('../.github/media/lockup-fallback.png'),
+      omitBackground: true
     })
+    await logo.close()
+  }
 
-    // Compose a social card from the same live graph, heading and brand.
+  // The live graph, heading and brand of the start page, without its controls.
+  async function captureSocialCard() {
     await page.setViewportSize({ width: 1200, height: 630 })
+    await page.goto(origin.href)
+    const graph = page.locator('#hero-graph')
+    await expect(graph).toHaveAttribute('data-ready', 'true')
+    await page.locator('#hero-find').fill('chalk')
+    await expect(page.locator('#hero-name')).toHaveText('chalk')
     await page.addStyleTag({
       content: `
-      .site-nav, .hero { border: 0; padding: 0 }
-      .site-nav { position: absolute; top: 76px }
-      .brand-signature { width: 260px }
-      .hero { height: 630px }
-      .hero-copy { padding-top: 40px }
-      .hero h1 { font-size: 76px }
-      .hero-visual { align-self: center }
-      .hero-graph { height: 440px }
-      .nav-links, .appearance-controls, .preview-note, .hero-actions, .hero-items,
-      .hero-lede, .service-inspector, .visual-header { display: none }
-      .hero-copy::after { content: 'Interactive graphs for TypeScript and React'; font-size: 21px; color: var(--color-muted) }
+      .site-nav { position: absolute; top: 56px; z-index: 2; background: none }
+      .brand-signature { width: 300px }
+      .menu-toggle, .site-links, .start-link, .appearance-controls,
+      .hero-lede, .hero-actions, .hero-install, .hero-license, .stage-card { display: none !important }
+      .hero { height: 630px; grid-template-columns: 570px 1fr }
+      .hero-copy { padding: 84px 0 0 }
+      .hero h1 { font-size: 72px }
+      .stage { padding: 0 }
+      .hero-graph { height: 606px; margin: 0 }
     `
     })
-    await page.evaluate(() =>
-      globalThis.scrollTo({ top: 0, behavior: 'instant' })
-    )
-    await expect(commerce.locator('canvas')).toHaveCSS('height', '440px')
+    await expect(graph.locator('canvas')).toHaveCSS('height', '606px')
     await page.screenshot({
       path: localFile('./site-social-gallery.png'),
       animations: 'disabled'

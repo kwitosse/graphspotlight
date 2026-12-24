@@ -44,8 +44,8 @@ for (const width of [320, 390, 1280, 1440]) {
       await expect(fallback).toBeVisible()
       await expect(fallback).toContainText('takes a while')
       await expect(page.locator('#hero-title')).toBeVisible()
-      const action = page.getByRole('link', {
-        name: 'Explore dependencies',
+      const action = fallback.getByRole('link', {
+        name: 'Open the npm explorer',
         exact: true
       })
       await expect(action).toBeVisible()
@@ -53,7 +53,9 @@ for (const width of [320, 390, 1280, 1440]) {
       await expect(recipe).toContainText('<Graph')
       expect(starterSource).toContain((await recipe.textContent())!.trim())
       let capturedHeight = 900
-      for (const target of [fallback, action, recipe]) {
+      // Long lines scroll inside the code block.
+      const block = page.locator('.landing-recipe')
+      for (const target of [fallback, action, block]) {
         const bounds = await target.boundingBox()
         expect(bounds!.x).toBeGreaterThanOrEqual(0)
         expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(width)
@@ -81,10 +83,8 @@ for (const width of [320, 390, 1280, 1440]) {
         await capture.detach()
       }
       await action.click()
-      await expect(page).toHaveURL(/\/react\/explorer\/index.html$/)
-      await expect(
-        page.getByRole('searchbox', { name: 'Find a component', exact: true })
-      ).toBeVisible()
+      await expect(page).toHaveURL(/\/react\/npm-explorer\/index.html$/)
+      await expect(page.locator('h1')).toBeVisible()
     } finally {
       release()
     }
@@ -284,7 +284,11 @@ test('an unavailable hero module leaves the appearance controls usable', async (
   await page.route(heroModule, (route) => route.abort('failed'))
   await page.goto('/')
 
-  await expect(page.locator('#runtime-status')).toHaveText('sample unavailable')
+  await expect(page.locator('#hero-way')).toHaveText(
+    'The sample is not available.'
+  )
+  await expect(page.locator('#hero-find')).toBeDisabled()
+  await expect(page.locator('#hero-tour')).toBeHidden()
   await expect(page.locator('#hero-fallback')).toContainText('could not start')
   await expect(page.locator('#hero-graph canvas')).toHaveCount(0)
   await page.getByLabel('Appearance', { exact: true }).selectOption('dark')
@@ -327,18 +331,13 @@ test('a real partially mounted Canvas failure is caught and releases its canvas'
     'data-partial-hero-canvas',
     'observed'
   )
-  await expect(page.locator('#runtime-status')).toHaveText('sample unavailable')
+  await expect(page.locator('#hero-way')).toHaveText(
+    'The sample is not available.'
+  )
+  await expect(page.locator('#hero-find')).toBeDisabled()
+  await expect(page.locator('#hero-tour')).toBeHidden()
   await expect(page.locator('#hero-fallback')).toContainText('could not start')
   await expect(page.locator('#hero-graph canvas')).toHaveCount(0)
-  await page
-    .getByText('Explore sample services and connections as text', {
-      exact: true
-    })
-    .click()
-  await expect(page.locator('#hero-items-status')).toContainText(
-    'sample could not start'
-  )
-  await expect(page.locator('.graphora-companion')).toHaveCount(0)
   await page.getByLabel('Appearance', { exact: true }).selectOption('dark')
   await expect(page.locator('html')).toHaveAttribute(
     'data-graphora-theme',
@@ -350,11 +349,11 @@ test('a real partially mounted Canvas failure is caught and releases its canvas'
     fullPage: true
   })
   await page
-    .getByRole('link', { name: 'Explore dependencies', exact: true })
+    .locator('#hero-fallback')
+    .getByRole('link', { name: 'Open the npm explorer', exact: true })
     .click()
-  await expect(
-    page.getByRole('searchbox', { name: 'Find a component', exact: true })
-  ).toBeVisible()
+  await expect(page).toHaveURL(/\/react\/npm-explorer\/index.html$/)
+  await expect(page.locator('h1')).toBeVisible()
   expect(errors).toEqual([])
 })
 

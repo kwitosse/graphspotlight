@@ -36,7 +36,7 @@
 GraphSpotlight draws your data on Canvas. Supply node positions or use a built-in
 layout, then use selections to filter a table, open a trace or update a detail panel.
 
-[Map data](examples/gallery/src/commerce-map.ts) · [Code](examples/gallery/src/hero.ts) · [7s clip](.github/media/commerce-map.webm) ·
+[Map data](examples/gallery/src/commerce-map.ts) · [7s clip](.github/media/commerce-map.webm) ·
 [Watch the feature preview (16s, silent)](.github/media/launch-preview.mp4)
 
 ## Run the map
@@ -213,22 +213,20 @@ pnpm format
 
 ![Checkout and its direct connections in the sample. API calls Checkout, which calls Orders, Inventory and Payments.](.github/media/commerce-map.png)
 
-With the full site running on port 4173, run the following from another terminal
-with Playwright Chromium installed.
+The service map pictures and the clip show the start page of
+`0.1.0-alpha.2`. The current page shows npm packages instead, so these files stay
+as they are. With the full site running on port 4173 and Playwright Chromium
+installed, refresh the other pictures from another terminal:
 
 ```sh
-node scripts/capture-readme-hero.mjs http://127.0.0.1:4173/gallery/
 node scripts/capture-readme-graphs.mjs
-node scripts/capture-commerce-map.mjs
 ```
 
-The first command captures the map in both themes and sizes, plus a logo
-fallback for readers without `<picture>` support. The second refreshes the graph captures
-and social card. Use `--commerce` for the original map and social card, or
-`--waterpipe` and `--depot` separately for the [two links](scripts/readme-waterpipe.ts)
-and [route comparison](scripts/readme-depot.ts). These two SDK renders use
-README-specific layouts and colors and need no preview server. The last
-command records the clip.
+This renders the [two links](scripts/readme-waterpipe.ts), the
+[route comparison](scripts/readme-depot.ts), the logo fallback for readers
+without `<picture>` support and the social card. Use `--waterpipe`, `--depot` or
+`--social` for one of them. The two SDK renders use README-specific layouts and
+colors and need no preview server.
 
 </details>
 

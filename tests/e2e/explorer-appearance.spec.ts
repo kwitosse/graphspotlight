@@ -556,7 +556,11 @@ test('appearance follows a shared preference across the product and docs', async
   })
   await appearance.selectOption('dark')
   await page
-    .getByRole('link', { name: 'Explore dependencies', exact: true })
+    .getByRole('link', { name: 'All demos and examples', exact: true })
+    .click()
+  await expect(appearance).toHaveValue('dark')
+  await page
+    .getByRole('link', { name: 'Trace a request from shop to payment' })
     .click()
   for (const navigate of [
     () =>

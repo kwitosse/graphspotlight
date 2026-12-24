@@ -25,9 +25,7 @@ async function keyboardOpen(page: Page, link: Locator) {
   )
   // A gallery card is one large link, so the card carries the focus outline.
   const outline = await link.evaluate((node) => {
-    const style = getComputedStyle(
-      node.closest('article[data-example-id]') ?? node
-    )
+    const style = getComputedStyle(node.closest('article') ?? node)
     return { width: parseFloat(style.outlineWidth), style: style.outlineStyle }
   })
   expect(outline.width).toBeGreaterThan(0)
@@ -85,10 +83,13 @@ for (const width of [1440, 390, 320]) {
     await page.goto('/')
     await keyboardOpen(
       page,
-      page.getByRole('link', {
-        name: 'Explore dependencies',
-        exact: true
-      })
+      page.getByRole('link', { name: 'Browse examples', exact: true })
+    )
+    await expect(page).toHaveURL(/\/gallery\/#examples$/)
+    await page.goto('/gallery/')
+    await keyboardOpen(
+      page,
+      page.getByRole('link', { name: 'Trace a request from shop to payment' })
     )
     await expect(page).toHaveURL(/\/react\/explorer\/index.html$/)
     const next = page.getByRole('region', { name: 'Continue exploring' })

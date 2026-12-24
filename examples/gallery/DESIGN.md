@@ -1,37 +1,44 @@
-# GraphSpotlight launch page
+# GraphSpotlight start page and gallery
 
-The commerce map is the first demonstration. Render its seven fictional services
-with the GraphSpotlight engine. The example owns the descriptions and the service
-picker. Draw edges from caller to callee. Derive the highlighted neighborhood and
-the inspector from the same selected ID.
+Home, the examples page and the blog share one header, footer and set of tokens
+(`examples/shared/product.css`, `src/shell.css`). `src/home.css` styles Home,
+`src/catalog.css` the examples page.
 
-## Type, color and spacing
+## Stage and spotlight
 
-Use system sans for headings, body copy, controls and graph labels. Reserve
-monospace for code and short annotations. The gallery overrides the shared
-product colors locally. Use ink on white and cobalt for calls to action. In
-dark mode, lighten paths and text while preserving service colors. Aim for
-4.5:1 for text and 3:1 for large type and control indicators.
-Checkout starts selected. The halo, paths, picker and written relationships
-show the same selection.
+A cobalt field is the stage: the hero of Home, the footer of every page and at
+most one more moment per area. One warm light, `--spotlight`, marks what matters
+on it. Yellow text belongs on cobalt or dark only, never on white. Everything
+else is white, or `--product-page` in dark mode, with ink text and
+`--product-accent` for links and actions.
 
-Keep primary controls at least 44 px tall. Put the inspector below the graph
-and wrap its relationships onto another row on narrow screens. Let the graph
-use the full panel width. Keep the text companion in a keyboard-accessible
-disclosure. At 430 px of graph width, switch between the compact and wide
-service layouts and preserve dragged positions across the change.
+Headings use Familjen Grotesk (`--product-display`, weight 600, tight spacing).
+All other text uses the system font, code uses the monospace font. Buttons are
+pills. Controls are at least 44 px tall. Pictures and panels have a radius of 14
+to 18 px. Separate content with space and hairlines, without shadows, gradients
+or tinted tags. Text contrast is at least 4.5:1, large type and control outlines
+at least 3:1, in both appearances.
 
-## Drawing and movement
+## The hero
 
-The reference map uses 1.5 px directed edges, 2.5 px highlighted paths, a 4 px
-hover stroke and a 3 px selection rim. Node size indicates the branching
-service. The seven original symbols distinguish its supporting services.
-Keep labels at a readable screen size during zoom and omit symbols once the node
-radius falls below 8 screen pixels. Fit the rendered extent, including labels.
-In dense examples, use the existing placement policy and suppress low-priority
-edge labels at overview zoom. Waterpipe keeps its direction markers and its
-19 px dashed selection contour. Its 11 px utilization channel sits inside a
-14 px casing. Fill thickness expresses utilization throughout the routed length.
+The hero draws a real dependency tree with the GraphSpotlight engine: the npm
+packages that `npm install jest` brings along. `update-hero-data.mjs` writes the
+dataset. Rings show the distance from jest. A beam points at the selected package
+and the way from jest is highlighted and named.
 
-The map is stationary until input. Respect reduced motion for scrolling.
-Use actual Canvas, native controls and the text companion for the same graph.
+The graph has no camera, so the wheel and touch always scroll the page. Pointing
+or tapping selects the nearest package. The search field does the same for the
+keyboard, and the text next to it states the name, the way and the number of
+connections. A tour moves the light until someone points, taps, searches or
+pauses it. It does not start under reduced motion, waits while the hero is out of
+view, and is not announced to screen readers.
+
+## Below the hero
+
+The showcase shows pictures of real apps from `showcase.json`, one per
+appearance. The layout switch draws one small dataset in five layouts and loads
+when it comes near the screen. After the code, the fit and the feature sections
+come the three newest blog posts.
+
+On screens up to 940 px a Menu button opens the site links. Nothing scrolls
+sideways except code.

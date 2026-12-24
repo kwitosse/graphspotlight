@@ -1,4 +1,5 @@
 import { createGraphEngine } from '@graphspotlight/engine'
+import type { AdditionalLabel } from '@graphspotlight/engine'
 import {
   CanvasGraphRenderer,
   GRAPHORA_STYLE_ATTRIBUTE,
@@ -165,10 +166,37 @@ export function mountHeroGraph(elements: HeroElements) {
       }
     }
 
+    // Packages stand close together, so the chosen one is drawn on top of its
+    // neighbors, and large enough to see on a phone.
+    const spotSize = (index: number, zoom: number) =>
+      index === selected
+        ? Math.max(radii[entries[index].level] * zoom, 6)
+        : radii[entries[index].level] * zoom
+    const spot: CanvasGraphLayer = {
+      id: 'hero-spot',
+      type: 'canvas',
+      order: 'decoration',
+      coordinates: 'world',
+      draw(context) {
+        const { zoom } = engine.getViewport()
+        const { x, y } = entries[selected]
+        context.save()
+        context.beginPath()
+        context.arc(x, y, spotSize(selected, zoom) / zoom, 0, TURN)
+        context.fillStyle = paint.light
+        context.strokeStyle = paint.stage
+        context.lineWidth = 2 / zoom
+        context.fill()
+        context.stroke()
+        context.restore()
+      }
+    }
+
     const renderer = new CanvasGraphRenderer({
       labels: { mode: 'all', nodeGap: 5, haloWidth: 0 }
     })
     renderer.addLayer(light)
+    renderer.addLayer(spot)
     const interactions = () => ({
       highlight: {
         node: { fill: paint.text, stroke: paint.stage, strokeWidth: 2 },
@@ -244,48 +272,80 @@ export function mountHeroGraph(elements: HeroElements) {
       drawNames()
     }
 
+    /** Names stand beside the beam, and never on each other or on the way. */
     function drawNames(): void {
-      const { zoom } = engine.getViewport()
+      const { zoom, width, height } = engine.getViewport()
       const way = wayTo(selected)
-      const small = container.clientWidth < 480
-      engine.setAdditionalLabels(
-        way.map((index) => {
-          const { name, level, angle, x } = entries[index]
-          const chosen = index === selected
-          const fontSize = chosen ? (small ? 15 : 17) : small ? 12 : 13
-          const width = name.length * fontSize * 0.56
-          const away = radii[level] * zoom + 9
-          // Names stand beside the beam, on the outer side of the circle.
-          const side = index === 0 ? (Math.cos(angleOf()) > 0 ? -1 : 1) : 1
-          const right = index === 0 ? side > 0 : Math.cos(angle) >= 0
-          const edge = container.clientWidth / 2 - 8
-          const wanted = (right ? 1 : -1) * (away + width / 2)
-          const center = x * zoom + wanted
-          const inside = Math.max(
-            -edge + width / 2,
-            Math.min(edge - width / 2, center)
+      const small = width < 480
+      type Box = { x: number; y: number; w: number; h: number }
+      const hits = (a: Box, b: Box) =>
+        Math.abs(a.x - b.x) < (a.w + b.w) / 2 &&
+        Math.abs(a.y - b.y) < (a.h + b.h) / 2
+      const dots = way.map((index): Box => {
+        const size = 2 * spotSize(index, zoom)
+        const { x, y } = entries[index]
+        return { x: x * zoom, y: y * zoom, w: size, h: size }
+      })
+      const taken: Box[] = []
+      const labels: AdditionalLabel[] = []
+      // The chosen package first, then jest, then the stops between them.
+      const order = new Set([selected, 0, ...[...way].reverse()])
+      for (const index of order) {
+        const { name, level, angle } = entries[index]
+        const chosen = index === selected
+        const fontSize = Math.min(
+          chosen ? (small ? 15 : 17) : small ? 12 : 13,
+          // Some names are as long as a phone is wide.
+          (width - 18) / (name.length * 0.6)
+        )
+        const dot = dots[way.indexOf(index)]
+        const w = name.length * fontSize * 0.6
+        const h = fontSize + 4
+        const away = dot.w / 2 + 9
+        // On the outer side of the circle. The name of jest avoids the beam.
+        const right =
+          index === 0
+            ? Math.cos(entries[selected].angle) <= 0
+            : Math.cos(angle) >= 0
+        const beside = (right ? 1 : -1) * (away + w / 2)
+        const edge = width / 2 - 8 - w / 2
+        const inside = Math.max(-edge, Math.min(edge, dot.x))
+        const place = [
+          { x: dot.x + beside, y: dot.y },
+          { x: dot.x - beside, y: dot.y },
+          { x: inside, y: dot.y - away - h / 2 },
+          { x: inside, y: dot.y + away + h / 2 }
+        ].find(({ x, y }) => {
+          const box = { x, y, w, h }
+          return (
+            Math.abs(x) <= edge &&
+            Math.abs(y) + h / 2 <= height / 2 &&
+            ![...taken, ...dots].some((other) => hits(box, other))
           )
-          return {
-            id: `name-${index}`,
-            ownerType: 'node' as const,
-            ownerId: index,
-            text: name,
-            style: {
-              fontSize,
-              fontWeight: chosen ? '700' : '600',
-              fill: chosen ? paint.light : paint.text,
-              backgroundFill: 'transparent'
-            },
-            screenOffset: {
-              x: inside - x * zoom,
-              // From the usual place below the node to its middle.
-              y: -(radii[level] * zoom + 5 + fontSize * 0.6)
-            }
+        })
+        // The text below the graph always has the whole way.
+        if (!place) continue
+        taken.push({ ...place, w, h })
+        labels.push({
+          id: `name-${index}`,
+          ownerType: 'node',
+          ownerId: index,
+          text: name,
+          style: {
+            fontSize,
+            fontWeight: chosen ? '700' : '600',
+            fill: chosen ? paint.light : paint.text,
+            backgroundFill: 'transparent'
+          },
+          screenOffset: {
+            x: place.x - dot.x,
+            // From the usual place below the node to its middle.
+            y: place.y - dot.y - (radii[level] * zoom + 5 + fontSize * 0.6)
           }
         })
-      )
+      }
+      engine.setAdditionalLabels(labels)
     }
-    const angleOf = () => entries[selected].angle
 
     function turnBeam(animated: boolean): void {
       cancelAnimationFrame(frame)
@@ -367,6 +427,11 @@ export function mountHeroGraph(elements: HeroElements) {
       playing = next
       elements.tour.dataset.playing = String(next)
       elements.tour.setAttribute('aria-label', next ? 'Pause' : 'Play the tour')
+      // Screen readers read out a chosen package, but not every stop of the tour.
+      elements.name.parentElement!.setAttribute(
+        'aria-live',
+        next ? 'off' : 'polite'
+      )
       schedule()
     }
     const events = new AbortController()
