@@ -818,6 +818,8 @@ export function createDiagramTools<N = unknown, E = unknown>(
     }
     const onEditorKey = (event: KeyboardEvent) => {
       event.stopPropagation()
+      // The input method owns its keys. Safari reports them as code 229.
+      if (event.isComposing || event.keyCode === 229) return
       if (event.key === 'Enter') {
         event.preventDefault()
         close(true)

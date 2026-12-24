@@ -134,6 +134,12 @@ function mount(options: Partial<EdgeEditingOptions> = {}) {
   }
 }
 
+const labelInput = (host: { querySelector(selector: string): unknown }) =>
+  host.querySelector('[data-graphora-label-editor]') as {
+    value: string
+    dispatchEvent(event: unknown): boolean
+  } | null
+
 describe('editing gestures that end early', () => {
   it('cancels a resize when the graph is replaced, instead of editing unrecorded', () => {
     const { engine, tools, history, paint, fire, edits, cancels } = mount()
@@ -193,6 +199,29 @@ describe('editing gestures that end early', () => {
     const handle = tools.getHandles().find(({ kind }) => kind === 'resize')!
     fire('pointerdown', handle.point, { ctrlKey: true })
     expect(history.getState().recording).toBe(false)
+  })
+})
+
+describe('inline label editor', () => {
+  it('keeps the editor open while an input method composes', () => {
+    const { window, host, tools, engine } = mount()
+    tools.editLabel('node', 'a')
+    const input = labelInput(host)!
+    input.value = 'にほ'
+    const press = (init: object) =>
+      input.dispatchEvent(
+        new window.KeyboardEvent('keydown', { bubbles: true, ...init })
+      )
+    press({ key: 'Enter', isComposing: true })
+    press({ key: 'Escape', isComposing: true })
+    // Safari ends the composition first and only keeps the key code.
+    press({ key: 'Enter', keyCode: 229 })
+    expect(labelInput(host)).not.toBeNull()
+    expect(engine.store.getNode('a')?.label).toBe('A')
+    input.value = '日本'
+    press({ key: 'Enter', keyCode: 13 })
+    expect(labelInput(host)).toBeNull()
+    expect(engine.store.getNode('a')?.label).toBe('日本')
   })
 })
 
