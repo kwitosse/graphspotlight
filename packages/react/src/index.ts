@@ -567,6 +567,20 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
     []
   )
 
+  // Input that the engine rejects at first can be repaired with new props.
+  const failedRef = React.useRef(false)
+  const [attempt, retry] = React.useState(0)
+  React.useEffect(() => {
+    if (failedRef.current) retry((count) => count + 1)
+  }, [
+    props.graph,
+    props.layout,
+    props.theme,
+    props.styleRules,
+    props.viewFilters,
+    props.viewGroups
+  ])
+
   React.useEffect(() => {
     const container = containerRef.current
 
@@ -583,47 +597,55 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
       props.selection ??
         (keepSelection ? retired.selection : props.defaultSelection)
     )
-    const renderer =
-      props.rendererFactory?.() ??
-      new DefaultRenderer({ visuals: props.visuals })
     const positionMemory = positionMemoryRef.current!
-    const firstLayout = awaitsFirstLayout(
-      positionMemory,
-      props.graph,
-      props.layout
-    )
-    const initialGraph =
-      preserveUpdates && !firstLayout
-        ? positionMemory.prepare(props.graph)
-        : props.graph
-    const preservedViewport = preserveUpdates
-      ? preservedViewportRef.current
-      : null
-    const framesOwnPositions =
-      props.layout == null &&
-      props.viewport === undefined &&
-      props.defaultViewport === undefined &&
-      preservedViewport === null
-    const engine = createGraphEngine({
-      graph: initialGraph,
-      renderer,
-      layout: props.layout ?? undefined,
-      viewport:
-        props.viewport !== undefined
-          ? createViewport(props.viewport)
-          : (preservedViewport ?? createViewport(props.defaultViewport)),
-      theme: props.theme,
-      interaction: highlightToInteractionRenderState(
-        createHighlightState(props.highlight),
-        selectionToInteractionRenderState(initialSelection)
-      ),
-      interactionStyles: props.interactionStyles,
-      interactionStyleMode: props.interactionStyleMode,
-      styleRules: props.styleRules,
-      edgeAnchors: props.edgeAnchors,
-      viewFilters: props.viewFilters,
-      viewGroups: props.viewGroups
-    })
+    let firstLayout: boolean
+    let framesOwnPositions: boolean
+    let renderer: GraphRenderer<NodeData, EdgeData>
+    let engine: GraphEngine<NodeData, EdgeData>
+    try {
+      renderer =
+        props.rendererFactory?.() ??
+        new DefaultRenderer({ visuals: props.visuals })
+      firstLayout = awaitsFirstLayout(positionMemory, props.graph, props.layout)
+      const initialGraph =
+        preserveUpdates && !firstLayout
+          ? positionMemory.prepare(props.graph)
+          : props.graph
+      const preservedViewport = preserveUpdates
+        ? preservedViewportRef.current
+        : null
+      framesOwnPositions =
+        props.layout == null &&
+        props.viewport === undefined &&
+        props.defaultViewport === undefined &&
+        preservedViewport === null
+      engine = createGraphEngine({
+        graph: initialGraph,
+        renderer,
+        layout: props.layout ?? undefined,
+        viewport:
+          props.viewport !== undefined
+            ? createViewport(props.viewport)
+            : (preservedViewport ?? createViewport(props.defaultViewport)),
+        theme: props.theme,
+        interaction: highlightToInteractionRenderState(
+          createHighlightState(props.highlight),
+          selectionToInteractionRenderState(initialSelection)
+        ),
+        interactionStyles: props.interactionStyles,
+        interactionStyleMode: props.interactionStyleMode,
+        styleRules: props.styleRules,
+        edgeAnchors: props.edgeAnchors,
+        viewFilters: props.viewFilters,
+        viewGroups: props.viewGroups
+      })
+    } catch (error) {
+      failedRef.current = true
+      handleError(error, latestPropsRef.current)
+      return () => {
+        failedRef.current = false
+      }
+    }
     const runtime: Runtime<NodeData, EdgeData> = {
       active: true,
       engine,
@@ -768,7 +790,7 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
     }
 
     return () => retireRuntime(false)
-  }, [props.rendererFactory])
+  }, [props.rendererFactory, attempt])
 
   React.useEffect(() => {
     const runtime = runtimeRef.current
@@ -972,10 +994,10 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
       if (itemListRef.current === handle) itemListRef.current = null
       handle()
     }
-  }, [hasItemList, props.rendererFactory])
+  }, [hasItemList, props.rendererFactory, attempt])
 
   // Everything that belongs to one engine. Matches the runtime effect.
-  const engineKey = [props.rendererFactory]
+  const engineKey = [props.rendererFactory, attempt]
   useStructureLayers(
     () => {
       const runtime = runtimeRef.current

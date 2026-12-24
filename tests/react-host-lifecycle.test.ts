@@ -4,7 +4,12 @@ import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createGridLayout, type GraphLayout } from '@graphspotlight/layouts'
-import { Graph, type GraphProps, type GraphRef } from '@graphspotlight/react'
+import {
+  Graph,
+  GraphControls,
+  type GraphProps,
+  type GraphRef
+} from '@graphspotlight/react'
 
 const graph = {
   nodes: ['web', 'orders', 'stock'].map((id) => ({ id, label: id })),
@@ -210,5 +215,28 @@ describe('a layout that takes a while', () => {
     const nodes = [...placed.nodes, { id: 'new', position: { x: 1, y: 1 } }]
     await render({ ...props, graph: { ...placed, nodes }, layout }, 200)
     expect(positions().map((position) => position!.y)).toEqual([7, 7, 7, 7])
+  })
+})
+
+describe('data that the engine rejects at first', () => {
+  const broken = {
+    ...graph,
+    edges: [{ id: 'a', source: 'web', target: 'nobody' }]
+  }
+
+  it('reports it to onError and shows the repaired data', async () => {
+    const onError = vi.fn()
+    const children = React.createElement(GraphControls)
+    await render({ graph: broken, onError, children })
+    expect(onError).toHaveBeenCalledOnce()
+    expect(String(onError.mock.calls[0]![0])).toContain('nobody')
+    // Other props do not report the same data again.
+    await render({ graph: broken, onError, children, ariaLabel: 'Services' })
+    expect(onError).toHaveBeenCalledOnce()
+
+    await render({ onError, children })
+    expect(onError).toHaveBeenCalledOnce()
+    expect(positions()).toHaveLength(3)
+    expect(container.querySelector('button[title="Zoom in"]')).not.toBeNull()
   })
 })
