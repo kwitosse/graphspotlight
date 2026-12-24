@@ -79,7 +79,10 @@ inventing a fixed position. Invalid/infeasible regions are not reported as
 successful overlap removal.
 
 Removal, replacement, edge-only changes and view changes invalidate obsolete
-work; edge-only changes do not automatically request a new layout. Use atomic
+work, so a waiting `request` resolves `stale`; edge-only changes do not
+automatically request a new layout. In an automatic mode, nodes that an
+invalidated job had yet to place are queued again once the source settles, unless
+the whole graph was replaced or the view changed. Use atomic
 data batches for node/edge additions. Measurements invalidate stale results,
 without a ResizeObserver/layout feedback loop. Explicit local resize repair is
 possible; a general group/resize policy is outside what this controller does.
