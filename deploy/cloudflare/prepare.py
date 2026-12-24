@@ -26,7 +26,7 @@ REQUIRED = {
     "geo-maplibre/recipes/react/nodes.csv", "geo-maplibre/recipes/vanilla/graph.json",
     "geo-maplibre/recipes/vanilla/map-source.png", "geo-maplibre/recipes/react/map-source.png",
 }
-SUFFIXES = {".html", ".js", ".txt", ".webp", ".css", ".json", ".svg", ".woff2", ".png", ".csv", ".xml"}
+SUFFIXES = {".html", ".js", ".txt", ".webp", ".css", ".json", ".svg", ".woff2", ".png", ".csv", ".xml", ".pdf"}
 
 
 def require(ok, message):

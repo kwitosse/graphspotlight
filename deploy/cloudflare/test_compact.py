@@ -85,8 +85,15 @@ class CompactTests(unittest.TestCase):
             self.assertEqual(compact.mask_reviewed("docs/any.html", command).strip(), b"</code>")
         for command in (b"npm install @graphspotlight/unknown</code>", b"npm install @graphspotlight/reactive</code>",
                         b"npm install @graphspotlight/core@latest</code>",
-                        b"npm install @graphspotlight/core other-package</code>"):
+                        b"npm install @graphspotlight/core other-package</code>",
+                        b"npm install @graphspotlight/core\n@graphspotlight/unknown</code>",
+                        b"npm install @graphspotlight/core\n@graphspotlight/engine@0.0.1</code>",
+                        b"npm install @graphspotlight/core\nother-package</code>"):
             self.assertIsNotNone(FORBIDDEN.search(compact.mask_reviewed("docs/any.html", command)))
+
+    def test_commands_stay_held_before_the_npm_alpha(self):
+        command = b"npm install @graphspotlight/core</code>"
+        self.assertIsNotNone(FORBIDDEN.search(compact.mask_reviewed("docs/any.html", command, False)))
 
     def test_reject_source_substitutions_and_missing_demos(self):
         source = next(iter(compact.SOURCES)).encode()

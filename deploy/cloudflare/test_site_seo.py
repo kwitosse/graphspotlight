@@ -116,12 +116,23 @@ class SiteSeoTests(unittest.TestCase):
         self.assertIn(b'<meta property="og:type" content="article">', launch[post])
         self.assertIsNone(seo.robots_header("/" + post.removesuffix("index.html"), "launch", 200))
         self.assertIsNotNone(seo.robots_header("/blog/demos/stable-update/", "launch", 200))
+        for route, header in (("/blog/missing", None), ("/docs/migrations/missing", None),
+                              ("/blog/demos/missing", "noindex, nofollow"), ("/docs/missing", "noindex, nofollow")):
+            self.assertEqual(seo.robots_header(route, "launch", 404), header)
         with self.assertRaisesRegex(ValueError, "Unexpected card"):
             seo.enable_launch({**preview, post: preview[post].replace(b"/blog/social/", b"/social/")})
         for change in (lambda d: d.replace(b'name="description"', b'name="other"'),
                        lambda d: d.replace(b"Old title", b"")):
             with self.assertRaisesRegex(ValueError, "Missing title or description|Expected one"):
                 seo.page_meta(change(preview[post]))
+
+    def test_folder_rules_need_every_page_approved(self):
+        preview, _ = self.package("launch")
+        page = preview["docs/migrations/index.html"]
+        for extra in ("docs/migrations/new.html", "blog/new/index.html"):
+            with self.subTest(extra=extra), self.assertRaisesRegex(ValueError, "Unreviewed"):
+                seo.enable_launch({**preview, extra: page})
+        self.assertLessEqual(seo.ALPHA_PAGES.keys(), seo.PAGES.keys())
 
     def test_header_rules_fit_the_host_limit(self):
         lines = seo.launch_controls()["_headers"].decode().splitlines()

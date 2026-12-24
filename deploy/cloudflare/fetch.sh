@@ -20,14 +20,14 @@ if [[ $transport == sealed ]]; then
   gh api "repos/$GITHUB_REPOSITORY/releases/tags/$tag" |
     jq -e --arg tag "$tag" '.draft == false and .tag_name == $tag and
       (.assets | length == 1) and (.assets[0] | .name == "checked.gcm" and
-      .state == "uploaded" and .size > 32 and .size <= 37748768)' >/dev/null
+      .state == "uploaded" and .size > 32 and .size <= 54525984)' >/dev/null
   mkdir "$RUNNER_TEMP/sealed"
   gh release download "$tag" -R "$GITHUB_REPOSITORY" --dir "$RUNNER_TEMP/sealed" --pattern checked.gcm
   echo 'sealed=true' >> "$GITHUB_OUTPUT"
 else
   [[ $transport == public ]]
   gh api "repos/$GITHUB_REPOSITORY/releases/tags/$tag" |
-    jq -e '(.draft == false) and ([.assets[] | select(.name == "checked.zip" and .size <= 33554432)] | length == 1)
+    jq -e '(.draft == false) and ([.assets[] | select(.name == "checked.zip" and .size <= 50331648)] | length == 1)
       and ([.assets[] | select(.name == "checked.SHA256SUMS.txt" and .size <= 4194304)] | length == 1)'
   mkdir "$RUNNER_TEMP/in"
   gh release download "$tag" -R "$GITHUB_REPOSITORY" --dir "$RUNNER_TEMP/in" \

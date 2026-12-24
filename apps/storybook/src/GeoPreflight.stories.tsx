@@ -30,7 +30,7 @@ export const CheckMapConfiguration = {
             />{' '}
             Try a negative cluster radius
           </label>
-          <a href="../vanilla/geographic-infrastructure/index.html">
+          <a href="../geo-maplibre/vanilla/index.html">
             Open the live geographic example
           </a>
         </div>
