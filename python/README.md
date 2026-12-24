@@ -27,11 +27,19 @@ Graph(
 - **Easy to share.** `view.to_html("graph.html")` writes one page that works without
   Python.
 
-This package is an early alpha and not on PyPI yet. Names and options can change.
+This package is an early alpha. Names and options can change.
 
-## Install from the repository
+## Install
 
-You need Node.js 22, pnpm 11 and Python 3.10 or newer.
+```sh
+pip install graphspotlight
+```
+
+Python 3.10 or newer is required.
+
+### From the repository
+
+You also need Node.js 22 and pnpm 11.
 
 ```sh
 pnpm install
