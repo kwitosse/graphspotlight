@@ -1,5 +1,10 @@
 import type { GraphBounds, LayoutAdjacency } from '@graphspotlight/core'
 import {
+  createLayoutAbortError,
+  isLayoutAbortError,
+  type LayoutAbortReason
+} from './abort-error.js'
+import {
   applyComponentPacking,
   type ComponentPackingOptions
 } from './component-packing.js'
@@ -67,7 +72,14 @@ export interface LayoutPipelineStageDiagnostic {
 export interface LayoutPipelineResult extends LayoutResult {
   readonly pipeline: readonly LayoutPipelineStageDiagnostic[]
 }
+
+/**
+ * Thrown when a stage of a layout pipeline fails. `stage` names it, `completed`
+ * lists the finished stages and `cause` holds the original error.
+ */
 export class LayoutPipelineFailure extends Error {
+  /** Set when the pipeline was stopped, so `isLayoutAbortError` matches. */
+  readonly reason?: LayoutAbortReason
   constructor(
     readonly stage: string,
     readonly completed: readonly LayoutPipelineStageDiagnostic[],
@@ -77,10 +89,10 @@ export class LayoutPipelineFailure extends Error {
       `Layout pipeline ${stage}: ${cause instanceof Error ? cause.message : String(cause)}`,
       { cause }
     )
-    this.name =
-      cause instanceof Error && cause.name === 'AbortError'
-        ? 'AbortError'
-        : 'LayoutPipelineFailure'
+    if (cause instanceof Error && cause.name === 'AbortError') {
+      this.name = 'AbortError'
+      this.reason = isLayoutAbortError(cause) ? cause.reason : 'cancelled'
+    } else this.name = 'LayoutPipelineFailure'
   }
 }
 
@@ -144,11 +156,8 @@ export class LayoutPipeline<N = unknown, E = unknown> implements GraphLayout<
         false
       )
       const check = () => {
-        if (context.signal?.aborted) {
-          const error = new Error('Cancelled.')
-          error.name = 'AbortError'
-          throw error
-        }
+        if (context.signal?.aborted)
+          throw createLayoutAbortError('Cancelled.', 'cancelled')
       }
       check()
       const options = this.options
@@ -300,6 +309,11 @@ export class LayoutPipeline<N = unknown, E = unknown> implements GraphLayout<
     }
   }
 }
+
+/**
+ * Creates a layout that runs several stages, such as positioning, repair and
+ * edge routing, and returns one final result.
+ */
 export function createLayoutPipeline<N = unknown, E = unknown>(
   options: LayoutPipelineOptions<N, E>
 ): LayoutPipeline<N, E> {

@@ -1,3 +1,9 @@
+/**
+ * Ports, edge editing, undo and redo, clipboard and node arrangement.
+ *
+ * @packageDocumentation
+ * @experimental
+ */
 export {
   createPortAnchorResolver,
   createPortModel,

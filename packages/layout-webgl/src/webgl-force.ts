@@ -1,6 +1,7 @@
 import type { GraphBounds, Point } from '@graphspotlight/core'
 import {
   createForceLayout,
+  createLayoutAbortError,
   type ForceLayoutBaseOptions,
   type GraphLayout,
   type LayoutCapabilities,
@@ -19,9 +20,14 @@ const VELOCITY_DECAY = 0.6
 const NEIGHBOR_TEXTURE_WIDTH = 2048
 const ABORT_CHECK_TICKS = 10
 
+/** @experimental */
 export type WebGLForceBackend = 'webgl' | 'cpu'
 
-/** Why a run used the CPU force layout instead of the GPU solver. */
+/**
+ * Why a run used the CPU force layout instead of the GPU solver.
+ *
+ * @experimental
+ */
 export type WebGLForceFallbackReason =
   | 'no-document'
   | 'webgl-unavailable'
@@ -32,6 +38,7 @@ export type WebGLForceFallbackReason =
   | 'context-lost'
   | 'non-finite-result'
 
+/** @experimental */
 export interface WebGLForceTimings {
   /** Context, program and texture setup. */
   readonly setupMs: number
@@ -44,6 +51,7 @@ export interface WebGLForceTimings {
   readonly totalMs: number
 }
 
+/** @experimental */
 export interface WebGLForceReport {
   readonly backend: WebGLForceBackend
   readonly fallbackReason?: WebGLForceFallbackReason
@@ -54,6 +62,7 @@ export interface WebGLForceReport {
   readonly renderer?: string
 }
 
+/** @experimental */
 export interface WebGLForceLayoutOptions extends ForceLayoutBaseOptions {
   /** `cpu` (default) runs the existing force layout when the GPU cannot; `error` throws. */
   readonly fallback?: 'cpu' | 'error'
@@ -63,6 +72,7 @@ export interface WebGLForceLayoutOptions extends ForceLayoutBaseOptions {
   readonly onReport?: (report: WebGLForceReport) => void
 }
 
+/** @experimental */
 export const DEFAULT_WEBGL_FORCE_MAX_NODES = 50_000
 
 /**
@@ -70,6 +80,8 @@ export const DEFAULT_WEBGL_FORCE_MAX_NODES = 50_000
  * (WebGL2 float render targets). Same contract as `createForceLayout`; results
  * match within a tolerance, not bit for bit (exact many-body sum instead of
  * Barnes-Hut, Jacobi instead of sequential force application).
+ *
+ * @experimental
  */
 export class WebGLForceLayout<
   NodeData = unknown,
@@ -173,6 +185,7 @@ export class WebGLForceLayout<
   }
 }
 
+/** @experimental */
 export function createWebGLForceLayout<NodeData = unknown, EdgeData = unknown>(
   options: WebGLForceLayoutOptions = {}
 ): WebGLForceLayout<NodeData, EdgeData> {
@@ -201,7 +214,11 @@ type GpuOutcome =
     }
   | { readonly reason: WebGLForceFallbackReason }
 
-/** Pack positions and degree-weighted CSR adjacency exactly like d3 forceLink. */
+/**
+ * Pack positions and degree-weighted CSR adjacency exactly like d3 forceLink.
+ *
+ * @internal
+ */
 export function packForceInput(
   snapshot: Pick<LayoutInput, 'nodes' | 'edges'>,
   options: ResolvedForceLayoutOptions
@@ -528,8 +545,15 @@ function nearest(gl: WebGL2RenderingContext): void {
 
 function throwIfAborted(context: LayoutRunContext | undefined): void {
   const signal = context?.signal
-  if (signal?.aborted)
-    throw signal.reason ?? new DOMException('Layout aborted.', 'AbortError')
+  if (!signal?.aborted) return
+  const { reason } = signal
+  // An application that aborts with its own error gets that error back.
+  if (reason !== undefined && reason?.name !== 'AbortError') throw reason
+  throw createLayoutAbortError(
+    reason?.message || 'Layout aborted.',
+    'cancelled',
+    { cause: reason }
+  )
 }
 
 function boundsOf(points: readonly Point[]): GraphBounds | null {

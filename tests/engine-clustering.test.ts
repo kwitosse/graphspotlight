@@ -185,4 +185,22 @@ describe('engine clustering helpers', () => {
       })
     ).toThrow('Cluster minClusterSize must be an integer of at least 2.')
   })
+
+  it('keeps self-loops of nodes outside every group', () => {
+    const snapshot = createGraphStore({
+      nodes: [{ id: 'solo' }, { id: 'x' }, { id: 'y' }],
+      edges: [
+        { id: 'retry', source: 'solo', target: 'solo', label: 'retry' },
+        { id: 'again', source: 'solo', target: 'solo', directed: false },
+        { id: 'inside', source: 'x', target: 'x' }
+      ]
+    }).snapshot()
+    const graph = createClusteredGraph(snapshot, {
+      getClusterId: (node) => (node.id === 'solo' ? null : 'group')
+    })
+    expect(graph.edges?.map(({ id, label }) => [id, label])).toEqual([
+      ['retry', 'retry'],
+      ['again', undefined]
+    ])
+  })
 })

@@ -18,3 +18,7 @@ test-results/
 
 # Local Cloudflare emulator state
 .wrangler/
+
+# Browser part of the Python package, built by `pnpm python:build`
+python/src/graphspotlight/static/
+.pytest_cache/

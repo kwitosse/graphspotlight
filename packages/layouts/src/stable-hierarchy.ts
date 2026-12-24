@@ -101,6 +101,11 @@ export class StableHierarchyLayout<
     return this.owned.run(snapshot, context)
   }
 }
+
+/**
+ * Creates a layered layout that adds nodes without changing the ranks and
+ * sibling order of the existing ones.
+ */
 export function createStableHierarchyLayout<N = unknown, E = unknown>(
   options: StableHierarchyLayoutOptions = {}
 ): StableHierarchyLayout<N, E> {

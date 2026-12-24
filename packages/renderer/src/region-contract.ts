@@ -10,6 +10,12 @@ export interface GraphRegionLimits {
   readonly maxSurfaceDimension?: number
 }
 export type ResolvedGraphRegionLimits = Required<GraphRegionLimits>
+
+/**
+ * Fills in the default region limits and rejects values outside the hard caps.
+ *
+ * @internal
+ */
 export function resolveGraphRegionLimits(
   input: GraphRegionLimits = {}
 ): ResolvedGraphRegionLimits {

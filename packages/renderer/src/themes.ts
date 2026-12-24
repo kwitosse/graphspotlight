@@ -4,10 +4,11 @@ import { resolveRenderTheme } from './styles.js'
 /** Canonical light renderer defaults. All nested tokens are immutable. */
 export const GRAPHORA_LIGHT_THEME: ResolvedTheme = DEFAULT_RENDER_THEME
 
-/** Dark renderer defaults. Configure interaction overlays separately when needed. */
+/** Dark renderer defaults. The engine picks matching interaction colors. */
 export const GRAPHORA_DARK_THEME: ResolvedTheme = resolveRenderTheme({
   backgroundColor: '#0f172a',
-  node: { fill: '#60a5fa', stroke: '#bfdbfe' },
-  edge: { stroke: '#94a3b8' },
-  label: { fill: '#f1f5f9' }
+  node: { fill: '#7c96ff' },
+  edge: { stroke: '#6b7a92' },
+  label: { fill: '#e2e8f0' },
+  edgeLabel: { fill: '#a3b1c6' }
 })

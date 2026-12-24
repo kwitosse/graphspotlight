@@ -1,5 +1,6 @@
 import type { GraphLayout } from '@graphspotlight/layouts'
 
+import { awaitsHostSize } from './engine-camera.js'
 import { measureContainer } from './engine-lifecycle.js'
 import type {
   GraphEngineLayoutHandle,
@@ -38,7 +39,8 @@ export interface GraphInitialLayoutHandle {
  *
  * Returns `undefined` when any node has a position, when the graph has fewer
  * than two nodes, or when a layout or simulation is already running. The
- * result is framed unless `fitToView` is set or the host is too small. The
+ * result is framed unless `fitToView` is set or the host is too small. A host
+ * without a size, for example in a hidden tab, is framed once it has one. The
  * framework bindings use this when the application supplies no layout.
  *
  * With `rearrange`, it also starts when some nodes are already placed, for
@@ -84,7 +86,8 @@ export function startInitialLayout<NodeData, EdgeData>(
       .groups?.some((group) => !group.collapsed)
       ? GROUP_FIT_PADDING
       : FIT_PADDING
-    const side = Math.min(width, height)
+    // Without a size, the engine fits as soon as the host gets one.
+    const side = awaitsHostSize(state) ? Infinity : Math.min(width, height)
     const padding = side > 4 * wanted ? wanted : FIT_PADDING
     const fits = side > 2 * padding
     return engine.startLayout(layout, {

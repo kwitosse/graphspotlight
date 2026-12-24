@@ -71,7 +71,7 @@ test('GraphML service multigraph roundtrips downloaded XML and rejects ports ato
   ).toBe(canvas)
   await expect(page.locator('#evidence')).toContainText('GRAPHML_UNSUPPORTED')
   for (const invalid of [
-    actual.replace('<graphml ', '<graphml xmlns:y="urn:proprietary" '),
+    actual.replace('</graph>', '<hyperedge/></graph>'),
     '<!DOCTYPE graphml SYSTEM "https://example.invalid/external.dtd">' +
       actual.replace(/<\?xml.*?\?>/, '')
   ]) {

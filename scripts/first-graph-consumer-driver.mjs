@@ -444,8 +444,10 @@ try {
         await page.waitForFunction(
           () => new Promise(window.requestAnimationFrame)
         )
+        // The selection color fades in.
+        await page.waitForTimeout(300)
         const color = await selectedColor()
-        assert.deepEqual(color, [124, 58, 237, 255], 'selected edge stroke')
+        assert.deepEqual(color, [109, 40, 217, 255], 'selected edge stroke')
         const before = await pixels()
         await page.getByRole('button', { name: 'Add Payments' }).click()
         await page.waitForFunction(

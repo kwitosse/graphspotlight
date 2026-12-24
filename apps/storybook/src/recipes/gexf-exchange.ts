@@ -25,6 +25,30 @@ export const gexfSample = `<gexf xmlns="http://gexf.net/1.3" version="1.3">
   </graph>
 </gexf>`
 
+// The structure Gephi writes: an older namespace and the viz module.
+export const gexfVisualSample = `<gexf xmlns="http://www.gexf.net/1.2draft" xmlns:viz="http://www.gexf.net/1.2draft/viz" version="1.2">
+  <graph defaultedgetype="undirected" mode="static">
+    <nodes>
+      <node id="11" label="Valjean">
+        <viz:size value="30"/>
+        <viz:position x="-87.9" y="6.8" z="0.0"/>
+        <viz:color r="245" g="91" b="91"/>
+      </node>
+      <node id="48" label="Gavroche">
+        <viz:size value="18.5"/>
+        <viz:position x="87.8" y="-40.4" z="0.0"/>
+        <viz:color r="91" g="245" b="91" a="0.6"/>
+      </node>
+    </nodes>
+    <edges>
+      <edge id="0" source="11" target="48" weight="3">
+        <viz:thickness value="2"/>
+        <viz:shape value="dotted"/>
+      </edge>
+    </edges>
+  </graph>
+</gexf>`
+
 function exchangeGexf(
   input: string,
   options?: GexfOptions
@@ -50,9 +74,10 @@ export function inspectGexf(input: string, maxNodes?: number) {
           edgeDefault: source.document.edgeDefault,
           parsed: {
             ok: source.ok,
-            issues: source.issues.map(({ code, message }) => ({
+            issues: source.issues.map(({ code, message, itemId }) => ({
               code,
-              message
+              message,
+              itemId
             })),
             issuesTruncated: source.issuesTruncated
           },

@@ -14,6 +14,8 @@
 <p>Optional CSV/TSV parsing, explicit table-to-graph mapping and two-table export.
 Only the public <code>@graphspotlight/core</code> package is required; no browser, engine or
 spreadsheet runtime is imported.</p>
+<p><strong>Stability:</strong> optional package outside the six core packages. The API can still
+change during the public alpha.</p>
 <pre><code class="ts"><span class="hl-0">import</span><span class="hl-1"> { </span><span class="hl-2">parseCsvGraph</span><span class="hl-1"> } </span><span class="hl-0">from</span><span class="hl-1"> </span><span class="hl-3">&#39;@graphspotlight/adapter-csv&#39;</span><br/><br/><span class="hl-4">const</span><span class="hl-1"> </span><span class="hl-5">result</span><span class="hl-1"> = </span><span class="hl-6">parseCsvGraph</span><span class="hl-1">({</span><br/><span class="hl-1">  </span><span class="hl-2">nodes:</span><span class="hl-1"> {</span><br/><span class="hl-1">    </span><span class="hl-2">text:</span><span class="hl-1"> </span><span class="hl-3">&#39;service,title</span><span class="hl-7">\n</span><span class="hl-3">001,API</span><span class="hl-7">\n</span><span class="hl-3">002,Worker&#39;</span><span class="hl-1">,</span><br/><span class="hl-1">    </span><span class="hl-2">columns:</span><span class="hl-1"> { </span><span class="hl-2">id:</span><span class="hl-1"> </span><span class="hl-3">&#39;service&#39;</span><span class="hl-1">, </span><span class="hl-2">label:</span><span class="hl-1"> </span><span class="hl-3">&#39;title&#39;</span><span class="hl-1"> }</span><br/><span class="hl-1">  },</span><br/><span class="hl-1">  </span><span class="hl-2">edges:</span><span class="hl-1"> {</span><br/><span class="hl-1">    </span><span class="hl-2">text:</span><span class="hl-1"> </span><span class="hl-3">&#39;from,to</span><span class="hl-7">\n</span><span class="hl-3">001,002&#39;</span><span class="hl-1">,</span><br/><span class="hl-1">    </span><span class="hl-2">columns:</span><span class="hl-1"> { </span><span class="hl-2">source:</span><span class="hl-1"> </span><span class="hl-3">&#39;from&#39;</span><span class="hl-1">, </span><span class="hl-2">target:</span><span class="hl-1"> </span><span class="hl-3">&#39;to&#39;</span><span class="hl-1"> }</span><br/><span class="hl-1">  }</span><br/><span class="hl-1">})</span><br/><span class="hl-0">if</span><span class="hl-1"> (</span><span class="hl-2">result</span><span class="hl-1">.</span><span class="hl-2">ok</span><span class="hl-1">) {</span><br/><span class="hl-1">  </span><span class="hl-8">// Pass result.graph to an engine/store, or transform the RawGraph first.</span><br/><span class="hl-1">} </span><span class="hl-0">else</span><span class="hl-1"> {</span><br/><span class="hl-1">  </span><span class="hl-8">// result.issues contains table, physical record line and column when known.</span><br/><span class="hl-1">}</span>
 </code><button type="button">Copy</button></pre>
 
@@ -26,8 +28,10 @@ are exact and case-sensitive. All original cells are retained in frozen <code>da
 records. The returned <code>RawGraph</code> follows the existing mutable interchange
 contract; validate it again on publication if you transform it.</p>
 <p>Use <code>{ delimiter: '\t' }</code> for TSV. Quoted delimiters/newlines, doubled quotes,
-CRLF/LF/CR and an initial BOM are supported. Only physically empty records are
-skipped. Duplicate/empty headers, wrong row widths and malformed quoting fail.
+CRLF/LF/CR and an initial BOM are supported. Physically empty records are
+skipped, as is an Excel <code>sep=</code> first line that names the delimiter in use.
+<code>parseCsvGraph</code> also ignores rows at the end that hold separators only.
+Duplicate/empty headers, wrong row widths and malformed quoting fail.
 Node IDs and edge endpoints must be nonblank. An optional <code>directed</code> edge column
 accepts <code>true</code>/<code>false</code>, <code>yes</code>/<code>no</code>, <code>1</code>/<code>0</code> or <code>directed</code>/<code>undirected</code> (trimmed,
 any case); blank cells keep core's directed default and other values fail with

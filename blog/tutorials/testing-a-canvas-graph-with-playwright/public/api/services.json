@@ -1,0 +1,15 @@
+{
+  "services": [
+    { "id": "svc-1", "name": "Web shop", "team": "Shop", "status": "ok" },
+    { "id": "svc-2", "name": "Gateway", "team": "Platform", "status": "ok" },
+    { "id": "svc-3", "name": "Orders", "team": "Shop", "status": "ok" },
+    { "id": "svc-4", "name": "Payments", "team": "Billing", "status": "down" },
+    { "id": "svc-5", "name": "Invoices", "team": "Billing", "status": "ok" }
+  ],
+  "calls": [
+    { "from": "svc-1", "to": "svc-2" },
+    { "from": "svc-2", "to": "svc-3" },
+    { "from": "svc-3", "to": "svc-4" },
+    { "from": "svc-3", "to": "svc-5" }
+  ]
+}

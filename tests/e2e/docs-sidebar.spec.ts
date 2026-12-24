@@ -51,6 +51,7 @@ test.describe('touch navigation', () => {
       'TypeScript quickstart',
       'React quickstart',
       'Playground',
+      'Templates',
       'Common tasks',
       'Map your records in TypeScript',
       'Map your records in React',

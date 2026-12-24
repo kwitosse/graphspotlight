@@ -11,7 +11,7 @@
 <li><a href="../modules/_graphspotlight_spatial.html">@graphspotlight/spatial</a></li>
 <li><a href="../modules/_graphspotlight_spatial.index.html">index</a></li>
 <li><a href="" aria-current="page">LayerSpatialBinding</a></li></ul>
-<h1>Interface LayerSpatialBinding&lt;NodeData&gt;</h1></div>
+<h1>Interface LayerSpatialBinding&lt;NodeData&gt;<code class="tsd-tag">Experimental</code></h1></div>
 <section class="tsd-panel tsd-comment">
 <div class="tsd-comment tsd-typography"><p>Named, ordered layers stacked along Z. X/Y come from the node's existing 2D
 graph position (layout output or source position), Z from the layer order.</p>
@@ -39,24 +39,24 @@ graph position (layout output or source position), Z from the layer order.</p>
 <h2 class="tsd-anchor-link" id="properties-1">Properties<a href="#properties-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h2></summary>
 <section>
 <section class="tsd-panel tsd-member">
-<h3 class="tsd-anchor-link" id="axes"><code class="tsd-tag">Optional</code> <code class="tsd-tag">Readonly</code><span>axes</span><a href="#axes" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<h3 class="tsd-anchor-link" id="axes"><code class="tsd-tag">Optional</code> <code class="tsd-tag">Readonly</code> <code class="tsd-tag">Experimental</code><span>axes</span><a href="#axes" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">axes</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">Partial</span><span class="tsd-signature-symbol">&lt;</span><a href="_graphspotlight_spatial.index.SpatialAxes.html" class="tsd-signature-type tsd-kind-interface">SpatialAxes</a><span class="tsd-signature-symbol">&gt;</span></div></section>
 <section class="tsd-panel tsd-member">
-<h3 class="tsd-anchor-link" id="kind"><code class="tsd-tag">Readonly</code><span>kind</span><a href="#kind" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<h3 class="tsd-anchor-link" id="kind"><code class="tsd-tag">Readonly</code> <code class="tsd-tag">Experimental</code><span>kind</span><a href="#kind" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">kind</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">&quot;layers&quot;</span></div></section>
 <section class="tsd-panel tsd-member">
-<h3 class="tsd-anchor-link" id="layerof"><code class="tsd-tag">Readonly</code><span>layer<wbr/>Of</span><a href="#layerof" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<h3 class="tsd-anchor-link" id="layerof"><code class="tsd-tag">Readonly</code> <code class="tsd-tag">Experimental</code><span>layer<wbr/>Of</span><a href="#layerof" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">layerOf</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">node</span><span class="tsd-signature-symbol">:</span> <a href="_graphspotlight_core.GraphNode.html" class="tsd-signature-type tsd-kind-interface">GraphNode</a><span class="tsd-signature-symbol">&lt;</span><a class="tsd-signature-type tsd-kind-type-parameter" href="#nodedata">NodeData</a><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">)</span> <span class="tsd-signature-symbol">=&gt;</span> <span class="tsd-signature-type">string</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">null</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">undefined</span></div></section>
 <section class="tsd-panel tsd-member">
-<h3 class="tsd-anchor-link" id="layers"><code class="tsd-tag">Readonly</code><span>layers</span><a href="#layers" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<h3 class="tsd-anchor-link" id="layers"><code class="tsd-tag">Readonly</code> <code class="tsd-tag">Experimental</code><span>layers</span><a href="#layers" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">layers</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-keyword">readonly</span> <a href="_graphspotlight_spatial.index.SpatialLayerDefinition.html" class="tsd-signature-type tsd-kind-interface">SpatialLayerDefinition</a><span class="tsd-signature-symbol">[]</span></div>
 <div class="tsd-comment tsd-typography"><p>Bottom to top. Ids must be unique.</p>
 </div></section>
 <section class="tsd-panel tsd-member">
-<h3 class="tsd-anchor-link" id="origin"><code class="tsd-tag">Optional</code> <code class="tsd-tag">Readonly</code><span>origin</span><a href="#origin" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<h3 class="tsd-anchor-link" id="origin"><code class="tsd-tag">Optional</code> <code class="tsd-tag">Readonly</code> <code class="tsd-tag">Experimental</code><span>origin</span><a href="#origin" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">origin</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">string</span></div></section>
 <section class="tsd-panel tsd-member">
-<h3 class="tsd-anchor-link" id="spacing"><code class="tsd-tag">Optional</code> <code class="tsd-tag">Readonly</code><span>spacing</span><a href="#spacing" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<h3 class="tsd-anchor-link" id="spacing"><code class="tsd-tag">Optional</code> <code class="tsd-tag">Readonly</code> <code class="tsd-tag">Experimental</code><span>spacing</span><a href="#spacing" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">spacing</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span></div>
 <div class="tsd-comment tsd-typography"><p>World distance between layers. Defaults to 40% of the larger 2D extent.</p>
 </div></section></section></details></div>

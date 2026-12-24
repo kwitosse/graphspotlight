@@ -3,6 +3,9 @@
 Connects graph data, layout and renderer without a UI framework. Use it when
 you build a graph in plain TypeScript.
 
+**Stability:** stable candidate, one of the six core packages. The API can still
+change during the public alpha.
+
 [Website](https://graphspotlight.dev/) · [Docs](https://graphspotlight.dev/docs/) · [Examples](https://graphspotlight.dev/gallery/) · [GitHub](https://github.com/kwitosse/graphspotlight)
 
 Writing code with an AI assistant? Point it to `GUIDE.md` in this package. It

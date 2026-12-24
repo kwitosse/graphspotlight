@@ -22,13 +22,18 @@ import {
   type EdgeCrossingOptions,
   type EdgeCrossingReport
 } from './edge-crossings.js'
-import { resolveEdgeDash, type EdgeMarkerGeometry } from './edge-decorations.js'
+import {
+  resolveEdgeDash,
+  strokedEdgeGeometry,
+  type EdgeMarkerGeometry
+} from './edge-decorations.js'
 import {
   EdgeFlowRuntime,
   type EdgeFlowDot,
   type EdgeFlowOptions,
   type EdgeFlowReport
 } from './edge-flow.js'
+import { HALO_OPACITY } from './item-painter.js'
 import {
   resolveEdgeGeometries,
   traceEdgePath,
@@ -299,6 +304,7 @@ export class CanvasGraphRenderer<
       .filter((layer) => layer.enabled && !included.includes(layer.id))
       .map((layer) => layer.id)
     const legacy =
+      !this.resizePending &&
       config.scope === 'viewport' &&
       config.padding === 0 &&
       options.pixelRatio === undefined &&
@@ -316,7 +322,9 @@ export class CanvasGraphRenderer<
       this.lastSnapshot.edges.length === 0
     let dataUrl: string
     if (legacy) {
-      planImageExport(this.lastSnapshot, null, config)
+      // The default limits bound a new bitmap. This one is already on screen.
+      if (options.maxDimension !== undefined || options.maxPixels !== undefined)
+        planImageExport(this.lastSnapshot, null, config)
       if (config.assets === 'error' && fallbacks.length)
         throw new Error(
           'Image export has unavailable managed visual assets: ' +
@@ -618,6 +626,19 @@ export class CanvasGraphRenderer<
     context.strokeStyle = stroke
     context.lineCap = 'round'
     if (edge.style.strokeWidth > 0) {
+      const line = strokedEdgeGeometry(
+        geometry,
+        markers,
+        edge.style.strokeWidth
+      )
+      if (edge.style.haloWidth! > 0) {
+        context.globalAlpha = edge.style.opacity * HALO_OPACITY
+        context.lineWidth = edge.style.strokeWidth + 2 * edge.style.haloWidth!
+        context.beginPath()
+        traceEdgePath(context, line)
+        context.stroke()
+        context.globalAlpha = edge.style.opacity
+      }
       context.lineWidth = edge.style.strokeWidth
       if (edge.style.strokeDash !== undefined)
         context.setLineDash([...dash.dash])
@@ -625,8 +646,7 @@ export class CanvasGraphRenderer<
         context.lineDashOffset = dash.offset
       context.beginPath()
       if (crossing !== undefined) traceEdgeCrossingDisplay(context, crossing)
-      else traceEdgePath(context, geometry)
-
+      else traceEdgePath(context, line)
       context.stroke()
     }
     if (edge.style.strokeDash !== undefined) context.setLineDash([])

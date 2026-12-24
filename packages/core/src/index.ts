@@ -1,5 +1,7 @@
+/** @internal */
 export const corePackageName = '@graphspotlight/core'
 
+/** @internal */
 export interface PackageInfo {
   readonly name: string
   readonly area:
@@ -12,6 +14,7 @@ export interface PackageInfo {
     | 'vue'
 }
 
+/** @internal */
 export const corePackageInfo: PackageInfo = {
   name: corePackageName,
   area: 'core'

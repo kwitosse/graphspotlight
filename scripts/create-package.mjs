@@ -104,7 +104,11 @@ export async function createPackage(
         main: './dist/index.js',
         types: './dist/index.d.ts',
         exports: {
-          '.': { types: './dist/index.d.ts', import: './dist/index.js' }
+          '.': {
+            types: './dist/index.d.ts',
+            import: './dist/index.js',
+            default: './dist/index.js'
+          }
         },
         files: ['dist', 'LICENSE'],
         scripts: { build: 'tsc -b', clean: 'tsc -b --clean && rimraf dist' },

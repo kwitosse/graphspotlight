@@ -1,0 +1,57 @@
+<?xml version='1.0' encoding='utf-8'?>
+<gexf xmlns="http://www.gexf.net/1.2draft" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.gexf.net/1.2draft http://www.gexf.net/1.2draft/gexf.xsd" version="1.2">
+  <meta lastmodifieddate="2026-12-24">
+    <creator>NetworkX 3.7</creator>
+  </meta>
+  <graph defaultedgetype="directed" mode="static" name="multi">
+    <attributes mode="static" class="edge">
+      <attribute id="2" title="km" type="long" />
+      <attribute id="3" title="kind" type="string" />
+      <attribute id="4" title="networkx_key" type="long" />
+    </attributes>
+    <attributes mode="static" class="node">
+      <attribute id="0" title="pop" type="double" />
+      <attribute id="1" title="capital" type="boolean" />
+    </attributes>
+    <nodes>
+      <node id="New York" label="NYC">
+        <attvalues>
+          <attvalue for="0" value="8.4" />
+          <attvalue for="1" value="false" />
+        </attvalues>
+      </node>
+      <node id="Paris, FR" label="Paris, FR">
+        <attvalues>
+          <attvalue for="0" value="2.1" />
+          <attvalue for="1" value="true" />
+        </attvalues>
+      </node>
+      <node id="3" label="3" />
+    </nodes>
+    <edges>
+      <edge source="New York" target="Paris, FR" id="0">
+        <attvalues>
+          <attvalue for="2" value="5837" />
+          <attvalue for="3" value="air" />
+          <attvalue for="4" value="0" />
+        </attvalues>
+      </edge>
+      <edge source="New York" target="Paris, FR" id="1">
+        <attvalues>
+          <attvalue for="2" value="5900" />
+          <attvalue for="4" value="1" />
+        </attvalues>
+      </edge>
+      <edge source="Paris, FR" target="New York" id="2" weight="inf">
+        <attvalues>
+          <attvalue for="4" value="0" />
+        </attvalues>
+      </edge>
+      <edge source="3" target="3" id="3" weight="nan">
+        <attvalues>
+          <attvalue for="4" value="0" />
+        </attvalues>
+      </edge>
+    </edges>
+  </graph>
+</gexf>

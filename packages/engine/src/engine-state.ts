@@ -14,7 +14,7 @@ import type {
   GraphRendererFrameCapability
 } from '@graphspotlight/renderer'
 import type {
-  GraphEngineLayout,
+  GraphEngineFitOptions,
   GraphEngineRenderScheduler,
   GraphEngineResizeObserverFactory
 } from './engine-options.js'
@@ -36,6 +36,7 @@ import type { Point, Unsubscribe } from '@graphspotlight/core'
 import type { ActiveLayoutRun } from './engine-layout.js'
 import type { SimulationController } from './simulation.js'
 import type {
+  CustomGraphLayout,
   LayoutResult,
   LayoutGeometrySnapshot
 } from '@graphspotlight/layouts'
@@ -43,7 +44,10 @@ import { RenderRecordCache } from './render-record-cache.js'
 import type { RenderSnapshotCache } from './engine-render-snapshot.js'
 import type { GraphEdgeAnchorResolver } from './edge-anchors.js'
 import { LifecycleEventDispatcher } from './engine-lifecycle-events.js'
-import type { PendingRender } from './engine-rendering.js'
+import type {
+  InteractionStylePalettes,
+  PendingRender
+} from './engine-rendering.js'
 import {
   type GraphLayoutArtifacts,
   EMPTY_LAYOUT_ARTIFACTS
@@ -52,7 +56,7 @@ import {
 export class EngineState<NodeData, EdgeData> {
   renderer?: GraphRenderer<NodeData, EdgeData>
 
-  layout?: GraphEngineLayout<NodeData, EdgeData>
+  layout?: CustomGraphLayout<NodeData, EdgeData>
 
   renderScheduler!: GraphEngineRenderScheduler
 
@@ -79,6 +83,8 @@ export class EngineState<NodeData, EdgeData> {
   additionalLabels!: readonly AdditionalLabel[]
 
   interactionStyles!: ResolvedInteractionStyleSet
+  /** The theme decides which of them is active. */
+  interactionPalettes!: InteractionStylePalettes
 
   raiseActiveItems = false
 
@@ -150,6 +156,8 @@ export class EngineState<NodeData, EdgeData> {
   viewportConstraints!: Readonly<ViewportConstraints> | undefined
 
   viewportGeneration = 0
+  /** The fit of the last layout, while the host has no size yet. */
+  fitWhenSized: GraphEngineFitOptions | null = null
   readonly fitViewportTargets = new WeakSet<object>()
 
   interaction!: InteractionRenderState

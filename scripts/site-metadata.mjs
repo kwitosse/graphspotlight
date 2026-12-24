@@ -70,6 +70,7 @@ export function isPublicHtml(file) {
     file === 'gallery/index.html' ||
     file === 'storybook/index.html' ||
     file === 'playground/index.html' ||
+    file === 'templates/index.html' ||
     isBlogPage(file) ||
     /^docs\/[a-zA-Z0-9_./-]+\.html$/.test(file) ||
     /^(?:vanilla|react|vue|performance|geo-maplibre)\/[a-zA-Z0-9_/-]+\/index\.html$/.test(
@@ -84,6 +85,7 @@ export function isSitemapRoute(file) {
     file === 'index.html' ||
     file === 'gallery/index.html' ||
     file === 'playground/index.html' ||
+    file === 'templates/index.html' ||
     file === 'storybook/index.html' ||
     isBlogPage(file)
   )

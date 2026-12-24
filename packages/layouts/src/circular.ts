@@ -103,6 +103,7 @@ export class CircularLayout<
   }
 }
 
+/** Creates a layout that places all nodes on one circle. */
 export function createCircularLayout<NodeData = unknown, EdgeData = unknown>(
   options: CircularLayoutOptions = {}
 ): CircularLayout<NodeData, EdgeData> {

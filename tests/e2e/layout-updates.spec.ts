@@ -1,6 +1,9 @@
 import { readFileSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
 
+// These checks read Canvas pixels at CSS positions.
+test.use({ deviceScaleFactor: 1 })
+
 type Positions = Array<{
   id: string
   position: { x: number; y: number } | null

@@ -1,0 +1,21 @@
+:root {
+  color-scheme: light dark;
+  font-family: system-ui, sans-serif;
+}
+body {
+  margin: 16px;
+}
+.graph {
+  height: 420px;
+  border: 2px solid #8886;
+  border-radius: 8px;
+}
+.connection::before {
+  content: '● ';
+}
+[data-lost='true'] .connection::before {
+  content: '⚠ ';
+}
+[data-lost='true'] .graph {
+  border: 2px dashed;
+}

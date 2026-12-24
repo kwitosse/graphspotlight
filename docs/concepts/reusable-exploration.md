@@ -211,8 +211,8 @@ are always part of identity. Different units should have different keys.
 ```ts
 engine.setViewEdgeAggregation({
   id: 'requests-by-type',
-  key: (edge) => [edge.data.kind],
-  weight: (edge) => edge.data.requests
+  key: (edge) => [edge.data?.kind ?? ''],
+  weight: (edge) => edge.data?.requests ?? 0
 })
 ```
 

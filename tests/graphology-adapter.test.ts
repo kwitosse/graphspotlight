@@ -199,4 +199,39 @@ describe('Graphology adapter', () => {
       ]
     })
   })
+
+  it('leaves out attributes the store cannot hold and keeps them in data', () => {
+    const team: FakeAttributes = { name: 'Core' }
+    team.self = team
+    const attributes: FakeAttributes = {
+      tier: 1,
+      tags: ['a', null],
+      nested: { ok: true },
+      since: new Date(0),
+      index: new Map([['a', 1]]),
+      sparse: Array(2),
+      team
+    }
+    const rawGraph = graphologyToRawGraph(
+      new FakeGraphologyGraph([['n1', attributes]], [])
+    )
+
+    expect(rawGraph.nodes[0].attributes).toEqual({
+      tier: 1,
+      tags: ['a', null],
+      nested: { ok: true }
+    })
+    expect(rawGraph.nodes[0].data).toBe(attributes)
+    expect(createGraphStore(rawGraph).getNodes()).toHaveLength(1)
+  })
+
+  it('keeps an attribute named __proto__ as ordinary data', () => {
+    const attributes = JSON.parse('{"__proto__":{"admin":true},"tier":1}')
+    const [node] = graphologyToRawGraph(
+      new FakeGraphologyGraph([['n1', attributes]], [])
+    ).nodes
+
+    expect(Object.keys(node.attributes!)).toEqual(['__proto__', 'tier'])
+    expect(node.attributes!.admin).toBeUndefined()
+  })
 })

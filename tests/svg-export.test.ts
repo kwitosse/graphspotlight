@@ -992,3 +992,87 @@ describe('standalone vector export', () => {
     expect(() => exportGraphSvg({} as never)).toThrow('not supported')
   })
 })
+
+it.each([
+  'oklch(0.7 0.2 150)',
+  'hsl(120deg 100% 40%)',
+  'lab(60% 40 20 / 50%)',
+  'color(display-p3 0 1 0)',
+  'color-mix(in srgb, #f00 40%, blue)'
+])('exports the color %s that Canvas draws', (fill) => {
+  const { renderer } = mounted()
+  const snapshot = fixture()
+  renderer.render({
+    ...snapshot,
+    nodes: snapshot.nodes.map((node) => ({
+      ...node,
+      style: { ...node.style, fill }
+    }))
+  })
+  expect(renderer.exportSvg().svg).toContain(`fill="${fill}"`)
+  renderer.destroy()
+})
+
+it('exports labels with characters that XML cannot carry', () => {
+  const { renderer } = mounted()
+  const snapshot = fixture()
+  renderer.render({
+    ...snapshot,
+    labels: [{ ...snapshot.labels[0]!, text: 'a\u0008b \ud83d c \u{1F600}' }]
+  })
+  expect(renderer.exportSvg().svg).toContain('a\uFFFDb \uFFFD c \u{1F600}')
+  renderer.destroy()
+})
+
+it('exports nodes with an opacity above one like Canvas draws them', () => {
+  const { renderer } = mounted()
+  const snapshot = fixture()
+  renderer.render({
+    ...snapshot,
+    nodes: snapshot.nodes.map((node) => ({
+      ...node,
+      style: { ...node.style, opacity: 1.5 }
+    }))
+  })
+  expect(renderer.exportSvg().svg).toContain('opacity="1"')
+  renderer.destroy()
+})
+
+it('keeps the clips of differently sized exports apart on one page', () => {
+  const { renderer } = mounted()
+  renderer.render(fixture())
+  const ids = [
+    renderer.exportSvg(),
+    renderer.exportSvg({ scope: 'selection', nodeIds: ['a'] })
+  ].map(({ svg }) => {
+    const id = /<clipPath id="([^"]+)"/.exec(svg)![1]!
+    expect(svg).toContain(`clip-path="url(#${id})"`)
+    return id
+  })
+  expect(ids[0]).not.toBe(ids[1])
+  renderer.destroy()
+})
+
+it.each([undefined, 'rtl'] as const)(
+  'orders mixed-direction labels like Canvas with direction %s',
+  (direction) => {
+    const { renderer } = mounted()
+    const snapshot = fixture()
+    const label = snapshot.labels[0]!
+    renderer.render({
+      ...snapshot,
+      labels: [
+        {
+          ...label,
+          text: 'שלום (abc) 12!',
+          style: { ...label.style, ...(direction ? { direction } : {}) }
+        }
+      ]
+    })
+    const { svg } = renderer.exportSvg()
+    // `plaintext` would take the base direction from the first letter instead.
+    expect(svg).toContain(` direction="${direction ?? 'ltr'}"`)
+    expect(svg).not.toContain('unicode-bidi')
+    renderer.destroy()
+  }
+)

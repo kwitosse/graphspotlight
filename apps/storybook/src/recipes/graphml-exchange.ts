@@ -80,9 +80,10 @@ export function inspectGraphMl(input: string, maxNodes?: number) {
           edgeDefault: source.document.edgeDefault,
           parsed: {
             ok: source.ok,
-            issues: source.issues.map(({ code, message }) => ({
+            issues: source.issues.map(({ code, message, itemId }) => ({
               code,
-              message
+              message,
+              itemId
             })),
             issuesTruncated: source.issuesTruncated
           },
@@ -113,6 +114,9 @@ export function inspectGraphMl(input: string, maxNodes?: number) {
                 defaultValue: defaultScalar
               }
             }
+          ),
+          generatedEdgeIds: source.report.generatedEdgeIds.map(
+            ({ id, ordinal, originalId }) => ({ id, ordinal, originalId })
           ),
           dataEntries: source.report.dataEntries,
           normalizedNumericIds: source.report.normalizedNumericIds

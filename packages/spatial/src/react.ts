@@ -1,3 +1,9 @@
+/**
+ * React component for the 3D view.
+ *
+ * @packageDocumentation
+ * @experimental
+ */
 import {
   createElement,
   useEffect,
@@ -19,6 +25,7 @@ import {
   type SpatialSceneSource
 } from './scene-source.js'
 
+/** @experimental */
 export interface SpatialGraphViewProps<NodeData = unknown, EdgeData = unknown> {
   /** The canonical graph store (for example `engine.store`). Never written to. */
   readonly graph: SpatialGraphSource<NodeData, EdgeData>
@@ -60,6 +67,8 @@ function sameCamera(a: SpatialCamera, b: SpatialCamera): boolean {
  * Thin React binding over {@link createSpatialRenderer}. All behaviour lives
  * in the framework-independent renderer; this component only owns mount,
  * prop synchronisation and cleanup (StrictMode safe).
+ *
+ * @experimental
  */
 export function SpatialGraphView<NodeData = unknown, EdgeData = unknown>(
   props: SpatialGraphViewProps<NodeData, EdgeData>
@@ -77,28 +86,35 @@ export function SpatialGraphView<NodeData = unknown, EdgeData = unknown>(
     const source = createSpatialSceneSource(initial.graph, initial.binding)
     const renderer = createSpatialRenderer({
       container,
-      scene: source as SpatialSceneSource<unknown>,
+      scene: source,
       ...((initial.camera ?? initial.defaultCamera)
         ? { camera: initial.camera ?? initial.defaultCamera }
         : {}),
       ...(initial.label === undefined ? {} : { label: initial.label }),
-      ...(initial.theme === undefined ? {} : { theme: initial.theme }),
-      ...(initial.nodeRadius === undefined
-        ? {}
-        : { nodeRadius: initial.nodeRadius }),
-      ...(initial.wheel === undefined ? {} : { wheel: initial.wheel }),
-      ...(initial.nodeColor === undefined
-        ? {}
-        : {
-            nodeColor: (node: SpatialSceneNode, scene) =>
-              (latest.current.nodeColor ?? initial.nodeColor)!(node, scene)
-          }),
+      get theme() {
+        return latest.current.theme
+      },
+      get nodeRadius() {
+        return latest.current.nodeRadius
+      },
+      get wheel() {
+        return latest.current.wheel
+      },
+      get nodeColor() {
+        return latest.current.nodeColor
+      },
       onCameraChange: (camera) => latest.current.onCameraChange?.(camera),
       onSelectionChange: (node) => latest.current.onSelectionChange?.(node)
     })
     if (initial.selectedId !== undefined) renderer.select(initial.selectedId)
     if (initial.highlight !== undefined)
       renderer.setHighlight(initial.highlight ?? null)
+    // Runs after the renderer has taken over the new scene.
+    source.subscribe(() => {
+      const { selectedId } = latest.current
+      if (selectedId != null && renderer.getSelection() === null)
+        renderer.select(selectedId)
+    })
     sourceRef.current = source
     rendererRef.current = renderer
     initial.onRenderer?.(renderer)
@@ -137,6 +153,21 @@ export function SpatialGraphView<NodeData = unknown, EdgeData = unknown>(
     if (!renderer || props.highlight === undefined) return
     renderer.setHighlight(props.highlight ?? null)
   }, [props.highlight])
+
+  useEffect(() => {
+    const renderer = rendererRef.current
+    if (renderer?.getCapabilities().available)
+      renderer.canvas.setAttribute(
+        'aria-label',
+        props.label ?? 'Spatial graph view'
+      )
+  }, [props.label])
+
+  useEffect(() => {
+    const renderer = rendererRef.current
+    // Schedules one frame that reads the new values.
+    renderer?.setHighlight(renderer.getHighlight())
+  }, [props.theme, props.nodeRadius, props.nodeColor])
 
   return createElement('div', {
     ref: host,

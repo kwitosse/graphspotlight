@@ -410,6 +410,11 @@ export class TreeLayout<N = unknown, E = unknown> implements GraphLayout<N, E> {
     return finished.result
   }
 }
+
+/**
+ * Creates a layout for trees and forests. `mode: 'strict'` rejects graphs that
+ * are not trees, `'spanning'` arranges them along a spanning tree.
+ */
 export function createTreeLayout<N = unknown, E = unknown>(
   options: TreeLayoutOptions = {}
 ): TreeLayout<N, E> {

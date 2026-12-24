@@ -66,28 +66,35 @@ test('two real Canvas labels on one edge keep distinct hover/click identities an
   await expect(status).toHaveAttribute('data-label-id', 'weight')
   await expect(status).toHaveAttribute('data-selected-owner', 'trade')
   await expect(status).toHaveAttribute('data-source-version', sourceVersion!)
-  expect(
-    await canvas.evaluate(async (element) => {
-      const surface = element as HTMLCanvasElement
-      const image = new Image()
-      image.src = surface.toDataURL('image/png')
-      await image.decode()
-      const output = document.createElement('canvas')
-      output.width = image.width
-      output.height = image.height
-      const context = output.getContext('2d')!
-      context.drawImage(image, 0, 0)
-      const pixels = context.getImageData(
-        0,
-        0,
-        output.width,
-        output.height
-      ).data
-      let labelBacking = 0
-      for (let i = 0; i < pixels.length; i += 4)
-        if (pixels[i] === 254 && pixels[i + 1] === 243 && pixels[i + 2] === 199)
-          labelBacking++
-      return labelBacking
-    })
-  ).toBeGreaterThan(200)
+  // The highlight fades in, so read the backing until the picture has settled.
+  await expect
+    .poll(() =>
+      canvas.evaluate(async (element) => {
+        const surface = element as HTMLCanvasElement
+        const image = new Image()
+        image.src = surface.toDataURL('image/png')
+        await image.decode()
+        const output = document.createElement('canvas')
+        output.width = image.width
+        output.height = image.height
+        const context = output.getContext('2d')!
+        context.drawImage(image, 0, 0)
+        const pixels = context.getImageData(
+          0,
+          0,
+          output.width,
+          output.height
+        ).data
+        let labelBacking = 0
+        for (let i = 0; i < pixels.length; i += 4)
+          if (
+            pixels[i] === 254 &&
+            pixels[i + 1] === 243 &&
+            pixels[i + 2] === 199
+          )
+            labelBacking++
+        return labelBacking
+      })
+    )
+    .toBeGreaterThan(200)
 })

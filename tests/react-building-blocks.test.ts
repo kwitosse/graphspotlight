@@ -149,6 +149,21 @@ describe('controls inside the graph', () => {
     expect(count()).toBe(0)
   })
 
+  it('shows two minimaps of one graph', async () => {
+    const maps = (...labels: string[]) =>
+      labels.map((label) =>
+        React.createElement(GraphMinimap, { key: label, label })
+      )
+    const names = () =>
+      [...container.querySelectorAll('[data-graphora-minimap]')].map((map) =>
+        map.getAttribute('aria-label')
+      )
+    await render({ children: maps('One', 'Two') })
+    expect(names()).toEqual(['One', 'Two'])
+    await render({ children: maps('Two', 'Three') })
+    expect(names()).toEqual(['Two', 'Three'])
+  })
+
   it('reports camera changes made in the minimap', async () => {
     const onViewportChange = vi.fn()
     await render({

@@ -9,6 +9,7 @@
       "vanilla-first-graph",
       "react-first-graph",
       "playground",
+      "react-templates",
       "vanilla-csv-import"
     ]
   },
@@ -84,6 +85,8 @@
       "react-dependency-flow",
       "react-service-map",
       "react-npm-explorer",
+      "react-repo-map",
+      "react-agent-replay",
       "vanilla-bounded-traversal",
       "vanilla-hop-rings",
       "vanilla-investigations",

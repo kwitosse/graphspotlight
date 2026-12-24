@@ -25,11 +25,11 @@ describe('renderer style resolution', () => {
       backgroundColor: '#f8fafc',
       node: {
         fill: '#111827',
-        stroke: '#1e3a8a',
+        stroke: '#f8fafc',
         radius: 24
       },
       edge: {
-        stroke: '#64748b',
+        stroke: '#7b879a',
         arrow: { end: true, size: 12 }
       },
       label: { visible: false, fontSize: 12, fontWeight: '400' }
@@ -75,7 +75,7 @@ describe('renderer style resolution', () => {
     expect(nodeStyle).toMatchObject({
       fill: '#16a34a',
       radius: 28,
-      stroke: '#1e3a8a'
+      stroke: '#ffffff'
     })
     expect(labelStyle).toMatchObject({
       visible: true,
@@ -134,7 +134,7 @@ describe('renderer style resolution', () => {
     expect(style).toMatchObject({
       fill: '#38bdf8',
       stroke: '#f59e0b',
-      strokeWidth: 7,
+      strokeWidth: 6,
       opacity: 1
     })
 
@@ -151,7 +151,7 @@ describe('renderer style resolution', () => {
       })
     ).toMatchObject({
       fill: '#38bdf8',
-      stroke: '#ea580c',
+      stroke: '#1d3fc4',
       opacity: 0.5
     })
   })
@@ -445,18 +445,18 @@ describe('renderer style resolution', () => {
       selectedNodeIds: ['selected']
     })
 
-    expect(resolveNodeStyle({ id: 'context', interaction }).opacity).toBe(0.2)
+    expect(resolveNodeStyle({ id: 'context', interaction }).opacity).toBe(0.3)
     expect(resolveEdgeStyle({ id: 'context-edge', interaction }).opacity).toBe(
-      0.12
+      0.26
     )
     expect(resolveNodeStyle({ id: 'path', interaction })).toMatchObject({
       opacity: 1,
-      stroke: '#0f766e',
-      strokeWidth: 4
+      stroke: '#1d3fc4',
+      strokeWidth: 2
     })
     expect(resolveNodeStyle({ id: 'selected', interaction })).toMatchObject({
       opacity: 1,
-      stroke: '#7c3aed'
+      stroke: '#6d28d9'
     })
     expect(
       resolveLabelStyle({
@@ -485,13 +485,13 @@ describe('renderer style resolution', () => {
       resolveEdgeStyle({ id: 'first-edge', interaction: first }).opacity
     ).toBe(1)
     expect(resolveNodeStyle({ id: 'first', interaction: second }).opacity).toBe(
-      0.2
+      0.3
     )
     expect(
       resolveNodeStyle({ id: 'second', interaction: second })
     ).toMatchObject({
       opacity: 1,
-      stroke: '#0f766e'
+      stroke: '#1d3fc4'
     })
   })
 
@@ -504,7 +504,7 @@ describe('renderer style resolution', () => {
 
     expect(resolveNodeStyle({ id: 'first', interaction }).opacity).toBe(1)
     highlightedNodeIds.splice(0, 1, 'second')
-    expect(resolveNodeStyle({ id: 'first', interaction }).opacity).toBe(0.2)
+    expect(resolveNodeStyle({ id: 'first', interaction }).opacity).toBe(0.3)
     expect(resolveNodeStyle({ id: 'second', interaction }).opacity).toBe(1)
   })
 
@@ -521,7 +521,7 @@ describe('renderer style resolution', () => {
 
     expect(resolveNodeStyle({ id: 'first', interaction }).opacity).toBe(1)
     highlightedNodeIds = Object.freeze(['second'])
-    expect(resolveNodeStyle({ id: 'first', interaction }).opacity).toBe(0.2)
+    expect(resolveNodeStyle({ id: 'first', interaction }).opacity).toBe(0.3)
     expect(resolveNodeStyle({ id: 'second', interaction }).opacity).toBe(1)
   })
 
@@ -541,7 +541,7 @@ describe('renderer style resolution', () => {
 
     expect(resolveNodeStyle({ id: 'first', interaction }).opacity).toBe(1)
     highlightedNodeId = 'second'
-    expect(resolveNodeStyle({ id: 'first', interaction }).opacity).toBe(0.2)
+    expect(resolveNodeStyle({ id: 'first', interaction }).opacity).toBe(0.3)
     expect(resolveNodeStyle({ id: 'second', interaction }).opacity).toBe(1)
   })
 
@@ -551,6 +551,6 @@ describe('renderer style resolution', () => {
     })
 
     expect(resolveNodeStyle({ id: 1, interaction }).opacity).toBe(1)
-    expect(resolveNodeStyle({ id: '1', interaction }).opacity).toBe(0.2)
+    expect(resolveNodeStyle({ id: '1', interaction }).opacity).toBe(0.3)
   })
 })

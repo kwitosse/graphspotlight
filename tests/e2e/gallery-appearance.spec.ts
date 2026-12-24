@@ -1,6 +1,11 @@
 import { expect, test, type Page } from '@playwright/test'
 import { writeFile } from 'node:fs/promises'
 
+import { settledPixels } from './support/canvas.js'
+
+// These checks read Canvas pixels at CSS positions.
+test.use({ deviceScaleFactor: 1 })
+
 const key = 'graphora:appearance:v1'
 const evidence = process.env.GRAPHORA_APPEARANCE_EVIDENCE
 async function open(page: Page) {
@@ -65,6 +70,7 @@ test('appearance retains the real hero across live changes', async ({
   await page.mouse.down()
   await page.mouse.move(box.x + 65, box.y + 50, { steps: 4 })
   await page.mouse.up()
+  await settledPixels(canvas)
   const before = await paint(page)
   for (const points of Object.values(before.palette))
     expect(points.length).toBeGreaterThan(100)
@@ -465,6 +471,18 @@ test('the live hero remains selectable and appearance listeners clean up', async
   await expect(page.locator('#service-detail h2')).toHaveText(
     'Commerce network'
   )
+  // Selection colors fade, so wait for two equal pictures.
+  const settled = async () => {
+    let picture = ''
+    await expect(async () => {
+      const last = picture
+      picture = await canvas.evaluate((node: HTMLCanvasElement) =>
+        node.toDataURL()
+      )
+      expect(picture === last).toBe(true)
+    }).toPass({ intervals: [200] })
+  }
+  await settled()
   const point = await canvas.evaluate((node: HTMLCanvasElement) => {
     const data = node
       .getContext('2d')!
@@ -507,6 +525,7 @@ test('the live hero remains selectable and appearance listeners clean up', async
   await expect(page.locator('#service-detail')).toContainText(
     'Orders · Inventory · Payments'
   )
+  await settled()
   const selected = (await selectionPixels()) - unselected
   await page.getByLabel('Appearance', { exact: true }).selectOption('dark')
   // Outline antialiasing changes at its boundary against the new background.

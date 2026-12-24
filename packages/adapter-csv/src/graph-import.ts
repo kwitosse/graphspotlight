@@ -1,7 +1,7 @@
 import { createRawGraphFromRecords, GraphError } from '@graphspotlight/core'
 import { CsvIssues } from './issues.js'
 import { normalizeCsvOptions } from './options.js'
-import { parseCsvTable } from './parser.js'
+import { parseCsvTable, separatorHint } from './parser.js'
 import type {
   CsvGraphInput,
   CsvGraphResult,
@@ -41,9 +41,11 @@ function mapping(
     table.columns.length === 1
       ? table.columns[0]?.match(/[;\t|]/)?.[0]
       : undefined
-  const delimiterHint = likelyDelimiter
-    ? ` The header has a single column. If the delimiter is ${JSON.stringify(likelyDelimiter)}, pass { delimiter: ${JSON.stringify(likelyDelimiter)} }.`
-    : ''
+  const delimiterHint =
+    separatorHint(table.columns) ||
+    (likelyDelimiter
+      ? ` The header has a single column. If the delimiter is ${JSON.stringify(likelyDelimiter)}, pass { delimiter: ${JSON.stringify(likelyDelimiter)} }.`
+      : '')
   for (const field of [...required, ...optional]) {
     const column = columns[field]
     if (column === undefined && optional.includes(field)) continue
@@ -71,6 +73,20 @@ function mapping(
 
 function value(row: CsvRow, column: string | undefined): string | undefined {
   return column === undefined ? undefined : row.values[column]
+}
+
+/** Spreadsheets append rows that hold separators only. They carry no item. */
+function withoutTrailingBlankRows(table: CsvTable): readonly CsvRow[] {
+  let end = table.rows.length
+  if (table.columns.length > 1)
+    while (
+      end > 0 &&
+      table.columns.every(
+        (column) => table.rows[end - 1]!.values[column] === ''
+      )
+    )
+      end -= 1
+  return end === table.rows.length ? table.rows : table.rows.slice(0, end)
 }
 
 const directions = new Map<string, boolean>([
@@ -153,8 +169,10 @@ export function parseCsvGraph(
         )
   if (issues.failed) return issues.failure()
 
+  const nodeRows = withoutTrailingBlankRows(nodes.table)
+  const edgeRows = edgeTable && withoutTrailingBlankRows(edgeTable)
   const nodeLines = new Map<string, number>()
-  for (const row of nodes.table.rows) {
+  for (const row of nodeRows) {
     const id = row.values[nodeMapping.id!]
     if (!id.trim()) {
       issues.add({
@@ -184,7 +202,7 @@ export function parseCsvGraph(
     else nodeLines.set(id, row.line)
   }
   const edgeLines = new Map<string, number>()
-  for (const row of edgeTable?.rows ?? []) {
+  for (const row of edgeRows ?? []) {
     const id = optionalId(row, edgeMapping.id)
     if (id !== undefined) {
       const firstLine = edgeLines.get(id)
@@ -238,16 +256,16 @@ export function parseCsvGraph(
       CsvValues,
       CsvValues
     >({
-      nodes: nodes.table.rows,
+      nodes: nodeRows,
       node: {
         id: (row) => row.values[nodeMapping.id!],
         label: (row) => value(row, nodeMapping.label),
         data: (row) => row.values
       },
-      ...(edgeTable === undefined
+      ...(edgeRows === undefined
         ? {}
         : {
-            edges: edgeTable.rows,
+            edges: edgeRows,
             edge: {
               id: (row: CsvRow) => optionalId(row, edgeMapping.id),
               source: (row: CsvRow) => row.values[edgeMapping.source!],

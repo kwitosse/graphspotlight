@@ -249,6 +249,25 @@ describe('hierarchical layout', () => {
     }
   })
 
+  it('arranges nodes and edges named like object members', () => {
+    const names = ['__proto__', 'constructor', 'toString', 'length', '_root']
+    const graphOf = (ids: readonly string[]) =>
+      createGraphStore({
+        nodes: ids.map((id) => ({ id })),
+        edges: ids.flatMap((id, index) => [
+          { id, source: ids[0], target: id },
+          { id: `next-${id}`, source: id, target: ids[(index + 1) % 5] }
+        ])
+      }).snapshot()
+    const place = (ids: readonly string[]) =>
+      createHierarchicalLayout()
+        .run(graphOf(ids))
+        .positions.map((item) => item.position)
+
+    expect(place(names)).toEqual(place(['a', 'b', 'c', 'd', 'e']))
+    expect(Object.keys(Object.prototype)).toEqual([])
+  })
+
   it('does not mutate prior results across runs', () => {
     const layout = createHierarchicalLayout()
     const first = layout.run(

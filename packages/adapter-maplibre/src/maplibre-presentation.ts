@@ -61,8 +61,9 @@ export function surface(map: MapLibreHost, root: HTMLElement): GeoSurface {
     Math.abs(box.height - height) > 0.01 ||
     Math.abs(box.left - overlay.left) > 0.01 ||
     Math.abs(box.top - overlay.top) > 0.01 ||
-    Math.abs(overlay.width - width) > 0.01 ||
-    Math.abs(overlay.height - height) > 0.01 ||
+    // MapLibre sizes its canvas to the rounded size of a fractional container.
+    Math.abs(overlay.width - width) >= 1 ||
+    Math.abs(overlay.height - height) >= 1 ||
     root.clientWidth !== width ||
     root.clientHeight !== height
   )
@@ -79,7 +80,9 @@ export function hostCapability(
   worldPolicy: 'single' | 'nearest' = 'single'
 ): string | null {
   if (map.version !== '6.19.0') return 'map-version'
-  if (map.getProjection()?.type !== 'mercator') return 'projection'
+  // MapLibre reports no projection when the style declares none and draws Mercator.
+  if ((map.getProjection()?.type ?? 'mercator') !== 'mercator')
+    return 'projection'
   if (map.getBearing() !== 0) return 'bearing'
   if (map.getPitch() !== 0) return 'pitch'
   if (map.getRoll() !== 0) return 'roll'

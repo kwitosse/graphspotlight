@@ -1,13 +1,16 @@
 import { corePackageName, type PackageInfo } from '@graphspotlight/core'
 import { rendererPackageName } from '@graphspotlight/renderer'
 
+/** @internal */
 export const interactionsPackageName = '@graphspotlight/interactions'
 
+/** @internal */
 export const interactionsPackageInfo: PackageInfo = {
   name: interactionsPackageName,
   area: 'interactions'
 }
 
+/** @internal */
 export const interactionsPackageDependencies = [
   corePackageName,
   rendererPackageName
@@ -217,6 +220,19 @@ export type {
   GraphNodeDoubleClickEvent
 } from './pointer-controller.js'
 export type { GraphInputHost } from './dom.js'
+export {
+  createGraphInputEvents,
+  resolveGraphInputPolicy
+} from './input-events.js'
+export type {
+  GraphCanvasClickEvent,
+  GraphContextMenuRequest,
+  GraphEdgeClickEvent,
+  GraphInputEventListeners,
+  GraphNodeClickEvent,
+  GraphNodeDragEvent,
+  GraphPointerEventBase
+} from './input-events.js'
 
 export {
   createFocusState,

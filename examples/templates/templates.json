@@ -1,0 +1,38 @@
+[
+  {
+    "id": "org-chart",
+    "title": "Org chart",
+    "description": "People as cards with their team color. Close whole teams, find someone by name and see who they report to.",
+    "data": "One record per person with the ID of their manager."
+  },
+  {
+    "id": "family-tree",
+    "title": "Family tree",
+    "description": "Couples side by side and their children below, generation by generation. Select someone to see ancestors and descendants.",
+    "data": "One record per person with the IDs of their parents and partner."
+  },
+  {
+    "id": "network-plan",
+    "title": "Network plan",
+    "description": "Devices with icons and status, grouped by location. See how busy each link is and what a failure cuts off.",
+    "data": "Devices, locations and links with capacity and current load."
+  },
+  {
+    "id": "fraud-detection",
+    "title": "Fraud detection",
+    "description": "Accounts that share a phone, a card or an address. Suspicious rings stand out and open with one click.",
+    "data": "Accounts with a risk score, and the details each one uses."
+  },
+  {
+    "id": "company-ownership",
+    "title": "Company ownership",
+    "description": "Who owns which share of a company, through every company in between. Find the people who are in control in the end.",
+    "data": "People and companies, and the percentage each one holds."
+  },
+  {
+    "id": "database-schema",
+    "title": "Database schema",
+    "description": "Tables with their columns and keys. Lines run from the foreign key to the column it points to.",
+    "data": "Tables with columns, types and foreign keys."
+  }
+]

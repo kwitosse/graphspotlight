@@ -22,7 +22,11 @@ export type ResolvedObstacleRouterOptions = Required<
 > &
   Pick<ObstacleRouterOptions, 'portSides'>
 
-/** Applies the router defaults and rejects invalid limits. */
+/**
+ * Applies the router defaults and rejects invalid limits.
+ *
+ * @internal
+ */
 export function resolveObstacleRouterOptions(
   options: ObstacleRouterOptions = {}
 ): ResolvedObstacleRouterOptions {

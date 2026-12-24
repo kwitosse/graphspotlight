@@ -1,0 +1,50 @@
+.database-schema {
+  --database-schema-background: #f7f9fd;
+  --database-schema-surface: #ffffff;
+  --database-schema-border: #b9c3d6;
+  --database-schema-text: #101932;
+  --database-schema-muted: #52607a;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 360px;
+  color: var(--database-schema-text);
+  background: var(--database-schema-background);
+  text-align: start;
+}
+.database-schema[data-theme='dark'] {
+  --database-schema-background: #0d1426;
+  --database-schema-surface: #17223a;
+  --database-schema-border: #4a5a77;
+  --database-schema-text: #f1f5fb;
+  --database-schema-muted: #b0bccf;
+  color-scheme: dark;
+}
+.database-schema-graph {
+  flex: 1;
+  min-height: 0;
+}
+/* A click focuses the graph. The keyboard focus is drawn on the tables. */
+.database-schema-graph:focus-visible {
+  outline: none;
+}
+.database-schema input {
+  box-sizing: border-box;
+  width: 200px;
+  height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--database-schema-border);
+  border-radius: 6px;
+  font: inherit;
+  font-size: 14px;
+  color: inherit;
+  background: var(--database-schema-surface);
+}
+.database-schema-text {
+  margin: 0;
+  padding: 12px 16px;
+  border-top: 1px solid
+    color-mix(in srgb, var(--database-schema-border) 50%, transparent);
+  font-size: 14px;
+  color: var(--database-schema-muted);
+}

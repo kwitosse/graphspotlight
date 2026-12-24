@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { settledPixels } from './support/canvas.js'
 import {
   clipboardPermissions,
   readClipboard,
@@ -7,11 +8,19 @@ import {
 
 test.use({
   launchOptions: [
-    async ({ launchOptions }, use) =>
-      use({
-        ...launchOptions,
-        args: [...(launchOptions.args ?? []), '--disable-back-forward-cache']
-      }),
+    async ({ launchOptions, browserName }, use) =>
+      use(
+        // Other browsers refuse to start with an unknown option.
+        browserName === 'chromium'
+          ? {
+              ...launchOptions,
+              args: [
+                ...(launchOptions.args ?? []),
+                '--disable-back-forward-cache'
+              ]
+            }
+          : launchOptions
+      ),
     { scope: 'worker' }
   ]
 })
@@ -44,7 +53,7 @@ test('opens hop rings from the gallery and copies the executable recipe', async 
     'stock-request'
   ])
 
-  const initialPixels = await pixels()
+  const initialPixels = await settledPixels(canvas)
   await page.getByLabel('Destination service').selectOption('audit')
   await expect(status).toHaveText(
     'Audit is unreachable from Gateway along outgoing links.'

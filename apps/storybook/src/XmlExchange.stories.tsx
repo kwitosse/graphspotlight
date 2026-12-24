@@ -6,7 +6,11 @@ import {
   graphMlSample,
   inspectGraphMl
 } from './recipes/graphml-exchange'
-import { gexfSample, inspectGexf } from './recipes/gexf-exchange'
+import {
+  gexfSample,
+  gexfVisualSample,
+  inspectGexf
+} from './recipes/gexf-exchange'
 import graphMlSource from './recipes/graphml-exchange?raw'
 import gexfSource from './recipes/gexf-exchange?raw'
 
@@ -44,6 +48,15 @@ const display = {
     guide: '../docs/guides/gexf-exchange.html',
     limit:
       'Edit the GEXF, import it and compare the exported file. Edge types and weights are kept.'
+  },
+  'gexf-visuals': {
+    sample: gexfVisualSample,
+    run: inspectGexf,
+    source: gexfSource,
+    title: 'Import positions and colors from Gephi',
+    guide: '../docs/guides/gexf-exchange.html#files-from-gephi-and-networkx',
+    limit:
+      'This file has the structure of a Gephi export. Positions, sizes and colors arrive in the graph. Every part without a place in it is listed under issues.'
   }
 }
 
@@ -153,4 +166,8 @@ export const GraphmlCompounds = {
 export const Gexf = {
   name: 'Import and re-export GEXF',
   render: () => <ExchangeStory key="gexf" format="gexf" />
+}
+export const GexfVisuals = {
+  name: 'Import positions and colors from Gephi',
+  render: () => <ExchangeStory key="gexf-visuals" format="gexf-visuals" />
 }

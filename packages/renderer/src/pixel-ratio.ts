@@ -1,3 +1,20 @@
+// Chrome and Safari draw nothing above 2^28 pixels, Firefox nothing above a side
+// of 32767. The margin covers rounding each side to whole pixels.
+const MAX_CANVAS_PIXELS = 2 ** 28 - 2 ** 15
+const MAX_CANVAS_SIDE = 32766
+
+/** Lowers a pixel ratio until a canvas of this CSS size can be drawn at all. */
+export function fitCanvasPixelRatio(
+  ratio: number,
+  { width, height }: { readonly width: number; readonly height: number }
+): number {
+  return Math.min(
+    ratio,
+    MAX_CANVAS_SIDE / Math.max(width, height),
+    Math.sqrt(MAX_CANVAS_PIXELS / (width * height))
+  )
+}
+
 /** The query must match the current screen resolution each time it is armed. */
 export function observeDevicePixelRatio(
   view: Window | null | undefined,

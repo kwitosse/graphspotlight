@@ -1,3 +1,10 @@
+/**
+ * Force layout on the GPU that falls back to the CPU.
+ *
+ * @packageDocumentation
+ * @experimental
+ */
+/** @internal */
 export const layoutWebGLPackageName = '@graphspotlight/layout-webgl'
 
 export {

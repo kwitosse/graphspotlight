@@ -1344,6 +1344,26 @@ describe('CanvasGraphRenderer', () => {
     expect(ordinary.pickLabel(layout.screenPoint)?.label.id).toBe('detail')
     ordinary.destroy()
   })
+  it('keeps the bitmap of a huge host within what browsers can draw', () => {
+    const context = new FakeCanvasContext()
+    const canvas = new FakeCanvas(context)
+    const renderer = new CanvasGraphRenderer({ pixelRatio: () => 2 })
+    renderer.mount(new FakeContainer(canvas) as unknown as HTMLElement)
+    for (const [width, height] of [
+      [9000, 9000],
+      [20000, 500],
+      [300, 40000]
+    ]) {
+      renderer.resize({ width, height })
+      expect(canvas.width * canvas.height).toBeLessThanOrEqual(2 ** 28)
+      expect(Math.max(canvas.width, canvas.height)).toBeLessThanOrEqual(32767)
+      expect(canvas.width / canvas.height).toBeCloseTo(width / height, 1)
+      expect(canvas.style.width).toBe(`${width}px`)
+    }
+    renderer.resize({ width: 8000, height: 8000 })
+    expect(canvas.width).toBe(16000)
+    renderer.destroy()
+  })
   it('mounts one owned canvas, resizes its backing store, and tears down safely', () => {
     const context = new FakeCanvasContext()
     const canvas = new FakeCanvas(context)
@@ -1378,6 +1398,42 @@ describe('CanvasGraphRenderer', () => {
     )
   })
 
+  it('keeps the painted frame after a resize until the next frame replaces it', () => {
+    const canvas = new FakeCanvas(new FakeCanvasContext())
+    // Assigning a dimension clears a real bitmap, even with the same value.
+    let clears = 0
+    for (const name of ['width', 'height'] as const) {
+      let value = 0
+      Object.defineProperty(canvas, name, {
+        get: () => value,
+        set: (next: number) => {
+          value = next
+          clears++
+        }
+      })
+    }
+    const renderer = new CanvasGraphRenderer({ pixelRatio: () => 2 })
+    const snapshot = createSnapshot()
+    renderer.mount(new FakeContainer(canvas) as unknown as HTMLElement)
+    renderer.resize({ width: 300, height: 200 })
+    renderer.render(snapshot)
+    clears = 0
+
+    renderer.resize({ width: 320, height: 240 })
+    expect(clears).toBe(0)
+    expect(canvas.style).toMatchObject({ width: '320px', height: '240px' })
+    // The bitmap still has the old size, so an export draws its own.
+    expect(renderer.exportImage()).toMatchObject({ width: 600, height: 400 })
+    expect(canvas.dataUrlRequests).toEqual([])
+
+    renderer.render({
+      ...snapshot,
+      viewport: { ...snapshot.viewport, width: 320, height: 240 }
+    })
+    expect([canvas.width, canvas.height]).toEqual([640, 480])
+    renderer.destroy()
+  })
+
   it('clears and draws background, edges, arrows, nodes, and labels from a render snapshot', () => {
     const context = new FakeCanvasContext()
     const canvas = new FakeCanvas(context)
@@ -1395,7 +1451,7 @@ describe('CanvasGraphRenderer', () => {
         { type: 'moveTo', x: 150, y: 100 },
         { type: 'lineTo', x: 170, y: 100 },
         { type: 'arc', x: 150, y: 100, radius: 20 },
-        { type: 'fillText', text: 'Alpha', x: 150, y: 129.5 },
+        { type: 'fillText', text: 'Alpha', x: 150, y: 129.75 },
         { type: 'fillText', text: 'connects', x: 160, y: 100 }
       ])
     )
@@ -1433,6 +1489,24 @@ describe('CanvasGraphRenderer', () => {
       pixelRatio: 2,
       backgroundColor: snapshot.theme.backgroundColor
     })
+  })
+
+  it('exports the viewport of a very large screen, unless the limits are set', () => {
+    const renderer = new CanvasGraphRenderer({ pixelRatio: () => 2 })
+    const snapshot = createSnapshot()
+    const viewport = { ...snapshot.viewport, width: 2560, height: 1300 }
+    renderer.mount(
+      new FakeContainer(
+        new FakeCanvas(new FakeCanvasContext())
+      ) as unknown as HTMLElement
+    )
+    renderer.resize(viewport)
+    renderer.render({ ...snapshot, viewport })
+    expect(renderer.exportImage()).toMatchObject({ width: 5120, height: 2600 })
+    expect(() => renderer.exportImage({ maxDimension: 4096 })).toThrow(
+      'allocation limits'
+    )
+    renderer.destroy()
   })
 
   it('reports image export setup and option failures clearly', () => {
@@ -2130,7 +2204,7 @@ describe('CanvasGraphRenderer', () => {
     renderer.render(snapshot)
     expect(
       context.commands.filter((command) => command.type === 'fillText')
-    ).toEqual([{ type: 'fillText', text: 'AAAA', x: 150, y: 129.5 }])
+    ).toEqual([{ type: 'fillText', text: 'AAAA', x: 150, y: 129.75 }])
   })
 })
 

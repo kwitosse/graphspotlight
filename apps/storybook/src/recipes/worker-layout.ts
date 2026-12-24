@@ -1,5 +1,11 @@
 import { createGraphEngine } from '@graphspotlight/engine'
-import { createForceLayout } from '@graphspotlight/layouts'
+import {
+  createForceLayout,
+  createLayoutAbortError,
+  isLayoutAbortError,
+  type LayoutAbortError,
+  type LayoutAbortReason
+} from '@graphspotlight/layouts'
 import { createBrowserWorkerForceLayout } from '@graphspotlight/layouts/browser'
 
 export async function arrangeServices(
@@ -39,6 +45,16 @@ export async function arrangeServices(
         .snapshot()
         .nodes.map(({ id, position }) => ({ id, position }))
     }
+  } catch (error) {
+    if (!isLayoutAbortError(error)) throw error
+    // A stopped run is no failure. `reason` tells what stopped it.
+    const stopped: LayoutAbortError = error
+    const reason: LayoutAbortReason = stopped.reason
+    throw createLayoutAbortError(
+      `${stopped.name}: the arrangement was stopped (${reason}).`,
+      reason,
+      { cause: stopped }
+    )
   } finally {
     signal.removeEventListener('abort', cancel)
     engine.destroy()

@@ -1,3 +1,4 @@
+import { createLayoutAbortError } from './abort-error.js'
 import { createProfileTick } from './force-mass.js'
 import type { GraphId, InternalGraphId, Point } from '@graphspotlight/core'
 import {
@@ -106,7 +107,10 @@ function createForceSimulationSource<N, E>(
       const current = (): boolean =>
         generation === initGeneration && context.signal?.aborted !== true
       if (context.signal?.aborted)
-        throw new Error('Simulation initialization aborted.')
+        throw createLayoutAbortError(
+          'Simulation initialization aborted.',
+          'cancelled'
+        )
       if (input.nodes.length > maxNodes || input.edges.length > maxEdges)
         throw new RangeError('Force simulation exceeds its node/edge budget.')
       const profile =

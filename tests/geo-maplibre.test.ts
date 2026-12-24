@@ -550,6 +550,26 @@ describe('saved geographic mode over the existing view pipeline', () => {
     expect(f.map.savedCalls).toEqual({ stop: 1, jump: 1 })
     f.close()
   })
+  it('restores and captures a saved map view while tiles are still loading', () => {
+    const f = fixture(),
+      bridge = f.geo.attachSavedMode(savedModeOptions())
+    const state = captureSavedView(f.engine, {
+      presentationCodec: bridge.codec
+    })
+    f.map.center = { lng: 1, lat: 0 }
+    f.map.emit('move')
+    f.map.emit('render')
+    // MapLibre reports an unloaded style while any tile is pending.
+    f.map.loaded = false
+    restoreSavedView(f.engine, state, { presentationCodec: bridge.codec })
+    expect(f.map.center).toEqual({ lng: 0, lat: 0 })
+    bridge.resetGeo()
+    expect(f.map.center).toEqual({ lng: 2, lat: 3 })
+    // A style that was replaced has to load first.
+    f.map.emit('styledataloading')
+    expect(() => bridge.resetGeo()).toThrow('style-not-loaded')
+    f.close()
+  })
   it('leaves a newer pending Engine owner alive when a stale native command is disposed', async () => {
     const f = fixture(),
       bridge = f.geo.attachSavedMode(savedModeOptions())
@@ -1254,6 +1274,56 @@ describe('scoped MapLibre facade', () => {
     f.map.loaded = true
     f.map.emit('render')
     expect(f.geo.getState().status).toBe('ready')
+    f.close()
+  })
+  it('follows the map while its tiles are still loading', () => {
+    const f = fixture()
+    // MapLibre reports an unloaded style while any tile is pending.
+    f.map.loaded = false
+    f.map.center = { lng: 1, lat: 0 }
+    f.map.emit('move')
+    f.map.emit('render')
+    expect(f.geo.getState()).toMatchObject({ status: 'ready', reason: 'ready' })
+    expect(f.geo.pickGeo({ x: 400, y: 300 })).not.toBeNull()
+    f.map.emit('styledataloading')
+    f.map.emit('render')
+    expect(f.geo.getState().revision).toBeNull()
+    // The last frame of a new style can come before its tiles settle.
+    f.map.emit('style.load')
+    f.map.emit('render')
+    expect(f.geo.getState().status).toBe('ready')
+    f.close()
+  })
+  it('returns after a map error that causes no host frame', () => {
+    const f = fixture()
+    f.map.emit('error', { error: new Error('Unknown layer') })
+    f.timer.flush()
+    expect(f.geo.getState().status).toBe('ready')
+    f.close()
+  })
+  it('covers a map container with a fractional size', () => {
+    const f = fixture({ mount: false })
+    // The browser rounds clientWidth, and MapLibre sizes its canvas to it.
+    const { left, top, width, height } = f.host
+    f.map.canvas.getBoundingClientRect = () => ({ left, top, width, height })
+    f.host.getBoundingClientRect = () => ({
+      left,
+      top,
+      width: width + 0.4,
+      height: height - 0.3
+    })
+    f.engine.mount(f.host as unknown as HTMLElement)
+    f.timer.flush()
+    f.map.emit('render')
+    expect(f.geo.getState()).toMatchObject({ status: 'ready', reason: 'ready' })
+    f.close()
+  })
+  it('draws on a style that declares no projection', () => {
+    const f = fixture({ loaded: false })
+    f.map.getProjection = () => undefined as never
+    f.map.loaded = true
+    f.map.emit('render')
+    expect(f.geo.getState()).toMatchObject({ status: 'ready', reason: 'ready' })
     f.close()
   })
   it.each([
@@ -2684,6 +2754,31 @@ describe('native MapLibre input composition', () => {
     expect(f.input.enabled).toBe(false)
     expect(f.map.listenerCount()).toBe(baseline)
     f.close()
+  })
+  it('hands over the original callback error, or reports it without onError', () => {
+    const thrown = Error('app bug'),
+      failed = vi.fn(),
+      reported = vi.fn(),
+      onCanvasClick = () => {
+        throw thrown
+      }
+    vi.stubGlobal('reportError', reported)
+    try {
+      const handled = inputFixture({
+        callbacks: () => ({ onCanvasClick, onError: failed })
+      })
+      handled.click({ x: 20, y: 20 })
+      expect(failed.mock.calls[0][0].cause).toBe(thrown)
+      expect(reported).not.toHaveBeenCalled()
+      handled.close()
+
+      const unhandled = inputFixture({ callbacks: () => ({ onCanvasClick }) })
+      unhandled.click({ x: 20, y: 20 })
+      expect(reported.mock.calls).toEqual([[thrown]])
+      unhandled.close()
+    } finally {
+      vi.unstubAllGlobals()
+    }
   })
   it('clears owned hover when its source owner is filtered and releases it on input disposal', () => {
     const changed = vi.fn(),
