@@ -48,10 +48,10 @@ test('activity dots really move, pause without extra frames and export one froze
     })
   expect(probe.red).toBeGreaterThan(230)
   await page.waitForTimeout(200)
+  await expect
+    .poll(async () => Number(await status.getAttribute('data-frames')))
+    .toBeGreaterThan(probe.frames + 1)
   expect(Number(await status.getAttribute('data-phase'))).not.toBe(probe.phase)
-  expect(Number(await status.getAttribute('data-frames'))).toBeGreaterThan(
-    probe.frames + 1
-  )
   const movedRed = await page
     .locator('#graph canvas')
     .evaluate((element: HTMLCanvasElement, point) => {
@@ -71,11 +71,11 @@ test('activity dots really move, pause without extra frames and export one froze
     .click()
   await expect(status).toHaveAttribute('data-demand', 'false')
   await expect(status).toContainText('app-paused')
-  const phase = await status.getAttribute('data-phase'),
-    frames = await status.getAttribute('data-frames')
+  const phase = await status.getAttribute('data-phase')
+  const frames = await framesSettled(status)
   await page.waitForTimeout(150)
   await expect(status).toHaveAttribute('data-phase', phase!)
-  await expect(status).toHaveAttribute('data-frames', frames!)
+  await expect(status).toHaveAttribute('data-frames', String(frames))
   for (const name of ['Export whole graph 3×', 'Export standalone SVG']) {
     await page.getByRole('button', { name, exact: true }).click()
     const metadata = JSON.parse(
