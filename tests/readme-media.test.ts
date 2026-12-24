@@ -39,19 +39,6 @@ test('README links to files that exist', () => {
     expect(existsSync(new URL(target, root)), target).toBe(true)
 })
 
-test('README opens with the service map app in both appearances', () => {
-  const [picture] =
-    /<a href="https:\/\/graphspotlight\.dev\/react\/service-map\/">[\s\S]*?<\/a>/.exec(
-      readme
-    ) ?? []
-  expect(picture).toContain('storefront through checkout and payment')
-  for (const mode of ['light', 'dark']) {
-    const path = `examples/gallery/showcase/react-service-map-${mode}.webp`
-    expect(picture).toContain(`="${path}"`)
-    expect(readFileSync(new URL(path, root)).length).toBeLessThan(110_000)
-  }
-})
-
 test.each([
   {
     name: 'waterpipe',

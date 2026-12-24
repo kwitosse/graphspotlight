@@ -10,8 +10,10 @@ PROFILE = "compact-v1"
 APPS = (
     ("react-service-map", "react/service-map/", "guides/service-map.html"),
     ("react-npm-explorer", "react/npm-explorer/", "guides/npm-explorer.html"),
-    ("react-knowledge-graph", "react/knowledge-graph/", "concepts/data-reconciliation.html"),
+    ("react-repo-map", "react/repo-map/", "guides/repo-map.html"),
+    ("react-agent-replay", "react/agent-replay/", "guides/agent-replay.html"),
     ("playground", "playground/", "guides/playground.html"),
+    ("react-knowledge-graph", "react/knowledge-graph/", "concepts/data-reconciliation.html"),
     ("vanilla-spatial", "vanilla/spatial/", "concepts/spatial-graphs.html"),
     ("vanilla-what-if", "vanilla/what-if/", "concepts/graph-investigations.html"),
     ("react-explorer", "react/explorer/", "guides/dependency-explorer.html"),

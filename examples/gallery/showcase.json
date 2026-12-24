@@ -10,9 +10,14 @@
     "text": "Type a package name and get its whole dependency tree, live from the npm registry."
   },
   {
-    "id": "react-knowledge-graph",
-    "title": "Walk through a knowledge graph",
-    "text": "Start with one node and load its neighbors step by step."
+    "id": "react-repo-map",
+    "title": "See how a repository hangs together",
+    "text": "Name a GitHub repository. Every circle is a file. Select one to see what a change to it could reach."
+  },
+  {
+    "id": "react-agent-replay",
+    "title": "Watch a coding agent at work",
+    "text": "Play back a run step by step, with every tool call, subagent and file it touched."
   },
   {
     "id": "playground",
@@ -20,9 +25,16 @@
     "text": "Paste text, CSV, JSON or Mermaid. Copy the code when it looks right."
   },
   {
+    "id": "react-knowledge-graph",
+    "title": "Walk through a knowledge graph",
+    "text": "Start with one node and load its neighbors step by step.",
+    "home": false
+  },
+  {
     "id": "vanilla-spatial",
     "title": "Look around a server room in 3D",
-    "text": "Every device stands where it was measured. Select one to see what depends on it."
+    "text": "Every device stands where it was measured. Select one to see what depends on it.",
+    "home": false
   },
   {
     "id": "vanilla-what-if",

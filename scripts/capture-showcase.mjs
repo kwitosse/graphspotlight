@@ -63,6 +63,23 @@ const recipes = {
     css: `.app { grid-template-columns: minmax(0, 1fr) 320px }`,
     ready: (page) => zoom(page, 350, 380, 1)
   },
+  'react-repo-map': {
+    width: 1040,
+    css: `.app { grid-template-columns: minmax(0, 1fr) 320px }`
+  },
+  // The finished run with its two subagents.
+  'react-agent-replay': {
+    width: 1040,
+    css: `.app { grid-template-columns: minmax(0, 1fr) 320px } .follow { display: none }`,
+    async ready(page) {
+      const position = page.locator('.track .range')
+      await position.focus()
+      await position.press('End')
+      await position.blur()
+      await page.waitForTimeout(1500)
+      await zoom(page, 360, 325, 2)
+    }
+  },
   'react-knowledge-graph': {
     width: 944,
     css: `.app { height: 100vh; grid-template-columns: 170px minmax(0, 1fr) 250px }`
