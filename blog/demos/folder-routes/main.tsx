@@ -74,7 +74,7 @@ function createRenderer(colors: Palette) {
     bubbles: packing.bubbles,
     colors,
     dimmed: false,
-    name: null
+    names: []
   }
   const renderer = new CanvasGraphRenderer<Look, Look>({
     worldEdgeStroke: { minPixels: 0.5 },
