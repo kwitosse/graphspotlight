@@ -143,8 +143,27 @@ export interface LayoutOutputRequest {
   readonly labelPlacements?: LayoutArtifactRequest
 }
 
+/** An open group. A box is drawn around its nodes. */
+export interface LayoutGroup {
+  readonly id: string
+  /** The open group that contains this one. */
+  readonly parentId?: string
+  /** All nodes in the box, including those of groups inside this one. */
+  readonly nodeKeys: readonly InternalGraphId[]
+  /**
+   * Room that the box needs around these nodes, with its border, its name and
+   * its button. A group with other groups inside needs more.
+   */
+  readonly padding: LayoutPadding
+}
+
 export interface LayoutRunContext {
   readonly geometry?: LayoutGeometrySnapshot
+  /**
+   * The open groups with visible nodes, or undefined when there are none. A
+   * closed group is a single node of the graph and is not listed.
+   */
+  readonly groups?: readonly LayoutGroup[]
   readonly output?: LayoutOutputRequest
   /** Engine-owned only for opt-in layouts; never serialize to a Worker. */
   readonly signal?: AbortSignal
@@ -154,7 +173,20 @@ export interface LayoutCapabilities {
   readonly abortSignal?: boolean
   readonly nodeGeometry?: 'ignored' | 'optional' | 'required'
   readonly edgeRoutes?: boolean
+  /**
+   * The engine asks this layout for edge routes in every run, also without
+   * measured nodes, unless the run says `edgeRoutes: 'ignore'`. Its routes are
+   * drawing hints: after a later change, each one stays until its edge is gone
+   * or one of its two nodes moves. Routes of other layouts are removed together.
+   */
+  readonly edgeRoutesByDefault?: boolean
   readonly labelPlacements?: boolean
+  /**
+   * The layout reads `context.groups` and keeps group boxes apart. Before a run
+   * with open groups, the engine measures all nodes, so such a layout also gets
+   * `context.geometry` and returns its provenance.
+   */
+  readonly groups?: boolean
 }
 
 export interface LayoutEdgeRoute {

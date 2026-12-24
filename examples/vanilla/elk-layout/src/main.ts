@@ -243,7 +243,7 @@ async function runBuiltin(mode: 'dagre' | 'radial'): Promise<void> {
     )
     status.textContent = radial
       ? `Hop distance from ${focusSelect.selectedOptions[0].text} · ${String(stages.length)} measured boxes`
-      : `Dagre · ${String(stages.length)} measured boxes · straight edges`
+      : `Dagre · ${String(stages.length)} measured boxes · long edges bend`
     status.dataset.ready = 'true'
   } catch (error) {
     status.dataset.ready = 'error'

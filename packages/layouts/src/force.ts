@@ -19,12 +19,15 @@ import {
 
 import type {
   GraphLayout,
+  LayoutGeometrySnapshot,
   LayoutInput,
   LayoutNodePosition,
   LayoutResult,
   LayoutRunContext,
   LayoutCapabilities
 } from './types.js'
+import { applyMeasuredNoOverlap } from './no-overlap.js'
+import { MEASURED_NODE_GAP } from './measured-nodes.js'
 import {
   normalizeForceAccessors,
   compileForceProfile,
@@ -73,9 +76,11 @@ export interface ForceLayoutBaseOptions {
   readonly spacing?: ForceLayoutSpacing
   readonly iterations?: number
   readonly center?: Point
+  /** With measured nodes, two linked nodes get more room when they need it. */
   readonly linkDistance?: number
   readonly chargeStrength?: number
   readonly centerStrength?: number
+  /** With measured nodes, a node gets a larger radius when it needs one. */
   readonly collisionRadius?: number
   readonly seed?: number
 }
@@ -102,6 +107,12 @@ interface ForceSimulationNode extends SimulationNodeDatum {
   readonly layoutIndex: number
 }
 
+/** Passes over all measured nodes before the picture grows to make room. */
+const SEPARATION_PASSES = 8
+const SEPARATION_GROWTH = 1.1
+/** Beyond this, the nodes are more than twenty times as far apart as before. */
+const MAX_GROWTHS = 32
+
 type ForceSimulationLink = SimulationLinkDatum<ForceSimulationNode>
 
 export class ForceLayout<
@@ -111,17 +122,18 @@ export class ForceLayout<
   readonly name = 'force'
 
   readonly options: ResolvedForceLayoutOptions
-  readonly capabilities?: LayoutCapabilities
+  readonly capabilities: LayoutCapabilities
   private readonly accessors?: Readonly<ForceAccessors<NodeData, EdgeData>>
   private runGeneration = 0
 
   constructor(options: ForceLayoutOptions<NodeData, EdgeData> = {}) {
     this.options = normalizeForceLayoutOptions(options)
     this.accessors = normalizeForceAccessors(options.accessors)
-    if (this.accessors) {
-      assertAccessorOptions(this.options)
-      this.capabilities = Object.freeze({ abortSignal: true })
-    }
+    if (this.accessors) assertAccessorOptions(this.options)
+    this.capabilities = Object.freeze({
+      nodeGeometry: 'optional',
+      ...(this.accessors ? { abortSignal: true } : {})
+    })
   }
 
   get configurationKey(): string | undefined {
@@ -133,7 +145,13 @@ export class ForceLayout<
     context?: LayoutRunContext
   ): LayoutResult {
     if (this.accessors === undefined)
-      return runForceKernel(snapshot, this.options)
+      return runForceKernel(
+        snapshot,
+        this.options,
+        undefined,
+        undefined,
+        context?.geometry
+      )
     if (context?.signal?.aborted)
       throw createLayoutAbortError(
         'Force accessor request was superseded or cancelled.',
@@ -144,7 +162,13 @@ export class ForceLayout<
       generation === this.runGeneration && context?.signal?.aborted !== true
     assertAccessorIterations(this.options.iterations)
     const profile = compileForceProfile(snapshot, this.accessors, current)
-    return runWithCompiledForces(snapshot, this.options, profile, current)
+    return runWithCompiledForces(
+      snapshot,
+      this.options,
+      profile,
+      current,
+      context?.geometry
+    )
   }
 }
 
@@ -153,17 +177,21 @@ export function runWithCompiledForces<N, E>(
   snapshot: LayoutInput<N, E>,
   options: ResolvedForceLayoutOptions,
   profile: CompiledForceProfile,
-  current: () => boolean = () => true
+  current: () => boolean = () => true,
+  geometry?: LayoutGeometrySnapshot
 ): LayoutResult {
   assertCurrent(current)
   assertAccessorIterations(options.iterations)
   assertAccessorOptions(options)
   validateForceProfile(snapshot, profile)
-  return runForceKernel(snapshot, options, profile, current)
+  return runForceKernel(snapshot, options, profile, current, geometry)
 }
 
 /** The fields consumed by the one-shot solver, in input order. */
 export interface ForceKernelInput {
+  /** Needed with measured nodes, to check that they belong to this graph. */
+  readonly version?: number
+  readonly view?: LayoutInput['view']
   readonly nodes: readonly Pick<
     LayoutInput['nodes'][number],
     'id' | 'key' | 'position'
@@ -178,7 +206,107 @@ export function runForceKernel(
   snapshot: ForceKernelInput,
   options: ResolvedForceLayoutOptions,
   profile?: CompiledForceProfile,
-  current: () => boolean = () => true
+  current: () => boolean = () => true,
+  geometry?: LayoutGeometrySnapshot
+): LayoutResult {
+  if (geometry === undefined)
+    return simulateForces(snapshot, options, profile, current)
+  // Large nodes cannot pass each other. So they find their place as points
+  // first, which leaves fewer crossings, and take up their room afterwards.
+  const { positions } = simulateForces(snapshot, options, profile, current)
+  const settled = {
+    ...snapshot,
+    nodes: snapshot.nodes.map(({ id, key }, index) => ({
+      id,
+      key,
+      position: positions[index].position
+    }))
+  }
+  const result = separateMeasuredNodes(
+    snapshot,
+    simulateForces(
+      settled,
+      options,
+      profile,
+      current,
+      bodyRadii(snapshot, geometry)
+    ),
+    geometry,
+    options.center
+  )
+  assertCurrent(current)
+  if (profile)
+    for (const { position } of result.positions)
+      validateAccessorPosition(position)
+  return result
+}
+
+/**
+ * Moves nodes apart that still overlap. Where a dense part has no room left, the
+ * whole picture grows a little and the search goes on, within a bound on the work.
+ */
+export function separateMeasuredNodes(
+  snapshot: ForceKernelInput,
+  candidate: LayoutResult,
+  geometry: LayoutGeometrySnapshot,
+  center: Point
+): LayoutResult {
+  const count = snapshot.nodes.length
+  // Every pass compares a node with the others above and below it. Their number
+  // grows with the height of the picture.
+  const perPass = count * Math.max(32, 8 * Math.sqrt(count))
+  let result = candidate
+  for (let round = 0; ; round++) {
+    const separation = applyMeasuredNoOverlap(
+      snapshot as LayoutInput,
+      result,
+      geometry,
+      {
+        maxIterations: SEPARATION_PASSES,
+        maxPairChecks: Math.ceil(perPass * (SEPARATION_PASSES + 1))
+      }
+    )
+    result = separation.result
+    if (separation.diagnostics.status === 'separated' || round === MAX_GROWTHS)
+      return result
+    result = {
+      positions: result.positions.map(({ id, key, position }) => ({
+        id,
+        key,
+        position: {
+          x: center.x + (position.x - center.x) * SEPARATION_GROWTH,
+          y: center.y + (position.y - center.y) * SEPARATION_GROWTH
+        }
+      })),
+      bounds: null
+    }
+  }
+}
+
+/** Radius of the circle around each measured node, or 0 without a measurement. */
+function bodyRadii(
+  { nodes }: ForceKernelInput,
+  geometry: LayoutGeometrySnapshot
+): number[] {
+  const measured = new Map(
+    geometry.nodes.map(({ key, size, padding }) => [
+      key,
+      MEASURED_NODE_GAP / 2 +
+        Math.hypot(
+          size.width / 2 + Math.max(padding.left, padding.right),
+          size.height / 2 + Math.max(padding.top, padding.bottom)
+        )
+    ])
+  )
+  return nodes.map(({ key }) => measured.get(key) ?? 0)
+}
+
+function simulateForces(
+  snapshot: ForceKernelInput,
+  options: ResolvedForceLayoutOptions,
+  profile: CompiledForceProfile | undefined,
+  current: () => boolean,
+  bodies?: readonly number[]
 ): LayoutResult {
   const graphNodes = snapshot.nodes
 
@@ -221,25 +349,35 @@ export function runForceKernel(
     }
   )
   const nodeKeys = new Set(simulationNodes.map((node) => node.key))
-  const simulationLinks: ForceSimulationLink[] = snapshot.edges
-    .filter(
-      (edge) => nodeKeys.has(edge.sourceKey) && nodeKeys.has(edge.targetKey)
-    )
-    .map((edge) => ({
-      source: edge.sourceKey,
-      target: edge.targetKey
-    }))
+  const edges = snapshot.edges.filter(
+    (edge) => nodeKeys.has(edge.sourceKey) && nodeKeys.has(edge.targetKey)
+  )
+  const simulationLinks = edges.map((edge): ForceSimulationLink => ({
+    source: edge.sourceKey,
+    target: edge.targetKey
+  }))
+
+  const linkDistance = (index: number): number =>
+    profile?.values.linkDistance?.[index] ?? options.linkDistance
+  const collisionRadius = (index: number): number =>
+    profile?.values.nodeCollisionRadius?.[index] ?? options.collisionRadius
+  const indexes = new Map(
+    bodies && simulationNodes.map(({ key }, index) => [key, index])
+  )
 
   assertCurrent(current)
   const links = forceLink<ForceSimulationNode, ForceSimulationLink>(
     simulationLinks
   )
     .id((node) => node.key)
-    .distance(
-      profile?.values.linkDistance
-        ? (_link, index) => profile.values.linkDistance![index]
-        : options.linkDistance
-    )
+    .distance((_link, index) => {
+      if (!bodies) return linkDistance(index)
+      const { sourceKey, targetKey } = edges[index]
+      return Math.max(
+        linkDistance(index),
+        bodies[indexes.get(sourceKey)!] + bodies[indexes.get(targetKey)!]
+      )
+    })
   if (profile?.values.linkStrength)
     links.strength((_link, index) => profile.values.linkStrength![index])
   const simulation = forceSimulation<ForceSimulationNode, ForceSimulationLink>(
@@ -274,20 +412,16 @@ export function runForceKernel(
       )
     )
 
-  if (
-    profile?.values.nodeCollisionRadius
-      ? profile.values.nodeCollisionRadius.some((radius) => radius > 0)
-      : options.collisionRadius > 0
-  ) {
+  const radii = simulationNodes.map((_node, index) =>
+    Math.max(collisionRadius(index), bodies?.[index] ?? 0)
+  )
+  if (radii.some((radius) => radius > 0))
     simulation.force(
       'collision',
       forceCollide<ForceSimulationNode>(
-        profile?.values.nodeCollisionRadius
-          ? (node) => profile.values.nodeCollisionRadius![node.layoutIndex]
-          : options.collisionRadius
+        ({ layoutIndex }) => radii[layoutIndex]
       ).strength(0.7)
     )
-  }
 
   if (profile) {
     const step = createProfileTick(simulation, profile.values.nodeMass)

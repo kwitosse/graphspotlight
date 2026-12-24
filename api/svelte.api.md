@@ -104,6 +104,7 @@ interface GraphProps {
         dispose?(): void;
     }) | null;
     readonly fitToViewOnLayout?: GraphEngineFitOptions | boolean;
+    readonly followNewNodes?: GraphFollowNewNodesOptions | boolean;
     readonly theme?: RenderThemeInput;
     readonly interactionStyles?: InteractionStyleInput;
     readonly interactionStyleMode?: InteractionStyleMode;
@@ -145,7 +146,7 @@ interface GraphProps {
     readonly onselectionChange?: (selection: SelectionState) => void;
     readonly oncollapsedGroupsChange?: (groupIds: readonly string[]) => void;
     readonly oncollapsedNodesChange?: (nodeIds: readonly GraphId[]) => void;
-    readonly onviewportChange?: (viewport: ViewportState) => void;
+    readonly onviewportChange?: (viewport: ViewportState, source?: GraphViewportChangeSource) => void;
     readonly onerror?: (error: unknown) => void;
 }
 

@@ -271,6 +271,7 @@ class Example {
         (graph.tooltip() ? ', tooltip' : '') +
         (graph.highlightNeighbors() ? ', neighbors' : '') +
         (graph.cursorFeedback() ? ', cursor' : '') +
+        (graph.followNewNodes() ? ', follows new nodes' : '') +
         `, wheel: ${graph.interactive().wheelAction}`
     )
   }

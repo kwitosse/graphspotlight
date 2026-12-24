@@ -303,6 +303,66 @@ describe('initial layout', () => {
     expect(crossings(result, mesh)).toBe(0)
   })
 
+  it('stays close to previous positions, turned or mirrored', async () => {
+    const mesh = grid(7)
+    const first = await createInitialLayout().run(graphOf(49, mesh))
+    for (const mirror of [1, -1]) {
+      const previousPositions = new Map(
+        first.positions.map(({ key, position: { x, y } }) => [
+          key,
+          { x: 900 - y * mirror, y: x - 300 }
+        ])
+      )
+      const layout = createInitialLayout({ previousPositions })
+      // One node more than before.
+      const next = await layout.run(graphOf(50, [...mesh, [24, 49]]))
+      expect(crossings(next, mesh)).toBe(0)
+      const moved = next.positions
+        .slice(0, 49)
+        .map(({ key, position }) =>
+          distance(position, previousPositions.get(key)!)
+        )
+        .sort((a, b) => a - b)
+      expect(moved[24]).toBeLessThan(25)
+      expect(await layout.run(graphOf(50, [...mesh, [24, 49]]))).toEqual(next)
+    }
+  })
+
+  it('keeps large graphs recognizable after an update', async () => {
+    const mesh = grid(46)
+    const size = 46 * 46
+    const first = await createInitialLayout().run(graphOf(size, mesh))
+    let previousPositions = new Map(
+      first.positions.map(({ key, position }) => [key, position])
+    )
+    const grown = graphOf(size + 1, [...mesh, [1000, size]])
+    const width = first.bounds!.width
+    for (let update = 0; update < 3; update++) {
+      const next = await createInitialLayout({ previousPositions }).run(grown)
+      const moved = next.positions
+        .slice(0, size)
+        .map(({ key, position }) =>
+          distance(position, previousPositions.get(key)!)
+        )
+        .sort((a, b) => a - b)
+      expect(moved[size / 2]).toBeLessThan(width / 20)
+      expect(next.bounds!.width).toBeLessThan(width * 1.15)
+      previousPositions = new Map(
+        next.positions.map(({ key, position }) => [key, position])
+      )
+    }
+  })
+
+  it('moves to the few nodes that were there before', async () => {
+    const mesh = grid(3)
+    const plain = await createInitialLayout().run(graphOf(9, mesh))
+    const moved = await createInitialLayout({
+      previousPositions: new Map([['4', { x: 5000, y: 70 }]])
+    }).run(graphOf(9, mesh))
+    expect(moved.positions[4]!.position).toEqual({ x: 5000, y: 70 })
+    expect(closest(moved)).toBeCloseTo(closest(plain))
+  })
+
   it('keeps unconnected nodes and parts apart', async () => {
     const result = await createInitialLayout().run(
       graphOf(12, [

@@ -63,6 +63,7 @@ import {
 import {
   createGraphEngine,
   createGraphPositionMemory,
+  createNewNodeFollower,
   enginePackageName,
   frameInitialGraph,
   startInitialLayout,
@@ -73,12 +74,15 @@ import {
   type GraphEngineLayoutOptions,
   type GraphEngineLayoutRun,
   type GraphEngineViewportAnimationOptions,
+  type GraphFollowNewNodesOptions,
+  type GraphNewNodeFollower,
   type GraphPositionMemory,
   type GraphPresentation,
   type GraphStyleRules,
   type GraphViewFilter,
   type GraphViewGroup,
   type GraphViewGrouping,
+  type GraphViewportChangeSource,
   type ViewNodeProvenance
 } from '@graphspotlight/engine'
 import type { MinimapLayerRegistrar } from '@graphspotlight/layer-minimap'
@@ -196,6 +200,7 @@ export type { GraphItemListOptions }
 // Types that the props use, so that an app needs no second import.
 export type {
   GraphEngineFitOptions,
+  GraphFollowNewNodesOptions,
   GraphId,
   GraphImageExportOptions,
   CustomGraphLayout,
@@ -204,6 +209,7 @@ export type {
   GraphStyleRules,
   GraphViewFilter,
   GraphViewGroup,
+  GraphViewportChangeSource,
   RawGraph
 }
 export type GraphUpdatePolicy = 'relayout' | 'preserve'
@@ -305,6 +311,13 @@ export interface GraphProps<
    * `viewport` or `defaultViewport` always wins there.
    */
   readonly fitToViewOnLayout?: boolean | GraphEngineFitOptions
+  /**
+   * Moves the camera when a data update adds nodes that are not in view, as
+   * little as needed and never closer. It pauses when a person pans or zooms,
+   * and continues after a `fitToView()`. Off by default. A `viewport` or a
+   * layout that fits the graph wins.
+   */
+  readonly followNewNodes?: boolean | GraphFollowNewNodesOptions
   /** Changing the theme restyles the graph and keeps positions and camera. */
   readonly theme?: RenderThemeInput
   /**
@@ -375,7 +388,11 @@ export interface GraphProps<
   readonly tabIndex?: number
   readonly onReady?: (api: GraphRef<NodeData, EdgeData>) => void
   readonly onGraphEvent?: (event: GraphEvent<NodeData, EdgeData>) => void
-  readonly onViewportChange?: (viewport: ViewportState) => void
+  /** `source` tells who moved the camera. */
+  readonly onViewportChange?: (
+    viewport: ViewportState,
+    source?: GraphViewportChangeSource
+  ) => void
   /** Reports double-click zoom start, completion or cancellation. */
   readonly onDoubleClickZoomLifecycle?: (
     event: GraphInputDoubleClickZoomEvent
@@ -495,6 +512,7 @@ interface Runtime<NodeData, EdgeData> {
     layout: GraphProps<NodeData, EdgeData>['layout']
   ) => void
   sourceUpdates?: GraphSourceUpdates<NodeData, EdgeData>
+  readonly follower: GraphNewNodeFollower
   /** Set when the graph's own positions decide the first camera. */
   framing?: { readonly pending: boolean }
 }
@@ -705,6 +723,7 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
       interactionStyles: props.interactionStyles,
       interactionStyleMode: props.interactionStyleMode,
       layoutRun: null,
+      follower: createNewNodeFollower(engine),
       onLayoutSettled: (layout) => {
         settledLayoutRef.current = { layout }
       }
@@ -727,7 +746,7 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
       isCurrent: (graph) =>
         runtime.active && latestProps(runtime).graph === graph,
       preparePreservedGraph(graph, live) {
-        positionMemory.capture(live)
+        positionMemory.capture(live, runtime.engine.getNodeMeasurements())
         return awaitsFirstLayout(
           positionMemory,
           graph,
@@ -781,6 +800,7 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
       }
       release(offDestroy)
       release(removeWheel)
+      release(() => runtime.follower.dispose())
       release(() => runtime.input.dispose({ hostDestroyed }))
       release(() => runtime.hoverEffects.dispose())
       release(graphCleanup)
@@ -957,6 +977,12 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
     collapsedNodeIds
   ])
 
+  // A camera that the app controls cannot follow anything.
+  const followNewNodes = props.viewport === undefined && props.followNewNodes
+  React.useEffect(() => {
+    runtimeRef.current?.follower.update(followNewNodes)
+  }, [followNewNodes, props.rendererFactory, attempt])
+
   const hasHover = resolveInteractionOptions(props.interactive).hover
   const hasTooltip = Boolean(props.tooltip)
   // The pointer can rest on an item while its feedback is turned on or off.
@@ -997,7 +1023,7 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
       const viewport = runtime.engine.setViewport(camera)
       // A value outside the zoom limits never matches, but changes nothing.
       if (matchesViewportPatch(before, viewport)) return
-      latestPropsRef.current.onViewportChange?.(viewport)
+      latestPropsRef.current.onViewportChange?.(viewport, 'app')
     } catch (error) {
       handleError(error, latestPropsRef.current)
     }
@@ -1045,8 +1071,7 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
           resolveInteractionOptions(latestProps(runtime).interactive),
         onSelectionChange: (selection) =>
           selectRuntimeTarget(runtime, selection),
-        onViewportChange: (viewport) =>
-          latestProps(runtime).onViewportChange?.(viewport)
+        onViewportChange: (viewport) => reportUserMove(runtime, viewport)
       },
       latestPropsRef.current.itemList
     )
@@ -1273,6 +1298,14 @@ function awaitsFirstPlacement<NodeData, EdgeData>(
   return runtime.engine.viewSnapshot().nodes.every((node) => !node.position)
 }
 
+function reportUserMove<NodeData, EdgeData>(
+  runtime: Runtime<NodeData, EdgeData>,
+  viewport: ViewportState
+): void {
+  runtime.follower.pause()
+  latestProps(runtime).onViewportChange?.(viewport, 'user')
+}
+
 /** Runs the layout again and keeps one node where it is on the screen. */
 async function rearrangeAround<NodeData, EdgeData>(
   runtime: Runtime<NodeData, EdgeData>,
@@ -1306,7 +1339,7 @@ async function rearrangeAround<NodeData, EdgeData>(
       y: center.y + after.y - before.y
     }
   })
-  latestProps(runtime).onViewportChange?.(viewport)
+  latestProps(runtime).onViewportChange?.(viewport, 'layout')
 }
 
 // The pure annotations let bundlers drop the component an app does not import,
@@ -1391,7 +1424,7 @@ function createGraphRef<NodeData, EdgeData>(
       const nextViewport = runtime.engine.setViewport(
         withoutHostSize(containerRef.current, viewport)
       )
-      latestPropsRef.current.onViewportChange?.(nextViewport)
+      latestPropsRef.current.onViewportChange?.(nextViewport, 'app')
 
       return nextViewport
     },
@@ -1403,7 +1436,7 @@ function createGraphRef<NodeData, EdgeData>(
       }
 
       const viewport =
-        options?.extent === 'rendered'
+        options?.extent === 'rendered' || options?.nodeIds
           ? runtime.engine.fitToView(options)
           : runtime.engine.setViewport(
               fitBounds(
@@ -1414,7 +1447,8 @@ function createGraphRef<NodeData, EdgeData>(
                 options
               )
             )
-      latestPropsRef.current.onViewportChange?.(viewport)
+      if (!options?.nodeIds) runtime.follower.resume()
+      latestPropsRef.current.onViewportChange?.(viewport, 'app')
 
       return viewport
     },
@@ -1429,14 +1463,15 @@ function createGraphRef<NodeData, EdgeData>(
       const target = { center: node.position, zoom }
       if (!animation.durationMs) {
         const viewport = runtime.engine.setViewport(target)
-        latestPropsRef.current.onViewportChange?.(viewport)
+        latestPropsRef.current.onViewportChange?.(viewport, 'app')
       } else
         void runtime.engine
           .animateViewport(target, animation)
           .finished.then(({ status }) => {
             if (status === 'completed' && runtime.active)
               latestPropsRef.current.onViewportChange?.(
-                runtime.engine.getViewport()
+                runtime.engine.getViewport(),
+                'app'
               )
           })
       return true
@@ -1499,8 +1534,10 @@ function createGraphRef<NodeData, EdgeData>(
       const runtime = runtimeRef.current
       return runtime && (layersOf(runtime.renderer) as MinimapLayerRegistrar)
     },
-    onViewportChange: (viewport) =>
-      latestPropsRef.current.onViewportChange?.(viewport),
+    onViewportChange(viewport) {
+      const runtime = runtimeRef.current
+      if (runtime) reportUserMove(runtime, viewport)
+    },
     reportMissingLayers: (feature) =>
       reportMissingLayers(feature, latestPropsRef.current.onError),
     onError: (error) => handleError(error, latestPropsRef.current)
@@ -1709,7 +1746,7 @@ function createRuntimeInput<N, E>(
     },
     onViewportChange(viewport) {
       runtime.hoverEffects.hideTooltip()
-      latestProps(runtime).onViewportChange?.(viewport)
+      reportUserMove(runtime, viewport)
     },
     onPanLifecycle: (event) =>
       runtime.hoverEffects.pan(event.phase === 'started'),

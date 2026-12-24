@@ -16,6 +16,8 @@ import { ServiceMapWithControls } from './recipes/graph-controls'
 import controlsSource from './recipes/graph-controls?raw'
 import { GroupedServices } from './recipes/graph-groups'
 import groupsSource from './recipes/graph-groups?raw'
+import { TeamProcess } from './recipes/layered-groups'
+import layeredSource from './recipes/layered-groups?raw'
 import { EuropeanUnion } from './recipes/graph-timeline'
 import timelineSource from './recipes/graph-timeline?raw'
 import { LiveMessages } from './recipes/live-timeline'
@@ -52,6 +54,21 @@ export const Groups = {
       </p>
       <GroupedServices />
       <Source source={groupsSource} />
+    </Chrome>
+  )
+}
+
+export const LayeredGroups = {
+  name: 'Arrange groups in reading order',
+  render: () => (
+    <Chrome>
+      <h1>Arrange groups in reading order</h1>
+      <p>
+        The hierarchical layout keeps the boxes of the teams apart. Every arrow
+        still points in the reading direction.
+      </p>
+      <TeamProcess />
+      <Source source={layeredSource} />
     </Chrome>
   )
 }

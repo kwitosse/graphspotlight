@@ -47,7 +47,7 @@ analysis.
 | `cy.add()`, `cy.remove()`                    | [`reconcileGraph()`](../concepts/data-reconciliation.md), `loadGraph()` or `store.addNode()` and `store.removeNode()` |
 | `cy.batch()`                                 | `store.applyBatch(operations)`                                                                                        |
 | `data.parent`                                | `engine.setViewGroups({ groups })`                                                                                    |
-| `cy.fit()`, `cy.animate()`                   | `engine.fitToView()`, `engine.animateViewport()`                                                                      |
+| `cy.fit()`, `cy.animate()`                   | `engine.fitToView()`, `engine.animateViewport()`. Pass `nodeIds` for some nodes                                       |
 | `cy.png()`                                   | `renderer.exportImage()`                                                                                              |
 | `cy.destroy()`                               | Call the function returned by `attachGraphInput`, then `engine.destroy()`                                             |
 

@@ -40,19 +40,26 @@ to check the copied recipe against installed SDK archives.
 
 | Reader's task                                | Start with                                                                                                                        | Boundary to check                                                                                            |
 | -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| Trace upstream/downstream dependencies       | Hierarchical (Dagre), with measured cards and a direction                                                                         | Full placement can move earlier nodes. Edge routes are a separate decision.                                  |
+| Trace upstream/downstream dependencies       | Hierarchical (Dagre), with measured cards and a direction                                                                         | Full placement can move earlier nodes. Long edges bend around the nodes between their ends.                  |
 | Fix business stages or parentage             | Constrained DAG for explicit layers/order, Tree for strict or spanning forests                                                    | Contradictory ranks reject. Spanning mode keeps cross-links visible.                                         |
 | Explore a selected node or a score           | Radial for hop distance from a root, Concentric for equal metric values                                                           | Radial traversal can follow incoming, outgoing or undirected links. Re-rooting can move the whole component. |
+| Show nested groups and their sizes           | Circle pack for files in folders or any other parent and child data                                                               | Parents need the computed radius in their style. Edges do not influence positions.                           |
 | Compare a stable inventory                   | Grid for rows and columns, Circular for a ring                                                                                    | Both follow input order. Neither optimizes crossings.                                                        |
 | Inspect relationship clusters                | Seeded Force or the optional Force Worker                                                                                         | Force distances are approximate. Measure crowding separately.                                                |
 | Keep a reader's mental map through edits     | Local insertion for new nodes, Incremental or Stable Incremental for pins and local movement, Stable Hierarchy for staged updates | Capture the baseline before the change. Inspect conflicts and movement diagnostics.                          |
 | Route between existing cards                 | Obstacle Router after placement                                                                                                   | Keeps node positions. Inspect routing diagnostics and fallback edges.                                        |
 | Place and route flat measured cards together | Optional ELK Layered with a dedicated Worker                                                                                      | Requires separate elkjs and Worker assets. Ports, compound groups and exact pins reject on preflight.        |
 
+With open [groups](../concepts/nested-groups.md#layouts-and-open-groups), use the
+hierarchical layout or the automatic one. Both keep the group boxes apart. The
+other built-in layouts ignore groups. In a pipeline, a repair or packing stage
+moves nodes without regard to groups. With several hundred nodes, the hierarchical
+layout takes about four to six times as long when groups are open.
+
 [Compare hierarchy, radial focus and routed cards on one pipeline](../../vanilla/elk-layout/index.html).
 The example starts with the built-in hierarchy and loads the ELK Worker on demand.
 Its group frame follows membership through all three views. [Structural layout options](../concepts/structural-layouts.md)
-cover the available directions, strict/spanning trees and metric rings.
+cover the available directions, strict/spanning trees, metric rings and packed circles.
 For measured separation or packing independent components, compose the existing
 no-overlap and component-packing helpers with an explicit placement stage.
 
@@ -87,6 +94,37 @@ The force layout is bounded and deterministic for the same input, options, and
 seed. More iterations usually cost more CPU time. Tune against your own data and
 target devices.
 
+## Make room for cards
+
+Ask the engine to measure the nodes, so that cards do not overlap. This works
+with all built-in layouts:
+
+```ts
+await engine.runLayout({ measureNodes: { padding: 8 } })
+```
+
+In React and Vue, pass the same object as `layoutOptions`. Nodes that an HTML
+layer has measured are used without this option.
+
+With measured nodes, the distances you set are minimums:
+
+| Layout   | What grows                                                                                                                             |
+| -------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| Grid     | Each column is as wide as its widest node needs, each row as high as its highest. `cellWidth` and `cellHeight` stay the smallest size. |
+| Circular | The circle, until no two nodes overlap. `radius` stays the smallest radius.                                                            |
+| Force    | `linkDistance` and `collisionRadius` of each node that needs more. Nodes that still overlap are moved apart at the end.                |
+
+These three layouts leave 16 units between nodes next to each other, in addition
+to your padding. Where force has to move nodes apart at the end, only your
+padding remains between them. In a circle, nodes kept by
+`preserveExistingPositions` do not move and can overlap others.
+
+Force takes about four times as long with measured nodes. For thousands of cards,
+use the [Web Worker](#run-custom-and-incremental-layouts-in-a-worker).
+
+For wide organization charts, [stack the people of a team](../concepts/structural-layouts.md#stacked-leaves).
+For trees on rings, [give each subtree its own wedge](../concepts/structural-layouts.md#one-wedge-for-each-subtree).
+
 ## Use the automatic first layout yourself
 
 A graph without positions and without a layout is arranged automatically. The
@@ -102,8 +140,20 @@ await engine.startLayout(createInitialLayout(), { fitToView: true }).finished
 It first places nodes by how many links lie between them, then refines the
 result with forces. This leaves fewer folds and crossings than
 `createForceLayout()`, which starts from a circle. Nodes that already have
-positions are its starting point. It has no options. Use `createForceLayout()`
-to tune distances.
+positions are its starting point. Use `createForceLayout()` to tune distances.
+
+When new data replaces a graph that was arranged automatically, the nodes stay
+close to where they were. Changes to names or other data move nothing. To get
+the same with your own `createInitialLayout()`, pass the old positions:
+
+```ts
+const previousPositions = new Map(
+  oldSnapshot.nodes.flatMap(({ key, position }) =>
+    position ? [[key, position]] : []
+  )
+)
+const layout = createInitialLayout({ previousPositions })
+```
 
 The work is split into short slices on the main thread, so the page keeps
 responding. It needs no worker file. Above 2,000 nodes it merges neighbors into
@@ -126,7 +176,8 @@ themes and measured HTML nodes) plus its label below it. Labels keep their
 screen size while bodies scale with zoom, so the Engine searches the largest
 zoom that keeps both inside the padded viewport. Label width is estimated, not
 measured, so keep some padding. The default stays `extent: 'positions'`, and
-React accepts the same options in `fitToViewOnLayout` and `fitToView()`.
+React accepts the same options in `fitToViewOnLayout` and `fitToView()`. Add
+`nodeIds` to show only some nodes.
 
 ## Switch layouts in an existing vanilla view
 
@@ -149,9 +200,34 @@ engine.applyLayoutResult(result, {
 ```
 
 Hierarchical directions are `TB`, `BT`, `LR`, and `RL`. Cycles are accepted, but
-their edges cannot all follow the requested rank direction. The layout returns
-no edge routes, so a long edge can pass behind the nodes between its ends. See
-[route around measured obstacles](#route-around-measured-obstacles).
+their edges cannot all follow the requested rank direction.
+
+### Long edges
+
+When the engine runs the hierarchical layout, an edge that would pass behind
+another node gets bend points and goes through the gaps between the nodes. It
+takes a short way with few bends, stays beside other edges and does not add
+crossings for a shorter way.
+Edges with a clear straight line stay straight, and self-loops do not change.
+Bent edges are drawn with straight segments, also when the edge style asks for a
+curve.
+
+Measure cards and other large nodes with `measureNodes`, so that the layout
+knows their size. Without measurements it assumes nodes of the default size.
+
+If a node moves later, for example in a drag, only its own edges become straight
+again. The other bent edges keep their shape. They do not react to a node that
+is dropped on top of them. Run the layout again to refresh all edges.
+
+To draw every edge straight, turn the bend points off for a run:
+
+```ts
+await engine.runLayout({ output: { edgeRoutes: 'ignore' } })
+```
+
+In React and Vue, pass the same object as `layoutOptions`. When you call
+`layout.run()` yourself, as in the example above, ask for the bend points with
+`layout.run(snapshot, { output: { edgeRoutes: 'if-supported' } })`.
 
 ## Add a no-overlap pass
 
@@ -289,8 +365,9 @@ to produce orthogonal connections without moving the graph. The
 parallel lanes, loops and reuse of valid paths after dragging. Inspect per-edge
 diagnostics: impossible or budget-limited routes retain the renderer fallback.
 
-For ranked diagrams, compose hierarchical positions with an explicit routing
-stage. Let Canvas place labels against the routes and measured node bodies.
+The hierarchical layout already leads long edges past other nodes. For right
+angles, lanes for parallel edges and a report for each edge, combine its
+positions with a routing stage. Let Canvas place labels against the routes and measured node bodies.
 
 ```ts
 import { createGraphEngine } from '@graphspotlight/engine'
@@ -367,8 +444,8 @@ worker.terminate()
 The supported subset is deliberately small: flat graphs, measured boxes, four
 directions, orthogonal or polyline routes and an optional model-order hint.
 Exact pins, ports and compound nodes are reported by `preflightElkLayout()` as
-unsupported before ELK runs. Use the built-in hierarchical layout when you only
-need positions; it ships without the roughly 1.5 MB ELK Worker. Compare both in
+unsupported before ELK runs. Use the built-in hierarchical layout when you do
+not need orthogonal routes; it ships without the roughly 1.5 MB ELK Worker. Compare both in
 the [ELK Layered example](../../vanilla/elk-layout/index.html).
 
 ## Preview before applying

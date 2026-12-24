@@ -15,7 +15,7 @@ const renderer = new CanvasGraphRenderer({
     mode: 'placement',
     placementGap: 4,
     collisionPadding: 3,
-    maxPlacementChecks: 10000,
+    maxPlacementChecks: 20000,
     maxPlacementMs: 12
   }
 })
@@ -121,9 +121,11 @@ Canvas is involved; its results are not a font-metric guarantee.
 
 ## Budgets and fonts
 
-Defaults cap search at 10,000 rectangle/segment checks and 12 milliseconds, with
-linear geometry preparation and label ordering overhead. A long explicit route
-also consumes checks while generating candidates. Exhaustion suppresses the
+Defaults cap search at 20,000 rectangle/segment checks and 12 milliseconds, with
+linear geometry preparation and label ordering overhead. Only nodes, edges and
+labels near a candidate position count as checks. A map with 20 nodes and 30
+labeled edges needs about 1,400 of them. A long explicit route also consumes
+checks while generating candidates. Exhaustion suppresses the
 remaining labels in stable priority/input order. Check-limited results are
 repeatable for fixed inputs; elapsed-time limits can change the accepted prefix
 across machines. This is bounded best-effort placement, not a hard frame-time or

@@ -55,6 +55,35 @@ export type EdgePathGeometry =
       readonly label: ScreenPoint
     }
 
+/** Where an edge runs among the edges between the same two nodes. */
+export interface EdgeLane {
+  /** Place in the fan, counted from its center line. Loops count from inside. */
+  readonly slot: number
+  /** The outermost slot. */
+  readonly last: number
+  /** CSS pixels between neighboring edges at their middle. */
+  readonly gap: number
+  /** Distance of slot 0 from the center line, in gaps. */
+  readonly middle: number
+  /** Unit direction of the fan. Slots grow toward (-dy, dx). */
+  readonly dx: number
+  readonly dy: number
+}
+
+const LANE = Symbol('edge lane')
+
+function withLane(
+  geometry: EdgePathGeometry,
+  lane: EdgeLane | undefined
+): EdgePathGeometry {
+  return lane ? Object.assign(geometry, { [LANE]: lane }) : geometry
+}
+
+/** The lane of a parallel edge or a further loop. */
+export function edgeLane(geometry: EdgePathGeometry): EdgeLane | undefined {
+  return (geometry as { readonly [LANE]?: EdgeLane })[LANE]
+}
+
 /**
  * The place of each edge among all edges between the same two nodes. Null when
  * no two edges share their nodes.
@@ -301,6 +330,7 @@ function edgePath<NodeData, EdgeData>(
       edge.targetAnchor && worldToScreen(snapshot.viewport, edge.targetAnchor),
       edge.style.shape === 'curve-vertical' ? 'y' : 'x',
       index - (count - 1) / 2,
+      (count - 1) / 2,
       zoom
     )
     if (curved !== null) return curved
@@ -333,7 +363,8 @@ function edgePath<NodeData, EdgeData>(
     const extent = node === undefined ? { x: 12, y: 12 } : nodeExtent(node)
     const nodeRadius = extent.y * zoom
     const radius =
-      Math.max(18, Math.max(extent.x, extent.y) * zoom * 1.15) + index * 10
+      Math.max(18, Math.min(extent.x, extent.y) * zoom * 1.15) +
+      index * LOOP_SPACING
     const center = { x: source.x, y: source.y - radius - nodeRadius * 0.55 }
     let low = 0,
       high = Math.PI / 2
@@ -353,7 +384,7 @@ function edgePath<NodeData, EdgeData>(
     const endAngle = Math.PI - startAngle
     const target = circlePoint(center, radius, endAngle)
     const arrowFrom = circlePoint(center, radius, endAngle + 0.12)
-    return {
+    const loop: EdgePathGeometry = {
       kind: 'loop',
       center,
       radius,
@@ -364,6 +395,17 @@ function edgePath<NodeData, EdgeData>(
       target,
       label: { x: center.x, y: center.y - radius - 6 }
     }
+    // The next loop is higher by its larger diameter.
+    return index === 0
+      ? loop
+      : withLane(loop, {
+          slot: index,
+          last: count - 1,
+          gap: 2 * LOOP_SPACING,
+          middle: 0,
+          dx: 1,
+          dy: 0
+        })
   }
 
   const slot = count === 1 ? 1 : index - (count - 1) / 2
@@ -371,23 +413,36 @@ function edgePath<NodeData, EdgeData>(
   const shouldCurve =
     !centerline &&
     (edge.style.shape === 'curve' || edge.style.curved || count > 1)
+  const canonicalForward =
+    count === 1 || compareKeys(edge.sourceKey, edge.targetKey) <= 0
+  const canonicalSource = canonicalForward ? source : rawTarget
+  const canonicalTarget = canonicalForward ? rawTarget : source
+  const lane =
+    count === 1
+      ? undefined
+      : fanLane(
+          canonicalSource,
+          canonicalTarget,
+          slot,
+          count,
+          count % 2 === 0 || symmetric ? 0 : MIDDLE_SLOT
+        )
   if (!shouldCurve) {
     const target = nodeBoundary(targetNode, rawTarget, source, zoom)
     const start = nodeBoundary(sourceNode, source, rawTarget, zoom)
-    return {
-      kind: 'line',
-      source: start,
-      target,
-      arrowFrom: source,
-      label: midpoint(start, target)
-    }
+    return withLane(
+      {
+        kind: 'line',
+        source: start,
+        target,
+        arrowFrom: source,
+        label: midpoint(start, target)
+      },
+      lane
+    )
   }
 
-  const canonicalForward =
-    count === 1 || compareKeys(edge.sourceKey, edge.targetKey) <= 0
-  const signedSlot = slot === 0 ? 0.65 : slot
-  const canonicalSource = canonicalForward ? source : rawTarget
-  const canonicalTarget = canonicalForward ? rawTarget : source
+  const signedSlot = slot === 0 ? MIDDLE_SLOT : slot
   const control = curveControlPoint(
     canonicalSource,
     canonicalTarget,
@@ -395,13 +450,47 @@ function edgePath<NodeData, EdgeData>(
   )
   const target = nodeBoundary(targetNode, rawTarget, control, zoom)
   const start = nodeBoundary(sourceNode, source, control, zoom)
+  return withLane(
+    {
+      kind: 'quadratic',
+      source: start,
+      control,
+      target,
+      arrowFrom: control,
+      label: quadraticPoint(start, control, target, 0.5)
+    },
+    lane
+  )
+}
+
+const LOOP_SPACING = 10
+/** Slot of the middle edge in an odd fan, unless it is drawn straight. */
+const MIDDLE_SLOT = 0.65
+
+/** CSS pixels from one control point of a fan to the next. */
+function curveOffset(length: number): number {
+  return Math.min(44, length / 4)
+}
+
+function fanLane(
+  source: ScreenPoint,
+  target: ScreenPoint,
+  slot: number,
+  count: number,
+  middle: number
+): EdgeLane | undefined {
+  const dx = target.x - source.x
+  const dy = target.y - source.y
+  const length = Math.hypot(dx, dy)
+  if (length === 0) return undefined
   return {
-    kind: 'quadratic',
-    source: start,
-    control,
-    target,
-    arrowFrom: control,
-    label: quadraticPoint(start, control, target, 0.5)
+    slot,
+    last: (count - 1) / 2,
+    // The middle of a quadratic is halfway to its control point.
+    gap: curveOffset(length) / 2,
+    middle,
+    dx: dx / length,
+    dy: dy / length
   }
 }
 
@@ -415,7 +504,7 @@ function curveControlPoint(
   const length = Math.hypot(dx, dy)
   const middle = midpoint(source, target)
   if (length === 0) return middle
-  const offset = Math.min(44, length / 4) * slot
+  const offset = curveOffset(length) * slot
   return {
     x: middle.x - (dy / length) * offset,
     y: middle.y + (dx / length) * offset
@@ -426,7 +515,7 @@ function midpoint(a: ScreenPoint, b: ScreenPoint): ScreenPoint {
   return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }
 }
 
-function quadraticPoint(
+export function quadraticPoint(
   a: ScreenPoint,
   control: ScreenPoint,
   b: ScreenPoint,
@@ -553,6 +642,7 @@ function sideCurvePath<NodeData>(
   targetAnchor: ScreenPoint | undefined,
   main: 'x' | 'y',
   slot: number,
+  lastSlot: number,
   zoom: number
 ): EdgePathGeometry | null {
   const cross = main === 'x' ? 'y' : 'x'
@@ -625,7 +715,18 @@ function sideCurvePath<NodeData>(
     )
   }
   points.push(end)
-  return polylineGeometry(points)
+  const curve = polylineGeometry(points)
+  if (curve === null || lastSlot === 0) return curve
+  // Anchored ends stay where they are, so only the free ones spread.
+  const free = (Number(!sourceAnchor) + Number(!targetAnchor)) / 2
+  return withLane(curve, {
+    slot,
+    last: lastSlot,
+    gap: free * zoom * (slot === 0 ? SIDE_CURVE_SPACING : offset / slot),
+    middle: 0,
+    dx: main === 'x' ? 1 : 0,
+    dy: main === 'x' ? 0 : -1
+  })
 }
 
 /** The outline point on one side of a node, `offset` world units off center. */

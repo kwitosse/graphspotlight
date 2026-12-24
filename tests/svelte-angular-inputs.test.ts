@@ -230,6 +230,50 @@ describe.each([
     expect(engine.getViewport().center.x).toBe(1000)
     expect(engine.getViewport().zoom).toBe(3)
   })
+  it('follows new nodes until a person zooms', async () => {
+    const ids = (count: number) =>
+      Array.from({ length: count }, (_, i) => `${i}`)
+    const heard = vi.fn()
+    const graph = await mountGraph(
+      {
+        graph: placed(ids(2)),
+        graphUpdatePolicy: 'preserve',
+        createLayout: null,
+        defaultViewport: { center: { x: 0, y: 0 }, zoom: 1 },
+        followNewNodes: { durationMs: 0 }
+      },
+      undefined,
+      { listeners: { viewportChange: heard } }
+    )
+    const right = () => {
+      const { center, zoom, width } = graph.engine().getViewport()
+      return center.x + width / 2 / zoom
+    }
+    await graph.update({ graph: placed(ids(6)) })
+    await vi.waitFor(() => expect(right()).toBeGreaterThan(1040))
+    expect(right()).toBeLessThan(1100)
+    expect(heard).not.toHaveBeenCalled()
+
+    // happy-dom ignores the pointer position of a new WheelEvent.
+    const wheel = new WheelEvent('wheel', { bubbles: true, deltaY: 10 })
+    Object.assign(wheel, { clientX: 300, clientY: 200 })
+    graph.surface().dispatchEvent(wheel)
+    expect(heard).toHaveBeenCalledOnce()
+    const before = graph.engine().getViewport()
+    await graph.update({ graph: placed(ids(9)) })
+    await settle()
+    expect(graph.engine().getViewport()).toBe(before)
+
+    graph.engine().fitToView()
+    await settle()
+    await graph.update({ graph: placed(ids(30)) })
+    await vi.waitFor(() => expect(right()).toBeGreaterThan(5800))
+    // A camera from the app always wins.
+    const viewport = { center: { x: 7, y: 0 }, zoom: 1 }
+    await graph.update({ viewport })
+    await graph.update({ graph: placed(ids(40)) })
+    expect(graph.engine().getViewport().center.x).toBe(7)
+  })
   it('logs an invalid graph unless the app listens for errors', async () => {
     const log = vi.spyOn(console, 'error').mockImplementation(() => {})
     const invalid = { nodes: [{ id: 'a' }, { id: 'a' }] }
@@ -542,6 +586,30 @@ describe.each([
       graph: { nodes, edges }
     })
     expect(positions(graph)).toEqual(first)
+  })
+
+  it('leaves room beside nodes that were measured in the page', async () => {
+    const nodes = ['a', 'b', 'c'].map((id, i) => ({
+      id,
+      position: { x: i * 260, y: 0 }
+    }))
+    const graph = await mountGraph({
+      graph: { nodes },
+      graphUpdatePolicy: 'preserve'
+    })
+    graph
+      .engine()
+      .updateNodeMeasurements(
+        nodes.map(({ id }) => ({ id, width: 200, height: 90 }))
+      )
+    await graph.update({
+      graph: {
+        nodes: [...nodes, { id: 'd' }],
+        edges: [{ source: 'b', target: 'd' }]
+      }
+    })
+    const { x, y } = graph.engine().store.getNode('d')!.position!
+    expect(Math.abs(x - 260) >= 200 || Math.abs(y) >= 90).toBe(true)
   })
 
   it('brings preserved data with its own positions into view', async () => {

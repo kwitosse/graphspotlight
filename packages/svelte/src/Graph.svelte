@@ -6,6 +6,7 @@
     createGraphEngine,
     createGraphPositionMemory,
     createGraphStructure,
+    createNewNodeFollower,
     finishLayout,
     frameInitialGraph,
     getGraphLayers,
@@ -14,6 +15,7 @@
     updateGraphViewport,
     type GraphCollapseChange,
     type GraphEngine,
+    type GraphNewNodeFollower,
     type GraphPresentation
   } from '@graphspotlight/engine'
   import {
@@ -83,6 +85,7 @@
   /** Set when the graph's own positions decide the first camera. */
   let framing: { readonly pending: boolean } | undefined
   let keptSelection: SelectionState | undefined
+  let follower: GraphNewNodeFollower | undefined
   let failed = false
   let attempt = $state(0)
   // The initial layout placed the nodes, so it may place revealed ones too.
@@ -117,8 +120,10 @@
   const awaitsLayout = (graph: RawGraph) =>
     (createLayout === undefined ? layoutProp : createLayout) !== null &&
     awaitsFirstLayout(positionMemory, graph)
-  const reportViewport = (viewport: ViewportState) =>
-    props.onviewportChange?.(viewport)
+  const reportUserMove = (viewport: ViewportState) => {
+    follower?.pause()
+    props.onviewportChange?.(viewport, 'user')
+  }
 
   const presentation = (): GraphPresentation => {
     // svelte-package drops a bare read of the state itself.
@@ -210,6 +215,7 @@
     }
     failed = false
     keptSelection = undefined
+    const ownFollower = (follower = createNewNodeFollower(mounted))
     appliedGraph = graph
     const detach = attachGraphInput(surface, mounted, renderer, {
       // A long press only opens a menu when the app has one.
@@ -226,7 +232,7 @@
       },
       ...(preserves() && { initialGraph: graph }),
       preparePreservedGraph(graph, live) {
-        positionMemory.capture(live)
+        positionMemory.capture(live, mounted.getNodeMeasurements())
         return awaitsLayout(graph) ? graph : positionMemory.prepare(graph)
       },
       onDeferredGraphUpdateError: report,
@@ -244,7 +250,7 @@
       get onNodeDoubleClick() {
         return props.onnodeDoubleClick
       },
-      onViewportChange: reportViewport
+      onViewportChange: reportUserMove
     })
     const unsubscribe = mounted.onAny((event) => props.ongraphEvent?.(event))
     let unmountStructure: (() => void) | undefined
@@ -258,6 +264,7 @@
         positionMemory.size > 0
       try {
         stopLayout()
+        ownFollower.dispose()
         unmountStructure?.()
         unsubscribe()
         detach()
@@ -270,7 +277,7 @@
       const layers = getGraphLayers(renderer)
       graphHosts.set(mounted, {
         layers,
-        onViewportChange: reportViewport,
+        onViewportChange: reportUserMove,
         onError: (error) => report(error)
       })
       unmountStructure = structure.mount(mounted, layers)
@@ -331,7 +338,7 @@
         {
           policy,
           onSelectionChange: (selection) => select(mounted, selection),
-          onViewportChange: reportViewport
+          onViewportChange: reportUserMove
         },
         itemList
       )
@@ -360,6 +367,15 @@
     const mounted = engine
     const inputs = [graph, createLayout, layoutProp, layoutRequest]
     if (mounted && inputs) untrack(() => arrange(mounted))
+  })
+
+  // A camera that the app controls cannot follow anything.
+  const followNewNodes = $derived(
+    viewport === undefined && props.followNewNodes
+  )
+  $effect(() => {
+    const options = followNewNodes
+    if (engine) untrack(() => follower?.update(options))
   })
 
   let arrangedEngine: GraphEngine | undefined
@@ -453,7 +469,7 @@
         void finished
           .then(() => {
             const viewport = current && change?.restoreAnchor()
-            if (viewport) reportViewport(viewport)
+            if (viewport) props.onviewportChange?.(viewport, 'layout')
           })
           .catch((error: unknown) => {
             if (current) report(error)
@@ -533,7 +549,7 @@
     untrack(() => {
       try {
         const changed = updateGraphViewport(mounted, next)
-        if (changed) reportViewport(changed)
+        if (changed) props.onviewportChange?.(changed, 'app')
       } catch (error) {
         report(error)
       }

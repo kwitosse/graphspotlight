@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
+import type { RawGraph } from '@graphspotlight/core'
 import {
   createGraphEngine,
   frameInitialGraph,
@@ -274,5 +275,182 @@ describe('frameInitialGraph', () => {
     expect(framing.pending).toBe(false)
     await job.finished
     expect(visible(engine)).toBe(2)
+  })
+})
+
+describe('automatic layout of cards and groups', () => {
+  type Point = { readonly x: number; readonly y: number }
+  const links = [
+    ['web', 'gateway'],
+    ['mobile', 'gateway'],
+    ['gateway', 'auth'],
+    ['gateway', 'orders'],
+    ['gateway', 'catalog'],
+    ['gateway', 'cart'],
+    ['auth', 'users'],
+    ['orders', 'payments'],
+    ['orders', 'inventory'],
+    ['inventory', 'shipping'],
+    ['shipping', 'orders'],
+    ['payments', 'ledger'],
+    ['payments', 'fraud'],
+    ['fraud', 'events'],
+    ['orders', 'events'],
+    ['events', 'mail'],
+    ['events', 'analytics'],
+    ['events', 'audit'],
+    ['catalog', 'search'],
+    ['cart', 'pricing'],
+    ['pricing', 'catalog'],
+    ['ledger', 'audit']
+  ] as const
+  const size = { width: 140, height: 44 }
+  const cards = (
+    edges: readonly (readonly [string, string])[] = links
+  ): RawGraph => ({
+    nodes: [...new Set(edges.flat())].map((id) => ({
+      id,
+      attributes: { 'graphora:nodeSize': size }
+    })),
+    edges: edges.map(([source, target]) => ({
+      id: `${source}-${target}`,
+      source,
+      target
+    }))
+  })
+  const groups = [
+    { id: 'edge', nodeIds: ['gateway', 'web', 'mobile', 'auth', 'users'] },
+    {
+      id: 'orders',
+      nodeIds: ['orders', 'payments', 'ledger', 'inventory', 'shipping', 'cart']
+    }
+  ].map((group) => ({ ...group, label: group.id }))
+  const boxAround = (points: readonly Point[], padding = 0) => ({
+    left: Math.min(...points.map(({ x }) => x)) - size.width / 2 - padding,
+    right: Math.max(...points.map(({ x }) => x)) + size.width / 2 + padding,
+    top: Math.min(...points.map(({ y }) => y)) - size.height / 2 - padding,
+    bottom: Math.max(...points.map(({ y }) => y)) + size.height / 2 + padding
+  })
+  type Box = ReturnType<typeof boxAround>
+  const overlaps = (boxes: readonly Box[]) =>
+    boxes.flatMap((a, index) =>
+      boxes
+        .slice(index + 1)
+        .filter(
+          (b) =>
+            a.left < b.right - 0.5 &&
+            b.left < a.right - 0.5 &&
+            a.top < b.bottom - 0.5 &&
+            b.top < a.bottom - 0.5
+        )
+    ).length
+  const placesIn = (engine: ReturnType<typeof mounted>['engine']) =>
+    new Map(
+      engine.snapshot().nodes.map(({ key, position }) => [key, position!])
+    )
+  const boxesOf = (places: ReadonlyMap<string, Point>) =>
+    [...places.values()].map((point) => boxAround([point]))
+  const movements = (
+    before: ReadonlyMap<string, Point>,
+    after: ReadonlyMap<string, Point>
+  ) =>
+    [...before]
+      .flatMap(([key, { x, y }]) => {
+        const now = after.get(key)
+        return now ? [Math.hypot(now.x - x, now.y - y)] : []
+      })
+      .sort((a, b) => a - b)
+  const median = (values: readonly number[]) =>
+    values[Math.floor(values.length / 2)]!
+
+  it('keeps cards and the boxes of open groups apart', async () => {
+    const { engine } = mounted()
+    engine.loadGraph(cards())
+    engine.setViewGroups({ groups })
+    await startInitialLayout(engine)!.finished
+    const places = placesIn(engine)
+    expect(overlaps(boxesOf(places))).toBe(0)
+    const inGroups = new Set(groups.flatMap(({ nodeIds }) => nodeIds))
+    expect(
+      overlaps([
+        ...groups.map(({ nodeIds }) =>
+          boxAround(
+            nodeIds.map((id) => places.get(id)!),
+            16
+          )
+        ),
+        ...[...places]
+          .filter(([key]) => !inGroups.has(key))
+          .map(([, point]) => boxAround([point]))
+      ])
+    ).toBe(0)
+    engine.destroy()
+  })
+
+  it('arranges open groups with measured node sizes', async () => {
+    const { engine } = mounted()
+    const { nodes, edges } = cards()
+    engine.loadGraph({ nodes: nodes.map(({ id }) => ({ id })), edges })
+    engine.setViewGroups({ groups })
+    engine.updateNodeMeasurements(nodes.map(({ id }) => ({ id, ...size })))
+    await startInitialLayout(engine)!.finished
+    expect(overlaps(boxesOf(placesIn(engine)))).toBe(0)
+    engine.destroy()
+  })
+
+  it.each([
+    ['without groups', undefined],
+    ['with open groups', { groups }]
+  ])('keeps the picture when new data adds a node %s', async (_, view) => {
+    const { engine } = mounted()
+    engine.loadGraph(cards())
+    engine.setViewGroups(view)
+    await startInitialLayout(engine)!.finished
+    const before = placesIn(engine)
+    engine.loadGraph(cards([...links, ['orders', 'refunds']]))
+    await startInitialLayout(engine)!.finished
+    const after = placesIn(engine)
+    expect(after.size).toBe(before.size + 1)
+    expect(median(movements(before, after))).toBeLessThan(40)
+    expect(overlaps(boxesOf(after))).toBe(0)
+    engine.destroy()
+  })
+
+  it('leaves every node in place when only its data changed', async () => {
+    const { engine } = mounted()
+    engine.loadGraph(cards())
+    await startInitialLayout(engine)!.finished
+    engine.store.updateNodePosition('users', { x: 900, y: 900 })
+    const before = placesIn(engine)
+    const { nodes, edges } = cards()
+    engine.loadGraph({
+      nodes: nodes.map((node) => ({ ...node, label: `New ${node.id}` })),
+      edges
+    })
+    await startInitialLayout(engine)!.finished
+    expect(placesIn(engine)).toEqual(before)
+    engine.destroy()
+  })
+
+  it('does not take over positions from another layout', async () => {
+    const { engine } = mounted()
+    engine.loadGraph(cards())
+    await startInitialLayout(engine)!.finished
+    const first = placesIn(engine)
+    await engine.startLayout({
+      name: 'row',
+      run: ({ nodes }) => ({
+        positions: nodes.map(({ id, key }, index) => ({
+          id,
+          key,
+          position: { x: index * 200, y: 0 }
+        })),
+        bounds: null
+      })
+    }).finished
+    engine.loadGraph(cards([...links]))
+    await startInitialLayout(engine)!.finished
+    expect(placesIn(engine)).toEqual(first)
+    engine.destroy()
   })
 })

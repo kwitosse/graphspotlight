@@ -17,6 +17,7 @@ import {
 } from './distance-positions.js'
 import { applyFlatForces } from './flat-forces.js'
 import { arrangeByMerging } from './multilevel-positions.js'
+import { alignWithPrevious } from './previous-positions.js'
 import {
   createForceLayout,
   createSeededRandom,
@@ -39,7 +40,12 @@ const NODE_GAP = 8
 /** The forces settle linked nodes slightly farther apart than their target. */
 const START_STRETCH = 1.2
 /** The nodes start in good places, so the forces only have to refine them. */
-const REFINING = { ticks: 40, centerStrength: 0.02, finalAlpha: 1e-4 }
+const REFINING = {
+  ticks: 40,
+  centerStrength: 0.02,
+  startAlpha: 1,
+  finalAlpha: 1e-4
+}
 /** Beyond this size, fewer steps keep the wait bearable. */
 const FULL_TICK_NODES = 5000
 const MIN_TICKS = 8
@@ -52,7 +58,19 @@ const MIN_LARGE_TICKS = 20
 /** Only the last steps have to keep nodes from touching. */
 const COLLISION_TICKS = 8
 /** Placed nodes are a starting point, but new ones have to find their way. */
-const REARRANGING = { ticks: 120, centerStrength: 0.08, finalAlpha: 0.063 }
+const REARRANGING = {
+  ticks: 120,
+  centerStrength: 0.08,
+  startAlpha: 1,
+  finalAlpha: 0.063
+}
+/** Nodes that belong near their earlier places only move to make room. */
+const SETTLING = {
+  ticks: 40,
+  centerStrength: 0.08,
+  startAlpha: 0.3,
+  finalAlpha: 0.005
+}
 
 const REFINING_LARGE = {
   ticks: 40,
@@ -63,9 +81,21 @@ const REFINING_LARGE = {
 /** With fewer placed nodes than this, a large graph is arranged anew. */
 const MIN_PLACED_SHARE = 0.1
 const REARRANGING_LARGE = { ...REFINING_LARGE, startAlpha: 0.6 }
+/** Every update runs again, so stronger forces would stretch the graph. */
+const SETTLING_LARGE = { ...REFINING_LARGE, startAlpha: 0.08 }
 
 interface Body extends SimulationNodeDatum {
   readonly radius: number
+}
+
+export interface InitialLayoutOptions {
+  /**
+   * Where the nodes were before, by node key. The new result stays close to
+   * them, so that people recognize the picture. Nodes still move to make room
+   * for changes. Pass positions from an earlier run of this layout, because a
+   * very different arrangement is a poor start.
+   */
+  readonly previousPositions?: ReadonlyMap<string, Point>
 }
 
 /**
@@ -74,16 +104,15 @@ interface Body extends SimulationNodeDatum {
  * that keep room for labels and for nodes with their own size. When some nodes
  * already have positions, it starts from those instead.
  *
- * The same graph always gets the same result. The work is split into short
- * slices, so the page keeps responding while a large graph is arranged.
+ * The same graph and options always get the same result. The work is split into
+ * short slices, so the page keeps responding while a large graph is arranged.
  */
-export function createInitialLayout<
-  NodeData = unknown,
-  EdgeData = unknown
->(): GraphLayout<NodeData, EdgeData> {
+export function createInitialLayout<NodeData = unknown, EdgeData = unknown>({
+  previousPositions
+}: InitialLayoutOptions = {}): GraphLayout<NodeData, EdgeData> {
   return Object.freeze({
     name: 'force',
-    configurationKey: 'initial',
+    ...(!previousPositions && { configurationKey: 'initial' }),
     capabilities: Object.freeze({
       abortSignal: true,
       nodeGeometry: 'optional' as const
@@ -92,16 +121,24 @@ export function createInitialLayout<
       input: LayoutInput<NodeData, EdgeData>,
       context?: LayoutRunContext
     ) {
-      return runInSlices(arrangeResult(input, context), context?.signal)
+      const previous =
+        previousPositions &&
+        input.nodes.map(({ key }) => previousPositions.get(key))
+      return runInSlices(
+        arrangeResult(input, context, previous),
+        context?.signal
+      )
     }
   })
 }
 
 function* arrangeResult(
   input: LayoutInput,
-  context: LayoutRunContext | undefined
+  context: LayoutRunContext | undefined,
+  previous: readonly (Point | undefined)[] | undefined
 ): Generator<void, LayoutResult> {
-  const points = yield* arrange(input, context)
+  const arranged = yield* arrange(input, context, previous)
+  const points = previous ? alignWithPrevious(arranged, previous) : arranged
   let minX = Infinity
   let minY = Infinity
   let maxX = -Infinity
@@ -144,7 +181,8 @@ function* mapInTurns<Item, Result>(
 
 function* arrange(
   input: LayoutInput,
-  context: LayoutRunContext | undefined
+  context: LayoutRunContext | undefined,
+  previous: readonly (Point | undefined)[] | undefined
 ): Generator<void, Point[]> {
   const { nodes } = input
   if (nodes.length === 0) return []
@@ -188,7 +226,8 @@ function* arrange(
       links,
       radii,
       Float64Array.from(distances),
-      options
+      options,
+      previous
     )
 
   const placed = nodes.some(({ position }) => position !== null)
@@ -204,10 +243,11 @@ function* arrange(
           (distances.length === 0
             ? options.linkDistance
             : distances.reduce((sum, value) => sum + value, 0) /
-              distances.length)
+              distances.length),
+        previous
       )
 
-  const phase = placed ? REARRANGING : REFINING
+  const phase = !placed ? REFINING : previous ? SETTLING : REARRANGING
   const ticks = Math.max(
     MIN_TICKS,
     Math.round(phase.ticks * Math.min(1, FULL_TICK_NODES / nodes.length))
@@ -220,7 +260,8 @@ function* arrange(
   const simulation = forceSimulation(bodies)
     .stop()
     .randomSource(createSeededRandom(options.seed))
-    .alphaDecay(1 - Math.pow(phase.finalAlpha, 1 / ticks))
+    .alpha(phase.startAlpha)
+    .alphaDecay(1 - Math.pow(phase.finalAlpha / phase.startAlpha, 1 / ticks))
     .force(
       'link',
       forceLink<Body, { source: number; target: number }>(
@@ -247,7 +288,8 @@ function* arrangeLarge(
   links: readonly (readonly [number, number])[],
   radii: readonly number[],
   distances: Float64Array,
-  { linkDistance, chargeStrength }: ResolvedForceLayoutOptions
+  { linkDistance, chargeStrength }: ResolvedForceLayoutOptions,
+  previous: readonly (Point | undefined)[] | undefined
 ): Generator<void, Point[]> {
   const count = nodes.length
   const placed = isUsefulStart(nodes)
@@ -257,6 +299,7 @@ function* arrangeLarge(
         count,
         links,
         START_STRETCH * (averageOf(distances) || linkDistance),
+        previous,
         (part, neighbors, x, y) =>
           arrangeByMerging(
             part,
@@ -288,7 +331,11 @@ function* arrangeLarge(
     )
   })
   yield
-  const phase = placed ? REARRANGING_LARGE : REFINING_LARGE
+  const phase = placed
+    ? REARRANGING_LARGE
+    : previous
+      ? SETTLING_LARGE
+      : REFINING_LARGE
   yield* applyFlatForces(
     {
       x,

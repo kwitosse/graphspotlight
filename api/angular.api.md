@@ -19,6 +19,7 @@ class GraphComponent {
         dispose?(): void;
     }) | null | undefined>;
     readonly fitToViewOnLayout: import("@angular/core").InputSignal<GraphEngineFitOptions | boolean | undefined>;
+    readonly followNewNodes: import("@angular/core").InputSignal<GraphFollowNewNodesOptions | boolean>;
     readonly theme: import("@angular/core").InputSignal<RenderThemeInput | undefined>;
     readonly interactionStyles: import("@angular/core").InputSignal<InteractionStyleInput | undefined>;
     readonly interactionStyleMode: import("@angular/core").InputSignal<InteractionStyleMode | undefined>;
@@ -88,6 +89,11 @@ class GraphComponent {
         };
         "fitToViewOnLayout": {
             "alias": "fitToViewOnLayout";
+            "required": false;
+            "isSignal": true;
+        };
+        "followNewNodes": {
+            "alias": "followNewNodes";
             "required": false;
             "isSignal": true;
         };

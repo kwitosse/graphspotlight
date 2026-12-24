@@ -76,6 +76,14 @@ it is first shown, unless a node is already visible. Set `fitToViewOnLayout` to 
 the first view, or to `false` to leave the camera alone. A `viewport` or
 `defaultViewport` wins.
 
+`fitToView({ nodeIds })` shows only some nodes. With `followNewNodes`, the camera
+[follows live data](../guides/common-tasks.md#follow-live-data-with-the-camera)
+until a person moves it. `onViewportChange` gets a second argument that tells who
+moved the camera: `'user'`, `'app'` or `'layout'`. The buttons of `GraphControls`
+count as `'user'`, the methods of the `ref` as `'app'`. `'layout'` means that a
+tree was arranged again around the pressed node. Fits after a layout and
+following do not call it.
+
 ## Style, filter and open nodes
 
 Install `@graphspotlight/engine` and `@graphspotlight/core` for the types:
@@ -199,8 +207,10 @@ const groups = [
 
 - `parentId` puts a group inside another one. A node can belong directly to one
   group only.
-- The first automatic arrangement keeps the members of a group together. A
-  `layout` that you pass decides about the places itself, so boxes can overlap.
+- The automatic arrangement keeps the members of a group together. Cards and
+  the boxes of open groups do not overlap. The same is true with
+  `layout={createHierarchicalLayout()}`. Other layouts do not know about groups,
+  so their boxes [can overlap](nested-groups.md#layouts-and-open-groups).
 - To keep the closed groups in your state, use `collapsedGroupIds` with
   `onCollapsedGroupsChange`.
 - `groupBackground` sets the room around the members and the colors. `false`
@@ -266,6 +276,8 @@ layout with unchanged options, so you can create it inline.
 - When the layout options change, the new layout runs. With
   `graphUpdatePolicy="relayout"`, the default, it starts from the positions in
   `graph`. With `"preserve"` it starts from the current ones.
+- Without a `layout`, new data keeps the picture recognizable: nodes stay close
+  to where they were.
 - Memoize layouts that take functions, such as `accessors` or `metric`, and your
   own layouts. GraphSpotlight cannot compare functions, so a new layout object
   runs again. A custom layout can set `configurationKey` to opt in.

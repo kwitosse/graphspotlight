@@ -78,6 +78,11 @@ it is first shown, unless a node is already visible. Set `fitToViewOnLayout` to 
 the first view, or to `false` to leave the camera alone. A `viewport` or
 `defaultViewport` wins.
 
+With `follow-new-nodes`, the camera
+[follows live data](../guides/common-tasks.md#follow-live-data-with-the-camera)
+until a person moves it. `fitToView({ nodeIds })` on the handle shows only some
+nodes.
+
 ## Load data and add to it
 
 Start with an empty graph, replace it when the data arrives and add to it later:
@@ -188,7 +193,8 @@ is the default. See
 - **Prop updates:** a new `graph` reference is loaded into the same engine and
   re-laid out (`graphUpdatePolicy: 'preserve'` arranges and fits only the
   first data, then keeps positions and viewport and places new nodes next to
-  their neighbors). All other props except `rendererFactory` update in place, so
+  their neighbors). Without a `layout`, the new arrangement stays close to the
+  old one. All other props except `rendererFactory` update in place, so
   zoom, selection and moved nodes stay. A built-in layout runs again only when
   its options change. See
   [change the layout or theme](react.md#change-the-layout-or-theme).
@@ -202,7 +208,8 @@ is the default. See
 ## Props, events and handle
 
 Props mirror the React `GraphProps` without the callback props: `graph`,
-`graphUpdatePolicy`, `layout`, `layoutOptions`, `fitToViewOnLayout`, `theme`,
+`graphUpdatePolicy`, `layout`, `layoutOptions`, `fitToViewOnLayout`,
+`followNewNodes`, `theme`,
 `interactionStyles`, `interactionStyleMode`, `styleRules`, `edgeAnchors`,
 `viewFilters`, `groups`, `collapsedGroupIds`, `defaultCollapsedGroupIds`,
 `groupBackground`, `collapsible`, `collapsedNodeIds`, `defaultCollapsedNodeIds`,
@@ -217,7 +224,8 @@ Callbacks become Vue events: `ready`, `graph-event`, `viewport-change`,
 `region-change`, `hover-change`, `node-click`, `node-double-click`, `edge-click`, `canvas-click`,
 `node-drag-start`, `node-drag`, `node-drag-end`, `drag-group-reject`,
 `long-press`, `context-menu` and `error`. Long-press detection only runs while a `long-press`
-listener is attached. Without an `error` listener, synchronous failures throw
+listener is attached. The second argument of `viewport-change` tells who moved the
+camera: `'user'`, `'app'` or `'layout'`. Without an `error` listener, synchronous failures throw
 into Vue's error handling.
 
 `node-click` carries `groupId` when the node stands for a closed group.

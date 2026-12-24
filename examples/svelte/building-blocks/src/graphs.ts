@@ -172,6 +172,7 @@ export function liveOrders(
     onselectionChange,
     viewport,
     defaultViewport: { zoom: 1 },
+    followNewNodes: true,
     highlight: {
       highlightedNodeIds: ['shop', 'orders'],
       highlightedEdgeIds: ['buy']

@@ -28,6 +28,10 @@ const Graph: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
         type: PropType<GraphEngineFitOptions | boolean>;
         default: undefined;
     };
+    followNewNodes: {
+        type: PropType<GraphFollowNewNodesOptions | boolean>;
+        default: boolean;
+    };
     theme: {
         type: PropType<RenderThemeInput>;
     };
@@ -120,7 +124,7 @@ const Graph: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
 }>, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {
     ready: (_api: GraphExpose<any, any>) => boolean;
     graphEvent: (_event: GraphEvent<any, any>) => boolean;
-    viewportChange: (_viewport: ViewportState) => boolean;
+    viewportChange: (_viewport: ViewportState, _source?: GraphViewportChangeSource) => boolean;
     'update:selection': (_selection: GraphSelectionState) => boolean;
     selectionChange: (_selection: GraphSelectionState, _proposal?: GraphRegionProposal) => boolean;
     regionChange: (_event: GraphRegionEvent) => boolean;
@@ -157,6 +161,10 @@ const Graph: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
     fitToViewOnLayout: {
         type: PropType<GraphEngineFitOptions | boolean>;
         default: undefined;
+    };
+    followNewNodes: {
+        type: PropType<GraphFollowNewNodesOptions | boolean>;
+        default: boolean;
     };
     theme: {
         type: PropType<RenderThemeInput>;
@@ -248,7 +256,7 @@ const Graph: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
 }>> & Readonly<{
     onReady?: ((_api: GraphExpose<any, any>) => any) | undefined;
     onGraphEvent?: ((_event: GraphEvent<any, any>) => any) | undefined;
-    onViewportChange?: ((_viewport: ViewportState) => any) | undefined;
+    onViewportChange?: ((_viewport: ViewportState, _source?: GraphViewportChangeSource | undefined) => any) | undefined;
     "onUpdate:selection"?: ((_selection: SelectionState) => any) | undefined;
     onSelectionChange?: ((_selection: SelectionState, _proposal?: GraphRegionProposal | undefined) => any) | undefined;
     onRegionChange?: ((_event: GraphRegionEvent) => any) | undefined;
@@ -267,9 +275,10 @@ const Graph: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
     onLongPress?: ((_event: GraphLongPressEvent<any, any>) => any) | undefined;
     onError?: ((_error: unknown) => any) | undefined;
 }>, {
-    graphUpdatePolicy: GraphUpdatePolicy;
     layout: CustomGraphLayout<any, any> | null;
+    graphUpdatePolicy: GraphUpdatePolicy;
     fitToViewOnLayout: GraphEngineFitOptions | boolean;
+    followNewNodes: GraphFollowNewNodesOptions | boolean;
     groupBackground: GraphGroupBackgroundOptions | boolean;
     collapsible: GraphTreeTraversal | boolean;
     collapseControls: boolean;

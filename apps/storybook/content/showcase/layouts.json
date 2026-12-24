@@ -16,6 +16,14 @@
     "search": "live data update preserve positions incremental graphUpdatePolicy stable layout place new node"
   },
   {
+    "id": "grow-flow--follow-the-arrows",
+    "file": "GrowFlow",
+    "task": "layout",
+    "title": "Add nodes along the arrows",
+    "description": "In a picture that reads from left to right, new callers land on the left and new dependencies on the right.",
+    "search": "live data update preserve positions direction layered hierarchical flow left right caller dependency graphUpdatePolicy new node labels"
+  },
+  {
     "id": "fixed-nodes--arrange-around-fixed",
     "file": "DeliveryAreas",
     "task": "layout",

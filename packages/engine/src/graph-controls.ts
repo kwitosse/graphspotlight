@@ -1,3 +1,4 @@
+import { FIT_MAX_ZOOM } from './engine-camera.js'
 import type { GraphEngineFitOptions } from './engine-options.js'
 import type { GraphEngine } from './graph-engine.js'
 import type { ViewportState } from '@graphspotlight/renderer'
@@ -44,7 +45,7 @@ function defaultFit<N, E>(engine: GraphEngine<N, E>): GraphEngineFitOptions {
   return {
     padding: Math.min(hasBoxes ? 80 : 24, Math.min(width, height) / 4),
     extent: 'rendered',
-    maxZoom: 1.25
+    maxZoom: FIT_MAX_ZOOM
   }
 }
 

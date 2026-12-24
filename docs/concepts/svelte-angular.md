@@ -107,10 +107,11 @@ The payloads are the same as in [React](react.md).
 
 ## Live data
 
-By default, a new `graph` is arranged and framed again. For data that changes
+By default, a new `graph` is arranged and framed again. Without your own layout,
+nodes stay close to where they were. For data that changes
 while people look at it, set `graphUpdatePolicy` to `'preserve'`. Known nodes, the
 selection and the camera stay as they are, and new nodes appear next to their
-neighbors:
+neighbors, [in the direction of the edges](../guides/common-tasks.md#load-more-data-without-moving-the-graph):
 
 ```svelte
 <Graph {graph} graphUpdatePolicy="preserve" />
@@ -184,6 +185,14 @@ In Angular, import `GraphControlsComponent`, `GraphMinimapComponent` and
 - `fitToViewOnLayout` changes how the graph is framed after a layout. With
   `{ extent: 'rendered', padding: 24 }`, labels and whole nodes fit into the view.
   It also applies to a graph with its own positions. `false` leaves the camera alone.
+- `followNewNodes` moves the camera along with
+  [live data](../guides/common-tasks.md#follow-live-data-with-the-camera) until a
+  person moves it. Combine it with `graphUpdatePolicy` set to `preserve`,
+  because the default frames the whole graph after each update.
+- `engine.fitToView({ nodeIds })` shows only some nodes.
+- `onviewportChange` in Svelte gets a second argument that tells who moved the
+  camera: `'user'`, `'app'` or `'layout'`. Angular outputs have one value only, so
+  `viewportChange` does not tell.
 - `GraphTimeline` in Svelte and `graphspotlight-timeline`
   (`GraphTimelineComponent`) in Angular add a slider with a play button along
   the bottom and show the graph as it was at one moment. Say when items exist

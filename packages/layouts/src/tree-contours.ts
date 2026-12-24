@@ -1,3 +1,10 @@
+/** Rejects tree sizes that later coordinates could not represent. */
+export function span(value: number): number {
+  if (!Number.isFinite(value) || value < 0 || value > 2_000_000_000)
+    throw new RangeError('Tree interval exceeds finite representable geometry.')
+  return value
+}
+
 interface RankExtent {
   left: number
   right: number

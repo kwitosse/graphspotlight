@@ -1,6 +1,6 @@
 ---
 title: Radial, Tree and DAG Graph Layouts
-description: Arrange a graph as rings, trees, forests or staged DAG workflows in TypeScript. Covers layer constraints and compact subtrees.
+description: Arrange a graph as rings, trees, packed circles or staged DAG workflows in TypeScript. Covers layer constraints and compact subtrees.
 ---
 
 # Radial, forest and DAG layouts
@@ -113,6 +113,33 @@ does not optimize crossings/labels, and is not a general all-pairs solver.
 `getDiagnostics()` reports centers, radii, distances/metric values, point geometry,
 roots and unreachable nodes.
 
+### One wedge for each subtree
+
+By default, the nodes of a ring are spread evenly, without regard to their
+parents. The edges of a tree can then cross. Set `placement: 'subtree'` to keep
+everything below a node together in one wedge of the circle:
+
+```ts
+const layout = createRadialLayout({
+  rootId: 'Management',
+  placement: 'subtree'
+})
+```
+
+A wedge is as wide as its nodes need, including their measured sizes. In a tree,
+no two edges cross, and no edge runs behind a card when all cards are measured.
+In a graph with cycles, the wedges follow the shortest paths from the root, and
+the other edges can still cross. Unreachable nodes keep their own even ring.
+
+The rings can get larger than with the default `'even'`, because a wedge also
+needs room on the inner rings. The first child of the root is at `startAngle`.
+Without `rootId`, a component starts at its first key. For a directed tree,
+`traversal: 'outgoing'` starts at the node without a parent.
+
+<a href="../../storybook/?path=/story/org-chart--arrange-a-company" target="_self">Compare both on an organization chart</a>.
+
+### Pins and limits
+
 `fixedNodeKeys`/`controlledNodeKeys` preserve active finite positions exactly;
 missing persistent keys are ignored. A pinned weak component may only translate
 as a whole. Translation comparison allows a tight, scaled floating-point
@@ -136,8 +163,8 @@ subtree intervals and rank maxima. It shares the optional geometry, exact pins,
 budgets and positions-only contract above. `direction` is TB, BT, LR or RL;
 `levelGap` defaults to 64. Siblings use `nodeGap`, and weak components use
 `componentGap`. All traversal, width and placement passes are iterative, including
-deep chains. It does not produce orthogonal routes, avoid edge crossings or
-move label centers.
+deep chains. It does not move label centers. Only [stacked leaves](#stacked-leaves)
+come with edge routes.
 
 ```ts
 const layout = createTreeLayout({
@@ -231,3 +258,142 @@ On this fixture, compact Tree reduces the bounding area by 19.7%. The tree
 regression also checks that the straight edges clear every unrelated padded card
 in both Tree modes. Reversing the input arrays in ELK changes sibling order on
 this fixture. Compact Tree keeps the canonical order under that permutation.
+
+### Stacked leaves
+
+A tree with many people per team becomes a long strip, because all siblings
+stand in one row. `leafPlacement: 'stacked'` places the childless nodes of a
+parent below each other, as in an organization chart:
+
+```ts
+const layout = createTreeLayout({ leafPlacement: 'stacked' })
+
+await engine.startLayout(layout, {
+  measureNodes: { padding: 8 },
+  fitToView: { padding: 22 }
+}).finished
+```
+
+A chart with 63 cards of 150 × 56 units shrinks from 8,508 × 462 to 2,770 ×
+1,230 units.
+
+- A stack longer than `maxLeavesPerColumn` (default 10) continues in the next
+  column. All columns of a stack have about the same length.
+- A single childless node stays in the row below its parent.
+- The stack takes the place of its first node among the siblings.
+- With direction LR or RL, a stack runs from left to right or right to left.
+- The option works in strict and spanning trees, but not together with
+  `subtreePacking: 'compact'`.
+
+Measure cards with `measureNodes`. Without it, nodes count as points.
+
+The engine draws the edges of the tree with right angles. They run along the side
+of a stack, so no edge passes behind a card. An edge that already is a straight
+line along the tree gets no route. Reference edges of a spanning tree stay
+straight and can cross cards. After you move a node, its own edges become
+straight until the layout runs again. Set `output: { edgeRoutes: 'ignore' }` to
+draw all edges straight. When you call `layout.run()` yourself, ask for the
+routes with `output: { edgeRoutes: 'if-supported' }`.
+
+<a href="../../storybook/?path=/story/org-chart--arrange-a-company" target="_self">Try it with an organization chart</a>.
+
+## Open groups
+
+The layouts on this page do not read [open groups](nested-groups.md). They place
+every node as if there were no groups, so the boxes of open groups can overlap.
+Use `createHierarchicalLayout`, which
+[makes room for the boxes](nested-groups.md#layouts-and-open-groups).
+
+## Circles inside circles
+
+`createCirclePackLayout` places each node inside the circle of its parent, such
+as files inside folders. Siblings do not overlap, and every parent is just large
+enough for its children.
+
+A layout can move nodes but not resize them. The parents get their radius from
+`getDiagnostics().circles`, which you put into a style rule:
+
+```ts
+const layout = createCirclePackLayout<Entry>({
+  parentId: ({ data }) => data!.folder,
+  radius: ({ data }) => Math.sqrt(data!.lines) * 2
+})
+const result = layout.run(engine.snapshot())
+const radius = new Map(
+  layout.getDiagnostics()!.circles.map((circle) => [circle.id, circle.radius])
+)
+engine.setStyleRules({
+  nodes: [
+    {
+      id: 'circle',
+      appearance: ({ id }) => ({ node: { radius: radius.get(id)! } })
+    }
+  ]
+})
+engine.applyLayoutResult(result)
+```
+
+<a href="../../storybook/?path=/story/circle-pack--arrange-by-folder" target="_self">Try it with files and folders</a>.
+
+Nodes are painted in the order of your graph. List parents before their children,
+or they cover them. Edges run below all nodes, so give parents a translucent fill
+if edges should shine through.
+
+### Without an engine
+
+`packCircles` does the same for plain data. It returns `id`, `x`, `y`, `radius`
+and `depth`, outer circles first. This suits React, where you pass the positions
+with the graph:
+
+```tsx
+const circles = packCircles([
+  { id: 'src' },
+  { id: 'main.ts', parentId: 'src', radius: 20 },
+  { id: 'app.ts', parentId: 'src', radius: 32 }
+])
+const graph = {
+  nodes: circles.map(({ id, x, y, radius }) => ({
+    id,
+    position: { x, y },
+    attributes: { [GRAPHORA_STYLE_ATTRIBUTE]: { radius } }
+  })),
+  edges: []
+}
+
+return <Graph graph={graph} layout={null} />
+```
+
+The [repository map](../guides/repo-map.md) uses it to draw folders in a layer
+behind the graph.
+
+### Parents
+
+With `parentId`, return the parent's ID, or null for an outermost circle. A
+missing parent or a cycle is an error. Edges keep their own meaning.
+
+Without `parentId`, edges go from parent to child. `mode`, `traversal` and
+`rootIds` then work as in the [tree layout](#tree-and-forest-layouts).
+`getDiagnostics().referenceEdgeKeys` lists the edges that did not decide a parent.
+
+Several outermost circles are packed next to each other, like siblings.
+
+### Sizes
+
+Only nodes without children need a size. It comes from the first of these:
+
+1. `radius`, a number or a function. Return the square root of a value so that
+   areas show it.
+2. The measured size, for example from `measureNodes` in the layout options. A
+   body as wide as high counts as a circle. Any other body gets the circle around
+   its corners.
+3. Nothing. The node counts as a point and is listed in `pointNodeKeys`.
+
+| Option     | Default | Meaning                                        |
+| ---------- | ------- | ---------------------------------------------- |
+| `nodeGap`  | 4       | Space between circles next to each other       |
+| `padding`  | 8       | Space between a circle and the circles inside  |
+| `origin`   | 0, 0    | Center of the whole packing                    |
+| `maxNodes` | 10,000  | Largest graph the layout accepts, up to 20,000 |
+
+The result depends only on IDs, parents, sizes and options, not on the order of
+the input. The layout has no pins: a new size can move every circle.

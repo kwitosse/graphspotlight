@@ -244,35 +244,34 @@ export function applyMeasuredNoOverlap<NodeData = unknown, EdgeData = unknown>(
 export function resolveMeasuredNodes<NodeData, EdgeData>(
   snapshot: LayoutInput<NodeData, EdgeData>,
   candidate: LayoutResult,
-  geometry: LayoutGeometrySnapshot
+  geometry: LayoutGeometrySnapshot,
+  subject = 'Measured no-overlap'
 ): MutableMeasuredNode[] {
-  validateCandidateBounds(candidate.bounds)
+  validateCandidateBounds(candidate.bounds, `${subject} candidate bounds`)
   if (
     candidate.edgeRoutes !== undefined ||
     candidate.labelPlacements !== undefined
   ) {
     throw new Error(
-      'Measured no-overlap candidates must not contain route or label artifact updates.'
+      `${subject} candidates must not contain route or label artifact updates.`
     )
   }
   if (geometry.provenance.graphVersion !== snapshot.version) {
     throw new Error(
-      'Measured no-overlap geometry graph version does not match the layout input.'
+      `${subject} geometry graph version does not match the layout input.`
     )
   }
   if (
     !viewIdentityEquals(geometry.provenance.view, readSnapshotView(snapshot))
   ) {
-    throw new Error(
-      'Measured no-overlap geometry view does not match the layout input.'
-    )
+    throw new Error(`${subject} geometry view does not match the layout input.`)
   }
   if (
     candidate.provenance !== undefined &&
     !provenanceEquals(candidate.provenance, geometry.provenance)
   ) {
     throw new Error(
-      'Measured no-overlap candidate provenance does not match its geometry.'
+      `${subject} candidate provenance does not match its geometry.`
     )
   }
 
@@ -282,7 +281,7 @@ export function resolveMeasuredNodes<NodeData, EdgeData>(
     const node = snapshotByKey.get(measured.key)
     if (node === undefined || node.id !== measured.id) {
       throw new Error(
-        `Measured no-overlap geometry references unknown node ${JSON.stringify(measured.id)}.`
+        `${subject} geometry references unknown node ${JSON.stringify(measured.id)}.`
       )
     }
     geometryByKey.set(measured.key, measured)
@@ -290,24 +289,21 @@ export function resolveMeasuredNodes<NodeData, EdgeData>(
 
   if (candidate.positions.length !== snapshot.nodes.length) {
     throw new Error(
-      'Measured no-overlap requires one candidate position for every active node.'
+      `${subject} requires one candidate position for every active node.`
     )
   }
   const candidatesByKey = new Map<string, LayoutNodePosition>()
   for (const item of candidate.positions) {
-    validatePoint(
-      item.position,
-      `Measured no-overlap node ${JSON.stringify(item.id)}`
-    )
+    validatePoint(item.position, `${subject} node ${JSON.stringify(item.id)}`)
     const node = snapshotByKey.get(item.key)
     if (node === undefined || node.id !== item.id) {
       throw new Error(
-        `Measured no-overlap candidate references unknown node ${JSON.stringify(item.id)}.`
+        `${subject} candidate references unknown node ${JSON.stringify(item.id)}.`
       )
     }
     if (candidatesByKey.has(item.key)) {
       throw new Error(
-        `Measured no-overlap candidate contains duplicate node key ${JSON.stringify(item.key)}.`
+        `${subject} candidate contains duplicate node key ${JSON.stringify(item.key)}.`
       )
     }
     candidatesByKey.set(item.key, item)
@@ -318,7 +314,7 @@ export function resolveMeasuredNodes<NodeData, EdgeData>(
   for (const node of snapshot.nodes) {
     if (!candidatesByKey.has(node.key)) {
       throw new Error(
-        `Measured no-overlap candidate is missing node ${JSON.stringify(node.id)}.`
+        `${subject} candidate is missing node ${JSON.stringify(node.id)}.`
       )
     }
   }
@@ -612,7 +608,7 @@ function viewIdentityEquals(
 
 function validateCandidateBounds(
   bounds: GraphBounds | null,
-  label = 'Measured no-overlap candidate bounds'
+  label: string
 ): void {
   if (bounds === null) return
   if (typeof bounds !== 'object') {

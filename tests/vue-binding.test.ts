@@ -174,6 +174,32 @@ describe('Graph Vue binding', () => {
     expect(positions()[3]).not.toBeNull()
   })
 
+  it('leaves room beside nodes that were measured in the page', async () => {
+    const nodes = ['a', 'b', 'c'].map((id, i) => ({
+      id,
+      position: { x: i * 260, y: 0 }
+    }))
+    const mounted = mountGraph({
+      graph: { nodes },
+      graphUpdatePolicy: 'preserve'
+    })
+    await flush()
+    const engine = mounted.api().getEngine()!
+    engine.updateNodeMeasurements(
+      nodes.map(({ id }) => ({ id, width: 200, height: 90 }))
+    )
+    mounted.props.value = {
+      ...mounted.props.value,
+      graph: {
+        nodes: [...nodes, { id: 'd' }],
+        edges: [{ source: 'b', target: 'd' }]
+      }
+    }
+    await flush()
+    const { x, y } = engine.store.getNode('d')!.position!
+    expect(Math.abs(x - 260) >= 200 || Math.abs(y) >= 90).toBe(true)
+  })
+
   it('loads a new graph prop into the same engine and reruns the layout', async () => {
     const run = vi.fn(async () => ({ positions: [], bounds: null }))
     const layout: GraphLayout<TestNodeData> = { name: 'spy', run }
@@ -540,7 +566,8 @@ describe('Graph Vue binding', () => {
     await flush()
     expect(publish.mock.calls).toEqual([[{ zoom: 1.5 }]])
     expect(viewportChange).toHaveBeenLastCalledWith(
-      expect.objectContaining({ zoom: 1.5 })
+      expect.objectContaining({ zoom: 1.5 }),
+      'app'
     )
   })
 

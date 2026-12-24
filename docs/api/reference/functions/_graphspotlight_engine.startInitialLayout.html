@@ -28,6 +28,8 @@ framework bindings use this when the application supplies no layout.</p>
 <p>With <code>rearrange</code>, it also starts when some nodes are already placed, for
 example after a filter revealed more of them. Placed nodes are its starting
 point and can move.</p>
+<p>After <code>engine.loadGraph()</code> replaced a graph that this layout had arranged, the
+nodes stay close to where they were, so that people recognize the picture.</p>
 <p>It starts again when the graph, its filters or measured node sizes change
 before it has finished.</p>
 </div>

@@ -241,6 +241,12 @@ export {
   type GraphInitialLayoutHandle
 } from './initial-layout.js'
 export {
+  createNewNodeFollower,
+  type GraphFollowNewNodesOptions,
+  type GraphNewNodeFollower,
+  type GraphViewportChangeSource
+} from './follow-new-nodes.js'
+export {
   updateGraphPresentation,
   type GraphPresentation,
   type GraphPresentationUpdate

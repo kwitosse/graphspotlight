@@ -171,6 +171,8 @@ export class EngineState<NodeData, EdgeData> {
   /** The fit of the last layout, while the host has no size yet. */
   fitWhenSized: GraphEngineFitOptions | null = null
   readonly fitViewportTargets = new WeakSet<object>()
+  /** The camera of the last fit that showed the whole graph. */
+  wholeGraphViewport: ViewportState | null = null
 
   interaction!: InteractionRenderState
 
@@ -205,6 +207,10 @@ export class EngineState<NodeData, EdgeData> {
   layoutRequestIntent = 0
 
   layoutArtifacts: GraphLayoutArtifacts = EMPTY_LAYOUT_ARTIFACTS
+  /** Current routes outlive changes that leave both of their nodes in place. */
+  keepsUnmovedRoutes = false
+  /** The view that such routes were last compared with. */
+  routesCheckedFor: object | null = null
 
   layoutGeometry: LayoutGeometrySnapshot | null = null
 

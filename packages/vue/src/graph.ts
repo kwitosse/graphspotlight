@@ -17,6 +17,7 @@ import type { GraphEvent, GraphId, Point, RawGraph } from '@graphspotlight/core'
 import {
   createGraphEngine,
   createGraphStructure,
+  createNewNodeFollower,
   finishLayout,
   frameInitialGraph,
   getGraphLayers,
@@ -30,13 +31,16 @@ import {
   type GraphEngineLayoutOptions,
   type GraphEngineLayoutRun,
   type GraphEngineViewportAnimationOptions,
+  type GraphFollowNewNodesOptions,
   type GraphGroupBackgroundOptions,
+  type GraphNewNodeFollower,
   type GraphPositionMemory,
   type GraphPresentation,
   type GraphStyleRules,
   type GraphTreeTraversal,
   type GraphViewFilter,
   type GraphViewGroup,
+  type GraphViewportChangeSource,
   type ViewNodeProvenance
 } from '@graphspotlight/engine'
 import {
@@ -226,6 +230,7 @@ type AnyPick = PickResult<unknown, unknown>
 interface Runtime {
   active: boolean
   readonly engine: AnyEngine
+  readonly follower: GraphNewNodeFollower
   readonly renderer: AnyRenderer
   selection: SelectionState
   hover: HoverState
@@ -330,6 +335,16 @@ const graphProps = {
   fitToViewOnLayout: {
     type: [Boolean, Object] as PropType<boolean | GraphEngineFitOptions>,
     default: undefined
+  },
+  /**
+   * Moves the camera when a data update adds nodes that are not in view, as
+   * little as needed and never closer. It pauses when a person pans or zooms,
+   * and continues after a `fitToView()`. Off by default. A `viewport` or a
+   * layout that fits the graph wins.
+   */
+  followNewNodes: {
+    type: [Boolean, Object] as PropType<boolean | GraphFollowNewNodesOptions>,
+    default: false
   },
   theme: { type: Object as PropType<RenderThemeInput> },
   /**
@@ -440,7 +455,11 @@ const graphProps = {
 const graphEmits = {
   ready: (_api: GraphExpose<any, any>) => true,
   graphEvent: (_event: GraphEvent<any, any>) => true,
-  viewportChange: (_viewport: ViewportState) => true,
+  /** `source` tells who moved the camera. */
+  viewportChange: (
+    _viewport: ViewportState,
+    _source?: GraphViewportChangeSource
+  ) => true,
   'update:selection': (_selection: GraphSelectionState) => true,
   selectionChange: (
     _selection: GraphSelectionState,
@@ -519,6 +538,10 @@ export const Graph = /* @__PURE__ */ defineComponent({
         ? props.layoutOptions
         : { ...props.layoutOptions, fitToView: props.fitToViewOnLayout }
 
+    /** A camera that the app controls cannot follow anything. */
+    const followNewNodes = () =>
+      props.viewport === undefined && props.followNewNodes
+
     // Changes when someone opens or closes a group or branch without v-model.
     const ownCollapse = shallowRef(0)
     const structure = createGraphStructure<unknown, unknown>({
@@ -569,7 +592,7 @@ export const Graph = /* @__PURE__ */ defineComponent({
       await runPropsLayout(current, false, collapse.hasAnchor)
       if (!current.active) return
       const viewport = collapse.restoreAnchor()
-      if (viewport !== null) emit('viewportChange', viewport)
+      if (viewport !== null) emit('viewportChange', viewport, 'layout')
     }
 
     async function runPropsLayout(
@@ -787,7 +810,7 @@ export const Graph = /* @__PURE__ */ defineComponent({
           },
           onViewportChange(viewport) {
             effects.hideTooltip()
-            emit('viewportChange', viewport)
+            reportUserMove(current, viewport)
           },
           onPanLifecycle: (event) => effects.pan(event.phase === 'started'),
           onHoverChange(pick) {
@@ -964,6 +987,11 @@ export const Graph = /* @__PURE__ */ defineComponent({
       return input
     }
 
+    function reportUserMove(current: Runtime, viewport: ViewportState): void {
+      current.follower.pause()
+      emit('viewportChange', viewport, 'user')
+    }
+
     function attachItemList(current: Runtime): void {
       if (host.value === null || props.itemList === false) return
       current.itemList = attachGraphItemList(
@@ -973,7 +1001,7 @@ export const Graph = /* @__PURE__ */ defineComponent({
           policy: () => resolveInteractionOptions(props.interactive),
           onSelectionChange: (selection) =>
             proposeSelection(current, selection),
-          onViewportChange: (viewport) => emit('viewportChange', viewport)
+          onViewportChange: (viewport) => reportUserMove(current, viewport)
         },
         props.itemList
       )
@@ -1078,12 +1106,14 @@ export const Graph = /* @__PURE__ */ defineComponent({
           hoverEffects: null,
           layout: currentLayout(),
           layoutRun: null,
+          follower: createNewNodeFollower(created),
           cleanups: []
         }
         current = next
         runtime = next
         lastGraph = props.graph
         handledGraph = props.graph
+        next.cleanups.push(() => next.follower.dispose())
         next.cleanups.push(created.onAny((event) => emit('graphEvent', event)))
         next.cleanups.push(
           created.onLifecycle('engine:destroyed', () => retire(next, true))
@@ -1093,7 +1123,7 @@ export const Graph = /* @__PURE__ */ defineComponent({
           initialGraph: props.graph,
           isCurrent: (graph) => next.active && props.graph === graph,
           preparePreservedGraph(graph, live) {
-            positionMemory.capture(live)
+            positionMemory.capture(live, created.getNodeMeasurements())
             return awaitsFirstLayout(positionMemory, graph, currentLayout())
               ? graph
               : positionMemory.prepare(graph)
@@ -1114,7 +1144,7 @@ export const Graph = /* @__PURE__ */ defineComponent({
         const layers = getGraphLayers<unknown, unknown>(renderer)
         graphHosts.set(created, {
           layers,
-          onViewportChange: (viewport) => emit('viewportChange', viewport),
+          onViewportChange: (viewport) => reportUserMove(next, viewport),
           onError: warnOrEmit
         })
         next.cleanups.push(structure.mount(created, layers))
@@ -1126,6 +1156,7 @@ export const Graph = /* @__PURE__ */ defineComponent({
         )
           next.framing = frameInitialGraph(created, layoutOptions())
         attachItemList(next)
+        next.follower.update(followNewNodes())
         engine.value = created
         emit('ready', exposed)
         if (!next.active) return
@@ -1148,14 +1179,14 @@ export const Graph = /* @__PURE__ */ defineComponent({
       setViewport(viewport) {
         if (runtime === null) return null
         const next = runtime.engine.setViewport(viewport)
-        emit('viewportChange', next)
+        emit('viewportChange', next, 'app')
         return next
       },
       fitToView(options) {
         if (runtime === null) return null
         const current = runtime.engine
         const next =
-          options?.extent === 'rendered'
+          options?.extent === 'rendered' || options?.nodeIds
             ? current.fitToView(options)
             : current.setViewport(
                 fitBounds(
@@ -1166,7 +1197,8 @@ export const Graph = /* @__PURE__ */ defineComponent({
                   options
                 )
               )
-        emit('viewportChange', next)
+        if (!options?.nodeIds) runtime.follower.resume()
+        emit('viewportChange', next, 'app')
         return next
       },
       centerOnNode(nodeId, options = {}) {
@@ -1180,13 +1212,13 @@ export const Graph = /* @__PURE__ */ defineComponent({
           options
         const target = { center: node.position, zoom }
         if (!animation.durationMs)
-          emit('viewportChange', current.engine.setViewport(target))
+          emit('viewportChange', current.engine.setViewport(target), 'app')
         else
           void current.engine
             .animateViewport(target, animation)
             .finished.then(({ status }) => {
               if (status === 'completed' && current.active)
-                emit('viewportChange', current.engine.getViewport())
+                emit('viewportChange', current.engine.getViewport(), 'app')
             })
         return true
       },
@@ -1361,6 +1393,8 @@ export const Graph = /* @__PURE__ */ defineComponent({
       }
     )
 
+    watch(followNewNodes, (options) => runtime?.follower.update(options))
+
     // These copies also notice when the app changes a reactive object in place.
     watch(
       () =>
@@ -1374,7 +1408,7 @@ export const Graph = /* @__PURE__ */ defineComponent({
         try {
           if (matchesViewportPatch(current.engine.getViewport(), viewport))
             return
-          emit('viewportChange', current.engine.setViewport(viewport))
+          emit('viewportChange', current.engine.setViewport(viewport), 'app')
         } catch (error) {
           report(error, current)
         }

@@ -29,6 +29,7 @@ import {
   replaceRecords,
   type RecordChanges
 } from '@graphspotlight/renderer'
+import { currentLayoutArtifacts } from './engine-layout-artifacts.js'
 import { getEvaluatedStyles } from './engine-rendering.js'
 import { isSourceOnlyView, type GraphViewSnapshot } from './view.js'
 import type { GraphLayoutArtifacts } from './layout-artifacts.js'
@@ -157,7 +158,10 @@ export function createRenderSnapshot<NodeData, EdgeData>(
     runtime.previewPositions === null &&
       runtime.animationPositions === null &&
       runtime.simulationPositions === null
-      ? runtime.layoutArtifacts.edgeRoutes?.map((route) => [route.key, route])
+      ? currentLayoutArtifacts(runtime).edgeRoutes?.map((route) => [
+          route.key,
+          route
+        ])
       : []
   )
   const placements = new Map(
