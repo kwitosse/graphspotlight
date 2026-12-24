@@ -11,9 +11,9 @@ export interface Settings {
   spacing?: number
   shape?: Shape
   color?: string
-  /** A field name, or an empty string for one color. */
+  /** A field name, GROUPS, or an empty string for one color. */
   colorBy?: string
-  /** A field name, CONNECTIONS, or an empty string for one size. */
+  /** A field name, CONNECTIONS, ROUTES, or an empty string for one size. */
   sizeBy?: string
   curved?: boolean
   edgeLabels?: boolean
@@ -22,6 +22,18 @@ export interface Settings {
 export type Resolved = Required<Settings>
 
 export const CONNECTIONS = '#connections'
+/** Groups that emerge from the connections, and the routes through each node. */
+export const GROUPS = '#groups'
+export const ROUTES = '#routes'
+/** The fields that hold these results. */
+export const FOUND = {
+  [GROUPS]: 'Found group',
+  [ROUTES]: 'Shortest routes through it (%)'
+} as const
+export const fieldOf = (setting: string): string =>
+  setting === GROUPS || setting === ROUTES ? FOUND[setting] : setting
+export const isFound = ({ name }: Field) =>
+  Object.values<string>(FOUND).includes(name)
 export const SPACING = { min: 0.6, max: 2, step: 0.1 }
 export const COLORS = [
   '#3455ef',
@@ -105,14 +117,16 @@ export function resolveSettings(
     spacing: settings.spacing ?? 1,
     shape: settings.shape ?? 'circle',
     color: settings.color ?? COLORS[0]!,
-    colorBy: has(colorFields, settings.colorBy)
-      ? settings.colorBy!
-      : (colorFields.find(
-          ({ name, values }) =>
-            GROUP_NAMES.test(name) && values.length <= MAX_COLORS
-        )?.name ?? ''),
+    colorBy:
+      settings.colorBy === GROUPS || has(colorFields, settings.colorBy)
+        ? settings.colorBy!
+        : (colorFields.find(
+            ({ name, values }) =>
+              GROUP_NAMES.test(name) && values.length <= MAX_COLORS
+          )?.name ?? ''),
     sizeBy:
       settings.sizeBy === CONNECTIONS ||
+      settings.sizeBy === ROUTES ||
       has(fields.filter(canSize), settings.sizeBy)
         ? settings.sizeBy!
         : '',

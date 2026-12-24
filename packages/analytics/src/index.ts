@@ -341,6 +341,21 @@ export type {
 } from './critical-path.js'
 export { analyzeKCore } from './k-core.js'
 export type { KCoreNode, KCoreOptions, KCoreResult } from './k-core.js'
+export { optimizeModularity } from './modularity.js'
+export type { ModularityOptions, ModularityResult } from './modularity.js'
+export { estimateBetweenness } from './betweenness-estimate.js'
+export type {
+  BetweennessEstimateOptions,
+  BetweennessEstimateResult,
+  BetweennessScore
+} from './betweenness-estimate.js'
+export { createAnalysisStyles } from './analysis-styles.js'
+export type {
+  AnalysisGroup,
+  AnalysisLegendEntry,
+  AnalysisStyleOptions,
+  AnalysisStyles
+} from './analysis-styles.js'
 export { detectCommunities, pageRank } from './ranking.js'
 export type {
   AnalysisStatus,

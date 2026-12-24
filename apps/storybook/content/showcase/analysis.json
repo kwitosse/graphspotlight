@@ -16,6 +16,14 @@
     "search": "community detection clusters label propagation modules cuisines detectCommunities"
   },
   {
+    "id": "key-people--find-key-people",
+    "file": "KarateClub",
+    "task": "explore",
+    "title": "Find groups and the people who link them",
+    "description": "Color the circles of friends in a real club and size the go-betweens.",
+    "search": "community detection modularity louvain betweenness centrality broker influencer hub karate club optimizeModularity estimateBetweenness createAnalysisStyles"
+  },
+  {
     "id": "similarity-groups--group-by-similarity",
     "file": "FamilyTreeCut",
     "task": "explore",

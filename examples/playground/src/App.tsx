@@ -1,5 +1,6 @@
 import type { GraphRef } from '@graphspotlight/react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { withAnalysis } from './analysis'
 import { CodePanel } from './CodePanel'
 import { DataPanel } from './DataPanel'
 import { Details } from './Details'
@@ -64,7 +65,12 @@ export function App({
   // While a line is half typed, the last readable graph stays.
   const lastGood = useRef(parsed)
   if (!hasError(parsed)) lastGood.current = parsed
-  const shown = lastGood.current
+  const source = lastGood.current
+  const { colorBy, sizeBy } = draft.settings
+  const shown = useMemo(
+    () => withAnalysis(source, { colorBy, sizeBy }),
+    [source, colorBy, sizeBy]
+  )
 
   const fields = useMemo(() => listFields(shown.nodes), [shown])
   const settings = useMemo(
@@ -205,7 +211,8 @@ export function App({
         <GraphStage
           handle={stage}
           graph={graph}
-          edges={shown.edges}
+          source={source}
+          edges={source.edges}
           view={presentation}
           dark={dark}
           title={draft.title}
