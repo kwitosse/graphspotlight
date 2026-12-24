@@ -101,8 +101,9 @@ positions are its starting point. It has no options. Use `createForceLayout()`
 to tune distances.
 
 The work is split into short slices on the main thread, so the page keeps
-responding. A single step still takes longer in graphs with tens of thousands
-of nodes.
+responding. It needs no worker file. Above 2,000 nodes it merges neighbors into
+a smaller graph, arranges that, and undoes the merges step by step. At that
+size, existing positions only count when at least a tenth of the nodes have one.
 
 ## Frame what is drawn, not only node centers
 

@@ -364,6 +364,79 @@ describe('initial layout', () => {
     })
   })
 
+  describe('with thousands of nodes', () => {
+    const tree = (count: number) =>
+      Array.from(
+        { length: count - 1 },
+        (_, index) => [Math.floor(index / 3), index + 1] as const
+      )
+    const lengths = (
+      { positions }: LayoutResult,
+      links: readonly (readonly [number, number])[]
+    ) =>
+      links
+        .map(([a, b]) =>
+          distance(positions[a]!.position, positions[b]!.position)
+        )
+        .sort((a, b) => a - b)
+
+    it('keeps linked nodes close and equal graphs equal', async () => {
+      const links = tree(4000)
+      const result = await createInitialLayout().run(graphOf(4000, links))
+      expectAllPositionsFinite(result)
+      expect(lengths(result, links)[2000]).toBeLessThan(200)
+      expect(closest(result)).toBeGreaterThan(20)
+      expect(await createInitialLayout().run(graphOf(4000, links))).toEqual(
+        result
+      )
+    })
+
+    it('makes room for nodes with their own size', async () => {
+      const size = { width: 160, height: 60 }
+      const result = await createInitialLayout().run(
+        graphOf(2500, grid(50), () => ({
+          attributes: { [GRAPHORA_NODE_SIZE_ATTRIBUTE]: size }
+        }))
+      )
+      expect(closest(result)).toBeGreaterThan(60)
+    })
+
+    it('arranges graphs without links and with one busy node', async () => {
+      const star = Array.from({ length: 2999 }, (_, id) => [0, id + 1] as const)
+      for (const links of [[], star]) {
+        const result = await createInitialLayout().run(graphOf(3000, links))
+        expectAllPositionsFinite(result)
+        expect(closest(result)).toBeGreaterThan(20)
+      }
+    })
+
+    it('starts from existing positions and puts new nodes near them', async () => {
+      const links = tree(3000)
+      const first = await createInitialLayout().run(graphOf(3000, links))
+      const again = await createInitialLayout().run(
+        graphOf(3000, links, (id) =>
+          id % 5 === 0 ? {} : { position: first.positions[id]!.position }
+        )
+      )
+      const moved = again.positions
+        .map(({ position }, id) =>
+          distance(position, first.positions[id]!.position)
+        )
+        .sort((a, b) => a - b)
+      expect(moved[1500]).toBeLessThan(first.bounds!.width / 10)
+      expect(lengths(again, links)[1500]).toBeLessThan(200)
+    })
+
+    it('spreads out nodes that all have the same position', async () => {
+      const links = tree(3000)
+      const result = await createInitialLayout().run(
+        graphOf(3000, links, () => ({ position: { x: 7, y: 7 } }))
+      )
+      expect(closest(result)).toBeGreaterThan(20)
+      expect(lengths(result, links)[1500]).toBeLessThan(200)
+    })
+  })
+
   it('lets other work run in between and stops when it is cancelled', async () => {
     const controller = new AbortController()
     const run = createInitialLayout().run(graphOf(2500, grid(50)), {
