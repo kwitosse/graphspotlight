@@ -13,7 +13,7 @@ A build, an incident, a workflow, the run of a coding agent: many graphs come wi
 { "src": "/blog/demos/growing-graph/index.html", "title": "A growing graph, arranged again at every step or only once", "height": 600, "phoneHeight": 640 }
 ```
 
-Press **Play** and keep your eyes on node 3. In the upper graph it changes its place several times, although nothing about it has changed. Later steps need room, so the layout moves the earlier ones. In this small made-up run, 12 moves of known nodes happen before it ends. In the lower graph there are none.
+Press **Play** and keep your eyes on node 3. In the upper graph it moves twice, although nothing about it has changed. Later steps need room, so the layout moves the earlier ones. Over all 13 steps of this small made-up run, known nodes move 12 times. In the lower graph there are none.
 
 In a replay, these moves are unnecessary. You already know everything that will happen.
 
