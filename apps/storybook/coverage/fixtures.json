@@ -52,6 +52,7 @@
   "interactions-pan-zoom": "edit",
   "interactions-selection": "explore",
   "interactions-tooltip": "edit",
+  "graph-patterns": "explore",
   "k-core": "explore",
   "label-layout": "visuals",
   "label-placement": "visuals",
