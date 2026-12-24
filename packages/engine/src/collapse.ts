@@ -266,6 +266,20 @@ function collectVisibleEdgeGroups<NodeData, EdgeData>(
     const sourceGroupKey = nodeGroupKey.get(edge.sourceKey)
     const targetGroupKey = nodeGroupKey.get(edge.targetKey)
 
+    if (edge.sourceKey === edge.targetKey && sourceGroupKey === undefined) {
+      // A self-loop on a node outside every group stays as it is.
+      const key = graphIdKey(source)
+      edgeGroups.set(`loop:${edge.key}`, {
+        source,
+        sourceKey: key,
+        target,
+        targetKey: key,
+        directed: edge.directed,
+        edges: [edge]
+      })
+      continue
+    }
+
     if (graphIdKey(source) === graphIdKey(target)) {
       if (sourceGroupKey !== undefined && sourceGroupKey === targetGroupKey) {
         activeGroups.get(sourceGroupKey)?.hiddenEdges.push(edge)
