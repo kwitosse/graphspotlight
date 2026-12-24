@@ -160,7 +160,7 @@ See [all demos](https://graphspotlight.dev/gallery/), the
 
 ## Project status
 
-GraphSpotlight is in public alpha. All 23 packages are on npm as `0.1.0-alpha.3`. The
+GraphSpotlight is in public alpha. All 23 packages are on npm as `0.1.0-alpha.4`. The
 API can still change, so pin an exact version. [Project status](docs/project-status.md)
 lists what is experimental and which browsers are tested.
 
