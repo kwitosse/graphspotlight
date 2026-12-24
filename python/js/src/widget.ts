@@ -104,7 +104,7 @@ function render({ model, el }: { model: Model; el: HTMLElement }) {
   let cancelLayout = () => {}
 
   const renderer = new CanvasGraphRenderer<NodeData, EdgeData>({
-    labels: { minZoom: 0.25, edgeMinZoom: 0.6 }
+    labels: { minZoom: 0.1, edgeMinZoom: 0.6 }
   })
   const engine = createGraphEngine<NodeData, EdgeData>({
     graph: toRawGraph(graph, model.get('_positions'), options),
