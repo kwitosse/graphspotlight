@@ -1,6 +1,7 @@
 import type { GraphBounds, Point } from '@graphspotlight/core'
 import {
   createForceLayout,
+  createLayoutAbortError,
   type ForceLayoutBaseOptions,
   type GraphLayout,
   type LayoutCapabilities,
@@ -544,8 +545,15 @@ function nearest(gl: WebGL2RenderingContext): void {
 
 function throwIfAborted(context: LayoutRunContext | undefined): void {
   const signal = context?.signal
-  if (signal?.aborted)
-    throw signal.reason ?? new DOMException('Layout aborted.', 'AbortError')
+  if (!signal?.aborted) return
+  const { reason } = signal
+  // An application that aborts with its own error gets that error back.
+  if (reason !== undefined && reason?.name !== 'AbortError') throw reason
+  throw createLayoutAbortError(
+    reason?.message || 'Layout aborted.',
+    'cancelled',
+    { cause: reason }
+  )
 }
 
 function boundsOf(points: readonly Point[]): GraphBounds | null {

@@ -550,6 +550,66 @@ describe('explicit bounded layout update policy', () => {
         expect(engine.store.getNode('c')?.position).toBeNull()
     }
   )
+  it.each([
+    ['another node is removed', (engine) => engine.store.removeNode('b')],
+    [
+      'an edge is added',
+      (engine) => {
+        engine.store.addEdge({ id: 'bc', source: 'b', target: 'c' })
+      }
+    ],
+    [
+      'a node is updated',
+      (engine) => {
+        engine.store.updateNodeAttributes('a', { tier: 1 })
+      }
+    ]
+  ] satisfies Array<
+    [string, (engine: ReturnType<typeof setup>['engine']) => void]
+  >)(
+    'still places an added node when %s right after',
+    async (_name, change) => {
+      for (const running of [false, true]) {
+        const { updates, engine, add } = setup({ mode: 'new-nodes' })
+        add()
+        if (running) {
+          await vi.advanceTimersByTimeAsync(16)
+          expect(updates.getState().status).toBe('running')
+        }
+        const job = updates.request({ addedNodeIds: ['c'] })
+        change(engine)
+        await settle()
+        expect((await job.finished).status).toBe('stale')
+        expect(updates.getState()).toMatchObject({
+          status: 'applied',
+          addedNodeIds: ['c']
+        })
+        expect(engine.store.getNode('c')?.position).not.toBeNull()
+        expect(engine.store.getNode('a')?.position).toEqual({ x: 0, y: 0 })
+      }
+    }
+  )
+  it('places a node that one batch adds while removing another', async () => {
+    const { updates, engine } = setup({ mode: 'new-nodes' })
+    engine.store.applyBatch([
+      { type: 'remove-node', id: 'b' },
+      { type: 'add-node', node: { id: 'c' } }
+    ])
+    await settle()
+    expect(updates.getState().status).toBe('applied')
+    expect(engine.store.getNode('c')?.position).not.toBeNull()
+  })
+  it('does not carry additions over to a replaced graph', async () => {
+    const { updates, engine, start, add } = setup({ mode: 'new-nodes' })
+    add()
+    engine.store.loadGraph({ nodes: [{ id: 'c' }] })
+    await settle()
+    expect(updates.getState()).toMatchObject({
+      status: 'stale',
+      reason: 'source-changed'
+    })
+    expect(start).not.toHaveBeenCalled()
+  })
   it('joins automatic observation and the real loader placement hook into one job', async () => {
     const { updates, engine, start } = setup({ mode: 'new-nodes' })
     const loader = createNeighborLoader({

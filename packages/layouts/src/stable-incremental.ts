@@ -1,4 +1,5 @@
 import type { GraphId, Point } from '@graphspotlight/core'
+import type { LayoutAbortReason } from './abort-error.js'
 import {
   diagnoseLayout,
   type LayoutDisplacementDiagnostic
@@ -67,9 +68,17 @@ export interface StableIncrementalReport {
  * why.
  */
 export class StableIncrementalFailure extends Error {
-  constructor(readonly report: StableIncrementalReport) {
+  /** Set when the run was stopped, so `isLayoutAbortError` matches. */
+  readonly reason?: LayoutAbortReason
+  constructor(
+    readonly report: StableIncrementalReport,
+    abortReason?: LayoutAbortReason
+  ) {
     super(`Stable incremental ${report.status}: ${report.reason}.`)
-    this.name = 'StableIncrementalFailure'
+    if (abortReason) {
+      this.name = 'AbortError'
+      this.reason = abortReason
+    } else this.name = 'StableIncrementalFailure'
   }
 }
 export const DEFAULT_STABLE_INCREMENTAL_LIMITS = Object.freeze({
@@ -103,6 +112,8 @@ export class StableIncrementalLayout<
     -readonly [K in keyof Required<StableIncrementalLimits>]: number
   }
   private generation = 0
+  /** Why the previous run ended early. */
+  private stopReason: LayoutAbortReason = 'cancelled'
   private disposed = false
   private active: ReturnType<typeof createIncrementalLayout<N, E>> | null = null
   private report: StableIncrementalReport
@@ -218,6 +229,7 @@ export class StableIncrementalLayout<
   }
   cancel(): void {
     this.generation++
+    this.stopReason = 'cancelled'
     this.active?.cancel()
     if (this.report.status === 'running')
       this.report = Object.freeze({
@@ -228,6 +240,7 @@ export class StableIncrementalLayout<
   }
   dispose(): void {
     this.cancel()
+    this.stopReason = 'destroyed'
     this.disposed = true
   }
   private emptyReport(): StableIncrementalReport {
@@ -254,6 +267,7 @@ export class StableIncrementalLayout<
     if (this.disposed) throw new Error('Stable layout disposed.')
     this.active?.cancel()
     const generation = ++this.generation
+    this.stopReason = 'superseded'
     let report = {
       ...this.emptyReport(),
       status: 'running'
@@ -274,7 +288,14 @@ export class StableIncrementalLayout<
         reason,
         conflictKeys: Object.freeze(key === undefined ? [] : [key])
       }
-      throw new StableIncrementalFailure(publish())
+      throw new StableIncrementalFailure(
+        publish(),
+        status !== 'cancelled'
+          ? undefined
+          : context?.signal?.aborted
+            ? 'cancelled'
+            : this.stopReason
+      )
     }
     const current = () => {
       if (

@@ -1,3 +1,4 @@
+import { createLayoutAbortError } from './abort-error.js'
 import { createProfileTick } from './force-mass.js'
 import type {
   GraphBounds,
@@ -133,6 +134,11 @@ export class ForceLayout<
   ): LayoutResult {
     if (this.accessors === undefined)
       return runForceKernel(snapshot, this.options)
+    if (context?.signal?.aborted)
+      throw createLayoutAbortError(
+        'Force accessor request was superseded or cancelled.',
+        'cancelled'
+      )
     const generation = ++this.runGeneration
     const current = (): boolean =>
       generation === this.runGeneration && context?.signal?.aborted !== true

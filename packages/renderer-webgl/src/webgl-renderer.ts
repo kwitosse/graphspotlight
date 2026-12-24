@@ -1,6 +1,7 @@
 import {
   CanvasGraphRenderer,
   createWorldStrokeScaler,
+  fitCanvasPixelRatio,
   resolveEdgeGeometries,
   type AutomaticLabelOptions,
   type GraphImageExport,
@@ -107,6 +108,8 @@ export class WebGLGraphRenderer<
   private labelPlacements: LabelPlacementReport | null = null
   private labelRetry: ReturnType<typeof setTimeout> | null = null
   private retryingLabels = false
+  private invalidatingLabels = false
+  private labelRedrawPending = false
   private contextLost = false
   private unavailable: WebGLFallbackReason | null = null
   private size: ViewportSize = DEFAULT_SIZE
@@ -153,7 +156,9 @@ export class WebGLGraphRenderer<
       worldEdgeStroke: options.worldEdgeStroke,
       ...(options.labels ? { labels: options.labels } : {})
     })
-    this.canvasRenderer.setInvalidationHandler(() => this.invalidate())
+    this.canvasRenderer.setInvalidationHandler(() => {
+      if (!this.invalidatingLabels) this.invalidate()
+    })
   }
 
   private invalidate(): void {
@@ -172,6 +177,30 @@ export class WebGLGraphRenderer<
 
   setInvalidationHandler(handler: (() => void) | null): void {
     this.invalidationHandler = handler
+  }
+
+  /** Remeasure labels after fonts become ready or application font changes. */
+  invalidateLabels(): void {
+    this.assertActive()
+    this.labelPainter?.clear()
+    // Its own request for a frame would only repeat the one below.
+    this.invalidatingLabels = true
+    try {
+      this.canvasRenderer.invalidateLabels()
+    } finally {
+      this.invalidatingLabels = false
+    }
+    if (this.lastSnapshot === null) return
+    if (this.invalidationHandler) {
+      this.invalidationHandler()
+      return
+    }
+    if (this.labelRedrawPending) return
+    this.labelRedrawPending = true
+    queueMicrotask(() => {
+      this.labelRedrawPending = false
+      if (this.lastSnapshot) this.render(this.lastSnapshot)
+    })
   }
 
   mount(container: HTMLElement): void {
@@ -570,7 +599,10 @@ export class WebGLGraphRenderer<
       this.container?.ownerDocument?.defaultView?.devicePixelRatio ??
       globalThis.devicePixelRatio ??
       1
-    return Number.isFinite(ratio) && ratio > 0 ? ratio : 1
+    return fitCanvasPixelRatio(
+      Number.isFinite(ratio) && ratio > 0 ? ratio : 1,
+      this.size
+    )
   }
 
   private assertActive(): void {

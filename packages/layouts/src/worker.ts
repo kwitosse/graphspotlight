@@ -1,3 +1,4 @@
+import { createLayoutAbortError, isLayoutAbortError } from './abort-error.js'
 import type {
   GraphLayout,
   LayoutCapabilities,
@@ -80,13 +81,23 @@ export class WorkerLayout<
       ])
 
       if (this.activeRunId !== runId) {
-        throw new Error('Worker layout run was superseded.')
+        throw createLayoutAbortError(
+          'Worker layout run was superseded.',
+          this.activeRunId === null ? 'cancelled' : 'superseded'
+        )
       }
 
       return result
     } catch (error) {
       if (this.activeRunId === runId) {
         this.cancel()
+      } else if (
+        this.activeRunId !== null &&
+        isLayoutAbortError(error) &&
+        error.reason === 'cancelled'
+      ) {
+        // The transport only sees a cancel, not the newer run behind it.
+        throw createLayoutAbortError(error.message, 'superseded')
       }
 
       throw error

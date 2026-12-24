@@ -15,7 +15,6 @@ import type {
 } from '@graphspotlight/renderer'
 import type {
   GraphEngineFitOptions,
-  GraphEngineLayout,
   GraphEngineRenderScheduler,
   GraphEngineResizeObserverFactory
 } from './engine-options.js'
@@ -37,6 +36,7 @@ import type { Point, Unsubscribe } from '@graphspotlight/core'
 import type { ActiveLayoutRun } from './engine-layout.js'
 import type { SimulationController } from './simulation.js'
 import type {
+  CustomGraphLayout,
   LayoutResult,
   LayoutGeometrySnapshot
 } from '@graphspotlight/layouts'
@@ -53,7 +53,7 @@ import {
 export class EngineState<NodeData, EdgeData> {
   renderer?: GraphRenderer<NodeData, EdgeData>
 
-  layout?: GraphEngineLayout<NodeData, EdgeData>
+  layout?: CustomGraphLayout<NodeData, EdgeData>
 
   renderScheduler!: GraphEngineRenderScheduler
 

@@ -257,6 +257,8 @@ export type {
   CanvasImageVisualOptions
 } from './visual-presets.js'
 
+export { fitCanvasPixelRatio } from './pixel-ratio.js'
+export { warnUndrawableColor } from './color-warning.js'
 export { createCanvasEdgeStrokeVisual } from './custom-visuals.js'
 export {
   createWaterpipeEdgeVisual,

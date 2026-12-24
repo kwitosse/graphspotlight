@@ -1344,6 +1344,26 @@ describe('CanvasGraphRenderer', () => {
     expect(ordinary.pickLabel(layout.screenPoint)?.label.id).toBe('detail')
     ordinary.destroy()
   })
+  it('keeps the bitmap of a huge host within what browsers can draw', () => {
+    const context = new FakeCanvasContext()
+    const canvas = new FakeCanvas(context)
+    const renderer = new CanvasGraphRenderer({ pixelRatio: () => 2 })
+    renderer.mount(new FakeContainer(canvas) as unknown as HTMLElement)
+    for (const [width, height] of [
+      [9000, 9000],
+      [20000, 500],
+      [300, 40000]
+    ]) {
+      renderer.resize({ width, height })
+      expect(canvas.width * canvas.height).toBeLessThanOrEqual(2 ** 28)
+      expect(Math.max(canvas.width, canvas.height)).toBeLessThanOrEqual(32767)
+      expect(canvas.width / canvas.height).toBeCloseTo(width / height, 1)
+      expect(canvas.style.width).toBe(`${width}px`)
+    }
+    renderer.resize({ width: 8000, height: 8000 })
+    expect(canvas.width).toBe(16000)
+    renderer.destroy()
+  })
   it('mounts one owned canvas, resizes its backing store, and tears down safely', () => {
     const context = new FakeCanvasContext()
     const canvas = new FakeCanvas(context)

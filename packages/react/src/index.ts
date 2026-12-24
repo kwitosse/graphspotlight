@@ -117,7 +117,7 @@ import {
   type SelectionState,
   type SelectionStateInput
 } from '@graphspotlight/interactions'
-import type { GraphLayout } from '@graphspotlight/layouts'
+import type { CustomGraphLayout, GraphLayout } from '@graphspotlight/layouts'
 import {
   isSameLayoutConfiguration,
   layoutsPackageName
@@ -191,6 +191,7 @@ export type {
   GraphEngineFitOptions,
   GraphId,
   GraphImageExportOptions,
+  CustomGraphLayout,
   GraphLayout,
   GraphListItem,
   GraphStyleRules,
@@ -285,7 +286,10 @@ export interface GraphProps<
    * `layout={createForceLayout()}` is safe inline. Memoize layouts that take
    * callbacks: a new callback counts as a new layout and runs again.
    */
-  readonly layout?: GraphLayout<FromGraph<NodeData>, FromGraph<EdgeData>> | null
+  readonly layout?: CustomGraphLayout<
+    FromGraph<NodeData>,
+    FromGraph<EdgeData>
+  > | null
   readonly layoutOptions?: GraphEngineLayoutOptions
   /**
    * Brings the graph into view after a layout. Without a layout, it does so
@@ -391,6 +395,10 @@ export interface GraphProps<
   ) => void
   readonly onNodeDragStart?: (event: GraphNodeDragEvent<NodeData>) => void
   readonly onNodeDrag?: (event: GraphNodeDragEvent<NodeData>) => void
+  /**
+   * Ends a completed drag. A cancelled drag of one node does not call this, but
+   * most cancelled group drags do. Use `onNodeDragLifecycle` to hear about every end.
+   */
   readonly onNodeDragEnd?: (event: GraphNodeDragEvent<NodeData>) => void
   /** Starts after the movement threshold and always reports a terminal outcome. */
   readonly onNodeDragLifecycle?: (
@@ -428,6 +436,10 @@ export interface GraphRef<NodeData = unknown, EdgeData = unknown> {
   ): Promise<GraphEngineLayoutRun | null>
   clearPositionMemory(): void
   render(): void
+  /**
+   * The selected IDs. They stay selected when the graph no longer contains them,
+   * so a node that comes back is selected again.
+   */
   getSelection(): GraphSelectionState
   setSelection(selection: GraphSelectionInput): GraphSelectionState
   clearSelection(): GraphSelectionState

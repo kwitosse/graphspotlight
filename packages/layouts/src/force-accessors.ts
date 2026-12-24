@@ -1,4 +1,5 @@
 import type { GraphEdge, GraphId, GraphNode, Point } from '@graphspotlight/core'
+import { createLayoutAbortError } from './abort-error.js'
 import type { LayoutInput, LayoutViewIdentity } from './types.js'
 import type { ResolvedForceLayoutOptions } from './force.js'
 
@@ -278,9 +279,11 @@ export function validateForceProfile<N, E>(
 
 export function assertCurrent(current: () => boolean, cause?: unknown): void {
   if (!current())
-    throw new Error('Force accessor request was superseded or cancelled.', {
-      cause
-    })
+    throw createLayoutAbortError(
+      'Force accessor request was superseded or cancelled.',
+      'superseded',
+      { cause }
+    )
 }
 export function validateAccessorPosition(point: Point): void {
   validateAccessorCoordinates(point?.x, point?.y)

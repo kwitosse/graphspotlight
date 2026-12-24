@@ -1,3 +1,4 @@
+import { createLayoutAbortError } from './abort-error.js'
 import type {
   GraphLayout,
   LayoutArtifactUpdate,
@@ -125,7 +126,10 @@ export class BrowserWorkerForceLayoutTransport<
       return Promise.reject(new Error('Browser Worker layout is disposed.'))
     if (request.context?.signal?.aborted)
       return Promise.reject(
-        new Error('Browser Worker layout request was aborted.')
+        createLayoutAbortError(
+          'Browser Worker layout request was aborted.',
+          'cancelled'
+        )
       )
     const generation = ++this.requestGeneration
     const token = { cancelled: false }
@@ -136,11 +140,21 @@ export class BrowserWorkerForceLayoutTransport<
       (this.accessors === undefined || generation === this.requestGeneration) &&
       request.context?.signal?.aborted !== true
     const assertSetupCurrent = () => {
-      if (this.disposed) throw new Error('Browser Worker layout is disposed.')
+      if (this.disposed)
+        throw createLayoutAbortError(
+          'Browser Worker layout is disposed.',
+          'destroyed'
+        )
       if (request.context?.signal?.aborted)
-        throw new Error('Browser Worker layout request was aborted.')
+        throw createLayoutAbortError(
+          'Browser Worker layout request was aborted.',
+          'cancelled'
+        )
       if (token.cancelled)
-        throw new Error('Browser Worker layout run was canceled.')
+        throw createLayoutAbortError(
+          'Browser Worker layout run was canceled.',
+          this.disposed ? 'destroyed' : 'cancelled'
+        )
       assertCurrent(current)
     }
     let profile: CompiledForceProfile | undefined
@@ -219,20 +233,35 @@ export class BrowserWorkerForceLayoutTransport<
       const record: ActiveWorkerRun = {
         worker,
         reject,
-        cancel() {
+        cancel: () => {
           if (finish())
-            reject(new Error('Browser Worker layout run was canceled.'))
+            reject(
+              createLayoutAbortError(
+                'Browser Worker layout run was canceled.',
+                this.disposed ? 'destroyed' : 'cancelled'
+              )
+            )
         }
       }
       const onAbort = (): void => {
         if (finish())
-          reject(new Error('Browser Worker layout request was aborted.'))
+          reject(
+            createLayoutAbortError(
+              'Browser Worker layout request was aborted.',
+              'cancelled'
+            )
+          )
       }
       const onMessage = (event: MessageEvent<unknown>): void => {
         if (closed) return
         if (profile && !current()) {
           if (finish())
-            reject(new Error('Browser Worker accessor request was superseded.'))
+            reject(
+              createLayoutAbortError(
+                'Browser Worker accessor request was superseded.',
+                'superseded'
+              )
+            )
           return
         }
         if (!isBrowserForceLayoutResponse(event.data, request.runId)) {

@@ -229,6 +229,10 @@ export interface GraphInputControllerOptions<N = unknown, E = unknown> {
   readonly onPanLifecycle?: (event: GraphInputPanLifecycleEvent) => void
   readonly onDragStart?: (event: GraphInputDragEvent<N>) => void
   readonly onDrag?: (event: GraphInputDragEvent<N>) => void
+  /**
+   * Ends a completed drag. A cancelled drag of one node does not call this, but
+   * most cancelled group drags do. Use `onDragLifecycle` to hear about every end.
+   */
   readonly onDragEnd?: (event: GraphInputDragEvent<N>) => void
   /** Observe one start and one terminal event per drag that crosses the movement threshold. */
   readonly onDragLifecycle?: (event: GraphInputDragLifecycleEvent<N>) => void
