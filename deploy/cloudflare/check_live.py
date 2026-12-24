@@ -2,6 +2,7 @@
 import http.client
 import compact
 import launch_preview
+import re
 import sys
 import time
 from pathlib import Path
@@ -9,6 +10,17 @@ from pathlib import Path
 from check_local import MISSING
 from prepare import require, url_path
 from site_seo import PAGES, cache_header, redirects, robots_header
+
+
+# Cloudflare Web Analytics is on for this zone: the edge adds this one tag before </body>.
+BEACON = re.compile(rb'<script type="module" src="https://static\.cloudflareinsights\.com/beacon\.min\.js/'
+                    rb'[0-9a-z]+"(?: (?:integrity|data-cf-beacon|crossorigin)(?:="[^"<>]*"|=\'[^\'<>]*\')?)*'
+                    rb'></script>\n?(?=</body>)')
+
+
+def without_beacon(name, body):
+    """Remove at most one analytics tag from a page. Every other byte must still match the release."""
+    return BEACON.sub(b"", body, count=1) if name.endswith(".html") else body
 
 
 def difference(name, expected, body, ray):
@@ -49,6 +61,7 @@ def smoke(site):
                 response.getheader("Cache-Control") == cache_header(route, mode), f"Unexpected headers for {name}")
         if not missing:
             expected = (site / name).read_bytes()
+            body = without_beacon(name, body)
             require(body == expected, difference(name, expected, body, response.getheader("CF-Ray")))
         if name == launch_preview.ASSET:
             require(response.getheader("Content-Type", "").split(";")[0] == launch_preview.MIME,

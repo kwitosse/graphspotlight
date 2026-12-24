@@ -1,7 +1,7 @@
 {
   "provenance": {
     "repository": "https://github.com/kwitosse/graphspotlight",
-    "revision": "sha256:50d3d5741fa3ecc6e3c9c9a6e6b72c8068f8081cda715b6bf504249ead93984f",
+    "revision": "sha256:6e520ac99317d4cd3cb271f95f6b71aa8d46619bd813d0ca9de72b4d570e56ca",
     "visibility": "Public source repository.",
     "license": "MIT",
     "licensePath": "graph-library/LICENSE",
@@ -129,7 +129,7 @@
       "title": "Getting started",
       "category": "getting-started",
       "bytes": 3580,
-      "sha256": "bfeb11c38f9e0ff8e680009fdc0e35b60eba9547f726eef71519d1b6f30de3f7",
+      "sha256": "93003df00f544561a4fef937764bf466101bd7614dfc2abe0c6311d3128d2a02",
       "exclusions": {
         "external": 2,
         "unsupported": 3,

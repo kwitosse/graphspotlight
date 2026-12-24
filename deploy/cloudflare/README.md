@@ -117,7 +117,9 @@ at most four). Keep spending at zero. Stop if included minutes are unavailable.
    checks, then rechecks the exact stage and main. Only the upload step gets
    the Cloudflare credential. The workflow never publishes packages.
 6. The HTTPS smoke verifies revision, entry points, worker MIME, headers and
-   negative routes. Also open both Gallery maps, verify tiles, topology and
+   negative routes. Cloudflare Web Analytics stays on, so the check accepts its
+   one script tag before `</body>`; every other byte must match the release.
+   Also open both Gallery maps, verify tiles, topology and
    interaction, and exercise Storybook search and API links. No local test proves
    these live account settings, DNS, TLS or edge behavior.
 

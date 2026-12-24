@@ -1,13 +1,14 @@
 # GraphSpotlight release notes
 
-The current npm alpha is `0.1.0-alpha.2`. All 23 SDK packages share this
+The current npm alpha is `0.1.0-alpha.3`. All 23 SDK packages share this
 version. Source-checkout manifests use `0.0.0` for
 workspace builds. See [project status](docs/project-status.md) and
 [release policy](docs/releases.md).
 
-## 0.1.0-alpha.3 (in preparation)
+## 0.1.0-alpha.3
 
-Not on npm yet.
+Published on December 24, 2026. All 23 packages carry an npm provenance
+attestation.
 
 **Breaking and changed defaults**
 
@@ -40,11 +41,17 @@ Not on npm yet.
 - The keyboard focus stays visible on selected nodes and edges.
 - The first layout of a large graph no longer blocks the page.
 
+**Known limitations**, to be fixed in the next alpha:
+
+- A second `GraphMinimap` in the same React graph removes the whole graph.
+- In React, `GraphControls` rejects a typed `view` in TypeScript.
+- In Vue, the options for group boxes and collapse buttons do not react to changes
+  after mounting.
+
 ## 0.1.0-alpha.2
 
 Published on December 23, 2026. All 23 packages carry an npm provenance
-attestation. Installing without a tag gives this version. The `alpha` tag stays on
-`0.1.0-alpha.1`.
+attestation. The `alpha` tag stays on `0.1.0-alpha.1`.
 
 **Breaking and changed defaults**
 
