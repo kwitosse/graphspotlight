@@ -229,6 +229,7 @@ interface GraphHoverEffectHost<N = unknown, E = unknown> {
 interface GraphHoverEffectOptions<N = unknown, E = unknown> {
     readonly cursorFeedback?: boolean;
     readonly highlightNeighbors?: NeighborhoodHighlightMode | boolean;
+    readonly highlightNeighborsOn?: HighlightNeighborsTrigger;
     readonly tooltip?: GraphTooltipContent<N, E> | boolean;
 }
 
@@ -605,6 +606,9 @@ type GraphTooltipEvent<NodeData = unknown, EdgeData = unknown> = CanvasTooltipEv
 
 // GraphTooltipItem
 type GraphTooltipItem<N = unknown, E = unknown> = EdgeTooltipEvent<E> | NodeTooltipEvent<N>;
+
+// HighlightNeighborsTrigger
+type HighlightNeighborsTrigger = 'both' | 'hover' | 'selection';
 
 // HighlightSource
 type HighlightSource = 'focus' | 'hover' | 'programmatic' | 'selection' | null;

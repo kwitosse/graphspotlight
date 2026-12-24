@@ -41,7 +41,7 @@ Both components include [a hidden list of the nodes and edges](./accessibility-a
 for keyboard and screen reader users. Set `itemList` to translate its texts or
 to turn it off.
 
-Both also accept `tooltip`, `highlightNeighbors`, `cursorFeedback` and
+Both also accept `tooltip`, `highlightNeighbors`, `highlightNeighborsOn`, `cursorFeedback` and
 `interactive`, for example `{ wheelAction: 'page' }`. See
 [hover and mouse wheel](react.md#hover-and-mouse-wheel).
 
@@ -83,7 +83,8 @@ In Angular:
 
 `openDetails` and `openMenu` are your own functions. In Angular, `selection` is a
 signal such as `signal<SelectionStateInput>({})`. The type comes from
-`@graphspotlight/interactions`.
+`@graphspotlight/interactions`. The types of the other inputs, such as
+`GraphStyleRules`, `GraphViewFilter` and `RawGraph`, come from the binding itself.
 
 | Svelte                                           | Angular                                    | When                                             |
 | ------------------------------------------------ | ------------------------------------------ | ------------------------------------------------ |
@@ -127,6 +128,48 @@ update it in `onviewportChange`.
 
 If a new graph is invalid, the last valid one stays. This also works for the first
 graph: the component starts as soon as valid data arrives.
+
+## Center a node and download an image
+
+The mounted component has `centerOnNode`, `fitToView` and `exportImage`.
+
+In Svelte:
+
+```svelte
+<script lang="ts">
+  import { Graph, type GraphHandle } from '@graphspotlight/svelte'
+
+  let view = $state<GraphHandle>()
+
+  function download() {
+    const image = view?.exportImage({ scope: 'graph', scale: 'fit', padding: 24 })
+    if (!image) return
+    const link = document.createElement('a')
+    link.href = image.dataUrl
+    link.download = 'graph.png'
+    link.click()
+  }
+</script>
+
+<Graph bind:this={view} {graph} />
+<button onclick={() => view?.centerOnNode('orders', { durationMs: 200 })}>
+  Show orders
+</button>
+<button onclick={download}>Download PNG</button>
+```
+
+In Angular, read the component with `viewChild`:
+
+```ts
+readonly view = viewChild.required(GraphComponent)
+
+showOrders() {
+  this.view().centerOnNode('orders', { durationMs: 200 })
+}
+```
+
+`exportImage` returns the same object as in
+[React](../guides/common-tasks.md#download-a-png).
 
 ## Zoom buttons, minimap, groups and trees
 
@@ -220,6 +263,10 @@ not run it.
 For a layout with a Worker, pass a `createLayout` function instead. The component
 owns the layout that the function returns. It cancels an unfinished run and
 disposes the layout when the function changes or the component unmounts.
+
+`layoutOptions` applies to every run. For nodes that are larger than the default
+circles, `{ measureNodes: { padding: 12 } }` makes geometry-aware layouts leave
+room for them.
 
 If both are set, `createLayout` wins. `null` leaves placement to you.
 

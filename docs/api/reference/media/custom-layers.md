@@ -33,6 +33,28 @@ world coordinates include the camera transform and device pixel ratio. Canvas
 state is saved/restored and paths reset at each callback boundary, including
 errors. Custom Canvas drawings do not become graph pick targets.
 
+### Make room for a layer
+
+A drawing outside the nodes can be cut off when you fit or export the graph. Return
+its world rectangles from `bounds`, and both make room for it. `margin` adds CSS
+pixels for parts that do not grow with the zoom:
+
+```ts
+renderer.addLayer({
+  id: 'team-area',
+  type: 'canvas',
+  order: 'background',
+  coordinates: 'world',
+  bounds: () => [
+    { x: -40, y: -40, width: 240, height: 80, margin: { top: 12 } }
+  ],
+  draw(context) {
+    context.fillStyle = '#c4b5fd'
+    context.fillRect(-40, -40, 240, 80)
+  }
+})
+```
+
 HTML layers own a scoped root above Canvas. Use DOM creation, not injected HTML:
 
 ```ts

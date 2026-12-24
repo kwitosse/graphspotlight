@@ -23,6 +23,12 @@ interface SceneExtentItem {
         readonly height: number;
         readonly width: number;
     };
+    readonly margin?: {
+        readonly bottom?: number;
+        readonly left?: number;
+        readonly right?: number;
+        readonly top?: number;
+    };
 }
 
 // addIncidentEdges @hidden

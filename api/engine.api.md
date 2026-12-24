@@ -170,6 +170,11 @@ interface GraphAnimationScheduler {
     cancelFrame(handle: unknown): void;
 }
 
+// GraphCenterOptions
+interface GraphCenterOptions extends GraphEngineViewportAnimationOptions {
+    readonly zoom?: number;
+}
+
 // GraphCollapseChange
 interface GraphCollapseChange {
     readonly hasAnchor: boolean;

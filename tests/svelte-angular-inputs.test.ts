@@ -16,7 +16,7 @@ import { GraphComponent } from '@graphspotlight/angular'
 import type { GraphEngine } from '@graphspotlight/engine'
 import { createGridLayout, type GraphLayout } from '@graphspotlight/layouts'
 import { CanvasGraphRenderer } from '@graphspotlight/renderer'
-import type { GraphProps } from '@graphspotlight/svelte'
+import type { GraphHandle, GraphProps } from '@graphspotlight/svelte'
 
 import SvelteBoundSelection from './fixtures/SvelteBoundSelection.svelte'
 import SvelteHost from './fixtures/SvelteGraphHost.svelte'
@@ -35,6 +35,7 @@ type Listeners = Readonly<Record<string, (value: never) => void>>
 interface Mounted {
   readonly engine: () => GraphEngine
   readonly surface: () => HTMLElement
+  readonly handle: () => Omit<GraphHandle, 'getEngine'>
   update(inputs: Partial<Inputs>): Promise<void>
 }
 
@@ -64,12 +65,13 @@ async function mountSvelte(
         ...(onerror && { onerror })
       }
     }
-  }) as { update(inputs: Partial<Inputs>): void }
+  }) as { update(inputs: Partial<Inputs>): void; handle(): GraphHandle }
   cleanups.push(() => void unmount(host))
   await settle()
   return {
     engine: () => engine!,
     surface,
+    handle: () => host.handle(),
     async update(inputs) {
       host.update(inputs)
       await settle()
@@ -112,6 +114,7 @@ async function mountAngular(
   return {
     engine: () => engine!,
     surface,
+    handle: () => view.instance,
     async update(inputs) {
       set(inputs)
       await settle()
@@ -165,6 +168,63 @@ describe.each([
   ['Svelte', mountSvelte],
   ['Angular', mountAngular]
 ])('%s inputs', (_name, mountGraph) => {
+  it('centers a node, fits and exports through its handle', async () => {
+    const moves: unknown[] = []
+    const graph = await mountGraph({ graph: placed(['a', 'b']) }, undefined, {
+      listeners: { viewportChange: (viewport) => moves.push(viewport) }
+    })
+    const image = { dataUrl: 'data:image/png;base64,' }
+    const exportImage = vi
+      .spyOn(CanvasGraphRenderer.prototype, 'exportImage')
+      .mockReturnValue(image as never)
+    const handle = graph.handle()
+    expect(handle.centerOnNode('b', { zoom: 2 })).toBe(true)
+    expect(graph.engine().getViewport()).toMatchObject({
+      center: { x: 200, y: 0 },
+      zoom: 2
+    })
+    expect(moves).toHaveLength(1)
+    expect(handle.centerOnNode('unknown')).toBe(false)
+    expect(handle.fitToView()?.center.x).toBe(100)
+    expect(handle.exportImage({ scope: 'graph' })).toBe(image)
+    expect(exportImage).toHaveBeenCalledWith({ scope: 'graph' })
+  })
+
+  it('turns the highlight around the selection on and off', async () => {
+    const edges = [{ id: 'ab', source: 'a', target: 'b' }]
+    const graph = await mountGraph({
+      graph: { nodes: placed(['a', 'b', 'c']).nodes, edges },
+      defaultSelection: { selectedNodeIds: ['a'] },
+      highlightNeighbors: true
+    })
+    const highlighted = () =>
+      graph.engine().getInteractionState().highlightedNodeIds
+    expect(highlighted()).toEqual([])
+    await graph.update({ highlightNeighborsOn: 'selection' })
+    expect(highlighted()).toEqual(['a', 'b'])
+    await graph.update({ highlightNeighborsOn: 'hover' })
+    expect(highlighted()).toEqual([])
+  })
+
+  it('passes layoutOptions to the layout', async () => {
+    const seen: unknown[] = []
+    const layout: GraphLayout = {
+      name: 'row',
+      capabilities: { nodeGeometry: 'optional' },
+      run(graph, context) {
+        seen.push(context?.geometry?.padding ?? context?.geometry)
+        return createGridLayout().run(graph, context)
+      }
+    }
+    await mountGraph({
+      graph: { nodes: [{ id: 'a' }, { id: 'b' }] },
+      layout,
+      layoutOptions: { measureNodes: { padding: 12 } }
+    })
+    expect(seen).toHaveLength(1)
+    expect(seen[0]).toBeDefined()
+  })
+
   it('gives touch to the page and back after mounting', async () => {
     const graph = await mountGraph({ graph: placed(['a', 'b']) })
     expect(graph.surface().style.touchAction).toBe('none')

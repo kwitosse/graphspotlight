@@ -459,6 +459,29 @@ describe('Graph Vue binding', () => {
     expect(host.querySelector('[role=tooltip]')).toBeNull()
   })
 
+  it('turns the highlight around the selection on and off', async () => {
+    const mounted = mountGraph({
+      graph: {
+        nodes: ['a', 'b', 'c'].map((id, x) => ({ id, position: { x, y: 0 } })),
+        edges: [{ id: 'ab', source: 'a', target: 'b' }]
+      },
+      defaultSelection: { selectedNodeIds: ['a'] },
+      highlightNeighbors: true
+    })
+    await flush()
+    const highlighted = () =>
+      mounted.api().getEngine()!.getInteractionState().highlightedNodeIds
+    expect(highlighted()).toEqual([])
+    for (const [highlightNeighborsOn, ids] of [
+      ['selection', ['a', 'b']],
+      ['hover', []]
+    ]) {
+      mounted.props.value = { ...mounted.props.value, highlightNeighborsOn }
+      await flush()
+      expect(highlighted()).toEqual(ids)
+    }
+  })
+
   it('releases engine and DOM listeners on unmount', async () => {
     const mounted = mountGraph()
     await flush()

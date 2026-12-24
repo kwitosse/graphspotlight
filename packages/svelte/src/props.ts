@@ -1,10 +1,12 @@
 import type { Snippet } from 'svelte'
 import type { GraphEvent, GraphId, RawGraphInput } from '@graphspotlight/core'
 import type {
+  GraphCenterOptions,
   GraphControlsOptions,
   GraphEdgeAnchorResolver,
   GraphEngine,
   GraphEngineFitOptions,
+  GraphEngineLayoutOptions,
   GraphFollowNewNodesOptions,
   GraphGroupBackgroundOptions,
   GraphStyleRules,
@@ -33,6 +35,8 @@ import type { GraphHoverEffectOptions } from '@graphspotlight/interactions/inter
 import type { MinimapAppearance } from '@graphspotlight/layer-minimap'
 import type { CustomGraphLayout } from '@graphspotlight/layouts'
 import type {
+  GraphImageExport,
+  GraphImageExportOptions,
   GraphRenderer,
   InteractionStyleInput,
   InteractionStyleMode,
@@ -68,6 +72,11 @@ export interface GraphProps {
    */
   readonly createLayout?:
     (() => CustomGraphLayout<any, any> & { dispose?(): void }) | null
+  /**
+   * Options for every layout run, for example `{ measureNodes: { padding: 12 } }`
+   * so that a geometry-aware layout leaves room for large nodes.
+   */
+  readonly layoutOptions?: GraphEngineLayoutOptions
   /**
    * Brings the graph into view after a layout, and when a graph with its own
    * positions is loaded. Pass `extent: 'rendered'` to make room for the labels
@@ -159,6 +168,12 @@ export interface GraphProps {
   /** Highlight the neighbors of the hovered node and dim everything else. */
   readonly highlightNeighbors?: GraphHoverEffectOptions['highlightNeighbors']
   /**
+   * Which node `highlightNeighbors` follows. `selection` keeps the neighbors of
+   * the selected nodes highlighted. `both` also follows the pointer. Defaults to
+   * `hover`.
+   */
+  readonly highlightNeighborsOn?: GraphHoverEffectOptions['highlightNeighborsOn']
+  /**
    * Show a tooltip over the hovered node or edge. `true` shows its label. A
    * function returns your own text or element, or null for no tooltip.
    */
@@ -196,6 +211,24 @@ export interface GraphProps {
     source?: GraphViewportChangeSource
   ) => void
   readonly onerror?: (error: unknown) => void
+}
+
+/**
+ * What `bind:this` on `Graph` gives you.
+ *
+ * @experimental
+ */
+export interface GraphHandle {
+  /** The mounted engine, or null before mount and after unmount. */
+  getEngine(): GraphEngine<any, any> | null
+  /**
+   * Moves the camera to a visible node. Pass `durationMs` to animate it.
+   * Returns false when the node is hidden, unknown or has no position.
+   */
+  centerOnNode(nodeId: GraphId, options?: GraphCenterOptions): boolean
+  /** Exports the graph as an image. Null while the graph is not mounted. */
+  exportImage(options?: GraphImageExportOptions): GraphImageExport | null
+  fitToView(options?: GraphEngineFitOptions): ViewportState | null
 }
 
 /** @experimental */

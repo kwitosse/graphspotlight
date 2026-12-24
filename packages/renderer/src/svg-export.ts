@@ -572,7 +572,9 @@ export function paintSvgSnapshot<N, E>(input: {
         .map((entry) => entry.id)
     ),
     unboundedLayerIds: Object.freeze(
-      options.scope && options.scope !== 'viewport' ? included : []
+      options.scope && options.scope !== 'viewport'
+        ? layers.unboundedLayerIds(included)
+        : []
     ),
     omittedVisuals: Object.freeze(omitted),
     rasterVisualIds: Object.freeze(raster),

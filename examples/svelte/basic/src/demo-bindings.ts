@@ -1,6 +1,11 @@
 import type { RawGraph } from '@graphspotlight/core'
 import { createBrowserWorkerForceLayout } from '@graphspotlight/layouts/browser'
-import { Graph, type GraphProps } from '@graphspotlight/svelte'
+import {
+  Graph,
+  type GraphCenterOptions,
+  type GraphHandle,
+  type GraphProps
+} from '@graphspotlight/svelte'
 
 export const DemoGraph = Graph
 const createLayout: NonNullable<GraphProps['createLayout']> = () => {
@@ -68,6 +73,8 @@ export function demoBindings(
     styleRules,
     tooltip: true,
     highlightNeighbors: true,
+    highlightNeighborsOn: 'hover',
+    layoutOptions: { measureNodes: { padding: 8 } },
     cursorFeedback: true,
     interactive: { wheelAction: 'zoom' },
     viewFilters: hideQueue ? withoutQueue : everything,
@@ -79,5 +86,22 @@ export function demoBindings(
     onselectionChange: callbacks.onselectionChange,
     onerror: callbacks.onerror,
     onnodeDoubleClick: callbacks.onnodeDoubleClick
+  }
+}
+
+const closeUp: GraphCenterOptions = { zoom: 1.5, durationMs: 300 }
+
+/** What the buttons call through `bind:this`. */
+export function demoActions(handle: () => GraphHandle | undefined) {
+  return {
+    showApi: () => handle()?.centerOnNode('api', closeUp),
+    showAll: () => handle()?.fitToView({ padding: 36, extent: 'rendered' }),
+    imageSize() {
+      const image = handle()?.exportImage({ scope: 'graph', scale: 2 })
+      const nodes = handle()?.getEngine()?.snapshot().nodes.length ?? 0
+      return image
+        ? `${nodes} nodes, ${image.width} by ${image.height} pixels`
+        : 'No graph'
+    }
   }
 }

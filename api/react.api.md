@@ -257,6 +257,7 @@ interface GraphProps<NodeData = unknown, EdgeData = unknown> extends GraphStruct
     readonly interactive?: GraphInteractionOptions | boolean;
     readonly cursorFeedback?: boolean;
     readonly highlightNeighbors?: NeighborhoodHighlightMode | boolean;
+    readonly highlightNeighborsOn?: HighlightNeighborsTrigger;
     readonly tooltip?: GraphTooltipRender<NodeData, EdgeData> | boolean;
     readonly focusOnPointerDown?: boolean;
     readonly visuals?: CanvasVisualsOptions<NodeData, EdgeData>;
@@ -411,6 +412,12 @@ interface GraphViewGroup {
 
 // GraphViewportChangeSource
 type GraphViewportChangeSource = 'app' | 'layout' | 'user';
+
+// HighlightNeighborsTrigger
+type HighlightNeighborsTrigger = 'both' | 'hover' | 'selection';
+
+// NeighborhoodHighlightMode
+type NeighborhoodHighlightMode = 'all' | 'direct' | 'inbound' | 'outbound';
 
 // RawGraph
 interface RawGraph<NodeData = unknown, EdgeData = unknown> {

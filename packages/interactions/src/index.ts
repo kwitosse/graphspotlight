@@ -186,7 +186,8 @@ export type {
   /** @deprecated Moved to `@graphspotlight/interactions/internal`. */
   GraphHoverEffects,
   GraphTooltipContent,
-  GraphTooltipItem
+  GraphTooltipItem,
+  HighlightNeighborsTrigger
 } from './hover-effects.js'
 export {
   /** @deprecated Moved to `@graphspotlight/interactions/internal`. */

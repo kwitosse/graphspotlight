@@ -73,6 +73,46 @@ test('shows hover feedback, keeps the view and hands the wheel to the page', asy
   await expect.poll(image).toBe(moved)
 })
 
+test('keeps the neighbors of the selected node highlighted', async ({
+  page
+}) => {
+  await page.goto(
+    '/storybook/iframe.html?id=hover-and-wheel--hover-and-wheel&viewMode=story'
+  )
+  const graph = page.getByRole('group', { name: 'Services' })
+  await graph.scrollIntoViewIfNeeded()
+  const image = () => graph.locator('canvas').first().evaluate(digest)
+  const settled = async () => {
+    let last = 0
+    await expect(async () => {
+      const previous = last
+      last = await image()
+      expect(last).toBe(previous)
+    }).toPass({ intervals: [250] })
+    return last
+  }
+  const neighbors = page.getByLabel('Highlight neighbors')
+  await neighbors.selectOption('never')
+  await expect(async () => {
+    const { width, height } = (await graph.boundingBox())!
+    for (let x = width - 20; x > width / 2 + 20; x -= 10) {
+      await graph.hover({ position: { x, y: height / 2 } })
+      if (await graph.evaluate((node) => node.style.cursor === 'pointer'))
+        return
+    }
+    throw new Error('No service under the pointer.')
+  }).toPass()
+  await page.mouse.down()
+  await page.mouse.up()
+  await page.getByRole('heading', { level: 1 }).hover()
+  const selected = await settled()
+
+  await neighbors.selectOption('selection')
+  await expect.poll(image).not.toBe(selected)
+  await neighbors.selectOption('hover')
+  await expect.poll(image).toBe(selected)
+})
+
 test('reuses hover feedback in a custom adapter', async ({ page }) => {
   await page.goto(
     '/storybook/iframe.html?id=hover-and-wheel--hover-adapter&viewMode=story'

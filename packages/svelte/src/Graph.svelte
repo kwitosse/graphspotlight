@@ -14,11 +14,13 @@
   } from '@graphspotlight/engine'
   import {
     awaitsFirstLayout,
+    centerGraphOnNode,
     finishLayout,
     getGraphLayers,
     updateGraphPresentation,
     updateGraphViewport,
-    type GraphPresentation } from '@graphspotlight/engine/internal'
+    type GraphPresentation
+  } from '@graphspotlight/engine/internal'
   import {
     attachGraphInput,
     attachGraphItemList,
@@ -36,14 +38,17 @@
   import {
     CanvasGraphRenderer,
     createViewport,
+    exportGraphImage,
+    type GraphRenderer,
     type ViewportState
   } from '@graphspotlight/renderer'
   import { graphHosts, setGraphEngine } from './host.js'
-  import type { GraphProps } from './props.js'
+  import type { GraphHandle, GraphProps } from './props.js'
 
   let { selection = $bindable(), ...props }: GraphProps = $props()
   let surface = $state<HTMLDivElement>()
   let engine = $state.raw<GraphEngine | null>(null)
+  let mountedRenderer: GraphRenderer | null = null
   let input = $state.raw<GraphDomInputHandle | null>(null)
   /** The `graph` prop that was handled last. A drag can delay showing it. */
   let appliedGraph: RawGraphInput | undefined
@@ -228,6 +233,9 @@
       get highlightNeighbors() {
         return props.highlightNeighbors
       },
+      get highlightNeighborsOn() {
+        return props.highlightNeighborsOn
+      },
       get tooltip() {
         return props.tooltip
       },
@@ -258,6 +266,7 @@
     const dispose = () => {
       input = null
       engine = null
+      mountedRenderer = null
       restored =
         preserves() &&
         !arranging &&
@@ -284,6 +293,7 @@
       unmountStructure = structure.mount(mounted, layers)
       input = detach
       engine = mounted
+      mountedRenderer = renderer
       props.onready?.(mounted)
     } catch (error) {
       dispose()
@@ -379,6 +389,18 @@
     if (engine) untrack(() => follower?.update(options))
   })
 
+  // A drawn frame also updates the highlight that follows the selection.
+  let appliedNeighbors = untrack(() => neighborsFollow())
+  function neighborsFollow() {
+    return `${props.highlightNeighbors} ${props.highlightNeighborsOn}`
+  }
+  $effect(() => {
+    const next = neighborsFollow()
+    if (next === appliedNeighbors) return
+    appliedNeighbors = next
+    untrack(() => engine?.render())
+  })
+
   let arrangedEngine: GraphEngine | undefined
   let arrangedLayout: readonly unknown[] = []
 
@@ -425,7 +447,9 @@
       stopLayout()
       const change = collapse
       collapse = undefined
-      const fit = props.fitToViewOnLayout ?? (appOwnsCamera() ? false : undefined)
+      const { fitToView, ...layoutOptions } = props.layoutOptions ?? {}
+      const fit =
+        props.fitToViewOnLayout ?? fitToView ?? (appOwnsCamera() ? false : undefined)
       layout = createLayout?.()
       const chosen = layout ?? (createLayout === undefined ? layoutProp : null)
       let current = true
@@ -443,6 +467,7 @@
           mounted,
           () => {
             const job = mounted.startLayout(chosen, {
+              ...layoutOptions,
               fitToView: change?.hasAnchor ? false : (fit ?? true)
             })
             own.cancel = () => {
@@ -455,6 +480,7 @@
         )
       } else if (chosen === undefined) {
         const job = startInitialLayout(mounted, {
+          ...layoutOptions,
           rearrange,
           ...(fit !== undefined && { fitToView: fit })
         })
@@ -571,6 +597,23 @@
       if (needsLayout || collapse) layoutRequest += 1
     })
   })
+
+  export const getEngine: GraphHandle['getEngine'] = () => engine
+
+  export const centerOnNode: GraphHandle['centerOnNode'] = (nodeId, options) =>
+    engine !== null &&
+    centerGraphOnNode(engine, nodeId, options, (viewport) =>
+      props.onviewportChange?.(viewport, 'app')
+    )
+
+  export const exportImage: GraphHandle['exportImage'] = (options) =>
+    mountedRenderer && exportGraphImage(mountedRenderer, options)
+
+  export const fitToView: GraphHandle['fitToView'] = (options) => {
+    const viewport = engine?.fitToView(options) ?? null
+    if (viewport) props.onviewportChange?.(viewport, 'app')
+    return viewport
+  }
 </script>
 
 <!-- Without the item list, the menu keys need a tab stop of their own. -->

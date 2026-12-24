@@ -577,6 +577,20 @@ targets.push({
   })
 })
 targets.push({
+  relative: 'apps/storybook/src/recipes/layer-bounds.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'layer-bounds--keep-a-drawing-in-view',
+    kind: 'recipe',
+    task: 'visuals',
+    title: 'Keep your own drawing in view',
+    description: 'Fit and export a graph with a layer larger than its nodes.',
+    search:
+      'canvas layer bounds area region background fitToView rendered export cut off margin getLayerBounds',
+    test: 'layer-bounds.spec.ts'
+  })
+})
+targets.push({
   relative: 'apps/storybook/src/recipes/force-spacing.tsx',
   verifyTypeEvidence: true,
   story: claim({
@@ -837,9 +851,9 @@ targets.push({
     task: 'explore',
     title: 'Tooltip, neighbors and mouse wheel in React',
     description:
-      'Show a tooltip, highlight neighbors on hover and choose what the wheel does.',
+      'Show a tooltip, highlight neighbors on hover or selection and choose what the wheel does.',
     search:
-      'React tooltip highlightNeighbors cursorFeedback wheelAction page scroll trackpad pan hover inline layout theme',
+      'React tooltip highlightNeighbors highlightNeighborsOn selection cursorFeedback wheelAction page scroll trackpad pan hover inline layout theme',
     test: 'hover-and-wheel.spec.ts'
   })
 })

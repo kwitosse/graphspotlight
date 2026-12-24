@@ -20,8 +20,9 @@ export const HoverAndWheel = {
     <Chrome>
       <h1>Tooltip, neighbors and mouse wheel in React</h1>
       <p>
-        Point at a service to see its details and its direct neighbors. Choose
-        what the mouse wheel does. Pinching or Ctrl with the wheel always zooms.
+        Point at a service to see its details and its direct neighbors, or
+        highlight the neighbors of the service you click. Choose what the mouse
+        wheel does. Pinching or Ctrl with the wheel always zooms.
       </p>
       <ServiceExplorer />
       <Source source={source} />

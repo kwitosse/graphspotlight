@@ -4,7 +4,8 @@ import {
   Graph,
   type GraphInteractionOptions,
   type GraphTooltipItem,
-  type GraphTooltipRender
+  type GraphTooltipRender,
+  type HighlightNeighborsTrigger
 } from '@graphspotlight/react'
 
 interface Service {
@@ -45,7 +46,9 @@ export function ServiceExplorer() {
   const [wheelAction, setWheelAction] =
     useState<GraphInteractionOptions['wheelAction']>('page')
   const [ownTooltip, setOwnTooltip] = useState(true)
-  const [neighbors, setNeighbors] = useState(true)
+  const [neighbors, setNeighbors] = useState<
+    HighlightNeighborsTrigger | 'never'
+  >('hover')
   const [dark, setDark] = useState(false)
 
   return (
@@ -64,12 +67,18 @@ export function ServiceExplorer() {
         </select>
       </label>{' '}
       <label>
-        <input
-          type="checkbox"
-          checked={neighbors}
-          onChange={(event) => setNeighbors(event.target.checked)}
-        />{' '}
-        Highlight neighbors
+        Highlight neighbors{' '}
+        <select
+          value={neighbors}
+          onChange={(event) =>
+            setNeighbors(event.target.value as typeof neighbors)
+          }
+        >
+          <option value="hover">under the pointer</option>
+          <option value="selection">of the selected service</option>
+          <option value="both">both</option>
+          <option value="never">never</option>
+        </select>
       </label>{' '}
       <label>
         <input
@@ -98,7 +107,8 @@ export function ServiceExplorer() {
             : { backgroundColor: '#ffffff' }
         }
         interactive={{ wheelAction }}
-        highlightNeighbors={neighbors}
+        highlightNeighbors={neighbors !== 'never'}
+        highlightNeighborsOn={neighbors === 'never' ? 'hover' : neighbors}
         cursorFeedback
         tooltip={ownTooltip ? describe : true}
         ariaLabel="Services"

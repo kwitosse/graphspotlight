@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { DemoGraph, demoBindings } from './demo-bindings'
+  import { DemoGraph, demoActions, demoBindings } from './demo-bindings'
   import type { GraphEngine } from '@graphspotlight/engine'
   import type { RawGraph } from '@graphspotlight/core'
 
@@ -32,6 +32,9 @@
   let graphEvent = $state('None')
   let viewportZoom = $state('No wheel input')
   let hideQueue = $state(false)
+  let imageSize = $state('None')
+  let handle = $state<ReturnType<typeof DemoGraph>>()
+  const actions = demoActions(() => handle)
   function toggle() {
     if (mounted) delete window.graphspotlightExample
     mounted = !mounted
@@ -58,6 +61,10 @@
 <button data-embed-hide onclick={() => update(invalid)}>Submit duplicate node</button>
 <button data-embed-hide onclick={() => update(initial)}>Restore graph</button>
 <label data-embed-hide><input type="checkbox" bind:checked={hideQueue} /> Hide queue</label>
+<button data-embed-hide onclick={actions.showApi}>Go to API</button>
+<button data-embed-hide onclick={actions.showAll}>Show all</button>
+<button data-embed-hide onclick={() => (imageSize = actions.imageSize())}>Measure image</button>
+<output data-embed-hide aria-label="Image size">{imageSize}</output>
 <output data-embed-hide aria-label="Selection">{selected}</output>
 <output data-embed-hide aria-label="Opened node">{opened}</output>
 <output data-embed-hide aria-label="Graph event">{graphEvent}</output>
@@ -66,6 +73,7 @@
 <div class="graph">
   {#if mounted}
     <DemoGraph
+      bind:this={handle}
       {...demoBindings(graph, hideQueue, {
         ongraphEvent: (event) => (graphEvent = event.type),
         onviewportChange: (viewport) => (viewportZoom = viewport.zoom.toFixed(3)),

@@ -29,12 +29,15 @@
   filter `graph` by time yourself.
 - Node shapes are `circle`, `ellipse`, `square`, `rounded-rect`, `pill`,
   `diamond`, `triangle`, `pentagon`, `hexagon` and `octagon`.
+- To keep the boxes of `groups` apart, leave out `layout` or pass
+  `createHierarchicalLayout`. Other layouts ignore groups.
 - Layouts are functions from `@graphspotlight/layouts`:
   `createForceLayout()`, `createHierarchicalLayout({ direction: 'LR' })`
   (`'TB'`, `'BT'`, `'LR'` or `'RL'`), `createTreeLayout()`,
   `createRadialLayout()`, `createCircularLayout()` and `createGridLayout()`.
   Without a layout, React arranges the nodes with a force layout.
-- `<Graph>` has `tooltip` and `highlightNeighbors` for hovered items. For a
+- `<Graph>` has `tooltip` and `highlightNeighbors` for hovered items. Add
+  `highlightNeighborsOn="selection"` to keep it after a click. For a
   graph inside a scrolling page, set `interactive={{ wheelAction: 'page' }}`.
 - Without React, `createGraphEngine` holds the graph, `CanvasGraphRenderer`
   draws it, and `attachGraphInput` adds pan, zoom, drag and selection.

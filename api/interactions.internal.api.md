@@ -28,6 +28,7 @@ interface GraphHoverEffectHost<N = unknown, E = unknown> {
 interface GraphHoverEffectOptions<N = unknown, E = unknown> {
     readonly cursorFeedback?: boolean;
     readonly highlightNeighbors?: NeighborhoodHighlightMode | boolean;
+    readonly highlightNeighborsOn?: HighlightNeighborsTrigger;
     readonly tooltip?: GraphTooltipContent<N, E> | boolean;
 }
 

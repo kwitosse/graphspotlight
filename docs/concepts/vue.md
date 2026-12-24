@@ -118,8 +118,9 @@ async function addNeighbors(id) {
 `loadNetwork` and `loadNeighbors` are your own functions. Known nodes, the
 selection and the camera stay as they are. `v-model:selection` holds
 `selectedNodeIds` and `selectedEdgeIds`. In TypeScript, type the empty graph:
-`shallowRef<RawGraph<Device>>({ nodes: [], edges: [] })` with `RawGraph` from
-`@graphspotlight/core`.
+`shallowRef<RawGraph<Device>>({ nodes: [], edges: [] })`. `RawGraph`,
+`GraphStyleRules`, `GraphViewFilter` and the other types of the properties come from
+`@graphspotlight/vue`.
 
 [Common tasks](../guides/common-tasks.md) covers colors, highlights, filters and
 PNG export.

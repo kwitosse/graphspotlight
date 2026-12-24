@@ -21,3 +21,4 @@ export {
   type GraphPresentation,
   type GraphPresentationUpdate
 } from './presentation-update.js'
+export { centerGraphOnNode } from './center-on-node.js'

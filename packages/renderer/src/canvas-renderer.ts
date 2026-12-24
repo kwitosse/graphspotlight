@@ -2,6 +2,7 @@ import type { GraphRegionNode } from './region-contract.js'
 import {
   CanvasLayerRuntime,
   type GraphLayer,
+  type GraphLayerBounds,
   type GraphLayerHandle
 } from './layers.js'
 import {
@@ -101,6 +102,7 @@ import {
   createScreenProjector,
   fitMeasuredScene,
   screenToWorld,
+  worldToScreen,
   type FitBoundsOptions,
   type ViewportState,
   type WorldPoint,
@@ -831,8 +833,10 @@ export class SlimCanvasGraphRenderer<
   getRenderedFitViewport(
     snapshot: RenderSnapshot<NodeData, EdgeData>,
     options: FitBoundsOptions = {},
-    panExtent?: WorldRectangle
+    panExtent?: WorldRectangle,
+    withoutLayers = false
   ) {
+    const layerIds = withoutLayers ? new Set<string>() : undefined
     this.assertActive()
     if (!this.container || !this.canvas) return undefined
     const scratch = createCanvas(this.container)
@@ -857,7 +861,8 @@ export class SlimCanvasGraphRenderer<
             maxZoom: Math.max(snapshot.viewport.maxZoom, zoom)
           }),
           metrics,
-          true
+          true,
+          layerIds
         )
       const native = this.hasAffineFitGeometry(snapshot)
       const zoomBreaks = new Set<number>()
@@ -868,7 +873,8 @@ export class SlimCanvasGraphRenderer<
       return fitMeasuredScene(
         snapshot.viewport,
         options,
-        (viewport) => this.imageExportBounds(at(viewport), metrics, true),
+        (viewport) =>
+          this.imageExportBounds(at(viewport), metrics, true, layerIds),
         origin,
         panExtent,
         native
@@ -884,6 +890,12 @@ export class SlimCanvasGraphRenderer<
     } finally {
       releaseScratchCanvas(scratch)
     }
+  }
+
+  getLayerBounds(
+    snapshot: RenderSnapshot<NodeData, EdgeData>
+  ): readonly GraphLayerBounds[] {
+    return this.layers.bounds(snapshot)
   }
 
   private addFitStrokeZoomBreaks(
@@ -951,9 +963,15 @@ export class SlimCanvasGraphRenderer<
   protected imageExportBounds(
     snapshot: RenderSnapshot<NodeData, EdgeData>,
     metrics: CanvasLabelMetricsCache,
-    includeLabelHalo = false
+    includeLabelHalo = false,
+    layerIds?: ReadonlySet<string>
   ): ScreenBounds | null {
-    const boxes = this.imageExportBoxes(snapshot, metrics, includeLabelHalo)
+    const boxes = this.imageExportBoxes(
+      snapshot,
+      metrics,
+      includeLabelHalo,
+      layerIds
+    )
     if (boxes.length === 0) return null
     let minX = Infinity,
       minY = Infinity,
@@ -974,7 +992,8 @@ export class SlimCanvasGraphRenderer<
   private imageExportBoxes(
     snapshot: RenderSnapshot<NodeData, EdgeData>,
     metrics: CanvasLabelMetricsCache,
-    includeLabelHalo: boolean
+    includeLabelHalo: boolean,
+    layerIds?: ReadonlySet<string>
   ): readonly ScreenBounds[] {
     const geometries = resolveEdgeGeometries(snapshot),
       visuals = this.visuals.prepare(snapshot, geometries)
@@ -1020,6 +1039,17 @@ export class SlimCanvasGraphRenderer<
         )
       }
     })
+    for (const layer of this.layers.bounds(snapshot, layerIds)) {
+      const start = worldToScreen(snapshot.viewport, layer)
+      const { zoom } = snapshot.viewport
+      const { top = 0, right = 0, bottom = 0, left = 0 } = layer.margin ?? {}
+      boxes.push({
+        minX: start.x - left,
+        minY: start.y - top,
+        maxX: start.x + layer.width * zoom + right,
+        maxY: start.y + layer.height * zoom + bottom
+      })
+    }
     let labelEnvelope = 0
     for (const label of resolveRenderLabelLayouts(
       native,

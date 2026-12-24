@@ -302,6 +302,7 @@ export class CanvasGraphRenderer<
           (config.layers === 'all' || config.layers.includes(layer.id))
       )
       .map((layer) => layer.id)
+    const includedIds = new Set(included)
     const omitted = info
       .filter((layer) => layer.enabled && !included.includes(layer.id))
       .map((layer) => layer.id)
@@ -353,7 +354,9 @@ export class CanvasGraphRenderer<
                 (candidate) =>
                   this.imageExportBounds(
                     svgSnapshotAtScale(selected, candidate),
-                    metrics
+                    metrics,
+                    false,
+                    includedIds
                   ),
                 config
               )
@@ -363,7 +366,7 @@ export class CanvasGraphRenderer<
         const bounds =
           config.scope === 'viewport'
             ? null
-            : this.imageExportBounds(source, metrics)
+            : this.imageExportBounds(source, metrics, false, includedIds)
         const plan = planImageExport(source, bounds, config)
         scratch.width = plan.width
         scratch.height = plan.height
@@ -386,7 +389,7 @@ export class CanvasGraphRenderer<
         try {
           painted = this.paintSnapshot(context, plan.snapshot, {
             ratio: config.pixelRatio,
-            layerIds: new Set(included),
+            layerIds: includedIds,
             offset: plan.offset,
             assets: config.assets,
             flow: flowCapture,
@@ -412,6 +415,7 @@ export class CanvasGraphRenderer<
         releaseScratchCanvas(scratch)
       }
     }
+    const unbounded = this.layers.unboundedLayerIds(included)
     if (!dataUrl.startsWith('data:image/'))
       throw new Error(
         'Canvas bitmap export failed; the browser may have rejected its dimensions.'
@@ -431,8 +435,8 @@ export class CanvasGraphRenderer<
       empty,
       ...(omitted.length ? { omittedLayerIds: Object.freeze(omitted) } : {}),
       ...(included.length ? { includedLayerIds: Object.freeze(included) } : {}),
-      ...(config.scope !== 'viewport' && included.length
-        ? { unboundedLayerIds: Object.freeze(included) }
+      ...(config.scope !== 'viewport' && unbounded.length
+        ? { unboundedLayerIds: unbounded }
         : {}),
       ...(fallbacks.length ? { assetFallbacks: fallbacks } : {}),
       ...(edgeCrossings && edgeCrossings.status !== 'disabled'
@@ -484,11 +488,28 @@ export class CanvasGraphRenderer<
     const previousScene = this.cachedScene
     let rasterPixels = 0
     try {
+      const info = this.layers.exportInfo()
+      if (Array.isArray(config.layers))
+        for (const id of config.layers)
+          if (!info.some((layer) => layer.id === id && layer.enabled))
+            throw new Error('Requested SVG layer is unavailable: ' + id)
+      const layerIds = new Set(
+        info
+          .filter(
+            (layer) =>
+              layer.enabled &&
+              layer.mounted &&
+              layer.type === 'canvas' &&
+              config.layers !== 'none' &&
+              (config.layers === 'all' || config.layers.includes(layer.id))
+          )
+          .map((layer) => layer.id)
+      )
       const plan = planImageExport(
         source,
         config.scope === 'viewport'
           ? null
-          : this.imageExportBounds(source, metrics),
+          : this.imageExportBounds(source, metrics, false, layerIds),
         config,
         config.scope === 'viewport'
           ? 'SVG export exceeds dimension/pixel allocation limits; choose a smaller scope.'
@@ -518,23 +539,6 @@ export class CanvasGraphRenderer<
         this.labelOptions,
         geometries,
         scene?.labelContext
-      )
-      const info = this.layers.exportInfo()
-      if (Array.isArray(config.layers))
-        for (const id of config.layers)
-          if (!info.some((layer) => layer.id === id && layer.enabled))
-            throw new Error('Requested SVG layer is unavailable: ' + id)
-      const layerIds = new Set(
-        info
-          .filter(
-            (layer) =>
-              layer.enabled &&
-              layer.mounted &&
-              layer.type === 'canvas' &&
-              config.layers !== 'none' &&
-              (config.layers === 'all' || config.layers.includes(layer.id))
-          )
-          .map((layer) => layer.id)
       )
       return paintSvgSnapshot({
         snapshot,

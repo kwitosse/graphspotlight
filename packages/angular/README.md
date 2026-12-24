@@ -1,17 +1,25 @@
 # @graphspotlight/angular
 
 Experimental Angular component for interactive node-link graphs, drawn on
-Canvas. Built for Angular 20.3.
+Canvas. Works with Angular 20.3, 21 and 22.
 
 **Stability:** experimental. The API can change in any release.
 
 [Website](https://graphspotlight.dev/) · [Docs](https://graphspotlight.dev/docs/) · [Examples](https://graphspotlight.dev/gallery/) · [GitHub](https://github.com/kwitosse/graphspotlight)
 
+Writing code with an AI assistant? Point it to `GUIDE.md` in this package. It
+holds the rules, starters for each framework and copyable recipes for the
+installed version.
+
 ## Install
 
 ```sh
-npm install @graphspotlight/angular @graphspotlight/core @graphspotlight/engine
+npm install @graphspotlight/angular @graphspotlight/core @graphspotlight/engine \
+  @graphspotlight/layouts @graphspotlight/renderer
 ```
+
+The example below needs the first three. `layouts` has the layouts, and `renderer`
+has the dark theme.
 
 This is a public alpha. APIs can change between releases, so pin the exact version.
 
@@ -97,7 +105,11 @@ graph. `nodeDoubleClick` reports a double click on a node.
 `nodeDrag`, `nodeDragEnd` and `contextMenu` report what people do with the graph.
 Keep the selection in your own state with `[(selection)]`. `theme`, `highlight`,
 `viewport` and `interactionStyles` change the mounted graph. `[interactive]="false"`
-turns all input off.
+turns all input off. `highlightNeighborsOn` set to `selection` keeps the neighbors of
+the selected nodes highlighted. `layoutOptions` applies to every layout run.
+
+The mounted component has `centerOnNode`, `fitToView` and `exportImage`. See
+[center a node and download an image](../../docs/concepts/svelte-angular.md#center-a-node-and-download-an-image).
 
 `graphUpdatePolicy` set to `preserve` keeps positions and camera when live data
 arrives. `layout` takes a layout that your app owns, next to `createLayout`, and
