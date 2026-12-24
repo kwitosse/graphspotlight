@@ -5,6 +5,8 @@ export interface Model {
   save_changes(): void
   on(event: string, handler: (...values: never[]) => void): void
   off(event: string, handler: (...values: never[]) => void): void
+  /** Replaces the download where the page may not start one itself. */
+  save_image?(dataUrl: string): void
 }
 
 export interface State {
@@ -69,6 +71,8 @@ export interface Options {
   readonly nodeColor: ColorScale | null
   readonly edgeColor: ColorScale | null
   readonly hasSizes: boolean
+  /** Layers only: boxes with the name inside instead of circles. */
+  readonly boxes?: boolean
   readonly highlightNeighbors: boolean
   readonly wheelZoom: boolean
   readonly toolbar: boolean

@@ -100,7 +100,10 @@ export const RANGE: Record<Mode, readonly [string, string]> = {
   dark: ['#2f5590', '#a9d1ff']
 }
 
-const SURFACE: Record<Mode, string> = { light: '#ffffff', dark: '#111723' }
+export const SURFACE: Record<Mode, string> = {
+  light: '#ffffff',
+  dark: '#111723'
+}
 
 export function renderTheme(mode: Mode, large: boolean): RenderThemeInput {
   const dark = mode === 'dark'
