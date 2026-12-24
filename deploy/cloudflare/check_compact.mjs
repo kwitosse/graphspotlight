@@ -16,8 +16,10 @@ async function checkStarter(page, name) {
     .nth(name === 'React' ? 1 : 0)
   await expect(command).toBeVisible()
   await command.evaluate((el) => el.ownerDocument.fonts.ready)
-  const packages = ['core', 'engine', 'interactions', 'layouts', 'renderer']
-  if (name === 'React') packages.push('react')
+  const packages =
+    name === 'React'
+      ? ['react', 'layouts']
+      : ['core', 'engine', 'interactions', 'layouts', 'renderer']
   const expected = [
     'npm install --save-exact',
     ...packages.map((pkg) => `@graphspotlight/${pkg}`)

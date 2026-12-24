@@ -1,5 +1,5 @@
 {
-  "$comment": "WEB-17 #168 lab budgets for scripts/site-web-vitals-diagnostic.mjs --check. p75 of 5 cold samples per route on the loopback server with deploy/nginx.conf gzip settings. Vitals stay at or below the field targets of product/specs/demo-site-experience.md; transfer budgets are the 2026-11-27 measurement plus about 15 % and only grow with a stated reason. Lab values, not field data. Evidence: product/development/web-17-site-web-vitals.md",
+  "$comment": "WEB-17 #168 lab budgets for scripts/site-web-vitals-diagnostic.mjs --check. p75 of 5 cold samples per route on the loopback server with deploy/nginx.conf gzip settings. Vitals stay at or below the field targets of product/specs/demo-site-experience.md; transfer budgets are the 2026-11-27 measurement (docs: 2026-12-23, without the unused font) plus about 15 % and only grow with a stated reason. Lab values, not field data. Evidence: product/development/web-17-site-web-vitals.md",
   "profiles": {
     "desktop": {
       "default": { "lcpMs": 1000, "inpMs": 100, "cls": 0.05 }
@@ -11,7 +11,7 @@
   "routes": {
     "landing": { "transferBytes": 155000 },
     "gallery": { "transferBytes": 52000 },
-    "docs": { "transferBytes": 230000 },
+    "docs": { "transferBytes": 150000 },
     "playground": { "transferBytes": 130000 },
     "force-demo": { "transferBytes": 146000 }
   },

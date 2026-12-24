@@ -6,10 +6,10 @@
     <!-- product-appearance -->
     <meta
       name="description"
-      content="Build interactive graphs with TypeScript or React. Trace service calls, try layouts and explore working Canvas examples with source code."
+      content="Open-source TypeScript library for interactive graphs such as service maps and dependencies. Layouts, selection and a Canvas renderer, for React and plain JS."
     />
     <meta name="theme-color" content="#3455ef" />
-    <title>GraphSpotlight — Interactive graphs for TypeScript and React</title>
+    <title>GraphSpotlight | Graph visualization for TypeScript and React</title>
     <script type="module" src="/src/main.ts"></script>
   </head>
   <body>
@@ -71,15 +71,16 @@
       <section class="hero" aria-labelledby="hero-title">
         <div class="hero-copy">
           <a class="preview-note" href="../docs/project-status.html"
-            ><span aria-hidden="true"></span>Public source · npm alpha</a
+            ><span aria-hidden="true"></span>MIT license · npm alpha</a
           >
           <h1 id="hero-title" tabindex="-1">
-            Turn connected data into a map you can <em>explore.</em>
+            Turn connected data into a graph you can <em>explore.</em>
           </h1>
           <p class="hero-lede">
-            GraphSpotlight is a TypeScript library for interactive graph
-            visualization. Use its engine and Canvas renderer to lay out, style
-            and explore networks in React or plain JavaScript.
+            GraphSpotlight is a TypeScript library for service maps,
+            dependencies and other networks that come from your data. Layouts,
+            selection and a Canvas renderer are included. Use it in React or
+            plain JavaScript.
           </p>
           <div class="hero-actions" role="group" aria-label="Primary actions">
             <a class="button button-primary" href="../docs/getting-started/"
@@ -100,6 +101,14 @@
                 /></svg
               >Browse examples</a
             >
+          </div>
+          <div class="hero-install">
+            <code id="install-command"
+              >npm install @graphspotlight/react @graphspotlight/layouts</code
+            >
+            <button id="install-copy" type="button" hidden>
+              Copy<span class="sr-only"> install command</span>
+            </button>
           </div>
         </div>
 
@@ -195,7 +204,7 @@
           >
         </div>
         <p class="showcase-context">
-          Each app defines its own data and rules. In the depot demo, you close
+          Each app defines its own data and rules. In the first demo, you close
           a link. GraphSpotlight draws the network, checks which destinations
           you can reach and finds the fastest remaining route.
         </p>
@@ -295,6 +304,108 @@
           </article>
         </div>
       </section>
+      <section class="recipe-section" aria-labelledby="recipe-title">
+        <div class="recipe-intro">
+          <div class="section-heading">
+            <h2 id="recipe-title">Start with a working graph</h2>
+          </div>
+          <p>
+            Pass your nodes and edges to the <code>Graph</code> component and
+            choose a layout. Panning, zooming and selection work right away.
+            This is the component from the React starter.
+          </p>
+          <div class="recipe-actions">
+            <a
+              class="button button-primary"
+              href="https://stackblitz.com/github/kwitosse/graphspotlight/tree/main/examples/starters/react"
+              >Try it in StackBlitz</a
+            >
+            <a
+              class="button button-secondary"
+              href="../docs/getting-started/react.html"
+              >Follow the React quickstart</a
+            >
+          </div>
+          <p>
+            Without a framework, open the
+            <a
+              href="https://stackblitz.com/github/kwitosse/graphspotlight/tree/main/examples/starters/vanilla"
+              >TypeScript starter</a
+            >
+            in StackBlitz.
+          </p>
+          <nav class="quickstarts" aria-label="Quickstarts">
+            <a href="../docs/getting-started/vanilla.html">TypeScript</a>
+            <a href="../docs/getting-started/react.html">React</a>
+            <a href="../docs/concepts/vue.html">Vue</a>
+            <a href="../docs/concepts/svelte-angular.html"
+              >Svelte and Angular</a
+            >
+          </nav>
+        </div>
+        <figure class="recipe-card">
+          <figcaption>
+            <span class="recipe-file">src/main.tsx</span>
+          </figcaption>
+          <pre
+            class="landing-recipe"
+            tabindex="0"
+            role="region"
+            aria-label="React starter code"
+          ><code><!-- landing-recipe --></code></pre>
+        </figure>
+      </section>
+
+      <section class="fit" aria-labelledby="fit-title">
+        <h2 id="fit-title">Is it the right library for your graph?</h2>
+        <div class="fit-columns">
+          <div>
+            <h3>GraphSpotlight fits when</h3>
+            <ul>
+              <li>
+                Your graph comes from data and should
+                <a href="../docs/guides/layouts.html">arrange itself</a>.
+              </li>
+              <li>
+                People explore it: they search, filter, select and follow
+                connections.
+              </li>
+              <li>
+                New nodes arrive and the
+                <a href="../docs/concepts/stable-incremental-layout.html"
+                  >others should stay where they are</a
+                >.
+              </li>
+              <li>
+                You want the same engine in React, Vue or plain TypeScript.
+              </li>
+            </ul>
+          </div>
+          <div>
+            <h3>Consider another library when</h3>
+            <ul>
+              <li>
+                Users draw the graph themselves, or every node is a small form:
+                <a href="../docs/compare/react-flow.html">React Flow</a>.
+              </li>
+              <li>
+                You need many graph algorithms or an existing extension:
+                <a href="../docs/compare/cytoscape.html">Cytoscape.js</a>.
+              </li>
+              <li>
+                Your app already uses Graphology and positions its own nodes:
+                <a href="../docs/compare/sigma.html">Sigma.js</a>.
+              </li>
+              <li>
+                You need a commercial SDK with vendor support:
+                <a href="../docs/compare/yfiles.html">yFiles</a> or
+                <a href="../docs/compare/ogma.html">Ogma</a>.
+              </li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
       <section class="capabilities" aria-labelledby="capabilities-title">
         <h2 id="capabilities-title">What you can build into your app</h2>
         <ul>
@@ -384,83 +495,6 @@
             </nav>
           </li>
         </ul>
-      </section>
-
-      <section class="recipe-section" aria-labelledby="recipe-title">
-        <div class="recipe-intro">
-          <div class="section-heading">
-            <h2 id="recipe-title">Start with a working graph</h2>
-          </div>
-          <p>
-            Create an engine, choose a layout and mount the Canvas renderer.
-            This excerpt comes from a complete example that you can open, read
-            and copy.
-          </p>
-          <div class="recipe-actions">
-            <a
-              class="button button-primary"
-              href="../vanilla/first-graph/index.html"
-              >Try the first graph example</a
-            >
-            <a
-              class="button button-secondary"
-              href="../source/examples/vanilla/first-graph/src/main.ts.html"
-              >Read the full recipe source</a
-            >
-          </div>
-          <p>
-            No setup: edit the
-            <a
-              href="https://stackblitz.com/github/kwitosse/graphspotlight/tree/main/examples/starters/vanilla"
-              >TypeScript starter</a
-            >
-            or the
-            <a
-              href="https://stackblitz.com/github/kwitosse/graphspotlight/tree/main/examples/starters/react"
-              >React starter</a
-            >
-            in StackBlitz.
-          </p>
-          <nav class="quickstarts" aria-label="Quickstarts">
-            <a href="../docs/getting-started/vanilla.html">TypeScript</a>
-            <a href="../docs/getting-started/react.html">React</a>
-            <a href="../docs/concepts/vue.html">Vue</a>
-            <a href="../docs/concepts/svelte-angular.html"
-              >Svelte and Angular</a
-            >
-          </nav>
-        </div>
-        <figure class="recipe-card">
-          <figcaption>
-            <span class="recipe-file">vanilla/first-graph/src/main.ts</span>
-            <a
-              href="../source/examples/vanilla/first-graph/src/main.ts.html#LLANDING_RECIPE_LINE"
-              aria-label="Open this excerpt in the source viewer"
-              ><!-- landing-recipe-lines --></a
-            >
-          </figcaption>
-          <pre
-            class="landing-recipe"
-            tabindex="0"
-            role="region"
-            aria-label="Recipe excerpt"
-          ><code>function create(dark: boolean) {
-  const renderer = createServiceRenderer()
-  const engine = createGraphEngine({
-    graph,
-    renderer,
-    layout: createCircularLayout({
-      radius: 120,
-      startAngle: (5 * Math.PI) / 6
-    }),
-    viewport: createViewport({
-      width: container.clientWidth,
-      height: container.clientHeight
-    }),
-    theme: themeFor(theme, dark)
-  })
-  engine.mount(container)</code></pre>
-        </figure>
       </section>
 
       <section class="home-details" aria-labelledby="how">
@@ -611,8 +645,8 @@
             />
           </a>
           <p>
-            A TypeScript library for interactive graphs. The source is public
-            and the packages are in alpha.
+            A TypeScript library for interactive graphs. The code is under the
+            MIT license and the npm packages are in alpha.
           </p>
         </div>
         <nav aria-label="Project links">
@@ -630,6 +664,7 @@
           </div>
           <div>
             <h2>Project</h2>
+            <a href="https://github.com/kwitosse/graphspotlight">GitHub</a>
             <a href="../blog/">Blog</a>
             <a href="../docs/project-status.html">Project status</a>
             <a href="../docs/roadmap.html">Roadmap</a>

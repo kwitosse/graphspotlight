@@ -1,3 +1,7 @@
+---
+search: false
+---
+
 # Host-local cut and paste pilot
 
 **Refs #229.** The pilot transfers a closed synthetic pair from Intake to

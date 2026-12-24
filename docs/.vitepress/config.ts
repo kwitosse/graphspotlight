@@ -364,6 +364,7 @@ export default defineConfig({
         text: 'Frameworks and performance',
         collapsed: true,
         items: [
+          { text: 'Large graphs', link: '/guides/large-graphs.html' },
           { text: 'React', link: '/concepts/react.html' },
           { text: 'Vue', link: '/concepts/vue.html' },
           { text: 'Svelte and Angular', link: '/concepts/svelte-angular.html' },

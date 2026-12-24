@@ -1,3 +1,8 @@
+---
+title: Graph Rendering and Layout Architecture
+description: How layouts compute positions, how the renderer draws and picks items, and how you replace either part.
+---
+
 # Rendering and layouts
 
 Rendering and layout are separate package responsibilities. Layouts compute

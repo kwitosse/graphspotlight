@@ -41,7 +41,7 @@ test.describe('complete site navigation', () => {
       await page.goto('/')
       await expect(page).toHaveURL('/')
       await expect(page.locator('.preview-note')).toHaveText(
-        'Public source · npm alpha'
+        'MIT license · npm alpha'
       )
       await expect(page.locator('.showcase-context')).toContainText(
         'Each app defines its own data and rules.'

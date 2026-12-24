@@ -1,3 +1,8 @@
+---
+title: Color and Size Scales With a Legend
+description: Map numbers or categories to node and edge colors and sizes, and build a legend from the same mapping.
+---
+
 # Style scales and legends
 
 Map numbers or categories to colors and sizes and build a matching legend. The

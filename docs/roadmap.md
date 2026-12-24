@@ -1,3 +1,8 @@
+---
+title: 'Roadmap: What Comes Next'
+description: See what we are building for the next GraphSpotlight alpha, what comes later and which ideas you can vote for.
+---
+
 # Roadmap
 
 GraphSpotlight is in public alpha. This page shows what we are working on and

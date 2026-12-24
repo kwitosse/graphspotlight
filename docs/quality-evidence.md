@@ -1,3 +1,7 @@
+---
+search: false
+---
+
 # Evaluate graph quality and performance
 
 Use the [combined quality example](/performance/combined-quality/index.html) to

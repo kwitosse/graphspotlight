@@ -93,7 +93,8 @@
     top: var(--vp-nav-height);
   }
   html {
-    scroll-padding-top: var(--vp-nav-height);
+    /* The header and the row with the docs menu both stay on screen. */
+    scroll-padding-top: calc(var(--vp-nav-height) + 48px);
   }
 }
 .docs-appearance {
@@ -203,6 +204,19 @@
   display: block;
   color: var(--product-accent);
   font-style: normal;
+}
+@media (max-width: 959px) {
+  .VPHomeHero.VPHero.has-image .container {
+    text-align: left;
+  }
+  .VPHomeHero.VPHero.has-image .name,
+  .VPHomeHero.VPHero.has-image .text,
+  .VPHomeHero.VPHero.has-image .tagline {
+    margin-inline: 0;
+  }
+  .VPHomeHero.VPHero.has-image .actions {
+    justify-content: flex-start;
+  }
 }
 .VPHomeHero.has-image .tagline {
   margin: 0;
@@ -666,6 +680,31 @@
   overflow-x: auto;
 }
 
+/* A wide table scrolls sideways on phones. The edge shadow shows there is more
+   to see and disappears at the end, because its cover scrolls along. */
+@media (max-width: 640px) {
+  .vp-doc table {
+    background:
+      linear-gradient(to right, var(--vp-c-bg) 40%, transparent) 0 0 / 32px 100%
+        no-repeat local,
+      linear-gradient(to left, var(--vp-c-bg) 40%, transparent) 100% 0 / 32px
+        100% no-repeat local,
+      linear-gradient(to right, var(--product-control), transparent) 0 0 / 12px
+        100% no-repeat scroll,
+      linear-gradient(to left, var(--product-control), transparent) 100% 0 /
+        12px 100% no-repeat scroll;
+  }
+
+  .vp-doc table :is(tr, th) {
+    background: transparent;
+  }
+
+  .vp-doc :is(th, td) {
+    padding: 8px 10px;
+    font-size: 14px;
+  }
+}
+
 @media (max-width: 640px) {
   .start-paths,
   .topic-list {
@@ -686,9 +725,43 @@
   }
 }
 
+/* Touch screens always show the copy button. Give it a row of its own, next to
+   the language name, so it never covers the code. */
 @media (hover: none) {
   .vp-doc div[class*='language-'] > button.copy {
+    top: 4px;
+    right: 6px;
     opacity: 1;
+  }
+
+  .vp-doc div[class*='language-'] > span.lang {
+    top: 15px;
+    right: auto;
+    left: 24px;
+  }
+
+  .vp-doc div[class*='language-'].line-numbers-mode > span.lang {
+    left: 56px;
+  }
+
+  .vp-doc div[class*='language-'] > button.copy ~ span.lang {
+    opacity: 1;
+  }
+
+  .vp-doc div[class*='language-'] > :is(pre, .line-numbers-wrapper) {
+    padding-top: 48px;
+  }
+
+  .VPSidebar .VPSidebarItem .item .text {
+    padding-block: 9px;
+  }
+
+  .VPLocalNav :is(.menu, .VPLocalNavOutlineDropdown button) {
+    min-height: 44px;
+  }
+
+  .missing-page nav a {
+    padding-block: 10px;
   }
 }
 

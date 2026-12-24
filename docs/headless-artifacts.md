@@ -1,3 +1,8 @@
+---
+title: Server Rendering and Node.js Support
+description: Import the graph packages in Node.js and render the React container on the server. Lists what still needs a browser.
+---
+
 # Use GraphSpotlight in Node and SSR
 
 Import GraphSpotlight in Node, render the React host on the server and install

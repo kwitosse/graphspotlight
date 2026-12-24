@@ -1,3 +1,7 @@
+---
+search: false
+---
+
 # Resume a GraphSpotlight task
 
 Leave `HANDOFF.md` in the working app or checkout. Record the smallest set of facts the next session needs.

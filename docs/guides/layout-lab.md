@@ -1,3 +1,8 @@
+---
+title: Compare Graph Layouts Before Applying One
+description: See how far nodes would move under different layouts before you change a graph that people already know.
+---
+
 # Compare a layout before applying it
 
 The Layout Lab shows how far nodes move under different layouts before you

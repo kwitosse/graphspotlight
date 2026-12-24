@@ -1,3 +1,8 @@
+---
+title: 'Graph Analysis in TypeScript: Paths and Cycles'
+description: Find neighbors, shortest paths, cycles, components, k-cores, communities and centrality in a graph, and connect the result to the view.
+---
+
 # Analyze dependencies
 
 `@graphspotlight/analytics` finds neighbors, paths, cycles, components,

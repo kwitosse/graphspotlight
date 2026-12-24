@@ -1,3 +1,8 @@
+---
+title: Migrate From React Flow
+description: Map React Flow concepts to GraphSpotlight, convert nodes and edges, compare the same graph before and after, and see when to stay with React Flow.
+---
+
 # Move from React Flow
 
 Use this guide when your React Flow app mainly shows a graph that comes from

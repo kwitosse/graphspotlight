@@ -152,6 +152,7 @@ for (const [framework, width] of [
     await page.setViewportSize({ width, height: 900 })
     await page.goto(`/docs/getting-started/${framework}.html`)
     const preview = page.locator('.tutorial-preview')
+    await preview.locator('iframe').scrollIntoViewIfNeeded()
     const frame = preview.frameLocator('iframe')
     const canvas = frame.locator('canvas')
     await expect(canvas).toBeVisible()
@@ -249,6 +250,7 @@ for (const framework of ['vanilla', 'react']) {
       try {
         const page = await context.newPage()
         await page.goto(`/docs/getting-started/${framework}.html`)
+        await page.locator('.tutorial-preview iframe').scrollIntoViewIfNeeded()
         const preview = page.frameLocator('.tutorial-preview iframe')
         // The React component contains a readable item list.
         const surfaceRole = framework === 'react' ? 'group' : 'img'

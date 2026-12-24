@@ -1,3 +1,8 @@
+---
+title: Show Hop Distance in Rings
+description: Arrange nodes in rings around a start node by the number of hops, to see what is near, far or unreachable.
+---
+
 # Explore hop distances
 
 Show how many hops separate services, arranged in rings around a start node.

@@ -1,3 +1,8 @@
+---
+title: Import Nodes and Edges in One Atomic Step
+description: Add several nodes and edges to a graph in one step that either succeeds completely or changes nothing.
+---
+
 # Adopt atomic batches for imports
 
 Add several nodes and edges in one step that either fully succeeds or changes

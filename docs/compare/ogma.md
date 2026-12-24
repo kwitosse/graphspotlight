@@ -1,4 +1,5 @@
 ---
+title: GraphSpotlight vs. Linkurious Ogma
 description: Compare GraphSpotlight and Linkurious Ogma for embedded graph exploration, grouping, WebGL, SDK licensing and integration effort.
 ---
 
@@ -49,7 +50,9 @@ Linkurious. Its [WebGL renderer](https://doc.linkurious.com/ogma/latest/tutorial
 is the default. [Transformations](https://doc.linkurious.com/ogma/latest/tutorials/transformations/)
 can filter nodes, group elements and combine edges.
 [Visual grouping](https://doc.linkurious.com/ogma/latest/tutorials/grouping/)
-provides a way to draw related elements together. This comparison covers the
+provides a way to draw related elements together, and groups can be nested.
+Version 6.1 added a [geo module](https://doc.linkurious.com/ogma/latest/changelog.html)
+for MapLibre, Mapbox, Google Maps and deck.gl. This comparison covers the
 embedded SDK. Linkurious Enterprise is a separate product.
 
 GraphSpotlight’s [composable views](../concepts/composable-views.md) can apply
@@ -90,6 +93,8 @@ GraphSpotlight `0.1.0-alpha.3` is available from npm.
 
 **Ogma.js.** Linkurious documents separate
 [trial and licensed builds](https://doc.linkurious.com/ogma/latest/tutorials/getting-started/install.html#trial-and-licensed-builds).
+On December 23, 2026 we found no public price for Ogma, so ask Linkurious for a
+quote. The newest version was 6.1.3.
 Integrated grouping and transformations can reduce the code a team builds
 and maintains. Compare that effort with the distribution, update and support
 terms for the intended deployment.

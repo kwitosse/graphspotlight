@@ -1,3 +1,8 @@
+---
+title: Add a Minimap to a Network Graph
+description: Add an overview map that shows the current viewport and supports pan and zoom by pointer, buttons and keyboard.
+---
+
 # Minimap overview
 
 Add a small overview of the graph that shows the current viewport and lets users

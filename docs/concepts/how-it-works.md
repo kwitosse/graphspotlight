@@ -1,5 +1,6 @@
 ---
-description: Follow a service call from application data to an interactive Canvas graph and back to the inspector.
+title: How a Graph Engine, Renderer and Layout Work Together
+description: Follow data from your records to a graph on screen and see what the engine, the Canvas renderer, layouts and your app each do.
 aside: false
 ---
 

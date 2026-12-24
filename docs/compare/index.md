@@ -1,9 +1,51 @@
+---
+title: Graph Visualization Libraries Compared
+description: Compare GraphSpotlight, React Flow, Cytoscape.js, Sigma.js, yFiles for HTML and Ogma by task, rendering, layouts and license.
+---
+
 # Compare graph visualization libraries
 
 Start with one workflow and a representative dataset. Check whether a user can
 find a dependency, read its direction and keep their bearings after a data update.
 
-## Commercial SDK comparisons
+## At a glance
+
+| Library                        | Made for                                | Drawing               | Layouts                        | License    |
+| ------------------------------ | --------------------------------------- | --------------------- | ------------------------------ | ---------- |
+| GraphSpotlight                 | Exploring graphs that come from data    | Canvas                | Included                       | MIT, alpha |
+| [React Flow](./react-flow.md)  | Editing flows with React nodes          | HTML and SVG          | Through other libraries        | MIT        |
+| [Cytoscape.js](./cytoscape.md) | Graph analysis with many extensions     | Canvas                | Included, more as extensions   | MIT        |
+| [Sigma.js](./sigma.md)         | Drawing Graphology networks             | WebGL                 | Through Graphology or your app | MIT        |
+| [yFiles for HTML](./yfiles.md) | Diagram editors with specialist layouts | SVG, Canvas and WebGL | Included                       | Commercial |
+| [Ogma](./ogma.md)              | Exploration with built-in grouping      | WebGL, Canvas and SVG | Included                       | Commercial |
+
+## Open-source libraries
+
+<div class="comparison-choices comparison-index">
+<div class="comparison-choice">
+
+### [GraphSpotlight or React Flow](./react-flow.md)
+
+React Flow fits when users draw the graph or each node is a small React form.
+
+</div>
+<div class="comparison-choice">
+
+### [GraphSpotlight or Cytoscape.js](./cytoscape.md)
+
+Cytoscape.js fits when you need many graph algorithms or an existing extension.
+
+</div>
+<div class="comparison-choice">
+
+### [GraphSpotlight or Sigma.js](./sigma.md)
+
+Sigma.js fits when your app already uses Graphology and supplies the positions.
+
+</div>
+</div>
+
+## Commercial SDKs
 
 <div class="comparison-choices comparison-index">
 <div class="comparison-choice">
@@ -22,14 +64,7 @@ Compare app-owned investigation views, WebGL exploration, grouping and distribut
 </div>
 </div>
 
-## Other graph SDKs
-
-| Evaluate                              | When it fits                                                                                                             |
-| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| [GraphSpotlight](../getting-started/) | Canvas dependency views with built-in layouts, selection and explicit control over graph updates in TypeScript or React. |
-| [Sigma.js](./sigma.md)                | WebGL network rendering with Graphology or application-managed positions and exploration.                                |
-| [Cytoscape.js](./cytoscape.md)        | Graph algorithms, headless analysis in Node.js, selector-based styles or an established extension ecosystem.             |
-| [React Flow](./react-flow.md)         | Editing node-based flows in React, with ports, interactive React components inside nodes and an external layout library. |
+## Before you decide
 
 GraphSpotlight’s library code is public under the MIT license. All 23 packages
 are available on npm as `0.1.0-alpha.3`.

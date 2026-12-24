@@ -1,3 +1,7 @@
+---
+search: false
+---
+
 # Repair routes and labels
 
 Recompute edge routes and label positions without moving nodes. Use this after

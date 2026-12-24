@@ -13,8 +13,8 @@ def page(links):
 class CompactTests(unittest.TestCase):
     def setUp(self):
         self.required = {name: b"" for name in prepare.REQUIRED | compact.REQUIRED}
-        self.showcase = b"Public source" + page([
-            compact.IDEAS, *compact.STARTERS,
+        self.showcase = b"MIT license <code>" + compact.HOME_INSTALL + b"</code>" + page([
+            compact.IDEAS, compact.REPOSITORY, *compact.STARTERS,
             "/docs/project-status.html", "/docs/concepts/how-it-works.html",
             "/docs/compare/yfiles.html", "/docs/compare/ogma.html",
             *(href for route, path, guide in compact.CARDS
@@ -111,13 +111,19 @@ class CompactTests(unittest.TestCase):
 
     def test_feature_ideas_link_is_exact(self):
         ideas = compact.IDEAS.encode()
-        gallery = page([compact.IDEAS])
+        gallery = page([compact.IDEAS, compact.REPOSITORY])
         self.assertIsNone(FORBIDDEN.search(compact.mask_reviewed(
             compact.EXAMPLES, compact.checked_html(compact.EXAMPLES, gallery))))
         for replacement in (b"/docs/", ideas + b"/more", ideas.replace(b"kwitosse", b"example")):
             for name, data in (("index.html", self.showcase), (compact.EXAMPLES, gallery)):
                 with self.subTest(name=name), self.assertRaises(ValueError):
                     compact.checked_html(name, data.replace(ideas, replacement))
+
+    def test_home_install_command_is_exact(self):
+        command = compact.HOME_INSTALL
+        for replacement in (b"", command + command, command.replace(b"layouts", b"unknown")):
+            with self.subTest(replacement=replacement), self.assertRaises(ValueError):
+                compact.checked_html("index.html", self.showcase.replace(command, replacement))
 
     def test_empty_shared_attribution_is_not_an_approved_build(self):
         with self.assertRaisesRegex(ValueError, "Scheduler"):

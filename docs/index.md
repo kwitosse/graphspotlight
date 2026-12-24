@@ -1,6 +1,7 @@
 ---
+title: Developer Guides
+description: Learn to load nodes and edges, choose a layout, style a graph and handle clicks in TypeScript or React. Start with a quickstart or find a topic.
 layout: page
-title: Developer guides
 aside: false
 
 hero:

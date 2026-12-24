@@ -37,12 +37,14 @@ ALPHA_GETTING_STARTED = (b"All 23 SDK packages are available on npm as <code>" +
                          + b"</code>.")
 LEGACY_STATUS = (b"not yet published on npm", b"The complete SDK is not yet available on npm.")
 LEGACY_GETTING_STARTED = (b"not yet published on npm", b"The complete SDK is not yet available")
-ALPHA_STATUS_DIGEST = "e8847c2c87052c2ffab9b4def7400bfa2441cbb6a213c254316d5ed367c7f706"
+ALPHA_STATUS_DIGEST = "67b3a35d18ebc9a96d85176c9cc882429bb8efe63e3630bc3f0c1883cbdba6a5"
+HOME_INSTALL = b"npm install @graphspotlight/react @graphspotlight/layouts"
 SIGMA_CHANGELOG = "https://github.com/jacomyal/sigma.js/blob/main/CHANGELOG.md"
 CITATIONS = {
     "index": set(),
     "ogma": {
         "https://doc.linkurious.com/ogma/latest/",
+        "https://doc.linkurious.com/ogma/latest/changelog.html",
         "https://doc.linkurious.com/ogma/latest/tutorials/transformations/",
         "https://doc.linkurious.com/ogma/latest/tutorials/grouping/",
         "https://doc.linkurious.com/ogma/latest/tutorials/renderer-state/",
@@ -54,6 +56,7 @@ CITATIONS = {
         "https://www.yfiles.com/demos/showcase/bpmn/",
         "https://www.yfiles.com/pricing",
         "https://docs.yworks.com/yfiles-html/dguide/license_registering/",
+        "https://www.yworks.com/products/yfiles-for-html/sla",
     },
     "cytoscape": {
         "https://js.cytoscape.org/" + fragment for fragment in
@@ -127,7 +130,7 @@ REQUIRED = {
 ALPHA_LINK_PAGES = {"index.html", "docs/index.html", GETTING_STARTED, STATUS, *COMPARE}
 EXTERNAL = {
     **COMPARE,
-    **{name: urls | {IDEAS} for name, urls in BLOG.items()},
+    **{name: urls | {IDEAS, REPOSITORY} for name, urls in BLOG.items()},
     CONTRIBUTING: {
         "http://127.0.0.1:6006/", "http://127.0.0.1:6006/storybook/",  # the reader's own Storybook
         IDEAS, *(REPOSITORY + path for path in (
@@ -144,8 +147,8 @@ EXTERNAL = {
         "https://nextjs.org/docs/app/api-reference/directives/use-client",
         "https://nextjs.org/docs/app/getting-started/server-and-client-components",
     },
-    **{name: SOURCES | STARTERS | {IDEAS} for name in SHOWCASES},
-    EXAMPLES: {IDEAS},
+    **{name: SOURCES | STARTERS | {IDEAS, REPOSITORY} for name in SHOWCASES},
+    EXAMPLES: {IDEAS, REPOSITORY},
     "docs/guides/geographic-infrastructure.html": {"https://openfreemap.org/"},
 }
 # Pages outside REQUIRED that may name the public repository, only in these links.
@@ -232,9 +235,10 @@ def check_registry_status(onboarding):
 
 
 def install_block(framework, version):
-    packages = (b"core", b"engine", b"interactions", b"layouts", b"renderer")
-    if framework == "react":
-        packages += (b"react",)
+    packages = {
+        "vanilla": (b"core", b"engine", b"interactions", b"layouts", b"renderer"),
+        "react": (b"react", b"layouts"),
+    }[framework]
     command = b"npm install --save-exact " + b" ".join(
         b"@graphspotlight/" + package + version for package in packages
     )
@@ -275,7 +279,7 @@ def checked_html(name, data, alpha=False):
     if external != expected:
         raise ValueError(f"Unreviewed or missing external link in {name}")
     if name in SHOWCASES:
-        if "/" + STATUS not in local or b"Public source" not in data:
+        if "/" + STATUS not in local or b"MIT license" not in data:
             raise ValueError(f"Missing public status link in {name}")
         for route, path, guide in CARDS:
             url = SOURCE + path
@@ -285,6 +289,8 @@ def checked_html(name, data, alpha=False):
             if "/" + route + "index.html" not in local or "/docs/" + guide not in local:
                 raise ValueError(f"Missing demo or guide in {name}")
             data = data.replace(literal, b'href=""')
+        if data.count(HOME_INSTALL) != 1:
+            raise ValueError(f"Unexpected npm command in {name}")
     if IDEAS in expected and parser.hrefs.count(IDEAS) != 1:
         raise ValueError(f"Unexpected feature ideas link in {name}")
     if name == STATUS:

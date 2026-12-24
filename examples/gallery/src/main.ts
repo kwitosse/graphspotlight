@@ -21,6 +21,25 @@ window.addEventListener('pagehide', (event) => {
 })
 if (heroGraph) setupHero(heroGraph)
 
+const copyInstall = document.querySelector<HTMLButtonElement>('#install-copy')
+const installCommand = document.querySelector('#install-command')
+// Browsers offer the clipboard only on secure pages.
+if (copyInstall && installCommand && navigator.clipboard) {
+  const label = copyInstall.firstChild!
+  let reset: ReturnType<typeof setTimeout> | undefined
+  copyInstall.hidden = false
+  copyInstall.addEventListener('click', async () => {
+    clearTimeout(reset)
+    try {
+      await navigator.clipboard.writeText(installCommand.textContent!.trim())
+      label.nodeValue = 'Copied'
+    } catch {
+      label.nodeValue = 'Copy failed'
+    }
+    reset = setTimeout(() => (label.nodeValue = 'Copy'), 2000)
+  })
+}
+
 function setupHero(container: HTMLDivElement): void {
   const status = document.querySelector('#runtime-status')!
   const fallback = container.querySelector<HTMLElement>('#hero-fallback')!

@@ -1,3 +1,8 @@
+---
+title: Bundle Size of the React Graph Component
+description: How much the Graph component adds to a download, what the smaller SlimGraph leaves out and which parts load later.
+---
+
 # Ship a smaller download
 
 Use `SlimGraph` when your React app does not need export, edge animation or

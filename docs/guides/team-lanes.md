@@ -1,3 +1,8 @@
+---
+title: Swimlane Layout for Service Dependencies
+description: Arrange services in lanes by owning team and in columns by dependency stage, to see who owns what and what it depends on.
+---
+
 # Arrange services in team lanes
 
 Use this recipe when people ask "who owns this, and what does it depend on?"

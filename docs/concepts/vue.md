@@ -1,3 +1,8 @@
+---
+title: Vue 3 Graph Component
+description: 'Render an interactive network graph in Vue 3: install, props, events, composables and adding data. Includes notes on Vue 2.7.'
+---
+
 # Vue binding
 
 `@graphspotlight/vue` is a thin Vue 3 adapter over `GraphEngine`, built on the same
