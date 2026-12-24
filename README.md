@@ -13,16 +13,14 @@
 
 <p align="center">
   <a href="https://graphspotlight.dev/">graphspotlight.dev</a> ·
-  <a href="https://graphspotlight.dev/gallery/#hero-graph"><strong>Try demo</strong></a>
+  <a href="https://graphspotlight.dev/gallery/"><strong>Try the demos</strong></a>
 </p>
 
 <p align="center">
-  <a href="https://graphspotlight.dev/gallery/#hero-graph">
+  <a href="https://graphspotlight.dev/react/service-map/">
     <picture>
-      <source media="(min-width: 641px) and (prefers-color-scheme: dark)" srcset=".github/media/checkout-dark.png" />
-      <source media="(min-width: 641px)" srcset=".github/media/checkout-light.png" />
-      <source media="(prefers-color-scheme: dark)" srcset=".github/media/checkout-compact-dark.png" />
-      <img src=".github/media/checkout-compact-light.png" alt="Sample service map with Checkout selected. API calls Checkout, which calls Orders, Inventory and Payments." />
+      <source media="(prefers-color-scheme: dark)" srcset="examples/gallery/showcase/react-service-map-dark.webp" />
+      <img src="examples/gallery/showcase/react-service-map-light.webp" alt="Service map of a sample shop. The failing path runs from storefront through checkout and payment to cards.example." />
     </picture>
   </a>
 </p>
@@ -36,10 +34,10 @@
 GraphSpotlight draws your data on Canvas. Supply node positions or use a built-in
 layout, then use selections to filter a table, open a trace or update a detail panel.
 
-[Map data](examples/gallery/src/commerce-map.ts) · [7s clip](.github/media/commerce-map.webm) ·
+[7s clip of a service map](.github/media/commerce-map.webm) ·
 [Watch the feature preview (16s, silent)](.github/media/launch-preview.mp4)
 
-## Run the map
+## Run the home page
 
 **Build from source** with Node.js 22.13+ and pnpm 11.7.0. This uses the local
 workspace packages. See [project status](docs/project-status.md) for release information.
@@ -52,9 +50,8 @@ pnpm build
 pnpm exec vite examples/gallery
 ```
 
-Open the URL Vite prints and select **Orders** on the map or in the service
-picker. The two callers are **Checkout** and **Inventory**. The only outgoing
-call goes to **Notify**.
+Open the URL Vite prints and type **chalk** into **Find a package**. The graph
+shows how `jest` reaches that package and which packages need it.
 
 Vite serves the gallery alone. [Build the full site](#develop-locally)
 to open the linked demos, guides and [Storybook](#storybook).

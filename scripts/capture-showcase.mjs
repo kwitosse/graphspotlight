@@ -132,13 +132,9 @@ const recipes = {
     }
   }
 }
-// Its map tiles need the network, and the picture shows the light map in both
-// appearances. Capture it by name where tiles.openfreemap.org is reachable.
-const onlyByName = ['vanilla-geographic-infrastructure']
-
 const { examples } = await readJson('examples/manifest.json')
 const showcase = (await readJson('examples/gallery/showcase.json')).filter(
-  ({ id }) => (ids.length ? ids.includes(id) : !onlyByName.includes(id))
+  ({ id }) => !ids.length || ids.includes(id)
 )
 const unknown = ids.filter((id) => !showcase.some((entry) => entry.id === id))
 if (unknown.length)

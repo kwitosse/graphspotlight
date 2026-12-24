@@ -21,14 +21,20 @@ test('README keeps the original Canvas capture and description', () => {
   expect(height).toBeLessThan(width)
 })
 
+test('README opens with the service map app in both appearances', () => {
+  const [picture] =
+    /<a href="https:\/\/graphspotlight\.dev\/react\/service-map\/">[\s\S]*?<\/a>/.exec(
+      readme
+    ) ?? []
+  expect(picture).toContain('storefront through checkout and payment')
+  for (const mode of ['light', 'dark']) {
+    const path = `examples/gallery/showcase/react-service-map-${mode}.webp`
+    expect(picture).toContain(`="${path}"`)
+    expect(readFileSync(new URL(path, root)).length).toBeLessThan(110_000)
+  }
+})
+
 test.each([
-  {
-    name: 'checkout',
-    demo: 'gallery/#hero-graph',
-    alt: ['API calls Checkout', 'Orders, Inventory and Payments'],
-    compactHeight: 764,
-    wideHeight: 724
-  },
   {
     name: 'waterpipe',
     demo: 'vanilla/waterpipe/',
@@ -69,18 +75,14 @@ test.each([
       ['(prefers-color-scheme: dark)', base + '-compact-dark.png']
     ])
     for (const mode of ['light', 'dark']) {
-      expect(
-        dimensions(
-          base + '-compact-' + mode + '.png',
-          name === 'checkout' ? 110_000 : 100_000
-        )
-      ).toEqual([700, compactHeight])
-      expect(
-        dimensions(
-          base + '-' + mode + '.png',
-          name === 'checkout' ? 165_000 : 110_000
-        )
-      ).toEqual([1868, wideHeight])
+      expect(dimensions(base + '-compact-' + mode + '.png', 100_000)).toEqual([
+        700,
+        compactHeight
+      ])
+      expect(dimensions(base + '-' + mode + '.png', 110_000)).toEqual([
+        1868,
+        wideHeight
+      ])
     }
   }
 )

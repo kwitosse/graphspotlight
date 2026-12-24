@@ -20,20 +20,14 @@
     "text": "Paste text, CSV, JSON or Mermaid. Copy the code when it looks right."
   },
   {
-    "id": "vanilla-geographic-infrastructure",
-    "title": "Put a network on a map",
-    "text": "Sites and lines on a MapLibre map, next to parts that have no location."
+    "id": "vanilla-spatial",
+    "title": "Look around a server room in 3D",
+    "text": "Every device stands where it was measured. Select one to see what depends on it."
   },
   {
     "id": "vanilla-what-if",
     "title": "Close a road and find the next route",
     "text": "Disable a link in a depot network. The fastest route and the maximum flow update at once.",
-    "home": false
-  },
-  {
-    "id": "vanilla-spatial",
-    "title": "Look around a server room in 3D",
-    "text": "Every device stands where it was measured. Select one to see what depends on it.",
     "home": false
   },
   {

@@ -1,6 +1,7 @@
 @import '../../../shared/product.css';
 
 :root {
+  font-family: var(--product-font);
   color: var(--product-text);
   background: var(--product-page);
   --panel: var(--product-surface);

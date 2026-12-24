@@ -335,7 +335,8 @@ export function mountHeroGraph(elements: HeroElements) {
             fontSize,
             fontWeight: chosen ? '700' : '600',
             fill: chosen ? paint.light : paint.text,
-            backgroundFill: 'transparent'
+            // Lines end at a name instead of running through it.
+            backgroundFill: paint.stage
           },
           screenOffset: {
             x: place.x - dot.x,

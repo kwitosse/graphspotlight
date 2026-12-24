@@ -12,9 +12,8 @@ APPS = (
     ("react-npm-explorer", "react/npm-explorer/", "guides/npm-explorer.html"),
     ("react-knowledge-graph", "react/knowledge-graph/", "concepts/data-reconciliation.html"),
     ("playground", "playground/", "guides/playground.html"),
-    ("vanilla-geographic-infrastructure", "geo-maplibre/vanilla/", "guides/geographic-infrastructure.html"),
-    ("vanilla-what-if", "vanilla/what-if/", "concepts/graph-investigations.html"),
     ("vanilla-spatial", "vanilla/spatial/", "concepts/spatial-graphs.html"),
+    ("vanilla-what-if", "vanilla/what-if/", "concepts/graph-investigations.html"),
     ("react-explorer", "react/explorer/", "guides/dependency-explorer.html"),
     ("vanilla-waterpipe", "vanilla/waterpipe/", "concepts/custom-canvas-visuals.html"),
 )

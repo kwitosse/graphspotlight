@@ -117,8 +117,7 @@ class PublicExportTests(unittest.TestCase):
 
     def test_every_map_picture_is_recognized_whatever_its_hash(self):
         names = ["docs/assets/react-geographic-infrastructure.COED8x8G.webp",
-                 "gallery/assets/react-geographic-infrastructure-CO-D8x8G.webp",
-                 "gallery/assets/vanilla-geographic-infrastructure-dark-CfEDI11T.webp"]
+                 "gallery/assets/react-geographic-infrastructure-CO-D8x8G.webp"]
         self.assertEqual([export.MAP_PICTURE.sub("", name) for name in names], export.MAP_PICTURES)
 
     def test_reviewed_substitutes(self):

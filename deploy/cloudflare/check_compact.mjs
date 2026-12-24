@@ -261,10 +261,7 @@ for (const [type, width] of [
       'Payments'
     ])
     if (desktop && type === chromium) {
-      await page.goto('/')
-      await cards
-        .getByRole('link', { name: 'Put a network on a map', exact: true })
-        .click()
+      await page.goto('/geo-maplibre/vanilla/index.html')
       await expect(page.locator('#status')).toContainText('Map ready', {
         timeout: 25000
       })

@@ -35,6 +35,9 @@ between the `home` markers at `/` and the part between the `catalog` markers at
    (1200 × 750). Add a recipe to the script when the start state does not show
    what the app is for. The build stops when a picture is missing.
 
+   Do not add an app whose picture shows map tiles. The release replaces such
+   pictures, because it ships no third-party map data.
+
 ## Add an example
 
 List it in `examples/manifest.json` and in one chapter of `chapters.json`, then

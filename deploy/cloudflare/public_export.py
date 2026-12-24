@@ -47,11 +47,9 @@ FONTS = {
     "public/fonts/familjen-grotesk.woff2": "414d5dfe5f3d02a327f99ad9121bd77ae931b5b754565578fb0ce4fede2de268",
 }
 FONT_SUFFIXES = (".woff2", ".woff", ".ttf", ".otf", ".ttc", ".eot")
-# Vite writes equal pictures once, so the light and dark card of the map app share one file.
-MAP_PICTURE = re.compile(r"(?:-(?:light|dark))?[.-][\w-]{8}(?=\.webp$)")
+MAP_PICTURE = re.compile(r"[.-][\w-]{8}(?=\.webp$)")
 MAP_PICTURES = ["docs/assets/react-geographic-infrastructure.webp",
-                "gallery/assets/react-geographic-infrastructure.webp",
-                "gallery/assets/vanilla-geographic-infrastructure.webp"]
+                "gallery/assets/react-geographic-infrastructure.webp"]
 
 
 NAME = r"[\w$]+"
