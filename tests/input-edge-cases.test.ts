@@ -9,6 +9,7 @@ import {
 import {
   attachGraphAnnotationEditor,
   attachGraphInput,
+  attachGraphResultList,
   type GraphDomInputOptions
 } from '@graphspotlight/interactions'
 
@@ -183,5 +184,34 @@ describe('text and focus in the native panels', () => {
     expect(textarea.value).toBe('Draft にほ')
     escape({})
     expect(textarea.value).toBe('Saved')
+  })
+
+  it('keeps the focus of a result list inside a shadow root', () => {
+    const { document, host } = open()
+    const inner = document.createElement('div')
+    const root = host.attachShadow({ mode: 'open' })
+    root.append(inner)
+    const list = attachGraphResultList(inner as unknown as HTMLElement, {
+      onActivate() {}
+    })
+    const update = (...keys: string[]) =>
+      list.update({
+        status: 'ready',
+        message: '',
+        rows: keys.map((key) => ({
+          key,
+          target: { type: 'node', nodeId: key },
+          label: key,
+          description: '',
+          available: true,
+          unavailableReason: null
+        }))
+      })
+    update('a', 'b')
+    inner.querySelectorAll('button')[1].focus()
+    // A document sees only the element that hosts the shadow root.
+    Object.defineProperty(document, 'activeElement', { value: host })
+    update('a')
+    expect(root.activeElement).toBe(inner.firstElementChild)
   })
 })
