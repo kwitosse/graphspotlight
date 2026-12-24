@@ -28,6 +28,7 @@ import type {
 import type { GraphEngine, GraphExtension } from '@graphspotlight/engine'
 import {
   GRAPHORA_STYLE_ATTRIBUTE,
+  graphScreenPoint,
   resolveEdgeGeometries,
   screenToWorld,
   worldToScreen,
@@ -255,10 +256,7 @@ export function createDiagramTools<N = unknown, E = unknown>(
     const grid = options.grid?.() ?? null
     return grid && grid > 0 ? Math.round(value / grid) * grid : value
   }
-  const point = (event: MouseEvent): ScreenPoint => {
-    const box = container.getBoundingClientRect()
-    return { x: event.clientX - box.left, y: event.clientY - box.top }
-  }
+  const point = (event: MouseEvent) => graphScreenPoint(container, event)
   const allowedTarget = (target: EventTarget | null) =>
     isEditingTarget(container, target)
   const invalidate = () => {
@@ -1117,10 +1115,7 @@ export function attachNodePalette<N = unknown, E = unknown>(
     }
     add(
       key,
-      screenToWorld(engine.getViewport(), {
-        x: event.clientX - box.left,
-        y: event.clientY - box.top
-      })
+      screenToWorld(engine.getViewport(), graphScreenPoint(container, event))
     )
   }
   // Scrolling would take a finger away from the drag.

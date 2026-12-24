@@ -141,6 +141,7 @@ import {
   type LabelHit,
   type RenderThemeInput,
   type ScreenPoint,
+  graphScreenPoint,
   type ViewportPartial,
   type ViewportState,
   type WorldPoint
@@ -1759,12 +1760,7 @@ function selectRuntimeTarget<NodeData, EdgeData>(
 function screenPointFromEvent(
   event: React.MouseEvent<HTMLDivElement>
 ): ScreenPoint {
-  const bounds = event.currentTarget.getBoundingClientRect()
-
-  return {
-    x: event.clientX - bounds.left,
-    y: event.clientY - bounds.top
-  }
+  return graphScreenPoint(event.currentTarget, event)
 }
 
 function resolveInteractionOptions(

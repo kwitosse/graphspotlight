@@ -105,3 +105,49 @@ describe('a dragged node that disappears', () => {
     }
   )
 })
+
+describe('pointer coordinates', () => {
+  it.each([
+    ['padding', [0, 0, 640, 440], [640, 440], [20, 20, 600, 400], 1],
+    ['a CSS scale', [10, 10, 300, 200], [600, 400], [10, 10, 300, 200], 0.5],
+    ['both', [0, 0, 320, 220], [640, 440], [10, 10, 300, 200], 0.5]
+  ])(
+    'follow the drawing in a host with %s',
+    (_name, host, size, box, scale) => {
+      const onClick = vi.fn()
+      const fixture = mount({ onClick, tooltip: true })
+      fixture.place(fixture.host, host, size)
+      fixture.place(fixture.canvas, box, [600, 400])
+      const at = (x: number, y: number) =>
+        [box[0] + x * scale, box[1] + y * scale] as const
+      fixture.fire('pointerdown', ...at(450, 200))
+      fixture.fire('pointerup', ...at(450, 200))
+      expect(onClick.mock.lastCall![0]).toMatchObject({
+        type: 'node',
+        nodeId: 'b',
+        screenPoint: { x: 450, y: 200 }
+      })
+      fixture.fire('pointerdown', ...at(450, 200))
+      fixture.fire('pointermove', ...at(490, 230))
+      fixture.fire('pointerup', ...at(490, 230))
+      expect(fixture.engine.store.getNode('b')?.position).toEqual({
+        x: 190,
+        y: 30
+      })
+      const [clientX, clientY] = at(0, 0)
+      fixture.host.dispatchEvent(
+        // This DOM has no pointer position on wheel events.
+        Object.assign(new fixture.window.Event('wheel'), {
+          deltaY: -100,
+          deltaMode: 0,
+          clientX,
+          clientY
+        })
+      )
+      const { center, zoom } = fixture.engine.getViewport()
+      expect(zoom).toBeGreaterThan(1)
+      expect(center.x - 300 / zoom).toBeCloseTo(-300)
+      expect(center.y - 200 / zoom).toBeCloseTo(-200)
+    }
+  )
+})

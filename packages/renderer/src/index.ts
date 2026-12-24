@@ -5,6 +5,7 @@ export {
 } from '@graphspotlight/core'
 
 export const rendererPackageName = '@graphspotlight/renderer'
+export { graphScreenPoint } from './surface-point.js'
 export { createEdgeAutoPan, type EdgeAutoPanOptions } from './edge-auto-pan.js'
 export { resolveGraphRegionLimits } from './region-contract.js'
 export type {

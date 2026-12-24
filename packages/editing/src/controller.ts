@@ -5,6 +5,7 @@ import type {
   GraphExtension
 } from '@graphspotlight/engine'
 import {
+  graphScreenPoint,
   resolveEdgeGeometries,
   createEdgeAutoPan,
   screenToWorld,
@@ -414,10 +415,7 @@ export function createEdgeEditing<N = unknown, E = unknown>(
     cursorOwned = true
     container.style.cursor = cursor
   }
-  const point = (event: MouseEvent): ScreenPoint => {
-    const box = container.getBoundingClientRect()
-    return { x: event.clientX - box.left, y: event.clientY - box.top }
-  }
+  const point = (event: MouseEvent) => graphScreenPoint(container, event)
   const allowedTarget = (target: EventTarget | null) =>
     isEditingTarget(container, target)
   const nearest = <T extends { readonly point: ScreenPoint }>(

@@ -1,5 +1,6 @@
 import type { GraphId, RawGraph } from '@graphspotlight/core'
 import {
+  graphScreenPoint,
   resolveGraphItemAnchor,
   screenToWorld,
   type GraphRenderer,
@@ -78,10 +79,9 @@ export function handleGraphWheel(
     return
   // Firefox can normalize legacy delta getters until deltaMode is read.
   const mode = event.deltaMode
-  const bounds = surface.getBoundingClientRect()
   if (
     controller.wheel(
-      { x: event.clientX - bounds.left, y: event.clientY - bounds.top },
+      graphScreenPoint(surface, event),
       event.deltaY,
       event.ctrlKey,
       {
@@ -362,10 +362,7 @@ export function attachGraphInput<N, E>(
       })
     : undefined
   syncTouchAction()
-  const point = (event: MouseEvent) => {
-    const box = surface.getBoundingClientRect()
-    return { x: event.clientX - box.left, y: event.clientY - box.top }
-  }
+  const point = (event: MouseEvent) => graphScreenPoint(surface, event)
   const inside = (at: ScreenPoint) => {
     const { width, height } = host.getViewport()
     return at.x >= 0 && at.y >= 0 && at.x < width && at.y < height
