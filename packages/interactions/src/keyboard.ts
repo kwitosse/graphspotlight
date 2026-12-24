@@ -9,6 +9,10 @@ export type FocusTarget =
   | { readonly type: 'node'; readonly nodeId: GraphId }
   | { readonly type: 'edge'; readonly edgeId: GraphId }
   | null
+
+/**
+ * Creates an immutable keyboard focus target for a node, an edge or nothing.
+ */
 export function createFocusState(target: FocusTarget = null): FocusTarget {
   return target === null ? null : Object.freeze({ ...target })
 }
@@ -49,6 +53,11 @@ export function moveFocus(
         visible.length
   return createFocusState(visible[next])
 }
+
+/**
+ * Copies the focused id into the interaction state that a renderer draws. Other
+ * fields of `interaction` are kept.
+ */
 export function focusToInteractionRenderState(
   target: FocusTarget,
   interaction: InteractionRenderState = DEFAULT_INTERACTION_RENDER_STATE

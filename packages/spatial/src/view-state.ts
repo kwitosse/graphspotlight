@@ -11,6 +11,8 @@ import type { SpatialScene } from './scene.js'
  * Versioned, serializable spatial view: camera, projection, binding kind and
  * selected source id. It contains no node data or positions, so it is small
  * enough for a URL and never alters the graph when applied.
+ *
+ * @experimental
  */
 export interface SpatialViewState {
   readonly format: 'graphora-spatial-view'
@@ -20,6 +22,7 @@ export interface SpatialViewState {
   readonly selection: GraphId | null
 }
 
+/** @experimental */
 export type SpatialViewStateResult =
   | { readonly ok: true; readonly state: SpatialViewState }
   | {
@@ -34,9 +37,14 @@ export type SpatialViewStateResult =
       readonly message: string
     }
 
-/** Upper bound for serialized views so they stay safe to put in URLs. */
+/**
+ * Upper bound for serialized views so they stay safe to put in URLs.
+ *
+ * @experimental
+ */
 export const MAX_SPATIAL_VIEW_STATE_LENGTH = 2048
 
+/** @experimental */
 export function captureSpatialViewState(
   renderer: Pick<SpatialRenderer, 'getCamera' | 'getSelection' | 'getScene'>
 ): SpatialViewState {
@@ -49,6 +57,7 @@ export function captureSpatialViewState(
   })
 }
 
+/** @experimental */
 export function serializeSpatialViewState(state: SpatialViewState): string {
   const text = JSON.stringify(state)
   if (text.length > MAX_SPATIAL_VIEW_STATE_LENGTH)
@@ -66,6 +75,8 @@ function fail(
 /**
  * Parses and validates a serialized view. Never throws: unknown versions or
  * malformed values are reported so the caller can keep its current view.
+ *
+ * @experimental
  */
 export function parseSpatialViewState(text: string): SpatialViewStateResult {
   if (typeof text !== 'string' || text.length > MAX_SPATIAL_VIEW_STATE_LENGTH)
@@ -136,6 +147,7 @@ export function parseSpatialViewState(text: string): SpatialViewStateResult {
   })
 }
 
+/** @experimental */
 export interface ApplySpatialViewStateResult {
   readonly camera: boolean
   /** False when the saved selection no longer exists in the scene. */
@@ -144,7 +156,11 @@ export interface ApplySpatialViewStateResult {
   readonly sceneKindChanged: boolean
 }
 
-/** Applies camera and selection; a missing node only clears the selection. */
+/**
+ * Applies camera and selection; a missing node only clears the selection.
+ *
+ * @experimental
+ */
 export function applySpatialViewState(
   renderer: Pick<
     SpatialRenderer,

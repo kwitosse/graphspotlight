@@ -345,6 +345,28 @@ Without a component, `attachGraphControls(element, engine)` from
 `@graphspotlight/engine` adds the zoom buttons to an element, and
 [the minimap plugin](../concepts/minimap.md) adds the overview.
 
+## Show how a graph changed over time
+
+In React, put `GraphTimeline` inside `Graph` and say when each node exists:
+
+```tsx
+import { Graph, GraphTimeline } from '@graphspotlight/react'
+
+function TeamHistory() {
+  return (
+    <Graph graph={graph} style={{ height: 400 }}>
+      <GraphTimeline<{ joined: number }>
+        nodeTime={(node) => node.data?.joined}
+      />
+    </Graph>
+  )
+}
+```
+
+People can drag the slider or press play. Nodes keep their places. Without a
+component, call `attachGraphTimeline(element, engine, options)` from
+`@graphspotlight/engine`. See [the timeline guide](./timeline.md).
+
 ## Load more data without moving the graph
 
 Set `graphUpdatePolicy="preserve"` in React or
@@ -382,26 +404,8 @@ import {
 
 With an engine, call `engine.setTheme(theme)`.
 
-The built-in label color for highlighted nodes suits a light
-background. If you highlight nodes in dark mode, set a brighter one and keep the
-object outside the component:
-
-```tsx
-const darkInteraction = {
-  highlight: { label: { fill: '#99f6e4', fontWeight: '700' } }
-}
-
-function DarkMap() {
-  return (
-    <Graph
-      graph={graph}
-      theme={GRAPHORA_DARK_THEME}
-      interactionStyles={darkInteraction}
-      style={{ height: 400 }}
-    />
-  )
-}
-```
+The built-in colors for hover, focus, selection and highlighting follow the
+theme's background, so they stay readable in dark mode.
 
 The background around the graph belongs to your page. The
 [styling guide](./styling.md) lists what a theme can change.
@@ -534,7 +538,8 @@ const itemList = {
 />
 ```
 
-With an engine, pass `visuals` to `new CanvasGraphRenderer({ visuals })`. For
+With an engine, pass `visuals` to `new CanvasGraphRenderer({ visuals })`. `Graph` in
+Vue has no `visuals` prop. Create that renderer in its `rendererFactory`. For
 cards made of HTML, with links or inputs inside, see
 [measured HTML nodes](../concepts/measured-html-nodes.md).
 

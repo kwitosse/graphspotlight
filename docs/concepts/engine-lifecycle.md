@@ -109,6 +109,21 @@ These transitions settle the public `runLayout()` promise promptly. GraphSpotlig
 cannot stop arbitrary work hidden behind an adapter promise, so that computation
 may continue, but a late result cannot apply and a late rejection is consumed.
 
+A stopped run rejects with an error named `AbortError`. Its `reason` is
+`cancelled`, `superseded`, `graph-changed`, `view-changed`, `geometry-changed` or
+`destroyed`. The layouts reject the same way when used without an engine. Use the
+type guard to keep these apart from real failures:
+
+```ts
+import { isLayoutAbortError } from '@graphspotlight/engine'
+
+try {
+  await engine.runLayout()
+} catch (error) {
+  if (!isLayoutAbortError(error)) showError(error)
+}
+```
+
 Layout positions publish atomically. Core position and graph events occur
 before `layout:completed`; its `appliedVersion` identifies that publication.
 Viewport fitting is computed and installed before position events, so a

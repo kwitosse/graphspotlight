@@ -4,7 +4,9 @@ export {
   readAppNodeSize
 } from '@graphspotlight/core'
 
+/** @internal */
 export const rendererPackageName = '@graphspotlight/renderer'
+export { graphScreenPoint } from './surface-point.js'
 export { createEdgeAutoPan, type EdgeAutoPanOptions } from './edge-auto-pan.js'
 export { resolveGraphRegionLimits } from './region-contract.js'
 export type {
@@ -54,11 +56,13 @@ export type {
   ColorScaleOptions
 } from './scales.js'
 
+/** @internal */
 export const rendererPackageInfo: PackageInfo = {
   name: rendererPackageName,
   area: 'renderer'
 }
 
+/** @internal */
 export const rendererPackageDependencies = [corePackageName] as const
 
 export {
@@ -97,6 +101,7 @@ export {
   mergeInteractionRenderState,
   rememberLabelTokens,
   resolveEdgeStyle,
+  renderColorScheme,
   resolveInteractionStyles,
   resolveLabelStyle,
   resolveNodeStyle,
@@ -155,6 +160,7 @@ export type {
   InteractionStyleMode,
   LabelStyleInput,
   NodeStyleInput,
+  RenderColorScheme,
   RenderThemeInput,
   ResolveEdgeStyleInput,
   ResolveLabelStyleInput,
@@ -212,6 +218,8 @@ export {
   isBuiltInNodeShape,
   isBuiltInEdgeShape
 } from './node-shapes.js'
+export { strokedEdgeGeometry, trimsEdgeStroke } from './edge-decorations.js'
+export { HALO_OPACITY } from './item-painter.js'
 export { GRAPHORA_LIGHT_THEME, GRAPHORA_DARK_THEME } from './themes.js'
 
 export {
@@ -272,6 +280,8 @@ export type {
   CanvasImageVisualOptions
 } from './visual-presets.js'
 
+export { fitCanvasPixelRatio } from './pixel-ratio.js'
+export { warnUndrawableColor } from './color-warning.js'
 export { createCanvasEdgeStrokeVisual } from './custom-visuals.js'
 export {
   createWaterpipeEdgeVisual,

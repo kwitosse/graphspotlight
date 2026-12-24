@@ -1,5 +1,6 @@
 import { Component, input } from '@angular/core'
 
+/** @experimental */
 export type GraphPanelPosition =
   'top-left' | 'top-right' | 'bottom-left' | 'bottom-right'
 
@@ -10,12 +11,16 @@ export type GraphPanelPosition =
 export const PANEL_STYLES = `
   :host { position: absolute; z-index: 100; }
   :host([data-position^='top']) { top: 12px; }
-  :host([data-position^='bottom']) { bottom: 12px; }
+  :host([data-position^='bottom']) { bottom: calc(12px + var(--graphspotlight-bottom, 0px)); }
   :host([data-position$='left']) { left: 12px; }
   :host([data-position$='right']) { right: 12px; }
 `
 
-/** Places your own content in a corner, inside the graph and above the drawing. */
+/**
+ * Places your own content in a corner, inside the graph and above the drawing.
+ *
+ * @experimental
+ */
 @Component({
   selector: 'graphspotlight-panel',
   standalone: true,

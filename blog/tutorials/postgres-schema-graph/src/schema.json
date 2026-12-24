@@ -1,0 +1,2129 @@
+{
+  "tables": [
+    {
+      "id": "humanresources.department",
+      "schema": "humanresources",
+      "name": "department",
+      "columns": [
+        { "name": "departmentid", "type": "integer", "notNull": true },
+        { "name": "name", "type": "\"Name\"", "notNull": true },
+        { "name": "groupname", "type": "\"Name\"", "notNull": true },
+        {
+          "name": "modifieddate",
+          "type": "timestamp without time zone",
+          "notNull": true
+        }
+      ],
+      "primaryKey": ["departmentid"]
+    },
+    {
+      "id": "humanresources.employee",
+      "schema": "humanresources",
+      "name": "employee",
+      "columns": [
+        { "name": "businessentityid", "type": "integer", "notNull": true },
+        {
+          "name": "nationalidnumber",
+          "type": "character varying(15)",
+          "notNull": true
+        },
+        {
+          "name": "loginid",
+          "type": "character varying(256)",
+          "notNull": true
+        },
+        {
+          "name": "jobtitle",
+          "type": "character varying(50)",
+          "notNull": true
+        },
+        { "name": "birthdate", "type": "date", "notNull": true },
+        { "name": "maritalstatus", "type": "character(1)", "notNull": true },
+        { "name": "gender", "type": "character(1)", "notNull": true },
+        { "name": "hiredate", "type": "date", "notNull": true },
+        { "name": "salariedflag", "type": "\"Flag\"", "notNull": true },
+        { "name": "vacationhours", "type": "smallint", "notNull": true },
+        { "name": "sickleavehours", "type": "smallint", "notNull": true },
+        { "name": "currentflag", "type": "\"Flag\"", "notNull": true },
+        { "name": "rowguid", "type": "uuid", "notNull": true },
+        {
+          "name": "modifieddate",
+          "type": "timestamp without time zone",
+          "notNull": true
+        },
+        {
+          "name": "organizationnode",
+          "type": "character varying",
+          "notNull": false
+        }
+      ],
+      "primaryKey": ["businessentityid"]
+    },
+    {
+      "id": "humanresources.employeedepartmenthistory",
+      "schema": "humanresources",
+      "name": "employeedepartmenthistory",
+      "columns": [
+        { "name": "businessentityid", "type": "integer", "notNull": true },
+        { "name": "departmentid", "type": "smallint", "notNull": true },
+        { "name": "shiftid", "type": "smallint", "notNull": true },
+        { "name": "startdate", "type": "date", "notNull": true },
+        { "name": "enddate", "type": "date", "notNull": false },
+        {
+          "name": "modifieddate",
+          "type": "timestamp without time zone",
+          "notNull": true
+        }
+      ],
+      "primaryKey": ["businessentityid", "startdate", "departmentid", "shiftid"]
+    },
+    {
+      "id": "humanresources.employeepayhistory",
+      "schema": "humanresources",
+      "name": "employeepayhistory",
+      "columns": [
+        { "name": "businessentityid", "type": "integer", "notNull": true },
+        {
+          "name": "ratechangedate",
+          "type": "timestamp without time zone",
+          "notNull": true
+        },
+        { "name": "rate", "type": "numeric", "notNull": true },
+        { "name": "payfrequency", "type": "smallint", "notNull": true },
+        {
+          "name": "modifieddate",
+          "type": "timestamp without time zone",
+          "notNull": true
+        }
+      ],
+      "primaryKey": ["businessentityid", "ratechangedate"]
+    },
+    {
+      "id": "humanresources.jobcandidate",
+      "schema": "humanresources",
+      "name": "jobcandidate",
+      "columns": [
+        { "name": "jobcandidateid", "type": "integer", "notNull": true },
+        { "name": "businessentityid", "type": "integer", "notNull": false },
+        { "name": "resume", "type": "xml", "notNull": false },
+        {
+          "name": "modifieddate",
+          "type": "timestamp without time zone",
+          "notNull": true
+        }
+      ],
+      "primaryKey": ["jobcandidateid"]
+    },
+    {
+      "id": "humanresources.shift",
+      "schema": "humanresources",
+      "name": "shift",
+      "columns": [
+        { "name": "shiftid", "type": "integer", "notNull": true },
+        { "name": "name", "type": "\"Name\"", "notNull": true },
+        {
+          "name": "starttime",
+          "type": "time without time zone",
+          "notNull": true
+        },
+        {
+          "name": "endtime",
+          "type": "time without time zone",
+          "notNull": true
+        },
+        {
+          "name": "modifieddate",
+          "type": "timestamp without time zone",
+          "notNull": true
+        }
+      ],
+      "primaryKey": ["shiftid"]
+    },
+    {
+      "id": "person.address",
+      "schema": "person",
+      "name": "address",
+      "columns": [
+        { "name": "addressid", "type": "integer", "notNull": true },
+        {
+          "name": "addressline1",
+          "type": "character varying(60)",
+          "notNull": true
+        },
+        {
+          "name": "addressline2",
+          "type": "character varying(60)",
+          "notNull": false
+        },
+        { "name": "city", "type": "character varying(30)", "notNull": true },
+        { "name": "stateprovinceid", "type": "integer", "notNull": true },
+        {
+          "name": "postalcode",
+          "type": "character varying(15)",
+          "notNull": true
+        },
+        { "name": "spatiallocation", "type": "bytea", "notNull": false },
+        { "name": "rowguid", "type": "uuid", "notNull": true },
+        {
+          "name": "modifieddate",
+          "type": "timestamp without time zone",
+          "notNull": true
+        }
+      ],
+      "primaryKey": ["addressid"]
+    },
+    {
+      "id": "person.addresstype",
+      "schema": "person",
+      "name": "addresstype",
+      "columns": [
+        { "name": "addresstypeid", "type": "integer", "notNull": true },
+        { "name": "name", "type": "\"Name\"", "notNull": true },
+        { "name": "rowguid", "type": "uuid", "notNull": true },
+        {
+          "name": "modifieddate",
+          "type": "timestamp without time zone",
+          "notNull": true
+        }
+      ],
+      "primaryKey": ["addresstypeid"]
+    },
+    {
+      "id": "person.businessentity",
+      "schema": "person",
+      "name": "businessentity",
+      "columns": [
+        { "name": "businessentityid", "type": "integer", "notNull": true },
+        { "name": "rowguid", "type": "uuid", "notNull": true },
+        {
+          "name": "modifieddate",
+          "type": "timestamp without time zone",
+          "notNull": true
+        }
+      ],
+      "primaryKey": ["businessentityid"]
+    },
+    {
+      "id": "person.businessentityaddress",
+      "schema": "person",
+      "name": "businessentityaddress",
+      "columns": [
+        { "name": "businessentityid", "type": "integer", "notNull": true },
+        { "name": "addressid", "type": "integer", "notNull": true },
+        { "name": "addresstypeid", "type": "integer", "notNull": true },
+        { "name": "rowguid", "type": "uuid", "notNull": true },
+        {
+          "name": "modifieddate",
+          "type": "timestamp without time zone",
+          "notNull": true
+        }
+      ],
+      "primaryKey": ["businessentityid", "addressid", "addresstypeid"]
+    },
+    {
+      "id": "person.businessentitycontact",
+      "schema": "person",
+      "name": "businessentitycontact",
+      "columns": [
+        { "name": "businessentityid", "type": "integer", "notNull": true },
+        { "name": "personid", "type": "integer", "notNull": true },
+        { "name": "contacttypeid", "type": "integer", "notNull": true },
+        { "name": "rowguid", "type": "uuid", "notNull": true },
+        {
+          "name": "modifieddate",
+          "type": "timestamp without time zone",
+          "notNull": true
+        }
+      ],
+      "primaryKey": ["businessentityid", "personid", "contacttypeid"]
+    },
+    {
+      "id": "person.contacttype",
+      "schema": "person",
+      "name": "contacttype",
+      "columns": [
+        { "name": "contacttypeid", "type": "integer", "notNull": true },
+        { "name": "name", "type": "\"Name\"", "notNull": true },
+        {
+          "name": "modifieddate",
+          "type": "timestamp without time zone",
+          "notNull": true
+        }
+      ],
+      "primaryKey": ["contacttypeid"]
+    },
+    {
+      "id": "person.countryregion",
+      "schema": "person",
+      "name": "countryregion",
+      "columns": [
+        {
+          "name": "countryregioncode",
+          "type": "character varying(3)",
+          "notNull": true
+        },
+        { "name": "name", "type": "\"Name\"", "notNull": true },
+        {
+          "name": "modifieddate",
+          "type": "timestamp without time zone",
+          "notNull": true
+        }
+      ],
+      "primaryKey": ["countryregioncode"]
+    },
+    {
+      "id": "person.emailaddress",
+      "schema": "person",
+      "name": "emailaddress",
+      "columns": [
+        { "name": "businessentityid", "type": "integer", "notNull": true },
+        { "name": "emailaddressid", "type": "integer", "notNull": true },
+        {
+          "name": "emailaddress",
+          "type": "character varying(50)",
+          "notNull": false
+        },
+        { "name": "rowguid", "type": "uuid", "notNull": true },
+        {
+          "name": "modifieddate",
+          "type": "timestamp without time zone",
+          "notNull": true
+        }
+      ],
+      "primaryKey": ["businessentityid", "emailaddressid"]
+    },
+    {
+      "id": "person.password",
+      "schema": "person",
+      "name": "password",
+      "columns": [
+        { "name": "businessentityid", "type": "integer", "notNull": true },
+        {
+          "name": "passwordhash",
+          "type": "character varying(128)",
+          "notNull": true
+        },
+        {
+          "name": "passwordsalt",
+          "type": "character varying(10)",
+          "notNull": true
+        },
+        { "name": "rowguid", "type": "uuid", "notNull": true },
+        {
+          "name": "modifieddate",
+          "type": "timestamp without time zone",
+          "notNull": true
+        }
+      ],
+      "primaryKey": ["businessentityid"]
+    },
+    {
+      "id": "person.person",
+      "schema": "person",
+      "name": "person",
+      "columns": [
+        { "name": "businessentityid", "type": "integer", "notNull": true },
+        { "name": "persontype", "type": "character(2)", "notNull": true },
+        { "name": "namestyle", "type": "\"NameStyle\"", "notNull": true },
+        { "name": "title", "type": "character varying(8)", "notNull": false },
+        { "name": "firstname", "type": "\"Name\"", "notNull": true },
+        { "name": "middlename", "type": "\"Name\"", "notNull": false },
+        { "name": "lastname", "type": "\"Name\"", "notNull": true },
+        { "name": "suffix", "type": "character varying(10)", "notNull": false },
+        { "name": "emailpromotion", "type": "integer", "notNull": true },
+        { "name": "additionalcontactinfo", "type": "xml", "notNull": false },
+        { "name": "demographics", "type": "xml", "notNull": false },
+        { "name": "rowguid", "type": "uuid", "notNull": true },
+        {
+          "name": "modifieddate",
+          "type": "timestamp without time zone",
+          "notNull": true
+        }
+      ],
+      "primaryKey": ["businessentityid"]
+    },
+    {
+      "id": "person.personphone",
+      "schema": "person",
+      "name": "personphone",
+      "columns": [
+        { "name": "businessentityid", "type": "integer", "notNull": true },
+        { "name": "phonenumber", "type": "\"Phone\"", "notNull": true },
+        { "name": "phonenumbertypeid", "type": "integer", "notNull": true },
+        {
+          "name": "modifieddate",
+          "type": "timestamp without time zone",
+          "notNull": true
+        }
+      ],
+      "primaryKey": ["businessentityid", "phonenumber", "phonenumbertypeid"]
+    },
+    {
+      "id": "person.phonenumbertype",
+      "schema": "person",
+      "name": "phonenumbertype",
+      "columns": [
+        { "name": "phonenumbertypeid", "type": "integer", "notNull": true },
+        { "name": "name", "type": "\"Name\"", "notNull": true },
+        {
+          "name": "modifieddate",
+          "type": "timestamp without time zone",
+          "notNull": true
+        }
+      ],
+      "primaryKey": ["phonenumbertypeid"]
+    },
+    {
+      "id": "person.stateprovince",
+      "schema": "person",
+      "name": "stateprovince",
+      "columns": [
+        { "name": "stateprovinceid", "type": "integer", "notNull": true },
+        {
+          "name": "stateprovincecode",
+          "type": "character(3)",
+          "notNull": true
+        },
+        {
+          "name": "countryregioncode",
+          "type": "character varying(3)",
+          "notNull": true
+        },
+        {
+          "name": "isonlystateprovinceflag",
+          "type": "\"Flag\"",
+          "notNull": true
+        },
+        { "name": "name", "type": "\"Name\"", "notNull": true },
+        { "name": "territoryid", "type": "integer", "notNull": true },
+        { "name": "rowguid", "type": "uuid", "notNull": true },
+        {
+          "name": "modifieddate",
+          "type": "timestamp without time zone",
+          "notNull": true
+        }
+      ],
+      "primaryKey": ["stateprovinceid"]
+    },
+    {
+      "id": "production.billofmaterials",
+      "schema": "production",
+      "name": "billofmaterials",
+      "columns": [
+        { "name": "billofmaterialsid", "type": "integer", "notNull": true },
+        { "name": "productassemblyid", "type": "integer", "notNull": false },
+        { "name": "componentid", "type": "integer", "notNull": true },
+        {
+          "name": "startdate",
+          "type": "timestamp without time zone",
+          "notNull": true
+        },
+        {
+          "name": "enddate",
+          "type": "timestamp without time zone",
+          "notNull": false
+        },
+        { "name": "unitmeasurecode", "type": "character(3)", "notNull": true },
+        { "name": "bomlevel", "type": "smallint", "notNull": true },
+        { "name": "perassemblyqty", "type": "numeric(8,2)", "notNull": true },
+        {
+          "name": "modifieddate",
+          "type": "timestamp without time zone",
+          "notNull": true
+        }
+      ],
+      "primaryKey": ["billofmaterialsid"]
+    },
+    {
+      "id": "production.culture",
+      "schema": "production",
+      "name": "culture",
+      "columns": [
+        { "name": "cultureid", "type": "character(6)", "notNull": true },
+        { "name": "name", "type": "\"Name\"", "notNull": true },
+        {
+          "name": "modifieddate",
+          "type": "timestamp without time zone",
+          "notNull": true
+        }
+      ],
+      "primaryKey": ["cultureid"]
+    },
+    {
+      "id": "production.document",
+      "schema": "production",
+      "name": "document",
+      "columns": [
+        { "name": "title", "type": "character varying(50)", "notNull": true },
+        { "name": "owner", "type": "integer", "notNull": true },
+        { "name": "folderflag", "type": "\"Flag\"", "notNull": true },
+        {
+          "name": "filename",
+          "type": "character varying(400)",
+          "notNull": true
+        },
+        {
+          "name": "fileextension",
+          "type": "character varying(8)",
+          "notNull": false
+        },
+        { "name": "revision", "type": "character(5)", "notNull": true },
+        { "name": "changenumber", "type": "integer", "notNull": true },
+        { "name": "status", "type": "smallint", "notNull": true },
+        { "name": "documentsummary", "type": "text", "notNull": false },
+        { "name": "document", "type": "bytea", "notNull": false },
+        { "name": "rowguid", "type": "uuid", "notNull": true },
+        {
+          "name": "modifieddate",
+          "type": "timestamp without time zone",
+          "notNull": true
+        },
+        { "name": "documentnode", "type": "character varying", "notNull": true }
+      ],
+      "primaryKey": ["documentnode"]
+    },
+    {
+      "id": "production.illustration",
+      "schema": "production",
+      "name": "illustration",
+      "columns": [
+        { "name": "illustrationid", "type": "integer", "notNull": true },
+        { "name": "diagram", "type": "xml", "notNull": false },
+        {
+          "name": "modifieddate",
+          "type": "timestamp without time zone",
+          "notNull": true
+        }
+      ],
+      "primaryKey": ["illustrationid"]
+    },
+    {
+      "id": "production.location",
+      "schema": "production",
+      "name": "location",
+      "columns": [
+        { "name": "locationid", "type": "integer", "notNull": true },
+        { "name": "name", "type": "\"Name\"", "notNull": true },
+        { "name": "costrate", "type": "numeric", "notNull": true },
+        { "name": "availability", "type": "numeric(8,2)", "notNull": true },
+        {
+          "name": "modifieddate",
+          "type": "timestamp without time zone",
+          "notNull": true
+        }
+      ],
+      "primaryKey": ["locationid"]
+    },
+    {
+      "id": "production.product",
+      "schema": "production",
+      "name": "product",
+      "columns": [
+        { "name": "productid", "type": "integer", "notNull": true },
+        { "name": "name", "type": "\"Name\"", "notNull": true },
+        {
+          "name": "productnumber",
+          "type": "character varying(25)",
+          "notNull": true
+        },
+        { "name": "makeflag", "type": "\"Flag\"", "notNull": true },
+        { "name": "finishedgoodsflag", "type": "\"Flag\"", "notNull": true },
+        { "name": "color", "type": "character varying(15)", "notNull": false },
+        { "name": "safetystocklevel", "type": "smallint", "notNull": true },
+        { "name": "reorderpoint", "type": "smallint", "notNull": true },
+        { "name": "standardcost", "type": "numeric", "notNull": true },
+        { "name": "listprice", "type": "numeric", "notNull": true },
+        { "name": "size", "type": "character varying(5)", "notNull": false },
+        {
+          "name": "sizeunitmeasurecode",
+          "type": "character(3)",
+          "notNull": false
+        },
+        {
+          "name": "weightunitmeasurecode",
+          "type": "character(3)",
+          "notNull": false
+        },
+        { "name": "weight", "type": "numeric(8,2)", "notNull": false },
+        { "name": "daystomanufacture", "type": "integer", "notNull": true },
+        { "name": "productline", "type": "character(2)", "notNull": false },
+        { "name": "class", "type": "character(2)", "notNull": false },
+        { "name": "style", "type": "character(2)", "notNull": false },
+        { "name": "productsubcategoryid", "type": "integer", "notNull": false },
+        { "name": "productmodelid", "type": "integer", "notNull": false },
+        {
+          "name": "sellstartdate",
+          "type": "timestamp without time zone",
+          "notNull": true
+        },
+        {
+          "name": "sellenddate",
+          "type": "timestamp without time zone",
+          "notNull": false
+        },
+        {
+          "name": "discontinueddate",
+          "type": "timestamp without time zone",
+          "notNull": false
+        },
+        { "name": "rowguid", "type": "uuid", "notNull": true },
+        {
+          "name": "modifieddate",
+          "type": "timestamp without time zone",
+          "notNull": true
+        }
+      ],
+      "primaryKey": ["productid"]
+    },
+    {
+      "id": "production.productcategory",
+      "schema": "production",
+      "name": "productcategory",
+      "columns": [
+        { "name": "productcategoryid", "type": "integer", "notNull": true },
+        { "name": "name", "type": "\"Name\"", "notNull": true },
+        { "name": "rowguid", "type": "uuid", "notNull": true },
+        {
+          "name": "modifieddate",
+          "type": "timestamp without time zone",
+          "notNull": true
+        }
+      ],
+      "primaryKey": ["productcategoryid"]
+    },
+    {
+      "id": "production.productcosthistory",
+      "schema": "production",
+      "name": "productcosthistory",
+      "columns": [
+        { "name": "productid", "type": "integer", "notNull": true },
+        {
+          "name": "startdate",
+          "type": "timestamp without time zone",
+          "notNull": true
+        },
+        {
+          "name": "enddate",
+          "type": "timestamp without time zone",
+          "notNull": false
+        },
+        { "name": "standardcost", "type": "numeric", "notNull": true },
+        {
+          "name": "modifieddate",
+          "type": "timestamp without time zone",
+          "notNull": true
+        }
+      ],
+      "primaryKey": ["productid", "startdate"]
+    },
+    {
+      "id": "production.productdescription",
+      "schema": "production",
+      "name": "productdescription",
+      "columns": [
+        { "name": "productdescriptionid", "type": "integer", "notNull": true },
+        {
+          "name": "description",
+          "type": "character varying(400)",
+          "notNull": true
+        },
+        { "name": "rowguid", "type": "uuid", "notNull": true },
+        {
+          "name": "modifieddate",
+          "type": "timestamp without time zone",
+          "notNull": true
+        }
+      ],
+      "primaryKey": ["productdescriptionid"]
+    },
+    {
+      "id": "production.productdocument",
+      "schema": "production",
+      "name": "productdocument",
+      "columns": [
+        { "name": "productid", "type": "integer", "notNull": true },
+        {
+          "name": "modifieddate",
+          "type": "timestamp without time zone",
+          "notNull": true
+        },
+        { "name": "documentnode", "type": "character varying", "notNull": true }
+      ],
+      "primaryKey": ["productid", "documentnode"]
+    },
+    {
+      "id": "production.productinventory",
+      "schema": "production",
+      "name": "productinventory",
+      "columns": [
+        { "name": "productid", "type": "integer", "notNull": true },
+        { "name": "locationid", "type": "smallint", "notNull": true },
+        { "name": "shelf", "type": "character varying(10)", "notNull": true },
+        { "name": "bin", "type": "smallint", "notNull": true },
+        { "name": "quantity", "type": "smallint", "notNull": true },
+        { "name": "rowguid", "type": "uuid", "notNull": true },
+        {
+          "name": "modifieddate",
+          "type": "timestamp without time zone",
+          "notNull": true
+        }
+      ],
+      "primaryKey": ["productid", "locationid"]
+    },
+    {
+      "id": "production.productlistpricehistory",
+      "schema": "production",
+      "name": "productlistpricehistory",
+      "columns": [
+        { "name": "productid", "type": "integer", "notNull": true },
+        {
+          "name": "startdate",
+          "type": "timestamp without time zone",
+          "notNull": true
+        },
+        {
+          "name": "enddate",
+          "type": "timestamp without time zone",
+          "notNull": false
+        },
+        { "name": "listprice", "type": "numeric", "notNull": true },
+        {
+          "name": "modifieddate",
+          "type": "timestamp without time zone",
+          "notNull": true
+        }
+      ],
+      "primaryKey": ["productid", "startdate"]
+    },
+    {
+      "id": "production.productmodel",
+      "schema": "production",
+      "name": "productmodel",
+      "columns": [
+        { "name": "productmodelid", "type": "integer", "notNull": true },
+        { "name": "name", "type": "\"Name\"", "notNull": true },
+        { "name": "catalogdescription", "type": "xml", "notNull": false },
+        { "name": "instructions", "type": "xml", "notNull": false },
+        { "name": "rowguid", "type": "uuid", "notNull": true },
+        {
+          "name": "modifieddate",
+          "type": "timestamp without time zone",
+          "notNull": true
+        }
+      ],
+      "primaryKey": ["productmodelid"]
+    },
+    {
+      "id": "production.productmodelillustration",
+      "schema": "production",
+      "name": "productmodelillustration",
+      "columns": [
+        { "name": "productmodelid", "type": "integer", "notNull": true },
+        { "name": "illustrationid", "type": "integer", "notNull": true },
+        {
+          "name": "modifieddate",
+          "type": "timestamp without time zone",
+          "notNull": true
+        }
+      ],
+      "primaryKey": ["productmodelid", "illustrationid"]
+    },
+    {
+      "id": "production.productmodelproductdescriptionculture",
+      "schema": "production",
+      "name": "productmodelproductdescriptionculture",
+      "columns": [
+        { "name": "productmodelid", "type": "integer", "notNull": true },
+        { "name": "productdescriptionid", "type": "integer", "notNull": true },
+        { "name": "cultureid", "type": "character(6)", "notNull": true },
+        {
+          "name": "modifieddate",
+          "type": "timestamp without time zone",
+          "notNull": true
+        }
+      ],
+      "primaryKey": ["productmodelid", "productdescriptionid", "cultureid"]
+    },
+    {
+      "id": "production.productphoto",
+      "schema": "production",
+      "name": "productphoto",
+      "columns": [
+        { "name": "productphotoid", "type": "integer", "notNull": true },
+        { "name": "thumbnailphoto", "type": "bytea", "notNull": false },
+        {
+          "name": "thumbnailphotofilename",
+          "type": "character varying(50)",
+          "notNull": false
+        },
+        { "name": "largephoto", "type": "bytea", "notNull": false },
+        {
+          "name": "largephotofilename",
+          "type": "character varying(50)",
+          "notNull": false
+        },
+        {
+          "name": "modifieddate",
+          "type": "timestamp without time zone",
+          "notNull": true
+        }
+      ],
+      "primaryKey": ["productphotoid"]
+    },
+    {
+      "id": "production.productproductphoto",
+      "schema": "production",
+      "name": "productproductphoto",
+      "columns": [
+        { "name": "productid", "type": "integer", "notNull": true },
+        { "name": "productphotoid", "type": "integer", "notNull": true },
+        { "name": "primary", "type": "\"Flag\"", "notNull": true },
+        {
+          "name": "modifieddate",
+          "type": "timestamp without time zone",
+          "notNull": true
+        }
+      ],
+      "primaryKey": ["productid", "productphotoid"]
+    },
+    {
+      "id": "production.productreview",
+      "schema": "production",
+      "name": "productreview",
+      "columns": [
+        { "name": "productreviewid", "type": "integer", "notNull": true },
+        { "name": "productid", "type": "integer", "notNull": true },
+        { "name": "reviewername", "type": "\"Name\"", "notNull": true },
+        {
+          "name": "reviewdate",
+          "type": "timestamp without time zone",
+          "notNull": true
+        },
+        {
+          "name": "emailaddress",
+          "type": "character varying(50)",
+          "notNull": true
+        },
+        { "name": "rating", "type": "integer", "notNull": true },
+        {
+          "name": "comments",
+          "type": "character varying(3850)",
+          "notNull": false
+        },
+        {
+          "name": "modifieddate",
+          "type": "timestamp without time zone",
+          "notNull": true
+        }
+      ],
+      "primaryKey": ["productreviewid"]
+    },
+    {
+      "id": "production.productsubcategory",
+      "schema": "production",
+      "name": "productsubcategory",
+      "columns": [
+        { "name": "productsubcategoryid", "type": "integer", "notNull": true },
+        { "name": "productcategoryid", "type": "integer", "notNull": true },
+        { "name": "name", "type": "\"Name\"", "notNull": true },
+        { "name": "rowguid", "type": "uuid", "notNull": true },
+        {
+          "name": "modifieddate",
+          "type": "timestamp without time zone",
+          "notNull": true
+        }
+      ],
+      "primaryKey": ["productsubcategoryid"]
+    },
+    {
+      "id": "production.scrapreason",
+      "schema": "production",
+      "name": "scrapreason",
+      "columns": [
+        { "name": "scrapreasonid", "type": "integer", "notNull": true },
+        { "name": "name", "type": "\"Name\"", "notNull": true },
+        {
+          "name": "modifieddate",
+          "type": "timestamp without time zone",
+          "notNull": true
+        }
+      ],
+      "primaryKey": ["scrapreasonid"]
+    },
+    {
+      "id": "production.transactionhistory",
+      "schema": "production",
+      "name": "transactionhistory",
+      "columns": [
+        { "name": "transactionid", "type": "integer", "notNull": true },
+        { "name": "productid", "type": "integer", "notNull": true },
+        { "name": "referenceorderid", "type": "integer", "notNull": true },
+        { "name": "referenceorderlineid", "type": "integer", "notNull": true },
+        {
+          "name": "transactiondate",
+          "type": "timestamp without time zone",
+          "notNull": true
+        },
+        { "name": "transactiontype", "type": "character(1)", "notNull": true },
+        { "name": "quantity", "type": "integer", "notNull": true },
+        { "name": "actualcost", "type": "numeric", "notNull": true },
+        {
+          "name": "modifieddate",
+          "type": "timestamp without time zone",
+          "notNull": true
+        }
+      ],
+      "primaryKey": ["transactionid"]
+    },
+    {
+      "id": "production.transactionhistoryarchive",
+      "schema": "production",
+      "name": "transactionhistoryarchive",
+      "columns": [
+        { "name": "transactionid", "type": "integer", "notNull": true },
+        { "name": "productid", "type": "integer", "notNull": true },
+        { "name": "referenceorderid", "type": "integer", "notNull": true },
+        { "name": "referenceorderlineid", "type": "integer", "notNull": true },
+        {
+          "name": "transactiondate",
+          "type": "timestamp without time zone",
+          "notNull": true
+        },
+        { "name": "transactiontype", "type": "character(1)", "notNull": true },
+        { "name": "quantity", "type": "integer", "notNull": true },
+        { "name": "actualcost", "type": "numeric", "notNull": true },
+        {
+          "name": "modifieddate",
+          "type": "timestamp without time zone",
+          "notNull": true
+        }
+      ],
+      "primaryKey": ["transactionid"]
+    },
+    {
+      "id": "production.unitmeasure",
+      "schema": "production",
+      "name": "unitmeasure",
+      "columns": [
+        { "name": "unitmeasurecode", "type": "character(3)", "notNull": true },
+        { "name": "name", "type": "\"Name\"", "notNull": true },
+        {
+          "name": "modifieddate",
+          "type": "timestamp without time zone",
+          "notNull": true
+        }
+      ],
+      "primaryKey": ["unitmeasurecode"]
+    },
+    {
+      "id": "production.workorder",
+      "schema": "production",
+      "name": "workorder",
+      "columns": [
+        { "name": "workorderid", "type": "integer", "notNull": true },
+        { "name": "productid", "type": "integer", "notNull": true },
+        { "name": "orderqty", "type": "integer", "notNull": true },
+        { "name": "scrappedqty", "type": "smallint", "notNull": true },
+        {
+          "name": "startdate",
+          "type": "timestamp without time zone",
+          "notNull": true
+        },
+        {
+          "name": "enddate",
+          "type": "timestamp without time zone",
+          "notNull": false
+        },
+        {
+          "name": "duedate",
+          "type": "timestamp without time zone",
+          "notNull": true
+        },
+        { "name": "scrapreasonid", "type": "smallint", "notNull": false },
+        {
+          "name": "modifieddate",
+          "type": "timestamp without time zone",
+          "notNull": true
+        }
+      ],
+      "primaryKey": ["workorderid"]
+    },
+    {
+      "id": "production.workorderrouting",
+      "schema": "production",
+      "name": "workorderrouting",
+      "columns": [
+        { "name": "workorderid", "type": "integer", "notNull": true },
+        { "name": "productid", "type": "integer", "notNull": true },
+        { "name": "operationsequence", "type": "smallint", "notNull": true },
+        { "name": "locationid", "type": "smallint", "notNull": true },
+        {
+          "name": "scheduledstartdate",
+          "type": "timestamp without time zone",
+          "notNull": true
+        },
+        {
+          "name": "scheduledenddate",
+          "type": "timestamp without time zone",
+          "notNull": true
+        },
+        {
+          "name": "actualstartdate",
+          "type": "timestamp without time zone",
+          "notNull": false
+        },
+        {
+          "name": "actualenddate",
+          "type": "timestamp without time zone",
+          "notNull": false
+        },
+        {
+          "name": "actualresourcehrs",
+          "type": "numeric(9,4)",
+          "notNull": false
+        },
+        { "name": "plannedcost", "type": "numeric", "notNull": true },
+        { "name": "actualcost", "type": "numeric", "notNull": false },
+        {
+          "name": "modifieddate",
+          "type": "timestamp without time zone",
+          "notNull": true
+        }
+      ],
+      "primaryKey": ["workorderid", "productid", "operationsequence"]
+    },
+    {
+      "id": "purchasing.productvendor",
+      "schema": "purchasing",
+      "name": "productvendor",
+      "columns": [
+        { "name": "productid", "type": "integer", "notNull": true },
+        { "name": "businessentityid", "type": "integer", "notNull": true },
+        { "name": "averageleadtime", "type": "integer", "notNull": true },
+        { "name": "standardprice", "type": "numeric", "notNull": true },
+        { "name": "lastreceiptcost", "type": "numeric", "notNull": false },
+        {
+          "name": "lastreceiptdate",
+          "type": "timestamp without time zone",
+          "notNull": false
+        },
+        { "name": "minorderqty", "type": "integer", "notNull": true },
+        { "name": "maxorderqty", "type": "integer", "notNull": true },
+        { "name": "onorderqty", "type": "integer", "notNull": false },
+        { "name": "unitmeasurecode", "type": "character(3)", "notNull": true },
+        {
+          "name": "modifieddate",
+          "type": "timestamp without time zone",
+          "notNull": true
+        }
+      ],
+      "primaryKey": ["productid", "businessentityid"]
+    },
+    {
+      "id": "purchasing.purchaseorderdetail",
+      "schema": "purchasing",
+      "name": "purchaseorderdetail",
+      "columns": [
+        { "name": "purchaseorderid", "type": "integer", "notNull": true },
+        { "name": "purchaseorderdetailid", "type": "integer", "notNull": true },
+        {
+          "name": "duedate",
+          "type": "timestamp without time zone",
+          "notNull": true
+        },
+        { "name": "orderqty", "type": "smallint", "notNull": true },
+        { "name": "productid", "type": "integer", "notNull": true },
+        { "name": "unitprice", "type": "numeric", "notNull": true },
+        { "name": "receivedqty", "type": "numeric(8,2)", "notNull": true },
+        { "name": "rejectedqty", "type": "numeric(8,2)", "notNull": true },
+        {
+          "name": "modifieddate",
+          "type": "timestamp without time zone",
+          "notNull": true
+        }
+      ],
+      "primaryKey": ["purchaseorderid", "purchaseorderdetailid"]
+    },
+    {
+      "id": "purchasing.purchaseorderheader",
+      "schema": "purchasing",
+      "name": "purchaseorderheader",
+      "columns": [
+        { "name": "purchaseorderid", "type": "integer", "notNull": true },
+        { "name": "revisionnumber", "type": "smallint", "notNull": true },
+        { "name": "status", "type": "smallint", "notNull": true },
+        { "name": "employeeid", "type": "integer", "notNull": true },
+        { "name": "vendorid", "type": "integer", "notNull": true },
+        { "name": "shipmethodid", "type": "integer", "notNull": true },
+        {
+          "name": "orderdate",
+          "type": "timestamp without time zone",
+          "notNull": true
+        },
+        {
+          "name": "shipdate",
+          "type": "timestamp without time zone",
+          "notNull": false
+        },
+        { "name": "subtotal", "type": "numeric", "notNull": true },
+        { "name": "taxamt", "type": "numeric", "notNull": true },
+        { "name": "freight", "type": "numeric", "notNull": true },
+        {
+          "name": "modifieddate",
+          "type": "timestamp without time zone",
+          "notNull": true
+        }
+      ],
+      "primaryKey": ["purchaseorderid"]
+    },
+    {
+      "id": "purchasing.shipmethod",
+      "schema": "purchasing",
+      "name": "shipmethod",
+      "columns": [
+        { "name": "shipmethodid", "type": "integer", "notNull": true },
+        { "name": "name", "type": "\"Name\"", "notNull": true },
+        { "name": "shipbase", "type": "numeric", "notNull": true },
+        { "name": "shiprate", "type": "numeric", "notNull": true },
+        { "name": "rowguid", "type": "uuid", "notNull": true },
+        {
+          "name": "modifieddate",
+          "type": "timestamp without time zone",
+          "notNull": true
+        }
+      ],
+      "primaryKey": ["shipmethodid"]
+    },
+    {
+      "id": "purchasing.vendor",
+      "schema": "purchasing",
+      "name": "vendor",
+      "columns": [
+        { "name": "businessentityid", "type": "integer", "notNull": true },
+        {
+          "name": "accountnumber",
+          "type": "\"AccountNumber\"",
+          "notNull": true
+        },
+        { "name": "name", "type": "\"Name\"", "notNull": true },
+        { "name": "creditrating", "type": "smallint", "notNull": true },
+        {
+          "name": "preferredvendorstatus",
+          "type": "\"Flag\"",
+          "notNull": true
+        },
+        { "name": "activeflag", "type": "\"Flag\"", "notNull": true },
+        {
+          "name": "purchasingwebserviceurl",
+          "type": "character varying(1024)",
+          "notNull": false
+        },
+        {
+          "name": "modifieddate",
+          "type": "timestamp without time zone",
+          "notNull": true
+        }
+      ],
+      "primaryKey": ["businessentityid"]
+    },
+    {
+      "id": "sales.countryregioncurrency",
+      "schema": "sales",
+      "name": "countryregioncurrency",
+      "columns": [
+        {
+          "name": "countryregioncode",
+          "type": "character varying(3)",
+          "notNull": true
+        },
+        { "name": "currencycode", "type": "character(3)", "notNull": true },
+        {
+          "name": "modifieddate",
+          "type": "timestamp without time zone",
+          "notNull": true
+        }
+      ],
+      "primaryKey": ["countryregioncode", "currencycode"]
+    },
+    {
+      "id": "sales.creditcard",
+      "schema": "sales",
+      "name": "creditcard",
+      "columns": [
+        { "name": "creditcardid", "type": "integer", "notNull": true },
+        {
+          "name": "cardtype",
+          "type": "character varying(50)",
+          "notNull": true
+        },
+        {
+          "name": "cardnumber",
+          "type": "character varying(25)",
+          "notNull": true
+        },
+        { "name": "expmonth", "type": "smallint", "notNull": true },
+        { "name": "expyear", "type": "smallint", "notNull": true },
+        {
+          "name": "modifieddate",
+          "type": "timestamp without time zone",
+          "notNull": true
+        }
+      ],
+      "primaryKey": ["creditcardid"]
+    },
+    {
+      "id": "sales.currency",
+      "schema": "sales",
+      "name": "currency",
+      "columns": [
+        { "name": "currencycode", "type": "character(3)", "notNull": true },
+        { "name": "name", "type": "\"Name\"", "notNull": true },
+        {
+          "name": "modifieddate",
+          "type": "timestamp without time zone",
+          "notNull": true
+        }
+      ],
+      "primaryKey": ["currencycode"]
+    },
+    {
+      "id": "sales.currencyrate",
+      "schema": "sales",
+      "name": "currencyrate",
+      "columns": [
+        { "name": "currencyrateid", "type": "integer", "notNull": true },
+        {
+          "name": "currencyratedate",
+          "type": "timestamp without time zone",
+          "notNull": true
+        },
+        { "name": "fromcurrencycode", "type": "character(3)", "notNull": true },
+        { "name": "tocurrencycode", "type": "character(3)", "notNull": true },
+        { "name": "averagerate", "type": "numeric", "notNull": true },
+        { "name": "endofdayrate", "type": "numeric", "notNull": true },
+        {
+          "name": "modifieddate",
+          "type": "timestamp without time zone",
+          "notNull": true
+        }
+      ],
+      "primaryKey": ["currencyrateid"]
+    },
+    {
+      "id": "sales.customer",
+      "schema": "sales",
+      "name": "customer",
+      "columns": [
+        { "name": "customerid", "type": "integer", "notNull": true },
+        { "name": "personid", "type": "integer", "notNull": false },
+        { "name": "storeid", "type": "integer", "notNull": false },
+        { "name": "territoryid", "type": "integer", "notNull": false },
+        { "name": "rowguid", "type": "uuid", "notNull": true },
+        {
+          "name": "modifieddate",
+          "type": "timestamp without time zone",
+          "notNull": true
+        }
+      ],
+      "primaryKey": ["customerid"]
+    },
+    {
+      "id": "sales.personcreditcard",
+      "schema": "sales",
+      "name": "personcreditcard",
+      "columns": [
+        { "name": "businessentityid", "type": "integer", "notNull": true },
+        { "name": "creditcardid", "type": "integer", "notNull": true },
+        {
+          "name": "modifieddate",
+          "type": "timestamp without time zone",
+          "notNull": true
+        }
+      ],
+      "primaryKey": ["businessentityid", "creditcardid"]
+    },
+    {
+      "id": "sales.salesorderdetail",
+      "schema": "sales",
+      "name": "salesorderdetail",
+      "columns": [
+        { "name": "salesorderid", "type": "integer", "notNull": true },
+        { "name": "salesorderdetailid", "type": "integer", "notNull": true },
+        {
+          "name": "carriertrackingnumber",
+          "type": "character varying(25)",
+          "notNull": false
+        },
+        { "name": "orderqty", "type": "smallint", "notNull": true },
+        { "name": "productid", "type": "integer", "notNull": true },
+        { "name": "specialofferid", "type": "integer", "notNull": true },
+        { "name": "unitprice", "type": "numeric", "notNull": true },
+        { "name": "unitpricediscount", "type": "numeric", "notNull": true },
+        { "name": "rowguid", "type": "uuid", "notNull": true },
+        {
+          "name": "modifieddate",
+          "type": "timestamp without time zone",
+          "notNull": true
+        }
+      ],
+      "primaryKey": ["salesorderid", "salesorderdetailid"]
+    },
+    {
+      "id": "sales.salesorderheader",
+      "schema": "sales",
+      "name": "salesorderheader",
+      "columns": [
+        { "name": "salesorderid", "type": "integer", "notNull": true },
+        { "name": "revisionnumber", "type": "smallint", "notNull": true },
+        {
+          "name": "orderdate",
+          "type": "timestamp without time zone",
+          "notNull": true
+        },
+        {
+          "name": "duedate",
+          "type": "timestamp without time zone",
+          "notNull": true
+        },
+        {
+          "name": "shipdate",
+          "type": "timestamp without time zone",
+          "notNull": false
+        },
+        { "name": "status", "type": "smallint", "notNull": true },
+        { "name": "onlineorderflag", "type": "\"Flag\"", "notNull": true },
+        {
+          "name": "purchaseordernumber",
+          "type": "\"OrderNumber\"",
+          "notNull": false
+        },
+        {
+          "name": "accountnumber",
+          "type": "\"AccountNumber\"",
+          "notNull": false
+        },
+        { "name": "customerid", "type": "integer", "notNull": true },
+        { "name": "salespersonid", "type": "integer", "notNull": false },
+        { "name": "territoryid", "type": "integer", "notNull": false },
+        { "name": "billtoaddressid", "type": "integer", "notNull": true },
+        { "name": "shiptoaddressid", "type": "integer", "notNull": true },
+        { "name": "shipmethodid", "type": "integer", "notNull": true },
+        { "name": "creditcardid", "type": "integer", "notNull": false },
+        {
+          "name": "creditcardapprovalcode",
+          "type": "character varying(15)",
+          "notNull": false
+        },
+        { "name": "currencyrateid", "type": "integer", "notNull": false },
+        { "name": "subtotal", "type": "numeric", "notNull": true },
+        { "name": "taxamt", "type": "numeric", "notNull": true },
+        { "name": "freight", "type": "numeric", "notNull": true },
+        { "name": "totaldue", "type": "numeric", "notNull": false },
+        {
+          "name": "comment",
+          "type": "character varying(128)",
+          "notNull": false
+        },
+        { "name": "rowguid", "type": "uuid", "notNull": true },
+        {
+          "name": "modifieddate",
+          "type": "timestamp without time zone",
+          "notNull": true
+        }
+      ],
+      "primaryKey": ["salesorderid"]
+    },
+    {
+      "id": "sales.salesorderheadersalesreason",
+      "schema": "sales",
+      "name": "salesorderheadersalesreason",
+      "columns": [
+        { "name": "salesorderid", "type": "integer", "notNull": true },
+        { "name": "salesreasonid", "type": "integer", "notNull": true },
+        {
+          "name": "modifieddate",
+          "type": "timestamp without time zone",
+          "notNull": true
+        }
+      ],
+      "primaryKey": ["salesorderid", "salesreasonid"]
+    },
+    {
+      "id": "sales.salesperson",
+      "schema": "sales",
+      "name": "salesperson",
+      "columns": [
+        { "name": "businessentityid", "type": "integer", "notNull": true },
+        { "name": "territoryid", "type": "integer", "notNull": false },
+        { "name": "salesquota", "type": "numeric", "notNull": false },
+        { "name": "bonus", "type": "numeric", "notNull": true },
+        { "name": "commissionpct", "type": "numeric", "notNull": true },
+        { "name": "salesytd", "type": "numeric", "notNull": true },
+        { "name": "saleslastyear", "type": "numeric", "notNull": true },
+        { "name": "rowguid", "type": "uuid", "notNull": true },
+        {
+          "name": "modifieddate",
+          "type": "timestamp without time zone",
+          "notNull": true
+        }
+      ],
+      "primaryKey": ["businessentityid"]
+    },
+    {
+      "id": "sales.salespersonquotahistory",
+      "schema": "sales",
+      "name": "salespersonquotahistory",
+      "columns": [
+        { "name": "businessentityid", "type": "integer", "notNull": true },
+        {
+          "name": "quotadate",
+          "type": "timestamp without time zone",
+          "notNull": true
+        },
+        { "name": "salesquota", "type": "numeric", "notNull": true },
+        { "name": "rowguid", "type": "uuid", "notNull": true },
+        {
+          "name": "modifieddate",
+          "type": "timestamp without time zone",
+          "notNull": true
+        }
+      ],
+      "primaryKey": ["businessentityid", "quotadate"]
+    },
+    {
+      "id": "sales.salesreason",
+      "schema": "sales",
+      "name": "salesreason",
+      "columns": [
+        { "name": "salesreasonid", "type": "integer", "notNull": true },
+        { "name": "name", "type": "\"Name\"", "notNull": true },
+        { "name": "reasontype", "type": "\"Name\"", "notNull": true },
+        {
+          "name": "modifieddate",
+          "type": "timestamp without time zone",
+          "notNull": true
+        }
+      ],
+      "primaryKey": ["salesreasonid"]
+    },
+    {
+      "id": "sales.salestaxrate",
+      "schema": "sales",
+      "name": "salestaxrate",
+      "columns": [
+        { "name": "salestaxrateid", "type": "integer", "notNull": true },
+        { "name": "stateprovinceid", "type": "integer", "notNull": true },
+        { "name": "taxtype", "type": "smallint", "notNull": true },
+        { "name": "taxrate", "type": "numeric", "notNull": true },
+        { "name": "name", "type": "\"Name\"", "notNull": true },
+        { "name": "rowguid", "type": "uuid", "notNull": true },
+        {
+          "name": "modifieddate",
+          "type": "timestamp without time zone",
+          "notNull": true
+        }
+      ],
+      "primaryKey": ["salestaxrateid"]
+    },
+    {
+      "id": "sales.salesterritory",
+      "schema": "sales",
+      "name": "salesterritory",
+      "columns": [
+        { "name": "territoryid", "type": "integer", "notNull": true },
+        { "name": "name", "type": "\"Name\"", "notNull": true },
+        {
+          "name": "countryregioncode",
+          "type": "character varying(3)",
+          "notNull": true
+        },
+        { "name": "group", "type": "character varying(50)", "notNull": true },
+        { "name": "salesytd", "type": "numeric", "notNull": true },
+        { "name": "saleslastyear", "type": "numeric", "notNull": true },
+        { "name": "costytd", "type": "numeric", "notNull": true },
+        { "name": "costlastyear", "type": "numeric", "notNull": true },
+        { "name": "rowguid", "type": "uuid", "notNull": true },
+        {
+          "name": "modifieddate",
+          "type": "timestamp without time zone",
+          "notNull": true
+        }
+      ],
+      "primaryKey": ["territoryid"]
+    },
+    {
+      "id": "sales.salesterritoryhistory",
+      "schema": "sales",
+      "name": "salesterritoryhistory",
+      "columns": [
+        { "name": "businessentityid", "type": "integer", "notNull": true },
+        { "name": "territoryid", "type": "integer", "notNull": true },
+        {
+          "name": "startdate",
+          "type": "timestamp without time zone",
+          "notNull": true
+        },
+        {
+          "name": "enddate",
+          "type": "timestamp without time zone",
+          "notNull": false
+        },
+        { "name": "rowguid", "type": "uuid", "notNull": true },
+        {
+          "name": "modifieddate",
+          "type": "timestamp without time zone",
+          "notNull": true
+        }
+      ],
+      "primaryKey": ["businessentityid", "startdate", "territoryid"]
+    },
+    {
+      "id": "sales.shoppingcartitem",
+      "schema": "sales",
+      "name": "shoppingcartitem",
+      "columns": [
+        { "name": "shoppingcartitemid", "type": "integer", "notNull": true },
+        {
+          "name": "shoppingcartid",
+          "type": "character varying(50)",
+          "notNull": true
+        },
+        { "name": "quantity", "type": "integer", "notNull": true },
+        { "name": "productid", "type": "integer", "notNull": true },
+        {
+          "name": "datecreated",
+          "type": "timestamp without time zone",
+          "notNull": true
+        },
+        {
+          "name": "modifieddate",
+          "type": "timestamp without time zone",
+          "notNull": true
+        }
+      ],
+      "primaryKey": ["shoppingcartitemid"]
+    },
+    {
+      "id": "sales.specialoffer",
+      "schema": "sales",
+      "name": "specialoffer",
+      "columns": [
+        { "name": "specialofferid", "type": "integer", "notNull": true },
+        {
+          "name": "description",
+          "type": "character varying(255)",
+          "notNull": true
+        },
+        { "name": "discountpct", "type": "numeric", "notNull": true },
+        { "name": "type", "type": "character varying(50)", "notNull": true },
+        {
+          "name": "category",
+          "type": "character varying(50)",
+          "notNull": true
+        },
+        {
+          "name": "startdate",
+          "type": "timestamp without time zone",
+          "notNull": true
+        },
+        {
+          "name": "enddate",
+          "type": "timestamp without time zone",
+          "notNull": true
+        },
+        { "name": "minqty", "type": "integer", "notNull": true },
+        { "name": "maxqty", "type": "integer", "notNull": false },
+        { "name": "rowguid", "type": "uuid", "notNull": true },
+        {
+          "name": "modifieddate",
+          "type": "timestamp without time zone",
+          "notNull": true
+        }
+      ],
+      "primaryKey": ["specialofferid"]
+    },
+    {
+      "id": "sales.specialofferproduct",
+      "schema": "sales",
+      "name": "specialofferproduct",
+      "columns": [
+        { "name": "specialofferid", "type": "integer", "notNull": true },
+        { "name": "productid", "type": "integer", "notNull": true },
+        { "name": "rowguid", "type": "uuid", "notNull": true },
+        {
+          "name": "modifieddate",
+          "type": "timestamp without time zone",
+          "notNull": true
+        }
+      ],
+      "primaryKey": ["specialofferid", "productid"]
+    },
+    {
+      "id": "sales.store",
+      "schema": "sales",
+      "name": "store",
+      "columns": [
+        { "name": "businessentityid", "type": "integer", "notNull": true },
+        { "name": "name", "type": "\"Name\"", "notNull": true },
+        { "name": "salespersonid", "type": "integer", "notNull": false },
+        { "name": "demographics", "type": "xml", "notNull": false },
+        { "name": "rowguid", "type": "uuid", "notNull": true },
+        {
+          "name": "modifieddate",
+          "type": "timestamp without time zone",
+          "notNull": true
+        }
+      ],
+      "primaryKey": ["businessentityid"]
+    }
+  ],
+  "foreignKeys": [
+    {
+      "name": "FK_Employee_Person_BusinessEntityID",
+      "from": "humanresources.employee",
+      "to": "person.person",
+      "columns": [{ "from": "businessentityid", "to": "businessentityid" }]
+    },
+    {
+      "name": "FK_EmployeeDepartmentHistory_Department_DepartmentID",
+      "from": "humanresources.employeedepartmenthistory",
+      "to": "humanresources.department",
+      "columns": [{ "from": "departmentid", "to": "departmentid" }]
+    },
+    {
+      "name": "FK_EmployeeDepartmentHistory_Employee_BusinessEntityID",
+      "from": "humanresources.employeedepartmenthistory",
+      "to": "humanresources.employee",
+      "columns": [{ "from": "businessentityid", "to": "businessentityid" }]
+    },
+    {
+      "name": "FK_EmployeeDepartmentHistory_Shift_ShiftID",
+      "from": "humanresources.employeedepartmenthistory",
+      "to": "humanresources.shift",
+      "columns": [{ "from": "shiftid", "to": "shiftid" }]
+    },
+    {
+      "name": "FK_EmployeePayHistory_Employee_BusinessEntityID",
+      "from": "humanresources.employeepayhistory",
+      "to": "humanresources.employee",
+      "columns": [{ "from": "businessentityid", "to": "businessentityid" }]
+    },
+    {
+      "name": "FK_JobCandidate_Employee_BusinessEntityID",
+      "from": "humanresources.jobcandidate",
+      "to": "humanresources.employee",
+      "columns": [{ "from": "businessentityid", "to": "businessentityid" }]
+    },
+    {
+      "name": "FK_Address_StateProvince_StateProvinceID",
+      "from": "person.address",
+      "to": "person.stateprovince",
+      "columns": [{ "from": "stateprovinceid", "to": "stateprovinceid" }]
+    },
+    {
+      "name": "FK_BusinessEntityAddress_AddressType_AddressTypeID",
+      "from": "person.businessentityaddress",
+      "to": "person.addresstype",
+      "columns": [{ "from": "addresstypeid", "to": "addresstypeid" }]
+    },
+    {
+      "name": "FK_BusinessEntityAddress_Address_AddressID",
+      "from": "person.businessentityaddress",
+      "to": "person.address",
+      "columns": [{ "from": "addressid", "to": "addressid" }]
+    },
+    {
+      "name": "FK_BusinessEntityAddress_BusinessEntity_BusinessEntityID",
+      "from": "person.businessentityaddress",
+      "to": "person.businessentity",
+      "columns": [{ "from": "businessentityid", "to": "businessentityid" }]
+    },
+    {
+      "name": "FK_BusinessEntityContact_BusinessEntity_BusinessEntityID",
+      "from": "person.businessentitycontact",
+      "to": "person.businessentity",
+      "columns": [{ "from": "businessentityid", "to": "businessentityid" }]
+    },
+    {
+      "name": "FK_BusinessEntityContact_ContactType_ContactTypeID",
+      "from": "person.businessentitycontact",
+      "to": "person.contacttype",
+      "columns": [{ "from": "contacttypeid", "to": "contacttypeid" }]
+    },
+    {
+      "name": "FK_BusinessEntityContact_Person_PersonID",
+      "from": "person.businessentitycontact",
+      "to": "person.person",
+      "columns": [{ "from": "personid", "to": "businessentityid" }]
+    },
+    {
+      "name": "FK_EmailAddress_Person_BusinessEntityID",
+      "from": "person.emailaddress",
+      "to": "person.person",
+      "columns": [{ "from": "businessentityid", "to": "businessentityid" }]
+    },
+    {
+      "name": "FK_Password_Person_BusinessEntityID",
+      "from": "person.password",
+      "to": "person.person",
+      "columns": [{ "from": "businessentityid", "to": "businessentityid" }]
+    },
+    {
+      "name": "FK_Person_BusinessEntity_BusinessEntityID",
+      "from": "person.person",
+      "to": "person.businessentity",
+      "columns": [{ "from": "businessentityid", "to": "businessentityid" }]
+    },
+    {
+      "name": "FK_PersonPhone_Person_BusinessEntityID",
+      "from": "person.personphone",
+      "to": "person.person",
+      "columns": [{ "from": "businessentityid", "to": "businessentityid" }]
+    },
+    {
+      "name": "FK_PersonPhone_PhoneNumberType_PhoneNumberTypeID",
+      "from": "person.personphone",
+      "to": "person.phonenumbertype",
+      "columns": [{ "from": "phonenumbertypeid", "to": "phonenumbertypeid" }]
+    },
+    {
+      "name": "FK_StateProvince_CountryRegion_CountryRegionCode",
+      "from": "person.stateprovince",
+      "to": "person.countryregion",
+      "columns": [{ "from": "countryregioncode", "to": "countryregioncode" }]
+    },
+    {
+      "name": "FK_StateProvince_SalesTerritory_TerritoryID",
+      "from": "person.stateprovince",
+      "to": "sales.salesterritory",
+      "columns": [{ "from": "territoryid", "to": "territoryid" }]
+    },
+    {
+      "name": "FK_BillOfMaterials_Product_ComponentID",
+      "from": "production.billofmaterials",
+      "to": "production.product",
+      "columns": [{ "from": "componentid", "to": "productid" }]
+    },
+    {
+      "name": "FK_BillOfMaterials_Product_ProductAssemblyID",
+      "from": "production.billofmaterials",
+      "to": "production.product",
+      "columns": [{ "from": "productassemblyid", "to": "productid" }]
+    },
+    {
+      "name": "FK_BillOfMaterials_UnitMeasure_UnitMeasureCode",
+      "from": "production.billofmaterials",
+      "to": "production.unitmeasure",
+      "columns": [{ "from": "unitmeasurecode", "to": "unitmeasurecode" }]
+    },
+    {
+      "name": "FK_Document_Employee_Owner",
+      "from": "production.document",
+      "to": "humanresources.employee",
+      "columns": [{ "from": "owner", "to": "businessentityid" }]
+    },
+    {
+      "name": "FK_Product_ProductModel_ProductModelID",
+      "from": "production.product",
+      "to": "production.productmodel",
+      "columns": [{ "from": "productmodelid", "to": "productmodelid" }]
+    },
+    {
+      "name": "FK_Product_ProductSubcategory_ProductSubcategoryID",
+      "from": "production.product",
+      "to": "production.productsubcategory",
+      "columns": [
+        { "from": "productsubcategoryid", "to": "productsubcategoryid" }
+      ]
+    },
+    {
+      "name": "FK_Product_UnitMeasure_SizeUnitMeasureCode",
+      "from": "production.product",
+      "to": "production.unitmeasure",
+      "columns": [{ "from": "sizeunitmeasurecode", "to": "unitmeasurecode" }]
+    },
+    {
+      "name": "FK_Product_UnitMeasure_WeightUnitMeasureCode",
+      "from": "production.product",
+      "to": "production.unitmeasure",
+      "columns": [{ "from": "weightunitmeasurecode", "to": "unitmeasurecode" }]
+    },
+    {
+      "name": "FK_ProductCostHistory_Product_ProductID",
+      "from": "production.productcosthistory",
+      "to": "production.product",
+      "columns": [{ "from": "productid", "to": "productid" }]
+    },
+    {
+      "name": "FK_ProductDocument_Document_DocumentNode",
+      "from": "production.productdocument",
+      "to": "production.document",
+      "columns": [{ "from": "documentnode", "to": "documentnode" }]
+    },
+    {
+      "name": "FK_ProductDocument_Product_ProductID",
+      "from": "production.productdocument",
+      "to": "production.product",
+      "columns": [{ "from": "productid", "to": "productid" }]
+    },
+    {
+      "name": "FK_ProductInventory_Location_LocationID",
+      "from": "production.productinventory",
+      "to": "production.location",
+      "columns": [{ "from": "locationid", "to": "locationid" }]
+    },
+    {
+      "name": "FK_ProductInventory_Product_ProductID",
+      "from": "production.productinventory",
+      "to": "production.product",
+      "columns": [{ "from": "productid", "to": "productid" }]
+    },
+    {
+      "name": "FK_ProductListPriceHistory_Product_ProductID",
+      "from": "production.productlistpricehistory",
+      "to": "production.product",
+      "columns": [{ "from": "productid", "to": "productid" }]
+    },
+    {
+      "name": "FK_ProductModelIllustration_Illustration_IllustrationID",
+      "from": "production.productmodelillustration",
+      "to": "production.illustration",
+      "columns": [{ "from": "illustrationid", "to": "illustrationid" }]
+    },
+    {
+      "name": "FK_ProductModelIllustration_ProductModel_ProductModelID",
+      "from": "production.productmodelillustration",
+      "to": "production.productmodel",
+      "columns": [{ "from": "productmodelid", "to": "productmodelid" }]
+    },
+    {
+      "name": "FK_ProductModelProductDescriptionCulture_Culture_CultureID",
+      "from": "production.productmodelproductdescriptionculture",
+      "to": "production.culture",
+      "columns": [{ "from": "cultureid", "to": "cultureid" }]
+    },
+    {
+      "name": "FK_ProductModelProductDescriptionCulture_ProductDescription_Pro",
+      "from": "production.productmodelproductdescriptionculture",
+      "to": "production.productdescription",
+      "columns": [
+        { "from": "productdescriptionid", "to": "productdescriptionid" }
+      ]
+    },
+    {
+      "name": "FK_ProductModelProductDescriptionCulture_ProductModel_ProductMo",
+      "from": "production.productmodelproductdescriptionculture",
+      "to": "production.productmodel",
+      "columns": [{ "from": "productmodelid", "to": "productmodelid" }]
+    },
+    {
+      "name": "FK_ProductProductPhoto_ProductPhoto_ProductPhotoID",
+      "from": "production.productproductphoto",
+      "to": "production.productphoto",
+      "columns": [{ "from": "productphotoid", "to": "productphotoid" }]
+    },
+    {
+      "name": "FK_ProductProductPhoto_Product_ProductID",
+      "from": "production.productproductphoto",
+      "to": "production.product",
+      "columns": [{ "from": "productid", "to": "productid" }]
+    },
+    {
+      "name": "FK_ProductReview_Product_ProductID",
+      "from": "production.productreview",
+      "to": "production.product",
+      "columns": [{ "from": "productid", "to": "productid" }]
+    },
+    {
+      "name": "FK_ProductSubcategory_ProductCategory_ProductCategoryID",
+      "from": "production.productsubcategory",
+      "to": "production.productcategory",
+      "columns": [{ "from": "productcategoryid", "to": "productcategoryid" }]
+    },
+    {
+      "name": "FK_TransactionHistory_Product_ProductID",
+      "from": "production.transactionhistory",
+      "to": "production.product",
+      "columns": [{ "from": "productid", "to": "productid" }]
+    },
+    {
+      "name": "FK_WorkOrder_Product_ProductID",
+      "from": "production.workorder",
+      "to": "production.product",
+      "columns": [{ "from": "productid", "to": "productid" }]
+    },
+    {
+      "name": "FK_WorkOrder_ScrapReason_ScrapReasonID",
+      "from": "production.workorder",
+      "to": "production.scrapreason",
+      "columns": [{ "from": "scrapreasonid", "to": "scrapreasonid" }]
+    },
+    {
+      "name": "FK_WorkOrderRouting_Location_LocationID",
+      "from": "production.workorderrouting",
+      "to": "production.location",
+      "columns": [{ "from": "locationid", "to": "locationid" }]
+    },
+    {
+      "name": "FK_WorkOrderRouting_WorkOrder_WorkOrderID",
+      "from": "production.workorderrouting",
+      "to": "production.workorder",
+      "columns": [{ "from": "workorderid", "to": "workorderid" }]
+    },
+    {
+      "name": "FK_ProductVendor_Product_ProductID",
+      "from": "purchasing.productvendor",
+      "to": "production.product",
+      "columns": [{ "from": "productid", "to": "productid" }]
+    },
+    {
+      "name": "FK_ProductVendor_UnitMeasure_UnitMeasureCode",
+      "from": "purchasing.productvendor",
+      "to": "production.unitmeasure",
+      "columns": [{ "from": "unitmeasurecode", "to": "unitmeasurecode" }]
+    },
+    {
+      "name": "FK_ProductVendor_Vendor_BusinessEntityID",
+      "from": "purchasing.productvendor",
+      "to": "purchasing.vendor",
+      "columns": [{ "from": "businessentityid", "to": "businessentityid" }]
+    },
+    {
+      "name": "FK_PurchaseOrderDetail_Product_ProductID",
+      "from": "purchasing.purchaseorderdetail",
+      "to": "production.product",
+      "columns": [{ "from": "productid", "to": "productid" }]
+    },
+    {
+      "name": "FK_PurchaseOrderDetail_PurchaseOrderHeader_PurchaseOrderID",
+      "from": "purchasing.purchaseorderdetail",
+      "to": "purchasing.purchaseorderheader",
+      "columns": [{ "from": "purchaseorderid", "to": "purchaseorderid" }]
+    },
+    {
+      "name": "FK_PurchaseOrderHeader_Employee_EmployeeID",
+      "from": "purchasing.purchaseorderheader",
+      "to": "humanresources.employee",
+      "columns": [{ "from": "employeeid", "to": "businessentityid" }]
+    },
+    {
+      "name": "FK_PurchaseOrderHeader_ShipMethod_ShipMethodID",
+      "from": "purchasing.purchaseorderheader",
+      "to": "purchasing.shipmethod",
+      "columns": [{ "from": "shipmethodid", "to": "shipmethodid" }]
+    },
+    {
+      "name": "FK_PurchaseOrderHeader_Vendor_VendorID",
+      "from": "purchasing.purchaseorderheader",
+      "to": "purchasing.vendor",
+      "columns": [{ "from": "vendorid", "to": "businessentityid" }]
+    },
+    {
+      "name": "FK_Vendor_BusinessEntity_BusinessEntityID",
+      "from": "purchasing.vendor",
+      "to": "person.businessentity",
+      "columns": [{ "from": "businessentityid", "to": "businessentityid" }]
+    },
+    {
+      "name": "FK_CountryRegionCurrency_CountryRegion_CountryRegionCode",
+      "from": "sales.countryregioncurrency",
+      "to": "person.countryregion",
+      "columns": [{ "from": "countryregioncode", "to": "countryregioncode" }]
+    },
+    {
+      "name": "FK_CountryRegionCurrency_Currency_CurrencyCode",
+      "from": "sales.countryregioncurrency",
+      "to": "sales.currency",
+      "columns": [{ "from": "currencycode", "to": "currencycode" }]
+    },
+    {
+      "name": "FK_CurrencyRate_Currency_FromCurrencyCode",
+      "from": "sales.currencyrate",
+      "to": "sales.currency",
+      "columns": [{ "from": "fromcurrencycode", "to": "currencycode" }]
+    },
+    {
+      "name": "FK_CurrencyRate_Currency_ToCurrencyCode",
+      "from": "sales.currencyrate",
+      "to": "sales.currency",
+      "columns": [{ "from": "tocurrencycode", "to": "currencycode" }]
+    },
+    {
+      "name": "FK_Customer_Person_PersonID",
+      "from": "sales.customer",
+      "to": "person.person",
+      "columns": [{ "from": "personid", "to": "businessentityid" }]
+    },
+    {
+      "name": "FK_Customer_SalesTerritory_TerritoryID",
+      "from": "sales.customer",
+      "to": "sales.salesterritory",
+      "columns": [{ "from": "territoryid", "to": "territoryid" }]
+    },
+    {
+      "name": "FK_Customer_Store_StoreID",
+      "from": "sales.customer",
+      "to": "sales.store",
+      "columns": [{ "from": "storeid", "to": "businessentityid" }]
+    },
+    {
+      "name": "FK_PersonCreditCard_CreditCard_CreditCardID",
+      "from": "sales.personcreditcard",
+      "to": "sales.creditcard",
+      "columns": [{ "from": "creditcardid", "to": "creditcardid" }]
+    },
+    {
+      "name": "FK_PersonCreditCard_Person_BusinessEntityID",
+      "from": "sales.personcreditcard",
+      "to": "person.person",
+      "columns": [{ "from": "businessentityid", "to": "businessentityid" }]
+    },
+    {
+      "name": "FK_SalesOrderDetail_SalesOrderHeader_SalesOrderID",
+      "from": "sales.salesorderdetail",
+      "to": "sales.salesorderheader",
+      "columns": [{ "from": "salesorderid", "to": "salesorderid" }]
+    },
+    {
+      "name": "FK_SalesOrderDetail_SpecialOfferProduct_SpecialOfferIDProductID",
+      "from": "sales.salesorderdetail",
+      "to": "sales.specialofferproduct",
+      "columns": [
+        { "from": "specialofferid", "to": "specialofferid" },
+        { "from": "productid", "to": "productid" }
+      ]
+    },
+    {
+      "name": "FK_SalesOrderHeader_Address_BillToAddressID",
+      "from": "sales.salesorderheader",
+      "to": "person.address",
+      "columns": [{ "from": "billtoaddressid", "to": "addressid" }]
+    },
+    {
+      "name": "FK_SalesOrderHeader_Address_ShipToAddressID",
+      "from": "sales.salesorderheader",
+      "to": "person.address",
+      "columns": [{ "from": "shiptoaddressid", "to": "addressid" }]
+    },
+    {
+      "name": "FK_SalesOrderHeader_CreditCard_CreditCardID",
+      "from": "sales.salesorderheader",
+      "to": "sales.creditcard",
+      "columns": [{ "from": "creditcardid", "to": "creditcardid" }]
+    },
+    {
+      "name": "FK_SalesOrderHeader_CurrencyRate_CurrencyRateID",
+      "from": "sales.salesorderheader",
+      "to": "sales.currencyrate",
+      "columns": [{ "from": "currencyrateid", "to": "currencyrateid" }]
+    },
+    {
+      "name": "FK_SalesOrderHeader_Customer_CustomerID",
+      "from": "sales.salesorderheader",
+      "to": "sales.customer",
+      "columns": [{ "from": "customerid", "to": "customerid" }]
+    },
+    {
+      "name": "FK_SalesOrderHeader_SalesPerson_SalesPersonID",
+      "from": "sales.salesorderheader",
+      "to": "sales.salesperson",
+      "columns": [{ "from": "salespersonid", "to": "businessentityid" }]
+    },
+    {
+      "name": "FK_SalesOrderHeader_SalesTerritory_TerritoryID",
+      "from": "sales.salesorderheader",
+      "to": "sales.salesterritory",
+      "columns": [{ "from": "territoryid", "to": "territoryid" }]
+    },
+    {
+      "name": "FK_SalesOrderHeader_ShipMethod_ShipMethodID",
+      "from": "sales.salesorderheader",
+      "to": "purchasing.shipmethod",
+      "columns": [{ "from": "shipmethodid", "to": "shipmethodid" }]
+    },
+    {
+      "name": "FK_SalesOrderHeaderSalesReason_SalesOrderHeader_SalesOrderID",
+      "from": "sales.salesorderheadersalesreason",
+      "to": "sales.salesorderheader",
+      "columns": [{ "from": "salesorderid", "to": "salesorderid" }]
+    },
+    {
+      "name": "FK_SalesOrderHeaderSalesReason_SalesReason_SalesReasonID",
+      "from": "sales.salesorderheadersalesreason",
+      "to": "sales.salesreason",
+      "columns": [{ "from": "salesreasonid", "to": "salesreasonid" }]
+    },
+    {
+      "name": "FK_SalesPerson_Employee_BusinessEntityID",
+      "from": "sales.salesperson",
+      "to": "humanresources.employee",
+      "columns": [{ "from": "businessentityid", "to": "businessentityid" }]
+    },
+    {
+      "name": "FK_SalesPerson_SalesTerritory_TerritoryID",
+      "from": "sales.salesperson",
+      "to": "sales.salesterritory",
+      "columns": [{ "from": "territoryid", "to": "territoryid" }]
+    },
+    {
+      "name": "FK_SalesPersonQuotaHistory_SalesPerson_BusinessEntityID",
+      "from": "sales.salespersonquotahistory",
+      "to": "sales.salesperson",
+      "columns": [{ "from": "businessentityid", "to": "businessentityid" }]
+    },
+    {
+      "name": "FK_SalesTaxRate_StateProvince_StateProvinceID",
+      "from": "sales.salestaxrate",
+      "to": "person.stateprovince",
+      "columns": [{ "from": "stateprovinceid", "to": "stateprovinceid" }]
+    },
+    {
+      "name": "FK_SalesTerritory_CountryRegion_CountryRegionCode",
+      "from": "sales.salesterritory",
+      "to": "person.countryregion",
+      "columns": [{ "from": "countryregioncode", "to": "countryregioncode" }]
+    },
+    {
+      "name": "FK_SalesTerritoryHistory_SalesPerson_BusinessEntityID",
+      "from": "sales.salesterritoryhistory",
+      "to": "sales.salesperson",
+      "columns": [{ "from": "businessentityid", "to": "businessentityid" }]
+    },
+    {
+      "name": "FK_SalesTerritoryHistory_SalesTerritory_TerritoryID",
+      "from": "sales.salesterritoryhistory",
+      "to": "sales.salesterritory",
+      "columns": [{ "from": "territoryid", "to": "territoryid" }]
+    },
+    {
+      "name": "FK_ShoppingCartItem_Product_ProductID",
+      "from": "sales.shoppingcartitem",
+      "to": "production.product",
+      "columns": [{ "from": "productid", "to": "productid" }]
+    },
+    {
+      "name": "FK_SpecialOfferProduct_Product_ProductID",
+      "from": "sales.specialofferproduct",
+      "to": "production.product",
+      "columns": [{ "from": "productid", "to": "productid" }]
+    },
+    {
+      "name": "FK_SpecialOfferProduct_SpecialOffer_SpecialOfferID",
+      "from": "sales.specialofferproduct",
+      "to": "sales.specialoffer",
+      "columns": [{ "from": "specialofferid", "to": "specialofferid" }]
+    },
+    {
+      "name": "FK_Store_BusinessEntity_BusinessEntityID",
+      "from": "sales.store",
+      "to": "person.businessentity",
+      "columns": [{ "from": "businessentityid", "to": "businessentityid" }]
+    },
+    {
+      "name": "FK_Store_SalesPerson_SalesPersonID",
+      "from": "sales.store",
+      "to": "sales.salesperson",
+      "columns": [{ "from": "salespersonid", "to": "businessentityid" }]
+    }
+  ]
+}

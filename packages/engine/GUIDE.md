@@ -29,6 +29,10 @@ This file holds the rules, two complete starters and copyable recipes for this v
   Groups are the `groups` prop, and `collapsible` opens and closes a tree. Vue
   and Svelte have the same names. Angular has `graphspotlight-controls`,
   `graphspotlight-minimap` and `graphspotlight-panel`.
+- To show a graph over time, put `GraphTimeline` inside `Graph` with
+  `nodeTime={(node) => node.data?.year}` or `edgeTime`. It returns a number, a
+  `Date` or a span `{ from, to }`. Angular has `graphspotlight-timeline`. Do not
+  filter `graph` by time yourself.
 - Node shapes are `circle`, `ellipse`, `square`, `rounded-rect`, `pill`,
   `diamond`, `triangle`, `pentagon`, `hexagon` and `octagon`.
 - Layouts are functions from `@graphspotlight/layouts`:
@@ -698,6 +702,28 @@ Without a component, `attachGraphControls(element, engine)` from
 `@graphspotlight/engine` adds the zoom buttons to an element, and
 [the minimap plugin](https://graphspotlight.dev/docs/concepts/minimap.html) adds the overview.
 
+### Show how a graph changed over time
+
+In React, put `GraphTimeline` inside `Graph` and say when each node exists:
+
+```tsx
+import { Graph, GraphTimeline } from '@graphspotlight/react'
+
+function TeamHistory() {
+  return (
+    <Graph graph={graph} style={{ height: 400 }}>
+      <GraphTimeline<{ joined: number }>
+        nodeTime={(node) => node.data?.joined}
+      />
+    </Graph>
+  )
+}
+```
+
+People can drag the slider or press play. Nodes keep their places. Without a
+component, call `attachGraphTimeline(element, engine, options)` from
+`@graphspotlight/engine`. See [the timeline guide](https://graphspotlight.dev/docs/guides/timeline.html).
+
 ### Load more data without moving the graph
 
 Set `graphUpdatePolicy="preserve"` in React or
@@ -735,26 +761,8 @@ import {
 
 With an engine, call `engine.setTheme(theme)`.
 
-The built-in label color for highlighted nodes suits a light
-background. If you highlight nodes in dark mode, set a brighter one and keep the
-object outside the component:
-
-```tsx
-const darkInteraction = {
-  highlight: { label: { fill: '#99f6e4', fontWeight: '700' } }
-}
-
-function DarkMap() {
-  return (
-    <Graph
-      graph={graph}
-      theme={GRAPHORA_DARK_THEME}
-      interactionStyles={darkInteraction}
-      style={{ height: 400 }}
-    />
-  )
-}
-```
+The built-in colors for hover, focus, selection and highlighting follow the
+theme's background, so they stay readable in dark mode.
 
 The background around the graph belongs to your page. The
 [styling guide](https://graphspotlight.dev/docs/guides/styling.html) lists what a theme can change.
@@ -887,7 +895,8 @@ const itemList = {
 />
 ```
 
-With an engine, pass `visuals` to `new CanvasGraphRenderer({ visuals })`. For
+With an engine, pass `visuals` to `new CanvasGraphRenderer({ visuals })`. `Graph` in
+Vue has no `visuals` prop. Create that renderer in its `rendererFactory`. For
 cards made of HTML, with links or inputs inside, see
 [measured HTML nodes](https://graphspotlight.dev/docs/concepts/measured-html-nodes.html).
 

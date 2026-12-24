@@ -10,13 +10,18 @@ import {
   type SpatialScene
 } from './scene.js'
 
-/** The read-only part of a Graphora `GraphStore` the spatial package needs. */
+/**
+ * The read-only part of a Graphora `GraphStore` the spatial package needs.
+ *
+ * @experimental
+ */
 export interface SpatialGraphSource<NodeData = unknown, EdgeData = unknown> {
   snapshot(): GraphSnapshot<NodeData, EdgeData>
   getVersion(): number
   onAny(handler: (event: GraphEvent<NodeData, EdgeData>) => void): Unsubscribe
 }
 
+/** @experimental */
 export interface SpatialSceneSource<NodeData = unknown> {
   /** Current scene; rebuilt lazily when the graph version or binding changed. */
   getScene(): SpatialScene
@@ -32,6 +37,8 @@ export interface SpatialSceneSource<NodeData = unknown> {
 /**
  * Keeps a spatial scene in sync with one canonical graph store. It only reads
  * the store; orbiting, rendering or picking never write positions back.
+ *
+ * @experimental
  */
 export function createSpatialSceneSource<NodeData, EdgeData>(
   graph: SpatialGraphSource<NodeData, EdgeData>,

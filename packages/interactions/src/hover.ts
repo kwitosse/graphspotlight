@@ -30,6 +30,7 @@ export const DEFAULT_HOVER_STATE: HoverState = freezeHoverState({
   hoveredEdgeId: null
 })
 
+/** Creates a hover state for a node, an edge or nothing. */
 export function createHoverState(target: HoverTarget = null): HoverState {
   if (target === null) {
     return DEFAULT_HOVER_STATE
@@ -70,6 +71,11 @@ export function hoverTargetFromPick(
   return null
 }
 
+/**
+ * Moves the hover to `target` and reports whether it changed.
+ *
+ * @internal
+ */
 export function updateHover(
   state: HoverState,
   target: HoverTarget
@@ -84,6 +90,10 @@ export function updateHover(
   })
 }
 
+/**
+ * Moves the hover to the picked node or edge and reports whether it changed. A
+ * miss clears the hover.
+ */
 export function updateHoverFromPick(
   state: HoverState,
   pick: PickResult | null | undefined

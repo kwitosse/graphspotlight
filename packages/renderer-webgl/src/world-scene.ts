@@ -2,11 +2,13 @@ import {
   addIncidentEdges,
   createEdgeShaper,
   edgeEndPlaces,
+  HALO_OPACITY,
   isZoomDependentEdge,
   recordChanges,
   resolveEdgeMarkerGeometries,
   sameNodeBody,
   traceEdgePath,
+  trimsEdgeStroke,
   type EdgeMarkerGeometry,
   type EdgePathGeometry,
   type RenderEdge,
@@ -21,6 +23,7 @@ import type { ColorResolver } from './color.js'
 import {
   hasDash,
   NODE_INSTANCE_FLOATS,
+  nodeInstanceCount,
   PathFlattener,
   writeNodeInstance
 } from './scene.js'
@@ -43,10 +46,13 @@ export const EDGE_KIND = Object.freeze({
   capEnd: 2,
   /** The width is CSS pixels even when authored strokes scale with zoom. */
   fixedWidth: 4,
-  triangle: 8,
-  diamond: 9,
+  /** The end lies below an arrow, so the stroke stops before its tip. */
+  trimStart: 8,
+  trimEnd: 16,
+  triangle: 32,
+  diamond: 33,
   /** Circles are fans of quads; the piece index is added to this value. */
-  circle: 16
+  circle: 64
 })
 
 /** Positions lose sub-pixel accuracy in 32-bit floats farther from the origin. */
@@ -168,18 +174,23 @@ class InstanceWriter {
  * rebuilt when it changes. When a few items change, only theirs are rewritten.
  *
  * Every item keeps the instances it got when the scene was built. Raised items
- * leave theirs empty and follow at the end, so they cover all others.
+ * leave theirs empty and follow at the end, so they cover all others. An item
+ * that needs more instances than it has, for example for a glow, also moves to
+ * the end, but the runs still paint it at its place.
  */
 export class WorldScene {
   readonly origin: WorldPoint
   nodes: Float32Array
+  nodeCount: number
   private readonly nodeBase: readonly RenderNode[]
   private readonly edgeBase: readonly RenderEdge[]
   private readonly parallelEdges: RenderSnapshot['theme']['parallelEdges']
   private readonly arrows: boolean
-  /** Instance of each node, or -1 if it was hidden. */
-  private readonly nodeSlots: Int32Array
-  private readonly nodeSlotCount: number
+  /** First instance of each node, and the end of the last one. */
+  private readonly nodeStarts: Uint32Array
+  /** Instances in paint order. */
+  nodeRuns: readonly InstanceRange[]
+  edgeRuns: readonly InstanceRange[]
   private writer: InstanceWriter
   /** First instance of each edge, and the end of the last one. */
   private edgeStarts: Uint32Array
@@ -218,16 +229,17 @@ export class WorldScene {
     this.edgeBase = edges.base
 
     const count = nodes.base.length
-    this.nodes = new Float32Array(
-      (count + nodes.raised.length) * NODE_INSTANCE_FLOATS
-    )
-    this.nodeSlots = new Int32Array(count)
-    let slot = 0
-    for (let place = 0; place < count; place++) {
-      const node = nodes.changed.get(place) ?? nodes.base[place]
-      this.nodeSlots[place] = this.writeNode(slot, node) ? slot++ : -1
-    }
-    this.nodeSlotCount = slot
+    const nodeStarts = (this.nodeStarts = new Uint32Array(count + 1))
+    const nodeAt = (place: number) =>
+      nodes.changed.get(place) ?? nodes.base[place]
+    for (let place = 0; place < count; place++)
+      nodeStarts[place + 1] =
+        nodeStarts[place] + nodeInstanceCount(nodeAt(place))
+    this.nodeCount = nodeStarts[count]
+    this.nodes = new Float32Array(this.nodeCount * NODE_INSTANCE_FLOATS)
+    for (let place = 0; place < count; place++)
+      this.writeNode(nodeStarts[place], nodeAt(place))
+    this.nodeRuns = paintRuns(nodeStarts, [], this.nodeCount)
 
     const { shapeAt } = createEdgeShaper(snapshot)
     const writer = (this.writer = new InstanceWriter(edges.base.length))
@@ -244,14 +256,11 @@ export class WorldScene {
       if (isZoomDependentEdge(edge, shape.kind)) zoomPlaces.push(place)
     }
     this.zoomPlaces = zoomPlaces
+    this.edgeRuns = paintRuns(starts, [], writer.count)
     this.currentNodes = nodes.base
     this.currentEdges = edges.base
     this.dirtyNodes = new Set(nodes.changed.keys())
     this.dirtyEdges = new Set(edges.changed.keys())
-  }
-
-  get nodeCount(): number {
-    return this.nodeSlotCount + this.raisedNodes.length
   }
 
   get edgeCount(): number {
@@ -303,43 +312,54 @@ export class WorldScene {
       ...raised
     ])
     const hidden = new Set(raised)
-    const tail = this.nodeSlotCount
-    const size = (tail + raised.length) * NODE_INSTANCE_FLOATS
+    const { nodeStarts } = this
+    const tail = nodeStarts[base.length]
+    const nodeAt = (place: number) => changed.get(place) ?? base[place]
+    const written: InstanceRange[] = []
+    const moved: number[] = []
+    for (const place of places) {
+      const from = nodeStarts[place],
+        to = nodeStarts[place + 1]
+      let count = 0
+      if (!hidden.has(place)) {
+        count = nodeInstanceCount(nodeAt(place))
+        if (count > to - from) {
+          moved.push(place)
+          count = 0
+        } else this.writeNode(from, nodeAt(place))
+      }
+      this.nodes.fill(
+        0,
+        (from + count) * NODE_INSTANCE_FLOATS,
+        to * NODE_INSTANCE_FLOATS
+      )
+      written.push([from, to])
+    }
+    if (moved.length > MAX_MOVED) return null
+    moved.sort((a, b) => a - b)
+    const last = [...moved, ...raised]
+    // Every node has at most two instances.
+    const size = (tail + last.length * 2) * NODE_INSTANCE_FLOATS
     if (size > this.nodes.length) {
       const next = new Float32Array(size + 64 * NODE_INSTANCE_FLOATS)
       next.set(this.nodes)
       this.nodes = next
     }
-    const written: number[] = []
-    for (const place of places) {
-      const slot = this.nodeSlots[place]
-      const node = changed.get(place) ?? base[place]
-      if (slot < 0) {
-        if (hidden.has(place)) continue
-        if (this.writeNode(tail + raised.length, node, true)) return null
-        continue
-      }
-      if (hidden.has(place) || !this.writeNode(slot, node))
-        this.nodes.fill(
-          0,
-          slot * NODE_INSTANCE_FLOATS,
-          (slot + 1) * NODE_INSTANCE_FLOATS
-        )
-      written.push(slot)
-    }
-    raised.forEach((place, index) => {
-      if (!this.writeNode(tail + index, changed.get(place) ?? base[place]))
-        this.nodes.fill(
-          0,
-          (tail + index) * NODE_INSTANCE_FLOATS,
-          (tail + index + 1) * NODE_INSTANCE_FLOATS
-        )
+    this.nodeCount = tail
+    const gaps = last.map((place): PaintGap => {
+      const from = this.nodeCount
+      this.nodeCount += this.writeNode(from, nodeAt(place))
+      return { place, from, to: this.nodeCount }
     })
-    this.dirtyNodes = new Set(changed.keys())
+    this.nodeRuns = paintRuns(
+      nodeStarts,
+      gaps.slice(0, moved.length),
+      this.nodeCount
+    )
+    // Moved items stay in the runs only while they are written again.
+    this.dirtyNodes = new Set([...changed.keys(), ...moved])
     this.raisedNodes = raised
-    const ranges = mergeRanges(written.map((slot) => [slot, slot + 1]))
-    if (raised.length > 0) ranges.push([tail, tail + raised.length])
-    return ranges
+    return [...mergeRanges(written), [tail, this.nodeCount]]
   }
 
   private updateEdges(snapshot: RenderSnapshot): InstanceRange[] | null {
@@ -361,6 +381,7 @@ export class WorldScene {
     const hidden = new Set(raised)
     const tail = edgeStarts[edgeStarts.length - 1]
     const written: InstanceRange[] = []
+    const moved: number[] = []
     let zoomDependent = false
     const prepare = (place: number): boolean => {
       const edge = edgeAt(place)
@@ -381,24 +402,35 @@ export class WorldScene {
         to = edgeStarts[place + 1]
       let count = 0
       if (!hidden.has(place)) {
-        if (!prepare(place) || scratch.count > to - from) return null
-        writer.replace(from, scratch)
-        count = scratch.count
+        if (!prepare(place)) return null
+        if (scratch.count > to - from) moved.push(place)
+        else {
+          writer.replace(from, scratch)
+          count = scratch.count
+        }
       }
       writer.clear(from + count, to)
-      if (to > from) written.push([from, to])
+      written.push([from, to])
     }
+    if (moved.length > MAX_MOVED) return null
     writer.count = tail
+    const gaps = moved
+      .sort((a, b) => a - b)
+      .map((place): PaintGap => {
+        const from = writer.count
+        prepare(place)
+        writer.copy(scratch, 0, scratch.count)
+        return { place, from, to: writer.count }
+      })
     for (const place of raised) {
       if (!prepare(place)) return null
       writer.copy(scratch, 0, scratch.count)
     }
-    this.dirtyEdges = dirty
+    this.dirtyEdges = new Set([...dirty, ...moved])
     this.raisedEdges = raised
     this.activeZoomDependent = zoomDependent
-    const ranges = mergeRanges(written)
-    if (writer.count > tail) ranges.push([tail, writer.count])
-    return ranges
+    this.edgeRuns = paintRuns(edgeStarts, gaps, writer.count)
+    return [...mergeRanges(written), [tail, writer.count]]
   }
 
   /** Writes the zoom-dependent edges again and moves the others along. */
@@ -429,12 +461,10 @@ export class WorldScene {
     this.edgeStarts = starts
   }
 
-  /** Returns false, and writes nothing, if the node is not drawn. */
-  private writeNode(slot: number, node: RenderNode, test = false): boolean {
-    if (test) return writeNodeInstance(null, 0, node, this.colors, 1, 0, 0)
+  private writeNode(from: number, node: RenderNode): number {
     return writeNodeInstance(
       this.nodes,
-      slot,
+      from,
       node,
       this.colors,
       1,
@@ -442,6 +472,41 @@ export class WorldScene {
       -this.origin.y
     )
   }
+}
+
+/** Each moved item interrupts a draw call, so more of them need a new scene. */
+const MAX_MOVED = 256
+
+/** Instances after the end of the base that belong to the place of an item. */
+interface PaintGap {
+  readonly place: number
+  readonly from: number
+  readonly to: number
+}
+
+/** The base with the moved items at their places, then the raised items. */
+function paintRuns(
+  starts: Uint32Array,
+  gaps: readonly PaintGap[],
+  count: number
+): InstanceRange[] {
+  const runs: InstanceRange[] = []
+  const push = (from: number, to: number) => {
+    if (to <= from) return
+    const last = runs[runs.length - 1]
+    if (last?.[1] === from) runs[runs.length - 1] = [last[0], to]
+    else runs.push([from, to])
+  }
+  const tail = starts[starts.length - 1]
+  let done = 0
+  for (const { place, from, to } of gaps) {
+    push(done, starts[place])
+    push(from, to)
+    done = starts[place + 1]
+  }
+  push(done, tail)
+  push(gaps.length > 0 ? gaps[gaps.length - 1].to : tail, count)
+  return runs
 }
 
 // More uploads than this cost more than one large one.
@@ -490,7 +555,8 @@ function createEdgeWriter(
       x1: number,
       y1: number,
       width: number,
-      kind: number
+      kind: number,
+      opacity = 1
     ) => {
       if (x0 === x1 && y0 === y1) return
       out.push(
@@ -503,37 +569,49 @@ function createEdgeWriter(
         r,
         g,
         b,
-        a
+        a * opacity
       )
     }
+    const markers = resolveEdgeMarkerGeometries(edge, geometry, arrows)
     if (style.strokeWidth > 0) {
-      if (geometry.kind === 'line')
-        stroke(
-          geometry.source.x,
-          geometry.source.y,
-          geometry.target.x,
-          geometry.target.y,
-          style.strokeWidth,
-          EDGE_KIND.capStart | EDGE_KIND.capEnd
-        )
-      else {
+      let capStart: number = EDGE_KIND.capStart
+      let capEnd: number = EDGE_KIND.capEnd
+      for (const marker of markers)
+        if (trimsEdgeStroke(style.strokeWidth, marker))
+          if (marker.endpoint === 'start') capStart = EDGE_KIND.trimStart
+          else capEnd = EDGE_KIND.trimEnd
+      let paths: readonly (readonly number[])[]
+      if (geometry.kind === 'line') {
+        const { source, target } = geometry
+        paths = [[source.x, source.y, target.x, target.y]]
+      } else {
         flattener.reset()
         traceEdgePath(flattener, geometry)
+        paths = flattener.paths
+      }
+      const strokePaths = (width: number, opacity: number) => {
         // Only path ends get caps, so translucent curves keep one alpha.
-        for (const path of flattener.paths)
+        for (const path of paths)
           for (let index = 2; index < path.length; index += 2)
             stroke(
               path[index - 2],
               path[index - 1],
               path[index],
               path[index + 1],
-              style.strokeWidth,
-              (index === 2 ? EDGE_KIND.capStart : 0) |
-                (index === path.length - 2 ? EDGE_KIND.capEnd : 0)
+              width,
+              opacity < 1
+                ? 0
+                : (index === 2 ? capStart : 0) |
+                    (index === path.length - 2 ? capEnd : 0),
+              opacity
             )
       }
+      const { haloWidth = 0 } = style
+      if (haloWidth > 0)
+        strokePaths(style.strokeWidth + 2 * haloWidth, HALO_OPACITY)
+      strokePaths(style.strokeWidth, 1)
     }
-    for (const marker of resolveEdgeMarkerGeometries(edge, geometry, arrows)) {
+    for (const marker of markers) {
       if (marker.kind === 'segment') {
         // Bars are as thick as the painted stroke, and at least one pixel.
         const thickness =

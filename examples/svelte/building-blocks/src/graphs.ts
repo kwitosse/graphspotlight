@@ -1,22 +1,32 @@
 import type { Snippet } from 'svelte'
-import type { RawGraph } from '@graphspotlight/core'
+import type { GraphNode, RawGraph } from '@graphspotlight/core'
 import type { GraphEngine } from '@graphspotlight/engine'
-import { createTreeLayout } from '@graphspotlight/layouts'
+import { createCircularLayout, createTreeLayout } from '@graphspotlight/layouts'
+import { CanvasGraphRenderer } from '@graphspotlight/renderer'
 import {
   getGraphEngine,
   Graph,
   GraphControls,
   GraphMinimap,
   GraphPanel,
+  GraphTimeline,
   type GraphControlsProps,
   type GraphEngineContext,
   type GraphMinimapProps,
   type GraphPanelPosition,
   type GraphPanelProps,
-  type GraphProps
+  type GraphProps,
+  type GraphTimelineExports,
+  type GraphTimelineProps
 } from '@graphspotlight/svelte'
 
-export const parts = { Graph, GraphControls, GraphMinimap, GraphPanel }
+export const parts = {
+  Graph,
+  GraphControls,
+  GraphMinimap,
+  GraphPanel,
+  GraphTimeline
+}
 
 const services: RawGraph = {
   nodes: [
@@ -118,6 +128,78 @@ export function fixedChart(
   }
 }
 
+export const orders: RawGraph = {
+  nodes: [
+    { id: 'shop', label: 'Shop' },
+    { id: 'orders', label: 'Orders' },
+    { id: 'stock', label: 'Stock' }
+  ],
+  edges: [
+    { id: 'buy', source: 'shop', target: 'orders' },
+    { id: 'reserve', source: 'orders', target: 'stock' }
+  ]
+}
+export const withMail: RawGraph = {
+  nodes: [...orders.nodes, { id: 'mail', label: 'Mail' }],
+  edges: [
+    ...(orders.edges ?? []),
+    { id: 'confirm', source: 'stock', target: 'mail' }
+  ]
+}
+
+// Your own layout and renderer factory stay the same object between updates.
+const ring = createCircularLayout({ radius: 90 })
+const createRenderer: Change<'rendererFactory'> = () =>
+  new CanvasGraphRenderer({ labels: { mode: 'placement' } })
+
+type LiveProps = Pick<
+  GraphProps,
+  'graph' | 'selection' | 'viewport' | 'onselectionChange'
+>
+
+/** New data keeps every position. The app hears about each action. */
+export function liveOrders(
+  { graph, selection, viewport, onselectionChange }: LiveProps,
+  report: (action: string) => void
+): GraphProps {
+  return {
+    graph,
+    graphUpdatePolicy: 'preserve',
+    layout: ring,
+    rendererFactory: createRenderer,
+    selection,
+    defaultSelection: { selectedNodeIds: ['shop'] },
+    onselectionChange,
+    viewport,
+    defaultViewport: { zoom: 1 },
+    highlight: {
+      highlightedNodeIds: ['shop', 'orders'],
+      highlightedEdgeIds: ['buy']
+    },
+    theme: { node: { fill: '#0f766e', stroke: '#134e4a' } },
+    interactionStyles: { selection: { node: { stroke: '#f59e0b' } } },
+    interactionStyleMode: 'merge',
+    onnodeClick: ({ nodeId }) => report(`Clicked ${nodeId}`),
+    onedgeClick: ({ edgeId }) => report(`Clicked connection ${edgeId}`),
+    oncanvasClick: () => report('Clicked the background'),
+    onhoverChange: (target) => {
+      if (target?.type === 'node') report(`Over ${target.nodeId}`)
+    },
+    onnodeDragStart: ({ nodeId }) => report(`Picked up ${nodeId}`),
+    onnodeDrag: ({ nodeId }) => report(`Dragging ${nodeId}`),
+    onnodeDragEnd: ({ nodeId }) => report(`Dropped ${nodeId}`),
+    oncontextMenu: (event) => {
+      event.nativeEvent.preventDefault()
+      report(
+        event.type === 'node:context-menu'
+          ? `Menu for ${event.nodeId}`
+          : 'Menu opened'
+      )
+    },
+    ariaLabel: 'Live orders'
+  }
+}
+
 /** A panel takes your own class, style and content. */
 export function caption(children: Snippet): GraphPanelProps {
   return {
@@ -166,4 +248,44 @@ export function centerOnWeb(): () => void {
         { durationMs: 200 }
       )
   }
+}
+
+const history: RawGraph = {
+  nodes: [
+    { id: 'site', label: 'Website', data: { year: 2019 } },
+    { id: 'search', label: 'Search', data: { year: 2021 } },
+    { id: 'chat', label: 'Chat', data: { year: 2024 } }
+  ],
+  edges: [
+    { id: 'site-search', source: 'site', target: 'search' },
+    { id: 'site-chat', source: 'site', target: 'chat' }
+  ]
+}
+export function historyGraph(onready: Change<'onready'>): GraphProps {
+  return { graph: history, onready, ariaLabel: 'Services over time' }
+}
+
+/** Outside the graph, the timeline needs its engine. */
+export function timeline(
+  engine: GraphEngine | null,
+  ontimeChange: GraphTimelineProps['ontimeChange'],
+  onplayingChange: GraphTimelineProps['onplayingChange']
+): GraphTimelineProps {
+  return {
+    engine,
+    class: 'timeline',
+    style: 'margin-top: 0.5rem',
+    nodeTime: (node: GraphNode<{ year: number }>) => node.data?.year,
+    ontimeChange,
+    onplayingChange
+  }
+}
+
+/** Your own buttons can move the timeline too. */
+export function goBack(timeline: GraphTimelineExports): void {
+  timeline.setTime((timeline.getTime() ?? 2024) - 1)
+}
+export function togglePlaying(timeline: GraphTimelineExports): void {
+  if (timeline.isPlaying()) timeline.pause()
+  else timeline.play()
 }

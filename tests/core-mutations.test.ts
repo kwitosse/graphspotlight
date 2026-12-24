@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import {
   GraphError,
   createGraphStore,
+  snapshotToRawGraph,
   type GraphErrorCode,
   type RawGraph
 } from '@graphspotlight/core'
@@ -200,18 +201,23 @@ describe('graph mutations', () => {
     expect(ids(store.getEdges())).toEqual(['__edge:a->b:1'])
   })
 
-  it('fails generated edge ID collisions without advancing version', () => {
-    const store = createGraphStore({
-      nodes: [{ id: 'a' }, { id: 'b' }],
-      edges: [{ id: '__edge:a->b:1', source: 'a', target: 'b' }]
-    })
+  it('continues after generated edge IDs of a reloaded graph', () => {
+    const nodes = [{ id: 'a' }, { id: 'b' }]
+    const link = { source: 'a', target: 'b' }
+    const store = createGraphStore({ nodes, edges: [link, link] })
+    store.removeEdge('__edge:a->b:0')
+    store.addEdge(link)
 
-    expectGraphError(
-      () => store.addEdge({ source: 'a', target: 'b' }),
-      ['GENERATED_EDGE_ID_COLLISION']
+    const reloaded = createGraphStore(snapshotToRawGraph(store.snapshot()))
+    reloaded.addEdge(link)
+    reloaded.applyBatch([
+      { type: 'add-edge', edge: { ...link, id: '__edge:a->b:7' } },
+      { type: 'add-edge', edge: link }
+    ])
+
+    expect(ids(reloaded.getEdges())).toEqual(
+      [1, 2, 3, 7, 8].map((sequence) => `__edge:a->b:${sequence}`)
     )
-    expect(store.getVersion()).toBe(1)
-    expect(ids(store.getEdges())).toEqual(['__edge:a->b:1'])
   })
 
   it('removes edges without removing endpoint nodes', () => {

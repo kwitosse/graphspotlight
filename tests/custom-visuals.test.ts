@@ -318,7 +318,7 @@ describe('custom Canvas visuals', () => {
     const draw = vi.fn<CanvasEdgeVisual<unknown, Data>['draw']>(
       (context, { geometry }) => {
         expect(context.lineWidth).toBe(20)
-        expect(context.strokeStyle).toBe('#64748b')
+        expect(context.strokeStyle).toBe('#7b879a')
         context.beginPath()
         traceEdgePath(context, geometry)
         context.stroke()

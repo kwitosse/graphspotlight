@@ -2,6 +2,12 @@ import type { GexfIssue, GexfOptions, GexfScalar, GexfType } from './types.js'
 import { GraphError } from '@graphspotlight/core'
 import { SaxError } from '@federicocarboni/saxe'
 export const GEXF_NS = 'http://gexf.net/1.3'
+/** Element namespaces read as GEXF, from 1.1 to 1.3. Export always writes GEXF_NS. */
+export const isGexfNamespace = (uri: string): boolean =>
+  !uri || /^http:\/\/(?:www\.)?gexf\.net\/1\.[123](?:draft)?$/.test(uri)
+/** The visualization module that belongs to one of those namespaces. */
+export const isVizNamespace = (uri: string): boolean =>
+  uri.length > 4 && uri.endsWith('/viz') && isGexfNamespace(uri.slice(0, -4))
 export const XMLNS_NS = 'http://www.w3.org/2000/xmlns/'
 export const XSI_NS = 'http://www.w3.org/2001/XMLSchema-instance'
 export const XML_NS = 'http://www.w3.org/XML/1998/namespace'
@@ -33,6 +39,15 @@ export function fail(
   throw new Failure(
     Object.freeze({ code, message, severity: 'error', ...context })
   )
+}
+/** Name the item or key a failure belongs to, unless it already names one. */
+export function within<T>(context: Partial<GexfIssue>, work: () => T): T {
+  try {
+    return work()
+  } catch (error) {
+    if (!(error instanceof Failure)) throw error
+    throw new Failure(Object.freeze({ ...context, ...error.issue }))
+  }
 }
 export function options(input: GexfOptions = {}): Options {
   if (
@@ -85,6 +100,57 @@ export function identifier(value: unknown, opt: Options): string {
   bytes(value)
   return value
 }
+/** The item a notice is about. Its ID may be assigned after the notice. */
+export interface Owner {
+  readonly id?: unknown
+}
+/** One entry per kind of skipped or changed content: first place and count. */
+export class Notices {
+  private readonly found = new Map<
+    string,
+    { issue: Partial<GexfIssue>; owner?: Owner; count: number }
+  >()
+  private truncated = false
+  constructor(private readonly limit: number) {}
+
+  add(
+    code: GexfIssue['code'],
+    message: string,
+    owner?: Owner,
+    keyId?: string
+  ): void {
+    const kind = `${message}\0${keyId ?? ''}`,
+      known = this.found.get(kind)
+    if (known) known.count++
+    else if (this.found.size >= this.limit) this.truncated = true
+    else
+      this.found.set(kind, {
+        issue: { code, message, ...(keyId === undefined ? {} : { keyId }) },
+        owner,
+        count: 1
+      })
+  }
+
+  /** Append to the issues reported so far, within the shared budget. */
+  report(issues: GexfIssue[]): boolean {
+    for (const { issue, owner, count } of this.found.values()) {
+      if (issues.length >= this.limit) return true
+      issues.push(
+        Object.freeze({
+          code: issue.code!,
+          message:
+            count === 1
+              ? issue.message!
+              : `${issue.message} ${count} places, the first is named here.`,
+          severity: 'info' as const,
+          ...(owner?.id === undefined ? {} : { itemId: String(owner.id) }),
+          ...(issue.keyId === undefined ? {} : { keyId: issue.keyId })
+        })
+      )
+    }
+    return this.truncated
+  }
+}
 export function valueText(
   text: string,
   type: GexfType,
@@ -121,6 +187,9 @@ export function valueText(
     fail('GEXF_VALUE', 'Nonfinite scalar values are unsupported.')
   return number
 }
+/** Spellings of NaN and infinity in Java, Python and C. */
+export const nonfinite = (text: string): boolean =>
+  /^[+-]?(?:nan|inf|infinity)$/i.test(text.trim())
 export function scalar(
   value: unknown,
   type: GexfType,

@@ -1,3 +1,9 @@
+/**
+ * Angular graph component and its building blocks.
+ *
+ * @packageDocumentation
+ * @experimental
+ */
 import {
   afterNextRender,
   computed,
@@ -7,18 +13,25 @@ import {
   ElementRef,
   inject,
   input,
+  NgZone,
   output,
   signal,
   untracked,
-  viewChild
+  viewChild,
+  type OutputEmitterRef
 } from '@angular/core'
 import type { GraphEvent, GraphId, RawGraph } from '@graphspotlight/core'
 import {
+  awaitsFirstLayout,
   createGraphEngine,
+  createGraphPositionMemory,
   createGraphStructure,
+  finishLayout,
+  frameInitialGraph,
   getGraphLayers,
   startInitialLayout,
   updateGraphPresentation,
+  updateGraphViewport,
   type GraphCollapseChange,
   type GraphEdgeAnchorResolver,
   type GraphEngine,
@@ -33,18 +46,38 @@ import {
 import {
   attachGraphInput,
   attachGraphItemList,
+  createGraphInputEvents,
+  createHighlightState,
   createSelectionState,
+  highlightToInteractionRenderState,
+  resolveGraphInputPolicy,
   selectionToInteractionRenderState,
+  type GraphCanvasClickEvent,
+  type GraphContextMenuRequest,
+  type GraphEdgeClickEvent,
+  type GraphNodeClickEvent,
   type GraphNodeDoubleClickEvent,
+  type GraphNodeDragEvent,
+  type GraphDomInputHandle,
   type GraphItemListHandle,
   type GraphItemListOptions,
   type GraphHoverEffectOptions,
   type GraphInputPolicy,
-  type SelectionState
+  type HighlightStateInput,
+  type HoverTarget,
+  type SelectionState,
+  type SelectionStateInput
 } from '@graphspotlight/interactions'
-import type { GraphLayout } from '@graphspotlight/layouts'
+import type { CustomGraphLayout } from '@graphspotlight/layouts'
+import { isSameLayoutConfiguration } from '@graphspotlight/layouts/runtime'
 import {
   CanvasGraphRenderer,
+  createViewport,
+  type GraphRenderer,
+  type InteractionStyleInput,
+  type InteractionStyleMode,
+  type RenderThemeInput,
+  type ViewportPartial,
   type ViewportState
 } from '@graphspotlight/renderer'
 
@@ -54,8 +87,54 @@ export { GraphControlsComponent } from './controls.js'
 export { injectGraphEngine } from './host.js'
 export { GraphMinimapComponent } from './minimap.js'
 export { GraphPanelComponent, type GraphPanelPosition } from './panel.js'
+export { GraphTimelineComponent } from './timeline.js'
+export type {
+  GraphItemTime,
+  GraphTime,
+  GraphTimeSpan
+} from '@graphspotlight/engine'
+export type {
+  GraphCanvasClickEvent,
+  GraphContextMenuRequest as GraphContextMenuEvent,
+  GraphEdgeClickEvent,
+  GraphNodeClickEvent,
+  GraphNodeDoubleClickEvent,
+  GraphNodeDragEvent
+} from '@graphspotlight/interactions'
 
-/** Angular standalone component for an application-owned graph. */
+/**
+ * The graph runs outside the Angular zone, so that pointer moves do not check
+ * the whole app. Its listeners have to run inside, or a template with plain
+ * fields does not show what they changed.
+ */
+function listenInZone<T>(target: OutputEmitterRef<T>, zone: NgZone): void {
+  const { subscribe } = target
+  target.subscribe = (listener) =>
+    subscribe.call(target, (value: T) => zone.run(() => listener(value)))
+}
+
+/** An output does not tell whether anyone listens. */
+function countListeners<T>(target: OutputEmitterRef<T>): () => number {
+  let count = 0
+  const { subscribe } = target
+  target.subscribe = (listener) => {
+    count++
+    const subscription = subscribe.call(target, listener)
+    return {
+      unsubscribe: () => {
+        count--
+        subscription.unsubscribe()
+      }
+    }
+  }
+  return () => count
+}
+
+/**
+ * Angular standalone component for an application-owned graph.
+ *
+ * @experimental
+ */
 @Component({
   selector: 'graphspotlight-graph',
   standalone: true,
@@ -63,6 +142,7 @@ export { GraphPanelComponent, type GraphPanelPosition } from './panel.js'
     #surface
     role="region"
     [attr.aria-label]="ariaLabel()"
+    [attr.tabindex]="itemList() === false && menuListeners() > 0 ? 0 : null"
     style="position: relative; width: 100%; height: 100%; min-width: 0; min-height: 0;"
   >
     <ng-content />
@@ -76,29 +156,73 @@ export { GraphPanelComponent, type GraphPanelPosition } from './panel.js'
   ]
 })
 export class GraphComponent {
-  readonly graph = input.required<RawGraph>()
+  // The component is not generic. `any` lets an app pass values that are typed
+  // with its own records, such as `GraphStyleRules<Service>`.
+  /* eslint-disable @typescript-eslint/no-explicit-any */
+  readonly graph = input.required<RawGraph<any, any>>()
+  /**
+   * What a new `graph` object does. `relayout` arranges and frames the graph
+   * again. `preserve` keeps the camera, the selection and all known positions,
+   * and places new nodes next to their neighbors. Use it for live data.
+   */
+  readonly graphUpdatePolicy = input<'relayout' | 'preserve'>('relayout')
+  /**
+   * A layout that your app owns. The component runs it and never disposes it.
+   * A built-in layout with unchanged options does not run again. `null` leaves
+   * placement to the application. Use either this or `createLayout`, which wins
+   * when both are set.
+   */
+  readonly layout = input<CustomGraphLayout<any, any> | null>()
   /**
    * Creates a layout owned by this mounted component. When omitted and no node
    * has a position, a force layout arranges the graph. Pass `null` to leave
    * placement to the application.
    */
   readonly createLayout = input<
-    (() => GraphLayout & { dispose?(): void }) | null
+    (() => CustomGraphLayout<any, any> & { dispose?(): void }) | null
   >()
   /**
-   * Brings the graph into view after a layout. Pass `extent: 'rendered'` to
-   * make room for the labels and the full size of the nodes.
+   * Brings the graph into view after a layout, and when a graph with its own
+   * positions is loaded. Pass `extent: 'rendered'` to make room for the labels
+   * and the full size of the nodes, or `false` to leave the camera alone.
    */
   readonly fitToViewOnLayout = input<boolean | GraphEngineFitOptions>()
+  /** Changing the theme restyles the graph and keeps positions and camera. */
+  readonly theme = input<RenderThemeInput>()
+  /** The look of selected, highlighted, hovered and dimmed items. */
+  readonly interactionStyles = input<InteractionStyleInput>()
+  /** `replace` drops the built-in feedback and uses only `interactionStyles`. */
+  readonly interactionStyleMode = input<InteractionStyleMode>()
+  /** Nodes and edges to highlight. The rest is dimmed. */
+  readonly highlight = input<HighlightStateInput>()
+  /**
+   * The selected nodes and edges. Use `[(selection)]` to keep them in your
+   * state. When set, the app decides and changes are only proposed.
+   */
+  readonly selection = input<SelectionStateInput>()
+  /** What is selected at first when the graph keeps track itself. */
+  readonly defaultSelection = input<SelectionStateInput>()
+  /**
+   * Moves the camera whenever it changes. People can still move it. Use
+   * `[(viewport)]` to keep both in line.
+   */
+  readonly viewport = input<ViewportPartial>()
+  /** The first camera. A layout then does not move it to fit the graph. */
+  readonly defaultViewport = input<ViewportPartial>()
+  /**
+   * Draws the graph with another renderer, for example WebGL. Keep the function
+   * in a field, because a new one creates the graph again.
+   */
+  readonly rendererFactory = input<() => GraphRenderer<any, any>>()
   /** Styles nodes, edges and labels from their data. Changes apply in place. */
-  readonly styleRules = input<GraphStyleRules>()
+  readonly styleRules = input<GraphStyleRules<any, any>>()
   /** Attaches edges at your own points, for example ports. */
-  readonly edgeAnchors = input<GraphEdgeAnchorResolver | null>()
+  readonly edgeAnchors = input<GraphEdgeAnchorResolver<any, any> | null>()
   /**
    * Hides nodes and edges without changing `graph`. The layout runs again when
    * a filter reveals nodes without a position.
    */
-  readonly viewFilters = input<readonly GraphViewFilter[]>()
+  readonly viewFilters = input<readonly GraphViewFilter<any, any>[]>()
   /**
    * Named sets of nodes, drawn as boxes. Set `parentId` to put a group inside
    * another one. A node can belong directly to one group only.
@@ -132,8 +256,14 @@ export class GraphComponent {
    * app has its own.
    */
   readonly collapseControls = input(true)
-  /** What input does, for example `{ wheelAction: 'page' }`. */
-  readonly interactive = input<GraphInputPolicy>({})
+  /**
+   * What input does, for example `{ wheelAction: 'page' }`. `false` turns all
+   * input off.
+   */
+  readonly interactive = input<GraphInputPolicy, boolean | GraphInputPolicy>(
+    {},
+    { transform: resolveGraphInputPolicy }
+  )
   /** Show a pointer over nodes and edges. Defaults to true. */
   readonly cursorFeedback = input(true)
   /** Highlight the neighbors of the hovered node and dim everything else. */
@@ -143,31 +273,77 @@ export class GraphComponent {
    * Show a tooltip over the hovered node or edge. `true` shows its label. A
    * function returns your own text or element, or null for no tooltip.
    */
-  readonly tooltip = input<GraphHoverEffectOptions['tooltip']>()
+  readonly tooltip = input<GraphHoverEffectOptions<any, any>['tooltip']>()
   readonly ariaLabel = input('Graph')
   /**
    * Visually hidden list of the nodes and edges for keyboard and screen reader
    * users. Pass texts to translate it, or `false` when the app provides its
    * own keyboard access.
    */
-  readonly itemList = input<boolean | GraphItemListOptions>(true)
+  readonly itemList = input<boolean | GraphItemListOptions<any, any>>(true)
 
-  readonly ready = output<GraphEngine>()
-  readonly graphEvent = output<GraphEvent>()
-  readonly nodeDoubleClick = output<GraphNodeDoubleClickEvent>()
+  readonly ready = output<GraphEngine<any, any>>()
+  readonly graphEvent = output<GraphEvent<any, any>>()
+  readonly nodeClick = output<GraphNodeClickEvent<any>>()
+  /** Follows two `nodeClick` events. */
+  readonly nodeDoubleClick = output<GraphNodeDoubleClickEvent<any>>()
+  readonly edgeClick = output<GraphEdgeClickEvent<any>>()
+  /** A click on the empty background. */
+  readonly canvasClick = output<GraphCanvasClickEvent>()
+  readonly hoverChange = output<HoverTarget>()
+  readonly nodeDragStart = output<GraphNodeDragEvent<any>>()
+  readonly nodeDrag = output<GraphNodeDragEvent<any>>()
+  readonly nodeDragEnd = output<GraphNodeDragEvent<any>>()
+  /**
+   * A right click, a long press or the menu key, with the node or edge under
+   * it. Call `nativeEvent.preventDefault()` to suppress the browser menu.
+   */
+  readonly contextMenu = output<GraphContextMenuRequest<any, any>>()
   readonly selectionChange = output<SelectionState>()
   readonly collapsedGroupIdsChange = output<readonly string[]>()
   readonly collapsedNodeIdsChange = output<readonly GraphId[]>()
   readonly viewportChange = output<ViewportState>()
   readonly error = output<unknown>()
 
+  /* eslint-enable @typescript-eslint/no-explicit-any */
+
   private readonly surface =
     viewChild.required<ElementRef<HTMLDivElement>>('surface')
   private readonly engine = signal<GraphEngine | null>(null)
+  private readonly input = signal<GraphDomInputHandle | null>(null)
   /** @internal For `injectGraphEngine`. */
   readonly mountedEngine = this.engine.asReadonly()
+  private readonly zone = inject(NgZone)
+  // An inline layout with the same options is still the same layout.
+  private readonly ownLayout = computed(() => this.layout(), {
+    equal: isSameLayoutConfiguration
+  })
+  private readonly errorListeners = countListeners(this.error)
+  /** Without the item list, the menu keys need a tab stop of their own. */
+  protected readonly menuListeners = countListeners(this.contextMenu)
+  /** The `graph` input that was handled last. A drag can delay showing it. */
   private appliedGraph: RawGraph | undefined
   private applied: GraphPresentation = {}
+  // What these inputs were when the engine took them over.
+  private appliedTheme: RenderThemeInput | undefined
+  private appliedStyles: readonly unknown[] = []
+  private appliedHighlight: HighlightStateInput | undefined
+  private appliedFactory: (() => GraphRenderer) | undefined
+  private readonly positionMemory = createGraphPositionMemory()
+  private run: { cancel(): void; dispose(): void } | undefined
+  /** A layout is still running, so the nodes may have no final place. */
+  private arranging = false
+  private arrangedEngine: GraphEngine | undefined
+  private arrangedLayout: readonly unknown[] = []
+  /** Set while a new renderer takes over what the old one showed. */
+  private restored = false
+  private keptViewport: ViewportState | null = null
+  private keptSelection: SelectionState | undefined
+  /** Set when the graph's own positions decide the first camera. */
+  private framing: { readonly pending: boolean } | undefined
+  /** `failed` when the engine rejected the first inputs. */
+  private state: 'waiting' | 'started' | 'failed' | 'destroyed' = 'waiting'
+  private stop: (() => void) | undefined
   private readonly layoutRequest = signal(0)
   private handledLayoutRequest = 0
   private readonly hasItemList = computed(() => this.itemList() !== false)
@@ -182,68 +358,54 @@ export class GraphComponent {
     onChange: () => this.ownCollapse.update((count) => count + 1),
     onCollapsedGroupsChange: (ids) => this.collapsedGroupIdsChange.emit(ids),
     onCollapsedNodesChange: (ids) => this.collapsedNodeIdsChange.emit(ids),
-    onError: (error) => this.error.emit(error)
+    onError: (error) => this.report(error)
   })
 
   constructor() {
-    const lifetime = inject(DestroyRef)
-    afterNextRender(() => {
-      const surface = this.surface().nativeElement
-      const renderer = new CanvasGraphRenderer()
-      const graph = this.graph()
-      let engine: GraphEngine
-      try {
-        this.applied = this.presentation()
-        engine = createGraphEngine({ graph, renderer, ...this.applied })
-      } catch (error) {
-        this.error.emit(error)
-        return
-      }
-      this.appliedGraph = graph
-      const { interactive, cursorFeedback, highlightNeighbors, tooltip } = this
-      const detach = attachGraphInput(surface, engine, renderer, {
-        policy: () => interactive(),
-        get cursorFeedback() {
-          return cursorFeedback()
-        },
-        get highlightNeighbors() {
-          return highlightNeighbors()
-        },
-        get tooltip() {
-          return tooltip()
-        },
-        onSelectionChange: (selection) => this.select(engine, selection),
-        onNodeDoubleClick: (event) => this.nodeDoubleClick.emit(event),
-        onViewportChange: (viewport) => this.viewportChange.emit(viewport)
+    for (const target of [
+      this.ready,
+      this.graphEvent,
+      this.nodeClick,
+      this.nodeDoubleClick,
+      this.edgeClick,
+      this.canvasClick,
+      this.hoverChange,
+      this.nodeDragStart,
+      this.nodeDrag,
+      this.nodeDragEnd,
+      this.contextMenu,
+      this.selectionChange,
+      this.collapsedGroupIdsChange,
+      this.collapsedNodeIdsChange,
+      this.viewportChange,
+      this.error
+    ])
+      listenInZone(target as OutputEmitterRef<unknown>, this.zone)
+    inject(DestroyRef).onDestroy(() => {
+      this.state = 'destroyed'
+      this.stop?.()
+    })
+    afterNextRender(() => this.start())
+
+    effect(() => {
+      const factory = this.rendererFactory()
+      // Input that the engine rejects at first can be repaired with new values.
+      const inputs = [
+        this.graph(),
+        this.createLayout(),
+        this.ownLayout(),
+        this.theme(),
+        this.styleRules(),
+        this.viewFilters(),
+        this.groups()
+      ]
+      untracked(() => {
+        const replaced =
+          this.state === 'started' && factory !== this.appliedFactory
+        if (!replaced && !(inputs && this.state === 'failed')) return
+        this.stop?.()
+        this.zone.runOutsideAngular(() => this.start())
       })
-      const unsubscribe = engine.onAny((event) => this.graphEvent.emit(event))
-      let unmountStructure: (() => void) | undefined
-      const dispose = () => {
-        this.engine.set(null)
-        try {
-          unmountStructure?.()
-          unsubscribe()
-          detach()
-        } finally {
-          engine.destroy()
-        }
-      }
-      try {
-        engine.mount(surface)
-        const layers = getGraphLayers(renderer)
-        graphHosts.set(engine, {
-          layers,
-          onViewportChange: (viewport) => this.viewportChange.emit(viewport),
-          onError: (error) => this.error.emit(error)
-        })
-        unmountStructure = this.structure.mount(engine, layers)
-        lifetime.onDestroy(dispose)
-        this.engine.set(engine)
-        this.ready.emit(engine)
-      } catch (error) {
-        dispose()
-        this.error.emit(error)
-      }
     })
 
     effect((onCleanup) => {
@@ -275,70 +437,89 @@ export class GraphComponent {
       this.listHandle()?.update(this.itemList())
     })
 
-    effect((onCleanup) => {
+    // The browser reads the touch style before a touch begins.
+    effect(() => {
+      const input = this.input()
+      const { hover } = this.interactive()
+      input?.syncTouchAction()
+      if (hover === false) untracked(() => input?.controller.pointerLeave())
+    })
+
+    effect(() => {
       const engine = this.engine()
-      const graph = this.graph()
-      const createLayout = this.createLayout()
-      const request = this.layoutRequest()
-      if (!engine) return
+      const inputs = [
+        this.graph(),
+        this.createLayout(),
+        this.ownLayout(),
+        this.layoutRequest()
+      ]
+      if (engine && inputs) untracked(() => this.arrange(engine))
+    })
+
+    effect(() => {
+      const engine = this.engine()
+      const theme = this.theme()
+      if (!engine || theme === this.appliedTheme) return
+      this.appliedTheme = theme
       untracked(() => {
-        const onlyPresentationChanged = request !== this.handledLayoutRequest
-        this.handledLayoutRequest = request
-        let active = true
-        let layout: ReturnType<NonNullable<typeof createLayout>> | undefined
-        let cancel: (() => void) | undefined
-        onCleanup(() => {
-          active = false
-          try {
-            cancel?.()
-          } finally {
-            layout?.dispose?.()
-          }
-        })
         try {
-          if (this.appliedGraph !== graph) {
-            if (this.applied.viewFilters !== this.presentation().viewFilters) {
-              // Never run the old filters on the new graph, or the reverse.
-              engine.setViewFilters([])
-              this.applied = { ...this.applied, viewFilters: undefined }
-            }
-            engine.loadGraph(graph)
-            this.appliedGraph = graph
-            this.rearrange = false
-            this.updatePresentation(engine)
-            this.structure.takeCollapseChange()
-            this.collapse = undefined
-          }
-          const change = this.collapse
-          const fit = this.fitToViewOnLayout()
-          this.collapse = undefined
-          layout = createLayout?.()
-          const job = layout
-            ? engine.startLayout(layout, {
-                fitToView: change?.hasAnchor ? false : (fit ?? true)
-              })
-            : createLayout === undefined
-              ? startInitialLayout(engine, {
-                  rearrange: this.rearrange,
-                  ...(fit !== undefined && { fitToView: fit })
-                })
-              : undefined
-          if (job) {
-            this.rearrange = createLayout === undefined
-            cancel = job.cancel
-            void job.finished
-              .then(() => {
-                const viewport = active && change?.restoreAnchor()
-                if (viewport) this.viewportChange.emit(viewport)
-              })
-              .catch((error: unknown) => {
-                if (active) this.error.emit(error)
-              })
-          } else if (!onlyPresentationChanged) {
-            engine.fitToView()
-          }
+          // A running layout may have measured the old node sizes.
+          if (engine.setTheme(theme) && this.arranging)
+            this.layoutRequest.update((count) => count + 1)
         } catch (error) {
-          this.error.emit(error)
+          this.report(error)
+        }
+      })
+    })
+
+    effect(() => {
+      const engine = this.engine()
+      const styles = this.interactionStyles()
+      const mode = this.interactionStyleMode()
+      const [oldStyles, oldMode] = this.appliedStyles
+      if (!engine || (styles === oldStyles && mode === oldMode)) return
+      this.appliedStyles = [styles, mode]
+      untracked(() => {
+        try {
+          engine.setInteractionStyles(styles ?? {}, mode)
+        } catch (error) {
+          this.report(error)
+        }
+      })
+    })
+
+    effect(() => {
+      const engine = this.engine()
+      const selection = this.selection()
+      if (engine && selection)
+        untracked(() => this.showSelection(engine, selection))
+    })
+
+    effect(() => {
+      const engine = this.engine()
+      const highlight = this.highlight()
+      if (!engine || highlight === this.appliedHighlight) return
+      this.appliedHighlight = highlight
+      untracked(() =>
+        engine.setInteractionState(
+          highlightToInteractionRenderState(
+            createHighlightState(highlight),
+            engine.getInteractionState()
+          )
+        )
+      )
+    })
+
+    effect(() => {
+      const engine = this.engine()
+      const viewport = this.viewport()
+      if (!engine || !viewport) return
+      untracked(() => {
+        try {
+          const changed = updateGraphViewport(engine, viewport)
+          if (changed) this.viewportChange.emit(changed)
+        } catch (error) {
+          this.report(error)
         }
       })
     })
@@ -351,11 +532,17 @@ export class GraphComponent {
         const needsLayout = this.updatePresentation(engine)
         const change = this.structure.takeCollapseChange()
         // A tree that got smaller or larger is arranged again by its own layout.
-        if (change && this.createLayout()) this.collapse = change
+        if (change && (this.createLayout() ?? this.ownLayout()))
+          this.collapse = change
         if (needsLayout || this.collapse)
           this.layoutRequest.update((count) => count + 1)
       })
     })
+  }
+
+  private report(error: unknown): void {
+    if (this.errorListeners() > 0) this.error.emit(error)
+    else console.error(error)
   }
 
   private presentation(): GraphPresentation {
@@ -385,15 +572,316 @@ export class GraphComponent {
       previous,
       this.applied
     )
-    for (const error of errors) this.error.emit(error)
+    for (const error of errors) this.report(error)
     return needsLayout
   }
 
-  private select(engine: GraphEngine, selection: SelectionState) {
+  private showSelection(
+    engine: GraphEngine,
+    selection: SelectionStateInput
+  ): SelectionState {
     const next = createSelectionState(selection)
     engine.setInteractionState(
       selectionToInteractionRenderState(next, engine.getInteractionState())
     )
-    this.selectionChange.emit(next)
+    return next
+  }
+
+  private select(engine: GraphEngine, selection: SelectionState): void {
+    this.selectionChange.emit(
+      this.selection() === undefined
+        ? this.showSelection(engine, selection)
+        : createSelectionState(selection)
+    )
+  }
+
+  private appOwnsCamera(): boolean {
+    return this.viewport() !== undefined || this.defaultViewport() !== undefined
+  }
+
+  private preserves(): boolean {
+    return this.graphUpdatePolicy() === 'preserve'
+  }
+
+  private awaitsLayout(graph: RawGraph): boolean {
+    const createLayout = this.createLayout()
+    return (
+      (createLayout === undefined ? this.ownLayout() : createLayout) !== null &&
+      awaitsFirstLayout(this.positionMemory, graph)
+    )
+  }
+
+  private stopLayout(): void {
+    const { run } = this
+    this.run = undefined
+    this.arranging = false
+    try {
+      run?.cancel()
+    } finally {
+      run?.dispose()
+    }
+  }
+
+  private start(): void {
+    if (this.state === 'destroyed') return
+    const surface = this.surface().nativeElement
+    const graph = this.graph()
+    const theme = this.theme()
+    const viewport = this.viewport()
+    const highlight = this.highlight()
+    const interactionStyles = this.interactionStyles()
+    const interactionStyleMode = this.interactionStyleMode()
+    const camera = this.keptViewport
+    let renderer: GraphRenderer
+    let engine: GraphEngine
+    this.keptViewport = null
+    this.framing = undefined
+    this.state = 'started'
+    this.appliedFactory = this.rendererFactory()
+    try {
+      renderer = this.appliedFactory?.() ?? new CanvasGraphRenderer()
+      this.applied = this.presentation()
+      this.appliedTheme = theme
+      this.appliedStyles = [interactionStyles, interactionStyleMode]
+      this.appliedHighlight = highlight
+      engine = createGraphEngine({
+        graph:
+          this.preserves() && !this.awaitsLayout(graph)
+            ? this.positionMemory.prepare(graph)
+            : graph,
+        renderer,
+        viewport:
+          viewport === undefined
+            ? (camera ?? createViewport(this.defaultViewport()))
+            : createViewport(viewport),
+        theme,
+        interaction: highlightToInteractionRenderState(
+          createHighlightState(highlight),
+          selectionToInteractionRenderState(
+            createSelectionState(
+              this.selection() ?? this.keptSelection ?? this.defaultSelection()
+            )
+          )
+        ),
+        interactionStyles,
+        interactionStyleMode,
+        ...this.applied
+      })
+    } catch (error) {
+      this.state = 'failed'
+      this.report(error)
+      return
+    }
+    this.keptSelection = undefined
+    this.appliedGraph = graph
+    const { interactive, cursorFeedback, highlightNeighbors, tooltip } = this
+    const detach = attachGraphInput(surface, engine, renderer, {
+      // A long press only opens a menu when the app has one.
+      policy: () => {
+        const policy = interactive()
+        return this.menuListeners() > 0 ? policy : { ...policy, longPressMs: 0 }
+      },
+      get cursorFeedback() {
+        return cursorFeedback()
+      },
+      get highlightNeighbors() {
+        return highlightNeighbors()
+      },
+      get tooltip() {
+        return tooltip()
+      },
+      ...(this.preserves() && { initialGraph: graph }),
+      preparePreservedGraph: (graph, live) => {
+        this.positionMemory.capture(live)
+        return this.awaitsLayout(graph)
+          ? graph
+          : this.positionMemory.prepare(graph)
+      },
+      onDeferredGraphUpdateError: (error) => this.report(error),
+      ...createGraphInputEvents(engine, {
+        onNodeClick: (event) => this.nodeClick.emit(event),
+        onEdgeClick: (event) => this.edgeClick.emit(event),
+        onCanvasClick: (event) => this.canvasClick.emit(event),
+        onHoverChange: (target) => this.hoverChange.emit(target),
+        onNodeDragStart: (event) => this.nodeDragStart.emit(event),
+        onNodeDrag: (event) => this.nodeDrag.emit(event),
+        onNodeDragEnd: (event) => this.nodeDragEnd.emit(event)
+      }),
+      onContextMenu: (event) => this.contextMenu.emit(event),
+      onSelectionChange: (selection) => this.select(engine, selection),
+      onNodeDoubleClick: (event) => this.nodeDoubleClick.emit(event),
+      onViewportChange: (viewport) => this.viewportChange.emit(viewport)
+    })
+    const unsubscribe = engine.onAny((event) => this.graphEvent.emit(event))
+    let unmountStructure: (() => void) | undefined
+    const dispose = () => {
+      this.stop = undefined
+      this.input.set(null)
+      this.engine.set(null)
+      this.restored =
+        this.preserves() &&
+        !this.arranging &&
+        !this.framing?.pending &&
+        this.positionMemory.size > 0
+      try {
+        this.stopLayout()
+        unmountStructure?.()
+        unsubscribe()
+        detach()
+      } finally {
+        engine.destroy()
+      }
+    }
+    try {
+      engine.mount(surface)
+      const layers = getGraphLayers(renderer)
+      graphHosts.set(engine, {
+        layers,
+        onViewportChange: (viewport) => this.viewportChange.emit(viewport),
+        onError: (error) => this.report(error)
+      })
+      unmountStructure = this.structure.mount(engine, layers)
+      this.stop = () => {
+        // A new renderer continues where this one stops.
+        if (this.preserves()) {
+          this.positionMemory.capture(engine.snapshot())
+          // Nothing was on screen yet, so the next engine frames the graph.
+          this.keptViewport = this.framing?.pending
+            ? null
+            : engine.getViewport()
+          const { selectedNodeIds, selectedEdgeIds } =
+            engine.getInteractionState()
+          this.keptSelection = createSelectionState({
+            selectedNodeIds,
+            selectedEdgeIds
+          })
+        }
+        dispose()
+      }
+      this.input.set(detach)
+      this.engine.set(engine)
+      this.ready.emit(engine)
+    } catch (error) {
+      dispose()
+      this.report(error)
+    }
+  }
+
+  /** Shows a new graph or layout, and arranges the nodes where that needs it. */
+  private arrange(engine: GraphEngine): void {
+    const graph = this.graph()
+    const createLayout = this.createLayout()
+    const layoutInput = this.ownLayout()
+    const request = this.layoutRequest()
+    const first = this.arrangedEngine !== engine
+    const preserve = this.preserves()
+    const requested = request !== this.handledLayoutRequest
+    let needsLayout =
+      !preserve ||
+      (first && !this.restored) ||
+      requested ||
+      this.arrangedLayout[0] !== createLayout ||
+      this.arrangedLayout[1] !== layoutInput
+    try {
+      if (this.appliedGraph !== graph) {
+        if (this.applied.viewFilters !== this.presentation().viewFilters) {
+          // Never run the old filters on the new graph, or the reverse.
+          engine.setViewFilters([])
+          this.applied = { ...this.applied, viewFilters: undefined }
+        }
+        if (preserve) {
+          this.positionMemory.capture(engine.snapshot())
+          if (this.awaitsLayout(graph)) needsLayout = true
+          this.input()?.updateGraph(graph)
+        } else {
+          // The dragged node can be gone or somewhere else.
+          this.input()?.controller.pointerCancel(undefined, 'graph-updated')
+          engine.loadGraph(graph)
+          this.rearrange = false
+        }
+        this.appliedGraph = graph
+        if (this.updatePresentation(engine)) needsLayout = true
+        this.structure.takeCollapseChange()
+        this.collapse = undefined
+      }
+      // A rejected graph skips this, so that the next one makes up for it.
+      this.arrangedEngine = engine
+      this.arrangedLayout = [createLayout, layoutInput]
+      this.handledLayoutRequest = request
+      this.restored = false
+      if (!needsLayout) return
+      this.stopLayout()
+      const change = this.collapse
+      this.collapse = undefined
+      const fit =
+        this.fitToViewOnLayout() ?? (this.appOwnsCamera() ? false : undefined)
+      const created = createLayout?.()
+      const layout =
+        created ?? (createLayout === undefined ? layoutInput : null)
+      let current = true
+      const run = {
+        cancel() {
+          current = false
+        },
+        dispose: () => created?.dispose?.()
+      }
+      this.run = run
+      let finished: Promise<unknown> | undefined
+      if (layout) {
+        this.rearrange = false
+        finished = finishLayout(
+          engine,
+          () => {
+            const job = engine.startLayout(layout, {
+              fitToView: change?.hasAnchor ? false : (fit ?? true)
+            })
+            run.cancel = () => {
+              current = false
+              job.cancel()
+            }
+            return job.finished
+          },
+          () => current
+        )
+      } else if (layout === undefined) {
+        const job = startInitialLayout(engine, {
+          rearrange: this.rearrange,
+          ...(fit !== undefined && { fitToView: fit })
+        })
+        if (job) {
+          this.rearrange = true
+          finished = job.finished
+          run.cancel = () => {
+            current = false
+            job.cancel()
+          }
+        }
+      }
+      if (finished) {
+        this.arranging = true
+        void finished
+          .then(() => {
+            const viewport = current && change?.restoreAnchor()
+            if (viewport) this.viewportChange.emit(viewport)
+          })
+          .catch((error: unknown) => {
+            if (current) this.report(error)
+          })
+          .finally(() => {
+            if (current) this.arranging = false
+          })
+      } else if (
+        !this.appOwnsCamera() &&
+        ((first && preserve) ||
+          (!requested &&
+            engine.snapshot().nodes.some(({ position }) => position)))
+      ) {
+        // Waits while the graph is empty or has no size, for example in a
+        // hidden tab.
+        this.framing = frameInitialGraph(engine, { fitToView: fit ?? true })
+      }
+    } catch (error) {
+      this.report(error)
+    }
   }
 }

@@ -1,8 +1,9 @@
 import type { GraphSnapshot } from '@graphspotlight/core'
-import type {
-  InteractionRenderState,
-  PickResult,
-  ViewportState
+import {
+  graphScreenPoint,
+  type InteractionRenderState,
+  type PickResult,
+  type ViewportState
 } from '@graphspotlight/renderer'
 import {
   highlightNeighborhood,
@@ -154,9 +155,14 @@ export function placeGraphTooltip(
   // The graph element may not be positioned, so measure where 0, 0 ends up.
   element.style.transform = 'none'
   const origin = element.getBoundingClientRect()
-  const graph = element.parentElement?.getBoundingClientRect() ?? origin
-  const moveX = Math.round(graph.left - origin.left + left)
-  const moveY = Math.round(graph.top - origin.top + top)
+  const from = element.parentElement
+    ? graphScreenPoint(element.parentElement, {
+        clientX: origin.left,
+        clientY: origin.top
+      })
+    : { x: 0, y: 0 }
+  const moveX = Math.round(left - from.x)
+  const moveY = Math.round(top - from.y)
   element.style.transform = `translate(${moveX}px, ${moveY}px)`
 }
 

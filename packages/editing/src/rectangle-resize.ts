@@ -4,7 +4,9 @@ import {
   type Point
 } from '@graphspotlight/core'
 
+/** @experimental */
 export type ResizeCorner = 'nw' | 'ne' | 'se' | 'sw'
+/** @experimental */
 export interface RectangleResizeOptions {
   readonly minWidth?: number
   readonly maxWidth?: number

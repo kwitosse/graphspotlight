@@ -1,4 +1,5 @@
 import type { GraphSnapshot } from '@graphspotlight/core'
+import { createLayoutAbortError } from './abort-error.js'
 import type { BrowserWorkerLike } from './browser-worker.js'
 import {
   createForceSimulation,
@@ -118,7 +119,10 @@ export function createBrowserWorkerForceSimulation<N = unknown, E = unknown>(
         }
       }
       if (context.signal?.aborted)
-        throw new Error('Simulation initialization aborted.')
+        throw createLayoutAbortError(
+          'Simulation initialization aborted.',
+          'cancelled'
+        )
       if (
         input.nodes.length > budgets.maxNodes ||
         input.edges.length > budgets.maxEdges
@@ -257,7 +261,10 @@ export function createBrowserWorkerForceSimulation<N = unknown, E = unknown>(
         worker.addEventListener('messageerror', onMessageError)
         context.signal?.addEventListener('abort', onAbort, { once: true })
         if (context.signal?.aborted)
-          throw new Error('Simulation initialization aborted.')
+          throw createLayoutAbortError(
+            'Simulation initialization aborted.',
+            'cancelled'
+          )
         // Strip application-owned data/attributes before structured cloning.
         const snapshot: GraphSnapshot = profile
           ? forceSnapshotDto(input)

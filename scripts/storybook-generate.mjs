@@ -680,6 +680,66 @@ targets.push({
   })
 })
 targets.push({
+  relative: 'apps/storybook/src/recipes/graph-timeline.tsx',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'react-building-blocks--timeline',
+    kind: 'recipe',
+    task: 'explore',
+    title: 'Play how a graph changed',
+    description:
+      'See which nodes and edges existed in each year, with a slider and a play button.',
+    search:
+      'GraphTimeline nodeTime React time slider temporal dynamic graph history over time evolution animation years play',
+    test: 'graph-timeline.spec.ts'
+  })
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/live-timeline.tsx',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'react-building-blocks--live-timeline',
+    kind: 'recipe',
+    task: 'explore',
+    title: 'Follow live events on a timeline',
+    description:
+      'Give only the edges a time and let new ones arrive while the timeline follows.',
+    search:
+      'GraphTimeline edgeTime React live streaming real time events messages log replay',
+    test: 'graph-timeline.spec.ts'
+  })
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/custom-timeline.tsx',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'react-building-blocks--customize-timeline',
+    kind: 'recipe',
+    task: 'explore',
+    title: 'Adapt the timeline',
+    description:
+      'Translate the timeline, choose range and step, and control it with your own buttons.',
+    search:
+      'GraphTimeline GraphTimelineRef labels translation formatTime range step weeks dates several spans outside view play pause',
+    test: 'graph-timeline.spec.ts'
+  })
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/engine-timeline.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'react-building-blocks--timeline-without-react',
+    kind: 'recipe',
+    task: 'explore',
+    title: 'Add a timeline without React',
+    description:
+      'Attach the timeline to an element of your page and control it from code.',
+    search:
+      'attachGraphTimeline GraphTimelineHandle vanilla JavaScript time slider play pause update',
+    test: 'graph-timeline.spec.ts'
+  })
+})
+targets.push({
   relative: 'apps/storybook/src/recipes/react-graph-props.tsx',
   verifyTypeEvidence: true,
   story: claim({
@@ -826,6 +886,22 @@ targets.push({
       'GraphML compound graph nested group hierarchy ports atomic failure inspect rejection',
     test: 'catalog.spec.ts#graphml-compounds',
     links: ['../docs/guides/graphml-exchange.html#groups-and-ports']
+  })
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/gexf-exchange.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'xml-exchange--gexf-visuals',
+    kind: 'recipe',
+    task: 'integration',
+    title: 'Import positions and colors from Gephi',
+    description:
+      'Read positions, sizes and colors from a Gephi file and see what is skipped.',
+    search:
+      'GEXF 1.2 Gephi NetworkX viz position color size thickness notices info issues',
+    test: 'catalog.spec.ts#gexf-visuals',
+    links: ['../docs/guides/gexf-exchange.html#files-from-gephi-and-networkx']
   })
 })
 const xmlBudgets = claim({
@@ -1183,6 +1259,21 @@ targets.push({
     search:
       'runtime theme interaction selection hover highlight label colors switch active palette',
     test: 'runtime-interaction-styles.spec.ts#switch-palette'
+  })
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/glow-and-fade.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'glow-and-fade--select-and-hover',
+    kind: 'recipe',
+    task: 'visuals',
+    title: 'Make selected items glow',
+    description:
+      'Change the glow around selected and hovered items, and how softly it appears.',
+    search:
+      'halo haloWidth glow fade transition interactionFadeMs edgeLabel theme dark light selection hover',
+    test: 'glow-and-fade.spec.ts#select-and-hover'
   })
 })
 targets.push({

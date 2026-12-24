@@ -91,6 +91,10 @@ export const DEFAULT_LASSO_STATE: LassoState = freezeLassoState({
   worldBounds: null
 })
 
+/**
+ * Starts a rectangle or polygon selection at a screen point. Rectangle is the
+ * default.
+ */
 export function startLasso(input: LassoStartInput): LassoStateUpdate {
   validatePoint(input.screenPoint, 'Lasso screen point')
 
@@ -110,6 +114,10 @@ export function startLasso(input: LassoStartInput): LassoStateUpdate {
   return lassoUpdate(DEFAULT_LASSO_STATE, state)
 }
 
+/**
+ * Extends the selection area to the current pointer position. Ignores other
+ * pointers.
+ */
 export function updateLasso(
   state: LassoState,
   input: LassoUpdateInput
@@ -195,6 +203,7 @@ export function cancelLasso(
   return lassoUpdate(state, DEFAULT_LASSO_STATE)
 }
 
+/** The ids of the nodes inside the selection area. */
 export function nodeIdsInLasso(
   state: LassoState,
   nodes: readonly LassoSelectableNode[]
@@ -210,6 +219,10 @@ export function nodeIdsInLasso(
   return Object.freeze(selectedNodeIds)
 }
 
+/**
+ * Replaces the selected nodes with `nodeIds`, or adds or subtracts them,
+ * depending on `mode`.
+ */
 export function applyLassoSelection(
   selection: SelectionState,
   nodeIds: readonly GraphId[],

@@ -29,6 +29,10 @@ export const DEFAULT_SELECTION_STATE: SelectionState = freezeSelectionState({
   selectedEdgeIds: []
 })
 
+/**
+ * Creates an immutable selection from node and edge ids. Repeated ids are
+ * dropped.
+ */
 export function createSelectionState(
   input: SelectionStateInput = {}
 ): SelectionState {
@@ -45,6 +49,7 @@ export function createSelectionState(
   })
 }
 
+/** Adds a node or an edge to the selection. */
 export function selectItem(
   state: SelectionState,
   target: SelectionTarget
@@ -67,6 +72,10 @@ export function deselectItem(
   return replaceSelection(state, removeSelectionTarget(state, target))
 }
 
+/**
+ * Adds a node or an edge to the selection, or removes it when it is already
+ * selected.
+ */
 export function toggleSelection(
   state: SelectionState,
   target: SelectionTarget
@@ -76,6 +85,7 @@ export function toggleSelection(
     : selectItem(state, target)
 }
 
+/** Replaces the whole selection and reports whether it changed. */
 export function replaceSelection(
   state: SelectionState,
   input: SelectionStateInput
@@ -87,6 +97,10 @@ export function clearSelection(state: SelectionState): SelectionStateUpdate {
   return replaceSelection(state, DEFAULT_SELECTION_STATE)
 }
 
+/**
+ * Copies the selected ids into the interaction state that a renderer draws.
+ * Other fields of `interaction` are kept.
+ */
 export function selectionToInteractionRenderState(
   selection: SelectionState,
   interaction: InteractionRenderState = DEFAULT_INTERACTION_RENDER_STATE

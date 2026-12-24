@@ -166,9 +166,15 @@ const closed = ref<readonly string[]>(['data'])
 - `:collapse-controls="false"` removes the buttons.
 - `GraphControls` takes `labels` to translate its names, and its slot adds your
   own buttons.
+- `GraphTimeline` adds a slider with a play button along the bottom and shows
+  the graph as it was at one moment. Say when items exist with `node-time` or
+  `edge-time`, for example `:node-time="(node) => node.data?.year"`. A function
+  returns a number, a `Date` or a span such as `{ from: 2019, to: 2023 }`.
+  `@time-change` reports the moment, with dates in milliseconds. A template ref
+  gives `play()`, `pause()` and `setTime()`. It works with every renderer.
 - `useGraphView()` returns the handle of the surrounding graph to your own
-  components in the slot. To place the controls or the minimap somewhere else,
-  pass them the handle from the `ready` event as `view`.
+  components in the slot. To place the controls, the minimap or the timeline
+  somewhere else, pass them the handle from the `ready` event as `view`.
 
 The minimap, the boxes and the collapse buttons need the Canvas renderer, which
 is the default. See
@@ -202,7 +208,7 @@ Props mirror the React `GraphProps` without the callback props: `graph`,
 `groupBackground`, `collapsible`, `collapsedNodeIds`, `defaultCollapsedNodeIds`,
 `collapseControls`, `highlight`, `viewport`, `defaultViewport`, `selection`,
 `defaultSelection`, `interactive`, `cursorFeedback`, `highlightNeighbors`,
-`tooltip`, `rendererFactory` and `ariaLabel`. A `tooltip` function returns text
+`tooltip`, `itemList`, `rendererFactory` and `ariaLabel`. A `tooltip` function returns text
 or a DOM element.
 
 Callbacks become Vue events: `ready`, `graph-event`, `viewport-change`,
@@ -210,9 +216,19 @@ Callbacks become Vue events: `ready`, `graph-event`, `viewport-change`,
 `update:collapsed-group-ids`, `update:collapsed-node-ids`,
 `region-change`, `hover-change`, `node-click`, `node-double-click`, `edge-click`, `canvas-click`,
 `node-drag-start`, `node-drag`, `node-drag-end`, `drag-group-reject`,
-`long-press` and `error`. Long-press detection only runs while a `long-press`
+`long-press`, `context-menu` and `error`. Long-press detection only runs while a `long-press`
 listener is attached. Without an `error` listener, synchronous failures throw
 into Vue's error handling.
+
+`node-click` carries `groupId` when the node stands for a closed group.
+
+`context-menu` fires for a right click, a long press and the menu key. Its `type` is
+`node:context-menu`, `edge:context-menu` or `canvas:context-menu`, with `nodeId` or
+`edgeId`. Call `event.nativeEvent.preventDefault()` and show your own menu at
+`event.screenPoint`. `@contextmenu` without the hyphen is still the plain DOM event.
+
+An invalid graph is reported and the last valid one stays. If the first graph is
+invalid, the component starts as soon as valid data arrives.
 
 With a `selection` prop the component is controlled: user input emits
 `update:selection` and the view only changes when the owner commits it.
@@ -232,6 +248,9 @@ A template ref exposes `engine` (reactive), `getEngine`, `getViewport`,
   the scope.
 
 ## Current limits
+
+`Graph` has no `visuals` prop. Pass a stable `rendererFactory` that returns
+`new CanvasGraphRenderer({ visuals })` instead.
 
 There are no Vue counterparts yet for `GraphResultList` or the measured HTML
 node layer. Use the framework-independent presenters from

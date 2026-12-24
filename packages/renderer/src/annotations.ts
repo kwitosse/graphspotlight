@@ -250,12 +250,22 @@ function parse(
     annotations: copyAnnotations(document.annotations, config)
   })
 }
+
+/**
+ * Validates stored annotations and returns an immutable document. Throws for
+ * invalid input.
+ */
 export function parseGraphAnnotations(
   input: unknown,
   options: GraphAnnotationLimits = {}
 ): GraphAnnotationsDocument {
   return parse(input, limits(options))
 }
+
+/**
+ * Creates a registry of notes on the graph. It validates every change and
+ * notifies its listeners.
+ */
 export function createGraphAnnotations(
   input: unknown = { version: 1, annotations: [] },
   options: GraphAnnotationLimits = {}

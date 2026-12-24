@@ -76,6 +76,8 @@ for (const dataset of ['commerce', 'workspace']) {
     page
   }) => {
     await page.setViewportSize({ width: 1440, height: 1000 })
+    // Without the selection fade, every picture below is final at once.
+    await page.emulateMedia({ reducedMotion: 'reduce' })
     await page.goto(`/react/explorer/?dataset=${dataset}`)
     const canvas = page.locator('canvas')
     await expect(canvas).toBeVisible()

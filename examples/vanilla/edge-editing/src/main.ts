@@ -195,6 +195,12 @@ const detachInput = attachGraphInput(host, engine, renderer, {
     }
     dragStep?.end()
     dragStep = null
+  },
+  onDragLifecycle({ phase }) {
+    // Escape and a lost pointer cancel a drag without calling onDragEnd.
+    if (phase !== 'cancelled') return
+    dragStep?.end()
+    dragStep = null
   }
 })
 

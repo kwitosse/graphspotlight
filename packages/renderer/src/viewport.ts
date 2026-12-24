@@ -275,10 +275,12 @@ export const DEFAULT_VIEWPORT_STATE: ViewportState = freezeViewport({
   maxZoom: DEFAULT_MAX_ZOOM
 })
 
+/** Creates a camera state. Missing values come from the default viewport. */
 export function createViewport(partial: ViewportPartial = {}): ViewportState {
   return setViewport(DEFAULT_VIEWPORT_STATE, partial)
 }
 
+/** Converts a graph position to CSS pixels inside the view. */
 export function worldToScreen(
   viewport: ViewportState,
   point: WorldPoint
@@ -360,6 +362,7 @@ export function setViewport(
   })
 }
 
+/** Moves the drawing by a distance in CSS pixels. */
 export function panBy(
   viewport: ViewportState,
   delta: ScreenPoint
@@ -375,6 +378,10 @@ export function panBy(
   })
 }
 
+/**
+ * Sets the zoom and keeps the graph point under `screenPoint` in place. The
+ * zoom stays within the limits of the viewport.
+ */
 export function zoomAt(
   viewport: ViewportState,
   screenPoint: ScreenPoint,
@@ -400,6 +407,10 @@ export function zoomAt(
   })
 }
 
+/**
+ * Moves and zooms the camera so that `bounds` fit into the view, with optional
+ * padding.
+ */
 export function fitBounds(
   viewport: ViewportState,
   bounds: GraphBounds | null,
@@ -431,16 +442,29 @@ export function fitBounds(
     bounds.height > 0 ? availableHeight / bounds.height : validViewport.maxZoom
   const nextZoom = Math.min(widthZoom, heightZoom)
 
-  return setViewport(validViewport, {
+  const fitted = setViewport(validViewport, {
     center,
     zoom: nextZoom,
     ...fitZoomFloor(validViewport, nextZoom, options)
   })
+  // Uneven padding moves the graph into the middle of the free area.
+  const right = padding.left - padding.right
+  const down = padding.top - padding.bottom
+  return right === 0 && down === 0
+    ? fitted
+    : setViewport(fitted, {
+        center: {
+          x: center.x - right / 2 / fitted.zoom,
+          y: center.y - down / 2 / fitted.zoom
+        }
+      })
 }
 
 /**
  * One drawn item for {@link fitSceneExtents}: a body that scales with zoom
  * plus an optional label block in screen CSS pixels hanging below it.
+ *
+ * @internal
  */
 export interface SceneExtentItem {
   readonly center: WorldPoint
@@ -457,6 +481,8 @@ export interface SceneExtentItem {
  * labels keep their screen size, so the largest zoom that keeps every body and
  * label inside the padded viewport is searched directly. Empty input keeps the
  * viewport like {@link fitBounds} with null bounds.
+ *
+ * @internal
  */
 export function fitSceneExtents(
   viewport: ViewportState,

@@ -39,8 +39,10 @@ void main() {
     float halfWidth =
       0.5 * (world ? max(uMinStroke, aShape.x * uScale) : aShape.x);
     float cap = aCorner.x < 0.0
-      ? ((kind & ${EDGE_KIND.capStart}) != 0 ? -1.0 : 0.0)
-      : ((kind & ${EDGE_KIND.capEnd}) != 0 ? 1.0 : 0.0);
+      ? ((kind & ${EDGE_KIND.capStart}) != 0 ? -1.0
+        : (kind & ${EDGE_KIND.trimStart}) != 0 ? 1.4 : 0.0)
+      : ((kind & ${EDGE_KIND.capEnd}) != 0 ? 1.0
+        : (kind & ${EDGE_KIND.trimEnd}) != 0 ? -1.4 : 0.0);
     if (aCorner.x > 0.0) p = aTo * uScale;
     p += (along * cap + vec2(-along.y, along.x) * aCorner.y) * halfWidth;
   } else {
@@ -192,8 +194,8 @@ export class WebGLSceneProgram {
   private readonly edgeBuffer: WebGLBuffer
   private readonly nodeBuffer: WebGLBuffer
   private readonly cornerBuffer: WebGLBuffer
-  private edgeInstances = 0
-  private nodeInstances = 0
+  private edgeRuns: readonly InstanceRange[] = []
+  private nodeRuns: readonly InstanceRange[] = []
   private edgeCapacity = 0
   private nodeCapacity = 0
 
@@ -294,7 +296,7 @@ export class WebGLSceneProgram {
       this.nodeCapacity,
       ranges?.map(([from, to]) => [from * floats, to * floats])
     )
-    this.nodeInstances = scene.nodeCount
+    this.nodeRuns = scene.nodeRuns
   }
 
   uploadEdges(scene: WorldScene, ranges?: readonly InstanceRange[]): void {
@@ -305,11 +307,11 @@ export class WebGLSceneProgram {
       this.edgeCapacity,
       ranges?.map(([from, to]) => [from * bytes, to * bytes])
     )
-    this.edgeInstances = scene.edgeCount
+    this.edgeRuns = scene.edgeRuns
   }
 
   get instances(): number {
-    return this.edgeInstances + this.nodeInstances
+    return total(this.edgeRuns) + total(this.nodeRuns)
   }
 
   /** Paints into the bound framebuffer, all or only a share from 0 to 1. */
@@ -343,26 +345,35 @@ export class WebGLSceneProgram {
       gl.uniform1f(uniforms.uScale, options.scale)
     }
     // Edges come first, so that nodes cover them.
-    const first = Math.round(from * this.instances)
-    const end = Math.round(to * this.instances)
-    const edgeEnd = Math.min(end, this.edgeInstances)
-    const firstNode = Math.max(0, first - this.edgeInstances)
-    const nodeEnd = end - this.edgeInstances
-    if (first < edgeEnd) {
+    const { instances } = this
+    const edgeInstances = total(this.edgeRuns)
+    const first = Math.round(from * instances)
+    const end = Math.round(to * instances)
+    const edges = share(this.edgeRuns, first, end)
+    const nodes = share(
+      this.nodeRuns,
+      first - edgeInstances,
+      end - edgeInstances
+    )
+    if (edges.length > 0) {
       camera(this.edgeProgram)
       const { uWorldStroke, uMinStroke } = this.edgeProgram.uniforms
       gl.uniform1f(uWorldStroke, options.minWorldStroke === null ? 0 : 1)
       gl.uniform1f(uMinStroke, options.minWorldStroke ?? 0)
       gl.bindVertexArray(this.edgeVao)
-      this.pointEdges(first)
-      gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, edgeEnd - first)
+      for (const [start, stop] of edges) {
+        this.pointEdges(start)
+        gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, stop - start)
+      }
     }
-    if (firstNode < nodeEnd) {
+    if (nodes.length > 0) {
       camera(this.nodeProgram)
       gl.uniform1f(this.nodeProgram.uniforms.uRatio, options.ratio)
       gl.bindVertexArray(this.nodeVao)
-      this.pointNodes(firstNode)
-      gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, nodeEnd - firstNode)
+      for (const [start, stop] of nodes) {
+        this.pointNodes(start)
+        gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, stop - start)
+      }
     }
     gl.bindVertexArray(null)
   }
@@ -381,13 +392,15 @@ export class WebGLSceneProgram {
       ranges = [[0, data.length]]
     }
     for (const [from, to] of ranges)
-      gl.bufferSubData(
-        gl.ARRAY_BUFFER,
-        from * data.BYTES_PER_ELEMENT,
-        data,
-        from,
-        to - from
-      )
+      // A length of 0 would mean everything after `from`.
+      if (to > from)
+        gl.bufferSubData(
+          gl.ARRAY_BUFFER,
+          from * data.BYTES_PER_ELEMENT,
+          data,
+          from,
+          to - from
+        )
     return capacity
   }
 
@@ -402,6 +415,29 @@ export class WebGLSceneProgram {
     gl.deleteProgram(this.edgeProgram.program)
     gl.deleteProgram(this.nodeProgram.program)
   }
+}
+
+function total(runs: readonly InstanceRange[]): number {
+  let count = 0
+  for (const [from, to] of runs) count += to - from
+  return count
+}
+
+/** The instances from `first` to `end`, counted in paint order. */
+function share(
+  runs: readonly InstanceRange[],
+  first: number,
+  end: number
+): InstanceRange[] {
+  const result: InstanceRange[] = []
+  let before = 0
+  for (const [from, to] of runs) {
+    const start = Math.max(from, from + first - before)
+    const stop = Math.min(to, from + end - before)
+    if (start < stop) result.push([start, stop])
+    before += to - from
+  }
+  return result
 }
 
 function attribute(

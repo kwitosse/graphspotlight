@@ -1,0 +1,36 @@
+<?xml version='1.0' encoding='utf-8'?>
+<gexf xmlns:viz="http://www.gexf.net/1.2draft/viz" xmlns="http://www.gexf.net/1.2draft" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.gexf.net/1.2draft http://www.gexf.net/1.2draft/gexf.xsd" version="1.2">
+  <meta lastmodifieddate="2026-12-24">
+    <creator>NetworkX 3.7</creator>
+  </meta>
+  <graph defaultedgetype="undirected" mode="static" name="">
+    <nodes>
+      <node id="0" label="n0">
+        <viz:color r="0" g="20" b="30" a="0.5" />
+        <viz:size value="5.5" />
+        <viz:shape value="disc" />
+        <viz:position x="0.0" y="-2.0" z="0.0" />
+      </node>
+      <node id="1" label="n1">
+        <viz:color r="10" g="20" b="30" a="0.5" />
+        <viz:size value="6.5" />
+        <viz:shape value="disc" />
+        <viz:position x="1.5" y="-2.0" z="0.0" />
+      </node>
+      <node id="2" label="n2">
+        <viz:color r="20" g="20" b="30" a="0.5" />
+        <viz:size value="7.5" />
+        <viz:shape value="disc" />
+        <viz:position x="3.0" y="-2.0" z="0.0" />
+      </node>
+    </nodes>
+    <edges>
+      <edge source="0" target="1" id="0" weight="2.5">
+        <viz:color r="1" g="2" b="3" a="1.0" />
+        <viz:thickness value="3.0" />
+        <viz:shape value="dotted" />
+      </edge>
+      <edge source="1" target="2" id="1" />
+    </edges>
+  </graph>
+</gexf>

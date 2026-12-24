@@ -326,6 +326,30 @@ describe('raw graph normalization', () => {
     )
   })
 
+  it('names the edge and both ends when a node is missing', () => {
+    const nodes = [{ id: 'a' }]
+    expect(() =>
+      createGraphStore({
+        nodes,
+        edges: [{ id: 'link', source: 'a', target: 'missing' }]
+      })
+    ).toThrow(
+      'Edge target "missing" does not reference an existing node. Check edge "link" from "a" to "missing".'
+    )
+    expect(() =>
+      createGraphStore({ nodes, edges: [{ source: 7, target: 'a' }] })
+    ).toThrow(
+      'Edge source 7 does not reference an existing node. Check the edge from 7 to "a".'
+    )
+    const store = createGraphStore({ nodes })
+    const edge = { id: 'late', source: 'missing', target: 'a' }
+    const message = 'Check edge "late" from "missing" to "a".'
+    expect(() => store.addEdge(edge)).toThrow(message)
+    expect(() => store.applyBatch([{ type: 'add-edge', edge }])).toThrow(
+      message
+    )
+  })
+
   it('reports invalid node positions', () => {
     expectGraphError(
       () =>

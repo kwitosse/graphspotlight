@@ -5,6 +5,7 @@ import type {
 } from './contract.js'
 import type { ScreenPoint } from './viewport.js'
 
+/** The names of all built-in node shapes. */
 export const BUILT_IN_NODE_SHAPES: readonly BuiltInNodeShape[] = Object.freeze([
   'circle',
   'square',
@@ -125,7 +126,11 @@ export function nodeExtent(
   return { x: radius, y: radius * (REGULAR_HEIGHT[shape ?? 'circle'] ?? 1) }
 }
 
-/** Whether both bodies clip an edge at the same points. */
+/**
+ * Whether both bodies clip an edge at the same points.
+ *
+ * @internal
+ */
 export function sameNodeBody(a: RenderNode, b: RenderNode): boolean {
   if (paintedNodeShape(a) !== paintedNodeShape(b)) return false
   const before = nodeExtent(a),

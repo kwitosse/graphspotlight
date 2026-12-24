@@ -103,6 +103,19 @@ changed while an async run was in progress. Catch the rejection and run the
 layout again against the current graph if that matches the application action.
 Do not apply a stale result manually.
 
+Changing the view filters or groups also ends a run you started with
+`engine.runLayout()`. Its nodes keep the positions they had, so nodes without
+positions stay on one point. Set the filters first, or start the layout again
+after the change. The `layout` prop of the framework components does this for you.
+
+## Long edges run behind other nodes
+
+The built-in hierarchical layout returns node positions only. Its edges are
+drawn from node to node and can pass behind the ranks between them. Add a
+[routing stage after the layout](guides/layouts.md#route-around-measured-obstacles),
+or use the [ELK Layered adapter](guides/layouts.md#use-the-optional-elk-layered-adapter),
+which places and routes in one run.
+
 Force layout runs on the main thread by default. The browser Worker adapter can
 move that computation off-thread, but its owner must call `dispose()` when the
 layout is no longer used.

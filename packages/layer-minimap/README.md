@@ -4,6 +4,9 @@ Optional framework-independent graph overview over public engine extensions and
 renderer HTML layers. It creates no second engine, never changes source data
 and requests no layouts.
 
+**Stability:** optional package outside the six core packages. The API can still
+change during the public alpha.
+
 ```ts
 import { installGraphExtension } from '@graphspotlight/engine'
 import { createMinimapPlugin } from '@graphspotlight/layer-minimap'

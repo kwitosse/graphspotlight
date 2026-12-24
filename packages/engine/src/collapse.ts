@@ -70,6 +70,10 @@ interface InternalEdgeGroup<EdgeData> {
   readonly edges: GraphEdge<EdgeData>[]
 }
 
+/**
+ * Creates an immutable record of which groups are collapsed. Repeated ids are
+ * dropped.
+ */
 export function createCollapseState(
   input: CollapseStateInput = {}
 ): CollapseState {
@@ -92,6 +96,7 @@ export function createCollapseState(
   })
 }
 
+/** Whether the group is collapsed in this state. */
 export function isGroupCollapsed(
   state: CollapseState,
   groupId: GraphId
@@ -129,6 +134,10 @@ export function expandGroup(
   })
 }
 
+/**
+ * Returns a state in which the group is collapsed if it was expanded, and the
+ * other way around.
+ */
 export function toggleCollapsedGroup(
   state: CollapseState,
   groupId: GraphId
@@ -138,6 +147,10 @@ export function toggleCollapsedGroup(
     : collapseGroup(state, groupId)
 }
 
+/**
+ * Builds a new graph in which each collapsed group with at least `minGroupSize`
+ * members is one node. The snapshot stays unchanged.
+ */
 export function createCollapsedGraph<NodeData = unknown, EdgeData = unknown>(
   snapshot: GraphSnapshot<NodeData, EdgeData>,
   options: CollapsedGraphOptions<NodeData, EdgeData>
@@ -265,6 +278,20 @@ function collectVisibleEdgeGroups<NodeData, EdgeData>(
     const target = visibleNodeIds.get(edge.targetKey) ?? edge.target
     const sourceGroupKey = nodeGroupKey.get(edge.sourceKey)
     const targetGroupKey = nodeGroupKey.get(edge.targetKey)
+
+    if (edge.sourceKey === edge.targetKey && sourceGroupKey === undefined) {
+      // A self-loop on a node outside every group stays as it is.
+      const key = graphIdKey(source)
+      edgeGroups.set(`loop:${edge.key}`, {
+        source,
+        sourceKey: key,
+        target,
+        targetKey: key,
+        directed: edge.directed,
+        edges: [edge]
+      })
+      continue
+    }
 
     if (graphIdKey(source) === graphIdKey(target)) {
       if (sourceGroupKey !== undefined && sourceGroupKey === targetGroupKey) {

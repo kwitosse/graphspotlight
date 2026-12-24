@@ -34,6 +34,7 @@ export type GraphSourceUpdatePolicy = 'preserve' | 'replace'
 export type GraphSourceUpdateResult =
   'applied' | 'unchanged' | 'deferred' | 'disposed' | 'unsupported-host'
 
+/** @internal */
 export interface GraphSourceUpdateHost<N = unknown, E = unknown> {
   snapshot(): GraphSnapshot<N, E>
   loadGraph(graph: RawGraph<N, E>): unknown
@@ -44,6 +45,7 @@ export interface GraphSourceUpdateHost<N = unknown, E = unknown> {
   getInteractionState(): InteractionRenderState
 }
 
+/** @internal */
 export interface GraphSourceUpdateOptions<N = unknown, E = unknown> {
   readonly initialGraph?: RawGraph<N, E>
   readonly isCurrent?: (graph: RawGraph<N, E>) => boolean
@@ -55,6 +57,7 @@ export interface GraphSourceUpdateOptions<N = unknown, E = unknown> {
   readonly onDeferredError?: (error: unknown) => void
 }
 
+/** @internal */
 export interface GraphSourceUpdates<N = unknown, E = unknown> {
   updateGraph(
     graph: RawGraph<N, E>,
@@ -65,7 +68,11 @@ export interface GraphSourceUpdates<N = unknown, E = unknown> {
   dispose(): void
 }
 
-/** Shared preserve-mode refresh ownership for a DOM surface or framework binding. */
+/**
+ * Shared preserve-mode refresh ownership for a DOM surface or framework binding.
+ *
+ * @internal
+ */
 export function createGraphSourceUpdates<N, E>(
   host: GraphSourceUpdateHost<N, E>,
   input: Pick<GraphInputController, 'pointerCancel' | 'deferGraphUpdate'>,

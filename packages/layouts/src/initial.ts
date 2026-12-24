@@ -9,6 +9,7 @@ import {
   type SimulationNodeDatum
 } from 'd3-force'
 
+import { createLayoutAbortError } from './abort-error.js'
 import {
   arrangeByDistance,
   buildNeighbors,
@@ -404,7 +405,11 @@ async function runInSlices<Result>(
 ): Promise<Result> {
   let sliceEnd = performance.now() + WORK_SLICE_MS
   for (;;) {
-    if (signal?.aborted) throw new Error('The initial layout was cancelled.')
+    if (signal?.aborted)
+      throw createLayoutAbortError(
+        'The initial layout was cancelled.',
+        'cancelled'
+      )
     const step = work.next()
     if (step.done) return step.value
     if (performance.now() < sliceEnd) continue

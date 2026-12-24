@@ -102,6 +102,27 @@ describe('@graphspotlight/renderer-webgl', () => {
     expect(colors('not-a-color')).toEqual([0, 0, 0, 1])
   })
 
+  it('reads colors that the browser does not serialize as rgb from a pixel', () => {
+    let fillStyle = ''
+    const context = {
+      get fillStyle() {
+        return fillStyle
+      },
+      set fillStyle(value: string) {
+        // Browsers ignore what they cannot parse.
+        if (value !== 'nonsense') fillStyle = value
+      },
+      clearRect() {},
+      fillRect() {},
+      getImageData: () => ({ data: [0, 191, 84, 255] })
+    }
+    const resolve = createColorResolver({
+      createElement: () => ({ getContext: () => context })
+    } as unknown as Document)
+    expect(resolve('oklch(0.7 0.2 150)')).toEqual([0, 191 / 255, 84 / 255, 1])
+    expect(resolve('nonsense')).toEqual([0, 0, 0, 1])
+  })
+
   it('builds node instances in screen pixels with shared body extents', () => {
     const { current } = capture(triangle)
     const snapshot = current()
@@ -205,8 +226,8 @@ describe('@graphspotlight/renderer-webgl', () => {
       {
         interactionStyles: {
           selection: {
-            node: { fill: '#ff00ff', opacity: 0.5 },
-            edge: { stroke: '#00ffff', strokeWidth: 4 }
+            node: { fill: '#ff00ff', opacity: 0.5, haloWidth: 0 },
+            edge: { stroke: '#00ffff', strokeWidth: 4, haloWidth: 0 }
           }
         }
       }

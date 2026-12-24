@@ -24,6 +24,7 @@ import {
   type ViewportSize,
   type RenderLabel
 } from '@graphspotlight/renderer'
+import { measureContainer } from './engine-lifecycle.js'
 import { invalidateRegion } from './engine-position-work.js'
 import type {
   GraphEngineFitOptions,
@@ -101,6 +102,9 @@ export function setViewport<NodeData, EdgeData>(
     runtime.animation?.cancel()
   }
 
+  // A camera that the app sets replaces the fit of a layout.
+  if (viewport.center !== undefined || viewport.zoom !== undefined)
+    runtime.fitWhenSized = null
   const previousViewport = runtime.viewport
   runtime.viewport =
     camera ??
@@ -166,9 +170,55 @@ export function fitToView<NodeData, EdgeData>(
 ): ViewportState {
   assertActive(runtime)
   validateFitOptions(options)
-  return runtime.engine.setZoomViewport(
-    fitViewport(runtime, runtime.viewport, null, options)
+  const viewport = runtime.engine.setZoomViewport(
+    fitViewport(
+      runtime,
+      runtime.viewport,
+      null,
+      aboveInset(runtime, runtime.viewport, options)
+    )
   )
+  runtime.lastFit = { viewport, options, ofLayout: false }
+  return viewport
+}
+
+/** Keeps the fitted graph clear of a bar at the bottom, if there is room. */
+function aboveInset<NodeData, EdgeData>(
+  runtime: EngineState<NodeData, EdgeData>,
+  viewport: ViewportState,
+  options: GraphEngineFitOptions
+): GraphEngineFitOptions {
+  if (runtime.bottomInset === 0) return options
+  const { padding = 0 } = options
+  const sides =
+    typeof padding === 'number'
+      ? { top: padding, right: padding, bottom: padding, left: padding }
+      : padding
+  const bottom = (sides.bottom ?? 0) + runtime.bottomInset
+  return bottom + (sides.top ?? 0) < viewport.height * 0.75
+    ? { ...options, padding: { ...sides, bottom } }
+    : options
+}
+
+/** A layout frames the items of all times. The timeline takes over again. */
+function showItemsOfAllTimes<NodeData, EdgeData>(
+  runtime: EngineState<NodeData, EdgeData>
+): void {
+  if (runtime.viewRuntime.hasTimeFilters) runtime.suspendTimeline?.()
+}
+
+/** Reserves space at the bottom, and moves a graph that was fitted before. */
+export function setBottomInset<NodeData, EdgeData>(
+  runtime: EngineState<NodeData, EdgeData>,
+  inset: number
+): void {
+  if (runtime.destroyed || runtime.bottomInset === inset) return
+  runtime.bottomInset = inset
+  const { lastFit, viewport } = runtime
+  if (!lastFit || !sameRegionViewport(lastFit.viewport, viewport)) return
+  if (lastFit.ofLayout) showItemsOfAllTimes(runtime)
+  fitToView(runtime, lastFit.options)
+  runtime.lastFit = { ...runtime.lastFit!, ofLayout: lastFit.ofLayout }
 }
 
 export function getFitViewport<NodeData, EdgeData>(
@@ -176,8 +226,11 @@ export function getFitViewport<NodeData, EdgeData>(
   options: GraphEngineFitOptions = {}
 ): ViewportState {
   assertActive(runtime)
-  const fit = { ...options, extent: options.extent ?? ('rendered' as const) }
-  validateFitOptions(fit)
+  validateFitOptions(options)
+  const fit = {
+    ...aboveInset(runtime, runtime.viewport, options),
+    extent: options.extent ?? ('rendered' as const)
+  }
   const renderer = runtime.renderer
   const measured =
     fit.extent === 'rendered' && renderer?.getRenderedFitViewport
@@ -250,7 +303,69 @@ export function fitViewportAfterLayout<NodeData, EdgeData>(
     return viewport
   const fit = options.fitToView === true ? {} : options.fitToView
   validateFitOptions(fit)
-  return fitViewport(runtime, viewport, result, fit)
+  if (awaitsHostSize(runtime)) {
+    runtime.fitWhenSized = fit
+    return viewport
+  }
+  runtime.fitWhenSized = null
+  return fitAndRemember(runtime, viewport, result, fit)
+}
+
+/** Remembers the fit, so that a new inset can repeat it. */
+function fitAndRemember<NodeData, EdgeData>(
+  runtime: EngineState<NodeData, EdgeData>,
+  viewport: ViewportState,
+  result: LayoutResult | null,
+  options: GraphEngineFitOptions
+): ViewportState {
+  const fitted = constrainCamera(
+    runtime,
+    fitViewport(
+      runtime,
+      viewport,
+      result,
+      aboveInset(runtime, viewport, options)
+    )
+  )
+  runtime.lastFit = { viewport: fitted, options, ofLayout: true }
+  return fitted
+}
+
+/** Whether the host never had a size, for example inside a hidden tab. */
+export function awaitsHostSize<NodeData, EdgeData>(
+  runtime: EngineState<NodeData, EdgeData>
+): boolean {
+  const { width, height } = runtime.viewport
+  // A viewport without a size measures one pixel.
+  return (
+    runtime.mountOwner !== null &&
+    width === 1 &&
+    height === 1 &&
+    measureContainer(runtime.mountOwner.container) === null
+  )
+}
+
+/** Makes up for the fit of a layout that finished while the host had no size. */
+function fitOnceSized<NodeData, EdgeData>(
+  runtime: EngineState<NodeData, EdgeData>
+): void {
+  const fit = runtime.fitWhenSized
+  if (fit === null) return
+  const { padding = 0 } = fit
+  const { width, height } = runtime.viewport
+  const {
+    top = 0,
+    right = 0,
+    bottom = 0,
+    left = 0
+  } = typeof padding === 'number'
+    ? { top: padding, right: padding, bottom: padding, left: padding }
+    : padding
+  // A host that opens with an animation can still be too small.
+  if (width <= left + right || height <= top + bottom) return
+  runtime.fitWhenSized = null
+  showItemsOfAllTimes(runtime)
+  runtime.viewport = fitAndRemember(runtime, runtime.viewport, null, fit)
 }
 
 export function constrainCamera<NodeData, EdgeData>(
@@ -278,6 +393,7 @@ export function resize<NodeData, EdgeData>(
   runtime.animation?.cancel()
 
   resizeRenderer(runtime, size)
+  fitOnceSized(runtime)
   scheduleRenderIfMounted(runtime, 'resize')
 
   return runtime.viewport

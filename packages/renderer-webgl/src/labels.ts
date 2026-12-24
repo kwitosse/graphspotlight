@@ -1,5 +1,6 @@
 import {
   resolveRenderLabelLayouts,
+  warnUndrawableColor,
   type EdgePathGeometry,
   type LabelTextLayout,
   type LabelTextMetrics,
@@ -128,6 +129,7 @@ export class CanvasLabelPainter {
       context.rotate(label.rotation)
       context.translate(-label.screenPoint.x, -label.screenPoint.y)
     }
+    warnUndrawableColor(label.style.fill)
     context.fillStyle = label.style.fill
     const fontSize = label.authoredFontSize ?? label.style.fontSize
     const scale = label.style.fontSize / fontSize

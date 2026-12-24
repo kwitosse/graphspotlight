@@ -176,9 +176,14 @@ function instances(bytes: Float32Array, floats: number): number[][] {
 }
 
 function drawnNodes(scene: WorldScene): number[][] {
-  return instances(
-    scene.nodes.subarray(0, scene.nodeCount * NODE_INSTANCE_FLOATS),
-    NODE_INSTANCE_FLOATS
+  return scene.nodeRuns.flatMap(([from, to]) =>
+    instances(
+      scene.nodes.subarray(
+        from * NODE_INSTANCE_FLOATS,
+        to * NODE_INSTANCE_FLOATS
+      ),
+      NODE_INSTANCE_FLOATS
+    )
   )
 }
 
@@ -189,14 +194,15 @@ function drawnEdges(scene: WorldScene): number[][] {
   const all = new Float32Array(edges.buffer, 0, scene.edgeCount * floats)
   const colors = new Uint16Array(edges.buffer, 0, scene.edgeCount * floats * 2)
   const result: number[][] = []
-  for (let index = 0; index < scene.edgeCount; index++) {
-    const row = [...all.subarray(index * floats, index * floats + 6)]
-    if (row.every((value) => value === 0)) continue
-    result.push([
-      ...row.map((value) => Math.round(value * 100) / 100 + 0),
-      ...colors.subarray(index * floats * 2 + 12, index * floats * 2 + 16)
-    ])
-  }
+  for (const [from, to] of scene.edgeRuns)
+    for (let index = from; index < to; index++) {
+      const row = [...all.subarray(index * floats, index * floats + 6)]
+      if (row.every((value) => value === 0)) continue
+      result.push([
+        ...row.map((value) => Math.round(value * 100) / 100 + 0),
+        ...colors.subarray(index * floats * 2 + 12, index * floats * 2 + 16)
+      ])
+    }
   return result
 }
 
@@ -228,7 +234,8 @@ describe('updates of a few items', () => {
       const colors = createColorResolver(undefined)
       let scene: WorldScene | undefined
       let kept = 0,
-        reused = 0
+        reused = 0,
+        glowing = 0
       let { base } = recordChanges(frame().nodes)
       for (let step = 0; step < 60; step++) {
         randomStep(random, engine, graph)
@@ -251,6 +258,8 @@ describe('updates of a few items', () => {
           scene = new WorldScene(updated, colors)
           scene.update(updated)
         }
+        // A glow needs an instance that the scene had no room for.
+        if (scene.nodeRuns.length > 1) glowing++
         const fresh = new WorldScene(forget(updated), colors)
         expectClose(drawnNodes(scene), drawnNodes(fresh))
         expectClose(drawnEdges(scene), drawnEdges(fresh))
@@ -258,6 +267,7 @@ describe('updates of a few items', () => {
       // Otherwise this test would compare full rebuilds.
       expect(kept).toBeGreaterThan(10)
       expect(reused).toBeGreaterThan(10)
+      if (!raise) expect(glowing).toBeGreaterThan(5)
       engine.destroy()
     }
   )

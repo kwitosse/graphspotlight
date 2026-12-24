@@ -1,0 +1,161 @@
+.fraud-detection {
+  --fraud-detection-background: #f7f9fd;
+  --fraud-detection-surface: #ffffff;
+  --fraud-detection-border: #b9c3d6;
+  --fraud-detection-text: #101932;
+  --fraud-detection-muted: #52607a;
+  --fraud-detection-path: #324fe5;
+  --fraud-detection-high: #c23b52;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 360px;
+  color: var(--fraud-detection-text);
+  background: var(--fraud-detection-background);
+  text-align: start;
+}
+.fraud-detection[data-theme='dark'] {
+  --fraud-detection-background: #0d1426;
+  --fraud-detection-surface: #17223a;
+  --fraud-detection-border: #4a5a77;
+  --fraud-detection-text: #f1f5fb;
+  --fraud-detection-muted: #b0bccf;
+  --fraud-detection-path: #9bb2ff;
+  --fraud-detection-high: #ff93a3;
+  color-scheme: dark;
+}
+.fraud-detection-main {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+.fraud-detection-graph {
+  flex: 1;
+  min-width: 0;
+}
+.fraud-detection-list {
+  box-sizing: border-box;
+  width: 232px;
+  padding: 12px;
+  overflow-y: auto;
+  border-right: 1px solid
+    color-mix(in srgb, var(--fraud-detection-border) 50%, transparent);
+}
+.fraud-detection-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+.fraud-detection h3 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 650;
+}
+.fraud-detection-head button {
+  padding: 6px;
+  border: 0;
+  border-radius: 6px;
+  font: inherit;
+  font-size: 13px;
+  color: var(--fraud-detection-path);
+  background: none;
+  cursor: pointer;
+}
+.fraud-detection ol {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.fraud-detection li button {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--fraud-detection-border);
+  border-radius: 8px;
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  white-space: nowrap;
+  color: var(--fraud-detection-muted);
+  background: var(--fraud-detection-surface);
+  cursor: pointer;
+}
+.fraud-detection li button:hover {
+  border-color: var(--fraud-detection-path);
+}
+.fraud-detection li button[aria-pressed='true'] {
+  border-color: var(--fraud-detection-path);
+  box-shadow: inset 0 0 0 1px var(--fraud-detection-path);
+}
+.fraud-detection button:focus-visible {
+  outline: 2px solid var(--fraud-detection-path);
+  outline-offset: 2px;
+}
+.fraud-detection strong {
+  font-size: 14px;
+  font-weight: 650;
+  color: var(--fraud-detection-text);
+}
+.fraud-detection [data-high='true'] {
+  font-weight: 650;
+  color: var(--fraud-detection-high);
+}
+/* The height stays the same, so that the graph does not jump. */
+.fraud-detection-text {
+  box-sizing: border-box;
+  height: 66px;
+  margin: 0;
+  padding: 12px 16px;
+  overflow-y: auto;
+  border-top: 1px solid
+    color-mix(in srgb, var(--fraud-detection-border) 50%, transparent);
+  font-size: 14px;
+  line-height: 21px;
+  color: var(--fraud-detection-muted);
+}
+@media (max-width: 640px) {
+  .fraud-detection-main {
+    flex-direction: column;
+  }
+  .fraud-detection-list {
+    flex: none;
+    width: auto;
+    padding: 6px 0 10px;
+    border-right: 0;
+    border-bottom: 1px solid
+      color-mix(in srgb, var(--fraud-detection-border) 50%, transparent);
+  }
+  .fraud-detection-head {
+    margin: 0 12px 2px;
+  }
+  .fraud-detection ol {
+    flex-direction: row;
+    padding: 2px 12px;
+    overflow-x: auto;
+  }
+  .fraud-detection li button {
+    display: grid;
+    grid-template-columns: auto auto;
+    justify-content: space-between;
+    column-gap: 14px;
+    padding: 7px 12px;
+  }
+  .fraud-detection li button span:nth-child(2) {
+    grid-row: 2;
+    grid-column: 1 / 3;
+  }
+  .fraud-detection-text {
+    height: 108px;
+  }
+}
+
+/* The focus is shown on a node, not around the whole graph. */
+.fraud-detection .fraud-detection-graph {
+  outline: none;
+}

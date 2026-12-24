@@ -55,6 +55,11 @@ export interface ConstrainedDagDiagnostics {
   readonly sinkKeys: readonly string[]
   readonly pointNodeKeys: readonly string[]
 }
+
+/**
+ * Thrown when DAG constraints contradict each other or are not supported.
+ * `nodeKeys` and `edgeKeys` name the items involved.
+ */
 export class DagConstraintError extends Error {
   readonly nodeKeys: readonly string[]
   readonly edgeKeys: readonly string[]
@@ -607,6 +612,11 @@ export class ConstrainedDagLayout<
     return result
   }
 }
+
+/**
+ * Creates a layered layout for directed graphs without cycles that keeps your
+ * rank and order constraints.
+ */
 export function createConstrainedDagLayout<N = unknown, E = unknown>(
   options: ConstrainedDagLayoutOptions = {}
 ): ConstrainedDagLayout<N, E> {

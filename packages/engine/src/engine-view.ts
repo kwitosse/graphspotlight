@@ -151,6 +151,28 @@ export function setViewFilters<NodeData, EdgeData>(
   return result
 }
 
+/** Limits the view to one moment. With `blend`, the change fades in. */
+export function setTimeFilters<NodeData, EdgeData>(
+  runtime: EngineState<NodeData, EdgeData>,
+  filters: readonly GraphViewFilter<NodeData, EdgeData>[],
+  blend = false
+): GraphViewRefreshResult<NodeData, EdgeData> {
+  assertActive(runtime)
+  runtime.animation?.cancel()
+  const previousView = currentViewIdentity(runtime.viewRuntime.getState())
+  const result = runtime.viewRuntime.setTimeFilters(
+    runtime.engine.store.snapshot(),
+    filters
+  )
+  if (result.ok) {
+    runtime.blendedView = blend ? result.snapshot : null
+    invalidateGeometryForViewChange(runtime, previousView, result.snapshot.view)
+    invalidateActiveLayoutsForViewChange(runtime)
+  }
+  finishViewRefresh(runtime, 'filters', result)
+  return result
+}
+
 export function setViewConfiguration<NodeData, EdgeData>(
   runtime: EngineState<NodeData, EdgeData>,
   filters: readonly GraphViewFilter<NodeData, EdgeData>[],

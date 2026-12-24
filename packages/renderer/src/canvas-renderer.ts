@@ -25,9 +25,10 @@ import {
   createWorldStrokeScaler,
   type WorldStrokeOptions
 } from './world-strokes.js'
+import { InteractionFade } from './interaction-fade.js'
 import { pickRenderLabel } from './label-picking.js'
 import type { PresentationEnvironment } from './presentation-environment.js'
-import { observeDevicePixelRatio } from './pixel-ratio.js'
+import { fitCanvasPixelRatio, observeDevicePixelRatio } from './pixel-ratio.js'
 import type {
   StylePaintSample,
   StyleTransitionRuntime
@@ -60,6 +61,7 @@ import {
 } from './edge-crossings.js'
 import {
   resolveEdgeMarkerGeometries,
+  strokedEdgeGeometry,
   edgeMarkerContains,
   type EdgeMarkerGeometry
 } from './edge-decorations.js'
@@ -106,6 +108,7 @@ import {
   type ScreenPoint,
   type ViewportSize
 } from './viewport.js'
+import { warnUndrawableColor } from './color-warning.js'
 import {
   createEdgeShaper,
   distanceToEdgePath,
@@ -119,6 +122,7 @@ const NO_GEOMETRIES: ReadonlyMap<string, EdgePathGeometry> = new Map()
 // moving frame may spend.
 const LABEL_RETRY_DELAY_MS = 100
 const LABEL_RETRY_MS = 60
+const DEFAULT_INTERACTION_FADE_MS = 140
 const DEFAULT_SIZE: ViewportSize = Object.freeze({ width: 1, height: 1 })
 const UNKNOWN_ANCHOR = Object.freeze({ status: 'unknown' } as const)
 const HIDDEN_ANCHOR = Object.freeze({ status: 'hidden' } as const)
@@ -157,6 +161,8 @@ export class SlimCanvasGraphRenderer<
   protected size: ViewportSize = DEFAULT_SIZE
   private readonly pixelRatio: (() => number) | undefined
   private canvasPixelRatio: number | null = null
+  /** The next frame resizes the bitmap. Doing it earlier would blank it. */
+  protected resizePending = false
   private stopObservingPixelRatio: (() => void) | null = null
   protected readonly labelOptions: ResolvedAutomaticLabelOptions
   private labelRetry: ReturnType<typeof setTimeout> | null = null
@@ -182,6 +188,9 @@ export class SlimCanvasGraphRenderer<
     value: GraphRendererFrameCapability
   } | null = null
   private readonly viewportRaster = new CanvasViewportRaster()
+  private readonly interactionFade: InteractionFade
+  /** What the canvas shows, or fades to, until the next paint or resize. */
+  private shownSnapshot: RenderSnapshot<NodeData, EdgeData> | null = null
   private readonly cameraScene = new CameraScene<NodeData, EdgeData>()
   protected lastNativePaint: {
     snapshot: RenderSnapshot<NodeData, EdgeData>
@@ -233,6 +242,10 @@ export class SlimCanvasGraphRenderer<
   ) {
     this.pixelRatio = options.pixelRatio
     this.labelOptions = resolveLabelOptions(options.labels)
+    const fadeMs = options.interactionFadeMs ?? DEFAULT_INTERACTION_FADE_MS
+    if (!Number.isFinite(fadeMs) || fadeMs < 0)
+      throw new RangeError('interactionFadeMs must be finite and nonnegative.')
+    this.interactionFade = new InteractionFade(fadeMs)
     this.nativeEdgeStroke = canvasWorldStroke(
       options.worldEdgeStroke,
       'worldEdgeStroke'
@@ -346,6 +359,8 @@ export class SlimCanvasGraphRenderer<
 
   unmount(): void {
     this.cancelLabelRetry()
+    this.interactionFade.clear()
+    this.shownSnapshot = null
     this.retryingLabels = false
     this.viewportRaster.clear()
     this.invalidationVersion++
@@ -358,6 +373,7 @@ export class SlimCanvasGraphRenderer<
     }
     this.stopObservingPixelRatio = null
     this.canvasPixelRatio = null
+    this.resizePending = false
     try {
       this.styleTransitions?.unmount()
     } catch (error) {
@@ -425,14 +441,20 @@ export class SlimCanvasGraphRenderer<
   resize(size: ViewportSize): void {
     this.assertActive()
     validateSize(size)
-    if (this.size.width !== size.width || this.size.height !== size.height)
+    if (this.size.width !== size.width || this.size.height !== size.height) {
+      this.interactionFade.cancel()
       this.invalidateViewportRaster()
+    }
 
     this.labelPlacements = null
     this.size = { width: size.width, height: size.height }
     this.resolvedLabels = null
-    this.applyCanvasSize()
     this.crossingReport = null
+    if (this.canvas !== null && this.lastNativePaint !== null) {
+      this.resizePending = true
+      this.canvas.style.width = `${size.width}px`
+      this.canvas.style.height = `${size.height}px`
+    } else this.applyCanvasSize()
   }
 
   render(
@@ -448,9 +470,12 @@ export class SlimCanvasGraphRenderer<
     this.lastAssetFallbacks = Object.freeze([])
     if (this.context === null || this.canvas === null) return
     const ratio = this.effectivePixelRatio()
-    if (ratio !== this.canvasPixelRatio) this.applyCanvasSize(ratio)
+    if (ratio !== this.canvasPixelRatio || this.resizePending)
+      this.applyCanvasSize(ratio)
     const context = this.context,
       surface = this.canvas
+    this.interactionFade.capture(surface, this.shownSnapshot, snapshot)
+    this.shownSnapshot = null
     const rasterEligible =
       snapshot.nodes.length + snapshot.edges.length >=
         MIN_VIEWPORT_RASTER_ITEMS &&
@@ -543,6 +568,8 @@ export class SlimCanvasGraphRenderer<
       crossingPolicy: this.crossingOptions
     }
     this.crossingReport = painted.crossings
+    this.shownSnapshot = snapshot
+    this.interactionFade.start(surface, context)
   }
 
   /**
@@ -617,6 +644,7 @@ export class SlimCanvasGraphRenderer<
       context.globalAlpha = 1
       if (options.live) {
         context.clearRect(0, 0, width, height)
+        warnUndrawableColor(snapshot.theme.backgroundColor)
         context.fillStyle = snapshot.theme.backgroundColor
         context.fillRect(0, 0, width, height)
       }
@@ -1032,6 +1060,7 @@ export class SlimCanvasGraphRenderer<
     if (
       !paint ||
       paint.snapshot !== this.lastSnapshot ||
+      this.resizePending ||
       !this.canvas ||
       (expectedSnapshot && expectedSnapshot !== paint.snapshot)
     )
@@ -1480,11 +1509,12 @@ export class SlimCanvasGraphRenderer<
             ? edge
             : { ...edge, style: { ...style, strokeWidth } }
         painter.move(null)
+        const markers = resolveEdgeMarkerGeometries(painted, geometry, arrows)
         painter.edge(
           style,
           strokeWidth,
-          geometry,
-          resolveEdgeMarkerGeometries(painted, geometry, arrows)
+          strokedEdgeGeometry(geometry, markers, strokeWidth),
+          markers
         )
         painter.move(moved)
       } else {
@@ -1498,7 +1528,7 @@ export class SlimCanvasGraphRenderer<
         painter.edge(
           style,
           strokeWidth,
-          geometry,
+          strokedEdgeGeometry(geometry, markers, strokeWidth, scale),
           markers.some((marker) => view.contains(marker.tip))
             ? markers
             : NO_MARKERS,
@@ -1562,7 +1592,7 @@ export class SlimCanvasGraphRenderer<
       painter.edge(
         edge.style,
         edge.style.strokeWidth,
-        geometry,
+        strokedEdgeGeometry(geometry, markers, edge.style.strokeWidth),
         markers,
         1,
         paintStroke
@@ -1616,6 +1646,7 @@ export class SlimCanvasGraphRenderer<
       context.rotate(label.rotation)
       context.translate(-label.screenPoint.x, -label.screenPoint.y)
     }
+    warnUndrawableColor(label.style.fill)
     context.fillStyle = label.style.fill
     const fontSize = label.authoredFontSize ?? label.style.fontSize
     const scale = label.style.fontSize / fontSize
@@ -1702,20 +1733,23 @@ export class SlimCanvasGraphRenderer<
 
     if (
       this.canvasPixelRatio !== ratio ||
-      !this.lastNativePaint?.rasterEligible ||
       this.canvas.width !== width ||
       this.canvas.height !== height
     ) {
-      // Reassigning an unchanged canvas dimension clears its backing store.
+      // Reassigning an unchanged canvas dimension would clear its backing store,
+      // which holds the picture that the next interaction change fades from.
       this.invalidateViewportRaster()
+      this.shownSnapshot = null
       this.lastNativePaint = null
       this.canvas.width = width
       this.canvas.height = height
-    }
+    } else if (!this.lastNativePaint?.rasterEligible)
+      this.lastNativePaint = null
     this.canvas.style.width = `${this.size.width}px`
     this.canvas.style.height = `${this.size.height}px`
     this.context.setTransform(ratio, 0, 0, ratio, 0, 0)
     this.canvasPixelRatio = ratio
+    this.resizePending = false
   }
 
   private invalidateViewportRaster(): void {
@@ -1730,7 +1764,10 @@ export class SlimCanvasGraphRenderer<
       globalThis.devicePixelRatio ??
       1
 
-    return Number.isFinite(ratio) && ratio > 0 ? ratio : 1
+    return fitCanvasPixelRatio(
+      Number.isFinite(ratio) && ratio > 0 ? ratio : 1,
+      this.size
+    )
   }
 
   protected assertActive(): void {
@@ -1801,6 +1838,13 @@ export interface SlimCanvasGraphRendererOptions<
 > {
   readonly pixelRatio?: () => number
   readonly labels?: AutomaticLabelOptions
+  /**
+   * Milliseconds in which hover, focus, selection and highlight changes fade
+   * in. Default 140, `0` turns it off. Graphs with more than 2,000 nodes and
+   * edges change at once, and so does every graph for people who prefer
+   * reduced motion.
+   */
+  readonly interactionFadeMs?: number
   /** Interpret native edge stroke widths as world units, with an optional CSS-pixel floor. */
   readonly worldEdgeStroke?: WorldStrokeOptions
   /** Interpret native outlines of selected, highlighted, hovered, focused and dragged nodes as world units. */
@@ -1877,6 +1921,11 @@ function findPickedNode<NodeData>(
   }
   return null
 }
+
+/**
+ * The ids of the labels that automatic placement shows for this snapshot. Text
+ * widths are estimated, so the result can differ from a drawn Canvas.
+ */
 export function resolveVisibleLabelIds<NodeData, EdgeData>(
   snapshot: RenderSnapshot<NodeData, EdgeData>,
   options: AutomaticLabelOptions = {}

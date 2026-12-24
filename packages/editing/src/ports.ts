@@ -16,16 +16,26 @@ import {
   type WorldPoint
 } from '@graphspotlight/renderer'
 
-/** Node side on which a port sits. */
+/**
+ * Node side on which a port sits.
+ *
+ * @experimental
+ */
 export type PortSide = 'top' | 'right' | 'bottom' | 'left'
 
 /**
  * Which edge ends may attach. `out` accepts the source end of a directed
  * edge, `in` the target end. Undirected edges ignore direction.
+ *
+ * @experimental
  */
 export type PortDirection = 'in' | 'out' | 'both'
 
-/** Serializable port declaration, stored on the node by default. */
+/**
+ * Serializable port declaration, stored on the node by default.
+ *
+ * @experimental
+ */
 export interface PortDefinition {
   /** Stable identity, unique within its node. */
   readonly id: string
@@ -39,7 +49,11 @@ export interface PortDefinition {
   readonly label?: string
 }
 
-/** A validated port with defaults applied. */
+/**
+ * A validated port with defaults applied.
+ *
+ * @experimental
+ */
 export interface ResolvedPort {
   readonly id: string
   readonly side: PortSide
@@ -49,14 +63,22 @@ export interface ResolvedPort {
   readonly label?: string
 }
 
-/** Minimal node shape needed to read ports; both graph and render nodes fit. */
+/**
+ * Minimal node shape needed to read ports; both graph and render nodes fit.
+ *
+ * @experimental
+ */
 export interface PortOwner<NodeData = unknown> {
   readonly id: GraphId
   readonly attributes: Readonly<GraphAttributes>
   readonly data?: NodeData
 }
 
-/** Where ports and edge port assignments live. All keys are attributes. */
+/**
+ * Where ports and edge port assignments live. All keys are attributes.
+ *
+ * @experimental
+ */
 export interface PortModelOptions<NodeData = unknown> {
   /** Node attribute holding a `PortDefinition[]`. Default `ports`. */
   readonly nodeAttribute?: string
@@ -77,7 +99,11 @@ export interface PortModelOptions<NodeData = unknown> {
   ) => WorldPoint | undefined
 }
 
-/** The resolved, reusable port model shared by anchors, validation and UI. */
+/**
+ * The resolved, reusable port model shared by anchors, validation and UI.
+ *
+ * @experimental
+ */
 export interface PortModel<NodeData = unknown> {
   readonly sourceAttribute: string
   readonly targetAttribute: string
@@ -136,7 +162,11 @@ function resolvePortDefinition(value: unknown): ResolvedPort | undefined {
   })
 }
 
-/** Create the port model. Ports are app data; nothing here mutates the graph. */
+/**
+ * Create the port model. Ports are app data; nothing here mutates the graph.
+ *
+ * @experimental
+ */
 export function createPortModel<NodeData = unknown>(
   options: PortModelOptions<NodeData> = {}
 ): PortModel<NodeData> {
@@ -233,7 +263,11 @@ export function createPortModel<NodeData = unknown>(
   })
 }
 
-/** Half extents of a render node's body in world units. */
+/**
+ * Half extents of a render node's body in world units.
+ *
+ * @experimental
+ */
 export function nodeHalfExtent(node: RenderNode): {
   x: number
   y: number
@@ -257,6 +291,8 @@ const SIDE_ANGLE: Record<PortSide, number> = {
  * World position of a port. Uses the model's finite override when supplied.
  * By default, rectangular bodies place it along the side and all others
  * on the outline within the matching quarter turn.
+ *
+ * @experimental
  */
 export function portPosition<NodeData = unknown>(
   node: RenderNode<NodeData>,
@@ -301,6 +337,8 @@ export function portPosition<NodeData = unknown>(
  * Engine edge-anchor resolver that attaches edges to their assigned ports.
  * Edges without a (valid) port keep default boundary clipping at that end.
  * Usable in a plain viewer: `createGraphEngine({ edgeAnchors: ... })`.
+ *
+ * @experimental
  */
 export function createPortAnchorResolver<
   NodeData = unknown,

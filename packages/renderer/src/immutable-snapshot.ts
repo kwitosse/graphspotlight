@@ -88,6 +88,7 @@ export function prepareRecords(records: readonly unknown[]): void {
   prepared.add(Object.freeze(records))
 }
 
+/** @internal */
 export function prepareNode<N>(node: RenderNode<N>): RenderNode<N> {
   if (preparedNodes.has(node)) return node
   const result =
@@ -108,6 +109,7 @@ export function prepareNode<N>(node: RenderNode<N>): RenderNode<N> {
   return result
 }
 
+/** @internal */
 export function prepareEdge<E>(edge: RenderEdge<E>): RenderEdge<E> {
   if (preparedEdges.has(edge)) return edge
   const result =
@@ -154,6 +156,7 @@ export function prepareEdge<E>(edge: RenderEdge<E>): RenderEdge<E> {
   return result
 }
 
+/** @internal */
 export function prepareLabel(label: RenderLabel): RenderLabel {
   return Object.freeze({
     ...label,

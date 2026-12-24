@@ -1,5 +1,9 @@
 import { createGraphEngine } from '@graphspotlight/engine'
 import {
+  fitCanvasPixelRatio,
+  warnUndrawableColor
+} from '@graphspotlight/renderer'
+import {
   createGraphRenderer,
   WebGLGraphRenderer,
   WEBGL_RENDERER_CAPABILITIES,
@@ -38,15 +42,25 @@ export function mountRenderer(
   forceFallback: boolean,
   onFrame: (report: RendererReadout) => void
 ) {
+  const nodeFill = '#dbeafe'
+  // Prints a console warning when the browser cannot draw the color.
+  warnUndrawableColor(nodeFill)
   const renderer = createGraphRenderer({
     renderer: preference,
-    pixelRatio: () => 1,
+    // Very large hosts need a lower ratio to be drawn at all.
+    pixelRatio: () =>
+      fitCanvasPixelRatio(1, {
+        width: Math.max(1, host.clientWidth),
+        height: Math.max(1, host.clientHeight)
+      }),
     labels: { mode: 'automatic', showEdgeLabels: true },
     disableWebGL: forceFallback,
     onBackendChange: (frame) => onFrame(inspectFrame(frame))
   })
+  let mounted = true
   const engine = createGraphEngine({
     renderer,
+    theme: { node: { fill: nodeFill } },
     graph: {
       nodes: [
         { id: 'api', label: 'API', position: { x: -85, y: -20 } },
@@ -62,10 +76,17 @@ export function mountRenderer(
     if (renderer instanceof WebGLGraphRenderer) {
       const report = renderer.getFrameReport()
       if (report) onFrame(inspectFrame(report))
+      // Labels measured with a fallback font are measured again.
+      void host.ownerDocument.fonts.ready.then(() => {
+        if (!mounted) return
+        renderer.invalidateLabels()
+        engine.render()
+      })
     } else {
       onFrame({ backend: 'canvas', direct: true })
     }
   } catch (error) {
+    mounted = false
     engine.destroy()
     throw error
   }
@@ -79,6 +100,9 @@ export function mountRenderer(
       category: rendererWebGLPackageInfo.area,
       dependencies: rendererWebGLPackageDependencies
     },
-    destroy: () => engine.destroy()
+    destroy: () => {
+      mounted = false
+      engine.destroy()
+    }
   }
 }

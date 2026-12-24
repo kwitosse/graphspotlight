@@ -393,4 +393,20 @@ describe('ELK layout adapter', () => {
     channel.port1.close()
     channel.port2.close()
   })
+
+  it('rejects pending and later requests when the worker cannot start', async () => {
+    const worker = Object.assign(new EventTarget(), { postMessage: () => {} })
+    const engine = createElkWorkerEngine(worker as never)
+    const pending = engine.layout({ id: 'root' })
+    worker.dispatchEvent(
+      Object.assign(new Event('error'), { message: 'Script not found' })
+    )
+    await expect(pending).rejects.toThrow(
+      'ELK worker failed to start: Script not found'
+    )
+    await expect(engine.layout({ id: 'root' })).rejects.toThrow(
+      'failed to start'
+    )
+    engine.dispose()
+  })
 })

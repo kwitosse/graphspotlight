@@ -23,7 +23,7 @@ export interface GraphLayout<NodeData = unknown, EdgeData = unknown> {
    * the current arrangement. Omit it when options cannot be compared, for
    * example callbacks.
    */
-  readonly configurationKey?: string
+  readonly configurationKey?: string | undefined
   run(
     snapshot: LayoutInput<NodeData, EdgeData>,
     context?: LayoutRunContext
@@ -53,6 +53,37 @@ export interface LayoutNodePosition {
   readonly id: GraphId
   readonly key: InternalGraphId
   readonly position: Point
+}
+
+/** A node position from a custom layout. The engine derives a missing key. */
+export interface CustomLayoutNodePosition extends Omit<
+  LayoutNodePosition,
+  'key'
+> {
+  readonly key?: InternalGraphId | undefined
+}
+
+/**
+ * What a custom layout may return. The engine computes missing bounds from the
+ * positions that the graph has afterwards.
+ */
+export interface CustomLayoutResult extends Omit<
+  LayoutResult,
+  'positions' | 'bounds'
+> {
+  readonly positions: readonly CustomLayoutNodePosition[]
+  readonly bounds?: GraphBounds | null | undefined
+}
+
+/** A layout that the application wrote. Every `GraphLayout` is one as well. */
+export interface CustomGraphLayout<
+  NodeData = unknown,
+  EdgeData = unknown
+> extends Omit<GraphLayout<NodeData, EdgeData>, 'run'> {
+  run(
+    snapshot: LayoutInput<NodeData, EdgeData>,
+    context?: LayoutRunContext
+  ): CustomLayoutResult | Promise<CustomLayoutResult>
 }
 
 export type LayoutRevision = string | number

@@ -76,6 +76,10 @@ export const DEFAULT_PAN_STATE: PanState = freezePanState({
   delta: { x: 0, y: 0 }
 })
 
+/**
+ * Starts moving the camera from a screen point. Pass the returned state to
+ * `updatePan`.
+ */
 export function startPan(input: PanStartInput): PanStateUpdate {
   validatePoint(input.screenPoint, 'Pan screen point')
 
@@ -91,6 +95,9 @@ export function startPan(input: PanStartInput): PanStateUpdate {
   return panStateUpdate(DEFAULT_PAN_STATE, state)
 }
 
+/**
+ * Moves the camera with the pointer since `startPan`. Ignores other pointers.
+ */
 export function updatePan(
   state: PanState,
   input: PanUpdateInput
@@ -140,6 +147,10 @@ export function cancelPan(
   return endPan(state, input)
 }
 
+/**
+ * Zooms by a wheel distance and keeps the graph point under the pointer in
+ * place.
+ */
 export function zoomViewportByWheel(
   viewport: ViewportState,
   input: WheelZoomInput
@@ -211,6 +222,7 @@ export function focusViewportOnNode(
   return fitViewportToNode(viewport, input, options)
 }
 
+/** Moves and zooms the camera so that all given nodes fit into the view. */
 export function focusViewportOnNodes(
   viewport: ViewportState,
   nodes: readonly FitNodeInput[],

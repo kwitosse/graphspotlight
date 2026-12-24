@@ -746,6 +746,127 @@
       ]
     },
     {
+      "id": "react-repo-map",
+      "title": "Map a GitHub repository",
+      "section": "react",
+      "task": "explore",
+      "description": "See the files of any public repository or a folder on your computer, how they import each other and what a change could reach.",
+      "features": [
+        "react-wrapper",
+        "canvas-renderer",
+        "directed-graph",
+        "custom-layers",
+        "selection",
+        "style-rules",
+        "image-export",
+        "fit-to-view",
+        "theme"
+      ],
+      "path": "examples/react/repo-map",
+      "sourcePath": "examples/react/repo-map/src/map-graph.tsx",
+      "previewPath": "../react/repo-map/index.html",
+      "buildScript": "examples:build:react-repo-map",
+      "qa": {
+        "canvas": true,
+        "interaction": true
+      },
+      "guidePath": "/docs/guides/repo-map.html",
+      "prompt": "Click a circle to see which files a change would reach.",
+      "dataContext": {
+        "kind": "sample-or-local-input",
+        "description": "Starts with a saved map of this library. A repository is read from GitHub directly by your browser, a local folder never leaves it."
+      },
+      "apiLinks": [
+        {
+          "label": "React API",
+          "path": "/docs/api/reference/modules/_graphspotlight_react.html"
+        },
+        {
+          "label": "Renderer layers",
+          "path": "/docs/api/reference/modules/_graphspotlight_renderer.html"
+        }
+      ]
+    },
+    {
+      "id": "react-agent-replay",
+      "title": "Watch an AI agent work",
+      "section": "react",
+      "task": "explore",
+      "description": "Play a coding agent's run as a growing graph of steps, subagents and files, or open your own Claude Code session.",
+      "features": [
+        "react-wrapper",
+        "canvas-renderer",
+        "directed-graph",
+        "composable-filters",
+        "selection",
+        "style-rules",
+        "image-export",
+        "fit-to-view",
+        "theme"
+      ],
+      "path": "examples/react/agent-replay",
+      "sourcePath": "examples/react/agent-replay/src/run-graph.tsx",
+      "previewPath": "../react/agent-replay/index.html",
+      "buildScript": "examples:build:react-agent-replay",
+      "qa": {
+        "canvas": true,
+        "interaction": true
+      },
+      "guidePath": "/docs/guides/agent-replay.html",
+      "prompt": "Drag the slider, then click a red step to see what failed.",
+      "dataContext": {
+        "kind": "sample-or-local-input",
+        "description": "Starts with a staged run with real commands and results. Your own session file stays in your browser."
+      },
+      "apiLinks": [
+        {
+          "label": "React API",
+          "path": "/docs/api/reference/modules/_graphspotlight_react.html"
+        },
+        {
+          "label": "Renderer visuals",
+          "path": "/docs/api/reference/modules/_graphspotlight_renderer.html"
+        }
+      ]
+    },
+    {
+      "id": "react-npm-time-machine",
+      "title": "See how npm installs grew and shrank",
+      "section": "react",
+      "task": "explore",
+      "description": "Play what npm install webpack and five other packages installed in every month since their first release.",
+      "features": [
+        "react-wrapper",
+        "canvas-renderer",
+        "directed-graph",
+        "composable-filters",
+        "selection",
+        "style-rules",
+        "fit-to-view",
+        "theme"
+      ],
+      "path": "examples/react/npm-time-machine",
+      "sourcePath": "examples/react/npm-time-machine/src/history-graph.tsx",
+      "previewPath": "../react/npm-time-machine/index.html",
+      "buildScript": "examples:build:react-npm-time-machine",
+      "qa": {
+        "canvas": true,
+        "interaction": true
+      },
+      "guidePath": "/docs/guides/npm-time-machine.html",
+      "prompt": "Drag the slider, then choose one of the biggest changes.",
+      "dataContext": {
+        "kind": "sample",
+        "description": "Worked out from the public npm registry and saved with the example. It is not a recording of real installs."
+      },
+      "apiLinks": [
+        {
+          "label": "React API",
+          "path": "/docs/api/reference/modules/_graphspotlight_react.html"
+        }
+      ]
+    },
+    {
       "id": "vanilla-investigations",
       "title": "Compare paths, flows and cycles",
       "section": "vanilla",
@@ -2012,6 +2133,41 @@
       "dataContext": {
         "kind": "sample-or-local-input",
         "description": "Starts with an invented online shop. Your own text and files are read in the browser. A shared link contains the full text."
+      },
+      "apiLinks": [
+        {
+          "label": "React Graph",
+          "path": "/docs/api/reference/modules/_graphspotlight_react.html"
+        }
+      ]
+    },
+    {
+      "id": "react-templates",
+      "title": "Copy a finished view",
+      "section": "react",
+      "task": "layout-styling",
+      "description": "Take an org chart, family tree, network plan and more into your app and fill it with your data.",
+      "features": [
+        "react-wrapper",
+        "canvas-renderer",
+        "selection",
+        "fit-to-view",
+        "labels",
+        "style-rules"
+      ],
+      "path": "examples/templates",
+      "sourcePath": "examples/templates/org-chart/org-chart.tsx",
+      "previewPath": "../templates/index.html",
+      "buildScript": "examples:build:templates",
+      "qa": {
+        "canvas": true,
+        "interaction": true
+      },
+      "guidePath": "/docs/guides/templates.html",
+      "prompt": "Choose a template, select a node, then copy the files below it.",
+      "dataContext": {
+        "kind": "sample",
+        "description": "Invented people, companies, devices, accounts and tables."
       },
       "apiLinks": [
         {

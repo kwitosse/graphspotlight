@@ -18,3 +18,10 @@ test-results/
 
 # Local Cloudflare emulator state
 .wrangler/
+
+# Browser part of the Python package, built by `pnpm python:build`
+python/src/graphspotlight/static/
+
+# Package for Claude Desktop, built by `pnpm mcp:bundle`
+mcp/dist-bundle/
+.pytest_cache/

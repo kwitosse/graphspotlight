@@ -6,7 +6,6 @@ import type {
   GraphEngineLayoutOptions,
   GraphEngineLayoutApplication,
   GraphEngineLayoutRun,
-  GraphEngineLayout,
   GraphEngineScopedLayoutOptions,
   GraphEngineLayoutHandle
 } from './engine-options.js'
@@ -35,7 +34,7 @@ import {
   screenToWorld,
   resolveRenderTheme,
   mergeInteractionRenderState,
-  resolveInteractionStyles,
+  renderColorScheme,
   type ScreenPoint,
   type ViewportState,
   type InteractionRenderState,
@@ -71,6 +70,8 @@ import {
   defaultRenderScheduler,
   setStyleRules,
   setTheme,
+  resolveInteractionPalettes,
+  type InteractionStylePalettes,
   refreshStyles,
   updateInteractionStyles,
   updateNodeMeasurements,
@@ -139,7 +140,8 @@ import {
   invalidateLayoutGeometry,
   createLayoutGeometry,
   setLayoutGeometry,
-  applyLayoutResult
+  applyLayoutResult,
+  completeLayoutResult
 } from './engine-layout-artifacts.js'
 import {
   invalidateActiveLayoutsForGraphChange,
@@ -161,8 +163,9 @@ import type {
 } from './node-measurements.js'
 import type { CreateLayoutGeometryOptions } from './layout-geometry.js'
 import type {
+  CustomGraphLayout,
+  CustomLayoutResult,
   LayoutGeometrySnapshot,
-  LayoutResult,
   SimulationSource
 } from '@graphspotlight/layouts'
 import {
@@ -188,6 +191,10 @@ import type {
 } from './lifecycle.js'
 import { EngineState } from './engine-state.js'
 
+/**
+ * Creates a graph engine. Pass a `graph` and a `renderer`, then call `mount`
+ * with the element to draw into.
+ */
 export function createGraphEngine<NodeData = unknown, EdgeData = unknown>(
   options: GraphEngineOptions<NodeData, EdgeData> = {}
 ): GraphEngine<NodeData, EdgeData> {
@@ -216,6 +223,11 @@ function observeStoreCommit<
   )
 }
 
+/**
+ * Connects a graph store with a layout and a renderer. Use it to load data, run
+ * layouts, move the camera, filter and group the view, and draw into a mounted
+ * element. Call `destroy` when you are done.
+ */
 export class GraphEngine<
   NodeData = unknown,
   EdgeData = unknown
@@ -223,7 +235,7 @@ export class GraphEngine<
   readonly store: GraphStore<NodeData, EdgeData>
 
   private readonly state = new EngineState(this)
-  private readonly startupInteractionStyles: ResolvedInteractionStyleSet
+  private readonly startupInteractionStyles: InteractionStylePalettes
   private inputSourceRefresh: {
     readonly previous: GraphSnapshot<NodeData, EdgeData>
     readonly version: number
@@ -259,11 +271,13 @@ export class GraphEngine<
       options.styleRules === undefined ? {} : options.styleRules
     )
     this.state.interaction = mergeInteractionRenderState(options.interaction)
-    this.startupInteractionStyles = resolveInteractionStyles(
+    this.startupInteractionStyles = resolveInteractionPalettes(
       options.interactionStyles,
       options.interactionStyleMode
     )
-    this.state.interactionStyles = this.startupInteractionStyles
+    this.state.interactionPalettes = this.startupInteractionStyles
+    this.state.interactionStyles =
+      this.startupInteractionStyles[renderColorScheme(this.state.theme)]
     this.state.raiseActiveItems = options.raiseActiveItems ?? false
     this.state.renderScheduler =
       options.renderScheduler ?? defaultRenderScheduler
@@ -424,7 +438,11 @@ export class GraphEngine<
     return this.store.loadGraph(graph)
   }
 
-  /** Publish a preserve-mode source refresh, with a compatibility scope for editing extensions. */
+  /**
+   * Publish a preserve-mode source refresh, with a compatibility scope for editing extensions.
+   *
+   * @internal
+   */
   loadGraphForInput(graph: RawGraph<NodeData, EdgeData>): GraphMutationResult {
     const previous = this.snapshot()
     const previousRefresh = this.inputSourceRefresh
@@ -436,7 +454,11 @@ export class GraphEngine<
     }
   }
 
-  /** Compare the actual source records of a preserve-mode load during its synchronous store event. */
+  /**
+   * Compare the actual source records of a preserve-mode load during its synchronous store event.
+   *
+   * @internal
+   */
   isGraphInputRefreshCompatible(
     version: number,
     nodes: readonly GraphId[],
@@ -671,7 +693,7 @@ export class GraphEngine<
   }
 
   /** Replace the layout that `runLayout` uses. This does not start a run. */
-  setLayout(layout?: GraphEngineLayout<NodeData, EdgeData>): void {
+  setLayout(layout?: CustomGraphLayout<NodeData, EdgeData>): void {
     assertActive(this.state)
     this.state.layout = layout
   }
@@ -693,7 +715,7 @@ export class GraphEngine<
     mode: InteractionStyleMode = 'merge'
   ): void {
     updateInteractionStyles(this.state, () =>
-      resolveInteractionStyles(normalizeInteractionStyles(styles), mode)
+      resolveInteractionPalettes(normalizeInteractionStyles(styles), mode)
     )
   }
 
@@ -884,10 +906,14 @@ export class GraphEngine<
 
   /** Animate visible positions without publishing source changes on each frame. */
   animateLayoutResult(
-    result: LayoutResult,
+    result: CustomLayoutResult,
     options: GraphEngineLayoutAnimationOptions = {}
   ): GraphAnimationHandle {
-    return animateLayoutResult(this.state, result, options)
+    return animateLayoutResult(
+      this.state,
+      completeLayoutResult(this.state, result),
+      options
+    )
   }
 
   /** Animate camera focus/zoom, carrying the zoom range of a target from getFitViewport. */
@@ -906,7 +932,11 @@ export class GraphEngine<
     return startSimulation(this.state, source, options)
   }
 
-  /** Bounded CSS-center capture for the shared optional region-selection controller. */
+  /**
+   * Bounded CSS-center capture for the shared optional region-selection controller.
+   *
+   * @internal
+   */
   captureRegionSelection(
     options: GraphRegionCaptureOptions = {}
   ): GraphRegionCaptureStart {
@@ -937,10 +967,14 @@ export class GraphEngine<
   }
 
   applyLayoutResult(
-    result: LayoutResult,
+    result: CustomLayoutResult,
     options: Omit<GraphEngineLayoutOptions, 'measureNodes'> = {}
   ): GraphEngineLayoutApplication {
-    return applyLayoutResult(this.state, result, options)
+    return applyLayoutResult(
+      this.state,
+      completeLayoutResult(this.state, result),
+      options
+    )
   }
 
   async runLayout(
@@ -961,14 +995,14 @@ export class GraphEngine<
 
   /** Compute and hold a position-only presentation until explicit Apply/Discard. */
   startLayoutPreview(
-    layout: GraphEngineLayout<NodeData, EdgeData>,
+    layout: CustomGraphLayout<NodeData, EdgeData>,
     options: GraphEngineScopedLayoutOptions = {}
   ): GraphLayoutPreviewHandle {
     return startLayoutPreview(this.state, layout, options)
   }
 
   startLayout(
-    layout: GraphEngineLayout<NodeData, EdgeData>,
+    layout: CustomGraphLayout<NodeData, EdgeData>,
     options: GraphEngineScopedLayoutOptions = {}
   ): GraphEngineLayoutHandle {
     return startLayout(this.state, layout, options)

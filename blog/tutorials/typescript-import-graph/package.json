@@ -1,0 +1,28 @@
+{
+  "name": "typescript-import-graph",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "graph": "node scripts/import-graph.ts",
+    "dev": "vite",
+    "typecheck": "tsc",
+    "build": "tsc && vite build"
+  },
+  "dependencies": {
+    "@graphspotlight/analytics": "0.1.0-alpha.3",
+    "@graphspotlight/core": "0.1.0-alpha.3",
+    "@graphspotlight/layouts": "0.1.0-alpha.3",
+    "@graphspotlight/react": "0.1.0-alpha.3",
+    "@graphspotlight/renderer": "0.1.0-alpha.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.0.0",
+    "typescript": "^6.0.0",
+    "vite": "^8.4.6"
+  }
+}

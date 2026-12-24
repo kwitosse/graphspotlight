@@ -7,43 +7,107 @@ import type {
   GraphEngineFitOptions,
   GraphGroupBackgroundOptions,
   GraphStyleRules,
+  GraphTime,
+  GraphTimelineOptions,
   GraphTreeTraversal,
   GraphViewFilter,
   GraphViewGroup
 } from '@graphspotlight/engine'
 import type {
+  GraphCanvasClickEvent,
+  GraphContextMenuRequest,
+  GraphEdgeClickEvent,
   GraphItemListOptions,
   GraphHoverEffectOptions,
   GraphInputPolicy,
+  GraphNodeClickEvent,
   GraphNodeDoubleClickEvent,
-  SelectionState
+  GraphNodeDragEvent,
+  HighlightStateInput,
+  HoverTarget,
+  SelectionState,
+  SelectionStateInput
 } from '@graphspotlight/interactions'
 import type { MinimapAppearance } from '@graphspotlight/layer-minimap'
-import type { GraphLayout } from '@graphspotlight/layouts'
-import type { ViewportState } from '@graphspotlight/renderer'
+import type { CustomGraphLayout } from '@graphspotlight/layouts'
+import type {
+  GraphRenderer,
+  InteractionStyleInput,
+  InteractionStyleMode,
+  RenderThemeInput,
+  ViewportPartial,
+  ViewportState
+} from '@graphspotlight/renderer'
 
+// Component props are not generic here. `any` lets an app pass values that are
+// typed with its own records, such as `GraphStyleRules<Service>`.
+/* eslint-disable @typescript-eslint/no-explicit-any */
+/** @experimental */
 export interface GraphProps {
-  readonly graph: RawGraph
+  readonly graph: RawGraph<any, any>
+  /**
+   * What a new `graph` object does. `relayout`, the default, arranges and frames
+   * the graph again. `preserve` keeps the camera, the selection and all known
+   * positions, and places new nodes next to their neighbors. Use it for live
+   * data.
+   */
+  readonly graphUpdatePolicy?: 'relayout' | 'preserve'
+  /**
+   * A layout that your app owns. The component runs it and never disposes it.
+   * A built-in layout with unchanged options does not run again. `null` leaves
+   * placement to the application. Use either this or `createLayout`, which wins
+   * when both are set.
+   */
+  readonly layout?: CustomGraphLayout<any, any> | null
   /**
    * Creates a layout owned by this mounted component. When omitted and no node
    * has a position, a force layout arranges the graph. Pass `null` to leave
    * placement to the application.
    */
-  readonly createLayout?: (() => GraphLayout & { dispose?(): void }) | null
+  readonly createLayout?:
+    (() => CustomGraphLayout<any, any> & { dispose?(): void }) | null
   /**
-   * Brings the graph into view after a layout. Pass `extent: 'rendered'` to
-   * make room for the labels and the full size of the nodes.
+   * Brings the graph into view after a layout, and when a graph with its own
+   * positions is loaded. Pass `extent: 'rendered'` to make room for the labels
+   * and the full size of the nodes, or `false` to leave the camera alone.
    */
   readonly fitToViewOnLayout?: boolean | GraphEngineFitOptions
+  /** Changing the theme restyles the graph and keeps positions and camera. */
+  readonly theme?: RenderThemeInput
+  /** The look of selected, highlighted, hovered and dimmed items. */
+  readonly interactionStyles?: InteractionStyleInput
+  /** `replace` drops the built-in feedback and uses only `interactionStyles`. */
+  readonly interactionStyleMode?: InteractionStyleMode
+  /** Nodes and edges to highlight. The rest is dimmed. */
+  readonly highlight?: HighlightStateInput
+  /**
+   * The selected nodes and edges. Use `bind:selection` to keep them in your
+   * state, or update it in `onselectionChange`.
+   */
+  readonly selection?: SelectionStateInput
+  /** What is selected at first when the graph keeps track itself. */
+  readonly defaultSelection?: SelectionStateInput
+  /**
+   * Moves the camera whenever it changes. People can still move it. Update the
+   * value in `onviewportChange` to keep both in line.
+   */
+  readonly viewport?: ViewportPartial
+  /** The first camera. A layout then does not move it to fit the graph. */
+  readonly defaultViewport?: ViewportPartial
+  /**
+   * Draws the graph with another renderer, for example WebGL. Keep the function
+   * outside the template, because a new one creates the graph again.
+   */
+  readonly rendererFactory?: () => GraphRenderer<any, any>
   /** Styles nodes, edges and labels from their data. Changes apply in place. */
-  readonly styleRules?: GraphStyleRules
+  readonly styleRules?: GraphStyleRules<any, any>
   /** Attaches edges at your own points, for example ports. */
-  readonly edgeAnchors?: GraphEdgeAnchorResolver | null
+  readonly edgeAnchors?: GraphEdgeAnchorResolver<any, any> | null
   /**
    * Hides nodes and edges without changing `graph`. The layout runs again when
    * a filter reveals nodes without a position.
    */
-  readonly viewFilters?: readonly GraphViewFilter[]
+  readonly viewFilters?: readonly GraphViewFilter<any, any>[]
   /**
    * Named sets of nodes, drawn as boxes. Set `parentId` to put a group inside
    * another one. A node can belong directly to one group only.
@@ -76,8 +140,11 @@ export interface GraphProps {
   readonly collapseControls?: boolean
   /** `GraphControls`, `GraphMinimap`, `GraphPanel` or your own components. */
   readonly children?: Snippet
-  /** What input does, for example `{ wheelAction: 'page' }`. */
-  readonly interactive?: GraphInputPolicy
+  /**
+   * What input does, for example `{ wheelAction: 'page' }`. `false` turns all
+   * input off.
+   */
+  readonly interactive?: boolean | GraphInputPolicy
   /** Show a pointer over nodes and edges. Defaults to true. */
   readonly cursorFeedback?: boolean
   /** Highlight the neighbors of the hovered node and dim everything else. */
@@ -86,17 +153,31 @@ export interface GraphProps {
    * Show a tooltip over the hovered node or edge. `true` shows its label. A
    * function returns your own text or element, or null for no tooltip.
    */
-  readonly tooltip?: GraphHoverEffectOptions['tooltip']
+  readonly tooltip?: GraphHoverEffectOptions<any, any>['tooltip']
   readonly ariaLabel?: string
   /**
    * Visually hidden list of the nodes and edges for keyboard and screen reader
    * users. On by default. Pass texts to translate it, or `false` when the app
    * provides its own keyboard access.
    */
-  readonly itemList?: boolean | GraphItemListOptions
-  readonly onready?: (engine: GraphEngine) => void
-  readonly ongraphEvent?: (event: GraphEvent) => void
-  readonly onnodeDoubleClick?: (event: GraphNodeDoubleClickEvent) => void
+  readonly itemList?: boolean | GraphItemListOptions<any, any>
+  readonly onready?: (engine: GraphEngine<any, any>) => void
+  readonly ongraphEvent?: (event: GraphEvent<any, any>) => void
+  readonly onnodeClick?: (event: GraphNodeClickEvent<any>) => void
+  /** Follows two `onnodeClick` calls. */
+  readonly onnodeDoubleClick?: (event: GraphNodeDoubleClickEvent<any>) => void
+  readonly onedgeClick?: (event: GraphEdgeClickEvent<any>) => void
+  /** A click on the empty background. */
+  readonly oncanvasClick?: (event: GraphCanvasClickEvent) => void
+  readonly onhoverChange?: (target: HoverTarget) => void
+  readonly onnodeDragStart?: (event: GraphNodeDragEvent<any>) => void
+  readonly onnodeDrag?: (event: GraphNodeDragEvent<any>) => void
+  readonly onnodeDragEnd?: (event: GraphNodeDragEvent<any>) => void
+  /**
+   * A right click, a long press or the menu key, with the node or edge under
+   * it. Call `nativeEvent.preventDefault()` to suppress the browser menu.
+   */
+  readonly oncontextMenu?: (event: GraphContextMenuRequest<any, any>) => void
   readonly onselectionChange?: (selection: SelectionState) => void
   readonly oncollapsedGroupsChange?: (groupIds: readonly string[]) => void
   readonly oncollapsedNodesChange?: (nodeIds: readonly GraphId[]) => void
@@ -104,9 +185,11 @@ export interface GraphProps {
   readonly onerror?: (error: unknown) => void
 }
 
+/** @experimental */
 export type GraphPanelPosition =
   'top-left' | 'top-right' | 'bottom-left' | 'bottom-right'
 
+/** @experimental */
 export interface GraphPanelProps {
   /** Corner of the graph. Defaults to `top-left`. */
   readonly position?: GraphPanelPosition
@@ -115,19 +198,21 @@ export interface GraphPanelProps {
   readonly children?: Snippet
 }
 
+/** @experimental */
 export interface GraphControlsProps
   extends GraphPanelProps, Omit<GraphControlsOptions, 'onViewportChange'> {
   /** Defaults to `bottom-left`. */
   readonly position?: GraphPanelPosition
   /** Only needed outside `Graph`: the engine passed to `onready`. */
-  readonly engine?: GraphEngine | null
+  readonly engine?: GraphEngine<any, any> | null
 }
 
+/** @experimental */
 export interface GraphMinimapProps extends Omit<GraphPanelProps, 'children'> {
   /** Defaults to `bottom-right`. */
   readonly position?: GraphPanelPosition
   /** Only needed outside `Graph`: the engine passed to `onready`. */
-  readonly engine?: GraphEngine | null
+  readonly engine?: GraphEngine<any, any> | null
   /** Defaults to 180. */
   readonly width?: number
   /** Defaults to 120. */
@@ -138,5 +223,38 @@ export interface GraphMinimapProps extends Omit<GraphPanelProps, 'children'> {
    * Colors and node drawing. By default, nodes keep their color and shape, and
    * everything else follows the theme of the graph.
    */
-  readonly appearance?: MinimapAppearance
+  readonly appearance?: MinimapAppearance<any, any>
 }
+
+/** @experimental */
+export interface GraphTimelineProps extends Omit<
+  GraphTimelineOptions<any, any>,
+  'onTimeChange' | 'onPlayingChange' | 'onError'
+> {
+  /**
+   * Only needed outside `Graph`: the engine passed to `onready`. The timeline
+   * then stays where you put it.
+   */
+  readonly engine?: GraphEngine | null
+  readonly class?: string
+  readonly style?: string
+  /** Dates arrive in milliseconds, so use `new Date(time)`. */
+  readonly ontimeChange?: (time: number) => void
+  readonly onplayingChange?: (playing: boolean) => void
+}
+
+/**
+ * What `bind:this` on a `GraphTimeline` gives.
+ *
+ * @experimental
+ */
+export interface GraphTimelineExports {
+  /** Starts again from the beginning when the end is reached. */
+  play(): void
+  pause(): void
+  isPlaying(): boolean
+  /** Null while no item has a time. */
+  getTime(): number | null
+  setTime(time: GraphTime): void
+}
+/* eslint-enable @typescript-eslint/no-explicit-any */

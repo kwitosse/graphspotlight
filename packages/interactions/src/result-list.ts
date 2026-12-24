@@ -47,6 +47,9 @@ export function attachGraphResultList(
   root.append(status, list)
   container.append(root)
   let disposed = false
+  // Inside a shadow root, the document reports only the root's host.
+  const activeElement = () =>
+    ((root.getRootNode?.() as Document | undefined) ?? document).activeElement
   const rows = new Map<
     string,
     {
@@ -66,7 +69,7 @@ export function attachGraphResultList(
           throw new Error('Graph result list keys must be unique.')
         keys.add(row.key)
       }
-      const focused = document.activeElement
+      const focused = activeElement()
       const ownedFocus = root.contains(focused)
       root.setAttribute('aria-busy', String(state.status === 'pending'))
       root.dataset.status = state.status
@@ -113,7 +116,7 @@ export function attachGraphResultList(
         const button = focused as HTMLButtonElement | null
         if (!root.contains(focused) || button?.disabled)
           root.focus({ preventScroll: true })
-        else if (document.activeElement !== focused)
+        else if (activeElement() !== focused)
           (focused as HTMLElement).focus({ preventScroll: true })
       }
     },

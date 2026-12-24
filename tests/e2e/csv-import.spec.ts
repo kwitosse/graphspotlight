@@ -1,9 +1,9 @@
 import { expect, test, type Page } from '@playwright/test'
 
-async function pixels(page: Page): Promise<string> {
-  return page
-    .locator('#graph canvas')
-    .evaluate((canvas: HTMLCanvasElement) => canvas.toDataURL())
+import { settledPixels } from './support/canvas.js'
+
+function pixels(page: Page): Promise<string> {
+  return settledPixels(page.locator('#graph canvas'))
 }
 async function ready(page: Page): Promise<void> {
   await page.goto('/vanilla/csv-import/')

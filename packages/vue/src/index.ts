@@ -1,3 +1,9 @@
+/**
+ * Vue 3 graph component and composables.
+ *
+ * @packageDocumentation
+ * @experimental
+ */
 import { corePackageName, type PackageInfo } from '@graphspotlight/core'
 import { enginePackageName } from '@graphspotlight/engine'
 import { interactionsPackageName } from '@graphspotlight/interactions'
@@ -9,6 +15,7 @@ export {
   resolveInteractionOptions,
   type GraphCanvasClickEvent,
   type GraphCenterOptions,
+  type GraphContextMenuEvent,
   type GraphEdgeClickEvent,
   type GraphExpose,
   type GraphHoverTarget,
@@ -30,17 +37,30 @@ export {
   type GraphExtensionOptions,
   type GraphSelectorOptions
 } from './composables.js'
-export { GraphControls, GraphMinimap, GraphPanel } from './controls.js'
-export type { GraphPanelPosition } from './controls.js'
+export {
+  GraphControls,
+  GraphMinimap,
+  GraphPanel,
+  GraphTimeline
+} from './controls.js'
+export type { GraphPanelPosition, GraphTimelineExpose } from './controls.js'
+export type {
+  GraphItemTime,
+  GraphTime,
+  GraphTimeSpan
+} from '@graphspotlight/engine'
 export { useGraphView } from './view.js'
 
+/** @internal */
 export const vuePackageName = '@graphspotlight/vue'
 
+/** @internal */
 export const vuePackageInfo: PackageInfo = {
   name: vuePackageName,
   area: 'vue'
 }
 
+/** @internal */
 export const vuePackageDependencies = [
   corePackageName,
   enginePackageName,

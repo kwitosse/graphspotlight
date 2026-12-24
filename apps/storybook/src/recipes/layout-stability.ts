@@ -281,6 +281,7 @@ export async function inspectLayoutStability(
       return {
         name: retained.name,
         diagnostics: readStable(received.report),
+        reason: error.reason,
         message: received.message
       }
     } finally {

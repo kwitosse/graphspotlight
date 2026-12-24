@@ -1,4 +1,6 @@
+/** @internal */
 export const graphmlAdapterPackageName = '@graphspotlight/adapter-graphml'
+/** @internal */
 export const graphmlAdapterPackageDependencies = [
   '@graphspotlight/core',
   '@federicocarboni/saxe'

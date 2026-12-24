@@ -21,6 +21,29 @@ const legacy: GraphLayout = {
 }
 ```
 
+The engine and React also accept a shorter result. Annotate the layout with
+`CustomGraphLayout` to leave out the `key` of each position and the `bounds`:
+
+```ts
+import type { CustomGraphLayout } from '@graphspotlight/layouts'
+
+const diagonal: CustomGraphLayout = {
+  name: 'diagonal',
+  run(snapshot) {
+    return {
+      positions: snapshot.nodes.map(({ id }, index) => ({
+        id,
+        position: { x: index * 80, y: index * 60 }
+      }))
+    }
+  }
+}
+```
+
+The engine derives each key from the `id` and computes the bounds from all placed
+nodes. Return `key` and `bounds` if other code runs the layout without an engine,
+for example a pipeline stage or a layout Worker.
+
 The optional second argument adds renderer-neutral world-space measurements,
 effective output requests and, for an opted-in author, an abort signal. Existing
 one-argument layouts remain valid. `LayoutInput` accepts public Core snapshots

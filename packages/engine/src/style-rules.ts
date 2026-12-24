@@ -107,6 +107,7 @@ const fields = {
     'fill',
     'stroke',
     'strokeWidth',
+    'haloWidth',
     'radius',
     'opacity',
     'visible'
@@ -115,6 +116,7 @@ const fields = {
     'shape',
     'stroke',
     'strokeWidth',
+    'haloWidth',
     'opacity',
     'visible',
     'curved',
@@ -238,6 +240,7 @@ function tokens(
           : [
                 'radius',
                 'strokeWidth',
+                'haloWidth',
                 'backgroundStrokeWidth',
                 'fontSize',
                 'size',

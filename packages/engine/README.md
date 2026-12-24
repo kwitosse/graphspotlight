@@ -3,6 +3,9 @@
 Connects graph data, layout and renderer without a UI framework. Use it when
 you build a graph in plain TypeScript.
 
+**Stability:** stable candidate, one of the six core packages. The API can still
+change during the public alpha.
+
 [Website](https://graphspotlight.dev/) · [Docs](https://graphspotlight.dev/docs/) · [Examples](https://graphspotlight.dev/gallery/) · [GitHub](https://github.com/kwitosse/graphspotlight)
 
 Writing code with an AI assistant? Point it to `GUIDE.md` in this package. It
@@ -459,6 +462,12 @@ and `createGroupControlLayer`, which adds a button to each group. For trees,
 children for your own controls. `createGraphStructure` combines all of this and
 keeps track of what is closed, and `attachGraphControls` adds zoom buttons. See
 [nested groups](../../docs/concepts/nested-groups.md#buttons-that-open-and-close).
+
+## Timeline
+
+`attachGraphTimeline(element, engine, { nodeTime, edgeTime })` turns an element
+into a slider with a play button. The graph shows what existed at the chosen
+moment, and nothing else moves. See [the timeline guide](../../docs/guides/timeline.md).
 
 ## Resource-owning extensions
 

@@ -260,6 +260,13 @@ function ids(value: unknown, field: string): readonly GraphId[] {
     return next
   })
 }
+/** The app may select an ID twice, or once as a number and once as text. */
+function uniqueIds(values: readonly GraphId[]): readonly GraphId[] {
+  const seen = new Map<string, GraphId>()
+  for (const value of values)
+    if (!seen.has(String(value))) seen.set(String(value), value)
+  return [...seen.values()]
+}
 function point(value: unknown, field: string) {
   const next = object(value, field)
   if (
@@ -593,8 +600,8 @@ export function captureSavedView<N, E>(
       ? {}
       : { presentation: capturedPresentation }),
     interaction: {
-      selectedNodeIds: interaction.selectedNodeIds,
-      selectedEdgeIds: interaction.selectedEdgeIds,
+      selectedNodeIds: uniqueIds(interaction.selectedNodeIds),
+      selectedEdgeIds: uniqueIds(interaction.selectedEdgeIds),
       focusedNodeId: interaction.focusedNodeId,
       focusedEdgeId: interaction.focusedEdgeId
     },

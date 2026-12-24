@@ -41,7 +41,11 @@ export function GraphPanel({
       className,
       style: {
         position: 'absolute',
-        [vertical]: 12,
+        // A timeline at the bottom of the graph moves the panels up.
+        [vertical]:
+          vertical === 'top'
+            ? 12
+            : 'calc(12px + var(--graphspotlight-bottom, 0px))',
         [horizontal]: 12,
         // Above the layers of the renderer.
         zIndex: 100,
@@ -60,11 +64,14 @@ export interface GraphControlLabels {
   readonly fitToView?: string
 }
 
-export interface GraphControlsProps extends Omit<GraphPanelProps, 'position'> {
+export interface GraphControlsProps<
+  NodeData = unknown,
+  EdgeData = unknown
+> extends Omit<GraphPanelProps, 'position'> {
   /** Defaults to `bottom-left`. */
   readonly position?: GraphPanelPosition
   /** Only needed outside `Graph`: the view passed to `onReady`. */
-  readonly view?: GraphRef | null
+  readonly view?: GraphRef<NodeData, EdgeData> | null
   /** Defaults to `vertical`. */
   readonly orientation?: 'vertical' | 'horizontal'
   readonly showZoom?: boolean
@@ -77,7 +84,7 @@ export interface GraphControlsProps extends Omit<GraphPanelProps, 'position'> {
 
 const ZOOM_STEP = 1.3
 /** The boxes of open groups reach past their nodes and need more room. */
-function defaultFit(engine: GraphEngine): GraphEngineFitOptions {
+function defaultFit<N, E>(engine: GraphEngine<N, E>): GraphEngineFitOptions {
   const { width, height } = engine.getViewport()
   const hasBoxes = engine
     .viewSnapshot()
@@ -98,7 +105,7 @@ const ICONS = {
  * Buttons that zoom in, zoom out and bring the whole graph into view. Put it
  * inside `Graph`. Its children appear below the buttons.
  */
-export function GraphControls({
+export function GraphControls<NodeData = unknown, EdgeData = unknown>({
   view: viewProp,
   position = 'bottom-left',
   orientation = 'vertical',
@@ -109,8 +116,8 @@ export function GraphControls({
   className,
   style,
   children
-}: GraphControlsProps): React.ReactElement | null {
-  const contextView = useGraphView()
+}: GraphControlsProps<NodeData, EdgeData>): React.ReactElement | null {
+  const contextView = useGraphView<NodeData, EdgeData>()
   const view = viewProp ?? contextView
   const engine = view?.getEngine() ?? null
   const subscribe = React.useCallback(
@@ -247,6 +254,18 @@ export interface GraphMinimapProps<
   readonly appearance?: MinimapAppearance<NodeData, EdgeData>
 }
 
+/** The minimaps on each engine. Every one needs its own extension ID. */
+const minimapSlots = new WeakMap<object, Set<number>>()
+
+function claimMinimapSlot(engine: object): [number, () => void] {
+  const slots = minimapSlots.get(engine) ?? new Set<number>()
+  minimapSlots.set(engine, slots)
+  let slot = 1
+  while (slots.has(slot)) slot++
+  slots.add(slot)
+  return [slot, () => slots.delete(slot)]
+}
+
 const DEFAULT_APPEARANCE: MinimapAppearance = { nodeMode: 'graph' }
 
 /**
@@ -278,7 +297,9 @@ export function GraphMinimap<NodeData = unknown, EdgeData = unknown>({
       internals.reportMissingLayers('GraphMinimap')
       return
     }
+    const [slot, releaseSlot] = claimMinimapSlot(engine)
     const plugin = createMinimapPlugin<NodeData, EdgeData>({
+      ...(slot > 1 && { id: `graphora-minimap-${slot}` }),
       renderer: internals.layers,
       container: host,
       width,
@@ -292,6 +313,7 @@ export function GraphMinimap<NodeData = unknown, EdgeData = unknown>({
     pluginRef.current = plugin
     return () => {
       pluginRef.current = null
+      releaseSlot()
       handle.dispose()
     }
   }, [view, host, width, height, label])

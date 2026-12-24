@@ -7,7 +7,9 @@ import {
   GRAPHORA_LIGHT_THEME,
   GRAPHORA_STYLE_ATTRIBUTE,
   mergeInteractionRenderState,
+  renderColorScheme,
   resolveEdgeStyle,
+  resolveInteractionStyles,
   resolveLabelStyle,
   resolveNodeStyle,
   resolveRenderTheme,
@@ -24,7 +26,8 @@ describe('renderer theme presets', () => {
         preset.node,
         preset.edge,
         preset.edge.arrow,
-        preset.label
+        preset.label,
+        preset.edgeLabel!
       ]) {
         expect(Object.isFrozen(tokens)).toBe(true)
       }
@@ -75,13 +78,25 @@ describe('renderer theme presets', () => {
         }).fill
       ).toBe('#123456')
 
+      const interactionStyles = resolveInteractionStyles(
+        {},
+        'merge',
+        renderColorScheme(theme)
+      )
+      const colors =
+        theme === GRAPHORA_LIGHT_THEME
+          ? { active: '#1d3fc4', focus: '#9a3412', selection: '#6d28d9' }
+          : { active: '#b9c7ff', focus: '#fbbf24', selection: '#d8b4fe' }
       const highlight = {
         highlightedNodeIds: ['a'],
         highlightedEdgeIds: ['ab']
       }
       const cases = [
-        [highlight, '#0f766e'],
-        [{ ...highlight, hoveredNodeId: 'a', hoveredEdgeId: 'ab' }, '#0284c7'],
+        [highlight, colors.active],
+        [
+          { ...highlight, hoveredNodeId: 'a', hoveredEdgeId: 'ab' },
+          colors.active
+        ],
         [
           {
             ...highlight,
@@ -89,7 +104,7 @@ describe('renderer theme presets', () => {
             focusedNodeId: 'a',
             focusedEdgeId: 'ab'
           },
-          '#ad680e'
+          colors.focus
         ],
         [
           {
@@ -97,7 +112,7 @@ describe('renderer theme presets', () => {
             selectedNodeIds: ['a'],
             selectedEdgeIds: ['ab']
           },
-          '#7c3aed'
+          colors.selection
         ],
         [
           {
@@ -107,16 +122,28 @@ describe('renderer theme presets', () => {
             selectedNodeIds: ['a'],
             selectedEdgeIds: ['ab']
           },
-          '#ad680e'
+          colors.focus
         ]
       ] as const
       for (const [state, stroke] of cases) {
         const interaction = mergeInteractionRenderState(state)
         expect(
-          resolveNodeStyle({ id: 'a', theme, attributes, interaction })
+          resolveNodeStyle({
+            id: 'a',
+            theme,
+            attributes,
+            interaction,
+            interactionStyles
+          })
         ).toMatchObject({ fill: '#abcdef', stroke })
         expect(
-          resolveEdgeStyle({ id: 'ab', theme, attributes, interaction }).stroke
+          resolveEdgeStyle({
+            id: 'ab',
+            theme,
+            attributes,
+            interaction,
+            interactionStyles
+          }).stroke
         ).toBe(stroke)
       }
       const interaction = mergeInteractionRenderState({
@@ -125,20 +152,32 @@ describe('renderer theme presets', () => {
         draggingNodeId: 'a'
       })
       expect(
-        resolveNodeStyle({ id: 'a', theme, attributes, interaction }).stroke
-      ).toBe('#ea580c')
+        resolveNodeStyle({
+          id: 'a',
+          theme,
+          attributes,
+          interaction,
+          interactionStyles
+        }).stroke
+      ).toBe(colors.active)
       expect(
         resolveLabelStyle({
           ownerType: 'node',
           ownerId: 'a',
           theme,
           attributes,
-          interaction
+          interaction,
+          interactionStyles
         }).fill
-      ).toBe('#134e4a')
+      ).toBe(theme === GRAPHORA_LIGHT_THEME ? '#0f172a' : '#ffffff')
       expect(
-        resolveNodeStyle({ id: 'context', theme, interaction }).opacity
-      ).toBe(0.2)
+        resolveNodeStyle({
+          id: 'context',
+          theme,
+          interaction,
+          interactionStyles
+        }).opacity
+      ).toBe(0.3)
     }
   )
 

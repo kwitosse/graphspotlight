@@ -2,6 +2,8 @@
  * A point or direction in spatial world coordinates. World space is
  * right-handed with Z pointing up. This type is deliberately separate from the
  * 2D `Point` of `@graphspotlight/core`; ordinary 2D positions never gain a `z`.
+ *
+ * @experimental
  */
 export interface Vec3 {
   readonly x: number

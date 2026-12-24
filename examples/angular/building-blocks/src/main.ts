@@ -10,12 +10,16 @@ import {
   GraphControlsComponent,
   GraphMinimapComponent,
   GraphPanelComponent,
+  GraphTimelineComponent,
   injectGraphEngine,
+  type GraphContextMenuEvent,
   type GraphPanelPosition
 } from '@graphspotlight/angular'
-import type { GraphId, RawGraph } from '@graphspotlight/core'
+import type { GraphId, GraphNode, RawGraph } from '@graphspotlight/core'
 import type { GraphEngine } from '@graphspotlight/engine'
-import { createTreeLayout } from '@graphspotlight/layouts'
+import type { HoverTarget } from '@graphspotlight/interactions'
+import { createCircularLayout, createTreeLayout } from '@graphspotlight/layouts'
+import { CanvasGraphRenderer } from '@graphspotlight/renderer'
 
 const services: RawGraph = {
   nodes: [
@@ -64,6 +68,37 @@ const teams: NonNullable<ReturnType<GraphComponent['groups']>> = [
   { id: 'cleo', label: "Cleo's team", nodeIds: ['Gus', 'Hana'] }
 ]
 
+const history: RawGraph = {
+  nodes: [
+    { id: 'site', label: 'Website', data: { year: 2019 } },
+    { id: 'search', label: 'Search', data: { year: 2021 } },
+    { id: 'chat', label: 'Chat', data: { year: 2024 } }
+  ],
+  edges: [
+    { id: 'site-search', source: 'site', target: 'search' },
+    { id: 'site-chat', source: 'site', target: 'chat' }
+  ]
+}
+
+const orders: RawGraph = {
+  nodes: [
+    { id: 'shop', label: 'Shop' },
+    { id: 'orders', label: 'Orders' },
+    { id: 'stock', label: 'Stock' }
+  ],
+  edges: [
+    { id: 'buy', source: 'shop', target: 'orders' },
+    { id: 'reserve', source: 'orders', target: 'stock' }
+  ]
+}
+const withMail: RawGraph = {
+  nodes: [...orders.nodes, { id: 'mail', label: 'Mail' }],
+  edges: [
+    ...(orders.edges ?? []),
+    { id: 'confirm', source: 'stock', target: 'mail' }
+  ]
+}
+
 // Your own component inside the graph reaches the engine around it.
 @Component({
   selector: 'center-button',
@@ -89,7 +124,8 @@ class CenterButton {
     GraphComponent,
     GraphControlsComponent,
     GraphMinimapComponent,
-    GraphPanelComponent
+    GraphPanelComponent,
+    GraphTimelineComponent
   ],
   template: `
     <h1>Groups, controls and trees in Angular</h1>
@@ -164,6 +200,50 @@ class CenterButton {
         [appearance]="minimapLook"
       />
     </div>
+
+    <h2>Show how a graph grew</h2>
+    <div class="graph">
+      <graphspotlight-graph [graph]="history" ariaLabel="Services over time">
+        <graphspotlight-timeline
+          [nodeTime]="yearOf"
+          (timeChange)="year.set($event)"
+        />
+      </graphspotlight-graph>
+    </div>
+    <output aria-label="Shown year">{{ year() }}</output>
+
+    <h2>Live data, clicks and menus</h2>
+    <div class="graph">
+      <!-- New data keeps every position. The app hears about each action. -->
+      <graphspotlight-graph
+        [graph]="live()"
+        [graphUpdatePolicy]="updatePolicy"
+        [layout]="ring"
+        [rendererFactory]="createRenderer"
+        [defaultSelection]="startSelection"
+        [selection]="selection()"
+        (selectionChange)="selection.set($event)"
+        [defaultViewport]="startCamera"
+        [viewport]="camera()"
+        [highlight]="highlight"
+        [theme]="theme"
+        [interactionStyles]="selectionLook"
+        [interactionStyleMode]="styleMode"
+        ariaLabel="Live orders"
+        (nodeClick)="action.set('Clicked ' + $event.nodeId)"
+        (edgeClick)="action.set('Clicked connection ' + $event.edgeId)"
+        (canvasClick)="action.set('Clicked the background')"
+        (hoverChange)="hover($event)"
+        (nodeDragStart)="action.set('Picked up ' + $event.nodeId)"
+        (nodeDrag)="action.set('Dragging ' + $event.nodeId)"
+        (nodeDragEnd)="action.set('Dropped ' + $event.nodeId)"
+        (contextMenu)="openMenu($event)"
+      />
+    </div>
+    <button type="button" (click)="addMail()">Add mail</button>
+    <button type="button" (click)="selectOrders()">Select orders</button>
+    <button type="button" (click)="lookCloser()">Look closer</button>
+    <output aria-label="Last action">{{ action() }}</output>
   `,
   styles: [
     '.graph { height: 26rem; border: 1px solid; }',
@@ -173,6 +253,9 @@ class CenterButton {
 })
 class Example {
   readonly services = services
+  readonly history = history
+  readonly year = signal(2024)
+  readonly yearOf = (node: GraphNode<{ year: number }>) => node.data?.year
   readonly groups = groups
   readonly team = team
   readonly teams = teams
@@ -188,6 +271,59 @@ class Example {
   readonly createLayout = () => createTreeLayout({ nodeGap: 60, levelGap: 80 })
   readonly createWideLayout = () =>
     createTreeLayout({ nodeGap: 100, levelGap: 80 })
+
+  readonly live = signal(orders)
+  readonly action = signal('None')
+  readonly selection =
+    signal<ReturnType<GraphComponent['selection']>>(undefined)
+  readonly startSelection: ReturnType<GraphComponent['defaultSelection']> = {
+    selectedNodeIds: ['shop']
+  }
+  readonly camera = signal<ReturnType<GraphComponent['viewport']>>(undefined)
+  readonly startCamera: ReturnType<GraphComponent['defaultViewport']> = {
+    zoom: 1
+  }
+  readonly updatePolicy: ReturnType<GraphComponent['graphUpdatePolicy']> =
+    'preserve'
+  // Your own layout and renderer factory stay the same object between updates.
+  readonly ring: ReturnType<GraphComponent['layout']> = createCircularLayout({
+    radius: 90
+  })
+  readonly createRenderer: ReturnType<GraphComponent['rendererFactory']> = () =>
+    new CanvasGraphRenderer({ labels: { mode: 'placement' } })
+  readonly highlight: ReturnType<GraphComponent['highlight']> = {
+    highlightedNodeIds: ['shop', 'orders'],
+    highlightedEdgeIds: ['buy']
+  }
+  readonly theme: ReturnType<GraphComponent['theme']> = {
+    node: { fill: '#0f766e', stroke: '#134e4a' }
+  }
+  readonly selectionLook: ReturnType<GraphComponent['interactionStyles']> = {
+    selection: { node: { stroke: '#f59e0b' } }
+  }
+  readonly styleMode: ReturnType<GraphComponent['interactionStyleMode']> =
+    'merge'
+
+  addMail(): void {
+    this.live.set(withMail)
+  }
+  selectOrders(): void {
+    this.selection.set({ selectedNodeIds: ['orders'] })
+  }
+  lookCloser(): void {
+    this.camera.set({ zoom: 1.5, center: { x: 0, y: 0 } })
+  }
+  hover(target: HoverTarget): void {
+    if (target?.type === 'node') this.action.set(`Over ${target.nodeId}`)
+  }
+  openMenu(event: GraphContextMenuEvent): void {
+    event.nativeEvent.preventDefault()
+    this.action.set(
+      event.type === 'node:context-menu'
+        ? `Menu for ${event.nodeId}`
+        : 'Menu opened'
+    )
+  }
 }
 
 void bootstrapApplication(Example, {

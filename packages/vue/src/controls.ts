@@ -9,12 +9,17 @@ import {
 } from 'vue'
 import {
   attachGraphControls,
+  attachGraphTimeline,
   installGraphExtension,
   missingLayersError,
   type GraphControlsHandle,
   type GraphControlsOptions,
   type GraphControlTexts,
-  type GraphEngineFitOptions
+  type GraphEngineFitOptions,
+  type GraphTime,
+  type GraphTimelineHandle,
+  type GraphTimelineOptions,
+  type GraphTimelineTexts
 } from '@graphspotlight/engine'
 import {
   createMinimapPlugin,
@@ -25,6 +30,7 @@ import {
 import type { GraphExpose } from './graph.js'
 import { graphHosts, useGraphView } from './view.js'
 
+/** @experimental */
 export type GraphPanelPosition =
   'top-left' | 'top-right' | 'bottom-left' | 'bottom-right'
 
@@ -35,7 +41,11 @@ function panelStyle(position: GraphPanelPosition): StyleValue {
   ]
   return {
     position: 'absolute',
-    [vertical]: '12px',
+    // A timeline at the bottom of the graph moves the panels up.
+    [vertical]:
+      vertical === 'top'
+        ? '12px'
+        : 'calc(12px + var(--graphspotlight-bottom, 0px))',
     [horizontal]: '12px',
     // Above the layers of the renderer.
     zIndex: 100
@@ -54,7 +64,11 @@ function useEngine(props: { readonly view?: GraphExpose | null }) {
   return computed(() => (props.view ?? surrounding)?.engine ?? null)
 }
 
-/** Places your own content in a corner, inside `Graph` and above the drawing. */
+/**
+ * Places your own content in a corner, inside `Graph` and above the drawing.
+ *
+ * @experimental
+ */
 export const GraphPanel = /* @__PURE__ */ defineComponent({
   name: 'GraphPanel',
   props: {
@@ -73,6 +87,8 @@ export const GraphPanel = /* @__PURE__ */ defineComponent({
 /**
  * Buttons that zoom in, zoom out and bring the whole graph into view. Put it
  * in the slot of `Graph`. Its own slot appears below the buttons.
+ *
+ * @experimental
  */
 export const GraphControls = /* @__PURE__ */ defineComponent({
   name: 'GraphControls',
@@ -136,6 +152,8 @@ const DEFAULT_APPEARANCE: MinimapAppearance = { nodeMode: 'graph' }
  * A small overview with the visible area. People drag in it to move the
  * camera. Put it in the slot of `Graph`. It needs the Canvas renderer and
  * emits `error` on the graph with the WebGL renderer.
+ *
+ * @experimental
  */
 export const GraphMinimap = /* @__PURE__ */ defineComponent({
   name: 'GraphMinimap',
@@ -202,5 +220,142 @@ export const GraphMinimap = /* @__PURE__ */ defineComponent({
       h('div', { style: panelStyle(props.position) }, [
         h('div', { ref: container })
       ])
+  }
+})
+
+/* eslint-disable @typescript-eslint/no-explicit-any -- See above. */
+type TimelineOptions = GraphTimelineOptions<any, any>
+/* eslint-enable @typescript-eslint/no-explicit-any */
+
+/**
+ * Imperative handle exposed through a template ref (`ref="timeline"`).
+ *
+ * @experimental
+ */
+export interface GraphTimelineExpose {
+  /** Starts again from the beginning when the end is reached. */
+  play(): void
+  pause(): void
+  isPlaying(): boolean
+  /** Null while no item has a time. */
+  getTime(): number | null
+  setTime(time: GraphTime): void
+}
+
+const TIMELINE_STYLE: StyleValue = {
+  position: 'absolute',
+  right: '12px',
+  bottom: '12px',
+  left: '12px',
+  // Above the layers of the renderer.
+  zIndex: 100
+}
+
+/**
+ * A slider with a play button that shows the graph as it was at one moment. Put
+ * it in the slot of `Graph` and say when nodes or edges exist. Nodes keep their
+ * places while others come and go. Works with every renderer.
+ *
+ * @experimental
+ */
+export const GraphTimeline = /* @__PURE__ */ defineComponent({
+  name: 'GraphTimeline',
+  props: {
+    /**
+     * Only needed outside `Graph`: the view from its `ready` event. The
+     * timeline then stays where you put it.
+     */
+    view: viewProp.view,
+    /**
+     * When a node exists. Without it, or without a value, a node exists as long
+     * as one of its edges that has a time.
+     */
+    nodeTime: { type: Function as PropType<TimelineOptions['nodeTime']> },
+    /**
+     * When an edge exists. It never shows without both of its nodes. Without a
+     * value, it exists as long as both nodes do.
+     */
+    edgeTime: { type: Function as PropType<TimelineOptions['edgeTime']> },
+    /** Defaults to the first and the last moment in the data. */
+    range: { type: Array as unknown as PropType<TimelineOptions['range']> },
+    /**
+     * Moves in steps of this size, in milliseconds for dates. Years and other
+     * whole numbers move in steps of one.
+     */
+    step: { type: Number },
+    /** Where it starts. Defaults to the end, or to the start with `autoPlay`. */
+    defaultTime: { type: [Number, Date] as PropType<GraphTime> },
+    /**
+     * Plays once the graph is arranged. Stays off for people who asked their
+     * system for less motion.
+     */
+    autoPlay: { type: Boolean, default: false },
+    /** Time to play the whole range. Defaults to 15 seconds. */
+    playDurationMs: { type: Number },
+    /** Text for a moment. Defaults to a date in the language of the browser. */
+    formatTime: { type: Function as PropType<TimelineOptions['formatTime']> },
+    /** Translate the names that screen readers announce. */
+    labels: { type: Object as PropType<GraphTimelineTexts> }
+  },
+  /* eslint-disable @typescript-eslint/no-unused-vars */
+  emits: {
+    /** Dates arrive in milliseconds, so use `new Date(time)`. */
+    timeChange: (_time: number) => true,
+    playingChange: (_playing: boolean) => true
+  },
+  /* eslint-enable @typescript-eslint/no-unused-vars */
+  setup(props, { emit, expose }) {
+    const engine = useEngine(props)
+    const host = shallowRef<HTMLElement | null>(null)
+    let handle: GraphTimelineHandle | null = null
+    const report = (error: unknown) => {
+      if (engine.value !== null) graphHosts.get(engine.value)?.onError(error)
+    }
+    const options = (): TimelineOptions => ({
+      nodeTime: props.nodeTime,
+      edgeTime: props.edgeTime,
+      range: props.range,
+      step: props.step,
+      defaultTime: props.defaultTime,
+      autoPlay: props.autoPlay,
+      playDurationMs: props.playDurationMs,
+      formatTime: props.formatTime,
+      labels: props.labels,
+      onTimeChange: (time) => emit('timeChange', time),
+      onPlayingChange: (playing) => emit('playingChange', playing),
+      onError: report
+    })
+    watch(
+      [host, engine],
+      ([element, source], _previous, onCleanup) => {
+        if (element === null || source === null) return
+        try {
+          const attached = attachGraphTimeline(element, source, options())
+          handle = attached
+          onCleanup(() => {
+            handle = null
+            attached()
+          })
+        } catch (error) {
+          report(error)
+        }
+      },
+      { flush: 'post' }
+    )
+    watch(options, (next) => handle?.update(next))
+    expose({
+      play: () => handle?.play(),
+      pause: () => handle?.pause(),
+      isPlaying: () => handle?.isPlaying() ?? false,
+      getTime: () => handle?.getTime() ?? null,
+      setTime: (time) => handle?.setTime(time)
+    } satisfies GraphTimelineExpose)
+    return () =>
+      h(
+        'div',
+        { style: props.view === undefined ? TIMELINE_STYLE : undefined },
+        // Hidden until the graph is there.
+        h('div', { ref: host, style: 'display:none' })
+      )
   }
 })

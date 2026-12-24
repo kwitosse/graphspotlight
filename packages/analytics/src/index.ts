@@ -5,6 +5,7 @@ import type {
   GraphSnapshot
 } from '@graphspotlight/core'
 
+/** @internal */
 export const analyticsPackageName = '@graphspotlight/analytics'
 
 export { minimumSpanningForest } from './spanning-forest.js'
@@ -31,8 +32,10 @@ export type {
   DependencyCycleRoute
 } from './cycle-evidence.js'
 
+/** @internal */
 export const analyticsPackageArea = 'analytics'
 
+/** @internal */
 export const analyticsPackageDependencies = ['@graphspotlight/core'] as const
 
 export type TraversalDirection = 'out' | 'in' | 'both'

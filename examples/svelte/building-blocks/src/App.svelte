@@ -1,14 +1,23 @@
 <script lang="ts">
   import type { GraphId } from '@graphspotlight/core'
   import type { GraphEngine } from '@graphspotlight/engine'
+  import type { GraphProps } from '@graphspotlight/svelte'
   import CenterButton from './CenterButton.svelte'
-  import { caption, fixedChart, orgChart, outsideControls, outsideOverview, overview, panel, parts, serviceMap } from './graphs'
+  import { caption, fixedChart, goBack, historyGraph, liveOrders, orders, orgChart, outsideControls, outsideOverview, overview, panel, parts, serviceMap, timeline, togglePlaying, withMail } from './graphs'
 
-  const { Graph, GraphControls, GraphMinimap, GraphPanel } = parts
+  const { Graph, GraphControls, GraphMinimap, GraphPanel, GraphTimeline } = parts
   let closedGroups = $state.raw<readonly string[]>(['data'])
   let closedTeams = $state.raw<readonly GraphId[]>(['Emil'])
   let engine = $state.raw<GraphEngine | null>(null)
+  let year = $state(2024)
+  let playing = $state(false)
+  let dated = $state.raw<GraphEngine | null>(null)
+  let slider = $state<ReturnType<typeof GraphTimeline>>()
   let fixed = $state.raw<GraphEngine | null>(null)
+  let live = $state.raw(orders)
+  let selection = $state.raw<GraphProps['selection']>()
+  let viewport = $state.raw<GraphProps['viewport']>()
+  let action = $state('None')
 </script>
 
 <h1>Groups, controls and trees in Svelte</h1>
@@ -43,6 +52,29 @@
 {#snippet captionPanel()}<GraphPanel {...caption(captionText)} />{/snippet}
 <div class="graph"><Graph {...fixedChart(captionPanel, (ready) => (fixed = ready))} /></div>
 <div class="outside overview"><GraphMinimap {...outsideOverview(fixed)} /></div>
+
+<h2>Show how a graph grew</h2>
+<div class="graph">
+  <Graph {...historyGraph((ready) => (dated = ready))} />
+</div>
+<GraphTimeline bind:this={slider} {...timeline(dated, (time) => (year = time), (now) => (playing = now))} />
+<button type="button" onclick={() => slider && goBack(slider)}>One year back</button>
+<button type="button" onclick={() => slider && togglePlaying(slider)}>{playing ? 'Pause' : 'Play'} the history</button>
+<output aria-label="Shown year">{year}</output>
+
+<h2>Live data, clicks and menus</h2>
+<div class="graph">
+  <Graph
+    {...liveOrders(
+      { graph: live, selection, viewport, onselectionChange: (next) => (selection = next) },
+      (text) => (action = text)
+    )}
+  />
+</div>
+<button type="button" onclick={() => (live = withMail)}>Add mail</button>
+<button type="button" onclick={() => (selection = { selectedNodeIds: ['orders'] })}>Select orders</button>
+<button type="button" onclick={() => (viewport = { zoom: 1.5, center: { x: 0, y: 0 } })}>Look closer</button>
+<output aria-label="Last action">{action}</output>
 
 <style>
   .graph { height: 26rem; border: 1px solid; }

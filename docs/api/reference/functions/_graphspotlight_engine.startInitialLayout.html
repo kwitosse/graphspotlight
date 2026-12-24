@@ -22,7 +22,8 @@ Without positions, every node is drawn at the origin and the graph looks
 like a single node.</p>
 <p>Returns <code>undefined</code> when any node has a position, when the graph has fewer
 than two nodes, or when a layout or simulation is already running. The
-result is framed unless <code>fitToView</code> is set or the host is too small. The
+result is framed unless <code>fitToView</code> is set or the host is too small. A host
+without a size, for example in a hidden tab, is framed once it has one. The
 framework bindings use this when the application supplies no layout.</p>
 <p>With <code>rearrange</code>, it also starts when some nodes are already placed, for
 example after a filter revealed more of them. Placed nodes are its starting

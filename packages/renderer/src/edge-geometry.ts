@@ -162,7 +162,11 @@ function orderFans(
   return { order, index, count, centerable }
 }
 
-/** Resolves edge shapes one by one, by place in the base of the edge array. */
+/**
+ * Resolves edge shapes one by one, by place in the base of the edge array.
+ *
+ * @internal
+ */
 export function createEdgeShaper<NodeData, EdgeData>(
   snapshot: RenderSnapshot<NodeData, EdgeData>
 ): {
@@ -199,6 +203,10 @@ export function createEdgeShaper<NodeData, EdgeData>(
   }
 }
 
+/**
+ * Computes the path of every edge in screen coordinates, by edge key. Parallel
+ * edges and loops are spread apart.
+ */
 export function resolveEdgeGeometries<NodeData, EdgeData>(
   snapshot: RenderSnapshot<NodeData, EdgeData>
 ): ReadonlyMap<string, EdgePathGeometry> {
@@ -212,7 +220,11 @@ export function resolveEdgeGeometries<NodeData, EdgeData>(
   return result
 }
 
-/** Whether zooming changes the shape itself, see zoomDependentEdges. */
+/**
+ * Whether zooming changes the shape itself, see zoomDependentEdges.
+ *
+ * @internal
+ */
 export function isZoomDependentEdge(
   edge: RenderEdge,
   kind: EdgePathGeometry['kind'] | undefined
@@ -232,6 +244,8 @@ export function isZoomDependentEdge(
  * theirs, because node bodies scale too. Curves, loops, anchor stubs and bar
  * markers have sizes in CSS pixels. Edges between the same nodes share one fan,
  * so they stay together.
+ *
+ * @internal
  */
 export function zoomDependentEdges<NodeData, EdgeData>(
   snapshot: RenderSnapshot<NodeData, EdgeData>,

@@ -111,6 +111,10 @@ if (result.ok) {
 Call `parseCsvTable(text)` for column names and rows with one-based physical
 starting lines. Pass `{ delimiter: '\t' }` for TSV or `{ delimiter: ';' }` for
 semicolon exports. Quoted separators, newlines and doubled quotes are supported.
+An Excel file may start with a line such as `sep=;`. It is skipped when it names
+the delimiter in use, otherwise the error tells you which one to pass. Rows at
+the end that hold separators only are ignored. Between other rows they fail with
+their line number.
 Headers must be unique and nonblank. Table input cells remain as strings in each
 item's `data`. Blank optional edge IDs receive normal core-generated IDs.
 

@@ -1,5 +1,6 @@
 import type { GraphId, RawGraph } from '@graphspotlight/core'
 import {
+  graphScreenPoint,
   resolveGraphItemAnchor,
   screenToWorld,
   type GraphRenderer,
@@ -29,6 +30,7 @@ import {
 import {
   createGraphSourceUpdates,
   type GraphSourceUpdateHost,
+  type GraphSourceUpdateOptions,
   type GraphSourceUpdatePolicy,
   type GraphSourceUpdateResult
 } from './graph-source-updates.js'
@@ -78,10 +80,9 @@ export function handleGraphWheel(
     return
   // Firefox can normalize legacy delta getters until deltaMode is read.
   const mode = event.deltaMode
-  const bounds = surface.getBoundingClientRect()
   if (
     controller.wheel(
-      { x: event.clientX - bounds.left, y: event.clientY - bounds.top },
+      graphScreenPoint(surface, event),
       event.deltaY,
       event.ctrlKey,
       {
@@ -118,6 +119,11 @@ export interface GraphDomInputOptions<N = unknown, E = unknown>
   readonly focusOnPointerDown?: boolean
   /** Original host data, before an optional layout or local source edits. */
   readonly initialGraph?: RawGraph<N, E>
+  /** Completes a preserved graph before it is loaded, for example new nodes. */
+  readonly preparePreservedGraph?: GraphSourceUpdateOptions<
+    N,
+    E
+  >['preparePreservedGraph']
   readonly onDeferredGraphUpdateError?: (error: unknown) => void
   /** Return true or prevent the native event when the host opens a menu. */
   readonly onContextMenu?: (
@@ -144,7 +150,11 @@ export interface GraphDomInputOptions<N = unknown, E = unknown>
 // Both SDK packages see the original DOM event, including through React.
 const nodeBodyPressKey = Symbol.for('graphspotlight.editing.nodeBodyPress')
 
-/** Apply the shared DOM ownership and focus rules for an accepted pointer down. */
+/**
+ * Apply the shared DOM ownership and focus rules for an accepted pointer down.
+ *
+ * @internal
+ */
 export function handleGraphPointerDown(
   surface: HTMLElement,
   controller: Pick<GraphInputController, 'pointerDown'>,
@@ -200,6 +210,11 @@ function hasGraphSource<N, E>(
   )
 }
 
+/**
+ * Adds mouse, touch and wheel input to an element: pan, zoom, select and drag.
+ * `host` is usually the engine. Dispose the returned handle to remove the
+ * listeners.
+ */
 export function attachGraphInput<N, E>(
   surface: HTMLElement,
   host: GraphInputHost<N, E>,
@@ -358,14 +373,12 @@ export function attachGraphInput<N, E>(
   const updates = hasGraphSource(host)
     ? createGraphSourceUpdates(host, controller, {
         initialGraph: options.initialGraph,
+        preparePreservedGraph: options.preparePreservedGraph,
         onDeferredError: options.onDeferredGraphUpdateError
       })
     : undefined
   syncTouchAction()
-  const point = (event: MouseEvent) => {
-    const box = surface.getBoundingClientRect()
-    return { x: event.clientX - box.left, y: event.clientY - box.top }
-  }
+  const point = (event: MouseEvent) => graphScreenPoint(surface, event)
   const inside = (at: ScreenPoint) => {
     const { width, height } = host.getViewport()
     return at.x >= 0 && at.y >= 0 && at.x < width && at.y < height

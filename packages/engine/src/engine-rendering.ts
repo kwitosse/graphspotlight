@@ -35,7 +35,12 @@ import {
   normalizeAdditionalLabels
 } from './additional-labels.js'
 import {
+  renderColorScheme,
+  resolveInteractionStyles,
   resolveRenderTheme,
+  type InteractionStyleInput,
+  type InteractionStyleMode,
+  type RenderColorScheme,
   type RenderThemeInput,
   type GraphRendererFrameCapability,
   type GraphRenderFrame,
@@ -83,7 +88,7 @@ export function setStyleRules<NodeData, EdgeData>(
   runtime.renderSnapshotCache = null
   if (!sameGeometry) {
     runtime.styleGeometryRevision += 1
-    invalidateLayoutGeometry(runtime)
+    invalidateLayoutGeometry(runtime, true)
     invalidateActiveLayoutsForGeometryChange(runtime)
   }
   publishWithRegionInvalidation(runtime, 'styles-changed', () => {
@@ -116,10 +121,12 @@ export function setTheme<NodeData, EdgeData>(
     styles !== null &&
     equalStyleGeometry(snapshot, runtime.theme, styles, styles, theme)
   runtime.theme = theme
+  runtime.interactionStyles =
+    runtime.interactionPalettes[renderColorScheme(theme)]
   runtime.renderSnapshotCache = null
   if (!sameGeometry) {
     runtime.styleGeometryRevision += 1
-    invalidateLayoutGeometry(runtime)
+    invalidateLayoutGeometry(runtime, true)
     invalidateActiveLayoutsForGeometryChange(runtime)
   }
   publishWithRegionInvalidation(runtime, 'styles-changed', () =>
@@ -134,16 +141,33 @@ export function refreshStyles<NodeData, EdgeData>(
   runtime.engine.setStyleRules(runtime.styleRules)
 }
 
+/** One palette for light and one for dark themes, from the same overrides. */
+export type InteractionStylePalettes = Readonly<
+  Record<RenderColorScheme, ResolvedInteractionStyleSet>
+>
+
+export function resolveInteractionPalettes(
+  input: InteractionStyleInput | undefined,
+  mode?: InteractionStyleMode
+): InteractionStylePalettes {
+  return {
+    light: resolveInteractionStyles(input, mode, 'light'),
+    dark: resolveInteractionStyles(input, mode, 'dark')
+  }
+}
+
 export function updateInteractionStyles<NodeData, EdgeData>(
   runtime: EngineState<NodeData, EdgeData>,
-  resolve: () => ResolvedInteractionStyleSet
+  resolve: () => InteractionStylePalettes
 ): void {
   assertActive(runtime)
   if (runtime.evaluatingStyles)
     throw new GraphStyleEvaluationError(
       'Style evaluation cannot change interaction styles reentrantly.'
     )
-  const styles = resolve()
+  const palettes = resolve()
+  const styles = palettes[renderColorScheme(runtime.theme)]
+  runtime.interactionPalettes = palettes
   if (equalInteractionTokens(styles, runtime.interactionStyles)) return
   runtime.interactionStyles = styles
   runtime.renderSnapshotCache = null
@@ -247,7 +271,7 @@ export function setAdditionalLabels<NodeData, EdgeData>(
   runtime.styleGeometryRevision += 1
   runtime.renderSnapshotCache = null
   const generation = runtime.layoutGeometryGeneration
-  invalidateLayoutGeometry(runtime)
+  invalidateLayoutGeometry(runtime, true)
   if (runtime.layoutGeometryGeneration === generation)
     runtime.layoutGeometryGeneration += 1
   invalidateActiveLayoutsForGeometryChange(runtime)

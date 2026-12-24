@@ -95,6 +95,7 @@ export function createTreeCollapseFilter<
 ): GraphViewFilter<NodeData, EdgeData> {
   const closed = keysOf(collapsedNodeIds)
   let source: readonly unknown[] | undefined
+  let links: readonly unknown[] | undefined
   let version: number | undefined
   let visible: ReadonlySet<string> = new Set()
   return {
@@ -102,10 +103,16 @@ export function createTreeCollapseFilter<
     kind: 'node-filter',
     enabled: closed.size > 0,
     predicate(node, context) {
-      if (source !== context.nodes || version !== context.sourceVersion) {
+      // An earlier edge filter can change the edges while the nodes stay.
+      if (
+        source !== context.nodes ||
+        links !== context.edges ||
+        version !== context.sourceVersion
+      ) {
         const { roots, children } = readTree(context, traversal)
         visible = walk(roots, children, new Set(), closed)
         source = context.nodes
+        links = context.edges
         version = context.sourceVersion
       }
       return visible.has(node.key)

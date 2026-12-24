@@ -301,6 +301,23 @@ describe('maximum flow and minimum cut', () => {
     expect(result.minimumCut!.edgeIds).toEqual(['ledger-archive'])
   })
 
+  it('keeps small capacities beside practically unlimited edges', () => {
+    const graph = createGraphStore<unknown, number>({
+      nodes: ['s', 'a', 'b', 't'].map((id) => ({ id })),
+      edges: [
+        { id: 'sa', source: 's', target: 'a', data: Number.MAX_SAFE_INTEGER },
+        { id: 'ab', source: 'a', target: 'b', data: 10 },
+        { id: 'bt', source: 'b', target: 't', data: Number.MAX_SAFE_INTEGER }
+      ]
+    }).snapshot()
+    const result = maximumFlow(graph, 's', 't', { capacity: weight })!
+    expect(result.value).toBe(10)
+    expect(result.paths).toEqual([
+      { nodeIds: ['s', 'a', 'b', 't'], edgeIds: ['sa', 'ab', 'bt'], flow: 10 }
+    ])
+    expect(result.minimumCut).toMatchObject({ edgeIds: ['ab'], capacity: 10 })
+  })
+
   it('cancels circulations in the flow decomposition', () => {
     // Undirected triangle with a directed spur can produce a circulation.
     const graph = createGraphStore<unknown, number>({

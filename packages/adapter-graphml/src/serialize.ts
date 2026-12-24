@@ -9,15 +9,19 @@ import type {
   GraphMlExportResult,
   GraphMlKey,
   GraphMlDomain,
+  GraphMlIssue,
   GraphMlValues,
   GraphMlScalar
 } from './types.js'
 import {
   GRAPHML_NS,
+  Notices,
+  isNameToken,
   options,
   bytes,
   identifier,
   scalar,
+  within,
   numberText,
   escaped,
   fail,
@@ -45,6 +49,17 @@ export function serializeGraphMl(
         'GRAPHML_STRUCTURE',
         'Expected a GraphML document with graph and keys.'
       )
+    const notices = new Notices(maxIssues)
+    const exportId = (value: unknown): string => {
+      const id = identifier(value, opt)
+      if (!isNameToken(id))
+        notices.add(
+          'GRAPHML_ID',
+          'IDs with spaces or symbols are written unchanged. Tools that enforce the GraphML schema may refuse them.',
+          { id }
+        )
+      return id
+    }
     const { graph } = document,
       edges = graph.edges ?? []
     const fields = (value: object, names: readonly string[]) => {
@@ -79,7 +94,7 @@ export function serializeGraphMl(
       document.edgeDefault !== 'undirected'
     )
       fail('GRAPHML_STRUCTURE', 'Invalid default direction.')
-    if (document.graphId !== undefined) identifier(document.graphId, opt)
+    if (document.graphId !== undefined) exportId(document.graphId)
     let textCharacters = 0,
       validationCharacters = 0,
       elements = 0,
@@ -162,7 +177,7 @@ export function serializeGraphMl(
       reserve(key.id)
       if (key.name !== undefined) reserve(key.name)
       if (Object.hasOwn(key, 'defaultValue')) reserve(key.defaultValue)
-      const id = identifier(key.id, opt)
+      const id = exportId(key.id)
       if (definitions.has(id))
         fail('GRAPHML_ID', 'Duplicate key ID.', { keyId: id })
       if (
@@ -175,7 +190,11 @@ export function serializeGraphMl(
         Object.freeze({
           ...key,
           ...(Object.hasOwn(key, 'defaultValue')
-            ? { defaultValue: scalar(key.defaultValue, key.type, opt) }
+            ? {
+                defaultValue: within({ keyId: id }, () =>
+                  scalar(key.defaultValue, key.type, opt)
+                )
+              }
             : {})
         })
       )
@@ -221,7 +240,10 @@ export function serializeGraphMl(
             )
           reserve(id)
           reserve(descriptor.value)
-          result.set(id, scalar(descriptor.value, key.type, opt))
+          result.set(
+            id,
+            within({ keyId: id }, () => scalar(descriptor.value, key.type, opt))
+          )
         }
       }
       const missing = defaults[domain].filter((key) => !result.has(key.id))
@@ -244,7 +266,7 @@ export function serializeGraphMl(
         fail('GRAPHML_ID', 'Explicit graph ID required.')
       const text = String(id)
       reserve(text)
-      return identifier(text, opt)
+      return exportId(text)
     }
     const exchangeOnly = (
       item: RawNode<GraphMlValues> | RawEdge<GraphMlValues>
@@ -259,11 +281,17 @@ export function serializeGraphMl(
           'Unmapped labels/positions/attributes cannot be preserved. Use declared scalar data.'
         )
     }
+    const owner = (item: { readonly id?: unknown }) =>
+      typeof item.id === 'string' || typeof item.id === 'number'
+        ? { itemId: String(item.id).slice(0, opt.maxIdCharacters) }
+        : {}
     const nodes = graph.nodes.map((node) => {
       if (!node) fail('GRAPHML_STRUCTURE', 'Invalid node.')
       fields(node, ['id', 'data', 'label', 'position', 'attributes'])
-      exchangeOnly(node)
-      return { id: coreId(node.id), data: values(node.data, 'node') }
+      return within(owner(node), () => {
+        exchangeOnly(node)
+        return { id: coreId(node.id), data: values(node.data, 'node') }
+      })
     })
     const edgeRecords = edges.map((edge) => {
       if (!edge) fail('GRAPHML_STRUCTURE', 'Invalid edge.')
@@ -276,14 +304,16 @@ export function serializeGraphMl(
         'directed',
         'attributes'
       ])
-      exchangeOnly(edge)
-      return {
-        id: coreId(edge.id),
-        source: coreId(edge.source, false),
-        target: coreId(edge.target, false),
-        directed: edge.directed ?? true,
-        data: values(edge.data, 'edge')
-      }
+      return within(owner(edge), () => {
+        exchangeOnly(edge)
+        return {
+          id: coreId(edge.id),
+          source: coreId(edge.source, false),
+          target: coreId(edge.target, false),
+          directed: edge.directed ?? true,
+          data: values(edge.data, 'edge')
+        }
+      })
     })
     const graphValues = values(document.graphData, 'graph')
     validateRawGraph(graph)
@@ -351,12 +381,18 @@ export function serializeGraphMl(
       write('</edge>')
     }
     write('</graph></graphml>')
+    const issues: GraphMlIssue[] = []
+    const issuesTruncated = notices.report(issues)
     return Object.freeze({
       ok: true,
       xml: chunks.join(''),
-      issues: Object.freeze([]),
-      issuesTruncated: false,
-      report: Object.freeze({ normalizedNumericIds, dataEntries })
+      issues: Object.freeze(issues),
+      issuesTruncated,
+      report: Object.freeze({
+        normalizedNumericIds,
+        dataEntries,
+        generatedEdgeIds: Object.freeze([])
+      })
     })
   } catch (error) {
     return failure(error, [], maxIssues)

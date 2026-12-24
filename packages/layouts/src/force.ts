@@ -1,3 +1,4 @@
+import { createLayoutAbortError } from './abort-error.js'
 import { createProfileTick } from './force-mass.js'
 import type {
   GraphBounds,
@@ -133,6 +134,11 @@ export class ForceLayout<
   ): LayoutResult {
     if (this.accessors === undefined)
       return runForceKernel(snapshot, this.options)
+    if (context?.signal?.aborted)
+      throw createLayoutAbortError(
+        'Force accessor request was superseded or cancelled.',
+        'cancelled'
+      )
     const generation = ++this.runGeneration
     const current = (): boolean =>
       generation === this.runGeneration && context?.signal?.aborted !== true
@@ -317,6 +323,10 @@ export function runForceKernel(
   )
 }
 
+/**
+ * Creates a force-directed layout: edges pull nodes together and nodes push
+ * each other apart. Suits general networks without a clear direction.
+ */
 export function createForceLayout<NodeData = unknown, EdgeData = unknown>(
   options: ForceLayoutOptions<NodeData, EdgeData> = {}
 ): ForceLayout<NodeData, EdgeData> {

@@ -374,7 +374,6 @@ export function maximumFlow<N = unknown, E = unknown>(
   const edgeOfArc: number[] = []
   const out: number[][] = graph.nodes.map(() => [])
   const edgeArc = new Int32Array(graph.edges.length).fill(-1)
-  let maxCapacity = 0
   for (let e = 0; e < graph.edges.length; e++) {
     const edge = graph.edges[e]
     const s = index.get(edge.sourceKey)
@@ -382,7 +381,6 @@ export function maximumFlow<N = unknown, E = unknown>(
     if (s === undefined || t === undefined || s === t) continue
     const both = projection === 'undirected' || !edge.directed
     const c = capacities[e]
-    maxCapacity = Math.max(maxCapacity, c)
     const forward = head.length
     edgeArc[e] = forward
     head.push(t, s)
@@ -393,7 +391,25 @@ export function maximumFlow<N = unknown, E = unknown>(
     out[t].push(forward + 1)
   }
   const residual = (arc: number) => cap[arc] - flow[arc]
-  const epsilon = maxCapacity * 1e-12
+  // Rounding noise scales with the flow, not with the largest capacity: an
+  // "unlimited" edge must not hide the smaller capacities that limit the flow.
+  // The widest single route bounds the maximum flow from below.
+  const width = new Float64Array(graph.nodes.length)
+  width[source] = Infinity
+  const widest = createHeap()
+  widest.push(source, -Infinity)
+  while (widest.size) {
+    const current = widest.pop()
+    if (current.node === sink) break
+    if (-current.cost !== width[current.node]) continue
+    for (const arc of out[current.node]) {
+      const next = Math.min(width[current.node], cap[arc])
+      if (next <= width[head[arc]]) continue
+      width[head[arc]] = next
+      widest.push(head[arc], -next)
+    }
+  }
+  const epsilon = width[sink] * 1e-12
 
   let value = 0
   let augmentations = 0

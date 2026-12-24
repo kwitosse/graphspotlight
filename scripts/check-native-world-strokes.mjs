@@ -96,7 +96,7 @@ const evidence = await withPackedConsumer(
             assert.equal(result.zeroEdgeWidth, false)
             assert.equal(result.zeroEdgePick, null)
             if (backend === 'canvas') {
-              const outlines = [2.5, 4, 4, 3]
+              const outlines = [2, 2, 3, 2]
               assert.deepEqual(
                 result.interactionOutlines,
                 outlines.map((width) => (world ? 2 * width : width))
@@ -195,8 +195,9 @@ async function runProbe({ backend, world }) {
       renderer.exportSvg(options).svg,
       'image/svg+xml'
     )
+  // Skip the glow, a wider path of the same color below an active item.
   const path = (tree, stroke) =>
-    tree.querySelector('path[stroke="' + stroke + '"]')
+    tree.querySelector('path[stroke="' + stroke + '"]:not([opacity="0.24"])')
   const width = (tree, stroke) =>
     Number(path(tree, stroke)?.getAttribute('stroke-width'))
   const edgeHit = (point) => {
@@ -317,10 +318,10 @@ async function runProbe({ backend, world }) {
     if (backend === 'canvas') {
       engine.setViewport({ center: { x: 0, y: 0 } })
       result.interactionOutlines = [
-        [{ hoveredNodeId: 'start' }, '#0284c7'],
-        [{ highlightedNodeIds: ['start'] }, '#0f766e'],
-        [{ focusedNodeId: 'start' }, '#ad680e'],
-        [{ draggingNodeId: 'start' }, '#ea580c']
+        [{ hoveredNodeId: 'start' }, '#1d3fc4'],
+        [{ highlightedNodeIds: ['start'] }, '#1d3fc4'],
+        [{ focusedNodeId: 'start' }, '#9a3412'],
+        [{ draggingNodeId: 'start' }, '#1d3fc4']
       ].map(([interaction, stroke]) => {
         engine.setInteractionState(interaction)
         engine.render()
@@ -417,7 +418,9 @@ async function checkMeasuredVisuals(world) {
         'image/svg+xml'
       )
       const native = [
-        ...frame.querySelectorAll(`path[stroke="${nativeColor}"]`)
+        ...frame.querySelectorAll(
+          `path[stroke="${nativeColor}"]:not([opacity="0.24"])`
+        )
       ].map((path) => Number(path.getAttribute('stroke-width')))
       const custom =
         Number(

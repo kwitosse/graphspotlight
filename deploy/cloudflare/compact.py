@@ -31,13 +31,13 @@ GETTING_STARTED = "docs/getting-started/index.html"
 INSTALL = "docs/getting-started/isolated-consumers.html"
 INSTALL_ANCHOR = "/" + INSTALL + "#run-the-starter-in-a-new-project"
 INSTALL_CHUNK = re.compile(r"docs/assets/getting-started_isolated-consumers\.md\.[A-Za-z0-9_-]{8}\.js")
-ALPHA_VERSION = b"0.1.0-alpha.3"
+ALPHA_VERSION = b"0.1.0-alpha.4"
 ALPHA_STATUS = b"GraphSpotlight is in public alpha. All 23 SDK packages are available on npm at"
 ALPHA_GETTING_STARTED = (b"All 23 SDK packages are available on npm as <code>" + ALPHA_VERSION
                          + b"</code>.")
 LEGACY_STATUS = (b"not yet published on npm", b"The complete SDK is not yet available on npm.")
 LEGACY_GETTING_STARTED = (b"not yet published on npm", b"The complete SDK is not yet available")
-ALPHA_STATUS_DIGEST = "67b3a35d18ebc9a96d85176c9cc882429bb8efe63e3630bc3f0c1883cbdba6a5"
+ALPHA_STATUS_DIGEST = "d17b6d5b8dc357e678f97976ae78fa0a0569881e756a61142abc49d18246e50e"
 HOME_INSTALL = b"npm install @graphspotlight/react @graphspotlight/layouts"
 SIGMA_CHANGELOG = "https://github.com/jacomyal/sigma.js/blob/main/CHANGELOG.md"
 CITATIONS = {
@@ -118,6 +118,29 @@ POSTS = {
         "https://opentelemetry.io/docs/specs/semconv/http/http-spans/",
     },
     "turn-your-data-into-a-graph": set(),
+    "lines-through-folders": {REPOSITORY + "/blob/main/examples/react/repo-map/src/pack.ts"},
+    "replay-a-growing-graph": {REPOSITORY + "/tree/main/examples/react/agent-replay"},
+    "postgres-schema-graph": {
+        "https://github.com/electric-sql/pglite",
+        "https://github.com/lorint/AdventureWorks-for-Postgres",
+        "https://www.postgresql.org/docs/current/infoschema-referential-constraints.html",
+    },
+    "dbt-lineage-graph": {
+        "https://docs.getdbt.com/reference/artifacts/manifest-json",
+        "https://github.com/dbt-labs/jaffle_shop_duckdb",
+    },
+    "typescript-import-graph": {
+        "https://github.com/honojs/hono",
+        "https://github.com/pahen/madge",
+        "https://github.com/sverweij/dependency-cruiser",
+    },
+    "files-that-change-together": {"https://github.com/fastify/fastify"},
+    "readme-diagram-that-updates-itself": {
+        "https://docs.github.com/en/actions/concepts/security/github_token",
+        "https://github.com/changesets/changesets",
+    },
+    "testing-a-canvas-graph-with-playwright": set(),
+    "live-status-graph": set(),
 }
 BLOG = {"blog/index.html": set(), **{f"blog/{slug}/index.html": urls for slug, urls in POSTS.items()}}
 COMPARE = {f"docs/compare/{slug}.html": urls for slug, urls in CITATIONS.items()}

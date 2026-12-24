@@ -1,6 +1,6 @@
 // Rehearse a fixed-family prerelease from a clean checkout without publishing.
 //
-//   pnpm release:candidate [outDir] [--expect 0.1.0-alpha.4] [--ref HEAD]
+//   pnpm release:candidate [outDir] [--expect 0.1.0-alpha.5] [--ref HEAD]
 //                          [--skip-consumer] [--allow-dirty]
 //                          [--public-release | --public-repository https://github.com/OWNER/REPO]
 //

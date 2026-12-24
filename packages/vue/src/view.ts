@@ -23,6 +23,8 @@ export const graphViewKey: InjectionKey<GraphExpose> = Symbol(
  * The view of the surrounding `Graph`, for your own components in its slot. It
  * is the same handle that a template ref gives. Its `engine` is reactive and
  * null until the graph is mounted. Returns null outside `Graph`.
+ *
+ * @experimental
  */
 export function useGraphView<N = unknown, E = unknown>(): GraphExpose<
   N,

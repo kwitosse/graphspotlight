@@ -89,7 +89,7 @@ export default defineConfig({
         // These pages/files belong to sibling applications, not VitePress.
         // An explicit target preserves file extensions and uses native navigation.
         if (
-          /\/(?:api\/reference|reference|playground|source\/examples|(?:vanilla|react|vue|svelte|angular|performance)\/[^/]+)\//.test(
+          /\/(?:api\/reference|reference|playground|templates|source\/examples|(?:vanilla|react|vue|svelte|angular|performance)\/[^/]+)\//.test(
             href
           ) ||
           /\.jsonl(?:[?#].*)?$/.test(href)
@@ -128,6 +128,7 @@ export default defineConfig({
           },
           { text: 'React quickstart', link: '/getting-started/react.html' },
           { text: 'Playground', link: '/guides/playground.html' },
+          { text: 'Templates', link: '/guides/templates.html' },
           { text: 'Common tasks', link: '/guides/common-tasks.html' },
           {
             text: 'Map your records in TypeScript',
@@ -321,6 +322,9 @@ export default defineConfig({
           },
           { text: 'Service map', link: '/guides/service-map.html' },
           { text: 'npm explorer', link: '/guides/npm-explorer.html' },
+          { text: 'Repository map', link: '/guides/repo-map.html' },
+          { text: 'Agent replay', link: '/guides/agent-replay.html' },
+          { text: 'npm time machine', link: '/guides/npm-time-machine.html' },
           {
             text: 'Compare versions',
             link: '/concepts/version-comparison.html'
@@ -404,6 +408,7 @@ export default defineConfig({
             text: 'Proofing schedule',
             link: '/guides/dependency-schedule.html'
           },
+          { text: 'Timeline', link: '/guides/timeline.html' },
           { text: 'Time filter', link: '/guides/temporal-filter.html' },
           {
             text: 'Port-aware pipeline',

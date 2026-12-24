@@ -167,10 +167,13 @@ import {
   follow the theme.
 - `GraphPanel` places any content in a corner: `top-left`, `top-right`,
   `bottom-left` or `bottom-right`.
+- `GraphTimeline` adds a slider with a play button and shows the graph as it was
+  at one moment. Say when nodes or edges exist with `nodeTime` or `edgeTime`. See
+  [the timeline guide](../guides/timeline.md).
 - `useGraphView()` returns the view to your own components inside `Graph`, with
   the same methods as the ref. It is null until the graph is ready.
-- To place the controls or the minimap somewhere else, pass them the view from
-  `onReady` as `view`.
+- To place the controls, the minimap or the timeline somewhere else, pass them
+  the view from `onReady` as `view`.
 
 The minimap needs the Canvas renderer, which is the default. With the WebGL
 renderer it stays empty, and `onError` reports why.
