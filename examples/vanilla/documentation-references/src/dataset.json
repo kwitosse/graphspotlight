@@ -1,7 +1,7 @@
 {
   "provenance": {
     "repository": "https://github.com/kwitosse/graphspotlight",
-    "revision": "sha256:259b3606d44978991c39e896ea3c1b1b818e9ce0de90e57c9afa479563ca4a8a",
+    "revision": "sha256:5a690fe385a457f0ab4bbce7fe3f315ed880602e89d6329170c662dfa73c2978",
     "visibility": "Public source repository.",
     "license": "MIT",
     "licensePath": "graph-library/LICENSE",
@@ -68,8 +68,8 @@
       "id": "graph-library/docs/concepts/graph-investigations.md",
       "title": "Graph investigations",
       "category": "concepts",
-      "bytes": 13229,
-      "sha256": "86927edd665eee8b359061a21831e4ca7bd05603ebd2e4243f425b50e5fdb9b5",
+      "bytes": 13235,
+      "sha256": "02ccf4c86a84ca1c3c9c47b3a4f08549cd660606d07efbbcafa659e9c4895c65",
       "exclusions": {
         "external": 0,
         "unsupported": 0,
@@ -92,8 +92,8 @@
       "id": "graph-library/docs/concepts/reusable-exploration.md",
       "title": "Search, focus and selection",
       "category": "concepts",
-      "bytes": 15290,
-      "sha256": "49739f815770ca095857840b1ab24b9ee7912d999027627796186fee35520a84",
+      "bytes": 15303,
+      "sha256": "7b9bae283130eac6d182ce838dc80b16fbf4426b451d24a4c54ebf6a775217a7",
       "exclusions": {
         "external": 0,
         "unsupported": 1,
@@ -176,8 +176,8 @@
       "id": "graph-library/docs/guides/geographic-infrastructure.md",
       "title": "Explore geographic infrastructure",
       "category": "guides",
-      "bytes": 11265,
-      "sha256": "3941580cf81d6f9c40a5ab9dfaaad1c664da88d96e36b58a5c87c229604004d2",
+      "bytes": 11286,
+      "sha256": "10f0849085e1651897a9cabb7ad5f1c6a25a840741a2f5a7965e4a05620c2bf0",
       "exclusions": {
         "external": 1,
         "unsupported": 2,

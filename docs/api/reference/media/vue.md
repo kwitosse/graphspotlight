@@ -197,7 +197,7 @@ Props mirror the React `GraphProps` without the callback props: `graph`,
 `groupBackground`, `collapsible`, `collapsedNodeIds`, `defaultCollapsedNodeIds`,
 `collapseControls`, `highlight`, `viewport`, `defaultViewport`, `selection`,
 `defaultSelection`, `interactive`, `cursorFeedback`, `highlightNeighbors`,
-`tooltip`, `rendererFactory` and `ariaLabel`. A `tooltip` function returns text
+`tooltip`, `itemList`, `rendererFactory` and `ariaLabel`. A `tooltip` function returns text
 or a DOM element.
 
 Callbacks become Vue events: `ready`, `graph-event`, `viewport-change`,
@@ -227,6 +227,10 @@ A template ref exposes `engine` (reactive), `getEngine`, `getViewport`,
   the scope.
 
 ## Current limits
+
+`Graph` has no `visuals` prop. Pass a stable `rendererFactory` that returns
+`new CanvasGraphRenderer({ visuals })` instead. The `contextmenu` event is the plain
+DOM event. Call `pick` on the engine to find the node or edge under it.
 
 There are no Vue counterparts yet for `GraphResultList` or the measured HTML
 node layer. Use the framework-independent presenters from
