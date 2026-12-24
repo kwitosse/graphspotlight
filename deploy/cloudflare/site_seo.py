@@ -150,22 +150,6 @@ PAGES.update({
         "Build an npm Dependency Explorer in React | GraphSpotlight",
         "See how a React example resolves npm packages in the browser and draws them as an interactive graph with paths, sizes and duplicate versions.",
     ),
-    "react/repo-map/index.html": (
-        "Code Map: See Any GitHub Repository as a Graph | GraphSpotlight",
-        "Enter a public GitHub repository or open a local folder to see its files, imports, import cycles and everything a change to one file could reach.",
-    ),
-    "docs/guides/repo-map.html": (
-        "Build a Code Map of a GitHub Repository in React | GraphSpotlight",
-        "See how a React example reads a repository in the browser, finds imports in ten languages and draws files as nested circles with bundled lines.",
-    ),
-    "react/agent-replay/index.html": (
-        "Agent Replay: Watch an AI Coding Agent Work | GraphSpotlight",
-        "Play the run of a coding agent as a growing graph of steps, tool calls, subagents and files. Open your own Claude Code session in your browser.",
-    ),
-    "docs/guides/agent-replay.html": (
-        "Replay an AI Agent Run as a Graph in React | GraphSpotlight",
-        "See how a React example turns a Claude Code session into a growing graph with a time slider, a camera that follows and details for every step.",
-    ),
     compact.ROADMAP: (
         "Roadmap: What Comes Next | GraphSpotlight",
         "See what we are building for the next GraphSpotlight alpha, what comes later and which ideas you can vote for.",

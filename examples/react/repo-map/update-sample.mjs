@@ -5,6 +5,7 @@ import console from 'node:console'
 import { statSync } from 'node:fs'
 import { writeFile } from 'node:fs/promises'
 import { fileURLToPath, URL } from 'node:url'
+import { format } from 'prettier'
 import { createServer } from 'vite'
 
 const root = fileURLToPath(new URL('../../../', import.meta.url))
@@ -51,20 +52,23 @@ const date = git('show', '-s', '--format=%cs', commit)
 const paths = map.files.map(({ path }) => path)
 await writeFile(
   target,
-  JSON.stringify({
-    date,
-    ...map,
-    files: map.files.map(({ path, lines, language }) => [
-      path,
-      lines,
-      language
-    ]),
-    imports: map.imports.map(({ source, target, typeOnly }) => [
-      paths.indexOf(source),
-      paths.indexOf(target),
-      typeOnly ? 1 : 0
-    ])
-  }) + '\n'
+  await format(
+    JSON.stringify({
+      date,
+      ...map,
+      files: map.files.map(({ path, lines, language }) => [
+        path,
+        lines,
+        language
+      ]),
+      imports: map.imports.map(({ source, target, typeOnly }) => [
+        paths.indexOf(source),
+        paths.indexOf(target),
+        typeOnly ? 1 : 0
+      ])
+    }),
+    { parser: 'json' }
+  )
 )
 console.log(
   `${map.files.length} files, ${map.imports.length} imports, ${statSync(target).size} bytes`
