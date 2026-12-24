@@ -83,7 +83,7 @@ export function setStyleRules<NodeData, EdgeData>(
   runtime.renderSnapshotCache = null
   if (!sameGeometry) {
     runtime.styleGeometryRevision += 1
-    invalidateLayoutGeometry(runtime)
+    invalidateLayoutGeometry(runtime, true)
     invalidateActiveLayoutsForGeometryChange(runtime)
   }
   publishWithRegionInvalidation(runtime, 'styles-changed', () => {
@@ -119,7 +119,7 @@ export function setTheme<NodeData, EdgeData>(
   runtime.renderSnapshotCache = null
   if (!sameGeometry) {
     runtime.styleGeometryRevision += 1
-    invalidateLayoutGeometry(runtime)
+    invalidateLayoutGeometry(runtime, true)
     invalidateActiveLayoutsForGeometryChange(runtime)
   }
   publishWithRegionInvalidation(runtime, 'styles-changed', () =>
@@ -247,7 +247,7 @@ export function setAdditionalLabels<NodeData, EdgeData>(
   runtime.styleGeometryRevision += 1
   runtime.renderSnapshotCache = null
   const generation = runtime.layoutGeometryGeneration
-  invalidateLayoutGeometry(runtime)
+  invalidateLayoutGeometry(runtime, true)
   if (runtime.layoutGeometryGeneration === generation)
     runtime.layoutGeometryGeneration += 1
   invalidateActiveLayoutsForGeometryChange(runtime)

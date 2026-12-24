@@ -330,7 +330,9 @@ export function clearLayoutArtifacts<NodeData, EdgeData>(
 }
 
 export function invalidateLayoutGeometry<NodeData, EdgeData>(
-  runtime: EngineState<NodeData, EdgeData>
+  runtime: EngineState<NodeData, EdgeData>,
+  /** New sizes or labels leave every node in place, so a camera may move on. */
+  positionsKept = false
 ): void {
   for (const run of [...runtime.activeLayoutRuns.values()]) {
     if (run.preview)
@@ -342,7 +344,10 @@ export function invalidateLayoutGeometry<NodeData, EdgeData>(
       )
   }
   runtime.simulation?.cancel('geometry-changed')
-  if (!runtime.cameraAnimationContinuesOnGraphUpdates)
+  if (
+    !runtime.cameraAnimationContinuesOnGraphUpdates &&
+    !(positionsKept && runtime.cameraAnimationActive)
+  )
     runtime.animation?.cancel()
   clearLayoutArtifacts(runtime)
   if (runtime.layoutGeometry === null) return

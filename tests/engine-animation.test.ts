@@ -503,6 +503,31 @@ describe('engine layout and camera animation', () => {
     engine.destroy()
   })
 
+  it('finishes a camera animation when node sizes, the theme or labels change', async () => {
+    const { engine } = setup(),
+      time = clock()
+    const animation = engine.animateViewport(
+      { center: { x: 50, y: 0 }, zoom: 2 },
+      { durationMs: 100, scheduler: time.scheduler }
+    )
+    // An app marks the node it moves to in the same click.
+    engine.setStyleRules({
+      nodes: [{ id: 'marked', appearance: { node: { radius: 40 } } }]
+    })
+    time.advance(40)
+    engine.setTheme({ node: { radius: 20 } })
+    engine.setAdditionalLabels([
+      { id: 'note', ownerType: 'node', ownerId: 'a', text: 'Note' }
+    ])
+    time.advance(60)
+    expect(await animation.finished).toEqual({ status: 'completed' })
+    expect(engine.getViewport()).toMatchObject({
+      center: { x: 50, y: 0 },
+      zoom: 2
+    })
+    engine.destroy()
+  })
+
   it.each(['manual', 'observed'] as const)(
     'ignores an unchanged %s size during camera animation but still acts on a real resize',
     async (source) => {
