@@ -8,7 +8,7 @@ import {
   installCommand,
   type Framework
 } from '../examples/playground/src/code'
-import { parse } from '../examples/playground/src/parse'
+import { loadReader, parse } from '../examples/playground/src/parse'
 import {
   nodeStyle,
   present,
@@ -18,6 +18,7 @@ import {
 import { samples } from '../examples/playground/src/samples'
 import {
   CONNECTIONS,
+  OWN,
   listFields,
   readSettings,
   resolveSettings,
@@ -37,11 +38,33 @@ function show(text: string, settings: Settings = {}, dark = false) {
     parsed,
     resolved,
     view: present(parsed, fields, resolved, dark),
-    graph: toGraph(parsed, resolved.edgeLabels)
+    graph: toGraph(parsed, resolved)
   }
 }
 
+beforeAll(() => loadReader('mermaid'))
+
 describe('playground: look', () => {
+  it('uses the colors and shapes of a diagram until others are chosen', () => {
+    const text =
+      'digraph { rankdir=LR; a [shape=box, style=filled, fillcolor="#ff0000", team=X]; b [team=Y]; a -> b [color=blue] }'
+    const style = (settings: Settings) =>
+      show(text, settings).graph.nodes[0]!.attributes?.['graphora:style']
+    expect(show(text).resolved).toMatchObject({ shape: OWN, colorBy: OWN })
+    expect(show(text).resolved.layout).toBe('layers')
+    expect(style({})).toEqual({
+      shape: 'square',
+      fill: '#ff0000',
+      stroke: '#8a94a8'
+    })
+    expect(style({ colorBy: 'team' })).toEqual({ shape: 'square' })
+    expect(style({ colorBy: '', shape: 'circle' })).toBeUndefined()
+    expect(show('a -> b', { shape: OWN, colorBy: OWN }).resolved).toMatchObject(
+      { shape: 'circle', colorBy: '' }
+    )
+    expect(show(text).graph.edges![0]!.attributes).toBeDefined()
+  })
+
   it('suggests a layout and a color field from the data', () => {
     expect(show('a -> b\nb -> c').resolved.layout).toBe('layers')
     expect(show('a -> b\nb -> a').resolved.layout).toBe('free')

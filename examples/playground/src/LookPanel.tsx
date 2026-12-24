@@ -4,7 +4,9 @@ import {
   canSize,
   COLORS,
   CONNECTIONS,
+  OWN,
   SPACING,
+  type Direction,
   type Field,
   type LayoutName,
   type Resolved,
@@ -85,12 +87,17 @@ const LAYOUTS: {
 export function LookPanel({
   settings,
   fields,
+  hasOwnShapes,
+  hasOwnColors,
   isChanged,
   onChange,
   onReset
 }: {
   settings: Resolved
   fields: readonly Field[]
+  /** The diagram or file brings shapes or colors of its own. */
+  hasOwnShapes: boolean
+  hasOwnColors: boolean
   isChanged: boolean
   onChange(change: Settings): void
   onReset(): void
@@ -127,7 +134,13 @@ export function LookPanel({
           value={settings.direction}
           options={[
             ['LR', 'Left to right'],
-            ['TB', 'Top to bottom']
+            ['TB', 'Top to bottom'],
+            // The other two only come from a diagram.
+            ...(settings.direction === 'RL'
+              ? ([['RL', 'Right to left']] as [Direction, string][])
+              : settings.direction === 'BT'
+                ? ([['BT', 'Bottom to top']] as [Direction, string][])
+                : [])
           ]}
           onChange={(direction) => onChange({ direction })}
         />
@@ -155,6 +168,7 @@ export function LookPanel({
           value={settings.colorBy}
           onChange={(event) => onChange({ colorBy: event.target.value })}
         >
+          {hasOwnColors && <option value={OWN}>As in the original</option>}
           <option value="">One color</option>
           {fields.filter(canColor).map(({ name }) => (
             <option key={name} value={name}>
@@ -200,6 +214,9 @@ export function LookPanel({
         name="shape"
         value={settings.shape}
         options={[
+          ...(hasOwnShapes
+            ? ([[OWN, 'Original']] as [Resolved['shape'], string][])
+            : []),
           ['circle', 'Circle'],
           ['rounded-rect', 'Square'],
           ['diamond', 'Diamond']

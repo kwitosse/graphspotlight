@@ -40,7 +40,7 @@ or [build from source](./getting-started/#build-from-a-source-checkout).
 | Layout and analysis          | Manual sync/async and Worker layouts, incremental/fixed-position workflows, constrained DAG stages, measured geometry/artifacts, opt-in force simulation and optional pure graph analytics                                        |
 | Input and navigation         | Shared Vanilla/React pointer policy, pan/zoom, selected-node group drag, opt-in rectangle/polygon selection with explicit endpoint-based edge semantics, keyboard/touch helpers, context payloads and bounded viewport navigation |
 | Exploration                  | Accessible companion/search/filter helpers, independent focus/selection, saved views and navigation history; applications own their product UI and transport                                                                      |
-| Data exchange                | Optional CSV/TSV import, bounded GraphML and static GEXF subsets, and explicit Graphology snapshot capture/pull plus detached consumer export                                                                                     |
+| Data exchange                | Optional CSV/TSV, Mermaid flowchart and Graphviz DOT import, bounded GraphML and static GEXF subsets, and explicit Graphology snapshot capture/pull plus detached consumer export                                                 |
 | Framework bindings           | Thin React binding with controlled/uncontrolled selection, callbacks, source selector subscriptions and scoped extensions; experimental Vue 3, Svelte 5 and Angular 20 bindings                                                   |
 | Analysis workflows           | Transitive reduction with path evidence, paths and flows, reversible what-if topology checks, time filter and timeline, shareable investigation stories                                                                           |
 | Editing (experimental)       | Opt-in ports, edge reconnect/create/delete, undo/redo with conflict refusal, subgraph clipboard, snapping, resize, bend points and a node palette                                                                                 |
@@ -54,6 +54,7 @@ with every renderer feature or every combination. The
 [interaction guide](./guides/interactions.html),
 [GraphML guide](./guides/graphml-exchange.html),
 [GEXF guide](./guides/gexf-exchange.html),
+[Mermaid and Graphviz guide](./guides/diagram-import.html),
 [Graphology/reconciliation guide](./concepts/data-reconciliation.html),
 [saved views](./concepts/saved-views.html) and
 [diagnostics guide](./concepts/runtime-diagnostics.html) describe their contracts.

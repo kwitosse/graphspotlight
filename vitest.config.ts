@@ -21,6 +21,10 @@ export default defineConfig({
         './packages/adapter-maplibre/src/maplibre.ts',
         import.meta.url
       ).pathname,
+      '@graphspotlight/adapter-diagram': new URL(
+        './packages/adapter-diagram/src/index.ts',
+        import.meta.url
+      ).pathname,
       '@graphspotlight/adapter-gexf': new URL(
         './packages/adapter-gexf/src/index.ts',
         import.meta.url

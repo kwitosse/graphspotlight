@@ -2072,11 +2072,12 @@
       "title": "Turn your own data into a graph",
       "section": "react",
       "task": "edit",
-      "description": "Type or paste text, CSV, JSON or Mermaid and see the graph grow.",
+      "description": "Type or paste text, CSV, JSON, Mermaid or Graphviz and see the graph grow.",
       "features": [
         "react-wrapper",
         "canvas-renderer",
         "csv-import",
+        "diagram-import",
         "style-rules",
         "force-layout",
         "hierarchical-layout",

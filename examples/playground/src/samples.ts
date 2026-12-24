@@ -153,5 +153,34 @@ Stock: team=Fulfillment
     publish --> tell[Tell customers]
   end
 `
+  },
+  {
+    ...draft,
+    id: 'dot',
+    format: 'Graphviz',
+    title: 'Life of a ticket',
+    text: `digraph ticket {
+  rankdir=LR
+  node [shape=box, style="rounded,filled", fillcolor="#dfe7ff", color="#3455ef"]
+
+  new     [label="New ticket", shape=circle, fillcolor="#3455ef"]
+  sort    [label="Sort", team=Support]
+  known   [label="Known problem?", shape=diamond, fillcolor="#ffe9b8", color="#b7791f"]
+  answer  [label="Send answer", team=Support]
+  repair  [label="Repair", team=Engineering]
+  test    [label="Test", team=Engineering]
+  wait    [label="Wait for customer", fillcolor="#eef0f4", color="#8a94a8"]
+  closed  [label="Closed", shape=octagon, fillcolor="#c9f0de", color="#0f766e"]
+
+  new -> sort -> known
+  known -> answer [label="yes"]
+  known -> repair [label="no"]
+  repair -> test
+  test -> repair [label="fails", style=dashed, color="#b4235a"]
+  test -> answer [label="passes"]
+  answer -> wait -> closed
+  wait -> sort [label="still broken", style=dashed, color="#b4235a"]
+}
+`
   }
 ]

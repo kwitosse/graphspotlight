@@ -44,7 +44,10 @@
       "@graphspotlight/adapter-maplibre/maplibre": [
         "packages/adapter-maplibre/src/maplibre.ts"
       ],
-      "@graphspotlight/editing": ["packages/editing/src/index.ts"]
+      "@graphspotlight/editing": ["packages/editing/src/index.ts"],
+      "@graphspotlight/adapter-diagram": [
+        "packages/adapter-diagram/src/index.ts"
+      ]
     },
     "strict": true,
     "declaration": true,

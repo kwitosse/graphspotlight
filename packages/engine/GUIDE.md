@@ -58,6 +58,7 @@ This file holds the rules, two complete starters and copyable recipes for this v
 - `@graphspotlight/angular`: `Graph` for Angular.
 - `@graphspotlight/analytics`: paths, centrality and communities.
 - `@graphspotlight/adapter-csv`: import CSV tables. Also `adapter-graphml`, `adapter-gexf`.
+- `@graphspotlight/adapter-diagram`: open Mermaid flowcharts and Graphviz DOT files.
 - `@graphspotlight/layer-minimap`: an overview map.
 - `@graphspotlight/renderer-webgl`: WebGL drawing for very large graphs.
 

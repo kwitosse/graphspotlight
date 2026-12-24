@@ -215,7 +215,7 @@ def audit(source, transforms):
     output = source / "draft-output"
     packages = [package_contents(file, source, root_license) for file in sorted((output / "tarballs").glob("*.tgz"))]
     expected_packages = {SCOPE + manifest.parent.name for manifest in (source / "packages").glob("*/package.json")}
-    assert len(expected_packages) == len(packages) == 23
+    assert len(expected_packages) == len(packages) == 24
     assert {package["name"] for package in packages} == expected_packages
     check_dependency_boundary(packages)
     packed_fixture = json.loads((output / "pack-manifest.json").read_text())

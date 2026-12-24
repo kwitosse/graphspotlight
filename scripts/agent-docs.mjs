@@ -63,6 +63,7 @@ const packages = [
   ['angular', '`Graph` for Angular'],
   ['analytics', 'paths, centrality and communities'],
   ['adapter-csv', 'import CSV tables. Also `adapter-graphml`, `adapter-gexf`'],
+  ['adapter-diagram', 'open Mermaid flowcharts and Graphviz DOT files'],
   ['layer-minimap', 'an overview map'],
   ['renderer-webgl', 'WebGL drawing for very large graphs']
 ]

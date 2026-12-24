@@ -102,6 +102,7 @@ PAGES = {
     "docs/guides/custom-layouts.html",
     "docs/guides/data.html",
     "docs/guides/dependency-explorer.html",
+    "docs/guides/diagram-import.html",
     "docs/guides/editing.html",
     "docs/guides/geographic-infrastructure.html",
     "docs/guides/gexf-exchange.html",
@@ -149,7 +150,7 @@ BLOG_CARD = re.compile(r"(?:https://graphspotlight\.(?:dev|invalid))?(/blog/soci
 OVERRIDES = {
     "playground/index.html": (
         "Graph Maker: Turn CSV, JSON or Mermaid into a Graph | GraphSpotlight",
-        "Paste text, CSV, JSON or a Mermaid flowchart to draw an interactive graph. Adjust the look, copy the code for React, Vue or TypeScript, or share a link.",
+        "Paste CSV, JSON, a Mermaid flowchart or a Graphviz file to draw an interactive graph. Adjust the look, copy the code for React, Vue or TypeScript, or share a link.",
     ),
     "templates/index.html": (
         "React Graph Templates to Copy Into Your App | GraphSpotlight",

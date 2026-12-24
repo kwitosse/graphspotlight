@@ -1,10 +1,16 @@
+import type { GraphAttributeValue } from '@graphspotlight/core'
+
 export type Value = string | number | boolean
 export type Fields = Record<string, Value>
+
+/** Colors, shapes and lines from the file, as the renderer takes them. */
+export type Look = Record<string, GraphAttributeValue>
 
 export interface DataNode {
   id: string
   label: string
   data: Fields
+  look?: Look
 }
 
 export interface DataEdge {
@@ -14,9 +20,10 @@ export interface DataEdge {
   directed: boolean
   label?: string
   data: Fields
+  look?: Look
 }
 
-export type Format = 'list' | 'table' | 'json' | 'mermaid'
+export type Format = 'list' | 'table' | 'json' | 'mermaid' | 'dot' | 'xml'
 
 /** Something the reader should know. Errors mean nothing could be drawn. */
 export interface Issue {
@@ -24,6 +31,8 @@ export interface Issue {
   message: string
   /** One-based line in the text. */
   line?: number
+  /** Something that is drawn in another way than in the original. */
+  isDetail?: boolean
 }
 
 /** Which columns of the connection table to use. Empty means detect. */
@@ -46,8 +55,10 @@ export interface Parsed {
   edges: DataEdge[]
   issues: Issue[]
   /** Direction written into the data, for example `flowchart LR`. */
-  direction?: 'LR' | 'TB'
+  direction?: 'LR' | 'TB' | 'RL' | 'BT'
   columns?: TableColumns
+  /** The reader for this format is still on its way. */
+  isPending?: boolean
   /** Lines of the text that mention a node or an edge, by ID. */
   nodeLines: Map<string, number[]>
   edgeLines: Map<string, number>

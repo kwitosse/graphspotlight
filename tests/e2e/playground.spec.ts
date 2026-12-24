@@ -49,7 +49,7 @@ test('every example and arrangement works', async ({ page }) => {
   const errors: string[] = []
   page.on('pageerror', (error) => errors.push(error.message))
   await page.goto(path)
-  for (const name of ['CSV', 'JSON', 'Mermaid', 'Text']) {
+  for (const name of ['CSV', 'JSON', 'Mermaid', 'Graphviz', 'Text']) {
     await page.getByRole('button', { name, exact: true }).click()
     await expect(
       page.getByRole('button', { name, exact: true })

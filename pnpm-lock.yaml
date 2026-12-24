@@ -128,6 +128,9 @@ importers:
       '@graphspotlight/adapter-csv':
         specifier: workspace:*
         version: link:../../packages/adapter-csv
+      '@graphspotlight/adapter-diagram':
+        specifier: workspace:*
+        version: link:../../packages/adapter-diagram
       '@graphspotlight/adapter-gexf':
         specifier: workspace:*
         version: link:../../packages/adapter-gexf
@@ -220,6 +223,12 @@ importers:
         version: 5.4.21(@types/node@22.20.0)
 
   packages/adapter-csv:
+    dependencies:
+      '@graphspotlight/core':
+        specifier: workspace:*
+        version: link:../core
+
+  packages/adapter-diagram:
     dependencies:
       '@graphspotlight/core':
         specifier: workspace:*
