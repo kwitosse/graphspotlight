@@ -1,6 +1,9 @@
 import { expect, test, type Page } from '@playwright/test'
 import { writeFile } from 'node:fs/promises'
 
+// These checks read Canvas pixels at CSS positions.
+test.use({ deviceScaleFactor: 1 })
+
 const key = 'graphora:appearance:v1'
 const evidence = process.env.GRAPHORA_APPEARANCE_EVIDENCE
 async function open(page: Page) {

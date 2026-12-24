@@ -1,6 +1,9 @@
 import { readFile } from 'node:fs/promises'
 import { expect, test } from '@playwright/test'
 
+// These checks read Canvas pixels at CSS positions.
+test.use({ deviceScaleFactor: 1 })
+
 test('uses the desktop cursor for picking and panning the screen grid', async ({
   page
 }) => {
@@ -97,6 +100,8 @@ test('changes and resets rendered recipes, with full labels available on narrow 
       return [...node.getContext('2d')!.getImageData(x, y - 3, 1, 7).data]
     })
 
+  // The edge is part of the first complete frame.
+  await expect.poll(async () => (await edgePixel()).some(Boolean)).toBe(true)
   const initial = await edgePixel()
   const override = page.getByLabel('Stronger edge lines')
   await override.check()
