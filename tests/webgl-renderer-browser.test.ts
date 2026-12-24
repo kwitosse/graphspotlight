@@ -147,6 +147,39 @@ describe('WebGLGraphRenderer in a browser', () => {
     renderer.destroy()
   })
 
+  it('measures labels again after fonts change', async () => {
+    const { renderer, labels } = mount()
+    const context = labels.getContext('2d') as {
+      measureText(text: string): { width: number }
+    }
+    const measure = vi.spyOn(context, 'measureText')
+    renderer.invalidateLabels()
+    const frame = snapshot()
+    renderer.render(frame)
+    renderer.pickLabel({ x: 0, y: 0 })
+    renderer.render(frame)
+    expect(measure).toHaveBeenCalledTimes(1)
+    labels.text.length = 0
+
+    renderer.invalidateLabels()
+    renderer.invalidateLabels()
+    expect(labels.text).toEqual([])
+    await Promise.resolve()
+    expect(labels.text).toEqual(['Alpha'])
+    expect(measure).toHaveBeenCalledTimes(2)
+
+    // With an engine attached, the engine decides when to draw.
+    const invalidated = vi.fn()
+    renderer.setInvalidationHandler(invalidated)
+    renderer.invalidateLabels()
+    expect(invalidated).toHaveBeenCalledTimes(1)
+    await Promise.resolve()
+    expect(labels.text).toEqual(['Alpha'])
+
+    renderer.destroy()
+    expect(() => renderer.invalidateLabels()).toThrow('destroyed')
+  })
+
   it('repaints after losing and restoring the context without an engine', () => {
     const changes: string[] = []
     const { renderer, gl } = mount({
