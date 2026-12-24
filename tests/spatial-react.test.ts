@@ -1,5 +1,5 @@
 import * as React from 'react'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { act, create } from 'react-test-renderer'
 import { createGraphStore } from '@graphspotlight/core'
 import {
@@ -103,5 +103,58 @@ describe('SpatialGraphView (thin React binding)', () => {
     expect(dom.children.size).toBe(0)
     expect([...dom.listeners.values()].every((count) => count === 0)).toBe(true)
     expect(selections).toContain('b')
+  })
+
+  async function mount(
+    props: Partial<React.ComponentProps<typeof SpatialGraphView>>
+  ) {
+    const dom = fakeDom()
+    let renderer!: SpatialRenderer
+    const element = (next: typeof props) =>
+      React.createElement(SpatialGraphView, {
+        graph: graph(),
+        binding,
+        onRenderer: (value: SpatialRenderer | null) => {
+          if (value) renderer = value
+        },
+        ...props,
+        ...next
+      })
+    let root!: ReturnType<typeof create>
+    await act(async () => {
+      root = create(element({}), { createNodeMock: () => dom.container })
+    })
+    dom.flush()
+    return {
+      renderer: () => renderer,
+      async update(next: typeof props) {
+        await act(async () => root.update(element(next)))
+        dom.flush()
+      },
+      unmount: () => act(async () => root.unmount())
+    }
+  }
+
+  it('applies a new theme, node size, color and label', async () => {
+    const store = graph()
+    const view = await mount({ graph: store })
+    const renderer = view.renderer()
+    const frame = renderer.getFrameStats()!.frame
+    const readTheme = vi.fn(() => '#000000')
+    const theme = {
+      get background() {
+        return readTheme()
+      }
+    }
+    const nodeColor = vi.fn(() => '#123456')
+    await view.update({ theme, nodeColor, nodeRadius: 40, label: 'Racks' })
+    expect(view.renderer()).toBe(renderer)
+    expect(renderer.getFrameStats()!.frame).toBeGreaterThan(frame)
+    expect(readTheme).toHaveBeenCalled()
+    expect(nodeColor).toHaveBeenCalled()
+    expect(renderer.canvas.getAttribute('aria-label')).toBe('Racks')
+    const { x, y } = renderer.project('a')!
+    expect(renderer.pick({ x: x - 30, y })?.id).toBe('a')
+    await view.unmount()
   })
 })
