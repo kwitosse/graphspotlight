@@ -561,9 +561,18 @@ body[data-example-id] .app {
   }
 
   .app > header {
-    grid-template-columns: 1fr auto;
+    grid-template-columns: minmax(0, 1fr) auto;
     row-gap: 8px;
     padding-block: 8px 12px;
+  }
+
+  /* The title may wrap where the system font is wide. */
+  h1 {
+    white-space: normal;
+  }
+
+  .source {
+    padding-left: 0;
   }
 
   .search {
