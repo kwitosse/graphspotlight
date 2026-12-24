@@ -100,6 +100,12 @@ export function SpatialGraphView<NodeData = unknown, EdgeData = unknown>(
     if (initial.selectedId !== undefined) renderer.select(initial.selectedId)
     if (initial.highlight !== undefined)
       renderer.setHighlight(initial.highlight ?? null)
+    // Runs after the renderer has taken over the new scene.
+    source.subscribe(() => {
+      const { selectedId } = latest.current
+      if (selectedId != null && renderer.getSelection() === null)
+        renderer.select(selectedId)
+    })
     sourceRef.current = source
     rendererRef.current = renderer
     initial.onRenderer?.(renderer)

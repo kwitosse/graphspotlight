@@ -157,4 +157,18 @@ describe('SpatialGraphView (thin React binding)', () => {
     expect(renderer.pick({ x: x - 30, y })?.id).toBe('a')
     await view.unmount()
   })
+
+  it('selects a controlled node that arrives after the first render', async () => {
+    const store = createGraphStore<unknown, unknown>({ nodes: [], edges: [] })
+    const view = await mount({ graph: store, selectedId: 'b' })
+    expect(view.renderer().getSelection()).toBeNull()
+    await act(async () => {
+      store.loadGraph({
+        nodes: [{ id: 'b', attributes: { x: 1, y: 2, z: 3 } }],
+        edges: []
+      })
+    })
+    expect(view.renderer().getSelection()?.id).toBe('b')
+    await view.unmount()
+  })
 })
