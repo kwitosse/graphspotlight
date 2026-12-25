@@ -94,6 +94,23 @@ const hideQueue: ReturnType<GraphComponent['viewFilters']> = [
     <button data-embed-hide (click)="toggleParts()">
       Show or hide building blocks
     </button>
+    <button data-embed-hide (click)="showApi()">Go to API</button>
+    <button data-embed-hide (click)="showAll()">Show all</button>
+    <button data-embed-hide (click)="measureImage()">Measure image</button>
+    @if (error()) {
+      <p role="alert">{{ error() }}</p>
+    }
+    <div class="graph">
+      <ng-container #surface></ng-container>
+    </div>
+    <!-- Building blocks outside the graph position themselves in here. -->
+    <div
+      [style]="{ position: 'relative', height: partSummary() ? '10rem' : 0 }"
+    >
+      <ng-container #outside></ng-container>
+    </div>
+    <ng-container #below></ng-container>
+    <!-- These texts change in use. Above the graph they would move it. -->
     <output data-embed-hide aria-label="Building blocks">{{
       partSummary()
     }}</output>
@@ -123,24 +140,8 @@ const hideQueue: ReturnType<GraphComponent['viewFilters']> = [
     <output data-embed-hide aria-label="Disposed layout count">{{
       disposedLayouts()
     }}</output>
-    <button data-embed-hide (click)="showApi()">Go to API</button>
-    <button data-embed-hide (click)="showAll()">Show all</button>
-    <button data-embed-hide (click)="measureImage()">Measure image</button>
     <output data-embed-hide aria-label="Image size">{{ imageSize() }}</output>
     <output data-embed-hide aria-label="Selection">{{ selected() }}</output>
-    @if (error()) {
-      <p role="alert">{{ error() }}</p>
-    }
-    <div class="graph">
-      <ng-container #surface></ng-container>
-    </div>
-    <!-- Building blocks outside the graph position themselves in here. -->
-    <div
-      [style]="{ position: 'relative', height: partSummary() ? '10rem' : 0 }"
-    >
-      <ng-container #outside></ng-container>
-    </div>
-    <ng-container #below></ng-container>
     @if (partSummary()) {
       <button data-embed-hide (click)="stepBack()">Two years back</button>
       <button data-embed-hide (click)="togglePlaying()">Play or pause</button>
