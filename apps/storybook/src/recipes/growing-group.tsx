@@ -82,6 +82,7 @@ export function GrowingShop() {
         groups={groups}
         graphUpdatePolicy="preserve"
         layout={null}
+        defaultViewport={{ center: { x: 150, y: 20 }, zoom: 1 }}
         labels={everyLabel ? { mode: 'all' } : undefined}
         ariaLabel="Growing shop"
         style={{ width: '100%', height: 420 }}

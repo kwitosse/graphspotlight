@@ -47,10 +47,8 @@ test('closes and opens nested groups', async ({ page }) => {
 
 test('adds nodes beside a group and shows every label', async ({ page }) => {
   await open(page, 'growing-group')
-  const canvas = page
-    .getByRole('group', { name: 'Growing shop', exact: true })
-    .locator('canvas')
-    .first()
+  // The minimap has a Canvas of its own.
+  const canvas = page.locator('canvas[data-graphora-renderer="canvas-2d"]')
   const few = await settledPixels(canvas)
   await page.getByLabel('Show every label').check()
   expect(await settledPixels(canvas)).not.toBe(few)
