@@ -6,14 +6,21 @@ import launch_preview
 from urllib.parse import urljoin, urlsplit
 
 PROFILE = "compact-v1"
-SOURCE = "https://github.com/kwitosse/graphspotlight/blob/d1b1fd6a2535fd36028da2fc9f7c80427b2ef13c/"
-CARDS = (
-    ("vanilla/what-if/", "apps/storybook/src/recipes/network-outage-model.ts",
-     "concepts/graph-investigations.html#what-if-reachability"),
-    ("react/explorer/", "examples/react/explorer/src/main.tsx", "guides/dependency-explorer.html"),
-    ("geo-maplibre/vanilla/", "examples/geo-maplibre/shared/app.ts", "guides/geographic-infrastructure.html"),
+# The apps on the Gallery page, in order, with the guide of each. Home shows the first five.
+APPS = (
+    ("react-service-map", "react/service-map/", "guides/service-map.html"),
+    ("react-npm-explorer", "react/npm-explorer/", "guides/npm-explorer.html"),
+    ("react-repo-map", "react/repo-map/", "guides/repo-map.html"),
+    ("react-agent-replay", "react/agent-replay/", "guides/agent-replay.html"),
+    ("playground", "playground/", "guides/playground.html"),
+    ("react-knowledge-graph", "react/knowledge-graph/", "concepts/data-reconciliation.html"),
+    ("vanilla-spatial", "vanilla/spatial/", "concepts/spatial-graphs.html"),
+    ("vanilla-what-if", "vanilla/what-if/", "concepts/graph-investigations.html"),
+    ("react-explorer", "react/explorer/", "guides/dependency-explorer.html"),
+    ("vanilla-waterpipe", "vanilla/waterpipe/", "concepts/custom-canvas-visuals.html"),
 )
-SOURCES = {SOURCE + path for _, path, _ in CARDS}
+HOME_APPS = 5
+APP_CARD = re.compile(rb'<article class="[^"]*" data-showcase="([^"]*)">.*?<h3><a href="([^"]*)">', re.S)
 REPOSITORY = "https://github.com/kwitosse/graphspotlight"
 IDEAS = REPOSITORY + "/discussions/categories/ideas"
 STARTERS = {f"https://stackblitz.com/github/kwitosse/graphspotlight/tree/main/examples/starters/{name}"
@@ -23,7 +30,7 @@ ROADMAP = "docs/roadmap.html"
 MIGRATIONS = "docs/migrations/index.html"
 FEED = "blog/feed.xml"
 AGENT_GUIDE = "llms-full.txt"
-SHOWCASES = {"index.html"}
+HOME = "index.html"
 EXAMPLES = "gallery/index.html"
 STATUS = "docs/project-status.html"
 GUIDE = "docs/concepts/how-it-works.html"
@@ -39,6 +46,8 @@ LEGACY_STATUS = (b"not yet published on npm", b"The complete SDK is not yet avai
 LEGACY_GETTING_STARTED = (b"not yet published on npm", b"The complete SDK is not yet available")
 ALPHA_STATUS_DIGEST = "f7c038cd3f95ff54d7e55a8f691dbf5184d0307dc3680d4e6cd001377f95eea9"
 HOME_INSTALL = b"npm install @graphspotlight/react @graphspotlight/layouts"
+HOME_STATUS = re.compile(rb'<a\b[^>]*\bhref="\./docs/project-status\.html"[^>]*>\s*MIT license \xc2\xb7 npm alpha\s*</a\s*>')
+INSTALL_WORDS = re.compile(rb"\b(?:npm|pnpm|yarn|bun)\s+(?:install|i|add)\b", re.I)
 SIGMA_CHANGELOG = "https://github.com/jacomyal/sigma.js/blob/main/CHANGELOG.md"
 CITATIONS = {
     "index": set(),
@@ -145,12 +154,17 @@ POSTS = {
 BLOG = {"blog/index.html": set(), **{f"blog/{slug}/index.html": urls for slug, urls in POSTS.items()}}
 COMPARE = {f"docs/compare/{slug}.html": urls for slug, urls in CITATIONS.items()}
 REQUIRED = {
-    *SHOWCASES, EXAMPLES, *COMPARE, *BLOG, CONTRIBUTING, ROADMAP, MIGRATIONS, GUIDE, STATUS, "docs/index.html",
+    HOME, EXAMPLES, *COMPARE, *BLOG, CONTRIBUTING, ROADMAP, MIGRATIONS, GUIDE, STATUS, "docs/index.html",
     GETTING_STARTED,
-    *(route + "index.html" for route, _, _ in CARDS),
-    *("docs/" + guide.split("#")[0] for _, _, guide in CARDS),
+    *(route + "index.html" for _, route, _ in APPS), *("docs/" + guide for _, _, guide in APPS),
 }
-ALPHA_LINK_PAGES = {"index.html", "docs/index.html", GETTING_STARTED, STATUS, *COMPARE}
+ALPHA_LINK_PAGES = {"docs/index.html", GETTING_STARTED, STATUS, *COMPARE}
+# The header of every page ends its links with the repository, on demo pages after the source link.
+HEADER_REPOSITORY = re.compile(
+    rb'(>(?:Blog|Source)</a>(?:\s|<!--.*?-->)*)<a(?: class="site-link")? href="' + re.escape(REPOSITORY.encode())
+    + rb'"(?: target="_(?:top|self)")?>GitHub</a>')
+# Every other repository link appears once on these pages.
+ONCE = {HOME, "docs/index.html", EXAMPLES, GETTING_STARTED, INSTALL}
 EXTERNAL = {
     **COMPARE,
     **{name: urls | {IDEAS, REPOSITORY} for name, urls in BLOG.items()},
@@ -170,43 +184,53 @@ EXTERNAL = {
         "https://nextjs.org/docs/app/api-reference/directives/use-client",
         "https://nextjs.org/docs/app/getting-started/server-and-client-components",
     },
-    **{name: SOURCES | STARTERS | {IDEAS, REPOSITORY} for name in SHOWCASES},
+    HOME: STARTERS | {IDEAS, REPOSITORY},
+    "docs/index.html": {IDEAS, REPOSITORY},
     EXAMPLES: {IDEAS, REPOSITORY},
     "docs/guides/geographic-infrastructure.html": {"https://openfreemap.org/"},
 }
 # Pages outside REQUIRED that may name the public repository, only in these links.
 REPOSITORY_LINKS = {
-    **{name: {url for url in urls if "/kwitosse/" in url and url not in SOURCES} for name, urls in EXTERNAL.items()},
+    **{name: {url for url in urls if "/kwitosse/" in url} for name, urls in EXTERNAL.items()},
     "docs/getting-started/react.html": STARTERS,
     "docs/getting-started/vanilla.html": STARTERS,
     "docs/guides/layouts.html": {REPOSITORY + "/tree/main/examples/performance"},
     "docs/guides/layout-guidance.html": {REPOSITORY + "/tree/main/examples/performance"},
+    "docs/troubleshooting.html": {REPOSITORY + "/issues"},
     AGENT_GUIDE: STARTERS,
 }
+# This script repeats the links of the docs footer.
+DOCS_THEME = re.compile(r"docs/assets/chunks/theme\.[\w-]{8}\.js")
 VITEPRESS_CHUNK = re.compile(r"docs/assets/([\w-]+)\.md\.[\w-]{8}(?:\.lean)?\.js")
 CHUNK_PAGES = {name.removeprefix("docs/").removesuffix(".html").replace("/", "_"): name
                for name in REPOSITORY_LINKS if name.startswith("docs/")}
-API_MODULE = re.compile(r"docs/api/reference/modules/_graphspotlight_[\w-]+\.html")
+# The repository map opens with a saved map of this repository and names it once per bundle.
+REPO_MAP_SAMPLE = re.compile(r"(?:react/repo-map|blog/demos)/assets/index-[\w-]{8}\.js")
 PUBLISHED = (
     "adapter-csv", "adapter-gexf", "adapter-graphml", "adapter-graphology", "adapter-maplibre", "adapter-neo4j",
     "analytics", "angular", "core", "editing", "engine", "export-browser", "interactions", "layer-density", "layer-minimap",
     "layout-elk", "layout-webgl", "layouts", "react", "renderer", "renderer-webgl", "spatial", "svelte", "vue",
 )
 SDK_PACKAGE = rb"@graphspotlight/(?:" + "|".join(sorted(PUBLISHED, reverse=True)).encode() + rb")"
-# A complete command that names nothing but published packages. A line may only
-# wrap after a backslash, and the next line must not look like another package.
+SDK_VERSION = rb"(?:@0\.1\.0-alpha\.[1-" + ALPHA_VERSION[-1:] + rb"])?"
+# A complete command that names nothing but published packages and versions. The README
+# diagram tutorial and the headless export guide each add their reviewed packages. A line
+# may only wrap after a backslash, and the next line must not look like another package.
 SDK_COMMAND = re.compile(
-    rb"npm install(?: --save-exact)?(?:(?:[ \t\\]|(?<=\\)\r?\n|\\n|<br/>)+" + SDK_PACKAGE + rb")+"
-    rb"(?=\s*</code>|`|\n(?:```|npm |\s*\n))")
+    rb"npm install(?: --save-(?:exact|dev))*(?:(?:[ \t\\]|(?<=\\)\r?\n|\\n|<br/>)+" + SDK_PACKAGE + SDK_VERSION + rb")+"
+    rb"(?:[ \t\\\r\n]+(?:yaml typescript @types/node@24|playwright@1\.61\.1))?"
+    rb"(?=\s*</code>|[`\"]|\n(?:```|(?:npm|npx|rm|mkdir) |\s*\n))")
 
 
 def mask_reviewed(name, data, alpha=True):
     """Hide reviewed repository links and install commands from the marker scan, nothing else."""
     chunk = VITEPRESS_CHUNK.fullmatch(name)
     page = CHUNK_PAGES.get(chunk[1], name) if chunk else name
-    links = {REPOSITORY} if API_MODULE.fullmatch(name) else REPOSITORY_LINKS.get(page, set())
+    links = {REPOSITORY} | REPOSITORY_LINKS.get("docs/index.html" if DOCS_THEME.fullmatch(name) else page, set())
     for link in links:
         data = re.sub(rb"(?<=[\"(])" + re.escape(link.encode()) + rb"(?=[\")])", b"", data)
+    if REPO_MAP_SAMPLE.fullmatch(name):
+        data = data.replace(b'"kwitosse/graphspotlight"', b'""', 1)
     return SDK_COMMAND.sub(b"", data) if alpha else data
 
 
@@ -269,7 +293,7 @@ def install_block(framework, version):
 
 
 def checked_install_text(name, data):
-    """Mask two exact commands for marker scans on the reviewed guide and hydration asset."""
+    """Mask two exact commands on the reviewed guide and hydration asset."""
     for framework in ("vanilla", "react"):
         blocks = [install_block(framework, version) for version in (b"", b"@" + ALPHA_VERSION)]
         if sum(data.count(block) for block in blocks) != 1:
@@ -279,13 +303,40 @@ def checked_install_text(name, data):
     return data
 
 
+def check_apps(name, data):
+    """Require the reviewed app cards in their order, each with its own link."""
+    apps = APPS[:HOME_APPS] if name == HOME else APPS
+    cards = [(app.decode(), urljoin("/" + name, href.decode())) for app, href in APP_CARD.findall(data)]
+    if (cards != [(app, "/" + route + "index.html") for app, route, _ in apps]
+            or data.count(b"data-showcase=") != len(apps)):
+        raise ValueError(f"Unexpected app cards in {name}")
+
+
+def checked_home(data, local):
+    """Check what only Home shows. The result leaves out its reviewed install command."""
+    if len(HOME_STATUS.findall(data)) != 1:
+        raise ValueError("Missing public status link on Home")
+    if "/docs/getting-started/" not in local:
+        raise ValueError("Missing getting started link on Home")
+    posts = {link for link in local if link.startswith("/blog/") and link != "/blog/"}
+    if len(posts) != 3 or not posts <= {f"/blog/{slug}/" for slug in POSTS}:
+        raise ValueError("Expected three published posts on Home")
+    if not data.count(HOME_INSTALL) == len(re.findall(re.escape(HOME_INSTALL) + rb"\s*</code", data)) == 1:
+        raise ValueError("Unexpected npm command on Home")
+    data = data.replace(HOME_INSTALL, b"")
+    if INSTALL_WORDS.search(data):
+        raise ValueError("Unexpected npm command on Home")
+    return data
+
+
 def checked_html(name, data, alpha=False):
-    """Check the complete outbound link set before exempting literal source attributes."""
+    """Check the complete outbound link set. The result is for mask_reviewed and the marker scan only."""
+    data = HEADER_REPOSITORY.sub(rb"\1", data, count=1)
     parser = Links()
     parser.feed(data.decode())
     parser.close()
     expected = EXTERNAL.get(name, set())
-    if name == "index.html" and launch_preview.FRAGMENT in data:
+    if name == HOME and launch_preview.FRAGMENT in data:
         if any(parser.hrefs.count(link) != 1 for link in launch_preview.CREDITS):
             raise ValueError("Missing or duplicate preview credit")
         expected = expected | launch_preview.CREDITS
@@ -301,21 +352,13 @@ def checked_html(name, data, alpha=False):
             local.add(urljoin("/" + name, href))
     if external != expected:
         raise ValueError(f"Unreviewed or missing external link in {name}")
-    if name in SHOWCASES:
-        if "/" + STATUS not in local or b"MIT license" not in data:
-            raise ValueError(f"Missing public status link in {name}")
-        for route, path, guide in CARDS:
-            url = SOURCE + path
-            literal = f'href="{url}"'.encode()
-            if parser.hrefs.count(url) != 1 or data.count(literal) != 1:
-                raise ValueError(f"Unexpected source link in {name}")
-            if "/" + route + "index.html" not in local or "/docs/" + guide not in local:
-                raise ValueError(f"Missing demo or guide in {name}")
-            data = data.replace(literal, b'href=""')
-        if data.count(HOME_INSTALL) != 1:
-            raise ValueError(f"Unexpected npm command in {name}")
-    if IDEAS in expected and parser.hrefs.count(IDEAS) != 1:
-        raise ValueError(f"Unexpected feature ideas link in {name}")
+    if name in {HOME, EXAMPLES}:
+        check_apps(name, data)
+    if name == HOME:
+        data = checked_home(data, local)
+    once = {link for link in expected if "/kwitosse/" in link} if name in ONCE else expected & {IDEAS}
+    if any(parser.hrefs.count(link) != 1 for link in once):
+        raise ValueError(f"Duplicate repository link in {name}")
     if name == STATUS:
         status = b" ".join(data.split())
         legacy = any(claim in status for claim in LEGACY_STATUS)
@@ -338,7 +381,9 @@ def checked_html(name, data, alpha=False):
         if not required <= local or any(urlsplit(href).path.endswith((".tar", ".tar.gz", ".zip"))
                                         for href in local):
             raise ValueError("Unexpected links in the public npm starter guide")
-    if name in {"index.html", "docs/index.html"}:
-        if not {"/" + GUIDE, "/docs/compare/ogma.html", "/docs/compare/yfiles.html"} <= local:
-            raise ValueError(f"Missing How it works or comparison links in {name}")
+    if name in {HOME, "docs/index.html"}:
+        if not {"/docs/compare/ogma.html", "/docs/compare/yfiles.html"} <= local:
+            raise ValueError(f"Missing comparison links in {name}")
+    if name == "docs/index.html" and "/" + GUIDE not in local:
+        raise ValueError(f"Missing How it works link in {name}")
     return data

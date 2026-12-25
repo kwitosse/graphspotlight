@@ -79,3 +79,11 @@ test('the page and the shadcn file give the same code', async ({
   expect(await readClipboard(page, browserName)).toBe(files[0]!.content)
   await expect(page.getByText('/templates/r/network-plan.json')).toBeVisible()
 })
+
+test('a phone shows the tab of the linked template', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await open(page, 'database-schema')
+  await expect(
+    page.getByRole('link', { name: 'Database schema' })
+  ).toBeInViewport({ ratio: 0.95 })
+})

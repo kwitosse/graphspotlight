@@ -1,7 +1,7 @@
 {
   "provenance": {
     "repository": "https://github.com/kwitosse/graphspotlight",
-    "revision": "sha256:1421ab423a6c489665ea9dcab83d358d37c3b56e23b30195a98895450c5a1ea8",
+    "revision": "sha256:bd7cb5540943310d7cd1cabc3bc5f338357262d668290234f1f37833b621090c",
     "visibility": "Public source repository.",
     "license": "MIT",
     "licensePath": "graph-library/LICENSE",
@@ -20,8 +20,8 @@
       "id": "graph-library/docs/concepts/README.md",
       "title": "Concepts Docs",
       "category": "concepts",
-      "bytes": 3938,
-      "sha256": "f0f55eb6ae50caef5f0f24cbc2b3039c9a1801b077d260b9a0bf9d0f4b303d95",
+      "bytes": 3948,
+      "sha256": "10ac2c11ec60a91f9ca487703ab449b1a0cc38516348c11a4909755cbfc72dec",
       "exclusions": {
         "external": 0,
         "unsupported": 0,
@@ -32,8 +32,8 @@
       "id": "graph-library/docs/concepts/accessibility-and-input.md",
       "title": "Accessibility and input",
       "category": "concepts",
-      "bytes": 14306,
-      "sha256": "b2de70ca628aa7d3174d57da1902c1827dd1108b4245ab4f031ff18b1084eea1",
+      "bytes": 14127,
+      "sha256": "c3c4212e1fdb9de96c5bdf7be827cd399daaff449f4368f58faf5cc855924e25",
       "exclusions": {
         "external": 1,
         "unsupported": 0,
@@ -44,8 +44,8 @@
       "id": "graph-library/docs/concepts/composable-views.md",
       "title": "Filtered views",
       "category": "concepts",
-      "bytes": 3566,
-      "sha256": "29087a17dd0ff6cf866dc3e981649f6bb47c947bfb26c8085fce815bb0864a11",
+      "bytes": 3626,
+      "sha256": "84d0cdbc71306972ee21920a8c01bf89f016c1377a3f7335fecb9d6bbc26c954",
       "exclusions": {
         "external": 0,
         "unsupported": 0,
@@ -92,8 +92,8 @@
       "id": "graph-library/docs/concepts/reusable-exploration.md",
       "title": "Search, focus and selection",
       "category": "concepts",
-      "bytes": 15481,
-      "sha256": "7cbc2c31b23770fef730933912925c9d2e2220ca81dc140afacc1b6ada722dcc",
+      "bytes": 15541,
+      "sha256": "73bc0fb94e8134a17c1898790d43a48e2dac298d082965c4929a624c073bfe80",
       "exclusions": {
         "external": 0,
         "unsupported": 1,
@@ -116,20 +116,20 @@
       "id": "graph-library/docs/concepts/style-scales.md",
       "title": "Style scales and legends",
       "category": "concepts",
-      "bytes": 5480,
-      "sha256": "421578129c3e3e65e692c58f0204f110d2f21dc1fb32d678d2d52402806faedf",
+      "bytes": 2757,
+      "sha256": "dd4c626442def67852e7b47b481c11f8af251e02bc2960f46345dc0986f67b3e",
       "exclusions": {
         "external": 0,
         "unsupported": 0,
-        "outsideCurated": 0
+        "outsideCurated": 1
       }
     },
     {
       "id": "graph-library/docs/getting-started/index.md",
       "title": "Getting started",
       "category": "getting-started",
-      "bytes": 3588,
-      "sha256": "5cdb79be49eb8481ece6aab0ad66790c71617bd6fe6465365666d2966ff00bbc",
+      "bytes": 3580,
+      "sha256": "1f4f8de2fb1304f53d4120983a93a302a8db47bd9c0d469efc8c94fb52c43254",
       "exclusions": {
         "external": 2,
         "unsupported": 3,

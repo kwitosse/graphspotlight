@@ -76,6 +76,8 @@ and picks the nearest. Ties go to the last painted edge. A legacy `true` result
 counts as distance zero.
 
 ```ts
+import { distanceToEdgePath } from '@graphspotlight/renderer'
+
 hitTest(point, { geometry }) {
   const distance = distanceToEdgePath(point, geometry)
   return distance <= 10 ? distance : false
@@ -244,6 +246,7 @@ const view = (
     role="group"
     ariaLabel="Network relationships"
     rendererFactory={rendererFactory}
+    style={{ height: 400 }}
   />
 )
 ```

@@ -211,7 +211,7 @@ for (const width of [320, 390]) {
       expect(metrics.outline).toBe('solid')
       expect(metrics.outlineWidth).toBe('3px')
       expect(metrics.outlineColor).toBe(
-        appearance === 'dark' ? 'rgb(255, 189, 98)' : 'rgb(173, 73, 12)'
+        appearance === 'dark' ? 'rgb(155, 178, 255)' : 'rgb(50, 79, 229)'
       )
       // The page above the table grows with the selection. The button must end
       // up in view, and a failure shows where it is.

@@ -340,10 +340,16 @@ export function App({
               view={view}
               onText={(next) => {
                 // New text can have other columns, so detect them again when
-                // the whole content was replaced.
+                // the whole content was replaced. The name of a sample does
+                // not fit it either.
                 edit({
                   text: next,
-                  ...(isPaste(draft.text, next) ? { columns: {} } : {})
+                  ...(isPaste(draft.text, next)
+                    ? {
+                        columns: {},
+                        ...(origin === 'sample' ? { title: '' } : {})
+                      }
+                    : {})
                 })
                 setNotice('')
                 setReplaced(null)

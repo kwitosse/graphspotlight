@@ -8,6 +8,10 @@ continue to use manual layout by default.
 import { createLocalGroupLayoutController } from '@graphspotlight/engine'
 import { createHtmlNodeLayer } from '@graphspotlight/renderer'
 
+engine.setViewGroups({
+  groups: [{ id: 'services', nodeIds: ['orders', 'payments'] }],
+  collapsedGroupIds: ['services']
+})
 const groups = createLocalGroupLayoutController(engine, {
   groups: [
     {
@@ -39,7 +43,7 @@ groups.close('services')
 groups.dispose()
 ```
 
-Configure actual membership through `engine.setViewGroups` first. The controller
+Configure actual membership through `engine.setViewGroups` first, as above. The controller
 reads that public configuration on each request, including nested collapsed IDs.
 Use the same `measurements` host with `createReactHtmlNodeLayer`; React renders
 cards and uses the same engine workflow.

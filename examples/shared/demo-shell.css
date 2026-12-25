@@ -17,15 +17,11 @@
 
 :root {
   --demo-radius: var(--product-radius);
+  --demo-panel-radius: var(--product-panel);
   --demo-control-height: 44px;
   --demo-compact-height: 30px;
   --demo-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --demo-stage-height: clamp(360px, 64vh, 680px);
-  --demo-raised: 0 8px 26px -16px #324b8c38;
-}
-
-:root[data-graphora-theme='dark'] {
-  --demo-raised: 0 1px 2px rgb(0 0 0 / 35%);
 }
 
 body.demo-shell {
@@ -68,17 +64,14 @@ body.demo-shell {
 
 .demo-eyebrow {
   margin: 0 0 4px;
-  color: var(--product-accent);
-  font: 650 12px var(--product-mono);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  color: var(--product-muted);
+  font-size: 14px;
 }
 
 .demo-header h1 {
   margin: 0;
-  font: 720 clamp(26px, 2.6vw, 38px)/1.12 var(--product-display);
-  letter-spacing: -0.04em;
-  line-height: 1.2;
+  font: 700 clamp(27px, 2.6vw, 38px)/1.1 var(--product-display);
+  letter-spacing: -0.035em;
 }
 
 .demo-lead {
@@ -115,9 +108,8 @@ body.demo-shell {
   min-width: 0;
   overflow: hidden;
   border: 1px solid var(--product-line);
-  border-radius: var(--demo-radius);
+  border-radius: var(--demo-panel-radius);
   background: var(--product-surface);
-  box-shadow: var(--demo-raised);
 }
 
 .demo-stage > .demo-toolbar {
@@ -146,19 +138,15 @@ body.demo-shell {
   min-width: 0;
   padding: 16px;
   border: 1px solid var(--product-line);
-  border-radius: var(--demo-radius);
+  border-radius: var(--demo-panel-radius);
   background: var(--product-surface);
-  box-shadow: var(--demo-raised);
 }
 
 .demo-panel h2,
 .demo-section-title {
   margin: 0;
-  color: var(--product-muted);
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font: 700 19px/1.2 var(--product-display);
+  letter-spacing: -0.015em;
 }
 
 .demo-panel > p {
@@ -223,7 +211,7 @@ body.demo-shell {
 .demo-diagnostics {
   border: 1px solid var(--product-line);
   background: var(--product-subtle);
-  border-radius: var(--demo-radius);
+  border-radius: var(--demo-panel-radius);
 }
 
 .demo-diagnostics > summary {
@@ -298,8 +286,8 @@ body.demo-shell {
   gap: 6px;
   min-height: var(--demo-control-height);
   margin: 0;
-  padding: 0 14px;
-  border: 1px solid var(--product-line);
+  padding: 0 16px;
+  border: 1px solid var(--product-control);
   border-radius: var(--demo-radius);
   background: var(--product-surface);
   color: var(--product-text);
@@ -312,12 +300,7 @@ body.demo-shell {
 }
 
 .demo-shell :where(button):hover:not(:disabled) {
-  border-color: var(--product-control);
-  background: color-mix(
-    in srgb,
-    var(--product-accent) 7%,
-    var(--product-surface)
-  );
+  border-color: var(--product-text);
 }
 
 .demo-shell :where(button):active:not(:disabled) {
@@ -337,12 +320,9 @@ body.demo-shell {
 }
 
 .demo-shell :where(button.demo-primary):hover:not(:disabled) {
-  border-color: var(--product-accent);
-  background: color-mix(
-    in srgb,
-    var(--product-accent) 86%,
-    var(--product-text)
-  );
+  border-color: var(--product-text);
+  background: var(--product-text);
+  color: var(--product-page);
 }
 
 .demo-shell :where(button):disabled {

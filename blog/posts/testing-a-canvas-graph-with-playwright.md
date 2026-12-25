@@ -22,8 +22,8 @@ mkdir canvas-graph-tests && cd canvas-graph-tests
 mkdir -p src e2e public/api
 npm init -y && npm pkg set type=module
 npm install react react-dom
-npm install --save-exact @graphspotlight/react@0.1.0-alpha.3 \
-  @graphspotlight/layouts@0.1.0-alpha.3 @graphspotlight/renderer@0.1.0-alpha.3
+npm install --save-exact @graphspotlight/react@0.1.0-alpha.5 \
+  @graphspotlight/layouts@0.1.0-alpha.5 @graphspotlight/renderer@0.1.0-alpha.5
 npm install -D vite vitest typescript @types/node @types/react @types/react-dom \
   @playwright/test @axe-core/playwright
 npx playwright install chromium

@@ -13,6 +13,7 @@ renderer. Use the provider-free `@graphspotlight/adapter-maplibre` root for
 WGS84 data diagnostics. Import `/maplibre` only for the browser presentation.
 
 ```ts
+import { createGraphEngine } from '@graphspotlight/engine'
 import { createMapLibreAdapter } from '@graphspotlight/adapter-maplibre/maplibre'
 interface LocationData {
   longitude?: number
@@ -361,6 +362,8 @@ Use `geo.attachSavedMode` after attaching the app-owned map. Its presentation
 codec plugs into the existing Engine SavedView history:
 
 ```ts
+import { createSavedViewHistory } from '@graphspotlight/engine'
+
 const mode = geo.attachSavedMode({
   sourceScopeId: 'services',
   providerId: 'company-map',

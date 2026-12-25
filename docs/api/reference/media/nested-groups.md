@@ -57,6 +57,8 @@ view-owned memory. Expand/collapse preserves hidden source positions and group
 positions. Group backgrounds have no independent layout constraints or dragging.
 
 ```ts
+import { createGroupBackgroundLayer } from '@graphspotlight/engine'
+
 renderer.addLayer(
   createGroupBackgroundLayer({
     snapshot: () => engine.viewSnapshot()
@@ -87,6 +89,7 @@ Two arrangements make room for the boxes of open groups:
   graph={graph}
   groups={groups}
   layout={createHierarchicalLayout({ direction: 'LR' })}
+  style={{ height: 400 }}
 />
 ```
 
@@ -180,6 +183,11 @@ and weights.
 collapsed groups:
 
 ```ts
+import {
+  createGroupBackgroundLayer,
+  createGroupControlLayer
+} from '@graphspotlight/engine'
+
 let collapsedGroupIds: readonly string[] = []
 
 renderer.addLayer(

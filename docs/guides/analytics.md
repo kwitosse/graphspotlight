@@ -106,6 +106,8 @@ lists each color with its nodes, for example for
 `highlight` instead:
 
 ```tsx
+import { analyzeDependencies } from '@graphspotlight/analytics'
+
 const { cyclicComponents, cyclicEdgeIds } = analyzeDependencies(snapshot)
 const highlight = {
   highlightedNodeIds: cyclicComponents.flat(),

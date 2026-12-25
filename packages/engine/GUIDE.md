@@ -636,6 +636,9 @@ name the type on the engine and on the renderer. Otherwise `node.data` is
 `unknown`:
 
 ```ts
+import { createGraphEngine } from '@graphspotlight/engine'
+import { CanvasGraphRenderer } from '@graphspotlight/renderer'
+
 const renderer = new CanvasGraphRenderer<Service>()
 const engine = createGraphEngine<Service>({ graph, renderer })
 ```
@@ -652,6 +655,8 @@ rest is dimmed. `tooltip` shows the label of the hovered node or edge:
 With an engine, pass the same options to `attachGraphInput`:
 
 ```ts
+import { attachGraphInput } from '@graphspotlight/interactions'
+
 attachGraphInput(container, engine, renderer, {
   highlightNeighbors: true,
   tooltip: true
@@ -1290,6 +1295,8 @@ You can also draw all labels, even where they overlap. With an engine, use
 renderer in a stable function:
 
 ```tsx
+import { CanvasGraphRenderer } from '@graphspotlight/renderer'
+
 const rendererFactory = () =>
   new CanvasGraphRenderer<Service, Call>({ labels: { mode: 'all' } })
 

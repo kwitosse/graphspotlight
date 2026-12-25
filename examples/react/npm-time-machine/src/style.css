@@ -4,6 +4,10 @@
   --package: light-dark(#257de0, #4b9bf0);
   --recent: light-dark(#f2a600, #ffbd62);
 }
+/* The site frame starts at the same edge as the app. */
+body[data-example-id] .example-introduction {
+  --frame-gutter: 16px;
+}
 body {
   display: flex;
   flex-direction: column;

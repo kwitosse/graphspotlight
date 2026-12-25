@@ -111,9 +111,7 @@ onUnmounted(() => window.removeEventListener('hashchange', syncFilter))
     >
       <div class="example-section-heading">
         <h2>{{ chapter.label }}</h2>
-        <a :href="`#${platform}`"
-          >All categories <span aria-hidden="true">↑</span></a
-        >
+        <a :href="`#${platform}`">All categories</a>
       </div>
       <p>{{ chapter.summary }}</p>
       <div class="example-grid">
