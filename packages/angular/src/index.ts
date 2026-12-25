@@ -127,6 +127,20 @@ export { injectGraphEngine } from './host.js'
 export { GraphMinimapComponent } from './minimap.js'
 export { GraphPanelComponent, type GraphPanelPosition } from './panel.js'
 export { GraphTimelineComponent } from './timeline.js'
+export {
+  GraphContextMenuComponent,
+  GraphDetailsComponent,
+  GraphFilterComponent,
+  GraphSearchComponent
+} from './explore.js'
+export type {
+  GraphFilterFacet,
+  GraphFilterHidden,
+  GraphItem,
+  GraphMenuEntry,
+  GraphMenuItem,
+  GraphMenuTarget
+} from '@graphspotlight/engine'
 export type {
   GraphItemTime,
   GraphTime,
@@ -851,6 +865,8 @@ export class GraphComponent {
       graphHosts.set(engine, {
         layers,
         onViewportChange: (viewport) => this.reportUserMove(viewport),
+        onSelectionChange: (selection) =>
+          this.select(engine, createSelectionState(selection)),
         onError: (error) => this.report(error)
       })
       unmountStructure = this.structure.mount(engine, layers)

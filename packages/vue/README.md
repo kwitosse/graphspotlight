@@ -75,6 +75,10 @@ Put `GraphControls`, `GraphMinimap` and `GraphPanel` in the slot of `Graph`.
 for the branches of a tree. `GraphTimeline` shows the graph at one moment and
 plays how it changed. See [zoom buttons, minimap, groups and trees](../../docs/concepts/vue.md#zoom-buttons-minimap-groups-and-trees).
 
+`GraphSearch`, `GraphFilter`, `GraphDetails` and `GraphContextMenu` let people find
+nodes, hide some, read their data and open a menu. See
+[search, filter and inspect](../../docs/guides/explore.md).
+
 ## Selection and events
 
 A thin Vue 3 binding over the GraphSpotlight engine: one `Graph` component plus the

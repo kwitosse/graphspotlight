@@ -27,7 +27,11 @@ import {
   type EvaluatedStyles,
   GraphStyleEvaluationError
 } from './style-rules.js'
-import { type GraphViewSnapshot, GraphViewRuntime } from './view.js'
+import {
+  type GraphFilterControl,
+  type GraphViewSnapshot,
+  GraphViewRuntime
+} from './view.js'
 import { ArrangedNodes } from './arranged-nodes.js'
 import { NodeMeasurementRegistry } from './node-measurements.js'
 import type { AdditionalLabel } from './additional-labels.js'
@@ -164,8 +168,8 @@ export class EngineState<NodeData, EdgeData> {
     readonly options: GraphEngineFitOptions
     readonly ofLayout: boolean
   } | null = null
-  /** Shows everything while a layout runs, so that it places every item. */
-  suspendTimeline: (() => void) | null = null
+  /** Show everything while a layout runs, so that it places every item. */
+  readonly suspendFilters = new Map<GraphFilterControl, () => void>()
   /** The view that playback just reached. Its picture blends in. */
   blendedView: object | null = null
   /** The fit of the last layout, while the host has no size yet. */

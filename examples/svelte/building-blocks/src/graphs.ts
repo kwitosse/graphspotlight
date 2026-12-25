@@ -6,12 +6,20 @@ import { CanvasGraphRenderer } from '@graphspotlight/renderer'
 import {
   getGraphEngine,
   Graph,
+  GraphContextMenu,
   GraphControls,
+  GraphDetails,
+  GraphFilter,
   GraphMinimap,
   GraphPanel,
+  GraphSearch,
   GraphTimeline,
+  type GraphContextMenuProps,
   type GraphControlsProps,
   type GraphEngineContext,
+  type GraphFilterProps,
+  type GraphItem,
+  type GraphMenuTarget,
   type GraphMinimapProps,
   type GraphPanelPosition,
   type GraphPanelProps,
@@ -22,9 +30,13 @@ import {
 
 export const parts = {
   Graph,
+  GraphContextMenu,
   GraphControls,
+  GraphDetails,
+  GraphFilter,
   GraphMinimap,
   GraphPanel,
+  GraphSearch,
   GraphTimeline
 }
 
@@ -289,4 +301,48 @@ export function goBack(timeline: GraphTimelineExports): void {
 export function togglePlaying(timeline: GraphTimelineExports): void {
   if (timeline.isPlaying()) timeline.pause()
   else timeline.play()
+}
+
+interface Owned {
+  team: string
+}
+export const ownedGraph: GraphProps = {
+  ariaLabel: 'Services and their teams',
+  graph: {
+    nodes: [
+      { id: 'web', label: 'Web', data: { team: 'Shop' } },
+      { id: 'orders', label: 'Orders', data: { team: 'Shop' } },
+      { id: 'payments', label: 'Payments', data: { team: 'Finance' } },
+      { id: 'ledger', label: 'Ledger', data: { team: 'Finance' } }
+    ],
+    edges: [
+      { id: 'web-orders', source: 'web', target: 'orders' },
+      { id: 'orders-payments', source: 'orders', target: 'payments' },
+      { id: 'payments-ledger', source: 'payments', target: 'ledger' }
+    ]
+  }
+}
+export const teamFilter: GraphFilterProps = {
+  facets: [
+    {
+      label: 'Team',
+      nodeValue: ({ data }: GraphNode<Owned>) => data?.team
+    }
+  ]
+}
+export const advice = (item: GraphItem<Owned>): string =>
+  item.type === 'node'
+    ? `Ask the ${item.node.data?.team} team`
+    : 'A call between two services'
+export function runbookMenu(
+  onChoose: (text: string) => void
+): GraphContextMenuProps {
+  return {
+    items: (target: GraphMenuTarget<Owned>) => [
+      target.type === 'node' && {
+        label: 'Open runbook',
+        onSelect: () => onChoose(`Runbook of ${target.node.label}`)
+      }
+    ]
+  }
 }

@@ -178,6 +178,9 @@ import {
 - `GraphTimeline` adds a slider with a play button and shows the graph as it was
   at one moment. Say when nodes or edges exist with `nodeTime` or `edgeTime`. See
   [the timeline guide](../guides/timeline.md).
+- `GraphSearch`, `GraphFilter`, `GraphDetails` and `GraphContextMenu` let people
+  find nodes, hide some, read their data and open a menu. See
+  [search, filter and inspect](../guides/explore.md).
 - `useGraphView()` returns the view to your own components inside `Graph`, with
   the same methods as the ref. It is null until the graph is ready.
 - To place the controls, the minimap or the timeline somewhere else, pass them

@@ -3,9 +3,9 @@
   import type { GraphEngine } from '@graphspotlight/engine'
   import type { GraphProps } from '@graphspotlight/svelte'
   import CenterButton from './CenterButton.svelte'
-  import { caption, fixedChart, goBack, historyGraph, liveOrders, orders, orgChart, outsideControls, outsideOverview, overview, panel, parts, serviceMap, timeline, togglePlaying, withMail } from './graphs'
+  import { advice, caption, fixedChart, goBack, historyGraph, liveOrders, orders, orgChart, outsideControls, outsideOverview, overview, ownedGraph, panel, parts, runbookMenu, serviceMap, teamFilter, timeline, togglePlaying, withMail } from './graphs'
 
-  const { Graph, GraphControls, GraphMinimap, GraphPanel, GraphTimeline } = parts
+  const { Graph, GraphContextMenu, GraphControls, GraphDetails, GraphFilter, GraphMinimap, GraphPanel, GraphSearch, GraphTimeline } = parts
   let closedGroups = $state.raw<readonly string[]>(['data'])
   let closedTeams = $state.raw<readonly GraphId[]>(['Emil'])
   let engine = $state.raw<GraphEngine | null>(null)
@@ -18,6 +18,9 @@
   let selection = $state.raw<GraphProps['selection']>()
   let viewport = $state.raw<GraphProps['viewport']>()
   let action = $state('None')
+  let chosen = $state('None')
+  let search = $state<ReturnType<typeof GraphSearch>>()
+  let filter = $state<ReturnType<typeof GraphFilter>>()
 </script>
 
 <h1>Groups, controls and trees in Svelte</h1>
@@ -61,6 +64,22 @@
 <button type="button" onclick={() => slider && goBack(slider)}>One year back</button>
 <button type="button" onclick={() => slider && togglePlaying(slider)}>{playing ? 'Pause' : 'Play'} the history</button>
 <output aria-label="Shown year">{year}</output>
+
+<h2>Find, filter and inspect</h2>
+<div class="graph">
+  <Graph {...ownedGraph}>
+    <GraphSearch bind:this={search} />
+    <GraphFilter bind:this={filter} {...teamFilter} />
+    <GraphDetails>
+      {#snippet children(item)}{advice(item)}{/snippet}
+    </GraphDetails>
+    <GraphContextMenu {...runbookMenu((text) => (chosen = text))} />
+  </Graph>
+</div>
+<!-- Your own buttons can use the controls too. -->
+<button type="button" onclick={() => search?.focus()}>Find a service</button>
+<button type="button" onclick={() => filter?.setHidden({ Team: ['Shop'] })}>Only finance</button>
+<output aria-label="Chosen entry">{chosen}</output>
 
 <h2>Live data, clicks and menus</h2>
 <div class="graph">

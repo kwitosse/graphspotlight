@@ -408,6 +408,10 @@ export default defineConfig({
             text: 'Proofing schedule',
             link: '/guides/dependency-schedule.html'
           },
+          {
+            text: 'Search, filter and inspect',
+            link: '/guides/explore.html'
+          },
           { text: 'Timeline', link: '/guides/timeline.html' },
           { text: 'Time filter', link: '/guides/temporal-filter.html' },
           {

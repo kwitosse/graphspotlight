@@ -480,6 +480,13 @@ keeps track of what is closed, and `attachGraphControls` adds zoom buttons. See
 into a slider with a play button. The graph shows what existed at the chosen
 moment, and nothing else moves. See [the timeline guide](../../docs/guides/timeline.md).
 
+## Search, filter, details and menu
+
+`attachGraphSearch`, `attachGraphFilter` and `attachGraphDetails` turn an element
+into a search field, a filter and a panel for the selected item.
+`attachGraphContextMenu` opens your entries on a right click or a long press. See
+[search, filter and inspect](../../docs/guides/explore.md#without-a-framework).
+
 ## Resource-owning extensions
 
 `installGraphExtension` installs explicit behavior/plugin objects with scoped

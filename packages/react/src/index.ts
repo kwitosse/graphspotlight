@@ -37,6 +37,26 @@ import {
 export { useGraphView } from './view.js'
 
 export { GraphControls, GraphMinimap, GraphPanel } from './controls.js'
+export {
+  GraphContextMenu,
+  GraphDetails,
+  GraphFilter,
+  GraphSearch
+} from './explore.js'
+export type {
+  GraphContextMenuProps,
+  GraphDetailsProps,
+  GraphFilterProps,
+  GraphSearchProps
+} from './explore.js'
+export type {
+  GraphFilterFacet,
+  GraphFilterHidden,
+  GraphItem,
+  GraphMenuEntry,
+  GraphMenuItem,
+  GraphMenuTarget
+} from '@graphspotlight/engine'
 export { GraphTimeline } from './timeline.js'
 export type { GraphTimelineProps, GraphTimelineRef } from './timeline.js'
 export type {
