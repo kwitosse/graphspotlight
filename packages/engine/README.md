@@ -382,6 +382,8 @@ the current runtime snapshot before loading a newly derived graph, then prepare
 that graph before passing it to the engine:
 
 ```ts
+import { createGraphPositionMemory } from '@graphspotlight/engine'
+
 const positions = createGraphPositionMemory()
 
 positions.capture(engine.snapshot())

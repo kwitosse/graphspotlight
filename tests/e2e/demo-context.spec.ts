@@ -23,6 +23,9 @@ for (const path of [
       expect(
         await page.evaluate(() => document.documentElement.scrollWidth)
       ).toBeLessThanOrEqual(width)
+      // Phones keep the links and this panel in the menu.
+      const menu = page.locator('.example-menu-toggle')
+      if (await menu.isVisible()) await menu.click()
       const before = await canvas.boundingBox()
       await details.evaluate((element) => {
         element.hidden = true
@@ -35,6 +38,7 @@ for (const path of [
       await summary.press('Enter')
       await expect(details).toHaveAttribute('open', '')
       await expect(details.getByText(/Startup context/)).toBeVisible()
+      expect(await canvas.boundingBox()).toEqual(before)
       expect(
         await page.evaluate(() => document.documentElement.scrollWidth)
       ).toBeLessThanOrEqual(width)
@@ -44,6 +48,10 @@ for (const path of [
       await summary.press('Space')
       await expect(details).not.toHaveAttribute('open')
       await expect(summary).toBeFocused()
+      if (await menu.isVisible()) {
+        await page.keyboard.press('Escape')
+        await expect(summary).toBeHidden()
+      }
     }
   })
 }
@@ -161,6 +169,8 @@ test('a preview with an unavailable source fits on a narrow screen', async ({
   const disclosure = nav.locator('.example-context')
   for (const width of [320, 390]) {
     await page.setViewportSize({ width, height: 844 })
+    if (!(await nav.isVisible()))
+      await page.getByRole('button', { name: 'Menu' }).click()
     await expect(notice).toBeVisible()
     for (const open of [false, true]) {
       await disclosure.evaluate((element, value) => {

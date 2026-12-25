@@ -10,6 +10,8 @@ description: Move nodes and camera smoothly to a new layout, change source posit
 Animate a calculated layout result:
 
 ```ts
+import { createCircularLayout } from '@graphspotlight/layouts'
+
 const result = createCircularLayout({ radius: 160 }).run(engine.viewSnapshot())
 const animation = engine.animateLayoutResult(result, {
   durationMs: 300,

@@ -44,11 +44,13 @@ is visible, at that instant only A2. They never overlap and never leave a gap.
 ## Install the filters
 
 ```ts
+import { createGraphEngine } from '@graphspotlight/engine'
 import {
   createTemporalFilterCodec,
   createTemporalFilters,
   createTemporalIndexCache,
-  evaluateTemporalMembership
+  evaluateTemporalMembership,
+  type TemporalFilterState
 } from './temporal-window.js'
 
 const cache = createTemporalIndexCache()
@@ -100,6 +102,8 @@ stay selected and reappear when they are valid again.
 ## Save and restore the time
 
 ```ts
+import { captureSavedView, restoreSavedView } from '@graphspotlight/engine'
+
 const { codec, filterCodecIds } = createTemporalFilterCodec(cache)
 const saved = captureSavedView(engine, { codecs: [codec], filterCodecIds })
 restoreSavedView(engine, saved, { codecs: [codec], filterCodecIds })

@@ -161,6 +161,10 @@ In Svelte:
 In Angular, read the component with `viewChild`:
 
 ```ts
+import { viewChild } from '@angular/core'
+import { GraphComponent } from '@graphspotlight/angular'
+
+// In your component class:
 readonly view = viewChild.required(GraphComponent)
 
 showOrders() {

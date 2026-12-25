@@ -1,88 +1,43 @@
 import { expect, test, type Page } from '@playwright/test'
 import { writeFile } from 'node:fs/promises'
-
-import { settledPixels } from './support/canvas.js'
+import {
+  chooseService,
+  colorOf,
+  expectService,
+  fillOf,
+  openHome as open,
+  serviceIds,
+  servicePoint
+} from './support/hero'
 
 // These checks read Canvas pixels at CSS positions.
 test.use({ deviceScaleFactor: 1 })
 
 const key = 'graphora:appearance:v1'
 const evidence = process.env.GRAPHORA_APPEARANCE_EVIDENCE
-async function open(page: Page) {
-  await page.goto('/')
-  await expect(page.locator('#hero-graph')).toHaveAttribute(
-    'data-ready',
-    'true'
-  )
-}
-async function paint(page: Page, retained?: Record<string, number[]>) {
-  return page
-    .locator('canvas')
-    .evaluate((canvas: HTMLCanvasElement, references) => {
-      const ctx = canvas.getContext('2d')!
-      const data = ctx.getImageData(0, 0, canvas.width, canvas.height).data
-      const palette: Record<string, number[]> = {}
-      let retainedFills = true
-      for (const color of ['52,85,239', '0,133,114']) {
-        const matches = (i: number) =>
-          `${data[i]},${data[i + 1]},${data[i + 2]}` === color
-        if (references) {
-          retainedFills &&= references[color].every(matches)
-          palette[color] = references[color]
-        } else {
-          const points: number[] = []
-          // Sample solid interiors, excluding antialiasing at appearance-dependent outlines.
-          for (let y = 3; y < canvas.height - 3; y++)
-            for (let x = 3; x < canvas.width - 3; x++) {
-              const i = (y * canvas.width + x) * 4
-              if (
-                matches(i) &&
-                [-3, 0, 3].every((dy) =>
-                  [-3, 0, 3].every((dx) =>
-                    matches(i + (dy * canvas.width + dx) * 4)
-                  )
-                )
-              )
-                points.push(i)
-            }
-          palette[color] = points
-        }
-      }
-      return {
-        palette,
-        retainedFills,
-        corner: [...ctx.getImageData(0, 0, 1, 1).data]
-      }
-    }, retained)
-}
+const picker = (page: Page) => page.locator('#hero-service')
 
 test('appearance retains the real hero across live changes', async ({
   page
 }) => {
-  await page.emulateMedia({ colorScheme: 'light' })
+  await page.setViewportSize({ width: 1440, height: 1100 })
+  await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' })
   await open(page)
-  const canvas = page.locator('canvas')
+  const canvas = page.locator('#hero-graph canvas')
   await canvas.evaluate((node) => {
     node.dataset.retained = 'yes'
   })
-  const box = (await canvas.boundingBox())!
-  await page.mouse.move(box.x + 35, box.y + 35)
-  await page.mouse.down()
-  await page.mouse.move(box.x + 65, box.y + 50, { steps: 4 })
-  await page.mouse.up()
-  await settledPixels(canvas)
-  const before = await paint(page)
-  for (const points of Object.values(before.palette))
-    expect(points.length).toBeGreaterThan(100)
-  for (const mode of ['dark', 'light', 'dark']) {
+  await chooseService(page, 'orders')
+  for (const mode of ['dark', 'light', 'dark'] as const) {
     await page.getByLabel('Appearance', { exact: true }).selectOption(mode)
     await expect(canvas).toHaveAttribute('data-retained', 'yes')
-    // The new colors appear with the next drawn frame.
-    await expect
-      .poll(async () => (await paint(page, before.palette)).corner)
-      .toEqual(mode === 'dark' ? [16, 24, 43, 255] : [248, 250, 255, 255])
-    const after = await paint(page, before.palette)
-    expect(after.retainedFills).toBe(true)
+    await expect(page.locator('#hero-graph')).toHaveCSS(
+      'background-color',
+      mode === 'dark' ? 'rgb(16, 24, 43)' : 'rgb(248, 250, 255)'
+    )
+    await expectService(page, 'orders')
+    // The services keep their colors and places in both appearances.
+    await expect.poll(() => fillOf(page, 'orders')).toBe(colorOf('orders'))
   }
   await expect(page.getByLabel('Appearance', { exact: true })).toHaveValue(
     'dark'
@@ -209,7 +164,8 @@ async function observeHeroPaint(page: Page) {
     }
     prototype.arc = function (...args) {
       const [x, y, radius, start, end] = args
-      if (radius > 5 && Math.abs(end - start) >= Math.PI * 2) {
+      // Discs behind a service count as well: they must stay in view.
+      if (Math.abs(end - start) >= Math.PI * 2) {
         const extent = radius + this.lineWidth / 2
         record(this).nodes.push(
           bounds(this, {
@@ -225,14 +181,13 @@ async function observeHeroPaint(page: Page) {
     prototype.fillText = function (...args) {
       const [text, x, y] = args
       const metrics = this.measureText(text)
-      // Include the renderer's visible 3px text halo as well as actual glyph ink.
       record(this).labels.push({
         text,
         bounds: bounds(this, {
-          left: x - metrics.actualBoundingBoxLeft - 1.5,
-          right: x + metrics.actualBoundingBoxRight + 1.5,
-          top: y - metrics.actualBoundingBoxAscent - 1.5,
-          bottom: y + metrics.actualBoundingBoxDescent + 1.5
+          left: x - metrics.actualBoundingBoxLeft,
+          right: x + metrics.actualBoundingBoxRight,
+          top: y - metrics.actualBoundingBoxAscent,
+          bottom: y + metrics.actualBoundingBoxDescent
         })
       })
       fillText.apply(this, args)
@@ -244,18 +199,8 @@ async function heroPaintBounds(page: Page) {
   return page
     .locator('#hero-graph canvas')
     .evaluate((canvas: PaintedCanvas) => {
-      const graph = document
-        .querySelector('#hero-graph')!
-        .getBoundingClientRect()
-      const hero = document
-        .querySelector('.hero-visual')!
-        .getBoundingClientRect()
-      const header = document
-        .querySelector('.visual-header')!
-        .getBoundingClientRect()
-      const footer = document
-        .querySelector('.service-inspector')!
-        .getBoundingClientRect()
+      const box = (selector: string) =>
+        document.querySelector(selector)!.getBoundingClientRect().toJSON()
       const rect = canvas.getBoundingClientRect()
       const convert = (box: PaintBox): PaintBox => ({
         left: rect.left + (box.left * rect.width) / canvas.width,
@@ -265,23 +210,20 @@ async function heroPaintBounds(page: Page) {
       })
       const paint = canvas.galleryPaintBounds!
       return {
-        canvas: rect.toJSON(),
-        graph: graph.toJSON(),
-        header: header.toJSON(),
-        footer: footer.toJSON(),
-        helpers: [
-          ...document.querySelectorAll(
-            '#service-picker, #service-detail, #map-fit'
-          )
-        ].map((element) => ({
-          text: element.textContent!.trim(),
-          bounds: element.getBoundingClientRect().toJSON()
-        })),
+        graph: box('#hero-graph') as PaintBox,
+        copy: box('.hero-copy') as PaintBox,
+        card: box('.stage-card') as PaintBox,
+        controls: [
+          '#hero-service',
+          '#hero-tour',
+          '#hero-about',
+          '#hero-calls'
+        ].map((selector) => ({ selector, bounds: box(selector) as PaintBox })),
         usable: {
-          left: Math.max(graph.left, rect.left, hero.left + 1),
-          right: Math.min(graph.right, rect.right, hero.right - 1),
-          top: Math.max(graph.top, rect.top, header.bottom),
-          bottom: Math.min(graph.bottom, rect.bottom, footer.top)
+          left: Math.max(rect.left, 0),
+          right: Math.min(rect.right, innerWidth),
+          top: rect.top,
+          bottom: rect.bottom
         },
         nodes: paint.nodes.map(convert),
         labels: paint.labels.map((label) => ({
@@ -292,16 +234,23 @@ async function heroPaintBounds(page: Page) {
     })
 }
 
-test('native modes retain readable responsive navigation and keyboard focus', async ({
+function expectInside(inner: PaintBox, outer: PaintBox, message: string) {
+  expect(inner.left, message).toBeGreaterThanOrEqual(outer.left - 0.5)
+  expect(inner.right, message).toBeLessThanOrEqual(outer.right + 0.5)
+  expect(inner.top, message).toBeGreaterThanOrEqual(outer.top - 0.5)
+  expect(inner.bottom, message).toBeLessThanOrEqual(outer.bottom + 0.5)
+}
+
+test('native modes keep all services, names and controls readable at every width', async ({
   page
 }) => {
+  test.setTimeout(60_000)
+  await page.emulateMedia({ reducedMotion: 'reduce' })
   await observeHeroPaint(page)
-  await open(page)
   for (const width of [320, 390, 768, 1280, 1440]) {
     await page.setViewportSize({ width, height: 900 })
-    // Native entry at this width; resizing alone intentionally retains the camera.
     await open(page)
-    for (const mode of ['light', 'dark']) {
+    for (const mode of ['light', 'dark'] as const) {
       await page.getByLabel('Appearance', { exact: true }).selectOption(mode)
       expect(
         await page.evaluate(
@@ -314,104 +263,106 @@ test('native modes retain readable responsive navigation and keyboard focus', as
         })
       ).toBeVisible()
       await expect(
-        page.getByRole('link', {
-          name: 'Explore dependencies',
-          exact: true
-        })
-      ).toBeVisible()
-      await expect(
-        page
-          .getByRole('navigation', { name: 'Primary' })
-          .getByRole('link', { name: 'Playground' })
+        page.getByRole('link', { name: 'Browse examples', exact: true })
       ).toBeVisible()
       await page.getByLabel('Appearance', { exact: true }).focus()
-      expect(
-        await page
-          .getByLabel('Appearance', { exact: true })
-          .evaluate((node) => getComputedStyle(node).outlineStyle)
-      ).toBe('solid')
-      const paintBounds = await heroPaintBounds(page)
+      await expect(page.getByLabel('Appearance', { exact: true })).toHaveCSS(
+        'outline-style',
+        'solid'
+      )
+      // The appearance changes colors only, so one of them covers every place.
+      for (const id of mode === 'light' ? serviceIds : ['checkout']) {
+        await chooseService(page, id)
+        // Reduced motion opens the ring with the next frame.
+        await page.evaluate(
+          () =>
+            new Promise((done) =>
+              requestAnimationFrame(() => requestAnimationFrame(done))
+            )
+        )
+        const paint = await heroPaintBounds(page)
+        const context = `${width}px ${mode} ${id}`
+        if (evidence)
+          await writeFile(
+            `${evidence}/hero-bounds-${width}-${mode}-${id}.json`,
+            JSON.stringify(paint, null, 2)
+          )
+        expect(paint.nodes.length, context).toBeGreaterThan(serviceIds.length)
+        expectInside(
+          {
+            left: Math.min(...paint.nodes.map((node) => node.left)),
+            right: Math.max(...paint.nodes.map((node) => node.right)),
+            top: Math.min(...paint.nodes.map((node) => node.top)),
+            bottom: Math.max(...paint.nodes.map((node) => node.bottom))
+          },
+          paint.usable,
+          context
+        )
+        expect(paint.labels, context).toHaveLength(serviceIds.length)
+        const overlaps = (a: PaintBox, b: PaintBox) =>
+          a.left < b.right &&
+          b.left < a.right &&
+          a.top < b.bottom &&
+          b.top < a.bottom
+        for (const [index, label] of paint.labels.entries())
+          for (const next of paint.labels.slice(index + 1))
+            expect(
+              overlaps(label.bounds, next.bounds),
+              `${context}: ${label.text} on ${next.text}`
+            ).toBe(false)
+        // A name never covers a service, not even the ring of the chosen one.
+        const canvasBox = paint.usable
+        for (const other of serviceIds) {
+          const point = await servicePoint(page, other)
+          const reach = point.radius + (other === id ? 9 : 5)
+          for (const label of paint.labels) {
+            const x = canvasBox.left + point.x
+            const y = canvasBox.top + point.y
+            const away = Math.hypot(
+              Math.max(label.bounds.left - x, 0, x - label.bounds.right),
+              Math.max(label.bounds.top - y, 0, y - label.bounds.bottom)
+            )
+            expect(
+              away,
+              `${context}: ${label.text} on ${other}`
+            ).toBeGreaterThan(reach - 0.5)
+          }
+        }
+        for (const { text, bounds } of paint.labels)
+          expectInside(bounds, paint.usable, `${context}: ${text}`)
+        expect(paint.graph.bottom).toBeLessThanOrEqual(paint.card.top + 0.5)
+        for (const { selector, bounds } of paint.controls)
+          expectInside(bounds, paint.card, `${context}: ${selector}`)
+        // Beside each other or below each other, never on top.
+        expect(
+          paint.copy.right <= paint.graph.left + 0.5 ||
+            paint.copy.bottom <= paint.graph.top + 0.5,
+          context
+        ).toBe(true)
+      }
+      // The chosen name is painted in the accent, its neighbors in ink.
+      const textPixels = await page
+        .locator('#hero-graph canvas')
+        .evaluate((node: HTMLCanvasElement, dark) => {
+          const { data } = node
+            .getContext('2d')!
+            .getImageData(0, 0, node.width, node.height)
+          const count = { accent: 0, ink: 0 }
+          for (let i = 0; i < data.length; i += 4) {
+            const color = `${data[i]},${data[i + 1]},${data[i + 2]},${data[i + 3]}`
+            if (color === (dark ? '155,178,255,255' : '50,79,229,255'))
+              count.accent++
+            if (color === (dark ? '241,245,251,255' : '21,36,64,255'))
+              count.ink++
+          }
+          return count
+        }, mode === 'dark')
+      expect(textPixels.accent).toBeGreaterThan(100)
+      expect(textPixels.ink).toBeGreaterThan(100)
       if (evidence)
-        await writeFile(
-          `${evidence}/hero-bounds-${width}-${mode}.json`,
-          JSON.stringify(paintBounds, null, 2)
-        )
-      expect(paintBounds.graph.bottom).toBeLessThanOrEqual(
-        paintBounds.footer.top + 0.5
-      )
-      expect(paintBounds.helpers).toHaveLength(3)
-      for (const helper of paintBounds.helpers) {
-        expect(helper.bounds.top, helper.text).toBeGreaterThanOrEqual(
-          paintBounds.footer.top
-        )
-        expect(helper.bounds.bottom, helper.text).toBeLessThanOrEqual(
-          paintBounds.footer.bottom
-        )
-        expect(helper.bounds.left, helper.text).toBeGreaterThanOrEqual(
-          paintBounds.footer.left
-        )
-        expect(helper.bounds.right, helper.text).toBeLessThanOrEqual(
-          paintBounds.footer.right
-        )
-      }
-      expect(paintBounds.nodes).toHaveLength(7)
-      expect(paintBounds.labels.map((label) => label.text).sort()).toEqual(
-        [
-          'Storefront',
-          'API',
-          'Checkout',
-          'Orders',
-          'Inventory',
-          'Payments',
-          'Notify'
-        ].sort()
-      )
-      for (const [name, bounds] of [
-        ...paintBounds.nodes.map(
-          (box, index) => [`node ${index}`, box] as const
-        ),
-        ...paintBounds.labels.map(
-          (label) => [label.text, label.bounds] as const
-        )
-      ]) {
-        const context = `${width}px ${mode} ${name}: ${JSON.stringify(paintBounds)}`
-        expect(bounds.left, context).toBeGreaterThanOrEqual(
-          paintBounds.usable.left - 0.5
-        )
-        expect(bounds.right, context).toBeLessThanOrEqual(
-          paintBounds.usable.right + 0.5
-        )
-        expect(bounds.top, context).toBeGreaterThanOrEqual(
-          paintBounds.usable.top - 0.5
-        )
-        expect(bounds.bottom, context).toBeLessThanOrEqual(
-          paintBounds.usable.bottom + 0.5
-        )
-      }
-      if (mode === 'dark') {
-        const lightLabelPixels = await page
-          .locator('canvas')
-          .evaluate((node: HTMLCanvasElement) => {
-            const data = node
-              .getContext('2d')!
-              .getImageData(0, 0, node.width, node.height).data
-            let count = 0
-            for (let i = 0; i < data.length; i += 4)
-              if (data[i] === 241 && data[i + 1] === 245 && data[i + 2] === 251)
-                count++
-            return count
-          })
-        expect(lightLabelPixels).toBeGreaterThan(100)
-      }
-      if (evidence) {
         await page.screenshot({
           path: `${evidence}/gallery-${width}-${mode}.png`
         })
-        await page
-          .locator('.hero-visual')
-          .screenshot({ path: `${evidence}/hero-${width}-${mode}.png` })
-        await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }))
-      }
     }
   }
 })
@@ -423,20 +374,19 @@ test('one hero lifecycle survives a cached page and releases on exit', async ({
   await page.goto('/')
   const hero = page.locator('#hero-graph')
   const canvas = hero.locator('canvas')
-  const companion = page.getByLabel('Find a sample service or connection')
   await expect(hero).toHaveAttribute('data-ready', 'true')
   await expect(canvas).toHaveCount(1)
-  await expect(companion).toHaveCount(1)
+  await expect(picker(page)).toBeEnabled()
 
   await page.evaluate(() =>
     dispatchEvent(new PageTransitionEvent('pagehide', { persisted: true }))
   )
   await expect(canvas).toHaveCount(1)
-  await expect(companion).toHaveCount(1)
+  await expect(picker(page)).toBeEnabled()
 
   await page.evaluate(() => dispatchEvent(new PageTransitionEvent('pagehide')))
   await expect(canvas).toHaveCount(0)
-  await expect(companion).toHaveCount(0)
+  await expect(picker(page)).toBeDisabled()
 })
 
 test('the live hero remains selectable and appearance listeners clean up', async ({
@@ -463,75 +413,17 @@ test('the live hero remains selectable and appearance listeners clean up', async
       return media
     }
   })
+  await page.setViewportSize({ width: 1440, height: 1100 })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
   await open(page)
-  const canvas = page.locator('canvas')
-  const picker = page.getByLabel('Inspect a service')
-  await expect(picker).toHaveValue('checkout')
-  await picker.selectOption('')
-  await expect(page.locator('#service-detail h2')).toHaveText(
-    'Commerce network'
-  )
-  // Selection colors fade, so wait for two equal pictures.
-  const settled = async () => {
-    let picture = ''
-    await expect(async () => {
-      const last = picture
-      picture = await canvas.evaluate((node: HTMLCanvasElement) =>
-        node.toDataURL()
-      )
-      expect(picture === last).toBe(true)
-    }).toPass({ intervals: [200] })
-  }
-  await settled()
-  const point = await canvas.evaluate((node: HTMLCanvasElement) => {
-    const data = node
-      .getContext('2d')!
-      .getImageData(0, 0, node.width, node.height).data
-    for (let i = 0; i < data.length; i += 4) {
-      const fill = (offset: number) =>
-        data[offset] === 52 &&
-        data[offset + 1] === 85 &&
-        data[offset + 2] === 239
-      // Sample an interior patch clear of the checkout symbol.
-      if (
-        fill(i) &&
-        [-2, 0, 2].every((dy) =>
-          [-2, 0, 2].every((dx) => fill(i + (dy * node.width + dx) * 4))
-        )
-      ) {
-        return {
-          x: (((i / 4) % node.width) * node.clientWidth) / node.width,
-          y: (Math.floor(i / 4 / node.width) * node.clientHeight) / node.height
-        }
-      }
-    }
-    throw new Error('Checkout fill is absent')
-  })
-  const selectionPixels = (color = [52, 85, 239]) =>
-    canvas.evaluate((node: HTMLCanvasElement, [r, g, b]) => {
-      const data = node
-        .getContext('2d')!
-        .getImageData(0, 0, node.width, node.height).data
-      let count = 0
-      for (let i = 0; i < data.length; i += 4)
-        if (data[i] === r && data[i + 1] === g && data[i + 2] === b) count++
-      return count
-    }, color)
-  const unselected = await selectionPixels()
-  await canvas.click({ position: point })
+  const canvas = page.locator('#hero-graph canvas')
+  await chooseService(page, 'payments')
+  const { x, y } = await servicePoint(page, 'orders')
+  await canvas.click({ position: { x, y } })
   await page.mouse.move(0, 0)
-  await expect.poll(() => selectionPixels()).toBeGreaterThan(unselected + 100)
-  await expect(page.getByLabel('Inspect a service')).toHaveValue('checkout')
-  await expect(page.locator('#service-detail')).toContainText(
-    'Orders · Inventory · Payments'
-  )
-  await settled()
-  const selected = (await selectionPixels()) - unselected
+  await expectService(page, 'orders')
   await page.getByLabel('Appearance', { exact: true }).selectOption('dark')
-  // Outline antialiasing changes at its boundary against the new background.
-  await expect
-    .poll(() => selectionPixels([145, 172, 255]))
-    .toBeGreaterThan(selected * 0.8)
+  await expect.poll(() => fillOf(page, 'orders')).toBe(colorOf('orders'))
   expect(
     await page.evaluate(
       () =>

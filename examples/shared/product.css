@@ -14,12 +14,16 @@
   --product-accent: #324fe5;
   --product-on-accent: #fff;
   --product-active: #eff3ff;
-  --product-focus: #ad490c;
+  --product-focus: #324fe5;
   --product-hover: #2541ca;
   --product-path: #3455ef;
   --product-edge: #74829f;
   --product-node-outline: #fff;
   --product-error: #991b1b;
+  /* Large panels: cards, framed graphs, pictures. */
+  --product-panel: 14px;
+  --product-shadow: 0 22px 56px -20px #2545af32, 0 4px 10px #121e4106;
+  --code-comment: #59636e;
 }
 :root[data-graphora-theme='dark'] {
   --product-page: #0a1020;
@@ -32,12 +36,14 @@
   --product-accent: #9bb2ff;
   --product-on-accent: #0a1020;
   --product-active: #202f55;
-  --product-focus: #ffbd62;
+  --product-focus: #9bb2ff;
   --product-hover: #80c9f4;
   --product-path: #91acff;
   --product-edge: #9ba9bf;
   --product-node-outline: #e3e9f3;
   --product-error: #fca5a5;
+  --product-shadow: none;
+  --code-comment: #a1adbf;
 }
 
 .brand-signature {

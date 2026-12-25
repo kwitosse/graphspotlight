@@ -1,27 +1,14 @@
 <script setup lang="ts">
-import siteLinks from '../../../examples/shared/site-links.json'
-import DefaultTheme, {
-  VPHomeFeatures,
-  VPHomeHero
-} from 'vitepress/theme-without-fonts'
+import DefaultTheme from 'vitepress/theme-without-fonts'
 import DocsSidebar from './components/DocsSidebar.vue'
-import starterPreview from '../../../examples/gallery/previews/vanilla-quick-start.webp'
-import { useData, useRoute } from 'vitepress'
+import SiteFooter from './components/SiteFooter.vue'
+import SiteLinks from './components/SiteLinks.vue'
+import { useData } from 'vitepress'
 import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue'
 import { mountAppearance } from '../../../examples/shared/product-appearance'
 
 const { Layout } = DefaultTheme
 const { page, theme } = useData()
-const route = useRoute()
-// The site can be mounted under a prefix. Derive the site root for each route,
-// including the first server-rendered visit to a nested guide.
-const siteRoot = computed(() => {
-  const path = route.path
-  const start = path.lastIndexOf('/docs/')
-  const relative =
-    start < 0 ? page.value.relativePath : path.slice(start + '/docs/'.length)
-  return '../'.repeat(relative.split('/').length)
-})
 // Name the menu group that lists this page, so the breadcrumb and menu agree.
 type MenuItem = { text: string; link?: string; items?: MenuItem[] }
 const lists = (item: MenuItem, link: string): boolean =>
@@ -37,6 +24,13 @@ const group = computed(() => {
 })
 const appearance = ref<HTMLSelectElement>()
 let stopAppearance: (() => void) | undefined
+// Phones choose the appearance in the menu. The header control stays the one
+// that applies and stores it.
+function chooseAppearance(event: Event) {
+  if (!appearance.value) return
+  appearance.value.value = (event.target as HTMLSelectElement).value
+  appearance.value.dispatchEvent(new Event('change'))
+}
 
 // VitePress 1.6 can activate its search focus trap after focusing the input,
 // losing the opening element as its return target. Keep one origin per session.
@@ -122,7 +116,7 @@ onUnmounted(() => {
     </template>
     <template #doc-before>
       <nav aria-label="Breadcrumb" class="docs-location">
-        <a href="/docs/">Developer guides</a>
+        <a href="/docs/">Docs</a>
         <span
           v-if="
             page.relativePath.startsWith('compare/') &&
@@ -134,70 +128,13 @@ onUnmounted(() => {
         <span v-else-if="group && group !== page.title">{{ group }}</span>
       </nav>
     </template>
-    <template #page-top>
-      <main v-if="page.relativePath === 'index.md'" class="guides-overview">
-        <VPHomeHero :image="starterPreview">
-          <template #home-hero-image>
-            <a
-              class="starter-preview"
-              href="/vanilla/quick-start/index.html"
-              target="_self"
-            >
-              <span class="starter-title"
-                ><svg
-                  aria-hidden="true"
-                  viewBox="0 0 24 24"
-                  width="19"
-                  height="19"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"
-                >
-                  <circle cx="5" cy="12" r="3" />
-                  <circle cx="18" cy="5" r="3" />
-                  <circle cx="18" cy="19" r="3" />
-                  <path d="M8 11l7-5M8 13l7 5" /></svg
-                >Service dependencies</span
-              >
-              <img
-                :src="starterPreview"
-                width="640"
-                height="360"
-                alt="Gateway connects to Orders, which connects to Database"
-              />
-              <span>TypeScript quickstart <strong>Open demo →</strong></span>
-            </a>
-          </template>
-        </VPHomeHero>
-        <VPHomeFeatures />
-        <nav
-          v-if="page.frontmatter.comparisons?.length"
-          class="compare-links"
-          aria-label="Compare"
-        >
-          <strong>Compare</strong>
-          <a
-            v-for="item in page.frontmatter.comparisons"
-            :key="item.href"
-            :href="item.href"
-            :aria-label="`GraphSpotlight vs. ${item.name}`"
-            >vs. {{ item.name }}</a
-          >
-        </nav>
-      </main>
+    <template #nav-bar-content-before>
+      <SiteLinks class="docs-primary" />
     </template>
     <template #nav-bar-content-after>
-      <nav class="docs-primary" aria-label="Primary">
-        <a
-          v-for="item in siteLinks"
-          :key="item.path"
-          class="product-demo-link"
-          :href="siteRoot + item.path"
-          target="_self"
-          :aria-current="item.label === 'Docs' ? 'location' : undefined"
-          >{{ item.label }}</a
-        >
-      </nav>
+      <a class="docs-start-link" href="/docs/getting-started/"
+        >Get started <span aria-hidden="true">→</span></a
+      >
       <div class="docs-appearance">
         <svg
           aria-hidden="true"
@@ -211,17 +148,29 @@ onUnmounted(() => {
           <circle cx="12" cy="12" r="9" />
           <path fill="currentColor" d="M12 3a9 9 0 0 0 0 18Z" />
         </svg>
-        <select
-          title="Appearance"
-          ref="appearance"
-          aria-label="Appearance"
-          class="product-appearance-select"
-        >
+        <select ref="appearance" title="Appearance" aria-label="Appearance">
           <option value="system">System</option>
           <option value="light">Light</option>
           <option value="dark">Dark</option>
         </select>
       </div>
+    </template>
+    <template #nav-screen-content-before>
+      <SiteLinks class="docs-primary-mobile" />
+      <a class="docs-start-link" href="/docs/getting-started/"
+        >Get started <span aria-hidden="true">→</span></a
+      >
+      <label class="docs-menu-appearance">
+        Appearance
+        <select :value="appearance?.value" @change="chooseAppearance">
+          <option value="system">System</option>
+          <option value="light">Light</option>
+          <option value="dark">Dark</option>
+        </select>
+      </label>
+    </template>
+    <template #layout-bottom>
+      <SiteFooter v-if="page.relativePath === 'index.md'" />
     </template>
     <template #not-found>
       <main class="missing-page" aria-labelledby="missing-page-title">
@@ -239,10 +188,8 @@ onUnmounted(() => {
           >
         </nav>
         <p>
-          Looking for an older API symbol? GraphSpotlight is a development
-          preview. Check the revision used by your example, then search the
-          current API by symbol or task. An unknown link does not establish a
-          replacement.
+          Looking for an API from an older version? Names can change between
+          alpha releases. Find the current one by task or in the API reference.
           <a
             href="/docs/releases.html#compatibility-expectations"
             target="_self"
@@ -250,19 +197,6 @@ onUnmounted(() => {
           >.
         </p>
       </main>
-    </template>
-    <template #nav-screen-content-before>
-      <nav class="docs-primary-mobile" aria-label="Primary">
-        <a
-          v-for="item in siteLinks"
-          :key="item.path"
-          class="product-demo-link"
-          :href="siteRoot + item.path"
-          target="_self"
-          :aria-current="item.label === 'Docs' ? 'location' : undefined"
-          >{{ item.label }}</a
-        >
-      </nav>
     </template>
   </Layout>
 </template>
