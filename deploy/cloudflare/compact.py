@@ -160,6 +160,8 @@ REQUIRED = {
 }
 ALPHA_LINK_PAGES = {"docs/index.html", GETTING_STARTED, STATUS, *COMPARE}
 # Each repository link appears once on these pages.
+# The docs footer comes from this script as well.
+DOCS_THEME = re.compile(r"docs/assets/chunks/theme\.[\w-]{8}\.js")
 # The header of every page ends its links with the repository, on demo pages after the source link.
 HEADER_REPOSITORY = re.compile(rb'(>(?:Blog|Source)</a>(?:\s|<!--.*?-->)*)<a\b[^>]*\bhref="' + re.escape(REPOSITORY.encode())
                                + rb'"[^>]*>GitHub</a>')
@@ -219,7 +221,7 @@ def mask_reviewed(name, data, alpha=True):
     """Hide reviewed repository links and install commands from the marker scan, nothing else."""
     chunk = VITEPRESS_CHUNK.fullmatch(name)
     page = CHUNK_PAGES.get(chunk[1], name) if chunk else name
-    links = {IDEAS, REPOSITORY} | REPOSITORY_LINKS.get(page, set())
+    links = {REPOSITORY} | ({IDEAS} if DOCS_THEME.fullmatch(name) else set()) | REPOSITORY_LINKS.get(page, set())
     for link in links:
         data = re.sub(rb"(?<=[\"(])" + re.escape(link.encode()) + rb"(?=[\")])", b"", data)
     return SDK_COMMAND.sub(b"", data) if alpha else data
