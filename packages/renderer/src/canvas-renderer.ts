@@ -1948,7 +1948,6 @@ export interface AutomaticLabelOptions
 
 interface ResolvedAutomaticLabelOptions extends AutomaticLabelOptions {
   readonly minZoom: number
-  readonly edgeMinZoom: number
   readonly collisionPadding: number
   readonly showEdgeLabels: boolean
 }
@@ -2030,7 +2029,11 @@ function resolveLabelOptions(
       options?.minZoom,
       defaultNodeLabelMinZoom(options?.mode)
     ),
-    edgeMinZoom: finiteNonNegative(options?.edgeMinZoom, 1),
+    // Omitted, the label layout tells merged edges from ordinary ones.
+    edgeMinZoom:
+      options?.edgeMinZoom === undefined
+        ? undefined
+        : finiteNonNegative(options.edgeMinZoom, 1),
     collisionPadding: finiteNonNegative(options?.collisionPadding, 3),
     showEdgeLabels: options?.showEdgeLabels ?? true,
     haloWidth: optionalNonNegative(options?.haloWidth, 'labels.haloWidth'),
