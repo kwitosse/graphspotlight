@@ -1560,17 +1560,6 @@ function isLayoutWorkerResponse(value: unknown): value is LayoutWorkerResponseMe
 // isSameLayoutConfiguration
 function isSameLayoutConfiguration(a: Pick<GraphLayout, 'configurationKey' | 'name'> | null | undefined, b: Pick<GraphLayout, 'configurationKey' | 'name'> | null | undefined): boolean;
 
-// layoutsPackageDependencies @internal @deprecated
-const layoutsPackageDependencies: readonly [
-    "@graphspotlight/core"
-];
-
-// layoutsPackageInfo @internal @deprecated
-const layoutsPackageInfo: PackageInfo;
-
-// layoutsPackageName @internal @deprecated
-const layoutsPackageName = "@graphspotlight/layouts";
-
 // packCircles
 function packCircles(items: readonly CirclePackItem[], options?: CirclePackSpacing): readonly PackedCircle[];
 

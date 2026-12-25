@@ -2,12 +2,11 @@ import { describe, expect, it, vi } from 'vitest'
 
 import {
   createGraphEngine,
-  type GraphEngineRenderer,
-  type ViewportSize
+  type GraphEngineRenderer
 } from '@graphspotlight/engine'
 import { onLayoutFit } from '@graphspotlight/engine/internal'
 import { createGridLayout } from '@graphspotlight/layouts'
-import { createViewport } from '@graphspotlight/renderer'
+import { createViewport, type ViewportSize } from '@graphspotlight/renderer'
 
 /**
  * A container whose height follows CSS flow: `max(minHeight, canvas + other)`

@@ -772,21 +772,6 @@ function useGraphSelector<N, E, Value>(engine: MaybeRefOrGetter<GraphEngine<N, E
 
 // useGraphView @experimental
 function useGraphView<N = unknown, E = unknown>(): GraphExpose<N, E> | null;
-
-// vuePackageDependencies @internal @deprecated
-const vuePackageDependencies: readonly [
-    "@graphspotlight/core",
-    "@graphspotlight/engine",
-    "@graphspotlight/renderer",
-    "@graphspotlight/layouts",
-    "@graphspotlight/interactions"
-];
-
-// vuePackageInfo @internal @deprecated
-const vuePackageInfo: PackageInfo;
-
-// vuePackageName @internal @deprecated
-const vuePackageName = "@graphspotlight/vue";
 ```
 
 ## Used by the exports, but not exported

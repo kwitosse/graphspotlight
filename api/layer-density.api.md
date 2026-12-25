@@ -79,9 +79,6 @@ function createDensityOverview<NodeData = unknown, EdgeData = unknown>(options?:
 // densityCellAt @experimental
 function densityCellAt(grid: DensityGrid, viewport: ViewportState, point: ScreenPoint): DensityCell | null;
 
-// layerDensityPackageName @internal @deprecated
-const layerDensityPackageName = "@graphspotlight/layer-density";
-
 // paintDensityGrid @experimental
 function paintDensityGrid(context: CanvasRenderingContext2D, grid: DensityGrid, viewport: ViewportState, options?: DensityPaintOptions): number;
 ```

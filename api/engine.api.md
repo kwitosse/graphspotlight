@@ -679,7 +679,7 @@ interface GraphInitialLayoutHandle {
 // GraphItemTime
 type GraphItemTime = GraphTime | GraphTimeSpan | readonly GraphTimeSpan[] | null | undefined;
 
-// GraphLayerRegistrar @deprecated
+// GraphLayerRegistrar
 interface GraphLayerRegistrar<NodeData = unknown, EdgeData = unknown> {
     addLayer(layer: GraphLayer<NodeData, EdgeData>): GraphLayerHandle;
 }
@@ -814,20 +814,6 @@ interface GraphPositionMemory {
 // GraphPositionMemoryOptions
 interface GraphPositionMemoryOptions {
     readonly newNodeDistance?: number;
-}
-
-// GraphPresentation @deprecated
-interface GraphPresentation<NodeData = unknown, EdgeData = unknown> {
-    readonly styleRules?: GraphStyleRules<NodeData, EdgeData>;
-    readonly edgeAnchors?: GraphEdgeAnchorResolver<NodeData, EdgeData> | null;
-    readonly viewFilters?: readonly GraphViewFilter<NodeData, EdgeData>[];
-    readonly viewGroups?: GraphViewGrouping;
-}
-
-// GraphPresentationUpdate @internal @deprecated
-interface GraphPresentationUpdate {
-    readonly needsLayout: boolean;
-    readonly errors: readonly unknown[];
 }
 
 // GraphRendererDiagnostics
@@ -1628,9 +1614,6 @@ function attachGraphControls<NodeData, EdgeData>(element: HTMLElement, engine: G
 // attachGraphTimeline
 function attachGraphTimeline<NodeData, EdgeData>(element: HTMLElement, engine: GraphEngine<NodeData, EdgeData>, initialOptions: GraphTimelineOptions<NodeData, EdgeData>): GraphTimelineHandle<NodeData, EdgeData>;
 
-// awaitsFirstLayout @deprecated
-function awaitsFirstLayout(memory: Pick<GraphPositionMemory, 'size'>, graph: RawGraphInput): boolean;
-
 // captureSavedView
 function captureSavedView<N, E>(engine: GraphEngine<N, E>, options?: SavedViewOptions<N, E> & {
     readonly layoutId?: string | null;
@@ -1710,32 +1693,13 @@ function createTreeControlLayer<N = unknown, E = unknown>(options: {
     readonly traversal?: GraphTreeTraversal;
 }): HtmlGraphLayer<N, E>;
 
-// enginePackageDependencies @internal @deprecated
-const enginePackageDependencies: readonly [
-    "@graphspotlight/core",
-    "@graphspotlight/renderer",
-    "@graphspotlight/layouts"
-];
-
-// enginePackageInfo @internal @deprecated
-const enginePackageInfo: PackageInfo;
-
-// enginePackageName @internal @deprecated
-const enginePackageName = "@graphspotlight/engine";
-
 // expandGroup
 function expandGroup(state: CollapseState, groupId: GraphId): CollapseState;
-
-// finishLayout @deprecated
-function finishLayout<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, start: () => Promise<GraphEngineLayoutRun | null>, isCurrent: () => boolean): Promise<GraphEngineLayoutRun | null>;
 
 // frameInitialGraph
 function frameInitialGraph<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, { fitToView }?: Pick<GraphEngineLayoutOptions, 'fitToView'>): {
     readonly pending: boolean;
 };
-
-// getGraphLayers @internal @deprecated
-function getGraphLayers<NodeData, EdgeData>(renderer: object): GraphLayerRegistrar<NodeData, EdgeData> | null;
 
 // getTreeBranches
 function getTreeBranches(snapshot: Pick<GraphSnapshot, 'edges' | 'nodes'>, collapsedNodeIds?: Iterable<GraphId>, traversal?: GraphTreeTraversal): readonly GraphTreeBranch[];
@@ -1753,9 +1717,6 @@ function isGroupCollapsed(state: CollapseState, groupId: GraphId): boolean;
 
 // isLayoutAbortError
 function isLayoutAbortError(error: unknown): error is LayoutAbortError;
-
-// missingLayersError @internal @deprecated
-function missingLayersError(feature: string): Error;
 
 // parseSavedView
 function parseSavedView(input: unknown, options?: Pick<SavedViewOptions, 'migrate'>): SavedView;
@@ -1776,12 +1737,6 @@ function startInitialLayout<NodeData, EdgeData>(engine: GraphEngine<NodeData, Ed
 
 // toggleCollapsedGroup
 function toggleCollapsedGroup(state: CollapseState, groupId: GraphId): CollapseState;
-
-// updateGraphPresentation @internal @deprecated
-function updateGraphPresentation<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, previous: GraphPresentation<NodeData, EdgeData>, next: GraphPresentation<NodeData, EdgeData>): GraphPresentationUpdate;
-
-// updateGraphViewport @deprecated
-function updateGraphViewport<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, { center, zoom, minZoom, maxZoom }: ViewportPartial): ViewportState | null;
 ```
 
 ## Used by the exports, but not exported

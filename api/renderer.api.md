@@ -1454,6 +1454,10 @@ interface LabelTextLayout {
     readonly nodeAnchorOffset: number;
     readonly direction: 'ltr' | 'rtl';
     readonly truncated: boolean;
+    readonly emBox?: {
+        readonly ascent: number;
+        readonly descent: number;
+    };
 }
 
 // LabelTextLine
@@ -1473,6 +1477,8 @@ interface LabelTextMetrics {
     readonly actualBoundingBoxRight?: number;
     readonly fontBoundingBoxAscent?: number;
     readonly fontBoundingBoxDescent?: number;
+    readonly emHeightAscent?: number;
+    readonly emHeightDescent?: number;
 }
 
 // LoadedCanvasImage
@@ -1837,23 +1843,6 @@ interface ScaleLegendEntry<Input, Output> {
     readonly output: Output;
 }
 
-// SceneExtentItem @hidden @deprecated
-interface SceneExtentItem {
-    readonly center: WorldPoint;
-    readonly halfWidth: number;
-    readonly halfHeight: number;
-    readonly labelBelow?: {
-        readonly height: number;
-        readonly width: number;
-    };
-    readonly margin?: {
-        readonly bottom?: number;
-        readonly left?: number;
-        readonly right?: number;
-        readonly top?: number;
-    };
-}
-
 // ScreenPoint
 interface ScreenPoint {
     readonly x: number;
@@ -2092,12 +2081,6 @@ function createCategoricalStyleScale(options: {
 // createColorStyleScale
 function createColorStyleScale(options: ColorScaleOptions): StyleScale<number, string>;
 
-// createEdgeAutoPan @hidden @deprecated
-function createEdgeAutoPan(getViewport: () => ViewportState, apply: (viewport: ViewportState) => boolean): {
-    stop(): void;
-    update(point: Readonly<Point>, options: EdgeAutoPanOptions | false): void;
-};
-
 // createEdgeBundles
 function createEdgeBundles<N, E>(snapshot: RenderSnapshot<N, E>, options?: EdgeBundlingOptions): EdgeBundlingResult<N, E>;
 
@@ -2139,13 +2122,6 @@ function createViewportConstraints(value: ViewportConstraints): Readonly<Viewpor
 // createWaterpipeEdgeVisual
 function createWaterpipeEdgeVisual<NodeData = unknown, EdgeData = unknown>(options: WaterpipeEdgeOptions<NodeData, EdgeData>): NonNullable<CanvasVisualsOptions<NodeData, EdgeData>['edge']>;
 
-// createWorldStrokeScaler @hidden @deprecated
-function createWorldStrokeScaler(options: WorldStrokeOptions | undefined, optionName?: string): (<Mark extends {
-    readonly style: {
-        readonly strokeWidth: number;
-    };
-}>(marks: readonly Mark[], zoom: number, keepCssPixels?: (mark: Mark) => boolean) => readonly Mark[]) | undefined;
-
 // distanceToEdgePath
 function distanceToEdgePath(point: ScreenPoint, geometry: EdgePathGeometry): number;
 
@@ -2175,9 +2151,6 @@ function fitCanvasPixelRatio(ratio: number, { width, height }: {
     readonly height: number;
     readonly width: number;
 }): number;
-
-// fitSceneExtents @hidden @deprecated
-function fitSceneExtents(viewport: ViewportState, items: readonly SceneExtentItem[], options?: FitBoundsOptions): ViewportState;
 
 // fitWorldRectangle
 function fitWorldRectangle(viewport: ViewportState, rectangle: WorldRectangle, options?: FitBoundsOptions): ViewportState;
@@ -2212,17 +2185,8 @@ function nodeExtent(node: Pick<RenderNode, 'boundary' | 'radius' | 'size' | 'sty
     y: number;
 };
 
-// normalizeDisplayDetailOptions @hidden @deprecated
-function normalizeDisplayDetailOptions(options?: DisplayDetailOptions): Readonly<Required<DisplayDetailOptions>>;
-
 // normalizeEdgeCrossingOptions
 function normalizeEdgeCrossingOptions(input?: EdgeCrossingOptions): ResolvedEdgeCrossingOptions;
-
-// normalizeEdgeMarker @hidden @deprecated
-function normalizeEdgeMarker(input: Partial<ResolvedEdgeMarkerStyle>, base?: Partial<ResolvedEdgeMarkerStyle>): ResolvedEdgeMarkerStyle;
-
-// normalizeStrokeDash @hidden @deprecated
-function normalizeStrokeDash(input: readonly number[]): readonly number[];
 
 // paintedNodeShape
 function paintedNodeShape(node: Pick<RenderNode, 'boundary' | 'style'>): BuiltInNodeShape | undefined;
@@ -2251,17 +2215,6 @@ const readAppNodeSize: typeof getSourceNodeSize;
 // renderColorScheme
 function renderColorScheme(theme: Pick<ResolvedTheme, 'backgroundColor' | 'label'>): RenderColorScheme;
 
-// rendererPackageDependencies @hidden @deprecated
-const rendererPackageDependencies: readonly [
-    "@graphspotlight/core"
-];
-
-// rendererPackageInfo @hidden @deprecated
-const rendererPackageInfo: PackageInfo;
-
-// rendererPackageName @hidden @deprecated
-const rendererPackageName = "@graphspotlight/renderer";
-
 // resolveDisplayDetail
 function resolveDisplayDetail(options: DisplayDetailOptions, context: DisplayDetailContext, previous?: DisplayDetailDecision): DisplayDetailDecision;
 
@@ -2288,9 +2241,6 @@ function resolveGraphAnnotations(snapshot: RenderSnapshot, context: GraphAnnotat
 
 // resolveGraphItemAnchor
 function resolveGraphItemAnchor<NodeData, EdgeData>(renderer: Pick<GraphRenderer<NodeData, EdgeData>, 'getItemAnchor' | 'getItemAnchorResult'>, item: GraphItemRef, viewport: ViewportState, snapshot?: RenderSnapshot<NodeData, EdgeData>): GraphItemAnchorResult;
-
-// resolveGraphRegionLimits @hidden @deprecated
-function resolveGraphRegionLimits(input?: GraphRegionLimits): ResolvedGraphRegionLimits;
 
 // resolveInteractionStyles
 function resolveInteractionStyles(input?: InteractionStyleInput, mode?: InteractionStyleMode, scheme?: RenderColorScheme): ResolvedInteractionStyleSet;
@@ -2342,9 +2292,6 @@ function worldToScreen(viewport: ViewportState, point: WorldPoint): ScreenPoint;
 
 // zoomAt
 function zoomAt(viewport: ViewportState, screenPoint: ScreenPoint, nextZoom: number): ViewportState;
-
-// zoomDependentEdges @hidden @deprecated
-function zoomDependentEdges<NodeData, EdgeData>(snapshot: RenderSnapshot<NodeData, EdgeData>, geometries: ReadonlyMap<string, EdgePathGeometry>): ReadonlySet<RenderEdge<EdgeData>>;
 ```
 
 ## Used by the exports, but not exported

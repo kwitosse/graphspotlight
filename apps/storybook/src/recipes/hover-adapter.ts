@@ -11,6 +11,7 @@ import {
   placeGraphTooltip,
   selectionToInteractionRenderState,
   styleGraphTooltip,
+  type GraphDomInputOptions,
   type GraphPointerInput,
   type GraphTooltipContent,
   type GraphTooltipItem
@@ -20,7 +21,6 @@ import {
   handleGraphWheel,
   type GraphHoverEffectHooks,
   type GraphHoverEffectHost,
-  type GraphHoverEffectOptions,
   type GraphHoverEffects
 } from '@graphspotlight/interactions/internal'
 import {
@@ -60,7 +60,7 @@ export function mountHoverAdapter(surface: HTMLElement, caption: HTMLElement) {
     onAnyLifecycle: (notify) =>
       engine.onAnyLifecycle((event) => notify({ type: event.type }))
   }
-  const options: GraphHoverEffectOptions = {
+  const options: GraphDomInputOptions = {
     cursorFeedback: true,
     highlightNeighbors: 'direct',
     highlightNeighborsOn: 'hover',

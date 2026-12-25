@@ -9,6 +9,7 @@ import {
   type GraphControlsOptions,
   type GraphControlTexts,
   type GraphGroupBackgroundOptions,
+  type GraphLayerRegistrar,
   type GraphStructure,
   type GraphStructureHost,
   type GraphStructureOptions
@@ -16,8 +17,7 @@ import {
 import {
   getGraphLayers,
   missingLayersError,
-  updateGraphPresentation,
-  type GraphLayerRegistrar
+  updateGraphPresentation
 } from '@graphspotlight/engine/internal'
 import type { GraphLayer } from '@graphspotlight/renderer'
 
@@ -100,7 +100,10 @@ describe('graph structure', () => {
 
   it('replaces its layers only for new settings and removes them', () => {
     const { structure, engine, layers, added, removed } = setup({})
-    const unmount = structure.mount(engine, layers)
+    const registrar: GraphLayerRegistrar = {
+      addLayer: (layer) => layers.addLayer(layer)
+    }
+    const unmount = structure.mount(engine, registrar)
     expect(added).toHaveLength(0)
     const groups = [{ id: 'g', nodeIds: ['leaf'] }]
     structure.update({ groups, collapsible: true })

@@ -6,6 +6,7 @@ import {
   layoutLabelText,
   resolveRenderLabelLayouts,
   resolveRenderTheme,
+  type LabelTextMetrics,
   type RenderSnapshot
 } from '@graphspotlight/renderer'
 
@@ -76,6 +77,19 @@ describe('bounded plain-text label layout', () => {
       width: screen.textLayout.width + 2,
       height: screen.textLayout.height + 2
     })
+  })
+
+  it('keeps the em box of a single line in CSS pixels', () => {
+    const metrics: LabelTextMetrics = {
+      width: 40,
+      emHeightAscent: 8,
+      emHeightDescent: 2
+    }
+    const one = layoutLabelText('One', style, () => metrics)
+    expect([one.emBox?.ascent, one.emBox?.descent]).toEqual([8, 2])
+    const two = layoutLabelText('One\nTwo', style, () => metrics)
+    expect(two.emBox).toBeUndefined()
+    expect(layoutLabelText('One', style, measure).emBox).toBeUndefined()
   })
 
   it('preserves explicit CRLF/CR/LF and empty lines without changing full text', () => {

@@ -38,8 +38,14 @@ function finishLayout<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData
 // getGraphLayers @internal
 function getGraphLayers<NodeData, EdgeData>(renderer: object): GraphLayerRegistrar<NodeData, EdgeData> | null;
 
+// isArranging
+function isArranging<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>): boolean;
+
 // missingLayersError @internal
 function missingLayersError(feature: string): Error;
+
+// onLayoutFit
+function onLayoutFit<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, listener: (viewport: ViewportState) => void): void;
 
 // updateGraphPresentation @internal
 function updateGraphPresentation<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, previous: GraphPresentation<NodeData, EdgeData>, next: GraphPresentation<NodeData, EdgeData>): GraphPresentationUpdate;

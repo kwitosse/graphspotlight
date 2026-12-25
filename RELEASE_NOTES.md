@@ -5,6 +5,38 @@ version. Source-checkout manifests use `0.0.0` for
 workspace builds. See [project status](docs/project-status.md) and
 [release policy](docs/releases.md).
 
+## 0.1.0-alpha.6 (not published yet)
+
+**Breaking changes before the beta**
+
+- The exports that alpha.5 marked as `@deprecated` are gone. TypeScript reports each
+  of them as a missing export:
+
+  | Removed                                                                                                                                                                                             | Use instead                                                                                         |
+  | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+  | Helpers that the GraphSpotlight packages share, such as `updateGraphPresentation`                                                                                                                   | The `/internal` entry point of `engine`, `interactions` or `renderer`. It can change in any release |
+  | Package metadata, such as `reactPackageName`                                                                                                                                                        | `package.json`                                                                                      |
+  | `buildWebGLScene`, `createColorResolver`, `parseSerializedColor`, `NODE_INSTANCE_FLOATS`, `EDGE_VERTEX_FLOATS`, `packForceInput` and the types `WebGLSceneBuffers`, `ColorResolver` and `RgbaColor` | No replacement                                                                                      |
+
+**Changed behavior**
+
+- `onViewportChange` and its events in Vue, Svelte and Angular are also called when a
+  layout fits the graph into the view. The source is `'layout'`.
+- A layout or simulation that you start in `onReady` replaces the first run of the
+  `layout` prop. Before, the prop ended it right away.
+
+**New**
+
+- `history.begin(label, { nodeIds, edgeIds })` keeps data updates that arrive during
+  a drag out of the undo step.
+
+**Fixed**
+
+- A layout also finishes when the graph element is smaller than the padding of the
+  fit. The camera follows as soon as there is room.
+- Fitting whole nodes and labels no longer cuts off the loop of the topmost node.
+- SVG export places plain labels at the same height as Canvas.
+
 ## 0.1.0-alpha.5 (not published yet)
 
 **Breaking changes before the beta**

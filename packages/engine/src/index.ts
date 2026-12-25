@@ -159,6 +159,7 @@ export { createGraphStructure } from './structure.js'
 export type {
   GraphCollapseChange,
   GraphGroupBackgroundOptions,
+  GraphLayerRegistrar,
   GraphStructure,
   GraphStructureHost,
   GraphStructureOptions

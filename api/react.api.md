@@ -465,21 +465,6 @@ function createReactEdgeOverlayLayer<N = unknown, E = unknown>(options: ReactEdg
 // createReactHtmlNodeLayer
 function createReactHtmlNodeLayer<N = unknown, E = unknown>(options: ReactHtmlNodeLayerOptions<N, E>): HtmlGraphLayer<N, E>;
 
-// reactPackageDependencies @internal @deprecated
-const reactPackageDependencies: readonly [
-    "@graphspotlight/core",
-    "@graphspotlight/engine",
-    "@graphspotlight/renderer",
-    "@graphspotlight/layouts",
-    "@graphspotlight/interactions"
-];
-
-// reactPackageInfo @internal @deprecated
-const reactPackageInfo: PackageInfo;
-
-// reactPackageName @internal @deprecated
-const reactPackageName = "@graphspotlight/react";
-
 // useGraphExtension
 function useGraphExtension<N, E>(engine: GraphEngine<N, E> | null, factory: () => GraphExtension<N, E>, options?: GraphExtensionHookOptions): void;
 
