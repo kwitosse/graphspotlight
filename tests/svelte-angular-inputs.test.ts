@@ -277,7 +277,7 @@ describe.each([
     })
     const { center, zoom } = graph.engine().getViewport()
     expect(center.x).toBe(1000)
-    expect(zoom).toBe(2)
+    expect(zoom).toBe(1.25)
   })
 
   it('frames own positions once a hidden graph is shown', async () => {
@@ -288,7 +288,7 @@ describe.each([
     engine.resize(size)
     engine.render()
     expect(engine.getViewport().center.x).toBe(1000)
-    expect(engine.getViewport().zoom).toBe(3)
+    expect(engine.getViewport().zoom).toBe(1.25)
   })
   it('follows new nodes until a person zooms', async () => {
     const ids = (count: number) =>

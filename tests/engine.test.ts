@@ -799,7 +799,10 @@ describe('GraphEngine', () => {
     })
 
     const application = await engine.runLayout({
-      fitToView: { padding: { left: 100, right: 100, top: 100, bottom: 100 } }
+      fitToView: {
+        padding: { left: 100, right: 100, top: 100, bottom: 100 },
+        maxZoom: 10
+      }
     })
 
     expect(application).toMatchObject({
@@ -959,7 +962,7 @@ describe('GraphEngine', () => {
         ),
         { fitToView: true }
       ).viewport
-    ).toMatchObject({ center: { x: 25, y: -10 }, zoom: 4 })
+    ).toMatchObject({ center: { x: 25, y: -10 }, zoom: 1.25 })
     expect(
       multiEngine.applyLayoutResult(
         layoutResult(
@@ -986,7 +989,7 @@ describe('GraphEngine', () => {
         ),
         { fitToView: true }
       ).viewport
-    ).toMatchObject({ center: { x: 0, y: 0 }, zoom: 4 })
+    ).toMatchObject({ center: { x: 0, y: 0 }, zoom: 1.25 })
   })
 
   it('renders once after layout application with updated positions and viewport', () => {
@@ -1031,7 +1034,7 @@ describe('GraphEngine', () => {
         ],
         { minX: -100, minY: 0, maxX: 100, maxY: 0, width: 200, height: 0 }
       ),
-      { fitToView: { padding: 100 } }
+      { fitToView: { padding: 100, maxZoom: 8 } }
     )
 
     expect(renderer.render).toHaveBeenCalledTimes(1)

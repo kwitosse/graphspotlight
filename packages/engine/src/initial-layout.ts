@@ -1,6 +1,11 @@
 import type { GraphLayout } from '@graphspotlight/layouts'
 
-import { awaitsHostSize, FIT_MAX_ZOOM } from './engine-camera.js'
+import {
+  awaitsHostSize,
+  FIT_MAX_ZOOM,
+  FIT_PADDING,
+  resolveLayoutFit
+} from './engine-camera.js'
 import { measureContainer } from './engine-lifecycle.js'
 import type {
   GraphEngineLayoutHandle,
@@ -11,8 +16,6 @@ import type {
 import type { GraphEngine } from './graph-engine.js'
 import type { EngineState } from './engine-state.js'
 
-// The rendered fit needs room for this padding on both sides.
-const FIT_PADDING = 24
 // The boxes and names of open groups reach past their nodes.
 const GROUP_FIT_PADDING = 80
 
@@ -181,16 +184,7 @@ export function frameInitialGraph<NodeData, EdgeData>(
       now.center.y !== center.y
     )
   }
-  const fit =
-    typeof fitToView === 'object'
-      ? fitToView
-      : fitToView
-        ? {}
-        : ({
-            padding: FIT_PADDING,
-            extent: 'rendered',
-            maxZoom: FIT_MAX_ZOOM
-          } as const)
+  const fit = resolveLayoutFit(fitToView || true, Infinity)
   const padding = (side: 'top' | 'right' | 'bottom' | 'left') =>
     typeof fit.padding === 'number' ? fit.padding : (fit.padding?.[side] ?? 0)
 
