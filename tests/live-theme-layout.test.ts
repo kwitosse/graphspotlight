@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest'
 import { createGraphEngine } from '@graphspotlight/engine'
+import type { RenderSnapshot } from '@graphspotlight/renderer'
 import {
   createCircularLayout,
   createConcentricLayout,
@@ -63,6 +64,41 @@ it('replaces the theme and layout of a running engine', async () => {
   expect(b!.x - a!.x).toBe(90)
   engine.destroy()
   expect(() => engine.setTheme()).toThrow()
+})
+
+it('draws known nodes and edges with a new theme', () => {
+  let drawn: RenderSnapshot | undefined
+  const engine = createGraphEngine({
+    graph: {
+      nodes: [
+        { id: 'a', position: { x: 0, y: 0 } },
+        { id: 'b', position: { x: 90, y: 40 } }
+      ],
+      edges: [{ id: 'e', source: 'a', target: 'b' }]
+    },
+    renderer: {
+      mount: () => {},
+      render: (snapshot) => {
+        drawn = snapshot
+      },
+      resize: () => {},
+      unmount: () => {},
+      destroy: () => {}
+    }
+  })
+  engine.mount({
+    getBoundingClientRect: () => ({ width: 200, height: 200 })
+  } as HTMLElement)
+  for (const [fill, shape] of [
+    ['#111111', 'line'],
+    ['#222222', 'curve-vertical']
+  ] as const) {
+    engine.setTheme({ node: { fill }, edge: { stroke: fill, shape } })
+    engine.render()
+    expect(drawn!.nodes[0]!.style.fill).toBe(fill)
+    expect(drawn!.edges[0]!.style).toMatchObject({ stroke: fill, shape })
+  }
+  engine.destroy()
 })
 
 it('measures nodes again when a theme changes their size', () => {

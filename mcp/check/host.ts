@@ -14,7 +14,7 @@ declare global {
 /** What an assistant does with a view, reduced to what the check needs. */
 const chat = {
   messages: [] as unknown[],
-  contexts: [] as unknown[],
+  contexts: [] as { content?: unknown[] }[],
   files: [] as unknown[],
   bridge: undefined as AppBridge | undefined,
 
@@ -39,7 +39,12 @@ const chat = {
     )
     this.bridge = bridge
     bridge.oncalltool = (params) => window.callTool(params)
-    bridge.onmessage = async (params) => (this.messages.push(params), {})
+    // Like VS Code, which takes no question while something is attached.
+    bridge.onmessage = async (params) => {
+      if (this.contexts.at(-1)?.content?.length) return { isError: true }
+      this.messages.push(params)
+      return {}
+    }
     bridge.onupdatemodelcontext = async (params) => (
       this.contexts.push(params),
       {}
