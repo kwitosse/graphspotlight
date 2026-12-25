@@ -1,4 +1,5 @@
 import type { EngineState } from './engine-state.js'
+import { RenderRecordCache } from './render-record-cache.js'
 import {
   type GraphStyleRules,
   GraphStyleEvaluationError,
@@ -124,6 +125,8 @@ export function setTheme<NodeData, EdgeData>(
   runtime.interactionStyles =
     runtime.interactionPalettes[renderColorScheme(theme)]
   runtime.renderSnapshotCache = null
+  // Cached records hold styles resolved from the previous theme.
+  runtime.renderRecords = new RenderRecordCache()
   if (!sameGeometry) {
     runtime.styleGeometryRevision += 1
     invalidateLayoutGeometry(runtime, true)
@@ -411,6 +414,9 @@ export function scheduleRenderIfMounted<NodeData, EdgeData>(
       if (runtime.destroyed || !runtime.mounted) {
         return
       }
+      // A failed filter leaves nothing current to draw. The last frame stays
+      // until refreshView() repairs the view and schedules the next one.
+      if (runtime.viewRuntime.getState().status === 'stale') return
 
       let frame: GraphRenderFrame | undefined
       try {
