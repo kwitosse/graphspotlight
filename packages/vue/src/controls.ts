@@ -9,12 +9,15 @@ import {
 } from 'vue'
 import {
   attachGraphControls,
+  attachGraphLegend,
   attachGraphTimeline,
   installGraphExtension,
   type GraphControlsHandle,
   type GraphControlsOptions,
   type GraphControlTexts,
   type GraphEngineFitOptions,
+  type GraphLegendHandle,
+  type GraphLegendOptions,
   type GraphTime,
   type GraphTimelineHandle,
   type GraphTimelineOptions,
@@ -224,8 +227,79 @@ export const GraphMinimap = /* @__PURE__ */ defineComponent({
 })
 
 /* eslint-disable @typescript-eslint/no-explicit-any -- See above. */
+type LegendOptions = GraphLegendOptions<any, any>
 type TimelineOptions = GraphTimelineOptions<any, any>
 /* eslint-enable @typescript-eslint/no-explicit-any */
+
+/**
+ * Explains colors, sizes and lines. Put it in the slot of `Graph` and give it
+ * your style scales or your own entries. Pointing at an entry highlights its
+ * nodes or edges, and a click hides them. Works with every renderer.
+ *
+ * @experimental
+ */
+export const GraphLegend = /* @__PURE__ */ defineComponent({
+  name: 'GraphLegend',
+  props: {
+    /**
+     * Only needed outside `Graph`: the view from its `ready` event. The legend
+     * then stays where you put it.
+     */
+    view: viewProp.view,
+    position: {
+      type: String as PropType<GraphPanelPosition>,
+      default: 'top-right'
+    },
+    sections: {
+      type: Array as unknown as PropType<LegendOptions['sections']>,
+      required: true
+    },
+    /** Name that screen readers announce. Defaults to `Legend`. */
+    label: { type: String }
+  },
+  setup(props) {
+    const engine = useEngine(props)
+    const host = shallowRef<HTMLElement | null>(null)
+    let handle: GraphLegendHandle | null = null
+    const options = (): LegendOptions => ({
+      sections: props.sections,
+      label: props.label,
+      onError: (error) => {
+        if (engine.value !== null) graphHosts.get(engine.value)?.onError(error)
+      }
+    })
+    watch(
+      [host, engine],
+      ([element, source], _previous, onCleanup) => {
+        if (element === null || source === null) return
+        const attached = attachGraphLegend(element, source, options())
+        handle = attached
+        onCleanup(() => {
+          handle = null
+          attached()
+        })
+      },
+      { flush: 'post' }
+    )
+    watch(options, (next) => handle?.update(next))
+    return () =>
+      h(
+        'div',
+        {
+          // A long legend scrolls inside the graph.
+          style:
+            props.view === undefined
+              ? [
+                  panelStyle(props.position),
+                  { display: 'flex', maxHeight: 'calc(100% - 24px)' }
+                ]
+              : undefined
+        },
+        // Hidden until the graph is there.
+        h('div', { ref: host, style: 'display:none' })
+      )
+  }
+})
 
 /**
  * Imperative handle exposed through a template ref (`ref="timeline"`).

@@ -178,8 +178,12 @@ const closed = ref<readonly string[]>(['data'])
   returns a number, a `Date` or a span such as `{ from: 2019, to: 2023 }`.
   `@time-change` reports the moment, with dates in milliseconds. A template ref
   gives `play()`, `pause()` and `setTime()`. It works with every renderer.
+- `GraphLegend` explains colors, sizes and lines, for example
+  `:sections="[{ title: 'Kind', scale: colors, nodeValue: (n) => n.data?.kind }]"`.
+  Pointing at an entry highlights its nodes, and a click hides them. See
+  [scales and legends](style-scales.md#show-a-legend).
 - `useGraphView()` returns the handle of the surrounding graph to your own
-  components in the slot. To place the controls, the minimap or the timeline
+  components in the slot. To place the controls, the minimap, the legend or the timeline
   somewhere else, pass them the handle from the `ready` event as `view`.
 
 The minimap, the boxes and the collapse buttons need the Canvas renderer, which

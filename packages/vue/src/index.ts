@@ -61,6 +61,7 @@ export type {
 } from '@graphspotlight/renderer'
 export {
   GraphControls,
+  GraphLegend,
   GraphMinimap,
   GraphPanel,
   GraphTimeline
@@ -68,6 +69,9 @@ export {
 export type { GraphPanelPosition, GraphTimelineExpose } from './controls.js'
 export type {
   GraphItemTime,
+  GraphLegendItem,
+  GraphLegendScale,
+  GraphLegendSection,
   GraphTime,
   GraphTimeSpan
 } from '@graphspotlight/engine'

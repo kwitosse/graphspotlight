@@ -243,9 +243,13 @@ In Angular, import `GraphControlsComponent`, `GraphMinimapComponent` and
   such as `{ from: 2019, to: 2023 }`. `ontimeChange` in Svelte and
   `(timeChange)` in Angular report the moment, with dates in milliseconds. The
   component has `play()`, `pause()` and `setTime()`.
+- `GraphLegend` in Svelte and `graphspotlight-legend` (`GraphLegendComponent`) in
+  Angular explain colors, sizes and lines through `sections`. Pointing at an entry
+  highlights its nodes, and a click hides them. See
+  [scales and legends](style-scales.md#show-a-legend).
 - `getGraphEngine()` in Svelte and `injectGraphEngine()` in Angular give your own
   components inside the graph its engine. It is null until the graph is ready.
-- To place the controls, the minimap or the timeline somewhere else, pass them
+- To place the controls, the minimap, the legend or the timeline somewhere else, pass them
   the engine from the ready event as `engine`.
 
 Open the example with all parts in [Svelte](../../svelte/building-blocks/index.html)

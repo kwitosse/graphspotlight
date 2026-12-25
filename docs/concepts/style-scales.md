@@ -1,21 +1,35 @@
 ---
 title: Color and Size Scales With a Legend
-description: Map numbers or categories to node and edge colors and sizes, and build a legend from the same mapping.
+description: Map numbers or categories to node and edge colors and sizes, and show a legend that highlights and hides what it explains.
 ---
 
 # Style scales and legends
 
-Map numbers or categories to colors and sizes and build a matching legend. The
-scale and its legend model share one mapping; your application renders the legend.
+Map numbers or categories to colors and sizes, and explain them with a legend.
+Both use the same scale, so they always match.
 
-Use the pure renderer scale helpers inside engine style rules. See also
-[visual recipes and overrides](../guides/layout-lab.md#choose-and-override-a-visual-recipe).
-
-```ts
+```tsx
+import { Graph, GraphLegend } from '@graphspotlight/react'
 import {
   createCategoricalStyleScale,
   createRadiusStyleScale
 } from '@graphspotlight/renderer'
+
+interface Service {
+  kind?: string
+  load: number
+}
+const graph = {
+  nodes: [
+    { id: 'orders', label: 'Orders', data: { kind: 'api', load: 80 } },
+    { id: 'users', label: 'Users', data: { kind: 'api', load: 30 } },
+    { id: 'sales', label: 'Sales', data: { kind: 'database', load: 55 } }
+  ],
+  edges: [
+    { id: 'orders-users', source: 'orders', target: 'users' },
+    { id: 'orders-sales', source: 'orders', target: 'sales', label: 'planned' }
+  ]
+}
 
 const colors = createCategoricalStyleScale({
   categories: ['api', 'database'],
@@ -28,11 +42,11 @@ const sizes = createRadiusStyleScale({
   missing: 8,
   encoding: 'area'
 })
-engine.setStyleRules({
+const styleRules = {
   nodes: [
     {
       id: 'service-metrics',
-      appearance: (node) => ({
+      appearance: (node: { data?: Service }) => ({
         node: {
           fill: colors.map(node.data?.kind),
           radius: sizes.map(node.data?.load)
@@ -40,9 +54,83 @@ engine.setStyleRules({
       })
     }
   ]
-})
-// Render colors.legend and sizes.legend with app-owned accessible HTML.
+}
+
+export function ServiceMap() {
+  return (
+    <Graph graph={graph} styleRules={styleRules} style={{ height: 480 }}>
+      <GraphLegend<Service>
+        sections={[
+          {
+            title: 'Kind',
+            scale: colors,
+            nodeValue: (node) => node.data?.kind
+          },
+          { title: 'Load', scale: sizes }
+        ]}
+      />
+    </Graph>
+  )
+}
 ```
+
+## Show a legend
+
+`GraphLegend` sits in the top right corner. Change that with `position`. Pointing
+at an entry highlights its nodes or edges, and a click hides them. Tab, Enter and
+Space do the same. Hidden nodes keep their places.
+
+- `nodeValue` returns the value that you pass to `scale.map` and connects the
+  entries of a categorical scale with their nodes. Use `edgeValue` for a scale of
+  edges. The legend then shows lines.
+- A scale of numbers shows its lowest, middle and highest value. These entries
+  only explain.
+- "Other" or "No value" appears when the graph has such a node or edge.
+- `format` returns the text of a value, for example a translation. It gets `null`
+  for "Other" and "No value".
+- `items` adds your own entries, with or without a scale:
+
+```tsx
+const lines = {
+  title: 'Calls',
+  items: [
+    {
+      label: 'Planned',
+      color: '#64748b',
+      dashed: true,
+      edge: (edge: { label?: string }) => edge.label === 'planned'
+    }
+  ]
+}
+```
+
+An entry takes `color`, `size`, `dashed` for edges, and `node` or `edge` to tell
+what belongs to it. Without `node` or `edge` it only explains. Your entries do not
+style the graph, so give the edges the same look with a style rule.
+
+You can write the functions inline. What a person has hidden stays hidden when the
+data or the options change. Removing the legend shows everything again. A saved
+view and an exported image do not contain the legend, but the image leaves out what
+is hidden. To place the legend outside the graph, pass the view from `onReady` as
+`view`.
+
+Vue has `GraphLegend`, Svelte `GraphLegend` and Angular `graphspotlight-legend`
+with the same inputs. Without a component, give the engine an empty element:
+
+```ts
+import { attachGraphLegend } from '@graphspotlight/engine'
+
+const legend = attachGraphLegend(element, engine, {
+  sections: [{ title: 'Kind', scale: colors, nodeValue: (n) => n.data?.kind }]
+})
+legend.update({ sections: [{ title: 'Load', scale: sizes }] })
+// Removes it.
+legend()
+```
+
+To draw your own legend, read `colors.legend` and `sizes.legend`.
+
+## Choose a scale
 
 `createNumericStyleScale` maps a metric to a number; `createColorStyleScale`
 interpolates six-digit sRGB hex channels. Both numeric and color helpers accept
@@ -58,7 +146,7 @@ display. Color interpolation is not perceptually uniform and does not parse
 arbitrary CSS colors. Ordinal scales require explicit unique string categories;
 unknown categories never change the mapping.
 
-Each frozen legend entry contains `kind`, `input` and `output`. Numeric legends
+Each frozen entry of `scale.legend` contains `kind`, `input` and `output`. Numeric legends
 sample domain endpoints and the transformed midpoint, then include a missing
 entry. These are reference samples, not data histogram bins. All legend outputs
 equal `scale.map(entry.input)`; the missing entry uses `input: null`.
@@ -67,4 +155,4 @@ construct another scale and replace/refresh the engine rule.
 
 Legend values describe base styles. Explicit item styles, selection, focus and
 highlight may override these values under the existing style-priority contract.
-Do not claim a legend captures those app-specific overrides automatically.
+The legend does not show those overrides.

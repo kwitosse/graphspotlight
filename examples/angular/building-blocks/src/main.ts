@@ -8,15 +8,19 @@ import { bootstrapApplication } from '@angular/platform-browser'
 import {
   GraphComponent,
   GraphControlsComponent,
+  GraphLegendComponent,
   GraphMinimapComponent,
   GraphPanelComponent,
   GraphTimelineComponent,
   injectGraphEngine,
   type GraphContextMenuEvent,
+  type GraphLegendItem,
+  type GraphLegendScale,
+  type GraphLegendSection,
   type GraphPanelPosition
 } from '@graphspotlight/angular'
 import type { GraphId, GraphNode, RawGraph } from '@graphspotlight/core'
-import type { GraphEngine } from '@graphspotlight/engine'
+import type { GraphEngine, GraphStyleRules } from '@graphspotlight/engine'
 import type { HoverTarget } from '@graphspotlight/interactions'
 import { createCircularLayout, createTreeLayout } from '@graphspotlight/layouts'
 import { CanvasGraphRenderer } from '@graphspotlight/renderer'
@@ -99,6 +103,70 @@ const withMail: RawGraph = {
   ]
 }
 
+// The colors of the graph and its legend. Scales of the renderer package fit too.
+const colors: GraphLegendScale = {
+  legend: [
+    { kind: 'value', input: 'app', output: '#2563eb' },
+    { kind: 'value', input: 'service', output: '#d97706' },
+    { kind: 'missing', input: null, output: '#64748b' }
+  ]
+}
+const colorOf = (kind?: string) =>
+  String(colors.legend.find(({ input }) => input === (kind ?? null))?.output)
+const network: RawGraph = {
+  nodes: [
+    { id: 'web', label: 'Web', data: { kind: 'app' } },
+    { id: 'search', label: 'Search', data: { kind: 'service' } },
+    { id: 'chat', label: 'Chat', data: { kind: 'service' } },
+    { id: 'mail', label: 'Mail' }
+  ],
+  edges: [
+    { id: 'web-search', source: 'web', target: 'search' },
+    { id: 'web-chat', source: 'web', target: 'chat' },
+    { id: 'chat-mail', source: 'chat', target: 'mail', label: 'planned' }
+  ]
+}
+const networkStyles: GraphStyleRules<{ kind: string }> = {
+  nodes: [
+    {
+      id: 'kind',
+      appearance: ({ data }) => ({ node: { fill: colorOf(data?.kind) } })
+    }
+  ],
+  edges: [
+    {
+      id: 'planned',
+      when: ({ label }) => label === 'planned',
+      appearance: { edge: { strokeDash: [6, 4] } }
+    }
+  ]
+}
+const planned: GraphLegendItem = {
+  label: 'Planned',
+  color: '#64748b',
+  size: 2,
+  dashed: true,
+  edge: (edge) => edge.label === 'planned'
+}
+const web: GraphLegendItem = { label: 'Start', node: ({ id }) => id === 'web' }
+const kinds: Record<string, string> = { app: 'App', service: 'Service' }
+const kindSection: GraphLegendSection<{ kind: string }> = {
+  title: 'Kind',
+  scale: colors,
+  nodeValue: (node) => node.data?.kind,
+  format: (kind) => (kind === null ? 'Unknown' : kinds[kind]!),
+  items: [web]
+}
+const lineSection: GraphLegendSection = {
+  title: 'Lines',
+  scale: { legend: [{ kind: 'value', input: 'used', output: '#94a3b8' }] },
+  edgeValue: (edge) => (edge.label === 'planned' ? undefined : 'used'),
+  format: () => 'In use',
+  items: [planned]
+}
+type Sections = ReturnType<GraphLegendComponent['sections']>
+const legendSections: Sections = [kindSection, lineSection]
+
 // Your own component inside the graph reaches the engine around it.
 @Component({
   selector: 'center-button',
@@ -123,6 +191,7 @@ class CenterButton {
     CenterButton,
     GraphComponent,
     GraphControlsComponent,
+    GraphLegendComponent,
     GraphMinimapComponent,
     GraphPanelComponent,
     GraphTimelineComponent
@@ -212,6 +281,17 @@ class CenterButton {
     </div>
     <output aria-label="Shown year">{{ year() }}</output>
 
+    <h2>Explain colors and lines</h2>
+    <div class="graph">
+      <graphspotlight-graph
+        [graph]="network"
+        [styleRules]="networkStyles"
+        ariaLabel="Services by kind"
+      >
+        <graphspotlight-legend [sections]="legendSections" />
+      </graphspotlight-graph>
+    </div>
+
     <h2>Live data, clicks and menus</h2>
     <div class="graph">
       <!-- New data keeps every position. The app hears about each action. -->
@@ -256,6 +336,9 @@ class Example {
   readonly history = history
   readonly year = signal(2024)
   readonly yearOf = (node: GraphNode<{ year: number }>) => node.data?.year
+  readonly network = network
+  readonly networkStyles = networkStyles
+  readonly legendSections = legendSections
   readonly groups = groups
   readonly team = team
   readonly teams = teams

@@ -1,4 +1,4 @@
-/** Pure, immutable base-appearance scale models. Legend UI remains app-owned. */
+/** Pure, immutable base-appearance scale models. The engine and the bindings draw their legends. */
 export interface ScaleLegendEntry<Input, Output> {
   readonly kind: 'value' | 'missing'
   readonly input: Input | null

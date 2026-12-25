@@ -1,4 +1,5 @@
 import type { GraphEdgeAnchorResolver } from './edge-anchors.js'
+import { showItemsForLayout } from './engine-view.js'
 import type { GraphEngine } from './graph-engine.js'
 import { groupViewNodeId, type GraphViewGrouping } from './grouped-view.js'
 import type { GraphStyleRules } from './style-rules.js'
@@ -59,7 +60,7 @@ export function updateGraphPresentation<NodeData, EdgeData>(
     return { needsLayout: false, errors }
 
   // Items of another time must count too when looking for unplaced ones.
-  if (filtersChanged || groupsChanged) engine['state'].suspendTimeline?.()
+  if (filtersChanged || groupsChanged) showItemsForLayout(engine['state'])
   const wasRunning = activeLayouts() > 0
   let revealed = false
   const refresh = (

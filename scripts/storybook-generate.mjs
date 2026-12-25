@@ -798,6 +798,36 @@ targets.push({
   })
 })
 targets.push({
+  relative: 'apps/storybook/src/recipes/graph-legend.tsx',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'react-building-blocks--legend',
+    kind: 'recipe',
+    task: 'explore',
+    title: 'Explain colors, sizes and lines',
+    description:
+      'Add a legend from your style scales that highlights and hides what it explains.',
+    search:
+      'GraphLegend React legend key color size edge style scale categories filter highlight hide show toggle',
+    test: 'graph-legend.spec.ts'
+  })
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/engine-legend.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'react-building-blocks--legend-without-react',
+    kind: 'recipe',
+    task: 'explore',
+    title: 'Add a legend without React',
+    description:
+      'Attach the legend to an element of your page and use your own colors.',
+    search:
+      'attachGraphLegend GraphLegendHandle vanilla JavaScript legend key colors update',
+    test: 'graph-legend.spec.ts'
+  })
+})
+targets.push({
   relative: 'apps/storybook/src/recipes/react-graph-props.tsx',
   verifyTypeEvidence: true,
   story: claim({

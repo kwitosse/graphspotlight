@@ -1,5 +1,6 @@
 import type { EngineState } from './engine-state.js'
 import { GraphStyleEvaluationError } from './style-rules.js'
+import { showItemsForLayout } from './engine-view.js'
 import { assertActive } from './engine-lifecycle-events.js'
 import {
   invalidateMotionDetail,
@@ -210,11 +211,12 @@ export function aboveInset<NodeData, EdgeData>(
     : options
 }
 
-/** A layout frames the items of all times. The timeline takes over again. */
-function showItemsOfAllTimes<NodeData, EdgeData>(
+/** A layout frames every item. The timeline and the legends take over again. */
+function showItemsOfLayout<NodeData, EdgeData>(
   runtime: EngineState<NodeData, EdgeData>
 ): void {
-  if (runtime.viewRuntime.hasTimeFilters) runtime.suspendTimeline?.()
+  const { hasTimeFilters, hasLegendFilters } = runtime.viewRuntime
+  if (hasTimeFilters || hasLegendFilters) showItemsForLayout(runtime)
 }
 
 /** Reserves space at the bottom, and moves a graph that was fitted before. */
@@ -226,7 +228,7 @@ export function setBottomInset<NodeData, EdgeData>(
   runtime.bottomInset = inset
   const { lastFit, viewport } = runtime
   if (!lastFit || !sameRegionViewport(lastFit.viewport, viewport)) return
-  if (lastFit.ofLayout) showItemsOfAllTimes(runtime)
+  if (lastFit.ofLayout) showItemsOfLayout(runtime)
   fitToView(runtime, lastFit.options)
   runtime.lastFit = { ...runtime.lastFit!, ofLayout: lastFit.ofLayout }
 }
@@ -476,7 +478,7 @@ function fitOnceSized<NodeData, EdgeData>(
   // A host that opens with an animation can still be too small.
   if (width <= left + right || height <= top + bottom) return
   runtime.fitWhenSized = null
-  showItemsOfAllTimes(runtime)
+  showItemsOfLayout(runtime)
   runtime.viewport = fitAndRemember(runtime, runtime.viewport, null, fit)
 }
 

@@ -9,6 +9,7 @@ import type {
   GraphEngineLayoutOptions,
   GraphFollowNewNodesOptions,
   GraphGroupBackgroundOptions,
+  GraphLegendOptions,
   GraphStyleRules,
   GraphTime,
   GraphTimelineOptions,
@@ -270,6 +271,20 @@ export interface GraphMinimapProps extends Omit<GraphPanelProps, 'children'> {
    * everything else follows the theme of the graph.
    */
   readonly appearance?: MinimapAppearance<any, any>
+}
+
+/** @experimental */
+export interface GraphLegendProps
+  extends
+    Omit<GraphPanelProps, 'children'>,
+    Omit<GraphLegendOptions<any, any>, 'onError'> {
+  /** Defaults to `top-right`. */
+  readonly position?: GraphPanelPosition
+  /**
+   * Only needed outside `Graph`: the engine passed to `onready`. The legend
+   * then stays where you put it.
+   */
+  readonly engine?: GraphEngine<any, any> | null
 }
 
 /** @experimental */

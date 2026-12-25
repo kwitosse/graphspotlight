@@ -203,6 +203,11 @@ export class GraphViewRuntime<NodeData = unknown, EdgeData = unknown> {
     Object.freeze([])
   /** Filters of the timeline. They run first and are not configuration. */
   private timeFilters: readonly GraphViewFilter<NodeData, EdgeData>[] = []
+  /** Filters of each legend. They are not configuration either. */
+  private readonly legendFilters = new Map<
+    object,
+    readonly GraphViewFilter<NodeData, EdgeData>[]
+  >()
   private currentSnapshot: GraphViewSnapshot<NodeData, EdgeData> | null
   private state: GraphViewState<NodeData, EdgeData> | null
   private viewVersion = 0
@@ -317,6 +322,35 @@ export class GraphViewRuntime<NodeData = unknown, EdgeData = unknown> {
       markStaleOnFailure: false
     })
     if (!result.ok) this.timeFilters = previous
+    return result
+  }
+
+  get hasLegendFilters(): boolean {
+    return this.legendFilters.size > 0
+  }
+
+  /** Every legend has its own filters. An empty list removes them. */
+  setLegendFilters(
+    source: GraphSnapshot<NodeData, EdgeData>,
+    legend: object,
+    filters: readonly GraphViewFilter<NodeData, EdgeData>[]
+  ): GraphViewRefreshResult<NodeData, EdgeData> {
+    this.assertActive()
+    this.latestSourceVersion = source.version
+    if (this.evaluating) return this.rejectReentrant(source.version)
+    const previous = this.legendFilters.get(legend)
+    const apply = (next: typeof previous) => {
+      if (next?.length) this.legendFilters.set(legend, next)
+      else this.legendFilters.delete(legend)
+    }
+    apply(filters)
+    const result = this.evaluate({
+      source,
+      filters: this.filters,
+      configurationChanged: true,
+      markStaleOnFailure: false
+    })
+    if (!result.ok) apply(previous)
     return result
   }
 
@@ -550,6 +584,7 @@ export class GraphViewRuntime<NodeData = unknown, EdgeData = unknown> {
     this.evaluationGeneration += 1
     this.filters = Object.freeze([])
     this.timeFilters = []
+    this.legendFilters.clear()
     this.grouping = undefined
     this.projection = undefined
     this.edgeAggregation = undefined
@@ -568,6 +603,7 @@ export class GraphViewRuntime<NodeData = unknown, EdgeData = unknown> {
     try {
       const enabledFilters = [
         ...this.timeFilters,
+        ...[...this.legendFilters.values()].flat(),
         ...options.filters.filter((filter) => filter.enabled !== false)
       ]
       let nodes = options.source.nodes
