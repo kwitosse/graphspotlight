@@ -77,8 +77,17 @@ Options such as `lane` or `time` take the name of a field in the `data` of a nod
 or a function:
 
 ```ts
-createSwimlaneLayout({ lane: 'team' })
-createSwimlaneLayout({ lane: ({ data }) => data?.owner.team })
+import { createSwimlaneLayout } from '@graphspotlight/layouts'
+
+interface Step {
+  team: string
+  owner: { office: string }
+}
+
+const byTeam = createSwimlaneLayout<Step>({ lane: 'team' })
+const byOffice = createSwimlaneLayout<Step>({
+  lane: ({ data }) => data?.owner.office
+})
 ```
 
 Prefer the name. In React and Vue, you can then write the layout inline, and the
