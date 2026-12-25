@@ -67,7 +67,7 @@ Compare app-owned investigation views, WebGL exploration, grouping and distribut
 ## Before you decide
 
 GraphSpotlight’s library code is public under the MIT license. All 23 packages
-are available on npm as `0.1.0-alpha.4`.
+are available on npm as `0.1.0-alpha.5`.
 [Install the npm alpha](../getting-started/isolated-consumers.md#run-the-starter-in-a-new-project).
 Integration still requires engineering time for data access, domain rules,
 accessibility, application UI and SDK upgrades.
