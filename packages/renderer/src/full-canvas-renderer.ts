@@ -10,8 +10,10 @@ import type {
   GraphImageExportOptions,
   GraphImageExportType,
   GraphRendererFrameCapability,
+  GraphRenderFrame,
   RenderEdge
 } from './contract.js'
+import type { CanvasVisualsOptions } from './custom-visuals.js'
 import {
   edgeCrossingContains,
   normalizeEdgeCrossingOptions,
@@ -48,7 +50,7 @@ import {
 import { drawEdgeMarker } from './item-painter.js'
 import { resolveRenderLabelLayouts } from './label-rendering.js'
 import { PresentationEnvironment } from './presentation-environment.js'
-import type { SceneCrossingResolver } from './spatial-scene.js'
+import { inViewport, type SceneCrossingResolver } from './spatial-scene.js'
 import {
   scopedStyleTransitionReport,
   StyleTransitionRuntime,
@@ -64,15 +66,23 @@ import {
 } from './svg-export.js'
 import type { ScreenPoint } from './viewport.js'
 
+// The longest step an animated visual moves in one frame.
+const MAX_MOTION_STEP_MS = 100
+
 /** The Canvas renderer with export, edge flow, style transitions and crossings. */
 export class CanvasGraphRenderer<
   NodeData = unknown,
   EdgeData = unknown
 > extends SlimCanvasGraphRenderer<NodeData, EdgeData> {
   private flowPaused = false
+  /** Exists while there are custom visuals, because some may be animated. */
+  private visualMotion: GraphRendererFrameCapability | undefined
+  private visualsMove = false
+  private visualTime: number | null = null
 
   constructor(options: CanvasGraphRendererOptions<NodeData, EdgeData> = {}) {
     super(options)
+    this.visualMotion = this.createVisualMotion()
     this.crossingOptions = normalizeEdgeCrossingOptions(options.crossings)
     if (options.edgeFlow !== undefined)
       this.edgeFlow = new EdgeFlowRuntime(
@@ -87,6 +97,56 @@ export class CanvasGraphRenderer<
         () => this.invalidateLayers()
       )
     this.syncPresentationEnvironment()
+  }
+
+  override setVisuals(options: CanvasVisualsOptions<NodeData, EdgeData>): void {
+    super.setVisuals(options)
+    this.visualMotion = this.createVisualMotion()
+  }
+
+  private createVisualMotion(): GraphRendererFrameCapability | undefined {
+    this.visualTime = null
+    if (!this.visuals.hasResolvers()) return undefined
+    let failed = false
+    return Object.freeze({
+      needsFrame: () => {
+        const paint = this.lastNativePaint
+        const moving = paint?.visuals?.moving
+        if (failed || !paint || !moving?.length) return false
+        if (!this.visualsMove) {
+          this.visualsMove = true
+          this.getPresentationEnvironment()
+          this.syncPresentationEnvironment()
+        }
+        const { width, height } = paint.snapshot.viewport
+        return (
+          this.visualsMayMove() &&
+          moving.some((bounds) => inViewport(bounds, width, height))
+        )
+      },
+      onError: () => {
+        failed = true
+      }
+    })
+  }
+
+  private visualsMayMove(): boolean {
+    const environment = this.presentationEnvironment
+    return !environment?.hidden && !environment?.reduced
+  }
+
+  /** @internal */
+  protected override advanceVisuals(frame: GraphRenderFrame | undefined): void {
+    if (!frame || !this.visualsMove) return
+    // A hidden tab or a stalled page must not make the motion jump.
+    if (this.visualTime !== null && this.visualsMayMove())
+      this.visuals.advance(
+        Math.min(
+          MAX_MOTION_STEP_MS,
+          Math.max(0, frame.timeMs - this.visualTime)
+        )
+      )
+    this.visualTime = frame.timeMs
   }
 
   /** @internal */
@@ -113,28 +173,37 @@ export class CanvasGraphRenderer<
 
   override get frame(): GraphRendererFrameCapability | undefined {
     const flow = this.edgeFlow?.frame,
-      styles = this.styleTransitions?.frame
-    if (!flow && !styles) return undefined
+      styles = this.styleTransitions?.frame,
+      motion = this.visualMotion
+    if (!flow && !styles && !motion) return undefined
     const cached = this.presentationFrame
-    if (cached && cached.flow === flow && cached.styles === styles)
+    if (
+      cached &&
+      cached.flow === flow &&
+      cached.styles === styles &&
+      cached.motion === motion
+    )
       return cached.value
     let failed = false
     const current = () =>
-      this.edgeFlow?.frame === flow && this.styleTransitions?.frame === styles
+      this.edgeFlow?.frame === flow &&
+      this.styleTransitions?.frame === styles &&
+      this.visualMotion === motion
     const value: GraphRendererFrameCapability = Object.freeze({
       needsFrame: () => {
         if (failed || !current()) return false
         const a = flow?.needsFrame() ?? false,
-          b = styles?.needsFrame() ?? false
+          b = styles?.needsFrame() ?? false,
+          c = motion?.needsFrame() ?? false
         if (typeof a !== 'boolean' || typeof b !== 'boolean')
           throw new TypeError('Presentation frame demand must be boolean.')
-        return a || b
+        return a || b || c
       },
       onError: (cause: unknown) => {
         if (failed || !current()) return
         failed = true
         const errors: unknown[] = []
-        for (const capability of [flow, styles])
+        for (const capability of [flow, styles, motion])
           try {
             capability?.onError(cause)
           } catch (error) {
@@ -147,7 +216,7 @@ export class CanvasGraphRenderer<
           )
       }
     })
-    this.presentationFrame = { flow, styles, value }
+    this.presentationFrame = { flow, styles, motion, value }
     return value
   }
 
@@ -241,7 +310,8 @@ export class CanvasGraphRenderer<
     try {
       this.presentationEnvironment?.setEnabled(
         this.edgeFlow?.isEnabled() === true ||
-          this.styleTransitions?.isEnabled() === true
+          this.styleTransitions?.isEnabled() === true ||
+          this.visualsMove
       )
       if (
         this.styleTransitions?.isEnabled() &&

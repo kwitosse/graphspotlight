@@ -289,6 +289,67 @@ export type {
   CanvasImageVisualOptions
 } from './visual-presets.js'
 
+export {
+  createCardVisual,
+  createMetricCardVisual,
+  createFieldCardVisual,
+  createProgressCardVisual,
+  createProgressRingVisual,
+  createActivityRingsVisual,
+  createPieVisual,
+  createGaugeVisual,
+  createBarsVisual,
+  createSparklineVisual,
+  createRadarVisual,
+  createFillLevelVisual,
+  createAvatarVisual,
+  createHeatTilesVisual,
+  createPulseVisual
+} from './node-visuals.js'
+export type {
+  VisualStatus,
+  NodeVisualOptions,
+  CardVisualOptions,
+  MetricCardVisualOptions,
+  FieldCardVisualOptions,
+  ProgressCardVisualOptions,
+  ProgressRingVisualOptions,
+  ActivityRingsVisualOptions,
+  PieVisualOptions,
+  GaugeVisualOptions,
+  BarsVisualOptions,
+  SparklineVisualOptions,
+  RadarVisualOptions,
+  FillLevelVisualOptions,
+  AvatarVisualOptions,
+  HeatTilesVisualOptions,
+  PulseVisualOptions
+} from './node-visuals.js'
+export {
+  createGradientEdgeVisual,
+  createFlowEdgeVisual,
+  createCometEdgeVisual,
+  createTaperedEdgeVisual,
+  createDoubleEdgeVisual,
+  createRoadEdgeVisual,
+  createRailEdgeVisual,
+  createChevronEdgeVisual,
+  createWaveEdgeVisual,
+  createProgressEdgeVisual,
+  createNeonEdgeVisual
+} from './edge-visuals.js'
+export type {
+  EdgeVisualOptions,
+  MovingEdgeVisualOptions,
+  GradientEdgeVisualOptions,
+  CometEdgeVisualOptions,
+  DoubleEdgeVisualOptions,
+  RoadEdgeVisualOptions,
+  WaveEdgeVisualOptions,
+  ProgressEdgeVisualOptions
+} from './edge-visuals.js'
+export type { VisualPalette } from './visual-marks.js'
+
 export { fitCanvasPixelRatio } from './pixel-ratio.js'
 export { warnUndrawableColor } from './color-warning.js'
 export { createCanvasEdgeStrokeVisual } from './custom-visuals.js'
@@ -303,6 +364,8 @@ export type {
   CanvasEdgeVisual,
   CanvasNodeVisualContext,
   CanvasEdgeVisualContext,
+  CanvasNodeBodyPaint,
+  CanvasVisualFrame,
   CanvasVisualsOptions
 } from './custom-visuals.js'
 

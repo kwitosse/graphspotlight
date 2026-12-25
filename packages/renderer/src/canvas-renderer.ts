@@ -203,6 +203,7 @@ export class SlimCanvasGraphRenderer<
   /** @internal */
   protected presentationFrame: {
     flow?: GraphRendererFrameCapability
+    motion?: GraphRendererFrameCapability
     styles?: GraphRendererFrameCapability
     value: GraphRendererFrameCapability
   } | null = null
@@ -222,6 +223,12 @@ export class SlimCanvasGraphRenderer<
     flow: EdgeFlowReport | null
     rasterEligible: boolean
   } | null = null
+  /**
+   * Moves the clock of animated visuals. Absent without animation.
+   *
+   * @internal
+   */
+  protected advanceVisuals?(frame: GraphRenderFrame | undefined): void
   /** Animation demand. Only the full renderer animates. */
   get frame(): GraphRendererFrameCapability | undefined {
     return undefined
@@ -549,6 +556,7 @@ export class SlimCanvasGraphRenderer<
     let painting = false
     try {
       this.edgeFlow?.advance(frame)
+      this.advanceVisuals?.(frame)
       painting = true
       painted = this.paintSnapshot(this.context, snapshot, {
         ratio,
@@ -1709,7 +1717,8 @@ export class SlimCanvasGraphRenderer<
     }
 
     const custom = visuals?.nodes.get(node.key)
-    if (!custom?.replacesBody) painter.node(node, center, zoom, paint)
+    if (!custom?.replacesBody)
+      painter.node(node, center, zoom, custom?.bodyPaint ?? paint)
     if (custom)
       painter.isolated((context) => this.visuals.drawNode(context, custom))
   }

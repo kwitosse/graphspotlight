@@ -42,6 +42,8 @@ Start here when learning how the current GraphSpotlight packages fit together.
   overlays, and current styling limits.
 - [Style scales and legends](style-scales.md): numeric, logarithmic, color,
   category and radius mappings with app-owned legend models.
+- [Ready-made styles](ready-made-styles.md): metric cards, rings, pies, portraits
+  and moving, gradient or road-like edges from one function call.
 - [Custom Canvas visuals](custom-canvas-visuals.md): bounded node/edge drawings,
   matching hit tests, LOD fallbacks and explicit visual-cache invalidation.
 - [Managed visual assets](managed-visual-assets.md): shared image loading,
