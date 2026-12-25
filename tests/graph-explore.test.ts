@@ -325,6 +325,22 @@ describe('controls without a framework', () => {
       expect(items(engine)).toBe('mueller ada sal guest m-a')
     })
 
+    it('covers nodes and edges with one list', () => {
+      const filter = attachGraphFilter(element, engine, {
+        facets: [
+          {
+            label: 'Topic',
+            nodeValue: ({ data }) => data?.team,
+            edgeValue: ({ data }) => (data?.kind === 'mail' ? 'Sales' : null)
+          }
+        ],
+        defaultOpen: true
+      })
+      expect(box(element, 'Sales').parentElement!.textContent).toBe('Sales2')
+      filter.setHidden({ Topic: ['Sales'] })
+      expect(items(engine)).toBe('ada sal guest')
+    })
+
     it('combines with view filters and a timeline', () => {
       const slider = document.createElement('div')
       host.append(slider)

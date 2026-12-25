@@ -141,3 +141,31 @@ export function GardenNeighbors() {
     </>
   )
 }
+
+// Outside the graph, each part needs its view. It then stays where you put it.
+const row = { marginBottom: 8 }
+
+export function GardenSidebar() {
+  const [view, setView] = useState<GraphRef<Plant, Pair> | null>(null)
+  return (
+    <div style={{ display: 'flex', gap: 12 }}>
+      <Graph
+        graph={graph}
+        onReady={setView}
+        ariaLabel="Beet mit Seitenleiste"
+        style={{ flex: 1, height: 360 }}
+      />
+      <aside style={{ width: 220 }}>
+        <GraphSearch {...search} view={view} className="search" style={row} />
+        <GraphFilter {...filter} view={view} className="filter" style={row} />
+        <GraphDetails {...details} view={view} className="plant" style={row} />
+      </aside>
+      <GraphContextMenu
+        view={view}
+        items={(target) =>
+          target.type === 'node' ? [{ label: 'Gießen', onSelect() {} }] : []
+        }
+      />
+    </div>
+  )
+}

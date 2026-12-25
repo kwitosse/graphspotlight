@@ -181,6 +181,15 @@ test('angular building blocks work outside the graph with its engine', async ({
   await expect.poll(visibleEdges).toBe(3)
   await page.getByRole('button', { name: 'Play or pause' }).click()
   await expect(page.getByLabel('Timeline state')).toHaveText('paused at 2024')
+  await expect(page.getByLabel('Explore parts')).toHaveText(
+    'same graph · Search services at top-left · 5 results, zoom 1.2 · edges and own text · Filter services at top-right · 1 list · closed · Calls at top-right · fields and neighbors · menu for Services: 1 entry'
+  )
+  await page.getByRole('button', { name: 'Find a node' }).click()
+  await page.keyboard.type('mail')
+  await page.keyboard.press('Enter')
+  await expect(page.getByLabel('Explored')).toHaveText('Found a node')
+  await page.getByRole('button', { name: 'Mail on or off' }).click()
+  await expect(page.getByLabel('Explored')).toHaveText('Details closed')
 
   await page.getByRole('button', { name: 'API', exact: true }).click()
   await expect(page.getByLabel('Closed branch')).toHaveText('api')
@@ -194,7 +203,7 @@ test('angular building blocks work outside the graph with its engine', async ({
   await expect(overview).toHaveCount(0)
   await page.getByRole('button', { name: 'Inspect Angular ownership' }).click()
   await expect(page.getByLabel('Angular ownership')).toHaveText(
-    'graphspotlight-graph · standalone · compiled graph mounted · 4 compiled building blocks · direct construction requires Angular injection'
+    'graphspotlight-graph · standalone · compiled graph mounted · 8 compiled building blocks · direct construction requires Angular injection'
   )
   expect(errors).toEqual([])
 })

@@ -311,7 +311,10 @@ const ExploreGraph = defineComponent(() => {
       'button',
       {
         type: 'button',
-        onClick: () => filter.value?.setHidden({ Team: ['Shop'] })
+        onClick: () => {
+          const isHidden = filter.value?.getHidden().Team !== undefined
+          filter.value?.setHidden(isHidden ? {} : { Team: ['Shop'] })
+        }
       },
       'Only finance'
     ),

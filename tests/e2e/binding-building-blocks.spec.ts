@@ -90,7 +90,8 @@ for (const framework of ['vue', 'svelte', 'angular'])
     const errors: string[] = []
     page.on('pageerror', (error) => errors.push(error.message))
     await page.goto(`/${framework}/building-blocks/`)
-    const search = page.getByRole('combobox', { name: 'Search' })
+    // Svelte shows a second set next to another graph.
+    const search = page.getByRole('combobox', { name: 'Search' }).first()
     await page.getByRole('button', { name: 'Find a service' }).click()
     await expect(search).toBeFocused()
     await search.pressSequentially('pay')

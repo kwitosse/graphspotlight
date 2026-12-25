@@ -13,6 +13,28 @@ const open = async (page: Page, story: string) => {
   )
   return errors
 }
+/** The first layout frames the graph, so wait until its picture stands still. */
+const settled = async (page: Page, name: string) => {
+  const canvas = page.getByRole('group', { name }).locator('canvas').first()
+  let before = ''
+  await expect(async () => {
+    const { image, isEmpty } = await canvas.evaluate(
+      (element: HTMLCanvasElement) => {
+        const { width, height } = element
+        const { data } = element
+          .getContext('2d')!
+          .getImageData(0, 0, width, height)
+        // Nodes are blue. An empty graph shows only its background.
+        const isBlue = (_: number, at: number) =>
+          at % 4 === 0 && data[at]! < 100 && data[at + 2]! > 220
+        return { image: element.toDataURL(), isEmpty: !data.some(isBlue) }
+      }
+    )
+    const isSame = image === before
+    before = image
+    expect(isSame && !isEmpty).toBe(true)
+  }).toPass({ intervals: [100] })
+}
 const details = (page: Page, name: string) =>
   page.getByRole('region', { name, exact: true })
 /** Without motion, a chosen node is in the middle at once. */
@@ -60,6 +82,7 @@ test('searches, inspects and filters by keyboard', async ({ page }) => {
 test('opens the menu with the mouse and with Shift+F10', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   const errors = await open(page, 'explore')
+  await settled(page, 'Services of a shop')
   const search = page.getByRole('combobox', { name: 'Search' })
   await search.fill('orders')
   await search.press('Enter')
@@ -99,6 +122,7 @@ test.describe('on a phone', () => {
   }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' })
     await open(page, 'explore')
+    await settled(page, 'Services of a shop')
     await page.getByRole('combobox', { name: 'Search' }).fill('orders')
     await page.getByRole('search').getByRole('option').first().tap()
     const graph = page.getByRole('group', { name: 'Services of a shop' })
@@ -136,7 +160,7 @@ test('adapts the texts, the content and the start of the filter', async ({
   await expect(
     page.getByRole('button', { name: 'Auswahl, 1 aus' })
   ).toBeVisible()
-  const search = page.getByRole('combobox', { name: 'Gemüse suchen' })
+  const search = page.getByRole('combobox', { name: 'Gemüse suchen' }).first()
   // Written without the accent.
   await search.fill('mohre')
   await search.press('Enter')
@@ -147,6 +171,11 @@ test('adapts the texts, the content and the start of the filter', async ({
   await page.getByRole('button', { name: 'Auswahl, 1 aus' }).click()
   await page.getByRole('checkbox', { name: 'Schlecht 2' }).check()
   await expect(page.getByLabel('Saved filter')).toHaveText('{}')
+  // The second garden has its parts next to the graph.
+  const beside = page.getByRole('complementary')
+  await beside.getByRole('combobox').fill('kohl')
+  await beside.getByRole('combobox').press('Enter')
+  await expect(beside.getByRole('region', { name: 'Kohl' })).toBeVisible()
   expect(errors).toEqual([])
 })
 
@@ -155,10 +184,16 @@ test('works without React, next to the graph', async ({ page }) => {
   const search = page.getByRole('combobox', { name: 'Search' })
   await search.fill('mar')
   await search.press('Enter')
-  await expect(page.getByLabel('Trip')).toHaveText('Market')
+  await expect(page.getByLabel('Trip')).toHaveText('Found node Market')
   await expect(details(page, 'Market')).toContainText('Connected to (4)')
   await page.getByRole('button', { name: 'Filter' }).click()
   await page.getByRole('checkbox', { name: 'Line 2 2' }).uncheck()
   await expect(details(page, 'Market')).toContainText('Connected to (2)')
+  await page.getByRole('button', { name: 'Line 2 on or off' }).click()
+  await expect(details(page, 'Market')).toContainText('Connected to (4)')
+  await page.getByRole('button', { name: 'Translate' }).click()
+  await expect(details(page, 'Market')).toContainText('Verbindungen (4)')
+  await page.getByRole('button', { name: 'Find a stop' }).click()
+  await expect(page.getByRole('combobox', { name: 'Suchen' })).toBeFocused()
   expect(errors).toEqual([])
 })

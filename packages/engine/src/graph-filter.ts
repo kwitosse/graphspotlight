@@ -20,25 +20,18 @@ export type GraphFilterValue =
   FilterValue | readonly FilterValue[] | null | undefined
 
 /** One list of values that people can switch on and off. */
-export type GraphFilterFacet<NodeData = unknown, EdgeData = unknown> = {
+export interface GraphFilterFacet<NodeData = unknown, EdgeData = unknown> {
   /** Heading of the list, such as `Team`. */
   readonly label: string
   /** Names the list in `onHiddenChange`. Defaults to the label. */
   readonly id?: string
+  /** The value of a node. An item with several shows while one is on. */
+  readonly nodeValue?: (node: GraphNode<NodeData>) => GraphFilterValue
+  /** The value of an edge. One list can cover both nodes and edges. */
+  readonly edgeValue?: (edge: GraphEdge<EdgeData>) => GraphFilterValue
   /** Text for a value. Defaults to the value itself. */
   readonly formatValue?: (value: string) => string
-} & (
-  | {
-      /** The value of a node. An item with several shows while one is on. */
-      readonly nodeValue: (node: GraphNode<NodeData>) => GraphFilterValue
-      readonly edgeValue?: undefined
-    }
-  | {
-      /** The value of an edge. */
-      readonly edgeValue: (edge: GraphEdge<EdgeData>) => GraphFilterValue
-      readonly nodeValue?: undefined
-    }
-)
+}
 
 /** The values that are switched off, by the ID of their list. */
 export type GraphFilterHidden = Readonly<Record<string, readonly string[]>>
@@ -144,11 +137,10 @@ export function attachGraphFilter<NodeData, EdgeData>(
 
   function readValues(): typeof values {
     const { nodes, edges } = engine.snapshot()
-    return options.facets.map((facet) =>
-      facet.nodeValue
-        ? nodes.map((node) => toValues(facet.nodeValue(node)))
-        : edges.map((edge) => toValues(facet.edgeValue(edge)))
-    )
+    return options.facets.map(({ nodeValue, edgeValue }) => [
+      ...(nodeValue ? nodes.map((node) => toValues(nodeValue(node))) : []),
+      ...(edgeValue ? edges.map((edge) => toValues(edgeValue(edge))) : [])
+    ])
   }
 
   function createFilters(): readonly GraphViewFilter<NodeData, EdgeData>[] {
@@ -161,19 +153,21 @@ export function attachGraphFilter<NodeData, EdgeData>(
           const own = toValues(value)
           return own.length === 0 || own.some((entry) => !off.has(entry))
         }
-        return [
-          facet.nodeValue
-            ? {
-                id,
-                kind: 'node-filter',
-                predicate: (node) => shows(facet.nodeValue(node))
-              }
-            : {
-                id,
-                kind: 'edge-filter',
-                predicate: (edge) => shows(facet.edgeValue(edge))
-              }
-        ]
+        const filters: GraphViewFilter<NodeData, EdgeData>[] = []
+        const { nodeValue, edgeValue } = facet
+        if (nodeValue)
+          filters.push({
+            id: `${id}-nodes`,
+            kind: 'node-filter',
+            predicate: (node) => shows(nodeValue(node))
+          })
+        if (edgeValue)
+          filters.push({
+            id: `${id}-edges`,
+            kind: 'edge-filter',
+            predicate: (edge) => shows(edgeValue(edge))
+          })
+        return filters
       }
     )
   }
@@ -294,7 +288,7 @@ export function attachGraphFilter<NodeData, EdgeData>(
     const theme = engine.getTheme()
     styled = theme
     element.style.cssText = 'position:relative;width:max-content;'
-    button.style.cssText = `${PANEL_STYLE}display:flex;align-items:center;gap:6px;height:${rowHeight() + 2}px;margin:0;padding:0 10px;cursor:pointer;`
+    button.style.cssText = `${PANEL_STYLE}display:flex;align-items:center;gap:6px;height:${rowHeight() + 2}px;min-height:0;margin:0;padding:0 10px;cursor:pointer;`
     paintPanel(button, theme)
     const width = Math.min(240, engine.getViewport().width - 24)
     panel.style.cssText = `${PANEL_STYLE}display:${isOpen ? 'block' : 'none'};position:absolute;z-index:1;width:${width > 0 ? width : 240}px;padding:4px;overflow:auto;`

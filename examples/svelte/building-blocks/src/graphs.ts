@@ -16,13 +16,17 @@ import {
   GraphTimeline,
   type GraphContextMenuProps,
   type GraphControlsProps,
+  type GraphDetailsProps,
   type GraphEngineContext,
+  type GraphFilterExports,
   type GraphFilterProps,
   type GraphItem,
   type GraphMenuTarget,
   type GraphMinimapProps,
   type GraphPanelPosition,
   type GraphPanelProps,
+  type GraphSearchExports,
+  type GraphSearchProps,
   type GraphProps,
   type GraphTimelineExports,
   type GraphTimelineProps
@@ -322,27 +326,65 @@ export const ownedGraph: GraphProps = {
     ]
   }
 }
-export const teamFilter: GraphFilterProps = {
-  facets: [
-    {
-      label: 'Team',
-      nodeValue: ({ data }: GraphNode<Owned>) => data?.team
-    }
-  ]
-}
+const facets: GraphFilterProps['facets'] = [
+  { label: 'Team', nodeValue: ({ data }: GraphNode<Owned>) => data?.team }
+]
 export const advice = (item: GraphItem<Owned>): string =>
   item.type === 'node'
     ? `Ask the ${item.node.data?.team} team`
     : 'A call between two services'
-export function runbookMenu(
-  onChoose: (text: string) => void
-): GraphContextMenuProps {
+
+type Report = (text: string) => void
+export const ownedSearch = (report: Report): GraphSearchProps => ({
+  position: 'top-left',
+  onresult: (item) => report(advice(item))
+})
+export const ownedFilter = (report: Report): GraphFilterProps => ({
+  position: 'top-right',
+  facets,
+  onhiddenChange: ({ Team = [] }) => report(`Hidden: ${Team.join(', ')}`)
+})
+export const ownedDetails = (
+  children: GraphDetailsProps['children']
+): GraphDetailsProps => ({ children })
+export function runbookMenu(report: Report): GraphContextMenuProps {
   return {
     items: (target: GraphMenuTarget<Owned>) => [
       target.type === 'node' && {
         label: 'Open runbook',
-        onSelect: () => onChoose(`Runbook of ${target.node.label}`)
+        onSelect: () => report(`Runbook of ${target.node.label}`)
       }
     ]
   }
 }
+
+/** Your own buttons can use the controls too. */
+export const find = (search: GraphSearchExports): void => search.focus()
+export function toggleShop(filter: GraphFilterExports): void {
+  const isHidden = filter.getHidden().Team !== undefined
+  filter.setHidden(isHidden ? {} : { Team: ['Shop'] })
+}
+
+/** Next to the graph, each part needs its engine. */
+export const sideDetails = (
+  engine: GraphEngine | null,
+  onitemChange: GraphDetailsProps['onitemChange']
+): GraphDetailsProps => ({
+  engine,
+  class: 'details',
+  style: 'max-width: 20rem',
+  onitemChange
+})
+export const sideSearch = (engine: GraphEngine | null): GraphSearchProps => ({
+  engine
+})
+export const sideFilter = (engine: GraphEngine | null): GraphFilterProps => ({
+  engine,
+  facets
+})
+export const sideMenu = (
+  engine: GraphEngine | null
+): GraphContextMenuProps => ({
+  engine,
+  items: () => [{ label: 'Nothing to do', disabled: true, onSelect() {} }]
+})

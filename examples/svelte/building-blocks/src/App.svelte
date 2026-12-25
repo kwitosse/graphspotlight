@@ -1,9 +1,9 @@
 <script lang="ts">
   import type { GraphId } from '@graphspotlight/core'
   import type { GraphEngine } from '@graphspotlight/engine'
-  import type { GraphProps } from '@graphspotlight/svelte'
+  import type { GraphItem, GraphProps } from '@graphspotlight/svelte'
   import CenterButton from './CenterButton.svelte'
-  import { advice, caption, fixedChart, goBack, historyGraph, liveOrders, orders, orgChart, outsideControls, outsideOverview, overview, ownedGraph, panel, parts, runbookMenu, serviceMap, teamFilter, timeline, togglePlaying, withMail } from './graphs'
+  import { advice, caption, find, fixedChart, goBack, historyGraph, liveOrders, orders, orgChart, outsideControls, outsideOverview, overview, ownedDetails, ownedFilter, ownedGraph, ownedSearch, panel, parts, runbookMenu, serviceMap, sideDetails, sideFilter, sideMenu, sideSearch, timeline, togglePlaying, toggleShop, withMail } from './graphs'
 
   const { Graph, GraphContextMenu, GraphControls, GraphDetails, GraphFilter, GraphMinimap, GraphPanel, GraphSearch, GraphTimeline } = parts
   let closedGroups = $state.raw<readonly string[]>(['data'])
@@ -19,6 +19,8 @@
   let viewport = $state.raw<GraphProps['viewport']>()
   let action = $state('None')
   let chosen = $state('None')
+  let inspected = $state.raw<GraphEngine | null>(null)
+  let open = $state(false)
   let search = $state<ReturnType<typeof GraphSearch>>()
   let filter = $state<ReturnType<typeof GraphFilter>>()
 </script>
@@ -66,20 +68,28 @@
 <output aria-label="Shown year">{year}</output>
 
 <h2>Find, filter and inspect</h2>
+{#snippet team(item: GraphItem)}{advice(item)}{/snippet}
 <div class="graph">
   <Graph {...ownedGraph}>
-    <GraphSearch bind:this={search} />
-    <GraphFilter bind:this={filter} {...teamFilter} />
-    <GraphDetails>
-      {#snippet children(item)}{advice(item)}{/snippet}
-    </GraphDetails>
+    <GraphSearch bind:this={search} {...ownedSearch((text) => (chosen = text))} />
+    <GraphFilter bind:this={filter} {...ownedFilter((text) => (chosen = text))} />
+    <GraphDetails {...ownedDetails(team)} />
     <GraphContextMenu {...runbookMenu((text) => (chosen = text))} />
   </Graph>
 </div>
-<!-- Your own buttons can use the controls too. -->
-<button type="button" onclick={() => search?.focus()}>Find a service</button>
-<button type="button" onclick={() => filter?.setHidden({ Team: ['Shop'] })}>Only finance</button>
+<button type="button" onclick={() => search && find(search)}>Find a service</button>
+<button type="button" onclick={() => filter && toggleShop(filter)}>Only finance</button>
 <output aria-label="Chosen entry">{chosen}</output>
+
+<h2>Inspect next to the graph</h2>
+<GraphSearch {...sideSearch(inspected)} />
+<GraphFilter {...sideFilter(inspected)} />
+<div class="graph">
+  <Graph {...ownedGraph} ariaLabel="Inspected services" onready={(ready) => (inspected = ready)} />
+</div>
+<GraphDetails {...sideDetails(inspected, (item) => (open = item !== null))} />
+<GraphContextMenu {...sideMenu(inspected)} />
+<output aria-label="Details open">{open}</output>
 
 <h2>Live data, clicks and menus</h2>
 <div class="graph">

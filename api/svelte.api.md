@@ -88,17 +88,13 @@ interface GraphFilterExports {
 }
 
 // GraphFilterFacet
-type GraphFilterFacet<NodeData = unknown, EdgeData = unknown> = {
-    readonly formatValue?: (value: string) => string;
-    readonly id?: string;
+interface GraphFilterFacet<NodeData = unknown, EdgeData = unknown> {
     readonly label: string;
-} & ({
-    readonly edgeValue: (edge: GraphEdge<EdgeData>) => GraphFilterValue;
-    readonly nodeValue?: undefined;
-} | {
-    readonly edgeValue?: undefined;
-    readonly nodeValue: (node: GraphNode<NodeData>) => GraphFilterValue;
-});
+    readonly id?: string;
+    readonly nodeValue?: (node: GraphNode<NodeData>) => GraphFilterValue;
+    readonly edgeValue?: (edge: GraphEdge<EdgeData>) => GraphFilterValue;
+    readonly formatValue?: (value: string) => string;
+}
 
 // GraphFilterHidden
 type GraphFilterHidden = Readonly<Record<string, readonly string[]>>;

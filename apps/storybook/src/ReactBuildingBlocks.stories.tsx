@@ -10,7 +10,7 @@ import { CityMap } from './recipes/custom-controls'
 import customSource from './recipes/custom-controls?raw'
 import { ProjectTeam } from './recipes/custom-timeline'
 import customTimelineSource from './recipes/custom-timeline?raw'
-import { GardenNeighbors } from './recipes/custom-explore'
+import { GardenNeighbors, GardenSidebar } from './recipes/custom-explore'
 import customExploreSource from './recipes/custom-explore?raw'
 import { mountTrams } from './recipes/engine-explore'
 import engineExploreSource from './recipes/engine-explore?raw'
@@ -75,6 +75,8 @@ export const CustomizeExplore = {
         shows its own details and starts with bad neighbors switched off.
       </p>
       <GardenNeighbors />
+      <h2>Next to the graph</h2>
+      <GardenSidebar />
       <Source source={customExploreSource} />
     </Chrome>
   )
@@ -87,20 +89,21 @@ export const ExploreWithoutReact = {
     const search = useRef<HTMLDivElement>(null)
     const filter = useRef<HTMLDivElement>(null)
     const details = useRef<HTMLDivElement>(null)
+    const trams = useRef<ReturnType<typeof mountTrams>>()
     const [state, setState] = useState('')
-    useEffect(
-      () =>
-        mountTrams(
-          surface.current!,
-          {
-            search: search.current!,
-            filter: filter.current!,
-            details: details.current!
-          },
-          setState
-        ),
-      []
-    )
+    useEffect(() => {
+      const mounted = mountTrams(
+        surface.current!,
+        {
+          search: search.current!,
+          filter: filter.current!,
+          details: details.current!
+        },
+        setState
+      )
+      trams.current = mounted
+      return mounted.destroy
+    }, [])
     return (
       <Chrome>
         <h1>Search and inspect without React</h1>
@@ -122,6 +125,15 @@ export const ExploreWithoutReact = {
           style={{ position: 'relative', height: 360 }}
         />
         <div ref={details} />
+        <button type="button" onClick={() => trams.current?.find()}>
+          Find a stop
+        </button>{' '}
+        <button type="button" onClick={() => trams.current?.toggleLine()}>
+          Line 2 on or off
+        </button>{' '}
+        <button type="button" onClick={() => trams.current?.translate()}>
+          Translate
+        </button>{' '}
         <output aria-label="Trip">{state}</output>
         <Source source={engineExploreSource} />
       </Chrome>

@@ -99,7 +99,7 @@ A ref has `focus()`, for example for a shortcut.
 ## Filter
 
 Each entry in `facets` becomes a list with a box per value. `nodeValue` reads a
-node and `edgeValue` reads an edge. Return an array for an item with several
+node and `edgeValue` reads an edge. A list can have both. Return an array for an item with several
 values. It shows while one of them is on. An item without a value always shows.
 
 Hidden nodes keep their place and come back there. The filter works together with

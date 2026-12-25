@@ -106,24 +106,23 @@ interface GraphExtensionHookOptions {
 function GraphFilter<NodeData = unknown, EdgeData = unknown>({ position, view, className, style, ...options }: GraphFilterProps<NodeData, EdgeData>): React.ReactElement;
 
 // GraphFilterFacet
-type GraphFilterFacet<NodeData = unknown, EdgeData = unknown> = {
-    readonly formatValue?: (value: string) => string;
-    readonly id?: string;
+interface GraphFilterFacet<NodeData = unknown, EdgeData = unknown> {
     readonly label: string;
-} & ({
-    readonly edgeValue: (edge: GraphEdge<EdgeData>) => GraphFilterValue;
-    readonly nodeValue?: undefined;
-} | {
-    readonly edgeValue?: undefined;
-    readonly nodeValue: (node: GraphNode<NodeData>) => GraphFilterValue;
-});
+    readonly id?: string;
+    readonly nodeValue?: (node: GraphNode<NodeData>) => GraphFilterValue;
+    readonly edgeValue?: (edge: GraphEdge<EdgeData>) => GraphFilterValue;
+    readonly formatValue?: (value: string) => string;
+}
 
 // GraphFilterHidden
 type GraphFilterHidden = Readonly<Record<string, readonly string[]>>;
 
 // GraphFilterProps
-interface GraphFilterProps<NodeData = unknown, EdgeData = unknown> extends Omit<GraphFilterOptions<NodeData, EdgeData>, 'onError'>, GraphControlPlacement<NodeData, EdgeData> {
+interface GraphFilterProps<NodeData = unknown, EdgeData = unknown> extends Omit<GraphFilterOptions<NodeData, EdgeData>, 'onError'> {
     readonly position?: 'static' | GraphPanelPosition;
+    readonly view?: GraphRef<NodeData, EdgeData> | null;
+    readonly className?: string;
+    readonly style?: React.CSSProperties;
 }
 
 // GraphFollowNewNodesOptions
@@ -394,8 +393,11 @@ interface GraphResultListProps extends GraphResultListOptions {
 function GraphSearch<NodeData = unknown, EdgeData = unknown>({ position, view, className, style, ...options }: GraphSearchProps<NodeData, EdgeData>): React.ReactElement;
 
 // GraphSearchProps
-interface GraphSearchProps<NodeData = unknown, EdgeData = unknown> extends Omit<GraphSearchControlOptions<NodeData, EdgeData>, keyof GraphItemControlOptions>, GraphControlPlacement<NodeData, EdgeData> {
+interface GraphSearchProps<NodeData = unknown, EdgeData = unknown> extends Omit<GraphSearchControlOptions<NodeData, EdgeData>, keyof GraphItemControlOptions> {
     readonly position?: 'static' | GraphPanelPosition;
+    readonly view?: GraphRef<NodeData, EdgeData> | null;
+    readonly className?: string;
+    readonly style?: React.CSSProperties;
 }
 
 // GraphSelectionInput
@@ -575,14 +577,6 @@ function useGraphView<NodeData = unknown, EdgeData = unknown>(): GraphRef<NodeDa
 type FromGraph<Data> = [
     Data
 ][Data extends unknown ? 0 : never];
-
-// GraphControlPlacement
-interface GraphControlPlacement<NodeData, EdgeData> {
-    readonly position?: 'static' | GraphPanelPosition;
-    readonly view?: GraphRef<NodeData, EdgeData> | null;
-    readonly className?: string;
-    readonly style?: React.CSSProperties;
-}
 
 // GraphTimelineComponent
 type GraphTimelineComponent = <NodeData = unknown, EdgeData = unknown>(props: GraphTimelineProps<NodeData, EdgeData> & React.RefAttributes<GraphTimelineRef>) => React.ReactElement | null;

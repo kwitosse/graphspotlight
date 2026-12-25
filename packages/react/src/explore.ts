@@ -76,10 +76,41 @@ function useControl<N, E, Options>(
   }, [view])
 }
 
-interface GraphControlPlacement<NodeData, EdgeData> {
+/** An element for the engine to fill, in a corner of the graph. */
+function placed<N, E>(
+  element: React.RefObject<HTMLDivElement>,
+  {
+    position,
+    view,
+    className,
+    style
+  }: Pick<GraphSearchProps<N, E>, 'position' | 'view' | 'className' | 'style'>
+): React.ReactElement {
+  const host = React.createElement('div', { ref: element })
+  return position === 'static' || view !== undefined
+    ? React.createElement('div', { className, style }, host)
+    : React.createElement(
+        GraphPanel,
+        {
+          position: position!,
+          className,
+          // An open list covers the details.
+          style: { zIndex: 102, ...style }
+        },
+        host
+      )
+}
+
+export interface GraphSearchProps<
+  NodeData = unknown,
+  EdgeData = unknown
+> extends Omit<
+  GraphSearchControlOptions<NodeData, EdgeData>,
+  keyof GraphItemControlOptions
+> {
   /**
-   * Corner of the graph. `static` leaves it where you put it, for example next
-   * to another control in a `GraphPanel`.
+   * Corner of the graph. Defaults to `top-left`. `static` leaves it where you put
+   * it, for example next to another control in a `GraphPanel`.
    */
   readonly position?: GraphPanelPosition | 'static'
   /**
@@ -89,37 +120,6 @@ interface GraphControlPlacement<NodeData, EdgeData> {
   readonly view?: GraphRef<NodeData, EdgeData> | null
   readonly className?: string
   readonly style?: React.CSSProperties
-}
-
-/** An element for the engine to fill, in a corner of the graph. */
-function placed<N, E>(
-  element: React.RefObject<HTMLDivElement>,
-  { position, view, className, style }: GraphControlPlacement<N, E>
-): React.ReactElement {
-  const host = React.createElement('div', { ref: element })
-  return position === 'static' || view !== undefined
-    ? React.createElement('div', { className, style }, host)
-    : React.createElement(
-        GraphPanel,
-        {
-          position: position as GraphPanelPosition,
-          className,
-          // An open list covers the details.
-          style: { zIndex: 102, ...style }
-        },
-        host
-      )
-}
-
-export interface GraphSearchProps<NodeData = unknown, EdgeData = unknown>
-  extends
-    Omit<
-      GraphSearchControlOptions<NodeData, EdgeData>,
-      keyof GraphItemControlOptions
-    >,
-    GraphControlPlacement<NodeData, EdgeData> {
-  /** Defaults to `top-left`. */
-  readonly position?: GraphPanelPosition | 'static'
 }
 
 /**
@@ -144,12 +144,22 @@ export function GraphSearch<NodeData = unknown, EdgeData = unknown>({
   return placed(element, { position, view, className, style })
 }
 
-export interface GraphFilterProps<NodeData = unknown, EdgeData = unknown>
-  extends
-    Omit<GraphFilterOptions<NodeData, EdgeData>, 'onError'>,
-    GraphControlPlacement<NodeData, EdgeData> {
-  /** Defaults to `top-right`. */
+export interface GraphFilterProps<
+  NodeData = unknown,
+  EdgeData = unknown
+> extends Omit<GraphFilterOptions<NodeData, EdgeData>, 'onError'> {
+  /**
+   * Corner of the graph. Defaults to `top-right`. `static` leaves it where you put
+   * it, for example next to another control in a `GraphPanel`.
+   */
   readonly position?: GraphPanelPosition | 'static'
+  /**
+   * Only needed outside `Graph`: the view passed to `onReady`. It then stays
+   * where you put it.
+   */
+  readonly view?: GraphRef<NodeData, EdgeData> | null
+  readonly className?: string
+  readonly style?: React.CSSProperties
 }
 
 /**
