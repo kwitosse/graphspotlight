@@ -129,3 +129,30 @@ test('time windows keep their labels and bars inside at every width', async ({
     expect(outside, `at ${width}px`).toEqual([])
   }
 })
+
+test('a phone shows the map at a readable size and scrolls past it', async ({
+  browser
+}) => {
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    hasTouch: true
+  })
+  const page = await context.newPage()
+  await page.goto('/react/service-map/')
+  const box = (await page.locator('.map').boundingBox())!
+  // 13 rows of 48 pixels. A smaller map would shrink the names again.
+  expect(box.height).toBe(13 * 48 + 16)
+  await expect(page.locator('.map-surface')).toHaveCSS(
+    'touch-action',
+    /pan-y|auto/
+  )
+  await firstPaint(page)
+  // The ninth row on the left is payment.
+  await page.touchscreen.tap(box.x + 140, box.y + 8 + 8.4 * 48)
+  await expect(
+    page
+      .getByRole('complementary', { name: 'Details' })
+      .getByRole('heading', { level: 2 })
+  ).toHaveText('payment')
+  await context.close()
+})

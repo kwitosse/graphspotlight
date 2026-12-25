@@ -48,6 +48,7 @@ service:
 | [`service-map.ts`](../../source/examples/react/service-map/src/service-map.ts)            | Turns spans into services, connections, latency and error rates |
 | [`load.ts`](../../source/examples/react/service-map/src/load.ts)                          | Computes how full each connection is                            |
 | [`service-graph.tsx`](../../source/examples/react/service-map/src/service-graph.tsx.html) | Draws the cards, lanes, pipes and moving dots                   |
+| [`outline.ts`](../../source/examples/react/service-map/src/outline.ts)                    | Arranges the map as an indented list on phones                  |
 | [`context-menu.tsx`](../../source/examples/react/service-map/src/context-menu.tsx)        | Shows the app's own menu for a right-click or long press        |
 
 - A connection exists where a span's parent belongs to another service. Databases
