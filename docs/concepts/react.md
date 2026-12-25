@@ -142,10 +142,10 @@ export function TeamMap(props: {
 - `viewFilters` hides nodes and edges and leaves `graph` as it is. When a filter
   reveals nodes that have no position yet, the layout runs again.
 - `labels` sets when labels are drawn. By default, labels that would cover each
-  other are hidden until you zoom in. `labels={{ mode: 'all' }}` always draws all
-  of them. The options belong to the default renderer. With your own
-  `rendererFactory`, pass them to that renderer. An object written inline is fine
-  here.
+  other are hidden until you zoom in. The mode `all` always draws
+  [every label](../guides/common-tasks.md#show-a-label-for-every-node). The options
+  belong to the default renderer. With your own `rendererFactory`, pass them to that
+  renderer. An object written inline is fine here.
 - `edgeAnchors` returns the points where an edge starts and ends, for example
   ports.
 - `onNodeDoubleClick` runs after the two `onNodeClick` calls of the same double
