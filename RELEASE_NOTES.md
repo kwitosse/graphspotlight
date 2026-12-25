@@ -24,19 +24,59 @@ workspace builds. See [project status](docs/project-status.md) and
   layout fits the graph into the view. The source is `'layout'`. Code that takes
   every call as a move by a person now checks for `source === 'user'`. Angular
   outputs carry no source.
+- `addNode`, `addEdge` and `applyBatch` refuse a label that is not a string,
+  attributes that are not an object and a `directed` that is not a boolean, as
+  `loadGraph` already did.
+- `onError` also reports a filter that fails on new graph data. Without `onError`,
+  the message goes to the console.
 - A layout or simulation that you start in `onReady` replaces the first run of the
   `layout` prop. Before, the prop ended it right away.
+- A fitted graph keeps its nodes out from under the minimap. New nodes stay out of
+  the boxes of open groups they do not belong to.
 
 **New**
 
+- **Search, filter, details and menu:** `GraphSearch`, `GraphFilter`, `GraphDetails`
+  and `GraphContextMenu` for React, Vue and Svelte, the same as
+  `graphspotlight-…` components in Angular, and `attach…` functions without a
+  framework.
+- **Mermaid and Graphviz:** the new optional package
+  `@graphspotlight/adapter-diagram` opens Mermaid flowcharts and Graphviz files as
+  a graph.
+- **Layouts:** 19 more, such as swimlanes, timeline, mind map, treemap, fishbone
+  and clusters. `createRegionLayer` draws the lanes and areas behind the graph.
+- **Looks:** 15 node styles and 11 edge styles, such as metric cards, pie charts,
+  avatars and flowing edges, and five color themes in light and dark.
+- **Labels in React:** `<Graph labels={{ mode: 'all' }} />` draws every label. The
+  Canvas renderer has `setLabels()`.
+- **Next.js:** a page can render `Graph` directly from a server component. There are
+  guides for Next.js, Nuxt, SvelteKit and Astro.
+- **Your own layouts** can recognize closed groups with `context.closedGroups`.
 - `history.begin(label, { nodeIds, edgeIds })` keeps data updates that arrive during
   a drag out of the undo step.
 
+**Large graphs**
+
+- Above 100,000 painted shapes, the WebGL renderer paints only the affected items
+  over the last image during hover, selection and dragging. On a Mac with an M5
+  chip and 100,000 nodes, hovering went from 53 to 117 and moving a node from 26 to
+  118 frames per second.
+
 **Fixed**
 
+- Coming back to a page that Next.js kept in the background no longer fails with
+  "GraphEngine has been destroyed". `0.1.0-alpha.5` and older have this problem.
+- A new theme also changes nodes and edges that are already drawn. In
+  `0.1.0-alpha.5` and older, it did so only when it switched between light and dark.
+- A filter that fails no longer makes React remove the page or the next animation
+  frame throw.
+- The WebGL renderer no longer leaves old nodes or edges on screen next to a hidden
+  one.
+- Undo and redo restore an ID that changed between a number and the same text.
 - A layout also finishes when the graph element is smaller than the padding of the
   fit. The camera follows as soon as there is room.
-- Fitting whole nodes and labels no longer cuts off the loop of the topmost node.
+- Fitting whole nodes and labels no longer cuts off loops, or edges that a layout
+  leads around the outer nodes.
 - SVG export places plain labels at the same height as Canvas.
 
 ## 0.1.0-alpha.5
@@ -152,6 +192,14 @@ attestation.
 - A click on the middle of a small closed group selects it instead of opening it.
 - In every framework, rejected data that arrives together with new filters no
   longer shows the previous graph without its filters.
+
+**Known limitations**, fixed in the source for `0.1.0-alpha.6`:
+
+- A new theme changes nodes and edges that are already drawn only when it switches
+  between light and dark. Until then, give `Graph` a new `key` together with the
+  theme.
+- In Next.js, coming back to a page that was kept in the background fails with
+  "GraphEngine has been destroyed" if the graph contains `GraphControls`.
 
 ## 0.1.0-alpha.4
 
