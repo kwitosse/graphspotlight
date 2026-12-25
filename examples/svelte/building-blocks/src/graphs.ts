@@ -1,17 +1,22 @@
 import type { Snippet } from 'svelte'
 import type { GraphNode, RawGraph } from '@graphspotlight/core'
-import type { GraphEngine } from '@graphspotlight/engine'
+import type { GraphEngine, GraphStyleRules } from '@graphspotlight/engine'
 import { createCircularLayout, createTreeLayout } from '@graphspotlight/layouts'
 import { CanvasGraphRenderer } from '@graphspotlight/renderer'
 import {
   getGraphEngine,
   Graph,
   GraphControls,
+  GraphLegend,
   GraphMinimap,
   GraphPanel,
   GraphTimeline,
   type GraphControlsProps,
   type GraphEngineContext,
+  type GraphLegendItem,
+  type GraphLegendProps,
+  type GraphLegendScale,
+  type GraphLegendSection,
   type GraphMinimapProps,
   type GraphPanelPosition,
   type GraphPanelProps,
@@ -23,6 +28,7 @@ import {
 export const parts = {
   Graph,
   GraphControls,
+  GraphLegend,
   GraphMinimap,
   GraphPanel,
   GraphTimeline
@@ -289,4 +295,83 @@ export function goBack(timeline: GraphTimelineExports): void {
 export function togglePlaying(timeline: GraphTimelineExports): void {
   if (timeline.isPlaying()) timeline.pause()
   else timeline.play()
+}
+
+// The colors of the graph and its legend. Scales of the renderer package fit too.
+const colors: GraphLegendScale = {
+  legend: [
+    { kind: 'value', input: 'app', output: '#2563eb' },
+    { kind: 'value', input: 'service', output: '#d97706' },
+    { kind: 'missing', input: null, output: '#64748b' }
+  ]
+}
+const colorOf = (kind?: string) =>
+  String(colors.legend.find(({ input }) => input === (kind ?? null))?.output)
+const network: RawGraph = {
+  nodes: [
+    { id: 'web', label: 'Web', data: { kind: 'app' } },
+    { id: 'search', label: 'Search', data: { kind: 'service' } },
+    { id: 'chat', label: 'Chat', data: { kind: 'service' } },
+    { id: 'mail', label: 'Mail' }
+  ],
+  edges: [
+    { id: 'web-search', source: 'web', target: 'search' },
+    { id: 'web-chat', source: 'web', target: 'chat' },
+    { id: 'chat-mail', source: 'chat', target: 'mail', label: 'planned' }
+  ]
+}
+const networkStyles: GraphStyleRules<{ kind: string }> = {
+  nodes: [
+    {
+      id: 'kind',
+      appearance: ({ data }) => ({ node: { fill: colorOf(data?.kind) } })
+    }
+  ],
+  edges: [
+    {
+      id: 'planned',
+      when: ({ label }) => label === 'planned',
+      appearance: { edge: { strokeDash: [6, 4] } }
+    }
+  ]
+}
+export function networkGraph(onready: Change<'onready'>): GraphProps {
+  return {
+    graph: network,
+    styleRules: networkStyles,
+    onready,
+    ariaLabel: 'Services by kind'
+  }
+}
+
+const planned: GraphLegendItem = {
+  label: 'Planned',
+  color: '#64748b',
+  size: 2,
+  dashed: true,
+  edge: (edge) => edge.label === 'planned'
+}
+const web: GraphLegendItem = { label: 'Start', node: ({ id }) => id === 'web' }
+const kinds: Record<string, string> = { app: 'App', service: 'Service' }
+const kindSection: GraphLegendSection<{ kind: string }> = {
+  title: 'Kind',
+  scale: colors,
+  nodeValue: (node) => node.data?.kind,
+  format: (kind) => (kind === null ? 'Unknown' : kinds[kind]!),
+  items: [web]
+}
+const lineSection: GraphLegendSection = {
+  title: 'Lines',
+  scale: { legend: [{ kind: 'value', input: 'used', output: '#94a3b8' }] },
+  edgeValue: (edge) => (edge.label === 'planned' ? undefined : 'used'),
+  format: () => 'In use',
+  items: [planned]
+}
+export const kindLegend: GraphLegendProps = {
+  sections: [kindSection],
+  position: 'top-left'
+}
+/** Outside the graph, the legend needs its engine. */
+export function lineLegend(engine: GraphEngine | null): GraphLegendProps {
+  return { engine, label: 'Line legend', sections: [lineSection] }
 }

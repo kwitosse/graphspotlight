@@ -20,6 +20,7 @@
     "packages/adapter-graphology",
     "packages/analytics",
     "packages/adapter-csv",
+    "packages/adapter-neo4j",
     "packages/layer-minimap",
     "packages/spatial",
     "packages/editing",

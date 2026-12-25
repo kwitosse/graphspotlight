@@ -62,6 +62,7 @@ const packages = [
   ['svelte', '`Graph` for Svelte'],
   ['angular', '`Graph` for Angular'],
   ['analytics', 'paths, centrality and communities'],
+  ['adapter-neo4j', 'turn Neo4j and Cypher results into a graph'],
   ['adapter-csv', 'import CSV tables. Also `adapter-graphml`, `adapter-gexf`'],
   ['layer-minimap', 'an overview map'],
   ['renderer-webgl', 'WebGL drawing for very large graphs']

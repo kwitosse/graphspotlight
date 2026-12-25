@@ -166,6 +166,8 @@ export class EngineState<NodeData, EdgeData> {
   } | null = null
   /** Shows everything while a layout runs, so that it places every item. */
   suspendTimeline: (() => void) | null = null
+  /** The same for each legend. */
+  readonly suspendLegends = new Set<() => void>()
   /** The view that playback just reached. Its picture blends in. */
   blendedView: object | null = null
   /** The fit of the last layout, while the host has no size yet. */

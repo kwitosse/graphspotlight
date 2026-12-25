@@ -129,11 +129,15 @@ export type {
 } from '@graphspotlight/renderer'
 export { GraphControlsComponent } from './controls.js'
 export { injectGraphEngine } from './host.js'
+export { GraphLegendComponent } from './legend.js'
 export { GraphMinimapComponent } from './minimap.js'
 export { GraphPanelComponent, type GraphPanelPosition } from './panel.js'
 export { GraphTimelineComponent } from './timeline.js'
 export type {
   GraphItemTime,
+  GraphLegendItem,
+  GraphLegendScale,
+  GraphLegendSection,
   GraphTime,
   GraphTimeSpan
 } from '@graphspotlight/engine'

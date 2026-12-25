@@ -33,6 +33,7 @@ const contract = {
   'adapter-graphml': false,
   'adapter-graphology': false,
   'adapter-maplibre': false,
+  'adapter-neo4j': false,
   'layer-density': false,
   'layer-minimap': false,
   'layout-elk': false,

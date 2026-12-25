@@ -1,0 +1,40 @@
+{
+  "name": "@graphspotlight/adapter-neo4j",
+  "version": "0.0.0",
+  "license": "MIT",
+  "author": "GraphSpotlight contributors",
+  "description": "GraphSpotlight: Neo4j and Cypher query results to graph data",
+  "keywords": [
+    "graphspotlight",
+    "graph",
+    "graph-visualization",
+    "network-graph",
+    "node-link-diagram",
+    "canvas",
+    "typescript",
+    "adapter",
+    "neo4j"
+  ],
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "tsc -b",
+    "clean": "tsc -b --clean && rimraf dist"
+  },
+  "dependencies": {
+    "@graphspotlight/core": "workspace:*"
+  }
+}

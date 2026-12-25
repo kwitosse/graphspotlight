@@ -1,14 +1,19 @@
 import { createApp, defineComponent, h, shallowRef } from 'vue'
 import type { GraphId, GraphNode } from '@graphspotlight/core'
+import type { GraphStyleRules } from '@graphspotlight/engine'
 import { createTreeLayout } from '@graphspotlight/layouts'
 import {
   Graph,
   GraphControls,
+  GraphLegend,
   GraphMinimap,
   GraphPanel,
   GraphTimeline,
   useGraphView,
   type GraphExpose,
+  type GraphLegendItem,
+  type GraphLegendScale,
+  type GraphLegendSection,
   type GraphPanelPosition,
   type GraphTimelineExpose
 } from '@graphspotlight/vue'
@@ -238,10 +243,89 @@ const TimelineGraph = defineComponent(() => {
   ]
 })
 
+// The colors of the graph and its legend. Scales of the renderer package fit too.
+const colors: GraphLegendScale = {
+  legend: [
+    { kind: 'value', input: 'app', output: '#2563eb' },
+    { kind: 'value', input: 'service', output: '#d97706' },
+    { kind: 'missing', input: null, output: '#64748b' }
+  ]
+}
+const colorOf = (kind?: string) =>
+  String(colors.legend.find(({ input }) => input === (kind ?? null))?.output)
+const network = {
+  nodes: [
+    { id: 'web', label: 'Web', data: { kind: 'app' } },
+    { id: 'search', label: 'Search', data: { kind: 'service' } },
+    { id: 'chat', label: 'Chat', data: { kind: 'service' } },
+    { id: 'mail', label: 'Mail' }
+  ],
+  edges: [
+    { id: 'web-search', source: 'web', target: 'search' },
+    { id: 'web-chat', source: 'web', target: 'chat' },
+    { id: 'chat-mail', source: 'chat', target: 'mail', label: 'planned' }
+  ]
+}
+const networkStyles: GraphStyleRules<{ kind: string }> = {
+  nodes: [
+    {
+      id: 'kind',
+      appearance: ({ data }) => ({ node: { fill: colorOf(data?.kind) } })
+    }
+  ],
+  edges: [
+    {
+      id: 'planned',
+      when: ({ label }) => label === 'planned',
+      appearance: { edge: { strokeDash: [6, 4] } }
+    }
+  ]
+}
+const planned: GraphLegendItem = {
+  label: 'Planned',
+  color: '#64748b',
+  size: 2,
+  dashed: true,
+  edge: (edge) => edge.label === 'planned'
+}
+const web: GraphLegendItem = { label: 'Start', node: ({ id }) => id === 'web' }
+const kinds: Record<string, string> = { app: 'App', service: 'Service' }
+const kindSection: GraphLegendSection<{ kind: string }> = {
+  title: 'Kind',
+  scale: colors,
+  nodeValue: (node) => node.data?.kind,
+  format: (kind) => (kind === null ? 'Unknown' : kinds[kind]!),
+  items: [web]
+}
+const lineSection: GraphLegendSection = {
+  title: 'Lines',
+  scale: { legend: [{ kind: 'value', input: 'used', output: '#94a3b8' }] },
+  edgeValue: (edge) => (edge.label === 'planned' ? undefined : 'used'),
+  format: () => 'In use',
+  items: [planned]
+}
+const legendSections = [kindSection, lineSection]
+
+const LegendGraph = defineComponent(() => () => [
+  h('h2', 'Explain colors and lines'),
+  h(
+    Graph,
+    {
+      graph: network,
+      styleRules: networkStyles,
+      ariaLabel: 'Services by kind',
+      class: 'graph',
+      style: 'height: 26rem'
+    },
+    () => h(GraphLegend, { sections: legendSections })
+  )
+])
+
 createApp(() => [
   h('h1', 'Groups, controls and trees in Vue'),
   h(ServiceMap),
   h(OrgChart),
   h(FixedChart),
-  h(TimelineGraph)
+  h(TimelineGraph),
+  h(LegendGraph)
 ]).mount('#app')

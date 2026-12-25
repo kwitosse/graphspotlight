@@ -101,7 +101,8 @@ hubs, even the top needs more samples.
 **Styles.** `createAnalysisStyles` gives the eight largest groups a color. Single
 nodes and all other groups are gray. The area of a node grows with its value.
 Pass `colorScheme: 'dark'` for a dark background, or your own `colors`. `legend`
-lists each color with its nodes. For paths and cycles, pass the IDs to
+lists each color with its nodes, for example for
+[`GraphLegend`](../concepts/style-scales.md#show-a-legend). For paths and cycles, pass the IDs to
 `highlight` instead:
 
 ```tsx

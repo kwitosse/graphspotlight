@@ -72,3 +72,34 @@ test('CSV export validates and downloads source and filtered view tables', async
     'id;source;target;directed;label\r\n__edge:42->001:1;42;001;true;\r\n__edge:42->001:2;42;001;false;\r\n'
   ])
 })
+
+test('CSV export writes data columns and names what is missing', async ({
+  page
+}) => {
+  await page.goto(
+    '/storybook/iframe.html?id=csv-export--export-tables&viewMode=story'
+  )
+  await page
+    .getByRole('combobox', { name: 'Export scope' })
+    .selectOption('source')
+  const columns = page.getByRole('combobox', { name: 'Data columns' })
+  const status = page.getByRole('status')
+  const exportButton = page.getByRole('button', {
+    name: 'Export and check both tables'
+  })
+  await columns.selectOption('team')
+  await exportButton.click()
+  await expect(status).toHaveText(
+    'Reimported 3 nodes and 3 edges. Not in the files: ports, delta, nightly.'
+  )
+  await columns.selectOption('all')
+  await exportButton.click()
+  await expect(status).toHaveText('Reimported 3 nodes and 3 edges.')
+  const [nodes] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('link', { name: 'Download nodes.csv' }).click()
+  ])
+  expect(await readCsv(nodes)).toBe(
+    'id,label,team,ports,delta\r\n42,Gateway,Web,"[80,443]",\r\n001,=Orders,Shop,,-3\r\n003,Archive,,,\r\n'
+  )
+})

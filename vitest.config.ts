@@ -85,6 +85,10 @@ export default defineConfig({
         './packages/adapter-csv/src/index.ts',
         import.meta.url
       ).pathname,
+      '@graphspotlight/adapter-neo4j': new URL(
+        './packages/adapter-neo4j/src/index.ts',
+        import.meta.url
+      ).pathname,
       '@graphspotlight/core': new URL(
         './packages/core/src/index.ts',
         import.meta.url

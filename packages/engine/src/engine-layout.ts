@@ -13,6 +13,7 @@ import {
 } from './layout-preview.js'
 import { getSourceNodeSize } from '@graphspotlight/core'
 import { awaitsHostSize, validateFitOptions } from './engine-camera.js'
+import { showItemsForLayout } from './engine-view.js'
 import { fitBounds } from '@graphspotlight/renderer'
 import { assertActive, emitLifecycle } from './engine-lifecycle-events.js'
 import {
@@ -226,7 +227,7 @@ export async function executeLayout<NodeData, EdgeData>(
       options.expectedPositionRevision,
       runtime.positionOwnerSequence
     )
-  if (layout) runtime.suspendTimeline?.()
+  if (layout) showItemsForLayout(runtime)
   const owner = ++runtime.positionOwnerSequence
   runtime.simulation?.cancel('layout-started')
   runtime.animation?.cancel()

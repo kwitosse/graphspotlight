@@ -3,9 +3,9 @@
   import type { GraphEngine } from '@graphspotlight/engine'
   import type { GraphProps } from '@graphspotlight/svelte'
   import CenterButton from './CenterButton.svelte'
-  import { caption, fixedChart, goBack, historyGraph, liveOrders, orders, orgChart, outsideControls, outsideOverview, overview, panel, parts, serviceMap, timeline, togglePlaying, withMail } from './graphs'
+  import { caption, fixedChart, goBack, historyGraph, kindLegend, lineLegend, liveOrders, networkGraph, orders, orgChart, outsideControls, outsideOverview, overview, panel, parts, serviceMap, timeline, togglePlaying, withMail } from './graphs'
 
-  const { Graph, GraphControls, GraphMinimap, GraphPanel, GraphTimeline } = parts
+  const { Graph, GraphControls, GraphLegend, GraphMinimap, GraphPanel, GraphTimeline } = parts
   let closedGroups = $state.raw<readonly string[]>(['data'])
   let closedTeams = $state.raw<readonly GraphId[]>(['Emil'])
   let engine = $state.raw<GraphEngine | null>(null)
@@ -13,6 +13,7 @@
   let playing = $state(false)
   let dated = $state.raw<GraphEngine | null>(null)
   let slider = $state<ReturnType<typeof GraphTimeline>>()
+  let network = $state.raw<GraphEngine | null>(null)
   let fixed = $state.raw<GraphEngine | null>(null)
   let live = $state.raw(orders)
   let selection = $state.raw<GraphProps['selection']>()
@@ -61,6 +62,14 @@
 <button type="button" onclick={() => slider && goBack(slider)}>One year back</button>
 <button type="button" onclick={() => slider && togglePlaying(slider)}>{playing ? 'Pause' : 'Play'} the history</button>
 <output aria-label="Shown year">{year}</output>
+
+<h2>Explain colors and lines</h2>
+<div class="graph">
+  <Graph {...networkGraph((ready) => (network = ready))}>
+    <GraphLegend {...kindLegend} />
+  </Graph>
+</div>
+<GraphLegend {...lineLegend(network)} />
 
 <h2>Live data, clicks and menus</h2>
 <div class="graph">

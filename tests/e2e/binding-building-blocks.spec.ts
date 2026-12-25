@@ -123,3 +123,38 @@ for (const framework of ['svelte', 'angular'])
     await canvas.click({ position: hit, button: 'right' })
     await expect(action).toHaveText('Menu for shop')
   })
+
+for (const framework of ['vue', 'svelte', 'angular'])
+  test(`${framework} legend explains, highlights and hides`, async ({
+    page
+  }) => {
+    await page.goto(`/${framework}/building-blocks/`)
+    const graph = page.getByLabel('Services by kind', { exact: true })
+    const service = page.getByRole('button', { name: 'Service', exact: true })
+    await expect(service).toHaveAttribute('aria-pressed', 'true')
+    await expect(
+      page.getByRole('button', { name: 'Unknown', exact: true })
+    ).toBeVisible()
+    await service.scrollIntoViewIfNeeded()
+    const image = () =>
+      graph
+        .locator('canvas')
+        .first()
+        .evaluate((canvas: HTMLCanvasElement) => canvas.toDataURL())
+    // Wait until the camera and the layout are done.
+    let before = ''
+    await expect(async () => {
+      const last = before
+      before = await image()
+      expect(before).toBe(last)
+    }).toPass()
+    await service.hover()
+    await expect.poll(image).not.toBe(before)
+    await service.click()
+    await expect(service).toHaveAttribute('aria-pressed', 'false')
+    await page.mouse.move(0, 0)
+    await expect.poll(image).not.toBe(before)
+    await service.press('Enter')
+    await service.blur()
+    await expect.poll(image).toBe(before)
+  })

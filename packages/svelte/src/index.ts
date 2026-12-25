@@ -6,6 +6,7 @@
  */
 export { default as Graph } from './Graph.svelte'
 export { default as GraphControls } from './GraphControls.svelte'
+export { default as GraphLegend } from './GraphLegend.svelte'
 export { default as GraphMinimap } from './GraphMinimap.svelte'
 export { default as GraphPanel } from './GraphPanel.svelte'
 export { default as GraphTimeline } from './GraphTimeline.svelte'
@@ -13,6 +14,7 @@ export { getGraphEngine, type GraphEngineContext } from './host.js'
 export type {
   GraphControlsProps,
   GraphHandle,
+  GraphLegendProps,
   GraphMinimapProps,
   GraphPanelPosition,
   GraphPanelProps,
@@ -22,6 +24,9 @@ export type {
 } from './props.js'
 export type {
   GraphItemTime,
+  GraphLegendItem,
+  GraphLegendScale,
+  GraphLegendSection,
   GraphTime,
   GraphTimeSpan
 } from '@graphspotlight/engine'

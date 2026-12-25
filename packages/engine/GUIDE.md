@@ -65,6 +65,7 @@ This file holds the rules, a complete starter for each framework and copyable re
 - `@graphspotlight/svelte`: `Graph` for Svelte.
 - `@graphspotlight/angular`: `Graph` for Angular.
 - `@graphspotlight/analytics`: paths, centrality and communities.
+- `@graphspotlight/adapter-neo4j`: turn Neo4j and Cypher results into a graph.
 - `@graphspotlight/adapter-csv`: import CSV tables. Also `adapter-graphml`, `adapter-gexf`.
 - `@graphspotlight/layer-minimap`: an overview map.
 - `@graphspotlight/renderer-webgl`: WebGL drawing for very large graphs.
@@ -918,6 +919,45 @@ you fit the graph, for example:
   }}
 />
 ```
+
+### Explain colors and sizes with a legend
+
+In React, put `GraphLegend` inside `Graph`:
+
+```tsx
+import { Graph, GraphLegend } from '@graphspotlight/react'
+import { createCategoricalStyleScale } from '@graphspotlight/renderer'
+
+const colors = createCategoricalStyleScale({
+  categories: ['ok', 'slow', 'down'],
+  colors: ['#059669', '#d97706', '#dc2626'],
+  missing: '#64748b'
+})
+const styleRules = {
+  nodes: [
+    {
+      id: 'status',
+      appearance: (node: { data?: { status: string } }) => ({
+        node: { fill: colors.map(node.data?.status) }
+      })
+    }
+  ]
+}
+
+function MapWithLegend() {
+  return (
+    <Graph graph={graph} styleRules={styleRules} style={{ height: 400 }}>
+      <GraphLegend<{ status: string }>
+        sections={[{ scale: colors, nodeValue: (node) => node.data?.status }]}
+      />
+    </Graph>
+  )
+}
+```
+
+Pointing at an entry highlights its nodes, and a click hides them. The legend also
+explains sizes and lines, and exists for Vue, Svelte, Angular and plain JavaScript.
+See [scales and legends](https://graphspotlight.dev/docs/concepts/style-scales.html#show-a-legend).
 
 ### Show how a graph changed over time
 

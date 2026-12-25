@@ -131,6 +131,10 @@ export default defineConfig({
           { text: 'Templates', link: '/guides/templates.html' },
           { text: 'Common tasks', link: '/guides/common-tasks.html' },
           {
+            text: 'Explore step by step',
+            link: '/guides/explore-step-by-step.html'
+          },
+          {
             text: 'Map your records in TypeScript',
             link: '/getting-started/vanilla-payments.html'
           },
@@ -340,6 +344,7 @@ export default defineConfig({
             text: 'Resize a selection',
             link: '/concepts/selection-resize.html'
           },
+          { text: 'Neo4j', link: '/guides/neo4j.html' },
           { text: 'CSV', link: '/guides/csv-import.html' },
           { text: 'GraphML', link: '/guides/graphml-exchange.html' },
           { text: 'GEXF', link: '/guides/gexf-exchange.html' },

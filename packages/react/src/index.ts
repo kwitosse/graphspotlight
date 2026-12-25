@@ -39,10 +39,15 @@ import {
 export { useGraphView } from './view.js'
 
 export { GraphControls, GraphMinimap, GraphPanel } from './controls.js'
+export { GraphLegend } from './legend.js'
+export type { GraphLegendProps } from './legend.js'
 export { GraphTimeline } from './timeline.js'
 export type { GraphTimelineProps, GraphTimelineRef } from './timeline.js'
 export type {
   GraphItemTime,
+  GraphLegendItem,
+  GraphLegendScale,
+  GraphLegendSection,
   GraphTime,
   GraphTimeSpan
 } from '@graphspotlight/engine'
