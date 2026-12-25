@@ -7,8 +7,8 @@
 // The current checkout is never modified: the selected revision is checked out
 // into a temporary Git worktree, versioned there with Changesets, built,
 // checked with the installed-consumer artifact check and packed. The output
-// directory receives the tarballs, SHA256SUMS, candidate.json and a release
-// notes draft. Nothing is published, tagged or pushed.
+// directory receives the tarballs, SHA256SUMS, candidate.json, a CycloneDX bill
+// of materials and a release notes draft. Nothing is published, tagged or pushed.
 import assert from 'node:assert/strict'
 import process from 'node:process'
 import { log } from 'node:console'
@@ -27,6 +27,7 @@ import path from 'node:path'
 import { fileURLToPath, URL } from 'node:url'
 import { repositoryMetadataFields } from './package-metadata.mjs'
 import { checkFixedFamily } from './release-policy.mjs'
+import { sbomForTarballs } from './sbom.mjs'
 import {
   candidateRepositoryMetadata,
   candidateRepositoryUrl,
@@ -289,6 +290,11 @@ try {
   await writeFile(
     path.join(outDir, 'candidate.json'),
     `${JSON.stringify(candidate, null, 2)}\n`
+  )
+  const sbom = await sbomForTarballs(wt, tarballs, revision)
+  await writeFile(
+    path.join(outDir, `${version}.cdx.json`),
+    `${JSON.stringify(sbom, null, 2)}\n`
   )
   await writeFile(
     path.join(outDir, 'SHA256SUMS'),

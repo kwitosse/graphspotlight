@@ -52,6 +52,21 @@ that decision, incompatible public changes require a major family version;
 compatible additions use minor and fixes use patch. No `1.0` stability promise
 is made by the present preview.
 
+## Before version 1.0
+
+Version 1.0 has no date. This is what is still open today:
+
+- **API:** remove the exports that are marked `@deprecated`, then review every
+  public export of the six main packages. The [stability labels](#stability-labels-and-api-snapshots)
+  show which packages stay experimental.
+- **Accessibility:** test with real screen readers and touch devices, and close or
+  accept the [known gaps](./concepts/wcag.md).
+- **Browsers:** test Safari itself, and the oldest versions of Firefox and Safari in
+  the [browser table](./guides/company-questions.md#browsers).
+- **Graphics hardware:** measure the WebGL renderer on more devices.
+- **Fixes for older versions:** decide how long a version gets fixes after the next
+  one is out. Until then, only the newest version gets them.
+
 ## Stability labels and API snapshots
 
 | Label           | Where                                                      | What it means                                                                                 |
