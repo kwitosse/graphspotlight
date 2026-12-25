@@ -72,25 +72,12 @@ test('opens neighbors, filters and follows the money', async ({ page }) => {
 test('double-click opens a party in the graph', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto(path)
-  const { graph } = parts(page)
-  await page.getByRole('button', { name: /^Many equal payments/ }).click()
-  await expect(graph).toHaveAccessibleName(/^Case graph with 25 parties/)
-  // The selected account sits in the middle, its neighbors around it.
-  const canvas = page.locator('.graph canvas').first()
-  const box = (await canvas.boundingBox())!
-  await expect(async () => {
-    for (let angle = 0; angle < 12; angle += 1) {
-      await canvas.dblclick({
-        position: {
-          x: box.width / 2 + Math.cos((angle * Math.PI) / 6) * 200,
-          y: box.height / 2 - 30 + Math.sin((angle * Math.PI) / 6) * 200
-        }
-      })
-      if (!(await graph.getAttribute('aria-label'))!.includes('with 25 '))
-        return
-    }
-    throw new Error('No neighbor was hit.')
-  }).toPass({ timeout: 15_000 })
+  const { graph, details } = parts(page)
+  await expect(graph).toHaveAccessibleName(/^Case graph with 16 parties/)
+  // Choosing a party in the panel moves it to the middle of the graph.
+  await details.getByRole('button', { name: 'Device A' }).click()
+  await page.locator('.graph canvas').first().dblclick()
+  await expect(graph).toHaveAccessibleName(/^Case graph with 18 parties/)
 })
 
 test('collects a group in the case file', async ({ page }) => {
