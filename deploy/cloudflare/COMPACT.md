@@ -124,6 +124,7 @@ new post needs an entry there, or the search launch stops. Posts bring their own
 title, description and social card. The demos under `/blog/demos/` stay out of
 search. The feed addresses are corrected together with the social metadata.
 
-`compact.REPOSITORY_LINKS` names the exact links to the public repository,
-Discussions and StackBlitz for each page. The same link on another page, a
-changed address or the bare account name still stops the export.
+The header of every page ends with a link to the public repository, so exactly this
+address is allowed everywhere. `compact.REPOSITORY_LINKS` names all other links to
+the repository, Discussions and StackBlitz for each page. The same link on another
+page, a changed address or the bare account name still stops the export.

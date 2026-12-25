@@ -29,7 +29,7 @@ export function readerNavigation(api = false, root = '/') {
     </a>
     <button class="reader-menu" type="button" aria-expanded="false" aria-controls="site-menu" hidden><span class="menu-icon" aria-hidden="true"></span>Menu</button>
     <nav id="site-menu" class="reader-links" aria-label="Primary">
-      ${siteLinks.map(({ label, path }) => `<a href="${root}${path}"${api && label === 'API' ? ' aria-current="location"' : ''}>${label}</a>`).join('')}
+      ${siteLinks.map(({ label, path }) => `<a href="${path.startsWith('https:') ? path : root + path}"${api && label === 'API' ? ' aria-current="location"' : ''}>${label}</a>`).join('')}
     </nav>
     <a class="reader-start" href="${root}docs/getting-started/">Get started <span aria-hidden="true">→</span></a>
     <div class="reader-mode" title="Appearance"><span aria-hidden="true">Appearance</span><select aria-label="Appearance" class="reader-appearance" hidden>

@@ -160,6 +160,9 @@ REQUIRED = {
 }
 ALPHA_LINK_PAGES = {"docs/index.html", GETTING_STARTED, STATUS, *COMPARE}
 # Each repository link appears once on these pages.
+# The header of every page ends its links with the repository, on demo pages after the source link.
+HEADER_REPOSITORY = re.compile(rb'(>(?:Blog|Source)</a>(?:\s|<!--.*?-->)*)<a\b[^>]*\bhref="' + re.escape(REPOSITORY.encode())
+                               + rb'"[^>]*>GitHub</a>')
 ONCE = {HOME, "docs/index.html", EXAMPLES, GETTING_STARTED, INSTALL}
 EXTERNAL = {
     **COMPARE,
@@ -196,11 +199,9 @@ REPOSITORY_LINKS = {
     AGENT_GUIDE: STARTERS,
 }
 # The docs footer repeats the repository link in this one script.
-DOCS_THEME = re.compile(r"docs/assets/chunks/theme\.[\w-]{8}\.js")
 VITEPRESS_CHUNK = re.compile(r"docs/assets/([\w-]+)\.md\.[\w-]{8}(?:\.lean)?\.js")
 CHUNK_PAGES = {name.removeprefix("docs/").removesuffix(".html").replace("/", "_"): name
                for name in REPOSITORY_LINKS if name.startswith("docs/")}
-API_MODULE = re.compile(r"docs/api/reference/modules/_graphspotlight_[\w-]+\.html")
 PUBLISHED = (
     "adapter-csv", "adapter-gexf", "adapter-graphml", "adapter-graphology", "adapter-maplibre", "analytics",
     "angular", "core", "editing", "engine", "export-browser", "interactions", "layer-density", "layer-minimap",
@@ -218,7 +219,7 @@ def mask_reviewed(name, data, alpha=True):
     """Hide reviewed repository links and install commands from the marker scan, nothing else."""
     chunk = VITEPRESS_CHUNK.fullmatch(name)
     page = CHUNK_PAGES.get(chunk[1], name) if chunk else name
-    links = {REPOSITORY} if API_MODULE.fullmatch(name) or DOCS_THEME.fullmatch(name) else REPOSITORY_LINKS.get(page, set())
+    links = {REPOSITORY} | REPOSITORY_LINKS.get(page, set())
     for link in links:
         data = re.sub(rb"(?<=[\"(])" + re.escape(link.encode()) + rb"(?=[\")])", b"", data)
     return SDK_COMMAND.sub(b"", data) if alpha else data
@@ -321,6 +322,7 @@ def checked_home(data, local):
 
 def checked_html(name, data, alpha=False):
     """Check the complete outbound link set. The result is for mask_reviewed and the marker scan only."""
+    data = HEADER_REPOSITORY.sub(rb"\1", data)
     parser = Links()
     parser.feed(data.decode())
     parser.close()

@@ -62,6 +62,12 @@ await writeFile(
   )
 )
 await copyDocumentationSources(docsSource)
+const { path: repository } = JSON.parse(
+  await readFile(
+    new URL('../examples/shared/site-links.json', import.meta.url),
+    'utf8'
+  )
+).find(({ label }) => label === 'GitHub')
 const manifest = JSON.parse(
   await readFile(path.join(root, 'examples/manifest.json'), 'utf8')
 )
@@ -535,13 +541,16 @@ async function addDemoIntroduction(
       </a>
       <button class="example-menu-toggle" type="button" aria-expanded="false" aria-controls="example-menu" hidden><span class="menu-icon" aria-hidden="true"></span>Menu</button>
       <nav id="example-menu" aria-label="Example documentation">
+        <a href="${siteRoot}docs/" target="_top">Docs</a>
         <a href="${siteRoot}gallery/#examples" data-gallery-filters="${galleryFilters}" target="_top">Examples</a>
         <a href="/playground/index.html" target="_top"${id === 'playground' ? ' aria-current="page"' : ''}>Playground</a>
         <a href="${guidePath}" target="_top" aria-label="Read the guide">Guide</a>
         <a href="${sourceHref}" target="_top" aria-label="View source">Source</a>
+        <a href="${repository}" target="_top">GitHub</a>
         ${context}
       </nav>
       ${galleryFilters ? `<script>${galleryReturnScript}</script>` : ''}
+      <a class="example-start" href="${siteRoot}docs/getting-started/" target="_top">Get started <span aria-hidden="true">→</span></a>
       <div class="example-appearance" title="Appearance">${picker}</div>
       <script>${demoMenuScript}</script>
     </div>

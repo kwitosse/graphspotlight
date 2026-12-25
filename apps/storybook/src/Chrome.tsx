@@ -113,7 +113,7 @@ export function Chrome({
         {siteLinks.map(({ label, path }) => (
           <a
             key={path}
-            href={'../' + path}
+            href={path.startsWith('https:') ? path : '../' + path}
             target="_top"
             aria-current={label === 'Storybook' ? 'location' : undefined}
           >

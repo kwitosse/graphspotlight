@@ -144,8 +144,16 @@ class CompactTests(unittest.TestCase):
                 compact.checked_html(name, page([other for other in links if other != link]), True)
         script = b'["GitHub","' + compact.REPOSITORY.encode() + b'"]'
         self.assertIsNone(FORBIDDEN.search(compact.mask_reviewed("docs/assets/chunks/theme.CUUYaajr.js", script)))
-        for held in ("docs/assets/chunks/framework.CUUYaajr.js", "docs/theme.js"):
-            self.assertIsNotNone(FORBIDDEN.search(compact.mask_reviewed(held, script)))
+        for held in (b"/blob/main/x.ts", b".git"):
+            self.assertIsNotNone(FORBIDDEN.search(compact.mask_reviewed(
+                "docs/assets/chunks/theme.CUUYaajr.js", script.replace(b'"]', held + b'"]'))))
+
+    def test_header_links_the_repository_besides_the_reviewed_links(self):
+        header = b'<a href="./blog/">Blog</a><a href="' + compact.REPOSITORY.encode() + b'">GitHub</a>'
+        self.assertIsNone(FORBIDDEN.search(compact.mask_reviewed(
+            compact.HOME, compact.checked_html(compact.HOME, header + self.showcase))))
+        with self.assertRaisesRegex(ValueError, "Duplicate"):
+            compact.checked_html(compact.HOME, header.replace(b"Blog", b"Other") + self.showcase)
 
     def test_feature_ideas_link_is_exact(self):
         ideas = compact.IDEAS.encode()

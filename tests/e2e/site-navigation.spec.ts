@@ -60,7 +60,8 @@ test.describe('complete site navigation', () => {
         'Playground',
         'API',
         'Storybook',
-        'Blog'
+        'Blog',
+        'GitHub'
       ]
       if (width <= 940) {
         await expect(primary).toBeHidden()
@@ -433,7 +434,7 @@ async function expectPlaygroundLink(link: Locator): Promise<void> {
 /** Demo pages move their links into a menu on phones. */
 async function openDemoLinks(page: Page): Promise<Locator> {
   const links = page.getByRole('navigation', { name: 'Example documentation' })
-  if (page.viewportSize()!.width <= 720) {
+  if (page.viewportSize()!.width <= 940) {
     await expect(links).toBeHidden()
     await page.getByRole('button', { name: 'Menu', exact: true }).click()
   }
@@ -688,7 +689,8 @@ test.describe('primary destinations on a fresh visit', () => {
           'Playground',
           'API',
           'Storybook',
-          'Blog'
+          'Blog',
+          'GitHub'
         ])
         expect(
           await links.evaluateAll((items) =>
@@ -697,7 +699,9 @@ test.describe('primary destinations on a fresh visit', () => {
                 item.getAttribute('href')!,
                 'https://example.org/preview' + location.pathname
               )
-              return link.pathname + link.hash
+              return link.origin === 'https://example.org'
+                ? link.pathname + link.hash
+                : link.href
             })
           )
         ).toEqual(
@@ -709,7 +713,9 @@ test.describe('primary destinations on a fresh visit', () => {
             '/docs/api/reference/index.html',
             '/storybook/',
             '/blog/'
-          ].map((value) => '/preview' + value)
+          ]
+            .map((value) => '/preview' + value)
+            .concat('https://github.com/kwitosse/graphspotlight')
         )
         expect(
           await root.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)

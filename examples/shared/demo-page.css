@@ -139,6 +139,23 @@
   text-underline-offset: 3px;
 }
 
+.example-bar .example-start {
+  display: inline-flex;
+  gap: 9px;
+  flex: none;
+  align-items: center;
+  min-height: 44px;
+  padding-inline: 18px;
+  border-radius: var(--product-radius);
+  color: var(--product-page);
+  background: var(--product-text);
+  font-size: 14px;
+  font-weight: 600;
+}
+.example-bar .example-start:hover {
+  color: var(--product-page);
+  background: var(--product-accent);
+}
 .example-appearance {
   position: relative;
   display: grid;
@@ -244,7 +261,12 @@ body[data-example-id] main.demo > h1 + p {
     left: auto;
   }
 }
-@media (max-width: 720px) {
+@media (max-width: 460px) {
+  .example-bar .example-start {
+    display: none;
+  }
+}
+@media (max-width: 940px) {
   .example-bar {
     flex-wrap: wrap;
     gap: 0 6px;

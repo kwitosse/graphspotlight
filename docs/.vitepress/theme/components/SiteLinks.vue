@@ -22,7 +22,7 @@ const siteRoot = computed(() => {
       v-for="item in siteLinks"
       :key="item.path"
       class="site-link"
-      :href="siteRoot + item.path"
+      :href="item.path.startsWith('https:') ? item.path : siteRoot + item.path"
       target="_self"
       :aria-current="item.label === 'Docs' ? 'location' : undefined"
       >{{ item.label }}</a

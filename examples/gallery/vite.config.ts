@@ -43,7 +43,11 @@ export default defineConfig({
               siteLinks
                 .map(({ label, path }) => {
                   const href =
-                    path === 'gallery/#examples' ? '#examples' : '../' + path
+                    path === 'gallery/#examples'
+                      ? '#examples'
+                      : path.startsWith('https:')
+                        ? path
+                        : '../' + path
                   return `<a href="${href}">${label}</a>`
                 })
                 .join('')
