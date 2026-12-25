@@ -200,6 +200,15 @@ body {
   border-bottom: 0;
 }
 
+/* Search and all links share one line down to the menu button. */
+@media (min-width: 1200px) and (max-width: 1319px) {
+  .docs-primary {
+    gap: 2px;
+  }
+  .docs-primary .site-link {
+    padding-inline: 6px;
+  }
+}
 @media (max-width: 1199px) {
   .docs-primary {
     display: none;
