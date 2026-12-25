@@ -169,6 +169,11 @@ import {
   attachGraphSearch
 } from '@graphspotlight/engine'
 
+// Empty elements of your page, for example <div id="search"></div>.
+const searchElement = document.querySelector<HTMLElement>('#search')!
+const filterElement = document.querySelector<HTMLElement>('#filter')!
+const detailsElement = document.querySelector<HTMLElement>('#details')!
+
 const removeSearch = attachGraphSearch(searchElement, engine)
 attachGraphFilter(filterElement, engine, {
   facets: [{ label: 'Team', nodeValue: (node) => node.data?.team }]
