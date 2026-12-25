@@ -124,6 +124,10 @@ export const pages = {
   'docs/migrations/cytoscape.md': {
     fromCytoscape: `<Data>(elements: unknown[]) => import('@graphspotlight/core').RawGraph<Data>`
   },
+  'packages/adapter-neo4j/README.md': {
+    driver:
+      "{ executeQuery: (cypher: string) => Promise<import('@graphspotlight/adapter-neo4j').Neo4jResult> }"
+  },
   'packages/core/README.md': {
     services: `${anyRecord}[]`,
     dependencies: `${anyRecord}[]`

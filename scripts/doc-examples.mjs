@@ -450,7 +450,7 @@ export function checkCommands(blocks) {
       ))
         if (here && !existsSync(path.join(root, file)))
           problems.push(`${at} ${file} does not exist`)
-      for (const [name] of text.matchAll(/@graphspotlight\/[a-z-]+/g))
+      for (const [name] of text.matchAll(/@graphspotlight\/[a-z][a-z\d-]*/g))
         if (!packages.has(name)) problems.push(`${at} ${name} is not a package`)
     })
   }

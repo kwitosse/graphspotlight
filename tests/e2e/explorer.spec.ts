@@ -395,7 +395,7 @@ test('real workspace showcase follows declared manifests through layout and rese
   ).toHaveValue('')
   await expect(page.getByLabel('Layout', { exact: true })).toHaveValue('force')
   await expect(page.locator('.canvas-footer')).toContainText(
-    '23 components · 59 connections'
+    '24 components · 60 connections'
   )
   await expect(
     page.getByRole('heading', { name: 'Follow a dependency' })

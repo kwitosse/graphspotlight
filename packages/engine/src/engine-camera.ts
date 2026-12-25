@@ -58,7 +58,12 @@ export function resolveLayoutFit(
         extent: 'rendered',
         maxZoom: FIT_MAX_ZOOM
       }
-    : { ...fitToView, maxZoom: fitToView.maxZoom ?? CUSTOM_FIT_MAX_ZOOM }
+    : {
+        ...fitToView,
+        maxZoom:
+          fitToView.maxZoom ??
+          (fitToView.nodeIds ? FIT_MAX_ZOOM : CUSTOM_FIT_MAX_ZOOM)
+      }
 }
 
 export function acquireMotion<NodeData, EdgeData>(

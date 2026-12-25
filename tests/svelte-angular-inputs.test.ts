@@ -282,7 +282,7 @@ describe.each([
     })
     const { center, zoom } = graph.engine().getViewport()
     expect(center.x).toBe(1000)
-    expect(zoom).toBe(1.25)
+    expect(zoom).toBe(2)
   })
 
   it('frames own positions once a hidden graph is shown', async () => {
