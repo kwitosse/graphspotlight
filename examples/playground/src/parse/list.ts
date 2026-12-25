@@ -108,13 +108,15 @@ function readDetails(text: string): { label?: string; data: Fields } {
     if (masked[at] !== ',') continue
     const part = text.slice(start, at).trim()
     start = at + 1
-    const field = /^([\p{L}_][\p{L}\p{N}_ -]*?)\s*=\s*(.+)$/u.exec(part)
-    if (field) {
-      const [, key, value] = field
+    // Split first: one pattern for both sides takes minutes on a long gap.
+    const equals = part.indexOf('=')
+    const key = part.slice(0, Math.max(0, equals)).trim()
+    const value = part.slice(equals + 1).trim()
+    if (value && /^[\p{L}_][\p{L}\p{N}_ -]*$/u.test(key)) {
       setField(
         data,
-        key!,
-        value!.startsWith('"') ? unquote(value!) : toValue(value!)
+        key,
+        value.startsWith('"') ? unquote(value) : toValue(value)
       )
     } else if (part) label.push(unquote(part))
   }
