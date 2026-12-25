@@ -27,7 +27,9 @@ an edge without a node, which the real component rejects.
 npm install -D vitest jsdom @testing-library/react @testing-library/user-event
 ```
 
-```ts [vitest.config.ts]
+Set the environment in `vitest.config.ts`:
+
+```ts
 import { defineConfig } from 'vitest/config'
 
 export default defineConfig({
@@ -42,19 +44,18 @@ export default defineConfig({
 ```
 
 jsdom has no canvas. Without one, `Graph` logs "CanvasGraphRenderer requires a 2D
-canvas context", and later updates do not arrive. This file fixes both:
+canvas context", and later updates do not arrive. Save this
+as `src/fake-canvas.ts` to fix both:
 
-::: code-group
-<<< ../recipes/fake-canvas.ts [src/fake-canvas.ts]
-:::
+<<< ../recipes/fake-canvas.ts
 
 It also works with happy-dom.
 
 ## Test the component
 
-This component shows the team of the selected service:
+This component in `src/ServiceMap.tsx` shows the team of the selected service:
 
-```tsx [src/ServiceMap.tsx]
+```tsx
 import { useState } from 'react'
 import { Graph, type RawGraph } from '@graphspotlight/react'
 
@@ -86,9 +87,9 @@ export function ServiceMap({ graph }: { graph: RawGraph<Service> }) {
 }
 ```
 
-Each node is an `option` with its label as the name:
+In `src/ServiceMap.test.tsx`, each node is an `option` with its label as the name:
 
-```tsx [src/ServiceMap.test.tsx]
+```tsx
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { expect, it } from 'vitest'
@@ -143,9 +144,9 @@ Run `npx vitest run`. All three tests should pass.
 ## Use Playwright for the drawing
 
 The same roles work in a real browser. The list is clipped to one pixel, so send
-the click event directly:
+the click event directly, for example in `e2e/service-map.spec.ts`:
 
-```ts [e2e/service-map.spec.ts]
+```ts
 import { expect, test } from '@playwright/test'
 
 test('shows the details of the selected service', async ({ page }) => {
