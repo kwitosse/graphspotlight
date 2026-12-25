@@ -32,6 +32,9 @@ blocks for all four frameworks and six more node shapes.
 `0.1.0-alpha.4` was also published on December 24, 2026. It brings a new default look
 and fixes about 80 bugs.
 
+`0.1.0-alpha.5` was published on December 25, 2026. It brings a timeline, faster large
+graphs, better layouts and six breaking changes before the beta.
+
 The public GitHub [Releases][releases] and [Tags][tags] listings were empty at
 the history audit.
 

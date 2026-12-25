@@ -18,7 +18,13 @@ export interface FolderScene {
   colors: Palette
   dimmed: boolean
   /** The labels of changed files, which need their room. */
-  names: readonly { text: string; x: number; y: number; r: number }[]
+  names: readonly {
+    path: string
+    text: string
+    x: number
+    y: number
+    r: number
+  }[]
 }
 
 /** The round areas behind the files. */
@@ -53,9 +59,11 @@ export function createFileNames(scene: FolderScene): CanvasGraphLayer {
     draw(context, { viewport, worldToScreen }) {
       context.textAlign = 'center'
       context.textBaseline = 'middle'
+      const labelled = new Set(scene.names.map(({ path }) => path))
       for (const { path, name, x, y, r, fill } of scene.files) {
         const size = r * viewport.zoom
-        if (size < 22) continue
+        // A label below the circle already says the name.
+        if (size < 22 || labelled.has(path)) continue
         const at = worldToScreen({ x, y })
         if (
           at.x + size < 0 ||
