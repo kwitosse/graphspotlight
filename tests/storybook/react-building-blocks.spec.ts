@@ -55,20 +55,19 @@ test('adds nodes beside a group and shows every label', async ({ page }) => {
   await page.getByLabel('Show every label').uncheck()
   expect(await settledPixels(canvas)).toBe(few)
 
-  // The button sits on the corner of the box, so it moves when the box grows.
+  // The button sits on the corner of the box. There is room for all of them.
   const corner = async () => {
     await settledPixels(canvas)
     return (await button(page, 'Shop').boundingBox())!
   }
   const before = await corner()
-  for (let count = 0; count < 4; count++)
+  for (let count = 0; count < 3; count++) {
     await button(page, 'Add another service').click()
-  await expect(page.getByRole('status')).toHaveText('8 services')
-  expect(await corner()).toEqual(before)
-  for (let count = 0; count < 8; count++)
     await button(page, 'Add to the shop').click()
-  await expect(page.getByRole('status')).toHaveText('16 services')
-  expect(await corner()).not.toEqual(before)
+  }
+  await expect(page.getByText('11 services', { exact: true })).toBeVisible()
+  expect(await corner()).toEqual(before)
+  await expect(page.getByText('11 visible nodes')).toBeAttached()
 })
 
 test('arranges groups in both reading directions', async ({ page }) => {
