@@ -264,6 +264,98 @@ describe('ELK layout adapter', () => {
     }
   )
 
+  it.each<ElkLayoutDirection>(['TB', 'LR'])(
+    'lets every edge reach its side of a padded card in %s',
+    async (direction) => {
+      const snapshot = pipelineGraph()
+      const base = measured(snapshot)
+      const sides = direction === 'TB' ? 'y' : 'x'
+      for (const padding of [
+        { top: 20, right: 20, bottom: 20, left: 20 },
+        { top: 2, right: 30, bottom: 24, left: 6 }
+      ]) {
+        const geometry = {
+          ...base,
+          nodes: base.nodes.map((node) => ({ ...node, padding }))
+        }
+        const result = await createElkLayout({ elk, direction }).run(snapshot, {
+          geometry,
+          output: { edgeRoutes: 'required' }
+        })
+        expect(overlaps(result, geometry)).toBe(false)
+        if (result.edgeRoutes?.mode !== 'replace') throw new Error('No routes')
+        for (const route of result.edgeRoutes.items) {
+          const edge = snapshot.edges.find(({ key }) => key === route.key)!
+          if (edge.source === edge.target) continue
+          for (const [id, points] of [
+            [edge.source, route.points],
+            [edge.target, [...route.points].reverse()]
+          ] as const) {
+            const center = at(result, id)
+            const { size } = geometry.nodes.find((node) => node.id === id)!
+            const out = points
+              .map(({ x, y }) => ({
+                x: Math.abs(x - center.x) - size.width / 2,
+                y: Math.abs(y - center.y) - size.height / 2
+              }))
+              .find(({ x, y }) => x > 1e-6 || y > 1e-6)!
+            // It leaves between the corners and not along another side.
+            expect(out[sides]).toBeGreaterThan(0)
+            expect(out[sides === 'x' ? 'y' : 'x']).toBeLessThan(-1)
+          }
+        }
+      }
+    }
+  )
+
+  it('draws its routes without an output request and without node sizes', async () => {
+    const graph = pipelineGraph()
+    const engine = createGraphEngine({
+      graph: {
+        nodes: graph.nodes.map(({ id }) => ({ id })),
+        edges: graph.edges.map(({ id, source, target }) => ({
+          id,
+          source,
+          target
+        }))
+      },
+      layout: createElkLayout({ elk })
+    })
+    try {
+      await engine.runLayout()
+      const { edgeRoutes } = engine.getLayoutArtifacts()
+      expect(edgeRoutes).toHaveLength(graph.edges.length)
+      const nodes = engine.snapshot().nodes
+      for (const { points } of edgeRoutes!)
+        for (let i = 1; i < points.length; i++) {
+          const a = points[i - 1],
+            b = points[i]
+          expect(a.x === b.x || a.y === b.y).toBe(true)
+          for (const { position } of nodes) {
+            const ends = [points[0], points.at(-1)!]
+            if (ends.some((p) => p.x === position!.x && p.y === position!.y))
+              continue
+            // No line runs behind a default circle.
+            const x = Math.max(
+              Math.min(a.x, b.x),
+              Math.min(position!.x, Math.max(a.x, b.x))
+            )
+            const y = Math.max(
+              Math.min(a.y, b.y),
+              Math.min(position!.y, Math.max(a.y, b.y))
+            )
+            expect(
+              Math.hypot(x - position!.x, y - position!.y)
+            ).toBeGreaterThan(16)
+          }
+        }
+      await engine.runLayout({ output: { edgeRoutes: 'ignore' } })
+      expect(engine.getLayoutArtifacts().edgeRoutes).toBeNull()
+    } finally {
+      engine.destroy()
+    }
+  })
+
   it('passes the model-order hint without claiming exact pins', async () => {
     const snapshot = pipelineGraph()
     const layout = createElkLayout({ elk, modelOrder: 'nodes-and-edges' })

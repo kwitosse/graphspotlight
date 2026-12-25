@@ -37,7 +37,6 @@ const layout = createElkLayout({ elk, direction: 'LR' })
 
 await engine.startLayout(layout, {
   measureNodes: { padding: 10 },
-  output: { edgeRoutes: 'required' },
   fitToView: true
 }).finished
 
@@ -53,12 +52,13 @@ worker.terminate()
 Supported:
 
 - flat directed or undirected graphs, including self-loops and parallel edges
-- measured node boxes (size plus padding) from the engine's layout geometry;
-  without geometry every node is a 1×1 point, like the built-in Dagre layout
+- measured node sizes and padding from the engine's layout geometry; without
+  geometry every node counts as a circle of the default size (32×32)
 - `direction`: `TB`, `BT`, `LR`, `RL`; `rankSpacing`, `nodeSpacing`,
   `edgeSpacing`; `center`
 - `edgeRouting`: `orthogonal` (default) or `polyline`, returned as GraphSpotlight
-  polyline routes when the run requests `edgeRoutes`
+  polyline routes. A run with `output: { edgeRoutes: 'ignore' }` draws straight
+  lines instead
 - `modelOrder: 'nodes-and-edges'`, which asks ELK to prefer snapshot order and
   reduces reordering after inserts; it is not an exact XY guarantee
 - engine abort signal: superseded runs reject with `AbortError`
@@ -73,11 +73,12 @@ Unsupported and explained by `preflightElkLayout()` before any ELK call:
 ## Coordinate mapping
 
 ELK boxes are top-left based; GraphSpotlight positions are node centers. The adapter
-sends `size + padding` as the ELK box, reads `x + padding.left + width / 2`
-back, and recenters the measured bounds on `center`. ELK edge sections start
-and end on node borders; GraphSpotlight routes start and end at node centers, so the
-adapter connects the exact centers to the padded borders with axis-aligned
-legs in orthogonal mode. The renderer clips the crossing segment to the visible
+sends the node size as the ELK box and adds the largest padding to the ELK
+spacings, so edges end at the node and not along its border. It reads
+`x + width / 2` back and recenters the measured bounds on `center`. ELK edge
+sections start and end on node borders; GraphSpotlight routes start and end at
+node centers, so the adapter connects both with axis-aligned legs in orthogonal
+mode. The renderer clips the crossing segment to the visible
 body. An explicit semantic anchor has its own renderer path and takes precedence. ELK ids are generated (`n0…`, `e0…`) from snapshot
 order, so any GraphSpotlight id round-trips unchanged.
 

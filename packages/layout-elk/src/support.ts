@@ -36,7 +36,7 @@ export const elkLayoutSupport = Object.freeze({
   algorithm: 'layered',
   supported: Object.freeze([
     'flat directed and undirected graphs, including self-loops and parallel edges',
-    'measured node boxes (size plus padding) from Graphora layout geometry',
+    'measured node sizes and padding from Graphora layout geometry',
     'directions TB, BT, LR, RL',
     'orthogonal or polyline edge routes as center-anchored Graphora polylines',
     'model-order hint (nodes-and-edges) to reduce reordering after inserts',

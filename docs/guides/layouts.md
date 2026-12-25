@@ -432,7 +432,6 @@ const layout = createElkLayout({
 })
 await engine.startLayout(layout, {
   measureNodes: { padding: 10 },
-  output: { edgeRoutes: 'required' },
   fitToView: true
 }).finished
 
@@ -440,6 +439,9 @@ await engine.startLayout(layout, {
 elk.dispose()
 worker.terminate()
 ```
+
+The edges follow the ELK routes without further options. For straight lines, run
+it with `output: { edgeRoutes: 'ignore' }`.
 
 The supported subset is deliberately small: flat graphs, measured boxes, four
 directions, orthogonal or polyline routes and an optional model-order hint.
