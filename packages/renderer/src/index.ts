@@ -341,6 +341,7 @@ export type {
   EdgeMarkerBounds,
   EdgeMarkerPrimitive
 } from './edge-decorations.js'
+export type { NodeBadge, NodeBadgePosition } from './contract.js'
 export type { EdgeMarkerShape, ResolvedEdgeMarkerStyle } from './contract.js'
 export { pickRenderLabel } from './label-picking.js'
 export type { LabelHit, LabelPickResult } from './contract.js'

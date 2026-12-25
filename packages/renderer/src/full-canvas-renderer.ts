@@ -556,6 +556,7 @@ export class CanvasGraphRenderer<
         styleSample,
         visuals,
         runtime: this.visuals,
+        images: this.decorations.images,
         layers: this.layers,
         layerIds,
         options: { ...options, scope: config.scope },

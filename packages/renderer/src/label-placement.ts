@@ -432,11 +432,15 @@ export function placeLabelsWithGeometry<NodeData, EdgeData>(
       )
         continue
       const near = obstaclesNear()
-      const avoidsPaths = !followRoute && !onPath?.has(center)
+      const inside =
+        label.ownerType === 'node' && label.style.placement === 'inside'
+      const avoidsPaths = !followRoute && !inside && !onPath?.has(center)
       const blocked =
         exhausted !== null ||
         near.some(bounds, (item) => {
           if ('box' in item) {
+            if (inside && item.box === nodeBoxes.get(label.ownerKey))
+              return false
             if (item.label === undefined) {
               // Nodes, markers and supplied obstacles block every label.
             } else if (routeEdge) {

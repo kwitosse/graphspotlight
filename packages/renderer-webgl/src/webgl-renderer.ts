@@ -3,6 +3,8 @@ import {
   fitCanvasPixelRatio,
   resolveEdgeGeometries,
   type AutomaticLabelOptions,
+  type CanvasImageCache,
+  type CanvasVisualsOptions,
   type GraphImageExport,
   type GraphImageExportOptions,
   type GraphRenderer,
@@ -12,12 +14,19 @@ import {
   type LabelPlacementReport,
   type PickResult,
   type RenderLabelLayoutOptions,
+  type RenderNode,
   type RenderSnapshot,
   type ScreenPoint,
   type ViewportSize,
   type WorldStrokeOptions
 } from '@graphspotlight/renderer'
-import { createWorldStrokeScaler } from '@graphspotlight/renderer/internal'
+import {
+  NodeDecorations,
+  createNodeImageCache,
+  createWorldStrokeScaler,
+  hasNodeDecorations,
+  warnOnce
+} from '@graphspotlight/renderer/internal'
 
 import { createColorResolver, type ColorResolver } from './color.js'
 import { WebGLSceneProgram } from './gl.js'
@@ -66,6 +75,8 @@ export interface WebGLGraphRendererOptions {
   readonly labels?: AutomaticLabelOptions
   /** Interpret native edge stroke widths as world units on both backends. */
   readonly worldEdgeStroke?: WorldStrokeOptions
+  /** Loads the images of node styles, as in CanvasGraphRenderer. */
+  readonly images?: CanvasImageCache
   /** Called when the painting backend changes (for example after context loss). */
   readonly onBackendChange?: (report: WebGLFrameReport) => void
   /** Test and diagnostics hook: treat WebGL as unavailable. */
@@ -132,6 +143,13 @@ export class WebGLGraphRenderer<
   private lastView: string | null = null
   private restTimer: ReturnType<typeof setTimeout> | undefined
   private report: WebGLFrameReport | null = null
+  /** Images, icons and badges, painted under the labels. */
+  private readonly decorations: NodeDecorations
+  private readonly ownImages: CanvasImageCache | null
+  private decorated: {
+    readonly source: readonly RenderNode[]
+    readonly nodes: readonly RenderNode[]
+  } | null = null
   private invalidationHandler: (() => void) | null = null
   private destroyed = false
   private readonly onContextLost = (event: Event) => {
@@ -157,8 +175,18 @@ export class WebGLGraphRenderer<
       'worldEdgeStroke'
     )
     this.colors = createColorResolver()
+    if ((options as { visuals?: unknown }).visuals)
+      warnOnce(
+        'does not draw custom `visuals` with WebGL. Use CanvasGraphRenderer ' +
+          'for them, or the icon, image and badges of the node style.'
+      )
+    // Shared with the Canvas renderer, so that an export has the same images.
+    this.ownImages = options.images ? null : createNodeImageCache()
+    const images = options.images ?? this.ownImages!
+    this.decorations = new NodeDecorations(() => this.invalidate(), images)
     this.canvasRenderer = new CanvasGraphRenderer<NodeData, EdgeData>({
       pixelRatio: () => this.ratio(),
+      images,
       worldEdgeStroke: options.worldEdgeStroke,
       ...(options.labels ? { labels: options.labels } : {})
     })
@@ -289,6 +317,8 @@ export class WebGLGraphRenderer<
       this.gl = null
       this.scene = null
       this.contextLost = false
+      this.decorations.images.release()
+      this.decorated = null
       this.canvasRenderer.unmount()
       this.labelPainter?.clear()
       this.labelPainter = null
@@ -313,6 +343,7 @@ export class WebGLGraphRenderer<
     } finally {
       this.destroyed = true
       this.canvasRenderer.destroy()
+      this.ownImages?.dispose()
     }
   }
 
@@ -542,8 +573,10 @@ export class WebGLGraphRenderer<
     const canvas = this.labelCanvas!,
       painter = this.labelPainter!
     const context = canvas.getContext('2d')!
-    const empty =
+    const decorated = this.decoratedNodes(snapshot.nodes as RenderNode[])
+    const noLabels =
       snapshot.labels.length === 0 && this.labelOptions.mode !== 'placement'
+    const empty = noLabels && decorated.length === 0
     if (!empty || !this.labelsCleared) {
       context.setTransform(1, 0, 0, 1, 0, 0)
       context.clearRect(0, 0, canvas.width, canvas.height)
@@ -551,6 +584,9 @@ export class WebGLGraphRenderer<
     this.labelsCleared = empty
     if (empty) return 0
     context.setTransform(ratio, 0, 0, ratio, 0, 0)
+    if (decorated.length > 0)
+      this.decorations.paintAll(context, snapshot as RenderSnapshot, decorated)
+    if (noLabels) return 0
     const { viewport } = snapshot
     const usesEdges = painter.usesEdges(snapshot.labels, this.labelOptions)
     const edges = usesEdges
@@ -571,6 +607,14 @@ export class WebGLGraphRenderer<
       viewport.width,
       viewport.height
     )
+  }
+
+  private decoratedNodes(source: readonly RenderNode[]): readonly RenderNode[] {
+    if (this.decorated?.source === source) return this.decorated.nodes
+    const nodes = source.filter((node) => hasNodeDecorations(node.style))
+    // An array that can still change has to be searched again.
+    this.decorated = Object.isFrozen(source) ? { source, nodes } : null
+    return nodes
   }
 
   private paintCanvas(
@@ -702,9 +746,14 @@ export function isWebGL2Available(
 export type GraphRendererPreference = 'canvas' | 'webgl' | 'auto'
 
 /** @experimental */
-export interface CreateGraphRendererOptions extends WebGLGraphRendererOptions {
+export interface CreateGraphRendererOptions<
+  NodeData = unknown,
+  EdgeData = unknown
+> extends WebGLGraphRendererOptions {
   /** `canvas` (default) keeps CanvasGraphRenderer; `webgl` opts in; `auto` uses WebGL2 when available. */
   readonly renderer?: GraphRendererPreference
+  /** Your own node and edge drawings. Only the Canvas renderer draws them. */
+  readonly visuals?: CanvasVisualsOptions<NodeData, EdgeData>
 }
 
 /**
@@ -714,7 +763,7 @@ export interface CreateGraphRendererOptions extends WebGLGraphRendererOptions {
  * @experimental
  */
 export function createGraphRenderer<NodeData = unknown, EdgeData = unknown>(
-  options: CreateGraphRendererOptions = {}
+  options: CreateGraphRendererOptions<NodeData, EdgeData> = {}
 ): GraphRenderer<NodeData, EdgeData> {
   const preference = options.renderer ?? 'canvas'
   const useWebGL =
@@ -722,6 +771,8 @@ export function createGraphRenderer<NodeData = unknown, EdgeData = unknown>(
   if (!useWebGL)
     return new CanvasGraphRenderer<NodeData, EdgeData>({
       worldEdgeStroke: options.worldEdgeStroke,
+      ...(options.visuals ? { visuals: options.visuals } : {}),
+      ...(options.images ? { images: options.images } : {}),
       ...(options.pixelRatio ? { pixelRatio: options.pixelRatio } : {}),
       ...(options.labels ? { labels: options.labels } : {})
     })

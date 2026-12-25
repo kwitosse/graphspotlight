@@ -4,6 +4,7 @@ import {
   edgePathBounds,
   type EdgePathGeometry
 } from './edge-geometry.js'
+import { badgeBounds } from './node-decorations.js'
 import { nodeExtent, nodeStrokeReach } from './node-shapes.js'
 import { createScreenProjector, type ScreenPoint } from './viewport.js'
 import {
@@ -250,12 +251,33 @@ export function nodeScreenBounds(
       Math.max(0, node.style.strokeWidth / 2) * nodeStrokeReach(node),
       Math.max(0, node.style.strokeWidth / 2) + (node.style.haloWidth ?? 0)
     ) + 1
-  return {
+  const bounds = {
     minX: center.x - extent.x * zoom - padding,
     maxX: center.x + extent.x * zoom + padding,
     minY: center.y - extent.y * zoom - padding,
     maxY: center.y + extent.y * zoom + padding
   }
+  return node.style.badges === undefined
+    ? bounds
+    : withBadgeBounds(node, center, zoom, bounds)
+}
+
+/** Widen the screen bounds of a node so that its badges fit. */
+export function withBadgeBounds(
+  node: RenderNode,
+  center: ScreenPoint,
+  zoom: number,
+  bounds: ScreenBounds
+): ScreenBounds {
+  const badges = badgeBounds(node)
+  return badges
+    ? unionBounds(bounds, {
+        minX: center.x + badges.minX * zoom,
+        maxX: center.x + badges.maxX * zoom,
+        minY: center.y + badges.minY * zoom,
+        maxY: center.y + badges.maxY * zoom
+      })
+    : bounds
 }
 
 export function unionBounds(a: ScreenBounds, b: ScreenBounds): ScreenBounds {

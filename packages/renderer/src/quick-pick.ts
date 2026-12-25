@@ -1,6 +1,7 @@
 import type { RenderEdge, RenderNode, RenderSnapshot } from './contract.js'
 import { createEdgeShaper } from './edge-geometry.js'
 import { arePreparedRecords } from './immutable-snapshot.js'
+import { badgeBounds } from './node-decorations.js'
 import { nodeExtent, sameNodeBody } from './node-shapes.js'
 import {
   addIncidentEdges,
@@ -163,7 +164,13 @@ function createNodeRows(count: number): NodeRows {
 
 function writeNodeRow(rows: NodeRows, at: number, node: RenderNode): void {
   const { x, y } = node.position
-  const extent = nodeExtent(node)
+  let extent = nodeExtent(node)
+  const badges = node.style.badges === undefined ? null : badgeBounds(node)
+  if (badges)
+    extent = {
+      x: Math.max(extent.x, -badges.minX, badges.maxX),
+      y: Math.max(extent.y, -badges.minY, badges.maxY)
+    }
   rows.boxes[at * 4] = x
   rows.boxes[at * 4 + 1] = y
   rows.boxes[at * 4 + 2] = extent.x

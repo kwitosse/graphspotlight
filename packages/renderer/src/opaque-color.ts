@@ -72,3 +72,33 @@ export function interpolateOpaqueColor(
 export function rgbPaint(color: OpaqueRgb): string {
   return `rgb(${color.map((value) => Math.round(value)).join(' ')})`
 }
+
+function luminance(color: OpaqueRgb): number {
+  const [r, g, b] = color.map((value) => {
+    const channel = value / 255
+    return channel <= 0.04045
+      ? channel / 12.92
+      : ((channel + 0.055) / 1.055) ** 2.4
+  })
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b
+}
+
+/** WCAG contrast ratio, from 1 to 21. */
+export function contrastRatio(a: OpaqueRgb, b: OpaqueRgb): number {
+  const first = luminance(a),
+    second = luminance(b)
+  return (Math.max(first, second) + 0.05) / (Math.min(first, second) + 0.05)
+}
+
+const DARK_INK = '#0f172a'
+const LIGHT_INK = '#ffffff'
+const DARK_RGB: OpaqueRgb = [15, 23, 42]
+
+/** Dark or light text for a background. White wins while it reads well. */
+export function readableInk(background: OpaqueRgb | null): string {
+  if (!background) return LIGHT_INK
+  const light = contrastRatio(background, [255, 255, 255])
+  return light >= 3 || light >= contrastRatio(background, DARK_RGB)
+    ? LIGHT_INK
+    : DARK_INK
+}

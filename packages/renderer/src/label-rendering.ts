@@ -35,7 +35,19 @@ import {
   type LabelTextLayout,
   type LabelTextMetrics
 } from './label-layout.js'
-import { nodeExtent, nodeStrokeReach } from './node-shapes.js'
+import {
+  nodeContains,
+  nodeExtent,
+  nodeStrokeReach,
+  paintedNodeShape
+} from './node-shapes.js'
+import { reachBelow } from './node-decorations.js'
+import {
+  contrastRatio,
+  interpolateOpaqueColor,
+  parseOpaqueColor,
+  readableInk
+} from './opaque-color.js'
 import { parallelLabelPoint } from './parallel-labels.js'
 import {
   createScreenProjector,
@@ -384,6 +396,115 @@ function worldLabelSizer(
     } as WorldSizedRenderLabel
   }
 }
+/** Whether the label goes into its node, unless it has its own place. */
+function isInsideNode(label: RenderLabel): boolean {
+  return (
+    label.style.placement === 'inside' &&
+    label.ownerType === 'node' &&
+    label.screenOffset === undefined
+  )
+}
+
+const insideLabels = new WeakMap<
+  RenderLabel,
+  { readonly key: string; readonly label: RenderLabel }
+>()
+
+/** CSS pixels between the text and the outline of its node. */
+const INSIDE_PADDING = 4
+
+/**
+ * Limits a label to the body of its node at this zoom. The result is invisible
+ * if not even a few letters fit.
+ */
+function fitInsideNode(
+  label: RenderLabel,
+  node: RenderNode,
+  zoom: number,
+  backgroundColor: string
+): RenderLabel {
+  const { style } = label
+  const extent = nodeExtent(node)
+  const key = [
+    zoom,
+    extent.x,
+    extent.y,
+    paintedNodeShape(node),
+    node.position.x,
+    node.position.y,
+    node.style.fill,
+    node.style.opacity,
+    backgroundColor
+  ].join()
+  const cached = insideLabels.get(label)
+  if (cached?.key === key) return cached.label
+  const lineHeight = style.lineHeight ?? style.fontSize * 1.2
+  const lines = Math.min(
+    style.maxLines ?? 1,
+    Math.floor((2 * extent.y * zoom - 2) / lineHeight)
+  )
+  const width =
+    lines < 1
+      ? 0
+      : 2 * bodyHalfWidth(node, (lines * lineHeight) / 2 / zoom) * zoom -
+        2 * INSIDE_PADDING
+  const fits = width >= style.fontSize * 2
+  const result: RenderLabel = Object.freeze({
+    ...label,
+    layoutCenter: label.layoutCenter ?? node.position,
+    style: Object.freeze({
+      ...style,
+      ...(fits
+        ? {
+            maxLines: lines,
+            maxWidth: Math.min(width, style.maxWidth ?? Infinity),
+            ...(style.backgroundFill === undefined
+              ? { fill: insideTextColor(style.fill, node, backgroundColor) }
+              : {})
+          }
+        : { visible: false })
+    })
+  })
+  insideLabels.set(label, { key, label: result })
+  return result
+}
+
+/** Half the width of a body over a band of this half height at its center. */
+function bodyHalfWidth(node: RenderNode, halfHeight: number): number {
+  const contains = (x: number) =>
+    nodeContains(node, { x, y: halfHeight }) &&
+    nodeContains(node, { x, y: -halfHeight })
+  let low = 0,
+    high = nodeExtent(node).x
+  if (!contains(0)) return 0
+  if (contains(high)) return high
+  for (let step = 0; step < 12; step++) {
+    const middle = (low + high) / 2
+    if (contains(middle)) low = middle
+    else high = middle
+  }
+  return low
+}
+
+/** Keeps a color that reads well on the node, or else takes black or white. */
+function insideTextColor(
+  color: string,
+  node: RenderNode,
+  backgroundColor: string
+): string {
+  const fill = parseOpaqueColor(node.style.fill)
+  const text = parseOpaqueColor(color)
+  if (!fill || !text) return color
+  const opacity = Math.min(1, node.style.opacity)
+  const behind = parseOpaqueColor(backgroundColor)
+  const seen =
+    opacity < 1 && behind ? interpolateOpaqueColor(behind, fill, opacity) : fill
+  // Text of a dimmed node is meant to be faint.
+  return contrastRatio(text, seen) >= (opacity < 1 ? 3 : 4.5)
+    ? color
+    : readableInk(seen)
+}
+
 export interface RenderLabelLayouts {
   readonly labels: readonly PositionedRenderLabel[]
   readonly placementReport: LabelPlacementReport | null
@@ -481,7 +602,9 @@ export function resolveRenderLabelLayouts<NodeData, EdgeData>(
     }
   }
   const haloWidth = (label: RenderLabel) =>
-    resolveLabelHaloWidth(label, options.haloWidth)
+    isInsideNode(label) && options.haloWidth === undefined
+      ? 0
+      : resolveLabelHaloWidth(label, options.haloWidth)
   if (
     options.nodeGap !== undefined &&
     (!Number.isFinite(options.nodeGap) || options.nodeGap < 0)
@@ -496,12 +619,19 @@ export function resolveRenderLabelLayouts<NodeData, EdgeData>(
   const sizer = worldSize
     ? worldLabelSizer(worldSize, zoom)
     : nodeSize && nodeLabelSizer(nodeSize, zoom, nodeOwner)
-  const sized = (label: RenderLabel) => (sizer ? sizer(label) : label)
+  const sized = (label: RenderLabel): RenderLabel => {
+    const result = sizer ? sizer(label) : label
+    const node = isInsideNode(label) ? nodeOwner(label.ownerKey) : undefined
+    return node
+      ? fitInsideNode(result, node, zoom, snapshot.theme.backgroundColor)
+      : result
+  }
   const priorityOf = createLabelPriority(snapshot.interaction)
   // Keep authored detail labels in the default mode. Explicitly choosing the
   // automatic policy still applies the host's configured zoom and collision rules.
   const isAuthored = (label: RenderLabel) =>
     options.mode === undefined &&
+    !isInsideNode(label) &&
     (label.screenOffset !== undefined ||
       label.pathAnchor !== undefined ||
       label.layoutCenter !== undefined)
@@ -528,7 +658,8 @@ export function resolveRenderLabelLayouts<NodeData, EdgeData>(
   const nodeMinZoom = options.minZoom ?? defaultNodeLabelMinZoom(options.mode)
   const edgeMinZoom = options.edgeMinZoom ?? 1
   if (mode === 'placement') {
-    if (sizer) snapshot = { ...snapshot, labels: snapshot.labels.map(sizer) }
+    if (sizer || snapshot.labels.some(isInsideNode))
+      snapshot = { ...snapshot, labels: snapshot.labels.map(sized) }
     const byId = new Map(snapshot.labels.map((label) => [label.id, label]))
     const fixedOffset = (label: RenderLabel) =>
       label.screenOffset !== undefined &&
@@ -674,7 +805,7 @@ export function resolveRenderLabelLayouts<NodeData, EdgeData>(
         y:
           point.y +
           (node
-            ? nodeExtent(node).y * snapshot.viewport.zoom +
+            ? reachBelow(node) * snapshot.viewport.zoom +
               Math.max(0, node.style.strokeWidth) / 2
             : 0) +
           nodeLabelGap(label.style.fontSize) +
@@ -798,7 +929,9 @@ export function resolveRenderLabelLayouts<NodeData, EdgeData>(
     const labels: PositionedRenderLabel[] = []
     const add = (label: RenderLabel) => {
       if (!eligible(label, false)) return
-      const entry = position(sized(label))
+      const resolved = sized(label)
+      if (!resolved.style.visible) return
+      const entry = position(resolved)
       if (!visibleOnly || onScreen(entry)) labels.push(positioned(entry))
     }
     if (index)
@@ -829,7 +962,9 @@ export function resolveRenderLabelLayouts<NodeData, EdgeData>(
       plain.push(at)
       return
     }
-    const candidate = position(sized(label))
+    const resolved = sized(label)
+    if (!resolved.style.visible) return
+    const candidate = position(resolved)
     // An active label below the viewport can still move above its node.
     if (onScreen(candidate, clear && label.ownerType === 'node'))
       candidates.push({ ...candidate, priority, at })
@@ -913,7 +1048,9 @@ export function resolveRenderLabelLayouts<NodeData, EdgeData>(
           bounds.bottom > height)) ||
       (!allowLegacyOverlap &&
         collisions.hits(bounds, allowPathOverlap ? pathBoxes : undefined))
-    if (!isAuthored(label) && (clear || priority === 0) && taken()) {
+    // The body that `clear` keeps free is the place of an inside label.
+    const own = clear === true && isInsideNode(label)
+    if (!own && !isAuthored(label) && (clear || priority === 0) && taken()) {
       // Try the opposite side of the same active node before suppressing it.
       if (
         !clear ||
@@ -982,7 +1119,9 @@ export function resolveRenderLabelLayouts<NodeData, EdgeData>(
     )
   for (let i = next(0); i < queue.length; i = next(i + 1)) {
     const at = queue[i]
-    const entry = position(sized(source[at]), index?.owners[at])
+    const resolved = sized(source[at])
+    if (!resolved.style.visible) continue
+    const entry = position(resolved, index?.owners[at])
     if (sizes) {
       const extent = entry.screenExtent ?? entry.block
       sizes[at * 3] = extent.width

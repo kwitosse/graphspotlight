@@ -21,6 +21,7 @@ import {
 } from '@graphspotlight/renderer'
 import {
   normalizeEdgeMarker,
+  normalizeNodeBadges,
   normalizeStrokeDash,
   rememberLabelTokens
 } from '@graphspotlight/renderer/internal'
@@ -112,7 +113,12 @@ const fields = {
     'haloWidth',
     'radius',
     'opacity',
-    'visible'
+    'visible',
+    'icon',
+    'iconColor',
+    'image',
+    'imageFit',
+    'badges'
   ],
   edge: [
     'shape',
@@ -140,6 +146,7 @@ const fields = {
     'ellipsis',
     'direction',
     'rotation',
+    'placement',
     'pathLabelOverlap',
     'backgroundStroke',
     'backgroundStrokeWidth',
@@ -151,6 +158,12 @@ const fields = {
   arrow: ['end', 'size'],
   marker: ['shape', 'size']
 } as const
+const CHOICES: Readonly<Record<string, readonly string[] | undefined>> = {
+  rotation: ['none', 'along-edge'],
+  pathLabelOverlap: ['avoid', 'allow'],
+  placement: ['below', 'inside'],
+  imageFit: ['cover', 'contain']
+}
 function tokens(
   input: unknown,
   kind: keyof typeof fields
@@ -178,6 +191,10 @@ function tokens(
       result[key] = tokens(value, 'marker')
       continue
     }
+    if (key === 'badges') {
+      result[key] = normalizeNodeBadges(value, true)
+      continue
+    }
     if (key === 'strokeDash') {
       result[key] = normalizeStrokeDash(value as readonly number[])
       continue
@@ -196,12 +213,10 @@ function tokens(
       result.arrow = tokens(value, 'arrow')
       continue
     }
-    if (key === 'rotation' || key === 'pathLabelOverlap') {
-      const valid =
-        key === 'rotation'
-          ? value === 'none' || value === 'along-edge'
-          : value === 'avoid' || value === 'allow'
-      if (!valid) throw new TypeError(`Invalid label token: ${key}.`)
+    const choices = CHOICES[key]
+    if (choices) {
+      if (!choices.includes(value as string))
+        throw new TypeError(`Invalid ${kind} token: ${key}.`)
       result[key] = value
       continue
     }
@@ -538,6 +553,7 @@ function equalLabelGeometry(
       'lineHeight',
       'ellipsis',
       'direction',
+      'placement',
       'backgroundPadding'
     ]) &&
     equalFields(

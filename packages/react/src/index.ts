@@ -89,6 +89,7 @@ import {
   updateGraphPresentation,
   type GraphPresentation
 } from '@graphspotlight/engine/internal'
+import { warnOnce } from '@graphspotlight/renderer/internal'
 import type { MinimapLayerRegistrar } from '@graphspotlight/layer-minimap'
 import {
   attachGraphItemList,
@@ -688,6 +689,11 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
       renderer =
         props.rendererFactory?.() ??
         new DefaultRenderer({ visuals: props.visuals })
+      if (props.rendererFactory && props.visuals)
+        warnOnce(
+          'ignores the `visuals` prop next to `rendererFactory`. Pass the ' +
+            'visuals to the Canvas renderer that the factory creates.'
+        )
       firstLayout = awaitsFirstLayout(positionMemory, props.graph, props.layout)
       initialGraph =
         preserveUpdates && !firstLayout

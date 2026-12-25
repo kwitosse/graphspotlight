@@ -9,6 +9,13 @@
 
 export { normalizeDisplayDetailOptions } from './display-detail.js'
 export { createEdgeAutoPan } from './edge-auto-pan.js'
+export { warnOnce } from './color-warning.js'
+export {
+  NodeDecorations,
+  hasNodeDecorations,
+  normalizeNodeBadges
+} from './node-decorations.js'
+export { createNodeImageCache } from './node-images.js'
 export { normalizeEdgeMarker, normalizeStrokeDash } from './edge-decorations.js'
 export {
   createEdgeShaper,

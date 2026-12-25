@@ -324,6 +324,45 @@ export interface ResolvedNodeStyle {
    * hover, focus, selection and drag styles use it. Omitted: no glow.
    */
   readonly haloWidth?: number
+  /**
+   * Icon on the body: `server`, `document`, `image`, or SVG path data on a
+   * 24 x 24 grid, such as an icon of `@mdi/js`. `none` removes an icon that a
+   * theme or rule sets.
+   */
+  readonly icon?: string
+  /** Color of the icon. Omitted: black or white, whichever reads better. */
+  readonly iconColor?: string
+  /**
+   * URL of an image on the body. The server has to allow cross-origin use.
+   * If the image cannot load, the icon shows. `none` removes the image.
+   */
+  readonly image?: string
+  /**
+   * `cover` fills the whole shape, for photos. `contain` shows the complete
+   * image with the fill color around it, for logos. Omitted: `cover`.
+   */
+  readonly imageFit?: 'cover' | 'contain'
+  /** Small marks on the corners of the body. An empty list removes them. */
+  readonly badges?: readonly NodeBadge[]
+}
+
+export type NodeBadgePosition =
+  'top-right' | 'top-left' | 'bottom-right' | 'bottom-left'
+
+/** A mark on the corner of a node, with a short text or an icon or neither. */
+export interface NodeBadge {
+  /** Omitted: `top-right`. Badges on one corner sit next to each other. */
+  readonly position?: NodeBadgePosition
+  /** Text of up to eight characters. */
+  readonly text?: string | number
+  /** Icon as in the node style. Shows when there is no text. */
+  readonly icon?: string
+  /** Background color. Omitted: red. */
+  readonly color?: string
+  /** Color of the text or icon. Omitted: black or white. */
+  readonly textColor?: string
+  /** Height in graph units. Omitted: in proportion to the node, at most 24. */
+  readonly size?: number
 }
 
 export interface ResolvedEdgeStyle {
@@ -359,6 +398,12 @@ export interface ResolvedEdgeMarkerStyle {
 }
 
 export interface ResolvedLabelStyle {
+  /**
+   * Node labels only. `inside` centers the text in the body, cuts what does
+   * not fit with an ellipsis and hides the text while the body is too small.
+   * Omitted: `below`.
+   */
+  readonly placement?: 'below' | 'inside'
   /** Text advance width in CSS pixels; glyph overhang can extend beyond it. */
   readonly maxWidth?: number
   readonly maxLines?: number

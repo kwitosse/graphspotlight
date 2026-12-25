@@ -22,6 +22,7 @@ import {
   inViewport,
   nodeScreenBounds,
   unionBounds,
+  withBadgeBounds,
   type ScreenBounds
 } from './spatial-scene.js'
 
@@ -430,19 +431,20 @@ export class CanvasVisualRuntime<N, E> {
     const result = new Map<string, ScreenBounds>()
     for (const [key, entry] of visuals.nodes) {
       const { node, snapshot } = entry.context
-      if (entry.replacesBody) result.set(key, entry.screenBounds)
-      else if (entry.exceedsBody)
-        result.set(
-          key,
-          unionBounds(
-            entry.screenBounds,
-            nodeScreenBounds(
-              node,
-              worldToScreen(snapshot.viewport, node.position),
-              snapshot.viewport.zoom
+      if (!entry.replacesBody && !entry.exceedsBody) continue
+      const center = worldToScreen(snapshot.viewport, node.position)
+      const { zoom } = snapshot.viewport
+      result.set(
+        key,
+        entry.replacesBody
+          ? node.style.badges === undefined
+            ? entry.screenBounds
+            : withBadgeBounds(node, center, zoom, entry.screenBounds)
+          : unionBounds(
+              entry.screenBounds,
+              nodeScreenBounds(node, center, zoom)
             )
-          )
-        )
+      )
     }
     return result
   }

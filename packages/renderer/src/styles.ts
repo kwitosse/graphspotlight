@@ -20,6 +20,7 @@ import { isBuiltInNodeShape, isBuiltInEdgeShape } from './node-shapes.js'
 import { normalizeLabelInsets } from './label-layout.js'
 
 import { parseOpaqueColor } from './opaque-color.js'
+import { normalizeNodeBadges } from './node-decorations.js'
 import { normalizeStrokeDash, normalizeEdgeMarker } from './edge-decorations.js'
 
 /**
@@ -653,6 +654,14 @@ function mergeNodeStyle<TBase extends NodeStyleInput>(
     assignNumber(result, input, 'haloWidth')
     assignNumber(result, input, 'opacity')
     assignBoolean(result, input, 'visible')
+    assignString(result, input, 'icon')
+    assignString(result, input, 'iconColor')
+    assignString(result, input, 'image')
+    if (input.imageFit === 'cover' || input.imageFit === 'contain')
+      result.imageFit = input.imageFit
+    const badges =
+      input.badges === undefined ? undefined : normalizeNodeBadges(input.badges)
+    if (badges) result.badges = badges
   }
   return result as TBase & NodeStyleInput
 }
@@ -723,6 +732,9 @@ function mergeLabelStyle<TBase extends LabelStyleInput>(
     ...stringProp(input, 'backgroundFill'),
     ...(input?.rotation === 'along-edge' || input?.rotation === 'none'
       ? { rotation: input.rotation }
+      : {}),
+    ...(input?.placement === 'inside' || input?.placement === 'below'
+      ? { placement: input.placement }
       : {}),
     ...(input?.pathLabelOverlap === 'allow' ||
     input?.pathLabelOverlap === 'avoid'

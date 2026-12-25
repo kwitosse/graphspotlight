@@ -4,7 +4,7 @@ import { renderNodesByKey } from './edge-geometry.js'
 import { arePreparedRecords } from './immutable-snapshot.js'
 import { labelStyleBox } from './label-layout.js'
 import { LABEL_FIELDS, type LabelView } from './label-scan.js'
-import { nodeExtent } from './node-shapes.js'
+import { reachBelow } from './node-decorations.js'
 import { recordChanges, type RecordChanges } from './record-changes.js'
 
 // Letters are at most about 1.5 em wide even in wide fonts. Some signs outside
@@ -56,7 +56,7 @@ export function readLabelFields(
   values[at + 2] = fontSize
   values[at + 3] = width
   values[at + 4] = height
-  values[at + 5] = nodeExtent(owner).y
+  values[at + 5] = reachBelow(owner)
   values[at + 6] = Math.max(0, owner.style.strokeWidth)
   return true
 }
@@ -65,6 +65,7 @@ export function readLabelFields(
 export function isPlainNodeLabel(label: RenderLabel): boolean {
   return (
     label.ownerType === 'node' &&
+    label.style.placement !== 'inside' &&
     label.layoutCenter === undefined &&
     label.screenOffset === undefined &&
     label.pathAnchor === undefined
