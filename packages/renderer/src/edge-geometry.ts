@@ -84,6 +84,26 @@ export function edgeLane(geometry: EdgePathGeometry): EdgeLane | undefined {
   return (geometry as { readonly [LANE]?: EdgeLane })[LANE]
 }
 
+const LOOP_SIDE = Symbol('loop side')
+
+function withLoopSide(
+  geometry: EdgePathGeometry,
+  center: ScreenPoint
+): EdgePathGeometry {
+  const x = geometry.label.x - center.x,
+    y = geometry.label.y - center.y
+  const side: ScreenPoint =
+    Math.abs(x) > Math.abs(y)
+      ? { x: Math.sign(x), y: 0 }
+      : { x: 0, y: Math.sign(y) }
+  return Object.assign(geometry, { [LOOP_SIDE]: side })
+}
+
+/** The side of the node, as a unit vector, on which a routed loop turns. */
+export function loopSide(geometry: EdgePathGeometry): ScreenPoint | undefined {
+  return (geometry as { readonly [LOOP_SIDE]?: ScreenPoint })[LOOP_SIDE]
+}
+
 /**
  * The place of each edge among all edges between the same two nodes. Null when
  * no two edges share their nodes.
@@ -356,7 +376,10 @@ function edgePath<NodeData, EdgeData>(
       zoom,
       edge.style.cornerRadius
     )
-    if (routed !== null) return routed
+    if (routed !== null)
+      return edge.sourceKey === edge.targetKey
+        ? withLoopSide(routed, source)
+        : routed
   }
 
   if (edge.sourceKey === edge.targetKey) {

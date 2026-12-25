@@ -19,7 +19,11 @@ import {
   type LayoutGeometrySnapshot,
   type LayoutResult
 } from '@graphspotlight/layouts'
-import type { RenderSnapshot } from '@graphspotlight/renderer'
+import {
+  resolveEdgeGeometries,
+  resolveRenderLabelLayouts,
+  type RenderSnapshot
+} from '@graphspotlight/renderer'
 import { freezeWorkerLayoutResult } from '../packages/layouts/src/browser-worker.js'
 
 const CARD = { width: 160, height: 40 }
@@ -258,7 +262,41 @@ describe('hierarchical layout edge routes', () => {
     }
   )
 
-  it('leaves simple graphs, short parallel edges and self-loops alone', () => {
+  it.each(DIRECTIONS)(
+    'draws self-loops where no edge arrives in %s',
+    (direction) => {
+      const { routes, snapshot, result } = run(
+        graphOf([
+          ['a', 'b'],
+          ['b', 'c'],
+          ['b', 'b'],
+          ['b', 'b'],
+          ['b', 'b']
+        ]),
+        { direction }
+      )
+      // A renderer draws loops on top, which is free from left to right.
+      if (direction === 'LR' || direction === 'RL')
+        return expect(routes).toEqual([])
+      const loops = snapshot.edges.filter((edge) => edge.source === edge.target)
+      expect(routes.map(({ key }) => key)).toEqual(loops.map(({ key }) => key))
+      const { x, y } = result.positions.find(({ id }) => id === 'b')!.position
+      const reach = routes.map(({ points }) => {
+        expect(points[0]).toEqual({ x, y })
+        expect(points.at(-1)).toEqual({ x, y })
+        for (const point of points)
+          expect(Math.abs(point.y - y)).toBeLessThan(20)
+        return points[2].x - x
+      })
+      // Right, left, and around the first one.
+      expect(reach[0]).toBeGreaterThan(CARD.width / 2 + 10)
+      expect(reach[1]).toBeLessThan(-CARD.width / 2 - 10)
+      expect(reach[2]).toBeGreaterThan(reach[0])
+      expect(reach[2]).toBeLessThan(CARD.width / 2 + 50)
+    }
+  )
+
+  it('leaves simple graphs and short parallel edges alone', () => {
     const { routes } = run(
       graphOf([
         ['a', 'b'],
@@ -266,8 +304,7 @@ describe('hierarchical layout edge routes', () => {
         ['b', 'd'],
         ['c', 'd'],
         ['a', 'b'],
-        ['b', 'a'],
-        ['d', 'd']
+        ['b', 'a']
       ])
     )
     expect(routes).toEqual([])
@@ -454,6 +491,45 @@ describe('hierarchical routes in the engine', () => {
       engine.destroy()
     }
   )
+
+  it('moves a self-loop with its node and keeps its label beside it', async () => {
+    const engine = make()
+    engine.store.addEdge({
+      id: 'loop',
+      source: 'n1',
+      target: 'n1',
+      label: 'heartbeat every 30 s'
+    })
+    await engine.runLayout({ measureNodes: { padding: 12 } })
+    const loop = () =>
+      engine
+        .getLayoutArtifacts()
+        .edgeRoutes!.find((route) => route.id === 'loop')!.points
+    const { x, y } = engine.store.getNode('n1')!.position!
+    const before = loop()
+    engine.store.updateNodePosition('n1', { x: x + 0.1, y: 700 })
+    expect(loop()[0]).toEqual({ x: x + 0.1, y: 700 })
+    expect(loop().at(-1)).toEqual({ x: x + 0.1, y: 700 })
+    expect(loop()[2].x).toBeCloseTo(before[2].x + 0.1)
+    expect(loop()[2].y).toBeCloseTo(before[2].y + 700 - y)
+
+    engine.render()
+    const snapshot = painted.get(engine)!
+    const label = resolveRenderLabelLayouts(
+      { ...snapshot, viewport: { ...snapshot.viewport, zoom: 1 } },
+      ({ length }) => ({ width: length * 6 }),
+      { mode: 'all' }
+    ).labels.find((item) => item.ownerId === 'loop')!
+    const geometry = resolveEdgeGeometries({
+      ...snapshot,
+      viewport: { ...snapshot.viewport, zoom: 1 }
+    }).get(label.ownerKey)!
+    if (geometry.kind !== 'polyline') throw new Error('Expected a route')
+    expect(label.screenPoint.x - label.textLayout.width / 2).toBeGreaterThan(
+      Math.max(...geometry.points.map((point) => point.x))
+    )
+    engine.destroy()
+  })
 
   it('keeps routes through live data, added nodes and hidden nodes', async () => {
     const engine = make()

@@ -208,8 +208,9 @@ When the engine runs the hierarchical layout, an edge that would pass behind
 another node gets bend points and goes through the gaps between the nodes. It
 takes a short way with few bends, stays beside other edges and does not add
 crossings for a shorter way.
-Edges with a clear straight line stay straight, and self-loops do not change.
-Bent edges are drawn with straight segments, also when the edge style asks for a
+Edges with a clear straight line stay straight. With `TB` and `BT`,
+self-loops go beside their node, because edges arrive at the top.
+Bent edges are drawn with straight segments and rounded bends, also when the edge style asks for a
 curve.
 
 Measure cards and other large nodes with `measureNodes`, so that the layout
