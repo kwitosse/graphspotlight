@@ -1126,12 +1126,7 @@ export function resolveRenderLabelLayouts<NodeData, EdgeData>(
     // The body that `clear` keeps free is the place of an inside label.
     const own = clear === true && isInsideNode(label)
     // Neighbors of an active item come in crowds, so they need free space, too.
-    if (
-      !own &&
-      !isAuthored(label) &&
-      (clear || priority <= 1) &&
-      taken()
-    ) {
+    if (!own && !isAuthored(label) && (clear || priority <= 1) && taken()) {
       // Try the opposite side of the same active node before suppressing it.
       if (
         !clear ||
