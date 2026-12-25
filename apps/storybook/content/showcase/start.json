@@ -1,5 +1,13 @@
 [
   {
+    "id": "graph-builder--build-your-look",
+    "file": "GraphBuilder",
+    "task": "visuals",
+    "title": "Build your own look",
+    "description": "Combine a layout, colors, node style and line style, then copy the finished React code.",
+    "search": "builder configurator generator playground copy code layout theme node style edge style combine mix Baukasten"
+  },
+  {
     "id": "no-positions--draw-without-positions",
     "file": "NoPositions",
     "task": "layout",

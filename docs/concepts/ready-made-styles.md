@@ -67,6 +67,8 @@ const visuals = {
 Try all of them in Storybook:
 <a href="/storybook/?path=/story/node-styles--pick-node-style" target="_self">node styles</a> and
 <a href="/storybook/?path=/story/line-styles--pick-line-style" target="_self">line styles</a>.
+<a href="/storybook/?path=/story/graph-builder--build-your-look" target="_self">Build your own look</a> combines
+them with a layout and a color theme and gives you the code.
 
 ## Node styles
 

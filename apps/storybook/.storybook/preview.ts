@@ -9,7 +9,13 @@ const preview: Preview = {
       storySort: {
         order: [
           'Getting started',
-          ['Try a graph', 'First graph', 'Your own data', 'Smaller download'],
+          [
+            'Try a graph',
+            'Build your own look',
+            'First graph',
+            'Your own data',
+            'Smaller download'
+          ],
           'Nodes and edges',
           [
             'Shapes and styles',
