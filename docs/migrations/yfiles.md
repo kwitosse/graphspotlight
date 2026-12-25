@@ -25,8 +25,9 @@ the next section first.
   [editing package](../guides/editing.md) covers these tasks, but it is
   experimental, and your app builds the controls. There is no orthogonal edge
   editing.
-- **Your diagrams use tables or swimlanes that people edit.** We only have a
-  [recipe for lanes](../guides/team-lanes.md) that you copy.
+- **Your diagrams use tables or swimlanes that people edit.** Our
+  [swimlane layout](../concepts/diagram-layouts.md) places nodes in lanes and draws
+  them, but people cannot move or resize a lane.
 - **Edges connect to groups.** In GraphSpotlight, an edge connects two nodes. A
   group only gets edges while it is collapsed.
 - **You need a contract.** GraphSpotlight is a public alpha without paid support
@@ -42,37 +43,37 @@ using yFiles when the term ends.
 
 ## What maps to what
 
-| yFiles for HTML                                        | GraphSpotlight                                                                                                                                          |
-| ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `new GraphComponent('#graph')`                         | `createGraphEngine({ graph, renderer })`, then `engine.mount(container)`. In React, `<Graph>`                                                           |
-| `GraphBuilder` with nodes and edges sources            | A plain object `{ nodes, edges }` that you create from your records                                                                                     |
-| `node.tag`, `edge.tag`                                 | `node.data`, `edge.data`                                                                                                                                |
-| `node.layout`, upper left corner and size              | `position`, center of the node. The [size](../guides/common-tasks.md#draw-nodes-as-cards) is an attribute.                                              |
-| `ILabel`, any number for each item                     | One `label`. For more, use [independent labels](../concepts/styling.md#independent-labels-on-one-owner).                                                |
-| `styleProvider`, `ShapeNodeStyle`, `PolylineEdgeStyle` | [Style rule](../guides/styling.md) that reads the field from `node.data` or `edge.data`                                                                 |
-| Your own `NodeStyleBase` class                         | [Canvas visual](../concepts/custom-canvas-visuals.md) or [HTML card](../concepts/measured-html-nodes.md)                                                |
-| Arrow in the edge style                                | Drawn by default. Set `directed: false` on an edge without an arrow.                                                                                    |
-| `HierarchicalLayout`                                   | `createHierarchicalLayout()`. `'left-to-right'` is called `'LR'`.                                                                                       |
-| `fromSketchMode` with `incrementalNodes`               | `createGraphPositionMemory()` as shown below, or [`createStableHierarchyLayout()`](../concepts/stable-hierarchy-insertion.md) for graphs without cycles |
-| `layerConstraints`, `sequenceConstraints`              | [`createConstrainedDagLayout()`](../concepts/structural-layouts.md), without cycles and without reducing crossings                                      |
-| `OrganicLayout`                                        | `createForceLayout()`, with `spacing: 'labels'` for a small graph                                                                                       |
-| `TreeLayout`, `RadialLayout`, `CircularLayout`         | Tree, radial and circular [layouts](../guides/layouts.md)                                                                                               |
-| `OrthogonalLayout`, `SeriesParallelLayout`             | No counterpart. The [ELK adapter](../guides/layouts.md#choose-a-built-in-layout) draws layers with right-angled edges.                                  |
-| `EdgeRouter`                                           | [`createObstacleRouter()`](../concepts/obstacle-routing.md), right-angled only                                                                          |
-| `applyLayout()`, `applyLayoutAnimated()`               | `await engine.runLayout()`. [Animation](../concepts/layout-animation.md) is optional.                                                                   |
-| `LayoutExecutorAsync`                                  | [Force layout in a Web Worker](../guides/layouts.md#run-custom-and-incremental-layouts-in-a-worker)                                                     |
-| `GraphViewerInputMode`                                 | [`attachGraphInput`](../guides/interactions.md)                                                                                                         |
-| `item-clicked`, `multi-selection-finished`             | `onClick`, `onSelectionChange`                                                                                                                          |
-| `query-item-tool-tip`, `populate-item-context-menu`    | [`tooltip`](../concepts/interactions.md#tooltips), [`onContextMenu`](../concepts/interactions.md#context-menus)                                         |
-| `graphComponent.highlights`                            | `highlightedNodeIds` and `highlightedEdgeIds`. The rest is dimmed.                                                                                      |
-| Group nodes, `parentIdProvider`                        | [`engine.setViewGroups({ groups })`](../concepts/nested-groups.md)                                                                                      |
-| `FoldingManager`, `collapse()`, `expand()`             | `collapsedGroupIds` in `setViewGroups`. Edges into a closed group are combined.                                                                         |
-| `FilteredGraphWrapper`                                 | [`engine.setViewFilters()`](../concepts/composable-views.md)                                                                                            |
-| `updateGraph()`                                        | [`reconcileGraph()`](../concepts/data-reconciliation.md) or `loadGraph()`. Changed labels and data are applied too.                                     |
-| `GraphOverviewComponent`                               | [Minimap](../concepts/minimap.md)                                                                                                                       |
-| `fitGraphBounds()`                                     | `engine.fitToView({ padding: 24, extent: 'rendered' })`                                                                                                 |
-| `SvgExport`                                            | [`renderer.exportSvg()`](../concepts/svg-export.md), `renderer.exportImage()` for PNG. PDF only [in Node.js](../guides/headless-export.md).             |
-| `cleanUp()`                                            | Call the function returned by `attachGraphInput`, then `engine.destroy()`                                                                               |
+| yFiles for HTML                                        | GraphSpotlight                                                                                                                                                 |
+| ------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `new GraphComponent('#graph')`                         | `createGraphEngine({ graph, renderer })`, then `engine.mount(container)`. In React, `<Graph>`                                                                  |
+| `GraphBuilder` with nodes and edges sources            | A plain object `{ nodes, edges }` that you create from your records                                                                                            |
+| `node.tag`, `edge.tag`                                 | `node.data`, `edge.data`                                                                                                                                       |
+| `node.layout`, upper left corner and size              | `position`, center of the node. The [size](../guides/common-tasks.md#draw-nodes-as-cards) is an attribute.                                                     |
+| `ILabel`, any number for each item                     | One `label`. For more, use [independent labels](../concepts/styling.md#independent-labels-on-one-owner).                                                       |
+| `styleProvider`, `ShapeNodeStyle`, `PolylineEdgeStyle` | [Style rule](../guides/styling.md) that reads the field from `node.data` or `edge.data`                                                                        |
+| Your own `NodeStyleBase` class                         | [Canvas visual](../concepts/custom-canvas-visuals.md) or [HTML card](../concepts/measured-html-nodes.md)                                                       |
+| Arrow in the edge style                                | Drawn by default. Set `directed: false` on an edge without an arrow.                                                                                           |
+| `HierarchicalLayout`                                   | `createHierarchicalLayout()`. `'left-to-right'` is called `'LR'`.                                                                                              |
+| `fromSketchMode` with `incrementalNodes`               | `createGraphPositionMemory()` as shown below, or [`createStableHierarchyLayout()`](../concepts/stable-hierarchy-insertion.md) for graphs without cycles        |
+| `layerConstraints`, `sequenceConstraints`              | [`createConstrainedDagLayout()`](../concepts/structural-layouts.md), without cycles and without reducing crossings                                             |
+| `OrganicLayout`                                        | `createForceLayout()`, with `spacing: 'labels'` for a small graph                                                                                              |
+| `TreeLayout`, `RadialLayout`, `CircularLayout`         | Tree, radial and circular [layouts](../guides/layouts.md)                                                                                                      |
+| `OrthogonalLayout`, `SeriesParallelLayout`             | No counterpart. The [ELK adapter](../guides/layouts.md#choose-a-built-in-layout) draws layers with right-angled edges.                                         |
+| `EdgeRouter`                                           | [`createObstacleRouter()`](../concepts/obstacle-routing.md), right-angled only                                                                                 |
+| `applyLayout()`, `applyLayoutAnimated()`               | `await engine.runLayout()`. [Animation](../concepts/layout-animation.md) is optional.                                                                          |
+| `LayoutExecutorAsync`                                  | [Force layout in a Web Worker](../guides/layouts.md#run-custom-and-incremental-layouts-in-a-worker)                                                            |
+| `GraphViewerInputMode`                                 | [`attachGraphInput`](../guides/interactions.md)                                                                                                                |
+| `item-clicked`, `multi-selection-finished`             | `onClick`, `onSelectionChange`                                                                                                                                 |
+| `query-item-tool-tip`, `populate-item-context-menu`    | [`tooltip`](../concepts/interactions.md#tooltips), [`onContextMenu`](../concepts/interactions.md#context-menus) or the [ready-made menu](../guides/explore.md) |
+| `graphComponent.highlights`                            | `highlightedNodeIds` and `highlightedEdgeIds`. The rest is dimmed.                                                                                             |
+| Group nodes, `parentIdProvider`                        | [`engine.setViewGroups({ groups })`](../concepts/nested-groups.md)                                                                                             |
+| `FoldingManager`, `collapse()`, `expand()`             | `collapsedGroupIds` in `setViewGroups`. Edges into a closed group are combined.                                                                                |
+| `FilteredGraphWrapper`                                 | [`engine.setViewFilters()`](../concepts/composable-views.md) or the [ready-made filter](../guides/explore.md)                                                  |
+| `updateGraph()`                                        | [`reconcileGraph()`](../concepts/data-reconciliation.md) or `loadGraph()`. Changed labels and data are applied too.                                            |
+| `GraphOverviewComponent`                               | [Minimap](../concepts/minimap.md)                                                                                                                              |
+| `fitGraphBounds()`                                     | `engine.fitToView({ padding: 24, extent: 'rendered' })`                                                                                                        |
+| `SvgExport`                                            | [`renderer.exportSvg()`](../concepts/svg-export.md), `renderer.exportImage()` for PNG. PDF only [in Node.js](../guides/headless-export.md).                    |
+| `cleanUp()`                                            | Call the function returned by `attachGraphInput`, then `engine.destroy()`                                                                                      |
 
 ## Convert your data
 

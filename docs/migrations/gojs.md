@@ -16,11 +16,13 @@ the next section first.
   tasks, but it is experimental, and your app builds the controls.
 - **Your templates are elaborate.** GoJS nests panels, pictures, buttons and
   text, and binds each property to data. GraphSpotlight has
-  [simple shapes](../guides/styling.md). Everything else is
+  [simple shapes](../guides/styling.md) and 15
+  [ready-made node styles](../concepts/ready-made-styles.md). Everything else is
   [your own Canvas code](../concepts/custom-canvas-visuals.md) or an
   [HTML card](../concepts/measured-html-nodes.md).
-- **You use special diagrams**, such as swimlanes that people edit, fishbone or
-  tree map layouts, or links with labels that are nodes themselves.
+- **You use special diagrams**, such as swimlanes that people edit, or links with
+  labels that are nodes themselves. Fishbone, tree map and swimlane
+  [layouts](../concepts/diagram-layouts.md) exist here too.
 - **Links connect to groups or to other links.** In GraphSpotlight, an edge
   connects two nodes. A group only gets edges while it is collapsed.
 - **You drag groups as one unit.** Our groups are frames that cannot be dragged.
@@ -40,40 +42,40 @@ both as well, with a keyboard mode that you turn on.
 
 ## What maps to what
 
-| GoJS                                           | GraphSpotlight                                                                                                         |
-| ---------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `new go.Diagram('graph')`                      | `createGraphEngine({ graph, renderer })`, then `engine.mount(container)`. In React, `<Graph>`                          |
-| `GraphLinksModel` with two arrays              | `{ nodes, edges }`                                                                                                     |
-| `TreeModel` with `parent`                      | The same. Create [one edge for each parent](#convert-your-data).                                                       |
-| `key`, `from`, `to`                            | `id`, `source`, `target`                                                                                               |
-| Other fields of the node data                  | `node.data`                                                                                                            |
-| `location`, by default the upper left corner   | `position`, center of the node                                                                                         |
-| `nodeTemplate` with bindings                   | `label` and a [style rule](../guides/styling.md) that reads `node.data`                                                |
-| `category` with a template map                 | A style rule with `when: (node) => node.data?.category === 'database'`                                                 |
-| `toArrow`                                      | Drawn by default. Set `directed: false` on an edge without an arrow.                                                   |
-| `Routing.Orthogonal`, `Routing.AvoidsNodes`    | [`createObstacleRouter()`](../concepts/obstacle-routing.md) after the layout. It does not reroute while you drag.      |
-| `Curve.Bezier`                                 | Edge `shape: 'curve'`                                                                                                  |
-| `Curve.JumpOver`                               | [`crossings: { enabled: true }`](../concepts/styling.md#crossing-jumps) on the renderer                                |
-| `LayeredDigraphLayout`                         | `createHierarchicalLayout()`. `direction: 0` is `'LR'`, `90` is `'TB'`, `180` is `'RL'`, `270` is `'BT'`.              |
-| `TreeLayout`                                   | `createTreeLayout()`                                                                                                   |
-| `ForceDirectedLayout`                          | `createForceLayout()`, with `spacing: 'labels'` for a small graph                                                      |
-| `CircularLayout`, `GridLayout`                 | Circular and grid [layouts](../guides/layouts.md)                                                                      |
-| `Group.layout`, one layout for each group      | No counterpart. One layout places all nodes, with or without groups.                                                   |
-| `isOngoing: false`                             | The default. A layout only runs when you call `engine.runLayout()`. `<Graph>` arranges new graphs on its own.          |
-| `ChangedSelection`, `ObjectSingleClicked`      | `onSelectionChange`, `onClick` in [`attachGraphInput`](../guides/interactions.md)                                      |
-| `toolTip`, `contextMenu`                       | [`tooltip`](../concepts/interactions.md#tooltips), [`onContextMenu`](../concepts/interactions.md#context-menus)        |
-| `isHighlighted`                                | `highlightedNodeIds` and `highlightedEdgeIds`. The rest is dimmed.                                                     |
-| `findNodesConnected()`                         | `highlightNeighborhood()` or `store.nodes([id]).neighbors()`                                                           |
-| `isGroup`, `group`                             | [`engine.setViewGroups({ groups })`](../concepts/nested-groups.md)                                                     |
-| `isSubGraphExpanded`                           | `collapsedGroupIds` in `setViewGroups`. Edges into a closed group are combined.                                        |
-| `model.set(data, 'status', 'down')`            | `engine.store.updateNodeData('orders', { ...data, status: 'down' })`                                                   |
-| `mergeNodeDataArray()`, `mergeLinkDataArray()` | [`reconcileGraph()`](../concepts/data-reconciliation.md)                                                               |
-| `model.commit()`                               | `store.applyBatch(operations)`                                                                                         |
-| `undoManager.isEnabled`                        | [`createEditHistory()`](../guides/editing.md#undo-and-redo), experimental                                              |
-| `Overview`, `Palette`                          | [Minimap](../concepts/minimap.md), [`attachNodePalette()`](../guides/editing.md#resize-bend-points-labels-and-palette) |
-| `zoomToFit()`                                  | `engine.fitToView({ padding: 24, extent: 'rendered' })`                                                                |
-| `makeImage()`, `makeImageData()`               | `renderer.exportImage()`, [`renderer.exportSvg()`](../concepts/svg-export.md)                                          |
-| `diagram.div = null`                           | Call the function returned by `attachGraphInput`, then `engine.destroy()`                                              |
+| GoJS                                           | GraphSpotlight                                                                                                                                                 |
+| ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `new go.Diagram('graph')`                      | `createGraphEngine({ graph, renderer })`, then `engine.mount(container)`. In React, `<Graph>`                                                                  |
+| `GraphLinksModel` with two arrays              | `{ nodes, edges }`                                                                                                                                             |
+| `TreeModel` with `parent`                      | The same. Create [one edge for each parent](#convert-your-data).                                                                                               |
+| `key`, `from`, `to`                            | `id`, `source`, `target`                                                                                                                                       |
+| Other fields of the node data                  | `node.data`                                                                                                                                                    |
+| `location`, by default the upper left corner   | `position`, center of the node                                                                                                                                 |
+| `nodeTemplate` with bindings                   | `label` and a [style rule](../guides/styling.md) that reads `node.data`                                                                                        |
+| `category` with a template map                 | A style rule with `when: (node) => node.data?.category === 'database'`                                                                                         |
+| `toArrow`                                      | Drawn by default. Set `directed: false` on an edge without an arrow.                                                                                           |
+| `Routing.Orthogonal`, `Routing.AvoidsNodes`    | [`createObstacleRouter()`](../concepts/obstacle-routing.md) after the layout. It does not reroute while you drag.                                              |
+| `Curve.Bezier`                                 | Edge `shape: 'curve'`                                                                                                                                          |
+| `Curve.JumpOver`                               | [`crossings: { enabled: true }`](../concepts/styling.md#crossing-jumps) on the renderer                                                                        |
+| `LayeredDigraphLayout`                         | `createHierarchicalLayout()`. `direction: 0` is `'LR'`, `90` is `'TB'`, `180` is `'RL'`, `270` is `'BT'`.                                                      |
+| `TreeLayout`                                   | `createTreeLayout()`                                                                                                                                           |
+| `ForceDirectedLayout`                          | `createForceLayout()`, with `spacing: 'labels'` for a small graph                                                                                              |
+| `CircularLayout`, `GridLayout`                 | Circular and grid [layouts](../guides/layouts.md)                                                                                                              |
+| `Group.layout`, one layout for each group      | No counterpart. One layout places all nodes, with or without groups.                                                                                           |
+| `isOngoing: false`                             | The default. A layout only runs when you call `engine.runLayout()`. `<Graph>` arranges new graphs on its own.                                                  |
+| `ChangedSelection`, `ObjectSingleClicked`      | `onSelectionChange`, `onClick` in [`attachGraphInput`](../guides/interactions.md)                                                                              |
+| `toolTip`, `contextMenu`                       | [`tooltip`](../concepts/interactions.md#tooltips), [`onContextMenu`](../concepts/interactions.md#context-menus) or the [ready-made menu](../guides/explore.md) |
+| `isHighlighted`                                | `highlightedNodeIds` and `highlightedEdgeIds`. The rest is dimmed.                                                                                             |
+| `findNodesConnected()`                         | `highlightNeighborhood()` or `store.nodes([id]).neighbors()`                                                                                                   |
+| `isGroup`, `group`                             | [`engine.setViewGroups({ groups })`](../concepts/nested-groups.md)                                                                                             |
+| `isSubGraphExpanded`                           | `collapsedGroupIds` in `setViewGroups`. Edges into a closed group are combined.                                                                                |
+| `model.set(data, 'status', 'down')`            | `engine.store.updateNodeData('orders', { ...data, status: 'down' })`                                                                                           |
+| `mergeNodeDataArray()`, `mergeLinkDataArray()` | [`reconcileGraph()`](../concepts/data-reconciliation.md)                                                                                                       |
+| `model.commit()`                               | `store.applyBatch(operations)`                                                                                                                                 |
+| `undoManager.isEnabled`                        | [`createEditHistory()`](../guides/editing.md#undo-and-redo), experimental                                                                                      |
+| `Overview`, `Palette`                          | [Minimap](../concepts/minimap.md), [`attachNodePalette()`](../guides/editing.md#resize-bend-points-labels-and-palette)                                         |
+| `zoomToFit()`                                  | `engine.fitToView({ padding: 24, extent: 'rendered' })`                                                                                                        |
+| `makeImage()`, `makeImageData()`               | `renderer.exportImage()`, [`renderer.exportSvg()`](../concepts/svg-export.md)                                                                                  |
+| `diagram.div = null`                           | Call the function returned by `attachGraphInput`, then `engine.destroy()`                                                                                      |
 
 ## Convert your data
 
