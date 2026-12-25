@@ -72,7 +72,7 @@ for (const example of manifest.examples) {
           ).toBeLessThanOrEqual(60)
           await menu.click()
           const links = navigation.getByRole('link')
-          await expect(links).toHaveCount(4)
+          await expect(links).toHaveCount(6)
           for (const link of await links.all()) {
             const box = (await link.boundingBox())!
             expect(box.height).toBeGreaterThanOrEqual(44)
