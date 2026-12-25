@@ -38,7 +38,7 @@ const graph = {
 }
 const layout = createStressLayout<unknown, Road>({
   distance: 'km',
-  linkLength: 190
+  linkDistance: 190
 })
 const rendererFactory = () =>
   new CanvasGraphRenderer<unknown, Road>({

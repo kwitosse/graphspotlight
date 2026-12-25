@@ -19,7 +19,7 @@ export interface StressLayoutOptions<E = unknown> extends ArrangementOptions {
    */
   readonly distance?: EdgeField<E, number>
   /** Length of an average edge. Default: from the sizes of the nodes. */
-  readonly linkLength?: number
+  readonly linkDistance?: number
 }
 
 /**
@@ -31,7 +31,8 @@ export function createStressLayout<N = unknown, E = unknown>(
   options: StressLayoutOptions<E> = {}
 ): SteppedLayout<N, E> {
   const nodeGap = options.nodeGap ?? 16
-  if (options.linkLength !== undefined) gap(options.linkLength, 'linkLength')
+  if (options.linkDistance !== undefined)
+    gap(options.linkDistance, 'linkDistance')
   return steppedArrangement(
     { name: 'stress', options },
     function* (draft: Draft<N, E>) {
@@ -40,7 +41,7 @@ export function createStressLayout<N = unknown, E = unknown>(
       const points = yield* arrangeByDistance(
         x.length,
         links.map(({ source, target }) => [source, target] as const),
-        options.linkLength ?? averageSize(draft) + 64,
+        options.linkDistance ?? averageSize(draft) + 64,
         undefined,
         undefined,
         lengths
@@ -81,7 +82,7 @@ export interface ForceAtlasLayoutOptions<
   /** How strongly an edge pulls. Default: the same for every edge. */
   readonly weight?: EdgeField<E, number>
   /** Length of an average edge. Default: from the sizes of the nodes. */
-  readonly linkLength?: number
+  readonly linkDistance?: number
   /** Pulls everything to the middle. Default 1. */
   readonly gravity?: number
   /** Draws clusters tighter, with more space between them. Default false. */
@@ -102,7 +103,8 @@ export function createForceAtlasLayout<N = unknown, E = unknown>(
   options: ForceAtlasLayoutOptions<E> = {}
 ): SteppedLayout<N, E> {
   const nodeGap = options.nodeGap ?? 8
-  if (options.linkLength !== undefined) gap(options.linkLength, 'linkLength')
+  if (options.linkDistance !== undefined)
+    gap(options.linkDistance, 'linkDistance')
   const gravity = gap(options.gravity ?? 1, 'gravity')
   const iterations = options.iterations ?? 200
   if (!Number.isSafeInteger(iterations) || iterations < 1)
@@ -143,7 +145,7 @@ export function createForceAtlasLayout<N = unknown, E = unknown>(
         length +=
           Math.hypot(x[source]! - x[target]!, y[source]! - y[target]!) /
           links.length
-      const wanted = options.linkLength ?? averageSize(draft) * 2 + 24
+      const wanted = options.linkDistance ?? averageSize(draft) * 2 + 24
       const size = length > 0 ? wanted / length : wanted / UNITS_PER_NODE / 2
       for (let node = 0; node < x.length; node++) {
         x[node]! *= size

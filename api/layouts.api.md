@@ -171,7 +171,7 @@ interface ClusterLayoutOptions<N = unknown> extends ArrangementOptions {
 interface ColumnsLayoutOptions<N = unknown> extends ArrangementOptions {
     readonly column: NodeField<N, number | string | null | undefined>;
     readonly columnOrder?: readonly (number | string)[];
-    readonly direction?: FlowDirection;
+    readonly direction?: TreeLayoutDirection;
     readonly columnGap?: number;
 }
 
@@ -377,7 +377,7 @@ interface DagConstraints {
 // DendrogramLayoutOptions
 interface DendrogramLayoutOptions<N = unknown> extends TreeArrangementOptions<N> {
     readonly shape?: 'linear' | 'radial';
-    readonly direction?: FlowDirection;
+    readonly direction?: TreeLayoutDirection;
     readonly levelGap?: number;
 }
 
@@ -387,15 +387,12 @@ interface DirectLayout<N = unknown, E = unknown> extends GraphLayout<N, E> {
 }
 
 // EdgeField
-type EdgeField<E, Value> = ((edge: LayoutEdge<E>) => Value) | (unknown extends E ? string : keyof E & string);
+type EdgeField<E, Value> = ((edge: GraphEdge<E>) => Value) | (unknown extends E ? string : keyof E & string);
 
 // FishboneLayoutOptions
 interface FishboneLayoutOptions<N = unknown> extends TreeArrangementOptions<N> {
     readonly boneGap?: number;
 }
-
-// FlowDirection
-type FlowDirection = 'BT' | 'LR' | 'RL' | 'TB';
 
 // ForceAccessorError
 class ForceAccessorError extends Error {
@@ -419,7 +416,7 @@ interface ForceAccessors<N = unknown, E = unknown> {
 // ForceAtlasLayoutOptions
 interface ForceAtlasLayoutOptions<E = unknown> extends ArrangementOptions {
     readonly weight?: EdgeField<E, number>;
-    readonly linkLength?: number;
+    readonly linkDistance?: number;
     readonly gravity?: number;
     readonly linLog?: boolean;
     readonly iterations?: number;
@@ -1059,7 +1056,7 @@ interface LayoutWorkerSnapshotDto {
 // LineageLayoutOptions
 interface LineageLayoutOptions extends ArrangementOptions {
     readonly focusId: GraphId;
-    readonly direction?: FlowDirection;
+    readonly direction?: TreeLayoutDirection;
     readonly levelGap?: number;
 }
 
@@ -1527,7 +1524,7 @@ interface SteppedLayout<N = unknown, E = unknown> extends GraphLayout<N, E> {
 // StressLayoutOptions
 interface StressLayoutOptions<E = unknown> extends ArrangementOptions {
     readonly distance?: EdgeField<E, number>;
-    readonly linkLength?: number;
+    readonly linkDistance?: number;
 }
 
 // StructuralLayoutOptions
@@ -1547,7 +1544,7 @@ interface SwimlaneLayoutOptions<N = unknown> extends ArrangementOptions {
     readonly lane: NodeField<N, number | string | null | undefined>;
     readonly laneOrder?: readonly (number | string)[];
     readonly step?: NodeField<N, number>;
-    readonly direction?: FlowDirection;
+    readonly direction?: TreeLayoutDirection;
     readonly stepGap?: number;
     readonly lanePadding?: number;
 }
@@ -1835,11 +1832,4 @@ function serveLayoutWorker(scope: LayoutWorkerScope, handler: LayoutWorkerHandle
 
 // validateSimulationFrame @internal
 function validateSimulationFrame(frame: SimulationFrame, expected: ReadonlyMap<InternalGraphId, LayoutNodePosition['id']>, sequence: number, previousTick: number, maximumTick: number): void;
-```
-
-## Used by the exports, but not exported
-
-```ts
-// LayoutEdge
-type LayoutEdge<E> = LayoutInput<unknown, E>['edges'][number];
 ```

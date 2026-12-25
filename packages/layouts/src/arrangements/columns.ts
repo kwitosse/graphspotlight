@@ -6,10 +6,10 @@ import {
   groupNodes,
   oneOf,
   type ArrangementOptions,
-  type FlowDirection,
   type NodeField,
   type RegionLayout
 } from './arrange.js'
+import type { TreeLayoutDirection } from '../tree.js'
 import {
   addPassages,
   placeInRanks,
@@ -23,7 +23,7 @@ export interface ColumnsLayoutOptions<N = unknown> extends ArrangementOptions {
   /** Columns from first to last. Others follow as they appear in the data. */
   readonly columnOrder?: readonly (string | number)[]
   /** `'LR'` (default) and `'RL'` give columns, `'TB'` and `'BT'` rows. */
-  readonly direction?: FlowDirection
+  readonly direction?: TreeLayoutDirection
   /** Space between two columns. Default 140. */
   readonly columnGap?: number
 }

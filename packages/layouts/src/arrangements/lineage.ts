@@ -7,9 +7,9 @@ import {
   gap,
   oneOf,
   type ArrangementOptions,
-  type DirectLayout,
-  type FlowDirection
+  type DirectLayout
 } from './arrange.js'
+import type { TreeLayoutDirection } from '../tree.js'
 import {
   addPassages,
   placeInRanks,
@@ -21,7 +21,7 @@ export interface LineageLayoutOptions extends ArrangementOptions {
   /** The node in the middle. */
   readonly focusId: GraphId
   /** The way the edges read. Default `'LR'`. */
-  readonly direction?: FlowDirection
+  readonly direction?: TreeLayoutDirection
   /** Space between two steps. Default 100. */
   readonly levelGap?: number
 }

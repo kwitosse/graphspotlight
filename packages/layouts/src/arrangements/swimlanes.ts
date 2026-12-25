@@ -7,10 +7,10 @@ import {
   oneOf,
   readNumbers,
   type ArrangementOptions,
-  type FlowDirection,
   type NodeField,
   type RegionLayout
 } from './arrange.js'
+import type { TreeLayoutDirection } from '../tree.js'
 import {
   addPassages,
   flowRanks,
@@ -27,7 +27,7 @@ export interface SwimlaneLayoutOptions<N = unknown> extends ArrangementOptions {
   /** A number for each node, such as a phase. Without it, the edges decide. */
   readonly step?: NodeField<N, number>
   /** The way the process reads. Default `'LR'`, with lanes below each other. */
-  readonly direction?: FlowDirection
+  readonly direction?: TreeLayoutDirection
   /** Space between two steps. Default 72. */
   readonly stepGap?: number
   /** Space inside a lane, before its first and after its last node. Default 20. */

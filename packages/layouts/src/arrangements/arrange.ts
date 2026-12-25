@@ -1,11 +1,13 @@
 import {
   getSourceNodeSize,
+  type GraphEdge,
   type GraphNode,
   type Point
 } from '@graphspotlight/core'
 
 import { createLayoutAbortError } from '../abort-error.js'
 import { freezeLayoutGeometrySnapshot } from '../geometry.js'
+import type { TreeLayoutDirection } from '../tree.js'
 import type {
   GraphLayout,
   LayoutCapabilities,
@@ -16,8 +18,6 @@ import type {
   LayoutRunContext
 } from '../types.js'
 import { boundsFromGeometryBoxes, freezeLayoutResult } from '../utils.js'
-
-type LayoutEdge<E> = LayoutInput<unknown, E>['edges'][number]
 
 /**
  * A value of each node: the name of a field in its data, or a function. With a
@@ -31,7 +31,7 @@ export type NodeField<N, Value> =
 /** The edge version of `NodeField`. */
 export type EdgeField<E, Value> =
   | (unknown extends E ? string : keyof E & string)
-  | ((edge: LayoutEdge<E>) => Value)
+  | ((edge: GraphEdge<E>) => Value)
 
 /** Options that all of these layouts share. */
 export interface ArrangementOptions {
@@ -86,7 +86,7 @@ export interface SteppedLayout<N = unknown, E = unknown> extends GraphLayout<
 export interface Link<E> {
   readonly source: number
   readonly target: number
-  readonly edge: LayoutEdge<E>
+  readonly edge: GraphEdge<E>
 }
 
 /**
@@ -479,15 +479,13 @@ export function outerRadius(
     : Math.hypot(width[node]!, height[node]!) / 2
 }
 
-export type FlowDirection = 'LR' | 'RL' | 'TB' | 'BT'
-
 /**
  * Lets a layout think in `along` (the way it reads) and `across`. The returned
  * functions turn both into the chosen direction.
  */
 export function axes(
   draft: Pick<Draft<unknown, unknown>, 'width' | 'height' | 'x' | 'y'>,
-  direction: FlowDirection
+  direction: TreeLayoutDirection
 ) {
   const horizontal = direction === 'LR' || direction === 'RL'
   const sign = direction === 'RL' || direction === 'BT' ? -1 : 1
@@ -510,7 +508,7 @@ export function axes(
     }
   }
 }
-export const FLOW_DIRECTIONS: readonly FlowDirection[] = [
+export const FLOW_DIRECTIONS: readonly TreeLayoutDirection[] = [
   'LR',
   'RL',
   'TB',

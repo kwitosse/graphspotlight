@@ -8,9 +8,9 @@ import {
   largest,
   oneOf,
   outerRadius,
-  type DirectLayout,
-  type FlowDirection
+  type DirectLayout
 } from './arrange.js'
+import type { TreeLayoutDirection } from '../tree.js'
 import {
   growForest,
   preorder,
@@ -268,7 +268,7 @@ export interface DendrogramLayoutOptions<
   /** `'linear'` (default) or `'radial'`, with all ends on one circle. */
   readonly shape?: 'linear' | 'radial'
   /** For the linear shape: the way from the root to the ends. Default `'LR'`. */
-  readonly direction?: FlowDirection
+  readonly direction?: TreeLayoutDirection
   /** Space between two levels. Default 64. */
   readonly levelGap?: number
 }

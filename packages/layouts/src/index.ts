@@ -330,7 +330,6 @@ export type {
   ArrangementOptions,
   DirectLayout,
   EdgeField,
-  FlowDirection,
   LayoutRegion,
   NodeField,
   RegionLayout,

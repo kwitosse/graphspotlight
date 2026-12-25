@@ -41,7 +41,6 @@ import {
   type DirectLayout,
   type EdgeField,
   type FishboneLayoutOptions,
-  type FlowDirection,
   type ForceAtlasLayoutOptions,
   type GraphLayout,
   type HiveLayoutOptions,
@@ -66,6 +65,7 @@ import {
   type TimelineLayout,
   type TimelineLayoutOptions,
   type TreeArrangementOptions,
+  type TreeLayoutDirection,
   type TreemapLayoutOptions
 } from '@graphspotlight/layouts'
 
@@ -677,7 +677,7 @@ describe('distances and clusters', () => {
     const at = positionsOf(
       await createStressLayout<unknown, Way>({
         distance: 'km',
-        linkLength: 200
+        linkDistance: 200
       }).run(snapshot)
     )
     const between = (from: string, to: string) =>
@@ -707,7 +707,7 @@ describe('distances and clusters', () => {
     const at = positionsOf(
       await createStressLayout<unknown, Way>({
         distance: 'km',
-        linkLength: 400
+        linkDistance: 400
       }).run(snapshot)
     )
     const long = Math.hypot(
@@ -869,7 +869,7 @@ type Shared = ArrangementOptions &
   OrderedLayoutOptions<Item>
 const field: NodeField<Item, string> = 'team'
 const way: EdgeField<Way, number> = 'km'
-const direction: FlowDirection = 'TB'
+const direction: TreeLayoutDirection = 'TB'
 const typed: {
   options: readonly [
     Shared,
@@ -998,8 +998,8 @@ it('uses the length and gravity options of the network layouts', async () => {
   const snapshot = snapshotOf(tree(30))
   const run = async (options: ForceAtlasLayoutOptions<Way>) =>
     (await createForceAtlasLayout<Item, Way>(options).run(snapshot)).bounds!
-  expect((await run({ linkLength: 400 })).width).toBeGreaterThan(
-    (await run({ linkLength: 100 })).width * 2
+  expect((await run({ linkDistance: 400 })).width).toBeGreaterThan(
+    (await run({ linkDistance: 100 })).width * 2
   )
   expect(await run({ gravity: 4 })).not.toEqual(await run({ gravity: 1 }))
 })
