@@ -156,6 +156,7 @@ it('preserves every original project and admits the additional example projects'
     'examples/react/agent-replay/tsconfig.json',
     'examples/react/npm-time-machine/tsconfig.json',
     'examples/react/fraud-investigation/tsconfig.json',
+    'examples/react/dbt-lineage/tsconfig.json',
     'examples/vanilla/network-topology/tsconfig.json',
     'examples/vanilla/waterpipe/tsconfig.json',
     'examples/vanilla/what-if/tsconfig.json',

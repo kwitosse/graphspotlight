@@ -1,0 +1,348 @@
+/* Layout of the lineage explorer. Colors, type and controls are in shared/example-app.css. */
+:root {
+  --canvas: light-dark(#fafbfe, #0d1426);
+}
+/* The site frame starts at the same edge as the app. */
+body[data-example-id] .example-introduction {
+  --frame-gutter: 16px;
+}
+body {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  min-height: 560px;
+}
+/* The site adds its own bar above and links below an example. */
+body[data-example-id] .example-task,
+body[data-example-id] .chapter-footer {
+  display: none;
+}
+#root {
+  flex: 1;
+  min-height: 0;
+}
+.app {
+  display: grid;
+  grid-template: 60px minmax(0, 1fr) / minmax(0, 1fr) 380px;
+  grid-template-areas: 'top top' 'stage side';
+  height: 100%;
+}
+[data-state] {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: light-dark(#8a94a8, #77839a);
+}
+[data-state='failed'] {
+  background: light-dark(#dc2626, #f87171);
+}
+[data-state='skipped'] {
+  background: light-dark(#7c3aed, #b79bff);
+}
+[data-state='warning'] {
+  background: light-dark(#c27803, #ffbd62);
+}
+[data-state='passed'] {
+  background: light-dark(#16a34a, #4ade80);
+}
+
+/* Search */
+.top {
+  grid-area: top;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--line);
+}
+.search {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  flex: 1;
+  gap: 8px;
+  min-width: 0;
+  max-width: 520px;
+  margin-right: auto;
+}
+.search input {
+  flex: 1;
+  min-width: 0;
+  height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--control);
+  border-radius: 9px;
+  font: inherit;
+  /* Smaller text makes iPhones zoom in. */
+  font-size: 16px;
+  color: inherit;
+  background: var(--raised);
+}
+.search ul,
+.no-match {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  border: 1px solid var(--control);
+  border-radius: 14px;
+  background: var(--raised);
+  box-shadow: var(--shadow);
+}
+.search ul {
+  padding: 6px;
+}
+.search ul[hidden] {
+  display: none;
+}
+.search li {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 9px 10px;
+  border-radius: 9px;
+  cursor: pointer;
+}
+.search li:hover,
+.search li[aria-selected='true'] {
+  background: var(--accent-soft);
+}
+.search li strong {
+  flex: none;
+  max-width: 60%;
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+}
+.search li span {
+  overflow: hidden;
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--muted);
+}
+.no-match {
+  padding: 10px 12px;
+}
+
+.no-match:empty {
+  display: none;
+}
+.file {
+  position: relative;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.file input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.file:has(:focus-visible) {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* Graph */
+.stage {
+  grid-area: stage;
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--canvas);
+}
+.graph {
+  position: absolute;
+  inset: 0;
+}
+.graph:focus-visible {
+  outline-offset: -3px;
+}
+.scope {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 4px 12px 4px 4px;
+  border-radius: 9px;
+  font-size: 14px;
+  background: var(--canvas);
+}
+.scope label {
+  padding-left: 8px;
+}
+.scope select {
+  height: 36px;
+  padding: 0 8px;
+  border: 1px solid var(--control);
+  border-radius: 9px;
+  font: inherit;
+  color: inherit;
+  background: var(--raised);
+}
+.scope output {
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+.too-many {
+  position: absolute;
+  top: 45%;
+  left: 50%;
+  width: min(340px, calc(100% - 32px));
+  text-align: center;
+  translate: -50% 0;
+}
+.problem {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: grid;
+  justify-items: start;
+  gap: 14px;
+  width: min(340px, calc(100% - 32px));
+  padding: 18px 20px;
+  border: 1px solid var(--control);
+  border-radius: 14px;
+  overflow-wrap: anywhere;
+  background: var(--raised);
+  box-shadow: var(--shadow);
+  translate: -50% -50%;
+}
+
+/* Panel */
+.side {
+  grid-area: side;
+  min-height: 0;
+  padding: 20px;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  border-left: 1px solid var(--line);
+}
+.side h2 {
+  font-size: 22px;
+  line-height: 1.15;
+}
+.side h3 {
+  margin-bottom: 4px;
+  font-size: 14px;
+}
+.side section {
+  margin-top: 24px;
+}
+.side .back {
+  margin-bottom: 14px;
+}
+.about {
+  margin-top: 10px;
+}
+.kind,
+.hint,
+.source {
+  font-size: 13px;
+  color: var(--muted);
+}
+.source {
+  margin-top: 28px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+.totals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  margin-top: 16px;
+}
+.totals div {
+  display: flex;
+  flex-direction: column-reverse;
+}
+.totals dt {
+  font-size: 13px;
+  color: var(--muted);
+}
+.totals dd {
+  font: 700 22px/1.15 var(--display);
+}
+.facts {
+  margin-top: 14px;
+}
+.facts div {
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr);
+  gap: 12px;
+  padding: 3px 0;
+}
+.facts dt {
+  color: var(--muted);
+}
+.problems li {
+  padding: 4px 0;
+  color: var(--critical-text);
+}
+.rows button {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  min-height: 34px;
+  padding: 4px 0;
+  border: 0;
+  font: inherit;
+  text-align: left;
+  color: inherit;
+  background: none;
+  cursor: pointer;
+}
+.rows button:hover span {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.rows small {
+  flex: none;
+  margin-left: auto;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+.rows + .button {
+  margin-top: 6px;
+}
+
+@media (max-width: 800px) {
+  /* The app gets the whole screen. The site bar scrolls away above it. */
+  body {
+    height: auto;
+    min-height: 0;
+  }
+  #root {
+    flex: none;
+    height: 100dvh;
+  }
+  .app {
+    grid-template: 56px minmax(200px, 55fr) minmax(0, 45fr) / minmax(0, 1fr);
+    grid-template-areas: 'top' 'stage' 'side';
+  }
+  .top {
+    gap: 8px;
+    padding: 0 12px;
+  }
+  .search ul {
+    right: auto;
+    width: calc(100vw - 24px);
+  }
+  .side {
+    padding: 16px;
+    border-top: 1px solid var(--line);
+    border-left: 0;
+  }
+  .rows button,
+  .scope select {
+    min-height: 40px;
+  }
+}
