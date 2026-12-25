@@ -201,6 +201,18 @@ view.current?.centerOnNode('orders', { zoom: 1.2, durationMs: 200 })
 Vue has the same method on the template ref, Svelte on `bind:this` and Angular on
 the component from `viewChild(GraphComponent)`.
 
+A node inside a closed group or branch has no place, and the call returns
+`false`. In React, `reveal` opens whatever hides the node first, for example for a
+search field:
+
+```ts
+view.current?.centerOnNode('orders-db', { reveal: true, durationMs: 200 })
+```
+
+The camera waits until the opened part is arranged. This also works when your state
+holds the closed groups: the graph asks for the change through
+`onCollapsedGroupsChange`, so you need no effect or timer.
+
 With an engine, move the camera to the position of the node. This version also
 selects it, for example after a search:
 
@@ -300,7 +312,9 @@ function OrgChart() {
 ```
 
 Use `collapsible="incoming"` and `createTreeLayout({ traversal: 'incoming' })`
-when edges point from child to parent. To keep the closed nodes in your state,
+when edges point from child to parent. A click arranges the tree again and keeps the
+clicked node in place. In React, `rearrangeOnCollapse={false}` leaves all other
+nodes where they are. To keep the closed nodes in your state,
 pass `collapsedNodeIds` and `onCollapsedNodesChange`.
 
 `Graph` has the same props in
@@ -330,6 +344,10 @@ function GroupedMap() {
   return <Graph graph={graph} groups={groups} style={{ height: 400 }} />
 }
 ```
+
+In React, add `collapseOnClick` to open and close a group with a click anywhere on
+its box or its node. In a `collapsible` tree, a click on a node with children does
+the same.
 
 The automatic arrangement and `createHierarchicalLayout` keep the groups apart.
 Other layouts that you pass do not know the groups, so their boxes can overlap and
@@ -609,6 +627,47 @@ function ServiceMapWithList() {
 `GraphRef` without them. The list shares its selection with the graph. See the
 [companion list](../concepts/graph-companion.md) for the TypeScript version.
 
+## Draw nodes as your own React components
+
+Pass `renderNode` and return any React content. The graph measures it, keeps the
+cards apart and ends the edges at their border:
+
+```tsx
+import { Graph, type GraphNodeRender } from '@graphspotlight/react'
+import { createHierarchicalLayout } from '@graphspotlight/layouts'
+
+const layout = createHierarchicalLayout({ direction: 'TB' })
+
+const renderNode: GraphNodeRender<Service> = ({ label, data, selected }) => (
+  <div className={selected ? 'card card-selected' : 'card'} style={{ width: 180 }}>
+    <strong>{label}</strong>
+    <p>{data?.team}</p>
+    <a href={`/services/${data?.id}`}>Open</a>
+  </div>
+)
+
+<Graph
+  graph={graph}
+  layout={layout}
+  renderNode={renderNode}
+  style={{ height: 600 }}
+/>
+```
+
+- Drag, click and hover work on the whole card. Buttons, links and form fields
+  keep their own clicks.
+- The function runs inside your component, so it can use its state. Keep what
+  changes, such as a status, in state and leave `graph` as it is. The card then
+  updates in place and nothing moves.
+- The layout knows the size of the cards, and the camera frames them. You need no
+  `rendererFactory`, layer, size or `fitToViewOnLayout`.
+- A closed group stays a drawn node. An exported image has no cards.
+- It is made for up to a few hundred nodes. For more, draw the text on the Canvas as
+  in the next recipe.
+
+Vue, Svelte and Angular have no such property. Use the next recipe or
+[measured HTML nodes](../concepts/measured-html-nodes.md) there.
+
 ## Draw nodes as cards
 
 Give each node a size and the `rounded-rect` shape, leave out `label`, and draw
@@ -693,6 +752,53 @@ With an engine, pass `visuals` to `new CanvasGraphRenderer({ visuals })`. `Graph
 Vue has no `visuals` prop. Create that renderer in its `rendererFactory`. For
 cards made of HTML, with links or inputs inside, see
 [measured HTML nodes](../concepts/measured-html-nodes.md).
+
+## Glide from one layout to another
+
+Set `animate` in `layoutOptions`. Nodes move from where they are to their new
+places, together with the camera:
+
+```tsx
+import { createForceLayout, createTreeLayout } from '@graphspotlight/layouts'
+
+const layouts = { tree: createTreeLayout(), network: createForceLayout() }
+
+function SwitchableMap() {
+  const [name, setName] = useState<keyof typeof layouts>('tree')
+  return (
+    <>
+      <button onClick={() => setName(name === 'tree' ? 'network' : 'tree')}>
+        Switch layout
+      </button>
+      <Graph
+        graph={graph}
+        layout={layouts[name]}
+        layoutOptions={{ animate: true }}
+        fitToViewOnLayout={{ padding: 24, extent: 'rendered', maxZoom: 1.25 }}
+        style={{ height: 400 }}
+      />
+    </>
+  )
+}
+```
+
+Pass `{ durationMs: 600 }` for another speed. Vue, Svelte and Angular have the same
+option. With an engine, call
+`engine.runLayout({ animate: true, fitToView: true })`. People who prefer reduced
+motion see the result at once.
+
+## Edit the graph in React
+
+`@graphspotlight/editing` draws connections and keeps the steps for undo and redo.
+This editor moves, connects, adds and deletes nodes:
+
+<<< ../../apps/storybook/src/recipes/react-graph-editor.tsx
+
+With your own records in `data`, name their types: `GraphRef<Service, Call>`,
+`EditHistory<Service, Call>` and `createEdgeEditing<Service, Call>`.
+
+`graph` is only the start. After an edit, read the current nodes and edges from
+`engine.snapshot()` or with `useGraphSelector`, and do not pass them back as `graph`.
 
 ## Show a label for every node
 

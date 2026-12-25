@@ -19,6 +19,7 @@ type GraphCanvasClickEvent = GraphPointerEventBase;
 // GraphCenterOptions
 interface GraphCenterOptions extends GraphEngineViewportAnimationOptions {
     readonly zoom?: number;
+    readonly reveal?: boolean;
 }
 
 // GraphCompanion
@@ -182,6 +183,15 @@ interface GraphNodeClickEvent<NodeData = unknown> extends GraphPointerEventBase 
     readonly groupId?: string;
 }
 
+// GraphNodeContent
+interface GraphNodeContent<NodeData = unknown> {
+    readonly id: GraphId;
+    readonly label: string | null;
+    readonly data: NodeData | undefined;
+    readonly selected: boolean;
+    readonly hovered: boolean;
+}
+
 // GraphNodeDoubleClickEvent
 interface GraphNodeDoubleClickEvent<N = unknown> {
     readonly nodeId: GraphId;
@@ -211,6 +221,9 @@ type GraphNodeDragLifecycleEvent<NodeData = unknown> = GraphNodeDragEvent<NodeDa
     readonly phase: 'completed' | 'started';
 });
 
+// GraphNodeRender
+type GraphNodeRender<NodeData = unknown> = (node: GraphNodeContent<NodeData>) => React.ReactNode;
+
 // GraphPanel
 function GraphPanel({ position, className, style, children }: GraphPanelProps): React.ReactElement;
 
@@ -238,6 +251,7 @@ interface GraphPointerEventBase {
 interface GraphProps<NodeData = unknown, EdgeData = unknown> extends GraphStructureProps {
     readonly children?: React.ReactNode;
     readonly graph: RawGraphInput<NodeData, EdgeData>;
+    readonly renderNode?: GraphNodeRender<NodeData>;
     readonly graphUpdatePolicy?: GraphUpdatePolicy;
     readonly layout?: CustomGraphLayout<FromGraph<NodeData>, FromGraph<EdgeData>> | null;
     readonly layoutOptions?: GraphEngineLayoutOptions;
@@ -295,6 +309,8 @@ interface GraphProps<NodeData = unknown, EdgeData = unknown> extends GraphStruct
 // GraphRef
 interface GraphRef<NodeData = unknown, EdgeData = unknown> {
     getEngine(): GraphEngine<NodeData, EdgeData> | null;
+    getRenderer(): CanvasGraphRenderer<NodeData, EdgeData> | null;
+    getElement(): HTMLElement | null;
     getViewport(): ViewportState | null;
     setViewport(viewport: ViewportPartial): ViewportState | null;
     fitToView(options?: GraphEngineFitOptions): ViewportState | null;
@@ -343,6 +359,8 @@ interface GraphStructureProps {
     readonly defaultCollapsedNodeIds?: readonly GraphId[];
     readonly onCollapsedNodesChange?: (nodeIds: readonly GraphId[]) => void;
     readonly collapseControls?: boolean;
+    readonly collapseOnClick?: boolean;
+    readonly rearrangeOnCollapse?: boolean;
 }
 
 // GraphStyleRules

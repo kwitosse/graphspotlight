@@ -1098,3 +1098,81 @@ describe('engine layout and camera animation', () => {
     engine.destroy()
   })
 })
+
+describe('a layout run that animates', () => {
+  const layout = {
+    name: 'fixed',
+    run: () => ({
+      positions: [
+        { id: 'a', key: 'a', position: { x: 100, y: 100 } },
+        { id: 'b', key: 'b', position: { x: 300, y: 100 } }
+      ],
+      bounds: {
+        minX: 100,
+        minY: 100,
+        maxX: 300,
+        maxY: 100,
+        width: 200,
+        height: 0
+      }
+    })
+  }
+  const drawnAt = (drawing: ReturnType<typeof renderer>) =>
+    drawing.painted().nodes.map(({ position }) => position.x)
+
+  it('glides from the old places to the new ones with the camera', async () => {
+    const { engine, drawing } = setup()
+    const time = clock()
+    engine.setLayout(layout)
+    await engine.runLayout({
+      animate: { durationMs: 100, easing: 'linear', scheduler: time.scheduler },
+      fitToView: { padding: 40 }
+    })
+    // The graph already holds the result, the picture is on its way.
+    expect(engine.store.getNode('b')?.position).toEqual({ x: 300, y: 100 })
+    expect(drawnAt(drawing)).toEqual([0, 200])
+    const { zoom } = engine.getViewport()
+    time.advance(50)
+    expect(drawnAt(drawing)).toEqual([50, 250])
+    time.advance(50)
+    engine.render()
+    expect(drawnAt(drawing)).toEqual([100, 300])
+    expect(engine.getViewport().center).toEqual({ x: 200, y: 100 })
+    expect(engine.getViewport().zoom).toBeGreaterThan(zoom)
+    expect(engine.store.getNode('b')?.position).toEqual({ x: 300, y: 100 })
+    engine.destroy()
+  })
+
+  it('jumps for reduced motion, without animate and for a first layout', async () => {
+    const time = clock()
+    for (const [places, animate] of [
+      [graph.nodes, { reducedMotion: true, scheduler: time.scheduler }],
+      [graph.nodes, undefined],
+      [[{ id: 'a' }, { id: 'b' }], { scheduler: time.scheduler }]
+    ] as const) {
+      const { engine, drawing } = setup()
+      engine.loadGraph({ nodes: places, edges: graph.edges })
+      engine.setLayout(layout)
+      await engine.runLayout({ animate })
+      engine.render()
+      expect(drawnAt(drawing)).toEqual([100, 300])
+      expect(time.pending()).toBe(0)
+      engine.destroy()
+    }
+  })
+
+  it('stops for a newer layout', async () => {
+    const { engine, drawing } = setup()
+    const time = clock()
+    engine.setLayout(layout)
+    const animate = { durationMs: 100, scheduler: time.scheduler }
+    await engine.runLayout({ animate })
+    time.advance(30)
+    engine.setLayout({ ...layout, run: () => target })
+    await engine.runLayout()
+    engine.render()
+    expect(drawnAt(drawing)[0]).toBe(100)
+    expect(time.pending()).toBe(0)
+    engine.destroy()
+  })
+})

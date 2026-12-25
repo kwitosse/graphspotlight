@@ -215,6 +215,8 @@ const groups = [
   `onCollapsedGroupsChange`.
 - `groupBackground` sets the room around the members and the colors. `false`
   draws no boxes. `collapseControls={false}` removes the buttons.
+- `collapseOnClick` also opens and closes a group with a click on its box or its
+  node.
 - `onNodeClick` contains `groupId` when someone clicks a closed group.
 
 See [nested groups](nested-groups.md) for how connections of a closed group are
@@ -241,7 +243,9 @@ const layout = createTreeLayout()
 - Edges point from parent to child. If yours point the other way, use
   `collapsible="incoming"` and `createTreeLayout({ traversal: 'incoming' })`.
 - The `layout` you pass runs again after each change, and the node you pressed
-  stays in place. Without a `layout`, the other nodes do not move.
+  stays in place. Without a `layout`, or with `rearrangeOnCollapse={false}`, the
+  other nodes do not move.
+- `collapseOnClick` also opens and closes a branch with a click on its node.
 - To keep the closed nodes in your state, use `collapsedNodeIds` with
   `onCollapsedNodesChange`.
 - A node with several parents stays visible while one of them is open.
@@ -251,6 +255,40 @@ still open and close through the props. [Vue](vue.md#zoom-buttons-minimap-groups
 and [Svelte and Angular](svelte-angular.md#zoom-buttons-minimap-groups-and-trees)
 have the same parts.
 
+## Draw nodes with your own components
+
+`renderNode` returns the content of a node. The graph measures it, arranges the
+cards without overlaps and ends the edges at their border:
+
+```tsx
+<Graph
+  graph={graph}
+  renderNode={({ label, data, selected }) => (
+    <div className={selected ? 'card selected' : 'card'}>
+      <strong>{label}</strong>
+      <button onClick={() => restart(data)}>Restart</button>
+    </div>
+  )}
+  style={{ height: 600 }}
+/>
+```
+
+- The content is rendered inside your component, so context, state and event
+  handlers work as usual. A new function on every render moves nothing.
+- Dragging, clicking, hovering and the wheel work on the whole card. Buttons,
+  links, form fields and elements with `data-graphspotlight-control` keep the pointer
+  for themselves. Text in a card cannot be selected.
+- Layouts get the measured size with a padding of 16. Pass `measureNodes` in
+  `layoutOptions` for another one. The camera frames the cards at the start and
+  after a layout, unless the app sets a `viewport`, a `defaultViewport` or
+  `fitToViewOnLayout={false}`.
+- Up to 200 cards are all in the document. In a larger graph, only those near the
+  visible area are, and the rest counts with the largest size seen first.
+- The Canvas still draws the edges, the boxes of groups and closed groups.
+  [Image export](bitmap-export.md) leaves the cards out.
+- It needs the Canvas renderer. For cards without React, or with full control over
+  the layer, see [measured HTML nodes](measured-html-nodes.md).
+
 ## Center a node and save an image
 
 ```tsx
@@ -258,6 +296,9 @@ const view = useRef<GraphRef>(null)
 
 // Moves to the node in 300 ms. Returns false when the node is not visible.
 view.current?.centerOnNode('orders', { zoom: 1.2, durationMs: 300 })
+
+// Opens closed groups and branches around the node first.
+view.current?.centerOnNode('orders-db', { reveal: true })
 
 // `dataUrl` holds a PNG of the whole graph.
 const image = view.current?.exportImage({ scope: 'graph', padding: 32 })
@@ -267,11 +308,17 @@ Pass `reducedMotion: true` to skip the animation for people who prefer less
 motion. HTML layers are not part of the image. See
 [bitmap export](bitmap-export.md) for all options.
 
+`getEngine()`, `getRenderer()` and `getElement()` return the parts that companion
+packages need, for example `createEdgeEditing` from `@graphspotlight/editing`. They
+return `null` before the graph is mounted.
+
 ## Change the layout or theme
 
 A new `theme` or `interactionStyles` prop restyles the mounted graph. Zoom,
 selection and moved nodes stay as they are. The same is true for a built-in
 layout with unchanged options, so you can create it inline.
+
+With `layoutOptions={{ animate: true }}`, nodes glide to the places of a new layout.
 
 - When the layout options change, the new layout runs. With
   `graphUpdatePolicy="relayout"`, the default, it starts from the positions in

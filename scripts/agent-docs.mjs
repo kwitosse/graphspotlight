@@ -8,7 +8,6 @@ import { fileURLToPath, pathToFileURL, URL } from 'node:url'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
 const origin = 'https://graphspotlight.dev'
-export const guidePackages = ['react', 'vue', 'svelte', 'angular', 'engine']
 const summary =
   'GraphSpotlight draws interactive node-link graphs on Canvas for React, Vue, Svelte, Angular and plain TypeScript. It handles layout, pan, zoom, drag and selection. The app keeps its data, its panels and its business logic.'
 
@@ -62,6 +61,10 @@ const packages = [
   ['svelte', '`Graph` for Svelte'],
   ['angular', '`Graph` for Angular'],
   ['analytics', 'paths, centrality and communities'],
+  [
+    'editing',
+    'draw connections, undo and redo, move edges, clipboard. Install it extra'
+  ],
   ['adapter-csv', 'import CSV tables. Also `adapter-graphml`, `adapter-gexf`'],
   ['layer-minimap', 'an overview map'],
   ['renderer-webgl', 'WebGL drawing for very large graphs']
@@ -86,6 +89,51 @@ const links = [
   ['api/README', 'API reference']
 ]
 
+const isFence = (block) => block.startsWith('```')
+
+/** Splits Markdown at blank lines and keeps every code block in one piece. */
+function blocks(text) {
+  const result = []
+  let fenced = false
+  for (const part of text.split('\n\n')) {
+    if (fenced) result[result.length - 1] += '\n\n' + part
+    else result.push(part)
+    if ((part.match(/^\s*```/gm) ?? []).length % 2 === 1) fenced = !fenced
+  }
+  return result
+}
+
+/** Leaves out what only concerns apps without a framework component. */
+export function withoutEngineRecipes(text) {
+  let skipsCode = false
+  return blocks(text)
+    .filter((block) => {
+      if (isFence(block) && skipsCode) return (skipsCode = false)
+      skipsCode = false
+      if (!/^(With an engine|Without a component), /.test(block)) return true
+      skipsCode = block.endsWith(':')
+      return false
+    })
+    .join('\n\n')
+}
+
+const headings = (text) =>
+  blocks(text).flatMap((block) =>
+    isFence(block) ? [] : (/^#{2,3} (.+)$/m.exec(block)?.[1] ?? [])
+  )
+
+/** The shared module of `frameworks.md`, and one starter per framework. */
+async function readFrameworks() {
+  const text = (await read('scripts/agent-docs/frameworks.md')).trim()
+  const [shared, ...starters] = text.split(/\n(?=### )/)
+  const starter = (name) => {
+    const found = starters.find((part) => part.startsWith(`### ${name}`))
+    if (!found) throw new Error(`frameworks.md has no starter for ${name}.`)
+    return shared.trim() + '\n\n' + found.trim()
+  }
+  return { all: text, starter }
+}
+
 export async function renderAgentDocs() {
   const rules = (await read('scripts/agent-docs/rules.md')).trim()
   const packageList = packages
@@ -97,27 +145,52 @@ export async function renderAgentDocs() {
   const vanilla = firstSteps(
     await standaloneMarkdown('docs/getting-started/vanilla.md')
   )
+  const frameworks = await readFrameworks()
   const tasks = demote(
     await standaloneMarkdown('docs/guides/common-tasks.md')
   ).trim()
-  const guide = [
-    '# GraphSpotlight guide',
-    summary,
-    `This file holds the rules, a complete starter for each framework and copyable recipes for this version. More documentation: ${origin}/docs/`,
-    rules,
-    '## Packages',
-    packageList,
-    react,
-    vanilla,
-    (await read('scripts/agent-docs/frameworks.md')).trim(),
+  const compose = (scope, starters, recipes) => {
+    const parts = [rules, '## Packages', packageList, ...starters, recipes]
+    return (
+      [
+        '# GraphSpotlight guide',
+        summary,
+        `This file holds the rules, ${scope} and copyable recipes for this version. More documentation: ${origin}/docs/`,
+        `Sections, to search for when the file is too long to read at once: ${headings(parts.join('\n\n')).join(' · ')}`,
+        ...parts
+      ].join('\n\n') + '\n'
+    )
+  }
+  const recipes = withoutEngineRecipes(tasks)
+  const guides = {
+    react: compose('a complete starter for React', [react], recipes),
+    vue: compose(
+      'a complete starter for Vue',
+      [frameworks.starter('Vue')],
+      recipes
+    ),
+    svelte: compose(
+      'a complete starter for Svelte',
+      [frameworks.starter('Svelte')],
+      recipes
+    ),
+    angular: compose(
+      'a complete starter for Angular',
+      [frameworks.starter('Angular')],
+      recipes
+    ),
+    engine: compose('a complete starter without a framework', [vanilla], tasks)
+  }
+  const full = compose(
+    'a complete starter for each framework',
+    [react, vanilla, frameworks.all],
     tasks
-  ]
-  const full = guide.join('\n\n') + '\n'
+  )
   const index =
     [
       '# GraphSpotlight',
       `> ${summary}`,
-      `Read [llms-full.txt](${origin}/llms-full.txt) before you write code. It holds a complete starter for each framework and copyable recipes in one file. The npm packages \`@graphspotlight/react\`, \`vue\`, \`svelte\`, \`angular\` and \`engine\` contain the same text as \`GUIDE.md\` for the installed version.`,
+      `Read [llms-full.txt](${origin}/llms-full.txt) before you write code. It holds a complete starter for each framework and copyable recipes in one file. The npm packages \`@graphspotlight/react\`, \`vue\`, \`svelte\`, \`angular\` and \`engine\` contain the part for their framework as \`GUIDE.md\`, for the installed version.`,
       rules,
       '## Packages',
       packageList,
@@ -126,20 +199,20 @@ export async function renderAgentDocs() {
         .map(([page, text]) => `- [${text}](${origin}/docs/${page}.html)`)
         .join('\n')
     ].join('\n\n') + '\n'
-  return { guide: full, index, pages: links.map(([page]) => page) }
+  return { full, guides, index, pages: links.map(([page]) => page) }
 }
 
 /** Adds llms.txt and llms-full.txt to an assembled website. */
 export async function writeSiteAgentDocs(output) {
-  const { guide, index } = await renderAgentDocs()
+  const { full, index } = await renderAgentDocs()
   await mkdir(output, { recursive: true })
   await writeFile(path.join(output, 'llms.txt'), index)
-  await writeFile(path.join(output, 'llms-full.txt'), guide)
+  await writeFile(path.join(output, 'llms-full.txt'), full)
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
-  const { guide } = await renderAgentDocs()
-  for (const name of guidePackages) {
+  const { guides } = await renderAgentDocs()
+  for (const [name, guide] of Object.entries(guides)) {
     const file = path.join(root, 'packages', name, 'GUIDE.md')
     if (!process.argv.includes('--check')) await writeFile(file, guide)
     else if ((await readFile(file, 'utf8').catch(() => '')) !== guide)

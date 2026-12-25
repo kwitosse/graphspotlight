@@ -363,7 +363,7 @@ class GraphEngine<NodeData = unknown, EdgeData = unknown> implements GraphEventT
     startNodeDragGroup(options: GraphNodeDragGroupOptions): GraphNodeDragGroupStart;
     canDragNode(id: GraphId): boolean;
     updateNodePosition(id: GraphId, position: Point): void;
-    applyLayoutResult(result: CustomLayoutResult, options?: Omit<GraphEngineLayoutOptions, 'measureNodes'>): GraphEngineLayoutApplication;
+    applyLayoutResult(result: CustomLayoutResult, options?: Omit<GraphEngineLayoutOptions, 'animate' | 'measureNodes'>): GraphEngineLayoutApplication;
     runLayout(options?: GraphEngineLayoutOptions): Promise<GraphEngineLayoutRun | null>;
     getPositionRevision(): number;
     cancelPositionWork(): number;
@@ -426,7 +426,7 @@ interface GraphEngineFitOptions extends FitBoundsOptions {
 type GraphEngineLayout<NodeData = unknown, EdgeData = unknown> = GraphLayout<NodeData, EdgeData>;
 
 // GraphEngineLayoutAnimationOptions
-interface GraphEngineLayoutAnimationOptions extends GraphAnimationOptions, Omit<GraphEngineLayoutOptions, 'measureNodes'> {
+interface GraphEngineLayoutAnimationOptions extends GraphAnimationOptions, Omit<GraphEngineLayoutOptions, 'animate' | 'measureNodes'> {
     readonly fromPositions?: readonly LayoutNodePosition[];
     readonly cameraUpdates?: 'cancel' | 'continue-layout';
 }
@@ -471,6 +471,7 @@ interface GraphEngineLayoutOptions {
     readonly measureNodes?: Pick<CreateLayoutGeometryOptions, 'padding'>;
     readonly fitToView?: GraphEngineFitOptions | boolean;
     readonly output?: LayoutOutputRequest;
+    readonly animate?: GraphAnimationOptions | boolean;
 }
 
 // GraphEngineLayoutRun

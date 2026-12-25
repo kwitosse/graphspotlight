@@ -4,6 +4,8 @@ import type {
   GraphLayerContext,
   GraphSvgPrimitive
 } from '@graphspotlight/renderer'
+import { createRenderSnapshot } from './engine-render-snapshot.js'
+import type { GraphEngine } from './graph-engine.js'
 import type { GraphViewGroupSnapshot } from './grouped-view.js'
 import type { GraphViewSnapshot } from './view.js'
 
@@ -85,6 +87,31 @@ export function groupRectangles<N, E>(
     })
   }
   return result
+}
+
+/** The innermost open group whose box contains a world point. */
+export function groupBoxAt<N, E>(
+  engine: GraphEngine<N, E>,
+  point: { readonly x: number; readonly y: number },
+  padding = GROUP_PADDING,
+  nestedPadding = NESTED_GROUP_PADDING
+): GraphViewGroupSnapshot | undefined {
+  let found: GroupRectangle | undefined
+  for (const box of groupRectangles(
+    engine.viewSnapshot().groups ?? [],
+    { snapshot: createRenderSnapshot(engine['state']) },
+    padding,
+    nestedPadding
+  ))
+    if (
+      point.x >= box.x &&
+      point.y >= box.y &&
+      point.x <= box.x + box.width &&
+      point.y <= box.y + box.height &&
+      (!found || box.width * box.height < found.width * found.height)
+    )
+      found = box
+  return found?.group
 }
 
 /** Leaves room for the button of `createGroupControlLayer`, in CSS pixels. */

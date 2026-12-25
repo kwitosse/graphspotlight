@@ -382,6 +382,7 @@ interface GraphEngineLayoutOptions {
     readonly measureNodes?: Pick<CreateLayoutGeometryOptions, 'padding'>;
     readonly fitToView?: GraphEngineFitOptions | boolean;
     readonly output?: LayoutOutputRequest;
+    readonly animate?: GraphAnimationOptions | boolean;
 }
 
 // GraphExpose @experimental

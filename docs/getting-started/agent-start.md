@@ -11,12 +11,12 @@ invents component names and props.
 
 ## Give the assistant the guide
 
-One file holds the rules, two complete starters and copyable recipes. Use the
+One file holds the rules, a complete starter and copyable recipes. Use the
 way that fits your assistant:
 
-- **It can read your project:** `@graphspotlight/react`, `@graphspotlight/vue`
-  and `@graphspotlight/engine` contain the guide for the installed version as
-  `GUIDE.md`. Add this line to the instructions file of your project, for
+- **It can read your project:** `@graphspotlight/react`, `vue`, `svelte`,
+  `angular` and `engine` each contain the guide for that framework and the
+  installed version as `GUIDE.md`. Add this line to the instructions file of your project, for
   example `AGENTS.md`, `CLAUDE.md` or a Cursor rule:
 
   ```md
@@ -25,8 +25,8 @@ way that fits your assistant:
   ```
 
 - **It can only open links or read pasted text:** use
-  [llms-full.txt](https://graphspotlight.dev/llms-full.txt). It has the same
-  content for the version on this website.
+  [llms-full.txt](https://graphspotlight.dev/llms-full.txt). It covers all
+  frameworks, for the version on this website.
 - **It looks up documentation by itself:**
   [llms.txt](https://graphspotlight.dev/llms.txt) is the short index.
 

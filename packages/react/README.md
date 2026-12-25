@@ -136,6 +136,21 @@ content in a corner, and `useGraphView` gives your components the view. Minimap,
 boxes and buttons need the default Canvas renderer. See
 [the React guide](../../docs/concepts/react.md#zoom-buttons-minimap-and-your-own-content).
 
+## Draw nodes with your own components
+
+```tsx
+<Graph
+  graph={graph}
+  renderNode={({ label, selected }) => (
+    <div className={selected ? 'card selected' : 'card'}>{label}</div>
+  )}
+  style={{ height: 600 }}
+/>
+```
+
+The graph measures the content and keeps the cards apart. Cards can be dragged, and
+their buttons and links keep working.
+
 ## Show changes over time
 
 ```tsx

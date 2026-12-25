@@ -813,6 +813,36 @@ targets.push({
   })
 })
 targets.push({
+  relative: 'apps/storybook/src/recipes/react-node-cards.tsx',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'react-node-cards--own-components',
+    kind: 'recipe',
+    task: 'visuals',
+    title: 'Draw nodes as your own React components',
+    description:
+      'Return any React content per node, drag it, arrange it and close groups with a click.',
+    search:
+      'React renderNode custom node card component HTML node animate layout transition collapseOnClick group reveal',
+    test: 'react-node-cards.spec.ts'
+  })
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/react-graph-editor.tsx',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'react-graph-editor--small-editor',
+    kind: 'recipe',
+    task: 'edit',
+    title: 'Edit a graph in React',
+    description:
+      'Move, connect, add and delete nodes in React, with undo and redo.',
+    search:
+      'React editor getRenderer getElement createEdgeEditing undo redo delete node Shift drag connect',
+    test: 'react-graph-editor.spec.ts'
+  })
+})
+targets.push({
   relative: 'apps/storybook/src/recipes/react-item-list.tsx',
   verifyTypeEvidence: true,
   story: claim({

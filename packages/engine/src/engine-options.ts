@@ -64,6 +64,13 @@ export interface GraphEngineLayoutOptions {
   readonly measureNodes?: Pick<CreateLayoutGeometryOptions, 'padding'>
   readonly fitToView?: boolean | GraphEngineFitOptions
   readonly output?: LayoutOutputRequest
+  /**
+   * Let nodes that already have a place glide to their new one, together with
+   * the camera. The run is finished as soon as the new positions are applied,
+   * before the movement ends. Users who prefer reduced motion see no movement.
+   * Defaults to false.
+   */
+  readonly animate?: boolean | GraphAnimationOptions
 }
 
 export interface GraphEngineViewportAnimationOptions extends GraphAnimationOptions {
@@ -76,7 +83,7 @@ export interface GraphEngineViewportAnimationOptions extends GraphAnimationOptio
 export interface GraphEngineLayoutAnimationOptions
   extends
     GraphAnimationOptions,
-    Omit<GraphEngineLayoutOptions, 'measureNodes'> {
+    Omit<GraphEngineLayoutOptions, 'measureNodes' | 'animate'> {
   /** Explicit starts for newly visible members, e.g. their former group center. */
   readonly fromPositions?: readonly LayoutNodePosition[]
   /**

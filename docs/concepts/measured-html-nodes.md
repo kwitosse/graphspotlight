@@ -5,6 +5,10 @@ description: Show HTML cards as graph nodes when a node needs rich content, meas
 
 # HTML node cards
 
+In React, [`renderNode`](react.md#draw-nodes-with-your-own-components) does all of
+this for you. Use the parts on this page without React, or when you need control
+over the layer.
+
 Show HTML cards on top of Canvas nodes when a node needs rich content. The cards
 are an optional layer and are not included in bitmap exports.
 

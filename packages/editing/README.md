@@ -31,7 +31,10 @@ editing.enable() // edit mode on
 - Reconnect: drag the orange end of a selected or hovered edge to a port or a
   portless node.
 - Create: drag from a port to another port.
-- Delete: Delete/Backspace on the focused graph host removes selected edges.
+- Create without ports: `gestures: { createFromNode: (_node, event) =>
+event.shiftKey }` starts a connection with Shift and a drag on a node.
+- Delete: Delete/Backspace on the focused graph host removes selected edges. To
+  remove nodes too, use `history.apply` with `remove-edge` and `remove-node`.
 - Escape, pointer cancel, empty canvas or an invalid target change nothing.
 
 Handles are drawn for a precise pointer and grab within about 10 CSS pixels.
@@ -40,6 +43,11 @@ to give fingers a 44 CSS pixel target. Mouse and pen keep `hitRadius`. In the
 wider area a node body and a closer handle win, a tap on an edge near its port
 still selects the edge, and a new bend starts only after the finger moves. The
 default is unchanged.
+
+In React, `getRenderer()` and `getElement()` of the `Graph` ref return the renderer
+and the container. The
+[common tasks](../../docs/guides/common-tasks.md#edit-the-graph-in-react) hold a complete
+editor with undo and redo.
 
 Headless APIs: `validateConnection`, `planReconnect`, `planCreateEdge`,
 `planDeleteEdges` and `commitEdgeEdit` (one atomic, version-checked batch).

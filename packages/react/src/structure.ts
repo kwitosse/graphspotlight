@@ -1,5 +1,5 @@
 import * as React from 'react'
-import type { GraphId } from '@graphspotlight/core'
+import type { GraphId, GraphSnapshot } from '@graphspotlight/core'
 import {
   createGroupBackgroundLayer,
   createGroupControlLayer,
@@ -11,6 +11,7 @@ import {
   type GraphViewGroup,
   type GraphViewGrouping
 } from '@graphspotlight/engine'
+import { groupBoxAt } from '@graphspotlight/engine/internal'
 import type { MinimapLayerRegistrar } from '@graphspotlight/layer-minimap'
 
 import { reportMissingLayers } from './view.js'
@@ -57,6 +58,17 @@ export interface GraphStructureProps {
    * app has its own. Defaults to true.
    */
   readonly collapseControls?: boolean
+  /**
+   * Also opens and closes on a click on the item itself: the box of an open
+   * group, the node of a closed group, or a node with children when the graph
+   * is `collapsible`. Defaults to false.
+   */
+  readonly collapseOnClick?: boolean
+  /**
+   * Whether opening or closing a branch runs your `layout` again. Pass `false`
+   * to leave the other nodes where they are. Defaults to true.
+   */
+  readonly rearrangeOnCollapse?: boolean
 }
 
 /** What the props mean for the engine. */
@@ -68,6 +80,11 @@ export interface GraphStructure<NodeData, EdgeData> {
   readonly collapsedNodeIds: readonly GraphId[] | null
   readonly toggleGroup: (groupId: string) => void
   readonly toggleNode: (nodeId: GraphId) => void
+  /** Opens the groups and branches around a node. False when none is closed. */
+  readonly reveal: (
+    nodeId: GraphId,
+    edges: GraphSnapshot<NodeData, EdgeData>['edges']
+  ) => boolean
 }
 
 const NONE: readonly never[] = Object.freeze([])
@@ -114,29 +131,98 @@ function useCollapsed<Id extends GraphId>(
   controlled: readonly Id[] | undefined,
   initial: readonly Id[] | undefined,
   onChange: ((ids: readonly Id[]) => void) | undefined
-): readonly [readonly Id[], (id: Id) => void] {
+): readonly [
+  readonly Id[],
+  (id: Id) => void,
+  (isOpened: (id: Id) => boolean) => boolean
+] {
   const [own, setOwn] = React.useState<readonly Id[]>(initial ?? NONE)
   const ids = useStable(controlled ?? own, sameItems)
   const latest = React.useRef({ ids, controlled, onChange })
   React.useEffect(() => {
     latest.current = { ids, controlled, onChange }
   })
-  const toggle = React.useCallback((id: Id) => {
-    const { ids, controlled, onChange } = latest.current
-    const rest = ids.filter((item) => String(item) !== String(id))
-    const next = rest.length === ids.length ? [...ids, id] : rest
+  const change = React.useCallback((next: readonly Id[]) => {
+    const { controlled, onChange } = latest.current
     if (controlled === undefined) {
       latest.current = { ...latest.current, ids: next }
       setOwn(next)
     }
     onChange?.(next)
   }, [])
-  return [ids, toggle]
+  const toggle = React.useCallback((id: Id) => {
+    const { ids } = latest.current
+    const rest = ids.filter((item) => String(item) !== String(id))
+    change(rest.length === ids.length ? [...ids, id] : rest)
+  }, [])
+  const open = React.useCallback((isOpened: (id: Id) => boolean) => {
+    const { ids } = latest.current
+    const rest = ids.filter((id) => !isOpened(id))
+    if (rest.length === ids.length) return false
+    change(rest)
+    return true
+  }, [])
+  return [ids, toggle, open]
 }
 
 const traversalOf = (
   collapsible: GraphStructureProps['collapsible']
 ): GraphTreeTraversal => (collapsible === 'incoming' ? 'incoming' : 'outgoing')
+
+/** Recognizes the nodes on the way from a root down to this node. */
+function isAbove(
+  key: string,
+  edges: readonly { readonly source: GraphId; readonly target: GraphId }[],
+  traversal: GraphTreeTraversal
+): (id: GraphId) => boolean {
+  const parents = new Map<string, string[]>()
+  for (const { source, target } of edges) {
+    const [parent, child] =
+      traversal === 'outgoing' ? [source, target] : [target, source]
+    const known = parents.get(String(child))
+    if (known) known.push(String(parent))
+    else parents.set(String(child), [String(parent)])
+  }
+  const above = new Set<string>()
+  const open = [key]
+  for (let next = open.pop(); next !== undefined; next = open.pop())
+    for (const parent of parents.get(next) ?? NONE)
+      if (parent !== key && !above.has(parent)) {
+        above.add(parent)
+        open.push(parent)
+      }
+  return (id) => above.has(String(id))
+}
+
+/** Opens or closes what was clicked, when that is a group or has children. */
+export function toggleClicked<NodeData, EdgeData>(
+  structure: GraphStructure<NodeData, EdgeData>,
+  props: GraphStructureProps,
+  engine: GraphEngine<NodeData, EdgeData>,
+  click: {
+    readonly nodeId?: GraphId
+    readonly groupId?: string
+    readonly worldPoint: { readonly x: number; readonly y: number }
+  }
+): void {
+  if (click.groupId !== undefined) structure.toggleGroup(click.groupId)
+  else if (click.nodeId !== undefined) {
+    if (structure.collapsedNodeIds === null) return
+    const key = String(click.nodeId)
+    const end =
+      traversalOf(props.collapsible) === 'outgoing' ? 'source' : 'target'
+    if (engine.snapshot().edges.some((edge) => String(edge[end]) === key))
+      structure.toggleNode(click.nodeId)
+  } else if (structure.viewGroups && props.groupBackground !== false) {
+    const { padding, nestedPadding } = props.groupBackground ?? {}
+    const { x, y } = click.worldPoint
+    const at = (y: number) =>
+      groupBoxAt(engine, { x, y }, padding, nestedPadding)
+    // The name of a group sits on the top border and belongs to it as well.
+    const group = at(y) ?? at(y + 8 / engine.getViewport().zoom)
+    if (group) structure.toggleGroup(group.id)
+  }
+}
 
 export function useGraphStructure<NodeData, EdgeData>(
   props: GraphStructureProps & {
@@ -144,12 +230,12 @@ export function useGraphStructure<NodeData, EdgeData>(
   }
 ): GraphStructure<NodeData, EdgeData> {
   const groups = useStable(props.groups, sameGroups)
-  const [collapsedGroupIds, toggleGroup] = useCollapsed(
+  const [collapsedGroupIds, toggleGroup, openGroups] = useCollapsed(
     props.collapsedGroupIds,
     props.defaultCollapsedGroupIds,
     props.onCollapsedGroupsChange
   )
-  const [collapsedNodes, toggleNode] = useCollapsed(
+  const [collapsedNodes, toggleNode, openNodes] = useCollapsed(
     props.collapsedNodeIds,
     props.defaultCollapsedNodeIds,
     props.onCollapsedNodesChange
@@ -177,7 +263,37 @@ export function useGraphStructure<NodeData, EdgeData>(
           ],
     [props.viewFilters, collapsedNodeIds, traversal]
   )
-  return { viewGroups, viewFilters, collapsedNodeIds, toggleGroup, toggleNode }
+  const isCollapsible = collapsedNodeIds !== null
+  const reveal = React.useCallback<
+    GraphStructure<NodeData, EdgeData>['reveal']
+  >(
+    (nodeId, edges) => {
+      const around = new Set<string>()
+      let group = groups?.find(({ nodeIds }) =>
+        nodeIds?.some((id) => String(id) === String(nodeId))
+      )
+      while (group && !around.has(group.id)) {
+        around.add(group.id)
+        const { parentId } = group
+        group = groups?.find(({ id }) => id === parentId)
+      }
+      const opened = openGroups((id) => around.has(id))
+      return (
+        (isCollapsible &&
+          openNodes(isAbove(String(nodeId), edges, traversal))) ||
+        opened
+      )
+    },
+    [groups, isCollapsible, traversal]
+  )
+  return {
+    viewGroups,
+    viewFilters,
+    collapsedNodeIds,
+    toggleGroup,
+    toggleNode,
+    reveal
+  }
 }
 
 /** Installs the boxes and buttons, and removes them when they are not needed. */

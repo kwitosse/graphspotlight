@@ -22,3 +22,5 @@ export {
   type GraphPresentationUpdate
 } from './presentation-update.js'
 export { centerGraphOnNode } from './center-on-node.js'
+export { groupBoxAt } from './group-layer.js'
+export { isGroupViewNode } from './grouped-view.js'

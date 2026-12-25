@@ -15,6 +15,17 @@ graphs. It does not own the application's data, detail panels, or business logic
   `pnpm build`, `pnpm typecheck`, `pnpm test`, `pnpm lint` and `pnpm format`.
   After a public export changes, run `pnpm api:update` and commit `api/`.
   Regenerate API docs with `pnpm docs:api` after public API or package README edits.
+- Use `pnpm build`, not `tsc -b` alone: the Angular and Svelte packages have
+  their own compilers, and `tsc -b` breaks their tests until the next build.
+- After changes to packages or docs, also run `pnpm docs:agents`,
+  `node scripts/workspace-dependency-dataset.mjs` and
+  `node examples/vanilla/documentation-references/scripts/dataset.mjs`, then
+  `pnpm format:write`. `pnpm docs:build` and `pnpm docs:api:check` need a
+  committed tree.
+- `packages/*/GUIDE.md` is generated. Edit `scripts/agent-docs/` and
+  `docs/guides/common-tasks.md` instead.
+- A new public export needs evidence in Storybook. After `pnpm build`,
+  `node scripts/storybook-generate.mjs` prints how many exports lack it.
 - For a new or changed public capability, option, event or interaction, update
   its executable Storybook variation, coverage mapping, copyable example and
   regression test. Keep existing story IDs addressable. Run
@@ -30,6 +41,8 @@ graphs. It does not own the application's data, detail panels, or business logic
 | --------------------------- | ----------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
 | First Canvas graph          | [React starter](docs/getting-started/react.md)                                                                                | `pnpm consumer:first-graph:check`                                                                                       |
 | Edge details and Waterpipe  | [Canvas visuals](docs/concepts/custom-canvas-visuals.md#waterpipe-edges) and [React entry point](packages/react/src/index.ts) | `pnpm test tests/react-wrapper.test.ts tests/custom-visuals.test.ts`                                                    |
+| React cards and groups      | [Cards](packages/react/src/node-content.ts) and [groups](packages/react/src/structure.ts)                                     | `pnpm test tests/react-node-cards.test.ts`                                                                              |
+| Guide for coding assistants | [Generator](scripts/agent-docs.mjs)                                                                                           | `pnpm docs:agents && pnpm test tests/agent-docs.test.ts`                                                                |
 | Blank graph or invalid edge | [Runtime diagnostics](docs/concepts/runtime-diagnostics.md) and [core entry point](packages/core/src/index.ts)                | Reproduce with the public graph validator or a browser, then verify the fixture after repairing the input or host size. |
 
 Start with the narrow check for your task and record the command and result. For a dependency-only reproduction, use the installed package declarations and the app’s own typecheck and production build.

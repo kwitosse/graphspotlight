@@ -7,10 +7,15 @@
   An edge has `id`, `source`, `target` and `directed: true` for an arrow.
 - Nodes and edges have no `color`, `size`, `width` or `type` field. Style them
   with `styleRules`, or with the style attribute shown under "Draw nodes as
-  cards".
+  cards". The console names such a field once.
 - Every node ID is unique, and every `source` and `target` names an existing
   node. Otherwise the graph is rejected with an error that names the edge.
-- The graph fills its element. Give it a height, or it stays blank.
+- The graph fills its element. Give it a height, such as `height: 400` or
+  `70vh`, or it stays blank. `height: 100%` only works when every element around
+  it has a height too.
+- `layout` alone does not move the camera. Add
+  `fitToViewOnLayout={{ padding: 24, extent: 'rendered', maxZoom: 1.25 }}` to
+  see the whole graph.
 - Create `graph`, `styleRules`, `viewFilters` and `visuals`
   outside the component or with `useMemo`. An object literal in JSX is new on
   every render and can arrange the graph again.
@@ -18,7 +23,11 @@
   Without it, a new `graph` object arranges and frames everything
   again.
 - To hide nodes, use `viewFilters` instead of a smaller `graph`. Hidden nodes
-  come back in the same place.
+  come back in the same place. In Vue, Svelte and Angular, read the changing
+  value before you build the predicate, as shown in the starter. The predicate
+  runs later, so a value that is only read inside it does not count as used.
+- For cards made of your own React components, use `renderNode`. Do not build
+  layers or renderers for them.
 - In React, `GraphControls`, `GraphMinimap` and `GraphPanel` go inside `Graph`.
   Groups are the `groups` prop, and `collapsible` opens and closes a tree. Vue
   and Svelte have the same names. Angular has `graphspotlight-controls`,

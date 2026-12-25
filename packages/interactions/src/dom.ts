@@ -36,7 +36,20 @@ import {
 } from './graph-source-updates.js'
 export type { GraphInputHost } from './pointer-controller.js'
 
-/** Only the surface or its primary renderer Canvas may start graph gestures. */
+/** Marks the element around a node that the app draws as HTML. */
+export const CARD_ATTRIBUTE = 'data-graphspotlight-card'
+const CARD_CONTROLS =
+  'a[href],button,input,textarea,select,label,summary,audio,video,iframe,[contenteditable]:not([contenteditable="false"]),[data-graphspotlight-control]'
+
+/** A node drawn as HTML behaves like a drawn node, except for its controls. */
+function isCardTarget(surface: HTMLElement, element: Element | null): boolean {
+  const card = element?.closest?.(`[${CARD_ATTRIBUTE}]`)
+  if (!card || !surface.contains(card)) return false
+  const control = element!.closest(CARD_CONTROLS)
+  return control === null || !card.contains(control)
+}
+
+/** Only the surface, its primary renderer Canvas or a node card may start graph gestures. */
 export function isGraphInputTarget(
   surface: HTMLElement,
   target: EventTarget | null
@@ -44,6 +57,7 @@ export function isGraphInputTarget(
   if (target === surface) return true
   // An adopted canvas can retain its original window's prototype.
   const element = target as Element | null
+  if (isCardTarget(surface, element)) return true
   if (
     element?.namespaceURI !== 'http://www.w3.org/1999/xhtml' ||
     element.localName !== 'canvas'
@@ -63,7 +77,14 @@ export function isGraphWheelTarget(
   target: EventTarget | null
 ): boolean {
   if (isGraphInputTarget(surface, target)) return true
-  const layer = (target as Element | null)?.closest?.('[data-graphora-layer]')
+  const element = target as Element | null
+  // The wheel over a button inside a card still zooms the graph.
+  if (
+    element?.closest?.(`[${CARD_ATTRIBUTE}]`) &&
+    !element.closest('textarea,select')
+  )
+    return surface.contains(element)
+  const layer = element?.closest?.('[data-graphora-layer]')
   return (
     layer?.parentElement === surface &&
     layer.getAttribute('data-graphora-wheel') === 'graph'
