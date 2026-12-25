@@ -79,10 +79,15 @@ or a function:
 ```ts
 import { createSwimlaneLayout } from '@graphspotlight/layouts'
 
-type Task = { team: string; owner: { team: string } }
+interface Step {
+  team: string
+  owner: { office: string }
+}
 
-createSwimlaneLayout({ lane: 'team' })
-createSwimlaneLayout<Task>({ lane: ({ data }) => data?.owner.team })
+const byTeam = createSwimlaneLayout<Step>({ lane: 'team' })
+const byOffice = createSwimlaneLayout<Step>({
+  lane: ({ data }) => data?.owner.office
+})
 ```
 
 Prefer the name. In React and Vue, you can then write the layout inline, and the
