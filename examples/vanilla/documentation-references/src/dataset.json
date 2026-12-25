@@ -1,7 +1,7 @@
 {
   "provenance": {
     "repository": "https://github.com/kwitosse/graphspotlight",
-    "revision": "sha256:dc20b797c90e2132018fbd20505208bcf113075665f74e720c915d99f1960ec1",
+    "revision": "sha256:67386bdb5be4eadb9b52b3df0962387e5b44cd66a220945df8339025cfd5ed70",
     "visibility": "Public source repository.",
     "license": "MIT",
     "licensePath": "graph-library/LICENSE",
@@ -44,8 +44,8 @@
       "id": "graph-library/docs/concepts/composable-views.md",
       "title": "Filtered views",
       "category": "concepts",
-      "bytes": 3566,
-      "sha256": "29087a17dd0ff6cf866dc3e981649f6bb47c947bfb26c8085fce815bb0864a11",
+      "bytes": 3626,
+      "sha256": "84d0cdbc71306972ee21920a8c01bf89f016c1377a3f7335fecb9d6bbc26c954",
       "exclusions": {
         "external": 0,
         "unsupported": 0,
@@ -92,8 +92,8 @@
       "id": "graph-library/docs/concepts/reusable-exploration.md",
       "title": "Search, focus and selection",
       "category": "concepts",
-      "bytes": 15481,
-      "sha256": "7cbc2c31b23770fef730933912925c9d2e2220ca81dc140afacc1b6ada722dcc",
+      "bytes": 15541,
+      "sha256": "73bc0fb94e8134a17c1898790d43a48e2dac298d082965c4929a624c073bfe80",
       "exclusions": {
         "external": 0,
         "unsupported": 1,
@@ -128,8 +128,8 @@
       "id": "graph-library/docs/getting-started/index.md",
       "title": "Getting started",
       "category": "getting-started",
-      "bytes": 3588,
-      "sha256": "5cdb79be49eb8481ece6aab0ad66790c71617bd6fe6465365666d2966ff00bbc",
+      "bytes": 3580,
+      "sha256": "1f4f8de2fb1304f53d4120983a93a302a8db47bd9c0d469efc8c94fb52c43254",
       "exclusions": {
         "external": 2,
         "unsupported": 3,

@@ -1,4 +1,8 @@
 /* Layout of the playground. Colors, type and controls are in shared/example-app.css. */
+/* The site frame starts at the same edge as the app. */
+body[data-example-id] .example-introduction {
+  --frame-gutter: 20px;
+}
 body {
   display: flex;
   flex-direction: column;
@@ -41,10 +45,8 @@ body[data-example-id] .chapter-footer {
   padding: 0 8px;
   border: 1px solid transparent;
   border-radius: var(--radius);
-  font:
-    650 17px/1.2 system-ui,
-    sans-serif;
-  letter-spacing: -0.02em;
+  font: 700 18px/1.2 var(--display);
+  letter-spacing: -0.025em;
   text-overflow: ellipsis;
   color: inherit;
   background: none;
@@ -117,9 +119,9 @@ textarea::placeholder {
   align-items: center;
   gap: 7px;
   min-height: 32px;
-  padding: 0 9px;
+  padding: 0 11px;
   border: 1px solid transparent;
-  border-radius: var(--radius);
+  border-radius: 9px;
   font: inherit;
   font-size: 13px;
   color: var(--text);
@@ -147,8 +149,8 @@ textarea::placeholder {
   max-height: min(60%, 420px);
   overflow: auto;
   padding: 6px 16px 14px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
+  border: 1px solid var(--control);
+  border-radius: 14px;
   background: var(--raised);
 }
 .details header {
@@ -159,7 +161,7 @@ textarea::placeholder {
   margin-right: -10px;
 }
 .details h2 {
-  font-size: 15px;
+  font-size: 17px;
   overflow-wrap: anywhere;
 }
 .details h3 {
@@ -234,7 +236,7 @@ textarea::placeholder {
   color: var(--text);
 }
 .side-tabs button[aria-selected='true'] {
-  border-color: var(--text);
+  border-color: var(--accent);
   color: var(--text);
 }
 #panel {
@@ -282,9 +284,9 @@ textarea::placeholder {
 }
 .starts button {
   min-height: 32px;
-  padding: 0 8px;
+  padding: 0 11px;
   border: 1px solid transparent;
-  border-radius: var(--radius);
+  border-radius: 9px;
   font: inherit;
   font-weight: 600;
   color: var(--text);
@@ -295,7 +297,9 @@ textarea::placeholder {
   background: var(--accent-soft);
 }
 .starts button[aria-pressed='true'] {
-  border-color: var(--control);
+  border-color: var(--accent);
+  color: var(--on-accent);
+  background: var(--accent);
 }
 .open-file {
   position: relative;
@@ -312,7 +316,7 @@ textarea::placeholder {
   opacity: 0;
 }
 .open-file:has(:focus-visible) {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
 .editor {
@@ -469,8 +473,8 @@ textarea::placeholder {
 .companion [role='group'] button {
   height: 32px;
   padding: 0 10px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
+  border: 1px solid var(--control);
+  border-radius: 14px;
   font: inherit;
   color: var(--text);
   background: var(--raised);
@@ -496,7 +500,7 @@ textarea::placeholder {
   width: 16px;
   height: 16px;
   margin: 0;
-  accent-color: var(--text);
+  accent-color: var(--accent);
 }
 .companion ul:last-child {
   padding-bottom: 16px;
@@ -537,8 +541,8 @@ textarea::placeholder {
   border-color: var(--control);
 }
 .layouts label:has(:checked) {
-  border-color: var(--text);
-  box-shadow: inset 0 0 0 1px var(--text);
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
   font-weight: 600;
 }
 .layouts svg {
@@ -558,7 +562,7 @@ textarea::placeholder {
   opacity: 0;
 }
 .look-panel label:has(:focus-visible):not(.row, .check) {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
 .row {
@@ -595,7 +599,7 @@ textarea::placeholder {
   color: var(--text);
 }
 .choice label:has(:checked) {
-  border-color: var(--text);
+  border-color: var(--accent);
   font-weight: 600;
   color: var(--text);
 }
@@ -626,7 +630,7 @@ textarea::placeholder {
   width: 18px;
   height: 18px;
   margin: 0;
-  accent-color: var(--text);
+  accent-color: var(--accent);
 }
 
 /* Code */
@@ -653,14 +657,15 @@ textarea::placeholder {
   overflow: auto;
   margin: 0;
   padding: 12px 14px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
+  border-radius: 14px;
   font:
     12.5px/1.6 ui-monospace,
     'SF Mono',
     Menlo,
     Consolas,
     monospace;
+  border: 1px solid var(--line);
+  color: var(--text);
   background: var(--subtle);
 }
 .with-file {
@@ -674,8 +679,8 @@ textarea::placeholder {
 .share {
   width: min(480px, calc(100% - 32px));
   padding: 0;
-  border: 1px solid var(--line);
-  border-radius: 10px;
+  border: 1px solid var(--control);
+  border-radius: 14px;
   color: var(--text);
   background: var(--raised);
   box-shadow: var(--shadow);
@@ -690,7 +695,7 @@ textarea::placeholder {
   padding: 24px;
 }
 .share h2 {
-  font-size: 19px;
+  font-size: 22px;
 }
 .link {
   display: flex;
@@ -733,14 +738,16 @@ textarea::placeholder {
   display: grid;
   place-items: center;
   border: 3px solid var(--accent);
-  font-size: 20px;
-  font-weight: 650;
+  font: 700 27px var(--display);
   background: color-mix(in srgb, var(--page) 88%, transparent);
   pointer-events: none;
 }
 
 /* Phone and narrow windows: graph on top, panel below. */
 @media (max-width: 800px) {
+  body[data-example-id] .example-introduction {
+    --frame-gutter: 16px;
+  }
   /* The app gets the whole screen. The site bar scrolls away above it. */
   body {
     height: auto;

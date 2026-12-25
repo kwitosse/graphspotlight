@@ -277,6 +277,8 @@ object selections. Unrelated source updates do not rerender the component when
 its selected value stays equal. This first hook selects source state only.
 
 ```tsx
+import { useGraphSelector, useGraphExtension } from '@graphspotlight/react'
+
 const count = useGraphSelector(
   engine,
   (snapshot) => snapshot?.nodes.length ?? 0
@@ -315,6 +317,7 @@ demonstrates both hooks under StrictMode.
   tooltip
   highlightNeighbors
   interactive={{ wheelAction: 'page' }}
+  style={{ height: 400 }}
 />
 ```
 

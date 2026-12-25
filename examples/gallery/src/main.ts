@@ -1,5 +1,7 @@
 import '../../shared/product.css'
-import './style.css'
+import './shell.css'
+import './home.css'
+import './catalog.css'
 import { mountAppearance } from '../../shared/product-appearance.js'
 
 const appearance = document.querySelector<HTMLSelectElement>('#appearance')
@@ -9,12 +11,16 @@ if (appearance === null)
 // Home has the interactive graph. The examples page shares this shell without it.
 const heroGraph = document.querySelector<HTMLDivElement>('#hero-graph')
 let repaintHero = () => {}
+let repaintLayouts = () => {}
 const disposeAppearance = mountAppearance(
   document.documentElement,
   appearance,
   matchMedia('(prefers-color-scheme: dark)'),
   () => localStorage,
-  () => repaintHero()
+  () => {
+    repaintHero()
+    repaintLayouts()
+  }
 )
 window.addEventListener('pagehide', (event) => {
   if (!event.persisted) disposeAppearance()
@@ -41,40 +47,44 @@ if (copyInstall && installCommand && navigator.clipboard) {
 }
 
 function setupHero(container: HTMLDivElement): void {
-  const status = document.querySelector('#runtime-status')!
-  const fallback = container.querySelector<HTMLElement>('#hero-fallback')!
+  const byId = <T extends HTMLElement>(id: string): T => {
+    const element = document.getElementById(id)
+    if (!element) throw new Error(`Home is missing #${id}`)
+    return element as T
+  }
+  const fallback = byId('hero-fallback')
   const message = fallback.querySelector<HTMLElement>('p')!
-  const companion = document.querySelector<HTMLElement>('#hero-items')!
-  const companionStatus =
-    document.querySelector<HTMLElement>('#hero-items-status')!
+  const calls = byId('hero-calls')
+  const elements = {
+    container,
+    picker: byId<HTMLSelectElement>('hero-service'),
+    name: byId('hero-name'),
+    about: byId('hero-about'),
+    calls,
+    tour: byId<HTMLButtonElement>('hero-tour')
+  }
   let hero: ReturnType<typeof import('./hero.js').mountHeroGraph> | undefined
   let disposed = false
   repaintHero = () => hero?.repaint()
 
   async function startHero(): Promise<void> {
-    status.textContent = 'loading graph'
     try {
       const { mountHeroGraph } = await import('./hero.js')
       if (disposed) return
-      hero = mountHeroGraph(container, companion)
+      hero = mountHeroGraph(elements)
       await hero.ready
       if (disposed) return
       container.dataset.ready = 'true'
       fallback.hidden = true
-      status.textContent = 'interactive'
-      companionStatus.textContent =
-        'Explore the same seven services and seven connections as the canvas. Focus an item or select it with the keyboard. Search matches source IDs, labels and connection endpoints.'
     } catch {
       if (disposed) return
       hero?.dispose()
       hero = undefined
       container.dataset.ready = 'false'
       message.textContent =
-        'The interactive sample could not start. You can still open the dependency explorer or read the getting started guide.'
+        'The interactive sample could not start. You can still open the service map app or read the getting started guide.'
+      calls.textContent = 'The sample is not available.'
       fallback.hidden = false
-      status.textContent = 'sample unavailable'
-      companionStatus.textContent =
-        'Graph items are unavailable because the sample could not start. Open the dependency explorer or getting started guide above.'
     }
   }
 
@@ -84,10 +94,25 @@ function setupHero(container: HTMLDivElement): void {
     window.removeEventListener('pagehide', onHide)
     hero?.dispose()
     hero = undefined
-    companionStatus.textContent =
-      'The sample has been released. Reload this page to explore its graph items.'
+    calls.textContent = 'Reload this page to explore the services.'
   }
 
   window.addEventListener('pagehide', onHide)
   void startHero()
+}
+
+// The layout switch loads when it comes near the screen.
+const layoutGraph = document.querySelector<HTMLElement>('#layout-graph')
+if (layoutGraph) {
+  const near = new IntersectionObserver(
+    ([entry]) => {
+      if (!entry.isIntersecting) return
+      near.disconnect()
+      void import('./layout-switch.js').then(({ mountLayoutSwitch }) => {
+        repaintLayouts = mountLayoutSwitch(layoutGraph)
+      })
+    },
+    { rootMargin: '500px' }
+  )
+  near.observe(layoutGraph)
 }

@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs'
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Locator, type Page } from '@playwright/test'
 import {
   clipboardPermissions,
   readClipboard,
@@ -17,12 +17,36 @@ const manifest = JSON.parse(
   }[]
 }
 
+const apps = JSON.parse(
+  readFileSync(
+    new URL('../../examples/gallery/showcase.json', import.meta.url),
+    'utf8'
+  )
+) as {
+  id: string
+  title: string
+  text: string
+  href?: string
+  home?: boolean
+}[]
+
 interface CanvasSummary {
   readonly width: number
   readonly height: number
   readonly clientWidth: number
   readonly clientHeight: number
   readonly differentSamples: number
+}
+
+/** Firefox rejects decode() while a lazy picture has not started to load. */
+async function expectLoaded(image: Locator) {
+  await expect
+    .poll(() =>
+      image.evaluate(
+        (img: HTMLImageElement) => img.complete && img.naturalWidth > 0
+      )
+    )
+    .toBe(true)
 }
 
 test.describe('GraphSpotlight landing page', () => {
@@ -40,7 +64,7 @@ test.describe('GraphSpotlight landing page', () => {
       })
     ).toBeVisible()
     await expect(
-      page.getByRole('link', { name: 'Explore dependencies' })
+      page.getByRole('link', { name: 'Browse examples' })
     ).toBeVisible()
     await expect(page.locator('#hero-graph')).toHaveAttribute(
       'data-ready',
@@ -72,6 +96,10 @@ test.describe('GraphSpotlight landing page', () => {
       page.getByRole('link', { name: 'Build your first graph' })
     ).toBeVisible()
     await expect(page.locator('#hero-graph')).toBeVisible()
+    await expect(page.locator('#hero-service')).toBeEnabled()
+    await expect(
+      page.getByRole('heading', { name: 'From the blog' })
+    ).toBeVisible()
     await expect(
       page.getByRole('navigation', { name: 'Quickstarts' }).getByRole('link')
     ).toHaveText(['TypeScript', 'React', 'Vue', 'Svelte and Angular'])
@@ -114,26 +142,57 @@ test.describe('GraphSpotlight landing page', () => {
     const showcase = page.getByRole('region', {
       name: 'Built with GraphSpotlight'
     })
-    for (const [label, id] of [
-      ['Explore dependencies', 'react-explorer'],
-      ['Map infrastructure', 'vanilla-geographic-infrastructure'],
-      ['Reroute a trip', 'vanilla-what-if']
-    ]) {
-      const entry = manifest.examples.find((example) => example.id === id)!
-      const link = showcase.getByRole('link', { name: label })
-      await expect(link).toHaveAttribute(
-        'href',
-        entry.previewPath.replace('../', './')
-      )
-      const image = link.locator('img')
-      await image.scrollIntoViewIfNeeded()
-      await image.evaluate((img: HTMLImageElement) => img.decode())
+    const featured = apps.filter(({ home }) => home !== false)
+    expect(featured.length).toBeGreaterThanOrEqual(5)
+    await expect(showcase.getByRole('article')).toHaveCount(featured.length)
+    for (const { id, title, text, href } of featured) {
+      const path =
+        href ?? manifest.examples.find((entry) => entry.id === id)!.previewPath
+      const card = showcase.locator(`[data-showcase="${id}"]`)
+      const link = card.getByRole('link', { name: title })
+      await expect(link).toHaveAttribute('href', path.replace('../', './'))
+      await expect(card).toContainText(text)
+      for (const [mode, hidden] of [
+        ['light', 'dark'],
+        ['dark', 'light']
+      ]) {
+        await page.getByLabel('Appearance', { exact: true }).selectOption(mode)
+        const image = card.locator('img.' + mode)
+        await expect(card.locator('img.' + hidden)).toBeHidden()
+        await image.scrollIntoViewIfNeeded()
+        await expectLoaded(image)
+      }
       const response = await page.request.get(
-        new URL(entry.previewPath, new URL('/gallery/', page.url())).href
+        new URL(path, new URL('/gallery/', page.url())).href
       )
-      expect(response.ok(), entry.previewPath).toBe(true)
+      expect(response.ok(), path).toBe(true)
       await response.dispose()
     }
+  })
+
+  test('Home shows the newest blog posts with their pictures', async ({
+    page
+  }) => {
+    await page.goto('/')
+    const posts = page.getByRole('region', { name: 'From the blog' })
+    await expect(posts.getByRole('article')).toHaveCount(3)
+    for (const post of await posts.getByRole('article').all()) {
+      const image = post.locator('img')
+      await image.scrollIntoViewIfNeeded()
+      await expectLoaded(image)
+    }
+    const newest = posts.getByRole('article').first().getByRole('link')
+    const title = (await newest.textContent())!
+    await newest.click()
+    await expect(page).toHaveURL(/\/blog\/[a-z0-9-]+\/$/)
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(title)
+    await page.goBack()
+    await posts.getByRole('link', { name: 'All posts' }).click()
+    await expect(page).toHaveURL(/\/blog\/$/)
+    // The index lists the same post first.
+    await expect(page.locator('main .blog-entry h2 a').first()).toContainText(
+      title
+    )
   })
 
   test('filters the manifest-driven example catalog', async ({ page }) => {
