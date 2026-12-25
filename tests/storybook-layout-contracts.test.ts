@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { createGraphStore } from '@graphspotlight/core'
+import { createGraphEngine, frameInitialGraph } from '@graphspotlight/engine'
 import {
   createCircularLayout,
   createForceSimulation,
@@ -17,7 +18,11 @@ import {
   DEFAULT_LOCAL_INSERTION_LIMITS,
   DEFAULT_STABLE_INCREMENTAL_LIMITS,
   createIncrementalLayout,
-  type LayoutGeometrySnapshot
+  type HierarchicalLayoutEdgeRouting,
+  type LayoutCapabilities,
+  type LayoutGeometrySnapshot,
+  type LayoutResult,
+  type LayoutRunContext
 } from '@graphspotlight/layouts'
 
 describe('measure and reconfigure layout sessions', () => {
@@ -84,38 +89,49 @@ describe('measure and reconfigure layout sessions', () => {
   })
   it('checks which layout kernels accept measurements and emit routing artifacts', () => {
     expect(createConcentricLayout().capabilities).toMatchObject({
+      measuresNodes: true,
       nodeGeometry: 'optional',
       edgeRoutes: false,
       labelPlacements: false
     })
     expect(createConstrainedDagLayout().capabilities).toMatchObject({
+      measuresNodes: true,
       nodeGeometry: 'optional',
       edgeRoutes: false,
       labelPlacements: false
     })
     expect(createHierarchicalLayout().capabilities).toMatchObject({
+      measuresNodes: true,
+      labelRoom: true,
       nodeGeometry: 'optional',
       edgeRoutes: true,
       edgeRoutesByDefault: true,
       labelPlacements: false
     })
     expect(createRadialLayout().capabilities).toMatchObject({
+      measuresNodes: true,
       nodeGeometry: 'optional',
       edgeRoutes: false,
       labelPlacements: false
     })
     expect(createTreeLayout().capabilities).toMatchObject({
+      measuresNodes: true,
+      labelRoom: true,
       nodeGeometry: 'optional',
-      edgeRoutes: false,
+      edgeRoutes: true,
+      edgeRoutesByDefault: true,
       labelPlacements: false
     })
     expect(createGridLayout().capabilities).toEqual({
-      nodeGeometry: 'optional'
+      nodeGeometry: 'optional',
+      measuresNodes: true
     })
     expect(createCircularLayout().capabilities).toEqual({
-      nodeGeometry: 'optional'
+      nodeGeometry: 'optional',
+      measuresNodes: true
     })
     expect(createStableHierarchyLayout().capabilities).toMatchObject({
+      measuresNodes: true,
       edgeRoutes: false,
       labelPlacements: false
     })
@@ -127,10 +143,12 @@ describe('measure and reconfigure layout sessions', () => {
       positions: { layout: createGridLayout() }
     })
     expect(pipeline.capabilities).toMatchObject({
+      measuresNodes: true,
       nodeGeometry: 'optional',
       edgeRoutes: false,
       labelPlacements: false
     })
+    expect(pipeline.capabilities.labelRoom).toBeUndefined()
     const incremental = createIncrementalLayout()
     expect(incremental.capabilities.nodeGeometry).toBe('optional')
     incremental.dispose()
@@ -138,6 +156,77 @@ describe('measure and reconfigure layout sessions', () => {
     expect(stable.capabilities.nodeGeometry).toBe('optional')
     const insertion = createLocalInsertionLayout({ addedNodeKeys: ['queued'] })
     expect(insertion.capabilities.abortSignal).toBe(true)
+  })
+
+  it('reserves room for an edge label and draws right angles on request', () => {
+    const capabilities: LayoutCapabilities =
+      createHierarchicalLayout().capabilities
+    expect(capabilities.measuresNodes).toBe(true)
+    expect(capabilities.labelRoom).toBe(true)
+    const snapshot = createGraphStore({
+      nodes: [{ id: 'entry' }, { id: 'left' }, { id: 'right' }],
+      edges: [
+        { id: 'one', source: 'entry', target: 'left' },
+        { id: 'two', source: 'entry', target: 'right' }
+      ]
+    }).snapshot()
+    const run = (
+      edgeRouting: HierarchicalLayoutEdgeRouting,
+      context: LayoutRunContext = {}
+    ) => createHierarchicalLayout({ edgeRouting }).run(snapshot, context)
+    const height = ({ bounds }: LayoutResult) => bounds!.maxY - bounds!.minY
+    const labelSizes: LayoutRunContext['labelSizes'] = [
+      {
+        id: 'one',
+        ownerType: 'edge',
+        ownerId: 'one',
+        ownerKey: snapshot.edges[0]!.key,
+        size: { width: 60, height: 90 },
+        padding: { top: 0, right: 0, bottom: 0, left: 0 }
+      }
+    ]
+    expect(height(run('direct', { labelSizes }))).toBeGreaterThan(
+      height(run('direct'))
+    )
+    const { edgeRoutes } = run('orthogonal', {
+      output: { edgeRoutes: 'required' }
+    })
+    const routes = edgeRoutes?.mode === 'replace' ? edgeRoutes.items : []
+    expect(routes).toHaveLength(2)
+    for (const route of routes) {
+      const points = 'points' in route ? route.points : []
+      expect(points.length).toBeGreaterThan(1)
+      for (const [index, point] of points.slice(1).entries())
+        expect(
+          point.x === points[index]!.x || point.y === points[index]!.y
+        ).toBe(true)
+    }
+  })
+
+  it('frames the first layout result that does not fit the view', async () => {
+    const engine = createGraphEngine({
+      graph: {
+        nodes: Array.from({ length: 40 }, (_, index) => ({ id: `n${index}` }))
+      },
+      renderer: {
+        mount() {},
+        unmount() {},
+        resize() {},
+        render() {},
+        pick: () => null
+      },
+      resizeObserverFactory: null
+    })
+    engine.mount({
+      clientWidth: 300,
+      clientHeight: 200
+    } as unknown as HTMLElement)
+    const framing = frameInitialGraph(engine, { afterLayout: true })
+    expect(framing.pending).toBe(true)
+    await engine.startLayout(createGridLayout()).finished
+    expect(framing.pending).toBe(false)
+    expect(engine.getViewport().zoom).toBeLessThan(1)
+    engine.destroy()
   })
 
   it('checks the default work limits before choosing an incremental layout', () => {
