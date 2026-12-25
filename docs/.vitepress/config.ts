@@ -131,6 +131,10 @@ export default defineConfig({
           { text: 'Templates', link: '/guides/templates.html' },
           { text: 'Common tasks', link: '/guides/common-tasks.html' },
           {
+            text: 'Explore step by step',
+            link: '/guides/explore-step-by-step.html'
+          },
+          {
             text: 'Map your records in TypeScript',
             link: '/getting-started/vanilla-payments.html'
           },

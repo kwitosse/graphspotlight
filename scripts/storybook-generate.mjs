@@ -828,6 +828,22 @@ targets.push({
   })
 })
 targets.push({
+  relative: 'apps/storybook/src/recipes/explore/Explorer.tsx',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'explore-step-by-step--explore',
+    kind: 'recipe',
+    task: 'explore',
+    title: 'Expand, undo, save and export',
+    description:
+      'Load neighbors on click, go back a step, save and restore the graph and download it.',
+    search:
+      'React explore expand neighbors on demand lazy load undo step save restore localStorage export PNG CSV',
+    test: 'explore-step-by-step.spec.ts',
+    links: ['../docs/guides/explore-step-by-step.html']
+  })
+})
+targets.push({
   relative: 'apps/storybook/src/recipes/react-graph-props.tsx',
   verifyTypeEvidence: true,
   story: claim({
