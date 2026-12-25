@@ -338,10 +338,20 @@ export function resolveInteractionOptions(
 // `GraphNodeClickEvent<MyNode>`) bind without casts.
 /* eslint-disable @typescript-eslint/no-explicit-any */
 const graphProps = {
+  /**
+   * Nodes with a unique `id`, edges with `source` and `target`. Your own
+   * record goes in `data`. A new object loads the data again.
+   */
   graph: {
     type: Object as PropType<RawGraphInput<any, any>>,
     required: true as const
   },
+  /**
+   * What a new `graph` object does. `relayout` arranges and frames the graph
+   * again. `preserve` keeps the camera, the selection and all known
+   * positions, and places new nodes next to their neighbors. Use it for live
+   * data.
+   */
   graphUpdatePolicy: {
     type: String as PropType<GraphUpdatePolicy>,
     default: 'relayout'
@@ -358,6 +368,10 @@ const graphProps = {
     type: Object as PropType<CustomGraphLayout<any, any> | null>,
     default: undefined
   },
+  /**
+   * Options for every layout run, for example `{ measureNodes: { padding: 12
+   * } }`, so that the layout leaves room for large nodes.
+   */
   layoutOptions: { type: Object as PropType<GraphEngineLayoutOptions> },
   /**
    * Brings the graph into view after a layout. Without a layout, it does so
@@ -379,6 +393,7 @@ const graphProps = {
     type: [Boolean, Object] as PropType<boolean | GraphFollowNewNodesOptions>,
     default: false
   },
+  /** Changing the theme restyles the graph and keeps positions and camera. */
   theme: { type: Object as PropType<RenderThemeInput> },
   /**
    * Styles nodes, edges and labels from their data. Changes apply in place.
@@ -434,15 +449,27 @@ const graphProps = {
    * app has its own.
    */
   collapseControls: { type: Boolean, default: true },
+  /** The look of selected, highlighted, hovered and dimmed items. */
   interactionStyles: { type: Object as PropType<InteractionStyleInput> },
   /** `replace` drops the built-in feedback and uses only `interactionStyles`. */
   interactionStyleMode: { type: String as PropType<InteractionStyleMode> },
+  /** Nodes and edges to highlight. Everything else is dimmed. */
   highlight: { type: Object as PropType<HighlightStateInput> },
+  /**
+   * Moves the camera whenever it changes. People can still move it, so store
+   * what `viewport-change` reports to keep both in line.
+   */
   viewport: { type: Object as PropType<ViewportPartial> },
+  /** The first camera. The graph is then not fitted into view on its own. */
   defaultViewport: { type: Object as PropType<ViewportPartial> },
   /** Controlled selection; pair with `v-model:selection`. */
   selection: { type: Object as PropType<GraphSelectionInput> },
+  /** What is selected at first when the graph keeps track itself. */
   defaultSelection: { type: Object as PropType<GraphSelectionInput> },
+  /**
+   * What input does, for example `{ wheelAction: 'page' }`. Options that you
+   * leave out keep their default. `false` turns all input off.
+   */
   interactive: {
     type: [Boolean, Object] as PropType<boolean | GraphInteractionOptions>,
     default: undefined
@@ -473,9 +500,14 @@ const graphProps = {
     >,
     default: undefined
   },
+  /**
+   * Draws the graph with another renderer, for example WebGL. Keep the
+   * function stable, because a new one builds the graph view again.
+   */
   rendererFactory: {
     type: Function as PropType<GraphRendererFactory<any, any>>
   },
+  /** Names the graph for screen readers. */
   ariaLabel: { type: String, default: 'Graph visualization' },
   /**
    * Visually hidden list of the nodes and edges for keyboard and screen reader

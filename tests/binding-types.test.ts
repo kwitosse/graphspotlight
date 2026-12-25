@@ -144,3 +144,27 @@ it('publishes declarations that pass the strictest compiler options', () => {
       )
   ).toEqual([])
 })
+
+it('explains every prop and ref method of the React graph', () => {
+  const missing: string[] = []
+  for (const name of ['index', 'structure']) {
+    const file = path.join(root, `packages/react/src/${name}.ts`)
+    const source = ts.createSourceFile(
+      file,
+      ts.sys.readFile(file)!,
+      ts.ScriptTarget.Latest,
+      true
+    )
+    for (const node of source.statements)
+      if (
+        ts.isInterfaceDeclaration(node) &&
+        ['GraphProps', 'GraphRef', 'GraphStructureProps'].includes(
+          node.name.text
+        )
+      )
+        for (const member of node.members)
+          if (ts.getJSDocCommentsAndTags(member).length === 0)
+            missing.push(`${node.name.text}.${member.name!.getText()}`)
+  }
+  expect(missing).toEqual([])
+})

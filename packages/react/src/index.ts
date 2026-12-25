@@ -247,6 +247,7 @@ export interface GraphNodeClickEvent<
   NodeData = unknown
 > extends GraphPointerEventBase {
   readonly nodeId: GraphId
+  /** The `data` of the node in your graph. */
   readonly data: NodeData | undefined
   /** Set when the node stands for a closed group. */
   readonly groupId?: string
@@ -256,6 +257,7 @@ export interface GraphEdgeClickEvent<
   EdgeData = unknown
 > extends GraphPointerEventBase {
   readonly edgeId: GraphId
+  /** The `data` of the edge in your graph. */
   readonly data: EdgeData | undefined
 }
 
@@ -286,9 +288,13 @@ export type GraphNodeDragLifecycleEvent<NodeData = unknown> =
     )
 
 export interface GraphPointerEventBase {
+  /** Set when the pointer was on a label. */
   readonly label?: LabelHit
+  /** In CSS pixels from the top left corner of the graph. */
   readonly screenPoint: ScreenPoint
+  /** The same point in the coordinates that node positions use. */
   readonly worldPoint: WorldPoint
+  /** The camera at that moment. */
   readonly viewport: ViewportState
   readonly nativeEvent: PointerEvent | MouseEvent | WheelEvent
 }
@@ -337,6 +343,10 @@ export interface GraphProps<
     FromGraph<NodeData>,
     FromGraph<EdgeData>
   > | null
+  /**
+   * Options for every layout run, for example `{ measureNodes: { padding: 12
+   * } }`, so that the layout leaves room for large nodes.
+   */
   readonly layoutOptions?: GraphEngineLayoutOptions
   /**
    * Brings the graph into view after a layout. Without a layout, it does so
@@ -366,17 +376,33 @@ export interface GraphProps<
    * a filter reveals nodes without a position. Keep the reference stable.
    */
   readonly viewFilters?: readonly GraphViewFilter<NodeData, EdgeData>[]
+  /** The look of selected, highlighted, hovered and dimmed items. */
   readonly interactionStyles?: InteractionStyleInput
   /**
    * `replace` drops the built-in feedback and uses only `interactionStyles`.
    * With it, highlighted edges keep their own color unless you set one.
    */
   readonly interactionStyleMode?: InteractionStyleMode
+  /** Nodes and edges to highlight. Everything else is dimmed. */
   readonly highlight?: HighlightStateInput
+  /**
+   * Moves the camera whenever it changes. People can still move it, so store
+   * what `onViewportChange` reports to keep both in line.
+   */
   readonly viewport?: ViewportPartial
+  /** The first camera. The graph is then not fitted into view on its own. */
   readonly defaultViewport?: ViewportPartial
+  /**
+   * The selected nodes and edges. When set, the app decides: a click only
+   * calls `onSelectionChange`, and the picture follows this prop.
+   */
   readonly selection?: GraphSelectionInput
+  /** What is selected at first when the graph keeps track itself. */
   readonly defaultSelection?: GraphSelectionInput
+  /**
+   * What input does, for example `{ wheelAction: 'page' }`. Options that you
+   * leave out keep their default. `false` turns all input off.
+   */
   readonly interactive?: boolean | GraphInteractionOptions
   /**
    * Show a pointer over nodes and edges and a grabbing cursor while panning.
@@ -403,6 +429,10 @@ export interface GraphProps<
   readonly focusOnPointerDown?: boolean
   /** Custom visuals for the default Canvas renderer. */
   readonly visuals?: CanvasVisualsOptions<NodeData, EdgeData>
+  /**
+   * Draws the graph with another renderer, for example WebGL. Keep the
+   * function stable, because a new one builds the graph view again.
+   */
   readonly rendererFactory?: GraphRendererFactory<NodeData, EdgeData>
   /**
    * Classes for the element around the drawing. Without a size of its own, the
@@ -432,7 +462,14 @@ export interface GraphProps<
    * only for the keys that open the context menu.
    */
   readonly tabIndex?: number
+  /**
+   * Called when the graph is mounted, with the same methods as the `ref`. It
+   * is called again after a new `rendererFactory`.
+   */
   readonly onReady?: (api: GraphRef<NodeData, EdgeData>) => void
+  /**
+   * Every change of the graph data, such as added nodes or moved positions.
+   */
   readonly onGraphEvent?: (event: GraphEvent<NodeData, EdgeData>) => void
   /** `source` tells who moved the camera. */
   readonly onViewportChange?: (
@@ -445,17 +482,28 @@ export interface GraphProps<
   ) => void
   /** Reports why a captured pan was cancelled. */
   readonly onPanCancel?: (reason: string) => void
+  /**
+   * Someone selected something else. After a drawn selection, `proposal`
+   * tells whether it still fits the current graph.
+   */
   readonly onSelectionChange?: (
     selection: GraphSelectionState,
     proposal?: GraphRegionProposal
   ) => void
+  /**
+   * The progress of a selection that someone draws with the pointer, so that
+   * you can show its outline. Needs `interactive.regionSelection`.
+   */
   readonly onRegionChange?: (event: GraphRegionEvent) => void
+  /** The node or edge under the pointer, or null when it leaves. */
   readonly onHoverChange?: (target: GraphHoverTarget | null) => void
+  /** A click or tap on a node, with your own record in `data`. */
   readonly onNodeClick?: (event: GraphNodeClickEvent<NodeData>) => void
   /** Follows two `onNodeClick` calls. Needs the `click` interaction. */
   readonly onNodeDoubleClick?: (
     event: GraphNodeDoubleClickEvent<NodeData>
   ) => void
+  /** A click or tap on an edge, with your own record in `data`. */
   readonly onEdgeClick?: (event: GraphEdgeClickEvent<EdgeData>) => void
   /** A click on the empty background. */
   readonly onCanvasClick?: (event: GraphCanvasClickEvent) => void
@@ -463,7 +511,9 @@ export interface GraphProps<
   readonly onContextMenu?: (
     event: GraphContextMenuEvent<NodeData, EdgeData>
   ) => void
+  /** Someone starts to drag a node. */
   readonly onNodeDragStart?: (event: GraphNodeDragEvent<NodeData>) => void
+  /** Each move of a dragged node. `position` is its new place. */
   readonly onNodeDrag?: (event: GraphNodeDragEvent<NodeData>) => void
   /**
    * Follows every `onNodeDragStart` once. After a cancelled drag, `cancelReason`
@@ -475,7 +525,15 @@ export interface GraphProps<
   readonly onNodeDragLifecycle?: (
     event: GraphNodeDragLifecycleEvent<NodeData>
   ) => void
+  /**
+   * Several selected nodes could not be dragged together, for example because
+   * there are more than `interactive.maxDragNodes`.
+   */
   readonly onDragGroupReject?: (reason: string) => void
+  /**
+   * A long press on a touch screen. `target` is the node or edge under the
+   * finger, or null.
+   */
   readonly onLongPress?: (
     event: GraphPointerEventBase & {
       readonly target: PickResult<NodeData, EdgeData> | null
@@ -494,8 +552,14 @@ export interface GraphCenterOptions extends GraphEngineViewportAnimationOptions 
 }
 
 export interface GraphRef<NodeData = unknown, EdgeData = unknown> {
+  /**
+   * The engine behind the graph, for everything that has no prop. Null while
+   * the graph is not mounted.
+   */
   getEngine(): GraphEngine<NodeData, EdgeData> | null
+  /** The current camera. Null while the graph is not mounted. */
   getViewport(): ViewportState | null
+  /** Moves the camera at once. Values that you leave out stay as they are. */
   setViewport(viewport: ViewportPartial): ViewportState | null
   /** `extent: 'rendered'` frames node bodies and labels, not only centers. */
   fitToView(options?: GraphEngineFitOptions): ViewportState | null
@@ -519,14 +583,21 @@ export interface GraphRef<NodeData = unknown, EdgeData = unknown> {
   runLayout(
     options?: GraphEngineLayoutOptions
   ): Promise<GraphEngineLayoutRun | null>
+  /**
+   * Forgets where nodes were, so that nodes that come back are placed like
+   * new ones. Only matters with `graphUpdatePolicy="preserve"`.
+   */
   clearPositionMemory(): void
+  /** Draws the graph again. Props and data changes do this on their own. */
   render(): void
   /**
    * The selected IDs. They stay selected when the graph no longer contains them,
    * so a node that comes back is selected again.
    */
   getSelection(): GraphSelectionState
+  /** Replaces the selection and calls `onSelectionChange`. */
   setSelection(selection: GraphSelectionInput): GraphSelectionState
+  /** Selects nothing and calls `onSelectionChange`. */
   clearSelection(): GraphSelectionState
 }
 
