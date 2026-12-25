@@ -150,6 +150,7 @@ import {
   SlimCanvasGraphRenderer,
   createViewport,
   exportGraphImage,
+  exportGraphSvg,
   fitBounds,
   rendererPackageName,
   screenToWorld,
@@ -157,6 +158,8 @@ import {
   type CanvasVisualsOptions,
   type GraphImageExport,
   type GraphImageExportOptions,
+  type GraphSvgExport,
+  type GraphSvgExportOptions,
   type GraphRenderer,
   type InteractionStyleInput,
   type InteractionStyleMode,
@@ -224,6 +227,8 @@ export type {
   GraphFollowNewNodesOptions,
   GraphId,
   GraphImageExportOptions,
+  GraphSvgExport,
+  GraphSvgExportOptions,
   CustomGraphLayout,
   GraphLayout,
   GraphListItem,
@@ -501,6 +506,11 @@ export interface GraphRef<NodeData = unknown, EdgeData = unknown> {
   centerOnNode(nodeId: GraphId, options?: GraphCenterOptions): boolean
   /** Exports the graph as an image. Null while the graph is not mounted. */
   exportImage(options?: GraphImageExportOptions): GraphImageExport | null
+  /**
+   * Exports the graph as an SVG document in `svg`, for print and design tools.
+   * Null while the graph is not mounted. Throws when the renderer cannot do it.
+   */
+  exportSvg(options?: GraphSvgExportOptions): GraphSvgExport | null
   /**
    * Arranges the nodes again. Without a `layout` prop, the automatic layout runs
    * and can move every node. Resolves with null when there is nothing to
@@ -1589,6 +1599,10 @@ function createGraphRef<NodeData, EdgeData>(
     exportImage(options) {
       const runtime = runtimeRef.current
       return runtime && exportGraphImage(runtime.renderer, options)
+    },
+    exportSvg(options) {
+      const runtime = runtimeRef.current
+      return runtime && exportGraphSvg(runtime.renderer, options)
     },
     runLayout(options) {
       const runtime = runtimeRef.current

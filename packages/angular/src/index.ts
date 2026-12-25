@@ -87,8 +87,11 @@ import {
   CanvasGraphRenderer,
   createViewport,
   exportGraphImage,
+  exportGraphSvg,
   type GraphImageExport,
   type GraphImageExportOptions,
+  type GraphSvgExport,
+  type GraphSvgExportOptions,
   type GraphRenderer,
   type InteractionStyleInput,
   type InteractionStyleMode,
@@ -120,6 +123,8 @@ export type {
 export type {
   GraphImageExport,
   GraphImageExportOptions,
+  GraphSvgExport,
+  GraphSvgExportOptions,
   RenderThemeInput
 } from '@graphspotlight/renderer'
 export { GraphControlsComponent } from './controls.js'
@@ -633,6 +638,14 @@ export class GraphComponent {
   /** Exports the graph as an image. Null while the graph is not mounted. */
   exportImage(options?: GraphImageExportOptions): GraphImageExport | null {
     return this.renderer && exportGraphImage(this.renderer, options)
+  }
+
+  /**
+   * Exports the graph as an SVG document in `svg`, for print and design tools.
+   * Null while the graph is not mounted. Throws when the renderer cannot do it.
+   */
+  exportSvg(options?: GraphSvgExportOptions): GraphSvgExport | null {
+    return this.renderer && exportGraphSvg(this.renderer, options)
   }
 
   fitToView(options?: GraphEngineFitOptions): ViewportState | null {

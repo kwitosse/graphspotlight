@@ -276,7 +276,13 @@ class Example {
 
   measureImage(): void {
     const image = this.component?.instance.exportImage({ scope: 'graph' })
-    this.imageSize.set(image ? `${image.width} by ${image.height} pixels` : '')
+    const vector = this.component?.instance.exportSvg({ scope: 'graph' })
+    this.imageSize.set(
+      image
+        ? `${image.width} by ${image.height} pixels` +
+            (vector ? ', also as SVG' : '')
+        : ''
+    )
   }
 
   inspect(): void {

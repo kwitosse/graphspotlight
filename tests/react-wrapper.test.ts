@@ -486,6 +486,14 @@ describe('Graph React wrapper', () => {
     renderer.exportImage = vi.fn(() => image as never)
     expect(ready().exportImage({ scope: 'graph' })).toBe(image)
     expect(renderer.exportImage).toHaveBeenCalledWith({ scope: 'graph' })
+
+    expect(() => ready().exportSvg()).toThrow('not supported')
+    renderer.exportSvg = vi.fn(() => ({ svg: '<svg/>' }) as never)
+    expect(ready().exportSvg({ scope: 'graph', scale: 1 })!.svg).toBe('<svg/>')
+    expect(renderer.exportSvg).toHaveBeenCalledWith({
+      scope: 'graph',
+      scale: 1
+    })
   })
 
   it('keeps an edge color under highlight with replaced interaction styles', async () => {

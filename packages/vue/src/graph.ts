@@ -103,11 +103,14 @@ import {
   CanvasGraphRenderer,
   createViewport,
   exportGraphImage,
+  exportGraphSvg,
   fitBounds,
   screenToWorld,
   type GraphRegionProposal,
   type GraphImageExport,
   type GraphImageExportOptions,
+  type GraphSvgExport,
+  type GraphSvgExportOptions,
   type GraphRenderer,
   type InteractionStyleInput,
   type InteractionStyleMode,
@@ -232,6 +235,11 @@ export interface GraphExpose<N = unknown, E = unknown> extends MarkedRaw {
   centerOnNode(nodeId: GraphId, options?: GraphCenterOptions): boolean
   /** Exports the graph as an image. Null while the graph is not mounted. */
   exportImage(options?: GraphImageExportOptions): GraphImageExport | null
+  /**
+   * Exports the graph as an SVG document in `svg`, for print and design tools.
+   * Null while the graph is not mounted. Throws when the renderer cannot do it.
+   */
+  exportSvg(options?: GraphSvgExportOptions): GraphSvgExport | null
   /**
    * Arranges the nodes again. Without a `layout` prop, the automatic layout runs
    * and can move every node. Resolves with null when there is nothing to
@@ -1267,6 +1275,8 @@ export const Graph = /* @__PURE__ */ defineComponent({
       },
       exportImage: (options) =>
         runtime && exportGraphImage(runtime.renderer, options),
+      exportSvg: (options) =>
+        runtime && exportGraphSvg(runtime.renderer, options),
       runLayout(options) {
         const current = runtime
         if (current === null) return Promise.resolve(null)

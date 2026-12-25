@@ -154,6 +154,14 @@ it('names the closed group in a click', async () => {
   expect(press('Web')).not.toHaveProperty('groupId')
 })
 
+it('exports the graph as SVG', async () => {
+  await render({})
+  engine().render()
+  const image = view.value!.exportSvg({ scope: 'graph', scale: 1 })!
+  expect(image.svg).toContain('<svg')
+  expect(image.svg).toContain('Orders')
+})
+
 describe('controls in the slot of the graph', () => {
   it('zooms, fits and reports the camera', async () => {
     const onViewportChange = vi.fn()

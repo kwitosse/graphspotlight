@@ -37,6 +37,8 @@ import type { CustomGraphLayout } from '@graphspotlight/layouts'
 import type {
   GraphImageExport,
   GraphImageExportOptions,
+  GraphSvgExport,
+  GraphSvgExportOptions,
   GraphRenderer,
   InteractionStyleInput,
   InteractionStyleMode,
@@ -228,6 +230,11 @@ export interface GraphHandle {
   centerOnNode(nodeId: GraphId, options?: GraphCenterOptions): boolean
   /** Exports the graph as an image. Null while the graph is not mounted. */
   exportImage(options?: GraphImageExportOptions): GraphImageExport | null
+  /**
+   * Exports the graph as an SVG document in `svg`, for print and design tools.
+   * Null while the graph is not mounted. Throws when the renderer cannot do it.
+   */
+  exportSvg(options?: GraphSvgExportOptions): GraphSvgExport | null
   fitToView(options?: GraphEngineFitOptions): ViewportState | null
 }
 

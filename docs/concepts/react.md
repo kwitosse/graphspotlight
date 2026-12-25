@@ -70,7 +70,7 @@ export function ServiceMap() {
 
 `selection` can be controlled by the application. `defaultSelection` seeds
 uncontrolled selection. `ref` exposes engine-backed helpers such as
-`fitToView`, `centerOnNode`, `exportImage`, `runLayout`, `setViewport`, `render`, and selection updates.
+`fitToView`, `centerOnNode`, `exportImage`, `exportSvg`, `runLayout`, `setViewport`, `render`, and selection updates.
 
 If your nodes have their own positions, the component brings them into view when
 it is first shown, unless a node is already visible. Set `fitToViewOnLayout` to always fit
@@ -264,11 +264,15 @@ view.current?.centerOnNode('orders', { zoom: 1.2, durationMs: 300 })
 
 // `dataUrl` holds a PNG of the whole graph.
 const image = view.current?.exportImage({ scope: 'graph', padding: 32 })
+
+// `svg` holds the same picture as a vector document.
+const vector = view.current?.exportSvg({ scope: 'graph', padding: 32 })
 ```
 
 Pass `reducedMotion: true` to skip the animation for people who prefer less
 motion. HTML layers are not part of the image. See
-[bitmap export](bitmap-export.md) for all options.
+[bitmap export](bitmap-export.md) and [SVG export](svg-export.md) for all
+options.
 
 ## Change the layout or theme
 

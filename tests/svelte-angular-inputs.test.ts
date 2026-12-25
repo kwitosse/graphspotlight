@@ -188,6 +188,11 @@ describe.each([
     expect(handle.fitToView()?.center.x).toBe(100)
     expect(handle.exportImage({ scope: 'graph' })).toBe(image)
     expect(exportImage).toHaveBeenCalledWith({ scope: 'graph' })
+    const exportSvg = vi
+      .spyOn(CanvasGraphRenderer.prototype, 'exportSvg')
+      .mockReturnValue({ svg: '<svg/>' } as never)
+    expect(handle.exportSvg({ scope: 'graph', scale: 1 })!.svg).toBe('<svg/>')
+    expect(exportSvg).toHaveBeenCalledWith({ scope: 'graph', scale: 1 })
   })
 
   it('turns the highlight around the selection on and off', async () => {
