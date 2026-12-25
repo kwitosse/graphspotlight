@@ -348,6 +348,7 @@ for (const sourcePath of [
   'examples/react/service-map/src/otlp.ts',
   'examples/react/service-map/src/service-map.ts',
   'examples/react/service-map/src/load.ts',
+  'examples/react/service-map/src/outline.ts',
   'examples/react/service-map/src/sample.ts',
   'examples/react/service-map/src/app.tsx',
   'examples/react/service-map/src/detail-panel.tsx',

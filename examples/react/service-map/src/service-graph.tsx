@@ -4,7 +4,8 @@ import {
   useMemo,
   useRef,
   useState,
-  useSyncExternalStore
+  useSyncExternalStore,
+  type PointerEvent
 } from 'react'
 import {
   GRAPHORA_NODE_SIZE_ATTRIBUTE,
@@ -14,7 +15,11 @@ import type {
   GraphEdgeAnchorResolver,
   GraphEngine
 } from '@graphspotlight/engine'
-import { createHierarchicalLayout } from '@graphspotlight/layouts'
+import {
+  createHierarchicalLayout,
+  type CustomGraphLayout,
+  type GraphLayout
+} from '@graphspotlight/layouts'
 import {
   Graph,
   type GraphItemListOptions,
@@ -48,6 +53,13 @@ import {
   rate
 } from './format'
 import { Icon, iconPaths } from './icon'
+import {
+  createOutlineLanes,
+  outlineCard,
+  outlineHeight,
+  outlineLayout,
+  placeOutline
+} from './outline'
 import { ReplayBar } from './replay-bar'
 
 /** What the connections show: response health or how full they are. */
@@ -91,43 +103,38 @@ interface Measures {
   /** Distance of the last turn from the target, and between two lanes. */
   turn: number
   lane: number
-  layout: ReturnType<typeof createHierarchicalLayout<NodeData>>
+  layout: GraphLayout<NodeData> | CustomGraphLayout
+  pipe: number
   fit: { padding: number; extent: 'rendered' }
 }
 const maxTraffic = 3
-// Used through <Graph>, the layout spaces node centers, so the distances
-// include the card itself.
-function createMeasures(
-  { width, height, gap, turn, lane }: Omit<Measures, 'layout' | 'fit'>,
-  rowGap: number,
-  padding: number
-): Measures {
-  return {
-    width,
-    height,
-    gap,
-    turn,
-    lane,
-    layout: createHierarchicalLayout<NodeData>({
-      direction: 'LR',
-      rankSpacing: width + gap,
-      nodeSpacing: height + rowGap
-    }),
-    fit: { padding, extent: 'rendered' }
-  }
+const wide: Measures = {
+  width: 200,
+  height: 66,
+  gap: 72,
+  turn: 18,
+  lane: 15,
+  pipe: 13,
+  // Used through <Graph>, the layout spaces node centers, so the distances
+  // include the card itself.
+  layout: createHierarchicalLayout<NodeData>({
+    direction: 'LR',
+    rankSpacing: 200 + 72,
+    nodeSpacing: 66 + 30
+  }),
+  fit: { padding: 32, extent: 'rendered' }
 }
-const wide = createMeasures(
-  { width: 200, height: 66, gap: 72, turn: 18, lane: 15 },
-  30,
-  32
-)
-// On a phone the whole map is drawn at about 40 percent. Narrower cards with
-// larger text and shorter gaps keep the names readable.
-const compact = createMeasures(
-  { width: 172, height: 74, gap: 34, turn: 12, lane: 7 },
-  30,
-  8
-)
+// Six columns side by side would shrink the names on a phone to 6 px. There
+// the map is an indented list that keeps its size and scrolls with the page.
+const compact: Measures = {
+  ...outlineCard,
+  gap: 0,
+  turn: 0,
+  lane: 0,
+  pipe: 5,
+  layout: outlineLayout,
+  fit: { padding: 8, extent: 'rendered' }
+}
 const narrowScreen = '(max-width: 600px)'
 function useMeasures() {
   return useSyncExternalStore(
@@ -218,6 +225,18 @@ function createLanes(
     }
   }
 }
+function createOutlineAnchors(engine: GraphEngine<NodeData, EdgeData>) {
+  const node = (id: unknown) =>
+    engine.snapshot().nodes.find((item) => item.id === id)?.position ??
+    undefined
+  return createOutlineLanes<NodeData, EdgeData>(
+    () => engine.snapshot().edges,
+    node
+  )
+}
+// A canvas has a size limit. A longer map is zoomed and moved with fingers.
+const maxMapHeight = 4000
+const pageTouch = { touchOwnership: 'page' } as const
 const palettes = {
   light: {
     background: '#f8faff',
@@ -282,6 +301,17 @@ export function ServiceGraph(props: Props) {
   const colors = dark ? palettes.dark : palettes.light
   const card = useMeasures()
   const { fit } = card
+  const isOutline = card === compact
+  const mapHeight = useMemo(
+    () =>
+      outlineHeight(
+        placeOutline(
+          map.peers.map(({ id }) => id),
+          map.connections
+        ).rows
+      ),
+    [map]
+  )
 
   const steps = useMemo(
     () => (replay ? traceSteps(map, replay) : []),
@@ -451,7 +481,7 @@ export function ServiceGraph(props: Props) {
         node: () => visual,
         edge: createWaterpipeEdgeVisual<NodeData, EdgeData>({
           utilization: 'load',
-          width: 13,
+          width: card.pipe,
           widthUnit: 'world',
           trackColor: colors.track,
           // Amber when busy, red when over capacity.
@@ -591,6 +621,30 @@ export function ServiceGraph(props: Props) {
     })
   }
 
+  const scrollsWithPage = isOutline && mapHeight <= maxMapHeight
+  // The library leaves touches to the page here, so the app times a long press.
+  const press = useRef<ReturnType<typeof setTimeout>>()
+  const endPress = () => clearTimeout(press.current)
+  useEffect(() => endPress, [])
+  function startPress(event: PointerEvent<HTMLElement>) {
+    endPress()
+    if (!scrollsWithPage || event.pointerType !== 'touch') return
+    if (!(event.target instanceof HTMLCanvasElement)) return
+    const box = event.currentTarget.getBoundingClientRect()
+    const point = { x: event.clientX - box.left, y: event.clientY - box.top }
+    press.current = setTimeout(() => {
+      const hit = view.current?.getEngine()?.pick(point)
+      openMenu(
+        point,
+        hit?.type === 'node'
+          ? { type: 'node', id: String(hit.nodeId) }
+          : hit?.type === 'edge'
+            ? { type: 'edge', id: String(hit.edgeId) }
+            : null
+      )
+    }, 450)
+  }
+
   // The traffic at which the first connection reaches its capacity.
   const limit = Math.min(
     ...map.connections.map(
@@ -685,7 +739,19 @@ export function ServiceGraph(props: Props) {
           <Icon name="fit" />
         </button>
       </div>
-      <div className="map">
+      <div
+        className="map"
+        style={
+          isOutline ? { height: Math.min(mapHeight, maxMapHeight) } : undefined
+        }
+        onPointerDown={startPress}
+        onPointerUp={endPress}
+        // The browser cancels the pointer when it starts to scroll.
+        onPointerCancel={endPress}
+        onContextMenu={(event) => {
+          if (scrollsWithPage) event.preventDefault()
+        }}
+      >
         <Graph<NodeData, EdgeData>
           // Another card size needs a new layout.
           key={card.width}
@@ -698,12 +764,17 @@ export function ServiceGraph(props: Props) {
           fitToViewOnLayout={fit}
           theme={theme}
           interactionStyles={interactionStyles}
+          interactive={scrollsWithPage ? pageTouch : true}
           itemList={itemList}
           rendererFactory={createRenderer}
           selection={selected}
           onReady={(api) => {
             const engine = api.getEngine()
-            engine?.setEdgeAnchors(createLanes(engine, card))
+            engine?.setEdgeAnchors(
+              isOutline
+                ? createOutlineAnchors(engine)
+                : createLanes(engine, card)
+            )
           }}
           onContextMenu={(event) => {
             event.nativeEvent.preventDefault()
@@ -785,7 +856,7 @@ function createCardVisual(
       const color = colors[data.health]
       context.beginPath()
       // Without room for an icon, a filled edge marks a problem.
-      if (small) context.roundRect(left, top, bad ? 9 : 0, height, [8, 0, 0, 8])
+      if (small) context.roundRect(left, top, bad ? 5 : 0, height, [8, 0, 0, 8])
       else context.roundRect(left + 11, -19, 38, 38, 6)
       context.fillStyle = bad ? color : colors.tile
       context.fill()
@@ -801,28 +872,24 @@ function createCardVisual(
         context.restore()
       }
 
-      const textLeft = left + (small ? 14 : 58)
+      const textLeft = left + (small ? 11 : 58)
       const room = width / 2 - textLeft - 5
       context.textAlign = 'left'
       context.textBaseline = 'middle'
       context.fillStyle = colors.text
-      context.font = `600 ${small ? 20.5 : 17}px ${font}`
+      context.font = `600 ${small ? 14 : 17}px ${font}`
       context.fillText(
         shorten(context, data.peer.name, room),
         textLeft,
-        small ? -13 : -10
+        small ? -8 : -10
       )
       context.fillStyle = bad ? color : colors.muted
-      context.font = `${bad ? 600 : 450} ${small ? 18 : 14}px ${font}`
+      context.font = `${bad ? 600 : 450} ${small ? 12 : 14}px ${font}`
       // The mark says the same as the color.
       const detail = bad
         ? `${healthMark[data.health]} ${data.detail}`
         : data.detail
-      context.fillText(
-        shorten(context, detail, room),
-        textLeft,
-        small ? 15 : 11
-      )
+      context.fillText(shorten(context, detail, room), textLeft, small ? 9 : 11)
     }
   }
 }
