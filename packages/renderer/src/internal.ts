@@ -31,6 +31,7 @@ export {
   replaceRecords,
   type RecordChanges
 } from './record-changes.js'
+export { colorOver, type FilledArea } from './opaque-color.js'
 export { textDirection } from './label-layout.js'
 export { resolveGraphRegionLimits } from './region-contract.js'
 export { focusFromPointer } from './pointer-focus.js'

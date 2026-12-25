@@ -113,13 +113,18 @@ describe('engine-owned measured rectangle bodies', () => {
       width: 200,
       height: 80
     })
-    const fillRect = vi.fn()
+    const roundRect = vi.fn()
     const layer = createGroupBackgroundLayer({
       snapshot: () => engine.viewSnapshot(),
       padding: 0
     })
     layer.draw(
-      { fillRect, strokeRect() {} } as unknown as CanvasRenderingContext2D,
+      {
+        roundRect,
+        beginPath() {},
+        fill() {},
+        stroke() {}
+      } as unknown as CanvasRenderingContext2D,
       {
         snapshot: frame,
         viewport: frame.viewport,
@@ -128,7 +133,7 @@ describe('engine-owned measured rectangle bodies', () => {
         screenToWorld: (point) => point
       }
     )
-    expect(fillRect).toHaveBeenCalledWith(-100, -40, 200, 80)
+    expect(roundRect).toHaveBeenCalledWith(-100, -40, 200, 80, 8)
     canvas.destroy()
     engine.destroy()
   })

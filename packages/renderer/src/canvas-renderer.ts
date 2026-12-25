@@ -798,9 +798,10 @@ export class SlimCanvasGraphRenderer<
       )
       report = resolved.placementReport
       paintedLabels = resolved.labels
+      const behind = this.layers.labelBackground(snapshot, options.layerIds)
       for (const label of resolved.labels)
         if (labelInViewport(label, width, height))
-          this.drawLabel(context, label, snapshot.theme.backgroundColor)
+          this.drawLabel(context, label, behind(label))
       this.layers.drawCanvas('overlay', context, snapshot, options.layerIds)
       if (options.includeHtml) this.layers.drawHtml(snapshot)
       return {
