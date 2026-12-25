@@ -60,7 +60,7 @@ takes seconds and nobody could read them.
 
 To build a lineage page for your own data portal step by step, with your owners
 and costs next to it, follow the tutorial
-[Build a lineage view from your dbt manifest](/blog/dbt-lineage-graph/).
+[Build a lineage view from your dbt manifest](../../blog/dbt-lineage-graph/index.html).
 
 Checked with files from dbt Core 1.12, manifest schema v12. Files from dbt 2 were
 not tested.

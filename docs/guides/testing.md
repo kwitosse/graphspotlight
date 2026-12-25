@@ -158,7 +158,7 @@ test('shows the details of the selected service', async ({ page }) => {
 ```
 
 The tutorial
-[Test a canvas graph with Playwright](/blog/testing-a-canvas-graph-with-playwright/)
+[Test a canvas graph with Playwright](../../blog/testing-a-canvas-graph-with-playwright/index.html)
 continues from here. It clicks a node at its drawn position, checks that new data
 moves nothing, and compares the color of one node.
 

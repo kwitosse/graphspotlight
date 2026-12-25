@@ -66,7 +66,7 @@ export default defineConfig({
   // after VitePress builds. scripts/check-site.mjs verifies all of these links.
   ignoreDeadLinks: [
     /api\/reference\//,
-    /(?:vanilla|react|vue|svelte|angular|performance)\/[^/]+\/index$/,
+    /(?:blog|vanilla|react|vue|svelte|angular|performance)\/[^/]+\/index$/,
     /source\//
   ],
   srcExclude: ['api/reference/**', 'task-plans/**'],
