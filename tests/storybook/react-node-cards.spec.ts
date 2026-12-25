@@ -50,9 +50,12 @@ test('draws, drags and arranges React cards', async ({ page }) => {
 
   const before = await box('Stock')
   const grip = (await card('Stock').getByText('Warehouse').boundingBox())!
-  await page.mouse.move(grip.x + 8, grip.y + 8)
+  // The middle of the text: its height depends on the fonts and the zoom, and a
+  // button follows right below.
+  const grab = { x: grip.x + 8, y: grip.y + grip.height / 2 }
+  await page.mouse.move(grab.x, grab.y)
   await page.mouse.down()
-  await page.mouse.move(grip.x + 38, grip.y - 12, { steps: 4 })
+  await page.mouse.move(grab.x + 30, grab.y - 20, { steps: 4 })
   await page.mouse.up()
   await expect
     .poll(async () => Math.round((await box('Stock')).x - before.x))
