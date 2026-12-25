@@ -84,7 +84,7 @@ import {
   type SpatialScene
 } from './spatial-scene.js'
 import { visibleEdgeAnchor, visibleNodeAnchor } from './item-anchor.js'
-import { nodeContains, nodeExtent } from './node-shapes.js'
+import { nodeExtent } from './node-shapes.js'
 import type { ScreenBounds } from './spatial-scene.js'
 import type {
   GraphImageAssetFallback,
@@ -1002,11 +1002,7 @@ export class SlimCanvasGraphRenderer<
       resolveCrossings: this.resolveCrossings,
       ...(visuals
         ? {
-            nodeBounds: new Map(
-              [...visuals.nodes]
-                .filter(([, entry]) => entry.replacesBody)
-                .map(([key, entry]) => [key, entry.screenBounds])
-            ),
+            nodeBounds: this.visuals.nodeBounds(visuals),
             edgeBounds: new Map(
               [...visuals.edges].map(([key, entry]) => [key, entry.bounds])
             )
@@ -1256,12 +1252,9 @@ export class SlimCanvasGraphRenderer<
         (scene === null
           ? snapshot.nodes
           : scene.nodes.query(point).map((index) => snapshot.nodes[index]))
-      const node = findPickedNode(nodeCandidates, worldPoint, (node, point) => {
-        const custom = visuals?.nodes.get(node.key)
-        return custom?.replacesBody
-          ? this.visuals.hitNode(custom, point)
-          : nodeContains(node, point)
-      })
+      const node = findPickedNode(nodeCandidates, worldPoint, (node, point) =>
+        this.visuals.containsNode(visuals?.nodes.get(node.key), node, point)
+      )
 
       if (node !== null) {
         return {
@@ -1461,11 +1454,7 @@ export class SlimCanvasGraphRenderer<
       resolveCrossings: this.resolveCrossings,
       ...(visuals
         ? {
-            nodeBounds: new Map(
-              [...visuals.nodes]
-                .filter(([, entry]) => entry.replacesBody)
-                .map(([key, entry]) => [key, entry.screenBounds])
-            ),
+            nodeBounds: this.visuals.nodeBounds(visuals),
             edgeBounds: new Map(
               [...visuals.edges].map(([key, entry]) => [key, entry.bounds])
             )

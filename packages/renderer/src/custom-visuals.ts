@@ -16,10 +16,14 @@ import {
   type EdgePathGeometry
 } from './edge-geometry.js'
 import { isPreparedRenderSnapshot } from './immutable-snapshot.js'
-import { nodeExtent } from './node-shapes.js'
-import type { ScreenBounds } from './spatial-scene.js'
+import { nodeContains, nodeExtent } from './node-shapes.js'
 import { worldToScreen, type ScreenPoint, type WorldPoint } from './viewport.js'
-import { inViewport } from './spatial-scene.js'
+import {
+  inViewport,
+  nodeScreenBounds,
+  unionBounds,
+  type ScreenBounds
+} from './spatial-scene.js'
 
 /** Finite positive-area rectangle. Nodes use local world units; edges CSS pixels. */
 export interface CanvasVisualBounds {
@@ -35,7 +39,7 @@ export interface CanvasNodeVisualContext<
 > {
   readonly node: RenderNode<NodeData>
   readonly snapshot: RenderSnapshot<NodeData, EdgeData>
-  /** Bounds validated within the existing measured body. */
+  /** Declared drawing bounds. They may reach past the node body. */
   readonly bounds: CanvasVisualBounds
   /** Call after captured application state/assets change, outside callbacks. */
   invalidate(): void
@@ -169,6 +173,8 @@ interface NodeEntry<N, E> {
   readonly context: CanvasNodeVisualContext<N, E>
   readonly screenBounds: ScreenBounds
   readonly replacesBody: boolean
+  /** Decorates a measured body and reaches past it, for example with a badge. */
+  readonly exceedsBody: boolean
 }
 interface EdgeEntry<N, E> {
   readonly definition: CanvasEdgeVisual<N, E>
@@ -303,24 +309,16 @@ export class CanvasVisualRuntime<N, E> {
       if (!chosen) continue
       const definition = captureDefinition(chosen)
       const bounds = checkedBounds(this.call(() => definition.bounds(node)))
-      const extent = nodeExtent(node)
-      if (
-        bounds.minX < -extent.x ||
-        bounds.maxX > extent.x ||
-        bounds.minY < -extent.y ||
-        bounds.maxY > extent.y
-      )
-        throw new RangeError(
-          'Custom node visual bounds must fit the configured measured body envelope.'
-        )
       const center = worldToScreen(snapshot.viewport, node.position)
       const zoom = snapshot.viewport.zoom
+      const replacesBody =
+        node.boundary !== 'rectangle' || chosen.measuredBody === 'replace'
       nodes.set(node.key, {
         definition,
         imageSvgLayers: imageVisualLayersFor(chosen),
         context: Object.freeze({ node, snapshot, bounds, invalidate }),
-        replacesBody:
-          node.boundary !== 'rectangle' || chosen.measuredBody === 'replace',
+        replacesBody,
+        exceedsBody: !replacesBody && exceedsBody(node, bounds),
         screenBounds: Object.freeze({
           minX: center.x + bounds.minX * zoom,
           minY: center.y + bounds.minY * zoom,
@@ -401,16 +399,6 @@ export class CanvasVisualRuntime<N, E> {
     const bounds = checkedBounds(
       this.call(() => definition.selectionBounds!(node))
     )
-    const extent = nodeExtent(node)
-    if (
-      bounds.minX < -extent.x ||
-      bounds.maxX > extent.x ||
-      bounds.minY < -extent.y ||
-      bounds.maxY > extent.y
-    )
-      throw new RangeError(
-        'Custom node selection bounds must fit the configured measured body envelope.'
-      )
     const { zoom } = snapshot.viewport
     const center = worldToScreen(snapshot.viewport, node.position)
     return Object.freeze({
@@ -419,6 +407,44 @@ export class CanvasVisualRuntime<N, E> {
       maxX: center.x + bounds.maxX * zoom,
       maxY: center.y + bounds.maxY * zoom
     })
+  }
+
+  /** Whether a point near a node hits its body or its custom visual. */
+  containsNode(
+    entry: NodeEntry<N, E> | undefined,
+    node: RenderNode<N>,
+    localPoint: WorldPoint
+  ): boolean {
+    if (!entry) return nodeContains(node, localPoint)
+    if (entry.replacesBody) return this.hitNode(entry, localPoint)
+    return (
+      nodeContains(node, localPoint) ||
+      (entry.exceedsBody && this.hitNode(entry, localPoint))
+    )
+  }
+
+  /** Screen bounds of nodes whose visual replaces or reaches past the body. */
+  nodeBounds(
+    visuals: ResolvedCanvasVisuals<N, E>
+  ): ReadonlyMap<string, ScreenBounds> {
+    const result = new Map<string, ScreenBounds>()
+    for (const [key, entry] of visuals.nodes) {
+      const { node, snapshot } = entry.context
+      if (entry.replacesBody) result.set(key, entry.screenBounds)
+      else if (entry.exceedsBody)
+        result.set(
+          key,
+          unionBounds(
+            entry.screenBounds,
+            nodeScreenBounds(
+              node,
+              worldToScreen(snapshot.viewport, node.position),
+              snapshot.viewport.zoom
+            )
+          )
+        )
+    }
+    return result
   }
 
   hitNode(entry: NodeEntry<N, E>, localPoint: WorldPoint): boolean {
@@ -463,6 +489,16 @@ export class CanvasVisualRuntime<N, E> {
         'Custom visual callbacks must not configure or invalidate visuals synchronously.'
       )
   }
+}
+
+function exceedsBody(node: RenderNode, bounds: CanvasVisualBounds): boolean {
+  const extent = nodeExtent(node)
+  return (
+    bounds.minX < -extent.x ||
+    bounds.maxX > extent.x ||
+    bounds.minY < -extent.y ||
+    bounds.maxY > extent.y
+  )
 }
 
 function captureDefinition<

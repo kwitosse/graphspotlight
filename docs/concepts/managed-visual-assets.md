@@ -43,7 +43,6 @@ asset.dispose()
 cache.dispose()
 ```
 
-Configure the node's measured body large enough for the declared rectangle.
 Images, icons, badges and meters retain the existing bounded node-visual
 contract; they do not expand layout measurements or change edge attachments.
 Their coordinates are world-local, and they use the same clipping, zoom and

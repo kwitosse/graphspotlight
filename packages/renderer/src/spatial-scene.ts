@@ -258,6 +258,15 @@ export function nodeScreenBounds(
   }
 }
 
+export function unionBounds(a: ScreenBounds, b: ScreenBounds): ScreenBounds {
+  return {
+    minX: Math.min(a.minX, b.minX),
+    minY: Math.min(a.minY, b.minY),
+    maxX: Math.max(a.maxX, b.maxX),
+    maxY: Math.max(a.maxY, b.maxY)
+  }
+}
+
 export function inViewport(
   bounds: ScreenBounds,
   width: number,

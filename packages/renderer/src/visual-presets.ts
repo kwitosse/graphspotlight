@@ -79,6 +79,35 @@ export interface CanvasIconVisualOptions {
   readonly foreground?: string
 }
 
+const frame = [
+  [-0.3, -0.3],
+  [0.3, -0.3],
+  [0.3, 0.3],
+  [-0.3, 0.3],
+  [-0.3, -0.3]
+] as const
+const bar = (half: number, y: number) =>
+  [
+    [-half, y],
+    [half, y]
+  ] as const
+/** Lines of each icon in a box of size one around the origin. */
+const iconStrokes: Record<
+  CanvasIconKind,
+  readonly (readonly (readonly [number, number])[])[]
+> = {
+  server: [frame, bar(0.3, -0.1), bar(0.3, 0.1)],
+  document: [frame, bar(0.15, -0.1), bar(0.15, 0.08)],
+  image: [
+    frame,
+    [
+      [-0.3, 0.3],
+      [0, -0.05],
+      [0.3, 0.3]
+    ]
+  ]
+}
+
 /** Small deterministic vector icons; no network, fonts or asset resources. */
 export function createCanvasIconVisual<N = unknown, E = unknown>(
   options: CanvasIconVisualOptions
@@ -89,8 +118,40 @@ export function createCanvasIconVisual<N = unknown, E = unknown>(
   const kind = options.icon
   const foreground = options.foreground ?? '#ffffff'
   const bounds = rectangle(size, size)
+  const strokes = iconStrokes[kind].map((points) =>
+    points.map(([x, y]) => [x * size, y * size] as const)
+  )
   return Object.freeze<CanvasNodeVisual<N, E>>({
     bounds: () => bounds,
+    svg({ node, snapshot }) {
+      const box = {
+        type: 'rect' as const,
+        x: bounds.minX,
+        y: bounds.minY,
+        width: size,
+        height: size
+      }
+      return [
+        { ...box, stroke: 'none' },
+        ...strokes.map((points) => ({
+          type: 'polyline' as const,
+          points,
+          fill: 'none',
+          stroke: foreground,
+          strokeWidth: Math.max(size / 18, 0.5)
+        })),
+        ...(node.style.strokeWidth > 0
+          ? [
+              {
+                ...box,
+                fill: 'none',
+                stroke: node.style.stroke,
+                strokeWidth: node.style.strokeWidth / snapshot.viewport.zoom
+              }
+            ]
+          : [])
+      ]
+    },
     draw(context: CanvasRenderingContext2D, visual) {
       context.fillRect(bounds.minX, bounds.minY, size, size)
       context.save()
@@ -98,28 +159,10 @@ export function createCanvasIconVisual<N = unknown, E = unknown>(
         context.strokeStyle = foreground
         context.fillStyle = foreground
         context.lineWidth = Math.max(size / 18, 0.5)
-        const left = -size * 0.3,
-          right = size * 0.3,
-          top = -size * 0.3,
-          bottom = size * 0.3
         context.beginPath()
-        if (kind === 'server') {
-          context.rect(left, top, right - left, bottom - top)
-          for (const y of [-size * 0.1, size * 0.1]) {
-            context.moveTo(left, y)
-            context.lineTo(right, y)
-          }
-        } else if (kind === 'document') {
-          context.rect(left, top, right - left, bottom - top)
-          for (const y of [-size * 0.1, size * 0.08]) {
-            context.moveTo(-size * 0.15, y)
-            context.lineTo(size * 0.15, y)
-          }
-        } else {
-          context.rect(left, top, right - left, bottom - top)
-          context.moveTo(left, bottom)
-          context.lineTo(0, -size * 0.05)
-          context.lineTo(right, bottom)
+        for (const [start, ...points] of strokes) {
+          context.moveTo(start[0], start[1])
+          for (const [x, y] of points) context.lineTo(x, y)
         }
         context.stroke()
       } finally {
@@ -220,7 +263,7 @@ export interface CanvasNodeBadgeOptions {
   readonly textColor?: string
 }
 
-/** Decorate a visual; union bounds must still fit the node's measured envelope. */
+/** Decorate a visual with a round badge. It may reach past the node body. */
 export function withCanvasNodeBadge<N = unknown, E = unknown>(
   base: CanvasNodeVisual<N, E>,
   options: CanvasNodeBadgeOptions
@@ -268,6 +311,37 @@ export function withCanvasNodeBadge<N = unknown, E = unknown>(
         (contains(bounds, point) && baseHit(point, { ...visual, bounds }))
       )
     },
+    ...(base.svg
+      ? {
+          svg: (visual: CanvasNodeVisualContext<N, E>) => [
+            ...base.svg!({ ...visual, bounds: baseBounds(visual.node) }),
+            {
+              type: 'circle' as const,
+              cx: x,
+              cy: y,
+              r: radius,
+              fill,
+              stroke: 'none'
+            },
+            ...(text
+              ? [
+                  {
+                    type: 'text' as const,
+                    x,
+                    // Middle of the em box, which Canvas centers on.
+                    y: y + radius * 0.35,
+                    text,
+                    fontSize: radius,
+                    fontFamily: 'system-ui',
+                    textAnchor: 'middle' as const,
+                    fill: textColor,
+                    stroke: 'none'
+                  }
+                ]
+              : [])
+          ]
+        }
+      : {}),
     ...(base.measuredBody ? { measuredBody: base.measuredBody } : {}),
     ...(base.simplified ? { simplified: base.simplified } : {}),
     ...(base.exportStatus ? { exportStatus: () => base.exportStatus!() } : {})

@@ -163,7 +163,7 @@ describe('custom Canvas visuals', () => {
         node: () => ({
           ...donut,
           selectionBounds: () => ({
-            minX: -21,
+            minX: 9,
             minY: -8,
             maxX: 8,
             maxY: 8
@@ -175,7 +175,7 @@ describe('custom Canvas visuals', () => {
     const snapshot = fixture()
     expect(() => renderer.render(snapshot)).not.toThrow()
     expect(() => renderer.getCustomNodeSelectionBounds(snapshot)).toThrow(
-      /measured body envelope/
+      /finite with positive/
     )
   })
 
@@ -589,18 +589,63 @@ describe('custom Canvas visuals', () => {
     renderer.destroy()
   })
 
-  it('rejects node bounds expansion instead of silently mismatching layout obstacles', () => {
+  it('draws, picks and culls a node visual that reaches past its body', () => {
+    const draws: string[] = []
+    const badge: CanvasNodeVisual = {
+      bounds: () => ({ minX: -20, minY: -40, maxX: 40, maxY: 20 }),
+      draw: (_, { node }) => void draws.push(String(node.id)),
+      hitTest: ({ x, y }) =>
+        Math.hypot(x, y) <= 20 || Math.hypot(x - 30, y + 30) <= 10
+    }
+    const renderer = new CanvasGraphRenderer({
+      visuals: { node: (node) => (node.id === 'a' ? badge : null) }
+    })
+    mounted(renderer)
+    const snapshot = fixture()
+    renderer.render(snapshot)
+    expect(draws).toEqual(['a'])
+    // Node a is centered at (100, 100).
+    expect(renderer.pick({ x: 130, y: 70 })).toMatchObject({ nodeId: 'a' })
+    expect(renderer.pick({ x: 110, y: 65 })?.type).toBe('canvas')
+    expect(renderer.pick({ x: 200, y: 100 })).toMatchObject({ nodeId: 'b' })
+    // Only the badge is left on screen.
+    renderer.render(
+      freezeRenderSnapshot({
+        ...snapshot,
+        viewport: createViewport({
+          width: 300,
+          height: 200,
+          center: { x: 130, y: 0 }
+        })
+      })
+    )
+    expect(draws).toEqual(['a', 'a'])
+    renderer.destroy()
+  })
+
+  it('keeps the body of a measured node clickable next to its badge', () => {
     const renderer = new CanvasGraphRenderer({
       visuals: {
         node: () => ({
-          ...donut,
-          bounds: () => ({ minX: -21, minY: -20, maxX: 20, maxY: 20 })
+          bounds: () => ({ minX: 10, minY: -40, maxX: 40, maxY: -10 }),
+          draw: () => {},
+          hitTest: ({ x, y }) => Math.hypot(x - 25, y + 25) <= 15
         })
       }
     })
-    expect(() => renderer.pick({ x: 100, y: 100 }, fixture())).toThrow(
-      'measured body envelope'
-    )
+    mounted(renderer)
+    const base = fixture()
+    const snapshot = freezeRenderSnapshot({
+      ...base,
+      nodes: base.nodes
+        .slice(0, 1)
+        .map((node) => ({ ...node, boundary: 'rectangle' as const })),
+      edges: []
+    })
+    renderer.render(snapshot)
+    expect(renderer.pick({ x: 85, y: 115 })).toMatchObject({ nodeId: 'a' })
+    expect(renderer.pick({ x: 130, y: 70 })).toMatchObject({ nodeId: 'a' })
+    expect(renderer.pick({ x: 130, y: 110 })?.type).toBe('canvas')
     renderer.destroy()
   })
 
