@@ -59,16 +59,6 @@ export function ColorVision() {
           onChange={setSeen}
         />
       </div>
-      {vision[seen] && (
-        <svg
-          aria-hidden="true"
-          style={{ position: 'absolute', width: 0, height: 0 }}
-        >
-          <filter id="color-vision" colorInterpolationFilters="linearRGB">
-            <feColorMatrix values={vision[seen]} />
-          </filter>
-        </svg>
-      )}
       <Graph
         className="surface"
         style={{ filter: vision[seen] && 'url(#color-vision)' }}
@@ -80,6 +70,16 @@ export function ColorVision() {
         styleRules={styleRules}
         fitToViewOnLayout={{ padding: 28, extent: 'rendered' }}
       />
+      {vision[seen] && (
+        <svg
+          aria-hidden="true"
+          style={{ position: 'absolute', width: 0, height: 0 }}
+        >
+          <filter id="color-vision" colorInterpolationFilters="linearRGB">
+            <feColorMatrix values={vision[seen]} />
+          </filter>
+        </svg>
+      )}
     </>
   )
 }

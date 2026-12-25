@@ -213,7 +213,9 @@ it('switches a mounted graph without moving anything', () => {
       render,
       pick: () => null
     },
-    viewport: createViewport({ width: 200, height: 100 })
+    viewport: createViewport({ width: 200, height: 100 }),
+    // The host is not a real element.
+    resizeObserverFactory: null
   })
   engine.mount({ clientWidth: 200, clientHeight: 100 } as HTMLElement)
   engine.setInteractionState({
