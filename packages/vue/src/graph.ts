@@ -50,6 +50,7 @@ import {
   fillParent,
   finishLayout,
   getGraphLayers,
+  runGraphLayout,
   updateGraphPresentation,
   type GraphPresentation,
   type ParentFill
@@ -231,6 +232,11 @@ export interface GraphExpose<N = unknown, E = unknown> extends MarkedRaw {
   centerOnNode(nodeId: GraphId, options?: GraphCenterOptions): boolean
   /** Exports the graph as an image. Null while the graph is not mounted. */
   exportImage(options?: GraphImageExportOptions): GraphImageExport | null
+  /**
+   * Arranges the nodes again. Without a `layout` prop, the automatic layout runs
+   * and can move every node. Resolves with null when there is nothing to
+   * arrange or when `layout` is null.
+   */
   runLayout(
     options?: GraphEngineLayoutOptions
   ): Promise<GraphEngineLayoutRun | null>
@@ -564,6 +570,16 @@ export const Graph = /* @__PURE__ */ defineComponent({
         ? props.layoutOptions
         : { ...props.layoutOptions, fitToView: props.fitToViewOnLayout }
 
+    /** The automatic layout frames its result unless the app owns the camera. */
+    const automaticOptions = (
+      options?: GraphEngineLayoutOptions
+    ): GraphEngineLayoutOptions => ({
+      ...((props.viewport !== undefined ||
+        props.defaultViewport !== undefined) && { fitToView: false }),
+      ...layoutOptions(),
+      ...options
+    })
+
     /** A camera that the app controls cannot follow anything. */
     const followNewNodes = () =>
       props.viewport === undefined && props.followNewNodes
@@ -637,11 +653,8 @@ export const Graph = /* @__PURE__ */ defineComponent({
       initialLayoutStarted = false
       try {
         if (layout === undefined) {
-          const hostOwnsCamera =
-            props.viewport !== undefined || props.defaultViewport !== undefined
           const job = startInitialLayout(current.engine, {
-            ...(hostOwnsCamera && { fitToView: false }),
-            ...layoutOptions(),
+            ...automaticOptions(),
             rearrange
           })
           if (job !== undefined) {
@@ -1257,7 +1270,13 @@ export const Graph = /* @__PURE__ */ defineComponent({
       runLayout(options) {
         const current = runtime
         if (current === null) return Promise.resolve(null)
-        return current.engine.runLayout(options).then((result) => {
+        const layout = currentLayout()
+        return runGraphLayout(
+          current.engine,
+          layout,
+          layout === undefined ? automaticOptions(options) : options
+        ).then((result) => {
+          if (layout === undefined && result) initialLayoutStarted = true
           if (current.active) positionMemory.capture(current.engine.snapshot())
           return result
         })

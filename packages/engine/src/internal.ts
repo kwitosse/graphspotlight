@@ -14,6 +14,7 @@ export {
 export {
   awaitsFirstLayout,
   finishLayout,
+  runGraphLayout,
   updateGraphViewport
 } from './binding-props.js'
 export {

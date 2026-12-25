@@ -269,6 +269,34 @@ describe('controls in the slot of the graph', () => {
 })
 
 describe('groups as a prop', () => {
+  it('arranges late groups, and all nodes on request', async () => {
+    const places = () =>
+      engine()
+        .snapshot()
+        .nodes.map(({ position }) => position)
+    const loose = {
+      ...services,
+      nodes: services.nodes.map(({ id, label }) => ({ id, label }))
+    }
+    await render({ graph: loose })
+    const before = places()
+    await render({ graph: loose, groups: shop })
+    expect(places()).not.toEqual(before)
+
+    const stacked = {
+      ...services,
+      nodes: services.nodes.map((node) => ({
+        ...node,
+        position: { x: 0, y: 0 }
+      }))
+    }
+    await render({ graph: stacked })
+    await render({ graph: stacked, groups: shop })
+    expect(new Set(places().map((point) => point!.x)).size).toBe(1)
+    expect(await view.value!.runLayout()).not.toBeNull()
+    expect(new Set(places().map((point) => point!.x)).size).toBeGreaterThan(1)
+  })
+
   it('closes and opens a group and keeps the keyboard focus', async () => {
     const changed = vi.fn()
     await render({ groups: shop, 'onUpdate:collapsedGroupIds': changed })

@@ -1,8 +1,12 @@
 import type { RawGraphInput } from '@graphspotlight/core'
 import type { ViewportPartial, ViewportState } from '@graphspotlight/renderer'
 
-import type { GraphEngineLayoutRun } from './engine-options.js'
+import type {
+  GraphEngineLayoutOptions,
+  GraphEngineLayoutRun
+} from './engine-options.js'
 import type { GraphEngine } from './graph-engine.js'
+import { startInitialLayout } from './initial-layout.js'
 import type { GraphPositionMemory } from './position-memory.js'
 
 /**
@@ -39,6 +43,23 @@ export async function finishLayout<NodeData, EdgeData>(
   } finally {
     stopListening()
   }
+}
+
+/**
+ * Runs the layout again because the app asked for it. Without a layout of the
+ * app, that is the automatic one, which then may move every node. `null` means
+ * that the app places the nodes itself.
+ */
+export async function runGraphLayout<NodeData, EdgeData>(
+  engine: GraphEngine<NodeData, EdgeData>,
+  layout: unknown,
+  options: GraphEngineLayoutOptions | undefined
+): Promise<GraphEngineLayoutRun | null> {
+  if (layout === null || engine['state'].layout)
+    return engine.runLayout(options)
+  engine.cancelPositionWork()
+  const job = startInitialLayout(engine, { ...options, rearrange: true })
+  return job ? job.finished : null
 }
 
 /**

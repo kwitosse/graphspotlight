@@ -89,6 +89,7 @@ import {
 } from '@graphspotlight/engine'
 import {
   fillParent,
+  runGraphLayout,
   updateGraphPresentation,
   type GraphPresentation,
   type ParentFill
@@ -500,6 +501,11 @@ export interface GraphRef<NodeData = unknown, EdgeData = unknown> {
   centerOnNode(nodeId: GraphId, options?: GraphCenterOptions): boolean
   /** Exports the graph as an image. Null while the graph is not mounted. */
   exportImage(options?: GraphImageExportOptions): GraphImageExport | null
+  /**
+   * Arranges the nodes again. Without a `layout` prop, the automatic layout runs
+   * and can move every node. Resolves with null when there is nothing to
+   * arrange or when `layout` is null.
+   */
   runLayout(
     options?: GraphEngineLayoutOptions
   ): Promise<GraphEngineLayoutRun | null>
@@ -1587,7 +1593,14 @@ function createGraphRef<NodeData, EdgeData>(
     runLayout(options) {
       const runtime = runtimeRef.current
       if (runtime === null) return Promise.resolve(null)
-      return runtime.engine.runLayout(options).then((result) => {
+      const props = latestPropsRef.current
+      return runGraphLayout(
+        runtime.engine,
+        props.layout,
+        props.layout === undefined ? automaticOptions(props, options) : options
+      ).then((result) => {
+        if (props.layout === undefined && result)
+          runtime.initialLayout.started = true
         if (runtime.active)
           runtime.positionMemory.capture(runtime.engine.snapshot())
         return result
@@ -1687,11 +1700,8 @@ async function runLayoutForProps<NodeData, EdgeData>(
   initialLayout.started = false
   try {
     if (props.layout === undefined) {
-      const hostOwnsCamera =
-        props.viewport !== undefined || props.defaultViewport !== undefined
       const job = startInitialLayout(runtime.engine, {
-        ...(hostOwnsCamera && { fitToView: false }),
-        ...layoutOptionsForProps(props),
+        ...automaticOptions(props),
         rearrange: revealed && rearrange
       })
       if (job !== undefined) {
@@ -1783,6 +1793,20 @@ function updatePresentation<NodeData, EdgeData>(
     void runLayoutForProps(runtime, props, true)
   }
   for (const error of errors) handleError(error, props)
+}
+
+/** The automatic layout frames its result unless the app owns the camera. */
+function automaticOptions<NodeData, EdgeData>(
+  props: GraphProps<NodeData, EdgeData>,
+  options?: GraphEngineLayoutOptions
+): GraphEngineLayoutOptions {
+  const hostOwnsCamera =
+    props.viewport !== undefined || props.defaultViewport !== undefined
+  return {
+    ...(hostOwnsCamera && { fitToView: false }),
+    ...layoutOptionsForProps(props),
+    ...options
+  }
 }
 
 function layoutOptionsForProps<NodeData, EdgeData>(

@@ -244,7 +244,8 @@ With a `selection` prop the component is controlled: user input emits
 
 A template ref exposes `engine` (reactive), `getEngine`, `getViewport`,
 `setViewport`, `fitToView`, `centerOnNode`, `exportImage`, `runLayout`, `clearPositionMemory`, `render`,
-`getSelection`, `setSelection` and `clearSelection`.
+`getSelection`, `setSelection` and `clearSelection`. Without a `layout`,
+`runLayout` runs the automatic one, which can move every node.
 
 ## Composables
 

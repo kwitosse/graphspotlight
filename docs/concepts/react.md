@@ -212,6 +212,8 @@ const groups = [
   the boxes of open groups do not overlap. The same is true with
   `layout={createHierarchicalLayout()}`. Other layouts do not know about groups,
   so their boxes [can overlap](nested-groups.md#layouts-and-open-groups).
+- Groups that you add later are arranged the same way, as long as a layout has
+  placed the nodes. Nodes that your app has placed stay where they are.
 - To keep the closed groups in your state, use `collapsedGroupIds` with
   `onCollapsedGroupsChange`.
 - `groupBackground` sets the room around the members and the colors. `false`
@@ -282,7 +284,8 @@ layout with unchanged options, so you can create it inline.
 - Memoize layouts that take functions, such as `accessors` or `metric`, and your
   own layouts. GraphSpotlight cannot compare functions, so a new layout object
   runs again. A custom layout can set `configurationKey` to opt in.
-- To run the same layout again, call `ref.current.runLayout()`.
+- To run the same layout again, call `ref.current.runLayout()`. Without a
+  `layout`, this runs the automatic one, which can move every node.
 - A theme that changes node sizes does not move nodes. Call `runLayout()` if you
   need new spacing.
 - Keep `rendererFactory` stable. A new function replaces the renderer and
