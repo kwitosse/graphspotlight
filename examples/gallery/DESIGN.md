@@ -55,5 +55,5 @@ appearance. The layout switch draws one small dataset in five layouts and loads
 when it comes near the screen. After the code, the fit and the feature sections
 come the three newest blog posts.
 
-On screens up to 1060 px a Menu button opens the site links. Nothing scrolls
+On screens up to 1160 px a Menu button opens the site links. Nothing scrolls
 sideways except code.

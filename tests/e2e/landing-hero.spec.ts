@@ -141,6 +141,7 @@ test('the hero controls stay in the page with a visible outline at narrow widths
 test('the tour moves on, waits while paused or out of view, and stays quiet for screen readers', async ({
   page
 }) => {
+  // Skipping ahead fires the timers without painting every frame in between.
   await page.clock.install()
   await openHome(page)
   const name = page.locator('#hero-name')
@@ -151,7 +152,7 @@ test('the tour moves on, waits while paused or out of view, and stays quiet for 
   for (let stop = 0; stop < 3; stop++) {
     const before = (await name.textContent())!
     seen.add(before)
-    await page.clock.runFor(3700)
+    await page.clock.fastForward(3700)
     await expect(name).not.toHaveText(before)
     await expectService(page, await picker(page).inputValue())
   }
@@ -164,17 +165,17 @@ test('the tour moves on, waits while paused or out of view, and stays quiet for 
     'polite'
   )
   const paused = (await name.textContent())!
-  await page.clock.runFor(15_000)
+  await page.clock.fastForward(15_000)
   await expect(name).toHaveText(paused)
   await tour(page).click()
-  await page.clock.runFor(3700)
+  await page.clock.fastForward(3700)
   await expect(name).not.toHaveText(paused)
 
   await page.locator('footer').scrollIntoViewIfNeeded()
   await expect(page.locator('#hero-graph')).not.toBeInViewport()
   await page.clock.runFor(100)
   const hidden = (await name.textContent())!
-  await page.clock.runFor(15_000)
+  await page.clock.fastForward(15_000)
   await expect(name).toHaveText(hidden)
 
   await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }))
@@ -187,7 +188,7 @@ test('the tour moves on, waits while paused or out of view, and stays quiet for 
     .not.toBe(hidden)
   // A choice takes over from the tour.
   await chooseService(page, 'inventory')
-  await page.clock.runFor(15_000)
+  await page.clock.fastForward(15_000)
   await expectService(page, 'inventory')
   await expect(tour(page)).toHaveAccessibleName('Play the tour')
 })

@@ -180,7 +180,7 @@ h3 {
 .menu-toggle:not([hidden]) {
   display: none;
 }
-@media (max-width: 1060px) {
+@media (max-width: 1160px) {
   .site-nav {
     flex-wrap: wrap;
     gap: 0 6px;

@@ -63,7 +63,7 @@ test.describe('complete site navigation', () => {
         'Blog',
         'GitHub'
       ]
-      if (width <= 1060) {
+      if (width <= 1160) {
         await expect(primary).toBeHidden()
         await menu.press('Enter')
         await expect(menu).toHaveAttribute('aria-expanded', 'true')
@@ -493,7 +493,7 @@ for (const width of [1280, 1200, 960, 768, 767, 390, 320]) {
     const footer = page
       .getByRole('navigation', { name: 'Project links' })
       .getByRole('link', { name: 'Playground', exact: true })
-    if (width <= 1060) {
+    if (width <= 1160) {
       await expect(primary).toBeHidden()
       await page.getByRole('button', { name: 'Menu', exact: true }).click()
     }
