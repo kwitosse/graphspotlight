@@ -30,7 +30,7 @@ export function cssColor(text: string): string | undefined {
   const color = text.trim().toLowerCase()
   return NAMES.has(color) ||
     /^#(?:[\da-f]{3,4}|[\da-f]{6}|[\da-f]{8})$/.test(color) ||
-    /^(?:rgb|hsl)a?\([\d\s.,%/+-]+(?:deg)?[\d\s.,%/+-]*\)$/.test(color)
+    /^(?:rgb|hsl)a?\([\d\s.,%/+-]+(?:deg[\d\s.,%/+-]*)?\)$/.test(color)
     ? color
     : undefined
 }

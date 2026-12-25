@@ -9,6 +9,9 @@ import type {
 
 /** Style attribute read by the renderer. Named here to keep Core the only dependency. */
 const STYLE_ATTRIBUTE = 'graphora:style'
+// A short text can stand for much more: defaults for every node, or lists that
+// connect everything with everything. Ordinary files stay far below this.
+const MAX_WORK = 50_000_000
 
 export interface Item {
   /** Empty when the text asks for no label. Undefined when it names none. */
@@ -31,7 +34,7 @@ interface Group {
   readonly id: string
   label: string
   parentId?: string | undefined
-  readonly nodeIds: string[]
+  nodeIds: string[]
 }
 
 /** An open subgraph. Plain ones hold statements together but draw nothing. */
@@ -58,6 +61,17 @@ export class Builder {
   constructor(private readonly settings: Settings) {
     this.issues = new Issues(settings.maxIssues)
   }
+
+  /** Counts what the text repeats without writing it out. */
+  spend(amount: number): void {
+    this.work += amount
+    if (this.work > MAX_WORK)
+      throw new DiagramError(
+        'DIAGRAM_LIMIT',
+        'The lists and defaults of this diagram stand for too much content.'
+      )
+  }
+  private work = 0
 
   /** The node with this ID, and whether this mention created it. */
   node(id: string, line: number): { node: Node; isNew: boolean } {
@@ -89,6 +103,7 @@ export class Builder {
       )
     // Readable, and the same after an edit elsewhere in the text.
     const base = wanted ?? `${source}-${target}`
+    this.spend(base.length)
     let id = base
     for (
       let count = this.repeats.get(base) ?? 2;
@@ -117,7 +132,7 @@ export class Builder {
     const outer = this.frames.at(-1)!
     for (const id of frame.mentioned) outer.mentioned.add(id)
     if (!group) {
-      outer.inside.push(...frame.inside)
+      for (const child of frame.inside) outer.inside.push(child)
       return frame
     }
     let known = this.groups.get(group.id)
@@ -142,8 +157,10 @@ export class Builder {
       let at: Group | undefined = group;
       at;
       at = at.parentId === undefined ? undefined : this.groups.get(at.parentId)
-    )
+    ) {
+      this.spend(1)
       if (at.id === id) return true
+    }
     return false
   }
 
@@ -159,18 +176,22 @@ export class Builder {
 
   /** Edges cannot end at a group, so a node with its name stands in for it. */
   standInForGroups(): void {
+    const moved = new Set<string>()
     for (const group of this.groups.values()) {
       const node = this.nodes.get(group.id)
       if (!node) continue
       node.label ??= group.label
-      const owner = this.owners.get(node.id)
-      if (owner) owner.nodeIds.splice(owner.nodeIds.indexOf(node.id), 1)
-      group.nodeIds.unshift(node.id)
+      moved.add(node.id)
       this.issues.info(
         'DIAGRAM_CHANGED',
         'An edge cannot end at a group. A node with the name of the group takes its place inside the group.',
         this.nodeLines.get(node.id)![0]
       )
+    }
+    if (!moved.size) return
+    for (const group of this.groups.values()) {
+      const others = group.nodeIds.filter((id) => !moved.has(id))
+      group.nodeIds = moved.has(group.id) ? [group.id, ...others] : others
     }
   }
 
@@ -230,7 +251,8 @@ export class Builder {
           nodeIds: Object.freeze([...nodeIds])
         })
       )
-      open.push(...[...(children.get(id) ?? [])].reverse())
+      for (const child of [...(children.get(id) ?? [])].reverse())
+        open.push(child)
     }
     return out
   }

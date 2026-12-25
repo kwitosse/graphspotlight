@@ -1,6 +1,7 @@
+import type { GraphAttributes } from '@graphspotlight/core'
 import { Builder, setValue, type Edge, type Node } from './builder.js'
 import { cssColor } from './colors.js'
-import { DiagramError, failure, Lines, prepare } from './issues.js'
+import { DiagramError, failure, Lines, MAX_DEPTH, prepare } from './issues.js'
 import { decodeEntities, safeLink, stripTags } from './text.js'
 import type {
   DiagramDirection,
@@ -78,23 +79,22 @@ const DIRECTIONS: Readonly<Record<string, DiagramDirection>> = {
 }
 
 // A dash or an equals sign belongs to a name unless a link starts there.
-const ID = /(?:[^\s[\](){}<>|;@"\-=:~]|-(?=[^>\-.\s])|=(?!=)|:(?!::)|~(?!~~))+/y
-const EDGE_ID = '(?:([^\\s"@]+)@)?'
+const ID_PART =
+  /[^\s[\](){}<>|;@"\-=:~]+|-(?=[^>\-.\s])|=(?!=)|:(?!::)|~(?!~~)/y
+// A length limit, because every link looks for a name in front of it.
+const EDGE_ID = '(?:([^\\s"@;]{1,200})@)?'
 const LINK = new RegExp(
   `\\s*${EDGE_ID}([xo<]?)(--+[-xo>]|==+[=xo>]|-?\\.+-[xo>]?|~~~+)\\s*`,
   'y'
 )
-const TEXT_LINK = new RegExp(
-  `\\s*${EDGE_ID}([xo<]?)(?:` +
-    [
-      '--\\s*("[^"]*"\\s*|(?:[^-\\n]|-(?!-))+?)(--+[-xo>])',
-      '==\\s*("[^"]*"\\s*|(?:[^=\\n]|=(?!=))+?)(==+[=xo>])',
-      '-\\.\\s*("[^"]*"\\s*|(?:[^.\\n]|\\.(?!\\.*-))+?)(\\.+-[xo>]?)'
-    ].join('|') +
-    ')\\s*',
-  'y'
-)
-const PIPE_TEXT = /\|\s*("[^"]*"|[^|]*?)\s*\|\s*/y
+/** The start of `-- text -->`, `== text ==>` and `-. text .->`. */
+const TEXT_LINK = new RegExp(`\\s*${EDGE_ID}([xo<]?)(--|==|-\\.)\\s*`, 'y')
+const TEXT_LINK_ENDS: Readonly<Record<string, { mark: string; end: RegExp }>> =
+  {
+    '--': { mark: '--', end: /(--+[-xo>])\s*/y },
+    '==': { mark: '==', end: /(==+[=xo>])\s*/y },
+    '-.': { mark: '.-', end: /(\.+-[xo>]?)\s*/y }
+  }
 const STATEMENT_END = /[ \t]*(?:$|[;\n]|%%[^\n]*)/y
 
 interface Vertex {
@@ -114,7 +114,14 @@ interface Link {
   readonly label: string
   readonly at: number
 }
-type Style = readonly (readonly [name: string, value: string])[]
+/** A list of styles, read once for all the items that use it. */
+interface Style {
+  readonly node: Readonly<GraphAttributes>
+  readonly edge: Readonly<GraphAttributes>
+  /** Styles that nodes or edges cannot show. */
+  readonly nodeNotes: readonly string[]
+  readonly edgeNotes: readonly string[]
+}
 
 /**
  * Reads a Mermaid flowchart: nodes, links, subgraphs, shapes, colors and
@@ -149,13 +156,14 @@ class MermaidReader {
   private at = 0
   private readonly subgraphs: { id: string; label: string; line: number }[] = []
   private readonly classes = new Map<string, Style>()
-  private readonly nodeClasses = new Map<string, string[]>()
-  private readonly nodeStyles = new Map<string, Style>()
+  private readonly nodeClasses = new Map<string, Set<string>>()
+  private readonly nodeStyles = new Map<string, Style[]>()
   private readonly edgeStyles: { target: number | 'default'; style: Style }[] =
     []
   /** Every link in order, because `linkStyle` counts invisible ones too. */
   private readonly drawn: (Edge | null)[] = []
   private readonly edgeIds = new Map<string, Edge | null>()
+  private readonly marks = new Map<string, { from: number; at: number }>()
 
   constructor(
     text: string,
@@ -172,7 +180,7 @@ class MermaidReader {
   read(): DiagramResult {
     this.header()
     for (;;) {
-      this.match(/(?:[\s;]+|%%[^\n]*)*/y)
+      this.matchAll(/[\s;]+|%%[^\n]*/y)
       if (this.at >= this.text.length) break
       const start = this.at
       try {
@@ -209,21 +217,32 @@ class MermaidReader {
   /** Blanks settings and comments but keeps every line where it is. */
   private withoutSettings(text: string): string {
     const blank = (part: string) => part.replace(/[^\n]/g, ' ')
-    return text
-      .replace(
-        /^\s*---[ \t]*\n(?:([^]*?)\n)?[ \t]*---[ \t]*(?=\n|$)/,
-        (whole, body: string = '') => {
-          const title = /^title:[ \t]*(.+)$/m.exec(body)?.[1]
-          if (title) this.out.title = unquote(title.trim())
-          if (/^(?!title:|\s|#)\S/m.test(body)) this.settingsNotice(1)
-          return blank(whole)
-        }
-      )
-      .replace(/%%\{[^]*?\}%%/g, (whole, offset: number, all: string) => {
-        this.settingsNotice(all.slice(0, offset).split('\n').length)
+    const body = text.replace(
+      /^\s*---[ \t]*\n(?:([^]*?)\n)?[ \t]*---[ \t]*(?=\n|$)/,
+      (whole, settings: string = '') => {
+        const title = /^title:[ \t]*(.+)$/m.exec(settings)?.[1]
+        if (title) this.out.title = unquote(title.trim())
+        if (/^(?!title:|\s|#)\S/m.test(settings)) this.settingsNotice(1)
         return blank(whole)
-      })
-      .replace(/^[ \t]*%%.*$/gm, blank)
+      }
+    )
+    const parts: string[] = []
+    let from = 0
+    let line = 1
+    for (;;) {
+      const start = body.indexOf('%%{', from)
+      const end = start < 0 ? -1 : body.indexOf('}%%', start + 3)
+      if (end < 0) break
+      const before = body.slice(from, start)
+      const settings = body.slice(start, end + 3)
+      line += countLines(before)
+      this.settingsNotice(line)
+      line += countLines(settings)
+      parts.push(before, blank(settings))
+      from = end + 3
+    }
+    parts.push(body.slice(from))
+    return parts.join('').replace(/^[ \t]*%%.*$/gm, blank)
   }
 
   private settingsNotice(line: number): void {
@@ -270,7 +289,12 @@ class MermaidReader {
         return this.closeSubgraph()
       case 'accDescr':
         // A longer description stands in braces.
-        if (!this.match(/\s*\{[^}]*\}/y)) this.rest(true)
+        if (this.match(/\s*\{/y) && this.next('}') < this.text.length)
+          this.at = this.next('}') + 1
+        else {
+          this.at = start
+          this.rest(true)
+        }
         return
       case 'accTitle': {
         const title = this.rest(true).replace(/^\s*:\s*/, '')
@@ -280,7 +304,7 @@ class MermaidReader {
     }
     const rest = this.rest()
     const line = this.lines.at(start).line
-    const [, target = '', value = ''] = /^(\S+)\s*(.*)$/.exec(rest) ?? []
+    const [, target = '', value = ''] = /^(\S+)\s*([^]*)$/.exec(rest) ?? []
     if (word === 'direction') {
       if (!Object.hasOwn(DIRECTIONS, rest))
         this.fail(`Unknown direction ${JSON.stringify(rest)}.`, start)
@@ -297,24 +321,33 @@ class MermaidReader {
       for (const id of names) this.addClass(id, value)
       return
     }
-    const style = readStyle(value)
+    const style = readStyle(value.replace(/^interpolate\s+\S+\s*/, ''))
     if (word === 'classDef')
       for (const name of names) this.classes.set(name, style)
     else if (word === 'style')
-      for (const id of names)
-        this.nodeStyles.set(id, [...(this.nodeStyles.get(id) ?? []), ...style])
+      for (const id of names) {
+        const styles = this.nodeStyles.get(id)
+        if (styles) styles.push(style)
+        else this.nodeStyles.set(id, [style])
+      }
     else
       for (const name of names) {
         if (name !== 'default' && !/^\d+$/.test(name))
           this.fail(`"linkStyle" needs the number of a link.`, start)
         this.edgeStyles.push({
           target: name === 'default' ? name : Number(name),
-          style: readStyle(value.replace(/^interpolate\s+\S+\s*/, ''))
+          style
         })
       }
   }
 
   private openSubgraph(): void {
+    if (this.subgraphs.length >= MAX_DEPTH)
+      throw new DiagramError(
+        'DIAGRAM_LIMIT',
+        `Subgraphs are nested more than ${MAX_DEPTH} levels deep.`,
+        this.lines.at(this.at)
+      )
     const { line } = this.lines.at(this.at)
     this.match(/[ \t]*/y)
     let id = ''
@@ -322,7 +355,7 @@ class MermaidReader {
     const quoted = this.match(/"([^"]*)"[ \t]*/y)
     if (quoted) id = label = clean(quoted[1]!)
     else {
-      id = this.match(/(?:[^\s[;]|[ \t]+(?![ \t[;\n]))+/y)?.[0] ?? ''
+      id = this.matchAll(/[^\s[;]+|[ \t]+(?![ \t[;\n])/y)
       this.match(/[ \t]*/y)
       if (this.text[this.at] === '[') {
         const start = this.at++
@@ -361,29 +394,19 @@ class MermaidReader {
     let from = first
     for (;;) {
       const at = this.at
-      const link = this.match(LINK)
-      let label = ''
-      let match = link
-      let line = link?.[3]
-      if (!match) {
-        match = this.match(TEXT_LINK)
-        if (!match) break
-        label = clean(match[3] ?? match[5] ?? match[7] ?? '')
-        line = match[4] ?? match[6] ?? match[8]
-      } else {
-        const text = this.match(PIPE_TEXT)
-        if (text) label = clean(text[1]!)
-      }
+      const match = this.match(LINK)
+      const link = match
+        ? {
+            id: match[1],
+            start: match[2]!,
+            line: match[3]!,
+            label: this.pipeText()
+          }
+        : this.textLink()
+      if (!link) break
+      const start = at + /^\s*/.exec(this.text.slice(at, this.at))![0].length
       const to = this.vertexList()
-      chain.push({
-        from,
-        to,
-        id: match[1],
-        start: match[2]!,
-        line: line!,
-        label,
-        at: at + (/^\s*/.exec(match[0])?.[0].length ?? 0)
-      })
+      chain.push({ ...link, from, to, at: start })
       from = to
     }
     this.end()
@@ -405,6 +428,53 @@ class MermaidReader {
     }
   }
 
+  /** `|text|` behind a link. */
+  private pipeText(): string {
+    const start = this.at
+    if (!this.match(/\|\s*/y)) return ''
+    const quoted = this.match(/("[^"]*")\s*\|\s*/y)
+    if (quoted) return clean(quoted[1]!)
+    const from = this.at
+    const end = this.next('|')
+    if (end >= this.text.length) {
+      this.at = start
+      return ''
+    }
+    this.at = end + 1
+    this.match(/\s*/y)
+    return clean(this.text.slice(from, end))
+  }
+
+  /** `-- text -->` and its thick and dotted forms. */
+  private textLink(): Pick<Link, 'id' | 'start' | 'line' | 'label'> | null {
+    const start = this.at
+    const open = this.match(TEXT_LINK)
+    if (!open) return null
+    const { mark, end } = TEXT_LINK_ENDS[open[3]!]!
+    const link = (label: string, close: RegExpExecArray) => ({
+      id: open[1],
+      start: open[2]!,
+      line: close[1]!,
+      label: clean(label)
+    })
+    const from = this.at
+    const quoted = this.match(/("[^"]*")\s*/y)
+    const afterQuote = quoted && this.match(end)
+    if (afterQuote) return link(quoted[1]!, afterQuote)
+    this.at = from
+    // Text without quotes ends at the first closing mark of its line.
+    let at = this.next(mark)
+    if (at < this.next('\n')) {
+      while (at > from && this.text[at - 1] === mark[0]) at--
+      const hasText = at > from || /[ \t]/.test(this.text[at - 1]!)
+      this.at = at
+      const close = hasText && this.match(end)
+      if (close) return link(this.text.slice(from, at), close)
+    }
+    this.at = start
+    return null
+  }
+
   private vertexList(): Vertex[] {
     const list = [this.vertex()]
     while (this.match(/[ \t]*&\s*/y)) list.push(this.vertex())
@@ -413,7 +483,7 @@ class MermaidReader {
 
   private vertex(): Vertex {
     const start = this.at
-    const id = this.match(ID)?.[0]
+    const id = this.matchAll(ID_PART)
     if (!id)
       this.fail(
         start >= this.text.length || this.text[start] === '\n'
@@ -421,7 +491,7 @@ class MermaidReader {
           : `A node cannot start with ${JSON.stringify(this.text[start])}.`
       )
     const vertex: Vertex = {
-      id: id!,
+      id,
       line: this.lines.at(start).line,
       classes: []
     }
@@ -453,23 +523,23 @@ class MermaidReader {
   ): { label: string; close: string } {
     const quoted = this.match(/\s*("[^"]*")\s*/y)
     const from = this.at
-    let close: string | undefined
-    if (quoted) close = closing.find((c) => this.text.startsWith(c, this.at))
-    else
-      for (; this.at < this.text.length; this.at++) {
-        close = closing.find((mark) => this.text.startsWith(mark, this.at))
-        if (close || /[[\]{}|"]/.test(this.text[this.at]!)) break
-      }
+    if (!quoted)
+      this.at = Math.min(
+        ...[...closing, '[', ']', '{', '}', '|', '"'].map((mark) =>
+          this.next(mark)
+        )
+      )
+    const close = closing.find((mark) => this.text.startsWith(mark, this.at))
     if (!close) {
       this.at = from
-      this.fail(
+      return this.fail(
         `The bracket is not closed. Text with brackets or quotes needs quotes around it.`,
         start
       )
     }
     const label = quoted ? quoted[1]! : this.text.slice(from, this.at)
-    this.at += close!.length
-    return { label: clean(label), close: close! }
+    this.at += close.length
+    return { label: clean(label), close }
   }
 
   /** `A@{ shape: cyl, label: "Orders" }`, on one or several lines. */
@@ -480,12 +550,15 @@ class MermaidReader {
     for (;;) {
       this.match(/[\s,]*/y)
       if (this.match(/\}/y)) return
-      const entry = this.match(
-        /([\w-]+)[ \t]*:[ \t]*("(?:\\.|[^"\\])*"|'[^']*'|[^,}\n]*)[ \t]*(?=[,}\n])/y
-      )
-      if (!entry) this.fail('These details in braces cannot be read.', start)
-      const name = entry![1]!
-      const value = unquote(entry![2]!.trim())
+      const key = this.match(/([\w-]+)[ \t]*:[ \t]*/y)
+      const entry =
+        key &&
+        (this.match(/("(?:\\.|[^"\\])*"|'[^']*')[ \t]*(?=[,}\n])/y) ??
+          this.match(/([^,}\n]*)(?=[,}\n])/y))
+      if (!entry)
+        return this.fail('These details in braces cannot be read.', start)
+      const name = key[1]!
+      const value = unquote(entry[1]!.trim())
       if (name === 'shape') vertex.shape = value
       else if (name === 'label') vertex.label = clean(value)
       else
@@ -527,6 +600,8 @@ class MermaidReader {
         'Invisible links only move nodes in Mermaid and are left out.',
         line
       )
+    // Hidden links do not count as edges, but `linkStyle` counts them.
+    if (isHidden) this.out.spend(link.from.length * link.to.length)
     let { id } = link
     for (const source of link.from)
       for (const target of link.to) {
@@ -581,71 +656,96 @@ class MermaidReader {
   }
 
   private addClass(id: string, name: string): void {
-    const names = this.nodeClasses.get(id) ?? []
-    if (!names.includes(name)) names.push(name)
-    this.nodeClasses.set(id, names)
+    const names = this.nodeClasses.get(id)
+    if (names) names.add(name)
+    else this.nodeClasses.set(id, new Set([name]))
   }
 
   private applyStyles(): void {
+    const uses = new Map<Style, number>()
+    const use = (style: Style | undefined, times = 1) => {
+      if (style) uses.set(style, (uses.get(style) ?? 0) + times)
+      return style
+    }
+    const report = (notes: 'nodeNotes' | 'edgeNotes') => {
+      for (const [style, times] of uses)
+        for (const note of style[notes])
+          this.unsupported(note, undefined, times)
+      uses.clear()
+    }
+
     const base = this.classes.get('default')
     for (const node of this.out.nodes.values()) {
-      const names = this.nodeClasses.get(node.id) ?? []
+      const names = [...(this.nodeClasses.get(node.id) ?? [])]
       if (names.length) setValue(node.data, 'class', names.join(' '))
-      for (const style of [
-        base,
-        ...names.map((name) => this.classes.get(name)),
-        this.nodeStyles.get(node.id)
-      ])
-        if (style) this.applyStyle(node, style)
+      Object.assign(node.style, use(base)?.node)
+      for (const name of names)
+        Object.assign(node.style, use(this.classes.get(name))?.node)
+      for (const style of this.nodeStyles.get(node.id) ?? [])
+        Object.assign(node.style, use(style)?.node)
     }
-    for (const { target, style } of this.edgeStyles) {
-      if (target !== 'default' && target >= this.drawn.length)
+    report('nodeNotes')
+
+    const visible = this.drawn.filter((edge) => edge !== null)
+    for (const { target, style } of this.edgeStyles)
+      if (target === 'default') use(style, visible.length)
+      else if (target >= this.drawn.length)
         this.unsupported(`There is no link with the number ${target}.`)
-      for (const edge of target === 'default'
-        ? this.drawn
-        : [this.drawn[target]])
-        if (edge) this.applyStyle(edge, style)
-    }
+      else if (this.drawn[target]) use(style)
+    this.styleEdges(visible)
     for (const [id, names] of this.nodeClasses) {
       const edge = this.edgeIds.get(id)
       if (!edge) continue
-      setValue(edge.data, 'class', names.join(' '))
+      setValue(edge.data, 'class', [...names].join(' '))
       for (const name of names)
-        this.applyStyle(edge, this.classes.get(name) ?? [])
+        Object.assign(edge.style, use(this.classes.get(name))?.edge)
     }
+    report('edgeNotes')
     for (const id of [...this.nodeStyles.keys(), ...this.nodeClasses.keys()])
       if (this.out.hasGroup(id) && !this.out.nodes.has(id))
         this.unsupported('Colors of subgraphs are not applied.')
   }
 
-  private applyStyle(item: Node | Edge, style: Style): void {
-    for (const [name, value] of style) {
-      const number = /^\d*\.?\d+(?:px)?$/.test(value)
-        ? parseFloat(value)
-        : undefined
-      const color = cssColor(value)
-      if (name === 'stroke' && color) item.style.stroke = color
-      else if (name === 'fill' && color && !('source' in item))
-        item.style.fill = color
-      else if (name === 'stroke-width' && number !== undefined)
-        item.style.strokeWidth = number
-      else if (name === 'opacity' && number !== undefined && number <= 1)
-        item.style.opacity = number
-      else if (
-        name === 'stroke-dasharray' &&
-        'source' in item &&
-        /^\d+(?:[\s,]+\d+)*$/.test(value) &&
-        /[1-9]/.test(value)
-      )
-        item.style.strokeDash = value.split(/[\s,]+/).map(Number)
-      // Mermaid itself needs `fill:none` on links.
-      else if (!(name === 'fill' && 'source' in item))
-        this.unsupported(`The style "${name}:${value}" is not applied.`)
-    }
+  /**
+   * Applies `linkStyle`. The last statement wins, so this goes backwards and
+   * visits all the edges at most once for each property.
+   */
+  private styleEdges(visible: readonly Edge[]): void {
+    const done = new Map<Edge, Set<string>>()
+    const doneForAll = new Set<string>()
+    for (const { target, style } of [...this.edgeStyles].reverse())
+      for (const [name, value] of Object.entries(style.edge)) {
+        if (doneForAll.has(name)) continue
+        if (target === 'default') {
+          for (const edge of visible)
+            if (!done.get(edge)?.has(name)) edge.style[name] = value
+          doneForAll.add(name)
+          continue
+        }
+        const edge = this.drawn[target]
+        if (!edge) continue
+        const names = done.get(edge) ?? new Set()
+        done.set(edge, names)
+        if (!names.has(name)) edge.style[name] = value
+        names.add(name)
+      }
   }
 
-  private unsupported(message: string, line?: number): void {
-    this.out.issues.info('DIAGRAM_UNSUPPORTED', message, line)
+  private unsupported(message: string, line?: number, times?: number): void {
+    this.out.issues.info('DIAGRAM_UNSUPPORTED', message, line, times)
+  }
+
+  /**
+   * The next place of a mark, or the length of the text. Remembers it, so that
+   * many openings without an end do not search the same text again and again.
+   */
+  private next(mark: string): number {
+    const known = this.marks.get(mark)
+    if (known && known.from <= this.at && this.at <= known.at) return known.at
+    const found = this.text.indexOf(mark, this.at)
+    const at = found < 0 ? this.text.length : found
+    this.marks.set(mark, { from: this.at, at })
+    return at
   }
 
   private match(pattern: RegExp): RegExpExecArray | null {
@@ -655,9 +755,19 @@ class MermaidReader {
     return match
   }
 
+  /**
+   * All the text that a pattern matches one after the other. A repetition in
+   * the pattern itself would run out of stack on very long texts.
+   */
+  private matchAll(part: RegExp): string {
+    const start = this.at
+    while (this.match(part));
+    return this.text.slice(start, this.at)
+  }
+
   /** The rest of a statement. Free text can contain a semicolon. */
   private rest(isText = false): string {
-    const rest = this.match(isText ? /[^\n]*/y : /(?:"[^"\n]*"|[^;\n])*/y)![0]
+    const rest = this.matchAll(isText ? /[^\n]+/y : /"[^"\n]*"|[^;\n"]+|"/y)
     return rest.trim()
   }
 
@@ -692,13 +802,62 @@ function readStyle(text: string): Style {
     if (sign === ',' && depth <= 0) parts.push('')
     else parts[parts.length - 1] += sign === '\\,' ? ',' : sign
   }
-  return parts
-    .map((part) => part.trim())
-    .filter(Boolean)
-    .map((part) => {
-      const [name, ...value] = part.split(':')
-      return [name!.trim(), value.join(':').trim()] as const
-    })
+  const node: GraphAttributes = {}
+  const edge: GraphAttributes = {}
+  const nodeNotes: string[] = []
+  const edgeNotes: string[] = []
+  for (const part of parts) {
+    if (!part.trim()) continue
+    const [first, ...rest] = part.split(':')
+    const name = first!.trim()
+    const value = rest.join(':').trim()
+    const number = /^(?:\d+(?:\.\d+)?|\.\d+)(?:px)?$/.test(value)
+      ? parseFloat(value)
+      : undefined
+    const color = cssColor(value)
+    const note = `The style "${name}:${value}" is not applied.`
+    if (name === 'stroke' && color) node.stroke = edge.stroke = color
+    else if (name === 'stroke-width' && number !== undefined)
+      node.strokeWidth = edge.strokeWidth = number
+    else if (name === 'opacity' && number !== undefined && number <= 1)
+      node.opacity = edge.opacity = number
+    else if (name === 'fill') {
+      // Mermaid itself needs `fill:none` on links, so edges give no notice.
+      if (color) node.fill = color
+      else nodeNotes.push(note)
+    } else {
+      nodeNotes.push(note)
+      const dashes = value.split(/[\s,]+/)
+      if (
+        name === 'stroke-dasharray' &&
+        dashes.every((dash) => /^\d+$/.test(dash)) &&
+        /[1-9]/.test(value)
+      )
+        edge.strokeDash = dashes.map(Number)
+      else edgeNotes.push(note)
+    }
+  }
+  return { node, edge, nodeNotes, edgeNotes }
+}
+
+function countLines(text: string): number {
+  let count = 0
+  for (let at = text.indexOf('\n'); at >= 0; at = text.indexOf('\n', at + 1))
+    count++
+  return count
+}
+
+/** Takes the marks off `**bold**` text. */
+function withoutPairs(text: string, mark: string): string {
+  const parts = text.split(mark)
+  const out = [parts[0]!]
+  for (let at = 1; at < parts.length; at++) {
+    const part = parts[at]!
+    if (at + 1 < parts.length && part && !/^\s|\s$/.test(part))
+      out.push(part, parts[++at]!)
+    else out.push(mark, part)
+  }
+  return out.join('')
 }
 
 function unquote(text: string): string {
@@ -716,9 +875,10 @@ function clean(text: string): string {
   let label = text.trim().replace(/^"([^]*)"$/, '$1')
   const markdown = /^\s*`([^]*)`\s*$/.exec(label)
   if (markdown)
-    label = markdown[1]!
-      .replace(/(\*\*|__)(?=\S)([^]*?\S)\1/g, '$2')
-      .replace(/(?<![\w*])([*_])(?=\S)([^*_]*?\S)\1(?![\w*])/g, '$2')
+    label = withoutPairs(withoutPairs(markdown[1]!, '**'), '__').replace(
+      /(?<![\w*])([*_])(?=\S)([^*_]*?\S)\1(?![\w*])/g,
+      '$2'
+    )
   return decodeEntities(
     stripTags(label.replace(/\\n/g, '\n'))
       .replace(/(^|\s)fa[bsrldk]?:fa-[\w-]+[ \t]*/g, '$1')

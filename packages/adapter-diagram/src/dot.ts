@@ -1,6 +1,6 @@
 import { Builder, setValue, type Edge, type Node } from './builder.js'
 import { dotColor } from './colors.js'
-import { DiagramError, failure, Lines, prepare } from './issues.js'
+import { DiagramError, failure, Lines, MAX_DEPTH, prepare } from './issues.js'
 import { decodeEntities, safeLink, stripTags, tidy } from './text.js'
 import type { DiagramOptions, DiagramResult } from './types.js'
 
@@ -49,7 +49,8 @@ const DRAWING = new Set(
 const COMPUTED =
   /^(?:_\w*(?:draw|background)_?|bb|(?:head_|tail_|x)?lp|lheight|lwidth|rects|vertices|xdotversion)$/
 
-const MAX_DEPTH = 200
+/** Copying one entry of a list takes about as long as this many characters. */
+const ENTRY = 10
 
 type Attributes = Map<string, Value>
 interface Value {
@@ -240,9 +241,11 @@ class DotReader {
       // `subgraph name` stands for a subgraph from further up.
       const known = name === undefined ? undefined : this.subgraphs.get(name)
       if (!known) this.fail('A subgraph needs statements in braces.')
+      this.out.spend(ENTRY * known!.size)
       return [...known!].map((id) => ({ id, port: {} }))
     }
     this.next()
+    this.out.spend(ENTRY * (outer.node.size + outer.edge.size))
     const scope: Scope = {
       node: new Map(outer.node),
       edge: new Map(outer.edge),
@@ -271,10 +274,9 @@ class DotReader {
           `The attribute "${key}" of subgraphs is not applied.`,
           line
         )
-    const nodes = new Set([
-      ...((name !== undefined && this.subgraphs.get(name)) || []),
-      ...mentioned
-    ])
+    const earlier = name === undefined ? undefined : this.subgraphs.get(name)
+    this.out.spend(ENTRY * (earlier?.size ?? 0))
+    const nodes = new Set([...(earlier ?? []), ...mentioned])
     if (name !== undefined) this.subgraphs.set(name, nodes)
     return [...nodes].map((id) => ({ id, port: {} }))
   }
@@ -295,6 +297,7 @@ class DotReader {
     if (name.isHtml) this.fail('A node name cannot be HTML.', name)
     const { node, isNew } = this.out.node(name.text, line)
     if (isNew) {
+      this.out.spend(ENTRY * scope.node.size)
       this.attributes.set(node, new Map(scope.node))
       this.itemLines.set(node, line)
     }
@@ -316,6 +319,11 @@ class DotReader {
   ): void {
     for (const source of from)
       for (const target of to) {
+        this.out.spend(
+          source.id.length +
+            target.id.length +
+            ENTRY * (1 + own.size + scope.edge.size)
+        )
         const ends = [source.id, target.id]
         if (!this.directed) ends.sort()
         // Edges with the same key are one edge, like all edges of a strict graph.
@@ -379,7 +387,14 @@ class DotReader {
         this.unsupported(`The attribute "${name}" of the graph is not applied.`)
   }
 
+  /** Defaults apply to many items, so their length counts for each of them. */
+  private spendOn(attributes: Attributes): void {
+    for (const [name, { text }] of attributes)
+      this.out.spend(name.length + text.length)
+  }
+
   private applyNode(node: Node, attributes: Attributes): void {
+    this.spendOn(attributes)
     const line = this.itemLines.get(node)!
     const get = (name: string) => attributes.get(name)?.text ?? ''
     const styles = splitStyles(get('style'))
@@ -465,6 +480,7 @@ class DotReader {
 
   /** Returns false for an edge that is not drawn. */
   private applyEdge(edge: Edge, attributes: Attributes): boolean {
+    this.spendOn(attributes)
     const line = this.itemLines.get(edge)!
     const get = (name: string) => attributes.get(name)?.text ?? ''
     const styles = splitStyles(get('style'))
@@ -615,9 +631,12 @@ class DotReader {
     }
     return tidy(
       decodeEntities(
-        text.replace(/\\(.)/g, (_, sign: string) =>
-          'nlr'.includes(sign) ? '\n' : (names[sign] ?? sign)
-        )
+        text.replace(/\\(.)/g, (_, sign: string) => {
+          if ('nlr'.includes(sign)) return '\n'
+          const word = names[sign] ?? sign
+          this.out.spend(word.length)
+          return word
+        })
       )
     )
   }
@@ -679,10 +698,9 @@ class DotReader {
   private next(): void {
     const { text } = this
     // Lines that start with # come from a preprocessor.
-    const gap = /(?:\s+|\/\/[^\n]*|\/\*[^]*?\*\/|(?<=^|\n)#[^\n]*)*/y
-    gap.lastIndex = this.at
-    gap.exec(text)
-    const at = gap.lastIndex
+    const gap = /\s+|\/\/[^\n]*|\/\*[^]*?\*\/|(?<=^|\n)#[^\n]*/y
+    let { at } = this
+    for (gap.lastIndex = at; gap.test(text);) at = gap.lastIndex
     const set = (type: string, length: number, more: Partial<Token> = {}) => {
       this.at = at + length
       this.token = { type, text: text.slice(at, at + length), at, ...more }

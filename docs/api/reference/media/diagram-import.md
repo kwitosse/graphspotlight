@@ -113,6 +113,9 @@ read.
 
 Texts over 10,000,000 characters, 100,000 nodes or 200,000 edges are refused.
 Change the limits with `maxCharacters`, `maxNodes` and `maxEdges`.
+Subgraphs can be nested 200 levels deep. A short text whose lists and defaults stand
+for an extreme amount of content is refused as well. All of these give the code
+`DIAGRAM_LIMIT`.
 
 GraphSpotlight does not write Mermaid or DOT files. To exchange data in both
 directions, use [CSV](./csv-import.md), [GraphML](./graphml-exchange.md) or

@@ -47,12 +47,23 @@ export function decodeEntities(text: string): string {
 /** The words of an HTML label, with its line breaks. */
 export function stripTags(html: string): string {
   return tidy(
-    html
-      .replace(/<!--[^]*?-->/g, '')
+    withoutComments(html)
       .replace(/<br\b[^<>]*>|<\/(?:tr|p|div|li)\s*>/gi, '\n')
       .replace(/<\/t[dh]\s*>/gi, ' ')
       .replace(/<\/?[a-z][^<>]*>/gi, '')
   )
+}
+
+function withoutComments(html: string): string {
+  const parts: string[] = []
+  let from = 0
+  for (;;) {
+    const start = html.indexOf('<!--', from)
+    const end = start < 0 ? -1 : html.indexOf('-->', start + 4)
+    if (end < 0) return parts.join('') + html.slice(from)
+    parts.push(html.slice(from, start))
+    from = end + 3
+  }
 }
 
 export function tidy(text: string): string {

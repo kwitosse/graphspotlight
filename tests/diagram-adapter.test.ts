@@ -473,3 +473,67 @@ describe('Limits', () => {
     expect(problem(parseDot(undefined as never)).code).toBe('DIAGRAM_OPTIONS')
   })
 })
+
+describe('Texts made to keep the reader busy', () => {
+  // Each took between seconds and minutes while time grew faster than length.
+  const many = (part: string, count = 80_000) => part.repeat(count)
+  const texts: Record<string, string> = {
+    'an open link text': `a -->|${many(' ')}`,
+    'spaces in a link text': `a -- ${many(' ')}x`,
+    'dots in a link text': `a -. x${many('.')}`,
+    'open settings': many('%%{'),
+    'many settings': many('%%{}%%\n'),
+    'open brackets': many('a(\n'),
+    'open descriptions': many('accDescr {\n'),
+    'open details': `a@{x:${many(' ')}`,
+    'short statements': many('a;'),
+    'a chain without spaces': `a${many('-->a')}`,
+    'one node in many styles': `style ${many('a,')} fill:red`,
+    'a long width': `a\nstyle a stroke-width:${many('1')}x`,
+    'a long color': `a\nstyle a fill:rgb(${many('1')}`,
+    'open comments in a label': `a["${many('<!--')}"]`,
+    'open bold text': `a["\`${many('**a ')}\`"]`,
+    'styles for all links': many('a-->b\n', 5000).concat(
+      many('linkStyle default stroke:red\n', 5000)
+    )
+  }
+  it.each(Object.entries(texts))('Mermaid: %s', (_, text) => {
+    const start = performance.now()
+    parseMermaid(`graph TD\n${text}`, { skipInvalidStatements: true })
+    expect(performance.now() - start).toBeLessThan(2000)
+  })
+
+  it('limits what lists and defaults stand for', () => {
+    const names = (letter: string, length = 0) =>
+      Array.from({ length: 200 }, (_, i) => letter + i + many('x', length))
+    const start = performance.now()
+    for (const result of [
+      parseMermaid(
+        `graph TD\n${many('a & ', 9000)}a ~~~ ${many('b & ', 9000)}b`
+      ),
+      parseMermaid(
+        `graph TD\n${names('a', 900).join(' & ')} --> ${names('b', 900).join(' & ')}`
+      ),
+      parseDot(
+        `strict digraph { ${many('a,', 9000)}a -> ${many('b,', 9000)}b }`
+      ),
+      parseDot(
+        `digraph { node [label="${many('x', 400_000)}"] ${names('n').join(' ')} }`
+      ),
+      parseMermaid(`graph TD\n${many('subgraph x\n', 201)}`)
+    ])
+      expect(problem(result).code).toBe('DIAGRAM_LIMIT')
+    expect(performance.now() - start).toBeLessThan(5000)
+  })
+
+  it('returns a result for one very long word', () => {
+    const length = 6_000_000
+    expect(
+      open(parseMermaid(`graph TD\n${many('a', length)}`)).nodes.size
+    ).toBe(1)
+    expect(mermaid(`a\nstyle a fill:${many('b', length)}`).issues).toHaveLength(
+      1
+    )
+    expect(dot(`${many('//\n', length / 3)}a`).nodes.size).toBe(1)
+  })
+})

@@ -31,11 +31,17 @@ export class Issues {
   constructor(private readonly limit: number) {}
 
   /** Repeated messages become one issue with a count. */
-  info(code: DiagramIssueCode, message: string, line?: number): void {
+  info(
+    code: DiagramIssueCode,
+    message: string,
+    line?: number,
+    times = 1
+  ): void {
+    if (!times) return
     const at = this.known.get(message)
     if (at !== undefined) {
       const issue = this.list[at]!
-      this.list[at] = { ...issue, count: (issue.count ?? 1) + 1 }
+      this.list[at] = { ...issue, count: (issue.count ?? 1) + times }
       return
     }
     if (this.list.length >= this.limit) {
@@ -47,7 +53,8 @@ export class Issues {
       code,
       message,
       severity: 'info',
-      ...(line === undefined ? {} : { line })
+      ...(line === undefined ? {} : { line }),
+      ...(times > 1 ? { count: times } : {})
     })
   }
 
@@ -73,6 +80,9 @@ export function failure(errors: readonly DiagramError[]): DiagramFailure {
     issuesTruncated: false
   })
 }
+
+/** Deepest nesting of subgraphs. */
+export const MAX_DEPTH = 200
 
 const defaults: Settings = {
   maxCharacters: 10_000_000,

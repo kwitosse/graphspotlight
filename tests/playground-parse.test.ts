@@ -280,6 +280,14 @@ describe('playground: Mermaid', () => {
 })
 
 describe('playground: Graphviz, GraphML and GEXF', () => {
+  it('recognizes a file behind many comments without a long search', () => {
+    const comments = '/**/'.repeat(4000)
+    expect(parse(`${comments} digraph { a -> b }`).format).toBe('dot')
+    const start = performance.now()
+    parse(`${comments} a`)
+    expect(performance.now() - start).toBeLessThan(1000)
+  })
+
   it('reads a DOT file with its clusters, colors and own values', () => {
     const parsed = parse(`// from a build
 digraph {
