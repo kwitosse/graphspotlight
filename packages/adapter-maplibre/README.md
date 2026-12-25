@@ -67,6 +67,7 @@ provider account, network or GPU.
 ## Scoped flat presentation
 
 ```ts
+import { createGraphEngine } from '@graphspotlight/engine'
 import { createMapLibreAdapter } from '@graphspotlight/adapter-maplibre/maplibre'
 const geo = createMapLibreAdapter({ binding })
 const engine = createGraphEngine({ graph, renderer: geo.renderer })
@@ -263,6 +264,8 @@ creates one Engine-scoped bridge. Pass its `codec` to the existing SavedView
 history; there is no second history or automatic per-frame recording:
 
 ```ts
+import { createSavedViewHistory } from '@graphspotlight/engine'
+
 const mode = geo.attachSavedMode({
   sourceScopeId: 'services',
   providerId: 'company-map',

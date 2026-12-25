@@ -136,14 +136,28 @@ test('source and API share appearance and keyboard navigation on a small phone',
   await page.emulateMedia({ colorScheme: 'light' })
   await page.goto('/source/examples/react/explorer/src/main.tsx.html')
   const appearance = page.getByRole('combobox', { name: 'Appearance' })
+  const siteMenu = page.getByRole('button', { name: 'Menu', exact: true })
+  await expect(appearance).toBeHidden()
+  await siteMenu.press('Enter')
+  await expect(siteMenu).toHaveAttribute('aria-expanded', 'true')
   await appearance.selectOption('dark')
+  // One dark code panel in both appearances.
+  await expect(page.locator('.source-code')).toHaveCSS(
+    'background-color',
+    'rgb(19, 30, 52)'
+  )
   await page.getByRole('link', { name: 'API', exact: true }).click()
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(
     'GraphSpotlight API'
   )
-  await expect(appearance).toHaveValue('dark')
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
-  const menu = page.getByRole('button', { name: 'Menu', exact: true })
+  await siteMenu.press('Enter')
+  await expect(appearance).toHaveValue('dark')
+  await page.keyboard.press('Escape')
+  await expect(siteMenu).toBeFocused()
+  await expect(siteMenu).toHaveAttribute('aria-expanded', 'false')
+  await expect(page.locator('#site-menu')).toBeHidden()
+  const menu = page.getByRole('button', { name: 'API menu', exact: true })
   await menu.press('Enter')
   await expect(page.getByRole('button', { name: 'Close menu' })).toBeFocused()
   await page.keyboard.press('Escape')
@@ -158,6 +172,7 @@ test('source and API share appearance and keyboard navigation on a small phone',
   await expect(page.getByRole('heading', { level: 1 })).toContainText(
     'createGraphEngine'
   )
+  await siteMenu.click()
   await appearance.selectOption('system')
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
   expect(

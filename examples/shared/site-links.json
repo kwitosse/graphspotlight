@@ -5,5 +5,6 @@
   { "label": "Playground", "path": "playground/index.html" },
   { "label": "API", "path": "docs/api/reference/index.html" },
   { "label": "Storybook", "path": "storybook/" },
-  { "label": "Blog", "path": "blog/" }
+  { "label": "Blog", "path": "blog/" },
+  { "label": "GitHub", "path": "https://github.com/kwitosse/graphspotlight" }
 ]

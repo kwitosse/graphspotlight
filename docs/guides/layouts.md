@@ -71,6 +71,7 @@ from deliberately retained sequence baselines.
 Create a layout with explicit options, then give it to the engine:
 
 ```ts
+import { createGraphEngine } from '@graphspotlight/engine'
 import { createForceLayout } from '@graphspotlight/layouts'
 
 const layout = createForceLayout({
@@ -268,7 +269,9 @@ inline. Memoize layouts that take callbacks and your own layouts, because a new
 object runs them again.
 
 ```tsx
-const layout = React.useMemo(
+import { Graph } from '@graphspotlight/react'
+
+const layout = useMemo(
   () =>
     mode === 'hierarchical'
       ? createHierarchicalLayout({ direction: 'LR' })
@@ -281,6 +284,7 @@ return (
     graph={graph}
     layout={layout}
     fitToViewOnLayout={{ padding: 24, extent: 'rendered' }}
+    style={{ height: 400 }}
   />
 )
 ```

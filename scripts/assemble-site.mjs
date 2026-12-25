@@ -10,7 +10,7 @@ import { renderDemoContext } from './demo-context.mjs'
 import { writeSiteAgentDocs } from './agent-docs.mjs'
 import { writeHome } from './site-home.mjs'
 import { applySiteMetadata, SITE_ORIGIN } from './site-metadata.mjs'
-import { buildBlog } from '../blog/build.mjs'
+import { buildBlog, loadPosts } from '../blog/build.mjs'
 import { createRootRecoveryPage } from './recovery-page.mjs'
 import { sourceViewerHref, writeSourceViewers } from './source-viewer.mjs'
 import { fileURLToPath, URL } from 'node:url'
@@ -62,6 +62,12 @@ await writeFile(
   )
 )
 await copyDocumentationSources(docsSource)
+const { path: repository } = JSON.parse(
+  await readFile(
+    new URL('../examples/shared/site-links.json', import.meta.url),
+    'utf8'
+  )
+).find(({ label }) => label === 'GitHub')
 const manifest = JSON.parse(
   await readFile(path.join(root, 'examples/manifest.json'), 'utf8')
 )
@@ -84,6 +90,10 @@ await cp(
 )
 const galleryReturnScript = await readFile(
   path.join(root, 'examples/shared/gallery-return.js'),
+  'utf8'
+)
+const demoMenuScript = await readFile(
+  path.join(root, 'examples/shared/demo-menu.js'),
   'utf8'
 )
 const destinations = new Map(
@@ -127,15 +137,15 @@ function chapterFooter(id) {
     if (!entry) return ''
     const label =
       rel === 'prev'
-        ? '← Previous'
+        ? 'Previous'
         : entry.chapter === current.chapter
-          ? 'Next →'
-          : 'Next chapter →'
+          ? 'Next'
+          : 'Next chapter'
     return `<a href="${exampleHref(entry.id)}" rel="${rel}"><span>${label}</span>${escapeHtml(entry.title)}</a>`
   }
   return `<nav class="chapter-footer" aria-label="Continue exploring examples">
-    <a class="chapter-index" href="/gallery/?task=${current.chapter}#examples"><span>Example ${current.position} of ${current.total}</span>${escapeHtml(current.label)}</a>
-    ${link(readingOrder[index - 1], 'prev')}${link(readingOrder[index + 1], 'next')}
+    <a class="chapter-index" href="/gallery/?task=${current.chapter}#examples">${escapeHtml(current.label)}, example ${current.position} of ${current.total}</a>
+    ${link(readingOrder[index + 1], 'next')}${link(readingOrder[index - 1], 'prev')}
   </nav>`
 }
 
@@ -151,7 +161,7 @@ function tourPanel(id) {
     <nav aria-label="Graph tour">
       <a href="/gallery/#examples">Exit tour</a>
       ${previous ? `<a href="${previous.href}" rel="prev">Back</a>` : ''}
-      ${next ? `<a href="${next.href}" rel="next">Next · ${escapeHtml(next.label)} →</a>` : '<a href="/playground/index.html">Try your data →</a>'}
+      ${next ? `<a href="${next.href}" rel="next">Next: ${escapeHtml(next.label)}</a>` : '<a href="/playground/index.html">Try your data</a>'}
     </nav>
   </div>
   <script>if(new URLSearchParams(location.search).get('tour')==='1')document.documentElement.dataset.guidedTour=''</script>`
@@ -338,6 +348,7 @@ for (const sourcePath of [
   'examples/react/service-map/src/otlp.ts',
   'examples/react/service-map/src/service-map.ts',
   'examples/react/service-map/src/load.ts',
+  'examples/react/service-map/src/outline.ts',
   'examples/react/service-map/src/sample.ts',
   'examples/react/service-map/src/app.tsx',
   'examples/react/service-map/src/detail-panel.tsx',
@@ -412,7 +423,7 @@ const sourceViewers = await writeSourceViewers({
 })
 process.stdout.write(`Rendered ${sourceViewers} source viewer pages\n`)
 await writeFile(path.join(output, 'revision.txt'), `${revision}\n`)
-await writeHome(output)
+await writeHome(output, (await loadPosts()).posts)
 const articles = await buildBlog({
   demos: path.join(root, 'dist/blog/demos'),
   output,
@@ -529,15 +540,20 @@ async function addDemoIntroduction(
         <img class="brand-signature light" src="/docs/brand/lockup-light.svg" alt="" width="431" height="64">
         <img class="brand-signature dark" src="/docs/brand/lockup-dark.svg" alt="" width="431" height="64">
       </a>
-      <nav aria-label="Example documentation">
+      <button class="example-menu-toggle" type="button" aria-expanded="false" aria-controls="example-menu" hidden><span class="menu-icon" aria-hidden="true"></span>Menu</button>
+      <nav id="example-menu" aria-label="Example documentation">
+        <a href="${siteRoot}docs/" target="_top">Docs</a>
         <a href="${siteRoot}gallery/#examples" data-gallery-filters="${galleryFilters}" target="_top">Examples</a>
         <a href="/playground/index.html" target="_top"${id === 'playground' ? ' aria-current="page"' : ''}>Playground</a>
         <a href="${guidePath}" target="_top" aria-label="Read the guide">Guide</a>
         <a href="${sourceHref}" target="_top" aria-label="View source">Source</a>
+        <a href="${repository}" target="_top">GitHub</a>
         ${context}
       </nav>
       ${galleryFilters ? `<script>${galleryReturnScript}</script>` : ''}
+      <a class="example-start" href="${siteRoot}docs/getting-started/" target="_top">Get started <span aria-hidden="true">→</span></a>
       <div class="example-appearance" title="Appearance">${picker}</div>
+      <script>${demoMenuScript}</script>
     </div>
     <div class="example-task">
       ${title ? `<h1>${escapeHtml(title)}</h1>` : ''}

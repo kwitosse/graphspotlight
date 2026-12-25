@@ -19,6 +19,8 @@ graphs. It does not own the application's data, detail panels, or business logic
   its executable Storybook variation, coverage mapping, copyable example and
   regression test. Keep existing story IDs addressable. Run
   `pnpm storybook:coverage` against the assembled site.
+- After changing code in a Markdown file or a public type, run `pnpm build` and
+  `pnpm docs:examples:check`.
 - Use a separate packed consumer to prove an install works without workspace
   aliases. Do not publish packages or deploy documentation from this repository
   without an explicit release decision.

@@ -17,35 +17,43 @@ The operator-owned upstream filter must supply these additional inputs.
    `pnpm examples:build:analysis-views` before the last `node scripts/assemble-site.mjs`.
    Check the shared directory's notices against the other bundles before
    packaging. Stop if any other attribution would be lost. The checked profile
-   requires the exact React, React DOM, Scheduler and d3-force records, 226 module entries
-   in all, and a reviewed 222-file notice inventory.
+   requires the exact React, React DOM, Scheduler and d3-force records, 263 module entries
+   in all, and a reviewed 234-file notice inventory.
 2. Before rebuilding filtered VitePress pages and search data, replace
    `docs/project-status.md` in the disposable copy with the bytes returned by
    `compact.public_status(original_bytes)`. This checks the reviewed introduction.
    Keep that route, How it works and the six explicit comparison pages in
    `compact.COMPARE`. Keep all other held pages out. Preserve the reviewed
    citation links in the output, including the Sigma changelog.
-3. Keep the external links listed in `compact.EXTERNAL`. Home links to three
-   example sources, the repository, the feature ideas and the online React starter.
-   The Gallery page links to the repository and the feature ideas. The install page
-   links to the starters. Home also shows one npm command, `compact.HOME_INSTALL`.
-   Exempt only those literal attributes from private-identifier checks after
-   `compact.checked_html` validates the links. Use its return value for scanning
+3. Keep the external links listed in `compact.EXTERNAL`. Home links to
+   the repository, the feature ideas and the two online starters, never to source files.
+   The docs home links to the repository and the feature ideas in its footer. `compact.APPS` lists the ten
+   app cards of the Gallery page in order. Home shows the first five and three
+   published blog posts.
+   The Gallery page and the blog link to the repository and the feature ideas.
+   Getting started and the installation guide link to the starters. Home also shows
+   one npm command, `compact.HOME_INSTALL`. `compact.checked_html` validates the
+   links and `compact.mask_reviewed` then exempts only those literal addresses from
+   the private-identifier checks. Use both results for scanning
    only. Preserve the actual links in the site. Do not allow an entire GitHub
-   host, account, repository, branch or path prefix.
+   host, account, repository, branch or path prefix. Leave out
+   `docs/getting-started/preview-tarballs.html` and the links to it from the
+   installation guide and the agent quickstart.
 4. Use the source-free Storybook build and its regular
    `scripts/storybook-artifact.mjs` step. The compact profile expects upstream
    fonts already removed. Keep the restricted API index, no raw recipes,
    source panels, source archives, source maps, evidence or coverage files.
    Keep the existing preview stylesheet without rules hiding comparisons or
    project status. The exporter corrects the Markdown rule for the one approved
-   changelog. Review the synthetic map thumbnail, 13 pinned sample fixtures,
-   icon replacements and font notices as for the original release.
+   changelog. Review the synthetic map picture, 13 pinned sample fixtures,
+   icon replacements and notices as for the original release.
 
 ## npm alpha content
 
 Keep the same asset, archive and source filters for an alpha export. The
-checked package family is version `0.1.0-alpha.5`. Before pinning a new
+checked package family is version `0.1.0-alpha.5`. Change `ALPHA_VERSION`
+and the status digest in `compact.py` only after a newer version is on npm and
+the docs name it. Before pinning a new
 export, use the release verification for all 23 exact versions, their
 `latest` tags and the downloaded tarball checksums.
 
@@ -57,8 +65,8 @@ stay in the checked assets. Elsewhere the scan
 accepts a complete `npm install` command only when it names nothing but the 23
 published packages without a tag or version.
 
-In the compact browser check, follow **Install the npm alpha** on Home and
-open each starter guide. Source-checkout and privately supplied preview
+In the compact browser check, follow **Build your first graph** on Home, then
+**installation guide**, and open each starter guide. Source-checkout and privately supplied preview
 instructions remain available. Keep raw sources and source archives outside
 the compact export. Storybook keeps the code that its examples show for copying.
 The checks match the current pin only. An archived pin needs the checks from its
@@ -112,10 +120,12 @@ Safari independently before claiming device support.
 ## Blog, playground and repository links
 
 `compact.BLOG` lists every published post with its reviewed outbound links. A
-new post needs an entry there, or the search launch stops. Posts carry their own
+new post needs an entry there, or the search launch stops. Posts bring their own
 title, description and social card. The demos under `/blog/demos/` stay out of
 search. The feed addresses are corrected together with the social metadata.
 
-`compact.REPOSITORY_LINKS` names the exact links to the public repository,
-Discussions and StackBlitz for each page. The same link on another page, a
-changed address or the bare account name still stops the export.
+The header of every page ends with a link to the public repository, so exactly this
+address is allowed everywhere. The scripts of the docs also carry the footer link to
+the feature ideas. `compact.REPOSITORY_LINKS` names all other links to
+the repository, Discussions and StackBlitz for each page. The same link on another
+page, a changed address or the bare account name still stops the export.
