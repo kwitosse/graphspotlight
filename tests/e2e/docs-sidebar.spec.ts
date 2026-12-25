@@ -108,7 +108,7 @@ test('the start page lists every page of the docs menu in the same order', async
   const guide = index.getByRole('link', { name: 'Edge routing', exact: true })
   await expect(guide).toBeHidden()
   const more = index.getByRole('button', {
-    name: /^Show all 15 pages.*Nodes and edges$/
+    name: /^Show all 16 pages.*Nodes and edges$/
   })
   await more.click()
   await expect(
