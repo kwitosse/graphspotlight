@@ -17,42 +17,16 @@ Playwright 1.61.1 and matching Chromium/host libraries are explicit operator
 prerequisites. Existing browser caches or a trusted `executablePath` may be used.
 No browser download, launch, port or DOM access occurs at package import/SSR.
 
-## Local tarball adoption
+## Install
 
-Local consumers install built core/renderer/layouts/engine/export-browser tarballs
-and the Playwright peer. In pnpm 11, use file dependencies **and local overrides**
-so internal 0.0.0 package dependencies never fall through to a registry:
-
-```json
-{
-  "private": true,
-  "type": "module",
-  "dependencies": {
-    "@graphspotlight/core": "file:./graphspotlight-core-0.0.0.tgz",
-    "@graphspotlight/renderer": "file:./graphspotlight-renderer-0.0.0.tgz",
-    "@graphspotlight/layouts": "file:./graphspotlight-layouts-0.0.0.tgz",
-    "@graphspotlight/engine": "file:./graphspotlight-engine-0.0.0.tgz",
-    "@graphspotlight/export-browser": "file:./graphspotlight-export-browser-0.0.0.tgz",
-    "playwright": "1.61.1"
-  }
-}
+```sh
+npm install @graphspotlight/export-browser playwright@1.61.1
+npx playwright install chromium
 ```
 
-```yaml
-# consumer pnpm-workspace.yaml
-packages: ['.']
-overrides:
-  '@graphspotlight/core': file:./graphspotlight-core-0.0.0.tgz
-  '@graphspotlight/renderer': file:./graphspotlight-renderer-0.0.0.tgz
-  '@graphspotlight/layouts': file:./graphspotlight-layouts-0.0.0.tgz
-  '@graphspotlight/engine': file:./graphspotlight-engine-0.0.0.tgz
-  '@graphspotlight/export-browser': file:./graphspotlight-export-browser-0.0.0.tgz
-```
-
-Install dependencies after reviewing provenance, then explicitly install matching
-Chromium if needed. The producer's `pnpm export:check` instead uses an entirely
-offline consumer with local packed external dependencies and original-version
-validation before overrides. This is actual local adoption, not registry access.
+The second command downloads the matching Chromium. To use a browser that is already
+installed, pass its path as `executablePath` in the job controls or as
+`--executable-path` to the command.
 
 ## API and CLI
 

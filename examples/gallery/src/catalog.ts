@@ -1,8 +1,7 @@
 import chapterAliases from '../chapter-aliases.json'
 
 const examplesList = document.querySelector('#examples-list')
-const featuredSection =
-  document.querySelector<HTMLElement>('#featured-examples')
+const gallery = document.querySelector<HTMLElement>('#examples')
 const exampleSearch =
   document.querySelector<HTMLInputElement>('#example-search')
 const exampleFilters = document.querySelector('#example-filters')
@@ -14,7 +13,7 @@ const examplesResultCount = document.querySelector('#examples-result-count')
 
 if (
   examplesList === null ||
-  featuredSection === null ||
+  gallery === null ||
   exampleSearch === null ||
   exampleFilters === null ||
   exampleTasks === null ||
@@ -33,7 +32,7 @@ setupExampleCatalog(
   exampleFeature,
   exampleReset,
   examplesResultCount,
-  featuredSection
+  gallery
 )
 // Browsers can reapply the catalog fragment after restoring the saved offset.
 // Remember the card in view too: line breaks above it can still change while
@@ -45,7 +44,7 @@ type CatalogPosition = { y: number; card?: string; top?: number }
 let positionTimer = 0
 function rememberPosition(): void {
   clearTimeout(positionTimer)
-  if (location.hash !== '#examples') return
+  if (!location.hash) return
   const position: CatalogPosition = { y: scrollY }
   for (const card of document.querySelectorAll<HTMLElement>(
     '[data-example-id]'
@@ -82,7 +81,7 @@ window.addEventListener('pageshow', (event) => {
     PerformanceNavigationTiming | undefined
   const saved = history.state?.galleryPosition as CatalogPosition | undefined
   if (
-    location.hash !== '#examples' ||
+    !location.hash ||
     !(event.persisted || navigation?.type === 'back_forward') ||
     !saved
   )
@@ -120,7 +119,7 @@ function setupExampleCatalog(
   featureSelect: HTMLSelectElement,
   reset: HTMLButtonElement,
   resultCount: Element,
-  recommendations: HTMLElement
+  gallery: HTMLElement
 ): void {
   const sections = [
     ...container.querySelectorAll<HTMLElement>('.example-section')
@@ -132,10 +131,20 @@ function setupExampleCatalog(
     (button) => button.dataset.section!
   )
   const features = Array.from(featureSelect.options, (option) => option.value)
+  // Apps, templates and the tour step aside while a filter is active.
+  const introduction = [...gallery.querySelectorAll<HTMLElement>('.unfiltered')]
+  const templates = gallery.querySelector<HTMLElement>('#templates')
+  const templateCards = [
+    ...gallery.querySelectorAll<HTMLElement>('[data-template]')
+  ].map((element) => ({
+    element,
+    searchableText: element.textContent!.toLowerCase()
+  }))
   const emptyState = container.querySelector<HTMLElement>('.empty-state')!
   let activeSection = ''
   let activeTask = ''
   let editingSearch = false
+  let restoring = false
 
   const groups = sections.map((element) => {
     const task = element.dataset.task!
@@ -146,18 +155,18 @@ function setupExampleCatalog(
       ...list.querySelectorAll<HTMLElement>('[data-example-id]')
     ].map((card) => {
       const section = card.dataset.section!
-      const features = [...card.querySelectorAll<HTMLElement>('[data-feature]')]
-      const featureIds = features.map((item) => item.dataset.feature!)
+      const featureIds = card.dataset.features!.split(' ')
       const content = card.querySelector('.example-content')!
       const searchableText = [
         content.querySelector('h3')!.textContent,
         content.querySelector('p')!.textContent,
         card.dataset.prompt,
+        card.dataset.keywords,
         card.dataset.exampleId!.replaceAll('-', ' '),
         section,
         taskLabel,
         ...featureIds,
-        ...features.map((item) => item.textContent)
+        ...featureIds.map((feature) => feature.replaceAll('-', ' '))
       ]
         .join(' ')
         .toLowerCase()
@@ -237,9 +246,12 @@ function setupExampleCatalog(
     const feature = params.get('feature') ?? ''
     featureSelect.value = features.includes(feature) ? feature : ''
     editingSearch = false
+    restoring = true
     commitFilters('replace')
+    restoring = false
   }
 
+  let settling = 0
   function commitFilters(mode: 'push' | 'replace'): boolean {
     const url = new URL(location.href)
     for (const [key, value] of [
@@ -252,11 +264,38 @@ function setupExampleCatalog(
       else url.searchParams.delete(key)
     }
     const changed = url.href !== location.href
+    // Hiding the apps moves the catalog up. Keep it under the reader's eyes,
+    // except on a restored entry, where the browser sets the position.
+    const top = main.getBoundingClientRect().top
     if (changed) {
       if (mode === 'push') history.pushState(history.state, '', url)
       else history.replaceState(history.state, '', url)
     }
+    if (restoring) {
+      updateCatalog()
+      return changed
+    }
+    // The browser's own scroll anchoring would move the page a second time.
+    const root = document.documentElement
+    root.style.setProperty('overflow-anchor', 'none')
     updateCatalog()
+    const moved = Math.round(main.getBoundingClientRect().top - top)
+    if (moved) scrollBy({ top: moved, behavior: 'instant' })
+    // The caller can still scroll to the results or move the focus.
+    let settled = top
+    queueMicrotask(() => {
+      settled = main.getBoundingClientRect().top
+    })
+    cancelAnimationFrame(settling)
+    settling = requestAnimationFrame(() => {
+      settling = requestAnimationFrame(() => {
+        // WebKit can still do it. Undo a jump of that size, not a small scroll.
+        const extra = Math.round(main.getBoundingClientRect().top - settled)
+        if (moved && Math.abs(extra) > Math.abs(moved) / 2)
+          scrollBy({ top: extra, behavior: 'instant' })
+        root.style.removeProperty('overflow-anchor')
+      })
+    })
     return changed
   }
 
@@ -267,12 +306,20 @@ function setupExampleCatalog(
 
     for (const { task, button } of categories) {
       button.setAttribute('aria-pressed', String(task === activeTask))
+      // On phones the categories are a rail. Bring the active one into view.
+      if (task === activeTask)
+        taskButtons.scrollLeft =
+          button.offsetLeft - (taskButtons.clientWidth - button.offsetWidth) / 2
     }
 
-    const query = search.value.trim().toLowerCase()
+    // Every word has to appear, in any order.
+    const words = search.value.trim().toLowerCase().split(/\s+/)
+    const matches = (text: string) => words.every((word) => text.includes(word))
+    const query = search.value.trim()
     const feature = featureSelect.value
     const filtered = Boolean(query || activeSection || feature || activeTask)
-    recommendations.hidden = filtered
+    gallery.toggleAttribute('data-filtered', filtered)
+    for (const element of introduction) element.hidden = filtered
     reset.hidden = !filtered
     let count = 0
     for (const { task, element, list, cards } of groups) {
@@ -281,7 +328,7 @@ function setupExampleCatalog(
           (!activeTask || activeTask === task) &&
           (!activeSection || activeSection === card.section) &&
           (!feature || card.featureIds.includes(feature)) &&
-          card.searchableText.includes(query)
+          matches(card.searchableText)
         if (!visible && card.element.contains(document.activeElement)) {
           search.focus()
         }
@@ -296,7 +343,16 @@ function setupExampleCatalog(
       element.hidden = visibleCards.length === 0
       count += visibleCards.length
     }
-    emptyState.hidden = count > 0
+    // Templates have no platform, category or feature, so only text finds them.
+    const searchable = !activeSection && !feature && !activeTask
+    let templateCount = 0
+    for (const { element, searchableText } of templateCards) {
+      const visible = searchable && matches(searchableText)
+      element.hidden = !visible
+      if (visible) templateCount += 1
+    }
+    if (templates) templates.hidden = templateCount === 0
+    emptyState.hidden = count + templateCount > 0
     const message = `${count} ${count === 1 ? 'example' : 'examples'}`
     if (resultCount.textContent?.trim() !== message)
       resultCount.textContent = message
@@ -311,19 +367,13 @@ function currentTask(task: string): string {
 
 function attachPreview(card: HTMLElement): void {
   const preview = card.querySelector('.example-preview')!
-  const template = preview.querySelector('template')
-  if (!template) return
-
-  const image = template.content.querySelector('img')!
   const fallback = preview.querySelector('p')!
-  image.addEventListener(
-    'error',
-    () => {
+  for (const image of preview.querySelectorAll('img')) {
+    const fail = () => {
       image.remove()
       fallback.hidden = false
-    },
-    { once: true }
-  )
-  fallback.hidden = true
-  template.replaceWith(template.content)
+    }
+    if (image.complete && image.currentSrc && !image.naturalWidth) fail()
+    else image.addEventListener('error', fail, { once: true })
+  }
 }

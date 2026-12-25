@@ -42,6 +42,8 @@ test('overlapping motion owners choose real custom fallback pixels, picking, exp
     .getByRole('button', { name: 'Motion owner B', exact: true })
     .click()
   await expect.poll(() => centerPixel(page)).toEqual([52, 85, 239, 255])
+  // The buttons are below the graph, so using them can scroll it away.
+  await page.locator('#graph canvas').scrollIntoViewIfNeeded()
   const bounds = (await page.locator('#graph canvas').boundingBox())!
   await page.mouse.click(
     bounds.x + bounds.width / 2 - 165,
