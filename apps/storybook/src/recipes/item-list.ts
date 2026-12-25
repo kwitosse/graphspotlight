@@ -2,13 +2,13 @@ import { createGraphEngine } from '@graphspotlight/engine'
 import {
   attachGraphInput,
   attachGraphItemList,
-  isGraphKeyTarget,
   selectionToInteractionRenderState,
   type GraphInputPolicy,
   type GraphItemListHost,
   type GraphListItem,
   type SelectionState
 } from '@graphspotlight/interactions'
+import { isGraphKeyTarget } from '@graphspotlight/interactions/internal'
 import { CanvasGraphRenderer } from '@graphspotlight/renderer'
 
 /** Reads an edge as a sentence instead of an arrow. */

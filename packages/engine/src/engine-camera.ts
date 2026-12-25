@@ -19,12 +19,14 @@ import {
   type FitBoundsOptions,
   fitWorldRectangle,
   fitBounds,
-  type ViewportSize
+  type ViewportSize,
+  type RenderSnapshot
 } from '@graphspotlight/renderer'
 import {
   normalizeDisplayDetailOptions,
   type SceneExtentItem,
-  fitSceneExtents
+  fitSceneExtents,
+  selfLoopExtents
 } from '@graphspotlight/renderer/internal'
 import type { GraphId, Point } from '@graphspotlight/core'
 import { measureContainer } from './engine-lifecycle.js'
@@ -331,17 +333,15 @@ export function fitViewport<NodeData, EdgeData>(
   )
   if (nodeIds) {
     const fit = { ...options, maxZoom: options.maxZoom ?? FIT_MAX_ZOOM }
-    const items = sceneExtentItems(
-      runtime,
-      visibleNodeKeys(runtime, nodeIds),
-      positions
-    )
+    const scene = createRenderSnapshot(runtime)
+    const keys = visibleNodeKeys(runtime, nodeIds)
+    const items = sceneExtentItems(runtime, keys, positions, scene)
     if (items.length === 0) return viewport
     return fitSceneExtents(
       viewport,
       options.extent === 'positions'
         ? items.map(({ center }) => ({ center, halfWidth: 0, halfHeight: 0 }))
-        : items,
+        : [...items, ...loopExtentItems(scene, items)],
       fit
     )
   }
@@ -352,12 +352,11 @@ export function fitViewport<NodeData, EdgeData>(
       options
     )
   const scene = createRenderSnapshot(runtime)
-  const items: SceneExtentItem[] = sceneExtentItems(
-    runtime,
-    undefined,
-    positions,
-    scene
-  )
+  const bodies = sceneExtentItems(runtime, undefined, positions, scene)
+  const items: SceneExtentItem[] = [
+    ...bodies,
+    ...loopExtentItems(scene, bodies)
+  ]
   if (runtime.renderer?.getLayerBounds) {
     // Layers read the places that the layout is about to give the nodes.
     const nodes = result
@@ -383,6 +382,30 @@ export function fitViewport<NodeData, EdgeData>(
   if (items.length === 0 && result !== null)
     return fitBounds(viewport, result.bounds, options)
   return fitSceneExtents(viewport, items, options)
+}
+
+/** The loops of edges that start and end at one of these nodes. */
+function loopExtentItems<NodeData, EdgeData>(
+  scene: RenderSnapshot<NodeData, EdgeData>,
+  bodies: readonly (SceneExtentItem & { readonly key: string })[]
+): SceneExtentItem[] {
+  const loops = new Map<string, number>()
+  for (const edge of scene.edges)
+    if (
+      edge.sourceKey === edge.targetKey &&
+      edge.style.visible &&
+      !edge.route &&
+      !edge.sourceAnchor &&
+      !edge.targetAnchor
+    )
+      loops.set(edge.sourceKey, (loops.get(edge.sourceKey) ?? 0) + 1)
+  if (loops.size === 0) return []
+  const places = new Map(bodies.map(({ key, center }) => [key, center]))
+  return scene.nodes.flatMap((node) => {
+    const count = loops.get(node.key)
+    const place = places.get(node.key)
+    return count && place ? selfLoopExtents(node, place, count) : []
+  })
 }
 
 /** The bodies and labels of all drawn nodes, or of the placed ones with these keys. */
@@ -436,7 +459,7 @@ export function fitViewportAfterLayout<NodeData, EdgeData>(
     return viewport
   const fit = options.fitToView === true ? {} : options.fitToView
   validateFitOptions(fit)
-  if (awaitsHostSize(runtime)) {
+  if (awaitsHostSize(runtime) || !hasRoomFor(viewport, fit)) {
     runtime.fitWhenSized = fit
     return viewport
   }
@@ -464,6 +487,20 @@ function fitAndRemember<NodeData, EdgeData>(
   return fitted
 }
 
+/** Reports a camera that a layout moved away from `before`. */
+export function reportLayoutFit<NodeData, EdgeData>(
+  runtime: EngineState<NodeData, EdgeData>,
+  before: ViewportState
+): void {
+  const { viewport } = runtime
+  if (
+    viewport.zoom !== before.zoom ||
+    viewport.center.x !== before.center.x ||
+    viewport.center.y !== before.center.y
+  )
+    runtime.onLayoutFit?.(viewport)
+}
+
 /** Whether the host never had a size, for example inside a hidden tab. */
 export function awaitsHostSize<NodeData, EdgeData>(
   runtime: EngineState<NodeData, EdgeData>
@@ -478,14 +515,11 @@ export function awaitsHostSize<NodeData, EdgeData>(
   )
 }
 
-/** Makes up for the fit of a layout that finished while the host had no size. */
-function fitOnceSized<NodeData, EdgeData>(
-  runtime: EngineState<NodeData, EdgeData>
-): void {
-  const fit = runtime.fitWhenSized
-  if (fit === null) return
-  const { padding = 0 } = fit
-  const { width, height } = runtime.viewport
+/** Whether anything is left of the viewport inside the padding of a fit. */
+export function hasRoomFor(
+  { width, height }: ViewportSize,
+  { padding = 0 }: GraphEngineFitOptions
+): boolean {
   const {
     top = 0,
     right = 0,
@@ -494,8 +528,17 @@ function fitOnceSized<NodeData, EdgeData>(
   } = typeof padding === 'number'
     ? { top: padding, right: padding, bottom: padding, left: padding }
     : padding
+  return !(width <= left + right || height <= top + bottom)
+}
+
+/** Makes up for the fit of a layout that finished while the host had no room. */
+function fitOnceSized<NodeData, EdgeData>(
+  runtime: EngineState<NodeData, EdgeData>
+): void {
+  const fit = runtime.fitWhenSized
+  if (fit === null) return
   // A host that opens with an animation can still be too small.
-  if (width <= left + right || height <= top + bottom) return
+  if (!hasRoomFor(runtime.viewport, fit)) return
   runtime.fitWhenSized = null
   showItemsOfAllTimes(runtime)
   runtime.viewport = fitAndRemember(runtime, runtime.viewport, null, fit)
@@ -526,8 +569,10 @@ export function resize<NodeData, EdgeData>(
   runtime.animation?.cancel()
 
   resizeRenderer(runtime, size)
+  const resized = runtime.viewport
   fitOnceSized(runtime)
   scheduleRenderIfMounted(runtime, 'resize')
+  reportLayoutFit(runtime, resized)
 
   return runtime.viewport
 }

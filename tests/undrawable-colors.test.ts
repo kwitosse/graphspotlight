@@ -4,7 +4,7 @@ import {
   createViewport,
   type RenderSnapshot
 } from '@graphspotlight/renderer'
-import { createColorResolver } from '@graphspotlight/renderer-webgl'
+import { createColorResolver } from '../packages/renderer-webgl/src/color.js'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
 let warn: ReturnType<typeof vi.spyOn>

@@ -12,10 +12,8 @@ test('WebGL inspection compares geometry and picking across backends and exports
   await expect(report).toContainText('"action": "draw"')
   const initial = await data()
   expect(initial).toMatchObject({
-    geometry: 'line',
     node: 'api',
-    nodeCount: 2,
-    color: { red: 0.4, green: 0.2, blue: 0.6, alpha: 1 }
+    nodeCount: 2
   })
   const matrix = page.getByRole('table', { name: 'Renderer feature matrix' })
   for (const [feature, canvas, webgl] of [

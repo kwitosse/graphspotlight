@@ -16,6 +16,8 @@
     awaitsFirstLayout,
     centerGraphOnNode,
     finishLayout,
+    isArranging,
+    onLayoutFit,
     getGraphLayers,
     reportFailedDataFilters,
     updateGraphPresentation,
@@ -268,6 +270,9 @@
       },
       onViewportChange: reportUserMove
     })
+    onLayoutFit(mounted, (viewport) =>
+      props.onviewportChange?.(viewport, 'layout')
+    )
     const unsubscribe = mounted.onAny((event) => props.ongraphEvent?.(event))
     let unmountStructure: (() => void) | undefined
     const dispose = () => {
@@ -451,6 +456,8 @@
       handledLayoutRequest = layoutRequest
       restored = false
       if (!needsLayout) return
+      // A layout that the app started in onready replaces the `layout` prop.
+      if (first && isArranging(mounted)) return
       stopLayout()
       const change = collapse
       collapse = undefined

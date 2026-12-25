@@ -4,11 +4,6 @@
  * @packageDocumentation
  * @experimental
  */
-import { corePackageName, type PackageInfo } from '@graphspotlight/core'
-import { enginePackageName } from '@graphspotlight/engine'
-import { interactionsPackageName } from '@graphspotlight/interactions'
-import { layoutsPackageName } from '@graphspotlight/layouts/runtime'
-import { rendererPackageName } from '@graphspotlight/renderer'
 
 export {
   Graph,
@@ -72,30 +67,3 @@ export type {
   GraphTimeSpan
 } from '@graphspotlight/engine'
 export { useGraphView } from './view.js'
-
-/**
- * @deprecated Read the `package.json` of the package instead.
- * @internal
- */
-export const vuePackageName = '@graphspotlight/vue'
-
-/**
- * @deprecated Read the `package.json` of the package instead.
- * @internal
- */
-export const vuePackageInfo: PackageInfo = {
-  name: vuePackageName,
-  area: 'vue'
-}
-
-/**
- * @deprecated Read the `package.json` of the package instead.
- * @internal
- */
-export const vuePackageDependencies = [
-  corePackageName,
-  enginePackageName,
-  rendererPackageName,
-  layoutsPackageName,
-  interactionsPackageName
-] as const

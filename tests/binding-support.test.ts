@@ -1,16 +1,17 @@
 import { describe, expect, it, vi } from 'vitest'
 import {
   awaitsFirstLayout,
-  createGraphEngine,
   finishLayout,
-  updateGraphViewport,
+  updateGraphViewport
+} from '@graphspotlight/engine/internal'
+import {
+  createGraphEngine,
   type GraphEngineLayout,
   type GraphEngineRenderer
 } from '@graphspotlight/engine'
 import {
   createGraphInputController,
   createGraphInputEvents,
-  createGraphSourceUpdates,
   resolveGraphInputPolicy,
   type GraphCanvasClickEvent,
   type GraphContextMenuRequest,
@@ -21,6 +22,7 @@ import {
   type GraphNodeDragEvent,
   type GraphPointerEventBase
 } from '@graphspotlight/interactions'
+import { createGraphSourceUpdates } from '@graphspotlight/interactions/internal'
 import { createViewport, screenToWorld } from '@graphspotlight/renderer'
 
 type Service = { team: string }

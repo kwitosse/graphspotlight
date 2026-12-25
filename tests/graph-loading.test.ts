@@ -15,7 +15,7 @@ import {
 import {
   createGraphSourceUpdates,
   type GraphSourceUpdates
-} from '@graphspotlight/interactions'
+} from '@graphspotlight/interactions/internal'
 
 const source = (): RawGraph<{ count: number }> => ({
   nodes: ['a', 'b', 'c', 'd'].map((id, index) => ({

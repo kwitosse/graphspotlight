@@ -89,6 +89,17 @@ export interface EditTransaction {
   rollback(): void
 }
 
+/**
+ * The items that belong to a transaction. Changes to other items, for example
+ * by a data update that arrives in the meantime, stay out of the step.
+ *
+ * @experimental
+ */
+export interface EditTransactionScope {
+  readonly nodeIds?: readonly GraphId[]
+  readonly edgeIds?: readonly GraphId[]
+}
+
 /** @experimental */
 export interface EditHistoryOptions {
   /** Oldest entries are dropped beyond this. Default 100. */
@@ -128,8 +139,11 @@ export interface EditHistory<NodeData = unknown, EdgeData = unknown> {
   ):
     | { readonly ok: true; readonly result: GraphBatchMutationResult }
     | NodeArrangementFailure
-  /** Record arbitrary store mutations, such as a node drag, as one step. */
-  begin(label: string): EditTransaction
+  /**
+   * Record arbitrary store mutations, such as a node drag, as one step. With a
+   * `scope`, only changes to its items are recorded and rolled back.
+   */
+  begin(label: string, scope?: EditTransactionScope): EditTransaction
   undo(): EditHistoryResult
   redo(): EditHistoryResult
   clear(): void
@@ -248,19 +262,22 @@ function captureEntry<N, E>(
   label: string,
   before: GraphSnapshot<N, E>,
   after: GraphSnapshot<N, E>,
-  batch?: GraphBatchMutationResult
+  affected?: Pick<
+    GraphBatchMutationResult,
+    'affectedNodeIds' | 'affectedEdgeIds'
+  >
 ): EditHistoryEntry | null {
   const nodes = itemChanges(
     before.nodes,
     after.nodes,
     sameNode,
-    batch?.affectedNodeIds
+    affected?.affectedNodeIds
   )
   const edges = itemChanges(
     before.edges,
     after.edges,
     sameEdge,
-    batch?.affectedEdgeIds
+    affected?.affectedEdgeIds
   )
   return nodes.length || edges.length
     ? Object.freeze({
@@ -486,6 +503,7 @@ export function createEditHistory<NodeData = unknown, EdgeData = unknown>(
   let open: {
     label: string
     before: ReturnType<GraphStore<NodeData, EdgeData>['snapshot']>
+    scope: EditTransactionScope | undefined
   } | null = null
   let pendingApply: symbol | null = null
   let restoring = false
@@ -541,7 +559,16 @@ export function createEditHistory<NodeData = unknown, EdgeData = unknown>(
   const close = (): EditHistoryEntry | null => {
     const current = open!
     open = null
-    return captureEntry(current.label, current.before, store.snapshot())
+    const { label, before, scope } = current
+    return captureEntry(
+      label,
+      before,
+      store.snapshot(),
+      scope && {
+        affectedNodeIds: scope.nodeIds ?? [],
+        affectedEdgeIds: scope.edgeIds ?? []
+      }
+    )
   }
 
   const assertCanRecord = (label: string) => {
@@ -553,9 +580,19 @@ export function createEditHistory<NodeData = unknown, EdgeData = unknown>(
       throw new Error('A history transaction is already open.')
   }
 
-  const begin = (label: string): EditTransaction => {
+  const begin = (
+    label: string,
+    scope?: EditTransactionScope
+  ): EditTransaction => {
     assertCanRecord(label)
-    const transaction = { label, before: store.snapshot() }
+    const transaction = {
+      label,
+      before: store.snapshot(),
+      scope: scope && {
+        nodeIds: [...(scope.nodeIds ?? [])],
+        edgeIds: [...(scope.edgeIds ?? [])]
+      }
+    }
     open = transaction
     try {
       notify()

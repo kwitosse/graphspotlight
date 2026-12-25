@@ -81,8 +81,8 @@ the first view, or to `false` to leave the camera alone. A `viewport` or
 until a person moves it. `onViewportChange` gets a second argument that tells who
 moved the camera: `'user'`, `'app'` or `'layout'`. The buttons of `GraphControls`
 count as `'user'`, the methods of the `ref` as `'app'`. `'layout'` means that a
-tree was arranged again around the pressed node. Fits after a layout and
-following do not call it.
+layout fitted the graph or that a tree was arranged again around the pressed
+node. Following does not call it.
 
 ## Style, filter and open nodes
 
@@ -289,6 +289,8 @@ layout with unchanged options, so you can create it inline.
   own layouts. GraphSpotlight cannot compare functions, so a new layout object
   runs again. A custom layout can set `configurationKey` to opt in.
 - To run the same layout again, call `ref.current.runLayout()`.
+- A layout or simulation that you start in `onReady` replaces the first run of
+  the `layout` prop.
 - A theme that changes node sizes does not move nodes. Call `runLayout()` if you
   need new spacing.
 - Keep `rendererFactory` stable. A new function replaces the renderer and

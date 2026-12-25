@@ -10,9 +10,9 @@ import {
   type GraphDomInputOptions,
   type GraphInputHost,
   type GraphInputPanLifecycleEvent,
-  type GraphSourceUpdatePolicy,
-  type GraphSourceUpdateResult
+  type GraphSourceUpdatePolicy
 } from '@graphspotlight/interactions'
+import { type GraphSourceUpdateResult } from '@graphspotlight/interactions/internal'
 import {
   CanvasGraphRenderer,
   resolveGraphItemAnchor,

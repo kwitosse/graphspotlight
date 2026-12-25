@@ -4,9 +4,6 @@ import {
   attachGraphControls,
   createGraphEngine,
   createGraphStructure,
-  getGraphLayers,
-  missingLayersError,
-  updateGraphPresentation,
   type GraphCollapseChange,
   type GraphControlsHandle,
   type GraphControlsOptions,
@@ -17,6 +14,11 @@ import {
   type GraphStructureHost,
   type GraphStructureOptions
 } from '@graphspotlight/engine'
+import {
+  getGraphLayers,
+  missingLayersError,
+  updateGraphPresentation
+} from '@graphspotlight/engine/internal'
 import type { GraphLayer } from '@graphspotlight/renderer'
 
 const graph = {
@@ -98,7 +100,10 @@ describe('graph structure', () => {
 
   it('replaces its layers only for new settings and removes them', () => {
     const { structure, engine, layers, added, removed } = setup({})
-    const unmount = structure.mount(engine, layers)
+    const registrar: GraphLayerRegistrar = {
+      addLayer: (layer) => layers.addLayer(layer)
+    }
+    const unmount = structure.mount(engine, registrar)
     expect(added).toHaveLength(0)
     const groups = [{ id: 'g', nodeIds: ['leaf'] }]
     structure.update({ groups, collapsible: true })

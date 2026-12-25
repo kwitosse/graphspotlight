@@ -5,22 +5,24 @@ import {
 } from '@graphspotlight/engine'
 import {
   attachGraphItemList,
-  createGraphHoverEffects,
   createGraphInputController,
   defaultGraphTooltip,
-  handleGraphWheel,
   isGraphInputTarget,
   placeGraphTooltip,
   selectionToInteractionRenderState,
   styleGraphTooltip,
-  type GraphHoverEffectHooks,
-  type GraphHoverEffectHost,
-  type GraphHoverEffectOptions,
-  type GraphHoverEffects,
+  type GraphDomInputOptions,
   type GraphPointerInput,
   type GraphTooltipContent,
   type GraphTooltipItem
 } from '@graphspotlight/interactions'
+import {
+  createGraphHoverEffects,
+  handleGraphWheel,
+  type GraphHoverEffectHooks,
+  type GraphHoverEffectHost,
+  type GraphHoverEffects
+} from '@graphspotlight/interactions/internal'
 import {
   createCircularLayout,
   createGridLayout,
@@ -58,7 +60,7 @@ export function mountHoverAdapter(surface: HTMLElement, caption: HTMLElement) {
     onAnyLifecycle: (notify) =>
       engine.onAnyLifecycle((event) => notify({ type: event.type }))
   }
-  const options: GraphHoverEffectOptions = {
+  const options: GraphDomInputOptions = {
     cursorFeedback: true,
     highlightNeighbors: 'direct',
     highlightNeighborsOn: 'hover',

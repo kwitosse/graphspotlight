@@ -4,10 +4,12 @@ import {
   createGraphEngine,
   createTreeCollapseFilter,
   getTreeBranches,
-  startInitialLayout,
+  startInitialLayout
+} from '@graphspotlight/engine'
+import {
   updateGraphPresentation,
   type GraphPresentation
-} from '@graphspotlight/engine'
+} from '@graphspotlight/engine/internal'
 
 const engineFor = (edges: readonly (readonly [GraphId, GraphId])[]) =>
   createGraphEngine({

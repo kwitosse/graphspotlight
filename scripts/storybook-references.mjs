@@ -57,9 +57,10 @@ export function connectPublicReferences(inventory, targets, workspace = root) {
       skipLibCheck: true,
       allowArbitraryExtensions: true,
       paths: Object.fromEntries(
-        inventory.entries.map(({ id, declaration }) => [
-          id,
-          [file(declaration)]
+        inventory.entries.flatMap(({ id, declaration }) => [
+          [id, [file(declaration)]],
+          // Shared helpers have no contract, but their callers need types.
+          [id + '/internal', [file(path.dirname(declaration) + '/internal')]]
         ])
       )
     }

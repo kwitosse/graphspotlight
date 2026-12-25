@@ -1,25 +1,13 @@
 import { describe, expect, it } from 'vitest'
 
-import {
-  graphologyAdapterPackageDependencies,
-  graphologyAdapterPackageName,
-  graphologyToRawGraph
-} from '@graphspotlight/adapter-graphology'
-import {
-  analyticsPackageDependencies,
-  analyticsPackageName,
-  shortestPath
-} from '@graphspotlight/analytics'
-import { corePackageInfo, corePackageName } from '@graphspotlight/core'
+import { graphologyToRawGraph } from '@graphspotlight/adapter-graphology'
+import { shortestPath } from '@graphspotlight/analytics'
 import {
   GRAPHORA_CLUSTER_ATTRIBUTE,
   GRAPHORA_COLLAPSE_ATTRIBUTE,
   createCollapsedGraph,
   createClusteredGraph,
-  createCollapseState,
-  enginePackageDependencies,
-  enginePackageInfo,
-  enginePackageName
+  createCollapseState
 } from '@graphspotlight/engine'
 import {
   createSelectionState,
@@ -27,40 +15,22 @@ import {
   clickEventFromPick,
   DEFAULT_NODE_DRAG_STATE,
   DEFAULT_PAN_STATE,
-  interactionsPackageDependencies,
-  interactionsPackageName,
   tooltipEventFromPick
 } from '@graphspotlight/interactions'
 import {
   createCircularLayout,
   createForceLayout,
-  createWorkerLayout,
-  layoutsPackageDependencies,
-  layoutsPackageName
+  createWorkerLayout
 } from '@graphspotlight/layouts'
-import {
-  Graph,
-  reactPackageDependencies,
-  reactPackageName
-} from '@graphspotlight/react'
+import { Graph } from '@graphspotlight/react'
 import {
   CanvasGraphRenderer,
   GRAPHORA_STYLE_ATTRIBUTE,
-  rendererPackageDependencies,
-  rendererPackageName,
   resolveRenderTheme
 } from '@graphspotlight/renderer'
 
 describe('workspace package smoke test', () => {
   it('imports all planned package entrypoints', () => {
-    expect(corePackageInfo).toEqual({
-      name: '@graphspotlight/core',
-      area: 'core'
-    })
-    expect(enginePackageInfo).toEqual({
-      name: '@graphspotlight/engine',
-      area: 'engine'
-    })
     expect(GRAPHORA_CLUSTER_ATTRIBUTE).toBe('graphora:cluster')
     expect(GRAPHORA_COLLAPSE_ATTRIBUTE).toBe('graphora:collapse')
     expect(
@@ -89,11 +59,8 @@ describe('workspace package smoke test', () => {
       )
     ).toEqual({ nodes: [], edges: [] })
     expect(CanvasGraphRenderer).toBeTypeOf('function')
-    expect(rendererPackageName).toBe('@graphspotlight/renderer')
     expect(GRAPHORA_STYLE_ATTRIBUTE).toBe('graphora:style')
     expect(resolveRenderTheme().node.visible).toBe(true)
-    expect(layoutsPackageName).toBe('@graphspotlight/layouts')
-    expect(interactionsPackageName).toBe('@graphspotlight/interactions')
     expect(createHoverState()).toEqual({
       hoveredNodeId: null,
       hoveredEdgeId: null
@@ -106,11 +73,6 @@ describe('workspace package smoke test', () => {
     expect(DEFAULT_PAN_STATE.currentViewport).toBeNull()
     expect(clickEventFromPick(null, { width: 1 } as never)).toBeNull()
     expect(tooltipEventFromPick(null, { width: 1 } as never)).toBeNull()
-    expect(reactPackageName).toBe('@graphspotlight/react')
-    expect(graphologyAdapterPackageName).toBe(
-      '@graphspotlight/adapter-graphology'
-    )
-    expect(analyticsPackageName).toBe('@graphspotlight/analytics')
     expect(Graph).toBeDefined()
     expect(
       graphologyToRawGraph({
@@ -176,28 +138,5 @@ describe('workspace package smoke test', () => {
         }
       }).name
     ).toBe('worker')
-  })
-
-  it('links internal package dependencies through package imports', () => {
-    expect(enginePackageDependencies).toEqual([
-      corePackageName,
-      rendererPackageName,
-      layoutsPackageName
-    ])
-    expect(rendererPackageDependencies).toEqual([corePackageName])
-    expect(layoutsPackageDependencies).toEqual([corePackageName])
-    expect(interactionsPackageDependencies).toEqual([
-      corePackageName,
-      rendererPackageName
-    ])
-    expect(reactPackageDependencies).toEqual([
-      corePackageName,
-      enginePackageName,
-      rendererPackageName,
-      layoutsPackageName,
-      interactionsPackageName
-    ])
-    expect(graphologyAdapterPackageDependencies).toEqual([corePackageName])
-    expect(analyticsPackageDependencies).toEqual([corePackageName])
   })
 })

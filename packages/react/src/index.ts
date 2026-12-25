@@ -57,10 +57,8 @@ export type {
 } from './controls.js'
 
 import {
-  corePackageName,
   type GraphEvent,
   type GraphId,
-  type PackageInfo,
   type Point,
   type RawGraph,
   type RawGraphInput,
@@ -71,7 +69,6 @@ import {
   type GraphNewNodeFollower,
   createGraphEngine,
   createGraphPositionMemory,
-  enginePackageName,
   frameInitialGraph,
   startInitialLayout,
   type GraphEdgeAnchorResolver,
@@ -92,7 +89,9 @@ import {
 import {
   reportFailedDataFilters,
   updateGraphPresentation,
-  type GraphPresentation
+  type GraphPresentation,
+  isArranging,
+  onLayoutFit
 } from '@graphspotlight/engine/internal'
 import type { MinimapLayerRegistrar } from '@graphspotlight/layer-minimap'
 import {
@@ -108,7 +107,6 @@ import {
   createSelectionState,
   hoverTargetFromPick,
   highlightToInteractionRenderState,
-  interactionsPackageName,
   selectionToInteractionRenderState,
   updateHoverFromPick,
   type HighlightNeighborsTrigger,
@@ -141,17 +139,13 @@ import {
   type GraphHoverEffects
 } from '@graphspotlight/interactions/internal'
 import type { CustomGraphLayout, GraphLayout } from '@graphspotlight/layouts'
-import {
-  isSameLayoutConfiguration,
-  layoutsPackageName
-} from '@graphspotlight/layouts/runtime'
+import { isSameLayoutConfiguration } from '@graphspotlight/layouts/runtime'
 import {
   CanvasGraphRenderer,
   SlimCanvasGraphRenderer,
   createViewport,
   exportGraphImage,
   fitBounds,
-  rendererPackageName,
   screenToWorld,
   worldToScreen,
   type AutomaticLabelOptions,
@@ -179,33 +173,6 @@ import {
 } from './tooltip.js'
 export type { GraphTooltipRender } from './tooltip.js'
 export type { GraphTooltipItem } from '@graphspotlight/interactions'
-
-/**
- * @deprecated Read the `package.json` of the package instead.
- * @internal
- */
-export const reactPackageName = '@graphspotlight/react'
-
-/**
- * @deprecated Read the `package.json` of the package instead.
- * @internal
- */
-export const reactPackageInfo: PackageInfo = {
-  name: reactPackageName,
-  area: 'react'
-}
-
-/**
- * @deprecated Read the `package.json` of the package instead.
- * @internal
- */
-export const reactPackageDependencies = [
-  corePackageName,
-  enginePackageName,
-  rendererPackageName,
-  layoutsPackageName,
-  interactionsPackageName
-] as const
 
 export type GraphRendererFactory<NodeData, EdgeData> = () => GraphRenderer<
   NodeData,
@@ -820,6 +787,10 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
       onDeferredError: (error) => handleError(error, latestProps(runtime))
     })
     lastGraphRef.current = props.graph
+    onLayoutFit(engine, (viewport) => {
+      if (runtime.active)
+        latestPropsRef.current.onViewportChange?.(viewport, 'layout')
+    })
     const removeWheel = listenRuntimeWheel(runtime.input, container)
 
     function retireRuntime(hostDestroyed: boolean) {
@@ -892,7 +863,8 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
           createGraphRef(runtimeRef, latestPropsRef, containerRef)
         )
       }
-      if (runtime.active) {
+      // A layout that the app started in onReady replaces the `layout` prop.
+      if (runtime.active && !isArranging(engine)) {
         const settled = settledLayoutRef.current
         if (
           !preserveUpdates ||

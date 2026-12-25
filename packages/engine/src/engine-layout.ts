@@ -11,7 +11,11 @@ import {
   createLayoutPreviewGate,
   type LayoutPreviewGate
 } from './layout-preview.js'
-import { awaitsHostSize, validateFitOptions } from './engine-camera.js'
+import {
+  hasRoomFor,
+  reportLayoutFit,
+  validateFitOptions
+} from './engine-camera.js'
 import { fitBounds } from '@graphspotlight/renderer'
 import { assertActive, emitLifecycle } from './engine-lifecycle-events.js'
 import {
@@ -90,8 +94,9 @@ export function startScopedLayout<NodeData, EdgeData>(
   )
     throw new TypeError('fitToView must be boolean or fit options.')
   if (fit && fit !== true) validateFitOptions(fit)
-  if (fit && !awaitsHostSize(runtime))
-    fitBounds(runtime.viewport, null, fit === true ? {} : fit)
+  // Without room for the padding, the fit waits until the host is larger.
+  if (fit && fit !== true && hasRoomFor(runtime.viewport, fit))
+    fitBounds(runtime.viewport, null, fit)
   options = {
     ...options,
     output: normalizeLayoutOutputRequest(options.output, layout.capabilities)
@@ -499,6 +504,7 @@ export async function executeLayout<NodeData, EdgeData>(
     runtime.publishingLayoutRun = run
     run.applyingResult = result
     let application: GraphEngineLayoutApplication
+    const camera = runtime.viewport
     try {
       application = runtime.engine.applyLayoutResult(result, options)
     } catch (error) {
@@ -548,6 +554,7 @@ export async function executeLayout<NodeData, EdgeData>(
       false
     )
     runtime.lifecycleEvents.finishPendingDestroy()
+    if (!runtime.destroyed) reportLayoutFit(runtime, camera)
 
     return Object.freeze({
       ...application,

@@ -9,7 +9,6 @@ import {
 } from '@graphspotlight/engine'
 import {
   CanvasGraphRenderer,
-  fitSceneExtents,
   placeRenderLabels,
   resolveEdgeGeometries,
   resolveEdgeMarkerGeometries,
@@ -30,9 +29,12 @@ import {
   type NodePickResult,
   type RenderLabelLayoutOptions,
   type RenderSnapshot,
-  type ResolvedInteractionStyleSet,
-  type SceneExtentItem
+  type ResolvedInteractionStyleSet
 } from '@graphspotlight/renderer'
+import {
+  fitSceneExtents,
+  type SceneExtentItem
+} from '@graphspotlight/renderer/internal'
 
 export type FootprintAction =
   | 'inspect'
