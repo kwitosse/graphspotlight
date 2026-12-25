@@ -124,6 +124,15 @@ export const pages = {
   'docs/migrations/cytoscape.md': {
     fromCytoscape: `<Data>(elements: unknown[]) => import('@graphspotlight/core').RawGraph<Data>`
   },
+  'docs/migrations/gojs.md': {
+    diagram: `{ findNodeForKey(key: unknown): { actualBounds: { center: ${point} } } | null }`,
+    fromGoJS: `(nodes: ${anyRecord}[], links: ${anyRecord}[], options: { position(node: ${anyRecord}): ${point} | undefined }) => { graph: ${rawGraph}; groups: import('@graphspotlight/engine').GraphViewGroup[] }`,
+    model: `{ nodeDataArray: ${anyRecord}[]; linkDataArray: ${anyRecord}[] }`
+  },
+  'docs/migrations/yfiles.md': {
+    fromYFiles: `<Data>(graph: unknown, options: { nodeId(node: ${anyRecord}): string; keepPositions?: boolean }) => { graph: import('@graphspotlight/core').RawGraph<Data>; groups: import('@graphspotlight/engine').GraphViewGroup[]; skippedEdges: unknown[] }`,
+    graphComponent: '{ graph: unknown }'
+  },
   'packages/core/README.md': {
     services: `${anyRecord}[]`,
     dependencies: `${anyRecord}[]`

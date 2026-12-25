@@ -81,7 +81,9 @@ for (const example of [
   'vis-network/before',
   'react-flow/after',
   'cytoscape/after',
-  'vis-network/after'
+  'vis-network/after',
+  'yfiles/after',
+  'gojs/after'
 ])
   test(`${example} arranges, selects and adds`, async ({ page }) => {
     await page.goto(`/${example}.html`)

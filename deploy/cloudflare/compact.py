@@ -177,6 +177,7 @@ EXTERNAL = {
             "/blob/main/CONTRIBUTING.md", "/issues/new/choose", "/security/policy")),
     },
     ROADMAP: {IDEAS, REPOSITORY + "/issues/384"},
+    "docs/migrations/gojs.html": {"https://gojs.net/latest/pricing"},
     MIGRATIONS: {REPOSITORY + "/tree/main/examples/migrations"},
     GETTING_STARTED: STARTERS,
     INSTALL: STARTERS | {
