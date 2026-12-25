@@ -266,7 +266,7 @@ body[data-example-id] main.demo > h1 + p {
     display: none;
   }
 }
-@media (max-width: 940px) {
+@media (max-width: 1060px) {
   .example-bar {
     flex-wrap: wrap;
     gap: 0 6px;

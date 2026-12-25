@@ -63,7 +63,7 @@ test.describe('complete site navigation', () => {
         'Blog',
         'GitHub'
       ]
-      if (width <= 940) {
+      if (width <= 1060) {
         await expect(primary).toBeHidden()
         await menu.press('Enter')
         await expect(menu).toHaveAttribute('aria-expanded', 'true')
@@ -434,7 +434,7 @@ async function expectPlaygroundLink(link: Locator): Promise<void> {
 /** Demo pages move their links into a menu on phones. */
 async function openDemoLinks(page: Page): Promise<Locator> {
   const links = page.getByRole('navigation', { name: 'Example documentation' })
-  if (page.viewportSize()!.width <= 940) {
+  if (page.viewportSize()!.width <= 1060) {
     await expect(links).toBeHidden()
     await page.getByRole('button', { name: 'Menu', exact: true }).click()
   }
@@ -493,7 +493,7 @@ for (const width of [1280, 1200, 960, 768, 767, 390, 320]) {
     const footer = page
       .getByRole('navigation', { name: 'Project links' })
       .getByRole('link', { name: 'Playground', exact: true })
-    if (width <= 940) {
+    if (width <= 1060) {
       await expect(primary).toBeHidden()
       await page.getByRole('button', { name: 'Menu', exact: true }).click()
     }
