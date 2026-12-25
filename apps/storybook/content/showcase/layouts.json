@@ -62,5 +62,157 @@
     "title": "Place tasks on a timeline",
     "description": "Write your own layout that places nodes by date and team.",
     "search": "timeline time axis schedule gantt lanes swimlane date custom layout GraphLayout"
+  },
+  {
+    "id": "columns-layout--ingredients-to-days",
+    "file": "MealColumns",
+    "task": "layout",
+    "title": "Sort nodes into columns",
+    "description": "Put nodes of one kind into the same column, with few crossing lines.",
+    "search": "columns bipartite tripartite sankey levels createColumnsLayout crossing reduction category"
+  },
+  {
+    "id": "swimlane-layout--follow-an-order",
+    "file": "OrderLanes",
+    "task": "layout",
+    "title": "Give each team a lane",
+    "description": "Show a process with one lane per team, so that handovers stand out.",
+    "search": "swimlane swim lane process flow bpmn handover team createSwimlaneLayout createRegionLayer"
+  },
+  {
+    "id": "timeline-layout--programming-languages",
+    "file": "LanguageHistory",
+    "task": "layout",
+    "title": "Place nodes by date",
+    "description": "Place events along a time axis, with a lane per group.",
+    "search": "timeline time axis year date history chronological createTimelineLayout positionOf"
+  },
+  {
+    "id": "scatter-layout--weight-and-speed",
+    "file": "AnimalSpeeds",
+    "task": "layout",
+    "title": "Place nodes by two numbers",
+    "description": "Use two values as axes and still show who is connected.",
+    "search": "scatter plot axes x y logarithmic log scale coordinates createScatterLayout positionOf"
+  },
+  {
+    "id": "lineage-layout--trace-a-table",
+    "file": "DataLineage",
+    "task": "layout",
+    "title": "Trace where data comes from and goes",
+    "description": "Put one table in the middle, its sources before it and its users after it.",
+    "search": "lineage upstream downstream provenance impact focus dependencies createLineageLayout"
+  },
+  {
+    "id": "arc-layout--romeo-and-juliet",
+    "file": "VeronaArcs",
+    "task": "layout",
+    "title": "Draw links as arcs over a line",
+    "description": "Keep nodes in one order and see near and far links at a glance.",
+    "search": "arc diagram linear order adjacency thread createArcLayout"
+  },
+  {
+    "id": "spiral-layout--olympic-cities",
+    "file": "OlympicSpiral",
+    "task": "layout",
+    "title": "Wind a long list into a spiral",
+    "description": "Fit a long sequence into little space without losing its order.",
+    "search": "spiral sequence ranking chronological compact createSpiralLayout"
+  },
+  {
+    "id": "honeycomb-layout--busy-servers",
+    "file": "ServerHoneycomb",
+    "task": "layout",
+    "title": "Fill a honeycomb",
+    "description": "Show many equal items in as little space as possible.",
+    "search": "honeycomb hexagon hex grid compact status wall monitoring createHoneycombLayout"
+  },
+  {
+    "id": "snake-layout--make-chocolate",
+    "file": "ChocolateSnake",
+    "task": "layout",
+    "title": "Fold a long process into rows",
+    "description": "Turn a long chain of steps into rows that fit on the screen.",
+    "search": "snake serpentine zigzag wrap process chain steps createSnakeLayout"
+  },
+  {
+    "id": "hive-layout--who-eats-whom",
+    "file": "FoodHive",
+    "task": "layout",
+    "title": "Compare groups on axes",
+    "description": "Give each group an axis and see how the groups are linked.",
+    "search": "hive plot axes groups food web network createHiveLayout"
+  },
+  {
+    "id": "mind-map-layout--plan-a-trip",
+    "file": "TripMindMap",
+    "task": "layout",
+    "title": "Draw a mind map",
+    "description": "Let ideas grow to both sides of a topic, and add your own.",
+    "search": "mind map brainstorm ideas two sides createMindMapLayout"
+  },
+  {
+    "id": "balloon-layout--planets-and-moons",
+    "file": "MoonBalloon",
+    "task": "layout",
+    "title": "Give every branch its own circle",
+    "description": "Show a tree as circles around circles.",
+    "search": "balloon tree bubble tree circles hierarchy createBalloonLayout measureNodes"
+  },
+  {
+    "id": "indented-layout--folders-and-files",
+    "file": "FolderList",
+    "task": "layout",
+    "title": "Show a tree like a folder list",
+    "description": "Put each entry on its own line, moved to the right by its depth.",
+    "search": "indented tree list folders files outline explorer collapse createIndentedLayout"
+  },
+  {
+    "id": "dendrogram-layout--animal-families",
+    "file": "AnimalDendrogram",
+    "task": "layout",
+    "title": "Line up the ends of a tree",
+    "description": "Compare all end points of a tree on one line or circle.",
+    "search": "dendrogram cluster tree radial taxonomy phylogeny hierarchy createDendrogramLayout"
+  },
+  {
+    "id": "fishbone-layout--bitter-coffee",
+    "file": "CoffeeFishbone",
+    "task": "layout",
+    "title": "Find the causes of a problem",
+    "description": "Collect possible causes in a fishbone diagram.",
+    "search": "fishbone ishikawa cause effect root cause analysis createFishboneLayout"
+  },
+  {
+    "id": "cluster-layout--teams-and-mails",
+    "file": "TeamCircles",
+    "task": "layout",
+    "title": "Keep groups in separate circles",
+    "description": "Pack each group into a circle and put related groups side by side.",
+    "search": "cluster group circles communities teams createClusterLayout createRegionLayer"
+  },
+  {
+    "id": "treemap-layout--phone-storage",
+    "file": "PhoneTreemap",
+    "task": "layout",
+    "title": "See what takes up the most space",
+    "description": "Divide an area by size with a treemap.",
+    "search": "treemap area size storage disk usage squarified createTreemapLayout createRegionLayer"
+  },
+  {
+    "id": "stress-layout--cities-from-distances",
+    "file": "RoadStress",
+    "task": "layout",
+    "title": "Turn distances into a map",
+    "description": "Place nodes so that the distances between them come out right.",
+    "search": "stress majorization distance weighted length map kamada kawai mds createStressLayout"
+  },
+  {
+    "id": "force-atlas-layout--forum-topics",
+    "file": "ForumAtlas",
+    "task": "layout",
+    "title": "Find topics in a large network",
+    "description": "Untangle hundreds of nodes until groups and well-known members stand out.",
+    "search": "force atlas forceatlas2 gephi network communities hubs linlog createForceAtlasLayout"
   }
 ]

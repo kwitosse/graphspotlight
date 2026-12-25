@@ -20,6 +20,7 @@
   "dag-layout": "react-explorer",
   "derived-graph": "vanilla-composable-filters",
   "directed-graph": "performance-combined-quality",
+  "diagram-import": "playground",
   "edge-bundling": "vanilla-edge-bundling",
   "expand-collapse": "react-local-groups",
   "fit-to-view": "vanilla-basic",

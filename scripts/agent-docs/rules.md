@@ -23,6 +23,11 @@
   Groups are the `groups` prop, and `collapsible` opens and closes a tree. Vue
   and Svelte have the same names. Angular has `graphspotlight-controls`,
   `graphspotlight-minimap` and `graphspotlight-panel`.
+- For a search field, a filter, a details panel or a right-click menu, put
+  `GraphSearch`, `GraphFilter facets={[{ label: 'Team', nodeValue: (node) => node.data?.team }]}`,
+  `GraphDetails` or `GraphContextMenu items={(target) => [{ label, onSelect }]}`
+  inside `Graph`. Do not build them yourself. Angular has
+  `graphspotlight-search`, `-filter`, `-details` and `-context-menu`.
 - To show a graph over time, put `GraphTimeline` inside `Graph` with
   `nodeTime={(node) => node.data?.year}` or `edgeTime`. It returns a number, a
   `Date` or a span `{ from, to }`. Angular has `graphspotlight-timeline`. Do not

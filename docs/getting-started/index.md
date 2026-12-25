@@ -24,6 +24,9 @@ Vue, Svelte and Angular have their own components. See the
 [Vue guide](../concepts/vue.md) and the
 [Svelte and Angular guide](../concepts/svelte-angular.md).
 
+For an app with server rendering, start with the guide for [Next.js](./nextjs.md),
+[Nuxt](./nuxt.md), [SvelteKit](./sveltekit.md) or [Astro](./astro.md).
+
 ## Install the packages
 
 Most React apps need two packages:

@@ -29,6 +29,7 @@ const contract = {
   angular: false,
   analytics: false,
   'adapter-csv': false,
+  'adapter-diagram': false,
   'adapter-gexf': false,
   'adapter-graphml': false,
   'adapter-graphology': false,

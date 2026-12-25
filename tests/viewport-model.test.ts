@@ -7,7 +7,6 @@ import {
   clampZoom,
   createViewport,
   fitBounds,
-  fitSceneExtents,
   panBy,
   screenToWorld,
   setViewport,
@@ -15,6 +14,7 @@ import {
   zoomAt,
   type ViewportState
 } from '@graphspotlight/renderer'
+import { fitSceneExtents } from '@graphspotlight/renderer/internal'
 
 function expectPointCloseTo(
   actual: { readonly x: number; readonly y: number },

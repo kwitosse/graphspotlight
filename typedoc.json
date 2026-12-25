@@ -25,6 +25,7 @@
     "packages/editing",
     "packages/adapter-graphml",
     "packages/adapter-gexf",
+    "packages/adapter-diagram",
     "packages/adapter-maplibre",
     "packages/layout-elk",
     "packages/renderer-webgl",

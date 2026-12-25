@@ -1,24 +1,10 @@
-import { corePackageName, type PackageInfo } from '@graphspotlight/core'
 export {
   GRAPHORA_NODE_SIZE_ATTRIBUTE,
   readAppNodeSize
 } from '@graphspotlight/core'
 
-/**
- * @deprecated Read the `package.json` of the package instead.
- * @hidden
- */
-export const rendererPackageName = '@graphspotlight/renderer'
 export { graphScreenPoint } from './surface-point.js'
-export {
-  /** @deprecated Moved to `@graphspotlight/renderer/internal`. */
-  createEdgeAutoPan,
-  type EdgeAutoPanOptions
-} from './edge-auto-pan.js'
-export {
-  /** @deprecated Moved to `@graphspotlight/renderer/internal`. */
-  resolveGraphRegionLimits
-} from './region-contract.js'
+export { type EdgeAutoPanOptions } from './edge-auto-pan.js'
 export type {
   GraphRegionLimits,
   ResolvedGraphRegionLimits,
@@ -66,21 +52,6 @@ export type {
   ColorScaleOptions
 } from './scales.js'
 
-/**
- * @deprecated Read the `package.json` of the package instead.
- * @hidden
- */
-export const rendererPackageInfo: PackageInfo = {
-  name: rendererPackageName,
-  area: 'renderer'
-}
-
-/**
- * @deprecated Read the `package.json` of the package instead.
- * @hidden
- */
-export const rendererPackageDependencies = [corePackageName] as const
-
 export {
   DEFAULT_INTERACTION_RENDER_STATE,
   DEFAULT_RENDER_THEME,
@@ -105,8 +76,6 @@ export {
 export { CanvasGraphRenderer } from './full-canvas-renderer.js'
 export {
   resolveEdgeGeometries,
-  /** @deprecated Moved to `@graphspotlight/renderer/internal`. */
-  zoomDependentEdges,
   distanceToEdgePath,
   traceEdgePath,
   type EdgePathGeometry
@@ -193,8 +162,6 @@ export {
   constrainViewportToBounds,
   fitWorldRectangle,
   fitBounds,
-  /** @deprecated Moved to `@graphspotlight/renderer/internal`. */
-  fitSceneExtents,
   panBy,
   screenToWorld,
   setViewport,
@@ -204,8 +171,6 @@ export {
 
 export type {
   FitBoundsOptions,
-  /** @deprecated Moved to `@graphspotlight/renderer/internal`. */
-  SceneExtentItem,
   ScreenPoint,
   ViewportChangeReason,
   ViewportChangedEvent,
@@ -237,6 +202,14 @@ export {
 export { strokedEdgeGeometry, trimsEdgeStroke } from './edge-decorations.js'
 export { HALO_OPACITY } from './item-painter.js'
 export { GRAPHORA_LIGHT_THEME, GRAPHORA_DARK_THEME } from './themes.js'
+export {
+  createFjordTheme,
+  createMeadowTheme,
+  createEmberTheme,
+  createOrchidTheme,
+  createGraphiteTheme,
+  type GraphColorTheme
+} from './color-themes.js'
 
 export { freezeRenderSnapshot } from './immutable-snapshot.js'
 
@@ -281,6 +254,67 @@ export type {
   CanvasImageVisualOptions
 } from './visual-presets.js'
 
+export {
+  createCardVisual,
+  createMetricCardVisual,
+  createFieldCardVisual,
+  createProgressCardVisual,
+  createProgressRingVisual,
+  createActivityRingsVisual,
+  createPieVisual,
+  createGaugeVisual,
+  createBarsVisual,
+  createSparklineVisual,
+  createRadarVisual,
+  createFillLevelVisual,
+  createAvatarVisual,
+  createHeatTilesVisual,
+  createPulseVisual
+} from './node-visuals.js'
+export type {
+  VisualStatus,
+  NodeVisualOptions,
+  CardVisualOptions,
+  MetricCardVisualOptions,
+  FieldCardVisualOptions,
+  ProgressCardVisualOptions,
+  ProgressRingVisualOptions,
+  ActivityRingsVisualOptions,
+  PieVisualOptions,
+  GaugeVisualOptions,
+  BarsVisualOptions,
+  SparklineVisualOptions,
+  RadarVisualOptions,
+  FillLevelVisualOptions,
+  AvatarVisualOptions,
+  HeatTilesVisualOptions,
+  PulseVisualOptions
+} from './node-visuals.js'
+export {
+  createGradientEdgeVisual,
+  createFlowEdgeVisual,
+  createCometEdgeVisual,
+  createTaperedEdgeVisual,
+  createDoubleEdgeVisual,
+  createRoadEdgeVisual,
+  createRailEdgeVisual,
+  createChevronEdgeVisual,
+  createWaveEdgeVisual,
+  createProgressEdgeVisual,
+  createNeonEdgeVisual
+} from './edge-visuals.js'
+export type {
+  EdgeVisualOptions,
+  MovingEdgeVisualOptions,
+  GradientEdgeVisualOptions,
+  CometEdgeVisualOptions,
+  DoubleEdgeVisualOptions,
+  RoadEdgeVisualOptions,
+  WaveEdgeVisualOptions,
+  ProgressEdgeVisualOptions
+} from './edge-visuals.js'
+export type { VisualPalette } from './visual-marks.js'
+
 export { fitCanvasPixelRatio } from './pixel-ratio.js'
 export { warnUndrawableColor } from './color-warning.js'
 export { createCanvasEdgeStrokeVisual } from './custom-visuals.js'
@@ -295,6 +329,8 @@ export type {
   CanvasEdgeVisual,
   CanvasNodeVisualContext,
   CanvasEdgeVisualContext,
+  CanvasNodeBodyPaint,
+  CanvasVisualFrame,
   CanvasVisualsOptions
 } from './custom-visuals.js'
 
@@ -324,10 +360,6 @@ export type {
 } from './edge-crossings.js'
 export { layoutLabelText } from './label-layout.js'
 export {
-  /** @deprecated Moved to `@graphspotlight/renderer/internal`. */
-  normalizeStrokeDash,
-  /** @deprecated Moved to `@graphspotlight/renderer/internal`. */
-  normalizeEdgeMarker,
   resolveEdgeDash,
   resolveEdgeMarkerGeometries,
   edgeMarkerContains,
@@ -370,11 +402,7 @@ export type {
   LabelPlacementReport
 } from './label-placement.js'
 
-export {
-  /** @deprecated Moved to `@graphspotlight/renderer/internal`. */
-  normalizeDisplayDetailOptions,
-  resolveDisplayDetail
-} from './display-detail.js'
+export { resolveDisplayDetail } from './display-detail.js'
 export type {
   DisplayDetailMode,
   DisplayDetailOptions,
@@ -438,10 +466,6 @@ export type {
   StyleTransitionReport
 } from './style-transitions.js'
 
-export {
-  /** @deprecated Moved to `@graphspotlight/renderer/internal`. */
-  createWorldStrokeScaler,
-  type WorldStrokeOptions
-} from './world-strokes.js'
+export { type WorldStrokeOptions } from './world-strokes.js'
 
 export { createAtlasTheme, type AtlasTheme } from './atlas.js'

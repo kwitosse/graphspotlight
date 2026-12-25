@@ -16,11 +16,6 @@ export type {
   ConstrainedDagDiagnostics
 } from './constrained-dag.js'
 
-export {
-  layoutsPackageDependencies,
-  layoutsPackageInfo,
-  layoutsPackageName
-} from './package-info.js'
 export { ForceAccessorError } from './force-accessors.js'
 export type {
   ForceAccessors,
@@ -244,6 +239,7 @@ export type {
   LayoutLabelPlacement,
   LayoutNodeGeometry,
   LayoutOutputRequest,
+  LayoutClosedGroup,
   LayoutGroup,
   LayoutPadding,
   LayoutRevision,
@@ -325,3 +321,78 @@ export type {
   HierarchyStabilityOptions,
   StableHierarchyLayoutOptions
 } from './stable-hierarchy.js'
+
+export type {
+  ArrangementOptions,
+  DirectLayout,
+  EdgeField,
+  LayoutRegion,
+  NodeField,
+  RegionLayout,
+  SteppedLayout
+} from './arrangements/arrange.js'
+export type {
+  ParentOptions,
+  TreeArrangementOptions
+} from './arrangements/forest.js'
+export { createColumnsLayout } from './arrangements/columns.js'
+export type { ColumnsLayoutOptions } from './arrangements/columns.js'
+export { createLineageLayout } from './arrangements/lineage.js'
+export type { LineageLayoutOptions } from './arrangements/lineage.js'
+export { createSwimlaneLayout } from './arrangements/swimlanes.js'
+export type { SwimlaneLayoutOptions } from './arrangements/swimlanes.js'
+export { createTimelineLayout } from './arrangements/timeline.js'
+export type {
+  TimelineLayoutOptions,
+  TimelineLayout
+} from './arrangements/timeline.js'
+export { createScatterLayout } from './arrangements/scatter.js'
+export type {
+  ScatterLayoutOptions,
+  ScatterLayout
+} from './arrangements/scatter.js'
+export {
+  createArcLayout,
+  createSpiralLayout,
+  createHoneycombLayout,
+  createSnakeLayout,
+  createHiveLayout
+} from './arrangements/lines.js'
+export type {
+  ArcLayoutOptions,
+  SpiralLayoutOptions,
+  HoneycombLayoutOptions,
+  SnakeLayoutOptions,
+  HiveLayoutOptions,
+  OrderedLayoutOptions
+} from './arrangements/lines.js'
+export {
+  createMindMapLayout,
+  createBalloonLayout,
+  createIndentedLayout,
+  createDendrogramLayout,
+  createFishboneLayout
+} from './arrangements/trees.js'
+export type {
+  MindMapLayoutOptions,
+  BalloonLayoutOptions,
+  IndentedLayoutOptions,
+  DendrogramLayoutOptions,
+  FishboneLayoutOptions
+} from './arrangements/trees.js'
+export {
+  createClusterLayout,
+  createTreemapLayout
+} from './arrangements/groups.js'
+export type {
+  ClusterLayoutOptions,
+  TreemapLayoutOptions
+} from './arrangements/groups.js'
+export {
+  createStressLayout,
+  createForceAtlasLayout
+} from './arrangements/distances.js'
+export type {
+  StressLayoutOptions,
+  ForceAtlasLayoutOptions
+} from './arrangements/distances.js'

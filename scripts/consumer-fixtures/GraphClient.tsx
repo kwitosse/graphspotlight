@@ -17,7 +17,11 @@ export const GraphClient = React.forwardRef<GraphRef, { graph: RawGraph }>(
         iterations: 24
       })
       setLayout(current)
-      return () => current.dispose()
+      return () => {
+        // Next.js can hide this page and show it again with the same state.
+        setLayout(undefined)
+        current.dispose()
+      }
     }, [])
     return (
       <Graph

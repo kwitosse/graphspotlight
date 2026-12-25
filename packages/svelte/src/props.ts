@@ -2,13 +2,20 @@ import type { Snippet } from 'svelte'
 import type { GraphEvent, GraphId, RawGraphInput } from '@graphspotlight/core'
 import type {
   GraphCenterOptions,
+  GraphContextMenuOptions,
   GraphControlsOptions,
+  GraphDetailsOptions,
   GraphEdgeAnchorResolver,
   GraphEngine,
   GraphEngineFitOptions,
   GraphEngineLayoutOptions,
+  GraphFilterHidden,
+  GraphFilterOptions,
   GraphFollowNewNodesOptions,
   GraphGroupBackgroundOptions,
+  GraphItem,
+  GraphItemControlOptions,
+  GraphSearchControlOptions,
   GraphStyleRules,
   GraphTime,
   GraphTimelineOptions,
@@ -302,5 +309,86 @@ export interface GraphTimelineExports {
   /** Null while no item has a time. */
   getTime(): number | null
   setTime(time: GraphTime): void
+}
+
+/** @experimental */
+export interface GraphSearchProps
+  extends
+    Omit<GraphPanelProps, 'position' | 'children'>,
+    Omit<
+      GraphSearchControlOptions<any, any>,
+      keyof GraphItemControlOptions | 'onResult'
+    > {
+  /**
+   * Defaults to `top-left`. `static` leaves it where you put it, for example in
+   * a `GraphPanel`.
+   */
+  readonly position?: GraphPanelPosition | 'static'
+  /** Only needed outside `Graph`: the engine passed to `onready`. */
+  readonly engine?: GraphEngine<any, any> | null
+  /** A person chose this result. */
+  readonly onresult?: (item: GraphItem<any, any>) => void
+}
+
+/**
+ * What `bind:this` on a `GraphSearch` gives.
+ *
+ * @experimental
+ */
+export interface GraphSearchExports {
+  /** Moves the keyboard focus into the field, for example for a shortcut. */
+  focus(): void
+}
+
+/** @experimental */
+export interface GraphFilterProps
+  extends
+    Omit<GraphPanelProps, 'position' | 'children'>,
+    Omit<GraphFilterOptions<any, any>, 'onHiddenChange' | 'onError'> {
+  /**
+   * Defaults to `top-right`. `static` leaves it where you put it, for example
+   * in a `GraphPanel`.
+   */
+  readonly position?: GraphPanelPosition | 'static'
+  /** Only needed outside `Graph`: the engine passed to `onready`. */
+  readonly engine?: GraphEngine<any, any> | null
+  readonly onhiddenChange?: (hidden: GraphFilterHidden) => void
+}
+
+/**
+ * What `bind:this` on a `GraphFilter` gives.
+ *
+ * @experimental
+ */
+export interface GraphFilterExports {
+  getHidden(): GraphFilterHidden
+  setHidden(hidden: GraphFilterHidden): void
+}
+
+/** @experimental */
+export interface GraphDetailsProps extends Omit<
+  GraphDetailsOptions<any, any>,
+  keyof GraphItemControlOptions | 'onItemChange'
+> {
+  /**
+   * Only needed outside `Graph`: the engine passed to `onready`. The panel then
+   * stays where you put it.
+   */
+  readonly engine?: GraphEngine<any, any> | null
+  readonly class?: string
+  readonly style?: string
+  /** Your own content for an item. It replaces the list of its data. */
+  readonly children?: Snippet<[GraphItem<any, any>]>
+  /** Null when the panel closes. */
+  readonly onitemChange?: (item: GraphItem<any, any> | null) => void
+}
+
+/** @experimental */
+export interface GraphContextMenuProps extends GraphContextMenuOptions<
+  any,
+  any
+> {
+  /** Only needed outside `Graph`: the engine passed to `onready`. */
+  readonly engine?: GraphEngine<any, any> | null
 }
 /* eslint-enable @typescript-eslint/no-explicit-any */

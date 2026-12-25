@@ -129,6 +129,48 @@ export class CameraFrames {
       this.parts = Math.min(MAX_PARTS, Math.ceil(this.parts * 1.25))
     this.paintNext(camera, paintPart)
 
+    this.present(this.shown, camera, size, background)
+    return true
+  }
+
+  /** Whether a complete image of exactly this view exists. */
+  shows(camera: CameraPlacement): boolean {
+    const { gl, shown } = this
+    return (
+      shown !== null &&
+      this.width === gl.drawingBufferWidth &&
+      this.height === gl.drawingBufferHeight &&
+      shown.scale === camera.scale &&
+      shown.offsetX === camera.offsetX &&
+      shown.offsetY === camera.offsetY
+    )
+  }
+
+  /** Paints the complete image of this view. */
+  show(
+    camera: CameraPlacement,
+    size: { readonly width: number; readonly height: number },
+    background: readonly [number, number, number, number]
+  ): void {
+    this.next = null
+    this.present(camera, camera, size, background)
+  }
+
+  dispose(): void {
+    const { gl } = this
+    this.release()
+    gl.deleteBuffer(this.corners)
+    gl.deleteVertexArray(this.vao)
+    gl.deleteProgram(this.program.program)
+  }
+
+  private present(
+    shown: CameraPlacement,
+    camera: CameraPlacement,
+    size: { readonly width: number; readonly height: number },
+    background: readonly [number, number, number, number]
+  ): void {
+    const { gl } = this
     const [r, g, b, a] = background
     gl.bindFramebuffer(gl.FRAMEBUFFER, null)
     gl.viewport(0, 0, this.width, this.height)
@@ -137,7 +179,7 @@ export class CameraFrames {
     gl.disable(gl.BLEND)
     const { program, uniforms } = this.program
     gl.useProgram(program)
-    const { left, right, top, bottom } = placed(this.shown, camera, size)
+    const { left, right, top, bottom } = placed(shown, camera, size)
     gl.uniform4f(
       uniforms.uRect,
       (left / size.width) * 2 - 1,
@@ -152,15 +194,6 @@ export class CameraFrames {
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4)
     gl.bindVertexArray(null)
     gl.bindTexture(gl.TEXTURE_2D, null)
-    return true
-  }
-
-  dispose(): void {
-    const { gl } = this
-    this.release()
-    gl.deleteBuffer(this.corners)
-    gl.deleteVertexArray(this.vao)
-    gl.deleteProgram(this.program.program)
   }
 
   private paintNext(camera: CameraPlacement, paintPart: PaintPart): void {

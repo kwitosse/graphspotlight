@@ -176,9 +176,13 @@ const TOUCH_HIT_RADIUS = 22
 const snapInput = document.querySelector<HTMLInputElement>('#snap')!
 let dragStep: EditTransaction | null = null
 const detachInput = attachGraphInput(host, engine, renderer, {
-  onDragStart() {
+  onDragStart({ nodeId }) {
     dragStep?.end()
-    dragStep = history.begin('Move node')
+    // Dropping also snaps the selected nodes to the grid.
+    const { selectedNodeIds } = engine.getInteractionState()
+    dragStep = history.begin('Move node', {
+      nodeIds: [nodeId, ...selectedNodeIds]
+    })
   },
   onDragEnd(event) {
     // Snapping happens on drop, inside the same undo step as the drag.

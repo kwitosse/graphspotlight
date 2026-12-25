@@ -172,6 +172,10 @@ export default defineConfig({
             link: '/getting-started/vanilla.html'
           },
           { text: 'React quickstart', link: '/getting-started/react.html' },
+          { text: 'Next.js', link: '/getting-started/nextjs.html' },
+          { text: 'Nuxt', link: '/getting-started/nuxt.html' },
+          { text: 'SvelteKit', link: '/getting-started/sveltekit.html' },
+          { text: 'Astro', link: '/getting-started/astro.html' },
           { text: 'Playground', link: '/guides/playground.html' },
           { text: 'Templates', link: '/guides/templates.html' },
           { text: 'Common tasks', link: '/guides/common-tasks.html' },
@@ -210,6 +214,10 @@ export default defineConfig({
           { text: 'Themes and overrides', link: '/concepts/styling.html' },
           { text: 'Scales and legends', link: '/concepts/style-scales.html' },
           {
+            text: 'Ready-made styles',
+            link: '/concepts/ready-made-styles.html'
+          },
+          {
             text: 'HTML node cards',
             link: '/concepts/measured-html-nodes.html'
           },
@@ -244,6 +252,10 @@ export default defineConfig({
           {
             text: 'Trees and rings',
             link: '/concepts/structural-layouts.html'
+          },
+          {
+            text: 'Diagram layouts',
+            link: '/concepts/diagram-layouts.html'
           },
           { text: 'Team lanes', link: '/guides/team-lanes.html' },
           { text: 'Compare layouts', link: '/guides/layout-lab.html' },
@@ -371,6 +383,10 @@ export default defineConfig({
           { text: 'Agent replay', link: '/guides/agent-replay.html' },
           { text: 'npm time machine', link: '/guides/npm-time-machine.html' },
           {
+            text: 'Fraud investigation',
+            link: '/guides/fraud-investigation.html'
+          },
+          {
             text: 'Compare versions',
             link: '/concepts/version-comparison.html'
           }
@@ -386,6 +402,10 @@ export default defineConfig({
             link: '/concepts/selection-resize.html'
           },
           { text: 'CSV', link: '/guides/csv-import.html' },
+          {
+            text: 'Mermaid and Graphviz',
+            link: '/guides/diagram-import.html'
+          },
           { text: 'GraphML', link: '/guides/graphml-exchange.html' },
           { text: 'GEXF', link: '/guides/gexf-exchange.html' },
           { text: 'PNG export', link: '/concepts/bitmap-export.html' },
@@ -452,6 +472,10 @@ export default defineConfig({
           {
             text: 'Proofing schedule',
             link: '/guides/dependency-schedule.html'
+          },
+          {
+            text: 'Search, filter and inspect',
+            link: '/guides/explore.html'
           },
           { text: 'Timeline', link: '/guides/timeline.html' },
           { text: 'Time filter', link: '/guides/temporal-filter.html' },

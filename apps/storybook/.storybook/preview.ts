@@ -13,6 +13,7 @@ const preview: Preview = {
           'Nodes and edges',
           [
             'Shapes and styles',
+            'Colors and themes',
             'HTML cards',
             'Images and SVG',
             'Badges and charts',
@@ -28,6 +29,9 @@ const preview: Preview = {
             'Force',
             'Trees and rings',
             'Lanes',
+            'Values and time',
+            'Lines and grids',
+            'Groups and networks',
             'ELK',
             'Spacing and packing',
             'Data changes'
@@ -65,6 +69,7 @@ const preview: Preview = {
             'Copy, paste and undo',
             'Record updates',
             'Lists and tables',
+            'Mermaid and Graphviz',
             'GraphML and GEXF',
             'JSON and Graphology',
             'Image and print export'

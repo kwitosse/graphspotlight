@@ -5,8 +5,8 @@ import {
   restoreSavedView,
   type GraphAnimationScheduler
 } from '@graphspotlight/engine'
+import { createEdgeAutoPan } from '@graphspotlight/renderer/internal'
 import {
-  createEdgeAutoPan,
   createViewport,
   createViewportConstraints,
   fitWorldRectangle,

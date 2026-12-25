@@ -4,11 +4,6 @@
  * @packageDocumentation
  * @experimental
  */
-/**
- * @deprecated Read the `package.json` of the package instead.
- * @internal
- */
-export const layerDensityPackageName = '@graphspotlight/layer-density'
 
 export { computeDensityGrid, densityCellAt, paintDensityGrid } from './grid.js'
 export type {

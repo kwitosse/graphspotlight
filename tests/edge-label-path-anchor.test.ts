@@ -14,11 +14,11 @@ import {
   resolveEdgeGeometries,
   resolveRenderLabelLayouts,
   samplePath,
-  zoomDependentEdges,
   type EdgeLabelPathAnchor,
   type RenderSnapshot,
   type ScreenPoint
 } from '@graphspotlight/renderer'
+import { zoomDependentEdges } from '@graphspotlight/renderer/internal'
 
 /**
  * Directed service topology (GAP-R18): each link carries the provider-side and

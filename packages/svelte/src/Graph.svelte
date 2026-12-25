@@ -16,7 +16,10 @@
     awaitsFirstLayout,
     centerGraphOnNode,
     finishLayout,
+    isArranging,
+    onLayoutFit,
     getGraphLayers,
+    reportFailedDataFilters,
     updateGraphPresentation,
     updateGraphViewport,
     type GraphPresentation
@@ -194,7 +197,7 @@
       mounted = createGraphEngine({
         graph:
           preserves() && !awaitsLayout(graph)
-            ? positionMemory.prepare(graph)
+            ? positionMemory.prepare(graph, { groups: applied.viewGroups })
             : graph,
         renderer,
         viewport:
@@ -223,6 +226,7 @@
     keptSelection = undefined
     const ownFollower = (follower = createNewNodeFollower(mounted))
     appliedGraph = graph
+    reportFailedDataFilters(mounted, report)
     const detach = attachGraphInput(surface, mounted, renderer, {
       // A long press only opens a menu when the app has one.
       policy: () =>
@@ -242,7 +246,12 @@
       ...(preserves() && { initialGraph: graph }),
       preparePreservedGraph(graph, live) {
         positionMemory.capture(live, mounted.getNodeMeasurements())
-        return awaitsLayout(graph) ? graph : positionMemory.prepare(graph)
+        return awaitsLayout(graph)
+          ? graph
+          : positionMemory.prepare(graph, {
+              groups: presentation().viewGroups,
+              view: mounted.viewSnapshot()
+            })
       },
       onDeferredGraphUpdateError: report,
       ...createGraphInputEvents(mounted, {
@@ -261,6 +270,9 @@
       },
       onViewportChange: reportUserMove
     })
+    onLayoutFit(mounted, (viewport) =>
+      props.onviewportChange?.(viewport, 'layout')
+    )
     const unsubscribe = mounted.onAny((event) => props.ongraphEvent?.(event))
     let unmountStructure: (() => void) | undefined
     const dispose = () => {
@@ -288,6 +300,7 @@
       graphHosts.set(mounted, {
         layers,
         onViewportChange: reportUserMove,
+        onSelectionChange: (next) => select(mounted, createSelectionState(next)),
         onError: (error) => report(error)
       })
       unmountStructure = structure.mount(mounted, layers)
@@ -398,7 +411,7 @@
     const next = neighborsFollow()
     if (next === appliedNeighbors) return
     appliedNeighbors = next
-    untrack(() => engine?.render())
+    untrack(() => engine?.invalidateRender())
   })
 
   let arrangedEngine: GraphEngine | undefined
@@ -444,6 +457,8 @@
       handledLayoutRequest = layoutRequest
       restored = false
       if (!needsLayout) return
+      // A layout that the app started in onready replaces the `layout` prop.
+      if (first && isArranging(mounted)) return
       stopLayout()
       const change = collapse
       collapse = undefined

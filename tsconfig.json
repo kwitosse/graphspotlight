@@ -63,6 +63,9 @@
     },
     {
       "path": "./packages/layer-density"
+    },
+    {
+      "path": "./packages/adapter-diagram"
     }
   ]
 }

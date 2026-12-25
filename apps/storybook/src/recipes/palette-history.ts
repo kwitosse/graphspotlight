@@ -6,7 +6,7 @@ import {
   type EditHistoryResult
 } from '@graphspotlight/editing'
 import { createGraphEngine } from '@graphspotlight/engine'
-import { sameLabelHit } from '@graphspotlight/interactions'
+import { sameLabelHit } from '@graphspotlight/interactions/internal'
 import {
   CanvasGraphRenderer,
   type GraphRenderFrame,

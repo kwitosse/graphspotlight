@@ -38,15 +38,15 @@ describe('the check itself', () => {
     const problems = check(
       snippet(
         "import { createGridLayout, createNoLayout } from '@graphspotlight/layouts'\n" +
-          "import { updateGraphPresentation } from '@graphspotlight/engine'\n" +
+          "import { stale } from '../tests/fixtures/doc-examples/packages/old'\n" +
           'createGridLayout({ colums: 3 })\n' +
-          'updateGraphPresentation'
+          'stale'
       )
     )
     expect(problems).toHaveLength(3)
     expect(problems[0]).toMatch(/^page\.md:4 .*createNoLayout/)
     expect(problems[1]).toMatch(/^page\.md:6 .*colums/)
-    expect(problems[2]).toMatch(/updateGraphPresentation is deprecated/)
+    expect(problems[2]).toMatch(/stale is deprecated. Use `fresh`/)
   }, 60_000)
 
   it('asks for imports and explains unknown names', () => {

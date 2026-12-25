@@ -1,8 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import {
-  normalizeDisplayDetailOptions,
-  resolveDisplayDetail
-} from '@graphspotlight/renderer'
+import { normalizeDisplayDetailOptions } from '@graphspotlight/renderer/internal'
+import { resolveDisplayDetail } from '@graphspotlight/renderer'
 
 const context = { zoom: 1, visibleNodeCount: 100, visibleEdgeCount: 100 }
 describe('display detail policy', () => {

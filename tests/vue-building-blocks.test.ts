@@ -10,16 +10,23 @@ import {
   type Ref,
   type VNode
 } from 'vue'
+import type { GraphItem } from '@graphspotlight/engine'
 import { createTreeLayout } from '@graphspotlight/layouts'
 import {
   Graph,
+  GraphContextMenu,
   GraphControls,
+  GraphDetails,
+  GraphFilter,
   GraphMinimap,
   GraphPanel,
+  GraphSearch,
   GraphTimeline,
   useGraphView,
   type GraphExpose,
+  type GraphFilterExpose,
   type GraphPanelPosition,
+  type GraphSearchExpose,
   type GraphTimelineExpose
 } from '@graphspotlight/vue'
 
@@ -487,5 +494,111 @@ describe('timeline', () => {
     await settle()
     expect(text()).toBeUndefined()
     expect(mine.firstElementChild!.getAttribute('style')).toContain('none')
+  })
+})
+
+it('keeps a new node out of the box of a group it is not in', async () => {
+  const props = {
+    groups: shop,
+    layout: null,
+    graphUpdatePolicy: 'preserve'
+  }
+  await render(props)
+  await render({
+    ...props,
+    graph: {
+      nodes: [...services.nodes, { id: 'mail', label: 'Mail' }],
+      edges: [
+        ...services.edges,
+        { id: 'c', source: 'stock', target: 'mail', directed: false }
+      ]
+    }
+  })
+  const { x, y } = engine()
+    .viewSnapshot()
+    .nodes.find(({ id }) => id === 'mail')!.position!
+  expect(x > 40 && x < 260 && y > -72 && y < 60).toBe(false)
+})
+
+describe('search, filter, details and menu', () => {
+  beforeEach(() => {
+    // Animations end at once.
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: query.includes('reduced-motion')
+    }))
+  })
+  afterEach(() => vi.unstubAllGlobals())
+  const field = () =>
+    container.querySelector<HTMLInputElement>('[role="combobox"]')!
+  const find = async (text: string) => {
+    field().value = text
+    field().dispatchEvent(new Event('input', { bubbles: true }))
+    field().dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })
+    )
+    await settle()
+  }
+
+  it('finds a node, reports it and shows own details', async () => {
+    const search = shallowRef<GraphSearchExpose | null>(null)
+    const onResult = vi.fn()
+    const onSelectionChange = vi.fn()
+    await render({ onSelectionChange }, () => [
+      h(GraphSearch, { ref: search, onResult }),
+      h(GraphDetails, null, {
+        default: ({ item }: { item: GraphItem }) =>
+          item.type === 'node' ? `About ${item.node.id}` : ''
+      })
+    ])
+    search.value!.focus()
+    expect(document.activeElement).toBe(field())
+    await find('stock')
+    expect(onResult).toHaveBeenCalledOnce()
+    expect(onSelectionChange.mock.lastCall![0]).toMatchObject({
+      selectedNodeIds: ['stock']
+    })
+    expect(view.value!.getViewport().center).toEqual({ x: 200, y: 0 })
+    const panel = container.querySelector('[role="region"][aria-label="Stock"]')
+    expect(panel!.textContent).toContain('About stock')
+  })
+
+  it('filters from outside and shows everything once removed', async () => {
+    const filter = shallowRef<GraphFilterExpose | null>(null)
+    const onHiddenChange = vi.fn()
+    await render({}, () => [
+      h(GraphFilter, {
+        ref: filter,
+        facets: [{ label: 'Service', nodeValue: ({ id }) => id }],
+        defaultHidden: { Service: ['web'] },
+        onHiddenChange
+      })
+    ])
+    expect(visible()).toEqual(['Orders', 'Stock'])
+    filter.value!.setHidden({ Service: ['stock'] })
+    expect(visible()).toEqual(['Web', 'Orders'])
+    expect(filter.value!.getHidden()).toEqual({ Service: ['stock'] })
+    expect(onHiddenChange.mock.calls).toEqual([[{ Service: ['stock'] }]])
+    await render({})
+    expect(visible()).toHaveLength(3)
+  })
+
+  it('opens a menu with the latest entries', async () => {
+    const chosen: string[] = []
+    const menu = (label: string) => () => [
+      h(GraphContextMenu, {
+        items: () => [{ label, onSelect: () => chosen.push(label) }]
+      })
+    ]
+    await render({}, menu('Old'))
+    await render({}, menu('New'))
+    container
+      .querySelector('canvas')!
+      .dispatchEvent(
+        new PointerEvent('contextmenu', { bubbles: true, cancelable: true })
+      )
+    const entries = document.querySelectorAll<HTMLElement>('[role="menuitem"]')
+    expect(entries).toHaveLength(1)
+    entries[0]!.click()
+    expect(chosen).toEqual(['New'])
   })
 })

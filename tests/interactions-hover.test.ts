@@ -6,9 +6,9 @@ import {
   clearHover,
   createHoverState,
   hoverTargetFromPick,
-  updateHover,
   updateHoverFromPick
 } from '@graphspotlight/interactions'
+import { updateHover } from '@graphspotlight/interactions/internal'
 
 describe('hover interactions', () => {
   it('creates immutable empty, node, and edge hover states', () => {

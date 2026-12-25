@@ -124,7 +124,7 @@ test('actual Saved views backlinks have exact authored lines and never reverse o
   assert.deepEqual(
     incoming.map((link) => [link.source, link.line]),
     [
-      ['graph-library/docs/concepts/README.md', 26],
+      ['graph-library/docs/concepts/README.md', 29],
       ['graph-library/docs/concepts/machine-readable-docs.md', 40]
     ]
   )

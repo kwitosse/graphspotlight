@@ -8,9 +8,6 @@ import {
   WebGLGraphRenderer,
   WEBGL_RENDERER_CAPABILITIES,
   isWebGL2Available,
-  rendererWebGLPackageDependencies,
-  rendererWebGLPackageInfo,
-  rendererWebGLPackageName,
   type GraphRendererPreference,
   type WebGLFrameReport
 } from '@graphspotlight/renderer-webgl'
@@ -95,11 +92,6 @@ export function mountRenderer(
       ({ feature, support, note }) => ({ feature, support, note })
     ),
     webglAvailable: isWebGL2Available(host.ownerDocument),
-    module: {
-      importPath: rendererWebGLPackageName,
-      category: rendererWebGLPackageInfo.area,
-      dependencies: rendererWebGLPackageDependencies
-    },
     destroy: () => {
       mounted = false
       engine.destroy()

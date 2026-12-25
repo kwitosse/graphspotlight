@@ -2,9 +2,11 @@ import { describe, expect, it, vi } from 'vitest'
 
 import {
   createGraphEngine,
-  type GraphEngineRenderer,
-  type ViewportSize
+  type GraphEngineRenderer
 } from '@graphspotlight/engine'
+import { onLayoutFit } from '@graphspotlight/engine/internal'
+import { createGridLayout } from '@graphspotlight/layouts'
+import { createViewport, type ViewportSize } from '@graphspotlight/renderer'
 
 /**
  * A container whose height follows CSS flow: `max(minHeight, canvas + other)`
@@ -330,5 +332,31 @@ describe('engine container resize', () => {
       width: 640,
       height: 400
     })
+  })
+
+  it('finishes a layout in a host without room for the padding and fits later', async () => {
+    const engine = createGraphEngine({
+      graph: { nodes: [{ id: 'a' }, { id: 'b' }] },
+      viewport: createViewport({ width: 60, height: 30 })
+    })
+    const moves: number[] = []
+    onLayoutFit(engine, ({ zoom }) => moves.push(zoom))
+    const fitToView = { padding: 40 }
+    await engine.startLayout(createGridLayout(), { fitToView }).finished
+    expect(engine.snapshot().nodes.every(({ position }) => position)).toBe(true)
+    expect(moves).toEqual([])
+    engine.resize({ width: 640, height: 400 })
+    const { center, zoom } = engine.getViewport()
+    const { minX, maxX } = engine.snapshot().bounds!
+    expect(center.x).toBe((minX + maxX) / 2)
+    expect(moves).toEqual([zoom])
+    engine.resize({ width: 700, height: 400 })
+    expect(moves).toHaveLength(1)
+    await expect(
+      async () =>
+        engine.startLayout(createGridLayout(), { fitToView: { padding: -1 } })
+          .finished
+    ).rejects.toThrow('adding')
+    engine.destroy()
   })
 })

@@ -51,6 +51,45 @@ const only = (
   options: Parameters<typeof resolveRenderLabelLayouts>[2] = {}
 ) => resolveRenderLabelLayouts(input, measure, options).labels[0]
 
+/** A host whose Canvas notes what is drawn, in order. */
+function recordingContainer() {
+  const order: string[] = []
+  const context = new Proxy(
+    {
+      measureText: (text: string) => ({ width: text.length * 7 }),
+      fillText: (text: string) => order.push(`text:${text}`),
+      strokeText: () => order.push('halo')
+    } as unknown as CanvasRenderingContext2D,
+    {
+      get(target, key) {
+        if (key in target) return Reflect.get(target, key)
+        if (key === 'arc') return () => order.push('node')
+        return () => undefined
+      },
+      set(target, key, value) {
+        if (key === 'lineWidth') order.push(`lineWidth:${value}`)
+        return Reflect.set(target, key, value)
+      }
+    }
+  )
+  const container = {
+    style: {},
+    appendChild: vi.fn(),
+    removeChild: vi.fn(),
+    ownerDocument: {
+      createElement: () => ({
+        width: 0,
+        height: 0,
+        style: {},
+        parentNode: null,
+        setAttribute: vi.fn(),
+        getContext: () => context
+      })
+    }
+  }
+  return { container: container as unknown as HTMLElement, order }
+}
+
 describe('node label readability', () => {
   it('places below-node labels past the outer stroke with a size-relative gap', () => {
     const base = only(snapshot(10, 4, 2))
@@ -124,45 +163,12 @@ describe('node label readability', () => {
   })
 
   it('paints decoration layers after nodes but before labels, in Canvas and SVG', () => {
-    const order: string[] = []
-    const context = new Proxy(
-      {
-        measureText: (text: string) => ({ width: text.length * 7 }),
-        fillText: (text: string) => order.push(`text:${text}`),
-        strokeText: () => order.push('halo')
-      } as unknown as CanvasRenderingContext2D,
-      {
-        get(target, key) {
-          if (key in target) return Reflect.get(target, key)
-          if (key === 'arc') return () => order.push('node')
-          return () => undefined
-        },
-        set(target, key, value) {
-          if (key === 'lineWidth') order.push(`lineWidth:${value}`)
-          return Reflect.set(target, key, value)
-        }
-      }
-    )
-    const container = {
-      style: {},
-      appendChild: vi.fn(),
-      removeChild: vi.fn(),
-      ownerDocument: {
-        createElement: () => ({
-          width: 0,
-          height: 0,
-          style: {},
-          parentNode: null,
-          setAttribute: vi.fn(),
-          getContext: () => context
-        })
-      }
-    }
+    const { container, order } = recordingContainer()
     const renderer = new CanvasGraphRenderer({
       pixelRatio: () => 1,
       labels: { haloWidth: 5 }
     })
-    renderer.mount(container as unknown as HTMLElement)
+    renderer.mount(container)
     renderer.resize({ width: 300, height: 200 })
     renderer.addLayer({
       id: 'rings',
@@ -186,6 +192,27 @@ describe('node label readability', () => {
     const svg = renderer.exportSvg({ scope: 'graph' }).svg
     expect(svg.indexOf('<circle')).toBeLessThan(svg.indexOf('<text'))
     expect(svg).toContain('stroke-width="5" stroke-linejoin="round"')
+    renderer.destroy()
+  })
+
+  it('takes new label options while it is mounted', () => {
+    const { container, order } = recordingContainer()
+    const renderer = new CanvasGraphRenderer()
+    renderer.mount(container)
+    renderer.resize({ width: 300, height: 200 })
+    const graph = snapshot(10, 1, 0.3)
+    const drawsLabel = () => {
+      order.length = 0
+      renderer.render(graph)
+      return order.includes('text:Orders')
+    }
+    expect(drawsLabel()).toBe(false)
+    renderer.setLabels({ mode: 'all' })
+    expect(drawsLabel()).toBe(true)
+    expect(() => renderer.setLabels({ nodeGap: -1 })).toThrow(RangeError)
+    expect(drawsLabel()).toBe(true)
+    renderer.setLabels()
+    expect(drawsLabel()).toBe(false)
     renderer.destroy()
   })
 

@@ -35,15 +35,19 @@ export function* arrangeByDistance(
     neighbors: Neighbors,
     x: Float64Array,
     y: Float64Array
-  ) => Generator<void, void>
+  ) => Generator<void, void>,
+  /** How long each link is, as a multiple of `linkLength`. Default 1. */
+  lengths?: Float64Array
 ): Generator<void, Point[]> {
-  const neighbors = buildNeighbors(nodeCount, links)
+  const neighbors = buildNeighbors(nodeCount, links, lengths)
   yield
   const random = createRandom()
   const x = new Float64Array(nodeCount)
   const y = new Float64Array(nodeCount)
   const components = findComponents(nodeCount, neighbors)
-  const distances = new Int32Array(nodeCount)
+  const distances = lengths
+    ? new Float64Array(nodeCount)
+    : new Int32Array(nodeCount)
   components.sort((a, b) => b.length - a.length)
   yield
 
@@ -82,11 +86,14 @@ export interface Neighbors {
   /** Neighbors of node `n` are `targets[offsets[n]]` to `offsets[n + 1]`. */
   readonly offsets: Uint32Array
   readonly targets: Uint32Array
+  /** The length of the link to each target. Without it, every link counts 1. */
+  readonly lengths?: Float64Array
 }
 
 export function buildNeighbors(
   nodeCount: number,
-  links: readonly (readonly [number, number])[]
+  links: readonly (readonly [number, number])[],
+  lengths?: Float64Array
 ): Neighbors {
   const offsets = new Uint32Array(nodeCount + 1)
   for (const [source, target] of links) {
@@ -97,18 +104,25 @@ export function buildNeighbors(
     offsets[node + 1]! += offsets[node]!
   const next = offsets.slice()
   const targets = new Uint32Array(links.length * 2)
-  for (const [source, target] of links) {
+  const ways = lengths && new Float64Array(targets.length)
+  for (const [link, [source, target]] of links.entries()) {
+    if (ways) {
+      ways[next[source]!] = lengths![link]!
+      ways[next[target]!] = lengths![link]!
+    }
     targets[next[source]!++] = target
     targets[next[target]!++] = source
   }
-  return { offsets, targets }
+  return { offsets, targets, ...(ways && { lengths: ways }) }
 }
+
+type Distances = Int32Array | Float64Array
 
 /** Visits a component breadth first and records the distance of each node. */
 function visitFrom(
   start: number,
   { offsets, targets }: Neighbors,
-  distances: Int32Array
+  distances: Distances
 ): number[] {
   const visited = [start]
   distances[start] = 0
@@ -120,6 +134,59 @@ function visitFrom(
       visited.push(neighbor)
     }
   return visited
+}
+
+/** The same for links of different lengths, nearest nodes first (Dijkstra). */
+function measureFrom(
+  start: number,
+  { offsets, targets }: Neighbors,
+  lengths: Float64Array,
+  distances: Distances
+): void {
+  /** A binary heap of nodes with the distance they were added with. */
+  const heap: { node: number; distance: number }[] = []
+  const add = (node: number, distance: number) => {
+    distances[node] = distance
+    let at = heap.length
+    for (; at > 0;) {
+      const above = (at - 1) >> 1
+      if (heap[above]!.distance <= distance) break
+      heap[at] = heap[above]!
+      at = above
+    }
+    heap[at] = { node, distance }
+  }
+  const take = () => {
+    const first = heap[0]!
+    const last = heap.pop()!
+    if (heap.length === 0) return first
+    let at = 0
+    for (;;) {
+      let below = at * 2 + 1
+      if (below >= heap.length) break
+      if (
+        below + 1 < heap.length &&
+        heap[below + 1]!.distance < heap[below]!.distance
+      )
+        below++
+      if (heap[below]!.distance >= last.distance) break
+      heap[at] = heap[below]!
+      at = below
+    }
+    heap[at] = last
+    return first
+  }
+  add(start, 0)
+  while (heap.length > 0) {
+    const { node, distance } = take()
+    if (distance > distances[node]!) continue
+    for (let at = offsets[node]!; at < offsets[node + 1]!; at++) {
+      const neighbor = targets[at]!
+      const way = distance + lengths[at]!
+      if (distances[neighbor] === -1 || way < distances[neighbor]!)
+        add(neighbor, way)
+    }
+  }
 }
 
 function findComponents(nodeCount: number, neighbors: Neighbors): number[][] {
@@ -136,7 +203,7 @@ function* arrangeComponent(
   neighbors: Neighbors,
   linkLength: number,
   /** Scratch space, shared because there can be thousands of parts. */
-  distances: Int32Array,
+  distances: Distances,
   x: Float64Array,
   y: Float64Array,
   random: () => number,
@@ -158,14 +225,20 @@ function* arrangeComponent(
   const dense = size <= DENSE_NODE_LIMIT
   const pivotCount = dense ? size : PIVOT_COUNT
   const pivots = new Uint32Array(pivotCount)
-  const hops = new Int32Array(size * pivotCount)
-  const nearest = new Int32Array(size).fill(size)
+  const { lengths } = neighbors
+  const hops = lengths
+    ? new Float64Array(size * pivotCount)
+    : new Int32Array(size * pivotCount)
+  const nearest = lengths
+    ? new Float64Array(size).fill(Infinity)
+    : new Int32Array(size).fill(size)
   let longest = 1
   let pivotIndex = 0
   for (let pivot = 0; pivot < pivotCount; pivot++) {
     pivots[pivot] = nodes[pivotIndex]!
     for (const node of nodes) distances[node] = -1
-    visitFrom(nodes[pivotIndex]!, neighbors, distances)
+    if (lengths) measureFrom(nodes[pivotIndex]!, neighbors, lengths, distances)
+    else visitFrom(nodes[pivotIndex]!, neighbors, distances)
     // The next pivot is the node farthest from all pivots so far.
     let farthest = -1
     for (let index = 0; index < size; index++) {

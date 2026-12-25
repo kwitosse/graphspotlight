@@ -14,7 +14,7 @@ export interface GraphFollowNewNodesOptions {
 
 /**
  * Who moved the camera: a person, the app through a prop or method, or a layout
- * that keeps a node in its place.
+ * that fits the graph or keeps a node in its place.
  */
 export type GraphViewportChangeSource = 'user' | 'app' | 'layout'
 

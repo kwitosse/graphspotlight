@@ -150,10 +150,10 @@ test('narrow source-first workflow keeps actual legend categories and visible de
       name: 'Direct incoming authored references',
       exact: true
     })
-    .getByRole('button', { name: /README.md:26 → Saved views and navigation/ })
+    .getByRole('button', { name: /README.md:29 → Saved views and navigation/ })
     .click()
   await expect(page.locator('#details')).toContainText(
-    'Line 26, occurrence 1: [Saved views and navigation](saved-views.md)'
+    'Line 29, occurrence 1: [Saved views and navigation](saved-views.md)'
   )
   await page.locator('#details').scrollIntoViewIfNeeded()
   expect(

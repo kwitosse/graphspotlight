@@ -1,10 +1,9 @@
+import { createGraphEngine, startInitialLayout } from '@graphspotlight/engine'
 import {
-  createGraphEngine,
-  startInitialLayout,
   updateGraphPresentation,
   type GraphPresentation,
   type GraphPresentationUpdate
-} from '@graphspotlight/engine'
+} from '@graphspotlight/engine/internal'
 import { attachGraphInput } from '@graphspotlight/interactions'
 import { CanvasGraphRenderer } from '@graphspotlight/renderer'
 

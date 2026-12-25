@@ -1,47 +1,25 @@
+import { parseCsvGraph, serializeCsvGraph } from '@graphspotlight/adapter-csv'
+import { parseGexf, serializeGexf } from '@graphspotlight/adapter-gexf'
+import { parseGraphMl, serializeGraphMl } from '@graphspotlight/adapter-graphml'
 import {
-  csvAdapterPackageArea,
-  csvAdapterPackageDependencies,
-  csvAdapterPackageName
-} from '@graphspotlight/adapter-csv'
-import {
-  gexfAdapterPackageDependencies,
-  gexfAdapterPackageName
-} from '@graphspotlight/adapter-gexf'
-import {
-  graphmlAdapterPackageDependencies,
-  graphmlAdapterPackageName
-} from '@graphspotlight/adapter-graphml'
-import {
-  graphologyAdapterPackageArea,
-  graphologyAdapterPackageDependencies,
-  graphologyAdapterPackageName
+  graphologyToRawGraph,
+  graphSnapshotToGraphology
 } from '@graphspotlight/adapter-graphology'
 
-interface AdapterMetadata {
-  readonly name: string
-  readonly area?: string
-  readonly declaredDependencies: readonly string[]
+// The functions that read and write a whole graph, per package.
+const adapters = {
+  '@graphspotlight/adapter-csv': { parseCsvGraph, serializeCsvGraph },
+  '@graphspotlight/adapter-gexf': { parseGexf, serializeGexf },
+  '@graphspotlight/adapter-graphml': { parseGraphMl, serializeGraphMl },
+  '@graphspotlight/adapter-graphology': {
+    graphologyToRawGraph,
+    graphSnapshotToGraphology
+  }
 }
 
-export function readExchangePackages(): readonly AdapterMetadata[] {
-  return [
-    {
-      name: csvAdapterPackageName,
-      area: csvAdapterPackageArea,
-      declaredDependencies: csvAdapterPackageDependencies
-    },
-    {
-      name: gexfAdapterPackageName,
-      declaredDependencies: gexfAdapterPackageDependencies
-    },
-    {
-      name: graphmlAdapterPackageName,
-      declaredDependencies: graphmlAdapterPackageDependencies
-    },
-    {
-      name: graphologyAdapterPackageName,
-      area: graphologyAdapterPackageArea,
-      declaredDependencies: graphologyAdapterPackageDependencies
-    }
-  ]
+export function readExchangePackages() {
+  return Object.entries(adapters).map(([name, functions]) => {
+    const [read = '', write = ''] = Object.keys(functions)
+    return { name, read, write }
+  })
 }

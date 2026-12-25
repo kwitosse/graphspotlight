@@ -630,7 +630,10 @@ export function createDiagramTools<N = unknown, E = unknown>(
         ? 'Resize node'
         : kind === 'bend-add'
           ? 'Add bend'
-          : 'Move bend'
+          : 'Move bend',
+      handle.itemType === 'node'
+        ? { nodeIds: [handle.id] }
+        : { edgeIds: [handle.id] }
     )
     const index = handle.index ?? 0
     gesture = {

@@ -5,9 +5,12 @@ import { linkProgram, required, type GlProgram } from './gl-program.js'
 import { NODE_INSTANCE_FLOATS, NODE_SHAPE_CODES } from './scene.js'
 import {
   EDGE_INSTANCE_BYTES,
+  EDGE_INSTANCE_FLOATS,
   EDGE_KIND,
+  mergeRanges,
   type InstanceRange,
-  type WorldScene
+  type WorldScene,
+  type WorldSceneUpdate
 } from './world-scene.js'
 
 // Positions are world units relative to the scene origin. uScale is the zoom
@@ -185,6 +188,15 @@ void main() {
   outColor = color;
 }`
 
+export interface DrawOptions extends CameraPlacement {
+  readonly width: number
+  readonly height: number
+  readonly ratio: number
+  /** CSS-pixel minimum when stroke widths scale with zoom, else null. */
+  readonly minWorldStroke: number | null
+  readonly background: readonly [number, number, number, number]
+}
+
 /** GPU resources for one context; recreated after context restoration. */
 export class WebGLSceneProgram {
   private readonly edgeProgram: GlProgram
@@ -194,8 +206,12 @@ export class WebGLSceneProgram {
   private readonly edgeBuffer: WebGLBuffer
   private readonly nodeBuffer: WebGLBuffer
   private readonly cornerBuffer: WebGLBuffer
-  private edgeRuns: readonly InstanceRange[] = []
-  private nodeRuns: readonly InstanceRange[] = []
+  /** Buffers for the few items painted over an image. */
+  private readonly activeEdgeBuffer: WebGLBuffer
+  private readonly activeNodeBuffer: WebGLBuffer
+  private scene: WorldScene | null = null
+  /** What the GPU does not have yet. Without ranges, everything. */
+  private pending: { nodes?: InstanceRange[]; edges?: InstanceRange[] } = {}
   private edgeCapacity = 0
   private nodeCapacity = 0
 
@@ -216,6 +232,8 @@ export class WebGLSceneProgram {
     )
     this.edgeBuffer = required(gl.createBuffer(), 'edge buffer')
     this.nodeBuffer = required(gl.createBuffer(), 'node buffer')
+    this.activeEdgeBuffer = required(gl.createBuffer(), 'active edge buffer')
+    this.activeNodeBuffer = required(gl.createBuffer(), 'active node buffer')
     this.cornerBuffer = required(gl.createBuffer(), 'corner buffer')
 
     gl.bindBuffer(gl.ARRAY_BUFFER, this.cornerBuffer)
@@ -246,11 +264,11 @@ export class WebGLSceneProgram {
   }
 
   /** WebGL2 cannot start at an instance, so the attributes move there. */
-  private pointEdges(first: number): void {
+  private pointEdges(first: number, buffer = this.edgeBuffer): void {
     const { gl } = this
     const { attributes } = this.edgeProgram
     const start = first * EDGE_INSTANCE_BYTES
-    gl.bindBuffer(gl.ARRAY_BUFFER, this.edgeBuffer)
+    gl.bindBuffer(gl.ARRAY_BUFFER, buffer)
     for (const [name, offset] of [
       ['aFrom', 0],
       ['aTo', 8],
@@ -268,10 +286,10 @@ export class WebGLSceneProgram {
     )
   }
 
-  private pointNodes(first: number): void {
+  private pointNodes(first: number, buffer = this.nodeBuffer): void {
     const { gl } = this
     const stride = NODE_INSTANCE_FLOATS * 4
-    gl.bindBuffer(gl.ARRAY_BUFFER, this.nodeBuffer)
+    gl.bindBuffer(gl.ARRAY_BUFFER, buffer)
     for (const [name, size, offset] of [
       ['aBody', 4, 0],
       ['aShape', 2, 16],
@@ -287,95 +305,149 @@ export class WebGLSceneProgram {
       )
   }
 
-  /** Without `ranges` everything is new. */
-  uploadNodes(scene: WorldScene, ranges?: readonly InstanceRange[]): void {
+  /**
+   * Notes what changed in the scene, or a new scene without `update`. It is
+   * uploaded before the next draw, because painting over an image
+   * can do without it.
+   */
+  setScene(scene: WorldScene, update?: WorldSceneUpdate): void {
+    if (!update) this.pending = {}
+    else {
+      this.pending.nodes = addRanges(this.pending.nodes, update.nodes)
+      this.pending.edges = addRanges(this.pending.edges, update.edges)
+    }
+    this.scene = scene
+  }
+
+  private upload(scene: WorldScene): void {
+    const { nodes, edges } = this.pending
+    const scaled = (ranges: InstanceRange[], unit: number, count: number) =>
+      mergeRanges(ranges).map(([from, to]): InstanceRange => [
+        Math.min(from, count) * unit,
+        Math.min(to, count) * unit
+      ])
     const floats = NODE_INSTANCE_FLOATS
     this.nodeCapacity = this.write(
       this.nodeBuffer,
       scene.nodes.subarray(0, scene.nodeCount * floats),
       this.nodeCapacity,
-      ranges?.map(([from, to]) => [from * floats, to * floats])
+      nodes && scaled(nodes, floats, scene.nodeCount)
     )
-    this.nodeRuns = scene.nodeRuns
-  }
-
-  uploadEdges(scene: WorldScene, ranges?: readonly InstanceRange[]): void {
-    const bytes = EDGE_INSTANCE_BYTES
     this.edgeCapacity = this.write(
       this.edgeBuffer,
       scene.edges,
       this.edgeCapacity,
-      ranges?.map(([from, to]) => [from * bytes, to * bytes])
+      edges && scaled(edges, EDGE_INSTANCE_BYTES, scene.edgeCount)
     )
-    this.edgeRuns = scene.edgeRuns
+    this.pending = { nodes: [], edges: [] }
   }
 
   get instances(): number {
-    return total(this.edgeRuns) + total(this.nodeRuns)
+    return this.scene
+      ? total(this.scene.edgeRuns) + total(this.scene.nodeRuns)
+      : 0
   }
 
   /** Paints into the bound framebuffer, all or only a share from 0 to 1. */
   draw(
-    options: CameraPlacement & {
-      readonly width: number
-      readonly height: number
-      readonly ratio: number
-      /** CSS-pixel minimum when stroke widths scale with zoom, else null. */
-      readonly minWorldStroke: number | null
-      readonly background: readonly [number, number, number, number]
-    },
+    options: DrawOptions,
     { from, to }: { readonly from: number; readonly to: number } = {
       from: 0,
       to: 1
+    },
+    runs?: {
+      readonly nodes: readonly InstanceRange[]
+      readonly edges: readonly InstanceRange[]
     }
   ): void {
-    const gl = this.gl
+    const { gl, scene } = this
+    if (!scene) return
+    const { nodes, edges } = runs ?? {
+      nodes: scene.nodeRuns,
+      edges: scene.edgeRuns
+    }
+    this.upload(scene)
     gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight)
-    if (from === 0) {
-      const [r, g, b, a] = options.background
-      gl.clearColor(r * a, g * a, b * a, a)
-      gl.clear(gl.COLOR_BUFFER_BIT)
-    }
-    gl.enable(gl.BLEND)
-    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA)
-    const camera = ({ program, uniforms }: GlProgram) => {
-      gl.useProgram(program)
-      gl.uniform2f(uniforms.uSize, options.width, options.height)
-      gl.uniform2f(uniforms.uOffset, options.offsetX, options.offsetY)
-      gl.uniform1f(uniforms.uScale, options.scale)
-    }
+    if (from === 0) this.clear(options)
     // Edges come first, so that nodes cover them.
-    const { instances } = this
-    const edgeInstances = total(this.edgeRuns)
+    const edgeInstances = total(edges)
+    const instances = edgeInstances + total(nodes)
     const first = Math.round(from * instances)
     const end = Math.round(to * instances)
-    const edges = share(this.edgeRuns, first, end)
-    const nodes = share(
-      this.nodeRuns,
-      first - edgeInstances,
-      end - edgeInstances
+    this.drawEdges(options, share(edges, first, end))
+    this.drawNodes(
+      options,
+      share(nodes, first - edgeInstances, end - edgeInstances)
     )
-    if (edges.length > 0) {
-      camera(this.edgeProgram)
-      const { uWorldStroke, uMinStroke } = this.edgeProgram.uniforms
-      gl.uniform1f(uWorldStroke, options.minWorldStroke === null ? 0 : 1)
-      gl.uniform1f(uMinStroke, options.minWorldStroke ?? 0)
-      gl.bindVertexArray(this.edgeVao)
-      for (const [start, stop] of edges) {
-        this.pointEdges(start)
-        gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, stop - start)
-      }
-    }
-    if (nodes.length > 0) {
-      camera(this.nodeProgram)
-      gl.uniform1f(this.nodeProgram.uniforms.uRatio, options.ratio)
-      gl.bindVertexArray(this.nodeVao)
-      for (const [start, stop] of nodes) {
-        this.pointNodes(start)
-        gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, stop - start)
-      }
-    }
     gl.bindVertexArray(null)
+  }
+
+  /** Paints a few instances over what the bound framebuffer shows. */
+  drawOver(options: DrawOptions, nodes: Float32Array, edges: Float32Array) {
+    const { gl, activeEdgeBuffer, activeNodeBuffer } = this
+    gl.bindBuffer(gl.ARRAY_BUFFER, activeEdgeBuffer)
+    gl.bufferData(gl.ARRAY_BUFFER, edges, gl.STREAM_DRAW)
+    gl.bindBuffer(gl.ARRAY_BUFFER, activeNodeBuffer)
+    gl.bufferData(gl.ARRAY_BUFFER, nodes, gl.STREAM_DRAW)
+    gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight)
+    const count = edges.length / EDGE_INSTANCE_FLOATS
+    this.drawEdges(options, [[0, count]], activeEdgeBuffer)
+    this.drawNodes(
+      options,
+      [[0, nodes.length / NODE_INSTANCE_FLOATS]],
+      activeNodeBuffer
+    )
+    gl.bindVertexArray(null)
+  }
+
+  private clear({ background: [r, g, b, a] }: DrawOptions): void {
+    const { gl } = this
+    gl.clearColor(r * a, g * a, b * a, a)
+    gl.clear(gl.COLOR_BUFFER_BIT)
+  }
+
+  private use({ program, uniforms }: GlProgram, options: DrawOptions): void {
+    const { gl } = this
+    gl.enable(gl.BLEND)
+    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA)
+    gl.useProgram(program)
+    gl.uniform2f(uniforms.uSize, options.width, options.height)
+    gl.uniform2f(uniforms.uOffset, options.offsetX, options.offsetY)
+    gl.uniform1f(uniforms.uScale, options.scale)
+  }
+
+  private drawEdges(
+    options: DrawOptions,
+    ranges: readonly InstanceRange[],
+    buffer?: WebGLBuffer
+  ): void {
+    if (total(ranges) === 0) return
+    const { gl } = this
+    this.use(this.edgeProgram, options)
+    const { uWorldStroke, uMinStroke } = this.edgeProgram.uniforms
+    gl.uniform1f(uWorldStroke, options.minWorldStroke === null ? 0 : 1)
+    gl.uniform1f(uMinStroke, options.minWorldStroke ?? 0)
+    gl.bindVertexArray(this.edgeVao)
+    for (const [from, to] of ranges) {
+      this.pointEdges(from, buffer)
+      gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, to - from)
+    }
+  }
+
+  private drawNodes(
+    options: DrawOptions,
+    ranges: readonly InstanceRange[],
+    buffer?: WebGLBuffer
+  ): void {
+    if (total(ranges) === 0) return
+    const { gl } = this
+    this.use(this.nodeProgram, options)
+    gl.uniform1f(this.nodeProgram.uniforms.uRatio, options.ratio)
+    gl.bindVertexArray(this.nodeVao)
+    for (const [from, to] of ranges) {
+      this.pointNodes(from, buffer)
+      gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, to - from)
+    }
   }
 
   private write(
@@ -409,12 +481,24 @@ export class WebGLSceneProgram {
     if (gl.isContextLost()) return
     gl.deleteBuffer(this.edgeBuffer)
     gl.deleteBuffer(this.nodeBuffer)
+    gl.deleteBuffer(this.activeEdgeBuffer)
+    gl.deleteBuffer(this.activeNodeBuffer)
     gl.deleteBuffer(this.cornerBuffer)
     gl.deleteVertexArray(this.edgeVao)
     gl.deleteVertexArray(this.nodeVao)
     gl.deleteProgram(this.edgeProgram.program)
     gl.deleteProgram(this.nodeProgram.program)
   }
+}
+
+/** Keeps the list short when many repaints follow each other. */
+function addRanges(
+  ranges: InstanceRange[] | undefined,
+  added: readonly InstanceRange[]
+): InstanceRange[] | undefined {
+  if (!ranges) return undefined
+  const all = [...ranges, ...added]
+  return all.length > 1_000 ? mergeRanges(all) : all
 }
 
 function total(runs: readonly InstanceRange[]): number {

@@ -187,6 +187,35 @@ is the default. See
 [the example with all parts](../../vue/building-blocks/index.html) and
 [nested groups](nested-groups.md).
 
+## Search, filter, details and a menu
+
+Put these parts in the slot of `Graph` too. `facets` and `menu` come from your
+script:
+
+```vue
+<template>
+  <Graph :graph="graph" style="height: 480px">
+    <GraphSearch />
+    <GraphFilter :facets="facets" />
+    <GraphDetails v-slot="{ item }">
+      <template v-if="item.type === 'node'">{{ item.node.data.team }}</template>
+    </GraphDetails>
+    <GraphContextMenu :items="menu" />
+  </Graph>
+</template>
+```
+
+- `facets` is a list such as
+  `[{ label: 'Team', nodeValue: (node) => node.data?.team }]`.
+- `menu` is a function that gets the node, the edge or the background and returns
+  entries such as `{ label: 'Open', onSelect: () => {} }`.
+- Without a slot, `GraphDetails` lists the texts and numbers in `data`.
+- `@result`, `@hidden-change` and `@item-change` report what people do. A template
+  ref gives `focus()` for the search, and `getHidden()` and `setHidden()` for the
+  filter.
+
+All options are in [search, filter and inspect](../guides/explore.md).
+
 ## Lifecycle
 
 - **Mount:** one engine and one `CanvasGraphRenderer` (or `rendererFactory()`)

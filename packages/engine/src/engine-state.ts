@@ -27,7 +27,11 @@ import {
   type EvaluatedStyles,
   GraphStyleEvaluationError
 } from './style-rules.js'
-import { type GraphViewSnapshot, GraphViewRuntime } from './view.js'
+import {
+  type GraphFilterControl,
+  type GraphViewSnapshot,
+  GraphViewRuntime
+} from './view.js'
 import { ArrangedNodes } from './arranged-nodes.js'
 import { NodeMeasurementRegistry } from './node-measurements.js'
 import type { AdditionalLabel } from './additional-labels.js'
@@ -158,18 +162,22 @@ export class EngineState<NodeData, EdgeData> {
   viewportGeneration = 0
   /** Height in pixels that a bar covers at the bottom. Fits leave it free. */
   bottomInset = 0
+  /** Elements above the drawing that a fit keeps clear of nodes. */
+  readonly covers = new Set<() => HTMLElement | null>()
   /** The last fit. A new inset repeats it while the camera is untouched. */
   lastFit: {
     readonly viewport: ViewportState
     readonly options: GraphEngineFitOptions
     readonly ofLayout: boolean
   } | null = null
-  /** Shows everything while a layout runs, so that it places every item. */
-  suspendTimeline: (() => void) | null = null
+  /** Show everything while a layout runs, so that it places every item. */
+  readonly suspendFilters = new Map<GraphFilterControl, () => void>()
   /** The view that playback just reached. Its picture blends in. */
   blendedView: object | null = null
-  /** The fit of the last layout, while the host has no size yet. */
+  /** The fit of the last layout, while the host has no room for it. */
   fitWhenSized: GraphEngineFitOptions | null = null
+  /** Tells a framework binding that a layout moved the camera. */
+  onLayoutFit: ((viewport: ViewportState) => void) | null = null
   readonly fitViewportTargets = new WeakSet<object>()
   /** The camera of the last fit that showed the whole graph. */
   wholeGraphViewport: ViewportState | null = null

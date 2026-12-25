@@ -721,4 +721,34 @@ describe('edit history', () => {
   it('discards undo after a redo listener clears the graph and its event throws', () => {
     expectMissedReplacementToResetHistory('redo', 'clear')
   })
+
+  it('keeps other changes out of a step with a scope', () => {
+    const store = createGraphStore(fixture())
+    const history = createEditHistory(store)
+    const place = (id: string) => store.getNode(id)?.position?.x
+    const move = (from: number) => {
+      const step = history.begin('Move A', { nodeIds: ['a'] })
+      store.updateNodePosition('a', { x: from, y: 0 })
+      // A data update of the app arrives during the drag.
+      store.updateNodePosition('c', { x: from + 500, y: 0 })
+      return step
+    }
+    move(10).end()
+    expect(history.undo().ok).toBe(true)
+    expect([place('a'), place('c')]).toEqual([0, 510])
+    expect(history.redo().ok).toBe(true)
+    expect([place('a'), place('c')]).toEqual([10, 510])
+    move(30).rollback()
+    expect([place('a'), place('c')]).toEqual([10, 530])
+    expect(history.getState().undoCount).toBe(1)
+  })
+
+  it('records no step when only items outside the scope changed', () => {
+    const store = createGraphStore(fixture())
+    const history = createEditHistory(store)
+    const step = history.begin('Bend AB', { edgeIds: ['ab'] })
+    store.updateNodePosition('c', { x: 500, y: 0 })
+    step.end()
+    expect(history.getState().undoCount).toBe(0)
+  })
 })

@@ -1,7 +1,7 @@
 {
   "provenance": {
     "repository": "https://github.com/kwitosse/graphspotlight",
-    "revision": "sha256:bd7cb5540943310d7cd1cabc3bc5f338357262d668290234f1f37833b621090c",
+    "revision": "sha256:f434c81c7e1458d673425e9863f5a908ceb703c55f9b6e59941f8566d5584923",
     "visibility": "Public source repository.",
     "license": "MIT",
     "licensePath": "graph-library/LICENSE",
@@ -20,24 +20,24 @@
       "id": "graph-library/docs/concepts/README.md",
       "title": "Concepts Docs",
       "category": "concepts",
-      "bytes": 3948,
-      "sha256": "10ac2c11ec60a91f9ca487703ab449b1a0cc38516348c11a4909755cbfc72dec",
+      "bytes": 4228,
+      "sha256": "6b32dd02c44d52b2add2f0e1d3d2773b61c7b14318c9a9221373af1b2aec4e57",
       "exclusions": {
         "external": 0,
         "unsupported": 0,
-        "outsideCurated": 9
+        "outsideCurated": 11
       }
     },
     {
       "id": "graph-library/docs/concepts/accessibility-and-input.md",
       "title": "Accessibility and input",
       "category": "concepts",
-      "bytes": 14127,
-      "sha256": "c3c4212e1fdb9de96c5bdf7be827cd399daaff449f4368f58faf5cc855924e25",
+      "bytes": 14343,
+      "sha256": "1f13a64438776f4ddc87d331536935f7521e35f5d5c684d69327593e68a55dd4",
       "exclusions": {
         "external": 1,
         "unsupported": 0,
-        "outsideCurated": 8
+        "outsideCurated": 9
       }
     },
     {
@@ -128,12 +128,12 @@
       "id": "graph-library/docs/getting-started/index.md",
       "title": "Getting started",
       "category": "getting-started",
-      "bytes": 3580,
-      "sha256": "1f4f8de2fb1304f53d4120983a93a302a8db47bd9c0d469efc8c94fb52c43254",
+      "bytes": 3735,
+      "sha256": "05140edbced7b1629321f7d058ed6b91e111fe2b6d2a2ad3a7875746deb5e794",
       "exclusions": {
         "external": 2,
         "unsupported": 3,
-        "outsideCurated": 14
+        "outsideCurated": 18
       }
     },
     {
@@ -187,33 +187,33 @@
   ],
   "references": [
     {
-      "id": "graph-library/docs/concepts/README.md:26:1",
+      "id": "graph-library/docs/concepts/README.md:29:1",
       "source": "graph-library/docs/concepts/README.md",
       "target": "graph-library/docs/concepts/saved-views.md",
       "label": "Saved views and navigation",
       "destination": "saved-views.md",
       "fragment": null,
-      "line": 26,
+      "line": 29,
       "ordinal": 1
     },
     {
-      "id": "graph-library/docs/concepts/README.md:39:1",
+      "id": "graph-library/docs/concepts/README.md:42:1",
       "source": "graph-library/docs/concepts/README.md",
       "target": "graph-library/docs/concepts/reusable-exploration.md",
       "label": "Reusable exploration",
       "destination": "reusable-exploration.md",
       "fragment": null,
-      "line": 39,
+      "line": 42,
       "ordinal": 1
     },
     {
-      "id": "graph-library/docs/concepts/README.md:43:1",
+      "id": "graph-library/docs/concepts/README.md:46:1",
       "source": "graph-library/docs/concepts/README.md",
       "target": "graph-library/docs/concepts/style-scales.md",
       "label": "Style scales and legends",
       "destination": "style-scales.md",
       "fragment": null,
-      "line": 43,
+      "line": 46,
       "ordinal": 1
     },
     {

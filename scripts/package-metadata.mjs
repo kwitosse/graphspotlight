@@ -33,6 +33,7 @@ const descriptions = {
   'adapter-csv': 'CSV and TSV graph data import',
   'adapter-graphology': 'Structural Graphology graph adapter',
   'adapter-graphml': 'GraphML graph data import and export',
+  'adapter-diagram': 'Mermaid flowchart and Graphviz DOT import',
   'adapter-gexf': 'GEXF graph data import and export',
   'adapter-maplibre':
     'Geographic graph anchors and scoped MapLibre presentation',
@@ -46,6 +47,11 @@ const descriptions = {
   'renderer-webgl': 'Optional WebGL2 graph renderer with Canvas fallback',
   'export-browser':
     'Explicit bounded Chromium PNG, SVG and PDF graph export jobs'
+}
+
+// Words people search for that the package name does not contain.
+const searchTerms = {
+  'adapter-diagram': ['mermaid', 'flowchart', 'graphviz', 'dot']
 }
 
 export const repositoryMetadataFields = ['repository', 'homepage', 'bugs']
@@ -96,7 +102,8 @@ export function packageMetadata(folder) {
         'node-link-diagram',
         'canvas',
         'typescript',
-        ...folder.split('-')
+        ...folder.split('-'),
+        ...(searchTerms[folder] ?? [])
       ])
     ]
   }
