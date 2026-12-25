@@ -639,7 +639,9 @@ export class CanvasGraphRenderer<
       const line = strokedEdgeGeometry(
         geometry,
         markers,
-        edge.style.strokeWidth
+        edge.style.strokeWidth,
+        1,
+        edge.style.opacity
       )
       if (edge.style.haloWidth! > 0) {
         context.globalAlpha = edge.style.opacity * HALO_OPACITY

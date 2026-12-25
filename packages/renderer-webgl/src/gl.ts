@@ -6,6 +6,8 @@ import { NODE_INSTANCE_FLOATS, NODE_SHAPE_CODES } from './scene.js'
 import {
   EDGE_INSTANCE_BYTES,
   EDGE_KIND,
+  TRIM_RANGE,
+  TRIM_STEPS,
   type InstanceRange,
   type WorldScene
 } from './world-scene.js'
@@ -43,6 +45,12 @@ void main() {
         : (kind & ${EDGE_KIND.trimStart}) != 0 ? 1.4 : 0.0)
       : ((kind & ${EDGE_KIND.capEnd}) != 0 ? 1.0
         : (kind & ${EDGE_KIND.trimEnd}) != 0 ? -1.4 : 0.0);
+    float trims = fract(aShape.y) * ${TRIM_RANGE}.0;
+    float trim = aCorner.x < 0.0
+      ? floor(trims) : floor(fract(trims) * ${TRIM_RANGE}.0 + 0.5);
+    if (trim > 0.0 && abs(cap) > 1.0 && halfWidth > 0.0)
+      cap = sign(cap) * min(trim / ${TRIM_STEPS}.0, length(delta) * uScale)
+        / halfWidth;
     if (aCorner.x > 0.0) p = aTo * uScale;
     p += (along * cap + vec2(-along.y, along.x) * aCorner.y) * halfWidth;
   } else {

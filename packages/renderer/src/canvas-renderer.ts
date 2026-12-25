@@ -1574,7 +1574,7 @@ export class SlimCanvasGraphRenderer<
         painter.edge(
           style,
           strokeWidth,
-          strokedEdgeGeometry(geometry, markers, strokeWidth),
+          strokedEdgeGeometry(geometry, markers, strokeWidth, 1, style.opacity),
           markers
         )
         painter.move(moved)
@@ -1589,7 +1589,13 @@ export class SlimCanvasGraphRenderer<
         painter.edge(
           style,
           strokeWidth,
-          strokedEdgeGeometry(geometry, markers, strokeWidth, scale),
+          strokedEdgeGeometry(
+            geometry,
+            markers,
+            strokeWidth,
+            scale,
+            style.opacity
+          ),
           markers.some((marker) => view.contains(marker.tip))
             ? markers
             : NO_MARKERS,
@@ -1662,7 +1668,13 @@ export class SlimCanvasGraphRenderer<
       painter.edge(
         edge.style,
         edge.style.strokeWidth,
-        strokedEdgeGeometry(geometry, markers, edge.style.strokeWidth),
+        strokedEdgeGeometry(
+          geometry,
+          markers,
+          edge.style.strokeWidth,
+          1,
+          edge.style.opacity
+        ),
         markers,
         1,
         paintStroke

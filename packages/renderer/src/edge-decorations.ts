@@ -132,24 +132,62 @@ export function trimsEdgeStroke(
   return strokeWidth < Math.hypot(side.x - tip.x, side.y - tip.y) * 1.2
 }
 
+/** Overlap of a line with its arrow that closes the seam between them. */
+const SEAM_OVERLAP = 0.5
+
+/**
+ * How far in front of the tip a see-through line has to end, in CSS pixels.
+ * It would otherwise show through its arrow as a darker streak.
+ *
+ * @hidden
+ */
+export function translucentTrim(
+  strokeWidth: number,
+  marker: EdgeMarkerGeometry
+): number {
+  if (marker.kind === 'segment') return 0
+  let depth: number
+  let width: number
+  if (marker.kind === 'circle') depth = width = marker.radius * 2
+  else {
+    const { points } = marker
+    const [tip, side] = points
+    const back =
+      points.length === 3
+        ? { x: (side.x + points[2].x) / 2, y: (side.y + points[2].y) / 2 }
+        : points[2]
+    const other = points[points.length - 1]
+    depth = Math.hypot(back.x - tip.x, back.y - tip.y)
+    width = Math.hypot(side.x - other.x, side.y - other.y)
+  }
+  return strokeWidth < width
+    ? Math.max(0, depth + strokeWidth / 2 - SEAM_OVERLAP)
+    : 0
+}
+
 /**
  * The path to stroke below the markers. A wide line would otherwise blunt the
- * tip of its arrow. `strokeWidth` uses the units of the geometry.
+ * tip of its arrow, and a see-through one would darken it. `strokeWidth` uses
+ * the units of the geometry.
  */
 export function strokedEdgeGeometry(
   geometry: EdgePathGeometry,
   markers: readonly EdgeMarkerGeometry[],
   strokeWidth: number,
-  scale = 1
+  scale = 1,
+  opacity = 1
 ): EdgePathGeometry {
   let result = geometry
-  for (const marker of markers)
-    if (trimsEdgeStroke(strokeWidth, marker))
+  for (const marker of markers) {
+    const trim = opacity < 1 ? translucentTrim(strokeWidth, marker) : 0
+    if (trim > 0) result = trimEdge(result, marker.endpoint, trim / scale)
+    else if (trimsEdgeStroke(strokeWidth, marker))
       result = trimEdge(
         result,
         marker.endpoint,
         (strokeWidth / scale) * TRIM_PER_STROKE
       )
+  }
   return result
 }
 
