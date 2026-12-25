@@ -361,3 +361,28 @@ it('stops at the limits and never throws', () => {
   ])
     expect(() => parse(text)).not.toThrow()
 })
+
+describe('playground: text from strangers', () => {
+  // A shared link opens such a text at once, so it must not block the page.
+  const gap = ' '.repeat(LIMITS.characters - 100)
+  it.each([
+    ['a Mermaid link', `graph TD\na -- ${gap}x`],
+    ['a Mermaid link with text', `graph TD\na -- x${gap}y --> b`],
+    ['a field', `a -> b: x${gap}y`]
+  ])('reads a long gap in %s quickly', (_, text) => {
+    const start = performance.now()
+    parse(text)
+    expect(performance.now() - start).toBeLessThan(2_000)
+  })
+
+  it('still reads link texts and fields with spaces around them', () => {
+    expect(edges('graph TD\na --   two words   --> b')).toEqual([
+      'a > b (two words)'
+    ])
+    expect(parse('a -> b: calls, load per day  =  3').edges[0]).toMatchObject({
+      label: 'calls',
+      data: { 'load per day': 3 }
+    })
+    expect(edges('a -> b: x =')).toEqual(['a > b (x =)'])
+  })
+})

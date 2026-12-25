@@ -2,7 +2,7 @@ import { mkdtemp, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { beforeAll, describe, expect, it } from 'vitest'
-import { readGraphFile } from '../mcp/src/files'
+import { isRemote, readGraphFile } from '../mcp/src/files'
 import {
   changeGraph,
   describeGraph,
@@ -151,6 +151,18 @@ describe('files', () => {
     await expect(
       readGraphFile({ path: json, color_by: 'nope' })
     ).rejects.toThrow('the nodes have no attribute "nope"')
+  })
+
+  it('does not contact other computers', () => {
+    for (const file of ['\\\\host\\share\\a.csv', '//host/share/a.csv'])
+      expect(isRemote(file)).toBe(true)
+    for (const file of [
+      '/tmp/a.csv',
+      'C:\\data\\a.csv',
+      '\\\\wsl.localhost\\Ubuntu\\a.csv',
+      '\\\\wsl$\\Ubuntu\\a.csv'
+    ])
+      expect(isRemote(file)).toBe(false)
   })
 
   it('refuses other files without quoting them', async () => {
