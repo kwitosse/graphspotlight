@@ -326,6 +326,10 @@ export default defineConfig({
           { text: 'Agent replay', link: '/guides/agent-replay.html' },
           { text: 'npm time machine', link: '/guides/npm-time-machine.html' },
           {
+            text: 'Fraud investigation',
+            link: '/guides/fraud-investigation.html'
+          },
+          {
             text: 'Compare versions',
             link: '/concepts/version-comparison.html'
           }

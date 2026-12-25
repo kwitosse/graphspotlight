@@ -159,6 +159,16 @@ const recipes = {
       })
     }
   },
+  'react-fraud-investigation': {
+    width: 1300,
+    async ready(page) {
+      // The traced money from the alert to the ways out of the bank.
+      await page.getByRole('button', { name: 'Follow the money' }).click()
+      await page.addStyleTag({
+        content: '.graph [aria-label="Graph controls"] { visibility: hidden }'
+      })
+    }
+  },
   'vanilla-group-scope': groupScope,
   'react-group-scope': groupScope,
   'vanilla-saved-queries': savedQuery,
