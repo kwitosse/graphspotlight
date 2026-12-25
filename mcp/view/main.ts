@@ -71,8 +71,7 @@ async function connect() {
   }
   app.ontoolinput = ({ arguments: input }) => {
     if (finished || !isNew(input)) return
-    finish()
-    view.show(readGraph(input))
+    show({ graph: readGraph(input) })
   }
   app.ontoolresult = async ({ content, isError, _meta }) => {
     if (isError) {
@@ -110,12 +109,14 @@ async function connect() {
     clearTimeout(timer)
   }
   let shown = ''
-  function show({ graph, positions }: Payload) {
+  function show({ graph, positions }: Omit<Payload, 'id'>) {
     finish()
     const text = JSON.stringify(graph)
     // The view may already show it, and the user may have moved something.
     if (text === shown) return latest && moved(latest)
     shown = text
+    // These are places in an earlier, incomplete graph.
+    latest = undefined
     view.show(graph, positions)
   }
 
@@ -188,8 +189,8 @@ async function connect() {
   }
   const can = app.getHostCapabilities()
   const context = app.getHostContext()
+  let telling: ReturnType<typeof setTimeout> | undefined
   if (can?.updateModelContext) {
-    let telling: ReturnType<typeof setTimeout> | undefined
     events.selected = (graph, nodes) => {
       clearTimeout(telling)
       telling = setTimeout(() => {
@@ -207,11 +208,16 @@ async function connect() {
     }
   }
   if (can?.message)
-    events.ask = (graph, nodes) => {
+    events.ask = async (graph, nodes) => {
       const names = nodes.slice(0, 5).map((node) => `"${labelOf(node)}"`)
       const more = nodes.length - names.length
-      app
-        .sendMessage({
+      try {
+        // VS Code puts the selection into its input and takes no question
+        // while there is something in it. The question names the nodes anyway.
+        clearTimeout(telling)
+        if (can.updateModelContext)
+          await app.updateModelContext({ content: [] }).catch(console.error)
+        const { isError } = await app.sendMessage({
           role: 'user',
           content: [
             {
@@ -220,7 +226,14 @@ async function connect() {
             }
           ]
         })
-        .catch(console.error)
+        view.say(
+          isError
+            ? 'The question was not accepted. Clear the message you are writing and try again.'
+            : ''
+        )
+      } catch (error) {
+        console.error(error)
+      }
     }
   if (can?.downloadFile)
     events.saveImage = (title, dataUrl) => {

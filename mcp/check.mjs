@@ -301,6 +301,20 @@ await phone.send(
 await phone.frame.getByRole('heading', { name: 'Payments' }).waitFor()
 await phone.picture('phone')
 
+// A row that is too wide for a narrow chat runs from top to bottom.
+const narrow = await openView({ theme: 'light' }, { width: 360, height: 700 })
+const row = { ...input, layout: 'layers', direction: 'LR' }
+await narrow.send('sendToolInput', { arguments: row })
+const rowResult = await call('show_graph', row)
+await narrow.send('sendToolResult', rowResult)
+const places = Object.values(await saved(idOf(rowResult)))
+const span = (axis) => {
+  const values = places.map((point) => point[axis])
+  return Math.max(...values) - Math.min(...values)
+}
+await narrow.picture('narrow')
+assert.ok(span(1) > span(0), 'A narrow chat gets a column.')
+
 // An error is readable.
 const failed = await client.callTool({
   name: 'show_graph_file',

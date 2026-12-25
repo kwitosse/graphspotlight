@@ -9,6 +9,7 @@ import {
   type EvaluatedStyles,
   evaluateStyleRules
 } from './style-rules.js'
+import { RenderRecordCache } from './render-record-cache.js'
 import { assertActive, emitLifecycle } from './engine-lifecycle-events.js'
 import {
   invalidateLayoutGeometry,
@@ -124,6 +125,8 @@ export function setTheme<NodeData, EdgeData>(
   runtime.interactionStyles =
     runtime.interactionPalettes[renderColorScheme(theme)]
   runtime.renderSnapshotCache = null
+  // The records hold styles that were resolved with the earlier theme.
+  runtime.renderRecords = new RenderRecordCache()
   if (!sameGeometry) {
     runtime.styleGeometryRevision += 1
     invalidateLayoutGeometry(runtime, true)
