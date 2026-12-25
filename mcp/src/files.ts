@@ -23,6 +23,10 @@ export async function readGraphFile(
   options: FileOptions
 ): Promise<{ graph: Graph; notes: string[] }> {
   const file = path.resolve(options.path.replace(/^~(?=$|[\\/])/, homedir()))
+  if (isRemote(file))
+    throw new Error(
+      'This tool only reads files on this computer. Copy the file here first.'
+    )
   if (!EXTENSIONS.includes(path.extname(file).toLowerCase()))
     throw new Error(
       `This tool reads ${EXTENSIONS.join(', ')} files. For other files, read the content and call show_graph.`
@@ -73,6 +77,14 @@ export async function readGraphFile(
   notes.push(available(attributes))
   return { graph, notes }
 }
+
+/**
+ * Windows signs in to the computer that a path like `\\name\folder` names, so
+ * a path from a stranger's text could hand over the user's password hash. The
+ * Linux folders of this computer have such paths as well and stay readable.
+ */
+export const isRemote = (file: string) =>
+  /^[\\/]{2}(?!(?:wsl\$|wsl\.localhost)[\\/])/i.test(file)
 
 async function readText(file: string): Promise<string> {
   const handle = await open(file).catch((error: NodeJS.ErrnoException) => {

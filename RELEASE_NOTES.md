@@ -1,6 +1,6 @@
 # GraphSpotlight release notes
 
-The current npm alpha is `0.1.0-alpha.4`. All 23 SDK packages share this
+The current npm alpha is `0.1.0-alpha.5`. All 23 SDK packages share this
 version. Source-checkout manifests use `0.0.0` for
 workspace builds. See [project status](docs/project-status.md) and
 [release policy](docs/releases.md).
@@ -39,7 +39,10 @@ workspace builds. See [project status](docs/project-status.md) and
 - Fitting whole nodes and labels no longer cuts off the loop of the topmost node.
 - SVG export places plain labels at the same height as Canvas.
 
-## 0.1.0-alpha.5 (not published yet)
+## 0.1.0-alpha.5
+
+Published on December 25, 2026. All 23 packages carry an npm provenance
+attestation.
 
 **Breaking changes before the beta**
 
