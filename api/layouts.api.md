@@ -773,8 +773,11 @@ class LayoutPipeline<N = unknown, E = unknown> implements GraphLayout<N, E> {
     readonly capabilities: Readonly<{
         abortSignal: true;
         edgeRoutes: boolean;
+        edgeRoutesByDefault?: true;
         groups?: true;
         labelPlacements: boolean;
+        labelRoom?: true;
+        measuresNodes?: 'sized' | true;
         nodeGeometry: NonNullable<LayoutCapabilities['nodeGeometry']>;
     }>;
     constructor(options: LayoutPipelineOptions<N, E>);

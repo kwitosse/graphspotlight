@@ -109,8 +109,11 @@ export class LayoutPipeline<N = unknown, E = unknown> implements GraphLayout<
     abortSignal: true
     nodeGeometry: NonNullable<LayoutCapabilities['nodeGeometry']>
     edgeRoutes: boolean
+    edgeRoutesByDefault?: true
     labelPlacements: boolean
     groups?: true
+    labelRoom?: true
+    measuresNodes?: true | 'sized'
   }>
   private readonly options: LayoutPipelineOptions<N, E>
   constructor(options: LayoutPipelineOptions<N, E>) {
@@ -142,7 +145,7 @@ export class LayoutPipeline<N = unknown, E = unknown> implements GraphLayout<
           : (options.positions.layout.capabilities?.nodeGeometry ??
             ('optional' as const)),
       edgeRoutes: !!options.routing,
-      ...(options.routing && { edgeRoutesByDefault: true }),
+      ...(options.routing && { edgeRoutesByDefault: true as const }),
       labelPlacements: !!options.labels,
       ...(options.positions.layout.capabilities?.groups && {
         groups: true as const
