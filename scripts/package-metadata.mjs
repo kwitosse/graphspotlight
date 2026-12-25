@@ -48,6 +48,12 @@ const descriptions = {
     'Explicit bounded Chromium PNG, SVG and PDF graph export jobs'
 }
 
+/**
+ * Left out of the npm packages. The declaration maps point to sources that are
+ * not published, and the build state is only useful here.
+ */
+export const unpublishedFiles = ['!dist/**/*.map', '!dist/*.tsbuildinfo']
+
 export const repositoryMetadataFields = ['repository', 'homepage', 'bugs']
 
 /** Only canonical HTTPS coordinates can be used to construct source links. */

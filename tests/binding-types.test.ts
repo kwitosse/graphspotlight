@@ -106,3 +106,41 @@ export const input: ReturnType<typeof angular.graph> = graph
 `)
   ).toEqual([])
 })
+
+it('publishes declarations that pass the strictest compiler options', () => {
+  const names = [
+    'core',
+    'engine',
+    'renderer',
+    'layouts',
+    'interactions',
+    'layer-minimap',
+    'react',
+    'vue'
+  ]
+  const program = ts.createProgram(
+    names.map((name) => path.join(root, 'packages', name, 'dist/index.d.ts')),
+    {
+      target: ts.ScriptTarget.ES2022,
+      module: ts.ModuleKind.ESNext,
+      moduleResolution: ts.ModuleResolutionKind.Bundler,
+      lib: ['lib.es2022.d.ts', 'lib.dom.d.ts', 'lib.dom.iterable.d.ts'],
+      types: [],
+      strict: true,
+      exactOptionalPropertyTypes: true,
+      noUncheckedIndexedAccess: true,
+      skipLibCheck: false,
+      noEmit: true
+    }
+  )
+  const own = path.join(root, 'packages')
+  expect(
+    ts
+      .getPreEmitDiagnostics(program)
+      .filter(({ file }) => file?.fileName.startsWith(own))
+      .map(
+        ({ file, messageText }) =>
+          `${path.relative(root, file!.fileName)}: ${ts.flattenDiagnosticMessageText(messageText, ' ')}`
+      )
+  ).toEqual([])
+})
