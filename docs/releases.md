@@ -115,6 +115,14 @@ published under `latest`, so an install without a tag gets the newest version.
    contents stop the run before anything is published.
 4. Check the `latest` tag, integrity and provenance on npm, then update the
    published state and docs as described above.
+5. Add the bill of materials to `release/sbom/`. The candidate contains it as
+   `<version>.cdx.json`, but the workflow packs the archives again, so create it
+   from the published ones. Do this on the published revision, because the
+   third-party versions come from its lockfile. Get the archives with `npm pack`.
+
+   ```sh
+   node scripts/sbom.mjs <tarballs> <revision> release/sbom/<version>.cdx.json
+   ```
 
 The build job checks the archives in installed consumers. A separate job, which
 installs no project dependencies, publishes those same bytes in dependency order.
