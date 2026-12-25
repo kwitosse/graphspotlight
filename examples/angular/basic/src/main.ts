@@ -113,13 +113,6 @@ const hideQueue: ReturnType<GraphComponent['viewFilters']> = [
       ownership()
     }}</output>
     <output data-embed-hide aria-label="Opened node">{{ opened() }}</output>
-    <output data-embed-hide aria-label="Last input"
-      >{{ lastInput() }}{{ hovering() ? ', pointer on graph' : '' }}</output
-    >
-    <output data-embed-hide aria-label="Graph event">{{
-      graphEventType()
-    }}</output>
-    <output data-embed-hide aria-label="Viewport zoom">{{ zoom() }}</output>
     <output data-embed-hide aria-label="Disposed layout count">{{
       disposedLayouts()
     }}</output>
@@ -140,6 +133,14 @@ const hideQueue: ReturnType<GraphComponent['viewFilters']> = [
     >
       <ng-container #outside></ng-container>
     </div>
+    <!-- These change under the pointer, so they must not move the graph. -->
+    <output data-embed-hide aria-label="Last input"
+      >{{ lastInput() }}{{ hovering() ? ', pointer on graph' : '' }}</output
+    >
+    <output data-embed-hide aria-label="Graph event">{{
+      graphEventType()
+    }}</output>
+    <output data-embed-hide aria-label="Viewport zoom">{{ zoom() }}</output>
     <ng-container #below></ng-container>
     @if (partSummary()) {
       <button data-embed-hide (click)="stepBack()">Two years back</button>
