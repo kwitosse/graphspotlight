@@ -26,7 +26,7 @@ REUSE = "public, max-age=86400"
 HELD_FOLDERS = ("_binding-assets", "angular", "blog/demos", "first-graph-assets", "geo-maplibre", "performance", "react",
                 "storybook", "svelte", "vanilla", "vue")
 # Approved pages inside a held folder, with their redirects.
-OPEN_ROUTES = ("/react/agent-replay", "/react/npm-explorer", "/react/npm-time-machine", "/react/repo-map")
+OPEN_ROUTES = ("/react/agent-replay", "/react/fraud-investigation", "/react/npm-explorer", "/react/npm-time-machine", "/react/repo-map")
 ASSET_FOLDERS = ("docs/assets", "gallery/assets", "storybook/assets")
 CONTROLS = {"_headers", "_redirects", "sitemap.xml"}
 SITE_DESCRIPTION = "Build interactive network graphs with JavaScript and React."
@@ -135,10 +135,12 @@ PAGES = {
     "playground/index.html",
     "templates/index.html",
     "react/agent-replay/index.html",
+    "react/fraud-investigation/index.html",
     "react/npm-explorer/index.html",
     "react/npm-time-machine/index.html",
     "react/repo-map/index.html",
     "docs/guides/agent-replay.html",
+    "docs/guides/fraud-investigation.html",
     "docs/guides/npm-explorer.html",
     "docs/guides/npm-time-machine.html",
     "docs/guides/repo-map.html",
@@ -173,6 +175,10 @@ OVERRIDES = {
     "react/npm-time-machine/index.html": (
         "npm Time Machine: See How Package Installs Changed | GraphSpotlight",
         "Play what npm install webpack, gulp, karma, eslint, mocha or express installed in every month since the first release, and see what made it grow or shrink.",
+    ),
+    "react/fraud-investigation/index.html": (
+        "Fraud Investigation: Follow the Money in a Graph | GraphSpotlight",
+        "Investigate an invented fraud case as a graph: open accounts step by step, follow payments through time and find the groups that share devices.",
     ),
     "docs/api/reference/index.html": (
         "GraphSpotlight TypeScript API Reference",
