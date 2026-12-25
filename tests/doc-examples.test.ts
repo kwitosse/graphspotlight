@@ -6,7 +6,8 @@ import {
   repositoryBlocks
 } from '../scripts/doc-examples.mjs'
 
-const check = (text: string) => checkExamples(codeBlocks('page.md', text))
+const check = (text: string, sources = {}) =>
+  checkExamples(codeBlocks('page.md', text), { sources })
 const snippet = (code: string, language = 'ts') =>
   `Text\n\n\`\`\`${language}\n${code}\n\`\`\`\n`
 
@@ -38,15 +39,22 @@ describe('the check itself', () => {
     const problems = check(
       snippet(
         "import { createGridLayout, createNoLayout } from '@graphspotlight/layouts'\n" +
-          "import { updateGraphPresentation } from '@graphspotlight/engine'\n" +
+          "import { formerName } from '@graphspotlight/engine'\n" +
           'createGridLayout({ colums: 3 })\n' +
-          'updateGraphPresentation'
-      )
+          'formerName()'
+      ),
+      {
+        // The packages themselves may have no deprecated name at the moment.
+        'packages/engine/src/former-name.ts':
+          "export {}\ndeclare module '@graphspotlight/engine' {\n" +
+          '  /** @deprecated Use GraphEngine. */\n' +
+          '  export function formerName(): void\n}\n'
+      }
     )
     expect(problems).toHaveLength(3)
     expect(problems[0]).toMatch(/^page\.md:4 .*createNoLayout/)
     expect(problems[1]).toMatch(/^page\.md:6 .*colums/)
-    expect(problems[2]).toMatch(/updateGraphPresentation is deprecated/)
+    expect(problems[2]).toMatch(/formerName is deprecated\. Use GraphEngine\./)
   }, 60_000)
 
   it('asks for imports and explains unknown names', () => {

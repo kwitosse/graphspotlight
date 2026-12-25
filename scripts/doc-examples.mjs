@@ -178,8 +178,9 @@ function workspacePaths() {
 /**
  * Checks blocks from `codeBlocks` and returns one line per problem.
  * `installed` is an app with our packages from npm in its node_modules.
+ * `sources` adds files by path, so that the tests can declare names.
  */
-export function checkExamples(blocks, { installed } = {}) {
+export function checkExamples(blocks, { installed, sources = {} } = {}) {
   const base = installed ? path.resolve(installed) : root
   const paths = workspacePaths()
   const options = {
@@ -202,7 +203,11 @@ export function checkExamples(blocks, { installed } = {}) {
     ...(installed ? {} : { paths })
   }
 
-  const files = new Map()
+  const added = Object.entries(sources).map(([file, text]) => [
+    path.join(base, file),
+    text
+  ])
+  const files = new Map(added)
   const folder = path.join(base, 'doc-examples')
   const snippets = blocks.flatMap((block, index) => {
     const found = script(block)
@@ -259,7 +264,11 @@ export function checkExamples(blocks, { installed } = {}) {
   let program
   const diagnose = () => {
     program = ts.createProgram(
-      [entries, ...snippets.map(({ file }) => file)],
+      [
+        entries,
+        ...added.map(([file]) => file),
+        ...snippets.map(({ file }) => file)
+      ],
       options,
       host,
       program
