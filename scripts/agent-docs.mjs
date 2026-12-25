@@ -8,9 +8,9 @@ import { fileURLToPath, pathToFileURL, URL } from 'node:url'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
 const origin = 'https://graphspotlight.dev'
-export const guidePackages = ['react', 'vue', 'engine']
+export const guidePackages = ['react', 'vue', 'svelte', 'angular', 'engine']
 const summary =
-  'GraphSpotlight draws interactive node-link graphs on Canvas for React, Vue and plain TypeScript. It handles layout, pan, zoom, drag and selection. The app keeps its data, its panels and its business logic.'
+  'GraphSpotlight draws interactive node-link graphs on Canvas for React, Vue, Svelte, Angular and plain TypeScript. It handles layout, pan, zoom, drag and selection. The app keeps its data, its panels and its business logic.'
 
 const read = (file) => readFile(path.join(root, file), 'utf8')
 
@@ -104,12 +104,13 @@ export async function renderAgentDocs() {
   const guide = [
     '# GraphSpotlight guide',
     summary,
-    `This file holds the rules, two complete starters and copyable recipes for this version. More documentation: ${origin}/docs/`,
+    `This file holds the rules, a complete starter for each framework and copyable recipes for this version. More documentation: ${origin}/docs/`,
     rules,
     '## Packages',
     packageList,
     react,
     vanilla,
+    (await read('scripts/agent-docs/frameworks.md')).trim(),
     tasks
   ]
   const full = guide.join('\n\n') + '\n'
@@ -117,7 +118,7 @@ export async function renderAgentDocs() {
     [
       '# GraphSpotlight',
       `> ${summary}`,
-      `Read [llms-full.txt](${origin}/llms-full.txt) before you write code. It holds two complete starters and copyable recipes in one file. The npm packages \`@graphspotlight/react\`, \`@graphspotlight/vue\` and \`@graphspotlight/engine\` contain the same text as \`GUIDE.md\` for the installed version.`,
+      `Read [llms-full.txt](${origin}/llms-full.txt) before you write code. It holds a complete starter for each framework and copyable recipes in one file. The npm packages \`@graphspotlight/react\`, \`vue\`, \`svelte\`, \`angular\` and \`engine\` contain the same text as \`GUIDE.md\` for the installed version.`,
       rules,
       '## Packages',
       packageList,

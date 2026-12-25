@@ -19,6 +19,10 @@ export default defineConfig({
     // Use the packages of this checkout. Run `pnpm build` in the root first.
     alias: [
       {
+        find: /^@graphspotlight\/(\w+)\/internal$/,
+        replacement: local('../../packages/') + '$1/dist/internal.js'
+      },
+      {
         find: /^@graphspotlight\/layouts\/(\w+)$/,
         replacement: local('../../packages/layouts/dist/') + '$1.js'
       },

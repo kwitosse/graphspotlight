@@ -35,6 +35,7 @@ import {
   validateGeometryAwareBounds
 } from './engine-layout-artifacts.js'
 import { validateLayoutArtifacts } from './layout-artifacts.js'
+import { describeOpenGroups } from './layout-groups.js'
 import { invalidateRegion } from './engine-position-work.js'
 import { scheduleRenderIfMounted } from './engine-rendering.js'
 import type { GraphViewIdentity, GraphViewState } from './view.js'
@@ -93,7 +94,7 @@ export function startScopedLayout<NodeData, EdgeData>(
     fitBounds(runtime.viewport, null, fit === true ? {} : fit)
   options = {
     ...options,
-    output: normalizeLayoutOutputRequest(options.output)
+    output: normalizeLayoutOutputRequest(options.output, layout.capabilities)
   }
   if (options.measureNodes !== undefined) {
     const value = options.measureNodes
@@ -143,7 +144,7 @@ export function startScopedLayout<NodeData, EdgeData>(
   validateArtifactRequestSupport(
     layout.name,
     layout.capabilities,
-    normalizeLayoutOutputRequest(options.output)
+    normalizeLayoutOutputRequest(options.output, layout.capabilities)
   )
   if (expected !== undefined && expected !== runtime.positionOwnerSequence)
     throw new GraphLayoutOwnershipError(expected, runtime.positionOwnerSequence)
@@ -223,6 +224,7 @@ export async function executeLayout<NodeData, EdgeData>(
       options.expectedPositionRevision,
       runtime.positionOwnerSequence
     )
+  if (layout) runtime.suspendTimeline?.()
   const owner = ++runtime.positionOwnerSequence
   runtime.simulation?.cancel('layout-started')
   runtime.animation?.cancel()
@@ -248,8 +250,10 @@ export async function executeLayout<NodeData, EdgeData>(
   }
   const snapshot = runtime.engine.viewSnapshot()
   const snapshotVersion = snapshot.sourceVersion
-  const output = { ...normalizeLayoutOutputRequest(options.output) }
   const capabilities = layout.capabilities
+  const output = {
+    ...normalizeLayoutOutputRequest(options.output, capabilities)
+  }
   validateArtifactRequestSupport(layout.name, capabilities, output)
   const nodeGeometryCapability = capabilities?.nodeGeometry ?? 'ignored'
   const wantsArtifacts =
@@ -276,8 +280,9 @@ export async function executeLayout<NodeData, EdgeData>(
         'superseded'
       )
   }
+  const groups = describeOpenGroups(snapshot.groups)
   if (
-    runtime.nodeMeasurements.size &&
+    (runtime.nodeMeasurements.size || (groups && capabilities?.groups)) &&
     runtime.layoutGeometry === null &&
     (nodeGeometryCapability !== 'ignored' || wantsArtifacts)
   )
@@ -289,7 +294,8 @@ export async function executeLayout<NodeData, EdgeData>(
   for (const field of ['edgeRoutes', 'labelPlacements'] as const) {
     if (
       output[field] !== 'ignore' &&
-      (geometry === undefined || geometry === null)
+      (geometry === undefined || geometry === null) &&
+      !(field === 'edgeRoutes' && capabilities?.edgeRoutesByDefault)
     ) {
       if (output[field] === 'required')
         throw new Error('Required layout artifacts need installed geometry.')
@@ -308,18 +314,12 @@ export async function executeLayout<NodeData, EdgeData>(
   }
   const abortController =
     capabilities?.abortSignal === true ? new AbortController() : undefined
-  const context: LayoutRunContext = Object.freeze(
-    abortController === undefined
-      ? {
-          ...(geometry === undefined || geometry === null ? {} : { geometry }),
-          output: Object.freeze(output)
-        }
-      : {
-          ...(geometry === undefined || geometry === null ? {} : { geometry }),
-          output: Object.freeze(output),
-          signal: abortController.signal
-        }
-  )
+  const context: LayoutRunContext = Object.freeze({
+    ...(geometry === undefined || geometry === null ? {} : { geometry }),
+    ...(groups && { groups }),
+    output: Object.freeze(output),
+    ...(abortController && { signal: abortController.signal })
+  })
   if (owner !== runtime.positionOwnerSequence)
     throw createLayoutAbortError(
       'Layout preparation was superseded reentrantly.',
@@ -335,6 +335,7 @@ export async function executeLayout<NodeData, EdgeData>(
     snapshot.view,
     abortController
   )
+  if (capabilities?.edgeRoutesByDefault) run.keepsUnmovedRoutes = true
   if (request) request.run = run
   if (request?.preview) run.preview = request.preview
   runtime.activeLayoutRuns.set(runId, run)
@@ -530,7 +531,7 @@ export async function executeLayout<NodeData, EdgeData>(
         runtime.engine.applyLayoutResult({ positions, bounds: null })
       })
     }
-    runtime.arrangedTogether.record(snapshot.nodes)
+    runtime.arrangedTogether.record(snapshot.nodes, layout)
     finishLayoutTerminal(
       runtime,
       run,
@@ -817,6 +818,7 @@ export interface ActiveLayoutRun {
   readonly positionOwner: number
   applyingResult?: LayoutResult
   commitEntered?: boolean
+  keepsUnmovedRoutes?: boolean
   readonly runId: number
   readonly layoutName: string
   readonly snapshotVersion: number
@@ -861,9 +863,12 @@ export function isCurrentViewIdentity<NodeData, EdgeData>(
 }
 
 function normalizeLayoutOutputRequest(
-  output: LayoutOutputRequest | undefined
+  output: LayoutOutputRequest | undefined,
+  capabilities: LayoutCapabilities | undefined
 ): Readonly<Required<LayoutOutputRequest>> {
-  const edgeRoutes = output?.edgeRoutes ?? 'ignore'
+  const edgeRoutes =
+    output?.edgeRoutes ??
+    (capabilities?.edgeRoutesByDefault ? 'if-supported' : 'ignore')
   const labelPlacements = output?.labelPlacements ?? 'ignore'
   for (const [name, value] of [
     ['edge routes', edgeRoutes],

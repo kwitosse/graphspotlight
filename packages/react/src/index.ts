@@ -37,6 +37,13 @@ import {
 export { useGraphView } from './view.js'
 
 export { GraphControls, GraphMinimap, GraphPanel } from './controls.js'
+export { GraphTimeline } from './timeline.js'
+export type { GraphTimelineProps, GraphTimelineRef } from './timeline.js'
+export type {
+  GraphItemTime,
+  GraphTime,
+  GraphTimeSpan
+} from '@graphspotlight/engine'
 export type {
   GraphControlLabels,
   GraphControlsProps,
@@ -51,39 +58,43 @@ import {
   type GraphId,
   type PackageInfo,
   type Point,
-  type RawGraph
+  type RawGraph,
+  type RawGraphInput,
+  validateRawGraph
 } from '@graphspotlight/core'
 import {
+  createNewNodeFollower,
+  type GraphNewNodeFollower,
   createGraphEngine,
   createGraphPositionMemory,
   enginePackageName,
   frameInitialGraph,
   startInitialLayout,
-  updateGraphPresentation,
   type GraphEdgeAnchorResolver,
   type GraphEngine,
   type GraphEngineFitOptions,
   type GraphEngineLayoutOptions,
   type GraphEngineLayoutRun,
   type GraphEngineViewportAnimationOptions,
+  type GraphFollowNewNodesOptions,
   type GraphPositionMemory,
-  type GraphPresentation,
   type GraphStyleRules,
   type GraphViewFilter,
   type GraphViewGroup,
   type GraphViewGrouping,
+  type GraphViewportChangeSource,
   type ViewNodeProvenance
 } from '@graphspotlight/engine'
+import {
+  updateGraphPresentation,
+  type GraphPresentation
+} from '@graphspotlight/engine/internal'
 import type { MinimapLayerRegistrar } from '@graphspotlight/layer-minimap'
 import {
   attachGraphItemList,
   createGraphInputController,
-  createGraphSourceUpdates,
-  type GraphSourceUpdates,
   contextMenuEventFromPick,
   isGraphInputTarget,
-  isGraphKeyTarget,
-  handleGraphPointerDown,
   isGraphGestureEscape,
   clickEventFromPick,
   clearSelection,
@@ -95,9 +106,7 @@ import {
   interactionsPackageName,
   selectionToInteractionRenderState,
   updateHoverFromPick,
-  createGraphHoverEffects,
-  handleGraphWheel,
-  type GraphHoverEffects,
+  type HighlightNeighborsTrigger,
   type NeighborhoodHighlightMode,
   type GraphInputController,
   type GraphContextMenuEvent as InteractionContextMenuEvent,
@@ -117,6 +126,15 @@ import {
   type SelectionState,
   type SelectionStateInput
 } from '@graphspotlight/interactions'
+import {
+  createGraphSourceUpdates,
+  type GraphSourceUpdates,
+  isGraphKeyTarget,
+  handleGraphPointerDown,
+  createGraphHoverEffects,
+  handleGraphWheel,
+  type GraphHoverEffects
+} from '@graphspotlight/interactions/internal'
 import type { CustomGraphLayout, GraphLayout } from '@graphspotlight/layouts'
 import {
   isSameLayoutConfiguration,
@@ -156,16 +174,25 @@ import {
 export type { GraphTooltipRender } from './tooltip.js'
 export type { GraphTooltipItem } from '@graphspotlight/interactions'
 
-/** @internal */
+/**
+ * @deprecated Read the `package.json` of the package instead.
+ * @internal
+ */
 export const reactPackageName = '@graphspotlight/react'
 
-/** @internal */
+/**
+ * @deprecated Read the `package.json` of the package instead.
+ * @internal
+ */
 export const reactPackageInfo: PackageInfo = {
   name: reactPackageName,
   area: 'react'
 }
 
-/** @internal */
+/**
+ * @deprecated Read the `package.json` of the package instead.
+ * @internal
+ */
 export const reactPackageDependencies = [
   corePackageName,
   enginePackageName,
@@ -189,6 +216,7 @@ export type { GraphItemListOptions }
 // Types that the props use, so that an app needs no second import.
 export type {
   GraphEngineFitOptions,
+  GraphFollowNewNodesOptions,
   GraphId,
   GraphImageExportOptions,
   CustomGraphLayout,
@@ -197,7 +225,11 @@ export type {
   GraphStyleRules,
   GraphViewFilter,
   GraphViewGroup,
-  RawGraph
+  GraphViewportChangeSource,
+  HighlightNeighborsTrigger,
+  NeighborhoodHighlightMode,
+  RawGraph,
+  RawGraphInput
 }
 export type GraphUpdatePolicy = 'relayout' | 'preserve'
 
@@ -228,6 +260,11 @@ export interface GraphNodeDragEvent<
   readonly position: Point
   readonly previousPosition: Point | null
   readonly group?: GraphInputDragEvent<NodeData>['group']
+  /**
+   * Only at the end of a drag that something interrupted, for example `escape`
+   * or a second finger. `position` is where the node is now.
+   */
+  readonly cancelReason?: string
 }
 
 /** Observe threshold-based drags independently of the legacy pointer callbacks. */
@@ -269,7 +306,7 @@ export interface GraphProps<
    * Nodes with a unique `id`, edges with `source` and `target`. Your own record
    * goes in `data`. Keep the reference stable: a new object loads the data again.
    */
-  readonly graph: RawGraph<NodeData, EdgeData>
+  readonly graph: RawGraphInput<NodeData, EdgeData>
   /**
    * What a new `graph` object does. `relayout`, the default, arranges and frames
    * the graph again. `preserve` keeps the camera, the selection and all known
@@ -298,6 +335,13 @@ export interface GraphProps<
    * `viewport` or `defaultViewport` always wins there.
    */
   readonly fitToViewOnLayout?: boolean | GraphEngineFitOptions
+  /**
+   * Moves the camera when a data update adds nodes that are not in view, as
+   * little as needed and never closer. It pauses when a person pans or zooms,
+   * and continues after a `fitToView()`. Off by default. A `viewport` or a
+   * layout that fits the graph wins.
+   */
+  readonly followNewNodes?: boolean | GraphFollowNewNodesOptions
   /** Changing the theme restyles the graph and keeps positions and camera. */
   readonly theme?: RenderThemeInput
   /**
@@ -335,6 +379,12 @@ export interface GraphProps<
    */
   readonly highlightNeighbors?: boolean | NeighborhoodHighlightMode
   /**
+   * Which node `highlightNeighbors` follows. `selection` keeps the neighbors of
+   * the selected nodes highlighted. `both` also follows the pointer. Defaults to
+   * `hover`.
+   */
+  readonly highlightNeighborsOn?: HighlightNeighborsTrigger
+  /**
    * Show a tooltip over the hovered node or edge. `true` shows its label. A
    * function returns your own content, or null for no tooltip.
    */
@@ -368,7 +418,11 @@ export interface GraphProps<
   readonly tabIndex?: number
   readonly onReady?: (api: GraphRef<NodeData, EdgeData>) => void
   readonly onGraphEvent?: (event: GraphEvent<NodeData, EdgeData>) => void
-  readonly onViewportChange?: (viewport: ViewportState) => void
+  /** `source` tells who moved the camera. */
+  readonly onViewportChange?: (
+    viewport: ViewportState,
+    source?: GraphViewportChangeSource
+  ) => void
   /** Reports double-click zoom start, completion or cancellation. */
   readonly onDoubleClickZoomLifecycle?: (
     event: GraphInputDoubleClickZoomEvent
@@ -396,8 +450,9 @@ export interface GraphProps<
   readonly onNodeDragStart?: (event: GraphNodeDragEvent<NodeData>) => void
   readonly onNodeDrag?: (event: GraphNodeDragEvent<NodeData>) => void
   /**
-   * Ends a completed drag. A cancelled drag of one node does not call this, but
-   * most cancelled group drags do. Use `onNodeDragLifecycle` to hear about every end.
+   * Follows every `onNodeDragStart` once. After a cancelled drag, `cancelReason`
+   * is set and `position` is the current one. It is not called when new graph
+   * data or an unmount stops the drag; `onNodeDragLifecycle` reports those too.
    */
   readonly onNodeDragEnd?: (event: GraphNodeDragEvent<NodeData>) => void
   /** Starts after the movement threshold and always reports a terminal outcome. */
@@ -410,6 +465,10 @@ export interface GraphProps<
       readonly target: PickResult<NodeData, EdgeData> | null
     }
   ) => void
+  /**
+   * Reports invalid data and failed layouts. The last valid graph stays on
+   * screen. Without this prop, the error goes to the console.
+   */
   readonly onError?: (error: unknown) => void
 }
 
@@ -488,8 +547,11 @@ interface Runtime<NodeData, EdgeData> {
     layout: GraphProps<NodeData, EdgeData>['layout']
   ) => void
   sourceUpdates?: GraphSourceUpdates<NodeData, EdgeData>
+  readonly follower: GraphNewNodeFollower
   /** Set when the graph's own positions decide the first camera. */
   framing?: { readonly pending: boolean }
+  /** The camera before and after framing, to frame again with group boxes. */
+  framed?: { readonly before: ViewportState; readonly after: ViewportState }
 }
 
 type ResolvedInteractionOptions = Required<GraphInputPolicy>
@@ -547,10 +609,12 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
   const containerRef = React.useRef<HTMLDivElement | null>(null)
   const runtimeRef = React.useRef<Runtime<NodeData, EdgeData> | null>(null)
   const latestPropsRef = React.useRef(props)
-  const lastGraphRef = React.useRef<RawGraph<NodeData, EdgeData> | null>(null)
+  const lastGraphRef = React.useRef<RawGraphInput<NodeData, EdgeData> | null>(
+    null
+  )
   const positionMemoryRef = React.useRef<GraphPositionMemory | null>(null)
   const retiredSelectionRef = React.useRef<{
-    graph: RawGraph<NodeData, EdgeData> | null
+    graph: RawGraphInput<NodeData, EdgeData> | null
     selection: SelectionState
   } | null>(null)
   const initialLayoutRef = React.useRef({ started: false })
@@ -619,12 +683,13 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
     let framesOwnPositions: boolean
     let renderer: GraphRenderer<NodeData, EdgeData>
     let engine: GraphEngine<NodeData, EdgeData>
+    let initialGraph: typeof props.graph
     try {
       renderer =
         props.rendererFactory?.() ??
         new DefaultRenderer({ visuals: props.visuals })
       firstLayout = awaitsFirstLayout(positionMemory, props.graph, props.layout)
-      const initialGraph =
+      initialGraph =
         preserveUpdates && !firstLayout
           ? positionMemory.prepare(props.graph)
           : props.graph
@@ -684,6 +749,7 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
             cursorFeedback:
               current.cursorFeedback ?? current.style?.cursor === undefined,
             highlightNeighbors: current.highlightNeighbors,
+            highlightNeighborsOn: current.highlightNeighborsOn,
             tooltip: Boolean(current.tooltip)
           }
         },
@@ -697,6 +763,7 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
       interactionStyles: props.interactionStyles,
       interactionStyleMode: props.interactionStyleMode,
       layoutRun: null,
+      follower: createNewNodeFollower(engine),
       onLayoutSettled: (layout) => {
         settledLayoutRef.current = { layout }
       }
@@ -709,11 +776,17 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
     graphRuntimeProps.set(runtime, latestPropsRef.current)
     runtime.input = createRuntimeInput(runtime, container)
     runtime.sourceUpdates = createGraphSourceUpdates(engine, runtime.input, {
-      initialGraph: props.graph,
+      // Preparing only fills in missing positions. Without any, the engine
+      // already holds this graph and normalizing it again is wasted work.
+      initialGraph:
+        initialGraph === props.graph ||
+        props.graph.nodes.every((node) => node.position !== undefined)
+          ? undefined
+          : props.graph,
       isCurrent: (graph) =>
         runtime.active && latestProps(runtime).graph === graph,
       preparePreservedGraph(graph, live) {
-        positionMemory.capture(live)
+        positionMemory.capture(live, runtime.engine.getNodeMeasurements())
         return awaitsFirstLayout(
           positionMemory,
           graph,
@@ -767,6 +840,7 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
       }
       release(offDestroy)
       release(removeWheel)
+      release(() => runtime.follower.dispose())
       release(() => runtime.input.dispose({ hostDestroyed }))
       release(() => runtime.hoverEffects.dispose())
       release(graphCleanup)
@@ -782,11 +856,15 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
 
     try {
       engine.mount(container)
-      if (runtime.active && framesOwnPositions)
+      if (runtime.active && framesOwnPositions) {
+        const before = engine.getViewport()
         runtime.framing = frameInitialGraph(
           engine,
           layoutOptionsForProps(props)
         )
+        const after = engine.getViewport()
+        if (after !== before) runtime.framed = { before, after }
+      }
       if (runtime.active) {
         latestPropsRef.current.onReady?.(
           createGraphRef(runtimeRef, latestPropsRef, containerRef)
@@ -888,7 +966,9 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
         graphChanged &&
         runtime.presentation.viewFilters !== props.viewFilters
       ) {
-        // Never run the old filters on the new graph, or the reverse.
+        // Never run the old filters on the new graph, or the reverse. Data that is
+        // rejected here keeps both the old graph and its filters.
+        validateRawGraph(props.graph)
         runtime.engine.setViewFilters([])
         runtime.presentation = {
           ...runtime.presentation,
@@ -943,6 +1023,12 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
     collapsedNodeIds
   ])
 
+  // A camera that the app controls cannot follow anything.
+  const followNewNodes = props.viewport === undefined && props.followNewNodes
+  React.useEffect(() => {
+    runtimeRef.current?.follower.update(followNewNodes)
+  }, [followNewNodes, props.rendererFactory, attempt])
+
   const hasHover = resolveInteractionOptions(props.interactive).hover
   const hasTooltip = Boolean(props.tooltip)
   // The pointer can rest on an item while its feedback is turned on or off.
@@ -956,7 +1042,21 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
     const pick = runtime.hoverPick
     runtime.hoverEffects.hover(null)
     runtime.hoverEffects.hover(pick)
-  }, [hasHover, hasTooltip, props.highlightNeighbors])
+  }, [
+    hasHover,
+    hasTooltip,
+    props.highlightNeighbors,
+    props.highlightNeighborsOn
+  ])
+
+  // A drawn frame also updates the highlight that follows the selection.
+  const neighborsFollow = `${props.highlightNeighbors} ${props.highlightNeighborsOn}`
+  const appliedNeighborsRef = React.useRef(neighborsFollow)
+  React.useEffect(() => {
+    if (appliedNeighborsRef.current === neighborsFollow) return
+    appliedNeighborsRef.current = neighborsFollow
+    runtimeRef.current?.engine.render()
+  }, [neighborsFollow])
 
   // Nothing else ends the hover of an item that disappears under the pointer.
   React.useEffect(() => {
@@ -983,7 +1083,7 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
       const viewport = runtime.engine.setViewport(camera)
       // A value outside the zoom limits never matches, but changes nothing.
       if (matchesViewportPatch(before, viewport)) return
-      latestPropsRef.current.onViewportChange?.(viewport)
+      latestPropsRef.current.onViewportChange?.(viewport, 'app')
     } catch (error) {
       handleError(error, latestPropsRef.current)
     }
@@ -1031,8 +1131,7 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
           resolveInteractionOptions(latestProps(runtime).interactive),
         onSelectionChange: (selection) =>
           selectRuntimeTarget(runtime, selection),
-        onViewportChange: (viewport) =>
-          latestProps(runtime).onViewportChange?.(viewport)
+        onViewportChange: (viewport) => reportUserMove(runtime, viewport)
       },
       latestPropsRef.current.itemList
     )
@@ -1059,6 +1158,27 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
     structure,
     engineKey
   )
+
+  // The first frame came before the boxes around groups, so make room for them.
+  React.useEffect(() => {
+    const runtime = runtimeRef.current
+    const framed = runtime?.framed
+    if (!runtime || !framed) return
+    delete runtime.framed
+    const { engine } = runtime
+    if (
+      structure.viewGroups === undefined ||
+      props.groupBackground === false ||
+      engine.getViewport() !== framed.after
+    )
+      return
+    engine.setViewport(framed.before)
+    runtime.framing = frameInitialGraph(
+      engine,
+      layoutOptionsForProps(latestPropsRef.current)
+    )
+    if (runtime.framing.pending) engine.setViewport(framed.after)
+  }, engineKey)
 
   const hasChildren = React.Children.count(props.children) > 0
   const [view, setView] = React.useState<GraphRef | null>(null)
@@ -1259,6 +1379,14 @@ function awaitsFirstPlacement<NodeData, EdgeData>(
   return runtime.engine.viewSnapshot().nodes.every((node) => !node.position)
 }
 
+function reportUserMove<NodeData, EdgeData>(
+  runtime: Runtime<NodeData, EdgeData>,
+  viewport: ViewportState
+): void {
+  runtime.follower.pause()
+  latestProps(runtime).onViewportChange?.(viewport, 'user')
+}
+
 /** Runs the layout again and keeps one node where it is on the screen. */
 async function rearrangeAround<NodeData, EdgeData>(
   runtime: Runtime<NodeData, EdgeData>,
@@ -1292,7 +1420,7 @@ async function rearrangeAround<NodeData, EdgeData>(
       y: center.y + after.y - before.y
     }
   })
-  latestProps(runtime).onViewportChange?.(viewport)
+  latestProps(runtime).onViewportChange?.(viewport, 'layout')
 }
 
 // The pure annotations let bundlers drop the component an app does not import,
@@ -1377,7 +1505,7 @@ function createGraphRef<NodeData, EdgeData>(
       const nextViewport = runtime.engine.setViewport(
         withoutHostSize(containerRef.current, viewport)
       )
-      latestPropsRef.current.onViewportChange?.(nextViewport)
+      latestPropsRef.current.onViewportChange?.(nextViewport, 'app')
 
       return nextViewport
     },
@@ -1389,7 +1517,7 @@ function createGraphRef<NodeData, EdgeData>(
       }
 
       const viewport =
-        options?.extent === 'rendered'
+        options?.extent === 'rendered' || options?.nodeIds
           ? runtime.engine.fitToView(options)
           : runtime.engine.setViewport(
               fitBounds(
@@ -1400,7 +1528,8 @@ function createGraphRef<NodeData, EdgeData>(
                 options
               )
             )
-      latestPropsRef.current.onViewportChange?.(viewport)
+      if (!options?.nodeIds) runtime.follower.resume()
+      latestPropsRef.current.onViewportChange?.(viewport, 'app')
 
       return viewport
     },
@@ -1415,14 +1544,15 @@ function createGraphRef<NodeData, EdgeData>(
       const target = { center: node.position, zoom }
       if (!animation.durationMs) {
         const viewport = runtime.engine.setViewport(target)
-        latestPropsRef.current.onViewportChange?.(viewport)
+        latestPropsRef.current.onViewportChange?.(viewport, 'app')
       } else
         void runtime.engine
           .animateViewport(target, animation)
           .finished.then(({ status }) => {
             if (status === 'completed' && runtime.active)
               latestPropsRef.current.onViewportChange?.(
-                runtime.engine.getViewport()
+                runtime.engine.getViewport(),
+                'app'
               )
           })
       return true
@@ -1485,10 +1615,13 @@ function createGraphRef<NodeData, EdgeData>(
       const runtime = runtimeRef.current
       return runtime && (layersOf(runtime.renderer) as MinimapLayerRegistrar)
     },
-    onViewportChange: (viewport) =>
-      latestPropsRef.current.onViewportChange?.(viewport),
+    onViewportChange(viewport) {
+      const runtime = runtimeRef.current
+      if (runtime) reportUserMove(runtime, viewport)
+    },
     reportMissingLayers: (feature) =>
-      reportMissingLayers(feature, latestPropsRef.current.onError)
+      reportMissingLayers(feature, latestPropsRef.current.onError),
+    onError: (error) => handleError(error, latestPropsRef.current)
   })
   selectionProposals.set(view, (selection) => {
     const runtime = runtimeRef.current
@@ -1504,7 +1637,7 @@ function createGraphRef<NodeData, EdgeData>(
 /** Preserve keeps positions. A graph without any still needs its first layout. */
 function awaitsFirstLayout(
   memory: GraphPositionMemory,
-  graph: RawGraph<unknown, unknown>,
+  graph: RawGraphInput<unknown, unknown>,
   layout: unknown
 ): boolean {
   return (
@@ -1673,7 +1806,10 @@ function createRuntimeInput<N, E>(
     data: drag.data,
     position: drag.position,
     previousPosition: drag.previousPosition,
-    ...(drag.group ? { group: drag.group } : {})
+    ...(drag.group ? { group: drag.group } : {}),
+    ...(drag.cancelReason === undefined
+      ? {}
+      : { cancelReason: drag.cancelReason })
   })
   return createGraphInputController(runtime.engine, runtime.renderer, {
     policy: () => {
@@ -1694,7 +1830,7 @@ function createRuntimeInput<N, E>(
     },
     onViewportChange(viewport) {
       runtime.hoverEffects.hideTooltip()
-      latestProps(runtime).onViewportChange?.(viewport)
+      reportUserMove(runtime, viewport)
     },
     onPanLifecycle: (event) =>
       runtime.hoverEffects.pan(event.phase === 'started'),
@@ -1940,7 +2076,8 @@ function handleError<NodeData, EdgeData>(
     return
   }
 
-  throw error
+  // Throwing here would unmount the whole React root.
+  console.error(error)
 }
 
 const graphRuntimeProps = new WeakMap<object, unknown>()

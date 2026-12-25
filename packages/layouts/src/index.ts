@@ -46,6 +46,7 @@ export type {
 export { createLayoutAbortError, isLayoutAbortError } from './abort-error.js'
 export type { LayoutAbortError, LayoutAbortReason } from './abort-error.js'
 export { createInitialLayout } from './initial.js'
+export type { InitialLayoutOptions } from './initial.js'
 export { TreeLayout, createTreeLayout } from './tree.js'
 export type {
   TreeLayoutOptions,
@@ -69,6 +70,17 @@ export type {
   RadialTraversal
 } from './radial.js'
 export type { StructuralLayoutOptions } from './structural.js'
+export { packCircles } from './circle-packing.js'
+export type {
+  CirclePackItem,
+  CirclePackSpacing,
+  PackedCircle
+} from './circle-packing.js'
+export { CirclePackLayout, createCirclePackLayout } from './circle-pack.js'
+export type {
+  CirclePackLayoutOptions,
+  CirclePackLayoutDiagnostics
+} from './circle-pack.js'
 
 export {
   LocalInsertionLayout,
@@ -232,6 +244,7 @@ export type {
   LayoutLabelPlacement,
   LayoutNodeGeometry,
   LayoutOutputRequest,
+  LayoutGroup,
   LayoutPadding,
   LayoutRevision,
   LayoutRunContext,

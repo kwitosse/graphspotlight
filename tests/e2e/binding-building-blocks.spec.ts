@@ -68,6 +68,20 @@ for (const framework of ['vue', 'svelte', 'angular'])
     await expect(
       page.getByRole('group', { name: 'Fixed chart overview', exact: true })
     ).toBeVisible()
+
+    const timeline = page.getByRole('group', { name: 'Timeline' })
+    const time = timeline.getByRole('slider', { name: 'Time' })
+    await expect(time).toHaveAttribute('aria-valuetext', '2024')
+    await time.press('ArrowLeft')
+    await expect(time).toHaveAttribute('aria-valuetext', '2023')
+    await expect(page.getByLabel('Shown year')).toHaveText('2023')
+    if (framework !== 'angular') {
+      await page.getByRole('button', { name: 'One year back' }).click()
+      await expect(time).toHaveAttribute('aria-valuetext', '2022')
+      const toggle = page.getByRole('button', { name: /^Play (or|the)/ })
+      await toggle.click()
+      await expect(timeline.getByRole('button')).toHaveAccessibleName(/pause/i)
+    }
     expect(errors).toEqual([])
   })
 

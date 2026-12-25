@@ -9,6 +9,18 @@ export default defineConfig({
   },
   resolve: {
     alias: {
+      '@graphspotlight/engine/internal': new URL(
+        './packages/engine/src/internal.ts',
+        import.meta.url
+      ).pathname,
+      '@graphspotlight/interactions/internal': new URL(
+        './packages/interactions/src/internal.ts',
+        import.meta.url
+      ).pathname,
+      '@graphspotlight/renderer/internal': new URL(
+        './packages/renderer/src/internal.ts',
+        import.meta.url
+      ).pathname,
       '@graphspotlight/svelte': new URL(
         './packages/svelte/src/index.ts',
         import.meta.url

@@ -19,11 +19,11 @@ type GraphMlDomain = 'all' | 'edge' | 'graph' | 'node';
 
 // GraphMlExportResult
 type GraphMlExportResult = GraphMlFailure | {
-    readonly ok: true;
-    readonly xml: string;
     readonly issues: readonly GraphMlIssue[];
     readonly issuesTruncated: boolean;
+    readonly ok: true;
     readonly report: GraphMlReport;
+    readonly xml: string;
 };
 
 // GraphMlFailure
@@ -71,10 +71,10 @@ interface GraphMlOptions {
 
 // GraphMlParseResult
 type GraphMlParseResult = GraphMlFailure | {
-    readonly ok: true;
     readonly document: GraphMlDocument;
     readonly issues: readonly GraphMlIssue[];
     readonly issuesTruncated: boolean;
+    readonly ok: true;
     readonly report: GraphMlReport;
 };
 
@@ -83,8 +83,8 @@ interface GraphMlReport {
     readonly normalizedNumericIds: number;
     readonly dataEntries: number;
     readonly generatedEdgeIds: readonly {
-        readonly ordinal: number;
         readonly id: string;
+        readonly ordinal: number;
         readonly originalId?: string;
     }[];
 }
@@ -98,13 +98,13 @@ type GraphMlType = 'boolean' | 'double' | 'float' | 'int' | 'long' | 'string';
 // GraphMlValues
 type GraphMlValues = Readonly<Record<string, GraphMlScalar>>;
 
-// graphmlAdapterPackageDependencies @internal
+// graphmlAdapterPackageDependencies @internal @deprecated
 const graphmlAdapterPackageDependencies: readonly [
     "@graphspotlight/core",
     "@federicocarboni/saxe"
 ];
 
-// graphmlAdapterPackageName @internal
+// graphmlAdapterPackageName @internal @deprecated
 const graphmlAdapterPackageName = "@graphspotlight/adapter-graphml";
 
 // parseGraphMl

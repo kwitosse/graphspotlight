@@ -6,6 +6,7 @@ import type {
   LayoutGeometryProvenance,
   LayoutLabelPlacement,
   LayoutResult,
+  LayoutRunContext,
   LayoutCapabilities
 } from './types.js'
 import { freezeLayoutGeometryProvenance } from './geometry.js'
@@ -20,6 +21,7 @@ import {
 } from './force-accessors.js'
 import {
   createForceLayout,
+  separateMeasuredNodes,
   type ForceKernelInput,
   type ForceLayoutOptions,
   type ResolvedForceLayoutOptions
@@ -84,6 +86,7 @@ interface BuiltinForceLayoutRequest {
   readonly runId: number
   readonly options: ResolvedForceLayoutOptions
   readonly snapshot: ForceKernelInput
+  readonly context?: Pick<LayoutRunContext, 'geometry'>
   readonly forceProfile?: undefined
 }
 
@@ -105,8 +108,9 @@ export class BrowserWorkerForceLayoutTransport<
   private readonly compiling = new Map<number, { cancelled: boolean }>()
   private readonly activeRuns = new Map<number, ActiveWorkerRun>()
   private disposed = false
-  readonly capabilities?: LayoutCapabilities = Object.freeze({
-    abortSignal: true
+  readonly capabilities: LayoutCapabilities = Object.freeze({
+    abortSignal: true,
+    nodeGeometry: 'optional'
   })
 
   constructor(
@@ -190,6 +194,7 @@ export class BrowserWorkerForceLayoutTransport<
       const worker = created!
       let closed = false
       const signal = request.context?.signal
+      const geometry = request.context?.geometry
       const removable = worker as BrowserWorkerLike & {
         removeEventListener?(
           type: 'message' | 'error' | 'messageerror',
@@ -276,7 +281,17 @@ export class BrowserWorkerForceLayoutTransport<
           return
         }
         try {
-          const result = freezeWorkerLayoutResult(event.data.result)
+          const reply = freezeWorkerLayoutResult(event.data.result)
+          // A worker of the application may not know about measured nodes.
+          const result =
+            geometry && reply.provenance === undefined
+              ? separateMeasuredNodes(
+                  request.snapshot,
+                  reply,
+                  geometry,
+                  this.forceOptions.center
+                )
+              : reply
           if (profile) {
             if (result.positions.length !== profile.nodes.length)
               throw new Error('Worker accessor result is incomplete.')
@@ -327,7 +342,14 @@ export class BrowserWorkerForceLayoutTransport<
           const message: BuiltinForceLayoutRequest = {
             runId: request.runId,
             options: this.forceOptions,
+            ...(geometry && {
+              context: { geometry: { ...geometry, labels: [] } }
+            }),
             snapshot: {
+              ...(geometry && {
+                version: request.snapshot.version,
+                ...(request.snapshot.view && { view: request.snapshot.view })
+              }),
               nodes: request.snapshot.nodes.map(({ id, key, position }) => ({
                 id,
                 key,

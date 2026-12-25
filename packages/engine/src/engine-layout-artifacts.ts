@@ -38,6 +38,8 @@ import type {
 import {
   validateLayoutArtifacts,
   applyArtifactUpdates,
+  keepUnmovedRoutes,
+  type GraphLayoutArtifacts,
   EMPTY_LAYOUT_ARTIFACTS
 } from './layout-artifacts.js'
 import { fitViewportAfterLayout, constrainCamera } from './engine-camera.js'
@@ -143,7 +145,7 @@ export function setLayoutGeometry<NodeData, EdgeData>(
   }
   runtime.layoutGeometry = nextGeometry
   runtime.layoutGeometryGeneration += 1
-  clearLayoutArtifacts(runtime)
+  releaseLayoutArtifacts(runtime)
   invalidateActiveLayoutsForGeometryChange(runtime)
   scheduleRenderIfMounted(runtime, 'layout')
 }
@@ -230,7 +232,10 @@ export function applyLayoutResult<NodeData, EdgeData>(
     runtime.renderSuppressionDepth += 1
     runtime.viewportGeneration++
     runtime.viewport = constrainCamera(runtime, nextViewport)
-    if (result.positions.length > 0) clearLayoutArtifacts(runtime)
+    // A result for some of the nodes, such as an insertion, is no new layout.
+    if (result.positions.length === snapshotBefore.nodes.length)
+      clearLayoutArtifacts(runtime)
+    else if (result.positions.length > 0) releaseLayoutArtifacts(runtime)
     try {
       const syntheticKeys = new Set(
         snapshotBefore.provenance.nodes
@@ -271,7 +276,7 @@ export function applyLayoutResult<NodeData, EdgeData>(
       }
 
       if (
-        geometryBefore !== null &&
+        (geometryBefore !== null || artifactUpdates.edgeRoutes !== undefined) &&
         owner === runtime.positionOwnerSequence &&
         !runtime.destroyed &&
         runtime.engine.snapshot().version === appliedVersion &&
@@ -283,14 +288,17 @@ export function applyLayoutResult<NodeData, EdgeData>(
         )
       ) {
         runtime.layoutGeometry =
-          result.positions.length > 0
+          geometryBefore !== null && result.positions.length > 0
             ? rebaseLayoutGeometry(geometryBefore, appliedVersion)
             : geometryBefore
         runtime.layoutArtifacts = applyArtifactUpdates(
           runtime.layoutArtifacts,
           artifactUpdates,
-          runtime.layoutGeometry.provenance
+          runtime.layoutGeometry?.provenance ?? null
         )
+        if (artifactUpdates.edgeRoutes !== undefined)
+          runtime.keepsUnmovedRoutes =
+            geometryBefore === null || ownLayout?.keepsUnmovedRoutes === true
         runtime.renderSnapshotCache = null
       } else if (
         geometryBefore !== null &&
@@ -325,8 +333,39 @@ export function applyLayoutResult<NodeData, EdgeData>(
 export function clearLayoutArtifacts<NodeData, EdgeData>(
   runtime: EngineState<NodeData, EdgeData>
 ): void {
+  if (runtime.layoutArtifacts === EMPTY_LAYOUT_ARTIFACTS) return
   runtime.layoutArtifacts = EMPTY_LAYOUT_ARTIFACTS
   runtime.renderSnapshotCache = null
+}
+
+/** A change that moves no node by itself keeps the routes that allow it. */
+function releaseLayoutArtifacts<NodeData, EdgeData>(
+  runtime: EngineState<NodeData, EdgeData>
+): void {
+  const { edgeRoutes } = runtime.layoutArtifacts
+  clearLayoutArtifacts(runtime)
+  if (!runtime.keepsUnmovedRoutes || edgeRoutes === null) return
+  runtime.layoutArtifacts = Object.freeze({
+    ...EMPTY_LAYOUT_ARTIFACTS,
+    edgeRoutes
+  })
+}
+
+/** Artifacts for the current view. Moved or hidden ends drop a kept route. */
+export function currentLayoutArtifacts<NodeData, EdgeData>(
+  runtime: EngineState<NodeData, EdgeData>
+): GraphLayoutArtifacts {
+  if (!runtime.keepsUnmovedRoutes) return runtime.layoutArtifacts
+  const state = runtime.viewRuntime.getState()
+  if (state.status === 'stale') return EMPTY_LAYOUT_ARTIFACTS
+  if (runtime.routesCheckedFor !== state.snapshot) {
+    runtime.routesCheckedFor = state.snapshot
+    runtime.layoutArtifacts = keepUnmovedRoutes(
+      runtime.layoutArtifacts,
+      state.snapshot
+    )
+  }
+  return runtime.layoutArtifacts
 }
 
 export function invalidateLayoutGeometry<NodeData, EdgeData>(
@@ -349,7 +388,7 @@ export function invalidateLayoutGeometry<NodeData, EdgeData>(
     !(positionsKept && runtime.cameraAnimationActive)
   )
     runtime.animation?.cancel()
-  clearLayoutArtifacts(runtime)
+  releaseLayoutArtifacts(runtime)
   if (runtime.layoutGeometry === null) return
   runtime.layoutGeometry = null
   runtime.layoutGeometryGeneration += 1
@@ -360,7 +399,8 @@ export function invalidateNodeMeasurementGeometry<NodeData, EdgeData>(
 ): void {
   runtime.layoutGeometry = null
   runtime.layoutGeometryGeneration++
-  clearLayoutArtifacts(runtime)
+  releaseLayoutArtifacts(runtime)
+  runtime.renderSnapshotCache = null
   if (runtime.layoutCameraTakeover !== null) runtime.animation?.cancel()
   invalidateActiveLayoutsForGeometryChange(runtime)
   scheduleRenderIfMounted(runtime, 'manual')

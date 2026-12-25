@@ -15,7 +15,7 @@ import { publicEntries, root } from './storybook-inventory.mjs'
 
 const directory = path.join(root, 'api')
 const extension = '.api.md'
-const stabilityTags = ['internal', 'experimental', 'deprecated']
+const stabilityTags = ['internal', 'hidden', 'experimental', 'deprecated']
 const printer = ts.createPrinter({
   newLine: ts.NewLineKind.LineFeed,
   removeComments: true
@@ -54,15 +54,26 @@ const text = (node, source) =>
   printer.printNode(ts.EmitHint.Unspecified, node, source)
 
 /**
- * The compiler orders the members of an inferred union by when it first met
- * them, which differs between clean and incremental builds. Sort them all.
+ * The compiler orders the members of an inferred union or object type by when it
+ * first met them, which differs between builds. Sort them all. Overloads share a
+ * name and keep their order.
  */
-function sortUnions(node, source) {
+function sortTypes(node, source) {
   const last = (type) => /^(?:null|undefined)$/.test(text(type, source))
   const { transformed } = ts.transform(node, [
     (context) => (top) => {
       const visit = (child) => {
         const next = ts.visitEachChild(child, visit, context)
+        if (ts.isTypeLiteralNode(next)) {
+          const name = (member) =>
+            member.name ? text(member.name, source) : ''
+          return ts.factory.updateTypeLiteralNode(
+            next,
+            ts.factory.createNodeArray(
+              [...next.members].sort((a, b) => compare(name(a), name(b)))
+            )
+          )
+        }
         if (!ts.isUnionTypeNode(next)) return next
         const types = [...next.types].sort(
           (a, b) =>
@@ -80,7 +91,7 @@ function sortUnions(node, source) {
 }
 
 const print = (node, source = node.getSourceFile()) =>
-  text(sortUnions(node, source), source)
+  text(sortTypes(node, source), source)
     .replace(/^export (?:default )?/, '')
     .replace(/^declare /, '')
 

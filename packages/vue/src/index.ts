@@ -37,20 +37,61 @@ export {
   type GraphExtensionOptions,
   type GraphSelectorOptions
 } from './composables.js'
-export { GraphControls, GraphMinimap, GraphPanel } from './controls.js'
-export type { GraphPanelPosition } from './controls.js'
+// Types that the props use, so that an app needs no second import.
+export type { GraphId, RawGraph, RawGraphInput } from '@graphspotlight/core'
+export type {
+  GraphEngineFitOptions,
+  GraphEngineLayoutOptions,
+  GraphStyleRules,
+  GraphViewFilter,
+  GraphViewGroup
+} from '@graphspotlight/engine'
+export type {
+  GraphTooltipContent,
+  GraphTooltipItem,
+  HighlightNeighborsTrigger,
+  HighlightStateInput,
+  NeighborhoodHighlightMode,
+  SelectionState
+} from '@graphspotlight/interactions'
+export type {
+  GraphImageExport,
+  GraphImageExportOptions,
+  RenderThemeInput
+} from '@graphspotlight/renderer'
+export {
+  GraphControls,
+  GraphMinimap,
+  GraphPanel,
+  GraphTimeline
+} from './controls.js'
+export type { GraphPanelPosition, GraphTimelineExpose } from './controls.js'
+export type {
+  GraphItemTime,
+  GraphTime,
+  GraphTimeSpan
+} from '@graphspotlight/engine'
 export { useGraphView } from './view.js'
 
-/** @internal */
+/**
+ * @deprecated Read the `package.json` of the package instead.
+ * @internal
+ */
 export const vuePackageName = '@graphspotlight/vue'
 
-/** @internal */
+/**
+ * @deprecated Read the `package.json` of the package instead.
+ * @internal
+ */
 export const vuePackageInfo: PackageInfo = {
   name: vuePackageName,
   area: 'vue'
 }
 
-/** @internal */
+/**
+ * @deprecated Read the `package.json` of the package instead.
+ * @internal
+ */
 export const vuePackageDependencies = [
   corePackageName,
   enginePackageName,

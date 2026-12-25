@@ -4,11 +4,21 @@ export {
   readAppNodeSize
 } from '@graphspotlight/core'
 
-/** @internal */
+/**
+ * @deprecated Read the `package.json` of the package instead.
+ * @hidden
+ */
 export const rendererPackageName = '@graphspotlight/renderer'
 export { graphScreenPoint } from './surface-point.js'
-export { createEdgeAutoPan, type EdgeAutoPanOptions } from './edge-auto-pan.js'
-export { resolveGraphRegionLimits } from './region-contract.js'
+export {
+  /** @deprecated Moved to `@graphspotlight/renderer/internal`. */
+  createEdgeAutoPan,
+  type EdgeAutoPanOptions
+} from './edge-auto-pan.js'
+export {
+  /** @deprecated Moved to `@graphspotlight/renderer/internal`. */
+  resolveGraphRegionLimits
+} from './region-contract.js'
 export type {
   GraphRegionLimits,
   ResolvedGraphRegionLimits,
@@ -56,13 +66,19 @@ export type {
   ColorScaleOptions
 } from './scales.js'
 
-/** @internal */
+/**
+ * @deprecated Read the `package.json` of the package instead.
+ * @hidden
+ */
 export const rendererPackageInfo: PackageInfo = {
   name: rendererPackageName,
   area: 'renderer'
 }
 
-/** @internal */
+/**
+ * @deprecated Read the `package.json` of the package instead.
+ * @hidden
+ */
 export const rendererPackageDependencies = [corePackageName] as const
 
 export {
@@ -89,6 +105,7 @@ export {
 export { CanvasGraphRenderer } from './full-canvas-renderer.js'
 export {
   resolveEdgeGeometries,
+  /** @deprecated Moved to `@graphspotlight/renderer/internal`. */
   zoomDependentEdges,
   distanceToEdgePath,
   traceEdgePath,
@@ -121,6 +138,7 @@ export type {
   GraphImageExportOptions,
   GraphImageExportType,
   GraphRenderer,
+  RenderedFitOptions,
   GraphItemRef,
   GraphItemAnchor,
   GraphItemAnchorResult,
@@ -175,6 +193,7 @@ export {
   constrainViewportToBounds,
   fitWorldRectangle,
   fitBounds,
+  /** @deprecated Moved to `@graphspotlight/renderer/internal`. */
   fitSceneExtents,
   panBy,
   screenToWorld,
@@ -185,6 +204,7 @@ export {
 
 export type {
   FitBoundsOptions,
+  /** @deprecated Moved to `@graphspotlight/renderer/internal`. */
   SceneExtentItem,
   ScreenPoint,
   ViewportChangeReason,
@@ -304,7 +324,9 @@ export type {
 } from './edge-crossings.js'
 export { layoutLabelText } from './label-layout.js'
 export {
+  /** @deprecated Moved to `@graphspotlight/renderer/internal`. */
   normalizeStrokeDash,
+  /** @deprecated Moved to `@graphspotlight/renderer/internal`. */
   normalizeEdgeMarker,
   resolveEdgeDash,
   resolveEdgeMarkerGeometries,
@@ -349,6 +371,7 @@ export type {
 } from './label-placement.js'
 
 export {
+  /** @deprecated Moved to `@graphspotlight/renderer/internal`. */
   normalizeDisplayDetailOptions,
   resolveDisplayDetail
 } from './display-detail.js'
@@ -366,6 +389,7 @@ export type {
   GraphLayerHandle,
   GraphLayerCoordinates,
   CanvasLayerOrder,
+  GraphLayerBounds,
   GraphLayerContext,
   GraphLayerMountContext
 } from './layers.js'
@@ -415,6 +439,7 @@ export type {
 } from './style-transitions.js'
 
 export {
+  /** @deprecated Moved to `@graphspotlight/renderer/internal`. */
   createWorldStrokeScaler,
   type WorldStrokeOptions
 } from './world-strokes.js'

@@ -80,7 +80,8 @@ function extentSummary({
   center,
   halfWidth,
   halfHeight,
-  labelBelow
+  labelBelow,
+  margin
 }: SceneExtentItem) {
   return {
     center,
@@ -89,6 +90,12 @@ function extentSummary({
     labelBelow: labelBelow && {
       width: labelBelow.width,
       height: labelBelow.height
+    },
+    margin: margin && {
+      top: margin.top,
+      right: margin.right,
+      bottom: margin.bottom,
+      left: margin.left
     }
   }
 }
@@ -264,6 +271,7 @@ export function mountFootprintInspector(
         center: node.position,
         halfWidth: node.size.width / 2,
         halfHeight: node.size.height / 2,
+        margin: { top: 4, right: 4, bottom: 0, left: 4 },
         labelBelow: nodeLabel
           ? { ...measure(nodeLabel), height: nodeLabel.style.fontSize + 9 }
           : undefined

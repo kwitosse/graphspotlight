@@ -544,7 +544,9 @@ export function publicEntries(base = root) {
 }
 
 export function inventory(base = root) {
-  const { packages, packageRoots, entries } = publicEntries(base)
+  const { packages, packageRoots, entries: published } = publicEntries(base)
+  // Apps should not use the helpers that our packages share.
+  const entries = published.filter(({ id }) => !id.endsWith('/internal'))
   const symbols = []
   const typeOrigins = new Map()
 

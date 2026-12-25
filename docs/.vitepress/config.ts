@@ -324,6 +324,7 @@ export default defineConfig({
           { text: 'npm explorer', link: '/guides/npm-explorer.html' },
           { text: 'Repository map', link: '/guides/repo-map.html' },
           { text: 'Agent replay', link: '/guides/agent-replay.html' },
+          { text: 'npm time machine', link: '/guides/npm-time-machine.html' },
           {
             text: 'Compare versions',
             link: '/concepts/version-comparison.html'
@@ -411,6 +412,7 @@ export default defineConfig({
             text: 'Proofing schedule',
             link: '/guides/dependency-schedule.html'
           },
+          { text: 'Timeline', link: '/guides/timeline.html' },
           { text: 'Time filter', link: '/guides/temporal-filter.html' },
           {
             text: 'Port-aware pipeline',

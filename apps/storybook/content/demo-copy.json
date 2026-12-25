@@ -95,6 +95,10 @@
     "prompt": "Drag the slider, then click a red step to see what failed.",
     "aliases": "AI agent replay Claude Code session transcript tool calls subagents timeline trace"
   },
+  "react-npm-time-machine": {
+    "prompt": "Drag the slider, then choose one of the biggest changes.",
+    "aliases": "npm time machine package history dependencies over time timeline slider webpack gulp karma eslint mocha express"
+  },
   "vanilla-investigations": {
     "prompt": "Choose Weighted path and compare the graph with the result list.",
     "aliases": "Find the cheapest route through a graph Exact Dependency Investigations"

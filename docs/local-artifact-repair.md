@@ -22,7 +22,7 @@ or infer these measurements from the current camera.
 ```ts
 const repair = engine.createLocalArtifactRepair({
   routing: { maxSegmentChecks: 2000000 },
-  labels: { maxPlacementChecks: 10000, maxPlacementMs: 12 }
+  labels: { maxPlacementChecks: 20000, maxPlacementMs: 12 }
 })
 
 // measureReferenceLabel must measure the resolved text/style at reference zoom 1.

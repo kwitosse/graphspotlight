@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { createGraphStore } from '@graphspotlight/core'
 import {
+  createCircularLayout,
   createForceSimulation,
   createConcentricLayout,
   createConstrainedDagLayout,
@@ -94,7 +95,8 @@ describe('measure and reconfigure layout sessions', () => {
     })
     expect(createHierarchicalLayout().capabilities).toMatchObject({
       nodeGeometry: 'optional',
-      edgeRoutes: false,
+      edgeRoutes: true,
+      edgeRoutesByDefault: true,
       labelPlacements: false
     })
     expect(createRadialLayout().capabilities).toMatchObject({
@@ -106,6 +108,12 @@ describe('measure and reconfigure layout sessions', () => {
       nodeGeometry: 'optional',
       edgeRoutes: false,
       labelPlacements: false
+    })
+    expect(createGridLayout().capabilities).toEqual({
+      nodeGeometry: 'optional'
+    })
+    expect(createCircularLayout().capabilities).toEqual({
+      nodeGeometry: 'optional'
     })
     expect(createStableHierarchyLayout().capabilities).toMatchObject({
       edgeRoutes: false,

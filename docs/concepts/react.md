@@ -76,6 +76,14 @@ it is first shown, unless a node is already visible. Set `fitToViewOnLayout` to 
 the first view, or to `false` to leave the camera alone. A `viewport` or
 `defaultViewport` wins.
 
+`fitToView({ nodeIds })` shows only some nodes. With `followNewNodes`, the camera
+[follows live data](../guides/common-tasks.md#follow-live-data-with-the-camera)
+until a person moves it. `onViewportChange` gets a second argument that tells who
+moved the camera: `'user'`, `'app'` or `'layout'`. The buttons of `GraphControls`
+count as `'user'`, the methods of the `ref` as `'app'`. `'layout'` means that a
+tree was arranged again around the pressed node. Fits after a layout and
+following do not call it.
+
 ## Style, filter and open nodes
 
 Install `@graphspotlight/engine` and `@graphspotlight/core` for the types:
@@ -167,10 +175,13 @@ import {
   follow the theme.
 - `GraphPanel` places any content in a corner: `top-left`, `top-right`,
   `bottom-left` or `bottom-right`.
+- `GraphTimeline` adds a slider with a play button and shows the graph as it was
+  at one moment. Say when nodes or edges exist with `nodeTime` or `edgeTime`. See
+  [the timeline guide](../guides/timeline.md).
 - `useGraphView()` returns the view to your own components inside `Graph`, with
   the same methods as the ref. It is null until the graph is ready.
-- To place the controls or the minimap somewhere else, pass them the view from
-  `onReady` as `view`.
+- To place the controls, the minimap or the timeline somewhere else, pass them
+  the view from `onReady` as `view`.
 
 The minimap needs the Canvas renderer, which is the default. With the WebGL
 renderer it stays empty, and `onError` reports why.
@@ -196,8 +207,10 @@ const groups = [
 
 - `parentId` puts a group inside another one. A node can belong directly to one
   group only.
-- The first automatic arrangement keeps the members of a group together. A
-  `layout` that you pass decides about the places itself, so boxes can overlap.
+- The automatic arrangement keeps the members of a group together. Cards and
+  the boxes of open groups do not overlap. The same is true with
+  `layout={createHierarchicalLayout()}`. Other layouts do not know about groups,
+  so their boxes [can overlap](nested-groups.md#layouts-and-open-groups).
 - To keep the closed groups in your state, use `collapsedGroupIds` with
   `onCollapsedGroupsChange`.
 - `groupBackground` sets the room around the members and the colors. `false`
@@ -263,6 +276,8 @@ layout with unchanged options, so you can create it inline.
 - When the layout options change, the new layout runs. With
   `graphUpdatePolicy="relayout"`, the default, it starts from the positions in
   `graph`. With `"preserve"` it starts from the current ones.
+- Without a `layout`, new data keeps the picture recognizable: nodes stay close
+  to where they were.
 - Memoize layouts that take functions, such as `accessors` or `metric`, and your
   own layouts. GraphSpotlight cannot compare functions, so a new layout object
   runs again. A custom layout can set `configurationKey` to opt in.
@@ -284,9 +299,12 @@ layout with unchanged options, so you can create it inline.
 ```
 
 - `tooltip` shows the label of the hovered node or edge. Pass a function to
-  return your own content, or `null` for no tooltip.
+  return your own content, or `null` for no tooltip. See
+  [the example](../guides/common-tasks.md#show-your-own-tooltip).
 - `highlightNeighbors` highlights the neighbors of the hovered node and dims the
   rest. Use `"outbound"` or `"inbound"` to follow one direction.
+- `highlightNeighborsOn` set to `"selection"` does this for the selected nodes,
+  so that it stays after a click. `"both"` follows the pointer and the selection.
 - `wheelAction` sets what the mouse wheel does: `'zoom'` (default), `'pan'` or
   `'page'`. See [mouse wheel and trackpad](interactions.md#mouse-wheel-and-trackpad).
 - The cursor changes over nodes and edges and while panning. Turn this off with

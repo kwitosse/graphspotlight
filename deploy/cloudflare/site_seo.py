@@ -26,7 +26,7 @@ REUSE = "public, max-age=86400"
 HELD_FOLDERS = ("_binding-assets", "angular", "blog/demos", "first-graph-assets", "geo-maplibre", "performance", "react",
                 "storybook", "svelte", "vanilla", "vue")
 # Approved pages inside a held folder, with their redirects.
-OPEN_ROUTES = ("/react/agent-replay", "/react/npm-explorer", "/react/repo-map")
+OPEN_ROUTES = ("/react/agent-replay", "/react/npm-explorer", "/react/npm-time-machine", "/react/repo-map")
 ASSET_FOLDERS = ("docs/assets", "gallery/assets", "storybook/assets")
 CONTROLS = {"_headers", "_redirects", "sitemap.xml"}
 SITE_DESCRIPTION = "Build interactive network graphs with JavaScript and React."
@@ -124,6 +124,7 @@ PAGES = {
     "docs/guides/styling.html",
     "docs/guides/team-lanes.html",
     "docs/guides/temporal-filter.html",
+    "docs/guides/timeline.html",
     "docs/index.html",
     "docs/migrations/cytoscape.html",
     "docs/migrations/graphology.html",
@@ -136,9 +137,11 @@ PAGES = {
     "templates/index.html",
     "react/agent-replay/index.html",
     "react/npm-explorer/index.html",
+    "react/npm-time-machine/index.html",
     "react/repo-map/index.html",
     "docs/guides/agent-replay.html",
     "docs/guides/npm-explorer.html",
+    "docs/guides/npm-time-machine.html",
     "docs/guides/repo-map.html",
     "docs/migrations/atomic-batches.html",
     compact.ROADMAP,
@@ -167,6 +170,10 @@ OVERRIDES = {
     "react/npm-explorer/index.html": (
         "npm Dependency Explorer: See What a Package Installs | GraphSpotlight",
         "Type an npm package to see everything it installs, why each package is there, how much it adds, and which ones are deprecated or installed twice.",
+    ),
+    "react/npm-time-machine/index.html": (
+        "npm Time Machine: See How Package Installs Changed | GraphSpotlight",
+        "Play what npm install webpack, gulp, karma, eslint, mocha or express installed in every month since the first release, and see what made it grow or shrink.",
     ),
     "docs/api/reference/index.html": (
         "GraphSpotlight TypeScript API Reference",

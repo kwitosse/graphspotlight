@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { tabToControl } from './support/keyboard.js'
 import { writeFile } from 'node:fs/promises'
 
 const key = 'graphora:appearance:v1'
@@ -541,7 +542,7 @@ async function focusOrdersWithTab(
   orders: ReturnType<Page['locator']>
 ) {
   await page.getByRole('checkbox', { name: 'Messaging', exact: true }).focus()
-  for (let step = 0; step < 5; step++) await page.keyboard.press('Tab')
+  for (let step = 0; step < 5; step++) await tabToControl(page)
   await expect(orders).toBeFocused()
 }
 

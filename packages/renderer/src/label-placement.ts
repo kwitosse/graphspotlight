@@ -103,7 +103,7 @@ export function placeLabelsWithGeometry<NodeData, EdgeData>(
   context: LabelPlacementContext = {},
   centeredBorderWidth = legacyLabelBorderWidth
 ): LabelPlacementReport {
-  const maxChecks = options.maxPlacementChecks ?? 10000
+  const maxChecks = options.maxPlacementChecks ?? 20000
   const routeLabels = options.edgeLabelPlacement === 'on-path'
   const maxMs = options.maxPlacementMs ?? 12
   const gap = options.placementGap ?? 4
@@ -175,7 +175,10 @@ export function placeLabelsWithGeometry<NodeData, EdgeData>(
     .map((edge) => ({
       key: edge.key,
       geometry: geometries.get(edge.key)!,
-      padding: edge.style.strokeWidth * 5 + tolerance
+      padding:
+        edge.style.strokeWidth * 5 +
+        tolerance +
+        flatteningError(geometries.get(edge.key)!)
     }))
   const markerBoxes = snapshot.edges.flatMap((edge) =>
     resolveEdgeMarkerGeometries(
@@ -198,8 +201,32 @@ export function placeLabelsWithGeometry<NodeData, EdgeData>(
     }
     return points
   }
-  const occupied: LabelRectangle[] = []
-  const occupiedNodeLabels: LabelRectangle[] = []
+  let nearby: LabelObstacles | undefined
+  const obstaclesNear = (): LabelObstacles => {
+    if (nearby) return nearby
+    const boxes = [...nodeBoxes.values(), ...markerBoxes, ...obstacles]
+    nearby = new LabelObstacles(
+      context.clipToViewport === false
+        ? extentOf(
+            boxes,
+            paths.map((path) => sampled(path.geometry))
+          )
+        : {
+            left: 0,
+            top: 0,
+            right: snapshot.viewport.width,
+            bottom: snapshot.viewport.height
+          },
+      context.clipToViewport !== false
+    )
+    for (const box of boxes) nearby.addBox({ box })
+    for (const path of paths) {
+      // Preparing many curves counts against the time limit, too.
+      if (!checkBudget()) break
+      nearby.addPath(path, sampled(path.geometry))
+    }
+    return nearby
+  }
   const priorityOf = createLabelPriority(snapshot.interaction)
   const overlappingPathLabels =
     options.pathLabelOverlap === 'allow' && options.showEdgeLabels !== false
@@ -219,7 +246,6 @@ export function placeLabelsWithGeometry<NodeData, EdgeData>(
             .map((label) => label.ownerKey)
         )
       : undefined
-  const pathBoxes = overlappingPathLabels && new Set<LabelRectangle>()
   const placements: RenderLabelPlacement[] = []
   const ordered = snapshot.labels
     .map((label, index) => ({
@@ -405,65 +431,54 @@ export function placeLabelsWithGeometry<NodeData, EdgeData>(
           bounds.bottom > snapshot.viewport.height)
       )
         continue
-      let blocked = false
-      for (const group of [
-        nodeBoxes.values(),
-        markerBoxes,
-        obstacles,
-        routeEdge && label.style.pathLabelOverlap !== 'avoid'
-          ? occupiedNodeLabels
-          : occupied
-      ]) {
-        for (const box of group) {
+      const near = obstaclesNear()
+      const avoidsPaths = !followRoute && !onPath?.has(center)
+      const blocked =
+        exhausted !== null ||
+        near.some(bounds, (item) => {
+          if ('box' in item) {
+            if (item.label === undefined) {
+              // Nodes, markers and supplied obstacles block every label.
+            } else if (routeEdge) {
+              if (
+                item.label !== 'node' &&
+                label.style.pathLabelOverlap !== 'avoid'
+              )
+                return false
+            } else if (
+              allowLegacyOverlap ||
+              (allowPathOverlap && item.label === 'path')
+            )
+              return false
+            return !allowCheck() || labelBoxesOverlap(bounds, item.box)
+          }
+          const { path, points, from, to } = item
           if (
-            group === occupied &&
-            !routeEdge &&
-            (allowLegacyOverlap || (allowPathOverlap && pathBoxes?.has(box)))
+            !avoidsPaths ||
+            (frame && path.geometry === geometries.get(label.ownerKey)) ||
+            (allowPathOverlap && overlappingPathLabels?.has(path.key))
           )
-            continue
-          if (!checkBudget()) {
-            blocked = true
-            break
-          }
-          checks++
-          if (labelBoxesOverlap(bounds, box)) {
-            blocked = true
-            break
-          }
-        }
-        if (blocked) break
-      }
-      if (blocked) continue
-      for (const path of followRoute || onPath?.has(center) ? [] : paths) {
-        if (frame && path.geometry === geometries.get(label.ownerKey)) continue
-        if (allowPathOverlap && overlappingPathLabels?.has(path.key)) continue
-        if (!checkBudget()) {
-          blocked = true
-          break
-        }
-        if (
-          pathIntersects(
-            path.geometry,
-            sampled(path.geometry),
+            return false
+          return pathIntersects(
+            points,
+            from,
+            to,
             bounds,
             path.padding,
-            () => {
-              if (!checkBudget()) return false
-              checks++
-              return true
-            }
+            allowCheck
           )
-        ) {
-          blocked = true
-          break
-        }
-      }
+        })
       if (!blocked) {
         record('placed', center, bounds)
-        occupied.push(bounds)
-        if (routeLabels && label.ownerType === 'node')
-          occupiedNodeLabels.push(bounds)
-        if (allowPathOverlap) pathBoxes?.add(bounds)
+        near.addBox({
+          box: bounds,
+          label:
+            label.ownerType === 'node'
+              ? 'node'
+              : allowPathOverlap
+                ? 'path'
+                : 'edge'
+        })
         placed = true
         break
       }
@@ -593,13 +608,18 @@ function edgeCandidates(
   return candidates
 }
 
-function pathLengths(
+export function pathLengths(points: readonly ScreenPoint[]): number[]
+export function pathLengths(
   points: readonly ScreenPoint[],
   allowCheck: () => boolean
+): number[] | null
+export function pathLengths(
+  points: readonly ScreenPoint[],
+  allowCheck?: () => boolean
 ): number[] | null {
   const cumulative = [0]
   for (let index = 1; index < points.length; index++) {
-    if (!allowCheck()) return null
+    if (allowCheck && !allowCheck()) return null
     const from = points[index - 1],
       to = points[index]
     cumulative.push(
@@ -803,7 +823,7 @@ interface PathFrame {
   readonly tx: number
   readonly ty: number
 }
-function pathFrame(
+export function pathFrame(
   points: readonly ScreenPoint[],
   cumulative: readonly number[],
   target: number
@@ -1070,24 +1090,207 @@ function sampleCurvedPath(
     }
   })
 }
+/** Largest distance between a curve and its sampled line. */
+function flatteningError(geometry: EdgePathGeometry): number {
+  return geometry.kind === 'quadratic'
+    ? Math.hypot(
+        geometry.source.x - 2 * geometry.control.x + geometry.target.x,
+        geometry.source.y - 2 * geometry.control.y + geometry.target.y
+      ) /
+        (4 * 32 ** 2)
+    : geometry.kind === 'loop'
+      ? geometry.radius * (1 - Math.cos(Math.PI / 32))
+      : 0
+}
+
+interface LabelPath {
+  readonly key: string
+  readonly geometry: EdgePathGeometry
+  readonly padding: number
+}
+interface BoxObstacle {
+  readonly box: CollisionBox
+  /** Set for a label that is already placed. */
+  readonly label?: 'node' | 'edge' | 'path'
+}
+/** Some neighboring segments of a path. */
+interface PathObstacle {
+  readonly path: LabelPath
+  readonly points: readonly ScreenPoint[]
+  readonly from: number
+  readonly to: number
+}
+type LabelObstacle = BoxObstacle | PathObstacle
+
+const OBSTACLE_CELL = 96
+const MAX_OBSTACLE_CELLS = 48
+/** Curves have many short segments, so several share one entry. */
+const CURVE_PIECE = 4
+
+/** A grid over everything a label must avoid. */
+class LabelObstacles {
+  private readonly cells = new Map<number, LabelObstacle[]>()
+  private readonly size: number
+  private readonly columns: number
+  private readonly rows: number
+
+  constructor(
+    private readonly area: LabelRectangle,
+    /** Leaves out everything beyond the area. Otherwise its outer cells grow. */
+    private readonly clip: boolean
+  ) {
+    const width = area.right - area.left,
+      height = area.bottom - area.top
+    this.size = Math.max(
+      OBSTACLE_CELL,
+      Math.max(width, height) / MAX_OBSTACLE_CELLS
+    )
+    this.columns = Math.max(1, Math.ceil(width / this.size))
+    this.rows = Math.max(1, Math.ceil(height / this.size))
+  }
+
+  addBox(item: BoxObstacle): void {
+    this.add(item, item.box)
+  }
+
+  addPath(path: LabelPath, points: readonly ScreenPoint[]): void {
+    const { padding, geometry } = path
+    const straight = geometry.kind === 'line' || geometry.kind === 'polyline'
+    const count = straight ? 1 : CURVE_PIECE
+    for (let from = 1; from < points.length; from += count) {
+      const to = Math.min(points.length - 1, from + count - 1)
+      const item: PathObstacle = { path, points, from, to }
+      const box = {
+        left: Infinity,
+        top: Infinity,
+        right: -Infinity,
+        bottom: -Infinity
+      }
+      for (let index = from - 1; index <= to; index++) {
+        const { x, y } = points[index]
+        box.left = Math.min(box.left, x - padding)
+        box.right = Math.max(box.right, x + padding)
+        box.top = Math.min(box.top, y - padding)
+        box.bottom = Math.max(box.bottom, y + padding)
+      }
+      const a = points[from - 1],
+        b = points[from]
+      if (!straight || a.y === b.y) {
+        this.add(item, box)
+        continue
+      }
+      // A long diagonal line touches few cells of its bounding box.
+      const slope = (b.x - a.x) / (b.y - a.y)
+      const [first, last] = this.rowRange(box)
+      for (let row = first; row <= last; row++) {
+        const top = this.area.top + row * this.size - padding
+        const clamp = (y: number) =>
+          Math.max(Math.min(a.y, b.y), Math.min(Math.max(a.y, b.y), y))
+        const x1 = a.x + (clamp(top) - a.y) * slope
+        const x2 = a.x + (clamp(top + this.size + 2 * padding) - a.y) * slope
+        this.addRow(
+          item,
+          row,
+          Math.min(x1, x2) - padding,
+          Math.max(x1, x2) + padding
+        )
+      }
+    }
+  }
+
+  /** Whether any obstacle near the box matches. An obstacle can repeat. */
+  some(
+    box: LabelRectangle,
+    matches: (item: LabelObstacle) => boolean
+  ): boolean {
+    const seen = new Set<LabelObstacle>()
+    const [first, last] = this.rowRange(box)
+    const [left, right] = this.columnRange(box.left, box.right)
+    for (let row = first; row <= last; row++)
+      for (let column = left; column <= right; column++)
+        for (const item of this.cells.get(row * this.columns + column) ?? [])
+          if (!seen.has(item)) {
+            seen.add(item)
+            if (matches(item)) return true
+          }
+    return false
+  }
+
+  private add(item: LabelObstacle, box: LabelRectangle): void {
+    const [first, last] = this.rowRange(box)
+    for (let row = first; row <= last; row++)
+      this.addRow(item, row, box.left, box.right)
+  }
+
+  private addRow(
+    item: LabelObstacle,
+    row: number,
+    left: number,
+    right: number
+  ): void {
+    const [first, last] = this.columnRange(left, right)
+    for (let column = first; column <= last; column++) {
+      const key = row * this.columns + column
+      const cell = this.cells.get(key)
+      if (cell) cell.push(item)
+      else this.cells.set(key, [item])
+    }
+  }
+
+  private rowRange({ top, bottom }: LabelRectangle) {
+    return this.range(top - this.area.top, bottom - this.area.top, this.rows)
+  }
+
+  private columnRange(left: number, right: number) {
+    return this.range(
+      left - this.area.left,
+      right - this.area.left,
+      this.columns
+    )
+  }
+
+  private range(start: number, end: number, count: number) {
+    const first = Math.floor(start / this.size),
+      last = Math.floor(end / this.size)
+    return this.clip
+      ? ([Math.max(0, first), Math.min(count - 1, last)] as const)
+      : ([
+          Math.max(0, Math.min(count - 1, first)),
+          Math.max(0, Math.min(count - 1, last))
+        ] as const)
+  }
+}
+
+function extentOf(
+  boxes: readonly LabelRectangle[],
+  paths: readonly (readonly ScreenPoint[])[]
+): LabelRectangle {
+  let left = 0,
+    top = 0,
+    right = 0,
+    bottom = 0
+  const include = (x: number, y: number) => {
+    left = Math.min(left, x)
+    right = Math.max(right, x)
+    top = Math.min(top, y)
+    bottom = Math.max(bottom, y)
+  }
+  for (const box of boxes) {
+    include(box.left, box.top)
+    include(box.right, box.bottom)
+  }
+  for (const points of paths) for (const { x, y } of points) include(x, y)
+  return { left, top, right, bottom }
+}
+
 function pathIntersects(
-  geometry: EdgePathGeometry,
   points: readonly ScreenPoint[],
+  from: number,
+  to: number,
   bounds: CollisionBox,
-  stroke: number,
+  padding: number,
   allowCheck: () => boolean
 ): boolean {
-  const error =
-    geometry.kind === 'quadratic'
-      ? Math.hypot(
-          geometry.source.x - 2 * geometry.control.x + geometry.target.x,
-          geometry.source.y - 2 * geometry.control.y + geometry.target.y
-        ) /
-        (4 * 32 ** 2)
-      : geometry.kind === 'loop'
-        ? geometry.radius * (1 - Math.cos(Math.PI / 32))
-        : 0
-  const padding = stroke + error
   const orientation = bounds[axes]
   const local = (p: ScreenPoint) => {
     if (!orientation) return p
@@ -1112,9 +1315,8 @@ function pathIntersects(
     top: box.top - padding,
     bottom: box.bottom + padding
   }
-  if (points.length < 2) return false
-  let previous = local(points[0])
-  for (let i = 1; i < points.length; i++) {
+  let previous = local(points[from - 1])
+  for (let i = from; i <= to; i++) {
     if (!allowCheck()) return true
     const next = local(points[i])
     if (segmentIntersects(previous, next, expanded)) return true

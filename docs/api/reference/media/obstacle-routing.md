@@ -47,6 +47,22 @@ with `engine.setLayoutGeometry(...)` and await
 The same router can reuse a path after validating it against the current
 obstacles. Results from runs started before the edit cannot restore a stale path.
 
+## How lines are chosen
+
+The router looks for short paths with few bends and few crossings. Each path
+follows the sides of the rectangles, so it stays close to its two nodes.
+
+Edges without a common node get their own lines. After the search, the router
+moves lines that lie on top of each other `laneSpacing` world units apart. In a
+narrow passage it uses a smaller distance. The first and last line of a route
+stay at the middle of a node side. Two such lines can still overlap for a short
+stretch when a crowded diagram leaves no other way.
+
+Edges that start or end at the same node may share a line near it. Parallel and
+opposite edges between the same two nodes, and several self-loops of one node,
+use different sides or separate lines. `laneSpacing: 0` turns the separation off
+and permits shared lines.
+
 Try the [interactive routing example](../../vanilla/obstacle-routing/index.html): parallel edges,
 a loop, a movable blocker and an unrelated connection. Dragging or the move button
 shows how many paths were rerouted, reused or fell back. Picking reports the exact
@@ -55,9 +71,16 @@ edge ID of the displayed route.
 ## Work limits and cancellation
 
 Defaults are 40,000 grid points per search, 100,000 visited search entries and
-2,000,000 rectangle/segment checks across a run. These are work bounds, not latency
+2,000,000 rectangle/segment checks across a run. Short edges are routed first, so
+long edges are the first to miss out when a limit is reached. Each search starts
+in the area around its two nodes and looks further only if it has to. Separating
+the lines uses the same check limit. If it runs out there, the routes stay
+valid but some lines remain on top of each other. These are work bounds, not latency
 or supported-node-count guarantees. The coordinate grid is suited to small and
 medium measured diagrams; dense/large graphs can reach its explicit limits.
+For example, a layered diagram with 200 cards and 273 edges is routed
+completely with the defaults, while a loose grid of 1,000 cards with 1,500 edges
+needs a higher `maxVisited`.
 
 Diagnostics contain `routed`, `reused`, `no-path` or `work-limit` for each edge,
 plus actual intersection checks and visited entries. `getDiagnostics()` describes
@@ -74,11 +97,11 @@ cached paths. Also destroy the engine through its usual lifecycle.
 
 Routes avoid the open interiors of rectangles expanded by measured padding and
 `clearance`. Endpoint legs can cross their own rectangle. Cardinal anchors need
-no ports. Parallel/reciprocal edges prefer stable outer lanes; constrained cases
-use cardinal detours. `laneSpacing: 0` permits shared lanes. Layout constraints,
-arbitrary port offsets, optimized crossing counts, edge-edge collision avoidance and globally
-optimal diagram aesthetics are outside this bounded stage. Self-loops use distinct
-anchors around their own rectangle. Overlapping bodies can leave no valid exit.
+no ports. Layout constraints, arbitrary port offsets, a minimal number of
+crossings and globally optimal diagram aesthetics are outside this bounded
+stage. Self-loops use distinct anchors around their own rectangle. Overlapping
+bodies, or bodies closer together than twice the clearance, can leave no valid
+exit.
 
 The router requires finite positioned nodes and complete, current measurements.
 It rejects invalid options, stale geometry and unrepresentable bounds. Source data
@@ -109,7 +132,7 @@ refresh measured geometry before running it. A blocked connector yields
 `no-path` and the replacement contains no route for that edge. Canvas, picking
 and SVG then use the ordinary fallback edge, which can cross an obstacle.
 Inspect diagnostics when an application must distinguish successful routes.
-Constrained parallel edges can share a path. A loop pinned to the same midpoint
+Parallel edges with the same fixed ports share the line at each port. A loop pinned to the same midpoint
 at both ends has no supported route.
 
 ### Qualify a bounded port assignment on a pipeline

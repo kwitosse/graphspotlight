@@ -1,7 +1,7 @@
 {
   "provenance": {
     "repository": "https://github.com/kwitosse/graphspotlight",
-    "revision": "sha256:139ae5e3c85279f0954fa97dc2d1715b357edb07fd81f3e65d043afc4c642859",
+    "revision": "sha256:009889e8fbca28ada7d83f722c1ce2aad24c4f7f3fa001d2783d45ac13dbe316",
     "license": "MIT",
     "licensePath": "LICENSE",
     "licenseSha256": "184b9a4a778f5003c2d1942a06944baee0ceab337ab54ae1d5073c16fd6499ab",
@@ -72,7 +72,7 @@
       "license": "MIT",
       "description": "GraphSpotlight: optional angular package",
       "manifestPath": "packages/angular/package.json",
-      "manifestSha256": "cdcdb8d4e38c723ca400e3deaebe6ca7ea97f26457046addb7aefd318342af5d"
+      "manifestSha256": "a7937cbd2c79ea7466b57f538dc642eef2974649c1af4d987eaec394a9072967"
     },
     {
       "name": "@graphspotlight/core",
@@ -96,7 +96,7 @@
       "license": "MIT",
       "description": "GraphSpotlight: Framework-independent graph orchestration and lifecycle",
       "manifestPath": "packages/engine/package.json",
-      "manifestSha256": "2e527a582c0c7c6af3abfb39b4493aae296597db5f09beb3ea17c94efc235df5"
+      "manifestSha256": "e60241bcd87b6a00dc151bf91840b89ccb236a8055e5c594b5dc03a581b1bf51"
     },
     {
       "name": "@graphspotlight/export-browser",
@@ -112,7 +112,7 @@
       "license": "MIT",
       "description": "GraphSpotlight: Graph pointer, keyboard and exploration interactions",
       "manifestPath": "packages/interactions/package.json",
-      "manifestSha256": "8003a33c6f8cb91c12747cc4b7409206c3db408cf192f6c5d6c2f32277d8f4dd"
+      "manifestSha256": "4f46db46fc263263c77d1b794d2ca69cad17ca67af9a0ecb6e851046f5eeef6d"
     },
     {
       "name": "@graphspotlight/layer-density",
@@ -176,7 +176,7 @@
       "license": "MIT",
       "description": "GraphSpotlight: Canvas graph rendering, picking and SVG/image export",
       "manifestPath": "packages/renderer/package.json",
-      "manifestSha256": "5bb33fffd65ca933b1d15e1f8e14b65ded7d91e9c19bfc19b5e5b4764dd36e73"
+      "manifestSha256": "a5835f194a4e878e1181b4485f3c7a3d76504cdf1ef546597a2daf747baba7e3"
     },
     {
       "name": "@graphspotlight/spatial",
@@ -192,7 +192,7 @@
       "license": "MIT",
       "description": "GraphSpotlight: optional svelte package",
       "manifestPath": "packages/svelte/package.json",
-      "manifestSha256": "6aad744ba346b2e8bbb1138fd8efb7be70f5d7d91322a063983c6a419c41160c"
+      "manifestSha256": "364ee5552d6e61f2c3bd502d7e2ed3ee4ced4f31d1c5ef3a64f990bafb5b0cfc"
     },
     {
       "name": "@graphspotlight/vue",

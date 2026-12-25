@@ -20,20 +20,51 @@ const MAX_METRIC_ENTRIES = 16384
  */
 export class CanvasLabelPainter {
   private readonly metrics = new Map<string, LabelTextMetrics>()
+  private readonly edgeLabels = new WeakMap<object, boolean>()
   private layouts = new WeakMap<RenderLabel, LabelTextLayout>()
 
   constructor(private readonly context: CanvasRenderingContext2D) {}
+
+  /** Whether the layout reads edge shapes, which are costly on large graphs. */
+  usesEdges(
+    labels: readonly RenderLabel[],
+    { mode }: RenderLabelLayoutOptions
+  ): boolean {
+    if (mode === 'placement') return true
+    let present = this.edgeLabels.get(labels)
+    if (present === undefined) {
+      present = labels.some((label) => label.ownerType === 'edge')
+      if (Object.isFrozen(labels)) this.edgeLabels.set(labels, present)
+    }
+    return present
+  }
 
   layout<NodeData, EdgeData>(
     snapshot: RenderSnapshot<NodeData, EdgeData>,
     options: RenderLabelLayoutOptions,
     geometries: ReadonlyMap<string, EdgePathGeometry>
   ): RenderLabelLayouts {
+    let state: string | null = null
     return resolveRenderLabelLayouts(
       snapshot,
       Object.assign(
-        (text: string, label: RenderLabel) => this.measure(text, label),
-        { layouts: this.layouts }
+        (text: string, label: RenderLabel) => {
+          const font = fontOf(label)
+          const direction = label.style.direction ?? 'ltr'
+          const prefix = `${font}\u0000${direction}\u0000`
+          const cached = this.metrics.get(prefix + text)
+          if (cached) return cached
+          // Setting the font is slow, and most labels share one.
+          if (prefix !== state) {
+            state = prefix
+            this.context.font = font
+            this.context.textAlign = 'center'
+            this.context.textBaseline = 'alphabetic'
+            this.context.direction = direction
+          }
+          return this.measure(prefix + text, text)
+        },
+        { layouts: this.layouts, visibleOnly: true }
       ),
       options,
       geometries
@@ -68,18 +99,8 @@ export class CanvasLabelPainter {
     this.layouts = new WeakMap()
   }
 
-  private measure(text: string, label: RenderLabel): LabelTextMetrics {
-    const font = fontOf(label)
-    const direction = label.style.direction ?? 'ltr'
-    const key = `${font}\u0000${direction}\u0000${text}`
-    const cached = this.metrics.get(key)
-    if (cached) return cached
-    const context = this.context
-    context.font = font
-    context.textAlign = 'center'
-    context.textBaseline = 'alphabetic'
-    context.direction = direction
-    const measured = context.measureText(text)
+  private measure(key: string, text: string): LabelTextMetrics {
+    const measured = this.context.measureText(text)
     const result: LabelTextMetrics = {
       width: measured.width,
       actualBoundingBoxAscent: measured.actualBoundingBoxAscent,

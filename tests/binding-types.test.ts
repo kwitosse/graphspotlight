@@ -21,6 +21,15 @@ function check(source: string): string[] {
     skipLibCheck: true,
     experimentalDecorators: true,
     paths: {
+      '@graphspotlight/engine/internal': [
+        `${root}packages/engine/src/internal`
+      ],
+      '@graphspotlight/interactions/internal': [
+        `${root}packages/interactions/src/internal`
+      ],
+      '@graphspotlight/renderer/internal': [
+        `${root}packages/renderer/src/internal`
+      ],
       '@graphspotlight/layouts/runtime': [
         `${root}packages/layouts/src/runtime`
       ],
@@ -68,6 +77,32 @@ angular.ready.subscribe(keep)
 const view = ref<GraphExpose | null>(null)
 export const controls: InstanceType<typeof GraphControls>['$props'] = { view: view.value }
 useGraphSelector(computed(() => view.value?.engine), (snapshot) => snapshot?.nodes.length)
+`)
+  ).toEqual([])
+})
+
+it('accepts readonly graph data in every entry that loads a graph', () => {
+  expect(
+    check(`
+import { createGraphStore } from '@graphspotlight/core'
+import { createGraphEngine } from '@graphspotlight/engine'
+import type { GraphComponent } from '@graphspotlight/angular'
+import type { GraphProps as ReactProps } from '@graphspotlight/react'
+import type { GraphProps as SvelteProps } from '@graphspotlight/svelte'
+import type { Graph } from '@graphspotlight/vue'
+
+const graph = {
+  nodes: [{ id: 'a', position: { x: 0, y: 0 } }, { id: 'b' }],
+  edges: [{ source: 'a', target: 'b', attributes: { tags: ['x'] } }]
+} as const
+
+createGraphStore(graph).loadGraph(graph)
+createGraphEngine({ graph }).loadGraph(graph)
+export const react: Pick<ReactProps, 'graph'> = { graph }
+export const svelte: Pick<SvelteProps, 'graph'> = { graph }
+export const vue: Pick<InstanceType<typeof Graph>['$props'], 'graph'> = { graph }
+declare const angular: GraphComponent
+export const input: ReturnType<typeof angular.graph> = graph
 `)
   ).toEqual([])
 })

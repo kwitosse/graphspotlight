@@ -56,7 +56,8 @@ const detach = attachGraphInput(container, engine, renderer)
 
 Give the container a width and height. `startInitialLayout` arranges nodes that
 have no positions. If they do, `frameInitialGraph(engine)` brings them into view
-when none would be visible.
+when none would be visible. After `engine.loadGraph(next)`, call
+`startInitialLayout(engine)` again. Nodes then stay close to where they were.
 
 ## API notes
 
@@ -390,7 +391,17 @@ engine.loadGraph(positions.prepare(nextVisibleGraph))
 Incoming finite `node.position` values are authoritative.
 Otherwise the helper restores the last position for the normalized node ID.
 Never-seen nodes are placed deterministically near visible neighbors, near the
-last collapsed group that represented them, or in a stable fallback spiral.
+last collapsed group that represented them, or in a stable fallback spiral. They
+take the nearest free spot, keep room for labels and do not cover another node.
+
+If most directed edges point the same way, new nodes continue in that direction:
+a new source lands before its target, a new target after its source. The usual
+length of these edges then replaces `newNodeDistance`.
+
+Sizes come from the `graphora:nodeSize` attribute. For nodes measured in the page,
+pass the sizes along: `positions.capture(engine.snapshot(),
+engine.getNodeMeasurements())`.
+
 Hidden positions remain in this helper instance until `clear()`; they are not
 persisted globally.
 
@@ -462,6 +473,12 @@ and `createGroupControlLayer`, which adds a button to each group. For trees,
 children for your own controls. `createGraphStructure` combines all of this and
 keeps track of what is closed, and `attachGraphControls` adds zoom buttons. See
 [nested groups](../../docs/concepts/nested-groups.md#buttons-that-open-and-close).
+
+## Timeline
+
+`attachGraphTimeline(element, engine, { nodeTime, edgeTime })` turns an element
+into a slider with a play button. The graph shows what existed at the chosen
+moment, and nothing else moves. See [the timeline guide](../../docs/guides/timeline.md).
 
 ## Resource-owning extensions
 

@@ -38,7 +38,7 @@ export interface DisplayDetailDecision {
 /**
  * Validate and copy configuration so later application mutations cannot change it.
  *
- * @internal
+ * @hidden
  */
 export function normalizeDisplayDetailOptions(
   options: DisplayDetailOptions = {}

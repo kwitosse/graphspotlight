@@ -75,13 +75,15 @@ function pointer(event: GraphPointerEventBase) {
   }
 }
 function drag(event: GraphNodeDragEvent<Service>) {
-  const { nodeId, data, position, previousPosition, group } = event
+  const { nodeId, data, position, previousPosition, group, cancelReason } =
+    event
   return {
     nodeId,
     team: data?.team,
     position,
     previousPosition,
     group: group?.members.map(({ id }) => id),
+    cancelReason,
     ...pointer(event)
   }
 }
@@ -119,6 +121,7 @@ export function mountVueEventBridge(
           ref: surface,
           graph: data.value,
           graphUpdatePolicy: 'preserve',
+          followNewNodes: { padding: 24 },
           theme,
           tooltip: true,
           highlightNeighbors: true,

@@ -6,7 +6,7 @@ import type {
   GraphBatchMutationResult,
   GraphBatchOperation,
   GraphId,
-  RawGraph
+  RawGraphInput
 } from './types.js'
 import { validateRawGraph, validateReconciliationEdges } from './validate.js'
 
@@ -42,7 +42,7 @@ export interface GraphReconciliationResult extends GraphBatchMutationResult {
 /** Apply an ID-based complete replacement or partial upsert with one atomic batch. */
 export function reconcileGraph<N = unknown, E = unknown>(
   store: GraphReconciliationTarget<N, E>,
-  input: RawGraph<N, E>,
+  input: RawGraphInput<N, E>,
   options: GraphReconciliationOptions<N, E> = {}
 ): GraphReconciliationResult {
   if (!options || typeof options !== 'object' || Array.isArray(options))
@@ -64,7 +64,7 @@ export function reconcileGraph<N = unknown, E = unknown>(
   )
     invalidGraph(
       'input',
-      'Expected a RawGraph with node and optional edge arrays.'
+      'Expected a RawGraphInput with node and optional edge arrays.'
     )
   validateRawGraph({ nodes: input.nodes, edges: [] })
   const incomingEdges = input.edges ?? []

@@ -548,6 +548,49 @@ targets.push({
   })
 })
 targets.push({
+  relative: 'apps/storybook/src/recipes/follow-new-nodes.tsx',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'follow-new-nodes--follow-live-data',
+    kind: 'recipe',
+    task: 'start',
+    title: 'Follow live data',
+    description:
+      'Move the camera along with new nodes until a person looks elsewhere.',
+    search:
+      'followNewNodes live streaming data new nodes camera follow auto scroll pan fitToView nodeIds onViewportChange source user',
+    test: 'follow-new-nodes.spec.ts'
+  })
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/follow-in-typescript.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'follow-new-nodes--follow-in-type-script',
+    kind: 'recipe',
+    task: 'start',
+    title: 'Follow live data in plain TypeScript',
+    description: 'Keep added nodes in view without a UI framework.',
+    search:
+      'createNewNodeFollower vanilla engine live streaming new nodes camera follow pause resume getFitViewport nodeIds',
+    test: 'follow-new-nodes.spec.ts'
+  })
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/layer-bounds.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'layer-bounds--keep-a-drawing-in-view',
+    kind: 'recipe',
+    task: 'visuals',
+    title: 'Keep your own drawing in view',
+    description: 'Fit and export a graph with a layer larger than its nodes.',
+    search:
+      'canvas layer bounds area region background fitToView rendered export cut off margin getLayerBounds',
+    test: 'layer-bounds.spec.ts'
+  })
+})
+targets.push({
   relative: 'apps/storybook/src/recipes/force-spacing.tsx',
   verifyTypeEvidence: true,
   story: claim({
@@ -621,6 +664,21 @@ targets.push({
   })
 })
 targets.push({
+  relative: 'apps/storybook/src/recipes/layered-groups.tsx',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'react-building-blocks--layered-groups',
+    kind: 'recipe',
+    task: 'layout',
+    title: 'Arrange groups in reading order',
+    description:
+      'Combine groups with the hierarchical layout, without overlapping boxes.',
+    search:
+      'createHierarchicalLayout groups swimlanes lanes bands teams process dagre compound cluster subgraph overlap boxes nested',
+    test: 'react-building-blocks.spec.ts'
+  })
+})
+targets.push({
   relative: 'apps/storybook/src/recipes/collapsible-tree.tsx',
   verifyTypeEvidence: true,
   story: claim({
@@ -680,6 +738,66 @@ targets.push({
   })
 })
 targets.push({
+  relative: 'apps/storybook/src/recipes/graph-timeline.tsx',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'react-building-blocks--timeline',
+    kind: 'recipe',
+    task: 'explore',
+    title: 'Play how a graph changed',
+    description:
+      'See which nodes and edges existed in each year, with a slider and a play button.',
+    search:
+      'GraphTimeline nodeTime React time slider temporal dynamic graph history over time evolution animation years play',
+    test: 'graph-timeline.spec.ts'
+  })
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/live-timeline.tsx',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'react-building-blocks--live-timeline',
+    kind: 'recipe',
+    task: 'explore',
+    title: 'Follow live events on a timeline',
+    description:
+      'Give only the edges a time and let new ones arrive while the timeline follows.',
+    search:
+      'GraphTimeline edgeTime React live streaming real time events messages log replay',
+    test: 'graph-timeline.spec.ts'
+  })
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/custom-timeline.tsx',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'react-building-blocks--customize-timeline',
+    kind: 'recipe',
+    task: 'explore',
+    title: 'Adapt the timeline',
+    description:
+      'Translate the timeline, choose range and step, and control it with your own buttons.',
+    search:
+      'GraphTimeline GraphTimelineRef labels translation formatTime range step weeks dates several spans outside view play pause',
+    test: 'graph-timeline.spec.ts'
+  })
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/engine-timeline.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'react-building-blocks--timeline-without-react',
+    kind: 'recipe',
+    task: 'explore',
+    title: 'Add a timeline without React',
+    description:
+      'Attach the timeline to an element of your page and control it from code.',
+    search:
+      'attachGraphTimeline GraphTimelineHandle vanilla JavaScript time slider play pause update',
+    test: 'graph-timeline.spec.ts'
+  })
+})
+targets.push({
   relative: 'apps/storybook/src/recipes/react-graph-props.tsx',
   verifyTypeEvidence: true,
   story: claim({
@@ -733,9 +851,9 @@ targets.push({
     task: 'explore',
     title: 'Tooltip, neighbors and mouse wheel in React',
     description:
-      'Show a tooltip, highlight neighbors on hover and choose what the wheel does.',
+      'Show a tooltip, highlight neighbors on hover or selection and choose what the wheel does.',
     search:
-      'React tooltip highlightNeighbors cursorFeedback wheelAction page scroll trackpad pan hover inline layout theme',
+      'React tooltip highlightNeighbors highlightNeighborsOn selection cursorFeedback wheelAction page scroll trackpad pan hover inline layout theme',
     test: 'hover-and-wheel.spec.ts'
   })
 })
@@ -2094,6 +2212,36 @@ targets.push({
     search:
       'tree reroot organization directed reporting links selection native controls viewing team re-root',
     test: 'team-reroot.spec.ts#team-reroot'
+  })
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/org-chart.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'org-chart--arrange-a-company',
+    kind: 'recipe',
+    task: 'layout',
+    title: 'Arrange an organization chart',
+    description:
+      'Stack people under their team, or give each team its own part of a circle.',
+    search:
+      'organization org chart tree stacked leaves leafPlacement maxLeavesPerColumn radial placement subtree wedge crossings elbow cards',
+    test: 'org-chart.spec.ts#org-chart'
+  })
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/circle-pack.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'circle-pack--arrange-by-folder',
+    kind: 'recipe',
+    task: 'layout',
+    title: 'Arrange circles inside circles',
+    description:
+      'Place files inside their folders and size them by lines of code.',
+    search:
+      'circle packing pack enclosure bubble nested hierarchy folder files parentId radius d3.pack createCirclePackLayout',
+    test: 'circle-pack.spec.ts#circle-pack'
   })
 })
 targets.push({

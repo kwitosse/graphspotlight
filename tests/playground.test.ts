@@ -3,6 +3,7 @@ import path from 'node:path'
 import ts from 'typescript'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { compileScript, parse as parseVue } from 'vue/compiler-sfc'
+import { withAnalysis } from '../examples/playground/src/analysis'
 import {
   generateCode,
   installCommand,
@@ -18,10 +19,12 @@ import {
 import { samples } from '../examples/playground/src/samples'
 import {
   CONNECTIONS,
+  GROUPS,
   OWN,
   listFields,
   readSettings,
   resolveSettings,
+  ROUTES,
   type Settings
 } from '../examples/playground/src/settings'
 import {
@@ -31,7 +34,7 @@ import {
 } from '../examples/playground/src/share'
 
 function show(text: string, settings: Settings = {}, dark = false) {
-  const parsed = parse(text)
+  const parsed = withAnalysis(parse(text), settings)
   const fields = listFields(parsed.nodes)
   const resolved = resolveSettings(settings, parsed, fields, false)
   return {
@@ -72,6 +75,42 @@ describe('playground: look', () => {
     expect(show('a: x=1\nb: x=2').resolved.layout).toBe('grid')
     expect(show('a: team=X\nb: team=Y').resolved.colorBy).toBe('team')
     expect(show('a: city=X\nb: city=Y').resolved.colorBy).toBe('')
+  })
+
+  it('colors groups and sizes brokers that only the edges reveal', () => {
+    const text = `Ana -- Ben -- Cem -- Ana
+Dora -- Emil -- Fay -- Dora
+Ana -- Bridge -- Dora
+Alone: x=1`
+    const { parsed, view, graph } = show(text, {
+      colorBy: GROUPS,
+      sizeBy: ROUTES
+    })
+    const data = (id: string) =>
+      parsed.nodes.find((node) => node.id === id)!.data
+    expect(data('Ben')['Found group']).toBe('Around Ana')
+    expect(data('Emil')['Found group']).toBe('Around Dora')
+    expect(data('Alone')['Found group']).toBeUndefined()
+    expect(Object.keys(view.colors!.values)).toEqual([
+      'Around Ana',
+      'Around Dora'
+    ])
+    const radius = (id: string) =>
+      nodeStyle(
+        view,
+        parsed.nodes.find((node) => node.id === id)!,
+        0
+      ).radius!
+    expect(radius('Ana')).toBeGreaterThan(radius('Ben'))
+    // The copied code needs no analysis, because the results are in the data.
+    const code = generateCode('react', graph, view, 'Groups')
+    expect(code).toContain("'Found group': 'Around Ana'")
+    expect(parse(text)).toEqual(withAnalysis(parse(text), {}))
+  })
+
+  it('keeps one color when a graph has no edges to analyze', () => {
+    const { view } = show('a: x=1\nb: x=2', { colorBy: GROUPS, sizeBy: ROUTES })
+    expect(view).toMatchObject({ colors: null, size: null })
   })
 
   it('ignores fields that the data no longer has', () => {

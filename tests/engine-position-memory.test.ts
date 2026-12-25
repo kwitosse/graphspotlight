@@ -94,6 +94,83 @@ describe('graph position memory', () => {
     ])
   })
 
+  describe('with nodes that have their own size', () => {
+    const card = (id: string, width = 160, height = 40) => ({
+      id,
+      attributes: { 'graphora:nodeSize': { width, height } }
+    })
+    const overlapping = (graph: RawGraph) => {
+      const found: string[] = []
+      const boxes = graph.nodes.map(({ id, position, attributes }) => ({
+        id,
+        ...position!,
+        ...(attributes!['graphora:nodeSize'] as {
+          width: number
+          height: number
+        })
+      }))
+      boxes.forEach((a, index) => {
+        for (const b of boxes.slice(index + 1))
+          if (
+            Math.abs(a.x - b.x) < (a.width + b.width) / 2 &&
+            Math.abs(a.y - b.y) < (a.height + b.height) / 2
+          )
+            found.push(`${a.id} on ${b.id}`)
+      })
+      return found
+    }
+    const grid = Array.from({ length: 25 }, (_, index) => ({
+      ...card(`card-${index}`),
+      position: { x: (index % 5) * 200, y: Math.floor(index / 5) * 90 }
+    }))
+    const remembering = () => {
+      const memory = createGraphPositionMemory()
+      memory.capture(createGraphStore({ nodes: grid }).snapshot())
+      return memory
+    }
+    const withNew = (count: number, anchor: (index: number) => number) => {
+      const added = Array.from({ length: count }, (_, index) => ({
+        node: card(`new-${index}`, 160, index % 3 === 2 ? 120 : 40),
+        source: `card-${anchor(index)}`
+      }))
+      return {
+        nodes: [
+          ...grid.map(({ id, attributes }) => ({ id, attributes })),
+          ...added.map(({ node }) => node)
+        ],
+        edges: added.map(({ node, source }) => ({ source, target: node.id }))
+      }
+    }
+
+    it('puts one new card on a free spot beside its neighbor', () => {
+      for (let anchor = 0; anchor < grid.length; anchor += 1) {
+        const { nodes } = remembering().prepare(withNew(1, () => anchor))
+        expect(overlapping({ nodes })).toEqual([])
+        const from = grid[anchor]!.position
+        const { x, y } = nodes.at(-1)!.position!
+        expect(Math.hypot(x - from.x, y - from.y)).toBeLessThan(600)
+      }
+    })
+
+    it('puts many new cards beside each other and moves no other', () => {
+      const graph = withNew(60, (index) => (index % 2 ? 12 : index % 25))
+      const { nodes } = remembering().prepare(graph)
+      expect(overlapping({ nodes })).toEqual([])
+      expect(nodes.slice(0, 25)).toEqual(grid)
+      expect(remembering().prepare(graph).nodes).toEqual(nodes)
+    })
+
+    it('finds room outside a node that covers everything', () => {
+      const memory = createGraphPositionMemory()
+      const huge = { ...card('huge', 1e6, 1e6), position: { x: 0, y: 0 } }
+      const { nodes } = memory.prepare({
+        nodes: [huge, card('linked'), card('alone')],
+        edges: [{ source: 'huge', target: 'linked' }]
+      })
+      expect(overlapping({ nodes })).toEqual([])
+    })
+  })
+
   it('uses normalized IDs, controlled positions, clear, and immutable input', () => {
     const memory = createGraphPositionMemory()
     memory.capture(

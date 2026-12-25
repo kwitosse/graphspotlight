@@ -10,6 +10,7 @@ export interface GraphViewInternals {
   readonly layers: MinimapLayerRegistrar | null
   onViewportChange(viewport: ViewportState): void
   reportMissingLayers(feature: string): void
+  onError(error: unknown): void
 }
 
 export const graphViewInternals = new WeakMap<object, GraphViewInternals>()

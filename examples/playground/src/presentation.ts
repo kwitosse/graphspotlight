@@ -10,6 +10,7 @@ import {
 import type { DataEdge, DataNode, Fields, Look, Parsed } from './parse'
 import {
   CONNECTIONS,
+  fieldOf,
   MAX_COLORS,
   OWN,
   type Field,
@@ -113,8 +114,10 @@ export function present(
   dark: boolean
 ): Presentation {
   const mode = dark ? 'dark' : 'light'
-  const colorField = fields.find(({ name }) => name === settings.colorBy)
-  const sizeField = fields.find(({ name }) => name === settings.sizeBy)
+  const colorField = fields.find(
+    ({ name }) => name === fieldOf(settings.colorBy)
+  )
+  const sizeField = fields.find(({ name }) => name === fieldOf(settings.sizeBy))
   return {
     layout: layoutFor(parsed, settings),
     theme: {

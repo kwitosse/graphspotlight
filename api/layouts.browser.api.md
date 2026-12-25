@@ -12,13 +12,13 @@ interface BrowserForceLayoutRequest<NodeData = unknown, EdgeData = unknown> exte
 
 // BrowserForceLayoutResponse
 type BrowserForceLayoutResponse = {
-    readonly type: 'error';
-    readonly runId: number;
     readonly message: string;
-} | {
-    readonly type: 'result';
     readonly runId: number;
+    readonly type: 'error';
+} | {
     readonly result: LayoutResult;
+    readonly runId: number;
+    readonly type: 'result';
 };
 
 // BrowserLayoutWorkerOwnership
@@ -36,7 +36,7 @@ interface BrowserWorkerForceLayoutOptions<N = unknown, E = unknown> extends Forc
 
 // BrowserWorkerForceLayoutTransport
 class BrowserWorkerForceLayoutTransport<NodeData = unknown, EdgeData = unknown> implements WorkerLayoutTransport<NodeData, EdgeData> {
-    readonly capabilities?: LayoutCapabilities;
+    readonly capabilities: LayoutCapabilities;
     constructor(options?: BrowserWorkerForceLayoutOptions<NodeData, EdgeData>);
     run(request: WorkerLayoutRequest<NodeData, EdgeData>): Promise<LayoutResult>;
     cancel(runId: number): void;
@@ -97,26 +97,26 @@ interface BrowserWorkerLike {
 
 // ForceSimulationWorkerRequest
 type ForceSimulationWorkerRequest = {
-    readonly type: 'init';
-    readonly sequence: 0;
-    readonly snapshot: GraphSnapshot;
     readonly context: Omit<SimulationContext, 'signal'>;
     readonly options: Omit<ForceSimulationOptions, 'accessors'>;
+    readonly sequence: 0;
+    readonly snapshot: GraphSnapshot;
+    readonly type: 'init';
 } | {
-    readonly type: 'step';
-    readonly sequence: number;
     readonly request: SimulationStep;
+    readonly sequence: number;
+    readonly type: 'step';
 };
 
 // ForceSimulationWorkerResponse
 type ForceSimulationWorkerResponse = {
-    readonly type: 'error';
-    readonly sequence: number;
-    readonly message: string;
-} | {
-    readonly type: 'frame';
-    readonly sequence: number;
     readonly frame: SimulationFrame;
+    readonly sequence: number;
+    readonly type: 'frame';
+} | {
+    readonly message: string;
+    readonly sequence: number;
+    readonly type: 'error';
 };
 
 // SimulationWorkerLike

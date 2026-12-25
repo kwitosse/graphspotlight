@@ -1,5 +1,6 @@
 import { inject, InjectionToken, signal, type Signal } from '@angular/core'
-import type { GraphEngine, GraphLayerRegistrar } from '@graphspotlight/engine'
+import type { GraphEngine } from '@graphspotlight/engine'
+import type { GraphLayerRegistrar } from '@graphspotlight/engine/internal'
 import type { ViewportState } from '@graphspotlight/renderer'
 
 /** What the package's own components need beyond the engine. */

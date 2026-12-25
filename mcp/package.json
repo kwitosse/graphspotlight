@@ -1,0 +1,48 @@
+{
+  "name": "@graphspotlight/mcp",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Shows graphs in Claude, Cursor, VS Code and other AI assistants: an MCP server with an interactive view in the chat",
+  "keywords": [
+    "graphspotlight",
+    "mcp",
+    "mcp-server",
+    "mcp-apps",
+    "graph-visualization",
+    "network-graph",
+    "claude",
+    "cursor"
+  ],
+  "license": "MIT",
+  "author": "GraphSpotlight contributors",
+  "homepage": "https://graphspotlight.dev",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kwitosse/graphspotlight.git",
+    "directory": "mcp"
+  },
+  "type": "module",
+  "bin": {
+    "graphspotlight-mcp": "dist/cli.js"
+  },
+  "exports": {
+    "./worker": "./dist/worker.js"
+  },
+  "files": [
+    "dist",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "tsc && node build.mjs"
+  },
+  "devDependencies": {
+    "@modelcontextprotocol/client": "2.6.0",
+    "@modelcontextprotocol/core": "2.6.0",
+    "@modelcontextprotocol/ext-apps": "2.2.0",
+    "@modelcontextprotocol/server": "2.6.0",
+    "zod": "4.6.7"
+  }
+}

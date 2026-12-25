@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import type { RawGraph } from '@graphspotlight/core'
 import { createGraphEngine } from '@graphspotlight/engine'
 import {
   createObstacleRouter,
@@ -99,6 +100,95 @@ function assertAvoidance(
       }
     }
   }
+}
+
+function engineFor(graph: RawGraph) {
+  const engine = createGraphEngine({ graph })
+  engine.setLayoutGeometry(engine.createLayoutGeometry({ padding: 8 }))
+  return engine
+}
+
+/** Cards in rows. Most edges lead to the next row, some skip one. */
+function rows(columns: number, count: number, extra: number): RawGraph {
+  let state = 7
+  const random = (below: number) => {
+    state = (state * 48271) % 2147483647
+    return state % below
+  }
+  const edges: { id: string; source: string; target: string }[] = []
+  const add = (from: number, to: number) => {
+    const key = [`n${from}`, `n${to}`] as const
+    if (
+      !edges.some(
+        ({ source, target }) => source === key[0] && target === key[1]
+      )
+    )
+      edges.push({ id: key.join('-'), source: key[0], target: key[1] })
+  }
+  for (let to = columns; to < columns * count; to++) {
+    const row = Math.floor(to / columns)
+    add((row - 1) * columns + random(columns), to)
+    for (let more = 0; more < extra; more++)
+      if (random(2) === 0)
+        add(Math.max(0, row - 1 - random(2)) * columns + random(columns), to)
+  }
+  return {
+    nodes: Array.from({ length: columns * count }, (_, index) => ({
+      id: `n${index}`,
+      position: {
+        x: (index % columns) * 210 + Math.floor(index / columns) * 37,
+        y: Math.floor(index / columns) * 110
+      },
+      attributes: { 'graphora:nodeSize': { width: 160, height: 40 } }
+    })),
+    edges
+  }
+}
+
+/** Pairs of edges without a common node that lie on the same line. */
+function sharedLines(
+  result: LayoutResult,
+  engine: ReturnType<typeof engineFor>
+): string[] {
+  const edges = new Map(engine.snapshot().edges.map((edge) => [edge.key, edge]))
+  const found: string[] = []
+  const items = routes(result)
+  for (const [index, first] of items.entries())
+    for (const second of items.slice(index + 1)) {
+      const a = edges.get(first.key)!,
+        b = edges.get(second.key)!
+      if (
+        [a.sourceKey, a.targetKey].some(
+          (key) => key === b.sourceKey || key === b.targetKey
+        )
+      )
+        continue
+      const shares = first.points.slice(1).some((to, i) =>
+        second.points.slice(1).some((end, j) => {
+          const from = first.points[i],
+            start = second.points[j]
+          return (['x', 'y'] as const).some((axis) => {
+            const along = axis === 'x' ? 'y' : 'x'
+            return (
+              from[axis] === to[axis] &&
+              start[axis] === end[axis] &&
+              Math.abs(from[axis] - start[axis]) < 1 &&
+              Math.min(
+                Math.max(from[along], to[along]),
+                Math.max(start[along], end[along])
+              ) -
+                Math.max(
+                  Math.min(from[along], to[along]),
+                  Math.min(start[along], end[along])
+                ) >
+                1
+            )
+          })
+        })
+      )
+      if (shares) found.push(`${first.key} ${second.key}`)
+    }
+  return found
 }
 
 describe('obstacle router', () => {
@@ -218,6 +308,97 @@ describe('obstacle router', () => {
     ).toBe(3)
     const loop = routes(result).find((route) => route.key === 'aa')!
     expect(loop.points.length).toBeGreaterThanOrEqual(5)
+    engine.destroy()
+  })
+
+  it.each([
+    [8, 5, 1],
+    [10, 6, 5]
+  ])(
+    'routes %i x %i cards within the default limits and gives unrelated edges their own lines',
+    async (columns, count, extra) => {
+      const engine = engineFor(rows(columns, count, extra))
+      const router = createObstacleRouter()
+      const context = { geometry: engine.getLayoutGeometry()! }
+      const result = await router.run(engine.snapshot(), context)
+      expect(routes(result)).toHaveLength(engine.snapshot().edges.length)
+      expect(
+        router.getDiagnostics()!.edges.every((edge) => edge.status === 'routed')
+      ).toBe(true)
+      assertAvoidance(result, engine)
+      expect(sharedLines(result, engine)).toEqual([])
+      expect(
+        await createObstacleRouter().run(engine.snapshot(), context)
+      ).toEqual(result)
+      expect(routes(await router.run(engine.snapshot(), context))).toEqual(
+        routes(result)
+      )
+      engine.destroy()
+    }
+  )
+
+  it('separates a new route from routes that stay after a node moved', async () => {
+    const engine = engineFor(rows(8, 5, 1))
+    const router = createObstacleRouter()
+    const run = async () =>
+      router.run(engine.snapshot(), { geometry: engine.getLayoutGeometry()! })
+    const before = routes(await run())
+    engine.store.updateNodePosition('n12', { x: 900, y: 125 })
+    engine.setLayoutGeometry(engine.createLayoutGeometry({ padding: 8 }))
+    const result = await run()
+    const status = router.getDiagnostics()!.edges
+    for (const { key, status: now } of status)
+      if (now === 'reused')
+        expect(routes(result).find((route) => route.key === key)).toBe(
+          before.find((route) => route.key === key)
+        )
+    expect(status.some((edge) => edge.status === 'reused')).toBe(true)
+    expect(status.some((edge) => edge.status === 'routed')).toBe(true)
+    assertAvoidance(result, engine)
+    expect(sharedLines(result, engine)).toEqual([])
+    engine.destroy()
+  })
+
+  it('keeps self-loops and parallel edges near their nodes', async () => {
+    const graph = rows(4, 6, 0)
+    const engine = engineFor({
+      nodes: graph.nodes,
+      edges: [
+        { id: 'loop', source: 'n17', target: 'n17' },
+        { id: 'loop2', source: 'n17', target: 'n17' },
+        { id: 'one', source: 'n17', target: 'n21' },
+        { id: 'two', source: 'n17', target: 'n21' }
+      ]
+    })
+    const result = await createObstacleRouter().run(engine.snapshot(), {
+      geometry: engine.getLayoutGeometry()!
+    })
+    assertAvoidance(result, engine)
+    expect(routes(result)).toHaveLength(4)
+    const top = graph.nodes.find((node) => node.id === 'n17')!.position!.y
+    for (const { points } of routes(result))
+      for (const point of points) expect(point.y).toBeGreaterThan(top - 100)
+    const shapes = routes(result).map(({ points }) => JSON.stringify(points))
+    expect(new Set(shapes).size).toBe(4)
+    engine.destroy()
+  })
+
+  it('bends a clear path at most twice', async () => {
+    const engine = engineFor({
+      nodes: [
+        { id: 'a', position: { x: 0, y: 0 } },
+        { id: 'b', position: { x: 300, y: 200 } },
+        // Their sides offer many places to turn.
+        { id: 'c', position: { x: 100, y: 90 } },
+        { id: 'd', position: { x: 200, y: 110 } }
+      ],
+      edges: [{ id: 'ab', source: 'a', target: 'b' }]
+    })
+    const result = await createObstacleRouter().run(engine.snapshot(), {
+      geometry: engine.getLayoutGeometry()!
+    })
+    assertAvoidance(result, engine)
+    expect(routes(result)[0].points.length).toBeLessThanOrEqual(4)
     engine.destroy()
   })
 

@@ -14,7 +14,7 @@ export type ResolvedGraphRegionLimits = Required<GraphRegionLimits>
 /**
  * Fills in the default region limits and rejects values outside the hard caps.
  *
- * @internal
+ * @hidden
  */
 export function resolveGraphRegionLimits(
   input: GraphRegionLimits = {}

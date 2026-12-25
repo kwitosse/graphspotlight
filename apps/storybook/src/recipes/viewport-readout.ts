@@ -7,6 +7,7 @@ import {
   zoomAt,
   type GraphRenderFrame,
   type GraphRenderer,
+  type RenderedFitOptions,
   type RenderSnapshot,
   type ViewportEvent,
   type ViewportEventBase,
@@ -120,11 +121,12 @@ export function mountViewportReadout(
     update(action: CameraAction) {
       if (action === 'measure fit') {
         const snapshot = renderer.latest
+        const options: RenderedFitOptions = { padding, layers: 'all' }
         if (snapshot && capabilities.getRenderedFitViewport)
           read(
             action,
             undefined,
-            renderer.getRenderedFitViewport(snapshot, { padding })
+            renderer.getRenderedFitViewport(snapshot, options)
           )
         return
       }

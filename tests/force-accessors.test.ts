@@ -259,7 +259,9 @@ describe('structural force accessor compilation', () => {
     expect(callback).toHaveBeenCalledTimes(2)
     expect('accessors' in layout.options).toBe(false)
     expect(layout.capabilities?.abortSignal).toBe(true)
-    expect(createForceLayout().capabilities).toBeUndefined()
+    expect(createForceLayout().capabilities).toEqual({
+      nodeGeometry: 'optional'
+    })
   })
   it('integrates a single accessor node normally, including centerStrength zero, while preserving legacy centering', () => {
     const snapshot = createGraphStore({

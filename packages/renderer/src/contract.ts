@@ -1,3 +1,4 @@
+import type { GraphLayerBounds } from './layers.js'
 import type { DisplayDetailDecision } from './display-detail.js'
 import type { GraphSvgExport, GraphSvgExportOptions } from './svg-export.js'
 import type { EdgeCrossingReport } from './edge-crossings.js'
@@ -19,6 +20,11 @@ import type {
   WorldPoint
 } from './viewport.js'
 
+export interface RenderedFitOptions extends FitBoundsOptions {
+  /** `none` makes no room for what layers fill. Defaults to `all`. */
+  readonly layers?: 'all' | 'none'
+}
+
 export interface GraphRenderer<NodeData = unknown, EdgeData = unknown> {
   readonly frame?: GraphRendererFrameCapability | undefined
   mount(container: HTMLElement): void
@@ -36,9 +42,13 @@ export interface GraphRenderer<NodeData = unknown, EdgeData = unknown> {
   /** Measure a fitted camera without painting or changing the current scene. */
   getRenderedFitViewport?(
     snapshot: RenderSnapshot<NodeData, EdgeData>,
-    options?: FitBoundsOptions,
+    options?: RenderedFitOptions,
     panExtent?: WorldRectangle
   ): ViewportState | undefined
+  /** World rectangles that layers fill, such as boxes around groups. */
+  getLayerBounds?(
+    snapshot: RenderSnapshot<NodeData, EdgeData>
+  ): readonly GraphLayerBounds[]
   pick(
     point: ScreenPoint,
     snapshot?: RenderSnapshot<NodeData, EdgeData>
@@ -158,6 +168,8 @@ export interface RenderSnapshot<NodeData = unknown, EdgeData = unknown> {
   readonly version?: number
   readonly sourceVersion?: number
   readonly view?: RenderViewIdentity
+  /** Other items than before may fade in and out instead of switching. */
+  readonly blend?: boolean
 }
 
 export interface RenderViewIdentity {

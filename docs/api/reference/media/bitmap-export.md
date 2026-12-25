@@ -41,8 +41,10 @@ graph returns a blank image with `empty: true`. Unknown/disabled layer IDs rejec
 `layers` accepts `all`, `none` or Canvas layer IDs. HTML is always omitted and
 reported in `omittedLayerIds`. Canvas layers draw using their existing mounted
 session; export does not remount them. Their arbitrary painted extents cannot be
-inferred: graph crops use known graph geometry, and `unboundedLayerIds` reports
-included Canvas layers whose content may be clipped. Layer callbacks must remain
+inferred: graph crops use known graph geometry and the rectangles that a layer
+returns from [`bounds`](custom-layers.md#make-room-for-a-layer), as the boxes around
+groups do. `unboundedLayerIds` reports included Canvas layers without `bounds`,
+whose content may be clipped. Layer callbacks must remain
 pure apart from painting, and must not mutate captured engine/application state.
 There is no automatic HTML rasterization.
 

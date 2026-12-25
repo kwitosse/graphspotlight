@@ -1,0 +1,319 @@
+import type { Point } from '@graphspotlight/core'
+import {
+  mayShareLine,
+  RoutingWorkLimit,
+  simplifyRoute,
+  spendCheck,
+  type BoxIndex,
+  type RoutingBudget,
+  type RoutingEnds
+} from './routing-grid.js'
+
+export interface SeparableRoute {
+  readonly ends: RoutingEnds
+  readonly points: readonly Point[]
+}
+
+/** A route line can move sideways by at most this many lane widths. */
+const REACH = 12
+const SQUEEZE_ROUNDS = 6
+
+type Axis = 'x' | 'y'
+
+/** One line, or the common first lines of several edges at one node. */
+interface Lane {
+  readonly members: { readonly route: number; readonly at: number }[]
+  readonly ends: RoutingEnds[]
+  /** Place across the line, and how far it may go to both sides. */
+  place: number
+  low: number
+  high: number
+  /** The stretch along the line. */
+  from: number
+  to: number
+  /** Side to which the route turns at each end: -1, 1 or 0. */
+  turnFrom: number
+  turnTo: number
+  spacing: number
+}
+
+/**
+ * Moves lines of unrelated edges apart where they lie on top of each other or
+ * closer than `spacing`. Lines at a node center stay. A narrow passage gets a
+ * smaller distance. No line moves into or across a box. `placed` routes only
+ * take up room.
+ */
+export function separateRoutes(
+  routes: readonly SeparableRoute[],
+  placed: readonly SeparableRoute[],
+  boxes: BoxIndex,
+  spacing: number,
+  budget: RoutingBudget
+): readonly (readonly Point[])[] {
+  const all = [...routes, ...placed]
+  const moved = all.map(({ points }) => points.map((point) => ({ ...point })))
+  if (spacing > 0 && routes.length > 0)
+    try {
+      for (const across of ['x', 'y', 'x', 'y'] as const) {
+        const lanes = collectLanes(
+          all,
+          moved,
+          routes.length,
+          across,
+          boxes,
+          spacing * REACH,
+          budget
+        )
+        for (const { lane, place } of placeLanes(lanes, spacing, budget))
+          for (const { route, at } of lane.members)
+            if (route < routes.length && lane.low < lane.high) {
+              moved[route][at][across] = place
+              moved[route][at + 1][across] = place
+            }
+      }
+    } catch (error) {
+      // Each finished pass is a complete result, so keep what is there.
+      if (!(error instanceof RoutingWorkLimit)) throw error
+    }
+  return routes.map((_, at) => simplifyRoute(moved[at]))
+}
+
+function collectLanes(
+  routes: readonly SeparableRoute[],
+  moved: readonly (readonly Point[])[],
+  movable: number,
+  across: Axis,
+  boxes: BoxIndex,
+  reach: number,
+  budget: RoutingBudget
+): Lane[] {
+  const along: Axis = across === 'x' ? 'y' : 'x'
+  const lanes: Lane[] = []
+  const shared: { lane: Lane; keys: string[] }[] = []
+  const popularity = new Map<string, number>()
+  routes.forEach(({ ends }, route) => {
+    const points = moved[route]
+    const last = points.length - 2
+    for (let at = 0; at <= last; at++) {
+      const a = points[at],
+        b = points[at + 1]
+      if (a[across] !== b[across] || a[along] === b[along]) continue
+      const place = a[across]
+      const turn = (point: Point | undefined) =>
+        point === undefined ? 0 : Math.sign(point[across] - place)
+      const before = points[at - 1],
+        after = points[at + 2]
+      const forward = a[along] < b[along]
+      const lane: Lane = {
+        members: [{ route, at }],
+        ends: [ends],
+        place,
+        low: place,
+        high: place,
+        from: Math.min(a[along], b[along]),
+        to: Math.max(a[along], b[along]),
+        turnFrom: turn(forward ? before : after),
+        turnTo: turn(forward ? after : before),
+        spacing: 0
+      }
+      lanes.push(lane)
+      if (route >= movable || at === 0 || at === last) continue
+      lane.low = place - reach
+      lane.high = place + reach
+      // Keep the lines before and after this one in their direction.
+      for (const [other, fixed] of [
+        [before[across], at === 1],
+        [after[across], at === last - 1]
+      ] as const) {
+        const limit = fixed ? other : (other + place) / 2
+        if (other < place) lane.low = Math.max(lane.low, limit)
+        else lane.high = Math.min(lane.high, limit)
+      }
+      const near =
+        across === 'x'
+          ? boxes.near(lane.low, lane.from, lane.high, lane.to)
+          : boxes.near(lane.from, lane.low, lane.to, lane.high)
+      const [start, end, first, second] =
+        across === 'x'
+          ? (['left', 'right', 'top', 'bottom'] as const)
+          : (['top', 'bottom', 'left', 'right'] as const)
+      for (const box of near) {
+        spendCheck(budget)
+        if (box[first] >= lane.to || box[second] <= lane.from) continue
+        if (box[end] <= place) lane.low = Math.max(lane.low, box[end])
+        else if (box[start] >= place)
+          lane.high = Math.min(lane.high, box[start])
+      }
+      const pathKey = (key: string, path: readonly Point[]) =>
+        JSON.stringify([
+          key,
+          path,
+          b[along] > a[along] === (path[0] === points[0])
+        ])
+      const keys = [
+        pathKey(ends.sourceKey, points.slice(0, at + 1)),
+        pathKey(ends.targetKey, points.slice(at + 1).reverse())
+      ]
+      for (const key of keys)
+        popularity.set(key, (popularity.get(key) ?? 0) + 1)
+      shared.push({ lane, keys })
+    }
+  })
+  // Edges that leave or enter a node along the same path move together.
+  const groups = new Map<string, Lane>()
+  const merged = new Set<Lane>()
+  for (const { lane, keys } of shared) {
+    const key =
+      popularity.get(keys[0])! >= popularity.get(keys[1])! ? keys[0] : keys[1]
+    const group = groups.get(key)
+    if (!group) groups.set(key, lane)
+    else if (group.ends.every((ends) => mayShareLine(ends, lane.ends[0]))) {
+      merged.add(lane)
+      group.members.push(...lane.members)
+      group.ends.push(...lane.ends)
+      group.low = Math.max(group.low, lane.low)
+      group.high = Math.min(group.high, lane.high)
+      if (lane.from < group.from) {
+        group.from = lane.from
+        group.turnFrom = lane.turnFrom
+      }
+      if (lane.to > group.to) {
+        group.to = lane.to
+        group.turnTo = lane.turnTo
+      }
+    }
+  }
+  return lanes.filter((lane) => !merged.has(lane))
+}
+
+/** Finds a new place for each lane with the least movement. */
+function placeLanes(
+  lanes: Lane[],
+  spacing: number,
+  budget: RoutingBudget
+): { readonly lane: Lane; readonly place: number }[] {
+  lanes.sort((a, b) => a.place - b.place)
+  const order: Lane[] = []
+  for (let start = 0; start < lanes.length;) {
+    let end = start + 1
+    while (end < lanes.length && lanes[end].place === lanes[start].place) end++
+    order.push(...untangle(lanes.slice(start, end), budget))
+    start = end
+  }
+  const reach = spacing * (2 * REACH + 1)
+  /** Lanes before each one that need a distance from it. */
+  const neighbors = order.map((lane, at) => {
+    const found: number[] = []
+    for (
+      let other = at - 1;
+      other >= 0 && lane.place - order[other].place <= reach;
+      other--
+    ) {
+      spendCheck(budget)
+      if (conflicts(order[other], lane)) found.push(other)
+    }
+    return found
+  })
+  for (const lane of order) lane.spacing = spacing
+  const gap = (a: number, b: number) =>
+    Math.min(order[a].spacing, order[b].spacing)
+  const count = order.length
+  const low = new Float64Array(count)
+  const high = new Float64Array(count)
+  const lowFrom = new Int32Array(count)
+  const highFrom = new Int32Array(count)
+  for (let round = 0; ; round++) {
+    for (let at = 0; at < count; at++) {
+      low[at] = order[at].low
+      lowFrom[at] = -1
+      for (const other of neighbors[at]) {
+        const limit = low[other] + gap(other, at)
+        if (limit > low[at]) {
+          low[at] = limit
+          lowFrom[at] = other
+        }
+      }
+    }
+    for (let at = 0; at < count; at++) {
+      high[at] = order[at].high
+      highFrom[at] = -1
+    }
+    for (let at = count - 1; at >= 0; at--)
+      for (const other of neighbors[at]) {
+        const limit = high[at] - gap(other, at)
+        if (limit < high[other]) {
+          high[other] = limit
+          highFrom[other] = at
+        }
+      }
+    if (round === SQUEEZE_ROUNDS) break
+    // Too many lanes for the room between two boxes: bring them closer.
+    const squeezed = new Float64Array(count).fill(Infinity)
+    let squeeze = false
+    for (let at = 0; at < count; at++) {
+      if (low[at] <= high[at] + 1e-6) continue
+      const chain = [at]
+      let first = at,
+        last = at
+      while (lowFrom[first] >= 0) chain.push((first = lowFrom[first]))
+      while (highFrom[last] >= 0) chain.push((last = highFrom[last]))
+      const room = Math.max(0, order[last].high - order[first].low)
+      const share = room / Math.max(1, chain.length - 1)
+      for (const lane of chain) squeezed[lane] = Math.min(squeezed[lane], share)
+      squeeze = true
+    }
+    if (!squeeze) break
+    order.forEach((lane, at) => {
+      lane.spacing = Math.min(lane.spacing, squeezed[at])
+    })
+  }
+  const places = new Float64Array(count)
+  return order.map((lane, at) => {
+    let place = lane.place
+    for (const other of neighbors[at])
+      place = Math.max(place, places[other] + gap(other, at))
+    place = Math.max(lane.low, Math.min(lane.high, high[at], place))
+    places[at] = place
+    return { lane, place }
+  })
+}
+
+function conflicts(a: Lane, b: Lane): boolean {
+  return (
+    (a.low < a.high || b.low < b.high) &&
+    a.from < b.to &&
+    b.from < a.to &&
+    a.ends.some((first) =>
+      b.ends.some((second) => !mayShareLine(first, second))
+    )
+  )
+}
+
+/** Orders lanes at the same place so that few of their routes cross. */
+function untangle(lanes: Lane[], budget: RoutingBudget): readonly Lane[] {
+  if (lanes.length < 2) return lanes
+  const scores = new Map<Lane, number>(lanes.map((lane) => [lane, 0]))
+  for (let i = 1; i < lanes.length; i++)
+    for (let j = 0; j < i; j++) {
+      spendCheck(budget)
+      const a = lanes[i],
+        b = lanes[j]
+      if (!conflicts(a, b)) continue
+      const score = crossings(a, b) - crossings(b, a)
+      scores.set(a, scores.get(a)! + score)
+      scores.set(b, scores.get(b)! - score)
+    }
+  return lanes.sort((a, b) => scores.get(a)! - scores.get(b)!)
+}
+
+/** Cost of placing the first lane before the second. */
+function crossings(a: Lane, b: Lane): number {
+  const end = (inner: number, turnA: number, turnB: number) =>
+    (inner >= 0 && turnA > 0 ? 1 : 0) + (inner <= 0 && turnB < 0 ? 1 : 0)
+  return (
+    end(a.from - b.from, a.turnFrom, b.turnFrom) +
+    end(b.to - a.to, a.turnTo, b.turnTo) +
+    // Only one of the two orders is possible beside a box.
+    (a.low === a.place && b.high === b.place ? 100 : 0)
+  )
+}

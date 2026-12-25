@@ -174,6 +174,32 @@ describe('Graph Vue binding', () => {
     expect(positions()[3]).not.toBeNull()
   })
 
+  it('leaves room beside nodes that were measured in the page', async () => {
+    const nodes = ['a', 'b', 'c'].map((id, i) => ({
+      id,
+      position: { x: i * 260, y: 0 }
+    }))
+    const mounted = mountGraph({
+      graph: { nodes },
+      graphUpdatePolicy: 'preserve'
+    })
+    await flush()
+    const engine = mounted.api().getEngine()!
+    engine.updateNodeMeasurements(
+      nodes.map(({ id }) => ({ id, width: 200, height: 90 }))
+    )
+    mounted.props.value = {
+      ...mounted.props.value,
+      graph: {
+        nodes: [...nodes, { id: 'd' }],
+        edges: [{ source: 'b', target: 'd' }]
+      }
+    }
+    await flush()
+    const { x, y } = engine.store.getNode('d')!.position!
+    expect(Math.abs(x - 260) >= 200 || Math.abs(y) >= 90).toBe(true)
+  })
+
   it('loads a new graph prop into the same engine and reruns the layout', async () => {
     const run = vi.fn(async () => ({ positions: [], bounds: null }))
     const layout: GraphLayout<TestNodeData> = { name: 'spy', run }
@@ -433,6 +459,29 @@ describe('Graph Vue binding', () => {
     expect(host.querySelector('[role=tooltip]')).toBeNull()
   })
 
+  it('turns the highlight around the selection on and off', async () => {
+    const mounted = mountGraph({
+      graph: {
+        nodes: ['a', 'b', 'c'].map((id, x) => ({ id, position: { x, y: 0 } })),
+        edges: [{ id: 'ab', source: 'a', target: 'b' }]
+      },
+      defaultSelection: { selectedNodeIds: ['a'] },
+      highlightNeighbors: true
+    })
+    await flush()
+    const highlighted = () =>
+      mounted.api().getEngine()!.getInteractionState().highlightedNodeIds
+    expect(highlighted()).toEqual([])
+    for (const [highlightNeighborsOn, ids] of [
+      ['selection', ['a', 'b']],
+      ['hover', []]
+    ]) {
+      mounted.props.value = { ...mounted.props.value, highlightNeighborsOn }
+      await flush()
+      expect(highlighted()).toEqual(ids)
+    }
+  })
+
   it('releases engine and DOM listeners on unmount', async () => {
     const mounted = mountGraph()
     await flush()
@@ -540,7 +589,8 @@ describe('Graph Vue binding', () => {
     await flush()
     expect(publish.mock.calls).toEqual([[{ zoom: 1.5 }]])
     expect(viewportChange).toHaveBeenLastCalledWith(
-      expect.objectContaining({ zoom: 1.5 })
+      expect.objectContaining({ zoom: 1.5 }),
+      'app'
     )
   })
 
@@ -669,6 +719,26 @@ describe('Vue graph recovery and menus', () => {
     expect(onError).toHaveBeenCalledOnce()
     expect(positions(mounted)).toEqual([0])
     expect(mounted.ready).toHaveBeenCalledOnce()
+  })
+
+  it('logs rejected data without an error listener and keeps the last valid view', async () => {
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const viewFilters = [
+      { id: 'none', kind: 'node-filter' as const, predicate: () => false }
+    ]
+    const mounted = mountGraph({ viewFilters })
+    await flush()
+    mounted.props.value = {
+      ...mounted.props.value,
+      viewFilters: [...viewFilters],
+      graph: { nodes: [{ id: 'a' }, { id: 'a' }] }
+    }
+    await flush()
+    expect(logged).toHaveBeenCalledOnce()
+    const engine = mounted.api().getEngine()!
+    expect(engine.snapshot().nodes).toHaveLength(baseGraph.nodes.length)
+    expect(engine.viewSnapshot().nodes).toHaveLength(0)
+    logged.mockRestore()
   })
 
   it('finishes or yields an interrupted layout without an error', async () => {

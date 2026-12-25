@@ -547,8 +547,22 @@ body[data-example-id] .app {
     display: none;
   }
 
+  /* With a wide system font, the title may shorten but never widen the page. */
+  .source {
+    padding-left: 0;
+  }
+
+  .brand {
+    min-width: 0;
+  }
+
+  h1 {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
   .app > header {
-    grid-template-columns: 1fr auto;
+    grid-template-columns: minmax(0, 1fr) auto;
     row-gap: 8px;
     padding-block: 8px 12px;
   }

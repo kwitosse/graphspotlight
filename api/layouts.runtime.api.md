@@ -9,14 +9,14 @@ Entry point: @internal
 ```ts
 // DEFAULT_LOCAL_INSERTION_LIMITS
 const DEFAULT_LOCAL_INSERTION_LIMITS: Readonly<{
-    readonly nodes: 2000;
+    readonly candidates: 1024;
+    readonly candidatesPerComponent: 129;
+    readonly components: 256;
     readonly edges: 6000;
     readonly movableNodes: 256;
-    readonly components: 256;
-    readonly candidatesPerComponent: 129;
-    readonly candidates: 1024;
-    readonly repairRounds: 8;
+    readonly nodes: 2000;
     readonly pairChecks: 100000;
+    readonly repairRounds: 8;
     readonly stationaryPairChecks: 4096;
 }>;
 
@@ -45,7 +45,7 @@ function isLayoutAbortError(error: unknown): error is LayoutAbortError;
 // isSameLayoutConfiguration
 function isSameLayoutConfiguration(a: Pick<GraphLayout, 'configurationKey' | 'name'> | null | undefined, b: Pick<GraphLayout, 'configurationKey' | 'name'> | null | undefined): boolean;
 
-// layoutsPackageName @internal
+// layoutsPackageName @internal @deprecated
 const layoutsPackageName = "@graphspotlight/layouts";
 
 // resolveObstacleRouterOptions @internal

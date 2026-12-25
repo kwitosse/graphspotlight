@@ -253,8 +253,12 @@ async function playground(page: Page) {
 }
 
 test('actual demo links and native history retain one usable graph owner', async ({
-  page
+  page,
+  browserName
 }, testInfo) => {
+  // Ten page visits. WebKit on Linux paints without a GPU, so each one
+  // takes about three times as long there.
+  if (browserName === 'webkit') test.slow()
   await page.setViewportSize({ width: 1440, height: 1000 })
   await observeOwnership(page)
   const errors: string[] = []

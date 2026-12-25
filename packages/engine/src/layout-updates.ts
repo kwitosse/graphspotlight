@@ -93,6 +93,8 @@ export function createLayoutUpdateController<N = unknown, E = unknown>(
     active: Batch | null = null
   let baseline = new Set<string>(),
     baselineReady = false
+  /** New nodes that were hidden, so that they still need a place when shown. */
+  const deferred = new Map<string, GraphId>()
   let batchVersion = -1,
     batchReasons: readonly string[] = []
   const listeners = new Set<(state: LayoutUpdateState) => void>()
@@ -324,7 +326,7 @@ export function createLayoutUpdateController<N = unknown, E = unknown>(
       )
       const fixed = new Set([...policy.fixed, ...policy.controlled].map(String))
       const movable = new Set<string>()
-      for (const [key] of batch.additions) {
+      for (const [key, nodeId] of batch.additions) {
         const sourceNode = source.nodes.find((node) => node.key === key)
         if (!sourceNode) {
           finish(batch, 'stale', 'addition-deleted')
@@ -332,6 +334,8 @@ export function createLayoutUpdateController<N = unknown, E = unknown>(
         }
         if (!visibleSource.has(key)) {
           hidden++
+          if (batch.mode !== 'manual' && sourceNode.position === null)
+            deferred.set(key, nodeId)
           continue
         }
         if (sourceNode.position !== null) authoritative++
@@ -676,6 +680,26 @@ export function createLayoutUpdateController<N = unknown, E = unknown>(
     )
     return batch
   }
+  /** Places new nodes that a filter or closed group hid until now. */
+  const placeRevealed = () => {
+    if (deferred.size === 0 || !host || !enabled || disposed || !automatic())
+      return
+    const view = host.getViewState()
+    if (view.status !== 'current') return
+    const visible = new Set(view.snapshot.nodes.map((node) => node.key))
+    const source = new Map(
+      host.snapshot().nodes.map((node) => [node.key, node])
+    )
+    const revealed: GraphId[] = []
+    for (const [key, nodeId] of deferred) {
+      const node = source.get(key)
+      if (node && node.position === null && !visible.has(key)) continue
+      deferred.delete(key)
+      if (node?.position === null) revealed.push(nodeId)
+    }
+    if (revealed.length > 0)
+      enqueue(revealed, policy.mode === 'local' ? 'local' : 'new-nodes')
+  }
   const baselineFromSource = () => {
     if (!host) return false
     const source = host.snapshot()
@@ -813,6 +837,7 @@ export function createLayoutUpdateController<N = unknown, E = unknown>(
       policy = next
       policyRevision++
       baseline.clear()
+      deferred.clear()
       baselineReady = false
       cancelAll('policy-changed')
       if (disposed || generation !== ownGeneration) return
@@ -857,6 +882,7 @@ export function createLayoutUpdateController<N = unknown, E = unknown>(
         cancelAll('disabled')
         if (generation !== ownGeneration) return
         baseline.clear()
+        deferred.clear()
         baselineReady = false
         if (!disposed) publish({ status: 'disabled', reason: null })
       })
@@ -932,8 +958,18 @@ export function createLayoutUpdateController<N = unknown, E = unknown>(
           if (
             (event.type === 'view:changed' && event.reason !== 'source') ||
             event.type === 'view:error'
-          )
+          ) {
+            const view = target.getViewState()
+            if (automatic() && view.status === 'current') {
+              // Whatever this change hides still needs a place when it returns.
+              const visible = new Set(view.snapshot.nodes.map(({ key }) => key))
+              for (const batch of [pending, active])
+                for (const [key, nodeId] of batch?.additions ?? [])
+                  if (!visible.has(key)) deferred.set(key, nodeId)
+            }
             cancelAll('view-changed', 'stale')
+            placeRevealed()
+          }
           if (event.type === 'layout:started') {
             if (active && event.layoutName === active.layoutName)
               active.ownRunId = event.runId
@@ -964,6 +1000,7 @@ export function createLayoutUpdateController<N = unknown, E = unknown>(
       extension = null
       observerError = undefined
       baseline.clear()
+      deferred.clear()
       listeners.clear()
       publish({ status: 'disposed', reason: null })
     }

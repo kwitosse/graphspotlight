@@ -33,11 +33,18 @@ export function validateLayoutArtifacts<NodeData, EdgeData>(
 ): ValidatedArtifactUpdates {
   if (result.edgeRoutes === undefined && result.labelPlacements === undefined)
     return {}
+  // New routes alone need no measured nodes: their ends must equal the centers.
+  const unmeasured =
+    geometry === null &&
+    result.provenance === undefined &&
+    result.edgeRoutes?.mode === 'replace' &&
+    result.labelPlacements === undefined
   if (
-    geometry === null ||
-    result.provenance === undefined ||
-    geometry.provenance.graphVersion !== snapshot.version ||
-    !layoutProvenanceEquals(result.provenance, geometry.provenance)
+    !unmeasured &&
+    (geometry === null ||
+      result.provenance === undefined ||
+      geometry.provenance.graphVersion !== snapshot.version ||
+      !layoutProvenanceEquals(result.provenance, geometry.provenance))
   ) {
     throw new Error('Layout artifacts require current geometry provenance.')
   }
@@ -46,7 +53,7 @@ export function validateLayoutArtifacts<NodeData, EdgeData>(
   )
   for (const node of result.positions) positions.set(node.key, node.position)
   const edges = new Map(snapshot.edges.map((edge) => [edge.key, edge]))
-  const labels = new Map(geometry.labels.map((label) => [label.id, label]))
+  const labels = new Map(geometry?.labels.map((label) => [label.id, label]))
   const edgeRoutes = freezeUpdate(
     result.edgeRoutes,
     (route) => {
@@ -130,7 +137,7 @@ export function validateLayoutArtifacts<NodeData, EdgeData>(
 export function applyArtifactUpdates(
   previous: GraphLayoutArtifacts,
   updates: ValidatedArtifactUpdates,
-  provenance: LayoutGeometryProvenance
+  provenance: LayoutGeometryProvenance | null
 ): GraphLayoutArtifacts {
   const edgeRoutes = resolveUpdate(previous.edgeRoutes, updates.edgeRoutes)
   const labelPlacements = resolveUpdate(
@@ -140,6 +147,33 @@ export function applyArtifactUpdates(
   if (edgeRoutes === null && labelPlacements === null)
     return EMPTY_LAYOUT_ARTIFACTS
   return Object.freeze({ provenance, edgeRoutes, labelPlacements })
+}
+
+/**
+ * Drops the routes whose edge is no longer visible or whose nodes are no longer
+ * at the route's ends. Returns the same object when every route still fits.
+ */
+export function keepUnmovedRoutes<NodeData, EdgeData>(
+  artifacts: GraphLayoutArtifacts,
+  snapshot: GraphSnapshot<NodeData, EdgeData>
+): GraphLayoutArtifacts {
+  const { edgeRoutes } = artifacts
+  if (!edgeRoutes?.length) return artifacts
+  const positions = new Map(
+    snapshot.nodes.map((node) => [node.key, node.position])
+  )
+  const edges = new Map(snapshot.edges.map((edge) => [edge.key, edge]))
+  const kept = edgeRoutes.filter(({ id, key, points }) => {
+    const edge = edges.get(key)
+    return (
+      edge?.id === id &&
+      samePoint(points[0], positions.get(edge.sourceKey)) &&
+      samePoint(points[points.length - 1], positions.get(edge.targetKey))
+    )
+  })
+  if (kept.length === edgeRoutes.length) return artifacts
+  if (kept.length === 0) return EMPTY_LAYOUT_ARTIFACTS
+  return Object.freeze({ ...artifacts, edgeRoutes: Object.freeze(kept) })
 }
 
 function resolveUpdate<T>(

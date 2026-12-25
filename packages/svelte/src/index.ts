@@ -8,14 +8,23 @@ export { default as Graph } from './Graph.svelte'
 export { default as GraphControls } from './GraphControls.svelte'
 export { default as GraphMinimap } from './GraphMinimap.svelte'
 export { default as GraphPanel } from './GraphPanel.svelte'
+export { default as GraphTimeline } from './GraphTimeline.svelte'
 export { getGraphEngine, type GraphEngineContext } from './host.js'
 export type {
   GraphControlsProps,
+  GraphHandle,
   GraphMinimapProps,
   GraphPanelPosition,
   GraphPanelProps,
-  GraphProps
+  GraphProps,
+  GraphTimelineExports,
+  GraphTimelineProps
 } from './props.js'
+export type {
+  GraphItemTime,
+  GraphTime,
+  GraphTimeSpan
+} from '@graphspotlight/engine'
 export type {
   GraphCanvasClickEvent,
   GraphContextMenuRequest as GraphContextMenuEvent,
@@ -24,3 +33,26 @@ export type {
   GraphNodeDoubleClickEvent,
   GraphNodeDragEvent
 } from '@graphspotlight/interactions'
+// Types that the props use, so that an app needs no second import.
+export type { GraphId, RawGraph, RawGraphInput } from '@graphspotlight/core'
+export type {
+  GraphCenterOptions,
+  GraphEngineFitOptions,
+  GraphEngineLayoutOptions,
+  GraphStyleRules,
+  GraphViewFilter,
+  GraphViewGroup
+} from '@graphspotlight/engine'
+export type {
+  GraphTooltipContent,
+  GraphTooltipItem,
+  HighlightNeighborsTrigger,
+  HighlightStateInput,
+  NeighborhoodHighlightMode,
+  SelectionState
+} from '@graphspotlight/interactions'
+export type {
+  GraphImageExport,
+  GraphImageExportOptions,
+  RenderThemeInput
+} from '@graphspotlight/renderer'

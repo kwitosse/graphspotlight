@@ -256,6 +256,167 @@ test.describe('optional WebGL renderer', () => {
     }
   })
 
+  test('paints what a rebuild paints after hovering, selecting and dragging', async ({
+    page
+  }) => {
+    const results = await page.evaluate(async () => {
+      const { engine } = window.__graphoraRendererComparison!
+      const surface = Array.from(
+        document.querySelectorAll<HTMLCanvasElement>('#graph canvas')
+      ).find((canvas) => canvas.getContext('webgl2') !== null)!
+      const pixels = () => {
+        const copy = new OffscreenCanvas(surface.width, surface.height)
+        const context = copy.getContext('2d')!
+        context.drawImage(surface, 0, 0)
+        return context.getImageData(0, 0, copy.width, copy.height).data
+      }
+      const count = (a: Uint8ClampedArray, b: Uint8ClampedArray) => {
+        let differing = 0
+        for (let index = 0; index < a.length; index++)
+          if (Math.abs(a[index] - b[index]) > 32) differing++
+        return differing
+      }
+      const { nodes, edges } = engine.viewSnapshot()
+      const steps: (() => void)[] = [
+        () => engine.setInteractionState({ hoveredNodeId: nodes[3].id }),
+        () => engine.setInteractionState({ hoveredEdgeId: edges[5].id }),
+        () => engine.setInteractionState({ selectedNodeIds: [nodes[8].id] }),
+        () =>
+          engine.updateNodePosition(nodes[8].id, {
+            x: (nodes[8].position?.x ?? 0) + 60,
+            y: (nodes[8].position?.y ?? 0) + 40
+          }),
+        () => engine.setInteractionState({ selectedNodeIds: [] })
+      ]
+      const found: { changed: number; differing: number }[] = []
+      engine.render()
+      let before = pixels()
+      for (const step of steps) {
+        step()
+        await new Promise((resolve) => requestAnimationFrame(resolve))
+        const updated = pixels()
+        // An explicit render resolves every record again and uploads it.
+        engine.render()
+        found.push({
+          changed: count(before, updated),
+          differing: count(updated, pixels())
+        })
+        before = updated
+      }
+      return found
+    })
+    for (const { changed, differing } of results) {
+      expect(changed).toBeGreaterThan(20)
+      expect(differing).toBe(0)
+    }
+  })
+
+  test('paints a very large graph in parts while the camera moves', async ({
+    page
+  }) => {
+    const result = await page.evaluate(async () => {
+      const { engine, renderer } = window.__graphoraRendererComparison!
+      const surface = Array.from(
+        document.querySelectorAll<HTMLCanvasElement>('#graph canvas')
+      ).find((canvas) => canvas.getContext('webgl2') !== null)!
+      const gl = surface.getContext('webgl2')!
+      const side = 150
+      engine.loadGraph({
+        nodes: Array.from({ length: side * side }, (_, index) => ({
+          id: `n${index}`,
+          position: {
+            x: (index % side) * 40 + (index % 7) * 3,
+            y: Math.floor(index / side) * 40
+          }
+        })),
+        edges: Array.from({ length: side * side * 4 }, (_, index) => ({
+          id: `e${index}`,
+          source: `n${index % (side * side)}`,
+          // Straight lines only: every pair of nodes has one edge.
+          target: `n${(index + 1 + 37 * Math.floor(index / (side * side))) % (side * side)}`,
+          attributes: {
+            'graphora:style': { opacity: 0.2, arrow: { visible: false } }
+          }
+        }))
+      } as never)
+      const pixels = () => {
+        const copy = new OffscreenCanvas(surface.width, surface.height)
+        const context = copy.getContext('2d')!
+        context.drawImage(surface, 0, 0)
+        return context.getImageData(0, 0, copy.width, copy.height).data
+      }
+      const difference = (a: Uint8ClampedArray, b: Uint8ClampedArray) => {
+        let sum = 0
+        for (let index = 0; index < a.length; index++)
+          sum += Math.abs(a[index] - b[index])
+        return sum / a.length
+      }
+      let drawn = 0
+      const draw = gl.drawArraysInstanced.bind(gl)
+      gl.drawArraysInstanced = (mode, first, count, instances) => {
+        drawn += instances
+        draw(mode, first, count, instances)
+      }
+      let last = new Uint8ClampedArray()
+      const render = renderer.render.bind(renderer)
+      let frames = 0
+      renderer.render = (snapshot) => {
+        drawn = 0
+        render(snapshot)
+        last = pixels()
+        frames++
+      }
+      const start = {
+        ...engine.getViewport(),
+        center: { x: 3000, y: 3000 },
+        zoom: 0.2
+      }
+      engine.setViewport(start)
+      engine.render()
+      const complete = drawn
+      const parts: number[] = []
+      for (let step = 1; step <= 40; step++) {
+        engine.setViewport({
+          ...start,
+          center: { x: 3000 + step * 10, y: 3000 },
+          zoom: 0.2 * 1.005 ** step
+        })
+        const before = frames
+        while (frames === before)
+          await new Promise((resolve) => requestAnimationFrame(resolve))
+        parts.push(drawn)
+      }
+      const moving = last
+      const before = frames
+      while (frames === before)
+        await new Promise((resolve) => setTimeout(resolve, 20))
+      const rested = last
+      const restedDraw = drawn
+      engine.render()
+      return {
+        complete,
+        largestPart: Math.max(...parts),
+        restedDraw,
+        moving: difference(moving, last),
+        rested: difference(rested, last),
+        // The scale of these numbers: a view that did not follow the camera.
+        elsewhere: (() => {
+          engine.setViewport(start)
+          const now = last
+          engine.render()
+          return difference(now, last)
+        })()
+      }
+    })
+    expect(result.complete).toBeGreaterThan(100_000)
+    expect(result.largestPart).toBeLessThan(result.complete / 4)
+    expect(result.restedDraw).toBe(result.complete)
+    // A rebuild rounds coordinates around another origin.
+    expect(result.rested).toBeLessThan(0.01)
+    expect(result.elsewhere).toBeGreaterThan(5)
+    expect(result.moving).toBeLessThan(result.elsewhere / 2)
+  })
+
   test('releases its WebGL contexts on unmount and destroy', async ({
     page
   }) => {

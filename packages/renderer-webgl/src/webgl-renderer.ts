@@ -1,6 +1,5 @@
 import {
   CanvasGraphRenderer,
-  createWorldStrokeScaler,
   fitCanvasPixelRatio,
   resolveEdgeGeometries,
   type AutomaticLabelOptions,
@@ -18,16 +17,17 @@ import {
   type ViewportSize,
   type WorldStrokeOptions
 } from '@graphspotlight/renderer'
+import { createWorldStrokeScaler } from '@graphspotlight/renderer/internal'
 
 import { createColorResolver, type ColorResolver } from './color.js'
 import { WebGLSceneProgram } from './gl.js'
 import { CanvasLabelPainter } from './labels.js'
-import type { WebGLUnsupportedFeature } from './scene.js'
 import {
-  buildWorldScene,
-  sceneCoversViewport,
-  type WebGLWorldScene
-} from './world-scene.js'
+  detectUnsupportedFeatures,
+  type WebGLUnsupportedFeature
+} from './scene.js'
+import { CameraFrames, type CameraPlacement } from './camera-frames.js'
+import { WorldScene } from './world-scene.js'
 
 /**
  * Which backend painted the latest frame.
@@ -76,6 +76,15 @@ export interface WebGLGraphRendererOptions {
 const LABEL_RETRY_DELAY_MS = 100
 const LABEL_RETRY_MS = 60
 const NO_GEOMETRIES: ReturnType<typeof resolveEdgeGeometries> = new Map()
+
+/**
+ * Scenes with more instances than this are painted in parts while the camera
+ * moves. Smaller ones are always painted completely.
+ */
+const LARGE_SCENE = 100_000
+/** How long the camera rests before a large scene is painted completely. */
+const REST_MS = 120
+
 const DEFAULT_SIZE: ViewportSize = Object.freeze({ width: 1, height: 1 })
 
 /**
@@ -117,16 +126,11 @@ export class WebGLGraphRenderer<
   /** The next frame resizes the bitmaps. Doing it earlier would blank them. */
   private resizePending = false
   private lastSnapshot: RenderSnapshot<NodeData, EdgeData> | null = null
-  private uploaded: {
-    nodes: RenderSnapshot['nodes']
-    edges: RenderSnapshot<NodeData, EdgeData>['edges']
-    parallelEdges: RenderSnapshot['theme']['parallelEdges']
-    arrows: boolean
-    scene: WebGLWorldScene
-    /** Zoom that the uploaded curves, loops and anchor stubs were built for. */
-    zoom: number
-    edgeCount: number
-  } | null = null
+  private scene: WorldScene | null = null
+  private cameraFrames: CameraFrames | null = null
+  /** Camera and look of the last painted frame of a large scene. */
+  private lastView: string | null = null
+  private restTimer: ReturnType<typeof setTimeout> | undefined
   private report: WebGLFrameReport | null = null
   private invalidationHandler: (() => void) | null = null
   private destroyed = false
@@ -134,7 +138,9 @@ export class WebGLGraphRenderer<
     event.preventDefault()
     this.contextLost = true
     this.program = null
-    this.uploaded = null
+    this.cameraFrames = null
+    this.clearCameraFrames()
+    this.scene = null
     this.invalidate()
   }
   private readonly onContextRestored = () => {
@@ -271,14 +277,17 @@ export class WebGLGraphRenderer<
         this.onContextRestored
       )
     }
+    this.clearCameraFrames()
     try {
       this.program?.dispose()
+      if (this.gl && !this.gl.isContextLost()) this.cameraFrames?.dispose()
     } finally {
+      this.cameraFrames = null
       this.program = null
       if (this.gl && !this.gl.isContextLost())
         this.gl.getExtension('WEBGL_lose_context')?.loseContext()
       this.gl = null
-      this.uploaded = null
+      this.scene = null
       this.contextLost = false
       this.canvasRenderer.unmount()
       this.labelPainter?.clear()
@@ -396,7 +405,10 @@ export class WebGLGraphRenderer<
     this.labelRetry = setTimeout(() => {
       this.labelRetry = null
       this.retryingLabels = true
-      this.invalidate()
+      // An engine would first prepare the whole unchanged graph again.
+      if (this.lastSnapshot && (this.program?.instances ?? 0) > LARGE_SCENE)
+        this.render(this.lastSnapshot)
+      else this.invalidate()
     }, LABEL_RETRY_DELAY_MS)
   }
 
@@ -421,68 +433,106 @@ export class WebGLGraphRenderer<
   ): WebGLFrameReport | null {
     const program = this.program!
     const { viewport } = snapshot
-    const arrows = snapshot.displayDetail?.arrows ?? true
     const { worldEdgeStroke } = this.options
     const minWorldStroke = worldEdgeStroke
       ? (worldEdgeStroke.minPixels ?? 0)
       : null
-    let uploaded = this.uploaded
+    const records = snapshot as RenderSnapshot
+    let scene = this.scene?.accepts(records) ? this.scene : null
+    const update = scene?.update(records)
     let reusedBuffers = true
-    if (
-      uploaded === null ||
-      uploaded.nodes !== snapshot.nodes ||
-      uploaded.edges !== snapshot.edges ||
-      uploaded.parallelEdges !== snapshot.theme.parallelEdges ||
-      uploaded.arrows !== arrows ||
-      !sceneCoversViewport(uploaded.scene, viewport)
-    ) {
-      const scene = buildWorldScene(snapshot, this.colors, minWorldStroke)
-      if (scene.unsupported.length > 0) return null
+    if (!scene || !update) {
+      if (detectUnsupportedFeatures(records).length > 0) return null
+      scene = this.scene = new WorldScene(records, this.colors, minWorldStroke)
+      // Puts raised items on top.
+      scene.update(records)
       program.uploadNodes(scene)
       program.uploadEdges(scene)
       reusedBuffers = false
-      uploaded = this.uploaded = {
-        nodes: snapshot.nodes,
-        edges: snapshot.edges,
-        parallelEdges: snapshot.theme.parallelEdges,
-        arrows,
-        scene,
-        zoom: viewport.zoom,
-        edgeCount: scene.edgeCount
-      }
-    } else if (uploaded.zoom !== viewport.zoom) {
-      const next = uploaded.scene.edgesAtZoom(viewport)
-      if (next !== null) {
-        program.uploadEdges(next)
-        reusedBuffers = false
-        uploaded.edgeCount = next.edgeCount
-      }
-      uploaded.zoom = viewport.zoom
+    } else if (update.nodes.length > 0 || update.edges.length > 0) {
+      program.uploadNodes(scene, update.nodes)
+      program.uploadEdges(scene, update.edges)
+      reusedBuffers = false
     }
-    const { scene, edgeCount } = uploaded
     this.showBackend('webgl')
-    program.draw({
-      width: this.size.width,
-      height: this.size.height,
-      ratio,
-      scale: viewport.zoom,
-      offsetX:
-        (scene.origin.x - viewport.center.x) * viewport.zoom +
-        viewport.width / 2,
-      offsetY:
-        (scene.origin.y - viewport.center.y) * viewport.zoom +
-        viewport.height / 2,
-      minWorldStroke,
-      background: this.colors(snapshot.theme.backgroundColor)
-    })
+    this.paintScene(
+      program,
+      {
+        scale: viewport.zoom,
+        offsetX:
+          (scene.origin.x - viewport.center.x) * viewport.zoom +
+          viewport.width / 2,
+        offsetY:
+          (scene.origin.y - viewport.center.y) * viewport.zoom +
+          viewport.height / 2
+      },
+      {
+        ...this.size,
+        ratio,
+        minWorldStroke,
+        background: this.colors(snapshot.theme.backgroundColor)
+      },
+      reusedBuffers
+    )
     const labels = this.paintLabels(snapshot, ratio)
     return {
       backend: 'webgl',
       nodeInstances: scene.nodeCount,
-      edgeVertices: edgeCount * 6,
+      edgeVertices: scene.edgeCount * 6,
       labels,
       reusedBuffers
     }
+  }
+
+  private paintScene(
+    program: WebGLSceneProgram,
+    camera: CameraPlacement,
+    look: Omit<Parameters<WebGLSceneProgram['draw']>[0], keyof CameraPlacement>,
+    reusedBuffers: boolean
+  ): void {
+    if (program.instances <= LARGE_SCENE) {
+      this.clearCameraFrames()
+      program.draw({ ...camera, ...look })
+      return
+    }
+    // The last image is of use only if nothing but the camera changed.
+    const lookKey = JSON.stringify(look)
+    const view = lookKey + JSON.stringify(camera)
+    const moved =
+      reusedBuffers &&
+      this.lastView !== view &&
+      this.lastView?.startsWith(lookKey) === true
+    this.lastView = view
+    clearTimeout(this.restTimer)
+    this.restTimer = undefined
+    const frames = (this.cameraFrames ??= new CameraFrames(this.gl!))
+    if (
+      moved &&
+      frames.paint(
+        camera,
+        look,
+        look.background,
+        performance.now(),
+        (at, part) => program.draw({ ...at, ...look }, part)
+      )
+    ) {
+      this.restTimer = setTimeout(() => {
+        this.restTimer = undefined
+        // The graph is unchanged, so the engine has nothing to prepare again.
+        if (this.lastSnapshot) this.render(this.lastSnapshot)
+      }, REST_MS)
+      return
+    }
+    this.gl!.bindFramebuffer(this.gl!.FRAMEBUFFER, null)
+    program.draw({ ...camera, ...look })
+    frames.capture(camera)
+  }
+
+  private clearCameraFrames(): void {
+    clearTimeout(this.restTimer)
+    this.restTimer = undefined
+    this.lastView = null
+    this.cameraFrames?.reset()
   }
 
   private paintLabels(
@@ -502,10 +552,7 @@ export class WebGLGraphRenderer<
     if (empty) return 0
     context.setTransform(ratio, 0, 0, ratio, 0, 0)
     const { viewport } = snapshot
-    // Node labels never read edge shapes, which are costly on large graphs.
-    const usesEdges =
-      this.labelOptions.mode === 'placement' ||
-      snapshot.labels.some((label) => label.ownerType === 'edge')
+    const usesEdges = painter.usesEdges(snapshot.labels, this.labelOptions)
     const edges = usesEdges
       ? (this.scaleNativeEdges?.(snapshot.edges, viewport.zoom) ??
         snapshot.edges)
@@ -531,7 +578,8 @@ export class WebGLGraphRenderer<
     reason: WebGLFallbackReason
   ): WebGLFrameReport {
     this.showBackend('canvas')
-    this.uploaded = null
+    this.clearCameraFrames()
+    this.scene = null
     this.canvasRenderer.render(snapshot)
     return {
       backend: 'canvas',
@@ -565,7 +613,7 @@ export class WebGLGraphRenderer<
     if (this.gl === null) return
     try {
       this.program = new WebGLSceneProgram(this.gl)
-      this.uploaded = null
+      this.scene = null
     } catch {
       this.program = null
       if (!this.gl.isContextLost()) this.unavailable = 'initialization-failed'

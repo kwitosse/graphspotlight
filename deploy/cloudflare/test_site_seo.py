@@ -173,6 +173,7 @@ class SiteSeoTests(unittest.TestCase):
                               ("/blog/choosing-a-graph-layout/", None), ("/blog/demos/x/", "noindex, nofollow"),
                               ("/react/repo-map/", None), ("/react/agent-replay/", None), ("/templates/", None),
                               ("/react/npm-explorer/", None), ("/react/npm-explorer.html", None),
+                              ("/react/npm-time-machine/", None),
                               ("/storybook/?path=/story/x", "noindex, nofollow"),
                               ("/react/basic/", "noindex, nofollow")):
             with self.subTest(route=route):

@@ -17,7 +17,7 @@ validDashes.add(EMPTY_DASH)
 /**
  * Defensive numeric dash validation, shared by themes/rules/attributes/SVG.
  *
- * @internal
+ * @hidden
  */
 export function normalizeStrokeDash(
   input: readonly number[]
@@ -50,7 +50,7 @@ export function normalizeStrokeDash(
 /**
  * Validates a marker and fills missing parts from `base`.
  *
- * @internal
+ * @hidden
  */
 export function normalizeEdgeMarker(
   input: Partial<ResolvedEdgeMarkerStyle>,

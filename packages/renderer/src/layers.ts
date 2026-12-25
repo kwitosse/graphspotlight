@@ -36,12 +36,35 @@ interface LayerBase {
   readonly coordinates?: GraphLayerCoordinates
   dispose?(): void
 }
+/** A world rectangle that a layer fills, with extra room in CSS pixels. */
+export interface GraphLayerBounds {
+  readonly x: number
+  readonly y: number
+  readonly width: number
+  readonly height: number
+  /** For parts that keep their screen size, such as a name on the border. */
+  readonly margin?: {
+    readonly top?: number
+    readonly right?: number
+    readonly bottom?: number
+    readonly left?: number
+  }
+}
 export interface CanvasGraphLayer<
   NodeData = unknown,
   EdgeData = unknown
 > extends LayerBase {
   readonly type: 'canvas'
   readonly order?: CanvasLayerOrder
+  /**
+   * World rectangles that the layer fills. `fitToView({ extent: 'rendered' })`
+   * and the export of a whole graph make room for them. Without it, content
+   * outside the nodes, edges and labels can be cut off. Return the same number
+   * of rectangles at every zoom.
+   */
+  bounds?(
+    context: GraphLayerContext<NodeData, EdgeData>
+  ): readonly GraphLayerBounds[]
   /** Pure declarative export; HTML is never serialized. */
   svg?(
     context: GraphLayerContext<NodeData, EdgeData>
@@ -149,6 +172,12 @@ export class CanvasLayerRuntime<N, E> {
           )))
     )
       throw new TypeError('Invalid Canvas layer.')
+    if (
+      layer.type === 'canvas' &&
+      layer.bounds !== undefined &&
+      (typeof layer.bounds !== 'function' || layer.coordinates !== 'world')
+    )
+      throw new TypeError('Layer bounds need a function and world coordinates.')
     if (
       layer.type === 'html' &&
       (typeof layer.mount !== 'function' ||
@@ -261,6 +290,44 @@ export class CanvasLayerRuntime<N, E> {
       [...this.entries.values()]
         .filter((entry) => entry.enabled && entry.session?.root)
         .map((entry) => entry.handle.id)
+    )
+  }
+  /** What enabled Canvas layers fill. `selected` limits it to some layers. */
+  bounds(
+    snapshot: RenderSnapshot<N, E>,
+    selected?: ReadonlySet<string>
+  ): readonly GraphLayerBounds[] {
+    const result: GraphLayerBounds[] = []
+    for (const { layer, enabled, disposed } of this.entries.values()) {
+      if (
+        !enabled ||
+        disposed ||
+        layer.type !== 'canvas' ||
+        !layer.bounds ||
+        (selected && !selected.has(layer.id))
+      )
+        continue
+      for (const bounds of layer.bounds(this.context(snapshot, () => {}))) {
+        const { x, y, width, height, margin = {} } = bounds
+        if (
+          ![x, y, width, height].every(Number.isFinite) ||
+          ![width, height, ...Object.values(margin)].every(
+            (value) => value === undefined || (value >= 0 && value < Infinity)
+          )
+        )
+          throw new TypeError(`Layer ${layer.id} has invalid bounds.`)
+        result.push(bounds)
+      }
+    }
+    return result
+  }
+  /** Layers whose content can lie outside the exported area. */
+  unboundedLayerIds(ids: readonly string[]): readonly string[] {
+    return Object.freeze(
+      ids.filter((id) => {
+        const layer = this.entries.get(id)?.layer
+        return !(layer?.type === 'canvas' && layer.bounds)
+      })
     )
   }
   exportInfo(): readonly {

@@ -7,7 +7,7 @@ export interface WorldStrokeOptions {
  * Resolve native stroke widths for a render or export viewport. Nonpositive
  * strokes remain unchanged. Mark arrays and styles are reused when possible.
  *
- * @internal
+ * @hidden
  */
 export function createWorldStrokeScaler(
   options: WorldStrokeOptions | undefined,

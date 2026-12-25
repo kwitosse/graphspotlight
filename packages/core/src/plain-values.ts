@@ -87,20 +87,23 @@ export function inspectPlainObject(
  * Whether inspectPlainObject accepts the object and `accepts` holds for every
  * value. Validating a large graph calls this per record, so nothing is built.
  */
-export function everyPlainObjectValue(
+export function everyPlainObjectValue<Context>(
   object: object,
-  accepts: (value: unknown) => boolean
+  accepts: (value: unknown, depth: number, context: Context) => boolean,
+  depth: number,
+  context: Context
 ): boolean {
   const prototype: unknown = Object.getPrototypeOf(object)
   if (prototype !== null) {
     if (prototype !== Object.prototype) return false
     if ('toJSON' in Object.prototype) return false
   }
-  for (const key of Reflect.ownKeys(object)) {
-    if (typeof key === 'symbol') return false
+  // Separate name and symbol reads take half the time of Reflect.ownKeys.
+  if (Object.getOwnPropertySymbols(object).length > 0) return false
+  for (const key of Object.getOwnPropertyNames(object)) {
     const descriptor = Object.getOwnPropertyDescriptor(object, key)
     if (!descriptor?.enumerable || !('value' in descriptor)) return false
-    if (!accepts(descriptor.value)) return false
+    if (!accepts(descriptor.value, depth, context)) return false
   }
   return true
 }

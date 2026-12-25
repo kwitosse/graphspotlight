@@ -1,11 +1,15 @@
 import type { Point } from '@graphspotlight/core'
 
+import { startFromPrevious } from './previous-positions.js'
+
 /** Up to this many nodes, every pair of nodes counts. */
 const DENSE_NODE_LIMIT = 600
 /** In larger graphs, distances to this many spread-out nodes stand in. */
 const PIVOT_COUNT = 50
 const PASSES = 30
 const FINAL_STEP = 0.1
+/** Small enough that nodes stay near the places they had before. */
+const FIRST_KEEPING_STEP = 0.5
 const GOLDEN_ANGLE = Math.PI * (3 - Math.sqrt(5))
 /** How many small steps to take before the caller may pause the work. */
 const STEPS_PER_TURN = 20_000
@@ -22,18 +26,45 @@ export function* arrangeByDistance(
   nodeCount: number,
   links: readonly (readonly [source: number, target: number])[],
   /** How far apart linked nodes should be. */
-  linkLength: number
+  linkLength: number,
+  /** Where nodes were in an earlier arrangement by this function. */
+  previous?: readonly (Point | undefined)[],
+  /** Arranges one large connected part instead of the built-in method. */
+  arrangeLarge?: (
+    nodes: readonly number[],
+    neighbors: Neighbors,
+    x: Float64Array,
+    y: Float64Array
+  ) => Generator<void, void>
 ): Generator<void, Point[]> {
   const neighbors = buildNeighbors(nodeCount, links)
+  yield
   const random = createRandom()
   const x = new Float64Array(nodeCount)
   const y = new Float64Array(nodeCount)
   const components = findComponents(nodeCount, neighbors)
+  const distances = new Int32Array(nodeCount)
   components.sort((a, b) => b.length - a.length)
+  yield
 
   let occupiedArea = 0
   for (const [index, nodes] of components.entries()) {
-    yield* arrangeComponent(nodes, neighbors, linkLength, x, y, random)
+    if (arrangeLarge && nodes.length > DENSE_NODE_LIMIT) {
+      const keeps =
+        previous !== undefined &&
+        startFromPrevious(nodes, neighbors, linkLength, previous, x, y)
+      if (!keeps) yield* arrangeLarge(nodes, neighbors, x, y)
+    } else
+      yield* arrangeComponent(
+        nodes,
+        neighbors,
+        linkLength,
+        distances,
+        x,
+        y,
+        random,
+        previous
+      )
     const radius = centerComponent(nodes, x, y) + linkLength / 2
     // The largest part sits in the middle, the others around it.
     const distance =
@@ -47,13 +78,13 @@ export function* arrangeByDistance(
   return Array.from(x, (value, node) => ({ x: value, y: y[node]! }))
 }
 
-interface Neighbors {
+export interface Neighbors {
   /** Neighbors of node `n` are `targets[offsets[n]]` to `offsets[n + 1]`. */
   readonly offsets: Uint32Array
   readonly targets: Uint32Array
 }
 
-function buildNeighbors(
+export function buildNeighbors(
   nodeCount: number,
   links: readonly (readonly [number, number])[]
 ): Neighbors {
@@ -104,23 +135,30 @@ function* arrangeComponent(
   nodes: readonly number[],
   neighbors: Neighbors,
   linkLength: number,
+  /** Scratch space, shared because there can be thousands of parts. */
+  distances: Int32Array,
   x: Float64Array,
   y: Float64Array,
-  random: () => number
+  random: () => number,
+  previous?: readonly (Point | undefined)[]
 ): Generator<void, void> {
   const size = nodes.length
   if (size === 1) return
-  const spread = Math.sqrt(size) * linkLength
-  for (const node of nodes) {
-    x[node] = random() * spread
-    y[node] = random() * spread
+  const keeps =
+    previous !== undefined &&
+    startFromPrevious(nodes, neighbors, linkLength, previous, x, y)
+  if (!keeps) {
+    const spread = Math.sqrt(size) * linkLength
+    for (const node of nodes) {
+      x[node] = random() * spread
+      y[node] = random() * spread
+    }
   }
 
   const dense = size <= DENSE_NODE_LIMIT
   const pivotCount = dense ? size : PIVOT_COUNT
   const pivots = new Uint32Array(pivotCount)
   const hops = new Int32Array(size * pivotCount)
-  const distances = new Int32Array(x.length)
   const nearest = new Int32Array(size).fill(size)
   let longest = 1
   let pivotIndex = 0
@@ -143,7 +181,8 @@ function* arrangeComponent(
     if ((pivot + 1) % Math.ceil(STEPS_PER_TURN / size) === 0) yield
   }
 
-  const decay = Math.log((longest * longest) / FINAL_STEP) / (PASSES - 1)
+  const firstStep = keeps ? FIRST_KEEPING_STEP : longest * longest
+  const decay = Math.log(firstStep / FINAL_STEP) / (PASSES - 1)
   const order = new Uint32Array(dense ? size * size : pivotCount)
   for (let at = 0; at < order.length; at++) order[at] = at
   /** Pulls a node, and with `both` also the pivot, to their distance. */
@@ -165,7 +204,7 @@ function* arrangeComponent(
     y[other]! += share * dy
   }
   for (let pass = 0; pass < PASSES; pass++) {
-    const step = longest * longest * Math.exp(-decay * pass)
+    const step = firstStep * Math.exp(-decay * pass)
     // The order has to be random, or the drawing drifts into a fold.
     for (let at = order.length - 1; at >= 0; at--) {
       const other = Math.floor(random() * (at + 1))
@@ -207,7 +246,7 @@ function centerComponent(
 }
 
 /** A small seeded generator (mulberry32), so equal graphs look the same. */
-function createRandom(): () => number {
+export function createRandom(): () => number {
   let state = 1
   return () => {
     state = (state + 0x6d2b79f5) | 0

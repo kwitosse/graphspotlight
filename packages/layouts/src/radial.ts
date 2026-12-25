@@ -17,11 +17,18 @@ import {
   type StructuralLayoutOptions,
   type StructuralOptions
 } from './structural.js'
+import { placeWedges, type WedgeOptions } from './radial-wedges.js'
 
 export type RadialTraversal = 'undirected' | 'outgoing' | 'incoming'
 export interface RadialLayoutOptions extends StructuralLayoutOptions {
   readonly rootId?: GraphId
   readonly traversal?: RadialTraversal
+  /**
+   * Where the nodes of a ring go. `'even'` (default) spreads them evenly.
+   * `'subtree'` keeps the nodes below a node together in one wedge, so that the
+   * edges of a tree do not cross.
+   */
+  readonly placement?: 'even' | 'subtree'
   readonly ringGap?: number
   readonly startAngle?: number
   /** Same mathematical angle convention as CircularLayout. */
@@ -106,11 +113,7 @@ function placeRings<N, E>(
       let maxBody = 0
       for (const key of ring.keys)
         maxBody = Math.max(maxBody, graph.byKey.get(key)!.radius)
-      const circumference =
-        ring.keys.length > 1
-          ? (2 * maxBody + options.common.nodeGap + STRUCTURAL_CLEARANCE) /
-            (2 * Math.sin(Math.PI / ring.keys.length))
-          : 0
+      const circumference = evenRadius(ring.keys.length, maxBody, options)
       const radius =
         index === 0
           ? circumference
@@ -140,16 +143,89 @@ function placeRings<N, E>(
       })
       previousRadius = radius
       previousBody = maxBody
-      return Object.freeze({
-        level: ring.level,
-        distance: ring.metric === null && !ring.unreachable ? ring.level : null,
-        metric: ring.metric,
-        radius,
-        nodeKeys: Object.freeze([...ring.keys]),
-        unreachable: ring.unreachable
-      })
+      return freezeRing(ring, radius)
     })
   )
+}
+/** The radius at which this many nodes of one size fit on a ring. */
+function evenRadius(count: number, body: number, options: RingOptions): number {
+  return count > 1
+    ? (2 * body + options.common.nodeGap + STRUCTURAL_CLEARANCE) /
+        (2 * Math.sin(Math.PI / count))
+    : 0
+}
+function freezeRing(ring: Ring, radius: number): RadialRingDiagnostic {
+  return Object.freeze({
+    level: ring.level,
+    distance: ring.metric === null && !ring.unreachable ? ring.level : null,
+    metric: ring.metric,
+    radius,
+    nodeKeys: Object.freeze([...ring.keys]),
+    unreachable: ring.unreachable
+  })
+}
+/** Rings with one wedge for each subtree. Unreachable nodes go around them. */
+function placeSubtrees<N, E>(
+  graph: StructuralGraph<N, E>,
+  tree: Pick<WedgeOptions, 'root' | 'children'>,
+  unreachable: readonly string[],
+  options: RingOptions,
+  positions: Map<string, { x: number; y: number }>
+): readonly RadialRingDiagnostic[] {
+  const body = (key: string) => graph.byKey.get(key)!.radius
+  const ringGap = options.ringGap + STRUCTURAL_CLEARANCE
+  const { rings, radii, angles } = placeWedges({
+    ...tree,
+    body,
+    nodeGap: options.common.nodeGap + STRUCTURAL_CLEARANCE,
+    ringGap
+  })
+  const multiplier = options.direction === 'clockwise' ? -1 : 1
+  const { origin } = options.common
+  const place = (key: string, radius: number, turn: number) => {
+    const angle = options.startAngle + multiplier * turn
+    positions.set(
+      key,
+      structuralPoint(
+        origin.x + Math.cos(angle) * radius,
+        origin.y + Math.sin(angle) * radius
+      )
+    )
+  }
+  const records = rings.map((keys, level) => {
+    for (const key of keys) place(key, radii[level], angles.get(key) ?? 0)
+    return freezeRing(
+      { level, keys, metric: null, unreachable: false },
+      radii[level]
+    )
+  })
+  if (unreachable.length > 0) {
+    const widest = (keys: readonly string[]) =>
+      keys.reduce((largest, key) => Math.max(largest, body(key)), 0)
+    const outer = widest(unreachable)
+    const radius = Math.max(
+      evenRadius(unreachable.length, outer, options),
+      radii[radii.length - 1] +
+        widest(rings[rings.length - 1]) +
+        outer +
+        ringGap
+    )
+    unreachable.forEach((key, index) =>
+      place(key, radius, (2 * Math.PI * index) / unreachable.length)
+    )
+    records.push(
+      freezeRing(
+        {
+          level: rings.length,
+          keys: unreachable,
+          metric: null,
+          unreachable: true
+        },
+        radius
+      )
+    )
+  }
+  return Object.freeze(records)
 }
 function rootKey<N, E>(
   graph: StructuralGraph<N, E>,
@@ -179,6 +255,7 @@ export class RadialLayout<N = unknown, E = unknown> implements GraphLayout<
   private readonly rings: RingOptions
   private readonly rootId: GraphId | undefined
   private readonly traversal: RadialTraversal
+  private readonly placement: NonNullable<RadialLayoutOptions['placement']>
   private diagnostics: RadialLayoutDiagnostics | null = null
   constructor(options: RadialLayoutOptions = {}) {
     this.rings = normalizeRings(options)
@@ -191,9 +268,17 @@ export class RadialLayout<N = unknown, E = unknown> implements GraphLayout<
           (typeof this.rootId === 'number' && !Number.isFinite(this.rootId))))
     )
       throw new TypeError('Invalid radial root or traversal.')
+    this.placement = options.placement ?? 'even'
+    if (this.placement !== 'even' && this.placement !== 'subtree')
+      throw new TypeError('Radial placement must be "even" or "subtree".')
   }
   get configurationKey(): string {
-    return JSON.stringify([this.rings, this.rootId, this.traversal])
+    return JSON.stringify([
+      this.rings,
+      this.rootId,
+      this.traversal,
+      this.placement
+    ])
   }
   getDiagnostics(): RadialLayoutDiagnostics | null {
     return this.diagnostics
@@ -224,6 +309,7 @@ export class RadialLayout<N = unknown, E = unknown> implements GraphLayout<
           ? focused
           : rootKey(graph, component, this.traversal)
       const distance = new Map([[root, 0]]),
+        children = new Map(component.map((key) => [key, [] as string[]])),
         queue = [root]
       for (let index = 0; index < queue.length; index++) {
         const key = queue[index],
@@ -239,6 +325,7 @@ export class RadialLayout<N = unknown, E = unknown> implements GraphLayout<
         for (const neighbor of neighbors)
           if (!distance.has(neighbor)) {
             distance.set(neighbor, distance.get(key)! + 1)
+            children.get(key)!.push(neighbor)
             queue.push(neighbor)
           }
       }
@@ -273,7 +360,16 @@ export class RadialLayout<N = unknown, E = unknown> implements GraphLayout<
           nodeKeys: Object.freeze([...component]),
           rootKey: root,
           rootId: graph.byKey.get(root)!.source.id,
-          rings: placeRings(graph, ringList, this.rings, positions)
+          rings:
+            this.placement === 'subtree'
+              ? placeSubtrees(
+                  graph,
+                  { root, children },
+                  missing,
+                  this.rings,
+                  positions
+                )
+              : placeRings(graph, ringList, this.rings, positions)
         })
       )
     }

@@ -15,8 +15,8 @@ interface DiagramDocument {
     readonly direction?: DiagramDirection;
     readonly title?: string;
     readonly lines: {
-        readonly nodes: ReadonlyMap<string, readonly number[]>;
         readonly edges: ReadonlyMap<string, number>;
+        readonly nodes: ReadonlyMap<string, readonly number[]>;
     };
 }
 
@@ -59,10 +59,10 @@ interface DiagramOptions {
 
 // DiagramResult
 type DiagramResult = DiagramFailure | {
-    readonly ok: true;
     readonly document: DiagramDocument;
     readonly issues: readonly DiagramIssue[];
     readonly issuesTruncated: boolean;
+    readonly ok: true;
 };
 
 // DiagramValues

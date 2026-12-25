@@ -10,13 +10,26 @@ import {
 } from 'd3-force'
 
 import { createLayoutAbortError } from './abort-error.js'
-import { arrangeByDistance } from './distance-positions.js'
+import {
+  arrangeByDistance,
+  buildNeighbors,
+  createRandom
+} from './distance-positions.js'
+import { applyFlatForces } from './flat-forces.js'
+import { arrangeByMerging } from './multilevel-positions.js'
+import { alignWithPrevious } from './previous-positions.js'
 import {
   createForceLayout,
   createSeededRandom,
-  fallbackPosition
+  fallbackPosition,
+  type ResolvedForceLayoutOptions
 } from './force.js'
-import type { GraphLayout, LayoutInput, LayoutRunContext } from './types.js'
+import type {
+  GraphLayout,
+  LayoutInput,
+  LayoutResult,
+  LayoutRunContext
+} from './types.js'
 
 // Keeps a frame of 16 ms free for input and drawing on a typical device.
 const WORK_SLICE_MS = 10
@@ -27,15 +40,62 @@ const NODE_GAP = 8
 /** The forces settle linked nodes slightly farther apart than their target. */
 const START_STRETCH = 1.2
 /** The nodes start in good places, so the forces only have to refine them. */
-const REFINING = { ticks: 40, centerStrength: 0.02, finalAlpha: 1e-4 }
+const REFINING = {
+  ticks: 40,
+  centerStrength: 0.02,
+  startAlpha: 1,
+  finalAlpha: 1e-4
+}
 /** Beyond this size, fewer steps keep the wait bearable. */
 const FULL_TICK_NODES = 5000
 const MIN_TICKS = 8
+/** How many simple steps to take before the caller may pause the work. */
+const ITEMS_PER_TURN = 8192
+/** Beyond this size, a faster method with other results takes over. */
+const LARGE_NODE_COUNT = 2000
+const FULL_LARGE_TICK_NODES = 25_000
+const MIN_LARGE_TICKS = 20
+/** Only the last steps have to keep nodes from touching. */
+const COLLISION_TICKS = 8
 /** Placed nodes are a starting point, but new ones have to find their way. */
-const REARRANGING = { ticks: 120, centerStrength: 0.08, finalAlpha: 0.063 }
+const REARRANGING = {
+  ticks: 120,
+  centerStrength: 0.08,
+  startAlpha: 1,
+  finalAlpha: 0.063
+}
+/** Nodes that belong near their earlier places only move to make room. */
+const SETTLING = {
+  ticks: 40,
+  centerStrength: 0.08,
+  startAlpha: 0.3,
+  finalAlpha: 0.005
+}
+
+const REFINING_LARGE = {
+  ticks: 40,
+  centerStrength: 0.01,
+  startAlpha: 0.3,
+  finalAlpha: 0.01
+}
+/** With fewer placed nodes than this, a large graph is arranged anew. */
+const MIN_PLACED_SHARE = 0.1
+const REARRANGING_LARGE = { ...REFINING_LARGE, startAlpha: 0.6 }
+/** Every update runs again, so stronger forces would stretch the graph. */
+const SETTLING_LARGE = { ...REFINING_LARGE, startAlpha: 0.08 }
 
 interface Body extends SimulationNodeDatum {
   readonly radius: number
+}
+
+export interface InitialLayoutOptions {
+  /**
+   * Where the nodes were before, by node key. The new result stays close to
+   * them, so that people recognize the picture. Nodes still move to make room
+   * for changes. Pass positions from an earlier run of this layout, because a
+   * very different arrangement is a poor start.
+   */
+  readonly previousPositions?: ReadonlyMap<string, Point>
 }
 
 /**
@@ -44,16 +104,15 @@ interface Body extends SimulationNodeDatum {
  * that keep room for labels and for nodes with their own size. When some nodes
  * already have positions, it starts from those instead.
  *
- * The same graph always gets the same result. The work is split into short
- * slices, so the page keeps responding while a large graph is arranged.
+ * The same graph and options always get the same result. The work is split into
+ * short slices, so the page keeps responding while a large graph is arranged.
  */
-export function createInitialLayout<
-  NodeData = unknown,
-  EdgeData = unknown
->(): GraphLayout<NodeData, EdgeData> {
+export function createInitialLayout<NodeData = unknown, EdgeData = unknown>({
+  previousPositions
+}: InitialLayoutOptions = {}): GraphLayout<NodeData, EdgeData> {
   return Object.freeze({
     name: 'force',
-    configurationKey: 'initial',
+    ...(!previousPositions && { configurationKey: 'initial' }),
     capabilities: Object.freeze({
       abortSignal: true,
       nodeGeometry: 'optional' as const
@@ -62,55 +121,79 @@ export function createInitialLayout<
       input: LayoutInput<NodeData, EdgeData>,
       context?: LayoutRunContext
     ) {
-      const points = await runInSlices(arrange(input, context), context?.signal)
-      let minX = Infinity
-      let minY = Infinity
-      let maxX = -Infinity
-      let maxY = -Infinity
-      for (const { x, y } of points) {
-        if (!Number.isFinite(x) || !Number.isFinite(y))
-          throw new Error('The initial layout produced a non-finite position.')
-        minX = Math.min(minX, x)
-        minY = Math.min(minY, y)
-        maxX = Math.max(maxX, x)
-        maxY = Math.max(maxY, y)
-      }
-      return {
-        positions: input.nodes.map(({ id, key }, index) => ({
-          id,
-          key,
-          position: points[index]!
-        })),
-        bounds:
-          points.length === 0
-            ? null
-            : {
-                minX,
-                minY,
-                maxX,
-                maxY,
-                width: maxX - minX,
-                height: maxY - minY
-              },
-        ...(context?.geometry && { provenance: context.geometry.provenance })
-      }
+      const previous =
+        previousPositions &&
+        input.nodes.map(({ key }) => previousPositions.get(key))
+      return runInSlices(
+        arrangeResult(input, context, previous),
+        context?.signal
+      )
     }
   })
 }
 
+function* arrangeResult(
+  input: LayoutInput,
+  context: LayoutRunContext | undefined,
+  previous: readonly (Point | undefined)[] | undefined
+): Generator<void, LayoutResult> {
+  const arranged = yield* arrange(input, context, previous)
+  const points = previous ? alignWithPrevious(arranged, previous) : arranged
+  let minX = Infinity
+  let minY = Infinity
+  let maxX = -Infinity
+  let maxY = -Infinity
+  for (const { x, y } of points) {
+    if (!Number.isFinite(x) || !Number.isFinite(y))
+      throw new Error('The initial layout produced a non-finite position.')
+    minX = Math.min(minX, x)
+    minY = Math.min(minY, y)
+    maxX = Math.max(maxX, x)
+    maxY = Math.max(maxY, y)
+  }
+  yield
+  return {
+    positions: yield* mapInTurns(input.nodes, ({ id, key }, index) => ({
+      id,
+      key,
+      position: points[index]!
+    })),
+    bounds:
+      points.length === 0
+        ? null
+        : { minX, minY, maxX, maxY, width: maxX - minX, height: maxY - minY },
+    ...(context?.geometry && { provenance: context.geometry.provenance })
+  }
+}
+
+/** Like `map`, but lets the caller pause between chunks of items. */
+function* mapInTurns<Item, Result>(
+  items: readonly Item[],
+  map: (item: Item, index: number) => Result
+): Generator<void, Result[]> {
+  const results: Result[] = []
+  for (const [index, item] of items.entries()) {
+    results.push(map(item, index))
+    if (index % ITEMS_PER_TURN === ITEMS_PER_TURN - 1) yield
+  }
+  return results
+}
+
 function* arrange(
   input: LayoutInput,
-  context: LayoutRunContext | undefined
+  context: LayoutRunContext | undefined,
+  previous: readonly (Point | undefined)[] | undefined
 ): Generator<void, Point[]> {
   const { nodes } = input
   if (nodes.length === 0) return []
   if (nodes.length === 1) return [{ x: 0, y: 0 }]
   const { options } = createForceLayout({ spacing: 'labels' })
-  const indexes = new Map(nodes.map(({ key }, index) => [key, index]))
+  const indexes = new Map<string, number>()
+  yield* mapInTurns(nodes, ({ key }, index) => indexes.set(key, index))
   const measured = new Map(
     context?.geometry?.nodes.map((node) => [node.key, node])
   )
-  const radii = nodes.map(({ key, attributes }) => {
+  const radii = yield* mapInTurns(nodes, ({ key, attributes }) => {
     const body = measured.get(key)
     const size = body
       ? {
@@ -126,15 +209,26 @@ function* arrange(
       : options.collisionRadius
   })
   const links: [number, number][] = []
-  for (const { sourceKey, targetKey } of input.edges) {
+  yield* mapInTurns(input.edges, ({ sourceKey, targetKey }) => {
     const source = indexes.get(sourceKey)
     const target = indexes.get(targetKey)
     if (source !== undefined && target !== undefined && source !== target)
       links.push([source, target])
-  }
-  const distances = links.map(
+  })
+  const distances = yield* mapInTurns(
+    links,
     ([source, target]) => radii[source]! + radii[target]! + LINK_GAP
   )
+
+  if (nodes.length > LARGE_NODE_COUNT)
+    return yield* arrangeLarge(
+      nodes,
+      links,
+      radii,
+      Float64Array.from(distances),
+      options,
+      previous
+    )
 
   const placed = nodes.some(({ position }) => position !== null)
   const start = placed
@@ -149,10 +243,11 @@ function* arrange(
           (distances.length === 0
             ? options.linkDistance
             : distances.reduce((sum, value) => sum + value, 0) /
-              distances.length)
+              distances.length),
+        previous
       )
 
-  const phase = placed ? REARRANGING : REFINING
+  const phase = !placed ? REFINING : previous ? SETTLING : REARRANGING
   const ticks = Math.max(
     MIN_TICKS,
     Math.round(phase.ticks * Math.min(1, FULL_TICK_NODES / nodes.length))
@@ -165,7 +260,8 @@ function* arrange(
   const simulation = forceSimulation(bodies)
     .stop()
     .randomSource(createSeededRandom(options.seed))
-    .alphaDecay(1 - Math.pow(phase.finalAlpha, 1 / ticks))
+    .alpha(phase.startAlpha)
+    .alphaDecay(1 - Math.pow(phase.finalAlpha / phase.startAlpha, 1 / ticks))
     .force(
       'link',
       forceLink<Body, { source: number; target: number }>(
@@ -184,6 +280,169 @@ function* arrange(
     yield
   }
   return bodies.map(({ x, y }) => ({ x: x!, y: y! }))
+}
+
+/** The same steps for graphs that would keep the page waiting. */
+function* arrangeLarge(
+  nodes: LayoutInput['nodes'],
+  links: readonly (readonly [number, number])[],
+  radii: readonly number[],
+  distances: Float64Array,
+  { linkDistance, chargeStrength }: ResolvedForceLayoutOptions,
+  previous: readonly (Point | undefined)[] | undefined
+): Generator<void, Point[]> {
+  const count = nodes.length
+  const placed = isUsefulStart(nodes)
+  const start = placed
+    ? yield* placeNearNeighbors(nodes, links)
+    : yield* arrangeByDistance(
+        count,
+        links,
+        START_STRETCH * (averageOf(distances) || linkDistance),
+        previous,
+        (part, neighbors, x, y) =>
+          arrangeByMerging(
+            part,
+            neighbors,
+            radii,
+            LINK_GAP,
+            chargeStrength,
+            x,
+            y
+          )
+      )
+  yield
+  const x = Float64Array.from(start, (point) => point.x)
+  const y = Float64Array.from(start, (point) => point.y)
+  yield
+  const source = Uint32Array.from(links, (link) => link[0])
+  const target = Uint32Array.from(links, (link) => link[1])
+  yield
+  const degree = countNeighbors(count, links)
+  yield
+  // The neighbors of a busy node need a circle around it that holds them all.
+  const length = distances.map((distance, link) => {
+    const a = source[link]!
+    const b = target[link]!
+    const room = Math.max(radii[a]!, radii[b]!)
+    return Math.max(
+      distance,
+      room * Math.sqrt(Math.max(degree[a]!, degree[b]!))
+    )
+  })
+  yield
+  const phase = placed
+    ? REARRANGING_LARGE
+    : previous
+      ? SETTLING_LARGE
+      : REFINING_LARGE
+  yield* applyFlatForces(
+    {
+      x,
+      y,
+      mass: new Float64Array(count).fill(1),
+      radius: Float64Array.from(radii)
+    },
+    {
+      source,
+      target,
+      weight: new Float64Array(links.length).fill(1),
+      length
+    },
+    {
+      ...phase,
+      ticks: Math.max(
+        MIN_LARGE_TICKS,
+        Math.round(phase.ticks * Math.min(1, FULL_LARGE_TICK_NODES / count))
+      ),
+      charge: chargeStrength,
+      collisionTicks: COLLISION_TICKS
+    }
+  )
+  return start.map((_, node) => ({ x: x[node]!, y: y[node]! }))
+}
+
+/** Several links between the same two nodes count once. */
+function countNeighbors(
+  nodeCount: number,
+  links: readonly (readonly [number, number])[]
+): Uint32Array {
+  const { offsets, targets } = buildNeighbors(nodeCount, links)
+  const counts = new Uint32Array(nodeCount)
+  // The last node that counted each neighbor, plus one.
+  const seen = new Uint32Array(nodeCount)
+  for (let node = 0; node < nodeCount; node++)
+    for (let at = offsets[node]!; at < offsets[node + 1]!; at++) {
+      const neighbor = targets[at]!
+      if (seen[neighbor] === node + 1) continue
+      seen[neighbor] = node + 1
+      counts[node]!++
+    }
+  return counts
+}
+
+/** A few placed nodes, or a pile of them, say too little about the others. */
+function isUsefulStart(nodes: LayoutInput['nodes']): boolean {
+  let placed = 0
+  let minX = Infinity
+  let minY = Infinity
+  let maxX = -Infinity
+  let maxY = -Infinity
+  for (const { position } of nodes) {
+    if (!position) continue
+    placed++
+    minX = Math.min(minX, position.x)
+    minY = Math.min(minY, position.y)
+    maxX = Math.max(maxX, position.x)
+    maxY = Math.max(maxY, position.y)
+  }
+  return (
+    placed >= nodes.length * MIN_PLACED_SHARE &&
+    maxX - minX + maxY - minY >= Math.sqrt(placed) * LINK_GAP
+  )
+}
+
+/** Puts nodes without a position next to a neighbor that has one. */
+function* placeNearNeighbors(
+  nodes: LayoutInput['nodes'],
+  links: readonly (readonly [number, number])[]
+): Generator<void, Point[]> {
+  const { offsets, targets } = buildNeighbors(nodes.length, links)
+  yield
+  const random = createRandom()
+  const near = ({ x, y }: Point, reach: number): Point => ({
+    x: x + (random() - 0.5) * reach,
+    y: y + (random() - 0.5) * reach
+  })
+  const points: (Point | undefined)[] = yield* mapInTurns(
+    nodes,
+    ({ position }) =>
+      // Nodes in exactly the same place would never come apart.
+      position ? near(position, 1) : undefined
+  )
+  const queue = [...points.keys()].filter((node) => points[node])
+  const known = queue.map((node) => points[node]!)
+  const center = {
+    x: averageOf(known.map(({ x }) => x)),
+    y: averageOf(known.map(({ y }) => y))
+  }
+  yield
+  yield* mapInTurns(queue, (node) => {
+    for (let at = offsets[node]!; at < offsets[node + 1]!; at++) {
+      const neighbor = targets[at]!
+      if (points[neighbor]) continue
+      points[neighbor] = near(points[node]!, 2 * LINK_GAP)
+      queue.push(neighbor)
+    }
+  })
+  const reach = LINK_GAP * 4 * Math.sqrt(nodes.length)
+  return yield* mapInTurns(points, (point) => point ?? near(center, reach))
+}
+
+function averageOf(values: ArrayLike<number>): number {
+  let sum = 0
+  for (let index = 0; index < values.length; index++) sum += values[index]!
+  return sum / Math.max(1, values.length)
 }
 
 /** Runs the work, and lets the page do something else after every slice. */

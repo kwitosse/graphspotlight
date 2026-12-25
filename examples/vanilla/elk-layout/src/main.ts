@@ -232,7 +232,11 @@ async function runBuiltin(mode: 'dagre' | 'radial'): Promise<void> {
       : dagre
     await engine.startLayout(layout, {
       measureNodes: { padding: 10 },
-      fitToView: { padding: 24, extent: 'rendered' }
+      // The camera does not count loops, and this one can sit on the top node.
+      fitToView: {
+        padding: { top: 72, right: 24, bottom: 24, left: 24 },
+        extent: 'rendered'
+      }
     }).finished
     if (!radial)
       metric('#metric-dagre').textContent = ms(performance.now() - started)
@@ -243,7 +247,7 @@ async function runBuiltin(mode: 'dagre' | 'radial'): Promise<void> {
     )
     status.textContent = radial
       ? `Hop distance from ${focusSelect.selectedOptions[0].text} · ${String(stages.length)} measured boxes`
-      : `Dagre · ${String(stages.length)} measured boxes · straight edges`
+      : `Dagre · ${String(stages.length)} measured boxes · long edges bend`
     status.dataset.ready = 'true'
   } catch (error) {
     status.dataset.ready = 'error'

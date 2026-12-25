@@ -36,7 +36,7 @@ data. GraphSpotlight then takes over layout, drawing and selection.
 | `parentId` with `type: 'group'`           | [`groups`](../concepts/react.md#group-nodes) on `Graph`                                                                     |
 | `onNodesChange`, `applyNodeChanges`       | Not needed to show, drag or select. Use `onSelectionChange` and `onNodeDragEnd` if your app needs the result.               |
 | `onNodeClick`, `onNodeDoubleClick`        | Same names, with one event object that contains `nodeId` and `data`                                                         |
-| `fitView`                                 | `fitToViewOnLayout`, and `fitToView()` on the ref                                                                           |
+| `fitView`                                 | `fitToViewOnLayout`, and `fitToView()` on the ref. Pass `nodeIds` for some nodes                                            |
 | `panOnScroll`, `preventScrolling={false}` | `wheelAction: 'pan'` or `'page'` in `interactive`. See [mouse wheel](../concepts/interactions.md#mouse-wheel-and-trackpad). |
 | Your own tooltip or hover highlight       | [`tooltip` and `highlightNeighbors`](../concepts/react.md#hover-and-mouse-wheel)                                            |
 | `useReactFlow()`                          | `useGraphView()` inside `Graph`, or a ref: `useRef<GraphRef>(null)`                                                         |
@@ -98,7 +98,8 @@ npm install @graphspotlight/react @graphspotlight/layouts @graphspotlight/engine
 
 - **Adding a node.** The React Flow version runs Dagre again, and nodes can
   move. `graphUpdatePolicy="preserve"` keeps every known node where it is and
-  puts the new one next to its neighbor. It can land outside the visible area.
+  puts the new one next to its neighbor, in the direction that the edges already
+  have. It can land outside the visible area.
   Call `runLayout()` on the ref when you want a fresh arrangement.
 - **State.** Positions and selection live in the graph view, not in your
   `nodes` array. Read positions from the engine's

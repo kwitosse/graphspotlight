@@ -1,0 +1,116 @@
+{
+  "name": "graphspotlight-project-graph",
+  "displayName": "GraphSpotlight Project Graph",
+  "description": "See how the files of your project depend on each other, and what your uncommitted changes could reach. Runs offline.",
+  "version": "0.1.0",
+  "private": true,
+  "publisher": "graphspotlight",
+  "license": "MIT",
+  "homepage": "https://graphspotlight.dev",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/kwitosse/graphspotlight.git",
+    "directory": "apps/vscode"
+  },
+  "bugs": "https://github.com/kwitosse/graphspotlight/issues",
+  "icon": "media/icon.png",
+  "categories": [
+    "Visualization",
+    "Programming Languages",
+    "Other"
+  ],
+  "keywords": [
+    "dependency graph",
+    "imports",
+    "impact analysis",
+    "circular dependencies",
+    "affected tests"
+  ],
+  "engines": {
+    "vscode": "^1.101.0"
+  },
+  "main": "./dist/extension.js",
+  "activationEvents": [],
+  "extensionKind": [
+    "workspace"
+  ],
+  "capabilities": {
+    "virtualWorkspaces": false,
+    "untrustedWorkspaces": {
+      "supported": "limited",
+      "description": "Git is not started in a folder that is not trusted, so the graph cannot show your changes there."
+    }
+  },
+  "contributes": {
+    "commands": [
+      {
+        "command": "graphspotlight.showProject",
+        "title": "Show Project Graph",
+        "category": "GraphSpotlight",
+        "icon": "$(type-hierarchy)"
+      },
+      {
+        "command": "graphspotlight.showChanges",
+        "title": "Show What My Changes Could Reach",
+        "category": "GraphSpotlight"
+      },
+      {
+        "command": "graphspotlight.showFile",
+        "title": "Show in Project Graph",
+        "category": "GraphSpotlight"
+      }
+    ],
+    "menus": {
+      "commandPalette": [
+        {
+          "command": "graphspotlight.showFile",
+          "when": "editorIsOpen && resourceScheme == file"
+        }
+      ],
+      "explorer/context": [
+        {
+          "command": "graphspotlight.showFile",
+          "group": "3_compare@9",
+          "when": "resourceScheme == file && !explorerResourceIsFolder"
+        }
+      ],
+      "editor/title/context": [
+        {
+          "command": "graphspotlight.showFile",
+          "group": "3_open@9",
+          "when": "resourceScheme == file"
+        }
+      ],
+      "scm/title": [
+        {
+          "command": "graphspotlight.showChanges",
+          "when": "scmProvider == git"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "GraphSpotlight Project Graph",
+      "properties": {
+        "graphspotlight.maxFiles": {
+          "type": "number",
+          "default": 3000,
+          "minimum": 50,
+          "maximum": 10000,
+          "description": "Largest number of files on one graph. A larger project starts with its largest folder that fits."
+        },
+        "graphspotlight.followEditor": {
+          "type": "boolean",
+          "default": true,
+          "description": "Select the file of the active editor in the graph."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "build": "node build.mjs",
+    "package": "node build.mjs --package"
+  },
+  "devDependencies": {
+    "@types/vscode": "1.101.0"
+  }
+}

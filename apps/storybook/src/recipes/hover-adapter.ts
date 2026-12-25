@@ -61,6 +61,7 @@ export function mountHoverAdapter(surface: HTMLElement, caption: HTMLElement) {
   const options: GraphHoverEffectOptions = {
     cursorFeedback: true,
     highlightNeighbors: 'direct',
+    highlightNeighborsOn: 'hover',
     tooltip: true
   }
   const describe: GraphTooltipContent = (item: GraphTooltipItem) =>

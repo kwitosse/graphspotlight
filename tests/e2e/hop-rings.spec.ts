@@ -5,6 +5,7 @@ import {
   readClipboard,
   recordClipboardWrites
 } from './support/clipboard.js'
+import { reloadInPage } from './support/history.js'
 
 test.use({
   launchOptions: [
@@ -113,6 +114,16 @@ test('restores the route and rings on browser Back from the gallery', async ({
   await target.selectOption('warehouse')
   await expect(status).toHaveText('1 hop · Audit → Warehouse')
   await expect(route.getByRole('listitem')).toHaveText(['audit-check'])
+
+  await reloadInPage(page)
+  await expect(start).toHaveValue('audit')
+  await expect(status).toHaveText('1 hop · Audit → Warehouse')
+
+  await page.getByRole('button', { name: 'Reset', exact: true }).click()
+  await expect(start).toHaveValue('gateway')
+  await reloadInPage(page)
+  await expect(start).toHaveValue('gateway')
+  await expect(status).not.toHaveText('1 hop · Audit → Warehouse')
 })
 
 test('supports keyboard rerooting, legend and reset on a narrow reduced-motion viewport', async ({
