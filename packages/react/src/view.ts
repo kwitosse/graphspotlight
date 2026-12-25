@@ -1,4 +1,5 @@
 import * as React from 'react'
+import type { GraphEngine } from '@graphspotlight/engine'
 import type { MinimapLayerRegistrar } from '@graphspotlight/layer-minimap'
 import type { ViewportState } from '@graphspotlight/renderer'
 
@@ -41,4 +42,17 @@ export function reportMissingLayers(
   )
   if (onError) onError(error)
   else console.warn(error.message)
+}
+
+/**
+ * React runs the effects of children first when it shows a hidden `Activity`
+ * again. They then still hold the engine that `Graph` destroyed on hiding.
+ */
+export function isEngineDestroyed<N, E>(engine: GraphEngine<N, E>): boolean {
+  try {
+    engine.getViewport()
+    return false
+  } catch {
+    return true
+  }
 }

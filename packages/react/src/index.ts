@@ -1,3 +1,7 @@
+// Lets a React Server Component, for example a Next.js page, render these
+// components. Without it the server evaluates client-only React APIs and fails.
+'use client'
+
 import * as React from 'react'
 export { useGraphSelector, useGraphExtension } from './hooks.js'
 export type {
