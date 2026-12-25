@@ -13,6 +13,8 @@
   },
   "files": [
     "dist",
+    "!dist/**/*.map",
+    "!dist/*.tsbuildinfo",
     "LICENSE"
   ],
   "bin": {

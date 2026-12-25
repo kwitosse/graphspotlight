@@ -295,6 +295,54 @@ describe('groups as a prop', () => {
       expect(overlaps()).toBe(0)
     })
 
+    it('arranges groups that are switched on after the first load', async () => {
+      for (const own of [layout, undefined]) {
+        await render({ graph: process, layout: own })
+        await render({ graph: process, layout: own, groups: teams })
+        expect(overlaps()).toBe(0)
+        await render({ graph: process, layout: own })
+      }
+    })
+
+    it('does not move nodes that the app has placed', async () => {
+      const placed = {
+        ...process,
+        nodes: steps.map((id, x) => ({ id, position: { x: x * 9, y: 0 } }))
+      }
+      const places = () =>
+        ref
+          .current!.getEngine()!
+          .snapshot()
+          .nodes.map(({ position }) => position!.x)
+      await render({ graph: placed })
+      await render({ graph: placed, groups: teams })
+      expect(places()).toEqual([0, 9, 18, 27, 36, 45])
+      await render({ graph: placed, groups: teams, layout: null })
+      await act(async () => {
+        expect(await ref.current!.runLayout()).toBeNull()
+      })
+      expect(places()).toEqual([0, 9, 18, 27, 36, 45])
+    })
+
+    it('runs the automatic layout on request', async () => {
+      const stacked = {
+        ...process,
+        nodes: steps.map((id) => ({ id, position: { x: 0, y: 0 } }))
+      }
+      await render({ graph: stacked, groups: teams })
+      expect(overlaps()).toBeGreaterThan(0)
+      await act(async () => {
+        expect(await ref.current!.runLayout()).not.toBeNull()
+      })
+      expect(overlaps()).toBe(0)
+      // A second request replaces the first one.
+      await act(async () => {
+        const first = ref.current!.runLayout().catch(() => null)
+        await Promise.all([first, ref.current!.runLayout()])
+      })
+      expect(overlaps()).toBe(0)
+    })
+
     it('makes room again when an old group opens in a newer picture', async () => {
       await render({
         graph: process,

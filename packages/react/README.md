@@ -70,7 +70,8 @@ export function ServiceMap() {
 
 Nodes without positions are arranged automatically. Three things to know:
 
-- Give the graph a height. A host without one stays blank.
+- The graph fills its parent. Give the parent or the graph itself a height, or
+  it stays blank.
 - Keep `graph` outside the component or memoize it. A new object reloads the
   data and arranges the nodes again.
 - Use stable node and edge IDs, so that a selection can lead back to your

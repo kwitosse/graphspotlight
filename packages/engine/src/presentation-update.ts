@@ -80,13 +80,17 @@ export function updateGraphPresentation<NodeData, EdgeData>(
       ({ nodes }) => unplaced(nodes) || arrangedTogether.areMixed(nodes)
     )
   // A closed group keeps its place. Opening one calls for a layout when its
-  // members have no place yet, or one in an older picture.
+  // members have no place yet, or one in an older picture. The first groups of
+  // a graph do too, or their boxes would overlap.
   if (groupsChanged)
     refresh(
       () => engine.setViewGroups(next.viewGroups),
       ({ nodes, groups }) =>
         revealed ||
         unplaced(nodes) ||
+        (!previous.viewGroups?.groups.length &&
+          !!groups?.length &&
+          arrangedTogether.wouldArrangeGroups) ||
         groups?.some(
           ({ id, collapsed, visibleNodeKeys }) =>
             !collapsed &&

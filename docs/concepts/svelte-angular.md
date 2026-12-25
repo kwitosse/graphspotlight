@@ -131,7 +131,7 @@ graph: the component starts as soon as valid data arrives.
 
 ## Center a node and download an image
 
-The mounted component has `centerOnNode`, `fitToView` and `exportImage`.
+The mounted component has `centerOnNode`, `fitToView`, `exportImage` and `exportSvg`.
 
 In Svelte:
 
@@ -169,7 +169,8 @@ showOrders() {
 ```
 
 `exportImage` returns the same object as in
-[React](../guides/common-tasks.md#download-a-png).
+[React](../guides/common-tasks.md#download-a-png). `exportSvg` returns a
+[vector document](svg-export.md).
 
 ## Zoom buttons, minimap, groups and trees
 

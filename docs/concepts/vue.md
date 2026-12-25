@@ -65,8 +65,8 @@ const nodeCount = useGraphSelector(
 </template>
 ```
 
-Set the height on `Graph` itself, because it does not fill the height of its
-parent. `extent: 'rendered'` also makes room for the labels and the full size of
+The graph fills its parent when the parent has a height. A height on `Graph`
+itself wins. `extent: 'rendered'` also makes room for the labels and the full size of
 the nodes. The plain `fit-to-view-on-layout` attribute fits only the node
 centers, so outer nodes can be cut off.
 
@@ -244,8 +244,9 @@ With a `selection` prop the component is controlled: user input emits
 `update:selection` and the view only changes when the owner commits it.
 
 A template ref exposes `engine` (reactive), `getEngine`, `getViewport`,
-`setViewport`, `fitToView`, `centerOnNode`, `exportImage`, `runLayout`, `clearPositionMemory`, `render`,
-`getSelection`, `setSelection` and `clearSelection`.
+`setViewport`, `fitToView`, `centerOnNode`, `exportImage`, `exportSvg`, `runLayout`, `clearPositionMemory`, `render`,
+`getSelection`, `setSelection` and `clearSelection`. Without a `layout`,
+`runLayout` runs the automatic one, which can move every node.
 
 ## Composables
 

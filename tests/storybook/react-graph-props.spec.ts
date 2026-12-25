@@ -49,4 +49,7 @@ test('styles, filters and opens nodes through React props', async ({
   const download = page.waitForEvent('download')
   await page.getByRole('button', { name: 'Save as PNG' }).click()
   expect((await download).suggestedFilename()).toBe('service-map.png')
+  const vector = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Save as SVG' }).click()
+  expect((await vector).suggestedFilename()).toBe('service-map.svg')
 })

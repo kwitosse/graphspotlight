@@ -1398,3 +1398,18 @@ it('releases subscriptions if renderer invalidation setup fails', () => {
   expect(destroy).toHaveBeenCalledOnce()
   expect(hook).toHaveBeenLastCalledWith(null)
 })
+
+describe('runLayout without a layout', () => {
+  it('says once why nothing happens', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const engine = createGraphEngine({ graph: { nodes: [{ id: 'a' }] } })
+    await expect(engine.runLayout()).resolves.toBeNull()
+    await engine.runLayout()
+    expect(warn).toHaveBeenCalledOnce()
+    expect(warn.mock.calls[0]![0]).toContain('startInitialLayout(engine')
+    engine.setLayout(createCircularLayout())
+    await expect(engine.runLayout()).resolves.not.toBeNull()
+    engine.destroy()
+    warn.mockRestore()
+  })
+})

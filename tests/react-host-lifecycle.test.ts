@@ -1,7 +1,8 @@
 // @vitest-environment happy-dom
 import * as React from 'react'
 import { act } from 'react'
-import { createRoot, type Root } from 'react-dom/client'
+import { createRoot, hydrateRoot, type Root } from 'react-dom/client'
+import { renderToString } from 'react-dom/server'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createGridLayout, type GraphLayout } from '@graphspotlight/layouts'
 import {
@@ -112,6 +113,23 @@ afterEach(async () => {
   container.remove()
   vi.restoreAllMocks()
   vi.unstubAllGlobals()
+})
+
+it('sets the touch style that a strict policy removes from server HTML', async () => {
+  const element = React.createElement(Graph, { graph, ref })
+  const page = document.createElement('div')
+  document.body.append(page)
+  page.innerHTML = renderToString(element)
+  const host = page.firstElementChild as HTMLElement
+  host.removeAttribute('style')
+  let hydrated: Root
+  await act(async () => {
+    hydrated = hydrateRoot(page, element)
+  })
+  await settle()
+  expect(host.style.touchAction).toBe('none')
+  await act(async () => hydrated.unmount())
+  page.remove()
 })
 
 describe('a graph in a host without a size', () => {

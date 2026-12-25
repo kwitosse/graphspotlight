@@ -10,7 +10,8 @@ output; exporting does not change the live view.
 
 `CanvasGraphRenderer.exportSvg()` exports vector geometry from the current
 snapshot without changing the live camera, Canvas bitmap, picking, label report
-or source positions. The standalone document declares its namespace, dimensions,
+or source positions. In React, Vue, Svelte and Angular, call `exportSvg()` on the
+graph handle with the same options. The standalone document declares its namespace, dimensions,
 viewBox and viewport clip. Reopen `image.dataUrl` or save `image.svg` as an SVG
 file. `exportGraphSvg(renderer, options)` rejects unsupported renderers clearly.
 

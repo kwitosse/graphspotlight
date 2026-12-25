@@ -16,7 +16,8 @@ This file holds the rules, a complete starter for each framework and copyable re
   cards".
 - Every node ID is unique, and every `source` and `target` names an existing
   node. Otherwise the graph is rejected with an error that names the edge.
-- The graph fills its element. Give it a height, or it stays blank.
+- The graph fills its parent. Give the parent or the graph a height, or it stays
+  blank.
 - Create `graph`, `styleRules`, `viewFilters` and `visuals`
   outside the component or with `useMemo`. An object literal in JSX is new on
   every render and can arrange the graph again.
@@ -414,7 +415,7 @@ export const layout = createHierarchicalLayout({
 ### Vue
 
 Install `@graphspotlight/vue`, `@graphspotlight/core`, `@graphspotlight/engine` and
-`@graphspotlight/layouts`. Set the height on `Graph` itself.
+`@graphspotlight/layouts`. The graph fills its parent, so give the parent or `Graph` itself a height.
 
 ```vue
 <script setup lang="ts">
@@ -1122,7 +1123,9 @@ function download() {
 `scope: 'graph'` exports the whole graph, not only the visible part.
 `scale: 'fit'` makes a large graph smaller instead of failing at the size limit.
 Vue has the same method on the template ref, Svelte on `bind:this` and Angular on
-the component from `viewChild(GraphComponent)`. In TypeScript, call
+the component from `viewChild(GraphComponent)`. For a vector file, call
+`exportSvg()` instead. It takes the same scope and padding, and its result also
+has a `dataUrl`. In TypeScript, call
 `renderer.exportImage()` with the same options. HTML around
 the graph, such as a legend, is not part of the image. The current selection and
 highlight are. See [image export](https://graphspotlight.dev/docs/concepts/bitmap-export.html) for sizes and

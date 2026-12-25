@@ -479,6 +479,66 @@ describe('explicit bounded layout update policy', () => {
     expect(engine.store.getNode('b')?.position).toEqual({ x: 200, y: 0 }) // Two hops from c.
     expect(updates.getState().movedNodeIds).toEqual(['c'])
   })
+  it.each([{}, { insertion: {} }])(
+    'starts from one node without a position with %o',
+    async (options) => {
+      const engine = createGraphEngine({ graph: { nodes: [{ id: 'seed' }] } })
+      const updates = createLayoutUpdateController(engine, {
+        mode: 'new-nodes',
+        ...options
+      })
+      const loader = createNeighborLoader({
+        store: engine.store,
+        place: updates.place,
+        transport: ({ nodeId }) => ({
+          nodes: [1, 2, 3].map((index) => ({ id: `${nodeId}-${index}` })),
+          edges: [1, 2, 3].map((index) => ({
+            id: `${nodeId}>${index}`,
+            source: nodeId,
+            target: `${nodeId}-${index}`
+          }))
+        })
+      })
+      cleanups.push(
+        () => engine.destroy(),
+        () => updates.dispose(),
+        () => loader.dispose()
+      )
+      const load = async (id: string) => {
+        const job = loader.load(id)
+        await settle()
+        expect(await job).toMatchObject({ status: 'success' })
+        const positions = new Map(
+          engine.snapshot().nodes.map(({ key, position }) => [key, position!])
+        )
+        expect([...positions.values()]).not.toContain(null)
+        return positions
+      }
+      const first = await load('seed')
+      const places = [...first.values()].map(({ x, y }) => `${x} ${y}`)
+      expect(new Set(places).size).toBe(4)
+      expect(first.get('seed')).toEqual({ x: 0, y: 0 })
+      const second = await load('seed-1')
+      for (const [key, position] of first)
+        expect(second.get(key)).toEqual(position)
+    }
+  )
+  it('names the nodes that keep an expansion from being placed', async () => {
+    const { engine, updates } = setup({ mode: 'new-nodes' })
+    engine.store.updateNodePosition('b', null)
+    engine.store.applyBatch([{ type: 'add-node', node: { id: 'c' } }])
+    const placing = updates.place({
+      nodeId: 'a',
+      addedNodeIds: ['c'],
+      signal: new AbortController().signal,
+      isCurrent: () => true
+    } as never)
+    const failed = expect(placing).rejects.toThrow(
+      /unpositioned-protected\. .*"b"\. .*startInitialLayout/
+    )
+    await settle()
+    await failed
+  })
   it('does not silently invent protected missing coordinates', async () => {
     const { engine, updates, start, add } = setup({ mode: 'new-nodes' })
     engine.store.updateNodePosition('b', null)

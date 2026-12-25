@@ -4,6 +4,8 @@
  * @packageDocumentation
  * @experimental
  */
+'use client'
+
 import {
   createElement,
   useEffect,

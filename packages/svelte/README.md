@@ -101,7 +101,7 @@ Keep the selection in your own state with `bind:selection`. `theme`, `highlight`
 turns all input off. `highlightNeighborsOn` set to `selection` keeps the neighbors of
 the selected nodes highlighted. `layoutOptions` applies to every layout run.
 
-The mounted component has `centerOnNode`, `fitToView` and `exportImage`. See
+The mounted component has `centerOnNode`, `fitToView`, `exportImage` and `exportSvg`. See
 [center a node and download an image](../../docs/concepts/svelte-angular.md#center-a-node-and-download-an-image).
 
 `graphUpdatePolicy` set to `preserve` keeps positions and camera when live data

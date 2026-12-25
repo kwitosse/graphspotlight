@@ -74,6 +74,24 @@ Open the URL Vite prints and click a service. To use your own data, edit
 
 ## Next.js client recipe
 
+The React package is marked as client code, so a server component can import
+`Graph` and pass it data:
+
+```tsx
+import { Graph } from '@graphspotlight/react'
+
+export default function Page() {
+  return (
+    <section style={{ height: 360 }}>
+      <Graph graph={{ nodes: [{ id: 'gateway' }], edges: [] }} />
+    </section>
+  )
+}
+```
+
+Functions cannot cross from the server to the client. For callbacks, a `layout`,
+a ref or `styleRules` with functions, write a client component of your own.
+
 Copy this component into your client code. Keep the `'use client'` directive
 above the imports, and pass your own theme or leave `theme` out:
 
@@ -110,7 +128,8 @@ and [server and client components](https://nextjs.org/docs/app/getting-started/s
 
 ## Assets, base paths and CSP
 
-Give the element around the graph a real height. The graph fills it. When you
+Give the element around the graph a real height. The graph fills it, unless a
+class or style gives the graph its own size. When you
 move a built app, keep all files your bundler writes, including the worker files.
 If the app runs under a path such as `/tools/`, set the bundler's base path to
 the same value.
@@ -119,10 +138,28 @@ GraphSpotlight works with this content security policy:
 
 ```text
 default-src 'none'; script-src 'self'; worker-src 'self';
-style-src 'self' 'unsafe-inline'; img-src 'self' data:;
-connect-src 'self'; base-uri 'none'; object-src 'none'
+style-src 'self'; img-src 'self'; connect-src 'self';
+base-uri 'none'; object-src 'none'
 ```
 
-`worker-src 'self'` allows the layout worker, and inline styles let the renderer
-size the canvas. No `unsafe-eval` is needed. Add your own data sources and map
-providers to the policy.
+Neither `unsafe-inline` nor `unsafe-eval` is needed. We checked this policy in
+Chromium with React, Vue and Svelte, the controls, minimap and timeline, a layout
+in a worker, image export, HTML nodes, the ELK layout and the WebGL renderer. The
+3D view, the graph editor, Angular and the map adapter were not part of that
+check.
+
+- `worker-src 'self'` is only needed for a layout in a worker. The automatic
+  layout runs without one.
+- Add `data:` to `img-src` to show an exported `dataUrl` in an `<img>`, or when your
+  own node images are data URLs. A download link does not need it.
+- Add your own data sources, image hosts and map providers.
+- **Server rendering.** The browser drops the `style` attributes of server HTML
+  and reports each one as a violation. The graph sets its own styles again when it
+  starts, so it still looks right. Give your own elements their size with a class
+  instead of a `style` attribute.
+- **Svelte.** The components report `style-src-attr` violations when they start.
+  The graph still works. Add `style-src-attr 'unsafe-inline'` if you want an empty
+  report.
+- **Trusted Types.** `require-trusted-types-for 'script'` blocks the workers that
+  GraphSpotlight starts by default, and `onError` receives the error. Pass your own
+  `workerFactory`, or use a layout without a worker.

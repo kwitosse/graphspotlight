@@ -33,7 +33,22 @@ const contract = {
   'adapter-graphml': false,
   'adapter-graphology': false,
   'adapter-maplibre': false,
-  'layer-minimap': false
+  'layer-density': false,
+  'layer-minimap': false,
+  'layout-elk': false,
+  'layout-webgl': false,
+  'renderer-webgl': false,
+  editing: false,
+  spatial: false,
+  svelte: false
+}
+
+// Node cannot import Svelte components without compiling them first.
+const loaders = {
+  svelte: new URL(
+    './framework-artifact-fixtures/svelte-loader.mjs',
+    import.meta.url
+  ).href
 }
 
 // Peer dependencies that write their own globals when they load. The app loads
@@ -80,6 +95,7 @@ const marker = '@@graphora-side-effect-findings@@'
 const probe = `
 const marker = ${JSON.stringify(marker)}
 const files = JSON.parse(process.argv[1])
+if (process.argv[3]) (await import('node:module')).register(process.argv[3])
 for (const name of JSON.parse(process.argv[2])) await import(name)
 const calls = []
 const spy = (owner, name, label = name) => {
@@ -132,7 +148,7 @@ for (const file of files) {
 process.stdout.write('\\n' + marker + JSON.stringify(findings))
 `
 
-function runProbe(files, cwd, preload = []) {
+function runProbe(files, cwd, preload = [], loader = '') {
   return new Promise((resolve, reject) => {
     const child = spawn(
       process.execPath,
@@ -141,7 +157,8 @@ function runProbe(files, cwd, preload = []) {
         '-e',
         probe,
         JSON.stringify(files),
-        JSON.stringify(preload)
+        JSON.stringify(preload),
+        loader
       ],
       { cwd, stdio: ['ignore', 'pipe', 'pipe'] }
     )
@@ -174,7 +191,8 @@ export async function inspectImportSideEffects(root) {
     for (const finding of await runProbe(
       files,
       path.join(root, 'packages', folder),
-      frameworks[folder]
+      frameworks[folder],
+      loaders[folder]
     ))
       findings.push({ ...finding, file: path.relative(root, finding.file) })
   }

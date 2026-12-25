@@ -37,6 +37,7 @@ export interface GraphStructureProps {
   readonly collapsedGroupIds?: readonly string[]
   /** Groups that are closed at first when the graph keeps track itself. */
   readonly defaultCollapsedGroupIds?: readonly string[]
+  /** All closed groups after someone opened or closed one. */
   readonly onCollapsedGroupsChange?: (groupIds: readonly string[]) => void
   /** The boxes behind open groups. `false` draws none. */
   readonly groupBackground?: false | GraphGroupBackground
@@ -51,6 +52,7 @@ export interface GraphStructureProps {
   readonly collapsedNodeIds?: readonly GraphId[]
   /** Nodes that are closed at first when the graph keeps track itself. */
   readonly defaultCollapsedNodeIds?: readonly GraphId[]
+  /** All nodes with closed branches after someone opened or closed one. */
   readonly onCollapsedNodesChange?: (nodeIds: readonly GraphId[]) => void
   /**
    * The buttons that open and close groups and branches. Pass `false` when the

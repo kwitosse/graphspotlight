@@ -14,6 +14,7 @@ export {
 export {
   awaitsFirstLayout,
   finishLayout,
+  runGraphLayout,
   updateGraphViewport
 } from './binding-props.js'
 export {
@@ -22,3 +23,4 @@ export {
   type GraphPresentationUpdate
 } from './presentation-update.js'
 export { centerGraphOnNode } from './center-on-node.js'
+export { fillParent, type ParentFill } from './fill-parent.js'
