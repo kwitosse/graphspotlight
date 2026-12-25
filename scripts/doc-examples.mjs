@@ -291,7 +291,7 @@ export function checkExamples(blocks, { installed } = {}) {
     const types = Object.entries(context).filter(
       ([name]) => /^[A-Z]/.test(name) && !names.has(name)
     )
-    const typeNames = types.map(([name]) => name.replace(/<.*/, ''))
+    const typeNames = types.map(([name]) => name.split('<', 1)[0])
     const missing = new Map(
       first[index]
         .filter(({ code }) => missingName.has(code))
