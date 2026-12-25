@@ -74,6 +74,38 @@ describe('Graph Vue binding', () => {
     expect(host.children).toHaveLength(0)
   })
 
+  it('keeps running when highlightNeighbors changes while a filter fails', async () => {
+    const onError = vi.fn()
+    const viewFilters = [
+      {
+        id: 'broken',
+        kind: 'node-filter',
+        predicate: ({ id }: { readonly id: unknown }) => {
+          if (id === 'b') throw new Error('No such field')
+          return true
+        }
+      }
+    ]
+    const mounted = mountGraph({
+      onError,
+      viewFilters,
+      graphUpdatePolicy: 'preserve'
+    })
+    const uncaught = vi.fn()
+    mounted.app.config.errorHandler = uncaught
+    await flush()
+    const update = async (props: Record<string, unknown>) => {
+      mounted.props.value = { ...mounted.props.value, ...props }
+      await flush()
+    }
+    const b = { id: 'b', position: { x: 50, y: 0 } }
+    await update({ graph: { nodes: [...baseGraph.nodes, b] } })
+    expect(onError).toHaveBeenCalledOnce()
+    await update({ highlightNeighbors: false })
+    expect(onError).toHaveBeenCalledOnce()
+    expect(uncaught).not.toHaveBeenCalled()
+  })
+
   it('is a focusable image without the keyboard list', async () => {
     const mounted = mountGraph({ itemList: false })
     await flush()

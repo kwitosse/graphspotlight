@@ -206,6 +206,52 @@ function drawnEdges(scene: WorldScene): number[][] {
   return result
 }
 
+/** What the GPU holds when only the reported ranges are sent to it. */
+function createUploads(scene: WorldScene) {
+  const nodeBytes = NODE_INSTANCE_FLOATS * 4
+  const nodes = () => bytesOf(scene.nodes)
+  const edges = () => bytesOf(scene.edges)
+  const sent = { nodes: nodes().slice(), edges: edges().slice() }
+  const send = (
+    name: 'nodes' | 'edges',
+    data: Uint8Array,
+    size: number,
+    ranges: readonly (readonly [number, number])[]
+  ) => {
+    // A larger buffer is sent as a whole.
+    if (data.length > sent[name].length) sent[name] = data.slice()
+    for (const [from, to] of ranges)
+      sent[name].set(data.subarray(from * size, to * size), from * size)
+  }
+  const stale = (
+    sentBytes: Uint8Array,
+    data: Uint8Array,
+    size: number,
+    runs: readonly (readonly [number, number])[]
+  ) =>
+    runs.flatMap(([from, to]) => {
+      const places: number[] = []
+      for (let at = from * size; at < to * size; at++)
+        if (sentBytes[at] !== data[at]) places.push(Math.floor(at / size))
+      return places
+    })
+  return {
+    send(update: NonNullable<ReturnType<WorldScene['update']>>) {
+      send('nodes', nodes(), nodeBytes, update.nodes)
+      send('edges', edges(), EDGE_INSTANCE_BYTES, update.edges)
+    },
+    /** Drawn instances whose latest values were never sent. */
+    stale: () => ({
+      nodes: stale(sent.nodes, nodes(), nodeBytes, scene.nodeRuns),
+      edges: stale(sent.edges, edges(), EDGE_INSTANCE_BYTES, scene.edgeRuns)
+    })
+  }
+}
+
+function bytesOf(data: Float32Array | Uint8Array): Uint8Array {
+  return new Uint8Array(data.buffer, data.byteOffset, data.byteLength)
+}
+
 function expectClose(actual: number[][], expected: number[][]): void {
   expect(actual.length).toBe(expected.length)
   let worst = 0
@@ -233,6 +279,7 @@ describe('updates of a few items', () => {
       const { engine, frame } = createRecorder(graph, raise)
       const colors = createColorResolver(undefined)
       let scene: WorldScene | undefined
+      let uploads: ReturnType<typeof createUploads> | undefined
       let kept = 0,
         reused = 0,
         glowing = 0
@@ -253,10 +300,15 @@ describe('updates of a few items', () => {
         expect(updated.edges).toEqual(expected.edges)
         expect(updated.labels).toEqual(expected.labels)
 
-        if (scene?.accepts(updated) && scene.update(updated)) reused++
-        else {
+        const changes = scene?.accepts(updated) ? scene.update(updated) : null
+        if (scene && uploads && changes) {
+          reused++
+          uploads.send(changes)
+          expect(uploads.stale()).toEqual({ nodes: [], edges: [] })
+        } else {
           scene = new WorldScene(updated, colors)
           scene.update(updated)
+          uploads = createUploads(scene)
         }
         // A glow needs an instance that the scene had no room for.
         if (scene.nodeRuns.length > 1) glowing++

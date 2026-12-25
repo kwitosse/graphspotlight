@@ -168,6 +168,51 @@ describe.each([
   ['Svelte', mountSvelte],
   ['Angular', mountAngular]
 ])('%s inputs', (_name, mountGraph) => {
+  it('keeps running when inputs change while a filter fails', async () => {
+    const errors: unknown[] = []
+    const uncaught: unknown[] = []
+    // Angular reports a throwing effect to the console, Svelte to the window.
+    vi.spyOn(console, 'error').mockImplementation((...error) =>
+      uncaught.push(error)
+    )
+    const onUncaught = (error: unknown) => uncaught.push(error)
+    process.on('uncaughtException', onUncaught)
+    cleanups.push(() => process.off('uncaughtException', onUncaught))
+    const renderer = new CanvasGraphRenderer()
+    const render = vi.spyOn(renderer, 'render')
+    const graph = await mountGraph(
+      {
+        graph: placed(['a']),
+        graphUpdatePolicy: 'preserve',
+        rendererFactory: () => renderer,
+        viewFilters: [
+          {
+            id: 'broken',
+            kind: 'node-filter',
+            predicate: ({ id }) => {
+              if (id === 'b') throw new Error('No such field')
+              return true
+            }
+          }
+        ]
+      },
+      (error) => errors.push(error)
+    )
+    await graph.update({ graph: placed(['a', 'b']) })
+    expect(graph.engine().getViewState().status).toBe('stale')
+    expect(errors).toEqual([new Error('No such field')])
+    await graph.update({
+      highlightNeighbors: false,
+      theme: { node: { radius: 21 } }
+    })
+    expect(uncaught).toEqual([])
+    expect(errors).toHaveLength(1)
+    await graph.update({ viewFilters: [] })
+    expect(
+      render.mock.lastCall![0].nodes.map(({ style }) => style.radius)
+    ).toEqual([21, 21])
+  })
+
   it('centers a node, fits and exports through its handle', async () => {
     const moves: unknown[] = []
     const graph = await mountGraph({ graph: placed(['a', 'b']) }, undefined, {

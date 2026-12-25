@@ -48,6 +48,7 @@ import {
 import {
   finishLayout,
   getGraphLayers,
+  reportFailedDataFilters,
   updateGraphPresentation,
   type GraphPresentation
 } from '@graphspotlight/engine/internal'
@@ -1140,6 +1141,7 @@ export const Graph = /* @__PURE__ */ defineComponent({
         lastGraph = props.graph
         handledGraph = props.graph
         next.cleanups.push(() => next.follower.dispose())
+        reportFailedDataFilters(created, (error) => report(error, next))
         next.cleanups.push(created.onAny((event) => emit('graphEvent', event)))
         next.cleanups.push(
           created.onLifecycle('engine:destroyed', () => retire(next, true))
@@ -1424,7 +1426,7 @@ export const Graph = /* @__PURE__ */ defineComponent({
     // A drawn frame also updates the highlight that follows the selection.
     watch(
       () => [props.highlightNeighbors, props.highlightNeighborsOn],
-      () => runtime?.engine.render()
+      () => runtime?.engine.invalidateRender()
     )
 
     watch(followNewNodes, (options) => runtime?.follower.update(options))

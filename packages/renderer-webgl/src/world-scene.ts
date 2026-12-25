@@ -516,7 +516,9 @@ const MAX_RANGES = 64
 
 function mergeRanges(ranges: InstanceRange[]): InstanceRange[] {
   if (ranges.length < 2) return ranges
-  ranges.sort((a, b) => a[0] - b[0])
+  // An item without instances starts where its neighbor starts. It has to come
+  // first, or its end would cut off the range of the neighbor.
+  ranges.sort((a, b) => a[0] - b[0] || a[1] - b[1])
   if (ranges.length > MAX_RANGES)
     return [[ranges[0][0], ranges[ranges.length - 1][1]]]
   const result: InstanceRange[] = []

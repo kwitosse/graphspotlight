@@ -41,6 +41,9 @@ function getGraphLayers<NodeData, EdgeData>(renderer: object): GraphLayerRegistr
 // missingLayersError @internal
 function missingLayersError(feature: string): Error;
 
+// reportFailedDataFilters @internal
+function reportFailedDataFilters<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, report: (error: unknown) => void): void;
+
 // updateGraphPresentation @internal
 function updateGraphPresentation<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, previous: GraphPresentation<NodeData, EdgeData>, next: GraphPresentation<NodeData, EdgeData>): GraphPresentationUpdate;
 
