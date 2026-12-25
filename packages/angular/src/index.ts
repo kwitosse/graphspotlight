@@ -52,6 +52,7 @@ import {
   centerGraphOnNode,
   finishLayout,
   getGraphLayers,
+  reportFailedDataFilters,
   updateGraphPresentation,
   updateGraphViewport,
   type GraphPresentation
@@ -518,7 +519,7 @@ export class GraphComponent {
       const changed =
         appliedNeighbors !== undefined && next !== appliedNeighbors
       appliedNeighbors = next
-      if (changed) untracked(() => this.engine()?.render())
+      if (changed) untracked(() => this.engine()?.invalidateRender())
     })
 
     effect(() => {
@@ -780,6 +781,7 @@ export class GraphComponent {
     }
     this.keptSelection = undefined
     this.appliedGraph = graph
+    reportFailedDataFilters(engine, (error) => this.report(error))
     const follower = (this.follower = createNewNodeFollower(engine))
     const { interactive, cursorFeedback, tooltip } = this
     const { highlightNeighbors, highlightNeighborsOn } = this

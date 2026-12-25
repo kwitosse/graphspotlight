@@ -17,6 +17,7 @@
     centerGraphOnNode,
     finishLayout,
     getGraphLayers,
+    reportFailedDataFilters,
     updateGraphPresentation,
     updateGraphViewport,
     type GraphPresentation
@@ -223,6 +224,7 @@
     keptSelection = undefined
     const ownFollower = (follower = createNewNodeFollower(mounted))
     appliedGraph = graph
+    reportFailedDataFilters(mounted, report)
     const detach = attachGraphInput(surface, mounted, renderer, {
       // A long press only opens a menu when the app has one.
       policy: () =>
@@ -398,7 +400,7 @@
     const next = neighborsFollow()
     if (next === appliedNeighbors) return
     appliedNeighbors = next
-    untrack(() => engine?.render())
+    untrack(() => engine?.invalidateRender())
   })
 
   let arrangedEngine: GraphEngine | undefined

@@ -102,3 +102,24 @@ export function updateGraphPresentation<NodeData, EdgeData>(
     errors
   }
 }
+
+/**
+ * Reports a filter that fails on new graph data. The engine then keeps the last
+ * frame, so without a report the graph would look frozen for no reason. Further
+ * changes on top of the same frame do not report again.
+ *
+ * @internal
+ */
+export function reportFailedDataFilters<NodeData, EdgeData>(
+  engine: GraphEngine<NodeData, EdgeData>,
+  report: (error: unknown) => void
+): void {
+  let reportedVersion: number | undefined
+  engine.onLifecycle('view:error', (event) => {
+    const { reason, lastCommittedSourceVersion } = event
+    if (reason !== 'source' || reportedVersion === lastCommittedSourceVersion)
+      return
+    reportedVersion = lastCommittedSourceVersion
+    report(event.error)
+  })
+}

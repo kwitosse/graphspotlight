@@ -38,6 +38,42 @@ interface MountedGraph {
 }
 
 describe('Graph React wrapper', () => {
+  it('stays mounted when highlightNeighbors changes while a filter fails', async () => {
+    const onError = vi.fn()
+    const viewFilters = [
+      {
+        id: 'broken',
+        kind: 'node-filter' as const,
+        predicate: ({ id }: { readonly id: unknown }) => {
+          if (id === 'b') throw new Error('No such field')
+          return true
+        }
+      }
+    ]
+    const mounted = await mountGraph({ onError, viewFilters })
+    const a = { id: 'a', position: { x: 0, y: 0 } }
+    const graph = { nodes: [a, { id: 'b', position: { x: 50, y: 0 } }] }
+    const update = (props: Partial<GraphProps<TestNodeData>>) =>
+      act(async () =>
+        mounted.root.update(
+          React.createElement(Graph<TestNodeData>, {
+            graph,
+            graphUpdatePolicy: 'preserve',
+            rendererFactory: mounted.rendererFactory,
+            viewFilters,
+            onError,
+            ...props
+          })
+        )
+      )
+    await update({})
+    expect(onError).toHaveBeenCalledOnce()
+    await update({ highlightNeighbors: false })
+    expect(onError).toHaveBeenCalledOnce()
+    expect(mounted.root.toJSON()).not.toBeNull()
+    await act(async () => mounted.root.unmount())
+  })
+
   it.each([
     { label: 'accepted graph input', options: {}, expectedFocus: true },
     {

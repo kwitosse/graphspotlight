@@ -26,7 +26,12 @@ import {
   type GraphViewFilter,
   type GraphViewGrouping
 } from '@graphspotlight/engine'
-import type { RenderSnapshot, RenderThemeInput } from '@graphspotlight/renderer'
+import {
+  DEFAULT_RENDER_THEME,
+  GRAPHORA_STYLE_ATTRIBUTE,
+  type RenderSnapshot,
+  type RenderThemeInput
+} from '@graphspotlight/renderer'
 
 const RUNS = Number(process.env.GRAPHORA_PROPERTY_RUNS ?? 40)
 const SEED = process.env.GRAPHORA_PROPERTY_SEED
@@ -345,6 +350,41 @@ describe('faults found by random sequences', () => {
     engine.destroy()
   })
 
+  it('ignores negative sizes in a theme and in the data', () => {
+    const invalid = { radius: -1, strokeWidth: -1, haloWidth: -1 }
+    const { engine, frame } = mountEngine({
+      graph: {
+        nodes: [
+          { id: 'a', position: { x: 0, y: 0 } },
+          {
+            id: 'b',
+            position: { x: 90, y: 0 },
+            attributes: { [GRAPHORA_STYLE_ATTRIBUTE]: invalid }
+          }
+        ],
+        edges: [{ source: 'a', target: 'b' }]
+      }
+    })
+    const before = frame()
+    engine.setTheme({
+      node: invalid,
+      edge: { strokeWidth: -1, arrow: { size: -1 } }
+    })
+    const after = frame()
+    for (const { nodes, edges } of [before, after]) {
+      expect(nodes.map(({ style }) => style.radius)).toEqual([
+        DEFAULT_RENDER_THEME.node.radius,
+        DEFAULT_RENDER_THEME.node.radius
+      ])
+      expect(edges[0].style.strokeWidth).toBe(
+        DEFAULT_RENDER_THEME.edge.strokeWidth
+      )
+    }
+    // This throws on a negative size.
+    expect(() => engine.fitToView({ extent: 'rendered' })).not.toThrow()
+    engine.destroy()
+  })
+
   it('keeps drawing after a filter failed and was repaired', () => {
     const frames: (() => void)[] = []
     const flush = () => {
@@ -352,6 +392,7 @@ describe('faults found by random sequences', () => {
     }
     let broken = true
     let drawn: readonly GraphId[] = []
+    let looks: readonly (readonly [number, string])[] = []
     const engine = createGraphEngine({
       graph: { nodes: [{ id: 'a', position: { x: 0, y: 0 } }] },
       renderer: {
@@ -360,6 +401,7 @@ describe('faults found by random sequences', () => {
         resize() {},
         render: (snapshot) => {
           drawn = snapshot.nodes.map((node) => node.id)
+          looks = snapshot.nodes.map(({ style }) => [style.radius, style.fill])
         },
         pick: () => null
       },
@@ -384,6 +426,10 @@ describe('faults found by random sequences', () => {
     engine.store.addNode({ id: 'b', position: { x: 50, y: 0 } })
     expect(engine.getViewState().status).toBe('stale')
     engine.setViewport({ zoom: 2 })
+    engine.setTheme({ node: { radius: 21 } })
+    engine.setStyleRules({
+      nodes: [{ id: 'red', appearance: { node: { fill: '#ff0000' } } }]
+    })
     expect(flush).not.toThrow()
     expect(drawn).toEqual(['a'])
 
@@ -391,6 +437,11 @@ describe('faults found by random sequences', () => {
     expect(engine.refreshView().ok).toBe(true)
     flush()
     expect(drawn).toEqual(['a', 'b'])
+    // Changes made in the meantime are not lost.
+    expect(looks).toEqual([
+      [21, '#ff0000'],
+      [21, '#ff0000']
+    ])
     engine.destroy()
   })
 

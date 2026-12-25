@@ -17,6 +17,7 @@ export {
   updateGraphViewport
 } from './binding-props.js'
 export {
+  reportFailedDataFilters,
   updateGraphPresentation,
   type GraphPresentation,
   type GraphPresentationUpdate

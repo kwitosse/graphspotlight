@@ -86,6 +86,7 @@ import {
   type ViewNodeProvenance
 } from '@graphspotlight/engine'
 import {
+  reportFailedDataFilters,
   updateGraphPresentation,
   type GraphPresentation
 } from '@graphspotlight/engine/internal'
@@ -853,6 +854,9 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
     const offDestroy = engine.onLifecycle('engine:destroyed', () =>
       retireRuntime(true)
     )
+    reportFailedDataFilters(engine, (error) =>
+      handleError(error, latestPropsRef.current)
+    )
 
     try {
       engine.mount(container)
@@ -1055,7 +1059,7 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
   React.useEffect(() => {
     if (appliedNeighborsRef.current === neighborsFollow) return
     appliedNeighborsRef.current = neighborsFollow
-    runtimeRef.current?.engine.render()
+    runtimeRef.current?.engine.invalidateRender()
   }, [neighborsFollow])
 
   // Nothing else ends the hover of an item that disappears under the pointer.

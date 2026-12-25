@@ -61,6 +61,18 @@ import { createPresentationSnapshot } from './engine-render-snapshot.js'
 import { sameRegionViewport, constrainCamera } from './engine-camera.js'
 import type { GraphViewSnapshot } from './view.js'
 
+/**
+ * Null while a filter error keeps the view from being read. Styles set in that
+ * time are evaluated with the first frame after the error is resolved.
+ */
+function currentView<NodeData, EdgeData>(
+  runtime: EngineState<NodeData, EdgeData>
+): GraphViewSnapshot<NodeData, EdgeData> | null {
+  return runtime.viewRuntime.getState().status === 'stale'
+    ? null
+    : runtime.engine.viewSnapshot()
+}
+
 export function setStyleRules<NodeData, EdgeData>(
   runtime: EngineState<NodeData, EdgeData>,
   rules: GraphStyleRules<NodeData, EdgeData>
@@ -71,21 +83,29 @@ export function setStyleRules<NodeData, EdgeData>(
       'Style evaluation cannot replace or refresh rules reentrantly.'
     )
   const config = normalizeStyleRules(rules)
-  const snapshot = runtime.engine.viewSnapshot()
+  const snapshot = currentView(runtime)
   const previous =
-    runtime.styleEvaluation?.view === snapshot &&
-    !(runtime.styleEvaluation.result instanceof GraphStyleEvaluationError)
-      ? runtime.styleEvaluation.result
-      : runtime.styleRules.nodes.length === 0 &&
-          runtime.styleRules.edges.length === 0
-        ? EMPTY_EVALUATED_STYLES
-        : null
-  const result = evaluateStyles(runtime, snapshot, config)
+    snapshot === null
+      ? null
+      : runtime.styleEvaluation?.view === snapshot &&
+          !(runtime.styleEvaluation.result instanceof GraphStyleEvaluationError)
+        ? runtime.styleEvaluation.result
+        : runtime.styleRules.nodes.length === 0 &&
+            runtime.styleRules.edges.length === 0
+          ? EMPTY_EVALUATED_STYLES
+          : null
+  const result =
+    snapshot === null ? null : evaluateStyles(runtime, snapshot, config)
   const sameGeometry =
+    snapshot !== null &&
+    result !== null &&
     previous !== null &&
     equalStyleGeometry(snapshot, runtime.theme, previous, result)
   runtime.styleRules = config
-  runtime.styleEvaluation = { view: snapshot, rules: config, result }
+  runtime.styleEvaluation =
+    snapshot === null || result === null
+      ? null
+      : { view: snapshot, rules: config, result }
   runtime.renderSnapshotCache = null
   if (!sameGeometry) {
     runtime.styleGeometryRevision += 1
@@ -109,7 +129,7 @@ export function setTheme<NodeData, EdgeData>(
     )
   const theme = resolveRenderTheme(input)
   if (equalInteractionTokens(theme, runtime.theme)) return false
-  const snapshot = runtime.engine.viewSnapshot()
+  const snapshot = currentView(runtime)
   const styles =
     runtime.styleRules.nodes.length === 0 &&
     runtime.styleRules.edges.length === 0
@@ -119,6 +139,7 @@ export function setTheme<NodeData, EdgeData>(
         ? runtime.styleEvaluation.result
         : null
   const sameGeometry =
+    snapshot !== null &&
     styles !== null &&
     equalStyleGeometry(snapshot, runtime.theme, styles, styles, theme)
   runtime.theme = theme
