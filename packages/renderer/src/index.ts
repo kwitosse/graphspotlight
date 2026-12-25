@@ -132,6 +132,7 @@ export type {
   BuiltInNodeShape,
   BuiltInEdgeShape,
   CanvasPickResult,
+  DenseEdgeStyle,
   EdgePickResult,
   GraphImageExport,
   GraphImageAssetFallback,

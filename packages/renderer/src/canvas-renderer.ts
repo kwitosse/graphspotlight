@@ -856,9 +856,10 @@ export class SlimCanvasGraphRenderer<
       )
       report = resolved.placementReport
       paintedLabels = resolved.labels
+      const behind = this.layers.labelBackground(snapshot, options.layerIds)
       for (const label of resolved.labels)
         if (labelInViewport(label, width, height))
-          this.drawLabel(context, label, snapshot.theme.backgroundColor)
+          this.drawLabel(context, label, behind(label))
       this.layers.drawCanvas('overlay', context, snapshot, options.layerIds)
       if (options.includeHtml) this.layers.drawHtml(snapshot)
       return {
@@ -1641,7 +1642,7 @@ export class SlimCanvasGraphRenderer<
         painter.edge(
           style,
           strokeWidth,
-          strokedEdgeGeometry(geometry, markers, strokeWidth),
+          strokedEdgeGeometry(geometry, markers, strokeWidth, 1, style.opacity),
           markers
         )
         painter.move(moved)
@@ -1656,7 +1657,13 @@ export class SlimCanvasGraphRenderer<
         painter.edge(
           style,
           strokeWidth,
-          strokedEdgeGeometry(geometry, markers, strokeWidth, scale),
+          strokedEdgeGeometry(
+            geometry,
+            markers,
+            strokeWidth,
+            scale,
+            style.opacity
+          ),
           markers.some((marker) => view.contains(marker.tip))
             ? markers
             : NO_MARKERS,
@@ -1729,7 +1736,13 @@ export class SlimCanvasGraphRenderer<
       painter.edge(
         edge.style,
         edge.style.strokeWidth,
-        strokedEdgeGeometry(geometry, markers, edge.style.strokeWidth),
+        strokedEdgeGeometry(
+          geometry,
+          markers,
+          edge.style.strokeWidth,
+          1,
+          edge.style.opacity
+        ),
         markers,
         1,
         paintStroke
@@ -2021,7 +2034,6 @@ export interface AutomaticLabelOptions
 
 interface ResolvedAutomaticLabelOptions extends AutomaticLabelOptions {
   readonly minZoom: number
-  readonly edgeMinZoom: number
   readonly collisionPadding: number
   readonly showEdgeLabels: boolean
 }
@@ -2103,7 +2115,11 @@ function resolveLabelOptions(
       options?.minZoom,
       defaultNodeLabelMinZoom(options?.mode)
     ),
-    edgeMinZoom: finiteNonNegative(options?.edgeMinZoom, 1),
+    // Omitted, the label layout tells merged edges from ordinary ones.
+    edgeMinZoom:
+      options?.edgeMinZoom === undefined
+        ? undefined
+        : finiteNonNegative(options.edgeMinZoom, 1),
     collisionPadding: finiteNonNegative(options?.collisionPadding, 3),
     showEdgeLabels: options?.showEdgeLabels ?? true,
     haloWidth: optionalNonNegative(options?.haloWidth, 'labels.haloWidth'),

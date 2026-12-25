@@ -1,6 +1,7 @@
 import {
   HALO_OPACITY,
   resolveEdgeMarkerGeometries,
+  strokedEdgeGeometry,
   traceEdgePath,
   trimsEdgeStroke,
   type EdgeMarkerGeometry,
@@ -18,7 +19,8 @@ import {
   edgeEndPlaces,
   isZoomDependentEdge,
   recordChanges,
-  sameNodeBody
+  sameNodeBody,
+  translucentTrim
 } from '@graphspotlight/renderer/internal'
 
 import type { ColorResolver } from './color.js'
@@ -56,6 +58,19 @@ export const EDGE_KIND = Object.freeze({
   /** Circles are fans of quads; the piece index is added to this value. */
   circle: 64
 })
+
+/** Steps per CSS pixel, and per end of a stroke, of the trims in a kind. */
+export const TRIM_STEPS = 4
+export const TRIM_RANGE = 256
+
+/**
+ * A see-through stroke ends below its whole arrow. The fraction of its kind
+ * says how far from the tip: two bytes, first for the start, then for the end.
+ */
+function packTrim(pixels: number, endpoint: 'start' | 'end'): number {
+  const steps = Math.min(TRIM_RANGE - 1, Math.round(pixels * TRIM_STEPS))
+  return steps / (endpoint === 'start' ? TRIM_RANGE : TRIM_RANGE * TRIM_RANGE)
+}
 
 /** Positions lose sub-pixel accuracy in 32-bit floats farther from the origin. */
 const MAX_ORIGIN_DISTANCE_PIXELS = 65_536
@@ -578,17 +593,31 @@ function createEdgeWriter(
     if (style.strokeWidth > 0) {
       let capStart: number = EDGE_KIND.capStart
       let capEnd: number = EDGE_KIND.capEnd
-      for (const marker of markers)
-        if (trimsEdgeStroke(style.strokeWidth, marker))
+      // Curves are written again for every zoom, so they can end right here.
+      // The shader shortens lines, because they stay the same at any zoom.
+      const curved = geometry.kind === 'quadratic' || geometry.kind === 'loop'
+      let cut = 0
+      for (const marker of markers) {
+        const trim = a < 1 ? translucentTrim(style.strokeWidth, marker) : 0
+        if (trim > 0 && curved) continue
+        if (trim > 0)
+          cut += packTrim(trim - style.strokeWidth / 2, marker.endpoint)
+        if (trim > 0 || trimsEdgeStroke(style.strokeWidth, marker))
           if (marker.endpoint === 'start') capStart = EDGE_KIND.trimStart
           else capEnd = EDGE_KIND.trimEnd
+      }
       let paths: readonly (readonly number[])[]
       if (geometry.kind === 'line') {
         const { source, target } = geometry
         paths = [[source.x, source.y, target.x, target.y]]
       } else {
         flattener.reset()
-        traceEdgePath(flattener, geometry)
+        traceEdgePath(
+          flattener,
+          curved && a < 1
+            ? strokedEdgeGeometry(geometry, markers, style.strokeWidth, 1, a)
+            : geometry
+        )
         paths = flattener.paths
       }
       const strokePaths = (width: number, opacity: number) => {
@@ -603,8 +632,9 @@ function createEdgeWriter(
               width,
               opacity < 1
                 ? 0
-                : (index === 2 ? capStart : 0) |
-                    (index === path.length - 2 ? capEnd : 0),
+                : ((index === 2 ? capStart : 0) |
+                    (index === path.length - 2 ? capEnd : 0)) +
+                    cut,
               opacity
             )
       }

@@ -40,6 +40,24 @@ already accepted, and reports `fallback: 'owner'` for it. Application
 labels below their zoom threshold, offscreen candidates and unresolved conflicts
 are suppressed. Node/edge picking and source graph membership remain unchanged.
 
+## Default behavior
+
+Without a mode, the label of a hovered, focused, selected or dragged item always
+shows. Labels of highlighted neighbors come next, followed by all others. They
+show where they do not cover an earlier label.
+
+Edge labels also keep clear of nodes. If the middle of the edge is taken, the
+label moves along the edge, and it hides if there is no free place. Set
+`avoidNodeOverlap: false` to keep edge labels in the middle, or `true` to keep
+node names away from other nodes, too.
+
+The label of a merged edge, for example "3 links", stays visible as long as node
+names do. Labels of single edges hide below zoom 1. If you set `edgeMinZoom`, it
+applies to both.
+
+Text starts on the side of its first letter, so Hebrew and Arabic names need no
+setting. `label.direction` in a theme or style fixes it to `'ltr'` or `'rtl'`.
+
 Omitting the mode applies automatic suppression to ordinary labels.
 Explicitly positioned labels with a screen offset, path anchor or layout center
 stay eligible at low zoom and may overlap earlier labels. Setting

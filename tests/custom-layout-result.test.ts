@@ -36,7 +36,9 @@ describe('a custom layout without keys and bounds', () => {
     expect(run?.bounds).toEqual(complete.bounds)
     expect(run?.result).toEqual(complete)
     expect(engine.store.getNode('b')?.position).toEqual({ x: 100, y: 50 })
-    expect(engine.getViewport().center).toEqual({ x: 30, y: 45 })
+    const { center } = engine.getViewport()
+    expect(center.x).toBeCloseTo(30)
+    expect(center.y).toBeCloseTo(45)
     engine.destroy()
   })
 

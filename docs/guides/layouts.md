@@ -162,9 +162,10 @@ size, existing positions only count when at least a tenth of the nodes have one.
 
 ## Frame what is drawn, not only node centers
 
-`fitToView` frames node positions by default. Positions are node centers, so
-edge nodes and the labels under them can end up partly outside a small canvas
-whatever padding you pick. Ask for the rendered extent instead:
+`fitToView: true` frames whole nodes and their labels after a layout. Fit options
+frame node positions by default. Positions are node centers, so edge nodes and
+the labels under them can end up partly outside a small canvas whatever padding
+you pick. Ask for the rendered extent, too:
 
 ```ts
 await engine.runLayout({ fitToView: { padding: 24, extent: 'rendered' } })
@@ -175,8 +176,9 @@ engine.fitToView({ padding: 24, extent: 'rendered' }) // reframe later
 themes and measured HTML nodes) plus its label below it. Labels keep their
 screen size while bodies scale with zoom, so the Engine searches the largest
 zoom that keeps both inside the padded viewport. Label width is estimated, not
-measured, so keep some padding. The default stays `extent: 'positions'`, and
-React accepts the same options in `fitToViewOnLayout` and `fitToView()`. Add
+measured, so keep some padding. After a layout, the fit stops at zoom 1.25 unless
+you set `maxZoom`. The default stays `extent: 'positions'`, and React accepts the
+same options in `fitToViewOnLayout` and `fitToView()`. Add
 `nodeIds` to show only some nodes.
 
 ## Switch layouts in an existing vanilla view

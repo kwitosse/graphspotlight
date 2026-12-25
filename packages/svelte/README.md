@@ -76,8 +76,8 @@ nonzero width and height.
 
 `graph` is a required `RawGraph` prop. Pass a new graph object for each
 replacement. Without a layout, the component
-arranges nodes that have no positions. If you supply positions, it fits the
-node centers to the view. `fitToViewOnLayout` takes other fit options, or `false`
+arranges nodes that have no positions. If you supply positions, it brings
+the whole nodes into view. `fitToViewOnLayout` takes other fit options, or `false`
 to leave the camera alone. `followNewNodes` keeps new nodes of live data in view
 until a person moves the camera. The example uses the rendered bounds after
 mount and resize so the end nodes and labels stay visible. Allow more than

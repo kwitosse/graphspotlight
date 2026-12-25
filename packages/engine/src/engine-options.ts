@@ -62,6 +62,11 @@ export interface GraphEngineLayoutOptions {
    * large nodes can overlap.
    */
   readonly measureNodes?: Pick<CreateLayoutGeometryOptions, 'padding'>
+  /**
+   * Brings the graph into view after the layout. `true` fits whole nodes and
+   * their names with a small margin. Options without `maxZoom` stop at zoom
+   * 1.25, so that a few nodes do not fill the view.
+   */
   readonly fitToView?: boolean | GraphEngineFitOptions
   readonly output?: LayoutOutputRequest
 }

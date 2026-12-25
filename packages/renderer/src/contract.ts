@@ -285,6 +285,19 @@ export interface ResolvedTheme {
   readonly label: ResolvedLabelStyle
   /** Labels on edges. Omitted by legacy snapshots: `label`. */
   readonly edgeLabel?: ResolvedLabelStyle
+  /** Omitted: edges look the same however many there are. */
+  readonly denseEdge?: DenseEdgeStyle
+}
+
+/**
+ * What the default edge style turns into as a graph gets more edges. It stays
+ * unchanged up to 150 edges and reaches these values at 4,000. Edges with a
+ * color, width, opacity, dash or marker of their own keep it, and so do active
+ * edges.
+ */
+export interface DenseEdgeStyle {
+  readonly opacity: number
+  readonly arrowSize: number
 }
 
 /**
@@ -409,6 +422,7 @@ export interface ResolvedLabelStyle {
   readonly maxLines?: number
   readonly lineHeight?: number
   readonly ellipsis?: string
+  /** Omitted: the direction of the first letter in the text. */
   readonly direction?: 'ltr' | 'rtl'
   /** Per-edge orientation. Along-edge uses the midpoint and +90° on vertical paths. */
   readonly rotation?: 'none' | 'along-edge'
@@ -580,7 +594,8 @@ export const DEFAULT_RENDER_THEME: ResolvedTheme = Object.freeze({
     fontSize: 11,
     fontWeight: '500',
     visible: true
-  })
+  }),
+  denseEdge: Object.freeze({ opacity: 0.2, arrowSize: 4 })
 })
 
 /**

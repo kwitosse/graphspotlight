@@ -386,3 +386,126 @@ describe('interaction fade', () => {
     )
   })
 })
+
+describe('edges of dense graphs', () => {
+  const drawn = (
+    edgeCount: number,
+    {
+      theme,
+      first = {},
+      interaction = {}
+    }: {
+      theme?: Parameters<typeof resolveRenderTheme>[0]
+      first?: Record<string, unknown>
+      interaction?: Parameters<typeof mergeInteractionRenderState>[0]
+    } = {}
+  ) => {
+    let latest: RenderSnapshot | undefined
+    const engine = createGraphEngine({
+      graph: {
+        nodes: [
+          { id: 'a', position: { x: 0, y: 0 } },
+          { id: 'b', position: { x: 90, y: 0 } }
+        ],
+        edges: Array.from({ length: edgeCount }, (_, index) => ({
+          id: `e${index}`,
+          source: 'a',
+          target: 'b',
+          ...(index === 0 && {
+            attributes: { [GRAPHORA_STYLE_ATTRIBUTE]: first as never }
+          })
+        }))
+      },
+      theme,
+      interaction: mergeInteractionRenderState(interaction),
+      renderer: {
+        mount() {},
+        unmount() {},
+        resize() {},
+        render: (snapshot) => {
+          latest = snapshot
+        },
+        pick: () => null
+      }
+    })
+    engine.render()
+    const styles = () => latest!.edges.map(({ style }) => style)
+    return { engine, styles }
+  }
+
+  it('fade and get smaller arrows only as their number rises', () => {
+    const [small, medium, large] = [150, 600, 4000].map(
+      (count) => drawn(count).styles()[1]
+    )
+    expect(small).toEqual(DEFAULT_RENDER_THEME.edge)
+    const { opacity, arrowSize } = DEFAULT_RENDER_THEME.denseEdge!
+    expect(large.opacity).toBeCloseTo(opacity)
+    expect(large.arrow.size).toBeCloseTo(arrowSize)
+    for (const read of [
+      (style: typeof large) => style.opacity,
+      (style: typeof large) => style.arrow.size
+    ]) {
+      expect(read(medium)).toBeLessThan(read(small))
+      expect(read(medium)).toBeGreaterThan(read(large))
+    }
+    expect(large).toMatchObject({
+      stroke: small.stroke,
+      strokeWidth: small.strokeWidth
+    })
+  })
+
+  it('leave edges with a look of their own and active edges alone', () => {
+    const [own, other] = drawn(500, { first: { stroke: '#b91c1c' } }).styles()
+    expect(own).toMatchObject({ opacity: 1, arrow: { size: 8 } })
+    expect(other.opacity).toBeLessThan(1)
+    // A shape says nothing about how strong an edge should look.
+    expect(drawn(500, { first: { shape: 'curve' } }).styles()[0].opacity).toBe(
+      other.opacity
+    )
+    const [hovered] = drawn(500, {
+      interaction: { hoveredEdgeId: 'e0' }
+    }).styles()
+    expect(hovered).toMatchObject({ opacity: 1, arrow: { size: 8 } })
+  })
+
+  it('stay behind when another edge is highlighted', () => {
+    const [active, dimmed] = drawn(4000, {
+      interaction: { highlightedEdgeIds: ['e0'] }
+    }).styles()
+    expect(active.opacity).toBe(1)
+    expect(dimmed.opacity).toBeLessThan(DEFAULT_RENDER_THEME.denseEdge!.opacity)
+  })
+
+  it('follow the theme', () => {
+    const style = (theme: Parameters<typeof resolveRenderTheme>[0]) =>
+      drawn(4000, { theme }).styles()[1]
+    expect(style({ denseEdge: false }).opacity).toBe(1)
+    expect(style({ denseEdge: { opacity: 0.6 } }).opacity).toBeCloseTo(0.6)
+    expect(style({ edge: { opacity: 0.8 } })).toMatchObject({
+      opacity: 0.8,
+      arrow: { size: DEFAULT_RENDER_THEME.denseEdge!.arrowSize }
+    })
+    expect(style(GRAPHORA_DARK_THEME).opacity).toBeCloseTo(
+      GRAPHORA_DARK_THEME.denseEdge!.opacity
+    )
+    expect(
+      style({
+        ...GRAPHORA_DARK_THEME,
+        edge: { ...GRAPHORA_DARK_THEME.edge, opacity: 0.8 }
+      }).opacity
+    ).toBe(0.8)
+  })
+
+  it('change with a new theme and with new edges', () => {
+    const { engine, styles } = drawn(150)
+    engine.setTheme({ edge: { stroke: '#123456' }, node: { fill: '#654321' } })
+    engine.render()
+    expect(styles()[1]).toMatchObject({ stroke: '#123456', opacity: 1 })
+    engine.store.applyBatch([
+      { type: 'add-edge', edge: { id: 'new', source: 'b', target: 'a' } }
+    ])
+    engine.render()
+    expect(styles()[1].opacity).toBeLessThan(1)
+    engine.destroy()
+  })
+})

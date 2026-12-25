@@ -467,3 +467,49 @@ describe('Engine fit below minZoom (#383)', () => {
     engine.destroy()
   })
 })
+
+describe('fit after a layout', () => {
+  const layout = (scale: number) => ({
+    name: 'ends',
+    run: () => ({
+      positions: [
+        { id: 'a', position: { x: -100 * scale, y: 0 } },
+        { id: 'b', position: { x: 100 * scale, y: 0 } }
+      ]
+    })
+  })
+  const fitted = async (
+    scale: number,
+    fitToView:
+      true | Parameters<ReturnType<typeof createGraphEngine>['fitToView']>[0]
+  ) => {
+    const engine = createGraphEngine({
+      graph: { nodes: [{ id: 'a' }, { id: 'b' }] },
+      layout: layout(scale),
+      viewport
+    })
+    await engine.runLayout({ fitToView })
+    const view = engine.getViewport()
+    engine.destroy()
+    return view
+  }
+
+  it('shows whole nodes with a margin', async () => {
+    const view = await fitted(10, true)
+    const radius = 16
+    for (const x of [-1000 - radius, 1000 + radius]) {
+      const point = worldToScreen(view, { x, y: 0 })
+      expect(point.x).toBeGreaterThanOrEqual(23)
+      expect(point.x).toBeLessThanOrEqual(viewport.width - 23)
+    }
+  })
+
+  it('does not blow up a small graph unless asked', async () => {
+    expect((await fitted(0.2, true)).zoom).toBe(1.25)
+    expect((await fitted(0.2, { padding: 10 })).zoom).toBe(1.25)
+    expect((await fitted(0.2, { padding: 10, extent: 'rendered' })).zoom).toBe(
+      1.25
+    )
+    expect((await fitted(0.2, { padding: 10, maxZoom: 3 })).zoom).toBe(3)
+  })
+})

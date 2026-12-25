@@ -64,8 +64,10 @@ export function ServiceMap() {
   Built-in layouts and themes can be created inline. See
   [change the layout or theme](#change-the-layout-or-theme).
 - `extent: 'rendered'` also makes room for the labels and the full size of the
-  nodes. `fitToViewOnLayout` without options fits only the node centers, so
-  outer nodes can be cut off.
+  nodes. `fitToViewOnLayout` without options does the same. With options but no
+  `extent`, only the node centers are fitted, so outer nodes can be cut off.
+- The fit stops at zoom 1.25, so that a few nodes do not fill the view. Set
+  `maxZoom` for another limit.
 
 `selection` can be controlled by the application. `defaultSelection` seeds
 uncontrolled selection. `ref` exposes engine-backed helpers such as

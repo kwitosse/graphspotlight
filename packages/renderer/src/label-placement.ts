@@ -33,7 +33,10 @@ export interface LabelPlacementOptions {
    * automatic/placement modes. Ignored in all mode.
    */
   readonly minZoom?: number
-  /** Edge label threshold for automatic/placement policies. Ignored in all mode. */
+  /**
+   * Edge label threshold for automatic/placement policies. Ignored in all mode.
+   * Default 1, or `minZoom` for edges that stand for several merged ones.
+   */
   readonly edgeMinZoom?: number
   readonly showEdgeLabels?: boolean
   readonly collisionPadding?: number
@@ -77,6 +80,29 @@ export interface LabelPlacementReport {
   readonly placements: readonly RenderLabelPlacement[]
   readonly checks: number
   readonly exhausted: 'checks' | 'time' | null
+}
+
+/**
+ * The zoom from which on a label shows without interaction. The label of a
+ * merged edge says how many edges it stands for, which matters most in an
+ * overview, so by default it follows the names of the nodes.
+ */
+export function labelMinZoom(
+  label: RenderLabel,
+  owner:
+    | RenderSnapshot['nodes'][number]
+    | RenderSnapshot['edges'][number]
+    | undefined,
+  nodeMinZoom: number,
+  edgeMinZoom: number | undefined
+): number {
+  if (label.ownerType === 'node') return nodeMinZoom
+  if (edgeMinZoom !== undefined) return edgeMinZoom
+  return owner !== undefined &&
+    'provenance' in owner &&
+    owner.provenance!.sourceEdges.length > 1
+    ? Math.min(1, nodeMinZoom)
+    : 1
 }
 
 /** Place measured labels around the current rendered bodies and paths. */
@@ -306,9 +332,7 @@ export function placeLabelsWithGeometry<NodeData, EdgeData>(
     if (
       priority === 0 &&
       snapshot.viewport.zoom <
-        (label.ownerType === 'node'
-          ? (options.minZoom ?? 0.65)
-          : (options.edgeMinZoom ?? 1))
+        labelMinZoom(label, owner, options.minZoom ?? 0.65, options.edgeMinZoom)
     ) {
       record('zoom')
       continue

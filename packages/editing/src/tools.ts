@@ -37,6 +37,7 @@ import {
   type ScreenPoint,
   type WorldPoint
 } from '@graphspotlight/renderer'
+import { focusFromPointer } from '@graphspotlight/renderer/internal'
 import type { EdgeEditingLayerRegistrar } from './controller.js'
 import { isEditingTarget, isMacContextPress } from './dom-events.js'
 import {
@@ -609,14 +610,14 @@ export function createDiagramTools<N = unknown, E = unknown>(
               origin: screenToWorld(engine.getViewport(), point(event))
             })
       }
-      if (handle.resizeHandle) container.focus?.({ preventScroll: true })
+      if (handle.resizeHandle) focusFromPointer(container)
       try {
         container.setPointerCapture?.(event.pointerId)
       } catch {
         /* synthetic input */
       }
       if (options.focusOnPointerDown && !handle.resizeHandle)
-        container.focus({ preventScroll: true })
+        focusFromPointer(container)
       return
     }
     const kind =
@@ -648,7 +649,7 @@ export function createDiagramTools<N = unknown, E = unknown>(
     } catch {
       // Synthetic pointers cannot be captured.
     }
-    if (options.focusOnPointerDown) container.focus({ preventScroll: true })
+    if (options.focusOnPointerDown) focusFromPointer(container)
   }
 
   const previewRectangle = (event: PointerEvent) => {

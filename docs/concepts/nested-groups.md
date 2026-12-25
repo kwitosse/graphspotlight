@@ -64,6 +64,12 @@ renderer.addLayer(
 )
 ```
 
+A box has rounded corners and fades together with its nodes, for example while
+another part of the graph is highlighted. With `labels: true`, the group's name
+stands on the top border. Give `fill` as a hex or `rgb()` color: labels inside the
+box then draw their halo in the same color. With other notations they keep the
+color of the background.
+
 The Canvas underlay follows current rendered node bounds, filters and camera
 changes and is included in bitmap export. `fitToView({ extent: 'rendered' })` and
 the export of a whole graph make room for the boxes and their names. The existing composable-filters example

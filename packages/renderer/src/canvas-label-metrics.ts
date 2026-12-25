@@ -1,8 +1,9 @@
 import type { RenderLabel } from './contract.js'
-import type {
-  LabelMeasure,
-  LabelTextLayout,
-  LabelTextMetrics
+import {
+  textDirection,
+  type LabelMeasure,
+  type LabelTextLayout,
+  type LabelTextMetrics
 } from './label-layout.js'
 
 // Large enough for every label of a 10,000-node graph. A smaller least recently
@@ -96,7 +97,7 @@ export class CanvasLabelMetricsCache {
       context.font = `${label.style.fontWeight} ${label.style.fontSize}px ${label.style.fontFamily}`
       context.textAlign = 'center'
       context.textBaseline = 'alphabetic'
-      context.direction = label.style.direction ?? 'ltr'
+      context.direction = textDirection(label.text, label.style.direction)
       // Oversize strings are measured exactly, without constructing an oversized key.
       if (text.length > MAX_SINGLE_KEY_UNITS) return this.readMetrics(text)
       const font = context.font,

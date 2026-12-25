@@ -13,6 +13,7 @@ import {
   resolveRenderLabelLayouts,
   resolveRenderTheme,
   type AutomaticLabelOptions,
+  type CanvasGraphLayer,
   type CanvasImageAsset,
   type CanvasImageVisualOptions,
   type GraphSvgExport,
@@ -705,6 +706,97 @@ describe('standalone vector export', () => {
     expect(image.includedLayerIds).toEqual(['graphora-group-backgrounds'])
     expect(image.svg).toContain('fill="rgba(80,120,200,0.08)"')
     expect(image.svg).toContain('stroke="rgba(80,120,200,0.45)"')
+    expect(image.svg).toMatch(/<rect [^>]*rx="8"/)
+  })
+  it.each([
+    ['rgba(0,0,255,0.2)', 1, 'rgb(204 204 255)'],
+    ['rgb(0 0 255 / 20%)', 1, 'rgb(204 204 255)'],
+    ['#0000ff33', 0.5, 'rgb(230 230 255)'],
+    ['#f00', 1, 'rgb(255 0 0)'],
+    // Other notations keep the color of the background.
+    ['hsl(240 100% 50% / 20%)', 1, '#fff']
+  ])(
+    'draws names and halos in the color of a group box (%s at %s)',
+    (fill, opacity, expected) => {
+      const { renderer } = mounted()
+      renderer.addLayer(
+        createGroupBackgroundLayer({
+          fill,
+          padding: 28,
+          labels: true,
+          snapshot: () =>
+            ({
+              groups: [
+                {
+                  id: 'g',
+                  label: '(צוות)',
+                  collapsed: false,
+                  visibleNodeKeys: ['a', 'b']
+                }
+              ]
+            }) as never
+        })
+      )
+      const base = fixture()
+      const theme = { ...base.theme, backgroundColor: '#fff' }
+      renderer.render({
+        ...base,
+        theme,
+        labels: base.labels.map((label) => ({
+          ...label,
+          text: 'A',
+          style: theme.label
+        })),
+        nodes: base.nodes.map((node, index) => ({
+          ...node,
+          // The box follows its most visible member.
+          style: { ...node.style, opacity: index === 0 ? 0.1 : opacity }
+        }))
+      })
+      const { svg } = renderer.exportSvg({ scope: 'graph' })
+      const [box, plate] = [...svg.matchAll(/<rect [^>]*rx=[^>]*>/g)].map(
+        ([tag]) => tag
+      )
+      expect(box).toContain(`opacity="${opacity}"`)
+      expect(plate).toContain(`fill="${expected}"`)
+      // The label inside the box, and the name with its own direction.
+      expect(svg).toMatch(
+        new RegExp(`<text [^>]*stroke="${expected.replace(/[()]/g, '\\$&')}"`)
+      )
+      expect(svg).toMatch(/<text [^>]*direction="rtl"[^>]*>.*צוות/)
+      const alone = renderer.exportSvg({ scope: 'graph', layers: 'none' }).svg
+      expect(alone).toMatch(/<text [^>]*stroke="#fff"/)
+      renderer.destroy()
+    }
+  )
+  it('gives labels on the area of a layer a halo in its color', () => {
+    const { renderer } = mounted()
+    const layer: CanvasGraphLayer = {
+      id: 'area',
+      type: 'canvas',
+      order: 'background',
+      coordinates: 'world',
+      labelBackgrounds: () => [
+        { x: -200, y: -90, width: 400, height: 180, fill: '#0f0', opacity: 1 }
+      ],
+      draw() {}
+    }
+    renderer.addLayer(layer)
+    const base = fixture()
+    renderer.render({
+      ...base,
+      labels: base.labels.map((label) => ({
+        ...label,
+        style: base.theme.label
+      }))
+    })
+    expect(renderer.exportSvg({ scope: 'graph' }).svg).toMatch(
+      /<text [^>]*stroke="rgb\(0 255 0\)"/
+    )
+    expect(() =>
+      renderer.addLayer({ ...layer, id: 'wrong', labelBackgrounds: 1 as never })
+    ).toThrow('labelBackgrounds must be a function')
+    renderer.destroy()
   })
   it('exports shared shapes, routes, loops, arrows and escaped multiline text without touching live state', ({
     onTestFinished
@@ -1053,7 +1145,7 @@ it('keeps the clips of differently sized exports apart on one page', () => {
   renderer.destroy()
 })
 
-it.each([undefined, 'rtl'] as const)(
+it.each([undefined, 'ltr'] as const)(
   'orders mixed-direction labels like Canvas with direction %s',
   (direction) => {
     const { renderer } = mounted()
@@ -1070,8 +1162,8 @@ it.each([undefined, 'rtl'] as const)(
       ]
     })
     const { svg } = renderer.exportSvg()
-    // `plaintext` would take the base direction from the first letter instead.
-    expect(svg).toContain(` direction="${direction ?? 'ltr'}"`)
+    // Viewers disagree about `plaintext`, so the file names the direction.
+    expect(svg).toContain(` direction="${direction ?? 'rtl'}"`)
     expect(svg).not.toContain('unicode-bidi')
     renderer.destroy()
   }
