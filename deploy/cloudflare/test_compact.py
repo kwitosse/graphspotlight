@@ -142,7 +142,7 @@ class CompactTests(unittest.TestCase):
         for link in links:
             with self.subTest(link=link), self.assertRaises(ValueError):
                 compact.checked_html(name, page([other for other in links if other != link]), True)
-        script = b'["GitHub","' + compact.REPOSITORY.encode() + b'"]'
+        script = b'["GitHub","' + compact.REPOSITORY.encode() + b'"],["Ideas","' + compact.IDEAS.encode() + b'"]'
         self.assertIsNone(FORBIDDEN.search(compact.mask_reviewed("docs/assets/chunks/theme.CUUYaajr.js", script)))
         for held in (b"/blob/main/x.ts", b".git"):
             self.assertIsNotNone(FORBIDDEN.search(compact.mask_reviewed(
