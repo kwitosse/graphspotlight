@@ -21,7 +21,9 @@ workspace builds. See [project status](docs/project-status.md) and
 **Changed behavior**
 
 - `onViewportChange` and its events in Vue, Svelte and Angular are also called when a
-  layout fits the graph into the view. The source is `'layout'`.
+  layout fits the graph into the view. The source is `'layout'`. Code that takes
+  every call as a move by a person now checks for `source === 'user'`. Angular
+  outputs carry no source.
 - A layout or simulation that you start in `onReady` replaces the first run of the
   `layout` prop. Before, the prop ended it right away.
 
