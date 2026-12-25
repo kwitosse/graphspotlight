@@ -28,6 +28,7 @@
   "editing-history": "edit",
   "editing-node-arrangement": "edit",
   "editing-tools": "edit",
+  "elk-request": "layout",
   "engine-clustering": "explore",
   "engine-collapse": "explore",
   "engine-container-resize": "edit",

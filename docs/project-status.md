@@ -70,10 +70,10 @@ depends on Core and the Apache-2.0 parser `@federicocarboni/saxe` 0.8.0. Both ar
 leaves in the locked runtime dependency graph. The tarball includes the parser
 license and notice. [GraphML exchange contract](./guides/graphml-exchange.html)
 
-Use `@graphspotlight/layout-elk` for measured, flat Layered placement with
-orthogonal or polyline routes. The host supplies elkjs and owns its Worker.
-Parallel edges and self-loops are supported. Preflight reports compound
-placement, constrained ports and exact pins as unsupported. The built-in
+Use `@graphspotlight/layout-elk` for measured Layered placement with
+orthogonal or polyline routes, open groups and fixed edge ends. The host supplies elkjs and owns its Worker.
+Parallel edges and self-loops are supported. Preflight reports exact pins as
+unsupported. The built-in
 obstacle router is available when node positions are already supplied.
 [ELK setup and layout choices](./guides/layouts.html) ·
 [Obstacle routing](./concepts/obstacle-routing.html)

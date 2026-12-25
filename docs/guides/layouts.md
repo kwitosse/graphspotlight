@@ -38,21 +38,21 @@ to check the copied recipe against installed SDK archives.
 
 ## Choose a built-in layout
 
-| Reader's task                                | Start with                                                                                                                        | Boundary to check                                                                                            |
-| -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| Trace upstream/downstream dependencies       | Hierarchical (Dagre), with measured cards and a direction                                                                         | Full placement can move earlier nodes. Long edges bend around the nodes between their ends.                  |
-| Fix business stages or parentage             | Constrained DAG for explicit layers/order, Tree for strict or spanning forests                                                    | Contradictory ranks reject. Spanning mode keeps cross-links visible.                                         |
-| Explore a selected node or a score           | Radial for hop distance from a root, Concentric for equal metric values                                                           | Radial traversal can follow incoming, outgoing or undirected links. Re-rooting can move the whole component. |
-| Show nested groups and their sizes           | Circle pack for files in folders or any other parent and child data                                                               | Parents need the computed radius in their style. Edges do not influence positions.                           |
-| Compare a stable inventory                   | Grid for rows and columns, Circular for a ring                                                                                    | Both follow input order. Neither optimizes crossings.                                                        |
-| Inspect relationship clusters                | Seeded Force or the optional Force Worker                                                                                         | Force distances are approximate. Measure crowding separately.                                                |
-| Keep a reader's mental map through edits     | Local insertion for new nodes, Incremental or Stable Incremental for pins and local movement, Stable Hierarchy for staged updates | Capture the baseline before the change. Inspect conflicts and movement diagnostics.                          |
-| Route between existing cards                 | Obstacle Router after placement                                                                                                   | Keeps node positions. Inspect routing diagnostics and fallback edges.                                        |
-| Place and route flat measured cards together | Optional ELK Layered with a dedicated Worker                                                                                      | Requires separate elkjs and Worker assets. Ports, compound groups and exact pins reject on preflight.        |
+| Reader's task                            | Start with                                                                                                                        | Boundary to check                                                                                            |
+| ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| Trace upstream/downstream dependencies   | Hierarchical (Dagre), with measured cards and a direction                                                                         | Full placement can move earlier nodes. Long edges bend around the nodes between their ends.                  |
+| Fix business stages or parentage         | Constrained DAG for explicit layers/order, Tree for strict or spanning forests                                                    | Contradictory ranks reject. Spanning mode keeps cross-links visible.                                         |
+| Explore a selected node or a score       | Radial for hop distance from a root, Concentric for equal metric values                                                           | Radial traversal can follow incoming, outgoing or undirected links. Re-rooting can move the whole component. |
+| Show nested groups and their sizes       | Circle pack for files in folders or any other parent and child data                                                               | Parents need the computed radius in their style. Edges do not influence positions.                           |
+| Compare a stable inventory               | Grid for rows and columns, Circular for a ring                                                                                    | Both follow input order. Neither optimizes crossings.                                                        |
+| Inspect relationship clusters            | Seeded Force or the optional Force Worker                                                                                         | Force distances are approximate. Measure crowding separately.                                                |
+| Keep a reader's mental map through edits | Local insertion for new nodes, Incremental or Stable Incremental for pins and local movement, Stable Hierarchy for staged updates | Capture the baseline before the change. Inspect conflicts and movement diagnostics.                          |
+| Route between existing cards             | Obstacle Router after placement                                                                                                   | Keeps node positions. Inspect routing diagnostics and fallback edges.                                        |
+| Place and route measured cards together  | Optional ELK Layered with a dedicated Worker                                                                                      | Requires separate elkjs and Worker assets. Exact pins reject on preflight.                                   |
 
 With open [groups](../concepts/nested-groups.md#layouts-and-open-groups), use the
-hierarchical layout or the automatic one. Both keep the group boxes apart. The
-other built-in layouts ignore groups. In a pipeline, a repair or packing stage
+hierarchical layout, the automatic one or the ELK adapter. All three keep the
+group boxes apart. The other built-in layouts ignore groups. In a pipeline, a repair or packing stage
 moves nodes without regard to groups. With several hundred nodes, the hierarchical
 layout takes about four to six times as long when groups are open.
 
@@ -443,10 +443,26 @@ worker.terminate()
 The edges follow the ELK routes without further options. For straight lines, run
 it with `output: { edgeRoutes: 'ignore' }`.
 
-The supported subset is deliberately small: flat graphs, measured boxes, four
-directions, orthogonal or polyline routes and an optional model-order hint.
-Exact pins, ports and compound nodes are reported by `preflightElkLayout()` as
-unsupported before ELK runs. Use the built-in hierarchical layout when you do
+Open groups get their own box, also inside each other. `ports` fixes the ends of
+edges to a side of their node, and `layoutOptions` passes other options to ELK:
+
+```ts
+const layout = createElkLayout({
+  elk,
+  direction: 'LR',
+  ports: (edgeId) =>
+    edgeId === 'errors' ? { source: 'bottom', target: 'top' } : undefined,
+  // Breaks a long chain into rows.
+  layoutOptions: {
+    'elk.layered.wrapping.strategy': 'MULTI_EDGE',
+    'elk.aspectRatio': 1.6
+  }
+})
+```
+
+The [ELK adapter API](../api/reference/modules/_graphspotlight_layout-elk.html)
+describes all of them.
+Exact pins are reported by `preflightElkLayout()` as unsupported before ELK runs. Use the built-in hierarchical layout when you do
 not need orthogonal routes; it ships without the roughly 1.5 MB ELK Worker. Compare both in
 the [ELK Layered example](../../vanilla/elk-layout/index.html).
 

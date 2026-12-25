@@ -875,9 +875,6 @@ function anchoredPath<NodeData, EdgeData>(
   targetCenter: ScreenPoint
 ): EdgePathGeometry | null {
   const zoom = snapshot.viewport.zoom
-  const interior = (edge.route ?? [])
-    .slice(1, -1)
-    .map((point) => worldToScreen(snapshot.viewport, point))
   const sourceAnchor =
     edge.sourceAnchor === undefined
       ? undefined
@@ -886,6 +883,14 @@ function anchoredPath<NodeData, EdgeData>(
     edge.targetAnchor === undefined
       ? undefined
       : worldToScreen(snapshot.viewport, edge.targetAnchor)
+  const interior = anchoredBends(
+    (edge.route ?? [])
+      .slice(1, -1)
+      .map((point) => worldToScreen(snapshot.viewport, point)),
+    sourceAnchor && { node: sourceNode, center: sourceCenter },
+    targetAnchor && { node: targetNode, center: targetCenter },
+    zoom
+  )
   const sourceStub =
     sourceAnchor &&
     anchorStub(
@@ -932,6 +937,39 @@ function anchoredPath<NodeData, EdgeData>(
       : roundCorners(points, edge.style.cornerRadius, zoom)
   )
 }
+
+interface AnchoredBody<NodeData> {
+  readonly node: RenderNode<NodeData> | undefined
+  readonly center: ScreenPoint
+}
+
+/**
+ * Leaves out the bends on or behind the node of an anchor. A route leads from
+ * the node center to the border, but its anchored end starts at the border.
+ */
+function anchoredBends<NodeData>(
+  bends: readonly ScreenPoint[],
+  source: AnchoredBody<NodeData> | undefined,
+  target: AnchoredBody<NodeData> | undefined,
+  zoom: number
+): readonly ScreenPoint[] {
+  const covered = (
+    body: AnchoredBody<NodeData> | undefined,
+    point: ScreenPoint
+  ) =>
+    body?.node !== undefined &&
+    // Slightly smaller, because a bend on the border can miss it by rounding.
+    nodeContains(body.node, {
+      x: ((point.x - body.center.x) / zoom) * BORDER_ROUNDING,
+      y: ((point.y - body.center.y) / zoom) * BORDER_ROUNDING
+    })
+  let first = 0,
+    last = bends.length
+  while (first < last && covered(source, bends[first])) first += 1
+  while (last > first && covered(target, bends[last - 1])) last -= 1
+  return bends.slice(first, last)
+}
+const BORDER_ROUNDING = 1 - 1e-6
 
 function anchorStub<NodeData>(
   node: RenderNode<NodeData> | undefined,

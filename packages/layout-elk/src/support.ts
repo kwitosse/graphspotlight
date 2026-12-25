@@ -12,9 +12,12 @@ export interface ElkLayoutRequirements {
    * unsupported. Use `IncrementalLayout` for exact pins.
    */
   readonly fixedNodeKeys?: readonly InternalGraphId[]
-  /** Port-constrained routing; this adapter does not map semantic anchors to ELK ports. */
+  /**
+   * Asks for fixed ports without naming them, which is unsupported. Pass a
+   * function as `ports` to `createElkLayout` instead.
+   */
   readonly ports?: boolean
-  /** Hierarchical (compound) nodes; this adapter maps a flat snapshot. */
+  /** Open groups. They are always laid out, so this no longer changes anything. */
   readonly compound?: boolean
 }
 
@@ -35,19 +38,19 @@ export interface ElkLayoutPreflight {
 export const elkLayoutSupport = Object.freeze({
   algorithm: 'layered',
   supported: Object.freeze([
-    'flat directed and undirected graphs, including self-loops and parallel edges',
+    'directed and undirected graphs, including self-loops and parallel edges',
     'measured node sizes and padding from Graphora layout geometry',
     'directions TB, BT, LR, RL',
     'orthogonal or polyline edge routes as center-anchored Graphora polylines',
+    'open groups, also inside each other',
+    'fixed edge ends at a side of a node and a place on it',
+    'options of ELK Layered for the graph, a node or an edge',
     'model-order hint (nodes-and-edges) to reduce reordering after inserts',
     'abort through the engine signal; stale results are discarded'
   ]),
   unsupported: Object.freeze([
     'exact XY pins or fixed nodes (use IncrementalLayout)',
-    'ports and port constraints',
-    'compound or nested nodes',
-    'spline routes and ELK label placement',
-    'arbitrary ELK layoutOptions pass-through'
+    'spline routes and ELK label placement'
   ])
 })
 
@@ -85,16 +88,7 @@ export function preflightElkLayout<NodeData, EdgeData>(
       Object.freeze({
         code: 'ports' as const,
         message:
-          'This ELK adapter does not map semantic anchors or port constraints to ELK ports.'
-      })
-    )
-  }
-  if (requirements.compound === true) {
-    issues.push(
-      Object.freeze({
-        code: 'compound' as const,
-        message:
-          'This ELK adapter lays out a flat snapshot. Expanded group frames are presentation overlays.'
+          'ELK needs to know the ports. Pass a function as the ports option that returns the sides of each edge.'
       })
     )
   }

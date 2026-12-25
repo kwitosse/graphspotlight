@@ -119,7 +119,7 @@ export async function runElkArrangement(
   signal: AbortSignal
 ) {
   const requirements: ElkLayoutRequirements = unsupported
-    ? { fixedNodeKeys: ['api', 'unknown'], ports: true, compound: true }
+    ? { fixedNodeKeys: ['api', 'unknown'], ports: true }
     : {}
   const preflight = preflightElkLayout(snapshot, requirements)
   const worker = new Worker(
