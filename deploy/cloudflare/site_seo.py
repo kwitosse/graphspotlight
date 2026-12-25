@@ -21,12 +21,11 @@ HEADERS = b"""/*
 REVALIDATE = "public, max-age=0, must-revalidate"
 REUSE = "public, max-age=86400"
 # Every held page carries its own noindex tag, which verify_policy checks. The
-# header adds the folders that never hold a search page. Cloudflare allows 100
-# header rules, so approved pages must not need a rule each.
+# header repeats it for whole folders of previews and leaves out the few approved
+# pages in them. Cloudflare reads at most 100 header rules, so approved pages must
+# not need a rule each.
 HELD_FOLDERS = ("_binding-assets", "angular", "blog/demos", "first-graph-assets", "geo-maplibre", "performance", "react",
                 "storybook", "svelte", "vanilla", "vue")
-# Approved pages inside a held folder, with their redirects.
-OPEN_ROUTES = ("/react/agent-replay", "/react/fraud-investigation", "/react/npm-explorer", "/react/npm-time-machine", "/react/repo-map")
 ASSET_FOLDERS = ("docs/assets", "gallery/assets", "storybook/assets")
 CONTROLS = {"_headers", "_redirects", "sitemap.xml"}
 SITE_DESCRIPTION = "Build interactive network graphs with JavaScript and React."
@@ -37,6 +36,14 @@ SITE_DESCRIPTION = "Build interactive network graphs with JavaScript and React."
 PAGES = {
     "index.html",
     "gallery/index.html",
+    "playground/index.html",
+    "templates/index.html",
+    "react/agent-replay/index.html",
+    "react/fraud-investigation/index.html",
+    "react/npm-explorer/index.html",
+    "react/npm-time-machine/index.html",
+    "react/repo-map/index.html",
+    *compact.BLOG,
     "docs/api/README.html",
     "docs/api/reference/index.html",
     "docs/api/tasks.html",
@@ -95,6 +102,7 @@ PAGES = {
     "docs/getting-started/isolated-consumers.html",
     "docs/getting-started/react.html",
     "docs/getting-started/vanilla.html",
+    "docs/guides/agent-replay.html",
     "docs/guides/analytics.html",
     "docs/guides/common-tasks.html",
     "docs/guides/community-comparison.html",
@@ -104,6 +112,7 @@ PAGES = {
     "docs/guides/dependency-explorer.html",
     "docs/guides/diagram-import.html",
     "docs/guides/editing.html",
+    "docs/guides/fraud-investigation.html",
     "docs/guides/geographic-infrastructure.html",
     "docs/guides/gexf-exchange.html",
     "docs/guides/gpu.html",
@@ -119,40 +128,34 @@ PAGES = {
     "docs/guides/maplibre-overlay.html",
     "docs/guides/maplibre-providers.html",
     "docs/guides/network-topology.html",
+    "docs/guides/npm-explorer.html",
+    "docs/guides/npm-time-machine.html",
     "docs/guides/playground.html",
+    "docs/guides/repo-map.html",
     "docs/guides/service-map.html",
     "docs/guides/styling.html",
     "docs/guides/team-lanes.html",
     "docs/guides/temporal-filter.html",
     "docs/guides/timeline.html",
     "docs/index.html",
+    "docs/migrations/atomic-batches.html",
     "docs/migrations/cytoscape.html",
     "docs/migrations/graphology.html",
     "docs/migrations/index.html",
     "docs/migrations/react-flow.html",
     "docs/migrations/vis-network.html",
     "docs/project-status.html",
+    "docs/roadmap.html",
     "docs/troubleshooting.html",
-    "playground/index.html",
-    "templates/index.html",
-    "react/agent-replay/index.html",
-    "react/fraud-investigation/index.html",
-    "react/npm-explorer/index.html",
-    "react/npm-time-machine/index.html",
-    "react/repo-map/index.html",
-    "docs/guides/agent-replay.html",
-    "docs/guides/fraud-investigation.html",
-    "docs/guides/npm-explorer.html",
-    "docs/guides/npm-time-machine.html",
-    "docs/guides/repo-map.html",
-    "docs/migrations/atomic-batches.html",
-    compact.ROADMAP,
-    *compact.BLOG,
 }
-BLOG_CARD = re.compile(r"(?:https://graphspotlight\.(?:dev|invalid))?(/blog/social/[a-z0-9-]+-[0-9a-f]{8}\.png)")
-# TypeDoc writes the API page and offers no way to set its description. The
-# apps use a short title of their own in the browser tab.
+# Reviewed copy for pages whose source carries none.
 OVERRIDES = {
+    # TypeDoc writes this page and offers no way to set its description.
+    "docs/api/reference/index.html": (
+        "GraphSpotlight TypeScript API Reference",
+        "Browse the generated TypeScript API reference for GraphSpotlight SDK modules, exported types and function signatures.",
+    ),
+    # Standalone apps only have a short tab title.
     "playground/index.html": (
         "Graph Maker: Turn CSV, JSON or Mermaid into a Graph | GraphSpotlight",
         "Paste CSV, JSON, a Mermaid flowchart or a Graphviz file to draw an interactive graph. Adjust the look, copy the code for React, Vue or TypeScript, or share a link.",
@@ -181,11 +184,8 @@ OVERRIDES = {
         "Fraud Investigation: Follow the Money in a Graph | GraphSpotlight",
         "Investigate an invented fraud case as a graph: open accounts step by step, follow payments through time and find the groups that share devices.",
     ),
-    "docs/api/reference/index.html": (
-        "GraphSpotlight TypeScript API Reference",
-        "Browse the generated TypeScript API reference for GraphSpotlight SDK modules, exported types and function signatures.",
-    ),
 }
+BLOG_CARD = re.compile(r"(?:https://graphspotlight\.(?:dev|invalid))?(/blog/social/[a-z0-9-]+-[0-9a-f]{8}\.png)")
 SOCIAL = {
     "/social/gallery.png": "GraphSpotlight highlights the services connected to Checkout",
     "/social/dependency-explorer.png": "GraphSpotlight workspace package dependency graph",
@@ -229,10 +229,20 @@ def redirects():
     return rules
 
 
+def under(route, folders):
+    return route.startswith(tuple(f"/{folder}/" for folder in folders))
+
+
+def opened():
+    """The approved pages inside a held folder, with their redirects."""
+    routes = {url_path(name) for name in PAGES} | redirects().keys()
+    return sorted(route for route in routes if under(route, HELD_FOLDERS))
+
+
 def launch_headers():
     rules = [("/*", (f"Cache-Control: {REVALIDATE}", "X-Content-Type-Options: nosniff"))]
     rules += [(f"/{folder}/*", ("X-Robots-Tag: noindex, nofollow",)) for folder in HELD_FOLDERS]
-    rules += [(f"{route}*", ("! X-Robots-Tag",)) for route in OPEN_ROUTES]
+    rules += [(route, ("! X-Robots-Tag",)) for route in opened()]
     # Cloudflare joins repeated headers, so drop the general value first.
     rules += [(f"/{folder}/*", ("! Cache-Control", f"Cache-Control: {REUSE}")) for folder in ASSET_FOLDERS]
     return "\n".join(route + "\n" + "".join(f"  {line}\n" for line in lines) for route, lines in rules).encode()
@@ -253,23 +263,8 @@ def launch_controls():
     }
 
 
-def blog_card(files, name):
-    """Read the reviewed share image that a blog post declares for itself."""
-    if name not in compact.BLOG:
-        return None
-    meta = {}
-    for attrs in map(attributes, TAG.findall(HEAD.search(files[name])[2])):
-        if b"property" in attrs:
-            meta.setdefault(attrs[b"property"], unescape(attrs.get(b"content", b"").decode()))
-    card = BLOG_CARD.fullmatch(meta.get(b"og:image", "").removeprefix(ORIGIN))
-    if (card is None) != (name == "blog/index.html"):
-        raise ValueError(f"Unexpected card in {name}")
-    return (card[1], meta.get(b"og:image:alt")) if card else None
-
-
-def social_tags(files, name, title, description, url):
-    card = blog_card(files, name)
-    image = card[0] if card else "/social/gallery.png" if name in {*compact.SHOWCASES, compact.EXAMPLES} else "/social/dependency-explorer.png"
+def social_tags(files, name, title, description, url, card=None):
+    image = card[0] if card else "/social/gallery.png" if name in {compact.HOME, compact.EXAMPLES} else "/social/dependency-explorer.png"
     png = files.get(image[1:], b"")
     if len(png) < 24 or png[:8] != b"\x89PNG\r\n\x1a\n" or png[12:16] != b"IHDR":
         raise ValueError(f"Missing or invalid card asset {image}")
@@ -314,6 +309,18 @@ def page_copy(files, name):
     return title, description
 
 
+def page_card(files, name):
+    """Read the social card that a blog post declares for itself."""
+    if name not in compact.BLOG:
+        return None
+    meta = {attrs.get(b"property"): unescape(attrs.get(b"content", b"").decode())
+            for attrs in map(attributes, TAG.findall(HEAD.search(files[name])[2]))}
+    card = BLOG_CARD.fullmatch(meta.get(b"og:image", ""))
+    if (card is None) != (name == "blog/index.html"):
+        raise ValueError(f"Unexpected card in {name}")
+    return card and (card[1], meta.get(b"og:image:alt"))
+
+
 def structured_data(name, title, url):
     """Name the site for search results and place docs pages below the docs."""
     if name == "index.html":
@@ -338,7 +345,7 @@ def launch_html(files, name):
     tags = (
         f'<title>{escape(title)}</title><meta name="description" content="{escape(description)}">'
         f'<link rel="canonical" href="{url}">'
-        + social_tags(files, name, title, description, url)
+        + social_tags(files, name, title, description, url, page_card(files, name))
         + structured_data(name, title, url)
     ).encode()
 
@@ -368,16 +375,20 @@ def launch_pages(files):
     missing = PAGES - files.keys()
     if missing:
         raise ValueError(f"Missing approved search pages: {sorted(missing)}")
+    posts = {name for name in files if name.startswith("blog/") and name.endswith(".html")
+             and not name.startswith("blog/demos/")}
+    if posts != compact.BLOG.keys():
+        raise ValueError(f"Unreviewed blog pages: {sorted(posts ^ compact.BLOG.keys())}")
+    # A new migration guide must not stay hidden from search by accident.
+    guides = {name for name in files if name.startswith("docs/migrations/") and name.endswith(".html")}
+    if guides - PAGES:
+        raise ValueError(f"Unreviewed migration pages: {sorted(guides - PAGES)}")
     descriptions = {}
     for name in sorted(PAGES):
         description = page_copy(files, name)[1]
         if description in descriptions:
             raise ValueError(f"{name} and {descriptions[description]} share a description")
         descriptions[description] = name
-    posts = {name for name in files if name.startswith("blog/") and name.endswith(".html")
-             and not name.startswith("blog/demos/")}
-    if posts != compact.BLOG.keys():
-        raise ValueError(f"Unreviewed blog pages: {sorted(posts ^ compact.BLOG.keys())}")
     # Fail if an alias would hide a distinct reviewed asset.
     if redirects().keys() & {url_path(name) for name in files}:
         raise ValueError("Search redirect shadows a reviewed route")
@@ -413,8 +424,7 @@ def verify_policy(files, mode):
 def robots_header(route, mode):
     """The indexing header for a route. Held pages outside these folders carry a noindex tag instead."""
     path = route.partition("?")[0]
-    if mode == "launch" and (path.startswith(OPEN_ROUTES)
-                             or not path.startswith(tuple(f"/{folder}/" for folder in HELD_FOLDERS))):
+    if mode == "launch" and (not under(path, HELD_FOLDERS) or path in opened()):
         return None
     return "noindex, nofollow"
 
@@ -422,4 +432,4 @@ def robots_header(route, mode):
 def cache_header(route, mode):
     if mode == "preview":
         return "private, no-store"
-    return REUSE if route.startswith(tuple(f"/{folder}/" for folder in ASSET_FOLDERS)) else REVALIDATE
+    return REUSE if under(route, ASSET_FOLDERS) else REVALIDATE

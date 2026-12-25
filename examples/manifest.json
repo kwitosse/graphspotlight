@@ -688,7 +688,7 @@
         "interaction": true
       },
       "guidePath": "/docs/guides/service-map.html",
-      "prompt": "Choose Load, then drag Traffic to the right to see which connection fills up first.",
+      "prompt": "Choose Inspect cards.example to see why checkout fails, then pick an earlier time to see when it started.",
       "dataContext": {
         "kind": "sample-or-local-input",
         "description": "Starts with generated traces of a fictional shop. Your own trace files stay in this browser. Connection capacities are assumed, because traces do not contain them."

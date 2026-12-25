@@ -1,0 +1,535 @@
+/* The examples page: apps as large pictures, the tour, then the
+   filterable list. Showcase cards come from home.css. */
+.examples-section {
+  padding-top: clamp(36px, 5vw, 72px);
+}
+.examples-section [hidden] {
+  display: none !important;
+}
+.gallery-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 24px 48px;
+  margin-bottom: clamp(28px, 3.4vw, 48px);
+}
+.gallery-head h1 {
+  margin: 0;
+  font-size: clamp(38px, 4.6vw, 60px);
+  font-weight: 700;
+  letter-spacing: -0.05em;
+  line-height: 1.1;
+}
+.gallery-head p {
+  max-width: 46ch;
+  margin: 18px 0 0;
+  color: var(--product-muted);
+  font-size: clamp(17px, 1.4vw, 20px);
+  line-height: 1.5;
+}
+[data-filtered] .gallery-head {
+  margin-bottom: 0;
+}
+[data-filtered] .gallery-head h1 {
+  font-size: clamp(32px, 3.4vw, 44px);
+}
+[data-filtered] .gallery-head p {
+  display: none;
+}
+/* A search can find templates too. They follow the filtered examples, so the
+   search field stays in place while typing. */
+.examples-section[data-filtered] {
+  display: flex;
+  flex-direction: column;
+}
+[data-filtered] #templates {
+  order: 1;
+}
+
+#templates {
+  margin-top: clamp(56px, 6vw, 88px);
+}
+.part-head {
+  margin-bottom: clamp(24px, 3vw, 40px);
+}
+:is(.part-head h2, .catalog-title, .tour h2) {
+  margin: 0;
+  font-size: clamp(28px, 3vw, 42px);
+  font-weight: 700;
+  letter-spacing: -0.045em;
+  line-height: 1.1;
+}
+.part-head p {
+  margin: 14px 0 0;
+  color: var(--product-muted);
+  font-size: 18px;
+  line-height: 1.5;
+}
+
+/* The tour: a path of six nodes. */
+.tour {
+  display: grid;
+  grid-template-columns: minmax(0, 4fr) minmax(0, 9fr);
+  gap: 24px clamp(28px, 4vw, 56px);
+  align-items: center;
+  margin-top: clamp(56px, 6vw, 88px);
+  padding: 28px 32px;
+  border-radius: var(--product-panel);
+  background: var(--product-active);
+}
+.tour p {
+  max-width: 40ch;
+  margin: 10px 0 18px;
+  color: var(--product-muted);
+  font-size: 16px;
+  line-height: 1.5;
+}
+.tour ol {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  margin: 0;
+  padding: 0;
+  counter-reset: step;
+  list-style: none;
+}
+.tour li {
+  position: relative;
+  counter-increment: step;
+}
+.tour li::before {
+  position: absolute;
+  top: 16px;
+  right: 0;
+  left: 0;
+  height: 1px;
+  background: var(--product-accent);
+  opacity: 0.45;
+  content: '';
+}
+.tour li:last-child::before {
+  right: auto;
+  width: 20px;
+}
+.tour li a {
+  position: relative;
+  display: block;
+  height: 100%;
+  padding-right: 14px;
+  text-decoration: none;
+}
+.tour li a::before {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 33px;
+  height: 33px;
+  margin-bottom: 12px;
+  border: 1px solid var(--product-accent);
+  border-radius: 50%;
+  color: var(--product-accent);
+  background: var(--product-page);
+  font: 600 13px var(--product-mono);
+  content: counter(step, decimal-leading-zero);
+}
+.tour li:first-child a::before,
+.tour li a:is(:hover, :focus-visible)::before {
+  color: var(--product-on-accent);
+  background: var(--product-accent);
+}
+.tour b {
+  display: block;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+}
+.tour li span {
+  display: block;
+  margin-top: 4px;
+  color: var(--product-muted);
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+/* The list */
+.catalog-layout {
+  display: grid;
+  grid-template-columns: 208px minmax(0, 1fr);
+  gap: 0 48px;
+  margin-top: clamp(56px, 6vw, 88px);
+  scroll-margin-top: 20px;
+}
+[data-filtered] .catalog-layout {
+  margin-top: 28px;
+}
+.catalog-layout > .catalog-title {
+  grid-column: 1 / -1;
+  margin-bottom: clamp(24px, 3vw, 36px);
+}
+.catalog-main {
+  min-width: 0;
+  scroll-margin-top: 8px;
+}
+#example-tasks {
+  display: grid;
+}
+#example-tasks button {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 42px;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: var(--radius);
+  color: var(--product-muted);
+  background: transparent;
+  font: 500 15px/1.35 var(--product-font);
+  text-align: start;
+  cursor: pointer;
+}
+#example-tasks button span {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+#example-tasks button:hover {
+  color: var(--product-text);
+}
+#example-tasks button[aria-pressed='true'] {
+  color: var(--product-accent);
+  background: var(--product-active);
+  font-weight: 650;
+}
+.catalog-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  align-items: center;
+}
+.catalog-tools :is(input, select) {
+  min-width: 0;
+  height: 46px;
+  padding: 0 18px;
+  border: 1px solid var(--product-control);
+  border-radius: var(--radius);
+  color: var(--product-text);
+  background-color: var(--product-page);
+  font: 16px var(--product-font);
+}
+#example-search {
+  flex: 1 1 260px;
+}
+#example-feature {
+  appearance: none;
+  flex: 0 1 190px;
+  padding-right: 38px;
+  /* A data URL cannot read the theme. This gray is clear on both. */
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8' fill='none' stroke='%237b89a2' stroke-width='2'%3E%3Cpath d='m1 1 5 5 5-5'/%3E%3C/svg%3E");
+  background-position: right 17px center;
+  background-repeat: no-repeat;
+  background-size: 12px 8px;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+.catalog-tools :is(input, select):focus-visible {
+  outline-offset: 2px;
+}
+.example-filters {
+  display: flex;
+  padding: 3px;
+  border: 1px solid var(--product-line);
+  border-radius: var(--radius);
+}
+.example-filters button {
+  height: 38px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 6px;
+  color: var(--product-muted);
+  background: transparent;
+  font: 500 15px var(--product-font);
+  cursor: pointer;
+}
+.example-filters button:hover {
+  color: var(--product-text);
+}
+.example-filters button[aria-pressed='true'] {
+  color: var(--product-accent);
+  background: var(--product-active);
+  font-weight: 650;
+}
+.catalog-status {
+  display: flex;
+  flex-basis: 100%;
+  align-items: center;
+  gap: 20px;
+  min-height: 44px;
+}
+.result-count {
+  margin: 0;
+  color: var(--product-muted);
+  font-size: 15px;
+}
+#example-reset {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  color: var(--product-accent);
+  background: none;
+  font: 650 15px var(--product-font);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+.empty-state {
+  max-width: 52ch;
+  margin: 24px 0;
+  color: var(--product-muted);
+  font-size: 17px;
+  line-height: 1.5;
+}
+.example-section {
+  margin: 20px 0 72px;
+}
+.example-section h2 {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+}
+.example-section header p {
+  margin: 8px 0 24px;
+  color: var(--product-muted);
+  font-size: 16px;
+  line-height: 1.5;
+}
+.example-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+  gap: 40px 24px;
+}
+
+/* One example: the picture and title open it, Source and Guide stay quiet. */
+.example-row {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.example-preview {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border: 1px solid var(--product-line);
+  border-radius: 14px;
+  background: var(--product-subtle);
+  transition: border-color 0.2s;
+}
+.example-preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  transition: transform 0.4s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.example-preview p {
+  margin: 0;
+  padding: 12px;
+  color: var(--product-muted);
+  font-size: 14px;
+  text-align: center;
+}
+.example-content {
+  flex: 1;
+}
+.example-content h3 {
+  margin: 14px 0 0;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.2;
+}
+.example-content h3 a {
+  text-decoration: none;
+}
+.example-content h3 a::after {
+  position: absolute;
+  inset: 0;
+  content: '';
+}
+.example-content h3 a:focus-visible {
+  outline: none;
+}
+.example-row:has(h3 a:focus-visible) {
+  outline: 3px solid var(--product-focus);
+  outline-offset: 6px;
+  border-radius: 14px;
+}
+.example-content p {
+  margin: 6px 0 0;
+  color: var(--product-muted);
+  font-size: 15px;
+  line-height: 1.5;
+}
+.example-links {
+  display: flex;
+  gap: 18px;
+  align-items: center;
+  margin-top: 4px;
+  color: var(--product-muted);
+  font-size: 14px;
+}
+.example-links span {
+  margin-right: auto;
+}
+.example-links a {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  text-decoration-color: var(--product-line);
+}
+.example-links a:hover {
+  text-decoration-color: currentColor;
+}
+@media (hover: hover) {
+  .example-row:has(h3 a:hover) .example-preview {
+    border-color: var(--product-accent);
+  }
+  .example-row:has(h3 a:hover) h3 a {
+    color: var(--product-accent);
+  }
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .example-row:has(h3 a:hover) .example-preview img {
+    transform: scale(1.03);
+  }
+}
+
+@media (min-width: 941px) {
+  .catalog-categories {
+    position: sticky;
+    top: calc(var(--gallery-nav-clearance) + 20px);
+    align-self: start;
+  }
+}
+@media (max-width: 940px) {
+  .tour,
+  .catalog-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  /* A chip rail that runs to both screen edges. */
+  .catalog-categories {
+    min-width: 0;
+    margin: 0 calc(-1 * var(--gutter)) 10px;
+  }
+  #example-tasks {
+    display: flex;
+    gap: 8px;
+    margin: 0;
+    padding: 6px var(--gutter);
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+    scroll-padding-inline: var(--gutter);
+    scrollbar-width: none;
+  }
+  #example-tasks button {
+    flex: none;
+    gap: 7px;
+    min-height: 44px;
+    padding: 10px 16px;
+    border: 1px solid var(--product-line);
+    border-radius: var(--radius);
+    white-space: nowrap;
+  }
+  #example-tasks button[aria-pressed='true'] {
+    border-color: var(--product-accent);
+  }
+}
+@media (min-width: 621px) and (max-width: 940px) {
+  .examples-section .showcase-card:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 620px) {
+  .gallery-head {
+    gap: 20px;
+  }
+  .gallery-head p {
+    margin-top: 12px;
+  }
+  .tour ol {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .tour {
+    padding: 22px 20px 12px;
+  }
+  .tour li::before,
+  .tour li:last-child::before {
+    top: 16px;
+    right: auto;
+    bottom: -16px;
+    left: 16px;
+    width: 1px;
+    height: auto;
+  }
+  .tour li:last-child::before {
+    display: none;
+  }
+  .tour li a {
+    min-height: 58px;
+    padding: 0 0 14px 48px;
+  }
+  .tour li a::before {
+    position: absolute;
+    top: 0;
+    left: 0;
+  }
+  .tour li span {
+    margin-top: 1px;
+  }
+  .catalog-tools {
+    gap: 10px;
+  }
+  #example-search {
+    flex-basis: 100%;
+  }
+  .example-filters {
+    flex: 1 0 auto;
+  }
+  .example-filters button {
+    padding: 0 8px;
+    font-size: 14px;
+  }
+  #example-feature {
+    flex: 1 1 96px;
+    padding-left: 13px;
+    padding-right: 24px;
+    background-position: right 11px center;
+    /* Safari on iPhone zooms in on smaller fields. */
+    font-size: 16px;
+  }
+  .example-section {
+    margin: 8px 0 52px;
+  }
+  .example-section h2 {
+    font-size: 23px;
+  }
+  [data-filtered] .example-section header p {
+    display: none;
+  }
+  [data-filtered] .example-section h2 {
+    margin-bottom: 16px;
+  }
+  .example-grid {
+    gap: 28px;
+  }
+  .example-content h3 {
+    font-size: 19px;
+  }
+  .example-links a {
+    min-height: 44px;
+  }
+}

@@ -4,6 +4,13 @@ import { dirname, resolve } from 'node:path'
 
 import { describe, expect, it } from 'vitest'
 import chapters from '../examples/gallery/chapters.json'
+import showcase from '../examples/gallery/showcase.json'
+import {
+  populateGalleryCatalog,
+  readTemplates,
+  rowSizes,
+  type ShowcaseEntry
+} from '../examples/gallery/catalog-html.js'
 import { taskByDemo, tasks } from '../scripts/storybook-tasks.mjs'
 
 type ExampleManifest = {
@@ -230,5 +237,63 @@ describe('examples manifest', () => {
       )?.[1]
       expect(groups, file).toContain(title?.split('/')[0])
     }
+  })
+
+  it('shows every showcase entry in the gallery and the first five on Home', () => {
+    const entries: readonly ShowcaseEntry[] = showcase
+    for (const { id, title, text } of entries) {
+      expect(title && text, id).toBeTruthy()
+      for (const mode of ['light', 'dark'])
+        expect(
+          existsSync(
+            resolve(
+              workspaceRoot,
+              `examples/gallery/showcase/${id}-${mode}.webp`
+            )
+          ),
+          `${id}-${mode}`
+        ).toBe(true)
+    }
+    const html = populateGalleryCatalog(
+      readFileSync(
+        resolve(workspaceRoot, 'examples/gallery/index.html'),
+        'utf8'
+      ),
+      manifest.examples as Parameters<typeof populateGalleryCatalog>[1],
+      () => 'both'
+    )
+    const [home, gallery] = html.split('<!-- catalog -->')
+    const ids = (part: string) =>
+      [...part.matchAll(/data-showcase="([^"]+)"/g)].map(([, id]) => id)
+    expect(ids(home)).toEqual(
+      entries
+        .filter(({ home }) => home !== false)
+        .slice(0, 5)
+        .map(({ id }) => id)
+    )
+    expect(ids(gallery)).toEqual(entries.map(({ id }) => id))
+    expect(html).not.toMatch(/<!-- (gallery-(?!catalog-controller)|showcase-)/)
+  })
+
+  it('ends the app grid with a full row for any number of apps', () => {
+    for (let count = 1; count <= 24; count += 1) {
+      const rows = rowSizes(count)
+      expect(rows.reduce((sum, size) => sum + size, 0)).toBe(count)
+      if (count > 1)
+        expect(rows.every((size) => size === 2 || size === 3)).toBe(true)
+    }
+    expect(rowSizes(5)).toEqual([2, 3])
+  })
+
+  it('reads graph templates and names the entry and field that is missing', () => {
+    const entry = { id: 'org-chart', title: 'Org chart', description: 'Teams.' }
+    expect(readTemplates(JSON.stringify([entry]))).toMatchObject([entry])
+    expect(readTemplates(JSON.stringify({ templates: [entry] }))).toMatchObject(
+      [entry]
+    )
+    expect(() =>
+      readTemplates(JSON.stringify([{ ...entry, title: undefined }]))
+    ).toThrow(/entry 1 \(org-chart\) needs "title"/)
+    expect(() => readTemplates('{}')).toThrow(/must be a list/)
   })
 })

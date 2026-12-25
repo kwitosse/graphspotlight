@@ -80,7 +80,7 @@
     "aliases": "Load more dependencies in React Dependency Journey with React"
   },
   "react-service-map": {
-    "prompt": "Choose Load, then drag Traffic to the right to see which connection fills up first.",
+    "prompt": "Choose Inspect cards.example to see why checkout fails, then pick an earlier time to see when it started.",
     "aliases": "Service Map OpenTelemetry traces OTLP load utilization context menu Waterpipe"
   },
   "react-npm-explorer": {
@@ -233,11 +233,11 @@
   },
   "performance-medium-graph": {
     "prompt": "Choose Test interaction and look for the selected node.",
-    "aliases": "Select a node in a dense graph Performance Medium Graph"
+    "aliases": "large graph big graph many nodes Select a node in a dense graph Performance Medium Graph"
   },
   "performance-combined-quality": {
     "prompt": "Explore the small graph, then choose Run the 180-node test.",
-    "aliases": "Try groups and rich nodes at scale Combined Quality Fixture"
+    "aliases": "large graph big graph many nodes Try groups and rich nodes at scale Combined Quality Fixture"
   },
   "playground": {
     "prompt": "Add the line “Cart -> Coupons” and watch the new node appear.",

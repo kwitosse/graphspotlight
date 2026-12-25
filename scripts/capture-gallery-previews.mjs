@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// Captures the gallery preview images (examples/gallery/previews/<id>.webp)
-// from the real, built example pages with one uniform framing rule.
+// Captures the gallery preview images, examples/gallery/previews/<id>.webp in
+// light and previews/dark/<id>.webp in dark, from the real, built example pages with one uniform framing rule.
 //
 // Usage (against an assembled site, e.g. `pnpm site:build` then
 // `pnpm exec vite preview --outDir dist/site --port 4321`):
@@ -14,14 +14,15 @@
 // - Only the example's graph surface is captured (its largest visible
 //   canvas, preferring `#graph canvas`, or the union of explicit surface
 //   selectors), never the page UI around it. A 2 px inset drops host borders.
-// - Light theme, DPR 2, reduced motion, 1440 × 900 viewport unless overridden.
+// - DPR 2, reduced motion, 1440 × 900 viewport unless overridden.
 // - Capture once the surface pixels are stable for three samples.
 // - Crop a 16:9 window around the drawn content with uniform padding. The
 //   content is scaled to fill the frame, but never enlarged beyond 2×
 //   its CSS size, so small graphs do not turn into oversized blobs.
-// - A near-white surface background is shifted to the gallery panel colour
-//   (#fff) so every card has the same background; tinted surfaces (maps,
-//   layout lab) keep their own colour. The card supplies the border.
+//   Dense graphs set `cover` and fill the frame from edge to edge instead.
+// - A near-white or near-black surface background is shifted to the gallery's
+//   picture colour so every card has the same background; tinted surfaces
+//   (maps) keep their own colour. The card supplies the border.
 // - Output: 640 × 360 WebP at quality 0.85.
 
 /* global console, window, document, getComputedStyle, scrollY, scrollTo, Image, OffscreenCanvas, btoa -- page.evaluate bodies run in the browser */
@@ -49,8 +50,9 @@ const WIDTH = 640
 const HEIGHT = 360
 const DPR = 2
 const MAX_ZOOM = 2
-const PADDING = 28 // CSS px around the drawn content
-const PANEL = [255, 255, 255]
+const PADDING = 22 // CSS px around the drawn content
+// --product-subtle in examples/shared/product.css
+const PANELS = { light: [248, 250, 255], dark: [16, 24, 43] }
 
 // Per-example preparation: bring the demo into the state that shows its
 // purpose, and name the surface when the largest canvas is not the graph.
@@ -96,7 +98,20 @@ const recipes = {
   'vanilla-layout-geometry': { width: 444 },
   'vanilla-force-layout': { width: 468 },
   'vanilla-interaction': { width: 380 },
-  playground: { width: 1180 },
+  playground: {
+    width: 1180,
+    css: '.stage :not(.graph-host, .graph-host *) { visibility: hidden }'
+  },
+  'performance-medium-graph': {
+    width: 900,
+    zoom: 2,
+    cover: true,
+    css: 'details, summary { visibility: hidden }'
+  },
+  'vanilla-spatial': { width: 900, zoom: 1, cover: true },
+  'vanilla-documentation-references': { width: 900, zoom: 1, cover: true },
+  'vanilla-visual-recipes': { width: 560 },
+  'vanilla-hop-rings': { width: 700, zoom: 1, cover: true },
   'react-templates': { width: 1180, surface: ['.stage'] },
   'vanilla-csv-import': { width: 410 },
   'vanilla-data-roundtrip': { width: 410 },
@@ -127,12 +142,15 @@ const recipes = {
     async ready(page) {
       await page.getByText('Load', { exact: true }).click()
       await page.getByRole('slider', { name: 'Traffic' }).fill('150')
-    }
+    },
+    zoom: 2,
+    cover: true
   },
   'react-npm-explorer': {
-    width: 760,
-    ready: (page) =>
-      page.addStyleTag({ content: '.tools, .legend { visibility: hidden }' })
+    width: 1180,
+    zoom: 2,
+    cover: true,
+    css: '.tools, .legend { visibility: hidden }'
   },
   'react-repo-map': {
     width: 980,
@@ -193,7 +211,7 @@ const recipes = {
   // A narrower stage fits the grid labels and keeps the layers demo's
   // screen-space marker near its world-space annotation.
   'performance-combined-quality': { width: 440 },
-  'vanilla-layers': { width: 490 },
+  'vanilla-layers': { width: 490, zoom: 2, cover: true },
   'vanilla-geographic-infrastructure': geographic,
   'react-geographic-infrastructure': geographic,
   'vanilla-team-lanes': {
@@ -302,6 +320,17 @@ function surfaceBox(page, selectors) {
   }, selectors)
 }
 
+// Turns the wheel over the middle of the largest graph.
+async function zoomIn(page, steps) {
+  const box = await surfaceBox(page)
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+  for (let step = 0; step < steps; step += 1) {
+    await page.mouse.wheel(0, -60)
+    await page.waitForTimeout(120)
+  }
+  await page.mouse.move(0, 0)
+}
+
 async function stableShot(page, clip) {
   let previous
   let same = 0
@@ -318,7 +347,8 @@ async function stableShot(page, clip) {
 async function compose(
   composer,
   png,
-  { maxZoom = MAX_ZOOM, fullSurface = false }
+  { maxZoom = MAX_ZOOM, fullSurface = false, cover = false },
+  mode
 ) {
   const dataUrl = await composer.evaluate(
     async ({
@@ -329,7 +359,8 @@ async function compose(
       MAX_ZOOM,
       PADDING,
       PANEL,
-      fullSurface
+      fullSurface,
+      cover
     }) => {
       const image = new Image()
       image.src = src
@@ -385,7 +416,8 @@ async function compose(
 
       // Uniform background for near-white surfaces.
       const luminance = (bg[0] + bg[1] + bg[2]) / 3
-      const target = !fullSurface && luminance > 238 ? PANEL : bg
+      const plain = luminance > 238 || luminance < 34
+      const target = !fullSurface && plain ? PANEL : bg
       if (target !== bg) {
         for (let i = 0; i < data.length; i += 4) {
           const distance =
@@ -424,6 +456,11 @@ async function compose(
         sx = (w - winW) / 2
         sy = (h - winW * (HEIGHT / WIDTH)) / 2
       }
+      if (cover) {
+        winW = Math.min(w, h * (WIDTH / HEIGHT))
+        sx = (w - winW) / 2
+        sy = (h - winW * (HEIGHT / WIDTH)) / 2
+      }
       const scale = WIDTH / winW
       octx.drawImage(
         source,
@@ -452,8 +489,9 @@ async function compose(
       DPR,
       MAX_ZOOM: maxZoom,
       fullSurface,
+      cover,
       PADDING,
-      PANEL
+      PANEL: PANELS[mode]
     }
   )
   return Buffer.from(dataUrl, 'base64')
@@ -467,50 +505,58 @@ const browser = await chromium.launch({
     '--enable-unsafe-swiftshader'
   ]
 })
-const context = await browser.newContext({
-  viewport: { width: 1440, height: 900 },
-  deviceScaleFactor: DPR,
-  colorScheme: 'light',
-  reducedMotion: 'reduce'
-})
-const composer = await context.newPage()
-await mkdir(outputDir, { recursive: true })
+const composerContext = await browser.newContext()
+const composer = await composerContext.newPage()
+await mkdir(new URL('dark/', outputDir), { recursive: true })
 
 const selected = manifest.examples.filter(
   ({ id }) => ids.length === 0 || ids.includes(id)
 )
 const failures = []
-for (const example of selected) {
-  const recipe = recipes[example.id] ?? {}
-  const url = new URL(example.previewPath, `${base}/gallery/`).href
-  const page = await context.newPage()
-  const errors = []
-  page.on('pageerror', (error) => errors.push(error.message))
-  try {
-    if (recipe.width)
-      await page.setViewportSize({ width: recipe.width, height: 900 })
-    const response = await page.goto(url, { waitUntil: 'load' })
-    if (!response?.ok()) throw new Error(`HTTP ${response?.status()}`)
-    await page.evaluate(() => document.fonts.ready)
-    await page.waitForSelector('canvas', { state: 'visible' })
-    await recipe.ready?.(page)
-    await page.waitForTimeout(600)
-    const box = await surfaceBox(page, recipe.surface)
-    if (!box) throw new Error('No graph surface found')
-    const png = await stableShot(page, box)
-    const webp = await compose(composer, png, recipe)
-    await writeFile(new URL(`${example.id}.webp`, outputDir), webp)
-    if (errors.length) throw new Error(`Page errors: ${errors.join('; ')}`)
-    console.log(`✓ ${example.id} (${webp.length} bytes)`)
-  } catch (error) {
-    failures.push(example.id)
-    console.error(`✗ ${example.id}: ${error.message}`)
-  } finally {
-    await page.close()
+for (const mode of ['light', 'dark']) {
+  const context = await browser.newContext({
+    viewport: { width: 1440, height: 900 },
+    deviceScaleFactor: DPR,
+    colorScheme: mode,
+    reducedMotion: 'reduce'
+  })
+  for (const example of selected) {
+    const recipe = recipes[example.id] ?? {}
+    const file = `${mode === 'dark' ? 'dark/' : ''}${example.id}.webp`
+    const url = new URL(example.previewPath, `${base}/gallery/`).href
+    const page = await context.newPage()
+    page.setDefaultTimeout(15_000)
+    const errors = []
+    page.on('pageerror', (error) => errors.push(error.message))
+    try {
+      if (recipe.width)
+        await page.setViewportSize({ width: recipe.width, height: 900 })
+      const response = await page.goto(url, { waitUntil: 'load' })
+      if (!response?.ok()) throw new Error(`HTTP ${response?.status()}`)
+      if (recipe.css) await page.addStyleTag({ content: recipe.css })
+      await page.evaluate(() => document.fonts.ready)
+      await page.waitForSelector('canvas', { state: 'visible' })
+      await recipe.ready?.(page)
+      if (recipe.zoom) await zoomIn(page, recipe.zoom)
+      await page.waitForTimeout(600)
+      const box = await surfaceBox(page, recipe.surface)
+      if (!box) throw new Error('No graph surface found')
+      const png = await stableShot(page, box)
+      const webp = await compose(composer, png, recipe, mode)
+      await writeFile(new URL(file, outputDir), webp)
+      if (errors.length) throw new Error(`Page errors: ${errors.join('; ')}`)
+      console.log(`✓ ${file} (${webp.length} bytes)`)
+    } catch (error) {
+      failures.push(file)
+      console.error(`✗ ${file}: ${error.message}`)
+    } finally {
+      await page.close()
+    }
   }
+  await context.close()
 }
 await browser.close()
 console.log(
-  `${selected.length - failures.length}/${selected.length} previews written to ${fileURLToPath(outputDir)}`
+  `${selected.length * 2 - failures.length}/${selected.length * 2} previews written to ${fileURLToPath(outputDir)}`
 )
 if (failures.length) process.exitCode = 1
