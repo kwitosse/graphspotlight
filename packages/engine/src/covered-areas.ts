@@ -1,5 +1,6 @@
 import type { LayoutResult } from '@graphspotlight/layouts'
-import type { SceneExtentItem, ViewportState } from '@graphspotlight/renderer'
+import type { ViewportState } from '@graphspotlight/renderer'
+import type { SceneExtentItem } from '@graphspotlight/renderer/internal'
 
 import {
   repeatLastFit,
