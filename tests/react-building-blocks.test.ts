@@ -425,7 +425,7 @@ describe('collapsible trees', () => {
           ...more.map((id) => ({ id, source: 'left', target: id }))
         ]
       },
-      layout: createTreeLayout(),
+      layout: createHierarchicalLayout(),
       collapsible: true,
       defaultCollapsedNodeIds: ['left']
     })

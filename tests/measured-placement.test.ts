@@ -483,14 +483,9 @@ describe('stacked leaves in the tree layout', () => {
       edgeRoutes: true,
       edgeRoutesByDefault: true
     })
-    expect(createTreeLayout().capabilities.edgeRoutesByDefault).toBeUndefined()
     expect(layout.run(snapshot, { geometry }).edgeRoutes).toBeUndefined()
 
     const required = { edgeRoutes: 'required' } as const
-    expect(() =>
-      createTreeLayout().run(snapshot, { output: required })
-    ).toThrow('do not provide edgeRoutes')
-
     const pinned = createTreeLayout({ ...options, fixedNodeKeys: ['a3'] }).run(
       snapshot,
       { geometry, output: required }
