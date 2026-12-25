@@ -4,8 +4,10 @@ import {
   useMemo,
   useRef,
   useState,
+  type CSSProperties,
   type ReactNode
 } from 'react'
+import { palettes } from '../../../../examples/react/repo-map/src/colors'
 import { groupFiles } from '../../../../examples/react/repo-map/src/groups'
 import { Icon } from '../../../../examples/react/repo-map/src/icon'
 import { linksOf } from '../../../../examples/react/repo-map/src/insights'
@@ -145,6 +147,10 @@ function Project({
   setFocus(focus: Focus | null): void
 }) {
   const { changes } = project
+  const colors = theme.dark ? palettes.dark : palettes.light
+  const groupColors = Object.fromEntries(
+    colors.groups.map((color, index) => [`--group-${index}`, color])
+  ) as CSSProperties
   const tests = useMemo(() => new Set(project.tests), [project])
   const links = useMemo(() => linksOf(map), [map])
   /** With tests, because a test shows a change to everything it imports. */
@@ -185,7 +191,7 @@ function Project({
   }
 
   return (
-    <div className="app">
+    <div className="app" style={groupColors}>
       <main className="stage">
         <MapGraph
           handle={stage}
