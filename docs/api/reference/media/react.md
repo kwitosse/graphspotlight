@@ -318,7 +318,11 @@ A new `theme` or `interactionStyles` prop restyles the mounted graph. Zoom,
 selection and moved nodes stay as they are. The same is true for a built-in
 layout with unchanged options, so you can create it inline.
 
-With `layoutOptions={{ animate: true }}`, nodes glide to the places of a new layout.
+To let nodes glide to the places of a new layout, set `animate`:
+
+```tsx
+<Graph graph={graph} layout={layout} layoutOptions={{ animate: true }} />
+```
 
 - When the layout options change, the new layout runs. With
   `graphUpdatePolicy="relayout"`, the default, it starts from the positions in
