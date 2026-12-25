@@ -83,17 +83,16 @@ await engine.runLayout({ fitToView: { padding: 48 } })
 
 ## Nodes overlap after a layout
 
-Layouts use fixed spacing unless you ask the engine to measure the nodes. For
-cards and other large nodes, reserve their size plus some padding:
+The built-in layouts reserve the size of each node. Nodes can still overlap when
+your own code draws them larger than their size. Reserve more room with a padding:
 
 ```ts
 await engine.runLayout({ measureNodes: { padding: 12 } })
 ```
 
-In React and Vue, pass the same object as `layoutOptions`. All built-in layouts
-use these measurements. The automatic first layout already reserves the size of
-measured nodes and of nodes with a size attribute. For a small graph with labels,
-use `createForceLayout({ spacing: 'labels' })`.
+In React and Vue, pass the same object as `layoutOptions`. The force layout uses
+sizes only when a node has a size attribute or when you set `measureNodes`. Your
+own layouts get sizes only with `measureNodes`. For a small graph with labels, use `createForceLayout({ spacing: 'labels' })`.
 
 ## Group boxes overlap
 
@@ -118,12 +117,10 @@ after the change. The `layout` prop of the framework components does this for yo
 ## Long edges run behind other nodes
 
 The hierarchical layout [bends long edges](guides/layouts.md#long-edges) around
-the nodes between their ends. If edges still run behind cards, let the engine
-measure the nodes with `measureNodes: { padding: 12 }`. After a drag, run the
-layout again to refresh the edges of the moved node.
+the nodes between their ends. After a drag, run the layout again to refresh the
+edges of the moved node.
 
-The tree layout with [stacked leaves](concepts/structural-layouts.md#stacked-leaves)
-leads its edges around the cards as well. Other built-in layouts return node
+The tree layout leads its edges around the cards as well. Other built-in layouts return node
 positions only. Add a
 [routing stage after the layout](guides/layouts.md#route-around-measured-obstacles),
 or use the [ELK Layered adapter](guides/layouts.md#use-the-optional-elk-layered-adapter),

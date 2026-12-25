@@ -72,7 +72,8 @@ uncontrolled selection. `ref` exposes engine-backed helpers such as
 `fitToView`, `centerOnNode`, `exportImage`, `runLayout`, `setViewport`, `render`, and selection updates.
 
 If your nodes have their own positions, the component brings them into view when
-it is first shown, unless a node is already visible. Set `fitToViewOnLayout` to always fit
+it is first shown, unless a node is already visible. After a `layout` that you
+pass, it does so when a node would be cut off. Set `fitToViewOnLayout` to always fit
 the first view, or to `false` to leave the camera alone. A `viewport` or
 `defaultViewport` wins.
 

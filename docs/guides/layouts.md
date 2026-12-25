@@ -40,7 +40,7 @@ to check the copied recipe against installed SDK archives.
 
 | Reader's task                                | Start with                                                                                                                        | Boundary to check                                                                                            |
 | -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| Trace upstream/downstream dependencies       | Hierarchical (Dagre), with measured cards and a direction                                                                         | Full placement can move earlier nodes. Long edges bend around the nodes between their ends.                  |
+| Trace upstream/downstream dependencies       | Hierarchical (Dagre), with a direction                                                                                            | Full placement can move earlier nodes. Long edges bend around the nodes between their ends.                  |
 | Fix business stages or parentage             | Constrained DAG for explicit layers/order, Tree for strict or spanning forests                                                    | Contradictory ranks reject. Spanning mode keeps cross-links visible.                                         |
 | Explore a selected node or a score           | Radial for hop distance from a root, Concentric for equal metric values                                                           | Radial traversal can follow incoming, outgoing or undirected links. Re-rooting can move the whole component. |
 | Show nested groups and their sizes           | Circle pack for files in folders or any other parent and child data                                                               | Parents need the computed radius in their style. Edges do not influence positions.                           |
@@ -96,17 +96,22 @@ target devices.
 
 ## Make room for cards
 
-Ask the engine to measure the nodes, so that cards do not overlap. This works
-with all built-in layouts:
+The engine tells the built-in layouts how large the nodes are, so that circles and
+cards do not overlap. For free space around each node, add a padding:
 
 ```ts
 await engine.runLayout({ measureNodes: { padding: 8 } })
 ```
 
-In React and Vue, pass the same object as `layoutOptions`. Nodes that an HTML
-layer has measured are used without this option.
+In React and Vue, pass the same object as `layoutOptions`.
 
-With measured nodes, the distances you set are minimums:
+- Force uses the sizes only when a node has its own size, for example a
+  `graphora:nodeSize` attribute, or when you set `measureNodes`.
+- Your own layouts get sizes only with `measureNodes`.
+- The hierarchical and tree layouts also leave room for the names under the nodes.
+- If you call `layout.run()` yourself, pass the sizes as `geometry`.
+
+The distances you set are minimums:
 
 | Layout   | What grows                                                                                                                             |
 | -------- | -------------------------------------------------------------------------------------------------------------------------------------- |
@@ -202,6 +207,27 @@ engine.applyLayoutResult(result, {
 Hierarchical directions are `TB`, `BT`, `LR`, and `RL`. Cycles are accepted, but
 their edges cannot all follow the requested rank direction.
 
+Nodes with the same parent stand in the order of your data, from left to right or
+from top to bottom, unless another order has fewer crossings.
+
+Parts of the graph that no edge connects are arranged in rows. Set
+`packComponents: false` to place all of them side by side.
+
+### Right-angled edges
+
+```ts
+const layout = createHierarchicalLayout({ edgeRouting: 'orthogonal' })
+```
+
+All edges then run with right angles, and edges from or to the same node share a
+line until they branch off. Edges without a direction and edges in a cycle work
+too. The default `'direct'` draws a straight line where no node is in the way.
+
+### Edge labels
+
+Labeled edges get enough room between the levels, so that a label does not lie on
+a card. The room is estimated from the text. Very long labels can still overlap.
+
 ### Long edges
 
 When the engine runs the hierarchical layout, an edge that would pass behind
@@ -211,9 +237,6 @@ crossings for a shorter way.
 Edges with a clear straight line stay straight, and self-loops do not change.
 Bent edges are drawn with straight segments, also when the edge style asks for a
 curve.
-
-Measure cards and other large nodes with `measureNodes`, so that the layout
-knows their size. Without measurements it assumes nodes of the default size.
 
 If a node moves later, for example in a drag, only its own edges become straight
 again. The other bent edges keep their shape. They do not react to a node that
@@ -365,9 +388,10 @@ to produce orthogonal connections without moving the graph. The
 parallel lanes, loops and reuse of valid paths after dragging. Inspect per-edge
 diagnostics: impossible or budget-limited routes retain the renderer fallback.
 
-The hierarchical layout already leads long edges past other nodes. For right
-angles, lanes for parallel edges and a report for each edge, combine its
-positions with a routing stage. Let Canvas place labels against the routes and measured node bodies.
+The hierarchical layout already leads long edges past other nodes, and draws
+[right angles](#right-angled-edges) with `edgeRouting: 'orthogonal'`. For lanes
+for parallel edges and a report for each edge, combine its positions with a
+routing stage. Let Canvas place labels against the routes and measured node bodies.
 
 ```ts
 import { createGraphEngine } from '@graphspotlight/engine'

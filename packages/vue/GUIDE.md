@@ -1212,7 +1212,6 @@ const cardText: CanvasNodeVisual<Person> = {
 
 const visuals = { node: () => cardText }
 const layout = createTreeLayout<Person>({ nodeGap: 24, levelGap: 48 })
-const layoutOptions = { measureNodes: { padding: 0 } }
 // Names the nodes for keyboard and screen reader users.
 const itemList = {
   itemLabel: (item: GraphListItem<Person>) =>
@@ -1222,7 +1221,6 @@ const itemList = {
 <Graph
   graph={graph}
   layout={layout}
-  layoutOptions={layoutOptions}
   visuals={visuals}
   itemList={itemList}
   style={{ height: 600 }}

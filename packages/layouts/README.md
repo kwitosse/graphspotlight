@@ -194,8 +194,9 @@ link forces. The V0.1 option surface is intentionally small:
 - `collisionRadius`: optional collision radius, default `0`
 - `seed`: deterministic random source seed, default `1`
 
-The force, circular and grid layouts also use measured node sizes when the run
-context has geometry, for example through `measureNodes`. Their distances, radius
+The force, circular and grid layouts also use node sizes when the run context has
+geometry. The engine passes it, for force only when a node has its own size or with
+`measureNodes`. Their distances, radius
 and cell sizes are then minimums. Without geometry, nodes are points.
 
 Layout results are intended to be applied by engine/store integration in later
@@ -255,8 +256,9 @@ The hierarchical layout uses Dagre behind a Graphora-owned adapter for directed
 dependency graphs and DAGs. Labels, ports, groups, and incremental layout remain
 separate concerns. When the engine runs it, the result includes a polyline route
 for each edge whose straight line would pass behind another node. Other edges
-get no route. Direct callers ask for routes with
-`output: { edgeRoutes: 'if-supported' }`. For orthogonal routes, use
+get no route. With `edgeRouting: 'orthogonal'`, every edge gets a right-angled
+route. Direct callers ask for routes with
+`output: { edgeRoutes: 'if-supported' }`. For a report for each edge, use
 `createObstacleRouter()` as the `routing` stage of `createLayoutPipeline`. The
 adapter also produces deterministic, finite positions for cyclic graphs,
 disconnected components, self-loops, and parallel edges, but cyclic edges
@@ -272,6 +274,9 @@ body center correctly relative to Dagre's padded rectangle.
 - `rankSpacing`: distance between ranks, default `80`
 - `nodeSpacing`: distance between nodes within a rank, default `50`
 - `edgeSpacing`: separation used by Dagre between edge paths, default `20`
+- `edgeRouting`: `'direct'` (default) or `'orthogonal'`
+- `packComponents`: arranges unconnected parts in rows, default `true`. Has no
+  effect in a graph with open groups
 - `center`: world-space center of the returned node positions, default
   `{ x: 0, y: 0 }`
 
