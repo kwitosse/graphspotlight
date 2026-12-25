@@ -7,6 +7,25 @@ Entry point: @hidden
 ## Exports
 
 ```ts
+// FilledArea
+interface FilledArea {
+    readonly x: number;
+    readonly y: number;
+    readonly width: number;
+    readonly height: number;
+    readonly fill: string;
+    readonly opacity?: number;
+}
+
+// NodeDecorations
+class NodeDecorations {
+    readonly images: NodeImages;
+    constructor(invalidate: () => void, cache?: CanvasImageCache);
+    paintAll(context: CanvasRenderingContext2D, snapshot: RenderSnapshot, nodes: readonly RenderNode[]): void;
+    paint(context: CanvasRenderingContext2D, snapshot: RenderSnapshot, node: RenderNode, center: ScreenPoint, zoom: number, withBody?: boolean): void;
+    missingImages(nodes: readonly RenderNode[]): GraphImageAssetFallback[];
+}
+
 // RecordChanges @hidden
 interface RecordChanges<T> {
     readonly base: readonly T[];
@@ -37,6 +56,12 @@ function addIncidentEdges(ends: Int32Array, nodeCount: number, node: number, res
 // areFewChanges @hidden
 function areFewChanges(count: number, total: number): boolean;
 
+// colorOver
+function colorOver(background: string, areas: readonly FilledArea[], point: {
+    readonly x: number;
+    readonly y: number;
+}): string;
+
 // createEdgeAutoPan @hidden
 function createEdgeAutoPan(getViewport: () => ViewportState, apply: (viewport: ViewportState) => boolean): {
     stop(): void;
@@ -51,6 +76,9 @@ function createEdgeShaper<NodeData, EdgeData>(snapshot: RenderSnapshot<NodeData,
     shapeAt(place: number): EdgePathGeometry;
 };
 
+// createNodeImageCache
+function createNodeImageCache(): CanvasImageCache;
+
 // createWorldStrokeScaler @hidden
 function createWorldStrokeScaler(options: WorldStrokeOptions | undefined, optionName?: string): (<Mark extends {
     readonly style: {
@@ -58,11 +86,20 @@ function createWorldStrokeScaler(options: WorldStrokeOptions | undefined, option
     };
 }>(marks: readonly Mark[], zoom: number, keepCssPixels?: (mark: Mark) => boolean) => readonly Mark[]) | undefined;
 
+// denseEdgeStep
+function denseEdgeStep(edgeCount: number): number;
+
 // edgeEndPlaces @hidden
 function edgeEndPlaces(edges: RecordChanges<RenderEdge>, nodes: RecordChanges<RenderNode>): Int32Array;
 
 // fitSceneExtents @hidden
 function fitSceneExtents(viewport: ViewportState, items: readonly SceneExtentItem[], options?: FitBoundsOptions): ViewportState;
+
+// focusFromPointer @hidden
+function focusFromPointer(element: HTMLElement): void;
+
+// hasNodeDecorations
+function hasNodeDecorations(style: ResolvedNodeStyle): boolean;
 
 // isZoomDependentEdge @hidden
 function isZoomDependentEdge(edge: RenderEdge, kind: EdgePathGeometry['kind'] | undefined): boolean;
@@ -72,6 +109,9 @@ function normalizeDisplayDetailOptions(options?: DisplayDetailOptions): Readonly
 
 // normalizeEdgeMarker @hidden
 function normalizeEdgeMarker(input: Partial<ResolvedEdgeMarkerStyle>, base?: Partial<ResolvedEdgeMarkerStyle>): ResolvedEdgeMarkerStyle;
+
+// normalizeNodeBadges
+function normalizeNodeBadges(input: unknown, strict?: boolean): readonly NodeBadge[] | undefined;
 
 // normalizeStrokeDash @hidden
 function normalizeStrokeDash(input: readonly number[]): readonly number[];
@@ -106,6 +146,15 @@ function resolveGraphRegionLimits(input?: GraphRegionLimits): ResolvedGraphRegio
 // sameNodeBody @hidden
 function sameNodeBody(a: RenderNode, b: RenderNode): boolean;
 
+// textDirection @hidden
+function textDirection(text: string, wanted?: 'ltr' | 'rtl'): 'ltr' | 'rtl';
+
+// translucentTrim @hidden
+function translucentTrim(strokeWidth: number, marker: EdgeMarkerGeometry): number;
+
+// warnOnce
+function warnOnce(message: string): void;
+
 // zoomDependentEdges @hidden
 function zoomDependentEdges<NodeData, EdgeData>(snapshot: RenderSnapshot<NodeData, EdgeData>, geometries: ReadonlyMap<string, EdgePathGeometry>): ReadonlySet<RenderEdge<EdgeData>>;
 ```
@@ -119,5 +168,16 @@ interface EdgeFans {
     readonly index: Uint32Array;
     readonly count: Uint32Array;
     readonly centerable: Uint8Array;
+}
+
+// NodeImages
+class NodeImages {
+    constructor(invalidate: () => void, shared?: CanvasImageCache | undefined);
+    beginFrame(): void;
+    peek(url: string): CanvasImageState | undefined;
+    request(url: string): void;
+    use(url: string): CanvasImageState | undefined;
+    release(): void;
+    destroy(): void;
 }
 ```

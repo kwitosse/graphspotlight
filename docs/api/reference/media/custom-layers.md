@@ -55,6 +55,19 @@ renderer.addLayer({
 })
 ```
 
+### Labels on a colored area
+
+Labels draw a halo in the background color. For a `background` or `underlay` layer
+that fills an area, return the same rectangles with their color from
+`labelBackgrounds`. Labels in them then draw the halo in that color. Use hex or
+`rgb()` colors; translucent ones work too:
+
+```ts
+labelBackgrounds: () => [
+  { x: -40, y: -40, width: 240, height: 80, fill: '#c4b5fd' }
+]
+```
+
 HTML layers own a scoped root above Canvas. Use DOM creation, not injected HTML:
 
 ```ts

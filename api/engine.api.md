@@ -723,6 +723,48 @@ interface GraphLayoutPreviewState {
 // GraphLayoutPreviewStatus
 type GraphLayoutPreviewStatus = 'applied' | 'applying' | 'computing' | 'discarded' | 'error' | 'preview' | 'restored' | 'stale';
 
+// GraphLegendHandle
+interface GraphLegendHandle<NodeData = unknown, EdgeData = unknown> {
+    (): void;
+    update(options: GraphLegendOptions<NodeData, EdgeData>): void;
+}
+
+// GraphLegendItem
+interface GraphLegendItem<NodeData = unknown, EdgeData = unknown> {
+    readonly label: string;
+    readonly color?: string;
+    readonly size?: number;
+    readonly dashed?: boolean;
+    readonly node?: (node: GraphNode<NodeData>) => boolean;
+    readonly edge?: (edge: GraphEdge<EdgeData>) => boolean;
+}
+
+// GraphLegendOptions
+interface GraphLegendOptions<NodeData = unknown, EdgeData = unknown> {
+    readonly sections: readonly GraphLegendSection<NodeData, EdgeData>[];
+    readonly label?: string;
+    readonly onError?: (error: unknown) => void;
+}
+
+// GraphLegendScale
+interface GraphLegendScale {
+    readonly legend: readonly {
+        readonly input: number | string | null;
+        readonly kind: 'missing' | 'value';
+        readonly output: number | string;
+    }[];
+}
+
+// GraphLegendSection
+interface GraphLegendSection<NodeData = unknown, EdgeData = unknown> {
+    readonly title?: string;
+    readonly scale?: GraphLegendScale;
+    readonly nodeValue?: (node: GraphNode<NodeData>) => unknown;
+    readonly edgeValue?: (edge: GraphEdge<EdgeData>) => unknown;
+    readonly format?: (value: number | string | null) => string;
+    readonly items?: readonly GraphLegendItem<NodeData, EdgeData>[];
+}
+
 // GraphNewNodeFollower
 interface GraphNewNodeFollower {
     update(options: GraphFollowNewNodesOptions | boolean | undefined): void;
@@ -1625,6 +1667,9 @@ type ViewNodeProvenance = SourceViewNodeProvenance | {
 // attachGraphControls
 function attachGraphControls<NodeData, EdgeData>(element: HTMLElement, engine: GraphEngine<NodeData, EdgeData>, initialOptions?: GraphControlsOptions): GraphControlsHandle;
 
+// attachGraphLegend
+function attachGraphLegend<NodeData, EdgeData>(element: HTMLElement, engine: GraphEngine<NodeData, EdgeData>, initialOptions: GraphLegendOptions<NodeData, EdgeData>): GraphLegendHandle<NodeData, EdgeData>;
+
 // attachGraphTimeline
 function attachGraphTimeline<NodeData, EdgeData>(element: HTMLElement, engine: GraphEngine<NodeData, EdgeData>, initialOptions: GraphTimelineOptions<NodeData, EdgeData>): GraphTimelineHandle<NodeData, EdgeData>;
 
@@ -1730,7 +1775,9 @@ function expandGroup(state: CollapseState, groupId: GraphId): CollapseState;
 function finishLayout<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, start: () => Promise<GraphEngineLayoutRun | null>, isCurrent: () => boolean): Promise<GraphEngineLayoutRun | null>;
 
 // frameInitialGraph
-function frameInitialGraph<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, { fitToView }?: Pick<GraphEngineLayoutOptions, 'fitToView'>): {
+function frameInitialGraph<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, { fitToView, afterLayout }?: Pick<GraphEngineLayoutOptions, 'fitToView'> & {
+    readonly afterLayout?: boolean;
+}): {
     readonly pending: boolean;
 };
 

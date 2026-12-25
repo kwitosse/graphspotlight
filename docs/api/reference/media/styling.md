@@ -114,6 +114,25 @@ picking or diagnostics. Replacing policy with `setEdgeCrossings` invalidates the
 display cache. The [PNG/SVG example](../../vanilla/image-export/index.html)
 includes an explicit crossing fixture and full relationship inspection.
 
+## Edges in dense graphs
+
+Up to 150 edges, the default edge style is drawn as it is. Above that, edges
+fade and their arrows shrink in a few steps, so that crossing lines do not merge
+into one solid area. The full effect is reached at 4,000 edges.
+
+Hovered, selected, focused and highlighted edges keep their full strength. So
+do edges with a `stroke`, `strokeWidth`, `opacity`, `strokeDash`, `haloWidth`,
+`arrow` or marker of their own, from an attribute or a style rule. An
+`opacity` or `arrow.size` in the `edge` part of your theme also stays as it is.
+
+`denseEdge` in the theme sets the look at 4,000 edges, and `false` turns the
+effect off:
+
+```ts
+engine.setTheme({ denseEdge: { opacity: 0.4, arrowSize: 6 } })
+engine.setTheme({ denseEdge: false })
+```
+
 ## Theme and style helpers
 
 `@graphspotlight/renderer` exposes pure helpers:
@@ -286,13 +305,15 @@ const graph = {
 ## Supported style properties
 
 Nodes support fill, stroke, stroke width, radius, opacity, visibility, and label
-style overrides.
+style overrides, plus `icon`, `iconColor`, `image`, `imageFit` and `badges`. See
+[Add icons, images and badges](../guides/styling.md#add-icons-images-and-badges).
 
 Edges support stroke, stroke width, opacity, visibility, curved flag, arrow end
 settings, and label style overrides.
 
 Labels support fill, font family, font size, font weight, visibility and bounded
-plain-text formatting. Explicit line breaks are honored. `maxWidth` sets text
+plain-text formatting. `placement: 'inside'` writes a node label
+[inside its node](../guides/styling.md#place-labels-inside-nodes). Explicit line breaks are honored. `maxWidth` sets text
 advance width in CSS pixels; `maxLines` defaults to 64 (maximum 256). `lineHeight`
 is in CSS pixels and defaults to 1.2 × font size. `ellipsis` defaults to “…”.
 `backgroundFill` and `backgroundPadding` add a rectangular backing; `direction`

@@ -36,8 +36,9 @@ Configure the service's base body at least as large as the declared rectangle.
 Node callback coordinates are world units relative to its center; the renderer
 applies zoom, DPR, style opacity and initial fill/stroke. `hitTest` gets the same
 local world coordinates. All drawing is clipped to declared bounds. Bounds must
-be finite with positive width/height and must fit the configured measured body
-envelope. Custom drawings do not expand layout measurements, route anchors or label obstacles: those still use the base shape and size.
+be finite with positive width/height. They may reach past the node body, for
+example for a badge at its corner: drawing, picking, fitting and export then
+include that part. Custom drawings do not expand layout measurements, route anchors or label obstacles: those still use the base shape and size.
 Use that shape for the intended outer boundary. Decorative drawings smaller than
 the base body can leave a gap before edge attachments. Arbitrary custom outer attachment geometry and automatic measurement are not supported.
 
@@ -55,8 +56,7 @@ an `svg` hook for vector export or select the raster export policy.
 For replacement visuals, optionally return
 `selectionBounds(node)` alongside `bounds(node)` to exclude decorative padding
 from rectangle or lasso selections using `nodeBounds: 'visual'`. These bounds
-are also finite rectangles in node-local world units and must fit the measured
-body. Without the callback, selection still uses the drawing bounds. The
+are also finite rectangles in node-local world units. Without the callback, selection still uses the drawing bounds. The
 callback does not change rendering, export, point picking, edge attachment,
 or the default `nodeBounds: 'body'` policy.
 

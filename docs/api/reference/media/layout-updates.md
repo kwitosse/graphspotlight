@@ -59,6 +59,11 @@ mutation. `parseRawGraphJson` instead validates a standalone complete graph;
 adding ID-only endpoint upserts merely to satisfy it would replace existing
 labels/data/attributes. The examples preserve those fields and held coordinates.
 
+You can start with a single node that has no position. It stays in the middle of
+the view, and the loaded neighbors are placed around it. In a larger graph, run a
+layout first: when old nodes have no position, the placement ends with a
+`conflict`, and `getState().message` names them.
+
 ## Policies and authority
 
 - `manual`: no automatic jobs. An explicit `request` or loader `place` callback

@@ -23,12 +23,27 @@ const DEFAULT_ELK_LAYOUT_NODE_SPACING = 50;
 // DEFAULT_ELK_LAYOUT_RANK_SPACING
 const DEFAULT_ELK_LAYOUT_RANK_SPACING = 80;
 
+// ElkCommonLayoutOptions
+interface ElkCommonLayoutOptions {
+    readonly 'elk.aspectRatio'?: number;
+    readonly 'elk.layered.wrapping.strategy'?: 'MULTI_EDGE' | 'OFF' | 'SINGLE_EDGE';
+    readonly 'elk.layered.considerModelOrder.strategy'?: 'NODES_AND_EDGES' | 'NONE' | 'PREFER_EDGES' | 'PREFER_NODES';
+    readonly 'elk.layered.layering.strategy'?: 'COFFMAN_GRAHAM' | 'LONGEST_PATH' | 'LONGEST_PATH_SOURCE' | 'MIN_WIDTH' | 'NETWORK_SIMPLEX' | 'STRETCH_WIDTH';
+    readonly 'elk.layered.nodePlacement.strategy'?: 'BRANDES_KOEPF' | 'LINEAR_SEGMENTS' | 'NETWORK_SIMPLEX' | 'SIMPLE';
+    readonly 'elk.layered.thoroughness'?: number;
+    readonly 'elk.layered.mergeEdges'?: boolean;
+    readonly 'elk.separateConnectedComponents'?: boolean;
+    readonly 'elk.spacing.componentComponent'?: number;
+    readonly 'elk.layered.layering.layerConstraint'?: 'FIRST' | 'FIRST_SEPARATE' | 'LAST' | 'LAST_SEPARATE' | 'NONE';
+}
+
 // ElkJsonEdge
 interface ElkJsonEdge {
     readonly id: string;
     readonly sources: readonly string[];
     readonly targets: readonly string[];
     readonly sections?: readonly ElkJsonEdgeSection[];
+    readonly layoutOptions?: Readonly<Record<string, string>>;
 }
 
 // ElkJsonEdgeSection
@@ -63,16 +78,15 @@ class ElkLayout<NodeData = unknown, EdgeData = unknown> implements GraphLayout<N
     readonly capabilities: Readonly<{
         abortSignal: true;
         edgeRoutes: true;
+        edgeRoutesByDefault: true;
+        groups: true;
         labelPlacements: false;
         nodeGeometry: "optional";
     }>;
     readonly options: ResolvedElkLayoutOptions;
     constructor(options: ElkLayoutOptions);
     run(snapshot: LayoutInput<NodeData, EdgeData>, context?: LayoutRunContext): Promise<LayoutResult>;
-    createElkGraph(snapshot: LayoutInput<NodeData, EdgeData>, boxes: readonly {
-        readonly height: number;
-        readonly width: number;
-    }[]): ElkJsonNode;
+    createElkGraph(snapshot: LayoutInput<NodeData, EdgeData>, boxes: readonly ElkNodeBox[], openGroups?: readonly LayoutGroup[]): ElkJsonNode;
 }
 
 // ElkLayoutDirection
@@ -98,8 +112,14 @@ type ElkLayoutIssueCode = 'compound' | 'fixed-nodes' | 'ports' | 'unknown-fixed-
 // ElkLayoutModelOrder
 type ElkLayoutModelOrder = 'nodes-and-edges' | 'none';
 
+// ElkLayoutOptionValue
+type ElkLayoutOptionValue = boolean | number | string;
+
+// ElkLayoutOptionValues
+type ElkLayoutOptionValues = ElkCommonLayoutOptions & Readonly<Partial<Record<`elk.${string}`, ElkLayoutOptionValue>>>;
+
 // ElkLayoutOptions
-interface ElkLayoutOptions extends ElkLayoutRequirements {
+interface ElkLayoutOptions extends Omit<ElkLayoutRequirements, 'ports'> {
     readonly elk: ElkLayoutEngine;
     readonly direction?: ElkLayoutDirection;
     readonly rankSpacing?: number;
@@ -108,6 +128,10 @@ interface ElkLayoutOptions extends ElkLayoutRequirements {
     readonly edgeRouting?: ElkLayoutEdgeRouting;
     readonly modelOrder?: ElkLayoutModelOrder;
     readonly center?: Point;
+    readonly layoutOptions?: ElkLayoutOptionValues;
+    readonly nodeLayoutOptions?: (nodeId: GraphId) => ElkLayoutOptionValues | undefined;
+    readonly edgeLayoutOptions?: (edgeId: GraphId) => ElkLayoutOptionValues | undefined;
+    readonly ports?: ElkPortResolver | boolean;
 }
 
 // ElkLayoutPreflight
@@ -128,6 +152,28 @@ class ElkLayoutUnsupportedError extends Error {
     readonly issues: readonly ElkLayoutIssue[];
     constructor(issues: readonly ElkLayoutIssue[]);
 }
+
+// ElkNodeBox
+interface ElkNodeBox {
+    readonly width: number;
+    readonly height: number;
+    readonly padding?: LayoutNodeGeometry['padding'];
+}
+
+// ElkPortPlace
+interface ElkPortPlace {
+    readonly side: ObstaclePortSide;
+    readonly offset?: number;
+}
+
+// ElkPortPlaces
+interface ElkPortPlaces {
+    readonly source?: ElkPortPlace | ObstaclePortSide;
+    readonly target?: ElkPortPlace | ObstaclePortSide;
+}
+
+// ElkPortResolver
+type ElkPortResolver = (edgeId: GraphId) => ElkPortPlaces | undefined;
 
 // ElkWorkerEngine
 interface ElkWorkerEngine extends ElkLayoutEngine {

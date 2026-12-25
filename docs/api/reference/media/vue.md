@@ -65,8 +65,8 @@ const nodeCount = useGraphSelector(
 </template>
 ```
 
-Set the height on `Graph` itself, because it does not fill the height of its
-parent. `extent: 'rendered'` also makes room for the labels and the full size of
+The graph fills its parent when the parent has a height. A height on `Graph`
+itself wins. `extent: 'rendered'` also makes room for the labels and the full size of
 the nodes. The plain `fit-to-view-on-layout` attribute fits only the node
 centers, so outer nodes can be cut off.
 
@@ -74,7 +74,8 @@ Without a `layout`, nodes that have no positions are arranged with a force
 layout. Pass `:layout="null"` to place them yourself.
 
 If your nodes have their own positions, the component brings them into view when
-it is first shown, unless a node is already visible. Set `fitToViewOnLayout` to always fit
+it is first shown, unless a node is already visible. After a `layout` that you
+pass, it does so when a node would be cut off. Set `fitToViewOnLayout` to always fit
 the first view, or to `false` to leave the camera alone. A `viewport` or
 `defaultViewport` wins.
 
@@ -178,8 +179,12 @@ const closed = ref<readonly string[]>(['data'])
   returns a number, a `Date` or a span such as `{ from: 2019, to: 2023 }`.
   `@time-change` reports the moment, with dates in milliseconds. A template ref
   gives `play()`, `pause()` and `setTime()`. It works with every renderer.
+- `GraphLegend` explains colors, sizes and lines, for example
+  `:sections="[{ title: 'Kind', scale: colors, nodeValue: (n) => n.data?.kind }]"`.
+  Pointing at an entry highlights its nodes, and a click hides them. See
+  [scales and legends](style-scales.md#show-a-legend).
 - `useGraphView()` returns the handle of the surrounding graph to your own
-  components in the slot. To place the controls, the minimap or the timeline
+  components in the slot. To place the controls, the minimap, the legend or the timeline
   somewhere else, pass them the handle from the `ready` event as `view`.
 
 The minimap, the boxes and the collapse buttons need the Canvas renderer, which
@@ -243,8 +248,9 @@ With a `selection` prop the component is controlled: user input emits
 `update:selection` and the view only changes when the owner commits it.
 
 A template ref exposes `engine` (reactive), `getEngine`, `getViewport`,
-`setViewport`, `fitToView`, `centerOnNode`, `exportImage`, `runLayout`, `clearPositionMemory`, `render`,
-`getSelection`, `setSelection` and `clearSelection`.
+`setViewport`, `fitToView`, `centerOnNode`, `exportImage`, `exportSvg`, `runLayout`, `clearPositionMemory`, `render`,
+`getSelection`, `setSelection` and `clearSelection`. Without a `layout`,
+`runLayout` runs the automatic one, which can move every node.
 
 ## Composables
 

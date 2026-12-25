@@ -16,12 +16,6 @@
 unsupported needs are explained before a run instead of being approximated.</p>
 </div></section>
 <div class="tsd-signature"><span class="tsd-signature-keyword">interface</span> <span class="tsd-kind-interface">ElkLayoutRequirements</span> <span class="tsd-signature-symbol">{</span><br/>    <a class="tsd-kind-property" href="#compound">compound</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">boolean</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#fixednodekeys">fixedNodeKeys</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-keyword">readonly</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">[]</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#ports">ports</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">boolean</span><span class="tsd-signature-symbol">;</span><br/><span class="tsd-signature-symbol">}</span></div>
-<section class="tsd-panel tsd-hierarchy" data-refl="30632">
-<h4>Hierarchy (<a href="../hierarchy.html#@graphspotlight/layout-elk.ElkLayoutRequirements">View Summary</a>)</h4>
-<ul class="tsd-hierarchy">
-<li class="tsd-hierarchy-item"><span class="tsd-hierarchy-target">ElkLayoutRequirements</span>
-<ul class="tsd-hierarchy">
-<li class="tsd-hierarchy-item"><a href="_graphspotlight_layout-elk.ElkLayoutOptions.html" class="tsd-signature-type tsd-kind-interface">ElkLayoutOptions</a></li></ul></li></ul></section>
 <section class="tsd-panel-group tsd-index-group">
 <section class="tsd-panel tsd-index-panel">
 <details class="tsd-index-content tsd-accordion" open><summary class="tsd-accordion-summary tsd-index-summary"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
@@ -39,7 +33,7 @@ unsupported needs are explained before a run instead of being approximated.</p>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="compound"><code class="tsd-tag">Optional</code> <code class="tsd-tag">Readonly</code><span>compound</span><a href="#compound" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">compound</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">boolean</span></div>
-<div class="tsd-comment tsd-typography"><p>Hierarchical (compound) nodes; this adapter maps a flat snapshot.</p>
+<div class="tsd-comment tsd-typography"><p>Open groups. They are always laid out, so this no longer changes anything.</p>
 </div></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="fixednodekeys"><code class="tsd-tag">Optional</code> <code class="tsd-tag">Readonly</code><span>fixed<wbr/>Node<wbr/>Keys</span><a href="#fixednodekeys" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
@@ -51,7 +45,8 @@ unsupported. Use <code>IncrementalLayout</code> for exact pins.</p>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="ports"><code class="tsd-tag">Optional</code> <code class="tsd-tag">Readonly</code><span>ports</span><a href="#ports" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">ports</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">boolean</span></div>
-<div class="tsd-comment tsd-typography"><p>Port-constrained routing; this adapter does not map semantic anchors to ELK ports.</p>
+<div class="tsd-comment tsd-typography"><p>Asks for fixed ports without naming them, which is unsupported. Pass a
+function as <code>ports</code> to <code>createElkLayout</code> instead.</p>
 </div></section></section></details></div>
 <div class="col-sidebar">
 <div class="page-menu">

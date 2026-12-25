@@ -10,7 +10,8 @@ output; exporting does not change the live view.
 
 `CanvasGraphRenderer.exportSvg()` exports vector geometry from the current
 snapshot without changing the live camera, Canvas bitmap, picking, label report
-or source positions. The standalone document declares its namespace, dimensions,
+or source positions. In React, Vue, Svelte and Angular, call `exportSvg()` on the
+graph handle with the same options. The standalone document declares its namespace, dimensions,
 viewBox and viewport clip. Reopen `image.dataUrl` or save `image.svg` as an SVG
 file. `exportGraphSvg(renderer, options)` rejects unsupported renderers clearly.
 
@@ -71,8 +72,12 @@ Without a hook, `unsupportedVisuals: 'omit'` reports the omitted custom owner in
 `omittedVisuals`; `'error'` rejects. `'raster'` paints that individual custom visual
 into a bounded detached PNG and embeds it, preserving the rest of the document
 as vectors. `rasterVisualIds` and `containsRasterImages` identify raster content.
-Ring and meter presets provide vector hooks. Image/badge/other Canvas presets can
-use this explicit raster policy. Unsafe origin-unclean drawing rejects encoding.
+Ring, meter, icon and badge presets provide vector hooks. Images can use this
+explicit raster policy. Unsafe origin-unclean drawing rejects encoding.
+
+Icons and badges from [node styles](../guides/styling.md#add-icons-images-and-badges)
+are exported as vectors. Node style images are embedded as PNG and listed in
+`rasterVisualIds`. An image that cannot be embedded is listed in `omittedVisuals`.
 
 Image primitives accept only embedded base64 PNG/JPEG/WebP/GIF with validated
 header dimensions. Repeated payloads share one definition within the SVG and

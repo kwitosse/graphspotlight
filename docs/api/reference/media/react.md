@@ -59,20 +59,24 @@ export function ServiceMap() {
 }
 ```
 
-- Without a height, the graph stays blank.
+- The graph fills its parent when that has a height. A height from `style` or
+  `className` wins. Without either, the graph stays blank.
 - Keep `graph` outside the component or memoize it. A new object reloads the data.
   Built-in layouts and themes can be created inline. See
   [change the layout or theme](#change-the-layout-or-theme).
 - `extent: 'rendered'` also makes room for the labels and the full size of the
-  nodes. `fitToViewOnLayout` without options fits only the node centers, so
-  outer nodes can be cut off.
+  nodes. `fitToViewOnLayout` without options does the same. With options but no
+  `extent`, only the node centers are fitted, so outer nodes can be cut off.
+- The fit stops at zoom 1.25, so that a few nodes do not fill the view. Set
+  `maxZoom` for another limit.
 
 `selection` can be controlled by the application. `defaultSelection` seeds
 uncontrolled selection. `ref` exposes engine-backed helpers such as
-`fitToView`, `centerOnNode`, `exportImage`, `runLayout`, `setViewport`, `render`, and selection updates.
+`fitToView`, `centerOnNode`, `exportImage`, `exportSvg`, `runLayout`, `setViewport`, `render`, and selection updates.
 
 If your nodes have their own positions, the component brings them into view when
-it is first shown, unless a node is already visible. Set `fitToViewOnLayout` to always fit
+it is first shown, unless a node is already visible. After a `layout` that you
+pass, it does so when a node would be cut off. Set `fitToViewOnLayout` to always fit
 the first view, or to `false` to leave the camera alone. A `viewport` or
 `defaultViewport` wins.
 
@@ -178,9 +182,12 @@ import {
 - `GraphTimeline` adds a slider with a play button and shows the graph as it was
   at one moment. Say when nodes or edges exist with `nodeTime` or `edgeTime`. See
   [the timeline guide](../guides/timeline.md).
+- `GraphLegend` explains colors, sizes and lines from your style scales or your own
+  entries. Pointing at an entry highlights its nodes, and a click hides them. See
+  [scales and legends](style-scales.md#show-a-legend).
 - `useGraphView()` returns the view to your own components inside `Graph`, with
   the same methods as the ref. It is null until the graph is ready.
-- To place the controls, the minimap or the timeline somewhere else, pass them
+- To place the controls, the minimap, the legend or the timeline somewhere else, pass them
   the view from `onReady` as `view`.
 
 The minimap needs the Canvas renderer, which is the default. With the WebGL
@@ -211,6 +218,8 @@ const groups = [
   the boxes of open groups do not overlap. The same is true with
   `layout={createHierarchicalLayout()}`. Other layouts do not know about groups,
   so their boxes [can overlap](nested-groups.md#layouts-and-open-groups).
+- Groups that you add later are arranged the same way, as long as a layout has
+  placed the nodes. Nodes that your app has placed stay where they are.
 - To keep the closed groups in your state, use `collapsedGroupIds` with
   `onCollapsedGroupsChange`.
 - `groupBackground` sets the room around the members and the colors. `false`
@@ -261,11 +270,15 @@ view.current?.centerOnNode('orders', { zoom: 1.2, durationMs: 300 })
 
 // `dataUrl` holds a PNG of the whole graph.
 const image = view.current?.exportImage({ scope: 'graph', padding: 32 })
+
+// `svg` holds the same picture as a vector document.
+const vector = view.current?.exportSvg({ scope: 'graph', padding: 32 })
 ```
 
 Pass `reducedMotion: true` to skip the animation for people who prefer less
 motion. HTML layers are not part of the image. See
-[bitmap export](bitmap-export.md) for all options.
+[bitmap export](bitmap-export.md) and [SVG export](svg-export.md) for all
+options.
 
 ## Change the layout or theme
 
@@ -281,7 +294,8 @@ layout with unchanged options, so you can create it inline.
 - Memoize layouts that take functions, such as `accessors` or `metric`, and your
   own layouts. GraphSpotlight cannot compare functions, so a new layout object
   runs again. A custom layout can set `configurationKey` to opt in.
-- To run the same layout again, call `ref.current.runLayout()`.
+- To run the same layout again, call `ref.current.runLayout()`. Without a
+  `layout`, this runs the automatic one, which can move every node.
 - A theme that changes node sizes does not move nodes. Call `runLayout()` if you
   need new spacing.
 - Keep `rendererFactory` stable. A new function replaces the renderer and
