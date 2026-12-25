@@ -66,6 +66,7 @@ const preview: Preview = {
             'Copy, paste and undo',
             'Record updates',
             'Lists and tables',
+            'Mermaid and Graphviz',
             'GraphML and GEXF',
             'JSON and Graphology',
             'Image and print export'

@@ -8,7 +8,7 @@ import {
   type Parsed
 } from './types'
 
-const MAX_ISSUES = 20
+export const MAX_ISSUES = 20
 
 /** Collects nodes and edges from one input and creates the nodes edges need. */
 export class Collector {
@@ -105,9 +105,42 @@ export class Collector {
     // Keep this one even when the list of issues is already full.
     this.issues.unshift({
       level: 'note',
-      message: `Only the first ${LIMITS.nodes.toLocaleString('en')} nodes and ${LIMITS.edges.toLocaleString('en')} edges are drawn here. The library itself has no such limit.`
+      message: LIMIT_MESSAGE
     })
   }
+}
+
+const LIMIT_MESSAGE = `Only the first ${LIMITS.nodes.toLocaleString('en')} nodes and ${LIMITS.edges.toLocaleString('en')} edges are drawn here. The library itself has no such limit.`
+
+/** Keeps the first nodes and edges of a graph that is too large to edit. */
+export function withinLimits(parsed: Parsed): Parsed {
+  if (
+    parsed.nodes.length <= LIMITS.nodes &&
+    parsed.edges.length <= LIMITS.edges
+  )
+    return parsed
+  const nodes = parsed.nodes.slice(0, LIMITS.nodes)
+  const ids = new Set(nodes.map(({ id }) => id))
+  return {
+    ...parsed,
+    nodes,
+    edges: parsed.edges
+      .filter(({ source, target }) => ids.has(source) && ids.has(target))
+      .slice(0, LIMITS.edges),
+    issues: [{ level: 'note', message: LIMIT_MESSAGE }, ...parsed.issues]
+  }
+}
+
+/** Reads numbers in text values, also below a key like `__proto__`. */
+export function toFields(
+  values: Readonly<Record<string, string | number | boolean>>
+): Fields {
+  return Object.fromEntries(
+    Object.entries(values).map(([key, value]) => [
+      key,
+      typeof value === 'string' ? toValue(value) : value
+    ])
+  )
 }
 
 /** Turns "12" into 12 but keeps "007" and "1e999" as text. */

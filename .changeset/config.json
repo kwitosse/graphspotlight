@@ -4,6 +4,7 @@
   "fixed": [
     [
       "@graphspotlight/adapter-csv",
+      "@graphspotlight/adapter-diagram",
       "@graphspotlight/adapter-gexf",
       "@graphspotlight/adapter-graphml",
       "@graphspotlight/adapter-graphology",

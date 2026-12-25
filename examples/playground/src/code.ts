@@ -194,6 +194,7 @@ function printText(value: string): string {
 function printInline(value: unknown): string {
   if (typeof value === 'string') return printText(value)
   if (typeof value !== 'object' || value === null) return String(value)
+  if (Array.isArray(value)) return `[${value.map(printInline).join(', ')}]`
   return `{ ${Object.entries(value)
     .map(([key, entry]) => `${printKey(key)}: ${printInline(entry)}`)
     .join(', ')} }`

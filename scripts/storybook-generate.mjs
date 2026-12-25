@@ -977,6 +977,22 @@ targets.push({
     links: ['../docs/guides/gexf-exchange.html#files-from-gephi-and-networkx']
   })
 })
+targets.push({
+  relative: 'apps/storybook/src/recipes/diagram-import.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'diagram-import--mermaid-and-graphviz',
+    kind: 'recipe',
+    task: 'integration',
+    title: 'Open Mermaid and Graphviz diagrams',
+    description:
+      'Turn a Mermaid flowchart or a DOT file into a graph and see which parts look different.',
+    search:
+      'mermaid flowchart graphviz dot digraph subgraph cluster diagram text import parse issues',
+    test: 'diagram-import.spec.ts#mermaid-and-graphviz',
+    links: ['../docs/guides/diagram-import.html']
+  })
+})
 const xmlBudgets = claim({
   id: 'xml-budgets--compare-input-limits',
   kind: 'recipe',

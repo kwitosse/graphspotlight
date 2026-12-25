@@ -36,6 +36,7 @@ adopting a preview.
 | [`@graphspotlight/adapter-csv`](./reference/modules/_graphspotlight_adapter-csv.html)                             | Optional     | CSV and TSV import                                                |
 | [`@graphspotlight/adapter-graphml`](./reference/modules/_graphspotlight_adapter-graphml.html)                     | Optional     | Bounded GraphML import and export                                 |
 | [`@graphspotlight/adapter-gexf`](./reference/modules/_graphspotlight_adapter-gexf.html)                           | Optional     | Static GEXF import and export                                     |
+| [`@graphspotlight/adapter-diagram`](./reference/modules/_graphspotlight_adapter-diagram.html) | Optional | Mermaid flowchart and Graphviz import |
 | [`@graphspotlight/adapter-graphology`](./reference/modules/_graphspotlight_adapter-graphology.html)               | Optional     | Graphology snapshot and pull bridge                               |
 | [`@graphspotlight/adapter-maplibre`](./reference/modules/_graphspotlight_adapter-maplibre.index.html)             | Optional     | Geographic anchor validation                                      |
 | [`@graphspotlight/adapter-maplibre/maplibre`](./reference/modules/_graphspotlight_adapter-maplibre.maplibre.html) | Optional     | Scoped integration with an app-owned MapLibre map                 |

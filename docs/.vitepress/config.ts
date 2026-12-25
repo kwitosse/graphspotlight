@@ -353,6 +353,10 @@ export default defineConfig({
             link: '/concepts/selection-resize.html'
           },
           { text: 'CSV', link: '/guides/csv-import.html' },
+          {
+            text: 'Mermaid and Graphviz',
+            link: '/guides/diagram-import.html'
+          },
           { text: 'GraphML', link: '/guides/graphml-exchange.html' },
           { text: 'GEXF', link: '/guides/gexf-exchange.html' },
           { text: 'PNG export', link: '/concepts/bitmap-export.html' },
