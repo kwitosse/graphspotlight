@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
 
 // The positions below belong to this window size.
@@ -146,4 +147,62 @@ test('the grid demo swaps rows and columns in the frame', async ({ page }) => {
   const before = await pixels()
   await frame.getByRole('checkbox', { name: 'One column per app' }).check()
   await expect.poll(pixels).not.toBe(before)
+})
+
+test('every layout example arranges its graph without an error', async ({
+  page
+}) => {
+  test.setTimeout(120_000)
+  const errors: string[] = []
+  // A failed layout goes to the console, not to the page.
+  page.on('console', (entry) => {
+    if (entry.type() === 'error') errors.push(entry.text())
+  })
+  const examples: { id: string }[] = JSON.parse(
+    readFileSync(
+      new URL(
+        '../../apps/storybook/content/showcase/layouts.json',
+        import.meta.url
+      ),
+      'utf8'
+    )
+  )
+  for (const { id } of examples)
+    await test.step(id, async () => {
+      await open(page, id)
+      expect(errors, id).toEqual([])
+    })
+})
+
+test('a mind map makes room for a new idea', async ({ page }) => {
+  const { pixels, status } = await open(page, 'mind-map-layout--plan-a-trip')
+  await expect(status).toContainText('13 ideas')
+  const before = await pixels()
+  await page.getByRole('button', { name: 'Add to See' }).click()
+  await expect(status).toContainText('14 ideas')
+  await expect.poll(async () => (await pixels()) === before).toBe(false)
+  await expect(page.getByRole('button', { name: 'Add to See' })).toBeDisabled()
+})
+
+test('layout options rearrange the same graph', async ({ page }) => {
+  for (const [id, choice] of [
+    ['dendrogram-layout--animal-families', 'Straight'],
+    ['force-atlas-layout--forum-topics', 'Tight']
+  ]) {
+    const { pixels } = await open(page, id)
+    const before = await pixels()
+    await page.getByRole('radio', { name: choice }).check({ force: true })
+    await expect.poll(async () => (await pixels()) === before).toBe(false)
+  }
+})
+
+test('a click puts another table in the middle of the lineage', async ({
+  page
+}) => {
+  const { surface, status } = await open(page, 'lineage-layout--trace-a-table')
+  await expect(status).toContainText('customers uses data from 7 places')
+  // The first table on the left is a source, so nothing comes before it.
+  const box = (await surface.boundingBox())!
+  await page.mouse.click(box.x + box.width * 0.08, box.y + box.height * 0.4)
+  await expect(status).toContainText('Card payments uses data from 0 places')
 })

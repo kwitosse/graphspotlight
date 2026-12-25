@@ -337,6 +337,13 @@ export function fitViewport<NodeData, EdgeData>(
     positions,
     scene
   )
+  if (result?.edgeRoutes?.mode === 'replace') {
+    // Bent edges can lead around the outer nodes.
+    const bounds = pointBounds(
+      result.edgeRoutes.items.flatMap(({ points }) => points)
+    )
+    if (bounds) items.push(bounds)
+  }
   if (runtime.renderer?.getLayerBounds) {
     // Layers read the places that the layout is about to give the nodes.
     const nodes = result
@@ -362,6 +369,25 @@ export function fitViewport<NodeData, EdgeData>(
   if (items.length === 0 && result !== null)
     return fitBounds(viewport, result.bounds, options)
   return fitSceneExtents(viewport, items, options)
+}
+
+function pointBounds(points: readonly Point[]): SceneExtentItem | undefined {
+  if (points.length === 0) return undefined
+  let minX = Infinity
+  let minY = Infinity
+  let maxX = -Infinity
+  let maxY = -Infinity
+  for (const { x, y } of points) {
+    minX = Math.min(minX, x)
+    minY = Math.min(minY, y)
+    maxX = Math.max(maxX, x)
+    maxY = Math.max(maxY, y)
+  }
+  return {
+    center: { x: (minX + maxX) / 2, y: (minY + maxY) / 2 },
+    halfWidth: (maxX - minX) / 2,
+    halfHeight: (maxY - minY) / 2
+  }
 }
 
 /** The bodies and labels of all drawn nodes, or of the placed ones with these keys. */

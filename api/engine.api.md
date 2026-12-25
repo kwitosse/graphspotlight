@@ -1374,6 +1374,15 @@ interface ProjectionViewEdgeProvenance {
     };
 }
 
+// RegionLayerOptions
+interface RegionLayerOptions {
+    readonly id?: string;
+    readonly layout: Pick<RegionLayout, 'getRegions'>;
+    readonly fill?: RegionStyle<string>;
+    readonly stroke?: RegionStyle<string>;
+    readonly labels?: ((region: LayoutRegion) => string) | boolean;
+}
+
 // ResolvedGraphStyleRules
 type ResolvedGraphStyleRules<NodeData = unknown, EdgeData = unknown> = Readonly<Required<GraphStyleRules<NodeData, EdgeData>>>;
 
@@ -1689,6 +1698,9 @@ function createLocalGroupLayoutController<N = unknown, E = unknown>(engine: Grap
 // createNewNodeFollower
 function createNewNodeFollower<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>): GraphNewNodeFollower;
 
+// createRegionLayer
+function createRegionLayer<N = unknown, E = unknown>(options: RegionLayerOptions): CanvasGraphLayer<N, E>;
+
 // createSavedViewHistory
 function createSavedViewHistory<N, E>(engine: GraphEngine<N, E>, options?: SavedViewHistoryOptions<N, E>): SavedViewHistory;
 
@@ -1800,4 +1812,7 @@ interface GraphEngineRenderEventBase {
     readonly reasons: readonly GraphEngineRenderReason[];
     readonly snapshotVersion: number;
 }
+
+// RegionStyle
+type RegionStyle<Value> = ((region: LayoutRegion) => Value) | Value;
 ```
