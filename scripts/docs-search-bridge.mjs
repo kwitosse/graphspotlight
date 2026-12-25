@@ -32,6 +32,12 @@ const workflows = [
     ['parseRawGraphJson', 'validateRawGraph']
   ],
   [
+    'Show a Neo4j graph',
+    'guides/neo4j.md',
+    '@graphspotlight/adapter-neo4j',
+    ['neo4jToGraph']
+  ],
+  [
     'Import CSV tables',
     'guides/csv-import.md',
     '@graphspotlight/adapter-csv',

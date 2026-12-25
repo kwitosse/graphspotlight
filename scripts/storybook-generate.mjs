@@ -981,6 +981,22 @@ targets.push({
   story: xmlBudgets,
   verifyTypeEvidence: true
 })
+targets.push({
+  relative: 'apps/storybook/src/recipes/neo4j-expand.tsx',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'neo4j--expand-on-click',
+    kind: 'recipe',
+    task: 'integration',
+    title: 'Load neighbors from Neo4j',
+    description:
+      'Turn Cypher query results into a graph and load more with a click.',
+    search:
+      'Neo4j Cypher graph database neighbors expand on demand driver Query API elementId placeholder missing nodes merge',
+    test: 'neo4j.spec.ts',
+    links: ['../docs/guides/neo4j.html']
+  })
+})
 const csvDiagnostics = claim({
   id: 'csv-diagnostics--inspect-import',
   kind: 'recipe',

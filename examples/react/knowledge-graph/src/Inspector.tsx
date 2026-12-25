@@ -1,8 +1,9 @@
+import type { Neo4jValue } from '@graphspotlight/adapter-neo4j'
 import type { GraphId } from '@graphspotlight/core'
 import type { Selection } from './GraphView'
 import { Icon } from './Icon'
 import { KindIcon } from './KindIcon'
-import { toWords, type KnowledgeGraph, type PlainValue } from './neo4j/toGraph'
+import { toWords, type KnowledgeGraph } from './neo4j/toGraph'
 import { loadLabel } from './labels'
 import type { LoadStatus } from './useKnowledgeGraph'
 
@@ -217,7 +218,7 @@ function NodeButton(props: {
   )
 }
 
-function Properties({ of }: { of: Record<string, PlainValue> }) {
+function Properties({ of }: { of: Record<string, Neo4jValue> }) {
   // The heading shows the name or title, the slider shows the utilization.
   const rows = Object.entries(of).filter(
     ([key]) => !['name', 'title', 'utilization'].includes(key)
@@ -228,9 +229,17 @@ function Properties({ of }: { of: Record<string, PlainValue> }) {
       {rows.map(([key, value]) => (
         <div key={key}>
           <dt>{key}</dt>
-          <dd>{Array.isArray(value) ? value.join(', ') : String(value)}</dd>
+          <dd>{toText(value)}</dd>
         </div>
       ))}
     </dl>
   )
+}
+
+function toText(value: Neo4jValue): string {
+  if (Array.isArray(value)) return value.map(toText).join(', ')
+  // A point, such as { srid: 4326, x: 13.4, y: 52.5 }.
+  if (typeof value === 'object' && value !== null)
+    return `${toText(value.x ?? null)}, ${toText(value.y ?? null)}`
+  return String(value)
 }

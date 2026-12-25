@@ -13,6 +13,7 @@
     "@graphspotlight/adapter-graphml": "workspace:*",
     "@graphspotlight/adapter-graphology": "workspace:*",
     "@graphspotlight/adapter-maplibre": "workspace:*",
+    "@graphspotlight/adapter-neo4j": "workspace:*",
     "@graphspotlight/analytics": "workspace:*",
     "@graphspotlight/angular": "workspace:*",
     "@graphspotlight/core": "workspace:*",

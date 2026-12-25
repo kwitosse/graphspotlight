@@ -340,6 +340,7 @@ export default defineConfig({
             text: 'Resize a selection',
             link: '/concepts/selection-resize.html'
           },
+          { text: 'Neo4j', link: '/guides/neo4j.html' },
           { text: 'CSV', link: '/guides/csv-import.html' },
           { text: 'GraphML', link: '/guides/graphml-exchange.html' },
           { text: 'GEXF', link: '/guides/gexf-exchange.html' },

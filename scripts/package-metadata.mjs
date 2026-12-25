@@ -31,6 +31,7 @@ const descriptions = {
   vue: 'Thin Vue 3 bindings for the GraphSpotlight engine',
   analytics: 'Pure graph analysis over public graph snapshots',
   'adapter-csv': 'CSV and TSV graph data import',
+  'adapter-neo4j': 'Neo4j and Cypher query results to graph data',
   'adapter-graphology': 'Structural Graphology graph adapter',
   'adapter-graphml': 'GraphML graph data import and export',
   'adapter-gexf': 'GEXF graph data import and export',

@@ -1,7 +1,7 @@
 {
   "provenance": {
     "repository": "https://github.com/kwitosse/graphspotlight",
-    "revision": "sha256:b2d7a50536b8b7b35e59a81c8d4f6949809540f97ebd75976add639adfd39363",
+    "revision": "sha256:4ae309b5ec912edf1f0df4f94d4bcb3eb8f4ff009f263632565eebb01aae50fd",
     "license": "MIT",
     "licensePath": "LICENSE",
     "licenseSha256": "184b9a4a778f5003c2d1942a06944baee0ceab337ab54ae1d5073c16fd6499ab",
@@ -49,6 +49,14 @@
       "description": "GraphSpotlight: Geographic graph anchors and scoped MapLibre presentation",
       "manifestPath": "packages/adapter-maplibre/package.json",
       "manifestSha256": "c296cbb4b5370ea18970dbe7efba66990b6f6bef0ec1e377b56cd2c97f7b4cae"
+    },
+    {
+      "name": "@graphspotlight/adapter-neo4j",
+      "version": "0.0.0",
+      "license": "MIT",
+      "description": "GraphSpotlight: Neo4j and Cypher query results to graph data",
+      "manifestPath": "packages/adapter-neo4j/package.json",
+      "manifestSha256": "dcbfee4b8ace665bbf90f2935f0580ac437c5ef0df605620d116a237954bc317"
     },
     {
       "name": "@graphspotlight/analytics",
@@ -251,6 +259,13 @@
       "section": "dependencies",
       "range": "workspace:*",
       "manifestPath": "packages/adapter-maplibre/package.json"
+    },
+    {
+      "source": "@graphspotlight/adapter-neo4j",
+      "target": "@graphspotlight/core",
+      "section": "dependencies",
+      "range": "workspace:*",
+      "manifestPath": "packages/adapter-neo4j/package.json"
     },
     {
       "source": "@graphspotlight/analytics",

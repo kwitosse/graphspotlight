@@ -8,6 +8,7 @@
       "@graphspotlight/adapter-graphml",
       "@graphspotlight/adapter-graphology",
       "@graphspotlight/adapter-maplibre",
+      "@graphspotlight/adapter-neo4j",
       "@graphspotlight/analytics",
       "@graphspotlight/angular",
       "@graphspotlight/core",

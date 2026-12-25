@@ -188,8 +188,8 @@ CHUNK_PAGES = {name.removeprefix("docs/").removesuffix(".html").replace("/", "_"
                for name in REPOSITORY_LINKS if name.startswith("docs/")}
 API_MODULE = re.compile(r"docs/api/reference/modules/_graphspotlight_[\w-]+\.html")
 PUBLISHED = (
-    "adapter-csv", "adapter-gexf", "adapter-graphml", "adapter-graphology", "adapter-maplibre", "analytics",
-    "angular", "core", "editing", "engine", "export-browser", "interactions", "layer-density", "layer-minimap",
+    "adapter-csv", "adapter-gexf", "adapter-graphml", "adapter-graphology", "adapter-maplibre", "adapter-neo4j",
+    "analytics", "angular", "core", "editing", "engine", "export-browser", "interactions", "layer-density", "layer-minimap",
     "layout-elk", "layout-webgl", "layouts", "react", "renderer", "renderer-webgl", "spatial", "svelte", "vue",
 )
 SDK_PACKAGE = rb"@graphspotlight/(?:" + "|".join(sorted(PUBLISHED, reverse=True)).encode() + rb")"

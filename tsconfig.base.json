@@ -51,7 +51,8 @@
       "@graphspotlight/adapter-maplibre/maplibre": [
         "packages/adapter-maplibre/src/maplibre.ts"
       ],
-      "@graphspotlight/editing": ["packages/editing/src/index.ts"]
+      "@graphspotlight/editing": ["packages/editing/src/index.ts"],
+      "@graphspotlight/adapter-neo4j": ["packages/adapter-neo4j/src/index.ts"]
     },
     "strict": true,
     "declaration": true,

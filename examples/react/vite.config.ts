@@ -33,6 +33,7 @@ export default defineConfig({
         /index\.js$/,
         'internal.js'
       ),
+      '@graphspotlight/adapter-neo4j': packageEntry('adapter-neo4j'),
       '@graphspotlight/analytics': packageEntry('analytics'),
       '@graphspotlight/core': packageEntry('core'),
       '@graphspotlight/engine': packageEntry('engine'),

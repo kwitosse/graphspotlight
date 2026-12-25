@@ -64,6 +64,7 @@ This file holds the rules, a complete starter for each framework and copyable re
 - `@graphspotlight/svelte`: `Graph` for Svelte.
 - `@graphspotlight/angular`: `Graph` for Angular.
 - `@graphspotlight/analytics`: paths, centrality and communities.
+- `@graphspotlight/adapter-neo4j`: turn Neo4j and Cypher results into a graph.
 - `@graphspotlight/adapter-csv`: import CSV tables. Also `adapter-graphml`, `adapter-gexf`.
 - `@graphspotlight/layer-minimap`: an overview map.
 - `@graphspotlight/renderer-webgl`: WebGL drawing for very large graphs.
