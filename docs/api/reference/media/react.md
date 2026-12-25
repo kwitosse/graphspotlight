@@ -141,6 +141,11 @@ export function TeamMap(props: {
   [ordered rules](../guides/styling.md#apply-ordered-rules-without-changing-graph-data).
 - `viewFilters` hides nodes and edges and leaves `graph` as it is. When a filter
   reveals nodes that have no position yet, the layout runs again.
+- `labels` sets when labels are drawn. By default, labels that would cover each
+  other are hidden until you zoom in. `labels={{ mode: 'all' }}` always draws all
+  of them. The options belong to the default renderer. With your own
+  `rendererFactory`, pass them to that renderer. An object written inline is fine
+  here.
 - `edgeAnchors` returns the points where an edge starts and ends, for example
   ports.
 - `onNodeDoubleClick` runs after the two `onNodeClick` calls of the same double
@@ -172,7 +177,7 @@ import {
 - `GraphControls` zooms in and out and shows the whole graph. Pass `labels` to
   translate the names, and children to add your own buttons.
 - `GraphMinimap` shows an overview. Drag in it to move the camera. Its colors
-  follow the theme.
+  follow the theme. When the graph is fitted, its nodes stay clear of the minimap.
 - `GraphPanel` places any content in a corner: `top-left`, `top-right`,
   `bottom-left` or `bottom-right`.
 - `GraphTimeline` adds a slider with a play button and shows the graph as it was

@@ -158,6 +158,8 @@ export class EngineState<NodeData, EdgeData> {
   viewportGeneration = 0
   /** Height in pixels that a bar covers at the bottom. Fits leave it free. */
   bottomInset = 0
+  /** Elements above the drawing that a fit keeps clear of nodes. */
+  readonly covers = new Set<() => HTMLElement | null>()
   /** The last fit. A new inset repeats it while the camera is untouched. */
   lastFit: {
     readonly viewport: ViewportState

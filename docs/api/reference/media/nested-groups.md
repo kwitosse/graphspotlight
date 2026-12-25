@@ -100,7 +100,9 @@ can overlap and contain nodes of others. Close the groups, use one of the two
 arrangements above, or
 [read the groups in your own layout](../guides/custom-layouts.md#make-room-for-open-groups).
 
-A closed group is a single node for every layout. Closing a group moves nothing.
+A closed group is a single node for every layout. Your own layout can
+[recognize these nodes](../guides/custom-layouts.md#recognize-closed-groups).
+Closing a group moves nothing.
 In the framework components, opening a group runs the layout again when its nodes
 have no place yet, or when a layout ran while the group was closed. With an
 engine, or after you add groups to a graph that is already arranged, run the

@@ -1103,7 +1103,9 @@ export const Graph = /* @__PURE__ */ defineComponent({
         const created = createGraphEngine<unknown, unknown>({
           graph:
             preserve && !firstLayout
-              ? positionMemory.prepare(props.graph)
+              ? positionMemory.prepare(props.graph, {
+                  groups: presentation.viewGroups
+                })
               : props.graph,
           renderer,
           layout: currentLayout() ?? undefined,
@@ -1152,7 +1154,10 @@ export const Graph = /* @__PURE__ */ defineComponent({
             positionMemory.capture(live, created.getNodeMeasurements())
             return awaitsFirstLayout(positionMemory, graph, currentLayout())
               ? graph
-              : positionMemory.prepare(graph)
+              : positionMemory.prepare(graph, {
+                  groups: presentationProps().viewGroups,
+                  view: created.viewSnapshot()
+                })
           },
           onPublished: (graph) => {
             lastGraph = graph

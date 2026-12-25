@@ -1,3 +1,4 @@
+import { fitClearOfCovers } from './covered-areas.js'
 import type { EngineState } from './engine-state.js'
 import { GraphStyleEvaluationError } from './style-rules.js'
 import { assertActive } from './engine-lifecycle-events.js'
@@ -176,11 +177,11 @@ export function fitToView<NodeData, EdgeData>(
 ): ViewportState {
   assertActive(runtime)
   validateFitOptions(options)
-  const target = fitViewport(
+  const target = fitClearOfCovers(
     runtime,
-    runtime.viewport,
+    aboveInset(runtime, runtime.viewport, options),
     null,
-    aboveInset(runtime, runtime.viewport, options)
+    (fit) => fitViewport(runtime, runtime.viewport, null, fit)
   )
   if (options.nodeIds)
     return target === runtime.viewport
@@ -224,6 +225,13 @@ export function setBottomInset<NodeData, EdgeData>(
 ): void {
   if (runtime.destroyed || runtime.bottomInset === inset) return
   runtime.bottomInset = inset
+  repeatLastFit(runtime)
+}
+
+/** Fits again after the free space changed, unless the camera moved since. */
+export function repeatLastFit<NodeData, EdgeData>(
+  runtime: EngineState<NodeData, EdgeData>
+): void {
   const { lastFit, viewport } = runtime
   if (!lastFit || !sameRegionViewport(lastFit.viewport, viewport)) return
   if (lastFit.ofLayout) showItemsOfAllTimes(runtime)
@@ -237,11 +245,27 @@ export function getFitViewport<NodeData, EdgeData>(
 ): ViewportState {
   assertActive(runtime)
   validateFitOptions(options)
-  const { nodeIds, ...fit } = {
-    ...aboveInset(runtime, runtime.viewport, options),
-    extent: options.extent ?? ('rendered' as const),
-    ...(options.nodeIds && { maxZoom: options.maxZoom ?? FIT_MAX_ZOOM })
-  }
+  const target = constrainCamera(
+    runtime,
+    fitClearOfCovers(
+      runtime,
+      {
+        ...aboveInset(runtime, runtime.viewport, options),
+        extent: options.extent ?? ('rendered' as const),
+        ...(options.nodeIds && { maxZoom: options.maxZoom ?? FIT_MAX_ZOOM })
+      },
+      null,
+      (fit) => measureFit(runtime, fit)
+    )
+  )
+  runtime.fitViewportTargets.add(target)
+  return target
+}
+
+function measureFit<NodeData, EdgeData>(
+  runtime: EngineState<NodeData, EdgeData>,
+  { nodeIds, ...fit }: GraphEngineFitOptions
+): ViewportState {
   const renderer = runtime.renderer
   let measured: ViewportState | undefined
   if (fit.extent === 'rendered' && renderer?.getRenderedFitViewport) {
@@ -264,18 +288,15 @@ export function getFitViewport<NodeData, EdgeData>(
       runtime.viewportConstraints?.panExtent
     )
   }
-  const target = constrainCamera(
-    runtime,
+  return (
     measured ??
-      fitViewport(
-        runtime,
-        runtime.viewport,
-        null,
-        nodeIds ? { ...fit, nodeIds } : fit
-      )
+    fitViewport(
+      runtime,
+      runtime.viewport,
+      null,
+      nodeIds ? { ...fit, nodeIds } : fit
+    )
   )
-  runtime.fitViewportTargets.add(target)
-  return target
 }
 
 /**
@@ -432,11 +453,11 @@ function fitAndRemember<NodeData, EdgeData>(
 ): ViewportState {
   const fitted = constrainCamera(
     runtime,
-    fitViewport(
+    fitClearOfCovers(
       runtime,
-      viewport,
+      aboveInset(runtime, viewport, options),
       result,
-      aboveInset(runtime, viewport, options)
+      (fit) => fitViewport(runtime, viewport, result, fit)
     )
   )
   runtime.lastFit = { viewport: fitted, options, ofLayout: true }

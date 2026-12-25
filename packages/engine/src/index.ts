@@ -267,6 +267,7 @@ export type {
   GraphEdgeAnchors
 } from './edge-anchors.js'
 export type {
+  GraphPositionGroups,
   GraphPositionMemory,
   GraphPositionMemoryOptions
 } from './position-memory.js'

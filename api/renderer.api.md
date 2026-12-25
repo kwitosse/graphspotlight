@@ -1865,6 +1865,7 @@ class SlimCanvasGraphRenderer<NodeData = unknown, EdgeData = unknown> implements
     get frame(): GraphRendererFrameCapability | undefined;
     constructor(options?: SlimCanvasGraphRendererOptions<NodeData, EdgeData>);
     setVisuals(options: CanvasVisualsOptions<NodeData, EdgeData>): void;
+    setLabels(options?: AutomaticLabelOptions): void;
     invalidateVisuals(): void;
     addLayer(layer: GraphLayer<NodeData, EdgeData>, options?: {
         readonly enabled?: boolean;

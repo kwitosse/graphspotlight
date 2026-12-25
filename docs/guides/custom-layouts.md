@@ -140,8 +140,7 @@ undefined. Each entry has these fields:
 - `padding`: the room that the box needs around these nodes, with its border,
   name and button
 
-Closed groups are ordinary nodes of the snapshot and are not listed. This layout
-gives every group a row of its own:
+This layout gives every group a row of its own:
 
 ```ts
 const rows: CustomGraphLayout = {
@@ -166,6 +165,45 @@ the layout needs node sizes to keep boxes apart. The engine then measures the
 nodes before a run with open groups. The layout has to return the `provenance` of
 that geometry. A layout pipeline passes the groups to its stages, and
 `createLayoutWorkerInput` copies them for a Worker.
+
+### Recognize closed groups
+
+A closed group is a single node of the snapshot. `context.closedGroups` tells you
+which nodes these are. Without closed groups it is undefined. Each entry has these
+fields:
+
+- `id`, `label` and, inside an open group, `parentId`
+- `nodeKey`: the `key` of the node that stands for the group
+- `memberKeys`: all nodes inside, which are not part of the snapshot
+
+This layout puts closed groups in a row of their own and leaves more room around
+the ones with many members:
+
+```ts
+const groupsFirst: CustomGraphLayout = {
+  name: 'groups-first',
+  run(snapshot, context) {
+    const members = new Map(
+      context?.closedGroups?.map(({ nodeKey, memberKeys }) => [
+        nodeKey,
+        memberKeys.length
+      ])
+    )
+    const next = { groups: 0, nodes: 0 }
+    return {
+      positions: snapshot.nodes.map(({ id, key }) => {
+        const size = members.get(key)
+        const row = size === undefined ? 'nodes' : 'groups'
+        const x = next[row]
+        next[row] += 80 + 4 * (size ?? 0)
+        return { id, position: { x, y: row === 'groups' ? 0 : 160 } }
+      })
+    }
+  }
+}
+```
+
+A pipeline and `createLayoutWorkerInput` pass these on as well.
 
 ## Preserve IDs, partial patches and complete bounds
 

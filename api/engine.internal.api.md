@@ -38,6 +38,9 @@ function finishLayout<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData
 // getGraphLayers @internal
 function getGraphLayers<NodeData, EdgeData>(renderer: object): GraphLayerRegistrar<NodeData, EdgeData> | null;
 
+// keepFitsClearOf @internal
+function keepFitsClearOf<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, getElement: () => HTMLElement | null): () => void;
+
 // missingLayersError @internal
 function missingLayersError(feature: string): Error;
 

@@ -174,7 +174,7 @@ export class SlimCanvasGraphRenderer<
   protected resizePending = false
   private stopObservingPixelRatio: (() => void) | null = null
   /** @internal */
-  protected readonly labelOptions: ResolvedAutomaticLabelOptions
+  protected labelOptions: ResolvedAutomaticLabelOptions
   private labelRetry: ReturnType<typeof setTimeout> | null = null
   private retryingLabels = false
   private readonly nativeEdgeStroke: ReturnType<typeof canvasWorldStroke>
@@ -287,6 +287,19 @@ export class SlimCanvasGraphRenderer<
   setVisuals(options: CanvasVisualsOptions<NodeData, EdgeData>): void {
     this.assertActive()
     this.visuals.configure(options)
+  }
+
+  /**
+   * Replaces the `labels` options of the constructor and draws again. Omitted
+   * options return to their defaults.
+   */
+  setLabels(options: AutomaticLabelOptions = {}): void {
+    this.assertActive()
+    this.labelOptions = resolveLabelOptions(options)
+    this.cancelLabelRetry()
+    this.resolvedLabels = null
+    this.invalidateViewportRaster()
+    this.invalidateLayers()
   }
 
   /** Rebuild visual geometry and picking after captured state or assets change. */

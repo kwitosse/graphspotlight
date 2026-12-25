@@ -260,6 +260,7 @@ interface GraphProps<NodeData = unknown, EdgeData = unknown> extends GraphStruct
     readonly highlightNeighborsOn?: HighlightNeighborsTrigger;
     readonly tooltip?: GraphTooltipRender<NodeData, EdgeData> | boolean;
     readonly focusOnPointerDown?: boolean;
+    readonly labels?: AutomaticLabelOptions;
     readonly visuals?: CanvasVisualsOptions<NodeData, EdgeData>;
     readonly rendererFactory?: GraphRendererFactory<NodeData, EdgeData>;
     readonly className?: string;

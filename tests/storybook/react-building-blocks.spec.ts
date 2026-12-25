@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { settledPixels } from '../e2e/support/canvas'
 
 const open = (page: Page, story: string) =>
   page.goto(
@@ -42,6 +43,34 @@ test('closes and opens nested groups', async ({ page }) => {
   await expect(button(page, 'Shop')).toHaveText('+4')
   await button(page, 'Open all groups').click()
   await expect(data).toBeVisible()
+})
+
+test('adds nodes beside a group and shows every label', async ({ page }) => {
+  await open(page, 'growing-group')
+  const canvas = page
+    .getByRole('group', { name: 'Growing shop', exact: true })
+    .locator('canvas')
+    .first()
+  const few = await settledPixels(canvas)
+  await page.getByLabel('Show every label').check()
+  expect(await settledPixels(canvas)).not.toBe(few)
+  await page.getByLabel('Show every label').uncheck()
+  expect(await settledPixels(canvas)).toBe(few)
+
+  // The button sits on the corner of the box, so it moves when the box grows.
+  const corner = async () => {
+    await settledPixels(canvas)
+    return (await button(page, 'Shop').boundingBox())!
+  }
+  const before = await corner()
+  for (let count = 0; count < 4; count++)
+    await button(page, 'Add another service').click()
+  await expect(page.getByRole('status')).toHaveText('8 services')
+  expect(await corner()).toEqual(before)
+  for (let count = 0; count < 8; count++)
+    await button(page, 'Add to the shop').click()
+  await expect(page.getByRole('status')).toHaveText('16 services')
+  expect(await corner()).not.toEqual(before)
 })
 
 test('arranges groups in both reading directions', async ({ page }) => {

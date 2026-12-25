@@ -21,7 +21,7 @@ export const NESTED_GROUP_PADDING = 24
 
 /** How many levels of these groups lie inside each of them. */
 export function groupLevels(
-  groups: readonly GraphViewGroupSnapshot[]
+  groups: readonly Pick<GraphViewGroupSnapshot, 'id' | 'parentId'>[]
 ): ReadonlyMap<string, number> {
   const parents = new Map(groups.map(({ id, parentId }) => [id, parentId]))
   const levels = new Map<string, number>()

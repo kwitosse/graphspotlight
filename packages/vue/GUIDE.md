@@ -905,15 +905,16 @@ Without a component, `attachGraphControls(element, engine)` from
 `@graphspotlight/engine` adds the zoom buttons to an element, and
 [the minimap plugin](https://graphspotlight.dev/docs/concepts/minimap.html) adds the overview.
 
-Both lie on top of the graph. To keep nodes out from under them, reserve room when
-you fit the graph, for example:
+Both lie on top of the graph. When the graph is fitted, the camera keeps its nodes
+out from under the minimap. For the zoom buttons or your own panels, reserve room,
+for example:
 
 ```tsx
 <Graph
   graph={graph}
   fitToViewOnLayout={{
     extent: 'rendered',
-    padding: { top: 24, right: 24, bottom: 150, left: 60 }
+    padding: { top: 24, right: 24, bottom: 24, left: 60 }
   }}
 />
 ```
@@ -994,8 +995,10 @@ New nodes follow these rules:
   measured with `updateNodeMeasurements`, get the room they need. Set the
   attribute too when `styleRules` draw nodes much larger than the default radius
   of 16.
-- **Groups.** The boxes of open groups are not avoided. A new node can land in
-  the box of a group that it does not belong to.
+- **Groups.** A new node stays out of the boxes of open groups that it does not
+  belong to. A new member gets a place in the box of its group, and the box grows
+  if it is full. Known nodes never move, so a box that grows between close
+  neighbors can still enclose one of them.
 
 ### Follow live data with the camera
 
@@ -1244,16 +1247,16 @@ room. Labels are wide, so what helps is space from left to right:
 - `createHierarchicalLayout({ nodeSpacing: 100 })` when they run from top to bottom.
   `nodeSpacing` is the distance inside a layer.
 
-You can also draw all labels, even where they overlap. With an engine, use
-`new CanvasGraphRenderer({ labels: { mode: 'all' } })`. In React, create that
-renderer in a stable function:
+You can also draw all labels, even where they overlap. In React, set `labels`:
 
 ```tsx
-const rendererFactory = () =>
-  new CanvasGraphRenderer<Service, Call>({ labels: { mode: 'all' } })
-
-<Graph graph={graph} rendererFactory={rendererFactory} style={{ height: 400 }} />
+<Graph graph={graph} labels={{ mode: 'all' }} style={{ height: 400 }} />
 ```
+
+With an engine, pass the same options to the renderer, as in
+`new CanvasGraphRenderer({ labels: { mode: 'all' } })`. Change them later with
+`renderer.setLabels()`. In Vue, Svelte and Angular, create that renderer in a
+stable `rendererFactory`.
 
 ### Draw a tree or an org chart
 
