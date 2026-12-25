@@ -664,8 +664,9 @@ textarea::placeholder {
     Menlo,
     Consolas,
     monospace;
-  color: #f1f5fb;
-  background: light-dark(#101932, #131e34);
+  border: 1px solid var(--line);
+  color: var(--text);
+  background: var(--subtle);
 }
 .with-file {
   display: flex;

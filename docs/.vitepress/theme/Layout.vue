@@ -188,10 +188,8 @@ onUnmounted(() => {
           >
         </nav>
         <p>
-          Looking for an older API symbol? GraphSpotlight is a development
-          preview. Check the revision used by your example, then search the
-          current API by symbol or task. An unknown link does not establish a
-          replacement.
+          Looking for an API from an older version? Names can change between
+          alpha releases. Find the current one by task or in the API reference.
           <a
             href="/docs/releases.html#compatibility-expectations"
             target="_self"

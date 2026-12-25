@@ -98,6 +98,9 @@ export function DataPanel({
         <p>
           <strong>{FORMATS[parsed.format]}</strong> {HINTS[parsed.format]}
         </p>
+        {parsed.nodes.length > 0 && parsed.edges.length === 0 && (
+          <p>No connections yet. The graph shows only single nodes.</p>
+        )}
         {parsed.issues.length > 0 && (
           <ul className="issues">
             {parsed.issues.map(({ level, message, line }, index) => (

@@ -1,5 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs'
 
+import demoCopy from '../../apps/storybook/content/demo-copy.json'
 import chapters from './chapters.json'
 import showcaseEntries from './showcase.json'
 import tour from './tour.json'
@@ -61,6 +62,17 @@ function escapeHtml(value: string): string {
 
 function featureLabel(feature: string): string {
   return feature.replaceAll('-', ' ')
+}
+
+// Other words people search for. Storybook finds examples by the same ones.
+function keywordsOf({ id, features }: Example): string {
+  const copy: Record<string, { aliases?: string }> = demoCopy
+  return [
+    copy[id]?.aliases,
+    features.includes('theme') ? 'dark mode light mode' : ''
+  ]
+    .filter(Boolean)
+    .join(' ')
 }
 
 // Performance examples run without a framework, like the other TypeScript ones.
@@ -169,7 +181,7 @@ function exampleCard(example: Example, preview: Preview): string {
     : preview === 'both'
       ? image('light', id) + image('dark', `dark/${id}`)
       : image('', id)
-  return `<article class="example-row" data-example-id="${id}" data-section="${escapeHtml(platformOf(example))}" data-prompt="${escapeHtml(example.prompt)}" data-features="${escapeHtml(example.features.join(' '))}">
+  return `<article class="example-row" data-example-id="${id}" data-section="${escapeHtml(platformOf(example))}" data-prompt="${escapeHtml(example.prompt)}" data-keywords="${escapeHtml(keywordsOf(example))}" data-features="${escapeHtml(example.features.join(' '))}">
 <div class="example-preview shot"><p${preview ? ' hidden' : ''}>Preview unavailable. Open the example to see the graph.</p>${images}</div>
 <div class="example-content"><h3><a href="${escapeHtml(example.previewPath)}" aria-label="Open example: ${title}">${title}</a></h3><p>${escapeHtml(example.description)}</p></div>
 <div class="example-links"><span>${escapeHtml(getSectionLabel(platformOf(example)))}</span><a href="../source/${escapeHtml(example.sourcePath)}.html" aria-label="View source: ${title}">Source</a><a href="${escapeHtml(example.guidePath ?? '../docs/examples/')}" aria-label="Read guide: ${title}">Guide</a></div>

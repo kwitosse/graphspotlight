@@ -161,6 +161,7 @@ function setupExampleCatalog(
         content.querySelector('h3')!.textContent,
         content.querySelector('p')!.textContent,
         card.dataset.prompt,
+        card.dataset.keywords,
         card.dataset.exampleId!.replaceAll('-', ' '),
         section,
         taskLabel,
@@ -311,7 +312,10 @@ function setupExampleCatalog(
           button.offsetLeft - (taskButtons.clientWidth - button.offsetWidth) / 2
     }
 
-    const query = search.value.trim().toLowerCase()
+    // Every word has to appear, in any order.
+    const words = search.value.trim().toLowerCase().split(/\s+/)
+    const matches = (text: string) => words.every((word) => text.includes(word))
+    const query = search.value.trim()
     const feature = featureSelect.value
     const filtered = Boolean(query || activeSection || feature || activeTask)
     gallery.toggleAttribute('data-filtered', filtered)
@@ -324,7 +328,7 @@ function setupExampleCatalog(
           (!activeTask || activeTask === task) &&
           (!activeSection || activeSection === card.section) &&
           (!feature || card.featureIds.includes(feature)) &&
-          card.searchableText.includes(query)
+          matches(card.searchableText)
         if (!visible && card.element.contains(document.activeElement)) {
           search.focus()
         }
@@ -343,7 +347,7 @@ function setupExampleCatalog(
     const searchable = !activeSection && !feature && !activeTask
     let templateCount = 0
     for (const { element, searchableText } of templateCards) {
-      const visible = searchable && searchableText.includes(query)
+      const visible = searchable && matches(searchableText)
       element.hidden = !visible
       if (visible) templateCount += 1
     }
