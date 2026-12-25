@@ -34,6 +34,11 @@ synthetic graph data, and the expected and observed behavior. The
 A maintainer has to approve the automated checks for a first pull request from
 a fork, so they may not start right away.
 
+`main` only accepts [signed commits](https://docs.github.com/en/authentication/managing-commit-signature-verification/signing-commits).
+Please sign yours if you can. If they are unsigned, GitHub cannot merge your pull
+request directly. A maintainer then carries the change over in a new pull request,
+credits you as co-author and closes yours with a link to it.
+
 ## Review
 
 A maintainer reviews the behavior, public API and saved-view compatibility,
