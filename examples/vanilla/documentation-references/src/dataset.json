@@ -1,7 +1,7 @@
 {
   "provenance": {
     "repository": "https://github.com/kwitosse/graphspotlight",
-    "revision": "sha256:9cf8cec0f603bed2687e8e41222fe49e20ee42b94a3b87890e3c0e5aab6f6a58",
+    "revision": "sha256:dc20b797c90e2132018fbd20505208bcf113075665f74e720c915d99f1960ec1",
     "visibility": "Public source repository.",
     "license": "MIT",
     "licensePath": "graph-library/LICENSE",
@@ -20,12 +20,12 @@
       "id": "graph-library/docs/concepts/README.md",
       "title": "Concepts Docs",
       "category": "concepts",
-      "bytes": 3948,
-      "sha256": "10ac2c11ec60a91f9ca487703ab449b1a0cc38516348c11a4909755cbfc72dec",
+      "bytes": 4080,
+      "sha256": "2f32a15abb027f965a67a32266e7d85a680d34df77deda3765e5b20c38ecdf4d",
       "exclusions": {
         "external": 0,
         "unsupported": 0,
-        "outsideCurated": 9
+        "outsideCurated": 10
       }
     },
     {
@@ -187,33 +187,33 @@
   ],
   "references": [
     {
-      "id": "graph-library/docs/concepts/README.md:26:1",
+      "id": "graph-library/docs/concepts/README.md:29:1",
       "source": "graph-library/docs/concepts/README.md",
       "target": "graph-library/docs/concepts/saved-views.md",
       "label": "Saved views and navigation",
       "destination": "saved-views.md",
       "fragment": null,
-      "line": 26,
+      "line": 29,
       "ordinal": 1
     },
     {
-      "id": "graph-library/docs/concepts/README.md:39:1",
+      "id": "graph-library/docs/concepts/README.md:42:1",
       "source": "graph-library/docs/concepts/README.md",
       "target": "graph-library/docs/concepts/reusable-exploration.md",
       "label": "Reusable exploration",
       "destination": "reusable-exploration.md",
       "fragment": null,
-      "line": 39,
+      "line": 42,
       "ordinal": 1
     },
     {
-      "id": "graph-library/docs/concepts/README.md:43:1",
+      "id": "graph-library/docs/concepts/README.md:46:1",
       "source": "graph-library/docs/concepts/README.md",
       "target": "graph-library/docs/concepts/style-scales.md",
       "label": "Style scales and legends",
       "destination": "style-scales.md",
       "fragment": null,
-      "line": 43,
+      "line": 46,
       "ordinal": 1
     },
     {
