@@ -249,6 +249,7 @@ export class RadialLayout<N = unknown, E = unknown> implements GraphLayout<
   readonly name = 'radial'
   readonly capabilities = Object.freeze({
     nodeGeometry: 'optional' as const,
+    measuresNodes: true,
     edgeRoutes: false,
     labelPlacements: false
   })
@@ -407,6 +408,7 @@ export class ConcentricLayout<N = unknown, E = unknown> implements GraphLayout<
   readonly name = 'concentric'
   readonly capabilities = Object.freeze({
     nodeGeometry: 'optional' as const,
+    measuresNodes: true,
     edgeRoutes: false,
     labelPlacements: false
   })

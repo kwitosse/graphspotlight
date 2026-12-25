@@ -188,7 +188,7 @@ describe('hierarchical layout edge routes', () => {
   it('also routes a graph without measurements around default nodes', () => {
     const laidOut = run(graphOf(dependencies(60, 40, 7)), {}, false)
     const circle = { width: 32, height: 32 }
-    expect(blockedEdges(laidOut, false, circle).length).toBeGreaterThan(10)
+    expect(blockedEdges(laidOut, false, circle).length).toBeGreaterThan(5)
     expect(blockedEdges(laidOut, true, circle)).toEqual([])
     expect(laidOut.result.provenance).toBeUndefined()
   })

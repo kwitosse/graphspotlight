@@ -147,6 +147,7 @@ export class ConstrainedDagLayout<
   readonly name = 'constrained-dag'
   readonly capabilities = Object.freeze({
     nodeGeometry: 'optional' as const,
+    measuresNodes: true,
     edgeRoutes: false,
     labelPlacements: false
   })

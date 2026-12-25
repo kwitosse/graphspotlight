@@ -75,6 +75,7 @@ export class CirclePackLayout<N = unknown, E = unknown> implements GraphLayout<
   readonly name = 'circle-pack'
   readonly capabilities = Object.freeze({
     nodeGeometry: 'optional' as const,
+    measuresNodes: true,
     edgeRoutes: false,
     labelPlacements: false
   })

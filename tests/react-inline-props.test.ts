@@ -112,6 +112,17 @@ for (const graphUpdatePolicy of ['relayout', 'preserve'] as const) {
   })
 }
 
+it('shows all nodes after a layout, unless the app says otherwise', async () => {
+  vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(300)
+  vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(200)
+  const layout = createGridLayout({ cellWidth: 400, columns: 3 })
+  await render({ layout, fitToViewOnLayout: false })
+  expect(ref.current!.getEngine()!.getViewport().zoom).toBe(1)
+  await act(async () => root.render(null))
+  const { zoom } = (await render({ layout })).getViewport()
+  expect(800 * zoom).toBeLessThan(300)
+})
+
 it('finishes the first layout in strict mode with preserved updates', async () => {
   await render(
     { graphUpdatePolicy: 'preserve', layout: createGridLayout() },

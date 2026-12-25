@@ -11,6 +11,7 @@ import {
   createLayoutPreviewGate,
   type LayoutPreviewGate
 } from './layout-preview.js'
+import { getSourceNodeSize } from '@graphspotlight/core'
 import { awaitsHostSize, validateFitOptions } from './engine-camera.js'
 import { fitBounds } from '@graphspotlight/renderer'
 import { assertActive, emitLifecycle } from './engine-lifecycle-events.js'
@@ -30,6 +31,7 @@ import type {
 import { createLayoutAbortError } from '@graphspotlight/layouts/runtime'
 import {
   completeLayoutResult,
+  estimateLabelSizes,
   validateLayoutResultForView,
   validateResultProvenance,
   validateGeometryAwareBounds
@@ -281,16 +283,34 @@ export async function executeLayout<NodeData, EdgeData>(
       )
   }
   const groups = describeOpenGroups(snapshot.groups)
+  const measuresNodes =
+    nodeGeometryCapability !== 'ignored' &&
+    (capabilities?.measuresNodes === true ||
+      (capabilities?.measuresNodes === 'sized' &&
+        snapshot.nodes.some(
+          ({ attributes }) => getSourceNodeSize(attributes) !== undefined
+        )))
+  const wantsGeometry =
+    runtime.nodeMeasurements.size > 0 ||
+    (groups !== undefined && capabilities?.groups === true)
   if (
-    (runtime.nodeMeasurements.size ||
-      (groups && capabilities?.groups) ||
-      nodeGeometryCapability === 'required') &&
+    (wantsGeometry || measuresNodes || nodeGeometryCapability === 'required') &&
     runtime.layoutGeometry === null &&
     (nodeGeometryCapability !== 'ignored' || wantsArtifacts)
-  )
+  ) {
     runtime.engine.setLayoutGeometry(runtime.engine.createLayoutGeometry())
+    if (!wantsGeometry) runtime.automaticGeometry = runtime.layoutGeometry
+  }
+  // A custom layout that never asked for sizes does not get those that an
+  // earlier built-in layout left behind.
+  const isLeftBehind =
+    runtime.layoutGeometry !== null &&
+    runtime.layoutGeometry === runtime.automaticGeometry &&
+    nodeGeometryCapability !== 'required' &&
+    !measuresNodes &&
+    !wantsGeometry
   const geometry =
-    nodeGeometryCapability === 'ignored' && !wantsArtifacts
+    isLeftBehind || (nodeGeometryCapability === 'ignored' && !wantsArtifacts)
       ? undefined
       : runtime.layoutGeometry
   for (const field of ['edgeRoutes', 'labelPlacements'] as const) {
@@ -316,9 +336,13 @@ export async function executeLayout<NodeData, EdgeData>(
   }
   const abortController =
     capabilities?.abortSignal === true ? new AbortController() : undefined
+  const labelSizes = capabilities?.labelRoom
+    ? estimateLabelSizes(runtime)
+    : undefined
   const context: LayoutRunContext = Object.freeze({
     ...(geometry === undefined || geometry === null ? {} : { geometry }),
     ...(groups && { groups }),
+    ...(labelSizes && { labelSizes }),
     output: Object.freeze(output),
     ...(abortController && { signal: abortController.signal })
   })

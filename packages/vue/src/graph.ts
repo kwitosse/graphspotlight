@@ -1175,12 +1175,14 @@ export const Graph = /* @__PURE__ */ defineComponent({
         })
         next.cleanups.push(structure.mount(created, layers))
         if (
-          props.layout == null &&
           props.viewport === undefined &&
           props.defaultViewport === undefined &&
           keptViewport === null
         )
-          next.framing = frameInitialGraph(created, layoutOptions())
+          next.framing = frameInitialGraph(created, {
+            ...layoutOptions(),
+            afterLayout: props.layout != null
+          })
         attachItemList(next)
         next.follower.update(followNewNodes())
         engine.value = created

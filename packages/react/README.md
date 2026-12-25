@@ -215,14 +215,14 @@ export function LayeredServiceMap() {
 To keep a graph with few nodes from filling the view, add `maxZoom: 1.25` to
 `fitToViewOnLayout`.
 
-If your nodes are larger than the default circles, for example cards with a
-width and height, add `layoutOptions={{ measureNodes: { padding: 12 } }}`.
-Hierarchical and other geometry-aware layouts then reserve room for each node.
+The built-in layouts reserve room for the size of each node. For more space
+between them, add `layoutOptions={{ measureNodes: { padding: 12 } }}`.
 
 Without a `layout`, the component arranges the graph once with a force layout
 if no node has a position. Pass `layout={null}` to place the nodes yourself.
 If your nodes have their own positions, the component brings them into view when
-it is first shown, unless a node is already visible. Set `fitToViewOnLayout` to always fit
+it is first shown, unless a node is already visible. After a `layout` that you
+pass, it does so when a node would be cut off. Set `fitToViewOnLayout` to always fit
 the first view, or to `false` to leave the camera alone. A `viewport` or
 `defaultViewport` wins.
 Add `followNewNodes` to keep new nodes of live data in view until a person moves

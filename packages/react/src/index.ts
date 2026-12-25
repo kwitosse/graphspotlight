@@ -681,7 +681,7 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
     )
     const positionMemory = positionMemoryRef.current!
     let firstLayout: boolean
-    let framesOwnPositions: boolean
+    let framesGraph: boolean
     let renderer: GraphRenderer<NodeData, EdgeData>
     let engine: GraphEngine<NodeData, EdgeData>
     let initialGraph: typeof props.graph
@@ -702,8 +702,7 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
       const preservedViewport = preserveUpdates
         ? preservedViewportRef.current
         : null
-      framesOwnPositions =
-        props.layout == null &&
+      framesGraph =
         props.viewport === undefined &&
         props.defaultViewport === undefined &&
         preservedViewport === null
@@ -862,12 +861,12 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
 
     try {
       engine.mount(container)
-      if (runtime.active && framesOwnPositions) {
+      if (runtime.active && framesGraph) {
         const before = engine.getViewport()
-        runtime.framing = frameInitialGraph(
-          engine,
-          layoutOptionsForProps(props)
-        )
+        runtime.framing = frameInitialGraph(engine, {
+          ...layoutOptionsForProps(props),
+          afterLayout: props.layout != null
+        })
         const after = engine.getViewport()
         if (after !== before) runtime.framed = { before, after }
       }

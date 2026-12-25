@@ -164,6 +164,11 @@ export interface LayoutRunContext {
    * closed group is a single node of the graph and is not listed.
    */
   readonly groups?: readonly LayoutGroup[]
+  /**
+   * Estimated sizes of the visible labels at zoom 1, for a layout with the
+   * capability `labelRoom`. Left out when there are none.
+   */
+  readonly labelSizes?: readonly LayoutLabelGeometry[]
   readonly output?: LayoutOutputRequest
   /** Engine-owned only for opt-in layouts; never serialize to a Worker. */
   readonly signal?: AbortSignal
@@ -172,6 +177,14 @@ export interface LayoutRunContext {
 export interface LayoutCapabilities {
   readonly abortSignal?: boolean
   readonly nodeGeometry?: 'ignored' | 'optional' | 'required'
+  /**
+   * The engine measures the nodes before a run when nobody has measured them.
+   * Such a layout always gets `context.geometry` from the engine and returns its
+   * provenance. With `'sized'`, this only happens when a node has a size of its
+   * own. Most built-in layouts declare it. It needs a `nodeGeometry` other than
+   * `'ignored'`.
+   */
+  readonly measuresNodes?: boolean | 'sized'
   readonly edgeRoutes?: boolean
   /**
    * The engine asks this layout for edge routes in every run, also without
@@ -182,6 +195,8 @@ export interface LayoutCapabilities {
    */
   readonly edgeRoutesByDefault?: boolean
   readonly labelPlacements?: boolean
+  /** The layout reads `context.labelSizes` and keeps room for labels. */
+  readonly labelRoom?: boolean
   /**
    * The layout reads `context.groups` and keeps group boxes apart. Before a run
    * with open groups, the engine measures all nodes, so such a layout also gets

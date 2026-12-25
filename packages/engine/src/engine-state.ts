@@ -213,6 +213,8 @@ export class EngineState<NodeData, EdgeData> {
   routesCheckedFor: object | null = null
 
   layoutGeometry: LayoutGeometrySnapshot | null = null
+  /** The current geometry, if a layout and not the application asked for it. */
+  automaticGeometry: LayoutGeometrySnapshot | null = null
 
   layoutGeometryGeneration = 0
 
