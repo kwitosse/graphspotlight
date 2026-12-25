@@ -182,8 +182,8 @@ engine.fitToView({ padding: 24, extent: 'rendered' }) // reframe later
 themes and measured HTML nodes) plus its label below it. Labels keep their
 screen size while bodies scale with zoom, so the Engine searches the largest
 zoom that keeps both inside the padded viewport. Label width is estimated, not
-measured, so keep some padding. After a layout, the fit stops at zoom 1.25 unless
-you set `maxZoom`. The default stays `extent: 'positions'`, and React accepts the
+measured, so keep some padding. After a layout, the fit stops at zoom 1.25, or at
+zoom 2 with options of your own. `maxZoom` sets another limit. The default stays `extent: 'positions'`, and React accepts the
 same options in `fitToViewOnLayout` and `fitToView()`. Add
 `nodeIds` to show only some nodes.
 

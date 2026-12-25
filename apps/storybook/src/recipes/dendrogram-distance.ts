@@ -155,7 +155,7 @@ export function mountDendrogramDistance(
     theme: {
       backgroundColor: '#f4f8fa',
       node: { radius: 8, fill: '#c8e5df', stroke: axisInk, strokeWidth: 2 },
-      edge: { stroke: axisInk, strokeWidth: 2 },
+      edge: { stroke: axisInk, strokeWidth: 2, cornerRadius: 0 },
       label: { fill: '#173643', fontSize: 15 }
     },
     interactionStyles: {

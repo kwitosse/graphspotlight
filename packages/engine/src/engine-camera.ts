@@ -42,6 +42,8 @@ import {
 
 /** Keeps a few small nodes from filling the view. */
 export const FIT_MAX_ZOOM = 1.25
+/** The limit when an app sets up the fit after a layout without `maxZoom`. */
+const CUSTOM_FIT_MAX_ZOOM = 2
 /** The rendered fit needs room for this padding on both sides. */
 export const FIT_PADDING = 24
 
@@ -56,7 +58,7 @@ export function resolveLayoutFit(
         extent: 'rendered',
         maxZoom: FIT_MAX_ZOOM
       }
-    : { ...fitToView, maxZoom: fitToView.maxZoom ?? FIT_MAX_ZOOM }
+    : { ...fitToView, maxZoom: fitToView.maxZoom ?? CUSTOM_FIT_MAX_ZOOM }
 }
 
 export function acquireMotion<NodeData, EdgeData>(

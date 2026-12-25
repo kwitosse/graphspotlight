@@ -761,7 +761,7 @@ describe('standalone vector export', () => {
       expect(plate).toContain(`fill="${expected}"`)
       // The label inside the box, and the name with its own direction.
       expect(svg).toMatch(
-        new RegExp(`<text [^>]*stroke="${expected.replace(/[()]/g, '\\$&')}"`)
+        new RegExp(`<text [^>]*stroke="${expected.replace(/[\\()]/g, '\\$&')}"`)
       )
       expect(svg).toMatch(/<text [^>]*direction="rtl"[^>]*>.*צוות/)
       const alone = renderer.exportSvg({ scope: 'graph', layers: 'none' }).svg

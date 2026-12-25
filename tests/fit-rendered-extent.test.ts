@@ -506,9 +506,9 @@ describe('fit after a layout', () => {
 
   it('does not blow up a small graph unless asked', async () => {
     expect((await fitted(0.2, true)).zoom).toBe(1.25)
-    expect((await fitted(0.2, { padding: 10 })).zoom).toBe(1.25)
+    expect((await fitted(0.2, { padding: 10 })).zoom).toBe(2)
     expect((await fitted(0.2, { padding: 10, extent: 'rendered' })).zoom).toBe(
-      1.25
+      2
     )
     expect((await fitted(0.2, { padding: 10, maxZoom: 3 })).zoom).toBe(3)
   })

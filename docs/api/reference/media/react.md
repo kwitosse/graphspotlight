@@ -67,8 +67,8 @@ export function ServiceMap() {
 - `extent: 'rendered'` also makes room for the labels and the full size of the
   nodes. `fitToViewOnLayout` without options does the same. With options but no
   `extent`, only the node centers are fitted, so outer nodes can be cut off.
-- The fit stops at zoom 1.25, so that a few nodes do not fill the view. Set
-  `maxZoom` for another limit.
+- The fit stops at zoom 1.25, or at zoom 2 with options, so that a few nodes do
+  not fill the view. Set `maxZoom` for another limit.
 
 `selection` can be controlled by the application. `defaultSelection` seeds
 uncontrolled selection. `ref` exposes engine-backed helpers such as

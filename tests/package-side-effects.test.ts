@@ -151,7 +151,9 @@ describe('React entry points', () => {
     async (file) => {
       const code = await readFile(path.join(root, 'packages', file), 'utf8')
       // Only comments may stand before the directive.
-      expect(code).toMatch(/^(?:\/\*[^]*?\*\/\s*)*'use client';?\n/)
+      expect(code).toMatch(
+        /^(?:\/\*(?:[^*]|\*(?!\/))*\*\/\s*)*'use client';?\n/
+      )
     }
   )
 })

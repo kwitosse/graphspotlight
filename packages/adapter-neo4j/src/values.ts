@@ -121,7 +121,7 @@ function point(value: Fields): Neo4jValue {
 
 /** "SRID=4326;POINT (12.5 41.9)" or "SRID=4979;POINT Z (12.5 41.9 20.0)" */
 function pointFromText(text: string): Neo4jValue {
-  const match = /^SRID=(\d+);\s*POINT\s*Z?\s*\(([^)]+)\)$/i.exec(text)
+  const match = /^SRID=(\d+); ?POINT ?Z? ?\(([^)]+)\)$/i.exec(text)
   if (!match) return text
   const [x, y, z] = match[2]!.trim().split(/\s+/).map(Number)
   return point({ srid: Number(match[1]), x, y, z })
