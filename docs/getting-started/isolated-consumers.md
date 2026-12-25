@@ -74,6 +74,24 @@ Open the URL Vite prints and click a service. To use your own data, edit
 
 ## Next.js client recipe
 
+The React package is marked as client code, so a server component can import
+`Graph` and pass it data:
+
+```tsx
+import { Graph } from '@graphspotlight/react'
+
+export default function Page() {
+  return (
+    <section style={{ height: 360 }}>
+      <Graph graph={{ nodes: [{ id: 'gateway' }], edges: [] }} />
+    </section>
+  )
+}
+```
+
+Functions cannot cross from the server to the client. For callbacks, a `layout`,
+a ref or `styleRules` with functions, write a client component of your own.
+
 Copy this component into your client code. Keep the `'use client'` directive
 above the imports, and pass your own theme or leave `theme` out:
 

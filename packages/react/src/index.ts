@@ -1,3 +1,5 @@
+'use client'
+
 import * as React from 'react'
 export { useGraphSelector, useGraphExtension } from './hooks.js'
 export type {

@@ -145,6 +145,17 @@ describe('on-demand engine modules', () => {
   }, 30_000)
 })
 
+describe('React entry points', () => {
+  it.each(['react/dist/index.js', 'spatial/dist/react.js'])(
+    'lets a server component import %s',
+    async (file) => {
+      const code = await readFile(path.join(root, 'packages', file), 'utf8')
+      // Only comments may stand before the directive.
+      expect(code).toMatch(/^(?:\/\*[^]*?\*\/\s*)*'use client';?\n/)
+    }
+  )
+})
+
 describe('slim renderer', () => {
   it('leaves export, animation and crossing code out of the bundle', async () => {
     const optional = [
