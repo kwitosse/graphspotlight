@@ -40,6 +40,22 @@
     "search": "annotation comment sticky note callout overlay HTML layer worldToScreen"
   },
   {
+    "id": "color-themes--pick-colors",
+    "file": "ColorThemes",
+    "task": "visuals",
+    "title": "Pick a color theme",
+    "description": "Switch between five ready-made sets of colors, each in light and dark.",
+    "search": "color theme palette dark mode light fjord meadow ember orchid graphite createFjordTheme categorical colors groups Farben Farbthema"
+  },
+  {
+    "id": "color-vision--check-colors",
+    "file": "ColorVision",
+    "task": "visuals",
+    "title": "See colors as color-blind people do",
+    "description": "Check that groups stay apart without red, green or blue vision.",
+    "search": "color blind colour blindness deficiency protanopia deuteranopia tritanopia accessible palette contrast Farbenblind"
+  },
+  {
     "id": "edge-styles--read-relations",
     "file": "LineStyles",
     "task": "visuals",

@@ -237,6 +237,14 @@ export {
 export { strokedEdgeGeometry, trimsEdgeStroke } from './edge-decorations.js'
 export { HALO_OPACITY } from './item-painter.js'
 export { GRAPHORA_LIGHT_THEME, GRAPHORA_DARK_THEME } from './themes.js'
+export {
+  createFjordTheme,
+  createMeadowTheme,
+  createEmberTheme,
+  createOrchidTheme,
+  createGraphiteTheme,
+  type GraphColorTheme
+} from './color-themes.js'
 
 export { freezeRenderSnapshot } from './immutable-snapshot.js'
 
