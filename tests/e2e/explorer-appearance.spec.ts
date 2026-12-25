@@ -64,8 +64,18 @@ test('appearance preserves the live graph, camera, dragged positions and explora
   await canvas.evaluate((element) => {
     element.dataset.retainedInstance = 'original'
   })
-  const before = await kindPixels(page)
-  expect(before.length).toBeGreaterThan(10)
+  // The highlight fades in, so measure only once the picture stands still.
+  let before = await kindPixels(page)
+  await expect
+    .poll(
+      async () => {
+        const previous = before
+        before = await kindPixels(page)
+        return before.length > 10 && String(before) === String(previous)
+      },
+      { intervals: [250] }
+    )
+    .toBe(true)
   const zoomBefore = await page.getByLabel('Zoom level').textContent()
   const tableBefore = await page
     .getByRole('table', { name: 'Source graph items' })
