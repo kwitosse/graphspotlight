@@ -9,7 +9,10 @@ import {
   resolveLabelStyle,
   resolveNodeStyle,
   resolveRenderTheme,
-  type InteractionRenderState
+  type DenseEdgeStyle,
+  type InteractionRenderState,
+  type RenderThemeInput,
+  type ResolvedTheme
 } from '@graphspotlight/renderer'
 
 describe('renderer style resolution', () => {
@@ -552,5 +555,18 @@ describe('renderer style resolution', () => {
 
     expect(resolveNodeStyle({ id: 1, interaction }).opacity).toBe(1)
     expect(resolveNodeStyle({ id: '1', interaction }).opacity).toBe(0.3)
+  })
+
+  it('fades edges by the number of edges when it is given', () => {
+    const denseEdge: DenseEdgeStyle = { opacity: 0.3, arrowSize: 5 }
+    const input: RenderThemeInput = { denseEdge }
+    const theme: ResolvedTheme = resolveRenderTheme(input)
+    expect(theme.denseEdge).toEqual(denseEdge)
+    const style = (edgeCount?: number) =>
+      resolveEdgeStyle({ id: 'ab', theme, edgeCount })
+    expect(style().opacity).toBe(1)
+    expect(style(100)).toEqual(style())
+    expect(style(5000).opacity).toBeCloseTo(denseEdge.opacity)
+    expect(style(5000).arrow.size).toBeCloseTo(denseEdge.arrowSize)
   })
 })

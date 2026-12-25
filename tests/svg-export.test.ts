@@ -13,6 +13,7 @@ import {
   resolveRenderLabelLayouts,
   resolveRenderTheme,
   type AutomaticLabelOptions,
+  type CanvasGraphLayer,
   type CanvasImageAsset,
   type CanvasImageVisualOptions,
   type GraphSvgExport,
@@ -768,6 +769,35 @@ describe('standalone vector export', () => {
       renderer.destroy()
     }
   )
+  it('gives labels on the area of a layer a halo in its color', () => {
+    const { renderer } = mounted()
+    const layer: CanvasGraphLayer = {
+      id: 'area',
+      type: 'canvas',
+      order: 'background',
+      coordinates: 'world',
+      labelBackgrounds: () => [
+        { x: -200, y: -90, width: 400, height: 180, fill: '#0f0', opacity: 1 }
+      ],
+      draw() {}
+    }
+    renderer.addLayer(layer)
+    const base = fixture()
+    renderer.render({
+      ...base,
+      labels: base.labels.map((label) => ({
+        ...label,
+        style: base.theme.label
+      }))
+    })
+    expect(renderer.exportSvg({ scope: 'graph' }).svg).toMatch(
+      /<text [^>]*stroke="rgb\(0 255 0\)"/
+    )
+    expect(() =>
+      renderer.addLayer({ ...layer, id: 'wrong', labelBackgrounds: 1 as never })
+    ).toThrow('labelBackgrounds must be a function')
+    renderer.destroy()
+  })
   it('exports shared shapes, routes, loops, arrows and escaped multiline text without touching live state', ({
     onTestFinished
   }) => {
