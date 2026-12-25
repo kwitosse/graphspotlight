@@ -822,3 +822,12 @@ test('the menu of the narrow Storybook header opens every destination', async ({
   await expect(nav.getByRole('link')).toHaveCount(0)
   await expect(menu).toBeFocused()
 })
+
+for (const colorScheme of ['light', 'dark'] as const)
+  test(`the docs footer shows its ${colorScheme} logo`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme })
+    await page.goto('/docs/')
+    const logos = page.locator('.docs-footer img')
+    await expect(logos.and(page.locator(`.${colorScheme}`))).toBeVisible()
+    await expect(logos.filter({ visible: true })).toHaveCount(1)
+  })

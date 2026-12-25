@@ -530,3 +530,20 @@ for (const width of [320, 1360]) {
     await expect(page.locator('.graph canvas').first()).toBeVisible()
   })
 }
+
+test('everyday words find examples in any order', async ({ page }) => {
+  await page.goto('/gallery/')
+  const search = page.locator('#example-search')
+  for (const [words, id] of [
+    ['dark mode', 'react-service-map'],
+    ['timeline', 'react-npm-time-machine'],
+    ['graph large', 'performance-medium-graph']
+  ]) {
+    await search.fill(words!)
+    await expect(page.locator(`[data-example-id="${id}"]`)).toBeVisible()
+  }
+  await search.fill('no such example')
+  await expect(
+    page.locator('.empty-state').getByRole('link', { name: 'Storybook' })
+  ).toBeVisible()
+})
