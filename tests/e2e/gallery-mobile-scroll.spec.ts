@@ -1,5 +1,10 @@
 import { expect, test, type Page } from '@playwright/test'
-import { expectPackage, openHome, selectedPoint } from './support/hero'
+import {
+  chooseService,
+  expectService,
+  openHome,
+  servicePoint
+} from './support/hero'
 
 test.use({
   hasTouch: true,
@@ -71,11 +76,8 @@ for (const width of [390, 320]) {
       await openHome(page)
       const graph = page.locator('#hero-graph')
       const canvas = graph.locator('canvas')
-      const find = page.locator('#hero-find')
-      await find.fill('yargs')
-      const yargs = await selectedPoint(page)
-      await find.fill('chalk')
-      await expectPackage(page, 'chalk')
+      const { x, y } = await servicePoint(page, 'payments')
+      await chooseService(page, 'orders')
       await canvas.scrollIntoViewIfNeeded()
       await expect(graph).toHaveCSS('touch-action', 'pan-y')
 
@@ -91,10 +93,10 @@ for (const width of [390, 320]) {
         await expect.poll(() => scrollY(page)).toBeGreaterThan(before + 80)
         await expectSettledScroll(page)
         // Scrolling over the graph is not a choice.
-        await expectPackage(page, 'chalk')
+        await expectService(page, 'orders')
       }
-      await canvas.tap({ position: yargs })
-      await expectPackage(page, 'yargs')
+      await canvas.tap({ position: { x, y } })
+      await expectService(page, 'payments')
     })
 
     test('categories pan sideways and filter without taking over touch scrolling', async ({

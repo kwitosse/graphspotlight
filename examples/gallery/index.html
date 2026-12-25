@@ -151,24 +151,24 @@
                 <circle cx="18" cy="19" r="3" />
                 <path d="M8 11l7-5M8 13l7 5" />
               </svg>
-              <code>npm install jest</code>
+              Commerce service map
             </h2>
-            <p>268 packages come along</p>
+            <p>10 services, one order</p>
           </header>
           <div
             id="hero-graph"
             class="hero-graph"
             data-ready="false"
             role="img"
-            aria-label="269 npm packages in rings around jest. One package is marked and shows how jest leads to it."
+            aria-label="Ten services of an online shop. One is marked and shows how a request reaches it and what it calls."
           >
             <div id="hero-fallback" class="hero-fallback">
               <p>
                 The interactive sample is starting. If it takes a while or does
                 not appear, you can still explore the demos and guides.
               </p>
-              <a href="../react/npm-explorer/index.html"
-                >Open the npm explorer</a
+              <a href="../react/service-map/index.html"
+                >Open the service map app</a
               >
               <a href="../docs/getting-started/"
                 >Read the getting started guide</a
@@ -177,26 +177,23 @@
           </div>
           <div class="stage-card">
             <div class="stage-facts" role="status">
-              <h3 id="hero-name">jest</h3>
-              <p id="hero-way">Loading the packages</p>
-              <p id="hero-facts"></p>
+              <h3 id="hero-name">Checkout</h3>
+              <p id="hero-about">Turns a basket into a paid order.</p>
+              <div id="hero-calls">
+                <p><strong>Called by</strong> API</p>
+                <p><strong>Calls</strong> Payments, Inventory, Orders</p>
+              </div>
             </div>
             <div class="stage-find">
-              <label for="hero-find" class="sr-only">Find a package</label>
+              <label for="hero-service" class="sr-only">Choose a service</label>
               <div>
-                <input
-                  id="hero-find"
-                  type="search"
-                  list="hero-packages"
-                  placeholder="Find a package"
-                  autocomplete="off"
-                  disabled
-                />
+                <select id="hero-service" disabled>
+                  <option>Checkout</option>
+                </select>
                 <button id="hero-tour" type="button" hidden></button>
               </div>
-              <datalist id="hero-packages"></datalist>
-              <a id="hero-open" href="../react/npm-explorer/index.html"
-                >Open in the npm explorer</a
+              <a href="../react/service-map/index.html"
+                >Open the service map app</a
               >
             </div>
           </div>

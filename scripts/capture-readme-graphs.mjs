@@ -146,8 +146,8 @@ try {
     await page.goto(origin.href)
     const graph = page.locator('#hero-graph')
     await expect(graph).toHaveAttribute('data-ready', 'true')
-    await page.locator('#hero-find').fill('chalk')
-    await expect(page.locator('#hero-name')).toHaveText('chalk')
+    await page.locator('#hero-service').selectOption('checkout')
+    await expect(page.locator('#hero-name')).toHaveText('Checkout')
     await page.addStyleTag({
       content: `
       .site-nav { position: absolute; top: 56px; z-index: 2; background: none }

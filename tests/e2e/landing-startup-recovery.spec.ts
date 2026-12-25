@@ -45,7 +45,7 @@ for (const width of [320, 390, 1280, 1440]) {
       await expect(fallback).toContainText('takes a while')
       await expect(page.locator('#hero-title')).toBeVisible()
       const action = fallback.getByRole('link', {
-        name: 'Open the npm explorer',
+        name: 'Open the service map app',
         exact: true
       })
       await expect(action).toBeVisible()
@@ -83,7 +83,7 @@ for (const width of [320, 390, 1280, 1440]) {
         await capture.detach()
       }
       await action.click()
-      await expect(page).toHaveURL(/\/react\/npm-explorer\/index.html$/)
+      await expect(page).toHaveURL(/\/react\/service-map\/index.html$/)
       await expect(page.locator('h1')).toBeVisible()
     } finally {
       release()
@@ -284,10 +284,10 @@ test('an unavailable hero module leaves the appearance controls usable', async (
   await page.route(heroModule, (route) => route.abort('failed'))
   await page.goto('/')
 
-  await expect(page.locator('#hero-way')).toHaveText(
+  await expect(page.locator('#hero-calls')).toHaveText(
     'The sample is not available.'
   )
-  await expect(page.locator('#hero-find')).toBeDisabled()
+  await expect(page.locator('#hero-service')).toBeDisabled()
   await expect(page.locator('#hero-tour')).toBeHidden()
   await expect(page.locator('#hero-fallback')).toContainText('could not start')
   await expect(page.locator('#hero-graph canvas')).toHaveCount(0)
@@ -331,10 +331,10 @@ test('a real partially mounted Canvas failure is caught and releases its canvas'
     'data-partial-hero-canvas',
     'observed'
   )
-  await expect(page.locator('#hero-way')).toHaveText(
+  await expect(page.locator('#hero-calls')).toHaveText(
     'The sample is not available.'
   )
-  await expect(page.locator('#hero-find')).toBeDisabled()
+  await expect(page.locator('#hero-service')).toBeDisabled()
   await expect(page.locator('#hero-tour')).toBeHidden()
   await expect(page.locator('#hero-fallback')).toContainText('could not start')
   await expect(page.locator('#hero-graph canvas')).toHaveCount(0)
@@ -350,9 +350,9 @@ test('a real partially mounted Canvas failure is caught and releases its canvas'
   })
   await page
     .locator('#hero-fallback')
-    .getByRole('link', { name: 'Open the npm explorer', exact: true })
+    .getByRole('link', { name: 'Open the service map app', exact: true })
     .click()
-  await expect(page).toHaveURL(/\/react\/npm-explorer\/index.html$/)
+  await expect(page).toHaveURL(/\/react\/service-map\/index.html$/)
   await expect(page.locator('h1')).toBeVisible()
   expect(errors).toEqual([])
 })

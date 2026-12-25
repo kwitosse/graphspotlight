@@ -33,7 +33,7 @@ function socialCard(name, alt) {
 
 const galleryCard = socialCard(
   'gallery',
-  'GraphSpotlight shows the way from jest to chalk among 269 npm packages'
+  'GraphSpotlight shows which services of an online shop checkout calls'
 )
 const workspaceCard = socialCard(
   'dependency-explorer',

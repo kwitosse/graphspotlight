@@ -96,7 +96,7 @@ test.describe('GraphSpotlight landing page', () => {
       page.getByRole('link', { name: 'Build your first graph' })
     ).toBeVisible()
     await expect(page.locator('#hero-graph')).toBeVisible()
-    await expect(page.locator('#hero-find')).toBeEnabled()
+    await expect(page.locator('#hero-service')).toBeEnabled()
     await expect(
       page.getByRole('heading', { name: 'From the blog' })
     ).toBeVisible()

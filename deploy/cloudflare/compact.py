@@ -46,8 +46,6 @@ LEGACY_STATUS = (b"not yet published on npm", b"The complete SDK is not yet avai
 LEGACY_GETTING_STARTED = (b"not yet published on npm", b"The complete SDK is not yet available")
 ALPHA_STATUS_DIGEST = "d17b6d5b8dc357e678f97976ae78fa0a0569881e756a61142abc49d18246e50e"
 HOME_INSTALL = b"npm install @graphspotlight/react @graphspotlight/layouts"
-# The title of the package graph on Home.
-HOME_SAMPLE = b"npm install jest"
 HOME_STATUS = re.compile(rb'<a\b[^>]*\bhref="\./docs/project-status\.html"[^>]*>\s*MIT license \xc2\xb7 npm alpha\s*</a\s*>')
 INSTALL_WORDS = re.compile(rb"\b(?:npm|pnpm|yarn|bun)\s+(?:install|i|add)\b", re.I)
 SIGMA_CHANGELOG = "https://github.com/jacomyal/sigma.js/blob/main/CHANGELOG.md"
@@ -305,7 +303,7 @@ def check_apps(name, data):
 
 
 def checked_home(data, local):
-    """Check what only Home shows. The result leaves out its reviewed install commands."""
+    """Check what only Home shows. The result leaves out its reviewed install command."""
     if len(HOME_STATUS.findall(data)) != 1:
         raise ValueError("Missing public status link on Home")
     if "/docs/getting-started/" not in local:
@@ -313,10 +311,9 @@ def checked_home(data, local):
     posts = {link for link in local if link.startswith("/blog/") and link != "/blog/"}
     if len(posts) != 3 or not posts <= {f"/blog/{slug}/" for slug in POSTS}:
         raise ValueError("Expected three published posts on Home")
-    if not (data.count(HOME_INSTALL) == len(re.findall(re.escape(HOME_INSTALL) + rb"\s*</code", data)) == 1
-            and data.count(HOME_SAMPLE) == 1):
+    if not data.count(HOME_INSTALL) == len(re.findall(re.escape(HOME_INSTALL) + rb"\s*</code", data)) == 1:
         raise ValueError("Unexpected npm command on Home")
-    data = data.replace(HOME_INSTALL, b"").replace(HOME_SAMPLE, b"")
+    data = data.replace(HOME_INSTALL, b"")
     if INSTALL_WORDS.search(data):
         raise ValueError("Unexpected npm command on Home")
     return data

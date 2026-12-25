@@ -164,14 +164,14 @@ for (const [type, width] of [
     await expect(
       page.locator('#examples-list, #gallery-catalog-controller')
     ).toHaveCount(0)
-    await page.locator('#hero-find').fill('chalk')
-    await expect(page.locator('#hero-name')).toHaveText('chalk')
+    await page.locator('#hero-service').selectOption('orders')
+    await expect(page.locator('#hero-name')).toHaveText('Orders')
     assert.ok(
       (await page.locator('html').evaluate((el) => el.scrollWidth)) <= width
     )
     await expect(page.locator('.home-posts article')).toHaveCount(3)
     await page.goto('/gallery/')
-    await expect(cards).toHaveCount(8)
+    await expect(cards).toHaveCount(10)
     await page.goto('/')
     await page.getByRole('link', { name: 'MIT license · npm alpha' }).click()
     await expect(page.locator('main h1')).toHaveText(/Project status/)

@@ -23,7 +23,7 @@ class CompactTests(unittest.TestCase):
         self.posts = [f"./blog/{slug}/" for slug in sorted(compact.POSTS)[:3]]
         self.showcase = (
             b'<a class="eyebrow" href="./docs/project-status.html"\n>MIT license \xc2\xb7 npm alpha</a\n>'
-            + compact.HOME_INSTALL + b"</code>" + compact.HOME_SAMPLE + app_cards(compact.APPS[:5]) + page([
+            + compact.HOME_INSTALL + b"</code>" + app_cards(compact.APPS[:5]) + page([
                 compact.IDEAS, compact.REPOSITORY, *compact.STARTERS, "./docs/getting-started/", "./blog/",
                 "/docs/compare/yfiles.html", "/docs/compare/ogma.html", *self.posts]))
 
@@ -169,8 +169,7 @@ class CompactTests(unittest.TestCase):
     def test_home_install_command_is_exact(self):
         command = compact.HOME_INSTALL
         for replacement in (b"", command + command, command.replace(b"layouts", b"unknown"),
-                            command + b" other", command + b"</code>npm i jest", command + b"</code>pnpm add jest",
-                            command + b"</code>" + compact.HOME_SAMPLE):
+                            command + b" other", command + b"</code>npm i jest", command + b"</code>pnpm add jest"):
             with self.subTest(replacement=replacement), self.assertRaises(ValueError):
                 compact.checked_html("index.html", self.showcase.replace(command, replacement))
         with self.assertRaises(ValueError):

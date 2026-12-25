@@ -1,11 +1,13 @@
 import { expect, test, type Page } from '@playwright/test'
 import { writeFile } from 'node:fs/promises'
 import {
-  expectPackage,
-  expectedPackage,
+  chooseService,
+  colorOf,
+  expectService,
+  fillOf,
   openHome as open,
-  packageNames,
-  selectedPoint
+  serviceIds,
+  servicePoint
 } from './support/hero'
 
 // These checks read Canvas pixels at CSS positions.
@@ -13,36 +15,7 @@ test.use({ deviceScaleFactor: 1 })
 
 const key = 'graphora:appearance:v1'
 const evidence = process.env.GRAPHORA_APPEARANCE_EVIDENCE
-const nodeColor = { light: '127,148,226', dark: '109,132,216' }
-const accent = { light: '50,79,229', dark: '155,178,255' }
-const find = (page: Page) => page.locator('#hero-find')
-
-/** Solid spots of a color, as offsets into the pixels of the hero canvas. */
-async function solid(page: Page, color: string): Promise<number[]> {
-  return page
-    .locator('#hero-graph canvas')
-    .evaluate((canvas: HTMLCanvasElement, color) => {
-      const { width, height } = canvas
-      const { data } = canvas
-        .getContext('2d')!
-        .getImageData(0, 0, width, height)
-      const matches = (i: number) =>
-        `${data[i]},${data[i + 1]},${data[i + 2]}` === color
-      const points: number[] = []
-      // Interiors only: outlines blend with the panel, which changes.
-      for (let y = 1; y < height - 1; y++)
-        for (let x = 1; x < width - 1; x++) {
-          const i = (y * width + x) * 4
-          if (
-            [-1, 0, 1].every((dy) =>
-              [-1, 0, 1].every((dx) => matches(i + (dy * width + dx) * 4))
-            )
-          )
-            points.push(i)
-        }
-      return points
-    }, color)
-}
+const picker = (page: Page) => page.locator('#hero-service')
 
 test('appearance retains the real hero across live changes', async ({
   page
@@ -54,33 +27,17 @@ test('appearance retains the real hero across live changes', async ({
   await canvas.evaluate((node) => {
     node.dataset.retained = 'yes'
   })
-  await find(page).fill('chalk')
-  await expectPackage(page, 'chalk')
-  const place = await selectedPoint(page)
-  const before = await solid(page, nodeColor.light)
-  expect(before.length).toBeGreaterThan(40)
-  expect(await solid(page, nodeColor.dark)).toEqual([])
+  await chooseService(page, 'orders')
   for (const mode of ['dark', 'light', 'dark'] as const) {
     await page.getByLabel('Appearance', { exact: true }).selectOption(mode)
     await expect(canvas).toHaveAttribute('data-retained', 'yes')
-    // The new colors appear with the next drawn frame, on the same nodes.
-    // Rounding on an outline can add or remove a single spot.
-    await expect
-      .poll(async () => {
-        const now = new Set(await solid(page, nodeColor[mode]))
-        return before.filter((spot) => !now.has(spot)).length
-      })
-      .toBeLessThan(before.length / 5)
-    expect(
-      await solid(page, nodeColor[mode === 'dark' ? 'light' : 'dark'])
-    ).toEqual([])
     await expect(page.locator('#hero-graph')).toHaveCSS(
       'background-color',
       mode === 'dark' ? 'rgb(16, 24, 43)' : 'rgb(248, 250, 255)'
     )
-    await expectPackage(page, 'chalk')
-    const now = await selectedPoint(page)
-    expect(Math.hypot(now.x - place.x, now.y - place.y)).toBeLessThan(1)
+    await expectService(page, 'orders')
+    // The services keep their colors and places in both appearances.
+    await expect.poll(() => fillOf(page, 'orders')).toBe(colorOf('orders'))
   }
   await expect(page.getByLabel('Appearance', { exact: true })).toHaveValue(
     'dark'
@@ -207,8 +164,8 @@ async function observeHeroPaint(page: Page) {
     }
     prototype.arc = function (...args) {
       const [x, y, radius, start, end] = args
-      // The rings behind the graph are far larger than any package.
-      if (radius < 30 && Math.abs(end - start) >= Math.PI * 2) {
+      // Discs behind a service count as well: they must stay in view.
+      if (Math.abs(end - start) >= Math.PI * 2) {
         const extent = radius + this.lineWidth / 2
         record(this).nodes.push(
           bounds(this, {
@@ -256,9 +213,12 @@ async function heroPaintBounds(page: Page) {
         graph: box('#hero-graph') as PaintBox,
         copy: box('.hero-copy') as PaintBox,
         card: box('.stage-card') as PaintBox,
-        controls: ['#hero-find', '#hero-tour', '#hero-open', '#hero-way'].map(
-          (selector) => ({ selector, bounds: box(selector) as PaintBox })
-        ),
+        controls: [
+          '#hero-service',
+          '#hero-tour',
+          '#hero-about',
+          '#hero-calls'
+        ].map((selector) => ({ selector, bounds: box(selector) as PaintBox })),
         usable: {
           left: Math.max(rect.left, 0),
           right: Math.min(rect.right, innerWidth),
@@ -281,13 +241,12 @@ function expectInside(inner: PaintBox, outer: PaintBox, message: string) {
   expect(inner.bottom, message).toBeLessThanOrEqual(outer.bottom + 0.5)
 }
 
-test('native modes keep all packages, names and controls readable at every width', async ({
+test('native modes keep all services, names and controls readable at every width', async ({
   page
 }) => {
   test.setTimeout(60_000)
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await observeHeroPaint(page)
-  const longest = packageNames.reduce((a, b) => (b.length > a.length ? b : a))
   for (const width of [320, 390, 768, 1280, 1440]) {
     await page.setViewportSize({ width, height: 900 })
     await open(page)
@@ -311,20 +270,24 @@ test('native modes keep all packages, names and controls readable at every width
         'outline-style',
         'solid'
       )
-      // A short way, a long way and the longest name.
-      for (const name of ['jest-cli', 'semver', 'ms', longest]) {
-        await find(page).fill(name)
-        await expectPackage(page, name)
-        await selectedPoint(page)
+      // The appearance changes colors only, so one of them covers every place.
+      for (const id of mode === 'light' ? serviceIds : ['checkout']) {
+        await chooseService(page, id)
+        // Reduced motion opens the ring with the next frame.
+        await page.evaluate(
+          () =>
+            new Promise((done) =>
+              requestAnimationFrame(() => requestAnimationFrame(done))
+            )
+        )
         const paint = await heroPaintBounds(page)
-        const context = `${width}px ${mode} ${name}`
+        const context = `${width}px ${mode} ${id}`
         if (evidence)
           await writeFile(
-            `${evidence}/hero-bounds-${width}-${mode}-${packageNames.indexOf(name)}.json`,
+            `${evidence}/hero-bounds-${width}-${mode}-${id}.json`,
             JSON.stringify(paint, null, 2)
           )
-        // Every package, and the spot on top of the chosen one.
-        expect(paint.nodes, context).toHaveLength(270)
+        expect(paint.nodes.length, context).toBeGreaterThan(serviceIds.length)
         expectInside(
           {
             left: Math.min(...paint.nodes.map((node) => node.left)),
@@ -335,32 +298,36 @@ test('native modes keep all packages, names and controls readable at every width
           paint.usable,
           context
         )
-        // The way to the package is written on the canvas as well, as far as
-        // there is room. The chosen package always has its name.
-        const names = paint.labels.map(({ text }) => text)
-        const { way } = expectedPackage(name)
-        expect(names, context).toContain(name)
-        expect(way, context).toEqual(expect.arrayContaining(names))
-        if (width >= 1280 && way.length <= 3)
-          expect(names.sort(), context).toEqual([...way].sort())
-        // The chosen spot is painted after the packages.
-        const spot = paint.nodes.at(-1)!
+        expect(paint.labels, context).toHaveLength(serviceIds.length)
         const overlaps = (a: PaintBox, b: PaintBox) =>
           a.left < b.right &&
           b.left < a.right &&
           a.top < b.bottom &&
           b.top < a.bottom
         for (const [index, label] of paint.labels.entries())
-          for (const [other, bounds] of [
-            ['its spot', spot] as const,
-            ...paint.labels
-              .slice(index + 1)
-              .map((next) => [next.text, next.bounds] as const)
-          ])
+          for (const next of paint.labels.slice(index + 1))
             expect(
-              overlaps(label.bounds, bounds),
-              `${context}: ${label.text} on ${other}`
+              overlaps(label.bounds, next.bounds),
+              `${context}: ${label.text} on ${next.text}`
             ).toBe(false)
+        // A name never covers a service, not even the ring of the chosen one.
+        const canvasBox = paint.usable
+        for (const other of serviceIds) {
+          const point = await servicePoint(page, other)
+          const reach = point.radius + (other === id ? 9 : 5)
+          for (const label of paint.labels) {
+            const x = canvasBox.left + point.x
+            const y = canvasBox.top + point.y
+            const away = Math.hypot(
+              Math.max(label.bounds.left - x, 0, x - label.bounds.right),
+              Math.max(label.bounds.top - y, 0, y - label.bounds.bottom)
+            )
+            expect(
+              away,
+              `${context}: ${label.text} on ${other}`
+            ).toBeGreaterThan(reach - 0.5)
+          }
+        }
         for (const { text, bounds } of paint.labels)
           expectInside(bounds, paint.usable, `${context}: ${text}`)
         expect(paint.graph.bottom).toBeLessThanOrEqual(paint.card.top + 0.5)
@@ -373,7 +340,7 @@ test('native modes keep all packages, names and controls readable at every width
           context
         ).toBe(true)
       }
-      // The selected name is painted in the accent, the way in ink.
+      // The chosen name is painted in the accent, its neighbors in ink.
       const textPixels = await page
         .locator('#hero-graph canvas')
         .evaluate((node: HTMLCanvasElement, dark) => {
@@ -385,7 +352,7 @@ test('native modes keep all packages, names and controls readable at every width
             const color = `${data[i]},${data[i + 1]},${data[i + 2]},${data[i + 3]}`
             if (color === (dark ? '155,178,255,255' : '50,79,229,255'))
               count.accent++
-            if (color === (dark ? '241,245,251,255' : '16,25,50,255'))
+            if (color === (dark ? '241,245,251,255' : '21,36,64,255'))
               count.ink++
           }
           return count
@@ -409,17 +376,17 @@ test('one hero lifecycle survives a cached page and releases on exit', async ({
   const canvas = hero.locator('canvas')
   await expect(hero).toHaveAttribute('data-ready', 'true')
   await expect(canvas).toHaveCount(1)
-  await expect(find(page)).toBeEnabled()
+  await expect(picker(page)).toBeEnabled()
 
   await page.evaluate(() =>
     dispatchEvent(new PageTransitionEvent('pagehide', { persisted: true }))
   )
   await expect(canvas).toHaveCount(1)
-  await expect(find(page)).toBeEnabled()
+  await expect(picker(page)).toBeEnabled()
 
   await page.evaluate(() => dispatchEvent(new PageTransitionEvent('pagehide')))
   await expect(canvas).toHaveCount(0)
-  await expect(find(page)).toBeDisabled()
+  await expect(picker(page)).toBeDisabled()
 })
 
 test('the live hero remains selectable and appearance listeners clean up', async ({
@@ -450,28 +417,13 @@ test('the live hero remains selectable and appearance listeners clean up', async
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await open(page)
   const canvas = page.locator('#hero-graph canvas')
-  await find(page).fill('chalk')
-  const chalk = await selectedPoint(page)
-  await find(page).fill('yargs')
-  await expectPackage(page, 'yargs')
-  await expect
-    .poll(async () => {
-      const point = await selectedPoint(page)
-      return Math.hypot(point.x - chalk.x, point.y - chalk.y)
-    })
-    .toBeGreaterThan(10)
-  await canvas.click({ position: chalk })
+  await chooseService(page, 'payments')
+  const { x, y } = await servicePoint(page, 'orders')
+  await canvas.click({ position: { x, y } })
   await page.mouse.move(0, 0)
-  await expectPackage(page, 'chalk')
-  expect(await selectedPoint(page)).toEqual(chalk)
-  const selected = (await solid(page, accent.light)).length
+  await expectService(page, 'orders')
   await page.getByLabel('Appearance', { exact: true }).selectOption('dark')
-  await expect
-    .poll(async () => (await solid(page, nodeColor.dark)).length)
-    .toBeGreaterThan(40)
-  expect(
-    Math.abs((await solid(page, accent.dark)).length - selected)
-  ).toBeLessThanOrEqual(2)
+  await expect.poll(() => fillOf(page, 'orders')).toBe(colorOf('orders'))
   expect(
     await page.evaluate(
       () =>

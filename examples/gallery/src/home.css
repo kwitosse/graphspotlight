@@ -1,13 +1,4 @@
 /* Home: the pitch beside one live graph, then the proof below it. */
-/* The graph reads these colors from the root. */
-:root {
-  --hero-node: #7f94e2;
-  --hero-link: #9fb0e2;
-}
-:root[data-graphora-theme='dark'] {
-  --hero-node: #6d84d8;
-  --hero-link: #4d62a8;
-}
 .hero {
   display: grid;
   grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
@@ -103,9 +94,6 @@
 .stage-head svg {
   color: var(--product-accent);
 }
-.stage-head code {
-  font: 650 14px var(--product-mono);
-}
 .stage-head p {
   margin: 0;
   color: var(--product-muted);
@@ -113,13 +101,12 @@
 }
 .hero-graph {
   position: relative;
-  height: clamp(440px, calc(100svh - 330px), 580px);
+  height: clamp(420px, calc(100svh - 420px), 500px);
   background: var(--product-subtle);
   /* While the window narrows, the canvas is wider than the page for a frame. */
   overflow: clip;
   /* The graph has no camera of its own, so the page always scrolls. */
   touch-action: pan-y !important;
-  cursor: crosshair;
 }
 .hero-fallback:not([hidden]) {
   position: absolute;
@@ -154,7 +141,7 @@
   display: flex;
   gap: 8px;
 }
-.stage-find input {
+.stage-find select {
   flex: 1;
   min-width: 0;
   min-height: 44px;
@@ -163,11 +150,7 @@
   border-radius: var(--radius);
   color: var(--product-text);
   background: var(--product-page);
-  font: 16px var(--product-font);
-}
-.stage-find input::placeholder {
-  color: var(--product-muted);
-  opacity: 1;
+  font: 600 16px var(--product-font);
 }
 .stage-find a {
   display: inline-flex;
@@ -195,9 +178,13 @@
   font-size: 14px;
   line-height: 1.45;
 }
-.stage-facts p + p {
+#hero-calls p {
   margin-top: 2px;
   color: var(--product-muted);
+}
+#hero-calls strong {
+  margin-right: 4px;
+  color: var(--product-text);
 }
 #hero-tour:not([hidden]) {
   display: grid;
@@ -612,8 +599,7 @@
     padding-top: 24px;
   }
   .hero-graph {
-    /* The circle is as wide as the card. */
-    height: min(91vw, 620px);
+    height: clamp(444px, 78vw, 560px);
   }
   .showcase-card,
   .showcase-card.wide {

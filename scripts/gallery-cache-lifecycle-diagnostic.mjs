@@ -59,7 +59,7 @@ async function snapshot() {
       theme: root.dataset.graphoraTheme,
       appearance: globalThis.document.querySelector('#appearance')?.value,
       stage: globalThis.getComputedStyle(
-        globalThis.document.querySelector('.hero')
+        globalThis.document.querySelector('#hero-graph')
       ).backgroundColor,
       selected: globalThis.document.querySelector('#hero-name')?.textContent
     }
@@ -76,19 +76,16 @@ async function setAppearance(mode) {
   )
   await expect
     .poll(async () => (await snapshot()).stage)
-    .toBe(mode === 'dark' ? 'rgb(26, 42, 143)' : 'rgb(47, 75, 224)')
+    .toBe(mode === 'dark' ? 'rgb(16, 24, 43)' : 'rgb(248, 250, 255)')
 }
 
-// The light moves only when a live engine draws the new selection.
+// The ring moves only when a live engine draws the new selection.
 async function heroSelection(name) {
   const canvas = page.locator('#hero-graph canvas')
   const picture = () => canvas.evaluate((element) => element.toDataURL())
   const before = await picture()
-  await page.locator('#hero-find').fill(name)
+  await page.locator('#hero-service').selectOption(name.toLowerCase())
   await expect(page.locator('#hero-name')).toHaveText(name)
-  await expect(page.locator('#hero-way')).toHaveText(
-    new RegExp('^jest → .*' + name + '$')
-  )
   await expect.poll(async () => (await picture()) !== before).toBe(true)
   return name
 }
@@ -158,7 +155,7 @@ try {
   await setAppearance('light')
   const original = await snapshot()
   result.before = original
-  result.initialSelection = await heroSelection('yargs')
+  result.initialSelection = await heroSelection('Orders')
   assert.equal(original.canvasCount, 1)
   for (const mode of ['dark', 'light']) {
     await page
@@ -184,7 +181,9 @@ try {
     assert.equal(returned.canvasCount, 1)
     await setAppearance(mode)
     visit.afterAppearance = await snapshot()
-    visit.selection = await heroSelection(mode === 'dark' ? 'chalk' : 'semver')
+    visit.selection = await heroSelection(
+      mode === 'dark' ? 'Payments' : 'Notify'
+    )
     await page.screenshot({
       path: path.join(output, `cached-return-${mode}.png`),
       fullPage: false

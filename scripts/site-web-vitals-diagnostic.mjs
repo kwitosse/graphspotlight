@@ -99,7 +99,7 @@ const press = async (page, locator) => {
 }
 
 // Interactions are chosen to exercise each page's main client-side work: the
-// package search on the landing page (while the light may still be turning),
+// service list on the landing page (while its tour is running),
 // search and filters in the gallery, docs navigation chrome, a
 // re-import in the playground and controls of a worker demo. Each step yields
 // one discrete interaction for Event Timing.
@@ -110,11 +110,11 @@ const routes = [
     ready: (page) =>
       page.locator('#hero-graph[data-ready="true"] canvas').waitFor(),
     interact: async (page) => {
-      await press(page, page.locator('#hero-find'))
-      await page.keyboard.type('chalk', { delay: 60 })
+      await page.locator('#hero-service').focus()
+      await page.keyboard.type('Orders', { delay: 60 })
       await page
         .locator('#hero-name')
-        .getByText('chalk', { exact: true })
+        .getByText('Orders', { exact: true })
         .waitFor()
     }
   },

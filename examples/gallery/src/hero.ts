@@ -6,102 +6,57 @@ import {
   createViewport
 } from '@graphspotlight/renderer'
 import type { CanvasGraphLayer } from '@graphspotlight/renderer'
-import data from './hero-packages.json'
+import { edges, frames, mapPalette, services } from './commerce-map.js'
+import type { Service } from './commerce-map.js'
 
-interface Entry {
-  readonly index: number
-  readonly name: string
-  readonly version: string
-  /** Steps from jest. */
-  readonly level: number
-  /** Direction from the middle, in radians. */
-  readonly angle: number
-  readonly parent: number
-  readonly x: number
-  readonly y: number
-}
+const byId = new Map(services.map((service) => [service.id, service]))
 
-const TURN = 2 * Math.PI
-/** Distance of each level from the middle. Few packages reach the outer ones. */
-const rings = [0, 92, 188, 300, 398, 440, 468, 490, 506, 518]
-const radii = [15, 9, 7, 5, 4, 3.6, 3.4, 3.2, 3, 3]
-/** Room around the outer ring for the names. */
-const reach = 536
-
-const entries: readonly Entry[] = data.packages.map(
-  ([name, version, level, turn, parent], index) => {
-    const angle = Number(turn) * TURN - TURN / 4
-    const distance = rings[Number(level)]
-    return {
-      index,
-      name: String(name),
-      version: String(version),
-      level: Number(level),
-      angle,
-      parent: Number(parent),
-      x: Math.cos(angle) * distance,
-      y: Math.sin(angle) * distance
-    }
-  }
-)
-const links = data.edges as [number, number][]
-const edgeId = (source: number, target: number) => `${source}-${target}`
-
-/** Packages that need this one, and packages it needs itself. */
-function neighbors(index: number) {
-  return {
-    neededBy: links.filter(([, target]) => target === index).map(([id]) => id),
-    needs: links.filter(([id]) => id === index).map(([, target]) => target)
-  }
-}
-
-/** From jest to the package, along the shortest way. */
-function wayTo(index: number): number[] {
-  const way: number[] = []
-  for (let at = index; at >= 0; at = entries[at].parent) way.unshift(at)
-  return way
-}
-
-// Stops of the opening tour. Each one is a name that developers know.
+/** A request that starts in the shop reaches the services in this order. */
 const tour = [
-  '@babel/core',
-  'pretty-format',
-  'yargs',
-  'graceful-fs',
-  'chalk',
-  'semver',
-  'micromatch'
-].flatMap((name) => {
-  const entry = entries.find((item) => item.name === name)
-  return entry ? [entry.index] : []
-})
+  'checkout',
+  'payments',
+  'inventory',
+  'orders',
+  'shipping',
+  'notify',
+  'api',
+  'search'
+]
 
-function palette() {
-  const css = getComputedStyle(document.documentElement)
-  const color = (name: string) => css.getPropertyValue(name).trim()
+/** Direct callers, direct calls and the shortest way there from the shop. */
+function callsOf(id: string) {
+  const came = new Map<string, string>()
+  const queue = ['storefront']
+  for (const at of queue)
+    for (const { source, target } of edges)
+      if (source === at && !came.has(target)) {
+        came.set(target, source)
+        queue.push(target)
+      }
+  const lit = new Set<string>()
+  for (let at = id, from = came.get(at); from; at = from, from = came.get(at))
+    lit.add(`${from}-${at}`)
+  const callers = edges.filter(({ target }) => target === id)
+  const calls = edges.filter(({ source }) => source === id)
+  for (const edge of [...callers, ...calls]) lit.add(edge.id)
   return {
-    page: color('--product-subtle'),
-    quiet: color('--hero-node'),
-    line: color('--hero-link'),
-    text: color('--product-text'),
-    marked: color('--product-accent'),
-    ring: color('--product-line')
+    callers: callers.map(({ source }) => source),
+    calls: calls.map(({ target }) => target),
+    edges: edges.filter((edge) => lit.has(edge.id))
   }
 }
 
 export interface HeroElements {
   readonly container: HTMLElement
-  readonly find: HTMLInputElement
-  readonly options: HTMLDataListElement
+  readonly picker: HTMLSelectElement
   readonly name: HTMLElement
-  readonly way: HTMLElement
-  readonly facts: HTMLElement
-  readonly open: HTMLAnchorElement
+  readonly about: HTMLElement
+  readonly calls: HTMLElement
   readonly tour: HTMLButtonElement
 }
 
 export function mountHeroGraph(elements: HeroElements) {
-  const { container } = elements
+  const { container, picker } = elements
   const cleanups: (() => void)[] = []
   let disposed = false
   function dispose(): void {
@@ -117,130 +72,119 @@ export function mountHeroGraph(elements: HeroElements) {
 
   try {
     const still = matchMedia('(prefers-reduced-motion: reduce)')
-    let paint = palette()
+    let paint = mapPalette()
     let selected = tour[0]
-    // The beam turns from where it is to the next package.
-    const beam = { angle: entries[selected].angle, length: 0, half: 0.1 }
+    // The ring around the chosen service opens in a moment.
+    let ring = 1
     let frame = 0
 
-    const light: CanvasGraphLayer = {
-      id: 'hero-light',
+    // Flat discs instead of blurred shadows: moving dots repaint every frame.
+    const backdrop: CanvasGraphLayer = {
+      id: 'hero-backdrop',
       type: 'canvas',
       order: 'background',
-      coordinates: 'world',
-      draw(context) {
+      coordinates: 'screen',
+      draw(context, { snapshot, viewport, worldToScreen }) {
         context.save()
-        context.strokeStyle = paint.ring
-        context.lineWidth = 1.2
-        for (const radius of rings.slice(1, 5)) {
+        context.fillStyle = paint.grid
+        context.beginPath()
+        for (let x = 10; x < viewport.width; x += 20)
+          for (let y = 10; y < viewport.height; y += 20)
+            context.rect(x - 0.75, y - 0.75, 1.5, 1.5)
+        context.fill()
+        const disc = (x: number, y: number, radius: number, fill: string) => {
           context.beginPath()
-          context.arc(0, 0, radius, 0, TURN)
-          context.stroke()
+          context.arc(x, y, radius, 0, 2 * Math.PI)
+          context.fillStyle = fill
+          context.fill()
         }
-        if (beam.length > 0) {
-          const { angle, length, half } = beam
-          for (const [spread, alpha] of [
-            [1.7, 0.1],
-            [1, 0.22]
-          ]) {
-            const glow = context.createRadialGradient(0, 0, 0, 0, 0, length)
-            glow.addColorStop(0, paint.marked)
-            glow.addColorStop(1, `${paint.marked}00`)
-            context.globalAlpha = alpha
-            context.fillStyle = glow
-            context.beginPath()
-            context.moveTo(0, 0)
-            context.arc(
-              0,
-              0,
-              length,
-              angle - half * spread,
-              angle + half * spread
-            )
-            context.closePath()
-            context.fill()
-          }
+        for (const node of snapshot.nodes) {
+          const { x, y } = worldToScreen(node.position)
+          const radius = node.radius * viewport.zoom
+          // Hides the grid behind the ring.
+          disc(x, y, radius + 5, paint.page)
+          disc(x, y, radius + 5, `${node.style.fill}24`)
+          if (node.id !== selected) continue
+          disc(x, y, radius + 5 + 15 * ring, `${paint.path}1f`)
+          disc(x, y, radius + 3 + 6 * ring, paint.halo)
+          context.strokeStyle = paint.path
+          context.lineWidth = 1.75
+          context.stroke()
         }
         context.restore()
       }
     }
 
-    // Packages stand close together, so the chosen one is drawn on top of its
-    // neighbors, and large enough to see on a phone.
-    const spotSize = (index: number, zoom: number) =>
-      index === selected
-        ? Math.max(radii[entries[index].level] * zoom, 6)
-        : radii[entries[index].level] * zoom
-    const spot: CanvasGraphLayer = {
-      id: 'hero-spot',
+    const symbols = new Map(
+      services.map(({ id, symbol }) => [id, new Path2D(symbol)])
+    )
+    const icons: CanvasGraphLayer = {
+      id: 'hero-icons',
       type: 'canvas',
       order: 'decoration',
       coordinates: 'world',
-      draw(context) {
-        const { zoom } = engine.getViewport()
-        const { x, y } = entries[selected]
-        context.save()
-        context.beginPath()
-        context.arc(x, y, spotSize(selected, zoom) / zoom, 0, TURN)
-        context.fillStyle = paint.marked
-        context.strokeStyle = paint.page
-        context.lineWidth = 2 / zoom
-        context.fill()
-        context.stroke()
-        context.restore()
+      draw(context, { snapshot }) {
+        for (const node of snapshot.nodes) {
+          context.save()
+          context.translate(node.position.x, node.position.y)
+          const scale = node.radius / 11
+          context.scale(scale, scale)
+          context.globalAlpha = node.style.opacity
+          context.strokeStyle = '#fff'
+          context.lineWidth = 1.1
+          context.lineJoin = context.lineCap = 'round'
+          context.stroke(symbols.get(String(node.id))!)
+          context.restore()
+        }
       }
     }
 
     const renderer = new CanvasGraphRenderer({
-      labels: { mode: 'all', nodeGap: 5, haloWidth: 0 }
+      labels: { mode: 'all', nodeGap: 0, haloWidth: 0 }
     })
-    renderer.addLayer(light)
-    renderer.addLayer(spot)
+    renderer.addLayer(backdrop)
+    renderer.addLayer(icons)
+
+    const layoutFor = (width: number): 'wide' | 'tall' =>
+      width < 480 ? 'tall' : 'wide'
+    let layout = layoutFor(container.clientWidth)
+    const positions = () =>
+      services.map((service) => ({
+        id: service.id,
+        position: { x: service[layout][0], y: service[layout][1] }
+      }))
     const interactions = () => ({
       highlight: {
-        node: { fill: paint.text, stroke: paint.page, strokeWidth: 2 },
-        edge: { stroke: paint.text, strokeWidth: 1.2, opacity: 0.6 },
+        node: { stroke: paint.outline, strokeWidth: 3 },
+        edge: { stroke: paint.path, strokeWidth: 3 },
         label: { fill: paint.text }
       },
-      dimmed: { node: { opacity: 1 } },
+      dimmed: {
+        node: { opacity: 0.7 },
+        edge: { opacity: 1 },
+        label: { fill: paint.muted }
+      },
       selection: {
-        node: {
-          fill: paint.marked,
-          stroke: paint.page,
-          strokeWidth: 2
-        },
-        edge: { stroke: paint.marked, strokeWidth: 3, opacity: 1 },
-        label: { fill: paint.marked }
+        node: { stroke: paint.outline, strokeWidth: 3 },
+        label: { fill: paint.path }
       }
     })
     const colors = () => ({
       nodes: [
-        {
-          id: 'package',
-          appearance: { node: { fill: paint.quiet, stroke: paint.page } }
-        }
+        { id: 'service', appearance: { node: { stroke: paint.outline } } }
       ],
-      edges: [{ id: 'package', appearance: { edge: { stroke: paint.line } } }]
+      edges: [{ id: 'call', appearance: { edge: { stroke: paint.edge } } }]
     })
     const engine = createGraphEngine({
       graph: {
-        nodes: entries.map(({ index, level, x, y }) => ({
-          id: index,
-          position: { x, y },
-          attributes: { [GRAPHORA_STYLE_ATTRIBUTE]: { radius: radii[level] } }
-        })),
-        edges: links.map(([source, target]) => ({
-          id: edgeId(source, target),
-          source,
-          target,
-          // The way that leads to a package first is easier to see.
-          attributes: {
-            [GRAPHORA_STYLE_ATTRIBUTE]:
-              entries[target].parent === source
-                ? { strokeWidth: 1.4, opacity: 1 }
-                : { strokeWidth: 0.8, opacity: 0.38 }
+        nodes: positions().map((node) => {
+          const { fill, radius } = byId.get(node.id)!
+          return {
+            ...node,
+            attributes: { [GRAPHORA_STYLE_ATTRIBUTE]: { fill, radius } }
           }
-        }))
+        }),
+        edges
       },
       renderer,
       viewport: createViewport({
@@ -251,8 +195,8 @@ export function mountHeroGraph(elements: HeroElements) {
       theme: {
         // The panel behind the canvas belongs to the page.
         backgroundColor: 'transparent',
-        node: { strokeWidth: 1.5 },
-        edge: { strokeWidth: 0.8, arrow: { end: false } }
+        node: { strokeWidth: 3 },
+        edge: { strokeWidth: 2, arrow: { end: true, size: 11 } }
       }
     })
     cleanups.push(() => engine.destroy())
@@ -264,105 +208,69 @@ export function mountHeroGraph(elements: HeroElements) {
       const { width, height } = engine.getViewport()
       size = `${width}x${height}`
       if (width < 40 || height < 40) return
+      if (layout !== layoutFor(width)) {
+        layout = layoutFor(width)
+        engine.store.updateNodePositions(positions())
+        sendRequests()
+      }
+      const room = frames[layout]
       engine.setViewport({
         center: { x: 0, y: 0 },
-        zoom: Math.min(width, height) / 2 / reach
+        zoom: Math.min(width / room.width, height / room.height)
       })
       drawNames()
     }
 
-    /** Names stand beside the beam, and never on each other or on the way. */
     function drawNames(): void {
-      const { zoom, width, height } = engine.getViewport()
-      const way = wayTo(selected)
-      const small = width < 480
-      type Box = { x: number; y: number; w: number; h: number }
-      const hits = (a: Box, b: Box) =>
-        Math.abs(a.x - b.x) < (a.w + b.w) / 2 &&
-        Math.abs(a.y - b.y) < (a.h + b.h) / 2
-      const dots = way.map((index): Box => {
-        const size = 2 * spotSize(index, zoom)
-        const { x, y } = entries[index]
-        return { x: x * zoom, y: y * zoom, w: size, h: size }
-      })
-      const taken: Box[] = []
-      const labels: AdditionalLabel[] = []
-      // The chosen package first, then jest, then the stops between them.
-      const order = new Set([selected, 0, ...[...way].reverse()])
-      for (const index of order) {
-        const { name, level, angle } = entries[index]
-        const chosen = index === selected
-        const fontSize = Math.min(
-          chosen ? (small ? 15 : 17) : small ? 12 : 13,
-          // Some names are as long as a phone is wide.
-          (width - 18) / (name.length * 0.6)
-        )
-        const dot = dots[way.indexOf(index)]
-        const w = name.length * fontSize * 0.6
-        const h = fontSize + 4
-        const away = dot.w / 2 + 9
-        // On the outer side of the circle. The name of jest avoids the beam.
-        const right =
-          index === 0
-            ? Math.cos(entries[selected].angle) <= 0
-            : Math.cos(angle) >= 0
-        const beside = (right ? 1 : -1) * (away + w / 2)
-        const edge = width / 2 - 8 - w / 2
-        const inside = Math.max(-edge, Math.min(edge, dot.x))
-        const place = [
-          { x: dot.x + beside, y: dot.y },
-          { x: dot.x - beside, y: dot.y },
-          { x: inside, y: dot.y - away - h / 2 },
-          { x: inside, y: dot.y + away + h / 2 }
-        ].find(({ x, y }) => {
-          const box = { x, y, w, h }
-          return (
-            Math.abs(x) <= edge &&
-            Math.abs(y) + h / 2 <= height / 2 &&
-            ![...taken, ...dots].some((other) => hits(box, other))
-          )
-        })
-        // The text below the graph always has the whole way.
-        if (!place) continue
-        taken.push({ ...place, w, h })
-        labels.push({
-          id: `name-${index}`,
+      const { zoom } = engine.getViewport()
+      const small = layout === 'tall'
+      const labels = services.map((service): AdditionalLabel => {
+        const { id, label, radius } = service
+        const side = service[layout][2]
+        const chosen = id === selected
+        const fontSize =
+          (small ? 14 : 15) + (radius > 40 ? 2 : 0) + (chosen ? 1 : 0)
+        const reach = radius * zoom
+        // From the middle of the node, clear of the ring around it.
+        const away = reach + (chosen ? 22 : 9) + fontSize * 0.6
+        const middle =
+          side === 'left'
+            ? {
+                x: -(
+                  reach +
+                  (chosen ? 24 : 14) +
+                  label.length * fontSize * 0.33
+                ),
+                y: 0
+              }
+            : { x: 0, y: side === 'above' ? -away : away }
+        return {
+          id: `name-${id}`,
           ownerType: 'node',
-          ownerId: index,
-          text: name,
+          ownerId: id,
+          text: label,
           style: {
             fontSize,
-            fontWeight: chosen ? '700' : '600',
-            fill: chosen ? paint.marked : paint.text,
+            fontWeight: '700',
             // Lines end at a name instead of running through it.
             backgroundFill: paint.page
           },
           screenOffset: {
-            x: place.x - dot.x,
-            // From the usual place below the node to its middle.
-            y: place.y - dot.y - (radii[level] * zoom + 5 + fontSize * 0.6)
+            x: middle.x,
+            // Names start out below the node.
+            y: middle.y - (reach + fontSize * 0.6)
           }
-        })
-      }
+        }
+      })
       engine.setAdditionalLabels(labels)
     }
 
-    function turnBeam(animated: boolean): void {
+    function openRing(animated: boolean): void {
       cancelAnimationFrame(frame)
-      const { angle, level } = entries[selected]
-      const from = { ...beam }
-      let by = (angle - from.angle) % TURN
-      if (by > Math.PI) by -= TURN
-      if (by < -Math.PI) by += TURN
-      const length = rings[level] + 120
-      const half = level < 2 ? 0.2 : 0.11
       const started = performance.now()
       const step = (now: number) => {
-        const t = animated ? Math.min(1, (now - started) / 620) : 1
-        const eased = 1 - (1 - t) ** 3
-        beam.angle = from.angle + by * eased
-        beam.length = from.length + (length - from.length) * eased
-        beam.half = from.half + (half - from.half) * eased
+        const t = animated ? Math.min(1, (now - started) / 360) : 1
+        ring = 1 - (1 - t) ** 3
         engine.render()
         if (t < 1) frame = requestAnimationFrame(step)
       }
@@ -370,48 +278,67 @@ export function mountHeroGraph(elements: HeroElements) {
     }
     cleanups.push(() => cancelAnimationFrame(frame))
 
-    const plural = (count: number, one: string, many: string) =>
-      count === 1 ? one : many
+    let visible = true
+    /** Dots run along the calls. The library stops them for reduced motion. */
+    function sendRequests(): void {
+      renderer.setEdgeFlow(
+        visible
+          ? {
+              enabled: true,
+              activeEdgeIds: callsOf(selected).edges.map(({ id }) => id),
+              dotColor: paint.path,
+              dotRadius: layout === 'tall' ? 3.75 : 4.5,
+              // The lines are shorter on a phone.
+              spacing: layout === 'tall' ? 24 : 46,
+              speed: 58,
+              sourceContext: () => ({
+                source: engine.snapshot(),
+                view: engine.viewSnapshot()
+              })
+            }
+          : { enabled: false }
+      )
+    }
 
-    function show(index: number, animated = true): void {
-      selected = index
-      const entry = entries[index]
-      const way = wayTo(index)
-      const { neededBy, needs } = neighbors(index)
+    function show(id: string, animated = true): void {
+      selected = id
+      const { label, about } = byId.get(id) as Service
+      const { callers, calls, edges: active } = callsOf(id)
+      const lit = new Set([
+        id,
+        ...active.flatMap(({ source, target }) => [source, target])
+      ])
       engine.setInteractionState({
         ...engine.getInteractionState(),
-        selectedNodeIds: [index],
-        selectedEdgeIds: way
-          .slice(1)
-          .map((target, at) => edgeId(way[at], target)),
-        highlightedNodeIds: [...way, ...neededBy, ...needs],
-        highlightedEdgeIds: [
-          ...neededBy.map((source) => edgeId(source, index)),
-          ...needs.map((target) => edgeId(index, target))
-        ]
+        selectedNodeIds: [id],
+        highlightedNodeIds: [...lit],
+        highlightedEdgeIds: active.map((edge) => edge.id)
       })
       drawNames()
-      turnBeam(animated && !still.matches)
+      sendRequests()
+      openRing(animated && !still.matches)
 
-      elements.name.textContent = entry.name
-      elements.way.textContent = way.map((at) => entries[at].name).join(' → ')
-      elements.facts.textContent =
-        index === 0
-          ? `Installs ${entries.length - 1} other packages.`
-          : `${neededBy.length} ${plural(neededBy.length, 'package needs', 'packages need')} it. ` +
-            (needs.length
-              ? `It needs ${needs.length} itself.`
-              : 'It needs none itself.')
-      const id = `${entry.name}@${entry.version}`
-      const readable = (value: string) =>
-        encodeURIComponent(value).replaceAll('%40', '@').replaceAll('%2F', '/')
-      const root = entries[0]
-      elements.open.hash = `package=${readable(`${root.name}@${root.version}`)}&show=${readable(id)}`
+      picker.value = id
+      elements.name.textContent = label
+      elements.about.textContent = about
+      const lines = (
+        [
+          ['Called by', callers],
+          ['Calls', calls]
+        ] as const
+      ).map(([title, ids]) => {
+        const line = document.createElement('p')
+        const caption = document.createElement('strong')
+        caption.textContent = title
+        const names = ids.map((item) => byId.get(item)!.label).join(', ')
+        line.append(caption, ` ${names || 'no other service'}`)
+        return line
+      })
+      elements.calls.replaceChildren(...lines)
     }
 
     // The tour moves on its own until someone takes over or pauses it.
     let playing = !still.matches
-    let visible = true
     let timer = 0
     let stop = 0
     function schedule(): void {
@@ -421,13 +348,13 @@ export function mountHeroGraph(elements: HeroElements) {
         stop = (stop + 1) % tour.length
         show(tour[stop])
         schedule()
-      }, 3200)
+      }, 3600)
     }
     function setPlaying(next: boolean): void {
       playing = next
       elements.tour.dataset.playing = String(next)
       elements.tour.setAttribute('aria-label', next ? 'Pause' : 'Play the tour')
-      // Screen readers read out a chosen package, but not every stop of the tour.
+      // Screen readers read out a chosen service, but not every stop of the tour.
       elements.name.parentElement!.setAttribute(
         'aria-live',
         next ? 'off' : 'polite'
@@ -439,11 +366,13 @@ export function mountHeroGraph(elements: HeroElements) {
     cleanups.push(() => {
       clearTimeout(timer)
       events.abort()
-      elements.find.disabled = true
+      picker.disabled = true
       elements.tour.hidden = true
     })
     const seen = new IntersectionObserver(([item]) => {
+      if (visible === item.isIntersecting) return
       visible = item.isIntersecting
+      sendRequests()
       schedule()
     })
     seen.observe(container)
@@ -454,27 +383,25 @@ export function mountHeroGraph(elements: HeroElements) {
       signal
     })
 
-    /** The nearest package, so that the light follows the pointer everywhere. */
-    function nearest(event: PointerEvent | MouseEvent): number | null {
+    function serviceAt(event: MouseEvent): string | null {
       const { left, top, width, height } = container.getBoundingClientRect()
       const { zoom } = engine.getViewport()
       const x = (event.clientX - left - width / 2) / zoom
       const y = (event.clientY - top - height / 2) / zoom
-      if (Math.hypot(x, y) > reach + 24) return null
-      let best = 0
-      let distance = Infinity
-      for (const entry of entries) {
-        const away =
-          Math.hypot(entry.x - x, entry.y - y) - radii[entry.level] * 1.5
-        if (away < distance) [best, distance] = [entry.index, away]
-      }
-      return best
+      // The space around a service belongs to it, which helps fingers.
+      const near = services.find(
+        (service) =>
+          Math.hypot(service[layout][0] - x, service[layout][1] - y) <
+          service.radius + 14
+      )
+      return near?.id ?? null
     }
-    function follow(event: PointerEvent | MouseEvent): void {
-      const index = nearest(event)
-      if (index === null) return
+    function follow(event: MouseEvent): void {
+      const id = serviceAt(event)
+      container.style.cursor = id ? 'pointer' : ''
+      if (id === null) return
       if (playing) setPlaying(false)
-      if (index !== selected) show(index)
+      if (id !== selected) show(id)
     }
     container.addEventListener(
       'pointermove',
@@ -483,24 +410,15 @@ export function mountHeroGraph(elements: HeroElements) {
     )
     container.addEventListener('click', follow, { signal })
 
-    const byName = new Map<string, number>()
-    for (const { index, name, version } of entries) {
-      if (!byName.has(name)) byName.set(name, index)
-      byName.set(`${name}@${version}`, index)
-    }
-    elements.options.replaceChildren(
-      ...[...new Set(entries.map(({ name }) => name))]
-        .sort()
-        .map((name) => new Option(name, name))
+    picker.replaceChildren(
+      ...services.map(({ id, label }) => new Option(label, id))
     )
-    elements.find.disabled = false
-    elements.find.addEventListener(
-      'input',
+    picker.disabled = false
+    picker.addEventListener(
+      'change',
       () => {
-        const index = byName.get(elements.find.value.trim())
-        if (index === undefined) return
         setPlaying(false)
-        show(index)
+        show(picker.value)
       },
       { signal }
     )
@@ -514,17 +432,18 @@ export function mountHeroGraph(elements: HeroElements) {
     const ready = Promise.resolve().then(() => {
       if (disposed) return
       frameGraph()
-      show(selected, true)
+      show(selected)
       setPlaying(playing)
     })
     return {
       dispose,
       ready,
       repaint() {
-        paint = palette()
+        paint = mapPalette()
         engine.setInteractionStyles(interactions())
         engine.setStyleRules(colors())
         drawNames()
+        sendRequests()
       }
     }
   } catch (error) {

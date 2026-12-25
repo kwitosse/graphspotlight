@@ -54,15 +54,13 @@ function setupHero(container: HTMLDivElement): void {
   }
   const fallback = byId('hero-fallback')
   const message = fallback.querySelector<HTMLElement>('p')!
-  const facts = byId('hero-facts')
+  const calls = byId('hero-calls')
   const elements = {
     container,
-    find: byId<HTMLInputElement>('hero-find'),
-    options: byId<HTMLDataListElement>('hero-packages'),
+    picker: byId<HTMLSelectElement>('hero-service'),
     name: byId('hero-name'),
-    way: byId('hero-way'),
-    facts,
-    open: byId<HTMLAnchorElement>('hero-open'),
+    about: byId('hero-about'),
+    calls,
     tour: byId<HTMLButtonElement>('hero-tour')
   }
   let hero: ReturnType<typeof import('./hero.js').mountHeroGraph> | undefined
@@ -84,8 +82,8 @@ function setupHero(container: HTMLDivElement): void {
       hero = undefined
       container.dataset.ready = 'false'
       message.textContent =
-        'The interactive sample could not start. You can still open the npm explorer or read the getting started guide.'
-      elements.way.textContent = 'The sample is not available.'
+        'The interactive sample could not start. You can still open the service map app or read the getting started guide.'
+      calls.textContent = 'The sample is not available.'
       fallback.hidden = false
     }
   }
@@ -96,7 +94,7 @@ function setupHero(container: HTMLDivElement): void {
     window.removeEventListener('pagehide', onHide)
     hero?.dispose()
     hero = undefined
-    facts.textContent = 'Reload this page to explore the packages.'
+    calls.textContent = 'Reload this page to explore the services.'
   }
 
   window.addEventListener('pagehide', onHide)

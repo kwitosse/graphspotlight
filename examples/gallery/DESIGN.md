@@ -31,17 +31,22 @@ and footer are part of the page and end in a hairline. Text contrast is at least
 
 ## The hero
 
-The hero draws, in a framed panel, a real dependency tree with the GraphSpotlight engine: the npm
-packages that `npm install jest` brings along. `update-hero-data.mjs` writes the
-dataset. Rings show the distance from jest. A beam points at the selected package
-and the way from jest is highlighted and named.
+The hero draws, in a framed panel, the service map of an online shop with the
+GraphSpotlight engine. `src/commerce-map.ts` holds its ten services and calls. The
+services are few and large on purpose: the symbols and names must be readable at a
+glance, on a phone as well. Wide and narrow panels each have their own arrangement,
+so the circles never shrink to fit.
 
-The graph has no camera, so the wheel and touch always scroll the page. Pointing
-or tapping selects the nearest package. The search field does the same for the
-keyboard, and the text next to it states the name, the way and the number of
-connections. A tour moves the selection until someone points, taps, searches or
-pauses it. It does not start under reduced motion, waits while the hero is out of
-view, and is not announced to screen readers.
+Every service has its own color. The chosen one gets a cobalt ring, and the way to it
+from the storefront, its callers and its calls are cobalt lines with moving dots. The
+rest steps back but stays readable.
+
+The graph has no camera, so the wheel and touch always scroll the page. Pointing or
+tapping selects a service. The list does the same for the keyboard, and the text next
+to it says what the service does, who calls it and what it calls. A tour moves the
+selection until someone points, taps, chooses or pauses it. It does not start under
+reduced motion, which also stops the dots. Tour and dots wait while the hero is out of
+view, and the tour is not announced to screen readers.
 
 ## Below the hero
 

@@ -1,83 +1,79 @@
 import { expect, test, type Page } from '@playwright/test'
 import {
-  expectPackage,
-  expectedPackage,
+  chooseService,
+  colorOf,
+  expectService,
+  expectedService,
+  fillOf,
   openHome,
-  packageNames,
-  selectedPoint
+  serviceIds,
+  servicePoint
 } from './support/hero'
 
-const find = (page: Page) =>
-  page.getByRole('combobox', { name: 'Find a package' })
+const picker = (page: Page) =>
+  page.getByRole('combobox', { name: 'Choose a service' })
 const tour = (page: Page) => page.locator('#hero-tour')
+const openApp = (page: Page) =>
+  page.getByRole('link', { name: 'Open the service map app' })
 
-test('the search offers every package and describes the chosen one in text', async ({
+test('the list offers every service and describes the chosen one in text', async ({
   page
 }) => {
   await openHome(page)
-  const names = [...new Set(packageNames)].sort()
-  expect(packageNames).toHaveLength(269)
-  expect(
-    await page
-      .locator('#hero-packages option')
-      .evaluateAll((options) =>
-        options.map((option) => (option as HTMLOptionElement).value).sort()
-      )
-  ).toEqual(names)
-
-  // One close to jest, one that many need, one far away, one without needs.
-  for (const name of ['jest-cli', 'chalk', 'semver', 'ms', '@babel/core']) {
-    await find(page).fill(name)
-    await expectPackage(page, name)
-    const open = page.getByRole('link', { name: 'Open in the npm explorer' })
-    const hash = await open.evaluate((link: HTMLAnchorElement) => link.hash)
-    const target = new URLSearchParams(hash.slice(1))
-    expect(target.get('package')).toMatch(/^jest@\d/)
-    expect(target.get('show')).toBe(expectedPackage(name).show)
-  }
-  // Half a name keeps the last package.
-  await find(page).fill('@babel/cor')
-  await expectPackage(page, '@babel/core')
-  await find(page).fill('jest')
-  await expect(page.locator('#hero-name')).toHaveText('jest')
-  await expect(page.locator('#hero-facts')).toHaveText(
-    'Installs 268 other packages.'
+  await expect(picker(page).getByRole('option')).toHaveText(
+    serviceIds.map((id) => expectedService(id).label)
   )
+  for (const id of serviceIds) {
+    await chooseService(page, id)
+    // The chosen service always has its full color.
+    await expect.poll(() => fillOf(page, id)).toBe(colorOf(id))
+  }
 })
 
-test('the keyboard reaches the search, the tour and the explorer link in order', async ({
+test('the services are large enough to read and touch', async ({ page }) => {
+  await openHome(page)
+  for (const width of [320, 390, 768, 1280, 1440]) {
+    await page.setViewportSize({ width, height: 900 })
+    const points = await Promise.all(
+      serviceIds.map((id) => servicePoint(page, id))
+    )
+    for (const [index, point] of points.entries()) {
+      expect(point.radius, `${width}px`).toBeGreaterThan(width < 390 ? 20 : 24)
+      for (const other of points.slice(index + 1))
+        expect(
+          Math.hypot(point.x - other.x, point.y - other.y),
+          `${width}px`
+        ).toBeGreaterThan(point.radius + other.radius + 16)
+    }
+  }
+})
+
+test('the keyboard reaches the list, the tour and the app link in order', async ({
   page
 }) => {
   await openHome(page)
   await page.locator('#install-copy').focus()
   await page.keyboard.press('Tab')
-  await expect(find(page)).toBeFocused()
-  await page.keyboard.type('semver')
-  await expectPackage(page, 'semver')
-  // Close the native suggestions of the browser before moving on.
-  await page.keyboard.press('Escape')
-  await find(page).fill('semver')
+  await expect(picker(page)).toBeFocused()
+  await chooseService(page, 'orders')
   await page.keyboard.press('Tab')
   await expect(tour(page)).toBeFocused()
   await expect(tour(page)).toHaveAccessibleName('Play the tour')
   await page.keyboard.press('Tab')
-  await expect(
-    page.getByRole('link', { name: 'Open in the npm explorer' })
-  ).toBeFocused()
+  await expect(openApp(page)).toBeFocused()
   await page.keyboard.press('Enter')
-  await expect(page).toHaveURL(/\/react\/npm-explorer\/index\.html#package=/)
+  await expect(page).toHaveURL(/\/react\/service-map\/index\.html$/)
 })
 
-test('the chosen package survives an appearance change and a cached page, and is released on exit', async ({
+test('the chosen service survives an appearance change and a cached page, and is released on exit', async ({
   page
 }) => {
   const errors: string[] = []
   page.on('pageerror', (error) => errors.push(error.message))
   await openHome(page)
-  await find(page).fill('chalk')
-  await expectPackage(page, 'chalk')
+  await chooseService(page, 'shipping')
   await page.getByLabel('Appearance', { exact: true }).selectOption('dark')
-  await expectPackage(page, 'chalk')
+  await expectService(page, 'shipping')
   await page.evaluate(() => {
     window.dispatchEvent(
       new PageTransitionEvent('pagehide', { persisted: true })
@@ -86,10 +82,8 @@ test('the chosen package survives an appearance change and a cached page, and is
       new PageTransitionEvent('pageshow', { persisted: true })
     )
   })
-  await expect(find(page)).toHaveValue('chalk')
-  await expectPackage(page, 'chalk')
-  await find(page).fill('yargs')
-  await expectPackage(page, 'yargs')
+  await expectService(page, 'shipping')
+  await chooseService(page, 'search')
 
   await page.evaluate(() =>
     window.dispatchEvent(
@@ -97,10 +91,10 @@ test('the chosen package survives an appearance change and a cached page, and is
     )
   )
   await expect(page.locator('#hero-graph canvas')).toHaveCount(0)
-  await expect(page.locator('#hero-find')).toBeDisabled()
+  await expect(page.locator('#hero-service')).toBeDisabled()
   await expect(tour(page)).toBeHidden()
-  await expect(page.locator('#hero-facts')).toHaveText(
-    'Reload this page to explore the packages.'
+  await expect(page.locator('#hero-calls')).toHaveText(
+    'Reload this page to explore the services.'
   )
   expect(errors).toEqual([])
 })
@@ -109,10 +103,8 @@ test('the hero controls stay in the page with a visible outline at narrow widths
   page
 }) => {
   await openHome(page)
-  // The longest name must wrap as well.
-  const longest = packageNames.reduce((a, b) => (b.length > a.length ? b : a))
-  await find(page).fill(longest)
-  await expectPackage(page, longest)
+  // The longest text must wrap as well.
+  await chooseService(page, 'notify')
   for (const appearance of ['light', 'dark']) {
     await page
       .getByLabel('Appearance', { exact: true })
@@ -124,11 +116,7 @@ test('the hero controls stay in the page with a visible outline at narrow widths
           () => document.documentElement.scrollWidth <= innerWidth
         )
       ).toBe(true)
-      for (const control of [
-        find(page),
-        tour(page),
-        page.getByRole('link', { name: 'Open in the npm explorer' })
-      ]) {
+      for (const control of [picker(page), tour(page), openApp(page)]) {
         await control.blur()
         await control.focus()
         await expect(control).toBeFocused()
@@ -140,7 +128,7 @@ test('the hero controls stay in the page with a visible outline at narrow widths
         expect(bounds.x).toBeGreaterThanOrEqual(0)
         expect(bounds.x + bounds.width).toBeLessThanOrEqual(width)
       }
-      for (const text of ['#hero-name', '#hero-way', '#hero-facts'])
+      for (const text of ['#hero-name', '#hero-about', '#hero-calls'])
         expect(
           await page
             .locator(text)
@@ -163,9 +151,9 @@ test('the tour moves on, waits while paused or out of view, and stays quiet for 
   for (let stop = 0; stop < 3; stop++) {
     const before = (await name.textContent())!
     seen.add(before)
-    await page.clock.runFor(3300)
+    await page.clock.runFor(3700)
     await expect(name).not.toHaveText(before)
-    await expectPackage(page, (await name.textContent())!)
+    await expectService(page, await picker(page).inputValue())
   }
   expect(seen.size).toBe(3)
 
@@ -179,7 +167,7 @@ test('the tour moves on, waits while paused or out of view, and stays quiet for 
   await page.clock.runFor(15_000)
   await expect(name).toHaveText(paused)
   await tour(page).click()
-  await page.clock.runFor(3300)
+  await page.clock.runFor(3700)
   await expect(name).not.toHaveText(paused)
 
   await page.locator('footer').scrollIntoViewIfNeeded()
@@ -197,61 +185,56 @@ test('the tour moves on, waits while paused or out of view, and stays quiet for 
       return name.textContent()
     })
     .not.toBe(hidden)
-  // A search takes over from the tour.
-  await find(page).fill('ms')
+  // A choice takes over from the tour.
+  await chooseService(page, 'inventory')
   await page.clock.runFor(15_000)
-  await expectPackage(page, 'ms')
+  await expectService(page, 'inventory')
   await expect(tour(page)).toHaveAccessibleName('Play the tour')
 })
 
-test('reduced motion starts without the tour and turns the light at once', async ({
+test('requests run along the calls, and stand still with reduced motion', async ({
   page
 }) => {
-  await page.emulateMedia({ reducedMotion: 'reduce' })
-  await page.clock.install()
-  await openHome(page)
-  await expect(tour(page)).toHaveAccessibleName('Play the tour')
-  const first = (await page.locator('#hero-name').textContent())!
-  await page.clock.runFor(15_000)
-  await expect(page.locator('#hero-name')).toHaveText(first)
-
-  await find(page).fill('semver')
-  await selectedPoint(page)
   const picture = () =>
     page
       .locator('#hero-graph canvas')
       .evaluate((canvas: HTMLCanvasElement) => canvas.toDataURL())
+  await openHome(page)
+  await chooseService(page, 'checkout')
+  await page.waitForTimeout(700)
+  const moving = await picture()
+  await expect.poll(async () => (await picture()) !== moving).toBe(true)
+
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await openHome(page)
+  await expect(tour(page)).toHaveAccessibleName('Play the tour')
+  await expectService(page, 'checkout')
+  await chooseService(page, 'orders')
+  await page.waitForTimeout(700)
   const settled = await picture()
-  await page.clock.runFor(1000)
+  await page.waitForTimeout(600)
   expect(await picture()).toBe(settled)
   // Someone who wants to see the tour can still start it.
   await tour(page).click()
-  await page.clock.runFor(3300)
-  await expect(page.locator('#hero-name')).not.toHaveText('semver')
+  await expect(page.locator('#hero-name')).not.toHaveText('Orders')
 })
 
-test('pointing and clicking select the package under the light', async ({
-  page
-}) => {
+test('pointing and clicking select a service', async ({ page }) => {
   await openHome(page)
   const canvas = page.locator('#hero-graph canvas')
-  const points = new Map<string, { x: number; y: number }>()
-  for (const name of ['yargs', 'chalk']) {
-    await find(page).fill(name)
-    await expectPackage(page, name)
-    points.set(name, await selectedPoint(page))
+  const at = async (id: string) => {
+    const { x, y } = await servicePoint(page, id)
+    return { x, y }
   }
-  // Point only, then click after the pointer went past other packages.
-  await canvas.hover({ position: points.get('yargs')! })
-  await expectPackage(page, 'yargs')
-  await canvas.click({ position: points.get('chalk')! })
-  await expectPackage(page, 'chalk')
+  await canvas.hover({ position: await at('payments') })
+  await expectService(page, 'payments')
+  await canvas.click({ position: await at('orders') })
+  await expectService(page, 'orders')
 
-  // Away from the packages nothing changes.
+  // Away from the services nothing changes.
   await canvas.hover({ position: { x: 3, y: 3 } })
-  const last = (await page.locator('#hero-name').textContent())!
   await canvas.click({ position: { x: 1, y: 1 } })
-  await expect(page.locator('#hero-name')).toHaveText(last)
+  await expectService(page, 'orders')
   await expect(tour(page)).toHaveAccessibleName('Play the tour')
 })
 
@@ -259,8 +242,7 @@ test('the wheel scrolls the page and dragging leaves the graph in place', async 
   page
 }) => {
   await openHome(page)
-  await find(page).fill('chalk')
-  const place = await selectedPoint(page)
+  await chooseService(page, 'search')
   const canvas = page.locator('#hero-graph canvas')
   const box = (await canvas.boundingBox())!
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
@@ -273,9 +255,8 @@ test('the wheel scrolls the page and dragging leaves the graph in place', async 
     .toBeGreaterThanOrEqual(250)
   await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }))
   await page.mouse.move(1, 1)
-  await find(page).fill('chalk ')
-  await find(page).fill('chalk')
-  await expectPackage(page, 'chalk')
-  const after = await selectedPoint(page)
-  expect(Math.hypot(after.x - place.x, after.y - place.y)).toBeLessThan(1)
+  for (const id of ['checkout', 'search']) {
+    await chooseService(page, id)
+    await expect.poll(() => fillOf(page, id)).toBe(colorOf(id))
+  }
 })
