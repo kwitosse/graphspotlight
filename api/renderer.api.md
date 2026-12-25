@@ -831,6 +831,25 @@ interface GraphAnnotationsState {
     readonly annotations: readonly GraphAnnotation[];
 }
 
+// GraphColorTheme
+interface GraphColorTheme {
+    readonly mode: RenderColorScheme;
+    readonly theme: ResolvedTheme;
+    readonly interactionStyles: InteractionStyleInput;
+    readonly colors: readonly string[];
+    readonly status: {
+        readonly critical: string;
+        readonly good: string;
+        readonly warning: string;
+    };
+    readonly surface: {
+        readonly border: string;
+        readonly fill: string;
+        readonly mutedText: string;
+        readonly text: string;
+    };
+}
+
 // GraphImageAssetFallback
 interface GraphImageAssetFallback {
     readonly ownerType: 'edge' | 'node';
@@ -2107,6 +2126,12 @@ function createEdgeBundlingRenderer<T extends GraphRenderer<N, E>, N = unknown, 
 // createEdgeOverlayLayer
 function createEdgeOverlayLayer<N = unknown, E = unknown>(options: EdgeOverlayLayerOptions<N, E>): HtmlGraphLayer<N, E>;
 
+// createEmberTheme
+function createEmberTheme(mode: RenderColorScheme): GraphColorTheme;
+
+// createFjordTheme
+function createFjordTheme(mode: RenderColorScheme): GraphColorTheme;
+
 // createGraphAnnotationLayer
 function createGraphAnnotationLayer(options: {
     readonly id: string;
@@ -2119,11 +2144,20 @@ function createGraphAnnotationLayer(options: {
 // createGraphAnnotations
 function createGraphAnnotations(input?: unknown, options?: GraphAnnotationLimits): GraphAnnotations;
 
+// createGraphiteTheme
+function createGraphiteTheme(mode: RenderColorScheme): GraphColorTheme;
+
 // createHtmlNodeLayer
 function createHtmlNodeLayer<N = unknown, E = unknown>(options: HtmlNodeLayerOptions<N, E>): HtmlGraphLayer<N, E>;
 
+// createMeadowTheme
+function createMeadowTheme(mode: RenderColorScheme): GraphColorTheme;
+
 // createNumericStyleScale
 function createNumericStyleScale(options: NumericScaleOptions): StyleScale<number, number>;
+
+// createOrchidTheme
+function createOrchidTheme(mode: RenderColorScheme): GraphColorTheme;
 
 // createRadiusStyleScale
 function createRadiusStyleScale(options: NumericScaleOptions & {
