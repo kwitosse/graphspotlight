@@ -75,6 +75,7 @@ export class ObstacleRouter<
   readonly capabilities = Object.freeze({
     nodeGeometry: 'required' as const,
     edgeRoutes: true,
+    edgeRoutesByDefault: true,
     labelPlacements: false
   })
   readonly options: ResolvedObstacleRouterOptions
@@ -124,7 +125,11 @@ export class ObstacleRouter<
     }
     check()
     if (context?.output?.edgeRoutes === 'ignore')
-      return freezeLayoutResult([], snapshot.bounds)
+      return freezeLayoutResult(
+        [],
+        snapshot.bounds,
+        context.geometry?.provenance
+      )
     if (!context?.geometry)
       throw new Error('Obstacle routing requires measured node geometry.')
     const geometry = freezeLayoutGeometrySnapshot(context.geometry)

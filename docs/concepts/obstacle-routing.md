@@ -20,10 +20,14 @@ const engine = createGraphEngine({
   renderer,
   layout: router
 })
-engine.setLayoutGeometry(engine.createLayoutGeometry({ padding: 8 }))
-await engine.runLayout({ output: { edgeRoutes: 'required' } })
+await engine.runLayout({ measureNodes: { padding: 8 } })
 console.log(router.getDiagnostics())
 ```
+
+In React, pass the router as the `layout` of a graph whose nodes have positions.
+Without `measureNodes`, the engine measures the nodes itself and adds no padding.
+A run with `output: { edgeRoutes: 'ignore' }` changes nothing and draws straight
+edges.
 
 The graph and renderer above are application-owned. An engine uses its configured
 layout; direct callers can also await `router.run(snapshot, { geometry, signal })`
@@ -31,7 +35,7 @@ and apply the result with `engine.applyLayoutResult`. The engine validates curre
 source/view/geometry provenance before accepting artifacts. Automatic measurements
 cover base node bodies; use padding for persistent strokes and decorations.
 
-After dragging, install fresh geometry, then run the router again. It validates
+After dragging, run the router again. It validates
 cached paths against current obstacles and reuses valid unrelated routes. Moving
 an endpoint or changing its size/padding, sibling membership, or a blocking
 rectangle reroutes affected paths. The engine clears old artifacts immediately on
@@ -41,9 +45,7 @@ changes use the existing world routes without rerouting.
 Editing only a source label also clears the accepted routes and measurements.
 A label can change a card's measured size, even on a third node between an
 edge's endpoints. During remeasurement the renderer shows its ordinary fallback.
-After the host has measured the updated cards, install the current geometry
-with `engine.setLayoutGeometry(...)` and await
-`engine.runLayout({ output: { edgeRoutes: 'required' } })` as above.
+After the host has measured the updated cards, run the router again.
 The same router can reuse a path after validating it against the current
 obstacles. Results from runs started before the edit cannot restore a stale path.
 

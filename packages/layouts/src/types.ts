@@ -177,7 +177,8 @@ export interface LayoutCapabilities {
    * The engine asks this layout for edge routes in every run, also without
    * measured nodes, unless the run says `edgeRoutes: 'ignore'`. Its routes are
    * drawing hints: after a later change, each one stays until its edge is gone
-   * or one of its two nodes moves. Routes of other layouts are removed together.
+   * or one of its two nodes moves. Routes of other layouts are removed together,
+   * and so are those of a layout that requires node geometry.
    */
   readonly edgeRoutesByDefault?: boolean
   readonly labelPlacements?: boolean

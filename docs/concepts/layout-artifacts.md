@@ -63,6 +63,11 @@ routes are drawing hints. After a graph, view or geometry change, each route
 stays while its edge is visible and both of its nodes are at the route's ends.
 Kept routes have `provenance: null`. A new layout of all nodes replaces them.
 
+Layouts that also have `nodeGeometry: 'required'`, such as the obstacle router
+and a pipeline with a routing stage, draw their routes by default too. Their
+routes depend on all node sizes, so any change removes them until the next run.
+The engine measures the nodes for such a layout when no geometry is installed.
+
 For engine-run layouts, advertise `capabilities.edgeRoutes` and/or
 `capabilities.labelPlacements`; call `runLayout({ output: { edgeRoutes:
 'required' } })`. Defaults are `ignore`, except for layouts with

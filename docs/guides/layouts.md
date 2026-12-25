@@ -387,8 +387,7 @@ const renderer = new CanvasGraphRenderer({ labels: { mode: 'placement' } })
 const engine = createGraphEngine({ graph, renderer })
 
 await engine.startLayout(layout, {
-  measureNodes: { padding: 8 },
-  output: { edgeRoutes: 'required' }
+  measureNodes: { padding: 8 }
 }).finished
 ```
 
