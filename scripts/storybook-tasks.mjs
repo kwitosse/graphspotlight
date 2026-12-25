@@ -71,6 +71,7 @@ const topics = {
     'react-repo-map': 'Dependencies',
     'react-agent-replay': 'Paths and routes',
     'react-npm-time-machine': 'Version comparison',
+    'react-dbt-lineage': 'Dependencies',
     'vanilla-bounded-traversal': 'Dependencies',
     'vanilla-hop-rings': 'Dependencies',
     'vanilla-investigations': 'Paths and routes',

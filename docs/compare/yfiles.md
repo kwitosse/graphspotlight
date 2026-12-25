@@ -109,4 +109,7 @@ Use the same data, interactions and deployment requirements in both evaluations.
 The examples demonstrate workflows. This comparison provides no cross-SDK
 performance benchmark.
 
+Moving an existing app? The [migration guide](../migrations/yfiles.md) maps the
+concepts and says what is missing.
+
 [Compare other graph visualization libraries](./index.md)

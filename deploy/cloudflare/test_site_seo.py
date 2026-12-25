@@ -185,6 +185,7 @@ class SiteSeoTests(unittest.TestCase):
         for route, header in (("/docs/?q=graph", None), ("/docs/assets/app.1.js", None),
                               ("/react/repo-map/", None), ("/react/agent-replay/", None), ("/templates/", None),
                               ("/react/npm-time-machine/", None),
+                              ("/react/dbt-lineage/", None),
                               ("/storybook/?path=/story/x", "noindex, nofollow"),
                               ("/blog/demos/stable-update/", "noindex, nofollow"),
                               ("/blog/missing", None), ("/react/npm-explorer/", None),
