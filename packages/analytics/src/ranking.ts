@@ -5,6 +5,7 @@ import {
   type GraphSnapshot
 } from '@graphspotlight/core'
 import type { TraversalDirection } from './index.js'
+import { createSeededRandom, isSeed } from './seeded-random.js'
 
 export type AnalysisStatus = 'converged' | 'iterations' | 'edges'
 
@@ -139,19 +140,13 @@ export function detectCommunities<N = unknown, E = unknown>(
   if (options?.projection !== 'undirected') invalid('projection')
   const { maxIterations, maxEdgeVisits } = limits(options)
   const seed = options.seed ?? 0
-  if (!Number.isInteger(seed) || seed < 0 || seed > 0xffffffff) invalid('seed')
+  if (!isSeed(seed)) invalid('seed')
   const { arcs, sweepCost } = index(graph, 'both', options.weight, true)
   const labels = graph.nodes.map((_, i) => i)
   const order = [...labels]
-  let state = seed,
-    iterations = 0,
+  const random = createSeededRandom(seed)
+  let iterations = 0,
     edgeVisits = 0
-  const random = () => {
-    state = (state + 0x6d2b79f5) >>> 0
-    let value = Math.imul(state ^ (state >>> 15), state | 1)
-    value ^= value + Math.imul(value ^ (value >>> 7), value | 61)
-    return ((value ^ (value >>> 14)) >>> 0) / 4294967296
-  }
   const finish = (status: AnalysisStatus): CommunityResult => {
     const groups = new Map<number, GraphId[]>()
     for (let i = 0; i < labels.length; i++) {

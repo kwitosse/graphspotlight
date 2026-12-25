@@ -250,6 +250,67 @@ describe('measured label placement', () => {
     })
   })
 
+  it('considers every label of a small service map within the default check limit', () => {
+    const count = 20
+    const input = snapshot(
+      {
+        nodes: Array.from({ length: count }, (_, index) => ({
+          id: `n${index}`,
+          label: `Node ${index}`,
+          position: {
+            x: (index % 5) * 220 - 440,
+            y: Math.floor(index / 5) * 200 - 300
+          }
+        })),
+        edges: Array.from({ length: 30 }, (_, index) => ({
+          id: `e${index}`,
+          source: `n${index % count}`,
+          target: `n${(index + (index < count ? 5 : 6)) % count}`,
+          label: `Edge ${index}`,
+          // Curves have many short segments.
+          attributes: { 'graphora:style': { shape: 'curve-vertical' } }
+        }))
+      },
+      1200
+    )
+    const small = () => ({ width: 40, height: 14 })
+    const report = placeRenderLabels(input, small, options, {
+      clipToViewport: false
+    })
+    expect(report.exhausted).toBeNull()
+    expect(report.placements.some((item) => item.status === 'budget')).toBe(
+      false
+    )
+    const placed = report.placements.flatMap((item) => item.bounds ?? [])
+    expect(placed.length).toBeGreaterThan(30)
+    for (const [index, box] of placed.entries())
+      expect(placed.slice(index + 1).some((other) => overlap(box, other))).toBe(
+        false
+      )
+    // Far fewer than one check per label and obstacle.
+    expect(report.checks).toBeLessThan(5000)
+  })
+
+  it('avoids labels and lines beyond the viewport when clipping is off', () => {
+    const input = snapshot({
+      nodes: [
+        { id: 'a', label: 'A', position: { x: 5000, y: 0 } },
+        { id: 'b', label: 'B', position: { x: 5000, y: 58 } },
+        { id: 'c', position: { x: 4000, y: 29 } }
+      ],
+      edges: [{ id: 'ca', source: 'c', target: 'a' }]
+    })
+    const report = placeRenderLabels(input, measure, options, {
+      clipToViewport: false
+    })
+    const [first, second] = report.placements.map((item) => item.bounds!)
+    expect(report.placements.map((item) => item.status)).toEqual([
+      'placed',
+      'placed'
+    ])
+    expect(overlap(first, second)).toBe(false)
+  })
+
   it('uses deterministic work exhaustion and explicit time cutoffs', () => {
     const input = snapshot()
     const limited = placeRenderLabels(input, measure, {

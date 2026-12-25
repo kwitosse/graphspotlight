@@ -19,13 +19,22 @@ workerScope.addEventListener(
 
     try {
       const options = createForceLayout(request.options).options
+      const geometry = request.context?.geometry
       const result =
         request.forceProfile === undefined
-          ? runForceKernel(request.snapshot, options)
+          ? runForceKernel(
+              request.snapshot,
+              options,
+              undefined,
+              undefined,
+              geometry
+            )
           : runWithCompiledForces(
               request.snapshot,
               options,
-              request.forceProfile
+              request.forceProfile,
+              undefined,
+              geometry
             )
       const response: BrowserForceLayoutResponse = {
         type: 'result',

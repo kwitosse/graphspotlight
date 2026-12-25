@@ -1,6 +1,11 @@
 <script lang="ts">
   import { untrack } from 'svelte'
-  import { installGraphExtension, missingLayersError } from '@graphspotlight/engine'
+  import {
+    installGraphExtension
+  } from '@graphspotlight/engine'
+  import {
+    missingLayersError
+  } from '@graphspotlight/engine/internal'
   import {
     createMinimapPlugin,
     type MinimapAppearance,

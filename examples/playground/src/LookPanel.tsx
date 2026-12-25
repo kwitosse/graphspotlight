@@ -4,6 +4,9 @@ import {
   canSize,
   COLORS,
   CONNECTIONS,
+  GROUPS,
+  isFound,
+  ROUTES,
   SPACING,
   type Field,
   type LayoutName,
@@ -95,6 +98,7 @@ export function LookPanel({
   onChange(change: Settings): void
   onReset(): void
 }) {
+  const data = fields.filter((field) => !isFound(field))
   return (
     <div className="look-panel">
       <fieldset className="layouts">
@@ -156,7 +160,8 @@ export function LookPanel({
           onChange={(event) => onChange({ colorBy: event.target.value })}
         >
           <option value="">One color</option>
-          {fields.filter(canColor).map(({ name }) => (
+          <option value={GROUPS}>Groups found in the graph</option>
+          {data.filter(canColor).map(({ name }) => (
             <option key={name} value={name}>
               {name}
             </option>
@@ -188,7 +193,8 @@ export function LookPanel({
         >
           <option value="">One size</option>
           <option value={CONNECTIONS}>Number of connections</option>
-          {fields.filter(canSize).map(({ name }) => (
+          <option value={ROUTES}>Shortest routes through it</option>
+          {data.filter(canSize).map(({ name }) => (
             <option key={name} value={name}>
               {name}
             </option>

@@ -99,6 +99,15 @@ for (const framework of ['svelte', 'angular']) {
     await canvas.click({ position: point })
     await expect(page.getByLabel('Selection')).toHaveText('api')
 
+    const zoom = () =>
+      page.evaluate(() => window.graphspotlightExample?.getViewport().zoom)
+    await page.getByRole('button', { name: 'Go to API' }).click()
+    await expect.poll(zoom).toBe(1.5)
+    await page.getByRole('button', { name: 'Show all' }).click()
+    await expect.poll(zoom).not.toBe(1.5)
+    await page.getByRole('button', { name: 'Measure image' }).click()
+    await expect(page.getByLabel('Image size')).toHaveText(/\d+ by \d+ pixels/)
+
     await page.getByRole('button', { name: 'Add queue' }).click()
     await expect
       .poll(() =>
@@ -143,7 +152,7 @@ test('angular building blocks work outside the graph with its engine', async ({
   })
   await toggle.click()
   await expect(page.getByLabel('Building blocks')).toHaveText(
-    '1 group · group background · collapsible · collapse buttons · closed by the app: 0 · default fit · Outside controls: horizontal, top-right · all buttons · padding 36 · Outside overview: 180 by 120, top-left · own appearance · same graph · panel top-left'
+    '1 group · group background · collapsible · collapse buttons · closed by the app: 0 · default fit · Outside controls: horizontal, top-right · all buttons · padding 36 · Outside overview: 180 by 120, top-left · own appearance · same graph · panel top-left · timeline · times · 2020 to 2024 by 2 · starts at Year 2024 · Outside timeline, 4000 ms · waits for play'
   )
   const controls = page.getByRole('group', { name: 'Outside controls' })
   const zoom = () =>
@@ -157,6 +166,22 @@ test('angular building blocks work outside the graph with its engine', async ({
   })
   await expect(overview).toBeVisible()
 
+  const time = page
+    .getByRole('group', { name: 'Outside timeline' })
+    .getByRole('slider', { name: 'Time' })
+  const visibleEdges = () =>
+    page.evaluate(
+      () => window.graphspotlightExample!.viewSnapshot().edges.length
+    )
+  await expect(time).toHaveAttribute('aria-valuetext', 'Year 2024')
+  await expect.poll(visibleEdges).toBe(4)
+  await page.getByRole('button', { name: 'Two years back' }).click()
+  await expect(time).toHaveAttribute('aria-valuetext', 'Year 2022')
+  await expect(page.getByLabel('Timeline state')).toHaveText('2022')
+  await expect.poll(visibleEdges).toBe(3)
+  await page.getByRole('button', { name: 'Play or pause' }).click()
+  await expect(page.getByLabel('Timeline state')).toHaveText('paused at 2024')
+
   await page.getByRole('button', { name: 'API', exact: true }).click()
   await expect(page.getByLabel('Closed branch')).toHaveText('api')
   await page.getByRole('button', { name: 'API', exact: true }).click()
@@ -169,7 +194,7 @@ test('angular building blocks work outside the graph with its engine', async ({
   await expect(overview).toHaveCount(0)
   await page.getByRole('button', { name: 'Inspect Angular ownership' }).click()
   await expect(page.getByLabel('Angular ownership')).toHaveText(
-    'graphspotlight-graph · standalone · compiled graph mounted · 3 compiled building blocks · direct construction requires Angular injection'
+    'graphspotlight-graph · standalone · compiled graph mounted · 4 compiled building blocks · direct construction requires Angular injection'
   )
   expect(errors).toEqual([])
 })

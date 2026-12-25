@@ -87,6 +87,7 @@
       "react-npm-explorer",
       "react-repo-map",
       "react-agent-replay",
+      "react-npm-time-machine",
       "vanilla-bounded-traversal",
       "vanilla-hop-rings",
       "vanilla-investigations",

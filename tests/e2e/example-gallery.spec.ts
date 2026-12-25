@@ -1,6 +1,7 @@
 import chapters from '../../examples/gallery/chapters.json' with { type: 'json' }
 import aliases from '../../examples/gallery/chapter-aliases.json' with { type: 'json' }
 import { existsSync, readFileSync } from 'node:fs'
+import { reloadInPage } from './support/history.js'
 
 import { expect, test } from '@playwright/test'
 
@@ -149,7 +150,7 @@ test('combines search, platform and feature, with reset and history', async ({
   await page.goBack()
   await expect(page).toHaveURL(directLink)
   await expect(cards).toHaveCount(1)
-  await page.reload()
+  await reloadInPage(page)
   await expect(platform).toHaveAttribute('aria-pressed', 'true')
   await expect(feature).toHaveValue('measured-layout')
   await expect(search).toHaveValue('dependency')

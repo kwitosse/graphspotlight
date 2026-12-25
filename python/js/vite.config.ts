@@ -41,6 +41,10 @@ export default defineConfig({
         replacement: dist('layouts/dist/$1.js$2')
       },
       {
+        find: /^@graphspotlight\/([a-z-]+)\/internal$/,
+        replacement: dist('$1/dist/internal.js')
+      },
+      {
         find: /^@graphspotlight\/([a-z-]+)$/,
         replacement: dist('$1/dist/index.js')
       }

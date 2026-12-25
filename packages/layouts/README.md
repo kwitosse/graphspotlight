@@ -1,6 +1,6 @@
 # @graphspotlight/layouts
 
-Arranges GraphSpotlight graphs: force, hierarchical, tree, radial, circular,
+Arranges GraphSpotlight graphs: force, hierarchical, tree, radial, circle pack, circular,
 grid and constrained DAG layouts. They run in the browser and in Node.js.
 
 **Stability:** stable candidate, one of the six core packages. The API can still
@@ -72,7 +72,15 @@ runnable example (`examples/vanilla/structural-layouts/`).
 topology validation or an explicit spanning-forest policy. It preserves all
 source edges and reports exact non-tree edge keys. Directed roots, undirected
 rerooting, loops, parallel links, pin translations and limits are described in
-the same structural-layout guide; it returns positions rather than edge routes.
+the same structural-layout guide. It returns positions only, except with
+`leafPlacement: 'stacked'`: childless siblings then stand below each other, as in
+an organization chart, and tree edges get right-angled routes. `createRadialLayout`
+accepts `placement: 'subtree'`, which draws trees without edge crossings.
+
+`createCirclePackLayout` places circles inside circles, with parents from edges or
+from a `parentId` function. `getDiagnostics().circles` has the radius to draw each
+node with. `packCircles` returns centers and radii for plain data without a graph.
+See [circles inside circles](../../docs/concepts/structural-layouts.md#circles-inside-circles).
 
 ## Public Contract
 
@@ -186,6 +194,10 @@ link forces. The V0.1 option surface is intentionally small:
 - `collisionRadius`: optional collision radius, default `0`
 - `seed`: deterministic random source seed, default `1`
 
+The force, circular and grid layouts also use measured node sizes when the run
+context has geometry, for example through `measureNodes`. Their distances, radius
+and cell sizes are then minimums. Without geometry, nodes are points.
+
 Layout results are intended to be applied by engine/store integration in later
 work. This package only computes positions.
 
@@ -240,18 +252,20 @@ The measured-layout example includes **Overlap separate groups** and **Pack sepa
 Run `pnpm component-packing:diagnostic -- --nodes 2000` for a deterministic fixture.
 
 The hierarchical layout uses Dagre behind a Graphora-owned adapter for directed
-dependency graphs and DAGs. It returns node positions only; edge routing,
-labels, ports, groups, and incremental layout remain separate concerns. To keep
-long edges from running behind nodes, add `createObstacleRouter()` as the
-`routing` stage of `createLayoutPipeline`. The
+dependency graphs and DAGs. Labels, ports, groups, and incremental layout remain
+separate concerns. When the engine runs it, the result includes a polyline route
+for each edge whose straight line would pass behind another node. Other edges
+get no route. Direct callers ask for routes with
+`output: { edgeRoutes: 'if-supported' }`. For orthogonal routes, use
+`createObstacleRouter()` as the `routing` stage of `createLayoutPipeline`. The
 adapter also produces deterministic, finite positions for cyclic graphs,
 disconnected components, self-loops, and parallel edges, but cyclic edges
 cannot all follow the chosen rank direction.
 
 Its optional geometry capability consumes padded world-space node boxes and
 returns complete padded bounds. Missing entries in a partial geometry snapshot
-remain zero-size points. With no geometry context, it preserves the original
-position-only behavior and point bounds. Asymmetric padding shifts the returned
+remain zero-size points. With no geometry context, it places nodes as points,
+returns point bounds and routes edges around nodes of the default size. Asymmetric padding shifts the returned
 body center correctly relative to Dagre's padded rectangle.
 
 - `direction`: rank flow (`TB`, `BT`, `LR`, or `RL`), default `TB`

@@ -129,6 +129,8 @@ POSTS = {
         "https://opentelemetry.io/docs/specs/semconv/http/http-spans/",
     },
     "turn-your-data-into-a-graph": set(),
+    "lines-through-folders": {REPOSITORY + "/blob/main/examples/react/repo-map/src/pack.ts"},
+    "replay-a-growing-graph": {REPOSITORY + "/tree/main/examples/react/agent-replay"},
     "postgres-schema-graph": {
         "https://github.com/electric-sql/pglite",
         "https://github.com/lorint/AdventureWorks-for-Postgres",

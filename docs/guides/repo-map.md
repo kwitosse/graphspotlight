@@ -38,15 +38,15 @@ folders, how they import each other and what a change to one file could reach.
 
 ## How it works
 
-| File                                                                            | What it does                                                     |
-| ------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
-| [`github.ts`](../../source/examples/react/repo-map/src/github.ts)               | Reads a public repository without an account                     |
-| [`choose-files.ts`](../../source/examples/react/repo-map/src/choose-files.ts)   | Picks the code files and a folder that fits                      |
-| [`imports.ts`](../../source/examples/react/repo-map/src/imports.ts)             | Finds imports and the files they point to                        |
-| [`pack.ts`](../../source/examples/react/repo-map/src/pack.ts)                   | Places circles inside circles and routes lines along the folders |
-| [`folders-layer.ts`](../../source/examples/react/repo-map/src/folders-layer.ts) | Draws the folders and their names in two canvas layers           |
-| [`insights.ts`](../../source/examples/react/repo-map/src/insights.ts)           | Finds the reach of a change and import cycles                    |
-| [`map-graph.tsx`](../../source/examples/react/repo-map/src/map-graph.tsx.html)  | Connects the data to the `Graph` component                       |
+| File                                                                            | What it does                                                    |
+| ------------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| [`github.ts`](../../source/examples/react/repo-map/src/github.ts)               | Reads a public repository without an account                    |
+| [`choose-files.ts`](../../source/examples/react/repo-map/src/choose-files.ts)   | Picks the code files and a folder that fits                     |
+| [`imports.ts`](../../source/examples/react/repo-map/src/imports.ts)             | Finds imports and the files they point to                       |
+| [`pack.ts`](../../source/examples/react/repo-map/src/pack.ts)                   | Packs circles with `packCircles` and routes lines along folders |
+| [`folders-layer.ts`](../../source/examples/react/repo-map/src/folders-layer.ts) | Draws the folders and their names in two canvas layers          |
+| [`insights.ts`](../../source/examples/react/repo-map/src/insights.ts)           | Finds the reach of a change and import cycles                   |
+| [`map-graph.tsx`](../../source/examples/react/repo-map/src/map-graph.tsx.html)  | Connects the data to the `Graph` component                      |
 
 - `renderer.addLayer` puts your own drawing behind or above the graph. It moves with
   the camera and appears in the exported image.

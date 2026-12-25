@@ -26,6 +26,13 @@ Canvas routes parallel and reciprocal edges separately and renders self-edges
 as loops. The same derived route drives drawing, arrowheads, edge labels, and
 picking, while source graph records stay unchanged.
 
+An edge label sits at the middle of its edge. Labels of edges between the same
+two nodes move apart so that they do not cover each other. The outer labels of
+a group move away from it, and inner labels move along their own edge. The label
+of a single edge does not move. Screen offsets, `labels.edgeLabelGap` and rotated
+labels still start from the middle. On very short edges there may not be enough
+room for every label.
+
 For denser views, opt into automatic label display:
 
 ```ts
@@ -233,7 +240,8 @@ The current built-in layouts are:
   bottom-to-top, left-to-right, and right-to-left rank flow
 
 Hierarchical layout is intended for dependency-style directed graphs. It
-computes node centers and leaves renderer edge routing unchanged. Cyclic graphs,
+computes node centers and
+[bend points for long edges](../guides/layouts.md#long-edges). Cyclic graphs,
 disconnected components, self-loops, and parallel edges receive complete finite
 positions, although a cycle necessarily prevents every edge from following the
 selected rank direction.

@@ -136,6 +136,25 @@ content in a corner, and `useGraphView` gives your components the view. Minimap,
 boxes and buttons need the default Canvas renderer. See
 [the React guide](../../docs/concepts/react.md#zoom-buttons-minimap-and-your-own-content).
 
+## Show changes over time
+
+```tsx
+import { Graph, GraphTimeline } from '@graphspotlight/react'
+
+export function TeamHistory() {
+  return (
+    <Graph graph={graph} style={{ height: 400 }}>
+      <GraphTimeline<{ joined: number }>
+        nodeTime={(node) => node.data?.joined}
+      />
+    </Graph>
+  )
+}
+```
+
+This adds a slider with a play button. Nodes appear and disappear without moving
+the others. See [the timeline guide](../../docs/guides/timeline.md).
+
 ## Style nodes and edges by data
 
 Pass rules that read your record. Keep the object outside the component:
@@ -206,6 +225,8 @@ If your nodes have their own positions, the component brings them into view when
 it is first shown, unless a node is already visible. Set `fitToViewOnLayout` to always fit
 the first view, or to `false` to leave the camera alone. A `viewport` or
 `defaultViewport` wins.
+Add `followNewNodes` to keep new nodes of live data in view until a person moves
+the camera. `fitToView({ nodeIds })` on the `ref` shows only some nodes.
 The [React guide](../../docs/getting-started/react.md) covers styling, events
 and data updates, and the [React examples](../../examples/react/README.md)
 show complete apps.
@@ -226,11 +247,13 @@ To add, remove or filter nodes without moving the others, set the update policy:
 The first data is still arranged and fitted. With `preserve`, later graph prop changes retain positions by normalized node ID and
 leave the viewport unchanged. Incoming finite `node.position` values remain
 authoritative. New nodes appear next to their neighbors, without
-covering other nodes. The cache lives only for the mounted component instance and survives
+covering other nodes or labels. If most edges point the same way, new nodes
+continue in that direction. The cache lives only for the mounted component instance and survives
 renderer recreation; call `ref.current?.clearPositionMemory()` to clear it.
 Changing the `layout` prop or calling `runLayout()` remains an explicit relayout,
 and controlled `viewport` props remain authoritative. Omitting the policy keeps
-the existing `relayout` behavior for graph prop changes.
+the existing `relayout` behavior for graph prop changes. Without a `layout`, it
+arranges the nodes again but keeps them close to where they were.
 
 ## HTML nodes and result lists
 

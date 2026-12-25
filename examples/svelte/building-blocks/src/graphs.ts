@@ -1,5 +1,5 @@
 import type { Snippet } from 'svelte'
-import type { RawGraph } from '@graphspotlight/core'
+import type { GraphNode, RawGraph } from '@graphspotlight/core'
 import type { GraphEngine } from '@graphspotlight/engine'
 import { createCircularLayout, createTreeLayout } from '@graphspotlight/layouts'
 import { CanvasGraphRenderer } from '@graphspotlight/renderer'
@@ -9,15 +9,24 @@ import {
   GraphControls,
   GraphMinimap,
   GraphPanel,
+  GraphTimeline,
   type GraphControlsProps,
   type GraphEngineContext,
   type GraphMinimapProps,
   type GraphPanelPosition,
   type GraphPanelProps,
-  type GraphProps
+  type GraphProps,
+  type GraphTimelineExports,
+  type GraphTimelineProps
 } from '@graphspotlight/svelte'
 
-export const parts = { Graph, GraphControls, GraphMinimap, GraphPanel }
+export const parts = {
+  Graph,
+  GraphControls,
+  GraphMinimap,
+  GraphPanel,
+  GraphTimeline
+}
 
 const services: RawGraph = {
   nodes: [
@@ -163,6 +172,7 @@ export function liveOrders(
     onselectionChange,
     viewport,
     defaultViewport: { zoom: 1 },
+    followNewNodes: true,
     highlight: {
       highlightedNodeIds: ['shop', 'orders'],
       highlightedEdgeIds: ['buy']
@@ -239,4 +249,44 @@ export function centerOnWeb(): () => void {
         { durationMs: 200 }
       )
   }
+}
+
+const history: RawGraph = {
+  nodes: [
+    { id: 'site', label: 'Website', data: { year: 2019 } },
+    { id: 'search', label: 'Search', data: { year: 2021 } },
+    { id: 'chat', label: 'Chat', data: { year: 2024 } }
+  ],
+  edges: [
+    { id: 'site-search', source: 'site', target: 'search' },
+    { id: 'site-chat', source: 'site', target: 'chat' }
+  ]
+}
+export function historyGraph(onready: Change<'onready'>): GraphProps {
+  return { graph: history, onready, ariaLabel: 'Services over time' }
+}
+
+/** Outside the graph, the timeline needs its engine. */
+export function timeline(
+  engine: GraphEngine | null,
+  ontimeChange: GraphTimelineProps['ontimeChange'],
+  onplayingChange: GraphTimelineProps['onplayingChange']
+): GraphTimelineProps {
+  return {
+    engine,
+    class: 'timeline',
+    style: 'margin-top: 0.5rem',
+    nodeTime: (node: GraphNode<{ year: number }>) => node.data?.year,
+    ontimeChange,
+    onplayingChange
+  }
+}
+
+/** Your own buttons can move the timeline too. */
+export function goBack(timeline: GraphTimelineExports): void {
+  timeline.setTime((timeline.getTime() ?? 2024) - 1)
+}
+export function togglePlaying(timeline: GraphTimelineExports): void {
+  if (timeline.isPlaying()) timeline.pause()
+  else timeline.play()
 }

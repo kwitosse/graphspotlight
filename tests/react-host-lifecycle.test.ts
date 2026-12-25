@@ -239,6 +239,31 @@ describe('data that the engine rejects at first', () => {
     expect(positions()).toHaveLength(3)
     expect(container.querySelector('button[title="Zoom in"]')).not.toBeNull()
   })
+
+  it('goes to the console without onError and leaves the page alone', async () => {
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const children = React.createElement('p', null, 'Rest of the page')
+    await render({ graph: broken, children })
+    expect(logged).toHaveBeenCalledOnce()
+    expect(String(logged.mock.calls[0]![0])).toContain('nobody')
+    expect(container.textContent).toContain('Rest of the page')
+    await render({ children })
+    expect(positions()).toHaveLength(3)
+
+    const viewFilters = [
+      {
+        id: 'no-stock',
+        kind: 'node-filter' as const,
+        predicate: (node: { id: unknown }) => node.id !== 'stock'
+      }
+    ]
+    await render({ children, viewFilters })
+    await render({ graph: broken, children, viewFilters: [...viewFilters] })
+    expect(logged).toHaveBeenCalledTimes(2)
+    const shown = ref.current!.getEngine()!.viewSnapshot().nodes
+    expect(shown.map(({ id }) => id)).toEqual(['web', 'orders'])
+    logged.mockRestore()
+  })
 })
 
 it('keeps the size of the host when a stored viewport is applied', async () => {
@@ -309,6 +334,19 @@ describe('an item that changes under a resting pointer', () => {
     expect(tooltip()).toBeNull()
     expect(highlighted()).toEqual([])
     expect(onHoverChange).toHaveBeenLastCalledWith(null)
+  })
+
+  it('turns the highlight around the selection on and off', async () => {
+    const selected = {
+      ...base,
+      defaultSelection: { selectedNodeIds: ['web'] }
+    }
+    await render(selected)
+    expect(highlighted()).toEqual([])
+    await render({ ...selected, highlightNeighborsOn: 'selection' })
+    expect(highlighted()).toEqual(['web', 'orders'])
+    await render({ ...selected, highlightNeighborsOn: 'hover' })
+    expect(highlighted()).toEqual([])
   })
 
   it('follows feedback that is turned off and on', async () => {

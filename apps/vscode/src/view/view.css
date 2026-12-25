@@ -1,0 +1,128 @@
+/* The colors and type of the editor, on top of the look of the repository map. */
+:root {
+  --page: var(--vscode-editor-background);
+  --stage: var(--vscode-editor-background);
+  --raised: var(--vscode-editorWidget-background);
+  --subtle: var(--vscode-toolbar-hoverBackground);
+  --line: var(--vscode-panel-border, var(--vscode-widget-border));
+  --control: var(--vscode-input-border, var(--vscode-widget-border));
+  --text: var(--vscode-foreground);
+  --muted: var(--vscode-descriptionForeground);
+  --accent: var(--vscode-textLink-foreground);
+  --accent-soft: var(--vscode-toolbar-hoverBackground);
+  --radius: 4px;
+  font: 13px/1.45 var(--vscode-font-family);
+}
+:root:has(body.vscode-dark, body.vscode-high-contrast) {
+  color-scheme: dark;
+}
+:root:has(body.vscode-light, body.vscode-high-contrast-light) {
+  color-scheme: light;
+}
+body,
+#root {
+  height: 100vh;
+  min-height: 0;
+  padding: 0;
+}
+:focus-visible {
+  outline: 1px solid var(--vscode-focusBorder);
+}
+.app {
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr) 300px;
+  grid-template-areas: 'stage side';
+}
+.side {
+  padding: 16px;
+}
+.side h2 {
+  font-size: 16px;
+}
+.side h3 {
+  font-size: 13px;
+}
+.hint,
+.facts,
+.source,
+.steps,
+.files span,
+.weights span + span {
+  font-size: 12px;
+}
+.find,
+.part select {
+  height: 28px;
+  padding: 0 8px;
+  color: var(--vscode-input-foreground);
+  background: var(--vscode-input-background);
+}
+.tools .button {
+  width: 30px;
+  height: 30px;
+}
+.button {
+  height: 28px;
+  padding: 0 12px;
+  border-color: transparent;
+  font-weight: 400;
+  color: var(--vscode-button-secondaryForeground);
+  background: var(--vscode-button-secondaryBackground);
+}
+.button:hover {
+  border-color: transparent;
+  background: var(--vscode-button-secondaryHoverBackground);
+}
+.button.primary {
+  border-color: transparent;
+  color: var(--vscode-button-foreground);
+  background: var(--vscode-button-background);
+}
+.button.primary:hover {
+  opacity: 1;
+  background: var(--vscode-button-hoverBackground);
+}
+.button.quiet {
+  color: var(--vscode-foreground);
+  background: none;
+}
+.side .button {
+  margin-top: 10px;
+}
+.tabs {
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 10px 0 14px;
+}
+.tabs label {
+  padding-bottom: 3px;
+  font-weight: 400;
+}
+.wait {
+  position: absolute;
+  top: 45%;
+  left: 50%;
+  width: min(300px, calc(100% - 32px));
+  translate: -50% -50%;
+}
+.wait .button {
+  margin-top: 12px;
+}
+
+/* Beside the code there is little width, so the details go below. */
+@media (max-width: 800px) {
+  .app {
+    grid-template: minmax(180px, 62fr) minmax(0, 38fr) / minmax(0, 1fr);
+    grid-template-areas: 'stage' 'side';
+  }
+  .find,
+  .part select {
+    font-size: 13px;
+  }
+  .side .row,
+  .side .files button,
+  .side .way button,
+  .side .more,
+  .back {
+    min-height: 28px;
+  }
+}

@@ -64,8 +64,8 @@ interface ProjectedSpatialScene {
     readonly nodes: readonly ProjectedSpatialNode[];
     readonly byKey: ReadonlyMap<InternalGraphId, ProjectedSpatialNode>;
     readonly depthRange: {
-        readonly near: number;
         readonly far: number;
+        readonly near: number;
     };
 }
 
@@ -233,11 +233,11 @@ interface SpatialRenderer {
         readonly y: number;
     }): SpatialHit[];
     project(id: GraphId): {
+        readonly depth: number;
+        readonly inViewport: boolean;
+        readonly visible: boolean;
         readonly x: number;
         readonly y: number;
-        readonly depth: number;
-        readonly visible: boolean;
-        readonly inViewport: boolean;
     } | null;
     select(id: GraphId | null): void;
     selectAdjacent(step: -1 | 1): SpatialSceneNode | null;
@@ -363,9 +363,9 @@ interface SpatialViewState {
 
 // SpatialViewStateResult @experimental
 type SpatialViewStateResult = {
+    readonly message: string;
     readonly ok: false;
     readonly reason: 'invalid-camera' | 'invalid-json' | 'invalid-selection' | 'not-a-spatial-view' | 'too-large' | 'unsupported-version';
-    readonly message: string;
 } | {
     readonly ok: true;
     readonly state: SpatialViewState;

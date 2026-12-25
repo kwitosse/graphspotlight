@@ -3,8 +3,11 @@ import { describe, expect, it, vi } from 'vitest'
 import { createGraphStore } from '@graphspotlight/core'
 import { createGraphEngine } from '@graphspotlight/engine'
 import {
+  applyMeasuredNoOverlap,
+  createForceLayout,
   type BrowserForceLayoutResponse,
-  type BrowserWorkerLike
+  type BrowserWorkerLike,
+  type LayoutGeometrySnapshot
 } from '@graphspotlight/layouts'
 import {
   BrowserWorkerForceLayoutTransport,
@@ -40,6 +43,32 @@ class MockWorker implements BrowserWorkerLike {
   fail(message: string): void {
     this.errorListener?.({ message } as ErrorEvent)
   }
+}
+
+function measuredCards() {
+  const snapshot = createGraphStore({
+    nodes: Array.from({ length: 40 }, (_, index) => ({ id: `n${index}` })),
+    edges: Array.from({ length: 39 }, (_, index) => ({
+      source: `n${index >> 2}`,
+      target: `n${index + 1}`
+    }))
+  }).snapshot()
+  const geometry: LayoutGeometrySnapshot = {
+    units: 'world',
+    provenance: {
+      graphVersion: snapshot.version,
+      styleRevision: 1,
+      metricsRevision: 2
+    },
+    nodes: snapshot.nodes.map(({ id, key }) => ({
+      id,
+      key,
+      size: { width: 160, height: 40 },
+      padding: { top: 8, right: 8, bottom: 8, left: 8 }
+    })),
+    labels: []
+  }
+  return { snapshot, geometry }
 }
 
 describe('browser Worker force layout', () => {
@@ -146,6 +175,61 @@ describe('browser Worker force layout', () => {
     } finally {
       vi.unstubAllGlobals()
     }
+  })
+
+  it('sends measured nodes to the built-in Worker and returns its result', async () => {
+    const { snapshot, geometry } = measuredCards()
+    let handle: (event: { data: unknown }) => void = () => {}
+    let reply: (event: { data: unknown }) => void = () => {}
+    vi.stubGlobal('self', {
+      addEventListener: (_type: string, listener: typeof handle) => {
+        handle = listener
+      },
+      postMessage: (data: unknown) => reply({ data: structuredClone(data) })
+    })
+    vi.stubGlobal('Worker', function () {
+      return {
+        terminate() {},
+        addEventListener(type: string, listener: typeof reply) {
+          if (type === 'message') reply = listener
+        },
+        postMessage: (data: unknown) => handle({ data: structuredClone(data) })
+      }
+    })
+    try {
+      await import('../packages/layouts/src/force-worker.js')
+      const layout = createBrowserWorkerForceLayout()
+      const result = await layout.run(snapshot, { geometry })
+      expect(result).toEqual(createForceLayout().run(snapshot, { geometry }))
+      expect(result.provenance).toEqual(geometry.provenance)
+      expect(await layout.run(snapshot)).toEqual(
+        createForceLayout().run(snapshot)
+      )
+      layout.dispose()
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
+  it('separates the nodes of a custom Worker that ignores measurements', async () => {
+    const { snapshot, geometry } = measuredCards()
+    const worker = new MockWorker()
+    const layout = createBrowserWorkerForceLayout({
+      workerFactory: () => worker
+    })
+    const pending = layout.run(snapshot, { geometry })
+    worker.respond({
+      type: 'result',
+      runId: 1,
+      result: createForceLayout().run(snapshot)
+    })
+    const result = await pending
+    expect(result.provenance).toEqual(geometry.provenance)
+    expect(
+      applyMeasuredNoOverlap(snapshot, result, geometry, { maxIterations: 0 })
+        .diagnostics.status
+    ).toBe('separated')
+    layout.dispose()
   })
 
   it.each(['source', 'view', 'supersession', 'destroy'] as const)(

@@ -6,11 +6,14 @@ export default tseslint.config(
     ignores: [
       'dist/**',
       'apps/storybook/.generated/**',
+      'apps/vscode/dist/**',
       'benchmarks/adoption/dist/**',
       'benchmarks/library-comparison/dist/**',
       'docs/api/reference/**',
       'python/src/graphspotlight/static/**',
       'python/dist/**',
+      'mcp/dist/**',
+      'mcp/dist-bundle/**',
       // Manifest-verified raw captures include original/generated diagnostic code.
       'docs/evidence/**',
       'packages/*/dist/**',

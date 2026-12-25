@@ -21,6 +21,15 @@ export interface RawGraph<NodeData = unknown, EdgeData = unknown> {
   edges?: RawEdge<EdgeData>[]
 }
 
+/**
+ * Graph data that the library only reads, such as an `as const` literal. Every
+ * `RawGraph` fits. The `graph` prop and all functions that load a graph take it.
+ */
+export interface RawGraphInput<NodeData = unknown, EdgeData = unknown> {
+  readonly nodes: readonly RawNode<NodeData>[]
+  readonly edges?: readonly RawEdge<EdgeData>[]
+}
+
 export interface RawNode<NodeData = unknown> {
   id: GraphId
   data?: NodeData
@@ -120,34 +129,6 @@ export interface GraphSelectors<NodeData = unknown, EdgeData = unknown> {
   getBounds(): GraphBounds | null
   getVersion(): number
   snapshot(): GraphSnapshot<NodeData, EdgeData>
-}
-
-export interface GraphStoreSnapshot<NodeData = unknown, EdgeData = unknown> {
-  readonly nodeByKey: ReadonlyMap<InternalGraphId, GraphNode<NodeData>>
-  readonly edgeByKey: ReadonlyMap<InternalGraphId, GraphEdge<EdgeData>>
-  readonly nodes: readonly GraphNode<NodeData>[]
-  readonly edges: readonly GraphEdge<EdgeData>[]
-  readonly outgoingEdgeKeysByNodeKey: ReadonlyMap<
-    InternalGraphId,
-    readonly InternalGraphId[]
-  >
-  readonly incomingEdgeKeysByNodeKey: ReadonlyMap<
-    InternalGraphId,
-    readonly InternalGraphId[]
-  >
-  readonly incidentEdgeKeysByNodeKey: ReadonlyMap<
-    InternalGraphId,
-    readonly InternalGraphId[]
-  >
-  readonly directedEdgeKeysByPairKey: ReadonlyMap<
-    string,
-    readonly InternalGraphId[]
-  >
-  readonly undirectedEdgeKeysByPairKey: ReadonlyMap<
-    string,
-    readonly InternalGraphId[]
-  >
-  readonly bounds: GraphBounds | null
 }
 
 export type AttributeUpdateMode = 'merge' | 'replace'

@@ -90,11 +90,18 @@ cards and other large nodes, reserve their size plus some padding:
 await engine.runLayout({ measureNodes: { padding: 12 } })
 ```
 
-In React and Vue, pass the same object as `layoutOptions`. The hierarchical
-layout uses these measurements. The automatic first layout already reserves the
-size of measured nodes and of nodes with a size attribute.
-`createForceLayout()` ignores sizes. For a small graph with labels, use `createForceLayout({ spacing: 'labels' })`. For larger nodes,
-set its `collisionRadius` and `linkDistance`.
+In React and Vue, pass the same object as `layoutOptions`. All built-in layouts
+use these measurements. The automatic first layout already reserves the size of
+measured nodes and of nodes with a size attribute. For a small graph with labels,
+use `createForceLayout({ spacing: 'labels' })`.
+
+## Group boxes overlap
+
+Boxes of open groups overlap, or contain nodes that belong to nobody. Tree,
+radial, constrained DAG, force and other layouts do not know about groups. Leave
+out `layout`, or use `createHierarchicalLayout()`. Both
+[make room for the boxes](concepts/nested-groups.md#layouts-and-open-groups). If
+you added the groups after the layout, run it again.
 
 ## A layout run is rejected
 
@@ -110,8 +117,14 @@ after the change. The `layout` prop of the framework components does this for yo
 
 ## Long edges run behind other nodes
 
-The built-in hierarchical layout returns node positions only. Its edges are
-drawn from node to node and can pass behind the ranks between them. Add a
+The hierarchical layout [bends long edges](guides/layouts.md#long-edges) around
+the nodes between their ends. If edges still run behind cards, let the engine
+measure the nodes with `measureNodes: { padding: 12 }`. After a drag, run the
+layout again to refresh the edges of the moved node.
+
+The tree layout with [stacked leaves](concepts/structural-layouts.md#stacked-leaves)
+leads its edges around the cards as well. Other built-in layouts return node
+positions only. Add a
 [routing stage after the layout](guides/layouts.md#route-around-measured-obstacles),
 or use the [ELK Layered adapter](guides/layouts.md#use-the-optional-elk-layered-adapter),
 which places and routes in one run.

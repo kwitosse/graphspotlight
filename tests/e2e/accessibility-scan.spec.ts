@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import { writeFile } from 'node:fs/promises'
 import { expect, test, type Page } from '@playwright/test'
+import { firstPaint } from './support/paint.js'
 
 /**
  * WEB-16 (#167): automated axe-core scan of the five website entry points in
@@ -239,6 +240,14 @@ const entries: readonly Entry[] = [
     }
   },
   {
+    name: 'npm-time-machine',
+    path: '/react/npm-time-machine/',
+    ready: async (page) => {
+      await expect(page.locator('canvas').first()).toBeVisible()
+      await expect(page.locator('.side .rows').first()).toBeVisible()
+    }
+  },
+  {
     name: 'playground',
     path: '/vanilla/csv-import/',
     ready: async (page) => {
@@ -259,6 +268,7 @@ for (const scheme of ['light', 'dark'] as const) {
       await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' })
       await page.goto(entry.path)
       await entry.ready(page)
+      await firstPaint(page)
       // The shell follows the system preference; VitePress marks html.dark.
       if (entry.name === 'docs')
         await expect(page.locator('html')).toHaveClass(

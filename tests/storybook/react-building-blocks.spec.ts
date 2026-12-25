@@ -44,6 +44,25 @@ test('closes and opens nested groups', async ({ page }) => {
   await expect(data).toBeVisible()
 })
 
+test('arranges groups in both reading directions', async ({ page }) => {
+  await open(page, 'layered-groups')
+  // The button of a group sits on the corner of its box.
+  const corner = async (name: string) =>
+    (await button(page, name).boundingBox())!
+  await expect(button(page, 'Workshop')).toHaveText('−')
+  await expect(async () => {
+    expect((await corner('Workshop')).x).toBeGreaterThan(
+      (await corner('Product')).x + 40
+    )
+  }).toPass()
+  await button(page, 'Read from top to bottom').click()
+  await expect(async () => {
+    expect((await corner('Workshop')).y).toBeGreaterThan(
+      (await corner('Product')).y + 40
+    )
+  }).toPass()
+})
+
 test('closes a branch and keeps the pressed node in place', async ({
   page
 }) => {

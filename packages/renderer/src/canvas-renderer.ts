@@ -2,6 +2,7 @@ import type { GraphRegionNode } from './region-contract.js'
 import {
   CanvasLayerRuntime,
   type GraphLayer,
+  type GraphLayerBounds,
   type GraphLayerHandle
 } from './layers.js'
 import {
@@ -43,7 +44,14 @@ import type {
   GraphRenderFrame,
   GraphRendererFrameCapability
 } from './contract.js'
-import { CameraScene, MovedViewport, type MovedEdges } from './camera-scene.js'
+import {
+  CameraScene,
+  MIN_REUSED_EDGES,
+  MovedViewport,
+  type MovedEdges
+} from './camera-scene.js'
+import { pickCandidates } from './quick-pick.js'
+import { recordChanges } from './record-changes.js'
 import { CanvasItemPainter } from './item-painter.js'
 import { CanvasLabelMetricsCache } from './canvas-label-metrics.js'
 import {
@@ -81,6 +89,7 @@ import type { ScreenBounds } from './spatial-scene.js'
 import type {
   GraphImageAssetFallback,
   GraphRenderer,
+  RenderedFitOptions,
   GraphItemRef,
   GraphItemAnchor,
   GraphItemAnchorResult,
@@ -94,7 +103,7 @@ import {
   createScreenProjector,
   fitMeasuredScene,
   screenToWorld,
-  type FitBoundsOptions,
+  worldToScreen,
   type ViewportState,
   type WorldPoint,
   type WorldRectangle,
@@ -103,6 +112,7 @@ import {
 } from './viewport.js'
 import { warnUndrawableColor } from './color-warning.js'
 import {
+  createEdgeShaper,
   distanceToEdgePath,
   resolveEdgeGeometries,
   type EdgePathGeometry
@@ -146,16 +156,24 @@ export class SlimCanvasGraphRenderer<
   NodeData = unknown,
   EdgeData = unknown
 > implements GraphRenderer<NodeData, EdgeData> {
+  /** @internal */
   protected container: HTMLElement | null = null
+  /** @internal */
   protected canvas: HTMLCanvasElement | null = null
   private context: CanvasRenderingContext2D | null = null
   private labelMetrics: CanvasLabelMetricsCache | null = null
+  /** @internal */
   protected size: ViewportSize = DEFAULT_SIZE
   private readonly pixelRatio: (() => number) | undefined
   private canvasPixelRatio: number | null = null
-  /** The next frame resizes the bitmap. Doing it earlier would blank it. */
+  /**
+   * The next frame resizes the bitmap. Doing it earlier would blank it.
+   *
+   * @internal
+   */
   protected resizePending = false
   private stopObservingPixelRatio: (() => void) | null = null
+  /** @internal */
   protected readonly labelOptions: ResolvedAutomaticLabelOptions
   private labelRetry: ReturnType<typeof setTimeout> | null = null
   private retryingLabels = false
@@ -168,12 +186,21 @@ export class SlimCanvasGraphRenderer<
       snapshot: RenderSnapshot<NodeData, EdgeData>
     }
   >()
-  /** Null while crossing jumps are off or not part of this renderer. */
+  /**
+   * Null while crossing jumps are off or not part of this renderer.
+   *
+   * @internal
+   */
   protected crossingOptions: ResolvedEdgeCrossingOptions | null = null
+  /** @internal */
   protected crossingReport: EdgeCrossingReport | null = null
+  /** @internal */
   protected edgeFlow: EdgeFlowRuntime | null = null
+  /** @internal */
   protected styleTransitions: StyleTransitionRuntime | null = null
+  /** @internal */
   protected presentationEnvironment: PresentationEnvironment | null = null
+  /** @internal */
   protected presentationFrame: {
     flow?: GraphRendererFrameCapability
     styles?: GraphRendererFrameCapability
@@ -184,6 +211,7 @@ export class SlimCanvasGraphRenderer<
   /** What the canvas shows, or fades to, until the next paint or resize. */
   private shownSnapshot: RenderSnapshot<NodeData, EdgeData> | null = null
   private readonly cameraScene = new CameraScene<NodeData, EdgeData>()
+  /** @internal */
   protected lastNativePaint: {
     snapshot: RenderSnapshot<NodeData, EdgeData>
     /** Resolved on demand when the frame moved the shapes of an earlier one. */
@@ -198,20 +226,25 @@ export class SlimCanvasGraphRenderer<
   get frame(): GraphRendererFrameCapability | undefined {
     return undefined
   }
+  /** @internal */
   protected lastSnapshot: RenderSnapshot<NodeData, EdgeData> | null = null
+  /** @internal */
   protected cachedScene: {
     readonly snapshot: RenderSnapshot<NodeData, EdgeData>
     readonly scene: SpatialScene
     readonly crossingPolicy: ResolvedEdgeCrossingOptions | null
   } | null = null
   private labelPlacements: LabelPlacementReport | null = null
+  /** @internal */
   protected lastAssetFallbacks: readonly GraphImageAssetFallback[] =
     Object.freeze([])
+  /** @internal */
   protected resolvedLabels: {
     readonly snapshot: RenderSnapshot<NodeData, EdgeData>
     readonly labels: readonly PositionedRenderLabel[]
     readonly crossingPolicy: ResolvedEdgeCrossingOptions | null
   } | null = null
+  /** @internal */
   protected readonly layers = new CanvasLayerRuntime<NodeData, EdgeData>(() =>
     this.invalidateLayers()
   )
@@ -219,6 +252,7 @@ export class SlimCanvasGraphRenderer<
   private invalidationVersion = 0
   private invalidationPending = false
   private destroyed = false
+  /** @internal */
   protected readonly visuals = new CanvasVisualRuntime<NodeData, EdgeData>(
     () => {
       this.cachedScene = null
@@ -282,6 +316,7 @@ export class SlimCanvasGraphRenderer<
     this.invalidateLayers()
   }
 
+  /** @internal */
   protected invalidateLayers(): void {
     if (this.destroyed || !this.container || !this.lastSnapshot) return
     if (this.invalidationHandler) {
@@ -591,6 +626,7 @@ export class SlimCanvasGraphRenderer<
     this.labelRetry = null
   }
 
+  /** @internal */
   protected paintSnapshot(
     context: CanvasRenderingContext2D,
     snapshot: RenderSnapshot<NodeData, EdgeData>,
@@ -753,7 +789,7 @@ export class SlimCanvasGraphRenderer<
       this.layers.drawCanvas('decoration', context, snapshot, options.layerIds)
       const resolved = resolveRenderLabelLayouts(
         native,
-        options.metrics.createPass(),
+        options.metrics.createPass(true),
         options.live && this.retryingLabels
           ? { ...this.labelOptions, maxPlacementMs: LABEL_RETRY_MS }
           : this.labelOptions,
@@ -796,9 +832,10 @@ export class SlimCanvasGraphRenderer<
   /** Measure uncut scene content with detached text metrics at candidate zooms. */
   getRenderedFitViewport(
     snapshot: RenderSnapshot<NodeData, EdgeData>,
-    options: FitBoundsOptions = {},
+    options: RenderedFitOptions = {},
     panExtent?: WorldRectangle
   ) {
+    const layerIds = options.layers === 'none' ? new Set<string>() : undefined
     this.assertActive()
     if (!this.container || !this.canvas) return undefined
     const scratch = createCanvas(this.container)
@@ -823,7 +860,8 @@ export class SlimCanvasGraphRenderer<
             maxZoom: Math.max(snapshot.viewport.maxZoom, zoom)
           }),
           metrics,
-          true
+          true,
+          layerIds
         )
       const native = this.hasAffineFitGeometry(snapshot)
       const zoomBreaks = new Set<number>()
@@ -834,7 +872,8 @@ export class SlimCanvasGraphRenderer<
       return fitMeasuredScene(
         snapshot.viewport,
         options,
-        (viewport) => this.imageExportBounds(at(viewport), metrics, true),
+        (viewport) =>
+          this.imageExportBounds(at(viewport), metrics, true, layerIds),
         origin,
         panExtent,
         native
@@ -850,6 +889,12 @@ export class SlimCanvasGraphRenderer<
     } finally {
       releaseScratchCanvas(scratch)
     }
+  }
+
+  getLayerBounds(
+    snapshot: RenderSnapshot<NodeData, EdgeData>
+  ): readonly GraphLayerBounds[] {
+    return this.layers.bounds(snapshot)
   }
 
   private addFitStrokeZoomBreaks(
@@ -913,12 +958,19 @@ export class SlimCanvasGraphRenderer<
     return true
   }
 
+  /** @internal */
   protected imageExportBounds(
     snapshot: RenderSnapshot<NodeData, EdgeData>,
     metrics: CanvasLabelMetricsCache,
-    includeLabelHalo = false
+    includeLabelHalo = false,
+    layerIds?: ReadonlySet<string>
   ): ScreenBounds | null {
-    const boxes = this.imageExportBoxes(snapshot, metrics, includeLabelHalo)
+    const boxes = this.imageExportBoxes(
+      snapshot,
+      metrics,
+      includeLabelHalo,
+      layerIds
+    )
     if (boxes.length === 0) return null
     let minX = Infinity,
       minY = Infinity,
@@ -939,7 +991,8 @@ export class SlimCanvasGraphRenderer<
   private imageExportBoxes(
     snapshot: RenderSnapshot<NodeData, EdgeData>,
     metrics: CanvasLabelMetricsCache,
-    includeLabelHalo: boolean
+    includeLabelHalo: boolean,
+    layerIds?: ReadonlySet<string>
   ): readonly ScreenBounds[] {
     const geometries = resolveEdgeGeometries(snapshot),
       visuals = this.visuals.prepare(snapshot, geometries)
@@ -985,6 +1038,17 @@ export class SlimCanvasGraphRenderer<
         )
       }
     })
+    for (const layer of this.layers.bounds(snapshot, layerIds)) {
+      const start = worldToScreen(snapshot.viewport, layer)
+      const { zoom } = snapshot.viewport
+      const { top = 0, right = 0, bottom = 0, left = 0 } = layer.margin ?? {}
+      boxes.push({
+        minX: start.x - left,
+        minY: start.y - top,
+        maxX: start.x + layer.width * zoom + right,
+        maxY: start.y + layer.height * zoom + bottom
+      })
+    }
     let labelEnvelope = 0
     for (const label of resolveRenderLabelLayouts(
       native,
@@ -1181,14 +1245,17 @@ export class SlimCanvasGraphRenderer<
         const label = this.pickLabel(point, snapshot)
         if (label) return label
       }
-      const scene = this.spatialScene(snapshot)
-      const geometries = scene?.geometries ?? resolveEdgeGeometries(snapshot)
+      const quick = this.quickCandidates(snapshot, worldPoint)
+      const scene = quick ? null : this.spatialScene(snapshot)
+      const geometries = quick
+        ? NO_GEOMETRIES
+        : (scene?.geometries ?? resolveEdgeGeometries(snapshot))
       const visuals = this.visuals.prepare(snapshot, geometries)
-      const native = this.nativeSnapshot(snapshot, visuals)
       const nodeCandidates =
-        scene === null
+        quick?.nodes ??
+        (scene === null
           ? snapshot.nodes
-          : scene.nodes.query(point).map((index) => snapshot.nodes[index])
+          : scene.nodes.query(point).map((index) => snapshot.nodes[index]))
       const node = findPickedNode(nodeCandidates, worldPoint, (node, point) => {
         const custom = visuals?.nodes.get(node.key)
         return custom?.replacesBody
@@ -1208,10 +1275,15 @@ export class SlimCanvasGraphRenderer<
       }
       let picked: RenderEdge<EdgeData> | null = null
       let distance = Number.POSITIVE_INFINITY
+      const edges = quick?.edges() ?? {
+        source: snapshot.edges,
+        native: this.nativeSnapshot(snapshot, visuals).edges,
+        shape: (index: number) => geometries.get(snapshot.edges[index].key)
+      }
       const edgeCandidates =
-        scene === null ? snapshot.edges.keys() : scene.edges.query(point)
+        scene === null ? edges.source.keys() : scene.edges.query(point)
       for (const index of edgeCandidates) {
-        const edge = native.edges[index]
+        const edge = edges.native[index]
         const custom = visuals?.edges.get(edge.key)
         if (
           !edge.style.visible ||
@@ -1222,7 +1294,7 @@ export class SlimCanvasGraphRenderer<
             edge.style.endMarker === undefined)
         )
           continue
-        const geometry = geometries.get(edge.key)
+        const geometry = edges.shape(index)
         if (geometry === undefined) continue
         const crossing = scene?.crossingDisplays.get(edge.key)
         const crossingHit =
@@ -1250,7 +1322,7 @@ export class SlimCanvasGraphRenderer<
           next <= distance &&
           (custom || next <= Math.max(6, edge.style.strokeWidth / 2))
         ) {
-          picked = snapshot.edges[index]
+          picked = edges.source[index]
           distance = next
         }
       }
@@ -1270,6 +1342,46 @@ export class SlimCanvasGraphRenderer<
       type: 'canvas',
       screenPoint: point,
       worldPoint
+    }
+  }
+
+  /**
+   * The few items near a point, without a scene for this camera. Null if that
+   * scene exists already, or if anything but the built-in shapes can be hit.
+   */
+  private quickCandidates(
+    snapshot: RenderSnapshot<NodeData, EdgeData>,
+    worldPoint: WorldPoint
+  ) {
+    if (
+      snapshot.nodes.length + snapshot.edges.length < MIN_REUSED_EDGES ||
+      !isPreparedRenderSnapshot(snapshot) ||
+      this.cachedScene?.snapshot === snapshot ||
+      this.crossingOptions?.enabled ||
+      this.visuals.hasResolvers()
+    )
+      return null
+    const found = pickCandidates(
+      snapshot,
+      worldPoint,
+      this.nativeEdgeStroke?.minimum ?? 0
+    )
+    const nodes = recordChanges(snapshot.nodes)
+    return {
+      nodes: found.nodes.map(
+        (place) => nodes.changed.get(place) ?? nodes.base[place]
+      ),
+      edges: () => {
+        const { edgeAt, shapeAt } = createEdgeShaper(snapshot)
+        const source = found.edges.map(edgeAt)
+        return {
+          source,
+          native:
+            this.nativeEdgeStroke?.scale(source, snapshot.viewport.zoom) ??
+            source,
+          shape: (index: number) => shapeAt(found.edges[index])
+        }
+      }
     }
   }
 
@@ -1311,7 +1423,7 @@ export class SlimCanvasGraphRenderer<
       try {
         labels = resolveRenderLabelLayouts(
           native,
-          metrics.createPass(),
+          metrics.createPass(true),
           this.labelOptions,
           geometries,
           scene?.labelContext
@@ -1323,6 +1435,7 @@ export class SlimCanvasGraphRenderer<
     return pickRenderLabel(point, snapshot, labels)
   }
 
+  /** @internal */
   protected spatialScene(
     snapshot: RenderSnapshot<NodeData, EdgeData>
   ): SpatialScene | null {
@@ -1368,7 +1481,11 @@ export class SlimCanvasGraphRenderer<
     return scene
   }
 
-  /** Native paint geometry shared by drawing, placement, picking and export. */
+  /**
+   * Native paint geometry shared by drawing, placement, picking and export.
+   *
+   * @internal
+   */
   protected nativeSnapshot(
     snapshot: RenderSnapshot<NodeData, EdgeData>,
     visuals: ResolvedCanvasVisuals<NodeData, EdgeData> | null
@@ -1485,16 +1602,25 @@ export class SlimCanvasGraphRenderer<
     painter.move(null)
   }
 
-  /** Resolves crossing jumps for a scene. Absent without crossing support. */
+  /**
+   * Resolves crossing jumps for a scene. Absent without crossing support.
+   *
+   * @internal
+   */
   protected readonly resolveCrossings: SceneCrossingResolver | undefined
 
+  /** @internal */
   protected crossingContains?(
     crossing: EdgeCrossingDisplay,
     point: ScreenPoint,
     strokeWidth: number
   ): boolean
 
-  /** Draws an edge with crossing jumps or moving dots on top of its stroke. */
+  /**
+   * Draws an edge with crossing jumps or moving dots on top of its stroke.
+   *
+   * @internal
+   */
   protected drawDecoratedEdge?(
     context: CanvasRenderingContext2D,
     edge: RenderEdge<EdgeData>,
@@ -1701,6 +1827,7 @@ export class SlimCanvasGraphRenderer<
     if (this.lastNativePaint) this.lastNativePaint.rasterEligible = false
   }
 
+  /** @internal */
   protected effectivePixelRatio(): number {
     const ratio =
       this.pixelRatio?.() ??
@@ -1714,6 +1841,7 @@ export class SlimCanvasGraphRenderer<
     )
   }
 
+  /** @internal */
   protected assertActive(): void {
     if (this.destroyed) {
       throw new Error('CanvasGraphRenderer has been destroyed.')

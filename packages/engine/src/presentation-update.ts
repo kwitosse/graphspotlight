@@ -1,6 +1,6 @@
 import type { GraphEdgeAnchorResolver } from './edge-anchors.js'
 import type { GraphEngine } from './graph-engine.js'
-import type { GraphViewGrouping } from './grouped-view.js'
+import { groupViewNodeId, type GraphViewGrouping } from './grouped-view.js'
 import type { GraphStyleRules } from './style-rules.js'
 import type {
   GraphViewFilter,
@@ -58,32 +58,40 @@ export function updateGraphPresentation<NodeData, EdgeData>(
   )
     return { needsLayout: false, errors }
 
+  // Items of another time must count too when looking for unplaced ones.
+  if (filtersChanged || groupsChanged) engine['state'].suspendTimeline?.()
   const wasRunning = activeLayouts() > 0
   let revealed = false
   const refresh = (
     update: () => GraphViewRefreshResult<NodeData, EdgeData>,
-    needsLayout: (
-      nodes: GraphViewSnapshot<NodeData, EdgeData>['nodes']
-    ) => boolean
+    needsLayout: (snapshot: GraphViewSnapshot<NodeData, EdgeData>) => boolean
   ) =>
     attempt(() => {
       const result = update()
       if (!result.ok) throw result.error
-      revealed = needsLayout(result.snapshot.nodes)
+      revealed = needsLayout(result.snapshot)
     })
   const unplaced = (nodes: readonly { readonly position: unknown }[]) =>
     nodes.some((node) => node.position === null)
+  const { arrangedTogether } = engine['state']
   if (filtersChanged)
     refresh(
       () => engine.setViewFilters(next.viewFilters ?? []),
-      (nodes) =>
-        unplaced(nodes) || engine['state'].arrangedTogether.areMixed(nodes)
+      ({ nodes }) => unplaced(nodes) || arrangedTogether.areMixed(nodes)
     )
-  // A closed group keeps its place, so only new nodes call for a layout.
+  // A closed group keeps its place. Opening one calls for a layout when its
+  // members have no place yet, or one in an older picture.
   if (groupsChanged)
     refresh(
       () => engine.setViewGroups(next.viewGroups),
-      (nodes) => revealed || unplaced(nodes)
+      ({ nodes, groups }) =>
+        revealed ||
+        unplaced(nodes) ||
+        groups?.some(
+          ({ id, collapsed, visibleNodeKeys }) =>
+            !collapsed &&
+            arrangedTogether.movedWithout(groupViewNodeId(id), visibleNodeKeys)
+        ) === true
     )
   if (previous.edgeAnchors !== next.edgeAnchors)
     attempt(() => engine.setEdgeAnchors(next.edgeAnchors ?? null))

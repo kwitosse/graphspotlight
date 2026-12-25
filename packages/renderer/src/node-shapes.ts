@@ -126,6 +126,18 @@ export function nodeExtent(
   return { x: radius, y: radius * (REGULAR_HEIGHT[shape ?? 'circle'] ?? 1) }
 }
 
+/**
+ * Whether both bodies clip an edge at the same points.
+ *
+ * @hidden
+ */
+export function sameNodeBody(a: RenderNode, b: RenderNode): boolean {
+  if (paintedNodeShape(a) !== paintedNodeShape(b)) return false
+  const before = nodeExtent(a),
+    after = nodeExtent(b)
+  return before.x === after.x && before.y === after.y
+}
+
 // Canvas cuts off sharper corners, see CanvasRenderingContext2D.miterLimit.
 const MITER_LIMIT = 10
 

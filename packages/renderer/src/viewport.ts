@@ -442,18 +442,29 @@ export function fitBounds(
     bounds.height > 0 ? availableHeight / bounds.height : validViewport.maxZoom
   const nextZoom = Math.min(widthZoom, heightZoom)
 
-  return setViewport(validViewport, {
+  const fitted = setViewport(validViewport, {
     center,
     zoom: nextZoom,
     ...fitZoomFloor(validViewport, nextZoom, options)
   })
+  // Uneven padding moves the graph into the middle of the free area.
+  const right = padding.left - padding.right
+  const down = padding.top - padding.bottom
+  return right === 0 && down === 0
+    ? fitted
+    : setViewport(fitted, {
+        center: {
+          x: center.x - right / 2 / fitted.zoom,
+          y: center.y - down / 2 / fitted.zoom
+        }
+      })
 }
 
 /**
  * One drawn item for {@link fitSceneExtents}: a body that scales with zoom
  * plus an optional label block in screen CSS pixels hanging below it.
  *
- * @internal
+ * @hidden
  */
 export interface SceneExtentItem {
   readonly center: WorldPoint
@@ -463,6 +474,13 @@ export interface SceneExtentItem {
   readonly halfHeight: number
   /** Label block below the body, in screen CSS pixels; the gap is included in `height`. */
   readonly labelBelow?: { readonly width: number; readonly height: number }
+  /** Extra room around the body, in screen CSS pixels. */
+  readonly margin?: {
+    readonly top?: number
+    readonly right?: number
+    readonly bottom?: number
+    readonly left?: number
+  }
 }
 
 /**
@@ -471,7 +489,7 @@ export interface SceneExtentItem {
  * label inside the padded viewport is searched directly. Empty input keeps the
  * viewport like {@link fitBounds} with null bounds.
  *
- * @internal
+ * @hidden
  */
 export function fitSceneExtents(
   viewport: ViewportState,
@@ -507,18 +525,22 @@ export function fitSceneExtents(
     let top = Infinity
     let bottom = -Infinity
     for (const item of items) {
+      const { margin } = item
       const half = Math.max(
         item.halfWidth * zoom,
         (item.labelBelow?.width ?? 0) / 2
       )
       const x = item.center.x * zoom
       const y = item.center.y * zoom
-      left = Math.min(left, x - half)
-      right = Math.max(right, x + half)
-      top = Math.min(top, y - item.halfHeight * zoom)
+      left = Math.min(left, x - half - (margin?.left ?? 0))
+      right = Math.max(right, x + half + (margin?.right ?? 0))
+      top = Math.min(top, y - item.halfHeight * zoom - (margin?.top ?? 0))
       bottom = Math.max(
         bottom,
-        y + item.halfHeight * zoom + (item.labelBelow?.height ?? 0)
+        y +
+          item.halfHeight * zoom +
+          (item.labelBelow?.height ?? 0) +
+          (margin?.bottom ?? 0)
       )
     }
     return { left, right, top, bottom }

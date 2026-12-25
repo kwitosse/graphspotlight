@@ -198,16 +198,10 @@ for (const width of [320, 390]) {
       ).toHaveText(longLabel)
       const metrics = await focus.evaluate((element) => {
         const style = getComputedStyle(element)
-        const rect = element.getBoundingClientRect()
         return {
           outline: style.outlineStyle,
           outlineWidth: style.outlineWidth,
           outlineColor: style.outlineColor,
-          visible:
-            rect.left >= 0 &&
-            rect.right <= innerWidth &&
-            rect.top >= 0 &&
-            rect.bottom <= innerHeight,
           documentWidth: document.documentElement.scrollWidth,
           localScroll: element
             .closest('section')!
@@ -219,7 +213,21 @@ for (const width of [320, 390]) {
       expect(metrics.outlineColor).toBe(
         appearance === 'dark' ? 'rgb(255, 189, 98)' : 'rgb(173, 73, 12)'
       )
-      expect(metrics.visible).toBe(true)
+      // The page above the table grows with the selection. The button must end
+      // up in view, and a failure shows where it is.
+      await expect
+        .poll(() =>
+          focus.evaluate((element) => {
+            const { left, right, top, bottom } = element.getBoundingClientRect()
+            return left >= 0 &&
+              right <= innerWidth &&
+              top >= 0 &&
+              bottom <= innerHeight
+              ? 'visible'
+              : { left, right, top, bottom, scrollY }
+          })
+        )
+        .toBe('visible')
       expect(metrics.documentWidth).toBeLessThanOrEqual(width)
       expect(metrics.localScroll).toBeGreaterThan(width)
     })

@@ -75,11 +75,19 @@ interface GraphEdgeClickEvent<EdgeData = unknown> extends GraphPointerEventBase 
 // GraphEngineFitOptions
 interface GraphEngineFitOptions extends FitBoundsOptions {
     readonly extent?: 'positions' | 'rendered';
+    readonly nodeIds?: readonly GraphId[];
 }
 
 // GraphExtensionHookOptions
 interface GraphExtensionHookOptions {
     readonly enabled?: boolean;
+}
+
+// GraphFollowNewNodesOptions
+interface GraphFollowNewNodesOptions {
+    readonly padding?: FitBoundsOptions['padding'];
+    readonly durationMs?: number;
+    readonly maxZoom?: number;
 }
 
 // GraphGroupBackground
@@ -132,6 +140,9 @@ interface GraphItemListOptions<NodeData = unknown, EdgeData = unknown> {
     readonly movedLabel?: (item: GraphListItem<NodeData, EdgeData>, offset: Point) => string;
 }
 
+// GraphItemTime
+type GraphItemTime = GraphTime | GraphTimeSpan | readonly GraphTimeSpan[] | null | undefined;
+
 // GraphLayout
 interface GraphLayout<NodeData = unknown, EdgeData = unknown> {
     readonly name: string;
@@ -142,13 +153,13 @@ interface GraphLayout<NodeData = unknown, EdgeData = unknown> {
 
 // GraphListItem
 type GraphListItem<NodeData = unknown, EdgeData = unknown> = {
-    readonly type: 'edge';
     readonly edge: GraphEdge<EdgeData>;
     readonly source: GraphNode<NodeData> | undefined;
     readonly target: GraphNode<NodeData> | undefined;
+    readonly type: 'edge';
 } | {
-    readonly type: 'node';
     readonly node: GraphNode<NodeData>;
+    readonly type: 'node';
 };
 
 // GraphMinimap
@@ -189,6 +200,7 @@ interface GraphNodeDragEvent<NodeData = unknown> extends GraphPointerEventBase {
     readonly position: Point;
     readonly previousPosition: Point | null;
     readonly group?: GraphInputDragEvent<NodeData>['group'];
+    readonly cancelReason?: string;
 }
 
 // GraphNodeDragLifecycleEvent
@@ -225,11 +237,12 @@ interface GraphPointerEventBase {
 // GraphProps
 interface GraphProps<NodeData = unknown, EdgeData = unknown> extends GraphStructureProps {
     readonly children?: React.ReactNode;
-    readonly graph: RawGraph<NodeData, EdgeData>;
+    readonly graph: RawGraphInput<NodeData, EdgeData>;
     readonly graphUpdatePolicy?: GraphUpdatePolicy;
     readonly layout?: CustomGraphLayout<FromGraph<NodeData>, FromGraph<EdgeData>> | null;
     readonly layoutOptions?: GraphEngineLayoutOptions;
     readonly fitToViewOnLayout?: GraphEngineFitOptions | boolean;
+    readonly followNewNodes?: GraphFollowNewNodesOptions | boolean;
     readonly theme?: RenderThemeInput;
     readonly styleRules?: GraphStyleRules<NodeData, EdgeData>;
     readonly edgeAnchors?: GraphEdgeAnchorResolver<NodeData, EdgeData> | null;
@@ -244,6 +257,7 @@ interface GraphProps<NodeData = unknown, EdgeData = unknown> extends GraphStruct
     readonly interactive?: GraphInteractionOptions | boolean;
     readonly cursorFeedback?: boolean;
     readonly highlightNeighbors?: NeighborhoodHighlightMode | boolean;
+    readonly highlightNeighborsOn?: HighlightNeighborsTrigger;
     readonly tooltip?: GraphTooltipRender<NodeData, EdgeData> | boolean;
     readonly focusOnPointerDown?: boolean;
     readonly visuals?: CanvasVisualsOptions<NodeData, EdgeData>;
@@ -256,7 +270,7 @@ interface GraphProps<NodeData = unknown, EdgeData = unknown> extends GraphStruct
     readonly tabIndex?: number;
     readonly onReady?: (api: GraphRef<NodeData, EdgeData>) => void;
     readonly onGraphEvent?: (event: GraphEvent<NodeData, EdgeData>) => void;
-    readonly onViewportChange?: (viewport: ViewportState) => void;
+    readonly onViewportChange?: (viewport: ViewportState, source?: GraphViewportChangeSource) => void;
     readonly onDoubleClickZoomLifecycle?: (event: GraphInputDoubleClickZoomEvent) => void;
     readonly onPanCancel?: (reason: string) => void;
     readonly onSelectionChange?: (selection: GraphSelectionState, proposal?: GraphRegionProposal) => void;
@@ -337,6 +351,34 @@ interface GraphStyleRules<NodeData = unknown, EdgeData = unknown> {
     readonly edges?: readonly EdgeStyleRule<EdgeData>[];
 }
 
+// GraphTime
+type GraphTime = Date | number;
+
+// GraphTimeSpan
+interface GraphTimeSpan {
+    readonly from?: GraphTime | null;
+    readonly to?: GraphTime | null;
+}
+
+// GraphTimeline
+const GraphTimeline: GraphTimelineComponent;
+
+// GraphTimelineProps
+interface GraphTimelineProps<NodeData = unknown, EdgeData = unknown> extends Omit<GraphTimelineOptions<NodeData, EdgeData>, 'onError'> {
+    readonly view?: GraphRef<NodeData, EdgeData> | null;
+    readonly className?: string;
+    readonly style?: React.CSSProperties;
+}
+
+// GraphTimelineRef
+interface GraphTimelineRef {
+    play(): void;
+    pause(): void;
+    isPlaying(): boolean;
+    getTime(): number | null;
+    setTime(time: GraphTime): void;
+}
+
 // GraphTooltipItem
 type GraphTooltipItem<N = unknown, E = unknown> = EdgeTooltipEvent<E> | NodeTooltipEvent<N>;
 
@@ -348,14 +390,14 @@ type GraphUpdatePolicy = 'preserve' | 'relayout';
 
 // GraphViewFilter
 type GraphViewFilter<NodeData = unknown, EdgeData = unknown> = {
+    readonly enabled?: boolean;
     readonly id: string;
     readonly kind: 'edge-filter';
-    readonly enabled?: boolean;
     readonly predicate: (edge: GraphEdge<EdgeData>, context: GraphViewFilterContext<NodeData, EdgeData>) => boolean;
 } | {
+    readonly enabled?: boolean;
     readonly id: string;
     readonly kind: 'node-filter';
-    readonly enabled?: boolean;
     readonly predicate: (node: GraphNode<NodeData>, context: GraphViewFilterContext<NodeData, EdgeData>) => boolean;
 };
 
@@ -368,10 +410,25 @@ interface GraphViewGroup {
     readonly attributes?: Readonly<GraphAttributes>;
 }
 
+// GraphViewportChangeSource
+type GraphViewportChangeSource = 'app' | 'layout' | 'user';
+
+// HighlightNeighborsTrigger
+type HighlightNeighborsTrigger = 'both' | 'hover' | 'selection';
+
+// NeighborhoodHighlightMode
+type NeighborhoodHighlightMode = 'all' | 'direct' | 'inbound' | 'outbound';
+
 // RawGraph
 interface RawGraph<NodeData = unknown, EdgeData = unknown> {
     nodes: RawNode<NodeData>[];
     edges?: RawEdge<EdgeData>[];
+}
+
+// RawGraphInput
+interface RawGraphInput<NodeData = unknown, EdgeData = unknown> {
+    readonly nodes: readonly RawNode<NodeData>[];
+    readonly edges?: readonly RawEdge<EdgeData>[];
 }
 
 // ReactEdgeOverlayLayerOptions
@@ -386,8 +443,8 @@ type ReactEdgeOverlayVisual<N = unknown, E = unknown> = {
     readonly anchor?: number;
     readonly component: ComponentType<EdgeOverlayContext<N, E>>;
 } & ({
-    readonly kind: 'html';
     readonly interactive?: boolean;
+    readonly kind: 'html';
 } | {
     readonly kind: 'svg';
 });
@@ -408,7 +465,7 @@ function createReactEdgeOverlayLayer<N = unknown, E = unknown>(options: ReactEdg
 // createReactHtmlNodeLayer
 function createReactHtmlNodeLayer<N = unknown, E = unknown>(options: ReactHtmlNodeLayerOptions<N, E>): HtmlGraphLayer<N, E>;
 
-// reactPackageDependencies @internal
+// reactPackageDependencies @internal @deprecated
 const reactPackageDependencies: readonly [
     "@graphspotlight/core",
     "@graphspotlight/engine",
@@ -417,10 +474,10 @@ const reactPackageDependencies: readonly [
     "@graphspotlight/interactions"
 ];
 
-// reactPackageInfo @internal
+// reactPackageInfo @internal @deprecated
 const reactPackageInfo: PackageInfo;
 
-// reactPackageName @internal
+// reactPackageName @internal @deprecated
 const reactPackageName = "@graphspotlight/react";
 
 // useGraphExtension
@@ -440,4 +497,7 @@ function useGraphView<NodeData = unknown, EdgeData = unknown>(): GraphRef<NodeDa
 type FromGraph<Data> = [
     Data
 ][Data extends unknown ? 0 : never];
+
+// GraphTimelineComponent
+type GraphTimelineComponent = <NodeData = unknown, EdgeData = unknown>(props: GraphTimelineProps<NodeData, EdgeData> & React.RefAttributes<GraphTimelineRef>) => React.ReactElement | null;
 ```

@@ -17,8 +17,9 @@ JSON fixtures. The paginated API is simulated; there is no external backend.
 
 ## Opt in and connect a loader
 
-Use the public imports from a built workspace or installed local tarballs; this
-guide does not imply registry publication.
+Install `@graphspotlight/core` and `@graphspotlight/engine` from npm. If you only want
+to add nodes without moving the others, start with
+[the short version](../guides/common-tasks.md#load-more-data-without-moving-the-graph).
 
 ```ts
 import { createNeighborLoader } from '@graphspotlight/core'
@@ -76,7 +77,8 @@ set must be published via `setPolicy`; silently mutating a caller-owned array is
 not an observable policy update.
 
 Only future insertions trigger automatic jobs after activation. A filter/group
-change is not a source insertion. Hidden additions stay hidden and remain
+change is not a source insertion. An automatic mode places a hidden addition when a
+later filter or group change shows it. Until then it stays hidden and remains
 available with their full source names in the accessible companion; groups are
 not automatically expanded and synthetic group coordinates stay view-owned.
 Protected visible nodes without coordinates produce `conflict` instead of

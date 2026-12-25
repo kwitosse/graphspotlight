@@ -31,7 +31,9 @@ Vanilla/React builder.
 - **Find islands or mutual dependencies.** Use [weak components](#count-degrees-and-find-components)
   for connected islands regardless of direction, or [dependency diagnostics](#weighted-routes-and-dependency-diagnostics)
   for mutual reachability. Both scan the supplied snapshot, so bound its size before running them synchronously.
-- **Find communities or dense cores.** Use the <a href="./community-comparison.html" target="_self">community comparison</a>
+- **Show groups and key nodes.** Start with [optimizeModularity and estimateBetweenness](#show-groups-and-key-nodes).
+  They need no tuning for most graphs, and `createAnalysisStyles` turns the result into colors, sizes and a legend.
+- **Compare communities or find dense cores.** Use the <a href="./community-comparison.html" target="_self">community comparison</a>
   for broad weighted groups or weak components formed by links at or above a weight cutoff.
   When propagation reaches a limit, use the last completed partition or the initial partition if no sweep fit.
   Use [k-core](#find-k-cores) to peel nodes with too few remaining neighbors.
@@ -41,6 +43,78 @@ Vanilla/React builder.
 
 For topology analysis, [choose the source or visible scope](#direction-and-graph-scope)
 before computing results. Recompute when that topology changes.
+
+## Show groups and key nodes
+
+<a href="../../storybook/?path=/story/key-people--find-key-people" target="_self">Open the karate club example</a>,
+or paste your own data into the <a href="../../playground/index.html" target="_self">playground</a> and choose
+**Groups found in the graph** and **Shortest routes through it** under **Look**.
+
+```tsx
+import {
+  createAnalysisStyles,
+  estimateBetweenness,
+  optimizeModularity
+} from '@graphspotlight/analytics'
+import { createGraphStore } from '@graphspotlight/core'
+import { Graph } from '@graphspotlight/react'
+
+const snapshot = createGraphStore(graph).snapshot()
+const { communities } = optimizeModularity(snapshot, {
+  projection: 'undirected'
+})
+const { scores } = estimateBetweenness(snapshot, { direction: 'both' })
+const { styleRules, legend } = createAnalysisStyles({
+  groups: communities,
+  sizes: scores.map(({ nodeId, betweenness }) => [nodeId, betweenness])
+})
+
+export const App = () => (
+  <Graph graph={graph} styleRules={styleRules} style={{ height: 480 }} />
+)
+```
+
+Run the analysis outside the component or in `useMemo`. The same `styleRules`
+work in Vue, Svelte, Angular and `engine.setStyleRules`.
+
+**Groups.** `optimizeModularity` looks for groups with many edges inside and few
+between them (Louvain method). Every group is connected, and the largest comes
+first. `modularity` tells how clear the grouping is: near 0 means no better than
+chance, and values above about 0.3 usually mean visible groups. Raise
+`resolution` above 1 for more, smaller groups. Pass `weight` when some edges
+count more. Direction is ignored.
+
+Prefer it to `detectCommunities` when groups are linked by more than a few edges.
+Label propagation then tends to merge everything into one group. On the karate
+club network, `optimizeModularity` reaches the best known score of 0.4198 with
+four groups for each of the 40 seeds tried. Label propagation found one to four
+groups, depending on the seed. The method is still a heuristic. Other groupings
+can score equally well, and in large graphs it can merge very small groups.
+
+**Key nodes.** `estimateBetweenness` finds nodes that many shortest routes pass
+through. It searches from 256 random nodes instead of all, so it also works above
+the 1,024 nodes that `analyzeUnweightedCentrality` accepts. With `samples` at or
+above the number of nodes, the result is exact and `exact` is true. Use the
+estimate for the top of the list only. In an evenly meshed graph without clear
+hubs, even the top needs more samples.
+
+**Styles.** `createAnalysisStyles` gives the eight largest groups a color. Single
+nodes and all other groups are gray. The area of a node grows with its value.
+Pass `colorScheme: 'dark'` for a dark background, or your own `colors`. `legend`
+lists each color with its nodes. For paths and cycles, pass the IDs to
+`highlight` instead:
+
+```tsx
+const { cyclicComponents, cyclicEdgeIds } = analyzeDependencies(snapshot)
+const highlight = {
+  highlightedNodeIds: cyclicComponents.flat(),
+  highlightedEdgeIds: cyclicEdgeIds
+}
+```
+
+Both analyses run synchronously and return the same result for the same `seed`
+and node order. `maxEdgeVisits` limits the work, and `status` is `edges` when that
+limit ended the run. Recompute after nodes or edges change.
 
 ## Discover a neighborhood
 

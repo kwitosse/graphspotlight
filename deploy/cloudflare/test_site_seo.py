@@ -184,6 +184,7 @@ class SiteSeoTests(unittest.TestCase):
     def test_headers_hold_previews_and_let_hashed_files_be_reused(self):
         for route, header in (("/docs/?q=graph", None), ("/docs/assets/app.1.js", None),
                               ("/react/repo-map/", None), ("/react/agent-replay/", None), ("/templates/", None),
+                              ("/react/npm-time-machine/", None),
                               ("/storybook/?path=/story/x", "noindex, nofollow"),
                               ("/blog/demos/stable-update/", "noindex, nofollow"),
                               ("/blog/missing", None), ("/react/npm-explorer/", None),

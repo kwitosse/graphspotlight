@@ -163,6 +163,20 @@ const recipes = {
         content: '.tools, .legend { visibility: hidden }'
       })
   },
+  'react-npm-time-machine': {
+    width: 1100,
+    async ready(page) {
+      // A wide stage in a busy month, with the timeline.
+      await page.setViewportSize({ width: 1100, height: 560 })
+      await page.goto(`${page.url()}#webpack@2018-03`)
+      await page.reload()
+      await page.getByRole('slider', { name: 'Time' }).waitFor()
+      await page.addStyleTag({
+        content:
+          '.legend, .graph [aria-label="Graph controls"] { visibility: hidden }'
+      })
+    }
+  },
   'vanilla-group-scope': groupScope,
   'react-group-scope': groupScope,
   'vanilla-saved-queries': savedQuery,

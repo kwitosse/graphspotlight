@@ -597,7 +597,7 @@ describe('Graph React wrapper', () => {
     })
     expect(publish.mock.calls).toEqual([[{ zoom: 1.5 }]])
     expect(viewportChange.mock.calls).toEqual([
-      [expect.objectContaining({ center: viewport.center, zoom: 1.5 })]
+      [expect.objectContaining({ center: viewport.center, zoom: 1.5 }), 'app']
     ])
     await act(async () => mounted.root.unmount())
   })
@@ -1080,6 +1080,34 @@ describe('Graph React wrapper', () => {
       if (layout) expect(run).toHaveBeenCalledTimes(1)
       await act(async () => mounted.root.unmount())
     }
+  })
+
+  it('leaves room beside nodes that were measured in the page', async () => {
+    const nodes = ['a', 'b', 'c'].map((id, i) => ({
+      id,
+      position: { x: i * 260, y: 0 }
+    }))
+    const props = { graphUpdatePolicy: 'preserve' as const }
+    const mounted = await mountGraph({ graph: { nodes }, ...props })
+    const engine = mounted.ready().getEngine()!
+    engine.updateNodeMeasurements(
+      nodes.map(({ id }) => ({ id, width: 200, height: 90 }))
+    )
+    await act(async () => {
+      mounted.root.update(
+        React.createElement(Graph<TestNodeData>, {
+          rendererFactory: mounted.rendererFactory,
+          graph: {
+            nodes: [...nodes, { id: 'd' }],
+            edges: [{ source: 'b', target: 'd' }]
+          },
+          ...props
+        })
+      )
+    })
+    const { x, y } = engine.store.getNode('d')!.position!
+    expect(Math.abs(x - 260) >= 200 || Math.abs(y) >= 90).toBe(true)
+    await act(async () => mounted.root.unmount())
   })
 
   it('preserves dragged positions, hidden nodes, and viewport across graph updates', async () => {

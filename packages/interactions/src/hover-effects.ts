@@ -6,8 +6,10 @@ import {
   type ViewportState
 } from '@graphspotlight/renderer'
 import {
+  createHighlightState,
   highlightNeighborhood,
   highlightToInteractionRenderState,
+  type HighlightState,
   type NeighborhoodHighlightMode
 } from './highlight.js'
 import { isGraphKeyTarget } from './item-list.js'
@@ -26,6 +28,9 @@ export type GraphTooltipContent<N = unknown, E = unknown> = (
   item: GraphTooltipItem<N, E>
 ) => string | Node | null | undefined
 
+/** Which node `highlightNeighbors` follows. */
+export type HighlightNeighborsTrigger = 'hover' | 'selection' | 'both'
+
 export interface GraphHoverEffectOptions<N = unknown, E = unknown> {
   /** Show a pointer over graph items and a grabbing cursor while panning. */
   readonly cursorFeedback?: boolean
@@ -34,6 +39,12 @@ export interface GraphHoverEffectOptions<N = unknown, E = unknown> {
    * focused in the item list counts as hovered.
    */
   readonly highlightNeighbors?: boolean | NeighborhoodHighlightMode
+  /**
+   * Which node `highlightNeighbors` follows. `selection` keeps the neighbors of
+   * the selected nodes highlighted. With `both`, the hovered node wins while
+   * the pointer is on it. Defaults to `hover`.
+   */
+  readonly highlightNeighborsOn?: HighlightNeighborsTrigger
   /**
    * Show a tooltip over the hovered node or edge, or the one focused in the
    * item list. `true` shows the label, or the endpoints of an edge. A function
@@ -225,19 +236,60 @@ export function createGraphHoverEffects<N, E>(
   }
 
   let highlight: { before: Highlight; written: Highlight } | undefined
+  /** What the highlight was made from, to notice a new selection or view. */
+  let highlightInputs: readonly unknown[] = []
+  const nextHighlight = (
+    pick: PickResult<N, E> | null
+  ): HighlightState | undefined => {
+    const { highlightNeighbors, highlightNeighborsOn: on = 'hover' } = options()
+    if (!highlightNeighbors) return undefined
+    const mode = highlightNeighbors === true ? 'direct' : highlightNeighbors
+    const graph = host.viewSnapshot?.()
+    if (!graph) return undefined
+    if (on !== 'selection' && pick?.type === 'node')
+      return highlightNeighborhood(graph, {
+        nodeId: pick.nodeId,
+        mode,
+        source: pick === focused ? 'focus' : 'hover'
+      })
+    if (on === 'hover') return undefined
+    const parts = host
+      .getInteractionState()
+      .selectedNodeIds.map((nodeId) =>
+        highlightNeighborhood(graph, { nodeId, mode })
+      )
+      .filter(({ highlightedNodeIds }) => highlightedNodeIds.length > 0)
+    return parts.length === 0
+      ? undefined
+      : createHighlightState({
+          highlightedNodeIds: parts.flatMap((part) => part.highlightedNodeIds),
+          highlightedEdgeIds: parts.flatMap((part) => part.highlightedEdgeIds)
+        })
+  }
+  const updateSelectionHighlight = (): void => {
+    const { highlightNeighbors, highlightNeighborsOn = 'hover' } = options()
+    const follows = highlightNeighbors && highlightNeighborsOn !== 'hover'
+    if (!follows && highlightInputs.length === 0) return
+    const graph = follows ? host.viewSnapshot?.() : undefined
+    const inputs = follows
+      ? [
+          highlightNeighbors,
+          highlightNeighborsOn,
+          graph?.nodes,
+          graph?.edges,
+          ...host.getInteractionState().selectedNodeIds
+        ]
+      : []
+    if (
+      inputs.length === highlightInputs.length &&
+      inputs.every((value, i) => value === highlightInputs[i])
+    )
+      return
+    highlightInputs = inputs
+    updateHighlight(current)
+  }
   const updateHighlight = (pick: PickResult<N, E> | null): void => {
-    const mode = options().highlightNeighbors
-    const graph =
-      mode && pick?.type === 'node' ? host.viewSnapshot?.() : undefined
-    const next =
-      graph && pick?.type === 'node'
-        ? highlightNeighborhood(graph, {
-            nodeId: pick.nodeId,
-            mode:
-              mode === true ? 'direct' : (mode as NeighborhoodHighlightMode),
-            source: pick === focused ? 'focus' : 'hover'
-          })
-        : undefined
+    const next = nextHighlight(pick)
     if (!next && !highlight) return
     const state = host.getInteractionState()
     // A highlight the app set in the meantime replaces ours and stays.
@@ -340,7 +392,9 @@ export function createGraphHoverEffects<N, E>(
     update()
   }
   const unsubscribe = host.onAnyLifecycle?.(({ type }) => {
-    if (type === 'render:after') updateFocus()
+    if (type !== 'render:after') return
+    updateFocus()
+    updateSelectionHighlight()
   })
   // The item can have the focus state before the list gets the keyboard focus.
   surface.addEventListener?.('focusin', updateFocus)

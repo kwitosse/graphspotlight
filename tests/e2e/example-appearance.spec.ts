@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { firstPaint } from './support/paint.js'
 
 const key = 'graphora:appearance:v1'
 
@@ -26,6 +27,7 @@ for (const path of adaptive) {
   }) => {
     await page.emulateMedia({ colorScheme: 'dark' })
     await page.goto(path)
+    await firstPaint(page)
     await expect(page.locator('html')).toHaveAttribute(
       'data-graphora-theme',
       'dark'
@@ -127,6 +129,7 @@ test('one appearance choice follows a visitor between demos and tools', async ({
     'vanilla/csv-import'
   ]) {
     await page.goto('/' + path + '/')
+    await firstPaint(page)
     const bar = page.locator('.example-bar')
     await expect(
       bar.getByRole('link', { name: 'GraphSpotlight' })
@@ -158,6 +161,7 @@ for (const path of [
   }) => {
     await page.setViewportSize({ width: 320, height: 844 })
     await page.goto('/' + path + '/')
+    await firstPaint(page)
     const bar = page.locator('.example-bar')
     await expect(page.locator('canvas').first()).toBeVisible()
     await bar.getByLabel('Appearance').selectOption('dark')

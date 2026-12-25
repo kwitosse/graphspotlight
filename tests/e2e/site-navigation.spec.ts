@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs'
 import { platform } from 'node:os'
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import { openFreeMapStyle } from '../../examples/geo-maplibre/tests/openfreemap-stub.js'
+import { scrollSettled } from './support/paint.js'
 
 const manifest = JSON.parse(
   readFileSync(new URL('../../examples/manifest.json', import.meta.url), 'utf8')
@@ -95,6 +96,8 @@ test.describe('complete site navigation', () => {
       await page.keyboard.press('Tab')
       await page.keyboard.press('Enter')
       await expect(page.locator('#hero-title')).toBeFocused()
+      // The skip link scrolls smoothly, and a click on a moving page can miss.
+      await scrollSettled(page)
       await page
         .getByRole('link', { name: 'Browse examples', exact: true })
         .click()

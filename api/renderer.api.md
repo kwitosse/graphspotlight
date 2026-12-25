@@ -12,10 +12,10 @@ interface AtlasTheme {
     readonly labels: AutomaticLabelOptions;
     readonly styleRules: {
         readonly edges: readonly {
-            readonly id: string;
             readonly appearance: {
                 readonly label: LabelStyleInput;
             };
+            readonly id: string;
         }[];
     };
     readonly icons: Readonly<Record<CanvasIconKind, CanvasNodeVisual>>;
@@ -64,6 +64,7 @@ interface CanvasEdgeVisualContext<NodeData = unknown, EdgeData = unknown> {
 interface CanvasGraphLayer<NodeData = unknown, EdgeData = unknown> extends LayerBase {
     readonly type: 'canvas';
     readonly order?: CanvasLayerOrder;
+    bounds?(context: GraphLayerContext<NodeData, EdgeData>): readonly GraphLayerBounds[];
     svg?(context: GraphLayerContext<NodeData, EdgeData>): readonly GraphSvgPrimitive[];
     mount?(context: GraphLayerMountContext<NodeData, EdgeData>): (() => void) | void;
     draw(context: CanvasRenderingContext2D, layer: GraphLayerContext<NodeData, EdgeData>): void;
@@ -132,25 +133,25 @@ interface CanvasImageCacheOptions {
 
 // CanvasImageState
 type CanvasImageState = {
-    readonly status: 'cancelled' | 'disposed';
-    readonly url: string;
+    readonly error: Error;
     readonly exportReady: false;
-} | {
     readonly status: 'error';
     readonly url: string;
-    readonly exportReady: false;
-    readonly error: Error;
 } | {
+    readonly exportReady: false;
+    readonly status: 'cancelled' | 'disposed';
+    readonly url: string;
+} | {
+    readonly exportReady: false;
     readonly status: 'loading';
     readonly url: string;
-    readonly exportReady: false;
 } | {
+    readonly exportReady: true;
+    readonly height: number;
+    readonly source: CanvasImageSource;
     readonly status: 'ready';
     readonly url: string;
-    readonly exportReady: true;
-    readonly source: CanvasImageSource;
     readonly width: number;
-    readonly height: number;
 };
 
 // CanvasImageVisualOptions
@@ -284,8 +285,8 @@ interface DisplayDetailDecision {
     readonly nodeVisuals?: 'all' | 'important' | 'none';
     readonly edgeVisuals?: 'all' | 'important' | 'none';
     readonly stationaryLabels?: Readonly<{
-        nodeLabels: 'all' | 'important' | 'none';
         edgeLabels: 'all' | 'important' | 'none';
+        nodeLabels: 'all' | 'important' | 'none';
     }>;
 }
 
@@ -374,11 +375,11 @@ interface EdgeBundlingReport {
     readonly individualKeysTruncated: boolean;
     readonly fallbackCounts: Readonly<Record<string, number>>;
     readonly metrics: {
-        readonly straightLength: number;
-        readonly routedLength: number;
-        readonly estimatedUniqueRoutedLength: number;
-        readonly sharedCorridorLength: number;
         readonly detourRatio: number;
+        readonly estimatedUniqueRoutedLength: number;
+        readonly routedLength: number;
+        readonly sharedCorridorLength: number;
+        readonly straightLength: number;
     };
 }
 
@@ -436,8 +437,8 @@ interface EdgeCrossingDisplay {
 
 // EdgeCrossingDisplayPart
 type EdgeCrossingDisplayPart = {
-    readonly kind: 'bridge';
     readonly bridge: EdgeCrossingBridge;
+    readonly kind: 'bridge';
 } | {
     readonly kind: 'polyline';
     readonly points: readonly ScreenPoint[];
@@ -487,10 +488,10 @@ interface EdgeCrossingReport {
     readonly excludedCustomEdges: number;
     readonly omissions: Readonly<Partial<Record<EdgeCrossingOmission, number>>>;
     readonly ignored: Readonly<{
-        endpoints: number;
-        nodes: number;
-        markers: number;
         duplicates: number;
+        endpoints: number;
+        markers: number;
+        nodes: number;
         transparentEdges: number;
     }>;
     readonly displays: readonly EdgeCrossingDisplay[];
@@ -549,15 +550,15 @@ interface EdgeFlowReport {
 interface EdgeFlowSourceContext {
     readonly source: GraphSnapshot;
     readonly view: {
-        readonly sourceVersion: number;
-        readonly view?: RenderViewIdentity;
         readonly provenance: {
             readonly edges: readonly {
                 readonly kind: string;
-                readonly visibleKey: string;
                 readonly sourceEdgeKeys: readonly string[];
+                readonly visibleKey: string;
             }[];
         };
+        readonly sourceVersion: number;
+        readonly view?: RenderViewIdentity;
     };
 }
 
@@ -595,8 +596,8 @@ type EdgeMarkerGeometry = EdgeMarkerBase & EdgeMarkerPrimitive;
 
 // EdgeMarkerPrimitive
 type EdgeMarkerPrimitive = {
-    readonly kind: 'circle';
     readonly center: ScreenPoint;
+    readonly kind: 'circle';
     readonly radius: number;
 } | {
     readonly kind: 'polygon';
@@ -604,8 +605,8 @@ type EdgeMarkerPrimitive = {
 } | {
     readonly kind: 'segment';
     readonly source: ScreenPoint;
-    readonly target: ScreenPoint;
     readonly strokeWidth: number;
+    readonly target: ScreenPoint;
 };
 
 // EdgeMarkerShape
@@ -640,9 +641,9 @@ interface EdgeOverlayLayerOptions<N = unknown, E = unknown> {
 type EdgeOverlayVisual<N = unknown, E = unknown> = {
     readonly anchor?: number;
 } & ({
+    readonly interactive?: boolean;
     readonly kind: 'html';
     readonly mount: (host: HTMLDivElement, context: EdgeOverlayContext<N, E>) => EdgeOverlayContent<N, E> | void;
-    readonly interactive?: boolean;
 } | {
     readonly kind: 'svg';
     readonly mount: (host: SVGGElement, context: EdgeOverlayContext<N, E>) => EdgeOverlayContent<N, E> | void;
@@ -650,35 +651,35 @@ type EdgeOverlayVisual<N = unknown, E = unknown> = {
 
 // EdgePathGeometry
 type EdgePathGeometry = {
-    readonly kind: 'line';
-    readonly source: ScreenPoint;
-    readonly target: ScreenPoint;
     readonly arrowFrom: ScreenPoint;
-    readonly label: ScreenPoint;
-} | {
-    readonly kind: 'loop';
     readonly center: ScreenPoint;
+    readonly counterclockwise: boolean;
+    readonly endAngle: number;
+    readonly kind: 'loop';
+    readonly label: ScreenPoint;
     readonly radius: number;
     readonly startAngle: number;
-    readonly endAngle: number;
-    readonly counterclockwise: boolean;
-    readonly arrowFrom: ScreenPoint;
     readonly target: ScreenPoint;
-    readonly label: ScreenPoint;
 } | {
+    readonly arrowFrom: ScreenPoint;
+    readonly control: ScreenPoint;
+    readonly kind: 'quadratic';
+    readonly label: ScreenPoint;
+    readonly source: ScreenPoint;
+    readonly target: ScreenPoint;
+} | {
+    readonly arrowFrom: ScreenPoint;
+    readonly kind: 'line';
+    readonly label: ScreenPoint;
+    readonly source: ScreenPoint;
+    readonly target: ScreenPoint;
+} | {
+    readonly arrowFrom: ScreenPoint;
     readonly kind: 'polyline';
+    readonly label: ScreenPoint;
     readonly points: readonly ScreenPoint[];
     readonly source: ScreenPoint;
     readonly target: ScreenPoint;
-    readonly arrowFrom: ScreenPoint;
-    readonly label: ScreenPoint;
-} | {
-    readonly kind: 'quadratic';
-    readonly source: ScreenPoint;
-    readonly control: ScreenPoint;
-    readonly target: ScreenPoint;
-    readonly arrowFrom: ScreenPoint;
-    readonly label: ScreenPoint;
 };
 
 // EdgePickResult
@@ -731,11 +732,11 @@ interface GraphAnnotation {
 
 // GraphAnnotationAnchor
 type GraphAnnotationAnchor = {
-    readonly type: 'edge' | 'node';
     readonly id: GraphId;
+    readonly type: 'edge' | 'node';
 } | {
-    readonly type: 'world';
     readonly position: WorldPoint;
+    readonly type: 'world';
 };
 
 // GraphAnnotationContext
@@ -803,8 +804,8 @@ interface GraphAnnotationView {
     readonly sourceVersion: number;
     readonly view?: RenderViewIdentity;
     readonly provenance: {
-        readonly nodes: readonly GraphAnnotationProvenance[];
         readonly edges: readonly GraphAnnotationProvenance[];
+        readonly nodes: readonly GraphAnnotationProvenance[];
     };
 }
 
@@ -881,28 +882,28 @@ type GraphImageExportType = 'image/jpeg' | 'image/png' | 'image/webp';
 
 // GraphItemAnchor
 type GraphItemAnchor = {
-    readonly type: 'edge';
+    readonly bounds: {
+        readonly bottom: number;
+        readonly left: number;
+        readonly right: number;
+        readonly top: number;
+    };
+    readonly type: 'node';
+} | {
+    readonly midpoint: ScreenPoint;
     readonly source: ScreenPoint;
     readonly target: ScreenPoint;
-    readonly midpoint: ScreenPoint;
-} | {
-    readonly type: 'node';
-    readonly bounds: {
-        readonly left: number;
-        readonly top: number;
-        readonly right: number;
-        readonly bottom: number;
-    };
+    readonly type: 'edge';
 };
 
 // GraphItemAnchorResult
 type GraphItemAnchorResult = {
+    readonly anchor: GraphItemAnchor;
+    readonly status: 'visible';
+} | {
     readonly status: 'hidden';
 } | {
     readonly status: 'unknown';
-} | {
-    readonly status: 'visible';
-    readonly anchor: GraphItemAnchor;
 };
 
 // GraphItemRef
@@ -913,6 +914,20 @@ interface GraphItemRef {
 
 // GraphLayer
 type GraphLayer<NodeData = unknown, EdgeData = unknown> = CanvasGraphLayer<NodeData, EdgeData> | HtmlGraphLayer<NodeData, EdgeData>;
+
+// GraphLayerBounds
+interface GraphLayerBounds {
+    readonly x: number;
+    readonly y: number;
+    readonly width: number;
+    readonly height: number;
+    readonly margin?: {
+        readonly bottom?: number;
+        readonly left?: number;
+        readonly right?: number;
+        readonly top?: number;
+    };
+}
 
 // GraphLayerContext
 interface GraphLayerContext<NodeData = unknown, EdgeData = unknown> {
@@ -1014,11 +1029,11 @@ interface GraphRegionCaptureOptions {
 
 // GraphRegionCaptureStart
 type GraphRegionCaptureStart = {
+    readonly context: GraphRegionContext;
+    readonly ok: true;
+} | {
     readonly ok: false;
     readonly reason: string;
-} | {
-    readonly ok: true;
-    readonly context: GraphRegionContext;
 };
 
 // GraphRegionContext
@@ -1087,15 +1102,16 @@ interface GraphRenderer<NodeData = unknown, EdgeData = unknown> {
     render(snapshot: RenderSnapshot<NodeData, EdgeData>, frame?: GraphRenderFrame): void;
     exportImage?(options?: GraphImageExportOptions): GraphImageExport;
     exportSvg?(options?: GraphSvgExportOptions): GraphSvgExport;
-    getRenderedFitViewport?(snapshot: RenderSnapshot<NodeData, EdgeData>, options?: FitBoundsOptions, panExtent?: WorldRectangle): ViewportState | undefined;
+    getRenderedFitViewport?(snapshot: RenderSnapshot<NodeData, EdgeData>, options?: RenderedFitOptions, panExtent?: WorldRectangle): ViewportState | undefined;
+    getLayerBounds?(snapshot: RenderSnapshot<NodeData, EdgeData>): readonly GraphLayerBounds[];
     pick(point: ScreenPoint, snapshot?: RenderSnapshot<NodeData, EdgeData>): PickResult<NodeData, EdgeData> | null;
     getItemAnchor?(item: GraphItemRef, viewport?: ViewportState): GraphItemAnchor | undefined;
     getItemAnchorResult?(item: GraphItemRef, snapshot?: RenderSnapshot<NodeData, EdgeData>, viewport?: ViewportState): GraphItemAnchorResult;
     getCustomNodeBounds?(snapshot: RenderSnapshot<NodeData, EdgeData>): ReadonlyMap<string, Readonly<{
-        minX: number;
-        minY: number;
         maxX: number;
         maxY: number;
+        minX: number;
+        minY: number;
     }>>;
     getCustomNodeSelectionBounds?(snapshot: RenderSnapshot<NodeData, EdgeData>): ReturnType<NonNullable<GraphRenderer<NodeData, EdgeData>['getCustomNodeBounds']>>;
     pickLabel?(point: ScreenPoint, snapshot?: RenderSnapshot<NodeData, EdgeData>): LabelPickResult<NodeData, EdgeData> | null;
@@ -1134,8 +1150,8 @@ interface GraphSvgExport {
     readonly containsRasterImages: boolean;
     readonly fontFamilies: readonly string[];
     readonly labelPlacementBudget?: {
-        readonly reason: 'time' | 'work';
         readonly omittedCount: number;
+        readonly reason: 'time' | 'work';
     };
 }
 
@@ -1196,54 +1212,54 @@ type GraphSvgPathCommand = readonly [
 
 // GraphSvgPrimitive
 type GraphSvgPrimitive = GraphSvgPaint & ({
-    readonly type: 'circle';
+    readonly commands: readonly GraphSvgPathCommand[];
+    readonly type: 'path';
+} | {
     readonly cx: number;
     readonly cy: number;
     readonly r: number;
+    readonly type: 'circle';
 } | {
-    readonly type: 'ellipse';
     readonly cx: number;
     readonly cy: number;
     readonly rx: number;
     readonly ry: number;
+    readonly type: 'ellipse';
 } | {
-    readonly type: 'image';
+    readonly direction?: 'ltr' | 'rtl';
+    readonly fontFamily?: string;
+    readonly fontSize?: number;
+    readonly text: string;
+    readonly textAnchor?: 'end' | 'middle' | 'start';
+    readonly type: 'text';
     readonly x: number;
     readonly y: number;
-    readonly width: number;
+} | {
     readonly height: number;
     readonly href: string;
+    readonly type: 'image';
+    readonly width: number;
+    readonly x: number;
+    readonly y: number;
 } | {
-    readonly type: 'line';
-    readonly x1: number;
-    readonly y1: number;
-    readonly x2: number;
-    readonly y2: number;
+    readonly height: number;
+    readonly rx?: number;
+    readonly type: 'rect';
+    readonly width: number;
+    readonly x: number;
+    readonly y: number;
 } | {
-    readonly type: 'path';
-    readonly commands: readonly GraphSvgPathCommand[];
-} | {
-    readonly type: 'polygon' | 'polyline';
     readonly points: readonly (readonly [
         number,
         number
     ])[];
+    readonly type: 'polygon' | 'polyline';
 } | {
-    readonly type: 'rect';
-    readonly x: number;
-    readonly y: number;
-    readonly width: number;
-    readonly height: number;
-    readonly rx?: number;
-} | {
-    readonly type: 'text';
-    readonly x: number;
-    readonly y: number;
-    readonly text: string;
-    readonly fontSize?: number;
-    readonly fontFamily?: string;
-    readonly textAnchor?: 'end' | 'middle' | 'start';
-    readonly direction?: 'ltr' | 'rtl';
+    readonly type: 'line';
+    readonly x1: number;
+    readonly x2: number;
+    readonly y1: number;
+    readonly y2: number;
 });
 
 // GraphSvgVisualReference
@@ -1299,19 +1315,19 @@ interface HtmlNodeLayerOptions<N = unknown, E = unknown> {
 // HtmlNodeMeasurementHost
 interface HtmlNodeMeasurementHost {
     getNodeMeasurements(): readonly {
+        readonly height: number;
         readonly id: GraphId;
         readonly width: number;
-        readonly height: number;
     }[];
     updateNodeMeasurements(updates: readonly {
+        readonly height: number;
         readonly id: GraphId;
         readonly width: number;
-        readonly height: number;
     }[], options?: {
-        readonly owner?: object;
         readonly claim?: boolean;
         readonly expectedSourceVersion?: number;
         readonly expectedView?: RenderViewIdentity | null;
+        readonly owner?: object;
     }): boolean;
     clearNodeMeasurements(ids?: readonly GraphId[], options?: {
         readonly owner?: object;
@@ -1376,10 +1392,10 @@ type LabelBoundsMeasurer = (label: RenderLabel) => RenderSize;
 // LabelHit
 interface LabelHit extends RenderLabel {
     readonly bounds: {
+        readonly bottom: number;
         readonly left: number;
         readonly right: number;
         readonly top: number;
-        readonly bottom: number;
     };
     readonly screenCenter: ScreenPoint;
 }
@@ -1664,6 +1680,7 @@ interface RenderSnapshot<NodeData = unknown, EdgeData = unknown> {
     readonly version?: number;
     readonly sourceVersion?: number;
     readonly view?: RenderViewIdentity;
+    readonly blend?: boolean;
 }
 
 // RenderThemeInput
@@ -1680,6 +1697,11 @@ interface RenderThemeInput {
 interface RenderViewIdentity {
     readonly id: string;
     readonly version: number;
+}
+
+// RenderedFitOptions
+interface RenderedFitOptions extends FitBoundsOptions {
+    readonly layers?: 'all' | 'none';
 }
 
 // ResolveEdgeStyleInput
@@ -1815,14 +1837,20 @@ interface ScaleLegendEntry<Input, Output> {
     readonly output: Output;
 }
 
-// SceneExtentItem @internal
+// SceneExtentItem @hidden @deprecated
 interface SceneExtentItem {
     readonly center: WorldPoint;
     readonly halfWidth: number;
     readonly halfHeight: number;
     readonly labelBelow?: {
-        readonly width: number;
         readonly height: number;
+        readonly width: number;
+    };
+    readonly margin?: {
+        readonly bottom?: number;
+        readonly left?: number;
+        readonly right?: number;
+        readonly top?: number;
     };
 }
 
@@ -1849,7 +1877,8 @@ class SlimCanvasGraphRenderer<NodeData = unknown, EdgeData = unknown> implements
     resize(size: ViewportSize): void;
     render(snapshot: RenderSnapshot<NodeData, EdgeData>, frame?: GraphRenderFrame): void;
     getLabelPlacements(): LabelPlacementReport | null;
-    getRenderedFitViewport(snapshot: RenderSnapshot<NodeData, EdgeData>, options?: FitBoundsOptions, panExtent?: WorldRectangle): ViewportState | undefined;
+    getRenderedFitViewport(snapshot: RenderSnapshot<NodeData, EdgeData>, options?: RenderedFitOptions, panExtent?: WorldRectangle): ViewportState | undefined;
+    getLayerBounds(snapshot: RenderSnapshot<NodeData, EdgeData>): readonly GraphLayerBounds[];
     getItemAnchor(item: GraphItemRef, viewport?: ViewportState): GraphItemAnchor | undefined;
     getItemAnchorResult(item: GraphItemRef, snapshot?: RenderSnapshot<NodeData, EdgeData>, viewport?: ViewportState): GraphItemAnchorResult;
     getCustomNodeBounds(snapshot: RenderSnapshot<NodeData, EdgeData>): ReadonlyMap<string, NonNullable<GraphRegionNode['bounds']>>;
@@ -2063,10 +2092,10 @@ function createCategoricalStyleScale(options: {
 // createColorStyleScale
 function createColorStyleScale(options: ColorScaleOptions): StyleScale<number, string>;
 
-// createEdgeAutoPan @internal
+// createEdgeAutoPan @hidden @deprecated
 function createEdgeAutoPan(getViewport: () => ViewportState, apply: (viewport: ViewportState) => boolean): {
-    update(point: Readonly<Point>, options: EdgeAutoPanOptions | false): void;
     stop(): void;
+    update(point: Readonly<Point>, options: EdgeAutoPanOptions | false): void;
 };
 
 // createEdgeBundles
@@ -2081,9 +2110,9 @@ function createEdgeOverlayLayer<N = unknown, E = unknown>(options: EdgeOverlayLa
 // createGraphAnnotationLayer
 function createGraphAnnotationLayer(options: {
     readonly id: string;
+    readonly measureText: GraphAnnotationMeasure;
     readonly registry: GraphAnnotations;
     readonly sourceContext: () => GraphAnnotationContext;
-    readonly measureText: GraphAnnotationMeasure;
     readonly style?: GraphAnnotationStyle;
 }): GraphAnnotationLayer;
 
@@ -2110,7 +2139,7 @@ function createViewportConstraints(value: ViewportConstraints): Readonly<Viewpor
 // createWaterpipeEdgeVisual
 function createWaterpipeEdgeVisual<NodeData = unknown, EdgeData = unknown>(options: WaterpipeEdgeOptions<NodeData, EdgeData>): NonNullable<CanvasVisualsOptions<NodeData, EdgeData>['edge']>;
 
-// createWorldStrokeScaler @internal
+// createWorldStrokeScaler @hidden @deprecated
 function createWorldStrokeScaler(options: WorldStrokeOptions | undefined, optionName?: string): (<Mark extends {
     readonly style: {
         readonly strokeWidth: number;
@@ -2143,11 +2172,11 @@ function fitBounds(viewport: ViewportState, bounds: GraphBounds | null, options?
 
 // fitCanvasPixelRatio
 function fitCanvasPixelRatio(ratio: number, { width, height }: {
-    readonly width: number;
     readonly height: number;
+    readonly width: number;
 }): number;
 
-// fitSceneExtents @internal
+// fitSceneExtents @hidden @deprecated
 function fitSceneExtents(viewport: ViewportState, items: readonly SceneExtentItem[], options?: FitBoundsOptions): ViewportState;
 
 // fitWorldRectangle
@@ -2183,16 +2212,16 @@ function nodeExtent(node: Pick<RenderNode, 'boundary' | 'radius' | 'size' | 'sty
     y: number;
 };
 
-// normalizeDisplayDetailOptions @internal
+// normalizeDisplayDetailOptions @hidden @deprecated
 function normalizeDisplayDetailOptions(options?: DisplayDetailOptions): Readonly<Required<DisplayDetailOptions>>;
 
 // normalizeEdgeCrossingOptions
 function normalizeEdgeCrossingOptions(input?: EdgeCrossingOptions): ResolvedEdgeCrossingOptions;
 
-// normalizeEdgeMarker @internal
+// normalizeEdgeMarker @hidden @deprecated
 function normalizeEdgeMarker(input: Partial<ResolvedEdgeMarkerStyle>, base?: Partial<ResolvedEdgeMarkerStyle>): ResolvedEdgeMarkerStyle;
 
-// normalizeStrokeDash @internal
+// normalizeStrokeDash @hidden @deprecated
 function normalizeStrokeDash(input: readonly number[]): readonly number[];
 
 // paintedNodeShape
@@ -2222,15 +2251,15 @@ const readAppNodeSize: typeof getSourceNodeSize;
 // renderColorScheme
 function renderColorScheme(theme: Pick<ResolvedTheme, 'backgroundColor' | 'label'>): RenderColorScheme;
 
-// rendererPackageDependencies @internal
+// rendererPackageDependencies @hidden @deprecated
 const rendererPackageDependencies: readonly [
     "@graphspotlight/core"
 ];
 
-// rendererPackageInfo @internal
+// rendererPackageInfo @hidden @deprecated
 const rendererPackageInfo: PackageInfo;
 
-// rendererPackageName @internal
+// rendererPackageName @hidden @deprecated
 const rendererPackageName = "@graphspotlight/renderer";
 
 // resolveDisplayDetail
@@ -2260,7 +2289,7 @@ function resolveGraphAnnotations(snapshot: RenderSnapshot, context: GraphAnnotat
 // resolveGraphItemAnchor
 function resolveGraphItemAnchor<NodeData, EdgeData>(renderer: Pick<GraphRenderer<NodeData, EdgeData>, 'getItemAnchor' | 'getItemAnchorResult'>, item: GraphItemRef, viewport: ViewportState, snapshot?: RenderSnapshot<NodeData, EdgeData>): GraphItemAnchorResult;
 
-// resolveGraphRegionLimits @internal
+// resolveGraphRegionLimits @hidden @deprecated
 function resolveGraphRegionLimits(input?: GraphRegionLimits): ResolvedGraphRegionLimits;
 
 // resolveInteractionStyles
@@ -2314,7 +2343,7 @@ function worldToScreen(viewport: ViewportState, point: WorldPoint): ScreenPoint;
 // zoomAt
 function zoomAt(viewport: ViewportState, screenPoint: ScreenPoint, nextZoom: number): ViewportState;
 
-// zoomDependentEdges @internal
+// zoomDependentEdges @hidden @deprecated
 function zoomDependentEdges<NodeData, EdgeData>(snapshot: RenderSnapshot<NodeData, EdgeData>, geometries: ReadonlyMap<string, EdgePathGeometry>): ReadonlySet<RenderEdge<EdgeData>>;
 ```
 

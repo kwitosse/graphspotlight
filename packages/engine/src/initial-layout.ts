@@ -1,6 +1,6 @@
 import type { GraphLayout } from '@graphspotlight/layouts'
 
-import { awaitsHostSize } from './engine-camera.js'
+import { awaitsHostSize, FIT_MAX_ZOOM } from './engine-camera.js'
 import { measureContainer } from './engine-lifecycle.js'
 import type {
   GraphEngineLayoutHandle,
@@ -13,7 +13,6 @@ import type { EngineState } from './engine-state.js'
 
 // The rendered fit needs room for this padding on both sides.
 const FIT_PADDING = 24
-const FIT_MAX_ZOOM = 1.25
 // The boxes and names of open groups reach past their nodes.
 const GROUP_FIT_PADDING = 80
 
@@ -47,6 +46,9 @@ export interface GraphInitialLayoutHandle {
  * example after a filter revealed more of them. Placed nodes are its starting
  * point and can move.
  *
+ * After `engine.loadGraph()` replaced a graph that this layout had arranged, the
+ * nodes stay close to where they were, so that people recognize the picture.
+ *
  * It starts again when the graph, its filters or measured node sizes change
  * before it has finished.
  */
@@ -58,16 +60,23 @@ export function startInitialLayout<NodeData, EdgeData>(
   }: GraphEngineScopedLayoutOptions & { readonly rearrange?: boolean } = {}
 ): GraphInitialLayoutHandle | undefined {
   const state = engine['state']
-  const layout: GraphLayout<NodeData, EdgeData> = {
+  const layout: GraphLayout<NodeData, EdgeData> & { structure?: number } = {
     name: 'force',
     capabilities: { abortSignal: true, nodeGeometry: 'optional' },
     async run(input, context) {
       kernel ??= await import('./initial-layout-kernel.js')
+      const { groups } = engine.viewSnapshot()
+      layout.structure = kernel.describeStructure(input, context, groups)
       return kernel
-        .createFirstLayout<NodeData, EdgeData>(engine.viewSnapshot().groups)
+        .createFirstLayout<NodeData, EdgeData>(
+          groups,
+          state.arrangedTogether.previous,
+          layout.structure
+        )
         .run(input, context)
     }
   }
+  state.arrangedTogether.automaticLayout = layout
   const start = (
     startOptions: GraphEngineScopedLayoutOptions
   ): GraphEngineLayoutHandle | undefined => {

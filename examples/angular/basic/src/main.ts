@@ -16,7 +16,9 @@ import {
   GraphComponent,
   GraphControlsComponent,
   GraphMinimapComponent,
-  GraphPanelComponent
+  GraphPanelComponent,
+  GraphTimelineComponent,
+  type GraphCenterOptions
 } from '@graphspotlight/angular'
 import { createBrowserWorkerForceLayout } from '@graphspotlight/layouts/browser'
 import type { SelectionState } from '@graphspotlight/interactions'
@@ -121,6 +123,10 @@ const hideQueue: ReturnType<GraphComponent['viewFilters']> = [
     <output data-embed-hide aria-label="Disposed layout count">{{
       disposedLayouts()
     }}</output>
+    <button data-embed-hide (click)="showApi()">Go to API</button>
+    <button data-embed-hide (click)="showAll()">Show all</button>
+    <button data-embed-hide (click)="measureImage()">Measure image</button>
+    <output data-embed-hide aria-label="Image size">{{ imageSize() }}</output>
     <output data-embed-hide aria-label="Selection">{{ selected() }}</output>
     @if (error()) {
       <p role="alert">{{ error() }}</p>
@@ -134,6 +140,14 @@ const hideQueue: ReturnType<GraphComponent['viewFilters']> = [
     >
       <ng-container #outside></ng-container>
     </div>
+    <ng-container #below></ng-container>
+    @if (partSummary()) {
+      <button data-embed-hide (click)="stepBack()">Two years back</button>
+      <button data-embed-hide (click)="togglePlaying()">Play or pause</button>
+      <output data-embed-hide aria-label="Timeline state">{{
+        timelineState()
+      }}</output>
+    }
   `
 })
 class Example {
@@ -141,6 +155,8 @@ class Example {
   private surface?: ViewContainerRef
   @ViewChild('outside', { read: ViewContainerRef, static: true })
   private outside?: ViewContainerRef
+  @ViewChild('below', { read: ViewContainerRef, static: true })
+  private below?: ViewContainerRef
   private component: ComponentRef<GraphComponent> | undefined
   private graph = initial
   readonly mounted = signal(true)
@@ -155,6 +171,9 @@ class Example {
   readonly inputSummary = signal('')
   readonly ownership = signal('')
   readonly partSummary = signal('')
+  readonly imageSize = signal('None')
+  readonly timelineState = signal('')
+  private timeline?: GraphTimelineComponent
   readonly closedGroups = signal('None')
   readonly closedNodes = signal('None')
   readonly disposedLayouts = signal(0)
@@ -246,6 +265,20 @@ class Example {
     this.component?.setInput('viewFilters', hidden ? undefined : hideQueue)
   }
 
+  showApi(): void {
+    const closeUp: GraphCenterOptions = { zoom: 1.5, durationMs: 300 }
+    this.component?.instance.centerOnNode('api', closeUp)
+  }
+
+  showAll(): void {
+    this.component?.instance.fitToView({ padding: 36, extent: 'rendered' })
+  }
+
+  measureImage(): void {
+    const image = this.component?.instance.exportImage({ scope: 'graph' })
+    this.imageSize.set(image ? `${image.width} by ${image.height} pixels` : '')
+  }
+
   inspect(): void {
     const graph = this.component?.instance
     if (!graph) return
@@ -257,7 +290,10 @@ class Example {
         (graph.createLayout() ? 'layout configured' : 'no layout') +
         (graph.tooltip() ? ', tooltip' : '') +
         (graph.highlightNeighbors() ? ', neighbors' : '') +
+        (graph.highlightNeighborsOn() === 'both' ? ' of the selection' : '') +
+        (graph.layoutOptions() ? ', layout options' : '') +
         (graph.cursorFeedback() ? ', cursor' : '') +
+        (graph.followNewNodes() ? ', follows new nodes' : '') +
         `, wheel: ${graph.interactive().wheelAction}`
     )
   }
@@ -265,9 +301,10 @@ class Example {
   toggleParts(): void {
     const view = this.component
     const engine = window.graphspotlightExample
-    if (!view || !engine || !this.outside) return
+    if (!view || !engine || !this.outside || !this.below) return
     if (this.partSummary()) {
       this.outside.clear()
+      this.below.clear()
       for (const input of ['groups', 'groupBackground', 'collapsible'])
         view.setInput(input, undefined)
       this.partSummary.set('')
@@ -295,6 +332,27 @@ class Example {
     minimap.setInput('appearance', { nodeMode: 'dots' })
     const panel = this.outside.createComponent(GraphPanelComponent)
 
+    const timeline = this.below.createComponent(GraphTimelineComponent)
+    const { instance: time } = timeline
+    timeline.setInput('engine', engine)
+    timeline.setInput('nodeTime', () => 2020)
+    timeline.setInput('edgeTime', ({ id }: { id: string }) =>
+      id === 'sends' ? 2024 : 2021
+    )
+    timeline.setInput('range', [2020, 2024])
+    timeline.setInput('step', 2)
+    timeline.setInput('defaultTime', 2024)
+    timeline.setInput('playDurationMs', 4000)
+    timeline.setInput('formatTime', (year: number) => `Year ${year}`)
+    timeline.setInput('labels', { group: 'Outside timeline' })
+    time.timeChange.subscribe((year) => this.timelineState.set(`${year}`))
+    time.playingChange.subscribe((playing) =>
+      this.timelineState.set(
+        playing ? 'playing' : `paused at ${time.getTime()}`
+      )
+    )
+    this.timeline = time
+
     const { instance: buttons } = controls
     const { instance: overview } = minimap
     this.partSummary.set(
@@ -318,11 +376,26 @@ class Example {
         `${overview.label()}: ${overview.width()} by ${overview.height()}, ${overview.position()}`,
         overview.appearance() && 'own appearance',
         buttons.engine() === overview.engine() && 'same graph',
-        `panel ${panel.instance.position()}`
+        `panel ${panel.instance.position()}`,
+        time.engine() === engine && 'timeline',
+        time.nodeTime() && time.edgeTime() && 'times',
+        `${time.range()?.join(' to ')} by ${time.step()}`,
+        `starts at ${time.formatTime()?.(Number(time.defaultTime()))}`,
+        `${time.labels()?.group}, ${time.playDurationMs()} ms`,
+        time.autoPlay() || 'waits for play'
       ]
         .filter(Boolean)
         .join(' · ')
     )
+  }
+
+  stepBack(): void {
+    this.timeline?.setTime((this.timeline.getTime() ?? 2024) - 2)
+  }
+
+  togglePlaying(): void {
+    if (this.timeline?.isPlaying()) this.timeline.pause()
+    else this.timeline?.play()
   }
 
   inspectOwnership(): void {
@@ -335,7 +408,8 @@ class Example {
     for (const construct of [
       () => new GraphComponent(),
       () => new GraphControlsComponent(),
-      () => new GraphMinimapComponent()
+      () => new GraphMinimapComponent(),
+      () => new GraphTimelineComponent()
     ])
       try {
         construct()
@@ -350,7 +424,9 @@ class Example {
       'ɵcmp' in GraphMinimapComponent && GraphMinimapComponent.ɵcmp,
       'ɵfac' in GraphMinimapComponent && GraphMinimapComponent.ɵfac,
       'ɵcmp' in GraphPanelComponent && GraphPanelComponent.ɵcmp,
-      'ɵfac' in GraphPanelComponent && GraphPanelComponent.ɵfac
+      'ɵfac' in GraphPanelComponent && GraphPanelComponent.ɵfac,
+      'ɵcmp' in GraphTimelineComponent && GraphTimelineComponent.ɵcmp,
+      'ɵfac' in GraphTimelineComponent && GraphTimelineComponent.ɵfac
     ].filter(Boolean)
     this.ownership.set(
       [
@@ -375,6 +451,7 @@ class Example {
   toggle(): void {
     if (this.component) {
       this.outside?.clear()
+      this.below?.clear()
       this.partSummary.set('')
       this.closedGroups.set('None')
       this.closedNodes.set('None')

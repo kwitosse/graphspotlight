@@ -662,7 +662,14 @@ export function evaluateStyles<NodeData, EdgeData>(
       )
   }
   try {
-    const result = evaluateStyleRules(snapshot, rules, checkCurrent)
+    const result = evaluateStyleRules(
+      snapshot,
+      rules,
+      checkCurrent,
+      runtime.styleEvaluation?.result instanceof GraphStyleEvaluationError
+        ? undefined
+        : runtime.styleEvaluation?.result.shared
+    )
     checkCurrent()
     return result
   } finally {

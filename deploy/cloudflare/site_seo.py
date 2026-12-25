@@ -40,6 +40,7 @@ PAGES = {
     "templates/index.html",
     "react/agent-replay/index.html",
     "react/npm-explorer/index.html",
+    "react/npm-time-machine/index.html",
     "react/repo-map/index.html",
     *compact.BLOG,
     "docs/api/README.html",
@@ -125,12 +126,14 @@ PAGES = {
     "docs/guides/maplibre-providers.html",
     "docs/guides/network-topology.html",
     "docs/guides/npm-explorer.html",
+    "docs/guides/npm-time-machine.html",
     "docs/guides/playground.html",
     "docs/guides/repo-map.html",
     "docs/guides/service-map.html",
     "docs/guides/styling.html",
     "docs/guides/team-lanes.html",
     "docs/guides/temporal-filter.html",
+    "docs/guides/timeline.html",
     "docs/index.html",
     "docs/migrations/atomic-batches.html",
     "docs/migrations/cytoscape.html",
@@ -169,6 +172,10 @@ OVERRIDES = {
     "react/npm-explorer/index.html": (
         "npm Dependency Explorer: See What a Package Installs | GraphSpotlight",
         "Type an npm package to see everything it installs, why each package is there, how much it adds, and which ones are deprecated or installed twice.",
+    ),
+    "react/npm-time-machine/index.html": (
+        "npm Time Machine: See How Package Installs Changed | GraphSpotlight",
+        "Play what npm install webpack, gulp, karma, eslint, mocha or express installed in every month since the first release, and see what made it grow or shrink.",
     ),
 }
 BLOG_CARD = re.compile(r"(?:https://graphspotlight\.(?:dev|invalid))?(/blog/social/[a-z0-9-]+-[0-9a-f]{8}\.png)")

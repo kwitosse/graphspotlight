@@ -8,7 +8,13 @@ import {
   createRadialLayout
 } from '@graphspotlight/layouts'
 import type { DataEdge, DataNode, Fields, Parsed } from './parse'
-import { CONNECTIONS, MAX_COLORS, type Field, type Resolved } from './settings'
+import {
+  CONNECTIONS,
+  fieldOf,
+  MAX_COLORS,
+  type Field,
+  type Resolved
+} from './settings'
 
 // Two sets with the same order of hues, each checked for color blindness
 // against its background.
@@ -106,8 +112,10 @@ export function present(
   dark: boolean
 ): Presentation {
   const mode = dark ? 'dark' : 'light'
-  const colorField = fields.find(({ name }) => name === settings.colorBy)
-  const sizeField = fields.find(({ name }) => name === settings.sizeBy)
+  const colorField = fields.find(
+    ({ name }) => name === fieldOf(settings.colorBy)
+  )
+  const sizeField = fields.find(({ name }) => name === fieldOf(settings.sizeBy))
   return {
     layout: layoutFor(parsed, settings),
     theme: {

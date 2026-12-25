@@ -287,3 +287,47 @@ it('gives an item focused in the item list the same feedback', () => {
   list()
   engine.destroy()
 })
+
+it('keeps the neighbors of the selected node highlighted on request', () => {
+  const options = {
+    highlightNeighbors: true,
+    highlightNeighborsOn: 'both' as 'both' | 'selection'
+  }
+  const { engine, hover, input } = attach(options)
+  engine.mount(surface)
+  const settle = () => void vi.runAllTimers()
+  const select = (...selectedNodeIds: string[]) => {
+    engine.setInteractionState({
+      ...engine.getInteractionState(),
+      selectedNodeIds
+    })
+    settle()
+  }
+  const highlighted = () =>
+    [...engine.getInteractionState().highlightedNodeIds].sort()
+
+  select('a')
+  expect(highlighted()).toEqual(['a', 'b'])
+  hover('c')
+  expect(highlighted()).toEqual(['b', 'c'])
+  hover(null)
+  expect(highlighted()).toEqual(['a', 'b'])
+
+  options.highlightNeighborsOn = 'selection'
+  hover('c')
+  expect(highlighted()).toEqual(['a', 'b'])
+  select('a', 'c')
+  expect(highlighted()).toEqual(['a', 'b', 'c'])
+
+  // Neighbors that a filter hides are left out.
+  engine.setViewFilters([
+    { id: 'f', kind: 'node-filter', predicate: ({ id }) => id !== 'b' }
+  ])
+  settle()
+  expect(highlighted()).toEqual(['a', 'c'])
+
+  select()
+  expect(highlighted()).toEqual([])
+  input()
+  engine.destroy()
+})

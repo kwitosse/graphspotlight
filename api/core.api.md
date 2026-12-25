@@ -70,53 +70,53 @@ interface GraphBatchMutationResult extends GraphMutationResult {
 
 // GraphBatchOperation
 type GraphBatchOperation<NodeData = unknown, EdgeData = unknown> = {
-    readonly type: 'add-edge';
-    readonly edge: RawEdge<EdgeData>;
-} | {
-    readonly type: 'add-node';
-    readonly node: RawNode<NodeData>;
-} | {
-    readonly type: 'remove-edge';
-    readonly id: GraphId;
-} | {
-    readonly type: 'remove-node';
-    readonly id: GraphId;
-} | {
-    readonly type: 'update-edge-attributes';
-    readonly id: GraphId;
     readonly attributes: GraphAttributes;
-    readonly mode?: AttributeUpdateMode;
-} | {
-    readonly type: 'update-edge-data';
     readonly id: GraphId;
-    readonly data: EdgeData;
+    readonly mode?: AttributeUpdateMode;
+    readonly type: 'update-edge-attributes';
 } | {
-    readonly type: 'update-edge-endpoints';
+    readonly attributes: GraphAttributes;
+    readonly id: GraphId;
+    readonly mode?: AttributeUpdateMode;
+    readonly type: 'update-node-attributes';
+} | {
+    readonly data: EdgeData;
+    readonly id: GraphId;
+    readonly type: 'update-edge-data';
+} | {
+    readonly data: NodeData;
+    readonly id: GraphId;
+    readonly type: 'update-node-data';
+} | {
+    readonly directed?: boolean;
     readonly id: GraphId;
     readonly source: GraphId;
     readonly target: GraphId;
-    readonly directed?: boolean;
+    readonly type: 'update-edge-endpoints';
 } | {
+    readonly edge: RawEdge<EdgeData>;
+    readonly type: 'add-edge';
+} | {
+    readonly id: GraphId;
+    readonly label: string | undefined;
     readonly type: 'update-edge-label';
+} | {
     readonly id: GraphId;
     readonly label: string | undefined;
-} | {
-    readonly type: 'update-node-attributes';
-    readonly id: GraphId;
-    readonly attributes: GraphAttributes;
-    readonly mode?: AttributeUpdateMode;
-} | {
-    readonly type: 'update-node-data';
-    readonly id: GraphId;
-    readonly data: NodeData;
-} | {
     readonly type: 'update-node-label';
-    readonly id: GraphId;
-    readonly label: string | undefined;
 } | {
-    readonly type: 'update-node-position';
     readonly id: GraphId;
     readonly position: Point | null;
+    readonly type: 'update-node-position';
+} | {
+    readonly id: GraphId;
+    readonly type: 'remove-edge';
+} | {
+    readonly id: GraphId;
+    readonly type: 'remove-node';
+} | {
+    readonly node: RawNode<NodeData>;
+    readonly type: 'add-node';
 };
 
 // GraphBatchOptions
@@ -363,8 +363,8 @@ interface GraphSnapshotComparison<N = unknown, E = unknown> {
 
 // GraphStore
 class GraphStore<NodeData = unknown, EdgeData = unknown> implements GraphSelectors<NodeData, EdgeData>, GraphEventTarget<NodeData, EdgeData> {
-    constructor(graph?: RawGraph<NodeData, EdgeData>);
-    loadGraph(graph: RawGraph<NodeData, EdgeData>): GraphMutationResult;
+    constructor(graph?: RawGraphInput<NodeData, EdgeData>);
+    loadGraph(graph: RawGraphInput<NodeData, EdgeData>): GraphMutationResult;
     clear(): GraphMutationResult;
     addNode(node: RawNode<NodeData>): GraphMutationResult;
     addEdge(edge: RawEdge<EdgeData>): GraphMutationResult;
@@ -512,7 +512,7 @@ interface NodeUpdatedEvent<NodeData = unknown> extends GraphEventBase {
     readonly change: 'attributes' | 'data';
 }
 
-// PackageInfo @internal
+// PackageInfo @internal @deprecated
 interface PackageInfo {
     readonly name: string;
     readonly area: 'core' | 'engine' | 'interactions' | 'layouts' | 'react' | 'renderer' | 'vue';
@@ -550,6 +550,12 @@ interface RawEdgeRecordMapper<EdgeRecord, EdgeData = EdgeRecord> {
 interface RawGraph<NodeData = unknown, EdgeData = unknown> {
     nodes: RawNode<NodeData>[];
     edges?: RawEdge<EdgeData>[];
+}
+
+// RawGraphInput
+interface RawGraphInput<NodeData = unknown, EdgeData = unknown> {
+    readonly nodes: readonly RawNode<NodeData>[];
+    readonly edges?: readonly RawEdge<EdgeData>[];
 }
 
 // RawGraphRecordsInput
@@ -595,14 +601,14 @@ function compareGraphSnapshots<N = unknown, E = unknown>(before: GraphSnapshot<N
 // compareGraphSourceContents
 function compareGraphSourceContents<N, E>(previous: GraphSnapshot<N, E>, incoming: GraphSnapshot<N, E>): GraphSnapshotChanges;
 
-// corePackageInfo @internal
+// corePackageInfo @internal @deprecated
 const corePackageInfo: PackageInfo;
 
-// corePackageName @internal
+// corePackageName @internal @deprecated
 const corePackageName = "@graphspotlight/core";
 
 // createGraphStore
-function createGraphStore<NodeData = unknown, EdgeData = unknown>(graph?: RawGraph<NodeData, EdgeData>): GraphStore<NodeData, EdgeData>;
+function createGraphStore<NodeData = unknown, EdgeData = unknown>(graph?: RawGraphInput<NodeData, EdgeData>): GraphStore<NodeData, EdgeData>;
 
 // createNeighborLoader
 function createNeighborLoader<N = unknown, E = unknown>(options: NeighborLoaderOptions<N, E>): NeighborLoader;
@@ -612,8 +618,8 @@ function createRawGraphFromRecords<NodeRecord, EdgeRecord = never, NodeData = No
 
 // getSourceNodeSize
 function getSourceNodeSize(attributes: Readonly<GraphAttributes>): {
-    readonly width: number;
     readonly height: number;
+    readonly width: number;
 } | undefined;
 
 // parseRawGraphJson
@@ -623,10 +629,10 @@ function parseRawGraphJson<NodeData = unknown, EdgeData = unknown>(json: string)
 const readAppNodeSize: typeof getSourceNodeSize;
 
 // reconcileGraph
-function reconcileGraph<N = unknown, E = unknown>(store: GraphReconciliationTarget<N, E>, input: RawGraph<N, E>, options?: GraphReconciliationOptions<N, E>): GraphReconciliationResult;
+function reconcileGraph<N = unknown, E = unknown>(store: GraphReconciliationTarget<N, E>, input: RawGraphInput<N, E>, options?: GraphReconciliationOptions<N, E>): GraphReconciliationResult;
 
 // serializeRawGraph
-function serializeRawGraph<NodeData = unknown, EdgeData = unknown>(graph: RawGraph<NodeData, EdgeData>, options?: SerializeRawGraphOptions): string;
+function serializeRawGraph<NodeData = unknown, EdgeData = unknown>(graph: RawGraphInput<NodeData, EdgeData>, options?: SerializeRawGraphOptions): string;
 
 // snapshotToRawGraph
 function snapshotToRawGraph<NodeData = unknown, EdgeData = unknown>(snapshot: GraphSnapshot<NodeData, EdgeData>): RawGraph<NodeData, EdgeData>;

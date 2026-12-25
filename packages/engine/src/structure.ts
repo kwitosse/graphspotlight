@@ -10,7 +10,11 @@ import {
   createTreeControlLayer
 } from './collapse-controls.js'
 import type { GraphEngine } from './graph-engine.js'
-import { createGroupBackgroundLayer } from './group-layer.js'
+import {
+  createGroupBackgroundLayer,
+  GROUP_PADDING,
+  NESTED_GROUP_PADDING
+} from './group-layer.js'
 import type { GraphViewGroup, GraphViewGrouping } from './grouped-view.js'
 import type { GraphPresentation } from './presentation-update.js'
 import {
@@ -232,8 +236,8 @@ export function createGraphStructure<NodeData = unknown, EdgeData = unknown>(
     const hasGroups = groups !== undefined
     const drawsBoxes = hasGroups && groupBackground !== false
     const {
-      padding = 28,
-      nestedPadding = 24,
+      padding = GROUP_PADDING,
+      nestedPadding = NESTED_GROUP_PADDING,
       fill,
       stroke
     } = typeof groupBackground === 'object' ? groupBackground : {}

@@ -65,8 +65,46 @@ renderer.addLayer(
 ```
 
 The Canvas underlay follows current rendered node bounds, filters and camera
-changes and is included in bitmap export. The existing composable-filters example
+changes and is included in bitmap export. `fitToView({ extent: 'rendered' })` and
+the export of a whole graph make room for the boxes and their names. The existing composable-filters example
 demonstrates three group levels, collapse/expand, source picking and filtering.
+
+## Layouts and open groups
+
+Two arrangements make room for the boxes of open groups:
+
+- the automatic layout, which runs when you pass no layout
+- `createHierarchicalLayout()`, for graphs with a reading direction
+
+```tsx
+<Graph
+  graph={graph}
+  groups={groups}
+  layout={createHierarchicalLayout({ direction: 'LR' })}
+/>
+```
+
+A box then contains only its own nodes and the boxes of groups inside it. There
+is room for the border, the name and the button. Edges still point in the reading
+direction, and long edges still bend around other nodes. They can pass through
+the box of another group. No option is needed.
+<a href="../../storybook/?path=/story/react-building-blocks--layered-groups" target="_self">Try it with a process across teams</a>.
+
+The room fits the default `padding` of 28 and `nestedPadding` of 24 of the
+framework components. Boxes can touch when you raise `padding` by more than 10.
+Nodes that you drag afterwards can also make boxes overlap.
+
+The tree, radial, concentric, constrained DAG, force, grid and circular layouts
+ignore open groups. They place every node as if there were no groups, so boxes
+can overlap and contain nodes of others. Close the groups, use one of the two
+arrangements above, or
+[read the groups in your own layout](../guides/custom-layouts.md#make-room-for-open-groups).
+
+A closed group is a single node for every layout. Closing a group moves nothing.
+In the framework components, opening a group runs the layout again when its nodes
+have no place yet, or when a layout ran while the group was closed. With an
+engine, or after you add groups to a graph that is already arranged, run the
+layout yourself.
 
 ## Inspect relationship types separately
 

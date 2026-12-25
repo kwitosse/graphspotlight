@@ -45,6 +45,8 @@ export interface LabelMeasure {
   (text: string, label: RenderLabel): LabelTextMetrics
   /** Finished layouts of frozen labels, dropped when their metrics change. */
   readonly layouts?: WeakMap<RenderLabel, LabelTextLayout>
+  /** The caller draws the labels, so ones outside the viewport may be left out. */
+  readonly visibleOnly?: boolean
 }
 export interface LabelTextLine {
   readonly text: string
@@ -64,21 +66,8 @@ export interface LabelTextLayout {
   readonly truncated: boolean
 }
 
-/** Bounded plain-text layout shared by drawing, placement and vector export. */
-export function layoutLabelText(
-  text: string,
-  style: ResolvedLabelStyle,
-  measure: (text: string) => LabelTextMetrics
-): LabelTextLayout {
-  return layoutScaledLabelText(text, style, measure, 1)
-}
-
-export function layoutScaledLabelText(
-  text: string,
-  style: ResolvedLabelStyle,
-  measure: (text: string) => LabelTextMetrics,
-  metricScale: number
-): LabelTextLayout {
+/** Checked box dimensions of a label style, before any text is measured. */
+export function labelStyleBox(style: ResolvedLabelStyle) {
   const maxWidth = style.maxWidth ?? Number.POSITIVE_INFINITY
   const maxLines = style.maxLines ?? 64
   const lineHeight = style.lineHeight ?? style.fontSize * 1.2
@@ -109,6 +98,26 @@ export function layoutScaledLabelText(
       style.direction !== 'rtl')
   )
     throw new RangeError('Invalid label layout dimensions or direction.')
+  return { maxWidth, maxLines, lineHeight, left, right, top, bottom }
+}
+
+/** Bounded plain-text layout shared by drawing, placement and vector export. */
+export function layoutLabelText(
+  text: string,
+  style: ResolvedLabelStyle,
+  measure: (text: string) => LabelTextMetrics
+): LabelTextLayout {
+  return layoutScaledLabelText(text, style, measure, 1)
+}
+
+export function layoutScaledLabelText(
+  text: string,
+  style: ResolvedLabelStyle,
+  measure: (text: string) => LabelTextMetrics,
+  metricScale: number
+): LabelTextLayout {
+  const { maxWidth, maxLines, lineHeight, left, right, top, bottom } =
+    labelStyleBox(style)
   const metrics = (value: string) => {
     const result = measure(value)
     const width = metricScale === 1 ? result.width : result.width * metricScale

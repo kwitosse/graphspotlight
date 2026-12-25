@@ -2,6 +2,11 @@
 export const folderOf = (path: string) =>
   path.slice(0, Math.max(0, path.lastIndexOf('/')))
 export const nameOf = (path: string) => path.slice(path.lastIndexOf('/') + 1)
+/** With the folder when many files share the name, such as `core/index.ts`. */
+export const clearNameOf = (path: string) =>
+  /^(index|main|mod|lib|types|utils?|__init__)\./.test(nameOf(path))
+    ? path.split('/').slice(-2).join('/')
+    : nameOf(path)
 export const isInside = (path: string, folder: string) =>
   folder === '' || path.startsWith(`${folder}/`)
 

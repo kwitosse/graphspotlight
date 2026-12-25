@@ -1,7 +1,7 @@
 {
   "provenance": {
     "repository": "https://github.com/kwitosse/graphspotlight",
-    "revision": "sha256:31d522d11dc7e2e6872814e76e9bd28e026b17b0828e1bb8c3f735733b417b5f",
+    "revision": "sha256:9ed78272c31d0909619c422572a582bc53a112503d7610dc376d27f16880b3f7",
     "visibility": "Public source repository.",
     "license": "MIT",
     "licensePath": "graph-library/LICENSE",
@@ -140,8 +140,8 @@
       "id": "graph-library/docs/getting-started/react.md",
       "title": "Your first React graph",
       "category": "getting-started",
-      "bytes": 5737,
-      "sha256": "06976dfd99ee690fd54ad2b0f795ccb61c2ffc9e83b1c6f267f1a825bdbe4460",
+      "bytes": 5836,
+      "sha256": "dd23b9f7fbcf0ec2b2c9a6ee24c73d11b0a78738eb76eddd90115cbecbe96fd8",
       "exclusions": {
         "external": 1,
         "unsupported": 0,

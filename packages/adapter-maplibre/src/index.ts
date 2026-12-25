@@ -1,6 +1,12 @@
-/** @internal */
+/**
+ * @deprecated Read the `package.json` of the package instead.
+ * @internal
+ */
 export const packageName = '@graphspotlight/adapter-maplibre'
-/** @internal */
+/**
+ * @deprecated Read the `package.json` of the package instead.
+ * @internal
+ */
 export const packageArea = 'adapter'
 export {
   parseGeoSavedState,

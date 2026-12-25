@@ -66,11 +66,13 @@ const SETTINGS =
 
 export const isIgnored = (path: string) => IGNORED.test(path)
 export const isSettings = (path: string) => SETTINGS.test(path)
+export const isTest = (path: string) => TEST.test(path)
 
 /** Picks the files to read, and a folder when the repository is too large. */
 export function chooseFiles(
   entries: readonly Entry[],
-  wanted: string | null
+  wanted: string | null,
+  maxFiles = MAX_FILES
 ): Choice {
   const visible = entries.filter(({ path }) => !isIgnored(path))
   const all = visible.filter(
@@ -84,13 +86,15 @@ export function chooseFiles(
       if (at === '') break
     }
   const folder =
-    wanted !== null && counts.has(wanted) ? wanted : startFolder(counts)
+    wanted !== null && counts.has(wanted)
+      ? wanted
+      : startFolder(counts, maxFiles)
   const inside = useful.filter(({ path }) => isInside(path, folder))
   const fitting = inside.filter(({ size }) => size <= MAX_BYTES)
   return {
     folder,
     // Someone can ask for a folder that is still too large.
-    code: fitting.slice(0, MAX_FILES),
+    code: fitting.slice(0, maxFiles),
     settings: visible.filter(
       ({ path, size }) => SETTINGS.test(path) && size <= MAX_BYTES
     ),
@@ -102,12 +106,15 @@ export function chooseFiles(
 }
 
 /** The largest folder that fits. */
-function startFolder(counts: ReadonlyMap<string, number>): string {
-  if ((counts.get('') ?? 0) <= MAX_FILES) return ''
+function startFolder(
+  counts: ReadonlyMap<string, number>,
+  maxFiles: number
+): string {
+  if ((counts.get('') ?? 0) <= maxFiles) return ''
   let best = ''
   let most = 0
   for (const [folder, files] of counts) {
-    if (files > MAX_FILES) continue
+    if (files > maxFiles) continue
     // Examples and docs are rarely what people come for.
     const worth = SIDE.test(folder) ? files / 10 : files
     if (worth > most || (worth === most && folder.length < best.length))

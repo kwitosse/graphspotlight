@@ -130,6 +130,43 @@ graph/view identity and exact owner coverage, and returns the supplied geometry
 provenance. Style and metric revisions matter even if the source version stays
 the same. Ordinary Core snapshots have no visible-view identity.
 
+## Make room for open groups
+
+When groups are open, `context.groups` lists them. Without open groups it is
+undefined. Each entry has these fields:
+
+- `id` and, inside another open group, `parentId`
+- `nodeKeys`: all nodes in the box, including those of groups inside it
+- `padding`: the room that the box needs around these nodes, with its border,
+  name and button
+
+Closed groups are ordinary nodes of the snapshot and are not listed. This layout
+gives every group a row of its own:
+
+```ts
+const rows: CustomGraphLayout = {
+  name: 'rows',
+  run(snapshot, context) {
+    const groups = context?.groups ?? []
+    return {
+      positions: snapshot.nodes.map(({ id, key }, index) => ({
+        id,
+        position: {
+          x: index * 80,
+          y: 160 * groups.findIndex((group) => group.nodeKeys.includes(key))
+        }
+      }))
+    }
+  }
+}
+```
+
+Set `capabilities.groups` to `true` together with `nodeGeometry: 'optional'` when
+the layout needs node sizes to keep boxes apart. The engine then measures the
+nodes before a run with open groups. The layout has to return the `provenance` of
+that geometry. A layout pipeline passes the groups to its stages, and
+`createLayoutWorkerInput` copies them for a Worker.
+
 ## Preserve IDs, partial patches and complete bounds
 
 Copy each input node's `id` **and** `key` verbatim. Keys normalize Core lookup

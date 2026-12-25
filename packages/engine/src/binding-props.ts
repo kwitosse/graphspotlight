@@ -1,4 +1,4 @@
-import type { RawGraph } from '@graphspotlight/core'
+import type { RawGraphInput } from '@graphspotlight/core'
 import type { ViewportPartial, ViewportState } from '@graphspotlight/renderer'
 
 import type { GraphEngineLayoutRun } from './engine-options.js'
@@ -47,7 +47,7 @@ export async function finishLayout<NodeData, EdgeData>(
  */
 export function awaitsFirstLayout(
   memory: Pick<GraphPositionMemory, 'size'>,
-  graph: RawGraph
+  graph: RawGraphInput
 ): boolean {
   return (
     memory.size === 0 &&

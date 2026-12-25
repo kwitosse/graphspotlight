@@ -114,6 +114,17 @@ export default defineConfig({
   worker: { plugins: () => [bundleNotices({ worker: true })] },
   resolve: {
     alias: {
+      '@graphspotlight/engine/internal': packageEntry('engine').replace(
+        /index\.js$/,
+        'internal.js'
+      ),
+      '@graphspotlight/interactions/internal': packageEntry(
+        'interactions'
+      ).replace(/index\.js$/, 'internal.js'),
+      '@graphspotlight/renderer/internal': packageEntry('renderer').replace(
+        /index\.js$/,
+        'internal.js'
+      ),
       '@graphspotlight/core': packageEntry('core'),
       '@graphspotlight/engine': packageEntry('engine'),
       '@graphspotlight/interactions': packageEntry('interactions'),

@@ -35,7 +35,6 @@ import {
   mergeInteractionRenderState,
   type GraphRegionCaptureOptions,
   type GraphRegionCaptureStart,
-  resolveGraphRegionLimits,
   type GraphRegionNode,
   type GraphRegionEdge,
   worldToScreen,
@@ -43,6 +42,7 @@ import {
   type GraphNodeDragGroupStart,
   type RenderSnapshot
 } from '@graphspotlight/renderer'
+import { resolveGraphRegionLimits } from '@graphspotlight/renderer/internal'
 import {
   sameViewIdentity,
   cancelActiveLayoutRuns,

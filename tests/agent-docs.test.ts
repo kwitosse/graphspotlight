@@ -105,7 +105,13 @@ describe('guide for coding assistants', () => {
       if (typeOnly) continue
       for (const item of names!.split(',').map((part) => part.trim())) {
         if (item === '' || item.startsWith('type ')) continue
-        expect(modules[name!], `${item} from ${name}`).toHaveProperty(item)
+        // These packages need their framework's compiler to be imported.
+        if (['vue', 'svelte', 'angular'].includes(name!))
+          expect(
+            readFileSync(`packages/${name}/src/index.ts`, 'utf8'),
+            `${item} from ${name}`
+          ).toMatch(new RegExp(`\\b${item}\\b`))
+        else expect(modules[name!], `${item} from ${name}`).toHaveProperty(item)
       }
     }
   })

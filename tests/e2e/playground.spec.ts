@@ -45,6 +45,24 @@ test('text becomes a graph and a broken line keeps the last one', async ({
   expect(errors).toEqual([])
 })
 
+test('colors the groups that the edges reveal', async ({ page }) => {
+  await page.goto(path)
+  await page.getByRole('button', { name: 'JSON', exact: true }).click()
+  await page.getByRole('tab', { name: 'Look' }).click()
+  await page.getByLabel('Color by').selectOption('Groups found in the graph')
+  await page.getByLabel('Size by').selectOption('Shortest routes through it')
+  const legend = page.getByRole('list', { name: 'Colors by Found group' })
+  await expect(legend.getByRole('button')).toHaveText([
+    'Around Clara',
+    'Around Mayor Holm',
+    'Around The keeper'
+  ])
+  await page.getByRole('tab', { name: 'Code' }).click()
+  await expect(page.locator('.code-panel')).toContainText(
+    "'Found group': 'Around Clara'"
+  )
+})
+
 test('every example and arrangement works', async ({ page }) => {
   const errors: string[] = []
   page.on('pageerror', (error) => errors.push(error.message))

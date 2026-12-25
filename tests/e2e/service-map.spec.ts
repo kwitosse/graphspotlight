@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { firstPaint } from './support/paint.js'
 
 function watchErrors(page: Page): string[] {
   const errors: string[] = []
@@ -90,6 +91,7 @@ test('service map follows the site appearance and fits a phone', async ({
   await page.emulateMedia({ colorScheme: 'light' })
   await page.goto('/react/service-map/')
   await expect(page.locator('.map canvas').first()).toBeVisible()
+  await firstPaint(page)
   await expect(page.locator('body')).toHaveCSS('color', 'rgb(16, 25, 50)')
   await page.getByLabel('Appearance').selectOption('dark')
   await expect(page.locator('body')).toHaveCSS('color', 'rgb(241, 245, 251)')

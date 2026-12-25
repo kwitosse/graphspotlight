@@ -94,8 +94,8 @@ export const InspectGroup = {
         {capture && (
           <section aria-label="Group export">
             <p>
-              PNG and SVG omit the live HTML control. The graph crop reports the
-              background layer without crop bounds.
+              PNG and SVG omit the live HTML control. The graph crop contains
+              the whole background.
             </p>
             <div className="catalog-controls">
               <a href={capture.png.dataUrl} download="relay-pair.png">

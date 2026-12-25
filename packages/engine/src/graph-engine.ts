@@ -14,7 +14,7 @@ import {
   type GraphStore,
   createGraphStore,
   compareGraphSourceContents,
-  type RawGraph,
+  type RawGraphInput,
   type GraphMutationResult,
   type GraphSnapshot,
   type NodePositionUpdate,
@@ -24,7 +24,6 @@ import {
   type GraphEvent
 } from '@graphspotlight/core'
 import {
-  normalizeDisplayDetailOptions,
   createViewportConstraints,
   createViewport,
   worldToScreen,
@@ -55,6 +54,7 @@ import {
   type GraphNodeDragGroupOptions,
   type GraphNodeDragGroupStart
 } from '@graphspotlight/renderer'
+import { normalizeDisplayDetailOptions } from '@graphspotlight/renderer/internal'
 import {
   normalizeAdditionalLabels,
   type AdditionalLabel,
@@ -92,6 +92,7 @@ import {
 import { assertActive } from './engine-lifecycle-events.js'
 import {
   GraphViewRuntime,
+  isSourceOnlyView,
   type GraphViewSnapshot,
   type GraphViewState,
   type GraphViewFilter,
@@ -138,6 +139,7 @@ import {
   invalidateNodeMeasurementGeometry,
   invalidateLayoutGeometry,
   createLayoutGeometry,
+  currentLayoutArtifacts,
   setLayoutGeometry,
   applyLayoutResult,
   completeLayoutResult
@@ -298,9 +300,10 @@ export class GraphEngine<
       projection: options.viewProjection,
       edgeAggregation: options.viewEdgeAggregation
     })
-    this.state.syntheticInteractionMembership = collectSyntheticMembership(
-      this.state.viewRuntime.snapshot().provenance
-    )
+    const initialView = this.state.viewRuntime.snapshot()
+    this.state.syntheticInteractionMembership = isSourceOnlyView(initialView)
+      ? new Map()
+      : collectSyntheticMembership(initialView.provenance)
 
     let latestSourceEventVersion = this.store.getVersion()
     let lastReplacementVersion = this.store.getGraphReplacementVersion?.()
@@ -423,7 +426,7 @@ export class GraphEngine<
     return destroy(this.state)
   }
 
-  loadGraph(graph: RawGraph<NodeData, EdgeData>): GraphMutationResult {
+  loadGraph(graph: RawGraphInput<NodeData, EdgeData>): GraphMutationResult {
     assertActive(this.state)
 
     if (this.state.cameraAnimationActive) {
@@ -432,8 +435,17 @@ export class GraphEngine<
       if (!compareGraphSourceContents(previous, incoming).changed)
         return { ok: true, version: previous.version }
     }
-    this.state.arrangedTogether.clear()
-    return this.store.loadGraph(graph)
+    const { arrangedTogether, viewRuntime } = this.state
+    const view = viewRuntime.getState()
+    arrangedTogether.replace([
+      ...this.store.snapshot().nodes,
+      // Closed groups only exist in the view.
+      ...(view.status === 'current' ? view.snapshot.nodes : [])
+    ])
+    const result = this.store.loadGraph(graph)
+    if (this.store.snapshot().nodes.some(({ position }) => position !== null))
+      arrangedTogether.forgetPrevious()
+    return result
   }
 
   /**
@@ -441,7 +453,9 @@ export class GraphEngine<
    *
    * @internal
    */
-  loadGraphForInput(graph: RawGraph<NodeData, EdgeData>): GraphMutationResult {
+  loadGraphForInput(
+    graph: RawGraphInput<NodeData, EdgeData>
+  ): GraphMutationResult {
     const previous = this.snapshot()
     const previousRefresh = this.inputSourceRefresh
     this.inputSourceRefresh = { previous, version: previous.version + 1 }
@@ -780,7 +794,7 @@ export class GraphEngine<
 
   getLayoutArtifacts(): GraphLayoutArtifacts {
     assertActive(this.state)
-    return this.state.layoutArtifacts
+    return currentLayoutArtifacts(this.state)
   }
 
   getLayoutGeometry(): LayoutGeometrySnapshot | null {

@@ -1,5 +1,5 @@
 import { inject, type InjectionKey } from 'vue'
-import type { GraphLayerRegistrar } from '@graphspotlight/engine'
+import type { GraphLayerRegistrar } from '@graphspotlight/engine/internal'
 import type { ViewportState } from '@graphspotlight/renderer'
 
 import type { GraphExpose } from './graph.js'

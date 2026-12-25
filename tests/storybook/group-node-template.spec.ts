@@ -101,9 +101,9 @@ for (const dpr of [1, 2]) {
       expect(custom.words).toEqual(
         expect.arrayContaining(['Intake', 'Dispatch'])
       )
-      await expect(
-        page.getByRole('link', { name: 'Graph crop SVG' })
-      ).toHaveAttribute('data-unbounded', 'relay-background')
+      // The background layer reports its size, so the crop contains all of it.
+      const crop = page.getByRole('link', { name: 'Graph crop SVG' })
+      await expect(crop).toHaveAttribute('data-unbounded', '')
       const bitmap = await page
         .getByRole('link', { name: 'Viewport PNG (2×)' })
         .evaluate(
