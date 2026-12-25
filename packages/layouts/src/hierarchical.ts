@@ -284,6 +284,25 @@ export class HierarchicalLayout<
         moved: groups !== undefined
       }
     )
+    // Edges arrive at the top, where a renderer draws its own loops.
+    const loops = horizontal
+      ? new Map<string, readonly Point[]>()
+      : routeLoopsBeside(
+          snapshot.edges,
+          new Map(
+            snapshot.nodes.map(({ key }, index) => [
+              key,
+              {
+                center: dagreNodes[index].position,
+                size:
+                  geometrySnapshot === undefined
+                    ? unmeasured
+                    : dagreNodes[index].size
+              }
+            ])
+          ),
+          this.options.nodeSpacing
+        )
     // The engine compares both ends with the exact positions of this result.
     const centers = new Map(
       result.positions.map((item) => [item.key, item.position])
@@ -291,7 +310,7 @@ export class HierarchicalLayout<
     return withRoutes(
       result,
       snapshot.edges.flatMap((edge): LayoutEdgeRoute[] => {
-        const points = routes.get(edge.key)
+        const points = routes.get(edge.key) ?? loops.get(edge.key)
         if (points === undefined) return []
         return [
           Object.freeze({
@@ -312,6 +331,59 @@ export class HierarchicalLayout<
       })
     )
   }
+}
+
+/** World units from a node to its loop, and from one loop to the next. */
+const LOOP_REACH = 24
+const LOOP_SPACING = 10
+/** Half the opening of the outermost loop, at most. */
+const LOOP_HALF_HEIGHT = 16
+
+/** Loops beside their node: the first one right, the second one left. */
+function routeLoopsBeside(
+  edges: LayoutInput['edges'],
+  nodes: ReadonlyMap<
+    string,
+    { readonly center: Point; readonly size: { width: number; height: number } }
+  >,
+  nodeSpacing: number
+): Map<string, readonly Point[]> {
+  const loops = new Map<string, string[]>()
+  for (const { key, sourceKey, targetKey } of edges)
+    if (sourceKey === targetKey) {
+      const keys = loops.get(sourceKey)
+      if (keys) keys.push(key)
+      else loops.set(sourceKey, [key])
+    }
+  const routes = new Map<string, readonly Point[]>()
+  for (const [nodeKey, keys] of loops) {
+    const { center, size } = nodes.get(nodeKey)!
+    const half = Math.min(LOOP_HALF_HEIGHT, size.height * 0.3)
+    if (!(half > 0)) continue
+    keys.forEach((key, index) => {
+      const side = index % 2 === 0 ? 1 : -1
+      const count = Math.ceil((keys.length - (index % 2)) / 2)
+      const place = Math.floor(index / 2) + 1
+      // The outermost loop stays clear of the next node.
+      const outer = Math.min(
+        LOOP_REACH + LOOP_SPACING * (count - 1),
+        nodeSpacing * 0.7
+      )
+      const spacing = Math.min(LOOP_SPACING, outer / count)
+      const x =
+        center.x + side * (size.width / 2 + outer - spacing * (count - place))
+      const y = (half * place) / count
+      routes.set(key, [
+        center,
+        { x: center.x, y: center.y - y },
+        { x, y: center.y - y },
+        { x, y: center.y + y },
+        { x: center.x, y: center.y + y },
+        center
+      ])
+    })
+  }
+  return routes
 }
 
 /** Tells Dagre which nodes belong together, so that it keeps them close. */

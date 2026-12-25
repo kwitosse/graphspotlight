@@ -128,6 +128,7 @@ const fields = {
     'opacity',
     'visible',
     'curved',
+    'cornerRadius',
     'arrow',
     'strokeDash',
     'strokeDashOffset',
@@ -258,6 +259,7 @@ function tokens(
                 'radius',
                 'strokeWidth',
                 'haloWidth',
+                'cornerRadius',
                 'backgroundStrokeWidth',
                 'fontSize',
                 'size',
@@ -616,6 +618,7 @@ export function equalStyleGeometry<N, E>(
       !equalFields(left, right, [
         'shape',
         'curved',
+        'cornerRadius',
         'strokeWidth',
         'visible'
       ]) ||

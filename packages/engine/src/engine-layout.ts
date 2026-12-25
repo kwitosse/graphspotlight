@@ -282,7 +282,9 @@ export async function executeLayout<NodeData, EdgeData>(
   }
   const groups = describeOpenGroups(snapshot.groups)
   if (
-    (runtime.nodeMeasurements.size || (groups && capabilities?.groups)) &&
+    (runtime.nodeMeasurements.size ||
+      (groups && capabilities?.groups) ||
+      nodeGeometryCapability === 'required') &&
     runtime.layoutGeometry === null &&
     (nodeGeometryCapability !== 'ignored' || wantsArtifacts)
   )
@@ -335,7 +337,11 @@ export async function executeLayout<NodeData, EdgeData>(
     snapshot.view,
     abortController
   )
-  if (capabilities?.edgeRoutesByDefault) run.keepsUnmovedRoutes = true
+  if (
+    capabilities?.edgeRoutesByDefault &&
+    nodeGeometryCapability !== 'required'
+  )
+    run.keepsUnmovedRoutes = true
   if (request) request.run = run
   if (request?.preview) run.preview = request.preview
   runtime.activeLayoutRuns.set(runId, run)

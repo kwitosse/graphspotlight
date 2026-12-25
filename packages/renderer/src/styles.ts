@@ -575,7 +575,7 @@ export function resolveEdgeStyle(
   if (input.style !== undefined) style = mergeEdgeStyle(style, input.style)
 
   const shape = style.shape
-  const curved = style.curved
+  const { curved, cornerRadius } = style
   const own = style.strokeWidth
   for (const overlay of overlays) {
     if (overlay === undefined) continue
@@ -584,6 +584,7 @@ export function resolveEdgeStyle(
       ...next,
       shape,
       curved,
+      cornerRadius,
       strokeWidth: overlayWidth(overlay, own, next.strokeWidth)
     }
   }
@@ -812,6 +813,7 @@ function mergeEdgeStyle<TBase extends EdgeStyleInput>(
   if (input !== undefined) {
     assignString(result, input, 'stroke')
     assignNumber(result, input, 'haloWidth')
+    assignNumber(result, input, 'cornerRadius')
     assignNumber(result, input, 'strokeWidth')
     assignNumber(result, input, 'opacity')
     assignBoolean(result, input, 'visible')

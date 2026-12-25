@@ -220,6 +220,7 @@ describe('ELK layout adapter', () => {
           }))
         },
         viewport: createViewport({ width: 600, height: 400, zoom: 1.25 }),
+        theme: { edge: { cornerRadius: 0 } },
         renderer: {
           mount() {},
           unmount() {},
@@ -264,6 +265,98 @@ describe('ELK layout adapter', () => {
     }
   )
 
+  it.each<ElkLayoutDirection>(['TB', 'LR'])(
+    'lets every edge reach its side of a padded card in %s',
+    async (direction) => {
+      const snapshot = pipelineGraph()
+      const base = measured(snapshot)
+      const sides = direction === 'TB' ? 'y' : 'x'
+      for (const padding of [
+        { top: 20, right: 20, bottom: 20, left: 20 },
+        { top: 2, right: 30, bottom: 24, left: 6 }
+      ]) {
+        const geometry = {
+          ...base,
+          nodes: base.nodes.map((node) => ({ ...node, padding }))
+        }
+        const result = await createElkLayout({ elk, direction }).run(snapshot, {
+          geometry,
+          output: { edgeRoutes: 'required' }
+        })
+        expect(overlaps(result, geometry)).toBe(false)
+        if (result.edgeRoutes?.mode !== 'replace') throw new Error('No routes')
+        for (const route of result.edgeRoutes.items) {
+          const edge = snapshot.edges.find(({ key }) => key === route.key)!
+          if (edge.source === edge.target) continue
+          for (const [id, points] of [
+            [edge.source, route.points],
+            [edge.target, [...route.points].reverse()]
+          ] as const) {
+            const center = at(result, id)
+            const { size } = geometry.nodes.find((node) => node.id === id)!
+            const out = points
+              .map(({ x, y }) => ({
+                x: Math.abs(x - center.x) - size.width / 2,
+                y: Math.abs(y - center.y) - size.height / 2
+              }))
+              .find(({ x, y }) => x > 1e-6 || y > 1e-6)!
+            // It leaves between the corners and not along another side.
+            expect(out[sides]).toBeGreaterThan(0)
+            expect(out[sides === 'x' ? 'y' : 'x']).toBeLessThan(-1)
+          }
+        }
+      }
+    }
+  )
+
+  it('draws its routes without an output request and without node sizes', async () => {
+    const graph = pipelineGraph()
+    const engine = createGraphEngine({
+      graph: {
+        nodes: graph.nodes.map(({ id }) => ({ id })),
+        edges: graph.edges.map(({ id, source, target }) => ({
+          id,
+          source,
+          target
+        }))
+      },
+      layout: createElkLayout({ elk })
+    })
+    try {
+      await engine.runLayout()
+      const { edgeRoutes } = engine.getLayoutArtifacts()
+      expect(edgeRoutes).toHaveLength(graph.edges.length)
+      const nodes = engine.snapshot().nodes
+      for (const { points } of edgeRoutes!)
+        for (let i = 1; i < points.length; i++) {
+          const a = points[i - 1],
+            b = points[i]
+          expect(a.x === b.x || a.y === b.y).toBe(true)
+          for (const { position } of nodes) {
+            const ends = [points[0], points.at(-1)!]
+            if (ends.some((p) => p.x === position!.x && p.y === position!.y))
+              continue
+            // No line runs behind a default circle.
+            const x = Math.max(
+              Math.min(a.x, b.x),
+              Math.min(position!.x, Math.max(a.x, b.x))
+            )
+            const y = Math.max(
+              Math.min(a.y, b.y),
+              Math.min(position!.y, Math.max(a.y, b.y))
+            )
+            expect(
+              Math.hypot(x - position!.x, y - position!.y)
+            ).toBeGreaterThan(16)
+          }
+        }
+      await engine.runLayout({ output: { edgeRoutes: 'ignore' } })
+      expect(engine.getLayoutArtifacts().edgeRoutes).toBeNull()
+    } finally {
+      engine.destroy()
+    }
+  })
+
   it('passes the model-order hint without claiming exact pins', async () => {
     const snapshot = pipelineGraph()
     const layout = createElkLayout({ elk, modelOrder: 'nodes-and-edges' })
@@ -283,7 +376,7 @@ describe('ELK layout adapter', () => {
     })
   })
 
-  it('explains unsupported pins, ports and compound nodes before calling ELK', async () => {
+  it('explains unsupported pins and unnamed ports before calling ELK', async () => {
     const snapshot = pipelineGraph()
     const fake = { layout: vi.fn() }
     expect(preflightElkLayout(snapshot)).toEqual({
@@ -297,13 +390,258 @@ describe('ELK layout adapter', () => {
     })
     expect(preflight.issues.map((issue) => issue.code)).toEqual([
       'unknown-fixed-node',
-      'ports',
-      'compound'
+      'ports'
     ])
     await expect(
       createElkLayout({ elk: fake, ports: true }).run(snapshot)
     ).rejects.toBeInstanceOf(ElkLayoutUnsupportedError)
     expect(fake.layout).not.toHaveBeenCalled()
+  })
+
+  it('passes ELK options for the graph, a node and an edge', async () => {
+    const names = Array.from({ length: 24 }, (_, index) => `s${String(index)}`)
+    const snapshot = createGraphStore({
+      nodes: names.map((id) => ({ id })),
+      edges: names.slice(1).map((target, index) => ({
+        id: target,
+        source: names[index],
+        target,
+        directed: true
+      }))
+    }).snapshot()
+    const plain = await createElkLayout({ elk, direction: 'LR' }).run(snapshot)
+    const layout = createElkLayout({
+      elk,
+      direction: 'LR',
+      layoutOptions: {
+        'elk.aspectRatio': 1.5,
+        'elk.layered.wrapping.strategy': 'MULTI_EDGE',
+        'elk.layered.mergeEdges': false,
+        'elk.spacing.nodeNode': 44
+      },
+      edgeLayoutOptions: (id) =>
+        id === 's1' ? { 'elk.layered.priority.straightness': 5 } : undefined
+    })
+    const request = layout.createElkGraph(
+      snapshot,
+      snapshot.nodes.map(() => ({ width: 10, height: 10 }))
+    )
+    expect(request.layoutOptions).toMatchObject({
+      'elk.aspectRatio': '1.5',
+      'elk.layered.mergeEdges': 'false',
+      'elk.spacing.nodeNode': '44'
+    })
+    expect(request.edges![0].layoutOptions).toEqual({
+      'elk.layered.priority.straightness': '5'
+    })
+    expect(request.edges![1].layoutOptions).toBeUndefined()
+    const wrapped = await layout.run(snapshot, {
+      output: { edgeRoutes: 'required' }
+    })
+    expect(plain.bounds!.width).toBeGreaterThan(20 * plain.bounds!.height)
+    expect(wrapped.bounds!.width).toBeLessThan(3 * wrapped.bounds!.height)
+
+    const last = createElkLayout({
+      elk,
+      nodeLayoutOptions: (id) =>
+        id === 'ingest'
+          ? { 'elk.layered.layering.layerConstraint': 'LAST' }
+          : undefined
+    })
+    const flipped = await last.run(pipelineGraph())
+    expect(at(flipped, 'ingest').y).toBeGreaterThan(at(flipped, 'parse').y)
+  })
+
+  it('rejects ELK options that the adapter sets itself or cannot send', () => {
+    const make = (layoutOptions: object) => () =>
+      createElkLayout({ elk, layoutOptions: layoutOptions as never })
+    expect(make({ 'elk.direction': 'UP' })).toThrow(/direction option/)
+    expect(make({ 'elk.algorithm': 'force' })).toThrow(/ELK Layered only/)
+    expect(make({ 'spacing.nodeNode': 3 })).toThrow(/start with "elk\."/)
+    expect(make({ 'elk.aspectRatio': NaN })).toThrow(/finite number/)
+    expect(make({ 'elk.aspectRatio': undefined })).not.toThrow()
+  })
+
+  it.each<ElkLayoutDirection>(['TB', 'LR'])(
+    'keeps open groups and their own nodes together in %s',
+    async (direction) => {
+      const engine = createGraphEngine({
+        graph: {
+          nodes: Array.from({ length: 14 }, (_, id) => ({ id })),
+          edges: [
+            [0, 1],
+            [0, 2],
+            [1, 3],
+            [2, 4],
+            [3, 5],
+            [4, 5],
+            [5, 6],
+            [0, 7],
+            [7, 8],
+            [8, 6],
+            [1, 9],
+            [9, 10],
+            [2, 11],
+            [11, 6],
+            [4, 12],
+            [12, 13],
+            [5, 5]
+          ].map(([source, target], id) => ({
+            id,
+            source,
+            target,
+            directed: true
+          }))
+        },
+        layout: createElkLayout({ elk, direction })
+      })
+      const groups = [
+        { id: 'outer', label: 'Outer', nodeIds: [1, 6] },
+        { id: 'inner', label: 'Inner', parentId: 'outer', nodeIds: [3, 5, 9] },
+        { id: 'side', label: 'Side', nodeIds: [8, 11, 12] }
+      ]
+      engine.setViewGroups({ groups })
+      await engine.runLayout()
+      const positions = new Map(
+        engine.viewSnapshot().nodes.map((node) => [node.id, node.position!])
+      )
+      const members = {
+        outer: [1, 6, 3, 5, 9],
+        inner: [3, 5, 9],
+        side: [8, 11, 12]
+      }
+      for (const ids of Object.values(members)) {
+        const inside = ids.map((id) => positions.get(id)!)
+        const box = {
+          left: Math.min(...inside.map(({ x }) => x)) - 16,
+          right: Math.max(...inside.map(({ x }) => x)) + 16,
+          top: Math.min(...inside.map(({ y }) => y)) - 16,
+          bottom: Math.max(...inside.map(({ y }) => y)) + 16
+        }
+        for (const [id, { x, y }] of positions)
+          if (!ids.includes(id as number))
+            expect(
+              x + 16 < box.left ||
+                x - 16 > box.right ||
+                y + 16 < box.top ||
+                y - 16 > box.bottom
+            ).toBe(true)
+      }
+      expect(engine.getLayoutArtifacts().edgeRoutes).toHaveLength(17)
+      engine.destroy()
+    }
+  )
+
+  it('starts and ends edges at fixed places on their nodes', async () => {
+    const snapshot = pipelineGraph()
+    const geometry = measured(snapshot)
+    const layout = createElkLayout({
+      elk,
+      direction: 'LR',
+      ports: (id) =>
+        id === 'ip'
+          ? { source: 'bottom', target: { side: 'top', offset: 0.25 } }
+          : id === 'pv'
+            ? { source: { side: 'right', offset: 0.9 } }
+            : undefined
+    })
+    const result = await layout.run(snapshot, {
+      geometry,
+      output: { edgeRoutes: 'required' }
+    })
+    if (result.edgeRoutes?.mode !== 'replace') throw new Error('No routes')
+    const place = (id: string, node: string, end: 'source' | 'target') => {
+      const points = (
+        result.edgeRoutes as {
+          items: readonly {
+            id: unknown
+            points: readonly { x: number; y: number }[]
+          }[]
+        }
+      ).items.find((route) => route.id === id)!.points
+      const path = end === 'source' ? points : [...points].reverse()
+      const center = at(result, node)
+      const { size } = geometry.nodes.find((item) => item.id === node)!
+      const hit = path
+        .map(({ x, y }) => ({
+          x: (x - center.x) / size.width + 0.5,
+          y: (y - center.y) / size.height + 0.5
+        }))
+        .find(
+          ({ x, y }) =>
+            Math.min(
+              Math.abs(x),
+              Math.abs(x - 1),
+              Math.abs(y),
+              Math.abs(y - 1)
+            ) < 1e-6
+        )!
+      return [hit.x, hit.y].map((value) => Math.round(value * 1000) / 1000)
+    }
+    expect(place('ip', 'ingest', 'source')).toEqual([0.5, 1])
+    expect(place('ip', 'parse', 'target')).toEqual([0.25, 0])
+    expect(place('pv', 'parse', 'source')).toEqual([1, 0.9])
+    // A free end next to fixed ones uses the side of the flow.
+    expect(place('pe', 'parse', 'source')).toEqual([1, 0.5])
+    await expect(
+      createElkLayout({ elk, ports: () => ({ source: 'north' as never }) }).run(
+        snapshot
+      )
+    ).rejects.toThrow(/port side/)
+    await expect(
+      createElkLayout({
+        elk,
+        ports: () => ({ source: { side: 'top', offset: 2 } })
+      }).run(snapshot)
+    ).rejects.toThrow(/offset/)
+  })
+
+  it('draws ELK routes from a semantic port without going back', async () => {
+    let frame: RenderSnapshot | undefined
+    const engine = createGraphEngine({
+      graph: {
+        nodes: [{ id: 'a' }, { id: 'b' }, { id: 'c' }],
+        edges: [
+          { id: 'ab', source: 'a', target: 'b', directed: true },
+          { id: 'ac', source: 'a', target: 'c', directed: true }
+        ]
+      },
+      viewport: createViewport({ width: 600, height: 400, zoom: 1.7 }),
+      theme: { node: { shape: 'square' }, edge: { cornerRadius: 0 } },
+      renderer: {
+        mount() {},
+        unmount() {},
+        resize() {},
+        pick: () => null,
+        render(snapshot) {
+          frame = snapshot
+        }
+      },
+      edgeAnchors: ({ source }) => ({
+        source: { x: source.position.x + 16, y: source.position.y - 8 }
+      }),
+      layout: createElkLayout({
+        elk,
+        direction: 'LR',
+        ports: () => ({ source: { side: 'right', offset: 0.25 } })
+      })
+    })
+    await engine.runLayout()
+    engine.render()
+    for (const geometry of resolveEdgeGeometries(frame!).values()) {
+      if (geometry.kind !== 'polyline') throw new Error('Expected a route')
+      const { points } = geometry
+      for (let i = 1; i < points.length; i++) {
+        expect(points[i].x).toBeGreaterThanOrEqual(points[i - 1].x - 1e-6)
+        expect(
+          Math.min(
+            Math.abs(points[i].x - points[i - 1].x),
+            Math.abs(points[i].y - points[i - 1].y)
+          )
+        ).toBeLessThan(1e-6)
+      }
+    }
+    engine.destroy()
   })
 
   it('rejects malformed ELK responses instead of inventing positions', async () => {

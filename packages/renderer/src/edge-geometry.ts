@@ -84,6 +84,26 @@ export function edgeLane(geometry: EdgePathGeometry): EdgeLane | undefined {
   return (geometry as { readonly [LANE]?: EdgeLane })[LANE]
 }
 
+const LOOP_SIDE = Symbol('loop side')
+
+function withLoopSide(
+  geometry: EdgePathGeometry,
+  center: ScreenPoint
+): EdgePathGeometry {
+  const x = geometry.label.x - center.x,
+    y = geometry.label.y - center.y
+  const side: ScreenPoint =
+    Math.abs(x) > Math.abs(y)
+      ? { x: Math.sign(x), y: 0 }
+      : { x: 0, y: Math.sign(y) }
+  return Object.assign(geometry, { [LOOP_SIDE]: side })
+}
+
+/** The side of the node, as a unit vector, on which a routed loop turns. */
+export function loopSide(geometry: EdgePathGeometry): ScreenPoint | undefined {
+  return (geometry as { readonly [LOOP_SIDE]?: ScreenPoint })[LOOP_SIDE]
+}
+
 /**
  * The place of each edge among all edges between the same two nodes. Null when
  * no two edges share their nodes.
@@ -353,9 +373,13 @@ function edgePath<NodeData, EdgeData>(
       targetNode,
       source,
       rawTarget,
-      zoom
+      zoom,
+      edge.style.cornerRadius
     )
-    if (routed !== null) return routed
+    if (routed !== null)
+      return edge.sourceKey === edge.targetKey
+        ? withLoopSide(routed, source)
+        : routed
   }
 
   if (edge.sourceKey === edge.targetKey) {
@@ -549,7 +573,8 @@ function polylinePath<NodeData>(
   targetNode: RenderNode<NodeData> | undefined,
   sourceCenter: ScreenPoint,
   targetCenter: ScreenPoint,
-  zoom: number
+  zoom: number,
+  cornerRadius: number | undefined
 ): EdgePathGeometry | null {
   const points = raw.filter(
     (point, index) =>
@@ -622,12 +647,76 @@ function polylinePath<NodeData>(
     points[last]
   )
   const clipped = [source, ...points.slice(first, last + 1), target]
-  return polylineGeometry(clipped)
+  return polylineGeometry(roundCorners(clipped, cornerRadius, zoom))
 }
 
 // World units, so that zooming only scales the finished path.
 const SIDE_CURVE_SPACING = 10
-const SIDE_CURVE_TOLERANCE = 0.1
+const CURVE_TOLERANCE = 0.1
+
+/** Turns smaller than this, in radians, look straight already. */
+const SMALLEST_TURN = 0.05
+
+/**
+ * Replaces each bend with an arc of short lines, so that everything that reads
+ * a polyline follows it: picking, labels, markers, exports and WebGL. The radius
+ * is in world units, so that zooming only scales the finished path. Two bends
+ * share the line between them, and an end keeps half of its line straight.
+ */
+function roundCorners(
+  points: readonly ScreenPoint[],
+  cornerRadius: number | undefined,
+  zoom: number
+): readonly ScreenPoint[] {
+  if (points.length < 3 || !(cornerRadius! > 0)) return points
+  const radius = cornerRadius! * zoom
+  const step =
+    2 * Math.acos(Math.max(0, 1 - CURVE_TOLERANCE / cornerRadius!)) + 1e-9
+  const rounded: ScreenPoint[] = [points[0]]
+  for (let at = 1; at < points.length - 1; at += 1) {
+    const corner = points[at]
+    const inX = corner.x - points[at - 1].x,
+      inY = corner.y - points[at - 1].y
+    const outX = points[at + 1].x - corner.x,
+      outY = points[at + 1].y - corner.y
+    const inLength = Math.hypot(inX, inY),
+      outLength = Math.hypot(outX, outY)
+    const turn = Math.atan2(inX * outY - inY * outX, inX * outX + inY * outY)
+    // The distance from the corner to both ends of the arc.
+    const reach = Math.min(
+      radius * Math.tan(Math.abs(turn) / 2),
+      inLength / 2,
+      outLength / 2
+    )
+    if (!(Math.abs(turn) > SMALLEST_TURN) || !(reach > 0)) {
+      rounded.push(corner)
+      continue
+    }
+    const fitted = reach / Math.tan(turn / 2)
+    const startX = corner.x - (inX / inLength) * reach,
+      startY = corner.y - (inY / inLength) * reach
+    const centerX = startX - (inY / inLength) * fitted,
+      centerY = startY + (inX / inLength) * fitted
+    const steps = Math.ceil(Math.abs(turn) / step)
+    const cos = Math.cos(turn / steps),
+      sin = Math.sin(turn / steps)
+    let x = startX - centerX,
+      y = startY - centerY
+    rounded.push({ x: startX, y: startY })
+    for (let index = 1; index < steps; index += 1) {
+      const next = x * cos - y * sin
+      y = x * sin + y * cos
+      x = next
+      rounded.push({ x: centerX + x, y: centerY + y })
+    }
+    rounded.push({
+      x: corner.x + (outX / outLength) * reach,
+      y: corner.y + (outY / outLength) * reach
+    })
+  }
+  rounded.push(points[points.length - 1])
+  return rounded
+}
 
 /**
  * An S-curve between the facing sides of two nodes, flattened to a polyline.
@@ -694,7 +783,7 @@ function sideCurvePath<NodeData>(
             8,
             Math.ceil(
               Math.sqrt(
-                (0.75 * Math.hypot(gap / 2, rise)) / zoom / SIDE_CURVE_TOLERANCE
+                (0.75 * Math.hypot(gap / 2, rise)) / zoom / CURVE_TOLERANCE
               )
             )
           )
@@ -786,9 +875,6 @@ function anchoredPath<NodeData, EdgeData>(
   targetCenter: ScreenPoint
 ): EdgePathGeometry | null {
   const zoom = snapshot.viewport.zoom
-  const interior = (edge.route ?? [])
-    .slice(1, -1)
-    .map((point) => worldToScreen(snapshot.viewport, point))
   const sourceAnchor =
     edge.sourceAnchor === undefined
       ? undefined
@@ -797,6 +883,14 @@ function anchoredPath<NodeData, EdgeData>(
     edge.targetAnchor === undefined
       ? undefined
       : worldToScreen(snapshot.viewport, edge.targetAnchor)
+  const interior = anchoredBends(
+    (edge.route ?? [])
+      .slice(1, -1)
+      .map((point) => worldToScreen(snapshot.viewport, point)),
+    sourceAnchor && { node: sourceNode, center: sourceCenter },
+    targetAnchor && { node: targetNode, center: targetCenter },
+    zoom
+  )
   const sourceStub =
     sourceAnchor &&
     anchorStub(
@@ -837,8 +931,45 @@ function anchoredPath<NodeData, EdgeData>(
       point.y !== all[index - 1].y
   )
   if (points.length < 2) return null
-  return polylineGeometry(points)
+  return polylineGeometry(
+    interior.length === 0
+      ? points
+      : roundCorners(points, edge.style.cornerRadius, zoom)
+  )
 }
+
+interface AnchoredBody<NodeData> {
+  readonly node: RenderNode<NodeData> | undefined
+  readonly center: ScreenPoint
+}
+
+/**
+ * Leaves out the bends on or behind the node of an anchor. A route leads from
+ * the node center to the border, but its anchored end starts at the border.
+ */
+function anchoredBends<NodeData>(
+  bends: readonly ScreenPoint[],
+  source: AnchoredBody<NodeData> | undefined,
+  target: AnchoredBody<NodeData> | undefined,
+  zoom: number
+): readonly ScreenPoint[] {
+  const covered = (
+    body: AnchoredBody<NodeData> | undefined,
+    point: ScreenPoint
+  ) =>
+    body?.node !== undefined &&
+    // Slightly smaller, because a bend on the border can miss it by rounding.
+    nodeContains(body.node, {
+      x: ((point.x - body.center.x) / zoom) * BORDER_ROUNDING,
+      y: ((point.y - body.center.y) / zoom) * BORDER_ROUNDING
+    })
+  let first = 0,
+    last = bends.length
+  while (first < last && covered(source, bends[first])) first += 1
+  while (last > first && covered(target, bends[last - 1])) last -= 1
+  return bends.slice(first, last)
+}
+const BORDER_ROUNDING = 1 - 1e-6
 
 function anchorStub<NodeData>(
   node: RenderNode<NodeData> | undefined,

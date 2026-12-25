@@ -121,8 +121,14 @@ describe('measure and reconfigure layout sessions', () => {
     })
     expect(createObstacleRouter().capabilities).toMatchObject({
       nodeGeometry: 'required',
+      edgeRoutesByDefault: true,
       labelPlacements: false
     })
+    const routed = new LayoutPipeline({
+      positions: { layout: createGridLayout() },
+      routing: createObstacleRouter()
+    })
+    expect(routed.capabilities.edgeRoutesByDefault).toBe(true)
     const pipeline = new LayoutPipeline({
       positions: { layout: createGridLayout() }
     })

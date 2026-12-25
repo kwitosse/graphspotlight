@@ -133,6 +133,7 @@ export class LayoutPipeline<N = unknown, E = unknown> implements GraphLayout<
           : (options.positions.layout.capabilities?.nodeGeometry ??
             ('optional' as const)),
       edgeRoutes: !!options.routing,
+      ...(options.routing && { edgeRoutesByDefault: true }),
       labelPlacements: !!options.labels,
       ...(options.positions.layout.capabilities?.groups && { groups: true })
     })
