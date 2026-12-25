@@ -33,6 +33,7 @@ export {
 } from './record-changes.js'
 export { textDirection } from './label-layout.js'
 export { resolveGraphRegionLimits } from './region-contract.js'
+export { focusFromPointer } from './pointer-focus.js'
 export { denseEdgeStep } from './styles.js'
 export { rememberLabelTokens } from './styles.js'
 export { fitSceneExtents, type SceneExtentItem } from './viewport.js'
