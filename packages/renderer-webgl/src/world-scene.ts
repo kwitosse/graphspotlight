@@ -671,16 +671,19 @@ function paintRuns(
 // More uploads than this cost more than one large one.
 const MAX_RANGES = 64
 
+/** Ranges of several updates can contain each other. */
 export function mergeRanges(ranges: InstanceRange[]): InstanceRange[] {
   if (ranges.length < 2) return ranges
   ranges.sort((a, b) => a[0] - b[0])
   if (ranges.length > MAX_RANGES)
-    return [[ranges[0][0], ranges[ranges.length - 1][1]]]
+    return [
+      [ranges[0][0], ranges.reduce((end, range) => Math.max(end, range[1]), 0)]
+    ]
   const result: InstanceRange[] = []
   for (const range of ranges) {
     const last = result[result.length - 1]
     if (last && last[1] >= range[0])
-      result[result.length - 1] = [last[0], range[1]]
+      result[result.length - 1] = [last[0], Math.max(last[1], range[1])]
     else result.push(range)
   }
   return result

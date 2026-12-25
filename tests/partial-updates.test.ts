@@ -18,6 +18,7 @@ import {
 
 import {
   EDGE_INSTANCE_BYTES,
+  mergeRanges,
   WorldScene
 } from '../packages/renderer-webgl/src/world-scene.js'
 import { ActiveItems } from '../packages/renderer-webgl/src/active-items.js'
@@ -392,6 +393,21 @@ describe('updates of a few items', () => {
       engine.destroy()
     }
   )
+
+  it('upload everything that several updates changed', () => {
+    // The second update lies inside of the first one.
+    expect(
+      mergeRanges([
+        [0, 10],
+        [2, 5]
+      ])
+    ).toEqual([[0, 10]])
+    const many = Array.from({ length: 100 }, (_, i): [number, number] => [
+      i * 3 + 1,
+      i * 3 + 2
+    ])
+    expect(mergeRanges([[0, 900], ...many])).toEqual([[0, 900]])
+  })
 
   it('keep records whose rules return an equal appearance again', () => {
     let shown = 2
