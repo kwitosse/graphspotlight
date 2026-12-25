@@ -53,9 +53,8 @@ diagram to the layout:
 ```ts
 import { createHierarchicalLayout } from '@graphspotlight/layouts'
 
-const layout = createHierarchicalLayout({
-  direction: result.document.direction ?? 'TB'
-})
+const direction = result.ok ? result.document.direction : undefined
+const layout = createHierarchicalLayout({ direction: direction ?? 'TB' })
 ```
 
 A layout that you pass decides about the places itself, so the boxes of groups

@@ -31,6 +31,7 @@ const globalNames = new Set(
   )
 )
 const missingModule = 2307
+const notAComponent = 2786
 const missingExport = new Set([2305, 2614, 2724])
 
 export function markdownFiles() {
@@ -351,6 +352,9 @@ export function checkExamples(blocks, { installed } = {}) {
       // Files of the reader's app, and optional libraries we do not install.
       // The MCP server ships no types.
       if (code === missingModule && !/'@graphspotlight\/(?!mcp)/.test(text))
+        continue
+      // Server components are async. The React 18 types here do not know them.
+      if (code === notAComponent && text.includes("'() => Promise<Element>'"))
         continue
       const always =
         code < 2000 || code === missingModule || missingExport.has(code)
