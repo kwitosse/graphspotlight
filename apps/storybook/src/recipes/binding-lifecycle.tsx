@@ -22,7 +22,6 @@ import {
   type GraphResultListProps,
   type ReactEdgeOverlayVisual,
   type ReactHtmlNodeLayerOptions,
-  reactPackageInfo,
   useGraphExtension as useReactExtension,
   useGraphSelector as useReactSelector
 } from '@graphspotlight/react'
@@ -35,9 +34,6 @@ import {
   resolveInteractionOptions,
   useGraphExtension as useVueExtension,
   useGraphSelector as useVueSelector,
-  vuePackageDependencies,
-  vuePackageInfo,
-  vuePackageName,
   type GraphInteractionOptions
 } from '@graphspotlight/vue'
 
@@ -303,9 +299,6 @@ export function InspectBindingLifecycle() {
         />{' '}
         SVG traffic marker
       </label>
-      <p>
-        {reactPackageInfo.name} · {reactPackageInfo.area}
-      </p>
       <div className="catalog-controls">
         <label>
           <input
@@ -447,17 +440,6 @@ function VueLifecycle() {
   return (
     <>
       <h2>Vue</h2>
-      <details>
-        <summary>Vue package and dependencies</summary>
-        <p>
-          {vuePackageName} · {vuePackageInfo.area}
-        </p>
-        <ul>
-          {vuePackageDependencies.map((name) => (
-            <li key={name}>{name}</li>
-          ))}
-        </ul>
-      </details>
       <div className="catalog-controls">
         <label>
           <input

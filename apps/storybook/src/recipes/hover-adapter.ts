@@ -5,22 +5,24 @@ import {
 } from '@graphspotlight/engine'
 import {
   attachGraphItemList,
-  createGraphHoverEffects,
   createGraphInputController,
   defaultGraphTooltip,
-  handleGraphWheel,
   isGraphInputTarget,
   placeGraphTooltip,
   selectionToInteractionRenderState,
   styleGraphTooltip,
-  type GraphHoverEffectHooks,
-  type GraphHoverEffectHost,
-  type GraphHoverEffectOptions,
-  type GraphHoverEffects,
   type GraphPointerInput,
   type GraphTooltipContent,
   type GraphTooltipItem
 } from '@graphspotlight/interactions'
+import {
+  createGraphHoverEffects,
+  handleGraphWheel,
+  type GraphHoverEffectHooks,
+  type GraphHoverEffectHost,
+  type GraphHoverEffectOptions,
+  type GraphHoverEffects
+} from '@graphspotlight/interactions/internal'
 import {
   createCircularLayout,
   createGridLayout,

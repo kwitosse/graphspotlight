@@ -53,10 +53,8 @@ export type {
 } from './controls.js'
 
 import {
-  corePackageName,
   type GraphEvent,
   type GraphId,
-  type PackageInfo,
   type Point,
   type RawGraph,
   type RawGraphInput,
@@ -67,7 +65,6 @@ import {
   type GraphNewNodeFollower,
   createGraphEngine,
   createGraphPositionMemory,
-  enginePackageName,
   frameInitialGraph,
   startInitialLayout,
   type GraphEdgeAnchorResolver,
@@ -103,7 +100,6 @@ import {
   createSelectionState,
   hoverTargetFromPick,
   highlightToInteractionRenderState,
-  interactionsPackageName,
   selectionToInteractionRenderState,
   updateHoverFromPick,
   type HighlightNeighborsTrigger,
@@ -136,17 +132,13 @@ import {
   type GraphHoverEffects
 } from '@graphspotlight/interactions/internal'
 import type { CustomGraphLayout, GraphLayout } from '@graphspotlight/layouts'
-import {
-  isSameLayoutConfiguration,
-  layoutsPackageName
-} from '@graphspotlight/layouts/runtime'
+import { isSameLayoutConfiguration } from '@graphspotlight/layouts/runtime'
 import {
   CanvasGraphRenderer,
   SlimCanvasGraphRenderer,
   createViewport,
   exportGraphImage,
   fitBounds,
-  rendererPackageName,
   screenToWorld,
   worldToScreen,
   type CanvasVisualsOptions,
@@ -173,33 +165,6 @@ import {
 } from './tooltip.js'
 export type { GraphTooltipRender } from './tooltip.js'
 export type { GraphTooltipItem } from '@graphspotlight/interactions'
-
-/**
- * @deprecated Read the `package.json` of the package instead.
- * @internal
- */
-export const reactPackageName = '@graphspotlight/react'
-
-/**
- * @deprecated Read the `package.json` of the package instead.
- * @internal
- */
-export const reactPackageInfo: PackageInfo = {
-  name: reactPackageName,
-  area: 'react'
-}
-
-/**
- * @deprecated Read the `package.json` of the package instead.
- * @internal
- */
-export const reactPackageDependencies = [
-  corePackageName,
-  enginePackageName,
-  rendererPackageName,
-  layoutsPackageName,
-  interactionsPackageName
-] as const
 
 export type GraphRendererFactory<NodeData, EdgeData> = () => GraphRenderer<
   NodeData,

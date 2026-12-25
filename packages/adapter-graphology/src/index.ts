@@ -32,26 +32,6 @@ export type {
 export { GraphologySnapshotError } from './snapshot-json.js'
 export type { GraphologySnapshotLimits } from './snapshot-json.js'
 
-/**
- * @deprecated Read the `package.json` of the package instead.
- * @internal
- */
-export const graphologyAdapterPackageName = '@graphspotlight/adapter-graphology'
-
-/**
- * @deprecated Read the `package.json` of the package instead.
- * @internal
- */
-export const graphologyAdapterPackageArea = 'adapter'
-
-/**
- * @deprecated Read the `package.json` of the package instead.
- * @internal
- */
-export const graphologyAdapterPackageDependencies = [
-  '@graphspotlight/core'
-] as const
-
 export type GraphologyAttributes = Readonly<Record<string, unknown>>
 
 export interface GraphologyLike<

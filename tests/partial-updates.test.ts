@@ -11,10 +11,8 @@ import {
   type RenderSnapshot
 } from '@graphspotlight/renderer'
 import { recordChanges } from '@graphspotlight/renderer/internal'
-import {
-  createColorResolver,
-  NODE_INSTANCE_FLOATS
-} from '@graphspotlight/renderer-webgl'
+import { createColorResolver } from '../packages/renderer-webgl/src/color.js'
+import { NODE_INSTANCE_FLOATS } from '../packages/renderer-webgl/src/scene.js'
 
 import {
   EDGE_INSTANCE_BYTES,

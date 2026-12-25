@@ -1033,11 +1033,11 @@ targets.push({
     id: 'exchange-package-metadata--compare-exports',
     kind: 'recipe',
     task: 'integration',
-    title: 'Read adapter package details',
+    title: 'Compare import and export packages',
     description:
-      'Look up the names and dependencies of the import and export packages.',
+      'Find the package and function that read or write each graph format.',
     search:
-      'package name dependencies exchange adapters CSV GraphML GEXF Graphology metadata exported',
+      'import export package read write adapters CSV GraphML GEXF Graphology parse serialize',
     test: 'catalog.spec.ts#exchange-configuration'
   })
 })

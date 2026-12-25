@@ -3,11 +3,13 @@ import { describe, expect, it } from 'vitest'
 import { createGraphEngine } from '@graphspotlight/engine'
 import {
   fitBounds,
-  fitSceneExtents,
   worldToScreen,
-  type SceneExtentItem,
   type ViewportState
 } from '@graphspotlight/renderer'
+import {
+  fitSceneExtents,
+  type SceneExtentItem
+} from '@graphspotlight/renderer/internal'
 
 import {
   fitAffineBounds,

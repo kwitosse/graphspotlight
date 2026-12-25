@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { createWorldStrokeScaler } from '@graphspotlight/renderer'
+import { createWorldStrokeScaler } from '@graphspotlight/renderer/internal'
 import {
   createGraphRenderer,
   WebGLGraphRenderer

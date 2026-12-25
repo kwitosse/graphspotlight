@@ -4,19 +4,21 @@ import {
   attachGraphControls,
   createGraphEngine,
   createGraphStructure,
-  getGraphLayers,
-  missingLayersError,
-  updateGraphPresentation,
   type GraphCollapseChange,
   type GraphControlsHandle,
   type GraphControlsOptions,
   type GraphControlTexts,
   type GraphGroupBackgroundOptions,
-  type GraphLayerRegistrar,
   type GraphStructure,
   type GraphStructureHost,
   type GraphStructureOptions
 } from '@graphspotlight/engine'
+import {
+  getGraphLayers,
+  missingLayersError,
+  updateGraphPresentation,
+  type GraphLayerRegistrar
+} from '@graphspotlight/engine/internal'
 import type { GraphLayer } from '@graphspotlight/renderer'
 
 const graph = {

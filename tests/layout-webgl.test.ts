@@ -3,9 +3,9 @@ import { createGraphStore } from '@graphspotlight/core'
 import { createForceLayout } from '@graphspotlight/layouts'
 import {
   createWebGLForceLayout,
-  packForceInput,
   type WebGLForceReport
 } from '@graphspotlight/layout-webgl'
+import { packForceInput } from '../packages/layout-webgl/src/webgl-force.js'
 
 function snapshot() {
   const store = createGraphStore({

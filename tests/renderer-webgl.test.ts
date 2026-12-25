@@ -14,16 +14,19 @@ import {
 import {
   EDGE_VERTEX_FLOATS,
   NODE_INSTANCE_FLOATS,
+  buildWebGLScene
+} from '../packages/renderer-webgl/src/scene.js'
+import {
   WEBGL_RENDERER_CAPABILITIES,
   WebGLGraphRenderer,
-  buildWebGLScene,
-  createColorResolver,
   createGraphRenderer,
   detectUnsupportedFeatures,
-  isWebGL2Available,
-  parseSerializedColor,
-  rendererWebGLPackageInfo
+  isWebGL2Available
 } from '@graphspotlight/renderer-webgl'
+import {
+  createColorResolver,
+  parseSerializedColor
+} from '../packages/renderer-webgl/src/color.js'
 
 const colors = createColorResolver(undefined)
 
@@ -83,13 +86,6 @@ const triangle: NonNullable<GraphEngineOptions['graph']> = {
 }
 
 describe('@graphspotlight/renderer-webgl', () => {
-  it('declares a renderer-area package', () => {
-    expect(rendererWebGLPackageInfo).toEqual({
-      name: '@graphspotlight/renderer-webgl',
-      area: 'renderer'
-    })
-  })
-
   it('parses serialized Canvas colors', () => {
     expect(parseSerializedColor('#ff0000')).toEqual([1, 0, 0, 1])
     expect(parseSerializedColor('#0f08')).toEqual([0, 1, 0, 136 / 255])

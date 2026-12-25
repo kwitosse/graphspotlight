@@ -16,11 +16,6 @@ export type {
   ConstrainedDagDiagnostics
 } from './constrained-dag.js'
 
-export {
-  layoutsPackageDependencies,
-  layoutsPackageInfo,
-  layoutsPackageName
-} from './package-info.js'
 export { ForceAccessorError } from './force-accessors.js'
 export type {
   ForceAccessors,

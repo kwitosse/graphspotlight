@@ -10,7 +10,6 @@ import {
   computeDensityGrid,
   createDensityOverview,
   densityCellAt,
-  layerDensityPackageName,
   paintDensityGrid
 } from '@graphspotlight/layer-density'
 
@@ -115,10 +114,6 @@ describe('@graphspotlight/layer-density', () => {
     expect(overview.cellAt({ x: 201, y: 151 })).toBeNull()
     expect(active).toEqual([true, false])
     renderer.destroy()
-  })
-
-  it('exports its package name', () => {
-    expect(layerDensityPackageName).toBe('@graphspotlight/layer-density')
   })
 
   it('bins visible nodes into deterministic world cells with member ids', () => {

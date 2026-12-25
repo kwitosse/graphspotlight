@@ -2,10 +2,10 @@ import { createGraphEngine } from '@graphspotlight/engine'
 import {
   CanvasGraphRenderer,
   createViewport,
-  createWorldStrokeScaler,
   GRAPHORA_STYLE_ATTRIBUTE,
   type WorldStrokeOptions
 } from '@graphspotlight/renderer'
+import { createWorldStrokeScaler } from '@graphspotlight/renderer/internal'
 import {
   createGraphRenderer,
   WebGLGraphRenderer,
