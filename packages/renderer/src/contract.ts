@@ -377,6 +377,7 @@ export interface ResolvedLabelStyle {
   readonly maxLines?: number
   readonly lineHeight?: number
   readonly ellipsis?: string
+  /** Omitted: the direction of the first letter in the text. */
   readonly direction?: 'ltr' | 'rtl'
   /** Per-edge orientation. Along-edge uses the midpoint and +90° on vertical paths. */
   readonly rotation?: 'none' | 'along-edge'

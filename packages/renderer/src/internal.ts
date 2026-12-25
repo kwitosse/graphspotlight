@@ -31,6 +31,7 @@ export {
   replaceRecords,
   type RecordChanges
 } from './record-changes.js'
+export { textDirection } from './label-layout.js'
 export { resolveGraphRegionLimits } from './region-contract.js'
 export { denseEdgeStep } from './styles.js'
 export { rememberLabelTokens } from './styles.js'

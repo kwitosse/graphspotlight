@@ -1053,7 +1053,7 @@ it('keeps the clips of differently sized exports apart on one page', () => {
   renderer.destroy()
 })
 
-it.each([undefined, 'rtl'] as const)(
+it.each([undefined, 'ltr'] as const)(
   'orders mixed-direction labels like Canvas with direction %s',
   (direction) => {
     const { renderer } = mounted()
@@ -1070,8 +1070,8 @@ it.each([undefined, 'rtl'] as const)(
       ]
     })
     const { svg } = renderer.exportSvg()
-    // `plaintext` would take the base direction from the first letter instead.
-    expect(svg).toContain(` direction="${direction ?? 'ltr'}"`)
+    // Viewers disagree about `plaintext`, so the file names the direction.
+    expect(svg).toContain(` direction="${direction ?? 'rtl'}"`)
     expect(svg).not.toContain('unicode-bidi')
     renderer.destroy()
   }
