@@ -74,6 +74,10 @@ as vectors. `rasterVisualIds` and `containsRasterImages` identify raster content
 Ring, meter, icon and badge presets provide vector hooks. Images can use this
 explicit raster policy. Unsafe origin-unclean drawing rejects encoding.
 
+Icons and badges from [node styles](../guides/styling.md#add-icons-images-and-badges)
+are exported as vectors. Node style images are embedded as PNG and listed in
+`rasterVisualIds`. An image that cannot be embedded is listed in `omittedVisuals`.
+
 Image primitives accept only embedded base64 PNG/JPEG/WebP/GIF with validated
 header dimensions. Repeated payloads share one definition within the SVG and
 count once toward the embedded raster pixel limit. Each placement still counts

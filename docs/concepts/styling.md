@@ -286,13 +286,15 @@ const graph = {
 ## Supported style properties
 
 Nodes support fill, stroke, stroke width, radius, opacity, visibility, and label
-style overrides.
+style overrides, plus `icon`, `iconColor`, `image`, `imageFit` and `badges`. See
+[Add icons, images and badges](../guides/styling.md#add-icons-images-and-badges).
 
 Edges support stroke, stroke width, opacity, visibility, curved flag, arrow end
 settings, and label style overrides.
 
 Labels support fill, font family, font size, font weight, visibility and bounded
-plain-text formatting. Explicit line breaks are honored. `maxWidth` sets text
+plain-text formatting. `placement: 'inside'` writes a node label
+[inside its node](../guides/styling.md#place-labels-inside-nodes). Explicit line breaks are honored. `maxWidth` sets text
 advance width in CSS pixels; `maxLines` defaults to 64 (maximum 256). `lineHeight`
 is in CSS pixels and defaults to 1.2 × font size. `ellipsis` defaults to “…”.
 `backgroundFill` and `backgroundPadding` add a rectangular backing; `direction`

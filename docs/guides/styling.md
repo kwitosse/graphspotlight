@@ -171,12 +171,102 @@ all edges. Built-in node styles use `radius` for size.
 For application-owned drawing and hit regions, use
 [custom Canvas visuals](../concepts/custom-canvas-visuals.md);
 [managed visual assets](../concepts/managed-visual-assets.md) provide image and
-icon helpers within the configured node body.
+icon helpers for them.
 [Measured HTML nodes](../concepts/measured-html-nodes.md) provide explicit
 rectangular width and height. Arbitrary custom outer attachment geometry remains
 outside these contracts.
 The [network topology example](network-topology.md) renders router and switch
 nodes from locally bundled SVG files.
+
+## Add icons, images and badges
+
+Icons, images and badges are node styles. Set them on one node, in the theme or
+in a style rule. They are drawn on the colored node shape.
+
+```ts
+import { createGraphEngine } from '@graphspotlight/engine'
+import {
+  CanvasGraphRenderer,
+  GRAPHORA_STYLE_ATTRIBUTE
+} from '@graphspotlight/renderer'
+
+const container = document.querySelector<HTMLElement>('#graph')!
+const engine = createGraphEngine<{ alerts: number }>({
+  renderer: new CanvasGraphRenderer(),
+  graph: {
+    nodes: [
+      {
+        id: 'mail',
+        label: 'Mail server',
+        position: { x: -60, y: 0 },
+        data: { alerts: 3 },
+        attributes: { [GRAPHORA_STYLE_ATTRIBUTE]: { icon: 'server' } }
+      },
+      {
+        id: 'anna',
+        label: 'Anna',
+        position: { x: 60, y: 0 },
+        data: { alerts: 0 },
+        attributes: {
+          [GRAPHORA_STYLE_ATTRIBUTE]: { image: '/photos/anna.png' }
+        }
+      }
+    ]
+  },
+  styleRules: {
+    nodes: [
+      {
+        id: 'alerts',
+        when: ({ data }) => data!.alerts > 0,
+        appearance: ({ data }) => ({
+          node: { badges: [{ position: 'top-right', text: data!.alerts }] }
+        })
+      }
+    ]
+  }
+})
+engine.mount(container)
+engine.render()
+```
+
+| Style       | Value                                                                                           |
+| ----------- | ----------------------------------------------------------------------------------------------- |
+| `icon`      | `server`, `document`, `image`, or SVG path data on a 24 × 24 grid, such as an icon of `@mdi/js` |
+| `iconColor` | Icon color. By default black or white, whichever is easier to read on the node                  |
+| `image`     | Image URL. The image is clipped to the node shape. While it loads or if it fails, `icon` shows  |
+| `imageFit`  | `cover` (default) fills the node, `contain` shows the whole image                               |
+| `badges`    | List of `{ position, text, icon, color, textColor, size }`. All fields are optional             |
+
+A badge sits at `top-right` (default), `top-left`, `bottom-right` or
+`bottom-left`. Its `text` is a number or up to 8 characters. Without `text` or
+`icon` it is a plain dot. A click on a badge selects its node. In a later rule,
+`icon: 'none'` removes the icon and image, and `badges: []` removes the badges.
+
+Images from another server need CORS headers. Badges, icons and images are part
+of PNG and SVG exports. `WebGLGraphRenderer` draws them too, but on a layer
+above all nodes, so a node in front does not cover them. A
+[custom visual](../concepts/custom-canvas-visuals.md) replaces the icon and
+image of its node. Badges still show.
+
+<a href="/storybook/?path=/story/node-icons-and-badges--from-data" target="_self">Try icons, images and badges in Storybook</a>.
+
+### Place labels inside nodes
+
+Set `placement: 'inside'` on a label to write it on the node. Text that does not
+fit ends with an ellipsis, and a node that is too small shows no label.
+
+```ts
+const theme = {
+  node: {
+    shape: 'rounded-rect' as const,
+    label: { placement: 'inside' as const, maxLines: 2 }
+  }
+}
+```
+
+Labels inside use one line unless you set `maxLines`. The text is black or white,
+whichever is easier to read, unless you set the label `fill`. Give nodes a
+[size](#override-individual-nodes-and-edges) that leaves room for the text.
 
 ## Make interaction feedback visible
 

@@ -10,6 +10,12 @@ support. Use it for image nodes and reusable Canvas visuals.
 
 [Try the router and switch SVG example](../guides/network-topology.md): two local SVG files, five image nodes, automatic loading and PNG export.
 
+For a plain icon, image or badge on a node, use the
+[node styles](../guides/styling.md#add-icons-images-and-badges). The renderer
+then loads the images itself. To share loaded images between several graphs, give
+each renderer the same cache: `new CanvasGraphRenderer({ images: cache })`.
+Dispose the cache yourself when the last graph is gone.
+
 Use `createCanvasImageCache` for image nodes with shared loading, explicit
 ownership, cancellation and export readiness. The cache is independent of the
 engine and framework. The [node shapes example](/vanilla/node-shapes/) includes

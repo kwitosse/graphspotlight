@@ -1335,6 +1335,21 @@ targets.push({
   })
 })
 targets.push({
+  relative: 'apps/storybook/src/recipes/node-icons-and-badges.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'node-icons-and-badges--from-data',
+    kind: 'recipe',
+    task: 'visuals',
+    title: 'Show icons, images and badges on nodes',
+    description:
+      'Put an icon, a picture and small marks on nodes from your data, and names inside wide nodes.',
+    search:
+      'icon image photo avatar logo badge glyph status count marker label inside node ellipsis truncate style rules NodeBadge',
+    test: 'node-icons-and-badges.spec.ts#from-data'
+  })
+})
+targets.push({
   relative: 'apps/storybook/src/recipes/edge-presentation.ts',
   verifyTypeEvidence: true,
   story: claim({
