@@ -58,8 +58,9 @@ export function updateGraphPresentation<NodeData, EdgeData>(
   )
     return { needsLayout: false, errors }
 
-  // Items of another time must count too when looking for unplaced ones.
-  if (filtersChanged || groupsChanged) engine['state'].suspendTimeline?.()
+  // Items that a control hides must count too when looking for unplaced ones.
+  if (filtersChanged || groupsChanged)
+    for (const suspend of engine['state'].suspendFilters.values()) suspend()
   const wasRunning = activeLayouts() > 0
   let revealed = false
   const refresh = (

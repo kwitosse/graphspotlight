@@ -384,6 +384,40 @@ for example:
 />
 ```
 
+## Let people search, filter and inspect
+
+In React, put the parts you need inside `Graph`:
+
+```tsx
+import {
+  Graph,
+  GraphDetails,
+  GraphFilter,
+  GraphSearch
+} from '@graphspotlight/react'
+
+const facets = [
+  {
+    label: 'Team',
+    nodeValue: (node: { data?: { team: string } }) => node.data?.team
+  }
+]
+
+function TeamGraph() {
+  return (
+    <Graph graph={graph} style={{ height: 480 }}>
+      <GraphSearch />
+      <GraphFilter facets={facets} />
+      <GraphDetails />
+    </Graph>
+  )
+}
+```
+
+The search jumps to a node, the filter hides values, and the details open for the
+selected node. `GraphContextMenu` adds a right-click menu. See
+[search, filter and inspect](./explore.md).
+
 ## Show how a graph changed over time
 
 In React, put `GraphTimeline` inside `Graph` and say when each node exists:

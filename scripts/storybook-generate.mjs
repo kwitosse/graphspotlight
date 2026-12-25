@@ -650,6 +650,51 @@ targets.push({
   })
 })
 targets.push({
+  relative: 'apps/storybook/src/recipes/graph-explore.tsx',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'react-building-blocks--explore',
+    kind: 'recipe',
+    task: 'explore',
+    title: 'Search, filter and inspect',
+    description:
+      'Find a node, hide what does not matter, read its details and open a menu.',
+    search:
+      'GraphSearch GraphFilter GraphDetails GraphContextMenu React search box find node filter panel facets checkboxes sidebar inspector properties right click context menu',
+    test: 'graph-explore.spec.ts'
+  })
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/custom-explore.tsx',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'react-building-blocks--customize-explore',
+    kind: 'recipe',
+    task: 'explore',
+    title: 'Adapt search, filter and details',
+    description:
+      'Translate the texts, show your own details and keep the filter in your state.',
+    search:
+      'GraphSearch GraphFilter GraphDetails labels translation searchText facets formatValue defaultHidden onHiddenChange onItemChange static position edges',
+    test: 'graph-explore.spec.ts'
+  })
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/engine-explore.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'react-building-blocks--explore-without-react',
+    kind: 'recipe',
+    task: 'explore',
+    title: 'Search and inspect without React',
+    description:
+      'Attach search, filter, details and a menu to elements of your page.',
+    search:
+      'attachGraphSearch attachGraphFilter attachGraphDetails attachGraphContextMenu vanilla JavaScript search filter details context menu',
+    test: 'graph-explore.spec.ts'
+  })
+})
+targets.push({
   relative: 'apps/storybook/src/recipes/graph-groups.tsx',
   verifyTypeEvidence: true,
   story: claim({

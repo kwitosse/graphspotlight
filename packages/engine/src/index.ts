@@ -145,6 +145,42 @@ export type {
   GraphControlsOptions,
   GraphControlTexts
 } from './graph-controls.js'
+export { attachGraphContextMenu } from './graph-context-menu.js'
+export type {
+  GraphContextMenuHandle,
+  GraphContextMenuOptions,
+  GraphContextMenuTexts,
+  GraphMenuEntry,
+  GraphMenuItem,
+  GraphMenuTarget
+} from './graph-context-menu.js'
+export { attachGraphDetails } from './graph-details.js'
+export type {
+  GraphDetailsHandle,
+  GraphDetailsOptions,
+  GraphDetailsPosition,
+  GraphDetailsTexts
+} from './graph-details.js'
+export { attachGraphFilter } from './graph-filter.js'
+export type {
+  GraphFilterFacet,
+  GraphFilterHandle,
+  GraphFilterHidden,
+  GraphFilterOptions,
+  GraphFilterTexts,
+  GraphFilterValue
+} from './graph-filter.js'
+export type {
+  GraphItem,
+  GraphItemControlOptions,
+  GraphItemSelection
+} from './graph-items.js'
+export { attachGraphSearch } from './graph-search.js'
+export type {
+  GraphSearchControlOptions,
+  GraphSearchHandle,
+  GraphSearchTexts
+} from './graph-search.js'
 export { attachGraphTimeline } from './graph-timeline.js'
 export type {
   GraphTimelineHandle,

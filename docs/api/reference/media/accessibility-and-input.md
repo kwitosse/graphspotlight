@@ -15,15 +15,15 @@ A graph component has one tab stop. It is a list box that takes no space on the
 page. The focused item gets the focus ring on the Canvas, and the camera pans
 only if the item is out of view.
 
-| Key                               | Action                                                    |
-| --------------------------------- | --------------------------------------------------------- |
-| Arrow keys                        | Next or previous item. Nodes come first, then edges.      |
-| Home, End, Page Up and Page Down  | First, last, or ten items back or forward                 |
-| Space                             | Add the item to the selection or remove it                |
-| Enter                             | Select only this item, or deselect it                     |
-| Shift with an arrow key           | Move a node by about 10 pixels                            |
-| Escape                            | Clear the selection                                       |
-| Shift+F10 or the context menu key | Request `onContextMenu` for the item, if your app uses it |
+| Key                               | Action                                                                            |
+| --------------------------------- | --------------------------------------------------------------------------------- |
+| Arrow keys                        | Next or previous item. Nodes come first, then edges.                              |
+| Home, End, Page Up and Page Down  | First, last, or ten items back or forward                                         |
+| Space                             | Add the item to the selection or remove it                                        |
+| Enter                             | Select only this item, or deselect it                                             |
+| Shift with an arrow key           | Move a node by about 10 pixels                                                    |
+| Escape                            | Clear the selection                                                               |
+| Shift+F10 or the context menu key | Open [your menu](../guides/explore.md#context-menu) for the item, if there is one |
 
 Selecting calls `onSelectionChange`, as a click does. Open details from that
 callback, because `onNodeClick` and `onNodeDragEnd` report pointer input only.

@@ -39,10 +39,18 @@ interface GraphCompanionProps<NodeData = unknown, EdgeData = unknown> {
 // GraphComponent
 type GraphComponent = <NodeData = unknown, EdgeData = unknown>(props: GraphProps<NodeData, EdgeData> & React.RefAttributes<GraphRef<NodeData, EdgeData>>) => React.ReactElement | null;
 
+// GraphContextMenu
+function GraphContextMenu<NodeData = unknown, EdgeData = unknown>({ view, ...options }: GraphContextMenuProps<NodeData, EdgeData>): null;
+
 // GraphContextMenuEvent
 type GraphContextMenuEvent<NodeData = unknown, EdgeData = unknown> = InteractionContextMenuEvent<NodeData, EdgeData> & {
     readonly nativeEvent: KeyboardEvent | MouseEvent;
 };
+
+// GraphContextMenuProps
+interface GraphContextMenuProps<NodeData = unknown, EdgeData = unknown> extends GraphContextMenuOptions<NodeData, EdgeData> {
+    readonly view?: GraphRef<NodeData, EdgeData> | null;
+}
 
 // GraphControlLabels
 interface GraphControlLabels {
@@ -66,6 +74,17 @@ interface GraphControlsProps<NodeData = unknown, EdgeData = unknown> extends Omi
     readonly labels?: GraphControlLabels;
 }
 
+// GraphDetails
+function GraphDetails<NodeData = unknown, EdgeData = unknown>({ children, view, className, style, ...options }: GraphDetailsProps<NodeData, EdgeData>): React.ReactElement;
+
+// GraphDetailsProps
+interface GraphDetailsProps<NodeData = unknown, EdgeData = unknown> extends Omit<GraphDetailsOptions<NodeData, EdgeData>, keyof GraphItemControlOptions> {
+    readonly children?: (item: GraphItem<NodeData, EdgeData>) => React.ReactNode;
+    readonly view?: GraphRef<NodeData, EdgeData> | null;
+    readonly className?: string;
+    readonly style?: React.CSSProperties;
+}
+
 // GraphEdgeClickEvent
 interface GraphEdgeClickEvent<EdgeData = unknown> extends GraphPointerEventBase {
     readonly edgeId: GraphId;
@@ -81,6 +100,29 @@ interface GraphEngineFitOptions extends FitBoundsOptions {
 // GraphExtensionHookOptions
 interface GraphExtensionHookOptions {
     readonly enabled?: boolean;
+}
+
+// GraphFilter
+function GraphFilter<NodeData = unknown, EdgeData = unknown>({ position, view, className, style, ...options }: GraphFilterProps<NodeData, EdgeData>): React.ReactElement;
+
+// GraphFilterFacet
+interface GraphFilterFacet<NodeData = unknown, EdgeData = unknown> {
+    readonly label: string;
+    readonly id?: string;
+    readonly nodeValue?: (node: GraphNode<NodeData>) => GraphFilterValue;
+    readonly edgeValue?: (edge: GraphEdge<EdgeData>) => GraphFilterValue;
+    readonly formatValue?: (value: string) => string;
+}
+
+// GraphFilterHidden
+type GraphFilterHidden = Readonly<Record<string, readonly string[]>>;
+
+// GraphFilterProps
+interface GraphFilterProps<NodeData = unknown, EdgeData = unknown> extends Omit<GraphFilterOptions<NodeData, EdgeData>, 'onError'> {
+    readonly position?: 'static' | GraphPanelPosition;
+    readonly view?: GraphRef<NodeData, EdgeData> | null;
+    readonly className?: string;
+    readonly style?: React.CSSProperties;
 }
 
 // GraphFollowNewNodesOptions
@@ -130,6 +172,17 @@ interface GraphImageExportOptions {
 // GraphInteractionOptions
 type GraphInteractionOptions = GraphInputPolicy;
 
+// GraphItem
+type GraphItem<NodeData = unknown, EdgeData = unknown> = {
+    readonly edge: GraphEdge<EdgeData>;
+    readonly source: GraphNode<NodeData> | undefined;
+    readonly target: GraphNode<NodeData> | undefined;
+    readonly type: 'edge';
+} | {
+    readonly node: GraphNode<NodeData>;
+    readonly type: 'node';
+};
+
 // GraphItemListOptions
 interface GraphItemListOptions<NodeData = unknown, EdgeData = unknown> {
     readonly label?: string;
@@ -160,6 +213,22 @@ type GraphListItem<NodeData = unknown, EdgeData = unknown> = {
 } | {
     readonly node: GraphNode<NodeData>;
     readonly type: 'node';
+};
+
+// GraphMenuEntry
+type GraphMenuEntry = 'separator' | GraphMenuItem | false | null | undefined;
+
+// GraphMenuItem
+interface GraphMenuItem {
+    readonly label: string;
+    readonly onSelect: () => void;
+    readonly disabled?: boolean;
+}
+
+// GraphMenuTarget
+type GraphMenuTarget<NodeData = unknown, EdgeData = unknown> = GraphItem<NodeData, EdgeData> | {
+    readonly position: WorldPoint;
+    readonly type: 'canvas';
 };
 
 // GraphMinimap
@@ -319,6 +388,17 @@ function GraphResultList(props: GraphResultListProps): React.ReactElement;
 interface GraphResultListProps extends GraphResultListOptions {
     readonly state: GraphResultListState;
     readonly className?: string;
+}
+
+// GraphSearch
+function GraphSearch<NodeData = unknown, EdgeData = unknown>({ position, view, className, style, ...options }: GraphSearchProps<NodeData, EdgeData>): React.ReactElement;
+
+// GraphSearchProps
+interface GraphSearchProps<NodeData = unknown, EdgeData = unknown> extends Omit<GraphSearchControlOptions<NodeData, EdgeData>, keyof GraphItemControlOptions> {
+    readonly position?: 'static' | GraphPanelPosition;
+    readonly view?: GraphRef<NodeData, EdgeData> | null;
+    readonly className?: string;
+    readonly style?: React.CSSProperties;
 }
 
 // GraphSelectionInput

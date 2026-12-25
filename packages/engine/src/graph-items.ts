@@ -1,0 +1,223 @@
+import type {
+  GraphEdge,
+  GraphId,
+  GraphNode,
+  GraphSnapshot,
+  Point
+} from '@graphspotlight/core'
+import {
+  renderColorScheme,
+  type ResolvedTheme,
+  type ViewportState
+} from '@graphspotlight/renderer'
+
+import type { GraphEngine } from './graph-engine.js'
+
+/** A node, or an edge with its two nodes. */
+export type GraphItem<NodeData = unknown, EdgeData = unknown> =
+  | { readonly type: 'node'; readonly node: GraphNode<NodeData> }
+  | {
+      readonly type: 'edge'
+      readonly edge: GraphEdge<EdgeData>
+      readonly source: GraphNode<NodeData> | undefined
+      readonly target: GraphNode<NodeData> | undefined
+    }
+
+export interface GraphItemSelection {
+  readonly selectedNodeIds: readonly GraphId[]
+  readonly selectedEdgeIds: readonly GraphId[]
+}
+
+/** How a control that moves through the graph reports to the app. */
+export interface GraphItemControlOptions {
+  /**
+   * Applies the selection that a person made in the control. Defaults to
+   * selecting on the engine.
+   */
+  readonly onSelectionChange?: (selection: GraphItemSelection) => void
+  /** Called after the control has moved the camera. */
+  readonly onViewportChange?: (viewport: ViewportState) => void
+}
+
+export const nodeName = (node: GraphNode): string =>
+  node.label || String(node.id)
+
+/** The label. An edge without one is named by its nodes. */
+export function itemName(item: GraphItem): string {
+  if (item.type === 'node') return nodeName(item.node)
+  const { edge, source, target } = item
+  return (
+    edge.label ||
+    `${source ? nodeName(source) : edge.source} ${edge.directed ? '→' : '—'} ${target ? nodeName(target) : edge.target}`
+  )
+}
+
+export function edgeItem<N, E>(
+  edge: GraphEdge<E>,
+  { nodes }: Pick<GraphSnapshot<N, E>, 'nodes'>
+): GraphItem<N, E> {
+  return {
+    type: 'edge',
+    edge,
+    source: nodes.find(({ key }) => key === edge.sourceKey),
+    target: nodes.find(({ key }) => key === edge.targetKey)
+  }
+}
+
+export function findItem<N, E>(
+  snapshot: GraphSnapshot<N, E>,
+  type: 'node' | 'edge',
+  id: GraphId
+): GraphItem<N, E> | undefined {
+  if (type === 'node') {
+    const node = snapshot.nodes.find(({ key }) => key === String(id))
+    return node && { type, node }
+  }
+  const edge = snapshot.edges.find(({ key }) => key === String(id))
+  return edge && edgeItem(edge, snapshot)
+}
+
+export function selectItem<N, E>(
+  engine: GraphEngine<N, E>,
+  item: GraphItem<N, E> | null,
+  { onSelectionChange }: GraphItemControlOptions
+): void {
+  const selection: GraphItemSelection = {
+    selectedNodeIds: item?.type === 'node' ? [item.node.id] : [],
+    selectedEdgeIds: item?.type === 'edge' ? [item.edge.id] : []
+  }
+  if (onSelectionChange) onSelectionChange(selection)
+  else
+    engine.setInteractionState({
+      ...engine.getInteractionState(),
+      ...selection
+    })
+}
+
+/** Moves the camera to an item and zooms in to at least `zoom`. */
+export function showItem<N, E>(
+  engine: GraphEngine<N, E>,
+  item: GraphItem<N, E>,
+  { onViewportChange }: GraphItemControlOptions,
+  zoom = 0
+): void {
+  const ends = item.type === 'node' ? [item.node] : [item.source, item.target]
+  const [from, to = from] = ends.flatMap((node): Point[] =>
+    node?.position ? [node.position] : []
+  )
+  if (!from || !to) return
+  const current = engine.getViewport()
+  const target = {
+    center: { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 },
+    zoom: Math.max(current.zoom, Math.min(zoom, current.maxZoom))
+  }
+  if (matches('(prefers-reduced-motion: reduce)')) {
+    const viewport = engine.setViewport(target)
+    onViewportChange?.(viewport)
+    return
+  }
+  void engine
+    .animateViewport(target, { durationMs: 350 })
+    .finished.then(({ status }) => {
+      if (status === 'completed') onViewportChange?.(engine.getViewport())
+    })
+}
+
+const matches = (query: string) =>
+  globalThis.matchMedia?.(query).matches === true
+
+/** Rows are taller for fingers than for a mouse. */
+export const rowHeight = () => (matches('(pointer: coarse)') ? 44 : 30)
+
+export const PANEL_STYLE =
+  'box-sizing:border-box;border:1px solid;border-radius:6px;font:13px/1.4 system-ui,sans-serif;text-align:left;'
+export const ROW_STYLE =
+  'display:flex;align-items:center;gap:8px;box-sizing:border-box;width:100%;margin:0;padding:4px 10px;border:0;border-radius:4px;background:none;color:inherit;font:inherit;text-align:left;overflow-wrap:anywhere;cursor:pointer;'
+
+export function paintPanel(element: HTMLElement, theme: ResolvedTheme): void {
+  element.style.borderColor = theme.edge.stroke
+  element.style.background = theme.backgroundColor
+  element.style.color = theme.label.fill
+  element.style.colorScheme = renderColorScheme(theme)
+}
+
+/** Marks the row under the pointer or the one that the keyboard reached. */
+export function markRow(row: HTMLElement, active: boolean): void {
+  row.style.background = active
+    ? 'color-mix(in srgb, currentColor 12%, transparent)'
+    : 'none'
+}
+
+/** Creates an element with its style and text. */
+export function create<Name extends keyof HTMLElementTagNameMap>(
+  document: Document,
+  name: Name,
+  style = '',
+  text = ''
+): HTMLElementTagNameMap[Name] {
+  const element = document.createElement(name)
+  element.style.cssText = style
+  if (text) element.textContent = text
+  return element
+}
+
+/** Returns a function that gives an element back as it was. */
+export function keepAttributes(
+  element: HTMLElement,
+  names: readonly string[]
+): () => void {
+  const before = names.map(
+    (name) => [name, element.getAttribute(name)] as const
+  )
+  return () => {
+    for (const [name, value] of before)
+      if (value === null) element.removeAttribute(name)
+      else element.setAttribute(name, value)
+  }
+}
+
+/** The element that shows the graph, or null while it is not mounted. */
+export const graphSurface = <N, E>(
+  engine: GraphEngine<N, E>
+): HTMLElement | null => engine['state'].mountOwner?.container ?? null
+
+/**
+ * Opens a list next to its anchor, towards the side with more room. It stays
+ * inside the graph, or inside the window when the anchor is elsewhere.
+ */
+export function placeList(
+  list: HTMLElement,
+  anchor: HTMLElement,
+  surface: HTMLElement | null
+): void {
+  const window = anchor.ownerDocument.defaultView!
+  const at = anchor.getBoundingClientRect()
+  const area = surface?.contains(anchor)
+    ? surface.getBoundingClientRect()
+    : { top: 0, left: 0, bottom: window.innerHeight, right: window.innerWidth }
+  const above = at.top - area.top
+  const below = area.bottom - at.bottom
+  const opensUp = above > below
+  const alignsRight = at.left - area.left > area.right - at.right
+  const { style } = list
+  style.position = 'absolute'
+  style.top = opensUp ? 'auto' : 'calc(100% + 4px)'
+  style.bottom = opensUp ? 'calc(100% + 4px)' : 'auto'
+  style.left = alignsRight ? 'auto' : '0'
+  style.right = alignsRight ? '0' : 'auto'
+  style.maxHeight = `${Math.max(96, (opensUp ? above : below) - 16)}px`
+}
+
+/** Texts and numbers in the data of an item, one entry per field. */
+export function dataFields(
+  data: unknown
+): readonly (readonly [string, string])[] {
+  if (typeof data !== 'object' || data === null) return []
+  return Object.entries(data).flatMap(([name, value]) => {
+    const values: unknown[] = Array.isArray(value) ? value : [value]
+    const text = values
+      .filter((entry) => /^(string|number|boolean)$/.test(typeof entry))
+      .join(', ')
+    return text ? [[name, text] as const] : []
+  })
+}

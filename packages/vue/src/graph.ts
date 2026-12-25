@@ -1183,6 +1183,15 @@ export const Graph = /* @__PURE__ */ defineComponent({
         graphHosts.set(created, {
           layers,
           onViewportChange: (viewport) => reportUserMove(next, viewport),
+          onSelectionChange(selection) {
+            if (props.selection === undefined)
+              applySelection(next, selection, true)
+            else {
+              const proposal = createSelectionState(selection)
+              emit('update:selection', proposal)
+              emit('selectionChange', proposal)
+            }
+          },
           onError: warnOrEmit
         })
         next.cleanups.push(structure.mount(created, layers))

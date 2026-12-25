@@ -257,6 +257,43 @@ or [Angular](../../angular/building-blocks/index.html). See
 [nested groups](nested-groups.md) for how connections of a closed group are
 merged.
 
+## Search, filter, details and a menu
+
+Put these parts inside the graph too. In Svelte:
+
+```svelte
+<Graph {graph}>
+  <GraphSearch />
+  <GraphFilter {facets} />
+  <GraphDetails />
+  <GraphContextMenu items={menu} />
+</Graph>
+```
+
+In Angular:
+
+```html
+<graphspotlight-graph [graph]="graph">
+  <graphspotlight-search />
+  <graphspotlight-filter [facets]="facets" />
+  <graphspotlight-details />
+  <graphspotlight-context-menu [items]="menu" />
+</graphspotlight-graph>
+```
+
+- `facets` is a list such as
+  `[{ label: 'Team', nodeValue: (node) => node.data?.team }]`.
+- `menu` is a function that gets the node, the edge or the background and returns
+  entries such as `{ label: 'Open', onSelect: () => {} }`.
+- The details list the texts and numbers in `data`. For your own content, pass a
+  `children` snippet in Svelte, which gets the item. In Angular, put the content
+  inside the element, set `[fields]="false"` and read the item from `(itemChange)`.
+- `onresult`, `onhiddenChange` and `onitemChange` in Svelte, and `(result)`,
+  `(hiddenChange)` and `(itemChange)` in Angular, report what people do.
+- The search has `focus()`. The filter has `getHidden()` and `setHidden()`.
+
+All options are in [search, filter and inspect](../guides/explore.md).
+
 ## Choose a layout
 
 Pass a layout as `layout`, for example `createTreeLayout()` from

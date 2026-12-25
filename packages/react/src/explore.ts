@@ -1,0 +1,283 @@
+import * as React from 'react'
+import {
+  attachGraphContextMenu,
+  attachGraphDetails,
+  attachGraphFilter,
+  attachGraphSearch,
+  type GraphContextMenuOptions,
+  type GraphDetailsOptions,
+  type GraphEngine,
+  type GraphFilterOptions,
+  type GraphItem,
+  type GraphItemControlOptions,
+  type GraphSearchControlOptions
+} from '@graphspotlight/engine'
+
+import { selectionProposals } from './companion.js'
+import { GraphPanel, type GraphPanelPosition } from './controls.js'
+import type { GraphRef } from './index.js'
+import { graphViewInternals, useGraphView } from './view.js'
+
+interface Handle<Options> {
+  (): void
+  update(options: Options): void
+}
+
+/** Connects a control of the engine with the lifetime of a component. */
+function useControl<N, E, Options>(
+  viewProp: GraphRef<N, E> | null | undefined,
+  options: Options,
+  attach: (
+    engine: GraphEngine<N, E>,
+    options: Options
+  ) => Handle<Options> | undefined
+): void {
+  const contextView = useGraphView<N, E>()
+  const view = viewProp ?? contextView
+  const handleRef = React.useRef<Handle<Options> | null>(null)
+  const latest = React.useRef({ options, attach })
+
+  const connect = (own: Options): Options => {
+    const internals = view && graphViewInternals.get(view)
+    const report: GraphItemControlOptions & {
+      onError(error: unknown): void
+    } = {
+      onViewportChange: (viewport) => internals?.onViewportChange(viewport),
+      onSelectionChange: (selection) =>
+        view && selectionProposals.get(view)?.(selection),
+      onError(error) {
+        if (internals) internals.onError(error)
+        else throw error
+      }
+    }
+    return { ...own, ...report }
+  }
+
+  React.useEffect(() => {
+    latest.current = { options, attach }
+    handleRef.current?.update(connect(options))
+  })
+  React.useEffect(() => {
+    const engine = view?.getEngine()
+    if (!engine) return undefined
+    try {
+      const { options, attach } = latest.current
+      const handle = attach(engine, connect(options))
+      if (!handle) return undefined
+      handleRef.current = handle
+      return () => {
+        handleRef.current = null
+        handle()
+      }
+    } catch (error) {
+      graphViewInternals.get(view!)?.onError(error)
+      return undefined
+    }
+  }, [view])
+}
+
+/** An element for the engine to fill, in a corner of the graph. */
+function placed<N, E>(
+  element: React.RefObject<HTMLDivElement>,
+  {
+    position,
+    view,
+    className,
+    style
+  }: Pick<GraphSearchProps<N, E>, 'position' | 'view' | 'className' | 'style'>
+): React.ReactElement {
+  const host = React.createElement('div', { ref: element })
+  return position === 'static' || view !== undefined
+    ? React.createElement('div', { className, style }, host)
+    : React.createElement(
+        GraphPanel,
+        {
+          position: position!,
+          className,
+          // An open list covers the details.
+          style: { zIndex: 102, ...style }
+        },
+        host
+      )
+}
+
+export interface GraphSearchProps<
+  NodeData = unknown,
+  EdgeData = unknown
+> extends Omit<
+  GraphSearchControlOptions<NodeData, EdgeData>,
+  keyof GraphItemControlOptions
+> {
+  /**
+   * Corner of the graph. Defaults to `top-left`. `static` leaves it where you put
+   * it, for example next to another control in a `GraphPanel`.
+   */
+  readonly position?: GraphPanelPosition | 'static'
+  /**
+   * Only needed outside `Graph`: the view passed to `onReady`. It then stays
+   * where you put it.
+   */
+  readonly view?: GraphRef<NodeData, EdgeData> | null
+  readonly className?: string
+  readonly style?: React.CSSProperties
+}
+
+/**
+ * A search field for the graph. Arrow keys and Enter, or a click, choose a
+ * result. The graph then selects it and moves to it. Put it inside `Graph`.
+ * Works with every renderer.
+ */
+export function GraphSearch<NodeData = unknown, EdgeData = unknown>({
+  position = 'top-left',
+  view,
+  className,
+  style,
+  ...options
+}: GraphSearchProps<NodeData, EdgeData>): React.ReactElement {
+  const element = React.useRef<HTMLDivElement>(null)
+  useControl<NodeData, EdgeData, GraphSearchControlOptions<NodeData, EdgeData>>(
+    view,
+    options,
+    (engine, connected) =>
+      attachGraphSearch(element.current!, engine, connected)
+  )
+  return placed(element, { position, view, className, style })
+}
+
+export interface GraphFilterProps<
+  NodeData = unknown,
+  EdgeData = unknown
+> extends Omit<GraphFilterOptions<NodeData, EdgeData>, 'onError'> {
+  /**
+   * Corner of the graph. Defaults to `top-right`. `static` leaves it where you put
+   * it, for example next to another control in a `GraphPanel`.
+   */
+  readonly position?: GraphPanelPosition | 'static'
+  /**
+   * Only needed outside `Graph`: the view passed to `onReady`. It then stays
+   * where you put it.
+   */
+  readonly view?: GraphRef<NodeData, EdgeData> | null
+  readonly className?: string
+  readonly style?: React.CSSProperties
+}
+
+/**
+ * A button that opens lists of the values in your data. Switching a value off
+ * hides its nodes or edges, and the others keep their places. Put it inside
+ * `Graph`. Works with every renderer.
+ */
+export function GraphFilter<NodeData = unknown, EdgeData = unknown>({
+  position = 'top-right',
+  view,
+  className,
+  style,
+  ...options
+}: GraphFilterProps<NodeData, EdgeData>): React.ReactElement {
+  const element = React.useRef<HTMLDivElement>(null)
+  useControl<NodeData, EdgeData, GraphFilterOptions<NodeData, EdgeData>>(
+    view,
+    options,
+    (engine, connected) =>
+      attachGraphFilter(element.current!, engine, connected)
+  )
+  return placed(element, { position, view, className, style })
+}
+
+export interface GraphDetailsProps<
+  NodeData = unknown,
+  EdgeData = unknown
+> extends Omit<
+  GraphDetailsOptions<NodeData, EdgeData>,
+  keyof GraphItemControlOptions
+> {
+  /**
+   * Your own content for an item. It replaces the list of the texts and numbers
+   * in `data`, unless `fields` is on.
+   */
+  readonly children?: (item: GraphItem<NodeData, EdgeData>) => React.ReactNode
+  /**
+   * Only needed outside `Graph`: the view passed to `onReady`. The panel then
+   * stays where you put it.
+   */
+  readonly view?: GraphRef<NodeData, EdgeData> | null
+  readonly className?: string
+  readonly style?: React.CSSProperties
+}
+
+/**
+ * A panel for the selected node or edge, with its data and its neighbors. It
+ * closes with the selection. On phones it sits along the bottom. Put it inside
+ * `Graph`. Works with every renderer.
+ */
+export function GraphDetails<NodeData = unknown, EdgeData = unknown>({
+  children,
+  view,
+  className,
+  style,
+  ...options
+}: GraphDetailsProps<NodeData, EdgeData>): React.ReactElement {
+  const element = React.useRef<HTMLDivElement>(null)
+  const [item, setItem] = React.useState<GraphItem<NodeData, EdgeData> | null>(
+    null
+  )
+  useControl<NodeData, EdgeData, GraphDetailsOptions<NodeData, EdgeData>>(
+    view,
+    {
+      ...options,
+      fields: options.fields ?? children === undefined,
+      onItemChange(next) {
+        setItem(next)
+        options.onItemChange?.(next)
+      }
+    },
+    (engine, connected) =>
+      attachGraphDetails(element.current!, engine, connected)
+  )
+  return React.createElement(
+    'div',
+    {
+      className,
+      style: {
+        ...(view === undefined && {
+          position: 'absolute',
+          inset: '12px 12px calc(12px + var(--graphspotlight-bottom, 0px))',
+          // Above the other controls. Only the panel itself takes the pointer.
+          zIndex: 101,
+          display: 'flex',
+          pointerEvents: 'none'
+        }),
+        ...style
+      }
+    },
+    React.createElement(
+      'div',
+      { ref: element, style: { display: 'none' } },
+      children && item && React.createElement('div', null, children(item))
+    )
+  )
+}
+
+export interface GraphContextMenuProps<
+  NodeData = unknown,
+  EdgeData = unknown
+> extends GraphContextMenuOptions<NodeData, EdgeData> {
+  /** Only needed outside `Graph`: the view passed to `onReady`. */
+  readonly view?: GraphRef<NodeData, EdgeData> | null
+}
+
+/**
+ * Opens your entries on a right click, a long press, the menu key or Shift+F10.
+ * Put it inside `Graph`. Use either this or `onContextMenu`.
+ */
+export function GraphContextMenu<NodeData = unknown, EdgeData = unknown>({
+  view,
+  ...options
+}: GraphContextMenuProps<NodeData, EdgeData>): null {
+  useControl<NodeData, EdgeData, GraphContextMenuOptions<NodeData, EdgeData>>(
+    view,
+    options,
+    attachGraphContextMenu
+  )
+  return null
+}

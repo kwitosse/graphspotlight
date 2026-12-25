@@ -300,6 +300,7 @@
       graphHosts.set(mounted, {
         layers,
         onViewportChange: reportUserMove,
+        onSelectionChange: (next) => select(mounted, createSelectionState(next)),
         onError: (error) => report(error)
       })
       unmountStructure = structure.mount(mounted, layers)

@@ -229,7 +229,7 @@ export async function executeLayout<NodeData, EdgeData>(
       options.expectedPositionRevision,
       runtime.positionOwnerSequence
     )
-  if (layout) runtime.suspendTimeline?.()
+  if (layout) for (const suspend of runtime.suspendFilters.values()) suspend()
   const owner = ++runtime.positionOwnerSequence
   runtime.simulation?.cancel('layout-started')
   runtime.animation?.cancel()

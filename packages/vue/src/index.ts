@@ -61,6 +61,21 @@ export {
   GraphTimeline
 } from './controls.js'
 export type { GraphPanelPosition, GraphTimelineExpose } from './controls.js'
+export {
+  GraphContextMenu,
+  GraphDetails,
+  GraphFilter,
+  GraphSearch
+} from './explore.js'
+export type { GraphFilterExpose, GraphSearchExpose } from './explore.js'
+export type {
+  GraphFilterFacet,
+  GraphFilterHidden,
+  GraphItem,
+  GraphMenuEntry,
+  GraphMenuItem,
+  GraphMenuTarget
+} from '@graphspotlight/engine'
 export type {
   GraphItemTime,
   GraphTime,
