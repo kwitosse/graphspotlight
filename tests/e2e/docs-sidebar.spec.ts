@@ -67,6 +67,7 @@ test.describe('touch navigation', () => {
       'Examples',
       'Compare',
       'Project status',
+      'Questions companies ask',
       'Roadmap',
       'Contributing'
     ])

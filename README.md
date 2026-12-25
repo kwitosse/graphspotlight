@@ -164,7 +164,7 @@ GraphSpotlight is in public alpha. All 23 packages are on npm as `0.1.0-alpha.5`
 API can still change, so pin an exact version. [Project status](docs/project-status.md)
 lists what is experimental and which browsers are tested.
 
-[Roadmap](docs/roadmap.md) · [Release notes](RELEASE_NOTES.md) · [API reference](docs/api/README.md)
+[Questions companies ask](docs/guides/company-questions.md) · [Roadmap](docs/roadmap.md) · [Release notes](RELEASE_NOTES.md) · [API reference](docs/api/README.md)
 
 ## Contribute
 
