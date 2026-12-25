@@ -4,7 +4,8 @@ import {
   useMemo,
   useRef,
   useState,
-  useSyncExternalStore
+  useSyncExternalStore,
+  type PointerEvent
 } from 'react'
 import {
   GRAPHORA_NODE_SIZE_ATTRIBUTE,
@@ -620,6 +621,30 @@ export function ServiceGraph(props: Props) {
     })
   }
 
+  const scrollsWithPage = isOutline && mapHeight <= maxMapHeight
+  // The library leaves touches to the page here, so the app times a long press.
+  const press = useRef<ReturnType<typeof setTimeout>>()
+  const endPress = () => clearTimeout(press.current)
+  useEffect(() => endPress, [])
+  function startPress(event: PointerEvent<HTMLElement>) {
+    endPress()
+    if (!scrollsWithPage || event.pointerType !== 'touch') return
+    if (!(event.target instanceof HTMLCanvasElement)) return
+    const box = event.currentTarget.getBoundingClientRect()
+    const point = { x: event.clientX - box.left, y: event.clientY - box.top }
+    press.current = setTimeout(() => {
+      const hit = view.current?.getEngine()?.pick(point)
+      openMenu(
+        point,
+        hit?.type === 'node'
+          ? { type: 'node', id: String(hit.nodeId) }
+          : hit?.type === 'edge'
+            ? { type: 'edge', id: String(hit.edgeId) }
+            : null
+      )
+    }, 450)
+  }
+
   // The traffic at which the first connection reaches its capacity.
   const limit = Math.min(
     ...map.connections.map(
@@ -719,6 +744,13 @@ export function ServiceGraph(props: Props) {
         style={
           isOutline ? { height: Math.min(mapHeight, maxMapHeight) } : undefined
         }
+        onPointerDown={startPress}
+        onPointerUp={endPress}
+        // The browser cancels the pointer when it starts to scroll.
+        onPointerCancel={endPress}
+        onContextMenu={(event) => {
+          if (scrollsWithPage) event.preventDefault()
+        }}
       >
         <Graph<NodeData, EdgeData>
           // Another card size needs a new layout.
@@ -732,9 +764,7 @@ export function ServiceGraph(props: Props) {
           fitToViewOnLayout={fit}
           theme={theme}
           interactionStyles={interactionStyles}
-          interactive={
-            mapHeight <= maxMapHeight && isOutline ? pageTouch : true
-          }
+          interactive={scrollsWithPage ? pageTouch : true}
           itemList={itemList}
           rendererFactory={createRenderer}
           selection={selected}
