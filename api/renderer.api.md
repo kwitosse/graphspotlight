@@ -1454,10 +1454,6 @@ interface LabelTextLayout {
     readonly nodeAnchorOffset: number;
     readonly direction: 'ltr' | 'rtl';
     readonly truncated: boolean;
-    readonly emBox?: {
-        readonly ascent: number;
-        readonly descent: number;
-    };
 }
 
 // LabelTextLine
@@ -1477,8 +1473,6 @@ interface LabelTextMetrics {
     readonly actualBoundingBoxRight?: number;
     readonly fontBoundingBoxAscent?: number;
     readonly fontBoundingBoxDescent?: number;
-    readonly emHeightAscent?: number;
-    readonly emHeightDescent?: number;
 }
 
 // LoadedCanvasImage

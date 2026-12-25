@@ -548,6 +548,7 @@ export class CanvasGraphRenderer<
         height: plan.displayHeight,
         offset: plan.offset,
         labels: resolved.labels,
+        baselineBelow: (label, anchor) => metrics.baselineBelow(label, anchor),
         labelPlacementReport: resolved.placementReport,
         geometries,
         crossingDisplays: scene?.crossingDisplays,

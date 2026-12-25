@@ -283,10 +283,10 @@ it('puts a plain label on the baseline that Canvas draws it on', () => {
     renderer.destroy()
     return Number(/<tspan[^>]* y="([^"]+)"/.exec(svg)![1])
   }
-  const em = { emHeightAscent: 9, emHeightDescent: 3 }
-  // Below a node, Canvas hangs the em box where the font box would begin.
+  // Canvas reports a baseline below the drawing point as a negative number.
+  const em = { alphabeticBaseline: -9 }
   expect(baseline('node', em) - baseline('node')).toBe(9 - 11)
-  expect(baseline('edge', em) - baseline('edge')).toBe(3 - 4)
+  expect(baseline('edge', em) - baseline('edge')).toBe(9 - 4)
 })
 
 describe('SVG label budget', () => {

@@ -1,4 +1,4 @@
-import { drawnBaseline, type LabelTextLayout } from './label-layout.js'
+import { emBoxAnchor, type LabelTextLayout } from './label-layout.js'
 import type { GraphId } from '@graphspotlight/core'
 import type {
   GraphImageExportOptions,
@@ -158,6 +158,11 @@ export function paintSvgSnapshot<N, E>(input: {
   height: number
   offset: number
   labels: readonly SvgResolvedLabel[]
+  /** Where Canvas puts the baseline of a label that it anchors by its em box. */
+  baselineBelow: (
+    label: SvgResolvedLabel,
+    anchor: 'top' | 'middle'
+  ) => number | undefined
   labelPlacementReport: LabelPlacementReport | null
   geometries: ReadonlyMap<string, EdgePathGeometry>
   crossingDisplays?: ReadonlyMap<string, EdgeCrossingDisplay>
@@ -519,9 +524,13 @@ export function paintSvgSnapshot<N, E>(input: {
     writer.append(
       `<text${transform} x="${x}" xml:space="preserve" text-anchor="middle" direction="${layout.direction}" font-family="${escapeSvg(style.fontFamily)}" font-size="${num(fontSize)}" font-weight="${escapeSvg(String(style.fontWeight))}" fill="${svgPaint(style.fill)}" stroke="${svgPaint(style.backgroundFill ?? snapshot.theme.backgroundColor)}" stroke-width="${num((label.haloWidth ?? resolveLabelHaloWidth(label)) / scale)}" stroke-linejoin="round" paint-order="stroke fill">`
     )
+    const anchor = emBoxAnchor(label)
+    let drawn = anchor ? input.baselineBelow(label, anchor) : undefined
+    if (drawn !== undefined && anchor === 'top')
+      drawn -= layout.nodeAnchorOffset
     for (const line of layout.lines)
       writer.append(
-        `<tspan x="${num((label.screenPoint.x + line.x) / scale)}" y="${num((label.screenPoint.y + drawnBaseline(label, line)) / scale)}">${escapeSvg(xmlSafeText(line.text))}</tspan>`
+        `<tspan x="${num((label.screenPoint.x + line.x) / scale)}" y="${num((label.screenPoint.y + (drawn ?? line.baseline)) / scale)}">${escapeSvg(xmlSafeText(line.text))}</tspan>`
       )
     writer.append('</text>', 0)
     if (label.rotation) writer.append('</g>', 0)
