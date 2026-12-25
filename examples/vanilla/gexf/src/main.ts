@@ -126,6 +126,10 @@ required('#invalid').addEventListener('click', () => {
   source.value = fixture.replace('<node id="api">', '<node id="api"><nodes/>')
   void importGraph()
 })
+required('#restore').addEventListener('click', () => {
+  source.value = fixture
+  void importGraph()
+})
 function exportGraph(): void {
   if (!exchangeDocument) return
   const before = JSON.stringify(engine.snapshot()),
