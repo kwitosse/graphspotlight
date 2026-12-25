@@ -736,7 +736,8 @@ describe('GraphEngine', () => {
     expect(application).toMatchObject({
       layoutName: 'circular',
       appliedNodeCount: 2,
-      bounds: { minX: -50, maxX: 50 }
+      // With the default circles, which have a radius of 16.
+      bounds: { minX: -66, maxX: 66 }
     })
     const positionedSnapshot = engine.snapshot()
 

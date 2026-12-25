@@ -134,7 +134,13 @@ export class LayoutPipeline<N = unknown, E = unknown> implements GraphLayout<
             ('optional' as const)),
       edgeRoutes: !!options.routing,
       labelPlacements: !!options.labels,
-      ...(options.positions.layout.capabilities?.groups && { groups: true })
+      ...(options.positions.layout.capabilities?.groups && { groups: true }),
+      ...(options.positions.layout.capabilities?.labelRoom && {
+        labelRoom: true
+      }),
+      ...(options.positions.layout.capabilities?.measuresNodes && {
+        measuresNodes: options.positions.layout.capabilities.measuresNodes
+      })
     })
   }
   async run(
@@ -190,6 +196,7 @@ export class LayoutPipeline<N = unknown, E = unknown> implements GraphLayout<
         Object.freeze({
           geometry,
           ...(context.groups && { groups: context.groups }),
+          ...(context.labelSizes && { labelSizes: context.labelSizes }),
           signal: context.signal,
           output,
           candidateRevision: revision,

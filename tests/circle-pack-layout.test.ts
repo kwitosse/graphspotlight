@@ -376,6 +376,7 @@ describe('circle pack layout', () => {
     expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeCloseTo(36)
     expect(layout.capabilities).toEqual({
       nodeGeometry: 'optional',
+      measuresNodes: true,
       edgeRoutes: false,
       labelPlacements: false
     })
