@@ -744,6 +744,10 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
   useCommittedEffect(() => {
     const container = containerRef.current
     if (container === null) return undefined
+    // A strict content security policy drops the style of server HTML.
+    if (container.style?.touchAction === '')
+      container.style.touchAction =
+        props.style?.touchAction ?? touchActionOf(props.interactive)
     const fill = (fillRef.current = fillParent(container))
     return () => {
       fillRef.current = null
@@ -1351,7 +1355,6 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
     runtimeRef.current?.input.pointerCancel(event.pointerId)
   const handlePointerLeave = () => runtimeRef.current?.input.pointerLeave()
 
-  const inputPolicy = resolveInteractionOptions(props.interactive)
   // An image cannot contain controls.
   const hasControls =
     hasChildren ||
@@ -1366,10 +1369,7 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
     tabIndex: props.tabIndex ?? (!hasItemList && props.onContextMenu ? 0 : -1),
     className: props.className,
     style: {
-      touchAction:
-        inputPolicy.touch && inputPolicy.touchOwnership === 'graph'
-          ? 'none'
-          : 'auto',
+      touchAction: touchActionOf(props.interactive),
       ...props.style
     },
     onPointerMove: handlePointerMove,
@@ -2165,6 +2165,11 @@ function screenPointFromEvent(
   event: React.MouseEvent<HTMLDivElement>
 ): ScreenPoint {
   return graphScreenPoint(event.currentTarget, event)
+}
+
+function touchActionOf(input: GraphProps['interactive']): 'none' | 'auto' {
+  const { touch, touchOwnership } = resolveInteractionOptions(input)
+  return touch && touchOwnership === 'graph' ? 'none' : 'auto'
 }
 
 function resolveInteractionOptions(

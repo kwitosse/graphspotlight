@@ -138,10 +138,28 @@ GraphSpotlight works with this content security policy:
 
 ```text
 default-src 'none'; script-src 'self'; worker-src 'self';
-style-src 'self' 'unsafe-inline'; img-src 'self' data:;
-connect-src 'self'; base-uri 'none'; object-src 'none'
+style-src 'self'; img-src 'self'; connect-src 'self';
+base-uri 'none'; object-src 'none'
 ```
 
-`worker-src 'self'` allows the layout worker, and inline styles let the renderer
-size the canvas. No `unsafe-eval` is needed. Add your own data sources and map
-providers to the policy.
+Neither `unsafe-inline` nor `unsafe-eval` is needed. We checked this policy in
+Chromium with React, Vue and Svelte, the controls, minimap and timeline, a layout
+in a worker, image export, HTML nodes, the ELK layout and the WebGL renderer. The
+3D view, the graph editor, Angular and the map adapter were not part of that
+check.
+
+- `worker-src 'self'` is only needed for a layout in a worker. The automatic
+  layout runs without one.
+- Add `data:` to `img-src` to show an exported `dataUrl` in an `<img>`, or when your
+  own node images are data URLs. A download link does not need it.
+- Add your own data sources, image hosts and map providers.
+- **Server rendering.** The browser drops the `style` attributes of server HTML
+  and reports each one as a violation. The graph sets its own styles again when it
+  starts, so it still looks right. Give your own elements their size with a class
+  instead of a `style` attribute.
+- **Svelte.** The components report `style-src-attr` violations when they start.
+  The graph still works. Add `style-src-attr 'unsafe-inline'` if you want an empty
+  report.
+- **Trusted Types.** `require-trusted-types-for 'script'` blocks the workers that
+  GraphSpotlight starts by default, and `onError` receives the error. Pass your own
+  `workerFactory`, or use a layout without a worker.

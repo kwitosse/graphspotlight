@@ -1349,10 +1349,18 @@ export const Graph = /* @__PURE__ */ defineComponent({
     expose(exposed)
     provide(graphViewKey, exposed)
 
+    const touchAction = () => {
+      const policy = resolveInteractionOptions(props.interactive)
+      return policy.touch && policy.touchOwnership === 'graph' ? 'none' : 'auto'
+    }
     let fill: ParentFill | undefined
     onMounted(() => {
       // Before the engine mounts, so that it starts with the final size.
-      if (host.value) fill = fillParent(host.value)
+      if (host.value) {
+        // A strict content security policy drops the style of server HTML.
+        host.value.style.touchAction ||= touchAction()
+        fill = fillParent(host.value)
+      }
       start(false)
     })
     onUpdated(() => fill?.update())
@@ -1557,7 +1565,6 @@ export const Graph = /* @__PURE__ */ defineComponent({
     )
 
     return () => {
-      const policy = resolveInteractionOptions(props.interactive)
       const children = slots.default?.()
       // An image cannot contain controls.
       const hasControls =
@@ -1576,10 +1583,7 @@ export const Graph = /* @__PURE__ */ defineComponent({
           tabindex:
             props.itemList === false && hasListener('onContextMenu') ? 0 : -1,
           style: {
-            touchAction:
-              policy.touch && policy.touchOwnership === 'graph'
-                ? 'none'
-                : 'auto'
+            touchAction: touchAction()
           } satisfies StyleValue
         },
         children
