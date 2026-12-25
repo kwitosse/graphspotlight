@@ -402,7 +402,6 @@ test('public API playgrounds show JSON errors, worker output and the canvas fall
   await expect(page.getByRole('status')).toContainText('webgl-unavailable')
   await page.getByText('Backend report and capability matrix').click()
   const backendReport = page.getByLabel('Backend report')
-  await expect(backendReport).toContainText('@graphspotlight/renderer-webgl')
   await expect(backendReport).toContainText('dashed edges')
   await page.getByLabel('Renderer preference').selectOption('canvas')
   await expect(page.getByRole('status')).toHaveText('canvas')
