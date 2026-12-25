@@ -110,3 +110,49 @@ test('GEXF service multigraph roundtrips downloaded XML and rejects unsupported 
   expect(pixels).toBeGreaterThan(100)
   expect(errors).toEqual([])
 })
+
+test('restores and imports the original GEXF sample without reloading', async ({
+  page
+}) => {
+  await page.goto('/vanilla/gexf/')
+  const status = page.locator('#status')
+  const graph = page.locator('#graph')
+  const source = page.getByRole('textbox', { name: 'GEXF source' })
+  const restore = page.getByRole('button', { name: 'Restore sample' })
+  const snapshot = async () =>
+    JSON.parse((await graph.getAttribute('data-snapshot'))!) as {
+      version: number
+      nodes: { id: string }[]
+    }
+
+  await expect(status).toHaveAttribute('data-state', 'ready')
+  const originalXml = await source.inputValue()
+  const original = await snapshot()
+
+  await page.getByRole('button', { name: 'Try a file with groups' }).click()
+  await expect(source).toHaveValue(/<nodes\/>/)
+  await expect(status).toHaveAttribute('data-state', 'error')
+  await page.keyboard.press('Tab')
+  await expect(restore).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(source).toHaveValue(originalXml)
+  await expect(status).toHaveAttribute('data-state', 'ready')
+  const recovered = await snapshot()
+  expect(recovered.version).toBeGreaterThan(original.version)
+  expect(recovered.nodes.map(({ id }) => id)).toEqual(['001', 'api', 'queue'])
+
+  await source.fill(
+    '<gexf xmlns="http://gexf.net/1.3" version="1.3"><graph mode="static" defaultedgetype="directed"><nodes><node id="custom"/></nodes><edges/></graph></gexf>'
+  )
+  await page.getByRole('button', { name: 'Validate and import' }).click()
+  await expect(status).toHaveAttribute('data-state', 'ready')
+  const edited = await snapshot()
+  expect(edited.nodes.map(({ id }) => id)).toEqual(['custom'])
+
+  await restore.click()
+  await expect(source).toHaveValue(originalXml)
+  await expect(status).toHaveAttribute('data-state', 'ready')
+  const restored = await snapshot()
+  expect(restored.version).toBeGreaterThan(edited.version)
+  expect(restored.nodes.map(({ id }) => id)).toEqual(['001', 'api', 'queue'])
+})
