@@ -13,6 +13,7 @@ const preview: Preview = {
           'Nodes and edges',
           [
             'Shapes and styles',
+            'Colors and themes',
             'HTML cards',
             'Images and SVG',
             'Badges and charts',
