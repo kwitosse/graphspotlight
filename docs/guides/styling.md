@@ -19,6 +19,8 @@ For a first change, [color nodes by a field in your data](./common-tasks.md#colo
 Pass the theme when the engine is created or through the React `Graph` prop:
 
 ```ts
+import { createGraphEngine } from '@graphspotlight/engine'
+
 const theme = {
   backgroundColor: '#f8fafc',
   node: {
@@ -56,6 +58,8 @@ as they are.
 ## Apply ordered rules without changing graph data
 
 ```ts
+import { createGraphEngine } from '@graphspotlight/engine'
+
 const engine = createGraphEngine<{ load: number }>({
   graph,
   renderer,
@@ -181,6 +185,8 @@ nodes from locally bundled SVG files.
 ## Make interaction feedback visible
 
 ```ts
+import { createGraphEngine } from '@graphspotlight/engine'
+
 const interactionStyles = {
   hover: { node: { stroke: '#0284c7', strokeWidth: 4 } },
   selection: {
@@ -239,6 +245,8 @@ does not fade graphs with more than 2,000 nodes and edges, or for people who ask
 their system for reduced motion. Change the duration, or turn it off with `0`:
 
 ```ts
+import { CanvasGraphRenderer } from '@graphspotlight/renderer'
+
 const renderer = new CanvasGraphRenderer({ interactionFadeMs: 0 })
 ```
 

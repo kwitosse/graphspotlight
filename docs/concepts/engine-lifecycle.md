@@ -61,6 +61,11 @@ companion beside this engine. Engine state and companion controls are
 available without a Canvas context.
 
 ```ts
+import {
+  createGraphExploration,
+  attachGraphCompanion
+} from '@graphspotlight/interactions'
+
 const engine = createGraphEngine({ graph, resizeObserverFactory: null })
 engine.resize({ width: 640, height: 360 })
 const exploration = createGraphExploration(engine)

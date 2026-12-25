@@ -259,6 +259,8 @@ have the same parts.
 ## Center a node and save an image
 
 ```tsx
+import type { GraphRef } from '@graphspotlight/react'
+
 const view = useRef<GraphRef>(null)
 
 // Moves to the node in 300 ms. Returns false when the node is not visible.
@@ -300,6 +302,7 @@ layout with unchanged options, so you can create it inline.
   tooltip
   highlightNeighbors
   interactive={{ wheelAction: 'page' }}
+  style={{ height: 400 }}
 />
 ```
 
