@@ -22,6 +22,7 @@
     "docs:agents:check": "node scripts/agent-docs.mjs --check",
     "docs:api": "node scripts/generate-api-docs.mjs",
     "docs:api:check": "node scripts/check-api-docs.mjs",
+    "docs:examples:check": "node scripts/doc-examples.mjs",
     "docs:search": "node scripts/docs-search-bridge.mjs",
     "docs:search:check": "node scripts/docs-search-bridge.mjs --check",
     "docs:build": "pnpm docs:agents:check && pnpm docs:search:check && pnpm docs:contracts:check && pnpm docs:consumer:check dist/documentation-consumer.json && vitepress build docs",

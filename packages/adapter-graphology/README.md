@@ -42,6 +42,11 @@ return value of null falling back to finite source x/y.
 ## Isolated capture and explicit pull
 
 ```ts
+import {
+  captureGraphologySnapshot,
+  createGraphologyPullBridge
+} from '@graphspotlight/adapter-graphology'
+
 const capture = captureGraphologySnapshot(graphology)
 const bridge = createGraphologyPullBridge({
   source: graphology,
@@ -88,6 +93,9 @@ are counted as excluded.
 ## Graphology consumer handoff
 
 ```ts
+import Graph from 'graphology'
+import { graphSnapshotToGraphology } from '@graphspotlight/adapter-graphology'
+
 const exported = graphSnapshotToGraphology(engine.snapshot())
 const candidate = new Graph(exported.graph.options) // application dependency
 candidate.import(exported.graph)

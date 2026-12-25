@@ -206,6 +206,9 @@ test('derives catalogue entries and filters from the manifest', async ({
       expect(response.ok(), src!).toBe(true)
       expect(await response.body()).toEqual(readFileSync(previewFile))
       await response.dispose()
+      await expect(row.locator('.example-preview img.dark')).toHaveCount(
+        existsSync(new URL(`dark/${example.id}.webp`, previewFile)) ? 1 : 0
+      )
     } else {
       await expect(row.getByText(/Preview unavailable/)).toBeVisible()
     }
@@ -249,7 +252,7 @@ test('derives catalogue entries and filters from the manifest', async ({
     )
 })
 
-test('puts search before recommendations and brings filtered cards forward on a phone', async ({
+test('leads with the apps, jumps to search and brings filtered cards forward on a phone', async ({
   page
 }) => {
   await page.setViewportSize({ width: 320, height: 800 })
@@ -257,33 +260,84 @@ test('puts search before recommendations and brings filtered cards forward on a 
   await page.goto('/gallery/#examples')
 
   const search = page.getByRole('searchbox', { name: 'Search examples' })
-  const recommendations = page.locator('#featured-examples')
-  await expect(recommendations).toBeVisible()
-  await expect
-    .poll(async () => (await search.boundingBox())!.y)
-    .toBeLessThan(400)
-  expect((await search.boundingBox())!.y).toBeLessThan(
-    (await recommendations.boundingBox())!.y
-  )
+  const apps = page.getByRole('region', { name: 'Apps' })
+  const tour = page.locator('#featured-examples')
+  const firstApp = apps.locator('.showcase-card').first()
+  await expect(firstApp).toBeInViewport({ ratio: 0.5 })
+  await expect(tour).toBeVisible()
+  const jump = page.getByRole('link', { name: 'Search all examples' })
+  await expect.poll(async () => (await jump.boundingBox())!.y).toBeLessThan(400)
+  await jump.click()
+  await expect(search).toBeInViewport()
 
+  // The apps above the search disappear without moving it out of reach.
   await search.fill('Mount the engine without a framework')
-  await expect(recommendations).toBeHidden()
+  await expect(apps).toBeHidden()
+  await expect(tour).toBeHidden()
+  await expect(search).toBeInViewport()
   const card = page.locator('[data-example-id="vanilla-basic"]')
   await expect(card).toBeVisible()
   await expect.poll(async () => (await card.boundingBox())!.y).toBeLessThan(720)
   const preview = card.getByRole('img')
   const source = card.getByRole('link', { name: /^View source:/ })
   await expect(preview).toBeVisible()
+  // Previews fill the width of the phone.
+  expect((await preview.boundingBox())!.width).toBeGreaterThan(270)
   expect((await preview.boundingBox())!.y).toBeLessThan(
     (await source.boundingBox())!.y
   )
 
   await page.goBack()
   await expect(search).toHaveValue('')
-  await expect(recommendations).toBeVisible()
+  await expect(apps).toBeVisible()
+  await expect(tour).toBeVisible()
   await page.goForward()
   await expect(search).toHaveValue('Mount the engine without a framework')
-  await expect(recommendations).toBeHidden()
+  await expect(apps).toBeHidden()
+  await expect(tour).toBeHidden()
+})
+
+test('filtering from the list keeps the search where it was', async ({
+  page
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/gallery/')
+  await page.getByRole('link', { name: 'Search all examples' }).click()
+  const search = page.getByRole('searchbox', { name: 'Search examples' })
+  await expect(search).toBeInViewport()
+  const top = async () => (await search.boundingBox())!.y
+  const before = await top()
+  await search.fill('layout')
+  await expect(page.locator('#apps')).toBeHidden()
+  await expect
+    .poll(async () => Math.abs((await top()) - before))
+    .toBeLessThan(1)
+  await search.fill('')
+  await expect(page.locator('#apps')).toBeVisible()
+  await expect
+    .poll(async () => Math.abs((await top()) - before))
+    .toBeLessThan(1)
+})
+
+test('the whole card opens its example', async ({ page }) => {
+  await page.goto('/gallery/?q=Mount+the+engine+without+a+framework#examples')
+  await page
+    .locator('[data-example-id="vanilla-basic"] .example-preview')
+    .click({ force: true })
+  await expect(page.locator('body')).toHaveAttribute(
+    'data-example-id',
+    'vanilla-basic'
+  )
+})
+
+test('every app in the gallery opens a working page', async ({ page }) => {
+  await page.goto('/gallery/')
+  const links = page.locator('#apps .showcase-card h3 a')
+  expect(await links.count()).toBeGreaterThanOrEqual(5)
+  for (const href of await links.evaluateAll((all) =>
+    all.map((link) => (link as HTMLAnchorElement).href)
+  ))
+    expect((await page.request.get(href)).ok(), href).toBe(true)
 })
 
 test('loads static previews at narrow and wide sizes and recovers a broken image', async ({
@@ -410,7 +464,6 @@ for (const width of [320, 1360]) {
   }) => {
     await page.setViewportSize({ width, height: 844 })
     await page.goto('/gallery/#examples')
-    // Phones hide the step list and keep the start link.
     const routes = await page
       .locator('.tour nav a')
       .evaluateAll((links) => links.map((a) => a.href))
@@ -477,3 +530,20 @@ for (const width of [320, 1360]) {
     await expect(page.locator('.graph canvas').first()).toBeVisible()
   })
 }
+
+test('everyday words find examples in any order', async ({ page }) => {
+  await page.goto('/gallery/')
+  const search = page.locator('#example-search')
+  for (const [words, id] of [
+    ['dark mode', 'react-service-map'],
+    ['timeline', 'react-npm-time-machine'],
+    ['graph large', 'performance-medium-graph']
+  ]) {
+    await search.fill(words!)
+    await expect(page.locator(`[data-example-id="${id}"]`)).toBeVisible()
+  }
+  await search.fill('no such example')
+  await expect(
+    page.locator('.empty-state').getByRole('link', { name: 'Storybook' })
+  ).toBeVisible()
+})

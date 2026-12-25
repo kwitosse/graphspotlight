@@ -14,6 +14,7 @@ import {
   incidentStart,
   sampleCapacities
 } from '../examples/react/service-map/src/sample'
+import { placeOutline } from '../examples/react/service-map/src/outline'
 import {
   buildServiceMap,
   exampleCall,
@@ -245,5 +246,59 @@ describe('the sample incident', () => {
       'slow',
       'failing'
     ])
+  })
+})
+
+describe('phone outline', () => {
+  const place = (edges: [string, string][]) => {
+    const ids = [...new Set(edges.flat())]
+    return placeOutline(
+      ids,
+      edges.map(([source, target]) => ({ source, target }))
+    )
+  }
+
+  it('gives every service of the sample its own spot', () => {
+    const { places, rows } = placeOutline(
+      map.peers.map(({ id }) => id),
+      map.connections
+    )
+    const spots = [...places.values()].map(
+      ({ row, beside }) => `${row} ${beside}`
+    )
+    expect(places.size).toBe(map.peers.length)
+    expect(new Set(spots).size).toBe(spots.length)
+    expect(rows).toBeLessThan(map.peers.length)
+  })
+
+  it('puts ends next to their caller and indents the rest', () => {
+    const { places, rows } = place([
+      ['web', 'cart'],
+      ['web', 'cache'],
+      ['cart', 'db'],
+      ['cart', 'bank']
+    ])
+    expect(places.get('cache')).toEqual({ row: 0, depth: 0, beside: true })
+    expect(places.get('cart')).toEqual({ row: 1, depth: 1, beside: false })
+    expect(places.get('bank')).toEqual({ row: 2, depth: 0, beside: true })
+    expect(rows).toBe(3)
+  })
+
+  it('places services that call each other in a circle', () => {
+    expect(
+      place([
+        ['a', 'b'],
+        ['b', 'a'],
+        ['b', 'b']
+      ]).places.size
+    ).toBe(2)
+  })
+
+  it('reads a very long chain', () => {
+    const chain = Array.from(
+      { length: 20_000 },
+      (_, index): [string, string] => [`s${index}`, `s${index + 1}`]
+    )
+    expect(place(chain).rows).toBe(20_000)
   })
 })

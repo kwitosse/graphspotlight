@@ -33,8 +33,8 @@ It is plain text, it reviews well, and it follows the reader's color mode. You c
 In the root of your monorepo:
 
 ```sh
-npm install --save-dev --save-exact @graphspotlight/core@0.1.0-alpha.3 \
-  @graphspotlight/layouts@0.1.0-alpha.3 @graphspotlight/analytics@0.1.0-alpha.3 \
+npm install --save-dev --save-exact @graphspotlight/core@0.1.0-alpha.5 \
+  @graphspotlight/layouts@0.1.0-alpha.5 @graphspotlight/analytics@0.1.0-alpha.5 \
   yaml typescript @types/node@24
 ```
 

@@ -12,6 +12,12 @@ The notes are independent and application-owned; they follow their source node, 
 has an opt-in annotation editor and separate saved-view/notes document.
 
 ```ts
+import { attachGraphAnnotationEditor } from '@graphspotlight/interactions'
+import {
+  createGraphAnnotations,
+  createGraphAnnotationLayer
+} from '@graphspotlight/renderer'
+
 const notes = createGraphAnnotations({
   version: 1,
   annotations: [
