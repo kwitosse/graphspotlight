@@ -27,7 +27,7 @@ The operator-owned upstream filter must supply these additional inputs.
    citation links in the output, including the Sigma changelog.
 3. Keep the external links listed in `compact.EXTERNAL`. Home links to
    the repository, the feature ideas and the two online starters, never to source files.
-   The docs home links to the repository in its footer. `compact.APPS` lists the ten
+   The docs home links to the repository and the feature ideas in its footer. `compact.APPS` lists the ten
    app cards of the Gallery page in order. Home shows the first five and three
    published blog posts.
    The Gallery page and the blog link to the repository and the feature ideas.
@@ -125,6 +125,7 @@ title, description and social card. The demos under `/blog/demos/` stay out of
 search. The feed addresses are corrected together with the social metadata.
 
 The header of every page ends with a link to the public repository, so exactly this
-address is allowed everywhere. `compact.REPOSITORY_LINKS` names all other links to
+address is allowed everywhere. The scripts of the docs also carry the footer link to
+the feature ideas. `compact.REPOSITORY_LINKS` names all other links to
 the repository, Discussions and StackBlitz for each page. The same link on another
 page, a changed address or the bare account name still stops the export.

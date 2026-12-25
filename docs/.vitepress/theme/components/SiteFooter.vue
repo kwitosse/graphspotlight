@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useData } from 'vitepress'
+import { useData, withBase } from 'vitepress'
 
 // The footer of Home and the gallery (examples/gallery/index.html).
 const { frontmatter } = useData()
@@ -20,7 +20,11 @@ const columns = {
     ['Project status', '/docs/project-status.html'],
     ['Roadmap', '/docs/roadmap.html'],
     ['Troubleshooting', '/docs/troubleshooting.html'],
-    ['Contribute', '/docs/contributing.html']
+    ['Contribute', '/docs/contributing.html'],
+    [
+      'Suggest a feature',
+      'https://github.com/kwitosse/graphspotlight/discussions/categories/ideas'
+    ]
   ]
 }
 </script>
@@ -30,7 +34,11 @@ const columns = {
     <div>
       <a href="/" target="_self" aria-label="GraphSpotlight home">
         <img
-          src="/brand/lockup-dark.svg"
+          v-for="mode in ['light', 'dark']"
+          :key="mode"
+          class="brand-signature"
+          :class="mode"
+          :src="withBase(`/brand/lockup-${mode}.svg`)"
           width="431"
           height="64"
           alt=""

@@ -184,7 +184,7 @@ EXTERNAL = {
         "https://nextjs.org/docs/app/getting-started/server-and-client-components",
     },
     HOME: STARTERS | {IDEAS, REPOSITORY},
-    "docs/index.html": {REPOSITORY},
+    "docs/index.html": {IDEAS, REPOSITORY},
     EXAMPLES: {IDEAS, REPOSITORY},
     "docs/guides/geographic-infrastructure.html": {"https://openfreemap.org/"},
 }
@@ -219,7 +219,7 @@ def mask_reviewed(name, data, alpha=True):
     """Hide reviewed repository links and install commands from the marker scan, nothing else."""
     chunk = VITEPRESS_CHUNK.fullmatch(name)
     page = CHUNK_PAGES.get(chunk[1], name) if chunk else name
-    links = {REPOSITORY} | REPOSITORY_LINKS.get(page, set())
+    links = {IDEAS, REPOSITORY} | REPOSITORY_LINKS.get(page, set())
     for link in links:
         data = re.sub(rb"(?<=[\"(])" + re.escape(link.encode()) + rb"(?=[\")])", b"", data)
     return SDK_COMMAND.sub(b"", data) if alpha else data

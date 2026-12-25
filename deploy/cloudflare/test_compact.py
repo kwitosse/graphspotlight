@@ -135,7 +135,7 @@ class CompactTests(unittest.TestCase):
 
     def test_docs_home_links_and_footer_script(self):
         name = "docs/index.html"
-        links = [compact.REPOSITORY, "/" + compact.GUIDE, compact.INSTALL_ANCHOR,
+        links = [compact.IDEAS, compact.REPOSITORY, "/" + compact.GUIDE, compact.INSTALL_ANCHOR,
                  "/docs/compare/ogma.html", "/docs/compare/yfiles.html"]
         self.assertIsNone(FORBIDDEN.search(
             compact.mask_reviewed(name, compact.checked_html(name, page(links), True))))
