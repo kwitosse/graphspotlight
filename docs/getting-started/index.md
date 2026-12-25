@@ -34,7 +34,7 @@ npm install @graphspotlight/react @graphspotlight/layouts
 
 The TypeScript quickstart lists its own command. The
 [installation guide](./isolated-consumers.md) also covers Next.js, workers and a
-content security policy. All 23 SDK packages are available on npm as `0.1.0-alpha.4`.
+content security policy. All 23 SDK packages are available on npm as `0.1.0-alpha.5`.
 
 ## What GraphSpotlight does for you
 

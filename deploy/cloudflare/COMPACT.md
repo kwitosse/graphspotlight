@@ -51,7 +51,7 @@ The operator-owned upstream filter must supply these additional inputs.
 ## npm alpha content
 
 Keep the same asset, archive and source filters for an alpha export. The
-checked package family is version `0.1.0-alpha.4`. Change `ALPHA_VERSION`
+checked package family is version `0.1.0-alpha.5`. Change `ALPHA_VERSION`
 and the status digest in `compact.py` only after a newer version is on npm and
 the docs name it. Before pinning a new
 export, use the release verification for all 23 exact versions, their
@@ -60,7 +60,7 @@ export, use the release verification for all 23 exact versions, their
 Project the reviewed alpha status with `compact.public_status`. The
 getting-started page selects the matching checks. The public installer page
 and its single VitePress hydration file may contain the two reviewed
-Vanilla and React commands without a tag or with `@0.1.0-alpha.4`. The commands
+Vanilla and React commands without a tag or with `@0.1.0-alpha.5`. The commands
 stay in the checked assets. Elsewhere the scan
 accepts a complete `npm install` command only when it names nothing but the 23
 published packages without a tag or version.
