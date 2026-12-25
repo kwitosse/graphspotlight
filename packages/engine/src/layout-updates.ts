@@ -66,6 +66,18 @@ interface Batch {
 let controllerSequence = 0
 const noCancel = () => {}
 
+function describeUnplaced(keys: readonly string[]): string {
+  const names = keys
+    .slice(0, 3)
+    .map((key) => JSON.stringify(key.slice(0, 64)))
+    .join(', ')
+  const rest = keys.length > 3 ? ` and ${keys.length - 3} more` : ''
+  return (
+    `Nodes without a position that this policy does not move: ${names}${rest}. ` +
+    'Give them a position, or call startInitialLayout(engine, { rearrange: true }) first.'
+  )
+}
+
 /** Explicit opt-in placement policy; configured/manual engine layouts are unchanged. */
 export function createLayoutUpdateController<N = unknown, E = unknown>(
   engine: GraphEngine<N, E>,
@@ -377,16 +389,27 @@ export function createLayoutUpdateController<N = unknown, E = unknown>(
               queue.push({ key: neighbor, hop: hop + 1 })
         }
       }
+      const unplaced = view.nodes.filter(
+        (node) => node.position === null && !movable.has(node.key)
+      )
+      // A graph that starts with one node often has no positions at all. That
+      // node then stays in the middle of the picture, and others join it there.
+      const start =
+        unplaced.length === 1 &&
+        movable.size > 0 &&
+        visibleSource.has(unplaced[0].key) &&
+        !fixed.has(unplaced[0].key) &&
+        view.nodes.every((node) => node.position === null)
+          ? { ...unplaced[0], position: { ...target.getViewport().center } }
+          : undefined
       if (movable.size > policy.limits.movableNodes) {
         finish(batch, 'limited', 'movable-capacity')
         return
       }
-      if (
-        view.nodes.some(
-          (node) => !movable.has(node.key) && node.position === null
-        )
-      ) {
-        finish(batch, 'conflict', 'unpositioned-protected')
+      if (unplaced.length > 0 && !start) {
+        finish(batch, 'conflict', 'unpositioned-protected', undefined, {
+          message: describeUnplaced(unplaced.map(({ key }) => key))
+        })
         return
       }
       const insertionAdded = policy.insertion
@@ -454,7 +477,7 @@ export function createLayoutUpdateController<N = unknown, E = unknown>(
           .map((node) => node.key),
         controlledNodeKeys: policy.controlled.map(String),
         regions: policy.regions,
-        origin: policy.origin ?? anchor ?? undefined,
+        origin: policy.origin ?? anchor ?? start?.position,
         iterations: policy.limits.iterations
       }
       const solver = policy.insertion
@@ -499,10 +522,28 @@ export function createLayoutUpdateController<N = unknown, E = unknown>(
                 !currentRequests(batch)
               )
                 throw stalePlacement
-              const result = await solver.run(snapshot, context)
+              const input = start
+                ? {
+                    ...snapshot,
+                    nodes: snapshot.nodes.map((node) =>
+                      node.key === start.key
+                        ? { ...node, position: start.position }
+                        : node
+                    )
+                  }
+                : snapshot
+              const result = await solver.run(input, context)
               if (!currentRequests(batch) || context?.signal?.aborted)
                 throw stalePlacement
-              return result
+              if (!start) return result
+              const { id, key, position } = start
+              return {
+                ...result,
+                positions: [
+                  ...result.positions.filter((node) => node.key !== key),
+                  { id, key, position }
+                ]
+              }
             } finally {
               context?.signal?.removeEventListener('abort', abort)
             }
@@ -818,7 +859,10 @@ export function createLayoutUpdateController<N = unknown, E = unknown>(
         isCurrent: context.isCurrent
       }).finished
       if (!['applied', 'no-op'].includes(result.status))
-        throw new Error(`Neighbor placement ${result.status}: ${result.reason}`)
+        throw new Error(
+          `Neighbor placement ${result.status}: ${result.reason}` +
+            (result.message ? `. ${result.message}` : '')
+        )
     },
     setPolicy(input) {
       const next = normalize(input)
