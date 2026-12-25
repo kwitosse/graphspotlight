@@ -242,8 +242,8 @@ export function withCanvasNodeBadge<N = unknown, E = unknown>(
         maxY: Math.max(bounds.maxY, y + radius)
       }
     },
-    draw(context, visual) {
-      baseDraw(context, { ...visual, bounds: baseBounds(visual.node) })
+    draw(context, visual, frame) {
+      baseDraw(context, { ...visual, bounds: baseBounds(visual.node) }, frame)
       context.save()
       try {
         context.fillStyle = fill
@@ -268,6 +268,8 @@ export function withCanvasNodeBadge<N = unknown, E = unknown>(
         (contains(bounds, point) && baseHit(point, { ...visual, bounds }))
       )
     },
+    ...(base.body ? { body: base.body.bind(base) } : {}),
+    ...(base.animated ? { animated: true } : {}),
     ...(base.measuredBody ? { measuredBody: base.measuredBody } : {}),
     ...(base.simplified ? { simplified: base.simplified } : {}),
     ...(base.exportStatus ? { exportStatus: () => base.exportStatus!() } : {})

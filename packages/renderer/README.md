@@ -31,6 +31,9 @@ virtualized HTML cards are available through
 [measured HTML nodes](../../docs/concepts/measured-html-nodes.md).
 `distanceToEdgePath` exposes the same
 resolved-path distance used by built-in picking for custom edge hit tests.
+[Ready-made styles](../../docs/concepts/ready-made-styles.md) such as
+`createMetricCardVisual`, `createPieVisual` and `createFlowEdgeVisual` need no
+drawing code.
 See the [custom Canvas guide](../../docs/concepts/custom-canvas-visuals.md)
 and the Custom visuals toggle in the node shapes example.
 

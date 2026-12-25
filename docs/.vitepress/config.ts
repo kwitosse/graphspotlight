@@ -165,6 +165,10 @@ export default defineConfig({
           { text: 'Themes and overrides', link: '/concepts/styling.html' },
           { text: 'Scales and legends', link: '/concepts/style-scales.html' },
           {
+            text: 'Ready-made styles',
+            link: '/concepts/ready-made-styles.html'
+          },
+          {
             text: 'HTML node cards',
             link: '/concepts/measured-html-nodes.html'
           },

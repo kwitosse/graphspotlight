@@ -414,7 +414,7 @@ export function paintSvgSnapshot<N, E>(input: {
       center = worldToScreen(view, node.position)
     const managedVector = custom?.imageSvgLayers !== undefined
     if (!custom?.replacesBody) {
-      const paint = input.styleSample?.nodes.get(node.key)
+      const paint = custom?.bodyPaint ?? input.styleSample?.nodes.get(node.key)
       const path = new SvgPathBuilder()
       traceNodeShape(
         path as unknown as CanvasRenderingContext2D,
