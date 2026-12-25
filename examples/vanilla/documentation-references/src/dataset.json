@@ -1,7 +1,7 @@
 {
   "provenance": {
     "repository": "https://github.com/kwitosse/graphspotlight",
-    "revision": "sha256:3197498f79528fa3509320c2ad0fa17d9277a4e03aa000480fbff8c811606945",
+    "revision": "sha256:eca99b3aef3cc94e479ce1d3953e77b47d46770be5ca70d81a38ccc2352e2a19",
     "visibility": "Public source repository.",
     "license": "MIT",
     "licensePath": "graph-library/LICENSE",
@@ -20,12 +20,12 @@
       "id": "graph-library/docs/concepts/README.md",
       "title": "Concepts Docs",
       "category": "concepts",
-      "bytes": 3948,
-      "sha256": "10ac2c11ec60a91f9ca487703ab449b1a0cc38516348c11a4909755cbfc72dec",
+      "bytes": 4096,
+      "sha256": "3029efe90aefd132e39ec7890af4f0aea58fff2b23e563a870f7e3cf06b96d7c",
       "exclusions": {
         "external": 0,
         "unsupported": 0,
-        "outsideCurated": 9
+        "outsideCurated": 10
       }
     },
     {

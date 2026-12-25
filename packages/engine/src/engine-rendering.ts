@@ -10,7 +10,6 @@ import {
   type EvaluatedStyles,
   evaluateStyleRules
 } from './style-rules.js'
-import { RenderRecordCache } from './render-record-cache.js'
 import { assertActive, emitLifecycle } from './engine-lifecycle-events.js'
 import {
   invalidateLayoutGeometry,
