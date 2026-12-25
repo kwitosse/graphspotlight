@@ -112,6 +112,8 @@ without creating a source edge. An explicit allowlist identifies both hidden
 intermediates and original evidence edges. For example:
 
 ```ts
+import { createGraphEngine } from '@graphspotlight/engine'
+
 const engine = createGraphEngine({
   graph,
   renderer,

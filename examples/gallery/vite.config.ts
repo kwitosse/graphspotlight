@@ -43,14 +43,22 @@ export default defineConfig({
               siteLinks
                 .map(({ label, path }) => {
                   const href =
-                    path === 'gallery/#examples' ? '#examples' : '../' + path
+                    path === 'gallery/#examples'
+                      ? '#examples'
+                      : path.startsWith('https:')
+                        ? path
+                        : '../' + path
                   return `<a href="${href}">${label}</a>`
                 })
                 .join('')
             ),
             manifest.examples,
-            (id) =>
-              existsSync(new URL(`./previews/${id}.webp`, import.meta.url))
+            (id) => {
+              const exists = (file: string) =>
+                existsSync(new URL(`./previews/${file}.webp`, import.meta.url))
+              if (!exists(id)) return false
+              return exists(`dark/${id}`) ? 'both' : 'light'
+            }
           )
           const { outputFiles } = await build({
             entryPoints: [fileURLToPath(catalogController)],

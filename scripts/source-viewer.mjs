@@ -98,6 +98,8 @@ function tokenCss(css) {
     css
       .replace(/--shiki-light:/g, '--sv-light:')
       .replace(/--shiki-dark:/g, '--sv-dark:')
+      // Parameters in github-light are too faint on white (3.5:1).
+      .replace(/--sv-light:#E36209/gi, '--sv-light:#a64200')
       // github-dark comments are too faint on the product surface (3:1).
       .replace(/--sv-dark:#6A737D/gi, '--sv-dark:#9aa5b5') +
     `\n${tokens} { color: var(--sv-light); }\n` +
@@ -140,8 +142,8 @@ function renderSourcePage({ relative, code, lineCount, context, revision }) {
     : revision
   const back = example
     ? `<a class="source-back" href="${escapeAttribute(example.href)}">` +
-      `<span aria-hidden="true">←</span> Back to ${escapeHtml(example.title)}</a>`
-    : '<a class="source-back" href="/gallery/#examples"><span aria-hidden="true">←</span> Back to the gallery</a>'
+      `Back to ${escapeHtml(example.title)}</a>`
+    : '<a class="source-back" href="/gallery/#examples">Back to the gallery</a>'
   const guide = example
     ? `<a href="${escapeAttribute(example.guidePath)}">Guide</a>`
     : '<a href="/docs/">Docs</a>'
@@ -157,8 +159,9 @@ function renderSourcePage({ relative, code, lineCount, context, revision }) {
     `<script type="module" src="/${sourceViewerScript}"></script>` +
     '</head><body>' +
     '<a class="reader-skip" href="#source">Skip to code</a>' +
-    '<header class="source-header">' +
+    '<header class="source-site">' +
     readerNavigation() +
+    '</header><div class="source-header">' +
     '<nav class="source-nav" aria-label="Source navigation">' +
     back +
     guide +
@@ -170,7 +173,7 @@ function renderSourcePage({ relative, code, lineCount, context, revision }) {
     `<span>${lineCount} lines</span>` +
     `<span>${pinned ? 'Pinned to' : 'Built from'} revision <code>${escapeHtml(shortRevision)}</code></span>` +
     '</p></div>' +
-    '</header>' +
+    '</div>' +
     '<main class="source-main">' +
     '<div class="source-toolbar" role="group" aria-label="Source actions">' +
     '<button type="button" data-copy-source hidden><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 5V3H3v13h2"/></svg>Copy source</button>' +

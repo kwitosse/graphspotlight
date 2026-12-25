@@ -8,7 +8,7 @@
       name="description"
       content="Open-source TypeScript library for interactive graphs such as service maps and dependencies. Layouts, selection and a Canvas renderer, for React and plain JS."
     />
-    <meta name="theme-color" content="#3455ef" />
+    <meta name="theme-color" content="#324fe5" />
     <title>GraphSpotlight | Graph visualization for TypeScript and React</title>
     <script type="module" src="/src/main.ts"></script>
   </head>
@@ -34,9 +34,17 @@
             alt=""
           />
         </a>
-        <nav class="site-rail" aria-label="Primary">
-          <div class="site-links"><!-- site-links --></div>
-          <span class="site-swipe" aria-hidden="true">↔︎</span>
+        <button
+          class="menu-toggle"
+          type="button"
+          aria-expanded="false"
+          aria-controls="site-menu"
+          hidden
+        >
+          <span class="menu-icon" aria-hidden="true"></span>Menu
+        </button>
+        <nav id="site-menu" class="site-links" aria-label="Primary">
+          <!-- site-links -->
         </nav>
         <a class="start-link" href="../docs/getting-started/"
           >Get started <span aria-hidden="true">→</span></a
@@ -65,40 +73,54 @@
               document.documentElement.dataset.appearancePreference || 'system'
           </script>
         </div>
+        <script>
+          {
+            // The blog shares this header, so its menu needs no module. Without
+            // JavaScript the button stays hidden and the links wrap.
+            const header = document.currentScript.parentElement
+            const toggle = header.querySelector('.menu-toggle')
+            const set = (open) => {
+              toggle.setAttribute('aria-expanded', open)
+              header.dataset.menu = open ? 'open' : 'closed'
+            }
+            toggle.hidden = false
+            set(false)
+            toggle.addEventListener('click', () =>
+              set(header.dataset.menu !== 'open')
+            )
+            header.addEventListener('keydown', (event) => {
+              if (event.key !== 'Escape' || header.dataset.menu !== 'open')
+                return
+              set(false)
+              toggle.focus()
+            })
+            document.addEventListener('click', (event) => {
+              const link = event.target.closest?.('.site-links a')
+              if (link || !header.contains(event.target)) set(false)
+            })
+          }
+        </script>
       </header>
 
       <!-- home -->
       <section class="hero" aria-labelledby="hero-title">
         <div class="hero-copy">
-          <a class="preview-note" href="../docs/project-status.html"
-            ><span aria-hidden="true"></span>MIT license · npm alpha</a
+          <a class="eyebrow" href="../docs/project-status.html"
+            >MIT license · npm alpha</a
           >
           <h1 id="hero-title" tabindex="-1">
             Turn connected data into a graph you can <em>explore.</em>
           </h1>
           <p class="hero-lede">
             GraphSpotlight is a TypeScript library for service maps,
-            dependencies and other networks that come from your data. Layouts,
-            selection and a Canvas renderer are included. Use it in React or
-            plain JavaScript.
+            dependencies and other networks that come from your data. Use it in
+            React, Vue, Svelte, Angular or plain JavaScript.
           </p>
           <div class="hero-actions" role="group" aria-label="Primary actions">
             <a class="button button-primary" href="../docs/getting-started/"
               >Build your first graph <span aria-hidden="true">→</span></a
             >
             <a class="button button-secondary" href="../gallery/#examples"
-              ><svg
-                aria-hidden="true"
-                width="16"
-                height="16"
-                viewBox="0 0 16 16"
-                stroke="currentColor"
-                fill="none"
-                stroke-width="1.5"
-              >
-                <path
-                  d="M1 1h5v5H1zM10 1h5v5h-5zM1 10h5v5H1zM10 10h5v5h-5z"
-                /></svg
               >Browse examples</a
             >
           </div>
@@ -112,13 +134,10 @@
           </div>
         </div>
 
-        <aside
-          class="hero-visual"
-          aria-label="Interactive service dependency map"
-        >
-          <div class="visual-header">
-            <span class="map-title"
-              ><svg
+        <section class="stage" aria-labelledby="stage-title">
+          <header class="stage-head">
+            <h2 id="stage-title">
+              <svg
                 aria-hidden="true"
                 viewBox="0 0 24 24"
                 width="19"
@@ -130,179 +149,105 @@
                 <circle cx="5" cy="12" r="3" />
                 <circle cx="18" cy="5" r="3" />
                 <circle cx="18" cy="19" r="3" />
-                <path d="M8 11l7-5M8 13l7 5" /></svg
-              >Commerce service map</span
-            >
-            <span id="runtime-status" role="status">loading graph</span>
+                <path d="M8 11l7-5M8 13l7 5" />
+              </svg>
+              Commerce service map
+            </h2>
+            <p>10 services, one order</p>
+          </header>
+          <div
+            id="hero-graph"
+            class="hero-graph"
+            data-ready="false"
+            role="img"
+            aria-label="Ten services of an online shop. One is marked and shows how a request reaches it and what it calls."
+          >
+            <div id="hero-fallback" class="hero-fallback">
+              <p>
+                The interactive sample is starting. If it takes a while or does
+                not appear, you can still explore the demos and guides.
+              </p>
+              <a href="../react/service-map/index.html"
+                >Open the service map app</a
+              >
+              <a href="../docs/getting-started/"
+                >Read the getting started guide</a
+              >
+            </div>
           </div>
-          <div class="map-workspace">
-            <div id="hero-graph" class="hero-graph" data-ready="false">
-              <div id="hero-fallback" class="hero-fallback">
-                <p>
-                  The interactive sample is starting. If it takes a while or
-                  does not appear, you can still explore the demos and guides.
-                </p>
-                <a href="../react/explorer/index.html"
-                  >Explore the dependency demo</a
-                >
-                <a href="../docs/getting-started/"
-                  >Read the getting started guide</a
-                >
+          <div class="stage-card">
+            <div class="stage-facts" role="status">
+              <h3 id="hero-name">Checkout</h3>
+              <p id="hero-about">Turns a basket into a paid order.</p>
+              <div id="hero-calls">
+                <p><strong>Called by</strong> API</p>
+                <p><strong>Calls</strong> Payments, Inventory, Orders</p>
               </div>
             </div>
-            <section class="service-inspector" aria-label="Service details">
-              <label class="sr-only" for="service-picker"
-                >Inspect a service</label
-              >
-              <select id="service-picker" disabled>
-                <option value="">All services</option>
-              </select>
-              <div id="service-detail" aria-live="polite">
-                <h2>Commerce network</h2>
-                <p>
-                  Seven services carry a request from the storefront to
-                  fulfillment.
-                </p>
+            <div class="stage-find">
+              <label for="hero-service" class="sr-only">Choose a service</label>
+              <div>
+                <select id="hero-service" disabled>
+                  <option>Checkout</option>
+                </select>
+                <button id="hero-tour" type="button" hidden></button>
               </div>
-              <button
-                id="map-fit"
-                type="button"
-                disabled
-                aria-label="Fit map"
-                title="Fit map"
+              <a href="../react/service-map/index.html"
+                >Open the service map app</a
               >
-                <svg
-                  aria-hidden="true"
-                  width="18"
-                  height="18"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                  stroke-width="2"
-                  fill="none"
-                >
-                  <path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6" />
-                  <circle cx="12" cy="12" r="3" />
-                </svg>
-              </button>
-            </section>
+            </div>
           </div>
-          <details class="hero-items">
-            <summary>Explore sample services and connections as text</summary>
-            <p id="hero-items-status" role="status">
-              Graph items will appear here when the sample starts. The demos and
-              guides above are available while it loads.
-            </p>
-            <div id="hero-items"></div>
-          </details>
-        </aside>
+        </section>
       </section>
+
       <section class="showcase" aria-labelledby="showcase-title">
-        <div class="showcase-head">
+        <header class="section-head">
           <h2 id="showcase-title">Built with GraphSpotlight</h2>
-          <a href="../gallery/#examples"
-            >All examples <span aria-hidden="true">→</span></a
+          <a href="../gallery/"
+            >All demos and examples <span aria-hidden="true">→</span></a
           >
-        </div>
-        <p class="showcase-context">
-          Each app defines its own data and rules. In the first demo, you close
-          a link. GraphSpotlight draws the network, checks which destinations
-          you can reach and finds the fastest remaining route.
-        </p>
-        <div class="scenes">
-          <article>
-            <a href="../vanilla/what-if/index.html" aria-label="Reroute a trip">
-              <img
-                loading="lazy"
-                src="./previews/vanilla-what-if.webp"
-                width="640"
-                height="360"
-                alt=""
-              />
-              <span
-                >Reroute a trip<small
-                  >Try it <span aria-hidden="true">↗︎</span></small
-                ></span
-              >
-              <p>
-                Disable <strong>S → A</strong> to reroute the trip through B and
-                see the travel time change from <strong>2 to 5 minutes</strong>.
-              </p>
-            </a>
-            <nav aria-label="Reroute a trip resources">
-              <a
-                href="https://github.com/kwitosse/graphspotlight/blob/d1b1fd6a2535fd36028da2fc9f7c80427b2ef13c/apps/storybook/src/recipes/network-outage-model.ts"
-                >View source</a
-              >
-              <a
-                href="../docs/concepts/graph-investigations.html#what-if-reachability"
-                >Build this</a
-              >
-            </nav>
-          </article>
-          <article>
-            <a
-              href="../react/explorer/index.html"
-              aria-label="Explore dependencies"
+        </header>
+        <!-- showcase-home -->
+      </section>
+
+      <section class="layouts" aria-labelledby="layouts-title">
+        <div class="layouts-copy">
+          <h2 id="layouts-title">One dataset, five ways to read it</h2>
+          <p>
+            Each layout answers a different question. Switch between them and
+            follow the nodes to their new places. Click a node to mark it.
+          </p>
+          <div class="layout-choice" role="radiogroup" aria-label="Layout">
+            <label
+              ><input
+                type="radio"
+                name="layout"
+                value="hierarchy"
+                checked
+              />Hierarchy</label
             >
-              <img
-                loading="lazy"
-                src="./previews/react-explorer.webp"
-                width="640"
-                height="360"
-                alt=""
-              />
-              <span
-                >Explore dependencies<small
-                  >Try it <span aria-hidden="true">↗︎</span></small
-                ></span
-              >
-              <p>
-                Select <strong>Orders</strong> and trace its call to Payments to
-                see how checkout works.
-              </p>
-            </a>
-            <nav aria-label="Explore dependencies resources">
-              <a
-                href="https://github.com/kwitosse/graphspotlight/blob/d1b1fd6a2535fd36028da2fc9f7c80427b2ef13c/examples/react/explorer/src/main.tsx"
-                >View source</a
-              >
-              <a href="../docs/guides/dependency-explorer.html">Build this</a>
-            </nav>
-          </article>
-          <article>
-            <a
-              href="../geo-maplibre/vanilla/index.html"
-              aria-label="Map infrastructure"
+            <label
+              ><input type="radio" name="layout" value="force" />Force</label
             >
-              <img
-                loading="lazy"
-                src="./previews/vanilla-geographic-infrastructure.webp"
-                width="640"
-                height="360"
-                alt=""
-              />
-              <span
-                >Map infrastructure<small
-                  >Try it <span aria-hidden="true">↗︎</span></small
-                ></span
-              >
-              <p>
-                Select <strong>Berlin gateway</strong> and choose
-                <strong>Show topology</strong> to see connections that have no
-                map coordinates.
-              </p>
-            </a>
-            <nav aria-label="Map infrastructure resources">
-              <a
-                href="https://github.com/kwitosse/graphspotlight/blob/d1b1fd6a2535fd36028da2fc9f7c80427b2ef13c/examples/geo-maplibre/shared/app.ts"
-                >View source</a
-              >
-              <a href="../docs/guides/geographic-infrastructure.html"
-                >Build this</a
-              >
-            </nav>
-          </article>
+            <label
+              ><input type="radio" name="layout" value="rings" />Rings</label
+            >
+            <label
+              ><input type="radio" name="layout" value="circle" />Circle</label
+            >
+            <label><input type="radio" name="layout" value="grid" />Grid</label>
+          </div>
+          <p id="layout-meaning" class="layout-meaning" role="status">
+            Data flows from left to right, from the sources to the reports.
+          </p>
+          <a href="../docs/guides/layouts.html">Choose a layout</a>
         </div>
+        <div
+          id="layout-graph"
+          class="layout-graph"
+          role="img"
+          aria-label="A reporting pipeline with 18 nodes and 21 links"
+        ></div>
       </section>
       <section class="recipe-section" aria-labelledby="recipe-title">
         <div class="recipe-intro">
@@ -497,28 +442,7 @@
         </ul>
       </section>
 
-      <section class="home-details" aria-labelledby="how">
-        <div>
-          <h2 id="how">Built from the ground up</h2>
-          <p>
-            We built the graph engine and Canvas renderer. You can also use
-            layouts powered by Dagre or D3 and connect a MapLibre map.
-          </p>
-          <a href="../docs/concepts/how-it-works.html">How it works →</a>
-        </div>
-        <div>
-          <h2>Building a tool for your team?</h2>
-          <p>
-            Add a dependency map or route explorer to your app.
-            <a
-              href="../docs/getting-started/isolated-consumers.html#run-the-starter-in-a-new-project"
-              >Install the npm alpha</a
-            >
-            or try the demos.
-          </p>
-          <a href="../docs/">Read the docs →</a>
-        </div>
-      </section>
+      <!-- home-posts -->
       <!-- /home -->
 
       <!-- catalog -->
@@ -527,18 +451,56 @@
         class="examples-section"
         aria-labelledby="examples-title"
       >
-        <header class="catalog-heading">
-          <h1 id="examples-title">Examples</h1>
-          <p>
-            <span id="example-count"><!-- gallery-count --></span> working
-            examples with source code. Choose a category or search for a
-            feature.
-          </p>
+        <header class="gallery-head">
+          <div>
+            <h1 id="examples-title">Examples</h1>
+            <p>
+              Complete apps to try, and
+              <span id="example-count"><!-- gallery-count --></span> small
+              examples with their source code.
+            </p>
+          </div>
+          <a class="button button-secondary unfiltered" href="#all-examples"
+            >Search all examples</a
+          >
         </header>
 
-        <div class="catalog-layout">
+        <section
+          id="apps"
+          class="gallery-part unfiltered"
+          aria-labelledby="apps-title"
+        >
+          <h2 id="apps-title" class="sr-only">Apps</h2>
+          <!-- gallery-apps -->
+        </section>
+
+        <!-- gallery-templates -->
+
+        <section
+          id="featured-examples"
+          class="tour unfiltered"
+          aria-labelledby="tour-title"
+        >
+          <div>
+            <h2 id="tour-title">New to graphs?</h2>
+            <p>Six short demos, from a first connection to a finished image.</p>
+            <a
+              class="button tour-start"
+              href="../vanilla/quick-start/index.html?tour=1"
+              >Start the six-step tour</a
+            >
+          </div>
+          <nav aria-label="Graph tour steps">
+            <ol>
+              <!-- gallery-recommendations -->
+            </ol>
+          </nav>
+        </section>
+
+        <div id="all-examples" class="catalog-layout">
+          <h2 class="catalog-title unfiltered">All examples</h2>
           <div class="catalog-categories">
-            <h2 id="categories-title">Categories</h2>
+            <h2 id="categories-title" class="sr-only">Categories</h2>
             <div
               id="example-tasks"
               role="group"
@@ -574,7 +536,7 @@
               </div>
               <label for="example-feature" class="sr-only">Feature</label>
               <select id="example-feature" disabled>
-                <option value="">All features</option>
+                <option value="">Features</option>
                 <!-- gallery-options -->
               </select>
               <div class="catalog-status">
@@ -590,24 +552,6 @@
                 </button>
               </div>
             </div>
-            <section
-              id="featured-examples"
-              class="tour"
-              aria-labelledby="tour-title"
-            >
-              <div>
-                <h2 id="tour-title">New to graphs?</h2>
-                <a
-                  class="tour-start"
-                  href="../vanilla/quick-start/index.html?tour=1"
-                  >Start the six-step tour <span aria-hidden="true">→</span></a
-                >
-              </div>
-              <nav aria-label="Graph tour steps">
-                <!-- gallery-recommendations -->
-              </nav>
-            </section>
-
             <div
               id="examples-list"
               class="examples-list"
@@ -616,7 +560,9 @@
             >
               <p class="empty-state" hidden>
                 No examples match these filters. Try a shorter search, choose
-                another category, platform or feature, or reset filters.
+                another category, platform or feature, or reset filters. More
+                examples, also for Svelte and Angular, are in the
+                <a href="../storybook/">Storybook</a>.
               </p>
               <!-- gallery-rows -->
             </div>
@@ -664,8 +610,8 @@
           </div>
           <div>
             <h2>Project</h2>
-            <a href="https://github.com/kwitosse/graphspotlight">GitHub</a>
             <a href="../blog/">Blog</a>
+            <a href="https://github.com/kwitosse/graphspotlight">GitHub</a>
             <a href="../docs/project-status.html">Project status</a>
             <a href="../docs/roadmap.html">Roadmap</a>
             <a href="../docs/troubleshooting.html">Troubleshooting</a>

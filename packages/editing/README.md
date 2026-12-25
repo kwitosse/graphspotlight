@@ -9,6 +9,10 @@ Depends on `@graphspotlight/core`, `@graphspotlight/renderer` and `@graphspotlig
 
 ```ts
 import {
+  createGraphEngine,
+  installGraphExtension
+} from '@graphspotlight/engine'
+import {
   createEdgeEditing,
   createPortAnchorResolver,
   createPortModel
@@ -92,6 +96,9 @@ cancellation. The React host editor demonstrates this in `/?demo=keyboard`.
 ## Undo/redo
 
 ```ts
+import { createEditHistory, bindHistoryKeys } from '@graphspotlight/editing'
+import { attachGraphInput } from '@graphspotlight/interactions'
+
 const history = createEditHistory(engine.store)
 createEdgeEditing({ renderer, container: host, ports, history })
 attachGraphInput(host, engine, renderer, {
@@ -158,6 +165,8 @@ links to the copyable Canvas and keyboard recipe.
 ## Resize, bend points, labels and palette
 
 ```ts
+import { createDiagramTools, attachNodePalette } from '@graphspotlight/editing'
+
 const tools = createDiagramTools({ renderer, container: host, ports, history })
 attachNodePalette(paletteElement, {
   engine,

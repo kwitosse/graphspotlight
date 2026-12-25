@@ -33,7 +33,7 @@ const routes = [
   {
     name: 'landing',
     entry: '/',
-    pathname: '/gallery/',
+    pathname: '/',
     ready: (page) =>
       page.locator('#hero-graph[data-ready="true"] canvas').waitFor()
   },

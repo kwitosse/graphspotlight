@@ -7,7 +7,10 @@ test('follow Orders in the explorer, run a starter and find the comparisons', as
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('/')
   await page
-    .getByRole('link', { name: 'Explore dependencies', exact: true })
+    .getByRole('link', { name: 'All demos and examples', exact: true })
+    .click()
+  await page
+    .getByRole('link', { name: 'Trace a request from shop to payment' })
     .click()
   await page.getByLabel('Find a component').fill('Orders')
   await page.getByRole('button', { name: /^Orders/ }).click()

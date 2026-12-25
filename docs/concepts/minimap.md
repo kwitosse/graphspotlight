@@ -19,6 +19,9 @@ engine extensions and renderer HTML layers. The filtered/grouped render snapshot
 remains its only graph source. No layouts or extra engine run.
 
 ```ts
+import { installGraphExtension } from '@graphspotlight/engine'
+import { createMinimapPlugin } from '@graphspotlight/layer-minimap'
+
 const overview = installGraphExtension(
   engine,
   createMinimapPlugin({
@@ -60,6 +63,9 @@ installing it on the next engine. An installation binds its callbacks to that
 engine. Both engines can stay alive when the app switches between views.
 
 ```ts
+import { installGraphExtension } from '@graphspotlight/engine'
+import { createMinimapPlugin } from '@graphspotlight/layer-minimap'
+
 const returnFocus = overviewElement.contains(
   overviewElement.ownerDocument.activeElement
 )

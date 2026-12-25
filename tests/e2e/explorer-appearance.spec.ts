@@ -64,8 +64,18 @@ test('appearance preserves the live graph, camera, dragged positions and explora
   await canvas.evaluate((element) => {
     element.dataset.retainedInstance = 'original'
   })
-  const before = await kindPixels(page)
-  expect(before.length).toBeGreaterThan(10)
+  // The highlight fades in, so measure only once the picture stands still.
+  let before = await kindPixels(page)
+  await expect
+    .poll(
+      async () => {
+        const previous = before
+        before = await kindPixels(page)
+        return before.length > 10 && String(before) === String(previous)
+      },
+      { intervals: [250] }
+    )
+    .toBe(true)
   const zoomBefore = await page.getByLabel('Zoom level').textContent()
   const tableBefore = await page
     .getByRole('table', { name: 'Source graph items' })
@@ -497,21 +507,26 @@ test('Commerce reference scene preserves Orders while Payments has keyboard focu
   await expect(orders).toHaveAttribute('aria-pressed', 'true')
   await expect(payments).toHaveAttribute('aria-pressed', 'false')
   await expect(inspector.getByRole('heading', { name: 'Orders' })).toBeVisible()
-  await expect
-    .poll(() =>
-      canvas.evaluate((element: HTMLCanvasElement) => {
-        const data = element
-          .getContext('2d')!
-          .getImageData(0, 0, element.width, element.height).data
-        let pixels = 0
-        for (let i = 0; i < data.length; i += 4) {
-          if (data[i] === 173 && data[i + 1] === 73 && data[i + 2] === 12)
-            pixels++
-        }
-        return pixels
-      })
-    )
-    .toBeGreaterThan(12)
+  // The selected node uses the same blue, so compare with and without focus.
+  const bluePixels = () =>
+    canvas.evaluate(async (element: HTMLCanvasElement) => {
+      for (let frame = 0; frame < 2; frame++)
+        await new Promise((resolve) => requestAnimationFrame(resolve))
+      const data = element
+        .getContext('2d')!
+        .getImageData(0, 0, element.width, element.height).data
+      let pixels = 0
+      for (let i = 0; i < data.length; i += 4) {
+        if (data[i] === 50 && data[i + 1] === 79 && data[i + 2] === 229)
+          pixels++
+      }
+      return pixels
+    })
+  await payments.blur()
+  const withoutFocus = await bluePixels()
+  await payments.focus()
+  await expect(payments).toBeFocused()
+  await expect.poll(bluePixels).toBeGreaterThan(withoutFocus + 12)
   if (evidence) {
     await page.evaluate(() => scrollTo(0, 0))
     await page.screenshot({ path: `${evidence}/commerce-focus.png` })
@@ -557,7 +572,11 @@ test('appearance follows a shared preference across the product and docs', async
   })
   await appearance.selectOption('dark')
   await page
-    .getByRole('link', { name: 'Explore dependencies', exact: true })
+    .getByRole('link', { name: 'All demos and examples', exact: true })
+    .click()
+  await expect(appearance).toHaveValue('dark')
+  await page
+    .getByRole('link', { name: 'Trace a request from shop to payment' })
     .click()
   for (const navigate of [
     () =>
