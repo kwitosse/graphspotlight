@@ -305,9 +305,9 @@ describe('arranged layouts', () => {
     expect(() => createBalloonLayout({ rootId: 99 }).run(snapshot)).toThrow(
       'root 99'
     )
-    expect(() => createTimelineLayout({ time: 'gone' }).run(snapshot)).toThrow(
-      'time of node 0'
-    )
+    expect(() =>
+      createTimelineLayout<Item>({ time: 'gone' as 'at' }).run(snapshot)
+    ).toThrow('time of node 0')
     expect(() =>
       createIndentedLayout({ parentId: () => 99 }).run(snapshot)
     ).toThrow('parent 99')
@@ -612,6 +612,16 @@ describe('trees', () => {
     expect(Math.sign(at.get('deep')!.x - at.get('b1')!.x)).toBe(sides[1])
   })
 
+  it('grows a mind map up and down', () => {
+    const at = positionsOf(
+      createMindMapLayout({ direction: 'TB' }).run(links(company))
+    )
+    const boss = at.get('boss')!.y
+    const sides = ['a', 'b', 'c'].map((id) => Math.sign(at.get(id)!.y - boss))
+    expect(new Set(sides)).toEqual(new Set([1, -1]))
+    expect(Math.sign(at.get('deep')!.y - at.get('b1')!.y)).toBe(sides[1])
+  })
+
   it('ends a dendrogram on one line or one circle', () => {
     const ends = ['c', 'a1', 'a2', 'deep']
     const line = positionsOf(createDendrogramLayout().run(links(company)))
@@ -799,7 +809,7 @@ it('runs in an engine, with routes and without calling for them', async () => {
   })
   await engine.runLayout()
   expect(engine.snapshot().nodes[0]!.position).not.toBeNull()
-  expect(engine.getLayoutArtifacts().edgeRoutes.length).toBeGreaterThan(0)
+  expect(engine.getLayoutArtifacts().edgeRoutes!.length).toBeGreaterThan(0)
   engine.destroy()
 })
 
@@ -810,7 +820,7 @@ it('installs its routes in an engine: every layout', async () => {
       graph: network(25, 40),
       layout: all[name]() as GraphLayout<Item, Way>
     })
-    await engine.runLayout(undefined, { measureNodes: { padding: 3 } })
+    await engine.runLayout({ measureNodes: { padding: 3 } })
     expect(engine.snapshot().nodes[0]!.position).not.toBeNull()
     engine.destroy()
   }
@@ -850,6 +860,12 @@ it('draws the areas of a layout as a layer', () => {
     const room = id === 'team 2' ? 0 : Math.max(12, radius! * 0.3) + 8
     expect(bounds[index]).toMatchObject({ y: y - room, height: height + room })
   })
+})
+
+it('gives several area layers IDs of their own', () => {
+  const layout = createClusterLayout<Item, Way>({ group: 'team' })
+  expect(createRegionLayer({ layout }).id).toBe('layout-regions')
+  expect(createRegionLayer({ id: 'teams', layout }).id).toBe('teams')
 })
 
 it('reads the size that an app gives its nodes', () => {
