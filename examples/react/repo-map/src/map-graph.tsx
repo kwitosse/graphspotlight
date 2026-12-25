@@ -313,6 +313,7 @@ export function MapGraph({
     colors,
     dimmed: impact !== null || focus !== null,
     names: changed.map((path) => ({
+      path,
       text: nameOf(path),
       ...packing.files.get(path)!
     }))
