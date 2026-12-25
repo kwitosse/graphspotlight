@@ -53,8 +53,8 @@ const graph = {
 </template>
 ```
 
-Set the height on `Graph` itself. It does not fill the height of its parent, and
-without a height the graph stays blank.
+The graph fills its parent. Give the parent or `Graph` itself a height, or the
+graph stays blank.
 
 Nodes without positions are arranged automatically. Pass a layout from
 `@graphspotlight/layouts` to choose another arrangement, or `:layout="null"` to

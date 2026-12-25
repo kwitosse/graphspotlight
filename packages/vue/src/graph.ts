@@ -5,6 +5,7 @@ import {
   markRaw,
   onBeforeUnmount,
   onMounted,
+  onUpdated,
   provide,
   shallowRef,
   toRaw,
@@ -46,10 +47,12 @@ import {
   type ViewNodeProvenance
 } from '@graphspotlight/engine'
 import {
+  fillParent,
   finishLayout,
   getGraphLayers,
   updateGraphPresentation,
-  type GraphPresentation
+  type GraphPresentation,
+  type ParentFill
 } from '@graphspotlight/engine/internal'
 import {
   attachGraphItemList,
@@ -507,7 +510,8 @@ const graphEmits = {
 /* eslint-enable @typescript-eslint/no-explicit-any */
 
 /**
- * Thin Vue 3 binding over the Graphora engine. It owns one engine per mounted
+ * Thin Vue 3 binding over the Graphora engine. It fills the element around it,
+ * which needs a height, unless a class or style gives it a size. It owns one engine per mounted
  * host element, forwards props through public engine/interaction contracts and
  * destroys the engine on unmount. Only a new renderer factory recreates the
  * engine, matching `@graphspotlight/react`.
@@ -1284,9 +1288,16 @@ export const Graph = /* @__PURE__ */ defineComponent({
     expose(exposed)
     provide(graphViewKey, exposed)
 
-    onMounted(() => start(false))
+    let fill: ParentFill | undefined
+    onMounted(() => {
+      // Before the engine mounts, so that it starts with the final size.
+      if (host.value) fill = fillParent(host.value)
+      start(false)
+    })
+    onUpdated(() => fill?.update())
     onBeforeUnmount(() => {
       unmounted = true
+      fill?.dispose()
       if (runtime !== null) retire(runtime, false)
     })
 

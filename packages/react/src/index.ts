@@ -86,8 +86,10 @@ import {
   type ViewNodeProvenance
 } from '@graphspotlight/engine'
 import {
+  fillParent,
   updateGraphPresentation,
-  type GraphPresentation
+  type GraphPresentation,
+  type ParentFill
 } from '@graphspotlight/engine/internal'
 import type { MinimapLayerRegistrar } from '@graphspotlight/layer-minimap'
 import {
@@ -394,9 +396,15 @@ export interface GraphProps<
   /** Custom visuals for the default Canvas renderer. */
   readonly visuals?: CanvasVisualsOptions<NodeData, EdgeData>
   readonly rendererFactory?: GraphRendererFactory<NodeData, EdgeData>
-  /** Give the graph a height here or with `style`. Without one it stays blank. */
+  /**
+   * Classes for the element around the drawing. Without a size of its own, the
+   * graph fills its parent. The graph stays blank when neither the graph nor its
+   * parent has a height.
+   */
   readonly className?: string
+  /** Styles for the element around the drawing. A height here wins. */
   readonly style?: React.CSSProperties
+  /** Names the graph for screen readers. Defaults to `Graph visualization`. */
   readonly ariaLabel?: string
   /**
    * Defaults to a named group, or to an image when `itemList` is off. An
@@ -641,6 +649,19 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
       graphRuntimeProps.set(runtime, props)
     }
   }, [props])
+
+  // Before the engine mounts, so that it starts with the final size.
+  const fillRef = React.useRef<ParentFill | null>(null)
+  useCommittedEffect(() => {
+    const container = containerRef.current
+    if (container === null) return undefined
+    const fill = (fillRef.current = fillParent(container))
+    return () => {
+      fillRef.current = null
+      fill.dispose()
+    }
+  }, [])
+  useCommittedEffect(() => fillRef.current?.update())
 
   React.useImperativeHandle(
     ref,
@@ -1427,8 +1448,8 @@ async function rearrangeAround<NodeData, EdgeData>(
 // together with its renderer.
 
 /**
- * Draws an interactive graph from nodes and edges. The element around it needs
- * a height. Without a `layout` and without positions, a force layout arranges
+ * Draws an interactive graph from nodes and edges. It fills the element around
+ * it, which needs a height, unless `className` or `style` give it a size. Without a `layout` and without positions, a force layout arranges
  * the nodes.
  */
 export const Graph = /* @__PURE__ */ createGraphComponent(CanvasGraphRenderer)

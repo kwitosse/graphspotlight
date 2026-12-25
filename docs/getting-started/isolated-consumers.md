@@ -110,7 +110,8 @@ and [server and client components](https://nextjs.org/docs/app/getting-started/s
 
 ## Assets, base paths and CSP
 
-Give the element around the graph a real height. The graph fills it. When you
+Give the element around the graph a real height. The graph fills it, unless a
+class or style gives the graph its own size. When you
 move a built app, keep all files your bundler writes, including the worker files.
 If the app runs under a path such as `/tools/`, set the bundler's base path to
 the same value.

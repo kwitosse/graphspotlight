@@ -59,7 +59,8 @@ export function ServiceMap() {
 }
 ```
 
-- Without a height, the graph stays blank.
+- The graph fills its parent when that has a height. A height from `style` or
+  `className` wins. Without either, the graph stays blank.
 - Keep `graph` outside the component or memoize it. A new object reloads the data.
   Built-in layouts and themes can be created inline. See
   [change the layout or theme](#change-the-layout-or-theme).
