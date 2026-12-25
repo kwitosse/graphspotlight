@@ -20,6 +20,10 @@ it. It depends on `@graphspotlight/core`, `@graphspotlight/renderer` and
 
 ```ts
 import {
+  createGraphEngine,
+  installGraphExtension
+} from '@graphspotlight/engine'
+import {
   createEdgeEditing,
   createPortAnchorResolver,
   createPortModel
@@ -148,6 +152,8 @@ end it in `onDragLifecycle`, which reports the end of every drag. A step that
 stays open blocks undo and every other edit:
 
 ```ts
+import { attachGraphInput } from '@graphspotlight/interactions'
+
 let drag: EditTransaction | undefined
 attachGraphInput(host, engine, renderer, {
   onDragLifecycle({ phase }) {

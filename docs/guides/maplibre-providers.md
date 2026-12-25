@@ -61,6 +61,8 @@ copies; the default fixture uses single-world mode.
 Vite configuration for a real subpath:
 
 ```ts
+import { defineConfig } from 'vite'
+
 export default defineConfig({
   base: '/geo-provider/',
   build: { assetsInlineLimit: 0 }

@@ -1,7 +1,7 @@
 {
   "provenance": {
     "repository": "https://github.com/kwitosse/graphspotlight",
-    "revision": "sha256:fa625c56ea128a037e8722211ec9dfdb95c30c907d281027c1b67c51d57d67ad",
+    "revision": "sha256:0a59db2b431813177b0086a797da8db61a8d89ce54dc3b91c12e1c87b1c51c5c",
     "visibility": "Public source repository.",
     "license": "MIT",
     "licensePath": "graph-library/LICENSE",
@@ -44,8 +44,8 @@
       "id": "graph-library/docs/concepts/composable-views.md",
       "title": "Filtered views",
       "category": "concepts",
-      "bytes": 3566,
-      "sha256": "29087a17dd0ff6cf866dc3e981649f6bb47c947bfb26c8085fce815bb0864a11",
+      "bytes": 3626,
+      "sha256": "84d0cdbc71306972ee21920a8c01bf89f016c1377a3f7335fecb9d6bbc26c954",
       "exclusions": {
         "external": 0,
         "unsupported": 0,
@@ -92,8 +92,8 @@
       "id": "graph-library/docs/concepts/reusable-exploration.md",
       "title": "Search, focus and selection",
       "category": "concepts",
-      "bytes": 15481,
-      "sha256": "7cbc2c31b23770fef730933912925c9d2e2220ca81dc140afacc1b6ada722dcc",
+      "bytes": 15541,
+      "sha256": "73bc0fb94e8134a17c1898790d43a48e2dac298d082965c4929a624c073bfe80",
       "exclusions": {
         "external": 0,
         "unsupported": 1,

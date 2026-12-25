@@ -33,6 +33,17 @@ const visual = createCanvasImageVisual(asset, {
   height: 40,
   fit: 'cover'
 })
+// The node must be at least as large as the image, or drawing it fails.
+engine.setStyleRules({
+  nodes: [
+    {
+      id: 'image-size',
+      appearance: (node) => ({
+        node: node.id === 'service' ? { shape: 'square', radius: 20 } : {}
+      })
+    }
+  ]
+})
 const stop = asset.subscribe(() => renderer.invalidateVisuals())
 renderer.setVisuals({ node: (node) => (node.id === 'service' ? visual : null) })
 
