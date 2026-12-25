@@ -208,7 +208,8 @@ Hierarchical directions are `TB`, `BT`, `LR`, and `RL`. Cycles are accepted, but
 their edges cannot all follow the requested rank direction.
 
 Nodes with the same parent stand in the order of your data, from left to right or
-from top to bottom, unless another order has fewer crossings.
+from top to bottom, unless another order has fewer crossings. This does not apply
+to a graph with open groups.
 
 Parts of the graph that no edge connects are arranged in rows. Set
 `packComponents: false` to place all of them side by side.
