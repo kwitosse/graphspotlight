@@ -177,6 +177,13 @@ const recipes = {
       })
     }
   },
+  'react-dbt-lineage': {
+    width: 1300,
+    async ready(page) {
+      await page.setViewportSize({ width: 1300, height: 620 })
+      await page.addStyleTag({ content: '.scope { visibility: hidden }' })
+    }
+  },
   'vanilla-group-scope': groupScope,
   'react-group-scope': groupScope,
   'vanilla-saved-queries': savedQuery,

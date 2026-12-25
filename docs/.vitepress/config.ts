@@ -175,6 +175,7 @@ export default defineConfig({
           { text: 'Playground', link: '/guides/playground.html' },
           { text: 'Templates', link: '/guides/templates.html' },
           { text: 'Common tasks', link: '/guides/common-tasks.html' },
+          { text: 'Test a component', link: '/guides/testing.html' },
           {
             text: 'Map your records in TypeScript',
             link: '/getting-started/vanilla-payments.html'
@@ -372,6 +373,7 @@ export default defineConfig({
           { text: 'Repository map', link: '/guides/repo-map.html' },
           { text: 'Agent replay', link: '/guides/agent-replay.html' },
           { text: 'npm time machine', link: '/guides/npm-time-machine.html' },
+          { text: 'dbt lineage', link: '/guides/dbt-lineage.html' },
           {
             text: 'Compare versions',
             link: '/concepts/version-comparison.html'

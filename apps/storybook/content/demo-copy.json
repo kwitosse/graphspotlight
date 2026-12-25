@@ -95,6 +95,10 @@
     "prompt": "Drag the slider, then click a red step to see what failed.",
     "aliases": "AI agent replay Claude Code session transcript tool calls subagents timeline trace"
   },
+  "react-dbt-lineage": {
+    "prompt": "Select a model to see what depends on it, or open your own manifest.json.",
+    "aliases": "dbt lineage data lineage manifest.json run_results models sources exposures metrics tests downstream impact analytics engineering warehouse"
+  },
   "react-npm-time-machine": {
     "prompt": "Drag the slider, then choose one of the biggest changes.",
     "aliases": "npm time machine package history dependencies over time timeline slider webpack gulp karma eslint mocha express"
