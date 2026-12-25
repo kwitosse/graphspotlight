@@ -47,8 +47,8 @@ workspace builds. See [project status](docs/project-status.md) and
   and clusters. `createRegionLayer` draws the lanes and areas behind the graph.
 - **Looks:** 15 node styles and 11 edge styles, such as metric cards, pie charts,
   avatars and flowing edges, and five color themes in light and dark.
-- **Labels in React:** `<Graph labels={{ mode: 'all' }} />` draws every label. The
-  Canvas renderer has `setLabels()`.
+- **Labels in React:** the `labels` prop of `Graph` chooses which labels are drawn,
+  for example every one with `mode: 'all'`. The Canvas renderer has `setLabels()`.
 - **Next.js:** a page can render `Graph` directly from a server component. There are
   guides for Next.js, Nuxt, SvelteKit and Astro.
 - **Your own layouts** can recognize closed groups with `context.closedGroups`.
