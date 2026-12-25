@@ -105,6 +105,7 @@ describe('renderer style resolution', () => {
       opacity: 1,
       visible: true,
       curved: true,
+      cornerRadius: 8,
       arrow: {
         end: false,
         size: 14

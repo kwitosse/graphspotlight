@@ -232,7 +232,7 @@ describe('custom Canvas visuals', () => {
             { x: 0, y: 10 },
             { x: 50, y: 0 }
           ],
-          style: { ...base.edges[0].style, opacity: 0.65 }
+          style: { ...base.edges[0].style, cornerRadius: 0, opacity: 0.65 }
         }
         const snapshot = {
           ...base,

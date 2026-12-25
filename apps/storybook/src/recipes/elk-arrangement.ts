@@ -26,6 +26,7 @@ import {
   type ElkLayoutModelOrder,
   type ElkLayoutOptions,
   type ElkLayoutRequirements,
+  type ElkNodeBox,
   type ElkWorkerPort,
   type ResolvedElkLayoutOptions
 } from '@graphspotlight/layout-elk'
@@ -186,14 +187,11 @@ export async function runElkArrangement(
   try {
     signal.throwIfAborted()
     const layout = new ElkLayout(options)
-    type Box = NonNullable<Parameters<ElkLayout['createElkGraph']>[1]>[number]
-    const boxes = geometry.nodes.map(({ size, padding }) => {
-      const box: Box = {
-        width: size.width + padding.left + padding.right,
-        height: size.height + padding.top + padding.bottom
-      }
-      return box
-    })
+    const boxes = geometry.nodes.map(({ size, padding }): ElkNodeBox => ({
+      width: size.width,
+      height: size.height,
+      padding
+    }))
     const request = layout.createElkGraph(snapshot, boxes)
     const placed = await layout.run(snapshot, {
       signal,
@@ -207,6 +205,7 @@ export async function runElkArrangement(
         abortSignal: layout.capabilities.abortSignal,
         nodeGeometry: layout.capabilities.nodeGeometry,
         edgeRoutes: layout.capabilities.edgeRoutes,
+        edgeRoutesByDefault: layout.capabilities.edgeRoutesByDefault,
         labelPlacements: layout.capabilities.labelPlacements
       },
       request: graph(request),

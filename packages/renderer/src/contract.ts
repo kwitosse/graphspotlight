@@ -343,6 +343,13 @@ export interface ResolvedEdgeStyle {
   readonly opacity: number
   readonly visible: boolean
   readonly curved: boolean
+  /**
+   * Rounds the bends of routed edges and of edges with waypoints. The radius is
+   * in world units, so it grows with the nodes when a person zooms in. It gets
+   * smaller where a bend has little room. `0` draws sharp bends. Default 8.
+   * Snapshots without it have sharp bends.
+   */
+  readonly cornerRadius?: number
   readonly arrow: RenderArrowStyle
 }
 
@@ -517,6 +524,7 @@ export const DEFAULT_RENDER_THEME: ResolvedTheme = Object.freeze({
     opacity: 1,
     visible: true,
     curved: false,
+    cornerRadius: 8,
     arrow: Object.freeze({
       end: true,
       size: 8

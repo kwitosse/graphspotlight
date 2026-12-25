@@ -220,6 +220,7 @@ describe('ELK layout adapter', () => {
           }))
         },
         viewport: createViewport({ width: 600, height: 400, zoom: 1.25 }),
+        theme: { edge: { cornerRadius: 0 } },
         renderer: {
           mount() {},
           unmount() {},

@@ -167,7 +167,15 @@ Edges support `line`, `curve`, `curve-horizontal` and `curve-vertical`. Use
 `curve-horizontal` for layouts that run from left to right: the edge leaves a
 node on one side and enters the next one on the facing side. `curve-vertical`
 does the same from top to bottom. Set the shape once in `theme.edge.shape` for
-all edges. Built-in node styles use `radius` for size.
+all edges.
+
+Routed edges, for example from the hierarchical layout, ELK or the obstacle
+router, have rounded bends. `theme.edge.cornerRadius` sets the radius in graph
+units (default 8), and `0` gives sharp corners. A style rule or the style
+attribute of one edge can set its own radius. Bends with little room get a
+smaller one. Clicks, labels and image exports follow the drawn line.
+
+Built-in node styles use `radius` for size.
 For application-owned drawing and hit regions, use
 [custom Canvas visuals](../concepts/custom-canvas-visuals.md);
 [managed visual assets](../concepts/managed-visual-assets.md) provide image and
