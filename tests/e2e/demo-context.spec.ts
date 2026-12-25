@@ -18,6 +18,8 @@ for (const path of [
     await expect(details).not.toHaveAttribute('open')
     for (const width of [320, 390, 768, 1440]) {
       await page.setViewportSize({ width, height: 844 })
+      // The canvas follows a new width a moment later.
+      await settledPixels(canvas)
       const bounds = await canvas.boundingBox()
       expect(bounds!.y).toBeLessThan(650)
       expect(

@@ -182,7 +182,7 @@ test('the tour moves on, waits while paused or out of view, and stays quiet for 
   await expect(page.locator('#hero-graph')).toBeInViewport()
   await expect
     .poll(async () => {
-      await page.clock.runFor(1000)
+      await page.clock.fastForward(1000)
       return name.textContent()
     })
     .not.toBe(hidden)
