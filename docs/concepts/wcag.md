@@ -58,7 +58,7 @@ does not affect, such as captions or page titles, are left out.
   selected.
 - **Moving nodes:** if positions matter to your users, add buttons or fields that move
   the selected node. If they do not, turn dragging off with
-  `interactive={{ drag: false }}`.
+  `drag: false` in the `interactive` prop.
 - **Groups and arrangement:** describe them in text next to the graph.
 - **Large graphs:** add the [companion list](./graph-companion.md) with search.
 - **Graph editor:** offer [controls without a pointer](../guides/editing.md#touch-and-controls-without-a-pointer).
