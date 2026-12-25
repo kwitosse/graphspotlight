@@ -145,7 +145,7 @@ fieldset label:not(:has(:checked)) .kind-icon {
   font-size: 13px;
   font-weight: 650;
 }
-.amount output {
+.amount b {
   font-weight: 400;
   font-variant-numeric: tabular-nums;
 }

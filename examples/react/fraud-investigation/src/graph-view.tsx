@@ -59,8 +59,8 @@ const fit = { padding: 32, extent: 'rendered', maxZoom: 1.25 } as const
 
 const layouts = {
   network: createForceLayout({
-    linkDistance: 105,
-    chargeStrength: -720,
+    linkDistance: 150,
+    chargeStrength: -1100,
     centerStrength: 0.07,
     collisionRadius: 40,
     iterations: 260

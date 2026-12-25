@@ -247,7 +247,7 @@ export function App() {
         </fieldset>
         <label className="amount">
           <span>
-            Payments from <output>{formatMoney(filters.minAmount)}</output>
+            Payments from <b>{formatMoney(filters.minAmount)}</b>
           </span>
           <input
             type="range"
@@ -256,6 +256,7 @@ export function App() {
             max={MOST}
             step={50}
             value={filters.minAmount}
+            aria-valuetext={formatMoney(filters.minAmount)}
             style={
               {
                 '--fill': `${(filters.minAmount / MOST) * 100}%`
