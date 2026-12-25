@@ -7,6 +7,8 @@ import {
   type GraphExtensionHandle
 } from '@graphspotlight/engine'
 
+import { isEngineDestroyed } from './view.js'
+
 export interface GraphSelectorOptions<Value> {
   readonly isEqual?: (previous: Value, next: Value) => boolean
 }
@@ -26,6 +28,11 @@ export function useGraphSelector<N, E, Value>(
       source: () => (retired ? null : engine),
       subscribe(notify: () => void) {
         if (retired || engine === null) return () => {}
+        if (isEngineDestroyed(engine)) {
+          // React reads the value again after subscribing and gets null.
+          retired = true
+          return () => {}
+        }
         const offGraph = engine.on('graph:changed', notify)
         let offDestroy = () => {}
         try {
@@ -84,7 +91,7 @@ export function useGraphExtension<N, E>(
     )
   const handle = useRef<GraphExtensionHandle | null>(null)
   useEffect(() => {
-    if (engine === null) return
+    if (engine === null || isEngineDestroyed(engine)) return
     const installed = installGraphExtension(engine, factory(), { enabled })
     handle.current = installed
     return () => {

@@ -1,9 +1,16 @@
+import { readFileSync } from 'node:fs'
 import * as React from 'react'
 import { act, create, type ReactTestRenderer } from 'react-test-renderer'
 import { renderToString } from 'react-dom/server'
+import ts from 'typescript'
 import { describe, expect, it, vi } from 'vitest'
 import { createGraphEngine, type GraphExtension } from '@graphspotlight/engine'
-import { useGraphSelector, useGraphExtension } from '@graphspotlight/react'
+import {
+  GraphControls,
+  useGraphSelector,
+  useGraphExtension,
+  type GraphRef
+} from '@graphspotlight/react'
 
 const makeEngine = (id = 'a') =>
   createGraphEngine<unknown, unknown>({
@@ -364,4 +371,64 @@ describe('React scoped extensions', () => {
     expect(factory).not.toHaveBeenCalled()
     engine.destroy()
   })
+})
+
+// React shows a hidden Activity again by running the effects of children
+// first. They still hold the engine that Graph destroyed on hiding.
+describe('React bindings on an engine that is already destroyed', () => {
+  it('selects null and installs nothing', () => {
+    const engine = makeEngine()
+    const factory = vi.fn((): GraphExtension => ({
+      id: 'late',
+      install: () => () => {}
+    }))
+    const select = (snapshot: ReturnType<Engine['snapshot']> | null) =>
+      snapshot?.nodes.length ?? 'none'
+    function Panel() {
+      const count = useGraphSelector(engine, select)
+      useGraphExtension(engine, factory)
+      // Layout effects run before the hooks above subscribe.
+      React.useLayoutEffect(() => engine.destroy(), [])
+      return React.createElement('output', null, count)
+    }
+    let root!: ReactTestRenderer
+    act(() => {
+      root = create(React.createElement(Panel))
+    })
+    expect(root.root.findByType('output').children).toEqual(['none'])
+    expect(factory).not.toHaveBeenCalled()
+    act(() => root.unmount())
+  })
+
+  it('hides the controls until the view has a new engine', () => {
+    let engine: Engine | null = makeEngine()
+    const view = { getEngine: () => engine } as unknown as GraphRef
+    function Panel() {
+      React.useLayoutEffect(() => {
+        engine?.destroy()
+        engine = null
+      }, [])
+      return React.createElement(GraphControls, { view })
+    }
+    let root!: ReactTestRenderer
+    act(() => {
+      root = create(React.createElement(Panel))
+    })
+    expect(root.root.findAllByType('button')).toHaveLength(0)
+    act(() => root.unmount())
+  })
+})
+
+it('marks the package as client code for React Server Components', () => {
+  const source = readFileSync(
+    new URL('../packages/react/src/index.ts', import.meta.url),
+    'utf8'
+  )
+  const [first] = ts.createSourceFile(
+    'index.ts',
+    source,
+    ts.ScriptTarget.ES2022,
+    true
+  ).statements
+  expect(first?.getText()).toBe("'use client'")
 })
