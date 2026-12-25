@@ -29,6 +29,9 @@ const preview: Preview = {
             'Force',
             'Trees and rings',
             'Lanes',
+            'Values and time',
+            'Lines and grids',
+            'Groups and networks',
             'ELK',
             'Spacing and packing',
             'Data changes'

@@ -63,6 +63,7 @@ PAGES = {
     "docs/concepts/custom-canvas-visuals.html",
     "docs/concepts/custom-layers.html",
     "docs/concepts/data-reconciliation.html",
+    "docs/concepts/diagram-layouts.html",
     "docs/concepts/edge-bundling.html",
     "docs/concepts/edge-flow.html",
     "docs/concepts/engine-lifecycle.html",

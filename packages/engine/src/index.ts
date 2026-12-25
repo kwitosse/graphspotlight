@@ -131,6 +131,8 @@ export type {
   SavedViewHistory
 } from './saved-view.js'
 export { createGroupBackgroundLayer } from './group-layer.js'
+export { createRegionLayer } from './region-layer.js'
+export type { RegionLayerOptions } from './region-layer.js'
 export {
   createGroupControlLayer,
   createTreeControlLayer

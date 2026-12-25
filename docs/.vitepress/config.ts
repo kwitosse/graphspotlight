@@ -253,6 +253,10 @@ export default defineConfig({
             text: 'Trees and rings',
             link: '/concepts/structural-layouts.html'
           },
+          {
+            text: 'Diagram layouts',
+            link: '/concepts/diagram-layouts.html'
+          },
           { text: 'Team lanes', link: '/guides/team-lanes.html' },
           { text: 'Compare layouts', link: '/guides/layout-lab.html' },
           { text: 'Preview a layout', link: '/layout-preview.html' },

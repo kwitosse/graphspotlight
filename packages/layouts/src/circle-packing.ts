@@ -120,7 +120,7 @@ export function packCircleForest(
     siblings.sort((a, b) => radius[b] - radius[a] || a - b)
     const r = Float64Array.from(siblings, (index) => radius[index])
     const spots = packSiblings(r.map((value) => value + nodeGap / 2))
-    const around = enclose(spots.x, spots.y, r)
+    const around = smallestCircle(spots.x, spots.y, r)
     siblings.forEach((index, at) => {
       x[index] = spots.x[at] - around.x
       y[index] = spots.y[at] - around.y
@@ -279,7 +279,11 @@ interface Disk {
  * one that sticks out most until none does. At most three circles decide the
  * result, and each step makes it larger, so this ends after a few steps.
  */
-function enclose(x: Float64Array, y: Float64Array, r: Float64Array): Disk {
+export function smallestCircle(
+  x: Float64Array,
+  y: Float64Array,
+  r: Float64Array
+): Disk {
   if (r.length === 0) return { x: 0, y: 0, r: 0 }
   const disk = (index: number): Disk => ({
     x: x[index],

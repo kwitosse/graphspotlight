@@ -123,8 +123,9 @@ measure the nodes with `measureNodes: { padding: 12 }`. After a drag, run the
 layout again to refresh the edges of the moved node.
 
 The tree layout with [stacked leaves](concepts/structural-layouts.md#stacked-leaves)
-leads its edges around the cards as well. Other built-in layouts return node
-positions only. Add a
+leads its edges around the cards as well, and so do some
+[diagram layouts](concepts/diagram-layouts.md#curved-and-bent-edges). Other
+built-in layouts return node positions only. Add a
 [routing stage after the layout](guides/layouts.md#route-around-measured-obstacles),
 or use the [ELK Layered adapter](guides/layouts.md#use-the-optional-elk-layered-adapter),
 which places and routes in one run.
