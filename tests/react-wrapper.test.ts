@@ -516,8 +516,10 @@ describe('Graph React wrapper', () => {
     })
     expect(ready().getEngine()!.snapshot().nodes[1]!.position).toBeNull()
 
+    const run = vi.fn()
     const hosted = await mountGraph({
       graph: { nodes: [{ id: 'a' }, { id: 'b' }] } as never,
+      layout: { name: 'unused', run },
       onReady: (api) =>
         void api.getEngine()!.startLayout(createGridLayout(), {
           fitToView: false
@@ -528,6 +530,20 @@ describe('Graph React wrapper', () => {
     expect(Math.abs(a!.position!.x - b!.position!.x)).toBe(
       DEFAULT_GRID_LAYOUT_CELL_WIDTH
     )
+    expect(run).not.toHaveBeenCalled()
+  })
+
+  it('reports the camera after a layout fits the graph', async () => {
+    const onViewportChange = vi.fn()
+    const { ready } = await mountGraph({
+      graph: { nodes: [{ id: 'a' }, { id: 'b' }] } as never,
+      layout: createGridLayout(),
+      fitToViewOnLayout: true,
+      onViewportChange
+    })
+    await act(() => vi.waitFor(() => expect(onViewportChange).toBeCalled()))
+    const viewport = ready().getEngine()!.getViewport()
+    expect(onViewportChange.mock.calls).toEqual([[viewport, 'layout']])
   })
 
   it('reports a pending layout failure to the current error callback', async () => {

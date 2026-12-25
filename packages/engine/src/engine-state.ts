@@ -168,8 +168,10 @@ export class EngineState<NodeData, EdgeData> {
   suspendTimeline: (() => void) | null = null
   /** The view that playback just reached. Its picture blends in. */
   blendedView: object | null = null
-  /** The fit of the last layout, while the host has no size yet. */
+  /** The fit of the last layout, while the host has no room for it. */
   fitWhenSized: GraphEngineFitOptions | null = null
+  /** Tells a framework binding that a layout moved the camera. */
+  onLayoutFit: ((viewport: ViewportState) => void) | null = null
   readonly fitViewportTargets = new WeakSet<object>()
   /** The camera of the last fit that showed the whole graph. */
   wholeGraphViewport: ViewportState | null = null

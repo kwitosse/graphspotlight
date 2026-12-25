@@ -47,6 +47,8 @@ import {
 } from '@graphspotlight/engine'
 import {
   finishLayout,
+  isArranging,
+  onLayoutFit,
   getGraphLayers,
   updateGraphPresentation,
   type GraphPresentation
@@ -1140,6 +1142,9 @@ export const Graph = /* @__PURE__ */ defineComponent({
         lastGraph = props.graph
         handledGraph = props.graph
         next.cleanups.push(() => next.follower.dispose())
+        onLayoutFit(created, (viewport) => {
+          if (next.active) emit('viewportChange', viewport, 'layout')
+        })
         next.cleanups.push(created.onAny((event) => emit('graphEvent', event)))
         next.cleanups.push(
           created.onLifecycle('engine:destroyed', () => retire(next, true))
@@ -1185,7 +1190,8 @@ export const Graph = /* @__PURE__ */ defineComponent({
         next.follower.update(followNewNodes())
         engine.value = created
         emit('ready', exposed)
-        if (!next.active) return
+        // A layout that the app started on `ready` replaces the `layout` prop.
+        if (!next.active || isArranging(created)) return
         if (
           !preserve ||
           firstLayout ||

@@ -17,7 +17,9 @@ const METRIC_FIELDS = [
   'actualBoundingBoxLeft',
   'actualBoundingBoxRight',
   'fontBoundingBoxAscent',
-  'fontBoundingBoxDescent'
+  'fontBoundingBoxDescent',
+  'emHeightAscent',
+  'emHeightDescent'
 ] as const
 interface TextState {
   font: string

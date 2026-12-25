@@ -3,7 +3,9 @@ import { describe, expect, it } from 'vitest'
 import { createGraphEngine } from '@graphspotlight/engine'
 import {
   fitBounds,
+  resolveEdgeGeometries,
   worldToScreen,
+  type RenderSnapshot,
   type ViewportState
 } from '@graphspotlight/renderer'
 import {
@@ -466,6 +468,47 @@ describe('Engine fit below minZoom (#383)', () => {
     const engine = createGraphEngine({ graph, viewport })
     const fitted = engine.fitToView({ belowMinZoom: 'clamp' })
     expect(fitted.zoom).toBe(viewport.minZoom)
+    engine.destroy()
+  })
+})
+
+describe('fitting loops', () => {
+  it.each([
+    ['small nodes', 1, 0.2],
+    ['small nodes with three loops', 3, 0.2],
+    ['large nodes with three loops', 3, 4]
+  ])('shows the whole loop above %s', (_name, count, scale) => {
+    let scene!: RenderSnapshot
+    const engine = createGraphEngine({
+      graph: {
+        nodes: [
+          { id: 'top', position: { x: 0, y: 0 } },
+          { id: 'bottom', position: { x: 0, y: 200 / scale } }
+        ],
+        edges: Array.from({ length: count }, (_, index) => ({
+          id: `loop${index}`,
+          source: 'top',
+          target: 'top'
+        }))
+      },
+      viewport,
+      renderer: {
+        mount() {},
+        unmount() {},
+        resize() {},
+        pick: () => null,
+        render: (value) => void (scene = value)
+      }
+    })
+    for (const nodeIds of [undefined, ['top']]) {
+      engine.fitToView({ padding: 10, extent: 'rendered', nodeIds })
+      engine.render()
+      const tops = [...resolveEdgeGeometries(scene).values()].map((shape) =>
+        shape.kind === 'loop' ? shape.center.y - shape.radius : NaN
+      )
+      expect(Math.min(...tops)).toBeGreaterThanOrEqual(10)
+      expect(Math.min(...tops)).toBeLessThan(viewport.height)
+    }
     engine.destroy()
   })
 })

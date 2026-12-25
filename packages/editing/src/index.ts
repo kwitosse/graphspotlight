@@ -72,7 +72,8 @@ export type {
   EditHistoryOptions,
   EditHistoryResult,
   EditHistoryState,
-  EditTransaction
+  EditTransaction,
+  EditTransactionScope
 } from './history.js'
 export {
   copySubgraph,

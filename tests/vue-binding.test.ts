@@ -23,7 +23,6 @@ import {
   Graph,
   useGraphExtension,
   useGraphSelector,
-  vuePackageInfo,
   type GraphExpose,
   type GraphNodeClickEvent,
   type GraphSelectionState
@@ -58,7 +57,6 @@ describe('Graph Vue binding', () => {
     expect(mounted.host().getAttribute('aria-label')).toBe('Vue test graph')
     expect(mounted.host().style.touchAction).toBe('none')
     expect(engine.snapshot().nodes.map((node) => node.id)).toEqual(['a'])
-    expect(vuePackageInfo).toEqual({ name: '@graphspotlight/vue', area: 'vue' })
   })
 
   it('contains a keyboard list that selects like a click', async () => {
@@ -198,6 +196,39 @@ describe('Graph Vue binding', () => {
     await flush()
     const { x, y } = engine.store.getNode('d')!.position!
     expect(Math.abs(x - 260) >= 200 || Math.abs(y) >= 90).toBe(true)
+  })
+
+  it('reports the camera after a layout fits the graph', async ({
+    onTestFinished
+  }) => {
+    onTestFinished(() => void vi.restoreAllMocks())
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(640)
+    vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(480)
+    const onViewportChange = vi.fn()
+    const mounted = mountGraph({
+      graph: { nodes: [{ id: 'a' }, { id: 'b' }] },
+      layout: createGridLayout(),
+      fitToViewOnLayout: { padding: 0 },
+      onViewportChange
+    })
+    await vi.waitFor(() => expect(onViewportChange).toBeCalled())
+    const viewport = mounted.api().getEngine()!.getViewport()
+    expect(onViewportChange.mock.calls).toEqual([[viewport, 'layout']])
+  })
+
+  it('leaves a layout that the app starts on ready alone', async () => {
+    const run = vi.fn()
+    const mounted = mountGraph(
+      {
+        graph: { nodes: [{ id: 'a' }, { id: 'b' }] },
+        layout: { name: 'unused', run }
+      },
+      (api) => void api.getEngine()!.startLayout(createGridLayout())
+    )
+    await flush()
+    const [a, b] = mounted.api().getEngine()!.snapshot().nodes
+    expect(a!.position).not.toEqual(b!.position)
+    expect(run).not.toHaveBeenCalled()
   })
 
   it('loads a new graph prop into the same engine and reruns the layout', async () => {
@@ -917,9 +948,12 @@ function mountComponent(setup: () => void): App {
   return app
 }
 
-function mountGraph(extra: Record<string, unknown> = {}) {
+function mountGraph(
+  extra: Record<string, unknown> = {},
+  onReady?: (api: GraphExpose<TestNodeData>) => void
+) {
   const renderer = mockRenderer<TestNodeData>()
-  const ready = vi.fn()
+  const ready = vi.fn(onReady)
   const graphRef = shallowRef<GraphExpose<TestNodeData> | null>(null)
   const props = shallowRef<Record<string, unknown>>({
     graph: baseGraph,

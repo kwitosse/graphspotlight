@@ -39,6 +39,8 @@ export interface LabelTextMetrics {
   readonly actualBoundingBoxRight?: number
   readonly fontBoundingBoxAscent?: number
   readonly fontBoundingBoxDescent?: number
+  readonly emHeightAscent?: number
+  readonly emHeightDescent?: number
 }
 /** What the built-in renderers pass as `measure`: it can also keep layouts. */
 export interface LabelMeasure {
@@ -64,6 +66,49 @@ export interface LabelTextLayout {
   readonly nodeAnchorOffset: number
   readonly direction: 'ltr' | 'rtl'
   readonly truncated: boolean
+  /** The em box of a single line around its baseline, if the browser tells it. */
+  readonly emBox?: { readonly ascent: number; readonly descent: number }
+}
+
+/**
+ * Where Canvas anchors the em box of an unformatted single line. Other labels
+ * return null and draw their lines at the measured baselines.
+ */
+export function emBoxAnchor(
+  label: Pick<RenderLabel, 'ownerType' | 'layoutCenter' | 'style'> & {
+    readonly textLayout: Pick<LabelTextLayout, 'lines' | 'truncated'>
+  }
+): 'top' | 'middle' | null {
+  const { style, textLayout } = label
+  if (
+    textLayout.truncated ||
+    textLayout.lines.length !== 1 ||
+    style.maxWidth !== undefined ||
+    style.maxLines !== undefined ||
+    style.lineHeight !== undefined ||
+    style.backgroundFill !== undefined ||
+    style.backgroundPadding !== undefined ||
+    style.backgroundInsets !== undefined
+  )
+    return null
+  return label.ownerType === 'node' && label.layoutCenter === undefined
+    ? 'top'
+    : 'middle'
+}
+
+/** The same baseline that Canvas uses for that anchor, from the block center. */
+export function drawnBaseline(
+  label: Parameters<typeof emBoxAnchor>[0] & {
+    readonly textLayout: LabelTextLayout
+  },
+  line: LabelTextLine
+): number {
+  const { emBox, nodeAnchorOffset } = label.textLayout
+  const anchor = emBox ? emBoxAnchor(label) : null
+  if (!emBox || anchor === null) return line.baseline
+  return anchor === 'top'
+    ? emBox.ascent - nodeAnchorOffset
+    : (emBox.ascent - emBox.descent) / 2
 }
 
 /** Checked box dimensions of a label style, before any text is measured. */
@@ -246,6 +291,8 @@ export function layoutScaledLabelText(
     )
     return value
   })
+  const { emHeightAscent: emAscent, emHeightDescent: emDescent } =
+    measured.length === 1 ? measured[0] : {}
   const firstCenter = (-Math.max(0, lines.length - 1) * lineHeight) / 2
   const baseline = firstCenter + (fontAscent - fontDescent) / 2
   let halfHeight = -firstCenter + (fontAscent + fontDescent) / 2
@@ -278,7 +325,14 @@ export function layoutScaledLabelText(
     height,
     nodeAnchorOffset: -firstCenter + (fontAscent + fontDescent) / 2,
     direction: style.direction ?? 'ltr',
-    truncated
+    truncated,
+    ...(emAscent !== undefined &&
+      emDescent !== undefined && {
+        emBox: Object.freeze({
+          ascent: emAscent * metricScale,
+          descent: emDescent * metricScale
+        })
+      })
   })
 }
 

@@ -84,7 +84,9 @@ import {
 } from '@graphspotlight/engine'
 import {
   updateGraphPresentation,
-  type GraphPresentation
+  type GraphPresentation,
+  isArranging,
+  onLayoutFit
 } from '@graphspotlight/engine/internal'
 import type { MinimapLayerRegistrar } from '@graphspotlight/layer-minimap'
 import {
@@ -766,6 +768,10 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
       onDeferredError: (error) => handleError(error, latestProps(runtime))
     })
     lastGraphRef.current = props.graph
+    onLayoutFit(engine, (viewport) => {
+      if (runtime.active)
+        latestPropsRef.current.onViewportChange?.(viewport, 'layout')
+    })
     const removeWheel = listenRuntimeWheel(runtime.input, container)
 
     function retireRuntime(hostDestroyed: boolean) {
@@ -835,7 +841,8 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
           createGraphRef(runtimeRef, latestPropsRef, containerRef)
         )
       }
-      if (runtime.active) {
+      // A layout that the app started in onReady replaces the `layout` prop.
+      if (runtime.active && !isArranging(engine)) {
         const settled = settledLayoutRef.current
         if (
           !preserveUpdates ||

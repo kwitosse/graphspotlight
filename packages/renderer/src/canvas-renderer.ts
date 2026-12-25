@@ -1,3 +1,4 @@
+import { emBoxAnchor } from './label-layout.js'
 import type { GraphRegionNode } from './region-contract.js'
 import {
   CanvasLayerRuntime,
@@ -1754,22 +1755,12 @@ export class SlimCanvasGraphRenderer<
     context.lineWidth = halo / scale
     context.lineJoin = 'round'
     // Preserve existing Canvas em-box anchors for unformatted single lines.
-    if (
-      !label.textLayout.truncated &&
-      label.textLayout.lines.length === 1 &&
-      label.style.maxWidth === undefined &&
-      label.style.maxLines === undefined &&
-      label.style.lineHeight === undefined &&
-      label.style.backgroundFill === undefined &&
-      label.style.backgroundPadding === undefined &&
-      label.style.backgroundInsets === undefined
-    ) {
-      const belowNode =
-        label.ownerType === 'node' && label.layoutCenter === undefined
-      context.textBaseline = belowNode ? 'top' : 'middle'
+    const anchor = emBoxAnchor(label)
+    if (anchor !== null) {
+      context.textBaseline = anchor
       const y =
         label.screenPoint.y -
-        (belowNode ? label.textLayout.nodeAnchorOffset : 0)
+        (anchor === 'top' ? label.textLayout.nodeAnchorOffset : 0)
       if (halo > 0)
         context.strokeText(
           label.textLayout.lines[0].text,

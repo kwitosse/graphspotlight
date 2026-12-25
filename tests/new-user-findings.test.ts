@@ -3,10 +3,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   createGraphEngine,
   createGraphStructure,
-  getGraphLayers,
   createGroupBackgroundLayer,
   createLayoutUpdateController
 } from '../packages/engine/src/index.js'
+import { getGraphLayers } from '../packages/engine/src/internal.js'
 import { CanvasGraphRenderer } from '../packages/renderer/src/index.js'
 
 const nodes = [

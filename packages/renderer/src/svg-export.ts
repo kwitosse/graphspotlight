@@ -1,3 +1,4 @@
+import { drawnBaseline, type LabelTextLayout } from './label-layout.js'
 import type { GraphId } from '@graphspotlight/core'
 import type {
   GraphImageExportOptions,
@@ -102,17 +103,7 @@ export interface SvgResolvedLabel extends RenderLabel {
   readonly backgroundBorderWidth?: number
   readonly backgroundStrokeWidth?: number
   readonly authoredFontSize?: number
-  readonly textLayout: {
-    readonly lines: readonly {
-      readonly text: string
-      readonly x: number
-      readonly baseline: number
-      readonly width: number
-    }[]
-    readonly width: number
-    readonly height: number
-    readonly direction: 'ltr' | 'rtl'
-  }
+  readonly textLayout: LabelTextLayout
 }
 export function resolveSvgLimits(options: GraphSvgExportOptions) {
   const maxElements = options.maxElements ?? 100000,
@@ -530,7 +521,7 @@ export function paintSvgSnapshot<N, E>(input: {
     )
     for (const line of layout.lines)
       writer.append(
-        `<tspan x="${num((label.screenPoint.x + line.x) / scale)}" y="${num((label.screenPoint.y + line.baseline) / scale)}">${escapeSvg(xmlSafeText(line.text))}</tspan>`
+        `<tspan x="${num((label.screenPoint.x + line.x) / scale)}" y="${num((label.screenPoint.y + drawnBaseline(label, line)) / scale)}">${escapeSvg(xmlSafeText(line.text))}</tspan>`
       )
     writer.append('</text>', 0)
     if (label.rotation) writer.append('</g>', 0)

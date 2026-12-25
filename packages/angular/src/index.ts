@@ -51,6 +51,8 @@ import {
   awaitsFirstLayout,
   centerGraphOnNode,
   finishLayout,
+  isArranging,
+  onLayoutFit,
   getGraphLayers,
   updateGraphPresentation,
   updateGraphViewport,
@@ -823,6 +825,7 @@ export class GraphComponent {
       onNodeDoubleClick: (event) => this.nodeDoubleClick.emit(event),
       onViewportChange: (viewport) => this.reportUserMove(viewport)
     })
+    onLayoutFit(engine, (viewport) => this.viewportChange.emit(viewport))
     const unsubscribe = engine.onAny((event) => this.graphEvent.emit(event))
     let unmountStructure: (() => void) | undefined
     const dispose = () => {
@@ -926,6 +929,8 @@ export class GraphComponent {
       this.handledLayoutRequest = request
       this.restored = false
       if (!needsLayout) return
+      // A layout that the app started on `ready` replaces the `layout` input.
+      if (first && isArranging(engine)) return
       this.stopLayout()
       const change = this.collapse
       this.collapse = undefined
