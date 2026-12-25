@@ -754,7 +754,9 @@ export class GraphComponent {
       engine = createGraphEngine({
         graph:
           this.preserves() && !this.awaitsLayout(graph)
-            ? this.positionMemory.prepare(graph)
+            ? this.positionMemory.prepare(graph, {
+                groups: this.applied.viewGroups
+              })
             : graph,
         renderer,
         viewport:
@@ -808,7 +810,10 @@ export class GraphComponent {
         this.positionMemory.capture(live, engine.getNodeMeasurements())
         return this.awaitsLayout(graph)
           ? graph
-          : this.positionMemory.prepare(graph)
+          : this.positionMemory.prepare(graph, {
+              groups: this.presentation().viewGroups,
+              view: engine.viewSnapshot()
+            })
       },
       onDeferredGraphUpdateError: (error) => this.report(error),
       ...createGraphInputEvents(engine, {

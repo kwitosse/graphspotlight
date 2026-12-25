@@ -16,6 +16,8 @@ import { ServiceMapWithControls } from './recipes/graph-controls'
 import controlsSource from './recipes/graph-controls?raw'
 import { GroupedServices } from './recipes/graph-groups'
 import groupsSource from './recipes/graph-groups?raw'
+import { GrowingShop } from './recipes/growing-group'
+import growingSource from './recipes/growing-group?raw'
 import { TeamProcess } from './recipes/layered-groups'
 import layeredSource from './recipes/layered-groups?raw'
 import { EuropeanUnion } from './recipes/graph-timeline'
@@ -54,6 +56,21 @@ export const Groups = {
       </p>
       <GroupedServices />
       <Source source={groupsSource} />
+    </Chrome>
+  )
+}
+
+export const GrowingGroup = {
+  name: 'Add nodes beside a group',
+  render: () => (
+    <Chrome>
+      <h1>Add nodes beside a group</h1>
+      <p>
+        New services of the shop appear inside its box, all others outside.
+        Everything that is already there stays in place.
+      </p>
+      <GrowingShop />
+      <Source source={growingSource} />
     </Chrome>
   )
 }

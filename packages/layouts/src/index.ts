@@ -244,6 +244,7 @@ export type {
   LayoutLabelPlacement,
   LayoutNodeGeometry,
   LayoutOutputRequest,
+  LayoutClosedGroup,
   LayoutGroup,
   LayoutPadding,
   LayoutRevision,

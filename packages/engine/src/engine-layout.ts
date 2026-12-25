@@ -35,7 +35,7 @@ import {
   validateGeometryAwareBounds
 } from './engine-layout-artifacts.js'
 import { validateLayoutArtifacts } from './layout-artifacts.js'
-import { describeOpenGroups } from './layout-groups.js'
+import { describeClosedGroups, describeOpenGroups } from './layout-groups.js'
 import { invalidateRegion } from './engine-position-work.js'
 import { scheduleRenderIfMounted } from './engine-rendering.js'
 import type { GraphViewIdentity, GraphViewState } from './view.js'
@@ -281,6 +281,7 @@ export async function executeLayout<NodeData, EdgeData>(
       )
   }
   const groups = describeOpenGroups(snapshot.groups)
+  const closedGroups = describeClosedGroups(snapshot)
   if (
     (runtime.nodeMeasurements.size || (groups && capabilities?.groups)) &&
     runtime.layoutGeometry === null &&
@@ -317,6 +318,7 @@ export async function executeLayout<NodeData, EdgeData>(
   const context: LayoutRunContext = Object.freeze({
     ...(geometry === undefined || geometry === null ? {} : { geometry }),
     ...(groups && { groups }),
+    ...(closedGroups && { closedGroups }),
     output: Object.freeze(output),
     ...(abortController && { signal: abortController.signal })
   })

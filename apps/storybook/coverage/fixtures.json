@@ -78,6 +78,7 @@
   "node-paint-order": "visuals",
   "node-shape-outlines": "visuals",
   "obstacle-router": "layout",
+  "open-group-placement": "data",
   "position-work-cancellation": "edit",
   "radial-layout": "layout",
   "ranking": "explore",

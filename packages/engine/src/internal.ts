@@ -22,4 +22,5 @@ export {
   type GraphPresentation,
   type GraphPresentationUpdate
 } from './presentation-update.js'
+export { keepFitsClearOf } from './covered-areas.js'
 export { centerGraphOnNode } from './center-on-node.js'

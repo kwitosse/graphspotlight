@@ -489,3 +489,26 @@ describe('timeline', () => {
     expect(mine.firstElementChild!.getAttribute('style')).toContain('none')
   })
 })
+
+it('keeps a new node out of the box of a group it is not in', async () => {
+  const props = {
+    groups: shop,
+    layout: null,
+    graphUpdatePolicy: 'preserve'
+  }
+  await render(props)
+  await render({
+    ...props,
+    graph: {
+      nodes: [...services.nodes, { id: 'mail', label: 'Mail' }],
+      edges: [
+        ...services.edges,
+        { id: 'c', source: 'stock', target: 'mail', directed: false }
+      ]
+    }
+  })
+  const { x, y } = engine()
+    .viewSnapshot()
+    .nodes.find(({ id }) => id === 'mail')!.position!
+  expect(x > 40 && x < 260 && y > -72 && y < 60).toBe(false)
+})

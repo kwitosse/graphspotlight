@@ -586,6 +586,15 @@ interface LayoutCapabilities {
     readonly groups?: boolean;
 }
 
+// LayoutClosedGroup
+interface LayoutClosedGroup {
+    readonly id: string;
+    readonly parentId?: string;
+    readonly label: string;
+    readonly nodeKey: InternalGraphId;
+    readonly memberKeys: readonly InternalGraphId[];
+}
+
 // LayoutDiagnosticExample
 interface LayoutDiagnosticExample {
     readonly ids: readonly GraphId[];
@@ -842,6 +851,7 @@ type LayoutRevision = number | string;
 interface LayoutRunContext {
     readonly geometry?: LayoutGeometrySnapshot;
     readonly groups?: readonly LayoutGroup[];
+    readonly closedGroups?: readonly LayoutClosedGroup[];
     readonly output?: LayoutOutputRequest;
     readonly signal?: AbortSignal;
 }
@@ -888,6 +898,7 @@ interface LayoutWorkerInput {
     readonly snapshot: LayoutWorkerSnapshotDto;
     readonly geometry?: LayoutGeometrySnapshot;
     readonly groups?: readonly LayoutGroup[];
+    readonly closedGroups?: readonly LayoutClosedGroup[];
     readonly output?: LayoutOutputRequest;
     readonly options?: LayoutWorkerPlainValue;
 }

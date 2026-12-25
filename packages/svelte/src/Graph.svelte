@@ -195,7 +195,7 @@
       mounted = createGraphEngine({
         graph:
           preserves() && !awaitsLayout(graph)
-            ? positionMemory.prepare(graph)
+            ? positionMemory.prepare(graph, { groups: applied.viewGroups })
             : graph,
         renderer,
         viewport:
@@ -244,7 +244,12 @@
       ...(preserves() && { initialGraph: graph }),
       preparePreservedGraph(graph, live) {
         positionMemory.capture(live, mounted.getNodeMeasurements())
-        return awaitsLayout(graph) ? graph : positionMemory.prepare(graph)
+        return awaitsLayout(graph)
+          ? graph
+          : positionMemory.prepare(graph, {
+              groups: presentation().viewGroups,
+              view: mounted.viewSnapshot()
+            })
       },
       onDeferredGraphUpdateError: report,
       ...createGraphInputEvents(mounted, {

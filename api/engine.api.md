@@ -803,10 +803,16 @@ interface GraphNodeMeasurementOptions {
     readonly expectedView?: GraphViewIdentity | null;
 }
 
+// GraphPositionGroups
+interface GraphPositionGroups {
+    readonly groups?: GraphViewGrouping | undefined;
+    readonly view?: GraphViewSnapshot | undefined;
+}
+
 // GraphPositionMemory
 interface GraphPositionMemory {
     capture(snapshot: GraphSnapshot, measurements?: readonly GraphNodeMeasurement[]): void;
-    prepare<NodeData, EdgeData>(graph: RawGraphInput<NodeData, EdgeData>): RawGraph<NodeData, EdgeData>;
+    prepare<NodeData, EdgeData>(graph: RawGraphInput<NodeData, EdgeData>, options?: GraphPositionGroups): RawGraph<NodeData, EdgeData>;
     clear(): void;
     readonly size: number;
 }

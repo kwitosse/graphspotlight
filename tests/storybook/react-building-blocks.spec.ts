@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { settledPixels } from '../e2e/support/canvas'
 
 const open = (page: Page, story: string) =>
   page.goto(
@@ -42,6 +43,31 @@ test('closes and opens nested groups', async ({ page }) => {
   await expect(button(page, 'Shop')).toHaveText('+4')
   await button(page, 'Open all groups').click()
   await expect(data).toBeVisible()
+})
+
+test('adds nodes beside a group and shows every label', async ({ page }) => {
+  await open(page, 'growing-group')
+  // The minimap has a Canvas of its own.
+  const canvas = page.locator('canvas[data-graphora-renderer="canvas-2d"]')
+  const few = await settledPixels(canvas)
+  await page.getByLabel('Show every label').check()
+  expect(await settledPixels(canvas)).not.toBe(few)
+  await page.getByLabel('Show every label').uncheck()
+  expect(await settledPixels(canvas)).toBe(few)
+
+  // The button sits on the corner of the box. There is room for all of them.
+  const corner = async () => {
+    await settledPixels(canvas)
+    return (await button(page, 'Shop').boundingBox())!
+  }
+  const before = await corner()
+  for (let count = 0; count < 3; count++) {
+    await button(page, 'Add another service').click()
+    await button(page, 'Add to the shop').click()
+  }
+  await expect(page.getByText('11 services', { exact: true })).toBeVisible()
+  expect(await corner()).toEqual(before)
+  await expect(page.getByText('11 visible nodes')).toBeAttached()
 })
 
 test('arranges groups in both reading directions', async ({ page }) => {

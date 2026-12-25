@@ -664,6 +664,21 @@ targets.push({
   })
 })
 targets.push({
+  relative: 'apps/storybook/src/recipes/growing-group.tsx',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'react-building-blocks--growing-group',
+    kind: 'recipe',
+    task: 'data',
+    title: 'Add nodes beside a group',
+    description:
+      'Add services inside and outside a group while everything else stays in place, and show every label.',
+    search:
+      'React preserve positions live data new nodes groups box minimap labels mode all always show every label',
+    test: 'react-building-blocks.spec.ts'
+  })
+})
+targets.push({
   relative: 'apps/storybook/src/recipes/layered-groups.tsx',
   verifyTypeEvidence: true,
   story: claim({

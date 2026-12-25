@@ -150,6 +150,7 @@ import {
   rendererPackageName,
   screenToWorld,
   worldToScreen,
+  type AutomaticLabelOptions,
   type CanvasVisualsOptions,
   type GraphImageExport,
   type GraphImageExportOptions,
@@ -392,6 +393,14 @@ export interface GraphProps<
   readonly tooltip?: boolean | GraphTooltipRender<NodeData, EdgeData>
   /** Focus the graph without scrolling when it accepts a pointer down. Defaults to true. */
   readonly focusOnPointerDown?: boolean
+  /**
+   * When and how the default Canvas renderer draws labels. By default, labels
+   * that would cover each other are hidden until you zoom in.
+   * `{ mode: 'all' }` always draws all of them. With a `rendererFactory`, pass
+   * these options to that renderer instead. To draw no labels at all, set
+   * `theme={{ label: { visible: false } }}`.
+   */
+  readonly labels?: AutomaticLabelOptions
   /** Custom visuals for the default Canvas renderer. */
   readonly visuals?: CanvasVisualsOptions<NodeData, EdgeData>
   readonly rendererFactory?: GraphRendererFactory<NodeData, EdgeData>
@@ -523,6 +532,7 @@ interface Runtime<NodeData, EdgeData> {
   readonly engine: GraphEngine<NodeData, EdgeData>
   readonly renderer: GraphRenderer<NodeData, EdgeData>
   visuals?: CanvasVisualsOptions<NodeData, EdgeData>
+  labels?: AutomaticLabelOptions
   readonly positionMemory: GraphPositionMemory
   selection: SelectionState
   hover: HoverState
@@ -688,11 +698,11 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
     try {
       renderer =
         props.rendererFactory?.() ??
-        new DefaultRenderer({ visuals: props.visuals })
+        new DefaultRenderer({ visuals: props.visuals, labels: props.labels })
       firstLayout = awaitsFirstLayout(positionMemory, props.graph, props.layout)
       initialGraph =
         preserveUpdates && !firstLayout
-          ? positionMemory.prepare(props.graph)
+          ? positionMemory.prepare(props.graph, { groups: props.viewGroups })
           : props.graph
       const preservedViewport = preserveUpdates
         ? preservedViewportRef.current
@@ -734,6 +744,7 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
       engine,
       renderer,
       visuals: props.visuals,
+      labels: props.labels,
       positionMemory,
       selection: initialSelection,
       hover: createHoverState(),
@@ -794,7 +805,10 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
           latestProps(runtime).layout
         )
           ? graph
-          : positionMemory.prepare(graph)
+          : positionMemory.prepare(graph, {
+              groups: latestPropsRef.current.viewGroups,
+              view: runtime.engine.viewSnapshot()
+            })
       },
       onPublished: (graph) => {
         lastGraphRef.current = graph
@@ -943,6 +957,24 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
       handleError(error, latestPropsRef.current)
     }
   }, [props.rendererFactory, props.visuals])
+
+  React.useEffect(() => {
+    const runtime = runtimeRef.current
+    if (
+      runtime === null ||
+      props.rendererFactory !== undefined ||
+      !(runtime.renderer instanceof DefaultRenderer) ||
+      // Plain values, so an object written inline does not draw again each time.
+      JSON.stringify(runtime.labels) === JSON.stringify(props.labels)
+    )
+      return
+    try {
+      runtime.renderer.setLabels(props.labels)
+      runtime.labels = props.labels
+    } catch (error) {
+      handleError(error, latestPropsRef.current)
+    }
+  }, [props.rendererFactory, props.labels])
 
   React.useEffect(() => {
     const runtime = runtimeRef.current
