@@ -302,10 +302,6 @@ const CardView = React.memo(function CardView<NodeData>({
   readonly observe: (key: string, element: HTMLElement | null) => void
 }) => React.ReactElement
 
-// React warns about layout effects on a server.
-const useBrowserLayoutEffect =
-  typeof document === 'undefined' ? React.useEffect : React.useLayoutEffect
-
 /** The cards of `renderNode`, placed over the Canvas. */
 export function NodeContent<NodeData>({
   store,
@@ -348,7 +344,11 @@ export function NodeContent<NodeData>({
     () => cards.map(({ key }) => key).join('\n'),
     [cards]
   )
-  useBrowserLayoutEffect(() => {
+  // React warns about layout effects on a server. The import must not look at the
+  // page, and the choice never changes while a component is mounted.
+  const useSizeEffect =
+    typeof document === 'undefined' ? React.useEffect : React.useLayoutEffect
+  useSizeEffect(() => {
     if (mounted > 0) store.measured(elements)
   }, [store, elements, mounted, keys])
   return React.createElement(
