@@ -162,6 +162,9 @@ test.describe('complete site navigation', () => {
           'GraphSpotlight 0.1.0-alpha.5 is available from npm.'
         )
         await page.goBack()
+        // Firefox aborts the next navigation while this one is still going on.
+        await expect(page).toHaveURL(route)
+        await expect(page.locator('.compare-links')).toBeVisible()
       }
     }
     await page.goto('/')
