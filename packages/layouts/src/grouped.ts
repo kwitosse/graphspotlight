@@ -172,7 +172,7 @@ export function createGroupedLayout<NodeData = unknown, EdgeData = unknown>(
           ...(closedGroups && {
             closedGroups: closedGroups
               .filter(({ nodeKey }) => isShown(nodeKey))
-              .map(({ parentId: _parent, ...group }) => group)
+              .map((group) => ({ ...group, parentId: undefined }))
           }),
           output: { edgeRoutes: 'ignore', labelPlacements: 'ignore' },
           ...(signal && capabilities?.abortSignal && { signal })
